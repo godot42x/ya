@@ -1,4 +1,9 @@
 {
+    // The Vulkan variables (VULKAN_SDK / DYLD_LIBRARY_PATH / VK_ICD_FILENAMES / VK_LAYER_PATH) are
+    // NOT written here. ./ya cfg generates Engine/Saved/vulkan-debug.env from the SDK this checkout
+    // actually LINKS (the configured build graph); a version typed into this file was wrong on every
+    // checkout that had a different SDK installed -- a fresh worktree links only what the shared
+    // cache installed, and its debugger then pointed at a directory that did not exist.
     "version": "2.0.0",
     "inputs": [
         {
@@ -27,11 +32,7 @@
             ],
             "cwd": "${workspaceFolder}",
             "preLaunchTask": "ya build project",
-            "env": {
-                "DYLD_LIBRARY_PATH": "${workspaceFolder}/Engine/ThirdParty/VulkanSDK/1.4.341.1/macOS/lib:${env:DYLD_LIBRARY_PATH}",
-                "VK_ICD_FILENAMES": "${workspaceFolder}/Engine/ThirdParty/VulkanSDK/1.4.341.1/macOS/share/vulkan/icd.d/MoltenVK_icd.json",
-                "VK_LAYER_PATH": "${workspaceFolder}/Engine/ThirdParty/VulkanSDK/1.4.341.1/macOS/share/vulkan/explicit_layer.d"
-            }
+            "envFile": "${workspaceFolder}/Engine/Saved/vulkan-debug.env"
         },
         {
             "type": "lldb",
@@ -44,11 +45,7 @@
             ],
             "cwd": "${workspaceFolder}",
             "preLaunchTask": "ya build editor project",
-            "env": {
-                "DYLD_LIBRARY_PATH": "${workspaceFolder}/Engine/ThirdParty/VulkanSDK/1.4.341.1/macOS/lib:${env:DYLD_LIBRARY_PATH}",
-                "VK_ICD_FILENAMES": "${workspaceFolder}/Engine/ThirdParty/VulkanSDK/1.4.341.1/macOS/share/vulkan/icd.d/MoltenVK_icd.json",
-                "VK_LAYER_PATH": "${workspaceFolder}/Engine/ThirdParty/VulkanSDK/1.4.341.1/macOS/share/vulkan/explicit_layer.d"
-            }
+            "envFile": "${workspaceFolder}/Engine/Saved/vulkan-debug.env"
         },
         {
             "type": "cppvsdbg",

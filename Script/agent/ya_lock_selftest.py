@@ -24,6 +24,9 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # Script/, home of ya_cli.launch
+from ya_tools import launch  # the one place this tooling records a child process
+from ya_tools import launch  # the one place this tooling records a child process
 
 ROOT = Path(__file__).resolve().parents[2]
 LOCK = ROOT / "Script" / "agent" / "ya_lock.py"
@@ -48,8 +51,26 @@ def run(args: list[str], env_extra: dict[str, str]) -> subprocess.CompletedProce
     for var in INHERITED_SESSION_VARS:
         env.pop(var, None)
     env.update(env_extra)
-    return subprocess.run([sys.executable, str(LOCK), *args], cwd=str(ROOT), env=env,
+    return launch.run([sys.executable, str(LOCK), *args], cwd=str(ROOT), env=env,
                           capture_output=True, text=True)
+
+
+def spawn(args: list[str], env_extra: dict[str, str]) -> subprocess.Popen[str]:
+    env = os.environ.copy()
+    for var in INHERITED_SESSION_VARS:
+        env.pop(var, None)
+    env.update(env_extra)
+    return launch.spawn([sys.executable, str(LOCK), *args], cwd=str(ROOT), env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+
+def import_lock():
+    """The module itself, so a test can hold the guard the way a claimant does."""
+    if str(LOCK.parent) not in sys.path:
+        sys.path.insert(0, str(LOCK.parent))
+    import ya_lock
+
+    return ya_lock
 
 
 def check(name: str, ok: bool, detail: str = "") -> None:
@@ -60,6 +81,13 @@ def check(name: str, ok: bool, detail: str = "") -> None:
     print(f"FAIL {name}: {detail.strip() or '(no detail)'}", file=sys.stderr)
 
 
+def double_holds(text: str) -> list[str]:
+    """Lines that report a lost or stolen hold. Matched per LINE: the waiting notice echoes the
+    command line, which contains the marker words themselves."""
+    return [line.strip() for line in text.splitlines()
+            if line.strip() in ("DOUBLE-HOLD", "LOST-HOLD")]
+
+
 def check_no_unbound(name: str, proc: subprocess.CompletedProcess[str]) -> None:
     combined = f"{proc.stdout}\n{proc.stderr}"
     check(f"{name}: no 'unbound variable'", "unbound variable" not in combined, combined)
@@ -67,7 +95,7 @@ def check_no_unbound(name: str, proc: subprocess.CompletedProcess[str]) -> None:
 
 def dead_pid() -> int:
     """A pid that is guaranteed to be gone by the time it is written to a slot."""
-    proc = subprocess.Popen([sys.executable, "-c", "pass"])
+    proc = launch.spawn([sys.executable, "-c", "pass"])
     proc.wait()
     return proc.pid
 
@@ -158,6 +186,105 @@ def main() -> int:
         proc = run(["status"], build_env)
         check("build/status: free after release", "free" in proc.stdout, proc.stdout)
         check_no_unbound("build/status", proc)
+        # 8. The claim transaction is serialized. Deterministic: the parent holds the guard,
+        #    so a claimant must be BLOCKED inside the transaction rather than proceeding on a
+        #    decision it made before the winner wrote anything.
+        ya_lock = import_lock()
+        shutil.rmtree(build_lock, ignore_errors=True)
+        stale = dead_pid()
+        occupy(build_lock, stale, "gone-holder")
+        blocked_while_held = None
+        with ya_lock._guard(build_lock):
+            child = spawn(["run", "--", sys.executable, "-c", "pass"], build_env)
+            time.sleep(0.6)
+            blocked_while_held = child.poll() is None and (build_lock / "pid").read_text().strip() == str(stale)
+        child_out, child_err = child.communicate(timeout=60)
+        check("guard: a claimant waits while the transaction is held", bool(blocked_while_held),
+              f"child exited early or the stale holder was already replaced: {child_out}{child_err}")
+        check("guard: it proceeds once the guard is released", child.returncode == 0, child_err)
+        check("guard: and releases the lock again", not build_lock.exists(), f"{build_lock} still exists")
+
+        # 9. The reported TOCTOU, replayed deterministically: the winner reclaims the stale
+        #    holder and creates its own INSIDE the transaction, then the loser -- which had
+        #    already decided the old holder was stale -- must not delete the fresh one.
+        shutil.rmtree(build_lock, ignore_errors=True)
+        occupy(build_lock, dead_pid(), "gone-holder")
+        with ya_lock._guard(build_lock):
+            shutil.rmtree(build_lock, ignore_errors=True)
+            occupy(build_lock, os.getpid(), "winner")
+        loser = run(["run", "--", sys.executable, "-c", "pass"],
+                    {**build_env, "YA_BUILD_LOCK_TIMEOUT": "1"})
+        check("stale race: the loser leaves the winner's fresh holder alone",
+              (build_lock / "owner").read_text(encoding="utf-8").strip() == "winner",
+              f"owner is now {(build_lock / 'owner').read_text(encoding='utf-8').strip()!r}")
+        check("stale race: the loser waits (exit 75) instead of double-holding",
+              loser.returncode == 75, f"exit {loser.returncode}: {loser.stdout}{loser.stderr}")
+        shutil.rmtree(build_lock, ignore_errors=True)
+
+        # 10. Real multi-process contention over the same stale holder: each claimant checks
+        #     that the lock still names ITS pid, before and after doing work. A double hold
+        #     shows up as the other pid's number in a lock this process believes it owns.
+        # The recorded pid is the ya_lock process; the command it runs is its child, so the
+        # probe compares against getppid() -- a different pid here would be a different HOLDER.
+        probe = ("import os,pathlib,time;"
+                 "p=pathlib.Path(os.environ['YA_BUILD_LOCK_DIR'])/'pid';"
+                 "print('holder-ok' if int(p.read_text())==os.getppid() else 'DOUBLE-HOLD');"
+                 "time.sleep(0.2);"
+                 "print('still-ok' if p.is_file() and int(p.read_text())==os.getppid() else 'LOST-HOLD')")
+        occupy(build_lock, dead_pid(), "gone-holder")
+        children = [spawn(["run", "--", sys.executable, "-c", probe], build_env) for _ in range(3)]
+        outputs = [child.communicate(timeout=120) for child in children]
+        combined = "\n".join(stdout for stdout, _ in outputs)
+        check("contention: every claimant eventually ran",
+              all(child.returncode == 0 for child in children),
+              combined + "\n".join(stderr for _, stderr in outputs))
+        check("contention: nobody saw another pid inside the lock it held",
+              not double_holds(combined), str(double_holds(combined)))
+        check("contention: the lock is free at the end", not build_lock.exists(), f"{build_lock} still exists")
+
+        # 11. The same invariant on the pooled kind, one slot, a stale slot at the start.
+        slot_probe = ("import os,pathlib,time;"
+                      "d=pathlib.Path(os.environ['YA_MACHINE_BUILD_DIR'])/('slot-'+os.environ['YA_MACHINE_BUILD_SLOT']);"
+                      "p=d/'pid';"
+                      "print('holder-ok' if int(p.read_text())==os.getppid() else 'DOUBLE-HOLD');"
+                      "time.sleep(0.2);"
+                      "print('still-ok' if p.is_file() and int(p.read_text())==os.getppid() else 'LOST-HOLD')")
+        occupy(slot0, dead_pid(), "gone-holder")
+        pooled = [spawn(["--kind", "machine", "run", "--", sys.executable, "-c", slot_probe], machine_env)
+                  for _ in range(3)]
+        pooled_outputs = [child.communicate(timeout=120) for child in pooled]
+        pooled_combined = "\n".join(stdout for stdout, _ in pooled_outputs)
+        check("pool contention: every claimant eventually ran",
+              all(child.returncode == 0 for child in pooled),
+              pooled_combined + "\n".join(stderr for _, stderr in pooled_outputs))
+        check("pool contention: nobody saw another pid in its slot",
+              not double_holds(pooled_combined), str(double_holds(pooled_combined)))
+        check("pool contention: the slot is free at the end", not slot0.exists(), f"{slot0} still exists")
+
+        # 12. A SIGKILLed holder must not wedge the next command: the guard is a kernel lock,
+        #     so it dies with the process instead of needing a timeout of its own.
+        shutil.rmtree(build_lock, ignore_errors=True)
+        holder = spawn(["run", "--", sys.executable, "-c", "import time; time.sleep(120)"], build_env)
+        deadline = time.time() + 15
+        while time.time() < deadline and not (build_lock / "pid").is_file():
+            time.sleep(0.05)
+        check("kill: the holder took the lock", (build_lock / "pid").is_file(), "no lock dir appeared")
+        holder.kill()
+        holder.wait()
+        started = time.time()
+        after = run(["run", "--", sys.executable, "-c", "print('after-kill')"],
+                    {**build_env, "YA_BUILD_LOCK_TIMEOUT": "10"})
+        elapsed = time.time() - started
+        check("kill: the next command reclaims and runs", after.returncode == 0 and "after-kill" in after.stdout,
+              after.stdout + after.stderr)
+        check("kill: the reclaim was immediate, not a timeout", elapsed < 8.0, f"{elapsed:.1f}s")
+        check("kill: the lock is released again", not build_lock.exists(), f"{build_lock} still exists")
+
+        # 13. The guard file itself is permanent and OUTSIDE the directory it protects: a guard
+        #     inside would be deleted by the very transaction it serializes.
+        guard = build_lock.parent / (build_lock.name + ya_lock.GUARD_SUFFIX)
+        check("guard: the guard file lives beside the lock, not inside it",
+              guard.is_file() and not (build_lock / guard.name).exists(), str(guard))
     finally:
         shutil.rmtree(base, ignore_errors=True)
 

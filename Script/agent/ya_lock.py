@@ -18,9 +18,18 @@ Four kinds, because they protect four different scarce resources:
     Script/agent/ya_lock.py status
     Script/agent/ya_lock.py [--kind ...] status [build|desktop|main|machine]
 
-The lock is a directory (os.mkdir is atomic) holding the owner's pid plus a few info
-files, so a waiting agent can see who it is waiting for. A dead owner (killed
-process, crashed agent) is detected by pid and its lock is reclaimed.
+The lock is a directory holding the owner's pid plus a few info files, so a waiting agent
+can see who it is waiting for. A dead owner (killed process, crashed agent) is detected by
+pid and its lock is reclaimed.
+
+Claiming is a TRANSACTION, not a sequence of steps. Every decision about the holder
+directory -- is it stale, reclaim it, create ours, write our pid -- runs under one kernel
+guard (flock on POSIX, msvcrt.locking on Windows) on a permanent sibling file
+"<lock>.guard". Without it, two claimants that both saw the same stale holder both entered
+the reclaim branch: A deleted the stale directory and created its own, then B deleted A's
+FRESH directory and created its own, and both ran believing they held the lock. The guard
+is released before the user's command starts, so it serializes decisions, not work, and it
+dies with the process, so a SIGKILLed holder cannot wedge the next one.
 
 Environment:
   YA_AGENT_NAME            label shown to others (default: $USER)
@@ -41,13 +50,15 @@ claim, os.kill(pid, 0) for liveness), so nothing here needs the shell at all.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import signal
-import subprocess
 import sys
 import time
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # Script/, home of ya_cli.launch
+from ya_tools import launch  # the one place this tooling records a child process
 
 KINDS = ("build", "desktop", "main", "machine")
 
@@ -55,16 +66,84 @@ EXIT_USAGE = 64
 EXIT_TIMEOUT = 75
 EXIT_INTERRUPTED = 130
 
-# The slot directory that must be removed on the way out. Module-level on purpose:
+# The holder directory that must be removed on the way out, and the lock directory that
+# guards it (a slot needs its pool's lock to find the guard). Module-level on purpose:
 # the cleanup has to work even when the acquisition raised, which is the Python form
 # of the shell bug this replaces (an EXIT trap reading a function local that no longer
 # existed, so the release never ran and the slot leaked).
 _cleanup_path: Path | None = None
+_cleanup_lock: Path | None = None
+
+#: Suffix of the guard file. It is a SIBLING of the lock directory, never a child of it:
+#: the directory is deleted and recreated by the very transaction the guard protects, so a
+#: guard inside it would be removed while held -- and on POSIX a recreated file is a
+#: different inode, i.e. a different lock, which is the same bug wearing a hat.
+GUARD_SUFFIX = ".guard"
+
+
+def _guard_path(lock: Path) -> Path:
+    """The permanent guard file for this lock directory (a sibling, never inside it)."""
+    return lock.parent / (lock.name + GUARD_SUFFIX)
+
+
+@contextlib.contextmanager
+def _guard(lock: Path):
+    """Serialize ONE metadata transaction (stale check -> reclaim -> create -> write).
+
+    Why: the claim used to be "if stale: rmtree(lock)" followed by "mkdir(lock)". Two
+    processes that both saw the same stale holder both entered that branch, so A could
+    delete the stale directory and create its own while B was still acting on the
+    decision it made earlier -- B then deleted A's FRESH holder and created its own.
+    Both processes believed they held the lock, which on machine/desktop/main is a
+    double hold of a resource that has exactly one.
+
+    The guard is a kernel advisory lock (flock on POSIX, msvcrt.locking on Windows), so
+    it dies with the process: a SIGKILLed holder cannot leave it stuck. It is held for
+    the handful of filesystem calls above and released BEFORE the user's command runs,
+    so two machine slots still build in parallel -- it serializes decisions, not work.
+    """
+    path = _guard_path(lock)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor = os.open(str(path), os.O_CREAT | os.O_RDWR, 0o644)
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            # LK_LOCK gives up after ~10s, so a bounded retry keeps the wait open-ended
+            # the way flock's blocking mode is.
+            while True:
+                try:
+                    os.lseek(descriptor, 0, os.SEEK_SET)
+                    msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    time.sleep(0.01)
+        else:
+            import fcntl
+
+            fcntl.flock(descriptor, fcntl.LOCK_EX)
+        yield
+    finally:
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                os.lseek(descriptor, 0, os.SEEK_SET)
+                try:
+                    msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
+                except OSError:
+                    pass
+            else:
+                import fcntl
+
+                fcntl.flock(descriptor, fcntl.LOCK_UN)
+        finally:
+            os.close(descriptor)
 
 
 def _git(args: list[str], cwd: Path) -> str:
     try:
-        result = subprocess.run(["git", *args], cwd=str(cwd), capture_output=True, text=True)
+        result = launch.run(["git", *args], cwd=str(cwd), capture_output=True, text=True)
     except OSError:
         return ""
     return result.stdout.strip() if result.returncode == 0 else ""
@@ -155,7 +234,7 @@ def _run_command(command: list[str], held_var: str, extra_env: dict[str, str] | 
     if extra_env:
         env.update(extra_env)
     try:
-        return subprocess.run(command, env=env).returncode
+        return launch.run(command, env=env).returncode
     except KeyboardInterrupt:
         return EXIT_INTERRUPTED
     except FileNotFoundError as exc:
@@ -163,28 +242,43 @@ def _run_command(command: list[str], held_var: str, extra_env: dict[str, str] | 
         return 127
 
 
+def _claim_slot(lock: Path, slots: int, owner: str, command: list[str],
+                checkout: Path) -> Path | None:
+    """Claim one free slot, reclaiming stale ones inside the same transaction."""
+    with _guard(lock):
+        for index in range(slots):
+            candidate = lock / f"slot-{index}"
+            if candidate.is_dir():
+                if _holder_alive(candidate):
+                    continue
+                # Stale: its owner is gone. Removed and recreated under the guard, so no
+                # racing claimant can delete the slot this call is about to create.
+                shutil.rmtree(candidate, ignore_errors=True)
+            try:
+                candidate.mkdir()
+            except FileExistsError:
+                continue
+            _write_owner_files(candidate, owner, command, checkout)
+            return candidate
+        return None
+
+
+def _release(lock: Path, holder: Path) -> None:
+    """Remove our holder, under the guard, and only while it is still ours."""
+    with _guard(lock):
+        if holder.is_dir() and _read_int(holder / "pid") == os.getpid():
+            shutil.rmtree(holder, ignore_errors=True)
+
+
 def _run_pooled(kind: str, lock: Path, slots: int, timeout: int, owner: str,
                 checkout: Path, command: list[str]) -> int:
-    global _cleanup_path
+    global _cleanup_path, _cleanup_lock
     lock.mkdir(parents=True, exist_ok=True)
 
     waited = 0
     announced = -1
-    slot_dir: Path | None = None
+    slot_dir = _claim_slot(lock, slots, owner, command, checkout)
     while slot_dir is None:
-        for index in range(slots):
-            candidate = lock / f"slot-{index}"
-            try:
-                candidate.mkdir()
-            except FileExistsError:
-                pid = _read_int(candidate / "pid")
-                if pid is not None and not _pid_alive(pid):
-                    shutil.rmtree(candidate, ignore_errors=True)
-                continue
-            slot_dir = candidate
-            break
-        if slot_dir is not None:
-            break
         if waited // 30 != announced:
             announced = waited // 30
             print(f"[ya_lock:{kind}] waiting {waited}s (all {slots} slots busy):", file=sys.stderr)
@@ -194,67 +288,83 @@ def _run_pooled(kind: str, lock: Path, slots: int, timeout: int, owner: str,
             return EXIT_TIMEOUT
         time.sleep(3)
         waited += 3
+        slot_dir = _claim_slot(lock, slots, owner, command, checkout)
 
-    # Set before the owner files are written, so a failure between here and the
-    # command still releases the slot.
-    _cleanup_path = slot_dir
-    _write_owner_files(slot_dir, owner, command, checkout)
+    # Set before the command runs, so a failure between here and it still releases.
+    _cleanup_path, _cleanup_lock = slot_dir, lock
     if waited > 0:
-        print(f"[ya_lock:{kind}] acquired slot {slot_dir.name.rsplit(chr(45), 1)[-1]} after {waited}s", file=sys.stderr)
+        print(f"[ya_lock:{kind}] acquired slot {slot_dir.name.rsplit(chr(45), 1)[-1]} after {waited}s",
+              file=sys.stderr)
 
     try:
         return _run_command(command, "YA_MACHINE_BUILD_HELD",
                             {"YA_MACHINE_BUILD_SLOT": slot_dir.name.rsplit("-", 1)[-1]})
     finally:
-        shutil.rmtree(slot_dir, ignore_errors=True)
-        _cleanup_path = None
+        _release(lock, slot_dir)
+        _cleanup_path, _cleanup_lock = None, None
+
+
+def _claim_single(lock: Path, owner: str, command: list[str], checkout: Path) -> bool:
+    """Claim the lock for this process, or report that a live holder has it.
+
+    The stale check, the reclaim and the create are ONE transaction -- that is the whole
+    point of the guard. Doing them in separate steps is what let a second process delete
+    the winner's fresh holder and take the lock while the winner still believed it held it.
+    """
+    with _guard(lock):
+        if lock.is_dir():
+            if _holder_alive(lock):
+                return False
+            shutil.rmtree(lock, ignore_errors=True)
+        try:
+            os.mkdir(lock)
+        except FileExistsError:
+            return False
+        _write_owner_files(lock, owner, command, checkout)
+        return True
 
 
 def _run_single(kind: str, lock: Path, timeout: int, owner: str,
                 checkout: Path, command: list[str]) -> int:
-    global _cleanup_path
+    global _cleanup_path, _cleanup_lock
     lock.parent.mkdir(parents=True, exist_ok=True)
 
     waited = 0
     announced = -1
     while True:
-        try:
-            os.mkdir(lock)
+        if _claim_single(lock, owner, command, checkout):
             break
-        except FileExistsError:
-            if not _holder_alive(lock):
-                # The owner is gone; reclaim. A racing reclaimer simply loses the mkdir.
-                shutil.rmtree(lock, ignore_errors=True)
-                continue
-            if waited // 30 != announced:
-                announced = waited // 30
-                print(f"[ya_lock:{kind}] waiting {waited}s: {_describe_holder(lock)}", file=sys.stderr)
-            if waited >= timeout:
-                print(f"[ya_lock:{kind}] gave up after {waited}s", file=sys.stderr)
-                return EXIT_TIMEOUT
-            time.sleep(3)
-            waited += 3
+        if waited // 30 != announced:
+            announced = waited // 30
+            print(f"[ya_lock:{kind}] waiting {waited}s: {_describe_holder(lock)}", file=sys.stderr)
+        if waited >= timeout:
+            print(f"[ya_lock:{kind}] gave up after {waited}s", file=sys.stderr)
+            return EXIT_TIMEOUT
+        time.sleep(3)
+        waited += 3
 
-    _cleanup_path = lock
+    _cleanup_path, _cleanup_lock = lock, lock
     try:
-        _write_owner_files(lock, owner, command, checkout)
         if waited > 0:
             print(f"[ya_lock:{kind}] acquired after {waited}s", file=sys.stderr)
         held_var = {"build": "YA_BUILD_LOCK_HELD", "main": "YA_MAIN_LOCK_HELD"}.get(
             kind, "YA_DESKTOP_LOCK_HELD")
         return _run_command(command, held_var)
     finally:
-        shutil.rmtree(lock, ignore_errors=True)
-        _cleanup_path = None
+        _release(lock, lock)
+        _cleanup_path, _cleanup_lock = None, None
 
 
 def _status(kind: str, lock: Path, slots: int) -> int:
-    if kind == "machine":
-        _describe_machine(lock, slots)
-        return 0
-    if lock.is_dir() and _holder_alive(lock):
-        print(f"{kind}: {_describe_holder(lock)}")
-        return 1
+    # Read under the guard: a claimant writes the holder files a moment after it creates the
+    # directory, so an unguarded reader can catch that instant and call a held lock free.
+    with _guard(lock):
+        if kind == "machine":
+            _describe_machine(lock, slots)
+            return 0
+        if lock.is_dir() and _holder_alive(lock):
+            print(f"{kind}: {_describe_holder(lock)}")
+            return 1
     print(f"{kind}: free ({lock})")
     return 0
 
@@ -367,8 +477,8 @@ def main(argv: list[str]) -> int:
         # Defence in depth: every path above releases in its own finally, but a signal
         # landing between "slot acquired" and the command would otherwise leave the
         # directory behind.
-        if _cleanup_path is not None:
-            shutil.rmtree(_cleanup_path, ignore_errors=True)
+        if _cleanup_path is not None and _cleanup_lock is not None:
+            _release(_cleanup_lock, _cleanup_path)
 
 
 if __name__ == "__main__":
