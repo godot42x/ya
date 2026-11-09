@@ -3,6 +3,7 @@
 #include "Render3D/EnvironmentLighting/EnvironmentLightingProcessor.h"
 
 #include "Core/Config/ConfigManager.h"
+#include "Core/Log.h"
 #include "Core/Profiling/Profiling.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "GameRuntime/App.h"
@@ -11,6 +12,8 @@
 
 #include <filesystem>
 #include <fstream>
+#include <string>
+#include <vector>
 
 namespace ya
 {
@@ -60,6 +63,17 @@ class AppAutomationConfigTest : public ::testing::Test
     void writeAutomationConfig(const std::string& relativePath, std::string_view content)
     {
         writeJsonFile(_tempRoot / relativePath, content);
+    }
+
+    static void initDesc(AppDesc& desc, std::vector<std::string> args)
+    {
+        std::vector<char*> argv;
+        argv.reserve(args.size());
+        for (std::string& arg : args) {
+            argv.push_back(arg.data());
+        }
+        Logger::init();
+        desc.init(static_cast<int>(argv.size()), argv.data());
     }
 };
 
@@ -243,6 +257,33 @@ TEST_F(AppAutomationConfigTest, LoadConfigReadsDeferredSsaoAndPostprocessAutomat
     EXPECT_EQ(*appDesc.automation.postprocess.toneMappingCurve, PostProcessingState::EToneMappingCurve::Uncharted2);
 }
 
+
+TEST_F(AppAutomationConfigTest, NoFocusDefaultsForScriptedRunsAndFocusOverride)
+{
+    AppDesc plain;
+    initDesc(plain, {"ya-test"});
+    EXPECT_FALSE(plain.automation.bNoFocus);
+
+    AppDesc noFocus;
+    initDesc(noFocus, {"ya-test", "--no-focus"});
+    EXPECT_TRUE(noFocus.automation.bNoFocus);
+
+    AppDesc screenshot;
+    initDesc(screenshot, {"ya-test", "--screenshot=/tmp/no-focus-test.png"});
+    EXPECT_TRUE(screenshot.automation.bNoFocus);
+
+    AppDesc automation;
+    initDesc(automation, {"ya-test", "--automation-config=/tmp/no-focus-test.json"});
+    EXPECT_TRUE(automation.automation.bNoFocus);
+
+    AppDesc focus;
+    initDesc(focus, {"ya-test", "--no-focus", "--focus"});
+    EXPECT_FALSE(focus.automation.bNoFocus);
+
+    AppDesc focusScreenshot;
+    initDesc(focusScreenshot, {"ya-test", "--screenshot=/tmp/no-focus-test.png", "--focus"});
+    EXPECT_FALSE(focusScreenshot.automation.bNoFocus);
+}
 
 TEST_F(AppAutomationConfigTest, ResourceResolveDerivedResourceGcDelayConstantIsStable)
 {

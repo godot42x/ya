@@ -183,6 +183,8 @@ void AppDesc::init(int argc, char** argv)
         .opt<std::string>("", {"log-level"}, "Runtime log level: debug/trace/info/warn/error/fatal")
         .opt<std::string>("", {"log-detail-level"}, "Runtime source-detail log level: debug/trace/info/warn/error/fatal")
         .opt<bool>("", {"render-graph-trace"}, "Log render graph registry sync events and per-executor graph dumps", "false")
+        .opt<bool>("", {"no-focus"}, "Create the window without focus so a scripted run does not interrupt the desktop", "false")
+        .opt<bool>("", {"focus"}, "Force the window to take focus even for a scripted run", "false")
         .opt<std::string>("", {"renderdoc-dll"}, "RenderDoc dll path", renderDocDllPath)
         .opt<std::string>("", {"renderdoc-output"}, "RenderDoc capture output directory", renderDocCaptureOutputDir)
         .opt<uint16_t>("", {"automation-control-port"}, "Automation control TCP port; 0 disables the server", "0")
@@ -206,6 +208,17 @@ void AppDesc::init(int argc, char** argv)
     params.tryGet<uint64_t>("screenshot-frame", automation.screenshotTick);
     params.tryGet<uint64_t>("screenshot-warmup-frames", automation.screenshotWarmupTicks);
     params.tryGet<uint64_t>("screenshot-settle-frames", automation.screenshotSettleTicks);
+    if (bool noFocus; params.tryGet<bool>("no-focus", noFocus) && noFocus) {
+        automation.bNoFocus = true;
+    }
+    // A screenshot or automation-config run is driven from code: default to a
+    // window that cannot take focus unless the caller explicitly watches it.
+    if (bool wantFocus; params.tryGet<bool>("focus", wantFocus) && wantFocus) {
+        automation.bNoFocus = false;
+    }
+    else if (params.hasExplicit("screenshot") || params.hasExplicit("automation-config")) {
+        automation.bNoFocus = true;
+    }
     if (bool renderDocCapture; params.tryGet<bool>("renderdoc-capture", renderDocCapture)) {
         automation.renderDocCapture             = renderDocCapture;
         automation.bRenderDocCaptureOverridden = true;

@@ -11,6 +11,7 @@
 #include "RHI/NativeWindow.h"
 
 #include "Core/Config/ConfigManager.h"
+#include "Core/Os/Os.h"
 
 #include "Core/Async/TaskQueue.h"
 #include "Core/Log.h"
@@ -105,6 +106,47 @@ void applyStandaloneGameWindowMinimum(App& app, INativeWindow* window)
     if (clampedWidth != width || clampedHeight != height) {
         window->setWindowSize(clampedWidth, clampedHeight);
     }
+}
+
+/// Put a run with nobody in front of it in the corner of its display instead
+/// of the middle: only a small peek stays visible, so it neither steals focus
+/// (the window is also created non-focusable) nor covers what the machine user
+/// is reading. The display query happens after the window exists.
+void placeNoFocusWindowAtEdge(INativeWindow* window)
+{
+    if (!window) {
+        return;
+    }
+    constexpr int kPeekPixels = 96;
+    // The primary display, matching a centred window's usual target; asking
+    // the window itself is not reliable while it is still hidden.
+    constexpr int kPrimaryDisplay = 0;
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+    if (!Os::displayBounds(kPrimaryDisplay, x, y, width, height, /*usableWorkArea=*/true)) {
+        YA_CORE_WARN("[App] no-focus window could not read the primary display work area; leaving placement to the window manager");
+        return;
+    }
+    if (width <= kPeekPixels || height <= kPeekPixels) {
+        return;
+    }
+    const int targetX = x + width - kPeekPixels;
+    const int targetY = y + height - kPeekPixels;
+    if (!window->setWindowPosition(targetX, targetY)) {
+        YA_CORE_WARN("[App] no-focus window could not be moved to peek at ({}, {})",
+                     targetX,
+                     targetY);
+        return;
+    }
+    // Moving between displays changes the content scale; the window must
+    // describe where it actually lives before the device reads it.
+    window->refreshDpiScale();
+    YA_CORE_INFO("[App] no-focus window placed to peek at the display edge ({}, {}); only {} px stay on screen",
+                 targetX,
+                 targetY,
+                 kPeekPixels);
 }
 
 } // namespace
@@ -217,8 +259,15 @@ void App::init(AppDesc ci)
         .height     = static_cast<uint32_t>(app._ci.height),
         .scale      = 1.0f,
         .bResizable = true,
-        .bHidden    = app._ci.bEditor && !app._ci.projectPath.has_value(),
+        // A scripted run must not pull focus away from the machine user; the
+        // corner placement below is the other half of the same rule.
+        .bNotFocusable = app._ci.automation.bNoFocus,
+        .bHidden       = app._ci.bEditor && !app._ci.projectPath.has_value(),
     });
+    if (app._ci.automation.bNoFocus) {
+        YA_CORE_INFO("[App] window created not focusable: this run will not take desktop focus");
+        placeNoFocusWindowAtEdge(mainWindow);
+    }
 
     app._renderState->device = std::make_unique<RenderDeviceState>();
     app._renderState->device->init(RenderDeviceState::InitDesc{
