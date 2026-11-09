@@ -81,38 +81,26 @@ local function _shader_codegen_inputs(groups)
     local files = {
         "Engine/Shader/slang_gen_header.py",
         "Engine/Shader/shader_config.py",
-        "requirements.txt",
+        "pyproject.toml",
+        "uv.lock",
     }
     table.join2(files, _collect_groups_files(groups))
     table.sort(files)
     return files
 end
 
-local function _make_shader_codegen_runner(run_command, uv, python)
-    if uv then
-        return function(script, args)
-            local uvArgs = {
-                "run",
-                "--offline",
-                "--with-requirements",
-                "./requirements.txt",
-                "python",
-                script,
-            }
-            table.join2(uvArgs, args)
-            run_command(uv.program, uvArgs)
-        end
+local function _make_shader_codegen_runner(run_command, uv)
+    if not uv then
+        raise("uv not found for shader codegen; install uv and run ./ya setup")
     end
-
-    if python then
-        return function(script, args)
-            local pythonArgs = { script }
-            table.join2(pythonArgs, args)
-            run_command(python.program, pythonArgs)
-        end
+    return function(script, args)
+        local uvArgs = {
+            "run", "--frozen", "--offline", "--no-python-downloads",
+            "--project", ".", "python", script,
+        }
+        table.join2(uvArgs, args)
+        run_command(uv.program, uvArgs)
     end
-
-    assert(false, "uv or python3/python not found for shader codegen")
 end
 
 local function _run_shader_codegen(run_script, groups)

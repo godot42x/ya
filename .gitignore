@@ -26,10 +26,12 @@ Intermediate
 Temp
 __pycache__
 build*
+# The build service is source, not a generated build directory.
+!Script/ya_tools/build/
 
 Engine/Saved/Profiling/**
 Engine/Saved/RenderDoc/**
-Package/
+/Package/
 
 # 暂时屏蔽，后续采用 link 的方式来集成 skill 到一个地方
 .codebuddy 

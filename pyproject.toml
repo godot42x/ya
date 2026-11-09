@@ -1,0 +1,27 @@
+[project]
+name = "ya-tools"
+version = "0.0.0"
+description = "Python side of the YA repository: workspace environment, checks and verification hosts."
+requires-python = ">=3.12,<3.13"
+
+# The engine workflow's only third-party import. Engine/Shader/shader_config.py reads
+# Engine/Config/Engine.jsonc with json5 (comments and trailing commas), and it is the one
+# dependency a plain build already needs: xmake ya-shader bakes the C++ headers with it.
+dependencies = ["json5>=0.9,<1.0"]
+
+[project.optional-dependencies]
+# Visual verification: the probes that read PNG evidence (screenshot metrics, parity
+# comparisons). Not every checkout needs them, and an engine build must not depend on
+# whether a wheel for this machine exists.
+visual = ["numpy>=1.26,<3", "Pillow>=10,<13"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+# The Python tooling lives under Script/. Installing it as two top-level packages is what
+# makes "import ya_tools" work from ANY directory inside the locked environment: the
+# alternative, every script prepending its own parents chain to sys.path, makes the
+# imports depend on the caller's working directory.
+packages = ["Script/ya_tools", "Script/ya_cli"]

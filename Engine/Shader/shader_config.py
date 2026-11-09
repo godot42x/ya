@@ -11,7 +11,8 @@ try:
     import json5
 except ImportError as exc:
     raise SystemExit(
-        "Missing Python dependency 'json5'. Install it with: python -m pip install -r requirements.txt"
+        "Missing Python dependency 'json5'. It is declared in pyproject.toml; install the locked\n"
+        "environment with ./ya setup (or uv sync --locked) and run this inside it."
     ) from exc
 
 def loads_jsonc(content: str) -> Any:

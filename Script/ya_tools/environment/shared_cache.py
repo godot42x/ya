@@ -34,12 +34,12 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
+from ya_tools import launch  # the one place this tooling records a child process
 
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+from ya_tools.paths import REPO_ROOT  # noqa: E402  (the one path authority)
 
 # Submodules big enough to warrant a single shared copy owned by the main
 # project. Basenames must be unique across the list.
@@ -52,7 +52,7 @@ HEAVY_SUBMODULES = [
 def _git_common_dir() -> Path | None:
     """Main project's git dir (same for every worktree of the repo)."""
     try:
-        result = subprocess.run(
+        result = launch.run(
             ["git", "rev-parse", "--git-common-dir"],
             cwd=REPO_ROOT,
             check=False,
@@ -74,7 +74,7 @@ def _configured_main() -> Path | None:
     if env_root:
         return Path(env_root).expanduser().resolve()
     try:
-        result = subprocess.run(
+        result = launch.run(
             ["git", "config", "--get", "ya.cacheRoot"],
             cwd=REPO_ROOT,
             check=False,
@@ -142,14 +142,14 @@ def make_dir_link(link: Path, target: Path) -> None:
         except OSError:
             pass
         if sys.platform == "win32":
-            subprocess.run(["cmd", "/c", "rmdir", str(link)], check=False)
+            launch.run(["cmd", "/c", "rmdir", str(link)], check=False)
         else:
             link.unlink()
     elif link.exists():
         raise FileExistsError(f"{link} already exists and is not a link")
     link.parent.mkdir(parents=True, exist_ok=True)
     if sys.platform == "win32":
-        result = subprocess.run(
+        result = launch.run(
             ["cmd", "/c", "mklink", "/J", str(link), str(target)],
             capture_output=True,
             text=True,
@@ -233,12 +233,12 @@ def migrate_legacy_payloads() -> None:
         shutil.move(str(src), str(dst))
 
     def _is_linked_submodule_worktree(checkout: Path) -> bool:
-        """A Git-owned checkout is not a legacy cache payload."""
+        """A checkout created by `git worktree add` inside a submodule's module repo."""
         pointer = checkout / ".git"
         if not pointer.is_file():
             return False
         try:
-            return "worktrees/" in pointer.read_text(errors="ignore").replace("\\", "/")
+            return "worktrees/" in pointer.read_text(errors="ignore")
         except OSError:
             return False
 
@@ -299,11 +299,14 @@ def migrate_legacy_payloads() -> None:
         for heavy in HEAVY_SUBMODULES:
             src = REPO_ROOT / heavy
             if _is_linked_submodule_worktree(src):
+                # Current layout: the checkout is a linked worktree of the primary project's module
+                # repo, sharing its objects. It is not a duplicate payload -- absorbing it would move
+                # the checkout out of the module store and leave a prunable registration behind.
                 continue
             if src.exists() and not src.is_symlink():
                 if (src / ".git").exists():
                     try:
-                        result = subprocess.run(
+                        result = launch.run(
                             ["git", "-C", str(src), "status", "--porcelain"],
                             capture_output=True,
                             text=True,
@@ -323,7 +326,7 @@ def migrate_legacy_payloads() -> None:
     # main project keeps standard git semantics for its submodules.
     if is_main_repo():
         for heavy in HEAVY_SUBMODULES:
-            subprocess.run(
+            launch.run(
                 ["git", "update-index", "--no-skip-worktree", "--", heavy],
                 cwd=main,
                 check=False,

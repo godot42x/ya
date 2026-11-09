@@ -1,0 +1,105 @@
+"""The one place this checkout's tooling starts a child process, so the one place it is recorded.
+
+Every script under Script/ that runs something else goes through here instead of touching
+subprocess directly, and every launch prints its command line to stderr before it starts:
+
+    [ya] git submodule update --init Engine/Plugins/log.cc
+
+Nested launches carry the same marker, which is the point: ./ya cfg runs three setup
+scripts, and their own git/curl steps show up in the same stream, in order, without any of
+them having to know who called it.
+
+The record goes to stderr, never stdout. stdout is the payload -- ./ya cfg --show prints a
+report, ./ya asset inspect --format json prints a document -- and piping either into a
+reader must not depend on whether this module spoke.
+
+Why here and not in each command body: the CLI used to print from its own call sites, and
+./ya cfg announced nothing at all (three setup scripts and four xmake invocations ran
+invisibly). A rule attached to one call site drifts; a rule attached to the launcher is a
+property of the tooling.
+
+The functions are drop-ins for the subprocess calls they replace: every keyword argument
+passes through untouched (check, capture_output, text, input, timeout, env, cwd, ...), so
+converting a call site cannot change its behaviour by accident -- only add the record.
+"""
+
+from __future__ import annotations
+
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+from typing import Sequence
+
+from .paths import REPO_ROOT
+
+
+def line(cmd: Sequence[str], cwd: Path | str | None = None) -> str:
+    """The argv as one retypeable line, carrying its directory when that is not this checkout."""
+    text = " ".join(shlex.quote(str(part)) for part in cmd)
+    if cwd is None or Path(cwd) == REPO_ROOT:
+        return text
+    return f"cd {shlex.quote(str(cwd))} && {text}"
+
+
+def announce(cmd: Sequence[str], cwd: Path | str | None = None) -> str:
+    """Say what is about to run, before it runs: a slow step or a hang must name its own command."""
+    text = line(cmd, cwd)
+    print(f"[ya] {text}", file=sys.stderr, flush=True)
+    return text
+
+
+def report_exit(text: str, returncode: int) -> None:
+    """The last word on a failed command, after the child has already said why."""
+    print(f"[ya] exit {returncode}: {text}", file=sys.stderr, flush=True)
+
+
+def run(cmd: Sequence[str], **options) -> subprocess.CompletedProcess:
+    """subprocess.run, with the command recorded first."""
+    argv = [str(part) for part in cmd]
+    text = announce(argv, options.get("cwd"))
+    try:
+        return subprocess.run(argv, **options)
+    except subprocess.CalledProcessError as error:
+        report_exit(text, error.returncode)
+        raise
+
+
+def spawn(cmd: Sequence[str], **options) -> subprocess.Popen:
+    """subprocess.Popen, with the command recorded first (a child that outlives this call)."""
+    argv = [str(part) for part in cmd]
+    announce(argv, options.get("cwd"))
+    return subprocess.Popen(argv, **options)
+
+
+def sample(cmd: Sequence[str], **options) -> subprocess.CompletedProcess:
+    """subprocess.run for a MEASUREMENT the caller reports itself, so it is not recorded.
+
+    A poll inside a wait loop (free memory, load average) runs every few seconds and its
+    answer -- not the command that produced it -- is what a reader needs; announcing each
+    sample would bury the record it belongs to. Anything that CHANGES something, or whose
+    failure a person has to act on, belongs in run()/capture() instead.
+    """
+    return subprocess.run([str(part) for part in cmd], **options)
+
+
+def probe(cmd: Sequence[str], **options) -> subprocess.CompletedProcess:
+    """Run a child that answers a question: capture both streams, never raise, caller judges."""
+    options.setdefault("text", True)
+    options.setdefault("capture_output", True)
+    options["check"] = False
+    return run(cmd, **options)
+
+
+def capture(cmd: Sequence[str], **options) -> str:
+    """Run a child whose stdout IS the answer; if it fails, show what it said, then raise."""
+    argv = [str(part) for part in cmd]
+    completed = probe(argv, **options)
+    if completed.returncode == 0:
+        return completed.stdout
+    # Nothing of this child reached the terminal, so its output is the message.
+    sys.stderr.write(completed.stdout or "")
+    sys.stderr.write(completed.stderr or "")
+    report_exit(line(argv, options.get("cwd")), completed.returncode)
+    raise subprocess.CalledProcessError(completed.returncode, completed.args,
+                                        completed.stdout, completed.stderr)

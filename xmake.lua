@@ -73,7 +73,7 @@ rule("ya.macos.compile_jobs")
 rule_end()
 add_rules("ya.macos.compile_jobs")
 
--- NOTE (macOS Vulkan SDK): installed by Script/setup_vulkan_sdk_macos.py into
+-- NOTE (macOS Vulkan SDK): installed by Script/ya_tools/environment/setup_vulkan_sdk_macos.py into
 -- the MAIN project's repo-local dir Engine/ThirdParty/VulkanSDK (real files;
 -- $YA_CACHE_ROOT / git config ya.cacheRoot / $YA_VULKAN_SDK_ROOT override the
 -- main project); linked worktrees expose it as a symlink at

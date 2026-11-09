@@ -5,7 +5,7 @@ expose it to this checkout through a symlink.
 Why shared + symlink (multi-agent / multi-worktree safe)?
 - Parallel agents and multiple worktrees share ONE SDK copy (~2 GB installed
   + ~350 MB zip cache) instead of each downloading and installing its own.
-- The checkout-local discovery contract stays the same: xmake and ya.py still
+- The checkout-local discovery contract stays the same: xmake and the launcher still
   look under Engine/ThirdParty/VulkanSDK/<version>/macOS, but those entries
   are now symlinks into the shared install root, so no other tooling needs
   to change.
@@ -16,7 +16,7 @@ Why shared + symlink (multi-agent / multi-worktree safe)?
 Shared root resolution (first match wins):
 1. $YA_VULKAN_SDK_ROOT -- explicit override (e.g. a team CI cache dir)
 2. <main project>/Engine/ThirdParty/VulkanSDK, where the main project
-   follows Script/ya_shared_cache.py ($YA_CACHE_ROOT / git config
+   follows Script/ya_tools/environment/shared_cache.py ($YA_CACHE_ROOT / git config
    ya.cacheRoot / git worktrees' common git dir). The real files stay in the
    main project; linked worktrees point back at them, so deleting the main
    project removes everything (nothing is left in system directories).
@@ -33,10 +33,10 @@ are folded into the shared root on the next run, so nothing is re-downloaded.
 
 Usage
 -----
-    python3 Script/setup_vulkan_sdk_macos.py              # reuse installed SDK, or install if missing
-    python3 Script/setup_vulkan_sdk_macos.py --latest     # query and install latest SDK
-    python3 Script/setup_vulkan_sdk_macos.py --version 1.4.341.1
-    python3 Script/setup_vulkan_sdk_macos.py --force      # reinstall selected SDK even if present
+    uv run --python 3.12 python -m ya_tools.environment.setup_vulkan_sdk_macos              # reuse installed SDK, or install if missing
+    uv run --python 3.12 python -m ya_tools.environment.setup_vulkan_sdk_macos --latest     # query and install latest SDK
+    uv run --python 3.12 python -m ya_tools.environment.setup_vulkan_sdk_macos --version 1.4.341.1
+    uv run --python 3.12 python -m ya_tools.environment.setup_vulkan_sdk_macos --force      # reinstall selected SDK even if present
 
 Requires: Python 3.8+, macOS, curl, unzip (ship with macOS).
 """
@@ -45,22 +45,22 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
-import subprocess
 import sys
 import urllib.request
 from pathlib import Path
 from typing import Iterable
 
-from ya_shared_cache import (
+from ya_tools.environment.shared_cache import (
     is_main_repo,
     migrate_legacy_payloads,
     rmtree_writable,
     sdk_payload_root,
 )
+from ya_tools import launch  # the one place this tooling records a child process
 
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-REPO_ROOT = SCRIPT_DIR.parent
+
+from ya_tools.paths import REPO_ROOT  # noqa: E402  (the one path authority)
 
 LATEST_VERSION_URL = "https://vulkan.lunarg.com/sdk/latest/mac.txt"
 SDK_URL_TEMPLATE = (
@@ -119,7 +119,7 @@ def download_with_progress(url: str, dst: Path) -> None:
         url,
     ]
     print(f"-- Downloading {url}")
-    subprocess.run(cmd, check=True)
+    launch.run(cmd, check=True)
     os.replace(tmp, dst)
 
 
@@ -131,7 +131,7 @@ def unzip(zip_path: Path, extract_to: Path) -> Path:
     """
     extract_to.mkdir(parents=True, exist_ok=True)
     print(f"-- Unzipping {zip_path.name} -> {extract_to}")
-    subprocess.run(
+    launch.run(
         ["unzip", "-q", "-o", str(zip_path), "-d", str(extract_to)],
         check=True,
     )
@@ -170,7 +170,7 @@ def run_installer(installer_app: Path, install_dest: Path) -> None:
         "install",
     ]
     print(f"-- Running installer {binary.name} -> {install_dest}")
-    subprocess.run(cmd, check=True)
+    launch.run(cmd, check=True)
 
 
 def validate_install(install_dest: Path) -> None:
@@ -301,9 +301,9 @@ def ensure_checkout_sdk(version: str) -> None:
 
 def print_update_hint() -> None:
     print("-- To update the SDK explicitly, run one of:")
-    print("   make vulkan-sdk-macos")
-    print("   python3 Script/setup_vulkan_sdk_macos.py --latest")
-    print("   python3 Script/setup_vulkan_sdk_macos.py --version <version>")
+    print("   ./ya vulkan-sdk-macos")
+    print("   ./ya vulkan-sdk-macos --version <version>")
+    print("   (without the launcher: uv run --python 3.12 python -m ya_tools.environment.setup_vulkan_sdk_macos --latest)")
     print(f"-- Shared cache root: {shared_root()}")
 
 

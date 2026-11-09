@@ -2,22 +2,25 @@ import os
 import subprocess
 import sys
 import time
-from pathlib import Path
 
-from ya_shared_cache import is_dir_link
+from ya_tools import launch  # the one place this tooling records a child process
 
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-root_dir = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
+from ya_tools.paths import REPO_ROOT  # noqa: E402  (the one path authority)
+
+root_dir = str(REPO_ROOT)
 
 READ_ONLY = 0o555
 
 
 def set_readonly_recursive(path):
     """Recursively set directory and files to read-only."""
-    if (Path(path) / ".git").exists() or is_dir_link(Path(path)):
-        # Git owns checkout permissions; chmod would break later checkouts
-        # and turn regular files executable, hiding drift behind core.fileMode.
+    if os.path.islink(path):
+        # A link points into ANOTHER checkout (a leftover from the retired
+        # symlink layout, or one made by hand). chmod through it would make
+        # that checkout read-only -- including its .git -- so never follow it.
+        # Submodules are linked worktrees now: real directories, each with its
+        # own .git file, which the walk below skips by name.
         return
     for root, dirs, files in os.walk(path):
         if ".git" in dirs:
@@ -40,12 +43,12 @@ def disable_submodule_filemode(submodule_path):
     `git status` ignore mode-only diffs so VS Code's SCM view stays clean.
     This is a local-only config, never committed upstream.
     """
-    if not os.path.isdir(submodule_path) or is_dir_link(Path(submodule_path)):
+    if not os.path.isdir(submodule_path) or os.path.islink(submodule_path):
         return
     # Submodules have a .git FILE (gitlink) pointing to a gitdir under the
     # parent's .git/modules. `git -C <path> config` handles that indirection.
     try:
-        subprocess.run(
+        launch.run(
             ["git", "-C", submodule_path, "config", "--local", "core.fileMode", "false"],
             check=True,
             capture_output=True,
@@ -57,8 +60,6 @@ def disable_submodule_filemode(submodule_path):
 # Submodules touched by the chmod pass (and the log.cc plugin, which also sees
 # phantom mode diffs after its own post-checkout hooks on macOS).
 third_party_dirs = [
-    "Engine/ThirdParty/ImGui",
-    "Engine/ThirdParty/ImGuizmo",
     "Engine/ThirdParty/LearnOpenGL",
     "Engine/ThirdParty/Vulkan-Samples-Assets",
 ]
