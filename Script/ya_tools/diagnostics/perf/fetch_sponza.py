@@ -14,13 +14,14 @@ License text (required substrings of 2.0/Sponza/README.md):
 from __future__ import annotations
 
 import json
-import subprocess
 import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # Script/, home of ya_cli.launch
+from ya_tools import launch  # the one place this tooling records a child process
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[4]
 DEST = ROOT / "Engine" / "Saved" / "PerfAssets" / "Sponza"
 
 REPO = "KhronosGroup/glTF-Sample-Models"
@@ -94,7 +95,7 @@ def download(url: str, dest: Path, expected_size: int | None) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     partial = dest.with_name(dest.name + ".partial")
     command = ["curl", "-fL", "--retry", "3", "--retry-delay", "2", "-o", str(partial), url]
-    result = subprocess.run(command, capture_output=True, text=True)
+    result = launch.run(command, capture_output=True, text=True)
     if result.returncode != 0:
         partial.unlink(missing_ok=True)
         detail = (result.stderr or result.stdout).strip()

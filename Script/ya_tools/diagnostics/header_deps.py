@@ -12,12 +12,12 @@ Features:
 - Filters by directory/file patterns
 
 Usage:
-    python header_deps.py <source_dir> [options]
+    uv run --python 3.12 python Script/ya_tools/diagnostics/header_deps.py <source_dir> [options]
 
 Examples:
-    python header_deps.py ../Engine/Source --format mermaid
-    python header_deps.py ../Engine/Source --entry Core/Common/FWD.h --depth 3
-    python header_deps.py ../Engine/Source --detect-cycles
+    uv run --python 3.12 python Script/ya_tools/diagnostics/header_deps.py Engine/Source --format mermaid
+    uv run --python 3.12 python Script/ya_tools/diagnostics/header_deps.py Engine/Source --entry Framework/Core/include/Core/Base.h --depth 3
+    uv run --python 3.12 python Script/ya_tools/diagnostics/header_deps.py Engine/Source --detect-cycles
 """
 
 import argparse
@@ -89,14 +89,14 @@ class HeaderDependencyAnalyzer:
         # Try relative to the including file first
         if from_file:
             relative_path = from_file.parent / include_name
-            if relative_path.exists():
+            if relative_path.is_file():
                 self._header_paths[include_name] = relative_path
                 return relative_path
 
         # Search in include directories
         for include_dir in self.include_dirs:
             full_path = include_dir / include_name
-            if full_path.exists():
+            if full_path.is_file():
                 self._header_paths[include_name] = full_path
                 return full_path
 

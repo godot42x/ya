@@ -11,12 +11,13 @@ shape.
 
 The runtime is driven directly rather than through `xmake r`, because `xmake r`
 would add its own argument handling and the run's own timeout is what bounds a
-hung frame loop. The Vulkan SDK library path is the same one `Script/ya.py`
-sets up, so the binary links the way it does under `ya.py run`.
+hung frame loop. The Vulkan SDK library path is the same one
+`Script/ya_cli/xmake.py` sets up, so the binary links the way it does under
+`./ya run`.
 
 Usage
 -----
-    python3 Script/perf/bench_run.py \
+    python3 Script/ya_tools/diagnostics/perf/bench_run.py \
         --project Example/PerfLab/PerfLab.yaproject \
         --bench-dir Example/PerfLab/Benchmark \
         --out .agent/plan/perf-baseline/baselines/macos/<label> \
@@ -33,9 +34,10 @@ import sys
 import time
 from fnmatch import fnmatch
 from pathlib import Path
+from ya_tools import launch  # the one place this tooling records a child process
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-WORKSPACE_ROOT = SCRIPT_DIR.parent.parent
+WORKSPACE_ROOT = SCRIPT_DIR.parents[3]
 ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
@@ -57,7 +59,7 @@ def build_env() -> dict[str, str]:
 
 
 def runtime_binary() -> Path:
-    result = subprocess.run(
+    result = launch.run(
         ["xmake", "show", "-t", "ya-runtime"],
         cwd=WORKSPACE_ROOT,
         check=True,
@@ -69,7 +71,7 @@ def runtime_binary() -> Path:
         raise SystemExit("cannot resolve the ya-runtime binary from `xmake show -t ya-runtime`")
     binary = (WORKSPACE_ROOT / match.group(1).strip()).resolve()
     if not binary.is_file():
-        raise SystemExit(f"ya-runtime is not built at {binary}; run `python3 Script/ya.py build` first")
+        raise SystemExit(f"ya-runtime is not built at {binary}; run `./ya build` first")
     return binary
 
 
@@ -140,7 +142,7 @@ def run_one(binary: Path, project: Path, config: Path, out_dir: Path, timeout_s:
     ]
     started = time.time()
     try:
-        completed = subprocess.run(
+        completed = launch.probe(
             cmd,
             cwd=WORKSPACE_ROOT,
             env=env,
@@ -201,9 +203,9 @@ def main() -> int:
     if not args.no_build:
         # The project's own module is a separate target (examples ship their
         # gameplay code as a dylib the runtime loads), so `ya-runtime` alone is
-        # not enough -- same target list `ya.py run` builds.
-        targets = subprocess.run(
-            [sys.executable, str(WORKSPACE_ROOT / "Script" / "ya_bundle_tool.py"), "build-targets", "--project", str(project)],
+        # not enough -- same target list `./ya run` builds.
+        targets = launch.probe(
+            [sys.executable, str(WORKSPACE_ROOT / "Script" / "ya_tools" / "package" / "bundle.py"), "build-targets", "--project", str(project)],
             cwd=WORKSPACE_ROOT,
             check=True,
             text=True,
@@ -213,7 +215,7 @@ def main() -> int:
         target_list = [line.strip() for line in targets.splitlines() if line.strip()] or ["ya-runtime"]
         for target in target_list:
             print(f"-- building {target}")
-            subprocess.run(["xmake", "b", target], cwd=WORKSPACE_ROOT, check=True, env=env)
+            launch.run(["xmake", "b", target], cwd=WORKSPACE_ROOT, check=True, env=env)
     binary = runtime_binary()
 
     index: list[dict] = []

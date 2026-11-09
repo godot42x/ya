@@ -10,6 +10,8 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # Script/, home of ya_cli.launch
+from ya_tools import launch  # the one place this tooling records a child process
 
 
 DEFAULT_RENDERDOCCMD_WINDOWS = Path("C:/Program Files/RenderDoc/renderdoccmd.exe")
@@ -178,7 +180,7 @@ def resolve_renderdoccmd(explicit_path: str | None) -> Path:
 
 
 def run_command(command: list[str], check: bool = True) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", check=check)
+    return launch.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", check=check)
 
 
 def detect_renderdoc_version(renderdoccmd: Path) -> dict[str, Any]:

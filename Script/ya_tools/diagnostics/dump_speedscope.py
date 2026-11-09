@@ -2,7 +2,7 @@
 """Sample N frames from a speedscope evented trace and dump them as text.
 
 Usage:
-    python3 Script/dump_speedscope.py <trace.json> [-n N] [--start K] [--short]
+    uv run --python 3.12 python Script/ya_tools/diagnostics/dump_speedscope.py <trace.json> [-n N] [--start K] [--long]
 """
 
 import argparse

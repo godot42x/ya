@@ -16,7 +16,7 @@ Two things the table deliberately says out loud rather than hiding:
 
 Usage
 -----
-    python3 Script/perf/bench_compare.py --before A --after B --threshold 3
+    python3 Script/ya_tools/diagnostics/perf/bench_compare.py --before A --after B --threshold 3
 """
 from __future__ import annotations
 

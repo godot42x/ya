@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate PerfLab stress scenes and PB1 benchmark configs.
 
-Lives in Script/perf/ because PB6's bench_run.py / bench_compare.py are
+Lives in Script/ya_tools/diagnostics/perf/ because PB6's bench_run.py / bench_compare.py are
 specified for this directory. PerfLab stays a content project: this script
 writes scene JSON and *.bench.json only. It does not write textures, meshes,
 or other assets.
@@ -12,10 +12,10 @@ lights scene (plus the ground plane). Point-light entities are still authored
 at the requested count; the renderer currently extracts only MAX_POINT_LIGHTS
 (Engine/Config/Engine.jsonc, 6). Raising that cap is not this script's job.
 
-    python3 Script/perf/generate_perflab.py
-    python3 Script/perf/generate_perflab.py --lights 50 --casters 16
-    python3 Script/perf/generate_perflab.py --meshes 1000
-    python3 Script/perf/generate_perflab.py --sprites 500 --map-size 128
+    python3 Script/ya_tools/diagnostics/perf/generate_perflab.py
+    python3 Script/ya_tools/diagnostics/perf/generate_perflab.py --lights 50 --casters 16
+    python3 Script/ya_tools/diagnostics/perf/generate_perflab.py --meshes 1000
+    python3 Script/ya_tools/diagnostics/perf/generate_perflab.py --sprites 500 --map-size 128
 
 Default (no scene flag) writes the preset gradients:
   lights  50 / 200 / 500   (casters default 64)
@@ -31,7 +31,7 @@ import math
 import random
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[4]
 PERFLAB = ROOT / "Example" / "PerfLab"
 SCENE_DIR = PERFLAB / "Content" / "Scenes"
 BENCH_DIR = PERFLAB / "Benchmark"
@@ -443,7 +443,7 @@ def build_sponza() -> tuple[str, list[dict], list[dict]]:
         entity(1003, "Sponza", {
             "TransformComponent": transform([0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
             "ModelComponent": {
-                "_modelRef": {"__base__": {"AssetRefBase": {"_path": SPONZA_MODEL}}},
+                "_modelRef": {"path": SPONZA_MODEL},
                 "_materialType": "PBR",
                 "_useEmbeddedMaterials": True,
                 "_autoCreateChildEntities": True,

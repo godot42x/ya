@@ -11,10 +11,10 @@ description: 从 speedscope CPU trace 抽样提取文本视图，交给 AI 做�
 
 ## 核心工具
 
-`Script/dump_speedscope.py`：解析 speedscope `evented` 事件流，重建调用树，按帧抽样输出文本。
+`Script/ya_tools/diagnostics/dump_speedscope.py`：解析 speedscope `evented` 事件流，重建调用树，按帧抽样输出文本。
 
 ```bash
-python3 Script/dump_speedscope.py <trace.json> [-n N] [--start K] [--depth D] [--merge] [--long]
+python3 Script/ya_tools/diagnostics/dump_speedscope.py <trace.json> [-n N] [--start K] [--depth D] [--merge] [--long]
 ```
 
 - `-n N`：抽样帧数（默认 3）
@@ -28,7 +28,7 @@ python3 Script/dump_speedscope.py <trace.json> [-n N] [--start K] [--depth D] [-
 给 AI 分析用（跳启动、抽 3 帧、聚合、限深）：
 
 ```bash
-python3 Script/dump_speedscope.py Engine/Saved/Profile/profile-latest.speedscope.json -n 3 --start 10 --merge --depth 5
+python3 Script/ya_tools/diagnostics/dump_speedscope.py Engine/Saved/Profile/profile-latest.speedscope.json -n 3 --start 10 --merge --depth 5
 ```
 
 ## 输出格式
