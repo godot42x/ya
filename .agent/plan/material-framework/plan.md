@@ -36,14 +36,14 @@
 
 ## AssetReference 与独立资产引用类型
 
-Meta::AssetReference 是反射元数据键，只表示“这个字段是一个资产路径字符串”。它适合兼容必须保存裸字符串的旧文档字段，但它不是资产引用的运行时或作者态类型。现有扫描器先检查 isAssetRefType(property.typeIndex)，再检查 .assetReference()，证明两条语义已经可以分开。
+Meta::AssetReference 是反射元数据键，只表示“这个字段是一个资产路径字符串”。它适合必须有意保存裸字符串的普通路径字段，但它不是资产引用的运行时或作者态类型。旧 tip 的扫描器先检查 isAssetRefType(property.typeIndex)，再检查 .assetReference()，说明两条语义可以分开；共同祖先/new-main 尚未恢复该扫描器，不能当作当前实现。
 
 目标规则如下：
 
 1. 新增持久资产关系一律使用独立的值类型：AssetAddress（逻辑路径＋可选子资产键）和按资产域定义的 AssetRef<T>/MaterialRef/TextureRef 等。作者值只保存逻辑地址；运行时 AssetHandle<T>、generation 和 observer 属于解析记录或资源层。
 2. 依赖扫描、序列化、Inspector、拖放兼容性和打包闭包从 typed reference 的类型能力获得资产类型，不要求持有该引用的每个组件再写 .assetReference()。
 3. 添加一种新的资产类型时，需要在该类型自己的模块声明稳定 typeId、Ref/codec、provider 和 editor/runtime 能力；已有持有者、扫描器、通用资源服务和 RHI 不增加类型分支。这是开闭边界，不承诺新增类型完全零声明。
-4. .assetReference() 只保留给不可立即改成 typed ref 的裸字符串；迁移清单要逐字段标记其保留理由。它不能继续承载 MaterialRef、TextureRef 这类已知关系。
+4. .assetReference() 只保留给有意保持普通字符串语义的例外字段；清单逐字段标记理由，不为旧资产格式保留兼容读法。它不能继续承载 MaterialRef、TextureRef 这类已知关系。
 5. AssetRef<T> 的反射注册必须由引用类型自身完成，持有者只声明字段类型。序列化编码统一为逻辑 path 与可选 subasset；不得把 type_index、指针、slot 或宿主绝对路径落盘。
 
 这会比“给每个字段加一个元数据标志”更接近 UE 式的独立引用表示，同时保留当前反射系统对裸路径字段的显式声明能力。具体是否用模板、显式包装类型或生成注册代码，属于 P1 的实现选择；不应在 P1 前把它扩散到材质和模型迁移。
@@ -109,7 +109,7 @@ P1–P2 属于资产管线强耦合区；P3–P5 是材质核心；P6–P7 是�
 - progress.md：只记录真实代码、命令、输出和偏离；未运行不写 verified。
 - decision-log.md：被 supersede 的设计选择、证据和影响；不作为第二份进度表。
 
-该总计划仍是“待用户确认后开工”的设计工件，不代表已经开始 P1 或历史重写。
+用户已确认共同祖先与 new-main 筛选恢复策略，历史重建已开工；P1–P7 仍未开始。
 
 ## 结论
 

@@ -1,4 +1,4 @@
-"""Drive the 2D RPG prototype through `ya.py control` and read the town back."""
+"""Drive the 2D RPG prototype through `ya control` and read the town back."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def cell_world(cell_x: int, cell_y: int) -> tuple[float, float]:
 
 def _ya(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, str(ROOT / "Script" / "ya.py"), *args],
+        [str(ROOT / ("ya.cmd" if sys.platform == "win32" else "ya")), *args],
         cwd=ROOT,
         text=True,
         capture_output=True,
@@ -57,9 +57,10 @@ def stop() -> None:
         sys.stderr.write(result.stderr)
 
 
-def call(method: str, params: dict | None = None) -> object:
+def call(method: str, params: dict | None = None, *, raw: bool = False) -> object:
     result = _ya(
         "control", "call",
+        *(["--method"] if raw else []),
         "--project", PROJECT,
         "--game",
         method,

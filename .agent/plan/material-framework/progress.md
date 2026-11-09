@@ -38,6 +38,17 @@ P0 尚未实现材质/资产新架构；当前建立的是可复现配置与运�
 
 本 bootstrap checkpoint 保留构建入口、锁、Git 检出所有权修复与可复现审核工具；未完成 P1–P7、GPU 基线缺陷和 docs gate。首批游戏能力在后续独立 checkpoint 验收，不以准备工作冒充功能推进。
 
+## 首批能力 checkpoint：营地、回合战斗与世界文字
+
+- 来源：189adae8fdbc、05c045c8b0cb、284cdba00531、3e5a9e3ae9fb、4a1623ba27f4、5ee39c0a5ffc、460199cf8775、82fc608b68a4，按顺序抽取有效代码；从 c29de428f546 仅恢复两条 raw-RPC CLI patch（control 与 bridge），不包含 wheel/ui.find 引擎改动。八笔功能合为一个 checkpoint。
+- 真 bug：旧探针调用已删除 Script/ya.py；统一复用 rpg_control 的 ./ya 入口并去掉八份 socket/start 重复。世界文字旧探针未检测到像素仍报成功，现先做零输入稳定对照，再逐个删除标签验证出图变化；Pillow 通过 uv --with 显式提供。
+- 构建：ya-runtime、ya-testing、2DRpgPrototype 串行 build wrapper 全部 exit 0；完整 C++ 测试 1788/1788 passed、12.211 秒、原有 4 disabled。
+- 真实应用：营地/回合/移动/攻击/技能/敌方AI/返回循环/世界文字共八项通过。WorldText 零输入画面一致，删除 Hello/World 分别改变 4628/2286 像素，346 帧后正常退出；检查器 known-good、known-bad 与 unsupported 输入全部通过。
+- 历史文档保留 v2 战术计划、契约和测量；五个 v1-landed 快照不重复复制，todo/checklist 内容折进现行计划，仅保留入口指针。旧文档虚构的两个世界文字测试名已从当前 evidence 移除；详细来源和验收见 rpg-prototype/progress.md。
+- 仍未完成：文档门禁继承 18 违规/2 预算告警；Vulkan 基线 VUID 未关闭；此历史点尚无可运行的统一GL后端；P1–P7 尚未开始。八项能力通过不等于整线或跨平台通过。
+- 跨模型交接入口 handoff.md 与审核工具已入 bootstrap；另一模型仅凭文档/状态成功接班核验。证据及 binary patch 在 /Users/mark/.local/share/ya-agent-evidence/material-rebuild-20261109/，内容 SHA256 清单已保存。
+- 用户追问内存：定位 /private/tmp/replay.py 重放自身启动命令造成633个工人合计28.88GiB，先暂停，再按保存PID逐个核验并终止余下612个；工人清零，swap used从约32GB降到608MB。未改其脚本/产物。该链来自另一条dsh-misc历史恢复任务，不是引擎构建。
+
 ## 候选基线可行性审计
 
 - `039570590..5c007fa66`：617 笔提交、1651 个文件变化，其中 740 个引擎源码文件、163 个测试文件、35 个 shader 文件和 10 个构建/Agent 工具文件发生变化。039 没有 `./ya` 或 `Script/agent/ya_build.py`，其 detached worktree 的 GUI 子模块也尚未检出，因此目前没有该点的构建通过证据。

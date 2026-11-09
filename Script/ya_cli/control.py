@@ -321,8 +321,11 @@ def control_call(args: argparse.Namespace) -> None:
     project, mode = control_filter(args)
     if project is None:
         fail("control", "control call needs --project to pick the instance to talk to.")
+    extra = ["--call", args.method, args.params]
+    if args.raw_method:
+        extra.insert(0, "--raw")
     result = subprocess.run(
-        bridge_command(control_attach(project, mode or "editor"), ["--call", args.method, args.params]),
+        bridge_command(control_attach(project, mode or "editor"), extra),
         cwd=WORKSPACE_ROOT,
         env=xmake.build_subprocess_env(),
     )
@@ -389,6 +392,13 @@ def control_args(parser: argparse.ArgumentParser) -> None:
     _target_flags(call)
     call.add_argument("method", help="Automation method, e.g. eval_js or a registered command name.")
     call.add_argument("params", nargs="?", default="{}", help="JSON object of arguments.")
+    call.add_argument(
+        "--method",
+        dest="raw_method",
+        action="store_true",
+        help="Treat METHOD as an automation method (capture_screenshot, set_render_pipeline, ...) "
+        "instead of a registered script command. Parameters and errors are passed through unchanged.",
+    )
     call.set_defaults(func=control_call)
 
     mcp = subparsers.add_parser("mcp", help="Serve MCP on stdin/stdout for the live instance.")

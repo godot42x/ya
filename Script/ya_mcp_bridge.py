@@ -181,15 +181,28 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=8123, help="engine automation control port")
     parser.add_argument("--call", nargs=2, metavar=("METHOD", "ARGS_JSON"),
                         help="remote-exec mode: METHOD ARGS_JSON, print the result JSON and exit")
+    parser.add_argument("--raw", action="store_true",
+                        help="with --call: METHOD is an automation method (capture_screenshot, "
+                             "set_render_pipeline, ...) instead of a registered script command")
     args = parser.parse_args()
 
     if args.call:
         method, args_json = args.call
         params = json.loads(args_json) if args_json else {}
-        if method == "eval_js":
-            result = rpc_call(args.host, args.port, "eval_js", params).get("result")
-        else:
-            result = rpc_call(args.host, args.port, "invoke", {"name": method, "args": params}).get("result")
+        try:
+            if args.raw:
+                # The method *is* the automation name: send it as-is, so the
+                # engine's own parameter checking and error text reach the caller.
+                result = rpc_call(args.host, args.port, method, params)
+            elif method == "eval_js":
+                result = rpc_call(args.host, args.port, "eval_js", params).get("result")
+            else:
+                result = rpc_call(args.host, args.port, "invoke", {"name": method, "args": params}).get("result")
+        except (RuntimeError, OSError, json.JSONDecodeError) as exc:
+            # A remote failure is the caller's answer, not a crash: one line, the
+            # engine's own message, non-zero exit.
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
 

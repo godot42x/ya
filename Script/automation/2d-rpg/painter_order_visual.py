@@ -57,7 +57,7 @@ SAMPLE_SPRITE_ONLY = (2.2, 0.0)
 
 def _ya(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, str(ROOT / "Script" / "ya.py"), *args],
+        [str(ROOT / ("ya.cmd" if sys.platform == "win32" else "ya")), *args],
         cwd=ROOT,
         text=True,
         capture_output=True,
