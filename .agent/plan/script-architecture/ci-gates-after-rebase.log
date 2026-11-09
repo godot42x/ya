@@ -1,0 +1,424 @@
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python3 -m ya_tools.environment.install_git_hooks
+[ya] git config --get core.hooksPath
+[ya] git rev-parse --show-toplevel
+[ya] git ls-files -s .githooks/commit-msg
+[ya] git ls-files -s
+commit gate: core.hooksPath=.githooks already set; hook is executable
+[ya] git rev-parse --abbrev-ref HEAD
+[ya] xmake show -t ya-runtime --json
+[ya] xmake show -t ya-engine --json
+[ya] xmake show -t ya-game-editor --json
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python3 -m ya_tools.checks.ya_agent_commit_gate --range main..HEAD
+[ya] git ls-files -s
+[ya] git log --format=%H%x00%s main..HEAD
+[ya] git show --name-only --format= 97cdbffec66ac0489d96c61ef645acd92c6fcaf2
+[ya] git log -1 --format=%B 97cdbffec66ac0489d96c61ef645acd92c6fcaf2
+[ya] git show --name-only --format= 33a2e92b9c3725a4eb802f4a61390da70362f445
+[ya] git log -1 --format=%B 33a2e92b9c3725a4eb802f4a61390da70362f445
+[ya] git show --name-only --format= 186c3c376c9b1d881d12ba3804538aeccdc92436
+[ya] git log -1 --format=%B 186c3c376c9b1d881d12ba3804538aeccdc92436
+[ya] git show --name-only --format= 689568fdb2796eac22f0e25761d18ad37162f6fb
+[ya] git log -1 --format=%B 689568fdb2796eac22f0e25761d18ad37162f6fb
+[ya] git show --name-only --format= 4cfc0105dee66eafd8106219ea29e6a07b3e67a1
+[ya] git log -1 --format=%B 4cfc0105dee66eafd8106219ea29e6a07b3e67a1
+[ya] git show --name-only --format= 99298b738e9a4dfc6695d360e3ddca670b1f000a
+[ya] git log -1 --format=%B 99298b738e9a4dfc6695d360e3ddca670b1f000a
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.ya_agent_docs_lint
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.editor_locale_lint
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.path_lint
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.ignored_source_lint
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.check_no_shell_scripts
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.ya_python_syntax_lint
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.check_launch_record
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.check_empty_guards
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python /Users/mark/1/craft/ya-wt-script-architecture/Script/agent/ya_lock_selftest.py
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python /Users/mark/1/craft/ya-wt-script-architecture/Script/agent/ya_worktree.py selftest
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python /Users/mark/1/craft/ya-wt-script-architecture/Script/agent/ya_worktree.py check
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.check_include_case
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.check_module_list
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.check_capture_scenes
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.check_layout_documents
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.check_macro_prefix
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.check_indexed_texture_cache
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.check_asset_fields
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.ya_agent_static_lint --strict
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python /Users/mark/1/craft/ya-wt-script-architecture/Script/../Design/regen.py --check
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python /Users/mark/1/craft/ya-wt-script-architecture/Script/../Engine/Test/Integration/wasm/compile_probe.py --gate --refresh
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python /Users/mark/1/craft/ya-wt-script-architecture/Script/../Engine/Test/Integration/wasm/test_compile_probe_stale.py
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python /Users/mark/1/craft/ya-wt-script-architecture/Script/../Engine/Test/Integration/capability_gate.py --self-test
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.checks.ya_agent_shader_lint --strict
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.package.bundle --self-test
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.package.test_package
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' numpy numpy
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' PIL PIL
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python /Users/mark/1/craft/ya-wt-script-architecture/Script/../Example/2DRpgPrototype/Tests/Automation/ci_rpg_tests.py validation --no-notices
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.control.test_rpc
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.control.test_ports
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.control.test_instances
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.control.test_session
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.control.test_adapters
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.control.test_launch
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -c 'import importlib.metadata as metadata, importlib.util as util, json, sys
+module, distribution = sys.argv[1], sys.argv[2]
+spec = util.find_spec(module)
+try:
+    version = metadata.version(distribution)
+except Exception:
+    version = None
+print(json.dumps({'"'"'origin'"'"': getattr(spec, '"'"'origin'"'"', None), '"'"'version'"'"': version}))
+' ya_tools ya_tools
+[ya] /Users/mark/1/craft/ya-wt-script-architecture/.venv/bin/python -m ya_tools.build.test_build
+[ci] asset lock: none (no cooked assets in this tree)
+[check]  1/34 docs-index             PASS     0.2s
+[check]  2/34 editor-locale          PASS     0.1s
+[check]  3/34 paths-windows-safe     PASS     0.1s
+[check]  4/34 ignored-source         PASS     0.2s
+[check]  5/34 no-shell-scripts       PASS     0.1s
+[check]  6/34 python-syntax          PASS     0.3s
+[check]  7/34 launch-record          PASS     0.2s
+[check]  8/34 empty-guards           PASS     0.3s
+[check]  9/34 lock-selftest          PASS     16.9s
+[check] 10/34 worktree-selftest      PASS     3.3s
+[check] 11/34 worktree-state         PASS     2.8s
+[check] 12/34 include-case           PASS     0.1s
+[check] 13/34 module-list            PASS     8.2s
+[check] 14/34 capture-scenes         PASS     0.1s
+[check] 15/34 layout-documents       PASS     0.0s
+[check] 16/34 macro-prefix           PASS     0.4s
+[check] 17/34 indexed-texture-cache  PASS     0.1s
+[check] 18/34 asset-fields           ENV      0.2s
+[check]                                        the audit needs a ya-testing built from this source tree
+[check]                                        fix: ./ya b ya-testing  # then rerun; a stale binary would judge a field that no longer exists
+[check] 19/34 static-one-image       PASS     0.4s
+[check] 20/34 design-tokens          PASS     2.2s
+[check] 21/34 compile-probe          ENV      5.9s
+[check]                                        the probe refused to measure this compile database (stale or foreign configure)
+[check]                                        fix: compile_probe names every count that moved; if the configure is on purpose, regenerate the baseline with --all-cpu --update-baseline in the same commit that moved it
+[check] 22/34 compile-probe-stale    PASS     4.6s
+[check] 23/34 capability-gate-selftest PASS     1.0s
+[check] 24/34 shader-source          PASS     0.1s
+[check] 25/34 bundle-tool-selftest   PASS     0.1s
+[check] 26/34 web-package-test       PASS     1.4s
+[check] 27/34 rpg-validation         PASS     0.7s
+[check] 28/34 control-rpc            PASS     3.0s
+[check] 29/34 control-ports          PASS     0.0s
+[check] 30/34 control-instances      PASS     0.1s
+[check] 31/34 control-session        PASS     13.2s
+[check] 32/34 control-adapters       PASS     1.4s
+[check] 33/34 control-launch         PASS     0.1s
+[check] 34/34 build-selftest         PASS     12.7s
+[checks] 32 passed, 0 stale, 0 failed, 2 could not run here (82.0s)
+[checks] nothing is broken, but this machine cannot answer every row yet

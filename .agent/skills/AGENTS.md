@@ -31,3 +31,20 @@
 - 一个任务默认只进入一个主 skill。
 - 通用稳定规则继续往 skill 收敛，不要回流到顶层 `AGENTS.md`。
 - 已不再是默认路径的内容，不要继续堆在 skill 开头。
+
+## 补充入口
+
+- `2d-gameplay`：[入口](./2d-gameplay/SKILL.md)
+- `code-review`：[入口](./code-review/SKILL.md)
+- `font-rendering`：[入口](./font-rendering/SKILL.md)
+- `game-editor`：[入口](./game-editor/SKILL.md)
+- `gui-gallery-design`：[入口](./gui-gallery-design/SKILL.md)
+- `localization`：[入口](./localization/SKILL.md)
+- `reflection`：[入口](./reflection/SKILL.md)
+- `visual-verification`：[入口](./visual-verification/SKILL.md)
+
+## 负责人协作
+
+用户要求组长、主程序或负责人时，先进入 [engineering-lead](./engineering-lead/SKILL.md)，再按收益选择直接处理、临时 subagent 或长期 teammate；派发规则见 [subagent-delegation](./subagent-delegation/SKILL.md)。
+- `engineering-lead`：[负责人入口](./engineering-lead/SKILL.md)
+- `history-rewrite`：[提交与共享工作区](./history-rewrite/SKILL.md)

@@ -14,12 +14,12 @@ YA Engine 是一个 C++20 游戏引擎项目，重点放在实用渲染、运行
 - ImGui 编辑器基础设施与 runtime app 入口。
 - 通过 sol2 集成 Lua。
 - 自定义反射工具，以及从 shader 生成的 C++ 侧类型头文件。
-- 只使用 XMake 的构建工作流，并提供 Makefile 日常快捷命令。
+- 只使用 XMake 的构建工作流，由 ./ya 启动器驱动。
 
 ## 环境要求
 
 - C++20 编译器。
-- [XMake](https://xmake.io/)。
+- [XMake](https://xmake.io/)：唯一的构建系统。
 - Vulkan SDK。
 - Python 3，用于 setup 和 shader 头文件生成脚本。
 - `make`，用于 README 中的快捷命令。
@@ -31,7 +31,6 @@ YA Engine 是一个 C++20 游戏引擎项目，重点放在实用渲染、运行
 ```bash
 git clone https://github.com/godot42x/ya.git
 cd ya
-git submodule update --init --recursive
 
 make cfg
 make r t=HelloMaterial
@@ -51,6 +50,10 @@ make r t=GreedySnake               # 构建并运行另一个示例
 make test                          # 构建并运行默认 ya-testing 测试目标
 make test t=ya r_args="Suite.Test" # 运行单个 GoogleTest filter
 ```
+
+`./ya test` 默认只跑**一个** GoogleTest 目标，它不等价于 `xmake test`（后者跑 test group 里的
+全部目标）。脚本侧回归不是 GoogleTest 目标，因此以 `--suite` 命名，依赖与成功判据由
+`--list-suites` 打印出来。
 
 需要更精细控制时，可以直接使用 XMake：
 
@@ -76,14 +79,17 @@ Engine/Source/Editor/     ImGui 编辑器层
 Engine/Source/Runtime/    app 入口与 runtime 编排
 Engine/Source/Scene/      场景图与节点层级
 Engine/Shader/            Slang 源码与生成头
+Engine/Test/              GoogleTest 目标（以及需要设备的集成套件）
+Script/                   Python 工作流：ya_cli 命令、ya_tools 服务、automation 探针
 Example/                  可运行示例
-Test/                     GoogleTest 目标
 ```
 
 ## 开发说明
 
-- XMake 是唯一支持的构建系统。
-- 日常构建、运行、测试和配置优先使用 Makefile 快捷命令。
+- XMake 是唯一支持的构建系统；`./ya` 是唯一工作流入口。
+- Python 跑在声明的解释器上（uv + `.python-version`），第三方包来自 `uv.lock`，不来自
+  当前 shell 恰好装了什么。
+- 提交前 `./ya lint`，落 main 前 `./ya ci`：两者共用同一张检查表。
 - 默认引擎目标是 `ya`；可运行入口通常是 `Example/` 下的示例目标。
 - Shader-facing C++ 类型由 Slang 源文件生成；Slang 是引擎唯一的 shader 语言。
 - 当前主要开发 Vulkan 后端。

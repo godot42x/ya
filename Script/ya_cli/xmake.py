@@ -1,17 +1,21 @@
-"""Everything the commands forward to: xmake, the side tools, and the project argument.
+"""Everything the commands forward to: the build service, the side tools, and the project argument.
 
-Command bodies describe intent ("build this closure") instead of command lines; the
-exact argv, the child-process environment and the .yaproject lookup live here.
+Command bodies describe intent ("build this closure") instead of command lines; the argv, the
+child-process environment and the .yaproject lookup live here. The build itself is
+`ya_tools.build.service`: it owns the machine budget, the pinned project root and the proof, so
+`./ya b` and `agent/ya_build.py` cannot produce two different kinds of build any more.
 """
 
 from __future__ import annotations
 
-import os
 import platform
 import subprocess
 import sys
 from difflib import get_close_matches
 from pathlib import Path
+
+from ya_tools.build import lease, service, workspace
+from ya_tools.launch import announce  # re-exported: commands and control record through this module
 
 from . import SCRIPT_DIR, WORKSPACE_ROOT, fail
 
@@ -21,32 +25,30 @@ def is_darwin() -> bool:
 
 
 def build_subprocess_env() -> dict[str, str]:
-    """The ambient environment, plus the repo-local Vulkan SDK on macOS.
+    """The ambient environment plus the repo-local Vulkan SDK this checkout links.
 
-    Only the loader search path is added, and an existing value is kept, so a build
-    that already resolves Vulkan through its rpath is unaffected.
+    The loader search path, the ICD manifest AND the layer directory come from one selection
+    (`ya_tools.build.vulkan_sdk`), added only where the caller has none. The manifest is not
+    optional company for the library path: without it the loader falls back to a portability
+    library that does not implement VK_KHR_surface, window creation fails, and every test that
+    opens a window reports a red that says nothing about the code under test. The layer directory
+    matters for the other direction: absent it, the loader prints "layer is not supported" and
+    then runs WITHOUT validation -- a clean-looking run that measured nothing.
     """
-    env = dict(os.environ)
-    if is_darwin():
-        sdk_lib = [
-            str(path)
-            for path in (WORKSPACE_ROOT / "Engine" / "ThirdParty" / "VulkanSDK").glob("*/macOS/lib")
-            if path.is_dir()
-        ]
-        if sdk_lib:
-            existing = env.get("DYLD_LIBRARY_PATH", "")
-            env["DYLD_LIBRARY_PATH"] = ":".join(sorted(sdk_lib) + ([existing] if existing else []))
-    return env
+    return workspace.child_env()
 
 
 def run(cmd: list[str], *, cwd: Path = WORKSPACE_ROOT) -> None:
-    subprocess.run(cmd, cwd=cwd, check=True, env=build_subprocess_env())
+    workspace.run(cmd, cwd=cwd)
 
 
 def capture(cmd: list[str]) -> str:
-    return subprocess.run(
-        cmd, cwd=WORKSPACE_ROOT, check=True, text=True, capture_output=True, env=build_subprocess_env()
-    ).stdout
+    return workspace.capture(cmd)
+
+
+def probe(cmd: list[str], *, cwd: Path = WORKSPACE_ROOT) -> subprocess.CompletedProcess:
+    """Run a query and let the caller read its exit code; nothing is raised here."""
+    return workspace.capture_result(cmd, cwd=cwd)
 
 
 def normalize_engine_args(engine_args: list[str]) -> list[str]:
@@ -54,27 +56,62 @@ def normalize_engine_args(engine_args: list[str]) -> list[str]:
 
 
 def setup_workspace() -> None:
-    run([sys.executable, str(SCRIPT_DIR / "setup_submodules.py")])
-    run([sys.executable, str(SCRIPT_DIR / "setup_3rd_party.py")])
+    """Prepare the checkout: submodules, third-party directories, the repo-local Vulkan SDK.
+
+    This is `./ya setup`, and only `./ya setup`: configuring the build (`./ya cfg`) must not
+    silently install anything, because "what is missing" and "configure the build" are two
+    answers a reader has to be able to tell apart. A checkout that skips this step gets xmake's
+    own "packages(vulkansdk) not found" / "unknown target(utility.cc)" instead of a run that
+    quietly fixes itself and later looks like it was always prepared.
+    """
+    run([sys.executable, "-m", "ya_tools.environment.setup_submodules"])
+    run([sys.executable, "-m", "ya_tools.environment.setup_3rd_party"])
     if is_darwin():
-        run([sys.executable, str(SCRIPT_DIR / "setup_vulkan_sdk_macos.py")])
+        run([sys.executable, "-m", "ya_tools.environment.setup_vulkan_sdk_macos"])
+
+
+def _is_builddir_arg(arg: str) -> bool:
+    return arg in ("-o", "--builddir") or arg.startswith(("--builddir=", "-o"))
 
 
 def apply_config(mode: str, force: bool, config_args: list[str]) -> None:
-    setup_workspace()
-    if force:
-        run(["xmake", "c"])
-    run(["xmake", "f", "-c", "-y"])
-    run(["xmake", "f", "-m", mode, "-y"])
-    if config_args:
-        run(["xmake", "f", *config_args])
-    run(["xmake", "project", "-k", "compile_commands"])
+    """Configure this checkout, exclusively, and publish what the configuration decided.
+
+    Configuring is a transaction, not one command: `xmake c` wipes the tree and the sequence
+    writes one configure state. Another step reading that state in the middle would build the
+    half-configured tree, so the whole sequence holds the checkout lease -- and the lease is what
+    `./ya package --platform web` also holds while it puts the tree back afterwards.
+
+    It does NOT prepare the checkout. Submodules, third-party directories and the Vulkan SDK are
+    `./ya setup` (see setup_workspace above): the order is setup -> cfg, and keeping them apart is
+    what lets "the tree is not prepared" fail at the step that says so.
+    """
+    with lease.held("cfg"):
+        extra_config = list(config_args)
+        if not any(_is_builddir_arg(arg) for arg in extra_config):
+            # A managed worktree can inherit a build/ symlink to the primary checkout.
+            # XMake's generated unity sources then resolve against that checkout and
+            # mix its dirty sources into this build, so give a linked checkout a build
+            # dir of its own instead.
+            if (WORKSPACE_ROOT / "build").is_symlink():
+                extra_config.append(f"--builddir={WORKSPACE_ROOT / ('build-' + WORKSPACE_ROOT.parent.name)}")
+        builddir_args = [arg for arg in extra_config if _is_builddir_arg(arg)]
+        if force:
+            run(["xmake", "c", *builddir_args])
+        # -P last is the configure position (see workspace.pin_tail); the working directory is the
+        # same checkout, so this is belt and braces -- but the two must not be able to disagree.
+        run(workspace.pin_tail(["xmake", "f", "-c", "-y", *builddir_args]))
+        run(workspace.pin_tail(["xmake", "f", "-m", mode, "-y", *extra_config]))
+        run(workspace.pin_tail(["xmake", "project", "-k", "compile_commands"]))
+        # This is the moment the truth changed, for the debugger AND for every cached target answer.
+        lease.note_configure()
+        service.publish_debug_env()
 
 
 def build_targets_for(project_path: Path | None, include_editor: bool) -> list[str]:
     """The targets a project needs, or the default host pair without one."""
     if project_path:
-        cmd = [sys.executable, str(SCRIPT_DIR / "ya_bundle_tool.py"), "build-targets", "--project", str(project_path)]
+        cmd = [sys.executable, "-m", "ya_tools.package.bundle", "build-targets", "--project", str(project_path)]
         if include_editor:
             cmd.append("--editor")
         return [line.strip() for line in capture(cmd).splitlines() if line.strip()]
@@ -82,9 +119,12 @@ def build_targets_for(project_path: Path | None, include_editor: bool) -> list[s
 
 
 def build_targets(targets: list[str], build_args: list[str]) -> None:
-    # xmake b takes one target per invocation (xmake 3.0.8).
+    # xmake builds one target per invocation (xmake 3.0.8); service.build keeps the slot and the
+    # proof per invocation, which is also the granularity the proof is written at.
     for target in targets:
-        run(["xmake", "b", *build_args, target])
+        code = service.build([*build_args, target])
+        if code != 0:
+            raise SystemExit(code)
 
 
 def run_runtime(project_path: Path | None, include_editor: bool, run_args: list[str], engine_args: list[str]) -> None:

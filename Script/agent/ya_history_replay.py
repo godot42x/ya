@@ -37,9 +37,14 @@ import json
 import os
 import re
 import shlex
-import subprocess
 import sys
 from collections import Counter, OrderedDict
+
+SCRIPT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+from ya_tools import launch  # noqa: E402  (after sys.path: a script, not a package)
 
 DEFAULT_BASE = "039570590228cb9f3df35fc00e6334e67c5d77e7"
 DEFAULT_TIP = "6b1a5d987c3eb321fac75e99aa43c649f194c6ca"
@@ -107,9 +112,7 @@ def _git(repo, argv):
     # Evidence is the real argv, never a placeholder template.
     _GIT_COMMANDS.append(shlex.join(cmd))
     try:
-        proc = subprocess.run(
-            cmd, cwd=repo, capture_output=True, text=True, check=False
-        )
+        proc = launch.probe(cmd, cwd=repo)
     except OSError as exc:  # pragma: no cover - git missing
         raise ReplayError("cannot execute git: %s" % exc)
     if proc.returncode != 0:
@@ -130,9 +133,8 @@ def resolve_commit(repo, rev):
 def require_non_empty_range(repo, base, tip):
     base_sha = resolve_commit(repo, base)
     tip_sha = resolve_commit(repo, tip)
-    anc = subprocess.run(
-        ["git", "merge-base", "--is-ancestor", base_sha, tip_sha],
-        cwd=repo, capture_output=True, text=True, check=False,
+    anc = launch.probe(
+        ["git", "merge-base", "--is-ancestor", base_sha, tip_sha], cwd=repo
     )
     _GIT_COMMANDS.append(
         shlex.join(["git", "merge-base", "--is-ancestor", base_sha, tip_sha])

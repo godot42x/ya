@@ -10,6 +10,8 @@ from __future__ import annotations
 import argparse
 import sys
 
+from ya_tools import environment
+
 from . import PROG, SUBCOMMAND_PARSERS, CommandParser
 from .commands import command_table
 
@@ -41,7 +43,23 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _check_interpreter() -> None:
+    """Refuse to run on an interpreter this checkout did not declare.
+
+    The launcher lets uv resolve .python-version, so this normally cannot fire. When it does,
+    the alternative is a syntax error or a subtle behaviour difference reported from somewhere
+    deep inside a tool, on a machine that looks correctly set up.
+    """
+    matches, detail = environment.python_version_matches()
+    if not matches:
+        print(f"{PROG}: this checkout declares its interpreter in .python-version ({detail})", file=sys.stderr)
+        print(f"{PROG}: run the tools with uv, e.g. ./ya ... or uv run --python "
+              f"{environment.declared_python_version()} python ...", file=sys.stderr)
+        raise SystemExit(2)
+
+
 def main() -> int:
+    _check_interpreter()
     parser = build_parser()
     args = parser.parse_args() if len(sys.argv) > 1 else None
     func = getattr(args, "func", None)

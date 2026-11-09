@@ -68,3 +68,7 @@ P0 尚未实现材质/资产新架构；当前建立的是可复现配置与运�
 - 用户已确认采用 039 作为历史起点，并授权筛选式恢复：非资产/材质能力按 5–10 笔批次验证；资产/材质提交就地重构；允许合并、重排、删除垃圾提交。
 - 旧初筛（643 replayable / 102 docs-only / 92 mixed / 6 asset-only）已作废，不能拿其中 102 个 docs-only 作 drop queue；现以只读分类器生成的完整 manifest 与人工 checkpoint review 为准。
 - 清单：`history-replay-manifest.json`；规则：`history-replay-policy.md`。分类是保守初筛，任何混合提交在进入 new-main 前仍需逐批 review。
+
+## 当前插入 checkpoint：工具链整合
+
+按用户新增优先级先整合工具与脚本公共实现及 main 工作区的 AGENTS.md 修改，边界、适配和证据见 [tooling-integration.md](tooling-integration.md)。本 checkpoint 不计作 P1a 完成；资产迁移继续保留为独立未提交验收。main 指针保持原位。

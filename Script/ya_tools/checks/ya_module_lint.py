@@ -4,7 +4,7 @@ engine include prefixes (boundary rules in
 .agent/plan/module-boundary-cleanup/plan.md §6).
 
 Usage:
-    python3 Script/ya_module_lint.py
+    uv run --python 3.12 python -m ya_tools.checks.ya_module_lint
 
 Exit code 0 = clean; 1 = violations found.
 """
@@ -13,7 +13,9 @@ import os
 import re
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from ya_tools.paths import REPO_ROOT  # the one path authority
+
+ROOT = str(REPO_ROOT)
 SRC = os.path.join(ROOT, "Engine", "Source")
 
 # module name -> physical directory (relative to Engine/Source)

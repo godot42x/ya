@@ -1,39 +1,69 @@
 # Memory Index
 
-只有在以下情况才读取 memory：
+**本文件由 `Script/ya_tools/checks/ya_memories_index.py` 生成，不要手改。** 条目内容来自各文件
+顶部的 frontmatter（`title` / `triggers` / `domain`）；改记忆内容是改那个文件，
+改完跑 `--write` 重新生成本页。门禁用 `--check` 核对两者是否一致。
+
+只有以下情况才读取 memory：
 
 - 当前问题像历史回归或老坑重现
 - 需要查之前的调试结论、局部约定、踩坑记录
 - 需要决定某个结论该进 skill 还是 memory
 
-## 当前条目
+`triggers` 写的是**什么时候该读我**，不是内容摘要——用它判断要不要打开这个文件。
 
-- `./animation_system_debug.md`：骨骼动画、shadow pass、root transform、shader define 相关历史问题
-- `./vulkan_submit_lifecycle_debug.md`：Vulkan / MoltenVK submit 期生命周期与 keepalive 排查
-- `./ibl_visual_regression_baseline.md`：IBL / environment lighting 视觉回归的固定观察基线
-- `./rendergraph_point_shadow_indirect_cull_regression.md`：point shadow indirect cull、RenderGraph compile fail、旧帧冻结与 usage contract 回归
-- `./windows_dll_boundary.md`：Windows 下 DLL boundary、单例/注册表重复实例、ImGui/反射状态分裂等问题
-- `./windows_msvc_compile_portability.md`：从 macOS 切到 Windows/MSVC 的编译/链接故障清单（C7560、ENGINE_API 导出、class/struct 修饰名、POSIX 头、__VA_OPT__）
-- `./module_split_sed_regression.md`：模块拆分时 sed 行号错位误删成员函数 → dylib 未定义符号 → 运行时跳 0x0 崩溃；删除/核对函数清单的方法
-- `./render2d_multi_flush_vertex_overwrite.md`：Render2D 单帧多批次 flush 时 host-visible 顶点缓冲被后批次覆盖 → GUI 只渲染最后一个批次；clip 与 flush 顺序约定
-- `./gui_lifecycle_teardown_and_first_frame.md`：GUI/editor 渲染生命周期三类坑——首帧管线 prep 时序（display image 在录制期才创建）、负尺寸布局 → scissor 溢出、VMA teardown 顺序（readback buffer / 资产纹理必须在 allocator 销毁前释放）
-- `./rendergraph_import_reuse_wrapper_identity_regression.md`：RenderGraph imported 纹理跨帧复用失效——身份比较误用每帧重建的 `ImageResource` 包装指针（应比较底层 image/view）；症状是每帧 `replacing texture` + 每帧析构
-- `./legacy_test_target_break_after_module_move.md`：模块迁移/类型收敛/API 折回后，遗留测试 target 编译失败的常见形态与修复方式（include 失效、API 删除、类型替换、字段可见性、生成头 include、枚举收紧）
-- `./derived_visual_on_host_component_slot.md`：把相机机身这类派生视觉塞进宿主组件槽的回归——场景文件被污染、资产路径被钉死、排除逻辑散落五处、宿主丢槽位；正确做法是生成子实体 + 声明式边界
-- `./app_teardown_order_and_instance_lock.md`：启动失败路径（控制端口被占用）崩溃 139/133——App 只有 `quit()` 一条有序 teardown 却没人走、模块 `onStop` 在 App 析构后执行、`unloadAll()` 提前于 App 的裸模块指针；含实例锁/墙钟上限运行策略的边界
-- `./control_instance_lifecycle.md`：agent 驱动引擎时实例堆积的四个根因——没有发现渠道、帧预算挡不住闲置进程、端口被占静默降级、harness `kill()` 杀的是启动器而不是引擎；对应 control 入口 + 实例记录 + 默认墙钟上限
-- `./uninitialized_rect_and_view_rect_contract.md`：未初始化的 `Rect2D`（非规格化小数骗过 `> 0`）被当成 View 尺寸 → 截断成 0×0 → `createTexture` 断言 → 编辑器 exit 255；含从 .ips 指令地址用 `atos` 反查源码行、以及为什么 lldb 会掩盖这类 bug
-- `./unity_build_duplicate_private_symbol.md`：批量搬迁重排 unity 批次后，平铺布局掩盖的重复私有符号（结构体/自由函数）突然变成 duplicate symbol；不能用加命名空间糊过去，应抽私有头或改名
-- `./pointer_session_lost_release.md`：GUI pointer session 的 press 缓存只有 release 才清，而 release 会丢（focus 丢失、指针离开窗口、注入 press）→ `WidgetTree::beginPointerDispatch` 断言在拖 splitter/dock 时频发 abort；现在由框架 `cancelPointerSession` / `reconcilePointerButtons` 回收并计数
-- `./dead_snapshot_channel_survives_empty_input.md`：没有生产者的 `FramePacket::overlay` 通道让 Forward/Deferred 的 overlay pass 每帧空跑（"空输入是合法输入"掩盖了死通道）；含"兜底链恒非空分支即死代码"（`resolveViewportExtent`）
-- `./reflected_transform_write_bypasses_child_dirty.md`：反射/undo/反序列化直写 `TransformComponent` 字段绕过 setter，子节点 world matrix 不标脏 → 生成物（相机机身）停在旧位置；含"父脏必然子脏"应落在 `updateNodeTree` 的理由
-- `./component_created_without_owner.md`：scene.json 载入的组件 `_owner` 为空（反序列化走的是不知道 `Entity*` 的按名字 funnel）→ 相机 `getFreeView()` 落到 orbit 默认分支，预览与视锥线框一起停在世界原点而 mesh 在 authored 位姿；含"枚举全部 emplace 路径"的排查法
-- `./widget_tick_gate_hidden_by_override.md`：tick 的"门"（`wantsTick`）曾被子类 override 接管，而执行侧仍转发 `_behaviors` → 挂在 compound 上的 tween/behavior 静默不跑且不报错；现在 tick 是树上的行为级登记表（behavior 与 owner 自身各一项，互不转发）。同族第二处（`onPointerEnter` 等 input dispatch）一并记录
-- `./stale_test_assertions_after_contract_change.md`：断言层测试过期的三类归属与修法（`engine.panel` 不再绘制、剪贴板是进程级、按下标找控件、默认参数翻转、依赖被禁用的生成器、`EXPECT_EXIT`+线程、平台最小化标志残留）；含"优先改断言而不是改框架"的约定
-- `./pointer_reconcile_reads_live_hardware.md`：focus-loss / mouse-leave 的 pointer reconcile 在处理处查活硬件（`queryGlobalMouse().buttonMask`），读到的"现在"冒充事件发生那一刻的"过去" → 测试不确定；修法是事件自带 `heldButtons`（`SDL_GetGlobalMouseState` 采样进事件）；`EditorInputNode` 同族未收口
-- `./parallel_worker_amend_on_shared_branch.md`：两个 worker 在同一工作区同一分支并行提交时，`git commit --amend` 会打到对方刚形成的 HEAD；amend 前必须核对 HEAD hash 仍是自己的提交，并行提交要么串行要么各用独立 worktree
+## 渲染
 
-## 边界
+- `./render_pipeline_spec_extent_is_an_init_seed.md` —— **管线级 RT spec 的 extent 只是 init seed**：GBuffer 的 renderArea 取创建期 seed（`_gBufferRTSpec.extent`）而非 View 自己的 extent → 世界只画进左上角一块（编辑器 viewport 最明显）；含"用 View 图 alpha 通道量出实际被写区域"的定位法，以及 parity/既有不变量都抓不到这类 bug 的原因
+- `./vulkan_pipeline_color_attachment_count.md` —— **管线描述里「颜色目标」被写了两遍：blend 附件数必须跟着目标数**：管线描述把颜色目标写了两遍（`colorAttachmentFormats` vs `colorBlendState.attachments`）→ 06055；补了数量又撞 00605（没请求 `independentBlend`，各目标必须逐项相同）；修法 `withColorTargetCount` 派生 + 建管线断言，GL 对这两类不一致是宽容的
 
-- 可复用的系统设计、长期工作流、稳定约定写入 `../skills/*/SKILL.md`
-- 一次性故障、回归根因、项目历史坑写入 `./*.md`
+## GUI
+
+- `./automation_input_traps.md` —— **自动化输入注入的两个陷阱**：自动化输入注入的两个陷阱——wheel 的 delta 不是像素（每单位 4px，别按事件次数判断）、DragFloat/Combo 行会吃掉 wheel（滚不动≠到顶）；报布局 bug 前先取 content/viewport/maxScroll 三个数
+- `./gui_widget_callback_captures_builder_frame.md` —— **widget 回调捕获构建函数的栈帧**：builder 把 `FSettingsCallbacks` 留在栈上、`changed` 用 `[&callbacks]` 捕获形参引用 → 点击时读已销毁栈帧里的 `std::function`，`__value_func::operator()` 跳 0xa5a5…；callbacks 必须按值收并由 handler 持有；含「为什么 headless 自测一直是绿的」与深栈+涂抹栈的确定性复现配方
+- `./theme_style_bucket_type_identity.md` —— **release 下 theme 家族查找全部落空：std::type_index 不是跨镜像身份**：release 下 theme 家族查找全部落空（控件拿默认样式）——`UIStyleSet` 按 `std::type_index` 分桶，而 RTTI 跨 dylib 不唯一（arm64 Apple 的 unique 与非 unique 副本永不相等）：同一类型名两个地址、`hash_code()` 一个是指针一个是字符串，只有 `ya::type_index_v` 两边一致；含探针配方与「跨镜像键禁用 typeid」规则
+
+## 构建与 agent 工具链
+
+- `./ignore_rule_swallows_source_files.md` —— **未锚定的 `.gitignore` 规则会静默吞掉源码文件**：`.gitignore` 的裸前缀目录规则（`build*`）在大小写不敏感文件系统（macOS `core.ignorecase`）上把 `BuildFoo.cpp`、`BuilderBase.h` 一起忽略——文件在盘上、构建能编到、`git status` 却看不见，提交静默漏掉；含 `git check-ignore -v` 探针矩阵与「目录规则要锚定或带尾斜杠」的约定
+- `./submodule_worktree_core_worktree_stale.md` —— **子模块 core.worktree 被写成 lane 相对路径 → main 的 git 全挂**：main 里 `git status` 直接 fatal `cannot chdir to '../../../../../../../../<lane>/...'`——写入者是 git 自己（lane 里 `./ya cfg` 的 `submodule update` 先把它清成 unset，下一次 `worktree add` 按 worktree admin dir 的深度补写 8 个 `..`），`<unset>` 无害、8 个 `..` 致命；修法 `ya_worktree.py normalize`（只改 config），坏仓库里连 `git config --file --get` 都会死在同一个 chdir 上（要直接读文件/把 cwd 放仓库外），`selftest` 复现整条链路
+
+## 场景与资产
+
+- `./structural_undo_component_add_remove.md` —— **组件增删进 undo：结构变更与字段值编辑不是一类事**：组件增删进 undo——结构变更 = 反射快照 + 重放（走创建/移除 funnel，别用「删了再重加」），多选一条命令，命令只存实体 UUID，UI 靠 `notifyHierarchyChanged` 重建 section；含「`undo()` 返回值不是「场景变了」」等测试判据
+
+## 玩法与脚本
+
+- `./script_module_registration_order.md` —— **声明式脚本模块：注册顺序吃掉模块表**：声明式脚本模块注册受延迟反射队列影响——某类型未被先 flush 过就整块缺席（locale 消失、Lua 里 nil）；含复现配方、不变量落在注册处的修法、以及空表必须告警
+
+## 工程过程
+
+- `./animation_system_debug.md` —— **animation_system_debug.md**
+- `./app_teardown_order_and_instance_lock.md` —— **app_teardown_order_and_instance_lock.md**
+- `./component_created_without_owner.md` —— **component_created_without_owner.md**
+- `./control_instance_lifecycle.md` —— **control_instance_lifecycle.md**
+- `./coverage_green_needs_a_driver_in_suite.md` —— **「绿」要有套件内的驱动支撑：排除清单会腐烂，矩阵会谎报**：能力矩阵记 done、驱动却躺在 e2e 套件的排除清单里 → 「绿」没有回归保护；含排除清单会腐烂的两个实例（退出码被包装器吞掉、排除理由与代码现状脱节）与「证据 = 套件内驱动 + 最近一次全量数字」的判据
+- `./dead_snapshot_channel_survives_empty_input.md` —— **dead_snapshot_channel_survives_empty_input.md**
+- `./derived_visual_on_host_component_slot.md` —— **derived_visual_on_host_component_slot.md**
+- `./fixed_tap_counts_make_e2e_flaky.md` —— **按固定次数按键的 e2e 一定会间歇红：改成按可观测状态推进**：按固定次数按键（`tap` 两下打开页面）的 e2e 一定间歇红——页面 visible 早于正文、空正文上再按会推进/关页；改成按可观测状态推进，并附「间歇红是产品回归还是驱动时序」的判定
+- `./font_cjk_fallback_brightness_regression.md` —— **font_cjk_fallback_brightness_regression.md**
+- `./gui_lifecycle_teardown_and_first_frame.md` —— **gui_lifecycle_teardown_and_first_frame.md**
+- `./ibl_visual_regression_baseline.md` —— **ibl_visual_regression_baseline.md**
+- `./legacy_test_target_break_after_module_move.md` —— **legacy_test_target_break_after_module_move.md**
+- `./module_split_sed_regression.md` —— **module_split_sed_regression.md**
+- `./parallel_worker_amend_on_shared_branch.md` —— **parallel_worker_amend_on_shared_branch.md**
+- `./pointer_reconcile_reads_live_hardware.md` —— **pointer_reconcile_reads_live_hardware.md**
+- `./pointer_session_lost_release.md` —— **pointer_session_lost_release.md**
+- `./reflected_transform_write_bypasses_child_dirty.md` —— **reflected_transform_write_bypasses_child_dirty.md**
+- `./render2d_multi_flush_vertex_overwrite.md` —— **render2d_multi_flush_vertex_overwrite.md**
+- `./rendergraph_import_reuse_wrapper_identity_regression.md` —— **rendergraph_import_reuse_wrapper_identity_regression.md**
+- `./rendergraph_point_shadow_indirect_cull_regression.md` —— **rendergraph_point_shadow_indirect_cull_regression.md**
+- `./scenemanager_on_scene_destroy_alias_bug.md` —— **scenemanager_on_scene_destroy_alias_bug.md**
+- `./stale_test_assertions_after_contract_change.md` —— **stale_test_assertions_after_contract_change.md**
+- `./terrain_processor_active_pump_regression.md` —— **terrain_processor_active_pump_regression.md**
+- `./uninitialized_rect_and_view_rect_contract.md` —— **uninitialized_rect_and_view_rect_contract.md**
+- `./unity_build_duplicate_private_symbol.md` —— **unity_build_duplicate_private_symbol.md**
+- `./vulkan_submit_lifecycle_debug.md` —— **vulkan_submit_lifecycle_debug.md**
+- `./widget_tick_gate_hidden_by_override.md` —— **widget_tick_gate_hidden_by_override.md**
+- `./windows_dll_boundary.md` —— **windows_dll_boundary.md**
+- `./windows_msvc_compile_portability.md` —— **windows_msvc_compile_portability.md**

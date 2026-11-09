@@ -20,7 +20,6 @@ import importlib.util
 import json
 import os
 import re
-import subprocess
 import sys
 import tempfile
 
@@ -30,6 +29,12 @@ sys.dont_write_bytecode = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
+SCRIPT_DIR = os.path.dirname(HERE)
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+from ya_tools import launch  # noqa: E402  (after sys.path: a script, not a package)
+
 MODULE_PATH = os.path.join(HERE, "ya_history_replay.py")
 BASE = "039570590228cb9f3df35fc00e6334e67c5d77e7"
 TIP = "6b1a5d987c3eb321fac75e99aa43c649f194c6ca"
@@ -68,19 +73,11 @@ class Checker:
 
 
 def run_cli(*args, cwd=REPO):
-    return subprocess.run(
-        [sys.executable, MODULE_PATH, *args],
-        cwd=cwd,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    return launch.probe([sys.executable, MODULE_PATH, *args], cwd=cwd)
 
 
 def git(repo, *args, check=True):
-    proc = subprocess.run(
-        ["git", *args], cwd=repo, capture_output=True, text=True, check=False
-    )
+    proc = launch.probe(["git", *args], cwd=repo)
     if check and proc.returncode != 0:
         raise RuntimeError("git %s failed: %s" % (" ".join(args), proc.stderr))
     return proc

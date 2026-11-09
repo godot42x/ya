@@ -8,4 +8,4 @@
 # tools it spawns, never inherits it.
 set -e
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-exec uv run --directory "$ROOT/Script" python -m ya_cli "$@"
+exec uv run --directory "$ROOT/Script" --no-project --no-python-downloads python -m ya_cli "$@"

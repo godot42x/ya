@@ -46,7 +46,7 @@ python3 Script/ya.py run --project Example/HelloMaterial/HelloMaterial.yaproject
 改渲染、文字、字体、View 密度、编辑器面板之后，跑一遍真实编辑器的稳态门禁（不是只跑独立 `--game`）：
 
 ```bash
-python3 Script/automation/editor/run_widgettree_editor_smoke.py \
+uv run --python 3.12 python Engine/Test/Integration/editor/run_widgettree_editor_smoke.py \
   --project Example/2DRpgPrototype/2DRpgPrototype.yaproject --skip-build --perf-window 8 --pie
 ```
 
