@@ -1,0 +1,166 @@
+{
+  "surface": "wasm-capability-3",
+  "emscripten": "6.0.13",
+  "date": "2026-10-29",
+  "command": "uv run --python 3.12 python Engine/Test/Integration/wasm/compile_probe.py --all-cpu --update-baseline",
+  "how_to_update": "Run the command above deliberately, review the diff of this file, and commit it with the change that moved the numbers. The gate never writes this file. A row that changes module or loses TUs usually means a target was split or the module's build files moved sources between targets.",
+  "config": {
+    "defines": {
+      "YA_ENABLE_MULTITHREADING": [
+        "1"
+      ]
+    }
+  },
+  "how_to_compare": "config is the configure these counts were recorded under (its canary defines). A run whose configure differs is refused instead of compared: regenerate the database and the baseline together when the configure itself moves.",
+  "held_out_targets": {
+    "ya-rhi-vulkan": "host Vulkan backend: no Vulkan SDK and no GPU backend in a wasm build",
+    "ya-resource-import": "authoring importers (assimp/tinygltf): a shipped product ships baked assets",
+    "ya-resource-ktx": "load-time KTX2/Basis transcoder (libktx): the offline asset path replaces it"
+  },
+  "targets": {
+    "ya-foundation-core": {
+      "module": "Core",
+      "translation_units": 58,
+      "compiles": 58,
+      "known_failures": []
+    },
+    "ya-rhi": {
+      "module": "RHI",
+      "translation_units": 16,
+      "compiles": 15,
+      "known_failures": [
+        {
+          "tu": "Engine/Source/Framework/RHI/Shader/ShaderReflection.cpp",
+          "error": "Engine/Source/Framework/RHI/Shader/SpirvReflectionHelpers.h:11:10: fatal error: 'spirv_cross/spirv_cross.hpp' file not found"
+        }
+      ]
+    },
+    "ya-rhi-backend-common": {
+      "module": "RHI",
+      "translation_units": 4,
+      "compiles": 4,
+      "known_failures": []
+    },
+    "ya-rhi-backends": {
+      "module": "RHI",
+      "translation_units": 6,
+      "compiles": 6,
+      "known_failures": []
+    },
+    "ya-rhi-gl": {
+      "module": "RHI",
+      "translation_units": 15,
+      "compiles": 12,
+      "known_failures": [
+        {
+          "tu": "Engine/Source/Framework/RHI/Backend/GL/GLBakedShaders.cpp",
+          "error": "Engine/Source/Framework/RHI/Backend/GL/GLBakedShaders.h:138:15: error: unknown type name 'GLenum'; did you mean 'enum'?"
+        },
+        {
+          "tu": "Engine/Source/Framework/RHI/Backend/GL/GLCommandSink.cpp",
+          "error": "Engine/Source/Framework/RHI/Backend/GL/GLCommandSink.h:184:38: error: member access into incomplete type 'GLDevice'"
+        },
+        {
+          "tu": "Engine/Source/Framework/RHI/Backend/GL/GLPipeline.cpp",
+          "error": "Engine/Source/Framework/RHI/Backend/GL/GLPipeline.cpp:629:13: error: use of undeclared identifier 'glEnablei'"
+        }
+      ]
+    },
+    "ya-component-linkage": {
+      "module": "ECS",
+      "translation_units": 1,
+      "compiles": 1,
+      "known_failures": []
+    },
+    "ya-ecs-core": {
+      "module": "ECS",
+      "translation_units": 5,
+      "compiles": 5,
+      "known_failures": []
+    },
+    "ya-ecs-systems": {
+      "module": "ECS",
+      "translation_units": 8,
+      "compiles": 8,
+      "known_failures": []
+    },
+    "ya-resource-core": {
+      "module": "Resource",
+      "translation_units": 6,
+      "compiles": 6,
+      "known_failures": []
+    },
+    "ya-resource-loader": {
+      "module": "Resource",
+      "translation_units": 1,
+      "compiles": 1,
+      "known_failures": []
+    },
+    "ya-resource-runtime": {
+      "module": "Resource",
+      "translation_units": 14,
+      "compiles": 14,
+      "known_failures": []
+    },
+    "ya-scene-2d": {
+      "module": "Scene",
+      "translation_units": 7,
+      "compiles": 7,
+      "known_failures": []
+    },
+    "ya-scene-3d": {
+      "module": "Scene",
+      "translation_units": 4,
+      "compiles": 4,
+      "known_failures": []
+    },
+    "ya-scene-core": {
+      "module": "Scene",
+      "translation_units": 4,
+      "compiles": 4,
+      "known_failures": []
+    },
+    "ya-scene-runtime": {
+      "module": "Scene",
+      "translation_units": 1,
+      "compiles": 1,
+      "known_failures": []
+    },
+    "ya-scene-script": {
+      "module": "Scene",
+      "translation_units": 1,
+      "compiles": 1,
+      "known_failures": []
+    },
+    "ya-scene-serialization": {
+      "module": "Scene",
+      "translation_units": 2,
+      "compiles": 2,
+      "known_failures": []
+    },
+    "ya-hierarchy": {
+      "module": "Hierarchy",
+      "translation_units": 1,
+      "compiles": 1,
+      "known_failures": []
+    },
+    "ya-app-control": {
+      "module": "App",
+      "translation_units": 5,
+      "compiles": 5,
+      "known_failures": []
+    },
+    "ya-app-kernel": {
+      "module": "App",
+      "translation_units": 2,
+      "compiles": 2,
+      "known_failures": []
+    },
+    "ya-module-manager": {
+      "module": "App",
+      "translation_units": 4,
+      "compiles": 4,
+      "known_failures": []
+    }
+  }
+}

@@ -1,0 +1,92 @@
+"""Billboard isolated regression assertions (see run_billboard_isolated.py).
+
+Drives the editor instance the runner started through the shared control client
+(Script/ya_tools/control): native automation methods only, no local socket and no
+duplicated reply handling.
+"""
+
+import argparse
+import os
+import sys
+import time
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parents[4] / "Script"
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from ya_tools.control import RpcClient  # noqa: E402
+
+PROBE_TEXTURE = "Engine:Content/TestTextures/icons8-light-64.png"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Billboard isolated regression")
+    parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--screenshot", required=True)
+    args = parser.parse_args()
+
+    client = RpcClient(args.port)
+
+    print("1. configure both light billboards to the probe texture")
+    for key, value in (("lightBillboards.point.texturePath", PROBE_TEXTURE),
+                       ("lightBillboards.point.screenSizePixels", 48.0),
+                       ("lightBillboards.directional.texturePath", PROBE_TEXTURE),
+                       ("lightBillboards.directional.screenSizePixels", 54.0)):
+        client.method("set_editor_config_value", {"key": key, "value": value})
+
+    scene = client.method("create_billboard_regression_scene")
+    print(f"   scene={scene.get('scene_name')} entities={scene.get('entity_count')}")
+
+    print("2. list billboard components")
+    billboards = client.method("list_billboard_components")
+    entries = [entry for entry in billboards.get("billboards", []) if isinstance(entry, dict)]
+    print(f"   count={billboards.get('count')}")
+
+    # A light-managed billboard is a generated companion of its light: is_companion
+    # says what it is, host_entity_id says which light owns it. Both lights are
+    # configured to PROBE_TEXTURE above, so every companion must carry that texture --
+    # one assertion over the set, not the same literal checked twice.
+    managed = [entry for entry in entries if entry.get("is_companion")]
+    if len(managed) < 2:
+        raise RuntimeError(f"expected at least two light-managed billboards, got {len(managed)}")
+    hosts = [entry.get("host_entity_id") for entry in managed]
+    if not all(hosts):
+        raise RuntimeError(f"a managed billboard does not name its host light: {managed}")
+    texture_paths = {entry.get("texture_path") for entry in managed}
+    if texture_paths != {PROBE_TEXTURE}:
+        raise RuntimeError(
+            f"light billboards do not use the configured texture: {sorted(texture_paths)}")
+
+    print("3. focus camera on point light")
+    point = client.method("get_point_light_pos")
+    client.method("set_editor_camera", {"look_at": point["position"], "distance": 4.0,
+                                        "height_offset": 0.5})
+
+    print("4. wait for linkage and render warmup")
+    time.sleep(1.0)
+
+    print("5. capture viewport screenshot")
+    # The client deadline has to outlast the engine's warmup frames.
+    shot = client.method("capture_screenshot",
+                         {"path": args.screenshot, "target": "viewport", "warmup_frames": 45},
+                         timeout=30.0)
+    print(f"   screenshot={shot.get('path')}")
+
+    screenshot_path = shot.get("path") or args.screenshot
+    if not os.path.exists(screenshot_path):
+        raise RuntimeError(f"screenshot was not written: {screenshot_path}")
+    if os.path.getsize(screenshot_path) <= 0:
+        raise RuntimeError(f"screenshot is empty: {screenshot_path}")
+
+    print("6. quit")
+    client.method("quit")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        raise

@@ -79,17 +79,18 @@ AutomationRenderDocSummaryResult buildAutomationRenderDocPassSummary(const std::
     }
 
     const auto summaryPath = capture.parent_path() / "pass_summary.json";
-#if defined(_WIN32)
-    const std::string command = std::format(R"(py -3 "{}" --input "{}" --output "{}")",
+    // One command on every platform: uv, not the machine's python3. The summary script is
+    // written for the interpreter this checkout declares (.python-version, 3.12), and a system
+    // python may be older than that -- python3 on a stock macOS is 3.9, which fails to parse
+    // the script and reports it as if the capture were bad.
+    //
+    // --no-project keeps this read-only: collecting evidence must not sync an environment.
+    // 3.12 is named literally because a string built here cannot read the declaration file;
+    // .python-version remains the truth for every other entry point.
+    const std::string command = std::format(R"(uv run --no-project --no-python-downloads --python 3.12 python "{}" --input "{}" --output "{}")",
                                             scriptPath.generic_string(),
                                             capture.generic_string(),
                                             summaryPath.generic_string());
-#else
-    const std::string command = std::format(R"(python3 "{}" --input "{}" --output "{}")",
-                                            scriptPath.generic_string(),
-                                            capture.generic_string(),
-                                            summaryPath.generic_string());
-#endif
     const int exitCode = std::system(command.c_str());
     if (exitCode != 0) {
         result.error = std::format("summary script exited with code {}", exitCode);
