@@ -49,6 +49,16 @@ P0 尚未实现材质/资产新架构；当前建立的是可复现配置与运�
 - 跨模型交接入口 handoff.md 与审核工具已入 bootstrap；另一模型仅凭文档/状态成功接班核验。证据及 binary patch 在 /Users/mark/.local/share/ya-agent-evidence/material-rebuild-20261109/，内容 SHA256 清单已保存。
 - 用户追问内存：定位 /private/tmp/replay.py 重放自身启动命令造成633个工人合计28.88GiB，先暂停，再按保存PID逐个核验并终止余下612个；工人清零，swap used从约32GB降到608MB。未改其脚本/产物。该链来自另一条dsh-misc历史恢复任务，不是引擎构建。
 
+## 第二批能力 checkpoint（核心验收完成，保留明确限制）
+
+- 源码按顺序取回后处理look、fade、SDL3音频、CPU粒子、Box2D、party成长、共享TextLayout七笔（26233d40efd7/2cf9f842ff8f/6d9a37d90886/1a2ca8bcb883/2f3ee6f78181/f5e9caeb361f/a81156e17c92），追加94d98b0333d2文字修复与7fc7cd959bd6物理精选闭包，同批九笔边界。
+- 源码审核发现真bug：sensor不发事件、entity0被当作缺失、文字逐glyph吸附。修复在本批完成再验收，不留中间失败提交。
+- 验收纪律：修探针旧CLI路径、成长失败也报OK、物理同值自比、fade按sleep误采phase、音频仅decode假绿、粒子拿动态颜色集作baseline。
+- 资源预算防护：粒子每Emitter4096上限，finite dt/rate与无溢出计数；四个真实生命周期/边界测试加入测试目标。
+- 最终三target构建exit0；C++1797/1797、223suites、12214ms、4disabled。九项真实probe均exit0，实际Victory与两位成员level2。独立应用561frames/5.0s正常exit0且VK校验层确实加载；继承VUID仍在。详细证据与限制见handoff.md和RPG矩阵。
+- 用户最新优先级：RPG实现未来整体重构，后续只做必要构建/启动，不继续补齐玩法探针/打磨内容；优先恢复引擎公共能力并回资产/材质P1–P7。下一批只读审计已保存next-capability-batch.md，patch未应用。
+- 用户2026-11-09规则：提交信息只描述最终实现和验证，不含旧分支或源hash；已用相同tree重写两笔message，bootstrap=0b5650ba6、首批RPG=7dc539751，待提交改动不受影响。详细来源仅留计划与耐久证据。
+
 ## 候选基线可行性审计
 
 - `039570590..5c007fa66`：617 笔提交、1651 个文件变化，其中 740 个引擎源码文件、163 个测试文件、35 个 shader 文件和 10 个构建/Agent 工具文件发生变化。039 没有 `./ya` 或 `Script/agent/ya_build.py`，其 detached worktree 的 GUI 子模块也尚未检出，因此目前没有该点的构建通过证据。

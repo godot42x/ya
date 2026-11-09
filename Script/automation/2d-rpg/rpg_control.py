@@ -35,7 +35,7 @@ def _ya(*args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def start() -> None:
+def start() -> Path:
     # Each script begins from a fresh process, so the project default scene is
     # already in runtime.
     stop()
@@ -48,6 +48,10 @@ def start() -> None:
     if result.returncode != 0:
         raise SystemExit(result.stderr or result.stdout or "control start failed")
     sys.stderr.write(result.stdout)
+    for line in result.stdout.splitlines():
+        if line.strip().startswith("log "):
+            return Path(line.strip()[4:])
+    raise SystemExit("control start did not report its process log")
 
 
 def stop() -> None:

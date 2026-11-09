@@ -15,8 +15,10 @@
 #include "Scene2D/Sprite2DComponent.h"
 #include "Scene2D/TilemapComponent.h"
 #include "Scene2D/Text2DComponent.h"
+#include "Scene2D/ParticleEmitterComponent.h"
 #include "Render3D/Common/TilemapExtraction.h"
 #include "Render3D/Common/Text2DExtraction.h"
+#include "Render3D/Common/ParticleExtraction.h"
 #include "Render/Resources/FontManager.h"
 #include "RHI/Backend/TextureLibrary.h"
 #include "ECS/Component/Material/PBRMaterialComponent.h"
@@ -158,6 +160,7 @@ void RenderFrameExtractor::extractSceneSnapshot(const SceneExtractInput& input, 
     extractSprites(input.scene, registry, outSnapshot);
     extractTilemaps(input.scene, registry, outSnapshot);
     extractText2D(input.scene, registry, outSnapshot);
+    extractParticles(input.scene, registry, outSnapshot);
     // Texel grid of the primary camera. Zoom is per view and is applied when
     // that view snaps its eye; this grid is the one every integer zoom shares.
     float texelStep = 0.0f;
@@ -222,7 +225,12 @@ void RenderFrameExtractor::snapSpriteCandidatesToTexelGrid(std::vector<WorldSpri
 {
     const bool bSnap = texelStep > 0.0f;
     for (WorldSpriteCandidate& sprite : sprites) {
-        if (bSnap) {
+        // Text opts out (bSnapToTexelGrid): its glyph positions come from a
+        // layout engine measured in font-raster pixels, so rounding each glyph
+        // onto the tilemap's texel grid quantizes the advances and baselines
+        // into uneven spacing. Sprites and tiles are authored on that grid and
+        // keep the per-object snap.
+        if (bSnap && sprite.bSnapToTexelGrid) {
             sprite.worldCenter = snapWorldXY(sprite.worldCenter, texelStep, 0.0f, 0.0f);
             sprite.sortPointY  = snapWorldXY(glm::vec3(0.0f, sprite.sortPointY, 0.0f), texelStep, 0.0f, 0.0f).y;
         }
@@ -295,6 +303,15 @@ void RenderFrameExtractor::extractText2D(Scene* scene, entt::registry& reg, Scen
     if (!fonts) {
         return;
     }
+    // The glyph atlas is rasterized at the component's `fontPixelSize` and the
+    // layout is then scaled down onto the world quad. That is deliberate: a
+    // label is authored at a readable size (32px here) and drawn at whatever
+    // world height its line occupies, so a small label keeps the crispness of
+    // its authored raster instead of being re-rasterized into a mush of thin
+    // strokes. (The GUI path behaves the same way: its `planTextRaster` picks a
+    // raster near the device size and the run draws 1:1 — but a UI font is
+    // authored AT its device size, while a world label is authored in world
+    // units and only lands on pixels after the camera transform.)
     for (const auto& [entity, text, transform] : reg.view<Text2DComponent, TransformComponent>().each()) {
         if (!text.bVisible || text.text.empty()) {
             continue;
@@ -328,6 +345,37 @@ void RenderFrameExtractor::extractText2D(Scene* scene, entt::registry& reg, Scen
             .lineWorldHeight = text.size,
         },
                                out.worldSprites);
+        for (size_t index = first; index < out.worldSprites.size(); ++index) {
+            tagCompanionFeatures(scene, reg, entity, out.worldSprites[index].features,
+                                 out.worldSprites[index].hostEntityId);
+        }
+    }
+}
+
+void RenderFrameExtractor::extractParticles(Scene* scene, entt::registry& reg, SceneSnapshot& out)
+{
+    for (const auto& [entity, emitter, transform] : reg.view<ParticleEmitterComponent, TransformComponent>().each()) {
+        if (emitter._particles.empty()) {
+            continue;
+        }
+        // Same "no substitute image" rule as a sprite: an unset or still-loading
+        // particle texture yields no candidates, never a placeholder.
+        if (!emitter.image.hasPath() || !emitter.image.textureRef.isLoaded()) {
+            continue;
+        }
+        const TextureBinding binding = slotToTextureBinding(emitter.image);
+        if (!binding.isValid()) {
+            continue;
+        }
+        TransformSystem::computeWorldMatrix(&transform);
+        const size_t first = out.worldSprites.size();
+        appendParticleCandidates(ParticleExtractionInput{
+            .emitter  = &emitter,
+            .world    = transform.getTransform(),
+            .entityId = static_cast<uint32_t>(entity),
+            .atlas    = &binding,
+        },
+                                 out.worldSprites);
         for (size_t index = first; index < out.worldSprites.size(); ++index) {
             tagCompanionFeatures(scene, reg, entity, out.worldSprites[index].features,
                                  out.worldSprites[index].hostEntityId);

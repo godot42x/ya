@@ -10,12 +10,14 @@
 #include "Render3D/Services/RenderDiagnosticsService.h"
 
 #include "Core/Async/TaskQueue.h"
+#include "Audio/AudioSystem.h"
 #include "Core/Manager/Facade.h"
 #include "Core/Profiling/PerfKeys.h"
 #include "Core/Profiling/PerfState.h"
 #include "Core/System/FileWatcher.h"
 
 #include "ECS/Component/2D/BillboardComponent.h"
+#include "Physics2D/Physics2DSystem.h"
 #include "Scene3D/TransformComponent.h"
 #include "ECS/Systems/WorldScriptRuntime.h"
 
@@ -193,9 +195,28 @@ void GameRuntimeTickOrchestrator::tickLogic(App& app, float dt)
         facade().timerManager.onUpdate(dt);
     }
     {
+        // Audio advances on the game clock even while paused, so a UI click or a
+        // pause sting can still finish; the music crossfade is unaffected by
+        // game pause.
+        YA_PROFILE_SCOPE("Logic/Audio");
+        if (auto& audio = AudioSystem::get(); audio.isAvailable()) {
+            audio.update(dt);
+        }
+    }
+    {
         YA_PROFILE_SCOPE("Logic/AppAutomationControlService");
         if (auto* automationControl = app.getAutomationControlService()) {
             automationControl->update(app);
+        }
+    }
+    {
+        // Physics2D keeps its scene bodies synchronized while paused without
+        // advancing the fixed-step accumulator. This runs before the systems
+        // loop, so a scene that loads while paused has bodies before anything
+        // reads them (see Physics2DSystem::syncSceneState).
+        YA_PROFILE_SCOPE("Logic/Physics2DSync");
+        if (bPlaying && app._physics2D) {
+            app._physics2D->syncSceneState();
         }
     }
     {

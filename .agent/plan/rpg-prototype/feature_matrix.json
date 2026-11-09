@@ -4,10 +4,10 @@
   "started": "2026-10-13",
   "status": "in_progress",
   "acceptance_standard": "capability_coverage",
-  "note": "v2 capability matrix restored from source history 82fc608b (old tip). F1/T1-T4/M1/WT1/UB1 are restored in new-main and verified by new_main_acceptance below; all other 'tests' arrays and 2026-10-13 'verified' fields are historical claims, not new-main evidence. The five *v1-landed archives are not copied into new-main.",
+  "note": "Current evidence lives in new_main_acceptance and new_main_batch2. Original design claims are not accepted runtime evidence. planned_tests contains unimplemented or unverified intentions, never a test result.",
   "new_main_acceptance": {
     "date": "2026-11-09",
-    "baseline_head": "f50ca43303a30b4a7e2ec2c7952ce910a8e16496",
+    "baseline_head": "0b5650ba627152ca613913583256a7e0f9addf9e",
     "source_commits": [
       "189adae8fdbc70d62869bdc687906100f692588b",
       "05c045c8b0cb2e7259d0850a41016f8eeb2439e0",
@@ -28,7 +28,11 @@
     },
     "builds": {
       "status": "exit 0",
-      "targets": ["ya-runtime", "ya-testing", "2DRpgPrototype"],
+      "targets": [
+        "ya-runtime",
+        "ya-testing",
+        "2DRpgPrototype"
+      ],
       "logs": [
         "/tmp/ya-new-main-build-runtime-rpg1.log",
         "/tmp/ya-new-main-build-testing-rpg1.log",
@@ -66,10 +70,9 @@
     },
     "not_clean": [
       "Legacy VK VUIDs (descriptor storage-buffer usage/pool, submit semaphore) remain; frame-30 exit 0 is not 'validation passed'.",
-      "docs lint: 18 violations + 2 budget warnings still fail.",
-      "Wave C (R1/A1/X1/P1) and Wave D/E are not started."
+      "docs lint: 18 violations + 2 budget warnings still fail."
     ],
-    "evidence_policy": "Only this block and progress.md 'new-main batch1' count as new-main evidence. Historical tests arrays and old-tip verification entries are claims; WorldTextDrawsGlyphsAtWorldPos and Text2DComponentRoundTrips do not exist in new-main."
+    "evidence_policy": "Batch1 block retains its original evidence. Batch2 supersedes affected capabilities only after its final acceptance; named historical intentions have moved to planned_tests."
   },
   "capabilities": [
     {
@@ -178,63 +181,93 @@
       "id": "postfx_runtime_control",
       "wave": "C",
       "phase": "R1",
-      "status": "planned",
+      "status": "wip",
       "driven_by": "game: battle enter/exit fade, hit flash, downed grayscale, crit bloom, boss phase grading",
-      "engine_gap": "N1 PostProcessingState is config-only; no script surface, no transitions",
-      "plan": "render.setLook{...}, render.fadeOut/in, render.shake, camera.zoomTo; look timeline interpolated before recording; write RenderPipelineSettings pre-record",
-      "evidence": [],
+      "engine_gap": "Core look and UI fade implemented; camera effects and gameplay grading triggers pending.",
+      "plan": "Script render.setLook writes pipeline settings before recording; FadeOverlay owns screen transition tween. Camera shake/zoom remain separate planned capability.",
+      "evidence": [
+        "post_look/fade_overlay live exit0; fade black0.0/clear131.0 with stable zero-input control"
+      ],
       "tests": [
+        "Script/automation/2d-rpg/post_look.py",
+        "Script/automation/2d-rpg/fade_overlay.py",
+        "Script/automation/2d-rpg/visual_metrics.py (known-good/bad/unsupported)"
+      ],
+      "pixel_acceptance": "one fade screenshot + one crit-bloom screenshot",
+      "planned_tests": [
         "PostFxRuntimeTest.SetLookReachesPipelineSettings",
         "FadeAdvancesAndEnds",
         "CameraShakeOffsetsViewNotTransform"
       ],
-      "pixel_acceptance": "one fade screenshot + one crit-bloom screenshot"
+      "verified": "Core subset verified in batch2; status remains wip for explicit missing extensions."
     },
     {
       "id": "audio",
       "wave": "C",
       "phase": "A1",
-      "status": "planned",
+      "status": "wip",
       "driven_by": "game: camp/battle/boss BGM crossfade, hit/cast/UI sfx, victory jingle",
-      "engine_gap": "N2 no audio subsystem at all",
-      "plan": "ya-audio target, SDL3 backend; device/clip/instance/bus; AudioSourceComponent + AudioListenerComponent; neutral-layer audio.play/stop/setBusVolume/playMusic/crossfade",
-      "evidence": [],
+      "engine_gap": "SDL3 core and actual queued/resumed voices accepted; bus/crossfade/listening remain unverified.",
+      "plan": "ya-audio interface + SDL3 backend; PCM clip cache, playback streams, bus gain, music bookkeeping. No audio component authoring or BGM content accepted.",
+      "evidence": [
+        "Playback format/gain/queue/resume errors return failure; opt-in actual voice-start diagnostics. No-device input explicitly unsupported for this live acceptance.",
+        "Live: 2 clips / 5 voices, YA_AUDIO_DIAGNOSTICS=1."
+      ],
       "tests": [
+        "Script/automation/2d-rpg/audio.py (requires YA_AUDIO_DIAGNOSTICS=1)"
+      ],
+      "planned_tests": [
         "AudioBusVolumeIsScoped",
         "PlayReturnsAStoppableHandle",
         "MissingDeviceDegradesSilently"
-      ]
+      ],
+      "verified": "Core subset verified in batch2; status remains wip for explicit missing extensions."
     },
     {
       "id": "particles",
       "wave": "C",
       "phase": "X1",
-      "status": "planned",
+      "status": "wip",
       "driven_by": "game: hit sparks, magic bolts, heal light, camp torches/dust",
-      "engine_gap": "N3 no particle system at all",
-      "plan": "ya-particles target; .yaparticle.json asset; ParticleEmitterComponent; CPU sim -> existing 2D instanced path (no new pass); neutral-layer particles.emit / emitter:play/stop",
-      "evidence": [],
+      "engine_gap": "Component CPU simulation and sprite extraction implemented; no particle asset format/parser.",
+      "plan": "ParticleEmitterComponent: burst/rate/integration/retirement, fixed 4096 live-particle budget; ParticleExtraction uses the existing sprite pass. No .yaparticle implementation.",
+      "evidence": [
+        "Four CPU budget/time/lifecycle tests passed; visible deltas 4712/4523/6017px with stable emitter-free control; no asset parser."
+      ],
       "tests": [
+        "ParticleEmitterTest.* (4 C++ cases, all passed)",
+        "Script/automation/2d-rpg/particles.py (stable emitter-free control)"
+      ],
+      "planned_tests": [
         "ParticleAssetRoundTrips",
         "EmitSpawnsCountedParticles",
         "ParticlesDieAfterLifetime"
-      ]
+      ],
+      "verified": "Core subset verified in batch2; status remains wip for explicit missing extensions."
     },
     {
       "id": "physics2d_triggers",
       "wave": "C",
       "phase": "P1",
-      "status": "planned",
+      "status": "wip",
       "driven_by": "game: push-block onto pressure plate, spike hazard zone, moving platform, knockback",
-      "engine_gap": "N4 Jolt is 3D box/sphere only; no triggers, no script callbacks",
-      "plan": "ya-physics-2d target on Box2D (xmake-repo box2d-v3.1.1); RigidBody2DComponent + Collider2DComponent; Physics2DSystem fixed step writing Transform x/y; contact events into ECS; neutral-layer physics2D.overlapCircle/raycast2D, body:applyImpulse",
-      "evidence": [],
+      "engine_gap": "C++ Box2D body/sensor core implemented; contacts are not exposed to Lua; pressure-plate gameplay, raycast, overlapCircle pending.",
+      "plan": "ya-physics-2d with fixed-step update, scene sync without stepping, contact and sensor events with legal entity 0, body removal cleanup. Script supports impulse/teleport/velocity.",
+      "evidence": [
+        "C++ sensor begin/end, scene switch, pause/substep, id0 and destroyed-body tests; no claim of playable trigger callbacks.",
+        "Live fall/rest/impulse passed, settled y=-2.80003595; Lua contact callbacks remain absent."
+      ],
       "tests": [
+        "Physics2DSystemTest.* (5 C++ cases, all passed)",
+        "Script/automation/2d-rpg/physics2d.py (fall/rest/impulse only)"
+      ],
+      "planned_tests": [
         "BoxBodiesSettleOnAGround",
         "SensorFiresBeginAndEnd",
         "KinematicMoverPushesADynamicBox",
         "RaycastHitsTheNearestBox"
-      ]
+      ],
+      "verified": "Core subset verified in batch2; status remains wip for explicit missing extensions."
     },
     {
       "id": "camera_zoom_shake",
@@ -245,7 +278,8 @@
       "engine_gap": "N6 no camera effects",
       "plan": "shake = view offset after texel snap; zoom = scale input to resolveCameraViewFraming",
       "evidence": [],
-      "tests": [
+      "tests": [],
+      "planned_tests": [
         "CameraShakeOffsetsViewNotTransform"
       ]
     },
@@ -258,7 +292,8 @@
       "engine_gap": "N7 Sprite2DComponent.pickId reflected but unused; no screen->cell",
       "plan": "input:mousePosition() + camera unproject -> cell (render.screenToCell); pickId for unit selection, entityAt fallback",
       "evidence": [],
-      "tests": [
+      "tests": [],
+      "planned_tests": [
         "ScreenToCellRoundTrips"
       ]
     },
@@ -278,11 +313,12 @@
         "Script/automation/2d-rpg/battle_turns.py: 6 units ordered Bat14->Archer12->Mage10->Ghost9->Knight8->Slime6; marker advances on confirm",
         "Engine/Saved/Automation/battle-turns/battle_turns.png"
       ],
-      "tests": [
+      "tests": [],
+      "verified": "2026-10-13",
+      "planned_tests": [
         "TurnOrderFollowsSpeed",
         "AdvancingSkipsDefeatedUnits"
-      ],
-      "verified": "2026-10-13"
+      ]
     },
     {
       "id": "grid_movement_range",
@@ -299,11 +335,12 @@
         "Script/automation/2d-rpg/battle_move.py: 25 cells highlighted, cursor to (6,9), Bat walks (8,9)->(6,9)",
         "Engine/Saved/Automation/battle-move/battle_move.png"
       ],
-      "tests": [
-        "ReachableCellsRespectMovementAndBlockers"
-      ],
+      "tests": [],
       "verified": "2026-10-13",
-      "notes": "Limit found: world.spawnSprite options are a typed value struct; nested glm::vec2 needs Vec2.new, a plain {1.0,1.0} table cannot cross. Also another script self does not expose the entity native accessors (getTransform); Unit.lua caches its own transform."
+      "notes": "Limit found: world.spawnSprite options are a typed value struct; nested glm::vec2 needs Vec2.new, a plain {1.0,1.0} table cannot cross. Also another script self does not expose the entity native accessors (getTransform); Unit.lua caches its own transform.",
+      "planned_tests": [
+        "ReachableCellsRespectMovementAndBlockers"
+      ]
     },
     {
       "id": "damage_skill_resolution",
@@ -322,12 +359,13 @@
         "Script/automation/2d-rpg/battle_combat.py: Archer attack drops Bat 10->4; battle_skill_kill.py: Mage Firebolt drops Ghost 16->4",
         "Engine/Saved/Automation/battle-combat|battle-skill/*.png"
       ],
-      "tests": [
+      "tests": [],
+      "verified": "2026-10-13",
+      "planned_tests": [
         "DamageFormulaInRange",
         "SkillSpendsMana",
         "DefeatedUnitLeavesTheBoard"
-      ],
-      "verified": "2026-10-13"
+      ]
     },
     {
       "id": "battle_ai",
@@ -343,12 +381,13 @@
         "Script/automation/2d-rpg/battle_ai.py: with player turns only skipped, an enemy advances and damages the party (Mage 18->12) unprompted",
         "Engine/Saved/Automation/battle-ai/battle_ai.png"
       ],
-      "tests": [
+      "tests": [],
+      "verified": "2026-10-13",
+      "notes": "Enemy turns auto-play, so T1/T2/T3 automation now skips only player turns and no longer assumes which row is active.",
+      "planned_tests": [
         "AiClosesDistanceThenAttacks",
         "AiDoesNothingWithoutTargets"
-      ],
-      "verified": "2026-10-13",
-      "notes": "Enemy turns auto-play, so T1/T2/T3 automation now skips only player turns and no longer assumes which row is active."
+      ]
     },
     {
       "id": "battle_overworld_handoff",
@@ -365,23 +404,32 @@
         "Script/automation/2d-rpg/camp_battle_loop.py: step on the gate -> BattleRuins1 -> resolve -> Camp at SpawnFromRuins",
         "Engine/Saved/Automation/camp-battle-loop/back_in_camp.png"
       ],
-      "tests": [
+      "tests": [],
+      "verified": "2026-10-13",
+      "planned_tests": [
         "BattleResultTransfersBackToOverworld"
-      ],
-      "verified": "2026-10-13"
+      ]
     },
     {
       "id": "progression_levels",
       "wave": "D",
       "phase": "G1",
-      "status": "planned",
+      "status": "wip",
       "driven_by": "game: exp -> level -> stat growth + skill unlock, class tables",
-      "plan": "Persist.party; Lua level/class tables",
-      "evidence": [],
+      "plan": "Persist.party, class growth tables, victory reward; require actual victory and level-up log rather than accepting defeat/timeout.",
+      "evidence": [
+        "All six PartySelfTest tags OK; actual Victory! with Archer/Knight level2, no defeat/timeout acceptance."
+      ],
       "tests": [
+        "Script/automation/2d-rpg/party_growth.py (six required Lua assertions)",
+        "Script/automation/2d-rpg/progression.py (victory + level-up required)"
+      ],
+      "planned_tests": [
         "LevelUpRaisesStats",
         "SkillUnlocksAtLevel"
-      ]
+      ],
+      "verified": "Core subset verified in batch2; status remains wip for explicit missing extensions.",
+      "engine_gap": "Persistent party XP/level/stat growth implemented; skill unlocks remain pending."
     },
     {
       "id": "equipment_inventory",
@@ -391,7 +439,8 @@
       "driven_by": "game: battle drops, bag UI, equip slots, live stat update",
       "plan": ".yaui bag/equip panel with TableGrid/ScrollViewport/Button; Persist.inventory",
       "evidence": [],
-      "tests": [
+      "tests": [],
+      "planned_tests": [
         "EquippingRaisesStats",
         "UnequipRestoresBase"
       ]
@@ -404,7 +453,8 @@
       "driven_by": "game: companions join via quest, deploy selection, independent growth",
       "plan": "Persist.party roster",
       "evidence": [],
-      "tests": [
+      "tests": [],
+      "planned_tests": [
         "CompanionJoinsAndFights"
       ]
     },
@@ -416,7 +466,8 @@
       "driven_by": "game: quest log, battle outcome advances, rewards",
       "plan": "Persist.quests; journal UI",
       "evidence": [],
-      "tests": [
+      "tests": [],
+      "planned_tests": [
         "QuestAdvancesOnBattleOutcome",
         "QuestRewardGrantedOnce"
       ]
@@ -429,7 +480,8 @@
       "driven_by": "game: 3-4 battles (tutorial/mechanism/magic/boss), 3 quests, ending",
       "plan": "BattleRuins1/2/3/Core scenes, BattleAI phases, boss phase script",
       "evidence": [],
-      "tests": [
+      "tests": [],
+      "planned_tests": [
         "PlaythroughReachesEnding"
       ]
     },
@@ -441,7 +493,8 @@
       "driven_by": "game: save at camp, quit, load back with party/level/equipment/quests intact",
       "plan": "onSave writes party+quests into Persist; save point entity",
       "evidence": [],
-      "tests": [
+      "tests": [],
+      "planned_tests": [
         "SaveRestoresPartyAndQuests"
       ]
     },
@@ -510,5 +563,52 @@
       "tests": [],
       "verified": "2026-10-13"
     }
-  ]
+  ],
+  "new_main_batch2": {
+    "status": "accepted_core_with_explicit_limitations",
+    "base": "7dc539751b486c342272a59ee4dc7d185767ee7e",
+    "source_commits": [
+      "26233d40efd7",
+      "2cf9f842ff8f",
+      "6d9a37d90886",
+      "1a2ca8bcb883",
+      "2f3ee6f78181",
+      "f5e9caeb361f",
+      "a81156e17c92",
+      "94d98b0333d2"
+    ],
+    "partial_source": {
+      "commit": "7fc7cd959bd6",
+      "scope": "Physics2D sensor/entity0/paused-sync + host sync and real tests only; Lua lifecycle rework excluded"
+    },
+    "folded_design_records": [
+      "0186188ca711",
+      "c7e41a3ae4a2",
+      "9e263ab3cead",
+      "48320a6a76f2"
+    ],
+    "builds": "ya-runtime / ya-testing / 2DRpgPrototype: final2 all exit 0",
+    "tests": "1797/1797 passed; 223 suites; 12214 ms; 4 disabled",
+    "live_probes": {
+      "post_look": "exit0",
+      "fade_overlay": "exit0; black0.0 / clear131.0; exact stable control",
+      "audio": "exit0; 2 decoded clips / 5 started voices; no hearing/bus/crossfade claim",
+      "particles": "exit0; 4712/4523/6017px deltas; emitter-free stable",
+      "physics2d": "exit0; rest y=-2.80003595",
+      "party_growth": "exit0; all six required Lua checks, repeated startup/scene run",
+      "progression": "exit0; actual Victory!; Archer/Knight level2",
+      "world_text": "exit0; removal/stable-control assertions",
+      "camp_battle_loop": "exit0; actual battle return to Camp"
+    },
+    "checker": "visual_metrics known-good/known-bad/unsupported passed",
+    "limitations": [
+      "No unified GL restored yet; no GL evidence",
+      "Inherited Vulkan descriptor/semaphore validation errors remain open",
+      "Audio voice start only: hearing, bus scope and musical crossfade unverified",
+      "Particle assets and Lua physics contact callbacks not implemented",
+      "Skill unlocks, camera shake/zoom and RPG content waves remain pending"
+    ],
+    "finite_application": "exit0; 561 frames / 5.0s; explicit VK_LAYER_PATH and loaded VK_LAYER_KHRONOS_validation; inherited VUIDs remain",
+    "user_priority": "2026-11-09: RPG现有实现未来整体重构，后续仅必要构建/启动，不再补齐玩法验证；优先引擎公共能力和资产/材质主线。"
+  }
 }

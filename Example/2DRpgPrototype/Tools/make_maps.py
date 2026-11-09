@@ -271,6 +271,45 @@ def marker_entity(entity_id: int, name: str, position: list[float]) -> dict:
     }
 
 
+def emitter_entity(entity_id: int, name: str, position: list[float], texture: str,
+                   props: dict | None = None) -> dict:
+    """A ParticleEmitterComponent on a Node3D (X1). Live particles are spawned
+    by a script; this only authors the emitter's look and behaviour."""
+    emitter: dict = {
+        "image": {
+            "bEnable": True,
+            "samplerConfig": {"addressMode": "ClampToEdge", "filterMode": "Linear"},
+            "textureRef": {"__base__": {"AssetRefBase": {"_path": texture}}},
+            "uvOffset": [0.0, 0.0],
+            "uvRotation": 0.0,
+            "uvScale": [1.0, 1.0],
+        },
+        "bEmitting": False,
+        "rate": 0.0,
+        "lifetime": 0.7,
+        "velocity": [0.0, 1.6],
+        "spread": 3.14159,
+        "gravity": [0.0, -3.0],
+        "sizeStart": 0.35,
+        "sizeEnd": 0.0,
+        "colorStart": [1.0, 0.85, 0.4, 1.0],
+        "colorEnd": [1.0, 0.4, 0.2, 0.0],
+        "layer": 0,
+        "sortOrder": 60,
+    }
+    if props:
+        emitter.update(props)
+    return {
+        "id": entity_id,
+        "name": name,
+        "components": {
+            "TransformComponent": {"_position": list(position), "_rotation": [0.0, 0.0, 0.0],
+                                   "_scale": [1.0, 1.0, 1.0]},
+            "ParticleEmitterComponent": emitter,
+        },
+    }
+
+
 def script_entity(entity_id: int, name: str, script: str, props: dict | None = None) -> dict:
     """An entity that only carries a script (no sprite): controllers, markers."""
     entry: dict = {"enabled": True, "scriptPath": script}
@@ -332,29 +371,35 @@ def build_battle_ruins1() -> dict:
                        "returnSpawn": "SpawnFromRuins", "returnActor": "Player"}),
     ]
     # name, tile, cell, tint, stats. Skill fields: skillName/skillPower/skillCost/
-    # skillRange + maxMp; an empty skillName hides the skill menu entry.
+    # Party units name a partyId + job, so their stats come from Party.lua at
+    # their current level (G1). The authored numbers are only the initial seed;
+    # Party.jobs holds the base + growth. Skill fields are per unit.
     party_row = spawn[1]
     party = [
         ("UnitKnight", CHAR_KNIGHT, (spawn[0] - 2, party_row), WHITE,
-         {"team": "player", "displayName": "Knight", "maxHp": 30, "atk": 7, "def": 3, "spd": 8, "move": 3, "range": 1}),
+         {"team": "player", "displayName": "Knight", "partyId": "knight", "job": "knight"}),
         ("UnitArcher", CHAR_ARCHER, (spawn[0], party_row), (0.8, 1.0, 0.8, 1.0),
-         {"team": "player", "displayName": "Archer", "maxHp": 20, "atk": 6, "def": 1, "spd": 12, "move": 3, "range": 3,
+         {"team": "player", "displayName": "Archer", "partyId": "archer", "job": "archer",
           "maxMp": 8, "skillName": "Pierce", "skillPower": 10, "skillCost": 3, "skillRange": 4}),
         ("UnitMage", CHAR_MAGE, (spawn[0] + 2, party_row), (0.8, 0.85, 1.0, 1.0),
-         {"team": "player", "displayName": "Mage", "maxHp": 18, "atk": 5, "def": 0, "spd": 10, "move": 2, "range": 2,
+         {"team": "player", "displayName": "Mage", "partyId": "mage", "job": "mage",
           "maxMp": 12, "skillName": "Firebolt", "skillPower": 13, "skillCost": 4, "skillRange": 3}),
     ]
     for i, (uname, tile, cell, tint, stats) in enumerate(party):
         entities.append(sprite_entity(1100 + i, uname, cell_world(origin, cell[0], cell[1], 0.1),
                                       DUN_ATLAS, tile_uv(tile), (1.0, 1.0), tint,
                                       "Content/Scripts/Unit.lua", None, None, True, stats))
+    # Enemies grant exp when defeated (G1).
     enemies = [
         ("EnemySlime", MON_SLIME, (spawn[0] - 2, enemy_row),
-         {"team": "enemy", "displayName": "Slime", "maxHp": 14, "atk": 4, "def": 0, "spd": 6, "move": 2, "range": 1}),
+         {"team": "enemy", "displayName": "Slime", "maxHp": 14, "atk": 4, "def": 0, "spd": 6, "move": 2, "range": 1,
+          "expReward": 8}),
         ("EnemyBat", MON_BAT, (spawn[0], enemy_row),
-         {"team": "enemy", "displayName": "Bat", "maxHp": 10, "atk": 5, "def": 0, "spd": 14, "move": 4, "range": 1}),
+         {"team": "enemy", "displayName": "Bat", "maxHp": 10, "atk": 5, "def": 0, "spd": 14, "move": 4, "range": 1,
+          "expReward": 6}),
         ("EnemyGhost", MON_GHOST, (spawn[0] + 2, enemy_row),
-         {"team": "enemy", "displayName": "Ghost", "maxHp": 16, "atk": 6, "def": 1, "spd": 9, "move": 2, "range": 2}),
+         {"team": "enemy", "displayName": "Ghost", "maxHp": 16, "atk": 6, "def": 1, "spd": 9, "move": 2, "range": 2,
+          "expReward": 10}),
     ]
     for i, (ename, tile, cell, stats) in enumerate(enemies):
         entities.append(sprite_entity(1200 + i, ename, cell_world(origin, cell[0], cell[1], 0.1),
@@ -368,9 +413,10 @@ def build_battle_ruins1() -> dict:
 
 # ── scene root + write ────────────────────────────────────────────────────
 
-# (entryId, zOrder) mounted per scene. Battle scenes add the turn HUD.
+# (entryId, zOrder) mounted per scene. Battle scenes add the turn HUD; every
+# scene gets the fade overlay on top (zOrder 90), which transitions drive.
 OVERWORLD_WIDGETS = [("Dialogue", 10), ("Inventory", 20), ("Journal", 30),
-                     ("QuestNotice", 40), ("Settings", 50)]
+                     ("QuestNotice", 40), ("Settings", 50), ("FadeOverlay", 90)]
 BATTLE_WIDGETS = OVERWORLD_WIDGETS + [("BattleHUD", 5)]
 
 
@@ -414,8 +460,9 @@ def write_scene(path: Path, map_data: dict) -> None:
 
 
 def build_world_text_scene() -> dict:
-    """A minimal scene for the WT1 (world-space text) test: a grass tilemap,
-    a camera, and a controller entity that spawns world labels at runtime."""
+    """A minimal scene for the WT1 (world-space text) and R1 (post-processing)
+    tests: a grass tilemap, a camera, a controller that spawns world labels, and
+    a controller that cycles post-processing looks."""
     w, h = 16, 12
     origin = map_origin(w, h)
     ground = [TOWN_GRASS + 1] * (w * h)
@@ -423,6 +470,7 @@ def build_world_text_scene() -> dict:
     entities: list[dict] = [
         camera_entity(spawn, origin, script=None),
         script_entity(1002, "TextDemo", "Content/Scripts/WorldTextTest.lua"),
+        script_entity(1003, "LookDemo", "Content/Scripts/LookDemo.lua"),
         tilemap_entity(2000, "TilemapGround", TOWN_ATLAS, TOWN_TILESET, w, h, origin,
                        [layer("Ground", ground)]),
     ]
@@ -430,10 +478,133 @@ def build_world_text_scene() -> dict:
             "layers": [ground]}
 
 
+def build_fade_scene() -> dict:
+    """A minimal scene for the fade-overlay test: a tile floor, a camera, and a
+    controller that drives the FadeOverlay entry (post-processing is left
+    neutral so the fade's brightness change is unambiguous)."""
+    w, h = 16, 12
+    origin = map_origin(w, h)
+    ground = [TOWN_GRASS + 1] * (w * h)
+    spawn = (w // 2, h // 2)
+    entities: list[dict] = [
+        camera_entity(spawn, origin, script=None),
+        script_entity(1004, "FadeDemo", "Content/Scripts/FadeDemo.lua"),
+        script_entity(1005, "AudioDemo", "Content/Scripts/AudioDemo.lua"),
+        script_entity(1006, "ParticleDemo", "Content/Scripts/ParticleDemo.lua"),
+        script_entity(1008, "PartySelfTest", "Content/Scripts/PartySelfTest.lua"),
+        emitter_entity(1010, "SparkEmitter", cell_world(origin, spawn[0], spawn[1], 0.5),
+                       "Content:Textures/Particles/star_07.png"),
+        tilemap_entity(2000, "TilemapGround", TOWN_ATLAS, TOWN_TILESET, w, h, origin,
+                       [layer("Ground", ground)]),
+    ]
+    return {"name": "FadeScene", "width": w, "height": h, "entities": entities,
+            "layers": [ground]}
+
+
+def build_fx_scene() -> dict:
+    """A minimal scene for the X1 (particle) test: a tile floor, a camera, an
+    emitter, and a controller that bursts into it. No fade overlay or post look,
+    so a particle pixel is unambiguously a particle."""
+    w, h = 16, 12
+    origin = map_origin(w, h)
+    ground = [TOWN_GRASS + 1] * (w * h)
+    spawn = (w // 2, h // 2)
+    entities: list[dict] = [
+        camera_entity(spawn, origin, script=None),
+        script_entity(1006, "ParticleDemo", "Content/Scripts/ParticleDemo.lua"),
+        script_entity(1008, "PartySelfTest", "Content/Scripts/PartySelfTest.lua"),
+        emitter_entity(1010, "SparkEmitter", cell_world(origin, spawn[0], spawn[1], 0.5),
+                       "Content:Textures/Particles/circle_05.png",
+                       {"velocity": [0.0, 0.6], "spread": 3.14, "gravity": [0.0, -1.0],
+                        "sizeStart": 0.5, "sizeEnd": 0.1, "lifetime": 1.2}),
+        tilemap_entity(2000, "TilemapGround", TOWN_ATLAS, TOWN_TILESET, w, h, origin,
+                       [layer("Ground", ground)]),
+    ]
+    return {"name": "FxScene", "width": w, "height": h, "entities": entities,
+            "layers": [ground], "widgets": []}
+
+
+def body_entity(entity_id: int, name: str, position: list[float], body_type: str,
+                shape: str, size: list[float], *, sensor: bool = False,
+                gravity_scale: float = 1.0, fixed_rotation: bool = False,
+                texture: str | None = None, stats: dict | None = None) -> dict:
+    """A 2D body (P1): RigidBody2DComponent + Collider2DComponent on a Node3D.
+    `body_type` is Static/Kinematic/Dynamic; `shape` is Box/Circle; `size` is
+    half-extents (Box) or radius (Circle, x)."""
+    components: dict = {
+        "TransformComponent": {"_position": list(position), "_rotation": [0.0, 0.0, 0.0],
+                               "_scale": [1.0, 1.0, 1.0]},
+        "RigidBody2DComponent": {
+            "type": body_type,
+            "gravityScale": gravity_scale,
+            "fixedRotation": fixed_rotation,
+        },
+        "Collider2DComponent": {
+            "shape": shape,
+            "size": list(size),
+            "offset": [0.0, 0.0],
+            "bSensor": sensor,
+            "friction": 0.4,
+            "restitution": 0.0,
+            "categoryBits": 1,
+            "maskBits": 65535,
+        },
+    }
+    if texture:
+        components["Sprite2DComponent"] = {
+            "bVisible": True,
+            "image": {
+                "bEnable": True,
+                "samplerConfig": {"addressMode": "ClampToEdge", "filterMode": "Nearest"},
+                "textureRef": {"__base__": {"AssetRefBase": {"_path": texture}}},
+                "uvOffset": [0.0, 0.0],
+                "uvRotation": 0.0,
+                "uvScale": [1.0, 1.0],
+            },
+            "size": [size[0] * 2, size[1] * 2] if shape == "Box" else [size[0] * 2, size[0] * 2],
+            "uvRect": [0.0, 0.0, 1.0, 1.0],
+            "tint": [1.0, 1.0, 1.0, 1.0],
+            "layer": 0,
+            "sortOrder": 0,
+            "bYSort": True,
+        }
+    return {"id": entity_id, "name": name, "components": components}
+
+
+def build_physics_scene() -> dict:
+    """A minimal scene for the P1 (2D physics) test: a static floor, a dynamic
+    crate above it, a sensor pressure plate under the crate, and a controller."""
+    w, h = 16, 12
+    origin = map_origin(w, h)
+    ground = [TOWN_GRASS + 1] * (w * h)
+    spawn = (w // 2, h // 2)
+    entities: list[dict] = [
+        camera_entity(spawn, origin, script=None),
+        script_entity(1007, "PhysicsDemo", "Content/Scripts/PhysicsDemo.lua"),
+        # Floor: a static box across the bottom of the middle.
+        body_entity(1100, "Floor", cell_world(origin, spawn[0], 2, 0.0), "Static", "Box",
+                    [5.0, 0.3], texture="Content:Textures/white.png"),
+        # Pressure plate: a sensor resting on the floor.
+        body_entity(1101, "Plate", cell_world(origin, spawn[0], 3, 0.02), "Static", "Box",
+                    [0.5, 0.1], sensor=True, texture="Content:Textures/digits.png"),
+        # Crate: a dynamic box above the plate; it falls and lands on the floor.
+        body_entity(1102, "Crate", cell_world(origin, spawn[0], 8, 0.05), "Dynamic", "Box",
+                    [0.4, 0.4], gravity_scale=1.0, fixed_rotation=True,
+                    texture="Content:Textures/white.png"),
+        tilemap_entity(2000, "TilemapGround", TOWN_ATLAS, TOWN_TILESET, w, h, origin,
+                       [layer("Ground", ground)]),
+    ]
+    return {"name": "PhysicsScene", "width": w, "height": h, "entities": entities,
+            "layers": [ground], "widgets": []}
+
+
 def main() -> None:
     write_scene(ROOT / "Content/Scenes/Camp.scene.json", build_camp())
     write_scene(ROOT / "Content/Scenes/BattleRuins1.scene.json", build_battle_ruins1())
     write_scene(ROOT / "Content/Scenes/WorldText.scene.json", build_world_text_scene())
+    write_scene(ROOT / "Content/Scenes/FadeScene.scene.json", build_fade_scene())
+    write_scene(ROOT / "Content/Scenes/FxScene.scene.json", build_fx_scene())
+    write_scene(ROOT / "Content/Scenes/PhysicsScene.scene.json", build_physics_scene())
     print(f"Camp {CAMP_W}x{CAMP_H}, BattleRuins1 {BAT_W}x{BAT_H}, WorldText 16x12")
 
 

@@ -2,11 +2,17 @@
 
 v1 进度只保留在源历史 `progress-v1-landed.md`（82fc608b 及更早），new-main 未复制。
 下面 2026-10-13 起的条目是旧 tip 的历史记录/声称，**不是 new-main 验收**；
-现行结论只看本节 batch1（2026-11-09）。
+现行结论看本页batch1、batch2与feature_matrix.json（2026-11-09）。
 
-## 2026-11-09 — new-main batch1 验收（唯一现行结果）
+## 2026-11-09 — batch2核心验收
 
-从 `039570590` 重建 new-main（HEAD `f50ca433`）后，将首批 8 笔 RPG 源码、有效历史计划与本次验收整合为单一能力 checkpoint
+三target最终构建exit0；1797/1797 C++测试、223 suites、12214ms、4 disabled。post_look/fade_overlay/audio/particles/physics2d/party_growth/progression/world_text/camp_battle_loop九probe exit0；实际Victory且Archer/Knight level2；独立应用561frames/5s exit0。校验层加载但继承VUID仍在；GL未恢复；audio仅排队/开始，不宣称听感/bus/crossfade，physics无Lua contacts、particles无资产格式。
+
+用户明确后续RPG整体重构：仅必要构建/启动，不补齐玩法验收，不为现有内容继续投入；以引擎公共能力与资产/材质主线为优先。
+
+## 2026-11-09 — new-main batch1验收（保留原批次证据）
+
+从 `039570590` 重建 new-main（bootstrap `0b5650ba6`、首批 `7dc539751`）后，将首批 8 笔 RPG 源码、有效历史计划与本次验收整合为单一能力 checkpoint
 （.agent 重复历史档案排除）。另从 `c29de428` 单独挑入 `Script/ya_cli/control.py`、
 `Script/ya_mcp_bridge.py` 两条 raw-RPC CLI patch；**不宣称整笔 c29de428 已恢复**。
 

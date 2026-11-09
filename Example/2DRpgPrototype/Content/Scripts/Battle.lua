@@ -99,29 +99,26 @@ function Script:refreshHud()
     if self.active and hud.showActive then
         hud:showActive(self.active.displayName)
     end
-    if self.phase == "menu" and hud.showMenu then
-        local names = { "Attack" }
-        if self.active:hasSkill() then
-            names[#names + 1] = self.active.skillName
-        end
-        names[#names + 1] = "Wait"
-        hud:showMenu(names, self.menuIndex)
-        if hud.showHint then
-            hud:showHint("")
-        end
-    elseif self.phase == "target" then
-        if hud.showHint then
-            hud:showHint("Choose a target")
+    -- Exactly one of these phases owns the action bar; every other phase
+    -- clears it, so a previous unit's menu never lingers on screen.
+    local menu
+    local hint = ""
+    if self.phase == "menu" then
+        menu = {}
+        for _, name in ipairs(self.menu) do
+            menu[#menu + 1] = name == "attack" and "Attack" or (name == "skill" and self.active.skillName or "Wait")
         end
     elseif self.phase == "select" then
-        if hud.showMenu then
-            hud:showMenu({ "Move" }, 1)
-        end
-        if hud.showHint then
-            hud:showHint("Move, then confirm")
-        end
-    elseif hud.showHint then
-        hud:showHint("")
+        menu = { "Move" }
+        hint = "Move, then confirm"
+    elseif self.phase == "target" then
+        hint = "Choose a target"
+    end
+    if hud.showMenu then
+        hud:showMenu(menu or {}, menu and self.menuIndex or 1)
+    end
+    if hud.showHint then
+        hud:showHint(hint)
     end
     return true
 end
@@ -365,9 +362,19 @@ end
 function Script:enterMenu()
     self.phase = "menu"
     self.menuIndex = 1
-    self.menu = { "attack" }
-    if self.active:hasSkill() then
-        self.menu[#self.menu + 1] = "skill"
+    -- Offer Attack only when something is in reach: an Attack entry that can
+    -- never resolve would bounce the player back to the menu forever. Same for
+    -- the skill. Wait is always available.
+    self.menu = {}
+    local inReach = self:targetCells(self.active.range)
+    if #inReach > 0 then
+        self.menu[#self.menu + 1] = "attack"
+    end
+    if self.active:hasSkill() and self.active:canUseSkill() then
+        local inSkillReach = self:targetCells(self.active.skillRange)
+        if #inSkillReach > 0 then
+            self.menu[#self.menu + 1] = "skill"
+        end
     end
     self.menu[#self.menu + 1] = "wait"
     self:clearHighlights()
@@ -460,6 +467,12 @@ function Script:checkBattleOver()
         Persist.battle = Persist.battle or {}
         Persist.battle.lastOutcome = self.outcome
         Persist.battle.lastScene = "BattleRuins1"
+        -- Grow the party (G1): a victory grants exp, and a party unit carries
+        -- its ending hp back so the next battle starts where this one left off.
+        if self.outcome == "victory" then
+            self:grantVictoryReward()
+        end
+        self:carryPartyState()
         -- And, when this battle was entered from a scene, go back after a beat.
         if self.returnScene ~= nil and self.returnScene ~= "" then
             self.returnTimer = self.returnDelay or 2.5
@@ -467,6 +480,42 @@ function Script:checkBattleOver()
         return true
     end
     return false
+end
+
+-- Exp from every defeated enemy (a simple per-unit value on the unit script).
+function Script:grantVictoryReward()
+    local total = 0
+    for _, unit in ipairs(self.units) do
+        if unit.team == "enemy" then
+            total = total + (unit.expReward or 10)
+        end
+    end
+    self.levelsGained = {}
+    for _, unit in ipairs(self.units) do
+        if unit.team == "player" and unit.partyId ~= nil and unit.partyId ~= "" and unit:isAlive() then
+            local gained = require("Party").gainExp(unit.partyId, total)
+            for _, level in ipairs(gained) do
+                self.levelsGained[#self.levelsGained + 1] = level
+                log:info("Battle: " .. tostring(unit.displayName) .. " reached level " .. tostring(level.level))
+            end
+        end
+    end
+    -- Best-effort feedback: a banner if the HUD has one.
+    local hud = ui.get(self.hudName)
+    if #self.levelsGained > 0 and type(hud) == "table" and hud.showHint then
+        local first = self.levelsGained[1]
+        hud:showHint("Level up! Lv " .. tostring(first.level))
+    end
+end
+
+-- Write each party unit's ending hp back into the roster (G1 carry-over).
+function Script:carryPartyState()
+    local Party = require("Party")
+    for _, unit in ipairs(self.units) do
+        if unit.team == "player" and unit.partyId ~= nil and unit.partyId ~= "" then
+            Party.setHp(unit.partyId, unit.hp)
+        end
+    end
 end
 
 function Script:finishTurn()

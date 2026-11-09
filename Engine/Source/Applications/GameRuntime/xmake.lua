@@ -21,6 +21,12 @@ target("ya-game-runtime")
     add_deps("ya-scene-core", "ya-scene-runtime")
     -- Host composes the render ECS adapters (linkage rules).
     add_deps("ya-render-ecs-adapters")
+    -- Gameplay audio: the host opens the device at startup and exposes
+    -- `audio.*` to scripts. The audio interface is script-neutral.
+    add_deps("ya-audio")
+    -- 2D physics for the top-down gameplay line (Box2D); the host owns the
+    -- system and exposes `physics2D.*` to scripts.
+    add_deps("ya-physics-2d")
     -- Host TUs use the Vulkan backend types directly (screenshot readback,
     -- frame loop); the include root is exposed by ya-rhi-vulkan
     -- (backend-common no longer re-exports it).

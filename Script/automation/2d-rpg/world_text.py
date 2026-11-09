@@ -103,8 +103,9 @@ def main() -> None:
         if text != "Hello 123":
             raise SystemExit(f"unexpected text {text!r}")
 
-        # Glyphs rasterize one frame after the request; give the atlas a beat.
-        time.sleep(1.2)
+        # LookDemo now shares this scene. Its final grayscale look starts at 6s;
+        # wait beyond it so the independent label-removal control stays static.
+        time.sleep(7.0)
         OUT.parent.mkdir(parents=True, exist_ok=True)
         visible = capture(OUT)
         stable = capture(OUT.with_name("world_text_control.png"))

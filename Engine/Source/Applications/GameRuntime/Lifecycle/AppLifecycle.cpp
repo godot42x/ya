@@ -44,11 +44,14 @@
 
 #include "Resource/AssetManager.h"
 #include "Render/Resources/FontManager.h"
+#include "Audio/AudioSystem.h"
 
 #include "Render3D/Material/MaterialFactory.h"
 
 #include "ECS/Systems/AnimationSystem.h"
 #include "Scene2D/SpriteAnimationSystem.h"
+#include "Scene2D/ParticleSystem.h"
+#include "Physics2D/Physics2DSystem.h"
 
 #include "Scene/Core/Scene.h"
 #include "Scene/Runtime/SceneManager.h"
@@ -182,6 +185,9 @@ void App::init(AppDesc ci)
         app.inputManager.init();
         FileWatcher::init();
         MaterialFactory::init();
+        // Open the audio device once. No hardware (headless CI) logs a warning
+        // and every audio call stays a no-op.
+        (void)AudioSystem::get().init();
         AssetManager::setFrameTaskSink([&app](std::function<void()> task)
         {
             app.getTaskManager().registerTickTask(std::move(task));
@@ -341,6 +347,18 @@ void App::init(AppDesc ci)
     };
     spriteAnimation->init();
     app._systems.emplace_back(spriteAnimation, ESystemTickGroup::Simulation);
+    auto particleSystem = ya::makeShared<ParticleSystem>();
+    particleSystem->_sceneProvider = [&app]() -> Scene*
+    {
+        return app.getSceneServices().getActiveScene();
+    };
+    // Live particles are simulation state; only a running game accumulates them.
+    particleSystem->_tickPolicy = [&app]()
+    {
+        return app.isRuntimeMode() || app.isSimulationMode();
+    };
+    particleSystem->init();
+    app._systems.emplace_back(particleSystem, ESystemTickGroup::Simulation);
     auto sys5 = ya::makeShared<LinkageFramework>();
     // Light billboard policy is injected here (Host owns the config source);
     // the adapter never reaches Host/Config.
@@ -375,6 +393,13 @@ void App::init(AppDesc ci)
     sysPhysics->setAppStateChangedSource(&app.onAppStateChanged);
     sysPhysics->init();
     app._systems.emplace_back(sysPhysics, ESystemTickGroup::Simulation);
+    // 2D physics: a separate world (Box2D) for the top-down 2D gameplay line.
+    auto sysPhysics2D = ya::makeShared<Physics2DSystem>();
+    sysPhysics2D->setSceneManager(app.getSceneServices().getSceneManager());
+    sysPhysics2D->setAppStateChangedSource(&app.onAppStateChanged);
+    sysPhysics2D->init();
+    app._systems.emplace_back(sysPhysics2D, ESystemTickGroup::Simulation);
+    app._physics2D = sysPhysics2D.get();
     app._deleter.push("Systems", [&app](void*)
                       {
         for (auto& entry : app._systems) {
@@ -411,6 +436,21 @@ void App::init(AppDesc ci)
         .loadWorld = [&app](std::string path) { return app.getSceneServices().requestWorldLoad(path); },
         .worldRuntime = [&app]() -> IWorldScriptRuntime* { return app._luaScriptingSystem; },
         .gameUI       = app.getGameUIHost(),
+        // `render.setLook`: read-modify-write the active pipeline's
+        // post-processing state. It lands on the next submission (the pipeline
+        // re-reads its pending settings each frame), so a script change is
+        // applied between frames and never mid-recording.
+        .mutatePostProcessing = [&app](const std::function<void(PostProcessingState&)>& mutate) {
+            AppRenderServices& render = app.getRenderServices();
+            if (!render.hasRenderer()) {
+                return;
+            }
+            RenderPipelineSettings settings = render.getRenderPipelineSettings();
+            mutate(settings.postProcessing);
+            render.setRenderPipelineSettings(settings);
+        },
+        .audio = &AudioSystem::get(),
+        .physics2D = app._physics2D,
     };
     registerGameplayScriptFunctions(scriptContext);
     // The module registry outlives this App. Pushed before the Lua deleter so
@@ -638,6 +678,8 @@ void App::quit()
     if (auto* materialFactory = MaterialFactory::get()) {
         materialFactory->destroy();
     }
+    // Stop every voice before the SDL subsystems go down.
+    AudioSystem::get().shutdown();
     profiling::endRuntimeSession();
     ConfigManager::get().shutdown();
 

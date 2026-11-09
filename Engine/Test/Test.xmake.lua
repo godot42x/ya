@@ -86,6 +86,9 @@ if get_config("ya_profile") ~= "gui" then
         add_deps("ya-engine", "ya-module-fixture", "ya-game-editor")
         -- The engine tests drive the App shell directly.
         add_deps("ya-game-runtime")
+        -- Physics2D tests include the module's public header directly; the
+        -- runtime's dependency on it is private, so name it here too.
+        add_deps("ya-physics-2d")
         add_deps("ya-script-lua")
         -- The shared runner (Support/TestEntry.cpp) installs the script
         -- backends only where the script line is linked: this define names

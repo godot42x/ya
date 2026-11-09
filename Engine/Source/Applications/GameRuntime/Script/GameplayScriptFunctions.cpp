@@ -3,8 +3,12 @@
 #include "Core/Log.h"
 #include "Core/Reflection/Reflection.h"
 #include "Core/Scripting/ScriptBindings.h"
+#include "Core/System/VirtualFileSystem.h"
 #include "Scene2D/Sprite2DComponent.h"
 #include "Scene2D/Text2DComponent.h"
+#include "Scene2D/ParticleEmitterComponent.h"
+#include "Physics2D/Physics2DComponents.h"
+#include "Physics2D/Physics2DSystem.h"
 #include "Scene2D/TilemapComponent.h"
 #include "ECS/Entity.h"
 #include "ECS/Systems/Components/CameraComponent.h"
@@ -15,6 +19,8 @@
 #include "LuaWidgetHandle.h"
 #include "LuaWidgetScripts.h"
 #include "GameRuntime/Render/SceneCameraQuery.h"
+#include "Audio/AudioSystem.h"
+#include "Render3D/Common/PostProcessingState.h"
 #include "Scene/Core/Scene.h"
 #include "Scene/Core/SceneScriptBindings.h"
 #include "Script/Lua/LuaBackend.h"
@@ -221,18 +227,29 @@ ScriptValue destroyEntityFn(const GameplayScriptContext& ctx, ScriptArgs args)
 /// Options table for `world.spawnText`. `size` is the world height of one text
 /// line; `color` is the ink (alpha fades the line); `fontPixelSize` is the
 /// device pixel size the face is rasterized at (fixed while the text lives).
+/// `outlineWidth` is a border thickness in world units (0 = none) and
+/// `outlineColor` its colour, for a label over a busy scene. `layer`/`sortOrder`
+/// are the painter-key fields, so a caller can lift a label above the board.
 struct FTextSpawnOptions
 {
     std::string font;
     float       size          = 0.5f;
     glm::vec4   color{1.0f, 1.0f, 1.0f, 1.0f};
     int64_t     fontPixelSize = 32;
+    float       outlineWidth  = 0.0f;
+    glm::vec4   outlineColor{0.0f, 0.0f, 0.0f, 1.0f};
+    int64_t     layer         = 0;
+    int64_t     sortOrder     = 0;
 
     YA_REFLECT_BEGIN_NAMED(FTextSpawnOptions, "FTextSpawnOptions")
     YA_REFLECT_FIELD(font)
     YA_REFLECT_FIELD(size)
     YA_REFLECT_FIELD(color)
     YA_REFLECT_FIELD(fontPixelSize)
+    YA_REFLECT_FIELD(outlineWidth)
+    YA_REFLECT_FIELD(outlineColor)
+    YA_REFLECT_FIELD(layer)
+    YA_REFLECT_FIELD(sortOrder)
     YA_REFLECT_END()
     YA_REFLECT_VALUE_STRUCT()
 };
@@ -267,6 +284,10 @@ Entity* spawnText(const GameplayScriptContext& ctx, const std::string& name, con
     label->size          = options.size;
     label->color         = options.color;
     label->fontPixelSize = options.fontPixelSize > 0 ? static_cast<uint32_t>(options.fontPixelSize) : 32;
+    label->outlineWidth  = options.outlineWidth;
+    label->outlineColor  = options.outlineColor;
+    label->layer         = static_cast<int32_t>(options.layer);
+    label->sortOrder     = static_cast<int32_t>(options.sortOrder);
     return node->getEntity();
 }
 
@@ -294,6 +315,317 @@ ScriptValue spawnTextFn(const GameplayScriptContext& ctx, ScriptArgs args)
         return {};
     }
     return script::scriptMake(script::entityRef(entity));
+}
+
+/// Options for `render.setLook`. Every field is optional; the ones a caller
+/// sets are applied and the rest keep their current value. Ranges are the
+/// shader's: exposure is a multiplier, threshold/strength are unbounded
+/// positives. `toneMap` / `gamma` toggle the encode; `bloom` toggles bloom.
+struct FLookOptions
+{
+    bool     bToneMap       = true;
+    bool     bGamma         = true;
+    float    exposure       = 0.6f;
+    bool     bBloom         = false;
+    float    bloomThreshold = 1.0f;
+    float    bloomStrength  = 0.8f;
+    int64_t  grayscale      = 0;   // 0 none, 1 average, 2 weighted
+    int64_t  kernel         = 0;   // 0 none, 1 sharpen, 2 blur, 3 edge
+    bool     bGrain         = false;
+    bool     bInversion     = false;
+
+    YA_REFLECT_BEGIN_NAMED(FLookOptions, "FLookOptions")
+    YA_REFLECT_FIELD(bToneMap)
+    YA_REFLECT_FIELD(bGamma)
+    YA_REFLECT_FIELD(exposure)
+    YA_REFLECT_FIELD(bBloom)
+    YA_REFLECT_FIELD(bloomThreshold)
+    YA_REFLECT_FIELD(bloomStrength)
+    YA_REFLECT_FIELD(grayscale)
+    YA_REFLECT_FIELD(kernel)
+    YA_REFLECT_FIELD(bGrain)
+    YA_REFLECT_FIELD(bInversion)
+    YA_REFLECT_END()
+    YA_REFLECT_VALUE_STRUCT()
+};
+
+type_index_t lookOptionsType()
+{
+    FLookOptions::__ensure_reflection_registered();
+    return type_index_v<FLookOptions>;
+}
+
+/// Options for `audio.play`. `bus` is "master"/"music"/"sfx"/"ui"; `volume` and
+/// `pitch` default to 1; `loop` defaults to false.
+struct FAudioPlayOptions
+{
+    std::string bus    = "sfx";
+    float       volume = 1.0f;
+    float       pitch  = 1.0f;
+    bool        bLoop  = false;
+
+    YA_REFLECT_BEGIN_NAMED(FAudioPlayOptions, "FAudioPlayOptions")
+    YA_REFLECT_FIELD(bus)
+    YA_REFLECT_FIELD(volume)
+    YA_REFLECT_FIELD(pitch)
+    YA_REFLECT_FIELD(bLoop)
+    YA_REFLECT_END()
+    YA_REFLECT_VALUE_STRUCT()
+};
+
+type_index_t audioPlayOptionsType()
+{
+    FAudioPlayOptions::__ensure_reflection_registered();
+    return type_index_v<FAudioPlayOptions>;
+}
+
+EAudioBus audioBusNamed(const std::string& name)
+{
+    if (name == "master") {
+        return EAudioBus::Master;
+    }
+    if (name == "music") {
+        return EAudioBus::Music;
+    }
+    if (name == "ui") {
+        return EAudioBus::Ui;
+    }
+    return EAudioBus::Sfx;
+}
+
+/// A script names a clip by its asset path (the same "Content/..." form as a
+/// sprite texture). The audio layer reads the filesystem directly, so resolve
+/// through the VFS here, where the mounts are known, and hand it a real path.
+/// A path that does not resolve is returned unchanged (a caller may already
+/// have given an absolute one).
+std::string resolveAudioPath(const std::string& path)
+{
+    if (VirtualFileSystem* vfs = VirtualFileSystem::get(); vfs != nullptr) {
+        return vfs->translatePath(path).string();
+    }
+    return path;
+}
+
+// `audio.play(clip, { bus, volume, pitch, loop })` -> voice handle, or nil when
+// there is no device or the clip cannot be loaded. The clip path is project
+// relative (resolved by the asset layer before this), the same as spawnSprite's
+// texture.
+ScriptValue audioPlayFn(const GameplayScriptContext& ctx, ScriptArgs args)
+{
+    if (args.empty() || args.size() > 2) {
+        throw ScriptError("expects audio.play(path) or audio.play(path, { bus, volume, pitch, loop })");
+    }
+    if (!ctx.audio || !ctx.audio->isAvailable()) {
+        return {};
+    }
+    const std::string path = script::scriptToString(args[0]);
+    FAudioPlayOptions options;
+    if (args.size() > 1) {
+        const FAudioPlayOptions* table = script::scriptIf<FAudioPlayOptions>(args[1]);
+        if (table == nullptr) {
+            throw ScriptError("expects audio.play(path, { bus, volume, pitch, loop })");
+        }
+        options = *table;
+    }
+    auto clip = ctx.audio->loadClip(resolveAudioPath(path));
+    if (!clip) {
+        return {};
+    }
+    AudioPlayDesc desc;
+    desc.bus    = audioBusNamed(options.bus);
+    desc.volume = options.volume;
+    desc.pitch  = options.pitch;
+    desc.bLoop  = options.bLoop;
+    auto voice = ctx.audio->play(clip, desc);
+    if (!voice) {
+        return {};
+    }
+    // A voice is only useful to stop it; scripts rarely hold it, so return a
+    // truthy token instead of a live handle. `audio.stopAll` / bus volume cover
+    // the common cases.
+    return script::scriptMake(true);
+}
+
+ScriptValue audioMusicFn(const GameplayScriptContext& ctx, ScriptArgs args)
+{
+    if (args.empty() || args.size() > 2) {
+        throw ScriptError("expects audio.music(path[, seconds])");
+    }
+    if (!ctx.audio || !ctx.audio->isAvailable()) {
+        return {};
+    }
+    const std::string path  = script::scriptToString(args[0]);
+    const float       fade  = args.size() > 1 ? static_cast<float>(script::scriptToNumber(args[1])) : 0.0f;
+    if (path.empty()) {
+        ctx.audio->stopMusic(fade);
+        return {};
+    }
+    auto clip = ctx.audio->loadClip(resolveAudioPath(path));
+    if (!clip) {
+        return {};
+    }
+    ctx.audio->playMusic(clip, fade);
+    return {};
+}
+
+ScriptValue audioStopMusicFn(const GameplayScriptContext& ctx, ScriptArgs args)
+{
+    if (args.size() > 1) {
+        throw ScriptError("expects audio.stopMusic([seconds])");
+    }
+    if (ctx.audio && ctx.audio->isAvailable()) {
+        ctx.audio->stopMusic(args.empty() ? 0.0f : static_cast<float>(script::scriptToNumber(args[0])));
+    }
+    return {};
+}
+
+ScriptValue audioSetBusFn(const GameplayScriptContext& ctx, ScriptArgs args)
+{
+    expectArgCount(args, 2);
+    if (ctx.audio && ctx.audio->isAvailable()) {
+        ctx.audio->setBusVolume(audioBusNamed(script::scriptToString(args[0])),
+                                static_cast<float>(script::scriptToNumber(args[1])));
+    }
+    return {};
+}
+
+ScriptValue audioStopAllFn(const GameplayScriptContext& ctx, ScriptArgs args)
+{
+    expectArgCount(args, 0);
+    if (ctx.audio && ctx.audio->isAvailable()) {
+        ctx.audio->stopAll();
+    }
+    return {};
+}
+
+// `physics2D.impulse(entity, vx, vy)`: a linear impulse (a shove, a knockback).
+ScriptValue physics2DImpulseFn(const GameplayScriptContext& ctx, ScriptArgs args)
+{
+    expectArgCount(args, 3);
+    if (!ctx.physics2D) {
+        return {};
+    }
+    const auto* ref = script::scriptIf<ScriptRef>(args[0]);
+    if (ref == nullptr) {
+        throw ScriptError("expected an entity");
+    }
+    if (Entity* entity = script::entityOf(*ref)) {
+        ctx.physics2D->applyImpulse(static_cast<uint32_t>(entity->getHandle()),
+                                    {static_cast<float>(script::scriptToNumber(args[1])),
+                                     static_cast<float>(script::scriptToNumber(args[2]))});
+    }
+    return {};
+}
+
+// `physics2D.teleport(entity, x, y)`: move a body at once (a moving platform's
+// next waypoint, a scripted placement).
+ScriptValue physics2DTeleportFn(const GameplayScriptContext& ctx, ScriptArgs args)
+{
+    expectArgCount(args, 3);
+    if (!ctx.physics2D) {
+        return {};
+    }
+    const auto* ref = script::scriptIf<ScriptRef>(args[0]);
+    if (ref == nullptr) {
+        throw ScriptError("expected an entity");
+    }
+    if (Entity* entity = script::entityOf(*ref)) {
+        ctx.physics2D->setBodyPosition(static_cast<uint32_t>(entity->getHandle()),
+                                       {static_cast<float>(script::scriptToNumber(args[1])),
+                                        static_cast<float>(script::scriptToNumber(args[2]))});
+    }
+    return {};
+}
+
+// `physics2D.velocity(entity)` -> Vec2, or nil without a body.
+ScriptValue physics2DVelocityFn(const GameplayScriptContext& ctx, ScriptArgs args)
+{
+    expectArgCount(args, 1);
+    if (!ctx.physics2D) {
+        return {};
+    }
+    const auto* ref = script::scriptIf<ScriptRef>(args[0]);
+    if (ref == nullptr) {
+        throw ScriptError("expected an entity");
+    }
+    Entity* entity = script::entityOf(*ref);
+    if (!entity) {
+        return {};
+    }
+    const glm::vec2 v = ctx.physics2D->bodyVelocity(static_cast<uint32_t>(entity->getHandle()));
+    return script::scriptMake(v);
+}
+
+// `particles.burst(entity[, count])`: spawn a one-shot burst on an entity that
+// carries a ParticleEmitterComponent. A missing entity or component is a no-op
+// (a scene may not have effects), matching the other gameplay calls.
+ScriptValue particlesBurstFn(const GameplayScriptContext& /*ctx*/, ScriptArgs args)
+{
+    if (args.empty() || args.size() > 2) {
+        throw ScriptError("expects particles.burst(entity) or particles.burst(entity, count)");
+    }
+    const auto* ref = script::scriptIf<ScriptRef>(args[0]);
+    if (ref == nullptr) {
+        throw ScriptError("expected an entity");
+    }
+    Entity* entity = script::entityOf(*ref);
+    if (!entity) {
+        return {};
+    }
+    ParticleEmitterComponent* emitter = entity->tryGetComponent<ParticleEmitterComponent>();
+    if (!emitter) {
+        return {};
+    }
+    const int count = args.size() > 1 ? static_cast<int>(script::scriptToInteger(args[1])) : 8;
+    emitter->spawnBurst(count);
+    return {};
+}
+
+// `particles.setEmitting(entity, on)`: toggle continuous emission on an entity.
+ScriptValue particlesSetEmittingFn(const GameplayScriptContext& /*ctx*/, ScriptArgs args)
+{
+    expectArgCount(args, 2);
+    const auto* ref = script::scriptIf<ScriptRef>(args[0]);
+    if (ref == nullptr) {
+        throw ScriptError("expected an entity");
+    }
+    if (Entity* entity = script::entityOf(*ref)) {
+        if (ParticleEmitterComponent* emitter = entity->tryGetComponent<ParticleEmitterComponent>()) {
+            emitter->bEmitting = script::scriptToBool(args[1]);
+        }
+    }
+    return {};
+}
+
+// `render.setLook{ ... }`: read-modify-write the pipeline's post-processing
+// state. Applied fields override; unset fields keep the current look, so a
+// script can raise only exposure without resetting bloom. No renderer (a
+// headless run) is a silent no-op so scripts stay runnable in tests.
+ScriptValue setLookFn(const GameplayScriptContext& ctx, ScriptArgs args)
+{
+    expectArgCount(args, 1);
+    const FLookOptions* options = script::scriptIf<FLookOptions>(args[0]);
+    if (options == nullptr) {
+        throw ScriptError("expects setLook{ exposure, bloom, grayscale, kernel, ... }");
+    }
+    if (!ctx.mutatePostProcessing) {
+        return {};
+    }
+    const FLookOptions in = *options;
+    ctx.mutatePostProcessing([in](PostProcessingState& post) {
+        post.bEnableToneMapping   = in.bToneMap;
+        post.bEnableGammaCorrection = in.bGamma;
+        post.exposure             = in.exposure;
+        post.bEnableBloom         = in.bBloom;
+        post.bloomThreshold       = in.bloomThreshold;
+        post.bloomStrength        = in.bloomStrength;
+        post.grayscaleMode =
+            static_cast<PostProcessingState::EGrayscaleMode>(std::clamp<int64_t>(in.grayscale, 0, 2));
+        post.kernelMode = static_cast<PostProcessingState::EKernelMode>(std::clamp<int64_t>(in.kernel, 0, 3));
+        post.bEnableRandomGrain = in.bGrain;
+        post.bEnableInversion   = in.bInversion;
+    });
+    return {};
 }
 
 ScriptValue viewAspect(const GameplayScriptContext& ctx, ScriptArgs args)
@@ -451,6 +783,19 @@ void registerGameplayScriptFunctions(GameplayScriptContext ctx)
                                    {0, spriteSpawnOptionsType()});
     script::registerModuleFunction("world", "spawnText", [ctx](ScriptArgs args) { return spawnTextFn(ctx, args); },
                                    {0, 0, 0, textSpawnOptionsType()});
+    script::registerModuleFunction("render", "setLook", [ctx](ScriptArgs args) { return setLookFn(ctx, args); },
+                                   {lookOptionsType()});
+    script::registerModuleFunction("audio", "play", [ctx](ScriptArgs args) { return audioPlayFn(ctx, args); },
+                                   {0, audioPlayOptionsType()});
+    script::registerModuleFunction("audio", "music", [ctx](ScriptArgs args) { return audioMusicFn(ctx, args); });
+    script::registerModuleFunction("audio", "stopMusic", [ctx](ScriptArgs args) { return audioStopMusicFn(ctx, args); });
+    script::registerModuleFunction("audio", "setBus", [ctx](ScriptArgs args) { return audioSetBusFn(ctx, args); });
+    script::registerModuleFunction("audio", "stopAll", [ctx](ScriptArgs args) { return audioStopAllFn(ctx, args); });
+    script::registerModuleFunction("particles", "burst", [ctx](ScriptArgs args) { return particlesBurstFn(ctx, args); });
+    script::registerModuleFunction("particles", "setEmitting", [ctx](ScriptArgs args) { return particlesSetEmittingFn(ctx, args); });
+    script::registerModuleFunction("physics2D", "impulse", [ctx](ScriptArgs args) { return physics2DImpulseFn(ctx, args); });
+    script::registerModuleFunction("physics2D", "teleport", [ctx](ScriptArgs args) { return physics2DTeleportFn(ctx, args); });
+    script::registerModuleFunction("physics2D", "velocity", [ctx](ScriptArgs args) { return physics2DVelocityFn(ctx, args); });
     script::registerModuleFunction("world", "destroyEntity", [ctx](ScriptArgs args) { return destroyEntityFn(ctx, args); });
     script::registerModuleFunction("world", "scriptOf", [ctx](ScriptArgs args) { return scriptOf(ctx, args); });
     script::registerModuleFunction("ui", "get", [ctx](ScriptArgs args) { return uiGet(ctx, args); });

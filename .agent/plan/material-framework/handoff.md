@@ -1,11 +1,11 @@
 # 跨模型接班记录
 
-本文件是可执行的接班入口，更新于 2026-11-09 15:43（Asia/Shanghai）。目标与契约以同目录 plan.md、contracts.md、decision-log.md 为准；本文件只记录当前现场，不代表能力已完成。
+本文件是可执行的接班入口，更新于 2026-11-09 第二批最终验收后（Asia/Shanghai）。目标与契约以同目录 plan.md、contracts.md、decision-log.md 为准；本文件只记录当前现场，不代表能力已完成。
 
 ## 任务与不可破坏的边界
 
 - 用户授权：从共同祖先 039570590228cb9f3df35fc00e6334e67c5d77e7，在 new-main 选择恢复非资产/材质能力；每 5–10 笔源提交统一验收；可 squash、重排、删除垃圾；资产/材质就地重构；全量完成后才替换 main。原目标仍有效，不能将首批 RPG 恢复当作整项完成。
-- 唯一写入工作线：/private/tmp/ya-material-baseline-039，分支 new-main；bootstrap = f50ca43303a30b4a7e2ec2c7952ce910a8e16496，parent = 039570590228cb9f3df35fc00e6334e67c5d77e7；其上首个 RPG 能力 checkpoint 与本次记录一起提交，当前 tip 用 git rev-parse HEAD 核对。审核折入前的 tip 67e83b5914071f8714f6e1a04d16c4e10ac20ecc 有独立备份。
+- 唯一写入工作线：/private/tmp/ya-material-baseline-039，分支 new-main；bootstrap = 0b5650ba627152ca613913583256a7e0f9addf9e，parent = 039570590228cb9f3df35fc00e6334e67c5d77e7；其上首个 RPG 能力 checkpoint 与本次记录一起提交，当前 tip 用 git rev-parse HEAD 核对。审核折入前的 tip 67e83b5914071f8714f6e1a04d16c4e10ac20ecc 有独立备份。
 - /Users/mark/1/craft/ya 是共享 main，含他人的长期 WIP；只能读，禁止在那里 reset/restore/stash/commit。
 - 原 main tip：6b1a5d987c3eb321fac75e99aa43c649f194c6ca。备份 refs/backup/material-rebuild-pre-rewind-20261109 和 refs/backup/material-rebuild-baseline-20261109 均已存在。
 - 先检查 git rev-parse HEAD、git status --short、git diff --cached --stat。审核折入前真实 index 含恢复的 RPG/raw-control patch、磁盘有后续精确编辑；折入后用 read-tree 同步新 bootstrap 索引，RPG 最终改动仍完整留在磁盘而变为 unstaged/untracked。旧 index 与 binary patch 已耐久备份。不能裸 commit，也不能 restore。
@@ -66,12 +66,22 @@ progress.md 的旧统计、当前实现归属等修正与审核工具、交接�
 - 首批仍需 review/fold 对应 RPG 计划与用户反馈 Notes。可用 git show 82fc608b68a4:.agent/plan/rpg-prototype/<文件> 读取历史。不要把旧计划声称存在但实际没有的 WorldTextDrawsGlyphsAtWorldPos/Text2DComponentRoundTrips 当作测试证据。历史 v1-landed 备份不必再复制一套，但有用契约/脚本必须评审保留。
 - 测试遗留未跟踪 ya-ui-document-store-test-nosuch/（包含三个 JSON）不属成果，勿纳入提交。删除前核实绝对路径；不能 git clean。
 
+## 第二批最终现场（本文件与代码一起 checkpoint）
+
+- 父tip=7dc539751b486c342272a59ee4dc7d185767ee7e；本批 source mapping 见 progress.md/feature_matrix.json 与耐久 rpg2-applied.json，九笔源提交均已应用，**不可重复应用**。提交后用 git rev-parse HEAD 核对当前tip。
+- final2 的 ya-runtime、ya-testing、2DRpgPrototype 三构建均 exit0；完整 C++ 1797/1797 passed、223 suites、12214ms、4 disabled。五个 Physics2D、四个 ParticleEmitter 新用例全部通过；补全了 adoptActiveScene 私有声明。
+- 九项真实能力 post_look/fade_overlay/audio/particles/physics2d/party_growth/progression/world_text/camp_battle_loop 全部 exit0。成长实打 Victory!，Archer/Knight level2；粒子有4712/4523/6017px delta且无Emitter时稳定；fade黑0/清131且零输入稳定；音频2clip/5voice实际排队并resume。听感、bus/crossfade不在接受范围。
+- 独立真实程序显式加载VK校验层，561frames/5.0s、exit0；VUID descriptorType-00331、pSignalSemaphores-00067为继承问题，仍未清除，不能称validation clean。GL后端尚未恢复。
+- checker修复：PartySelfTest没有detail的末尾OK必须识别；known-good/known-bad/missing自检过。progression删除重复旧Menu1..3查询，复用camp_battle_loop的Action1..3助手；要求胜利+升级。fade移除独立SparkEmitter才做稳定对照，不放宽阈值。
+- 所有运行job已collect、control status无live实例；history-auditor下一批只读审计已交付，无成员持有写scope。未跟踪ya-ui-document-store-test-nosuch/属测试残留，不提交、不clean。
+- 耐久证据目录 /Users/mark/.local/share/ya-agent-evidence/material-rebuild-20261109/；最终构建、C++与每probe日志、截图、source map和SHA256清单一并归档。中间失败/修复记录与最终结果分开，不拿早期构建冒充最终二进制。
+
 ## 接班后的明确下一步
 
-1. 先确认下面内存事件已稳定，读取本文件并核对 HEAD/index/worktree；不要重新开始 clone/cfg/首八笔应用。
-2. world_text、恢复后完整 C++ 测试、最终 diff 与五份 RPG 文档已复核；不因换模型重复跑已绿检查。
-3. 下一批从 26233d40 开始：render.setLook/fade/audio/particles/Physics2D/progression 等按 5–10 源提交重组。只读 manifest 为最初分类，不是已执行状态权威；实际已恢复范围以本文件和 progress/checkpoint source mapping 为准。GL 统一后端尚未在此历史点恢复，不能伪报GL已验证。
-4. 随后按同目录 plan.md 继续非资产/材质恢复及 P1–P7。每批能力验收，最后完成第四 family OCP、per-flight GPU 生命周期、VK/GL、device/editor/application 等门禁；全量通过前不能替换 main。
+1. **用户最新优先级（高于此前RPG验收清单）**：RPG现有实现未来整体重构，后续仅必要构建/启动，不再补齐玩法探针、打磨HUD或现有内容；把时间转回引擎公共能力与资产/材质主线。不要重复运行本批已绿检查。
+2. next-capability-batch.md 是只读审核，不是已执行记录；rpg3-prepared.json与九个patch均prepared-not-applied。按最新优先级缩减RPG内容验收，不把玩法未验证当作资产/材质主线的阻塞。
+3. 公共locale/GUI/input依赖及Menu状态生命周期真bug仍需按能力恢复，但不要为现有RPG另造功能或测试。原manifest是初筛，不是执行账本。
+4. 继续plan.md的P1–P7：typed资产、family边界、effective/resolve/encode、第四family OCP、per-flight GPU保活、VK/GL/device/editor/application验收。全量完成前不能替换main。提交message仅最终实现/验证，不含原分支、源hash或整理过程。
 
 ## 内存事件与未结束进程（用户明确追问）
 
