@@ -15,9 +15,9 @@ READ_ONLY = 0o555
 
 def set_readonly_recursive(path):
     """Recursively set directory and files to read-only."""
-    if is_dir_link(Path(path)):
-        # Linked submodules point into the shared cache; never chmod the
-        # canonical checkout (read-only .git would break future updates).
+    if (Path(path) / ".git").exists() or is_dir_link(Path(path)):
+        # Git owns checkout permissions; chmod would break later checkouts
+        # and turn regular files executable, hiding drift behind core.fileMode.
         return
     for root, dirs, files in os.walk(path):
         if ".git" in dirs:

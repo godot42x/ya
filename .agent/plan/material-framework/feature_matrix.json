@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "status": "in_progress",
+  "baseline": "039570590228cb9f3df35fc00e6334e67c5d77e7",
+  "branch": "new-main",
+  "historyReplayManifest": "history-replay-manifest.json",
+  "mainReplacement": "pending-p0-p7",
+  "baselineCandidates": {
+    "recommended_clean_rewind": "039570590228cb9f3df35fc00e6334e67c5d77e7",
+    "documented_verified_baseline": "5c007fa66dbfbbdffc25bae91551d7d54947685c",
+    "current_tip_backup": "refs/backup/material-rebuild-pre-rewind-20261109"
+  },
+  "parentPlan": "../asset-pipeline/plan.md",
+  "capabilities": [
+    {"id":"M0-inventory","name":"material field and consumer inventory","status":"not_started","dependsOn":[],"evidence":[]},
+    {"id":"M1-typed-ref","name":"typed AssetRef through reflection and dependency packaging","status":"not_started","dependsOn":["asset:C0","asset:C1"],"evidence":[]},
+    {"id":"M2-material-asset","name":"PBR MaterialAsset import, save, load and rebuild","status":"not_started","dependsOn":["M1-typed-ref","asset:C2","asset:C3"],"evidence":[]},
+    {"id":"M3-instance-overrides","name":"instance override, inheritance and Revert","status":"not_started","dependsOn":["M2-material-asset","asset:C4","asset:C5"],"evidence":[]},
+    {"id":"M4-resolve-gpu","name":"PBR resolve, async resources and flight-safe GPU publish","status":"not_started","dependsOn":["M3-instance-overrides","asset:C7"],"evidence":[]},
+    {"id":"M5-family-migration","name":"Phong and Unlit migration with old path deletion","status":"not_started","dependsOn":["M4-resolve-gpu"],"evidence":[]},
+    {"id":"M6-fourth-family","name":"independent fourth family extension test","status":"not_started","dependsOn":["M5-family-migration"],"evidence":[]},
+    {"id":"M7-cross-platform","name":"Vulkan GL WebGL2 and package closure","status":"not_started","dependsOn":["M6-fourth-family","asset:C8"],"evidence":[]},
+    {"id":"M8-history","name":"clean checkpoint history line","status":"not_started","dependsOn":["M7-cross-platform"],"evidence":[]}
+  ]
+}

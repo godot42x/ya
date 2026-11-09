@@ -1,1 +1,7 @@
 *.json diff=jd
+
+# Front door: the POSIX shim must stay LF (a CRLF `#!/bin/sh` will not run), the
+# Windows shim must be CRLF for `cmd.exe`.
+ya text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf

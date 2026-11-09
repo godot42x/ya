@@ -232,6 +232,16 @@ def migrate_legacy_payloads() -> None:
         print(f"-- Moving {src} -> {dst}")
         shutil.move(str(src), str(dst))
 
+    def _is_linked_submodule_worktree(checkout: Path) -> bool:
+        """A Git-owned checkout is not a legacy cache payload."""
+        pointer = checkout / ".git"
+        if not pointer.is_file():
+            return False
+        try:
+            return "worktrees/" in pointer.read_text(errors="ignore").replace("\\", "/")
+        except OSError:
+            return False
+
     def _absorb_sdk(src_sdk: Path) -> None:
         if not src_sdk.exists():
             return
@@ -288,6 +298,8 @@ def migrate_legacy_payloads() -> None:
         _absorb_sdk(local_sdk)
         for heavy in HEAVY_SUBMODULES:
             src = REPO_ROOT / heavy
+            if _is_linked_submodule_worktree(src):
+                continue
             if src.exists() and not src.is_symlink():
                 if (src / ".git").exists():
                     try:

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Front door for the YA workflow launcher. It sits at the repo root the way a
+# makefile does, but carries no logic: the commands live in Script/ya_cli/.
+#
+# Keep this file dumb: one interpreter lookup, one exec, no logic. It runs the
+# package from Script/ so `python -m ya_cli` needs no PYTHONPATH, and it leaves
+# the child's working directory there: the launcher only passes cwd to the
+# tools it spawns, never inherits it.
+set -e
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+exec uv run --directory "$ROOT/Script" python -m ya_cli "$@"
