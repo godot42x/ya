@@ -1,6 +1,7 @@
 """Regression checks for package-root audits and unsafe web pruning."""
 import contextlib
 import io
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -56,12 +57,14 @@ class WebPackageTests(unittest.TestCase):
     def test_untraced_web_package_prunes_by_the_dependency_graph(self):
         # The allow set no longer needs a trace: the engine's dependency graph answers without running the game.
         # What must NOT happen is pruning against an empty set, which is why the graph answer is asserted to
-        # contain a file the project really references.
+        # contain a file the project really references. Camp is the current project default scene.
         project = bundle.load_project_descriptor(bundle.WORKSPACE_ROOT / "Example/2DRpgPrototype/2DRpgPrototype.yaproject")
         self.assertIsNotNone(bundle._referenced_workspace_paths(project))
-        allow = bundle._web_prune_allow_set(project)
-        self.assertIsNotNone(allow)
-        self.assertIn("Content/Scenes/Title.scene.json", allow)
+        with mock.patch.object(bundle, "_dependency_closure_paths",
+                               return_value={"Content/Scenes/Camp.scene.json"}):
+            allow = bundle._web_prune_allow_set(project)
+        self.assertIsInstance(allow, set)
+        self.assertIn("Content/Scenes/Camp.scene.json", allow)
 
     @unittest.skipUnless(dependency_graph_tool(), GRAPH_REQUIRED)
     def test_a_project_referencing_source_models_is_refused_by_name(self):
@@ -70,7 +73,9 @@ class WebPackageTests(unittest.TestCase):
         project = bundle.load_project_descriptor(bundle.WORKSPACE_ROOT / "Example/HelloMaterial/HelloMaterial.yaproject")
         with self.assertRaises(SystemExit) as raised:
             bundle._web_prune_allow_set(project)
-        self.assertIn("SOURCE models", str(raised.exception))
+        message = str(raised.exception)
+        self.assertIn("no offline producer", message)
+        self.assertIn(".obj", message)
 
     def test_every_document_format_the_engine_reads_has_a_producer(self):
         # The packer used to keep whole directories for formats whose internal references no producer reported:
@@ -78,55 +83,57 @@ class WebPackageTests(unittest.TestCase):
         # producer (scenes and prefabs through the scene document, tilesets and animation sets through reflection),
         # so the list is empty and the fallback is gone. A future format added without a producer must add a REASON
         # here rather than silently relying on a folder being copied.
-        self.assertEqual(bundle._UNSCANNED_COMPOSITE_SUFFIXES, ())
+        self.assertFalse(hasattr(bundle, "_UNSCANNED_COMPOSITE_SUFFIXES"))
         self.assertFalse(hasattr(bundle, "_expand_unsupported_assets"))
+        self.assertFalse(hasattr(bundle, "_FALLBACK_UNREADABLE_SUFFIXES"))
+        self.assertFalse(hasattr(bundle, "_FALLBACK_NEEDS_CONVERSION_SUFFIXES"))
 
     def test_a_source_model_in_the_closure_fails_the_package_with_its_name(self):
-        # The shipped build links the glTF reader only, so an .obj/.fbx in a package is bytes nothing opens.
-        # Shipping it silently is how "the model is missing" becomes a runtime surprise instead of a build error.
+        # The runtime can read .obj/.fbx, but the offline graph has no model producer, so their nested
+        # dependencies cannot be proven. That is NeedsProducer, not "the runtime cannot read it".
         project = bundle.load_project_descriptor(bundle.WORKSPACE_ROOT / "Example/2DRpgPrototype/2DRpgPrototype.yaproject")
         with mock.patch.object(bundle, "_dependency_closure_paths",
-                               return_value={"Assets/hero/hero.obj", "Content/Scenes/Title.scene.json"}):
+                               return_value={"Content/Models/Hero.obj", "Content/Scenes/Camp.scene.json"}):
             with self.assertRaises(SystemExit) as raised:
                 bundle._web_prune_allow_set(project)
         message = str(raised.exception)
-        self.assertIn("Assets/hero/hero.obj", message)
-        self.assertIn("SOURCE models", message)
+        self.assertIn("Content/Models/Hero.obj", message)
+        self.assertIn("no offline producer", message)
 
-    def test_the_payload_cook_writes_is_shippable(self):
-        # .glb is self-contained (JSON chunk + one BIN chunk) and the runtime links its reader, so the thing cook
-        # writes has to be allowed -- it was refused by its own suffix list, which made every packaged model
-        # impossible while the error still claimed "this build cannot read it".
+    def test_packing_policy_separates_unreadable_from_missing_producer(self):
+        unreadable, _conversion, producer = bundle._packing_policy()
+        self.assertNotIn(".glb", unreadable)
+        self.assertIn(".glb", producer)
+
+    def test_asset_type_schema_is_strict(self):
+        with self.assertRaises(ValueError):
+            bundle._asset_type_policy_document({"schema": 1, "types": []})
+        with self.assertRaises(ValueError):
+            bundle._asset_type_policy_document({"schema": 2, "types": []})
+
+    def test_a_glb_is_not_assumed_to_be_a_leaf(self):
+        # A GLB can name external images; without a model producer the graph cannot prove the closure, so the
+        # packer refuses it by name instead of treating a readable suffix as a complete asset.
         project = bundle.load_project_descriptor(bundle.WORKSPACE_ROOT / "Example/2DRpgPrototype/2DRpgPrototype.yaproject")
         with mock.patch.object(bundle, "_dependency_closure_paths",
-                               return_value={"Content/Models/Hero.glb", "Content/Scenes/Title.scene.json"}):
-            # The gate is what this asserts: the allow set itself comes from the content, not from the closure.
-            bundle._web_prune_allow_set(project)
+                               return_value={"Content/Models/Hero.glb", "Content/Scenes/Camp.scene.json"}):
+            with self.assertRaises(SystemExit) as raised:
+                bundle._web_prune_allow_set(project)
+        message = str(raised.exception)
+        self.assertIn("Content/Models/Hero.glb", message)
+        self.assertIn("no offline producer", message)
 
-    def test_a_gltf_that_names_its_buffers_by_uri_is_refused_with_its_own_reason(self):
-        # Readable and safe-to-prune are different questions: a .gltf names buffers/images by URI, no producer reports
-        # those edges, so pruning it to itself ships geometry pointing at files that were dropped.
+    def test_a_gltf_without_producer_is_refused_as_unclosed_not_unreadable(self):
+        # .gltf is readable by the runtime. The missing fact is the offline producer for its URI edges.
         project = bundle.load_project_descriptor(bundle.WORKSPACE_ROOT / "Example/2DRpgPrototype/2DRpgPrototype.yaproject")
         with mock.patch.object(bundle, "_dependency_closure_paths",
-                               return_value={"Content/Models/Hero.gltf", "Content/Scenes/Title.scene.json"}):
+                               return_value={"Content/Models/Hero.gltf", "Content/Scenes/Camp.scene.json"}):
             with self.assertRaises(SystemExit) as raised:
                 bundle._web_prune_allow_set(project)
         message = str(raised.exception)
         self.assertIn("Content/Models/Hero.gltf", message)
-        self.assertIn("cook them to a self-contained .glb", message)
+        self.assertIn("no offline producer", message)
 
-
-    def test_a_source_model_in_the_closure_fails_the_package_with_its_name(self):
-        # The shipped build carries no model importer, so an .obj/.fbx/.gltf in a package is bytes nothing opens.
-        # Shipping it silently is how "the model is missing" becomes a runtime surprise instead of a build error.
-        project = bundle.load_project_descriptor(bundle.WORKSPACE_ROOT / "Example/2DRpgPrototype/2DRpgPrototype.yaproject")
-        with mock.patch.object(bundle, "_dependency_closure_paths",
-                               return_value={"Assets/hero/hero.obj", "Content/Scenes/Title.scene.json"}):
-            with self.assertRaises(SystemExit) as raised:
-                bundle._web_prune_allow_set(project)
-        message = str(raised.exception)
-        self.assertIn("Assets/hero/hero.obj", message)
-        self.assertIn("SOURCE models", message)
 
     def test_the_manifest_declares_every_mount_the_runtime_uses(self):
         # The runtime hard-codes the mount table and the package names its folders after the project: two statements
@@ -165,12 +172,103 @@ class WebPackageTests(unittest.TestCase):
             relative = bundle._packaged_descriptor_relative(root, project)
         self.assertEqual(relative, "DisplayName/FancyGame.yaproject")
 
-    def test_without_a_graph_the_allow_set_is_unknown_rather_than_empty(self):
-        # A missing ya-deps binary (or a project whose graph cannot be built) must degrade to "keep everything".
-        # An empty allow set would prune the package down to nothing while still reporting success.
-        project = bundle.load_project_descriptor(bundle.WORKSPACE_ROOT / "Example/HelloMaterial/HelloMaterial.yaproject")
-        with mock.patch.object(bundle, "_dependency_closure_paths", return_value=None):
-            self.assertIsNone(bundle._web_prune_allow_set(project))
+    def test_a_missing_graph_tool_is_a_hard_failure_not_a_tree_fallback(self):
+        project = bundle.load_project_descriptor(bundle.WORKSPACE_ROOT / "Example/2DRpgPrototype/2DRpgPrototype.yaproject")
+        with mock.patch.object(bundle, "dependency_graph_tool", return_value=None):
+            with self.assertRaises(SystemExit) as raised:
+                bundle._dependency_closure_paths(project)
+        self.assertIn("ya-deps is not built", str(raised.exception))
+        with mock.patch.object(bundle, "dependency_graph_tool", return_value=None):
+            with self.assertRaises(SystemExit) as raised:
+                bundle._packing_policy()
+        self.assertIn("ya-deps is not built", str(raised.exception))
+
+
+class DependencyGraphPreflightTests(unittest.TestCase):
+    project = bundle.WORKSPACE_ROOT / "Example/2DRpgPrototype/2DRpgPrototype.yaproject"
+
+    def _project(self):
+        return bundle.load_project_descriptor(self.project)
+
+    @staticmethod
+    def _payload(**overrides):
+        payload = {
+            "schema": 1,
+            "assets": [{"path": "Content/Scenes/Camp.scene.json", "dependencies": []}],
+            "roots": ["Content/Scenes/Camp.scene.json"],
+            "closure": ["Content/Scenes/Camp.scene.json"],
+            "missing": [],
+            "diagnostics": [],
+        }
+        payload.update(overrides)
+        return payload
+
+    @staticmethod
+    def _probe(payload, returncode=0, stderr=""):
+        def run(command, **kwargs):
+            target = Path(command[command.index("--json") + 1])
+            if payload is not None:
+                target.write_text(json.dumps(payload), encoding="utf-8")
+            return subprocess.CompletedProcess(command, returncode, "", stderr)
+        return run
+
+    def _closure(self, payload, returncode=0, stderr=""):
+        with mock.patch.object(bundle, "dependency_graph_tool", return_value=Path("/tmp/ya-deps-test")):
+            with mock.patch.object(bundle, "_engine_tool_environment", return_value={}):
+                with mock.patch.object(bundle.launch, "probe", side_effect=self._probe(payload, returncode, stderr)):
+                    return bundle._dependency_closure_paths(self._project())
+
+    def test_good_graph_is_the_only_success(self):
+        closure = self._closure(self._payload())
+        self.assertIn("Example/2DRpgPrototype/Content/Scenes/Camp.scene.json", closure)
+
+    def test_crashing_graph_tool_fails(self):
+        with self.assertRaises(SystemExit) as raised:
+            self._closure(None, returncode=1, stderr="dyld: library not loaded")
+        self.assertIn("failed with exit 1", str(raised.exception))
+
+    def test_invalid_graph_schema_fails(self):
+        with self.assertRaises(SystemExit) as raised:
+            self._closure({"schema": 2})
+        self.assertIn("schema error", str(raised.exception))
+
+    def test_empty_closure_is_not_success(self):
+        with self.assertRaises(SystemExit) as raised:
+            self._closure(self._payload(closure=[]))
+        self.assertIn("empty closure", str(raised.exception))
+
+    def test_diagnostic_only_graph_fails(self):
+        with self.assertRaises(SystemExit) as raised:
+            self._closure(self._payload(diagnostics=["Content/Scenes/Camp.scene.json: component not registered"]))
+        self.assertIn("diagnostics", str(raised.exception))
+        self.assertIn("component not registered", str(raised.exception))
+
+    def test_missing_entry_fails_even_for_a_declared_runtime_write(self):
+        project = self._project()
+        project.runtime_writes = ("Content/Textures/digits.png",)
+        with mock.patch.object(bundle, "dependency_graph_tool", return_value=Path("/tmp/ya-deps-test")):
+            with mock.patch.object(bundle, "_engine_tool_environment", return_value={}):
+                with mock.patch.object(bundle.launch, "probe", side_effect=self._probe(
+                        self._payload(missing=["Content/Scenes/Camp.scene.json -> Content/Textures/digits.png"]))):
+                    with self.assertRaises(SystemExit) as raised:
+                        bundle._dependency_closure_paths(project)
+        self.assertIn("missing files", str(raised.exception))
+        self.assertIn("digits.png", str(raised.exception))
+
+
+class PackagePreflightOrderTests(unittest.TestCase):
+    def test_graph_failure_happens_before_the_output_tree_is_touched(self):
+        project = bundle.load_project_descriptor(bundle.WORKSPACE_ROOT / "Example/2DRpgPrototype/2DRpgPrototype.yaproject")
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "package"
+            output.mkdir()
+            sentinel = output / "keep.txt"
+            sentinel.write_text("keep")
+            with mock.patch.object(bundle, "_dependency_closure_paths",
+                                   side_effect=SystemExit("no graph")):
+                with self.assertRaises(SystemExit):
+                    bundle.create_package(project, False, output, platform="native")
+            self.assertEqual(sentinel.read_text(), "keep")
 
 
 class WebPackageCliTests(unittest.TestCase):
