@@ -4,6 +4,7 @@
 
 | 功能与职责 | 公共声明入口 | 实现入口 |
 | --- | --- | --- |
+| JSON 文档解析、重复键拒绝与文档外壳编解码 | [JsonDocument.h](../../Engine/Source/Framework/Core/include/Core/Common/JsonDocument.h) | [JsonDocument.cpp](../../Engine/Source/Framework/Core/Common/JsonDocument.cpp) |
 | JSON 文本排版与叶子数组格式 | [JsonFormat.h](../../Engine/Source/Framework/Core/include/Core/Common/JsonFormat.h) | [JsonFormat.cpp](../../Engine/Source/Framework/Core/Common/JsonFormat.cpp) |
 | 反射字段 JSON 编解码 | [ReflectionSerializer.h](../../Engine/Source/Framework/Core/include/Core/Reflection/ReflectionSerializer.h) | [ReflectionSerializer.cpp](../../Engine/Source/Framework/Core/Reflection/ReflectionSerializer.cpp) |
 | 反射值复制 | [ReflectionCopier.h](../../Engine/Source/Framework/Core/include/Core/Reflection/ReflectionCopier.h) | [ReflectionCopier.cpp](../../Engine/Source/Framework/Core/Reflection/ReflectionCopier.cpp) |
