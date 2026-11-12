@@ -1,0 +1,102 @@
+"""Exercise code-map navigation against a small real filesystem."""
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from ya_tools.checks import ya_agent_docs_lint as lint
+
+
+class CodeIndexLintTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="ya-code-index-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.index = self.root / ".agent" / "code-index"
+        self.index.mkdir(parents=True)
+        self.source = self.root / "Engine" / "Source"
+        self.source.mkdir(parents=True)
+        (self.source / "Value.h").write_text("#pragma once\n", encoding="utf-8")
+        (self.source / "With Space.cpp").write_text("// source\n", encoding="utf-8")
+        self.enterContext(mock.patch.multiple(
+            lint, ROOT=str(self.root), AGENT=str(self.root / ".agent"),
+            CODE_INDEX=str(self.index), SKILLS=str(self.root / ".agent" / "skills"),
+            PROPOSALS=str(self.root / ".agent" / "proposal"),
+        ))
+        self.page("README.md", "[Core](core.md)\n")
+        self.page("core.md", "[Value](../../Engine/Source/Value.h)\n")
+
+    def page(self, name, text):
+        (self.index / name).write_text(text, encoding="utf-8")
+
+    def issues(self):
+        violations = []
+        lint.check_code_index(violations)
+        return violations
+
+    def test_existing_sources_directories_and_quoted_spaces_pass(self):
+        self.page("core.md", "[Value](../../Engine/Source/Value.h)\n"
+                  "[Directory](../../Engine/Source/)\n"
+                  "[Spaced source](<../../Engine/Source/With Space.cpp>)\n"
+                  "[Return](README.md#core)\n")
+        self.assertEqual(self.issues(), [])
+
+    def test_missing_source_is_reported(self):
+        self.page("core.md", "[Missing](../../Engine/Source/Missing.cpp)\n")
+        issues = self.issues()
+        self.assertEqual(len(issues), 1, issues)
+        self.assertIn("Missing.cpp", issues[0])
+
+    def test_repository_relative_link_cannot_hide_invalid_document_link(self):
+        self.page("core.md", "[Value](Engine/Source/Value.h)\n")
+        self.assertEqual(len(self.issues()), 1)
+
+    def test_absolute_paths_are_rejected_even_when_the_source_exists(self):
+        for target in (str(self.source / "Value.h"), "C:/checkout/Value.h"):
+            with self.subTest(target=target):
+                self.page("core.md", f"[Value](<{target}>)\n")
+                issues = self.issues()
+                self.assertEqual(len(issues), 1, issues)
+                self.assertIn("absolute path", issues[0])
+
+    def test_ordinary_docs_keep_repository_relative_links_and_report_missing_windows_docs(self):
+        (self.source / "Guide.md").write_text("# Guide\n", encoding="utf-8")
+        self.page("ordinary.md", "[Guide](Engine/Source/Guide.md)\n"
+                  "[Missing](C:/ya-code-index-missing/Guide.md)\n")
+        violations = []
+        lint.check_file_links(str(self.index / "ordinary.md"), violations)
+        self.assertEqual(len(violations), 1, violations)
+        self.assertIn("C:/ya-code-index-missing/Guide.md", violations[0])
+        self.assertIn("not found", violations[0])
+
+    def test_a_disconnected_cycle_does_not_make_pages_reachable(self):
+        self.page("orphan-a.md", "[B](orphan-b.md)\n")
+        self.page("orphan-b.md", "[A](orphan-a.md)\n")
+        issues = self.issues()
+        self.assertEqual(len(issues), 2, issues)
+        self.assertTrue(all("unreachable" in issue for issue in issues))
+
+    def test_a_nested_module_is_reachable_through_its_parent(self):
+        (self.index / "core").mkdir()
+        self.page("core/details.md", "[Value](../../../Engine/Source/Value.h)\n")
+        self.page("core.md", "[Details](core/details.md)\n")
+        self.assertEqual(self.issues(), [])
+
+    def test_missing_entry_is_reported(self):
+        (self.index / "README.md").unlink()
+        self.assertEqual(self.issues(), ["code-index: missing code-index/README.md entry"])
+
+    def test_existing_size_and_line_reference_rules_cover_code_maps(self):
+        self.page("core.md", "Value.cpp:123\n" + "content\n" * lint.MAX_LINES)
+        violations, warnings = [], []
+        lint.check_sizes(violations, warnings)
+        lint.check_line_refs(violations)
+        self.assertEqual(len(violations), 2, violations)
+        self.assertTrue(any(issue.startswith("size:") for issue in violations))
+        self.assertTrue(any(issue.startswith("line-ref:") for issue in violations))
+
+
+if __name__ == "__main__":
+    unittest.main()

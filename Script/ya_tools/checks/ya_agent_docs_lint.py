@@ -28,6 +28,9 @@ Checks (see `.agent/plan/agent-files-maintenance/plan.md`):
                        historical command may opt out with the marker
                        `docs-lint: allow-python3`.
 
+Code-index pages additionally check source links and reachability from their
+README entry, using the same link validator and size/line-reference rules.
+
 `plan/` is exempt: it is a historical record by its own declaration
 (`plan/AGENTS.md`), so stale paths there are by design.
 
@@ -50,6 +53,7 @@ ROOT = str(REPO_ROOT)
 AGENT = os.path.join(ROOT, ".agent")
 SKILLS = os.path.join(AGENT, "skills")
 MEMORIES = os.path.join(AGENT, "memories")
+CODE_INDEX = os.path.join(AGENT, "code-index")
 # `proposal/` states defects that are still live, so it is scanned like a skill instead of
 # exempted like `plan/`: a dead link or launcher path there misleads whoever is about to
 # decide whether the defect still applies.
@@ -99,6 +103,8 @@ EXEMPT_PREFIXES = ("plan/",)
 LINE_REF_RE = re.compile(r"[\w./-]+\.(?:h|cpp|cc|lua|json|slang):\d{2,5}\b")
 # Markdown links to .md files.
 MD_LINK_RE = re.compile(r"\]\(([^)\s]+\.md)(?:#[^)]*)?\)")
+# Code maps also link to source files and directories.
+LOCAL_LINK_RE = re.compile(r"\]\((<[^>]+>|[^()\s]+)\)")
 # Backticked .md paths. Only those carrying a separator count as references:
 # a bare `plan.md` in prose is an artifact name, not a link (plan/AGENTS.md
 # defines plan.md/progress.md as generic artifact names).
@@ -111,7 +117,8 @@ def rel(path: str) -> str:
 
 def read(path: str) -> str:
     try:
-        return open(path, encoding="utf-8", errors="replace").read()
+        with open(path, encoding="utf-8", errors="replace") as stream:
+            return stream.read()
     except OSError:
         return ""
 
@@ -319,25 +326,56 @@ def check_routing_single_source(violations: list[str]) -> None:
 
 # ----------------------------------------------------------- link / size checks
 
-def check_file_links(path: str, violations: list[str]) -> None:
+def check_file_links(path: str, violations: list[str], *, all_links: bool = False) -> None:
     text = read(path)
-    refs = [m.group(1) for m in MD_LINK_RE.finditer(text)]
+    pattern = LOCAL_LINK_RE if all_links else MD_LINK_RE
+    refs = [m.group(1).strip("<>").split("#", 1)[0] for m in pattern.finditer(text)]
     refs += [m.group(1) for m in CODE_PATH_RE.finditer(text)]
     for target in refs:
-        if target.startswith(("http://", "https://", "/", "#", "mailto:")):
+        if not target or target.startswith(("http://", "https://", "mailto:")):
             continue
-        # Two conventions are in use: relative to the referring file,
-        # and repo-root-relative (`Engine/...`, `.agent/...`). Accept
-        # either; only report when neither resolves.
+        absolute = os.path.isabs(target) or re.match(r"^[A-Za-z]:[/\\]", target)
+        if all_links and absolute:
+            violations.append(f"link: {rel(path)} uses an absolute path; use a doc-relative link")
+            continue
+        if not all_links and target.startswith("/"):
+            continue
+        # Existing docs also permit repository-relative paths. Code maps
+        # require document-relative links so they work in a Markdown reader.
         candidates = [
             os.path.normpath(os.path.join(os.path.dirname(path), target)),
-            os.path.normpath(os.path.join(ROOT, target)),
         ]
+        if not all_links:
+            candidates.append(os.path.normpath(os.path.join(ROOT, target)))
         if not any(os.path.exists(c) for c in candidates):
             violations.append(
                 f"link: {rel(path)} references `{target}` (not found; "
-                f"tried doc-relative and repo-root)"
+                f"tried {'doc-relative' if all_links else 'doc-relative and repo-root'})"
             )
+
+
+def check_code_index(violations: list[str]) -> None:
+    """Check source links and follow module pages from the one entry point."""
+    entry = os.path.join(CODE_INDEX, "README.md")
+    if not os.path.isfile(entry):
+        violations.append("code-index: missing code-index/README.md entry")
+        return
+    pages = {os.path.normpath(path) for path in walk_md(CODE_INDEX)}
+    pending = [entry]
+    reached: set[str] = set()
+    while pending:
+        path = pending.pop()
+        if path in reached:
+            continue
+        reached.add(path)
+        check_file_links(path, violations, all_links=True)
+        for match in LOCAL_LINK_RE.finditer(read(path)):
+            target = match.group(1).strip("<>").split("#", 1)[0]
+            linked = os.path.normpath(os.path.join(os.path.dirname(path), target))
+            if linked in pages and linked not in reached:
+                pending.append(linked)
+    for path in sorted(pages - reached):
+        violations.append(f"code-index: {rel(path)} is unreachable from code-index/README.md")
 
 
 def check_links(violations: list[str]) -> None:
@@ -355,10 +393,13 @@ def check_links(violations: list[str]) -> None:
 
 
 def check_sizes(violations: list[str], warnings: list[str]) -> None:
-    for path in walk_md(SKILLS):
+    for path in itertools.chain(walk_md(SKILLS), walk_md(CODE_INDEX)):
         name = os.path.basename(path)
         r = rel(path)
-        is_budgeted = name == "SKILL.md" or "/references/" in "/" + r
+        is_budgeted = (
+            name == "SKILL.md" or "/references/" in "/" + r
+            or path.startswith(CODE_INDEX + os.sep)
+        )
         if not is_budgeted:
             continue
         text = read(path)
@@ -455,7 +496,7 @@ def check_plan_progress(violations: list[str], warnings: list[str]) -> None:
 
 
 def check_line_refs(violations: list[str]) -> None:
-    for path in itertools.chain(walk_md(SKILLS), walk_md(PROPOSALS)):
+    for path in itertools.chain(walk_md(SKILLS), walk_md(PROPOSALS), walk_md(CODE_INDEX)):
         prose = strip_code_blocks(read(path))
         for i, line in enumerate(prose.splitlines(), 1):
             if LINE_REF_RE.search(line):
@@ -478,6 +519,7 @@ def main() -> int:
     check_system_python(violations)
     check_routing_single_source(violations)
     check_links(violations)
+    check_code_index(violations)
     check_sizes(violations, warnings)
     check_memories_generated(violations)
     check_reference_reachability(violations)

@@ -1,0 +1,11 @@
+# Core 功能入口
+
+[返回总入口](README.md)。下列能力属于 Core，业务模块直接引用公共入口；接口和行为以源码为准。
+
+| 功能与职责 | 公共声明入口 | 实现入口 |
+| --- | --- | --- |
+| JSON 文本排版与叶子数组格式 | [JsonFormat.h](../../Engine/Source/Framework/Core/include/Core/Common/JsonFormat.h) | [JsonFormat.cpp](../../Engine/Source/Framework/Core/Common/JsonFormat.cpp) |
+| 反射字段 JSON 编解码 | [ReflectionSerializer.h](../../Engine/Source/Framework/Core/include/Core/Reflection/ReflectionSerializer.h) | [ReflectionSerializer.cpp](../../Engine/Source/Framework/Core/Reflection/ReflectionSerializer.cpp) |
+| 反射值复制 | [ReflectionCopier.h](../../Engine/Source/Framework/Core/include/Core/Reflection/ReflectionCopier.h) | [ReflectionCopier.cpp](../../Engine/Source/Framework/Core/Reflection/ReflectionCopier.cpp) |
+| 资产持久地址与子资产身份 | [AssetAddress.h](../../Engine/Source/Framework/Core/include/Core/Common/AssetAddress.h) | [AssetAddress.cpp](../../Engine/Source/Framework/Core/Common/AssetAddress.cpp) |
+| 文档资产的类型化持久引用 | [DocumentAssetRef.h](../../Engine/Source/Framework/Core/include/Core/Common/DocumentAssetRef.h) | 模板实现位于公共头 |

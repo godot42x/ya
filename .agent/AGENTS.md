@@ -13,6 +13,7 @@
 
 ## 目录
 
+- [代码索引](./code-index/README.md)：按功能定位所属模块、公共声明与实现入口
 - `./skills/AGENTS.md`：skill 索引
 - `./memories/AGENTS.md`：memory 索引
 - `./agents/AGENTS.md`：可选代理角色索引

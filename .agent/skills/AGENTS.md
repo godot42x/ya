@@ -22,6 +22,7 @@
 - `scene-object-boundary`：什么该由引擎生成（gizmo / 图标 / 子 mesh）、派生视觉的序列化与可编辑边界、视图可见性 feature 位
 - `render-arch`：RenderRuntime、后端边界、render pipeline、shader 生成链
 - `cpp-style`：命名、所有权、类布局、热路径风格
+- `code-index`：[查找与维护](./code-index/SKILL.md)：开工排查已有能力，新增、移动、改名或删除功能时同步模块索引
 - `code-reorganize`：文件拆分、目录重组、include 修复
 - `debug-review`：崩溃排查、diff 自检、review 风险
 - `subagent-delegation`：派发 subagent（新开 / 续接 / 分叉、模型选择、交接 prompt、并行文件归属、断线恢复、结果核对）
