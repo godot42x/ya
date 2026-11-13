@@ -55,7 +55,7 @@ P1 到 P7 严格串行。P8 在 P6 完成后可以与 P7 并行：P8 只写 Game
 
 按下面四笔提交：
 
-1. Core 底座：新增 128 位 AssetId 值类型（generate 用 std::random_device 取 128 位并置 v4 版本位与变体位，parse 只收契约 §3 的文本，format、比较、hash）；新增严格 JSON 解析入口，重复键、未知键、类型错误都失败（现有 JsonFormat 只有排版，没有校验）；新增文件原子替换助手，发布用 create_hard_link（目标已存在则报 AlreadyExists）、替换用 rename、写后回读校验，读取端按句柄类型检查避免把目录/FIFO 当流打开。测试：往返、拒绝大写与无连字符、拒绝长度不对；严格解析拒绝重复键；原子发布已有目标返回 AlreadyExists。
+1. Core 底座：新增 128 位 AssetId 值类型（generate 用 std::random_device 取 128 位并置 v4 版本位与变体位，parse 只收契约 §3 的文本，format、比较、hash）；复用已提供的 Core/Common/JsonDocument（parseJsonDocument 拒绝重复键，readJsonEnvelope/makeJsonEnvelope 校验 type/version/settings，未知键由各 schema 自查），不重造；新增文件原子替换助手，发布用 create_hard_link（目标已存在则报 AlreadyExists）、替换用 rename、写后回读校验，读取端按句柄类型检查避免把目录/FIFO 当流打开。测试：往返、拒绝大写与无连字符、拒绝长度不对；严格解析拒绝重复键；原子发布已有目标返回 AlreadyExists。
 2. 侧车与注册表：AssetMeta 增加 uuid、subassets、retired、remap 四个通用字段，settings 保持不透明 JSON，不解释任何具体字段。所有被引用的原生文档类型在顶层加 uuid；实现者先从 AssetTypeRegistry、AssetDomain 和依赖扫描器的 producer 列表拿到完整清单，写进 P1 能力记录。Resource/Core 新增 AssetRegistry：扫描内容根，建立 uuid → 记录与 path → uuid 两张表，按契约 §6.1 出诊断。编辑器和工具扫描时给缺侧车的源文件创建侧车，运行时不写文件。此时引用仍是路径。测试：重复 uuid、侧车缺源、原生文档缺 uuid。
 3. 引用切到 UUID：AssetRef<T> 只持有 AssetId 和 hint，codec 按契约 §4.1。目标形态只剩 AssetRef<T>（有类型）和 AssetId（无类型）两种，AssetAddress、DocumentAssetRef 在这一笔删除，原有用户改用这两种。改到的头文件里原始函数指针成员改成 std::function 或虚接口。AssetManager 加载入口改成按 AssetId：先查注册表拿到路径，再调现有按路径加载器（P3 再改为读产物）。依赖索引节点键改为 AssetId 或非资产路径二选一；扫描器从 AssetRef 字段取 uuid 边、从 Lua 字面量取路径边。保存时刷新 hint。内容改写：全部 {"path": ...} 改成 {"uuid", "hint"}。测试：旧 path 字段失败、kind 不符失败、移动文件后仍能解析。
 4. 命令：新增 ./ya asset where <uuid|路径>、check、mv <源> <目标>、rm <路径> [--yes]，实现放在 AssetRegistry，编辑器以后复用同一实现。mv 按契约 §6.3 两步移动并回滚；rm 先列出引用者，不带 --yes 不删除。
