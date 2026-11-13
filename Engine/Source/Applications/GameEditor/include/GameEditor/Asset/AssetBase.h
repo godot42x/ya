@@ -14,12 +14,14 @@ struct IAsset
 };
 
 
-struct AssetRegistry
+// Maps an asset-type name to the factory that builds its editor-side
+// IAsset. Distinct from the content-root catalog (ya::AssetRegistry).
+struct AssetFactoryRegistry
 {
     std::unordered_map<FName, std::function<stdptr<IAsset>()>> _registry;
 
-    void                  init() {}
-    static AssetRegistry &get();
+    void                         init() {}
+    static AssetFactoryRegistry &get();
 
     void registerAssetType(FName type, std::function<stdptr<IAsset>()> factoryFunction);
 
