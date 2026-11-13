@@ -1,0 +1,142 @@
+# 资产与材质闭环实施计划
+
+状态：2026-11-13 已获批准，进入实施。架构规则只写在 [契约](contracts.md)，选型理由见 [决定](decision.md)，进度见 [当前状态](current.md)。
+
+## 1. 目标：五个闭环场景
+
+全部做到才算完成：
+
+1. 把 glTF、GLB、OBJ 或 PNG 放进内容目录，编辑器或 ./ya asset import 完成导入；导入设置可编辑、保存、重新导入。
+2. 新建材质，或从模型里提取材质，赋给某个网格的某个槽；保存后重新打开，结果一致。
+3. 在编辑器里或用 ./ya asset mv 移动、改名纹理、材质、模型，所有引用仍然有效。
+4. ./ya package 打出 macOS、Windows、Web 包，包里只含被用到的资产，脱离仓库目录能运行。
+5. 在外部修改源文件后重新导入：场景里的覆盖和引用不丢；消失的子资产被列出来，可以重链。
+
+## 2. 起点
+
+本线从 main 的干净基线（0ce3c4350）从零实施，不与任何历史分支、旧计划或旧工作区混用。
+
+- 主线现有、直接复用：Core 的 64 位实体 UUID（Core/UUID）、VFS（Core/System/VirtualFileSystem）、OsProcessLock；Resource 的 AssetManager、AssetTypeRegistry、AssetSlot、路径加槽位的 AssetRef/DocumentAssetRef、简单 type+properties 侧车 AssetMeta；Render3D 的 PBR/Phong/Unlit/Simple 材质组件与 MaterialFactory；Script/ya_tools/package/bundle.py 只打构建产物、不按资产闭包。
+- 主线尚缺、由本线新增：128 位 AssetId、Core 严格 JSON 解析、Core 文件原子替换、owner-schema 侧车、AssetRegistry、UUID 引用、Derived、导入器与产物解码器、AssetDeps 闭包、ya asset 命令、预制体与实例、glTF 导入、MeshRenderer / SkinnedMeshRenderer / Animator。
+- Core/UUID 保留给实体 id，不与 128 位资产身份混用。
+- 实施在独立 worktree 进行，构建只走 Script/agent/ya_build.py。
+
+## 3. 每个任务都要遵守
+
+- 动手前读契约对应章节，再查代码索引和源码确认已有入口；只扩展已有公共层，不另造一套。
+- 一笔提交对应一个可验收能力：代码、测试、内容改写、代码索引、计划记录放在同一笔。每笔都能构建，ya-testing 全部通过。
+- 改格式的那一笔，同时改完所有内容（Example、Engine/Content、测试夹具），不留旧读法。批量改写用一次性脚本：脚本放进证据目录，路径写进能力记录，不入库。
+- 旧系统在迁移期只删不改：被替代的旧类型，在它最后一个用户迁走的那一笔里删除；不给旧路径写适配层。P1 的引用类型替换是唯一例外，它是机械替换。
+- 构建只走 Script/agent/ya_build.py；Python 只用 uv run --python 3.12；截图只走 ./ya control。
+- 证据写进 .verify-logs/<任务>-<随机串>/，只新增，不删除。
+- 每个阶段完成后：一名 reviewer 做一轮完整审查，Lead 核验。不安排第二轮外审。
+- 契约没覆盖到、或与代码事实冲突时，停下来向 Lead 报告具体冲突，不自己发明规则。同一缺陷修到第三处时，停下来重新审视模型。
+- 禁止项见契约 §7。
+
+## 4. 阶段总览
+
+| 阶段 | 能力 | 阶段结束时可运行的东西 |
+| --- | --- | --- |
+| P1 | 资产身份与注册表 | 所有示例在编辑器和开发态运行时照常加载 |
+| P2 | 包清单与按 UUID 闭包 | 2DRpgPrototype、GreedySnake 的 native 与 web 包脱离仓库运行 |
+| P3 | 导入框架、Derived 与纹理产物 | 删掉 Derived 后 import 全量重建；P2 的包改用产物后仍可运行 |
+| P4 | 材质资产与 MeshRenderer | HelloMaterial 的基础几何体在 Vulkan 与 GL 下截图与改写前一致 |
+| P5 | 预制体与实例 | 用户自建预制体放进场景、覆盖、保存重开一致，并能打包 |
+| P6 | glTF 导入 | 两个共享纹理的 glTF 模型以预制体放进场景，打包运行 |
+| P7 | 迁移模型场景并删除旧链 | HelloMaterial 全部场景打 native 与 web 包运行；ModelComponent 等已删除 |
+| P8 | 编辑器闭环 | 五个闭环场景都能在编辑器里完成 |
+| P9 | 平台矩阵与替换 main | 全部平台格通过后替换 main |
+
+P1 到 P7 严格串行。P8 在 P6 完成后可以与 P7 并行：P8 只写 GameEditor，P7 不写 GameEditor。P9 最后做。
+
+## 5. 任务卡
+
+### P1 资产身份与注册表
+
+按下面四笔提交：
+
+1. Core 底座：新增 128 位 AssetId 值类型（generate 用 std::random_device 取 128 位并置 v4 版本位与变体位，parse 只收契约 §3 的文本，format、比较、hash）；新增严格 JSON 解析入口，重复键、未知键、类型错误都失败（现有 JsonFormat 只有排版，没有校验）；新增文件原子替换助手，发布用 create_hard_link（目标已存在则报 AlreadyExists）、替换用 rename、写后回读校验，读取端按句柄类型检查避免把目录/FIFO 当流打开。测试：往返、拒绝大写与无连字符、拒绝长度不对；严格解析拒绝重复键；原子发布已有目标返回 AlreadyExists。
+2. 侧车与注册表：AssetMeta 增加 uuid、subassets、retired、remap 四个通用字段，settings 保持不透明 JSON，不解释任何具体字段。所有被引用的原生文档类型在顶层加 uuid；实现者先从 AssetTypeRegistry、AssetDomain 和依赖扫描器的 producer 列表拿到完整清单，写进 P1 能力记录。Resource/Core 新增 AssetRegistry：扫描内容根，建立 uuid → 记录与 path → uuid 两张表，按契约 §6.1 出诊断。编辑器和工具扫描时给缺侧车的源文件创建侧车，运行时不写文件。此时引用仍是路径。测试：重复 uuid、侧车缺源、原生文档缺 uuid。
+3. 引用切到 UUID：AssetRef<T> 只持有 AssetId 和 hint，codec 按契约 §4.1。目标形态只剩 AssetRef<T>（有类型）和 AssetId（无类型）两种，AssetAddress、DocumentAssetRef 在这一笔删除，原有用户改用这两种。改到的头文件里原始函数指针成员改成 std::function 或虚接口。AssetManager 加载入口改成按 AssetId：先查注册表拿到路径，再调现有按路径加载器（P3 再改为读产物）。依赖索引节点键改为 AssetId 或非资产路径二选一；扫描器从 AssetRef 字段取 uuid 边、从 Lua 字面量取路径边。保存时刷新 hint。内容改写：全部 {"path": ...} 改成 {"uuid", "hint"}。测试：旧 path 字段失败、kind 不符失败、移动文件后仍能解析。
+4. 命令：新增 ./ya asset where <uuid|路径>、check、mv <源> <目标>、rm <路径> [--yes]，实现放在 AssetRegistry，编辑器以后复用同一实现。mv 按契约 §6.3 两步移动并回滚；rm 先列出引用者，不带 --yes 不删除。
+
+验收：./ya asset check 0 错误；每个 Example 用 ./ya control start 打开默认场景，跑 60 帧后退出码 0；把一个被三处引用的纹理 mv 到别的目录再启动，截图与移动前一致。
+
+### P2 包清单与按 UUID 闭包
+
+- 新增 AssetDeps：输出每个资产的 uuid、kind、当前文件。bundle.py 从根集合按契约 §6.5 求闭包，每个资产的文件按内容 SHA-256 命名放进 Assets/<前两位>/，写 Assets/manifest.json（契约 §4.9）。非资产文件（Lua 模块、shader、字体）照旧按路径复制。
+- 打包运行时：AssetRegistry 从 manifest 构建，不扫描；按路径查找（defaultScene、scene.load）走 manifest 的 path 字段。
+- 闭包里出现 manifest 还表达不了的资产（P7 前的模型源文件）时，打包失败并写出文件名，与现状一致。
+- 测试：打包模式下请求包外路径会失败并记录；manifest 每个 uuid 都有文件且内容摘要一致。
+
+验收：2DRpgPrototype、GreedySnake 跑 ./ya package <项目> --smoke-run 和 --platform web --smoke-run，退出码都是 0；包目录里找不到 .ya-meta.json、源模型和 Derived。
+
+### P3 导入框架、Derived 与纹理产物
+
+- Resource/Core 新增导入器接口：类型名、版本常量、settings schema、import(上下文) → 产物。注册走现有 ProducerDeclaration 后缀表，不另建格式表。导入上下文负责读取输入并记录摘要、写产物、按标签分配子资产 uuid（规则见契约 §6.2）。
+- 实现契约 §4.5 的 Derived 布局与发布流程，ProcessLock 名为 asset-import:<uuid>。命令 ./ya asset import <路径>|--all [--force]。.gitignore 加 /Derived/。
+- 新增产物解码器注册表（format → 解码器）。AssetManager 加载改为：记录 → manifest 产物 → 解码器。
+- 纹理导入器产出 image-v1，file 写 @source；设置沿用现有纹理导入设置。GPU 纹理资源键按契约 §6.4。
+- 编辑器启动扫描后同步导入所有过期资产并显示进度。YARuntime 开发态遇到缺失或过期产物时报错，不导入。
+- 测试：buildKey 随任一输入、设置或版本常量变化；generation 写一半失败时 current.json 不变；两个进程同时导入同一资产时串行执行。
+
+验收：删除 Derived 后跑两次 ./ya asset import --all，第二次报告 0 个导入；两次之间 Derived 字节一致；P2 的两个项目重新打包，冒烟仍通过。
+
+### P4 材质资产与 MeshRenderer
+
+- 材质文档与 parent 规则按契约 §4.3。family 注册表登记 pbr、phong、unlit，字段取现有三个材质组件的参数与纹理槽，语义不变。glTF 需要的额外 pbr 字段在 P6 加入。
+- family 负责把生效值编码进现有运行时 Material（经 MaterialFactory 的 PBR、Phong、Unlit 类型）。
+- 用测试里注册的第四个 family 证明通用层无需修改即可扩展。通用文档、扫描、合成代码里不出现具体 family 名。
+- Render3D 新增 MeshRendererComponent，字段为 mesh 和 materials 数组。基础几何体成为固定 UUID 的内建网格资产。
+- 内容改写：_primitiveGeometry 不为 None 的 StaticMeshComponent 加 XxxMaterialComponent 实体，改成 MeshRenderer 加材质文档。参数相同的材质合并为一份，放在 <项目>/Content/Materials/<family>_<参数哈希前8位>.ya.material.json。MeshSource 引用模型文件的实体留到 P7。旧组件在 P7 删除。SimpleMaterialComponent 只被代码使用、不出现在场景里，不在本线范围内。
+- 删除 MaterialComponent 的 _materialPath（示例里全部为空）。
+
+验收：改写前后，HelloMaterial 与 PerfLab Meshes_1000 在 Vulkan 与 GL 下各截图一张，用对比脚本比较：平均像素差不超过 0.5/255，差值超过 8/255 的像素不超过 0.1%。parent 覆盖与第四 family 的单测通过。在 Inspector 里改材质文档，保存后重新打开截图一致。
+
+### P5 预制体与实例
+
+- Scene 实现契约 §4.7 的 .prefab.json 加载（扫描器已认这个后缀），以及 §4.8 的场景实例条目、展开、PrefabNodeComponent、覆盖存在性、预制体变化后重新展开、保留未解析的覆盖。
+- 编辑器最小支持：把预制体拖进场景生成实例；Inspector 编辑实例节点的字段时写入覆盖，显示覆盖标记和 Revert；把实体子树另存为 .prefab.json。
+- 测试：展开、覆盖、Revert、预制体增删节点后重新展开、未解析覆盖原样保存、带实例的预制体被拒绝。
+
+验收：一个手写预制体（两个 MeshRenderer 立方体）放进 HelloMaterial 两次，两份实例各自覆盖材质；保存后重新打开截图一致；打包后运行。
+
+### P6 glTF 导入
+
+- Resource/Loader 的 glTF 导入器用 tinygltf 读取，沿用已审的校验：GLB 分块按 2.0 规范（未知 chunk 忽略）、PNG/JPEG 魔数加解码加 MIME 三者一致、不支持的必需扩展和稀疏 accessor 拒绝。
+- pbr family 增加 glTF 金属粗糙度模型需要的字段（metallicRoughness 与 emissive 纹理槽、emissiveFactor、alphaMode、alphaCutoff、doubleSided），并在同一笔里让 PBR 着色器与两个后端支持它们。验收用 Khronos 样例的参考图目视对比。
+- 材质 GPU 契约以 Slang 为唯一定义：PBRParamsData、6 个 GPU 纹理绑定（packed metallicRoughness 一张图同时供 G=roughness、B=metallic）、按飞行帧的描述符缓存、MASK 用 alphaCutoff discard。
+- 产物按契约 §4.6：glb-v1（去掉材质、纹理、图片）、内嵌图片 image-v1、material-v1（pbr family，映射 metallicRoughness、emissive、alphaMode、alphaCutoff、doubleSided）、prefab-v1（节点层级生成 MeshRenderer、SkinnedMeshRenderer、Animator）。导入设置里的 materialFamily（pbr 或 phong，默认 pbr）决定材质映射到哪个 family。
+- 外部图片 URI 映射到纹理资产 UUID；不在同一挂载根内时导入失败。
+- 实现标签规则、重新导入、retired，以及 ./ya asset relink <源> <旧标签> <新标签> 和 ./ya asset extract <源> Material/<名字> <目标路径>。
+- Render3D 新增 SkinnedMeshRendererComponent（mesh、skin、materials）和 AnimatorComponent（clips 数组、当前 clip、speed、loop、playing）。网格、蒙皮、动画的解码器从 glb-v1 产物按 entry 取数据。
+- 测试夹具放在 Engine/Test/Fixture/AssetClosure/：一个静态 glTF 和一个带骨骼动画的 glTF，共享一张外部 PNG。单测覆盖：标签规则、重新导入保留 UUID、改名的网格进入 retired、relink、remap、extract、内嵌图片、共享外部图片只解析成同一个 AssetHandle。
+
+验收：HelloMaterial 新增 AssetClosure.scene.json，两个模型各放两份实例，其中一份覆盖材质；native 与 web 打包冒烟退出码 0，并截图。
+
+### P7 迁移模型场景并删除旧链
+
+- 新 target Resource/Import：基于 assimp 把 OBJ、DAE、FBX 转成与 glTF 相同的产物（glb-v1、material-v1、prefab-v1）。只有编辑器和 AssetInspect 链接它；YARuntime 与 Web 构建不链接 assimp。
+- 场景用到的第三方模型（nanosuit、dancing_vampire、Sponza01）连同许可文件复制到 Engine/Content/ThirdParty/<名字>/。PerfLab 下载的 Sponza 改为下载到 Example/PerfLab/Content/Download/：源文件被 gitignore，侧车入库；check 遇到被 gitignore 的缺源只报警告。
+- 内容改写：ModelComponent 实体改成预制体实例。_flipImportedTextureV 移进源侧车 settings；_materialType 变成 materialFamily 设置；_customMaterialPath 变成 remap。SkeletonAnimatorComponent 改成实例根节点上 AnimatorComponent 的覆盖。
+- 删除：ModelComponent、ModelInstantiationSystem、ManagedChildComponent、MeshSource、StaticMeshComponent、SkinnedMeshComponent、Phong/PBR/Unlit 材质组件与 MaterialComponent<T>、SkeletonAnimatorComponent、Loader 里的 AssimpImporter、按路径加载的 Model 资产与 AssetDomain<Model>。
+
+验收：git grep 上面这些类型名结果为 0；HelloMaterial 全部场景在 Vulkan 与 GL 下与迁移前截图对比，超出 P4 阈值的差异只允许来自 family 映射，并逐项列出；./ya package HelloMaterial --smoke-run 和 web 冒烟退出码 0；YARuntime 与 wasm 的链接命令里没有 assimp。
+
+### P8 编辑器闭环
+
+- 内容浏览器：隐藏 .ya-meta.json；源资产可以展开，按 Prefab、Meshes、Materials、Animations、Textures 分组；缺失和出错的资产显示标记。
+- 拖拽：源资产或 Prefab 生成实例；Mesh 生成带 MeshRenderer 的实体；Material 拖到材质槽上即赋值。
+- Inspector：源资产显示导入设置（编辑侧车，Apply 触发重新导入）；导入的子资产只读；材质子资产有“提取”按钮；显示 retired 列表和“重链”。
+- 移动、改名、删除调用 AssetRegistry，与 ya asset mv、rm 是同一份实现。实例显示覆盖标记、Revert 和未解析覆盖列表。
+
+验收：五个闭环场景逐一用 ./ya control 驱动或手工完成，每个场景一组截图证据；完成后 ./ya asset check 0 错误。
+
+### P9 平台矩阵与替换 main
+
+- 平台格：macOS Vulkan、macOS GL、Windows MSVC Vulkan、Windows MSVC GL、Web WebGL2。每格都要：构建、ya-testing、AssetClosure 场景截图、package --smoke-run。没跑过的格子标为未验证，不能写成通过。
+- 历史按阶段整理成能力提交，保留回退引用。用户确认后用 CAS 替换 main。
+
+## 6. 验收记录
+
+每个阶段一份 checkpoints/<阶段>.md，不超过 40 行：源码版本、命令、结果、证据目录、未覆盖范围。feature_matrix.json 只记各阶段状态，不复制报告。

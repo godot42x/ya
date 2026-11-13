@@ -1,0 +1,51 @@
+{
+  "line": "asset-material-pipeline",
+  "updated": "2026-11-13",
+  "stages": [
+    {
+      "id": "P1",
+      "capability": "资产身份与注册表",
+      "status": "planned"
+    },
+    {
+      "id": "P2",
+      "capability": "包清单与按 UUID 闭包",
+      "status": "planned"
+    },
+    {
+      "id": "P3",
+      "capability": "导入框架、Derived 与纹理产物",
+      "status": "planned"
+    },
+    {
+      "id": "P4",
+      "capability": "材质资产与 MeshRenderer",
+      "status": "planned"
+    },
+    {
+      "id": "P5",
+      "capability": "预制体与实例",
+      "status": "planned"
+    },
+    {
+      "id": "P6",
+      "capability": "glTF 导入",
+      "status": "planned"
+    },
+    {
+      "id": "P7",
+      "capability": "迁移模型场景并删除旧链",
+      "status": "planned"
+    },
+    {
+      "id": "P8",
+      "capability": "编辑器闭环",
+      "status": "planned"
+    },
+    {
+      "id": "P9",
+      "capability": "平台矩阵与替换 main",
+      "status": "planned"
+    }
+  ]
+}
