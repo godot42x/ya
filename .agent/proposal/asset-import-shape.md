@@ -62,7 +62,7 @@ Status: **活跃**（缺陷可复现、指向具体符号；修法与形状未�
 
 ## D8 sidecar 仍不存在
 
-- `../plan/asset-pipeline/plan.md` AP-03 要求 `*.asset.json` 决定导入选择；实测全树 `*.asset.json` 为 **0**，无读取器；
+- `../plan/archive/asset-pipeline/plan.md` AP-03 要求 `*.asset.json` 决定导入选择；实测全树 `*.asset.json` 为 **0**，无读取器；
 - 现有的是 `Resource/Core/Meta/AssetMeta.h`（`<asset>.ya-meta.json`，加载期属性如 colorSpace/generateMips），**不是**导入选择。
 
 ## D9 lock 归属未定
@@ -82,7 +82,7 @@ Status: **活跃**（缺陷可复现、指向具体符号；修法与形状未�
 1. "导入产出 glTF 载荷、运行时只读 glTF"是否成立？若成立，**cook 与 import 是不是同一个动作**（当前是两个解读者）；
 2. mesh / 骨架 / 动画是否需要**独立身份**（单独引用、单独 cook、单独设导入参数），还是"模型内名字"就够；
 3. 若需要独立身份，它落在**同一份 glTF 内的寻址**（现有 `AssetAddress` 的 `Name#N` 已能表达），还是另一种文档——
-   注意 `../plan/asset-pipeline/plan.md` 已否决"自定义二进制容器"，这条否决仍然有效。
+   注意 `../plan/archive/asset-pipeline/plan.md` 已否决"自定义二进制容器"，这条否决仍然有效。
 
 ## 业界对照（事实，取自官方文档）
 
