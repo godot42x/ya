@@ -23792,11 +23792,11 @@
         ".agent/plan/material-placeholder-visibility/plan.md",
         ".agent/review/task7-d483-review.md",
         ".agent/skills/AGENTS.md",
-        ".agent/skills/engineering-lead/SKILL.md",
-        ".agent/skills/engineering-lead/references/brief-template.md",
-        ".agent/skills/engineering-lead/references/session-start.md",
-        ".agent/skills/engineering-lead/references/worktree-and-context.md",
-        ".agent/skills/engineering-lead/references/ya-workflow.md",
+        ".agent/skills/lead-engineering/SKILL.md",
+        ".agent/skills/lead-engineering/references/brief-template.md",
+        ".agent/skills/lead-engineering/references/session-start.md",
+        ".agent/skills/lead-engineering/references/worktree-and-context.md",
+        ".agent/skills/lead-engineering/references/ya-workflow.md",
         ".agent/skills/lead-orchestration/SKILL.md",
         ".agent/skills/lead-orchestration/references/brief-template.md",
         ".agent/skills/lead-orchestration/references/session-start.md",
@@ -24675,7 +24675,7 @@
       "commit": "2fdbda537c39ae12b3503f257e23ac5b2c537382",
       "subject": "[skills] give delivery reports states, briefs a budget",
       "paths": [
-        ".agent/skills/engineering-lead/SKILL.md",
+        ".agent/skills/lead-engineering/SKILL.md",
         ".agent/skills/subagent-delegation/SKILL.md"
       ],
       "path_count": 2,
@@ -24800,7 +24800,7 @@
       "commit": "713db67f3ba1dbebe520c624a104dfa939bc97a1",
       "subject": "[skills] a delivery carries the decisions it rests on",
       "paths": [
-        ".agent/skills/engineering-lead/SKILL.md",
+        ".agent/skills/lead-engineering/SKILL.md",
         ".agent/skills/subagent-delegation/SKILL.md"
       ],
       "path_count": 2,
@@ -27999,8 +27999,8 @@
       "commit": "85c62361fdc5adbd12fa368b7598642fe1de2117",
       "subject": "[skills] long-run lead discipline: foundation, then bugs, then features",
       "paths": [
-        ".agent/skills/engineering-lead/SKILL.md",
-        ".agent/skills/engineering-lead/references/long-run-discipline.md"
+        ".agent/skills/lead-engineering/SKILL.md",
+        ".agent/skills/lead-engineering/references/long-run-discipline.md"
       ],
       "path_count": 2,
       "asset_paths": [],
@@ -56748,11 +56748,11 @@
         ".agent/plan/material-placeholder-visibility/plan.md",
         ".agent/review/task7-d483-review.md",
         ".agent/skills/AGENTS.md",
-        ".agent/skills/engineering-lead/SKILL.md",
-        ".agent/skills/engineering-lead/references/brief-template.md",
-        ".agent/skills/engineering-lead/references/session-start.md",
-        ".agent/skills/engineering-lead/references/worktree-and-context.md",
-        ".agent/skills/engineering-lead/references/ya-workflow.md",
+        ".agent/skills/lead-engineering/SKILL.md",
+        ".agent/skills/lead-engineering/references/brief-template.md",
+        ".agent/skills/lead-engineering/references/session-start.md",
+        ".agent/skills/lead-engineering/references/worktree-and-context.md",
+        ".agent/skills/lead-engineering/references/ya-workflow.md",
         ".agent/skills/lead-orchestration/SKILL.md",
         ".agent/skills/lead-orchestration/references/brief-template.md",
         ".agent/skills/lead-orchestration/references/session-start.md",
@@ -56929,7 +56929,7 @@
       "commit": "2fdbda537c39ae12b3503f257e23ac5b2c537382",
       "subject": "[skills] give delivery reports states, briefs a budget",
       "paths": [
-        ".agent/skills/engineering-lead/SKILL.md",
+        ".agent/skills/lead-engineering/SKILL.md",
         ".agent/skills/subagent-delegation/SKILL.md"
       ],
       "path_count": 2,
@@ -56960,7 +56960,7 @@
       "commit": "713db67f3ba1dbebe520c624a104dfa939bc97a1",
       "subject": "[skills] a delivery carries the decisions it rests on",
       "paths": [
-        ".agent/skills/engineering-lead/SKILL.md",
+        ".agent/skills/lead-engineering/SKILL.md",
         ".agent/skills/subagent-delegation/SKILL.md"
       ],
       "path_count": 2,
@@ -57553,8 +57553,8 @@
       "commit": "85c62361fdc5adbd12fa368b7598642fe1de2117",
       "subject": "[skills] long-run lead discipline: foundation, then bugs, then features",
       "paths": [
-        ".agent/skills/engineering-lead/SKILL.md",
-        ".agent/skills/engineering-lead/references/long-run-discipline.md"
+        ".agent/skills/lead-engineering/SKILL.md",
+        ".agent/skills/lead-engineering/references/long-run-discipline.md"
       ],
       "path_count": 2,
       "asset_paths": [],

@@ -1,5 +1,5 @@
 ---
-name: engineering-lead
+name: lead-engineering
 description: 当用户要求 agent 做组长、主程序、技术负责人、项目负责人或带队推进时使用。负责目标拆解、技术判断、任务归属、review、整合和持续交付；按成本收益选择主 agent 直接做、临时 subagent 或长期 teammate。
 ---
 

@@ -68,5 +68,5 @@ uv run --python 3.12 python Script/agent/ya_worktree.py release <line>   # 车�
 
 ## 与 breakage 的关系
 
-热上下文不是免检理由：每个 checkpoint 仍按 `engineering-lead` 的审阅流程走（scope → grep 不变量 → 数字证据），
+热上下文不是免检理由：每个 checkpoint 仍按 `lead-engineering` 的审阅流程走（scope → grep 不变量 → 数字证据），
 热缓存只降低**成本**，不降低**验收标准**。

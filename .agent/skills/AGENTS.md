@@ -46,6 +46,6 @@
 
 ## 负责人协作
 
-用户要求组长、主程序或负责人时，先进入 [engineering-lead](./engineering-lead/SKILL.md)，再按收益选择直接处理、临时 subagent 或长期 teammate；派发规则见 [subagent-delegation](./subagent-delegation/SKILL.md)。
-- `engineering-lead`：[负责人入口](./engineering-lead/SKILL.md)
+用户要求组长、主程序或负责人时，先进入 [lead-engineering](./lead-engineering/SKILL.md)，再按收益选择直接处理、临时 subagent 或长期 teammate；派发规则见 [subagent-delegation](./subagent-delegation/SKILL.md)。
+- `lead-engineering`：[负责人入口](./lead-engineering/SKILL.md)
 - `history-rewrite`：[提交与共享工作区](./history-rewrite/SKILL.md)

@@ -1,6 +1,6 @@
 # YA 项目落地细节
 
-通用负责人角色见 [engineering-lead](../SKILL.md)。本文件仅约定 YA 的工作区、构建、验收和 main 收敛。
+通用负责人角色见 [lead-engineering](../SKILL.md)。本文件仅约定 YA 的工作区、构建、验收和 main 收敛。
 
 ## 车道与归属
 

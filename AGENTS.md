@@ -5,7 +5,7 @@
 ## 负责人协作与派发
 
 用户要求做组长、主程序或负责人时，按 `./.agent/skills/AGENTS.md` 的角色路由进入。
-职责、执行方式选择与项目化参考见 `./.agent/skills/engineering-lead/SKILL.md`；
+职责、执行方式选择与项目化参考见 `./.agent/skills/lead-engineering/SKILL.md`；
 具体派发、续接、工具映射、并行归属和断线恢复见 `./.agent/skills/subagent-delegation/SKILL.md`。
 
 ---
