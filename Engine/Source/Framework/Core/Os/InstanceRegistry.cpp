@@ -1,6 +1,7 @@
 #include "Core/Os/InstanceRegistry.h"
 
 #include "Core/Log.h"
+#include "Core/Os/File.h"
 
 #include <array>
 #include <chrono>
@@ -162,23 +163,10 @@ bool writeInstanceRecord(FInstanceRecord record)
     std::error_code             ec;
     std::filesystem::create_directories(path.parent_path(), ec);
 
-    // Write beside the target and rename, so a reader either sees the previous
-    // record or the complete new one -- never a half-written line list.
-    const std::filesystem::path temporary =
-        path.parent_path() / (path.filename().string() + ".tmp" + std::to_string(record.pid));
-    {
-        std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
-        if (!file) {
-            YA_CORE_WARN("InstanceRegistry: cannot write '{}'", temporary.string());
-            return false;
-        }
-        file << serializeRecord(record);
-    }
-
-    std::filesystem::rename(temporary, path, ec);
-    if (ec) {
-        YA_CORE_WARN("InstanceRegistry: cannot publish '{}': {}", path.string(), ec.message());
-        std::filesystem::remove(temporary, ec);
+    const std::string payload = serializeRecord(record);
+    std::string       error;
+    if (writeFileAtomically(path, payload, error) != EFileWriteResult::Written) {
+        YA_CORE_WARN("InstanceRegistry: cannot publish '{}': {}", path.string(), error);
         return false;
     }
     return true;
