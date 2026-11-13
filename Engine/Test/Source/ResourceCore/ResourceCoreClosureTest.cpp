@@ -14,7 +14,7 @@ TEST(ResourceCoreClosureTest, AssetMetaIsConsumable)
     first.type = "texture";
     AssetMeta second = first;
     EXPECT_EQ(first, second);
-    EXPECT_EQ(first.propertiesHash(), second.propertiesHash());
+    EXPECT_EQ(first.settingsHash(), second.settingsHash());
 }
 
 } // namespace ya

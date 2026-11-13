@@ -5,59 +5,107 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <string>
 
 namespace ya
 {
+namespace
+{
 
-TEST(AssetMetaFormatTest, SaveUsesCompactLeavesAndStillReadsDump4)
+AssetId fixedId()
+{
+    AssetId     id;
+    std::string error;
+    EXPECT_TRUE(AssetId::parse("6f1c0a52-3d1e-4b7a-9c2e-1f0a5b3c7d9e", id, error)) << error;
+    return id;
+}
+
+std::filesystem::path tempMetaPath()
+{
+    return std::filesystem::temp_directory_path() / "ya-asset-meta-format-test.ya-meta.json";
+}
+
+TEST(AssetMetaFormatTest, RoundTripsOwnerSchema)
 {
     AssetMeta meta;
-    meta.type                 = "texture";
-    meta.properties           = nlohmann::json::object();
-    meta.properties["colorSpace"] = "srgb";
-    meta.properties["lods"]       = nlohmann::json::array({0, 1, 2, 3});
+    meta.type                     = "texture";
+    meta.uuid                     = fixedId();
+    meta.settings["colorSpace"]   = "srgb";
+    meta.settings["lods"]         = nlohmann::json::array({0, 1, 2, 3});
+    meta.subassets.push_back({"albedo", "Base", "texture", "albedo.png"});
+    meta.retired.push_back({"old-sub", "replaced by albedo"});
+    meta.remap.push_back({fixedId(), AssetId::generate()});
 
-    const std::filesystem::path path =
-        std::filesystem::temp_directory_path() / "ya-asset-meta-format-test.ya-meta.json";
+    const std::filesystem::path path = tempMetaPath();
     meta.saveToFile(path.string());
 
     std::ifstream     input(path);
     std::stringstream buffer;
     buffer << input.rdbuf();
     const std::string text = buffer.str();
-
-    const std::string expected =
-        "{\n"
-        "  \"properties\": {\n"
-        "    \"colorSpace\": \"srgb\",\n"
-        "    \"lods\": [0, 1, 2, 3]\n"
-        "  },\n"
-        "  \"type\": \"texture\"\n"
-        "}";
-    EXPECT_EQ(text, expected);
+    EXPECT_NE(text.find("\"uuid\""), std::string::npos);
+    EXPECT_NE(text.find("\"version\""), std::string::npos);
+    EXPECT_NE(text.find("\"settings\""), std::string::npos);
+    EXPECT_EQ(text.find("\"properties\""), std::string::npos) << "legacy properties must not be written";
 
     const AssetMeta loaded = AssetMeta::loadFromFile(path.string());
     EXPECT_EQ(loaded, meta);
-
-    // Files already on disk use dump(4). They still parse; the next save
-    // rewrites them in the compact-leaf layout. This test does not touch
-    // any meta file in the repository.
-    const std::string legacy = meta.toJson().dump(4, ' ', false);
-    EXPECT_NE(legacy, expected);
-    {
-        std::ofstream output(path);
-        output << legacy;
-    }
-    const AssetMeta fromLegacy = AssetMeta::loadFromFile(path.string());
-    EXPECT_EQ(fromLegacy, meta);
-
-    fromLegacy.saveToFile(path.string());
-    std::ifstream     rewrittenInput(path);
-    std::stringstream rewritten;
-    rewritten << rewrittenInput.rdbuf();
-    EXPECT_EQ(rewritten.str(), expected);
+    EXPECT_EQ(loaded.uuid, meta.uuid);
+    EXPECT_FALSE(loaded.uuid.isNil());
+    ASSERT_EQ(loaded.subassets.size(), 1u);
+    EXPECT_EQ(loaded.subassets.front().path, "albedo.png");
+    ASSERT_EQ(loaded.remap.size(), 1u);
 
     std::filesystem::remove(path);
 }
 
+TEST(AssetMetaFormatTest, RejectsDuplicateUnknownMissingAndWrongVersion)
+{
+    std::string error;
+    AssetMeta   out;
+
+    EXPECT_FALSE(AssetMeta::parse(R"({"type":"texture","type":"model"})", out, error));
+    EXPECT_NE(error.find("duplicate"), std::string::npos) << error;
+
+    EXPECT_FALSE(AssetMeta::parse(
+        R"({"type":"texture","version":1,"uuid":"6f1c0a52-3d1e-4b7a-9c2e-1f0a5b3c7d9e","settings":{},"bogus":1})",
+        out, error));
+    EXPECT_NE(error.find("unknown field"), std::string::npos) << error;
+
+    EXPECT_FALSE(AssetMeta::parse(R"({"type":"texture","version":1,"settings":{}})", out, error));
+    EXPECT_NE(error.find("uuid"), std::string::npos) << error;
+
+    EXPECT_FALSE(AssetMeta::parse(
+        R"({"type":"texture","version":2,"uuid":"6f1c0a52-3d1e-4b7a-9c2e-1f0a5b3c7d9e","settings":{}})", out, error));
+    EXPECT_NE(error.find("version"), std::string::npos) << error;
+}
+
+TEST(AssetMetaFormatTest, RejectsBadUuid)
+{
+    std::string error;
+    AssetMeta   out;
+    EXPECT_FALSE(AssetMeta::parse(R"({"type":"texture","version":1,"uuid":"NOT-A-UUID","settings":{}})", out, error));
+    EXPECT_FALSE(error.empty());
+    EXPECT_FALSE(AssetMeta::parse(
+        R"({"type":"texture","version":1,"uuid":"00000000-0000-0000-0000-000000000000","settings":{}})", out, error));
+}
+
+TEST(AssetMetaFormatTest, SettingsAreOpaqueJsonAndHashed)
+{
+    AssetMeta meta;
+    meta.type                     = "texture";
+    meta.uuid                     = fixedId();
+    meta.settings["generateMips"] = true;
+    meta.settings["filter"]       = "linear";
+    EXPECT_TRUE(meta.settings.value("generateMips", false));
+    EXPECT_EQ(meta.settings.value("filter", std::string{}), "linear");
+    EXPECT_EQ(meta.settings.value("missing", 7), 7);
+
+    AssetMeta same = meta;
+    EXPECT_EQ(meta.settingsHash(), same.settingsHash());
+    same.settings["filter"] = "nearest";
+    EXPECT_NE(meta.settingsHash(), same.settingsHash());
+}
+
+} // namespace
 } // namespace ya

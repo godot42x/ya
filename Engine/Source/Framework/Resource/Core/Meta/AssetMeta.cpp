@@ -1,175 +1,295 @@
 #include "Resource/Core/Meta/AssetMeta.h"
 
-#include "Core/Common/JsonFormat.h"
-#include "Core/Log.h"
+#include "Core/Common/JsonDocument.h"
+#include "Core/Os/File.h"
 
+#include <cstdint>
 #include <filesystem>
-#include <fstream>
-#include <functional> // std::hash
+#include <functional>
+#include <initializer_list>
+#include <string>
+#include <string_view>
+#include <utility>
 
 namespace ya
 {
 
-// ── Convenience accessors ───────────────────────────────────────────────────
-
-std::string AssetMeta::getString(const std::string& key, const std::string& defaultValue) const
+namespace
 {
-    const auto it = properties.find(key);
-    if (it != properties.end() && it->is_string()) {
-        return it->get<std::string>();
+bool onlyKnownFields(const nlohmann::json& object, std::initializer_list<std::string_view> allowed,
+                     std::string_view label, std::string& error)
+{
+    if (!object.is_object()) {
+        error = std::string(label) + " must be a JSON object";
+        return false;
     }
-    return defaultValue;
+    for (auto it = object.begin(); it != object.end(); ++it) {
+        bool known = false;
+        for (std::string_view field : allowed) {
+            if (it.key() == field) {
+                known = true;
+                break;
+            }
+        }
+        if (!known) {
+            error = std::string(label) + ": unknown field '" + it.key() + "'";
+            return false;
+        }
+    }
+    return true;
 }
 
-bool AssetMeta::getBool(const std::string& key, bool defaultValue) const
+bool readString(const nlohmann::json& object, const char* key, std::string& out, std::string& error)
 {
-    if (properties.contains(key) && properties[key].is_boolean()) {
-        return properties[key].get<bool>();
+    const auto it = object.find(key);
+    if (it == object.end() || !it->is_string()) {
+        error = "field '" + std::string(key) + "' must be a string";
+        return false;
     }
-    return defaultValue;
+    out = it->get<std::string>();
+    return true;
 }
 
-int AssetMeta::getInt(const std::string& key, int defaultValue) const
+bool readOptionalString(const nlohmann::json& object, const char* key, std::string& out, std::string& error)
 {
-    if (properties.contains(key) && properties[key].is_number_integer()) {
-        return properties[key].get<int>();
+    const auto it = object.find(key);
+    if (it == object.end()) return true;
+    if (!it->is_string()) {
+        error = "field '" + std::string(key) + "' must be a string";
+        return false;
     }
-    return defaultValue;
+    out = it->get<std::string>();
+    return true;
 }
+} // namespace
 
-float AssetMeta::getFloat(const std::string& key, float defaultValue) const
+size_t AssetMeta::settingsHash() const
 {
-    if (properties.contains(key) && properties[key].is_number()) {
-        return properties[key].get<float>();
-    }
-    return defaultValue;
-}
-
-// ── Properties hash ─────────────────────────────────────────────────────────
-
-size_t AssetMeta::propertiesHash() const
-{
-    // Dump properties to a canonical (sorted-key) string and hash it.
-    // nlohmann::json::dump() with sorted keys gives deterministic output.
-    std::string canonical = properties.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+    // nlohmann orders object keys, so identical settings dump identically.
+    const std::string canonical = settings.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
     return std::hash<std::string>{}(canonical);
 }
 
-// ── Serialization ───────────────────────────────────────────────────────────
+// ── Strict codec ────────────────────────────────────────────────────────────
+
+bool AssetMeta::decode(const nlohmann::json& document, AssetMeta& out, std::string& error)
+{
+    error.clear();
+    if (!onlyKnownFields(document, {"type", "version", "uuid", "settings", "subassets", "retired", "remap"},
+                        "asset meta", error)) {
+        return false;
+    }
+
+    AssetMeta meta;
+
+    if (!readString(document, "type", meta.type, error)) return false;
+    if (meta.type.empty()) {
+        error = "field 'type' must not be empty";
+        return false;
+    }
+
+    const auto version = document.find("version");
+    if (version == document.end()) {
+        error = "missing field 'version'";
+        return false;
+    }
+    if (!version->is_number_integer()) {
+        error = "field 'version' must be an integer";
+        return false;
+    }
+    if (version->get<int64_t>() != static_cast<int64_t>(kSchemaVersion)) {
+        error = "unsupported asset meta version " + version->dump() + " (expected " +
+                std::to_string(kSchemaVersion) + ")";
+        return false;
+    }
+    meta.version = kSchemaVersion;
+
+    std::string uuidText;
+    if (!readString(document, "uuid", uuidText, error)) return false;
+    if (!AssetId::parse(uuidText, meta.uuid, error)) return false;
+
+    const auto settingsIt = document.find("settings");
+    if (settingsIt == document.end()) {
+        error = "missing field 'settings'";
+        return false;
+    }
+    if (!settingsIt->is_object()) {
+        error = "field 'settings' must be an object";
+        return false;
+    }
+    meta.settings = *settingsIt;
+
+    const auto subassetsIt = document.find("subassets");
+    if (subassetsIt != document.end()) {
+        if (!subassetsIt->is_array()) {
+            error = "field 'subassets' must be an array";
+            return false;
+        }
+        for (const auto& entry : *subassetsIt) {
+            if (!onlyKnownFields(entry, {"id", "name", "type", "path"}, "subasset", error)) return false;
+            Subasset subasset;
+            if (!readString(entry, "id", subasset.id, error)) return false;
+            if (subasset.id.empty()) {
+                error = "subasset 'id' must not be empty";
+                return false;
+            }
+            if (!readOptionalString(entry, "name", subasset.name, error)) return false;
+            if (!readOptionalString(entry, "type", subasset.type, error)) return false;
+            if (!readOptionalString(entry, "path", subasset.path, error)) return false;
+            meta.subassets.push_back(std::move(subasset));
+        }
+    }
+
+    const auto retiredIt = document.find("retired");
+    if (retiredIt != document.end()) {
+        if (!retiredIt->is_array()) {
+            error = "field 'retired' must be an array";
+            return false;
+        }
+        for (const auto& entry : *retiredIt) {
+            if (!onlyKnownFields(entry, {"id", "reason"}, "retired subasset", error)) return false;
+            RetiredSubasset retired;
+            if (!readString(entry, "id", retired.id, error)) return false;
+            if (!readOptionalString(entry, "reason", retired.reason, error)) return false;
+            meta.retired.push_back(std::move(retired));
+        }
+    }
+
+    const auto remapIt = document.find("remap");
+    if (remapIt != document.end()) {
+        if (!remapIt->is_array()) {
+            error = "field 'remap' must be an array";
+            return false;
+        }
+        for (const auto& entry : *remapIt) {
+            if (!onlyKnownFields(entry, {"from", "to"}, "remap", error)) return false;
+            std::string fromText;
+            std::string toText;
+            if (!readString(entry, "from", fromText, error)) return false;
+            if (!readString(entry, "to", toText, error)) return false;
+            Remap remap;
+            if (!AssetId::parse(fromText, remap.from, error)) return false;
+            if (!AssetId::parse(toText, remap.to, error)) return false;
+            meta.remap.push_back(std::move(remap));
+        }
+    }
+
+    out = std::move(meta);
+    return true;
+}
+
+bool AssetMeta::parse(std::string_view text, AssetMeta& out, std::string& error)
+{
+    nlohmann::json document;
+    if (!parseJsonDocument(text, document, error)) return false;
+    return decode(document, out, error);
+}
 
 nlohmann::json AssetMeta::toJson() const
 {
     nlohmann::json j;
-    j["type"]       = type;
-    j["properties"] = properties;
+    j["type"]    = type;
+    j["version"] = version;
+    j["uuid"]    = uuid.toString();
+    j["settings"] = settings;
+    if (!subassets.empty()) {
+        nlohmann::json array = nlohmann::json::array();
+        for (const Subasset& subasset : subassets) {
+            array.push_back({{"id", subasset.id}, {"name", subasset.name}, {"type", subasset.type},
+                             {"path", subasset.path}});
+        }
+        j["subassets"] = std::move(array);
+    }
+    if (!retired.empty()) {
+        nlohmann::json array = nlohmann::json::array();
+        for (const RetiredSubasset& entry : retired) {
+            array.push_back({{"id", entry.id}, {"reason", entry.reason}});
+        }
+        j["retired"] = std::move(array);
+    }
+    if (!remap.empty()) {
+        nlohmann::json array = nlohmann::json::array();
+        for (const Remap& entry : remap) {
+            array.push_back({{"from", entry.from.toString()}, {"to", entry.to.toString()}});
+        }
+        j["remap"] = std::move(array);
+    }
     return j;
 }
 
-AssetMeta AssetMeta::fromJson(const nlohmann::json& j)
-{
-    AssetMeta meta;
-
-    if (j.contains("type") && j["type"].is_string()) {
-        meta.type = j["type"].get<std::string>();
-    }
-
-    if (j.contains("properties") && j["properties"].is_object()) {
-        meta.properties = j["properties"];
-    }
-    else {
-        // Legacy format: flat keys (e.g. {"colorSpace":"srgb","type":"texture"})
-        // Migrate everything except "type" into properties.
-        for (auto& [key, val] : j.items()) {
-            if (key != "type") {
-                meta.properties[key] = val;
-            }
-        }
-    }
-
-    return meta;
-}
+// ── Disk I/O ────────────────────────────────────────────────────────────────
 
 AssetMeta AssetMeta::loadFromFile(const std::string& metaPath)
 {
-    std::ifstream file(metaPath);
-    if (!file.is_open()) {
-        YA_CORE_WARN("AssetMeta::loadFromFile - Cannot open '{}'", metaPath);
+    std::string       text;
+    std::string       error;
+    if (Os::readFile(metaPath, text, error) != Os::EFileReadResult::Read) {
+        YA_CORE_WARN("AssetMeta: cannot read '{}': {}", metaPath, error);
         return {};
     }
-
-    try {
-        nlohmann::json j = nlohmann::json::parse(file);
-        auto           meta = fromJson(j);
-        YA_CORE_TRACE("AssetMeta: loaded '{}' (type={}, props={})", metaPath, meta.type, meta.properties.dump());
-        return meta;
-    }
-    catch (const nlohmann::json::exception& e) {
-        YA_CORE_ERROR("AssetMeta::loadFromFile - JSON parse error in '{}': {}", metaPath, e.what());
+    AssetMeta   meta;
+    std::string parseError;
+    if (!parse(text, meta, parseError)) {
+        YA_CORE_ERROR("AssetMeta: invalid sidecar '{}': {}", metaPath, parseError);
         return {};
     }
+    return meta;
 }
 
 void AssetMeta::saveToFile(const std::string& metaPath) const
 {
-    // Ensure parent directory exists
-    auto parent = std::filesystem::path(metaPath).parent_path();
-    if (!parent.empty() && !std::filesystem::exists(parent)) {
-        std::filesystem::create_directories(parent);
+    const std::filesystem::path path(metaPath);
+    const std::filesystem::path parent = path.parent_path();
+    if (!parent.empty()) {
+        std::error_code ec;
+        std::filesystem::create_directories(parent, ec);
     }
-
-    std::ofstream file(metaPath);
-    if (!file.is_open()) {
-        YA_CORE_ERROR("AssetMeta::saveToFile - Cannot write '{}'", metaPath);
+    std::string text;
+    std::string error;
+    if (!writeJsonDocument(toJson(), text, error)) {
+        YA_CORE_ERROR("AssetMeta: cannot serialize '{}': {}", metaPath, error);
         return;
     }
-
-    // Same leaf layout as scenes and animation sets: objects expand, scalar
-    // arrays stay on one line. loadFromFile parses either this or the older
-    // dump(4) text.
-    file << dumpJsonCompactLeaves(toJson());
+    std::string writeError;
+    if (Os::writeFileAtomically(path, text, writeError) != Os::EFileWriteResult::Written) {
+        YA_CORE_ERROR("AssetMeta: cannot save '{}': {}", metaPath, writeError);
+        return;
+    }
     YA_CORE_INFO("AssetMeta: saved '{}'", metaPath);
 }
 
 // ── Path helpers ────────────────────────────────────────────────────────────
 
-std::string AssetMeta::metaPathFor(const std::string& assetPath)
-{
-    return assetPath + ".ya-meta.json";
-}
+std::string AssetMeta::metaPathFor(const std::string& assetPath) { return assetPath + ".ya-meta.json"; }
 
 bool AssetMeta::metaFileExists(const std::string& assetPath)
 {
     return std::filesystem::exists(metaPathFor(assetPath));
 }
 
-// ── Defaults ────────────────────────────────────────────────────────────────
-
-AssetMeta AssetMeta::defaultForTexture()
-{
-    AssetMeta meta;
-    meta.type                       = "texture";
-    meta.properties["colorSpace"]   = "srgb";
-    meta.properties["sourceKind"]   = "auto";
-    meta.properties["preferredUploadFormat"] = "auto";
-    meta.properties["decodePrecision"] = "auto";
-    meta.properties["channelPolicy"] = "force_rgba";
-    meta.properties["generateMips"] = true;
-    meta.properties["filter"]       = "linear";
-    return meta;
-}
-
-AssetMeta AssetMeta::defaultForModel()
-{
-    AssetMeta meta;
-    meta.type = "model";
-    return meta;
-}
-
 // ── Comparison ──────────────────────────────────────────────────────────────
 
 bool AssetMeta::operator==(const AssetMeta& other) const
 {
-    return type == other.type && properties == other.properties;
+    if (type != other.type || version != other.version || uuid != other.uuid || settings != other.settings) {
+        return false;
+    }
+    if (subassets.size() != other.subassets.size() || retired.size() != other.retired.size() ||
+        remap.size() != other.remap.size()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < subassets.size(); ++i) {
+        const Subasset& a = subassets[i];
+        const Subasset& b = other.subassets[i];
+        if (a.id != b.id || a.name != b.name || a.type != b.type || a.path != b.path) return false;
+    }
+    for (std::size_t i = 0; i < retired.size(); ++i) {
+        if (retired[i].id != other.retired[i].id || retired[i].reason != other.retired[i].reason) return false;
+    }
+    for (std::size_t i = 0; i < remap.size(); ++i) {
+        if (remap[i].from != other.remap[i].from || remap[i].to != other.remap[i].to) return false;
+    }
+    return true;
 }
 
 } // namespace ya

@@ -111,22 +111,16 @@ const AssetMeta& AssetManager::getOrLoadMeta(const std::string& assetPath)
             meta = AssetMeta::loadFromFile(translatedPath);
         }
         else {
-            std::string ext = normalizedAssetPath.substr(normalizedAssetPath.find_last_of('.') + 1);
-            std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char ch) {
-                return static_cast<char>(std::tolower(ch));
-            });
-
-            if (ext == "png" || ext == "jpg" || ext == "jpeg" || ext == "bmp" ||
-                ext == "tga" || ext == "hdr" || ext == "dds" || ext == "ktx" || ext == "ktx2") {
-                meta = AssetMeta::defaultForTexture();
+            // Type comes from the asset-type registry (one registration per
+            // kind), not from AssetMeta: the metadata layer stays format-agnostic
+            // and each importer supplies its own defaults.
+            std::string type = "unknown";
+            if (const auto desc = AssetTypeRegistry::get().findByPath(normalizedAssetPath); desc.has_value()) {
+                type = desc->name;
+                std::transform(type.begin(), type.end(), type.begin(),
+                               [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
             }
-            else if (ext == "obj" || ext == "fbx" || ext == "gltf" || ext == "glb" ||
-                     ext == "dae" || ext == "blend") {
-                meta = AssetMeta::defaultForModel();
-            }
-            else {
-                meta.type = "unknown";
-            }
+            meta.type = std::move(type);
 
             YA_CORE_TRACE("AssetMeta: no sidecar for '{}', using default (type={})", normalizedAssetPath, meta.type);
         }

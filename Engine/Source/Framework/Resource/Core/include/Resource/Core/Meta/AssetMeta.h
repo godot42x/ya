@@ -1,74 +1,91 @@
 #pragma once
 
 #include "Core/Api.h"
+#include "Core/Common/AssetId.h"
 
 #include <nlohmann/json.hpp>
+#include <cstdint>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace ya
 {
 
-/**
- * @brief Lightweight sidecar metadata for any asset file.
- *
- * Lives next to the source file as  `<asset-path>.ya-meta.json`.
- * Stores loading-time properties (colorSpace, filter, generateMips, ...)
- * that the AssetManager reads *before* it actually decodes the file.
- *
- * Design philosophy (Godot-style sidecar, NOT UE-style import):
- *   - The original file is kept as-is on disk.
- *   - The .ya-meta.json only *describes* how to load it.
- *   - Editing the meta triggers hot-reload of the affected resource.
- */
+/// Sidecar metadata for any asset file, stored next to the source as
+/// `<asset-path>.ya-meta.json`.
+///
+/// The sidecar is the asset's identity and owner record: a stable 128-bit
+/// `uuid`, a schema `version`, an opaque `settings` object interpreted by the
+/// asset's importer, and the subasset / retired / remap bookkeeping used by the
+/// derived cache. It never stores the asset's own path -- the path is the lookup
+/// key, not part of identity.
 struct AssetMeta
 {
-    /// Asset type tag: "texture", "model", "shader", ...
-    std::string type;
+    static constexpr uint32_t kSchemaVersion = 1;
 
-    /// Type-specific properties stored as free-form JSON.
-    /// Examples for texture: { "colorSpace": "srgb", "generateMips": true, "filter": "linear" }
-    nlohmann::json properties;
+    struct Subasset
+    {
+        std::string id;
+        std::string name;
+        std::string type;
+        std::string path;
+    };
 
-    // ── Convenience accessors ───────────────────────────────────────────
+    struct RetiredSubasset
+    {
+        std::string id;
+        std::string reason;
+    };
 
-    YA_RESOURCE_CORE_API std::string getString(const std::string& key, const std::string& defaultValue = "") const;
-    YA_RESOURCE_CORE_API bool        getBool(const std::string& key, bool defaultValue = false) const;
-    YA_RESOURCE_CORE_API int         getInt(const std::string& key, int defaultValue = 0) const;
-    YA_RESOURCE_CORE_API float       getFloat(const std::string& key, float defaultValue = 0.0f) const;
+    struct Remap
+    {
+        AssetId from;
+        AssetId to;
+    };
 
-    // ── Properties hash (for composite cache key) ───────────────────────
+    std::string                  type;
+    uint32_t                     version = kSchemaVersion;
+    AssetId                      uuid;
+    nlohmann::json               settings = nlohmann::json::object();
+    std::vector<Subasset>        subassets;
+    std::vector<RetiredSubasset> retired;
+    std::vector<Remap>           remap;
 
-    /**
-     * @brief Compute a stable hash of `properties` so that two metas with
-     *        identical properties produce the same hash.
-     */
-    YA_RESOURCE_CORE_API size_t propertiesHash() const;
+    /// Stable hash of `settings` for a composite cache key.
+    YA_RESOURCE_CORE_API size_t settingsHash() const;
 
-    // ── Serialization ───────────────────────────────────────────────────
+    // ── Strict codec ──────────────────────────────────────────────────────
 
+    /// Parses the sidecar text (rejecting duplicate JSON keys) and validates
+    /// the owner schema. On failure `out` is left untouched and `error` says why.
+    [[nodiscard]] static YA_RESOURCE_CORE_API bool parse(std::string_view text, AssetMeta& out, std::string& error);
+
+    /// Validates an already-parsed document against the owner schema.
+    [[nodiscard]] static YA_RESOURCE_CORE_API bool decode(const nlohmann::json& document, AssetMeta& out,
+                                                          std::string& error);
+
+    [[nodiscard]] YA_RESOURCE_CORE_API nlohmann::json toJson() const;
+
+    // ── Disk I/O ──────────────────────────────────────────────────────────
+
+    /// Loads and validates the sidecar; returns a default-constructed meta on a
+    /// missing or invalid file (logged). Use `parse` directly when the error
+    /// needs to be surfaced.
     static YA_RESOURCE_CORE_API AssetMeta loadFromFile(const std::string& metaPath);
-    YA_RESOURCE_CORE_API void             saveToFile(const std::string& metaPath) const;
 
-    YA_RESOURCE_CORE_API nlohmann::json toJson() const;
-    static YA_RESOURCE_CORE_API AssetMeta fromJson(const nlohmann::json& j);
+    /// Writes the sidecar atomically (temp + read-back + rename). Logs on failure.
+    YA_RESOURCE_CORE_API void saveToFile(const std::string& metaPath) const;
 
-    // ── Path helpers ────────────────────────────────────────────────────
+    // ── Path helpers ──────────────────────────────────────────────────────
 
-    /** @brief Return `<assetPath>.ya-meta.json` */
     static YA_RESOURCE_CORE_API std::string metaPathFor(const std::string& assetPath);
+    static YA_RESOURCE_CORE_API bool        metaFileExists(const std::string& assetPath);
 
-    /** @brief Does the sidecar file exist on disk? */
-    static YA_RESOURCE_CORE_API bool metaFileExists(const std::string& assetPath);
-
-    // ── Defaults (when no sidecar is present) ───────────────────────────
-
-    static YA_RESOURCE_CORE_API AssetMeta defaultForTexture();
-    static YA_RESOURCE_CORE_API AssetMeta defaultForModel();
-
-    // ── Comparison ──────────────────────────────────────────────────────
+    // ── Comparison ────────────────────────────────────────────────────────
 
     YA_RESOURCE_CORE_API bool operator==(const AssetMeta& other) const;
-    bool operator!=(const AssetMeta& other) const { return !(*this == other); }
+    bool                     operator!=(const AssetMeta& other) const { return !(*this == other); }
 };
 
 } // namespace ya

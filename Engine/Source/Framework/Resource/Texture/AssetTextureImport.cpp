@@ -154,8 +154,8 @@ AssetManager::ResolvedTextureImportSettings AssetManager::resolveTextureImportSe
     settings.requestedFilepath = filepath;
 
     const AssetMeta& meta = getOrLoadMeta(filepath);
-    settings.colorSpace   = parseColorSpace(meta.getString("colorSpace", ""), codeHint);
-    settings.generateMips = meta.getBool("generateMips", true);
+    settings.colorSpace   = parseColorSpace(meta.settings.value("colorSpace", std::string{}), codeHint);
+    settings.generateMips = meta.settings.value("generateMips", true);
 
     std::string resolvedSourcePath = AssetManager::normalizeAssetPath(filepath);
     if (const auto companionKtx2 = findCompanionKtx2Path(resolvedSourcePath); !companionKtx2.empty()) {
@@ -163,7 +163,7 @@ AssetManager::ResolvedTextureImportSettings AssetManager::resolveTextureImportSe
     }
 
     settings.sourceInfo = inspectTextureSource(resolvedSourcePath);
-    settings.sourceKind = parseSourceKind(meta.getString("sourceKind", "auto"), settings.sourceInfo.detectedKind);
+    settings.sourceKind = parseSourceKind(meta.settings.value("sourceKind", std::string{"auto"}), settings.sourceInfo.detectedKind);
 
     if (isKtxPath(resolvedSourcePath)) {
         const bool ok = applyKtxResolvedSettings(resolvedSourcePath, settings) ||
@@ -182,13 +182,13 @@ AssetManager::ResolvedTextureImportSettings AssetManager::resolveTextureImportSe
         YA_CORE_WARN("Texture '{}' is forced to HDR by meta, but the detected source is not HDR-capable", filepath);
     }
 
-    settings.channelPolicy = parseChannelPolicy(meta.getString("channelPolicy", "force_rgba"));
+    settings.channelPolicy = parseChannelPolicy(meta.settings.value("channelPolicy", std::string{"force_rgba"}));
 
     settings.resolvedChannels = settings.channelPolicy == ETextureChannelPolicy::Preserve
                                   ? std::clamp(settings.sourceInfo.detectedChannels, 1u, 4u)
                                   : 4u;
 
-    settings.decodePrecision = parseDecodePrecision(meta.getString("decodePrecision", "auto"));
+    settings.decodePrecision = parseDecodePrecision(meta.settings.value("decodePrecision", std::string{"auto"}));
 
     if (settings.sourceKind == ETextureSourceKind::HDR) {
         if (settings.decodePrecision == ETextureDecodePrecision::Auto) {
@@ -223,7 +223,7 @@ AssetManager::ResolvedTextureImportSettings AssetManager::resolveTextureImportSe
         }
     }
 
-    const std::string preferredUploadFormat = toLowerCopy(meta.getString("preferredUploadFormat", "auto"));
+    const std::string preferredUploadFormat = toLowerCopy(meta.settings.value("preferredUploadFormat", std::string{"auto"}));
     if (!preferredUploadFormat.empty() && preferredUploadFormat != "auto") {
         const auto overrideFormat = parseTextureFormatOverride(preferredUploadFormat);
         if (!overrideFormat.has_value()) {
