@@ -36,34 +36,12 @@ void FileExplorer::initFromVFS()
     if (!vfs) return;
 
     for (const auto& [mountName, mount] : vfs->mountsInOrder()) {
-        const auto& root        = mount->root;
-        auto        contentPath = root / "Content";
-
-        if (std::filesystem::exists(contentPath)) {
-            _mountPoints.push_back({
-                .name     = mountName,
-                .path     = contentPath,
-                .isActive = false,
-            });
-        }
-        else {
-            _mountPoints.push_back({
-                .name     = mountName,
-                .path     = root,
-                .isActive = false,
-            });
-        }
+        _mountPoints.push_back({
+            .name     = mountName,
+            .path     = mount->root,
+            .isActive = false,
+        });
     }
-
-    std::ranges::sort(_mountPoints, [](const MountPoint& a, const MountPoint& b) {
-        if (a.name == "Engine") return true;
-        if (b.name == "Engine") return false;
-        if (a.name == "Content") return true;
-        if (b.name == "Content") return false;
-        if (a.name == "GameRoot") return true;
-        if (b.name == "GameRoot") return false;
-        return a.name < b.name;
-    });
 
     if (!_mountPoints.empty()) {
         switchToMountPoint(&_mountPoints[0]);

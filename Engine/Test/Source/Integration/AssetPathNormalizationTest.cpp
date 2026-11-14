@@ -37,7 +37,7 @@ class AssetPathNormalizationTest : public ::testing::Test
         ASSERT_NE(vfs, nullptr);
         // The same three mounts a project gets at bootstrap; the third-party tree is a
         // plain extra mount here so the test can prove the table picks the deepest root.
-        mountProjectRoots(*vfs, _gameRoot, _tempRoot / "Engine");
+        mountProjectMounts(*vfs, _gameRoot, _gameRoot / "Content", _tempRoot / "Engine");
         vfs->mount("ThirdParty", _tempRoot / "Engine" / "ThirdParty");
     }
 

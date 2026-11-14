@@ -38,7 +38,7 @@ std::string canonicalizeAssetPath(std::string path)
         if (vfs != nullptr) {
             const FSpellingResolution resolution = vfs->resolveSpelling(path);
             if (resolution.issue == ESpellingIssue::None) {
-                return resolution.canonical;
+                return resolution.path.toString();
             }
             if (resolution.issue == ESpellingIssue::Malformed) {
                 return resolution.corrected;
@@ -56,7 +56,7 @@ std::string canonicalizeAssetPath(std::string path)
     // knows about prefixes — this repository has no released format to stay compatible with.
     const std::string        mounted    = vfs->toVfsPath(path);
     const FSpellingResolution resolution = vfs->resolveSpelling(mounted);
-    return resolution.issue == ESpellingIssue::None ? resolution.canonical : mounted;
+    return resolution.issue == ESpellingIssue::None ? resolution.path.toString() : mounted;
 }
 
 // ============================================================================

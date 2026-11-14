@@ -60,7 +60,8 @@ ASSET_VERBS = ("where", "check")
 # engine ships with, plus the engine content a project may declare into. This list is
 # a convenience for the human entry point, not a rule the operations know: they take
 # one content root and derive the engine mounts from it (AssetOperations::FOptions).
-ASSET_CHECK_ROOTS = ("Example", "Engine/Content")
+ASSET_PROJECT_GLOB = "Example/*/*.yaproject"
+ASSET_ENGINE_CONTENT = "Engine/Content"
 
 
 def asset_args(parser: argparse.ArgumentParser) -> None:
@@ -70,9 +71,11 @@ def asset_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("operands", metavar="ARG", nargs="*",
                         help="where: <uuid|path>.",)
     parser.add_argument("--content-root", dest="content_root", metavar="DIR", default=None,
-                        help="Content root the declared spellings resolve through "
-                             "(default: every Example project plus Engine/Content for check, "
-                             "Content otherwise).")
+                        help="Content root the declared spellings resolve through.")
+    parser.add_argument("--project", dest="project", metavar="FILE", default=None,
+                        help="Project descriptor whose contentDir names the content root.")
+    parser.add_argument("--engine-root", dest="engine_root", metavar="DIR", default=None,
+                        help="Engine directory Engine content resolves through.")
     parser.add_argument("--build-arg", action="append", default=[], help="Extra argument forwarded to `xmake b`.")
 
 
@@ -88,16 +91,12 @@ def _asset_invoke(argv: list[str]) -> int:
     return launch.run([str(targets.artifact("ya-asset")), *argv], cwd=WORKSPACE_ROOT, env=env).returncode
 
 
-def _asset_check_roots() -> list[str]:
-    roots: list[str] = []
-    for name in ASSET_CHECK_ROOTS:
-        path = WORKSPACE_ROOT / name
-        if name == "Example":
-            roots += [str((project / "Content").relative_to(WORKSPACE_ROOT))
-                      for project in sorted(path.iterdir()) if (project / "Content").is_dir()]
-        elif path.is_dir():
-            roots.append(name)
-    return roots
+def _asset_projects() -> list[str]:
+    return [str(path.relative_to(WORKSPACE_ROOT)) for path in sorted(WORKSPACE_ROOT.glob(ASSET_PROJECT_GLOB))]
+
+
+def _asset_engine_root() -> str:
+    return str(WORKSPACE_ROOT / "Engine")
 
 
 def asset(args: argparse.Namespace) -> None:
@@ -106,17 +105,24 @@ def asset(args: argparse.Namespace) -> None:
     with lease.held("asset " + args.asset_command):
         service.build(["-q", *args.build_arg, "ya-asset"])
 
-    if args.asset_command != "check" or args.content_root:
-        # One root, as given: `--content-root` is the only place a project layout is
-        # known here, and the spellings inside stay the ones documents use.
-        root = args.content_root or "Content"
-        raise SystemExit(_asset_invoke([args.asset_command, *args.operands,
-                                        "--content-root", root]))
+    common = ["--engine-root", args.engine_root or _asset_engine_root()]
+    if args.asset_command != "check" or args.content_root or args.project:
+        command = [args.asset_command, *args.operands]
+        if args.project:
+            command += ["--project", args.project]
+        elif args.content_root:
+            command += ["--content-root", args.content_root]
+        else:
+            print("ya asset: --project or --content-root is required", file=sys.stderr)
+            raise SystemExit(2)
+        raise SystemExit(_asset_invoke([*command, *common]))
 
     failed = 0
-    for root in _asset_check_roots():
-        if _asset_invoke(["check", "--content-root", root]) != 0:
+    for project in _asset_projects():
+        if _asset_invoke(["check", "--project", project, *common]) != 0:
             failed += 1
+    if _asset_invoke(["check", "--content-root", ASSET_ENGINE_CONTENT, *common]) != 0:
+        failed += 1
     if failed:
         print(f"[asset] {failed} content root(s) reported errors", file=sys.stderr)
     raise SystemExit(1 if failed else 0)

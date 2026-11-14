@@ -5,6 +5,7 @@
 // ones. This file parses arguments, prints the report, and turns "any error"
 // into an exit code a script can gate on.
 
+#include "App/Module/ProjectDescriptor.h"
 #include "Resource/Core/Tooling/AssetOperations.h"
 
 #include <cxxopts.hpp>
@@ -109,7 +110,9 @@ int main(int argc, char** argv)
     cxxopts::Options options("ya asset", "Inspect and check project assets.");
     options.add_options()("content-root",
                           "Content root that declared spellings resolve against",
-                          cxxopts::value<std::string>()->default_value("Content"))
+                          cxxopts::value<std::string>())
+        ("project", "Project descriptor whose contentDir names the root", cxxopts::value<std::string>())
+        ("engine-root", "Engine directory engine assets resolve through", cxxopts::value<std::string>())
         ("command", "where | check", cxxopts::value<std::string>())
         ("args", "subcommand arguments", cxxopts::value<std::vector<std::string>>())("h,help", "print this help");
     options.parse_positional({"command", "args"});
@@ -130,7 +133,23 @@ int main(int argc, char** argv)
     }
 
     ya::AssetOperations::FOptions operationOptions;
-    operationOptions.contentRoot = parsed["content-root"].as<std::string>();
+    if (parsed.count("project") != 0) {
+        const ya::FProjectDescriptor descriptor =
+            ya::FProjectDescriptor::load(parsed["project"].as<std::string>());
+        operationOptions.contentRoot = descriptor.contentDir.string();
+        operationOptions.projectRoot = descriptor.sourcePath.parent_path().string();
+    }
+    else if (parsed.count("content-root") != 0) {
+        operationOptions.contentRoot = parsed["content-root"].as<std::string>();
+        operationOptions.projectRoot = operationOptions.contentRoot;
+    }
+    if (operationOptions.contentRoot.empty()) {
+        std::printf("ya asset: --project or --content-root is required\n");
+        return 2;
+    }
+    if (parsed.count("engine-root") != 0) {
+        operationOptions.engineRoot = parsed["engine-root"].as<std::string>();
+    }
     ya::AssetOperations operations(std::move(operationOptions));
 
     const std::string command = parsed["command"].as<std::string>();

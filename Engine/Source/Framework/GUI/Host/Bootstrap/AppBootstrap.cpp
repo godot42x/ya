@@ -48,7 +48,7 @@ void AppBootstrap::initializeVirtualFileSystem()
     auto* vfs = VirtualFileSystem::get();
     YA_CORE_ASSERT(vfs != nullptr, "VirtualFileSystem init failed");
     const auto workingRoot = std::filesystem::weakly_canonical(std::filesystem::current_path());
-    vfs->mount("Engine", workingRoot / "Engine");
+    vfs->mount(ya::kEngineMountName, workingRoot / "Engine");
     vfs->mount("ThirdParty", workingRoot / "Engine" / "ThirdParty");
 }
 

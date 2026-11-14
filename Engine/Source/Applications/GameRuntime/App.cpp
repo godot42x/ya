@@ -21,7 +21,6 @@
 #include "Core/System/VirtualFileSystem.h"
 #include "RHI/Core/PresentFrame.h"
 #include "RHI/NativeWindow.h"
-#include "Scene/Core/GameMounts.h"
 #include "Scene/Core/Scene.h"
 #include "Script/Lua/ScriptInstanceOps.h"
 #include "Core/Event.h"
@@ -34,8 +33,6 @@ namespace ya
 {
 namespace
 {
-inline const FName kGameRootMount = game::mounts::GameRoot;
-
 /// Resolve a module's runtime hooks. Modules that only implement the generic
 /// load lifecycle get a shared no-op instance, so call sites never null-check.
 IRuntimeModule* getRuntimeModule(IModule* module)
@@ -316,11 +313,11 @@ void App::applyProjectDescriptor(const FProjectDescriptor& descriptor)
         auto* vfs = VirtualFileSystem::get();
         YA_CORE_ASSERT(vfs != nullptr, "VirtualFileSystem must be initialized before project mounts");
         const auto projectRoot = std::filesystem::path(*_ci.projectRoot);
-        vfs->mount(kGameRootMount, projectRoot);
-        // The mount table is the VFS map itself, registered by the one function the
-        // asset tools call too: `Project://`, `ProjectContent://` and `Engine://`.
-        // A spelling resolves the same way in both places.
-        ya::mountProjectRoots(*vfs, projectRoot.string());
+        std::filesystem::path engineRoot;
+        if (const FMountPoint* engine = vfs->getMountPoint(kEngineMountName)) {
+            engineRoot = engine->root;
+        }
+        ya::mountProjectMounts(*vfs, projectRoot, descriptor.contentDir, engineRoot);
     }
 
     // Packed games own the Dock / taskbar icon. Editor keeps YA branding.

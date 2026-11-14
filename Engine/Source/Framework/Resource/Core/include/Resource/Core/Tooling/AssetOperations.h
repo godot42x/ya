@@ -96,7 +96,9 @@ class YA_RESOURCE_CORE_API AssetOperations
     {
         /// Content root to scan. Asset declarations are spelled relative
         /// to it: `Content/Textures/x.png` with this set to `<project>/Content`.
-        std::string contentRoot = "Content";
+        std::string contentRoot;
+        /// Project root the Project mount points at; the descriptor supplies it.
+        std::string projectRoot;
 
     /// The engine directory `Engine:` spells; empty takes
     /// `engineRootDirectory()` (the mount table then matches the runtime's).

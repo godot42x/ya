@@ -309,12 +309,12 @@ AssetRegistry::FDeclaredSpelling AssetRegistry::resolveDeclaredSpelling(const st
         resolved.correctedSpelling = report.corrected;
         return resolved;
     }
-    resolved.canonicalSpelling = report.canonical;
+    resolved.canonicalSpelling = report.path.toString();
 
     // The mount table owns the spelling -> file step; this registry only owns
     // file -> uuid. The translated path is keyed the way the scan keyed it.
     namespace fs = std::filesystem;
-    const fs::path translated = _mountTable->translatePath(resolved.canonicalSpelling);
+    const fs::path translated = _mountTable->translatePath(report.path);
     if (translated.empty()) {
         return resolved;
     }

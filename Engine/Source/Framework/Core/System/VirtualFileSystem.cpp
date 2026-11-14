@@ -50,24 +50,24 @@ bool isWithin(const std::filesystem::path& root, const std::filesystem::path& ca
 {
     const std::filesystem::path relative = candidate.lexically_relative(root);
     if (relative.empty()) {
-        return false;
+        return candidate == root;
     }
     const auto first = relative.begin();
     return first == relative.end() || *first != "..";
 }
 
-// The canonical spelling is the deepest mount that contains the file, and `order`
-// breaks a tie between roots of the same length: `Project://Content/x` is stored as
-// `ProjectContent://x`, because that is the root the file actually lives under.
-// The canonical spelling is the deepest mount that contains the file, and `order`
-// breaks a tie between roots of the same length: `Project://Content/x` is stored as
-// `ProjectContent://x`, because that is the root the file actually lives under.
-std::string deepestSpelling(const VirtualFileSystem& vfs, const std::filesystem::path& resolved)
+std::filesystem::path canonicalRoot(const std::filesystem::path& path)
+{
+    std::error_code ec;
+    const std::filesystem::path canonical = std::filesystem::weakly_canonical(path, ec);
+    return absoluteNormalized(ec ? path : canonical);
+}
+
+std::string deepestSpellingPath(const VirtualFileSystem& vfs, const std::filesystem::path& resolved)
 {
     std::string deepest;
     std::size_t deepestLength = 0;
     int32_t     deepestOrder  = 0;
-    std::filesystem::path deepestRoot;
     for (const auto& [name, mount] : vfs.mountsInOrder()) {
         if (!isWithin(mount->root, resolved)) {
             continue;
@@ -83,66 +83,40 @@ std::string deepestSpelling(const VirtualFileSystem& vfs, const std::filesystem:
         if (relative.empty()) {
             continue;
         }
-        const std::string relativeText = relative.generic_string();
         deepest.clear();
-        deepest.reserve(name.toString().size() + 3 + relativeText.size());
-        deepest.append(name.toString()).append("://").append(relativeText);
-        deepestRoot   = mount->root;
+        deepest.append(name.toString()).append("://").append(relative.generic_string());
         deepestLength = rootLength;
         deepestOrder  = mount->order;
     }
     return deepest;
 }
 
-// The engine directory a project reads `Engine://` through: the mount wins when a
-// bootstrap already registered one, otherwise the working tree is the workspace.
-// The engine directory a project reads `Engine://` through: the mount wins when a
-// bootstrap already registered one, otherwise the working tree is the workspace.
-std::filesystem::path engineRootDirectory()
-{
-    if (const VirtualFileSystem* vfs = VirtualFileSystem::get()) {
-        if (const ya::FMountPoint* mounted = vfs->getMountPoint(ya::kEngineMountName)) {
-            return mounted->root;
-        }
-    }
-    std::error_code ec;
-    const std::filesystem::path fromWorking = std::filesystem::current_path(ec) / "Engine";
-    if (ec || !std::filesystem::is_directory(fromWorking, ec) || ec) {
-        return {};
-    }
-    return fromWorking;
-}
-
 } // namespace
 
-std::vector<std::filesystem::path> ya::mountProjectRoots(VirtualFileSystem& vfs,
-                                                        const std::filesystem::path& projectRoot,
-                                                        const std::filesystem::path& engineRoot)
+std::vector<std::filesystem::path> ya::mountProjectMounts(VirtualFileSystem& vfs,
+                                                         const std::filesystem::path& projectRoot,
+                                                         const std::filesystem::path& contentRoot,
+                                                         const std::filesystem::path& engineRoot)
 {
     std::vector<std::filesystem::path> roots;
     if (projectRoot.empty()) {
         return roots;
     }
 
-    // Canonical disk paths go in and come back: the scan keys files by their physical form,
-    // and a symlinked temp root must not produce two keys for one file.
-    std::error_code ec;
-    const std::filesystem::path project = absoluteNormalized(std::filesystem::weakly_canonical(projectRoot, ec));
+    const std::filesystem::path project = canonicalRoot(projectRoot);
     vfs.mount(ya::kProjectMountName, project, 1);
 
-    const std::filesystem::path content = absoluteNormalized(std::filesystem::weakly_canonical(project / "Content", ec));
-    if (std::filesystem::is_directory(content, ec) && !ec) {
+    const std::filesystem::path content = contentRoot.empty() ? std::filesystem::path{} : canonicalRoot(contentRoot);
+    if (!content.empty() && std::filesystem::is_directory(content)) {
         vfs.mount(ya::kProjectContentMountName, content, 0);
         roots.push_back(content);
     }
     else {
-        // No content directory yet: the project root is what a scan can read.
         roots.push_back(project);
     }
 
-    const std::filesystem::path engine = engineRoot.empty() ? engineRootDirectory()
-                                                           : absoluteNormalized(std::filesystem::weakly_canonical(engineRoot, ec));
-    if (!engine.empty() && !isWithin(engine, roots.front())) {
+    const std::filesystem::path engine = engineRoot.empty() ? std::filesystem::path{} : canonicalRoot(engineRoot);
+    if (!engine.empty() && std::filesystem::is_directory(engine) && !isWithin(engine, roots.front())) {
         vfs.mount(ya::kEngineMountName, engine, 2, true);
         roots.push_back(engine);
     }
@@ -151,87 +125,83 @@ std::vector<std::filesystem::path> ya::mountProjectRoots(VirtualFileSystem& vfs,
 
 ya::FSpellingResolution VirtualFileSystem::resolveSpelling(std::string_view spelling) const
 {
-    ya::FSpellingResolution resolution;
-
-    const auto separator = spelling.find(':');
-    if (separator == std::string_view::npos) {
-        resolution.issue = ya::ESpellingIssue::MissingMount;
+    const ya::FPathParseResult parsed = ya::FPath::parse(spelling);
+    ya::FSpellingResolution    resolution;
+    resolution.issue     = parsed.issue;
+    resolution.corrected = parsed.corrected;
+    if (parsed.issue != ya::EPathIssue::None) {
         return resolution;
     }
 
-    // A disk path is not a declared spelling: `C:/Work/x.png` would otherwise read as mount
-    // `C` with an unreadable tail and get a "write C://Work/x.png" suggestion.
-    const bool isDiskPath = separator == 1 && std::isalpha(static_cast<unsigned char>(spelling[0])) != 0 &&
-                            spelling.size() > 2 && (spelling[2] == '/' || spelling[2] == '\\');
-    if (isDiskPath) {
-        resolution.issue = ya::ESpellingIssue::MissingMount;
-        return resolution;
-    }
-
-    const std::string_view name = spelling.substr(0, separator);
-    const std::string_view tail = spelling.substr(separator + 1);
-    if (!tail.starts_with("//")) {
-        const std::size_t first = tail.find_first_not_of("/\\");
-        const std::string_view rest = first == std::string_view::npos ? std::string_view{} : tail.substr(first);
-        resolution.issue = ya::ESpellingIssue::Malformed;
-        resolution.corrected.reserve(name.size() + 3 + rest.size());
-        resolution.corrected.append(name).append("://").append(rest);
-        return resolution;
-    }
-
-    const ya::FMountPoint* mount = getMountPoint(name);
+    const ya::FMountPoint* mount = getMountPoint(parsed.path.mount);
     if (mount == nullptr) {
-        resolution.issue = ya::ESpellingIssue::MissingMount;
+        resolution.issue = ya::EPathIssue::MissingMount;
         return resolution;
     }
 
-    const std::filesystem::path resolved = (mount->root / std::filesystem::path(tail.substr(2))).lexically_normal();
+    if (parsed.path.relative.empty()) {
+        resolution.path = parsed.path;
+        return resolution;
+    }
+
+    const std::filesystem::path resolved = (mount->root / parsed.path.relative).lexically_normal();
     if (!isWithin(mount->root, resolved)) {
-        resolution.issue = ya::ESpellingIssue::OutsideMount;
+        resolution.issue = ya::EPathIssue::OutsideMount;
         return resolution;
     }
 
-    const std::string canonical = deepestSpelling(*this, resolved);
+    const std::string canonical = deepestSpellingPath(*this, resolved);
     if (canonical.empty()) {
-        // The tail normalised outside every root: an empty mount here would let a caller
-        // treat the read as a success.
-        resolution.issue = ya::ESpellingIssue::OutsideMount;
+        resolution.issue = ya::EPathIssue::OutsideMount;
         return resolution;
     }
 
-    resolution.mount     = ya::FName(name);
-    resolution.relative  = resolved.lexically_relative(mount->root).generic_string();
-    resolution.canonical = canonical;
+    const ya::FPathParseResult canonicalPath = ya::FPath::parse(canonical);
+    if (canonicalPath.issue != ya::EPathIssue::None) {
+        resolution.issue = canonicalPath.issue;
+        return resolution;
+    }
+    resolution.path = canonicalPath.path;
     return resolution;
+}
+
+std::filesystem::path VirtualFileSystem::translatePath(const ya::FPath& virtualPath) const
+{
+    if (virtualPath.empty()) {
+        return {};
+    }
+    const ya::FMountPoint* mount = getMountPoint(virtualPath.mount);
+    if (mount == nullptr) {
+        return {};
+    }
+    const std::filesystem::path candidate = (mount->root / virtualPath.relative).lexically_normal();
+    return isWithin(mount->root, candidate) ? candidate : std::filesystem::path{};
 }
 
 std::filesystem::path VirtualFileSystem::translatePath(std::string_view virtualPath) const
 {
-    // The common case needs no copy: normalise backslashes only when one is present.
-    std::string      storage;
-    std::string_view normalizedPath = virtualPath;
-    if (virtualPath.find('\\') != std::string_view::npos) {
-        storage.assign(virtualPath);
-        std::replace(storage.begin(), storage.end(), '\\', '/');
-        normalizedPath = storage;
-    }
-
-    const stdpath inputPath(normalizedPath);
+    // Boundary: an absolute disk path is already a file, not a spelling.
+    std::string normalizedPath(virtualPath);
+    std::replace(normalizedPath.begin(), normalizedPath.end(), '\\', '/');
+    const std::filesystem::path inputPath(normalizedPath);
     if (inputPath.is_absolute()) {
         return inputPath.lexically_normal();
     }
-
-    if (const auto [mountName, physicalPath] = splitMountedPath(normalizedPath); mountName.isValid()) {
-        if (const ya::FMountPoint* mount = getMountPoint(mountName)) {
-            // A spelling only reads inside its own root: `ProjectContent://../x` would
-            // otherwise leave the project. Outside means "no such file", not an escape.
-            const stdpath candidate = (mount->root / physicalPath).lexically_normal();
-            return isWithin(mount->root, candidate) ? candidate : stdpath{};
+    const ya::FPathParseResult parsed = ya::FPath::parse(virtualPath);
+    if (parsed.issue == ya::EPathIssue::None) {
+        return translatePath(parsed.path);
+    }
+    if (parsed.issue != ya::EPathIssue::MissingMount) {
+        return {};
+    }
+    // A legacy relative path is still a boundary value; reject climbs here too.
+    for (const std::filesystem::path& part : inputPath) {
+        if (part == "..") {
+            return {};
         }
     }
-
-    const stdpath candidate = (workingRoot / stdpath(normalizedPath)).lexically_normal();
-    return isWithin(workingRoot, candidate) ? candidate : stdpath{};
+    const std::filesystem::path candidate = (workingRoot / inputPath).lexically_normal();
+    return isWithin(workingRoot, candidate) ? candidate : std::filesystem::path{};
 }
 
 std::string VirtualFileSystem::toVfsPath(std::string_view path) const
@@ -239,83 +209,101 @@ std::string VirtualFileSystem::toVfsPath(std::string_view path) const
     if (path.empty()) {
         return {};
     }
-
-    std::string      storage;
-    std::string_view normalized = path;
-    if (path.find('\\') != std::string_view::npos) {
-        storage.assign(path);
-        std::replace(storage.begin(), storage.end(), '\\', '/');
-        normalized = storage;
-    }
-
+    std::string normalized(path);
+    std::replace(normalized.begin(), normalized.end(), '\\', '/');
     const std::filesystem::path inputPath(normalized);
     if (!inputPath.is_absolute()) {
-        return std::string(normalized);
+        return normalized;
     }
 
-    // `absolute()` depends on the caller, not on a mount: compute it once, outside the loop.
     std::error_code ec;
     const std::filesystem::path absoluteInput = std::filesystem::absolute(inputPath, ec).lexically_normal();
     if (ec) {
-        return std::string(normalized);
+        return normalized;
     }
-
-    const ya::FMountPoint* bestMount     = nullptr;
-    std::string            bestName;
-    std::string            bestRelative;
-    std::size_t            bestLength = 0;
-    int32_t                bestOrder  = 0;
-    for (const auto& [name, mount] : mountsInOrder()) {
-        if (!isWithin(mount->root, absoluteInput)) {
-            continue;
-        }
-        const std::size_t rootLength = mount->root.native().size();
-        if (bestMount != nullptr) {
-            if (rootLength < bestLength || (rootLength == bestLength && mount->order >= bestOrder)) {
-                continue;
-            }
-        }
-        const std::filesystem::path relative = absoluteInput.lexically_relative(mount->root);
-        if (relative.empty()) {
-            continue;
-        }
-        bestMount    = mount;
-        bestName     = name.toString();
-        bestRelative = relative.generic_string();
-        bestLength   = rootLength;
-        bestOrder    = mount->order;
-    }
-    if (bestMount == nullptr) {
-        return std::string(normalized);
-    }
-
-    std::string result;
-    result.reserve(bestName.size() + 3 + bestRelative.size());
-    result.append(bestName).append("://").append(bestRelative);
-    return result;
+    const std::string spelling = deepestSpellingPath(*this, absoluteInput);
+    return spelling.empty() ? normalized : spelling;
 }
-std::vector<uint8_t> VirtualFileSystem::loadFileToMemory(std::string_view filepath) const
+
+std::vector<uint8_t> VirtualFileSystem::loadFileToMemory(const ya::FPath& filepath) const
 {
-    std::string fullPath = translatePath(filepath).string();
-    auto        ret      = ut::file::read_all(fullPath);
+    const std::filesystem::path fullPath = translatePath(filepath).string();
+    auto                        ret      = ut::file::read_all(fullPath);
     if (!ret) {
-        YA_CORE_ERROR("Failed to read file: {}", fullPath);
+        YA_CORE_ERROR("Failed to read file: {}", fullPath.string());
         return {};
     }
     std::string& data = ret.value();
     return std::vector<uint8_t>(data.begin(), data.end());
 }
 
-
-bool VirtualFileSystem::readFileToString(std::string_view filepath, std::string &output) const
+bool VirtualFileSystem::readFileToString(const ya::FPath& filepath, std::string& output) const
 {
-    std::filesystem::path fullPath = translatePath(filepath);
-
-    auto opt = ut::file::read_all(fullPath);
+    const std::filesystem::path fullPath = translatePath(filepath);
+    auto                        opt      = ut::file::read_all(fullPath);
     if (!opt) {
         YA_CORE_ERROR("Failed to read file: {}", std::filesystem::absolute(fullPath).string());
         return false;
     }
     output = *opt;
     return true;
+}
+
+std::vector<uint8_t> VirtualFileSystem::loadFileToMemory(std::string_view filepath) const
+{
+    const ya::FPathParseResult parsed = ya::FPath::parse(filepath);
+    if (parsed.issue == ya::EPathIssue::None) {
+        return loadFileToMemory(parsed.path);
+    }
+    const std::filesystem::path fullPath = translatePath(filepath);
+    auto                        ret      = ut::file::read_all(fullPath.string());
+    if (!ret) {
+        YA_CORE_ERROR("Failed to read file: {}", fullPath.string());
+        return {};
+    }
+    return std::vector<uint8_t>(ret.value().begin(), ret.value().end());
+}
+
+bool VirtualFileSystem::readFileToString(std::string_view filepath, std::string& output) const
+{
+    const ya::FPathParseResult parsed = ya::FPath::parse(filepath);
+    if (parsed.issue == ya::EPathIssue::None) {
+        return readFileToString(parsed.path, output);
+    }
+    const std::filesystem::path fullPath = translatePath(filepath);
+    auto                        opt      = ut::file::read_all(fullPath);
+    if (!opt) {
+        YA_CORE_ERROR("Failed to read file: {}", std::filesystem::absolute(fullPath).string());
+        return false;
+    }
+    output = *opt;
+    return true;
+}
+
+bool VirtualFileSystem::isFileExists(const std::string& filepath) const
+{
+    return std::filesystem::exists(translatePath(filepath));
+}
+
+bool VirtualFileSystem::isDirectoryExists(const std::string& filepath) const
+{
+    return std::filesystem::is_directory(translatePath(filepath));
+}
+
+void VirtualFileSystem::saveToFile(std::string_view filepath, const std::string& data) const
+{
+    const std::filesystem::path fp = translatePath(filepath);
+    if (std::filesystem::is_directory(fp.parent_path()) == false) {
+        std::filesystem::create_directories(fp.parent_path());
+    }
+    if (std::filesystem::exists(fp)) {
+        std::filesystem::remove(fp);
+    }
+    std::ofstream file(fp.c_str(), std::ios::binary);
+    if (!file.is_open()) {
+        YA_CORE_ERROR("VirtualFileSystem::saveToFile - Failed to open file for writing: {}", filepath);
+        return;
+    }
+    file.write(data.data(), data.size());
+    file.close();
 }

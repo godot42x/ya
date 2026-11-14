@@ -55,7 +55,7 @@ class VirtualFileSystemMountsTest : public ::testing::Test
 TEST_F(VirtualFileSystemMountsTest, MountProjectRootsRegistersThreeMounts)
 {
     VirtualFileSystem                    vfs;
-    const std::vector<fs::path> roots = mountProjectRoots(vfs, _project, _engine);
+    const std::vector<fs::path> roots = mountProjectMounts(vfs, _project, _project / "Content", _engine);
 
     ASSERT_EQ(roots.size(), 2u);
     EXPECT_EQ(roots.front(), fs::weakly_canonical(_project / "Content"));
@@ -83,33 +83,33 @@ TEST_F(VirtualFileSystemMountsTest, MountProjectRootsRegistersThreeMounts)
 TEST_F(VirtualFileSystemMountsTest, DeepestMountIsTheCanonicalSpelling)
 {
     VirtualFileSystem vfs;
-    mountProjectRoots(vfs, _project, _engine);
+    mountProjectMounts(vfs, _project, _project / "Content", _engine);
 
     // Both spellings name the same file; the index only ever stores the deepest one.
     const FSpellingResolution throughProject = vfs.resolveSpelling("Project://Content/Textures/a.png");
     const FSpellingResolution direct         = vfs.resolveSpelling("ProjectContent://Textures/a.png");
     ASSERT_EQ(throughProject.issue, ESpellingIssue::None);
     ASSERT_EQ(direct.issue, ESpellingIssue::None);
-    EXPECT_EQ(throughProject.canonical, "ProjectContent://Textures/a.png");
-    EXPECT_EQ(direct.canonical, throughProject.canonical);
+    EXPECT_EQ(throughProject.path.toString(), "ProjectContent://Textures/a.png");
+    EXPECT_EQ(direct.path.toString(), throughProject.path.toString());
 }
 
 TEST_F(VirtualFileSystemMountsTest, EngineSpellingTranslatesToTheEngineFile)
 {
     VirtualFileSystem vfs;
-    mountProjectRoots(vfs, _project, _engine);
+    mountProjectMounts(vfs, _project, _project / "Content", _engine);
 
     const FSpellingResolution resolved = vfs.resolveSpelling("Engine://Content/Misc/monkey.bin");
     ASSERT_EQ(resolved.issue, ESpellingIssue::None);
-    EXPECT_EQ(resolved.canonical, "Engine://Content/Misc/monkey.bin");
-    EXPECT_EQ(fs::weakly_canonical(vfs.translatePath(resolved.canonical)),
+    EXPECT_EQ(resolved.path.toString(), "Engine://Content/Misc/monkey.bin");
+    EXPECT_EQ(fs::weakly_canonical(vfs.translatePath(resolved.path)),
               fs::weakly_canonical(_engine / "Content" / "Misc" / "monkey.bin"));
 }
 
 TEST_F(VirtualFileSystemMountsTest, MalformedSpellingReportsTheReadableForm)
 {
     VirtualFileSystem vfs;
-    mountProjectRoots(vfs, _project, _engine);
+    mountProjectMounts(vfs, _project, _project / "Content", _engine);
 
     // One spelling only: `Mount:/x` sends a reader to the filesystem root, and
     // `Mount:x` names a file called `Mount:x`. Both report the form that works.
@@ -117,26 +117,26 @@ TEST_F(VirtualFileSystemMountsTest, MalformedSpellingReportsTheReadableForm)
         const FSpellingResolution resolved = vfs.resolveSpelling(spelling);
         ASSERT_EQ(resolved.issue, ESpellingIssue::Malformed) << spelling;
         EXPECT_EQ(resolved.corrected, "Engine://Content/Misc/monkey.bin") << spelling;
-        EXPECT_TRUE(resolved.canonical.empty()) << spelling;
+        EXPECT_TRUE(resolved.path.toString().empty()) << spelling;
     }
 }
 
 TEST_F(VirtualFileSystemMountsTest, SpellingThatClimbsOutOfItsRootIsAnError)
 {
     VirtualFileSystem vfs;
-    mountProjectRoots(vfs, _project, _engine);
+    mountProjectMounts(vfs, _project, _project / "Content", _engine);
 
     // Two levels up from the content root lands above the project: no mount contains it, so
     // the read fails instead of answering `None` with an empty mount.
     const FSpellingResolution resolved = vfs.resolveSpelling("ProjectContent://../..");
     EXPECT_EQ(resolved.issue, ESpellingIssue::OutsideMount);
-    EXPECT_TRUE(resolved.canonical.empty());
+    EXPECT_TRUE(resolved.path.toString().empty());
 }
 
 TEST_F(VirtualFileSystemMountsTest, DiskPathIsNotASpelling)
 {
     VirtualFileSystem vfs;
-    mountProjectRoots(vfs, _project, _engine);
+    mountProjectMounts(vfs, _project, _project / "Content", _engine);
 
     // `C:/Work/x.png` is a path, so the answer is "no mount", not a suggestion to write
     // `C://Work/x.png`; disk paths belong to `toVfsPath`.
@@ -148,12 +148,12 @@ TEST_F(VirtualFileSystemMountsTest, DiskPathIsNotASpelling)
 TEST_F(VirtualFileSystemMountsTest, SpellingWithoutAKnownMountHasNoDefault)
 {
     VirtualFileSystem vfs;
-    mountProjectRoots(vfs, _project, _engine);
+    mountProjectMounts(vfs, _project, _project / "Content", _engine);
 
     for (const std::string spelling : {std::string("Content://Textures/a.png"), std::string("Textures/a.png")}) {
         const FSpellingResolution resolved = vfs.resolveSpelling(spelling);
         EXPECT_EQ(resolved.issue, ESpellingIssue::MissingMount) << spelling;
-        EXPECT_TRUE(resolved.canonical.empty()) << spelling;
+        EXPECT_TRUE(resolved.path.toString().empty()) << spelling;
     }
 
     VirtualFileSystem empty;
@@ -167,7 +167,7 @@ TEST_F(VirtualFileSystemMountsTest, ContentInsideTheEngineTreeRegistersOneMount)
     fs::create_directories(engineProject / "Content", ec);
 
     VirtualFileSystem           vfs;
-    const std::vector<fs::path> roots = mountProjectRoots(vfs, engineProject, _engine);
+    const std::vector<fs::path> roots = mountProjectMounts(vfs, engineProject, engineProject / "Content", _engine);
 
     // The file would otherwise have two mounts to be found through, so the engine
     // mount is the one that gives way.
@@ -181,7 +181,7 @@ TEST_F(VirtualFileSystemMountsTest, TranslatePathRefusesToLeaveTheRoot)
     writeFile(_engine / "Content" / "Misc" / "monkey.bin", "monkey");
 
     VirtualFileSystem vfs;
-    mountProjectRoots(vfs, _project, _engine);
+    mountProjectMounts(vfs, _project, _project / "Content", _engine);
 
     // Every one of these climbs out of its mount root. A read must answer "no such file"
     // instead of handing back a path above the root — the escape matrix for the reader.
@@ -201,7 +201,7 @@ TEST_F(VirtualFileSystemMountsTest, PhysicalPathRoundTripsThroughTheMountSpellin
     writeFile(_engine / "Content" / "Misc" / "monkey.bin", "monkey");
 
     VirtualFileSystem vfs;
-    mountProjectRoots(vfs, _project, _engine);
+    mountProjectMounts(vfs, _project, _project / "Content", _engine);
 
     const fs::path    file     = fs::weakly_canonical(_engine / "Content" / "Misc" / "monkey.bin");
     const std::string spelling = vfs.toVfsPath(file.generic_string());

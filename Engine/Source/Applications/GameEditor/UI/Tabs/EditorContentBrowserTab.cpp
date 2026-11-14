@@ -118,7 +118,7 @@ void EditorContentBrowserTab::construct()
         if (!layer) {
             return;
         }
-        std::string directory = "ProjectContent://UI";
+        std::string directory = projectContentSpelling("UI");
         if (VirtualFileSystem* vfs = VirtualFileSystem::get()) {
             const std::string mapped = vfs->toVfsPath(_explorer->getCurrentDirectory().generic_string());
             if (!mapped.empty()) {
@@ -138,7 +138,7 @@ void EditorContentBrowserTab::construct()
         if (!layer) {
             return;
         }
-        std::string directory = "ProjectContent://UI";
+        std::string directory = projectContentSpelling("UI");
         if (VirtualFileSystem* vfs = VirtualFileSystem::get()) {
             const std::string mapped = vfs->toVfsPath(_explorer->getCurrentDirectory().generic_string());
             if (!mapped.empty()) {

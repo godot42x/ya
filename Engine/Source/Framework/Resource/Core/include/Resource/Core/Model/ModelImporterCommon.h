@@ -76,12 +76,6 @@ inline bool isMountedAssetPath(std::string_view path)
     return path.find("://") != std::string_view::npos;
 }
 
-inline bool isProjectRelativeAssetPath(std::string_view path)
-{
-    return path == "Content" || path.starts_with("Content/") ||
-           path == "Engine" || path.starts_with("Engine/");
-}
-
 inline CoordinateSystem inferCoordSystemFromExtensionHeuristic(const std::string& filepath)
 {
     const std::string extension = getNormalizedModelExtension(filepath);
@@ -108,7 +102,7 @@ inline std::string resolveImportedAssetPath(std::string_view directory, std::str
         return canonicalizeAssetPath(sourcePath.generic_string());
     }
 
-    if (isMountedAssetPath(normalizedRawPath) || isProjectRelativeAssetPath(normalizedRawPath)) {
+    if (isMountedAssetPath(normalizedRawPath)) {
         return canonicalizeAssetPath(normalizedRawPath);
     }
 

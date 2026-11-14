@@ -178,7 +178,7 @@ namespace
 std::string joinVfsPath(std::string directory, const std::string& file)
 {
     if (directory.empty()) {
-        directory = "ProjectContent://UI";
+        directory = projectContentSpelling("UI");
     }
     if (directory.back() != '/') {
         directory.push_back('/');
@@ -267,7 +267,7 @@ void EditorLayer::requestName(FEditorNamePrompt request)
 
 void EditorLayer::createAndMountGameUI()
 {
-    const std::string directory = "ProjectContent://UI";
+    const std::string directory = projectContentSpelling("UI");
     requestName({
         .title   = "New Game UI",
         .label   = "Name",

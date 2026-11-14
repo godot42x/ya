@@ -664,8 +664,8 @@ void App::onInit(const AppDesc& ci)
 
 void App::onPostInit()
 {
-    const char* faceTexturePath = "Engine://Content/TestTextures/face.png";
-    const char* uv1TexturePath  = "Engine://Content/TestTextures/uv1.png";
+    const std::string faceTexturePath = engineContentSpelling("TestTextures/face.png");
+    const std::string uv1TexturePath  = engineContentSpelling("TestTextures/uv1.png");
 
     ya::AssetManager::get()->loadTextureSync("face", faceTexturePath);
     ya::AssetManager::get()->loadTextureSync("uv1", uv1TexturePath);

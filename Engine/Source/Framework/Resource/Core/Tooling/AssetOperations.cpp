@@ -161,24 +161,6 @@ FAssetFinding makeFinding(EAssetFindingSeverity severity,
     return finding;
 }
 
-// A content tree has a Content path component. Engine source, shaders, tools
-// and tests do not: they may contain .lua (build scripts) or JSON that happens
-// to match a producer suffix, but they are not authored content. This is the one
-// guard that keeps a build script from becoming an asset edge when the caller
-// points a content-root scan too high up the tree.
-bool isContentTree(const std::string& root)
-{
-    std::error_code             ec;
-    const fs::path              absolute = fs::absolute(root, ec).lexically_normal();
-    const fs::path              path     = ec ? fs::path(root) : absolute;
-    for (const fs::path& part : path) {
-        if (part == "Content") {
-            return true;
-        }
-    }
-    return false;
-}
-
 // Files the producer registry covers that are not assets yet. An owner that is an
 // asset is already nominated by the registry scan, so this only adds documents.
 // No suffix list lives here: the producer registry answers "can this refer" and
@@ -253,27 +235,23 @@ FMounts mountContent(const AssetOperations::FOptions& options)
 {
     FMounts        mounts;
     const fs::path contentRoot = fs::path(options.contentRoot);
-    const fs::path projectRoot =
-        contentRoot.filename() == "Content" ? contentRoot.parent_path() : contentRoot;
-    const std::vector<fs::path> registered =
-        ya::mountProjectRoots(mounts.vfs, projectRoot, options.engineRoot);
-    std::error_code ec;
+    const fs::path projectRoot = options.projectRoot.empty() ? contentRoot : fs::path(options.projectRoot);
+    ya::mountProjectMounts(mounts.vfs, projectRoot, contentRoot, options.engineRoot);
 
-    // The scan roots are CONTENT roots, not every VFS mount. The project and
+    // The scan roots are content roots, not every VFS mount. The project and
     // engine mounts are for spelling resolution; scanning the whole project or
     // engine tree would hand xmake/test files to the .lua producer and turn
-    // build scripts into asset edges (the false positives this command exists
-    // to avoid). Engine content is included explicitly when it is a real root.
+    // build scripts into asset edges.
+    mounts.roots.clear();
+    std::error_code ec;
     const fs::path absoluteContent = fs::absolute(contentRoot, ec).lexically_normal();
-    ec.clear();
     if (fs::is_directory(absoluteContent, ec) && !ec) {
         mounts.roots.push_back(absoluteContent.string());
     }
     if (const FMountPoint* engineMount = mounts.vfs.getMountPoint(ya::kEngineMountName)) {
         const fs::path engineContent = (engineMount->root / "Content").lexically_normal();
         std::error_code contentEc;
-        if (fs::is_directory(engineContent, contentEc) && !contentEc &&
-            engineContent != absoluteContent) {
+        if (fs::is_directory(engineContent, contentEc) && !contentEc && engineContent != absoluteContent) {
             mounts.roots.push_back(engineContent.string());
         }
     }
@@ -292,9 +270,7 @@ void scanContent(const FMounts& mounts, FScanned& out)
     out.registry.scanRoots(mounts.roots);
     std::vector<std::string> owners;
     for (const std::string& root : mounts.roots) {
-        if (isContentTree(root)) {
-            collectUnclaimedOwners(root, out.registry, owners);
-        }
+        collectUnclaimedOwners(root, out.registry, owners);
     }
     out.report      = scanRegisteredAssetDependencies(out.registry, out.index, owners);
     out.assetCount  = out.registry.recordCount();

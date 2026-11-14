@@ -2,6 +2,7 @@
 
 #include "Core/Api.h"
 #include "Core/FName.h"
+#include "Core/System/Path.h"
 #include "Core/System/System.h"
 
 #include "Core/Delegate.h"
@@ -35,40 +36,24 @@ struct FMountPoint
     bool                  readOnly = false;
 };
 
-/// Why a declared spelling could not be read. `None` means it is readable.
-enum class ESpellingIssue : uint8_t
-{
-    None = 0,
-    MissingMount,   // no mount name, or a disk path instead of a spelling
-    Malformed,      // a mount name with an unreadable form; `corrected` says how to write it
-    OutsideMount,   // a readable form that climbs out of every mount root
-};
-
 /// One spelling resolved against the mount table.
-/// `canonical` is the deepest spelling for the file, so an index only ever stores that.
 struct FSpellingResolution
 {
-    ESpellingIssue issue = ESpellingIssue::None;
-    FName          mount;
-    std::string    relative;  // mount-relative tail, no leading slash
-    std::string    canonical; // `<mount>://<relative>`, empty when issue != None
-    std::string    corrected; // the readable form, set when issue == Malformed
+    EPathIssue issue = EPathIssue::None;
+    FPath      path;
+    std::string corrected; // the readable form, set when issue == Malformed
 };
 
-// The three mounts a project reads through. They are names, not a table: the table
-// lives in the VFS, and `mountProjectRoots` is the only place that fills it for a project.
-inline constexpr std::string_view kProjectMountName        = "Project";
-inline constexpr std::string_view kProjectContentMountName = "ProjectContent";
-inline constexpr std::string_view kEngineMountName         = "Engine";
+using ESpellingIssue = EPathIssue;
 
-/// Register the mounts a project reads through: `Project://` the project root,
-/// `ProjectContent://` its content directory, `Engine://` the engine tree (read-only).
-/// Returns the roots a scan should walk, the content root first. The engine tree is
-/// skipped when the content root already lives inside it, so one file never gets two
-/// mounts to be found through.
-YA_CORE_API std::vector<std::filesystem::path> mountProjectRoots(VirtualFileSystem& vfs,
-                                                          const std::filesystem::path& projectRoot,
-                                                          const std::filesystem::path& engineRoot = {});
+/// Register the mounts a project reads through: Project the project root,
+/// ProjectContent its content directory, Engine the engine tree (read-only).
+/// Returns the roots a scan should walk, the content root first.
+YA_CORE_API std::vector<std::filesystem::path> mountProjectMounts(VirtualFileSystem& vfs,
+                                                                 const std::filesystem::path& projectRoot,
+                                                                 const std::filesystem::path& contentRoot,
+                                                                 const std::filesystem::path& engineRoot = {});
+
 }
 
 
@@ -225,6 +210,8 @@ struct VirtualFileSystem
         return std::filesystem::relative(p, to);
     }
 
+    YA_CORE_API stdpath translatePath(const ya::FPath& virtualPath) const;
+    /// Boundary overload for disk paths and legacy serialized spellings.
     YA_CORE_API stdpath translatePath(std::string_view virtualPath) const;
     YA_CORE_API std::string toVfsPath(std::string_view path) const;
 
@@ -239,19 +226,19 @@ struct VirtualFileSystem
     YA_CORE_API ya::FSpellingResolution resolveSpelling(std::string_view spelling) const;
 
 
-    YA_CORE_API std::vector<uint8_t> loadFileToMemory(std::string_view filepath) const;
-    YA_CORE_API bool                 readFileToString(std::string_view filepath, std::string& output) const;
+    YA_CORE_API std::vector<uint8_t> loadFileToMemory(const ya::FPath& filepath) const;
+    YA_CORE_API bool                 readFileToString(const ya::FPath& filepath, std::string& output) const;
 
-    bool isFileExists(const std::string& filepath) const
+    bool isFileExists(const ya::FPath& filepath) const
     {
         return std::filesystem::exists(translatePath(filepath));
     }
-    bool isDirectoryExists(const std::string& filepath) const
+    bool isDirectoryExists(const ya::FPath& filepath) const
     {
         return std::filesystem::is_directory(translatePath(filepath));
     }
 
-    void saveToFile(std::string_view filepath, const std::string& data) const
+    void saveToFile(const ya::FPath& filepath, const std::string& data) const
     {
         auto fp = translatePath(filepath);
 
@@ -267,10 +254,18 @@ struct VirtualFileSystem
         std::ofstream file(fp.c_str(), std::ios::binary);
         if (!file.is_open())
         {
-            YA_CORE_ERROR("VirtualFileSystem::saveToFile - Failed to open file for writing: {}", filepath);
+            YA_CORE_ERROR("VirtualFileSystem::saveToFile - Failed to open file for writing: {}", filepath.toString());
             return;
         }
         file.write(data.data(), data.size());
         file.close();
     }
+
+    /// Boundary overloads: disk paths and serialized spellings enter here; upper
+    /// layers pass FPath.
+    std::vector<uint8_t> loadFileToMemory(std::string_view filepath) const;
+    bool                 readFileToString(std::string_view filepath, std::string& output) const;
+    bool                 isFileExists(const std::string& filepath) const;
+    bool                 isDirectoryExists(const std::string& filepath) const;
+    void                 saveToFile(std::string_view filepath, const std::string& data) const;
 };

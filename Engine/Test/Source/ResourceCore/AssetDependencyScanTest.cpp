@@ -263,7 +263,7 @@ TEST(AssetDependencyScanTest, ScansAllFiveProducersIntoOneGraph)
     // The scan resolves spellings through the mount table, so the fixture mounts
     // its own project the way a runtime would.
     VirtualFileSystem vfs;
-    ya::mountProjectRoots(vfs, ".", (fixture.root / "Engine").string());
+    ya::mountProjectMounts(vfs, ".", "Content", (fixture.root / "Engine").string());
 
     AssetRegistry registry;
     registry.setMountTable(&vfs);
