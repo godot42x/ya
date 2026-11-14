@@ -1,3 +1,9 @@
+---
+title: 模块迁移后遗留测试 target 会先坏：改 API 或收敛类型时必须同步 grep 测试目录
+triggers: 全量构建突然报某测试 target 编译失败而错误与当前改动无关（include 失效、符号已删、枚举收紧、字段转 protected）、或要判定该迁移还是该改 API 时读这篇；含六种历史形态与不顺手删测试的约定
+domain: build-agent
+---
+
 # 模块迁移后遗留测试 target 失效
 
 适用场景：

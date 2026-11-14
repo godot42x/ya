@@ -124,8 +124,8 @@ Sections/ Viewport/ Dialogs/ Ops/`，公开路径 `GameEditor/UI/<Group>/<Name>.
    才收得到 `UI/Dock/EditorDockSupport.h`）。
 5. 用 PCH 的 target（`ya-engine` 的 `set_pcheader`）在移动公开头后要同步
    改到新的物理位置。
-6. 需要时运行 `python3 Script/ya.py cfg` 或 `xmake project -k compile_commands` 刷新 clangd 与导航。
-7. 完成后至少执行一次构建验证，优先 `python3 Script/ya.py build` 或 `python3 Script/ya.py build --project <path>`。
+6. 需要时运行 `./ya cfg` 或 `xmake project -k compile_commands` 刷新 clangd 与导航。
+7. 完成后至少执行一次构建验证，优先 `./ya build` 或 `./ya build --project <path>`。
 
 ### 搬迁必须保留 blame
 

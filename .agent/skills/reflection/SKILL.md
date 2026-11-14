@@ -67,3 +67,8 @@ vec2/3/4 的 JSON 是数组 `[x,y,z]`，对象形式只在读入时接受。它�
 - 模块加载在 `loadLibrary` 之前绑定 id，卸载时先注销。镜像不 `dlclose`。
 - 真正的增删才通知。重复函数名不升版本。监听者只读或丢掉指针，不要往正在通知的那个类里插入。
 - `setFacet` 要求类型行已经存在。`YA_REFLECT` 的真正注册推迟到 `DeferredInitializerQueue::executeAll`。组件 facet 排在这次类注册之后。值类型 facet 在 `registerCoreValueTypes` 里登记，它在同一轮 `executeAll` 的开头。
+
+## 相关 memory
+
+- `../../memories/component_created_without_owner.md`：反序列化出的组件没有 owner，相机从原点渲染
+- `../../memories/reflected_transform_write_bypasses_child_dirty.md`：反射写入绕开 setter，子节点 world matrix 陈旧

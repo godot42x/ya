@@ -1,3 +1,9 @@
+---
+title: 反射直写字段绕过 setter：子节点 world matrix 会陈旧
+triggers: 换宿主位置后 companion 子实体留在原地、mesh 与 gizmo 线框对不上、或新增任何直写 TransformComponent 字段的写者（Inspector/undo/反序列化/脚本）时读这篇；含 updateNodeTree 与 onPostSerialize 两处互补修法
+domain: scene-asset
+---
+
 # 反射写入绕开 setter：子节点 world matrix 陈旧
 
 ## 症状

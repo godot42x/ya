@@ -1,3 +1,9 @@
+---
+title: 派生视觉别占宿主组件槽：生成物必须是子 entity + ManagedChildComponent
+triggers: 要给相机或实体加派生视觉（gizmo 机身、装饰几何）、场景 json 被生成物污染、序列化/克隆/拾取/阴影各写一份特例、或宿主自己的 mesh 槽被占掉时读这篇；含五处散落特例的原因与 ERenderFeature 可见性分组的正解
+domain: scene-asset
+---
+
 # 派生视觉别占宿主组件槽（相机 gizmo 回归）
 
 ## 症状

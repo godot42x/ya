@@ -1,3 +1,9 @@
+---
+title: 启动/退出崩溃：App teardown 只有 quit() 一条有序路径，模块固定为 stop → App 析构 → unload
+triggers: init 中途抛异常后进程以 139/133 退出并留 .ips（栈落在 ~App、SDL_DestroyWindow、detachModules）、editor onStop 读到悬垂 App*、或要调整 ModuleManager/App 的析构与卸载顺序时读这篇；含三处根因、「unloadAll 不能早于 App 析构」的反向错误与从 .ips faultingThread 反查的入口
+domain: process
+---
+
 # 启动失败路径的 teardown 顺序：App / Module 生命周期倒挂
 
 > 2026-09-18，做「agent 开发时多实例长驻」时定位。让 `App::init` 在自动化控制端口被占用时

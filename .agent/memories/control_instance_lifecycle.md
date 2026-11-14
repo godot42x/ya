@@ -1,3 +1,9 @@
+---
+title: 驱动引擎的入口不拥有实例生命周期，实例就会堆积：发现、停止、deadline 必须归同一个入口
+triggers: agent 要自动化/MCP/截图时各自起 ya-runtime、同 project 出现多个实例抢端口、control status 里出现不认识的 pid、或新增「启动引擎的脚本」之前读这篇；含 InstanceRegistry/ProcessLock 的职责划分与「记录用普通文件、锁文件才独占」的平台约束
+domain: build-agent
+---
+
 # agent 驱动引擎：control 实例必须可发现、可停、默认有 deadline
 
 > 2026-09-18，做「agent 开发时不要开一堆长久不关的实例」时定位。汇总为一句：**驱动
@@ -27,7 +33,7 @@ GPU 与端口。第二个/第三个进程还特别难发现——它们照样在
 - 记录的生命周期跟 claim 绑：product（只有它知道 project/mode）在 `onInit` 写，kernel 在释放
   claim 的同一刻删；夹在中间的窗口里「锁还在、记录已删」比反过来安全（客户端读不到记录时会
   得到明确的拒绝，而不是一个假端口）。
-- 工具侧：`Script/ya.py control start` = 有则接入、无则起一个，且默认带墙钟上限；
+- 工具侧：`./ya control start` = 有则接入、无则起一个，且默认带墙钟上限；
   `status`/`stop` 负责收残留（记录残留按 pid 存活判断即可清）。
 - 所有 Popen 起引擎的地方都传 `--max-lifetime-seconds`，把「父进程死了」变成有界事件。
 

@@ -1,3 +1,9 @@
+---
+title: IBL 视觉回归要有可复现基线：固定场景/观察物/机位/帧数，短帧 smoke 不算通过
+triggers: IBL/skybox/environment prefilter/BRDF LUT 画面不对、日志显示资源 ready 但看起来没修好、要把自动化截图与人工观察对上时读这篇；含 HelloMaterial 的观察基线、固定窗口与布局的跑法、以及四类常见误判
+domain: render
+---
+
 # IBL Visual Regression Baseline
 
 适用场景：
@@ -29,7 +35,7 @@ signal  = 球体表面是否能看到天空盒/环境倒影
 
 ```bash
 mkdir -p /tmp/ya-ibl-layout-empty
-python3 Script/ya.py run-editor --project Example/HelloMaterial/HelloMaterial.yaproject -- \
+./ya run-editor Example/HelloMaterial/HelloMaterial.yaproject -- \
     --exit-after-frame=1500 --screenshot-frame=1500 \
     --screenshot=/tmp/ibl-check.png --screenshot-target=editor \
     --width=1024 --height=768 \

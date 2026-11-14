@@ -91,6 +91,13 @@ PROGRESS_DEBT: dict[str, int] = {
     "editor-screenshot": 359,
     "source-layout-subtraction": 357,
     "game-ui-script-framework": 329,
+    # Frozen 2026-11-14: these lines are historical records; they get split when
+    # the line is next executed, not as a standing cleanup debt.
+    "gui-anchor-to-slot": 1393,
+    "gui-framework-editor-runtime-refactor": 1092,
+    "gui-style-system-convergence": 652,
+    "render-application-boundary": 1390,
+    "render-view-family": 1367,
 }
 
 # Directories that are historical records: links and paths there may be stale.

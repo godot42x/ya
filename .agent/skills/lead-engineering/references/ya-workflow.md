@@ -49,6 +49,7 @@
 3. Lead 按线读 `git log --oneline --stat main..HEAD`，确认每笔对应一个验收目标、台账噪音已折回。
 4. main 全局锁内只 ff 已审的精确 tip，不夹带未审工作。
 5. 落地后跑 `./ya ci --group gates`，再继续下一项已授权目标。
+6. 落地前核对成员是否真的按工作区规则做（文字规则没人替它执行，只有这三样能当证据）：`git worktree list` 里它的槽位是否已 `release` 或有归属说明；它提交的 `--stat` 里有没有本线之外的文件；共享 checkout 的 `git status` 是否仍只有用户自己的改动。任一项不对，先问清再落。
 
 提交使用临时索引和显式路径，提交后核对范围并同步真实索引；见 [shared-workspace](../../history-rewrite/references/shared-workspace.md)。
 

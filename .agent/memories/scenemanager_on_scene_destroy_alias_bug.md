@@ -1,3 +1,9 @@
+---
+title: 销毁场景要先广播再释放：保活强引用，否则 onSceneDestroy 会静默拿到 nullptr
+triggers: onSceneDestroy 监听从未触发、PIE Stop 崩溃在 entt fast_mod/dense_map、或要改 SceneManager 的 destroy/activate 广播时读这篇；含 activeScene 别名引用根因、keep-alive 修法与测试护栏
+domain: scene-asset
+---
+
 # SceneManager::destroySceneIfNeeded 别名引用导致 onSceneDestroy 静默丢失
 
 > 2026-08-09，修 Linkage 回调解绑时发现（既有 bug，影响所有 onSceneDestroy 监听）。

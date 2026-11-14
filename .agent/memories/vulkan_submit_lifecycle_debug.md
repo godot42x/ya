@@ -1,3 +1,9 @@
+---
+title: 崩溃在 vkQueueSubmit/beginRendering：先按 record/submit/fence 分段查 attachment 与 view 的存活
+triggers: 崩溃栈落在 vkQueueSubmit、MoltenVK encode、dynamic rendering 或 MVKAttachmentDescription 构造、怀疑 record 时合法但 submit 时失效、或要改 RenderingInfo/ImageSpec 的 owner 时读这篇；含 8 项生命周期专项检查单
+domain: render
+---
+
 # Vulkan Submit Lifecycle Debug
 
 适用场景：

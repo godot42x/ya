@@ -7,6 +7,7 @@ description: 把任务派给另一个 agent：新开 / 分叉 / 续接的选择�
 
 派发是把一段**可独立验收**的工作连同它需要的全部上下文，交给一个看不到你对话的执行者。
 本文件写的是判断与内容；**具体怎么调工具**见 [references/dsh-tools.md](references/dsh-tools.md)（当前 harness 是 DSH）。
+旧 harness 的取证存档在 [references/cursor-era-notes.md](references/cursor-era-notes.md)，仅作历史，不影响本文件的判断。
 
 ## 何时派
 

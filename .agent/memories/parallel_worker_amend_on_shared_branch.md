@@ -1,3 +1,9 @@
+---
+title: 共享分支上 amend 会打到别人的提交：先核对 HEAD 仍是自己那笔再动手
+triggers: 多 worker 共用同一工作区/分支同时提交、准备用 git commit --amend 或 git add 时读这篇；含 2026-10-12 事故形态与「同一时刻只允许一个 worker 提交」的规则
+domain: build-agent
+---
+
 # 共享分支上并行提交时，`--amend` 会打到别人的提交
 
 适用场景：

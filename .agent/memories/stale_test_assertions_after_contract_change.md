@@ -1,3 +1,9 @@
+---
+title: 测试里的红不都是回归：断言过期要改断言，不是改框架
+triggers: 全量测试一批红但构建通过、用例能编过却断言已变掉的契约（engine.panel 拆成 engine.border、剪贴板作用域、默认参数翻转、EXPECT_EXIT 加线程）、或门禁期望文件比树结构旧时读这篇；含三类归属判据与 SDL minimized 标志残留坑
+domain: process
+---
+
 # 断言层的测试过期：`make test` 里的红不都是回归
 
 适用场景：

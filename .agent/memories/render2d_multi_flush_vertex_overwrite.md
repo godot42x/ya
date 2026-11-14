@@ -1,3 +1,9 @@
+---
+title: 单帧多 flush 会把 host-visible 顶点缓冲写回偏移 0：GUI 只剩最后一个批次
+triggers: UI 只显示部分内容（toolbar/列表/canvas 消失而 inspector 还在）、一帧内多次 flush、或要改 QuadRender/FLineRender 的顶点写入与 clip 栈时读这篇；含批内游标模型、先 flush 再改栈的次序与 readback 像素定位法
+domain: render
+---
+
 # Render2D 多批次 flush 顶点缓冲覆盖：GUI 只渲染最后一个批次
 
 > 2026-08-12，GUIWorkbench 渲染异常排查时定位；为历史遗留 bug（非本次重构引入，

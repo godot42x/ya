@@ -1,3 +1,9 @@
+---
+title: 处理历史事件时读活硬件：pointer reconcile 的 buttonMask 必须随事件采样，不能现场查
+triggers: focus-loss/mouse-leave reconcile 用例间歇红、真实操作偶发「焦点丢一下一次点击就失效/双 press 被 cancel」、或要改 reconcilePointerButtons 的 mask 来源时读这篇；含把 heldButtons 采样进事件的修法与两处同族未收口
+domain: gui
+---
+
 # pointer reconcile 在处理处查物理鼠标（读活硬件）导致测试不确定
 
 ## 症状

@@ -1,10 +1,16 @@
+---
+title: macOS/Clang 绿、切到 MSVC 全量构建失败：可移植性故障清单
+triggers: 切到 Windows/MSVC 后出现 C1083/C7560/LNK2019/LNK2001/C4099、或要新写测试、加导出、用预处理器宏时读这篇；含 POSIX 头与 getpid、designated initializer 顺序、ENGINE_API 导出、class/struct 前向声明、/Zc:preprocessor 被 auto-ignore 丢弃六类实例
+domain: platform
+---
+
 # Windows / MSVC 编译可移植性故障清单
 
 ## 背景
 
 代码主要在 macOS (Clang) 上开发，切到 Windows (MSVC 2026, VS 18 Insiders) 后全量构建
 失败。本文记录 2026-08 一次性修完的故障清单与修复方式；稳定规则已收敛到
-`./skills/cross-platform/SKILL.md`，这里只留具体案例与定位手法。
+`../skills/cross-platform/SKILL.md`，这里只留具体案例与定位手法。
 
 ## 故障清单
 
@@ -69,5 +75,5 @@
 
 ## 关联
 
-- 稳定规则：`./skills/cross-platform/SKILL.md`
-- 构建入口：`./skills/ya-build/SKILL.md`
+- 稳定规则：`../skills/cross-platform/SKILL.md`
+- 构建入口：`../skills/ya-build/SKILL.md`

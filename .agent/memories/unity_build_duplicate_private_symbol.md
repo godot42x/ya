@@ -1,3 +1,9 @@
+---
+title: 重排 unity 批次会暴露平铺时被掩盖的重复私有符号
+triggers: 纯文件搬迁或重新分组后 target 直接报重复定义（同一 unity TU 里两个同名私有符号）、或要批量 rename + 重排目录时读这篇；含抽私有头而不是加命名空间糊过去的修法
+domain: build-agent
+---
+
 # 重排 unity 批次会暴露平铺时被掩盖的重复私有符号
 
 > 2026-09-18，`GameEditor/UI` 关切分组（`editor-ui-grouping` G1）时发生。

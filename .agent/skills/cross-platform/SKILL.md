@@ -80,7 +80,7 @@ add_cxflags("/Zc:preprocessor", { force = true })
 
 ## 切换设备后的处理流程
 
-1. `python3 Script/ya.py cfg` 刷新本机配置（MSVC 工具链、包缓存不同）。
+1. `./ya cfg` 刷新本机配置（MSVC 工具链、包缓存不同）。
 2. `xmake b` 全量构建收集全部报错（先跑一遍再逐类修，不要看到一个修一个）。
 3. 按错误分类对照本 skill：
    - `C7560` → 规则 1
@@ -109,3 +109,7 @@ add_cxflags("/Zc:preprocessor", { force = true })
 - Windows 与 macOS 都能全量构建、链接、跑测试
 - 公共头改动遵循导出与声明顺序规则
 - 新踩的平台坑已回写本 skill 或 memory
+
+## 相关 memory
+
+- `../../memories/windows_msvc_compile_portability.md`：Windows / MSVC 编译可移植性故障清单

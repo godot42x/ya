@@ -157,3 +157,7 @@ render/runtime 视角只需记住一句：运行时库若含单例 / registry / 
   （App 帧流程），还是平台后端层
 - shader 常量、生成头与 C++ 使用链路一致
 - 渲染问题已经定位到初始化、时序、layout、shader 或 pipeline state 之一，而不是混在一起
+
+## 相关 memory
+
+- `../../memories/uninitialized_rect_and_view_rect_contract.md`：未初始化的 Rect2D 变成 View 尺寸，编辑器首帧 exit 255

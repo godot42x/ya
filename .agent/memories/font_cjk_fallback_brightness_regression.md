@@ -1,3 +1,9 @@
+---
+title: CJK fallback 只能有一个：多个同脚本 fallback 会让相邻中文字亮度/粗细跳变
+triggers: 中文出现一个亮一个暗或一个粗一个细、小字缺笔画、字形边缘发虚、或要加字体 fallback 时读这篇；含 CJK trace 定位法（atlasIdx/fallback/page）、「小字走 bitmap、SDF 只给大字号」与 FORCE_AUTOHINT 的判断
+domain: gui
+---
+
 # CJK fallback 分散导致相邻中文字亮度/粗细不一致
 
 > 2026-08-24，GUIWorkbench 中文渲染排查时定位；为字体栈设计缺陷（多 CJK fallback 注册），非第三方库 bug。

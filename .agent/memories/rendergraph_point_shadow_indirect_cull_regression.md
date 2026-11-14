@@ -1,3 +1,9 @@
+---
+title: 点光阴影 indirect cull 回归是两层：graph usage 契约不一致卡旧帧 + 多职责 host-visible buffer 间歇闪
+triggers: 开 Point Shadow 的 Indirect Draw/Indirect Cull 后 viewport 间歇闪或「卡在旧帧但 gizmo 还能动」、日志出现 RenderGraph compile failed 且指向 Point Shadow Cull Upload、或要改 imported buffer 的 usage 时读这篇；含与 image layout 问题的分流顺序
+domain: render
+---
+
 # RenderGraph Point Shadow Indirect Cull Regression
 
 适用场景：

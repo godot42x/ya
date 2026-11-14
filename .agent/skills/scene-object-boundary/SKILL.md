@@ -1,3 +1,8 @@
+---
+name: ya-scene-object-boundary
+description: 生成物与作者内容的边界：什么该由引擎生成（gizmo/图标/子 mesh/运行时缓存），派生视觉怎么序列化、可编辑到什么程度、视图可见性 feature 位归谁。
+---
+
 # Scene Object Boundary (generated vs authored)
 
 Use this skill before adding anything that *generates* entities for an existing
@@ -124,3 +129,7 @@ transform for free, and why companion components never track position themselves
    swappable without a scene migration.
 5. Add a test that it is not serialized, that removing the host component removes
    it, and that a `Game`-only view does not draw it when it is a gizmo.
+
+## 相关 memory
+
+- `../../memories/derived_visual_on_host_component_slot.md`：派生视觉别占宿主组件槽（相机 gizmo 回归）

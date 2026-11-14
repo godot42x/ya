@@ -1,3 +1,9 @@
+---
+title: Windows DLL boundary：有状态 runtime 必须有唯一 owner，链接能过不等于状态安全
+triggers: Windows 下编译通过但运行时行为异常（ImGui GImGui == 0、反射注册表查不到类型、编辑器面板空白、跨模块回调失效）、或要决定第三方库 static/shared、导出符号与单例入口时读这篇；含 ImGui/reflects-core 两类落地案例与 10 条排查 checklist
+domain: platform
+---
+
 # Windows DLL Boundary
 
 适用场景：

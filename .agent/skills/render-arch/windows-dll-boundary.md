@@ -17,5 +17,4 @@
 
 ## 推荐阅读
 
-- 历史问题与处理细节见 `../memories/windows_dll_boundary.md`
-
+- 历史问题与处理细节见 `../../memories/windows_dll_boundary.md`

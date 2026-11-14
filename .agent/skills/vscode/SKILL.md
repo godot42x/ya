@@ -13,7 +13,7 @@ description: VS Code 工作区配置、XMake 任务、调试启动项与 Intelli
 ## 核心规则
 
 1. 构建系统只有 XMake；不要推荐 CMake / MSBuild 作为主流程。
-2. 当前工作区优先通过 `python3 Script/ya.py` 组织 build / run，`.vscode/tasks.json` 应围绕这条主路径，`.vscode/launch.json` 直接调试产出的 `ya-runtime`。
+2. 当前工作区优先通过 `./ya` 组织 build / run，`.vscode/tasks.json` 应围绕这条主路径，`.vscode/launch.json` 直接调试产出的 `ya-runtime`。
 3. `compile_commands.json` 由 XMake 生成，不手写。
 4. 路径优先使用 `${workspaceFolder}`，不要写用户本机绝对路径。
 
@@ -45,7 +45,7 @@ description: VS Code 工作区配置、XMake 任务、调试启动项与 Intelli
 优先使用现有工程方式：
 
 ```bash
-python3 Script/ya.py cfg
+./ya cfg
 ```
 
 或直接使用 XMake：

@@ -1,3 +1,9 @@
+---
+title: 未初始化的 Rect2D 变成 View 尺寸：编辑器首帧 exit 255 且没有断言文本
+triggers: run 后紧接着 run-editor 以 255/SIGTRAP 退出、崩溃落在 RenderGraph::createTexture 的 extent 断言、或要改 View rect 的声明与消费时读这篇；含 Rect2D 默认初始化、describesPixels 与 scheduler 拒绝 0×0 的三处修法，以及 .ips + atos 定位法
+domain: render
+---
+
 # 未初始化的 Rect2D 变成 View 尺寸：编辑器首帧崩溃（exit 255）
 
 > 2026-09-18，做 render-view-family 的 4d-3b（作者视口 rect 由声明方给出）时暴露。

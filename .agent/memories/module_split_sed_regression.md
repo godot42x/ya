@@ -1,3 +1,9 @@
+---
+title: 按 sed 行号删代码块会误删函数：编译链接全过，运行却跳到 0x0
+triggers: 模块拆分或大块删除后运行时 frame #0 落在 0x0、栈损坏、ASan 下却不复现、或要批量删代码时读这篇；含用文本锚点删除、删后核对函数清单、以及用 nm 查意外 undefined 成员函数的手法
+domain: build-agent
+---
+
 # 模块拆分时 sed 误删函数导致运行时跳 0x0 崩溃
 
 > 2026-08-09，EnvironmentLightingProcessor 拆分 TerrainProcessor 时发生。

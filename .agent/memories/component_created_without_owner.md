@@ -1,3 +1,9 @@
+---
+title: 组件创建必须带上 owner：类型擦除的 emplace 路径会让 owner 留下 nullptr
+triggers: 载入场景后相机预览与视锥线框停在世界原点而 mesh 正常、运行时新建组件正常但存档载入的不对、或要新增/改组件 emplace 路径时读这篇；含四条 funnel 的交接口与「先枚举所有 emplace 路径再问它知不知道 owner」的定位法
+domain: scene-asset
+---
+
 # Deserialized components had no owner, so a loaded camera rendered from the origin
 
 ## 症状

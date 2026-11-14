@@ -10,5 +10,5 @@
 | 反射值复制 | [ReflectionCopier.h](../../Engine/Source/Framework/Core/include/Core/Reflection/ReflectionCopier.h) | [ReflectionCopier.cpp](../../Engine/Source/Framework/Core/Reflection/ReflectionCopier.cpp) |
 | Core 原子文件读写：临时文件+回读校验+rename 发布 | [File.h](../../Engine/Source/Framework/Core/include/Core/Os/File.h) | [File.cpp](../../Engine/Source/Framework/Core/Os/File.cpp) |
 | 128 位资产身份（RFC 4122 v4）：生成、严格解析、格式化、比较、hash | [AssetId.h](../../Engine/Source/Framework/Core/include/Core/Common/AssetId.h) | [AssetId.cpp](../../Engine/Source/Framework/Core/Common/AssetId.cpp) |
-| 资产持久地址与子资产身份 | [AssetAddress.h](../../Engine/Source/Framework/Core/include/Core/Common/AssetAddress.h) | [AssetAddress.cpp](../../Engine/Source/Framework/Core/Common/AssetAddress.cpp) |
+| 资产身份与引用 | [AssetId.h](../../Engine/Source/Framework/Core/include/Core/Common/AssetId.h)、[AssetRef.h](../../Engine/Source/Framework/Core/include/Core/Common/AssetRef.h)、[DocumentAssetRef.h](../../Engine/Source/Framework/Core/include/Core/Common/DocumentAssetRef.h) | — |
 | 文档资产的类型化持久引用 | [DocumentAssetRef.h](../../Engine/Source/Framework/Core/include/Core/Common/DocumentAssetRef.h) | 模板实现位于公共头 |

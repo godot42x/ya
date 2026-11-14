@@ -1,3 +1,8 @@
+---
+name: ya-2d-gameplay
+description: 俯视 2D 玩法（RPG Maker 式）在 YA 引擎里的固定约定：Tilemap 数据、通行查询、2D 渲染与合批、示例内容与本 skill 的分工。
+---
+
 # 2D Gameplay
 
 俯视 2D 玩法（RPG Maker 式）在 YA 引擎里的固定约定。示例事实源：
@@ -95,7 +100,7 @@ Decor `zOffset` 0.03 和 Overlay 0.2 之间，3D 遮挡语义和从前的角色�
   `onPlayerEnter`）走 `scriptOf`。可选方法先判空再调，避免把「没有这个函数」
   变成错误。
 - `call` 的实现入口仍是 `LuaScriptingSystem::callNamed` 与 `callEntityScript`
-  （`Script/Lua/LuaScriptingSystem.cpp`），以无捕获原生方法挂在 Entity 上，
+  （`Engine/Source/Framework/Script/Lua/（`LuaScriptBinding` 等）`），以无捕获原生方法挂在 Entity 上，
   Lua / JS 共用。`scriptOf` 登记在 `GameplayScriptFunctions.cpp`，Lua 侧把
   `ScriptSelfHandle` 推回那张表。
 

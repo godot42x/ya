@@ -1,3 +1,9 @@
+---
+title: GUI 生命周期三类崩溃：首帧 prep 早于资源存在、负尺寸 rect 溢出 scissor、GPU 资源晚于 VMA 销毁
+triggers: 首帧报 Render2D pipeline was not prepared、VUID-vkCmdSetScissor-offset-00597 刷屏、退出时 VMA 报 Unfreed dedicated allocations 或 vmaDestroyBuffer 段错误、或要调整 render prep/teardown 顺序时读这篇；含「prep 不能依赖录制期才产生的资源」等三条规则
+domain: gui
+---
+
 # GUI/editor 渲染生命周期：首帧管线 prep 时序、负尺寸 scissor 溢出、VMA teardown 顺序
 
 > 2026-08-13，修 editor 启动/退出崩溃时定位。三类问题同属"GPU 资源生命周期与

@@ -84,6 +84,14 @@ def render_index() -> str:
         "",
         "`triggers` 写的是**什么时候该读我**，不是内容摘要——用它判断要不要打开这个文件。",
         "",
+        "一篇 memory 的 frontmatter（生成器 `--check` 逐项核，缺一项门禁就红）：",
+        "",
+        "    ---",
+        "    title: 一句话结论，说清这是什么坑",
+        "    triggers: 出现什么症状、要改哪块代码时会用到我",
+        "    domain: render | gui | build-agent | platform | scene-asset | gameplay | process",
+        "    ---",
+        "",
     ]
     for domain in DOMAIN_ORDER:
         items = sorted(rows[domain])

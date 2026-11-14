@@ -1,3 +1,9 @@
+---
+title: tick 门被子类 override 藏掉：门归框架且不能是虚函数，否则 behavior 静默不跑
+triggers: 给控件挂 UITickBehavior/tween 后完全没反应且没有日志、editor tab override tick() 不转发基类、或要动 wantsTick/enableTick/tick 的执行侧时读这篇；含「tree 调虚函数而基类实现还要做事」的通用形状（onPointerEnter/Leave 是第二处）
+domain: gui
+---
+
 # widget 的 tick 门被子类 override 藏掉（behavior 静默不跑）
 
 ## 症状

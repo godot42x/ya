@@ -1,3 +1,9 @@
+---
+title: 丢失的 release 要由框架回收，不能做成断言崩溃
+triggers: 拖 splitter/dock 几轮后 WidgetTree 断言 button is still down、第一次点击被吃掉、指针在窗口外松开、或要改 pointer session/capture 的结束路径时读这篇；含 repair/cancel/reconcile 三条回收路径与 diagnostic 计数
+domain: gui
+---
+
 # GUI pointer session：丢失的 release 要回收，不能是 assert
 
 > 2026-09-19，编辑器调 dockspace / splitter 时频发 `WidgetTree.cpp:1499` 断言崩溃时定位。

@@ -1,3 +1,9 @@
+---
+title: 拆分时丢掉 active 重泵循环：terrain 永远停在 LoadingHeightMap 且不报错
+triggers: 场景里 TerrainComponent 不渲染且没有任何 terrain 日志、自动化截图永不触发（hasPendingTerrainResolve 恒 true）、或要动 TerrainProcessor/EnvironmentLightingProcessor 的完成路径时读这篇；含「完成信号是回调、回调只入队」的现状与不要把重泵加回去的边界
+domain: render
+---
+
 # TerrainProcessor 拆分时丢失 active 重泵循环导致 terrain 不渲染
 
 > 2026-08-09，f5670573 `[render] split terrain processing out of environment lighting`。

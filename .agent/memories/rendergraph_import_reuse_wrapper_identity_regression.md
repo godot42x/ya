@@ -1,3 +1,9 @@
+---
+title: imported 资源的跨帧身份是底层 IImage/IImageView，不是每帧重建的 ImageResource 包装指针
+triggers: 每帧重复打印 RenderGraph registry replacing texture、imported 纹理（shadow depth/environment cubemap）每帧被重建、DeferredDeletionQueue 每帧固定析构、或要改 isSameImportedTextureDesc/BufferDesc 时读这篇；含包装每帧 clone 的根因与排查顺序
+domain: render
+---
+
 # RenderGraph Import 复用失效：比较包装指针 vs 底层身份
 
 适用场景：

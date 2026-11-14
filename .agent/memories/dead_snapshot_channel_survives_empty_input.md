@@ -1,3 +1,9 @@
+---
+title: 没有生产者的 snapshot 通道能带着整条 pass 活很久：空输入是合法输入
+triggers: 每帧多一个看起来没事的空 pass、某条 host→FramePacket→pass 的 overlay 通道没人填、或要新增「可选的输入通道」时读这篇；含「先写下生产者是谁」与「兜底链每段都要能回答输入何时缺失」两条判据，以及 resolveViewportExtent 恒不可达的兜底
+domain: render
+---
+
 # 没有生产者的 snapshot 通道能带着一整条 pass 活很久：空输入是合法输入
 
 > 2026-09-19，track "逻辑→渲染链减法" 时定位。删除的是 2026-09-19 之前一直存在的主机
