@@ -1,26 +1,10 @@
 {
+  "type": "Tileset",
+  "version": 1,
+  "uuid": "e52d8532-7334-4f6d-9198-dec9228f5c0b",
   "atlas": {
-    "textureRef": {
-      "__base__": {
-        "AssetRefBase": {
-          "_path": "ProjectContent://Textures/tiny_dungeon.png"
-        }
-      }
-    },
-    "bEnable": true,
-    "uvScale": [
-      1.0,
-      1.0
-    ],
-    "uvOffset": [
-      0.0,
-      0.0
-    ],
-    "uvRotation": 0.0,
-    "samplerConfig": {
-      "filterMode": "Nearest",
-      "addressMode": "ClampToEdge"
-    }
+    "uuid": "d458cb80-16f7-4f91-979c-1d5782e3c6e3",
+    "hint": "ProjectContent://Textures/tiny_dungeon.png"
   },
   "tileWidth": 16,
   "tileHeight": 16,

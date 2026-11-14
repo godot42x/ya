@@ -9,6 +9,7 @@
 #include "Scene2D/SpriteAnimationSystem.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "RHI/Core/Texture.h"
+#include "AssetRefTestResolver.h"
 
 #include <gtest/gtest.h>
 
@@ -17,6 +18,7 @@
 #include <fstream>
 #include <map>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 
@@ -50,6 +52,39 @@ std::shared_ptr<SpriteAnimationSet> makeHeroSet()
     return set;
 }
 
+// Path<->id resolver for Core-only tests: document asset stores are path keyed,
+// so a ref built from a path resolves through this instead of the engine's
+// content scanner. Resolves no textures/models (those suites install their own).
+struct FPathAssetRefResolver final : IAssetRefResolver
+{
+    mutable std::map<std::string, AssetId> pathToId;
+    mutable std::map<AssetId, std::string> idToPath;
+
+    AssetHandle<Texture> acquireTexture(const AssetId&) const override { return {}; }
+    AssetHandle<Model>   acquireModel(const AssetId&) const override { return {}; }
+
+    std::optional<std::string> pathForUuid(const AssetId& id) const override
+    {
+        const auto it = idToPath.find(id);
+        if (it == idToPath.end()) {
+            return std::nullopt;
+        }
+        return it->second;
+    }
+
+    std::optional<AssetId> uuidForPath(const std::string& path) const override
+    {
+        const auto it = pathToId.find(path);
+        if (it != pathToId.end()) {
+            return it->second;
+        }
+        const AssetId id = AssetId::generate();
+        pathToId[path] = id;
+        idToPath[id]   = path;
+        return id;
+    }
+};
+
 // A 3x4 hero sheet registered in memory: frame = row * 3 + column, the walk
 // cycle revisits the stand frame.
 struct FHeroFixture
@@ -57,9 +92,13 @@ struct FHeroFixture
     Scene                     scene{"SpriteAnimationScene"};
     Sprite2DComponent*        sprite    = nullptr;
     SpriteAnimationComponent* animation = nullptr;
+    FPathAssetRefResolver     pathResolver;
+    const IAssetRefResolver*  previousResolver = nullptr;
 
     FHeroFixture()
     {
+        previousResolver = getAssetRefResolver();
+        setAssetRefResolver(&pathResolver);
         ensureReflectionReady();
         auto* store = AssetTypeRegistry::get().store<SpriteAnimationSet>();
         store->registerAsset(kHeroAsset, makeHeroSet());
@@ -69,6 +108,12 @@ struct FHeroFixture
         sprite         = entity->addComponent<Sprite2DComponent>();
         animation      = entity->addComponent<SpriteAnimationComponent>();
         animation->animation = SpriteAnimationSetRef(kHeroAsset);
+        EXPECT_TRUE(test::writesIdentity(animation->animation));
+    }
+
+    ~FHeroFixture()
+    {
+        setAssetRefResolver(previousResolver);
     }
 };
 
@@ -283,20 +328,36 @@ struct FCountingTextureResolver final : IAssetRefResolver
 {
     AssetSlot<Texture> slot{};
     mutable int        acquires = 0;
+    // Stable path<->id mapping so repeated setPath() of the same path reuses the id.
+    FPathAssetRefResolver&                 shared;
+    mutable std::map<std::string, AssetId> pathToId;
+    mutable std::map<AssetId, std::string> idToPath;
 
-    FCountingTextureResolver()
+    explicit FCountingTextureResolver(FPathAssetRefResolver& base) : shared(base)
     {
         slot.state      = EAssetSlotState::Failed;
         slot.generation = 3;
     }
 
-    AssetHandle<Texture> acquireTexture(const std::string&) const override
+    AssetHandle<Texture> acquireTexture(const AssetId&) const override
     {
         ++acquires;
         return AssetHandle<Texture>(&slot, [](const AssetSlot<Texture>*) {});
     }
 
-    AssetHandle<Model> acquireModel(const std::string&) const override { return {}; }
+    AssetHandle<Model> acquireModel(const AssetId&) const override { return {}; }
+
+    std::optional<std::string> pathForUuid(const AssetId& id) const override
+    {
+        // Delegates to the fixture's map so the animation document resolved
+        // before this guard was installed keeps the same id and stays loaded.
+        return shared.pathForUuid(id);
+    }
+
+    std::optional<AssetId> uuidForPath(const std::string& path) const override
+    {
+        return shared.uuidForPath(path);
+    }
 };
 
 struct FResolverGuard
@@ -314,17 +375,17 @@ struct FResolverGuard
 
 TEST(SpriteAnimationTest, EmptyAtlasLeavesTheSpriteImageAlone)
 {
-    FCountingTextureResolver resolver;
-    FResolverGuard           guard(&resolver);
     FHeroFixture             hero;
+    FCountingTextureResolver resolver(hero.pathResolver);
+    FResolverGuard           guard(&resolver);
     hero.sprite->image.samplerConfig.filterMode = EFilter::Nearest;
-    hero.sprite->image.textureRef.setPath("Content/Textures/skin.png");
+    hero.sprite->image.textureRef.setPath(canonicalizeAssetPath("Content/Textures/skin.png"));
     const int afterSkin = resolver.acquires;
 
     EXPECT_TRUE(hero.animation->play("walk"));
     EXPECT_EQ(hero.sprite->uvRect, hero.animation->frameRect(0));
     hero.animation->advance(0.3f); // {0,1,2,1} at 10 fps lands on frame 1
-    EXPECT_EQ(hero.sprite->image.textureRef.getPath(), "Content/Textures/skin.png");
+    EXPECT_EQ(hero.sprite->image.textureRef.getPath(), canonicalizeAssetPath("Content/Textures/skin.png"));
     EXPECT_EQ(hero.sprite->image.samplerConfig.filterMode, EFilter::Nearest);
     EXPECT_EQ(hero.sprite->uvRect, hero.animation->frameRect(1));
     EXPECT_EQ(resolver.acquires, afterSkin);
@@ -332,14 +393,14 @@ TEST(SpriteAnimationTest, EmptyAtlasLeavesTheSpriteImageAlone)
 
 TEST(SpriteAnimationTest, AtlasPathRebindsOnlyWhenPathOrGenerationChanges)
 {
-    FCountingTextureResolver resolver;
-    FResolverGuard           guard(&resolver);
     FHeroFixture             hero;
-    hero.animation->animation.get()->atlas = "Content/Textures/hero_walk.png";
+    FCountingTextureResolver resolver(hero.pathResolver);
+    FResolverGuard           guard(&resolver);
+    hero.animation->animation.get()->atlas.setPath(canonicalizeAssetPath("Content/Textures/hero_walk.png"));
     hero.sprite->image.samplerConfig.filterMode  = EFilter::Nearest;
     hero.sprite->image.samplerConfig.addressMode = ESamplerAddressMode::ClampToEdge;
 
-    hero.sprite->image.textureRef.setPath("Content/Textures/hero_walk.png");
+    hero.sprite->image.textureRef.setPath(canonicalizeAssetPath("Content/Textures/hero_walk.png"));
     const int afterMatch = resolver.acquires;
     EXPECT_TRUE(hero.animation->play("walk"));
     hero.animation->advance(0.25f);
@@ -347,37 +408,45 @@ TEST(SpriteAnimationTest, AtlasPathRebindsOnlyWhenPathOrGenerationChanges)
     EXPECT_EQ(hero.sprite->image.samplerConfig.filterMode, EFilter::Nearest);
     EXPECT_EQ(hero.sprite->image.samplerConfig.addressMode, ESamplerAddressMode::ClampToEdge);
 
-    hero.sprite->image.textureRef.setPath("Content/Textures/skin.png");
+    hero.sprite->image.textureRef.setPath(canonicalizeAssetPath("Content/Textures/skin.png"));
     const int afterSkin = resolver.acquires;
     EXPECT_TRUE(hero.animation->play("idle"));
-    EXPECT_EQ(hero.sprite->image.textureRef.getPath(), "Content/Textures/hero_walk.png");
+    EXPECT_EQ(hero.sprite->image.textureRef.getPath(), canonicalizeAssetPath("Content/Textures/hero_walk.png"));
     EXPECT_EQ(hero.sprite->uvRect, hero.animation->frameRect(1));
     EXPECT_EQ(hero.sprite->image.samplerConfig.filterMode, EFilter::Nearest);
-    EXPECT_EQ(resolver.acquires, afterSkin + 1);
+
+    // Applying the atlas assigns the set's ref, so the image shares the very
+    // slot the atlas already holds instead of acquiring the same path again.
+    const SpriteAnimationSet* set = hero.animation->animation.get();
+    ASSERT_NE(set, nullptr);
+    EXPECT_EQ(hero.sprite->image.textureRef._handle.get(), set->atlas._handle.get());
+    EXPECT_EQ(resolver.acquires, afterSkin);
 
     hero.animation->advance(0.2f);
-    EXPECT_EQ(resolver.acquires, afterSkin + 1);
+    EXPECT_EQ(resolver.acquires, afterSkin);
 
+    // A new generation on the shared slot is visible through the same handle;
+    // nothing re-acquires.
     resolver.slot.generation += 1;
     hero.animation->advance(0.2f);
-    EXPECT_EQ(resolver.acquires, afterSkin + 2);
-    EXPECT_EQ(hero.sprite->image.textureRef.getPath(), "Content/Textures/hero_walk.png");
+    EXPECT_EQ(hero.sprite->image.textureRef.getPath(), canonicalizeAssetPath("Content/Textures/hero_walk.png"));
     EXPECT_EQ(hero.sprite->image.samplerConfig.filterMode, EFilter::Nearest);
+    EXPECT_EQ(resolver.acquires, afterSkin);
 }
 
 TEST(SpriteAnimationTest, EditAppliesTheInitialFrame)
 {
     FHeroFixture hero;
-    hero.animation->animation.get()->atlas = "Content/Textures/hero_walk.png";
+    hero.animation->animation.get()->atlas.setPath(canonicalizeAssetPath("Content/Textures/hero_walk.png"));
     hero.animation->clip                    = "walk";
-    hero.sprite->image.textureRef.setPath("Content/Textures/skin.png");
+    hero.sprite->image.textureRef.setPath(canonicalizeAssetPath("Content/Textures/skin.png"));
     hero.sprite->image.samplerConfig.filterMode = EFilter::Nearest;
     EXPECT_TRUE(hero.animation->play("idle"));
 
     hero.animation->onEdit();
     EXPECT_FALSE(hero.animation->isPlaying());
     EXPECT_TRUE(hero.animation->currentClip().empty());
-    EXPECT_EQ(hero.sprite->image.textureRef.getPath(), "Content/Textures/hero_walk.png");
+    EXPECT_EQ(hero.sprite->image.textureRef.getPath(), canonicalizeAssetPath("Content/Textures/hero_walk.png"));
     EXPECT_EQ(hero.sprite->image.samplerConfig.filterMode, EFilter::Nearest);
     EXPECT_EQ(hero.sprite->uvRect, hero.animation->frameRect(0));
 }
@@ -385,9 +454,9 @@ TEST(SpriteAnimationTest, EditAppliesTheInitialFrame)
 TEST(SpriteAnimationTest, LoadAppliesTheInitialFrameAndKeepsSampler)
 {
     FHeroFixture hero;
-    hero.animation->animation.get()->atlas = "Content/Textures/hero_walk.png";
+    hero.animation->animation.get()->atlas.setPath(canonicalizeAssetPath("Content/Textures/hero_walk.png"));
     hero.animation->clip                    = "idle";
-    hero.sprite->image.textureRef.setPath("Content/Textures/skin.png");
+    hero.sprite->image.textureRef.setPath(canonicalizeAssetPath("Content/Textures/skin.png"));
     hero.sprite->image.samplerConfig.filterMode  = EFilter::Nearest;
     hero.sprite->image.samplerConfig.addressMode = ESamplerAddressMode::ClampToEdge;
     hero.sprite->uvRect                          = glm::vec4(0.1f, 0.2f, 0.3f, 0.4f);
@@ -404,7 +473,7 @@ TEST(SpriteAnimationTest, LoadAppliesTheInitialFrameAndKeepsSampler)
     auto* animation = node->getEntity()->getComponent<SpriteAnimationComponent>();
     ASSERT_NE(sprite, nullptr);
     ASSERT_NE(animation, nullptr);
-    EXPECT_EQ(sprite->image.textureRef.getPath(), "Content/Textures/hero_walk.png");
+    EXPECT_EQ(sprite->image.textureRef.getPath(), canonicalizeAssetPath("Content/Textures/hero_walk.png"));
     EXPECT_EQ(sprite->image.samplerConfig.filterMode, EFilter::Nearest);
     EXPECT_EQ(sprite->image.samplerConfig.addressMode, ESamplerAddressMode::ClampToEdge);
     EXPECT_EQ(sprite->uvRect, animation->frameRect(1));
@@ -413,10 +482,12 @@ TEST(SpriteAnimationTest, LoadAppliesTheInitialFrameAndKeepsSampler)
 
 TEST(SpriteAnimationTest, SpriteArrivingAfterAnimationStillShowsTheInitialFrame)
 {
+    FPathAssetRefResolver pathResolver;
+    FResolverGuard        guard(&pathResolver);
     ensureReflectionReady();
     constexpr const char* kAsset = "sprite-anim-late-sprite";
     auto                  set    = makeHeroSet();
-    set->atlas                   = "Content/Textures/hero_walk.png";
+    set->atlas.setPath(canonicalizeAssetPath("Content/Textures/hero_walk.png"));
     AssetTypeRegistry::get().store<SpriteAnimationSet>()->registerAsset(kAsset, set);
 
     Scene   scene{"LateSprite"};
@@ -427,10 +498,10 @@ TEST(SpriteAnimationTest, SpriteArrivingAfterAnimationStillShowsTheInitialFrame)
     animation->onPostSerialize();
 
     auto* sprite = entity->addComponent<Sprite2DComponent>();
-    sprite->image.textureRef.setPath("Content/Textures/skin.png");
+    sprite->image.textureRef.setPath(canonicalizeAssetPath("Content/Textures/skin.png"));
     sprite->image.samplerConfig.filterMode = EFilter::Nearest;
     sprite->onPostSerialize();
-    EXPECT_EQ(sprite->image.textureRef.getPath(), "Content/Textures/hero_walk.png");
+    EXPECT_EQ(sprite->image.textureRef.getPath(), canonicalizeAssetPath("Content/Textures/hero_walk.png"));
     EXPECT_EQ(sprite->image.samplerConfig.filterMode, EFilter::Nearest);
     EXPECT_EQ(sprite->uvRect, animation->frameRect(1));
 }
@@ -439,13 +510,13 @@ TEST(SpriteAnimationTest, HotReloadAppliesTheInitialFrameWithoutAdvancing)
 {
     FHeroFixture hero;
     hero.animation->clip                    = "idle";
-    hero.animation->animation.get()->atlas  = "Content/Textures/hero_walk.png";
+    hero.animation->animation.get()->atlas.setPath(canonicalizeAssetPath("Content/Textures/hero_walk.png"));
     hero.sprite->image.samplerConfig.filterMode = EFilter::Nearest;
     hero.animation->onEdit();
-    EXPECT_EQ(hero.sprite->image.textureRef.getPath(), "Content/Textures/hero_walk.png");
+    EXPECT_EQ(hero.sprite->image.textureRef.getPath(), canonicalizeAssetPath("Content/Textures/hero_walk.png"));
 
     auto revised     = makeHeroSet();
-    revised->atlas   = "Content/Textures/other_sheet.png";
+    revised->atlas.setPath(canonicalizeAssetPath("Content/Textures/other_sheet.png"));
     revised->clips   = {{.name = "idle", .frames = {2}, .fps = 1.0f, .bLoop = true}};
     AssetTypeRegistry::get().store<SpriteAnimationSet>()->registerAsset(kHeroAsset, revised);
 
@@ -456,7 +527,7 @@ TEST(SpriteAnimationTest, HotReloadAppliesTheInitialFrameWithoutAdvancing)
     system.onUpdate(1.0f);
     EXPECT_FALSE(hero.animation->isPlaying());
     EXPECT_TRUE(hero.animation->currentClip().empty());
-    EXPECT_EQ(hero.sprite->image.textureRef.getPath(), "Content/Textures/other_sheet.png");
+    EXPECT_EQ(hero.sprite->image.textureRef.getPath(), canonicalizeAssetPath("Content/Textures/other_sheet.png"));
     EXPECT_EQ(hero.sprite->uvRect, hero.animation->frameRect(2));
     EXPECT_EQ(hero.sprite->image.samplerConfig.filterMode, EFilter::Nearest);
 }
@@ -478,7 +549,7 @@ std::map<uint64_t, SpriteSheetFields> animatedSpriteFields(const nlohmann::json&
         const auto& image = components.at("Sprite2DComponent").at("image");
         const auto& uv    = components.at("Sprite2DComponent").at("uvRect");
         SpriteSheetFields entry;
-        entry.path = image.at("textureRef").at("__base__").at("AssetRefBase").at("_path").get<std::string>();
+        entry.path = image.at("textureRef").at("hint").get<std::string>();
         for (int index = 0; index < 4; ++index) {
             entry.uv[static_cast<size_t>(index)] = uv.at(index).get<double>();
         }
@@ -535,8 +606,8 @@ TEST(SpriteAnimationTest, ExampleScenesRoundTripKeepsDerivedSpriteFields)
             auto& sprite    = view.get<Sprite2DComponent>(entity);
             const SpriteAnimationSet* set = animation.animation.get();
             ASSERT_NE(set, nullptr) << path;
-            ASSERT_FALSE(set->atlas.empty()) << path;
-            EXPECT_EQ(sprite.image.textureRef.getPath(), set->atlas) << path;
+            ASSERT_TRUE(set->atlas.hasPath()) << path;
+            EXPECT_EQ(sprite.image.textureRef.getPath(), set->atlas.getPath()) << path;
             EXPECT_EQ(sprite.image.samplerConfig.filterMode, EFilter::Nearest) << path;
             const SpriteAnimationClip* authored = set->findClip(animation.clip);
             ASSERT_NE(authored, nullptr) << animation.clip;

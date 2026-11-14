@@ -8,6 +8,7 @@
 #include "Script/Lua/LuaTesting.h"
 #include "Core/Common/AssetTypeRegistry.h"
 #include "Resource/AssetManager.h"
+#include "AssetRefTestResolver.h"
 #include "Scene/Core/Scene.h"
 #include "Scene/Core/SceneScriptBindings.h"
 #include "Scene3D/TransformComponent.h"
@@ -232,6 +233,8 @@ TEST_F(LuaScriptBindingTest, TilemapQueryFaceReachesLua)
     map->_editHeight = 3;
     map->layers.push_back(TilemapLayer{.name = "Ground", .cells = std::vector<int32_t>(9, 1)});
     ASSERT_TRUE(map->setCell(2, 1, 0, 5)); // tile 4
+    ::ya::test::FPathIdTestResolver resolver;
+    ::ya::test::FPathIdTestScope    resolverScope(&resolver);
     auto tileset        = std::make_shared<Tileset>();
     tileset->solidTiles = {4};
     AssetTypeRegistry::get().store<Tileset>()->registerAsset("LuaTilesetQueryTest", tileset);

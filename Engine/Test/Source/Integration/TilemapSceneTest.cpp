@@ -1,6 +1,7 @@
 #include "Core/Reflection/DeferredInitializer.h"
 #include "Core/Reflection/ReflectionSerializer.h"
 #include "Scene2D/TilemapComponent.h"
+#include "AssetRefTestResolver.h"
 
 #include <gtest/gtest.h>
 
@@ -68,6 +69,7 @@ TEST(TilemapSceneTest, HandwrittenTownTilemapDeserializes)
     ReflectionSerializer::deserializeByRuntimeReflection(
         map, (*tilemapJson)["components"]["TilemapComponent"], "TilemapComponent");
 
+    EXPECT_TRUE(test::writesIdentity(map.tileset));
     EXPECT_TRUE(map.isValid());
     EXPECT_EQ(map.width, 32);
     EXPECT_EQ(map.height, 20);
@@ -139,8 +141,7 @@ TEST(TilemapSceneTest, TownTilesetDocumentIsWellFormed)
     ASSERT_FALSE(tilesetText.empty());
     const nlohmann::json tilesetJson = nlohmann::json::parse(tilesetText);
 
-    EXPECT_EQ(tilesetJson["atlas"]["textureRef"]["__base__"]["AssetRefBase"]["_path"],
-              "Content:Textures/tiny_town.png");
+    EXPECT_EQ(tilesetJson["atlas"]["hint"], "ProjectContent://Textures/tiny_town.png");
     EXPECT_EQ(tilesetJson["tileWidth"], 16);
     EXPECT_EQ(tilesetJson["tileHeight"], 16);
     EXPECT_EQ(tilesetJson["columns"], 12);

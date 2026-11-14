@@ -3,16 +3,19 @@
 
 #include "Core/Common/AssetDocumentManager.h"
 #include "Core/Common/AssetTypeRegistry.h"
-#include "Core/Common/DocumentAssetRef.h"
+#include "Core/Common/AssetRefTemplate.h"
 #include "Core/Log.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "GameEditor/UI/Dialogs/EditorFilePicker.h"
 #include "Resource/AssetManager.h"
+#include "AssetRefTestResolver.h"
 
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <map>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace ya
@@ -25,10 +28,14 @@ struct ToyDocument
     int32_t value = 0;
 };
 
-struct ToyDocumentRef : DocumentAssetRef<ToyDocument>
+struct ToyDocumentRef : AssetRef<ToyDocument>
 {
+    YA_REFLECT_BEGIN(ToyDocumentRef, AssetRefBase)
+    YA_REFLECT_END()
+    YA_REFLECT_COPIES_AS_VALUE()
+
     ToyDocumentRef() = default;
-    explicit ToyDocumentRef(const std::string& path) : DocumentAssetRef<ToyDocument>(path) {}
+    explicit ToyDocumentRef(const std::string& path) : AssetRef<ToyDocument>(path) {}
 };
 
 struct ToyDocumentTraits
@@ -66,14 +73,51 @@ struct ToyDocumentRegistration
 
 const ToyDocumentRegistration g_toyDocumentRegistration;
 
+// Path<->id resolver for Core-only tests: document stores are path keyed, so a
+// ref built from a path resolves through this instead of the content scanner.
+struct FPathAssetRefResolver final : IAssetRefResolver
+{
+    mutable std::map<std::string, AssetId> pathToId;
+    mutable std::map<AssetId, std::string> idToPath;
+
+    AssetHandle<Texture> acquireTexture(const AssetId&) const override { return {}; }
+    AssetHandle<Model>   acquireModel(const AssetId&) const override { return {}; }
+
+    std::optional<std::string> pathForUuid(const AssetId& id) const override
+    {
+        const auto it = idToPath.find(id);
+        if (it == idToPath.end()) {
+            return std::nullopt;
+        }
+        return it->second;
+    }
+
+    std::optional<AssetId> uuidForPath(const std::string& path) const override
+    {
+        const auto it = pathToId.find(path);
+        if (it != pathToId.end()) {
+            return it->second;
+        }
+        const AssetId id = AssetId::generate();
+        pathToId[path] = id;
+        idToPath[id]   = path;
+        return id;
+    }
+};
+
 class DocumentAssetOpenClosedTest : public ::testing::Test
 {
   protected:
+    FPathAssetRefResolver      pathResolver;
+    const IAssetRefResolver*   previousResolver = nullptr;
+
     void SetUp() override
     {
         if (!VirtualFileSystem::get()) {
             VirtualFileSystem::init();
         }
+        previousResolver = getAssetRefResolver();
+        setAssetRefResolver(&pathResolver);
         AssetManager::get()->clearCache();
     }
 
@@ -83,6 +127,7 @@ class DocumentAssetOpenClosedTest : public ::testing::Test
             vfs->unmount("YaToyTest");
         }
         AssetManager::get()->clearCache();
+        setAssetRefResolver(previousResolver);
     }
 };
 
@@ -98,6 +143,7 @@ TEST_F(DocumentAssetOpenClosedTest, RegisteredRefSharesASlotAndRejectsABadDocume
     vfs->saveToFile("YaToyTest:bad.toy.json", "nope");
 
     ToyDocumentRef first("YaToyTest:bad.toy.json");
+    EXPECT_TRUE(test::writesIdentity(first));
     ToyDocumentRef second("YaToyTest:bad.toy.json");
     ASSERT_NE(first._handle, nullptr);
     EXPECT_EQ(first._handle, second._handle);
@@ -110,6 +156,7 @@ TEST_F(DocumentAssetOpenClosedTest, RegisteredRefSharesASlotAndRejectsABadDocume
     ASSERT_NE(store, nullptr);
     store->registerAsset("toy-shared", document);
     ToyDocumentRef ready("toy-shared");
+    EXPECT_TRUE(test::writesIdentity(ready));
     ToyDocumentRef readyCopy("toy-shared");
     EXPECT_EQ(ready._handle, readyCopy._handle);
     EXPECT_EQ(ready.getResolveState(), EAssetResolveState::Ready);
@@ -126,21 +173,22 @@ TEST_F(DocumentAssetOpenClosedTest, AggregatesCoverTheRegisteredStore)
 
     auto document   = std::make_shared<ToyDocument>();
     document->value = 3;
-    store->registerAsset("Content/Toys/held.toy.json", document);
-    ToyDocumentRef held("Content/Toys/held.toy.json");
+    store->registerAsset("ProjectContent://Toys/held.toy.json", document);
+    ToyDocumentRef held("ProjectContent://Toys/held.toy.json");
+    EXPECT_TRUE(test::writesIdentity(held));
     ASSERT_EQ(held.getResolveState(), EAssetResolveState::Ready);
 
-    AssetManager::get()->unload("Content/Toys/held.toy.json");
+    AssetManager::get()->unload("ProjectContent://Toys/held.toy.json");
     EXPECT_EQ(held.getResolveState(), EAssetResolveState::Failed);
-    EXPECT_FALSE(store->isLoaded("Content/Toys/held.toy.json"));
+    EXPECT_FALSE(store->isLoaded("ProjectContent://Toys/held.toy.json"));
 
-    store->registerAsset("Content/Toys/stale.toy.json", document);
-    ToyDocumentRef stale("Content/Toys/stale.toy.json");
+    store->registerAsset("ProjectContent://Toys/stale.toy.json", document);
+    ToyDocumentRef stale("ProjectContent://Toys/stale.toy.json");
     const auto     staleSlot = stale._handle;
-    AssetManager::get()->invalidate("Content/Toys/stale.toy.json");
+    AssetManager::get()->invalidate("ProjectContent://Toys/stale.toy.json");
     EXPECT_EQ(stale._handle, staleSlot);
     EXPECT_EQ(stale.getResolveState(), EAssetResolveState::Ready);
-    ToyDocumentRef fresh("Content/Toys/stale.toy.json");
+    ToyDocumentRef fresh("ProjectContent://Toys/stale.toy.json");
     EXPECT_NE(fresh._handle, staleSlot);
     EXPECT_EQ(fresh.getResolveState(), EAssetResolveState::Failed);
 
@@ -166,7 +214,7 @@ TEST_F(DocumentAssetOpenClosedTest, AggregatesCoverTheRegisteredStore)
 TEST_F(DocumentAssetOpenClosedTest, RegistryKnowsTheRefAndBuildsAPickerRequest)
 {
     EXPECT_TRUE(isAssetRefType(ya::type_index_v<ToyDocumentRef>));
-    const std::optional<AssetTypeDesc> desc = AssetTypeRegistry::get().findByPath("Content/Toys/hero.toy.json");
+    const std::optional<AssetTypeDesc> desc = AssetTypeRegistry::get().findByPath("ProjectContent://Toys/hero.toy.json");
     ASSERT_TRUE(desc.has_value());
     EXPECT_EQ(desc->name, "ToyDocument");
     EXPECT_EQ(desc->displayName, "Select Toy");

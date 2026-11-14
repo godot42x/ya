@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Common/AssetRefJson.h"
 #include "Core/Common/AssetTypeRegistry.h"
 #include "Core/System/VirtualFileSystem.h"
 
@@ -255,7 +256,8 @@ class AssetDocumentManager : public IDocumentAssetStore<T>
 };
 
 template <typename T, typename Traits, typename RefT>
-void AssetTypeRegistry::registerDocument(std::string name, std::string displayName, std::vector<std::string> extensions)
+void AssetTypeRegistry::registerDocument(std::string name, std::string displayName, std::vector<std::string> extensions,
+                                         uint32_t documentVersion)
 {
     static AssetDocumentManager<T, Traits> manager(extensions);
     AssetTypeDesc                          desc;
@@ -265,6 +267,10 @@ void AssetTypeRegistry::registerDocument(std::string name, std::string displayNa
     desc.refType       = ya::type_index_v<RefT>;
     desc.resourceType  = ya::type_index_v<T>;
     desc.store         = &manager;
+    desc.isDocument    = true;
+    desc.documentVersion = documentVersion;
+    RefT::__ensure_reflection_registered();
+    registerAssetRefJsonFacet(ya::type_index_v<RefT>);
     get().registerType(std::move(desc));
 }
 

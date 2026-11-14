@@ -42,26 +42,14 @@
               "addressMode": "ClampToEdge",
               "filterMode": "Nearest"
             },
-            "textureRef": {
-              "__base__": {
-                "AssetRefBase": {
-                  "_path": "ProjectContent://Textures/hero_walk.png"
-                }
-              }
-            }
+            "textureRef": {"uuid": "9cda2245-fa28-40b7-acec-206ea86b8c51", "hint": "ProjectContent://Textures/hero_walk.png"}
           },
           "pivot": [0.5, 0.333333],
           "size": [1.0, 1.5],
           "uvRect": [0.333333, 0.0, 0.666667, 0.25]
         },
         "SpriteAnimationComponent": {
-          "animation": {
-            "__base__": {
-              "AssetRefBase": {
-                "_path": "ProjectContent://Animations/Hero.yaanim.json"
-              }
-            }
-          },
+          "animation": {"uuid": "2cb9af94-bfcb-4417-be75-b6b43609a99c", "hint": "ProjectContent://Animations/Hero.yaanim.json"},
           "clip": "idle_down"
         },
         "TransformComponent": {
@@ -88,13 +76,7 @@
               "addressMode": "ClampToEdge",
               "filterMode": "Nearest"
             },
-            "textureRef": {
-              "__base__": {
-                "AssetRefBase": {
-                  "_path": "ProjectContent://Textures/tiny_town.png"
-                }
-              }
-            }
+            "textureRef": {"uuid": "0c264d11-8c35-4cdc-89af-d74ce688b1be", "hint": "ProjectContent://Textures/tiny_town.png"}
           },
           "uvRect": [0.416667, 0.0, 0.5, 0.090909]
         },
@@ -122,13 +104,7 @@
               "addressMode": "ClampToEdge",
               "filterMode": "Nearest"
             },
-            "textureRef": {
-              "__base__": {
-                "AssetRefBase": {
-                  "_path": "ProjectContent://Textures/hero_walk.png"
-                }
-              }
-            }
+            "textureRef": {"uuid": "9cda2245-fa28-40b7-acec-206ea86b8c51", "hint": "ProjectContent://Textures/hero_walk.png"}
           },
           "pivot": [0.5, 0.333333],
           "size": [1.0, 1.5],
@@ -136,13 +112,7 @@
           "uvRect": [0.333333, 0.0, 0.666667, 0.25]
         },
         "SpriteAnimationComponent": {
-          "animation": {
-            "__base__": {
-              "AssetRefBase": {
-                "_path": "ProjectContent://Animations/Npc.yaanim.json"
-              }
-            }
-          },
+          "animation": {"uuid": "11bddabe-d2d5-40b0-9ea3-447d618a0daf", "hint": "ProjectContent://Animations/Npc.yaanim.json"},
           "clip": "idle_down"
         },
         "TransformComponent": {
@@ -172,13 +142,7 @@
               "addressMode": "ClampToEdge",
               "filterMode": "Nearest"
             },
-            "textureRef": {
-              "__base__": {
-                "AssetRefBase": {
-                  "_path": "ProjectContent://Textures/tiny_town.png"
-                }
-              }
-            }
+            "textureRef": {"uuid": "0c264d11-8c35-4cdc-89af-d74ce688b1be", "hint": "ProjectContent://Textures/tiny_town.png"}
           },
           "sortOrder": 1,
           "uvRect": [0.166667, 0.545455, 0.25, 0.636364]
@@ -216,13 +180,7 @@
               "addressMode": "ClampToEdge",
               "filterMode": "Nearest"
             },
-            "textureRef": {
-              "__base__": {
-                "AssetRefBase": {
-                  "_path": "ProjectContent://Textures/hero_walk.png"
-                }
-              }
-            }
+            "textureRef": {"uuid": "9cda2245-fa28-40b7-acec-206ea86b8c51", "hint": "ProjectContent://Textures/hero_walk.png"}
           },
           "pivot": [0.5, 0.333333],
           "size": [1.0, 1.5],
@@ -230,13 +188,7 @@
           "uvRect": [0.333333, 0.0, 0.666667, 0.25]
         },
         "SpriteAnimationComponent": {
-          "animation": {
-            "__base__": {
-              "AssetRefBase": {
-                "_path": "ProjectContent://Animations/Npc.yaanim.json"
-              }
-            }
-          },
+          "animation": {"uuid": "11bddabe-d2d5-40b0-9ea3-447d618a0daf", "hint": "ProjectContent://Animations/Npc.yaanim.json"},
           "clip": "idle_down"
         },
         "TransformComponent": {
@@ -263,13 +215,7 @@
               "addressMode": "ClampToEdge",
               "filterMode": "Nearest"
             },
-            "textureRef": {
-              "__base__": {
-                "AssetRefBase": {
-                  "_path": "ProjectContent://Textures/tiny_town.png"
-                }
-              }
-            }
+            "textureRef": {"uuid": "0c264d11-8c35-4cdc-89af-d74ce688b1be", "hint": "ProjectContent://Textures/tiny_town.png"}
           },
           "tint": [0.45, 0.75, 1.0, 1.0],
           "uvRect": [0.416667, 0.0, 0.5, 0.090909]
@@ -369,13 +315,7 @@
               "zOffset": 0.2
             }
           ],
-          "tileset": {
-            "__base__": {
-              "AssetRefBase": {
-                "_path": "ProjectContent://Tilesets/town.yatileset.json"
-              }
-            }
-          },
+          "tileset": {"uuid": "e2df8405-7d04-4f36-96fb-1e07718c4f98", "hint": "ProjectContent://Tilesets/town.yatileset.json"},
           "width": 32
         },
         "TransformComponent": {

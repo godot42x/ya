@@ -88,6 +88,15 @@ reflects 拥有类型身份、成员 schema、TypeOps 与 MetaValue 机制；各
 - 不改场景文件格式：RR3 前后 JSON 逐字节等价。
 - **Windows 验证点**（RR1、RR5b、RR8）：请用户在 Windows 上跑构建与 `ya-testing`。重点：`long` 为 32 位（LLP64）、`reflects-core` shared 库的导出、designated initializer 顺序。
 
+## 4.1 已知缺口（资产/文档身份，归入文档与注册表步骤）
+
+- DocumentAssetStore 当前仍以路径字符串为 key（registerAsset("Content/Toys/held.toy.json", ...)），
+  文档层因此保留了第二个身份源。统一到 RR3/RR4 的 TypeOps/注册表步骤时，必须改为按 uuid 查；
+  在此之前测试只用声明拼写，禁止把裸路径当 key 的正例固化。
+- 跨 dylib 的类型化值仍是 std::any/RTTI：Metadata::metas 的 ManipulateSpec 读取在
+  PropertyEditorMetadata 被 catch (...) 吞成静默失败，script::ScriptError 在不同 image 间身份不一致。
+  下一反射任务用 refl::type_index_t + MetaValue/TypeOps 统一，并让错误可诊断；不得再新增 std::any 边界。
+
 ## 5. 验收
 
 - §0 列出的全部按类型 if 链删除；新增一个值类型只需一处注册 + 各后端投影器（用一个测试类型走通全链路证明）。

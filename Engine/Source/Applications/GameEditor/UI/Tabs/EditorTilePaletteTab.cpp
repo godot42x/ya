@@ -314,7 +314,7 @@ void EditorTilePaletteTab::refresh()
     }
 
     Tileset* tileset = map->tileset.get();
-    Texture* atlas   = (tileset && tileset->atlas.textureRef.get()) ? tileset->atlas.textureRef.get() : nullptr;
+    Texture* atlas   = (tileset && tileset->atlas.get()) ? tileset->atlas.get() : nullptr;
     std::string fingerprint =
         std::to_string(entity->getHandle() == entt::null ? 0 : static_cast<uint32_t>(entity->getHandle())) + '|' +
         map->tileset.getPath() + '|' + std::to_string(map->layers.size()) + '|' +
@@ -348,7 +348,7 @@ void EditorTilePaletteTab::bindAtlas()
         _grid->setResourceMissing(true);
         return;
     }
-    Texture* atlas = tileset->atlas.textureRef.get();
+    Texture* atlas = tileset->atlas.get();
     const int columns = std::max(1, tileset->columns);
     const int rows = (atlas && tileset->tileHeight > 0)
                          ? std::max(1, static_cast<int>(atlas->getHeight()) / tileset->tileHeight)
@@ -358,7 +358,7 @@ void EditorTilePaletteTab::bindAtlas()
         _gridFrame->setWidthOverride(static_cast<float>(atlas->getWidth()) * 2.0f);
         _gridFrame->setHeightOverride(static_cast<float>(atlas->getHeight()) * 2.0f);
     }
-    _grid->setAssetPath(tileset->atlas.textureRef.getPath());
+    _grid->setAssetPath(tileset->atlas.getPath());
     _grid->setResourceMissing(atlas == nullptr);
 
     const FTileStamp& stamp = _layer.tileBrush().stamp();

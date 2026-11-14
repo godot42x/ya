@@ -63,16 +63,17 @@ bool SpriteAnimationComponent::resolvePlayingClip()
 
 void SpriteAnimationComponent::syncAtlasImage(const SpriteAnimationSet& set, Sprite2DComponent& sprite)
 {
-    if (set.atlas.empty()) {
+    if (!set.atlas.hasPath()) {
         _bImageSyncValid = false;
         return;
     }
 
-    TextureRef&        image       = sprite.image.textureRef;
-    const std::string& currentPath = image.getPath();
-    bool               bSamePath   = currentPath == set.atlas;
+    TextureRef&       image     = sprite.image.textureRef;
+    const std::string atlasPath = set.atlas.getPath();
+    const std::string currentPath = image.getPath();
+    bool              bSamePath = currentPath == atlasPath;
     if (!bSamePath) {
-        bSamePath = currentPath == AssetRefBase::normalizePath(set.atlas);
+        bSamePath = currentPath == AssetRefBase::normalizePath(atlasPath);
     }
 
     const AssetSlot<Texture>* imageSlot       = image._handle.get();
@@ -85,7 +86,7 @@ void SpriteAnimationComponent::syncAtlasImage(const SpriteAnimationSet& set, Spr
     // First observation of an already-correct path records the slot and does
     // not rebind. A later generation change (hot reload) does.
     if (!bSamePath || (_bImageSyncValid && !bSameSlot)) {
-        image.setPath(set.atlas);
+        image     = set.atlas;
         imageSlot = image._handle.get();
     }
     _bImageSyncValid       = true;

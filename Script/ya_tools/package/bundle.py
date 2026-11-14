@@ -1722,7 +1722,7 @@ def _run_self_test() -> int:
         tree = bundle_tree(default_root, "HelloMaterial")
         write_blob(tree / "Content" / "textures" / "tex.png")
         write_json(tree / "Content" / "Scenes" / "demo.scene.json",
-                   {"texture": "Content/textures/tex.png", "engine": "Engine:Content/x.png"})
+                   {"texture": "Content/textures/tex.png", "engine": "Engine://Content/x.png"})
         write_blob(default_root / "Engine" / "Content" / "x.png")
         state, text = audit(default_root)
         expect("default output root is scanned", state, text, "pass", "1 JSON file(s)")
@@ -1752,7 +1752,7 @@ def _run_self_test() -> int:
         engine_root = root / "engine"
         engine_tree = bundle_tree(engine_root, "P")
         write_json(engine_tree / "Content" / "s.scene.json",
-                   {"skybox": "Engine/ThirdParty/Resources/sky.jpg", "icon": "Engine:Content/icon.png"})
+                   {"skybox": "Engine/ThirdParty/Resources/sky.jpg", "icon": "Engine://Content/icon.png"})
         write_blob(engine_root / "Engine" / "ThirdParty" / "Resources" / "sky.jpg")
         write_blob(engine_root / "Engine" / "Content" / "icon.png")
         state, text = audit(engine_root)

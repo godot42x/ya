@@ -279,10 +279,14 @@ bool SpriteAnimationSetEditModel::setRows(int32_t rows)
 
 bool SpriteAnimationSetEditModel::setAtlas(std::string path)
 {
-    if (_working.atlas == path) {
+    if (_working.atlas.getPath() == path) {
         return true;
     }
-    _working.atlas = std::move(path);
+    if (path.empty()) {
+        _working.atlas = TextureRef{};
+    } else {
+        _working.atlas.setPath(path);
+    }
     _bDirty        = true;
     (void)validate();
     return true;

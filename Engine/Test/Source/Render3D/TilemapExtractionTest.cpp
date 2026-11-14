@@ -16,7 +16,7 @@ namespace
 Tileset makeTileset()
 {
     Tileset tileset;
-    tileset.atlas.fromPath("Content:Textures/tiny_town.png");
+    tileset.atlas.setPath("ProjectContent://Textures/tiny_town.png");
     tileset.tileWidth  = 16;
     tileset.tileHeight = 16;
     tileset.margin     = 0;

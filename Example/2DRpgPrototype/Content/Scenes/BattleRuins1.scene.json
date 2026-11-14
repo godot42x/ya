@@ -108,13 +108,7 @@
               "addressMode": "ClampToEdge",
               "filterMode": "Nearest"
             },
-            "textureRef": {
-              "__base__": {
-                "AssetRefBase": {
-                  "_path": "ProjectContent://Textures/tiny_dungeon.png"
-                }
-              }
-            },
+            "textureRef": {"uuid": "d458cb80-16f7-4f91-979c-1d5782e3c6e3", "hint": "ProjectContent://Textures/tiny_dungeon.png"},
             "uvOffset": [
               0.0,
               0.0
@@ -193,13 +187,7 @@
               "addressMode": "ClampToEdge",
               "filterMode": "Nearest"
             },
-            "textureRef": {
-              "__base__": {
-                "AssetRefBase": {
-                  "_path": "ProjectContent://Textures/tiny_dungeon.png"
-                }
-              }
-            },
+            "textureRef": {"uuid": "d458cb80-16f7-4f91-979c-1d5782e3c6e3", "hint": "ProjectContent://Textures/tiny_dungeon.png"},
             "uvOffset": [
               0.0,
               0.0
@@ -283,13 +271,7 @@
               "addressMode": "ClampToEdge",
               "filterMode": "Nearest"
             },
-            "textureRef": {
-              "__base__": {
-                "AssetRefBase": {
-                  "_path": "ProjectContent://Textures/tiny_dungeon.png"
-                }
-              }
-            },
+            "textureRef": {"uuid": "d458cb80-16f7-4f91-979c-1d5782e3c6e3", "hint": "ProjectContent://Textures/tiny_dungeon.png"},
             "uvOffset": [
               0.0,
               0.0
@@ -373,13 +355,7 @@
               "addressMode": "ClampToEdge",
               "filterMode": "Nearest"
             },
-            "textureRef": {
-              "__base__": {
-                "AssetRefBase": {
-                  "_path": "ProjectContent://Textures/tiny_dungeon.png"
-                }
-              }
-            },
+            "textureRef": {"uuid": "d458cb80-16f7-4f91-979c-1d5782e3c6e3", "hint": "ProjectContent://Textures/tiny_dungeon.png"},
             "uvOffset": [
               0.0,
               0.0
@@ -463,13 +439,7 @@
               "addressMode": "ClampToEdge",
               "filterMode": "Nearest"
             },
-            "textureRef": {
-              "__base__": {
-                "AssetRefBase": {
-                  "_path": "ProjectContent://Textures/tiny_dungeon.png"
-                }
-              }
-            },
+            "textureRef": {"uuid": "d458cb80-16f7-4f91-979c-1d5782e3c6e3", "hint": "ProjectContent://Textures/tiny_dungeon.png"},
             "uvOffset": [
               0.0,
               0.0
@@ -553,13 +523,7 @@
               "addressMode": "ClampToEdge",
               "filterMode": "Nearest"
             },
-            "textureRef": {
-              "__base__": {
-                "AssetRefBase": {
-                  "_path": "ProjectContent://Textures/tiny_dungeon.png"
-                }
-              }
-            },
+            "textureRef": {"uuid": "d458cb80-16f7-4f91-979c-1d5782e3c6e3", "hint": "ProjectContent://Textures/tiny_dungeon.png"},
             "uvOffset": [
               0.0,
               0.0
@@ -636,13 +600,7 @@
           ]
         },
         "TilemapComponent": {
-          "tileset": {
-            "__base__": {
-              "AssetRefBase": {
-                "_path": "ProjectContent://Tilesets/dungeon.yatileset.json"
-              }
-            }
-          },
+          "tileset": {"uuid": "e52d8532-7334-4f6d-9198-dec9228f5c0b", "hint": "ProjectContent://Tilesets/dungeon.yatileset.json"},
           "cellSize": [
             1.0,
             1.0

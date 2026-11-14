@@ -3,6 +3,8 @@
 #include "Core/Api.h"
 #include "Core/Common/AssetId.h"
 
+struct VirtualFileSystem;
+
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -12,13 +14,16 @@
 namespace ya
 {
 
+struct AssetTypeDesc;
+
 // Diagnostic emitted by a content-root scan. Every case means the involved
 // UUID must not be resolved; the registry never picks one of two candidates.
 enum class EAssetDiagnosticCode
 {
     DuplicateUuid,       // two files declare the same uuid
     InvalidSidecar,      // sidecar unreadable or fails the owner schema (incl. no uuid)
-    SidecarWithoutSource // sidecar exists but its source file is gone
+    SidecarWithoutSource, // sidecar exists but its source file is gone
+    InvalidNativeDocument // native document head unreadable, wrong type/version, or missing uuid
 };
 
 struct AssetDiagnostic
@@ -40,9 +45,10 @@ struct AssetRecord
     bool        hasSource  = false;
 };
 
-// Content-root catalog: uuid -> record and path -> uuid. Scanning reads only
-// sidecars; it never writes files (the editor/tooling creates a sidecar for a
-// source that lacks one, the runtime does not).
+// Content-root catalog: uuid -> record and path -> uuid. Scanning reads sidecars
+// (source assets) and native document heads (documents carry their own uuid); it
+// never writes files (the editor/tooling creates a sidecar for a source that
+// lacks one, the runtime does not).
 class YA_RESOURCE_CORE_API AssetRegistry
 {
   public:
@@ -53,9 +59,41 @@ class YA_RESOURCE_CORE_API AssetRegistry
     // be traversed; per-asset problems become diagnostics, not a false return.
     bool scanRoots(const std::vector<std::string>& roots);
 
+    // Tooling/editor only: give a source file with no sidecar a fresh uuid and
+    // write the sidecar, then register it. The runtime never calls this (it does
+    // not write files). Returns false with \`error\` when the source extension has
+    // no registered asset type.
+    bool ensureSidecarFor(const std::string& sourcePath, std::string& error);
+
     [[nodiscard]] const AssetRecord* findByUuid(const AssetId& uuid) const;
     [[nodiscard]] const AssetRecord* findByPath(const std::string& path) const;
     [[nodiscard]] std::optional<AssetId>     uuidForPath(const std::string& path) const;
+
+    /// The result of reading a declared spelling. A spelling names its mount
+    /// (`Project:Textures/x.png`); `Mount:/tail` and a missing mount are reported,
+    /// never repaired or guessed.
+    struct FDeclaredSpelling
+    {
+        std::optional<AssetId> uuid;              // the asset, when the spelling names one
+        std::string            canonicalSpelling;  // the deepest mount's spelling of it
+        std::string            correctedSpelling; // the readable form, for a malformed one
+        bool                   bMissingMount = false;
+    };
+
+    /// The mount table the spellings translate through: the VFS the caller
+    /// registered. Without one a spelling is unreadable, not a path guess.
+    void setMountTable(const ::VirtualFileSystem* mountTable);
+
+    /// Resolve the spelling a document used: the VFS mount table turns
+    /// `Project:Textures/x.png` into a file, and this registry owns the identity
+    /// that file declares. Unknown mounts and paths outside every root are no
+    /// answer, not a guess.
+    [[nodiscard]] FDeclaredSpelling resolveDeclaredSpelling(const std::string& spelling) const;
+
+    // The canonical spelling of a file the scan walks by disk path: the deepest
+    // mount that contains it. Owners that are not assets are stored this way, so a
+    // document has one node key however the caller named it.
+    [[nodiscard]] std::string canonicalSpellingForPath(const std::string& path) const;
     [[nodiscard]] std::optional<std::string> pathForUuid(const AssetId& uuid) const;
 
     [[nodiscard]] const std::vector<AssetRecord>&     records() const { return _records; }
@@ -66,11 +104,16 @@ class YA_RESOURCE_CORE_API AssetRegistry
   private:
     void addDiagnostic(EAssetDiagnosticCode code, std::string message, const AssetId& uuid, std::string path);
     bool ingestSidecar(const std::string& sidecarPath, const std::string& sourcePath);
+    bool ingestDocument(const std::string& documentPath, const AssetTypeDesc& type);
 
     std::vector<AssetRecord>                _records;
     std::unordered_map<AssetId, size_t>     _uuidToIndex;
     std::unordered_map<std::string, size_t> _pathToIndex;
     std::vector<AssetDiagnostic>            _diagnostics;
+    // Roots of the last scan: a translated spelling is keyed the way the scan
+    // keyed the file (absolute or root-relative, whichever the caller passed).
+    std::vector<std::string>                _roots;
+    const ::VirtualFileSystem*              _mountTable = nullptr;
 };
 
 // Normalizes a path for table keys (lexically, no filesystem access).

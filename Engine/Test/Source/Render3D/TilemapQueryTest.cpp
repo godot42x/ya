@@ -2,6 +2,7 @@
 
 #include "Core/Common/AssetTypeRegistry.h"
 #include "Core/Common/Tileset.h"
+#include "AssetRefTestResolver.h"
 #include "ECS/Entity.h"
 #include "Scene/Core/Scene.h"
 #include "Scene3D/TransformComponent.h"
@@ -28,9 +29,16 @@ std::shared_ptr<Tileset> makeWallTileset()
     return shared;
 }
 
-TilesetRef makeWallTilesetRef()
+// The document store lives in Core; a ref binds by id, so this suite installs a
+// path->id resolver for its own lifetime.
+struct FWallTilesetResolver
 {
-    // The document store lives in Core, so this suite does not install a resolver.
+    ::ya::test::FPathIdTestResolver resolver;
+    ::ya::test::FPathIdTestScope    scope{&resolver};
+};
+
+TilesetRef makeWallTilesetRef(FWallTilesetResolver& /*owner*/)
+{
     if (IDocumentAssetStore<Tileset>* store = AssetTypeRegistry::get().store<Tileset>()) {
         store->registerAsset("WallTileset", makeWallTileset());
     }
@@ -51,7 +59,8 @@ TEST(TilemapQueryTest, SolidTileBlocks)
     map.cellSize   = glm::vec2(1.0f, 1.0f);
     map._editWidth = 4;
     map._editHeight = 3;
-    map.tileset    = makeWallTilesetRef();
+    FWallTilesetResolver resolverOwner;
+    map.tileset    = makeWallTilesetRef(resolverOwner);
     map.layers.push_back(TilemapLayer{.name = "Ground", .cells = std::vector<int32_t>(12, 1)});
 
     ASSERT_FALSE(map.isSolid(0, 0));
@@ -81,7 +90,8 @@ TEST(TilemapQueryTest, OutOfBoundsIsSolid)
     map.cellSize   = glm::vec2(1.0f, 1.0f);
     map._editWidth = 3;
     map._editHeight = 3;
-    map.tileset    = makeWallTilesetRef();
+    FWallTilesetResolver resolverOwner;
+    map.tileset    = makeWallTilesetRef(resolverOwner);
     map.layers.push_back(TilemapLayer{.name = "Ground", .cells = std::vector<int32_t>(9, 1)});
 
     EXPECT_TRUE(map.isSolid(-1, 0));
@@ -110,7 +120,8 @@ TEST(TilemapQueryTest, WorldToCellUsesTheOwnerTransform)
     map->cellSize   = glm::vec2(1.0f, 1.0f);
     map->_editWidth = 6;
     map->_editHeight = 5;
-    map->tileset    = makeWallTilesetRef();
+    FWallTilesetResolver resolverOwner;
+    map->tileset    = makeWallTilesetRef(resolverOwner);
     map->layers.push_back(TilemapLayer{.name = "Ground", .cells = std::vector<int32_t>(30, 1)});
 
     // Player start (0, 0.25) is cell (5, 2) in the hand-written scene.
@@ -146,7 +157,8 @@ TEST(TilemapQueryTest, OwnerlessMapUsesIdentityTransform)
     map.cellSize   = glm::vec2(2.0f, 2.0f);
     map._editWidth = 2;
     map._editHeight = 2;
-    map.tileset    = makeWallTilesetRef();
+    FWallTilesetResolver resolverOwner;
+    map.tileset    = makeWallTilesetRef(resolverOwner);
     map.layers.push_back(TilemapLayer{.name = "Ground", .cells = std::vector<int32_t>(4, 1)});
 
     const glm::vec2 cell = map.worldToCell(glm::vec2(3.0f, 1.0f));

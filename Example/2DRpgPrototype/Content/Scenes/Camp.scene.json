@@ -80,13 +80,7 @@
               "addressMode": "ClampToEdge",
               "filterMode": "Nearest"
             },
-            "textureRef": {
-              "__base__": {
-                "AssetRefBase": {
-                  "_path": "ProjectContent://Textures/hero_walk.png"
-                }
-              }
-            },
+            "textureRef": {"uuid": "9cda2245-fa28-40b7-acec-206ea86b8c51", "hint": "ProjectContent://Textures/hero_walk.png"},
             "uvOffset": [
               0.0,
               0.0
@@ -125,13 +119,7 @@
           "pickId": 0
         },
         "SpriteAnimationComponent": {
-          "animation": {
-            "__base__": {
-              "AssetRefBase": {
-                "_path": "ProjectContent://Animations/Hero.yaanim.json"
-              }
-            }
-          },
+          "animation": {"uuid": "2cb9af94-bfcb-4417-be75-b6b43609a99c", "hint": "ProjectContent://Animations/Hero.yaanim.json"},
           "clip": "idle_down"
         },
         "LuaScriptComponent": {
@@ -173,13 +161,7 @@
               "addressMode": "ClampToEdge",
               "filterMode": "Nearest"
             },
-            "textureRef": {
-              "__base__": {
-                "AssetRefBase": {
-                  "_path": "ProjectContent://Textures/tiny_dungeon.png"
-                }
-              }
-            },
+            "textureRef": {"uuid": "d458cb80-16f7-4f91-979c-1d5782e3c6e3", "hint": "ProjectContent://Textures/tiny_dungeon.png"},
             "uvOffset": [
               0.0,
               0.0
@@ -252,13 +234,7 @@
               "addressMode": "ClampToEdge",
               "filterMode": "Nearest"
             },
-            "textureRef": {
-              "__base__": {
-                "AssetRefBase": {
-                  "_path": "ProjectContent://Textures/tiny_dungeon.png"
-                }
-              }
-            },
+            "textureRef": {"uuid": "d458cb80-16f7-4f91-979c-1d5782e3c6e3", "hint": "ProjectContent://Textures/tiny_dungeon.png"},
             "uvOffset": [
               0.0,
               0.0
@@ -351,13 +327,7 @@
           ]
         },
         "TilemapComponent": {
-          "tileset": {
-            "__base__": {
-              "AssetRefBase": {
-                "_path": "ProjectContent://Tilesets/town.yatileset.json"
-              }
-            }
-          },
+          "tileset": {"uuid": "e2df8405-7d04-4f36-96fb-1e07718c4f98", "hint": "ProjectContent://Tilesets/town.yatileset.json"},
           "cellSize": [
             1.0,
             1.0

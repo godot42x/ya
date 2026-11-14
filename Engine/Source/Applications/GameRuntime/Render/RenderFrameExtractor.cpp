@@ -268,16 +268,20 @@ void RenderFrameExtractor::extractTilemaps(Scene* scene, entt::registry& reg, Sc
             continue;
         }
         const Tileset* tileset = tilemap.tileset.get();
-        if (!tileset || !tileset->atlas.isReady()) {
+        if (!tileset || !tileset->atlas.isLoaded()) {
             continue;
         }
-        const Texture* atlasTexture = tileset->atlas.textureRef.get();
+        const Texture* atlasTexture = tileset->atlas.get();
         if (!atlasTexture || atlasTexture->getWidth() == 0 || atlasTexture->getHeight() == 0) {
             continue;
         }
 
         TransformSystem::computeWorldMatrix(&transform);
-        const TextureBinding binding = slotToTextureBinding(tileset->atlas);
+        // The document owns only the texture reference; the render-facing slot
+        // is built here with default sampler/UV state.
+        TextureSlot atlasSlot;
+        atlasSlot.textureRef = tileset->atlas;
+        const TextureBinding binding = slotToTextureBinding(atlasSlot);
         const size_t first = out.worldSprites.size();
         appendTilemapCandidates(TilemapExtractionInput{
             .map           = &tilemap,

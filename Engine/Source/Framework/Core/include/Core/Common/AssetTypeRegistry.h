@@ -56,6 +56,9 @@ struct YA_CORE_API AssetTypeDesc
     type_index_t             refType       = 0;
     type_index_t             resourceType  = 0;
     IAssetStore*             store         = nullptr;
+    // Documents carry their identity in their own file head, not a sidecar.
+    bool                     isDocument    = false;
+    uint32_t                 documentVersion = 1;
 
     [[nodiscard]] bool ownsPath(const std::string& path) const;
 };
@@ -77,7 +80,16 @@ class YA_CORE_API AssetTypeRegistry
     /// Document asset: builds one store for T and records RefT as its ref type.
     /// Defined in AssetDocumentManager.h (the store implementation).
     template <typename T, typename Traits, typename RefT>
-    static void registerDocument(std::string name, std::string displayName, std::vector<std::string> extensions);
+    static void registerDocument(std::string name, std::string displayName, std::vector<std::string> extensions,
+                                 uint32_t documentVersion = 1);
+
+    /// Snapshot of every registered type (used by the registry scan to find
+    /// document extensions).
+    [[nodiscard]] std::vector<AssetTypeDesc> types() const
+    {
+        std::lock_guard lock(_mutex);
+        return _entries;
+    }
 
     [[nodiscard]] std::optional<AssetTypeDesc> findByRefType(type_index_t type) const;
     [[nodiscard]] std::optional<AssetTypeDesc> findByResourceType(type_index_t type) const;
@@ -100,5 +112,10 @@ class YA_CORE_API AssetTypeRegistry
     bool unloadPath(const std::string& path);
     void invalidatePath(const std::string& path);
 };
+
+/// The asset type a reference field is typed for (contract 6.1 "kind"), or an
+/// empty string when the ref type is not registered. The single place that turns
+/// a ref type into the type name a registry record carries.
+[[nodiscard]] YA_CORE_API std::string assetTypeNameForRefType(type_index_t type);
 
 } // namespace ya

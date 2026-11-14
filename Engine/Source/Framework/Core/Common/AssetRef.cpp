@@ -1,5 +1,6 @@
 #include "Core/Common/AssetRef.h"
 
+#include "Core/Common/AssetRefJson.h"
 #include "Core/Common/AssetTypeRegistry.h"
 
 #include "Core/Log.h"
@@ -85,6 +86,46 @@ std::string AssetRefBase::normalizePath(std::string path)
     return canonicalizeAssetPath(std::move(path));
 }
 
+void AssetRefBase::assignPath(const std::string &path)
+{
+    _hint = normalizePath(path);
+    _uuid = AssetId{};
+    if (path.empty()) {
+        return;
+    }
+    if (const auto *resolver = getAssetRefResolver()) {
+        if (const auto id = resolver->uuidForPath(_hint)) {
+            _uuid = *id;
+            return;
+        }
+        YA_CORE_WARN("AssetRef path '{}' has no identity: the resolver did not recognise the declaration", _hint);
+        return;
+    }
+    YA_CORE_WARN("AssetRef path '{}' has no identity: no IAssetRefResolver is installed", _hint);
+}
+
+std::string AssetRefBase::getPath() const
+{
+    // A ref can carry a declaration that no resolver can resolve yet (offline
+    // reads, a path outside every mount). Keep the hint as the display path so
+    // the reference still names what it was declared as.
+    if (_uuid.isNil()) {
+        return _hint;
+    }
+    if (const auto *resolver = getAssetRefResolver()) {
+        if (const auto path = resolver->pathForUuid(_uuid)) {
+            return *path;
+        }
+    }
+    return _hint;
+}
+
+void AssetRefBase::setPath(const std::string &path)
+{
+    assignPath(path);
+    rebind();
+}
+
 // ============================================================================
 // TextureRef / ModelRef / MeshRef
 //
@@ -105,6 +146,12 @@ struct BuiltinAssetTypeRegistration
 {
     BuiltinAssetTypeRegistration()
     {
+        TextureRef::__ensure_reflection_registered();
+        ModelRef::__ensure_reflection_registered();
+        MeshRef::__ensure_reflection_registered();
+        registerAssetRefJsonFacet(ya::type_index_v<TextureRef>);
+        registerAssetRefJsonFacet(ya::type_index_v<ModelRef>);
+        registerAssetRefJsonFacet(ya::type_index_v<MeshRef>);
         AssetTypeRegistry::get().registerType(AssetTypeDesc{
             .name         = "Texture",
             .displayName  = "Select Texture",
@@ -139,17 +186,17 @@ const BuiltinAssetTypeRegistration g_builtinAssetTypes;
 void TextureRef::rebind()
 {
     _handle.reset();
-    if (_path.empty()) {
+    if (_uuid.isNil()) {
         return;
     }
     if (const auto* resolver = getAssetRefResolver()) {
-        _handle = resolver->acquireTexture(_path);
+        _handle = resolver->acquireTexture(_uuid);
     }
 }
 
 EAssetResolveState TextureRef::getResolveState() const
 {
-    if (_path.empty()) {
+    if (_uuid.isNil()) {
         return EAssetResolveState::Empty;
     }
     if (!_handle) {
@@ -169,17 +216,17 @@ EAssetResolveState TextureRef::getResolveState() const
 void ModelRef::rebind()
 {
     _handle.reset();
-    if (_path.empty()) {
+    if (_uuid.isNil()) {
         return;
     }
     if (const auto* resolver = getAssetRefResolver()) {
-        _handle = resolver->acquireModel(_path);
+        _handle = resolver->acquireModel(_uuid);
     }
 }
 
 EAssetResolveState ModelRef::getResolveState() const
 {
-    if (_path.empty()) {
+    if (_uuid.isNil()) {
         return EAssetResolveState::Empty;
     }
     if (!_handle) {
@@ -200,7 +247,7 @@ EAssetResolveState MeshRef::getResolveState() const
 {
     // Meshes are not standalone assets (see MeshRef::_handle): a path-bearing
     // MeshRef has nothing to load from and reads as Failed.
-    return _path.empty() ? EAssetResolveState::Empty : EAssetResolveState::Failed;
+    return _uuid.isNil() ? EAssetResolveState::Empty : EAssetResolveState::Failed;
 }
 
 } // namespace ya

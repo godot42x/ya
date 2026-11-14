@@ -3,6 +3,7 @@
 // and inconsistent paths. They are not a wish list.
 
 #include "Core/Common/AssetRef.h"
+#include "AssetRefTestResolver.h"
 #include "Core/Log.h"
 #include "Core/Math/GLM.h"
 #include "Core/Reflection/DeferredInitializer.h"
@@ -170,7 +171,7 @@ FBaseline& sample()
         out.position   = {1.0f, 2.0f, 3.0f};
         out.tint       = {0.25f, 0.5f, 0.75f, 1.0f};
         out.mood       = EBaselineMood::Angry;
-        out.texture.setPath("Content/hero.png");
+        out.texture.setPath("ProjectContent://hero.png");
         out.numbers    = {1, 2};
         out.points     = {glm::vec3{1.0f, 0.0f, 0.0f}};
         out.reals      = {0.5f};
@@ -196,6 +197,8 @@ void prepare()
             VirtualFileSystem::init();
         }
         FBaseline::__ensure_reflection_registered();
+        static test::FPathIdTestResolver resolver;
+        static test::FPathIdTestScope    resolverScope(&resolver);
         reflection::DeferredInitializerQueue::instance().executeAll();
         script::addMethod(type_index_v<FBaseline>, "bump", script::fn([](FBaseline& self, int extra) {
                               return self.signedInt + extra;
@@ -275,7 +278,9 @@ TEST(ReflectionRuntimeBaseline, JsonExactShapeAndRoundTrip)
     EXPECT_EQ(json["position"].dump(), "[1.0,2.0,3.0]");
     EXPECT_EQ(json["tint"].dump(), "[0.25,0.5,0.75,1.0]");
     EXPECT_EQ(json["mood"].dump(), "\"Angry\"");
-    EXPECT_EQ(json["texture"].dump(), R"({"__base__":{"AssetRefBase":{"_path":"Content/hero.png"}}})");
+    EXPECT_EQ(json["texture"]["hint"], "ProjectContent://hero.png");
+    EXPECT_TRUE(json["texture"].contains("uuid"));
+    EXPECT_EQ(json["texture"].size(), 2u);
     EXPECT_EQ(json["numbers"].dump(), "[1,2]");
     EXPECT_EQ(json["points"].dump(), "[[1.0,0.0,0.0]]");
     EXPECT_EQ(json["reals"].dump(), "[0.5]");
@@ -309,7 +314,7 @@ TEST(ReflectionRuntimeBaseline, JsonExactShapeAndRoundTrip)
     EXPECT_EQ(restored.position, glm::vec3(1.0f, 2.0f, 3.0f));
     EXPECT_EQ(restored.tint, glm::vec4(0.25f, 0.5f, 0.75f, 1.0f));
     EXPECT_EQ(restored.mood, EBaselineMood::Angry);
-    EXPECT_EQ(restored.texture.getPath(), "Content/hero.png");
+    EXPECT_EQ(restored.texture.getPath(), "ProjectContent://hero.png");
     EXPECT_EQ(restored.numbers, src.numbers);
     EXPECT_EQ(restored.points, src.points);
     EXPECT_EQ(restored.reals, src.reals);
@@ -440,10 +445,10 @@ TEST(ReflectionRuntimeBaseline, PropertyAccessorReadsAndWritesLeafTypes)
 
     std::string path;
     ASSERT_TRUE(reflection::PropertyAccessor::tryGetAssetPath(slotOf("texture"), &obj, path));
-    EXPECT_EQ(path, "Content/hero.png");
-    EXPECT_TRUE(reflection::PropertyAccessor::setAssetPath(slotOf("texture"), &obj, "Content/other.png"));
-    EXPECT_EQ(obj.texture.getPath(), "Content/other.png");
-    EXPECT_TRUE(reflection::PropertyAccessor::setAssetPath(slotOf("texture"), &obj, "Content/hero.png"));
+    EXPECT_EQ(path, "ProjectContent://hero.png");
+    EXPECT_TRUE(reflection::PropertyAccessor::setAssetPath(slotOf("texture"), &obj, canonicalizeAssetPath("Content/other.png")));
+    EXPECT_EQ(obj.texture.getPath(), canonicalizeAssetPath("Content/other.png"));
+    EXPECT_TRUE(reflection::PropertyAccessor::setAssetPath(slotOf("texture"), &obj, "ProjectContent://hero.png"));
 
     EXPECT_TRUE(reflection::PropertyAccessor::isLeafValueType(type_index_v<bool>));
     EXPECT_TRUE(reflection::PropertyAccessor::isLeafValueType(type_index_v<int>));

@@ -22,7 +22,8 @@ class AssetModelManager;
 class AssetTextureManager;
 struct IRender;
 
-// Asset type taxonomy is defined once by EAssetType (Core/Common/AssetRef.h).
+// Asset type taxonomy is owned by AssetTypeRegistry (Core/Common/AssetTypeRegistry.h);
+// there is no parallel asset-type enum.
 
 class YA_RESOURCE_API AssetManager : public IResourceCache
 {

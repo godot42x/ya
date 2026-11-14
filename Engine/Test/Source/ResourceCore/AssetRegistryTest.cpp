@@ -137,3 +137,102 @@ TEST(AssetRegistryTest, InvalidSidecarAndMissingUuidAreDiagnostics)
 
     fs::remove_all(root);
 }
+
+TEST(AssetRegistryTest, EnsureSidecarCreatesUuidAndPersists)
+{
+    const fs::path root = makeTempRoot();
+    const fs::path source = root / "Content" / "hero.png";
+    writeText(source, "png");
+
+    AssetRegistry registry;
+    std::string error;
+    ASSERT_TRUE(registry.ensureSidecarFor(source.string(), error)) << error;
+    EXPECT_TRUE(error.empty());
+    EXPECT_TRUE(fs::exists(AssetMeta::metaPathFor(source.string())));
+
+    const auto* record = registry.findByPath(source.string());
+    ASSERT_NE(record, nullptr);
+    EXPECT_EQ(record->type, "texture");
+    const std::optional<AssetId> uuid = registry.uuidForPath(source.string());
+    ASSERT_TRUE(uuid.has_value());
+
+    AssetRegistry rescan;
+    ASSERT_TRUE(rescan.scanRoots({root.string()}));
+    EXPECT_EQ(rescan.uuidForPath(source.string()), uuid);
+
+    fs::remove_all(root);
+}
+
+TEST(AssetRegistryTest, EnsureSidecarIsIdempotent)
+{
+    const fs::path root = makeTempRoot();
+    const fs::path source = root / "Content" / "wall.png";
+    writeText(source, "png");
+
+    AssetRegistry registry;
+    std::string error;
+    ASSERT_TRUE(registry.ensureSidecarFor(source.string(), error)) << error;
+    const std::optional<AssetId> first = registry.uuidForPath(source.string());
+    ASSERT_TRUE(first.has_value());
+
+    ASSERT_TRUE(registry.ensureSidecarFor(source.string(), error)) << error;
+    EXPECT_EQ(registry.uuidForPath(source.string()), first);
+    EXPECT_EQ(registry.recordCount(), 1u);
+
+    fs::remove_all(root);
+}
+
+TEST(AssetRegistryTest, EnsureSidecarRejectsUnknownExtension)
+{
+    const fs::path root = makeTempRoot();
+    const fs::path source = root / "Content" / "blob.unknownext";
+    writeText(source, "?");
+
+    AssetRegistry registry;
+    std::string error;
+    EXPECT_FALSE(registry.ensureSidecarFor(source.string(), error));
+    EXPECT_FALSE(error.empty());
+    EXPECT_FALSE(fs::exists(AssetMeta::metaPathFor(source.string())));
+
+    fs::remove_all(root);
+}
+
+TEST(AssetRegistryTest, ScansNativeDocumentsByTheirHead)
+{
+    const fs::path root = makeTempRoot();
+    const AssetId  uuid = AssetId::generate();
+    const fs::path document = root / "Content" / "hero.yaanim.json";
+    writeText(document, "{\"type\":\"SpriteAnimationSet\",\"version\":1,\"uuid\":\"" + uuid.toString() +
+                            "\",\"clips\":[]}");
+
+    AssetRegistry registry;
+    ASSERT_TRUE(registry.scanRoots({root.string()}));
+
+    EXPECT_EQ(registry.recordCount(), 1u);
+    EXPECT_EQ(registry.diagnosticCount(), 0u);
+
+    const auto* record = registry.findByUuid(uuid);
+    ASSERT_NE(record, nullptr);
+    EXPECT_EQ(record->type, "SpriteAnimationSet");
+    EXPECT_FALSE(record->hasSidecar);
+    EXPECT_TRUE(record->hasSource);
+    EXPECT_EQ(registry.uuidForPath(document.string()), std::optional<AssetId>(uuid));
+
+    fs::remove_all(root);
+}
+
+TEST(AssetRegistryTest, NativeDocumentWithoutUuidIsADiagnostic)
+{
+    const fs::path root = makeTempRoot();
+    const fs::path document = root / "Content" / "broken.yatileset.json";
+    writeText(document, "{\"type\":\"Tileset\",\"version\":1}");
+
+    AssetRegistry registry;
+    ASSERT_TRUE(registry.scanRoots({root.string()}));
+
+    EXPECT_EQ(registry.recordCount(), 0u);
+    EXPECT_TRUE(hasCode(registry, EAssetDiagnosticCode::InvalidNativeDocument));
+
+    fs::remove_all(root);
+}
+

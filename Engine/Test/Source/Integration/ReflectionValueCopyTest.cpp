@@ -9,6 +9,7 @@
 #include "Core/Reflection/ReflectionCopier.h"
 #include "Core/Reflection/DeferredInitializer.h"
 #include "Core/System/VirtualFileSystem.h"
+#include "AssetRefTestResolver.h"
 
 #include <gtest/gtest.h>
 
@@ -17,6 +18,41 @@ namespace ya
 namespace
 {
 
+// A resolver that hands out one stable texture slot for any id: the copy
+// contract is about sharing the bound handle, not about the file existing.
+struct FValueCopyTestResolver final : IAssetRefResolver
+{
+    AssetSlot<Texture> slot{};
+
+    FValueCopyTestResolver() { slot.state = EAssetSlotState::Failed; }
+
+    AssetHandle<Texture> acquireTexture(const AssetId&) const override
+    {
+        return AssetHandle<Texture>(&slot, [](const AssetSlot<Texture>*) {});
+    }
+    AssetHandle<Model> acquireModel(const AssetId&) const override { return {}; }
+    std::optional<std::string> pathForUuid(const AssetId&) const override
+    {
+        return std::string("Content/Textures/__value_copy_missing.png");
+    }
+    std::optional<AssetId> uuidForPath(const std::string&) const override
+    {
+        static const AssetId id = AssetId::generate();
+        return id;
+    }
+};
+
+struct FValueCopyResolverScope
+{
+    const IAssetRefResolver* previous = nullptr;
+    explicit FValueCopyResolverScope(const IAssetRefResolver* next)
+        : previous(getAssetRefResolver())
+    {
+        setAssetRefResolver(next);
+    }
+    ~FValueCopyResolverScope() { setAssetRefResolver(previous); }
+};
+
 TEST(ReflectionValueCopyTest, DeclaredValueTypesCopyTheirBindingInOneStep)
 {
     reflection::DeferredInitializerQueue::instance().executeAll();
@@ -24,7 +60,11 @@ TEST(ReflectionValueCopyTest, DeclaredValueTypesCopyTheirBindingInOneStep)
         VirtualFileSystem::init();
     }
 
-    TextureSlot src("Content/Textures/__value_copy_missing.png");
+    FValueCopyTestResolver resolver;
+    FValueCopyResolverScope scope(&resolver);
+
+    TextureSlot src("ProjectContent://Textures/__value_copy_missing.png");
+    EXPECT_TRUE(test::writesIdentity(src.textureRef));
     ASSERT_NE(src.textureRef._handle, nullptr);
 
     // The slot type declares value-copy: the whole value is assigned, and the

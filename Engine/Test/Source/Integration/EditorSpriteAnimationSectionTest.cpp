@@ -18,6 +18,8 @@
 #include "Scene2D/SpriteAnimationComponent.h"
 #include "Scene3D/TransformComponent.h"
 
+#include "AssetRefTestResolver.h"
+
 #include <gtest/gtest.h>
 
 #include <memory>
@@ -56,9 +58,13 @@ struct FFixture
     Scene                     scene{"SpriteAnimInspector"};
     Sprite2DComponent*        sprite    = nullptr;
     SpriteAnimationComponent* animation = nullptr;
+    ya::test::FPathIdTestResolver resolver;
+    const IAssetRefResolver*  previousResolver = nullptr;
 
     FFixture()
     {
+        previousResolver = getAssetRefResolver();
+        setAssetRefResolver(&resolver);
         ensureReflectionReady();
         AssetTypeRegistry::get().store<SpriteAnimationSet>()->registerAsset(kAsset, makeSet());
         Node*   node   = scene.createNode3D("Hero", scene.getRootNode());
@@ -66,9 +72,12 @@ struct FFixture
         sprite         = entity->addComponent<Sprite2DComponent>();
         animation      = entity->addComponent<SpriteAnimationComponent>();
         animation->animation = SpriteAnimationSetRef(kAsset);
+        EXPECT_TRUE(test::writesIdentity(animation->animation));
         animation->clip = "idle";
         sprite->uvRect  = glm::vec4(0.1f, 0.2f, 0.3f, 0.4f);
     }
+
+    ~FFixture() { setAssetRefResolver(previousResolver); }
 };
 
 template <typename T>
@@ -215,7 +224,7 @@ TEST(EditorSpriteAnimationSectionTest, BrowseUsesRegisteredAssetTypeAndEditOpens
         [&](type_index_t refType, std::string currentPath, std::function<void(std::string)> onPicked) {
             requested     = refType;
             requestedPath = currentPath;
-            onPicked("Content/Animations/Other.yaanim.json");
+            onPicked("ProjectContent://Animations/Other.yaanim.json");
         },
         [&](std::string path) { revealed = std::move(path); },
         [&](std::string path) { opened = std::move(path); });
@@ -233,13 +242,13 @@ TEST(EditorSpriteAnimationSectionTest, BrowseUsesRegisteredAssetTypeAndEditOpens
     browse->onClicked.broadcast();
     EXPECT_EQ(requested, type_index_v<SpriteAnimationSetRef>);
     EXPECT_EQ(requestedPath, kAsset);
-    EXPECT_EQ(fixture.animation->animation.getPath(), "Content/Animations/Other.yaanim.json");
+    EXPECT_EQ(fixture.animation->animation.getPath(), "ProjectContent://Animations/Other.yaanim.json");
     EXPECT_FALSE(fixture.animation->isPlaying());
 
     show->onClicked.broadcast();
-    EXPECT_EQ(revealed, "Content/Animations/Other.yaanim.json");
+    EXPECT_EQ(revealed, "ProjectContent://Animations/Other.yaanim.json");
     edit->onClicked.broadcast();
-    EXPECT_EQ(opened, "Content/Animations/Other.yaanim.json");
+    EXPECT_EQ(opened, "ProjectContent://Animations/Other.yaanim.json");
 
     EXPECT_TRUE(undo.undo());
     EXPECT_EQ(fixture.animation->animation.getPath(), kAsset);
@@ -296,9 +305,9 @@ TEST(EditorSpriteAnimationSectionTest, PreviewRestoresAtlasImagePathAndUv)
 {
     FFixture fixture;
     auto     withAtlas = makeSet();
-    withAtlas->atlas   = "Content/Textures/sheet.png";
+    withAtlas->atlas.setAssetId(AssetId::generate(), "ProjectContent://Textures/sheet.png");
     AssetTypeRegistry::get().store<SpriteAnimationSet>()->registerAsset(kAsset, withAtlas);
-    fixture.sprite->image.textureRef.setPath("Content/Textures/skin.png");
+    fixture.sprite->image.textureRef.setPath(canonicalizeAssetPath("Content/Textures/skin.png"));
     fixture.sprite->image.samplerConfig.filterMode = EFilter::Nearest;
 
     WidgetTree      tree({.width = 360, .height = 280});
@@ -318,14 +327,14 @@ TEST(EditorSpriteAnimationSectionTest, PreviewRestoresAtlasImagePathAndUv)
 
     play->onClicked.broadcast();
     section->tickSection(0.2f);
-    EXPECT_EQ(fixture.sprite->image.textureRef.getPath(), "Content/Textures/sheet.png");
+    EXPECT_EQ(fixture.sprite->image.textureRef.getPath(), "ProjectContent://Textures/sheet.png");
     EXPECT_EQ(fixture.sprite->image.samplerConfig.filterMode, EFilter::Nearest);
     EXPECT_NE(fixture.sprite->uvRect, authored);
     EXPECT_NE(serializer.serialize(), before);
 
     stop->onClicked.broadcast();
     EXPECT_FALSE(fixture.animation->isPlaying());
-    EXPECT_EQ(fixture.sprite->image.textureRef.getPath(), "Content/Textures/skin.png");
+    EXPECT_EQ(fixture.sprite->image.textureRef.getPath(), canonicalizeAssetPath("Content/Textures/skin.png"));
     EXPECT_EQ(fixture.sprite->image.samplerConfig.filterMode, EFilter::Nearest);
     EXPECT_EQ(fixture.sprite->uvRect, authored);
     EXPECT_EQ(serializer.serialize(), before);

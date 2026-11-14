@@ -1,5 +1,8 @@
 {
-  "atlas": "ProjectContent://Textures/tiny_town.png",
+  "atlas": {
+    "hint": "ProjectContent://Textures/tiny_town.png",
+    "uuid": "0c264d11-8c35-4cdc-89af-d74ce688b1be"
+  },
   "clips": [
     {
       "bLoop": true,
@@ -15,5 +18,8 @@
     }
   ],
   "columns": 12,
-  "rows": 11
+  "rows": 11,
+  "type": "SpriteAnimationSet",
+  "uuid": "4cd6cb1d-a705-4b92-bd83-0989c5235fe2",
+  "version": 1
 }

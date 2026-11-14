@@ -1,5 +1,10 @@
 #include "Core/Common/Tileset.h"
 
+#include "Core/Common/AssetDependencyProducer.h"
+#include "Core/Common/AssetRefJson.h"
+#include "Core/Common/AssetDocumentHeader.h"
+#include "Core/Common/AssetTypeRegistry.h"
+#include "Core/TypeIndex.h"
 #include "Core/Common/AssetDocumentManager.h"
 #include "Core/Log.h"
 #include "Core/Reflection/ReflectionSerializer.h"
@@ -33,30 +38,23 @@ bool Tileset::isSolidTile(int32_t tile) const
 
 std::shared_ptr<Tileset> parseTilesetJson(const std::string& text, std::string& outError)
 {
-    nlohmann::json json;
-    try {
-        json = nlohmann::json::parse(text);
-    }
-    catch (const nlohmann::json::exception& error) {
-        outError = error.what();
-        return nullptr;
-    }
-
-    if (!json.is_object()) {
-        outError = "tileset root must be an object";
+    nlohmann::json      json;
+    AssetDocumentHeader header;
+    if (!parseAssetDocumentHeader(text, "Tileset", 1, json, header, outError)) {
         return nullptr;
     }
 
     auto tileset = std::make_shared<Tileset>();
+    tileset->uuid = header.uuid;
     try {
         const auto atlasIt = json.find("atlas");
         if (atlasIt == json.end() || !atlasIt->is_object()) {
-            outError = "tileset is missing the atlas TextureSlot object";
+            outError = "tileset is missing the atlas texture reference";
             return nullptr;
         }
-        ReflectionSerializer::deserializeByRuntimeReflection(tileset->atlas, *atlasIt, "TextureSlot");
+        deserializeAssetRefJson(tileset->atlas, *atlasIt);
         if (!tileset->atlas.hasPath()) {
-            outError = "tileset atlas has no texture path";
+            outError = "tileset atlas has no texture reference";
             return nullptr;
         }
 
@@ -99,6 +97,47 @@ std::shared_ptr<Tileset> parseTilesetJson(const std::string& text, std::string& 
 namespace
 {
 
+// The format declares one reference: the atlas texture. Reading the identity
+// (not building a Tileset) keeps a scan free of live refs -- binding one would
+// resolve and load the atlas.
+AssetDependencyProducerResult produceTilesetReferences(const AssetDependencyProducerInput& input)
+{
+    AssetDependencyProducerResult result;
+    nlohmann::json                document;
+    AssetDocumentHeader           header;
+    std::string                   error;
+    if (!parseAssetDocumentHeader(input.source, "Tileset", 1, document, header, error)) {
+        result.issues.push_back(
+            AssetDeclarationIssue{EAssetDeclarationIssue::MalformedDocument, {}, std::move(error)});
+        return result;
+    }
+
+    const auto atlas = document.find("atlas");
+    if (atlas == document.end() || !atlas->is_object()) {
+        result.issues.push_back(AssetDeclarationIssue{EAssetDeclarationIssue::MalformedDocument, "atlas",
+                                                      "tileset is missing the atlas texture reference"});
+        return result;
+    }
+
+    AssetId     uuid{};
+    std::string hint;
+    std::string referenceError;
+    if (!readAssetRefIdentity(*atlas, uuid, hint, referenceError)) {
+        result.issues.push_back(
+            AssetDeclarationIssue{EAssetDeclarationIssue::MalformedDocument, "atlas", std::move(referenceError)});
+        return result;
+    }
+    if (!uuid.isNil()) {
+        AssetEdgeDeclaration edge;
+        edge.kind         = EAssetEdgeKind::Asset;
+        edge.uuid         = uuid;
+        edge.origin       = "atlas";
+        edge.expectedType = assetTypeNameForRefType(ya::type_index_v<TextureRef>);
+        result.edges.push_back(std::move(edge));
+    }
+    return result;
+}
+
 struct TilesetDocumentTraits
 {
     static std::shared_ptr<Tileset> parse(const std::string& text, std::string& error)
@@ -123,6 +162,7 @@ struct TilesetAssetRegistration
     {
         AssetTypeRegistry::registerDocument<Tileset, TilesetDocumentTraits, TilesetRef>(
             "Tileset", "Select Tileset", {".yatileset.json"});
+        registerAssetDependencyProducer(".yatileset.json", &produceTilesetReferences);
     }
 };
 

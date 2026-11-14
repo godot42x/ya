@@ -2,6 +2,8 @@
 #include "Core/Reflection/ReflectionSerializer.h"
 #include "ECS/Component/ModelComponent.h"
 
+#include "AssetRefTestResolver.h"
+
 #include <gtest/gtest.h>
 
 namespace ya
@@ -24,9 +26,11 @@ void ensureReflectionReady()
 TEST(ModelComponentTest, MaterialModeRoundtrip)
 {
     ensureReflectionReady();
+    ::ya::test::FPathIdTestResolver resolver;
+    ::ya::test::FPathIdTestScope    scope(&resolver);
 
     ModelComponent modelComponent;
-    modelComponent._modelRef.setPath("Content/Models/Test.glb");
+    modelComponent._modelRef.setPath(canonicalizeAssetPath("Content/Models/Test.glb"));
     modelComponent._materialType            = EModelMaterialType::PBR;
     modelComponent._customMaterialPath      = "Content/Materials/TestMaterial.yamat";
     modelComponent._useEmbeddedMaterials    = false;
@@ -37,7 +41,7 @@ TEST(ModelComponentTest, MaterialModeRoundtrip)
     ModelComponent loadedModelComponent;
     ReflectionSerializer::deserializeByRuntimeReflection(loadedModelComponent, json, "ModelComponent");
 
-    EXPECT_EQ(loadedModelComponent._modelRef.getPath(), "Content/Models/Test.glb");
+    EXPECT_EQ(loadedModelComponent._modelRef.getPath(), canonicalizeAssetPath("Content/Models/Test.glb"));
     EXPECT_EQ(loadedModelComponent._materialType, EModelMaterialType::PBR);
     EXPECT_EQ(loadedModelComponent._customMaterialPath, "Content/Materials/TestMaterial.yamat");
     EXPECT_FALSE(loadedModelComponent._useEmbeddedMaterials);

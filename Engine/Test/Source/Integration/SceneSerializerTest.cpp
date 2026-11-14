@@ -2,6 +2,10 @@
 #include "Core/System/VirtualFileSystem.h"
 #include "Scene/Serialization/SceneSerializer.h"
 #include "Core/Common/AssetRef.h"
+#include "RHI/Core/Texture.h"
+#include "AssetRefTestResolver.h"
+#include <map>
+#include <optional>
 #include "Scene2D/Sprite2DComponent.h"
 #include "ECS/Component/3D/SkyboxComponent.h"
 #include "ECS/Component/Material/PBRMaterialComponent.h"
@@ -354,12 +358,59 @@ TEST(SceneSerializerTest, WidgetEntriesSurviveClone)
 // path exactly like deserialization does, or a PIE scene clone (and every
 // duplicated node) carries slots that read as never-loaded and the render
 // contract skips them (the PIE black-viewport root cause).
+// Path<->id resolver that hands out a real (Failed) slot per acquire, so a
+// ref built from a path is bound exactly like the engine resolver would bind
+// it in a running game. Used where the test asserts the runtime handle exists.
+struct FSerializePathResolver final : IAssetRefResolver
+{
+    AssetSlot<Texture>                            textureSlot{};
+    mutable std::map<std::string, AssetId>        pathToId;
+    mutable std::map<AssetId, std::string>        idToPath;
+
+    FSerializePathResolver() { textureSlot.state = EAssetSlotState::Failed; }
+
+    AssetHandle<Texture> acquireTexture(const AssetId&) const override
+    {
+        return AssetHandle<Texture>(&textureSlot, [](const AssetSlot<Texture>*) {});
+    }
+    AssetHandle<Model> acquireModel(const AssetId&) const override { return {}; }
+
+    std::optional<std::string> pathForUuid(const AssetId& id) const override
+    {
+        const auto it = idToPath.find(id);
+        return it == idToPath.end() ? std::nullopt : std::optional<std::string>(it->second);
+    }
+    std::optional<AssetId> uuidForPath(const std::string& path) const override
+    {
+        const auto it = pathToId.find(path);
+        if (it != pathToId.end()) {
+            return it->second;
+        }
+        const AssetId id = AssetId::generate();
+        pathToId[path] = id;
+        idToPath[id]   = path;
+        return id;
+    }
+};
+
+struct FSerializeResolverScope
+{
+    const IAssetRefResolver* previous = nullptr;
+    explicit FSerializeResolverScope(const IAssetRefResolver* next) : previous(getAssetRefResolver())
+    {
+        setAssetRefResolver(next);
+    }
+    ~FSerializeResolverScope() { setAssetRefResolver(previous); }
+};
+
 TEST(SceneSerializerTest, CloneRebindsSpriteTextureSlots)
 {
     ensureReflectionReady();
     if (!VirtualFileSystem::get()) {
         VirtualFileSystem::init();
     }
+    FSerializePathResolver  resolver;
+    FSerializeResolverScope scope(&resolver);
 
     Scene scene("SpriteCloneScene");
     auto* node   = scene.createNode3D("Sprite", scene.getRootNode());
@@ -368,7 +419,8 @@ TEST(SceneSerializerTest, CloneRebindsSpriteTextureSlots)
     ASSERT_NE(spriteEntity, nullptr);
     auto* sprite = spriteEntity->addComponent<Sprite2DComponent>();
     ASSERT_NE(sprite, nullptr);
-    sprite->image.fromPath("Content/Textures/__clone_rebind_missing.png");
+    sprite->image.fromPath("ProjectContent://Textures/__clone_rebind_missing.png");
+    EXPECT_TRUE(test::writesIdentity(sprite->image.textureRef));
     // The source ref is bound (the resolver created its slot at setPath).
     ASSERT_NE(sprite->image.textureRef._handle, nullptr);
 

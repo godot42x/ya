@@ -372,7 +372,7 @@ void EditorAnimationSetTab::construct()
                                           return;
                                       }
                                       _layer._assetPickerHandler(
-                                          ya::type_index_v<TextureRef>, _model.document().atlas,
+                                          ya::type_index_v<TextureRef>, _model.document().atlas.getPath(),
                                           [this](std::string path) {
                                               std::string canonical = SpriteAnimationSetEditModel::canonicalAssetPath(path);
                                               if (canonical.empty() || std::filesystem::path(canonical).is_absolute()) {
@@ -656,10 +656,10 @@ void EditorAnimationSetTab::refresh()
     _errorText->setColor(_model.error().empty() ? kMutedColor : kErrorColor);
     _noticeText->setText(_layer.animationSetNotice());
 
-    const bool bHasAtlas = !doc.atlas.empty();
+    const bool bHasAtlas = doc.atlas.hasPath();
     _atlasHint->setVisibility(bHasAtlas ? EWidgetVisibility::Collapsed : EWidgetVisibility::Visible);
     _gridFrame->setVisibility(bHasAtlas ? EWidgetVisibility::Visible : EWidgetVisibility::Collapsed);
-    _grid->setAssetPath(doc.atlas);
+    _grid->setAssetPath(doc.atlas.getPath());
     _grid->setGrid(doc.columns, doc.rows);
     if (bHasAtlas && doc.columns > 0) {
         const float height = std::min(kGridMaxHeight,
@@ -715,7 +715,7 @@ void EditorAnimationSetTab::refresh()
         rebuildFrameList(*tree);
     }
 
-    _preview->setAssetPath(doc.atlas);
+    _preview->setAssetPath(doc.atlas.getPath());
     glm::vec4 frameRect{0.0f};
     if (clip && !clip->frames.empty()) {
         const int shown = std::clamp(_playFrame, 0, static_cast<int>(clip->frames.size()) - 1);

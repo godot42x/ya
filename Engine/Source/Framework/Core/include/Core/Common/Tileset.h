@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Core/Common/DocumentAssetRef.h"
-#include "Core/Common/TextureSlot.h"
+#include "Core/Common/AssetId.h"
+#include "Core/Common/AssetRefTemplate.h"
 #include "Core/Reflection/Reflection.h"
 
 #include <cstdint>
@@ -27,7 +27,7 @@ namespace ya
 // image; the shader flips the quad).
 struct YA_CORE_API Tileset
 {
-    TextureSlot atlas;
+    TextureRef  atlas;
     int32_t     tileWidth  = 16;
     int32_t     tileHeight = 16;
     int32_t     margin     = 0;
@@ -36,6 +36,8 @@ struct YA_CORE_API Tileset
     // Sorted tile indices that block movement. Stored sparse: a tileset
     // with no solid tiles writes an empty array.
     std::vector<int32_t> solidTiles;
+    // Identity from the document head; the file, not a sidecar, owns it.
+    AssetId uuid = AssetId::generate();
 
     [[nodiscard]] bool isSolidTile(int32_t tile) const;
 };
@@ -45,14 +47,14 @@ struct YA_CORE_API Tileset
 // authoring JSON, the same shape as .yaui.json documents, not GPU resources)
 // and shared between refs naming the same file through the resource layer's
 // slot. A ref with a path but no parsed tileset failed to load.
-struct YA_CORE_API TilesetRef : public DocumentAssetRef<Tileset>
+struct YA_CORE_API TilesetRef : public AssetRef<Tileset>
 {
     YA_REFLECT_BEGIN(TilesetRef, AssetRefBase)
     YA_REFLECT_END()
     YA_REFLECT_COPIES_AS_VALUE()
 
     TilesetRef() = default;
-    explicit TilesetRef(const std::string& path) : DocumentAssetRef<Tileset>(path) {}
+    explicit TilesetRef(const std::string& path) : AssetRef<Tileset>(path) {}
 };
 
 // Parses one .yatileset.json document. Returns nullptr with outError set

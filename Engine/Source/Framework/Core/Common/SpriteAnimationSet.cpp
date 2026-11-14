@@ -1,6 +1,9 @@
 #include "Core/Common/SpriteAnimationSet.h"
 
+#include "Core/Common/AssetDependencyProducer.h"
+#include "Core/Common/AssetDocumentHeader.h"
 #include "Core/Common/AssetDocumentManager.h"
+#include "Core/Common/AssetReferenceWalk.h"
 #include "Core/Common/JsonFormat.h"
 #include "Core/Log.h"
 #include "Core/Reflection/DeferredInitializer.h"
@@ -9,6 +12,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cstdint>
+#include <iterator>
 #include <limits>
 #include <unordered_set>
 
@@ -135,19 +139,15 @@ std::shared_ptr<SpriteAnimationSet> parseSpriteAnimationSetJson(const std::strin
 {
     reflection::DeferredInitializerQueue::instance().executeAll();
 
-    nlohmann::json json;
-    try {
-        json = nlohmann::json::parse(text);
-    }
-    catch (const nlohmann::json::exception& error) {
-        outError = error.what();
+    nlohmann::json      json;
+    AssetDocumentHeader header;
+    if (!parseAssetDocumentHeader(text, "SpriteAnimationSet", 1, json, header, outError)) {
         return nullptr;
     }
-    if (!json.is_object()) {
-        outError = "sprite animation set root must be an object";
-        return nullptr;
-    }
-    if (const auto atlasIt = json.find("atlas"); atlasIt != json.end() && !atlasIt->is_string()) {
+    json.erase("type");
+    json.erase("version");
+    json.erase("uuid");
+    if (const auto atlasIt = json.find("atlas"); atlasIt != json.end() && !atlasIt->is_object()) {
         outError = "invalid field 'atlas'";
         return nullptr;
     }
@@ -163,6 +163,7 @@ std::shared_ptr<SpriteAnimationSet> parseSpriteAnimationSetJson(const std::strin
 
     auto set = std::make_shared<SpriteAnimationSet>();
     ReflectionSerializer::deserializeByRuntimeReflection(*set, json, "SpriteAnimationSet");
+    set->uuid = header.uuid;
     return set;
 }
 
@@ -170,14 +171,39 @@ std::string serializeSpriteAnimationSetJson(const SpriteAnimationSet& set)
 {
     reflection::DeferredInitializerQueue::instance().executeAll();
     nlohmann::json json = ReflectionSerializer::serializeByRuntimeReflection(set, "SpriteAnimationSet");
-    if (json.is_object() && set.atlas.empty()) {
+    if (json.is_object() && !set.atlas.hasPath()) {
         json.erase("atlas");
     }
+    applyAssetDocumentHeader(json, "SpriteAnimationSet", 1, set.uuid);
     return dumpJsonCompactLeaves(json);
 }
 
 namespace
 {
+
+// The document is a reflected object, so the shared walk classifies its fields:
+// atlas is a TextureRef, which the reflection registry declares as a reference.
+// Building a SpriteAnimationSet would bind the live ref; the walk reads JSON.
+AssetDependencyProducerResult produceSpriteAnimationSetReferences(const AssetDependencyProducerInput& input)
+{
+    AssetDependencyProducerResult result;
+    nlohmann::json                document;
+    AssetDocumentHeader           header;
+    std::string                   error;
+    if (!parseAssetDocumentHeader(input.source, "SpriteAnimationSet", 1, document, header, error)) {
+        result.issues.push_back(
+            AssetDeclarationIssue{EAssetDeclarationIssue::MalformedDocument, {}, std::move(error)});
+        return result;
+    }
+    document.erase("type");
+    document.erase("version");
+    document.erase("uuid");
+
+    AssetReferenceWalkResult walk = walkReflectedAssetReferences(document, "SpriteAnimationSet", {});
+    std::move(walk.references.begin(), walk.references.end(), std::back_inserter(result.edges));
+    std::move(walk.issues.begin(), walk.issues.end(), std::back_inserter(result.issues));
+    return result;
+}
 
 struct SpriteAnimationSetDocumentTraits
 {
@@ -203,6 +229,7 @@ struct SpriteAnimationSetAssetRegistration
     {
         AssetTypeRegistry::registerDocument<SpriteAnimationSet, SpriteAnimationSetDocumentTraits, SpriteAnimationSetRef>(
             "SpriteAnimationSet", "Select Sprite Animation Set", {".yaanim.json"});
+        registerAssetDependencyProducer(".yaanim.json", &produceSpriteAnimationSetReferences);
     }
 };
 

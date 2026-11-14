@@ -28,4 +28,14 @@ inline void deferStaticInit(std::function<void()> initFunc)
     DeferredInitializerQueue::instance().add(std::move(initFunc));
 }
 
+/// Makes the reflection registry ready for a reader that is not an engine host.
+/// Every YA_REFLECT_BEGIN class enqueues its registration instead of running it
+/// at static init, so an offline tool that links the engine still sees an empty
+/// registry until something drains the queue. Draining is idempotent and cheap
+/// after the first call; hosts drain once while booting.
+inline void ensureRegistryReady()
+{
+    DeferredInitializerQueue::instance().executeAll();
+}
+
 } // namespace ya::reflection

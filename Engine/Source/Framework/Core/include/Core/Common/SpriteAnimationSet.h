@@ -1,6 +1,7 @@
 #pragma once
 
-#include "Core/Common/DocumentAssetRef.h"
+#include "Core/Common/AssetId.h"
+#include "Core/Common/AssetRefTemplate.h"
 #include "Core/Reflection/Reflection.h"
 
 #include <glm/glm.hpp>
@@ -53,10 +54,12 @@ struct YA_CORE_API SpriteAnimationSet
     YA_REFLECT_FIELD(clips)
     YA_REFLECT_END()
 
-    std::string                      atlas;
+    TextureRef                       atlas;
     int32_t                          columns = 1;
     int32_t                          rows    = 1;
     std::vector<SpriteAnimationClip> clips;
+    // Identity from the document head; the file, not a sidecar, owns it.
+    AssetId uuid = AssetId::generate();
 
     [[nodiscard]] bool isValid() const { return columns > 0 && rows > 0; }
 
@@ -71,14 +74,14 @@ struct YA_CORE_API SpriteAnimationSet
 // Path reference to a .yaanim.json file. Only the path is serialized; the
 // document is parsed synchronously on first request and shared between refs
 // naming the same file. A ref with a path but no parsed document failed to load.
-struct YA_CORE_API SpriteAnimationSetRef : public DocumentAssetRef<SpriteAnimationSet>
+struct YA_CORE_API SpriteAnimationSetRef : public AssetRef<SpriteAnimationSet>
 {
     YA_REFLECT_BEGIN(SpriteAnimationSetRef, AssetRefBase)
     YA_REFLECT_END()
     YA_REFLECT_COPIES_AS_VALUE()
 
     SpriteAnimationSetRef() = default;
-    explicit SpriteAnimationSetRef(const std::string& path) : DocumentAssetRef<SpriteAnimationSet>(path) {}
+    explicit SpriteAnimationSetRef(const std::string& path) : AssetRef<SpriteAnimationSet>(path) {}
 };
 
 // Parses one .yaanim.json document through reflection, then checks the grid

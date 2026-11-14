@@ -6,6 +6,7 @@
 #include "ECS/Entity.h"
 #include "ECS/Systems/Components/LuaScriptComponent.h"
 #include "Scene/Core/Scene.h"
+#include "AssetRefTestResolver.h"
 #include "Scene/Core/SceneWidgetEntry.h"
 #include "Scene/Serialization/SceneSerializer.h"
 #include "Scene2D/Sprite2DComponent.h"
@@ -198,6 +199,8 @@ TEST(SceneSerializerDefaultsTest, ChangedFieldsAndNestedSamplerOnly)
 TEST(SceneSerializerDefaultsTest, RoundTripKeepsEditedAndDefaultFields)
 {
     ensureReflectionReady();
+    ::ya::test::FPathIdTestResolver resolver;
+    ::ya::test::FPathIdTestScope    resolverScope(&resolver);
 
     Scene scene("RoundTrip");
     Node* heroNode = scene.createNode3D("Hero", scene.getRootNode());
@@ -208,7 +211,7 @@ TEST(SceneSerializerDefaultsTest, RoundTripKeepsEditedAndDefaultFields)
     sprite->size = {2.0f, 3.0f};
     sprite->tint = {0.25f, 0.5f, 0.75f, 1.0f};
     sprite->image.samplerConfig.filterMode = EFilter::Nearest;
-    sprite->image.fromPath("Content/Sprites/hero.png");
+    sprite->image.fromPath("ProjectContent://Sprites/hero.png");
     auto* transform = hero->getComponent<TransformComponent>();
     ASSERT_NE(transform, nullptr);
     transform->setPosition({1.0f, 2.0f, 4.0f});
@@ -371,7 +374,7 @@ TEST(SceneSerializerDefaultsTest, LegacyFullAndSparseJsonLoadTheSameValues)
             {"uvOffset", {0.0, 0.0}},
             {"uvRotation", 0.0},
             {"samplerConfig", {{"filterMode", "Nearest"}, {"addressMode", "Repeat"}}},
-            {"textureRef", {{"__base__", {{"AssetRefBase", {{"_path", "Content/Sprites/hero.png"}}}}}}},
+            {"textureRef", {{"uuid", "d458cb80-16f7-4f91-979c-1d5782e3c6e3"}, {"hint", "ProjectContent://Sprites/hero.png"}}},
         }},
     };
     const nlohmann::json fullTransform = {
@@ -384,7 +387,7 @@ TEST(SceneSerializerDefaultsTest, LegacyFullAndSparseJsonLoadTheSameValues)
         {"tint", {0.25, 0.5, 0.75, 1.0}},
         {"image", {
             {"samplerConfig", {{"filterMode", "Nearest"}}},
-            {"textureRef", {{"__base__", {{"AssetRefBase", {{"_path", "Content/Sprites/hero.png"}}}}}}},
+            {"textureRef", {{"uuid", "d458cb80-16f7-4f91-979c-1d5782e3c6e3"}, {"hint", "ProjectContent://Sprites/hero.png"}}},
         }},
     };
     const nlohmann::json sparseTransform = {

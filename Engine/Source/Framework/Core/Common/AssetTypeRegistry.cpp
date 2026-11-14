@@ -172,4 +172,10 @@ void AssetTypeRegistry::invalidatePath(const std::string& path)
     }
 }
 
+std::string assetTypeNameForRefType(type_index_t type)
+{
+    const std::optional<AssetTypeDesc> desc = AssetTypeRegistry::get().findByRefType(type);
+    return desc ? desc->name : std::string{};
+}
+
 } // namespace ya

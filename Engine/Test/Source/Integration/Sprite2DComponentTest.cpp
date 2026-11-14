@@ -1,4 +1,5 @@
 #include "Core/Math/Ray.h"
+#include "AssetRefTestResolver.h"
 #include "Core/Reflection/DeferredInitializer.h"
 #include "Scene2D/Sprite2DComponent.h"
 #include "Scene2D/SpriteDrawOrder.h"
@@ -49,6 +50,8 @@ void place(Entity* entity, const glm::vec3& position)
 TEST(Sprite2DComponentTest, RoundTripCloneDuplicateAndDestroy)
 {
     ensureReflectionReady();
+    ::ya::test::FPathIdTestResolver resolver;
+    ::ya::test::FPathIdTestScope    resolverScope(&resolver);
 
     Scene scene("SpriteScene");
     Node* node = nullptr;
@@ -65,13 +68,13 @@ TEST(Sprite2DComponentTest, RoundTripCloneDuplicateAndDestroy)
     sprite->layer     = 4;
     sprite->sortOrder = 7;
     sprite->pickId    = 11;
-    sprite->image.fromPath("Content/Sprites/hero.png");
+    sprite->image.fromPath("ProjectContent://Sprites/hero.png");
 
     EXPECT_FALSE(spriteIsDrawable(*sprite));
 
     SceneSerializer serializer(&scene);
     const nlohmann::json saved = serializer.serialize();
-    EXPECT_NE(saved.dump().find("Content/Sprites/hero.png"), std::string::npos);
+    EXPECT_NE(saved.dump().find("ProjectContent://Sprites/hero.png"), std::string::npos);
     EXPECT_NE(saved.dump().find("Sprite2DComponent"), std::string::npos);
 
     // Loading a missing texture asks TextureLibrary for a checkerboard. The
@@ -79,7 +82,7 @@ TEST(Sprite2DComponentTest, RoundTripCloneDuplicateAndDestroy)
     // path cleared so this test does not need a device.
     nlohmann::json reload = saved;
     for (auto& entityJson : reload["entities"]) {
-        entityJson["components"]["Sprite2DComponent"]["image"]["textureRef"]["_path"] = "";
+        entityJson["components"]["Sprite2DComponent"]["image"].erase("textureRef");
     }
     Scene loaded("SpriteLoaded");
     SceneSerializer loadedSerializer(&loaded);
@@ -120,7 +123,7 @@ TEST(Sprite2DComponentTest, RoundTripCloneDuplicateAndDestroy)
     EXPECT_EQ(duplicatedSprite->layer, 4);
     EXPECT_EQ(duplicatedSprite->pivot, glm::vec2(0.25f, 0.0f));
     EXPECT_EQ(duplicatedSprite->pickId, 11);
-    EXPECT_EQ(duplicatedSprite->image.textureRef.getPath(), "Content/Sprites/hero.png");
+    EXPECT_EQ(duplicatedSprite->image.textureRef.getPath(), "ProjectContent://Sprites/hero.png");
 
     scene.destroyNode(node);
     EXPECT_EQ(scene.findNodeByPath("/Hero"), nullptr);

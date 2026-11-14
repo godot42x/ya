@@ -1,6 +1,7 @@
 #include "Scene2D/TilemapComponent.h"
 
 #include "Core/Reflection/ReflectionSerializer.h"
+#include "AssetRefTestResolver.h"
 
 #include <gtest/gtest.h>
 
@@ -11,6 +12,8 @@ namespace ya
 // trip with cell values, order and z offsets intact.
 TEST(TilemapComponentTest, RoundTripsLayers)
 {
+    ::ya::test::FPathIdTestResolver resolver;
+    ::ya::test::FPathIdTestScope    resolverScope(&resolver);
     TilemapComponent map;
     map.tileset.setPath("ProjectContent://Tilesets/town.yatileset.json");
     map.cellSize = glm::vec2(1.0f, 1.0f);

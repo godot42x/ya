@@ -1,5 +1,8 @@
 {
-  "atlas": "ProjectContent://Textures/hero_walk.png",
+  "atlas": {
+    "hint": "ProjectContent://Textures/hero_walk.png",
+    "uuid": "9cda2245-fa28-40b7-acec-206ea86b8c51"
+  },
   "clips": [
     {
       "bLoop": true,
@@ -51,5 +54,8 @@
     }
   ],
   "columns": 3,
-  "rows": 4
+  "rows": 4,
+  "type": "SpriteAnimationSet",
+  "uuid": "2cb9af94-bfcb-4417-be75-b6b43609a99c",
+  "version": 1
 }

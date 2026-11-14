@@ -619,8 +619,8 @@ TEST(EditorPropertyGraphTest, RecursiveProjectionFlattensNestedMaterialPropertie
     EXPECT_FLOAT_EQ(material.getParams().metallic, 0.7f);
     EXPECT_EQ(changeHookCount, 1);
 
-    EXPECT_TRUE(albedoSlot->binding.setAssetPath("Content/Textures/Nested.png"));
-    EXPECT_EQ(material.getTextureSlot(EPBRMaterialTextureSlot::Albedo)->textureRef.getPath(), "Content/Textures/Nested.png");
+    EXPECT_TRUE(albedoSlot->binding.setAssetPath(canonicalizeAssetPath("Content/Textures/Nested.png")));
+    EXPECT_EQ(material.getTextureSlot(EPBRMaterialTextureSlot::Albedo)->textureRef.getPath(), canonicalizeAssetPath("Content/Textures/Nested.png"));
 }
 
 TEST(EditorPropertyGraphTest, TerrainVec2AndIntegerPropertiesSupportMixedEditingAndUndo)
@@ -714,9 +714,9 @@ TEST(EditorPropertyGraphTest, AssetRefPropertyHandleReadsWritesMixedAndResolveEr
     std::string path;
     ASSERT_TRUE(model->binding.tryGetAssetPath(path));
     EXPECT_EQ(path, "Content/Models/Test.glb");
-    ASSERT_TRUE(model->binding.setAssetPath("Content/Models/Shared.glb"));
-    EXPECT_EQ(first.model.getPath(), "Content/Models/Shared.glb");
-    EXPECT_EQ(second.model.getPath(), "Content/Models/Shared.glb");
+    ASSERT_TRUE(model->binding.setAssetPath(canonicalizeAssetPath("Content/Models/Shared.glb")));
+    EXPECT_EQ(first.model.getPath(), canonicalizeAssetPath("Content/Models/Shared.glb"));
+    EXPECT_EQ(second.model.getPath(), canonicalizeAssetPath("Content/Models/Shared.glb"));
 
     first.albedo._handle = textureSlotInState(EAssetSlotState::Failed);
     EXPECT_TRUE(graph.find("albedo")->binding.hasAssetResolveError());
@@ -758,20 +758,20 @@ TEST(EditorPropertyGraphTest, AutoPropertySectionAssetPathCommitBrowseAndUndo)
     if (pathField->_onCommit) {
         pathField->_onCommit(pathField->getText());
     }
-    EXPECT_EQ(value.model.getPath(), "Content/Models/Typed.glb");
+    EXPECT_EQ(value.model.getPath(), canonicalizeAssetPath("Content/Models/Typed.glb"));
 
     browse->onClicked.broadcast();
     EXPECT_EQ(requestedType, ya::type_index_v<ModelRef>);
     EXPECT_EQ(requestedPath, "Content/Models/Typed.glb");
-    EXPECT_EQ(value.model.getPath(), "Content/Textures/Picked.png");
+    EXPECT_EQ(value.model.getPath(), canonicalizeAssetPath("Content/Textures/Picked.png"));
 
     locate->onClicked.broadcast();
     EXPECT_EQ(revealedPath, "Content/Textures/Picked.png");
 
     EXPECT_TRUE(stack.undo());
-    EXPECT_EQ(value.model.getPath(), "Content/Models/Typed.glb");
+    EXPECT_EQ(value.model.getPath(), canonicalizeAssetPath("Content/Models/Typed.glb"));
     EXPECT_TRUE(stack.undo());
-    EXPECT_EQ(value.model.getPath(), "Content/Models/Test.glb");
+    EXPECT_EQ(value.model.getPath(), canonicalizeAssetPath("Content/Models/Test.glb"));
 
     tree.detach(*section);
 }

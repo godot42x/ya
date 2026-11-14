@@ -439,7 +439,7 @@ void EditorSpriteAnimationSection::sync(WidgetTree& tree)
 
     if (_atlasNote) {
         const SpriteAnimationSet* set = animation ? animation->animation.get() : nullptr;
-        const bool                 bHasAtlas = set && !set->atlas.empty();
+        const bool                 bHasAtlas = set && set->atlas.hasPath();
         _atlasNote->setVisibility(bHasAtlas ? EWidgetVisibility::Visible : EWidgetVisibility::Collapsed);
     }
 
