@@ -109,7 +109,7 @@ Script/agent/ya_lock.py --kind machine status    # 槽位被谁占着
 ## Working Mode
 
 - 主入口保持克制，只拿完成当前任务所需的最小上下文。
-- 问题不明确时先读 `./.agent/skills/soul/SKILL.md`。
+- 问题不明确时先读 `./.agent/skills/soul/SKILL.md` 或者使用 `grill-me`。
 - 问题明确后，只进入一个主 skill；必要时再串行切换下一个。
 - 遇到历史回归、已知坑、相似故障时，才额外读取 `./.agent/memories/*.md`。
 

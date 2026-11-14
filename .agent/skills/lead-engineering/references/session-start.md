@@ -6,7 +6,7 @@
 
 1. 根 `AGENTS.md`（构建与 worktree 规则）；
 2. `.agent/skills/lead-engineering/SKILL.md`（本模式）；
-3. `.agent/plan/AGENTS.md` 的活跃线表 → 只读当前相关线的 `plan.md` 与 `progress.md`；
+3. `.agent/plan/AGENTS.md` 的活跃线表 → 只读当前相关线的 `plan.md` 与该线的当前状态文件（新式为 `current.md`，旧线是 `progress.md`）；
 4. 需要时再读 `code-review` / `visual-verification` / `ya-build`。
 
 ## 查（命令）

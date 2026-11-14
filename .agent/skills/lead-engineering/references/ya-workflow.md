@@ -22,17 +22,33 @@
 - 涉及 GPU 资源、描述符或管线时，包含真实应用运行到固定帧并退出的证据。
 - 动态 viewport 需要真实动态操作和连续帧，不能用静态截图或日志无 Error 代替。
 - Vulkan 校验结论需要实际加载校验层的证据；仅提供层目录或找到 manifest 不等于层已加载。
-- 常规 review 见 [code-review](../../code-review/SKILL.md)，图像验收见 [visual-verification](../../visual-verification/SKILL.md)。
+- 常规 review 按 [code-review](../../code-review/SKILL.md) 与 [cpp-style](../../cpp-style/SKILL.md) 两份 skill 走：前者管“这段状态/语义/失败模式属于谁”，后者管“它该长什么样”（命名、类布局、开闭 / Single Truth / 可读性三原则）。review 结论逐条对判据，不写“看起来没问题”；图像验收见 [visual-verification](../../visual-verification/SKILL.md)。
 
 ## 完整检查点与整合
 
 一笔提交对应一个验收目标，包含实现、测试或验证与 progress。自己的记录、注释和统计更正折回自己的未合提交；保持他人工作完整。
 
-合入前检查 `git log --oneline --stat main..HEAD`。只有台账、修上一笔命名、拆开的实现与测试，应折回对应目标。
+### 落点：按“是否被别的线依赖”分两类
 
-1. 成员在自己的车道完成 rebase 和必要验证，确认只重写自己的未合提交。
-2. Lead 在 main 全局锁内只 ff 精确已审 hash，保留成员后续未审工作。
-3. 落地后跑 `./ya ci --group gates`，再继续下一项已授权目标。
+“一个 section”= 计划里的一个阶段（如 P1），或一组同目标的 checkpoint。
+
+| 类别 | 例子 | 什么时候进 main |
+| --- | --- | --- |
+| 地基 | 公共身份与序列化基线、Core 能力、构建与门禁脚本、入口与注册、跨模块契约 | 验证通过即落，单笔小批都可以：它是其他线的坐标系 |
+| 线内需求 | 只消费本线自己实现的步骤（某阶段的命令面、闭包、导入器、面板） | 留在本线分支，整个 section 完成后一次 ff 进 main |
+
+- 判据：别的线看不到它，会不会在旧模型上重复实现或返工？会 ⇒ 属于地基，先落。
+- 线内提交不逐笔落 main。不同线的提交交替进 main 会让 review 无法按线读，也把 rebase 窗口摊到全场。
+- 决策文件（`decisions/`）是其他线的输入：改变共享模型的决定当轮落 main，可以单独一笔，但不夹带进度与台账；本线仍在飞、且暂时没有第二条线依赖它时，随下一个地基或 section 落即可。
+- 派发前核对：本线要建在上面的地基（身份、契约、入口）是否已在 main。不在就先把它作为地基提交落下；来不及就在 brief 里写明基线分支，不能让成员在旧架构上开工、事后整段丢弃。
+
+### 合入：section 完成时一次 ff
+
+1. 成员 rebase 到当前 main，在自己的车道完成验证；分支落后 main 就在 checkpoint 边界 rebase，不在编辑中途。
+2. main 新增地基提交后，其他分支在**下一个 checkpoint 边界及时 rebase**，不能长期留在旧基线上继续做：旧模型上写的东西迟早整段丢弃。Lead 在每次地基落地后通知在飞成员，并在续接 brief 里给出新基线 hash。
+3. Lead 按线读 `git log --oneline --stat main..HEAD`，确认每笔对应一个验收目标、台账噪音已折回。
+4. main 全局锁内只 ff 已审的精确 tip，不夹带未审工作。
+5. 落地后跑 `./ya ci --group gates`，再继续下一项已授权目标。
 
 提交使用临时索引和显式路径，提交后核对范围并同步真实索引；见 [shared-workspace](../../history-rewrite/references/shared-workspace.md)。
 
