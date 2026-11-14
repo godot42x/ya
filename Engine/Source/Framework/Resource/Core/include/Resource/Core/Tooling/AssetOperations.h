@@ -1,0 +1,124 @@
+#pragma once
+
+// The read-only asset operations the editor (P8) and ./ya asset both call:
+// check and where. One implementation, because the interesting part is how
+// identity and the dependency graph meet the disk; a second answer would drift.
+//
+// Rules this object owns:
+//  - a declaration is spelled the way documents spell it (mount relative); the
+//    content root turns it into a file. No project-relative or absolute third
+//    spelling is invented here.
+//  - reads never write and never lock; writes are a separate operation with
+//    their own authority and validation.
+
+#include "Core/Api.h"
+#include "Core/Common/AssetId.h"
+#include "Resource/Core/Meta/AssetIndex.h" // AssetNodeKey, for describeNodeKey only
+
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace ya
+{
+
+/// Errors are the cases contract 6.1 says make a uuid unresolvable; everything
+/// else the scan cannot prove is a warning, because a tool that calls everything
+/// a failure stops being read.
+enum class EAssetFindingSeverity : uint8_t
+{
+    Warning,
+    Error,
+};
+
+struct FAssetFinding
+{
+    EAssetFindingSeverity severity = EAssetFindingSeverity::Warning;
+    std::string           code;    // stable name: "UnresolvedReference", "DuplicateUuid", ...
+    std::string           owner;   // canonical spelling of the involved owner
+    std::string           origin;  // where inside the owner; empty for whole-file findings
+    std::string           message;
+};
+
+// A node as the tool describes it. The key is text, not AssetNodeKey: a report
+// is printed, and a reader that needs the graph asks the index.
+struct FAssetNodeDescription
+{
+    std::string nodeKey;     // "asset:<uuid>" / "path:<spelling>"
+    std::string label;       // uuid for assets, canonical path otherwise
+    std::string assetType;   // registered asset type name; empty when unknown
+    std::string sourcePath;  // current disk spelling; empty when the registry has none
+    bool        bOwnsEdges = false;
+};
+
+struct FAssetCheckReport
+{
+    std::string                contentRoot;
+    /// The scanned roots: the content root plus the engine mounts the runtime
+    /// would have (`EngineContent`, `Engine`, as siblings of the content root).
+    std::vector<std::string>   roots;
+
+    std::size_t                assetCount = 0;       // project + engine
+    std::size_t                projectAssetCount = 0; // under the Content mount
+    std::size_t                engineAssetCount  = 0; // under the Engine mount
+    std::size_t                edgeCount  = 0;
+    std::size_t                declarationCount = 0; // before duplicate collapse
+    std::size_t                sceneScriptDeclarations = 0;
+    std::size_t                sceneScriptEdges = 0;
+    // The same edges grouped by the producer that declared them and by the
+    // content root they were scanned from: a total without these is not
+    // inspectable, and "which format regressed" is the first question asked.
+    std::map<std::string, std::size_t>              edgesByProducer;
+    std::vector<std::pair<std::string, std::size_t>> edgesByRoot;
+    bool                       bScanned   = false;
+    std::vector<FAssetFinding> findings;
+
+    [[nodiscard]] std::size_t  errorCount() const;
+    [[nodiscard]] std::size_t  warningCount() const;
+};
+
+struct FAssetWhereReport
+{
+    bool                               bFound = false;
+    std::vector<FAssetFinding>         findings; // an unreadable query, reported instead of guessed
+    FAssetNodeDescription              subject;
+    std::vector<FAssetNodeDescription> forward;
+    std::vector<FAssetNodeDescription> referencers;
+};
+
+class YA_RESOURCE_CORE_API AssetOperations
+{
+  public:
+    struct FOptions
+    {
+        /// Content root to scan. Asset declarations are spelled relative
+        /// to it: `Content/Textures/x.png` with this set to `<project>/Content`.
+        std::string contentRoot = "Content";
+
+    /// The engine directory `Engine:` spells; empty takes
+    /// `engineRootDirectory()` (the mount table then matches the runtime's).
+    std::string engineRoot;
+    };
+
+    explicit AssetOperations(FOptions options);
+
+    [[nodiscard]] const std::string& contentRoot() const { return _options.contentRoot; }
+
+    /// Every contract 6.1 finding for this content root, plus what the scan could
+    /// not prove. Reads never take a write lock.
+    [[nodiscard]] FAssetCheckReport                check();
+
+    /// Forward edges and referencers of an asset (uuid or path) or a document.
+    [[nodiscard]] FAssetWhereReport                where(const std::string& query);
+
+    /// "asset:<uuid>" / "path:<spelling>": the node key as text.
+    [[nodiscard]] static std::string describeNodeKey(const AssetNodeKey& node);
+
+  private:
+    FOptions _options;
+};
+
+} // namespace ya
