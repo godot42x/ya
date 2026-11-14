@@ -50,61 +50,26 @@ xmake project -k compile_commands
 
 ## Parallel Agents（worktree 优先）
 
-多 agent 并行的默认形态是**每条工作线一个持久 worktree**，而不是共用一个工作区抢锁。
-共享工作区只有一个 `build/` 和一份 xmake 配置：别人改到一半的源码会让你的构建直接失败
-（实测过一次：对方改 `Limits.slang` 未同步生成头，整条线的全量回归停摆二十分钟）。
+多 agent 并行的默认形态是**每条工作线一个持久 worktree**：共享工作区只有一个 `build/` 和一份 xmake
+配置，别人改到一半的源码会让你的构建直接失败。硬规则如下，细节见
+[worktree-first](./.agent/skills/ya-build/references/worktree-first.md)：
 
 ```bash
 export YA_AGENT_NAME=<你的名字>
-uv run --python 3.12 python Script/agent/ya_worktree.py status              # 先看有没有可接手的槽位
-uv run --python 3.12 python Script/agent/ya_worktree.py claim <line>        # 接手 idle/stale 槽位（--force 仅用于对方已消失）
-uv run --python 3.12 python Script/agent/ya_worktree.py new <line>          # 没有可复用的才建（含 bootstrap）
-uv run --python 3.12 python Script/agent/ya_worktree.py release <line>      # 任务结束立刻释放
+uv run --python 3.12 python Script/agent/ya_worktree.py status         # 先看有没有可接手的槽位
+uv run --python 3.12 python Script/agent/ya_worktree.py claim <line>   # 接手 idle/stale；没有才 new
+uv run --python 3.12 python Script/agent/ya_worktree.py release <line> # 任务结束立刻释放
+Script/agent/ya_build.py <target>                                      # 构建只走这里
 ```
 
-- **先 `status` 再开工，结束就 `release`**：worktree 是长期资产不是一次性的，
-  每条常驻 5～7 GB。同线有 `idle`/`stale` 槽位就 `claim`，不要起新名字再开一条
-  （`new` 遇到已有槽位会提示改走 `claim`）。会话被中断时这条最容易漏，收尾补一次。
+1. **先 `status` 再开工，结束就 `release`**：worktree 是长期资产（每条 5～7 GB），会话中断时最容易漏，收尾补一次。
+2. **实体在仓库外**（`../<repo>-wt-<line>`），仓库里 `.worktree/<line>` 只是符号链接：放进仓库会让裸 `xmake` 命中外层工程。
+3. **构建一律走 `Script/agent/ya_build.py`**（机器槽位 + 内存感知 `-j`）：多个 worktree 各自裸跑 `xmake b` 会把机器压死——构建树是分开的，内存不是。
+4. **只有会结束的命令进锁**：`ya_lock.py run --` 按 checkout 串行、`--kind desktop` 保护桌面、`--kind main` 串行落地；长驻进程（编辑器、`control start`）不进锁。
+5. **别人的 worktree 不删**；落地仍串行，一次一个 agent，提交走临时索引（见 `history-rewrite`）。
 
-- 实体在 `../<repo>-wt-<line>`，仓库内 `.worktree/<line>` 只是符号链接视图；
-  **不要把 worktree 实体放进仓库**：裸 `xmake` 会向上命中外层工程并构建错误的目标。
-
-- `new` 会做 bootstrap（插件子模块、共享 Vulkan SDK 链接、共享对象缓存）。缺任一步，
-  配置会报 `unknown target(utility.cc)` 或 `packages(vulkansdk) not found`。
-
-- 缓存是 **xmake 自带对象缓存**（`build.ccache`，默认已开），不是 PATH 上的 ccache；
-  共享目录固定在仓库内 `build_cache/`（不再往 `~` 里堆），`cache-clean` 删除、
-  `cache-migrate` 可把旧的 `build/.build_cache` 搬过来复用。
-
-- 子模块（`Engine/Plugins/{log.cc,utility.cc}`、`Engine/ThirdParty/{LearnOpenGL,Vulkan-Samples-Assets}`）
-  在 worktree 里是**子模块仓库的 linked worktree**：
-  `git -C <主checkout>/<path> worktree add --detach <worktree>/<path> <gitlink>`。对象来自主 checkout 的
-  `.git/modules/<path>`（不下载、不复制），目录里的 `.git` 是 git 自己写的指针（绝对路径、指向
-  `.../modules/<path>/worktrees/<name>`），所以 `status` / `submodule status` / `rebase` / `switch`
-  都跟 git 一致，内容停在哪个 commit 由 index 的 gitlink 决定。旧 worktree 用
-  `uv run --python 3.12 python Script/agent/ya_worktree.py repair --path <路径>` 就地换成 worktree（旧的拷贝会被替换）。
-  磁盘代价是真实检出（四个合计约 1.3 GB/槽位）：用户明确接受这个取舍——宁可占盘，也不要漂移。
-
-- **构建一律走 `Script/agent/ya_build.py`**（机器级槽位默认 2 + 按空闲内存选 `-j`）。三个 worktree 各自裸跑 `xmake b` 会把机器压死：构建树是分开的，内存不是。
-
-```bash
-Script/agent/ya_build.py ya-render-3d-test        # 排队 + 内存感知 -j + --linkjobs=1
-Script/agent/ya_lock.py --kind machine status    # 槽位被谁占着
-```
-
-- 同一 checkout 内的构建/测试串行仍可用 `Script/agent/ya_lock.py run -- …`（per-checkout 锁，worktree 之间不互相排队）；窗口化测试独占桌面用 `--kind desktop`。
-- 只把「自己会结束」的命令放进锁；长驻进程（编辑器、`control start`）不要进锁。
-- 落 main 仍串行：一次一个 agent 提交/合并，落完在 main 跑快速组再继续；提交走临时索引。
-- 跨对话共享（本机协调表，不入库、没有就跳过）：开工前 `uv run --python 3.12 python Script/agent/ya_worktree.py coord` 读取，表的位置见 worktree-first 的共享资产清单；
-  落 main 前拿全局锁 `uv run --python 3.12 python Script/agent/ya_lock.py --kind main run -- ...`（详见派发与 worktree-first）。
-- 换构建模式（`xmake f -m profile`、`--ya_profile=gui`）本来就只能在独立 worktree 做。
-- 槽位心跳过期即 `stale`：用 `claim --force` 接手并记账。**别人的 worktree 不删**，
-  除非三项都成立【分支已合入 main + 槽位 `idle`/`stale` + 原 agent 已不在场】；
-  满足的用 `gc` 先看清单，确认后 `gc --apply`（或单个 `rm <name>`）。
-
-细节见 `./.agent/skills/ya-build/references/worktree-first.md`；共享工作区锁的细节见
-`./.agent/skills/ya-build/references/profiling-and-locks.md`；派发归属见
-`./.agent/skills/subagent-delegation/SKILL.md`。
+`new` 会做 bootstrap（插件子模块、共享 Vulkan SDK、对象缓存）；子模块 linked worktree、对象缓存、
+`gc`、协调表与 `repair` 见 [worktree-first](./.agent/skills/ya-build/references/worktree-first.md)。
 
 ## Working Mode
 
@@ -162,25 +127,8 @@ Script/agent/ya_lock.py --kind machine status    # 槽位被谁占着
 
 ## Repo Facts
 
-- `Engine/Source/Framework/`：引擎无关可复用能力层（Core / RHI / App / GUI /
-  Render / Resource / Scene / Physics / ECS / Hierarchy）。每个子目录是一个
-  xmake target，自带 `xmake.lua`。
-- `Engine/Source/Applications/`：组装出的应用形态（GameRuntime / GameEditor）。
-- `Engine/Source/<tier>/<Module>/include/<Module>/...`：该模块公开头的唯一
-  物理位置，公开路径即相对 `include/` 的路径（如 `Core/Base.h`）。模块根目录
-  只放私有头与 `.cpp`；读任何头都从公开路径进。
-- `Engine/Source/Framework/GUI/`：GUI 框架。`Runtime/{Widgets,Layout,Binding,Declarative,Compose}`
-  是独立源码目录，但 `ya-gui-widgets` 一个 target 同时发布
-  `Widgets/include`、`Layout/include`、`Binding/include`、`Declarative/include`
-  四个 include 根，所以公开路径是 `GUI/Widgets/...`、`GUI/Layout/...` 等。
-- `Engine/Source/Framework/RHI/Backend/Vulkan/` 与 `Backend/GL/`：两个参与编译的后端。GL 只有一个后端
-  与一个 target（`ya-rhi-gl`），桌面 GL 3.3 和 GLES3/WebGL2 共用同一份源码，平台差异由三处隔离吸收：
-  `GL/GLProc` 负责入口加载（桌面 glad、Emscripten 无需加载）、shader 方言在**生成期**决定、能力差异由
-  `--ya_capability` 表达。没有 `Backend/OpenGL/` 这个目录。
-- `Engine/Shader/`：Slang 源与生成头（`Generated/*` 只读）。
-- `Engine/Programs/`：可执行入口（YARuntime / ShaderCompiler / ya-cli）。
-- `Engine/Test/`：GoogleTest（`ya-testing`）；`test/`：零散的单文件 / 链接实验。
-- `Example/`：示例项目；`Example/GUIWorkbench/` 是 retain-mode GUI demo app。
+源码布局、公开头路径规则、GUI 的四个 include 根、后端目录、测试与示例位置，见
+[code-index/README.md](./.agent/code-index/README.md) 的「目录与路径约定」；模块 → 目录对照表也在那一页。
 
 ## Documentation Policy
 

@@ -7,19 +7,16 @@
 - 任务明确：直接进入对应单个 skill。
 - 任务不明确：先读 `./skills/soul/SKILL.md` 做澄清。
 - 只有遇到历史坑、回归、相似故障时，才读 `./memories/*.md`。
-- `agents/` 是特定工作模式说明；只有确实需要时才打开。
-- `prompts/` 是模板资产，不属于默认上下文。
-- `misc/` 不是规范来源。
+- `review/` 存放一次性审查报告，不属于默认上下文。
+- `misc/` 只有一份异步加载调研报告，不是规范来源。
 
 ## 目录
 
 - [代码索引](./code-index/README.md)：按功能定位所属模块、公共声明与实现入口
 - `./skills/AGENTS.md`：skill 索引
 - `./memories/AGENTS.md`：memory 索引
-- `./agents/AGENTS.md`：可选代理角色索引
-- `./prompts/AGENTS.md`：提示模板索引
 - `./plan/`：阶段性计划与进度，先读 `./plan/AGENTS.md`
-- `./misc/`：临时分析资料
+- `./misc/`：仅保留一份调研报告
 
 ## 路由
 

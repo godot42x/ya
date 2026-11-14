@@ -5,6 +5,16 @@
 
 模块页目前覆盖已核对的 Core、Resource 与文档检查能力；其他模块先提供源码目录入口。未收录的功能仍须搜索源码确认。
 
+## 目录与路径约定
+
+- `Engine/Source/Framework/`：引擎无关可复用能力层（Core / RHI / App / GUI / Render / Resource / Scene / Physics / Physics2D / Audio / Script / ECS / Hierarchy）。**每个子目录是一个 xmake target**，自带 `xmake.lua`。
+- `Engine/Source/Applications/`：组装出的应用形态（GameRuntime / GameEditor）。
+- 公开头的**唯一物理位置**是 `Engine/Source/<tier>/<Module>/include/<Module>/...`，公开路径即相对 `include/` 的路径（如 `Core/Base.h`）。模块根目录只放私有头与 `.cpp`；读任何头都从公开路径进。
+- `Engine/Source/Framework/GUI/`：`Runtime/{Widgets,Layout,Binding,Declarative,Compose}` 是独立源码目录，但 `ya-gui-widgets` 一个 target 同时发布 `Widgets/include`、`Layout/include`、`Binding/include`、`Declarative/include` 四个 include 根，所以公开路径是 `GUI/Widgets/...`、`GUI/Layout/...` 等。
+- `Engine/Shader/`：Slang 源与生成头，`Generated/*` 只读（改生成链，不手改）。
+- `Engine/Test/`：GoogleTest（`ya-testing`）；`test/`：零散的单文件 / 链接实验，不参与常规测试。
+- `Example/`：示例项目；`Example/GUIWorkbench/` 是 retain-mode GUI demo app。
+
 | 要找的能力 | 源码目录 | 已核对的模块索引 |
 | --- | --- | --- |
 | 通用值、JSON、反射、资产地址 | [Core](../../Engine/Source/Framework/Core/) | [Core 功能入口](core.md) |
