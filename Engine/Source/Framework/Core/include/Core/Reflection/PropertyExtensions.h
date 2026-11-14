@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include "Core/Api.h"
 #include "Core/Reflection/ContainerProperty.h"
 #include "Core/Reflection/ContainerTraits.h"
 #include <reflects-core/lib.h>
@@ -28,6 +29,18 @@ struct ContainerPropertyExtension
     bool hasContainer() const { return isContainer && containerAccessor != nullptr; }
 };
 
+namespace detail
+{
+/// Registers the container extension for a field type, owned process-wide by Core.
+/// Keyed by the field's stable type index so every image sees one entry even
+/// though the extension object is created in whichever module reflects the field.
+YA_CORE_API void registerContainerExtension(::refl::type_index_t typeIndex,
+                                            EContainer            containerType,
+                                            std::unique_ptr<IContainerProperty> accessor);
+/// Process-wide lookup; never creates or defaults an extension.
+YA_CORE_API const ContainerPropertyExtension *findContainerExtension(::refl::type_index_t typeIndex);
+} // namespace detail
+
 /**
  * @brief 为 Property 添加容器支持
  */
@@ -41,44 +54,14 @@ class PropertyContainerHelper
     static void tryRegisterContainer(Property &prop)
     {
         if constexpr (is_container_v<FieldType>) {
-            auto extension               = std::make_shared<ContainerPropertyExtension>();
-            extension->isContainer       = true;
-            extension->containerType     = ContainerTraits<FieldType>::Type;
-            extension->containerAccessor = createContainerProperty<FieldType>();
-
-            // 存储到 Property::metadata
-            prop.metadata.set("__container_extension", extension);
+            detail::registerContainerExtension(prop.typeIndex, ContainerTraits<FieldType>::Type,
+                                               createContainerProperty<FieldType>());
         }
     }
 
-    // /**
-    //  * @brief 获取容器扩展数据
-    //  */
-    // static ContainerPropertyExtension *getContainerExtension(const Property &prop)
-    // {
-    //     if (prop.metadata.hasMeta("__container_extension")) {
-    //         auto ptr = prop.metadata.get<std::shared_ptr<ContainerPropertyExtension>>(
-    //             "__container_extension");
-    //         return ptr.get();
-    //     }
-    //     return nullptr;
-    // }
-
     static const ContainerPropertyExtension *getContainerExtension(const Property &prop)
     {
-        // cache to avoid search string  each time
-        static std::unordered_map<type_index_t, ContainerPropertyExtension *> hasContainerExtension;
-        if (hasContainerExtension.find(prop.typeIndex) != hasContainerExtension.end()) {
-            return hasContainerExtension[prop.typeIndex];
-        }
-
-        if (prop.metadata.hasMeta("__container_extension")) {
-            auto ptr = prop.metadata.get<std::shared_ptr<ContainerPropertyExtension>>(
-                "__container_extension");
-            hasContainerExtension[prop.typeIndex] = ptr.get();
-            return ptr.get();
-        }
-        return nullptr;
+        return detail::findContainerExtension(prop.typeIndex);
     }
 
     /**
