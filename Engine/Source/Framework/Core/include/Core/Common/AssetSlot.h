@@ -96,10 +96,25 @@ class AssetObservers
 // previous resource until the replacement is uploaded. generation advances
 // every time the slot is updated (ready, failed or replaced); subscribers
 // hear about each update through `observers`.
-template <typename T>
-struct AssetSlot
+/// Type-erased view of one slot. The resolver hands this out so a caller can
+/// ask "what state is this asset in?" without knowing T; the typed template
+/// below adds the resource.
+struct AssetSlotBase
 {
-    EAssetSlotState    state = EAssetSlotState::Loading;
+    EAssetSlotState state = EAssetSlotState::Loading;
+
+    AssetSlotBase() = default;
+    virtual ~AssetSlotBase() = default;
+
+    AssetSlotBase(const AssetSlotBase&)            = delete;
+    AssetSlotBase& operator=(const AssetSlotBase&) = delete;
+};
+
+using AssetSlotHandle = std::shared_ptr<const AssetSlotBase>;
+
+template <typename T>
+struct AssetSlot : AssetSlotBase
+{
     std::shared_ptr<T> resource;
     uint64_t           generation = 0;
     /// Fill subscriptions. Mutable: handles hand out `const AssetSlot<T>`,

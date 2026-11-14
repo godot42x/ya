@@ -1,6 +1,7 @@
 #include "Core/Reflection/DeferredInitializer.h"
 
 #include "Core/Reflection/CoreValueTypes.h"
+#include "Core/Common/AssetTypeRegistry.h"
 
 namespace ya::reflection
 {
@@ -21,6 +22,10 @@ void DeferredInitializerQueue::executeAll()
         initFunc();
     }
     _initializers.clear();
+
+    // Class registrations are now complete; collect ref descriptors and their
+    // JSON facets from the reflected classes instead of a hand-written list.
+    ensureAssetRefTypesRegistered();
 }
 
 } // namespace ya::reflection

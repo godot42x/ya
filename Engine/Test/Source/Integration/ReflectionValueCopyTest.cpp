@@ -26,11 +26,13 @@ struct FValueCopyTestResolver final : IAssetRefResolver
 
     FValueCopyTestResolver() { slot.state = EAssetSlotState::Failed; }
 
-    AssetHandle<Texture> acquireTexture(const AssetId&) const override
+    AssetSlotHandle acquire(type_index_t refType, const AssetId&) const override
     {
-        return AssetHandle<Texture>(&slot, [](const AssetSlot<Texture>*) {});
+        if (refType == type_index_v<TextureRef>) {
+            return AssetHandle<Texture>(&slot, [](const AssetSlot<Texture>*) {});
+        }
+        return {};
     }
-    AssetHandle<Model> acquireModel(const AssetId&) const override { return {}; }
     std::optional<std::string> pathForUuid(const AssetId&) const override
     {
         return std::string("Content/Textures/__value_copy_missing.png");

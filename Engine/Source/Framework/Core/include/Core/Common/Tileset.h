@@ -54,7 +54,18 @@ struct YA_CORE_API TilesetRef : public AssetRef<Tileset>
     YA_REFLECT_COPIES_AS_VALUE()
 
     TilesetRef() = default;
-    explicit TilesetRef(const std::string& path) : AssetRef<Tileset>(path) {}
+    explicit TilesetRef(const std::string& path) : AssetRef<Tileset>(path) { rebind(); }
+
+    [[nodiscard]] AssetTypeDesc assetTypeDesc() const override
+    {
+        return AssetTypeDesc{
+            .name         = "Tileset",
+            .displayName  = "Select Tileset",
+            .extensions   = {".yatileset.json"},
+            .refType      = type_index_v<TilesetRef>,
+            .resourceType = type_index_v<Tileset>,
+        };
+    }
 };
 
 // Parses one .yatileset.json document. Returns nullptr with outError set

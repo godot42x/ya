@@ -35,7 +35,18 @@ struct ToyDocumentRef : AssetRef<ToyDocument>
     YA_REFLECT_COPIES_AS_VALUE()
 
     ToyDocumentRef() = default;
-    explicit ToyDocumentRef(const std::string& path) : AssetRef<ToyDocument>(path) {}
+    explicit ToyDocumentRef(const std::string& path) : AssetRef<ToyDocument>(path) { rebind(); }
+
+    [[nodiscard]] AssetTypeDesc assetTypeDesc() const override
+    {
+        return AssetTypeDesc{
+            .name         = "ToyDocument",
+            .displayName  = "Select Toy",
+            .extensions   = {".toy.json"},
+            .refType      = type_index_v<ToyDocumentRef>,
+            .resourceType = type_index_v<ToyDocument>,
+        };
+    }
 };
 
 struct ToyDocumentTraits
@@ -66,8 +77,7 @@ struct ToyDocumentRegistration
 {
     ToyDocumentRegistration()
     {
-        AssetTypeRegistry::registerDocument<ToyDocument, ToyDocumentTraits, ToyDocumentRef>(
-            "ToyDocument", "Select Toy", {".toy.json"});
+        AssetTypeRegistry::registerDocument<ToyDocument, ToyDocumentTraits, ToyDocumentRef>();
     }
 };
 
@@ -80,8 +90,15 @@ struct FPathAssetRefResolver final : IAssetRefResolver
     mutable std::map<std::string, AssetId> pathToId;
     mutable std::map<AssetId, std::string> idToPath;
 
-    AssetHandle<Texture> acquireTexture(const AssetId&) const override { return {}; }
-    AssetHandle<Model>   acquireModel(const AssetId&) const override { return {}; }
+    AssetSlotHandle acquire(type_index_t refType, const AssetId& id) const override
+    {
+        const std::optional<AssetTypeDesc> desc = AssetTypeRegistry::get().findByRefType(refType);
+        if (!desc || desc->store == nullptr) {
+            return {};
+        }
+        const std::optional<std::string> path = pathForUuid(id);
+        return path ? desc->store->acquireErased(*path) : AssetSlotHandle{};
+    }
 
     std::optional<std::string> pathForUuid(const AssetId& id) const override
     {

@@ -256,18 +256,15 @@ class AssetDocumentManager : public IDocumentAssetStore<T>
 };
 
 template <typename T, typename Traits, typename RefT>
-void AssetTypeRegistry::registerDocument(std::string name, std::string displayName, std::vector<std::string> extensions,
-                                         uint32_t documentVersion)
+void AssetTypeRegistry::registerDocument(uint32_t documentVersion)
 {
-    static AssetDocumentManager<T, Traits> manager(extensions);
-    AssetTypeDesc                          desc;
-    desc.name          = std::move(name);
-    desc.displayName   = std::move(displayName);
-    desc.extensions    = std::move(extensions);
+    RefT probe;
+    AssetTypeDesc desc = probe.assetTypeDesc();
     desc.refType       = ya::type_index_v<RefT>;
     desc.resourceType  = ya::type_index_v<T>;
-    desc.store         = &manager;
-    desc.isDocument    = true;
+    static AssetDocumentManager<T, Traits> manager(desc.extensions);
+    desc.store           = &manager;
+    desc.isDocument      = true;
     desc.documentVersion = documentVersion;
     RefT::__ensure_reflection_registered();
     registerAssetRefJsonFacet(ya::type_index_v<RefT>);

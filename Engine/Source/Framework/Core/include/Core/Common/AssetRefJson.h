@@ -37,4 +37,8 @@ YA_CORE_API void               deserializeAssetRefJson(AssetRefBase& ref, const 
 /// making sure the type's reflection is registered (RefT::__ensure_reflection_registered).
 YA_CORE_API void registerAssetRefJsonFacet(type_index_t refType);
 
+/// Immediate form, for the class-driven collector which runs after the deferred
+/// class registrations have completed.
+YA_CORE_API void registerAssetRefJsonFacetNow(type_index_t refType);
+
 } // namespace ya

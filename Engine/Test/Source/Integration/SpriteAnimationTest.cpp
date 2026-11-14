@@ -60,8 +60,15 @@ struct FPathAssetRefResolver final : IAssetRefResolver
     mutable std::map<std::string, AssetId> pathToId;
     mutable std::map<AssetId, std::string> idToPath;
 
-    AssetHandle<Texture> acquireTexture(const AssetId&) const override { return {}; }
-    AssetHandle<Model>   acquireModel(const AssetId&) const override { return {}; }
+    AssetSlotHandle acquire(type_index_t refType, const AssetId& id) const override
+    {
+        const std::optional<AssetTypeDesc> desc = AssetTypeRegistry::get().findByRefType(refType);
+        if (!desc || desc->store == nullptr) {
+            return {};
+        }
+        const std::optional<std::string> path = pathForUuid(id);
+        return path ? desc->store->acquireErased(*path) : AssetSlotHandle{};
+    }
 
     std::optional<std::string> pathForUuid(const AssetId& id) const override
     {
@@ -339,13 +346,14 @@ struct FCountingTextureResolver final : IAssetRefResolver
         slot.generation = 3;
     }
 
-    AssetHandle<Texture> acquireTexture(const AssetId&) const override
+    AssetSlotHandle acquire(type_index_t refType, const AssetId&) const override
     {
-        ++acquires;
-        return AssetHandle<Texture>(&slot, [](const AssetSlot<Texture>*) {});
+        if (refType == type_index_v<TextureRef>) {
+            ++acquires;
+            return AssetHandle<Texture>(&slot, [](const AssetSlot<Texture>*) {});
+        }
+        return {};
     }
-
-    AssetHandle<Model> acquireModel(const AssetId&) const override { return {}; }
 
     std::optional<std::string> pathForUuid(const AssetId& id) const override
     {

@@ -227,8 +227,7 @@ struct SpriteAnimationSetAssetRegistration
 {
     SpriteAnimationSetAssetRegistration()
     {
-        AssetTypeRegistry::registerDocument<SpriteAnimationSet, SpriteAnimationSetDocumentTraits, SpriteAnimationSetRef>(
-            "SpriteAnimationSet", "Select Sprite Animation Set", {".yaanim.json"});
+        AssetTypeRegistry::registerDocument<SpriteAnimationSet, SpriteAnimationSetDocumentTraits, SpriteAnimationSetRef>();
         registerAssetDependencyProducer(".yaanim.json", &produceSpriteAnimationSetReferences);
     }
 };

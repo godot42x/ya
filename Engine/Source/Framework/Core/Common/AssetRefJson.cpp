@@ -114,23 +114,26 @@ bool readAssetRefIdentity(const nlohmann::json& json, AssetId& out, std::string&
     return true;
 }
 
+void registerAssetRefJsonFacetNow(type_index_t refType)
+{
+    // The ref classes register through ClassRegistry; refl::TypeRegistry only
+    // holds value types, so a find() check here would silently skip every
+    // reflection-backed AssetRef and serialize it as an empty object.
+    refl::TypeRegistry::instance().setFacet<reflection::FJsonFacet>(
+        refType,
+        reflection::FJsonFacet{
+            .serialize = [](const void* value) {
+                return serializeAssetRefJson(*static_cast<const AssetRefBase*>(value));
+            },
+            .deserialize = [](void* value, const nlohmann::json& json) {
+                deserializeAssetRefJson(*static_cast<AssetRefBase*>(value), json);
+            },
+        });
+}
+
 void registerAssetRefJsonFacet(type_index_t refType)
 {
-    reflection::deferStaticInit([refType] {
-        // The ref classes register through ClassRegistry; refl::TypeRegistry only
-        // holds value types, so a find() check here would silently skip every
-        // reflection-backed AssetRef and serialize it as an empty object.
-        refl::TypeRegistry::instance().setFacet<reflection::FJsonFacet>(
-            refType,
-            reflection::FJsonFacet{
-                .serialize = [](const void* value) {
-                    return serializeAssetRefJson(*static_cast<const AssetRefBase*>(value));
-                },
-                .deserialize = [](void* value, const nlohmann::json& json) {
-                    deserializeAssetRefJson(*static_cast<AssetRefBase*>(value), json);
-                },
-            });
-    });
+    reflection::deferStaticInit([refType] { registerAssetRefJsonFacetNow(refType); });
 }
 
 } // namespace ya

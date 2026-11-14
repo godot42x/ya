@@ -1,4 +1,5 @@
 #include "Core/Common/AssetRef.h"
+#include "Core/Common/AssetTypeRegistry.h"
 #include "Resource/AssetManager.h"
 #include "Resource/Core/Meta/AssetRegistry.h"
 #include "Core/System/VirtualFileSystem.h"
@@ -31,24 +32,30 @@ namespace
 
 struct EngineAssetRefResolver final : IAssetRefResolver
 {
-    AssetHandle<Texture> acquireTexture(const AssetId& id) const override
+    AssetSlotHandle acquire(type_index_t refType, const AssetId& id) const override
     {
         const auto path = pathForUuid(id);
-        AssetManager* manager = AssetManager::get();
-        if (!path || manager == nullptr) {
+        if (!path) {
             return {};
         }
-        return manager->loadTexture(AssetManager::TextureLoadRequest{.filepath = *path});
-    }
-
-    AssetHandle<Model> acquireModel(const AssetId& id) const override
-    {
-        const auto path = pathForUuid(id);
         AssetManager* manager = AssetManager::get();
-        if (!path || manager == nullptr) {
+        const std::optional<AssetTypeDesc> desc = AssetTypeRegistry::get().findByRefType(refType);
+        if (!desc) {
             return {};
         }
-        return manager->loadModel(AssetManager::ModelLoadRequest{.filepath = *path});
+        if (desc->store != nullptr) {
+            return desc->store->acquireErased(*path);
+        }
+        if (manager == nullptr) {
+            return {};
+        }
+        if (desc->resourceType == type_index_v<Texture>) {
+            return manager->loadTexture(AssetManager::TextureLoadRequest{.filepath = *path});
+        }
+        if (desc->resourceType == type_index_v<Model>) {
+            return manager->loadModel(AssetManager::ModelLoadRequest{.filepath = *path});
+        }
+        return {};
     }
 
     std::optional<std::string> pathForUuid(const AssetId& id) const override

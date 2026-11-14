@@ -81,7 +81,18 @@ struct YA_CORE_API SpriteAnimationSetRef : public AssetRef<SpriteAnimationSet>
     YA_REFLECT_COPIES_AS_VALUE()
 
     SpriteAnimationSetRef() = default;
-    explicit SpriteAnimationSetRef(const std::string& path) : AssetRef<SpriteAnimationSet>(path) {}
+    explicit SpriteAnimationSetRef(const std::string& path) : AssetRef<SpriteAnimationSet>(path) { rebind(); }
+
+    [[nodiscard]] AssetTypeDesc assetTypeDesc() const override
+    {
+        return AssetTypeDesc{
+            .name         = "SpriteAnimationSet",
+            .displayName  = "Select Sprite Animation Set",
+            .extensions   = {".yaanim.json"},
+            .refType      = type_index_v<SpriteAnimationSetRef>,
+            .resourceType = type_index_v<SpriteAnimationSet>,
+        };
+    }
 };
 
 // Parses one .yaanim.json document through reflection, then checks the grid

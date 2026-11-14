@@ -9,6 +9,8 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <stdexcept>
+#include <vector>
 
 namespace ya
 {
@@ -141,113 +143,53 @@ bool isAssetRefType(type_index_t typeIndex)
 
 namespace
 {
-
-struct BuiltinAssetTypeRegistration
-{
-    BuiltinAssetTypeRegistration()
-    {
-        TextureRef::__ensure_reflection_registered();
-        ModelRef::__ensure_reflection_registered();
-        MeshRef::__ensure_reflection_registered();
-        registerAssetRefJsonFacet(ya::type_index_v<TextureRef>);
-        registerAssetRefJsonFacet(ya::type_index_v<ModelRef>);
-        registerAssetRefJsonFacet(ya::type_index_v<MeshRef>);
-        AssetTypeRegistry::get().registerType(AssetTypeDesc{
-            .name         = "Texture",
-            .displayName  = "Select Texture",
-            .extensions   = {".png", ".jpg", ".jpeg", ".tga", ".bmp", ".dds", ".hdr", ".ktx", ".ktx2"},
-            .refType      = ya::type_index_v<TextureRef>,
-            .resourceType = ya::type_index_v<Texture>,
-            .store        = nullptr,
-        });
-        AssetTypeRegistry::get().registerType(AssetTypeDesc{
-            .name         = "Model",
-            .displayName  = "Select Model",
-            .extensions   = {".obj", ".fbx", ".gltf", ".glb", ".dae"},
-            .refType      = ya::type_index_v<ModelRef>,
-            .resourceType = ya::type_index_v<Model>,
-            .store        = nullptr,
-        });
-        AssetTypeRegistry::get().registerType(AssetTypeDesc{
-            .name         = "Mesh",
-            .displayName  = "Select Model",
-            .extensions   = {".obj", ".fbx", ".gltf", ".glb", ".dae"},
-            .refType      = ya::type_index_v<MeshRef>,
-            .resourceType = ya::type_index_v<Mesh>,
-            .store        = nullptr,
-        });
-    }
-};
-
-const BuiltinAssetTypeRegistration g_builtinAssetTypes;
-
+thread_local bool     g_collectingAssetRefTypes = false;
+uint64_t              g_collectedClassVersion   = 0;
 } // namespace
 
-void TextureRef::rebind()
+void ensureAssetRefTypesRegistered()
 {
-    _handle.reset();
-    if (_uuid.isNil()) {
+    ClassRegistry& classRegistry = ClassRegistry::instance();
+    if (g_collectingAssetRefTypes || classRegistry.version() == g_collectedClassVersion) {
         return;
     }
-    if (const auto* resolver = getAssetRefResolver()) {
-        _handle = resolver->acquireTexture(_uuid);
-    }
-}
 
-EAssetResolveState TextureRef::getResolveState() const
-{
-    if (_uuid.isNil()) {
-        return EAssetResolveState::Empty;
-    }
-    if (!_handle) {
-        return EAssetResolveState::Failed;
-    }
-    switch (_handle->state) {
-    case EAssetSlotState::Loading:
-        return EAssetResolveState::Loading;
-    case EAssetSlotState::Ready:
-        return EAssetResolveState::Ready;
-    case EAssetSlotState::Failed:
-        return EAssetResolveState::Failed;
-    }
-    return EAssetResolveState::Failed;
-}
+    g_collectingAssetRefTypes = true;
+    g_collectedClassVersion   = classRegistry.version();
 
-void ModelRef::rebind()
-{
-    _handle.reset();
-    if (_uuid.isNil()) {
-        return;
-    }
-    if (const auto* resolver = getAssetRefResolver()) {
-        _handle = resolver->acquireModel(_uuid);
-    }
-}
+    std::vector<Class*> refClasses;
+    classRegistry.forEachClass([&refClasses, &classRegistry](Class& cls) {
+        if (cls.typeIndex == type_index_v<AssetRefBase>) {
+            return;
+        }
+        if (!classRegistry.isDerivedFrom(cls.typeIndex, type_index_v<AssetRefBase>)) {
+            return;
+        }
+        refClasses.push_back(&cls);
+    });
 
-EAssetResolveState ModelRef::getResolveState() const
-{
-    if (_uuid.isNil()) {
-        return EAssetResolveState::Empty;
-    }
-    if (!_handle) {
-        return EAssetResolveState::Failed;
-    }
-    switch (_handle->state) {
-    case EAssetSlotState::Loading:
-        return EAssetResolveState::Loading;
-    case EAssetSlotState::Ready:
-        return EAssetResolveState::Ready;
-    case EAssetSlotState::Failed:
-        return EAssetResolveState::Failed;
-    }
-    return EAssetResolveState::Failed;
-}
+    for (Class* cls : refClasses) {
+        if (AssetTypeRegistry::get().hasRefType(cls->typeIndex)) {
+            continue;
+        }
 
-EAssetResolveState MeshRef::getResolveState() const
-{
-    // Meshes are not standalone assets (see MeshRef::_handle): a path-bearing
-    // MeshRef has nothing to load from and reads as Failed.
-    return _uuid.isNil() ? EAssetResolveState::Empty : EAssetResolveState::Failed;
+        void* instance = nullptr;
+        try {
+            instance = cls->createInstance();
+        }
+        catch (const std::exception& error) {
+            YA_CORE_WARN("AssetRef type '{}' cannot declare its descriptor: {}", cls->name, error.what());
+            continue;
+        }
+
+        AssetTypeDesc desc = static_cast<AssetRefBase*>(instance)->assetTypeDesc();
+        cls->destroyInstance(instance);
+        desc.refType = cls->typeIndex;
+        AssetTypeRegistry::get().registerType(std::move(desc));
+        registerAssetRefJsonFacetNow(cls->typeIndex);
+    }
+
+    g_collectingAssetRefTypes = false;
 }
 
 } // namespace ya

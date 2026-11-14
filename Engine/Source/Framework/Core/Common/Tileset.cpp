@@ -160,8 +160,7 @@ struct TilesetAssetRegistration
 {
     TilesetAssetRegistration()
     {
-        AssetTypeRegistry::registerDocument<Tileset, TilesetDocumentTraits, TilesetRef>(
-            "Tileset", "Select Tileset", {".yatileset.json"});
+        AssetTypeRegistry::registerDocument<Tileset, TilesetDocumentTraits, TilesetRef>();
         registerAssetDependencyProducer(".yatileset.json", &produceTilesetReferences);
     }
 };

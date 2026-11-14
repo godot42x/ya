@@ -369,11 +369,13 @@ struct FSerializePathResolver final : IAssetRefResolver
 
     FSerializePathResolver() { textureSlot.state = EAssetSlotState::Failed; }
 
-    AssetHandle<Texture> acquireTexture(const AssetId&) const override
+    AssetSlotHandle acquire(type_index_t refType, const AssetId&) const override
     {
-        return AssetHandle<Texture>(&textureSlot, [](const AssetSlot<Texture>*) {});
+        if (refType == type_index_v<TextureRef>) {
+            return AssetHandle<Texture>(&textureSlot, [](const AssetSlot<Texture>*) {});
+        }
+        return {};
     }
-    AssetHandle<Model> acquireModel(const AssetId&) const override { return {}; }
 
     std::optional<std::string> pathForUuid(const AssetId& id) const override
     {

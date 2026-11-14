@@ -83,9 +83,25 @@ AssetTypeRegistry& AssetTypeRegistry::get()
 void AssetTypeRegistry::registerType(AssetTypeDesc desc)
 {
     std::lock_guard lock(_mutex);
-    for (const AssetTypeDesc& existing : _entries) {
+    for (AssetTypeDesc& existing : _entries) {
         if (existing.refType == desc.refType) {
-            YA_CORE_WARN("AssetTypeRegistry: ref type of '{}' is already registered", desc.name);
+            // Lazy ref collection may have registered the type without its
+            // document store first; a later registerDocument owns that field.
+            if (desc.store != nullptr && existing.store == nullptr) {
+                existing.store           = desc.store;
+                existing.isDocument      = desc.isDocument;
+                existing.documentVersion = desc.documentVersion;
+                if (!desc.extensions.empty()) {
+                    existing.extensions = std::move(desc.extensions);
+                }
+            }
+            else if (desc.store == nullptr && existing.store != nullptr) {
+                // Keep the richer document row.
+                return;
+            }
+            else {
+                existing = std::move(desc);
+            }
             return;
         }
     }
@@ -94,6 +110,7 @@ void AssetTypeRegistry::registerType(AssetTypeDesc desc)
 
 std::optional<AssetTypeDesc> AssetTypeRegistry::findByRefType(type_index_t type) const
 {
+    ensureAssetRefTypesRegistered();
     std::lock_guard lock(_mutex);
     for (const AssetTypeDesc& desc : _entries) {
         if (desc.refType == type) {
@@ -105,6 +122,7 @@ std::optional<AssetTypeDesc> AssetTypeRegistry::findByRefType(type_index_t type)
 
 std::optional<AssetTypeDesc> AssetTypeRegistry::findByResourceType(type_index_t type) const
 {
+    ensureAssetRefTypesRegistered();
     std::lock_guard lock(_mutex);
     for (const AssetTypeDesc& desc : _entries) {
         if (desc.resourceType == type) {
@@ -116,6 +134,7 @@ std::optional<AssetTypeDesc> AssetTypeRegistry::findByResourceType(type_index_t 
 
 std::optional<AssetTypeDesc> AssetTypeRegistry::findByPath(const std::string& path) const
 {
+    ensureAssetRefTypesRegistered();
     std::lock_guard lock(_mutex);
     const AssetTypeDesc* best     = nullptr;
     size_t               bestSize = 0;

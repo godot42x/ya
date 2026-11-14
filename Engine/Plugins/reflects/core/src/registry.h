@@ -110,6 +110,19 @@ struct ClassRegistry
         return it != classes.end() ? it->second.get() : nullptr;
     }
 
+    /// Visit every registered class. The visitor sees a stable snapshot of the
+    /// registry's class list; registering another class inside the visitor is
+    /// not supported (it would invalidate the iteration).
+    template <typename Visitor>
+    void forEachClass(Visitor &&visitor) const
+    {
+        for (const auto &[name, cls] : classes) {
+            (void)name;
+            visitor(*cls);
+        }
+    }
+
+
     // 通过类名字符串动态创建实例
     template <typename... Args>
     void *createInstance(const std::string &className, Args &&...args)

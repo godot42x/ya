@@ -22,7 +22,7 @@ class IAssetStore
     virtual ~IAssetStore() = default;
 
     // Slot handles are shared_ptr<const AssetSlot<T>>; const void keeps that const.
-    virtual std::shared_ptr<const void> acquireErased(const std::string& path) = 0;
+    virtual AssetSlotHandle acquireErased(const std::string& path) = 0;
     virtual bool                  isLoaded(const std::string& path) const = 0;
     virtual bool                  unload(const std::string& path)         = 0;
     virtual void                  invalidate(const std::string& path)     = 0;
@@ -39,7 +39,7 @@ class IDocumentAssetStore : public IAssetStore
     virtual void                registerAsset(const std::string& name, const std::shared_ptr<T>& asset) = 0;
     virtual std::shared_ptr<T>  get(const std::string& path) const                                    = 0;
 
-    std::shared_ptr<const void> acquireErased(const std::string& path) override { return acquire(path); }
+    AssetSlotHandle acquireErased(const std::string& path) override { return acquire(path); }
 };
 
 [[nodiscard]] inline bool assetPathHasExtension(const std::string& path, const std::string& extension)
@@ -66,6 +66,12 @@ struct YA_CORE_API AssetTypeDesc
 // Process-wide list of asset types. Registration happens at static init and
 // is mutex-guarded. Adding a document asset is one registerDocument call in
 // that asset's cpp; the engine files do not grow a per-type branch.
+/// ClassRegistry-driven collection of AssetRef types. Every concrete ref
+/// declares its own AssetTypeDesc; this walks reflected classes and registers
+/// any ref type not registered yet. Lazy and keyed by ClassRegistry::version(),
+/// so a plugin that registers a ref later is picked up on the next query.
+YA_CORE_API void ensureAssetRefTypesRegistered();
+
 class YA_CORE_API AssetTypeRegistry
 {
   private:
@@ -78,17 +84,30 @@ class YA_CORE_API AssetTypeRegistry
     void registerType(AssetTypeDesc desc);
 
     /// Document asset: builds one store for T and records RefT as its ref type.
+    /// The name, picker extensions and resource type come from
+    /// RefT::assetTypeDesc(); the caller only supplies document version.
     /// Defined in AssetDocumentManager.h (the store implementation).
     template <typename T, typename Traits, typename RefT>
-    static void registerDocument(std::string name, std::string displayName, std::vector<std::string> extensions,
-                                 uint32_t documentVersion = 1);
+    static void registerDocument(uint32_t documentVersion = 1);
 
     /// Snapshot of every registered type (used by the registry scan to find
     /// document extensions).
     [[nodiscard]] std::vector<AssetTypeDesc> types() const
     {
+        ensureAssetRefTypesRegistered();
         std::lock_guard lock(_mutex);
         return _entries;
+    }
+
+    [[nodiscard]] bool hasRefType(type_index_t type) const
+    {
+        std::lock_guard lock(_mutex);
+        for (const AssetTypeDesc& desc : _entries) {
+            if (desc.refType == type) {
+                return true;
+            }
+        }
+        return false;
     }
 
     [[nodiscard]] std::optional<AssetTypeDesc> findByRefType(type_index_t type) const;

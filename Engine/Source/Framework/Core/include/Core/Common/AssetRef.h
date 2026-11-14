@@ -2,6 +2,7 @@
 
 #include "Core/Common/AssetId.h"
 #include "Core/Common/AssetSlot.h"
+#include "Core/Common/AssetTypeRegistry.h"
 #include "Core/Common/Types.h"
 #include "Core/Reflection/Reflection.h"
 #include "Core/System/VirtualFileSystem.h"
@@ -61,6 +62,11 @@ struct YA_CORE_API AssetRefBase
     /// Re-derive the bound slot from the current AssetId.
     virtual void rebind() = 0;
 
+    /// The type-level description (name, picker extensions, resource type).
+    /// Every concrete ref declares its own; nothing outside the type keeps a
+    /// parallel extension table.
+    [[nodiscard]] virtual AssetTypeDesc assetTypeDesc() const = 0;
+
     /// Nil id is Empty. Anything else a subclass does not refine reads as Failed.
     [[nodiscard]] virtual EAssetResolveState getResolveState() const
     {
@@ -96,66 +102,6 @@ struct YA_CORE_API AssetRefBase
 };
 
 
-struct YA_CORE_API TextureRef : public AssetRefBase
-{
-    YA_REFLECT_BEGIN(TextureRef, AssetRefBase)
-    YA_REFLECT_END()
-    YA_REFLECT_COPIES_AS_VALUE()
-
-    AssetHandle<Texture> _handle;
-
-    TextureRef() = default;
-    explicit TextureRef(const std::string& path) : AssetRefBase(path) { rebind(); }
-
-    Texture*           get() const { return isLoaded() ? _handle->resource.get() : nullptr; }
-    ya::Ptr<Texture>   getShared() const { return isLoaded() ? _handle->resource : nullptr; }
-    bool               isLoaded() const { return _handle && _handle->state == EAssetSlotState::Ready; }
-    bool               isLoading() const { return _handle && _handle->state == EAssetSlotState::Loading; }
-    EAssetResolveState getResolveState() const override;
-    void               rebind() override;
-};
-
-struct YA_CORE_API ModelRef : public AssetRefBase
-{
-    YA_REFLECT_BEGIN(ModelRef, AssetRefBase)
-    YA_REFLECT_END()
-    YA_REFLECT_COPIES_AS_VALUE()
-
-    AssetHandle<Model> _handle;
-
-    ModelRef() = default;
-    explicit ModelRef(const std::string& path) : AssetRefBase(path) { rebind(); }
-
-    Model*              get() const { return isLoaded() ? _handle->resource.get() : nullptr; }
-    ya::Ptr<Model>      getShared() const { return isLoaded() ? _handle->resource : nullptr; }
-    bool                isLoaded() const { return _handle && _handle->state == EAssetSlotState::Ready; }
-    bool                isLoading() const { return _handle && _handle->state == EAssetSlotState::Loading; }
-    EAssetResolveState  getResolveState() const override;
-    void                rebind() override;
-};
-
-struct YA_CORE_API MeshRef : public AssetRefBase
-{
-    YA_REFLECT_BEGIN(MeshRef, AssetRefBase)
-    YA_REFLECT_END()
-    YA_REFLECT_COPIES_AS_VALUE()
-
-    // Meshes are not standalone assets: they live inside a Model, referenced
-    // through MeshSource. The handle stays null; a bound MeshRef reads Failed.
-    AssetHandle<Mesh> _handle;
-
-    MeshRef() = default;
-    explicit MeshRef(const std::string& path) : AssetRefBase(path) {}
-
-    void rebind() override {}
-
-    Mesh*               get() const { return isLoaded() ? _handle->resource.get() : nullptr; }
-    ya::Ptr<Mesh>       getShared() const { return isLoaded() ? _handle->resource : nullptr; }
-    bool                isLoaded() const { return _handle && _handle->state == EAssetSlotState::Ready; }
-    bool                isLoading() const { return _handle && _handle->state == EAssetSlotState::Loading; }
-    EAssetResolveState  getResolveState() const override;
-};
-
 // ============================================================================
 // Asset Reference Resolution Interface
 // ============================================================================
@@ -173,8 +119,9 @@ struct IAssetRefResolver
 {
     virtual ~IAssetRefResolver() = default;
 
-    virtual AssetHandle<Texture> acquireTexture(const AssetId &id) const = 0;
-    virtual AssetHandle<Model>   acquireModel(const AssetId &id) const = 0;
+    /// Acquire the slot for one registered ref type. Returns the type-erased
+    /// base; AssetRef<T>::rebind casts it back to AssetSlot<T>.
+    virtual AssetSlotHandle acquire(type_index_t refType, const AssetId &id) const = 0;
 
     /// Current path for an id (display/preview/load). nullopt when unknown.
     virtual std::optional<std::string> pathForUuid(const AssetId &id) const = 0;
@@ -185,5 +132,119 @@ struct IAssetRefResolver
 
 YA_CORE_API const IAssetRefResolver *getAssetRefResolver();
 YA_CORE_API void                    setAssetRefResolver(const IAssetRefResolver *resolver);
+
+
+template <typename T>
+struct AssetRef : AssetRefBase
+{
+    AssetHandle<T> _handle;
+
+    AssetRef() = default;
+    explicit AssetRef(const std::string& path) : AssetRefBase(path) {}
+
+    T*                 get() const { return isLoaded() ? _handle->resource.get() : nullptr; }
+    std::shared_ptr<T> getShared() const { return isLoaded() ? _handle->resource : nullptr; }
+    bool               isLoaded() const { return _handle && _handle->state == EAssetSlotState::Ready; }
+    bool               isLoading() const { return _handle && _handle->state == EAssetSlotState::Loading; }
+
+    EAssetResolveState getResolveState() const override
+    {
+        if (_uuid.isNil()) {
+            return EAssetResolveState::Empty;
+        }
+        if (!_handle) {
+            return EAssetResolveState::Failed;
+        }
+        switch (_handle->state) {
+        case EAssetSlotState::Loading:
+            return EAssetResolveState::Loading;
+        case EAssetSlotState::Ready:
+            return EAssetResolveState::Ready;
+        case EAssetSlotState::Failed:
+            return EAssetResolveState::Failed;
+        }
+        return EAssetResolveState::Failed;
+    }
+
+    void rebind() override
+    {
+        _handle.reset();
+        if (_uuid.isNil()) {
+            return;
+        }
+        const IAssetRefResolver* resolver = getAssetRefResolver();
+        if (resolver == nullptr) {
+            return;
+        }
+        _handle = std::static_pointer_cast<const AssetSlot<T>>(
+            resolver->acquire(assetTypeDesc().refType, _uuid));
+    }
+};
+
+struct YA_CORE_API TextureRef : public AssetRef<Texture>
+{
+    YA_REFLECT_BEGIN(TextureRef, AssetRefBase)
+    YA_REFLECT_END()
+    YA_REFLECT_COPIES_AS_VALUE()
+
+    TextureRef() = default;
+    explicit TextureRef(const std::string& path) : AssetRef<Texture>(path) { rebind(); }
+
+    [[nodiscard]] AssetTypeDesc assetTypeDesc() const override
+    {
+        return AssetTypeDesc{
+            .name         = "Texture",
+            .displayName  = "Select Texture",
+            .extensions   = {".png", ".jpg", ".jpeg", ".tga", ".bmp", ".dds", ".hdr", ".ktx", ".ktx2"},
+            .refType      = type_index_v<TextureRef>,
+            .resourceType = type_index_v<Texture>,
+        };
+    }
+};
+
+struct YA_CORE_API ModelRef : public AssetRef<Model>
+{
+    YA_REFLECT_BEGIN(ModelRef, AssetRefBase)
+    YA_REFLECT_END()
+    YA_REFLECT_COPIES_AS_VALUE()
+
+    ModelRef() = default;
+    explicit ModelRef(const std::string& path) : AssetRef<Model>(path) { rebind(); }
+
+    [[nodiscard]] AssetTypeDesc assetTypeDesc() const override
+    {
+        return AssetTypeDesc{
+            .name         = "Model",
+            .displayName  = "Select Model",
+            .extensions   = {".obj", ".fbx", ".gltf", ".glb", ".dae"},
+            .refType      = type_index_v<ModelRef>,
+            .resourceType = type_index_v<Model>,
+        };
+    }
+};
+
+struct YA_CORE_API MeshRef : public AssetRef<Mesh>
+{
+    YA_REFLECT_BEGIN(MeshRef, AssetRefBase)
+    YA_REFLECT_END()
+    YA_REFLECT_COPIES_AS_VALUE()
+
+    MeshRef() = default;
+    explicit MeshRef(const std::string& path) : AssetRef<Mesh>(path) { rebind(); }
+
+    // Meshes are not standalone assets; there is no slot to acquire.
+    void rebind() override {}
+
+    [[nodiscard]] AssetTypeDesc assetTypeDesc() const override
+    {
+        return AssetTypeDesc{
+            .name         = "Mesh",
+            .displayName  = "Select Model",
+            .extensions   = {".obj", ".fbx", ".gltf", ".glb", ".dae"},
+            .refType      = type_index_v<MeshRef>,
+            .resourceType = type_index_v<Mesh>,
+        };
+    }
+};
 
 } // namespace ya
