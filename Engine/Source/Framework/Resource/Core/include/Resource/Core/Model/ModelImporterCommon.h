@@ -43,11 +43,10 @@ inline std::string normalizeImportedPathString(std::string_view path)
     std::string normalized(path);
     std::replace(normalized.begin(), normalized.end(), '\\', '/');
 
-    const auto mountSeparator = normalized.find(':');
-    if (mountSeparator != std::string::npos && normalized.find('/') > mountSeparator) {
-        const auto mountName = normalized.substr(0, mountSeparator + 1);
-        const auto tail      = std::filesystem::path(normalized.substr(mountSeparator + 1)).lexically_normal();
-        return mountName + tail.generic_string();
+    // A declaration is `<mount>://<relative>`: the table owns its form, so a filesystem
+    // normalisation here would collapse `//` and turn a readable spelling into `Mount:/...`.
+    if (normalized.find("://") != std::string::npos) {
+        return normalized;
     }
 
     return std::filesystem::path(normalized).lexically_normal().generic_string();
@@ -73,8 +72,8 @@ inline std::string resolveImportedIoPath(std::string_view path)
 
 inline bool isMountedAssetPath(std::string_view path)
 {
-    const auto separator = path.find(':');
-    return separator != std::string::npos && path.find_first_of("/\\") > separator;
+    // One form only: a declaration is `<mount>://<relative>`. Anything else is a disk path.
+    return path.find("://") != std::string_view::npos;
 }
 
 inline bool isProjectRelativeAssetPath(std::string_view path)

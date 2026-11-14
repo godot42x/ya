@@ -68,7 +68,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/WorldTextTest.lua"
+              "scriptPath": "ProjectContent://Scripts/WorldTextTest.lua"
             }
           ]
         }
@@ -99,7 +99,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/LookDemo.lua"
+              "scriptPath": "ProjectContent://Scripts/LookDemo.lua"
             }
           ]
         }
@@ -130,7 +130,7 @@
           "tileset": {
             "__base__": {
               "AssetRefBase": {
-                "_path": "Content:Tilesets/town.yatileset.json"
+                "_path": "ProjectContent://Tilesets/town.yatileset.json"
               }
             }
           },
@@ -191,7 +191,7 @@
       "entryId": "Dialogue",
       "zOrder": 10,
       "autoMount": true,
-      "document": "Content:UI/Dialogue.yaui.json",
+      "document": "ProjectContent://UI/Dialogue.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -242,7 +242,7 @@
       "entryId": "Inventory",
       "zOrder": 20,
       "autoMount": true,
-      "document": "Content:UI/Inventory.yaui.json",
+      "document": "ProjectContent://UI/Inventory.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -293,7 +293,7 @@
       "entryId": "Journal",
       "zOrder": 30,
       "autoMount": true,
-      "document": "Content:UI/Journal.yaui.json",
+      "document": "ProjectContent://UI/Journal.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -344,7 +344,7 @@
       "entryId": "QuestNotice",
       "zOrder": 40,
       "autoMount": true,
-      "document": "Content:UI/QuestNotice.yaui.json",
+      "document": "ProjectContent://UI/QuestNotice.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -395,7 +395,7 @@
       "entryId": "Settings",
       "zOrder": 50,
       "autoMount": true,
-      "document": "Content:UI/Settings.yaui.json",
+      "document": "ProjectContent://UI/Settings.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -446,7 +446,7 @@
       "entryId": "FadeOverlay",
       "zOrder": 90,
       "autoMount": true,
-      "document": "Content:UI/FadeOverlay.yaui.json",
+      "document": "ProjectContent://UI/FadeOverlay.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [

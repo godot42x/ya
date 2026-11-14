@@ -319,7 +319,7 @@ Scene* createSprite2DRegressionScene(App& app, float cameraDistance, bool bOcclu
             transform->setPosition(position);
         }
         if (sprite) {
-            sprite->image.fromPath("Engine:Content/TestTextures/sprite2d_probe_64.png");
+            sprite->image.fromPath("Engine://Content/TestTextures/sprite2d_probe_64.png");
             sprite->size  = glm::vec2(2.0f, 2.0f);
             sprite->layer = layer;
         }

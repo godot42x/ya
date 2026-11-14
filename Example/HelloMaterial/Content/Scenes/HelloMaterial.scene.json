@@ -310,7 +310,7 @@
                     "_modelRef": {
                         "__base__": {
                             "AssetRefBase": {
-                                "_path": "Engine:Content/Misc/Monkey.obj"
+                                "_path": "Engine://Content/Misc/Monkey.obj"
                             }
                         }
                     },
@@ -797,7 +797,7 @@
                     "_modelRef": {
                         "__base__": {
                             "AssetRefBase": {
-                                "_path": "Engine:Content/Assets/backpack/backpack.obj"
+                                "_path": "Engine://Content/Assets/backpack/backpack.obj"
                             }
                         }
                     },
@@ -834,7 +834,7 @@
                     "_modelRef": {
                         "__base__": {
                             "AssetRefBase": {
-                                "_path": "Engine/ThirdParty/LearnOpenGL/resources/objects/vampire/dancing_vampire.dae"
+                                "_path": "Engine://ThirdParty/LearnOpenGL/resources/objects/vampire/dancing_vampire.dae"
                             }
                         }
                     },
@@ -846,7 +846,7 @@
                     "_meshIndex": 0,
                     "_playing": true,
                     "_skeletonIndex": 0,
-                    "_sourceModelPath": "Engine/ThirdParty/LearnOpenGL/resources/objects/vampire/dancing_vampire.dae",
+                    "_sourceModelPath": "Engine://ThirdParty/LearnOpenGL/resources/objects/vampire/dancing_vampire.dae",
                     "_speed": 1.0
                 },
                 "TransformComponent": {
@@ -1505,17 +1505,17 @@
                 "SkyboxComponent": {
                     "cubemapSource": {
                         "files": [
-                            "Engine/ThirdParty/LearnOpenGL/resources/textures/skybox/right.jpg",
-                            "Engine/ThirdParty/LearnOpenGL/resources/textures/skybox/left.jpg",
-                            "Engine/ThirdParty/LearnOpenGL/resources/textures/skybox/top.jpg",
-                            "Engine/ThirdParty/LearnOpenGL/resources/textures/skybox/bottom.jpg",
-                            "Engine/ThirdParty/LearnOpenGL/resources/textures/skybox/front.jpg",
-                            "Engine/ThirdParty/LearnOpenGL/resources/textures/skybox/back.jpg"
+                            "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/right.jpg",
+                            "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/left.jpg",
+                            "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/top.jpg",
+                            "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/bottom.jpg",
+                            "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/front.jpg",
+                            "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/back.jpg"
                         ],
                         "flipVertical": false
                     },
                     "cylindricalSource": {
-                        "filepath": "Engine/ThirdParty/LearnOpenGL/resources/textures/hdr/newport_loft.hdr",
+                        "filepath": "Engine://ThirdParty/LearnOpenGL/resources/textures/hdr/newport_loft.hdr",
                         "flipVertical": true
                     },
                     "sourceType": "CubeFaces"
@@ -2345,7 +2345,7 @@
                         "textureRef": {
                             "__base__": {
                                 "AssetRefBase": {
-                                    "_path": "Engine/ThirdParty/LearnOpenGL/resources/textures/window.png"
+                                    "_path": "Engine://ThirdParty/LearnOpenGL/resources/textures/window.png"
                                 }
                             }
                         },
@@ -4936,7 +4936,7 @@
                         "textureRef": {
                             "__base__": {
                                 "AssetRefBase": {
-                                    "_path": "Engine:Content/TestTextures/icons8-light-64.png"
+                                    "_path": "Engine://Content/TestTextures/icons8-light-64.png"
                                 }
                             }
                         },
@@ -5143,7 +5143,7 @@
                     "_heightMapRef": {
                         "__base__": {
                             "AssetRefBase": {
-                                "_path": "Engine:Content/Assets/iceland_heightmap.png"
+                                "_path": "Engine://Content/Assets/iceland_heightmap.png"
                             }
                         }
                     },
@@ -5338,7 +5338,7 @@
                         "textureRef": {
                             "__base__": {
                                 "AssetRefBase": {
-                                    "_path": "Engine:Content/TestTextures/icons8-light-64.png"
+                                    "_path": "Engine://Content/TestTextures/icons8-light-64.png"
                                 }
                             }
                         },
@@ -5657,7 +5657,7 @@
                         "textureRef": {
                             "__base__": {
                                 "AssetRefBase": {
-                                    "_path": "Engine:Content/TestTextures/icons8-light-64.png"
+                                    "_path": "Engine://Content/TestTextures/icons8-light-64.png"
                                 }
                             }
                         },
@@ -6772,7 +6772,7 @@
                         "textureRef": {
                             "__base__": {
                                 "AssetRefBase": {
-                                    "_path": "Engine:Content/TestTextures/icons8-light-64.png"
+                                    "_path": "Engine://Content/TestTextures/icons8-light-64.png"
                                 }
                             }
                         },
@@ -8048,7 +8048,7 @@
                     "_modelRef": {
                         "__base__": {
                             "AssetRefBase": {
-                                "_path": "Engine/ThirdParty/Vulkan-Samples-Assets/scenes/sponza/Sponza01.gltf"
+                                "_path": "Engine://ThirdParty/Vulkan-Samples-Assets/scenes/sponza/Sponza01.gltf"
                             }
                         }
                     },
@@ -8085,7 +8085,7 @@
                     "_modelRef": {
                         "__base__": {
                             "AssetRefBase": {
-                                "_path": "Engine/ThirdParty/LearnOpenGL/resources/objects/nanosuit/nanosuit.obj"
+                                "_path": "Engine://ThirdParty/LearnOpenGL/resources/objects/nanosuit/nanosuit.obj"
                             }
                         }
                     },
@@ -8132,7 +8132,7 @@
                     "scripts": [
                         {
                             "enabled": true,
-                            "scriptPath": "Content/Scripts/PlayerCamera.lua"
+                            "scriptPath": "ProjectContent://Scripts/PlayerCamera.lua"
                         }
                     ]
                 },
@@ -8808,7 +8808,7 @@
                         "textureRef": {
                             "__base__": {
                                 "AssetRefBase": {
-                                    "_path": "Engine:Content/TestTextures/LearnOpenGL/container2.png"
+                                    "_path": "Engine://Content/TestTextures/LearnOpenGL/container2.png"
                                 }
                             }
                         },
@@ -8895,7 +8895,7 @@
                         "textureRef": {
                             "__base__": {
                                 "AssetRefBase": {
-                                    "_path": "Engine:Content/TestTextures/LearnOpenGL/container2_specular.png"
+                                    "_path": "Engine://Content/TestTextures/LearnOpenGL/container2_specular.png"
                                 }
                             }
                         },
@@ -9442,7 +9442,7 @@
                         "textureRef": {
                             "__base__": {
                                 "AssetRefBase": {
-                                    "_path": "Engine/ThirdParty/LearnOpenGL/resources/textures/brickwall.jpg"
+                                    "_path": "Engine://ThirdParty/LearnOpenGL/resources/textures/brickwall.jpg"
                                 }
                             }
                         },
@@ -9465,7 +9465,7 @@
                         "textureRef": {
                             "__base__": {
                                 "AssetRefBase": {
-                                    "_path": "Engine/ThirdParty/LearnOpenGL/resources/textures/brickwall_normal.jpg"
+                                    "_path": "Engine://ThirdParty/LearnOpenGL/resources/textures/brickwall_normal.jpg"
                                 }
                             }
                         },
@@ -10203,7 +10203,7 @@
                         "textureRef": {
                             "__base__": {
                                 "AssetRefBase": {
-                                    "_path": "Engine:Content/TestTextures/icons8-light-64.png"
+                                    "_path": "Engine://Content/TestTextures/icons8-light-64.png"
                                 }
                             }
                         },
@@ -10312,7 +10312,7 @@
                         "textureRef": {
                             "__base__": {
                                 "AssetRefBase": {
-                                    "_path": "Engine:Content/TestTextures/icons8-light-64.png"
+                                    "_path": "Engine://Content/TestTextures/icons8-light-64.png"
                                 }
                             }
                         },
@@ -11031,7 +11031,7 @@
                         "textureRef": {
                             "__base__": {
                                 "AssetRefBase": {
-                                    "_path": "Engine:Content/TestTextures/icons8-light-64.png"
+                                    "_path": "Engine://Content/TestTextures/icons8-light-64.png"
                                 }
                             }
                         },
@@ -11734,7 +11734,7 @@
                         "textureRef": {
                             "__base__": {
                                 "AssetRefBase": {
-                                    "_path": "Engine:Content/TestTextures/icons8-light-64.png"
+                                    "_path": "Engine://Content/TestTextures/icons8-light-64.png"
                                 }
                             }
                         },
@@ -12860,7 +12860,7 @@
                     "_modelRef": {
                         "__base__": {
                             "AssetRefBase": {
-                                "_path": "Engine:Content/Assets/backpack/backpack.obj"
+                                "_path": "Engine://Content/Assets/backpack/backpack.obj"
                             }
                         }
                     },

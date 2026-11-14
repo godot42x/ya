@@ -29,7 +29,7 @@ import rpg_control as rpg
 
 ROOT = rpg.ROOT
 OUT_DIR = ROOT / "Engine" / "Saved" / "Automation" / "painter-order"
-PROBE = "Engine:Content/TestTextures/sprite2d_probe_64.png"
+PROBE = "Engine://Content/TestTextures/sprite2d_probe_64.png"
 DEPTH_SCENE_NAME = "PainterDepth"
 TOWN = "Content/Scenes/Town.scene.json"
 

@@ -19,7 +19,7 @@ local Script = ScriptBase:new()
 
 Script.mapName = "TilemapGround"
 Script.hudName = "BattleHUD"
-Script.highlightTexture = "Content:Textures/cell_highlight.png"
+Script.highlightTexture = "ProjectContent://Textures/cell_highlight.png"
 -- Where the outcome sends the party (M1). Empty returnScene keeps the battle
 -- on screen (used by the standalone battle tests).
 Script.returnScene = ""

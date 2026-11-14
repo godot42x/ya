@@ -169,7 +169,7 @@ def build() -> dict:
     return {
         "version": 2, "typeId": "engine.panel",
         "fields": {"__base__": {"UIElement": {"_name": "BattleHUD"}}},
-        "behaviors": [{"type": "script.lua", "data": {"script": "Content/UI/BattleHUD.lua"}}],
+        "behaviors": [{"type": "script.lua", "data": {"script": "ProjectContent://UI/BattleHUD.lua"}}],
         "children": [top_row, tactical, outcome_box],
         "childSlots": [
             # top strip, centred

@@ -26,7 +26,7 @@ def build() -> dict:
     root = {
         "version": 2, "typeId": "engine.panel",
         "fields": {"__base__": {"UIElement": {"_name": "FadeOverlay", "_visibility": "Visible"}}},
-        "behaviors": [{"type": "script.lua", "data": {"script": "Content/UI/FadeOverlay.lua"}}],
+        "behaviors": [{"type": "script.lua", "data": {"script": "ProjectContent://UI/FadeOverlay.lua"}}],
         "children": [shade],
         # Fill the whole viewport; the child border stretches to it.
         "childSlots": [{

@@ -497,23 +497,23 @@ TEST(SpriteAnimationTest, ExampleScenesRoundTripKeepsDerivedSpriteFields)
     }
     VirtualFileSystem* vfs = VirtualFileSystem::get();
     const auto contentRoot = std::filesystem::current_path() / "Example/2DRpgPrototype/Content";
-    vfs->mount("Content", contentRoot);
+    vfs->mount("ProjectContent", contentRoot);
     struct UnmountContent
     {
         VirtualFileSystem* vfs = nullptr;
         ~UnmountContent()
         {
             if (vfs) {
-                vfs->unmount("Content");
+                vfs->unmount("ProjectContent");
             }
         }
     } unmount{vfs};
     AssetTypeRegistry::get().store<SpriteAnimationSet>()->clear();
 
     const char* paths[] = {
-        "Content/Scenes/Town.scene.json",
-        "Content/Scenes/House.scene.json",
-        "Content/Scenes/TownLarge.scene.json",
+        "ProjectContent://Scenes/Town.scene.json",
+        "ProjectContent://Scenes/House.scene.json",
+        "ProjectContent://Scenes/TownLarge.scene.json",
     };
     for (const char* path : paths) {
         std::ifstream input(vfs->translatePath(path), std::ios::binary);

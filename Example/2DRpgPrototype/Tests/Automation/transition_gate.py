@@ -236,7 +236,7 @@ def main() -> None:
         # outside that window: the door's pending switch must not drag the player
         # into the battle scene it asked for.
         rpc("invoke", {"name": "scene.load",
-                       "args": {"path": "Content/Scenes/Camp.scene.json"}})
+                       "args": {"path": "ProjectContent://Scenes/Camp.scene.json"}})
         rpg.wait_until(lambda: scene_name() == "Camp" or None, 20.0, "back in Camp")
         rpg.tap("S")
         time.sleep(0.45)
@@ -244,7 +244,7 @@ def main() -> None:
         rpg.wait_until(lambda: True if entry_visible("TransitionGate") else None, 3.0,
                        "the gate is up for the second transition")
         rpc("invoke", {"name": "scene.load",
-                       "args": {"path": "Content/Scenes/FxScene.scene.json"}})
+                       "args": {"path": "ProjectContent://Scenes/FxScene.scene.json"}})
         rpg.wait_until(lambda: scene_name() == "FxScene" or None, 20.0, "FxScene asked for last")
         # Give the superseded request more than its own window to prove it is gone.
         time.sleep(FADE_SECONDS + 2.0)

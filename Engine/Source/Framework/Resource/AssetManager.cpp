@@ -69,6 +69,14 @@ std::string AssetManager::normalizeScriptAssetPath(std::string_view path)
         return {};
     }
 
+    // A declared spelling owns its own slashes: std::filesystem::path collapses
+    // the "://" mount separator and turns a mount into a relative directory.
+    if (path.find("://") != std::string_view::npos) {
+        std::string declared(path);
+        std::replace(declared.begin(), declared.end(), '\\', '/');
+        return normalizeAssetPath(std::move(declared));
+    }
+
     auto normalizedString = path_utils::pathToGenericUtf8String(std::filesystem::path(std::string(path)).lexically_normal());
     std::replace(normalizedString.begin(), normalizedString.end(), '\\', '/');
 

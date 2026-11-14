@@ -33,8 +33,8 @@ std::filesystem::path resolveProjectPath(const std::filesystem::path& projectRoo
         return projectRelative;
     }
     if (const auto* vfs = VirtualFileSystem::get()) {
-        if (const auto engineRoot = vfs->getMountPoint("Engine")) {
-            const auto workspaceRelative = (engineRoot->parent_path() / value).lexically_normal();
+        if (const ya::FMountPoint* engineMount = vfs->getMountPoint("Engine")) {
+            const auto workspaceRelative = (engineMount->root.parent_path() / value).lexically_normal();
             if (std::filesystem::exists(workspaceRelative)) {
                 return workspaceRelative;
             }

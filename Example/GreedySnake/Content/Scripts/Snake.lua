@@ -2,7 +2,7 @@ local ScriptBase = require("ScriptBase")
 local Script = ScriptBase:new()
 
 local CELL = 1.0
-local SPRITE_TEXTURE = "Engine:Content/TestTextures/sprite2d_probe_64.png"
+local SPRITE_TEXTURE = "Engine://Content/TestTextures/sprite2d_probe_64.png"
 local HALF = 9
 local SPRITE_HALF = 0.45
 local STEP_NORMAL = 0.28

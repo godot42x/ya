@@ -13,7 +13,7 @@
     {
       "type": "script.lua",
       "data": {
-        "script": "Content/UI/BattleHUD.lua"
+        "script": "ProjectContent://UI/BattleHUD.lua"
       }
     }
   ],

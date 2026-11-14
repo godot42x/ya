@@ -134,7 +134,7 @@ def enter_game(timeout: float = 20.0) -> str:
         return current
     # The title's New Game now opens the intro; a driver that wants to play the
     # game skips the presentation and lands in the hub it was written against.
-    call("scene.load", {"path": "Content/Scenes/Camp.scene.json"})
+    call("scene.load", {"path": "ProjectContent://Scenes/Camp.scene.json"})
     return wait_until(lambda: scene_name() if scene_name() == GAME_ENTRY_SCENE else None,
                       timeout, "Camp after New Game")
 

@@ -1,5 +1,5 @@
 {
-  "atlas": "Content/Textures/tiny_town.png",
+  "atlas": "ProjectContent://Textures/tiny_town.png",
   "clips": [
     {
       "bLoop": true,

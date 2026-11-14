@@ -39,8 +39,8 @@ struct ScriptPropertyPreview final : IScriptPropertyPreview
         // directory, and the editor is not one.
         std::string projectScriptRoot;
         if (VirtualFileSystem* vfs = VirtualFileSystem::get()) {
-            if (const auto contentRoot = vfs->getMountPoint(game::mounts::Content); contentRoot.has_value()) {
-                projectScriptRoot = (*contentRoot / "Scripts").lexically_normal().string();
+            if (const ya::FMountPoint* contentMount = vfs->getMountPoint(game::mounts::Content); contentMount != nullptr) {
+                projectScriptRoot = (contentMount->root / "Scripts").lexically_normal().string();
                 std::replace(projectScriptRoot.begin(), projectScriptRoot.end(), '\\', '/');
             }
         }

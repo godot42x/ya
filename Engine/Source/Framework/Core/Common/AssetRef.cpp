@@ -19,69 +19,41 @@ namespace ya
 
 std::string canonicalizeAssetPath(std::string path)
 {
-    if (path.empty()) {
+    if (path.empty())
+    {
         return path;
     }
 
     std::replace(path.begin(), path.end(), '\\', '/');
+
+    VirtualFileSystem* vfs = VirtualFileSystem::get();
+
+    // Already a declaration: the table owns the canonical form, and a broken spelling is
+    // reported in its readable form. Never run a filesystem normalisation over it —
+    // `path("Engine://x")` collapses `//` to `/`, which is exactly the wrong form.
+    if (const auto separator = path.find("://"); separator != std::string::npos) {
+        if (vfs != nullptr) {
+            const FSpellingResolution resolution = vfs->resolveSpelling(path);
+            if (resolution.issue == ESpellingIssue::None) {
+                return resolution.canonical;
+            }
+            if (resolution.issue == ESpellingIssue::Malformed) {
+                return resolution.corrected;
+            }
+        }
+        return path;
+    }
+
     path = std::filesystem::path(path).lexically_normal().generic_string();
-
-    const auto normalizeMountedPath = [](std::string value) -> std::string
-    {
-        const auto separator = value.find(':');
-        if (separator == std::string::npos || value.find('/') <= separator) {
-            return value;
-        }
-
-        const auto mount = value.substr(0, separator + 1);
-        const auto tail  = std::filesystem::path(value.substr(separator + 1)).lexically_normal().generic_string();
-        return mount + tail;
-    };
-
-    path = normalizeMountedPath(std::move(path));
-
-    if (path == "Engine/Content" || path.starts_with("Engine/Content/")) {
-        path = "Engine:" + path.substr(std::string("Engine/").size());
+    if (vfs == nullptr) {
+        return path;
     }
 
-    // Game content is the bare default namespace: both the legacy Game:
-    // mount form and the Content: mount form canonicalize to Content/....
-    // Applied before VFS resolution (string inputs) and again after it
-    // (absolute inputs resolve to mount:tail form), so both spellings of the
-    // same file produce one canonical path.
-    const auto normalizeGameContentMount = [](std::string value) -> std::string
-    {
-        if (value == "Game:Content") {
-            return "Content";
-        }
-        if (value.starts_with("Game:Content/")) {
-            return value.substr(std::string("Game:").size());
-        }
-        if (value == "Content:") {
-            return "Content";
-        }
-        if (value.starts_with("Content:")) {
-            return "Content/" + value.substr(std::string("Content:").size());
-        }
-        return value;
-    };
-    path = normalizeGameContentMount(std::move(path));
-
-    if (path.starts_with("Engine:Content/Content/")) {
-        path = "Engine:Content/" + path.substr(std::string("Engine:Content/Content/").size());
-    }
-    if (path.starts_with("Content/Content/")) {
-        path = "Content/" + path.substr(std::string("Content/Content/").size());
-    }
-
-    if (auto* vfs = VirtualFileSystem::get()) {
-        path = vfs->toVfsPath(path);
-        std::replace(path.begin(), path.end(), '\\', '/');
-        path = normalizeMountedPath(std::move(path));
-        path = normalizeGameContentMount(std::move(path));
-    }
-
-    return path;
+    // A disk path becomes the spelling of the deepest mount that contains it; nothing here
+    // knows about prefixes — this repository has no released format to stay compatible with.
+    const std::string        mounted    = vfs->toVfsPath(path);
+    const FSpellingResolution resolution = vfs->resolveSpelling(mounted);
+    return resolution.issue == ESpellingIssue::None ? resolution.canonical : mounted;
 }
 
 // ============================================================================

@@ -1,6 +1,6 @@
 {
     "name": "Sponza",
-    "scene": "Content/Scenes/Sponza.scene.json",
+    "scene": "ProjectContent://Scenes/Sponza.scene.json",
     "resolution": {
         "width": 1920,
         "height": 1080

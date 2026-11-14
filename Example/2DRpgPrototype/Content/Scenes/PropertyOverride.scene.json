@@ -18,7 +18,7 @@
                 "mapName": "WalkMap",
                 "targetName": "Hero"
               },
-              "scriptPath": "Content/Scripts/FollowCamera.lua"
+              "scriptPath": "ProjectContent://Scripts/FollowCamera.lua"
             }
           ]
         },
@@ -39,7 +39,7 @@
                 "dialogueName": "TalkBox",
                 "mapName": "WalkMap"
               },
-              "scriptPath": "Content/Scripts/Player.lua"
+              "scriptPath": "ProjectContent://Scripts/Player.lua"
             }
           ]
         },
@@ -53,7 +53,7 @@
             "textureRef": {
               "__base__": {
                 "AssetRefBase": {
-                  "_path": "Content/Textures/hero_walk.png"
+                  "_path": "ProjectContent://Textures/hero_walk.png"
                 }
               }
             }
@@ -66,7 +66,7 @@
           "animation": {
             "__base__": {
               "AssetRefBase": {
-                "_path": "Content/Animations/Hero.yaanim.json"
+                "_path": "ProjectContent://Animations/Hero.yaanim.json"
               }
             }
           },
@@ -97,7 +97,7 @@
           "tileset": {
             "__base__": {
               "AssetRefBase": {
-                "_path": "Content/Tilesets/town.yatileset.json"
+                "_path": "ProjectContent://Tilesets/town.yatileset.json"
               }
             }
           },
@@ -117,7 +117,7 @@
               "propertyOverrides": {
                 "dialogueName": "TalkBox"
               },
-              "scriptPath": "Content/Scripts/Sign.lua"
+              "scriptPath": "ProjectContent://Scripts/Sign.lua"
             }
           ]
         },
@@ -130,7 +130,7 @@
             "textureRef": {
               "__base__": {
                 "AssetRefBase": {
-                  "_path": "Content/Textures/tiny_town.png"
+                  "_path": "ProjectContent://Textures/tiny_town.png"
                 }
               }
             }
@@ -171,7 +171,7 @@
   "widgetEntries": [
     {
       "autoMount": true,
-      "document": "Content:UI/Dialogue.yaui.json",
+      "document": "ProjectContent://UI/Dialogue.yaui.json",
       "entryId": "TalkBox",
       "rootSlot": {
         "alignmentH": 0,
@@ -198,7 +198,7 @@
     },
     {
       "autoMount": true,
-      "document": "Content:UI/Inventory.yaui.json",
+      "document": "ProjectContent://UI/Inventory.yaui.json",
       "entryId": "Inventory",
       "rootSlot": {
         "alignmentH": 0,
@@ -225,7 +225,7 @@
     },
     {
       "autoMount": true,
-      "document": "Content:UI/Journal.yaui.json",
+      "document": "ProjectContent://UI/Journal.yaui.json",
       "entryId": "Journal",
       "rootSlot": {
         "alignmentH": 0,
@@ -252,7 +252,7 @@
     },
     {
       "autoMount": true,
-      "document": "Content:UI/QuestNotice.yaui.json",
+      "document": "ProjectContent://UI/QuestNotice.yaui.json",
       "entryId": "QuestNotice",
       "rootSlot": {
         "alignmentH": 0,
@@ -279,7 +279,7 @@
     },
     {
       "autoMount": true,
-      "document": "Content:UI/Settings.yaui.json",
+      "document": "ProjectContent://UI/Settings.yaui.json",
       "entryId": "Settings",
       "rootSlot": {
         "alignmentH": 0,

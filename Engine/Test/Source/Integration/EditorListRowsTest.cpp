@@ -67,9 +67,9 @@ TEST(EditorListRowsTest, ContentTileUpdaterSetsPreviewPathAndSelection)
     EXPECT_FALSE(icon->isPaintDirty());
     EXPECT_EQ(icon->_assetPath, editor_icons::kFile);
 
-    updateContentTile(*tile, "ao.jpg", "ao.jpg", true, {}, {}, "Engine:Content/face.png", 64.0f);
+    updateContentTile(*tile, "ao.jpg", "ao.jpg", true, {}, {}, "Engine://Content/face.png", 64.0f);
     EXPECT_TRUE(icon->isPaintDirty());
-    EXPECT_EQ(icon->_assetPath, "Engine:Content/face.png");
+    EXPECT_EQ(icon->_assetPath, "Engine://Content/face.png");
 }
 
 TEST(EditorListRowsTest, IconLabeledButtonHostsImageAndLabel)

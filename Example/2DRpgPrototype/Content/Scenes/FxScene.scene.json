@@ -68,7 +68,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/ParticleDemo.lua"
+              "scriptPath": "ProjectContent://Scripts/ParticleDemo.lua"
             }
           ]
         }
@@ -99,7 +99,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/PartySelfTest.lua"
+              "scriptPath": "ProjectContent://Scripts/PartySelfTest.lua"
             }
           ]
         }
@@ -136,7 +136,7 @@
             "textureRef": {
               "__base__": {
                 "AssetRefBase": {
-                  "_path": "Content:Textures/Particles/circle_05.png"
+                  "_path": "ProjectContent://Textures/Particles/circle_05.png"
                 }
               }
             },
@@ -206,7 +206,7 @@
           "tileset": {
             "__base__": {
               "AssetRefBase": {
-                "_path": "Content:Tilesets/town.yatileset.json"
+                "_path": "ProjectContent://Tilesets/town.yatileset.json"
               }
             }
           },

@@ -12,7 +12,7 @@ namespace ya
 TEST(TilemapComponentTest, RoundTripsLayers)
 {
     TilemapComponent map;
-    map.tileset.setPath("Content:Tilesets/town.yatileset.json");
+    map.tileset.setPath("ProjectContent://Tilesets/town.yatileset.json");
     map.cellSize = glm::vec2(1.0f, 1.0f);
     map.width    = 3;
     map.height   = 2;
@@ -35,7 +35,7 @@ TEST(TilemapComponentTest, RoundTripsLayers)
 
     // AssetRefBase::normalizePath folds the mount-style Content: prefix into a
     // slash path on deserialize, so the stored path reads back normalized.
-    EXPECT_EQ(loaded.tileset.getPath(), "Content/Tilesets/town.yatileset.json");
+    EXPECT_EQ(loaded.tileset.getPath(), "ProjectContent://Tilesets/town.yatileset.json");
     EXPECT_EQ(loaded.width, 3);
     EXPECT_EQ(loaded.height, 2);
     EXPECT_EQ(loaded.layer, 2);

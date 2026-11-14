@@ -46,7 +46,7 @@
 ### 4.1 引用
 
 ```json
-{"uuid": "6f1c0a52-3d1e-4b7a-9c2e-1f0a5b3c7d9e", "hint": "Content/Characters/hero.glb#Material/Skin"}
+{"uuid": "6f1c0a52-3d1e-4b7a-9c2e-1f0a5b3c7d9e", "hint": "ProjectContent://Characters/hero.glb#Material/Skin"}
 ```
 
 - 空引用写成 {}。有 hint 没有 uuid 是错误。旧的 {"path": ...} 没有读法，直接失败。
@@ -191,6 +191,8 @@ manifest 的结构：
 - 两个文件声明同一 UUID。
 - 侧车找不到源文件，或原生文档缺 uuid。
 - 引用的 UUID 不存在，或 kind 不符。
+- 声明拼写不是唯一可读形式 `Mount://rel`（`Mount:/rel` 与 `Mount:rel` 都读错位置，无挂载名则没有默认挂载可退）；报告里给出正确写法，不替调用方修。跨越嵌套挂载时只存规范形式：`Project://Content/...` 归一化成 `ProjectContent://...`。
+- 拼写迁移是**原子的**：本项目没有发布版本，旧写法 `Engine:`/`Content:`/`Game:` 与任何读旧格式的分支都不保留——生产者、全部内容与脚本数据、测试断言在同一次改动里切换。判据是每个内容根 `./ya asset check` 0 error，且 `Example/**/Content/**`、`Engine/Content/**`、`Engine/Source/**` 里搜不到旧前缀（见 [D4](decisions/D4-mount-table-and-spelling.md)「原子迁移」）。
 
 编辑器里的源文件没有侧车时，导入器新建侧车并分配新 UUID。打包后的运行时不扫描，只读包清单。
 
@@ -209,6 +211,9 @@ manifest 的结构：
 - 删除：先列出全部引用者并要求确认，再删除源文件与侧车。
 - 提取材质：把材质产物复制为新的 .ya.material.json（新 UUID），并在源侧车 remap 里指向它。
 - 在编辑器外移动文件而未带侧车，会表现为“侧车缺源文件”加“新源文件”两条诊断，不自动修复。
+- 每个项目三个挂载：`Engine://` → 工作区 `Engine/`（只读）、`Project://` → 项目根、`ProjectContent://` → 项目根 `/Content/`（可写）。挂载表就是 VFS 的 map（`FMountPoint{root, order, readOnly}`），`mountProjectRoots` 一处注册，运行时、命令面与扫描同用一张表；拼写的解析与规范化只在 `VirtualFileSystem::resolveSpelling`，规范拼写是最深匹配的挂载（见 [D4](decisions/D4-mount-table-and-spelling.md)）。
+- 写入权威只有一处：项目内容根由该项目的唯一活实例或离线工具写；有活实例时工具拒绝写入并指路（见 [D3](decisions/D3-command-host-and-write-authority.md)）。Engine/Content 只由离线工具写且要求无活实例。读命令不取锁，报告快照可能与活实例内存不一致。
+- 声明拼写的翻译只经 Registry：`ProjectContent://Textures/x.png`、`Engine://Content/...` 经挂载表查表解析（见 [D4](decisions/D4-mount-table-and-spelling.md)）；扫描器、命令面与打包器都不自己拼路径。
 
 ### 6.4 运行时加载
 

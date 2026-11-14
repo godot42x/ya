@@ -16,8 +16,8 @@ constexpr std::size_t      MAX_HISTORY_LOG_FILES = 10;
 std::filesystem::path getLogsDirectory()
 {
     if (auto* vfs = VirtualFileSystem::get()) {
-        if (const auto engineRoot = vfs->getMountPoint("Engine"); engineRoot.has_value()) {
-            return *engineRoot / "Saved" / "Logs";
+        if (const ya::FMountPoint* engineMount = vfs->getMountPoint("Engine"); engineMount != nullptr) {
+            return engineMount->root / "Saved" / "Logs";
         }
     }
 

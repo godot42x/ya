@@ -1,6 +1,6 @@
 {
     "name": "Meshes_10000",
-    "scene": "Content/Scenes/Meshes_10000.scene.json",
+    "scene": "ProjectContent://Scenes/Meshes_10000.scene.json",
     "resolution": {
         "width": 1920,
         "height": 1080

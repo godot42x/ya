@@ -73,7 +73,7 @@ TEST(TilemapSceneTest, HandwrittenTownTilemapDeserializes)
     EXPECT_EQ(map.height, 20);
     // Reflection deserialize normalizes the written mount-style form the same
     // way TextureRef does, so the stored path reads back as a slash path.
-    EXPECT_EQ(map.tileset.getPath(), "Content/Tilesets/town.yatileset.json");
+    EXPECT_EQ(map.tileset.getPath(), "ProjectContent://Tilesets/town.yatileset.json");
     ASSERT_EQ(map.layers.size(), 3u);
     EXPECT_EQ(map.layers[0].name, "Ground");
     EXPECT_FLOAT_EQ(map.layers[0].zOffset, 0.0f);

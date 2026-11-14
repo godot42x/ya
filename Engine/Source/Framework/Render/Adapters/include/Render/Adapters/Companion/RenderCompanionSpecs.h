@@ -22,7 +22,7 @@ struct CameraCompanionPolicy
     float       scale     = 1.0f;
     /// Engine content, not a scene asset: the body is a normal mesh source
     /// pointing at engine geometry, so it needs no special mesh pipeline.
-    std::string meshPath   = "Engine:Content/Editor/Gizmos/camera_body.obj";
+    std::string meshPath   = "Engine://Content/Editor/Gizmos/camera_body.obj";
     uint32_t    meshIndex  = 0;
 };
 
@@ -33,13 +33,13 @@ struct LightBillboardConfig
     float       screenSizePixels = 30.0f;
     float       minWorldScale    = 0.4f;
     glm::vec4   tint             = glm::vec4(1.0f);
-    std::string texturePath      = "Engine:Content/TestTextures/icons8-light-64.png";
+    std::string texturePath      = "Engine://Content/TestTextures/icons8-light-64.png";
 };
 
 struct LightBillboardPolicy
 {
-    LightBillboardConfig point       = LightBillboardConfig{true, 30.0f, 0.4f, glm::vec4(1.0f, 0.95f, 0.45f, 1.0f), "Engine:Content/TestTextures/icons8-light-64.png"};
-    LightBillboardConfig directional = LightBillboardConfig{true, 42.0f, 1.0f, glm::vec4(1.0f, 0.96f, 0.72f, 1.0f), "Engine:Content/TestTextures/icons8-light-64.png"};
+    LightBillboardConfig point       = LightBillboardConfig{true, 30.0f, 0.4f, glm::vec4(1.0f, 0.95f, 0.45f, 1.0f), "Engine://Content/TestTextures/icons8-light-64.png"};
+    LightBillboardConfig directional = LightBillboardConfig{true, 42.0f, 1.0f, glm::vec4(1.0f, 0.96f, 0.72f, 1.0f), "Engine://Content/TestTextures/icons8-light-64.png"};
 };
 
 /// Companion declarations for the render-side hosts.

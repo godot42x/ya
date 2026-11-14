@@ -37,15 +37,15 @@ FENCE = 81
 
 CLEAR_RADIUS = 2
 
-HERO_SHEET = "Content:Textures/hero_walk.png"
-ATLAS_TILESET = "Content:Tilesets/town.yatileset.json"
+HERO_SHEET = "ProjectContent://Textures/hero_walk.png"
+ATLAS_TILESET = "ProjectContent://Tilesets/town.yatileset.json"
 STAND_DOWN_FRAME = (1 / 3, 0.0, 2 / 3, 0.25)
 
 # hero_walk.png is a 3x4 grid (left foot, stand, right foot; down, left, right,
 # up). The clips live in Content/Animations, not in the scene. Player walks;
 # NPCs only idle. Both start on idle_down.
-HERO_ANIMATION = "Content:Animations/Hero.yaanim.json"
-NPC_ANIMATION = "Content:Animations/Npc.yaanim.json"
+HERO_ANIMATION = "ProjectContent://Animations/Hero.yaanim.json"
+NPC_ANIMATION = "ProjectContent://Animations/Npc.yaanim.json"
 
 
 def hero_animation(walks: bool) -> dict:
@@ -222,7 +222,7 @@ def camera_entity() -> dict:
                 "_distance": 24.0,
                 "_focusPoint": [0.0, 0.0, 0.0],
             },
-            "LuaScriptComponent": {"scripts": [{"enabled": True, "scriptPath": "Content/Scripts/FollowCamera.lua"}]},
+            "LuaScriptComponent": {"scripts": [{"enabled": True, "scriptPath": "ProjectContent://Scripts/FollowCamera.lua"}]},
         },
     }
 
@@ -261,7 +261,7 @@ def build_entities() -> tuple[list[dict], tuple[list[int], list[int], list[int]]
     entities: list[dict] = [
         camera_entity(),
         sprite_entity(1021, "Player", cell_world(spawn[0], spawn[1], 0.1), HERO_SHEET, STAND_DOWN_FRAME,
-                      (1.0, 1.5), (1.0, 1.0, 1.0, 1.0), "Content/Scripts/Player.lua", hero_animation(True),
+                      (1.0, 1.5), (1.0, 1.0, 1.0, 1.0), "ProjectContent://Scripts/Player.lua", hero_animation(True),
                       CHARACTER_PIVOT, True),
     ]
 
@@ -280,7 +280,7 @@ def build_entities() -> tuple[list[dict], tuple[list[int], list[int], list[int]]
         tint = (0.55 + 0.25 * ((index % 3) / 2.0), 0.7 + 0.2 * (index % 2), 1.0, 1.0)
         entities.append(sprite_entity(1100 + index, f"Npc{index + 1}", cell_world(x, y, 0.1),
                                       HERO_SHEET, STAND_DOWN_FRAME, (1.0, 1.5), tint,
-                                      "Content/Scripts/Npc.lua", hero_animation(False),
+                                      "ProjectContent://Scripts/Npc.lua", hero_animation(False),
                                       CHARACTER_PIVOT, True))
 
     entities.append(tilemap_entity(ground, decor, overlay))
@@ -314,7 +314,7 @@ def main() -> None:
                 "entryId": "Dialogue",
                 "zOrder": 10,
                 "autoMount": True,
-                "document": "Content:UI/Dialogue.yaui.json",
+                "document": "ProjectContent://UI/Dialogue.yaui.json",
                 "rootSlot": {
                     "type": "canvas",
                     "anchorMin": [0.0, 0.0],
@@ -336,7 +336,7 @@ def main() -> None:
                 "entryId": "Inventory",
                 "zOrder": 20,
                 "autoMount": True,
-                "document": "Content:UI/Inventory.yaui.json",
+                "document": "ProjectContent://UI/Inventory.yaui.json",
                 "rootSlot": {
                     "type": "canvas",
                     "anchorMin": [0.0, 0.0],
@@ -358,7 +358,7 @@ def main() -> None:
                 "entryId": "Journal",
                 "zOrder": 30,
                 "autoMount": True,
-                "document": "Content:UI/Journal.yaui.json",
+                "document": "ProjectContent://UI/Journal.yaui.json",
                 "rootSlot": {
                     "type": "canvas",
                     "anchorMin": [0.0, 0.0],
@@ -380,7 +380,7 @@ def main() -> None:
                 "entryId": "Settings",
                 "zOrder": 50,
                 "autoMount": True,
-                "document": "Content:UI/Settings.yaui.json",
+                "document": "ProjectContent://UI/Settings.yaui.json",
                 "rootSlot": {
                     "type": "canvas",
                     "anchorMin": [0.0, 0.0],
@@ -402,7 +402,7 @@ def main() -> None:
                 "entryId": "QuestNotice",
                 "zOrder": 40,
                 "autoMount": True,
-                "document": "Content:UI/QuestNotice.yaui.json",
+                "document": "ProjectContent://UI/QuestNotice.yaui.json",
                 "rootSlot": {
                     "type": "canvas",
                     "anchorMin": [0.0, 0.0],

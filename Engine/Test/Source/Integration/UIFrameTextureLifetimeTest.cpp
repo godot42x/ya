@@ -41,8 +41,8 @@ TEST(UIFrameTextureLifetimeTest, SnapshotRetainsTextureAfterCacheClear)
 
     std::unordered_map<std::string, std::shared_ptr<Texture>> cache;
     auto texture = makeFakeTexture();
-    cache["Engine:Content/TestTextures/face.png"] = texture;
-    image->setAssetPath("Engine:Content/TestTextures/face.png");
+    cache["Engine://Content/TestTextures/face.png"] = texture;
+    image->setAssetPath("Engine://Content/TestTextures/face.png");
 
    (void)tree.attach(*tree.getLayer(WidgetTree::ELayer::Content), image, imageSlot);
 
@@ -72,7 +72,7 @@ TEST(UIFrameTextureLifetimeTest, ResolverMissAndMissingResolverFallBackToWhite)
     FCanvasSlotArgs imageSlot;
     imageSlot.offset = {10.0f, 10.0f};
     imageSlot.fixedSize = {100.0f, 50.0f};
-    image->setAssetPath("Engine:Content/TestTextures/face.png");
+    image->setAssetPath("Engine://Content/TestTextures/face.png");
    (void)tree.attach(*tree.getLayer(WidgetTree::ELayer::Content), image, imageSlot);
 
     UIFrameBuildContext missCtx;

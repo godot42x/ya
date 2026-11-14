@@ -35,8 +35,9 @@ void FileExplorer::initFromVFS()
     auto vfs = VirtualFileSystem::get();
     if (!vfs) return;
 
-    for (const auto& [mountName, root] : vfs->getMountPoints()) {
-        auto contentPath = root / "Content";
+    for (const auto& [mountName, mount] : vfs->mountsInOrder()) {
+        const auto& root        = mount->root;
+        auto        contentPath = root / "Content";
 
         if (std::filesystem::exists(contentPath)) {
             _mountPoints.push_back({

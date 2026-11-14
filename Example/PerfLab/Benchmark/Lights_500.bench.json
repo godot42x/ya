@@ -1,6 +1,6 @@
 {
     "name": "Lights_500",
-    "scene": "Content/Scenes/Lights_500.scene.json",
+    "scene": "ProjectContent://Scenes/Lights_500.scene.json",
     "resolution": {
         "width": 1920,
         "height": 1080

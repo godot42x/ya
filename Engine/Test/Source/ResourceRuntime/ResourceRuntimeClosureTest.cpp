@@ -14,8 +14,9 @@ namespace ya
 TEST(ResourceRuntimeClosureTest, PublicTypesAreConsumable)
 {
     // Normalization is a pure function; safe without app initialization.
-    EXPECT_EQ(AssetManager::normalizeAssetPath("Engine:Content/A.png"), "Engine:Content/A.png");
-    EXPECT_EQ(AssetManager::normalizeAssetPath("Engine\\Content\\A.png"), "Engine:Content/A.png");
+    EXPECT_EQ(AssetManager::normalizeAssetPath("Engine://Content/A.png"), "Engine://Content/A.png");
+    // A relative path is not a declaration: separators normalise, the spelling stays as written.
+    EXPECT_EQ(AssetManager::normalizeAssetPath("Engine\\Content\\A.png"), "Engine/Content/A.png");
 }
 
 TEST(ResourceRuntimeClosureTest, MeshTypeIsVisible)

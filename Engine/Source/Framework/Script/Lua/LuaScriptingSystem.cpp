@@ -713,8 +713,9 @@ void LuaScriptingSystem::init()
 
     std::string projectScriptRoot;
     VirtualFileSystem* vfs = VirtualFileSystem::get();
-    if (const auto contentRoot = vfs ? vfs->getMountPoint(game::mounts::Content) : std::nullopt; contentRoot.has_value()) {
-        projectScriptRoot = (*contentRoot / "Scripts").lexically_normal().string();
+    if (const ya::FMountPoint* contentMount = vfs ? vfs->getMountPoint(game::mounts::Content) : nullptr;
+        contentMount != nullptr) {
+        projectScriptRoot = (contentMount->root / "Scripts").lexically_normal().string();
         std::replace(projectScriptRoot.begin(), projectScriptRoot.end(), '\\', '/');
     }
     lua["YA_PROJECT_SCRIPT_ROOT"] = projectScriptRoot;

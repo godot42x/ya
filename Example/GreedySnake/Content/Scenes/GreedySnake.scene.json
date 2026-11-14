@@ -26,7 +26,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/Snake.lua"
+              "scriptPath": "ProjectContent://Scripts/Snake.lua"
             }
           ]
         }
@@ -47,7 +47,7 @@
       "entryId": "HUD",
       "zOrder": 0,
       "autoMount": true,
-      "document": "Content:UI/HUD.yaui.json",
+      "document": "ProjectContent://UI/HUD.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [0.0, 0.0],
@@ -69,7 +69,7 @@
       "entryId": "GameOver",
       "zOrder": 10,
       "autoMount": true,
-      "document": "Content:UI/GameOver.yaui.json",
+      "document": "ProjectContent://UI/GameOver.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [0.0, 0.0],
@@ -94,7 +94,7 @@
       "modal": true,
       "pausesGame": true,
       "clock": "real",
-      "document": "Content:UI/Settings.yaui.json",
+      "document": "ProjectContent://UI/Settings.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [0.0, 0.0],

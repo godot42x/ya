@@ -27,15 +27,15 @@ TOWN_BUSH, TOWN_MUSHROOM = 1, 2
 TOWN_TREE_CANOPY, TOWN_TREE_TRUNK = 4, 16
 TOWN_SIGN = 5
 TOWN_FENCE = 81
-TOWN_TILESET = "Content:Tilesets/town.yatileset.json"
-TOWN_ATLAS = "Content:Textures/tiny_town.png"
+TOWN_TILESET = "ProjectContent://Tilesets/town.yatileset.json"
+TOWN_ATLAS = "ProjectContent://Textures/tiny_town.png"
 
 DUN_FLOOR = 48
 DUN_WALL = 14
 DUN_CRATE = 58
 DUN_DOOR = 45   # closed door panel (a door tile in the dungeon atlas)
-DUN_TILESET = "Content:Tilesets/dungeon.yatileset.json"
-DUN_ATLAS = "Content:Textures/tiny_dungeon.png"
+DUN_TILESET = "ProjectContent://Tilesets/dungeon.yatileset.json"
+DUN_ATLAS = "ProjectContent://Textures/tiny_dungeon.png"
 
 CHAR_ELDER = 85
 CHAR_MAGE = 84
@@ -45,9 +45,9 @@ MON_SLIME = 108
 MON_BAT = 120
 MON_GHOST = 121
 
-HERO_SHEET = "Content:Textures/hero_walk.png"
-HERO_ANIMATION = "Content/Animations/Hero.yaanim.json"
-NPC_ANIMATION = "Content/Animations/Npc.yaanim.json"
+HERO_SHEET = "ProjectContent://Textures/hero_walk.png"
+HERO_ANIMATION = "ProjectContent://Animations/Hero.yaanim.json"
+NPC_ANIMATION = "ProjectContent://Animations/Npc.yaanim.json"
 STAND_DOWN_FRAME = (1 / 3, 0.0, 2 / 3, 0.25)
 CHARACTER_PIVOT = (0.5, 1 / 3)
 WHITE = (1.0, 1.0, 1.0, 1.0)
@@ -74,7 +74,7 @@ def cell_world(origin: tuple[float, float], cx: int, cy: int, z: float) -> list[
 
 
 def camera_entity(cell: tuple[int, int], origin: tuple[float, float],
-                  script: str | None = "Content/Scripts/FollowCamera.lua") -> dict:
+                  script: str | None = "ProjectContent://Scripts/FollowCamera.lua") -> dict:
     components: dict = {
         "TransformComponent": {
             "_position": cell_world(origin, cell[0], cell[1], 24.0),
@@ -239,15 +239,15 @@ def build_camp() -> dict:
         camera_entity(spawn, origin),
         sprite_entity(1021, "Player", cell_world(origin, spawn[0], spawn[1], 0.1),
                       HERO_SHEET, STAND_DOWN_FRAME, (1.0, 1.5), WHITE,
-                      "Content/Scripts/Player.lua", hero_animation(True), CHARACTER_PIVOT, True),
+                      "ProjectContent://Scripts/Player.lua", hero_animation(True), CHARACTER_PIVOT, True),
         sprite_entity(1030, "Elder", cell_world(origin, spawn[0] - 1, spawn[1] + 1, 0.1),
                       DUN_ATLAS, tile_uv(CHAR_ELDER), (1.0, 1.0), WHITE,
-                      "Content/Scripts/Elder.lua", None, None, True),
+                      "ProjectContent://Scripts/Elder.lua", None, None, True),
         # A walkable doorway into the ruins, driven by the overworld Door script.
         sprite_entity(1040, "RuinsGate", cell_world(origin, gate_open[0], gate_open[1], 0.05),
                       DUN_ATLAS, tile_uv(DUN_DOOR), (1.0, 1.0), WHITE,
-                      "Content/Scripts/Door.lua", None, None, False,
-                      {"targetScene": "Content/Scenes/BattleRuins1.scene.json",
+                      "ProjectContent://Scripts/Door.lua", None, None, False,
+                      {"targetScene": "ProjectContent://Scenes/BattleRuins1.scene.json",
                        "spawnName": "", "actorName": ""}),
         # Where the battle returns the player, just south of the gate.
         marker_entity(1050, "SpawnFromRuins", cell_world(origin, return_cell[0], return_cell[1], 0.1)),
@@ -366,8 +366,8 @@ def build_battle_ruins1() -> dict:
         # The turn controller. It owns no unit list; it finds units through the
         # board (map:entityAt) and reads their own scripts. On an outcome it
         # returns the player to Camp (M1).
-        script_entity(1002, "Battle", "Content/Scripts/Battle.lua",
-                      {"returnScene": "Content/Scenes/Camp.scene.json",
+        script_entity(1002, "Battle", "ProjectContent://Scripts/Battle.lua",
+                      {"returnScene": "ProjectContent://Scenes/Camp.scene.json",
                        "returnSpawn": "SpawnFromRuins", "returnActor": "Player"}),
     ]
     # name, tile, cell, tint, stats. Skill fields: skillName/skillPower/skillCost/
@@ -388,7 +388,7 @@ def build_battle_ruins1() -> dict:
     for i, (uname, tile, cell, tint, stats) in enumerate(party):
         entities.append(sprite_entity(1100 + i, uname, cell_world(origin, cell[0], cell[1], 0.1),
                                       DUN_ATLAS, tile_uv(tile), (1.0, 1.0), tint,
-                                      "Content/Scripts/Unit.lua", None, None, True, stats))
+                                      "ProjectContent://Scripts/Unit.lua", None, None, True, stats))
     # Enemies grant exp when defeated (G1).
     enemies = [
         ("EnemySlime", MON_SLIME, (spawn[0] - 2, enemy_row),
@@ -404,7 +404,7 @@ def build_battle_ruins1() -> dict:
     for i, (ename, tile, cell, stats) in enumerate(enemies):
         entities.append(sprite_entity(1200 + i, ename, cell_world(origin, cell[0], cell[1], 0.1),
                                       DUN_ATLAS, tile_uv(tile), (1.0, 1.0), WHITE,
-                                      "Content/Scripts/Unit.lua", None, None, True, stats))
+                                      "ProjectContent://Scripts/Unit.lua", None, None, True, stats))
     entities.append(tilemap_entity(2000, "TilemapGround", DUN_ATLAS, DUN_TILESET, BAT_W, BAT_H, origin,
                                    [layer("Ground", ground), layer("Decor", decor, 0.03)]))
     return {"name": "BattleRuins1", "width": BAT_W, "height": BAT_H, "entities": entities,
@@ -440,7 +440,7 @@ def write_scene(path: Path, map_data: dict) -> None:
                      "children": [{"name": e["name"], "entityRef": e["id"]} for e in entities]},
         "widgetEntries": [
             {"entryId": eid, "zOrder": z, "autoMount": True,
-             "document": f"Content:UI/{eid}.yaui.json", "rootSlot": fullscreen_slot()}
+             "document": f"ProjectContent://UI/{eid}.yaui.json", "rootSlot": fullscreen_slot()}
             for eid, z in map_data.get("widgets", OVERWORLD_WIDGETS)
         ],
     }
@@ -469,8 +469,8 @@ def build_world_text_scene() -> dict:
     spawn = (w // 2, h // 2)
     entities: list[dict] = [
         camera_entity(spawn, origin, script=None),
-        script_entity(1002, "TextDemo", "Content/Scripts/WorldTextTest.lua"),
-        script_entity(1003, "LookDemo", "Content/Scripts/LookDemo.lua"),
+        script_entity(1002, "TextDemo", "ProjectContent://Scripts/WorldTextTest.lua"),
+        script_entity(1003, "LookDemo", "ProjectContent://Scripts/LookDemo.lua"),
         tilemap_entity(2000, "TilemapGround", TOWN_ATLAS, TOWN_TILESET, w, h, origin,
                        [layer("Ground", ground)]),
     ]
@@ -488,12 +488,12 @@ def build_fade_scene() -> dict:
     spawn = (w // 2, h // 2)
     entities: list[dict] = [
         camera_entity(spawn, origin, script=None),
-        script_entity(1004, "FadeDemo", "Content/Scripts/FadeDemo.lua"),
-        script_entity(1005, "AudioDemo", "Content/Scripts/AudioDemo.lua"),
-        script_entity(1006, "ParticleDemo", "Content/Scripts/ParticleDemo.lua"),
-        script_entity(1008, "PartySelfTest", "Content/Scripts/PartySelfTest.lua"),
+        script_entity(1004, "FadeDemo", "ProjectContent://Scripts/FadeDemo.lua"),
+        script_entity(1005, "AudioDemo", "ProjectContent://Scripts/AudioDemo.lua"),
+        script_entity(1006, "ParticleDemo", "ProjectContent://Scripts/ParticleDemo.lua"),
+        script_entity(1008, "PartySelfTest", "ProjectContent://Scripts/PartySelfTest.lua"),
         emitter_entity(1010, "SparkEmitter", cell_world(origin, spawn[0], spawn[1], 0.5),
-                       "Content:Textures/Particles/star_07.png"),
+                       "ProjectContent://Textures/Particles/star_07.png"),
         tilemap_entity(2000, "TilemapGround", TOWN_ATLAS, TOWN_TILESET, w, h, origin,
                        [layer("Ground", ground)]),
     ]
@@ -511,10 +511,10 @@ def build_fx_scene() -> dict:
     spawn = (w // 2, h // 2)
     entities: list[dict] = [
         camera_entity(spawn, origin, script=None),
-        script_entity(1006, "ParticleDemo", "Content/Scripts/ParticleDemo.lua"),
-        script_entity(1008, "PartySelfTest", "Content/Scripts/PartySelfTest.lua"),
+        script_entity(1006, "ParticleDemo", "ProjectContent://Scripts/ParticleDemo.lua"),
+        script_entity(1008, "PartySelfTest", "ProjectContent://Scripts/PartySelfTest.lua"),
         emitter_entity(1010, "SparkEmitter", cell_world(origin, spawn[0], spawn[1], 0.5),
-                       "Content:Textures/Particles/circle_05.png",
+                       "ProjectContent://Textures/Particles/circle_05.png",
                        {"velocity": [0.0, 0.6], "spread": 3.14, "gravity": [0.0, -1.0],
                         "sizeStart": 0.5, "sizeEnd": 0.1, "lifetime": 1.2}),
         tilemap_entity(2000, "TilemapGround", TOWN_ATLAS, TOWN_TILESET, w, h, origin,
@@ -580,17 +580,17 @@ def build_physics_scene() -> dict:
     spawn = (w // 2, h // 2)
     entities: list[dict] = [
         camera_entity(spawn, origin, script=None),
-        script_entity(1007, "PhysicsDemo", "Content/Scripts/PhysicsDemo.lua"),
+        script_entity(1007, "PhysicsDemo", "ProjectContent://Scripts/PhysicsDemo.lua"),
         # Floor: a static box across the bottom of the middle.
         body_entity(1100, "Floor", cell_world(origin, spawn[0], 2, 0.0), "Static", "Box",
-                    [5.0, 0.3], texture="Content:Textures/white.png"),
+                    [5.0, 0.3], texture="ProjectContent://Textures/white.png"),
         # Pressure plate: a sensor resting on the floor.
         body_entity(1101, "Plate", cell_world(origin, spawn[0], 3, 0.02), "Static", "Box",
-                    [0.5, 0.1], sensor=True, texture="Content:Textures/digits.png"),
+                    [0.5, 0.1], sensor=True, texture="ProjectContent://Textures/digits.png"),
         # Crate: a dynamic box above the plate; it falls and lands on the floor.
         body_entity(1102, "Crate", cell_world(origin, spawn[0], 8, 0.05), "Dynamic", "Box",
                     [0.4, 0.4], gravity_scale=1.0, fixed_rotation=True,
-                    texture="Content:Textures/white.png"),
+                    texture="ProjectContent://Textures/white.png"),
         tilemap_entity(2000, "TilemapGround", TOWN_ATLAS, TOWN_TILESET, w, h, origin,
                        [layer("Ground", ground)]),
     ]

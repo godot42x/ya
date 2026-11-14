@@ -3,7 +3,7 @@
     "textureRef": {
       "__base__": {
         "AssetRefBase": {
-          "_path": "Content:Textures/tiny_town.png"
+          "_path": "ProjectContent://Textures/tiny_town.png"
         }
       }
     },

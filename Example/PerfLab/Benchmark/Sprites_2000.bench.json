@@ -1,6 +1,6 @@
 {
     "name": "Sprites_2000",
-    "scene": "Content/Scenes/Sprites_2000.scene.json",
+    "scene": "ProjectContent://Scenes/Sprites_2000.scene.json",
     "resolution": {
         "width": 1920,
         "height": 1080

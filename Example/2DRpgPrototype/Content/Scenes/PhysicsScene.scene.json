@@ -68,7 +68,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/PhysicsDemo.lua"
+              "scriptPath": "ProjectContent://Scripts/PhysicsDemo.lua"
             }
           ]
         }
@@ -127,7 +127,7 @@
             "textureRef": {
               "__base__": {
                 "AssetRefBase": {
-                  "_path": "Content:Textures/white.png"
+                  "_path": "ProjectContent://Textures/white.png"
                 }
               }
             },
@@ -216,7 +216,7 @@
             "textureRef": {
               "__base__": {
                 "AssetRefBase": {
-                  "_path": "Content:Textures/digits.png"
+                  "_path": "ProjectContent://Textures/digits.png"
                 }
               }
             },
@@ -305,7 +305,7 @@
             "textureRef": {
               "__base__": {
                 "AssetRefBase": {
-                  "_path": "Content:Textures/white.png"
+                  "_path": "ProjectContent://Textures/white.png"
                 }
               }
             },
@@ -366,7 +366,7 @@
           "tileset": {
             "__base__": {
               "AssetRefBase": {
-                "_path": "Content:Tilesets/town.yatileset.json"
+                "_path": "ProjectContent://Tilesets/town.yatileset.json"
               }
             }
           },

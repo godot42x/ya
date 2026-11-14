@@ -1,6 +1,5 @@
 #include "Core/System/VirtualFileSystem.h"
 #include "Resource/AssetManager.h"
-#include "Scene/Core/GameMounts.h"
 
 #include <gtest/gtest.h>
 
@@ -36,13 +35,10 @@ class AssetPathNormalizationTest : public ::testing::Test
         VirtualFileSystem::init();
         auto* vfs = VirtualFileSystem::get();
         ASSERT_NE(vfs, nullptr);
-        // Mirror the host bootstrap mounts: engine content under Engine/,
-        // third-party assets under their own mount, and the app-defined
-        // game roots. VFS itself knows nothing about games.
-        vfs->mount("Engine", _tempRoot / "Engine");
+        // The same three mounts a project gets at bootstrap; the third-party tree is a
+        // plain extra mount here so the test can prove the table picks the deepest root.
+        mountProjectRoots(*vfs, _gameRoot, _tempRoot / "Engine");
         vfs->mount("ThirdParty", _tempRoot / "Engine" / "ThirdParty");
-        vfs->mount(game::mounts::GameRoot, _gameRoot);
-        vfs->mount(game::mounts::Content, _gameRoot / "Content");
     }
 
     void TearDown() override
@@ -52,21 +48,29 @@ class AssetPathNormalizationTest : public ::testing::Test
     }
 };
 
-TEST_F(AssetPathNormalizationTest, NormalizeAssetPathCanonicalizesLegacyAndAbsoluteForms)
+TEST_F(AssetPathNormalizationTest, NormalizeAssetPathReturnsTheCanonicalSpelling)
 {
-    // Mount roots are canonicalized by the VFS (symlinked temp dirs resolve
-    // to their physical form), so absolute inputs must be canonicalized too.
+    // Mount roots are canonicalized by the VFS (symlinked temp dirs resolve to their
+    // physical form), so absolute inputs must be canonicalized too.
     const auto engineContentAbs = std::filesystem::weakly_canonical(_tempRoot / "Engine" / "Content" / "Textures" / "sky.hdr");
     const auto gameContentAbs   = std::filesystem::weakly_canonical(_gameRoot / "Content" / "Textures" / "albedo.png");
     const auto thirdPartyAbs    = std::filesystem::weakly_canonical(_tempRoot / "Engine" / "ThirdParty" / "Assets" / "mesh.obj");
 
-    EXPECT_EQ(AssetManager::normalizeAssetPath("Engine/Content/Textures/sky.hdr"), "Engine:Content/Textures/sky.hdr");
-    EXPECT_EQ(AssetManager::normalizeAssetPath("Engine:Content/Content/Textures/sky.hdr"), "Engine:Content/Textures/sky.hdr");
-    EXPECT_EQ(AssetManager::normalizeAssetPath("Game:Content/Textures/albedo.png"), "Content/Textures/albedo.png");
-    EXPECT_EQ(AssetManager::normalizeAssetPath("Content/Content/Textures/albedo.png"), "Content/Textures/albedo.png");
-    EXPECT_EQ(AssetManager::normalizeAssetPath(engineContentAbs.generic_string()), "Engine:Content/Textures/sky.hdr");
-    EXPECT_EQ(AssetManager::normalizeAssetPath(gameContentAbs.generic_string()), "Content/Textures/albedo.png");
-    EXPECT_EQ(AssetManager::normalizeAssetPath(thirdPartyAbs.generic_string()), "ThirdParty:Assets/mesh.obj");
+    // A disk path reads back as the spelling of the deepest mount that contains it.
+    EXPECT_EQ(AssetManager::normalizeAssetPath(engineContentAbs.generic_string()), "Engine://Content/Textures/sky.hdr");
+    EXPECT_EQ(AssetManager::normalizeAssetPath(gameContentAbs.generic_string()), "ProjectContent://Textures/albedo.png");
+    EXPECT_EQ(AssetManager::normalizeAssetPath(thirdPartyAbs.generic_string()), "ThirdParty://Assets/mesh.obj");
+
+    // A spelling is idempotent: the canonical form is the one this table answers.
+    EXPECT_EQ(AssetManager::normalizeAssetPath("Engine://Content/Textures/sky.hdr"), "Engine://Content/Textures/sky.hdr");
+
+    // A shallower spelling of the same file folds onto the deeper root, so one file has
+    // exactly one spelling in the index.
+    EXPECT_EQ(AssetManager::normalizeAssetPath("Project://Content/Textures/albedo.png"), "ProjectContent://Textures/albedo.png");
+
+    // A relative path is not a declaration and is not rewritten: only `Mount://rel`
+    // names a file through the mount table.
+    EXPECT_EQ(AssetManager::normalizeAssetPath("Content/Textures/albedo.png"), "Content/Textures/albedo.png");
 }
 
 TEST_F(AssetPathNormalizationTest, VfsSeparatesLogicalPathsFromIoTranslation)
@@ -74,20 +78,17 @@ TEST_F(AssetPathNormalizationTest, VfsSeparatesLogicalPathsFromIoTranslation)
     auto* vfs = VirtualFileSystem::get();
     ASSERT_NE(vfs, nullptr);
 
-    // VFS roots are captured from current_path(), which resolves symlinks
-    // (e.g. /var -> /private/var on macOS). Compare against the resolved
-    // physical path so the test is symlink-agnostic.
     const auto engineContentAbs = std::filesystem::weakly_canonical(_tempRoot / "Engine" / "Content" / "Textures" / "sky.hdr");
     const auto gameContentAbs   = std::filesystem::weakly_canonical(_gameRoot / "Content" / "Textures" / "albedo.png");
     const auto thirdPartyAbs    = std::filesystem::weakly_canonical(_tempRoot / "Engine" / "ThirdParty" / "Assets" / "mesh.obj");
 
-    EXPECT_EQ(vfs->toVfsPath(engineContentAbs.generic_string()), "Engine:Content/Textures/sky.hdr");
-    EXPECT_EQ(vfs->toVfsPath(gameContentAbs.generic_string()), "Content:Textures/albedo.png");
-    EXPECT_EQ(vfs->toVfsPath(thirdPartyAbs.generic_string()), "ThirdParty:Assets/mesh.obj");
+    EXPECT_EQ(vfs->toVfsPath(engineContentAbs.generic_string()), "Engine://Content/Textures/sky.hdr");
+    EXPECT_EQ(vfs->toVfsPath(gameContentAbs.generic_string()), "ProjectContent://Textures/albedo.png");
+    EXPECT_EQ(vfs->toVfsPath(thirdPartyAbs.generic_string()), "ThirdParty://Assets/mesh.obj");
 
-    EXPECT_EQ(vfs->translatePath("Engine:Content/Textures/sky.hdr").lexically_normal(), engineContentAbs);
-    EXPECT_EQ(vfs->translatePath("Content/Textures/albedo.png").lexically_normal(), gameContentAbs);
-    EXPECT_EQ(vfs->translatePath("Engine/ThirdParty/Assets/mesh.obj").lexically_normal(), thirdPartyAbs);
+    EXPECT_EQ(vfs->translatePath("Engine://Content/Textures/sky.hdr").lexically_normal(), engineContentAbs);
+    EXPECT_EQ(vfs->translatePath("ProjectContent://Textures/albedo.png").lexically_normal(), gameContentAbs);
+    EXPECT_EQ(vfs->translatePath("ThirdParty://Assets/mesh.obj").lexically_normal(), thirdPartyAbs);
 }
 
 } // namespace

@@ -15,7 +15,8 @@ namespace
 
 [[nodiscard]] bool isMountShaped(const std::string& path)
 {
-    return path.find(':') != std::string::npos || path.starts_with("Content/") || path.starts_with("Engine:");
+    // One form only: a declaration is `<mount>://<relative>`; everything else is a disk path.
+    return path.find("://") != std::string::npos;
 }
 
 [[nodiscard]] bool fileExists(VirtualFileSystem& vfs, const std::string& path)

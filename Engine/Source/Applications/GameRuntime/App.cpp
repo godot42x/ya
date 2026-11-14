@@ -34,7 +34,6 @@ namespace ya
 {
 namespace
 {
-inline const FName kContentMount = game::mounts::Content;
 inline const FName kGameRootMount = game::mounts::GameRoot;
 
 /// Resolve a module's runtime hooks. Modules that only implement the generic
@@ -318,7 +317,10 @@ void App::applyProjectDescriptor(const FProjectDescriptor& descriptor)
         YA_CORE_ASSERT(vfs != nullptr, "VirtualFileSystem must be initialized before project mounts");
         const auto projectRoot = std::filesystem::path(*_ci.projectRoot);
         vfs->mount(kGameRootMount, projectRoot);
-        vfs->mount(kContentMount, projectRoot / "Content");
+        // The mount table is the VFS map itself, registered by the one function the
+        // asset tools call too: `Project://`, `ProjectContent://` and `Engine://`.
+        // A spelling resolves the same way in both places.
+        ya::mountProjectRoots(*vfs, projectRoot.string());
     }
 
     // Packed games own the Dock / taskbar icon. Editor keeps YA branding.

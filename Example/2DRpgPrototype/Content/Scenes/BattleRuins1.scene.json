@@ -68,9 +68,9 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/Battle.lua",
+              "scriptPath": "ProjectContent://Scripts/Battle.lua",
               "propertyOverrides": {
-                "returnScene": "Content/Scenes/Camp.scene.json",
+                "returnScene": "ProjectContent://Scenes/Camp.scene.json",
                 "returnSpawn": "SpawnFromRuins",
                 "returnActor": "Player"
               }
@@ -111,7 +111,7 @@
             "textureRef": {
               "__base__": {
                 "AssetRefBase": {
-                  "_path": "Content:Textures/tiny_dungeon.png"
+                  "_path": "ProjectContent://Textures/tiny_dungeon.png"
                 }
               }
             },
@@ -152,7 +152,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/Unit.lua",
+              "scriptPath": "ProjectContent://Scripts/Unit.lua",
               "propertyOverrides": {
                 "team": "player",
                 "displayName": "Knight",
@@ -196,7 +196,7 @@
             "textureRef": {
               "__base__": {
                 "AssetRefBase": {
-                  "_path": "Content:Textures/tiny_dungeon.png"
+                  "_path": "ProjectContent://Textures/tiny_dungeon.png"
                 }
               }
             },
@@ -237,7 +237,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/Unit.lua",
+              "scriptPath": "ProjectContent://Scripts/Unit.lua",
               "propertyOverrides": {
                 "team": "player",
                 "displayName": "Archer",
@@ -286,7 +286,7 @@
             "textureRef": {
               "__base__": {
                 "AssetRefBase": {
-                  "_path": "Content:Textures/tiny_dungeon.png"
+                  "_path": "ProjectContent://Textures/tiny_dungeon.png"
                 }
               }
             },
@@ -327,7 +327,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/Unit.lua",
+              "scriptPath": "ProjectContent://Scripts/Unit.lua",
               "propertyOverrides": {
                 "team": "player",
                 "displayName": "Mage",
@@ -376,7 +376,7 @@
             "textureRef": {
               "__base__": {
                 "AssetRefBase": {
-                  "_path": "Content:Textures/tiny_dungeon.png"
+                  "_path": "ProjectContent://Textures/tiny_dungeon.png"
                 }
               }
             },
@@ -417,7 +417,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/Unit.lua",
+              "scriptPath": "ProjectContent://Scripts/Unit.lua",
               "propertyOverrides": {
                 "team": "enemy",
                 "displayName": "Slime",
@@ -466,7 +466,7 @@
             "textureRef": {
               "__base__": {
                 "AssetRefBase": {
-                  "_path": "Content:Textures/tiny_dungeon.png"
+                  "_path": "ProjectContent://Textures/tiny_dungeon.png"
                 }
               }
             },
@@ -507,7 +507,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/Unit.lua",
+              "scriptPath": "ProjectContent://Scripts/Unit.lua",
               "propertyOverrides": {
                 "team": "enemy",
                 "displayName": "Bat",
@@ -556,7 +556,7 @@
             "textureRef": {
               "__base__": {
                 "AssetRefBase": {
-                  "_path": "Content:Textures/tiny_dungeon.png"
+                  "_path": "ProjectContent://Textures/tiny_dungeon.png"
                 }
               }
             },
@@ -597,7 +597,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/Unit.lua",
+              "scriptPath": "ProjectContent://Scripts/Unit.lua",
               "propertyOverrides": {
                 "team": "enemy",
                 "displayName": "Ghost",
@@ -639,7 +639,7 @@
           "tileset": {
             "__base__": {
               "AssetRefBase": {
-                "_path": "Content:Tilesets/dungeon.yatileset.json"
+                "_path": "ProjectContent://Tilesets/dungeon.yatileset.json"
               }
             }
           },
@@ -738,7 +738,7 @@
       "entryId": "Dialogue",
       "zOrder": 10,
       "autoMount": true,
-      "document": "Content:UI/Dialogue.yaui.json",
+      "document": "ProjectContent://UI/Dialogue.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -789,7 +789,7 @@
       "entryId": "Inventory",
       "zOrder": 20,
       "autoMount": true,
-      "document": "Content:UI/Inventory.yaui.json",
+      "document": "ProjectContent://UI/Inventory.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -840,7 +840,7 @@
       "entryId": "Journal",
       "zOrder": 30,
       "autoMount": true,
-      "document": "Content:UI/Journal.yaui.json",
+      "document": "ProjectContent://UI/Journal.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -891,7 +891,7 @@
       "entryId": "QuestNotice",
       "zOrder": 40,
       "autoMount": true,
-      "document": "Content:UI/QuestNotice.yaui.json",
+      "document": "ProjectContent://UI/QuestNotice.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -942,7 +942,7 @@
       "entryId": "Settings",
       "zOrder": 50,
       "autoMount": true,
-      "document": "Content:UI/Settings.yaui.json",
+      "document": "ProjectContent://UI/Settings.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -993,7 +993,7 @@
       "entryId": "FadeOverlay",
       "zOrder": 90,
       "autoMount": true,
-      "document": "Content:UI/FadeOverlay.yaui.json",
+      "document": "ProjectContent://UI/FadeOverlay.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -1044,7 +1044,7 @@
       "entryId": "BattleHUD",
       "zOrder": 5,
       "autoMount": true,
-      "document": "Content:UI/BattleHUD.yaui.json",
+      "document": "ProjectContent://UI/BattleHUD.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [

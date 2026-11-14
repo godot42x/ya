@@ -13,7 +13,7 @@
     {
       "type": "script.lua",
       "data": {
-        "script": "Content/UI/QuestNotice.lua"
+        "script": "ProjectContent://UI/QuestNotice.lua"
       }
     }
   ],

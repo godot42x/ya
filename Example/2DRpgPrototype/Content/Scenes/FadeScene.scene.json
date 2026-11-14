@@ -68,7 +68,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/FadeDemo.lua"
+              "scriptPath": "ProjectContent://Scripts/FadeDemo.lua"
             }
           ]
         }
@@ -99,7 +99,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/AudioDemo.lua"
+              "scriptPath": "ProjectContent://Scripts/AudioDemo.lua"
             }
           ]
         }
@@ -130,7 +130,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/ParticleDemo.lua"
+              "scriptPath": "ProjectContent://Scripts/ParticleDemo.lua"
             }
           ]
         }
@@ -161,7 +161,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "Content/Scripts/PartySelfTest.lua"
+              "scriptPath": "ProjectContent://Scripts/PartySelfTest.lua"
             }
           ]
         }
@@ -198,7 +198,7 @@
             "textureRef": {
               "__base__": {
                 "AssetRefBase": {
-                  "_path": "Content:Textures/Particles/star_07.png"
+                  "_path": "ProjectContent://Textures/Particles/star_07.png"
                 }
               }
             },
@@ -268,7 +268,7 @@
           "tileset": {
             "__base__": {
               "AssetRefBase": {
-                "_path": "Content:Tilesets/town.yatileset.json"
+                "_path": "ProjectContent://Tilesets/town.yatileset.json"
               }
             }
           },
@@ -341,7 +341,7 @@
       "entryId": "Dialogue",
       "zOrder": 10,
       "autoMount": true,
-      "document": "Content:UI/Dialogue.yaui.json",
+      "document": "ProjectContent://UI/Dialogue.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -392,7 +392,7 @@
       "entryId": "Inventory",
       "zOrder": 20,
       "autoMount": true,
-      "document": "Content:UI/Inventory.yaui.json",
+      "document": "ProjectContent://UI/Inventory.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -443,7 +443,7 @@
       "entryId": "Journal",
       "zOrder": 30,
       "autoMount": true,
-      "document": "Content:UI/Journal.yaui.json",
+      "document": "ProjectContent://UI/Journal.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -494,7 +494,7 @@
       "entryId": "QuestNotice",
       "zOrder": 40,
       "autoMount": true,
-      "document": "Content:UI/QuestNotice.yaui.json",
+      "document": "ProjectContent://UI/QuestNotice.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -545,7 +545,7 @@
       "entryId": "Settings",
       "zOrder": 50,
       "autoMount": true,
-      "document": "Content:UI/Settings.yaui.json",
+      "document": "ProjectContent://UI/Settings.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
@@ -596,7 +596,7 @@
       "entryId": "FadeOverlay",
       "zOrder": 90,
       "autoMount": true,
-      "document": "Content:UI/FadeOverlay.yaui.json",
+      "document": "ProjectContent://UI/FadeOverlay.yaui.json",
       "rootSlot": {
         "type": "canvas",
         "anchorMin": [
