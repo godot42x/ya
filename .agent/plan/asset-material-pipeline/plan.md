@@ -38,6 +38,7 @@
 | 阶段 | 能力 | 阶段结束时可运行的东西 |
 | --- | --- | --- |
 | P1 | 资产身份与注册表 | 所有示例在编辑器和开发态运行时照常加载 |
+| P1.5 | 扩展点：类型自述、一次收集 | 新增一种资产类型或一个手写组件，不用改 Core 与 producer |
 | P2 | 包清单与按 UUID 闭包 | 2DRpgPrototype、GreedySnake 的 native 与 web 包脱离仓库运行 |
 | P3 | 导入框架、Derived 与纹理产物 | 删掉 Derived 后 import 全量重建；P2 的包改用产物后仍可运行 |
 | P4 | 材质资产与 MeshRenderer | HelloMaterial 的基础几何体在 Vulkan 与 GL 下截图与改写前一致 |
@@ -49,6 +50,8 @@
 
 P1 到 P7 严格串行。P8 在 P6 完成后可以与 P7 并行：P8 只写 GameEditor，P7 不写 GameEditor。P9 最后做。
 
+P1.5 卡在 P1 的第 4 步之后、第 5 步 `mv`/`rm` 之前：命令要按类型拿扩展名，先让类型数据有主人，写路径就不用改第二遍。
+
 ## 5. 任务卡
 
 ### P1 资产身份与注册表
@@ -59,13 +62,22 @@ P1 到 P7 严格串行。P8 在 P6 完成后可以与 P7 并行：P8 只写 Game
 - 挂载表与拼写：挂载表归 VFS（`FMountPoint{root, order, readOnly}`），三个挂载（`Engine://`、`Project://`、`ProjectContent://`）由 `mountProjectRoots` 注册，拼写只有 `Mount://rel`，解析与规范化只在 `VirtualFileSystem::resolveSpelling`，反向构造 `toVfsPath` 用同一张表；删掉 `FContentMount`、顺序/嵌套合并/根末段启发式与 `EngineContent` 特判。运行时（GameRuntime 注册）与工具同一函数（[D4](decisions/D4-mount-table-and-spelling.md)）。测试：三挂载各自解析、`Project://Content/...` 规范化为 `ProjectContent://...`、无挂载 `MissingMount`、`Engine:/x`/`Engine:x` `MalformedSpelling` 且带正确写法、内容根在引擎树内只注册一个、物理路径→拼写→`translatePath` 往返、逃逸拼写读不到。这一笔是**原子迁移**：挂载表、生产者、内容数据与断言同一次落盘，旧拼写分支直接删（见 D4「原子迁移」）。
 3. 侧车与注册表：AssetMeta 增加 uuid、subassets、retired、remap 四个通用字段，settings 保持不透明 JSON，不解释任何具体字段。所有被引用的原生文档类型在顶层加 uuid；实现者先从 AssetTypeRegistry、AssetDomain 和依赖扫描器的 producer 列表拿到完整清单，写进 P1 能力记录。Resource/Core 新增 AssetRegistry：扫描内容根，建立 uuid → 记录与 path → uuid 两张表，按契约 §6.1 出诊断；只做身份与扫描，不存依赖边（边界见 [D2](decisions/D2-registry-index-boundary.md)）。编辑器和工具扫描时给缺侧车的源文件创建侧车，运行时不写文件。此时引用仍是路径。测试：重复 uuid、侧车缺源、原生文档缺 uuid。
 4. 引用切到 UUID：AssetRef<T> 只持有 AssetId 和 hint，codec 按契约 §4.1。目标形态只剩 AssetRef<T>（有类型）和 AssetId（无类型）两种，AssetAddress、DocumentAssetRef 在这一笔删除，原有用户改用这两种。改到的头文件里原始函数指针成员改成 std::function 或虚接口。AssetManager 加载入口改成按 AssetId：先查注册表拿到路径，再调现有按路径加载器（P3 再改为读产物）。依赖索引节点键改为 AssetId 或非资产路径二选一。依赖边只来自声明的 producer：Core 新增按文件后缀注册的 producer 注册表（最长后缀匹配、重复后缀报错、handler 用 std::function），五个 producer 是 scene（反射遍历组件字段，未注册组件类是诊断）、Tileset（atlas）、SpriteAnimationSet（反射遍历）、.yaui（behaviour 载荷里的挂载名字面量）与 Lua（挂载名字面量，拼接出来的字面量不算边）；Resource/Core 的扫描驱动从 AssetRegistry 的记录出发逐 owner 写 setDependencies，缺 producer、文件读不了、uuid 未解析都是诊断而不是空边。保存时刷新 hint。内容改写：全部 {"path": ...} 改成 {"uuid", "hint"}。测试：旧 path 字段失败、kind 不符失败、移动文件后仍能解析；第 3 步扫描器另加一个场景引用 3 张纹理 + 1 个不存在的 uuid ⇒ referencersOf(该纹理)=3 且恰好 1 条悬空诊断，.yaui/Lua/Tileset/SpriteAnimationSet 各至少 1 条边，没有 producer 的文档类型出诊断而不是零边，同一文件扫两次边一致、删掉声明后引用者清空。
-5. 命令：`./ya asset where <uuid|路径> | check | mv <源> <目标> | rm <路径>`。宿主是 `Engine/Programs/AssetInspect`（target `ya-asset`，链接闭包按 [D3](decisions/D3-command-host-and-write-authority.md) 只到 `ya-engine`，不复制引擎），where/check/mv/rm 的实现是 Resource/Core 的 `AssetOperations` 单一对象，CLI 与将来的编辑器共用。check 给一个内容根出契约 §6.1 诊断（缺内容根、侧车缺源、原生文档缺 uuid、引用悬空、kind 不符都是 error，覆盖缺口是 warning）；mv 先算引用者再两步移动（源 + 侧车）并可回滚，移动后重扫校验 UUID 身份与引用，默认 dry-run、`--apply` 落盘；rm 有引用者时默认拒绝并列出，`--force` 才删并清侧车。写前按 D3 探活实例，读命令不取锁。声明拼写只经 Registry 解析（[D4](decisions/D4-mount-table-and-spelling.md)）。`./ya asset check` 依次扫全部 Example 与 Engine/Content。
+5. 命令：`./ya asset where <uuid|路径> | check | mv <源> <目标> | rm <路径>`（现状：`where`/`check` 已随第 4 步落地；`mv`/`rm` 排在 [P1.5](#p15-扩展点类型自述一次收集) 之后，不与扫描同笔）。宿主是 `Engine/Programs/AssetInspect`（target `ya-asset`，链接闭包按 [D3](decisions/D3-command-host-and-write-authority.md) 只到 `ya-engine`，不复制引擎），where/check/mv/rm 的实现是 Resource/Core 的 `AssetOperations` 单一对象，CLI 与将来的编辑器共用。check 给一个内容根出契约 §6.1 诊断（缺内容根、侧车缺源、原生文档缺 uuid、引用悬空、kind 不符都是 error，覆盖缺口是 warning）；mv 先算引用者再两步移动（源 + 侧车）并可回滚，移动后重扫校验 UUID 身份与引用，默认 dry-run、`--apply` 落盘；rm 有引用者时默认拒绝并列出，`--force` 才删并清侧车。写前按 D3 探活实例，读命令不取锁。声明拼写只经 Registry 解析（[D4](decisions/D4-mount-table-and-spelling.md)）。`./ya asset check` 依次扫全部 Example 与 Engine/Content。
 
 验收：./ya asset check 0 错误；
 
 P1 已知缺口：只读/外部挂载的资产暂时不能被引用——身份靠源文件旁的侧车，写不进只读目录（`Engine/ThirdParty` 在 submodule 里）。示例因此不引用这类资产（HelloMaterial 的 Vampire / NanoSuit / Sponza 三个实体已删除），缺口在 P2 由元数据存储补，不属于内容问题。
 
 每个 Example 用 ./ya control start 打开默认场景，跑 60 帧后退出码 0；把一个被三处引用的纹理 mv 到别的目录再启动，截图与移动前一致。
+
+### P1.5 扩展点：类型自述、一次收集
+
+见 [D5](decisions/D5-extension-points.md)。两笔，都在第 4 步之后、第 5 步 `mv`/`rm` 之前。
+
+1. AssetRef 注册与加载 seam：`IAssetRefResolver` 改成 `acquire(type_index_t refType, const AssetId&)` 返回非模板 slot 基类（带 `state`），`AssetRef<T>` 的 `rebind()`/`getResolveState()` 各留一份模板实现；每种 ref 在自己的类型上自述 `assetTypeDesc()`（名字、显示名、扩展名、资源类型），扩展名列表从 `Core/AssetRef.cpp` 移出；注册改为 `ClassRegistry::forEachClass` 遍历 `isDerivedFrom(AssetRefBase)` 的类型一次收集，并跟随注册表版本变化重新收集；删除 `BuiltinAssetTypeRegistration` 手列清单与 `acquireTexture/acquireModel`。测试：在测试里新增一个 ref 类型、不改 Core 任何文件，它能被注册、序列化、解析；A 的 AssetRef 测试、`./ya asset check`、三个 Example 各 60 帧复验，线格式不变。
+2. 组件声明 seam：手写序列化的组件在序列化处提供 `collectDeclarations(json, sink)`，`.scene.json` producer 按组件名分发；删掉 `collectLuaScriptPaths` 特判。测试：删特判后 2DRpg 仍是 123 边 / 201 声明、GreedySnake 8/8、五个根 0 error 0 warning；新增一个手写序列化且带引用的组件夹具、不改 producer，边数正确。
+
+验收：D5 的两条判据（新增类型不改 Core、新增手写组件不改 producer）都成立，且上面数字与 A/B 的既有验收原样复验。
 
 ### P2 包清单与按 UUID 闭包
 
