@@ -156,8 +156,25 @@ Script/agent/ya_build.py <target>                                      # 构建�
 
 ### 提交格式
 
-消息内容: 需要足够精炼，不要废话连篇，说出精髓和代码一一映证即可。
-例如：`[vulkan] fix swapchain resize`、`[material/phong] add specular`
+- 标题一行：`[module] 做了什么`，祈使句，不超过 72 列；不写 "update/refactor/fix stuff" 这类空词。
+- 标题下空一行再写正文：先说**为什么**（原来的问题、为什么是这个改法），不要复述 diff。
+- 事情不止一件时分小标题或列表，**一行一句话**，别把三个判断塞进一句长句。
+- 门禁要读的 trailer 写进消息（`Docs-only:`、`Verified:`），见提交门禁。
+
+```
+[vulkan] fix swapchain resize
+
+```
+
+```
+[assets] scan declared references into edges
+
+References used to be guessed from the JSON shape, which missed half of them and
+invented the other half.
+
+- the registry stays the identity authority
+- the scan only writes the index
+```
 
 ### 干净历史
 
