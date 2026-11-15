@@ -13,6 +13,7 @@
 ## 目录
 
 - [代码索引](./code-index/README.md)：按功能定位所属模块、公共声明与实现入口
+- [架构契约](./architect/README.md)：整体应用与各职责域的设计条款，规则变更需用户批准
 - `./skills/AGENTS.md`：skill 索引
 - `./memories/AGENTS.md`：memory 索引
 - `./plan/`：阶段性计划与进度，先读 `./plan/AGENTS.md`

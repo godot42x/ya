@@ -54,6 +54,9 @@ AGENT = os.path.join(ROOT, ".agent")
 SKILLS = os.path.join(AGENT, "skills")
 MEMORIES = os.path.join(AGENT, "memories")
 CODE_INDEX = os.path.join(AGENT, "code-index")
+# `architect/` is the one authority for design contracts; a dead link there points a reader
+# at a rule that does not exist, so it is scanned and budgeted like a skill.
+ARCHITECT = os.path.join(AGENT, "architect")
 # `proposal/` states defects that are still live, so it is scanned like a skill instead of
 # exempted like `plan/`: a dead link or launcher path there misleads whoever is about to
 # decide whether the defect still applies.
@@ -262,7 +265,7 @@ SCRIPT_PATH_RE = re.compile(r"(?<![\w./-])Script/[\w./-]+")
 
 def check_script_paths(violations: list[str]) -> None:
     targets = [os.path.join(ROOT, e) for e in ("AGENTS.md", ".agent/AGENTS.md")]
-    for base in (SKILLS, MEMORIES, os.path.join(AGENT, "agents"), PROPOSALS):
+    for base in (SKILLS, MEMORIES, os.path.join(AGENT, "agents"), PROPOSALS, ARCHITECT):
         if os.path.isdir(base):
             targets.extend(walk_md(base))
     for path in targets:
@@ -386,7 +389,7 @@ def check_code_index(violations: list[str]) -> None:
 
 
 def check_links(violations: list[str]) -> None:
-    for base in (SKILLS, MEMORIES, os.path.join(AGENT, "agents"), PROPOSALS):
+    for base in (SKILLS, MEMORIES, os.path.join(AGENT, "agents"), PROPOSALS, ARCHITECT):
         if not os.path.isdir(base):
             continue
         for path in walk_md(base):
@@ -400,12 +403,13 @@ def check_links(violations: list[str]) -> None:
 
 
 def check_sizes(violations: list[str], warnings: list[str]) -> None:
-    for path in itertools.chain(walk_md(SKILLS), walk_md(CODE_INDEX)):
+    for path in itertools.chain(walk_md(SKILLS), walk_md(CODE_INDEX), walk_md(ARCHITECT)):
         name = os.path.basename(path)
         r = rel(path)
         is_budgeted = (
             name == "SKILL.md" or "/references/" in "/" + r
             or path.startswith(CODE_INDEX + os.sep)
+            or path.startswith(ARCHITECT + os.sep)
         )
         if not is_budgeted:
             continue

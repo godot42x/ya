@@ -132,6 +132,7 @@ Script/agent/ya_build.py <target>                                      # 构建�
 
 ## Documentation Policy
 
+- 设计契约（职责、依赖、状态权威、跨模块协议）只写在 [architect](./.agent/architect/README.md)，按条款编号引用；规则正文与状态变更需用户批准
 - 稳定架构、长期工作流、可复用规则写到 `./.agent/skills/`
 - 历史故障、回归根因、项目坑点写到 `./.agent/memories/`
 - 阶段性重构目标与进度写到 `./.agent/plan/`；该目录是阶段性工件，不默认代表当前主工作流
