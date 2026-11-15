@@ -519,9 +519,50 @@ std::vector<LuaStringLiteral> lexLuaStrings(std::string_view source)
     return literals;
 }
 
+// `AssetPath.Project("x")` / `AssetPath.Engine("x")` declare a content-relative
+// asset without spelling a mount in the script. The producer owns that shape,
+// just as it owns the mount-literal shape below.
+void collectLuaAssetPathCalls(std::string_view source, AssetDependencyProducerResult& result)
+{
+    struct FCandidate
+    {
+        std::string_view call;
+        std::string_view mount;
+    };
+    constexpr FCandidate candidates[] = {
+        {"AssetPath.Project(", ya::kProjectContentMountName},
+        {"AssetPath.Engine(", ya::kEngineMountName},
+    };
+    for (const FCandidate& candidate : candidates) {
+        std::size_t position = 0;
+        while ((position = source.find(candidate.call, position)) != std::string_view::npos) {
+            const std::size_t line = 1 + static_cast<std::size_t>(std::count(source.begin(), source.begin() + static_cast<std::ptrdiff_t>(position), '\n'));
+            std::size_t       quote = position + candidate.call.size();
+            if (quote >= source.size() || (source[quote] != '"' && source[quote] != '\'')) {
+                position = quote;
+                continue;
+            }
+            const char   delimiter = source[quote];
+            const std::size_t end = source.find(delimiter, quote + 1);
+            if (end == std::string_view::npos) {
+                position = quote + 1;
+                continue;
+            }
+            const std::string relative(source.substr(quote + 1, end - quote - 1));
+            if (!relative.empty() && relative.find("://") == std::string::npos &&
+                !relative.starts_with('/') && relative.find("..") == std::string::npos) {
+                addPathDeclaration(result, std::string(candidate.mount) + "://" + relative,
+                                   "line " + std::to_string(line));
+            }
+            position = end + 1;
+        }
+    }
+}
+
 AssetDependencyProducerResult produceLuaScriptReferences(const AssetDependencyProducerInput& input)
 {
     AssetDependencyProducerResult result;
+    collectLuaAssetPathCalls(input.source, result);
     for (const LuaStringLiteral& literal : lexLuaStrings(input.source)) {
         if (literal.text.empty() || !namesAssetMount(literal.text)) {
             continue;

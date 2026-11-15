@@ -2,7 +2,8 @@
 
 #include "Core/Log.h"
 #include "Core/System/VirtualFileSystem.h"
-#include "Scene/Core/GameMounts.h"
+#include "Script/Lua/LuaAssetPaths.h"
+#include "Script/Lua/LuaModulePaths.h"
 #include "Script/Lua/LuaScriptBinding.h"
 #include "Script/Lua/LuaScriptingSystem.h"
 
@@ -33,30 +34,10 @@ struct ScriptPropertyPreview final : IScriptPropertyPreview
         _lua["IS_EDITOR"]  = true;
         _lua["IS_RUNTIME"] = false;
 
-        // The project script root, resolved from the VFS the way the runtime
-        // world-script state does (see LuaScriptingSystem): a cwd-relative
-        // './Content/Scripts' only works for processes launched from a project
-        // directory, and the editor is not one.
-        std::string projectScriptRoot;
-        if (VirtualFileSystem* vfs = VirtualFileSystem::get()) {
-            if (const ya::FMountPoint* contentMount = vfs->getMountPoint(game::mounts::Content); contentMount != nullptr) {
-                projectScriptRoot = (contentMount->root / "Scripts").lexically_normal().string();
-                std::replace(projectScriptRoot.begin(), projectScriptRoot.end(), '\\', '/');
-            }
-        }
-        _lua["YA_PROJECT_SCRIPT_ROOT"] = projectScriptRoot;
+        // Same host roots as the runtime; the preview adds no registry.
+        appendDefaultModuleSearchPaths(_lua, VirtualFileSystem::get());
 
-        _lua.script(R"(
-        package.path = package.path .. ';./Engine/Content/Lua/?.lua'
-        package.path = package.path .. ';./Engine/Content/Lua/?/init.lua'
-        package.path = package.path .. ';./Content/Scripts/?.lua'
-        package.path = package.path .. ';./Content/Scripts/?/init.lua'
-        if YA_PROJECT_SCRIPT_ROOT ~= nil and YA_PROJECT_SCRIPT_ROOT ~= '' then
-            package.path = package.path .. ';' .. YA_PROJECT_SCRIPT_ROOT .. '/?.lua'
-            package.path = package.path .. ';' .. YA_PROJECT_SCRIPT_ROOT .. '/?/init.lua'
-        end
-    )");
-
+        registerLuaAssetPathBindings(_lua);
         registerLuaScriptBindings(_lua);
         _bReady = true;
     }
@@ -74,13 +55,17 @@ struct ScriptPropertyPreview final : IScriptPropertyPreview
 
         VirtualFileSystem* vfs = VirtualFileSystem::get();
         std::string        scriptContent;
-        if (!vfs || !vfs->readFileToString(script.scriptPath, scriptContent)) {
+        const FPathParseResult parsed = FPath::parse(script.scriptPath);
+        const bool read = vfs != nullptr && parsed.issue == EPathIssue::None
+                              ? vfs->readFileToString(parsed.path, scriptContent)
+                              : vfs != nullptr && vfs->readFileToString(script.scriptPath, scriptContent);
+        if (!read) {
             YA_CORE_ERROR("[Editor Preview] Failed to read file: {}", script.scriptPath);
             return false;
         }
 
         try {
-            sol::load_result loadResult = _lua.load(scriptContent);
+            sol::load_result loadResult = _lua.load(scriptContent, "@" + script.scriptPath);
             if (!loadResult.valid()) {
                 sol::error err = loadResult;
                 YA_CORE_ERROR("[Editor Preview] Lua syntax error in {}: {}", script.scriptPath, err.what());

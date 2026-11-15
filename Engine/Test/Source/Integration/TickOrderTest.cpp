@@ -3,6 +3,7 @@
 // renderer, and structural changes deferred to the flush.
 
 #include "AppModuleTestAccess.h"
+#include "TestSource.h"
 
 #include "Core/Event.h"
 #include "Core/System/System.h"
@@ -41,6 +42,14 @@ struct FLuaWorld
 
     FLuaWorld()
     {
+        if (VirtualFileSystem::get() == nullptr) {
+            VirtualFileSystem::init();
+        }
+        if (auto* vfs = VirtualFileSystem::get(); vfs != nullptr) {
+            if (vfs->getMountPoint(kEngineMountName) == nullptr) {
+                vfs->mount(kEngineMountName, test::repoRoot() / "Engine", 2, true);
+            }
+        }
         lua.setRuntimeServices({
             .activeScene = [this]() { return active; },
             .readScript  = [this](const std::string& path, std::string& out) {

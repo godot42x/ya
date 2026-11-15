@@ -2,6 +2,9 @@
 
 #include "TestSource.h"
 
+#include "Core/System/VirtualFileSystem.h"
+#include "Script/Lua/LuaModulePaths.h"
+
 #include <gtest/gtest.h>
 
 #include <filesystem>
@@ -20,6 +23,9 @@ TEST(GridMoverLuaTest, CasesPassUnderLua54)
     const std::filesystem::path script = root / "Engine/Test/Lua/GridMoverTest.lua";
     ASSERT_TRUE(std::filesystem::exists(script)) << script;
 
+    VirtualFileSystem vfs;
+    vfs.mount(kEngineMountName, root / "Engine", 2, true);
+
     sol::state lua;
     lua.open_libraries(sol::lib::base,
                        sol::lib::package,
@@ -35,6 +41,7 @@ TEST(GridMoverLuaTest, CasesPassUnderLua54)
             error("GridMoverTest failed: os.exit(" .. tostring(code) .. ")", 0)
         end
     )lua");
+    appendDefaultModuleSearchPaths(lua, &vfs);
     lua["YA_GRID_MOVER_SCRIPT"] = script.generic_string();
     lua.script("arg = { [0] = YA_GRID_MOVER_SCRIPT }");
 

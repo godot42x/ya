@@ -4,7 +4,8 @@
 #include "Core/Profiling/Profiling.h"
 #include "Core/Scripting/ScriptBindings.h"
 #include "Core/System/VirtualFileSystem.h"
-#include "Scene/Core/GameMounts.h"
+#include "Script/Lua/LuaAssetPaths.h"
+#include "Script/Lua/LuaModulePaths.h"
 #include "Core/System/FileWatcher.h"
 #include "Scene/Core/Scene.h"
 #include "Scene/Core/SceneScriptBindings.h"
@@ -711,36 +712,10 @@ void LuaScriptingSystem::init()
     lua["IS_EDITOR"]  = false;
     lua["IS_RUNTIME"] = true;
 
-    std::string projectScriptRoot;
-    VirtualFileSystem* vfs = VirtualFileSystem::get();
-    if (const ya::FMountPoint* contentMount = vfs ? vfs->getMountPoint(game::mounts::Content) : nullptr;
-        contentMount != nullptr) {
-        projectScriptRoot = (contentMount->root / "Scripts").lexically_normal().string();
-        std::replace(projectScriptRoot.begin(), projectScriptRoot.end(), '\\', '/');
-    }
-    lua["YA_PROJECT_SCRIPT_ROOT"] = projectScriptRoot;
+    // Native require: append the host roots to package.path; existing entries stay.
+    appendDefaultModuleSearchPaths(lua, VirtualFileSystem::get());
 
-    // 配置 Lua 模块搜索路径（支持 require）
-    // 添加 Engine/Content/Lua 和项目脚本目录到搜索路径
-    lua.script(R"(
-        -- 添加引擎 Lua 库路径
-        package.path = package.path .. ';./Engine/Content/Lua/?.lua'
-        package.path = package.path .. ';./Engine/Content/Lua/?/init.lua'
-        
-        -- 添加项目脚本路径（相对于工作目录）
-        package.path = package.path .. ';./Content/Scripts/?.lua'
-        package.path = package.path .. ';./Content/Scripts/?/init.lua'
-
-        -- 添加当前项目脚本路径（打包后/非工作区路径）
-        if YA_PROJECT_SCRIPT_ROOT ~= nil and YA_PROJECT_SCRIPT_ROOT ~= '' then
-            package.path = package.path .. ';' .. YA_PROJECT_SCRIPT_ROOT .. '/?.lua'
-            package.path = package.path .. ';' .. YA_PROJECT_SCRIPT_ROOT .. '/?/init.lua'
-        end
-        
-        print('[Lua] Package search paths configured:')
-        print(package.path)
-    )");
-
+    registerLuaAssetPathBindings(lua);
     registerLuaScriptBindings(lua);
     registerEntityScriptCall();
 
@@ -1255,7 +1230,7 @@ bool LuaScriptingSystem::bindChunk(ScriptInstance& instance, const std::string& 
     try {
         // Shared global environment so require() and common helper modules
         // work; a script returns a local table to avoid polluting globals.
-        sol::table scriptTable = _lua.script(source);
+        sol::table scriptTable = _lua.safe_script(source, "@" + instance.scriptPath);
         LuaInstanceLive bound;
         bound.self       = std::move(scriptTable);
         bound.scriptPath = instance.scriptPath;
@@ -1600,18 +1575,38 @@ void LuaScriptingSystem::enableHotReload()
         return;
     }
 
-    // 监视 Lua 脚本目录
-    watcher->watchDirectory("Engine/Content/Lua", ".lua", [this](const FileWatcher::FileEvent &event) {
-        if (event.type == FileWatcher::ChangeType::Modified) {
-            reloadScript(event.path);
+    // Watch the directories of scripts that actually loaded; there is no
+    // project script root to watch.
+    std::vector<std::string> hostDirs;
+    if (VirtualFileSystem* vfs = VirtualFileSystem::get()) {
+        for (const uint64_t id : liveIds()) {
+            auto it = _live.find(id);
+            if (it == _live.end()) {
+                continue;
+            }
+            ScriptInstance* instance = it->second->resolve(id);
+            if (!instance) {
+                continue;
+            }
+            const FPathParseResult parsed = FPath::parse(ScriptInstance::normalizeScriptPath(instance->scriptPath));
+            if (parsed.issue != EPathIssue::None) {
+                continue;
+            }
+            const std::filesystem::path hostPath = vfs->translatePath(parsed.path);
+            const std::string hostDir = hostPath.parent_path().string();
+            if (hostDir.empty() || !std::filesystem::is_directory(hostDir) ||
+                std::find(hostDirs.begin(), hostDirs.end(), hostDir) != hostDirs.end()) {
+                continue;
+            }
+            watcher->watchDirectory(hostDir, ".lua", [this](const FileWatcher::FileEvent &event) {
+                if (event.type == FileWatcher::ChangeType::Modified) {
+                    reloadScript(event.path);
+                }
+            });
+            hostDirs.push_back(hostDir);
         }
-    });
-
-    watcher->watchDirectory("Content/Scripts", ".lua", [this](const FileWatcher::FileEvent &event) {
-        if (event.type == FileWatcher::ChangeType::Modified) {
-            reloadScript(event.path);
-        }
-    });
+    }
+    _watchedScriptDirs = std::move(hostDirs);
 
     _hotReloadEnabled = true;
     YA_CORE_INFO("[Hot Reload] Enabled for Lua scripts");
@@ -1623,9 +1618,11 @@ void LuaScriptingSystem::disableHotReload()
 
     auto *watcher = FileWatcher::get();
     if (watcher) {
-        watcher->unwatchDirectory("Engine/Content/Lua");
-        watcher->unwatchDirectory("Content/Scripts");
+        for (const std::string& dir : _watchedScriptDirs) {
+            watcher->unwatchDirectory(dir);
+        }
     }
+    _watchedScriptDirs.clear();
 
     _hotReloadEnabled = false;
     YA_CORE_INFO("[Hot Reload] Disabled");

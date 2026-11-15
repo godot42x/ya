@@ -8,7 +8,7 @@
 -- of 1x1 white sprites (`white.png`) scaled and tinted.
 local Fx = {}
 
-local WHITE_TEXTURE = "ProjectContent://Textures/white.png"
+local WHITE_TEXTURE = AssetPath.Project("Textures/white.png")
 
 local RISE = 0.7            -- world units a damage number climbs
 local LIFETIME = 0.8        -- seconds

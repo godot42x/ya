@@ -144,7 +144,7 @@ struct GraphFixture
 //  - Main.scene.json references three textures and one unknown uuid
 //  - town.yatileset.json and hero.yaanim.json both name the albedo texture
 //  - HUD.yaui.json names its behaviour script by mount literal
-//  - Player.lua names an asset (b.png) and a plain file (Notes.txt)
+//  - Player.lua names assets (b.png and a.png) and a plain file (Notes.txt)
 GraphFixture makeGraphFixture()
 {
     GraphFixture   fixture;
@@ -215,7 +215,8 @@ GraphFixture makeGraphFixture()
 
     fixture.playerScript = writeSourceAsset(
         content / "Scripts" / "Player.lua", "lua",
-        "local sheet = \"ProjectContent://Textures/b.png\"\nlocal notes = \"ProjectContent://Notes.txt\"\n");
+        "local sheet = \"ProjectContent://Textures/b.png\"\nlocal notes = \"ProjectContent://Notes.txt\"\n"
+        "local icon = AssetPath.Project(\"Textures/a.png\")\n");
 
     return fixture;
 }
@@ -291,7 +292,7 @@ TEST(AssetDependencyScanTest, ScansAllFiveProducersIntoOneGraph)
 
     // The albedo texture is referenced by three owners: the scene, the tileset
     // document and the sprite animation set document.
-    EXPECT_EQ(index.referencersOf(albedoNode).size(), 3u);
+    EXPECT_EQ(index.referencersOf(albedoNode).size(), 4u);
     EXPECT_TRUE(containsEdge(index, AssetNodeKey::ofAsset(fixture.tileset), albedoNode));
     EXPECT_TRUE(containsEdge(index, AssetNodeKey::ofAsset(fixture.spriteSet), albedoNode));
 
@@ -299,12 +300,13 @@ TEST(AssetDependencyScanTest, ScansAllFiveProducersIntoOneGraph)
     EXPECT_EQ(index.dependenciesOf(yauiNode).size(), 1u);
     EXPECT_TRUE(containsEdge(index, yauiNode, AssetNodeKey::ofPath("ProjectContent://UI/HUD.lua")));
 
-    // .lua: the mount literal that names an existing asset becomes that asset;
-    // the one that names no asset stays a path node.
+    // .lua: mount literals and AssetPath.* calls that name existing assets become
+    // those assets; the one that names no asset stays a path node.
     const AssetNodeKey scriptNode = AssetNodeKey::ofAsset(fixture.playerScript);
-    EXPECT_EQ(index.dependenciesOf(scriptNode).size(), 2u);
+    EXPECT_EQ(index.dependenciesOf(scriptNode).size(), 3u);
     EXPECT_TRUE(containsEdge(index, scriptNode, normalNode));
     EXPECT_TRUE(containsEdge(index, scriptNode, AssetNodeKey::ofPath("ProjectContent://Notes.txt")));
+    EXPECT_TRUE(containsEdge(index, scriptNode, albedoNode));
 
     // Exactly one diagnostic: the uuid nobody declares. It is reported and the
     // edge is kept, because the file does say it.
@@ -319,7 +321,7 @@ TEST(AssetDependencyScanTest, ScansAllFiveProducersIntoOneGraph)
     // sprite set document and the UI document, two from the script. The three
     // textures are registry records with no producing format, so they contribute
     // no owner node (a texture is not a referrer).
-    EXPECT_EQ(report.edgeCount, 10u);
+    EXPECT_EQ(report.edgeCount, 11u);
     EXPECT_TRUE(index.dependenciesOf(AssetNodeKey::ofPath("ProjectContent://Textures/a.png")).empty());
 
     fs::remove_all(fixture.root);

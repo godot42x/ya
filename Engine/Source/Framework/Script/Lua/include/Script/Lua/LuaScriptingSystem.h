@@ -52,6 +52,8 @@ struct YA_SCRIPT_LUA_API LuaScriptingSystem : public IWorldScriptRuntime
     /// `_instances`, not in this map.
     std::map<uint64_t, std::unique_ptr<IScriptInstanceHost>> _live;
     bool _hotReloadEnabled = false;
+    /// Host directories of the scripts that loaded; disable unwatches the same set.
+    std::vector<std::string> _watchedScriptDirs;
     /// Scene-tree pre-order rank by entity index, for world-script order;
     /// rebuilt only when the active scene tree's revision moves.
     std::vector<uint32_t> _treeRanks;
