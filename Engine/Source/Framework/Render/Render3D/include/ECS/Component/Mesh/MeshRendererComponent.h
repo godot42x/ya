@@ -5,11 +5,9 @@
 #include "Core/Common/TextureSlot.h"
 #include "Core/Reflection/Reflection.h"
 #include "ECS/Component.h"
-#include "ECS/Component/Material/MaterialComponentBase.h"
 #include "Resource/Core/Material/MaterialDocument.h"
 #include "Resource/Core/Mesh/MeshAssetRef.h"
 
-#include <memory>
 #include <vector>
 
 namespace ya
@@ -32,12 +30,10 @@ struct YA_RENDER_3D_API MeshRendererComponent : public IComponent
     std::vector<FMaterialSlot>    materials;
 
     // Runtime state owned by the material runtime pump, never serialized.
-    std::vector<std::shared_ptr<MaterialComponentBase>> _runtimeMaterialComponents;
     std::vector<std::string>                            _runtimeMaterialFamilies;
     std::vector<std::string>                            _runtimeMaterialKeys;
     std::vector<Material*>                              _runtimeMaterials;
     std::vector<bool>                                   _runtimeMaterialShared;
-    std::vector<TextureSlot*>                           _runtimeTextureSlots;
 
     MeshRendererComponent() = default;
     MeshRendererComponent(const MeshRendererComponent& other);
@@ -50,17 +46,9 @@ struct YA_RENDER_3D_API MeshRendererComponent : public IComponent
     bool isMeshResolved() const { return mesh.isLoaded(); }
     [[nodiscard]] Mesh* getMesh() const { return mesh.get(); }
 
-    void clearRuntimeMaterials()
-    {
-        _runtimeMaterialComponents.clear();
-        _runtimeMaterialFamilies.clear();
-        _runtimeMaterialKeys.clear();
-        _runtimeMaterials.clear();
-        _runtimeMaterialShared.clear();
-        _runtimeTextureSlots.clear();
-    }
-
-    [[nodiscard]] const std::vector<TextureSlot*>& runtimeTextureSlots() const { return _runtimeTextureSlots; }
+    /// Retires every private runtime material and clears the runtime binding
+    /// vectors. Shared asset materials stay owned by MaterialRuntimeCache.
+    void clearRuntimeMaterials();
 
     [[nodiscard]] Material* getMaterial(std::size_t index = 0) const
     {

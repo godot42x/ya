@@ -2,6 +2,7 @@
 
 #include "Render3D/Common/RenderRuntimeHostServices.h"
 #include "Render3D/Services/DebugRenderSystem.h"
+#include "Render3D/Services/MaterialRuntimeCache.h"
 #include "RHI/Core/RenderTexture.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Core/Swapchain.h"
@@ -368,6 +369,7 @@ void RenderDeviceState::shutdownRuntimeServices()
     AssetManager::get()->setRender(nullptr);
     PrimitiveMeshCache::get().setRender(nullptr);
     ResourceRegistry::get().clearAll();
+    MaterialRuntimeCache::clearShared();
 }
 
 void RenderDeviceState::destroyRenderBackend()

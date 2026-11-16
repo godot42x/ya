@@ -26,12 +26,21 @@ MeshRendererComponent& MeshRendererComponent::operator=(const MeshRendererCompon
 
 MeshRendererComponent::~MeshRendererComponent()
 {
+    clearRuntimeMaterials();
+}
+
+void MeshRendererComponent::clearRuntimeMaterials()
+{
     for (std::size_t index = 0; index < _runtimeMaterials.size(); ++index) {
         if (index < _runtimeMaterialShared.size() && _runtimeMaterialShared[index]) {
             continue;
         }
         MaterialRuntimeCache::retirePrivate(_runtimeMaterials[index]);
     }
+    _runtimeMaterialFamilies.clear();
+    _runtimeMaterialKeys.clear();
+    _runtimeMaterials.clear();
+    _runtimeMaterialShared.clear();
 }
 
 } // namespace ya

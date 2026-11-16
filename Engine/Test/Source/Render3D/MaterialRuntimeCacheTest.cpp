@@ -1,7 +1,9 @@
 #include "Core/Common/AssetTypeRegistry.h"
+#include "Core/Common/DeferredDeletionQueue.h"
 #include "Core/Reflection/Reflection.h"
 #include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "Render3D/Material/Material.h"
+#include "Render3D/Material/MaterialFactory.h"
 #include "Render3D/Material/MaterialFamilies.h"
 #include "Render3D/Services/MaterialRuntimeCache.h"
 #include "Resource/Core/Material/MaterialDocument.h"
@@ -33,11 +35,16 @@ struct TestFlatMaterial final : Material
 
 Material* encodeTestFlat(const void* params, const std::string& label)
 {
-    auto* material = new TestFlatMaterial();
-    material->setLabel(label);
+    auto* factory = MaterialFactory::get();
+    if (factory == nullptr) {
+        return nullptr;
+    }
+    auto* material = factory->createMaterial<TestFlatMaterial>(label);
+    if (material == nullptr) {
+        return nullptr;
+    }
     material->setParamDirty();
     const auto& values = *static_cast<const FTestFlatParams*>(params);
-    material->setIndex(0);
     material->setLabel(std::to_string(values.value) + ":" + label);
     return material;
 }
@@ -60,24 +67,115 @@ class MaterialRuntimeCacheTest : public ::testing::Test
     static void SetUpTestSuite()
     {
         reflection::ensureRegistryReady();
+        MaterialFactory::init();
+        DeferredDeletionQueue::get().init(2);
         registerBuiltinMaterialFamilies();
         std::string error;
         FMaterialFamilyRegistry::instance().registerFamily<FTestFlatParams>("test-flat", error);
+        FMaterialFamilyRegistry::instance().registerFamily<FTestFlatParams>("test-other", error);
         FMaterialFamilyEncoderRegistry::instance().registerEncoder("test-flat", &encodeTestFlat,
+                                                                   &updateTestFlat);
+        FMaterialFamilyEncoderRegistry::instance().registerEncoder("test-other", &encodeTestFlat,
                                                                    &updateTestFlat);
     }
 
-    static bool bindTestFlat(MeshRendererComponent& renderer)
+    static void TearDownTestSuite()
+    {
+        MaterialRuntimeCache::clearShared();
+        auto& queue = DeferredDeletionQueue::get();
+        if (queue.pendingCount() != 0) {
+            queue.flushAll();
+        }
+        if (auto* factory = MaterialFactory::get()) {
+            factory->destroy();
+        }
+    }
+
+    static bool bindFamily(MeshRendererComponent& renderer, std::string_view family)
     {
         FMaterialSlot slot;
         std::string   error;
-        if (!slot.inPlace.setFamily("test-flat", error)) {
+        if (!slot.inPlace.setFamily(family, error)) {
             return false;
         }
         renderer.materials.push_back(std::move(slot));
         return MaterialRuntimeCache::bind(renderer);
     }
+
 };
+
+TEST_F(MaterialRuntimeCacheTest, LifecycleRetiresThroughDeferredQueue)
+{
+    auto& factory = *MaterialFactory::get();
+    auto& queue   = DeferredDeletionQueue::get();
+    EXPECT_EQ(factory.getMaterialCount(), 0u);
+
+    // 1. Family switch: the old private instance stays alive for the in-flight
+    // frames, then falls exactly once.
+    {
+        MeshRendererComponent renderer;
+        ASSERT_TRUE(bindFamily(renderer, "test-flat"));
+        ASSERT_EQ(factory.getMaterialCount(), 1u);
+        Material* first = renderer.getMaterial(0);
+        ASSERT_NE(first, nullptr);
+
+        std::string error;
+        ASSERT_TRUE(renderer.materials[0].inPlace.setFamily("test-other", error)) << error;
+        const uint64_t retiredAt = queue.currentFrame();
+        ASSERT_TRUE(MaterialRuntimeCache::bind(renderer));
+        EXPECT_NE(renderer.getMaterial(0), first);
+        EXPECT_EQ(factory.getMaterialCount(), 2u);
+        EXPECT_EQ(queue.flush(retiredAt + 2), 0u);
+        EXPECT_EQ(factory.getMaterialCount(), 2u);
+        EXPECT_EQ(queue.flush(retiredAt + 3), 1u);
+        EXPECT_EQ(factory.getMaterialCount(), 1u);
+
+        renderer.materials.clear();
+        ASSERT_TRUE(MaterialRuntimeCache::bind(renderer));
+        EXPECT_EQ(factory.getMaterialCount(), 1u);
+        EXPECT_EQ(queue.flush(queue.currentFrame() + 3), 1u);
+        EXPECT_EQ(factory.getMaterialCount(), 0u);
+    }
+
+    // 2. materials.clear() + bind: the bound private instance is retired.
+    {
+        MeshRendererComponent renderer;
+        ASSERT_TRUE(bindFamily(renderer, "test-flat"));
+        ASSERT_EQ(factory.getMaterialCount(), 1u);
+        renderer.materials.clear();
+        ASSERT_TRUE(MaterialRuntimeCache::bind(renderer));
+        EXPECT_EQ(factory.getMaterialCount(), 1u);
+        EXPECT_EQ(queue.flush(queue.currentFrame() + 3), 1u);
+        EXPECT_EQ(factory.getMaterialCount(), 0u);
+    }
+
+    // 3. Copy assignment: the destination's old private instance is retired.
+    {
+        MeshRendererComponent source;
+        MeshRendererComponent destination;
+        ASSERT_TRUE(bindFamily(source, "test-flat"));
+        ASSERT_TRUE(bindFamily(destination, "test-flat"));
+        ASSERT_EQ(factory.getMaterialCount(), 2u);
+        destination = source;
+        EXPECT_EQ(factory.getMaterialCount(), 2u);
+        EXPECT_EQ(queue.flush(queue.currentFrame() + 3), 1u);
+        EXPECT_EQ(factory.getMaterialCount(), 1u);
+        source.materials.clear();
+        ASSERT_TRUE(MaterialRuntimeCache::bind(source));
+        EXPECT_EQ(queue.flush(queue.currentFrame() + 3), 1u);
+        EXPECT_EQ(factory.getMaterialCount(), 0u);
+    }
+
+    // 4. Destruction: the component destructor retires its private instance.
+    {
+        MeshRendererComponent renderer;
+        ASSERT_TRUE(bindFamily(renderer, "test-flat"));
+        ASSERT_EQ(factory.getMaterialCount(), 1u);
+    }
+    EXPECT_EQ(factory.getMaterialCount(), 1u);
+    EXPECT_EQ(queue.flush(queue.currentFrame() + 3), 1u);
+    EXPECT_EQ(factory.getMaterialCount(), 0u);
+}
 
 TEST_F(MaterialRuntimeCacheTest, SharedAssetUsesOneMaterialForBothRenderers)
 {
@@ -123,7 +221,7 @@ TEST_F(MaterialRuntimeCacheTest, SharedAssetUsesOneMaterialForBothRenderers)
 TEST_F(MaterialRuntimeCacheTest, InPlaceParameterChangeReusesSameMaterial)
 {
     MeshRendererComponent renderer;
-    ASSERT_TRUE(bindTestFlat(renderer));
+    ASSERT_TRUE(bindFamily(renderer, "test-flat"));
     Material*                material = renderer.getMaterial(0);
     FTestFlatParams*         params   = renderer.materials[0].inPlace.paramsAs<FTestFlatParams>();
     ASSERT_NE(material, nullptr);

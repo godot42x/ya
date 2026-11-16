@@ -23,6 +23,11 @@ struct YA_RENDER_3D_API MaterialRuntimeCache
     /// Queue a private (in-place) Material* for frame-safe destruction. Shared
     /// asset materials are owned by the cache and are never retired here.
     static void retirePrivate(Material* material);
+
+    /// Destroy every shared asset Material* and clear the shared table. Called
+    /// after the GPU is idle and pipelines are torn down, before the render
+    /// backend (and MaterialFactory) goes away.
+    static void clearShared();
 };
 
 } // namespace ya

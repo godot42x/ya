@@ -1,5 +1,6 @@
 #include "Render3D/Services/MaterialRuntimeCache.h"
 
+#include "Core/Common/DeferredDeletionQueue.h"
 #include "Core/Log.h"
 #include "Core/Reflection/ReflectionSerializer.h"
 #include "ECS/Component/Mesh/MeshRendererComponent.h"
@@ -21,15 +22,6 @@ namespace ya
 
 namespace
 {
-
-/// Retired materials stay alive until process shutdown: a recording may still
-/// reference last frame's instance. Only switching family/source retires a
-/// private instance; editing parameters updates the same Material* in place.
-std::vector<Material*>& retiredMaterials()
-{
-    static std::vector<Material*> materials;
-    return materials;
-}
 
 /// One entry per material asset UUID. Every entity referencing the same
 /// document shares this Material* (and therefore its materialIndex), while a
@@ -115,7 +107,17 @@ bool composeOnly(const FMaterialSlot& slot, FMaterialResolveContext& context,
 void retireIfPrivate(Material* material, bool bShared)
 {
     if (material != nullptr && !bShared) {
-        retiredMaterials().push_back(material);
+        MaterialRuntimeCache::retirePrivate(material);
+    }
+}
+
+void destroyMaterialNow(Material* material)
+{
+    if (material == nullptr) {
+        return;
+    }
+    if (auto* factory = MaterialFactory::get()) {
+        factory->destroyMaterial(material);
     }
 }
 
@@ -123,9 +125,25 @@ void retireIfPrivate(Material* material, bool bShared)
 
 void MaterialRuntimeCache::retirePrivate(Material* material)
 {
-    if (material != nullptr) {
-        retiredMaterials().push_back(material);
+    if (material == nullptr) {
+        return;
     }
+    auto& queue = DeferredDeletionQueue::get();
+    if (queue.isInitialized()) {
+        queue.enqueue(queue.currentFrame(), [material]() { destroyMaterialNow(material); });
+        return;
+    }
+    destroyMaterialNow(material);
+}
+
+void MaterialRuntimeCache::clearShared()
+{
+    auto& materials = sharedAssetMaterials();
+    for (auto& [key, material] : materials) {
+        (void)key;
+        destroyMaterialNow(material);
+    }
+    materials.clear();
 }
 
 bool MaterialRuntimeCache::bind(MeshRendererComponent& renderer)
@@ -184,10 +202,14 @@ bool MaterialRuntimeCache::bind(MeshRendererComponent& renderer)
         Material* previous = index < previousCount ? renderer._runtimeMaterials[index] : nullptr;
         const bool previousShared =
             index < renderer._runtimeMaterialShared.size() && renderer._runtimeMaterialShared[index];
-        const bool sameFamily = index < renderer._runtimeMaterialFamilies.size() &&
-                                renderer._runtimeMaterialFamilies[index] == family;
-        const bool sameKey = index < renderer._runtimeMaterialKeys.size() &&
-                             renderer._runtimeMaterialKeys[index] == key;
+        const std::string previousFamily = index < renderer._runtimeMaterialFamilies.size()
+                                               ? renderer._runtimeMaterialFamilies[index]
+                                               : std::string{};
+        const std::string previousKey = index < renderer._runtimeMaterialKeys.size()
+                                            ? renderer._runtimeMaterialKeys[index]
+                                            : std::string{};
+        const bool sameFamily = previousFamily == family;
+        const bool sameKey    = previousKey == key;
 
         Material* material = nullptr;
         if (slot.hasAsset()) {
@@ -207,7 +229,7 @@ bool MaterialRuntimeCache::bind(MeshRendererComponent& renderer)
                 material = encode(family, effective, label, error);
                 if (material != nullptr) {
                     if (it != sharedMap.end()) {
-                        retiredMaterials().push_back(it->second);
+                        retirePrivate(it->second);
                     }
                     sharedMap[assetKey] = material;
                 }
@@ -242,13 +264,22 @@ bool MaterialRuntimeCache::bind(MeshRendererComponent& renderer)
             }
         }
 
+        bool keptPrevious = false;
+        if (material == nullptr && previous != nullptr) {
+            // A failed encode must not throw away the last good instance. Keep
+            // its bind state so the next extraction can retry the edit.
+            material      = previous;
+            key           = previousKey;
+            family        = previousFamily;
+            keptPrevious  = true;
+        }
         if (previous != nullptr && previous != material) {
             retireIfPrivate(previous, previousShared);
         }
         keys.push_back(std::move(key));
         families.push_back(std::move(family));
         materials.push_back(material);
-        shared.push_back(slot.hasAsset());
+        shared.push_back(keptPrevious ? previousShared : slot.hasAsset());
     }
 
     // Slots removed since the previous bind release their private instance.
@@ -262,8 +293,6 @@ bool MaterialRuntimeCache::bind(MeshRendererComponent& renderer)
     renderer._runtimeMaterialFamilies    = std::move(families);
     renderer._runtimeMaterials           = std::move(materials);
     renderer._runtimeMaterialShared      = std::move(shared);
-    renderer._runtimeMaterialComponents.clear();
-    renderer._runtimeTextureSlots.clear();
     return complete;
 }
 

@@ -102,6 +102,11 @@ struct YA_RESOURCE_CORE_API FInPlaceMaterial
     MaterialAssetRef  parent;
     std::unordered_set<std::string> overriddenFields;
 
+  private:
+    std::shared_ptr<void> _params;
+    type_index_t          _paramsType = 0;
+
+  public:
     FInPlaceMaterial() = default;
     FInPlaceMaterial(const FInPlaceMaterial& other);
     FInPlaceMaterial& operator=(const FInPlaceMaterial& other);
@@ -123,9 +128,6 @@ struct YA_RESOURCE_CORE_API FInPlaceMaterial
     void reset();
 
   private:
-    std::shared_ptr<void> _params;
-    type_index_t          _paramsType = 0;
-
     void adopt(const FMaterialFamilyDesc& desc, void* raw);
 };
 
