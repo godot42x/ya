@@ -124,6 +124,9 @@ description: YA Engine 分层与语义归属 review，加开闭 / Single Truth /
 | 文档/格式层出现用途词（把 `Prefab` 当文件 kind） | 格式与用途两个轴被压成一个词，迟早分叉 |
 | 一个序列化组件被 `removeComponent` + 重新 `addComponent` | 作者态被静默重置；重建只能重建派生部分 |
 | 通用流程里出现具体资产 / 命令 / 组件类型分支 | 开闭原则破了：应注册扩展点，而不是改核心流程 |
+| 新增了 Registry / Decoder 接口，调用方却仍写具体类型 `if-else` | 伪扩展点（空壳作弊）：接缝没接住真实差异，直接打回 |
+| 手写 JSON 字段读写表或自造 `ValueKind/FieldSchema` 小反射 | 绕开 `YA_REFLECT` 造平行真相（反例：`356b7acfe`），Inspector 与引用扫描必脱节 |
+| 手画占位纹理、重写魔数探测、复制粘贴大小写/路径工具函数 | 未查 `code-index` 与同层头文件重复造轮子（反例：`356b7acfe`） |
 | 同一个默认值 / 白名单 / 字段名映射在两个文件各写一次 | 两份真相（Single Truth 破了），迟早漂移 |
 
 ## 落地检查（可门禁化）
@@ -141,6 +144,15 @@ uv run --python 3.12 python -m ya_tools.checks.ya_agent_layering_lint --strict
 - 区分阻塞问题、可选改进与风格偏好。提出重构时说明它为何是修复目标所必需。
 - 没有发现时明确说未发现，并说明检查范围、实际验证与尚未覆盖的风险。
 - 提交形状按根 Git 约定与 [history-rewrite](../history-rewrite/SKILL.md) 判断；独立文档修正可以单独交付，review 不自动授权重写历史。
+
+## 自审与他审防作弊核对（自我 review 与独立 review 必做）
+
+“单测全绿 + 冒烟 `exit=0`”只能证明黑盒输出碰巧对上，防不住硬编码分支、空壳接口和重复造轮子（见 `references/incidents.md` 事故 5 与 [黑盒全绿掩盖平行轮子反例](../../memories/green_gates_hide_parallel_wheels_and_fake_seams.md)）。提交前自审与他方 review 必须逐项核对：
+
+1. **复用核对**：新增的工具函数、格式探测、占位资源、JSON 信封，是否已查过 [code-index](../../code-index/README.md) 与同模块既有头（如 `TextureLibrary`、`JsonDocument`、`ReflectionSerializer`、`AssetReferenceWalk`）？已有能力禁止重写第二份。
+2. **反射单一真相核对**：新增的配置、schema、参数表、清单结构，是否直接用 `YA_REFLECT` 驱动序列化、依赖扫描与编辑器面板？禁止自造微型枚举反射或手写百行 JSON 字段搬运。
+3. **真开闭核对**：新增的扩展接口是否真正消除了分发点的具体类型名？若分发点仍残留 `if (type == Concrete)` 或注册回调只是恒等透传，判为伪抽象打回。
+4. **目录与目标名义核对**：承载多子命令或跨类职责的目录/类型，命名是否仍停留在早期窄名（如已含 `mv/rm/import/deps` 仍叫 `AssetInspect`）？职责扩展时同步正名。
 
 ## 专题参考
 

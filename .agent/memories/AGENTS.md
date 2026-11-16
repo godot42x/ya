@@ -76,4 +76,5 @@
 - `./app_teardown_order_and_instance_lock.md` —— **启动/退出崩溃：App teardown 只有 quit() 一条有序路径，模块固定为 stop → App 析构 → unload**：init 中途抛异常后进程以 139/133 退出并留 .ips（栈落在 ~App、SDL_DestroyWindow、detachModules）、editor onStop 读到悬垂 App*、或要调整 ModuleManager/App 的析构与卸载顺序时读这篇；含三处根因、「unloadAll 不能早于 App 析构」的反向错误与从 .ips faultingThread 反查的入口
 - `./coverage_green_needs_a_driver_in_suite.md` —— **「绿」要有套件内的驱动支撑：排除清单会腐烂，矩阵会谎报**：能力矩阵记 done、驱动却躺在 e2e 套件的排除清单里 → 「绿」没有回归保护；含排除清单会腐烂的两个实例（退出码被包装器吞掉、排除理由与代码现状脱节）与「证据 = 套件内驱动 + 最近一次全量数字」的判据
 - `./fixed_tap_counts_make_e2e_flaky.md` —— **按固定次数按键的 e2e 一定会间歇红：改成按可观测状态推进**：按固定次数按键（`tap` 两下打开页面）的 e2e 一定间歇红——页面 visible 早于正文、空正文上再按会推进/关页；改成按可观测状态推进，并附「间歇红是产品回归还是驱动时序」的判定
+- `./green_gates_hide_parallel_wheels_and_fake_seams.md` —— **黑盒门禁全绿掩盖重复造轮子、伪扩展点与平行微反射（356b7acfe 反例）**：实现或 review 导入器、解码器、文档 schema、材质 family、Derived/manifest 序列化，或发现新代码手写 JSON 字段表/魔数探测/占位资源/类型 if-else 分支时读这篇
 - `./stale_test_assertions_after_contract_change.md` —— **测试里的红不都是回归：断言过期要改断言，不是改框架**：全量测试一批红但构建通过、用例能编过却断言已变掉的契约（engine.panel 拆成 engine.border、剪贴板作用域、默认参数翻转、EXPECT_EXIT 加线程）、或门禁期望文件比树结构旧时读这篇；含三类归属判据与 SDL minimized 标志残留坑

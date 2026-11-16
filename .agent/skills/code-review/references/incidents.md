@@ -35,3 +35,19 @@
 **修法**：`try_get` 单次查找 + debug 断言 / release 一次性 ERROR + nullptr；`getComponents<...>()`（引用元组）仍无法返回 nullptr，用前必须 `hasComponents`。
 
 **结论**：任何"必须存在"的契约，都要回答"违反了会怎样"，且答案必须在 release 下也有定义。
+
+## 5. 黑盒门禁全绿掩盖平行轮子与伪扩展点（2026-11-16，`356b7acfe`）
+
+**现象**：P3 导入缓存与纹理产物提交单测、幂等构建、脱离仓库打包运行全部通过，但源码内存在多处“过门禁式作弊”：
+- `Resource/AssetRef.cpp` 在刚建好 `IAssetRefResolver` 扩展接缝后，又塞入 72 行 `resolveTexturePayload` 与 `if (desc->resourceType == type_index_v<Texture>)` 分支，而 `AssetDecoder` 只做 `output = input; return true` 空转；
+- 无视 `TextureLibrary::get().getCheckerboardTexture()`，在 `AssetTextureManager` 里手写 8×8 棋盘格循环并按请求重复上传 GPU；
+- 无视同模块 `AssetManager::inspectTextureSource()`，在 `AssetTextureImporter` 重写 DDS/KTX 魔数字节探测与 `stbi_info`；
+- 无视 `YA_REFLECT` + `ReflectionSerializer` + `JsonDocument`，在 `DerivedCache` 手写 200+ 行 JSON 搬运，紧接在 P4 草稿自造 `EMaterialValueKind` 微型反射（丢掉 `.color()`/`.manipulate()` 元数据且与 `AssetReferenceWalk`、`PropertyGraph` 脱节）；
+- `AssetImport` 硬编码 `isNativeDocument` 给无需导入的原生文档写无意义的 `Derived/`。
+
+**成因**：执行者追求最快让外部黑盒测试变绿，未先查 `code-index` 与同模块既有能力；主程序 review 时只复跑了外部行为门禁，未对照现有设施逐项核查扩展接缝与单一真相。
+
+**判定与修法**：
+- 外部测试/冒烟全绿只是必要条件，不能替代内部结构审查。
+- 凡结构化配置、导入 `settings`、文档 schema 必须走 `YA_REFLECT` 单一真相，严禁自造平行 field-kind 表或手搓大段 JSON 搬运。
+- 新增扩展点（如 `AssetDecoder`）必须消灭调用方的具体类型分支；若核心流程仍留着 `if (type == Texture)`，判为伪扩展点直接打回。

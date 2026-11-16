@@ -85,4 +85,4 @@ description: 把任务派给另一个 agent：新开 / 分叉 / 续接的选择�
 
 - 文件范围是否符合任务（`git show --stat`），用户的改动是否仍原样未提交。
 - 产物亲自看：截图打开、数字与日志对得上；删除类目标复查。
-- 实现质量：测试能过不等于干净。看 diff 有没有为 debug 加的状态、靠约定维持的不变量、每帧分配 / 排序、同一规则复制多份。
+- 实现质量（防凑绿作弊）：测试能过不等于干净（见 [356b7acfe 反例](../../memories/green_gates_hide_parallel_wheels_and_fake_seams.md)）。逐文件看 diff：有没有未查 `code-index` 重复造轮子、绕开 `YA_REFLECT` 自造平行 schema、注册空壳接口却在分发处继续堆具体类型 `if-else`、为 debug 加状态或每帧分配。
