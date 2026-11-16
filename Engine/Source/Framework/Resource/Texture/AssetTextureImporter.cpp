@@ -1,13 +1,10 @@
 #include "Resource/Core/Meta/AssetDecoder.h"
 #include "Resource/Core/Meta/AssetImporter.h"
+#include "Resource/Core/Meta/AssetImportSettings.h"
+#include "Resource/AssetManager.h"
 
 #include "Core/Log.h"
-#include "Core/Os/File.h"
 
-#include "stb/stb_image.h"
-
-#include <algorithm>
-#include <cctype>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -18,57 +15,27 @@ namespace
 {
 constexpr uint32_t kTextureImporterVersion = 1;
 
-std::string lowerExtension(const std::string& path)
-{
-    const std::size_t dot = path.find_last_of('.');
-    if (dot == std::string::npos) return {};
-    std::string extension = path.substr(dot);
-    std::transform(extension.begin(), extension.end(), extension.begin(),
-                   [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-    return extension;
-}
-
-bool hasCompressedHeader(const std::filesystem::path& path, const std::string& extension, std::string& error)
-{
-    std::string bytes;
-    std::string readError;
-    if (Os::readFile(path, bytes, readError) != Os::EFileReadResult::Read) {
-        error = "cannot read texture '" + path.string() + "': " + readError;
-        return false;
-    }
-    if (extension == ".dds") {
-        if (bytes.size() >= 4 && bytes.compare(0, 4, "DDS ") == 0) return true;
-    } else if (extension == ".ktx") {
-        static constexpr unsigned char kKtx1[] = {0xAB, 'K', 'T', 'X', ' ', '1', '1', 0xBB, '\r', '\n', 0x1A, '\n'};
-        if (bytes.size() >= sizeof(kKtx1) && std::equal(kKtx1, kKtx1 + sizeof(kKtx1), bytes.begin())) return true;
-    } else if (extension == ".ktx2") {
-        static constexpr unsigned char kKtx2[] = {0xAB, 'K', 'T', 'X', ' ', '2', '0', 0xBB, '\r', '\n', 0x1A, '\n'};
-        if (bytes.size() >= sizeof(kKtx2) && std::equal(kKtx2, kKtx2 + sizeof(kKtx2), bytes.begin())) return true;
-    }
-    error = "compressed texture header is invalid for '" + path.string() + "'";
-    return false;
-}
-
 class TextureAssetImporter final : public IAssetImporter
 {
   public:
     [[nodiscard]] std::string_view typeName() const override { return "Texture"; }
     [[nodiscard]] uint32_t         version() const override { return kTextureImporterVersion; }
+    [[nodiscard]] type_index_t     settingsType() const override
+    {
+        return type_index_v<FTextureImportSettings>;
+    }
 
     bool import(FAssetImportContext& context, std::string& error) const override
     {
         const std::filesystem::path source = context.asset.sourcePath;
-        const std::string extension = lowerExtension(source.string());
-        if (extension == ".dds" || extension == ".ktx" || extension == ".ktx2") {
-            if (!hasCompressedHeader(source, extension, error)) return false;
-        } else {
-            int width = 0;
-            int height = 0;
-            int channels = 0;
-            if (!stbi_info(source.string().c_str(), &width, &height, &channels) || width <= 0 || height <= 0) {
-                error = "texture header is not readable: " + source.string();
-                return false;
-            }
+        // One authority for source-header legality: the same probe the runtime
+        // uses decides whether an importer may claim this texture. It already
+        // covers libktx headers and stbi_info, including DDS/KTX magic.
+        const AssetManager::TextureSourceInfo info =
+            AssetManager::inspectTextureSource(source.string());
+        if (!info.isValid()) {
+            error = "texture header is not readable: " + source.string();
+            return false;
         }
         if (!context.addInput(source, context.sourceSpelling, error)) return false;
         return context.addProduct(context.asset.uuid,
@@ -93,20 +60,31 @@ struct TextureImporterRegistrar
 
 TextureImporterRegistrar g_textureImporterRegistrar;
 
+AssetSlotHandle decodeTexture(const FAssetDecodeRequest& request)
+{
+    if (request.record == nullptr) {
+        return {};
+    }
+    AssetManager* manager = AssetManager::get();
+    if (manager == nullptr) {
+        YA_CORE_ERROR("AssetTextureDecoder: AssetManager is not running");
+        return {};
+    }
+    AssetManager::TextureLoadRequest load;
+    load.filepath              = request.payloadPath.string();
+    load.assetId               = request.record->uuid;
+    load.effectiveSettingsHash = request.effectiveSettingsHash;
+    return manager->loadTexture(load);
+}
+
 struct ImageDecoderRegistrar
 {
     ImageDecoderRegistrar()
     {
-        AssetDecoderRegistry::get().registerDecoder(
-            "image-v1", [](const FDerivedProduct&, const std::filesystem::path& input,
-                           std::filesystem::path& output, std::string& error) {
-                if (input.empty() || !std::filesystem::is_regular_file(input)) {
-                    error = "image-v1 input is missing: " + input.string();
-                    return false;
-                }
-                output = input;
-                return true;
-            });
+        AssetDecoderRegistry::get().registerFormatDecoder("image-v1", &decodeTexture);
+        // Packaged assets resolve their payload directly from the package
+        // source path; no Derived manifest exists to name a format.
+        AssetDecoderRegistry::get().registerTypeDecoder("Texture", &decodeTexture);
     }
 };
 

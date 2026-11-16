@@ -3,6 +3,8 @@
 #include "Core/Common/AssetTypeRegistry.h"
 #include "Core/Common/Sha256.h"
 #include "Core/Log.h"
+#include "Core/Reflection/Reflection.h"
+#include "Core/Reflection/ReflectionSerializer.h"
 #include "Core/Os/File.h"
 #include "Core/Os/OsProcessLock.h"
 
@@ -16,6 +18,49 @@
 namespace ya
 {
 namespace fs = std::filesystem;
+namespace
+{
+
+bool normalizeImporterSettings(type_index_t type, nlohmann::json& settings, std::string& error)
+{
+    if (type == 0) {
+        return true;
+    }
+    if (!settings.is_object()) {
+        error = "importer settings must be a JSON object";
+        return false;
+    }
+    Class* cls = ClassRegistry::instance().getClass(type);
+    if (cls == nullptr) {
+        error = "importer settings class is not registered";
+        return false;
+    }
+    const ResolvedMembers members = cls->resolveMembers();
+    for (auto it = settings.begin(); it != settings.end(); ++it) {
+        if (it.key() == "__base__") {
+            continue;
+        }
+        if (members.properties.find(it.key()) == members.properties.end()) {
+            error = "unknown importer setting '" + it.key() + "'";
+            return false;
+        }
+    }
+    if (!cls->canCreateInstance()) {
+        error = "importer settings class has no default constructor";
+        return false;
+    }
+    void* instance = cls->createInstance();
+    if (instance == nullptr) {
+        error = "cannot create importer settings instance";
+        return false;
+    }
+    ReflectionSerializer::deserializeByRuntimeReflection(instance, type, settings, cls->name);
+    settings = ReflectionSerializer::serializeByRuntimeReflection(instance, type);
+    cls->destroyInstance(instance);
+    return true;
+}
+
+} // namespace
 
 bool FAssetImportContext::addInput(const fs::path& file, std::string spelling, std::string& error)
 {
@@ -117,10 +162,9 @@ FAssetImportResult AssetImportService::importAsset(const AssetRecord& record, st
     std::lock_guard<std::mutex> processLock(processMutex);
 
     const IAssetImporter* importer = AssetImporterRegistry::get().find(record.type);
-    const bool isNativeDocument = importer == nullptr &&
-                                  AssetTypeRegistry::get().findByPath(record.sourcePath).has_value() &&
-                                  AssetTypeRegistry::get().findByPath(record.sourcePath)->isDocument;
-    if (importer == nullptr && !isNativeDocument) {
+    // Native documents keep their source file as the product; they never run
+    // through an importer or write a meaningless Derived generation.
+    if (importer == nullptr) {
         result.bSkipped = true;
         return result;
     }
@@ -158,15 +202,11 @@ FAssetImportResult AssetImportService::importAsset(const AssetRecord& record, st
     bool keepStaging = false;
     do {
         FAssetImportContext context(record, staging, sourceSpelling);
-        if (isNativeDocument) {
-            if (!context.addInput(record.sourcePath, sourceSpelling, error) ||
-                !context.addProduct(record.uuid,
-                                    FDerivedProduct{"", record.type, "native-v1", "@source", 0}, error)) {
-                result.error = error.empty() ? "native document import failed" : error;
-                break;
-            }
+        if (!normalizeImporterSettings(importer->settingsType(), context.settings, error)) {
+            result.error = error;
+            break;
         }
-        else if (!importer->import(context, error)) {
+        if (!importer->import(context, error)) {
             result.error = error.empty() ? "importer failed" : error;
             break;
         }
@@ -174,8 +214,8 @@ FAssetImportResult AssetImportService::importAsset(const AssetRecord& record, st
             result.error = "importer produced no products";
             break;
         }
-        const std::string importerType = isNativeDocument ? "native-v1" : std::string(importer->typeName());
-        const uint32_t importerVersion = isNativeDocument ? 1u : importer->version();
+        const std::string importerType = std::string(importer->typeName());
+        const uint32_t importerVersion = importer->version();
         const std::string buildKey = DerivedCache::computeBuildKey(importerType, importerVersion,
                                                                    record.meta, context.inputs,
                                                                    context.externalUris);

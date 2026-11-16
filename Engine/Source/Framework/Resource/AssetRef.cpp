@@ -1,16 +1,9 @@
 #include "Core/Common/AssetRef.h"
 #include "Core/Common/AssetTypeRegistry.h"
-#include "Core/Common/Sha256.h"
-#include "Resource/AssetManager.h"
 #include "Resource/Core/Meta/AssetDecoder.h"
 #include "Resource/Core/Meta/AssetRegistry.h"
-#include "Resource/Core/Meta/DerivedCache.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "Core/Log.h"
-#include "Core/TypeIndex.h"
-#include "RHI/Core/Texture.h"
-#include "Resource/Mesh.h"
-#include "Resource/Model.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -42,31 +35,24 @@ struct EngineAssetRefResolver final : IAssetRefResolver
         if (!path) {
             return {};
         }
-        AssetManager* manager = AssetManager::get();
+        const AssetRecord* record = _registry.findByUuid(id);
+        if (record == nullptr) {
+            return {};
+        }
         const std::optional<AssetTypeDesc> desc = AssetTypeRegistry::get().findByRefType(refType);
         if (!desc) {
             return {};
         }
-        if (desc->store != nullptr) {
+        if (desc->isDocument && desc->store != nullptr) {
             return desc->store->acquireErased(*path);
         }
-        if (manager == nullptr) {
-            return {};
+        std::string error;
+        AssetSlotHandle slot =
+            AssetDecoderRegistry::get().decode(*record, *path, _registry.isPackaged(), error);
+        if (!slot) {
+            YA_CORE_ERROR("AssetRef: cannot decode '{}': {}", id.toString(), error);
         }
-        if (desc->resourceType == type_index_v<Texture>) {
-            std::string payloadPath;
-            std::string settingsHash;
-            const bool resolved = resolveTexturePayload(id, *path, payloadPath, settingsHash);
-            AssetManager::TextureLoadRequest request;
-            request.filepath              = resolved ? std::move(payloadPath) : std::string{};
-            request.assetId               = id;
-            request.effectiveSettingsHash = std::move(settingsHash);
-            return manager->loadTexture(request);
-        }
-        if (desc->resourceType == type_index_v<Model>) {
-            return manager->loadModel(AssetManager::ModelLoadRequest{.filepath = *path});
-        }
-        return {};
+        return slot;
     }
 
     std::optional<std::string> pathForUuid(const AssetId& id) const override
@@ -93,77 +79,6 @@ struct EngineAssetRefResolver final : IAssetRefResolver
     }
 
   private:
-    bool resolveTexturePayload(const AssetId& id, const std::string& sourcePath, std::string& payloadPath,
-                               std::string& settingsHash) const
-    {
-        const AssetRecord* record = _registry.findByUuid(id);
-        if (record == nullptr) {
-            YA_CORE_ERROR("AssetRef: no registry record for texture {}", id.toString());
-            return false;
-        }
-        settingsHash = record->meta.settingsHash();
-        if (_registry.isPackaged()) {
-            payloadPath = sourcePath;
-            return true;
-        }
-
-        DerivedCache cache;
-        FDerivedCurrent current;
-        FDerivedManifest manifest;
-        std::string error;
-        if (!cache.loadManifest(id, current, manifest, error)) {
-            YA_CORE_ERROR("AssetRef: texture '{}' has no usable Derived generation ({}). "
-                          "Run './ya asset import --all' before launching the development runtime.",
-                          id.toString(), error);
-            return false;
-        }
-        const auto product = manifest.products.find(id.toString());
-        if (product == manifest.products.end()) {
-            YA_CORE_ERROR("AssetRef: texture '{}' Derived manifest has no product for this asset. "
-                          "Run './ya asset import --all'.",
-                          id.toString());
-            return false;
-        }
-        std::filesystem::path productFile;
-        bool                  bSource = false;
-        if (!cache.productPath(id, current, product->second, productFile, bSource, error)) {
-            YA_CORE_ERROR("AssetRef: texture '{}' Derived product is unavailable ({}). "
-                          "Run './ya asset import --all'.",
-                          id.toString(), error);
-            return false;
-        }
-        if (bSource) {
-            std::string digestError;
-            const std::string actual = sha256::prefixed(sha256::digestFile(record->sourcePath, digestError));
-            bool matched = false;
-            for (const FDerivedInput& input : manifest.inputs) {
-                if (input.sha256 == actual) {
-                    matched = true;
-                    break;
-                }
-            }
-            if (!matched) {
-                YA_CORE_ERROR("AssetRef: texture '{}' has a stale Derived generation (source changed). "
-                              "Run './ya asset import --all'.",
-                              id.toString());
-                return false;
-            }
-        }
-        const AssetDecoder* decoder = AssetDecoderRegistry::get().find(product->second.format);
-        if (decoder == nullptr) {
-            YA_CORE_ERROR("AssetRef: no decoder registered for Derived format '{}' (texture '{}').",
-                          product->second.format, id.toString());
-            return false;
-        }
-        const std::filesystem::path input = bSource ? std::filesystem::path(record->sourcePath) : productFile;
-        if (!(*decoder)(product->second, input, productFile, error)) {
-            YA_CORE_ERROR("AssetRef: texture '{}' Derived decoder failed: {}", id.toString(), error);
-            return false;
-        }
-        payloadPath = productFile.string();
-        return true;
-    }
-
     void ensureScanned() const
     {
         std::lock_guard<std::mutex> lock(_mutex);

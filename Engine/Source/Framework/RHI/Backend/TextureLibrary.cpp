@@ -193,10 +193,10 @@ ya::Ptr<Texture> TextureLibrary::getMultiPixelTexture()
     return ya::Ptr<Texture>(_multiPixelTexture);
 }
 
-ya::Ptr<Texture> TextureLibrary::getCheckerboardTexture()
+std::shared_ptr<Texture> TextureLibrary::getCheckerboardTexture()
 {
     YA_CORE_ASSERT(_initialized, "TextureLibrary not initialized");
-    return ya::Ptr<Texture>(_checkerboardTexture);
+    return _checkerboardTexture;
 }
 
 ya::Ptr<Texture> TextureLibrary::getFlatNormalTexture()

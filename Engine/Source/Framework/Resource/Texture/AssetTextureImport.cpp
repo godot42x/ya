@@ -42,7 +42,7 @@ const AssetManager::TextureFormatTraits* AssetManager::getFormatTraits(EFormat::
     return (it != kTraits.end()) ? &it->second : nullptr;
 }
 
-AssetManager::TextureSourceInfo AssetManager::inspectTextureSource(const std::string& filepath) const
+AssetManager::TextureSourceInfo AssetManager::inspectTextureSource(const std::string& filepath)
 {
     TextureSourceInfo info;
     info.filepath   = AssetManager::normalizeAssetPath(filepath);

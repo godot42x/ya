@@ -2,6 +2,7 @@
 
 #include "Core/Api.h"
 #include "Core/Common/AssetId.h"
+#include "Core/Reflection/Reflection.h"
 #include "Resource/Core/Meta/AssetMeta.h"
 
 #include <nlohmann/json.hpp>
@@ -18,12 +19,25 @@ namespace ya
 
 struct FDerivedInput
 {
+    YA_REFLECT_BEGIN(FDerivedInput)
+    YA_REFLECT_FIELD(path)
+    YA_REFLECT_FIELD(sha256)
+    YA_REFLECT_END()
+
     std::string path;
     std::string sha256;
 };
 
 struct FDerivedProduct
 {
+    YA_REFLECT_BEGIN(FDerivedProduct)
+    YA_REFLECT_FIELD(label)
+    YA_REFLECT_FIELD(kind)
+    YA_REFLECT_FIELD(format)
+    YA_REFLECT_FIELD(file)
+    YA_REFLECT_FIELD(entry)
+    YA_REFLECT_END()
+
     std::string label;
     std::string kind;
     std::string format;
@@ -33,12 +47,24 @@ struct FDerivedProduct
 
 struct FDerivedCurrent
 {
+    YA_REFLECT_BEGIN(FDerivedCurrent)
+    YA_REFLECT_FIELD(buildKey)
+    YA_REFLECT_FIELD(generation)
+    YA_REFLECT_END()
+
     std::string buildKey;
     std::string generation;
 };
 
 struct FDerivedManifest
 {
+    YA_REFLECT_BEGIN(FDerivedManifest)
+    YA_REFLECT_FIELD(asset)
+    YA_REFLECT_FIELD(buildKey)
+    YA_REFLECT_FIELD(inputs)
+    YA_REFLECT_FIELD(products)
+    YA_REFLECT_END()
+
     std::string                            asset;
     std::string                            buildKey;
     std::vector<FDerivedInput>             inputs;

@@ -133,7 +133,7 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
     bool                   isModelLoaded(const std::string& filepath) const;
 
     static ETextureColorSpace     inferTextureColorSpace(const FName& textureSemantic);
-    TextureSourceInfo             inspectTextureSource(const std::string& filepath) const;
+    static TextureSourceInfo      inspectTextureSource(const std::string& filepath);
     ResolvedTextureImportSettings resolveTextureImportSettings(const std::string& filepath,
                                                                ETextureColorSpace codeHint);
 

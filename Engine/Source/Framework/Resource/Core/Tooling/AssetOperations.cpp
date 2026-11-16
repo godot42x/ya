@@ -910,13 +910,9 @@ FAssetImportReport AssetOperations::importAsset(const std::string& spelling, boo
     report.assetCount = 1;
 
     const IAssetImporter* importer = AssetImporterRegistry::get().find(record->type);
-    const bool isNativeDocument = importer == nullptr &&
-                                  AssetTypeRegistry::get().findByPath(record->sourcePath).has_value() &&
-                                  AssetTypeRegistry::get().findByPath(record->sourcePath)->isDocument;
-    if (importer == nullptr && !isNativeDocument) {
-        report.findings.push_back(makeFinding(EAssetFindingSeverity::Warning, "UnsupportedImporter",
-                                              spelling, {},
-                                              "no importer is registered for type '" + record->type + "'"));
+    // Documents already carry their own product (the source file); no importer
+    // means there is nothing to derive, not an unsupported asset.
+    if (importer == nullptr) {
         report.skipped = 1;
         return report;
     }
@@ -1150,13 +1146,18 @@ FAssetTypeReport AssetOperations::assetTypes()
 {
     FAssetTypeReport report;
     for (const AssetTypeDesc& desc : AssetTypeRegistry::get().types()) {
+        // Builtin/virtual types have no packable suffix; their decoder is
+        // registered in code, not in the package closure.
+        if (desc.extensions.empty()) {
+            continue;
+        }
+        const bool packable =
+            desc.isDocument || AssetImporterRegistry::get().find(desc.name) != nullptr;
         FAssetTypePacking packing;
         packing.name = desc.name;
         for (const std::string& extension : desc.extensions) {
-            packing.suffixes.push_back(FAssetTypePackingSuffix{
-                extension,
-                (desc.name == "Model" || desc.name == "Mesh") ? "needs_producer" : "shippable",
-            });
+            packing.suffixes.push_back(
+                FAssetTypePackingSuffix{extension, packable ? "shippable" : "needs_producer"});
         }
         report.types.push_back(std::move(packing));
     }

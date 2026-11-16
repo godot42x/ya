@@ -2,6 +2,7 @@
 
 #include "Resource/Manager/AssetModelManager.h"
 #include "Resource/Manager/AssetTextureManager.h"
+#include "Resource/Core/Meta/AssetDecoder.h"
 #include "Core/Common/AssetTypeRegistry.h"
 
 #include "Core/Profiling/Instrumentor.h"
@@ -308,5 +309,35 @@ void AssetManager::clearTextures()
 {
     textureManager().clear();
 }
+
+namespace
+{
+
+AssetSlotHandle decodeModel(const FAssetDecodeRequest& request)
+{
+    if (request.record == nullptr) {
+        return {};
+    }
+    AssetManager* manager = AssetManager::get();
+    if (manager == nullptr) {
+        return {};
+    }
+    return manager->loadModel(
+        AssetManager::ModelLoadRequest{.filepath = request.payloadPath.string()});
+}
+
+struct ModelDecoderRegistrar
+{
+    ModelDecoderRegistrar()
+    {
+        // Model has no Derived importer before P7; the generic resolver falls
+        // back to the type decoder and this loader owns the transition.
+        AssetDecoderRegistry::get().registerTypeDecoder("Model", &decodeModel);
+    }
+};
+
+ModelDecoderRegistrar g_modelDecoderRegistrar;
+
+} // namespace
 
 } // namespace ya

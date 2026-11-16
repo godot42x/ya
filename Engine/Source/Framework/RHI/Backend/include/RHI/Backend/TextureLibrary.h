@@ -65,7 +65,7 @@ class YA_RHI_BACKEND_API TextureLibrary : public IResourceCache, public IBuiltin
      * @brief Get an 8x8 checkerboard texture (purple/black alternating)
      * Used as default fallback for missing or failed textures
      */
-    ya::Ptr<Texture> getCheckerboardTexture();
+    std::shared_ptr<Texture> getCheckerboardTexture();
 
     /**
      * @brief Get a 1x1 flat normal (RGB 128, 128, 255)

@@ -2,6 +2,9 @@
 
 #include "Core/Common/JsonDocument.h"
 #include "Core/Common/Sha256.h"
+#include "Core/Reflection/DeferredInitializer.h"
+#include "Core/Reflection/Reflection.h"
+#include "Core/Reflection/ReflectionSerializer.h"
 #include "Core/Log.h"
 #include "Core/Os/File.h"
 #include "Core/System/Path.h"
@@ -41,16 +44,27 @@ bool writeDerivedText(const fs::path& path, const std::string& text, std::string
     return true;
 }
 
-bool onlyDerivedFields(const nlohmann::json& object, std::initializer_list<std::string_view> allowed, std::string& error)
+template <typename T>
+bool onlyReflectedFields(const nlohmann::json& object, std::initializer_list<std::string_view> extra,
+                         std::string& error)
 {
     if (!object.is_object()) {
         error = "expected a JSON object";
         return false;
     }
+    const Class* cls = ClassRegistry::instance().getClass(type_index_v<T>);
+    if (cls == nullptr) {
+        error = "reflected type is not registered";
+        return false;
+    }
+    const ResolvedMembers members = cls->resolveMembers();
     for (auto it = object.begin(); it != object.end(); ++it) {
-        bool known = false;
-        for (const std::string_view field : allowed) {
-            if (it.key() == field) { known = true; break; }
+        bool known = members.properties.find(it.key()) != members.properties.end();
+        for (const std::string_view field : extra) {
+            if (it.key() == field) {
+                known = true;
+                break;
+            }
         }
         if (!known) {
             error = "unknown field '" + it.key() + "'";
@@ -60,20 +74,44 @@ bool onlyDerivedFields(const nlohmann::json& object, std::initializer_list<std::
     return true;
 }
 
-bool readDerivedString(const nlohmann::json& object, std::string_view field, std::string& out, std::string& error)
-{
-    const auto it = object.find(field);
-    if (it == object.end() || !it->is_string()) {
-        error = "field '" + std::string(field) + "' must be a string";
-        return false;
-    }
-    out = it->get<std::string>();
-    return true;
-}
-
 bool validDerivedBuildKey(const std::string& key)
 {
     return key.rfind("sha256:", 0) == 0 && sha256::isLowerHexDigest(std::string_view(key).substr(7));
+}
+
+/// These reflected value structs are only odr-used through this header. Touch
+/// the inline registration instance and flush the queue before the first
+/// serializer call so a host that initialized reflection earlier still sees
+/// them (tests run their global initializer before resource TUs are entered).
+void ensureDerivedReflection()
+{
+    FDerivedInput::__ensure_reflection_registered();
+    FDerivedProduct::__ensure_reflection_registered();
+    FDerivedCurrent::__ensure_reflection_registered();
+    FDerivedManifest::__ensure_reflection_registered();
+    reflection::DeferredInitializerQueue::instance().executeAll();
+}
+
+nlohmann::json serializeDerivedInputs(const std::vector<FDerivedInput>& inputs)
+{
+    nlohmann::json array = nlohmann::json::array();
+    for (const FDerivedInput& input : inputs) {
+        array.push_back(ReflectionSerializer::serializeByRuntimeReflection(
+            &input, type_index_v<FDerivedInput>, "FDerivedInput"));
+    }
+    return array;
+}
+
+std::vector<FDerivedInput> deserializeDerivedInputs(const nlohmann::json& array)
+{
+    std::vector<FDerivedInput> inputs;
+    for (const auto& entry : array) {
+        FDerivedInput input;
+        ReflectionSerializer::deserializeByRuntimeReflection(
+            &input, type_index_v<FDerivedInput>, entry, "FDerivedInput");
+        inputs.push_back(std::move(input));
+    }
+    return inputs;
 }
 
 } // namespace
@@ -108,6 +146,7 @@ std::string DerivedCache::computeBuildKey(std::string_view importerType, uint32_
                                           const AssetMeta& meta, std::vector<FDerivedInput> inputs,
                                           const nlohmann::json& externalUris)
 {
+    ensureDerivedReflection();
     std::sort(inputs.begin(), inputs.end(),
               [](const FDerivedInput& left, const FDerivedInput& right) { return left.path < right.path; });
 
@@ -129,10 +168,7 @@ std::string DerivedCache::computeBuildKey(std::string_view importerType, uint32_
         remap.push_back({{"from", entry.from.toString()}, {"to", entry.to.toString()}});
     }
 
-    nlohmann::json inputJson = nlohmann::json::array();
-    for (const FDerivedInput& input : inputs) {
-        inputJson.push_back({{"path", input.path}, {"sha256", input.sha256}});
-    }
+    nlohmann::json inputJson = serializeDerivedInputs(inputs);
 
     nlohmann::json document;
     document["importerType"]    = std::string(importerType);
@@ -148,15 +184,15 @@ std::string DerivedCache::computeBuildKey(std::string_view importerType, uint32_
 bool DerivedCache::loadCurrent(const AssetId& asset, FDerivedCurrent& out, std::string& error) const
 {
     error.clear();
+    ensureDerivedReflection();
     const fs::path path = _root / asset.toString() / "current.json";
     const std::string text = readDerivedText(path, error);
     if (text.empty()) return false;
     nlohmann::json document;
     if (!parseJsonDocument(text, document, error)) return false;
-    if (!onlyDerivedFields(document, {"buildKey", "generation"}, error)) return false;
+    if (!onlyReflectedFields<FDerivedCurrent>(document, {}, error)) return false;
     FDerivedCurrent current;
-    if (!readDerivedString(document, "buildKey", current.buildKey, error)) return false;
-    if (!readDerivedString(document, "generation", current.generation, error)) return false;
+    ReflectionSerializer::deserializeByRuntimeReflection(current, document, "FDerivedCurrent");
     if (!validDerivedBuildKey(current.buildKey)) {
         error = "current.json buildKey is not sha256:<64 lowercase hex>";
         return false;
@@ -178,7 +214,7 @@ bool DerivedCache::loadManifest(const AssetId& asset, FDerivedCurrent& current, 
     if (text.empty()) return false;
     nlohmann::json document;
     if (!parseJsonDocument(text, document, error)) return false;
-    if (!onlyDerivedFields(document, {"type", "version", "asset", "buildKey", "inputs", "products"}, error)) return false;
+    if (!onlyReflectedFields<FDerivedManifest>(document, {"type", "version"}, error)) return false;
     const auto typeIt = document.find("type");
     const auto versionIt = document.find("version");
     if (typeIt == document.end() || !typeIt->is_string() || typeIt->get<std::string>() != "import-products" ||
@@ -187,8 +223,23 @@ bool DerivedCache::loadManifest(const AssetId& asset, FDerivedCurrent& current, 
         return false;
     }
     FDerivedManifest manifest;
-    if (!readDerivedString(document, "asset", manifest.asset, error)) return false;
-    if (!readDerivedString(document, "buildKey", manifest.buildKey, error)) return false;
+    const nlohmann::json scalarFields = {
+        {"asset", document.value("asset", "")},
+        {"buildKey", document.value("buildKey", "")},
+    };
+    ReflectionSerializer::deserializeByRuntimeReflection(manifest, scalarFields, "FDerivedManifest");
+    if (!document.contains("inputs") || !document["inputs"].is_array() ||
+        !document.contains("products") || !document["products"].is_object()) {
+        error = "manifest inputs must be an array and products an object";
+        return false;
+    }
+    manifest.inputs = deserializeDerivedInputs(document["inputs"]);
+    for (auto it = document["products"].begin(); it != document["products"].end(); ++it) {
+        FDerivedProduct product;
+        ReflectionSerializer::deserializeByRuntimeReflection(
+            &product, type_index_v<FDerivedProduct>, it.value(), "FDerivedProduct");
+        manifest.products.emplace(it.key(), std::move(product));
+    }
     if (manifest.asset != asset.toString()) {
         error = "manifest asset does not match its directory";
         return false;
@@ -197,45 +248,14 @@ bool DerivedCache::loadManifest(const AssetId& asset, FDerivedCurrent& current, 
         error = "manifest buildKey does not match current.json";
         return false;
     }
-    const auto inputsIt = document.find("inputs");
-    if (inputsIt == document.end() || !inputsIt->is_array()) {
-        error = "manifest inputs must be an array";
-        return false;
-    }
-    for (const auto& entry : *inputsIt) {
-        if (!onlyDerivedFields(entry, {"path", "sha256"}, error)) return false;
-        FDerivedInput input;
-        if (!readDerivedString(entry, "path", input.path, error)) return false;
-        if (!readDerivedString(entry, "sha256", input.sha256, error)) return false;
+    for (const FDerivedInput& input : manifest.inputs) {
         if (input.path.empty() || input.sha256.rfind("sha256:", 0) != 0 ||
             !sha256::isLowerHexDigest(std::string_view(input.sha256).substr(7))) {
             error = "manifest input requires a path and sha256:<hex>";
             return false;
         }
-        manifest.inputs.push_back(std::move(input));
     }
-    const auto productsIt = document.find("products");
-    if (productsIt == document.end() || !productsIt->is_object()) {
-        error = "manifest products must be an object";
-        return false;
-    }
-    for (auto it = productsIt->begin(); it != productsIt->end(); ++it) {
-        if (!onlyDerivedFields(it.value(), {"label", "kind", "format", "file", "entry"}, error)) return false;
-        FDerivedProduct product;
-        if (!readDerivedString(it.value(), "label", product.label, error) ||
-            !readDerivedString(it.value(), "kind", product.kind, error) ||
-            !readDerivedString(it.value(), "format", product.format, error) ||
-            !readDerivedString(it.value(), "file", product.file, error)) {
-            return false;
-        }
-        const auto entryIt = it.value().find("entry");
-        if (entryIt != it.value().end()) {
-            if (!entryIt->is_number_integer()) {
-                error = "manifest product entry must be an integer";
-                return false;
-            }
-            product.entry = entryIt->get<int>();
-        }
+    for (const auto& [uuid, product] : manifest.products) {
         if (product.file != "@source") {
             const fs::path file(product.file);
             if (file.is_absolute() || file.generic_string() != file.lexically_normal().generic_string() ||
@@ -244,7 +264,6 @@ bool DerivedCache::loadManifest(const AssetId& asset, FDerivedCurrent& current, 
                 return false;
             }
         }
-        manifest.products.emplace(it.key(), std::move(product));
     }
     out = std::move(manifest);
     return true;
@@ -300,30 +319,34 @@ bool DerivedCache::publish(const AssetId& asset, const std::string& buildKey,
                            const fs::path& stagingDir, std::string& error) const
 {
     error.clear();
+    ensureDerivedReflection();
     const std::string generation = generationFor(buildKey);
     if (generation.empty()) {
         error = "invalid buildKey";
         return false;
     }
 
-    nlohmann::json manifest;
-    manifest["type"]    = "import-products";
-    manifest["version"] = 1;
-    manifest["asset"]   = asset.toString();
-    manifest["buildKey"] = buildKey;
-    manifest["inputs"]  = nlohmann::json::array();
     std::vector<FDerivedInput> sortedInputs = inputs;
     std::sort(sortedInputs.begin(), sortedInputs.end(),
               [](const FDerivedInput& left, const FDerivedInput& right) { return left.path < right.path; });
-    for (const FDerivedInput& input : sortedInputs) {
-        manifest["inputs"].push_back({{"path", input.path}, {"sha256", input.sha256}});
-    }
+    const FDerivedManifest manifestValue{
+        .asset = asset.toString(),
+        .buildKey = buildKey,
+        .inputs = {},
+        .products = {},
+    };
+    nlohmann::json manifest = ReflectionSerializer::serializeByRuntimeReflection(
+        &manifestValue, type_index_v<FDerivedManifest>, "FDerivedManifest");
+    manifest["inputs"] = serializeDerivedInputs(sortedInputs);
     manifest["products"] = nlohmann::json::object();
     for (const auto& [uuid, product] : products) {
-        manifest["products"][uuid] = {{"label", product.label}, {"kind", product.kind},
-                                      {"format", product.format}, {"file", product.file},
-                                      {"entry", product.entry}};
+        manifest["products"][uuid] = ReflectionSerializer::serializeByRuntimeReflection(
+            &product, type_index_v<FDerivedProduct>, "FDerivedProduct");
     }
+    manifest["type"]    = "import-products";
+    manifest["version"] = 1;
+    std::string manifestText;
+    if (!writeJsonDocument(manifest, manifestText, error)) return false;
 
     std::error_code ec;
     fs::create_directories(stagingDir, ec);
@@ -331,7 +354,7 @@ bool DerivedCache::publish(const AssetId& asset, const std::string& buildKey,
         error = "cannot create staging directory: " + ec.message();
         return false;
     }
-    if (!writeDerivedText(stagingDir / "manifest.json", manifest.dump(2) + "\n", error)) return false;
+    if (!writeDerivedText(stagingDir / "manifest.json", manifestText, error)) return false;
 
     const fs::path assetRoot = _root / asset.toString();
     const fs::path generationDir = assetRoot / generation;
@@ -346,10 +369,14 @@ bool DerivedCache::publish(const AssetId& asset, const std::string& buildKey,
     FDerivedCurrent previous;
     std::string ignored;
     const bool hadPrevious = loadCurrent(asset, previous, ignored);
-    nlohmann::json current;
-    current["buildKey"]   = buildKey;
-    current["generation"] = generation;
-    if (!writeDerivedText(assetRoot / "current.json", current.dump(2) + "\n", error)) {
+    const FDerivedCurrent currentValue{buildKey, generation};
+    nlohmann::json current = ReflectionSerializer::serializeByRuntimeReflection(
+        &currentValue, type_index_v<FDerivedCurrent>, "FDerivedCurrent");
+    std::string currentText;
+    if (!writeJsonDocument(current, currentText, error)) {
+        return false;
+    }
+    if (!writeDerivedText(assetRoot / "current.json", currentText, error)) {
         return false;
     }
 

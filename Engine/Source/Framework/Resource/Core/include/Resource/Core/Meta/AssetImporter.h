@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Api.h"
+#include "Core/TypeIndex.h"
 #include "Resource/Core/Meta/AssetRegistry.h"
 #include "Resource/Core/Meta/DerivedCache.h"
 
@@ -53,6 +54,10 @@ class YA_RESOURCE_CORE_API IAssetImporter
 
     [[nodiscard]] virtual std::string_view typeName() const = 0;
     [[nodiscard]] virtual uint32_t         version() const  = 0;
+    /// Reflected settings type, or 0 when the importer takes no settings.
+    /// The import service fills defaults and rejects unknown keys through this
+    /// one schema instead of each importer carrying its own JSON field table.
+    [[nodiscard]] virtual type_index_t     settingsType() const { return 0; }
     virtual bool import(FAssetImportContext& context, std::string& error) const = 0;
 };
 

@@ -1,9 +1,26 @@
 #include "Resource/Core/Meta/AssetDecoder.h"
 
+#include "Core/Common/Sha256.h"
+#include "Core/Log.h"
+
 #include <algorithm>
 
 namespace ya
 {
+namespace
+{
+
+const AssetDecoder* findDecoder(const std::vector<AssetDecoderRegistry::Entry>& decoders, std::string_view key)
+{
+    for (const auto& [existing, decoder] : decoders) {
+        if (existing == key && decoder) {
+            return &decoder;
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
 
 AssetDecoderRegistry& AssetDecoderRegistry::get()
 {
@@ -11,26 +28,96 @@ AssetDecoderRegistry& AssetDecoderRegistry::get()
     return registry;
 }
 
-void AssetDecoderRegistry::registerDecoder(std::string format, AssetDecoder decoder)
+void AssetDecoderRegistry::registerFormatDecoder(std::string format, AssetDecoder decoder)
 {
     if (format.empty() || !decoder) return;
     std::lock_guard lock(_mutex);
-    for (auto& [existing, existingDecoder] : _decoders) {
+    for (auto& [existing, existingDecoder] : _formatDecoders) {
         if (existing == format) {
             existingDecoder = std::move(decoder);
             return;
         }
     }
-    _decoders.emplace_back(std::move(format), std::move(decoder));
+    _formatDecoders.push_back({std::move(format), std::move(decoder)});
 }
 
-const AssetDecoder* AssetDecoderRegistry::find(std::string_view format) const
+void AssetDecoderRegistry::registerTypeDecoder(std::string typeName, AssetDecoder decoder)
 {
+    if (typeName.empty() || !decoder) return;
     std::lock_guard lock(_mutex);
-    for (const auto& [existing, decoder] : _decoders) {
-        if (existing == format) return &decoder;
+    for (auto& [existing, existingDecoder] : _typeDecoders) {
+        if (existing == typeName) {
+            existingDecoder = std::move(decoder);
+            return;
+        }
     }
-    return nullptr;
+    _typeDecoders.push_back({std::move(typeName), std::move(decoder)});
+}
+
+AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::string_view sourcePath,
+                                             bool bPackaged, std::string& error) const
+{
+    error.clear();
+    FAssetDecodeRequest request;
+    request.record                = &record;
+    request.effectiveSettingsHash = record.meta.settingsHash();
+    request.payloadPath           = std::filesystem::path(sourcePath);
+
+    std::string format;
+    if (!bPackaged) {
+        DerivedCache cache;
+        FDerivedCurrent current;
+        FDerivedManifest manifest;
+        if (cache.loadManifest(record.uuid, current, manifest, error)) {
+            const auto product = manifest.products.find(record.uuid.toString());
+            if (product != manifest.products.end()) {
+                request.product = &product->second;
+                format          = product->second.format;
+                std::filesystem::path productFile;
+                if (!cache.productPath(record.uuid, current, product->second, productFile,
+                                       request.bSource, error)) {
+                    return {};
+                }
+                request.payloadPath = request.bSource ? request.payloadPath : productFile;
+                if (request.bSource) {
+                    std::string digestError;
+                    const std::string actual =
+                        sha256::prefixed(sha256::digestFile(sourcePath, digestError));
+                    const bool matched = std::any_of(manifest.inputs.begin(), manifest.inputs.end(),
+                                                     [&actual](const FDerivedInput& input)
+                                                     { return input.sha256 == actual; });
+                    if (!matched) {
+                        error = "stale Derived generation: source '" + std::string(sourcePath) + "' changed";
+                        return {};
+                    }
+                }
+            }
+        }
+        else {
+            // A transparent source type (Model before P7) has no generation
+            // yet. Keep the manifest error out of the successful path; only a
+            // missing decoder below turns it into a failure.
+            error.clear();
+        }
+    }
+
+    std::lock_guard lock(_mutex);
+    const AssetDecoder* decoder = nullptr;
+    if (!format.empty()) {
+        decoder = findDecoder(_formatDecoders, format);
+        if (decoder == nullptr) {
+            error = "no decoder registered for format '" + format + "'";
+            return {};
+        }
+    }
+    else {
+        decoder = findDecoder(_typeDecoders, record.type);
+        if (decoder == nullptr) {
+            error = "no decoder registered for type '" + record.type + "'";
+            return {};
+        }
+    }
+    return (*decoder)(request);
 }
 
 } // namespace ya

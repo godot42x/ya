@@ -128,6 +128,25 @@ def asset(args: argparse.Namespace) -> None:
         common += ["--json", args.json_path]
     if args.asset_command == "types":
         raise SystemExit(_asset_invoke(["types", *common]))
+    if args.asset_command == "import" and args.all and not (args.content_root or args.project or args.project_root):
+        # Project discovery belongs here: the native CLI only answers for the
+        # root it was given, while every workspace traversal shares this one
+        # sorted project list.
+        failed = 0
+        for project in _asset_projects():
+            command = ["import", "--project", project, "--all"]
+            if args.force:
+                command.append("--force")
+            if _asset_invoke([*command, *common]) != 0:
+                failed += 1
+        command = ["import", "--content-root", ASSET_ENGINE_CONTENT, "--all"]
+        if args.force:
+            command.append("--force")
+        if _asset_invoke([*command, *common]) != 0:
+            failed += 1
+        if failed:
+            print(f"[asset] {failed} content root(s) failed to import", file=sys.stderr)
+        raise SystemExit(1 if failed else 0)
     if args.asset_command != "check" or args.content_root or args.project or args.project_root:
         command = [args.asset_command, *args.operands]
         if args.project:

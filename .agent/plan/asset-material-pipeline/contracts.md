@@ -184,7 +184,7 @@ manifest 的结构：
 | Scene | 预制体文档、实例组件、展开、覆盖、场景序列化 | 隐藏的托管子实体 |
 | Render3D | MeshRenderer、SkinnedMeshRenderer、Animator 组件与系统、GPU 上传与帧安全退休 | 按路径或数组下标找资产 |
 | GameEditor | 内容浏览器、导入设置 Inspector、移动/改名/删除/提取/重链 | 绕开 AssetRegistry 直接改文件 |
-| Script/ya_tools 与 AssetInspect | ya asset 命令（`deps` / `types` 由 `AssetOperations` 提供）、打包、包清单 | 第二份格式表 |
+| Script/ya_tools 与 AssetCLI | ya asset 命令（`deps` / `types` 由 `AssetOperations` 提供）、打包、包清单 | 第二份格式表 |
 
 ## 6. 流程规则
 
