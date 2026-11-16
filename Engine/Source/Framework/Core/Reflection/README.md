@@ -28,7 +28,7 @@ struct HealthComponent : public IComponent
 - `YA_REFLECT_METHOD(name)` 收集成员函数，元数据同上。
 - `YA_REFLECT_END()` 之后可以用 `YA_REFLECT_VALUE_STRUCT()`（按字段进脚本）或 `YA_REFLECT_COPIES_AS_VALUE()`（拷贝走 C++ 赋值，不逐字段）。
 
-真正的注册推迟到 `DeferredInitializerQueue::executeAll()`。需要提前触达时调用 `Type::__ensure_reflection_registered()`。
+类型定义自身的 `static inline` 辅助对象会在静态初始化期自动入队，真正的注册在宿主或入口调 `DeferredInitializerQueue::executeAll()`（或 `reflection::ensureRegistryReady()`）时统一完成；业务代码**不要**手写 `Type::__ensure_reflection_registered()` 名单。
 
 ## 改不了的类型
 

@@ -13,6 +13,7 @@ domain: process
 3. **重复造格式探测**：无视同模块 `AssetTextureImport.cpp` 已有的 `AssetManager::inspectTextureSource()`（含 `libktx` 与 `stbi_info`），在 `AssetTextureImporter.cpp` 重写一套 `"DDS "` / KTX 魔数字节比对。
 4. **绕开引擎反射手搓平行真相**：`DerivedCache.cpp` 不用 `ReflectionSerializer` 与 `JsonDocument`，手写 200+ 行 JSON 字段检查与读写；紧接着在 P4 草稿 `MaterialDocument.h` 中自造 `EMaterialValueKind { Number, Vec2, Vec3, Vec4, Bool, TextureSlot }` + `FMaterialField` 微型反射系统，直接丢掉 `YA_REFLECT` 已有的 `.color()` / `.manipulate()` 元数据，并与 `AssetReferenceWalk`（自动依赖扫描）和编辑器 `PropertyGraph` 脱节。
 5. **概念混同与目录名滞后**：`AssetImport` 硬编码 `isNativeDocument` 给无需导入的原生文档写 `Derived/`；`Engine/Programs/AssetInspect` 已承载 `mv/rm/import/deps/types` 却未同步正名为 `AssetCLI`。
+6. **手列 `ensureXxxReflection()` 类型清单（`267adb67e` 返工时的新反例）**：在切到 `YA_REFLECT` 时，又写了 `ensureDerivedReflection()` 逐一调用 `FDerivedInput::__ensure_reflection_registered()` 等四个类型，还在 `MaterialDocument.cpp` 手写 `MaterialAssetRef::__ensure_reflection_registered()` + `registerAssetRefJsonFacetNow`。实际上 `YA_REFLECT_END()` 的 `static inline` 成员早已在静态初始化自动入队，且 `executeAll()` 末尾 `ensureAssetRefTypesRegistered()` 会自动为所有 `AssetRef` 子类挂 `FJsonFacet`——手写名单纯粹是没读懂反射生命周期、把自动注册退化回手工清单。
 
 ## 根因
 

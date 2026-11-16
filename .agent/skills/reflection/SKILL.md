@@ -61,12 +61,13 @@ vec2/3/4 的 JSON 是数组 `[x,y,z]`，对象形式只在读入时接受。它�
 - **`type_index` 不写入场景、缓存或资产元数据。** 它是编译器类型名的 FNV，进程内稳定，跨编译器不同。文件里只存反射名。
 - 类成员表是私有的。读 `functions()` / `properties()` / `propertyOrder()`，改用 `getFunction` / `getProperty`。
 
-## 注册与注销
+## 注册与注销（含禁止 `__ensure_reflection_registered` 反例）
 
 - `moduleId == 0` 是进程生命周期。`unregisterModule(0)` 什么都不拆。
 - 模块加载在 `loadLibrary` 之前绑定 id，卸载时先注销。镜像不 `dlclose`。
 - 真正的增删才通知。重复函数名不升版本。监听者只读或丢掉指针，不要往正在通知的那个类里插入。
-- `setFacet` 要求类型行已经存在。`YA_REFLECT` 的真正注册推迟到 `DeferredInitializerQueue::executeAll`。组件 facet 排在这次类注册之后。值类型 facet 在 `registerCoreValueTypes` 里登记，它在同一轮 `executeAll` 的开头。
+- `setFacet` 要求类型行已经存在。`YA_REFLECT` 的真正注册推迟到 `DeferredInitializerQueue::executeAll`（由宿主 `AppBootstrap`、离线 CLI `main`、单测 `TestEntry` 排空，或非宿主读者调幂等的 `reflection::ensureRegistryReady()`）。组件与自定义值类型 facet 通过静态初始化入队排在类型行建立之后；`AssetRef` 派生类的 `FJsonFacet` 与 `AssetTypeDesc` 由 `executeAll()` 末尾的 `ensureAssetRefTypesRegistered()` 自动收集。
+- **严禁在业务代码手写 `ensureXxxReflection()` / `Type::__ensure_reflection_registered()` 名单（反例：`267adb67e` `DerivedCache.cpp`）**：任何非模板类的 `YA_REFLECT_END()` 自带 `static inline _reflect_helper_instance{}`，只要包含头文件就已在静态初始化期自动入队。在 `.cpp` 里手列 `FDerivedInput::__ensure_reflection_registered(); ...` 既是无用功，又重新造出“加一个反射类型还得去第二处登记名单”的违背开闭与双重真相。
 
 ## 相关 memory
 

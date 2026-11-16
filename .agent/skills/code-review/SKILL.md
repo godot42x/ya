@@ -126,6 +126,7 @@ description: YA Engine 分层与语义归属 review，加开闭 / Single Truth /
 | 通用流程里出现具体资产 / 命令 / 组件类型分支 | 开闭原则破了：应注册扩展点，而不是改核心流程 |
 | 新增了 Registry / Decoder 接口，调用方却仍写具体类型 `if-else` | 伪扩展点（空壳作弊）：接缝没接住真实差异，直接打回 |
 | 手写 JSON 字段读写表或自造 `ValueKind/FieldSchema` 小反射 | 绕开 `YA_REFLECT` 造平行真相（反例：`356b7acfe`），Inspector 与引用扫描必脱节 |
+| 写 `ensureXxxReflection()` 逐个调 `T::__ensure_reflection_registered()` 或手写 `registerAssetRefJsonFacetNow` | 不懂反射自动入队机制的伪补丁（反例：`267adb67e`），把自描述退化成手工维护类型清单 |
 | 手画占位纹理、重写魔数探测、复制粘贴大小写/路径工具函数 | 未查 `code-index` 与同层头文件重复造轮子（反例：`356b7acfe`） |
 | 同一个默认值 / 白名单 / 字段名映射在两个文件各写一次 | 两份真相（Single Truth 破了），迟早漂移 |
 
