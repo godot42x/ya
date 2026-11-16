@@ -1,6 +1,6 @@
 # 当前状态
 
-更新：2026-11-16（分支 `agent/assets`，P1、P2、P3 已完成）。
+更新：2026-11-16（分支 `agent/assets`，P1、P2、P3、P3.5 已完成）。
 
 ## 已完成
 
@@ -10,6 +10,7 @@
 - **P1.8 外部挂载元数据**：`AssetRegistry::scanProject` 统一扫描内容根与 `<projectRoot>/.ya-meta/<Mount>/<rel>.ya-meta.json`；外部身份侧车、引擎共享资产 `overrides` + `basedOn` 合并与 `UpstreamChanged` 警告；`ensureSidecarFor`/工具写外部侧车只落项目树，`rm` 只解绑项目侧车；`AssetRecord` 带 `sidecarPath`/有效 `meta`。
 - **P2 包清单与按 UUID 闭包**：新增 `ya-deps`（根集合=defaultScene + 项目场景 + Scripts/UI Lua；输出闭包资产的 uuid/kind/format/sourcePath/canonicalSpelling 与非资产路径）；manifest 严格解析与 `AssetRegistry::loadFromManifest`；资产按 SHA-256 内容寻址；包运行时不扫盘、包外路径拒绝；`AppBootstrap` 按可执行文件目录定位包根。证据见 [checkpoints/P2.md](checkpoints/P2.md)。
 - **P3 导入框架、Derived 与纹理产物**：Core SHA-256、`DerivedCache`（固定 `Derived/`、`current.json` + generation manifest、规范 buildKey、原子发布、current+previous GC、`asset-import:<uuid>` ProcessLock）；`AssetImporterRegistry` 与 Texture `image-v1`；`./ya asset import [spelling|--all] [--force]`；开发运行时 UUID 纹理必须命中 current Derived，缺失/过期报错并提示导入，缺失纹理显示洋红棋盘；包清单纹理改为 `image-v1` 且打包前补 Derived。证据见 [checkpoints/P3.md](checkpoints/P3.md)。
+- **P3.5 命令与路径收口**：`ya-deps` 删除并并入 `ya-asset deps/types`（`AssetOperations::dependencies` / `assetTypes`）；`DerivedCache::defaultRoot()` 取 Engine 挂载父目录；`FPath` 拒绝 Windows 非法段与尾随空格/点，`AssetRegistry`/`ensureSidecarFor`/`move` 同口径拒绝。证据见 [checkpoints/P3.5.md](checkpoints/P3.5.md)。
 
 ## 下一步顺序
 

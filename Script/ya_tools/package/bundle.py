@@ -429,7 +429,7 @@ def _prune_unreferenced(package_root: Path, destination_root: Path, allow: set[s
     return removed
 
 
-# The packing policy is the ENGINE's answer, not this file's: ya-deps --asset-types --json writes it from the same
+# The packing policy is the ENGINE's answer, not this file's: ya-asset types --json writes it from the same
 # registry that drives loading. There is deliberately no built-in copy: a missing tool or malformed table is a hard
 # package failure, not permission to ship a second opinion about suffixes.
 
@@ -444,8 +444,8 @@ def _document_path(asset_path: str) -> str:
     return asset_path.split("#", 1)[0]
 
 def dependency_graph_tool() -> Path | None:
-    """The ya-deps binary this checkout has built, or None. None is a hard packaging error."""
-    return next((path for path in sorted(WORKSPACE_ROOT.glob("build/*/*/*/ya-deps")) if path.is_file()), None)
+    """The ya-asset binary this checkout has built, or None. None is a hard packaging error."""
+    return next((path for path in sorted(WORKSPACE_ROOT.glob("build/*/*/*/ya-asset")) if path.is_file()), None)
 
 
 def asset_tool() -> Path | None:
@@ -575,24 +575,24 @@ def _packing_policy() -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]
 
     tool = dependency_graph_tool()
     if tool is None:
-        raise SystemExit("[package] ya-deps is not built; cannot obtain the engine packing policy\n"
-                         "[package]   build it with: uv run --python 3.12 python Script/agent/ya_build.py ya-deps")
+        raise SystemExit("[package] ya-asset is not built; cannot obtain the engine packing policy\n"
+                         "[package]   build it with: ./ya b ya-asset")
     with tempfile.NamedTemporaryFile("r", suffix=".json", delete=False) as handle:
         json_path = Path(handle.name)
     try:
-        result = launch.probe([str(tool), "--asset-types", "--json", str(json_path)],
+        result = launch.probe([str(tool), "types", "--json", str(json_path)],
                               text=True, capture_output=True, env=_engine_tool_environment())
         if result.returncode != 0:
-            raise SystemExit(f"[package] ya-deps --asset-types failed with exit {result.returncode}: "
+            raise SystemExit(f"[package] ya-asset types failed with exit {result.returncode}: "
                              f"{(result.stderr or '').strip()[:400]}")
         try:
             document = json.loads(json_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as error:
-            raise SystemExit(f"[package] ya-deps --asset-types wrote an invalid table: {error}") from error
+            raise SystemExit(f"[package] ya-asset types wrote an invalid table: {error}") from error
         try:
             return _asset_type_policy_document(document)
         except ValueError as error:
-            raise SystemExit(f"[package] ya-deps --asset-types schema error: {error}") from error
+            raise SystemExit(f"[package] ya-asset types schema error: {error}") from error
     finally:
         json_path.unlink(missing_ok=True)
 
@@ -627,7 +627,7 @@ def _derived_references(paths: set[str]) -> list[str]:
 
 
 def _validate_graph_document(document: object) -> dict:
-    """Strictly read the ya-deps schema 2 closure document before trusting a path."""
+    """Strictly read the ya-asset deps schema 2 closure document before trusting a path."""
     if not isinstance(document, dict) or document.get("schema") not in (1, 2):
         raise ValueError("missing schema 1/2")
     if document.get("schema") == 1:
@@ -681,19 +681,19 @@ _LAST_DEPENDENCY_GRAPH: dict | None = None
 
 
 def _dependency_graph(project: ProjectDescriptor) -> dict:
-    """Run the engine's ya-deps closure for this project. No tree fallback exists."""
+    """Run the engine's ya-asset deps closure for this project. No tree fallback exists."""
     global _LAST_DEPENDENCY_GRAPH
     import tempfile
 
     tool = dependency_graph_tool()
     if tool is None:
-        raise SystemExit("[package] ya-deps is not built; refusing to copy a package without a dependency graph\n"
-                         "[package]   build it with: uv run --python 3.12 python Script/agent/ya_build.py ya-deps")
+        raise SystemExit("[package] ya-asset is not built; refusing to copy a package without a dependency graph\n"
+                         "[package]   build it with: ./ya b ya-asset")
 
     with tempfile.NamedTemporaryFile("r", suffix=".json", delete=False) as handle:
         json_path = Path(handle.name)
     try:
-        command = [str(tool), "--project", str(project.source_path),
+        command = [str(tool), "deps", "--project", str(project.source_path),
                    "--engine-root", str(WORKSPACE_ROOT / "Engine"),
                    "--workspace-root", str(WORKSPACE_ROOT),
                    "--json", str(json_path)]
@@ -706,12 +706,12 @@ def _dependency_graph(project: ProjectDescriptor) -> dict:
         except (OSError, json.JSONDecodeError) as error:
             detail = (result.stderr or "").strip()[:400]
             if result.returncode != 0:
-                raise SystemExit(f"[package] ya-deps failed with exit {result.returncode}: {detail}") from error
-            raise SystemExit(f"[package] ya-deps wrote no valid dependency graph: {error}") from error
+                raise SystemExit(f"[package] ya-asset deps failed with exit {result.returncode}: {detail}") from error
+            raise SystemExit(f"[package] ya-asset deps wrote no valid dependency graph: {error}") from error
         try:
             graph = _validate_graph_document(graph)
         except ValueError as error:
-            raise SystemExit(f"[package] ya-deps graph schema error: {error}") from error
+            raise SystemExit(f"[package] ya-asset deps graph schema error: {error}") from error
         if graph.get("schema") == 1:
             if graph["diagnostics"]:
                 listed = "\n  ".join(graph["diagnostics"][:20])
@@ -721,7 +721,7 @@ def _dependency_graph(project: ProjectDescriptor) -> dict:
                 raise SystemExit(f"[package] dependency graph has missing files:\n  {listed}")
             if result.returncode != 0:
                 detail = (result.stderr or "").strip()[:400]
-                raise SystemExit(f"[package] ya-deps failed with exit {result.returncode}: {detail}")
+                raise SystemExit(f"[package] ya-asset deps failed with exit {result.returncode}: {detail}")
             graph["_project"] = project
             _LAST_DEPENDENCY_GRAPH = graph
             print(f"[package] dependency graph: {len(graph['closure'])} asset(s) in the closure")
@@ -736,7 +736,7 @@ def _dependency_graph(project: ProjectDescriptor) -> dict:
             raise SystemExit(f"[package] dependency graph has missing files:\n  {listed}")
         if result.returncode != 0:
             detail = (result.stderr or "").strip()[:400]
-            raise SystemExit(f"[package] ya-deps failed with exit {result.returncode}: {detail}")
+            raise SystemExit(f"[package] ya-asset deps failed with exit {result.returncode}: {detail}")
         warnings = [entry for entry in graph["diagnostics"] if entry.get("severity") == "warning"]
         if warnings:
             print(f"[package] dependency graph: {len(warnings)} warning diagnostic(s)")

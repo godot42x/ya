@@ -1,6 +1,7 @@
 #include "Resource/Core/Meta/AssetRegistry.h"
 
 
+#include "Core/System/Path.h"
 #include "Core/System/VirtualFileSystem.h"
 
 #include "Resource/Core/Meta/AssetMeta.h"
@@ -22,6 +23,35 @@ namespace ya
 
 namespace
 {
+
+// Returns true when any segment below root is not a cross-platform safe name.
+bool pathHasPortableIssue(const std::filesystem::path& path, const std::filesystem::path& root)
+{
+    const std::filesystem::path relative = path.lexically_relative(root);
+    if (relative.empty()) {
+        return false;
+    }
+    for (const std::filesystem::path& part : relative) {
+        const std::string segment = part.generic_string();
+        if (!segment.empty() && !isPortablePathSegment(segment)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool absolutePathHasPortableIssue(const std::string& path)
+{
+    const std::filesystem::path value(path);
+    const std::filesystem::path relative = value.lexically_relative(value.root_path());
+    for (const std::filesystem::path& part : relative) {
+        const std::string segment = part.generic_string();
+        if (!segment.empty() && !isPortablePathSegment(segment)) {
+            return true;
+        }
+    }
+    return false;
+}
 
 // Component-wise containment, so `/a/b` contains `/a/b/c` but not `/a/bc`. The
 // registry keeps this only for its scan-root fallback: the mount rule itself is
@@ -228,6 +258,12 @@ bool AssetRegistry::scanRoots(const std::vector<std::string>& roots)
             }
             const std::string sidecarPath = it->path().string();
             const std::string normalized   = it->path().lexically_normal().generic_string();
+            if (pathHasPortableIssue(it->path(), root)) {
+                addDiagnostic(EAssetDiagnosticCode::InvalidAssetPath,
+                              "asset path contains a Windows-invalid character: " + normalized, AssetId{},
+                              sidecarPath);
+                continue;
+            }
             if (normalized.find("/.ya-meta/") != std::string::npos) {
                 continue;
             }
@@ -339,6 +375,12 @@ bool AssetRegistry::scanProject(const ::VirtualFileSystem& vfs)
         }
         const fs::path relative = fs::relative(it->path(), externalRoot, ec);
         if (ec || relative.empty()) {
+            continue;
+        }
+        if (pathHasPortableIssue(it->path(), externalRoot)) {
+            addDiagnostic(EAssetDiagnosticCode::InvalidAssetPath,
+                          "external sidecar path contains a Windows-invalid character: " + relative.generic_string(),
+                          AssetId{}, sidecarPath);
             continue;
         }
         auto component = relative.begin();
@@ -514,6 +556,10 @@ std::optional<std::string> AssetRegistry::externalMetaPathFor(const std::string&
 
 bool AssetRegistry::ensureSidecarFor(const std::string& sourcePath, std::string& error)
 {
+    if (absolutePathHasPortableIssue(sourcePath)) {
+        error = "source path contains a Windows-invalid character: '" + sourcePath + "'";
+        return false;
+    }
     const std::string key = normalizeAssetPathKey(sourcePath);
     if (findByPath(key) != nullptr) {
         return true; // already registered

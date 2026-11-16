@@ -71,4 +71,13 @@ struct FPaths
 YA_CORE_API std::string engineContentSpelling(std::string_view relative);
 YA_CORE_API std::string projectContentSpelling(std::string_view relative);
 
+/// One path segment (filename or directory name) that is safe on every target
+/// filesystem. Rejects the Windows-invalid set even on POSIX, because the same
+/// repository is opened on Windows and a silently-created 'a:b' file there
+/// cannot be checked out. Empty segments are accepted here; callers skip them.
+[[nodiscard]] YA_CORE_API bool isPortablePathSegment(std::string_view segment);
+/// A mount name is a portable identifier: ASCII letter first, then ASCII
+/// letters/digits/underscore/hyphen only.
+[[nodiscard]] YA_CORE_API bool isPortableMountName(std::string_view name);
+
 } // namespace ya

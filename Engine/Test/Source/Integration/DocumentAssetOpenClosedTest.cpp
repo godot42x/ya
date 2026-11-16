@@ -157,11 +157,11 @@ TEST_F(DocumentAssetOpenClosedTest, RegisteredRefSharesASlotAndRejectsABadDocume
     std::filesystem::create_directories(dir);
     vfs->unmount("YaToyTest");
     vfs->mount("YaToyTest", dir);
-    vfs->saveToFile("YaToyTest:bad.toy.json", "nope");
+    vfs->saveToFile("YaToyTest://bad.toy.json", "nope");
 
-    ToyDocumentRef first("YaToyTest:bad.toy.json");
+    ToyDocumentRef first("YaToyTest://bad.toy.json");
     EXPECT_TRUE(test::writesIdentity(first));
-    ToyDocumentRef second("YaToyTest:bad.toy.json");
+    ToyDocumentRef second("YaToyTest://bad.toy.json");
     ASSERT_NE(first._handle, nullptr);
     EXPECT_EQ(first._handle, second._handle);
     EXPECT_EQ(first.getResolveState(), EAssetResolveState::Failed);

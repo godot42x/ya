@@ -15,16 +15,16 @@ from ya_tools.package import bundle  # noqa: E402  (after sys.path: a script, no
 
 
 def dependency_graph_tool():
-    """The ya-deps binary this checkout has built, or None.
+    """The ya-asset binary this checkout has built, or None.
 
     Two cases below judge what pruning does WITH the engine's dependency graph. Without the
     tool the graph cannot be produced at all, and the module used to report that as two hard
     errors -- red for the wrong reason, on a checkout that simply had not built the tool.
     """
-    return next((path for path in sorted(bundle.WORKSPACE_ROOT.glob("build/*/*/*/ya-deps")) if path.is_file()), None)
+    return next((path for path in sorted(bundle.WORKSPACE_ROOT.glob("build/*/*/*/ya-asset")) if path.is_file()), None)
 
 
-GRAPH_REQUIRED = "ya-deps is not built (uv run --python 3.12 python Script/agent/ya_build.py ya-deps)"
+GRAPH_REQUIRED = "ya-asset is not built (./ya b ya-asset)"
 
 
 class WebPackageTests(unittest.TestCase):
@@ -177,11 +177,11 @@ class WebPackageTests(unittest.TestCase):
         with mock.patch.object(bundle, "dependency_graph_tool", return_value=None):
             with self.assertRaises(SystemExit) as raised:
                 bundle._dependency_closure_paths(project)
-        self.assertIn("ya-deps is not built", str(raised.exception))
+        self.assertIn("ya-asset is not built", str(raised.exception))
         with mock.patch.object(bundle, "dependency_graph_tool", return_value=None):
             with self.assertRaises(SystemExit) as raised:
                 bundle._packing_policy()
-        self.assertIn("ya-deps is not built", str(raised.exception))
+        self.assertIn("ya-asset is not built", str(raised.exception))
 
 
 class DependencyGraphPreflightTests(unittest.TestCase):
@@ -213,7 +213,7 @@ class DependencyGraphPreflightTests(unittest.TestCase):
         return run
 
     def _closure(self, payload, returncode=0, stderr=""):
-        with mock.patch.object(bundle, "dependency_graph_tool", return_value=Path("/tmp/ya-deps-test")):
+        with mock.patch.object(bundle, "dependency_graph_tool", return_value=Path("/tmp/ya-asset-test")):
             with mock.patch.object(bundle, "_engine_tool_environment", return_value={}):
                 with mock.patch.object(bundle.launch, "probe", side_effect=self._probe(payload, returncode, stderr)):
                     return bundle._dependency_closure_paths(self._project())
@@ -246,7 +246,7 @@ class DependencyGraphPreflightTests(unittest.TestCase):
     def test_missing_entry_fails_even_for_a_declared_runtime_write(self):
         project = self._project()
         project.runtime_writes = ("Content/Textures/digits.png",)
-        with mock.patch.object(bundle, "dependency_graph_tool", return_value=Path("/tmp/ya-deps-test")):
+        with mock.patch.object(bundle, "dependency_graph_tool", return_value=Path("/tmp/ya-asset-test")):
             with mock.patch.object(bundle, "_engine_tool_environment", return_value={}):
                 with mock.patch.object(bundle.launch, "probe", side_effect=self._probe(
                         self._payload(missing=["Content/Scenes/Camp.scene.json -> Content/Textures/digits.png"]))):

@@ -4,6 +4,8 @@
 #include "Core/Common/Sha256.h"
 #include "Core/Log.h"
 #include "Core/Os/File.h"
+#include "Core/System/Path.h"
+#include "Core/System/VirtualFileSystem.h"
 
 #include <algorithm>
 #include <atomic>
@@ -83,6 +85,14 @@ DerivedCache::DerivedCache(fs::path root)
 
 fs::path DerivedCache::defaultRoot()
 {
+    if (const VirtualFileSystem* vfs = VirtualFileSystem::get(); vfs != nullptr) {
+        if (const FMountPoint* engine = vfs->getMountPoint(kEngineMountName); engine != nullptr) {
+            const fs::path workspace = engine->root.parent_path();
+            if (!workspace.empty()) {
+                return workspace / "Derived";
+            }
+        }
+    }
     return fs::current_path() / "Derived";
 }
 

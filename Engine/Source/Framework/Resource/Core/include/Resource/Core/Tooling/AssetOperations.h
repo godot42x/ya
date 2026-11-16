@@ -119,6 +119,64 @@ struct FAssetImportReport
     std::vector<FAssetFinding> findings;
 };
 
+// The packer's offline graph: roots are authoring facts, assets/files are the
+// exact closure, and diagnostics explain why a uuid or path is not provable.
+struct FAssetDepsRoot
+{
+    std::string path;        // asset node path, empty for an asset root
+    std::string sourcePath;  // absolute file path
+    std::string workspacePath;
+};
+
+struct FAssetDepsAsset
+{
+    std::string uuid;
+    std::string kind;
+    std::string format;       // source-v1 | native-v1
+    std::string sourcePath;
+    std::string canonicalSpelling;
+    std::string workspacePath;
+};
+
+struct FAssetDepsFile
+{
+    std::string path;
+    std::string sourcePath;
+    std::string workspacePath;
+};
+
+struct FAssetDepsReport
+{
+    std::string                  projectRoot;
+    std::string                  engineRoot;
+    std::string                  contentRoot;
+    std::size_t                  rootCount = 0;
+    std::vector<FAssetDepsRoot>  roots;
+    std::vector<FAssetDepsAsset> assets;
+    std::vector<FAssetDepsFile>  files;
+    std::vector<std::string>     missing;
+    std::vector<FAssetFinding>   diagnostics;
+
+    [[nodiscard]] bool hasErrors() const;
+};
+
+struct FAssetTypePackingSuffix
+{
+    std::string suffix;
+    std::string packing; // shippable | needs_producer
+};
+
+struct FAssetTypePacking
+{
+    std::string                              name;
+    std::vector<FAssetTypePackingSuffix>     suffixes;
+};
+
+struct FAssetTypeReport
+{
+    std::vector<FAssetTypePacking> types;
+};
+
 class YA_RESOURCE_CORE_API AssetOperations
 {
   public:
@@ -138,6 +196,13 @@ class YA_RESOURCE_CORE_API AssetOperations
     std::string engineRoot;
     /// Workspace Derived/ root; empty means DerivedCache::defaultRoot().
     std::string derivedRoot;
+    /// Checkout root used to express closure paths relative to the workspace;
+    /// empty uses the current directory.
+    std::string workspaceRoot;
+    /// Project descriptor default scene, relative to the project/content root.
+    std::string defaultScene;
+    /// Additional explicit closure roots, spelled like a CLI --root value.
+    std::vector<std::string> extraRoots;
     };
 
     explicit AssetOperations(FOptions options);
@@ -167,6 +232,14 @@ class YA_RESOURCE_CORE_API AssetOperations
     /// Import every registered importable source asset under this content root.
     /// Assets with no importer (models before P7) are skipped, not failures.
     [[nodiscard]] FAssetImportReport importAll(bool bForce);
+
+    /// Deterministic packer closure: project roots, AssetIndex::closureOf, missing
+    /// files and diagnostics. The caller only serializes this report.
+    [[nodiscard]] FAssetDepsReport dependencies();
+
+    /// Registered type/suffix packing policy: shippable source/native-v1 versus
+    /// NeedsProducer model sources.
+    [[nodiscard]] FAssetTypeReport assetTypes();
 
     /// "asset:<uuid>" / "path:<spelling>": the node key as text.
     [[nodiscard]] static std::string describeNodeKey(const AssetNodeKey& node);

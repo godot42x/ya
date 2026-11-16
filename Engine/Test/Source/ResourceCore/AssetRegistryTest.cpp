@@ -447,6 +447,24 @@ TEST(AssetRegistryTest, ExternalSidecarWithoutSourceIsAnError)
     fs::remove_all(project.root);
 }
 
+TEST(AssetRegistryTest, InvalidWindowsPathSegmentsAreErrorsAndCannotGetASidecar)
+{
+    const fs::path root = makeTempRoot();
+    const fs::path badSource = root / "Content" / "bad:name.tex";
+    writeText(badSource, "x");
+
+    AssetRegistry registry;
+    ASSERT_TRUE(registry.scanRoots({root.string()}));
+    EXPECT_TRUE(hasCode(registry, EAssetDiagnosticCode::InvalidAssetPath));
+    EXPECT_EQ(registry.recordCount(), 0u);
+
+    std::string error;
+    EXPECT_FALSE(registry.ensureSidecarFor(badSource.string(), error));
+    EXPECT_NE(error.find("Windows-invalid"), std::string::npos) << error;
+
+    fs::remove_all(root);
+}
+
 TEST(AssetRegistryTest, RuntimeResolverUsesSharedProjectScanForExternalMeta)
 {
     const ExternalProject project = makeExternalProject();

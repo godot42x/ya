@@ -54,7 +54,7 @@ def command_table() -> tuple[Command, ...]:
     )
 
 
-ASSET_VERBS = ("where", "check", "mv", "rm", "import")
+ASSET_VERBS = ("where", "check", "mv", "rm", "import", "deps", "types")
 
 # The roots `./ya asset check` walks with no explicit --content-root: every project the
 # engine ships with, plus the engine content a project may declare into. This list is
@@ -82,6 +82,14 @@ def asset_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--all", action="store_true", help="import: import every registered source under the root.")
     parser.add_argument("--derived-root", dest="derived_root", metavar="DIR", default=None,
                         help="Derived cache root (defaults to the workspace Derived/).")
+    parser.add_argument("--root", dest="roots", action="append", default=[],
+                        help="deps: extra closure root (repeatable).")
+    parser.add_argument("--project-root", dest="project_root", metavar="DIR", default=None,
+                        help="deps: project root; its Content/ is the content root.")
+    parser.add_argument("--workspace-root", dest="workspace_root", metavar="DIR", default=None,
+                        help="deps: checkout root used for workspacePath.")
+    parser.add_argument("--json", dest="json_path", metavar="FILE", default=None,
+                        help="deps/types: write JSON here instead of stdout.")
     parser.add_argument("--build-arg", action="append", default=[], help="Extra argument forwarded to `xmake b`.")
 
 
@@ -114,10 +122,18 @@ def asset(args: argparse.Namespace) -> None:
     common = ["--engine-root", args.engine_root or _asset_engine_root()]
     if args.derived_root:
         common += ["--derived-root", args.derived_root]
-    if args.asset_command != "check" or args.content_root or args.project:
+    if args.workspace_root:
+        common += ["--workspace-root", args.workspace_root]
+    if args.json_path:
+        common += ["--json", args.json_path]
+    if args.asset_command == "types":
+        raise SystemExit(_asset_invoke(["types", *common]))
+    if args.asset_command != "check" or args.content_root or args.project or args.project_root:
         command = [args.asset_command, *args.operands]
         if args.project:
             command += ["--project", args.project]
+        elif args.project_root:
+            command += ["--project-root", args.project_root]
         elif args.content_root:
             command += ["--content-root", args.content_root]
         elif not (args.asset_command == "import" and args.all):
@@ -132,6 +148,9 @@ def asset(args: argparse.Namespace) -> None:
                 command += ["--all"]
             if args.force:
                 command += ["--force"]
+        if args.asset_command == "deps":
+            for root in args.roots:
+                command += ["--root", root]
         raise SystemExit(_asset_invoke([*command, *common]))
 
     failed = 0
@@ -484,8 +503,6 @@ def package(args: argparse.Namespace) -> None:
             return
         apply_build_flags(args)
         package_targets = xmake.build_targets_for(project, args.editor)
-        if "ya-deps" not in package_targets:
-            package_targets.append("ya-deps")
         if "ya-asset" not in package_targets:
             package_targets.append("ya-asset")
         xmake.build_targets(package_targets, args.build_arg)

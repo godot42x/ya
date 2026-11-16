@@ -17,7 +17,7 @@
 本线从 main 的干净基线（0ce3c4350）从零实施，不与任何历史分支、旧计划或旧工作区混用。
 
 - 主线现有、直接复用：Core 的 64 位实体 UUID（Core/UUID）、VFS（Core/System/VirtualFileSystem）、OsProcessLock；Resource 的 AssetManager、AssetTypeRegistry、AssetSlot、路径加槽位的 AssetRef/DocumentAssetRef、简单 type+properties 侧车 AssetMeta；Render3D 的 PBR/Phong/Unlit/Simple 材质组件与 MaterialFactory；Script/ya_tools/package/bundle.py 只打构建产物、不按资产闭包。
-- 主线尚缺、由本线新增：128 位 AssetId、Core 严格 JSON 解析、Core 文件原子替换、owner-schema 侧车、AssetRegistry、UUID 引用、Derived、导入器与产物解码器、AssetDeps 闭包、ya asset 命令、预制体与实例、glTF 导入、MeshRenderer / SkinnedMeshRenderer / Animator。
+- 主线尚缺、由本线新增：128 位 AssetId、Core 严格 JSON 解析、Core 文件原子替换、owner-schema 侧车、AssetRegistry、UUID 引用、Derived、导入器与产物解码器、`AssetOperations` 闭包、ya asset 命令、预制体与实例、glTF 导入、MeshRenderer / SkinnedMeshRenderer / Animator。
 - Core/UUID 保留给实体 id，不与 128 位资产身份混用。
 - 实施在独立 worktree 进行，构建只走 Script/agent/ya_build.py。
 
@@ -43,6 +43,7 @@
 | P1.8 | 外部挂载元数据 `Project://.ya-meta/` | 不在 `Content/` 内的外部/只读资产经 `.ya-meta/<Mount>/` 获得身份与覆盖 |
 | P2 | 包清单与按 UUID 闭包 | 2DRpgPrototype、GreedySnake 的原生包脱离仓库独立运行 |
 | P3 | 导入框架、Derived 与纹理产物 | 删掉 Derived 后 import 全量重建；P2 的包改用产物后仍可运行 |
+| P3.5 | 命令与路径收口 | `ya-deps` 并入 `ya-asset deps/types`；跨平台非法路径段在构造、解析、侧车与扫描处一致拒绝 |
 | P4 | 材质资产与 MeshRenderer | HelloMaterial 基础几何体在 Vulkan 下截图与改写前一致 |
 | P5 | 预制体与实例 | 用户自建预制体放进场景、覆盖、保存重开一致，并能打包 |
 | P6 | glTF 导入 | 两个共享纹理的 glTF 模型以预制体放进场景，打包运行 |
@@ -50,9 +51,9 @@
 | P8 | 编辑器闭环 | 五个闭环场景都能在编辑器里完成 |
 | P9 | 平台矩阵与替换 main | 当前激活的 Vulkan 平台格全部通过后替换 main（GL/WebGL2 另起从 `oldmain` pick 专项） |
 
-P1 到 P7 严格串行。P8 在 P6 完成后可以与 P7 并行：P8 只写 GameEditor，P7 不写 GameEditor。P9 最后做。
+P1 到 P7 严格串行（P3.5 紧随 P3）。P8 在 P6 完成后可以与 P7 并行：P8 只写 GameEditor，P7 不写 GameEditor。P9 最后做。
 
-执行顺序：P1（含第 5 步 `mv`/`rm` 收口，P1.5/P1.6 已先行完成）→ P1.8（`Project://.ya-meta/` 外部资产元数据）→ P2 → P3 → P4 → P5 → P6 → P7（P8 在 P6 后可与 P7 并行）→ P9。GL / WebGL2 当前不在构建目标内，本线只做 Vulkan 下的架构重构与验收，后续再从 `oldmain` 分支批判性整理 pick。
+执行顺序：P1（含第 5 步 `mv`/`rm` 收口，P1.5/P1.6 已先行完成）→ P1.8（`Project://.ya-meta/` 外部资产元数据）→ P2 → P3 → P3.5 → P4 → P5 → P6 → P7（P8 在 P6 后可与 P7 并行）→ P9。GL / WebGL2 当前不在构建目标内，本线只做 Vulkan 下的架构重构与验收，后续再从 `oldmain` 分支批判性整理 pick。
 
 ## 5. 任务卡
 
@@ -105,7 +106,7 @@ P1 边界说明：`Engine://Content/` 自有资产使用源旁侧车共享权威
 
 ### P2 包清单与按 UUID 闭包
 
-- 新增 AssetDeps：输出每个资产的 uuid、kind、当前文件。bundle.py 从根集合按契约 §6.5 求闭包，每个资产的文件按内容 SHA-256 命名放进 Assets/<前两位>/，写 Assets/manifest.json（契约 §4.9）。非资产文件（shader、字体、被 `require` 的 Lua 库）照旧按路径复制；`LuaScript` 资产走闭包（[D7](decisions/D7-script-assets-and-sidecars.md)）。
+- 新增 `AssetOperations::dependencies`（命令 `ya-asset deps`）：输出每个资产的 uuid、kind、当前文件。bundle.py 从根集合按契约 §6.5 求闭包，每个资产的文件按内容 SHA-256 命名放进 Assets/<前两位>/，写 Assets/manifest.json（契约 §4.9）。非资产文件（shader、字体、被 `require` 的 Lua 库）照旧按路径复制；`LuaScript` 资产走闭包（[D7](decisions/D7-script-assets-and-sidecars.md)）。
 - 打包运行时：AssetRegistry 从 manifest 构建，不扫描；按路径查找（defaultScene、scene.load）走 manifest 的 path 字段。
 - 闭包里出现 manifest 还表达不了的资产（P7 前的模型源文件）时，打包失败并写出文件名，与现状一致。
 - 测试：打包模式下请求包外路径会失败并记录；manifest 每个 uuid 都有文件且内容摘要一致。
@@ -122,6 +123,15 @@ P1 边界说明：`Engine://Content/` 自有资产使用源旁侧车共享权威
 - 测试：buildKey 随任一输入、设置或版本常量变化；generation 写一半失败时 current.json 不变；两个进程同时导入同一资产时串行执行。
 
 验收：删除 Derived 后跑两次 ./ya asset import --all，第二次报告 0 个导入；两次之间 Derived 字节一致；P2 的两个项目重新打包，冒烟仍通过。
+
+### P3.5 命令与路径收口
+
+- 删除 `Engine/Programs/AssetDeps`（target `ya-deps`），把闭包求解与 `--asset-types` 打包策略移入 Resource/Core 的 `AssetOperations`（`dependencies` / `assetTypes`）；`Engine/Programs/AssetInspect` 暴露 `ya-asset deps ...` 与 `ya-asset types ...`，`./ya asset deps|types` 透传，`bundle.py` / `test_package.py` / `Script/ya_cli/commands.py` 与 `Programs.xmake.lua` 同步改为 `ya-asset`。
+- `DerivedCache::defaultRoot()` 优先取 VFS `Engine` 挂载根的父目录下的 `Derived`，仅在没有 Engine 挂载时回退当前目录。
+- 跨平台路径字符：`FPath.mount` 非空 ASCII 字母开头，其余仅 `[A-Za-z0-9_-]`；每个非空 `FPath.relative` 段拒绝 `: * ? " < > |`、`0x00–0x1F` 与尾随空格/`.`；构造抛 `std::invalid_argument`，`parse` 返回 `EPathIssue::Malformed`。`ensureSidecarFor` / `AssetOperations::move` 同样拒绝，`AssetRegistry` 扫描已有非法段时出 `InvalidAssetPath` 错误诊断。
+- 清理旧单冒号用法：集成脚本与 `DocumentAssetOpenClosedTest` 改为 `Mount://...`；`VirtualFileSystemMountsTest` 的负例保留。
+
+验收：`PathTest` 覆盖 `a:b.png`、`Engine://foo:bar.png`、`*?"<>|`、控制字符与尾随空格/点；`AssetRegistryTest` / `AssetOperationsTest` 验证 `:` 文件名出错误；`DocumentAssetOpenClosedTest` 不再生成 `YaToyTest:*`；构建目录无 `ya-deps`；`./ya b ya-asset ya-runtime ya-game-editor ya-testing`；`bundle.py --self-test`、`test_package.py`、2D/Greedy/Hello 冒烟、五根 `./ya asset check`、docs lint 全通过。
 
 ### P4 材质资产与 MeshRenderer
 

@@ -26,7 +26,8 @@ enum class EAssetDiagnosticCode
     SidecarWithoutSource, // sidecar exists but its source file is gone
     UpstreamChanged,      // external override's basedOn no longer matches the upstream sidecar
     ConflictingExternalUuid, // external override names a different uuid than its upstream sidecar
-    InvalidNativeDocument // native document head unreadable, wrong type/version, or missing uuid
+    InvalidNativeDocument, // native document head unreadable, wrong type/version, or missing uuid
+    InvalidAssetPath       // path segment is not portable (":", "*", "?", quotes, trailing space/dot, ...)
 };
 
 struct AssetDiagnostic

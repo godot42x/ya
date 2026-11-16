@@ -29,7 +29,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from ya_tools.control import RpcClient  # noqa: E402
 
-PROBE_TEXTURE = "Engine:Content/TestTextures/sprite2d_probe_64.png"
+PROBE_TEXTURE = "Engine://Content/TestTextures/sprite2d_probe_64.png"
 
 
 def probe_pixels(path: str, half: str = "all") -> int:

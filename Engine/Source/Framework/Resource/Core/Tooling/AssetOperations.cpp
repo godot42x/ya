@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <optional>
+#include <set>
 #include <system_error>
 
 namespace ya
@@ -116,6 +117,9 @@ const char* nameOf(EAssetDiagnosticCode code)
         }
         case EAssetDiagnosticCode::InvalidNativeDocument: {
             return "InvalidNativeDocument";
+        }
+        case EAssetDiagnosticCode::InvalidAssetPath: {
+            return "InvalidAssetPath";
         }
     }
     return "Unknown";
@@ -933,6 +937,228 @@ FAssetImportReport AssetOperations::importAsset(const std::string& spelling, boo
         report.failed = 1;
         report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "ImportFailed", spelling, {},
                                               result.error.empty() ? "import failed" : result.error));
+    }
+    return report;
+}
+
+bool FAssetDepsReport::hasErrors() const
+{
+    if (!missing.empty()) {
+        return true;
+    }
+    for (const FAssetFinding& finding : diagnostics) {
+        if (finding.severity == EAssetFindingSeverity::Error) {
+            return true;
+        }
+    }
+    return false;
+}
+
+FAssetDepsReport AssetOperations::dependencies()
+{
+    FAssetDepsReport report;
+    report.contentRoot = _options.contentRoot;
+    report.projectRoot = _options.projectRoot;
+    report.engineRoot  = _options.engineRoot;
+
+    FMounts mounts = mountContent(_options);
+    if (mounts.roots.empty()) {
+        report.diagnostics.push_back(makeFinding(EAssetFindingSeverity::Error, "ContentRootMissing",
+                                                 _options.contentRoot, {}, "content root is not a readable directory"));
+        return report;
+    }
+    report.contentRoot = mounts.projectRoot;
+    if (!_options.projectRoot.empty() || !mounts.projectRoot.empty()) {
+        std::error_code rootError;
+        report.projectRoot = fs::absolute(_options.projectRoot.empty() ? mounts.projectRoot : _options.projectRoot, rootError)
+                                .lexically_normal()
+                                .string();
+    }
+    if (const FMountPoint* engine = mounts.vfs.getMountPoint(kEngineMountName); engine != nullptr) {
+        report.engineRoot = engine->root.string();
+    }
+
+    for (const std::string& extra : _options.extraRoots) {
+        fs::path path = extra;
+        if (extra.find("://") != std::string::npos) {
+            path = mounts.vfs.translatePath(extra);
+        }
+        else if (!path.is_absolute()) {
+            path = fs::path(_options.projectRoot.empty() ? _options.contentRoot : _options.projectRoot) / path;
+        }
+        if (!path.empty()) {
+            std::error_code ec;
+            const fs::path absolute = fs::absolute(path, ec).lexically_normal();
+            if (!ec && fs::is_directory(absolute, ec) && !ec) {
+                mounts.roots.push_back(absolute.string());
+            }
+        }
+    }
+
+    AssetRegistry registry;
+    registry.setMountTable(&mounts.vfs);
+    if (!registry.scanProject(mounts.vfs)) {
+        report.diagnostics.push_back(makeFinding(EAssetFindingSeverity::Error, "ContentRootMissing",
+                                                 _options.contentRoot, {}, "content root could not be scanned"));
+        return report;
+    }
+
+    AssetIndex index;
+    std::vector<std::string> documentOwners;
+    std::error_code walkError;
+    for (fs::recursive_directory_iterator it(fs::path(_options.contentRoot),
+                                             fs::directory_options::skip_permission_denied, walkError),
+         end;
+         !walkError && it != end; it.increment(walkError)) {
+        std::error_code entryError;
+        if (!it->is_regular_file(entryError) || entryError) continue;
+        if (hasAssetDependencyProducer(it->path().filename().string())) {
+            documentOwners.push_back(it->path().lexically_normal().string());
+        }
+    }
+    const AssetDependencyReport dependencyReport =
+        scanRegisteredAssetDependencies(registry, index, documentOwners);
+
+    auto appendDiagnostic = [&report](EAssetFindingSeverity severity, std::string code, std::string owner,
+                                      std::string origin, std::string message) {
+        report.diagnostics.push_back(FAssetFinding{severity, std::move(code), std::move(owner),
+                                                   std::move(origin), std::move(message)});
+    };
+    for (const AssetDiagnostic& diagnostic : registry.diagnostics()) {
+        appendDiagnostic(severityOf(diagnostic.code), nameOf(diagnostic.code), diagnostic.path, {},
+                         diagnostic.message);
+    }
+    for (const AssetDependencyDiagnostic& diagnostic : dependencyReport.diagnostics) {
+        appendDiagnostic(severityOf(diagnostic.code), "DependencyDiagnostic", diagnostic.ownerPath,
+                         diagnostic.origin, diagnostic.message);
+    }
+
+    const fs::path workspaceRoot = _options.workspaceRoot.empty()
+                                       ? fs::current_path().lexically_normal()
+                                       : fs::absolute(_options.workspaceRoot).lexically_normal();
+    auto workspacePath = [&workspaceRoot](const fs::path& path) {
+        std::error_code ec;
+        const fs::path relative = fs::relative(path, workspaceRoot, ec);
+        if (ec || relative.empty() || relative.begin()->string() == "..") {
+            return path.generic_string();
+        }
+        return relative.generic_string();
+    };
+
+    auto rootNode = [&registry](const fs::path& path) -> std::optional<AssetNodeKey> {
+        const std::string normalized = path.lexically_normal().string();
+        if (const auto id = registry.uuidForPath(normalized)) {
+            return AssetNodeKey::ofAsset(*id);
+        }
+        const std::string spelling = registry.canonicalSpellingForPath(normalized);
+        if (spelling.empty()) {
+            return std::nullopt;
+        }
+        return AssetNodeKey::ofPath(spelling);
+    };
+
+    std::set<std::string>         rootSeen;
+    std::vector<AssetNodeKey>     rootNodes;
+    auto addRoot = [&](const fs::path& path) {
+        const fs::path normalized = path.lexically_normal();
+        if (!rootSeen.insert(normalized.string()).second) return;
+        const std::optional<AssetNodeKey> node = rootNode(normalized);
+        if (!node.has_value()) return;
+        rootNodes.push_back(*node);
+        report.roots.push_back(FAssetDepsRoot{
+            node->isAsset() ? std::string{} : node->path(),
+            normalized.string(),
+            workspacePath(normalized),
+        });
+    };
+
+    if (!_options.defaultScene.empty()) {
+        fs::path scene = _options.defaultScene;
+        if (_options.defaultScene.find("://") != std::string::npos) {
+            scene = mounts.vfs.translatePath(_options.defaultScene);
+        }
+        else if (!scene.is_absolute()) {
+            scene = fs::path(_options.projectRoot.empty() ? _options.contentRoot : _options.projectRoot) / scene;
+        }
+        addRoot(scene);
+    }
+
+    std::error_code sceneError;
+    for (fs::recursive_directory_iterator it(fs::path(_options.contentRoot),
+                                             fs::directory_options::skip_permission_denied, sceneError),
+         end;
+         !sceneError && it != end; it.increment(sceneError)) {
+        std::error_code entryError;
+        if (!it->is_regular_file(entryError) || entryError) continue;
+        const std::string relative = it->path().lexically_relative(_options.contentRoot).generic_string();
+        const bool scriptRoot = relative.starts_with("Scripts/") || relative.starts_with("UI/");
+        if (it->path().filename().string().ends_with(".scene.json") ||
+            (scriptRoot && it->path().filename().string().ends_with(".lua"))) {
+            addRoot(it->path());
+        }
+    }
+    for (const std::string& extra : _options.extraRoots) {
+        fs::path path = extra;
+        if (extra.find("://") != std::string::npos) {
+            path = mounts.vfs.translatePath(extra);
+        }
+        else if (!path.is_absolute()) {
+            path = fs::path(_options.projectRoot.empty() ? _options.contentRoot : _options.projectRoot) / path;
+        }
+        if (!path.empty()) addRoot(path);
+    }
+
+    const std::vector<AssetNodeKey> closure = index.closureOf(rootNodes);
+    std::set<AssetNodeKey> emitted;
+    for (const AssetNodeKey& node : closure) {
+        if (!emitted.insert(node).second) continue;
+        if (node.isAsset()) {
+            const AssetRecord* record = registry.findByUuid(node.assetId());
+            if (record == nullptr) {
+                report.missing.push_back("asset:" + node.assetId().toString());
+                continue;
+            }
+            const std::string canonical = registry.canonicalSpellingForPath(record->sourcePath);
+            std::error_code ec;
+            const bool exists = !record->sourcePath.empty() && fs::is_regular_file(record->sourcePath, ec);
+            if (!exists) {
+                report.missing.push_back(record->sourcePath.empty() ? canonical : record->sourcePath);
+            }
+            report.assets.push_back(FAssetDepsAsset{
+                record->uuid.toString(),
+                record->type,
+                record->hasSidecar ? "source-v1" : "native-v1",
+                record->sourcePath,
+                canonical,
+                workspacePath(record->sourcePath),
+            });
+        }
+        else {
+            const std::string path = node.path();
+            const fs::path translated = mounts.vfs.translatePath(path);
+            if (translated.empty() || !fs::is_regular_file(translated)) {
+                report.missing.push_back(path);
+            }
+            report.files.push_back(FAssetDepsFile{path, translated.string(), workspacePath(translated)});
+        }
+    }
+    report.rootCount = rootNodes.size();
+    return report;
+}
+
+FAssetTypeReport AssetOperations::assetTypes()
+{
+    FAssetTypeReport report;
+    for (const AssetTypeDesc& desc : AssetTypeRegistry::get().types()) {
+        FAssetTypePacking packing;
+        packing.name = desc.name;
+        for (const std::string& extension : desc.extensions) {
+            packing.suffixes.push_back(FAssetTypePackingSuffix{
+                extension,
+                (desc.name == "Model" || desc.name == "Mesh") ? "needs_producer" : "shippable",
+            });
+        }
+        report.types.push_back(std::move(packing));
     }
     return report;
 }

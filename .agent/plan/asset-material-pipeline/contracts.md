@@ -182,7 +182,7 @@ manifest 的结构：
 | Scene | 预制体文档、实例组件、展开、覆盖、场景序列化 | 隐藏的托管子实体 |
 | Render3D | MeshRenderer、SkinnedMeshRenderer、Animator 组件与系统、GPU 上传与帧安全退休 | 按路径或数组下标找资产 |
 | GameEditor | 内容浏览器、导入设置 Inspector、移动/改名/删除/提取/重链 | 绕开 AssetRegistry 直接改文件 |
-| Script/ya_tools 与 AssetDeps | ya asset 命令、闭包、打包、包清单 | 第二份格式表 |
+| Script/ya_tools 与 AssetInspect | ya asset 命令（`deps` / `types` 由 `AssetOperations` 提供）、打包、包清单 | 第二份格式表 |
 
 ## 6. 流程规则
 
@@ -195,6 +195,7 @@ manifest 的结构：
 - 引用的 UUID 不存在，或 kind 不符。
 - 声明拼写不是唯一可读形式 `Mount://rel`（`Mount:/rel` 与 `Mount:rel` 都读错位置，无挂载名则没有默认挂载可退）；报告里给出正确写法，不替调用方修。跨越嵌套挂载时只存规范形式：`Project://Content/...` 归一化成 `ProjectContent://...`。
 - 拼写迁移是**原子的**：本项目没有发布版本，旧写法 `Engine:`/`Content:`/`Game:` 与任何读旧格式的分支都不保留——生产者、全部内容与脚本数据、测试断言在同一次改动里切换。判据是每个内容根 `./ya asset check` 0 error，且 `Example/**/Content/**`、`Engine/Content/**`、`Engine/Source/**` 里搜不到旧前缀（见 [D4](decisions/D4-mount-table-and-spelling.md)「原子迁移」）。
+- 路径段跨平台可移植：挂载名必须是 ASCII 字母开头、其余为字母/数字/`_`/`-`；相对路径的每个非空段拒绝 `: * ? " < > |`、`0x00–0x1F` 控制字符，以及尾随空格或 `.`。构造非法 `FPath` 是 `std::invalid_argument`，解析非法拼写是 `Malformed`；`ensureSidecarFor`、`AssetOperations::move` 与扫描诊断同样拒绝，避免在 Windows 检出时产生无法访问的文件。
 
 源文件没有侧车时：可写自有内容根内在文件旁新建侧车，不在内容目录中的外部资产在引用项目的 `<projectRoot>/.ya-meta/<Mount>/<rel>.ya-meta.json` 新建侧车并分配 UUID。打包后的运行时不扫描，只读包清单。
 

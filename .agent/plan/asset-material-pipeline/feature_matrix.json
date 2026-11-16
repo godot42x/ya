@@ -33,6 +33,11 @@
       "status": "verified"
     },
     {
+      "id": "P3.5",
+      "capability": "命令与路径收口（ya-deps 并入 ya-asset，跨平台路径段）",
+      "status": "verified"
+    },
+    {
       "id": "P4",
       "capability": "材质资产与 MeshRenderer",
       "status": "planned"

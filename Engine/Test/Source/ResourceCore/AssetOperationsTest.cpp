@@ -155,6 +155,29 @@ TEST(AssetOperationsTest, CheckReportsContractFindingsWithSeverity)
     EXPECT_EQ(mismatched.errorCount(), 1u);
 }
 
+TEST(AssetOperationsTest, CheckReportsWindowsInvalidAssetPath)
+{
+    ScopedRoot fixture;
+    buildFixture(fixture.content());
+    writeText(fs::path(fixture.content()) / "Textures" / "bad:name.png", "x");
+
+    const FAssetCheckReport report = makeOperations(fixture.content()).check();
+    ASSERT_TRUE(report.bScanned);
+    EXPECT_EQ(countCode(report.findings, "InvalidAssetPath"), 1u);
+    EXPECT_EQ(report.errorCount(), 1u);
+}
+
+TEST(AssetOperationsTest, MoveRejectsWindowsInvalidTarget)
+{
+    ScopedRoot fixture;
+    buildFixture(fixture.content());
+    AssetOperations operations = makeOperations(fixture.content());
+
+    const FAssetWriteReport report =
+        operations.move("ProjectContent://Textures/a.png", "ProjectContent://Textures/bad:name.png", false);
+    EXPECT_EQ(countCode(report.findings, "MalformedSpelling"), 1u);
+}
+
 TEST(AssetOperationsTest, WhereReportsForwardAndReverseEdges)
 {
     ScopedRoot fixture;

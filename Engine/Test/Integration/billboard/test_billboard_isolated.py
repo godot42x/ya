@@ -17,7 +17,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from ya_tools.control import RpcClient  # noqa: E402
 
-PROBE_TEXTURE = "Engine:Content/TestTextures/icons8-light-64.png"
+PROBE_TEXTURE = "Engine://Content/TestTextures/icons8-light-64.png"
 
 
 def main() -> int:

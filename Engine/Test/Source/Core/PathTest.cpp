@@ -48,5 +48,23 @@ TEST(PathTest, ParseAcceptsEmptyRootSpelling)
     EXPECT_EQ(parsed.path.toString(), "ProjectContent://");
 }
 
+TEST(PathTest, RejectsWindowsInvalidCharactersOnEveryPlatform)
+{
+    EXPECT_EQ(FPath::parse("Project://a:b.png").issue, EPathIssue::Malformed);
+    EXPECT_EQ(FPath::parse("Project://Engine://foo:bar.png").issue, EPathIssue::Malformed);
+    EXPECT_EQ(FPath::parse("Project://*?.png").issue, EPathIssue::Malformed);
+    EXPECT_EQ(FPath::parse("Project://\"name\".png").issue, EPathIssue::Malformed);
+    EXPECT_EQ(FPath::parse("Project://<name>.png").issue, EPathIssue::Malformed);
+    EXPECT_EQ(FPath::parse("Project://name|.png").issue, EPathIssue::Malformed);
+    EXPECT_EQ(FPath::parse("Project://name. ").issue, EPathIssue::Malformed);
+    EXPECT_EQ(FPath::parse("Project://name\x01.png").issue, EPathIssue::Malformed);
+    EXPECT_EQ(FPath::parse("Project://dir/name:tail.png").issue, EPathIssue::Malformed);
+
+    EXPECT_THROW(FPath(FName("bad:name")), std::invalid_argument);
+    EXPECT_THROW(FPath(FName("Project"), "a:b.png"), std::invalid_argument);
+    EXPECT_THROW(FPath(FName("Project"), "dir/name. "), std::invalid_argument);
+    EXPECT_THROW(FPath(FName("Project"), "dir/name\x01.png"), std::invalid_argument);
+}
+
 } // namespace
 } // namespace ya

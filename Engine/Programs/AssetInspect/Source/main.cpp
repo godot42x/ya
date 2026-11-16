@@ -10,9 +10,11 @@
 #include "Resource/Core/Tooling/AssetOperations.h"
 
 #include <cxxopts.hpp>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cstdio>
+#include <fstream>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -203,15 +205,19 @@ int main(int argc, char** argv)
                           "Content root that declared spellings resolve against",
                           cxxopts::value<std::string>())
         ("project", "Project descriptor whose contentDir names the root", cxxopts::value<std::string>())
+        ("project-root", "Project root for deps (Content/ is derived from it)", cxxopts::value<std::string>())
+        ("workspace-root", "Checkout root used for workspacePath in deps", cxxopts::value<std::string>())
+        ("root", "Extra deps closure root (repeatable)", cxxopts::value<std::vector<std::string>>())
+        ("json", "Write deps/types output here instead of stdout", cxxopts::value<std::string>())
         ("engine-root", "Engine directory engine assets resolve through", cxxopts::value<std::string>())
         ("apply", "mv: write the move instead of printing the plan")
         ("force", "rm/import: force even when the result is current")
         ("all", "import: import every registered importable source under the root")
         ("derived-root", "Derived cache root (defaults to ./Derived)", cxxopts::value<std::string>())
-        ("command", "where | check | mv | rm | import", cxxopts::value<std::string>())
+        ("command", "where | check | mv | rm | import | deps | types", cxxopts::value<std::string>())
         ("args", "subcommand arguments", cxxopts::value<std::vector<std::string>>())("h,help", "print this help");
     options.parse_positional({"command", "args"});
-    options.positional_help("<where|check|mv|rm|import> [arguments]");
+    options.positional_help("<where|check|mv|rm|import|deps|types> [arguments]");
 
     cxxopts::ParseResult parsed;
     try {
@@ -248,6 +254,101 @@ int main(int argc, char** argv)
     }
     if (parsed.count("derived-root") != 0) {
         operationOptions.derivedRoot = parsed["derived-root"].as<std::string>();
+    }
+    if (parsed.count("workspace-root") != 0) {
+        operationOptions.workspaceRoot = parsed["workspace-root"].as<std::string>();
+    }
+    if (parsed.count("root") != 0) {
+        operationOptions.extraRoots = parsed["root"].as<std::vector<std::string>>();
+    }
+    if (parsed.count("project-root") != 0) {
+        operationOptions.projectRoot = parsed["project-root"].as<std::string>();
+        if (operationOptions.contentRoot.empty()) {
+            operationOptions.contentRoot = (std::filesystem::path(operationOptions.projectRoot) / "Content").string();
+        }
+    }
+    if (parsed.count("project") != 0) {
+        // Keep the descriptor's default scene available to deps roots.
+        const ya::FProjectDescriptor descriptor =
+            ya::FProjectDescriptor::load(parsed["project"].as<std::string>());
+        if (descriptor.defaultScene.has_value()) {
+            operationOptions.defaultScene = descriptor.resolvePath(*descriptor.defaultScene).string();
+        }
+    }
+
+    auto writeDocument = [&](const nlohmann::ordered_json& document) -> int {
+        const std::string text = document.dump(2) + "\n";
+        if (parsed.count("json") != 0 && !parsed["json"].as<std::string>().empty()) {
+            std::ofstream output(parsed["json"].as<std::string>());
+            if (!output) {
+                std::printf("ya asset: cannot write '%s'\n", parsed["json"].as<std::string>().c_str());
+                return 1;
+            }
+            output << text;
+            return 0;
+        }
+        std::fputs(text.c_str(), stdout);
+        return 0;
+    };
+
+    if (command == "types") {
+        const ya::FAssetTypeReport types = ya::AssetOperations(operationOptions).assetTypes();
+        nlohmann::ordered_json document;
+        document["schema"] = 1;
+        document["types"] = nlohmann::ordered_json::array();
+        for (const ya::FAssetTypePacking& type : types.types) {
+            nlohmann::ordered_json entry;
+            entry["name"] = type.name;
+            for (const ya::FAssetTypePackingSuffix& suffix : type.suffixes) {
+                entry["suffixes"].push_back({{"suffix", suffix.suffix}, {"packing", suffix.packing}});
+            }
+            document["types"].push_back(std::move(entry));
+        }
+        return writeDocument(document);
+    }
+    if (command == "deps") {
+        const ya::FAssetDepsReport deps = ya::AssetOperations(operationOptions).dependencies();
+        nlohmann::ordered_json document;
+        document["schema"] = 2;
+        document["projectRoot"] = deps.projectRoot;
+        document["engineRoot"] = deps.engineRoot;
+        document["contentRoot"] = deps.contentRoot;
+        document["roots"] = nlohmann::ordered_json::array();
+        document["assets"] = nlohmann::ordered_json::array();
+        document["files"] = nlohmann::ordered_json::array();
+        document["missing"] = nlohmann::ordered_json::array();
+        document["diagnostics"] = nlohmann::ordered_json::array();
+        for (const ya::FAssetDepsRoot& root : deps.roots) {
+            document["roots"].push_back({{"path", root.path}, {"sourcePath", root.sourcePath},
+                                         {"workspacePath", root.workspacePath}});
+        }
+        for (const ya::FAssetDepsAsset& asset : deps.assets) {
+            document["assets"].push_back({{"uuid", asset.uuid}, {"kind", asset.kind}, {"format", asset.format},
+                                          {"sourcePath", asset.sourcePath},
+                                          {"canonicalSpelling", asset.canonicalSpelling},
+                                          {"workspacePath", asset.workspacePath}});
+        }
+        for (const ya::FAssetDepsFile& file : deps.files) {
+            document["files"].push_back({{"path", file.path}, {"sourcePath", file.sourcePath},
+                                         {"workspacePath", file.workspacePath}});
+        }
+        for (const std::string& missing : deps.missing) document["missing"].push_back(missing);
+        for (const ya::FAssetFinding& finding : deps.diagnostics) {
+            document["diagnostics"].push_back({
+                {"severity", finding.severity == ya::EAssetFindingSeverity::Error ? "error" : "warning"},
+                {"code", finding.code}, {"owner", finding.owner}, {"origin", finding.origin},
+                {"message", finding.message}});
+        }
+        document["closure"] = {{"assets", nlohmann::ordered_json::array()},
+                               {"files", nlohmann::ordered_json::array()}};
+        for (const ya::FAssetDepsAsset& asset : deps.assets) document["closure"]["assets"].push_back(asset.uuid);
+        for (const ya::FAssetDepsFile& file : deps.files) document["closure"]["files"].push_back(file.path);
+        const int written = writeDocument(document);
+        if (written != 0) return written;
+        std::fprintf(stderr, "ya-asset deps: %zu root(s), %zu asset(s), %zu file(s), %zu missing, %zu diagnostic(s)\n",
+                     deps.rootCount, deps.assets.size(), deps.files.size(), deps.missing.size(),
+                     deps.diagnostics.size());
+        return deps.hasErrors() ? 3 : 0;
     }
 
     if (command == "import" && parsed.count("all") != 0 && operationOptions.contentRoot.empty()) {
