@@ -109,3 +109,66 @@ TEST(AssetMetaFormatTest, SettingsAreOpaqueJsonAndHashed)
 
 } // namespace
 } // namespace ya
+
+namespace ya
+{
+namespace
+{
+
+TEST(AssetMetaFormatTest, OverrideSidecarKeepsSparseFormAndStableHash)
+{
+    AssetMeta upstream;
+    upstream.type = "texture";
+    upstream.uuid = fixedId();
+    upstream.settings["srgb"] = true;
+    upstream.settings["mipmaps"] = true;
+
+    AssetMeta overrideMeta;
+    overrideMeta.type = "texture";
+    overrideMeta.uuid = fixedId();
+    overrideMeta.bOverride = true;
+    overrideMeta.basedOn = AssetMeta::stableHash(upstream);
+    overrideMeta.overrides["mipmaps"] = false;
+    overrideMeta.remap.push_back({fixedId(), AssetId::generate()});
+
+    const std::filesystem::path path = tempMetaPath();
+    overrideMeta.saveToFile(path.string());
+
+    std::ifstream input(path);
+    std::stringstream buffer;
+    buffer << input.rdbuf();
+    const std::string text = buffer.str();
+    EXPECT_NE(text.find("\"basedOn\""), std::string::npos);
+    EXPECT_NE(text.find("\"overrides\""), std::string::npos);
+    EXPECT_EQ(text.find("\"settings\""), std::string::npos);
+
+    const AssetMeta loaded = AssetMeta::loadFromFile(path.string());
+    EXPECT_EQ(loaded, overrideMeta);
+    EXPECT_TRUE(loaded.bOverride);
+    EXPECT_EQ(loaded.basedOn, overrideMeta.basedOn);
+    EXPECT_EQ(loaded.overrides["mipmaps"], false);
+
+    AssetMeta same = overrideMeta;
+    same.settings["different"] = true;
+    EXPECT_EQ(AssetMeta::stableHash(overrideMeta), AssetMeta::stableHash(same));
+    same.overrides["mipmaps"] = true;
+    EXPECT_NE(AssetMeta::stableHash(overrideMeta), AssetMeta::stableHash(same));
+
+    std::filesystem::remove(path);
+}
+
+TEST(AssetMetaFormatTest, OverrideSidecarRequiresBasedOnAndOverrides)
+{
+    std::string error;
+    AssetMeta out;
+    EXPECT_FALSE(AssetMeta::parse(
+        R"({"type":"texture","version":1,"uuid":"6f1c0a52-3d1e-4b7a-9c2e-1f0a5b3c7d9e","overrides":{}})", out, error));
+    EXPECT_FALSE(error.empty());
+
+    EXPECT_FALSE(AssetMeta::parse(
+        R"({"type":"texture","version":1,"uuid":"6f1c0a52-3d1e-4b7a-9c2e-1f0a5b3c7d9e","basedOn":"abc"})", out, error));
+    EXPECT_FALSE(error.empty());
+}
+
+} // namespace
+} // namespace ya

@@ -1,5 +1,7 @@
 #include "Resource/Core/Meta/AssetRegistry.h"
 #include "Resource/Core/Meta/AssetMeta.h"
+#include "Core/Common/AssetRef.h"
+#include "Core/System/VirtualFileSystem.h"
 
 #include <gtest/gtest.h>
 
@@ -12,6 +14,9 @@ using ya::AssetId;
 using ya::AssetMeta;
 using ya::AssetRegistry;
 using ya::EAssetDiagnosticCode;
+using ya::kEngineMountName;
+using ya::kProjectContentMountName;
+using ya::kProjectMountName;
 using ya::normalizeAssetPathKey;
 
 namespace
@@ -236,3 +241,240 @@ TEST(AssetRegistryTest, NativeDocumentWithoutUuidIsADiagnostic)
     fs::remove_all(root);
 }
 
+
+namespace
+{
+struct ExternalProject
+{
+    fs::path root;
+    fs::path content;
+    fs::path engine;
+};
+
+ExternalProject makeExternalProject()
+{
+    ExternalProject project;
+    project.root = fs::temp_directory_path() / ("ya-external-meta-" + AssetId::generate().toString());
+    project.content = project.root / "Content";
+    project.engine  = project.root / "Engine";
+    fs::create_directories(project.content);
+    fs::create_directories(project.engine / "Content" / "Textures");
+    fs::create_directories(project.engine / "ThirdParty" / "Models");
+    return project;
+}
+
+void mountProject(VirtualFileSystem& vfs, const ExternalProject& project)
+{
+    vfs.mount(kProjectMountName, project.root, 1);
+    vfs.mount(kProjectContentMountName, project.content, 0);
+    vfs.mount(kEngineMountName, project.engine, 2, true);
+}
+} // namespace
+
+TEST(AssetRegistryTest, ExternalIdentitySidecarWritesOnlyProjectMetaAndResolvesByUuidAndPath)
+{
+    const ExternalProject project = makeExternalProject();
+    const fs::path source = project.engine / "ThirdParty" / "Models" / "cube.png";
+    writeText(source, "png");
+
+    VirtualFileSystem vfs;
+    mountProject(vfs, project);
+    AssetRegistry registry;
+    registry.setMountTable(&vfs);
+    ASSERT_TRUE(registry.scanProject(vfs));
+    EXPECT_EQ(registry.recordCount(), 0u);
+
+    std::string error;
+    ASSERT_TRUE(registry.ensureSidecarFor(source.string(), error)) << error;
+    const fs::path externalMeta = project.root / ".ya-meta" / "Engine" / "ThirdParty" / "Models" /
+                                  "cube.png.ya-meta.json";
+    ASSERT_TRUE(fs::exists(externalMeta)) << externalMeta;
+    EXPECT_FALSE(fs::exists(AssetMeta::metaPathFor(source.string())));
+
+    const auto* record = registry.findByPath(source.string());
+    ASSERT_NE(record, nullptr);
+    EXPECT_TRUE(record->bExternalMeta);
+    EXPECT_EQ(normalizeAssetPathKey(record->sidecarPath), normalizeAssetPathKey(externalMeta.string()));
+    EXPECT_TRUE(record->hasSource);
+    EXPECT_EQ(record->type, "texture");
+    const AssetId uuid = record->uuid;
+
+    AssetRegistry rescan;
+    rescan.setMountTable(&vfs);
+    ASSERT_TRUE(rescan.scanProject(vfs));
+    EXPECT_EQ(rescan.uuidForPath(source.string()), std::optional<AssetId>(uuid));
+    EXPECT_EQ(rescan.pathForUuid(uuid), std::optional<std::string>(normalizeAssetPathKey(source.string())));
+
+    fs::remove_all(project.root);
+}
+
+TEST(AssetRegistryTest, ExternalOverrideMergesSettingsWithoutTouchingUpstream)
+{
+    const ExternalProject project = makeExternalProject();
+    const fs::path source = project.engine / "Content" / "Textures" / "shared.png";
+    writeText(source, "png");
+
+    AssetMeta upstream;
+    upstream.type = "texture";
+    upstream.uuid = AssetId::generate();
+    upstream.settings["srgb"] = true;
+    upstream.settings["mipmaps"] = true;
+    upstream.saveToFile(AssetMeta::metaPathFor(source.string()));
+
+    AssetMeta overrideMeta;
+    overrideMeta.type = "texture";
+    overrideMeta.uuid = upstream.uuid;
+    overrideMeta.bOverride = true;
+    overrideMeta.basedOn = AssetMeta::stableHash(upstream);
+    overrideMeta.overrides["mipmaps"] = false;
+    const fs::path externalMeta = project.root / ".ya-meta" / "Engine" / "Content" / "Textures" /
+                                  "shared.png.ya-meta.json";
+    overrideMeta.saveToFile(externalMeta.string());
+
+    VirtualFileSystem vfs;
+    mountProject(vfs, project);
+    AssetRegistry registry;
+    registry.setMountTable(&vfs);
+    ASSERT_TRUE(registry.scanProject(vfs));
+
+    EXPECT_EQ(registry.recordCount(), 1u);
+    EXPECT_FALSE(hasCode(registry, EAssetDiagnosticCode::DuplicateUuid));
+    EXPECT_FALSE(hasCode(registry, EAssetDiagnosticCode::UpstreamChanged));
+    const auto* record = registry.findByUuid(upstream.uuid);
+    ASSERT_NE(record, nullptr);
+    EXPECT_TRUE(record->bExternalMeta);
+    EXPECT_TRUE(record->meta.settings.value("srgb", false));
+    EXPECT_FALSE(record->meta.settings.value("mipmaps", true));
+
+    const AssetMeta upstreamAfter = AssetMeta::loadFromFile(AssetMeta::metaPathFor(source.string()));
+    EXPECT_TRUE(upstreamAfter.settings.value("mipmaps", false));
+    EXPECT_EQ(upstreamAfter.uuid, upstream.uuid);
+
+    fs::remove_all(project.root);
+}
+
+TEST(AssetRegistryTest, ExternalOverrideReportsUpstreamChangedButStillResolves)
+{
+    const ExternalProject project = makeExternalProject();
+    const fs::path source = project.engine / "Content" / "Textures" / "changed.png";
+    writeText(source, "png");
+
+    AssetMeta upstream;
+    upstream.type = "texture";
+    upstream.uuid = AssetId::generate();
+    upstream.settings["srgb"] = true;
+    upstream.saveToFile(AssetMeta::metaPathFor(source.string()));
+
+    AssetMeta overrideMeta;
+    overrideMeta.type = "texture";
+    overrideMeta.uuid = upstream.uuid;
+    overrideMeta.bOverride = true;
+    overrideMeta.basedOn = AssetMeta::stableHash(upstream);
+    overrideMeta.overrides["srgb"] = false;
+    const fs::path externalMeta = project.root / ".ya-meta" / "Engine" / "Content" / "Textures" /
+                                  "changed.png.ya-meta.json";
+    overrideMeta.saveToFile(externalMeta.string());
+
+    upstream.settings["mipmaps"] = true;
+    upstream.saveToFile(AssetMeta::metaPathFor(source.string()));
+
+    VirtualFileSystem vfs;
+    mountProject(vfs, project);
+    AssetRegistry registry;
+    registry.setMountTable(&vfs);
+    ASSERT_TRUE(registry.scanProject(vfs));
+
+    EXPECT_TRUE(hasCode(registry, EAssetDiagnosticCode::UpstreamChanged));
+    const auto* record = registry.findByUuid(upstream.uuid);
+    ASSERT_NE(record, nullptr);
+    EXPECT_FALSE(record->meta.settings.value("srgb", true));
+
+    fs::remove_all(project.root);
+}
+
+TEST(AssetRegistryTest, ExternalOverrideRejectsConflictingUuid)
+{
+    const ExternalProject project = makeExternalProject();
+    const fs::path source = project.engine / "Content" / "Textures" / "conflict.png";
+    writeText(source, "png");
+
+    AssetMeta upstream;
+    upstream.type = "texture";
+    upstream.uuid = AssetId::generate();
+    upstream.saveToFile(AssetMeta::metaPathFor(source.string()));
+
+    AssetMeta overrideMeta;
+    overrideMeta.type = "texture";
+    overrideMeta.uuid = AssetId::generate();
+    overrideMeta.bOverride = true;
+    overrideMeta.basedOn = AssetMeta::stableHash(upstream);
+    const fs::path externalMeta = project.root / ".ya-meta" / "Engine" / "Content" / "Textures" /
+                                  "conflict.png.ya-meta.json";
+    overrideMeta.saveToFile(externalMeta.string());
+
+    VirtualFileSystem vfs;
+    mountProject(vfs, project);
+    AssetRegistry registry;
+    registry.setMountTable(&vfs);
+    ASSERT_TRUE(registry.scanProject(vfs));
+
+    EXPECT_TRUE(hasCode(registry, EAssetDiagnosticCode::ConflictingExternalUuid));
+    EXPECT_EQ(registry.recordCount(), 1u);
+    EXPECT_NE(registry.findByUuid(upstream.uuid), nullptr);
+
+    fs::remove_all(project.root);
+}
+
+TEST(AssetRegistryTest, ExternalSidecarWithoutSourceIsAnError)
+{
+    const ExternalProject project = makeExternalProject();
+    const AssetMeta      meta = makeMeta("texture");
+    const fs::path       externalMeta = project.root / ".ya-meta" / "Engine" / "ThirdParty" / "Models" /
+                                  "missing.png.ya-meta.json";
+    meta.saveToFile(externalMeta.string());
+
+    VirtualFileSystem vfs;
+    mountProject(vfs, project);
+    AssetRegistry registry;
+    registry.setMountTable(&vfs);
+    ASSERT_TRUE(registry.scanProject(vfs));
+
+    const auto* record = registry.findByUuid(meta.uuid);
+    ASSERT_NE(record, nullptr);
+    EXPECT_FALSE(record->hasSource);
+    EXPECT_TRUE(hasCode(registry, EAssetDiagnosticCode::SidecarWithoutSource));
+
+    fs::remove_all(project.root);
+}
+
+TEST(AssetRegistryTest, RuntimeResolverUsesSharedProjectScanForExternalMeta)
+{
+    const ExternalProject project = makeExternalProject();
+    const fs::path source = project.engine / "ThirdParty" / "Models" / "resolver.png";
+    writeText(source, "png");
+
+    AssetMeta meta;
+    meta.type = "texture";
+    meta.uuid = AssetId::generate();
+    meta.saveToFile((project.root / ".ya-meta" / "Engine" / "ThirdParty" / "Models" /
+                     "resolver.png.ya-meta.json").string());
+
+    VirtualFileSystem::init();
+    VirtualFileSystem* vfs = VirtualFileSystem::get();
+    ASSERT_NE(vfs, nullptr);
+    mountProject(*vfs, project);
+
+    const ya::IAssetRefResolver* resolver = ya::getAssetRefResolver();
+    ASSERT_NE(resolver, nullptr);
+    const std::optional<AssetId> uuid = resolver->uuidForPath("Engine://ThirdParty/Models/resolver.png");
+    ASSERT_TRUE(uuid.has_value());
+    EXPECT_EQ(*uuid, meta.uuid);
+    const std::optional<std::string> path = resolver->pathForUuid(meta.uuid);
+    ASSERT_TRUE(path.has_value());
+    EXPECT_NE(path->find("resolver.png"), std::string::npos);
+
+    vfs->unmount(ya::kProjectMountName);
+    vfs->unmount(ya::kProjectContentMountName);
+    vfs->unmount(ya::kEngineMountName);
+    fs::remove_all(project.root);
+}

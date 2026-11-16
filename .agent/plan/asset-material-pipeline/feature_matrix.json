@@ -5,7 +5,7 @@
     {
       "id": "P1",
       "capability": "资产身份、扫描索引与命令面",
-      "status": "in_progress"
+      "status": "verified"
     },
     {
       "id": "P1.5",
@@ -20,7 +20,7 @@
     {
       "id": "P1.8",
       "capability": "外部挂载元数据 Project://.ya-meta/",
-      "status": "planned"
+      "status": "verified"
     },
     {
       "id": "P2",

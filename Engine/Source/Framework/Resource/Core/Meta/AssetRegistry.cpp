@@ -47,6 +47,33 @@ bool pathHasPrefix(const std::string& root, const std::string& path)
 namespace
 {
 constexpr std::string_view kSidecarSuffix = ".ya-meta.json";
+
+nlohmann::json mergeJson(const nlohmann::json& base, const nlohmann::json& overrides)
+{
+    if (!base.is_object() || !overrides.is_object()) {
+        return overrides;
+    }
+    nlohmann::json result = base;
+    for (const auto& [key, value] : overrides.items()) {
+        const auto existing = result.find(key);
+        if (existing != result.end() && existing->is_object() && value.is_object()) {
+            *existing = mergeJson(*existing, value);
+        }
+        else {
+            result[key] = value;
+        }
+    }
+    return result;
+}
+
+bool readStrictMeta(const std::string& path, AssetMeta& out, std::string& error)
+{
+    std::string text;
+    if (Os::readFile(path, text, error) != Os::EFileReadResult::Read) {
+        return false;
+    }
+    return AssetMeta::parse(text, out, error);
+}
 } // namespace
 
 // One key per file: the mount table hands out canonical paths (`/private/var/...`),
@@ -73,7 +100,7 @@ void AssetRegistry::addDiagnostic(EAssetDiagnosticCode code, std::string message
     _diagnostics.push_back(AssetDiagnostic{code, std::move(message), uuid, std::move(path)});
 }
 
-bool AssetRegistry::ingestSidecar(const std::string& sidecarPath, const std::string& sourcePath)
+bool AssetRegistry::ingestSidecar(const std::string& sidecarPath, const std::string& sourcePath, bool bExternal)
 {
     std::string text;
     std::string readError;
@@ -96,10 +123,13 @@ bool AssetRegistry::ingestSidecar(const std::string& sidecarPath, const std::str
     }
 
     AssetRecord record;
-    record.uuid       = meta.uuid;
-    record.type       = meta.type;
-    record.sourcePath = key;
-    record.hasSidecar = true;
+    record.uuid         = meta.uuid;
+    record.type         = meta.type;
+    record.sourcePath   = key;
+    record.sidecarPath  = sidecarPath;
+    record.hasSidecar   = true;
+    record.bExternalMeta = bExternal;
+    record.meta         = meta;
 
     std::error_code ec;
     record.hasSource = std::filesystem::is_regular_file(sourcePath, ec);
@@ -146,6 +176,8 @@ bool AssetRegistry::ingestDocument(const std::string& documentPath, const AssetT
     record.sourcePath = key;
     record.hasSidecar = false;
     record.hasSource  = true;
+    record.meta.type  = type.name;
+    record.meta.uuid  = header.uuid;
 
     _records.push_back(std::move(record));
     const size_t index = _records.size() - 1;
@@ -191,6 +223,10 @@ bool AssetRegistry::scanRoots(const std::vector<std::string>& roots)
                 continue;
             }
             const std::string sidecarPath = it->path().string();
+            const std::string normalized   = it->path().lexically_normal().generic_string();
+            if (normalized.find("/.ya-meta/") != std::string::npos) {
+                continue;
+            }
 
             bool isDocument = false;
             for (const AssetTypeDesc& type : documentTypes) {
@@ -223,6 +259,243 @@ bool AssetRegistry::scanRoots(const std::vector<std::string>& roots)
     return true;
 }
 
+bool AssetRegistry::scanProject(const ::VirtualFileSystem& vfs)
+{
+    std::vector<std::string> roots;
+    namespace fs = std::filesystem;
+    if (const ya::FMountPoint* projectContent = vfs.getMountPoint(ya::kProjectContentMountName)) {
+        std::error_code ec;
+        if (fs::is_directory(projectContent->root, ec) && !ec) {
+            roots.push_back(projectContent->root.string());
+        }
+    }
+    if (const ya::FMountPoint* engine = vfs.getMountPoint(ya::kEngineMountName)) {
+        const fs::path engineContent = (engine->root / "Content").lexically_normal();
+        std::error_code ec;
+        if (fs::is_directory(engineContent, ec) && !ec &&
+            std::find(roots.begin(), roots.end(), engineContent.string()) == roots.end()) {
+            roots.push_back(engineContent.string());
+        }
+    }
+    if (roots.empty()) {
+        if (const ya::FMountPoint* project = vfs.getMountPoint(ya::kProjectMountName)) {
+            std::error_code ec;
+            if (fs::is_directory(project->root, ec) && !ec) {
+                roots.push_back(project->root.string());
+            }
+        }
+    }
+    if (!scanRoots(roots)) {
+        return false;
+    }
+    _mountTable = &vfs;
+
+    if (vfs.getMountPoint(ya::kProjectMountName) == nullptr) {
+        return true;
+    }
+    const fs::path externalRoot = vfs.translatePath(ya::FPaths::ProjectDir().child(".ya-meta"));
+    if (externalRoot.empty()) {
+        return true;
+    }
+    std::error_code ec;
+    if (!fs::is_directory(externalRoot, ec) || ec) {
+        return true;
+    }
+
+    fs::recursive_directory_iterator it(externalRoot, fs::directory_options::skip_permission_denied, ec);
+    if (ec) {
+        return false;
+    }
+    const fs::recursive_directory_iterator end;
+    for (; it != end; it.increment(ec)) {
+        if (ec) {
+            ec.clear();
+            continue;
+        }
+        std::error_code entryError;
+        if (!it->is_regular_file(entryError)) {
+            continue;
+        }
+        const std::string sidecarPath = it->path().string();
+        if (sidecarPath.size() <= kSidecarSuffix.size() ||
+            sidecarPath.compare(sidecarPath.size() - kSidecarSuffix.size(), kSidecarSuffix.size(), kSidecarSuffix) != 0) {
+            continue;
+        }
+        const fs::path relative = fs::relative(it->path(), externalRoot, ec);
+        if (ec || relative.empty()) {
+            continue;
+        }
+        auto component = relative.begin();
+        if (component == relative.end()) {
+            continue;
+        }
+        const std::string mountName = component->string();
+        ++component;
+        fs::path tail;
+        for (; component != relative.end(); ++component) {
+            tail /= *component;
+        }
+        std::string tailText = tail.generic_string();
+        if (tailText.size() <= kSidecarSuffix.size() ||
+            tailText.compare(tailText.size() - kSidecarSuffix.size(), kSidecarSuffix.size(), kSidecarSuffix) != 0) {
+            continue;
+        }
+        tailText.resize(tailText.size() - kSidecarSuffix.size());
+
+        ya::FPath sourcePath;
+        try {
+            sourcePath = ya::FPath(ya::FName(mountName), tailText);
+        }
+        catch (const std::invalid_argument&) {
+            addDiagnostic(EAssetDiagnosticCode::InvalidSidecar,
+                          "external meta path is outside its mount", AssetId{}, sidecarPath);
+            continue;
+        }
+        const ya::FMountPoint* mount = vfs.getMountPoint(std::string_view(mountName));
+        if (mount == nullptr) {
+            addDiagnostic(EAssetDiagnosticCode::InvalidSidecar,
+                          "external meta names an unregistered mount '" + mountName + "'", AssetId{}, sidecarPath);
+            continue;
+        }
+        if (!mount->readOnly) {
+            addDiagnostic(EAssetDiagnosticCode::InvalidSidecar,
+                          "external meta targets writable mount '" + mountName +
+                              "'; own content assets use source-side sidecars",
+                          AssetId{}, sidecarPath);
+            continue;
+        }
+        const fs::path source = vfs.translatePath(sourcePath);
+        if (source.empty()) {
+            addDiagnostic(EAssetDiagnosticCode::InvalidSidecar,
+                          "external meta source is outside mount '" + mountName + "'", AssetId{}, sidecarPath);
+            continue;
+        }
+        ingestExternalSidecar(sidecarPath, source.string(), vfs);
+    }
+    return true;
+}
+
+bool AssetRegistry::ingestExternalSidecar(const std::string& sidecarPath, const std::string& sourcePath,
+                                          const ::VirtualFileSystem& vfs)
+{
+    (void)vfs;
+    AssetMeta external;
+    std::string error;
+    if (!readStrictMeta(sidecarPath, external, error)) {
+        addDiagnostic(EAssetDiagnosticCode::InvalidSidecar, "invalid external sidecar: " + error, AssetId{},
+                      sidecarPath);
+        return false;
+    }
+
+    const std::string key = normalizeAssetPathKey(sourcePath);
+    const bool        hasSource = std::filesystem::is_regular_file(sourcePath);
+    const bool        hasUpstream = AssetMeta::metaFileExists(key);
+
+    if (!external.bOverride) {
+        if (hasUpstream) {
+            addDiagnostic(EAssetDiagnosticCode::InvalidSidecar,
+                          "external identity sidecar targets a source that already has an upstream sidecar",
+                          external.uuid, sidecarPath);
+            return false;
+        }
+        return ingestSidecar(sidecarPath, key, true);
+    }
+
+    if (!hasUpstream) {
+        addDiagnostic(EAssetDiagnosticCode::InvalidSidecar,
+                      "external override sidecar has no upstream source-sidecar", external.uuid, sidecarPath);
+        return false;
+    }
+
+    AssetMeta upstream;
+    if (!readStrictMeta(AssetMeta::metaPathFor(key), upstream, error)) {
+        addDiagnostic(EAssetDiagnosticCode::InvalidSidecar, "invalid upstream sidecar: " + error, external.uuid,
+                      AssetMeta::metaPathFor(key));
+        return false;
+    }
+    if (upstream.uuid != external.uuid) {
+        addDiagnostic(EAssetDiagnosticCode::ConflictingExternalUuid,
+                      "external override uuid does not match upstream authoritative uuid", external.uuid, sidecarPath);
+        return false;
+    }
+    const std::string expected = AssetMeta::stableHash(upstream);
+    if (expected != external.basedOn) {
+        addDiagnostic(EAssetDiagnosticCode::UpstreamChanged,
+                      "upstream sidecar changed (basedOn " + external.basedOn + ", now " + expected + ")",
+                      external.uuid, sidecarPath);
+    }
+
+    AssetMeta effective = upstream;
+    effective.settings  = mergeJson(upstream.settings, external.overrides);
+    if (!external.remap.empty()) {
+        effective.remap = external.remap;
+    }
+
+    const auto existingPath = _pathToIndex.find(key);
+    if (existingPath != _pathToIndex.end()) {
+        AssetRecord& record = _records[existingPath->second];
+        record.sidecarPath  = sidecarPath;
+        record.bExternalMeta = true;
+        record.meta         = std::move(effective);
+        record.type         = upstream.type;
+        return true;
+    }
+    if (const auto duplicate = _uuidToIndex.find(upstream.uuid); duplicate != _uuidToIndex.end()) {
+        addDiagnostic(EAssetDiagnosticCode::DuplicateUuid,
+                      "uuid also declared by '" + _records[duplicate->second].sourcePath + "'", upstream.uuid, key);
+        return false;
+    }
+
+    AssetRecord record;
+    record.uuid          = upstream.uuid;
+    record.type          = upstream.type;
+    record.sourcePath    = key;
+    record.sidecarPath   = sidecarPath;
+    record.hasSidecar    = true;
+    record.hasSource     = hasSource;
+    record.bExternalMeta = true;
+    record.meta          = std::move(effective);
+    _records.push_back(std::move(record));
+    const size_t index = _records.size() - 1;
+    _uuidToIndex.emplace(_records[index].uuid, index);
+    _pathToIndex.emplace(key, index);
+    if (!_records[index].hasSource) {
+        addDiagnostic(EAssetDiagnosticCode::SidecarWithoutSource, "external sidecar has no source file",
+                      _records[index].uuid, key);
+    }
+    return true;
+}
+
+std::optional<std::string> AssetRegistry::externalMetaPathFor(const std::string& sourcePath, std::string& error) const
+{
+    error.clear();
+    if (_mountTable == nullptr) {
+        return std::nullopt;
+    }
+    const std::string spelling = _mountTable->toVfsPath(sourcePath);
+    const ya::FPathParseResult parsed = ya::FPath::parse(spelling);
+    if (parsed.issue != ya::EPathIssue::None) {
+        return std::nullopt;
+    }
+    const ya::FMountPoint* mount = _mountTable->getMountPoint(parsed.path.mount);
+    if (mount == nullptr || !mount->readOnly) {
+        return std::nullopt;
+    }
+    if (_mountTable->getMountPoint(ya::kProjectMountName) == nullptr) {
+        error = "external source has no writable project mount for .ya-meta";
+        return std::nullopt;
+    }
+    const std::filesystem::path externalRoot =
+        _mountTable->translatePath(ya::FPaths::ProjectDir().child(".ya-meta"));
+    if (externalRoot.empty()) {
+        error = "cannot translate Project://.ya-meta";
+        return std::nullopt;
+    }
+    const std::filesystem::path target =
+        externalRoot / parsed.path.mount.toString() / parsed.path.relative;
+    return target.string() + std::string(kSidecarSuffix);
+}
+
 bool AssetRegistry::ensureSidecarFor(const std::string& sourcePath, std::string& error)
 {
     const std::string key = normalizeAssetPathKey(sourcePath);
@@ -230,7 +503,20 @@ bool AssetRegistry::ensureSidecarFor(const std::string& sourcePath, std::string&
         return true; // already registered
     }
     if (AssetMeta::metaFileExists(sourcePath)) {
-        return ingestSidecar(AssetMeta::metaPathFor(sourcePath), sourcePath);
+        return ingestSidecar(AssetMeta::metaPathFor(sourcePath), key);
+    }
+
+    std::string externalError;
+    const std::optional<std::string> externalPath = externalMetaPathFor(key, externalError);
+    if (!externalError.empty()) {
+        error = externalError;
+        return false;
+    }
+    if (externalPath.has_value()) {
+        std::error_code ec;
+        if (std::filesystem::exists(*externalPath, ec) && !ec) {
+            return ingestSidecar(*externalPath, key, true);
+        }
     }
 
     const auto desc = AssetTypeRegistry::get().findByPath(key);
@@ -250,9 +536,10 @@ bool AssetRegistry::ensureSidecarFor(const std::string& sourcePath, std::string&
     AssetMeta meta;
     meta.type = std::move(type);
     meta.uuid = AssetId::generate();
-    meta.saveToFile(AssetMeta::metaPathFor(sourcePath));
+    const std::string targetSidecar = externalPath.has_value() ? *externalPath : AssetMeta::metaPathFor(key);
+    meta.saveToFile(targetSidecar);
 
-    return ingestSidecar(AssetMeta::metaPathFor(sourcePath), sourcePath);
+    return ingestSidecar(targetSidecar, key, externalPath.has_value());
 }
 
 const AssetRecord* AssetRegistry::findByUuid(const AssetId& uuid) const

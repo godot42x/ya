@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace
@@ -124,7 +125,12 @@ void printWriteNodes(const char* heading, const std::vector<ya::FAssetNodeDescri
 
 int reportWrite(const ya::FAssetWriteReport& report, const char* command)
 {
-    std::printf("%s %s -> %s\n", command, report.sourceSpelling.c_str(), report.targetSpelling.c_str());
+    if (std::string_view(command) == "mv") {
+        std::printf("%s %s -> %s\n", command, report.sourceSpelling.c_str(), report.targetSpelling.c_str());
+    }
+    else {
+        std::printf("%s %s\n", command, report.sourceSpelling.c_str());
+    }
     if (!report.refusal.empty()) {
         std::printf("refused: %s\n", report.refusal.c_str());
     }

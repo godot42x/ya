@@ -2,6 +2,7 @@
 
 #include "Core/Api.h"
 #include "Core/Common/AssetId.h"
+#include "Resource/Core/Meta/AssetMeta.h"
 
 struct VirtualFileSystem;
 
@@ -20,9 +21,11 @@ struct AssetTypeDesc;
 // UUID must not be resolved; the registry never picks one of two candidates.
 enum class EAssetDiagnosticCode
 {
-    DuplicateUuid,       // two files declare the same uuid
-    InvalidSidecar,      // sidecar unreadable or fails the owner schema (incl. no uuid)
+    DuplicateUuid,        // two files declare the same uuid
+    InvalidSidecar,       // sidecar unreadable or fails the owner schema (incl. no uuid)
     SidecarWithoutSource, // sidecar exists but its source file is gone
+    UpstreamChanged,      // external override's basedOn no longer matches the upstream sidecar
+    ConflictingExternalUuid, // external override names a different uuid than its upstream sidecar
     InvalidNativeDocument // native document head unreadable, wrong type/version, or missing uuid
 };
 
@@ -41,8 +44,11 @@ struct AssetRecord
     AssetId     uuid;
     std::string type;
     std::string sourcePath; // lexically-normalized; empty for builtins
+    std::string sidecarPath; // source-side or Project://.ya-meta sidecar
     bool        hasSidecar = false;
     bool        hasSource  = false;
+    bool        bExternalMeta = false;
+    AssetMeta   meta; // effective metadata after external overrides are merged
 };
 
 // Content-root catalog: uuid -> record and path -> uuid. Scanning reads sidecars
@@ -58,6 +64,11 @@ class YA_RESOURCE_CORE_API AssetRegistry
     // rebuilds both tables from scratch. Returns false only when a root cannot
     // be traversed; per-asset problems become diagnostics, not a false return.
     bool scanRoots(const std::vector<std::string>& roots);
+
+    // Scans the content roots and <projectRoot>/.ya-meta external metadata tree
+    // through the caller's mount table. This is the single scan entry shared by
+    // the runtime resolver and the command-line tooling.
+    bool scanProject(const ::VirtualFileSystem& vfs);
 
     // Tooling/editor only: give a source file with no sidecar a fresh uuid and
     // write the sidecar, then register it. The runtime never calls this (it does
@@ -103,8 +114,11 @@ class YA_RESOURCE_CORE_API AssetRegistry
 
   private:
     void addDiagnostic(EAssetDiagnosticCode code, std::string message, const AssetId& uuid, std::string path);
-    bool ingestSidecar(const std::string& sidecarPath, const std::string& sourcePath);
+    bool ingestSidecar(const std::string& sidecarPath, const std::string& sourcePath, bool bExternal = false);
+    bool ingestExternalSidecar(const std::string& sidecarPath, const std::string& sourcePath,
+                               const ::VirtualFileSystem& vfs);
     bool ingestDocument(const std::string& documentPath, const AssetTypeDesc& type);
+    std::optional<std::string> externalMetaPathFor(const std::string& sourcePath, std::string& error) const;
 
     std::vector<AssetRecord>                _records;
     std::unordered_map<AssetId, size_t>     _uuidToIndex;

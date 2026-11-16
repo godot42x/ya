@@ -1,6 +1,7 @@
 #include "Resource/Core/Tooling/AssetOperations.h"
 
 #include "Core/Os/InstanceRegistry.h"
+#include "Resource/Core/Meta/AssetMeta.h"
 #include "Core/Os/OsProcessLock.h"
 
 #include <gtest/gtest.h>
@@ -383,6 +384,132 @@ TEST(AssetOperationsTest, LiveInstanceWarnsReadsWithoutRefusing)
 
     holder.release();
     ASSERT_TRUE(Os::removeInstanceRecord(key));
+}
+
+namespace
+{
+fs::path externalEngineRoot(const ScopedRoot& fixture)
+{
+    return fs::path(fixture.content()).parent_path() / "Engine";
+}
+
+AssetOperations makeExternalOperations(const ScopedRoot& fixture, const fs::path& engineRoot)
+{
+    AssetOperations::FOptions options;
+    options.contentRoot = fixture.content();
+    options.projectRoot = fs::path(fixture.content()).parent_path().string();
+    options.engineRoot  = engineRoot.string();
+    return AssetOperations(std::move(options));
+}
+
+void writeExternalMeta(const fs::path& projectRoot, const std::string& mountRelative, const AssetMeta& meta)
+{
+    meta.saveToFile((projectRoot / ".ya-meta" / (mountRelative + ".ya-meta.json")).string());
+}
+} // namespace
+
+TEST(AssetOperationsTest, CheckIncludesExternalIdentityWithoutErrors)
+{
+    ScopedRoot fixture;
+    const fs::path engineRoot = externalEngineRoot(fixture);
+    const fs::path source = engineRoot / "ThirdParty" / "Models" / "box.png";
+    writeText(source, "png");
+
+    AssetMeta meta;
+    meta.type = "texture";
+    meta.uuid = AssetId::generate();
+    const fs::path projectRoot = fs::path(fixture.content()).parent_path();
+    writeExternalMeta(projectRoot, "Engine/ThirdParty/Models/box.png", meta);
+
+    writeText(fs::path(fixture.content()) / "Tilesets" / "town.yatileset.json",
+              tilesetDocument(meta.uuid.toString(), "Engine://ThirdParty/Models/box.png"));
+
+    AssetOperations operations = makeExternalOperations(fixture, engineRoot);
+    const FAssetCheckReport report = operations.check();
+    EXPECT_EQ(report.errorCount(), 0u)
+        << (report.findings.empty() ? "no finding" : report.findings.front().code + ": " + report.findings.front().message);
+    EXPECT_EQ(report.warningCount(), 0u);
+    EXPECT_NE(report.assetCount, 0u);
+    EXPECT_EQ(report.edgeCount, 1u);
+
+    fs::remove_all(projectRoot);
+}
+
+TEST(AssetOperationsTest, CheckExternalOverrideReportsUpstreamChangedAsWarning)
+{
+    ScopedRoot fixture;
+    const fs::path engineRoot = externalEngineRoot(fixture);
+    const fs::path source = engineRoot / "Content" / "Textures" / "shared.png";
+    writeText(source, "png");
+
+    AssetMeta upstream;
+    upstream.type = "texture";
+    upstream.uuid = AssetId::generate();
+    upstream.settings["srgb"] = true;
+    upstream.saveToFile(AssetMeta::metaPathFor(source.string()));
+
+    AssetMeta overrideMeta;
+    overrideMeta.type = "texture";
+    overrideMeta.uuid = upstream.uuid;
+    overrideMeta.bOverride = true;
+    overrideMeta.basedOn = AssetMeta::stableHash(upstream);
+    const fs::path projectRoot = fs::path(fixture.content()).parent_path();
+    writeExternalMeta(projectRoot, "Engine/Content/Textures/shared.png", overrideMeta);
+
+    upstream.settings["mipmaps"] = true;
+    upstream.saveToFile(AssetMeta::metaPathFor(source.string()));
+
+    AssetOperations operations = makeExternalOperations(fixture, engineRoot);
+    const FAssetCheckReport report = operations.check();
+    EXPECT_EQ(report.errorCount(), 0u);
+    EXPECT_EQ(countCode(report.findings, "UpstreamChanged"), 1u);
+
+    fs::remove_all(projectRoot);
+}
+
+TEST(AssetOperationsTest, RemoveExternalAssetDeletesOnlyProjectSidecar)
+{
+    ScopedRoot fixture;
+    const fs::path engineRoot = externalEngineRoot(fixture);
+    const fs::path source = engineRoot / "ThirdParty" / "Models" / "box.png";
+    writeText(source, "png");
+
+    AssetMeta meta;
+    meta.type = "texture";
+    meta.uuid = AssetId::generate();
+    const fs::path projectRoot = fs::path(fixture.content()).parent_path();
+    const fs::path sidecar = projectRoot / ".ya-meta" / "Engine" / "ThirdParty" / "Models" /
+                             "box.png.ya-meta.json";
+    writeExternalMeta(projectRoot, "Engine/ThirdParty/Models/box.png", meta);
+    ASSERT_TRUE(fs::exists(sidecar));
+
+    AssetOperations operations = makeExternalOperations(fixture, engineRoot);
+    const FAssetWriteReport report = operations.remove("Engine://ThirdParty/Models/box.png", false);
+    EXPECT_TRUE(report.bApplied) << (report.findings.empty() ? "no finding" : report.findings.front().code + ": " + report.findings.front().message);
+    EXPECT_TRUE(fs::exists(source));
+    EXPECT_FALSE(fs::exists(sidecar));
+
+    fs::remove_all(projectRoot);
+}
+
+TEST(AssetOperationsTest, CheckExternalSidecarWithoutSourceIsAnError)
+{
+    ScopedRoot fixture;
+    const fs::path engineRoot = externalEngineRoot(fixture);
+    fs::create_directories(engineRoot / "ThirdParty" / "Models");
+    const fs::path projectRoot = fs::path(fixture.content()).parent_path();
+
+    AssetMeta meta;
+    meta.type = "texture";
+    meta.uuid = AssetId::generate();
+    writeExternalMeta(projectRoot, "Engine/ThirdParty/Models/missing.png", meta);
+
+    AssetOperations operations = makeExternalOperations(fixture, engineRoot);
+    const FAssetCheckReport report = operations.check();
+    EXPECT_EQ(countCode(report.findings, "SidecarWithoutSource"), 1u);
+    EXPECT_GE(report.errorCount(), 1u);
+
+    fs::remove_all(projectRoot);
 }
 
 } // namespace ya

@@ -92,8 +92,8 @@ EAssetFindingSeverity severityOf(EAssetDependencyDiagnosticCode code)
     return EAssetFindingSeverity::Warning;
 }
 
-// Contract 6.1 makes every registry diagnostic an error: each one means the
-// involved uuid must not be resolved.
+// Contract 6.1 makes registry diagnostics errors except UpstreamChanged: the
+// override still resolves and only warns that its basedOn snapshot is stale.
 const char* nameOf(EAssetDiagnosticCode code)
 {
     switch (code) {
@@ -106,11 +106,23 @@ const char* nameOf(EAssetDiagnosticCode code)
         case EAssetDiagnosticCode::SidecarWithoutSource: {
             return "SidecarWithoutSource";
         }
+        case EAssetDiagnosticCode::UpstreamChanged: {
+            return "UpstreamChanged";
+        }
+        case EAssetDiagnosticCode::ConflictingExternalUuid: {
+            return "ConflictingExternalUuid";
+        }
         case EAssetDiagnosticCode::InvalidNativeDocument: {
             return "InvalidNativeDocument";
         }
     }
     return "Unknown";
+}
+
+EAssetFindingSeverity severityOf(EAssetDiagnosticCode code)
+{
+    return code == EAssetDiagnosticCode::UpstreamChanged ? EAssetFindingSeverity::Warning
+                                                         : EAssetFindingSeverity::Error;
 }
 
 const char* nameOf(EAssetDependencyDiagnosticCode code)
@@ -279,7 +291,7 @@ void scanContent(const FMounts& mounts, FScanned& out)
         return;
     }
     out.registry.setMountTable(&mounts.vfs);
-    out.registry.scanRoots(mounts.roots);
+    out.registry.scanProject(mounts.vfs);
     std::vector<std::string> owners;
     for (const std::string& root : mounts.roots) {
         collectUnclaimedOwners(root, out.registry, owners);
@@ -600,7 +612,7 @@ std::vector<FAssetNodeDescription> describeReferencers(const FScanned& scanned, 
 void appendScanFindings(const FScanned& scanned, std::vector<FAssetFinding>& findings)
 {
     for (const AssetDiagnostic& diagnostic : scanned.registry.diagnostics()) {
-        findings.push_back(makeFinding(EAssetFindingSeverity::Error,
+        findings.push_back(makeFinding(severityOf(diagnostic.code),
                                        nameOf(diagnostic.code),
                                        diagnostic.path,
                                        {},
@@ -690,7 +702,7 @@ FAssetCheckReport AssetOperations::check()
     }
 
     for (const AssetDiagnostic& diagnostic : scanned.registry.diagnostics()) {
-        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error,
+        report.findings.push_back(makeFinding(severityOf(diagnostic.code),
                                               nameOf(diagnostic.code),
                                               diagnostic.path,
                                               {},
@@ -900,6 +912,67 @@ FAssetWriteReport AssetOperations::remove(const std::string& spelling, bool bFor
     const FMounts mounts      = mountContent(_options);
     report.contentRoot        = mounts.projectRoot.empty() ? _options.contentRoot : mounts.projectRoot;
     const bool bEngineContent = isEngineContentRoot(_options);
+
+    // External assets are represented by a project-owned .ya-meta sidecar; a
+    // direct source-side write is not allowed for a read-only mount. Detect
+    // that record before validateWriteSpelling() rejects the read-only source.
+    FScanned externalScan;
+    scanContent(mounts, externalScan);
+    if (externalScan.bScanned) {
+        const std::string queryPath = resolveSpelling(mounts, spelling);
+        const AssetRecord* externalRecord = externalScan.registry.findByPath(queryPath);
+        if (externalRecord == nullptr) {
+            for (const AssetRecord& candidate : externalScan.registry.records()) {
+                if (!candidate.sidecarPath.empty() && sameDiskPath(candidate.sidecarPath, queryPath)) {
+                    externalRecord = &candidate;
+                    break;
+                }
+            }
+        }
+        if (externalRecord != nullptr && externalRecord->bExternalMeta) {
+            report.sourcePath      = externalRecord->sourcePath;
+            report.sourceAssetCount = 1;
+            report.referencers      = describeReferencers(externalScan, externalRecord->uuid);
+
+            const FWriteAuthority authority = inspectWriteAuthority(_options, report.contentRoot);
+            if (authority.bBlocked) {
+                applyAuthorityFailure(authority, report.contentRoot, report);
+                return report;
+            }
+            if (!bForce && !report.referencers.empty()) {
+                report.bRefused = true;
+                report.refusal  = "asset still has " + std::to_string(report.referencers.size()) +
+                                 " referencer(s); pass --force to remove and report unresolved references";
+                return report;
+            }
+            if (externalRecord->sidecarPath.empty()) {
+                report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "SourceNotAnAsset", spelling, {},
+                                                      "external asset has no project sidecar to remove"));
+                return report;
+            }
+            Os::ProcessLock writeLock;
+            if (!acquireWriteLock(report.contentRoot, writeLock, report)) {
+                return report;
+            }
+            report.steps.push_back("unbind external asset; remove " + externalRecord->sidecarPath);
+            std::error_code ec;
+            std::filesystem::remove(externalRecord->sidecarPath, ec);
+            if (ec) {
+                report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "WriteFailed", spelling, {},
+                                                      "cannot remove external sidecar: " + ec.message()));
+                return report;
+            }
+            report.bApplied = true;
+            for (const FAssetNodeDescription& reference : report.referencers) {
+                report.findings.push_back(makeFinding(EAssetFindingSeverity::Warning,
+                                                      "UnresolvedReference",
+                                                      reference.nodeKey,
+                                                      {},
+                                                      "external asset was unbound; this referencer now points at a missing uuid"));
+            }
+            return report;
+        }
+    }
 
     FWritePath source;
     if (const auto flaw = validateWriteSpelling(mounts, spelling, false, bEngineContent, source);

@@ -52,8 +52,19 @@ struct AssetMeta
     std::vector<RetiredSubasset> retired;
     std::vector<Remap>           remap;
 
+    // External override sidecars (Project://.ya-meta/<Mount>/...) name the
+    // upstream sidecar they extend instead of duplicating its settings. The
+    // override fields are empty for ordinary source-side sidecars.
+    bool                         bOverride = false;
+    std::string                  basedOn;
+    nlohmann::json               overrides = nlohmann::json::object();
+
     /// Stable hash of `settings` for a composite cache key.
     YA_RESOURCE_CORE_API size_t settingsHash() const;
+
+    /// Deterministic content hash used by `basedOn`: FNV-1a 64-bit over the
+    /// canonical sidecar JSON, printed as 16 lowercase hex characters.
+    [[nodiscard]] YA_RESOURCE_CORE_API static std::string stableHash(const AssetMeta& meta);
 
     // ── Strict codec ──────────────────────────────────────────────────────
 

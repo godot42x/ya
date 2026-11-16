@@ -5,10 +5,12 @@
 #include "Core/Os/File.h"
 
 #include <algorithm>
+#include <cctype>
 #include <filesystem>
 #include <map>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_set>
 #include <utility>
 
@@ -17,6 +19,20 @@ namespace ya
 
 namespace
 {
+
+bool sameAssetType(std::string_view left, std::string_view right)
+{
+    if (left.size() != right.size()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < left.size(); ++i) {
+        const auto lower = [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); };
+        if (lower(static_cast<unsigned char>(left[i])) != lower(static_cast<unsigned char>(right[i]))) {
+            return false;
+        }
+    }
+    return true;
+}
 
 EAssetDependencyDiagnosticCode toDiagnosticCode(EAssetDeclarationIssue kind)
 {
@@ -117,7 +133,7 @@ class ScanRun
                     diagnose(EAssetDependencyDiagnosticCode::UnresolvedReference, ownerPath, declaration.origin,
                              "declared uuid '" + declaration.uuid.toString() + "' is not in the registry");
                 }
-                else if (!declaration.expectedType.empty() && record->type != declaration.expectedType) {
+                else if (!declaration.expectedType.empty() && !sameAssetType(record->type, declaration.expectedType)) {
                     // Contract 6.1: the declaring field is typed (a texture field
                     // naming a mesh is a mistake, not a lesser kind of edge).
                     diagnose(EAssetDependencyDiagnosticCode::KindMismatch, ownerPath, declaration.origin,

@@ -9,6 +9,7 @@
 #include "Resource/Mesh.h"
 #include "Resource/Model.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <mutex>
 #include <optional>
@@ -92,24 +93,39 @@ struct EngineAssetRefResolver final : IAssetRefResolver
         // scan performed before the project was mounted.
         std::vector<std::string> roots;
         if (const auto* vfs = VirtualFileSystem::get()) {
-            // The scanned roots are the two mounts the runtime registered, the same
-            // table the tools resolve through: `ProjectContent` is the content root,
-            // `Engine` is the workspace engine directory.
-            for (const std::string_view name : {kProjectContentMountName, kEngineMountName}) {
-                if (const ya::FMountPoint* mount = vfs->getMountPoint(name)) {
-                    std::error_code ec;
-                    if (std::filesystem::is_directory(mount->root, ec)) {
-                        roots.push_back(mount->root.string());
-                    }
+            // Runtime and tooling share AssetRegistry::scanProject: content roots are
+            // ProjectContent and Engine/Content, never the whole Engine tree. The
+            // project .ya-meta tree is part of the same scan.
+            std::vector<std::string> contentRoots;
+            if (const ya::FMountPoint* mount = vfs->getMountPoint(kProjectContentMountName)) {
+                std::error_code ec;
+                if (std::filesystem::is_directory(mount->root, ec)) {
+                    contentRoots.push_back(mount->root.string());
                 }
+            }
+            if (const ya::FMountPoint* mount = vfs->getMountPoint(kEngineMountName)) {
+                const std::filesystem::path engineContent = (mount->root / "Content").lexically_normal();
+                std::error_code ec;
+                if (std::filesystem::is_directory(engineContent, ec) && !ec &&
+                    std::find(contentRoots.begin(), contentRoots.end(), engineContent.string()) == contentRoots.end()) {
+                    contentRoots.push_back(engineContent.string());
+                }
+            }
+            roots = contentRoots;
+            if (const auto* project = vfs->getMountPoint(kProjectMountName)) {
+                const std::filesystem::path external = vfs->translatePath(ya::FPaths::ProjectDir().child(".ya-meta"));
+                if (!external.empty()) {
+                    roots.push_back("external:" + external.string());
+                }
+                (void)project;
             }
         }
         if (_scanned && roots == _scannedRoots) {
             return;
         }
         _registry.clear();
-        if (!roots.empty()) {
-            _registry.scanRoots(roots);
+        if (const auto* vfs = VirtualFileSystem::get()) {
+            _registry.scanProject(*vfs);
         }
         _scannedRoots = std::move(roots);
         _scanned      = true;

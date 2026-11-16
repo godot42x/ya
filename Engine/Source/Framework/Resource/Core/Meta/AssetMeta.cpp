@@ -6,7 +6,9 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <iomanip>
 #include <initializer_list>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -70,17 +72,34 @@ size_t AssetMeta::settingsHash() const
     return std::hash<std::string>{}(canonical);
 }
 
+std::string AssetMeta::stableHash(const AssetMeta& meta)
+{
+    const std::string canonical = meta.toJson().dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+    uint64_t          hash      = 1469598103934665603ull;
+    for (const unsigned char byte : canonical) {
+        hash ^= static_cast<uint64_t>(byte);
+        hash *= 1099511628211ull;
+    }
+    std::ostringstream text;
+    text << std::hex << std::nouppercase << std::setw(16) << std::setfill('0') << hash;
+    return text.str();
+}
+
 // ── Strict codec ────────────────────────────────────────────────────────────
 
 bool AssetMeta::decode(const nlohmann::json& document, AssetMeta& out, std::string& error)
 {
     error.clear();
-    if (!onlyKnownFields(document, {"type", "version", "uuid", "settings", "subassets", "retired", "remap"},
+    if (!onlyKnownFields(document,
+                        {"type", "version", "uuid", "settings", "subassets", "retired", "remap", "basedOn",
+                         "overrides"},
                         "asset meta", error)) {
         return false;
     }
 
-    AssetMeta meta;
+    AssetMeta  meta;
+    const bool bOverride = document.contains("basedOn") || document.contains("overrides");
+    meta.bOverride       = bOverride;
 
     if (!readString(document, "type", meta.type, error)) return false;
     if (meta.type.empty()) {
@@ -109,15 +128,37 @@ bool AssetMeta::decode(const nlohmann::json& document, AssetMeta& out, std::stri
     if (!AssetId::parse(uuidText, meta.uuid, error)) return false;
 
     const auto settingsIt = document.find("settings");
-    if (settingsIt == document.end()) {
-        error = "missing field 'settings'";
-        return false;
+    if (bOverride) {
+        if (!readString(document, "basedOn", meta.basedOn, error)) return false;
+        if (meta.basedOn.empty()) {
+            error = "field 'basedOn' must not be empty";
+            return false;
+        }
+        const auto overridesIt = document.find("overrides");
+        if (overridesIt == document.end() || !overridesIt->is_object()) {
+            error = "field 'overrides' must be an object";
+            return false;
+        }
+        meta.overrides = *overridesIt;
+        if (settingsIt != document.end()) {
+            if (!settingsIt->is_object()) {
+                error = "field 'settings' must be an object";
+                return false;
+            }
+            meta.settings = *settingsIt;
+        }
     }
-    if (!settingsIt->is_object()) {
-        error = "field 'settings' must be an object";
-        return false;
+    else {
+        if (settingsIt == document.end()) {
+            error = "missing field 'settings'";
+            return false;
+        }
+        if (!settingsIt->is_object()) {
+            error = "field 'settings' must be an object";
+            return false;
+        }
+        meta.settings = *settingsIt;
     }
-    meta.settings = *settingsIt;
 
     const auto subassetsIt = document.find("subassets");
     if (subassetsIt != document.end()) {
@@ -191,6 +232,18 @@ nlohmann::json AssetMeta::toJson() const
     j["type"]    = type;
     j["version"] = version;
     j["uuid"]    = uuid.toString();
+    if (bOverride) {
+        j["basedOn"]   = basedOn;
+        j["overrides"] = overrides;
+        if (!remap.empty()) {
+            nlohmann::json array = nlohmann::json::array();
+            for (const Remap& entry : remap) {
+                array.push_back({{"from", entry.from.toString()}, {"to", entry.to.toString()}});
+            }
+            j["remap"] = std::move(array);
+        }
+        return j;
+    }
     j["settings"] = settings;
     if (!subassets.empty()) {
         nlohmann::json array = nlohmann::json::array();
@@ -271,7 +324,8 @@ bool AssetMeta::metaFileExists(const std::string& assetPath)
 
 bool AssetMeta::operator==(const AssetMeta& other) const
 {
-    if (type != other.type || version != other.version || uuid != other.uuid || settings != other.settings) {
+    if (type != other.type || version != other.version || uuid != other.uuid || settings != other.settings ||
+        bOverride != other.bOverride || basedOn != other.basedOn || overrides != other.overrides) {
         return false;
     }
     if (subassets.size() != other.subassets.size() || retired.size() != other.retired.size() ||
