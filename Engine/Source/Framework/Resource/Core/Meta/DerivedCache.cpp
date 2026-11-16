@@ -79,19 +79,6 @@ bool validDerivedBuildKey(const std::string& key)
     return key.rfind("sha256:", 0) == 0 && sha256::isLowerHexDigest(std::string_view(key).substr(7));
 }
 
-/// These reflected value structs are only odr-used through this header. Touch
-/// the inline registration instance and flush the queue before the first
-/// serializer call so a host that initialized reflection earlier still sees
-/// them (tests run their global initializer before resource TUs are entered).
-void ensureDerivedReflection()
-{
-    FDerivedInput::__ensure_reflection_registered();
-    FDerivedProduct::__ensure_reflection_registered();
-    FDerivedCurrent::__ensure_reflection_registered();
-    FDerivedManifest::__ensure_reflection_registered();
-    reflection::DeferredInitializerQueue::instance().executeAll();
-}
-
 nlohmann::json serializeDerivedInputs(const std::vector<FDerivedInput>& inputs)
 {
     nlohmann::json array = nlohmann::json::array();
@@ -146,7 +133,7 @@ std::string DerivedCache::computeBuildKey(std::string_view importerType, uint32_
                                           const AssetMeta& meta, std::vector<FDerivedInput> inputs,
                                           const nlohmann::json& externalUris)
 {
-    ensureDerivedReflection();
+    reflection::ensureRegistryReady();
     std::sort(inputs.begin(), inputs.end(),
               [](const FDerivedInput& left, const FDerivedInput& right) { return left.path < right.path; });
 
@@ -184,7 +171,7 @@ std::string DerivedCache::computeBuildKey(std::string_view importerType, uint32_
 bool DerivedCache::loadCurrent(const AssetId& asset, FDerivedCurrent& out, std::string& error) const
 {
     error.clear();
-    ensureDerivedReflection();
+    reflection::ensureRegistryReady();
     const fs::path path = _root / asset.toString() / "current.json";
     const std::string text = readDerivedText(path, error);
     if (text.empty()) return false;
@@ -319,7 +306,7 @@ bool DerivedCache::publish(const AssetId& asset, const std::string& buildKey,
                            const fs::path& stagingDir, std::string& error) const
 {
     error.clear();
-    ensureDerivedReflection();
+    reflection::ensureRegistryReady();
     const std::string generation = generationFor(buildKey);
     if (generation.empty()) {
         error = "invalid buildKey";
