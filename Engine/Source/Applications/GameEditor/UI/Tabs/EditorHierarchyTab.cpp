@@ -1,6 +1,7 @@
 #include "GameEditor/UI/Tabs/EditorHierarchyTab.h"
 #include "GameEditor/UI/Ops/EditorHierarchyOps.h"
 #include "GameEditor/UI/Ops/EditorCreateMenu.h"
+#include "GameEditor/UI/Ops/EditorPrefabOps.h"
 #include "Render/Adapters/Companion/CompanionManager.h"
 
 #include "ECS/Component.h"
@@ -422,6 +423,41 @@ void EditorHierarchyTab::openContextMenu(const std::string& targetId, const glm:
         }
         items = makeEditorCreateMenuItems(layer, parent);
         items.push_back(UIMenu::FItem::separator());
+        if (Entity* selected = layer.getSelectedEntity()) {
+            const uint64_t selectedUuid = selected->getId();
+            EditorLayer* layerPtr = &layer;
+            items.push_back(UIMenu::FItem{
+                .label = "Save Subtree as Prefab...",
+                .action = [layerPtr, selectedUuid]() {
+                    Scene* scene = layerPtr->getHierarchyScene();
+                    Entity* entity = scene ? scene->getEntityByUUID(selectedUuid) : nullptr;
+                    if (entity == nullptr) {
+                        return;
+                    }
+                    const std::string initial = scene->getNodeByEntity(entity)->getName();
+                    layerPtr->requestName({
+                        .title = "Save Subtree as Prefab",
+                        .label = "Name",
+                        .initial = initial,
+                        .onConfirm = [layerPtr, selectedUuid](std::string name) {
+                            Scene* innerScene = layerPtr->getHierarchyScene();
+                            Entity* inner = innerScene ? innerScene->getEntityByUUID(selectedUuid) : nullptr;
+                            if (inner == nullptr) {
+                                return;
+                            }
+                            std::string error;
+                            const std::string path = "Content/Prefabs/" + name + ".prefab.json";
+                            if (!saveEntitySubtreeAsPrefab(*inner, path, error)) {
+                                YA_CORE_ERROR("Save subtree as prefab failed: {}", error);
+                                return;
+                            }
+                            layerPtr->markSceneDirty();
+                            layerPtr->notifyHierarchyChanged();
+                        },
+                    });
+                },
+            });
+        }
         items.push_back(UIMenu::FItem::fromAction(*_actions, "selection.duplicate"));
         items.push_back(UIMenu::FItem::fromAction(*_actions, "selection.delete"));
         items.push_back(UIMenu::FItem::separator());

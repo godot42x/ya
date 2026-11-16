@@ -1,0 +1,138 @@
+{
+  "type": "prefab",
+  "version": 1,
+  "uuid": "a1f0c9e2-7b44-4f6e-9d21-3c8b5a6e7f01",
+  "root": "Pair",
+  "nodes": [
+    {
+      "id": "Pair",
+      "name": "DualCubePair",
+      "parent": "",
+      "components": {
+        "TransformComponent": {
+          "_position": [
+            0,
+            0,
+            0
+          ],
+          "_rotation": [
+            0,
+            0,
+            0
+          ],
+          "_scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": "Pair/Left",
+      "name": "LeftCube",
+      "parent": "Pair",
+      "components": {
+        "TransformComponent": {
+          "_position": [
+            -1.2,
+            0,
+            0
+          ],
+          "_rotation": [
+            0,
+            0,
+            0
+          ],
+          "_scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "MeshRendererComponent": {
+          "mesh": {
+            "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1",
+            "hint": "Builtin://Mesh/Cube"
+          },
+          "materials": [
+            {
+              "inPlace": {
+                "family": "phong",
+                "ambient": [
+                  0.19125,
+                  0.0735,
+                  0.0225
+                ],
+                "diffuse": [
+                  0.7038,
+                  0.27048,
+                  0.0828
+                ],
+                "shininess": 0.1,
+                "specular": [
+                  0.3405,
+                  0.2158,
+                  0.1935
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "Pair/Right",
+      "name": "RightCube",
+      "parent": "Pair",
+      "components": {
+        "TransformComponent": {
+          "_position": [
+            1.2,
+            0,
+            0
+          ],
+          "_rotation": [
+            0,
+            0,
+            0
+          ],
+          "_scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "MeshRendererComponent": {
+          "mesh": {
+            "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1",
+            "hint": "Builtin://Mesh/Cube"
+          },
+          "materials": [
+            {
+              "inPlace": {
+                "family": "phong",
+                "ambient": [
+                  0.19125,
+                  0.0735,
+                  0.0225
+                ],
+                "diffuse": [
+                  0.7038,
+                  0.27048,
+                  0.0828
+                ],
+                "shininess": 0.1,
+                "specular": [
+                  0.3405,
+                  0.2158,
+                  0.1935
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

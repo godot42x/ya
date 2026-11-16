@@ -7,11 +7,13 @@
 #include "Core/System/VirtualFileSystem.h"
 #include "Resource/AssetManager.h"
 #include "Scene3D/ManagedChildComponent.h"
+#include "Scene3D/TransformComponent.h"
 #include "ECS/ComponentJson.h"
 #include "ECS/ECSRegistry.h"
 #include "ECS/Entity.h"
 #include "Scene/Core/SceneWidgetEntry.h"
 #include "Scene/Core/Scene.h"
+#include "Scene/Serialization/PrefabInstance.h"
 
 #include <algorithm>
 #include <cmath>
@@ -170,6 +172,30 @@ void trimReflectedDefaults(nlohmann::json& reflected, ya::type_index_t typeIndex
     }
 }
 
+/// An entity produced by prefab expansion (internal node, or an authored child
+/// attached under one). The instance root is the only prefab entity written to
+/// the flat entity list.
+bool isExpandedPrefabEntity(Scene* scene, Entity* entity)
+{
+    if (entity == nullptr || scene == nullptr) {
+        return false;
+    }
+    const auto* marker = entity->tryGetComponent<PrefabNodeComponent>();
+    const uint64_t ownId = entity->tryGetComponent<IDComponent>() ? entity->tryGetComponent<IDComponent>()->_id.value : 0;
+    if (marker != nullptr && marker->instanceRoot != ownId) {
+        return true;
+    }
+    Node* node = scene->getNodeByEntity(entity);
+    for (Node* parent = node ? node->getParent() : nullptr; parent != nullptr; parent = parent->getParent()) {
+        if (Entity* parentEntity = parent->getEntity()) {
+            if (parentEntity->tryGetComponent<PrefabInstanceComponent>() != nullptr) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 } // namespace
 
 // std::unordered_map<std::string, ComponentSerializer>   SceneSerializer::_componentSerializers;
@@ -273,6 +299,13 @@ nlohmann::json SceneSerializer::serialize()
     {
         YA_PROFILE_SCOPE("SceneSerializer::SerializeEntities");
         for (Entity* entity : entities) {
+            if (auto* instance = entity->tryGetComponent<PrefabInstanceComponent>()) {
+                j["entities"].push_back(serializePrefabInstanceEntity(*entity, *instance));
+                continue;
+            }
+            if (isExpandedPrefabEntity(_scene, entity)) {
+                continue;
+            }
             j["entities"].push_back(serializeEntity(entity));
         }
     }
@@ -354,6 +387,31 @@ void SceneSerializer::deserialize(const nlohmann::json& j)
         }
     }
 
+    // ★ Step 2.5: expand prefab instances now that the instance root node
+    // exists. Expansion happens after nodeTree so the root keeps its authored
+    // parent/order instead of racing createNode.
+    for (auto& [uuid, entity] : entityMap) {
+        auto* instance = entity ? entity->tryGetComponent<PrefabInstanceComponent>() : nullptr;
+        if (instance == nullptr) {
+            continue;
+        }
+        const std::shared_ptr<FPrefabDocument> document = instance->prefab.getShared();
+        if (!document) {
+            YA_CORE_ERROR("Scene: prefab instance '{}' cannot load prefab {}",
+                          entity->name, instance->prefab.getAssetId().toString());
+            continue;
+        }
+        const FPrefabExpansionResult expanded = expandPrefabInstance(*_scene, *entity, *instance, *document);
+        std::string childError;
+        if (!deserializePrefabInstanceChildren(*_scene, *entity, instance->pendingChildren, *document,
+                                               childError)) {
+            YA_CORE_ERROR("Scene: prefab instance '{}' children: {}", entity->name, childError);
+        }
+        for (const std::string& unresolved : expanded.unresolvedOverrides) {
+            YA_CORE_WARN("Scene: prefab instance '{}' unresolved override: {}", entity->name, unresolved);
+        }
+    }
+
     // ★ Step 3: Game UI authoring entries (new format). Legacy UI stored as
     // nodeType subtrees is converted to entries by the deserializer below.
     if (normalizedJson.contains("widgetEntries")) {
@@ -389,17 +447,25 @@ nlohmann::json SceneSerializer::serializeEntity(Entity* entity)
     // ★ Entity 名字直接从 Entity 读取（不再从 Node 读取）
     j["name"] = entity->name.empty() ? "Entity" : entity->name;
 
-    // Serialize components
-    j["components"] = nlohmann::json::object();
+    j["components"] = serializeComponents(entity);
+    return j;
+}
+
+nlohmann::json SceneSerializer::serializeComponents(Entity* entity)
+{
+    nlohmann::json components = nlohmann::json::object();
+    if (entity == nullptr) {
+        return components;
+    }
 
     auto&        registry   = _scene->getRegistry();
     entt::entity handle     = entity->getHandle();
-    auto&        components = j["components"];
-
-    auto& reg = ECSRegistry::get();
+    auto&        reg        = ECSRegistry::get();
 
     static std::unordered_set<FName> ignoredComponents = {
         FName("IDComponent"),
+        FName("PrefabInstanceComponent"),
+        FName("PrefabNodeComponent"),
     };
 
     for (auto& [name, typeIndex] : reg.getTypeIndexCache()) {
@@ -423,8 +489,7 @@ nlohmann::json SceneSerializer::serializeEntity(Entity* entity)
 
         components[name.toString()] = std::move(componentJson);
     }
-
-    return j;
+    return components;
 }
 
 Entity* SceneSerializer::deserializeEntity(const nlohmann::json& j)
@@ -441,44 +506,87 @@ Entity* SceneSerializer::deserializeEntity(const nlohmann::json& j)
         return nullptr;
     }
 
-    static std::unordered_set<FName> ignoredComponents = {
-        FName("IDComponent"),
-    };
-
-    // 反序列化组件
-    if (j.contains("components")) {
-        auto& components = j["components"];
-
-        if (components.is_null() || components.size() < 1) {
+    if (j.contains("prefab")) {
+        auto instance = entity->addComponent<PrefabInstanceComponent>();
+        std::string error;
+        if (!deserializePrefabInstanceFields(j, *instance, error)) {
+            YA_CORE_ERROR("Prefab instance '{}': {}", name, error);
             return entity;
         }
+        instance->pendingChildren = j.value("children", nlohmann::json::array());
+        return entity;
+    }
 
-        auto& reg = ECSRegistry::get();
+    deserializeComponents(entity, j.value("components", nlohmann::json::object()));
+    return entity;
+}
 
-        for (auto& [typeName, componentJ] : components.items()) {
-            if (ignoredComponents.contains(FName(typeName))) {
+void SceneSerializer::deserializeComponents(Entity* entity, const nlohmann::json& components)
+{
+    if (entity == nullptr || !components.is_object() || components.empty()) {
+        return;
+    }
+
+    static std::unordered_set<FName> ignoredComponents = {
+        FName("IDComponent"),
+        FName("PrefabInstanceComponent"),
+        FName("PrefabNodeComponent"),
+    };
+
+    auto& reg = ECSRegistry::get();
+    for (auto& [typeName, componentJ] : components.items()) {
+        if (ignoredComponents.contains(FName(typeName))) {
+            continue;
+        }
+        auto typeIndex = reg.getTypeIndex(FName(typeName));
+        if (typeIndex) {
+            auto  id = *typeIndex;
+            auto& registry = _scene->getRegistry();
+            auto  cls      = ClassRegistry::instance().getClass(id);
+            const std::string_view className = cls ? std::string_view(cls->name) : std::string_view(typeName);
+
+            // Re-expansion applies a component map onto entities that already
+            // own some of those components (createNode3D installs Transform).
+            // EntT's emplace requires "not present"; calling addComponent on
+            // an existing component corrupts the sparse set.
+            void* componentPtr = reg.getComponent(id, registry, entity->getHandle());
+            const bool existed = componentPtr != nullptr;
+            if (!existed) {
+                componentPtr = reg.addComponent(id, registry, entity->getHandle(), entity);
+            }
+            ::ya::reflection::DeferredInitializerQueue::instance().executeAll();
+            if (componentPtr == nullptr) {
                 continue;
             }
-            auto typeIndex = reg.getTypeIndex(FName(typeName));
-            if (typeIndex) {
-                auto  id           = *typeIndex;
-                // A component created here belongs to this entity and says so.
-                // Several consumers ask a component for its owner (a camera
-                // builds its view from the owner transform), so an instance that
-                // loads with no owner silently reads the wrong pose.
-                void* componentPtr =
-                    reg.addComponent(FName(typeName), _scene->getRegistry(), entity->getHandle(), entity);
-                ::ya::reflection::DeferredInitializerQueue::instance().executeAll();
-                auto cls = ClassRegistry::instance().getClass(id);
-                readComponentJson(componentPtr, id, componentJ, cls ? std::string_view(cls->name) : std::string_view(typeName));
-                if (auto* component = static_cast<IComponent*>(componentPtr)) {
+            if (existed) {
+                // Reset only reflected fields from a default instance. Keeping
+                // the component object preserves Transform's Node3D bindings
+                // (_cachedParentTC, dirty callbacks) and every _owner pointer.
+                const auto* ops = reg.getComponentOps(id);
+                if (ops != nullptr) {
+                    if (const std::shared_ptr<void> defaults = ops->createDefaultInstance()) {
+                        const nlohmann::json defaultJson =
+                            ReflectionSerializer::serializeByRuntimeReflection(defaults.get(), id, std::string(className));
+                        readComponentJson(componentPtr, id, defaultJson, className);
+                    }
+                }
+            }
+            readComponentJson(componentPtr, id, componentJ, className);
+            if (typeName == "TransformComponent") {
+                if (auto* transform = static_cast<TransformComponent*>(componentPtr)) {
+                    transform->markLocalDirty();
+                }
+            }
+            if (auto* component = static_cast<IComponent*>(componentPtr)) {
+                if (existed) {
+                    component->onEdit();
+                }
+                else {
                     component->onPostSerialize();
                 }
             }
         }
     }
-
-    return entity;
 }
 
 // ============================================================================
@@ -510,6 +618,20 @@ nlohmann::json SceneSerializer::serializeNodeTree(Node* node)
         for (Node* child : node->getChildren()) {
             if (Entity* childEntity = child->getEntity()) {
                 if (_scene->getRegistry().any_of<ManagedChildComponent>(childEntity->getHandle())) {
+                    continue;
+                }
+                if (const auto* marker = childEntity->tryGetComponent<PrefabNodeComponent>()) {
+                    const uint64_t ownId = childEntity->tryGetComponent<IDComponent>()
+                                               ? childEntity->tryGetComponent<IDComponent>()->_id.value
+                                               : 0;
+                    if (marker->instanceRoot != ownId) {
+                        continue;
+                    }
+                }
+                if (node->getEntity() != nullptr &&
+                    node->getEntity()->tryGetComponent<PrefabInstanceComponent>() != nullptr) {
+                    // External children of an instance live in the instance
+                    // entry's children, not in the scene node tree.
                     continue;
                 }
             }

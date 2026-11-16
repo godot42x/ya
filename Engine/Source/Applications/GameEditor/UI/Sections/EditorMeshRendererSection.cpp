@@ -12,6 +12,7 @@
 #include "GUI/Widgets/Controls/Text.h"
 #include "GUI/Widgets/WidgetTree.h"
 #include "GameEditor/EditorLayer.h"
+#include "GameEditor/UI/Ops/EditorPrefabOps.h"
 #include "GameEditor/UI/Sections/EditorMaterialParamsEditor.h"
 #include "GameEditor/UI/Shell/EditorTheme.h"
 #include "Resource/Core/Material/MaterialDocument.h"
@@ -139,6 +140,7 @@ void EditorMeshRendererSection::noteMutated()
         if (Scene* scene = entity->getScene()) {
             scene->notifyComponentEdited(entity->getHandle(), type_index_v<MeshRendererComponent>);
         }
+        (void)recordPrefabOverride(*entity, "MeshRendererComponent", "materials");
     }
     if (_onMutated) {
         _onMutated();

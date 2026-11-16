@@ -8,6 +8,7 @@
 #include "ECS/Component.h"
 #include "ECS/Entity.h"
 #include "ECS/ECSRegistry.h"
+#include "GameEditor/UI/Ops/EditorPrefabOps.h"
 #include "Scene/Core/Scene.h"
 #include "reflects-core/lib.h"
 
@@ -86,8 +87,15 @@ void installDefaultComponentEditHooks(PropertyGraph& graph)
     }
     const type_index_t ownerType      = graph.getOwnerType();
     const std::vector<void*> instances = graph.getRootInstances();
+    const auto* ownerClass = ClassRegistry::instance().getClass(ownerType);
+    const std::string componentName = ownerClass ? ownerClass->name : std::string();
     for (PropertyNode& node : graph.getNodesMutable()) {
-        node.binding.setChangeHook([instances, ownerType]() {
+        std::string fieldName = node.name;
+        const size_t separator = fieldName.find_first_of(".[");
+        if (separator != std::string::npos) {
+            fieldName.erase(separator);
+        }
+        node.binding.setChangeHook([instances, ownerType, componentName, fieldName]() {
             for (void* instance : instances) {
                 if (!instance) {
                     continue;
@@ -100,6 +108,9 @@ void installDefaultComponentEditHooks(PropertyGraph& graph)
                 if (Entity* owner = component->getOwner()) {
                     if (Scene* scene = owner->getScene()) {
                         scene->notifyComponentEdited(owner->getHandle(), ownerType);
+                    }
+                    if (!componentName.empty() && !fieldName.empty()) {
+                        (void)recordPrefabOverride(*owner, componentName, fieldName);
                     }
                 }
             }

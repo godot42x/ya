@@ -134,6 +134,128 @@ void collectLuaScriptPaths(const nlohmann::json& component, const std::string& o
     }
 }
 
+void addUuidDeclaration(AssetDependencyProducerResult& result, const nlohmann::json& value,
+                        std::string expectedType, std::string origin)
+{
+    if (!value.is_object()) {
+        addIssue(result, EAssetDeclarationIssue::MalformedDocument, origin, "expected an object");
+        return;
+    }
+    const auto uuid = value.find("uuid");
+    if (uuid == value.end() || !uuid->is_string()) {
+        addIssue(result, EAssetDeclarationIssue::MalformedDocument, origin + ".uuid",
+                 "expected an asset uuid string");
+        return;
+    }
+    AssetId id;
+    std::string error;
+    if (!AssetId::parse(uuid->get<std::string>(), id, error)) {
+        addIssue(result, EAssetDeclarationIssue::MalformedDocument, origin + ".uuid", error);
+        return;
+    }
+    AssetEdgeDeclaration edge;
+    edge.kind         = EAssetEdgeKind::Asset;
+    edge.uuid         = id;
+    edge.origin       = std::move(origin);
+    edge.expectedType = std::move(expectedType);
+    result.edges.push_back(std::move(edge));
+}
+
+void collectComponentMap(const nlohmann::json& components, const std::string& origin,
+                         AssetDependencyProducerResult& result)
+{
+    if (!components.is_object()) {
+        addIssue(result, EAssetDeclarationIssue::MalformedDocument, origin, "expected an object");
+        return;
+    }
+    for (auto it = components.begin(); it != components.end(); ++it) {
+        const std::string componentOrigin = origin + "." + it.key();
+        if (it->is_null()) {
+            continue;
+        }
+        if (it.key() == "LuaScriptComponent") {
+            collectLuaScriptPaths(*it, componentOrigin, result);
+            continue;
+        }
+        const Class* componentClass = ClassRegistry::instance().getClass(it.key());
+        if (componentClass == nullptr) {
+            addIssue(result, EAssetDeclarationIssue::UnregisteredSchema, componentOrigin,
+                     "component class is not registered, so its fields were not classified");
+            continue;
+        }
+        const reflection::FComponentJsonFacet* facet =
+            refl::TypeRegistry::instance().facet<reflection::FComponentJsonFacet>(componentClass->typeIndex);
+        if (facet != nullptr && !facet->bUseReflection) {
+            addIssue(result, EAssetDeclarationIssue::UnclassifiedPayload, componentOrigin,
+                     "component serializes its own JSON, so its references cannot be classified");
+            continue;
+        }
+        AssetReferenceWalkResult walk =
+            walkReflectedAssetReferences(*it, componentClass->typeIndex, componentOrigin);
+        std::move(walk.references.begin(), walk.references.end(), std::back_inserter(result.edges));
+        std::move(walk.issues.begin(), walk.issues.end(), std::back_inserter(result.issues));
+    }
+}
+
+void collectPrefabChildren(const nlohmann::json& children, const std::string& origin,
+                           AssetDependencyProducerResult& result, int depth)
+{
+    if (!children.is_array()) {
+        addIssue(result, EAssetDeclarationIssue::MalformedDocument, origin, "expected an array");
+        return;
+    }
+    for (std::size_t index = 0; index < children.size(); ++index) {
+        const nlohmann::json& child = children[index];
+        const std::string childOrigin = origin + "[" + std::to_string(index) + "]";
+        if (!child.is_object()) {
+            addIssue(result, EAssetDeclarationIssue::MalformedDocument, childOrigin, "expected an object");
+            continue;
+        }
+        const auto components = child.find("components");
+        if (components != child.end()) {
+            collectComponentMap(*components, childOrigin + ".components", result);
+        }
+        if (child.contains("children") && depth < kMaxDocumentDepth) {
+            collectPrefabChildren(child["children"], childOrigin + ".children", result, depth + 1);
+        }
+    }
+}
+
+void collectPrefabInstanceEntity(const nlohmann::json& entity, const std::string& origin,
+                                 AssetDependencyProducerResult& result)
+{
+    addUuidDeclaration(result, entity["prefab"], "prefab", origin + ".prefab");
+    if (const auto overrides = entity.find("overrides"); overrides != entity.end()) {
+        if (!overrides->is_object()) {
+            addIssue(result, EAssetDeclarationIssue::MalformedDocument, origin + ".overrides",
+                     "expected an object");
+        }
+        else {
+            for (auto nodeIt = overrides->begin(); nodeIt != overrides->end(); ++nodeIt) {
+                if (!nodeIt->is_object()) {
+                    continue;
+                }
+                for (auto componentIt = nodeIt->begin(); componentIt != nodeIt->end(); ++componentIt) {
+                    if (componentIt->is_object()) {
+                        collectComponentMap(nlohmann::json::object({{componentIt.key(), *componentIt}}),
+                                            origin + ".overrides." + nodeIt.key(), result);
+                    }
+                }
+            }
+        }
+    }
+    if (const auto added = entity.find("addedComponents"); added != entity.end() && added->is_object()) {
+        for (auto nodeIt = added->begin(); nodeIt != added->end(); ++nodeIt) {
+            if (nodeIt->is_object()) {
+                collectComponentMap(*nodeIt, origin + ".addedComponents." + nodeIt.key(), result);
+            }
+        }
+    }
+    if (const auto children = entity.find("children"); children != entity.end()) {
+        collectPrefabChildren(*children, origin + ".children", result, 0);
+    }
+}
+
 void collectSceneComponents(const nlohmann::json& document, AssetDependencyProducerResult& result)
 {
     // The producer may run in a tool that never booted an engine host.
@@ -155,46 +277,15 @@ void collectSceneComponents(const nlohmann::json& document, AssetDependencyProdu
             addIssue(result, EAssetDeclarationIssue::MalformedDocument, entityOrigin, "expected an object");
             continue;
         }
+        if (entity.contains("prefab")) {
+            collectPrefabInstanceEntity(entity, entityOrigin, result);
+            continue;
+        }
         const auto components = entity.find("components");
         if (components == entity.end()) {
             continue;
         }
-        if (!components->is_object()) {
-            addIssue(result, EAssetDeclarationIssue::MalformedDocument, entityOrigin + ".components",
-                     "expected an object");
-            continue;
-        }
-
-        for (auto it = components->begin(); it != components->end(); ++it) {
-            const std::string origin = entityOrigin + ".components." + it.key();
-            // An empty optional component is serialized as null by the scene writer.
-            // There are no fields in it, so there is nothing to classify and no
-            // declaration to miss.
-            if (it->is_null()) {
-                continue;
-            }
-            if (it.key() == "LuaScriptComponent") {
-                collectLuaScriptPaths(*it, origin, result);
-                continue;
-            }
-            const Class* componentClass = ClassRegistry::instance().getClass(it.key());
-            if (componentClass == nullptr) {
-                addIssue(result, EAssetDeclarationIssue::UnregisteredSchema, origin,
-                         "component class is not registered, so its fields were not classified");
-                continue;
-            }
-            const reflection::FComponentJsonFacet* facet =
-                refl::TypeRegistry::instance().facet<reflection::FComponentJsonFacet>(componentClass->typeIndex);
-            if (facet != nullptr && !facet->bUseReflection) {
-                addIssue(result, EAssetDeclarationIssue::UnclassifiedPayload, origin,
-                         "component serializes its own JSON, so its references cannot be classified");
-                continue;
-            }
-            AssetReferenceWalkResult walk =
-                walkReflectedAssetReferences(*it, componentClass->typeIndex, origin);
-            std::move(walk.references.begin(), walk.references.end(), std::back_inserter(result.edges));
-            std::move(walk.issues.begin(), walk.issues.end(), std::back_inserter(result.issues));
-        }
+        collectComponentMap(*components, entityOrigin + ".components", result);
     }
 }
 

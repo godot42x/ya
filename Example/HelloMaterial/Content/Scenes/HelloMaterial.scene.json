@@ -5285,7 +5285,114 @@
             "id": 18208676686371411685,
             "name": "PBR_Sphere_5_5"
         }
-    ],
+    ,
+        {
+            "id": 8811000000000000001,
+            "name": "DualCubePair A",
+            "prefab": {
+                "uuid": "a1f0c9e2-7b44-4f6e-9d21-3c8b5a6e7f01",
+                "hint": "Content/Prefabs/DualCubePair.prefab.json"
+            },
+            "overrides": {
+                "Pair": {
+                    "TransformComponent": {
+                        "_position": [
+                            6,
+                            1,
+                            0
+                        ],
+                        "_rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "_scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    }
+                },
+                "Pair/Right": {
+                    "MeshRendererComponent": {
+                        "materials": [
+                            [
+                                {
+                                    "asset": {
+                                        "uuid": "5f1c2a7e-9d4b-4c62-8a31-0e7b4d9f2c10",
+                                        "hint": "Content/Materials/LitShared.ya.material.json"
+                                    }
+                                }
+                            ]
+                        ]
+                    }
+                }
+            },
+            "addedComponents": {},
+            "removedNodes": [],
+            "children": []
+        },
+        {
+            "id": 8811000000000000002,
+            "name": "DualCubePair B",
+            "prefab": {
+                "uuid": "a1f0c9e2-7b44-4f6e-9d21-3c8b5a6e7f01",
+                "hint": "Content/Prefabs/DualCubePair.prefab.json"
+            },
+            "overrides": {
+                "Pair": {
+                    "TransformComponent": {
+                        "_position": [
+                            9,
+                            1,
+                            0
+                        ],
+                        "_rotation": [
+                            0,
+                            0,
+                            0
+                        ],
+                        "_scale": [
+                            1,
+                            1,
+                            1
+                        ]
+                    }
+                },
+                "Pair/Right": {
+                    "MeshRendererComponent": {
+                        "materials": [
+                            [
+                                {
+                                    "inPlace": {
+                                        "family": "phong",
+                                        "ambient": [
+                                            0.24725,
+                                            0.1995,
+                                            0.0745
+                                        ],
+                                        "diffuse": [
+                                            0.75164,
+                                            0.60648,
+                                            0.22648
+                                        ],
+                                        "shininess": 0.4,
+                                        "specular": [
+                                            0.628281,
+                                            0.555802,
+                                            0.366065
+                                        ]
+                                    }
+                                }
+                            ]
+                        ]
+                    }
+                }
+            },
+            "addedComponents": {},
+            "removedNodes": [],
+            "children": []
+        }],
     "name": "HelloMaterial (Play Mode)",
     "nodeTree": {
         "children": [
@@ -5660,7 +5767,15 @@
                 "entityRef": 7400527066740844087,
                 "name": "Point Light"
             }
-        ],
+        ,
+            {
+                "entityRef": 8811000000000000001,
+                "name": "DualCubePair A"
+            },
+            {
+                "entityRef": 8811000000000000002,
+                "name": "DualCubePair B"
+            }],
         "name": "scene_root"
     },
     "version": "1.0"

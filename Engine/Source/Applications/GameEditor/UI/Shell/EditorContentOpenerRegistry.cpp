@@ -3,6 +3,7 @@
 #include "Core/System/VirtualFileSystem.h"
 #include "GameEditor/Animation/SpriteAnimationSetEditModel.h"
 #include "GameEditor/EditorLayer.h"
+#include "GameEditor/UI/Ops/EditorPrefabOps.h"
 
 namespace ya
 {
@@ -102,6 +103,9 @@ void registerBuiltinContentOpeners(EditorContentOpenerRegistry& registry)
 {
     registry.registerOpener(".scene.json", [](EditorLayer& layer, std::string utf8Path) {
         layer.cmdLoadScene(std::move(utf8Path));
+    });
+    registry.registerOpener(".prefab.json", [](EditorLayer& layer, std::string utf8Path) {
+        (void)instantiatePrefabAsset(layer, std::move(utf8Path));
     });
     registry.registerOpener(".lua", [](EditorLayer& layer, std::string utf8Path) {
         (void)layer.openDocumentEditor(EEditorDocumentKind::Script, std::move(utf8Path));

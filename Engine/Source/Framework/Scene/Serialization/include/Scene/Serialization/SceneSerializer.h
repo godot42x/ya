@@ -43,6 +43,12 @@ struct YA_SCENE_SERIALIZATION_API SceneSerializer
     nlohmann::json serializeEntity(Entity *entity);
     Entity        *deserializeEntity(const nlohmann::json &j);
 
+    /// One entity's component map, without id/name. This is the single
+    /// component JSON entry used by .scene.json, .prefab.json and the instance
+    /// override payload; callers must not grow a parallel component codec.
+    nlohmann::json serializeComponents(Entity *entity);
+    void           deserializeComponents(Entity *entity, const nlohmann::json &components);
+
     // NodeTree 序列化 - 树状结构（只存引用）
     nlohmann::json serializeNodeTree(Node *node);
     void           deserializeNodeTree(const nlohmann::json &j, Node *parent, 

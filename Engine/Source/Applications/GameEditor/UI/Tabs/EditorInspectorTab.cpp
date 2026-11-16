@@ -5,6 +5,7 @@
 #include "GameEditor/UI/Dialogs/EditorNamePrompt.h"
 #include "GameEditor/UI/Ops/EditorComponentOps.h"
 #include "GameEditor/UI/Ops/EditorHierarchyOps.h"
+#include "GameEditor/UI/Ops/EditorPrefabOps.h"
 #include "Render/Adapters/Companion/CompanionManager.h"
 
 #include "ECS/Component.h"
@@ -35,6 +36,7 @@
 #include "Hierarchy/Node.h"
 #include "Scene/Core/Scene.h"
 #include "Scene/Core/SceneWidgetEntry.h"
+#include "Scene/Serialization/PrefabInstance.h"
 
 #include <algorithm>
 #include <cmath>
@@ -381,12 +383,48 @@ void EditorInspectorTab::construct()
                             .setVisibility(EWidgetVisibility::Collapsed);
     _instanceHost = instanceForm.share();
 
+    auto prefabForm = ui::column("InspectorPrefabForm")
+                          .setSpacing(editor_density::kRowSpacing);
+    auto prefabTitle = ui::text("InspectorPrefabTitle")
+                           .setText("Prefab Instance")
+                           .setStyleKey("text.eyebrow")
+                           .share();
+    _prefabTitle = prefabTitle;
+    prefabForm.child(prefabTitle);
+    for (int index = 0; index < 4; ++index) {
+        auto label = ui::text("InspectorPrefabOverride" + std::to_string(index))
+                         .setStyleKey("text.small")
+                         .setVAlign(EWidgetAlignV::Center)
+                         .share();
+        auto revertLabel = ui::text("InspectorPrefabRevertLabel" + std::to_string(index))
+                               .setText("Revert")
+                               .setStyleKey(editorStyle(StyleKey::Text))
+                               .setHAlign(EWidgetAlignH::Center)
+                               .setVAlign(EWidgetAlignV::Center);
+        auto revert = ui::button("InspectorPrefabRevert" + std::to_string(index))
+                          .setOnClick([this, index]() { revertPrefabRow(static_cast<std::size_t>(index)); })
+                          .child(std::move(revertLabel))
+                          .share();
+        auto row = ui::row("InspectorPrefabOverrideRow" + std::to_string(index))
+                       .setSpacing(editor_density::kControlSpacing)
+                       .child(label)
+                       .child(revert, ui::boxSlot().preferredSize({64.0f, editor_density::kRowHeight}))
+                       .release();
+        row->setVisibility(EWidgetVisibility::Collapsed);
+        _prefabOverrideTexts.push_back(label);
+        _prefabRevertButtons.push_back(revert);
+        prefabForm.child(std::move(row));
+    }
+    prefabForm.setVisibility(EWidgetVisibility::Collapsed);
+    _prefabHost = prefabForm.share();
+
     auto form = ui::column("InspectorForm")
                     .setPadding({editor_density::kPanelPadding, editor_density::kPanelPadding})
                     .setSpacing(editor_density::kSectionSpacing)
                     .child(std::move(empty))
                     .child(std::move(entityForm))
                     .child(std::move(instanceForm))
+                    .child(_prefabHost)
                     .child(std::move(widgetEntryForm));
     addDetachedChild(ui::scroll("InspectorScroll")
                          .setAxis(EScrollAxis::Vertical)
@@ -738,6 +776,9 @@ void EditorInspectorTab::refreshFromTree(WidgetTree& tree)
         if (_instanceHost) {
             _instanceHost->setVisibility(EWidgetVisibility::Collapsed);
         }
+        if (_prefabHost) {
+            _prefabHost->setVisibility(EWidgetVisibility::Collapsed);
+        }
         if (_emptyText) {
             _emptyText->setVisibility(EWidgetVisibility::Collapsed);
         }
@@ -787,6 +828,7 @@ void EditorInspectorTab::refreshFromTree(WidgetTree& tree)
         _entityFormHost->setVisibility(selected ? EWidgetVisibility::Visible : EWidgetVisibility::Collapsed);
     }
     updateInstanceNotice(entities);
+    rebuildPrefabOverrides(entities);
     if (_entityText) {
         if (entities.size() > 1) {
             _entityText->setText(std::format("{} selected", entities.size()));
@@ -812,6 +854,84 @@ void EditorInspectorTab::refreshFromTree(WidgetTree& tree)
     if (fingerprint != _projectedFingerprint) {
         _projectedFingerprint = fingerprint;
         rebuildProjected(tree, entities);
+    }
+}
+
+void EditorInspectorTab::rebuildPrefabOverrides(const std::vector<Entity*>& entities)
+{
+    if (!_prefabHost) {
+        return;
+    }
+    for (auto& text : _prefabOverrideTexts) {
+        if (text) text->setVisibility(EWidgetVisibility::Collapsed);
+    }
+    for (auto& button : _prefabRevertButtons) {
+        if (button) button->setVisibility(EWidgetVisibility::Collapsed);
+    }
+    _prefabOverrideRefs.clear();
+
+    Scene* scene = _layer ? _layer->getHierarchyScene() : nullptr;
+    Entity* primary = entities.size() == 1 ? entities.front() : nullptr;
+    const auto* marker = primary ? primary->tryGetComponent<PrefabNodeComponent>() : nullptr;
+    Entity* instanceRoot = (scene && marker) ? scene->getEntityByUUID(marker->instanceRoot) : nullptr;
+    auto* instance = instanceRoot ? instanceRoot->tryGetComponent<PrefabInstanceComponent>() : nullptr;
+    if (marker == nullptr || instance == nullptr) {
+        _prefabHost->setVisibility(EWidgetVisibility::Collapsed);
+        return;
+    }
+
+    std::string title = "Prefab Node: " + marker->nodeId;
+    if (primary == instanceRoot) {
+        title = "Prefab Instance: " + marker->nodeId;
+        const std::shared_ptr<FPrefabDocument> document = instance->prefab.getShared();
+        if (document) {
+            const std::vector<std::string> unresolved = instance->unresolvedOverrides(*document);
+            if (!unresolved.empty()) {
+                title += "  (" + std::to_string(unresolved.size()) + " unresolved)";
+            }
+        }
+    }
+    if (_prefabTitle) {
+        _prefabTitle->setText(title);
+    }
+
+    std::size_t row = 0;
+    const auto found = instance->overrides.find(marker->nodeId);
+    if (found != instance->overrides.end()) {
+        for (const auto& [component, fields] : found->second) {
+            for (const auto& [field, value] : fields) {
+                (void)value;
+                if (row >= _prefabOverrideTexts.size()) {
+                    break;
+                }
+                if (_prefabOverrideTexts[row]) {
+                    _prefabOverrideTexts[row]->setText(component + "." + field);
+                    _prefabOverrideTexts[row]->setVisibility(EWidgetVisibility::Visible);
+                }
+                if (_prefabRevertButtons[row]) {
+                    _prefabRevertButtons[row]->setVisibility(EWidgetVisibility::Visible);
+                }
+                _prefabOverrideRefs.push_back({primary->getId(), component, field});
+                ++row;
+            }
+        }
+    }
+    _prefabHost->setVisibility(EWidgetVisibility::Visible);
+}
+
+void EditorInspectorTab::revertPrefabRow(std::size_t index)
+{
+    if (_layer == nullptr || index >= _prefabOverrideRefs.size()) {
+        return;
+    }
+    const FPrefabOverrideRef target = _prefabOverrideRefs[index];
+    Scene* scene = _layer->getHierarchyScene();
+    Entity* entity = scene ? scene->getEntityByUUID(target.entityUuid) : nullptr;
+    if (entity == nullptr) {
+        return;
+    }
+    if (revertPrefabOverride(*_layer, *entity, target.component, target.field)) {
+        _layer->markSceneDirty();
     }
 }
 

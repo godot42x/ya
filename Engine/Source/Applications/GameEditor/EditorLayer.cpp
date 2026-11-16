@@ -8,6 +8,7 @@
 #include "Core/Log.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "Scene/Core/Scene.h"
+#include "Scene/Serialization/PrefabInstance.h"
 
 #include <algorithm>
 #include <cmath>
@@ -122,6 +123,9 @@ void EditorLayer::onUpdate(float dt)
 {
     YA_PROFILE_FUNCTION();
     _lastDeltaTime = dt;
+    if (Scene* scene = getHierarchyScene()) {
+        refreshPrefabInstances(*scene);
+    }
 }
 
 Entity* EditorLayer::getCameraPreviewEntity() const

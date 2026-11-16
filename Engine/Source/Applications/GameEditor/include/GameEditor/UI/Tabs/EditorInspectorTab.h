@@ -58,6 +58,17 @@ class EditorInspectorTab : public UICompoundWidget
     std::shared_ptr<struct UISpinBox> _entryZOrder;
     bool _bPushingEntryFields = false;
     std::shared_ptr<UIContainer> _instanceHost;
+    std::shared_ptr<UIContainer> _prefabHost;
+    std::shared_ptr<UIText>      _prefabTitle;
+    std::vector<std::shared_ptr<UIText>> _prefabOverrideTexts;
+    std::vector<std::shared_ptr<UIButton>> _prefabRevertButtons;
+    struct FPrefabOverrideRef
+    {
+        uint64_t entityUuid = 0;
+        std::string component;
+        std::string field;
+    };
+    std::vector<FPrefabOverrideRef> _prefabOverrideRefs;
     std::shared_ptr<UIText> _instanceBodyText;
     std::shared_ptr<UIContainer> _projectedHost;
     std::shared_ptr<UIButton> _addComponentButton;
@@ -77,6 +88,8 @@ class EditorInspectorTab : public UICompoundWidget
     void updateInstanceNotice(const std::vector<Entity*>& entities);
     void syncProjectedValues(WidgetTree& tree);
     void rebuildProjected(WidgetTree& tree, const std::vector<Entity*>& entities);
+    void rebuildPrefabOverrides(const std::vector<Entity*>& entities);
+    void revertPrefabRow(std::size_t index);
     void openAddComponentMenu();
     void noteSceneMutated();
 };
