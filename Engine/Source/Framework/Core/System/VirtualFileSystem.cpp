@@ -175,7 +175,15 @@ std::filesystem::path VirtualFileSystem::translatePath(const ya::FPath& virtualP
         return {};
     }
     const std::filesystem::path candidate = (mount->root / virtualPath.relative).lexically_normal();
-    return isWithin(mount->root, candidate) ? candidate : std::filesystem::path{};
+    if (!isWithin(mount->root, candidate)) {
+        return {};
+    }
+    if (!packageRoot.empty() && !isWithin(packageRoot, candidate)) {
+        YA_CORE_WARN("VirtualFileSystem: refused packaged path '{}' outside package root '{}'",
+                     candidate.string(), packageRoot.string());
+        return {};
+    }
+    return candidate;
 }
 
 std::filesystem::path VirtualFileSystem::translatePath(std::string_view virtualPath) const
@@ -185,7 +193,13 @@ std::filesystem::path VirtualFileSystem::translatePath(std::string_view virtualP
     std::replace(normalizedPath.begin(), normalizedPath.end(), '\\', '/');
     const std::filesystem::path inputPath(normalizedPath);
     if (inputPath.is_absolute()) {
-        return inputPath.lexically_normal();
+        const std::filesystem::path candidate = inputPath.lexically_normal();
+        if (!packageRoot.empty() && !isWithin(packageRoot, candidate)) {
+            YA_CORE_WARN("VirtualFileSystem: refused packaged path '{}' outside package root '{}'",
+                         candidate.string(), packageRoot.string());
+            return {};
+        }
+        return candidate;
     }
     const ya::FPathParseResult parsed = ya::FPath::parse(virtualPath);
     if (parsed.issue == ya::EPathIssue::None) {
@@ -201,7 +215,15 @@ std::filesystem::path VirtualFileSystem::translatePath(std::string_view virtualP
         }
     }
     const std::filesystem::path candidate = (workingRoot / inputPath).lexically_normal();
-    return isWithin(workingRoot, candidate) ? candidate : std::filesystem::path{};
+    if (!isWithin(workingRoot, candidate)) {
+        return {};
+    }
+    if (!packageRoot.empty() && !isWithin(packageRoot, candidate)) {
+        YA_CORE_WARN("VirtualFileSystem: refused packaged path '{}' outside package root '{}'",
+                     candidate.string(), packageRoot.string());
+        return {};
+    }
+    return candidate;
 }
 
 std::string VirtualFileSystem::toVfsPath(std::string_view path) const

@@ -570,3 +570,50 @@ local text = [[xmake -P . b ya-engine]]
 
     fs::remove_all(root);
 }
+
+TEST(AssetDependencyScanTest, AssetPathToUnownedTextureIsUnresolvedReference)
+{
+    const fs::path root    = makeRoot("unowned-texture");
+    const fs::path content = root / "Content";
+    writeText(content / "Textures" / "loose.png", "png");
+    const fs::path script = content / "Scripts" / "UseIt.lua";
+    writeText(script, R"lua(local texture = AssetPath.Project("Textures/loose.png")
+)lua");
+
+    VirtualFileSystem vfs;
+    ya::mountProjectMounts(vfs, root, content, root / "Engine");
+    AssetRegistry registry;
+    registry.setMountTable(&vfs);
+    AssetIndex index;
+
+    const AssetDependencyReport report = ya::scanAssetDependencies(registry, index, script.string());
+    EXPECT_EQ(countDiagnostics(report, EAssetDependencyDiagnosticCode::UnresolvedReference), 1u);
+    ASSERT_NE(findDiagnostic(report, EAssetDependencyDiagnosticCode::UnresolvedReference), nullptr);
+    EXPECT_TRUE(mentions(findDiagnostic(report, EAssetDependencyDiagnosticCode::UnresolvedReference)->message, "no identity"));
+
+    fs::remove_all(root);
+}
+
+TEST(AssetDependencyScanTest, AssetPathEngineNamesTheContentSpelling)
+{
+    const fs::path root    = makeRoot("engine-spelling");
+    const fs::path content = root / "Content";
+    writeText(root / "Engine" / "Content" / "TestTextures" / "probe.png", "png");
+    const fs::path script = content / "Scripts" / "UseEngine.lua";
+    writeText(script, R"lua(local texture = AssetPath.Engine("TestTextures/probe.png")
+)lua");
+
+    VirtualFileSystem vfs;
+    ya::mountProjectMounts(vfs, root, content, root / "Engine");
+    AssetRegistry registry;
+    registry.setMountTable(&vfs);
+    AssetIndex index;
+
+    const AssetDependencyReport report = ya::scanAssetDependencies(registry, index, script.string());
+    EXPECT_EQ(countDiagnostics(report, EAssetDependencyDiagnosticCode::UnresolvedReference), 1u);
+    const AssetNodeKey expected = AssetNodeKey::ofPath("Engine://Content/TestTextures/probe.png");
+    const std::vector<AssetNodeKey> nodes = index.nodes();
+    EXPECT_NE(std::find(nodes.begin(), nodes.end(), expected), nodes.end());
+
+    fs::remove_all(root);
+}

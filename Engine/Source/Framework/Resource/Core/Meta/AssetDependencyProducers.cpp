@@ -1,6 +1,7 @@
 #include "Core/Common/AssetDependencyProducer.h"
 
 #include "Core/Common/AssetReferenceWalk.h"
+#include "Core/System/Path.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "Core/Common/JsonDocument.h"
 #include "Core/Reflection/DeferredInitializer.h"
@@ -527,11 +528,11 @@ void collectLuaAssetPathCalls(std::string_view source, AssetDependencyProducerRe
     struct FCandidate
     {
         std::string_view call;
-        std::string_view mount;
+        bool             bEngine;
     };
     constexpr FCandidate candidates[] = {
-        {"AssetPath.Project(", ya::kProjectContentMountName},
-        {"AssetPath.Engine(", ya::kEngineMountName},
+        {"AssetPath.Project(", false},
+        {"AssetPath.Engine(", true},
     };
     for (const FCandidate& candidate : candidates) {
         std::size_t position = 0;
@@ -551,8 +552,13 @@ void collectLuaAssetPathCalls(std::string_view source, AssetDependencyProducerRe
             const std::string relative(source.substr(quote + 1, end - quote - 1));
             if (!relative.empty() && relative.find("://") == std::string::npos &&
                 !relative.starts_with('/') && relative.find("..") == std::string::npos) {
-                addPathDeclaration(result, std::string(candidate.mount) + "://" + relative,
-                                   "line " + std::to_string(line));
+                // Both helpers add the content root: AssetPath.Engine("x") means
+                // Engine://Content/x, exactly what the Lua runtime returns.
+                const std::string spelling = candidate.bEngine ? engineContentSpelling(relative)
+                                                                : projectContentSpelling(relative);
+                if (!spelling.empty()) {
+                    addPathDeclaration(result, spelling, "line " + std::to_string(line));
+                }
             }
             position = end + 1;
         }

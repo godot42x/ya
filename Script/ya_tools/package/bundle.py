@@ -551,35 +551,62 @@ def _derived_references(paths: set[str]) -> list[str]:
 
 
 def _validate_graph_document(document: object) -> dict:
-    """The exact ya-deps graph contract, checked before any package path trusts it."""
-    if not isinstance(document, dict) or document.get("schema") != 1:
-        raise ValueError("missing schema 1")
-    for key in ("assets", "roots", "closure", "missing", "diagnostics"):
+    """Strictly read the ya-deps schema 2 closure document before trusting a path."""
+    if not isinstance(document, dict) or document.get("schema") not in (1, 2):
+        raise ValueError("missing schema 1/2")
+    if document.get("schema") == 1:
+        for key in ("assets", "roots", "closure", "missing", "diagnostics"):
+            if not isinstance(document.get(key), list):
+                raise ValueError(f"'{key}' is not a list")
+        if not document["roots"]:
+            raise ValueError("empty root set")
+        if not document["closure"]:
+            raise ValueError("empty closure")
+        if not all(isinstance(entry, str) and entry for entry in
+                   document["roots"] + document["closure"] + document["missing"] + document["diagnostics"]):
+            raise ValueError("graph contains a non-string or empty entry")
+        for asset in document["assets"]:
+            if not isinstance(asset, dict) or not isinstance(asset.get("path"), str) or not asset["path"]:
+                raise ValueError("asset entry has no path")
+            dependencies = asset.get("dependencies")
+            if not isinstance(dependencies, list) or not all(isinstance(dep, str) and dep for dep in dependencies):
+                raise ValueError(f"asset '{asset['path']}' has invalid dependencies")
+        return document
+    for key in ("roots", "assets", "files", "missing", "diagnostics"):
         if not isinstance(document.get(key), list):
             raise ValueError(f"'{key}' is not a list")
     if not document["roots"]:
         raise ValueError("empty root set")
-    if not document["closure"]:
+    if not document["assets"] and not document["files"]:
         raise ValueError("empty closure")
-    if not all(isinstance(entry, str) and entry for entry in document["roots"] + document["closure"] + document["missing"] + document["diagnostics"]):
-        raise ValueError("graph contains a non-string or empty entry")
     for asset in document["assets"]:
-        if not isinstance(asset, dict) or not isinstance(asset.get("path"), str) or not asset["path"]:
-            raise ValueError("asset entry has no path")
-        dependencies = asset.get("dependencies")
-        if not isinstance(dependencies, list) or not all(isinstance(dep, str) and dep for dep in dependencies):
-            raise ValueError(f"asset '{asset['path']}' has invalid dependencies")
+        if not isinstance(asset, dict):
+            raise ValueError("asset entry is not an object")
+        for field_name in ("uuid", "kind", "format", "sourcePath", "canonicalSpelling"):
+            if not isinstance(asset.get(field_name), str) or not asset[field_name]:
+                raise ValueError(f"asset entry has no {field_name}")
+        if asset["format"] not in {"source-v1", "native-v1"}:
+            raise ValueError(f"asset '{asset['uuid']}' has unknown format '{asset['format']}'")
+    for file_entry in document["files"]:
+        if not isinstance(file_entry, dict) or not isinstance(file_entry.get("path"), str) or not file_entry["path"]:
+            raise ValueError("file entry has no path")
+        if not isinstance(file_entry.get("sourcePath"), str):
+            raise ValueError(f"file '{file_entry['path']}' has no sourcePath")
+    for root in document["roots"]:
+        if not isinstance(root, dict) or not isinstance(root.get("sourcePath"), str):
+            raise ValueError("root entry has no sourcePath")
+    for diagnostic in document["diagnostics"]:
+        if not isinstance(diagnostic, dict) or diagnostic.get("severity") not in {"error", "warning"}:
+            raise ValueError("diagnostic entry has no severity")
     return document
 
 
-def _dependency_closure_paths(project: ProjectDescriptor) -> set[str]:
-    """Workspace-relative files the project's content references, from the ENGINE's own graph.
+_LAST_DEPENDENCY_GRAPH: dict | None = None
 
-    The graph is mandatory for every package platform. A missing/broken tool, a non-zero exit, malformed or empty
-    schema, diagnostics, missing files, or an empty root set is a hard package error. There is no tree fallback:
-    copying a complete package and discovering a reference failure at the end is exactly what this preflight exists
-    to prevent.
-    """
+
+def _dependency_graph(project: ProjectDescriptor) -> dict:
+    """Run the engine's ya-deps closure for this project. No tree fallback exists."""
+    global _LAST_DEPENDENCY_GRAPH
     import tempfile
 
     tool = dependency_graph_tool()
@@ -587,16 +614,17 @@ def _dependency_closure_paths(project: ProjectDescriptor) -> set[str]:
         raise SystemExit("[package] ya-deps is not built; refusing to copy a package without a dependency graph\n"
                          "[package]   build it with: uv run --python 3.12 python Script/agent/ya_build.py ya-deps")
 
-    project_root = project.source_path.parent
     with tempfile.NamedTemporaryFile("r", suffix=".json", delete=False) as handle:
         json_path = Path(handle.name)
     try:
-        command = [str(tool), "--project-root", str(project_root),
+        command = [str(tool), "--project", str(project.source_path),
                    "--engine-root", str(WORKSPACE_ROOT / "Engine"),
+                   "--workspace-root", str(WORKSPACE_ROOT),
                    "--json", str(json_path)]
         for scene in project.packaged_scenes:
             command.extend(["--root", scene])
-        result = launch.probe(command, capture_output=True, text=True, env=_engine_tool_environment())
+        result = launch.probe(command, capture_output=True, text=True, cwd=WORKSPACE_ROOT,
+                              env=_engine_tool_environment())
         try:
             graph = json.loads(json_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as error:
@@ -608,36 +636,114 @@ def _dependency_closure_paths(project: ProjectDescriptor) -> set[str]:
             graph = _validate_graph_document(graph)
         except ValueError as error:
             raise SystemExit(f"[package] ya-deps graph schema error: {error}") from error
-        diagnostics = graph["diagnostics"]
-        if diagnostics:
-            listed = "\n  ".join(diagnostics[:20])
-            raise SystemExit(f"[package] dependency graph has diagnostics:\n  {listed}")
-        missing = graph["missing"]
-        if missing:
-            listed = "\n  ".join(missing[:20])
+        if graph.get("schema") == 1:
+            if graph["diagnostics"]:
+                listed = "\n  ".join(graph["diagnostics"][:20])
+                raise SystemExit(f"[package] dependency graph has diagnostics:\n  {listed}")
+            if graph["missing"]:
+                listed = "\n  ".join(graph["missing"][:20])
+                raise SystemExit(f"[package] dependency graph has missing files:\n  {listed}")
+            if result.returncode != 0:
+                detail = (result.stderr or "").strip()[:400]
+                raise SystemExit(f"[package] ya-deps failed with exit {result.returncode}: {detail}")
+            graph["_project"] = project
+            _LAST_DEPENDENCY_GRAPH = graph
+            print(f"[package] dependency graph: {len(graph['closure'])} asset(s) in the closure")
+            return graph
+        errors = [entry for entry in graph["diagnostics"] if entry.get("severity") == "error"]
+        if errors:
+            listed = "\n  ".join(
+                f"{entry.get('owner', '?')}: {entry.get('message', '')}" for entry in errors[:20])
+            raise SystemExit(f"[package] dependency graph has error diagnostics:\n  {listed}")
+        if graph["missing"]:
+            listed = "\n  ".join(graph["missing"][:20])
             raise SystemExit(f"[package] dependency graph has missing files:\n  {listed}")
         if result.returncode != 0:
             detail = (result.stderr or "").strip()[:400]
             raise SystemExit(f"[package] ya-deps failed with exit {result.returncode}: {detail}")
+        warnings = [entry for entry in graph["diagnostics"] if entry.get("severity") == "warning"]
+        if warnings:
+            print(f"[package] dependency graph: {len(warnings)} warning diagnostic(s)")
+        print(f"[package] dependency graph: {len(graph['assets'])} asset(s), {len(graph['files'])} file(s) in the closure")
+        _LAST_DEPENDENCY_GRAPH = graph
+        return graph
     finally:
         json_path.unlink(missing_ok=True)
 
-    project_prefix = project_root.resolve().relative_to(WORKSPACE_ROOT.resolve()).as_posix()
-    wanted: set[str] = set()
-    for asset in graph["closure"]:
-        # A typed ref may carry an opaque subasset key after "#"; packaging
-        # copies the document, never a filename containing that key.
-        document = _document_path(asset)
-        if document.startswith("Engine:"):
-            wanted.add("Engine/" + document[len("Engine:"):])
-        elif document.startswith("Engine/"):
-            # Repository-relative engine paths (ThirdParty assets) already
-            # speak workspace-relative spelling.
-            wanted.add(document)
-        else:
-            wanted.add(f"{project_prefix}/{document}")
-    print(f"[package] dependency graph: {len(graph['closure'])} asset(s) in the closure")
+
+def _closure_workspace_paths(graph: dict) -> set[str]:
+    """Workspace-relative files the graph says are reachable, assets and non-assets alike."""
+    if graph.get("schema") == 1:
+        project = graph.get("_project")
+        if project is None:
+            return set()
+        project_prefix = project.source_path.parent.resolve().relative_to(WORKSPACE_ROOT.resolve()).as_posix()
+        wanted: set[str] = set()
+        for entry in graph["closure"]:
+            document = _document_path(entry)
+            if document.startswith("Engine:"):
+                wanted.add("Engine/" + document[len("Engine:"):])
+            elif document.startswith("Engine/"):
+                wanted.add(document)
+            else:
+                wanted.add(f"{project_prefix}/{document}")
+        return wanted
+    wanted = set()
+    for entry in graph["assets"] + graph["files"]:
+        candidate = (entry.get("workspacePath") or "").strip()
+        if not candidate:
+            source = Path(entry.get("sourcePath", ""))
+            try:
+                candidate = source.resolve().relative_to(WORKSPACE_ROOT.resolve()).as_posix()
+            except ValueError:
+                candidate = source.as_posix()
+        if candidate:
+            wanted.add(candidate)
     return wanted
+
+
+def _dependency_closure_paths(project: ProjectDescriptor) -> set[str]:
+    return _closure_workspace_paths(_dependency_graph(project))
+
+
+def _package_asset_suffix(source: Path) -> str:
+    """Keep compound authoring suffixes so a packaged document still claims its type."""
+    name = source.name
+    for suffix in (".yatileset.json", ".yaanim.json", ".scene.json", ".yaui.json"):
+        if name.endswith(suffix):
+            return suffix
+    return source.suffix
+
+
+def _write_asset_manifest(package_root: Path, graph: dict) -> dict:
+    """Write Assets/manifest.json and place every closure asset at its content address."""
+    import hashlib
+
+    assets_dir = package_root / "Assets"
+    assets_dir.mkdir(parents=True, exist_ok=True)
+    manifest: dict = {"type": "package-assets", "version": 1, "assets": {}}
+    for entry in graph["assets"]:
+        source = Path(entry["sourcePath"])
+        if not source.is_file():
+            raise SystemExit(f"[package] closure asset is missing on disk: {source}")
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        suffix = _package_asset_suffix(source)
+        relative = f"Assets/{digest[:2]}/{digest}{suffix}"
+        destination = package_root / relative
+        if not destination.exists():
+            _copy_file(source, package_root, destination)
+        uuid = entry["uuid"]
+        if uuid in manifest["assets"]:
+            raise SystemExit(f"[package] duplicate asset UUID in closure: {uuid}")
+        manifest["assets"][uuid] = {
+            "kind": entry["kind"],
+            "format": entry["format"],
+            "file": relative,
+            "entry": 0,
+            "path": entry["canonicalSpelling"],
+        }
+    _write_json(package_root / "Assets" / "manifest.json", manifest)
+    return manifest
 
 
 def _validate_closure_policy(closure: set[str]) -> None:
@@ -725,9 +831,29 @@ def _referenced_workspace_paths(project: ProjectDescriptor) -> set[str]:
 
 
 def _copy_engine_runtime_resources(package_root: Path, project: ProjectDescriptor, include_editor: bool,
-                                   thirdparty_allow: set[str] | None = None) -> None:
+                                   thirdparty_allow: set[str] | None = None,
+                                   engine_content_allow: set[str] | None = None) -> None:
     if ENGINE_CONTENT_DIR.exists():
-        _copy_tree_to(ENGINE_CONTENT_DIR, package_root / "Engine" / "Content")
+        if engine_content_allow is None:
+            _copy_tree_to(ENGINE_CONTENT_DIR, package_root / "Engine" / "Content")
+        else:
+            _copy_filtered_tree(
+                ENGINE_CONTENT_DIR,
+                package_root / "Engine" / "Content",
+                skip_dir_names=set(),
+                allow_file=lambda path: path.relative_to(WORKSPACE_ROOT).as_posix() in engine_content_allow,
+            )
+            # Runtime infrastructure that is not an asset and therefore never
+            # appears in the dependency graph: fonts, Lua helpers, branding and
+            # the two textures App::onPostInit loads by fixed spelling.
+            for infra_name in ("Fonts", "Lua", "Branding"):
+                infra = ENGINE_CONTENT_DIR / infra_name
+                if infra.is_dir():
+                    _copy_tree_to(infra, package_root / "Engine" / "Content" / infra_name)
+            for runtime_texture in ("TestTextures/face.png", "TestTextures/uv1.png"):
+                source = ENGINE_CONTENT_DIR / runtime_texture
+                if source.is_file():
+                    _copy_file(source, package_root, package_root / "Engine" / "Content" / runtime_texture)
 
     # The runtime reads its own config on startup (Engine/Config/*.jsonc). The audit found this by naming a file the
     # game opened and the package did not contain -- exactly what the audit is for.
@@ -833,12 +959,28 @@ def _copy_project_icon(project: ProjectDescriptor, package_root: Path, project_p
         _write_json(packaged_json, data)
 
 
-def _copy_project_bundle(project: ProjectDescriptor, include_editor: bool, package_root: Path) -> tuple[Path, list[ModuleManifest]]:
+def _copy_project_bundle(project: ProjectDescriptor, include_editor: bool, package_root: Path,
+                         allow_files: set[str] | None = None,
+                         asset_sources: set[str] | None = None) -> tuple[Path, list[ModuleManifest]]:
     project_package_dir = _project_package_dir(package_root, project)
     _write_json(project_package_dir / project.source_path.name, _rewrite_project_descriptor_for_package(project))
 
     if project.content_dir.exists():
-        _copy_tree_to(project.content_dir, project_package_dir / "Content")
+        if allow_files is None:
+            _copy_tree_to(project.content_dir, project_package_dir / "Content")
+        else:
+            project_root = project.source_path.parent.resolve()
+            for relative in sorted(allow_files):
+                source = (WORKSPACE_ROOT / relative).resolve()
+                try:
+                    inside = source.relative_to(project_root)
+                except ValueError:
+                    continue
+                if asset_sources is not None and source.as_posix() in asset_sources:
+                    continue
+                if source.is_file():
+                    _copy_file(source, package_root, project_package_dir / inside)
+            (project_package_dir / "Content").mkdir(parents=True, exist_ok=True)
 
     descriptor = _read_json(project.source_path)
     input_map = descriptor.get("inputMap")
@@ -1138,12 +1280,17 @@ def _resolve_reference(package_root: Path, json_path: Path, value: str) -> Path 
     # (Engine/Source/Applications/GameRuntime/App.cpp, Scene/Core/GameMounts.h). A mount is therefore
     # a per-tree name: it resolves inside the tree that names the reference, never in a sibling.
     if ":" in value:
-        mount, _, rest = value.partition(":")
+        if "://" in value:
+            mount, rest = value.split("://", 1)
+        else:
+            mount, _, rest = value.partition(":")
         owning_tree = _owning_tree(package_root, json_path)
         mount_roots = {
             "Engine": package_root / "Engine",
             "GameRoot": owning_tree,
+            "Project": owning_tree,
             "Content": owning_tree / "Content",
+            "ProjectContent": owning_tree / "Content",
         }
         base = mount_roots.get(mount)
         if base is None:
@@ -1200,6 +1347,60 @@ def _nested_bundle_roots(package_root: Path) -> list[Path]:
     return sorted(roots)
 
 
+def _sha256_hex(path: Path) -> str:
+    import hashlib
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _validate_package_manifest(package_root: Path) -> dict | None:
+    """Read Assets/manifest.json strictly and verify every content address on disk."""
+    manifest_path = package_root / "Assets" / "manifest.json"
+    if not manifest_path.is_file():
+        return None
+    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or data.get("type") != "package-assets" or data.get("version") != 1:
+        raise SystemExit("[package] Assets/manifest.json must be {type: package-assets, version: 1}")
+    assets = data.get("assets")
+    if not isinstance(assets, dict):
+        raise SystemExit("[package] Assets/manifest.json 'assets' must be an object")
+    seen_paths: set[str] = set()
+    for uuid, entry in assets.items():
+        if not isinstance(uuid, str) or len(uuid) != 36:
+            raise SystemExit(f"[package] Assets/manifest.json has invalid UUID key: {uuid!r}")
+        if not isinstance(entry, dict) or not isinstance(entry.get("file"), str):
+            raise SystemExit(f"[package] Assets/manifest.json asset {uuid} has no file")
+        if entry.get("format") not in {"source-v1", "native-v1"}:
+            raise SystemExit(f"[package] Assets/manifest.json asset {uuid} has invalid format")
+        if not isinstance(entry.get("path"), str) or "://" not in entry["path"]:
+            raise SystemExit(f"[package] Assets/manifest.json asset {uuid} has no canonical path")
+        relative = entry["file"]
+        parts = Path(relative).parts
+        digest = Path(relative).name.split(".", 1)[0]
+        if (len(parts) != 3 or parts[0] != "Assets" or len(digest) != 64 or
+                parts[1] != digest[:2] or any(ch not in "0123456789abcdef" for ch in digest)):
+            raise SystemExit(f"[package] Assets/manifest.json asset {uuid} has invalid content address: {relative}")
+        physical = package_root / relative
+        if not physical.is_file():
+            raise SystemExit(f"[package] Assets/manifest.json asset {uuid} file is missing: {relative}")
+        if _sha256_hex(physical) != digest:
+            raise SystemExit(f"[package] Assets/manifest.json asset {uuid} hash does not match its file: {relative}")
+        if relative in seen_paths:
+            raise SystemExit(f"[package] Assets/manifest.json uses one content address twice: {relative}")
+        seen_paths.add(relative)
+    return data
+
+
+def _iter_uuid_refs(node):
+    if isinstance(node, dict):
+        if isinstance(node.get("uuid"), str):
+            yield node
+        for value in node.values():
+            yield from _iter_uuid_refs(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _iter_uuid_refs(value)
+
+
 def _verify_static_references(package_root: Path, project_name: str | None = None) -> dict:
     """The supplement: a file a JSON names but the run never reached.
 
@@ -1212,15 +1413,20 @@ def _verify_static_references(package_root: Path, project_name: str | None = Non
     resolves" is how this check was silently dead for every default package.
     """
     nested_roots = _nested_bundle_roots(package_root)
+    manifest = _validate_package_manifest(package_root)
+    manifest_assets = set(manifest["assets"]) if manifest is not None else set()
     skipped: list[str] = []
     unreadable: list[str] = []
     missing: list[tuple[str, str, str]] = []
     scanned = 0
     checked = 0
+    uuid_checked = 0
     for json_path in sorted(package_root.rglob("*.json")):
         relative = str(json_path.relative_to(package_root))
         if any(json_path.is_relative_to(root) for root in nested_roots):
             skipped.append(relative)
+            continue
+        if relative == "Assets/manifest.json":
             continue
         try:
             data = json.loads(json_path.read_text(encoding="utf-8"))
@@ -1228,7 +1434,17 @@ def _verify_static_references(package_root: Path, project_name: str | None = Non
             unreadable.append(relative)
             continue
         scanned += 1
+        hint_values: set[str] = set()
+        for reference in _iter_uuid_refs(data):
+            uuid_checked += 1
+            hint = reference.get("hint")
+            if isinstance(hint, str):
+                hint_values.add(hint)
+            if manifest is not None and reference["uuid"] not in manifest_assets:
+                missing.append((relative, reference["uuid"], "UUID absent from Assets/manifest.json"))
         for value in _iter_reference_strings(data):
+            if value in hint_values:
+                continue
             if not _looks_like_reference(value):
                 continue
             checked += 1
@@ -1261,7 +1477,10 @@ def _verify_static_references(package_root: Path, project_name: str | None = Non
         print(f"[package] static reference scan skipped {len(skipped)} file(s) inside a nested bundle "
               f"(another run's package): {skipped[0]}")
     print(f"[package] static reference scan: {scanned} JSON file(s), every reference resolves")
-    return {"static_json_files": scanned, "static_refs": checked}
+    if manifest is not None:
+        print(f"[package] manifest check: {len(manifest_assets)} UUID asset(s), {uuid_checked} UUID reference(s)")
+    return {"static_json_files": scanned, "static_refs": checked,
+            "manifest_assets": len(manifest_assets), "uuid_refs": uuid_checked}
 
 
 WEB_PAGE_TEMPLATE = WORKSPACE_ROOT / "Script" / "templates" / "web" / "index.html"
@@ -1507,7 +1726,12 @@ def create_package(project: ProjectDescriptor, include_editor: bool, output: Pat
     # Graph + policy preflight for EVERY package platform, before the output tree is touched or any file is copied.
     # A missing/broken graph, diagnostics, missing files, or an uncovered provider closure must fail here, not after
     # 883 files and 1.6 GiB have been materialized.
+    global _LAST_DEPENDENCY_GRAPH
+    _LAST_DEPENDENCY_GRAPH = None
     closure = _dependency_closure_paths(project)
+    graph = _LAST_DEPENDENCY_GRAPH
+    if graph is None:
+        graph = _dependency_graph(project)
     _validate_closure_policy(closure)
 
     # Checked before the output directory is touched: a package that is created and then found to lack its code is
@@ -1524,17 +1748,22 @@ def create_package(project: ProjectDescriptor, include_editor: bool, output: Pat
     engine_binaries_dir.mkdir(parents=True, exist_ok=True)
     project_binaries_dir.mkdir(parents=True, exist_ok=True)
 
-    # A web package is downloaded and materialized before the first frame, so it carries only third-party files
-    # something asks for; the native package keeps the wholesale copy it has always had, after the same graph/policy
-    # preflight above proved the project's closure is complete.
-    thirdparty_allow = _web_prune_allow_set(project, closure) if platform == "web" else None
-    _copy_engine_runtime_resources(package_root, project, include_editor, thirdparty_allow=thirdparty_allow)
-    if thirdparty_allow is not None:
-        # Engine/Content is the same defect as the third-party trees: the desktop bundle copies it whole, and for a
-        # web package that is 57.7 MiB of sample content a browser must download before the first frame. Same
-        # predicate, same allow set.
-        _prune_unreferenced(package_root, package_root / "Engine/Content", thirdparty_allow)
-    project_package_dir, manifests = _copy_project_bundle(project, include_editor, package_root)
+    # Both native and web packages are assembled from the SAME closure: assets live
+    # at content addresses declared by Assets/manifest.json; non-asset files are
+    # copied only where the graph reaches them. There is no wholesale Content or
+    # Engine/Content copy left to leak unreferenced samples into a package.
+    asset_sources = {str(Path(entry["sourcePath"]).resolve()) for entry in graph["assets"]}
+    engine_content_allow = {
+        entry["workspacePath"]
+        for entry in graph["files"]
+        if (entry.get("workspacePath") or "").startswith("Engine/Content/")
+    }
+    thirdparty_allow = closure
+    _copy_engine_runtime_resources(package_root, project, include_editor, thirdparty_allow=thirdparty_allow,
+                                   engine_content_allow=engine_content_allow)
+    project_package_dir, manifests = _copy_project_bundle(project, include_editor, package_root,
+                                                          allow_files=closure, asset_sources=asset_sources)
+    _write_asset_manifest(package_root, graph)
     if include_editor:
         _copy_editor_plugin_bundle(package_root)
 
@@ -1643,6 +1872,18 @@ def verify_package_contents(project: ProjectDescriptor,
     if missing:
         raise RuntimeError(
             "Package verification failed; missing files:\n" + "\n".join(f"  {path}" for path in missing)
+        )
+    if not (package_root / "Assets" / "manifest.json").is_file():
+        raise RuntimeError("Package verification failed; Assets/manifest.json is missing")
+    forbidden = sorted(
+        str(path.relative_to(package_root))
+        for path in package_root.rglob("*")
+        if path.name == ".ya-meta.json" or path.name == ".ya-meta" or path.name == "Derived"
+    )
+    if forbidden:
+        raise RuntimeError(
+            "Package verification failed; authoring sidecars/import cache must not ship:\n"
+            + "\n".join(f"  {name}" for name in forbidden[:20])
         )
     if not include_editor and editor_binary.exists():
         raise RuntimeError(f"Package verification failed; runtime-only package unexpectedly contains editor module: {editor_binary}")
@@ -1779,6 +2020,39 @@ def _run_self_test() -> int:
         state, text = audit(nested_root)
         expect("a nested bundle is skipped, not scanned", state, text, "pass",
                "1 JSON file(s)", "nested bundle")
+
+        # 8. A scene names an asset by {uuid, hint}. The UUID must exist in
+        #    Assets/manifest.json; the hint is authoring-only and may name a
+        #    source file that is not shipped at all.
+        import hashlib
+        manifest_root = root / "manifest"
+        tree = bundle_tree(manifest_root, "M")
+        blob = b"\x89PNG\r\nmanifest"
+        digest = hashlib.sha256(blob).hexdigest()
+        asset_relative = f"Assets/{digest[:2]}/{digest}.png"
+        (manifest_root / asset_relative).parent.mkdir(parents=True, exist_ok=True)
+        (manifest_root / asset_relative).write_bytes(blob)
+        asset_uuid = "33333333-3333-4333-8333-333333333333"
+        write_json(manifest_root / "Assets" / "manifest.json", {
+            "type": "package-assets", "version": 1,
+            "assets": {asset_uuid: {"kind": "Texture", "format": "source-v1",
+                                     "file": asset_relative,
+                                     "path": "ProjectContent://Textures/missing-source.png"}},
+        })
+        write_json(tree / "Content" / "Scenes" / "ref.scene.json",
+                   {"texture": {"uuid": asset_uuid, "hint": "ProjectContent://Textures/missing-source.png"}})
+        state, text = audit(manifest_root)
+        expect("uuid refs resolve through the manifest and hints need no source", state, text, "pass",
+               "manifest check", "1 UUID asset")
+
+        # 9. A UUID absent from the manifest is a package failure; the hint does
+        #    not rescue it.
+        write_json(tree / "Content" / "Scenes" / "ref.scene.json",
+                   {"texture": {"uuid": "44444444-4444-4444-8444-444444444444",
+                                "hint": "ProjectContent://Textures/missing-source.png"}})
+        state, text = audit(manifest_root)
+        expect("a UUID absent from the manifest fails", state, text, "fail",
+               "44444444-4444-4444-8444-444444444444", "manifest")
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
@@ -1787,7 +2061,7 @@ def _run_self_test() -> int:
         for failure in failures:
             print(f"[self-test] {failure}", file=sys.stderr)
         return 1
-    print("[self-test] ok: 7 case(s)")
+    print("[self-test] ok: 9 case(s)")
     return 0
 
 

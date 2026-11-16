@@ -87,6 +87,32 @@ struct EngineAssetRefResolver final : IAssetRefResolver
     {
         std::lock_guard<std::mutex> lock(_mutex);
 
+        // Packaged mode: the executable's sibling Assets/manifest.json is the
+        // whole catalog. There is no directory scan and no fallback to the
+        // development checkout, even if the caller's cwd is a repository.
+        if (auto* vfs = VirtualFileSystem::get()) {
+            if (const ya::FMountPoint* engineMount = vfs->getMountPoint(kEngineMountName)) {
+                const std::filesystem::path packageRoot = engineMount->root.parent_path();
+                const std::filesystem::path manifest    = packageRoot / "Assets" / "manifest.json";
+                std::error_code             ec;
+                if (std::filesystem::is_regular_file(manifest, ec) && !ec) {
+                    const std::string signature = "manifest:" + manifest.string();
+                    if (_scanned && _scannedRoots.size() == 1 && _scannedRoots.front() == signature) {
+                        return;
+                    }
+                    vfs->setPackageRoot(packageRoot);
+                    _registry.clear();
+                    std::string error;
+                    if (!_registry.loadFromManifest(manifest.string(), packageRoot.string(), error)) {
+                        YA_CORE_ERROR("AssetRegistry: packaged manifest load failed: {}", error);
+                    }
+                    _scannedRoots = {signature};
+                    _scanned      = true;
+                    return;
+                }
+            }
+        }
+
         // Mounts change at runtime (an editor opens a project after startup), so
         // the registry is rebuilt whenever the mounted content roots differ
         // from the set we last scanned; a one-shot latch would freeze an empty

@@ -70,6 +70,14 @@ class YA_RESOURCE_CORE_API AssetRegistry
     // the runtime resolver and the command-line tooling.
     bool scanProject(const ::VirtualFileSystem& vfs);
 
+    // Packaged runtime: build the registry only from Assets/manifest.json. No
+    // directory is scanned; entry.file is resolved under packageRoot and the
+    // entry.path spelling is installed as the path->uuid lookup the scripts use.
+    // Returns false with `error` on a malformed manifest or a missing file.
+    bool loadFromManifest(const std::string& manifestPath, const std::string& packageRoot, std::string& error);
+
+    [[nodiscard]] bool isPackaged() const { return _bPackaged; }
+
     // Tooling/editor only: give a source file with no sidecar a fresh uuid and
     // write the sidecar, then register it. The runtime never calls this (it does
     // not write files). Returns false with \`error\` when the source extension has
@@ -87,6 +95,7 @@ class YA_RESOURCE_CORE_API AssetRegistry
     {
         std::optional<AssetId> uuid;              // the asset, when the spelling names one
         std::string            canonicalSpelling;  // the deepest mount's spelling of it
+        std::string            physicalPath;       // translated disk path, when the mount has one
         std::string            correctedSpelling; // the readable form, for a malformed one
         bool                   bMissingMount = false;
     };
@@ -128,6 +137,7 @@ class YA_RESOURCE_CORE_API AssetRegistry
     // keyed the file (absolute or root-relative, whichever the caller passed).
     std::vector<std::string>                _roots;
     const ::VirtualFileSystem*              _mountTable = nullptr;
+    bool                                    _bPackaged  = false;
 };
 
 // Normalizes a path for table keys (lexically, no filesystem access).

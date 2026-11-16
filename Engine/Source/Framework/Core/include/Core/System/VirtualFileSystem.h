@@ -75,6 +75,9 @@ struct VirtualFileSystem
     }
 
     stdpath workingRoot;
+    // Packaged runtime: every translated file must still live under this root.
+    // Empty means development checkout (no package boundary).
+    stdpath packageRoot;
 
     std::unordered_map<ya::FName, ya::FMountPoint> mountPoints;  // mount name -> root and its facts
     std::unordered_map<ya::FName, stdpath>         pluginMounts; // plugin name -> root
@@ -95,6 +98,20 @@ struct VirtualFileSystem
     }
 
     const stdpath& getWorkingRoot() const { return workingRoot; }
+
+    /// Packaged mode: set the package root; an empty path disables the guard.
+    /// Once set, translatePath refuses a candidate outside it and logs the request.
+    void setPackageRoot(const stdpath& root)
+    {
+        packageRoot = root.empty() ? stdpath{} : normalizePhysicalPath(root);
+        if (!packageRoot.empty()) {
+            // Legacy relative spellings are package-relative, not cwd-relative:
+            // a packaged runtime is launched from anywhere.
+            workingRoot = packageRoot;
+        }
+    }
+    [[nodiscard]] const stdpath& getPackageRoot() const { return packageRoot; }
+    [[nodiscard]] bool isPackaged() const { return !packageRoot.empty(); }
 
     // The table is a query target, not a container to hand out: callers get a pointer to a
     // mount and never a copy of its root. A returned pointer is valid until the next mount

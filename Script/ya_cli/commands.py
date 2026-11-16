@@ -473,7 +473,10 @@ def package(args: argparse.Namespace) -> None:
             _package_web(project, output, args)
             return
         apply_build_flags(args)
-        xmake.build_targets(xmake.build_targets_for(project, args.editor), args.build_arg)
+        package_targets = xmake.build_targets_for(project, args.editor)
+        if "ya-deps" not in package_targets:
+            package_targets.append("ya-deps")
+        xmake.build_targets(package_targets, args.build_arg)
         cmd = [sys.executable, "-m", "ya_tools.package.bundle", "package", "--project", str(project), "--output", str(output)]
         if args.editor:
             cmd.append("--editor")

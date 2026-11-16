@@ -2,6 +2,7 @@
 
 #include "Core/Common/AssetDependencyProducer.h"
 #include "Core/Common/AssetRef.h"
+#include "Core/Common/AssetTypeRegistry.h"
 #include "Core/Os/File.h"
 
 #include <algorithm>
@@ -155,6 +156,20 @@ class ScanRun
                     diagnose(EAssetDependencyDiagnosticCode::MalformedSpelling, ownerPath, declaration.origin,
                              "spelling '" + declaration.path + "' cannot be read; write '" +
                                  spelled.correctedSpelling + "' (a mount spelling is Mount:path, no slash after the colon)");
+                }
+                else if (!spelled.uuid.has_value() && !spelled.bMissingMount && !spelled.physicalPath.empty()) {
+                    // A path field that names a registered asset format but has no
+                    // registry identity is a missing sidecar / document head. This is
+                    // exactly how GreedySnake's sprite texture silently disappeared:
+                    // the reference was kept as a path node and no one noticed the
+                    // texture was never registered. Path-only formats (lua modules,
+                    // shaders, fonts, scene/UI documents without a head) are not in
+                    // AssetTypeRegistry, so they stay path nodes without a diagnostic.
+                    if (AssetTypeRegistry::get().findByPath(spelled.physicalPath).has_value()) {
+                        diagnose(EAssetDependencyDiagnosticCode::UnresolvedReference, ownerPath, declaration.origin,
+                                 "path '" + declaration.path +
+                                     "' has no identity: no sidecar or document head owns it; create its .ya-meta.json");
+                    }
                 }
             }
             edges.push_back(targetNode(declaration, spelled));

@@ -7,6 +7,9 @@
 #include "Core/Os/File.h"
 #include "Core/Common/AssetDocumentHeader.h"
 #include "Core/Common/AssetTypeRegistry.h"
+#include "Core/Common/JsonDocument.h"
+
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -93,6 +96,7 @@ void AssetRegistry::clear()
     _uuidToIndex.clear();
     _pathToIndex.clear();
     _diagnostics.clear();
+    _bPackaged = false;
 }
 
 void AssetRegistry::addDiagnostic(EAssetDiagnosticCode code, std::string message, const AssetId& uuid, std::string path)
@@ -261,8 +265,20 @@ bool AssetRegistry::scanRoots(const std::vector<std::string>& roots)
 
 bool AssetRegistry::scanProject(const ::VirtualFileSystem& vfs)
 {
-    std::vector<std::string> roots;
     namespace fs = std::filesystem;
+    if (vfs.isPackaged()) {
+        const fs::path manifest = vfs.getPackageRoot() / "Assets" / "manifest.json";
+        std::error_code ec;
+        if (fs::is_regular_file(manifest, ec) && !ec) {
+            std::string error;
+            if (loadFromManifest(manifest.string(), vfs.getPackageRoot().string(), error)) {
+                return true;
+            }
+            addDiagnostic(EAssetDiagnosticCode::InvalidNativeDocument, error, AssetId{}, manifest.string());
+            return false;
+        }
+    }
+    std::vector<std::string> roots;
     if (const ya::FMountPoint* projectContent = vfs.getMountPoint(ya::kProjectContentMountName)) {
         std::error_code ec;
         if (fs::is_directory(projectContent->root, ec) && !ec) {
@@ -606,6 +622,7 @@ AssetRegistry::FDeclaredSpelling AssetRegistry::resolveDeclaredSpelling(const st
         return resolved;
     }
     const std::string projected = translated.lexically_normal().string();
+    resolved.physicalPath       = projected;
     if (const std::optional<AssetId> direct = uuidForPath(projected)) {
         resolved.uuid = direct;
         return resolved;

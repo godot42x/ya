@@ -219,7 +219,10 @@ TEST(AssetOperationsTest, MoveApplyKeepsUuidAndReportsPathReference)
     EXPECT_EQ(countCode(report.findings, "PathReferenceBroken"), 1u);
 
     const FAssetCheckReport after = operations.check();
-    EXPECT_EQ(after.errorCount(), 0u);
+    // Moving a texture leaves the Lua path literal naming a .png with no identity:
+    // that is now an explicit UnresolvedReference error, not a silently broken path.
+    EXPECT_EQ(after.errorCount(), 1u);
+    EXPECT_EQ(countCode(after.findings, "UnresolvedReference"), 1u);
 
     const FAssetWhereReport moved = operations.where("ProjectContent://Textures/Moved/a.png");
     ASSERT_TRUE(moved.bFound);
