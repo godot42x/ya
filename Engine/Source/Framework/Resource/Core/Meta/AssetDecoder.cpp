@@ -2,6 +2,7 @@
 
 #include "Core/Common/Sha256.h"
 #include "Core/Log.h"
+#include "Resource/Core/Meta/AssetImporter.h"
 
 #include <algorithm>
 
@@ -63,14 +64,40 @@ AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::str
     request.effectiveSettingsHash = record.meta.settingsHash();
     request.payloadPath           = std::filesystem::path(sourcePath);
 
-    std::string format;
+    const bool bHasImporter = AssetImporterRegistry::get().find(record.type) != nullptr;
+    std::string format      = bPackaged ? record.packagedFormat : std::string{};
+    if (bPackaged && format.empty()) {
+        error = "packaged asset '" + record.uuid.toString() + "' has no product format";
+        return {};
+    }
+
     if (!bPackaged) {
         DerivedCache cache;
         FDerivedCurrent current;
         FDerivedManifest manifest;
-        if (cache.loadManifest(record.uuid, current, manifest, error)) {
+        if (!cache.loadManifest(record.uuid, current, manifest, error)) {
+            // Only a source type with no producer may fall through to its
+            // transitional type decoder (Model before P7). A type with an
+            // importer must have a current Derived generation.
+            if (bHasImporter) {
+                if (error.empty()) {
+                    error = "no Derived generation for '" + record.uuid.toString() + "'";
+                }
+                error += "; run ./ya asset import --all";
+                return {};
+            }
+            error.clear();
+        }
+        else {
             const auto product = manifest.products.find(record.uuid.toString());
-            if (product != manifest.products.end()) {
+            if (product == manifest.products.end()) {
+                if (bHasImporter) {
+                    error = "Derived manifest for '" + record.uuid.toString() +
+                            "' has no product; run ./ya asset import --all";
+                    return {};
+                }
+            }
+            else {
                 request.product = &product->second;
                 format          = product->second.format;
                 std::filesystem::path productFile;
@@ -87,17 +114,12 @@ AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::str
                                                      [&actual](const FDerivedInput& input)
                                                      { return input.sha256 == actual; });
                     if (!matched) {
-                        error = "stale Derived generation: source '" + std::string(sourcePath) + "' changed";
+                        error = "stale Derived generation: source '" + std::string(sourcePath) +
+                                "' changed; run ./ya asset import --all";
                         return {};
                     }
                 }
             }
-        }
-        else {
-            // A transparent source type (Model before P7) has no generation
-            // yet. Keep the manifest error out of the successful path; only a
-            // missing decoder below turns it into a failure.
-            error.clear();
         }
     }
 
@@ -110,12 +132,16 @@ AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::str
             return {};
         }
     }
-    else {
+    else if (!bHasImporter) {
         decoder = findDecoder(_typeDecoders, record.type);
         if (decoder == nullptr) {
             error = "no decoder registered for type '" + record.type + "'";
             return {};
         }
+    }
+    else {
+        error = "asset type '" + record.type + "' has no Derived product format";
+        return {};
     }
     return (*decoder)(request);
 }

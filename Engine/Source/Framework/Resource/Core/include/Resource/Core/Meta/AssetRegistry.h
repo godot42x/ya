@@ -49,6 +49,8 @@ struct AssetRecord
     bool        hasSidecar = false;
     bool        hasSource  = false;
     bool        bExternalMeta = false;
+    std::string packagedFormat; // package manifest format for an in-package payload
+    uint32_t    packagedEntry = 0;
     AssetMeta   meta; // effective metadata after external overrides are merged
 };
 

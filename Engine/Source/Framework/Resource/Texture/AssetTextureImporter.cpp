@@ -82,9 +82,6 @@ struct ImageDecoderRegistrar
     ImageDecoderRegistrar()
     {
         AssetDecoderRegistry::get().registerFormatDecoder("image-v1", &decodeTexture);
-        // Packaged assets resolve their payload directly from the package
-        // source path; no Derived manifest exists to name a format.
-        AssetDecoderRegistry::get().registerTypeDecoder("Texture", &decodeTexture);
     }
 };
 

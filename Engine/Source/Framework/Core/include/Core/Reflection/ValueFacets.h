@@ -7,6 +7,11 @@
 #include <nlohmann/json.hpp>
 #include <string>
 
+namespace ya
+{
+struct AssetReferenceWalkResult;
+}
+
 namespace ya::reflection
 {
 
@@ -40,6 +45,18 @@ struct FJsonFacet
 {
     nlohmann::json (*serialize)(const void* value) = nullptr;
     void (*deserialize)(void* value, const nlohmann::json& json) = nullptr;
+
+    static constexpr refl::EFacetMissing missing = refl::EFacetMissing::Skip;
+};
+
+/// Composite values with an FJsonFacet own their JSON shape, so the generic
+/// reference walker cannot see their fields. This facet lets such a value
+/// delegate its declared references into the same walk result (origin included).
+using AssetReferenceWalkFn = void (*)(const nlohmann::json&, const std::string&, AssetReferenceWalkResult&);
+
+struct FAssetReferenceFacet
+{
+    AssetReferenceWalkFn walk = nullptr;
 
     static constexpr refl::EFacetMissing missing = refl::EFacetMissing::Skip;
 };
@@ -144,6 +161,13 @@ void registerJsonFacet(nlohmann::json (*serialize)(const void*), void (*deserial
     refl::TypeRegistry::instance().setFacet<FJsonFacet>(
         refl::type_index_v<T>,
         FJsonFacet{.serialize = serialize, .deserialize = deserialize});
+}
+
+template <class T>
+void registerAssetReferenceFacet(void (*walk)(const nlohmann::json&, const std::string&, AssetReferenceWalkResult&))
+{
+    refl::TypeRegistry::instance().setFacet<FAssetReferenceFacet>(
+        refl::type_index_v<T>, FAssetReferenceFacet{.walk = walk});
 }
 
 template <class T>

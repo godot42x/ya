@@ -165,13 +165,22 @@ bool AssetRegistry::loadFromManifest(const std::string& manifestPath, const std:
             return false;
         }
         AssetRecord record;
-        record.uuid         = uuid;
-        record.type         = kind->get<std::string>();
-        record.sourcePath   = physical.generic_string();
-        record.hasSource    = true;
-        record.meta.type    = record.type;
-        record.meta.uuid    = uuid;
-        record.meta.version = 1;
+        record.uuid           = uuid;
+        record.type           = kind->get<std::string>();
+        record.sourcePath     = physical.generic_string();
+        record.hasSource      = true;
+        record.packagedFormat = format->get<std::string>();
+        record.meta.type      = record.type;
+        record.meta.uuid      = uuid;
+        record.meta.version   = 1;
+        const auto entry = asset.value().find("entry");
+        if (entry != asset.value().end()) {
+            if (!entry->is_number_unsigned()) {
+                error = "manifest asset '" + asset.key() + "' entry must be an unsigned integer";
+                return false;
+            }
+            record.packagedEntry = entry->get<uint32_t>();
+        }
 
         const std::size_t index = _records.size();
         _records.push_back(std::move(record));
