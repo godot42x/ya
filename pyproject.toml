@@ -15,6 +15,12 @@ dependencies = ["json5>=0.9,<1.0"]
 # whether a wheel for this machine exists.
 visual = ["numpy>=1.26,<3", "Pillow>=10,<13"]
 
+[tool.uv]
+# uv defaults its cache to $HOME/.cache/uv, which is outside the workspace an agent
+# sandbox may write to. Keep it inside the checkout. The launcher and ./ya setup both
+# run uv from the repo root, so this cwd-relative path resolves to <checkout>/.cache/uv.
+cache-dir = ".cache/uv"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

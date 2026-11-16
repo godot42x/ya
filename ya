@@ -2,10 +2,12 @@
 # Front door for the YA workflow launcher. It sits at the repo root the way a
 # makefile does, but carries no logic: the commands live in Script/ya_cli/.
 #
-# Keep this file dumb: one interpreter lookup, one exec, no logic. It runs the
-# package from Script/ so `python -m ya_cli` needs no PYTHONPATH, and it leaves
-# the child's working directory there: the launcher only passes cwd to the
-# tools it spawns, never inherits it.
+# Keep this file dumb: one interpreter lookup, one exec, no logic. It runs uv
+# from the repo root, where pyproject.toml lives, so uv reads the project config
+# ([tool.uv] cache-dir) and keeps its cache inside the checkout instead of
+# $HOME/.cache/uv. 'python -m ya_cli' resolves through the project's editable
+# install, so no PYTHONPATH is needed.
 set -e
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-exec uv run --directory "$ROOT/Script" --no-project --no-python-downloads python -m ya_cli "$@"
+cd "$ROOT"
+exec uv run --no-python-downloads python -m ya_cli "$@"

@@ -11,9 +11,11 @@ the only place that knows how to turn those declarations into a command:
   * project_env_python() is the interpreter that HAS the locked closure.
 
 Why the distinction matters: uv run inside a project syncs it, so a "check my machine"
-command that shelled out to uv run would install packages as a side effect of asking a
-question. Read-only paths therefore never go through the project environment, and the one
-command that writes is ./ya setup.
+command that shelled out to uv run could install packages as a side effect of asking a
+question. The probes therefore run the .venv interpreter directly, and python_command()
+keeps --no-project for stdlib-only scripts. The ./ya launcher runs uv in project mode from
+the repo root, so pyproject.toml's [tool.uv] cache-dir keeps uv's cache inside the
+checkout instead of $HOME.
 """
 
 from __future__ import annotations
