@@ -1,0 +1,13 @@
+-- glTF asset importer. It produces prefab-v1 through Scene/Serialization and
+-- material-v1 through Resource/Core, so it sits above both and is linked only
+-- by tools/editor products, never by YARuntime.
+target("ya-resource-import")
+    set_kind(ya_target_kind())
+    ya_std_module("YA_RESOURCE_IMPORT_API")
+    add_includedirs("./include", { public = true })
+    add_files("**.cpp")
+    add_headerfiles("./include/**.h", { public = true })
+    add_headerfiles("**.h")
+    add_deps("ya-foundation-core", "ya-resource-core", "ya-resource-loader", { public = true })
+    add_deps("ya-scene-serialization", "ya-scene-3d", "ya-render-3d")
+    add_packages("glm", "nlohmann_json", "tinygltf", "stb", { public = true })

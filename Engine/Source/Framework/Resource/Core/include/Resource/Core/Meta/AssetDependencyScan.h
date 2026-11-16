@@ -39,6 +39,8 @@
 namespace ya
 {
 
+class DerivedCache;
+
 enum class EAssetDependencyDiagnosticCode : uint8_t
 {
     MissingProducer,    // no producer for the referrer format: coverage is unproven
@@ -104,6 +106,7 @@ scanAssetDependencies(const AssetRegistry& registry, AssetIndex& index, const st
 [[nodiscard]] YA_RESOURCE_CORE_API AssetDependencyReport
 scanRegisteredAssetDependencies(const AssetRegistry&             registry,
                                 AssetIndex&                       index,
-                                const std::vector<std::string>&   documentOwners = {});
+                                const std::vector<std::string>&   documentOwners = {},
+                                const DerivedCache*               derived       = nullptr);
 
 } // namespace ya

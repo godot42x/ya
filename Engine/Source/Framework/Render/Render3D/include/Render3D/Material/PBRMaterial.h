@@ -30,11 +30,13 @@ struct PBRMaterial : public Material
     /// Texture resource enum — standard metallic-roughness workflow
     enum EResource : int
     {
-        AlbedoTexture    = 0,
-        NormalTexture    = 1,
-        MetallicTexture  = 2,
-        RoughnessTexture = 3,
-        AOTexture        = 4,
+        AlbedoTexture            = 0,
+        NormalTexture            = 1,
+        MetallicTexture          = 2,
+        RoughnessTexture         = 3,
+        AOTexture                = 4,
+        MetallicRoughnessTexture = 5,
+        EmissiveTexture          = 6,
         Count,
     };
 
@@ -169,7 +171,9 @@ struct PBRMaterial : public Material
         if (name == "normal") return NormalTexture;
         if (name == "metallic") return MetallicTexture;
         if (name == "roughness") return RoughnessTexture;
+        if (name == "metallicRoughness") return MetallicRoughnessTexture;
         if (name == "ao" || name == "occlusion") return AOTexture;
+        if (name == "emissive") return EmissiveTexture;
         return -1;
     }
 
@@ -183,4 +187,7 @@ YA_REFLECT_FIELD(albedo, .color())
 YA_REFLECT_FIELD(metallic, .manipulate(0.0f, 1.0f))
 YA_REFLECT_FIELD(roughness, .manipulate(0.0f, 1.0f))
 YA_REFLECT_FIELD(ao, .manipulate(0.0f, 1.0f))
+YA_REFLECT_FIELD(emissiveFactor, .color())
+YA_REFLECT_FIELD(alphaCutoff, .manipulate(0.0f, 1.0f))
+YA_REFLECT_FIELD(alphaMode)
 YA_REFLECT_END_EXTERNAL()

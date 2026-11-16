@@ -50,7 +50,10 @@ struct EngineAssetRefResolver final : IAssetRefResolver
         if (!desc) {
             return {};
         }
-        if (desc->isDocument && desc->store != nullptr) {
+        // Only top-level native documents are stored by source path. A glTF
+        // material/prefab subasset lives in its owner's Derived generation and
+        // must go through the format decoder, not the document store.
+        if (desc->isDocument && desc->store != nullptr && record->ownerUuid.isNil()) {
             return desc->store->acquireErased(*path);
         }
         std::string error;
@@ -76,7 +79,27 @@ struct EngineAssetRefResolver final : IAssetRefResolver
     {
         ensureScanned();
         const std::string canonical = canonicalizeAssetPath(path);
-        if (const auto* vfs = VirtualFileSystem::get()) {
+        const std::size_t suffix    = canonical.rfind('#');
+        const auto*       vfs       = VirtualFileSystem::get();
+        if (suffix != std::string::npos && suffix + 1 < canonical.size()) {
+            const std::string baseSpelling = canonical.substr(0, suffix);
+            const std::string label        = canonical.substr(suffix + 1);
+            const std::string hostBase =
+                vfs != nullptr ? vfs->translatePath(baseSpelling).string() : baseSpelling;
+            std::optional<AssetId> owner = _registry.uuidForPath(hostBase);
+            if (!owner && hostBase != baseSpelling) {
+                owner = _registry.uuidForPath(baseSpelling);
+            }
+            if (owner) {
+                for (const AssetRecord& record : _registry.records()) {
+                    if (record.ownerUuid == *owner && record.subassetLabel == label) {
+                        return record.uuid;
+                    }
+                }
+            }
+            return std::nullopt;
+        }
+        if (vfs != nullptr) {
             const std::filesystem::path host = vfs->translatePath(canonical);
             if (const auto id = _registry.uuidForPath(host.string())) {
                 return id;

@@ -67,15 +67,15 @@ class WebPackageTests(unittest.TestCase):
         self.assertIn("Content/Scenes/Camp.scene.json", allow)
 
     @unittest.skipUnless(dependency_graph_tool(), GRAPH_REQUIRED)
-    def test_a_project_referencing_source_models_is_refused_by_name(self):
-        # HelloMaterial still names .obj/.fbx from its scenes. The shipped build cannot read them, so packaging it
-        # for web must stop here and say which files -- not ship bytes nothing will open and call it a package.
+    def test_a_project_referencing_derived_products_is_refused_by_name(self):
+        # HelloMaterial's AssetClosure scene pulls in prefab/material products from Derived/. Those bytes are a
+        # cache, not package inputs: source references must be shipped instead, and the failure names every hit.
         project = bundle.load_project_descriptor(bundle.WORKSPACE_ROOT / "Example/HelloMaterial/HelloMaterial.yaproject")
         with self.assertRaises(SystemExit) as raised:
             bundle._web_prune_allow_set(project)
         message = str(raised.exception)
-        self.assertIn("no offline producer", message)
-        self.assertIn(".obj", message)
+        self.assertIn("Derived/", message)
+        self.assertIn("import cache", message)
 
     def test_every_document_format_the_engine_reads_has_a_producer(self):
         # The packer used to keep whole directories for formats whose internal references no producer reported:

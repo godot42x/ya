@@ -62,6 +62,26 @@ bool normalizeImporterSettings(type_index_t type, nlohmann::json& settings, std:
 
 } // namespace
 
+AssetId FAssetImportContext::claimSubasset(const std::string& label)
+{
+    claimedLabels.insert(label);
+    if (const auto existing = subassets.find(label); existing != subassets.end()) {
+        return existing->second;
+    }
+    AssetId uuid = AssetId::generate();
+    subassets.emplace(label, uuid);
+    return uuid;
+}
+
+AssetId FAssetImportContext::effectiveMaterialUuid(const std::string& materialLabel)
+{
+    const AssetId imported = claimSubasset(materialLabel);
+    if (const auto remapped = remap.find(materialLabel); remapped != remap.end()) {
+        return remapped->second.uuid;
+    }
+    return imported;
+}
+
 bool FAssetImportContext::addInput(const fs::path& file, std::string spelling, std::string& error)
 {
     error.clear();
@@ -214,10 +234,29 @@ FAssetImportResult AssetImportService::importAsset(const AssetRecord& record, st
             result.error = "importer produced no products";
             break;
         }
+
+        AssetMeta updatedMeta = record.meta;
+        for (const auto& [label, uuid] : record.meta.subassets) {
+            if (!context.claimedLabels.contains(label)) {
+                context.retired.emplace(label, uuid);
+                context.subassets.erase(label);
+            }
+        }
+        updatedMeta.subassets = context.subassets;
+        updatedMeta.retired   = context.retired;
+        if (!record.bExternalMeta && !record.meta.bOverride && record.hasSidecar &&
+            updatedMeta != record.meta) {
+            if (record.sidecarPath.empty()) {
+                result.error = "asset has no sidecar path to write";
+                break;
+            }
+            updatedMeta.saveToFile(record.sidecarPath);
+        }
+
         const std::string importerType = std::string(importer->typeName());
         const uint32_t importerVersion = importer->version();
         const std::string buildKey = DerivedCache::computeBuildKey(importerType, importerVersion,
-                                                                   record.meta, context.inputs,
+                                                                   updatedMeta, context.inputs,
                                                                    context.externalUris);
         result.buildKey   = buildKey;
         result.generation = DerivedCache::generationFor(buildKey);

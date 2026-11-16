@@ -4,6 +4,7 @@
 #include "ECS/Component/Material/PhongMaterialComponent.h"
 #include "ECS/Component/Material/SimpleMaterialComponent.h"
 #include "ECS/Component/Mesh/MeshRendererComponent.h"
+#include "ECS/Component/Mesh/SkinnedMeshRendererComponent.h"
 #include "ECS/Component/Material/UnlitMaterialComponent.h"
 #include "ECS/Component/RenderComponent.h"
 #include "ECS/Linkage/LinkageFramework.h"
@@ -18,7 +19,7 @@ namespace
 bool hasAnyMaterialComponent(entt::registry& reg, const entt::entity entity)
 {
     return reg.any_of<PBRMaterialComponent, PhongMaterialComponent, UnlitMaterialComponent, SimpleMaterialComponent,
-                     MeshRendererComponent>(entity);
+                     MeshRendererComponent, SkinnedMeshRendererComponent>(entity);
 }
 
 void applyMaterialLinkage(Scene* scene, const entt::entity entity)
@@ -75,10 +76,12 @@ void MaterialRenderLinkageRule::disconnectScene(entt::registry& registry)
     registry.on_destroy<UnlitMaterialComponent>().disconnect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
     registry.on_construct<SimpleMaterialComponent>().disconnect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
     registry.on_construct<MeshRendererComponent>().disconnect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
+    registry.on_construct<SkinnedMeshRendererComponent>().disconnect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
     registry.on_update<SimpleMaterialComponent>().disconnect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
     registry.on_update<MeshRendererComponent>().disconnect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
     registry.on_destroy<SimpleMaterialComponent>().disconnect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
     registry.on_destroy<MeshRendererComponent>().disconnect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
+    registry.on_destroy<SkinnedMeshRendererComponent>().disconnect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
     _connectedRegistries.erase(&registry);
 }
 
@@ -101,10 +104,12 @@ void MaterialRenderLinkageRule::onSceneInit(Scene* scene)
     registry.on_destroy<UnlitMaterialComponent>().connect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
     registry.on_construct<SimpleMaterialComponent>().connect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
     registry.on_construct<MeshRendererComponent>().connect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
+    registry.on_construct<SkinnedMeshRendererComponent>().connect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
     registry.on_update<SimpleMaterialComponent>().connect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
     registry.on_update<MeshRendererComponent>().connect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
     registry.on_destroy<SimpleMaterialComponent>().connect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
     registry.on_destroy<MeshRendererComponent>().connect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
+    registry.on_destroy<SkinnedMeshRendererComponent>().connect<&MaterialRenderLinkageRule::onMaterialEvent>(this);
     _connectedRegistries.insert(&registry);
 
     for (const auto [entity, material] : registry.view<PBRMaterialComponent>().each()) {
@@ -127,6 +132,10 @@ void MaterialRenderLinkageRule::onSceneInit(Scene* scene)
         (void)material;
         onMaterialEvent(registry, entity);
     }
+    for (const auto [entity, material] : registry.view<SkinnedMeshRendererComponent>().each()) {
+        (void)material;
+        onMaterialEvent(registry, entity);
+    }
 }
 
 void MaterialRenderLinkageRule::onSceneUnload(Scene* scene)
@@ -146,7 +155,8 @@ void MaterialRenderLinkageRule::onComponentRemoved(entt::registry& reg, entt::en
         type == ya::type_index_v<PhongMaterialComponent> ||
         type == ya::type_index_v<UnlitMaterialComponent> ||
         type == ya::type_index_v<SimpleMaterialComponent> ||
-        type == ya::type_index_v<MeshRendererComponent>)
+        type == ya::type_index_v<MeshRendererComponent> ||
+        type == ya::type_index_v<SkinnedMeshRendererComponent>)
     {
         onMaterialEvent(reg, entity);
     }

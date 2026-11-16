@@ -197,10 +197,11 @@ bool AssetRegistry::loadFromManifest(const std::string& manifestPath, const std:
                 return false;
             }
         }
-        if (!_pathToIndex.emplace(normalizeAssetPathKey(physical.string()), index).second) {
-            error = "manifest file '" + physical.string() + "' maps to more than one asset";
-            return false;
-        }
+        // Several child assets (Mesh/Skin/Animation) share one physical .glb;
+        // their entries distinguish the products, so the file itself cannot be
+        // unique. Keep the first mapping for path lookups and never reject the
+        // package for a shared artifact.
+        _pathToIndex.emplace(normalizeAssetPathKey(physical.string()), index);
     }
     appendBuiltinMeshes();
     return true;

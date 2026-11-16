@@ -76,12 +76,19 @@ void applyPBRParams(PBRMaterial& material, const FPBRFamilyParams& values)
     material.getParamsMut().albedo    = values.albedo;
     material.getParamsMut().metallic  = values.metallic;
     material.getParamsMut().roughness = values.roughness;
-    material.getParamsMut().ao        = values.ao;
+    material.getParamsMut().ao             = values.ao;
+    material.getParamsMut().emissiveFactor = values.emissiveFactor;
+    material.getParamsMut().alphaCutoff    = values.alphaCutoff;
+    material.getParamsMut().alphaMode      = values.alphaMode == "MASK"
+                                                  ? 1
+                                                  : (values.alphaMode == "BLEND" ? 2 : 0);
     applyPBRTexture(material, PBRMaterial::AlbedoTexture, values.albedoSlot, false);
     applyPBRTexture(material, PBRMaterial::NormalTexture, values.normalSlot, true);
     applyPBRTexture(material, PBRMaterial::MetallicTexture, values.metallicSlot, false);
     applyPBRTexture(material, PBRMaterial::RoughnessTexture, values.roughnessSlot, false);
+    applyPBRTexture(material, PBRMaterial::MetallicRoughnessTexture, values.metallicRoughnessSlot, false);
     applyPBRTexture(material, PBRMaterial::AOTexture, values.aoSlot, false);
+    applyPBRTexture(material, PBRMaterial::EmissiveTexture, values.emissiveSlot, false);
     material.setParamDirty();
 }
 

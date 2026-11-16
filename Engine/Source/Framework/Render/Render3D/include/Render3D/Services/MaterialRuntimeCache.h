@@ -7,6 +7,7 @@ namespace ya
 
 struct Material;
 struct MeshRendererComponent;
+struct SkinnedMeshRendererComponent;
 
 /// Binds a MeshRendererComponent's shared/in-place material slots to concrete
 /// MaterialFactory instances through the Render3D family encoders.
@@ -19,6 +20,7 @@ struct YA_RENDER_3D_API MaterialRuntimeCache
     /// slots keep their existing Material*. An in-place parameter edit updates
     /// the same Material* instance; only a family/source switch replaces it.
     static bool bind(MeshRendererComponent& renderer);
+    static bool bind(SkinnedMeshRendererComponent& renderer);
 
     /// Queue a private (in-place) Material* for frame-safe destruction. Shared
     /// asset materials are owned by the cache and are never retired here.

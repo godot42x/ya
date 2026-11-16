@@ -12,6 +12,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -33,13 +34,31 @@ struct FAssetImportContext
     std::vector<FDerivedInput> inputs;
     std::map<std::string, FDerivedProduct> products;
 
+    // Sidecar bookkeeping owned by this import. The service commits these
+    // maps back to the sidecar after the importer succeeds.
+    std::map<std::string, AssetId>              subassets;
+    std::map<std::string, AssetId>              retired;
+    std::map<std::string, AssetMeta::RemapTarget> remap;
+    std::set<std::string>                       claimedLabels;
+
     FAssetImportContext(const AssetRecord& record, std::filesystem::path staging, std::string spelling)
         : asset(record)
         , stagingDir(std::move(staging))
         , sourceSpelling(std::move(spelling))
         , settings(record.meta.settings)
+        , subassets(record.meta.subassets)
+        , retired(record.meta.retired)
+        , remap(record.meta.remap)
     {
     }
+
+    /// Reuses the sidecar UUID for an existing label and allocates a fresh one
+    /// for a new label. Retired UUIDs are never reused.
+    AssetId claimSubasset(const std::string& label);
+
+    /// The material UUID written into prefab slots. The imported material
+    /// subasset keeps its own UUID even when a remap replaces it.
+    AssetId effectiveMaterialUuid(const std::string& materialLabel);
 
     bool addInput(const std::filesystem::path& file, std::string spelling, std::string& error);
     bool addProduct(const AssetId& productUuid, FDerivedProduct product, std::string& error);

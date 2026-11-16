@@ -8,6 +8,7 @@
 #include "App/Module/ProjectDescriptor.h"
 #include "Core/Reflection/DeferredInitializer.h"
 #include "Resource/Core/Tooling/AssetOperations.h"
+#include "Resource/Import/GltfAssetImporter.h"
 
 #include <cxxopts.hpp>
 #include <nlohmann/json.hpp>
@@ -194,10 +195,10 @@ int main(int argc, char** argv)
         ("force", "rm/import: force even when the result is current")
         ("all", "import: import every registered importable source under the root")
         ("derived-root", "Derived cache root (defaults to ./Derived)", cxxopts::value<std::string>())
-        ("command", "where | check | mv | rm | import | deps | types", cxxopts::value<std::string>())
+        ("command", "where | check | mv | rm | import | relink | extract | deps | types", cxxopts::value<std::string>())
         ("args", "subcommand arguments", cxxopts::value<std::vector<std::string>>())("h,help", "print this help");
     options.parse_positional({"command", "args"});
-    options.positional_help("<where|check|mv|rm|import|deps|types> [arguments]");
+    options.positional_help("<where|check|mv|rm|import|relink|extract|deps|types> [arguments]");
 
     cxxopts::ParseResult parsed;
     try {
@@ -304,7 +305,8 @@ int main(int argc, char** argv)
         }
         for (const ya::FAssetDepsAsset& asset : deps.assets) {
             document["assets"].push_back({{"uuid", asset.uuid}, {"kind", asset.kind}, {"format", asset.format},
-                                          {"sourcePath", asset.sourcePath},
+                                          {"sourcePath", asset.sourcePath}, {"productPath", asset.productPath},
+                                          {"entry", asset.entry},
                                           {"canonicalSpelling", asset.canonicalSpelling},
                                           {"workspacePath", asset.workspacePath}});
         }
@@ -335,6 +337,10 @@ int main(int argc, char** argv)
         std::printf("ya asset: --project or --content-root is required\n");
         return 2;
     }
+    // The CLI is the headless import entry: without this the generic Model
+    // importer wins and no subasset products are produced.
+    ya::registerGltfAssetImporter();
+
     ya::AssetOperations operations(std::move(operationOptions));
 
     if (command == "check") {
@@ -363,6 +369,20 @@ int main(int argc, char** argv)
             return 2;
         }
         return reportWrite(operations.move(operands[0], operands[1], parsed.count("apply") != 0), "mv");
+    }
+    if (command == "relink") {
+        if (operands.size() != 3) {
+            std::printf("usage: ya asset relink <source> <old-label> <new-label>\n");
+            return 2;
+        }
+        return reportWrite(operations.relink(operands[0], operands[1], operands[2]), "relink");
+    }
+    if (command == "extract") {
+        if (operands.size() != 3) {
+            std::printf("usage: ya asset extract <source> <Material/name> <target>\n");
+            return 2;
+        }
+        return reportWrite(operations.extract(operands[0], operands[1], operands[2]), "extract");
     }
     if (command == "rm") {
         if (operands.size() != 1) {

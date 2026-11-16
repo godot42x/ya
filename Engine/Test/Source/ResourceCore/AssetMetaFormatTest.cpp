@@ -32,9 +32,9 @@ TEST(AssetMetaFormatTest, RoundTripsOwnerSchema)
     meta.uuid                     = fixedId();
     meta.settings["colorSpace"]   = "srgb";
     meta.settings["lods"]         = nlohmann::json::array({0, 1, 2, 3});
-    meta.subassets.push_back({"albedo", "Base", "texture", "albedo.png"});
-    meta.retired.push_back({"old-sub", "replaced by albedo"});
-    meta.remap.push_back({fixedId(), AssetId::generate()});
+    meta.subassets["Texture/Base"] = fixedId();
+    meta.retired["Mesh/OldSword"] = AssetId::generate();
+    meta.remap["Material/Skin"] = {AssetId::generate(), "Content/Materials/Hero.ya.material.json"};
 
     const std::filesystem::path path = tempMetaPath();
     meta.saveToFile(path.string());
@@ -53,8 +53,9 @@ TEST(AssetMetaFormatTest, RoundTripsOwnerSchema)
     EXPECT_EQ(loaded.uuid, meta.uuid);
     EXPECT_FALSE(loaded.uuid.isNil());
     ASSERT_EQ(loaded.subassets.size(), 1u);
-    EXPECT_EQ(loaded.subassets.front().path, "albedo.png");
+    EXPECT_EQ(loaded.subassets.at("Texture/Base"), fixedId());
     ASSERT_EQ(loaded.remap.size(), 1u);
+    EXPECT_EQ(loaded.remap.at("Material/Skin").hint, "Content/Materials/Hero.ya.material.json");
 
     std::filesystem::remove(path);
 }
@@ -129,7 +130,7 @@ TEST(AssetMetaFormatTest, OverrideSidecarKeepsSparseFormAndStableHash)
     overrideMeta.bOverride = true;
     overrideMeta.basedOn = AssetMeta::stableHash(upstream);
     overrideMeta.overrides["mipmaps"] = false;
-    overrideMeta.remap.push_back({fixedId(), AssetId::generate()});
+    overrideMeta.remap["Material/Skin"] = {AssetId::generate(), "Content/Materials/Hero.ya.material.json"};
 
     const std::filesystem::path path = tempMetaPath();
     overrideMeta.saveToFile(path.string());

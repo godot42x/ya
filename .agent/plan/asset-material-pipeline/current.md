@@ -1,6 +1,6 @@
 # 当前状态
 
-更新：2026-11-17（分支 `agent/assets`，P1–P4 已完成，P5 Stage 1/2 已交）。
+更新：2026-11-17（分支 `agent/assets`，P1–P5 已交，P6 实现完成但打包态渲染未闭环）。
 
 ## 已完成
 
@@ -13,11 +13,12 @@
 - **P3.5 命令与路径收口**：`ya-deps` 删除并并入 `ya-asset deps/types`（`AssetOperations::dependencies` / `assetTypes`）；`DerivedCache::defaultRoot()` 取 Engine 挂载父目录；`FPath` 拒绝 Windows 非法段与尾随空格/点，`AssetRegistry`/`ensureSidecarFor`/`move` 同口径拒绝。证据见 [checkpoints/P3.5.md](checkpoints/P3.5.md)。
 - **P4 材质与 MeshRenderer**：扁平 `.ya.material.json`（`type/version/uuid` + family 稀疏字段）、`FInPlaceMaterial` 强类型参数与 parent 合成、`FMaterialFamilyRegistry`/编码器分层；`MeshRendererComponent` 与 `MaterialRuntimeCache`（同 AssetId 共享一个 `Material*`、就地槽复用指针、共享文档 generation 就地更新、切换/销毁帧安全退休）；内建 Cube/Sphere/Plane/Quad 与编辑器 Cube/Sphere/Plane 预设、`EditorMeshRendererSection`、材质文档反射编辑与保存；`FMaterialSlot` 向量经反射往返（场景加载不再丢材质）。证据见 [checkpoints/P4.md](checkpoints/P4.md)。
 
-- **P5 预制体与实例**：`.prefab.json` 文档/注册、场景实例条目、展开与重展开、显式覆盖、热更新 generation、依赖扫描；编辑器支持打开实例化、Inspector 覆盖列表/Revert、Save Subtree as Prefab。证据见 [checkpoints/P5.md](checkpoints/P5.md)。
+- **P5 预制体与实例**（verified）：`.prefab.json` 文档/注册、场景实例条目、展开与重展开、显式覆盖、热更新 generation、依赖扫描；编辑器支持打开实例化、Inspector 覆盖列表/Revert、Save Subtree as Prefab。证据见 [checkpoints/P5.md](checkpoints/P5.md)。
+- **P6 glTF 导入**（in_progress）：`glb-v1`/`material-v1`/`prefab-v1` 解码、7 槽 PBR、Animator 采样与蒙皮抽取、Derived 子资产依赖展开、bundle 产物 entry 透传、AssetClosure 场景已落地；46 个 P1–P6 定向测试通过。Vulkan 截图仍只显示 skybox/UI，未见实例网格；真实打包 `--smoke-run` 未完成，详见 [checkpoints/P6.md](checkpoints/P6.md)。
 
 ## 下一步顺序
 
-1. **P6 → P7/P8 → P9**：材质与 `MeshRenderer` → 预制体与实例 → glTF 导入 → 迁模型删旧链 / 编辑器闭环 → Vulkan 平台验收合入。
+1. **P6 收尾 → P7/P8 → P9**：先闭环 Vulkan 实例可见性与打包 `Assets/manifest.json` smoke，再迁模型删旧链 / 编辑器闭环 → Vulkan 平台验收合入。
 
 ## 边界与限制
 

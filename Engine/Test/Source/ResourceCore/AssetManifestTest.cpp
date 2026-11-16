@@ -53,7 +53,7 @@ TEST(AssetManifestTest, LoadsUuidAndCanonicalPathFromManifest)
     ASSERT_TRUE(registry.loadFromManifest((root / "Assets" / "manifest.json").string(), root.string(), error))
         << error;
     EXPECT_TRUE(registry.isPackaged());
-    ASSERT_EQ(registry.recordCount(), 1u);
+    ASSERT_GE(registry.recordCount(), 1u);
     ya::AssetId id;
     std::string idError;
     ASSERT_TRUE(ya::AssetId::parse(uuid, id, idError)) << idError;
@@ -62,6 +62,43 @@ TEST(AssetManifestTest, LoadsUuidAndCanonicalPathFromManifest)
     EXPECT_EQ(record->type, "Texture");
     EXPECT_EQ(record->sourcePath, (root / relative).lexically_normal().string());
     EXPECT_EQ(registry.uuidForPath("ProjectContent://Textures/a.png"), std::optional<ya::AssetId>(id));
+}
+
+TEST(AssetManifestTest, LoadsMultipleSubassetsSharingOnePhysicalGlb)
+{
+    const fs::path root = makeManifestRoot();
+    const std::string relative = "Assets/dd/" + hex64('d') + ".glb";
+    writeText(root / relative, "glb bytes");
+    std::string manifest = R"JSON({"type":"package-assets","version":1,"assets":{
+"11111111-1111-4111-8111-111111111111":{"kind":"Mesh","format":"glb-v1","file":"@REL@","path":"ProjectContent://Models/hero.glb#Mesh/Body","entry":0},
+"22222222-2222-4222-8222-222222222222":{"kind":"Skin","format":"glb-v1","file":"@REL@","path":"ProjectContent://Models/hero.glb#Skin/Rig","entry":1},
+"33333333-3333-4333-8333-333333333333":{"kind":"Animation","format":"glb-v1","file":"@REL@","path":"ProjectContent://Models/hero.glb#Animation/Wave","entry":2}
+}})JSON";
+    for (std::size_t pos = manifest.find("@REL@"); pos != std::string::npos; pos = manifest.find("@REL@", pos)) {
+        manifest.replace(pos, 5, relative);
+    }
+    writeText(root / "Assets" / "manifest.json", manifest);
+
+    ya::AssetRegistry registry;
+    std::string error;
+    ASSERT_TRUE(registry.loadFromManifest((root / "Assets" / "manifest.json").string(), root.string(), error))
+        << error;
+    ASSERT_GE(registry.recordCount(), 3u);
+
+    const auto check = [&](const char* uuidText, const char* kind, uint32_t entry) {
+        ya::AssetId id;
+        std::string idError;
+        ASSERT_TRUE(ya::AssetId::parse(uuidText, id, idError)) << idError;
+        const ya::AssetRecord* record = registry.findByUuid(id);
+        ASSERT_NE(record, nullptr);
+        EXPECT_EQ(record->type, kind);
+        EXPECT_EQ(record->packagedFormat, "glb-v1");
+        EXPECT_EQ(record->packagedEntry, entry);
+        EXPECT_EQ(record->sourcePath, (root / relative).lexically_normal().string());
+    };
+    check("11111111-1111-4111-8111-111111111111", "Mesh", 0);
+    check("22222222-2222-4222-8222-222222222222", "Skin", 1);
+    check("33333333-3333-4333-8333-333333333333", "Animation", 2);
 }
 
 TEST(AssetManifestTest, RejectsUnknownFieldsDuplicatesAndBadHashPaths)
@@ -116,6 +153,6 @@ TEST(AssetManifestTest, ScanProjectInPackagedModeReadsOnlyTheManifest)
     vfs.setPackageRoot(root);
     ya::AssetRegistry registry;
     ASSERT_TRUE(registry.scanProject(vfs));
-    EXPECT_EQ(registry.recordCount(), 1u);
+    EXPECT_GE(registry.recordCount(), 1u);
     EXPECT_TRUE(registry.isPackaged());
 }

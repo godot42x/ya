@@ -1,0 +1,13 @@
+{
+  "settings": {},
+  "subassets": {
+    "Animation/Wave": "84ddf5c2-915d-4470-bd99-2816641bf39d",
+    "Material/Skin": "5d2ab9f5-93aa-49a5-94ed-931f5d74d226",
+    "Mesh/BodyMesh": "0757f1d2-7fff-4fd5-b5a8-a829c7eed9e2",
+    "Prefab": "bc1cca72-d4ac-4a60-bbae-5dfd75b3ac2f",
+    "Skin/Rig": "89d42b00-3d3b-4c63-abca-5aca52e2e6ef"
+  },
+  "type": "model",
+  "uuid": "bbbbbbbb-2222-4222-8222-222222222222",
+  "version": 1
+}

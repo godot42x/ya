@@ -137,22 +137,13 @@ std::string DerivedCache::computeBuildKey(std::string_view importerType, uint32_
     std::sort(inputs.begin(), inputs.end(),
               [](const FDerivedInput& left, const FDerivedInput& right) { return left.path < right.path; });
 
-    nlohmann::json subassets = nlohmann::json::array();
-    std::vector<AssetMeta::Subasset> sortedSubassets = meta.subassets;
-    std::sort(sortedSubassets.begin(), sortedSubassets.end(),
-              [](const AssetMeta::Subasset& left, const AssetMeta::Subasset& right) { return left.id < right.id; });
-    for (const AssetMeta::Subasset& entry : sortedSubassets) {
-        subassets.push_back({{"id", entry.id}, {"name", entry.name}, {"type", entry.type}, {"path", entry.path}});
+    nlohmann::json subassets = nlohmann::json::object();
+    for (const auto& [label, uuid] : meta.subassets) {
+        subassets[label] = uuid.toString();
     }
-
-    nlohmann::json remap = nlohmann::json::array();
-    std::vector<AssetMeta::Remap> sortedRemap = meta.remap;
-    std::sort(sortedRemap.begin(), sortedRemap.end(),
-              [](const AssetMeta::Remap& left, const AssetMeta::Remap& right) {
-                  return left.from.toString() < right.from.toString();
-              });
-    for (const AssetMeta::Remap& entry : sortedRemap) {
-        remap.push_back({{"from", entry.from.toString()}, {"to", entry.to.toString()}});
+    nlohmann::json remap = nlohmann::json::object();
+    for (const auto& [label, target] : meta.remap) {
+        remap[label] = {{"uuid", target.uuid.toString()}, {"hint", target.hint}};
     }
 
     nlohmann::json inputJson = serializeDerivedInputs(inputs);

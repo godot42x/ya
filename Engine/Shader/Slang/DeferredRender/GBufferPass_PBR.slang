@@ -63,15 +63,20 @@ enum ETextureSlot{
    Metallic = 2,
    Roughness = 3,
    AO = 4,
-   Count = 5,
+   MetallicRoughness = 5,
+   Emissive = 6,
+   Count = 7,
 };
 
-// Set 1: PBR material textures (5 slots)
+// Set 1: PBR material textures. Slots 2/3 are the legacy single-channel
+// workflow; slot 5 is the packed glTF texture (G=roughness, B=metallic).
 [[vk::binding(0, 1)]]  Sampler2D  uTexAlbedo;
 [[vk::binding(1, 1)]]  Sampler2D  uTexNormal;
 [[vk::binding(2, 1)]]  Sampler2D  uTexMetallic;
 [[vk::binding(3, 1)]]  Sampler2D  uTexRoughness;
 [[vk::binding(4, 1)]]  Sampler2D  uTexAO;
+[[vk::binding(5, 1)]]  Sampler2D  uTexMetallicRoughness;
+[[vk::binding(6, 1)]]  Sampler2D  uTexEmissive;
 
 struct TextureParams{
     bool bEnable;
@@ -86,6 +91,9 @@ struct PBRParamsData{
     float metallic;
     float roughness;
     float ao;
+    vec3  emissiveFactor;
+    float alphaCutoff;
+    int   alphaMode; // 0=OPAQUE, 1=MASK, 2=BLEND
     TextureParams textures[ETextureSlot::Count];
 };
 [[vk::binding(0, 2)]] ConstantBuffer<PBRParamsData,Std140DataLayout> uParams;
@@ -161,11 +169,25 @@ vec4 sample2DTextureConditionally(in Sampler2D tex, ETextureSlot slot, vec2 uv)
 [shader("fragment")]
 void fragMain(in VertexOutput IN, out FragmentOutput OUT)
 {
-    vec3  albedo    = uParams.albedo * sample2DTextureConditionally(uTexAlbedo, ETextureSlot::Albedo, IN.uv).rgb;
-    float metallic  = uParams.metallic * sample2DTextureConditionally(uTexMetallic, ETextureSlot::Metallic, IN.uv).r;
-    float roughness = uParams.roughness * sample2DTextureConditionally(uTexRoughness, ETextureSlot::Roughness, IN.uv).r;
+    vec4  albedoSample = sample2DTextureConditionally(uTexAlbedo, ETextureSlot::Albedo, IN.uv);
+    vec3  albedo    = uParams.albedo * albedoSample.rgb;
+    float metallic  = uParams.metallic;
+    float roughness = uParams.roughness;
+    if (uParams.textures[(int)ETextureSlot::MetallicRoughness].bEnable) {
+        vec4 packed = sample2DTextureConditionally(uTexMetallicRoughness, ETextureSlot::MetallicRoughness, IN.uv);
+        roughness *= packed.g;
+        metallic  *= packed.b;
+    }
+    else {
+        metallic  *= sample2DTextureConditionally(uTexMetallic, ETextureSlot::Metallic, IN.uv).r;
+        roughness *= sample2DTextureConditionally(uTexRoughness, ETextureSlot::Roughness, IN.uv).r;
+    }
     float ao        = uParams.ao * sample2DTextureConditionally(uTexAO, ETextureSlot::AO, IN.uv).r;
     vec3  N         = normalize(IN.normal);
+
+    if (uParams.alphaMode == 1 && albedoSample.a < uParams.alphaCutoff) {
+        discard;
+    }
 
     // normal map
     if (uParams.textures[(int)ETextureSlot::Normal].bEnable) {

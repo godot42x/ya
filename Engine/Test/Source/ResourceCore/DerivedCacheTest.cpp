@@ -74,7 +74,7 @@ TEST(DerivedCacheTest, BuildKeyIsSensitiveToEveryContractInput)
     EXPECT_NE(base, keyFor(changedSettings));
 
     ya::AssetMeta changedInput = meta;
-    changedInput.subassets.push_back({.id = "shadow", .name = "Shadow", .type = "Texture", .path = "shadow.png"});
+    changedInput.subassets["Texture/Shadow"] = ya::AssetId::generate();
     EXPECT_NE(base, keyFor(changedInput));
 
     const std::string otherInput = ya::DerivedCache::computeBuildKey(

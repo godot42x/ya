@@ -500,11 +500,11 @@ def _derived_product(uuid: str, source_path: str | None = None) -> tuple[str, Pa
 
 def _ensure_derived_for_package(project: ProjectDescriptor, graph: dict) -> None:
     """Make sure every texture the graph ships has a current Derived generation."""
-    textures = [entry for entry in graph["assets"] if str(entry.get("kind", "")).lower() == "texture"]
-    if not textures:
-        return
-    missing = [entry for entry in textures if _derived_product(entry["uuid"], entry.get("sourcePath")) is None]
-    if not missing:
+    derived_formats = {"image-v1", "glb-v1", "material-v1", "prefab-v1"}
+    needs_derived = [entry for entry in graph["assets"]
+                     if entry.get("format") in derived_formats
+                     or "#" in str(entry.get("canonicalSpelling", ""))]
+    if not needs_derived:
         return
     tool = asset_tool()
     if tool is None:
@@ -661,7 +661,8 @@ def _validate_graph_document(document: object) -> dict:
         for field_name in ("uuid", "kind", "format", "sourcePath", "canonicalSpelling"):
             if not isinstance(asset.get(field_name), str) or not asset[field_name]:
                 raise ValueError(f"asset entry has no {field_name}")
-        if asset["format"] not in {"source-v1", "native-v1", "image-v1"}:
+        if asset["format"] not in {"source-v1", "native-v1", "image-v1", "glb-v1",
+                                    "material-v1", "prefab-v1", "builtin"}:
             raise ValueError(f"asset '{asset['uuid']}' has unknown format '{asset['format']}'")
     for file_entry in document["files"]:
         if not isinstance(file_entry, dict) or not isinstance(file_entry.get("path"), str) or not file_entry["path"]:
@@ -785,7 +786,8 @@ def _dependency_closure_paths(project: ProjectDescriptor) -> set[str]:
 def _package_asset_suffix(source: Path) -> str:
     """Keep compound authoring suffixes so a packaged document still claims its type."""
     name = source.name
-    for suffix in (".yatileset.json", ".yaanim.json", ".scene.json", ".yaui.json"):
+    for suffix in (".ya.material.json", ".prefab.json", ".material.json",
+                   ".yatileset.json", ".yaanim.json", ".scene.json", ".yaui.json"):
         if name.endswith(suffix):
             return suffix
     return source.suffix
@@ -799,7 +801,9 @@ def _write_asset_manifest(package_root: Path, graph: dict) -> dict:
     assets_dir.mkdir(parents=True, exist_ok=True)
     manifest: dict = {"type": "package-assets", "version": 1, "assets": {}}
     for entry in graph["assets"]:
-        source = Path(entry["sourcePath"])
+        if entry.get("format") == "builtin":
+            continue
+        source = Path(entry.get("productPath") or entry["sourcePath"])
         if not source.is_file():
             raise SystemExit(f"[package] closure asset is missing on disk: {source}")
         asset_format = entry["format"]
@@ -825,7 +829,7 @@ def _write_asset_manifest(package_root: Path, graph: dict) -> dict:
             "kind": entry["kind"],
             "format": asset_format,
             "file": relative,
-            "entry": 0,
+            "entry": int(entry.get("entry", 0)),
             "path": entry["canonicalSpelling"],
         }
     _write_json(package_root / "Assets" / "manifest.json", manifest)

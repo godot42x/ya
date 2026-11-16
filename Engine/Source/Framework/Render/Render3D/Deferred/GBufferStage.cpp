@@ -82,6 +82,8 @@ void GBufferStage::initPBR()
                     {.binding = 2, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::All},
                     {.binding = 3, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::All},
                     {.binding = 4, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::All},
+                    {.binding = 5, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::All},
+                    {.binding = 6, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::All},
                 },
             },
             DescriptorSetLayoutDesc{
@@ -420,6 +422,8 @@ void GBufferStage::preparePBR(const RenderFrameData& frameData)
                             IDescriptorSetHelper::writeOneImage(ds, 2, m->getTextureBinding(PBRMaterial::EResource::MetallicTexture)),
                             IDescriptorSetHelper::writeOneImage(ds, 3, m->getTextureBinding(PBRMaterial::EResource::RoughnessTexture)),
                             IDescriptorSetHelper::writeOneImage(ds, 4, m->getTextureBinding(PBRMaterial::EResource::AOTexture)),
+                            IDescriptorSetHelper::writeOneImage(ds, 5, m->getTextureBinding(PBRMaterial::EResource::MetallicRoughnessTexture)),
+                            IDescriptorSetHelper::writeOneImage(ds, 6, m->getTextureBinding(PBRMaterial::EResource::EmissiveTexture)),
                         },
                         {});
                 });

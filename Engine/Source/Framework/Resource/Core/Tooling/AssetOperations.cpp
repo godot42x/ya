@@ -6,6 +6,7 @@
 #include "Core/Os/InstanceRegistry.h"
 #include "Core/Os/OsProcessLock.h"
 #include "Core/System/VirtualFileSystem.h"
+#include "Resource/Core/Material/MaterialDocument.h"
 #include "Resource/Core/Meta/AssetDependencyScan.h"
 #include "Resource/Core/Meta/AssetImport.h"
 #include "Resource/Core/Meta/AssetImporter.h"
@@ -1012,8 +1013,10 @@ FAssetDepsReport AssetOperations::dependencies()
             documentOwners.push_back(it->path().lexically_normal().string());
         }
     }
+    DerivedCache derivedCache(_options.derivedRoot.empty() ? DerivedCache::defaultRoot()
+                                                            : std::filesystem::path(_options.derivedRoot));
     const AssetDependencyReport dependencyReport =
-        scanRegisteredAssetDependencies(registry, index, documentOwners);
+        scanRegisteredAssetDependencies(registry, index, documentOwners, &derivedCache);
 
     auto appendDiagnostic = [&report](EAssetFindingSeverity severity, std::string code, std::string owner,
                                       std::string origin, std::string message) {
@@ -1104,6 +1107,30 @@ FAssetDepsReport AssetOperations::dependencies()
         if (!path.empty()) addRoot(path);
     }
 
+    std::map<AssetId, FDerivedManifest> manifests;
+    std::map<AssetId, FDerivedCurrent>  currents;
+    auto productFor = [&](const AssetRecord& record) -> const FDerivedProduct* {
+        if (record.packagedFormat == "builtin") return nullptr;
+        const AssetId owner = record.ownerUuid.isNil() ? record.uuid : record.ownerUuid;
+        auto it = manifests.find(owner);
+        if (it == manifests.end()) {
+            FDerivedCurrent current;
+            FDerivedManifest manifest;
+            std::string error;
+            if (!derivedCache.loadCurrent(owner, current, error) ||
+                !derivedCache.loadManifest(owner, current, manifest, error)) {
+                it = manifests.emplace(owner, FDerivedManifest{}).first;
+            }
+            else {
+                it = manifests.emplace(owner, std::move(manifest)).first;
+                currents.emplace(owner, std::move(current));
+            }
+        }
+        if (it == manifests.end()) return nullptr;
+        const auto found = it->second.products.find(record.uuid.toString());
+        return found == it->second.products.end() ? nullptr : &found->second;
+    };
+
     const std::vector<AssetNodeKey> closure = index.closureOf(rootNodes);
     std::set<AssetNodeKey> emitted;
     for (const AssetNodeKey& node : closure) {
@@ -1115,18 +1142,43 @@ FAssetDepsReport AssetOperations::dependencies()
                 continue;
             }
             const std::string canonical = registry.canonicalSpellingForPath(record->sourcePath);
+            const FDerivedProduct* product = productFor(*record);
+            std::string productPath = record->sourcePath;
+            std::string format = record->hasSidecar ? "source-v1" : "native-v1";
+            uint32_t entry = 0;
+            if (record->packagedFormat == "builtin") {
+                format = "builtin";
+                productPath.clear();
+            }
+            else if (product != nullptr) {
+                const AssetId owner = record->ownerUuid.isNil() ? record->uuid : record->ownerUuid;
+                std::filesystem::path file;
+                bool bSource = false;
+                std::string error;
+                if (derivedCache.productPath(owner, currents.at(owner), *product, file, bSource, error)) {
+                    productPath = bSource ? record->sourcePath : file.string();
+                }
+                format = product->format;
+                entry = static_cast<uint32_t>(std::max(0, product->entry));
+            }
+
             std::error_code ec;
-            const bool exists = !record->sourcePath.empty() && fs::is_regular_file(record->sourcePath, ec);
-            if (!exists) {
-                report.missing.push_back(record->sourcePath.empty() ? canonical : record->sourcePath);
+            // A child has no standalone source file; its packaged artifact is
+            // the Derived product, so only top-level sources with a # suffix
+            // skip this check.
+            const bool exists = !productPath.empty() && fs::is_regular_file(productPath, ec);
+            if (!exists && format != "builtin") {
+                report.missing.push_back(productPath.empty() ? canonical : productPath);
             }
             report.assets.push_back(FAssetDepsAsset{
                 record->uuid.toString(),
                 record->type,
-                record->hasSidecar ? "source-v1" : "native-v1",
+                format,
                 record->sourcePath,
+                productPath,
                 canonical,
-                workspacePath(record->sourcePath),
+                workspacePath(productPath),
+                entry,
             });
         }
         else {
@@ -1459,6 +1511,157 @@ FAssetWriteReport AssetOperations::remove(const std::string& spelling, bool bFor
                                               {},
                                               "asset was removed; this referencer now points at a missing uuid"));
     }
+    return report;
+}
+
+FAssetWriteReport AssetOperations::relink(const std::string& sourceSpelling,
+                                         const std::string& oldLabel,
+                                         const std::string& newLabel)
+{
+    FAssetWriteReport report;
+    report.sourceSpelling = sourceSpelling;
+    report.targetSpelling = newLabel;
+    report.bDryRun        = false;
+
+    const FMounts mounts = mountContent(_options);
+    report.contentRoot   = mounts.projectRoot.empty() ? _options.contentRoot : mounts.projectRoot;
+    const std::string physical = resolveSpelling(mounts, sourceSpelling);
+    FScanned          scan;
+    scanContent(mounts, scan);
+    const AssetRecord* source = scan.registry.findByPath(physical);
+    if (source == nullptr) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "SourceNotAnAsset", sourceSpelling, {},
+                                              "source is not a registered asset"));
+        return report;
+    }
+    if (oldLabel.empty() || newLabel.empty() || oldLabel == newLabel) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "InvalidRelink", sourceSpelling, {},
+                                              "old and new labels must be non-empty and different"));
+        return report;
+    }
+    AssetMeta meta = source->meta;
+    std::optional<AssetId> uuid;
+    if (const auto it = meta.subassets.find(oldLabel); it != meta.subassets.end()) {
+        uuid = it->second;
+        meta.subassets.erase(it);
+    }
+    else if (const auto it = meta.retired.find(oldLabel); it != meta.retired.end()) {
+        uuid = it->second;
+        meta.retired.erase(it);
+    }
+    if (!uuid.has_value()) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "UnknownSubassetLabel", sourceSpelling,
+                                              oldLabel, "label is not in subassets or retired"));
+        return report;
+    }
+    if (meta.subassets.contains(newLabel)) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "LabelExists", sourceSpelling, newLabel,
+                                              "target label already has an identity"));
+        return report;
+    }
+    meta.subassets[newLabel] = *uuid;
+    meta.saveToFile(source->sidecarPath);
+    report.steps.push_back("relink " + oldLabel + " -> " + newLabel + " (" + uuid->toString() + ")");
+    report.bApplied = true;
+    return report;
+}
+
+FAssetWriteReport AssetOperations::extract(const std::string& sourceSpelling,
+                                           const std::string& label,
+                                           const std::string& targetSpelling)
+{
+    FAssetWriteReport report;
+    report.sourceSpelling = sourceSpelling;
+    report.targetSpelling = targetSpelling;
+    report.bDryRun        = false;
+
+    if (label.rfind("Material/", 0) != 0) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "InvalidExtractLabel", sourceSpelling,
+                                              label, "v1 only extracts Material/<Name>"));
+        return report;
+    }
+    const FMounts mounts = mountContent(_options);
+    report.contentRoot   = mounts.projectRoot.empty() ? _options.contentRoot : mounts.projectRoot;
+    const std::string physical = resolveSpelling(mounts, sourceSpelling);
+    FScanned          scan;
+    scanContent(mounts, scan);
+    const AssetRecord* source = scan.registry.findByPath(physical);
+    if (source == nullptr) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "SourceNotAnAsset", sourceSpelling, {},
+                                              "source is not a registered asset"));
+        return report;
+    }
+    DerivedCache cache(_options.derivedRoot.empty() ? DerivedCache::defaultRoot()
+                                                   : std::filesystem::path(_options.derivedRoot));
+    FDerivedCurrent current;
+    FDerivedManifest manifest;
+    std::string error;
+    if (!cache.loadCurrent(source->uuid, current, error) || !cache.loadManifest(source->uuid, current, manifest, error)) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "NoDerivedProducts", sourceSpelling, {},
+                                              "source has no current Derived generation"));
+        return report;
+    }
+    const FDerivedProduct* product = nullptr;
+    for (const auto& [uuid, candidate] : manifest.products) {
+        if (candidate.label == label) product = &candidate;
+    }
+    if (product == nullptr) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "UnknownSubassetLabel", sourceSpelling,
+                                              label, "Derived manifest has no such product"));
+        return report;
+    }
+    fs::path productPath;
+    bool     bSource = false;
+    if (!cache.productPath(source->uuid, current, *product, productPath, bSource, error)) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "NoDerivedProducts", sourceSpelling, {},
+                                              error));
+        return report;
+    }
+    std::ifstream input(productPath);
+    if (!input) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "NoDerivedProducts", sourceSpelling, {},
+                                              "cannot read material product"));
+        return report;
+    }
+    nlohmann::json json;
+    input >> json;
+    FMaterialDocument document;
+    if (!parseMaterialDocumentJson(json, document, error)) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "InvalidMaterialProduct", sourceSpelling,
+                                              label, error));
+        return report;
+    }
+    const AssetId extracted = AssetId::generate();
+    document.header.uuid = extracted;
+    const fs::path target = mounts.vfs.translatePath(mounts.vfs.resolveSpelling(targetSpelling).path);
+    if (target.empty()) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "InvalidTarget", targetSpelling, {},
+                                              "target spelling does not resolve to a file"));
+        return report;
+    }
+    if (fs::exists(target)) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "TargetExists", targetSpelling, {},
+                                              "target already exists on disk"));
+        return report;
+    }
+    std::error_code ec;
+    fs::create_directories(target.parent_path(), ec);
+    std::ofstream output(target);
+    if (!output) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "WriteFailed", targetSpelling, {},
+                                              "cannot create target file"));
+        return report;
+    }
+    output << serializeMaterialDocumentJson(document).dump(2) << '\n';
+    output.close();
+
+    AssetMeta meta = source->meta;
+    meta.remap[label] = {extracted, targetSpelling};
+    meta.saveToFile(source->sidecarPath);
+    report.targetPath = target.generic_string();
+    report.steps.push_back("extract " + label + " -> " + targetSpelling + " (" + extracted.toString() + ")");
+    report.steps.push_back("remap " + label + " -> " + extracted.toString());
+    report.bApplied = true;
     return report;
 }
 

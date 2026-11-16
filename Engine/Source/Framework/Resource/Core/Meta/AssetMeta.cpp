@@ -162,56 +162,64 @@ bool AssetMeta::decode(const nlohmann::json& document, AssetMeta& out, std::stri
 
     const auto subassetsIt = document.find("subassets");
     if (subassetsIt != document.end()) {
-        if (!subassetsIt->is_array()) {
-            error = "field 'subassets' must be an array";
+        if (!subassetsIt->is_object()) {
+            error = "field 'subassets' must be an object";
             return false;
         }
-        for (const auto& entry : *subassetsIt) {
-            if (!onlyKnownFields(entry, {"id", "name", "type", "path"}, "subasset", error)) return false;
-            Subasset subasset;
-            if (!readString(entry, "id", subasset.id, error)) return false;
-            if (subasset.id.empty()) {
-                error = "subasset 'id' must not be empty";
+        for (auto it = subassetsIt->begin(); it != subassetsIt->end(); ++it) {
+            if (it.key().empty()) {
+                error = "subasset label must not be empty";
                 return false;
             }
-            if (!readOptionalString(entry, "name", subasset.name, error)) return false;
-            if (!readOptionalString(entry, "type", subasset.type, error)) return false;
-            if (!readOptionalString(entry, "path", subasset.path, error)) return false;
-            meta.subassets.push_back(std::move(subasset));
+            if (!it.value().is_string()) {
+                error = "subasset '" + it.key() + "' must be a uuid string";
+                return false;
+            }
+            AssetId uuid;
+            if (!AssetId::parse(it.value().get<std::string>(), uuid, error)) return false;
+            meta.subassets.emplace(it.key(), uuid);
         }
     }
 
     const auto retiredIt = document.find("retired");
     if (retiredIt != document.end()) {
-        if (!retiredIt->is_array()) {
-            error = "field 'retired' must be an array";
+        if (!retiredIt->is_object()) {
+            error = "field 'retired' must be an object";
             return false;
         }
-        for (const auto& entry : *retiredIt) {
-            if (!onlyKnownFields(entry, {"id", "reason"}, "retired subasset", error)) return false;
-            RetiredSubasset retired;
-            if (!readString(entry, "id", retired.id, error)) return false;
-            if (!readOptionalString(entry, "reason", retired.reason, error)) return false;
-            meta.retired.push_back(std::move(retired));
+        for (auto it = retiredIt->begin(); it != retiredIt->end(); ++it) {
+            if (it.key().empty()) {
+                error = "retired label must not be empty";
+                return false;
+            }
+            if (!it.value().is_string()) {
+                error = "retired '" + it.key() + "' must be a uuid string";
+                return false;
+            }
+            AssetId uuid;
+            if (!AssetId::parse(it.value().get<std::string>(), uuid, error)) return false;
+            meta.retired.emplace(it.key(), uuid);
         }
     }
 
     const auto remapIt = document.find("remap");
     if (remapIt != document.end()) {
-        if (!remapIt->is_array()) {
-            error = "field 'remap' must be an array";
+        if (!remapIt->is_object()) {
+            error = "field 'remap' must be an object";
             return false;
         }
-        for (const auto& entry : *remapIt) {
-            if (!onlyKnownFields(entry, {"from", "to"}, "remap", error)) return false;
-            std::string fromText;
-            std::string toText;
-            if (!readString(entry, "from", fromText, error)) return false;
-            if (!readString(entry, "to", toText, error)) return false;
-            Remap remap;
-            if (!AssetId::parse(fromText, remap.from, error)) return false;
-            if (!AssetId::parse(toText, remap.to, error)) return false;
-            meta.remap.push_back(std::move(remap));
+        for (auto it = remapIt->begin(); it != remapIt->end(); ++it) {
+            if (it.key().rfind("Material/", 0) != 0) {
+                error = "remap label '" + it.key() + "' must start with 'Material/'";
+                return false;
+            }
+            if (!onlyKnownFields(it.value(), {"uuid", "hint"}, "remap target", error)) return false;
+            std::string uuidText;
+            if (!readString(it.value(), "uuid", uuidText, error)) return false;
+            AssetMeta::RemapTarget target;
+            if (!AssetId::parse(uuidText, target.uuid, error)) return false;
+            if (!readOptionalString(it.value(), "hint", target.hint, error)) return false;
+            meta.remap.emplace(it.key(), std::move(target));
         }
     }
 
@@ -236,36 +244,35 @@ nlohmann::json AssetMeta::toJson() const
         j["basedOn"]   = basedOn;
         j["overrides"] = overrides;
         if (!remap.empty()) {
-            nlohmann::json array = nlohmann::json::array();
-            for (const Remap& entry : remap) {
-                array.push_back({{"from", entry.from.toString()}, {"to", entry.to.toString()}});
+            nlohmann::json object = nlohmann::json::object();
+            for (const auto& [label, target] : remap) {
+                object[label] = {{"uuid", target.uuid.toString()}, {"hint", target.hint}};
             }
-            j["remap"] = std::move(array);
+            j["remap"] = std::move(object);
         }
         return j;
     }
     j["settings"] = settings;
     if (!subassets.empty()) {
-        nlohmann::json array = nlohmann::json::array();
-        for (const Subasset& subasset : subassets) {
-            array.push_back({{"id", subasset.id}, {"name", subasset.name}, {"type", subasset.type},
-                             {"path", subasset.path}});
+        nlohmann::json object = nlohmann::json::object();
+        for (const auto& [label, uuid] : subassets) {
+            object[label] = uuid.toString();
         }
-        j["subassets"] = std::move(array);
+        j["subassets"] = std::move(object);
     }
     if (!retired.empty()) {
-        nlohmann::json array = nlohmann::json::array();
-        for (const RetiredSubasset& entry : retired) {
-            array.push_back({{"id", entry.id}, {"reason", entry.reason}});
+        nlohmann::json object = nlohmann::json::object();
+        for (const auto& [label, uuid] : retired) {
+            object[label] = uuid.toString();
         }
-        j["retired"] = std::move(array);
+        j["retired"] = std::move(object);
     }
     if (!remap.empty()) {
-        nlohmann::json array = nlohmann::json::array();
-        for (const Remap& entry : remap) {
-            array.push_back({{"from", entry.from.toString()}, {"to", entry.to.toString()}});
+        nlohmann::json object = nlohmann::json::object();
+        for (const auto& [label, target] : remap) {
+            object[label] = {{"uuid", target.uuid.toString()}, {"hint", target.hint}};
         }
-        j["remap"] = std::move(array);
+        j["remap"] = std::move(object);
     }
     return j;
 }
@@ -328,20 +335,8 @@ bool AssetMeta::operator==(const AssetMeta& other) const
         bOverride != other.bOverride || basedOn != other.basedOn || overrides != other.overrides) {
         return false;
     }
-    if (subassets.size() != other.subassets.size() || retired.size() != other.retired.size() ||
-        remap.size() != other.remap.size()) {
+    if (subassets != other.subassets || retired != other.retired || remap != other.remap) {
         return false;
-    }
-    for (std::size_t i = 0; i < subassets.size(); ++i) {
-        const Subasset& a = subassets[i];
-        const Subasset& b = other.subassets[i];
-        if (a.id != b.id || a.name != b.name || a.type != b.type || a.path != b.path) return false;
-    }
-    for (std::size_t i = 0; i < retired.size(); ++i) {
-        if (retired[i].id != other.retired[i].id || retired[i].reason != other.retired[i].reason) return false;
-    }
-    for (std::size_t i = 0; i < remap.size(); ++i) {
-        if (remap[i].from != other.remap[i].from || remap[i].to != other.remap[i].to) return false;
     }
     return true;
 }

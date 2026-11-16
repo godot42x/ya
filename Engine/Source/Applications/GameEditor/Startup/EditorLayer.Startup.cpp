@@ -1,6 +1,7 @@
 #include "GameEditor/EditorLayerInternal.h"
 #include "GameEditor/UI/Dialogs/EditorFilePicker.h"
 #include "Resource/Core/Tooling/AssetOperations.h"
+#include "Resource/Import/GltfAssetImporter.h"
 
 namespace ya
 {
@@ -118,6 +119,7 @@ bool EditorLayer::openProjectInPlace(const std::string& projectPath)
         // The editor is the one host allowed to repair the import cache: after a
         // project mounts, any missing or stale Derived generation is imported
         // here so the first viewport frame never sees a missing texture.
+        registerGltfAssetImporter();
         AssetOperations::FOptions importOptions;
         importOptions.contentRoot = descriptor.contentDir.string();
         importOptions.projectRoot = descriptor.sourcePath.parent_path().string();

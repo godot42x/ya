@@ -84,6 +84,54 @@ TEST(AssetRegistryTest, ScansSidecarsIntoBothTables)
     fs::remove_all(root);
 }
 
+
+TEST(AssetRegistryTest, RegistersSubassetsWithOwnerLabelTypeAndPathSuffix)
+{
+    const fs::path root = makeTempRoot();
+    const fs::path source = root / "Content" / "Fox.glb";
+    writeText(source, "glTF");
+    AssetMeta meta = makeMeta("Model");
+    const AssetId mesh = AssetId::generate();
+    const AssetId skin = AssetId::generate();
+    meta.subassets["Mesh/Body"] = mesh;
+    meta.subassets["Skin/Rig"]  = skin;
+    const AssetId material = AssetId::generate();
+    const AssetId texture  = AssetId::generate();
+    const AssetId animation = AssetId::generate();
+    const AssetId prefab   = AssetId::generate();
+    meta.subassets["Material/Body"] = material;
+    meta.subassets["Texture/Body"]  = texture;
+    meta.subassets["Animation/Wave"] = animation;
+    meta.subassets["Prefab"]         = prefab;
+    meta.saveToFile(AssetMeta::metaPathFor(source.string()));
+
+    AssetRegistry registry;
+    ASSERT_TRUE(registry.scanRoots({root.string()}));
+    ASSERT_EQ(registry.diagnosticCount(), 0u);
+
+    const auto* parent = registry.findByUuid(meta.uuid);
+    ASSERT_NE(parent, nullptr);
+    const auto* meshRecord = registry.findByUuid(mesh);
+    ASSERT_NE(meshRecord, nullptr);
+    EXPECT_EQ(meshRecord->ownerUuid, meta.uuid);
+    EXPECT_EQ(meshRecord->subassetLabel, "Mesh/Body");
+    EXPECT_EQ(meshRecord->type, "Mesh");
+    const auto* skinRecord = registry.findByUuid(skin);
+    ASSERT_NE(skinRecord, nullptr);
+    EXPECT_EQ(skinRecord->type, "Skin");
+    EXPECT_EQ(skinRecord->sourcePath, normalizeAssetPathKey(source.string()) + "#Skin/Rig");
+    EXPECT_EQ(registry.findByUuid(material)->type, "material");
+    EXPECT_EQ(registry.findByUuid(texture)->type, "Texture");
+    EXPECT_EQ(registry.findByUuid(animation)->type, "Animation");
+    EXPECT_EQ(registry.findByUuid(prefab)->type, "prefab");
+
+    const auto path = registry.pathForUuid(mesh);
+    ASSERT_TRUE(path.has_value());
+    EXPECT_EQ(path->substr(path->find('#')), "#Mesh/Body");
+    EXPECT_EQ(registry.recordCount(), 7u);
+    fs::remove_all(root);
+}
+
 TEST(AssetRegistryTest, DuplicateUuidIsReportedAndSecondIgnored)
 {
     const fs::path root = makeTempRoot();

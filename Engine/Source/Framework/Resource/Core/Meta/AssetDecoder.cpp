@@ -2,6 +2,7 @@
 
 #include "Core/Common/Sha256.h"
 #include "Core/Log.h"
+#include "Core/System/VirtualFileSystem.h"
 #include "Resource/Core/Meta/AssetImporter.h"
 
 #include <algorithm>
@@ -80,7 +81,8 @@ AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::str
         DerivedCache cache;
         FDerivedCurrent current;
         FDerivedManifest manifest;
-        if (!cache.loadManifest(record.uuid, current, manifest, error)) {
+        const AssetId cacheOwner = record.ownerUuid.isNil() ? record.uuid : record.ownerUuid;
+        if (!cache.loadManifest(cacheOwner, current, manifest, error)) {
             // Only a source type with no producer may fall through to its
             // transitional type decoder (Model before P7). A type with an
             // importer must have a current Derived generation.
@@ -106,15 +108,22 @@ AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::str
                 request.product = &product->second;
                 format          = product->second.format;
                 std::filesystem::path productFile;
-                if (!cache.productPath(record.uuid, current, product->second, productFile,
+                if (!cache.productPath(cacheOwner, current, product->second, productFile,
                                        request.bSource, error)) {
                     return {};
                 }
                 request.payloadPath = request.bSource ? request.payloadPath : productFile;
                 if (request.bSource) {
                     std::string digestError;
+                    std::filesystem::path hashPath(sourcePath);
+                    if (std::string(sourcePath).find("://") != std::string::npos) {
+                        const std::string translated = VirtualFileSystem::get()->translatePath(std::string(sourcePath));
+                        if (!translated.empty()) {
+                            hashPath = translated;
+                        }
+                    }
                     const std::string actual =
-                        sha256::prefixed(sha256::digestFile(sourcePath, digestError));
+                        sha256::prefixed(sha256::digestFile(hashPath, digestError));
                     const bool matched = std::any_of(manifest.inputs.begin(), manifest.inputs.end(),
                                                      [&actual](const FDerivedInput& input)
                                                      { return input.sha256 == actual; });
@@ -128,27 +137,34 @@ AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::str
         }
     }
 
-    std::lock_guard lock(_mutex);
-    const AssetDecoder* decoder = nullptr;
-    if (!format.empty()) {
-        decoder = findDecoder(_formatDecoders, format);
-        if (decoder == nullptr) {
-            error = "no decoder registered for format '" + format + "'";
+    // Decoders can decode nested documents (a material references textures,
+    // which reference their own products), so the registry lock only guards the
+    // lookup and must never be held while a decoder runs.
+    AssetDecoder decoder;
+    {
+        std::lock_guard lock(_mutex);
+        const AssetDecoder* found = nullptr;
+        if (!format.empty()) {
+            found = findDecoder(_formatDecoders, format);
+            if (found == nullptr) {
+                error = "no decoder registered for format '" + format + "'";
+                return {};
+            }
+        }
+        else if (!bHasImporter) {
+            found = findDecoder(_typeDecoders, record.type);
+            if (found == nullptr) {
+                error = "no decoder registered for type '" + record.type + "'";
+                return {};
+            }
+        }
+        else {
+            error = "asset type '" + record.type + "' has no Derived product format";
             return {};
         }
+        decoder = *found;
     }
-    else if (!bHasImporter) {
-        decoder = findDecoder(_typeDecoders, record.type);
-        if (decoder == nullptr) {
-            error = "no decoder registered for type '" + record.type + "'";
-            return {};
-        }
-    }
-    else {
-        error = "asset type '" + record.type + "' has no Derived product format";
-        return {};
-    }
-    return (*decoder)(request);
+    return decoder(request);
 }
 
 } // namespace ya

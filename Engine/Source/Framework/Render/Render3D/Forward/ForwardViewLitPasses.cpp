@@ -164,6 +164,8 @@ void ForwardViewLitPasses::initPBR(const InitDesc& desc)
                     {.binding = 2, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                     {.binding = 3, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                     {.binding = 4, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
+                    {.binding = 5, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
+                    {.binding = 6, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 },
             },
             DescriptorSetLayoutDesc{
@@ -256,7 +258,7 @@ void ForwardViewLitPasses::initPBR(const InitDesc& desc)
     _pbrSkinned.pipeline = IGraphicsPipeline::create(_render);
     _pbrSkinned.pipeline->recreate(_pbrSkinned.pipelineCI);
 
-    constexpr uint32_t pbrTextureCount = 5;
+    constexpr uint32_t pbrTextureCount = PBRMaterial::EResource::Count;
     _pbrMatPool.init(
         _render, _pbrParamDSL, _pbrResourceDSL, [pbrTextureCount](uint32_t n) -> std::vector<DescriptorPoolSize>
         { return {
@@ -465,6 +467,8 @@ void ForwardViewLitPasses::preparePBRMaterials(const RenderFrameData& fd)
                             IDescriptorSetHelper::writeOneImage(ds, 2, mat->getTextureBinding(PBRMaterial::EResource::MetallicTexture)),
                             IDescriptorSetHelper::writeOneImage(ds, 3, mat->getTextureBinding(PBRMaterial::EResource::RoughnessTexture)),
                             IDescriptorSetHelper::writeOneImage(ds, 4, mat->getTextureBinding(PBRMaterial::EResource::AOTexture)),
+                            IDescriptorSetHelper::writeOneImage(ds, 5, mat->getTextureBinding(PBRMaterial::EResource::MetallicRoughnessTexture)),
+                            IDescriptorSetHelper::writeOneImage(ds, 6, mat->getTextureBinding(PBRMaterial::EResource::EmissiveTexture)),
                         },
                         {});
                 });

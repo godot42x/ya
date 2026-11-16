@@ -1,5 +1,7 @@
 #include "Resource/Core/Meta/AssetDependencyScan.h"
 
+#include "Resource/Core/Meta/DerivedCache.h"
+
 #include "Core/Common/AssetDependencyProducer.h"
 #include "Core/Common/AssetRef.h"
 #include "Core/Common/AssetTypeRegistry.h"
@@ -69,9 +71,32 @@ class ScanRun
 
     void scan(const std::string& path, bool diagnoseMissingProducer)
     {
+        scanPath(path, diagnoseMissingProducer, std::nullopt, {});
+    }
+
+    /// A Derived product is owned by its product uuid, not by its physical
+    /// path: several subassets can share one .glb, but a prefab/material
+    /// product document belongs to exactly one child asset.
+    void scanDerivedProduct(const AssetId& ownerUuid, const std::string& path, const std::string& format)
+    {
+        const std::string producerSuffix =
+            format == "prefab-v1" ? ".prefab.json" : ".ya.material.json";
+        scanPath(path, false, AssetNodeKey::ofAsset(ownerUuid), producerSuffix);
+    }
+
+  private:
+    void scanPath(const std::string& path, bool diagnoseMissingProducer,
+                  const std::optional<AssetNodeKey>& ownerOverride,
+                  const std::string&                 producerSuffixOverride)
+    {
         const std::string  ownerPath = canonicalizeAssetPath(path);
-        const std::string  producerSuffix = assetDependencyProducerSuffix(ownerPath);
-        const AssetNodeKey owner     = ownerNode(path);
+        const std::string  producerSuffix = producerSuffixOverride.empty()
+                                                ? assetDependencyProducerSuffix(ownerPath)
+                                                : producerSuffixOverride;
+        const std::string  producerPath = producerSuffixOverride.empty() || ownerPath.ends_with(producerSuffixOverride)
+                                              ? ownerPath
+                                              : ownerPath + producerSuffixOverride;
+        const AssetNodeKey owner = ownerOverride.has_value() ? *ownerOverride : ownerNode(path);
         if (!_scanned.insert(ownerPath).second) {
             return; // the same referrer nominated twice is still one owner
         }
@@ -95,7 +120,7 @@ class ScanRun
         // whole scan.
         std::optional<AssetDependencyProducerResult> produced;
         try {
-            produced = produceAssetDependencies(AssetDependencyProducerInput{ownerPath, std::move(source)});
+            produced = produceAssetDependencies(AssetDependencyProducerInput{producerPath, std::move(source)});
         }
         catch (const std::exception& error) {
             _index.remove(owner);
@@ -184,6 +209,7 @@ class ScanRun
             ownerPath, producerSuffix, edgeCount, declarations});
     }
 
+  public:
     [[nodiscard]] AssetDependencyReport finish()
     {
         std::sort(_report.owners.begin(), _report.owners.end());
@@ -263,7 +289,8 @@ AssetDependencyReport scanAssetDependencies(const AssetRegistry& registry, Asset
 
 AssetDependencyReport scanRegisteredAssetDependencies(const AssetRegistry&           registry,
                                                       AssetIndex&                     index,
-                                                      const std::vector<std::string>& documentOwners)
+                                                      const std::vector<std::string>& documentOwners,
+                                                      const DerivedCache*             derived)
 {
     // One nomination per canonical spelling; the stricter flag wins when the
     // same file arrives both as a registry record and as an explicit owner.
@@ -293,6 +320,43 @@ AssetDependencyReport scanRegisteredAssetDependencies(const AssetRegistry&      
     for (const auto& [canonical, nomination] : nominations) {
         (void)canonical;
         run.scan(nomination.first, nomination.second);
+    }
+
+    // Derived prefab/material products carry references that do not exist on
+    // the source disk: a prefab names Mesh/Skin/Animation/Material child uuids,
+    // and a material names its texture uuids. Register those edges under the
+    // product's own uuid so closureOf() reaches them from the scene's prefab
+    // reference, while unreferenced child materials stay outside the closure.
+    if (derived != nullptr) {
+        for (const AssetRecord& record : registry.records()) {
+            if (!record.ownerUuid.isNil() || record.meta.subassets.empty()) {
+                continue;
+            }
+            FDerivedCurrent  current;
+            FDerivedManifest manifest;
+            std::string      error;
+            if (!derived->loadCurrent(record.uuid, current, error) ||
+                !derived->loadManifest(record.uuid, current, manifest, error)) {
+                continue;
+            }
+            for (const auto& [productUuidText, product] : manifest.products) {
+                if (product.format != "prefab-v1" && product.format != "material-v1") {
+                    continue;
+                }
+                AssetId     productUuid;
+                std::string uuidError;
+                if (!AssetId::parse(productUuidText, productUuid, uuidError)) {
+                    continue;
+                }
+                std::filesystem::path productFile;
+                bool                  bSource = false;
+                if (!derived->productPath(record.uuid, current, product, productFile, bSource, error) ||
+                    bSource) {
+                    continue;
+                }
+                run.scanDerivedProduct(productUuid, productFile.string(), product.format);
+            }
+        }
     }
     return run.finish();
 }

@@ -108,6 +108,17 @@ bool readStrictMeta(const std::string& path, AssetMeta& out, std::string& error)
     }
     return AssetMeta::parse(text, out, error);
 }
+
+std::string subassetTypeForLabel(const std::string& label, const std::string& parentType)
+{
+    if (label == "Prefab") return "prefab";
+    if (label.rfind("Material/", 0) == 0) return "material";
+    if (label.rfind("Mesh/", 0) == 0) return "Mesh";
+    if (label.rfind("Texture/", 0) == 0) return "Texture";
+    if (label.rfind("Skin/", 0) == 0) return "Skin";
+    if (label.rfind("Animation/", 0) == 0) return "Animation";
+    return parentType;
+}
 } // namespace
 
 // One key per file: the mount table hands out canonical paths (`/private/var/...`),
@@ -133,6 +144,61 @@ void AssetRegistry::clear()
 void AssetRegistry::addDiagnostic(EAssetDiagnosticCode code, std::string message, const AssetId& uuid, std::string path)
 {
     _diagnostics.push_back(AssetDiagnostic{code, std::move(message), uuid, std::move(path)});
+}
+
+void AssetRegistry::registerSubassets(const AssetRecord& parent)
+{
+    // Appending invalidates a reference into _records, so own the parent data.
+    const AssetRecord owner = parent;
+    for (const auto& [label, childUuid] : owner.meta.subassets) {
+        if (childUuid.isNil() || label.empty()) {
+            addDiagnostic(EAssetDiagnosticCode::InvalidSidecar, "subasset has an empty label or uuid", owner.uuid,
+                          owner.sidecarPath);
+            continue;
+        }
+        AssetRecord child;
+        child.uuid         = childUuid;
+        child.type         = subassetTypeForLabel(label, owner.type);
+        child.sourcePath   = owner.sourcePath + "#" + label;
+        child.sidecarPath  = owner.sidecarPath;
+        child.hasSidecar   = owner.hasSidecar;
+        child.hasSource    = false;
+        child.bExternalMeta = owner.bExternalMeta;
+        child.ownerUuid    = owner.uuid;
+        child.subassetLabel = label;
+        child.meta.type    = child.type;
+        child.meta.uuid    = child.uuid;
+        child.meta.version = owner.meta.version;
+
+        if (const auto existing = _uuidToIndex.find(childUuid); existing != _uuidToIndex.end()) {
+            AssetRecord& current = _records[existing->second];
+            if (current.ownerUuid == owner.uuid && current.subassetLabel == label) {
+                // External overrides can change the parent's effective metadata;
+                // refresh the derived child in place instead of keeping stale
+                // type or path fields from the first ingestion.
+                _pathToIndex.erase(current.sourcePath);
+                current.type          = child.type;
+                current.sourcePath    = child.sourcePath;
+                current.sidecarPath   = child.sidecarPath;
+                current.hasSidecar    = child.hasSidecar;
+                current.bExternalMeta = child.bExternalMeta;
+                current.meta.type     = child.type;
+                current.meta.uuid     = child.uuid;
+                current.meta.version  = child.meta.version;
+                _pathToIndex.emplace(normalizeAssetPathKey(current.sourcePath), existing->second);
+                continue;
+            }
+            addDiagnostic(EAssetDiagnosticCode::DuplicateUuid,
+                          "subasset uuid also declared by '" + current.sourcePath + "'", childUuid,
+                          child.sourcePath);
+            continue;
+        }
+        const std::string key = normalizeAssetPathKey(child.sourcePath);
+        _records.push_back(std::move(child));
+        const std::size_t index = _records.size() - 1;
+        _uuidToIndex.emplace(childUuid, index);
+        _pathToIndex.emplace(key, index);
+    }
 }
 
 bool AssetRegistry::ingestSidecar(const std::string& sidecarPath, const std::string& sourcePath, bool bExternal)
@@ -173,6 +239,7 @@ bool AssetRegistry::ingestSidecar(const std::string& sidecarPath, const std::str
     const size_t index = _records.size() - 1;
     _uuidToIndex.emplace(meta.uuid, index);
     _pathToIndex.emplace(key, index);
+    registerSubassets(_records[index]);
 
     if (!_records[index].hasSource) {
         addDiagnostic(EAssetDiagnosticCode::SidecarWithoutSource, "sidecar has no source file", meta.uuid, key);
@@ -528,6 +595,7 @@ bool AssetRegistry::ingestExternalSidecar(const std::string& sidecarPath, const 
         record.bExternalMeta = true;
         record.meta         = std::move(effective);
         record.type         = upstream.type;
+        registerSubassets(record);
         return true;
     }
     if (const auto duplicate = _uuidToIndex.find(upstream.uuid); duplicate != _uuidToIndex.end()) {
@@ -549,6 +617,7 @@ bool AssetRegistry::ingestExternalSidecar(const std::string& sidecarPath, const 
     const size_t index = _records.size() - 1;
     _uuidToIndex.emplace(_records[index].uuid, index);
     _pathToIndex.emplace(key, index);
+    registerSubassets(_records[index]);
     if (!_records[index].hasSource) {
         addDiagnostic(EAssetDiagnosticCode::SidecarWithoutSource, "external sidecar has no source file",
                       _records[index].uuid, key);
@@ -725,6 +794,16 @@ AssetRegistry::FDeclaredSpelling AssetRegistry::resolveDeclaredSpelling(const st
 std::optional<std::string> AssetRegistry::pathForUuid(const AssetId& uuid) const
 {
     if (const AssetRecord* record = findByUuid(uuid)) {
+        if (!record->subassetLabel.empty()) {
+            std::string basePath = record->sourcePath;
+            const std::string suffix = "#" + record->subassetLabel;
+            if (basePath.size() >= suffix.size() &&
+                basePath.compare(basePath.size() - suffix.size(), suffix.size(), suffix) == 0) {
+                basePath.resize(basePath.size() - suffix.size());
+            }
+            const std::string base = canonicalSpellingForPath(basePath);
+            return base + "#" + record->subassetLabel;
+        }
         return record->sourcePath;
     }
     return std::nullopt;

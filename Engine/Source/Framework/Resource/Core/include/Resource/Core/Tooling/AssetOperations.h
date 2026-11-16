@@ -132,10 +132,12 @@ struct FAssetDepsAsset
 {
     std::string uuid;
     std::string kind;
-    std::string format;       // source-v1 | native-v1
-    std::string sourcePath;
+    std::string format;       // source-v1 | native-v1 | derived product format
+    std::string sourcePath;   // authored source, may carry #Label for a child
+    std::string productPath;  // concrete file to package (source or Derived)
     std::string canonicalSpelling;
     std::string workspacePath;
+    uint32_t    entry = 0;
 };
 
 struct FAssetDepsFile
@@ -224,6 +226,18 @@ class YA_RESOURCE_CORE_API AssetOperations
 
     /// Remove an asset and its sidecar. Refuses when refs exist unless forced.
     [[nodiscard]] FAssetWriteReport remove(const std::string& spelling, bool bForce);
+
+    /// Move the UUID of an old/retired subasset label to a new label in the
+    /// source sidecar. No Derived generation is rewritten.
+    [[nodiscard]] FAssetWriteReport relink(const std::string& sourceSpelling,
+                                           const std::string& oldLabel,
+                                           const std::string& newLabel);
+
+    /// Copy a Material/<Name> product out as an independent .ya.material.json
+    /// document and record the remap in the source sidecar.
+    [[nodiscard]] FAssetWriteReport extract(const std::string& sourceSpelling,
+                                            const std::string& label,
+                                            const std::string& targetSpelling);
 
     /// Import one source asset through its registered importer. A source with
     /// no sidecar gets a fresh identity first; an unsupported type is a finding.

@@ -1,9 +1,12 @@
 #include "Core/System/VirtualFileSystem.h"
 #include "Resource/AssetManager.h"
+#include "Resource/Core/Meta/AssetMeta.h"
+#include "Resource/Core/Meta/AssetRegistry.h"
 
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <fstream>
 
 namespace ya
 {
@@ -89,6 +92,26 @@ TEST_F(AssetPathNormalizationTest, VfsSeparatesLogicalPathsFromIoTranslation)
     EXPECT_EQ(vfs->translatePath("Engine://Content/Textures/sky.hdr").lexically_normal(), engineContentAbs);
     EXPECT_EQ(vfs->translatePath("ProjectContent://Textures/albedo.png").lexically_normal(), gameContentAbs);
     EXPECT_EQ(vfs->translatePath("ThirdParty://Assets/mesh.obj").lexically_normal(), thirdPartyAbs);
+}
+
+TEST_F(AssetPathNormalizationTest, SubassetPathUsesMountSpellingAndLabelSuffix)
+{
+    const auto source = _gameRoot / "Content" / "Textures" / "atlas.glb";
+    std::ofstream(source) << "glTF";
+    AssetMeta meta;
+    meta.uuid = AssetId::generate();
+    meta.type = "Model";
+    const AssetId child = AssetId::generate();
+    meta.subassets["Mesh/Body"] = child;
+    meta.saveToFile(AssetMeta::metaPathFor(source.generic_string()));
+
+    AssetRegistry registry;
+    registry.setMountTable(VirtualFileSystem::get());
+    ASSERT_TRUE(registry.scanRoots({(_gameRoot / "Content").generic_string()}));
+    ASSERT_EQ(registry.diagnosticCount(), 0u);
+    const auto path = registry.pathForUuid(child);
+    ASSERT_TRUE(path.has_value());
+    EXPECT_EQ(*path, "ProjectContent://Textures/atlas.glb#Mesh/Body");
 }
 
 } // namespace

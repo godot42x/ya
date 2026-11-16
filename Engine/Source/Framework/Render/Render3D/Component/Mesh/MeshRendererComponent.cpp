@@ -29,7 +29,7 @@ MeshRendererComponent::~MeshRendererComponent()
     clearRuntimeMaterials();
 }
 
-void MeshRendererComponent::clearRuntimeMaterials()
+void FMaterialSlotRuntimeState::clearRuntimeMaterials()
 {
     for (std::size_t index = 0; index < _runtimeMaterials.size(); ++index) {
         if (index < _runtimeMaterialShared.size() && _runtimeMaterialShared[index]) {

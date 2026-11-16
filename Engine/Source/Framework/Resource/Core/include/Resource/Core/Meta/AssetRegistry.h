@@ -51,6 +51,8 @@ struct AssetRecord
     bool        bExternalMeta = false;
     std::string packagedFormat; // package manifest format for an in-package payload
     uint32_t    packagedEntry = 0;
+    AssetId     ownerUuid{}; // source asset that owns this subasset; nil for top-level assets
+    std::string subassetLabel; // "Mesh/Body", "Material/Skin", "Prefab", ...
     AssetMeta   meta; // effective metadata after external overrides are merged
 };
 
@@ -126,6 +128,7 @@ class YA_RESOURCE_CORE_API AssetRegistry
 
   private:
     void addDiagnostic(EAssetDiagnosticCode code, std::string message, const AssetId& uuid, std::string path);
+    void registerSubassets(const AssetRecord& parent);
     bool ingestSidecar(const std::string& sidecarPath, const std::string& sourcePath, bool bExternal = false);
     bool ingestExternalSidecar(const std::string& sidecarPath, const std::string& sourcePath,
                                const ::VirtualFileSystem& vfs);

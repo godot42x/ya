@@ -69,12 +69,14 @@ struct LightData
 
 enum ETextureSlot
 {
-    Albedo    = 0,
-    Normal    = 1,
-    Metallic  = 2,
-    Roughness = 3,
-    AO        = 4,
-    Count     = 5,
+    Albedo            = 0,
+    Normal            = 1,
+    Metallic          = 2,
+    Roughness         = 3,
+    AO                = 4,
+    MetallicRoughness = 5,
+    Emissive          = 6,
+    Count             = 7,
 };
 
 struct TextureParams
@@ -91,6 +93,9 @@ struct PBRParamsData
     float metallic;
     float roughness;
     float ao;
+    vec3  emissiveFactor;
+    float alphaCutoff;
+    int   alphaMode; // 0=OPAQUE, 1=MASK, 2=BLEND
     TextureParams textures[ETextureSlot::Count];
 };
 
@@ -102,6 +107,8 @@ struct PBRParamsData
 [[vk::binding(2,1)]] Sampler2D uTexMetallic;
 [[vk::binding(3,1)]] Sampler2D uTexRoughness;
 [[vk::binding(4,1)]] Sampler2D uTexAO;
+[[vk::binding(5,1)]] Sampler2D uTexMetallicRoughness;
+[[vk::binding(6,1)]] Sampler2D uTexEmissive;
 
 [[vk::binding(0,2)]] ConstantBuffer<PBRParamsData,Std140DataLayout> uParams;
 
@@ -360,10 +367,23 @@ struct FragmentOutput
 [shader("fragment")]
 void fragMain(in VertexOutput IN, out FragmentOutput OUT)
 {
-    vec3 albedo = uParams.albedo * sampleTexture(uTexAlbedo, ETextureSlot::Albedo, IN.uv).rgb;
-    float metallic = uParams.metallic * sampleTexture(uTexMetallic, ETextureSlot::Metallic, IN.uv).r;
-    float roughness = uParams.roughness * sampleTexture(uTexRoughness, ETextureSlot::Roughness, IN.uv).r;
+    vec4 albedoSample = sampleTexture(uTexAlbedo, ETextureSlot::Albedo, IN.uv);
+    vec3 albedo = uParams.albedo * albedoSample.rgb;
+    float metallic = uParams.metallic;
+    float roughness = uParams.roughness;
+    if (uParams.textures[(int)ETextureSlot::MetallicRoughness].bEnable) {
+        vec4 packed = sampleTexture(uTexMetallicRoughness, ETextureSlot::MetallicRoughness, IN.uv);
+        roughness *= packed.g;
+        metallic *= packed.b;
+    }
+    else {
+        metallic *= sampleTexture(uTexMetallic, ETextureSlot::Metallic, IN.uv).r;
+        roughness *= sampleTexture(uTexRoughness, ETextureSlot::Roughness, IN.uv).r;
+    }
     float ao = uParams.ao * sampleTexture(uTexAO, ETextureSlot::AO, IN.uv).r;
+    if (uParams.alphaMode == 1 && albedoSample.a < uParams.alphaCutoff) {
+        discard;
+    }
 
     vec3 N = normalize(IN.normal);
     if (uParams.textures[(int)ETextureSlot::Normal].bEnable) {
@@ -376,5 +396,7 @@ void fragMain(in VertexOutput IN, out FragmentOutput OUT)
 
     vec3 V = normalize(uFrame.cameraPos - IN.worldPos);
     vec3 color = shadePBR(IN.worldPos, N, V, albedo, metallic, roughness, ao);
-    OUT.color = vec4(color, 1.0);
+    vec3 emissive = uParams.emissiveFactor *
+                    sampleTexture(uTexEmissive, ETextureSlot::Emissive, IN.uv).rgb;
+    OUT.color = vec4(color + emissive, albedoSample.a);
 }

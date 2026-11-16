@@ -4,6 +4,7 @@
 #include "Core/Log.h"
 #include "Core/Reflection/ReflectionSerializer.h"
 #include "ECS/Component/Mesh/MeshRendererComponent.h"
+#include "ECS/Component/Mesh/SkinnedMeshRendererComponent.h"
 #include "Render3D/Material/MaterialFamilies.h"
 #include "Render3D/Material/MaterialFactory.h"
 #include "Resource/Core/Material/MaterialDocument.h"
@@ -146,35 +147,48 @@ void MaterialRuntimeCache::clearShared()
     materials.clear();
 }
 
+static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMaterialSlot>& slots,
+                      const std::string& kind);
+
 bool MaterialRuntimeCache::bind(MeshRendererComponent& renderer)
 {
-    if (renderer.materials.empty()) {
-        renderer.clearRuntimeMaterials();
+    return bindSlots(renderer, renderer.materials, "MeshRenderer");
+}
+
+bool MaterialRuntimeCache::bind(SkinnedMeshRendererComponent& renderer)
+{
+    return bindSlots(renderer, renderer.materials, "SkinnedMeshRenderer");
+}
+
+static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMaterialSlot>& slots, const std::string& kind)
+{
+    if (slots.empty()) {
+        state.clearRuntimeMaterials();
         return true;
     }
 
-    const size_t previousCount = renderer._runtimeMaterials.size();
+    const size_t previousCount = state._runtimeMaterials.size();
     std::vector<std::string> keys;
     std::vector<std::string> families;
     std::vector<Material*>   materials;
     std::vector<bool>        shared;
-    keys.reserve(renderer.materials.size());
-    families.reserve(renderer.materials.size());
-    materials.reserve(renderer.materials.size());
-    shared.reserve(renderer.materials.size());
+    keys.reserve(slots.size());
+    families.reserve(slots.size());
+    materials.reserve(slots.size());
+    shared.reserve(slots.size());
 
     bool complete = true;
-    for (std::size_t index = 0; index < renderer.materials.size(); ++index) {
-        const FMaterialSlot& slot = renderer.materials[index];
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        const FMaterialSlot& slot = slots[index];
         if (slot.isEmpty()) {
             keys.push_back({});
             families.push_back({});
             materials.push_back(nullptr);
             shared.push_back(false);
             if (index < previousCount) {
-                retireIfPrivate(renderer._runtimeMaterials[index],
-                                index < renderer._runtimeMaterialShared.size() &&
-                                    renderer._runtimeMaterialShared[index]);
+                retireIfPrivate(state._runtimeMaterials[index],
+                                index < state._runtimeMaterialShared.size() &&
+                                    state._runtimeMaterialShared[index]);
             }
             continue;
         }
@@ -185,28 +199,28 @@ bool MaterialRuntimeCache::bind(MeshRendererComponent& renderer)
         std::string family;
         std::string error;
         if (!composeOnly(slot, context, effective, key, family, error)) {
-            YA_CORE_ERROR("MeshRenderer: material slot {} cannot resolve: {}", index, error);
+            YA_CORE_ERROR("{}: material slot {} cannot resolve: {}", kind, index, error);
             keys.push_back({});
             families.push_back({});
             materials.push_back(nullptr);
             shared.push_back(false);
             if (index < previousCount) {
-                retireIfPrivate(renderer._runtimeMaterials[index],
-                                index < renderer._runtimeMaterialShared.size() &&
-                                    renderer._runtimeMaterialShared[index]);
+                retireIfPrivate(state._runtimeMaterials[index],
+                                index < state._runtimeMaterialShared.size() &&
+                                    state._runtimeMaterialShared[index]);
             }
             complete = false;
             continue;
         }
 
-        Material* previous = index < previousCount ? renderer._runtimeMaterials[index] : nullptr;
+        Material* previous = index < previousCount ? state._runtimeMaterials[index] : nullptr;
         const bool previousShared =
-            index < renderer._runtimeMaterialShared.size() && renderer._runtimeMaterialShared[index];
-        const std::string previousFamily = index < renderer._runtimeMaterialFamilies.size()
-                                               ? renderer._runtimeMaterialFamilies[index]
+            index < state._runtimeMaterialShared.size() && state._runtimeMaterialShared[index];
+        const std::string previousFamily = index < state._runtimeMaterialFamilies.size()
+                                               ? state._runtimeMaterialFamilies[index]
                                                : std::string{};
-        const std::string previousKey = index < renderer._runtimeMaterialKeys.size()
-                                            ? renderer._runtimeMaterialKeys[index]
+        const std::string previousKey = index < state._runtimeMaterialKeys.size()
+                                            ? state._runtimeMaterialKeys[index]
                                             : std::string{};
         const bool sameFamily = previousFamily == family;
         const bool sameKey    = previousKey == key;
@@ -215,8 +229,8 @@ bool MaterialRuntimeCache::bind(MeshRendererComponent& renderer)
         if (slot.hasAsset()) {
             auto& sharedMap = sharedAssetMaterials();
             const std::string assetKey = "asset:" + slot.asset.getAssetId().toString();
-            const bool sameSlotKey = index < renderer._runtimeMaterialKeys.size() &&
-                                     renderer._runtimeMaterialKeys[index] == key;
+            const bool sameSlotKey = index < state._runtimeMaterialKeys.size() &&
+                                     state._runtimeMaterialKeys[index] == key;
             const auto it = sharedMap.find(assetKey);
             if (it != sharedMap.end() && sameSlotKey) {
                 material = it->second;
@@ -229,13 +243,13 @@ bool MaterialRuntimeCache::bind(MeshRendererComponent& renderer)
                 material = encode(family, effective, label, error);
                 if (material != nullptr) {
                     if (it != sharedMap.end()) {
-                        retirePrivate(it->second);
+                        MaterialRuntimeCache::retirePrivate(it->second);
                     }
                     sharedMap[assetKey] = material;
                 }
                 else {
                     complete = false;
-                    YA_CORE_ERROR("MeshRenderer: material slot {} cannot encode: {}", index, error);
+                    YA_CORE_ERROR("{}: material slot {} cannot encode: {}", kind, index, error);
                 }
             }
         }
@@ -243,24 +257,24 @@ bool MaterialRuntimeCache::bind(MeshRendererComponent& renderer)
             material = previous;
             if (!sameKey && !updateExisting(family, effective, material)) {
                 material = encode(family, effective,
-                                  "MeshRenderer#" +
-                                      std::to_string(reinterpret_cast<uintptr_t>(&renderer)) + "_" +
+                                  std::string(kind) + "#" +
+                                      std::to_string(reinterpret_cast<uintptr_t>(&state)) + "_" +
                                       std::to_string(index),
                                   error);
                 if (material == nullptr) {
                     complete = false;
-                    YA_CORE_ERROR("MeshRenderer: material slot {} cannot encode: {}", index, error);
+                    YA_CORE_ERROR("{}: material slot {} cannot encode: {}", kind, index, error);
                 }
             }
         }
         else {
             material = encode(family, effective,
-                              "MeshRenderer#" + std::to_string(reinterpret_cast<uintptr_t>(&renderer)) + "_" +
+                              std::string(kind) + "#" + std::to_string(reinterpret_cast<uintptr_t>(&state)) + "_" +
                                   std::to_string(index),
                               error);
             if (material == nullptr) {
                 complete = false;
-                YA_CORE_ERROR("MeshRenderer: material slot {} cannot encode: {}", index, error);
+                YA_CORE_ERROR("{}: material slot {} cannot encode: {}", kind, index, error);
             }
         }
 
@@ -283,16 +297,16 @@ bool MaterialRuntimeCache::bind(MeshRendererComponent& renderer)
     }
 
     // Slots removed since the previous bind release their private instance.
-    for (std::size_t index = renderer.materials.size(); index < previousCount; ++index) {
-        retireIfPrivate(renderer._runtimeMaterials[index],
-                        index < renderer._runtimeMaterialShared.size() &&
-                            renderer._runtimeMaterialShared[index]);
+    for (std::size_t index = slots.size(); index < previousCount; ++index) {
+        retireIfPrivate(state._runtimeMaterials[index],
+                        index < state._runtimeMaterialShared.size() &&
+                            state._runtimeMaterialShared[index]);
     }
 
-    renderer._runtimeMaterialKeys        = std::move(keys);
-    renderer._runtimeMaterialFamilies    = std::move(families);
-    renderer._runtimeMaterials           = std::move(materials);
-    renderer._runtimeMaterialShared      = std::move(shared);
+    state._runtimeMaterialKeys        = std::move(keys);
+    state._runtimeMaterialFamilies    = std::move(families);
+    state._runtimeMaterials           = std::move(materials);
+    state._runtimeMaterialShared      = std::move(shared);
     return complete;
 }
 

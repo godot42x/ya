@@ -1,5 +1,6 @@
 #include "ECS/Systems/AnimationSystem.h"
 
+#include "ECS/Systems/AnimatorComponent.h"
 #include "ECS/Systems/SkeletonAnimatorComponent.h"
 #include "Resource/Core/SkeletonAnimationSampler.h"
 #include "Scene/Core/Scene.h"
@@ -55,6 +56,31 @@ void SkeletonAnimationSystem::onUpdate(float deltaTime)
                                              skeletonComp._loop,
                                              skeletonComp._pose);
         skeletonComp.markPoseClean();
+    });
+
+    auto animatorView = scene->getRegistry().view<AnimatorComponent>();
+    animatorView.each([deltaTime](AnimatorComponent& animator)
+    {
+        if (!animator.resolveSkeleton()) {
+            return;
+        }
+        const SkeletonAnimationClip* clip = animator.resolveClip();
+        if (clip == nullptr) {
+            return;
+        }
+
+        if (animator.playing) {
+            animator._time += static_cast<double>(deltaTime) * static_cast<double>(animator.speed) *
+                              resolveTicksPerSecond(*clip);
+            animator.invalidatePose();
+        }
+        if (!animator.isPoseDirty()) {
+            return;
+        }
+
+        SkeletonAnimationSampler::samplePose(*animator._skeleton, *clip, animator._time, animator.loop,
+                                             animator._pose);
+        animator.markPoseClean();
     });
 }
 

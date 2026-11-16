@@ -5,6 +5,7 @@
 
 #include <nlohmann/json.hpp>
 #include <cstdint>
+#include <map>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -24,33 +25,23 @@ struct AssetMeta
 {
     static constexpr uint32_t kSchemaVersion = 1;
 
-    struct Subasset
+    /// A remap target is an external asset that replaces an imported
+    /// subasset. v1 only allows Material/<Name> labels to be remapped.
+    struct RemapTarget
     {
-        std::string id;
-        std::string name;
-        std::string type;
-        std::string path;
-    };
+        AssetId     uuid;
+        std::string hint;
 
-    struct RetiredSubasset
-    {
-        std::string id;
-        std::string reason;
-    };
-
-    struct Remap
-    {
-        AssetId from;
-        AssetId to;
+        bool operator==(const RemapTarget& other) const { return uuid == other.uuid && hint == other.hint; }
     };
 
     std::string                  type;
     uint32_t                     version = kSchemaVersion;
     AssetId                      uuid;
     nlohmann::json               settings = nlohmann::json::object();
-    std::vector<Subasset>        subassets;
-    std::vector<RetiredSubasset> retired;
-    std::vector<Remap>           remap;
+    std::map<std::string, AssetId>                 subassets;
+    std::map<std::string, AssetId>                 retired;
+    std::map<std::string, RemapTarget>             remap;
 
     // External override sidecars (Project://.ya-meta/<Mount>/...) name the
     // upstream sidecar they extend instead of duplicating its settings. The

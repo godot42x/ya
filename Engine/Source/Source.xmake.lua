@@ -138,6 +138,7 @@ if get_config("ya_profile") ~= "gui" then
     includes("./Framework/Resource/xmake.lua")
     includes("./Framework/Render/Graph/xmake.lua")
     includes("./Framework/Render/Render3D/xmake.lua")
+    includes("./Framework/Resource/Import/xmake.lua")
     includes("./Framework/ECS/Core/xmake.lua")
     includes("./Framework/ECS/Linkage/xmake.lua")
     includes("./Framework/ECS/Systems/xmake.lua")

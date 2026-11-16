@@ -6,6 +6,8 @@
 
 #include <glm/glm.hpp>
 
+#include <string>
+
 namespace ya
 {
 
@@ -23,7 +25,13 @@ struct YA_RESOURCE_CORE_API FPBRFamilyParams
     YA_REFLECT_FIELD(normalSlot)
     YA_REFLECT_FIELD(metallicSlot)
     YA_REFLECT_FIELD(roughnessSlot)
+    YA_REFLECT_FIELD(metallicRoughnessSlot)
     YA_REFLECT_FIELD(aoSlot)
+    YA_REFLECT_FIELD(emissiveSlot)
+    YA_REFLECT_FIELD(emissiveFactor, .color())
+    YA_REFLECT_FIELD(alphaMode)
+    YA_REFLECT_FIELD(alphaCutoff, .manipulate(0.0f, 1.0f))
+    YA_REFLECT_FIELD(doubleSided)
     YA_REFLECT_END()
 
     glm::vec3 albedo{1.0f};
@@ -35,7 +43,14 @@ struct YA_RESOURCE_CORE_API FPBRFamilyParams
     TextureSlot normalSlot;
     TextureSlot metallicSlot;
     TextureSlot roughnessSlot;
+    TextureSlot metallicRoughnessSlot; // packed glTF: G=roughness, B=metallic
     TextureSlot aoSlot;
+    TextureSlot emissiveSlot;
+
+    glm::vec3   emissiveFactor{0.0f};
+    std::string alphaMode{"OPAQUE"};
+    float       alphaCutoff{0.5f};
+    bool        doubleSided{false};
 };
 
 struct YA_RESOURCE_CORE_API FPhongFamilyParams
