@@ -9,7 +9,7 @@
 1. 把 glTF、GLB、OBJ 或 PNG 放进内容目录，编辑器或 ./ya asset import 完成导入；导入设置可编辑、保存、重新导入。
 2. 新建材质，或从模型里提取材质，赋给某个网格的某个槽；保存后重新打开，结果一致。
 3. 在编辑器里或用 ./ya asset mv 移动、改名纹理、材质、模型，所有引用仍然有效。
-4. ./ya package 打出 macOS、Windows、Web 包，包里只含被用到的资产，脱离仓库目录能运行。
+4. ./ya package 打出独立运行包（当前以 Vulkan 原生包验收；GL / WebGL2 待后续从 `oldmain` 分支批判性整理 pick 后再补验），包里只含被用到的资产，脱离仓库目录能运行。
 5. 在外部修改源文件后重新导入：场景里的覆盖和引用不丢；消失的子资产被列出来，可以重链。
 
 ## 2. 起点
@@ -37,20 +37,22 @@
 
 | 阶段 | 能力 | 阶段结束时可运行的东西 |
 | --- | --- | --- |
-| P1 | 资产身份与注册表 | 所有示例在编辑器和开发态运行时照常加载 |
-| P1.5 | 扩展点：类型自述、一次收集 | 新增一种资产类型或一个手写组件，不用改 Core 与 producer |
-| P2 | 包清单与按 UUID 闭包 | 2DRpgPrototype、GreedySnake 的 native 与 web 包脱离仓库运行 |
+| P1 | 资产身份、扫描索引与命令面 | 所有示例在编辑器和开发态运行时照常加载；`where/check/mv/rm` 闭环 |
+| P1.5 | 扩展点：类型自述、一次收集 | 新增一种资产类型不用改 Core |
+| P1.6 | 路径类型化与 Lua 原生搜索 | 上层隐藏挂载拼写，Lua 走 `package.path` 裸名 `require` |
+| P1.8 | 外部挂载元数据 `Project://.ya-meta/` | 不在 `Content/` 内的外部/只读资产经 `.ya-meta/<Mount>/` 获得身份与覆盖 |
+| P2 | 包清单与按 UUID 闭包 | 2DRpgPrototype、GreedySnake 的原生包脱离仓库独立运行 |
 | P3 | 导入框架、Derived 与纹理产物 | 删掉 Derived 后 import 全量重建；P2 的包改用产物后仍可运行 |
-| P4 | 材质资产与 MeshRenderer | HelloMaterial 的基础几何体在 Vulkan 与 GL 下截图与改写前一致 |
+| P4 | 材质资产与 MeshRenderer | HelloMaterial 基础几何体在 Vulkan 下截图与改写前一致 |
 | P5 | 预制体与实例 | 用户自建预制体放进场景、覆盖、保存重开一致，并能打包 |
 | P6 | glTF 导入 | 两个共享纹理的 glTF 模型以预制体放进场景，打包运行 |
-| P7 | 迁移模型场景并删除旧链 | HelloMaterial 全部场景打 native 与 web 包运行；ModelComponent 等已删除 |
+| P7 | 迁移模型场景并删除旧链 | HelloMaterial 全部场景打原生包运行；ModelComponent 等已删除 |
 | P8 | 编辑器闭环 | 五个闭环场景都能在编辑器里完成 |
-| P9 | 平台矩阵与替换 main | 全部平台格通过后替换 main |
+| P9 | 平台矩阵与替换 main | 当前激活的 Vulkan 平台格全部通过后替换 main（GL/WebGL2 另起从 `oldmain` pick 专项） |
 
 P1 到 P7 严格串行。P8 在 P6 完成后可以与 P7 并行：P8 只写 GameEditor，P7 不写 GameEditor。P9 最后做。
 
-P1.5 卡在 P1 的第 4 步之后、第 5 步 `mv`/`rm` 之前：命令要按类型拿扩展名，先让类型数据有主人，写路径就不用改第二遍。
+执行顺序：P1（含第 5 步 `mv`/`rm` 收口，P1.5/P1.6 已先行完成）→ P1.8（`Project://.ya-meta/` 外部资产元数据）→ P2 → P3 → P4 → P5 → P6 → P7（P8 在 P6 后可与 P7 并行）→ P9。GL / WebGL2 当前不在构建目标内，本线只做 Vulkan 下的架构重构与验收，后续再从 `oldmain` 分支批判性整理 pick。
 
 ## 5. 任务卡
 
@@ -66,7 +68,7 @@ P1.5 卡在 P1 的第 4 步之后、第 5 步 `mv`/`rm` 之前：命令要按类
 
 验收：./ya asset check 0 错误；
 
-P1 已知缺口：只读/外部挂载的资产暂时不能被引用——身份靠源文件旁的侧车，写不进只读目录（`Engine/ThirdParty` 在 submodule 里）。示例因此不引用这类资产（HelloMaterial 的 Vampire / NanoSuit / Sponza 三个实体已删除），缺口在 P2 由元数据存储补，不属于内容问题。
+P1 边界说明：`Engine://Content/` 自有资产使用源旁侧车共享权威 UUID；不在 `Content/` 中的外部/只读挂载资产（如 `Engine://ThirdParty/...`）在紧随 P1 之后的 [P1.8](#p18-外部挂载元数据-projectya-meta) 通过 `Project://.ya-meta/<Mount>/` 引入。
 
 每个 Example 用 ./ya control start 打开默认场景，跑 60 帧后退出码 0；把一个被三处引用的纹理 mv 到别的目录再启动，截图与移动前一致。
 
@@ -75,18 +77,40 @@ P1 已知缺口：只读/外部挂载的资产暂时不能被引用——身份�
 见 [D5](decisions/D5-extension-points.md)。两笔，都在第 4 步之后、第 5 步 `mv`/`rm` 之前。
 
 1. AssetRef 注册与加载 seam：`IAssetRefResolver` 改成 `acquire(type_index_t refType, const AssetId&)` 返回非模板 slot 基类（带 `state`），`AssetRef<T>` 的 `rebind()`/`getResolveState()` 各留一份模板实现；每种 ref 在自己的类型上自述 `assetTypeDesc()`（名字、显示名、扩展名、资源类型），扩展名列表从 `Core/AssetRef.cpp` 移出；注册改为 `ClassRegistry::forEachClass` 遍历 `isDerivedFrom(AssetRefBase)` 的类型一次收集，并跟随注册表版本变化重新收集；删除 `BuiltinAssetTypeRegistration` 手列清单与 `acquireTexture/acquireModel`。测试：在测试里新增一个 ref 类型、不改 Core 任何文件，它能被注册、序列化、解析；A 的 AssetRef 测试、`./ya asset check`、三个 Example 各 60 帧复验，线格式不变。
-2. 组件声明 seam：手写序列化的组件在序列化处提供 `collectDeclarations(json, sink)`，`.scene.json` producer 按组件名分发；删掉 `collectLuaScriptPaths` 特判。测试：删特判后 2DRpg 仍是 123 边 / 201 声明、GreedySnake 8/8、五个根 0 error 0 warning；新增一个手写序列化且带引用的组件夹具、不改 producer，边数正确。
+2. ~~组件声明 seam~~：方向取消。给组件加“JSON 引用收集器”是在替“脚本不是资产”打补丁；改由 [D7](decisions/D7-script-assets-and-sidecars.md) 的 P1.7 让脚本有身份，扫描器不需要任何组件分支。原提交 `aa44d3093` 保留在 `refs/backup/assets-p15-2-facet`。
 
 验收：D5 的两条判据（新增类型不改 Core、新增手写组件不改 producer）都成立，且上面数字与 A/B 的既有验收原样复验。
 
+### P1.6 路径类型化、Lua 走原生 package.path（已完成 `c434399af` + `84e26fc62`）
+
+见 [D6](decisions/D6-project-layout-and-registration.md)（第五版）。
+
+- `FPath{mount, relative}` + `FPaths::ProjectDir/ProjectContentDir/EngineDir/EngineContentDir`；VFS 的 IO 收 `FPath`，`resolveSpelling` 降为边界解析；`contentDir` 是 `ProjectContentDir()` 的根；删 `game::mounts::*`、`GameRoot` 别名挂载、`FileExplorer` 按名排序、`hasContentComponent` 与 `filename()=="Content"`、`ASSET_CHECK_ROOTS`、`--content-root` 缺省。
+- Lua：宿主用 `FPaths` + `translatePath` 把引擎 Lua 目录与项目 `Scripts` 目录**追加**进 `package.path`，业务只写 `require("Quests")`；不覆盖用户条目、不出现 `://`、没有名字空间注册表。
+- 验收（实测）：`PathTest`/VFS/`AssetPathNormalization`/`AssetDependencyScan`/`LuaModulePathTest`/`GridMoverLuaTest`/`TickOrderTest`/`AssetOperationsTest` 36/36；四个 Example 60 帧 exit 0 且 `Lua script error` 0；`./ya asset check` 五根 0/0、2DRpg 123/201；临时项目 `contentDir: "Assets"` 下 require 与 check 照常。
+
+### P1.7 脚本资产化：延后（见 D8）
+
+不进当前闭环。本计划剩余的打包/导入/材质/预制体都不依赖它。做的时候必须：类型由 Lua 插件注册（Core 不含 Lua 类型）、模块名不含 contentDir、场景引用改 `AssetRef<LuaScript>`。当前欠账记在 [D8](decisions/D8-lua-script-assets-deferred.md)。
+
+### P1.8 外部挂载元数据 `Project://.ya-meta/`
+
+见 [D9](decisions/D9-external-meta-and-engine-content.md) 与契约 §4.2/§6.1。排在 P1 `mv`/`rm` 收尾之后、P2 打包之前。
+
+- `AssetRegistry` 扫描除各内容根外，叠加扫描当前项目的 `<projectRoot>/.ya-meta/<Mount>/<rel>.ya-meta.json`：
+  - 目标外部文件无源旁侧车（如 `Engine://ThirdParty/...` 只读子模块）：由 `.ya-meta/` 侧车提供项目内权威 `uuid`、`settings`、`subassets`；
+  - 目标外部文件已有源旁侧车（如 `Engine://Content/...` 共享内置资产）：沿用上游 `uuid`，合并项目 `overrides` 并校验 `basedOn` 摘要（失配出 `UpstreamChanged` 警告）。
+- `ensureSidecarFor` / 导入与工具写侧车：目标位于当前可写内容根内写源旁；否则写 `<projectRoot>/.ya-meta/<Mount>/<rel>.ya-meta.json`，绝不向只读或跨项目挂载写文件。
+- 测试：只读挂载资产不拷贝进 `Content/` 即可建 `.ya-meta/` 侧车并按 UUID 解析；`Engine://Content/` 资产被项目 override 后不污染引擎侧车，上游变化触发 `UpstreamChanged`；`./ya asset check` 覆盖 `.ya-meta/` 缺源诊断。
+
 ### P2 包清单与按 UUID 闭包
 
-- 新增 AssetDeps：输出每个资产的 uuid、kind、当前文件。bundle.py 从根集合按契约 §6.5 求闭包，每个资产的文件按内容 SHA-256 命名放进 Assets/<前两位>/，写 Assets/manifest.json（契约 §4.9）。非资产文件（Lua 模块、shader、字体）照旧按路径复制。
+- 新增 AssetDeps：输出每个资产的 uuid、kind、当前文件。bundle.py 从根集合按契约 §6.5 求闭包，每个资产的文件按内容 SHA-256 命名放进 Assets/<前两位>/，写 Assets/manifest.json（契约 §4.9）。非资产文件（shader、字体、被 `require` 的 Lua 库）照旧按路径复制；`LuaScript` 资产走闭包（[D7](decisions/D7-script-assets-and-sidecars.md)）。
 - 打包运行时：AssetRegistry 从 manifest 构建，不扫描；按路径查找（defaultScene、scene.load）走 manifest 的 path 字段。
 - 闭包里出现 manifest 还表达不了的资产（P7 前的模型源文件）时，打包失败并写出文件名，与现状一致。
 - 测试：打包模式下请求包外路径会失败并记录；manifest 每个 uuid 都有文件且内容摘要一致。
 
-验收：2DRpgPrototype、GreedySnake 跑 ./ya package <项目> --smoke-run 和 --platform web --smoke-run，退出码都是 0；包目录里找不到 .ya-meta.json、源模型和 Derived。
+验收：2DRpgPrototype、GreedySnake 跑 `./ya package <项目> --smoke-run`（原生 Vulkan 包），退出码都是 0；包目录里找不到 `.ya-meta.json`、`.ya-meta/`、源模型和 `Derived`。（Web 包待后续从 `oldmain` 整理 GL/WebGL2 后补验。）
 
 ### P3 导入框架、Derived 与纹理产物
 
@@ -108,7 +132,7 @@ P1 已知缺口：只读/外部挂载的资产暂时不能被引用——身份�
 - 内容改写：_primitiveGeometry 不为 None 的 StaticMeshComponent 加 XxxMaterialComponent 实体，改成 MeshRenderer 加材质文档。参数相同的材质合并为一份，放在 <项目>/Content/Materials/<family>_<参数哈希前8位>.ya.material.json。MeshSource 引用模型文件的实体留到 P7。旧组件在 P7 删除。SimpleMaterialComponent 只被代码使用、不出现在场景里，不在本线范围内。
 - 删除 MaterialComponent 的 _materialPath（示例里全部为空）。
 
-验收：改写前后，HelloMaterial 与 PerfLab Meshes_1000 在 Vulkan 与 GL 下各截图一张，用对比脚本比较：平均像素差不超过 0.5/255，差值超过 8/255 的像素不超过 0.1%。parent 覆盖与第四 family 的单测通过。在 Inspector 里改材质文档，保存后重新打开截图一致。
+验收：改写前后，HelloMaterial 与 PerfLab Meshes_1000 在 Vulkan 下各截图一张，用对比脚本比较：平均像素差不超过 0.5/255，差值超过 8/255 的像素不超过 0.1%。parent 覆盖与第四 family 的单测通过。在 Inspector 里改材质文档，保存后重新打开截图一致。
 
 ### P5 预制体与实例
 
@@ -121,7 +145,7 @@ P1 已知缺口：只读/外部挂载的资产暂时不能被引用——身份�
 ### P6 glTF 导入
 
 - Resource/Loader 的 glTF 导入器用 tinygltf 读取，沿用已审的校验：GLB 分块按 2.0 规范（未知 chunk 忽略）、PNG/JPEG 魔数加解码加 MIME 三者一致、不支持的必需扩展和稀疏 accessor 拒绝。
-- pbr family 增加 glTF 金属粗糙度模型需要的字段（metallicRoughness 与 emissive 纹理槽、emissiveFactor、alphaMode、alphaCutoff、doubleSided），并在同一笔里让 PBR 着色器与两个后端支持它们。验收用 Khronos 样例的参考图目视对比。
+- pbr family 增加 glTF 金属粗糙度模型需要的字段（metallicRoughness 与 emissive 纹理槽、emissiveFactor、alphaMode、alphaCutoff、doubleSided），并在同一笔里让 Slang PBR 着色器与当前激活的 Vulkan 后端支持它们。验收用 Khronos 样例的参考图目视对比。
 - 材质 GPU 契约以 Slang 为唯一定义：PBRParamsData、6 个 GPU 纹理绑定（packed metallicRoughness 一张图同时供 G=roughness、B=metallic）、按飞行帧的描述符缓存、MASK 用 alphaCutoff discard。
 - 产物按契约 §4.6：glb-v1（去掉材质、纹理、图片）、内嵌图片 image-v1、material-v1（pbr family，映射 metallicRoughness、emissive、alphaMode、alphaCutoff、doubleSided）、prefab-v1（节点层级生成 MeshRenderer、SkinnedMeshRenderer、Animator）。导入设置里的 materialFamily（pbr 或 phong，默认 pbr）决定材质映射到哪个 family。
 - 外部图片 URI 映射到纹理资产 UUID；不在同一挂载根内时导入失败。
@@ -129,16 +153,16 @@ P1 已知缺口：只读/外部挂载的资产暂时不能被引用——身份�
 - Render3D 新增 SkinnedMeshRendererComponent（mesh、skin、materials）和 AnimatorComponent（clips 数组、当前 clip、speed、loop、playing）。网格、蒙皮、动画的解码器从 glb-v1 产物按 entry 取数据。
 - 测试夹具放在 Engine/Test/Fixture/AssetClosure/：一个静态 glTF 和一个带骨骼动画的 glTF，共享一张外部 PNG。单测覆盖：标签规则、重新导入保留 UUID、改名的网格进入 retired、relink、remap、extract、内嵌图片、共享外部图片只解析成同一个 AssetHandle。
 
-验收：HelloMaterial 新增 AssetClosure.scene.json，两个模型各放两份实例，其中一份覆盖材质；native 与 web 打包冒烟退出码 0，并截图。
+验收：HelloMaterial 新增 AssetClosure.scene.json，两个模型各放两份实例，其中一份覆盖材质；原生打包 `--smoke-run` 退出码 0，并截图。
 
 ### P7 迁移模型场景并删除旧链
 
 - 新 target Resource/Import：基于 assimp 把 OBJ、DAE、FBX 转成与 glTF 相同的产物（glb-v1、material-v1、prefab-v1）。只有编辑器和 AssetInspect 链接它；YARuntime 与 Web 构建不链接 assimp。
-- 场景用到的第三方模型（nanosuit、dancing_vampire、Sponza01）连同许可文件复制到 Engine/Content/ThirdParty/<名字>/。PerfLab 下载的 Sponza 改为下载到 Example/PerfLab/Content/Download/：源文件被 gitignore，侧车入库；check 遇到被 gitignore 的缺源只报警告。
-- 内容改写：ModelComponent 实体改成预制体实例。_flipImportedTextureV 移进源侧车 settings；_materialType 变成 materialFamily 设置；_customMaterialPath 变成 remap。SkeletonAnimatorComponent 改成实例根节点上 AnimatorComponent 的覆盖。
+- 第三方只读子模块里的模型（如 `Engine://ThirdParty/...` 下的 nanosuit、dancing_vampire、Sponza01）直接通过 P1.8 的项目 `<projectRoot>/.ya-meta/Engine/ThirdParty/...` 引入身份与导入设置，无需复制大文件进 `Content/`。PerfLab 按需下载的素材被 gitignore、侧车入库；`check` 遇到被 gitignore 的缺源只报警告。
+- 内容改写：ModelComponent 实体改成预制体实例。_flipImportedTextureV 移进侧车 settings；_materialType 变成 materialFamily 设置；_customMaterialPath 变成 remap。SkeletonAnimatorComponent 改成实例根节点上 AnimatorComponent 的覆盖。
 - 删除：ModelComponent、ModelInstantiationSystem、ManagedChildComponent、MeshSource、StaticMeshComponent、SkinnedMeshComponent、Phong/PBR/Unlit 材质组件与 MaterialComponent<T>、SkeletonAnimatorComponent、Loader 里的 AssimpImporter、按路径加载的 Model 资产与 AssetDomain<Model>。
 
-验收：git grep 上面这些类型名结果为 0；HelloMaterial 全部场景在 Vulkan 与 GL 下与迁移前截图对比，超出 P4 阈值的差异只允许来自 family 映射，并逐项列出；./ya package HelloMaterial --smoke-run 和 web 冒烟退出码 0；YARuntime 与 wasm 的链接命令里没有 assimp。
+验收：git grep 上面这些类型名结果为 0；HelloMaterial 全部场景在 Vulkan 下与迁移前截图对比，超出 P4 阈值的差异只允许来自 family 映射，并逐项列出；`./ya package HelloMaterial --smoke-run` 退出码 0；YARuntime 的链接命令里没有 assimp。
 
 ### P8 编辑器闭环
 
@@ -151,7 +175,7 @@ P1 已知缺口：只读/外部挂载的资产暂时不能被引用——身份�
 
 ### P9 平台矩阵与替换 main
 
-- 平台格：macOS Vulkan、macOS GL、Windows MSVC Vulkan、Windows MSVC GL、Web WebGL2。每格都要：构建、ya-testing、AssetClosure 场景截图、package --smoke-run。没跑过的格子标为未验证，不能写成通过。
+- 平台格：macOS Vulkan、Windows MSVC Vulkan（GL 与 Web WebGL2 不在本线阻塞，留待后续从 `oldmain` 分支批判性整理 pick 后单独建专项验收）。每格都要：构建、ya-testing、AssetClosure 场景截图、`package --smoke-run`。没跑过的格子标为未验证，不能写成通过。
 - 历史按阶段整理成能力提交，保留回退引用。用户确认后用 CAS 替换 main。
 
 ## 6. 验收记录

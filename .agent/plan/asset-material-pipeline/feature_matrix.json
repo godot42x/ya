@@ -1,11 +1,26 @@
 {
   "line": "asset-material-pipeline",
-  "updated": "2026-11-13",
+  "updated": "2026-11-16",
   "stages": [
     {
       "id": "P1",
-      "capability": "资产身份与注册表",
+      "capability": "资产身份、扫描索引与命令面",
       "status": "in_progress"
+    },
+    {
+      "id": "P1.5",
+      "capability": "扩展点：类型自述、一次收集",
+      "status": "verified"
+    },
+    {
+      "id": "P1.6",
+      "capability": "路径类型化与 Lua 原生搜索",
+      "status": "verified"
+    },
+    {
+      "id": "P1.8",
+      "capability": "外部挂载元数据 Project://.ya-meta/",
+      "status": "planned"
     },
     {
       "id": "P2",

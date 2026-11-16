@@ -11,7 +11,7 @@
 | 源资产 | 外部工具产出、要经导入器处理的文件：.gltf .glb .obj .dae .fbx .png .jpg .tga 等 |
 | 原生资产 | 引擎自己的 JSON 文档：材质、场景、预制体，以及 UI、tileset、精灵动画集等凡被 AssetRef 引用的文档类型。UUID 写在文档头 |
 | 子资产 | 源资产内部的对象：网格、蒙皮、动画、材质、内嵌图片、由层级生成的预制体 |
-| 侧车 | 源资产旁的 <源文件>.ya-meta.json，入库，保存 UUID、导入设置、子资产表 |
+| 侧车 | 源资产元数据（入库）：挂载所有者自有资产放 `<源文件>.ya-meta.json`，跨挂载外部资产放引用项目的 `<projectRoot>/.ya-meta/<Mount>/<rel>.ya-meta.json` |
 | 产物 | 导入器为子资产生成的规范化数据，只存在 Derived 或包里 |
 | Derived | 工作区根（./ya 所在目录）下的本地缓存目录，所有内容根共用一个，不入库，可随时删除并自动重建 |
 | 引用 | 作者数据里指向资产的值，只认 UUID |
@@ -73,10 +73,12 @@
 }
 ```
 
-- 路径固定为 <源文件路径>.ya-meta.json。type 是导入器类型，由已有 producer 后缀注册表决定。
-- settings 的结构归导入器所有者的 schema；AssetMeta 与通用 codec 只把它当不透明 JSON，不认识任何具体字段。
-- subassets 把子资产标签映射到 UUID；retired 保存重新导入后消失的标签，UUID 不复用；remap 把导入的子资产替换为另一个资产，v1 只允许 Material 标签。
-- 资产必须位于仓库内可写的内容根。子模块和 Engine/Saved 里的文件不能被引用，要用就复制进内容根。源文件可以被 gitignore（如下载的性能素材），侧车仍然入库；这种源文件缺失时 check 只报警告。
+- 侧车位置按资产归属分两类（均入库）：
+  - **自有资产**（位于挂载所有者的内容根内，如项目的 `ProjectContent://` 或引擎发行内置 `Engine://Content/`）：侧车就在源文件旁 `<源文件路径>.ya-meta.json`，保存权威 `uuid`、`settings`、`subassets`、`retired`、`remap`。
+  - **不在内容目录中的外部资产**（只读子模块如 `Engine://ThirdParty/...`、插件挂载，或项目对 `Engine://Content/...` 的项目级导入设置覆盖）：侧车写在引用项目的 `<projectRoot>/.ya-meta/<Mount>/<rel>.ya-meta.json`（即 `Project://.ya-meta/<Mount>/<rel>.ya-meta.json`）。若上游已有旁侧车（如 `Engine://Content/`），沿用上游权威 `uuid`，只存项目 `overrides`（稀疏变更键）与 `basedOn`（上游摘要，失效报 `UpstreamChanged` 警告）；若上游无旁侧车（如第三方只读子模块），由该项目侧车直接承载项目内 `uuid` 与完整导入元数据，无需把外部资产拷贝进 `Content/`。
+- `type` 是导入器类型，由已有 producer 后缀注册表决定；`settings` 归导入器所有者的 schema，`AssetMeta` 与通用 codec 只把它当不透明 JSON。
+- `subassets` 把子资产标签映射到 UUID；`retired` 保存重新导入后消失的标签，UUID 不复用；`remap` 把导入的子资产替换为另一个资产，v1 只允许 `Material` 标签。
+- `Engine/Saved` 等运行期生成目录里的文件不能被引用。源文件可以被 gitignore（如下载的性能素材），侧车仍然入库；这种源文件缺失时 `check` 只报警告。
 
 ### 4.3 原生文档头
 
@@ -186,7 +188,7 @@ manifest 的结构：
 
 ### 6.1 扫描与诊断
 
-编辑器、工具和开发态运行时启动时扫描所有内容根，读侧车与原生文档头，建立 uuid → 记录（kind、路径或“所属资产 + 标签”、导入器类型）。下列情况都是错误，列出全部相关文件，相关 UUID 一律不解析，不自动挑一个：
+编辑器、工具和开发态运行时启动时扫描所有内容根及项目 `<projectRoot>/.ya-meta/` 外部元数据树，读侧车与原生文档头，建立 uuid → 记录（kind、路径或“所属资产 + 标签”、导入器类型、项目覆盖）。下列情况都是错误，列出全部相关文件，相关 UUID 一律不解析，不自动挑一个：
 
 - 两个文件声明同一 UUID。
 - 侧车找不到源文件，或原生文档缺 uuid。
@@ -194,7 +196,7 @@ manifest 的结构：
 - 声明拼写不是唯一可读形式 `Mount://rel`（`Mount:/rel` 与 `Mount:rel` 都读错位置，无挂载名则没有默认挂载可退）；报告里给出正确写法，不替调用方修。跨越嵌套挂载时只存规范形式：`Project://Content/...` 归一化成 `ProjectContent://...`。
 - 拼写迁移是**原子的**：本项目没有发布版本，旧写法 `Engine:`/`Content:`/`Game:` 与任何读旧格式的分支都不保留——生产者、全部内容与脚本数据、测试断言在同一次改动里切换。判据是每个内容根 `./ya asset check` 0 error，且 `Example/**/Content/**`、`Engine/Content/**`、`Engine/Source/**` 里搜不到旧前缀（见 [D4](decisions/D4-mount-table-and-spelling.md)「原子迁移」）。
 
-编辑器里的源文件没有侧车时，导入器新建侧车并分配新 UUID。打包后的运行时不扫描，只读包清单。
+源文件没有侧车时：可写自有内容根内在文件旁新建侧车，不在内容目录中的外部资产在引用项目的 `<projectRoot>/.ya-meta/<Mount>/<rel>.ya-meta.json` 新建侧车并分配 UUID。打包后的运行时不扫描，只读包清单。
 
 ### 6.2 导入与重新导入
 
