@@ -35,6 +35,17 @@ std::string AssetTextureManager::requestKey(const std::string& normalizedPath, A
     return normalizedPath + "|" + AssetManager::textureColorSpaceName(colorSpace);
 }
 
+std::string AssetTextureManager::requestKey(const std::string& normalizedPath,
+                                            AssetManager::ETextureColorSpace colorSpace,
+                                            const AssetId& assetId, const std::string& effectiveSettingsHash)
+{
+    if (assetId.isNil()) {
+        return requestKey(normalizedPath, colorSpace);
+    }
+    return "uuid:" + assetId.toString() + "|" + effectiveSettingsHash + "|" +
+           AssetManager::textureColorSpaceName(colorSpace);
+}
+
 void AssetTextureManager::clear()
 {
     std::vector<std::function<void()>> updateObservers;
@@ -98,7 +109,47 @@ std::shared_ptr<Texture> AssetManager::loadTextureSync(const std::string& name,
 AssetHandle<Texture> AssetTextureManager::loadTexture(const AssetManager::TextureLoadRequest& request)
 {
     if (request.filepath.empty()) {
-        return nullptr;
+        if (request.assetId.isNil()) {
+            return nullptr;
+        }
+        if (!_owner.getRender()) {
+            return _unavailableSlot;
+        }
+        // A missing Derived texture must be visible, not silently white. The
+        // identity-only request key keeps every missing asset's checkerboard
+        // distinct from a real texture and from other assets.
+        const std::string key = requestKey({}, request.colorSpace, request.assetId, request.effectiveSettingsHash);
+        AssetManager::TextureMemoryBlock block;
+        block.filepath = "<missing-texture>";
+        block.width = 8;
+        block.height = 8;
+        block.channels = 4;
+        block.format = EFormat::R8G8B8A8_UNORM;
+        block.payloadType = AssetTexturePayloadType::U8;
+        block.bytes.resize(8 * 8 * 4);
+        for (uint32_t y = 0; y < 8; ++y) {
+            for (uint32_t x = 0; x < 8; ++x) {
+                const bool magenta = ((x / 4) + (y / 4)) % 2 == 0;
+                const uint8_t value = magenta ? 255 : 32;
+                const std::size_t at = static_cast<std::size_t>(y * 8 + x) * 4;
+                block.bytes[at + 0] = value;
+                block.bytes[at + 1] = magenta ? 0 : 32;
+                block.bytes[at + 2] = value;
+                block.bytes[at + 3] = 255;
+            }
+        }
+        const std::shared_ptr<Texture> texture = uploadTexture(block, "<missing texture>");
+        std::lock_guard lock(_mutex);
+        auto [it, inserted] = _entries.try_emplace(key);
+        TextureEntry& entry = it->second;
+        if (inserted) {
+            entry.slot       = std::make_shared<AssetSlot<Texture>>();
+            entry.filepath   = block.filepath;
+            entry.colorSpace = request.colorSpace;
+            entry.slot->resource = texture;
+            entry.slot->state    = texture ? EAssetSlotState::Ready : EAssetSlotState::Failed;
+        }
+        return entry.slot;
     }
 
     if (!_owner.getRender()) {
@@ -113,7 +164,7 @@ AssetHandle<Texture> AssetTextureManager::loadTexture(const AssetManager::Textur
     const auto        colorSpace = request.textureSemantic.has_value()
                                        ? AssetManager::inferTextureColorSpace(*request.textureSemantic)
                                        : request.colorSpace;
-    const std::string key        = requestKey(path, colorSpace);
+    const std::string key        = requestKey(path, colorSpace, request.assetId, request.effectiveSettingsHash);
 
     AssetHandle<Texture>     handle;
     std::shared_ptr<Texture> settledTexture;

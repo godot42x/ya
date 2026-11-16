@@ -108,6 +108,17 @@ struct FAssetWhereReport
     std::vector<FAssetNodeDescription> referencers;
 };
 
+struct FAssetImportReport
+{
+    std::string                contentRoot;
+    std::size_t                assetCount = 0;
+    std::size_t                imported   = 0;
+    std::size_t                upToDate   = 0;
+    std::size_t                skipped    = 0;
+    std::size_t                failed     = 0;
+    std::vector<FAssetFinding> findings;
+};
+
 class YA_RESOURCE_CORE_API AssetOperations
 {
   public:
@@ -125,6 +136,8 @@ class YA_RESOURCE_CORE_API AssetOperations
     /// The engine directory `Engine:` spells; empty takes
     /// `engineRootDirectory()` (the mount table then matches the runtime's).
     std::string engineRoot;
+    /// Workspace Derived/ root; empty means DerivedCache::defaultRoot().
+    std::string derivedRoot;
     };
 
     explicit AssetOperations(FOptions options);
@@ -146,6 +159,14 @@ class YA_RESOURCE_CORE_API AssetOperations
 
     /// Remove an asset and its sidecar. Refuses when refs exist unless forced.
     [[nodiscard]] FAssetWriteReport remove(const std::string& spelling, bool bForce);
+
+    /// Import one source asset through its registered importer. A source with
+    /// no sidecar gets a fresh identity first; an unsupported type is a finding.
+    [[nodiscard]] FAssetImportReport importAsset(const std::string& spelling, bool bForce);
+
+    /// Import every registered importable source asset under this content root.
+    /// Assets with no importer (models before P7) are skipped, not failures.
+    [[nodiscard]] FAssetImportReport importAll(bool bForce);
 
     /// "asset:<uuid>" / "path:<spelling>": the node key as text.
     [[nodiscard]] static std::string describeNodeKey(const AssetNodeKey& node);

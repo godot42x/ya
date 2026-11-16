@@ -7,10 +7,12 @@
 #include "Core/Os/OsProcessLock.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "Resource/Core/Meta/AssetDependencyScan.h"
+#include "Resource/Core/Meta/AssetImport.h"
+#include "Resource/Core/Meta/AssetImporter.h"
 #include "Resource/Core/Meta/AssetMeta.h"
 #include "Resource/Core/Meta/AssetRegistry.h"
+#include "Resource/Core/Meta/DerivedCache.h"
 
-#include <algorithm>
 #include <algorithm>
 #include <filesystem>
 #include <optional>
@@ -758,6 +760,183 @@ FAssetWhereReport AssetOperations::where(const std::string& query)
     }
     return report;
 }
+
+FAssetImportReport AssetOperations::importAll(bool bForce)
+{
+    FAssetImportReport report;
+    const FMounts       mounts = mountContent(_options);
+    report.contentRoot          = _options.contentRoot;
+    if (mounts.roots.empty()) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "ContentRootMissing",
+                                              _options.contentRoot, {},
+                                              "content root is not a readable directory"));
+        return report;
+    }
+
+    // A source texture without a sidecar is still importable: give it a fresh
+    // identity before the registry scan, exactly as a single-asset import does.
+    AssetRegistry sidecarRegistry;
+    sidecarRegistry.setMountTable(&mounts.vfs);
+    std::string engineContentRoot;
+    if (const FMountPoint* engine = mounts.vfs.getMountPoint(kEngineMountName)) {
+        engineContentRoot = (engine->root / "Content").lexically_normal().string();
+    }
+    for (const std::string& root : mounts.roots) {
+        std::error_code walkError;
+        for (std::filesystem::recursive_directory_iterator it(root, std::filesystem::directory_options::skip_permission_denied,
+                                                              walkError),
+             end;
+             !walkError && it != end; it.increment(walkError)) {
+            std::error_code entryError;
+            if (!it->is_regular_file(entryError) || entryError) continue;
+            const std::string path = it->path().string();
+            // Engine content is read-only: never create a project-local external
+            // sidecar just to make an engine texture importable. Its source-side
+            // identity is owned by the engine tree.
+            if (!engineContentRoot.empty() && pathHasPrefix(engineContentRoot, path)) {
+                continue;
+            }
+            if (path.size() > std::string_view(".ya-meta.json").size() &&
+                path.compare(path.size() - std::string_view(".ya-meta.json").size(),
+                             std::string_view(".ya-meta.json").size(), ".ya-meta.json") == 0) {
+                continue;
+            }
+            const std::optional<AssetTypeDesc> type = AssetTypeRegistry::get().findByPath(path);
+            if (!type || AssetImporterRegistry::get().find(type->name) == nullptr) continue;
+            std::error_code existsError;
+            if (std::filesystem::exists(path + ".ya-meta.json", existsError) && !existsError) continue;
+            std::string sidecarError;
+            if (!sidecarRegistry.ensureSidecarFor(path, sidecarError)) {
+                report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "SidecarFailed", path, {},
+                                                      sidecarError.empty() ? "cannot create sidecar" : sidecarError));
+            }
+        }
+    }
+
+    FScanned scanned;
+    scanContent(mounts, scanned);
+    if (!scanned.bScanned) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "ContentRootMissing",
+                                              _options.contentRoot, {}, "content root could not be scanned"));
+        return report;
+    }
+    report.assetCount = scanned.registry.recordCount();
+
+    DerivedCache cache(_options.derivedRoot);
+    for (const AssetRecord& record : scanned.registry.records()) {
+        if (!record.hasSource || record.sourcePath.empty()) {
+            ++report.skipped;
+            continue;
+        }
+        std::string sourceSpelling;
+        if (!engineContentRoot.empty() && pathHasPrefix(engineContentRoot, record.sourcePath) &&
+            !_options.engineRoot.empty()) {
+            std::error_code relativeError;
+            const std::filesystem::path relative =
+                std::filesystem::relative(record.sourcePath, _options.engineRoot, relativeError);
+            if (!relativeError) {
+                sourceSpelling = "Engine://" + relative.generic_string();
+            }
+        }
+        if (sourceSpelling.empty()) {
+            sourceSpelling = scanned.registry.canonicalSpellingForPath(record.sourcePath);
+        }
+        if (sourceSpelling.empty()) {
+            sourceSpelling = record.sourcePath;
+        }
+        const FAssetImportResult result = AssetImportService::importAsset(record, sourceSpelling, cache, bForce);
+        if (result.bImported) {
+            ++report.imported;
+        } else if (result.bUpToDate) {
+            ++report.upToDate;
+        } else if (result.bSkipped) {
+            ++report.skipped;
+        } else {
+            ++report.failed;
+            report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "ImportFailed",
+                                                  sourceSpelling, {},
+                                                  result.error.empty() ? "import failed" : result.error));
+        }
+    }
+    return report;
+}
+
+FAssetImportReport AssetOperations::importAsset(const std::string& spelling, bool bForce)
+{
+    FAssetImportReport report;
+    const FMounts       mounts = mountContent(_options);
+    report.contentRoot          = _options.contentRoot;
+    if (mounts.roots.empty()) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "ContentRootMissing",
+                                              _options.contentRoot, {},
+                                              "content root is not a readable directory"));
+        return report;
+    }
+
+    FWritePath writePath;
+    if (const auto finding = validateWriteSpelling(mounts, spelling, false, isEngineContentRoot(_options),
+                                                   writePath)) {
+        report.findings.push_back(*finding);
+        return report;
+    }
+    if (writePath.mount == nullptr) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "MissingMount", spelling, {},
+                                              "spelling names no registered mount"));
+        return report;
+    }
+
+    FScanned scanned;
+    scanContent(mounts, scanned);
+    const std::string sourcePath = canonicalDiskPath(writePath.physical);
+    const AssetRecord* record = scanned.registry.findByPath(sourcePath);
+    if (record == nullptr) {
+        std::string error;
+        if (!scanned.registry.ensureSidecarFor(sourcePath, error)) {
+            report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "UnsupportedAsset", spelling, {},
+                                                  error.empty() ? "source has no registered asset type" : error));
+            return report;
+        }
+        record = scanned.registry.findByPath(sourcePath);
+    }
+    if (record == nullptr) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "UnsupportedAsset", spelling, {},
+                                              "source did not register an asset record"));
+        return report;
+    }
+    report.assetCount = 1;
+
+    const IAssetImporter* importer = AssetImporterRegistry::get().find(record->type);
+    const bool isNativeDocument = importer == nullptr &&
+                                  AssetTypeRegistry::get().findByPath(record->sourcePath).has_value() &&
+                                  AssetTypeRegistry::get().findByPath(record->sourcePath)->isDocument;
+    if (importer == nullptr && !isNativeDocument) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Warning, "UnsupportedImporter",
+                                              spelling, {},
+                                              "no importer is registered for type '" + record->type + "'"));
+        report.skipped = 1;
+        return report;
+    }
+
+    std::string canonical = scanned.registry.canonicalSpellingForPath(record->sourcePath);
+    if (canonical.empty()) {
+        canonical = spelling;
+    }
+    DerivedCache cache(_options.derivedRoot);
+    const FAssetImportResult result = AssetImportService::importAsset(*record, canonical, cache, bForce);
+    if (result.bImported) {
+        report.imported = 1;
+    } else if (result.bUpToDate) {
+        report.upToDate = 1;
+    } else if (result.bSkipped) {
+        report.skipped = 1;
+    } else {
+        report.failed = 1;
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "ImportFailed", spelling, {},
+                                              result.error.empty() ? "import failed" : result.error));
+    }
+    return report;
+}
+
 FAssetWriteReport AssetOperations::move(const std::string& sourceSpelling,
                                         const std::string& targetSpelling,
                                         bool               bApply)

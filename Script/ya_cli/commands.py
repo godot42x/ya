@@ -54,7 +54,7 @@ def command_table() -> tuple[Command, ...]:
     )
 
 
-ASSET_VERBS = ("where", "check", "mv", "rm")
+ASSET_VERBS = ("where", "check", "mv", "rm", "import")
 
 # The roots `./ya asset check` walks with no explicit --content-root: every project the
 # engine ships with, plus the engine content a project may declare into. This list is
@@ -68,7 +68,7 @@ def asset_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("asset_command", metavar="COMMAND", choices=ASSET_VERBS,
                         help="where: forward edges and referencers of one asset or document; "
                              "check: every contract 6.1 finding under a content root; "
-                             "mv: move an asset (dry-run unless --apply); rm: remove an asset.")
+                             "mv: move an asset (dry-run unless --apply); rm: remove an asset; import: build its Derived generation.")
     parser.add_argument("operands", metavar="ARG", nargs="*",
                         help="where/rm: <uuid|path>; mv: <source> <target>.",)
     parser.add_argument("--content-root", dest="content_root", metavar="DIR", default=None,
@@ -78,7 +78,10 @@ def asset_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--engine-root", dest="engine_root", metavar="DIR", default=None,
                         help="Engine directory Engine content resolves through.")
     parser.add_argument("--apply", action="store_true", help="mv: write the move instead of printing the plan.")
-    parser.add_argument("--force", action="store_true", help="rm: remove even when referencers exist.")
+    parser.add_argument("--force", action="store_true", help="rm/import: override the current generation/referencers.")
+    parser.add_argument("--all", action="store_true", help="import: import every registered source under the root.")
+    parser.add_argument("--derived-root", dest="derived_root", metavar="DIR", default=None,
+                        help="Derived cache root (defaults to the workspace Derived/).")
     parser.add_argument("--build-arg", action="append", default=[], help="Extra argument forwarded to `xmake b`.")
 
 
@@ -109,19 +112,26 @@ def asset(args: argparse.Namespace) -> None:
         service.build(["-q", *args.build_arg, "ya-asset"])
 
     common = ["--engine-root", args.engine_root or _asset_engine_root()]
+    if args.derived_root:
+        common += ["--derived-root", args.derived_root]
     if args.asset_command != "check" or args.content_root or args.project:
         command = [args.asset_command, *args.operands]
         if args.project:
             command += ["--project", args.project]
         elif args.content_root:
             command += ["--content-root", args.content_root]
-        else:
+        elif not (args.asset_command == "import" and args.all):
             print("ya asset: --project or --content-root is required", file=sys.stderr)
             raise SystemExit(2)
         if args.asset_command == "mv" and args.apply:
             command += ["--apply"]
         if args.asset_command == "rm" and args.force:
             command += ["--force"]
+        if args.asset_command == "import":
+            if args.all:
+                command += ["--all"]
+            if args.force:
+                command += ["--force"]
         raise SystemExit(_asset_invoke([*command, *common]))
 
     failed = 0
@@ -476,6 +486,8 @@ def package(args: argparse.Namespace) -> None:
         package_targets = xmake.build_targets_for(project, args.editor)
         if "ya-deps" not in package_targets:
             package_targets.append("ya-deps")
+        if "ya-asset" not in package_targets:
+            package_targets.append("ya-asset")
         xmake.build_targets(package_targets, args.build_arg)
         cmd = [sys.executable, "-m", "ya_tools.package.bundle", "package", "--project", str(project), "--output", str(output)]
         if args.editor:

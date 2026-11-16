@@ -448,6 +448,82 @@ def dependency_graph_tool() -> Path | None:
     return next((path for path in sorted(WORKSPACE_ROOT.glob("build/*/*/*/ya-deps")) if path.is_file()), None)
 
 
+def asset_tool() -> Path | None:
+    """The ya-asset binary this checkout has built, or None."""
+    return next((path for path in sorted(WORKSPACE_ROOT.glob("build/*/*/*/ya-asset")) if path.is_file()), None)
+
+
+def _derived_product(uuid: str, source_path: str | None = None) -> tuple[str, Path] | None:
+    """Return (format, source file) for an asset with a valid Derived generation."""
+    import hashlib
+
+    root = WORKSPACE_ROOT / _DERIVED_DIRECTORY / str(uuid)
+    try:
+        current = _read_json(root / "current.json")
+        build_key = current["buildKey"]
+        generation = current["generation"]
+        if not isinstance(build_key, str) or not isinstance(generation, str):
+            return None
+        manifest = _read_json(root / generation / "manifest.json")
+    except (OSError, KeyError, ValueError, json.JSONDecodeError):
+        return None
+    if manifest.get("asset") != str(uuid) or manifest.get("buildKey") != build_key:
+        return None
+    product = manifest.get("products", {}).get(str(uuid))
+    if not isinstance(product, dict) or product.get("format") != "image-v1":
+        return None
+    product_file = product.get("file")
+    if product_file == "@source" and source_path:
+        try:
+            actual = "sha256:" + hashlib.sha256(Path(source_path).read_bytes()).hexdigest()
+        except OSError:
+            return None
+        inputs = manifest.get("inputs")
+        if not isinstance(inputs, list) or not any(
+                isinstance(item, dict) and item.get("sha256") == actual for item in inputs):
+            return None
+    if product_file == "@source":
+        inputs = manifest.get("inputs")
+        if not isinstance(inputs, list) or not inputs or not isinstance(inputs[0], dict):
+            return None
+        spelling = inputs[0].get("path")
+        if not isinstance(spelling, str):
+            return None
+        # The graph entry carries the authoritative source path; this is only
+        # used to reject a cache that belongs to a different asset.
+        return "image-v1", Path(spelling)
+    if not isinstance(product_file, str) or Path(product_file).is_absolute() or ".." in Path(product_file).parts:
+        return None
+    path = root / generation / product_file
+    return ("image-v1", path) if path.is_file() else None
+
+
+def _ensure_derived_for_package(project: ProjectDescriptor, graph: dict) -> None:
+    """Make sure every texture the graph ships has a current Derived generation."""
+    textures = [entry for entry in graph["assets"] if str(entry.get("kind", "")).lower() == "texture"]
+    if not textures:
+        return
+    missing = [entry for entry in textures if _derived_product(entry["uuid"], entry.get("sourcePath")) is None]
+    if not missing:
+        return
+    tool = asset_tool()
+    if tool is None:
+        raise SystemExit("[package] ya-asset is not built; cannot materialize texture Derived products\n"
+                         "[package]   build it with: ./ya b ya-asset")
+    result = launch.probe([str(tool), "import", "--all", "--project", str(project.source_path),
+                           "--engine-root", str(WORKSPACE_ROOT / "Engine"),
+                           "--derived-root", str(WORKSPACE_ROOT / _DERIVED_DIRECTORY)],
+                          cwd=str(WORKSPACE_ROOT), text=True, capture_output=True,
+                          env=_engine_tool_environment())
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "").strip()[:800]
+        raise SystemExit(f"[package] texture import failed with exit {result.returncode}: {detail}")
+    still_missing = [entry["uuid"] for entry in textures if _derived_product(entry["uuid"], entry.get("sourcePath")) is None]
+    if still_missing:
+        raise SystemExit("[package] these textures still have no current Derived generation:\n  " +
+                         "\n  ".join(still_missing[:20]))
+
+
 def _engine_tool_environment() -> dict[str, str]:
     """Environment for engine tools that link the Vulkan loader."""
     environment = dict(os.environ)
@@ -585,7 +661,7 @@ def _validate_graph_document(document: object) -> dict:
         for field_name in ("uuid", "kind", "format", "sourcePath", "canonicalSpelling"):
             if not isinstance(asset.get(field_name), str) or not asset[field_name]:
                 raise ValueError(f"asset entry has no {field_name}")
-        if asset["format"] not in {"source-v1", "native-v1"}:
+        if asset["format"] not in {"source-v1", "native-v1", "image-v1"}:
             raise ValueError(f"asset '{asset['uuid']}' has unknown format '{asset['format']}'")
     for file_entry in document["files"]:
         if not isinstance(file_entry, dict) or not isinstance(file_entry.get("path"), str) or not file_entry["path"]:
@@ -726,6 +802,16 @@ def _write_asset_manifest(package_root: Path, graph: dict) -> dict:
         source = Path(entry["sourcePath"])
         if not source.is_file():
             raise SystemExit(f"[package] closure asset is missing on disk: {source}")
+        asset_format = entry["format"]
+        if str(entry.get("kind", "")).lower() == "texture":
+            product = _derived_product(entry["uuid"], entry.get("sourcePath"))
+            if product is None:
+                raise SystemExit(f"[package] texture '{entry['uuid']}' has no current Derived generation; "
+                                 f"run ./ya asset import --all")
+            asset_format, product_source = product
+            # image-v1 ships the source bytes; a future decoder product may name
+            # a generation-local file. Both are copied to their content address.
+            source = product_source if product_source.is_file() else source
         digest = hashlib.sha256(source.read_bytes()).hexdigest()
         suffix = _package_asset_suffix(source)
         relative = f"Assets/{digest[:2]}/{digest}{suffix}"
@@ -737,7 +823,7 @@ def _write_asset_manifest(package_root: Path, graph: dict) -> dict:
             raise SystemExit(f"[package] duplicate asset UUID in closure: {uuid}")
         manifest["assets"][uuid] = {
             "kind": entry["kind"],
-            "format": entry["format"],
+            "format": asset_format,
             "file": relative,
             "entry": 0,
             "path": entry["canonicalSpelling"],
@@ -1369,7 +1455,7 @@ def _validate_package_manifest(package_root: Path) -> dict | None:
             raise SystemExit(f"[package] Assets/manifest.json has invalid UUID key: {uuid!r}")
         if not isinstance(entry, dict) or not isinstance(entry.get("file"), str):
             raise SystemExit(f"[package] Assets/manifest.json asset {uuid} has no file")
-        if entry.get("format") not in {"source-v1", "native-v1"}:
+        if entry.get("format") not in {"source-v1", "native-v1", "image-v1"}:
             raise SystemExit(f"[package] Assets/manifest.json asset {uuid} has invalid format")
         if not isinstance(entry.get("path"), str) or "://" not in entry["path"]:
             raise SystemExit(f"[package] Assets/manifest.json asset {uuid} has no canonical path")
@@ -1733,6 +1819,7 @@ def create_package(project: ProjectDescriptor, include_editor: bool, output: Pat
     if graph is None:
         graph = _dependency_graph(project)
     _validate_closure_policy(closure)
+    _ensure_derived_for_package(project, graph)
 
     # Checked before the output directory is touched: a package that is created and then found to lack its code is
     # the "looks packaged, opens blank" failure, and it must not be reachable even as an intermediate state.

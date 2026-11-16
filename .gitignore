@@ -51,3 +51,6 @@ setup-env.fish
 
 .zcode
 .zcodeignore
+
+# Import cache: content is authoritative, Derived/ is reproducible
+/Derived/

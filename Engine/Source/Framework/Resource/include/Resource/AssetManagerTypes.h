@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "Core/Common/AssetId.h"
 #include "RHI/Core/Texture.h"
 #include "Resource/Model.h"
 
@@ -182,6 +183,11 @@ struct AssetTextureLoadRequest
     AssetTextureReadyCallback onReady;
     AssetTextureColorSpace    colorSpace = AssetTextureColorSpace::SRGB;
     std::optional<FName>      textureSemantic;
+    // Identity-based loads carry the asset UUID plus the effective import
+    // settings digest; both participate in the GPU texture request key so two
+    // settings/color-space variants never share one decoded slot.
+    AssetId                   assetId{};
+    std::string               effectiveSettingsHash;
 };
 
 struct AssetTextureBatchLoadRequest

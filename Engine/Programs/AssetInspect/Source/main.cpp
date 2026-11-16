@@ -6,12 +6,14 @@
 // into an exit code a script can gate on.
 
 #include "App/Module/ProjectDescriptor.h"
+#include "Core/Reflection/DeferredInitializer.h"
 #include "Resource/Core/Tooling/AssetOperations.h"
 
 #include <cxxopts.hpp>
 
 #include <algorithm>
 #include <cstdio>
+#include <filesystem>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -155,10 +157,47 @@ int reportWrite(const ya::FAssetWriteReport& report, const char* command)
 }
 
 
+int reportImport(const ya::FAssetImportReport& report)
+{
+    if (!report.contentRoot.empty()) {
+        std::printf("import %s\n", report.contentRoot.c_str());
+    }
+    for (const ya::FAssetFinding& finding : report.findings) {
+        printFinding(finding);
+    }
+    std::printf("summary: imported %zu, up-to-date %zu, skipped %zu, failed %zu\n",
+                report.imported, report.upToDate, report.skipped, report.failed);
+    return report.failed == 0 ? 0 : 1;
+}
+
+std::vector<std::string> discoverExampleProjects()
+{
+    namespace fs = std::filesystem;
+    std::vector<std::string> projects;
+    std::error_code ec;
+    const fs::path root = fs::current_path() / "Example";
+    for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec)) {
+        if (!it->is_directory()) {
+            continue;
+        }
+        for (fs::directory_iterator inner(it->path(), ec), innerEnd; !ec && inner != innerEnd; inner.increment(ec)) {
+            if (inner->is_regular_file() && inner->path().extension() == ".yaproject") {
+                projects.push_back(inner->path().string());
+            }
+        }
+    }
+    std::sort(projects.begin(), projects.end());
+    return projects;
+}
+
 } // namespace
 
 int main(int argc, char** argv)
 {
+    // The CLI links the engine but does not run AppKernel, so the reflected
+    // AssetRef descriptors are still queued. Execute them before discovery or
+    // ensureSidecarFor cannot map a suffix to its type.
+    ya::reflection::DeferredInitializerQueue::instance().executeAll();
     cxxopts::Options options("ya asset", "Inspect and check project assets.");
     options.add_options()("content-root",
                           "Content root that declared spellings resolve against",
@@ -166,11 +205,13 @@ int main(int argc, char** argv)
         ("project", "Project descriptor whose contentDir names the root", cxxopts::value<std::string>())
         ("engine-root", "Engine directory engine assets resolve through", cxxopts::value<std::string>())
         ("apply", "mv: write the move instead of printing the plan")
-        ("force", "rm: remove even when referencers exist")
-        ("command", "where | check | mv | rm", cxxopts::value<std::string>())
+        ("force", "rm/import: force even when the result is current")
+        ("all", "import: import every registered importable source under the root")
+        ("derived-root", "Derived cache root (defaults to ./Derived)", cxxopts::value<std::string>())
+        ("command", "where | check | mv | rm | import", cxxopts::value<std::string>())
         ("args", "subcommand arguments", cxxopts::value<std::vector<std::string>>())("h,help", "print this help");
     options.parse_positional({"command", "args"});
-    options.positional_help("<where|check|mv|rm> [arguments]");
+    options.positional_help("<where|check|mv|rm|import> [arguments]");
 
     cxxopts::ParseResult parsed;
     try {
@@ -186,6 +227,10 @@ int main(int argc, char** argv)
         return parsed.count("help") != 0 ? 0 : 2;
     }
 
+    const std::string command = parsed["command"].as<std::string>();
+    const std::vector<std::string> operands =
+        parsed.count("args") != 0 ? parsed["args"].as<std::vector<std::string>>() : std::vector<std::string>{};
+
     ya::AssetOperations::FOptions operationOptions;
     if (parsed.count("project") != 0) {
         const ya::FProjectDescriptor descriptor =
@@ -198,21 +243,69 @@ int main(int argc, char** argv)
         operationOptions.contentRoot = parsed["content-root"].as<std::string>();
         operationOptions.projectRoot = operationOptions.contentRoot;
     }
+    if (parsed.count("engine-root") != 0) {
+        operationOptions.engineRoot = parsed["engine-root"].as<std::string>();
+    }
+    if (parsed.count("derived-root") != 0) {
+        operationOptions.derivedRoot = parsed["derived-root"].as<std::string>();
+    }
+
+    if (command == "import" && parsed.count("all") != 0 && operationOptions.contentRoot.empty()) {
+        ya::FAssetImportReport total;
+        for (const std::string& project : discoverExampleProjects()) {
+            ya::AssetOperations::FOptions options = operationOptions;
+            const ya::FProjectDescriptor descriptor = ya::FProjectDescriptor::load(project);
+            options.contentRoot = descriptor.contentDir.string();
+            options.projectRoot = descriptor.sourcePath.parent_path().string();
+            options.projectFile = descriptor.sourcePath.string();
+            ya::AssetOperations operations(std::move(options));
+            const ya::FAssetImportReport report = operations.importAll(parsed.count("force") != 0);
+            total.assetCount += report.assetCount;
+            total.imported += report.imported;
+            total.upToDate += report.upToDate;
+            total.skipped += report.skipped;
+            total.failed += report.failed;
+            total.findings.insert(total.findings.end(), report.findings.begin(), report.findings.end());
+        }
+        if (!operationOptions.engineRoot.empty()) {
+            const std::filesystem::path engineContent =
+                std::filesystem::path(operationOptions.engineRoot) / "Content";
+            std::error_code ec;
+            if (std::filesystem::is_directory(engineContent, ec) && !ec) {
+                ya::AssetOperations::FOptions options = operationOptions;
+                options.contentRoot = engineContent.lexically_normal().string();
+                options.projectRoot = std::filesystem::path(operationOptions.engineRoot).lexically_normal().string();
+                options.projectFile.clear();
+                ya::AssetOperations operations(std::move(options));
+                const ya::FAssetImportReport report = operations.importAll(parsed.count("force") != 0);
+                total.assetCount += report.assetCount;
+                total.imported += report.imported;
+                total.upToDate += report.upToDate;
+                total.skipped += report.skipped;
+                total.failed += report.failed;
+                total.findings.insert(total.findings.end(), report.findings.begin(), report.findings.end());
+            }
+        }
+        return reportImport(total);
+    }
     if (operationOptions.contentRoot.empty()) {
         std::printf("ya asset: --project or --content-root is required\n");
         return 2;
     }
-    if (parsed.count("engine-root") != 0) {
-        operationOptions.engineRoot = parsed["engine-root"].as<std::string>();
-    }
     ya::AssetOperations operations(std::move(operationOptions));
-
-    const std::string command = parsed["command"].as<std::string>();
-    const std::vector<std::string> operands =
-        parsed.count("args") != 0 ? parsed["args"].as<std::vector<std::string>>() : std::vector<std::string>{};
 
     if (command == "check") {
         return reportCheck(operations.check());
+    }
+    if (command == "import") {
+        if (parsed.count("all") != 0) {
+            return reportImport(operations.importAll(parsed.count("force") != 0));
+        }
+        if (operands.size() != 1) {
+            std::printf("usage: ya asset import <spelling> | --all [--force]\n");
+            return 2;
+        }
+        return reportImport(operations.importAsset(operands[0], parsed.count("force") != 0));
     }
     if (command == "where") {
         if (operands.size() != 1) {

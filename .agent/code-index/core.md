@@ -9,6 +9,7 @@
 | 反射字段 JSON 编解码 | [ReflectionSerializer.h](../../Engine/Source/Framework/Core/include/Core/Reflection/ReflectionSerializer.h) | [ReflectionSerializer.cpp](../../Engine/Source/Framework/Core/Reflection/ReflectionSerializer.cpp) |
 | 反射值复制 | [ReflectionCopier.h](../../Engine/Source/Framework/Core/include/Core/Reflection/ReflectionCopier.h) | [ReflectionCopier.cpp](../../Engine/Source/Framework/Core/Reflection/ReflectionCopier.cpp) |
 | Core 原子文件读写：临时文件+回读校验+rename 发布 | [File.h](../../Engine/Source/Framework/Core/include/Core/Os/File.h) | [File.cpp](../../Engine/Source/Framework/Core/Os/File.cpp) |
+| Core SHA-256：字节与文件摘要、sha256:<hex> 拼写、64 位小写校验 | [Sha256.h](../../Engine/Source/Framework/Core/include/Core/Common/Sha256.h) | [Sha256.cpp](../../Engine/Source/Framework/Core/Common/Sha256.cpp) |
 | 128 位资产身份（RFC 4122 v4）：生成、严格解析、格式化、比较、hash | [AssetId.h](../../Engine/Source/Framework/Core/include/Core/Common/AssetId.h) | [AssetId.cpp](../../Engine/Source/Framework/Core/Common/AssetId.cpp) |
 | 挂载表与路径拼写：`<mount>://rel` 三态解析、规范拼写（最深根，同长按 order）、物理路径反拼写、项目三挂载注册；打包模式拒绝包外路径并记录 | [VirtualFileSystem.h](../../Engine/Source/Framework/Core/include/Core/System/VirtualFileSystem.h) | [VirtualFileSystem.cpp](../../Engine/Source/Framework/Core/System/VirtualFileSystem.cpp) |
 | 启动挂载根：打包运行时以可执行文件目录为包根（macOS/Linux/Windows），开发态沿用 cwd | [AppBootstrap.cpp](../../Engine/Source/Framework/GUI/Host/Bootstrap/AppBootstrap.cpp) | 同左 |

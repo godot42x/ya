@@ -66,6 +66,15 @@ void AppBootstrap::initializeProcessCore()
     ::ya::reflection::DeferredInitializerQueue::instance().executeAll();
 }
 
+bool AppBootstrap::isPackagedRuntimeRoot(const std::filesystem::path& executableDir)
+{
+    if (executableDir.empty()) {
+        return false;
+    }
+    std::error_code ec;
+    return std::filesystem::is_regular_file(executableDir / "Assets" / "manifest.json", ec) && !ec;
+}
+
 void AppBootstrap::initializeVirtualFileSystem()
 {
     if (VirtualFileSystem::get() != nullptr) {
@@ -84,11 +93,16 @@ void AppBootstrap::initializeVirtualFileSystem()
     bool                        packaged      = false;
     if (!executableDir.empty()) {
         std::error_code ec;
-        packaged = std::filesystem::is_regular_file(executableDir / "Assets" / "manifest.json", ec) ||
-                   std::filesystem::is_directory(executableDir / "Engine", ec);
+        // The manifest is the only authority for packaged mode. An Engine tree
+        // next to a development build is merely a fallback mount root; it must
+        // not enable the package guard and lock the checkout out of its own files.
+        packaged = AppBootstrap::isPackagedRuntimeRoot(executableDir);
+        const bool engineTree = std::filesystem::is_directory(executableDir / "Engine", ec) && !ec;
         if (packaged) {
             workingRoot = executableDir;
             vfs->setPackageRoot(workingRoot);
+        } else if (engineTree) {
+            workingRoot = executableDir;
         }
     }
 

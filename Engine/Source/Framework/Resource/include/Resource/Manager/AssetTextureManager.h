@@ -82,6 +82,8 @@ class AssetTextureManager
 
   private:
     static std::string requestKey(const std::string& normalizedPath, AssetManager::ETextureColorSpace colorSpace);
+    static std::string requestKey(const std::string& normalizedPath, AssetManager::ETextureColorSpace colorSpace,
+                                  const AssetId& assetId, const std::string& effectiveSettingsHash);
 
     // Submit an async decode for an existing entry; the completion fills its slot.
     void submitTextureLoad(const std::string& key, const std::string& filepath, AssetManager::ETextureColorSpace colorSpace);

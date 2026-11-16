@@ -120,7 +120,9 @@ if get_config("ya_profile") ~= "gui" then
         set_kind("binary")
         set_group("test")
         ya_test_sources("Support", "ResourceCore")
-        add_deps("ya-resource-core", "ya-foundation-core")
+        -- AssetRegistryTest exercises the real engine resolver, which lives in
+        -- the runtime target; without it the test asserts a null resolver.
+        add_deps("ya-resource-core", "ya-foundation-core", "ya-resource-runtime")
         add_packages("gtest")
     end
 

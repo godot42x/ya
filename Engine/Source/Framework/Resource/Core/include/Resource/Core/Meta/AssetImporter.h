@@ -1,0 +1,72 @@
+#pragma once
+
+#include "Core/Api.h"
+#include "Resource/Core/Meta/AssetRegistry.h"
+#include "Resource/Core/Meta/DerivedCache.h"
+
+#include <nlohmann/json.hpp>
+
+#include <cstdint>
+#include <filesystem>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace ya
+{
+
+struct AssetRecord;
+
+/// Work area handed to an importer. The importer records every input it read,
+/// registers products, and may write generation-local files into stagingDir.
+struct FAssetImportContext
+{
+    const AssetRecord&   asset;
+    std::filesystem::path stagingDir;
+    std::string           sourceSpelling;
+    nlohmann::json        settings;
+    nlohmann::json        externalUris = nlohmann::json::object();
+    std::vector<FDerivedInput> inputs;
+    std::map<std::string, FDerivedProduct> products;
+
+    FAssetImportContext(const AssetRecord& record, std::filesystem::path staging, std::string spelling)
+        : asset(record)
+        , stagingDir(std::move(staging))
+        , sourceSpelling(std::move(spelling))
+        , settings(record.meta.settings)
+    {
+    }
+
+    bool addInput(const std::filesystem::path& file, std::string spelling, std::string& error);
+    bool addProduct(const AssetId& productUuid, FDerivedProduct product, std::string& error);
+    [[nodiscard]] std::filesystem::path productPath(std::string_view relative) const;
+    bool writeProduct(std::string_view relative, std::string_view bytes, std::string& error) const;
+};
+
+class YA_RESOURCE_CORE_API IAssetImporter
+{
+  public:
+    virtual ~IAssetImporter() = default;
+
+    [[nodiscard]] virtual std::string_view typeName() const = 0;
+    [[nodiscard]] virtual uint32_t         version() const  = 0;
+    virtual bool import(FAssetImportContext& context, std::string& error) const = 0;
+};
+
+class YA_RESOURCE_CORE_API AssetImporterRegistry
+{
+  public:
+    static AssetImporterRegistry& get();
+
+    void registerImporter(std::unique_ptr<IAssetImporter> importer);
+    [[nodiscard]] const IAssetImporter* find(std::string_view type) const;
+
+  private:
+    mutable std::mutex                            _mutex;
+    std::vector<std::unique_ptr<IAssetImporter>> _importers;
+};
+
+} // namespace ya
