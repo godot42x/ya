@@ -88,17 +88,6 @@ MaterialType* createSharedMaterialForModel(const std::string& label)
     return MaterialFactory::get()->createMaterial<MaterialType>(label);
 }
 
-template <typename MaterialComponentType>
-void assignCustomMaterialPath(MaterialComponentType& matComp, const ModelComponent& modelComp)
-{
-    if (modelComp.usesCustomMaterial()) {
-        matComp._materialPath = modelComp._customMaterialPath;
-    }
-    else {
-        matComp._materialPath.clear();
-    }
-}
-
 /**
  * Collect the topmost managed child entities under `node`.
  *
@@ -132,8 +121,6 @@ void configurePhongMaterial(PhongMaterialComponent& matComp,
                             uint32_t                meshIndex,
                             ModelComponent&         modelComp)
 {
-    assignCustomMaterialPath(matComp, modelComp);
-
     if (!modelComp._useEmbeddedMaterials) {
         return;
     }
@@ -159,8 +146,6 @@ void configurePBRMaterial(PBRMaterialComponent& matComp,
                           uint32_t              meshIndex,
                           ModelComponent&       modelComp)
 {
-    assignCustomMaterialPath(matComp, modelComp);
-
     if (!modelComp._useEmbeddedMaterials) {
         return;
     }
@@ -186,8 +171,6 @@ void configureUnlitMaterial(UnlitMaterialComponent& matComp,
                             uint32_t                meshIndex,
                             ModelComponent&         modelComp)
 {
-    assignCustomMaterialPath(matComp, modelComp);
-
     if (!modelComp._useEmbeddedMaterials) {
         return;
     }

@@ -1,6 +1,6 @@
 {
   "line": "asset-material-pipeline",
-  "updated": "2026-11-16",
+  "updated": "2026-11-17",
   "stages": [
     {
       "id": "P1",
@@ -40,7 +40,7 @@
     {
       "id": "P4",
       "capability": "材质资产与 MeshRenderer",
-      "status": "planned"
+      "status": "verified"
     },
     {
       "id": "P5",

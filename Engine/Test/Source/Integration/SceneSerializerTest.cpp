@@ -117,7 +117,7 @@ TEST(SceneSerializerTest, SkyboxCubemapPathsRoundtrip)
 // Clang not) and ensures parent-class fields are preserved on all platforms.
 // ============================================================================
 
-TEST(SceneSerializerTest, MaterialComponentBaseClassSerializedWithBaseBlock)
+TEST(SceneSerializerTest, MaterialComponentParamsRoundTripWithoutBaseBlock)
 {
     ensureReflectionReady();
 
@@ -133,8 +133,9 @@ TEST(SceneSerializerTest, MaterialComponentBaseClassSerializedWithBaseBlock)
     auto* pbr = entity->addComponent<PBRMaterialComponent>();
     ASSERT_NE(pbr, nullptr);
 
-    // Set a distinct material path so we can verify round-trip
-    pbr->_materialPath = "Content/Materials/test_pbr.mat";
+    pbr->_params.albedo    = {0.2f, 0.4f, 0.6f};
+    pbr->_params.metallic  = 0.7f;
+    pbr->_params.roughness = 0.3f;
 
     // Serialize – SceneSerializer::serialize() calls executeAll() which
     // flushes the deferred registration for MaterialComponent<PBRMaterial>.
@@ -149,29 +150,13 @@ TEST(SceneSerializerTest, MaterialComponentBaseClassSerializedWithBaseBlock)
 
     const auto& compJson = entityJson["components"]["PBRMaterialComponent"];
 
-    // The JSON must contain a __base__ block for MaterialComponent<PBRMaterial>
-    ASSERT_TRUE(compJson.contains("__base__"));
-    ASSERT_TRUE(compJson["__base__"].is_object());
-
-    const auto& baseBlock = compJson["__base__"];
-    ASSERT_EQ(baseBlock.size(), 1);
-
-    const std::string baseKey = baseBlock.begin().key();
-
-    // Key must use the canonical type name (no struct/class prefix)
-    EXPECT_EQ(baseKey.find("struct "), std::string::npos);
-    EXPECT_EQ(baseKey.find("class "), std::string::npos);
-
-    // Key must identify as MaterialComponent<...PBRMaterial>
-    EXPECT_NE(baseKey.find("MaterialComponent"), std::string::npos);
-    EXPECT_NE(baseKey.find("PBRMaterial"), std::string::npos);
-
-    // The parent-class field _materialPath must be inside the __base__ block
-    ASSERT_TRUE(baseBlock[baseKey].is_object());
-    EXPECT_EQ(baseBlock[baseKey]["_materialPath"], "Content/Materials/test_pbr.mat");
+    // MaterialComponent no longer owns a path: a material is either an inline
+    // slot or a reusable document on MeshRendererComponent. The base class has
+    // no fields left, so no __base__ block is emitted.
+    EXPECT_FALSE(compJson.contains("__base__"));
 
     // -----------------------------------------------------------------------
-    // Round-trip: deserialize and verify _materialPath survives
+    // Round-trip: deserialize and verify params survive
     // -----------------------------------------------------------------------
     Scene loadedScene("LoadedMaterialScene");
     SceneSerializer loadedSerializer(&loadedScene);
@@ -183,9 +168,7 @@ TEST(SceneSerializerTest, MaterialComponentBaseClassSerializedWithBaseBlock)
 
     auto* loadedPbr = loadedEntity->getComponent<PBRMaterialComponent>();
     ASSERT_NE(loadedPbr, nullptr);
-    EXPECT_EQ(loadedPbr->_materialPath, "Content/Materials/test_pbr.mat");
 
-    // Other fields should survive too
     EXPECT_EQ(loadedPbr->_params.albedo, pbr->_params.albedo);
     EXPECT_EQ(loadedPbr->_params.metallic, pbr->_params.metallic);
     EXPECT_EQ(loadedPbr->_params.roughness, pbr->_params.roughness);

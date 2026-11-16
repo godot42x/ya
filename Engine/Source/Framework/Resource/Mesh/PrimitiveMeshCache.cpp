@@ -37,6 +37,24 @@ Mesh *PrimitiveMeshCache::getMesh(EPrimitiveGeometry type)
     return meshPtr;
 }
 
+std::shared_ptr<Mesh> PrimitiveMeshCache::getMeshShared(EPrimitiveGeometry type)
+{
+    if (type == EPrimitiveGeometry::None) {
+        return nullptr;
+    }
+    std::lock_guard<std::mutex> lock(_mutex);
+    auto it = _cache.find(type);
+    if (it != _cache.end()) {
+        return it->second;
+    }
+    auto mesh = createMesh(type);
+    if (!mesh) {
+        return nullptr;
+    }
+    _cache[type] = mesh;
+    return mesh;
+}
+
 void PrimitiveMeshCache::clearCache()
 {
     std::lock_guard<std::mutex> lock(_mutex);

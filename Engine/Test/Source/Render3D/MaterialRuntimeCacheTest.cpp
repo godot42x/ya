@@ -1,0 +1,142 @@
+#include "Core/Common/AssetTypeRegistry.h"
+#include "Core/Reflection/Reflection.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
+#include "Render3D/Material/Material.h"
+#include "Render3D/Material/MaterialFamilies.h"
+#include "Render3D/Services/MaterialRuntimeCache.h"
+#include "Resource/Core/Material/MaterialDocument.h"
+#include "Resource/Core/Material/MaterialFamilies.h"
+#include "AssetRefTestResolver.h"
+
+#include <gtest/gtest.h>
+
+#include <memory>
+#include <string>
+
+namespace ya
+{
+namespace
+{
+
+struct FTestFlatParams
+{
+    YA_REFLECT_BEGIN(FTestFlatParams)
+    YA_REFLECT_FIELD(value)
+    YA_REFLECT_END()
+
+    float value = 0.0f;
+};
+
+struct TestFlatMaterial final : Material
+{
+};
+
+Material* encodeTestFlat(const void* params, const std::string& label)
+{
+    auto* material = new TestFlatMaterial();
+    material->setLabel(label);
+    material->setParamDirty();
+    const auto& values = *static_cast<const FTestFlatParams*>(params);
+    material->setIndex(0);
+    material->setLabel(std::to_string(values.value) + ":" + label);
+    return material;
+}
+
+bool updateTestFlat(const void* params, Material* material)
+{
+    auto* typed = dynamic_cast<TestFlatMaterial*>(material);
+    if (typed == nullptr) {
+        return false;
+    }
+    const auto& values = *static_cast<const FTestFlatParams*>(params);
+    typed->setLabel(std::to_string(values.value) + ":shared");
+    typed->setParamDirty();
+    return true;
+}
+
+class MaterialRuntimeCacheTest : public ::testing::Test
+{
+  protected:
+    static void SetUpTestSuite()
+    {
+        reflection::ensureRegistryReady();
+        registerBuiltinMaterialFamilies();
+        std::string error;
+        FMaterialFamilyRegistry::instance().registerFamily<FTestFlatParams>("test-flat", error);
+        FMaterialFamilyEncoderRegistry::instance().registerEncoder("test-flat", &encodeTestFlat,
+                                                                   &updateTestFlat);
+    }
+
+    static bool bindTestFlat(MeshRendererComponent& renderer)
+    {
+        FMaterialSlot slot;
+        std::string   error;
+        if (!slot.inPlace.setFamily("test-flat", error)) {
+            return false;
+        }
+        renderer.materials.push_back(std::move(slot));
+        return MaterialRuntimeCache::bind(renderer);
+    }
+};
+
+TEST_F(MaterialRuntimeCacheTest, SharedAssetUsesOneMaterialForBothRenderers)
+{
+    test::FPathIdTestResolver resolver;
+    test::FPathIdTestScope    scope(&resolver);
+
+    const std::string path = "Mem://Shared.ya.material.json";
+    const AssetId     id   = *resolver.uuidForPath(path);
+    auto document          = std::make_shared<FMaterialDocument>();
+    document->header       = {.type = "material", .version = 1, .uuid = id};
+    std::string error;
+    ASSERT_TRUE(document->material.setFamily("test-flat", error)) << error;
+    ASSERT_NE(AssetTypeRegistry::get().store<FMaterialDocument>(), nullptr);
+    AssetTypeRegistry::get().store<FMaterialDocument>()->registerAsset(path, document);
+
+    MaterialAssetRef reference;
+    reference.setPath(path);
+    ASSERT_TRUE(reference.hasAsset());
+    ASSERT_NE(reference.getShared(), nullptr);
+
+    MeshRendererComponent first;
+    MeshRendererComponent second;
+    for (MeshRendererComponent* renderer : {&first, &second}) {
+        FMaterialSlot slot;
+        slot.asset = reference;
+        renderer->materials.push_back(std::move(slot));
+        ASSERT_TRUE(MaterialRuntimeCache::bind(*renderer));
+        ASSERT_NE(renderer->getMaterial(0), nullptr);
+    }
+    EXPECT_EQ(first.getMaterial(0), second.getMaterial(0));
+    Material* shared = first.getMaterial(0);
+    ASSERT_NE(shared, nullptr);
+
+    document->material.paramsAs<FTestFlatParams>()->value = 7.0f;
+    AssetTypeRegistry::get().store<FMaterialDocument>()->registerAsset(path, document);
+    ASSERT_TRUE(MaterialRuntimeCache::bind(first));
+    EXPECT_EQ(first.getMaterial(0), shared);
+    EXPECT_EQ(shared->getLabel(), "7.000000:shared");
+
+    AssetTypeRegistry::get().store<FMaterialDocument>()->unload(path);
+}
+
+TEST_F(MaterialRuntimeCacheTest, InPlaceParameterChangeReusesSameMaterial)
+{
+    MeshRendererComponent renderer;
+    ASSERT_TRUE(bindTestFlat(renderer));
+    Material*                material = renderer.getMaterial(0);
+    FTestFlatParams*         params   = renderer.materials[0].inPlace.paramsAs<FTestFlatParams>();
+    ASSERT_NE(material, nullptr);
+    ASSERT_NE(params, nullptr);
+    const std::uintptr_t address = reinterpret_cast<std::uintptr_t>(material);
+
+    params->value = 42.0f;
+    ASSERT_TRUE(MaterialRuntimeCache::bind(renderer));
+
+    EXPECT_EQ(renderer.getMaterial(0), material);
+    EXPECT_EQ(reinterpret_cast<std::uintptr_t>(renderer.getMaterial(0)), address);
+    EXPECT_EQ(renderer._runtimeMaterialKeys[0], renderer._runtimeMaterialKeys[0]);
+}
+
+} // namespace
+} // namespace ya

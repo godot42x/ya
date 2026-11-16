@@ -29,6 +29,13 @@ namespace
 
 struct EngineAssetRefResolver final : IAssetRefResolver
 {
+  private:
+    mutable std::mutex               _mutex;
+    mutable bool                     _scanned = false;
+    mutable std::vector<std::string> _scannedRoots;
+    mutable AssetRegistry            _registry;
+
+  public:
     AssetSlotHandle acquire(type_index_t refType, const AssetId& id) const override
     {
         const auto path = pathForUuid(id);
@@ -76,6 +83,13 @@ struct EngineAssetRefResolver final : IAssetRefResolver
             }
         }
         return _registry.uuidForPath(canonical);
+    }
+
+    void refresh() const override
+    {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _scanned = false;
+        _scannedRoots.clear();
     }
 
   private:
@@ -152,11 +166,6 @@ struct EngineAssetRefResolver final : IAssetRefResolver
         _scannedRoots = std::move(roots);
         _scanned      = true;
     }
-
-    mutable std::mutex              _mutex;
-    mutable bool                    _scanned = false;
-    mutable std::vector<std::string> _scannedRoots;
-    mutable AssetRegistry           _registry;
 };
 
 struct ResolverRegistrar

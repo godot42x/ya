@@ -164,7 +164,7 @@ void registerJsonFacet(nlohmann::json (*serialize)(const void*), void (*deserial
 }
 
 template <class T>
-void registerAssetReferenceFacet(void (*walk)(const nlohmann::json&, const std::string&, AssetReferenceWalkResult&))
+void registerAssetReferenceFacet(AssetReferenceWalkFn walk)
 {
     refl::TypeRegistry::instance().setFacet<FAssetReferenceFacet>(
         refl::type_index_v<T>, FAssetReferenceFacet{.walk = walk});

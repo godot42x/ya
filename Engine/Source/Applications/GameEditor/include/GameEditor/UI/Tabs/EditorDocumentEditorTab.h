@@ -41,8 +41,12 @@ class EditorDocumentToolTab : public UICompoundWidget
     EEditorDocumentToolRole _role = EEditorDocumentToolRole::Preview;
     EditorRootSession*      _ownerRoot = nullptr;
     EditorDocumentRegistry* _documents = nullptr;
+    EditorLayer*            _layer = nullptr;
     std::string             _documentKey;
     std::shared_ptr<struct UIText> _body;
+    std::shared_ptr<struct FMaterialEditorState> _materialState;
+    std::shared_ptr<class EditorMaterialParamsEditor> _materialEditor;
+    std::string             _materialPath;
 
     /// Minimal source preview (script documents): the file's text, read-only
     /// and scrollable. Null for roles/kinds that have no source to show.
@@ -56,6 +60,8 @@ class EditorDocumentToolTab : public UICompoundWidget
 
     void refresh();
     void refreshSource(EditorDocumentSession& open);
+    void ensureMaterialEditor(EditorDocumentSession& open);
+    void persistMaterialEdits(EditorDocumentSession& open);
     [[nodiscard]] EditorDocumentSession* session() const;
 };
 

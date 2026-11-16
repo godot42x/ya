@@ -25,8 +25,10 @@
 #include "ECS/Component/Material/PhongMaterialComponent.h"
 #include "ECS/Component/Material/SimpleMaterialComponent.h"
 #include "ECS/Component/Material/UnlitMaterialComponent.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "ECS/Component/Mesh/SkinnedMeshComponent.h"
 #include "ECS/Component/Mesh/StaticMeshComponent.h"
+#include "Render3D/Services/MaterialRuntimeCache.h"
 #include "ECS/Systems/Components/PointLightComponent.h"
 #include "ECS/Systems/SkeletonAnimatorComponent.h"
 #include "ECS/Systems/Components/TerrainComponent.h"
@@ -722,6 +724,62 @@ void RenderFrameExtractor::extractDrawItems(DrawItemExtractionContext& ctx)
 
     emitFallback.template operator()<StaticMeshComponent>(staticBuckets.fallbackDrawItems);
     emitFallback.template operator()<SkinnedMeshComponent>(skinnedBuckets.fallbackDrawItems);
+
+    // P4 authoring path: one MeshRendererComponent carries the mesh identity
+    // and an inline/shared material per primitive. Legacy component pairs above
+    // remain only for not-yet-migrated content.
+    for (const auto& [e, renderer, tc] :
+         reg.view<MeshRendererComponent, TransformComponent>().each()) {
+        if (!renderer.isMeshResolved() || renderer.getMesh() == nullptr) {
+            continue;
+        }
+        if (renderer.materials.empty()) {
+            staticBuckets.fallbackDrawItems.push_back(RenderDrawItem{
+                .worldMatrix          = tc.getTransform(),
+                .mesh                 = renderer.getMesh(),
+                .material             = nullptr,
+                .materialIndex        = 0,
+                .entityId             = static_cast<uint32_t>(e),
+                .sortKey              = 0.0f,
+                .skinningPaletteIndex = registerSkinningPalette(ctx, e, renderer.getMesh()),
+            });
+            tagCompanion(staticBuckets.fallbackDrawItems.back(), e);
+            continue;
+        }
+        (void)MaterialRuntimeCache::bind(renderer);
+        for (std::size_t index = 0; index < renderer.materials.size(); ++index) {
+            Material* material = renderer.getMaterial(index);
+            if (material == nullptr || material->getIndex() < 0) {
+                continue;
+            }
+            std::vector<RenderDrawItem>* target = nullptr;
+            const std::string& family = index < renderer._runtimeMaterialFamilies.size()
+                                            ? renderer._runtimeMaterialFamilies[index]
+                                            : std::string{};
+            if (family == "pbr") {
+                target = &staticBuckets.pbrDrawItems;
+            }
+            else if (family == "phong") {
+                target = &staticBuckets.phongDrawItems;
+            }
+            else if (family == "unlit") {
+                target = &staticBuckets.unlitDrawItems;
+            }
+            if (target == nullptr) {
+                continue;
+            }
+            target->push_back(RenderDrawItem{
+                .worldMatrix          = tc.getTransform(),
+                .mesh                 = renderer.getMesh(),
+                .material             = material,
+                .materialIndex        = static_cast<uint32_t>(material->getIndex()),
+                .entityId             = static_cast<uint32_t>(e),
+                .sortKey              = 0.0f,
+                .skinningPaletteIndex = registerSkinningPalette(ctx, e, renderer.getMesh()),
+            });
+            tagCompanion(target->back(), e);
+        }
+    }
 
     // Terrain fallback: no material component
     if (terrainProcessor && ctx.scene) {

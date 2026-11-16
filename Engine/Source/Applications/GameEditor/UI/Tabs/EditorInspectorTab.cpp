@@ -2,6 +2,7 @@
 #include "GameEditor/UI/Sections/EditorAutoPropertySection.h"
 #include "GameEditor/UI/Dialogs/EditorAssetPicker.h"
 #include "GameEditor/UI/Dialogs/EditorFilePicker.h"
+#include "GameEditor/UI/Dialogs/EditorNamePrompt.h"
 #include "GameEditor/UI/Ops/EditorComponentOps.h"
 #include "GameEditor/UI/Ops/EditorHierarchyOps.h"
 #include "Render/Adapters/Companion/CompanionManager.h"
@@ -626,6 +627,18 @@ void EditorInspectorTab::rebuildProjected(WidgetTree& tree, const std::vector<En
                     .assetPicker  = makeAssetPicker(_layer),
                     .revealAsset  = makeRevealAsset(_layer),
                     .scriptPicker = makeScriptPicker(_layer),
+                    .stringPrompt = [layer = _layer](std::string title, std::string initial,
+                                                     std::function<void(std::string)> onConfirmed) {
+                        if (layer == nullptr) {
+                            return;
+                        }
+                        layer->requestName(FEditorNamePrompt{
+                            .title     = std::move(title),
+                            .label     = "Name",
+                            .initial   = std::move(initial),
+                            .onConfirm = std::move(onConfirmed),
+                        });
+                    },
                 });
             if (host.widget && attachExpander(entry.name, host.widget, entry.type, entities)) {
                 _customSections.push_back(std::move(host));

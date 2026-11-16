@@ -19,12 +19,17 @@ namespace
 {
 
 // A type with its own JSON codec owns its shape: the serializer hands the value
-// to the codec instead of writing reflected fields, so there are no fields to
-// walk. AssetRef is one of these and is classified before this point; the rest
-// (glm vectors, imported-settings slots) declare no asset references.
+// to the codec instead of writing reflected fields. A composite codec that does
+// carry references (material slots) opts back in through FAssetReferenceFacet;
+// the rest (glm vectors, imported-settings slots) declare no asset references.
 bool hasOwnJsonCodec(type_index_t type)
 {
     return refl::TypeRegistry::instance().facet<reflection::FJsonFacet>(type) != nullptr;
+}
+
+const reflection::FAssetReferenceFacet* referenceFacet(type_index_t type)
+{
+    return refl::TypeRegistry::instance().facet<reflection::FAssetReferenceFacet>(type);
 }
 
 // Enough to survive the base-class chains and composite value structs the engine
@@ -161,6 +166,10 @@ class ReferenceWalker
             reference(value, origin, type);
             return;
         }
+        if (const auto* facet = referenceFacet(type)) {
+            facet->walk(value, origin, result);
+            return;
+        }
         if (hasOwnJsonCodec(type)) {
             return;
         }
@@ -221,6 +230,10 @@ class ReferenceWalker
         }
         if (isAssetRefType(property.typeIndex)) {
             reference(value, origin, property.typeIndex);
+            return;
+        }
+        if (const auto* facet = referenceFacet(property.typeIndex)) {
+            facet->walk(value, origin, result);
             return;
         }
         if (hasOwnJsonCodec(property.typeIndex)) {

@@ -1,8 +1,11 @@
 #include "Core/Reflection/ReflectionSerializer.h"
-#include "Core/Common/AssetRef.h"
 #include "Core/Log.h"
 #include "Core/Reflection/PropertyExtensions.h"
 #include "Core/Reflection/ValueFacets.h"
+
+#include <functional>
+#include <optional>
+#include <stdexcept>
 
 namespace ya
 {
@@ -233,19 +236,51 @@ void ReflectionSerializer::deserializeComplexElement(ya::reflection::IContainerP
 {
     auto &registry     = ClassRegistry::instance();
     auto *elementClass = registry.getClass(elementTypeIndex);
-    if (!elementClass) {
-        YA_CORE_WARN("ReflectionSerializer: Container element type '{}' not found in registry", elementTypeIndex);
-        return;
-    }
-
-    if (!elementClass->canCreateInstance()) {
-        YA_CORE_WARN("ReflectionSerializer: Cannot create instance of type '{}'", elementClass->name);
-        return;
-    }
+    const refl::TypeOps *typeOps = refl::TypeRegistry::instance().find(elementTypeIndex);
 
     void *elementPtr = nullptr;
+    std::function<void(void *)> destroyElement;
+    void *rawStorage = nullptr;
     try {
-        elementPtr = elementClass->createInstance();
+        // Values with their own FJsonFacet need no Class: the facet owns the
+        // whole JSON shape. Allocate and default-construct through TypeOps so
+        // a vector element such as FMaterialSlot round-trips like it does as a
+        // standalone property.
+        if (typeOps != nullptr && typeOps->life.size != 0 && typeOps->life.defaultConstruct != nullptr &&
+            typeOps->life.destroy != nullptr) {
+            const std::align_val_t alignment{typeOps->life.align};
+            rawStorage = ::operator new(typeOps->life.size, alignment);
+            elementPtr = rawStorage;
+            typeOps->life.defaultConstruct(elementPtr);
+            destroyElement = typeOps->life.destroy;
+        }
+        else if (elementClass != nullptr && elementClass->canCreateInstance()) {
+            elementPtr     = elementClass->createInstance();
+            destroyElement = [elementClass](void *value) { elementClass->destroyInstance(value); };
+        }
+        else {
+            YA_CORE_WARN("ReflectionSerializer: Container element type '{}' not found in registry", elementTypeIndex);
+            return;
+        }
+
+        if (readJsonFacet(elementPtr, elementTypeIndex, elementJson)) {
+            accessor->addElement(containerPtr, elementPtr);
+            destroyElement(elementPtr);
+            if (rawStorage != nullptr) {
+                ::operator delete(rawStorage, std::align_val_t{typeOps->life.align});
+            }
+            return;
+        }
+
+        if (elementClass == nullptr) {
+            YA_CORE_WARN("ReflectionSerializer: Container element type '{}' has no Class or JSON facet",
+                         elementTypeIndex);
+            destroyElement(elementPtr);
+            if (rawStorage != nullptr) {
+                ::operator delete(rawStorage, std::align_val_t{typeOps->life.align});
+            }
+            return;
+        }
 
         Property elementProp;
         elementProp.typeIndex            = elementTypeIndex;
@@ -255,12 +290,18 @@ void ReflectionSerializer::deserializeComplexElement(ya::reflection::IContainerP
 
         deserializeProperty(elementProp, elementPtr, elementJson);
         accessor->addElement(containerPtr, elementPtr);
-        elementClass->destroyInstance(elementPtr);
+        destroyElement(elementPtr);
+        if (rawStorage != nullptr) {
+            ::operator delete(rawStorage, std::align_val_t{typeOps->life.align});
+        }
     }
     catch (const std::exception &e) {
         YA_CORE_WARN("ReflectionSerializer: Failed to deserialize complex element: {}", e.what());
-        if (elementPtr && elementClass->canCreateInstance()) {
-            elementClass->destroyInstance(elementPtr);
+        if (elementPtr != nullptr && destroyElement != nullptr) {
+            destroyElement(elementPtr);
+        }
+        if (rawStorage != nullptr) {
+            ::operator delete(rawStorage, std::align_val_t{typeOps->life.align});
         }
     }
 }
@@ -523,6 +564,7 @@ nlohmann::json ReflectionSerializer::serializeProperty(const void *obj, const Pr
         YA_CORE_WARN("ReflectionSerializer: Cannot get address for property '{}'", prop.name);
         return j;
     }
+
 
     // ★ NEW: Handle pointer types - dereference and serialize pointee
     if (prop.bPointer && prop.pointeeTypeIndex != 0) {
@@ -885,11 +927,6 @@ void ReflectionSerializer::deserializeProperty(const Property &prop, void *obj, 
         }
     }
 
-    // The raw _path field was just written; normalize it and bind the ref.
-    if (isAssetRefType(prop.typeIndex)) {
-        auto* ref = static_cast<AssetRefBase*>(nestedObjPtr);
-        ref->setPath(ref->getPath());
-    }
 }
 
 /**

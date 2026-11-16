@@ -41,6 +41,10 @@ class YA_RESOURCE_API PrimitiveMeshCache : public IResourceCache
      */
     Mesh *getMesh(EPrimitiveGeometry type);
 
+    /// Shared ownership for AssetSlot<Mesh> / AssetRef<Mesh>. Same cached
+    /// instance as getMesh(); never creates a second mesh.
+    std::shared_ptr<Mesh> getMeshShared(EPrimitiveGeometry type);
+
     /**
      * @brief Clear all cached meshes (implements IResourceCache)
      * Call this before shutting down the renderer

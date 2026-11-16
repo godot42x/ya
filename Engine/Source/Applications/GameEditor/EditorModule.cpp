@@ -7,6 +7,7 @@
 #include "Core/Scripting/ScriptApiRegistry.h"
 #include "ECS/Component/Material/PhongMaterialComponent.h"
 #include "Scene2D/Sprite2DComponent.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "ECS/Component/Mesh/StaticMeshComponent.h"
 #include "ECS/Entity.h"
 #include "ECS/Systems/CameraController/FreeCameraController.h"
@@ -34,6 +35,7 @@
 #include "GameEditor/UI/Shell/EditorLaunchFlow.h"
 #include "GameRuntime/App.h"
 #include "Render3D/Common/SceneViewDesc.h"
+#include "Resource/Core/Mesh/BuiltinMeshAssets.h"
 #include "GameRuntime/Automation/EditorAutomationControl.h"
 #include "GameRuntime/IRuntimeModule.h"
 #include "GUI/Compose/GuiFrameInspectorOverlay.h"
@@ -237,6 +239,28 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
             });
     }
 
+    void addMeshRendererPreset(Entity& entity, EPrimitiveGeometry geometry)
+    {
+        auto* renderer = entity.addComponent<MeshRendererComponent>();
+        if (renderer == nullptr) {
+            return;
+        }
+        for (std::size_t i = 0; i < kBuiltinMeshAssets.size(); ++i) {
+            if (kBuiltinMeshAssets[i].geometry != geometry) {
+                continue;
+            }
+            renderer->mesh.setAssetId(builtinMeshIds()[i], builtinMeshHint(geometry));
+            break;
+        }
+        FMaterialSlot slot;
+        std::string   error;
+        if (!slot.inPlace.setFamily("phong", error)) {
+            YA_CORE_WARN("3D Object preset: cannot create default Phong material: {}", error);
+            return;
+        }
+        renderer->materials.push_back(std::move(slot));
+    }
+
     void registerEditorPresets()
     {
         auto& registry = editor::NodeCreateRegistry::get();
@@ -258,15 +282,12 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         registry.registerPreset(
             "3D Object",
             "Cube",
-            "Static cube with a Phong material",
-            [](Scene& scene, const std::string& name, Node* parent) -> Node* {
+            "MeshRenderer cube with an in-place Phong material",
+            [this](Scene& scene, const std::string& name, Node* parent) -> Node* {
                 Node* node = scene.createNode3D(name, parent);
                 if (node) {
                     if (auto* node3D = dynamic_cast<Node3D*>(node)) {
-                        Entity* entity = node3D->getEntity();
-                        auto*   mc     = entity->addComponent<StaticMeshComponent>();
-                        mc->setPrimitiveGeometry(EPrimitiveGeometry::Cube);
-                        entity->addComponent<PhongMaterialComponent>();
+                        addMeshRendererPreset(*node3D->getEntity(), EPrimitiveGeometry::Cube);
                     }
                 }
                 return node;
@@ -275,15 +296,12 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         registry.registerPreset(
             "3D Object",
             "Sphere",
-            "Static sphere with a Phong material",
-            [](Scene& scene, const std::string& name, Node* parent) -> Node* {
+            "MeshRenderer sphere with an in-place Phong material",
+            [this](Scene& scene, const std::string& name, Node* parent) -> Node* {
                 Node* node = scene.createNode3D(name, parent);
                 if (node) {
                     if (auto* node3D = dynamic_cast<Node3D*>(node)) {
-                        Entity* entity = node3D->getEntity();
-                        auto*   mc     = entity->addComponent<StaticMeshComponent>();
-                        mc->setPrimitiveGeometry(EPrimitiveGeometry::Sphere);
-                        entity->addComponent<PhongMaterialComponent>();
+                        addMeshRendererPreset(*node3D->getEntity(), EPrimitiveGeometry::Sphere);
                     }
                 }
                 return node;
@@ -292,15 +310,12 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         registry.registerPreset(
             "3D Object",
             "Plane",
-            "Static quad with a Phong material",
-            [](Scene& scene, const std::string& name, Node* parent) -> Node* {
+            "MeshRenderer quad with an in-place Phong material",
+            [this](Scene& scene, const std::string& name, Node* parent) -> Node* {
                 Node* node = scene.createNode3D(name, parent);
                 if (node) {
                     if (auto* node3D = dynamic_cast<Node3D*>(node)) {
-                        Entity* entity = node3D->getEntity();
-                        auto*   mc     = entity->addComponent<StaticMeshComponent>();
-                        mc->setPrimitiveGeometry(EPrimitiveGeometry::Quad);
-                        entity->addComponent<PhongMaterialComponent>();
+                        addMeshRendererPreset(*node3D->getEntity(), EPrimitiveGeometry::Quad);
                     }
                 }
                 return node;

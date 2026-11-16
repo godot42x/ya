@@ -43,13 +43,7 @@ struct MaterialComponent : public MaterialComponentBase
 {
     using material_t = MaterialType;
     YA_REFLECT_BEGIN(MaterialComponent<MaterialType>, IComponent)
-    YA_REFLECT_FIELD(_materialPath)
     YA_REFLECT_END()
-
-    // ========================================
-    // Runtime State (Not Serialized)
-    // ========================================
-    std::string _materialPath;
 
   public:
     MaterialComponent()

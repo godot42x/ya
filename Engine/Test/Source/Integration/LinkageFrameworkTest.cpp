@@ -9,6 +9,7 @@
 #include "ECS/Component/Material/SimpleMaterialComponent.h"
 #include "ECS/Component/Material/UnlitMaterialComponent.h"
 #include "ECS/Component/Mesh/StaticMeshComponent.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "ECS/Component/RenderComponent.h"
 #include "ECS/Systems/Components/CameraComponent.h"
 #include "GameRuntime/Render/SceneCameraQuery.h"
@@ -186,6 +187,32 @@ TEST(LinkageFrameworkTest, RuleDestroyedBeforeSceneTeardownIsSafe)
 
     // Scene teardown afterwards must not dereference the destroyed rule.
     EXPECT_NO_FATAL_FAILURE(sceneManager.destroyScene(scene));
+}
+
+TEST(LinkageFrameworkTest, MeshRendererGetsRenderComponentAndRemovalDropsIt)
+{
+    SceneManager sceneManager;
+    SceneLifecycleHostScope lifecycleHost(&sceneManager);
+    FrameTaskCapture sink;
+    LinkageFramework framework;
+    framework.setSceneManager(&sceneManager);
+    framework.setFrameTaskSink(std::ref(sink));
+    framework.addRule(std::make_shared<MaterialRenderLinkageRule>(&framework));
+    framework.init();
+
+    stdptr<Scene> scene = std::make_shared<Scene>("MeshRendererLinkageScene");
+    auto*         node  = scene->createNode3D("Body");
+    Entity*       body  = node->getEntity();
+    body->addComponent<MeshRendererComponent>();
+    ASSERT_TRUE(sceneManager.activateScene(scene));
+    sink.drain();
+    EXPECT_TRUE(body->hasComponent<RenderComponent>());
+
+    body->removeComponent<MeshRendererComponent>();
+    sink.drain();
+    EXPECT_FALSE(body->hasComponent<RenderComponent>());
+
+    framework.shutdown();
 }
 
 TEST(LinkageFrameworkTest, CameraComponentGetsGeneratedBodyCompanion)

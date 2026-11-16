@@ -202,6 +202,7 @@ bool AssetRegistry::loadFromManifest(const std::string& manifestPath, const std:
             return false;
         }
     }
+    appendBuiltinMeshes();
     return true;
 }
 

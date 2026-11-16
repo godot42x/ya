@@ -130,6 +130,7 @@ class YA_RESOURCE_CORE_API AssetRegistry
     bool ingestExternalSidecar(const std::string& sidecarPath, const std::string& sourcePath,
                                const ::VirtualFileSystem& vfs);
     bool ingestDocument(const std::string& documentPath, const AssetTypeDesc& type);
+    void appendBuiltinMeshes();
     std::optional<std::string> externalMetaPathFor(const std::string& sourcePath, std::string& error) const;
 
     std::vector<AssetRecord>                _records;

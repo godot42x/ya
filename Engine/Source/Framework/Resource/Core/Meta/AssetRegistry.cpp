@@ -4,6 +4,7 @@
 #include "Core/System/Path.h"
 #include "Core/System/VirtualFileSystem.h"
 
+#include "Resource/Core/Mesh/BuiltinMeshAssets.h"
 #include "Resource/Core/Meta/AssetMeta.h"
 #include "Core/Os/File.h"
 #include "Core/Common/AssetDocumentHeader.h"
@@ -299,6 +300,36 @@ bool AssetRegistry::scanRoots(const std::vector<std::string>& roots)
     return true;
 }
 
+void AssetRegistry::appendBuiltinMeshes()
+{
+    for (const FBuiltinMeshAsset& builtin : kBuiltinMeshAssets) {
+        AssetId uuid;
+        std::string parseError;
+        if (!AssetId::parse(builtin.uuid, uuid, parseError)) {
+            addDiagnostic(EAssetDiagnosticCode::InvalidSidecar, parseError, AssetId{}, {});
+            continue;
+        }
+        if (_uuidToIndex.contains(uuid)) {
+            continue;
+        }
+        AssetRecord record;
+        record.uuid           = uuid;
+        record.type           = "Mesh";
+        record.sourcePath     = builtinMeshHint(builtin.geometry);
+        record.packagedFormat = "builtin";
+        record.hasSidecar     = false;
+        record.hasSource      = false;
+        record.meta.type      = record.type;
+        record.meta.uuid      = record.uuid;
+        record.meta.version   = 1;
+        const std::string hint = record.sourcePath;
+        _records.push_back(std::move(record));
+        const std::size_t index = _records.size() - 1;
+        _uuidToIndex.emplace(uuid, index);
+        _pathToIndex.emplace(normalizeAssetPathKey(hint), index);
+    }
+}
+
 bool AssetRegistry::scanProject(const ::VirtualFileSystem& vfs)
 {
     namespace fs = std::filesystem;
@@ -340,6 +371,7 @@ bool AssetRegistry::scanProject(const ::VirtualFileSystem& vfs)
     if (!scanRoots(roots)) {
         return false;
     }
+    appendBuiltinMeshes();
     _mountTable = &vfs;
 
     if (vfs.getMountPoint(ya::kProjectMountName) == nullptr) {

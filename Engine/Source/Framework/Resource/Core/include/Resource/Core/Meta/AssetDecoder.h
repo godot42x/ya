@@ -29,8 +29,19 @@ struct FAssetDecodeRequest
 
 using AssetDecoder = std::function<AssetSlotHandle(const FAssetDecodeRequest&)>;
 
+struct AssetDecoderEntry
+{
+    std::string  key;
+    AssetDecoder decoder;
+};
+
 class YA_RESOURCE_CORE_API AssetDecoderRegistry
 {
+  private:
+    mutable std::mutex            _mutex;
+    std::vector<AssetDecoderEntry> _formatDecoders;
+    std::vector<AssetDecoderEntry> _typeDecoders;
+
   public:
     static AssetDecoderRegistry& get();
 
@@ -42,17 +53,6 @@ class YA_RESOURCE_CORE_API AssetDecoderRegistry
 
     [[nodiscard]] AssetSlotHandle decode(const AssetRecord& record, std::string_view sourcePath,
                                          bool bPackaged, std::string& error) const;
-
-    struct Entry
-    {
-        std::string  key;
-        AssetDecoder decoder;
-    };
-
-  private:
-    mutable std::mutex _mutex;
-    std::vector<Entry> _formatDecoders;
-    std::vector<Entry> _typeDecoders;
 };
 
 } // namespace ya

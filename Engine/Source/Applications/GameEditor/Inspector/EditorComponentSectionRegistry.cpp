@@ -1,11 +1,13 @@
 #include "GameEditor/Inspector/EditorComponentSectionRegistry.h"
 
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "ECS/Entity.h"
 #include "ECS/Systems/Components/LuaScriptComponent.h"
 #include "GUI/Widgets/WidgetTree.h"
 #include "GameEditor/Animation/SpriteAnimationSetEditModel.h"
 #include "GameEditor/EditorLayer.h"
 #include "GameEditor/UI/Sections/EditorLuaScriptSection.h"
+#include "GameEditor/UI/Sections/EditorMeshRendererSection.h"
 #include "GameEditor/UI/Sections/EditorSpriteAnimationSection.h"
 #include "Scene/Core/Scene.h"
 #include "Scene2D/SpriteAnimationComponent.h"
@@ -38,6 +40,20 @@ EditorInspectorSectionHost makeLuaSection(const EditorInspectorSectionRequest& r
     }
     auto section = std::make_shared<EditorLuaScriptSection>(
         request.name, *request.layer, request.entityUuid, request.onMutated, request.scriptPicker);
+    return {
+        .widget = section,
+        .sync   = [section](WidgetTree& tree) { section->sync(tree); },
+    };
+}
+
+EditorInspectorSectionHost makeMeshRendererSection(const EditorInspectorSectionRequest& request)
+{
+    if (!request.layer) {
+        return {};
+    }
+    auto section = std::make_shared<EditorMeshRendererSection>(
+        request.name, *request.layer, request.entityUuid, request.onMutated,
+        request.assetPicker, request.revealAsset, request.stringPrompt);
     return {
         .widget = section,
         .sync   = [section](WidgetTree& tree) { section->sync(tree); },
@@ -112,6 +128,9 @@ void registerBuiltinInspectorSections()
     registry.add(type_index_v<LuaScriptComponent>,
                  EditorComponentSectionRegistry::EMultiInstance::Skip,
                  makeLuaSection);
+    registry.add(type_index_v<MeshRendererComponent>,
+                 EditorComponentSectionRegistry::EMultiInstance::Skip,
+                 makeMeshRendererSection);
     registry.add(type_index_v<SpriteAnimationComponent>,
                  EditorComponentSectionRegistry::EMultiInstance::AutoProperty,
                  makeSpriteAnimationSection);

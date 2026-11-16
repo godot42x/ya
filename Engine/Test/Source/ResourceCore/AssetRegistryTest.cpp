@@ -1,3 +1,4 @@
+#include "Resource/Core/Mesh/BuiltinMeshAssets.h"
 #include "Resource/Core/Meta/AssetRegistry.h"
 #include "Resource/Core/Meta/AssetMeta.h"
 #include "Core/Common/AssetRef.h"
@@ -282,7 +283,7 @@ TEST(AssetRegistryTest, ExternalIdentitySidecarWritesOnlyProjectMetaAndResolvesB
     AssetRegistry registry;
     registry.setMountTable(&vfs);
     ASSERT_TRUE(registry.scanProject(vfs));
-    EXPECT_EQ(registry.recordCount(), 0u);
+    EXPECT_EQ(registry.recordCount(), static_cast<std::size_t>(ya::kBuiltinMeshAssets.size()));
 
     std::string error;
     ASSERT_TRUE(registry.ensureSidecarFor(source.string(), error)) << error;
@@ -337,7 +338,7 @@ TEST(AssetRegistryTest, ExternalOverrideMergesSettingsWithoutTouchingUpstream)
     registry.setMountTable(&vfs);
     ASSERT_TRUE(registry.scanProject(vfs));
 
-    EXPECT_EQ(registry.recordCount(), 1u);
+    EXPECT_EQ(registry.recordCount(), 1u + static_cast<std::size_t>(ya::kBuiltinMeshAssets.size()));
     EXPECT_FALSE(hasCode(registry, EAssetDiagnosticCode::DuplicateUuid));
     EXPECT_FALSE(hasCode(registry, EAssetDiagnosticCode::UpstreamChanged));
     const auto* record = registry.findByUuid(upstream.uuid);
@@ -419,7 +420,7 @@ TEST(AssetRegistryTest, ExternalOverrideRejectsConflictingUuid)
     ASSERT_TRUE(registry.scanProject(vfs));
 
     EXPECT_TRUE(hasCode(registry, EAssetDiagnosticCode::ConflictingExternalUuid));
-    EXPECT_EQ(registry.recordCount(), 1u);
+    EXPECT_EQ(registry.recordCount(), 1u + static_cast<std::size_t>(ya::kBuiltinMeshAssets.size()));
     EXPECT_NE(registry.findByUuid(upstream.uuid), nullptr);
 
     fs::remove_all(project.root);

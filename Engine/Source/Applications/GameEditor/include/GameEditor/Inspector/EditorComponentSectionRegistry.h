@@ -21,6 +21,10 @@ struct WidgetTree;
 /// Opens a script file. Same shape `EditorLuaScriptSection` already takes.
 using EditorScriptPicker = std::function<void(std::string currentPath, std::function<void(std::string)> onPicked)>;
 
+/// Asks the editor shell for one name. The callback runs only on confirmation.
+using EditorStringPrompt =
+    std::function<void(std::string title, std::string initial, std::function<void(std::string)> onConfirmed)>;
+
 /// One custom inspector body plus the hooks the tab calls each frame.
 struct EditorInspectorSectionHost
 {
@@ -40,6 +44,7 @@ struct EditorInspectorSectionRequest
     EditorAssetPickerCallback   assetPicker;
     EditorRevealAssetCallback   revealAsset;
     EditorScriptPicker          scriptPicker;
+    EditorStringPrompt          stringPrompt;
 };
 
 /// Component type → custom inspector section. Unregistered types use the

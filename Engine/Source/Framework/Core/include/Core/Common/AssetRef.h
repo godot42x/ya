@@ -128,6 +128,10 @@ struct IAssetRefResolver
 
     /// Id for a path (editor pick: file path -> uuid). nullopt when unknown.
     virtual std::optional<AssetId> uuidForPath(const std::string &path) const = 0;
+
+    /// Drop any cached catalog so a just-written native document is visible to
+    /// the next path/uuid query. Default no-op for test resolvers.
+    virtual void refresh() const {}
 };
 
 YA_CORE_API const IAssetRefResolver *getAssetRefResolver();
@@ -219,30 +223,6 @@ struct YA_CORE_API ModelRef : public AssetRef<Model>
             .extensions   = {".obj", ".fbx", ".gltf", ".glb", ".dae"},
             .refType      = type_index_v<ModelRef>,
             .resourceType = type_index_v<Model>,
-        };
-    }
-};
-
-struct YA_CORE_API MeshRef : public AssetRef<Mesh>
-{
-    YA_REFLECT_BEGIN(MeshRef, AssetRefBase)
-    YA_REFLECT_END()
-    YA_REFLECT_COPIES_AS_VALUE()
-
-    MeshRef() = default;
-    explicit MeshRef(const std::string& path) : AssetRef<Mesh>(path) { rebind(); }
-
-    // Meshes are not standalone assets; there is no slot to acquire.
-    void rebind() override {}
-
-    [[nodiscard]] AssetTypeDesc assetTypeDesc() const override
-    {
-        return AssetTypeDesc{
-            .name         = "Mesh",
-            .displayName  = "Select Model",
-            .extensions   = {".obj", ".fbx", ".gltf", ".glb", ".dae"},
-            .refType      = type_index_v<MeshRef>,
-            .resourceType = type_index_v<Mesh>,
         };
     }
 };

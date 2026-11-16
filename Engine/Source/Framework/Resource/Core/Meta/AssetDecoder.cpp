@@ -11,7 +11,7 @@ namespace ya
 namespace
 {
 
-const AssetDecoder* findDecoder(const std::vector<AssetDecoderRegistry::Entry>& decoders, std::string_view key)
+const AssetDecoder* findDecoder(const std::vector<AssetDecoderEntry>& decoders, std::string_view key)
 {
     for (const auto& [existing, decoder] : decoders) {
         if (existing == key && decoder) {
@@ -66,6 +66,11 @@ AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::str
 
     const bool bHasImporter = AssetImporterRegistry::get().find(record.type) != nullptr;
     std::string format      = bPackaged ? record.packagedFormat : std::string{};
+    // Engine builtins exist in both development and packaged catalogs and have
+    // no source file or Derived generation. Their fixed format decodes in both.
+    if (record.packagedFormat == "builtin") {
+        format = record.packagedFormat;
+    }
     if (bPackaged && format.empty()) {
         error = "packaged asset '" + record.uuid.toString() + "' has no product format";
         return {};

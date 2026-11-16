@@ -1,0 +1,21 @@
+{
+ "type": "material",
+ "version": 1,
+ "uuid": "9a4e7c2d-6b1f-4d83-a5c0-2e8f7b1d4c36",
+ "family": "phong",
+ "ambient": [
+  0.175,
+  0.1375,
+  0.1
+ ],
+ "diffuse": [
+  0.7,
+  0.55,
+  0.4
+ ],
+ "specular": [
+  0.2,
+  0.2,
+  0.2
+ ]
+}

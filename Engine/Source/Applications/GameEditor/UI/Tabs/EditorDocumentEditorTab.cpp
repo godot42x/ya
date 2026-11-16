@@ -1,17 +1,30 @@
 #include "GameEditor/UI/Tabs/EditorDocumentEditorTab.h"
 
+#include "Core/Common/AssetTypeRegistry.h"
 #include "Core/Log.h"
+#include "Core/Reflection/Reflection.h"
+#include "Core/Reflection/ReflectionSerializer.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "GUI/Declarative/Build.h"
 #include "GUI/Layout/UILayout.h"
 #include "GUI/Widgets/Controls/ScrollViewport.h"
 #include "GUI/Widgets/Controls/Text.h"
+#include "GameEditor/Inspector/PropertyGraph.h"
+#include "GameEditor/EditorLayer.h"
+#include "GameEditor/UI/Dialogs/EditorAssetPicker.h"
 #include "GameEditor/UI/Dock/EditorDockWorkspace.h"
+#include "GameEditor/UI/Sections/EditorMaterialParamsEditor.h"
+#include "Resource/Core/Material/MaterialDocument.h"
 #include "GameEditor/UI/Shell/EditorRootSession.h"
 #include "GameEditor/UI/Shell/EditorTabSpawnerRegistry.h"
 
 namespace ya
 {
+
+struct FMaterialEditorState
+{
+    std::shared_ptr<FMaterialDocument> document;
+};
 
 namespace
 {
@@ -52,6 +65,13 @@ const char* roleLabel(EEditorDocumentToolRole role)
     }
 }
 
+const FMaterialDocument* resolveMaterialDocument(const AssetId& id)
+{
+    MaterialAssetRef ref;
+    ref.setAssetId(id, {});
+    return ref.get();
+}
+
 } // namespace
 
 EditorDocumentEditorTab::EditorDocumentEditorTab(EditorRootId rootId, FEditorTabSpawnContext& ctx)
@@ -70,6 +90,7 @@ EditorDocumentToolTab::EditorDocumentToolTab(EEditorDocumentKind kind,
     , _role(role)
     , _ownerRoot(ctx.ownerRoot)
     , _documents(ctx.documents)
+    , _layer(ctx.layer)
     , _documentKey(ctx.documentKey)
 {
     enableTick();
@@ -88,6 +109,54 @@ void EditorDocumentToolTab::construct()
 
     // A script's Preview is its source: readability beats chrome here, so the
     // tab is one scrollable read-only text pane (no editing yet).
+    const bool bMaterialParameters = _kind == EEditorDocumentKind::Material &&
+                                     _role == EEditorDocumentToolRole::Parameters;
+    if (bMaterialParameters) {
+        auto save = ui::button(_name + "Save", "Save Material")
+                        .setOnClick([this]() {
+                            if (EditorDocumentSession* open = session()) {
+                                persistMaterialEdits(*open);
+                            }
+                        })
+                        .share();
+        _materialEditor = std::make_shared<EditorMaterialParamsEditor>(
+            _name + "MaterialParams",
+            [this]() -> FInPlaceMaterial* {
+                return (_materialState && _materialState->document)
+                           ? &_materialState->document->material
+                           : nullptr;
+            },
+            [layer = _layer](type_index_t refType, std::string currentPath,
+                             std::function<void(std::string)> onPicked) {
+                if (layer == nullptr || !onPicked) {
+                    return;
+                }
+                if (layer->_assetPickerHandler) {
+                    layer->_assetPickerHandler(refType, std::move(currentPath), std::move(onPicked));
+                    return;
+                }
+                const std::optional<AssetTypeDesc> desc = AssetTypeRegistry::get().findByRefType(refType);
+                if (!desc) {
+                    return;
+                }
+                layer->_filePicker.openAssetPicker(desc->displayName, desc->extensions,
+                                                   currentPath, std::move(onPicked));
+            },
+            EditorRevealAssetCallback{}, [this]() {
+                EditorDocumentSession* open = session();
+                if (open == nullptr || !_materialState || !_materialState->document) {
+                    return;
+                }
+                open->markDirty();
+                if (auto* store = AssetTypeRegistry::get().store<FMaterialDocument>()) {
+                    store->registerAsset(open->id().key, _materialState->document);
+                }
+            });
+        column = std::move(column)
+                     .child(save, ui::boxSlot().preferredSize({150.0f, editor_density::kToolbarHeight}))
+                     .child(_materialEditor, ui::boxSlot().fill());
+    }
+
     _bHasSource = _kind == EEditorDocumentKind::Script && _role == EEditorDocumentToolRole::Preview;
     if (_bHasSource) {
         auto source = ui::text(_name + "Source").setStyleKey("text.small").setWrap(true).share();
@@ -151,9 +220,52 @@ void EditorDocumentToolTab::refresh()
     }
     _body->setText(text);
 
+    if (_kind == EEditorDocumentKind::Material && _role == EEditorDocumentToolRole::Parameters) {
+        ensureMaterialEditor(*open);
+    }
     if (_bHasSource) {
         refreshSource(*open);
     }
+}
+
+void EditorDocumentToolTab::ensureMaterialEditor(EditorDocumentSession& open)
+{
+    if (!_materialEditor) {
+        return;
+    }
+    if (_materialState && _materialPath == open.id().key) {
+        return;
+    }
+    MaterialAssetRef ref;
+    ref.setPath(open.id().key);
+    std::shared_ptr<FMaterialDocument> document = ref.getShared();
+    if (!document) {
+        _materialState.reset();
+        _materialPath = open.id().key;
+        if (_body) {
+            _body->setText("Cannot read material document: " + open.id().key);
+        }
+        return;
+    }
+    _materialState = std::make_shared<FMaterialEditorState>();
+    _materialState->document = std::move(document);
+    _materialPath = open.id().key;
+}
+
+void EditorDocumentToolTab::persistMaterialEdits(EditorDocumentSession& open)
+{
+    if (!_materialState || !_materialState->document) {
+        return;
+    }
+    std::string error;
+    if (!writeMaterialDocumentFile(*_materialState->document, open.id().key, &resolveMaterialDocument, error)) {
+        YA_CORE_ERROR("Material document save '{}' failed: {}", open.id().key, error);
+        return;
+    }
+    if (auto* store = AssetTypeRegistry::get().store<FMaterialDocument>()) {
+        store->registerAsset(open.id().key, _materialState->document);
+    }
+    open.clearDirty();
 }
 
 void EditorDocumentToolTab::refreshSource(EditorDocumentSession& open)

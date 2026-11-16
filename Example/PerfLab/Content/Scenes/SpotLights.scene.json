@@ -66,33 +66,36 @@
       44.0
      ]
     },
-    "StaticMeshComponent": {
-     "_mesh": {
-      "_primitiveGeometry": "Cube"
-     }
-    },
     "RenderComponent": {
      "RenderingLayer": "Opaque"
     },
-    "PhongMaterialComponent": {
-     "_params": {
-      "ambient": [
-       0.1125,
-       0.1125,
-       0.12
-      ],
-      "diffuse": [
-       0.45,
-       0.45,
-       0.48
-      ],
-      "specular": [
-       0.2,
-       0.2,
-       0.2
-      ],
-      "shininess": 32.0
-     }
+    "MeshRendererComponent": {
+     "mesh": {
+      "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1",
+      "hint": "Builtin://Mesh/Cube"
+     },
+     "materials": [
+      {
+       "inPlace": {
+        "family": "phong",
+        "ambient": [
+         0.1125,
+         0.1125,
+         0.12
+        ],
+        "diffuse": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "specular": [
+         0.2,
+         0.2,
+         0.2
+        ]
+       }
+      }
+     ]
     }
    }
   },
@@ -112,33 +115,22 @@
       0.5
      ]
     },
-    "StaticMeshComponent": {
-     "_mesh": {
-      "_primitiveGeometry": "Cube"
-     }
-    },
     "RenderComponent": {
      "RenderingLayer": "Opaque"
     },
-    "PhongMaterialComponent": {
-     "_params": {
-      "ambient": [
-       0.05,
-       0.05,
-       0.055
-      ],
-      "diffuse": [
-       0.5,
-       0.5,
-       0.52
-      ],
-      "specular": [
-       0.15,
-       0.15,
-       0.15
-      ],
-      "shininess": 24.0
-     }
+    "MeshRendererComponent": {
+     "mesh": {
+      "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1",
+      "hint": "Builtin://Mesh/Cube"
+     },
+     "materials": [
+      {
+       "asset": {
+        "uuid": "2d7f9b1c-4e6a-4f05-8c3b-6a1e9d2f7b48",
+        "hint": "ProjectContent://Materials/StageSurface.ya.material.json"
+       }
+      }
+     ]
     }
    }
   },
@@ -158,33 +150,22 @@
       30.0
      ]
     },
-    "StaticMeshComponent": {
-     "_mesh": {
-      "_primitiveGeometry": "Cube"
-     }
-    },
     "RenderComponent": {
      "RenderingLayer": "Opaque"
     },
-    "PhongMaterialComponent": {
-     "_params": {
-      "ambient": [
-       0.05,
-       0.05,
-       0.055
-      ],
-      "diffuse": [
-       0.5,
-       0.5,
-       0.52
-      ],
-      "specular": [
-       0.15,
-       0.15,
-       0.15
-      ],
-      "shininess": 24.0
-     }
+    "MeshRendererComponent": {
+     "mesh": {
+      "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1",
+      "hint": "Builtin://Mesh/Cube"
+     },
+     "materials": [
+      {
+       "asset": {
+        "uuid": "2d7f9b1c-4e6a-4f05-8c3b-6a1e9d2f7b48",
+        "hint": "ProjectContent://Materials/StageSurface.ya.material.json"
+       }
+      }
+     ]
     }
    }
   },
