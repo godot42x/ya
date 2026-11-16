@@ -7,7 +7,6 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
-#include <fstream>
 #include <functional>
 #include <sstream>
 #include <vector>
@@ -125,6 +124,16 @@ std::filesystem::path instanceDirectory()
     return dir / "ya-instances";
 }
 
+std::string instanceClaimKey(std::string_view project, std::string_view mode)
+{
+    std::string key;
+    key.reserve(project.size() + mode.size() + 2);
+    key.append(project);
+    key.push_back('|');
+    key.append(mode);
+    return key;
+}
+
 std::string instanceFileStem(std::string_view key)
 {
     std::string stem;
@@ -177,13 +186,45 @@ std::optional<FInstanceRecord> readInstanceRecord(std::string_view key)
     if (key.empty()) {
         return std::nullopt;
     }
-    std::ifstream file(resolveInstanceRecordPath(key), std::ios::binary);
-    if (!file) {
+    std::string buffer;
+    std::string error;
+    if (readFile(resolveInstanceRecordPath(key), buffer, error) != EFileReadResult::Read) {
         return std::nullopt;
     }
-    std::ostringstream buffer;
-    buffer << file.rdbuf();
-    return parseRecord(buffer.str());
+    return parseRecord(buffer);
+}
+
+std::vector<FInstanceRecord> listInstanceRecords()
+{
+    std::vector<FInstanceRecord> records;
+    std::error_code              ec;
+    const std::filesystem::path  dir = instanceDirectory();
+    if (!std::filesystem::is_directory(dir, ec)) {
+        return records;
+    }
+    for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+        if (ec) {
+            break;
+        }
+        if (!entry.is_regular_file(ec) || ec) {
+            continue;
+        }
+        const std::string name = entry.path().filename().string();
+        if (name.size() <= kRecordSuffix.size() ||
+            name.compare(name.size() - kRecordSuffix.size(), kRecordSuffix.size(), kRecordSuffix) != 0) {
+            continue;
+        }
+        std::string buffer;
+        std::string error;
+        if (readFile(entry.path(), buffer, error) != EFileReadResult::Read) {
+            continue;
+        }
+        FInstanceRecord record = parseRecord(buffer);
+        if (!record.key.empty()) {
+            records.push_back(std::move(record));
+        }
+    }
+    return records;
 }
 
 bool removeInstanceRecord(std::string_view key)

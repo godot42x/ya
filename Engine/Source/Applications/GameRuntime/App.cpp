@@ -51,11 +51,10 @@ IRuntimeModule* getRuntimeModule(IModule* module)
 /// on the same project apart.
 Os::FInstanceRecord makeInstanceRecord(const AppDesc& desc)
 {
-    const char* mode = desc.bEditor ? "editor" : "game";
+    const char*       mode    = desc.bEditor ? "editor" : "game";
+    const std::string project = desc.projectPath.value_or(desc.executablePath.value_or("ya"));
     return Os::FInstanceRecord{
-        .key         = std::format("{}|{}",
-                                   desc.projectPath.value_or(desc.executablePath.value_or("ya")),
-                                   mode),
+        .key         = Os::instanceClaimKey(project, mode),
         .project     = desc.projectPath.value_or(""),
         .mode        = mode,
         .controlPort = desc.automation.controlPort,

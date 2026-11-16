@@ -1,5 +1,8 @@
 #include "Resource/Core/Tooling/AssetOperations.h"
 
+#include "Core/Os/InstanceRegistry.h"
+#include "Core/Os/OsProcessLock.h"
+
 #include <gtest/gtest.h>
 
 #include <chrono>
@@ -168,6 +171,218 @@ TEST(AssetOperationsTest, WhereReportsForwardAndReverseEdges)
     ASSERT_TRUE(tileset.bFound);
     ASSERT_EQ(tileset.forward.size(), 1u);
     EXPECT_EQ(tileset.forward[0].label, std::string(kTextureA));
+}
+
+AssetOperations makeProjectOperations(const std::string& content, const std::string& projectFile)
+{
+    AssetOperations::FOptions options;
+    options.contentRoot = content;
+    options.projectRoot = fs::path(content).parent_path().string();
+    options.projectFile = projectFile;
+    return AssetOperations(std::move(options));
+}
+
+TEST(AssetOperationsTest, MoveDryRunListsUuidAndPathReferencersWithoutTouchingDisk)
+{
+    ScopedRoot fixture;
+    buildFixture(fixture.content());
+    AssetOperations operations = makeOperations(fixture.content());
+
+    const FAssetWriteReport report = operations.move(
+        "ProjectContent://Textures/a.png", "ProjectContent://Textures/Moved/a.png", false);
+
+    for (const FAssetFinding& finding : report.findings) {
+        EXPECT_NE(finding.severity, EAssetFindingSeverity::Error) << finding.message;
+    }
+    EXPECT_TRUE(report.bDryRun);
+    EXPECT_FALSE(report.bApplied);
+    EXPECT_EQ(report.referencers.size(), 2u);
+    EXPECT_TRUE(report.pathReferencers.empty()); // dry-run cannot tell path from uuid refs without rescanning
+    EXPECT_FALSE(fileExists(fs::path(fixture.content()) / "Textures/Moved/a.png"));
+    EXPECT_TRUE(fileExists(fs::path(fixture.content()) / "Textures/a.png"));
+}
+
+TEST(AssetOperationsTest, MoveApplyKeepsUuidAndReportsPathReference)
+{
+    ScopedRoot fixture;
+    buildFixture(fixture.content());
+    AssetOperations operations = makeOperations(fixture.content());
+
+    const FAssetWriteReport report = operations.move(
+        "ProjectContent://Textures/a.png", "ProjectContent://Textures/Moved/a.png", true);
+
+    ASSERT_TRUE(report.bApplied) << (report.findings.empty() ? "no finding" : report.findings.front().message);
+    EXPECT_TRUE(fileExists(fs::path(fixture.content()) / "Textures/Moved/a.png"));
+    EXPECT_TRUE(fileExists(fs::path(fixture.content()) / "Textures/Moved/a.png.ya-meta.json"));
+    EXPECT_FALSE(fileExists(fs::path(fixture.content()) / "Textures/a.png"));
+    EXPECT_EQ(countCode(report.findings, "PathReferenceBroken"), 1u);
+
+    const FAssetCheckReport after = operations.check();
+    EXPECT_EQ(after.errorCount(), 0u);
+
+    const FAssetWhereReport moved = operations.where("ProjectContent://Textures/Moved/a.png");
+    ASSERT_TRUE(moved.bFound);
+    EXPECT_EQ(moved.subject.label, std::string(kTextureA));
+    ASSERT_EQ(moved.referencers.size(), 1u); // the UUID tileset; the Lua path literal is broken
+    EXPECT_EQ(moved.referencers[0].label, std::string(kTileset));
+}
+
+TEST(AssetOperationsTest, MoveRejectsWrongExtensionAndExistingTarget)
+{
+    ScopedRoot fixture;
+    buildFixture(fixture.content());
+    AssetOperations operations = makeOperations(fixture.content());
+
+    const FAssetWriteReport wrong = operations.move(
+        "ProjectContent://Textures/a.png", "ProjectContent://Textures/a.wav", true);
+    EXPECT_EQ(countCode(wrong.findings, "InvalidTargetExtension"), 1u);
+    EXPECT_FALSE(wrong.bApplied);
+
+    writeSourceAsset(fs::path(fixture.content()), "Textures/taken.png", kTextureB, "Texture");
+    const FAssetWriteReport taken = operations.move(
+        "ProjectContent://Textures/a.png", "ProjectContent://Textures/taken.png", true);
+    EXPECT_EQ(countCode(taken.findings, "TargetExists"), 1u);
+    EXPECT_FALSE(taken.bApplied);
+    EXPECT_TRUE(fileExists(fs::path(fixture.content()) / "Textures/a.png"));
+}
+
+TEST(AssetOperationsTest, RemoveRefusesReferencersUnlessForced)
+{
+    ScopedRoot fixture;
+    buildFixture(fixture.content());
+    AssetOperations operations = makeOperations(fixture.content());
+
+    const FAssetWriteReport refused = operations.remove("ProjectContent://Textures/a.png", false);
+    EXPECT_TRUE(refused.bRefused);
+    EXPECT_GE(refused.referencers.size(), 2u);
+    EXPECT_TRUE(fileExists(fs::path(fixture.content()) / "Textures/a.png"));
+
+    const FAssetWriteReport forced = operations.remove("ProjectContent://Textures/a.png", true);
+    ASSERT_TRUE(forced.bApplied) << (forced.findings.empty() ? "no finding" : forced.findings.front().message);
+    EXPECT_FALSE(fileExists(fs::path(fixture.content()) / "Textures/a.png"));
+    EXPECT_FALSE(fileExists(fs::path(fixture.content()) / "Textures/a.png.ya-meta.json"));
+    EXPECT_GE(countCode(forced.findings, "UnresolvedReference"), 2u);
+}
+
+TEST(AssetOperationsTest, RemoveUnreferencedAssetDeletesSourceAndSidecar)
+{
+    ScopedRoot fixture;
+    buildFixture(fixture.content());
+    AssetOperations operations = makeOperations(fixture.content());
+
+    const FAssetWriteReport report = operations.remove("ProjectContent://Textures/b.png", false);
+    ASSERT_TRUE(report.bApplied) << (report.findings.empty() ? "no finding" : report.findings.front().message);
+    EXPECT_FALSE(fileExists(fs::path(fixture.content()) / "Textures/b.png"));
+    EXPECT_FALSE(fileExists(fs::path(fixture.content()) / "Textures/b.png.ya-meta.json"));
+    EXPECT_EQ(operations.check().errorCount(), 0u);
+}
+
+TEST(AssetOperationsTest, LiveProjectInstanceBlocksMoveAndRemove)
+{
+    ScopedRoot fixture;
+    buildFixture(fixture.content());
+    const std::string projectFile = (fs::path(fixture.content()).parent_path() / "Game.yaproject").string();
+    AssetOperations   operations  = makeProjectOperations(fixture.content(), projectFile);
+
+    const std::string key      = Os::instanceClaimKey(projectFile, "game");
+    uint32_t          ownerPid = 0;
+    Os::ProcessLock   holder;
+    ASSERT_TRUE(holder.tryAcquire(key, ownerPid));
+    ASSERT_TRUE(Os::writeInstanceRecord(Os::FInstanceRecord{
+        .key = key, .project = projectFile, .mode = "game", .controlPort = 8123}));
+
+    const FAssetWriteReport blockedMove = operations.move(
+        "ProjectContent://Textures/a.png", "ProjectContent://Textures/Moved/a.png", true);
+    EXPECT_TRUE(blockedMove.bContentRootInUse);
+    EXPECT_EQ(countCode(blockedMove.findings, "ContentRootInUse"), 1u);
+    EXPECT_TRUE(fileExists(fs::path(fixture.content()) / "Textures/a.png"));
+    EXPECT_FALSE(fileExists(fs::path(fixture.content()) / "Textures/Moved/a.png"));
+
+    const FAssetWriteReport blockedRemove =
+        operations.remove("ProjectContent://Textures/a.png", false);
+    EXPECT_TRUE(blockedRemove.bContentRootInUse);
+    EXPECT_TRUE(fileExists(fs::path(fixture.content()) / "Textures/a.png"));
+
+    holder.release();
+    ASSERT_TRUE(Os::removeInstanceRecord(key));
+    const FAssetWriteReport allowed = operations.move(
+        "ProjectContent://Textures/a.png", "ProjectContent://Textures/Moved/a.png", true);
+    EXPECT_TRUE(allowed.bApplied) << (allowed.findings.empty() ? "no finding" : allowed.findings.front().message);
+}
+
+TEST(AssetOperationsTest, StaleRecordDoesNotBlockWrite)
+{
+    ScopedRoot fixture;
+    buildFixture(fixture.content());
+    const std::string projectFile = (fs::path(fixture.content()).parent_path() / "Game.yaproject").string();
+    AssetOperations   operations  = makeProjectOperations(fixture.content(), projectFile);
+
+    const std::string key = Os::instanceClaimKey(projectFile, "editor");
+    ASSERT_TRUE(Os::writeInstanceRecord(Os::FInstanceRecord{
+        .key = key, .project = projectFile, .mode = "editor", .controlPort = 8124}));
+
+    const FAssetWriteReport report = operations.move(
+        "ProjectContent://Textures/a.png", "ProjectContent://Textures/Moved/a.png", true);
+    EXPECT_TRUE(report.bApplied) << (report.findings.empty() ? "no finding" : report.findings.front().message);
+    ASSERT_TRUE(Os::removeInstanceRecord(key));
+}
+
+
+TEST(AssetOperationsTest, EngineContentRootBlocksAnyLiveProjectInstance)
+{
+    ScopedRoot     fixture;
+    const fs::path engineRoot    = fs::path(fixture.content()).parent_path() / "Engine";
+    const fs::path engineContent = engineRoot / "Content";
+    writeSourceAsset(engineContent, "Textures/e.png", kTextureA, "Texture");
+
+    AssetOperations::FOptions options;
+    options.contentRoot = engineContent.string();
+    options.projectRoot = engineContent.string();
+    options.engineRoot  = engineRoot.string();
+    AssetOperations operations(std::move(options));
+
+    const std::string key      = Os::instanceClaimKey("/tmp/OtherProject.yaproject", "editor");
+    uint32_t          ownerPid = 0;
+    Os::ProcessLock   holder;
+    ASSERT_TRUE(holder.tryAcquire(key, ownerPid));
+    ASSERT_TRUE(Os::writeInstanceRecord(Os::FInstanceRecord{
+        .key = key, .project = "/tmp/OtherProject.yaproject", .mode = "editor", .controlPort = 7777}));
+
+    const FAssetWriteReport blocked = operations.move(
+        "Engine://Content/Textures/e.png", "Engine://Content/Textures/Moved/e.png", true);
+    EXPECT_TRUE(blocked.bContentRootInUse)
+        << (blocked.findings.empty() ? "no finding" : blocked.findings.front().code + ": " + blocked.findings.front().message);
+    EXPECT_EQ(countCode(blocked.findings, "ContentRootInUse"), 1u);
+    EXPECT_TRUE(fileExists(engineContent / "Textures/e.png"));
+
+    holder.release();
+    ASSERT_TRUE(Os::removeInstanceRecord(key));
+}
+
+TEST(AssetOperationsTest, LiveInstanceWarnsReadsWithoutRefusing)
+{
+    ScopedRoot fixture;
+    buildFixture(fixture.content());
+    const std::string projectFile = (fs::path(fixture.content()).parent_path() / "Game.yaproject").string();
+    AssetOperations   operations  = makeProjectOperations(fixture.content(), projectFile);
+
+    const std::string key      = Os::instanceClaimKey(projectFile, "editor");
+    uint32_t          ownerPid = 0;
+    Os::ProcessLock   holder;
+    ASSERT_TRUE(holder.tryAcquire(key, ownerPid));
+    ASSERT_TRUE(Os::writeInstanceRecord(Os::FInstanceRecord{
+        .key = key, .project = projectFile, .mode = "editor", .controlPort = 8125}));
+
+    const FAssetCheckReport check = operations.check();
+    EXPECT_EQ(check.errorCount(), 0u);
+    EXPECT_EQ(countCode(check.findings, "LiveInstance"), 1u);
+
+    const FAssetWhereReport where = operations.where("ProjectContent://Textures/a.png");
+    ASSERT_TRUE(where.bFound);
+    EXPECT_EQ(countCode(where.findings, "LiveInstance"), 1u);
+
+    holder.release();
+    ASSERT_TRUE(Os::removeInstanceRecord(key));
 }
 
 } // namespace ya

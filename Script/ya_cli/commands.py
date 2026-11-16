@@ -54,7 +54,7 @@ def command_table() -> tuple[Command, ...]:
     )
 
 
-ASSET_VERBS = ("where", "check")
+ASSET_VERBS = ("where", "check", "mv", "rm")
 
 # The roots `./ya asset check` walks with no explicit --content-root: every project the
 # engine ships with, plus the engine content a project may declare into. This list is
@@ -67,15 +67,18 @@ ASSET_ENGINE_CONTENT = "Engine/Content"
 def asset_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("asset_command", metavar="COMMAND", choices=ASSET_VERBS,
                         help="where: forward edges and referencers of one asset or document; "
-                             "check: every contract 6.1 finding under a content root.")
+                             "check: every contract 6.1 finding under a content root; "
+                             "mv: move an asset (dry-run unless --apply); rm: remove an asset.")
     parser.add_argument("operands", metavar="ARG", nargs="*",
-                        help="where: <uuid|path>.",)
+                        help="where/rm: <uuid|path>; mv: <source> <target>.",)
     parser.add_argument("--content-root", dest="content_root", metavar="DIR", default=None,
                         help="Content root the declared spellings resolve through.")
     parser.add_argument("--project", dest="project", metavar="FILE", default=None,
                         help="Project descriptor whose contentDir names the content root.")
     parser.add_argument("--engine-root", dest="engine_root", metavar="DIR", default=None,
                         help="Engine directory Engine content resolves through.")
+    parser.add_argument("--apply", action="store_true", help="mv: write the move instead of printing the plan.")
+    parser.add_argument("--force", action="store_true", help="rm: remove even when referencers exist.")
     parser.add_argument("--build-arg", action="append", default=[], help="Extra argument forwarded to `xmake b`.")
 
 
@@ -115,6 +118,10 @@ def asset(args: argparse.Namespace) -> None:
         else:
             print("ya asset: --project or --content-root is required", file=sys.stderr)
             raise SystemExit(2)
+        if args.asset_command == "mv" and args.apply:
+            command += ["--apply"]
+        if args.asset_command == "rm" and args.force:
+            command += ["--force"]
         raise SystemExit(_asset_invoke([*command, *common]))
 
     failed = 0

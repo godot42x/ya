@@ -80,6 +80,25 @@ struct FAssetCheckReport
     [[nodiscard]] std::size_t  warningCount() const;
 };
 
+struct FAssetWriteReport
+{
+    std::string                        sourceSpelling;
+    std::string                        targetSpelling;
+    std::string                        sourcePath;
+    std::string                        targetPath;
+    std::string                        contentRoot;
+    bool                               bDryRun           = false;
+    bool                               bApplied          = false;
+    bool                               bRefused          = false;
+    bool                               bContentRootInUse = false;
+    std::string                        refusal;
+    std::size_t                        sourceAssetCount = 0;
+    std::vector<std::string>           steps;
+    std::vector<FAssetNodeDescription> referencers;
+    std::vector<FAssetNodeDescription> pathReferencers;
+    std::vector<FAssetFinding>         findings;
+};
+
 struct FAssetWhereReport
 {
     bool                               bFound = false;
@@ -99,6 +118,9 @@ class YA_RESOURCE_CORE_API AssetOperations
         std::string contentRoot;
         /// Project root the Project mount points at; the descriptor supplies it.
         std::string projectRoot;
+        /// Canonical `.yaproject` path an instance record names; empty when the
+        /// operation is not tied to a project descriptor.
+        std::string projectFile;
 
     /// The engine directory `Engine:` spells; empty takes
     /// `engineRootDirectory()` (the mount table then matches the runtime's).
@@ -115,6 +137,15 @@ class YA_RESOURCE_CORE_API AssetOperations
 
     /// Forward edges and referencers of an asset (uuid or path) or a document.
     [[nodiscard]] FAssetWhereReport                where(const std::string& query);
+
+    /// Move/rename an asset and its sidecar as one write. A dry run lists the
+    /// refs it would affect; a live instance or another writer blocks bApply.
+    [[nodiscard]] FAssetWriteReport move(const std::string& sourceSpelling,
+                                         const std::string& targetSpelling,
+                                         bool               bApply);
+
+    /// Remove an asset and its sidecar. Refuses when refs exist unless forced.
+    [[nodiscard]] FAssetWriteReport remove(const std::string& spelling, bool bForce);
 
     /// "asset:<uuid>" / "path:<spelling>": the node key as text.
     [[nodiscard]] static std::string describeNodeKey(const AssetNodeKey& node);

@@ -103,6 +103,52 @@ int reportWhere(const ya::FAssetWhereReport& report, const std::string& query)
     return 0;
 }
 
+std::size_t countWriteErrors(const ya::FAssetWriteReport& report)
+{
+    std::size_t errors = 0;
+    for (const ya::FAssetFinding& finding : report.findings) {
+        if (finding.severity == ya::EAssetFindingSeverity::Error) {
+            ++errors;
+        }
+    }
+    return errors;
+}
+
+void printWriteNodes(const char* heading, const std::vector<ya::FAssetNodeDescription>& nodes)
+{
+    std::printf("%s (%zu):\n", heading, nodes.size());
+    for (const ya::FAssetNodeDescription& node : nodes) {
+        printNode("  ", node);
+    }
+}
+
+int reportWrite(const ya::FAssetWriteReport& report, const char* command)
+{
+    std::printf("%s %s -> %s\n", command, report.sourceSpelling.c_str(), report.targetSpelling.c_str());
+    if (!report.refusal.empty()) {
+        std::printf("refused: %s\n", report.refusal.c_str());
+    }
+    for (const std::string& step : report.steps) {
+        std::printf("step: %s\n", step.c_str());
+    }
+    printWriteNodes("referencers", report.referencers);
+    printWriteNodes("path referencers", report.pathReferencers);
+    for (const ya::FAssetFinding& finding : report.findings) {
+        printFinding(finding);
+    }
+    const std::size_t errors = countWriteErrors(report);
+    std::printf("summary: %zu error(s), %zu warning(s), applied=%s, dry-run=%s\n",
+                errors,
+                report.findings.size() - errors,
+                report.bApplied ? "yes" : "no",
+                report.bDryRun ? "yes" : "no");
+    if (report.bRefused || report.bContentRootInUse || errors != 0) {
+        return 1;
+    }
+    return 0;
+}
+
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -113,10 +159,12 @@ int main(int argc, char** argv)
                           cxxopts::value<std::string>())
         ("project", "Project descriptor whose contentDir names the root", cxxopts::value<std::string>())
         ("engine-root", "Engine directory engine assets resolve through", cxxopts::value<std::string>())
-        ("command", "where | check", cxxopts::value<std::string>())
+        ("apply", "mv: write the move instead of printing the plan")
+        ("force", "rm: remove even when referencers exist")
+        ("command", "where | check | mv | rm", cxxopts::value<std::string>())
         ("args", "subcommand arguments", cxxopts::value<std::vector<std::string>>())("h,help", "print this help");
     options.parse_positional({"command", "args"});
-    options.positional_help("<where|check> [arguments]");
+    options.positional_help("<where|check|mv|rm> [arguments]");
 
     cxxopts::ParseResult parsed;
     try {
@@ -138,6 +186,7 @@ int main(int argc, char** argv)
             ya::FProjectDescriptor::load(parsed["project"].as<std::string>());
         operationOptions.contentRoot = descriptor.contentDir.string();
         operationOptions.projectRoot = descriptor.sourcePath.parent_path().string();
+        operationOptions.projectFile = descriptor.sourcePath.string();
     }
     else if (parsed.count("content-root") != 0) {
         operationOptions.contentRoot = parsed["content-root"].as<std::string>();
@@ -165,6 +214,20 @@ int main(int argc, char** argv)
             return 2;
         }
         return reportWhere(operations.where(operands[0]), operands[0]);
+    }
+    if (command == "mv") {
+        if (operands.size() != 2) {
+            std::printf("usage: ya asset mv <source-spelling> <target-spelling> [--apply]\n");
+            return 2;
+        }
+        return reportWrite(operations.move(operands[0], operands[1], parsed.count("apply") != 0), "mv");
+    }
+    if (command == "rm") {
+        if (operands.size() != 1) {
+            std::printf("usage: ya asset rm <spelling> [--force]\n");
+            return 2;
+        }
+        return reportWrite(operations.remove(operands[0], parsed.count("force") != 0), "rm");
     }
     std::printf("ya asset: unknown command '%s'%s", command.c_str(), "\n");
     std::printf("%s", options.help().c_str());

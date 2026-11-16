@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace ya::Os
 {
@@ -39,6 +40,11 @@ struct FInstanceRecord
 /// (`.instance.json`) of live instances.
 [[nodiscard]] YA_CORE_API std::filesystem::path instanceDirectory();
 
+/// `<project>|<mode>`: the claim key an instance of p project in p mode holds.
+/// The format lives here because the writer (AppKernel) and the readers (control
+/// client, asset tooling) must agree on it byte for byte.
+[[nodiscard]] YA_CORE_API std::string instanceClaimKey(std::string_view project, std::string_view mode);
+
 /// `<sanitized>-<hash>`: the file stem a claim and its record share. The hash
 /// keeps keys that sanitize to the same prefix apart, and bounds the name.
 [[nodiscard]] YA_CORE_API std::string instanceFileStem(std::string_view key);
@@ -54,6 +60,11 @@ struct FInstanceRecord
 /// check: a record outlives a process that was killed. See ProcessLock, which
 /// is what answers whether the instance is actually still there.
 [[nodiscard]] YA_CORE_API std::optional<FInstanceRecord> readInstanceRecord(std::string_view key);
+
+/// Every published record, in directory order. A record outlives a process that
+/// was killed, so a caller that needs "is it actually running" still has to ask
+/// ProcessLock; this only answers "who claims to be here".
+[[nodiscard]] YA_CORE_API std::vector<FInstanceRecord> listInstanceRecords();
 
 [[nodiscard]] YA_CORE_API bool removeInstanceRecord(std::string_view key);
 

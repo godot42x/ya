@@ -2,8 +2,12 @@
 
 #include "Core/Common/AssetDependencyProducer.h"
 #include "Core/Common/AssetRef.h"
+#include "Core/Common/AssetTypeRegistry.h"
+#include "Core/Os/InstanceRegistry.h"
+#include "Core/Os/OsProcessLock.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "Resource/Core/Meta/AssetDependencyScan.h"
+#include "Resource/Core/Meta/AssetMeta.h"
 #include "Resource/Core/Meta/AssetRegistry.h"
 
 #include <algorithm>
@@ -221,6 +225,8 @@ namespace
 // The VFS the scan and the spellings share. The mount table is that map, so the
 // tool asks the file layer where `Project:` and `Engine:` point instead of
 // carrying a second copy of the table.
+bool isEngineContentRoot(const AssetOperations::FOptions& options);
+
 struct FMounts
 {
     VirtualFileSystem        vfs;
@@ -237,6 +243,12 @@ FMounts mountContent(const AssetOperations::FOptions& options)
     const fs::path contentRoot = fs::path(options.contentRoot);
     const fs::path projectRoot = options.projectRoot.empty() ? contentRoot : fs::path(options.projectRoot);
     ya::mountProjectMounts(mounts.vfs, projectRoot, contentRoot, options.engineRoot);
+    // Engine/Content is itself the project content root when the tool targets
+    // engine content; mount its read-only engine view explicitly so Engine://
+    // spellings still translate.
+    if (isEngineContentRoot(options) && mounts.vfs.getMountPoint(ya::kEngineMountName) == nullptr) {
+        mounts.vfs.mount(ya::kEngineMountName, options.engineRoot, 2, true);
+    }
 
     // The scan roots are content roots, not every VFS mount. The project and
     // engine mounts are for spelling resolution; scanning the whole project or
@@ -384,7 +396,245 @@ std::optional<AssetNodeKey> nodeForQuery(const AssetRegistry& registry,
     return AssetNodeKey::ofPath(canonicalizeAssetPath(spelling));
 }
 
+struct FWritePath
+{
+    FPath              path;
+    std::string        physical;
+    std::string        canonicalSpelling;
+    const FMountPoint* mount = nullptr;
+};
+
+struct FWriteAuthority
+{
+    bool                     bEngineContent = false;
+    bool                     bBlocked       = false;
+    std::vector<std::string> blockers;
+};
+
+std::string canonicalDiskPath(const std::filesystem::path& path)
+{
+    std::error_code             ec;
+    const std::filesystem::path canonical = std::filesystem::weakly_canonical(path, ec);
+    const std::filesystem::path result    = ec ? path.lexically_normal() : canonical;
+    return result.generic_string();
+}
+
+bool sameDiskPath(const std::string& a, const std::string& b)
+{
+    if (a.empty() || b.empty()) {
+        return false;
+    }
+    return canonicalDiskPath(std::filesystem::path(a)) == canonicalDiskPath(std::filesystem::path(b));
+}
+
+bool isEngineContentRoot(const AssetOperations::FOptions& options)
+{
+    if (options.engineRoot.empty() || options.contentRoot.empty()) {
+        return false;
+    }
+    return sameDiskPath(options.contentRoot,
+                        (std::filesystem::path(options.engineRoot) / "Content").string());
+}
+
+std::optional<FAssetFinding> validateWriteSpelling(const FMounts&     mounts,
+                                                   const std::string& spelling,
+                                                   bool               bTarget,
+                                                   bool               bEngineContent,
+                                                   FWritePath&        out)
+{
+    const FSpellingResolution resolved = mounts.vfs.resolveSpelling(spelling);
+    if (resolved.issue == EPathIssue::MissingMount) {
+        return makeFinding(EAssetFindingSeverity::Error,
+                           "MissingMount",
+                           spelling,
+                           {},
+                           "spelling '" + spelling + "' names no mount");
+    }
+    if (resolved.issue == EPathIssue::OutsideMount) {
+        return makeFinding(EAssetFindingSeverity::Error,
+                           "OutsideMount",
+                           spelling,
+                           {},
+                           "spelling '" + spelling + "' climbs out of every mount root");
+    }
+    if (resolved.issue == EPathIssue::Malformed) {
+        return makeFinding(EAssetFindingSeverity::Error,
+                           "MalformedSpelling",
+                           spelling,
+                           {},
+                           "spelling '" + spelling + "' cannot be read; write '" + resolved.corrected + "'");
+    }
+
+    out.path              = resolved.path;
+    out.physical          = mounts.vfs.translatePath(out.path).lexically_normal().string();
+    out.canonicalSpelling = out.path.toString();
+    out.mount             = mounts.vfs.getMountPoint(out.path.mount);
+    if (out.mount == nullptr) {
+        return makeFinding(EAssetFindingSeverity::Error,
+                           "MissingMount",
+                           spelling,
+                           {},
+                           "spelling '" + spelling + "' names no registered mount");
+    }
+    if (out.mount->readOnly && !bEngineContent) {
+        const char* code = bTarget ? "ReadOnlyTarget" : "ReadOnlySource";
+        return makeFinding(EAssetFindingSeverity::Error,
+                           code,
+                           spelling,
+                           {},
+                           std::string(bTarget ? "target" : "source") + " mount '" +
+                               out.path.mount.toString() +
+                               "' is read-only; engine content is written only with --content-root <Engine/Content>");
+    }
+    return std::nullopt;
+}
+
+bool recordMatchesProject(const Os::FInstanceRecord& record,
+                          const std::string&         projectFile,
+                          const std::string&         projectRoot)
+{
+    if (record.project.empty()) {
+        return false;
+    }
+    if (!projectFile.empty() && sameDiskPath(record.project, projectFile)) {
+        return true;
+    }
+    if (!projectRoot.empty()) {
+        return sameDiskPath(std::filesystem::path(record.project).parent_path().string(), projectRoot);
+    }
+    return false;
+}
+
+FWriteAuthority inspectWriteAuthority(const AssetOperations::FOptions& options,
+                                      const std::string&               contentRoot)
+{
+    FWriteAuthority authority;
+    authority.bEngineContent = isEngineContentRoot(options);
+
+    for (const Os::FInstanceRecord& record : Os::listInstanceRecords()) {
+        if (record.key.empty()) {
+            continue;
+        }
+        // A record outlives a killed process; only the claim lock proves a live
+        // holder. Acquiring and immediately releasing a stale key is harmless.
+        Os::ProcessLock probe;
+        uint32_t        ownerPid = 0;
+        if (probe.tryAcquire(record.key, ownerPid)) {
+            probe.release();
+            continue;
+        }
+        if (!authority.bEngineContent &&
+            !recordMatchesProject(record, options.projectFile, options.projectRoot)) {
+            continue;
+        }
+
+        authority.bBlocked = true;
+        const uint32_t pid = record.pid != 0 ? record.pid : ownerPid;
+        authority.blockers.push_back("pid=" + std::to_string(pid) + " mode=" + record.mode +
+                                     " controlPort=" + std::to_string(record.controlPort) +
+                                     (record.project.empty() ? "" : " project=" + record.project));
+    }
+    (void)contentRoot;
+    return authority;
+}
+
+void applyAuthorityFailure(const FWriteAuthority& authority, const std::string& contentRoot, FAssetWriteReport& report)
+{
+    report.bContentRootInUse = true;
+    report.refusal           = "content root '" + contentRoot + "' is in use";
+    if (!authority.blockers.empty()) {
+        report.refusal += " by live instance(s): ";
+        for (std::size_t i = 0; i < authority.blockers.size(); ++i) {
+            if (i != 0) {
+                report.refusal += "; ";
+            }
+            report.refusal += authority.blockers[i];
+        }
+    }
+    report.findings.push_back(makeFinding(EAssetFindingSeverity::Error,
+                                          "ContentRootInUse",
+                                          contentRoot,
+                                          {},
+                                          report.refusal));
+}
+
+bool acquireWriteLock(const std::string& contentRoot, Os::ProcessLock& lock, FAssetWriteReport& report)
+{
+    uint32_t ownerPid = 0;
+    if (lock.tryAcquire("asset-write:" + canonicalDiskPath(contentRoot), ownerPid)) {
+        return true;
+    }
+    report.bContentRootInUse = true;
+    report.refusal           = "content root '" + contentRoot + "' is locked by another offline writer";
+    if (ownerPid != 0) {
+        report.refusal += " pid=" + std::to_string(ownerPid);
+    }
+    report.findings.push_back(makeFinding(EAssetFindingSeverity::Error,
+                                          "ContentRootInUse",
+                                          contentRoot,
+                                          {},
+                                          report.refusal));
+    return false;
+}
+
+
+bool containsNode(const std::vector<FAssetNodeDescription>& nodes, const std::string& key)
+{
+    for (const FAssetNodeDescription& node : nodes) {
+        if (node.nodeKey == key) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::vector<FAssetNodeDescription> describeReferencers(const FScanned& scanned, const AssetId& uuid)
+{
+    std::vector<FAssetNodeDescription> out;
+    for (const AssetNodeKey& node : scanned.index.referencersOf(AssetNodeKey::ofAsset(uuid))) {
+        out.push_back(describeNode(scanned.registry, scanned.index, node));
+    }
+    return out;
+}
+
+void appendScanFindings(const FScanned& scanned, std::vector<FAssetFinding>& findings)
+{
+    for (const AssetDiagnostic& diagnostic : scanned.registry.diagnostics()) {
+        findings.push_back(makeFinding(EAssetFindingSeverity::Error,
+                                       nameOf(diagnostic.code),
+                                       diagnostic.path,
+                                       {},
+                                       diagnostic.message));
+    }
+    for (const AssetDependencyDiagnostic& diagnostic : scanned.report.diagnostics) {
+        findings.push_back(makeFinding(severityOf(diagnostic.code),
+                                       nameOf(diagnostic.code),
+                                       diagnostic.ownerPath,
+                                       diagnostic.origin,
+                                       diagnostic.message));
+    }
+}
+
+
+std::optional<FAssetFinding> liveInstanceWarning(const AssetOperations::FOptions& options, const FMounts& mounts)
+{
+    const FWriteAuthority authority = inspectWriteAuthority(options, mounts.projectRoot);
+    if (!authority.bBlocked) {
+        return std::nullopt;
+    }
+    std::string message = "live instance owns this content; snapshot may be stale";
+    if (!authority.blockers.empty()) {
+        message += ": " + authority.blockers.front();
+    }
+    return makeFinding(EAssetFindingSeverity::Warning,
+                       "LiveInstance",
+                       mounts.projectRoot.empty() ? options.contentRoot : mounts.projectRoot,
+                       {},
+                       message);
+}
+
 } // namespace
+
 
 FAssetCheckReport AssetOperations::check()
 {
@@ -453,6 +703,9 @@ FAssetCheckReport AssetOperations::check()
                                               diagnostic.origin,
                                               diagnostic.message));
     }
+    if (const auto warning = liveInstanceWarning(_options, mounts); warning.has_value()) {
+        report.findings.push_back(*warning);
+    }
     return report;
 }
 
@@ -488,6 +741,246 @@ FAssetWhereReport AssetOperations::where(const std::string& query)
     for (const AssetNodeKey& referencer : scanned.index.referencersOf(*node)) {
         report.referencers.push_back(describeNode(scanned.registry, scanned.index, referencer));
     }
+    if (const auto warning = liveInstanceWarning(_options, mounts); warning.has_value()) {
+        report.findings.push_back(*warning);
+    }
     return report;
 }
+FAssetWriteReport AssetOperations::move(const std::string& sourceSpelling,
+                                        const std::string& targetSpelling,
+                                        bool               bApply)
+{
+    FAssetWriteReport report;
+    report.sourceSpelling = sourceSpelling;
+    report.targetSpelling = targetSpelling;
+    report.bDryRun        = !bApply;
+
+    const FMounts mounts      = mountContent(_options);
+    report.contentRoot        = mounts.projectRoot.empty() ? _options.contentRoot : mounts.projectRoot;
+    const bool bEngineContent = isEngineContentRoot(_options);
+
+    FWritePath source;
+    FWritePath target;
+    if (const auto flaw = validateWriteSpelling(mounts, sourceSpelling, false, bEngineContent, source);
+        flaw.has_value()) {
+        report.findings.push_back(*flaw);
+        return report;
+    }
+    if (const auto flaw = validateWriteSpelling(mounts, targetSpelling, true, bEngineContent, target);
+        flaw.has_value()) {
+        report.findings.push_back(*flaw);
+        return report;
+    }
+    report.sourcePath = source.physical;
+    report.targetPath = target.physical;
+
+    FScanned before;
+    scanContent(mounts, before);
+    if (!before.bScanned) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "ContentRootMissing", _options.contentRoot, {}, "content root is not a readable directory"));
+        return report;
+    }
+
+    const AssetRecord* sourceRecord = before.registry.findByPath(source.physical);
+    if (sourceRecord == nullptr) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "SourceNotAnAsset", sourceSpelling, {}, "source is not a registered asset in this content root"));
+        return report;
+    }
+    report.sourceAssetCount = 1;
+    report.referencers      = describeReferencers(before, sourceRecord->uuid);
+
+    const std::optional<AssetTypeDesc> targetType =
+        AssetTypeRegistry::get().findByPath(target.physical);
+    if (!targetType.has_value()) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error,
+                                              "InvalidTargetExtension",
+                                              targetSpelling,
+                                              {},
+                                              "target extension is not a registered asset type"));
+        return report;
+    }
+    if (!sourceRecord->type.empty() && targetType->name != sourceRecord->type) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error,
+                                              "KindMismatch",
+                                              targetSpelling,
+                                              {},
+                                              "target type '" + targetType->name + "' does not match source type '" +
+                                                  sourceRecord->type + "'"));
+        return report;
+    }
+
+    const std::string sourceSidecar = source.physical + std::string(kSidecarSuffix);
+    const std::string targetSidecar = target.physical + std::string(kSidecarSuffix);
+    const bool        bHasSidecar   = std::filesystem::exists(sourceSidecar);
+    if (std::filesystem::exists(target.physical)) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error,
+                                              "TargetExists",
+                                              targetSpelling,
+                                              {},
+                                              "target already exists on disk"));
+        return report;
+    }
+    if (std::filesystem::exists(targetSidecar)) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error,
+                                              "TargetExists",
+                                              targetSpelling,
+                                              {},
+                                              "target sidecar already exists on disk"));
+        return report;
+    }
+
+    report.steps.push_back("move " + source.physical + " -> " + target.physical);
+    if (bHasSidecar) {
+        report.steps.push_back("move " + sourceSidecar + " -> " + targetSidecar);
+    }
+    if (!bApply) {
+        return report;
+    }
+
+    const FWriteAuthority authority = inspectWriteAuthority(_options, report.contentRoot);
+    if (authority.bBlocked) {
+        applyAuthorityFailure(authority, report.contentRoot, report);
+        return report;
+    }
+    Os::ProcessLock writeLock;
+    if (!acquireWriteLock(report.contentRoot, writeLock, report)) {
+        return report;
+    }
+
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::path(target.physical).parent_path(), ec);
+    if (ec) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "WriteFailed", targetSpelling, {}, "cannot create target directory: " + ec.message()));
+        return report;
+    }
+
+    std::filesystem::rename(source.physical, target.physical, ec);
+    if (ec) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "WriteFailed", sourceSpelling, {}, "cannot move source: " + ec.message()));
+        return report;
+    }
+    if (bHasSidecar) {
+        std::filesystem::rename(sourceSidecar, targetSidecar, ec);
+        if (ec) {
+            std::error_code rollbackEc;
+            std::filesystem::rename(target.physical, source.physical, rollbackEc);
+            report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "WriteFailed", sourceSpelling, {}, "cannot move sidecar: " + ec.message() + (rollbackEc ? "; rollback also failed" : "; source rolled back")));
+            return report;
+        }
+    }
+    report.bApplied = true;
+
+    FScanned after;
+    scanContent(mounts, after);
+    const std::vector<FAssetNodeDescription> afterReferencers = describeReferencers(after, sourceRecord->uuid);
+    for (const FAssetNodeDescription& reference : report.referencers) {
+        if (!containsNode(afterReferencers, reference.nodeKey)) {
+            report.pathReferencers.push_back(reference);
+            report.findings.push_back(makeFinding(EAssetFindingSeverity::Warning,
+                                                  "PathReferenceBroken",
+                                                  reference.nodeKey,
+                                                  {},
+                                                  "path-string referencer no longer resolves to the moved asset; its "
+                                                  "declaration now points at the old spelling"));
+        }
+    }
+    appendScanFindings(after, report.findings);
+    if (after.registry.findByUuid(sourceRecord->uuid) == nullptr) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "MoveVerification", targetSpelling, {}, "moved asset is not registered at its target path"));
+    }
+    return report;
+}
+
+FAssetWriteReport AssetOperations::remove(const std::string& spelling, bool bForce)
+{
+    FAssetWriteReport report;
+    report.sourceSpelling = spelling;
+    report.bDryRun        = false;
+
+    const FMounts mounts      = mountContent(_options);
+    report.contentRoot        = mounts.projectRoot.empty() ? _options.contentRoot : mounts.projectRoot;
+    const bool bEngineContent = isEngineContentRoot(_options);
+
+    FWritePath source;
+    if (const auto flaw = validateWriteSpelling(mounts, spelling, false, bEngineContent, source);
+        flaw.has_value()) {
+        report.findings.push_back(*flaw);
+        return report;
+    }
+    report.sourcePath = source.physical;
+
+    FScanned before;
+    scanContent(mounts, before);
+    if (!before.bScanned) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "ContentRootMissing", _options.contentRoot, {}, "content root is not a readable directory"));
+        return report;
+    }
+    const AssetRecord* sourceRecord = before.registry.findByPath(source.physical);
+    if (sourceRecord == nullptr) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "SourceNotAnAsset", spelling, {}, "source is not a registered asset in this content root"));
+        return report;
+    }
+    report.sourceAssetCount = 1;
+    report.referencers      = describeReferencers(before, sourceRecord->uuid);
+
+    const FWriteAuthority authority = inspectWriteAuthority(_options, report.contentRoot);
+    if (authority.bBlocked) {
+        applyAuthorityFailure(authority, report.contentRoot, report);
+        return report;
+    }
+
+    if (!bForce && !report.referencers.empty()) {
+        report.bRefused = true;
+        report.refusal  = "asset still has " + std::to_string(report.referencers.size()) +
+                         " referencer(s); pass --force to remove and report unresolved references";
+        return report;
+    }
+
+    Os::ProcessLock writeLock;
+    if (!acquireWriteLock(report.contentRoot, writeLock, report)) {
+        return report;
+    }
+
+    const std::string sourceSidecar = source.physical + std::string(kSidecarSuffix);
+    const bool        bHasSidecar   = std::filesystem::exists(sourceSidecar);
+    report.steps.push_back("remove " + source.physical);
+    if (bHasSidecar) {
+        report.steps.push_back("remove " + sourceSidecar);
+    }
+
+    std::error_code             ec;
+    const std::filesystem::path temporary =
+        std::filesystem::path(source.physical).parent_path() /
+        (std::filesystem::path(source.physical).filename().string() + ".ya-remove");
+    std::filesystem::rename(source.physical, temporary, ec);
+    if (ec) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "WriteFailed", spelling, {}, "cannot remove source: " + ec.message()));
+        return report;
+    }
+    if (bHasSidecar) {
+        std::filesystem::remove(sourceSidecar, ec);
+        if (ec) {
+            std::error_code rollbackEc;
+            std::filesystem::rename(temporary, source.physical, rollbackEc);
+            report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "WriteFailed", spelling, {}, "cannot remove sidecar: " + ec.message() + (rollbackEc ? "; rollback also failed" : "; source rolled back")));
+            return report;
+        }
+    }
+    std::filesystem::remove(temporary, ec);
+    if (ec) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "WriteFailed", spelling, {}, "cannot finalize removal: " + ec.message()));
+        return report;
+    }
+    report.bApplied = true;
+
+    for (const FAssetNodeDescription& reference : report.referencers) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Warning,
+                                              "UnresolvedReference",
+                                              reference.nodeKey,
+                                              {},
+                                              "asset was removed; this referencer now points at a missing uuid"));
+    }
+    return report;
+}
+
 } // namespace ya
