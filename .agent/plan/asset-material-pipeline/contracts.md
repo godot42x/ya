@@ -50,7 +50,7 @@
 ```
 
 - 空引用写成 {}。有 hint 没有 uuid 是错误。旧的 {"path": ...} 没有读法，直接失败。
-- 解析只认 uuid。hint 是给人和 agent 看的位置提示：保存时由注册表刷新为“当前路径”或“路径#标签”；加载时只在 uuid 查不到时进入错误信息；永远不按 hint 解析，也不因 hint 过期报错。
+- 解析只认 uuid。hint 是给人和 agent 看的位置提示，非空引用落盘时必须带可读 hint：普通资产为规范挂载路径（如 `ProjectContent://Materials/LitShared.ya.material.json`），源资产子资产为 `<源挂载路径>#<Kind>/<Name>`（如 `Engine://Content/Assets/backpack/backpack.obj#Mesh/Body`），无文件引擎内建资产为 `Builtin://<Kind>/<Name>`（如 `Builtin://Mesh/Cube`）。加载时只在 uuid 查不到时进入错误信息；永远不按 hint 解析，也不因 hint 过期报错。
 - C++ 侧 AssetRef<T> 只持有 AssetId 和 hint 字符串，不持有路径、句柄或运行状态。Resource 层解析时检查记录的 kind 与 T 一致，不一致即错误。
 
 ### 4.2 侧车
@@ -82,15 +82,20 @@
 
 ### 4.3 原生文档头与材质槽
 
-材质、场景、预制体文档顶层带 "type"、"version"、"uuid"，其余字段归各自格式。可复用材质文档（`.ya.material.json`）：
+材质、场景、预制体文档顶层带 `"type"`、`"version"`、`"uuid"`，其余字段归各自格式。可复用材质文档（`.ya.material.json`）与组件原地材质（`FInPlaceMaterial`）共用同一套强类型 `YA_REFLECT` 参数结构体实例与扁平稀疏字段表示（不包额外 `"values"` 层，运行期禁止用 `nlohmann::json` 充当参数存储）：
 
 ```json
-{"type": "material", "version": 1, "uuid": "e5a1…", "family": "pbr", "values": {"roughness": 0.6}}
+{"type": "material", "version": 1, "uuid": "e5a1…", "family": "pbr", "roughness": 0.6}
 ```
 
-`family` 唯一决定 `values` 的反射 schema（`YA_REFLECT` 参数结构体）。没有 `parent` 时，缺少的 `values` 字段取 schema 默认值。可选的 `"parent"` 是另一个材质资产的引用：此时 `values` 是稀疏覆盖，生效值为 `parent` 的生效值逐字段覆盖（顶层反射字段为单位，纹理槽整体替换）；`family` 必须与 `parent` 相同，成环为错误。
+`family` 唯一决定反射参数结构体 schema（保留键 `type/version/uuid/family/parent` 不得作为参数字段名）。没有 `parent` 时，缺省字段取反射结构体默认值；可选的 `"parent"` 引用另一个材质资产时，仅写出覆盖字段，生效值按顶层反射字段覆盖 `parent`（纹理槽整体替换），跨 `family` 或成环为错误。
 
-**材质槽（`FMaterialSlot`，见 [D10](decisions/D10-inplace-and-asset-materials.md)）**：`MeshRenderer` / `SkinnedMeshRenderer` 的 `materials[i]` 同时支持三种形态——① 空槽 `{}`；② 资产引用 `{"uuid": "e5a1…", "hint": "…"}`（跨对象复用时使用）；③ 就地材质 `{"family": "pbr", "parent": {"uuid": "…"}, "values": {"roughness": 0.6}}`（仅当前实体使用时直接内嵌稀疏参数，不落盘独立材质文件；依赖扫描同样递归收集其 `parent` 与纹理槽 UUID）。
+**双子结构材质槽（`FMaterialSlot`，见 [D10](decisions/D10-inplace-and-asset-materials.md)）**：`FMaterialSlot` 同时持有 `MaterialAssetRef asset` 与 `FInPlaceMaterial inPlace` 两个子结构（`asset` 非空时优先驱动渲染并共享同一 `Material*` 合批；`asset` 为空时由 `inPlace` 驱动；皆空写 `{}` 走 fallback 绘制桶）：
+
+```json
+{"asset": {"uuid": "e5a1…", "hint": "ProjectContent://Materials/LitShared.ya.material.json"}}
+{"inPlace": {"family": "pbr", "albedo": [0.5, 0.0, 0.0], "metallic": 0.5, "roughness": 0.67}}
+```
 
 ### 4.4 子资产标签
 

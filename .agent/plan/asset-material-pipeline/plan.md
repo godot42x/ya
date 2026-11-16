@@ -133,16 +133,16 @@ P1 边界说明：`Engine://Content/` 自有资产使用源旁侧车共享权威
 
 验收：`PathTest` 覆盖 `a:b.png`、`Engine://foo:bar.png`、`*?"<>|`、控制字符与尾随空格/点；`AssetRegistryTest` / `AssetOperationsTest` 验证 `:` 文件名出错误；`DocumentAssetOpenClosedTest` 不再生成 `YaToyTest:*`；构建目录无 `ya-deps`；`./ya b ya-asset ya-runtime ya-game-editor ya-testing`；`bundle.py --self-test`、`test_package.py`、2D/Greedy/Hello 冒烟、五根 `./ya asset check`、docs lint 全通过。
 
-### P4 材质（就地 + 资产）与 MeshRenderer
+### P4 材质（双子结构槽：`asset` + 强类型 `inPlace`）与 MeshRenderer
 
-- 材质规格 `FMaterialSpec{family, parent?, values}` 与 `.ya.material.json` 规则按契约 §4.3 与 [D10](decisions/D10-inplace-and-asset-materials.md)。family 注册表基于引擎 `YA_REFLECT` 参数结构体登记 `pbr`、`phong`、`unlit`（严禁自建平行字段类型表），字段与语义对齐现有三个材质组件的参数与纹理槽。glTF 需要的额外 pbr 字段在 P6 加入。
-- family 负责把生效值编码进现有运行时 Material（经 MaterialFactory 的 PBR、Phong、Unlit 类型）。
-- 用测试里注册的第四个 `YA_REFLECT` family 证明通用层无需修改即可扩展。通用文档、就地材质槽、依赖扫描、合成代码里不出现具体 family 名。
-- Render3D 新增 `MeshRendererComponent`，字段为 `mesh`（`MeshAssetRef`）和 `materials`（`std::vector<FMaterialSlot>`，支持空槽 `{}`、可复用材质资产引用 `{"uuid": ...}` 与就地稀疏材质 `{"family": ..., "values": {...}}`）。基础几何体成为固定 UUID 的内建网格资产。
-- 内容改写（遵守 [D10](decisions/D10-inplace-and-asset-materials.md)，**禁止批量生成 `<family>_<hash>.ya.material.json`**）：`_primitiveGeometry` 不为 `None` 的 `StaticMeshComponent` 实体改为 `MeshRendererComponent`——单实体独有参数的材质直接写成稀疏就地材质（如 `HelloMaterial` 的 7×7 球阵与参数演示几何体，不生成一堆重复材质文件）；真正跨多实体大量复用的材质提取为具名 `.ya.material.json`（如 `PerfLab` 光照场景共用的 `Caster.ya.material.json`，以及 `HelloMaterial` 至少 1 份具名共享材质供复用与编辑器验收）。`MeshSource` 引用模型文件的实体留到 P7。旧组件在 P7 删除。`SimpleMaterialComponent` 只被代码使用、不出现在场景里，不在本线范围内。
-- 删除 `MaterialComponent` 的 `_materialPath`（示例里全部为空）。
+- 原地材质 `FInPlaceMaterial`、双子结构槽 `FMaterialSlot{asset, inPlace}` 与 `.ya.material.json` 按契约 §4.3 与 [D10](decisions/D10-inplace-and-asset-materials.md)（第二版）：运行期直接持有 `YA_REFLECT` 强类型参数结构体实例（严禁 `nlohmann::json` 参数黑盒），序列化扁平写出 `family`、可选 `parent` 与稀疏变更字段。`pbr`、`phong`、`unlit` 通过 `registerFamily<ParamsT>` 登记。
+- Render3D 运行时编码器把生效参数实例编码进 `MaterialFactory` 的 `PBR`/`Phong`/`UnlitMaterial`；共享同一材质资产 UUID 的多个实体复用同一个运行时 `Material*`（同一 `materialIndex` 合批）。用测试注册第 4 个 `YA_REFLECT` family 验证开闭。
+- `MeshRendererComponent` 持有标准 `MeshAssetRef mesh`（继承 `AssetRef<Mesh>`，经 `"builtin"` 解码器接 `PrimitiveMeshCache` 槽位，强制带可读 `hint` 如 `Builtin://Mesh/Cube`）与 `std::vector<FMaterialSlot> materials`。
+- `GameEditor` 为 `MeshRendererComponent` 注册专属 Inspector 面板：支持选 `asset`、`asset` 为空时直接在组件面板内选 `family` 并通过 `PropertyGraph` 编辑强类型 `inPlace` 参数，以及「另存为材质资产」与「Make Unique（拷为原地材质）」；双击 `.ya.material.json` 同样复用反射属性面板编辑。
+- 内容改写（严守 [D10](decisions/D10-inplace-and-asset-materials.md)）：仅转换挂有 `StaticMeshComponent` 且 `_primitiveGeometry != None` 的基础几何体实体（严禁触碰 `Suzanne`/`Backpack` 等 `ModelComponent` 实体或 `TerrainComponent` 实体，留待 P7 统一迁移并彻底删除三个旧材质组件）。单次使用的几何体材质写 `inPlace`，仅多实体真实共用的材质提取为 4 份具名 `.ya.material.json`。
+- 删除 `MaterialComponent` 的 `_materialPath`。
 
-验收：改写前后，`HelloMaterial` 与 `PerfLab` `Meshes_1000` 在 Vulkan 下各截图一张，用对比脚本比较：平均像素差不超过 0.5/255，差值超过 8/255 的像素不超过 0.1%。就地材质、材质资产、`parent` 覆盖、引用扫描（就地材质内的 `parent` 与纹理槽 UUID）与第四 family 的单测通过。在 Inspector 里改就地材质与共享材质文档，保存后重新打开截图一致。
+验收：改写前后，`HelloMaterial` 与 `PerfLab` `Meshes_1000` 在 Vulkan 下各截图一张对比（平均差 ≤ 0.5/255，`>8/255` 像素 ≤ 0.1%），且额外对准 `Suzanne` 验证模型实体未被误伤；所有场景 `mesh` 引用均带 `Builtin://Mesh/<Name>` 可读 `hint`；单测覆盖双子结构槽、强类型 `inPlace`、材质文档、`parent` 覆盖、引用扫描与第 4 family；在组件 Inspector 里直接改 `inPlace` 属性、一键另存为资产，保存重开后截图一致。
 
 ### P5 预制体与实例
 
