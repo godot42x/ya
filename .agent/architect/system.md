@@ -38,10 +38,10 @@
 | SYS | 全局 | 跨域规则（本页） | — | 覆盖 |
 | CORE | 基础 | 日志、反射、通用值与文档、资产身份、文件与平台封装 | ya-foundation-core | 未建立 |
 | RHI | 图形接口与后端 | 图形 API 抽象、平台无关后端部分、具体后端、shader 生成链 | ya-rhi、ya-rhi-backend-common、ya-rhi-vulkan | 未建立 |
-| RES | 资源 | 资产元数据与注册表、CPU 导入、GPU 资源运行时 | ya-resource-core、ya-resource-loader、ya-resource-runtime | 未建立 |
-| WORLD | 世界 | ECS、节点层级、场景数据、生命周期与序列化、组件联动 | ya-ecs-core、ya-ecs-systems、ya-component-linkage、ya-hierarchy、ya-scene-core、ya-scene-runtime、ya-scene-serialization、ya-scene-2d、ya-scene-3d | 未建立 |
+| [RES](domains/resource.md) | 资源 | 资产元数据与注册表、CPU 导入、GPU 资源运行时 | ya-resource-core、ya-resource-loader、ya-resource-runtime | 部分 |
+| [WORLD](domains/world.md) | 世界 | ECS、节点层级、场景数据、生命周期与序列化、组件联动 | ya-ecs-core、ya-ecs-systems、ya-component-linkage、ya-hierarchy、ya-scene-core、ya-scene-runtime、ya-scene-serialization、ya-scene-2d、ya-scene-3d | 部分 |
 | PHYS | 物理 | 3D 与 2D 物理 | ya-physics、ya-physics-2d | 未建立 |
-| RENDER | 渲染 | 渲染资源、渲染图、2D 与 3D 渲染、世界到渲染的适配 | ya-render-resources、ya-render-graph、ya-render-2d、ya-render-3d、ya-render-ecs-adapters | 未建立 |
+| [RENDER](domains/render.md) | 渲染 | 渲染资源、渲染图、2D 与 3D 渲染、世界到渲染的适配 | ya-render-resources、ya-render-graph、ya-render-2d、ya-render-3d、ya-render-ecs-adapters | 部分 |
 | GUI | GUI | 控件、布局、绑定、合成、宿主与工具 | ya-gui-widgets、ya-gui-compose、ya-gui-host、ya-gui-tooling、ya-gui-framework（聚合） | 未建立 |
 | APP | 应用框架 | 应用内核、控制接口、模块管理 | ya-app-kernel、ya-app-control、ya-module-manager | 未建立 |
 | SCRIPT | 脚本 | Lua 脚本运行时与绑定 | ya-script-lua | 未建立 |
