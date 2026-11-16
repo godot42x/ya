@@ -80,15 +80,17 @@
 - `subassets` 把子资产标签映射到 UUID；`retired` 保存重新导入后消失的标签，UUID 不复用；`remap` 把导入的子资产替换为另一个资产，v1 只允许 `Material` 标签。
 - `Engine/Saved` 等运行期生成目录里的文件不能被引用。源文件可以被 gitignore（如下载的性能素材），侧车仍然入库；这种源文件缺失时 `check` 只报警告。
 
-### 4.3 原生文档头
+### 4.3 原生文档头与材质槽
 
-材质、场景、预制体文档顶层带 "type"、"version"、"uuid"，其余字段归各自格式。材质：
+材质、场景、预制体文档顶层带 "type"、"version"、"uuid"，其余字段归各自格式。可复用材质文档（`.ya.material.json`）：
 
 ```json
 {"type": "material", "version": 1, "uuid": "e5a1…", "family": "pbr", "values": {"roughness": 0.6}}
 ```
 
-family 唯一决定 values 的 schema，由各 family 自己的 schema 定义。没有 parent 时，缺少的 values 字段取 schema 默认值。可选的 "parent" 是另一个材质的引用：此时 values 是稀疏覆盖，生效值为 parent 的生效值逐字段覆盖（顶层反射字段为单位，纹理槽整体替换）；family 必须与 parent 相同，成环为错误。
+`family` 唯一决定 `values` 的反射 schema（`YA_REFLECT` 参数结构体）。没有 `parent` 时，缺少的 `values` 字段取 schema 默认值。可选的 `"parent"` 是另一个材质资产的引用：此时 `values` 是稀疏覆盖，生效值为 `parent` 的生效值逐字段覆盖（顶层反射字段为单位，纹理槽整体替换）；`family` 必须与 `parent` 相同，成环为错误。
+
+**材质槽（`FMaterialSlot`，见 [D10](decisions/D10-inplace-and-asset-materials.md)）**：`MeshRenderer` / `SkinnedMeshRenderer` 的 `materials[i]` 同时支持三种形态——① 空槽 `{}`；② 资产引用 `{"uuid": "e5a1…", "hint": "…"}`（跨对象复用时使用）；③ 就地材质 `{"family": "pbr", "parent": {"uuid": "…"}, "values": {"roughness": 0.6}}`（仅当前实体使用时直接内嵌稀疏参数，不落盘独立材质文件；依赖扫描同样递归收集其 `parent` 与纹理槽 UUID）。
 
 ### 4.4 子资产标签
 
@@ -233,7 +235,7 @@ AssetHandle 按 UUID 请求，查注册表记录，再按 format 交给解码器
 ## 7. 禁止做法
 
 - 按 hint 或路径兜底解析；保留旧 path 字段的读法；同一事实两份存储。
-- 自动生成 .materials/ 文档或任何未经用户操作的原生文档。
+- 自动生成 `.materials/` 文档、`Content/Materials/<family>_<hash>.ya.material.json` 哈希材质文件，或任何未经用户操作的原生文档（单实体材质一律用就地材质，见 [D10](decisions/D10-inplace-and-asset-materials.md)）。
 - 把图片嵌进模型产物；把 Derived 或 lock 入库。
 - 模糊、按序号或按相似度匹配子资产；场景里用数组下标指向网格、蒙皮或动画（如 _meshIndex、_clipIndex、_sourceModelPath）。
 - 运行期生成不出现在场景数据里的托管子实体。

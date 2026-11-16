@@ -133,16 +133,16 @@ P1 边界说明：`Engine://Content/` 自有资产使用源旁侧车共享权威
 
 验收：`PathTest` 覆盖 `a:b.png`、`Engine://foo:bar.png`、`*?"<>|`、控制字符与尾随空格/点；`AssetRegistryTest` / `AssetOperationsTest` 验证 `:` 文件名出错误；`DocumentAssetOpenClosedTest` 不再生成 `YaToyTest:*`；构建目录无 `ya-deps`；`./ya b ya-asset ya-runtime ya-game-editor ya-testing`；`bundle.py --self-test`、`test_package.py`、2D/Greedy/Hello 冒烟、五根 `./ya asset check`、docs lint 全通过。
 
-### P4 材质资产与 MeshRenderer
+### P4 材质（就地 + 资产）与 MeshRenderer
 
-- 材质文档与 parent 规则按契约 §4.3。family 注册表登记 pbr、phong、unlit，字段取现有三个材质组件的参数与纹理槽，语义不变。glTF 需要的额外 pbr 字段在 P6 加入。
+- 材质规格 `FMaterialSpec{family, parent?, values}` 与 `.ya.material.json` 规则按契约 §4.3 与 [D10](decisions/D10-inplace-and-asset-materials.md)。family 注册表基于引擎 `YA_REFLECT` 参数结构体登记 `pbr`、`phong`、`unlit`（严禁自建平行字段类型表），字段与语义对齐现有三个材质组件的参数与纹理槽。glTF 需要的额外 pbr 字段在 P6 加入。
 - family 负责把生效值编码进现有运行时 Material（经 MaterialFactory 的 PBR、Phong、Unlit 类型）。
-- 用测试里注册的第四个 family 证明通用层无需修改即可扩展。通用文档、扫描、合成代码里不出现具体 family 名。
-- Render3D 新增 MeshRendererComponent，字段为 mesh 和 materials 数组。基础几何体成为固定 UUID 的内建网格资产。
-- 内容改写：_primitiveGeometry 不为 None 的 StaticMeshComponent 加 XxxMaterialComponent 实体，改成 MeshRenderer 加材质文档。参数相同的材质合并为一份，放在 <项目>/Content/Materials/<family>_<参数哈希前8位>.ya.material.json。MeshSource 引用模型文件的实体留到 P7。旧组件在 P7 删除。SimpleMaterialComponent 只被代码使用、不出现在场景里，不在本线范围内。
-- 删除 MaterialComponent 的 _materialPath（示例里全部为空）。
+- 用测试里注册的第四个 `YA_REFLECT` family 证明通用层无需修改即可扩展。通用文档、就地材质槽、依赖扫描、合成代码里不出现具体 family 名。
+- Render3D 新增 `MeshRendererComponent`，字段为 `mesh`（`MeshAssetRef`）和 `materials`（`std::vector<FMaterialSlot>`，支持空槽 `{}`、可复用材质资产引用 `{"uuid": ...}` 与就地稀疏材质 `{"family": ..., "values": {...}}`）。基础几何体成为固定 UUID 的内建网格资产。
+- 内容改写（遵守 [D10](decisions/D10-inplace-and-asset-materials.md)，**禁止批量生成 `<family>_<hash>.ya.material.json`**）：`_primitiveGeometry` 不为 `None` 的 `StaticMeshComponent` 实体改为 `MeshRendererComponent`——单实体独有参数的材质直接写成稀疏就地材质（如 `HelloMaterial` 的 7×7 球阵与参数演示几何体，不生成一堆重复材质文件）；真正跨多实体大量复用的材质提取为具名 `.ya.material.json`（如 `PerfLab` 光照场景共用的 `Caster.ya.material.json`，以及 `HelloMaterial` 至少 1 份具名共享材质供复用与编辑器验收）。`MeshSource` 引用模型文件的实体留到 P7。旧组件在 P7 删除。`SimpleMaterialComponent` 只被代码使用、不出现在场景里，不在本线范围内。
+- 删除 `MaterialComponent` 的 `_materialPath`（示例里全部为空）。
 
-验收：改写前后，HelloMaterial 与 PerfLab Meshes_1000 在 Vulkan 下各截图一张，用对比脚本比较：平均像素差不超过 0.5/255，差值超过 8/255 的像素不超过 0.1%。parent 覆盖与第四 family 的单测通过。在 Inspector 里改材质文档，保存后重新打开截图一致。
+验收：改写前后，`HelloMaterial` 与 `PerfLab` `Meshes_1000` 在 Vulkan 下各截图一张，用对比脚本比较：平均像素差不超过 0.5/255，差值超过 8/255 的像素不超过 0.1%。就地材质、材质资产、`parent` 覆盖、引用扫描（就地材质内的 `parent` 与纹理槽 UUID）与第四 family 的单测通过。在 Inspector 里改就地材质与共享材质文档，保存后重新打开截图一致。
 
 ### P5 预制体与实例
 

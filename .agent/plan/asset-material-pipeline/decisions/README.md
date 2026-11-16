@@ -13,3 +13,4 @@
 | 脚本也是资产：侧车给身份，引用按 uuid | [D7](D7-script-assets-and-sidecars.md) | accepted（实施延后） | — |
 | Lua 脚本资产化：延后，且必须由插件注册 | [D8](D8-lua-script-assets-deferred.md) | accepted（延后） | — |
 | 外部挂载资产元数据（`Project://.ya-meta/`）与引擎内容定位 | [D9](D9-external-meta-and-engine-content.md) | accepted | — |
+| 材质槽同时支持就地（In-Place）材质与可复用材质资产 | [D10](D10-inplace-and-asset-materials.md) | accepted | 更新 P4 材质槽与迁移策略 |
