@@ -153,11 +153,20 @@ struct AssetRef : AssetRefBase
 
     EAssetResolveState getResolveState() const override
     {
-        if (_uuid.isNil()) {
-            return EAssetResolveState::Empty;
+        if (_handle) {
+            switch (_handle->state) {
+            case EAssetSlotState::Loading:
+                return EAssetResolveState::Loading;
+            case EAssetSlotState::Ready:
+                return EAssetResolveState::Ready;
+            case EAssetSlotState::Failed:
+                return EAssetResolveState::Failed;
+            }
         }
-        if (!_handle) {
-            return EAssetResolveState::Failed;
+        if (_uuid.isNil()) {
+            // A path the resolver could not turn into an identity is not the
+            // same as an empty slot: the user asked for something invalid.
+            return _hint.empty() ? EAssetResolveState::Empty : EAssetResolveState::Failed;
         }
         switch (_handle->state) {
         case EAssetSlotState::Loading:

@@ -457,7 +457,13 @@ FPrefabExpansionResult expandPrefabInstance(Scene& scene, Entity& instanceRoot, 
         }
     }
 
-    result.unresolvedOverrides = instance.unresolvedOverrides(document);
+    const std::vector<std::string> remaining = instance.unresolvedOverrides(document);
+    for (const std::string& entry : remaining) {
+        if (std::find(result.unresolvedOverrides.begin(), result.unresolvedOverrides.end(), entry) ==
+            result.unresolvedOverrides.end()) {
+            result.unresolvedOverrides.push_back(entry);
+        }
+    }
     instance._expandedGeneration = instance.prefab._handle ? instance.prefab._handle->generation : 0;
     return result;
 }

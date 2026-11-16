@@ -634,9 +634,6 @@ bool PropertyAccessor::hasAssetResolveError(const FPropertySlot& slot, const voi
         return false;
     }
     const auto* ref = static_cast<const AssetRefBase*>(addr);
-    if (!ref->hasPath()) {
-        return false;
-    }
     return ref->getResolveState() == EAssetResolveState::Failed;
 }
 

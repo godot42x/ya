@@ -78,6 +78,12 @@ bool instantiatePrefabAsset(EditorLayer& layer, std::string utf8Path)
     auto* instance = entity->addComponent<PrefabInstanceComponent>();
     instance->prefab.setAssetId(document->header.uuid, assetPath);
     expandPrefabInstance(*scene, *entity, *instance, *document);
+    // The root transform is the instance's placement. Register it at creation
+    // so a script that moves the root during Play cannot become the first
+    // saved "default" on the next save.
+    for (const char* field : {"_position", "_rotation", "_scale"}) {
+        (void)recordPrefabOverride(*entity, "TransformComponent", field);
+    }
     layer.selectEntity(entity);
     layer.notifyHierarchyChanged();
     return true;
