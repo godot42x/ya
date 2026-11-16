@@ -12,7 +12,7 @@
 
 ## 构建与实例
 
-- 构建走 `Script/agent/ya_build.py`，窗口测试用 desktop 锁；长驻实例不放锁内。
+- 构建走 `./ya` 或同服务的 `Script/agent/ya_build.py`，窗口测试用 desktop 锁；长驻实例不放锁内。
 - 截图与输入只走 `./ya control`，管理好本任务启动的实例。
 - 资源和回收细则见 [worktree-first](../../ya-build/references/worktree-first.md)。
 
@@ -22,11 +22,11 @@
 - 涉及 GPU 资源、描述符或管线时，包含真实应用运行到固定帧并退出的证据。
 - 动态 viewport 需要真实动态操作和连续帧，不能用静态截图或日志无 Error 代替。
 - Vulkan 校验结论需要实际加载校验层的证据；仅提供层目录或找到 manifest 不等于层已加载。
-- 常规 review 按 [code-review](../../code-review/SKILL.md) 与 [cpp-style](../../cpp-style/SKILL.md) 两份 skill 走：前者管“这段状态/语义/失败模式属于谁”，后者管“它该长什么样”（命名、类布局、开闭 / Single Truth / 可读性三原则）。review 结论逐条对判据，不写“看起来没问题”；图像验收见 [visual-verification](../../visual-verification/SKILL.md)。
+- 常规 review 按 [code-review](../../code-review/SKILL.md) 核对正确性、失败、生命周期与回归，再看设计边界；C++ 风格见 [cpp-style](../../cpp-style/SKILL.md)，架构约束引用已批准条款；图像验收见 [visual-verification](../../visual-verification/SKILL.md)。
 
 ## 完整检查点与整合
 
-一笔提交对应一个验收目标，包含实现、测试或验证与 progress。自己的记录、注释和统计更正折回自己的未合提交；保持他人工作完整。
+一笔提交对应一个验收目标。实现相关的测试、验证和状态随该目标收敛；独立设计、文档与工具修正可单独交付。整理自己的未合历史前核对授权、归属和依赖。
 
 ### 落点：按“是否被别的线依赖”分两类
 
@@ -44,14 +44,14 @@
 
 ### 合入：section 完成时一次 ff
 
-1. 成员 rebase 到当前 main，在自己的车道完成验证；分支落后 main 就在 checkpoint 边界 rebase，不在编辑中途。
-2. main 新增地基提交后，其他分支在**下一个 checkpoint 边界及时 rebase**，不能长期留在旧基线上继续做：旧模型上写的东西迟早整段丢弃。Lead 在每次地基落地后通知在飞成员，并在续接 brief 里给出新基线 hash。
+1. 在自己的车道同步当前 main 并验证。仅自己的未发布且无人依赖的历史可 rebase；共享或已发布分支选择不改写他人历史的同步方式。保护在飞改动，不在编辑中途切换。
+2. main 新增相关地基后，通知受影响成员，并在 brief 中给出基线和迁移点。各线在适当 checkpoint 同步，不能以更新基线为由改写共享历史。
 3. Lead 按线读 `git log --oneline --stat main..HEAD`，确认每笔对应一个验收目标、台账噪音已折回。
 4. main 全局锁内只 ff 已审的精确 tip，不夹带未审工作。
 5. 落地后跑 `./ya ci --group gates`，再继续下一项已授权目标。
 6. 落地前核对成员是否真的按工作区规则做（文字规则没人替它执行，只有这三样能当证据）：`git worktree list` 里它的槽位是否已 `release` 或有归属说明；它提交的 `--stat` 里有没有本线之外的文件；共享 checkout 的 `git status` 是否仍只有用户自己的改动。任一项不对，先问清再落。
 
-提交使用临时索引和显式路径，提交后核对范围并同步真实索引；见 [shared-workspace](../../history-rewrite/references/shared-workspace.md)。
+独立 worktree 使用显式路径提交；共享 checkout 指定提交 owner，保留已有 staging 选择。归属不清时在独立 worktree 形成提交，见 [shared-workspace](../../history-rewrite/references/shared-workspace.md)。
 
 ## 方向、异常与恢复
 
@@ -62,7 +62,7 @@
 | 传输失败或成员无收尾 | 核对实际状态、提交、工作区和日志，再续接，避免重复实现 |
 | 持续端点故障 | 按 runtime 能力切换原成员路由后续接 |
 | 上下文失效、反复偏离 | 收窄目标或换 fresh 成员接手同一 worktree，并记录原因 |
-| 分支落后 main | 保护在飞改动，完整 checkpoint 形成后 rebase，避免 WIP 进度提交 |
+| 分支落后 main | 保护在飞改动，核对历史归属与依赖，在适当 checkpoint 同步基线 |
 | untracked 阻碍合入 | 核对来源和双方内容，只处理已确认属于自己的临时产物 |
 | 子模块 HEAD 与 gitlink 漂移 | 按 worktree repair 流程修复 |
 

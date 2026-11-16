@@ -47,7 +47,7 @@ uv run --python 3.12 python Script/agent/ya_worktree.py release <line>   # 车�
 
 | 检查 | 命令 | 失败时的处理 |
 | --- | --- | --- |
-| 分支落后 main | `git -C <wt> log --oneline -1 main` | 保护在飞改动，完整 checkpoint 形成后 rebase |
+| 分支落后 main | `git -C <wt> rev-list --left-right --count HEAD...main` | 右侧计数表示 main 独有提交；保护在飞改动，按历史归属选择同步方式 |
 | 有未提交改动 | `git -C <wt> status --short` | 不要 rebase，先让成员提交或说明 |
 | 子模块 HEAD 与 gitlink 不符 | `ya_worktree.py status` 或 git 状态 | `ya_worktree.py repair --path <wt>` |
 | 构建配置缺 importer | `xmake show -l targets \| grep ya-resource-import` | dev 形态需要 `--ya_import=on`（agent worktree 的 bootstrap 默认带） |
@@ -56,9 +56,9 @@ uv run --python 3.12 python Script/agent/ya_worktree.py release <line>   # 车�
 ## 构建与并发
 
 - **在 worktree 里构建**；共享工作区只读代码、改文档、做必须单点的操作。
-- 并发上限 2–3 条车道，瓶颈是机器内存（xmake 会自动降并行）与 Lead 的审阅带宽。
-- 构建统一由 `Script/agent/ya_build.py` 分配机器槽位和并行度，各 worktree 保持独立配置。
-- 截图/视觉验证的分辨率与 warmup 固定在工作车道里（例：480×320、TAA 需 460 帧 warmup），换车道要重新确认。
+- 并发按构建服务预算、内存和 Lead 审阅带宽选择，不把历史机器上的车道数当固定上限。
+- 构建统一由 `./ya` 或同服务的 `Script/agent/ya_build.py` 分配机器槽位和并行度，各 worktree 保持独立配置。
+- 截图/视觉验证记录夹具、分辨率、warmup 和环境；历史帧数只作为对应夹具的测量，不通用于所有场景。
 
 ## 交接与回收
 
@@ -68,5 +68,5 @@ uv run --python 3.12 python Script/agent/ya_worktree.py release <line>   # 车�
 
 ## 与 breakage 的关系
 
-热上下文不是免检理由：每个 checkpoint 仍按 `lead-engineering` 的审阅流程走（scope → grep 不变量 → 数字证据），
+热上下文不是免检理由：每个 checkpoint 仍按 `lead-engineering` 的审阅流程核对目标、实际行为、相关契约与适当证据，
 热缓存只降低**成本**，不降低**验收标准**。

@@ -116,6 +116,7 @@ def _row(name: str, script: str, *arguments: str, needs: tuple[str, ...] = (), f
 CHECKS: tuple[Check, ...] = (
     _row("docs-index", "ya_tools/checks/ya_agent_docs_lint.py"),
     _row("docs-index-selftest", "ya_tools/checks/test_agent_docs_lint.py"),
+    _row("commit-gate-selftest", "ya_tools/checks/test_agent_commit_gate.py"),
     _row("editor-locale", "ya_tools/checks/editor_locale_lint.py"),
     _row("paths-windows-safe", "ya_tools/checks/path_lint.py"),
     _row("ignored-source", "ya_tools/checks/ignored_source_lint.py"),

@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Agent docs lint: keeps `.agent/` navigable and honest.
+"""Agent guidance structural lint: navigation, paths, frontmatter and size.
+
+This does not validate prose semantics, current API symbols, backend capabilities
+or the truth of verification claims. Supported entry/adaptor surfaces include root
+instructions, plan/AGENTS.md, Cursor agents and GitHub Copilot instructions.
 
 Checks (see `.agent/plan/agent-files-maintenance/plan.md`):
   1. Index coverage  - every skill dir / memory file is listed in its index
@@ -193,7 +197,27 @@ NAME_PREFIXES = ("ya-",)
 # Surfaces a reader actually arrives through: the entry documents and the
 # skills they route into. `plan/` is a historical record, so a reference that
 # exists only there does not make a memory reachable in practice.
-ROUTING_SURFACES = ("AGENTS.md", ".agent/AGENTS.md", ".agent/plan/AGENTS.md")
+ROUTING_SURFACES = (
+    "AGENTS.md", "CLAUDE.md", ".agent/AGENTS.md", ".agent/plan/AGENTS.md",
+    ".github/copilot-instructions.md",
+)
+
+
+def instruction_entries() -> list[str]:
+    """Live entry documents and tool adapters, including optional host surfaces."""
+    paths = [os.path.join(ROOT, entry) for entry in ROUTING_SURFACES]
+    paths.extend(walk_md(os.path.join(ROOT, ".cursor", "agents")))
+    return [path for path in paths if os.path.isfile(path)]
+
+
+def live_documents(*, include_memories: bool = True) -> list[str]:
+    paths = instruction_entries()
+    bases = [SKILLS, os.path.join(AGENT, "agents"), PROPOSALS, ARCHITECT]
+    if include_memories:
+        bases.append(MEMORIES)
+    for base in bases:
+        paths.extend(walk_md(base))
+    return sorted(set(paths))
 
 
 def check_skill_frontmatter(violations: list[str]) -> None:
@@ -230,16 +254,7 @@ def check_skill_frontmatter(violations: list[str]) -> None:
 
 def check_memory_reachability(violations: list[str]) -> None:
     """Every memory needs a pointer from somewhere a reader starts."""
-    surfaces = []
-    for entry in ROUTING_SURFACES:
-        path = os.path.join(ROOT, entry)
-        if os.path.isfile(path):
-            surfaces.append(read(path))
-    for base in (SKILLS, os.path.join(AGENT, "agents")):
-        if not os.path.isdir(base):
-            continue
-        for path in walk_md(base):
-            surfaces.append(read(path))
+    surfaces = [read(path) for path in live_documents(include_memories=False)]
     corpus = "\n".join(surfaces)
 
     for name in sorted(os.listdir(MEMORIES)):
@@ -264,10 +279,7 @@ SCRIPT_PATH_RE = re.compile(r"(?<![\w./-])Script/[\w./-]+")
 
 
 def check_script_paths(violations: list[str]) -> None:
-    targets = [os.path.join(ROOT, e) for e in ("AGENTS.md", ".agent/AGENTS.md")]
-    for base in (SKILLS, MEMORIES, os.path.join(AGENT, "agents"), PROPOSALS, ARCHITECT):
-        if os.path.isdir(base):
-            targets.extend(walk_md(base))
+    targets = live_documents()
     for path in targets:
         if not os.path.isfile(path):
             continue
@@ -297,15 +309,8 @@ PYTHON3_ALLOW_MARK = "docs-lint: allow-python3"
 
 
 def check_system_python(violations: list[str]) -> None:
-    targets = [os.path.join(ROOT, e) for e in ("AGENTS.md", ".agent/AGENTS.md")]
-    targets.extend(walk_md(SKILLS))
-    targets.extend(walk_md(PROPOSALS))
-    # plan/ is a historical record and exempt from the link/staleness checks, but
-    # plan/AGENTS.md is the routing surface new plans are copied from, so its
-    # examples must run. plan/<topic>/, memories/ and review/ are dated records of
-    # what was actually executed; they keep their historical commands (both
-    # plan/AGENTS.md and .agent/AGENTS.md say so) and are not scanned here.
-    targets.append(os.path.join(AGENT, "plan", "AGENTS.md"))
+    # Historical memories and plan topic pages keep their executed commands.
+    targets = live_documents(include_memories=False)
     for path in targets:
         if not os.path.isfile(path):
             continue
@@ -322,15 +327,29 @@ def check_system_python(violations: list[str]) -> None:
             )
 
 
-def check_routing_single_source(violations: list[str]) -> None:
-    """The priority list must live only in skills/AGENTS.md."""
-    marker = "ya-build > gui-framework"
-    for entry in ("AGENTS.md", ".agent/AGENTS.md"):
-        p = os.path.join(ROOT, entry)
-        if os.path.isfile(p) and marker in read(p):
+def check_entry_routing(violations: list[str]) -> None:
+    """Entries must point to a canonical authority; this cannot detect prose duplication."""
+    authorities = {os.path.join(ROOT, "AGENTS.md"),
+                   os.path.join(ROOT, ".agent", "skills", "AGENTS.md")}
+    for path in instruction_entries():
+        text = read(path)
+        targets = [m.group(1).strip("<>").split("#", 1)[0]
+                   for m in LOCAL_LINK_RE.finditer(text)]
+        targets += re.findall(r"`([^`\n]*AGENTS\.md)`|@([\w./-]*AGENTS\.md)", text)
+        flattened = []
+        for target in targets:
+            if isinstance(target, tuple):
+                flattened.extend(part for part in target if part)
+            else:
+                flattened.append(target)
+        resolved = {os.path.normpath(os.path.join(base, target))
+                    for target in flattened for base in (os.path.dirname(path), ROOT)}
+        # The root must route to the index, not count itself as its own pointer.
+        expected = authorities - {path}
+        if not resolved.intersection(expected):
             violations.append(
-                f"routing: {entry} repeats the skill priority list; "
-                f"keep it only in .agent/skills/AGENTS.md"
+                f"routing: {os.path.relpath(path, ROOT)} has no pointer to root AGENTS.md "
+                "or .agent/skills/AGENTS.md"
             )
 
 
@@ -389,17 +408,8 @@ def check_code_index(violations: list[str]) -> None:
 
 
 def check_links(violations: list[str]) -> None:
-    for base in (SKILLS, MEMORIES, os.path.join(AGENT, "agents"), PROPOSALS, ARCHITECT):
-        if not os.path.isdir(base):
-            continue
-        for path in walk_md(base):
-            check_file_links(path, violations)
-
-    # The two entry documents sit outside the indexed directories but route
-    # readers into them; a dead path here is as costly as one in a skill.
-    for entry in (os.path.join(ROOT, "AGENTS.md"), os.path.join(AGENT, "AGENTS.md")):
-        if os.path.isfile(entry):
-            check_file_links(entry, violations)
+    for path in live_documents():
+        check_file_links(path, violations)
 
 
 def check_sizes(violations: list[str], warnings: list[str]) -> None:
@@ -528,7 +538,7 @@ def main() -> int:
     check_memory_reachability(violations)
     check_script_paths(violations)
     check_system_python(violations)
-    check_routing_single_source(violations)
+    check_entry_routing(violations)
     check_links(violations)
     check_code_index(violations)
     check_sizes(violations, warnings)

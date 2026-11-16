@@ -81,15 +81,24 @@ uv run --python 3.12 python Script/agent/ya_worktree.py release <line>  # 结束
 uv run --python 3.12 python Script/agent/ya_worktree.py repair --path <wt>   # 就地修第三方/插件
 ```
 
-bootstrap 现在依次做：**commit hook 安装/校验** → 第三方物化（APFS clone + 删掉残留 `.git` 指针）→ 插件子模块 seeding → macOS Vulkan SDK 链接 → 共享对象缓存 `build_cache`。`claim` 也会补一次 hook 校验（老槽位可能是 hook 之前建的）。
+bootstrap/repair 的当前子模块布局、SDK 与缓存行为见 [worktree-first](worktree-first.md)：gitlink 路径使用真实 linked worktree，不使用 APFS 拷贝后删除 Git 指针的旧方案。`claim` 也会核对 hook。
 
 ## 3. 提交门禁判据
 
-- subject 格式 `[module] message`，单行、≤100 列、不含字面 `\n`；
-- 整笔只改 `.agent/` 的提交被拒；例外必须同时满足 `YA_COMMIT_ALLOW_DOCS_ONLY=1` 和正文一行 `Docs-only: <原因>`；
-- 暂存区里有 `.agent/` 时顺带跑 `ya_agent_docs_lint.py`；
-- 索引里 `.githooks/commit-msg` 必须是 `100755`（否则 clone 拿到一个 git 不会执行的文件）；
-- 复查任意区间：`uv run --python 3.12 python -m ya_tools.checks.ya_agent_commit_gate --range main..HEAD`（只对未推送、可重写的区间用）。
+门禁由 tracked commit-msg hook 和 CI 的 range audit 执行：
+
+- subject 为 `[module] message`，不超过 72 个字符，不能包含字面 `\n` 代替换行。
+- 独立文档、设计和工具修正允许提交，不需要环境变量或 Docs-only trailer。
+- 改到指导入口或适配文件时运行文档结构检查；覆盖根入口、skills、Cursor 与 Copilot。检查读取当前 checkout，不是完整的 staged 内容快照，也不验证语义。
+- `.githooks/` 与可直接执行的 agent 脚本在索引中必须携带执行位。
+- Shader、RHI、Render2D 源码改动保留 Vulkan 验证声明（这些目录内仅改 Markdown 不触发）：
+
+```text
+Verified: vulkan=<实际复跑命令> exit=0
+```
+
+无需运行的改动可写 `Verified: exempt <具体原因>`。门禁只检查声明格式，不能识别虚构命令或证明运行结果；提交者仍需实跑并保存相应日志。当前不要求未构建的 OpenGL 后端；历史两后端均成功的声明仍可解析。
+真实 capability 验证可按需要运行 `uv run --python 3.12 python Engine/Test/Integration/capability_gate.py --backend vulkan --strict`，它会检查运行、构建证据和实际后端；不要把消息 trailer 当成它的替代。
 
 ## 4. 症状 → 处理
 
@@ -103,7 +112,7 @@ bootstrap 现在依次做：**commit hook 安装/校验** → 第三方物化（
 | `fatal: not a git repository: .../modules/...` | 物化目录残留 `.git` 文件指针 | `repair --path` |
 | 构建混入主 checkout 源码 | linked checkout 继承了 `build/` symlink | `./ya cfg`（会自动给独立 builddir） |
 | 场景里的 `.fbx/.gltf` 不出现，日志有 `this build carries no model importer` | 构建没带源导入（game 产品 + `ya_import=auto`） | 视觉验证用 `xmake f --ya_import=on -y` 重配并重建；不要改代码绕过 |
-| 改完 dylib 后启动即 `rc=134`（SIGABRT），日志末尾只有 `Inheritance Quit` | 只重建了动态库，`ya-runtime` 还是旧可执行文件 | 重建可执行文件：`xmake b ya-runtime`（或 `./ya build`） |
+| 改完 dylib 后启动即 `rc=134`（SIGABRT），日志末尾只有 `Inheritance Quit` | 只重建了动态库，`ya-runtime` 还是旧可执行文件 | 重建可执行文件：`./ya b ya-runtime`（或 `./ya build`） |
 
 ## 5. 日常命令
 

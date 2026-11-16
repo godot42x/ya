@@ -17,7 +17,7 @@ description: YA Engine 的 XMake 构建、项目运行、shader 生成与测试�
 2026-11-04 wasm 上就栽过：`-fexceptions` 写进了 `add_ldflags`，于是每个 TU 仍以“异常关闭”编译，`try/catch` **被编译成空壳**——
 而配置里 grep 得到、构建也没报错，外加链接层的 `__Unwind_RaiseException` 还在，症状变成“异常在展开、没人接住、terminate 也不响”。
 
-判据：**不要用“配置里有这个 flag”证明它生效**，要从 `xmake b -v` 里 grep **那个具体文件的那一次编译命令行**。
+判据：**不要用“配置里有这个 flag”证明它生效**，要从 `./ya b <target> -v` 里 grep **那个具体文件的那一次编译命令行**。
 同族的坑还有：改 `xmake.lua` 的链接参数后直接 `xmake b` 不生效，必须重新 configure，否则你以为改了而链接行没变。
 
 两者是同一句话的两个面：**构建系统的状态和你以为的不同，唯一可信的证据是它实际执行的那行命令。**
@@ -60,22 +60,25 @@ description: YA Engine 的 XMake 构建、项目运行、shader 生成与测试�
 空 clone 的完整顺序（`./ya setup` → `./ya doctor` → `./ya cfg`）、worktree bootstrap 内容、
 提交门禁判据与「症状 → 处理」对照表见 `references/project-init.md`。
 
-### 直接使用 XMake
+### 构建服务与 XMake
+
+`./ya b/build/run/test/ci` 与 `Script/agent/ya_build.py` 共用 `ya_tools.build.service`：构建持有 checkout lease，申请机器槽位，固定项目根并记录 build proof。配置走 `./ya cfg`，安装走 setup。单独的旧 build 目录锁不覆盖全部配置事务，不能代替 checkout lease。
+直接 XMake 仅用于明确需要的查询、生成或诊断；普通构建和测试保留服务入口。机器资源与桌面锁见 references。
 
 ```bash
-xmake
-Script/agent/ya_build.py TargetName   # 机器级槽位 + 内存感知 -j；多 agent 并行时用它，不要裸跑 xmake b
+./ya b TargetName
+Script/agent/ya_build.py TargetName   # 同一构建服务的适配入口
 # 门禁不要用管道收尾：ya ci 接 tail 时退出码是 tail 的，红的 gates 也会显示 success；先 set -o pipefail。
 xmake run TargetName
 xmake l targets
-xmake f -m debug -y
+./ya cfg --mode debug
 xmake ya-shader
-xmake b ya-testing && xmake r ya-testing --gtest_filter=Suite.Test
+./ya test --target ya --filter Suite.Test
 ```
 
 ### 跨平台入口：agent 脚本只用 Python
 
-引擎三个平台都能跑，但只有一个有 POSIX shell。**`Script/`、`Example/`、`Engine/` 下不允许
+不要把某台机器验证通过泛化成全平台支持；平台能力以当前构建和测试证据为准。**`Script/`、`Example/`、`Engine/` 下不允许
 `.sh`/`.bash`/`.zsh`/`.command`**——它意味着“在我机器上能跑”，Windows checkout 直接跑不了，
 而这些脚本里的逻辑没有任何一条必需 POSIX。写成 `Script/*.py`（`uv`）就到处都能跑，而且仓库里
 已有的 agent 脚本本来就是这个形态。
@@ -160,8 +163,8 @@ group 内 target 顺序由 xmake 决定，**遇到第一个红 target 就停下*
 
 ## 何时用哪种入口
 
-1. 日常构建 / 运行 / 刷新 compile commands，优先用 `./ya`；环境问题先 `./ya doctor`，提交前 `./ya lint`。
-2. 需要精确控制某个 xmake 子命令时，直接用 `xmake`。
+1. 日常构建 / 运行 / 刷新 compile commands，优先用 `./ya`；环境问题先 `./ya doctor`，提交前按影响范围选择 lint。
+2. 需要查询目标、诊断特定 XMake 行为时使用直接入口；不要让多个裸构建绕过服务预算或 checkout lease。
 3. 需要刷新工作区构建配置时，用 `./ya cfg`。
 4. 需要重建 shader 头时，用 `xmake ya-shader`。
 5. 需要收集最小项目包时，用 `./ya package <project>`。
@@ -184,11 +187,11 @@ group 内 target 顺序由 xmake 决定，**遇到第一个红 target 就停下*
 
 - `vscode`：处理任务、launch 配置、compile_commands 与调试链路
 - `profiling`：profile 模式、automation trace、低噪音性能冒烟
-- `render-arch`：改到 shader、RenderRuntime、后端边界时一起看
+- `render-arch`：改到 shader、RenderDeviceState、后端边界时一起看
 - `resource-system`：资源链路改动引起的编译或生成问题时一起看
 - `material-flow`：材质 shader / UBO 变更引起的构建问题时一起看
 - `cpp-style`：修编译错误同时保持风格与最小改动时一起看
-- `debug-review`：构建修复后做提交前自检时一起看
+- `code-review`：构建修复后的通用自检；崩溃和运行时异常转 debug-review
 
 
 ## 不建议的方向

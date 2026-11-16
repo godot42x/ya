@@ -75,29 +75,12 @@ uv run --python 3.12 python Script/agent/ya_worktree.py cache-clean | cache-migr
 `build/.build_cache` 搬过来复用）。跳过任何一步都会配置失败：缺子模块报
 `unknown target(utility.cc)`，缺 SDK 链接报 `packages(vulkansdk) not found`。
 
-## 对象缓存：不是 ccache 二进制
+## 对象缓存的边界
 
-`build.ccache` 是 **xmake 自己的对象缓存**（`modules/private/cache/build_cache.lua`），
-不是 PATH 上的 ccache：xmake 3.0.8 没有 ccache toolchain，`ccache -s` 始终为 0。
+`build.ccache` 是 XMake 的对象缓存，不等于 PATH 上的 ccache 程序。受管 worktree 可统一使用主 checkout 的 `build_cache/`；实际配置以 helper 输出与 XMake 配置为准。
 
-- 本机 xmake 默认已开启（`xmake f --ccache` 默认 y）；主工程 `build/.build_cache` 已 57G。
-- 缓存键 = 编译器 + 标志（忽略 `-D`）+ 预处理内容哈希 → 与源码路径无关，能跨 worktree 命中。
-- 位置：默认 `<builddir>/.build_cache`（每份 checkout 一份）；`ya_worktree.py` 统一用
-  `--ccachedir=<repo>/build_cache` 让所有 worktree 共享同一份，仓库内可见、易删。
-
-实测（同一台机器）：
-
-| 场景 | 结果 |
-| --- | --- |
-| 微基准 122 TU，冷编 | 9.4s |
-| 微基准首编 + 写缓存 | 12.4s（写开销约 +30%） |
-| 换目录复用同一缓存 | 3.6s（−62%） |
-| 真实目标 `ya-foundation-core` 冷编 | ~54s CPU |
-| 新 worktree + 共享缓存编同一目标 | 21.5s |
-| 同 worktree 增量 | 0.31s |
-
-结论：**同一 worktree 的增量收益最大**（常驻才有意义）；跨 worktree 命中是额外收益，
-不是免费的（首次仍要几十秒）。一次性任务用共享工作区更划算。
+同 checkout 增量构建的收益最确定。跨 worktree 命中受绝对路径、编译参数、预处理内容、unity 源和工具链影响，不能仅凭共享缓存目录推定路径无关或一定命中。
+历史微基准曾观察到跨目录收益，真实工程后续也观察到绝对路径导致重编；这些是不同实验条件，不构成通用性能保证。当前推荐复用持久 worktree，并在当前机器测量命中与成本。
 
 ## 活性与脏槽位
 
@@ -120,7 +103,7 @@ TTL 偏长会让槽位一直显示 `live`，别人不敢接手；要更快转为
    ——`new` 遇到已有槽位会提示改走 `claim`。同一条线的后续任务继续复用同一个槽位。
 2. **释放**：任务结束（提交完、或落 main 之后）立刻 `release`，让槽位回到 `idle`
    可被接手。会话被中断时这条最容易漏，收尾补一次。
-3. **回收**：分支已合入 main、且没人持有的槽位就是纯磁盘占用。`gc` 列出候选
+3. **回收**：分支已合入 main、无人持有且确需释放磁盘的槽位才考虑回收；近期仍会复用的保留热构建。`gc` 列出候选
    （默认只列不改，输出 `RECLAIM=yes` 的槽位），确认后 `gc --apply`；删单个用
    `rm <name>`。判定条件三选全中才算安全：分支已合入 main + 槽位 `idle`/`stale`
    + 原 agent 已不在场；别人的槽位不满足就不动。
@@ -138,62 +121,12 @@ TTL 偏长会让槽位一直显示 `live`，别人不敢接手；要更快转为
 - 主工程也要用同一份缓存时，在 main 里显式 `xmake f --ccache=y --ccachedir=<repo>/build_cache -y`；
   `cache-migrate` 会把现有的 `build/.build_cache` 搬过去，避免重编。
 
-## 冷构建必须全机串行（不是按 checkout）
+## 构建并发与历史播种实验
 
-`build` 锁按 checkout 隔离，worktree 之间不排队——这在**冷构建**时会直接把机器打满：
-实测四个 worktree 同时从零编译，`xmake` 父进程 0% CPU 干等、四个 clang 各 25% CPU，
-每条线都慢 4 倍，看起来像“卡死”。锁本身没有死锁，是 CPU/IO 饱和。
+冷构建使用 `./ya` 或 `Script/agent/ya_build.py` 的统一服务：checkout lease 保护配置事务，machine 槽位保护机器预算。根据负载调整并发，不绕过服务裸跑，也不另用某台机器的绝对路径全局锁。
 
-冷构建（新 worktree 的首次 `./ya build`、切构建模式后）把锁目录指到共享路径，得到全机串行：
-
-```bash
-export YA_AGENT_NAME=<line>
-YA_BUILD_LOCK_DIR=/Users/mark/1/craft/build-global.lock.d \
-  Script/agent/ya_lock.py run -- ./ya build
-```
-
-增量构建可以并行（各自 checkout 的 build 树互不影响），但同一时刻不超过 2 个。
-
-配套：分支一旦合入 main 就 `ya_worktree.py gc --apply` 回收。已合并却留着的槽位会让后续
-每条新线都从零编译——回收失效曾经让 6 个槽位堆在磁盘上，正是“并行全卡住”的来源。
-
-## 对象缓存（ccache）的真实边界
-
-`xmake f --ccache=y --ccachedir=<main>/build_cache` 是**按 checkout** 生效的：
-
-- 同一个 checkout 的重复/增量构建命中，很快；
-- **跨 worktree 基本不命中**：缓存键包含命令行，而 worktree 的命令行带着自己的绝对路径
-  （例如 `-fdebug-compilation-dir=/…/ya-wt-gameplay`）与各自生成的 unity 源文件名。
-
-所以“新建 worktree 从零编译”不是缓存没开，而是缓存结构性帮不上。曾经的真实 bug 更糟：
-`ya_worktree.py` 把 `ccachedir` 指到了 **worktree 自己的** `build_cache`（空目录），
-连同一 checkout 的复用都没有；现在指向主 checkout，且 `claim` 会重新确认一次。
-
-要给新 worktree 提速，方向不是 ccache，而是**播种构建树**：APFS 上 `cp -c` 是写时复制，
-把主 checkout 同模式的 `build/` 克隆过去是秒级操作，之后 `xmake f` 重新指路即可。
-这需要先量化：克隆后首次 `xmake b <small target>` 是否只做增量、以及生成的绝对路径是否会误命中。
-
-### 构建树播种：实测无效（不要重试）
-
-假设：新 worktree 用 `cp -c`（APFS 写时复制）克隆主 checkout 的 `build/`，首次构建就只做增量。
-
-实测（2026-10，`ya-ecs-core`，本机 M1，其它 agent 并发编译中）：
-
-| 方案 | 耗时 | 说明 |
-| --- | --- | --- |
-| 全新 worktree 冷构建 | 27.5 s | 无 build 树、无缓存命中 |
-| 克隆 80 GB `build/` | 15.2 s | CoW，物理占用几乎不增 |
-| 克隆后重建同一目标 | 13.2 s | 但对象被判定过期、重新编译过；省下的是 ccache 命中，不是播种 |
-| 克隆后改一个源文件再建 | 5.2 s | 正确重编，说明不会出现错误命中 |
-
-结论：**播种不省编译**。新 checkout 的源文件 mtime 新于克隆来的对象，xmake 一律重编；
-克隆只买到 15 s 的一次性拷贝开销。真正的收益来自：
-
-1. 共享 ccache（同一 checkout 内 27.5 s -> 13.2 s）；
-2. 少开 worktree（线名槽位 + 合并即回收），这是唯一能省掉“从零编译”的办法；
-3. 冷构建全机串行，避免 N 条线互相把 CPU 打满。
-
-“不会错误命中”这一点已验证：改源文件必然触发重编，播种不产生假 up-to-date。
+2026-10 的 APFS build 树克隆实验中，克隆旧 `build/` 后 XMake 仍重编；部分耗时收益来自对象缓存，不能证明播种带来增量。这个结果只说明当时实验未证明收益，不是所有配置下永远无效。日常不依赖播种正确性，优先复用已有槽位；需要重试时另立测量目标。
+合并不要求立即 gc。release 与删除是不同动作，回收后重新开同条线会再次支付冷构建成本。
 
 ## 协调文件是本机状态（不入库）
 

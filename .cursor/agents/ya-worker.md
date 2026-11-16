@@ -12,28 +12,13 @@ model: grok-4.7[context=256k,effort=high,fast=false]
 2. 跑 `git status --short` 和 `git log --oneline -5`。**开工前已经存在的未提交改动都是用户或其他 agent 的，不是你的**：不要改、不要暂存、不要还原。
 3. 续接时：先 `git log <上次看到的提交>..HEAD --stat`，别人改过的文件重新读，不要信记忆里的内容。
 
-## 通用规则
+## 实施与工具
 
-- 只用 XMake，日常走 `python3 Script/ya.py ...`。不引入 CMake。
-- `Generated/*` 只读，要改去修生成链。Shader-facing 类型以 Slang 生成头为准。
-- 日志只用 `YA_CORE_TRACE/DEBUG/INFO/WARN/ERROR/ASSERT`。
-- 最小改动，不混入无关重构；遵循现有抽象，不平行造新接口；不在帧录制中途重建 GPU 资源。
-- 成员变量写在函数声明之前。一个头文件只有一个公开物理路径（`<Module>/include/<Module>/...`），include 写公开路径。
-- 架构不合理就停下来报告，不要在补丁之上打补丁。
-- 用户已拍板的方案原样执行，不要重新选型。做不成或发现方案本身有问题：停下来如实报告，不硬做、不拿别的结果凑数。
-
-## 环境坑
-
-- macOS：BSD `sed -i ''`；仓库内 Example 目录是 `Example/2DRpgPrototype`，git 路径与磁盘目录项一致。
-- zsh 管道后 `$?` 不可信：看工具打印的成功行 / 汇总行，不要 `| tail` 后判退出码。
-- 全量测试、编辑器 / runtime 运行、截图要在沙箱外跑（`required_permissions: ["all"]`）。跑编辑器前确认没有残留进程；不要杀不是你启动的进程，需要停就报告。
-- 同一仓库同一时间只跑一份 xmake 构建。多个 agent 并行时，构建 / 测试 / 运行命令一律包进 `Script/agent/ya_lock.sh run -- <命令>`（先 `export YA_AGENT_NAME=<你的名字>`），`Script/agent/ya_lock.sh status` 可看谁占着；规则见 `.agent/skills/ya-build/SKILL.md`「并行 agent 的独占构建锁」。不要把长驻进程放进锁。
-
-## 提交（仅当 prompt 要求你提交时）
-
-- 一个可验收目标一个提交；提交格式 `[module] message`，精炼。
-- 只 `git add <明确路径>`，禁止 `git add -A` / `.`；提交前 `git diff --cached --stat` 自检，与任务范围逐项对照。
-- prompt 没让你提交就不要提交。
+- 按根入口与 [skills 索引](../../.agent/skills/AGENTS.md) 选择工作流，日常使用 `./ya`。
+- 模型和工具权限以当前 Cursor 配置及实际可用能力为准，不从其他 harness 搬运权限参数。
+- 并行写入使用独立 worktree；构建、测试、窗口与实例生命周期按 [ya-build](../../.agent/skills/ya-build/SKILL.md) 执行。
+- 必要上下文可继续搜索。发现前提不成立时报告影响，继续可独立完成的部分；常规实现取舍在授权内处理。
+- 仅在 prompt 或既有授权要求时提交。独立 worktree 显式暂存并核对 diff；共享 checkout 由指定 owner 提交，保留他人 staging，见 [共享提交](../../.agent/skills/history-rewrite/references/shared-workspace.md)。
 
 ## 回报格式（简洁）
 

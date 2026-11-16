@@ -1,20 +1,11 @@
 #!/bin/sh
 # ya-commit-gate -- the tracked body of the commit gate.
 #
-# This runs as `commit-msg`, not `pre-commit`, because one rule is about the message: a docs-only
-# commit has to declare itself with a `Docs-only:` trailer, and pre-commit runs before git has
-# written that message. `commit-msg` receives the file as $1, can still see the staged index, and a
-# non-zero exit aborts the commit.
-#
-# The body lives in the repository, so a pull updates the gate itself. What cannot be versioned is
-# the one line of local configuration that makes git look here -- a client-side hook is per clone
-# by definition. `python3 Script/ya_install_git_hooks.py` sets core.hooksPath, and `./ya ci` runs
-# that installer on every run.
-# The interpreter is the one this checkout DECLARES (.python-version), resolved through uv
-# exactly like ./ya does: the gate imports only the standard library, so it does not need the
-# project environment, and --no-project is what keeps a commit from syncing one as a side
-# effect. A bare python3 would be whatever the machine happens to have on PATH -- 3.9 on a
-# stock macOS, which cannot even parse the gate.
+# commit-msg receives the proposed message as $1 and can still inspect index paths.
+# The gate checks message structure, executable modes and live guidance links.
+# Verified is an attestation: the hook does not execute the declared command.
+# ./ya setup installs this tracked hook via ya_tools.environment.install_git_hooks.
+# Use the declared project environment without synchronizing it during a commit.
 set -e
 root=$(git rev-parse --show-toplevel) || exit 0
 if ! command -v uv >/dev/null 2>&1; then

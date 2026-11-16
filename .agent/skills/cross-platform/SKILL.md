@@ -25,18 +25,12 @@ macOS 上"一切正常"，切到 Windows 才炸。
 
 ### 2. 跨模块使用必须显式导出 API
 
-Windows 下 DLL 边界是硬边界：类、自由函数、嵌套结构体若被其他模块（ya-engine /
-ya-editor / 项目模块 / ya-testing）使用，必须加 `ENGINE_API`（见 `Core/Api.h`），否则
-链接期报 `LNK2019 unresolved external symbol`，但源码里定义明明存在。
+Windows shared 构建需要导出跨模块使用的定义。宏选所属模块的 `YA_CORE_API`、`YA_RHI_API`、`YA_RENDER_3D_API` 等，由 xmake 模块定义注入，平台解析见 `Core/Api.h`。`ENGINE_API` 是历史聚合别名，新接口不依赖它。
 
-- 类 / 结构体：`struct ENGINE_API Foo` / `class ENGINE_API Foo`，并 `#include "Core/Api.h"`。
-- 自由函数：`ENGINE_API void foo(...)`。
-- **嵌套结构体不会随外层类自动导出**：外层类标了 `ENGINE_API`，嵌套的
-  `Allocation` 等仍需要自己标（已踩坑：`FrameUploadArena::Allocation`）。
-- 测试通过 `TestAccess` 访问私有/静态成员时，被访问的类必须导出（如
-  `DeferredFrameResourceSet`）。
-- 症状识别：`dumpbin /exports build\windows\x64\debug\ya-engine.dll` 查不到符号，
-  但 `.cpp` 里确实有定义 → 99% 是导出缺失。
+- 类/结构体或自由函数使用所属模块导出宏并包含 `Core/Api.h`；检查 target 归属、源文件是否参与构建与 build/import 侧宏值。
+- 嵌套类型的方法、静态成员和 TestAccess 路径分别核对实际符号，不仅检查外层类标记。
+- `LNK2019/LNK2001` 也可能来自缺定义、错误依赖、签名或 ABI 不一致，不能仅凭“源码有定义”断言缺导出。
+- 用 `dumpbin /exports <实际所属 DLL>` 与编译/链接行定位，不假定所有接口来自 ya-engine.dll。
 
 ### 3. class/struct 前向声明必须与定义一致
 
@@ -54,7 +48,7 @@ MSVC 对 `class` 与 `struct` 生成**不同的修饰名**。前向声明关键�
 ### 4. 不使用 POSIX-only 头
 
 Windows 没有 `<unistd.h>`、`<arpa/inet.h>`、`<netinet/in.h>`、`<sys/socket.h>`、
-`<sys/select.h>`、`<sys/time.h>`；`ssize_t`、`timeval`、`FD_SET` 等也不存在。
+`<sys/select.h>`、`<sys/time.h>`；POSIX 名称和 Winsock 类型/初始化规则也不同；不要把相似名称当作可直接互换。
 
 - 网络代码：优先用引擎已依赖的 asio（`AppAutomationControlService` 就是 asio 实现），
   不要在测试/模块里裸写 POSIX socket。
@@ -81,32 +75,32 @@ add_cxflags("/Zc:preprocessor", { force = true })
 ## 切换设备后的处理流程
 
 1. `./ya cfg` 刷新本机配置（MSVC 工具链、包缓存不同）。
-2. `xmake b` 全量构建收集全部报错（先跑一遍再逐类修，不要看到一个修一个）。
+2. 用 `./ya b <受影响目标>` 收集并分类报错，再按影响范围扩展验证。
 3. 按错误分类对照本 skill：
    - `C7560` → 规则 1
    - `LNK2019/LNK2001` → 规则 2 / 规则 3（用 dumpbin 区分）
    - `C1083 cannot open include file` → 规则 4
    - `__VA_OPT__` / `C3861` / `C7595` → 规则 5
    - 其余 → 规则 6 或查 `ya-build`
-4. 收尾验证：`xmake r ya-testing`（全量测试）、`xmake b` 确认 100% 通过。
+4. 收尾运行相关目标与测试，必要时扩展到全量；报告实际平台和未验证的平台，不推断跨机通过。
 5. 若修复涉及公共头/导出/xmake 配置，把新坑补回本 skill 或 memory。
 
 ## 相关 skills
 
 - `ya-build`：构建、目标、shader 生成、测试入口
 - `cpp-style`：代码风格与类布局（跨平台规则之外的部分）
-- `debug-review`：提交前自检
+- `code-review`：通用审查；崩溃诊断转 debug-review
 - `windows_dll_boundary` memory：DLL 边界上的单例/注册表/状态分裂问题
 
 ## 变更约束
 
 1. 跨平台修复保持最小改动，不混入无关重构。
 2. 生成文件不直接改；问题来自生成链时回到生成规则修。
-3. 优先选择引擎已有抽象（asio、ENGINE_API、stdptr），不平行造新接口。
+3. 优先选择引擎已有抽象（asio、所属模块 API 宏、明确所有权的指针），不平行造新接口。
 
 ## 退出条件
 
-- Windows 与 macOS 都能全量构建、链接、跑测试
+- 受影响平台的构建、链接和测试有证据；无法验证的平台明确列出
 - 公共头改动遵循导出与声明顺序规则
 - 新踩的平台坑已回写本 skill 或 memory
 

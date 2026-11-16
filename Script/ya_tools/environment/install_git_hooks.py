@@ -130,7 +130,7 @@ def main(argv: list[str]) -> int:
 
     # git runs the hook directly, so the executable bit has to be in the *index* as well: a clone
     # that gets 100644 back has a gate that git silently skips. The ci gate calls this script, so
-    # a wrong mode fails there instead of being discovered after a docs-only commit lands.
+    # a wrong mode fails there instead of being discovered after the commit lands.
     mode = index_mode(str(hook.relative_to(root)))
     if mode and mode != "100755":
         print(f"commit gate: {hook.relative_to(root)} is {mode} in the index; a clone would get a hook "
@@ -151,8 +151,8 @@ def main(argv: list[str]) -> int:
         return 0
     git("config", "core.hooksPath", HOOKS_DIR)
     print(f"commit gate: core.hooksPath={HOOKS_DIR} (hook body is tracked, so pulls update it)")
-    print("  it refuses a .agent/-only commit unless the message carries a Docs-only: reason")
-    print("  and YA_COMMIT_ALLOW_DOCS_ONLY=1 is set for that call; see AGENTS.md Git section")
+    print("  checks subjects, verification attestations, guidance links and executable modes")
+    print("  independent documentation changes are allowed; see AGENTS.md Git section")
     return 0
 
 

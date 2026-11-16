@@ -4,4 +4,5 @@
 
 | 功能与职责 | 执行入口 | 回归验证 |
 | --- | --- | --- |
-| Agent 文档路由与链接检查；代码索引的源码路径、模块页可达性、体量和行号引用检查 | [文档检查器](../../Script/ya_tools/checks/ya_agent_docs_lint.py) | [代码索引检查用例](../../Script/ya_tools/checks/test_agent_docs_lint.py) |
+| Agent 入口与适配文件的路由指针、链接、脚本路径和结构检查；代码索引可达性与体量检查 | [文档检查器](../../Script/ya_tools/checks/ya_agent_docs_lint.py) | [结构检查用例](../../Script/ya_tools/checks/test_agent_docs_lint.py) |
+| 提交标题、Vulkan 验证声明、指导文档检查触发与入口执行位 | [提交门禁](../../Script/ya_tools/checks/ya_agent_commit_gate.py) | [临时仓库回归](../../Script/ya_tools/checks/test_agent_commit_gate.py) |

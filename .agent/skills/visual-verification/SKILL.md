@@ -24,10 +24,8 @@ description: 把"画面对不对"变成可复现、可量化的证据：automati
 
 ## 第二原则：绿要有驱动
 
-`feature_matrix` / plan 里的 `done` 不等于有回归保护。能力的证据 = **e2e 套件内的一条驱动** +
-**最近一次全量运行的逐项数字**；矩阵 `status` 只说明代码与内容走到哪一步。排除清单会腐烂
-（理由是当时的，驱动可能早被改好、也可能坏在别处），所以它要按「驱动名 + 当天实测退出码 +
-失败最后一行」重记，而不是按理由分类。
+`feature_matrix` / plan 中的 done 要能追到相应证据。声称能力已有套件回归保护时，核对实际驱动在套件中、最近相关运行确实执行并验证它。针对性复现可证明本次症状，不自动证明整个能力或全套回归通过。
+排除项按本次真实状态记录；旧理由不能替代检查驱动、退出码和失败原因。
 
 判断方法与两个实例（退出码被包装器吞掉造成全绿幻象、排除理由与代码现状脱节）见
 `../../memories/coverage_green_needs_a_driver_in_suite.md`。
@@ -38,19 +36,18 @@ description: 把"画面对不对"变成可复现、可量化的证据：automati
 
 ## 通道一：automation 驱动 + 截图（首选）
 
-比开 editor 手动摆机位可靠得多，也是唯一能进 CI/脚本的形式。
+日常捕获使用 control 的实例发现、启动和驱动流程，完整命令与 owner 规则见 [launch-modes](../ya-build/references/launch-modes.md)。
 
 ```bash
-build/macosx/arm64/<mode>/ya-runtime \
-  --project <project>.yaproject \
-  --automation-control-port <port> \
-  --exit-after-frame <N>
+./ya control status
+./ya control start --editor --project HelloMaterial
+./ya control call --project HelloMaterial --method capture_screenshot '{"path":"/tmp/editor.png","target":"viewport","warmup_frames":30}'
 ```
 
-- 端口给一个独占值：端口被占时会静默降级，表现为"连不上"而不是报错。
-- 起来之后用 HTTP 请求驱动相机 / 切开关 / 截图；`curl` 或 `requests` 都行。
-- **退出前要 kill 干净**：残留进程会占住实例锁，下一次启动会以莫名其妙的断言崩溃收场。
-  每次跑之前先 `pgrep -fl ya-runtime` 确认干净。
+- 先检查已有实例；复用到他人实例时只释放连接，不停止进程。只有本任务新起且拥有的实例才负责停止。
+- 自动化脚本使用 `ya_tools.control.Session` / `RpcClient`；端口、就绪与停止失败按服务结果处理，不手工挑端口或按进程名 kill。
+- 专用二进制实验可显式传 EngineLaunch，但调用者承担配置、二进制与生命周期核验，不能把它当默认日常路径。
+- 夹具、相机、分辨率和预热必须可复跑；示例 30 帧只展示参数，不保证所有 IBL/TAA 场景就绪。
 
 需要新增可调参数时，走 automation feature 注册，不要在代码里临时写死。
 
@@ -59,9 +56,8 @@ build/macosx/arm64/<mode>/ya-runtime \
 用户给的 `.mp4` / `.gif` 不能直接看，先抽成 PNG 序列：
 
 ```bash
-rm -rf /tmp/vid && mkdir -p /tmp/vid
-ffmpeg -v error -i "<video>" -vsync 0 /tmp/vid/f_%04d.png
-ls /tmp/vid/*.png | wc -l
+frame_dir=$(mktemp -d /tmp/ya-frames.XXXXXX)
+ffmpeg -v error -i "<video>" -vsync 0 "$frame_dir/f_%04d.png"
 ```
 
 然后**逐帧用 `read_image` 看**，不要只看一张。抖动类问题的关键帧往往只占少数，
@@ -103,7 +99,7 @@ print("mean abs diff", np.abs(a - b).mean())
 场景 / 机位 / 命令模板 / 被写区域（alpha 覆盖率）的固定口径在
 `references/pixel-metrics.md`；换场景或机位之后，之前的数字不再可比。
 
-**夹具变更后先跑 `Engine/Test/Integration/render/verify_fixture_liveness.py`**：它把主体挪出画面再截一张，
+**使用该 render 夹具族时，变更后跑 `Engine/Test/Integration/render/verify_fixture_liveness.py`**：它把主体挪出画面再截一张，
 两张必须有差异（默认 ≥1000 px）。夹具退化成"稳定的空图"时 md5 依然稳定、依然可复跑，只有这个检查会红。
 
 ## 指标选择
@@ -145,9 +141,9 @@ print("mean abs diff", np.abs(a - b).mean())
 
 ## 记录方式
 
-自动化脚本与场景放仓库里（`Script/automation/`、`Example/<proj>/Content/Scenes/`），
+需要长期回归的自动化脚本与场景放仓库里（`Engine/Test/Integration/`、`Example/<proj>/Tests/Automation/`、`Content/Scenes/`），
 不要只留在 `/tmp`。一次性复现场景是**最有价值的产出之一**：它让下一个人不用重新摸索。
-复现场景要满足：无动画、无外部资产依赖、单个投影/反射对象、机位固定。
+复现场景按症状最小化依赖；静态问题固定机位，动画或动态问题保留必要运动和资产。
 
 **通过输入注入驱动 UI 时，先读 `../../memories/automation_input_traps.md`**——wheel 的 delta 不是像素、行内控件会吃掉 wheel，这两条曾让一条不存在的布局 bug 在计划里留了两轮。
 
@@ -155,8 +151,8 @@ print("mean abs diff", np.abs(a - b).mean())
 能给语义锚点就不要只给计数：轮廓 bbox 与面积（与参考姿态比对）、已知骨骼/关节的屏幕位置、或直接把图给人看。
 
 **md5 只有在别人能重跑时才算证据。** 提交证据时给的是「夹具路径 + 命令 + 分辨率 + warmup + 期望 md5」，
-不是一个孤立的 md5。会让结果变的常量必须写清：分辨率（本机 960×640 会 OOM 被 SIGKILL）、
-warmup 帧数（TAA 需 460 帧才位对齐）、动画定帧帧号、`--ya_import=on` 这类构建开关。
+不是一个孤立的 md5。会让结果变的常量必须写清：分辨率与机器条件（历史某机器上 960×640 曾 OOM，不能外推到当前环境）、
+warmup 帧数（某历史 TAA 夹具需 460 帧，其他场景重新测量）、动画定帧帧号、`--ya_import=on` 这类构建开关。
 
 **对比图里不要有 UI。** 用于像素对比/回归的截图不得包含 UI（除非被验的就是 UI）：UI 自带字体光栅与排版，跨机不可比，还会掩盖场景差异；模块钩子把 UI 挂进所有场景时，会让「每个场景都一样差」看起来像「稳定」。需要验 UI 时单独做 UI 夹具，用结构指标（控件几何/强边缘像素数）而不是整图 md5。
 
@@ -168,13 +164,13 @@ warmup 帧数（TAA 需 460 帧才位对齐）、动画定帧帧号、`--ya_impo
 ## 相关 skills
 
 - `ya-build`：构建、`--exit-after-frame`、锁
-- `debug-review`：拿到结论后的自检
+- `code-review`：改动自检；运行时异常转 debug-review
 - `profiling`：需要 trace 而不是画面时
 - `resource-system`：材质走 fallback 时先查资产解析
 
 ## 退出条件
 
-- 证据满足三条自证（预热 / 材质正常 / 机位固定）
-- 有至少一个在"坏版本"上非零、在"修好版本"上接近零的量化指标
-- 复现场景与脚本已入库
-- 没有残留的 runtime 进程占着实例锁
+- 证据满足三条自证（预热 / 资产正常 / 机位轨迹可复现）
+- 指标能区分症状，期望方向和容差匹配目标；不要求所有修复结果接近零
+- 长期需要的复现场景与脚本已入库，一次性证据有明确保存位置
+- 本任务拥有的实例已按 owner 规则清理，复用的他人实例保留

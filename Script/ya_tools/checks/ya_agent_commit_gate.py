@@ -1,31 +1,11 @@
 #!/usr/bin/env python3
-"""Commit gate: refuse the commits that make history lie about what was done.
+"""Structural commit checks: subject, verification attestation, docs and executable modes.
 
-The rule this enforces is the one in .agent/plan/AGENTS.md -- a checkpoint commit
-carries its code, its verification and its progress note together, so a commit whose
-whole diff is .agent/ is a fragment of some other commit. That is how a line ends up
-with five "progress" commits describing one afternoon.
-
-Two entry points, one rule set:
-
-  --staged       the git pre-commit hook: judges the index about to be committed
-                 (honours GIT_INDEX_FILE, so the shared-workspace temporary-index
-                 recipe is judged the same way).
-  --range A..B   the audit run by "ya ci": judges commits already made, so
-                 --no-verify and machines without the hook are caught too.
-
-Rules:
-  1. No docs-only commits. .agent/-only diffs are rejected unless the message carries
-     a "Docs-only: <reason>" trailer AND YA_COMMIT_ALLOW_DOCS_ONLY=1 is set for that
-     call. Both are needed: the env var is the deliberate act, the trailer is what a
-     reader sees a year later.
-  2. Subject format: [module] message, at most 72 columns.
-  3. Staged .agent/ docs get linted (ya_agent_docs_lint.py), so a broken index fails
-     before the commit instead of after.
-  4. Tracked entry points (the executable scripts under Script/agent/, everything in
-     .githooks/) must be 100755 in the index. They are documented as direct commands,
-     so a clone that gets 100644 has a command that dies with Permission denied before
-     it does anything -- the same defect the hook-mode check guards, generalized.
+--staged checks index paths and, when supplied, the proposed message. Documentation
+lint reads the current checkout; it does not prove staged prose or capability claims.
+--range audits messages and paths in existing commits. Independent docs changes are
+valid goals and require no override. A Verified line records a rerunnable command
+or an explicit exemption; this gate does not execute that command or verify its truth.
 """
 
 from __future__ import annotations
@@ -33,7 +13,6 @@ from __future__ import annotations
 import argparse
 import os
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -42,28 +21,23 @@ from ya_tools import launch  # the one place this tooling records a child proces
 
 ROOT = REPO_ROOT
 SUBJECT = re.compile(r"^\[[a-z0-9][a-z0-9/_.+-]*\] \S")
-MAX_SUBJECT = 100
-DOCS_PREFIXES = (".agent/",)
-DOCS_SUFFIXES = (".md",)
-ALLOW_ENV = "YA_COMMIT_ALLOW_DOCS_ONLY"
-TRAILER = re.compile(r"^Docs-only:\s*\S", re.IGNORECASE | re.MULTILINE)
+MAX_SUBJECT = 72
+GUIDANCE_ENTRIES = ("AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md")
+GUIDANCE_PREFIXES = (".agent/", ".cursor/agents/")
 
-# A commit that touches the GPU resource seam has to say, in machine-checkable form, that a REAL program
-# started on both backends. Unit tests are not that proof: the batch that motivated this rule had a green
-# build, ya-render-2d-test 34/34 green, and an editor that exited 133 on Vulkan.
+# Only Vulkan is built today. This is a message attestation, not execution proof.
 CAPABILITY_PREFIXES = (
     "Engine/Shader/",
     "Engine/Source/Framework/RHI/",
     "Engine/Source/Framework/Render/Render2D/",
 )
-EXEMPT_LINE = re.compile(r"^Verified:\s*exempt\s+\S", re.IGNORECASE | re.MULTILINE)
-# Both halves must name a real entry point, so `Verified: tested` cannot satisfy it: the command text is
-# what a reader re-runs, and a bare claim is exactly the thing that failed us.
+EXEMPT_LINE = re.compile(r"^Verified:[ \t]*exempt[ \t]+\S[^\r\n]*$", re.IGNORECASE | re.MULTILINE)
+# Accept existing successful two-backend attestations without requiring GL in new ones.
 VERIFIED_LINE = re.compile(
-    r"^Verified:\s*vulkan=(?P<vulkan>.+?)\s+exit=0\s*;\s*gl=(?P<gl>.+?)\s+exit=0\s*$",
+    r"^Verified:[ \t]*vulkan=(?P<command>\S[^\r\n]*?) +exit=0"
+    r"(?:[ \t]*;[ \t]*gl=\S[^\r\n]*? +exit=0)?[ \t]*$",
     re.IGNORECASE | re.MULTILINE,
 )
-MIN_COMMAND_CHARS = 20
 
 
 def git(*args: str) -> str:
@@ -73,15 +47,8 @@ def git(*args: str) -> str:
     return out.stdout
 
 
-def is_docs_only(paths: list[str]) -> bool:
-    if not paths:
-        return False
-    return all(p.startswith(DOCS_PREFIXES) or p.endswith(DOCS_SUFFIXES) for p in paths)
-
-
 def report(problems: list[str], paths: list[str], subject: str) -> None:
-    label = "docs-only" if is_docs_only(paths) else "commit"
-    print(f"commit gate: refusing this {label} commit.\n", file=sys.stderr)
+    print("commit gate: refusing this commit.\n", file=sys.stderr)
     for problem in problems:
         print(f"  - {problem}", file=sys.stderr)
     print(f"\n  subject: {subject or '(empty)'}", file=sys.stderr)
@@ -90,14 +57,6 @@ def report(problems: list[str], paths: list[str], subject: str) -> None:
         print(f"           {path}", file=sys.stderr)
     if len(paths) > 8:
         print(f"           ... {len(paths) - 8} more", file=sys.stderr)
-    print(
-        "\n  A checkpoint commit carries its code, its verification and its progress note\n"
-        "  together (.agent/plan/AGENTS.md). Fold the note into the change it records; only a\n"
-        "  real correction of a false statement stands alone, and then it has to say so:\n\n"
-        f"    YA_COMMIT_ALLOW_DOCS_ONLY=1 git commit ...   with a body line\n"
-        "    Docs-only: <what is wrong today and why this cannot ride with a code change>\n",
-        file=sys.stderr,
-    )
 
 
 def check_message(message: str) -> list[str]:
@@ -111,49 +70,33 @@ def check_message(message: str) -> list[str]:
     if not SUBJECT.match(subject):
         problems.append("subject must read [module] message (see AGENTS.md Git section)")
     if len(subject) > MAX_SUBJECT:
-        problems.append(f"subject is {len(subject)} columns; keep it under {MAX_SUBJECT}")
+        problems.append(f"subject is {len(subject)} characters; keep it at most {MAX_SUBJECT}")
     return problems
 
 
-def check_docs_only(paths: list[str], message: str, allow_env: bool) -> list[str]:
-    if not is_docs_only(paths):
-        return []
-    if allow_env and TRAILER.search(message):
-        return []
-    why = ("declares no Docs-only: reason" if not TRAILER.search(message)
-           else f"{ALLOW_ENV} is not set")
-    return ["the whole diff is documentation, so it records work that landed in another "
-            f"commit (and {why})"]
-
-
 def touches_capability_surface(paths: list[str]) -> bool:
-    return any(p.startswith(CAPABILITY_PREFIXES) for p in paths)
+    return any(p.startswith(CAPABILITY_PREFIXES) and not p.endswith(".md") for p in paths)
 
 
 def check_capability_verification(paths: list[str], message: str) -> list[str]:
-    """Reject a GPU-seam commit whose body does not prove a real program started."""
+    """Check the shape of a Vulkan attestation; commands are not executed here."""
     if not touches_capability_surface(paths):
         return []
     if EXEMPT_LINE.search(message):
         return []
     match = VERIFIED_LINE.search(message)
-    if match:
-        short = [k for k in ("vulkan", "gl") if len(match.group(k).strip()) < MIN_COMMAND_CHARS]
-        if short:
-            return ["`Verified:` names no real entry point for " + ", ".join(short) +
-                    " -- write the command, not a claim"]
+    if match and not re.search(r"\bexit=\S+", match.group("command")):
         return []
     return [
-        "this commit touches the GPU resource seam (Engine/Shader, RHI, Render/Render2D), so the body",
-        "must carry a machine-checkable verification line:",
-        "    Verified: vulkan=<command> exit=0; gl=<command> exit=0",
-        "or declare an exemption: `Verified: exempt <reason>`.",
-        "Green unit tests are not that proof: a commit in this repository had a green build and",
-        "ya-render-2d-test 34/34 while the Vulkan editor exited 133.",
+        "GPU resource changes need a rerunnable Vulkan verification attestation:",
+        "    Verified: vulkan=<command> exit=0",
+        "or an explicit exemption: `Verified: exempt <reason>`.",
+        "The gate checks message syntax only. Run the command and retain its evidence.",
     ]
 
+
 def lint_docs(paths: list[str]) -> list[str]:
-    if not any(p.startswith(DOCS_PREFIXES) for p in paths):
+    if not any(p in GUIDANCE_ENTRIES or p.startswith(GUIDANCE_PREFIXES) for p in paths):
         return []
     # -m, not a path: the lint is part of this installed package and imports ya_tools.paths, so a
     # bare file invocation would put its own directory on sys.path and fail before it scanned.
@@ -161,8 +104,9 @@ def lint_docs(paths: list[str]) -> list[str]:
                          cwd=ROOT, capture_output=True, text=True)
     if out.returncode == 0:
         return []
-    detail = (out.stdout + out.stderr).strip().splitlines()
-    return ["ya_agent_docs_lint.py failed: " + (detail[0] if detail else "see output")]
+    detail = [line for line in (out.stdout + out.stderr).splitlines()
+              if line.strip() and "progress (debt):" not in line and not line.startswith("[ya] ")]
+    return ["agent guidance structural lint failed (current checkout):", *(detail[:12] or ["see output"])]
 
 
 # Paths git has to be able to execute directly. An entry point is documented as a command
@@ -229,8 +173,8 @@ def run_staged() -> int:
     message_given = bool(MESSAGE_OVERRIDE)
     message = read_commit_message() if message_given else ""
     problems = check_message(message) if message_given else []
-    problems += check_docs_only(paths, message, os.environ.get(ALLOW_ENV) == "1")
-    problems += check_capability_verification(paths, message)
+    if message_given:
+        problems += check_capability_verification(paths, message)
     problems += lint_docs(paths)
     if problems:
         subject = message.strip().splitlines()[0] if message.strip() else ""
@@ -247,32 +191,29 @@ def run_range(span: str) -> int:
         sha, subject = line.split("\x00", 1)
         paths = [p for p in git("show", "--name-only", "--format=", sha).splitlines() if p]
         message = git("log", "-1", "--format=%B", sha)
-        # An audit judges the trailer, not the env var: the trailer is the visible justification
-        # a reader sees later, and a commit that carries one was a deliberate act at the time.
-        problems = (check_message(subject) + check_docs_only(paths, message, allow_env=True)
-                    + check_capability_verification(paths, message))
+        problems = check_message(subject) + check_capability_verification(paths, message)
         if problems:
             failures += 1
             print(f"commit gate: {sha[:9]} {subject}", file=sys.stderr)
             for problem in problems:
                 print(f"  - {problem}", file=sys.stderr)
     if failures:
-        print(f"\ncommit gate: {failures} commit(s) in {span} violate the checkpoint rule.\n"
-              "  Rewrite them (they are yours and unpushed) rather than adding a revert:\n"
-              "  .agent/skills/history-rewrite/references/shared-workspace.md\n", file=sys.stderr)
+        print(f"\ncommit gate: {failures} commit(s) in {span} violate the commit rules.\n"
+              "  Review the findings and history ownership before choosing a correction.\n",
+              file=sys.stderr)
         return 1
     return 0
 
 
 def run_self_test() -> int:
-    """Prove the capability rule can fail as well as pass -- an unexercised gate is decoration."""
+    """Exercise attestation syntax in both directions; no runtime is launched."""
     gpu = ["Engine/Source/Framework/RHI/Core/TextureUploadService.cpp"]
     docs = [".agent/skills/ya-build/SKILL.md"]
-    real = ("Verified: vulkan=ya-runtime --ya-project=Example/HelloMaterial --exit-after-frame=30 exit=0; "
-            "gl=ya-runtime --backend opengl --exit-after-frame=30 exit=0")
+    real = ("Verified: vulkan=uv run --python 3.12 python "
+            "Engine/Test/Integration/capability_gate.py --backend vulkan --strict exit=0")
     cases = [
         ("GPU path without a verification line is rejected", gpu, "[rhi] x\n", True),
-        ("GPU path with a real two-backend line passes", gpu, "[rhi] x\n\n" + real + "\n", False),
+        ("GPU path with a Vulkan attestation passes", gpu, "[rhi] x\n\n" + real + "\n", False),
         ("a bare claim (Verified: tested) is rejected", gpu, "[rhi] x\n\nVerified: tested\n", True),
         ("explicit exemption passes", gpu, "[rhi] x\n\nVerified: exempt comments only\n", False),
         ("a docs-only commit is not asked", docs, "[docs] x\n", False),

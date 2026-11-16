@@ -9,7 +9,7 @@ from unittest import mock
 from ya_tools.checks import ya_agent_docs_lint as lint
 
 
-class CodeIndexLintTest(unittest.TestCase):
+class DocsLintFixture(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="ya-code-index-")
         self.addCleanup(temporary.cleanup)
@@ -24,6 +24,8 @@ class CodeIndexLintTest(unittest.TestCase):
             lint, ROOT=str(self.root), AGENT=str(self.root / ".agent"),
             CODE_INDEX=str(self.index), SKILLS=str(self.root / ".agent" / "skills"),
             PROPOSALS=str(self.root / ".agent" / "proposal"),
+            MEMORIES=str(self.root / ".agent" / "memories"),
+            ARCHITECT=str(self.root / ".agent" / "architect"),
         ))
         self.page("README.md", "[Core](core.md)\n")
         self.page("core.md", "[Value](../../Engine/Source/Value.h)\n")
@@ -36,6 +38,8 @@ class CodeIndexLintTest(unittest.TestCase):
         lint.check_code_index(violations)
         return violations
 
+
+class CodeIndexLintTest(DocsLintFixture):
     def test_existing_sources_directories_and_quoted_spaces_pass(self):
         self.page("core.md", "[Value](../../Engine/Source/Value.h)\n"
                   "[Directory](../../Engine/Source/)\n"
@@ -96,6 +100,55 @@ class CodeIndexLintTest(unittest.TestCase):
         self.assertEqual(len(violations), 2, violations)
         self.assertTrue(any(issue.startswith("size:") for issue in violations))
         self.assertTrue(any(issue.startswith("line-ref:") for issue in violations))
+
+
+class InstructionSurfaceLintTest(DocsLintFixture):
+    def adapter(self, path, text):
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+        return target
+
+    def test_cursor_and_copilot_dead_script_paths_are_found(self):
+        for path in (".cursor/agents/worker.md", ".github/copilot-instructions.md"):
+            with self.subTest(path=path):
+                target = self.adapter(path, "```bash\nuv run python Script/absent.py\n```\n")
+                issues = []
+                lint.check_script_paths(issues)
+                self.assertEqual(len(issues), 1, issues)
+                self.assertIn("Script/absent.py", issues[0])
+                target.unlink()
+
+    def test_adapter_links_and_bare_interpreters_are_checked(self):
+        target = self.adapter(".cursor/agents/worker.md",
+                              "[Bad](../../.agent/skills/missing/SKILL.md)\n"
+                              "```bash\npython3 Script/task.py\n```\n")
+        issues = []
+        lint.check_links(issues)
+        self.assertEqual(len(issues), 1, issues)
+        self.assertIn("missing/SKILL.md", issues[0])
+        issues = []
+        lint.check_system_python(issues)
+        self.assertEqual(len(issues), 1, issues)
+        target.write_text("[Root](../../AGENTS.md)\n", encoding="utf-8")
+        self.adapter("AGENTS.md", "[Skills](.agent/skills/AGENTS.md)\n")
+        self.adapter(".agent/skills/AGENTS.md", "# Skills\n")
+        issues = []
+        lint.check_links(issues)
+        self.assertEqual(issues, [])
+
+    def test_entry_routing_checks_real_pointer_not_an_old_priority_marker(self):
+        self.adapter("AGENTS.md", "[Skills](.agent/skills/AGENTS.md)\n")
+        target = self.adapter(".cursor/agents/worker.md", "# Work independently\n")
+        issues = []
+        lint.check_entry_routing(issues)
+        self.assertEqual(len(issues), 1, issues)
+        self.assertIn(".cursor/agents/worker.md", issues[0])
+        target.write_text("[Root](../../AGENTS.md)\n", encoding="utf-8")
+        self.adapter("CLAUDE.md", "@AGENTS.md\n")
+        issues = []
+        lint.check_entry_routing(issues)
+        self.assertEqual(issues, [])
 
 
 if __name__ == "__main__":

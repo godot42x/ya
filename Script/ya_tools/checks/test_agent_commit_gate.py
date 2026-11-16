@@ -1,0 +1,117 @@
+"""Commit-message and index/range regressions against disposable repositories."""
+from __future__ import annotations
+
+import contextlib
+import io
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from ya_tools import launch
+from ya_tools.checks import ya_agent_commit_gate as gate
+
+
+class CommitGateTest(unittest.TestCase):
+    def setUp(self):
+        self.stdout = self.enterContext(contextlib.redirect_stdout(io.StringIO()))
+        self.stderr = self.enterContext(contextlib.redirect_stderr(io.StringIO()))
+        temporary = tempfile.TemporaryDirectory(prefix="ya-commit-gate-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.enterContext(mock.patch.object(gate, "ROOT", self.root))
+        self.enterContext(mock.patch.object(gate, "MESSAGE_OVERRIDE", []))
+        self.git("init", "-q")
+        self.git("config", "commit.gpgsign", "false")
+        self.git("config", "user.name", "Gate Test")
+        self.git("config", "user.email", "gate@example.invalid")
+        self.git("config", "core.hooksPath", str(self.root / "no-hooks"))
+        self.git("commit", "-q", "--allow-empty", "-m", "[test] base")
+        self.base = self.git("rev-parse", "HEAD").strip()
+
+
+    def git(self, *args):
+        out = launch.probe(["git", *args], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return out.stdout
+
+    def stage(self, path, text="change\n"):
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+        self.git("add", "--", path)
+
+    def test_independent_docs_pass_in_staged_and_range_modes(self):
+        self.stage("README.md")
+        self.assertEqual(gate.main(["--staged", "--message", "[docs] explain setup"]), 0)
+        self.git("commit", "-q", "-m", "[docs] explain setup")
+        self.assertEqual(gate.run_range(f"{self.base}..HEAD"), 0)
+
+    def test_agent_docs_pass_without_override_and_still_get_linted(self):
+        self.stage(".agent/skills/example/SKILL.md")
+        with mock.patch.object(gate, "lint_docs", return_value=[]) as lint:
+            self.assertEqual(gate.main(["--staged", "--message", "[docs] clarify ownership"]), 0)
+        lint.assert_called_once_with([".agent/skills/example/SKILL.md"])
+
+    def test_subject_boundary_and_literal_newlines(self):
+        prefix = "[agent] "
+        self.assertEqual(gate.check_message(prefix + "x" * (72 - len(prefix))), [])
+        self.assertTrue(gate.check_message(prefix + "x" * (73 - len(prefix))))
+        self.assertTrue(gate.check_message("[agent] title\\n\\nbody"))
+        self.assertTrue(gate.check_message("missing module"))
+
+    def test_vulkan_only_attestation_passes(self):
+        paths = ["Engine/Source/Framework/RHI/Core/Upload.cpp"]
+        message = "[rhi] retain uploads\n\nVerified: vulkan=./ya run HelloMaterial exit=0\n"
+        self.assertEqual(gate.check_capability_verification(paths, message), [])
+        self.assertEqual(gate.check_capability_verification(
+            paths, "Verified: vulkan=legacy-vk exit=0; gl=legacy-gl exit=0"), [])
+        # The parser checks syntax, not executable existence or prior execution.
+        self.assertEqual(gate.check_capability_verification(
+            paths, "Verified: vulkan=fictional-command exit=0"), [])
+
+    def test_missing_failed_or_empty_verification_is_rejected(self):
+        paths = ["Engine/Shader/Slang/World.slang"]
+        for message in ("", "Verified: tested", "Verified: vulkan=./ya run HelloMaterial exit=1",
+                        "Verified: vulkan= exit=0", "Verified: exempt\nnext paragraph",
+                        "Verified:\nvulkan=./ya run HelloMaterial exit=0",
+                        "Verified: vulkan=run exit=1; gl=run exit=0"):
+            with self.subTest(message=message):
+                self.assertTrue(gate.check_capability_verification(paths, message))
+        self.assertEqual(gate.check_capability_verification(
+            paths, "Verified: exempt comments only; no executable behavior changed"), [])
+
+    def test_markdown_in_gpu_directory_does_not_need_runtime_attestation(self):
+        self.assertEqual(gate.check_capability_verification(
+            ["Engine/Source/Framework/RHI/README.md"], "[docs] explain usage"), [])
+
+    def test_staged_and_range_modes_both_reject_missing_gpu_attestation(self):
+        self.stage("Engine/Source/Framework/Render/Render2D/Upload.cpp")
+        self.assertEqual(gate.main(["--staged", "--message", "[render] retain upload"]), 1)
+        self.git("commit", "-q", "-m", "[render] retain upload")
+        self.assertEqual(gate.run_range(f"{self.base}..HEAD"), 1)
+
+    def test_index_only_mode_does_not_judge_stale_commit_message(self):
+        self.stage("Engine/Shader/Slang/World.slang")
+        self.assertEqual(gate.main(["--staged"]), 0)
+
+    def test_each_instruction_adapter_triggers_structural_lint(self):
+        for path in ("AGENTS.md", "CLAUDE.md", ".cursor/agents/worker.md",
+                     ".github/copilot-instructions.md", ".agent/skills/example/SKILL.md"):
+            with self.subTest(path=path), mock.patch.object(gate.launch, "probe") as run:
+                run.return_value.returncode = 1
+                run.return_value.stdout = "broken guidance link\n"
+                run.return_value.stderr = ""
+                self.assertTrue(gate.lint_docs([path]))
+                run.assert_called_once()
+
+    def test_entry_point_mode_still_blocks_nonexecutable_script(self):
+        self.stage("Script/agent/example.py")
+        self.git("update-index", "--chmod=-x", "Script/agent/example.py")
+        self.assertEqual(gate.main(["--staged", "--message", "[tools] add entry"]), 1)
+        self.git("update-index", "--chmod=+x", "Script/agent/example.py")
+        self.assertEqual(gate.main(["--staged", "--message", "[tools] add entry"]), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

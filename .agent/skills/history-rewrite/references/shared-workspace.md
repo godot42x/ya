@@ -1,56 +1,31 @@
 # 共享工作区的提交纪律
 
-多个 agent 共用同一工作区时，**索引和工作区都是共用资源**。这里的每一条都对应一次真实事故
-（详见 `../../../memories/parallel_worker_amend_on_shared_branch.md`）。
+共享 checkout 的 HEAD、索引、工作区都是共用资源。独立 worktree 有自己的 HEAD 和索引，按显式路径暂存并核对 staged diff 即可。
+历史事故见 [共享分支 amend](../../../memories/parallel_worker_amend_on_shared_branch.md)。
 
-## 禁区
+## 先确认归属
 
-- **不用裸 `git commit`、不用 `git add -A`**：会把别人已暂存的条目和在飞改动一起提交。
-- **不用 `git reset --hard` / `git clean -fd` / `git stash`**：分别会抹掉、删除、卷走别人
-  未提交的改动和新建文件。要丢弃改动就 `git diff` 看清楚后只给**自己的明确路径**；要清理未跟踪
-  文件就 `rm` 自己建的那几个，不要用 `git clean` 扫全树。
-- **不用 `git checkout -- .` / `git restore .`**：用 HEAD 覆盖整个工作区，别人的在飞改动一起没。
-  只对自己明确的路径用，且确认该文件里没有别人的 hunk。
+1. 开工记录 HEAD、`git status --short`、`git diff` 与 `git diff --cached`。已有 staging 可能是用户刻意选择的部分 hunk，不能视为可重建缓存。
+2. 共享 checkout 同时只允许一个提交 owner。先协调本次文件、hunk、已有 staging 和 HEAD 的维护窗口。
+3. 文件混有他人改动、索引归属不清或无法独占提交时，在独立 worktree 从固定基线形成提交，审阅后交 owner 整合；不要清空原 checkout 索引。
 
-## 提交走临时索引
+## 提交路径
 
-```bash
-export GIT_INDEX_FILE=/tmp/<name>.idx
-git read-tree HEAD
-git add <只列自己的路径…>
-git commit -F <msgfile>
-unset GIT_INDEX_FILE
-git read-tree HEAD          # 立刻同步真实索引，见下
-```
+- 独立 worktree：显式 `git add -- <paths>` 或按 hunk 暂存，检查 `git diff --cached` 后提交。
+- 已协调的共享 checkout：只有全部 staged 内容都属于本次提交时才直接提交；存在其他 staging 时由 owner 先确定保留和整合方法。
+- 只从共享工作区转移自己的改动：审阅 diff 并提取本次补丁，应用到独立 worktree。混合文件不能整文件复制或暂存；重叠 hunk 从基线构造目标内容并逐项核对。
 
-**最后一行不能省。** 走 `GIT_INDEX_FILE` 提交时真实索引全程没被写过，它保存的是提交前的 blob，
-于是 `git status` 把已提交的文件显示成第一列 `M`。这个"暂存"的实际语义是**把刚提交的改动回退
-掉**：此时任何人裸 `git commit` 都会把整条线退回。判据：`git rev-parse :<path>` 与
-`HEAD~1:<path>` 的 blob 相同 ⇒ 就是提交前版本。注意 `git status` 自己会刷新索引 stat 缓存，
-索引 mtime 新**不能**当成内容新。
+临时索引可以构造独立树，但临时索引上的普通 `git commit` 仍会移动共享 HEAD。原索引相对于新 HEAD 的含义也随之变化，**不能提交后无条件 `git read-tree HEAD`**：它会丢失用户的完整/部分 staging 选择。这里不把临时索引作为共享 checkout 的默认提交方案。
 
-## 文件里混着别人的在飞改动
+## 保护工作
 
-不要按路径 `git add` 整个文件（会把他们的 WIP 一起提交）：
+不使用全树 `git add -A`、restore、reset-hard、clean 或 stash 处理混有他人工作的目录。仅对确认属于自己的路径/hunk 操作；文件名属于任务范围不代表其中所有内容都属于自己。
 
-- 简单情形：`git diff -U0 -- <file>` 里只留自己的 hunk，
-  `git apply --cached --unidiff-zero` 进临时索引。
-- 复杂情形（他们的 hunk 在上面、行号被推移）：从 `git show HEAD:<file>` 出发做自己的文本替换，
-  再 `git hash-object -w` 得到 blob、`git update-index --add --cacheinfo 100644,<blob>,<path>`。
+rebase、amend、merge、switch 和 fast-forward 前，检查是否有未提交工作、staging、未跟踪文件与其他写入者。Git 拒绝覆盖部分修改不等于已替你完成归属保护。
 
 ## 收尾核对
 
-1. `git show --name-only HEAD` 只含自己的路径。
-2. `git show --stat HEAD` 行数与预期一致。
-3. 自己的区域 `git status --short` 干净，别人的改动仍原样留在工作区。
-4. `git cat-file -e HEAD:<path>` 能查到，就不存在"文件被删"（第一列 `D ` + 第二列 `??` 是
-   索引假象，`git add -- <自己的路径>` 修回来）。
-5. `git status` 干净**不等于**文件都在版本库：被 `.gitignore` 静默吞掉的新文件根本不出现。
-   新文件“在盘上但 `git status` 看不到”时先跑 `git check-ignore -v <path>`，见
-   `../../../memories/ignore_rule_swallows_source_files.md`（未锚定的 `build*` 在 macOS 上把
-   `BuildFoo.cpp`、`BuilderBase.h` 一起忽略）。
-
-## 合并与重排
-
-ff 合并 / rebase 前先确认工作区里没有别人的**未提交**改动，否则一次 fast-forward checkout
-就会把它们盖掉。重写历史的姿势见 `../SKILL.md`。
+- 最终提交只含授权内容；既有工作和原来的 staging 选择仍按约定保留。
+- `git status` 干净不证明新文件已入库。看不到的新文件先用 `git check-ignore -v <path>` 排查，案例见 [忽略规则吞源码](../../../memories/ignore_rule_swallows_source_files.md)。
+- 索引与 HEAD 不同可能是合法 staging；先检查具体 diff，不根据 mtime、单个 blob 或第一列状态自动“修复”。
+- 历史整理见 [主 skill](../SKILL.md)，不在实际修订指导文件时顺便操作仓库历史。
