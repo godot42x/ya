@@ -1,6 +1,12 @@
 #pragma once
 #include "Core/FName.h"
+#include "Core/TypeIndex.h"
 #include "Render3D/Material/Material.h"
+
+#include <functional>
+#include <string>
+#include <string_view>
+#include <unordered_map>
 
 
 namespace ya
@@ -11,10 +17,22 @@ namespace ya
 namespace detail
 {
 
-// struct MaterialStores
-// {
-//     std::vector<stdptr<Material>> materials;
-// };
+template <template <typename> typename HashFunctor>
+struct MaterialFactoryInternal;
+
+/// Constructs one concrete material of a registered family. The factory is
+/// passed in so a creator never reaches for the process singleton.
+using FnMaterialFamilyCreate =
+    std::function<Material *(MaterialFactoryInternal<TypeIndex> &factory, const std::string &label)>;
+
+/// Family name → concrete material constructor. Process lifetime, because a
+/// creator describes a type rather than an instance and must survive a
+/// factory re-init the same way the Resource/Core family tables do.
+YA_RENDER_3D_API std::unordered_map<std::string, FnMaterialFamilyCreate> &materialFamilyCreators();
+
+/// Registers one family constructor. Free of the factory instance so the
+/// builtin families can register before any factory exists.
+YA_RENDER_3D_API void registerMaterialFamilyCreator(std::string family, FnMaterialFamilyCreate create);
 
 template <template <typename> typename HashFunctor>
 struct MaterialFactoryInternal
@@ -27,7 +45,6 @@ struct MaterialFactoryInternal
     static MaterialFactoryInternal *_instance;
 
     std::unordered_map<uint32_t, std::vector<std::shared_ptr<Material>>> _materials;
-    std::unordered_map<FName, Material *>                                _materialNameMap;
 
     uint32_t _materialCount = 0;
 
@@ -65,8 +82,20 @@ struct MaterialFactoryInternal
     {
         auto *mat = createMaterialImpl<T>();
         static_cast<Material *>(mat)->setLabel(label);
-        _materialNameMap.insert({FName(label), mat});
         return mat;
+    }
+
+    /// Creates a material of a registered family, or null when it is unknown.
+    /// This is the only family-keyed table on the render side: creation belongs
+    /// to the factory, parameter transfer belongs to the material itself.
+    Material *createFamilyMaterial(std::string_view family, const std::string &label)
+    {
+        const auto &creators = materialFamilyCreators();
+        const auto  it       = creators.find(std::string(family));
+        if (it == creators.end() || !it->second) {
+            return nullptr;
+        }
+        return it->second(*this, label);
     }
 
     template <typename T>
@@ -78,15 +107,6 @@ struct MaterialFactoryInternal
         }
         static const std::vector<std::shared_ptr<Material>> empty;
         return empty;
-    }
-
-    Material *getMaterialByName(FName name)
-    {
-        auto it = _materialNameMap.find(name);
-        if (it != _materialNameMap.end()) {
-            return it->second;
-        }
-        return nullptr;
     }
 
     auto getAllMaterials() const { return _materials; }
@@ -153,7 +173,6 @@ struct MaterialFactoryInternal
     {
         uint32_t typeID = material->getTypeID();
         int32_t  index  = material->getIndex();
-        _materialNameMap.erase(FName(material->getLabel()));
 
         auto it = _materials.find(typeID);
         if (it != _materials.end())

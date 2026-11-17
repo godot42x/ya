@@ -214,6 +214,8 @@ YA_DISABLE_PADDED_STRUCT_WARNING_END()
 
 
     bool resolveTextures() override { return true; /* Needs sampler, use overload */ }
+
+    bool applyFamilyParams(const void* params, type_index_t paramsType) override;
 };
 
 

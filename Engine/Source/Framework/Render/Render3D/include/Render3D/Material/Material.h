@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Common/TextureSlot.h"
+#include "Core/TypeIndex.h"
 
 #include <atomic>
 #include <string>
@@ -118,6 +119,20 @@ struct Material
      * @return true if all resources resolved successfully
      */
     virtual bool resolveTextures() { return true; }
+
+    /**
+     * @brief Transfer one material family's parameters into this material.
+     * @param params     Reflected parameters of the family, owned by the caller.
+     * @param paramsType Reflected type of @p params.
+     * @return false when the parameters describe another family, so the
+     *         caller can keep looking instead of writing mismatched data.
+     */
+    virtual bool applyFamilyParams(const void* params, type_index_t paramsType)
+    {
+        (void)params;
+        (void)paramsType;
+        return false;
+    }
 
     virtual ~Material() = default;
 

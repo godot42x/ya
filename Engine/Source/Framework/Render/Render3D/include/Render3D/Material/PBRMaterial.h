@@ -179,6 +179,8 @@ struct PBRMaterial : public Material
     }
 
     bool resolveTextures() override { return true; }
+
+    bool applyFamilyParams(const void* params, type_index_t paramsType) override;
 };
 
 } // namespace ya

@@ -5,7 +5,6 @@
 #include "Core/Reflection/ReflectionSerializer.h"
 #include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "ECS/Component/Mesh/SkinnedMeshRendererComponent.h"
-#include "Render3D/Material/MaterialFamilies.h"
 #include "Render3D/Material/MaterialFactory.h"
 #include "Resource/Core/Material/MaterialDocument.h"
 
@@ -65,12 +64,12 @@ void appendReflectedAssetRefStates(const void* obj, type_index_t typeIndex, std:
             appendReflectedAssetRefStates(parentObj, parentTypeId, outKey);
         }
     }
-    cls->visitOwnProperties([&](const std::string&, const Property& prop) {
+    cls->visitOwnProperties([&](const std::string&, const Property& prop)
+                            {
         const void* fieldPtr = prop.getAddress(obj);
         if (fieldPtr != nullptr) {
             appendReflectedAssetRefStates(fieldPtr, prop.typeIndex, outKey);
-        }
-    });
+        } });
 }
 
 struct FMaterialResolveContext
@@ -88,7 +87,9 @@ struct FTerrainStateKey
     uint32_t entity = 0;
     bool     operator<(const FTerrainStateKey& other) const
     {
-        if (scene != other.scene) return scene < other.scene;
+        if (scene != other.scene) {
+            return scene < other.scene;
+        }
         return entity < other.entity;
     }
 };
@@ -110,29 +111,30 @@ const FMaterialDocument* resolveParent(FMaterialResolveContext& context, const A
     return document;
 }
 
-Material* encode(const std::string& family, const FComposedMaterialParams& effective,
-                 const std::string& label, std::string& error)
+Material* instantiate(const std::string& family, const FComposedMaterialParams& effective,
+                      const std::string& label, std::string& error)
 {
-    const FnMaterialFamilyEncoder* encoder = FMaterialFamilyEncoderRegistry::instance().find(family);
-    if (encoder == nullptr || !*encoder) {
-        error = "no runtime encoder for material family '" + family + "'";
+    MaterialFactory* factory = MaterialFactory::get();
+    if (factory == nullptr) {
+        error = "material factory is not available";
         return nullptr;
     }
-    Material* material = (*encoder)(effective.get(), label);
+    Material* material = factory->createFamilyMaterial(family, label);
     if (material == nullptr) {
-        error = "material encoder failed for family '" + family + "'";
+        error = "no runtime material family '" + family + "'";
+        return nullptr;
+    }
+    if (!material->applyFamilyParams(effective.get(), effective.paramsType)) {
+        factory->destroyMaterial(material);
+        error = "material family '" + family + "' rejected its own parameters";
+        return nullptr;
     }
     return material;
 }
 
-bool updateExisting(const std::string& family, const FComposedMaterialParams& effective,
-                    Material* material)
+bool applyParams(const FComposedMaterialParams& effective, Material* material)
 {
-    if (material == nullptr) {
-        return false;
-    }
-    const FnMaterialFamilyUpdater* updater = FMaterialFamilyEncoderRegistry::instance().findUpdater(family);
-    return updater != nullptr && *updater && (*updater)(effective.get(), material);
+    return material != nullptr && material->applyFamilyParams(effective.get(), effective.paramsType);
 }
 
 bool composeOnly(const FMaterialSlot& slot, FMaterialResolveContext& context,
@@ -141,21 +143,22 @@ bool composeOnly(const FMaterialSlot& slot, FMaterialResolveContext& context,
 {
     const FInPlaceMaterial* material = nullptr;
     if (slot.hasAsset()) {
-        MaterialAssetRef ref = slot.asset;
+        MaterialAssetRef         ref      = slot.asset;
         const FMaterialDocument* document = ref.get();
         if (document == nullptr) {
             error = "material '" + slot.asset.getHint() + "' is not loaded";
             return false;
         }
         context.parent = ref._handle;
-        material        = &document->material;
-        key             = "asset:" + slot.asset.getAssetId().toString() + ":";
+        material       = &document->material;
+        key            = "asset:" + slot.asset.getAssetId().toString() + ":";
     }
     else {
         material = &slot.inPlace;
         key      = "inline:";
     }
-    const FnResolveMaterialDocument lookup = [&context](const AssetId& id) {
+    const FnResolveMaterialDocument lookup = [&context](const AssetId& id)
+    {
         return resolveParent(context, id);
     };
     if (!composeMaterialEffectiveParams(*material, lookup, effective, error)) {
@@ -193,7 +196,8 @@ void MaterialRuntimeCache::retirePrivate(Material* material)
     }
     auto& queue = DeferredDeletionQueue::get();
     if (queue.isInitialized()) {
-        queue.enqueue(queue.currentFrame(), [material]() { destroyMaterialNow(material); });
+        queue.enqueue(queue.currentFrame(), [material]()
+                      { destroyMaterialNow(material); });
         return;
     }
     destroyMaterialNow(material);
@@ -222,6 +226,100 @@ void MaterialRuntimeCache::clearShared()
     terrainStates().clear();
 }
 
+struct FPreviousBinding
+{
+    Material*   material = nullptr;
+    bool        bShared  = false;
+    std::string family;
+    std::string key;
+};
+
+FPreviousBinding previousBinding(const FMaterialSlotRuntimeState& state, std::size_t index, std::size_t previousCount)
+{
+    FPreviousBinding previous;
+    if (index >= previousCount) {
+        return previous;
+    }
+    previous.material = state._runtimeMaterials[index];
+    previous.bShared  = index < state._runtimeMaterialShared.size() && state._runtimeMaterialShared[index];
+    if (index < state._runtimeMaterialFamilies.size()) {
+        previous.family = state._runtimeMaterialFamilies[index];
+    }
+    if (index < state._runtimeMaterialKeys.size()) {
+        previous.key = state._runtimeMaterialKeys[index];
+    }
+    return previous;
+}
+
+void retireSlotAt(FMaterialSlotRuntimeState& state, std::size_t index, std::size_t previousCount)
+{
+    if (index >= previousCount) {
+        return;
+    }
+    retireIfPrivate(state._runtimeMaterials[index],
+                    index < state._runtimeMaterialShared.size() && state._runtimeMaterialShared[index]);
+}
+
+std::string privateSlotLabel(const FMaterialSlotRuntimeState& state, const std::string& kind, std::size_t index)
+{
+    return std::string(kind) + "#" + std::to_string(reinterpret_cast<uintptr_t>(&state)) + "_" + std::to_string(index);
+}
+
+Material* resolveSharedAssetMaterial(const FMaterialSlot& slot, const FComposedMaterialParams& effective,
+                                     const std::string& family, const std::string& key, std::string& error,
+                                     bool& bComplete)
+{
+    auto&             sharedMap = sharedAssetMaterials();
+    const std::string assetKey  = "asset:" + slot.asset.getAssetId().toString();
+    const auto        it        = sharedMap.find(assetKey);
+    if (it != sharedMap.end() && it->second.key == key) {
+        return it->second.material;
+    }
+    if (it != sharedMap.end() && applyParams(effective, it->second.material)) {
+        it->second.key = key;
+        return it->second.material;
+    }
+    const std::string label    = "SharedMaterial#" + slot.asset.getAssetId().toString();
+    Material*         material = instantiate(family, effective, label, error);
+    if (material == nullptr) {
+        bComplete = false;
+        return nullptr;
+    }
+    if (it != sharedMap.end()) {
+        MaterialRuntimeCache::retirePrivate(it->second.material);
+    }
+    sharedMap[assetKey] = FSharedMaterialEntry{.material = material, .key = key};
+    return material;
+}
+
+/// Picks the material for one slot: the shared asset instance, the previous
+/// private instance when the family still matches, or a new private instance.
+Material* selectSlotMaterial(const FMaterialSlot& slot, const FMaterialSlotRuntimeState& state, std::size_t index,
+                             const FPreviousBinding& previous, bool bSameFamily, bool bSameKey,
+                             const FComposedMaterialParams& effective, const std::string& family,
+                             const std::string& key, const std::string& kind, std::string& error, bool& bComplete)
+{
+    if (slot.hasAsset()) {
+        Material* material = resolveSharedAssetMaterial(slot, effective, family, key, error, bComplete);
+        if (material == nullptr) {
+            YA_CORE_ERROR("{}: material slot {} cannot bind: {}", kind, index, error);
+        }
+        return material;
+    }
+    if (previous.material != nullptr && !previous.bShared && bSameFamily) {
+        Material* material = previous.material;
+        if (bSameKey || applyParams(effective, material)) {
+            return material;
+        }
+    }
+    Material* material = instantiate(family, effective, privateSlotLabel(state, kind, index), error);
+    if (material == nullptr) {
+        bComplete = false;
+        YA_CORE_ERROR("{}: material slot {} cannot bind: {}", kind, index, error);
+    }
+    return material;
+}
+
 static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMaterialSlot>& slots,
                       const std::string& kind);
 
@@ -242,7 +340,7 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
         return true;
     }
 
-    const size_t previousCount = state._runtimeMaterials.size();
+    const size_t             previousCount = state._runtimeMaterials.size();
     std::vector<std::string> keys;
     std::vector<std::string> families;
     std::vector<Material*>   materials;
@@ -256,118 +354,52 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
     for (std::size_t index = 0; index < slots.size(); ++index) {
         const FMaterialSlot& slot = slots[index];
         if (slot.isEmpty()) {
-            keys.push_back({});
-            families.push_back({});
+            keys.emplace_back();
+            families.emplace_back();
             materials.push_back(nullptr);
             shared.push_back(false);
-            if (index < previousCount) {
-                retireIfPrivate(state._runtimeMaterials[index],
-                                index < state._runtimeMaterialShared.size() &&
-                                    state._runtimeMaterialShared[index]);
-            }
+            retireSlotAt(state, index, previousCount);
             continue;
         }
 
         FMaterialResolveContext context;
         FComposedMaterialParams effective;
-        std::string key;
-        std::string family;
-        std::string error;
+        std::string             key;
+        std::string             family;
+        std::string             error;
         if (!composeOnly(slot, context, effective, key, family, error)) {
             YA_CORE_ERROR("{}: material slot {} cannot resolve: {}", kind, index, error);
-            keys.push_back({});
-            families.push_back({});
+            keys.emplace_back();
+            families.emplace_back();
             materials.push_back(nullptr);
             shared.push_back(false);
-            if (index < previousCount) {
-                retireIfPrivate(state._runtimeMaterials[index],
-                                index < state._runtimeMaterialShared.size() &&
-                                    state._runtimeMaterialShared[index]);
-            }
+            retireSlotAt(state, index, previousCount);
             complete = false;
             continue;
         }
 
-        Material* previous = index < previousCount ? state._runtimeMaterials[index] : nullptr;
-        const bool previousShared =
-            index < state._runtimeMaterialShared.size() && state._runtimeMaterialShared[index];
-        const std::string previousFamily = index < state._runtimeMaterialFamilies.size()
-                                               ? state._runtimeMaterialFamilies[index]
-                                               : std::string{};
-        const std::string previousKey = index < state._runtimeMaterialKeys.size()
-                                            ? state._runtimeMaterialKeys[index]
-                                            : std::string{};
-        const bool sameFamily = previousFamily == family;
-        const bool sameKey    = previousKey == key;
+        const FPreviousBinding previous    = previousBinding(state, index, previousCount);
+        const bool             bSameFamily = previous.family == family;
+        const bool             bSameKey    = previous.key == key;
 
-        Material* material = nullptr;
-        if (slot.hasAsset()) {
-            auto& sharedMap = sharedAssetMaterials();
-            const std::string assetKey = "asset:" + slot.asset.getAssetId().toString();
-            const auto it = sharedMap.find(assetKey);
-            if (it != sharedMap.end() && it->second.key == key) {
-                material = it->second.material;
-            }
-            else if (it != sharedMap.end() && updateExisting(family, effective, it->second.material)) {
-                it->second.key = key;
-                material       = it->second.material;
-            }
-            else {
-                const std::string label = "SharedMaterial#" + slot.asset.getAssetId().toString();
-                material = encode(family, effective, label, error);
-                if (material != nullptr) {
-                    if (it != sharedMap.end()) {
-                        MaterialRuntimeCache::retirePrivate(it->second.material);
-                    }
-                    sharedMap[assetKey] = FSharedMaterialEntry{.material = material, .key = key};
-                }
-                else {
-                    complete = false;
-                    YA_CORE_ERROR("{}: material slot {} cannot encode: {}", kind, index, error);
-                }
-            }
-        }
-        else if (previous != nullptr && !previousShared && sameFamily) {
-            material = previous;
-            if (!sameKey && !updateExisting(family, effective, material)) {
-                material = encode(family, effective,
-                                  std::string(kind) + "#" +
-                                      std::to_string(reinterpret_cast<uintptr_t>(&state)) + "_" +
-                                      std::to_string(index),
-                                  error);
-                if (material == nullptr) {
-                    complete = false;
-                    YA_CORE_ERROR("{}: material slot {} cannot encode: {}", kind, index, error);
-                }
-            }
-        }
-        else {
-            material = encode(family, effective,
-                              std::string(kind) + "#" + std::to_string(reinterpret_cast<uintptr_t>(&state)) + "_" +
-                                  std::to_string(index),
-                              error);
-            if (material == nullptr) {
-                complete = false;
-                YA_CORE_ERROR("{}: material slot {} cannot encode: {}", kind, index, error);
-            }
-        }
+        Material* material = selectSlotMaterial(slot, state, index, previous, bSameFamily, bSameKey, effective,
+                                                family, key, kind, error, complete);
 
-        bool keptPrevious = false;
-        if (material == nullptr && previous != nullptr) {
-            // A failed encode must not throw away the last good instance. Keep
-            // its bind state so the next extraction can retry the edit.
-            material      = previous;
-            key           = previousKey;
-            family        = previousFamily;
-            keptPrevious  = true;
+        // A failed bind must not throw away the last good instance. Keep its
+        // bind state so the next extraction can retry the edit.
+        const bool bKeptPrevious = material == nullptr && previous.material != nullptr;
+        if (bKeptPrevious) {
+            material = previous.material;
+            key      = previous.key;
+            family   = previous.family;
         }
-        if (previous != nullptr && previous != material) {
-            retireIfPrivate(previous, previousShared);
+        if (previous.material != nullptr && previous.material != material) {
+            retireIfPrivate(previous.material, previous.bShared);
         }
         keys.push_back(std::move(key));
         families.push_back(std::move(family));
         materials.push_back(material);
-        shared.push_back(keptPrevious ? previousShared : slot.hasAsset());
+        shared.push_back(bKeptPrevious ? previous.bShared : slot.hasAsset());
     }
 
     // Slots removed since the previous bind release their private instance.
@@ -377,17 +409,17 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
                             state._runtimeMaterialShared[index]);
     }
 
-    state._runtimeMaterialKeys        = std::move(keys);
-    state._runtimeMaterialFamilies    = std::move(families);
-    state._runtimeMaterials           = std::move(materials);
-    state._runtimeMaterialShared      = std::move(shared);
+    state._runtimeMaterialKeys     = std::move(keys);
+    state._runtimeMaterialFamilies = std::move(families);
+    state._runtimeMaterials        = std::move(materials);
+    state._runtimeMaterialShared   = std::move(shared);
     return complete;
 }
 
 Material* MaterialRuntimeCache::bindTerrain(Scene& scene, entt::entity entity, const FMaterialSlot& slot,
                                             std::string& outFamily)
 {
-    FMaterialSlotRuntimeState& state = terrainStates()[FTerrainStateKey{&scene, static_cast<uint32_t>(entity)}];
+    FMaterialSlotRuntimeState&       state = terrainStates()[FTerrainStateKey{&scene, static_cast<uint32_t>(entity)}];
     const std::vector<FMaterialSlot> slots{slot};
     bindSlots(state, slots, "Terrain");
     outFamily = state._runtimeMaterialFamilies.empty() ? std::string{} : state._runtimeMaterialFamilies.front();
@@ -396,8 +428,8 @@ Material* MaterialRuntimeCache::bindTerrain(Scene& scene, entt::entity entity, c
 
 void MaterialRuntimeCache::releaseTerrain(Scene& scene, entt::entity entity)
 {
-    auto& states = terrainStates();
-    const auto it = states.find(FTerrainStateKey{&scene, static_cast<uint32_t>(entity)});
+    auto&      states = terrainStates();
+    const auto it     = states.find(FTerrainStateKey{&scene, static_cast<uint32_t>(entity)});
     if (it == states.end()) {
         return;
     }

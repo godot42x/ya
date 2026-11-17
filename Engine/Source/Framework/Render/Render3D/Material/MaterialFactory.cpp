@@ -9,6 +9,20 @@ namespace detail
 {
 
 
+YA_RENDER_3D_API std::unordered_map<std::string, FnMaterialFamilyCreate> &materialFamilyCreators()
+{
+    static std::unordered_map<std::string, FnMaterialFamilyCreate> creators;
+    return creators;
+}
+
+YA_RENDER_3D_API void registerMaterialFamilyCreator(std::string family, FnMaterialFamilyCreate create)
+{
+    if (family.empty() || !create) {
+        return;
+    }
+    materialFamilyCreators()[std::move(family)] = std::move(create);
+}
+
 template <>
 MaterialFactory *MaterialFactory::_instance = nullptr;
 template <>
