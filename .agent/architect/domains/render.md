@@ -88,11 +88,10 @@
 - 规则：
   - `FMaterialSlot` 的来源只有一种解释：引用材质资产（`asset`）或在槽内给出参数（`inPlace`）。两者不得同时非空；序列化读到并存必须报错，不得静默择一。
   - 运行时把三种形态归一成一个实例：`base`（材质文档或家族默认）+ 覆盖参数。纯资产、纯内嵌、继承覆盖都走同一条构造路径、用同一个身份。
-- 理由：现在 `composeOnly` 在两者并存时由 `asset` 优先、`inPlace` 被静默丢弃，而序列化允许两个字段并存，于是能写出一个运行时不认的组合；`asset` 与"继承覆盖"本质都是"以文档为父的实例"，却分成 `asset:<uuid>:` 与 `inline:` 两套 key。
+- 理由：M2 之前 `composeOnly` 在两者并存时由 `asset` 优先、`inPlace` 被静默丢弃，而序列化允许两个字段并存，于是能写出一个运行时不认的组合；`asset` 与"继承覆盖"本质都是"以文档为父的实例"，却分成 `asset:<uuid>:` 与 `inline:` 两套 key。
 - 验证：test:MaterialDocumentTest*；review
 - 偏差：
-  - `FMaterialSlot` 的 `asset` 与 `inPlace` 都可独立非空，`isEmpty()` 只判断"都为空"。
-  - `MaterialRuntimeCache::composeOnly` 在并存时静默使用 `asset`。
-  - `FMaterialSlot::hasInPlace()` 没有调用方。
-  - 缓存仍用 `asset:<uuid>:` 与 `inline:` 两套 key。
+  - 通用 facet 反序列化（`ReflectionSerializer`）吞掉槽位读取抛出的异常并跳过该元素，文档整体仍加载；只有 `walkMaterialSlotReferences` 与资产校验判该文档非法。
+  - 内存态并存槽位仍可构造，按"资产为基、内嵌为覆盖"合成且不共享实例；文档形态的并存已被拒绝。
+  - 缓存仍是 `asset:<uuid>:` 与 `inline:` 两套 key 前缀，key 由合成同一函数产出（M5 归并）。
 - 关联：RENDER-AUTH-01、RENDER-AUTH-03、RES-AUTH-02

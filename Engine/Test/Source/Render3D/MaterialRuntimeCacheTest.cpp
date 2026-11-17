@@ -196,6 +196,23 @@ TEST_F(MaterialRuntimeCacheTest, SharedAssetUsesOneMaterialForBothRenderers)
     EXPECT_EQ(first.getMaterial(0), shared);
     EXPECT_EQ(shared->getLabel(), "7.000000:shared");
 
+    // A slot that carries both an asset and inline overrides is not a document
+    // form, but in memory it composes as "asset base + inline overrides": the
+    // inline value must win instead of being dropped by an asset-priority branch.
+    {
+        MeshRendererComponent overlay;
+        FMaterialSlot         slot;
+        slot.asset = reference;
+        ASSERT_TRUE(slot.inPlace.setFamily("test-flat", error)) << error;
+        slot.inPlace.paramsAs<FTestFlatParams>()->value = 3.0f;
+        overlay.materials.push_back(std::move(slot));
+        ASSERT_TRUE(MaterialRuntimeCache::bind(overlay));
+        Material* material = overlay.getMaterial(0);
+        ASSERT_NE(material, nullptr);
+        EXPECT_NE(material, shared);
+        EXPECT_EQ(material->getLabel(), "3.000000:shared");
+    }
+
     AssetTypeRegistry::get().store<FMaterialDocument>()->unload(path);
 }
 

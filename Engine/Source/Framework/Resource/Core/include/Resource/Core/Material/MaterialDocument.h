@@ -118,9 +118,15 @@ struct YA_RESOURCE_CORE_API FInPlaceMaterial
     [[nodiscard]] type_index_t paramsType() const { return _paramsType; }
     [[nodiscard]] void* paramsData() const { return _params.get(); }
 
+    /// Typed view of the family params. The token must match the registered
+    /// family params type; a mismatch returns nullptr instead of reinterpreting
+    /// an unrelated layout.
     template <typename ParamsT>
     [[nodiscard]] ParamsT* paramsAs() const
     {
+        if (_paramsType != type_index_v<ParamsT>) {
+            return nullptr;
+        }
         return static_cast<ParamsT*>(_params.get());
     }
 
@@ -131,7 +137,9 @@ struct YA_RESOURCE_CORE_API FInPlaceMaterial
     void adopt(const FMaterialFamilyDesc& desc, void* raw);
 };
 
-/// One MeshRenderer material entry: shared asset + optional in-place fallback.
+/// One MeshRenderer material entry. Exactly one source is set: a shared
+/// material asset or an in-place material. Documents reject a slot that
+/// carries both; the reader never resolves that pair by preferring one.
 struct FMaterialSlot
 {
     MaterialAssetRef asset;
@@ -139,6 +147,11 @@ struct FMaterialSlot
 
     [[nodiscard]] bool isEmpty() const { return !asset.hasAsset() && !inPlace.hasFamily(); }
     [[nodiscard]] bool hasAsset() const { return asset.hasAsset(); }
+    /// True when the slot carries its own material. Served paths: the slot
+    /// read reject and write assert (a slot may not carry both sources), the
+    /// runtime composer (inline-only slot, or an in-memory asset+override
+    /// slot), and the shared-instance decision (an inline override makes the
+    /// slot per-slot state, never the instance shared by asset users).
     [[nodiscard]] bool hasInPlace() const { return inPlace.hasFamily(); }
 };
 

@@ -137,11 +137,17 @@ bool applyParams(const FComposedMaterialParams& effective, Material* material)
     return material != nullptr && material->applyFamilyParams(effective.get(), effective.paramsType);
 }
 
+/// Composes one slot. Every slot form is described as one authoring instance:
+/// a base (the asset's material document, or the family defaults) plus the
+/// fields the slot overrides. The composition call below is the same for an
+/// asset slot, a pure inline slot and an inherited override, so no source is
+/// dropped by a "which one wins" branch.
 bool composeOnly(const FMaterialSlot& slot, FMaterialResolveContext& context,
                  FComposedMaterialParams& effective, std::string& key, std::string& family,
                  std::string& error)
 {
-    const FInPlaceMaterial* material = nullptr;
+    const FInPlaceMaterial* description = &slot.inPlace;
+    FInPlaceMaterial        inlineOverAsset;
     if (slot.hasAsset()) {
         MaterialAssetRef         ref      = slot.asset;
         const FMaterialDocument* document = ref.get();
@@ -150,21 +156,28 @@ bool composeOnly(const FMaterialSlot& slot, FMaterialResolveContext& context,
             return false;
         }
         context.parent = ref._handle;
-        material       = &document->material;
         key            = "asset:" + slot.asset.getAssetId().toString() + ":";
+        description    = &document->material;
+        if (slot.hasInPlace()) {
+            // Documents reject this pair; an in-memory slot that still has both
+            // keeps the inline fields as overrides of the asset instead of
+            // silently ignoring them.
+            inlineOverAsset        = slot.inPlace;
+            inlineOverAsset.parent = slot.asset;
+            description            = &inlineOverAsset;
+        }
     }
     else {
-        material = &slot.inPlace;
-        key      = "inline:";
+        key = "inline:";
     }
     const FnResolveMaterialDocument lookup = [&context](const AssetId& id)
     {
         return resolveParent(context, id);
     };
-    if (!composeMaterialEffectiveParams(*material, lookup, effective, error)) {
+    if (!composeMaterialEffectiveParams(*description, lookup, effective, error)) {
         return false;
     }
-    family = material->family;
+    family = description->family;
     key += ReflectionSerializer::serializeByRuntimeReflection(effective.get(), effective.paramsType).dump();
     appendReflectedAssetRefStates(effective.get(), effective.paramsType, key);
     return true;
@@ -299,7 +312,9 @@ Material* selectSlotMaterial(const FMaterialSlot& slot, const FMaterialSlotRunti
                              const FComposedMaterialParams& effective, const std::string& family,
                              const std::string& key, const std::string& kind, std::string& error, bool& bComplete)
 {
-    if (slot.hasAsset()) {
+    // A slot that overrides its asset inline is per-slot state, so it cannot
+    // use the instance shared by every user of that asset.
+    if (slot.hasAsset() && !slot.hasInPlace()) {
         Material* material = resolveSharedAssetMaterial(slot, effective, family, key, error, bComplete);
         if (material == nullptr) {
             YA_CORE_ERROR("{}: material slot {} cannot bind: {}", kind, index, error);

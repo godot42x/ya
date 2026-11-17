@@ -116,15 +116,93 @@ TEST(MaterialDocumentTest, SlotFormsRoundTripAndRejectMix)
     EXPECT_EQ(readInline.inPlace.family, "testToon");
     EXPECT_FLOAT_EQ(readInline.inPlace.paramsAs<TestToonParams>()->roughness, 0.6f);
 
+    // A slot has exactly one source. Carrying both must be rejected with a
+    // stated reason, never resolved by preferring one of them.
     nlohmann::json mixed = inlineJson;
     mixed["asset"]       = refJson(material);
-    ya::deserializeMaterialSlotJson(readAsset, mixed);
-    EXPECT_TRUE(readAsset.hasAsset());
-    EXPECT_TRUE(readAsset.hasInPlace());
+    bool bRejectedMix    = false;
+    try {
+        ya::deserializeMaterialSlotJson(readAsset, mixed);
+    }
+    catch (const std::runtime_error& mixError) {
+        bRejectedMix = true;
+        EXPECT_NE(std::string(mixError.what()).find("both"), std::string::npos) << mixError.what();
+    }
+    EXPECT_TRUE(bRejectedMix);
 
     nlohmann::json bad = inlineJson;
     bad["values"]       = nlohmann::json::object();
     EXPECT_THROW(ya::deserializeMaterialSlotJson(readInline, bad), std::runtime_error);
+}
+
+TEST(MaterialDocumentTest, ParamsAsRejectsMismatchedParamsType)
+{
+    registerTestFamilies();
+
+    FInPlaceMaterial empty;
+    EXPECT_EQ(empty.paramsAs<TestToonParams>(), nullptr);
+
+    FInPlaceMaterial material = makeToon();
+    ASSERT_NE(material.paramsAs<TestToonParams>(), nullptr);
+    EXPECT_EQ(material.paramsType(), ya::type_index_v<TestToonParams>);
+    EXPECT_EQ(material.paramsAs<TestFourthParams>(), nullptr);
+
+    std::string error;
+    ASSERT_TRUE(material.setFamily("testFourth", error)) << error;
+    EXPECT_EQ(material.paramsAs<TestToonParams>(), nullptr);
+    ASSERT_NE(material.paramsAs<TestFourthParams>(), nullptr);
+    EXPECT_FLOAT_EQ(material.paramsAs<TestFourthParams>()->_value, 1.0f);
+}
+
+TEST(MaterialDocumentTest, SlotWithTwoSourcesIsInvalidForReferenceWalk)
+{
+    const AssetId    material = AssetId::generate();
+    nlohmann::json   mixed    = {
+        {"asset", refJson(material)},
+        {"inPlace", {{"family", "testToon"}}},
+    };
+    nlohmann::json host = {
+        {"materials", nlohmann::json::array({mixed})},
+    };
+    const ya::AssetReferenceWalkResult result =
+        ya::walkReflectedAssetReferences(host, "TestMaterialHost", "components.MeshRenderer");
+    ASSERT_EQ(result.issues.size(), 1u);
+    EXPECT_EQ(result.issues[0].kind, ya::EAssetDeclarationIssue::MalformedDocument);
+    EXPECT_NE(result.issues[0].message.find("both"), std::string::npos) << result.issues[0].message;
+    EXPECT_TRUE(result.references.empty());
+}
+
+TEST(MaterialDocumentTest, CompositionInheritsBaseForUncoveredFields)
+{
+    registerTestFamilies();
+    const AssetId parentId = AssetId::generate();
+    FMaterialDocument parent;
+    parent.material = makeToon();
+    parent.material.paramsAs<TestToonParams>()->metallic  = 0.2f;
+    parent.material.paramsAs<TestToonParams>()->roughness = 0.9f;
+    parent.material.overriddenFields                     = {"metallic", "roughness"};
+
+    FMaterialDocument child;
+    child.material = makeToon();
+    child.material.parent.setAssetId(parentId, {});
+    child.material.paramsAs<TestToonParams>()->metallic = 0.7f;
+    child.material.overriddenFields                     = {"metallic"};
+
+    const auto resolve = [&](const AssetId& id) -> const FMaterialDocument* {
+        return id == parentId ? &parent : nullptr;
+    };
+
+    ya::FComposedMaterialParams effective;
+    std::string error;
+    ASSERT_TRUE(ya::composeMaterialEffectiveParams(child.material, resolve, effective, error)) << error;
+    const auto* params = static_cast<const TestToonParams*>(effective.get());
+    ASSERT_NE(params, nullptr);
+    EXPECT_FLOAT_EQ(params->metallic, 0.7f);
+    EXPECT_FLOAT_EQ(params->roughness, 0.9f);
+
+    const nlohmann::json sparse = ya::serializeInPlaceMaterialJson(child.material, resolve);
+    EXPECT_FLOAT_EQ(sparse["metallic"].get<float>(), 0.7f);
+    EXPECT_FALSE(sparse.contains("roughness"));
 }
 
 TEST(MaterialDocumentTest, ReusableDocumentUsesLowercaseHeadAndFlatValues)

@@ -264,8 +264,13 @@ bool deserializeInPlaceMaterialJson(FInPlaceMaterial& material, const nlohmann::
 namespace
 {
 
-bool composeOne(const FInPlaceMaterial& material, const FnResolveMaterialDocument& resolveParent,
-                std::vector<AssetId>& stack, FComposedMaterialParams& out, std::string& error)
+bool composeEffective(const FInPlaceMaterial& material, const FnResolveMaterialDocument& resolveParent,
+                      std::vector<AssetId>& stack, FComposedMaterialParams& out, std::string& error);
+
+/// Base of one instance: the parent document's effective params, or the family
+/// defaults when the instance has no parent.
+bool composeBase(const FInPlaceMaterial& material, const FnResolveMaterialDocument& resolveParent,
+                 std::vector<AssetId>& stack, FComposedMaterialParams& out, std::string& error)
 {
     const FMaterialFamilyDesc* family = FMaterialFamilyRegistry::instance().find(material.family);
     if (family == nullptr || !material.hasFamily()) {
@@ -289,7 +294,7 @@ bool composeOne(const FInPlaceMaterial& material, const FnResolveMaterialDocumen
         }
         stack.push_back(parentId);
         FComposedMaterialParams parentParams;
-        if (!composeOne(parent->material, resolveParent, stack, parentParams, error)) {
+        if (!composeEffective(parent->material, resolveParent, stack, parentParams, error)) {
             stack.pop_back();
             return false;
         }
@@ -297,45 +302,59 @@ bool composeOne(const FInPlaceMaterial& material, const FnResolveMaterialDocumen
         out.paramsType = family->paramsType;
         out.storage    = std::shared_ptr<void>(family->clone(parentParams.storage.get()),
                                              [family](void* value) { family->destroy(value); });
-        // Overrides are explicit fields. Programmatic edits that did not mark
-        // overriddenFields still compare against the family default, so they
-        // are not silently discarded.
-        const Class* cls = paramsClass(family->paramsType);
-        if (cls == nullptr || out.storage == nullptr) {
-            error = "material family params class is not registered";
-            return false;
-        }
-        const FMaterialFamilyDesc* desc = family;
-        void* defaultRaw = desc->create();
-        std::shared_ptr<void> defaults(defaultRaw, [desc](void* value) { desc->destroy(value); });
-        try {
-            for (const std::string& key : cls->propertyOrder()) {
-                const Property* property = cls->findPropertyRecursive(key);
-                if (property == nullptr) {
-                    continue;
-                }
-                const bool explicitOverride = material.overriddenFields.contains(key);
-                const bool changed = serializeProperty(material.paramsData(), *property) !=
-                                     serializeProperty(defaults.get(), *property);
-                if (!explicitOverride && !changed) {
-                    continue;
-                }
-                ReflectionSerializer::deserializeProperty(
-                    *property, out.storage.get(), serializeProperty(material.paramsData(), *property));
-            }
-        }
-        catch (const std::exception& e) {
-            error = "invalid material override: " + std::string(e.what());
-            return false;
-        }
         return true;
     }
 
-    const FMaterialFamilyDesc* desc = family;
-    out.paramsType = desc->paramsType;
-    out.storage    = std::shared_ptr<void>(desc->clone(material.paramsData()),
-                                        [desc](void* value) { desc->destroy(value); });
+    out.paramsType = family->paramsType;
+    out.storage    = std::shared_ptr<void>(family->create(), [family](void* value) { family->destroy(value); });
     return true;
+}
+
+/// Applies the fields this instance overrides onto its base. A field counts as
+/// overridden when it is listed explicitly or when its value differs from the
+/// family default, so programmatic edits are not silently discarded.
+bool applyOverrides(const FInPlaceMaterial& material, FComposedMaterialParams& base, std::string& error)
+{
+    const FMaterialFamilyDesc* family = FMaterialFamilyRegistry::instance().find(material.family);
+    const Class* cls = family == nullptr ? nullptr : paramsClass(family->paramsType);
+    if (family == nullptr || cls == nullptr || base.storage == nullptr) {
+        error = "material family params class is not registered";
+        return false;
+    }
+    const FMaterialFamilyDesc* desc = family;
+    void* defaultRaw = desc->create();
+    std::shared_ptr<void> defaults(defaultRaw, [desc](void* value) { desc->destroy(value); });
+    try {
+        for (const std::string& key : cls->propertyOrder()) {
+            const Property* property = cls->findPropertyRecursive(key);
+            if (property == nullptr) {
+                continue;
+            }
+            const bool explicitOverride = material.overriddenFields.contains(key);
+            const bool changed = serializeProperty(material.paramsData(), *property) !=
+                                 serializeProperty(defaults.get(), *property);
+            if (!explicitOverride && !changed) {
+                continue;
+            }
+            ReflectionSerializer::deserializeProperty(
+                *property, base.storage.get(), serializeProperty(material.paramsData(), *property));
+        }
+    }
+    catch (const std::exception& e) {
+        error = "invalid material override: " + std::string(e.what());
+        return false;
+    }
+    return true;
+}
+
+/// One instance = base (parent document or family defaults) + its overrides.
+bool composeEffective(const FInPlaceMaterial& material, const FnResolveMaterialDocument& resolveParent,
+                      std::vector<AssetId>& stack, FComposedMaterialParams& out, std::string& error)
+{
+    if (!composeBase(material, resolveParent, stack, out, error)) {
+        return false;
+    }
+    return applyOverrides(material, out, error);
 }
 
 } // namespace
@@ -347,7 +366,7 @@ bool composeMaterialEffectiveParams(const FInPlaceMaterial& material,
     error.clear();
     out = FComposedMaterialParams{};
     std::vector<AssetId> stack;
-    return composeOne(material, resolveParent, stack, out, error);
+    return composeEffective(material, resolveParent, stack, out, error);
 }
 
 nlohmann::json serializeInPlaceMaterialJson(const FInPlaceMaterial& material,
@@ -412,6 +431,10 @@ nlohmann::json serializeInPlaceMaterialJson(const FInPlaceMaterial& material,
 
 nlohmann::json serializeMaterialSlotJson(const FMaterialSlot& slot)
 {
+    // A slot has one source. Writing both would create a document the reader
+    // rejects, so the write path stops here instead of round-tripping it.
+    YA_CORE_ASSERT(!(slot.hasAsset() && slot.hasInPlace()),
+                   "MaterialSlot: refusing to serialize a slot with both 'asset' and 'inPlace'");
     nlohmann::json out = nlohmann::json::object();
     if (slot.asset.hasAsset()) {
         out["asset"] = serializeAssetRefJson(slot.asset);
@@ -447,6 +470,10 @@ void deserializeMaterialSlotJson(FMaterialSlot& slot, const nlohmann::json& json
         if (!deserializeInPlaceMaterialJson(slot.inPlace, json["inPlace"], error)) {
             throw std::runtime_error(error);
         }
+    }
+    if (slot.hasAsset() && slot.hasInPlace()) {
+        YA_CORE_ERROR("MaterialSlot: JSON carries both 'asset' and 'inPlace'; the slot has one source");
+        throw std::runtime_error("material slot cannot carry both 'asset' and 'inPlace'");
     }
 }
 
@@ -504,6 +531,11 @@ void walkMaterialSlotReferences(const nlohmann::json& json, const std::string& o
                                 AssetReferenceWalkResult& result)
 {
     if (!json.is_object() || json.empty()) {
+        return;
+    }
+    if (json.contains("asset") && json.contains("inPlace")) {
+        result.issues.push_back({EAssetDeclarationIssue::MalformedDocument, origin,
+                                 "material slot cannot carry both 'asset' and 'inPlace'"});
         return;
     }
     if (json.contains("asset")) {
