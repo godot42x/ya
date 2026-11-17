@@ -1,7 +1,7 @@
 #include "Common/Helper.slang"
 #include "Common/MaterialParams.slang"
 #include "Common/Skinning.slang"
-#include "DeferredRender/PbrParams.slang"
+#include "DeferredRender/PBRParams.slang"
 #include "DeferredRender/Types.slang"
 
 // Unified GBuffer Pass — PBR variant
@@ -70,7 +70,7 @@ struct LightData{
 [[vk::binding(6, 1)]]  Sampler2D  uTexEmissive;
 
 // Set 2: PBR material params UBO. The struct is declared in
-// DeferredRender/PbrParams.slang so the forward-lit pass binds the same layout.
+// DeferredRender/PBRParams.slang so the forward-lit pass binds the same layout.
 [[vk::binding(0, 2)]] ConstantBuffer<PBRParamsData,Std140DataLayout> uParams;
 
 

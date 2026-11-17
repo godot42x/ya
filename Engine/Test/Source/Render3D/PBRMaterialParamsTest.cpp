@@ -21,33 +21,22 @@ class PBRMaterialParamsTest : public ::testing::Test
     static void SetUpTestSuite() { reflection::ensureRegistryReady(); }
 };
 
-std::vector<std::string> paramNames()
+TEST_F(PBRMaterialParamsTest, ReflectionCoversEveryWritableField)
 {
-    std::vector<std::string> names;
-    for (const auto& row : material_types::kParamsOf<PBRMaterial::ParamUBO>) {
-        names.emplace_back(row.name);
-    }
-    return names;
-}
+    // ParamUBO's external reflection block is the single field list the apply
+    // loop walks. It must carry every offset-writable scalar/vector field of the
+    // shader struct, and nothing else: textures[] is a slot binding, not a knob.
+    const Class* paramClass = ClassRegistry::instance().getClass(type_index_v<PBRMaterial::ParamUBO>);
+    ASSERT_NE(paramClass, nullptr);
 
-TEST_F(PBRMaterialParamsTest, ScalarTableCoversEveryWritableField)
-{
-    // The parameter table is the single list applyFamilyParams walks. It must
-    // carry every offset-writable scalar/vector field of the shader struct, and
-    // nothing else: the textures[] slot table is a runtime binding, not a knob.
     const std::vector<std::string> expected = {
         "albedo", "metallic", "roughness", "ao", "emissiveFactor", "alphaCutoff", "alphaMode"};
-    EXPECT_EQ(paramNames(), expected);
-
-    for (const auto& row : material_types::kParamsOf<PBRMaterial::ParamUBO>) {
-        EXPECT_NE(row.kind, material_types::EParamKind::Other) << row.name;
-        EXPECT_GT(row.size, 0u) << row.name;
-    }
-
-    const auto names = paramNames();
+    const std::vector<std::string> names(paramClass->propertyOrder().begin(), paramClass->propertyOrder().end());
+    EXPECT_EQ(names, expected);
+    EXPECT_EQ(paramClass->properties().size(), expected.size());
     EXPECT_EQ(std::find(names.begin(), names.end(), "textures"), names.end());
 
-    // Every table row must resolve to a same-named FPBRFamilyParams field,
+    // Every reflected row must resolve to a same-named FPBRFamilyParams field,
     // because the apply loop reads the document value by that name.
     const Class* sourceClass = ClassRegistry::instance().getClass(type_index_v<FPBRFamilyParams>);
     ASSERT_NE(sourceClass, nullptr);
@@ -58,29 +47,29 @@ TEST_F(PBRMaterialParamsTest, ScalarTableCoversEveryWritableField)
 
 TEST_F(PBRMaterialParamsTest, AlphaModeNamesMapAndUnknownRejected)
 {
-    PBRMaterial     material;
+    PBRMaterial      material;
     FPBRFamilyParams params;
 
     params.alphaMode = "OPAQUE";
-    ASSERT_TRUE(PBRMaterial::applyParamTable(material.getParamsMut(), params));
-    EXPECT_EQ(material.getParams().alphaMode, 0);
+    ASSERT_TRUE(PBRMaterial::applyReflectedParams(material.getParamsMut(), params));
+    EXPECT_EQ(static_cast<int32_t>(material.getParams().alphaMode), 0);
 
     params.alphaMode = "MASK";
-    ASSERT_TRUE(PBRMaterial::applyParamTable(material.getParamsMut(), params));
-    EXPECT_EQ(material.getParams().alphaMode, 1);
+    ASSERT_TRUE(PBRMaterial::applyReflectedParams(material.getParamsMut(), params));
+    EXPECT_EQ(static_cast<int32_t>(material.getParams().alphaMode), 1);
 
     params.alphaMode = "BLEND";
-    ASSERT_TRUE(PBRMaterial::applyParamTable(material.getParamsMut(), params));
-    EXPECT_EQ(material.getParams().alphaMode, 2);
+    ASSERT_TRUE(PBRMaterial::applyReflectedParams(material.getParamsMut(), params));
+    EXPECT_EQ(static_cast<int32_t>(material.getParams().alphaMode), 2);
 
     // An unknown spelling must fail loudly and leave the previous value alone,
     // never silently degrade to OPAQUE.
     params.alphaMode = "MASKED";
-    EXPECT_FALSE(PBRMaterial::applyParamTable(material.getParamsMut(), params));
-    EXPECT_EQ(material.getParams().alphaMode, 2);
+    EXPECT_FALSE(PBRMaterial::applyReflectedParams(material.getParamsMut(), params));
+    EXPECT_EQ(static_cast<int32_t>(material.getParams().alphaMode), 2);
 }
 
-TEST_F(PBRMaterialParamsTest, ScalarAndVectorFieldsFlowThroughTheTable)
+TEST_F(PBRMaterialParamsTest, ScalarAndVectorFieldsFlowThroughReflection)
 {
     PBRMaterial      material;
     FPBRFamilyParams params;
@@ -92,7 +81,7 @@ TEST_F(PBRMaterialParamsTest, ScalarAndVectorFieldsFlowThroughTheTable)
     params.alphaCutoff    = 0.6f;
     params.alphaMode      = "MASK";
 
-    ASSERT_TRUE(PBRMaterial::applyParamTable(material.getParamsMut(), params));
+    ASSERT_TRUE(PBRMaterial::applyReflectedParams(material.getParamsMut(), params));
     const auto& written = material.getParams();
     EXPECT_FLOAT_EQ(written.albedo.x, 0.25f);
     EXPECT_FLOAT_EQ(written.albedo.y, 0.5f);
@@ -104,17 +93,20 @@ TEST_F(PBRMaterialParamsTest, ScalarAndVectorFieldsFlowThroughTheTable)
     EXPECT_FLOAT_EQ(written.emissiveFactor.y, 0.2f);
     EXPECT_FLOAT_EQ(written.emissiveFactor.z, 0.3f);
     EXPECT_FLOAT_EQ(written.alphaCutoff, 0.6f);
-    EXPECT_EQ(written.alphaMode, 1);
+    EXPECT_EQ(static_cast<int32_t>(written.alphaMode), 1);
 }
 
-TEST_F(PBRMaterialParamsTest, GeneratedEnumTableRoundTripsNames)
+TEST_F(PBRMaterialParamsTest, EnumReflectionExposesAlphaModeNames)
 {
-    using namespace slang_types::DeferredRender::GBufferPass_PBR;
-    EXPECT_EQ(parseAlphaMode("OPAQUE").value_or(-1), 0);
-    EXPECT_EQ(parseAlphaMode("MASK").value_or(-1), 1);
-    EXPECT_EQ(parseAlphaMode("BLEND").value_or(-1), 2);
-    EXPECT_FALSE(parseAlphaMode("mask").has_value());
-    EXPECT_FALSE(parseAlphaMode("").has_value());
+    using namespace slang_types::DeferredRender::PBRParams;
+
+    const Enum* alphaMode = EnumRegistry::instance().getEnum(type_index_v<EAlphaMode>);
+    ASSERT_NE(alphaMode, nullptr);
+    EXPECT_EQ(alphaMode->getValue("OPAQUE"), 0);
+    EXPECT_EQ(alphaMode->getValue("MASK"), 1);
+    EXPECT_EQ(alphaMode->getValue("BLEND"), 2);
+    EXPECT_TRUE(alphaMode->hasName("MASK"));
+    EXPECT_FALSE(alphaMode->hasName("mask"));
 }
 
 } // namespace

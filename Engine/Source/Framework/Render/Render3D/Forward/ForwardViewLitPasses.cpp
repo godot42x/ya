@@ -445,7 +445,7 @@ void ForwardViewLitPasses::preparePBRMaterials(const RenderFrameData& fd)
                 material, _pbrPoolRecreated, [](IBuffer* ubo, PBRMaterial* mat)
                 {
                     const auto& src = mat->getParams();
-                    ubo->writeData(&src, sizeof(PBRParamUBO), 0);
+                    ubo->writeData(&src, sizeof(PBRMaterial::ParamUBO), 0);
                 },
                 [&](DescriptorSetHandle ds, PBRMaterial* mat)
                 {

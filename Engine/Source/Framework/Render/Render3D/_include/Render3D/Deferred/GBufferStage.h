@@ -31,7 +31,6 @@ struct GBufferStage : public IRenderStage
 {
     // ── Slang-generated type aliases ─────────────────────────────
     using PBRPushConstant = slang_types::DeferredRender::GBufferPass_PBR::PushConstants;
-    using PBRParamUBO     = PBRMaterial::ParamUBO;
 
     using PhongPushConstant = slang_types::DeferredRender::GBufferPass_Phong::PushConstants;
     using PhongFrameData    = slang_types::DeferredRender::GBufferPass_Phong::FrameData;
@@ -66,7 +65,7 @@ struct GBufferStage : public IRenderStage
     ShadingPipeline                                _phongSkinned;
     ShadingPipeline                                _unlit;
     ShadingPipeline                                _unlitSkinned;
-    MaterialDescPool<PBRMaterial, PBRParamUBO>     _pbrMatPool;
+    MaterialDescPool<PBRMaterial, PBRMaterial::ParamUBO> _pbrMatPool;
     MaterialDescPool<PhongMaterial, PhongParamUBO> _phongMatPool;
     MaterialDescPool<UnlitMaterial, UnlitParamUBO> _unlitMatPool;
     UnlitMaterial*                                 _fallbackMaterial = nullptr;

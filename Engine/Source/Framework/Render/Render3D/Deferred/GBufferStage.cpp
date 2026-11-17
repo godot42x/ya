@@ -411,7 +411,7 @@ void GBufferStage::preparePBR(const RenderFrameData& frameData)
                 force,
                 [](IBuffer* ubo, PBRMaterial* m)
                 {
-                    ubo->writeData(&m->getParams(), sizeof(PBRParamUBO), 0);
+                    ubo->writeData(&m->getParams(), sizeof(PBRMaterial::ParamUBO), 0);
                 },
                 [this](DescriptorSetHandle ds, PBRMaterial* m)
                 {

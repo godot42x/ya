@@ -10,11 +10,7 @@
 #include "Render/Resources/TextureSlotBinding.h"
 #include "Resource/Core/Material/MaterialFamilies.h"
 
-#include <cstddef>
-#include <cstring>
-#include <optional>
 #include <string>
-#include <string_view>
 
 namespace ya
 {
@@ -73,104 +69,51 @@ void applyUnlitTexture(UnlitMaterial& material, UnlitMaterial::EResource resourc
     material.setTextureParam(resource, slot.isEnabledEffective(), uv);
 }
 
-/// Writes one parameter-table row into the UBO image at the row's byte offset.
-/// The value comes from the document struct through the reflection serializer,
-/// so a field added to the shader struct and to FPBRFamilyParams needs no new
-/// hand-written assignment here. Enum rows arrive as their document spelling and
-/// go through the generated name<->value table; an unknown spelling fails
-/// instead of silently becoming OPAQUE.
-bool writePBRParamRow(void* base, const material_types::FParamDesc& row, const nlohmann::json& value, std::string& error)
-{
-    auto* dest = static_cast<std::byte*>(base) + row.offset;
-    switch (row.kind) {
-        case material_types::EParamKind::Float: {
-            const auto number = value.get<float>();
-            std::memcpy(dest, &number, sizeof(number));
-            return true;
-        }
-        case material_types::EParamKind::Int: {
-            int32_t number = 0;
-            if (value.is_string()) {
-                const auto parsed = slang_types::DeferredRender::GBufferPass_PBR::parseAlphaMode(value.get<std::string>());
-                if (!parsed.has_value()) {
-                    error = "parameter '" + std::string(row.name) + "' has unknown enum name '" + value.get<std::string>() + "'";
-                    return false;
-                }
-                number = *parsed;
-            }
-            else {
-                number = value.get<int32_t>();
-            }
-            std::memcpy(dest, &number, sizeof(number));
-            return true;
-        }
-        case material_types::EParamKind::Bool: {
-            const uint32_t number = value.get<bool>() ? 1u : 0u;
-            std::memcpy(dest, &number, sizeof(number));
-            return true;
-        }
-        case material_types::EParamKind::Vec2:
-        case material_types::EParamKind::Vec3:
-        case material_types::EParamKind::Vec4: {
-            const size_t components = row.kind == material_types::EParamKind::Vec2 ? 2
-                                    : row.kind == material_types::EParamKind::Vec3 ? 3
-                                                                                   : 4;
-            if (!value.is_array() || value.size() != components) {
-                error = "parameter '" + std::string(row.name) + "' is not a " + std::to_string(components) + "-component vector";
-                return false;
-            }
-            float elements[4] = {};
-            for (size_t index = 0; index < components; ++index) {
-                elements[index] = value.at(index).get<float>();
-            }
-            std::memcpy(dest, elements, row.size);
-            return true;
-        }
-        case material_types::EParamKind::Mat4: {
-            if (!value.is_array() || value.size() != 4) {
-                error = "parameter '" + std::string(row.name) + "' is not a 4x4 matrix";
-                return false;
-            }
-            float elements[16] = {};
-            for (size_t column = 0; column < 4; ++column) {
-                for (size_t rowIndex = 0; rowIndex < 4; ++rowIndex) {
-                    elements[column * 4 + rowIndex] = value.at(column).at(rowIndex).get<float>();
-                }
-            }
-            std::memcpy(dest, elements, row.size);
-            return true;
-        }
-        case material_types::EParamKind::Other:
-        default:
-            error = "parameter '" + std::string(row.name) + "' has an unsupported kind";
-            return false;
-    }
-}
-
 } // namespace
 
-bool PBRMaterial::applyParamTable(ParamUBO& dst, const FPBRFamilyParams& values)
+bool PBRMaterial::applyReflectedParams(ParamUBO& dst, const FPBRFamilyParams& values)
 {
-    const Class* sourceClass = ClassRegistry::instance().getClass(type_index_v<FPBRFamilyParams>);
-    if (sourceClass == nullptr) {
-        YA_CORE_ERROR("PBR material: FPBRFamilyParams is not registered");
+    static const Class* sourceClass = []()
+    {
+        reflection::ensureRegistryReady();
+        return ClassRegistry::instance().getClass(type_index_v<FPBRFamilyParams>);
+    }();
+    static const Class* paramClass = []()
+    {
+        reflection::ensureRegistryReady();
+        return ClassRegistry::instance().getClass(type_index_v<ParamUBO>);
+    }();
+    if (sourceClass == nullptr || paramClass == nullptr) {
+        YA_CORE_ERROR("PBR material: FPBRFamilyParams or ParamUBO is not registered");
         return false;
     }
 
-    // Write into a copy so a rejected row leaves the previous UBO untouched.
+    // Write into a copy so a rejected field leaves the previous UBO untouched.
     ParamUBO next = dst;
-    for (const auto& row : material_types::kParamsOf<ParamUBO>) {
-        const Property* property = sourceClass->findPropertyRecursive(std::string(row.name));
-        if (property == nullptr) {
-            YA_CORE_ERROR("PBR material: parameter '{}' has no matching field in FPBRFamilyParams", row.name);
+    for (const std::string& name : paramClass->propertyOrder()) {
+        const Property& targetProperty = paramClass->properties().at(name);
+        const Property* sourceProperty = sourceClass->findPropertyRecursive(name);
+        if (sourceProperty == nullptr) {
+            YA_CORE_ERROR("PBR material: parameter '{}' has no matching field in FPBRFamilyParams", name);
             return false;
         }
-        const nlohmann::json value = ReflectionSerializer::serializeProperty(&values, *property);
-        std::string          error;
-        if (!writePBRParamRow(&next, row, value, error)) {
-            YA_CORE_ERROR("PBR material: {}", error);
-            return false;
+        nlohmann::json value = ReflectionSerializer::serializeProperty(&values, *sourceProperty);
+        if (value.is_string()) {
+            // Enum spellings live in EnumRegistry; an unknown name must fail
+            // instead of reaching the serializer's silent warn-and-return path.
+            const Enum* enumInfo = EnumRegistry::instance().getEnum(targetProperty.typeIndex);
+            if (enumInfo == nullptr) {
+                YA_CORE_ERROR("PBR material: parameter '{}' has a string value but is not a reflected enum", name);
+                return false;
+            }
+            const std::string text = value.get<std::string>();
+            if (!enumInfo->hasName(text)) {
+                YA_CORE_ERROR("PBR material: parameter '{}' has unknown enum name '{}'", name, text);
+                return false;
+            }
+            value = enumInfo->getValue(text);
         }
+        ReflectionSerializer::deserializeProperty(targetProperty, &next, value);
     }
     dst = next;
     return true;
@@ -182,7 +125,7 @@ bool PBRMaterial::applyFamilyParams(const void* params, type_index_t paramsType)
         return false;
     }
     const auto& values = *static_cast<const FPBRFamilyParams*>(params);
-    if (!applyParamTable(_params, values)) {
+    if (!applyReflectedParams(_params, values)) {
         return false;
     }
     applyPBRTexture(*this, PBRMaterial::AlbedoTexture, values.albedoSlot, false);

@@ -6,7 +6,7 @@
 #include "RHI/Core/Std140Types.h"
 #include "RHI/Core/Texture.h"
 
-#include "DeferredRender.GBufferPass_PBR.material.h"
+#include "DeferredRender.PBRParams.material.h"
 
 namespace ya
 {
@@ -44,7 +44,7 @@ struct PBRMaterial : public Material
     };
 
     /// GPU UBO struct — sourced from shader, do NOT redefine in C++.
-    using ParamUBO = slang_types::DeferredRender::GBufferPass_PBR::PBRParamsData;
+    using ParamUBO = slang_types::DeferredRender::PBRParams::PBRParamsData;
 
     // ========================================
     // Reflection Registration
@@ -71,7 +71,7 @@ struct PBRMaterial : public Material
     /// deliberately not touched here: they are bindings, applied by
     /// applyFamilyParams. Split out so a caller that fills the CPU-side block
     /// needs no GPU texture library.
-    static bool applyParamTable(ParamUBO& dst, const FPBRFamilyParams& values);
+    static bool applyReflectedParams(ParamUBO& dst, const FPBRFamilyParams& values);
 
     void setPBRParams(const glm::vec3& albedo, float metallic, float roughness, float ao)
     {

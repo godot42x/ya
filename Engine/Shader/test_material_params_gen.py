@@ -2,9 +2,9 @@
 """Generator coverage for [YaMaterialParams].
 
 A marked constant-buffer struct gets a <stem>.material.h companion: the
-constexpr parameter table (name, kind, offset, size) plus the external
-reflection block. Array and struct fields stay out of both. An unmarked
-uniform buffer gets no companion, and a stale one is removed.
+external reflection block plus enum reflection for [YaMaterialEnum]. Array and
+struct fields stay out of the reflection block. An unmarked uniform buffer gets
+no companion, and a stale one is removed.
 """
 
 from __future__ import annotations
@@ -106,13 +106,6 @@ SYNTHETIC = {
     ],
 }
 
-TABLE_ROW = re.compile(
-    r'\{"(?P<name>[^"]+)", EParamKind::(?P<kind>[A-Za-z0-9]+), '
-    r"static_cast<std::uint32_t>\(SLANG_OFFSETOF\((?P<type>[^,]+), (?P<field>[A-Za-z0-9_]+)\)\), "
-    r'(?P<size>[0-9]+)\},'
-)
-
-
 def _generate(source: str, name: str, output_dir: Path) -> tuple[str, Path]:
     slang_file = output_dir / f"{name}.slang"
     slang_file.write_text(source, encoding="utf-8")
@@ -132,18 +125,6 @@ def _generate(source: str, name: str, output_dir: Path) -> tuple[str, Path]:
     if not header.exists():
         raise SystemExit(f"no header generated for {name}")
     return header.read_text(encoding="utf-8"), output_dir / f"{name}.material.h"
-
-
-def _table_rows(text: str) -> list[tuple[str, str, str]]:
-    rows = []
-    for line in text.splitlines():
-        match = TABLE_ROW.search(line)
-        if match is None:
-            continue
-        if match.group("name") != match.group("field"):
-            raise SystemExit(f"table row names disagree: {line}")
-        rows.append((match.group("name"), match.group("kind"), match.group("size")))
-    return rows
 
 
 def _reflection_fields(text: str, type_name: str) -> list[tuple[str, str]]:
@@ -168,19 +149,24 @@ def _check_synthetic() -> None:
         [SYNTHETIC], "ya::test::MaterialParams", "Synthetic.slang.h"
     )
     expected = [
-        ("albedo", "Vec4", "16"),
-        ("metallic", "Float", "4"),
-        ("alphaMode", "Int", "4"),
-        ("enabled", "Bool", "4"),
-        ("uvScale", "Vec2", "8"),
-        ("emissiveFactor", "Vec3", "12"),
-        ("boneIDs", "Other", "12"),
-        ("transform", "Mat4", "64"),
-        ("flags", "Other", "4"),
+        "albedo",
+        "metallic",
+        "alphaMode",
+        "enabled",
+        "uvScale",
+        "emissiveFactor",
+        "boneIDs",
+        "transform",
+        "flags",
     ]
-    rows = _table_rows(text)
-    if rows != expected:
-        raise SystemExit(f"table rows are {rows}, expected {expected}")
+    fields = _reflection_fields(text, "ya::test::MaterialParams::SyntheticParamsData")
+    if [name for name, _facet in fields] != expected:
+        raise SystemExit(f"reflection fields are {fields}, expected {expected}")
+    facets = dict(fields)
+    expected_facets = {"albedo": ".color()", "emissiveFactor": ".color()"}
+    for name in expected:
+        if facets.get(name, "") != expected_facets.get(name, ""):
+            raise SystemExit(f"facet for {name} is {facets.get(name)!r}")
     for skipped in ("textures", "nested"):
         if re.search(rf'"{skipped}"', text):
             raise SystemExit(f"{skipped} was emitted into the companion")
@@ -188,27 +174,11 @@ def _check_synthetic() -> None:
         "#pragma once",
         '#include "Synthetic.slang.h"',
         '#include "Core/Reflection/Reflection.h"',
-        "namespace ya::material_types",
-        "inline constexpr std::array<FParamDesc, 0> kParamsOf{};",
-        "inline constexpr std::array<FParamDesc, 9> kParamsOf<ya::test::MaterialParams::SyntheticParamsData>",
         "YA_REFLECT_BEGIN_EXTERNAL(ya::test::MaterialParams::SyntheticParamsData)",
         "YA_REFLECT_END_EXTERNAL()",
     ):
         if needle not in text:
             raise SystemExit(f"missing {needle!r} in:\n{text}")
-    for name, _kind, _size in rows:
-        offset = f"SLANG_OFFSETOF(ya::test::MaterialParams::SyntheticParamsData, {name})"
-        if offset not in text:
-            raise SystemExit(f"row for {name} does not use {offset}")
-
-    fields = _reflection_fields(text, "ya::test::MaterialParams::SyntheticParamsData")
-    if [name for name, _facet in fields] != [name for name, _kind, _size in rows]:
-        raise SystemExit(f"reflection order {fields} differs from table order {rows}")
-    facets = dict(fields)
-    expected_facets = {"albedo": ".color()", "emissiveFactor": ".color()"}
-    for name, _kind, _size in rows:
-        if facets.get(name, "") != expected_facets.get(name, ""):
-            raise SystemExit(f"facet for {name} is {facets.get(name)!r}")
 
 
 def _check_collect() -> None:
@@ -246,24 +216,14 @@ def _check_material_enum_table() -> None:
         marked,
     )
     for needle in (
-        "#include <optional>",
-        "namespace ya::test::MaterialParams",
-        "struct FMaterialEnumValue",
-        "inline constexpr std::array<FMaterialEnumValue, 3> kEAlphaModeValues{{",
-        '{"OPAQUE", 0},',
-        '{"MASK", 1},',
-        '{"BLEND", 2},',
-        "inline std::optional<std::int32_t> parseAlphaMode(std::string_view text)",
-        "return std::nullopt;",
+        "YA_REFLECT_ENUM_BEGIN(ya::test::MaterialParams::EAlphaMode)",
+        "YA_REFLECT_ENUM_VALUE(OPAQUE)",
+        "YA_REFLECT_ENUM_VALUE(MASK)",
+        "YA_REFLECT_ENUM_VALUE(BLEND)",
+        "YA_REFLECT_ENUM_END()",
     ):
         if needle not in text:
-            raise SystemExit(f"missing {needle!r} in enum table output")
-
-    plain = gen.gen_material_params_header(
-        [SYNTHETIC], "ya::test::MaterialParams", "Synthetic.slang.h"
-    )
-    if "FMaterialEnumValue" in plain:
-        raise SystemExit("enum helpers emitted without a material enum")
+            raise SystemExit(f"missing {needle!r} in enum reflection output")
 
 
 def main() -> None:
@@ -277,32 +237,26 @@ def main() -> None:
         if not material.exists():
             raise SystemExit("marked shader produced no material companion")
         text = material.read_text(encoding="utf-8")
-        rows = _table_rows(text)
         expected = [
-            ("albedo", "Vec3", "12"),
-            ("metallic", "Float", "4"),
-            ("emissiveFactor", "Vec3", "12"),
-            ("alphaCutoff", "Float", "4"),
-            ("alphaMode", "Int", "4"),
-            ("uvScale", "Vec2", "8"),
-            ("transform", "Mat4", "64"),
+            "albedo",
+            "metallic",
+            "emissiveFactor",
+            "alphaCutoff",
+            "alphaMode",
+            "uvScale",
+            "transform",
         ]
-        if rows != expected:
-            raise SystemExit(f"generated rows are {rows}, expected {expected}")
+        fields = _reflection_fields(text, TYPE_NAME)
+        if [name for name, _facet in fields] != expected:
+            raise SystemExit(f"generated reflection fields are {fields}, expected {expected}")
         if "textures" in text:
             raise SystemExit("array field textures was emitted")
-        if f'#include "marked.slang.h"' not in text:
+        if '#include "marked.slang.h"' not in text:
             raise SystemExit("companion does not include its slang header")
-        if f"kParamsOf<{TYPE_NAME}>" not in text:
-            raise SystemExit("companion has no table for the marked type")
         if "struct alignas(16) ParamsData" not in header:
             raise SystemExit("marked UBO is missing from the slang header")
         if f"YA_REFLECT_BEGIN_EXTERNAL({TYPE_NAME})" not in text:
             raise SystemExit("companion has no external reflection block")
-        if [name for name, _facet in _reflection_fields(text, TYPE_NAME)] != [
-            name for name, _kind, _size in rows
-        ]:
-            raise SystemExit("reflection order differs from table order")
 
         _header, unmarked_material = _generate(UNMARKED, "unmarked", output_dir)
         if unmarked_material.exists():

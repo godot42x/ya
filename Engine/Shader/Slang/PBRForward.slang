@@ -2,7 +2,7 @@
 #include "Common/LightInstance.slang"
 #include "Common/Helper.slang"
 #include "Common/Skinning.slang"
-#include "DeferredRender/PbrParams.slang"
+#include "DeferredRender/PBRParams.slang"
 
 struct VertexInput
 {
