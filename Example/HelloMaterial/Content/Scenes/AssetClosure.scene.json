@@ -8,7 +8,7 @@
         "hint": "ProjectContent://AssetClosure/Static.gltf#Prefab"
       },
       "overrides": {
-        "Root/Body": {
+        "Root": {
           "TransformComponent": {
             "_position": [
               -1.8,
@@ -45,7 +45,9 @@
                 }
               }
             ]
-          },
+          }
+        },
+        "Root": {
           "TransformComponent": {
             "_position": [
               1.8,
@@ -65,7 +67,7 @@
         "hint": "ProjectContent://AssetClosure/Skinned.gltf#Prefab"
       },
       "overrides": {
-        "Root/Body": {
+        "Root": {
           "TransformComponent": {
             "_position": [
               -1.8,
@@ -102,7 +104,9 @@
                 }
               }
             ]
-          },
+          }
+        },
+        "Root": {
           "TransformComponent": {
             "_position": [
               1.8,

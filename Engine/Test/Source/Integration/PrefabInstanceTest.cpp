@@ -9,6 +9,7 @@
 #include "Scene/Serialization/PrefabInstance.h"
 #include "Scene/Serialization/SceneSerializer.h"
 #include "ECS/Systems/Components/CameraComponent.h"
+#include "ECS/Systems/TransformSystem.h"
 #include "Scene3D/TransformComponent.h"
 #include "AssetRefTestResolver.h"
 #include "GameEditor/UI/Ops/EditorPrefabOps.h"
@@ -163,6 +164,11 @@ TEST_F(InstanceFixture, ExpandsAppliesOverridesAddedRemovedAndChildren)
     auto* bodyTransform = bodyEntity->getComponent<TransformComponent>();
     ASSERT_NE(bodyTransform, nullptr);
     EXPECT_FLOAT_EQ(bodyTransform->_scale.y, 2.0f);
+    TransformSystem::computeWorldMatrix(bodyTransform);
+    const glm::vec3 bodyWorld = bodyTransform->getWorldPosition();
+    EXPECT_FLOAT_EQ(bodyWorld.x, 1.0f);
+    EXPECT_FLOAT_EQ(bodyWorld.y, 3.0f);
+    EXPECT_FLOAT_EQ(bodyWorld.z, 3.0f);
 
     auto* bodyRenderer = bodyEntity->tryGetComponent<MeshRendererComponent>();
     ASSERT_NE(bodyRenderer, nullptr);

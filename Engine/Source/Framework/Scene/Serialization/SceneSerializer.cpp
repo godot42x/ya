@@ -514,6 +514,13 @@ Entity* SceneSerializer::deserializeEntity(const nlohmann::json& j)
             return entity;
         }
         instance->pendingChildren = j.value("children", nlohmann::json::array());
+        // The instance root must be a Node3D before deserializeNodeTree creates
+        // it: createNode() picks Node3D only when the entity already owns a
+        // TransformComponent. Without this, Node3D children cache a null parent
+        // transform and the root's placement never reaches the subtree.
+        if (!entity->hasComponent<TransformComponent>()) {
+            entity->addComponent<TransformComponent>();
+        }
         return entity;
     }
 
