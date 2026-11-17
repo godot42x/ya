@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Turn corrections into lint candidates: scan a range, cluster dirty shapes, propose rules.
+"""Known-shape index for lint proposals -- not a discovery engine.
 
-This is the discovery half of the gate's lifecycle -- the gate enforces rules, this tool
-finds the ones worth writing. It reads history and prints a proposal; it never edits RULES
-and never blocks a commit.
+The signal catalog below is hardcoded: it only covers shapes someone already named. The
+open-ended step (deciding whether a new correction is mechanically checkable) is a review
+judgment, defined in .agent/skills/code-review/SKILL.md ("从纠正到规则"). This tool scans a
+range for the catalog plus correction-shaped subjects so the catalog does not have to be
+remembered; it never edits RULES and never blocks a commit.
 
     python -m ya_tools.checks.ya_lint_candidates [RANGE] [--out PATH]
 
@@ -132,7 +134,7 @@ def scan(span: str):
 
 def render(span: str, commits, hits, touched) -> str:
     lines: list[str] = []
-    lines.append(f"lint candidates: {span} ({len(commits)} commit(s))")
+    lines.append(f"lint candidates (known-shape index): {span} ({len(commits)} commit(s))")
     corrections = [commit for commit in commits if CORRECTION_SUBJECT.search(commit[1])]
     lines.append("")
     lines.append(f"corrections ({len(corrections)}):")
@@ -179,6 +181,9 @@ def render(span: str, commits, hits, touched) -> str:
     lines.append("recipe: add the rule to RULES with status=\"warn\" plus known-bad/known-good")
     lines.append("        cases; watch --rule-stats for a landing window; promote to block when")
     lines.append("        the hits are true positives and waivers are rare.")
+    lines.append("")
+    lines.append("note: the catalog is finite; unknown categories come from reading correction diffs")
+    lines.append("      (protocol: .agent/skills/code-review/SKILL.md), not from this scan.")
     return chr(10).join(lines) + chr(10)
 
 

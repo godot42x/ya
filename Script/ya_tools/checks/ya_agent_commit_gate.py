@@ -28,9 +28,10 @@ Rule lifecycle (--list-rules, --rule-stats):
 The self-test rejects a rule with no known-bad/known-good pair, no waiver, or no "why":
 a rule that cannot be falsified is a preference, and a rule with no exit is a trap.
 
-The discovery half is ya_lint_candidates: it scans a range for correction-shaped commits
-and repeated dirty shapes in added code, and prints candidate rules with evidence. The
---range landing audit prints a one-line pointer when a range contains corrections.
+The discovery half is a review step, not a scanner: the code-review skill's "从纠正到规则"
+reads correction diffs and proposes rules. ya_lint_candidates only indexes known shapes so
+the catalog does not have to be remembered. The --range landing audit prints a one-line
+pointer when a range contains corrections.
 
 Deadlock guards:
 
@@ -460,8 +461,9 @@ def list_rules() -> int:
     print("           demoting to warn is a one-line data change, not a code change; --no-verify is")
     print("           the last resort and the --range landing audit still sees that commit.")
     print()
-    print("proposals: python -m ya_tools.checks.ya_lint_candidates <range> scans correction-shaped")
-    print("           commits and repeated dirty shapes, and prints candidate rules with evidence.")
+    print("proposals: review a range's correction diffs (code-review skill, 从纠正到规则);")
+    print("           ya_lint_candidates <range> indexes known shapes -- it cannot discover")
+    print("           categories it was not told about.")
     return 0
 
 
@@ -561,8 +563,9 @@ def run_range(span: str) -> int:
                 print(f"  - {prefix}{problem}", file=sys.stderr)
     corrections = sum(1 for subject in subjects if CORRECTION_SUBJECT.search(subject))
     if corrections:
-        print(f"note: {corrections} correction-shaped commit(s) in {span}; consider a rule:\n"
-              f"      python -m ya_tools.checks.ya_lint_candidates {span}\n",
+        print(f"note: {corrections} correction-shaped commit(s) in {span}; review their diffs for a\n"
+              "      lint candidate (protocol: .agent/skills/code-review/SKILL.md;\n"
+              f"      known shapes: python -m ya_tools.checks.ya_lint_candidates {span})\n",
               file=sys.stderr)
     if failures:
         print(f"\ncommit gate: {failures} commit(s) in {span} violate the commit rules.\n"
