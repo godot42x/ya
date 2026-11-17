@@ -1,16 +1,45 @@
 #!/usr/bin/env python3
-"""Structural commit checks: subject, verification attestation, docs and executable modes.
+"""Structural commit checks: subject, verification attestation, docs, executable modes
+and the counter-example rules on added source lines.
 
 --staged checks index paths and, when supplied, the proposed message. Documentation
 lint reads the current checkout; it does not prove staged prose or capability claims.
 --range audits messages and paths in existing commits. Independent docs changes are
 valid goals and require no override. A Verified line records a rerunnable command
 or an explicit exemption; this gate does not execute that command or verify its truth.
+
+The source rules judge only lines a commit ADDS: new typedefs (the style rule bans them),
+new TODO/FIXME without an issue/ticket/URL/handle (an untracked workaround), and new
+public headers the code index does not list (the next agent cannot find them, so it
+writes a second one). They are here because review is not the net that catches these:
+review gets skipped on volume, and a rule that lives in prose has no exit code.
+
+Rule lifecycle (--list-rules, --rule-stats):
+
+    incident -> add the rule as "warn" with one known-bad and one known-good case
+    -> observe hits and waivers over a landing window -> promote to "block" when the hits
+    are true positives and waivers are rare -> demote or retire when waivers outnumber hits.
+
+The self-test rejects a rule with no known-bad/known-good pair, no waiver, or no "why":
+a rule that cannot be falsified is a preference, and a rule with no exit is a trap.
+
+Deadlock guards:
+
+    * every blocking rule offers an in-place waiver that carries a non-empty reason;
+      the waiver appears in the diff, so review sees the exception without re-deriving it
+    * only ADDED lines are judged, so a rule never re-litigates history it cannot fix
+    * demoting a rule to "warn" is a one-line data change, not a code change -- a wrong
+      rule can be corrected by a normal commit
+    * --no-verify remains the documented last resort, and the --range landing audit still
+      sees the commit that used it
+    * the gate runs outside the hook in ./ya lint --only commit-gate-selftest, so a broken
+      gate can be diagnosed before it is asked to judge its own fix
 """
 
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import os
 import re
 import sys
@@ -47,10 +76,35 @@ def git(*args: str) -> str:
     return out.stdout
 
 
-def report(problems: list[str], paths: list[str], subject: str) -> None:
+def gate_issues(*groups: list[str]) -> list[Issue]:
+    """Wrap gate-wide findings (message, docs, entry points) as issues with no rule row."""
+    return [("", message) for group in groups for message in group]
+
+
+def rule_status(rule: str) -> str:
+    return RULES[rule].status if rule in RULES else "block"
+
+
+def split_issues(issues: list[Issue]) -> tuple[list[Issue], list[Issue]]:
+    blocking = [issue for issue in issues if rule_status(issue[0]) == "block"]
+    warnings = [issue for issue in issues if rule_status(issue[0]) != "block"]
+    return blocking, warnings
+
+
+def print_warnings(warnings: list[Issue]) -> None:
+    if not warnings:
+        return
+    print("commit gate: warnings (not blocking; see --list-rules):", file=sys.stderr)
+    for rule, message in warnings:
+        print(f"  ! [{rule}] {message}", file=sys.stderr)
+    print("", file=sys.stderr)
+
+
+def report(problems: list[Issue], paths: list[str], subject: str) -> None:
     print("commit gate: refusing this commit.\n", file=sys.stderr)
-    for problem in problems:
-        print(f"  - {problem}", file=sys.stderr)
+    for rule, problem in problems:
+        prefix = f"[{rule}] " if rule else ""
+        print(f"  - {prefix}{problem}", file=sys.stderr)
     print(f"\n  subject: {subject or '(empty)'}", file=sys.stderr)
     print(f"  paths:   {len(paths)} file(s)", file=sys.stderr)
     for path in paths[:8]:
@@ -157,6 +211,254 @@ def read_commit_message() -> str:
     return ""
 
 
+# ---- counter-example rules, judged on the lines a commit ADDS -------------------
+# Each rule is here because the same defect shipped and was caught by review instead of by
+# a check: a typedef the style rule bans, a TODO that justified a workaround with nobody
+# owning it, and a public header that duplicated a capability because nothing told the next
+# agent the first one existed. They read the diff, not the tree, so legacy lines are never
+# re-litigated; and they run on both paths -- the commit-msg hook (--staged) and the audit
+# of main..HEAD (--range) -- because a clone without the hook, or a --no-verify commit,
+# must still fail before it lands.
+SOURCE_ROOTS = ("Engine/Source/",)
+SOURCE_SUFFIXES = (".h", ".hpp", ".hxx", ".cpp", ".cc", ".inl")
+SOURCE_SKIP = ("/ThirdParty/", "/Generated/", "/build/", "/.cache/")
+PUBLIC_HEADER = re.compile(r"^Engine/Source/Framework/[^/]+/include/.+\.(?:h|hpp)$")
+TYPEDEF = re.compile(r"(?<![A-Za-z0-9_])typedef\b")
+TODO_MARK = re.compile(r"(?<![A-Za-z0-9_])(TODO|FIXME|HACK|XXX)(?![A-Za-z0-9_])")
+# A TODO is an escape hatch unless it names who pays for it: an issue, a ticket, a URL or
+# a handle. "TODO(user)" is deliberately not accepted -- "user" owns nothing.
+TODO_OWNER = re.compile(r"\(\s*(?:#[0-9]+|[A-Z][A-Z0-9]+-[0-9]+|https?://[^)\s]+|@[A-Za-z0-9_.-]+)\s*\)")
+INDEX_EXEMPT = re.compile(r"^Index:[ \t]*exempt[ \t]+\S[^\r\n]*$", re.IGNORECASE | re.MULTILINE)
+
+
+@dataclasses.dataclass(frozen=True)
+class Rule:
+    """One counter-example rule, with the evidence needed to keep or retire it.
+
+    status is the deadlock valve: "warn" prints the same finding but does not refuse the
+    commit. Demoting a rule is a one-line data change, so a wrong rule can be corrected by
+    a normal commit instead of trapping the next person behind --no-verify.
+
+    why is the incident or decision the rule exists for; a rule without one is a preference,
+    not a lesson. waiver is the in-place escape the rule must offer -- a blocking rule with
+    no waiver is an unbreakable lock, and is rejected by the self-test.
+    """
+
+    id: str
+    title: str
+    status: str
+    since: str
+    why: str
+    waiver: str
+
+
+RULES: dict[str, Rule] = {
+    "typedef": Rule(
+        "typedef", "no new typedef", "block", "2026-11-17",
+        "the C++ style rule bans typedef; aliases use using",
+        "ya-lint: allow-typedef <reason>",
+    ),
+    "todo-owner": Rule(
+        "todo-owner", "TODO/FIXME must name an owner", "block", "2026-11-17",
+        "an untracked TODO is the escape hatch that lets a workaround ship",
+        "ya-lint: allow-todo <reason>",
+    ),
+    "code-index": Rule(
+        "code-index", "new public header must be in the code index", "block", "2026-11-17",
+        "an unregistered capability is invisible, so the next agent builds a second one",
+        "Index: exempt <reason>",
+    ),
+}
+
+# (rule id, message); an empty id is a gate-wide rule with no waiver and no stats row.
+Issue = tuple[str, str]
+
+
+def is_source_candidate(path: str) -> bool:
+    if not path.startswith(SOURCE_ROOTS):
+        return False
+    if any(part in path for part in SOURCE_SKIP):
+        return False
+    return path.endswith(SOURCE_SUFFIXES)
+
+
+def added_lines(diff: str) -> list[tuple[int, str]]:
+    """(line number in the new file, text) for every added line of a git diff -U0.
+
+    Only added lines are judged: an unchanged typedef is history, not something this
+    commit introduces, and re-reporting it would make the rule unfixable in one commit.
+    """
+    lines: list[tuple[int, str]] = []
+    new_line = 0
+    for raw in diff.splitlines():
+        if raw.startswith("@@"):
+            match = re.search(r"\+(\d+)(?:,\d+)?\s+@@", raw)
+            if match:
+                new_line = int(match.group(1))
+            continue
+        if raw.startswith("+++"):
+            continue
+        if raw.startswith("+"):
+            lines.append((new_line, raw[1:]))
+            new_line += 1
+        elif raw.startswith(" "):
+            new_line += 1
+    return lines
+
+
+def allow_marker(lines: list[tuple[int, str]], index: int, marker: str) -> bool:
+    """A rule may be waived in place, for that line only, with a reason on the same line
+    or the one above. The marker is the one thing review can see without re-deriving the
+    rule, so it must carry a non-empty reason."""
+    for position in (index, index - 1):
+        if position < 0:
+            continue
+        text = lines[position][1]
+        found = text.find(marker)
+        if found >= 0 and text[found + len(marker):].strip(" \t:;?/") != "":
+            return True
+    return False
+
+
+def scan_source_lines(path: str, lines: list[tuple[int, str]]) -> list[Issue]:
+    problems: list[Issue] = []
+    for index, (lineno, text) in enumerate(lines):
+        # A typedef mentioned inside a comment is prose, not a declaration.
+        code = "" if text.lstrip().startswith(("//", "/*", "*")) else text.split("//", 1)[0]
+        if TYPEDEF.search(code) and not allow_marker(lines, index, "ya-lint: allow-typedef"):
+            problems.append(("typedef",
+                path + ":" + str(lineno) + ": new typedef; use 'using' (a C header mirror that must "
+                "keep the C spelling may add 'ya-lint: allow-typedef <reason>' on this line)"
+            ))
+        if TODO_MARK.search(text) and not TODO_OWNER.search(text) \
+                and not allow_marker(lines, index, "ya-lint: allow-todo"):
+            problems.append(("todo-owner",
+                path + ":" + str(lineno) + ": TODO/FIXME without an owner; write 'TODO(#123): ...', "
+                "'TODO(PROJ-123): ...' or 'TODO(https://...): ...' so the workaround has a tracker "
+                "instead of relying on review"
+            ))
+    return problems
+
+
+def code_index_text() -> str:
+    base = ROOT / ".agent" / "code-index"
+    chunks: list[str] = []
+    if base.is_dir():
+        for page in sorted(base.rglob("*.md")):
+            try:
+                chunks.append(page.read_text(encoding="utf-8", errors="replace"))
+            except OSError:
+                continue
+    return "\n".join(chunks)
+
+
+def new_public_header_problems(paths: list[str], message: str) -> list[Issue]:
+    """A new public header is a new capability surface. If the code index does not know
+    it, the next agent cannot find it and writes a second one -- the wheel-reinvention
+    loop this repository has already paid for."""
+    headers = [path for path in paths if PUBLIC_HEADER.match(path)]
+    if not headers or INDEX_EXEMPT.search(message):
+        return []
+    index = code_index_text()
+    problems: list[Issue] = []
+    for path in headers:
+        if path in index:
+            continue
+        problems.append(("code-index",
+            path + ": new public header is not listed in .agent/code-index; add a row to the "
+            "module page so the next agent finds this capability before writing another "
+            "(an intentional exception takes 'Index: exempt <reason>' in the message)"
+        ))
+    return problems
+
+
+def check_staged_sources(paths: list[str], message: str) -> list[Issue]:
+    problems: list[Issue] = []
+    for path in paths:
+        if not is_source_candidate(path):
+            continue
+        problems += scan_source_lines(path, added_lines(git("diff", "--cached", "-U0", "--no-color", "--", path)))
+    added = [p for p in git("diff", "--cached", "--name-only", "--diff-filter=A").splitlines() if p]
+    problems += new_public_header_problems(added, message)
+    return problems
+
+
+def check_commit_sources(sha: str, message: str) -> list[Issue]:
+    paths = [p for p in git("show", "--name-only", "--format=", sha).splitlines() if p]
+    problems: list[Issue] = []
+    for path in paths:
+        if not is_source_candidate(path):
+            continue
+        problems += scan_source_lines(
+            path, added_lines(git("show", "--format=", "--unified=0", "--no-color", sha, "--", path))
+        )
+    added = [p for p in git("show", "--name-only", "--format=", "--diff-filter=A", sha).splitlines() if p]
+    problems += new_public_header_problems(added, message)
+    return problems
+
+
+def list_rules() -> int:
+    """Print the rule table: the one place a rule's lifecycle is visible."""
+    print("commit gate rules (block refuses the commit; warn reports only):")
+    for rule in RULES.values():
+        print(f"  {rule.id:<12} {rule.status:<5} since {rule.since}  {rule.title}")
+        print(f"               why:    {rule.why}")
+        print(f"               waiver: {rule.waiver}")
+    print()
+    print("evolution: incident -> add the rule as warn with a known-bad/known-good pair ->")
+    print("           --rule-stats over a window -> promote to block when hits are true positives")
+    print("           and waivers are rare -> retire when waivers outnumber hits.")
+    print("deadlock:  every block rule carries a waiver with a reason; only ADDED lines are judged;")
+    print("           demoting to warn is a one-line data change, not a code change; --no-verify is")
+    print("           the last resort and the --range landing audit still sees that commit.")
+    return 0
+
+
+def rule_stats(span: str) -> int:
+    """Hits and waivers per rule over a span -- the promotion/retirement signal.
+
+    Counted from history on demand, not from a side table: a second state file would drift
+    from the commits it describes. Keep the span small (the default is the landing window).
+    """
+    hits = {rule_id: 0 for rule_id in RULES}
+    waivers = {rule_id: 0 for rule_id in RULES}
+    commits = 0
+    for line in git("log", "--format=%H%x00%s", span).splitlines():
+        if "\x00" not in line:
+            continue
+        sha = line.split("\x00", 1)[0]
+        commits += 1
+        message = git("log", "-1", "--format=%B", sha)
+        for rule, _message in check_commit_sources(sha, message):
+            if rule in hits:
+                hits[rule] += 1
+        for rule in RULES.values():
+            marker = rule.waiver.split("<")[0].strip()
+            if marker.startswith("Index:") and INDEX_EXEMPT.search(message):
+                waivers[rule.id] += 1
+    # Code waivers are markers on added lines; one pass over the patch text.
+    patch = git("log", "--format=", "-p", "--no-color", span)
+    for raw in patch.splitlines():
+        if not raw.startswith("+") or raw.startswith("+++"):
+            continue
+        for rule in RULES.values():
+            marker = rule.waiver.split("<")[0].strip()
+            if not marker.startswith("Index:") and marker in raw:
+                waivers[rule.id] += 1
+    print(f"rule stats over {span}: {commits} commit(s)")
+    print(f"  {'rule':<12} {'status':<6} {'hits':>5} {'waivers':>8}  verdict")
+    for rule in RULES.values():
+        hit, waived = hits[rule.id], waivers[rule.id]
+        if hit == 0 and waived == 0:
+            verdict = "no data (keep observing)"
+        elif waived >= hit:
+            verdict = "candidate: demote or retire"
+        else:
+            verdict = "keep"
+        print(f"  {rule.id:<12} {rule.status:<6} {hit:>5} {waived:>8}  {verdict}")
+    return 0
+
+
 def run_staged() -> int:
     """Judge the index about to be committed, and the message when one was supplied.
 
@@ -172,13 +474,16 @@ def run_staged() -> int:
     paths = [p for p in git("diff", "--cached", "--name-only").splitlines() if p]
     message_given = bool(MESSAGE_OVERRIDE)
     message = read_commit_message() if message_given else ""
-    problems = check_message(message) if message_given else []
+    issues: list[Issue] = []
     if message_given:
-        problems += check_capability_verification(paths, message)
-    problems += lint_docs(paths)
-    if problems:
+        issues += gate_issues(check_message(message), check_capability_verification(paths, message))
+    issues += gate_issues(lint_docs(paths))
+    issues += check_staged_sources(paths, message)
+    blocking, warnings = split_issues(issues)
+    print_warnings(warnings)
+    if blocking:
         subject = message.strip().splitlines()[0] if message.strip() else ""
-        report(problems, paths, subject)
+        report(blocking, paths, subject)
         return 1
     return 0
 
@@ -191,12 +496,16 @@ def run_range(span: str) -> int:
         sha, subject = line.split("\x00", 1)
         paths = [p for p in git("show", "--name-only", "--format=", sha).splitlines() if p]
         message = git("log", "-1", "--format=%B", sha)
-        problems = check_message(subject) + check_capability_verification(paths, message)
-        if problems:
+        issues = (gate_issues(check_message(subject), check_capability_verification(paths, message))
+                  + check_commit_sources(sha, message))
+        blocking, warnings = split_issues(issues)
+        print_warnings(warnings)
+        if blocking:
             failures += 1
             print(f"commit gate: {sha[:9]} {subject}", file=sys.stderr)
-            for problem in problems:
-                print(f"  - {problem}", file=sys.stderr)
+            for rule, problem in blocking:
+                prefix = f"[{rule}] " if rule else ""
+                print(f"  - {prefix}{problem}", file=sys.stderr)
     if failures:
         print(f"\ncommit gate: {failures} commit(s) in {span} violate the commit rules.\n"
               "  Review the findings and history ownership before choosing a correction.\n",
@@ -206,7 +515,7 @@ def run_range(span: str) -> int:
 
 
 def run_self_test() -> int:
-    """Exercise attestation syntax in both directions; no runtime is launched."""
+    """Exercise every rule in both directions, and prove the warn valve cannot deadlock."""
     gpu = ["Engine/Source/Framework/RHI/Core/TextureUploadService.cpp"]
     docs = [".agent/skills/ya-build/SKILL.md"]
     real = ("Verified: vulkan=uv run --python 3.12 python "
@@ -219,7 +528,9 @@ def run_self_test() -> int:
         ("a docs-only commit is not asked", docs, "[docs] x\n", False),
     ]
     failures = 0
+    total = 0
     for name, paths, message, expect_problem in cases:
+        total += 1
         problems = check_capability_verification(paths, message)
         ok = bool(problems) == expect_problem
         print(f"self-test {'PASS' if ok else 'FAIL'}: {name}")
@@ -227,7 +538,86 @@ def run_self_test() -> int:
             failures += 1
             for problem in problems:
                 print(f"    {problem}")
-    print(f"self-test: {len(cases) - failures}/{len(cases)} as expected")
+
+    # The source rules are judged on added lines only, so the fixture is a diff, not a tree.
+    # Every case names the direction it proves: a waiver must NOT make a bad line pass, and
+    # a comment that merely mentions a typedef must NOT make a good commit red.
+    source_cases = [
+        ("typedef", "a new typedef is rejected", ["typedef int Handle;"], True),
+        ("typedef", "a using alias passes", ["using Handle = int;"], False),
+        ("typedef", "a C header mirror may waive with a reason",
+         ["typedef struct VkInstance_T* VkInstance;  // ya-lint: allow-typedef C header mirror"], False),
+        ("typedef", "a waiver without a reason is rejected",
+         ["typedef int Handle;  // ya-lint: allow-typedef"], True),
+        ("typedef", "a typedef inside a comment is prose", ["// we banned typedef here"], False),
+        ("todo-owner", "a bare TODO is rejected", ["// TODO: fix later"], True),
+        ("todo-owner", "an owned TODO passes", ["// TODO(#42): fix later"], False),
+        ("todo-owner", "a ticket-style TODO passes", ["// TODO(PROJ-123): fix later"], False),
+        ("todo-owner", "a TODO with only a word does not pass", ["// TODO(user): fix later"], True),
+    ]
+    covered: dict[str, set[bool]] = {}
+    for rule_id, name, added, expect_problem in source_cases:
+        total += 1
+        covered.setdefault(rule_id, set()).add(expect_problem)
+        diff = "@@ -0,0 +1," + str(len(added)) + " @@" + chr(10) + "".join("+" + line + chr(10) for line in added)
+        problems = scan_source_lines("Engine/Source/Framework/Core/Example.cpp", added_lines(diff))
+        ok = bool(problems) == expect_problem
+        print(f"self-test {'PASS' if ok else 'FAIL'}: {name}")
+        if not ok:
+            failures += 1
+            for rule, problem in problems:
+                print(f"    [{rule}] {problem}")
+
+    # The code-index rule reads the checkout's index; patch the reader so both directions run
+    # without touching the tree. The unit test covers the real git/staged path end to end.
+    header = "Engine/Source/Framework/Core/include/Core/Probe.h"
+    original_reader = code_index_text
+    try:
+        globals()["code_index_text"] = lambda: ""
+        total += 1
+        bad = new_public_header_problems([header], "[core] x")
+        covered.setdefault("code-index", set()).add(True)
+        ok = len(bad) == 1 and bad[0][0] == "code-index"
+        print(f"self-test {'PASS' if ok else 'FAIL'}: an unregistered public header is rejected")
+        if not ok:
+            failures += 1
+        globals()["code_index_text"] = lambda: "[Probe.h](../" + header + ")"
+        total += 1
+        good = new_public_header_problems([header], "[core] x")
+        covered.setdefault("code-index", set()).add(False)
+        ok = good == []
+        print(f"self-test {'PASS' if ok else 'FAIL'}: a registered public header passes")
+        if not ok:
+            failures += 1
+    finally:
+        globals()["code_index_text"] = original_reader
+
+    # Meta-rule: a rule that has no known-bad case is a claim, and one with no known-good
+    # case is a trap. Every registered rule must have both, plus a non-empty waiver.
+    for rule in RULES.values():
+        total += 1
+        directions = covered.get(rule.id, set())
+        ok = directions == {True, False} and bool(rule.waiver.strip()) and bool(rule.why.strip()) \
+            and rule.status in ("block", "warn")
+        print(f"self-test {'PASS' if ok else 'FAIL'}: rule {rule.id} has both directions, a waiver and a why")
+        if not ok:
+            failures += 1
+
+    # Deadlock valve: the same finding must pass when its rule is demoted to warn. This is
+    # what makes a wrong rule fixable by a commit instead of trapping work behind --no-verify.
+    total += 1
+    original = RULES["typedef"]
+    RULES["typedef"] = dataclasses.replace(original, status="warn")
+    try:
+        blocking, warnings = split_issues([("typedef", "bad")])
+        ok = not blocking and len(warnings) == 1
+    finally:
+        RULES["typedef"] = original
+    print(f"self-test {'PASS' if ok else 'FAIL'}: a warn rule reports without blocking")
+    if not ok:
+        failures += 1
+
+    print(f"self-test: {total - failures}/{total} as expected")
     return 1 if failures else 0
 
 def main(argv: list[str]) -> int:
@@ -237,17 +627,26 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--message", help="the message to judge, instead of the worktree COMMIT_EDITMSG")
     parser.add_argument("--message-file", help="a file to read the message from")
     parser.add_argument("--self-test", action="store_true",
-                        help="exercise the capability rule's pass and fail paths, then exit")
+                        help="exercise every rule's pass and fail paths, plus the warn valve, then exit")
+    parser.add_argument("--list-rules", action="store_true",
+                        help="print every rule with its status, incident and waiver")
+    parser.add_argument("--rule-stats", metavar="RANGE", nargs="?", const="main..HEAD",
+                        help="count hits and waivers per rule (default main..HEAD): the "
+                             "promotion/retirement signal")
     parser.add_argument("--repo", type=Path,
                         help="judge ANOTHER checkout instead of this one (a test points it at a throwaway repo)")
     args = parser.parse_args(argv)
     if args.self_test:
         return run_self_test()
+    if args.list_rules:
+        return list_rules()
     if args.repo is not None:
         # The only honest fixture for a rule about git is a real git repo. Every rule below reads
         # through ROOT, so pointing ROOT at a throwaway checkout exercises the same code path.
         global ROOT
         ROOT = args.repo.resolve()
+    if args.rule_stats is not None:
+        return rule_stats(args.rule_stats)
     if args.message_file:
         MESSAGE_OVERRIDE.append(Path(args.message_file).read_text(encoding="utf-8", errors="replace"))
     elif args.message is not None:

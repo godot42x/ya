@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import io
 import tempfile
 import unittest
@@ -111,6 +112,54 @@ class CommitGateTest(unittest.TestCase):
         self.assertEqual(gate.main(["--staged", "--message", "[tools] add entry"]), 1)
         self.git("update-index", "--chmod=+x", "Script/agent/example.py")
         self.assertEqual(gate.main(["--staged", "--message", "[tools] add entry"]), 0)
+
+
+    def test_new_typedef_fails_and_using_passes(self):
+        path = "Engine/Source/Framework/Core/Example.cpp"
+        self.stage(path, "typedef int Handle;\n")
+        self.assertEqual(gate.main(["--staged", "--message", "[core] add handle"]), 1)
+        self.stage(path, "using Handle = int;\n")
+        self.assertEqual(gate.main(["--staged", "--message", "[core] add handle"]), 0)
+
+    def test_bare_todo_fails_and_owned_todo_passes(self):
+        path = "Engine/Source/Framework/Core/Example.cpp"
+        self.stage(path, "// TODO: fix later\n")
+        self.assertEqual(gate.main(["--staged", "--message", "[core] add thing"]), 1)
+        self.stage(path, "// TODO(#42): fix later\n")
+        self.assertEqual(gate.main(["--staged", "--message", "[core] add thing"]), 0)
+
+    def test_new_public_header_must_be_indexed(self):
+        (self.root / ".agent" / "code-index").mkdir(parents=True)
+        header = "Engine/Source/Framework/Core/include/Core/NewThing.h"
+        self.stage(header, "#pragma once\n")
+        self.assertEqual(gate.main(["--staged", "--message", "[core] add new thing"]), 1)
+        (self.root / ".agent" / "code-index" / "core.md").write_text(
+            "| thing | [NewThing.h](../../" + header + ") |\n", encoding="utf-8")
+        self.assertEqual(gate.main(["--staged", "--message", "[core] add new thing"]), 0)
+
+    def test_range_audits_added_lines(self):
+        self.stage("Engine/Source/Framework/Core/Example.cpp", "typedef int Handle;\n")
+        self.git("commit", "-q", "-m", "[core] add handle")
+        self.assertEqual(gate.run_range(f"{self.base}..HEAD"), 1)
+
+    def test_warn_status_reports_without_blocking(self):
+        # The deadlock valve: a wrong rule is demoted by a data change, and the commit that
+        # carries the demotion is still judged only on its added lines.
+        self.stage("Engine/Source/Framework/Core/Example.cpp", "typedef int Handle;\n")
+        original = gate.RULES["typedef"]
+        gate.RULES["typedef"] = dataclasses.replace(original, status="warn")
+        try:
+            self.assertEqual(gate.main(["--staged", "--message", "[core] add handle"]), 0)
+        finally:
+            gate.RULES["typedef"] = original
+
+    def test_list_rules_names_the_lifecycle(self):
+        out = self.enterContext(contextlib.redirect_stdout(io.StringIO()))
+        self.assertEqual(gate.main(["--list-rules"]), 0)
+        text = out.getvalue()
+        self.assertIn("typedef", text)
+        self.assertIn("waiver", text)
+        self.assertIn("deadlock", text)
 
 
 if __name__ == "__main__":

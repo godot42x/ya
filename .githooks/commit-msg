@@ -2,7 +2,9 @@
 # ya-commit-gate -- the tracked body of the commit gate.
 #
 # commit-msg receives the proposed message as $1 and can still inspect index paths.
-# The gate checks message structure, executable modes and live guidance links.
+# The gate checks message structure, executable modes, live guidance links, and the
+# counter-example rules on added source lines (typedef, untracked TODO/FIXME, new public
+# headers missing from the code index). Each rule prints its own fix; none needs review.
 # Verified is an attestation: the hook does not execute the declared command.
 # ./ya setup installs this tracked hook via ya_tools.environment.install_git_hooks.
 # Use the declared project environment without synchronizing it during a commit.
