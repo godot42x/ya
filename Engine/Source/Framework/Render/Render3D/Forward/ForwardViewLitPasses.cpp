@@ -445,21 +445,7 @@ void ForwardViewLitPasses::preparePBRMaterials(const RenderFrameData& fd)
                 material, _pbrPoolRecreated, [](IBuffer* ubo, PBRMaterial* mat)
                 {
                     const auto& src = mat->getParams();
-                    PBRParamUBO  dst{};
-                    dst.albedo    = src.albedo;
-                    dst.metallic  = src.metallic;
-                    dst.roughness = src.roughness;
-                    dst.ao        = src.ao;
-                    dst.emissiveFactor = src.emissiveFactor;
-                    dst.alphaCutoff    = src.alphaCutoff;
-                    dst.alphaMode      = src.alphaMode;
-                    for (int i = 0; i < PBRMaterial::EResource::Count; ++i) {
-                        dst.textures[i].bEnable        = src.textures[i].bEnable;
-                        dst.textures[i].rotationRadius = src.textures[i].rotationRadius;
-                        dst.textures[i].translation    = src.textures[i].translation;
-                        dst.textures[i].scale          = src.textures[i].scale;
-                    }
-                    ubo->writeData(&dst, sizeof(PBRParamUBO), 0);
+                    ubo->writeData(&src, sizeof(PBRParamUBO), 0);
                 },
                 [&](DescriptorSetHandle ds, PBRMaterial* mat)
                 {

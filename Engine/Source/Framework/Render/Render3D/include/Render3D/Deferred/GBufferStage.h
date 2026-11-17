@@ -31,7 +31,7 @@ struct GBufferStage : public IRenderStage
 {
     // ── Slang-generated type aliases ─────────────────────────────
     using PBRPushConstant = slang_types::DeferredRender::GBufferPass_PBR::PushConstants;
-    using PBRParamUBO     = slang_types::DeferredRender::GBufferPass_PBR::PBRParamsData;
+    using PBRParamUBO     = PBRMaterial::ParamUBO;
 
     using PhongPushConstant = slang_types::DeferredRender::GBufferPass_Phong::PushConstants;
     using PhongFrameData    = slang_types::DeferredRender::GBufferPass_Phong::FrameData;

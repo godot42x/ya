@@ -1,3 +1,5 @@
+#pragma once
+
 // Opt-in marker for slang_gen_header.py. A struct carrying [YaMaterialParams]
 // that is the element of a constant buffer is emitted as a C++ parameter table
 // (name, kind, offset, size) plus an external reflection block, in a
@@ -9,3 +11,15 @@
 struct YaMaterialParamsAttribute
 {
 };
+
+// Opt-in marker for a material enum. An enum carrying [YaMaterialEnum] is
+// emitted (as enum class, by the usual enum rule) together with a name<->value
+// table and a parse<Name>(std::string_view) -> std::optional<int32_t> lookup in
+// the <stem>.material.h companion. The parameter table stays offset-writable
+// scalars/vectors/matrices; the enum itself is written as its int32 value.
+//
+// The marker has no attribute-type declaration on purpose: this Slang exposes
+// no enum target in _AttributeTargets (only Struct is used above), and an
+// unknown attribute on a declaration is tolerated by the compiler. The
+// generator scans the bare [YaMaterialEnum] spelling.
+

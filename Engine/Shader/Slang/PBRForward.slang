@@ -2,6 +2,7 @@
 #include "Common/LightInstance.slang"
 #include "Common/Helper.slang"
 #include "Common/Skinning.slang"
+#include "DeferredRender/PbrParams.slang"
 
 struct VertexInput
 {
@@ -65,38 +66,6 @@ struct LightData
     LightInstance    lightInstances[MAX_POINT_LIGHTS];
     bool             hasDirLight;
     uint             numLightInstances;
-};
-
-enum ETextureSlot
-{
-    Albedo            = 0,
-    Normal            = 1,
-    Metallic          = 2,
-    Roughness         = 3,
-    AO                = 4,
-    MetallicRoughness = 5,
-    Emissive          = 6,
-    Count             = 7,
-};
-
-struct TextureParams
-{
-    bool  bEnable;
-    float rotationRadius;
-    vec2  translation;
-    vec2  scale;
-};
-
-struct PBRParamsData
-{
-    vec3  albedo;
-    float metallic;
-    float roughness;
-    float ao;
-    vec3  emissiveFactor;
-    float alphaCutoff;
-    int   alphaMode; // 0=OPAQUE, 1=MASK, 2=BLEND
-    TextureParams textures[ETextureSlot::Count];
 };
 
 [[vk::binding(0,0)]] ConstantBuffer<FrameData,Std140DataLayout> uFrame;
@@ -381,7 +350,7 @@ void fragMain(in VertexOutput IN, out FragmentOutput OUT)
         roughness *= sampleTexture(uTexRoughness, ETextureSlot::Roughness, IN.uv).r;
     }
     float ao = uParams.ao * sampleTexture(uTexAO, ETextureSlot::AO, IN.uv).r;
-    if (uParams.alphaMode == 1 && albedoSample.a < uParams.alphaCutoff) {
+    if (uParams.alphaMode == EAlphaMode::MASK && albedoSample.a < uParams.alphaCutoff) {
         discard;
     }
 

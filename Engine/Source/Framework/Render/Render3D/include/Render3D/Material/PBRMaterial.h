@@ -11,6 +11,8 @@
 namespace ya
 {
 
+struct FPBRFamilyParams;
+
 /**
  * @brief PBRMaterial - Metallic-Roughness PBR material for rendering
  *
@@ -63,6 +65,13 @@ struct PBRMaterial : public Material
     // ========================================
     [[nodiscard]] const ParamUBO& getParams() const { return _params; }
     ParamUBO&                     getParamsMut() { return _params; }
+
+    /// Applies the offset-writable parameter rows (scalars/vectors/matrices)
+    /// from the reflected family params into the UBO image. Texture slots are
+    /// deliberately not touched here: they are bindings, applied by
+    /// applyFamilyParams. Split out so a caller that fills the CPU-side block
+    /// needs no GPU texture library.
+    static bool applyParamTable(ParamUBO& dst, const FPBRFamilyParams& values);
 
     void setPBRParams(const glm::vec3& albedo, float metallic, float roughness, float ao)
     {

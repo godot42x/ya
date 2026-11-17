@@ -1,6 +1,7 @@
 #include "Common/Helper.slang"
 #include "Common/MaterialParams.slang"
 #include "Common/Skinning.slang"
+#include "DeferredRender/PbrParams.slang"
 #include "DeferredRender/Types.slang"
 
 // Unified GBuffer Pass — PBR variant
@@ -58,17 +59,6 @@ struct LightData{
 [[vk::binding(1,0)]] ConstantBuffer<LightData,Std140DataLayout> uLight;
 
 
-enum ETextureSlot{
-   Albedo = 0,
-   Normal = 1,
-   Metallic = 2,
-   Roughness = 3,
-   AO = 4,
-   MetallicRoughness = 5,
-   Emissive = 6,
-   Count = 7,
-};
-
 // Set 1: PBR material textures. Slots 2/3 are the legacy single-channel
 // workflow; slot 5 is the packed glTF texture (G=roughness, B=metallic).
 [[vk::binding(0, 1)]]  Sampler2D  uTexAlbedo;
@@ -79,25 +69,8 @@ enum ETextureSlot{
 [[vk::binding(5, 1)]]  Sampler2D  uTexMetallicRoughness;
 [[vk::binding(6, 1)]]  Sampler2D  uTexEmissive;
 
-struct TextureParams{
-    bool bEnable;
-    float rotationRadius;
-    vec2  translation;
-    vec2  scale;
-};
-
-// Set 2: PBR material params UBO
-[YaMaterialParams]
-struct PBRParamsData{
-    vec3  albedo;
-    float metallic;
-    float roughness;
-    float ao;
-    vec3  emissiveFactor;
-    float alphaCutoff;
-    int   alphaMode; // 0=OPAQUE, 1=MASK, 2=BLEND
-    TextureParams textures[ETextureSlot::Count];
-};
+// Set 2: PBR material params UBO. The struct is declared in
+// DeferredRender/PbrParams.slang so the forward-lit pass binds the same layout.
 [[vk::binding(0, 2)]] ConstantBuffer<PBRParamsData,Std140DataLayout> uParams;
 
 
@@ -187,7 +160,7 @@ void fragMain(in VertexOutput IN, out FragmentOutput OUT)
     float ao        = uParams.ao * sample2DTextureConditionally(uTexAO, ETextureSlot::AO, IN.uv).r;
     vec3  N         = normalize(IN.normal);
 
-    if (uParams.alphaMode == 1 && albedoSample.a < uParams.alphaCutoff) {
+    if (uParams.alphaMode == EAlphaMode::MASK && albedoSample.a < uParams.alphaCutoff) {
         discard;
     }
 

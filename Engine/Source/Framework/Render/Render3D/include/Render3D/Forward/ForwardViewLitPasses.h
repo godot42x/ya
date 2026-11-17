@@ -13,6 +13,7 @@
 #include "PhongLit.slang.h"
 
 #include <array>
+#include <cstddef>
 #include <glm/glm.hpp>
 
 namespace ya
@@ -32,11 +33,34 @@ class ForwardViewLitPasses
     using PBRPushConstant = slang_types::PBRForward::PushConstants;
     using PBRFrameUBO     = slang_types::PBRForward::FrameData;
     using PBRLightUBO     = slang_types::PBRForward::LightData;
-    using PBRParamUBO     = slang_types::PBRForward::PBRParamsData;
+    using PBRParamUBO     = PBRMaterial::ParamUBO;
 
     using PhongFrameUBO   = slang_types::PhongLit::FrameData;
     using PhongLightUBO   = slang_types::PhongLit::LightData;
     using PhongDebugUBO   = slang_types::PhongLit::DebugData;
+
+    // The forward-lit pass binds the material block the deferred GBuffer pass
+    // fills (PBRMaterial::ParamUBO). Both shader modules include
+    // DeferredRender/PbrParams.slang and therefore generate their own C++ copy
+    // of PBRParamsData; this proves the two copies describe one layout.
+    static_assert(sizeof(PBRMaterial::ParamUBO) == sizeof(slang_types::PBRForward::PBRParamsData),
+                  "PBR material UBO size differs between GBufferPass_PBR and PBRForward");
+    static_assert(offsetof(PBRMaterial::ParamUBO, albedo) == offsetof(slang_types::PBRForward::PBRParamsData, albedo),
+                  "PBR material UBO field albedo differs between GBufferPass_PBR and PBRForward");
+    static_assert(offsetof(PBRMaterial::ParamUBO, metallic) == offsetof(slang_types::PBRForward::PBRParamsData, metallic),
+                  "PBR material UBO field metallic differs between GBufferPass_PBR and PBRForward");
+    static_assert(offsetof(PBRMaterial::ParamUBO, roughness) == offsetof(slang_types::PBRForward::PBRParamsData, roughness),
+                  "PBR material UBO field roughness differs between GBufferPass_PBR and PBRForward");
+    static_assert(offsetof(PBRMaterial::ParamUBO, ao) == offsetof(slang_types::PBRForward::PBRParamsData, ao),
+                  "PBR material UBO field ao differs between GBufferPass_PBR and PBRForward");
+    static_assert(offsetof(PBRMaterial::ParamUBO, emissiveFactor) == offsetof(slang_types::PBRForward::PBRParamsData, emissiveFactor),
+                  "PBR material UBO field emissiveFactor differs between GBufferPass_PBR and PBRForward");
+    static_assert(offsetof(PBRMaterial::ParamUBO, alphaCutoff) == offsetof(slang_types::PBRForward::PBRParamsData, alphaCutoff),
+                  "PBR material UBO field alphaCutoff differs between GBufferPass_PBR and PBRForward");
+    static_assert(offsetof(PBRMaterial::ParamUBO, alphaMode) == offsetof(slang_types::PBRForward::PBRParamsData, alphaMode),
+                  "PBR material UBO field alphaMode differs between GBufferPass_PBR and PBRForward");
+    static_assert(offsetof(PBRMaterial::ParamUBO, textures) == offsetof(slang_types::PBRForward::PBRParamsData, textures),
+                  "PBR material UBO field textures differs between GBufferPass_PBR and PBRForward");
 
     struct PhongModelPC
     {

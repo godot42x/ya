@@ -10,6 +10,7 @@
 - **材质职责**：`67d7c643` 创建归 `MaterialFactory::createFamilyMaterial`，写参数归 `Material::applyFamilyParams`，`FMaterialFamilyEncoderRegistry` 整张删除；Assimp 导入器按阶段拆函数。
 - **M1 生成链**：`[YaMaterialParams]` 标记 + `slang_gen_header.py` 产出 `<stem>.material.h`（`ya::material_types::kParamsOf<T>` 参数表 + 外部反射），`PBRMaterial.h` 手写反射删除。验收：20/20、两次生成逐字节一致。
 - **M2 校验与槽位来源**：`paramsAs<T>` 类型不符返回空；槽位并存被读入拒绝（抛错）、写入前断言；合成拆成 base + 覆盖，三种形态共用一段代码；`hasInPlace()` 不再是死 API。验收：`MaterialDocumentTest` 13/13、材质与导入 20/20、场景/预制体相关 31/31。
+- **M3 按表写入（PBR）**：`DeferredRender/PbrParams.slang` 成为唯一声明；`EAlphaMode` 由生成器输出 enum 表与 `parseAlphaMode`，未知名字报错不落 0；`applyFamilyParams` 标量/向量走 `kParamsOf` 按 offset 写；forward 12 行逐字段拷贝删除，`static_assert` 证明两份生成结构一致。验收：13/13、20/20、新增 `PBRMaterialParamsTest` 4/4、真实运行 exit=0。
 - **生成目录整理**：`Generated/` 拆成 `include/`（人读的头）与 `meta/`（reflection JSON 与 stamp）；meta 改用点号 stem；`.spv` 不再产出（生成器只为拿反射而编译，运行时由 Slang 现编）。`Engine/Source` 的 include 字样零改动，只改 include 根。验收：三个目标构建、13/13、20/20、touch 后仍增量、树内 0 个 `.spv`。
 
 ## 重设计：材质单一真相
@@ -20,7 +21,7 @@
 
 - **M1 生成链**：`slang_gen_header.py` 输出参数表、`YA_REFLECT` 块与注册代码，删除 `PBRMaterial.h` 末尾的手写外部反射。验收：生成表与现有结构字段一一对应。
 - **M2 校验与槽位来源**：`FInPlaceMaterial` 按参数表校验，`paramsAs<T>` 类型一致才返回；`FMaterialSlot` 来源二选一（`asset` 或 `inPlace`），并存时序列化直接报错，运行时归一成"base + 覆盖"一条构造路径。JSON 保持扁平，不需要 `scalars` 子对象。验收：错误族读取返回空、并存槽位被拒，`MaterialDocument` 测试通过。
-- **M3 按表写入**：`applyFamilyParams` 改为按偏移写入，删除三个逐字段实现；PBR 参数不再在 `PBRForward.slang` 重复声明，forward 侧逐字段拷贝随之删除。验收：材质缓存 3 例 + 导入 17 例全绿。
+- **M3 按表写入**（本轮只做 PBR；Phong/Unlit 的 UBO 是两个手写结构、且 `GBufferPass_Phong` 与 `PhongLit` 的参数顺序不同，必须先在 M6 统一声明再换生成 UBO，不能对着手写结构按偏移写）：`PBRMaterial::applyFamilyParams` 的标量/向量改按生成表写入；`ETextureSlot`、`TextureParams`、`PBRParamsData` 收敛到一份共享 Slang 声明，`PBRForward.slang` 不再重复声明，forward 侧 12 行逐字段拷贝删除。三条口径：① 参数表只收可偏移写入的标量/向量/矩阵，数组与结构体不进；② 着色器声明的枚举（如 `EAlphaMode`）由生成器输出 `enum class` 与名字↔值表，文档存名字、运行时查表转换，C++ 不再手写 `== "MASK" ? 1 : ...`，未知名字按校验错误拒绝而不是落成 0；③ `textures[]` 属槽绑定而非参数，权威是着色器的 `ETextureSlot`，C++ 的 `EResource` 镜像删除，文档按槽名引用。验收：材质缓存 3 例 + 导入 17 例全绿。
 - **M4 分桶**：`MaterialType` 携带 bucket，删除 `RenderFrameExtractor` 三处字符串分支。验收：三种 family 的物体仍进各自 pass。
 - **M5 单一变更检测**：缓存改为 type id + 字节比较，删除 `asset:<uuid>:<params>` 空间。
 - **M6 清理**：删除三个手写 FamilyParams；Phong 补 `.slang` 或明确标 legacy；删除旧 `MaterialData` / `ImportedModelData`。
@@ -29,7 +30,7 @@
 
 ## 正在做
 
-- M3 按表写入：`applyFamilyParams` 按表写、PBR 参数不再在 `PBRForward.slang` 重复声明。
+- include 目录改名（下一步第 5 条）：`Engine/Source/**/include` 与 `Generated/include` 改 `_include`，插件不动。
 
 ## 下一步
 
@@ -37,6 +38,7 @@
 2. 归类三套既有失败，不改生产类型换测试绿：`EditorPropertyGraphTest`、`TextureAssetSlotTest`、`TerrainResolveEventTest`。
 3. **7.5A** 确定性检查：死 shader 绑定、Constructor DSL、手写文档注册、裸 typedef 与函数指针、模块依赖。
 4. **P8** 编辑器内容闭环，**P9** Vulkan 平台矩阵并合入 main。
+5. include 目录改名（M3 交付后做，不改插件）：`Engine/Source/**/include/` 与 `Engine/Shader/Slang/Generated/include/` 统一改成 `_include/`，让 IDE 的文件树与 diff 把接口头排在最前（IDE 自然排序下 `_` 在字母前）。同步 84 处 xmake 引用、提交门禁 `PUBLIC_HEADER` 正则、`ya_history_replay_test` 夹具、`header_deps` 示例与 `.agent` 下 101 处路径引用。
 
 ## 待裁决
 

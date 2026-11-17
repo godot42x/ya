@@ -230,9 +230,46 @@ def _check_collect() -> None:
         raise SystemExit(f"marked constant buffer was not collected: {collected}")
 
 
+def _check_material_enum_table() -> None:
+    gen.extract_enums(
+        "[YaMaterialEnum]\nenum EAlphaMode : int { OPAQUE = 0, MASK = 1, BLEND = 2 };\n"
+        "enum EOther { A = 0 };\n"
+    )
+    marked = [enum_info for enum_info in gen.SLANG_ENUMS if enum_info.get("material_enum")]
+    if [enum_info["name"] for enum_info in marked] != ["EAlphaMode"]:
+        raise SystemExit(f"material enum extraction is {marked}")
+
+    text = gen.gen_material_params_header(
+        [SYNTHETIC],
+        "ya::test::MaterialParams",
+        "Synthetic.slang.h",
+        marked,
+    )
+    for needle in (
+        "#include <optional>",
+        "namespace ya::test::MaterialParams",
+        "struct FMaterialEnumValue",
+        "inline constexpr std::array<FMaterialEnumValue, 3> kEAlphaModeValues{{",
+        '{"OPAQUE", 0},',
+        '{"MASK", 1},',
+        '{"BLEND", 2},',
+        "inline std::optional<std::int32_t> parseAlphaMode(std::string_view text)",
+        "return std::nullopt;",
+    ):
+        if needle not in text:
+            raise SystemExit(f"missing {needle!r} in enum table output")
+
+    plain = gen.gen_material_params_header(
+        [SYNTHETIC], "ya::test::MaterialParams", "Synthetic.slang.h"
+    )
+    if "FMaterialEnumValue" in plain:
+        raise SystemExit("enum helpers emitted without a material enum")
+
+
 def main() -> None:
     _check_synthetic()
     _check_collect()
+    _check_material_enum_table()
 
     with tempfile.TemporaryDirectory(prefix="ya-material-params-") as tmp:
         output_dir = Path(tmp)
