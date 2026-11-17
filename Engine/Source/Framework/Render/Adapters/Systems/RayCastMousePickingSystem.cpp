@@ -6,12 +6,11 @@
 #include "Scene2D/SpriteDrawOrder.h"
 #include "ECS/Systems/Components/CameraComponent.h"
 #include "ECS/Systems/TransformSystem.h"
-#include "ECS/Component/Mesh/SkinnedMeshComponent.h"
-#include "ECS/Component/Mesh/StaticMeshComponent.h"
-#include "Scene3D/ManagedChildComponent.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
+#include "ECS/Component/Mesh/SkinnedMeshRendererComponent.h"
 #include "Scene3D/TransformComponent.h"
 #include "ECS/Entity.h"
-#include "Resource/Model.h"
+#include "Resource/Mesh.h"
 #include "Scene/Core/Scene.h"
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -40,23 +39,22 @@ std::optional<RaycastHit> RayCastMousePickingSystem::raycast(Scene *scene, const
 
     const AppState appState = g_appStateProvider ? g_appStateProvider() : AppState::Stopped;
 
-    // Helper lambda to test mesh component (works for MeshComponent, StaticMeshComponent, SkinnedMeshComponent)
-    auto testMeshComponent = [&](entt::entity entityHandle, TransformComponent &tc, auto &meshComp) {
-        Mesh* mesh = meshComp.getMesh();
-        if (!mesh) {
-            return;
+    // Picking follows the draw: geometry is pickable through the mesh renderer
+    // that draws it. The camera body is an editor gizmo parented to the scene
+    // camera, so play renders through that camera and every pick ray starts
+    // inside the body; the running view does not draw gizmos, so generated
+    // companions are not click targets there either.
+    auto isPickable = [&](entt::entity entityHandle) {
+        if (appState != AppState::Runtime) {
+            return true;
         }
+        Entity* entity = scene->getEntityByEnttID(entityHandle);
+        return entity != nullptr && !CompanionManager::isGeneratedCompanion(*entity);
+    };
 
-        // The camera body is an editor gizmo parented to the scene camera.
-        // Play renders through that camera, so every pick ray starts inside
-        // the body and the body wins over every sprite. The running view does
-        // not draw gizmos, so they are not click targets either.
-        if (appState == AppState::Runtime && registry.all_of<ManagedChildComponent>(entityHandle)) {
-            if (Entity* entity = scene->getEntityByEnttID(entityHandle)) {
-                if (CompanionManager::kindOf(*entity) == ECompanionKind::EditorGizmo) {
-                    return;
-                }
-            }
+    auto testMesh = [&](entt::entity entityHandle, TransformComponent &tc, const Mesh *mesh) {
+        if (!mesh || !isPickable(entityHandle)) {
+            return;
         }
 
         // Get world transform
@@ -93,14 +91,15 @@ std::optional<RaycastHit> RayCastMousePickingSystem::raycast(Scene *scene, const
 
     // TODO: how to apply material's logic transform to the mesh in the world?
     //      经过材质处理，mesh的实际大小位置可能发生变化
-    // Check all entities with any mesh component type
-    registry.view<StaticMeshComponent, TransformComponent>().each(
-        [&](entt::entity handle, StaticMeshComponent &mc, TransformComponent &tc) {
-            testMeshComponent(handle, tc, mc);
+    // Static and skinned geometry are picked through the same renderer slots
+    // that feed extraction, so a pick can never disagree with what is drawn.
+    registry.view<MeshRendererComponent, TransformComponent>().each(
+        [&](entt::entity handle, MeshRendererComponent &mc, TransformComponent &tc) {
+            testMesh(handle, tc, mc.getMesh());
         });
-    registry.view<SkinnedMeshComponent, TransformComponent>().each(
-        [&](entt::entity handle, SkinnedMeshComponent &mc, TransformComponent &tc) {
-            testMeshComponent(handle, tc, mc);
+    registry.view<SkinnedMeshRendererComponent, TransformComponent>().each(
+        [&](entt::entity handle, SkinnedMeshRendererComponent &mc, TransformComponent &tc) {
+            testMesh(handle, tc, mc.getMesh());
         });
 
     // Authored sprites are a local XY quad whose pivot sits on the entity.

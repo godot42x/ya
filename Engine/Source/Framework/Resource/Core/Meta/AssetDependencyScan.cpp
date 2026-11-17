@@ -82,7 +82,7 @@ class ScanRun
         // The product file already carries its real suffix; dispatch by format
         // instead of appending a second, fabricated one.
         const std::string producerSuffix =
-            format == "prefab-v1" ? ".prefab.json" : ".material.json";
+            format == "prefab-v1" ? ".prefab.json" : ".ya.material.json";
         scanPath(path, false, AssetNodeKey::ofAsset(ownerUuid), producerSuffix);
     }
 

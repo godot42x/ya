@@ -47,12 +47,38 @@ GRASS = 0
 BUSH, MUSHROOM = 1, 2
 TREE_CANOPY, TREE_TRUNK = 4, 16
 
+# Asset identity is the uuid; the hint only makes the file readable in diffs.
 HERO_SHEET = "Example/2DRpgPrototype/Content/Textures/hero_walk.png"
-TILESET = "Content/Tilesets/town.yatileset.json"
+HERO_SHEET_UUID = "9cda2245-fa28-40b7-acec-206ea86b8c51"
+TILESET_HINT = "ProjectContent://Tilesets/town.yatileset.json"
+TILESET_UUID = "3759ba01-8cb4-4f2b-a3a5-14b3b91ba395"
 STAND_DOWN_UV = (1.0 / 3.0, 0.0, 2.0 / 3.0, 0.25)
 # glTF node scale is 0.008. Accessor bounds then sit near
 # x[-15.4, 14.4], y[-1.0, 11.4], z[-9.5, 8.8]. The hall runs along X.
 SPONZA_MODEL = "Engine/Saved/PerfAssets/Sponza/Sponza.gltf"
+# The downloaded glTF is not committed, so its identity lives in the
+# project-owned external sidecar Example/PerfLab/.ya-meta/Engine/Saved/
+# PerfAssets/Sponza/Sponza.gltf.ya-meta.json. These two uuids are pinned
+# there; the scene references the Prefab subasset by the same pair.
+SPONZA_PREFAB_UUID = "8d41c7b2-6e35-4f90-a2c8-1b7d5e93c4a6"
+SPONZA_PREFAB_HINT = "Engine://Saved/PerfAssets/Sponza/Sponza.gltf#Prefab"
+
+# Built-in primitive meshes are engine assets with no file; the uuid and the
+# readable hint are the whole identity (see BuiltinMeshAssets.h).
+CUBE_UUID = "551b4010-1b12-415f-9ed1-7aef3a15b1d1"
+CUBE_HINT = "Builtin://Mesh/Cube"
+
+# Shared material documents in this project. Referencing them by uuid keeps
+# the gradient scenes to one material instance per look instead of one per
+# entity, which is what the lighting numbers are measured over.
+SHADOW_CASTER_MATERIAL = {
+    "uuid": "9a4e7c2d-6b1f-4d83-a5c0-2e8f7b1d4c36",
+    "hint": "ProjectContent://Materials/ShadowCaster.ya.material.json",
+}
+STAGE_SURFACE_MATERIAL = {
+    "uuid": "2d7f9b1c-4e6a-4f05-8c3b-6a1e9d2f7b48",
+    "hint": "ProjectContent://Materials/StageSurface.ya.material.json",
+}
 
 BENCH_KEYS = {
     "name",
@@ -121,33 +147,50 @@ def entity(entity_id: int, name: str, components: dict) -> dict:
     return {"id": entity_id, "name": name, "components": components}
 
 
-def phong(diffuse: tuple[float, float, float], shininess: float = 32.0) -> dict:
+def prefab_instance(entity_id: int, name: str, uuid: str, hint: str,
+                    overrides: dict | None = None) -> dict:
+    # An instance owns no components of its own: expansion supplies them and
+    # the scene file only records the declaration and the explicit overrides.
+    return {
+        "id": entity_id,
+        "name": name,
+        "components": {},
+        "prefab": {"uuid": uuid, "hint": hint},
+        "overrides": overrides or {},
+    }
+
+
+def phong(diffuse: tuple[float, float, float]) -> dict:
+    """One in-place phong slot; omitted fields keep the family defaults."""
     ambient = tuple(r(channel * 0.25) for channel in diffuse)
     return {
-        "_params": {
+        "inPlace": {
+            "family": "phong",
             "ambient": [ambient[0], ambient[1], ambient[2]],
             "diffuse": [r(diffuse[0]), r(diffuse[1]), r(diffuse[2])],
             "specular": [0.2, 0.2, 0.2],
-            "shininess": shininess,
         }
     }
 
 
+def material_slot(document: dict) -> dict:
+    return {"asset": {"uuid": document["uuid"], "hint": document["hint"]}}
+
+
 def static_mesh(position: list[float],
                 scale: list[float] | None,
-                diffuse: tuple[float, float, float],
-                lit: bool = True) -> dict:
-    # One PhongMaterialComponent creates one PhongMaterial. MaterialDescPool
-    # asserts above 2048 materials, so the mesh gradient leaves lighting off
-    # and draws through the shared fallback material.
-    components = {
+                material: dict | None) -> dict:
+    # A renderer with no material slot draws through the shared fallback, which
+    # is what the mesh gradient measures: 10000 distinct looks would otherwise
+    # spend the whole frame on material setup instead of geometry.
+    return {
         "TransformComponent": transform(position, scale=scale),
-        "StaticMeshComponent": {"_mesh": {"_primitiveGeometry": "Cube"}},
         "RenderComponent": {"RenderingLayer": "Opaque"},
+        "MeshRendererComponent": {
+            "mesh": {"uuid": CUBE_UUID, "hint": CUBE_HINT},
+            "materials": [material] if material is not None else [],
+        },
     }
-    if lit:
-        components["PhongMaterialComponent"] = phong(diffuse)
-    return components
 
 
 def camera(position: list[float], rotation: list[float], orthographic: bool = False,
@@ -302,12 +345,13 @@ def build_lights(light_count: int, caster_count: int) -> tuple[str, list[dict], 
         entity(1003, "Ground", static_mesh(
             [0.0, -0.1, 0.0],
             vec3(span * 2.0 + 16.0, 0.2, span * 2.0 + 16.0),
-            (0.45, 0.45, 0.48),
+            phong((0.45, 0.45, 0.48)),
         )),
     ]
     next_id = 2000
     for index, position in enumerate(casters):
-        entities.append(entity(next_id, f"Caster_{index}", static_mesh(position, None, (0.7, 0.55, 0.4))))
+        entities.append(entity(next_id, f"Caster_{index}", static_mesh(
+            position, None, material_slot(SHADOW_CASTER_MATERIAL))))
         next_id += 1
     for index, position in enumerate(lights):
         entities.append(entity(
@@ -339,7 +383,7 @@ def build_meshes(mesh_count: int) -> tuple[str, list[dict], list[dict]]:
         entity(1002, "DirectionalLight", directional_light()),
     ]
     for index, position in enumerate(positions):
-        entities.append(entity(2000 + index, f"Mesh_{index}", static_mesh(position, None, (0.62, 0.64, 0.7), lit=False)))
+        entities.append(entity(2000 + index, f"Mesh_{index}", static_mesh(position, None, None)))
     keyframes = closed_path(
         pose(eye, [-28.0, 0.0, 0.0]),
         pose(vec3(0.0, max(36.0, span * 0.55), 0.0), [-55.0, 0.0, 0.0]),
@@ -388,7 +432,7 @@ def build_sprites(sprite_count: int, map_size: int) -> tuple[str, list[dict], li
         entity(2000, "TilemapGround", {
             "TransformComponent": transform(vec3(origin, origin, 0.0)),
             "TilemapComponent": {
-                "tileset": {"__base__": {"AssetRefBase": {"_path": TILESET}}},
+                "tileset": {"uuid": TILESET_UUID, "hint": TILESET_HINT},
                 "cellSize": [1.0, 1.0],
                 "width": map_size,
                 "height": map_size,
@@ -417,7 +461,7 @@ def build_sprites(sprite_count: int, map_size: int) -> tuple[str, list[dict], li
                 "image": {
                     "bEnable": True,
                     "samplerConfig": {"addressMode": "ClampToEdge", "filterMode": "Nearest"},
-                    "textureRef": {"__base__": {"AssetRefBase": {"_path": HERO_SHEET}}},
+                    "textureRef": {"uuid": HERO_SHEET_UUID, "hint": HERO_SHEET},
                 },
                 "size": [1.0, 1.5],
                 "pivot": [0.5, r(1.0 / 3.0)],
@@ -440,16 +484,9 @@ def build_sponza() -> tuple[str, list[dict], list[dict]]:
     entities = [
         entity(1001, "Camera", camera([11.0, 1.8, 0.0], [-6.0, 90.0, 0.0])),
         entity(1002, "DirectionalLight", directional_light()),
-        entity(1003, "Sponza", {
-            "TransformComponent": transform([0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
-            "ModelComponent": {
-                "_modelRef": {"path": SPONZA_MODEL},
-                "_materialType": "PBR",
-                "_useEmbeddedMaterials": True,
-                "_autoCreateChildEntities": True,
-                "_flipImportedTextureV": False,
-            },
-        }),
+        # The hall arrives as one prefab instance: the importer owns the node
+        # tree, the meshes and the PBR materials it derived from the glTF.
+        prefab_instance(1003, "Sponza", SPONZA_PREFAB_UUID, SPONZA_PREFAB_HINT),
     ]
     keyframes = closed_path(
         pose([11.0, 1.8, 0.0], [-6.0, 90.0, 0.0]),
@@ -459,7 +496,9 @@ def build_sponza() -> tuple[str, list[dict], list[dict]]:
 
 
 def emit(name: str, entities: list[dict], keyframes: list[dict]) -> None:
-    scene_rel = f"Content/Scenes/{name}.scene.json"
+    # Bench configs name the scene by mount-qualified asset path; the runner
+    # resolves it through the project mount, not the process directory.
+    scene_rel = f"ProjectContent://Scenes/{name}.scene.json"
     write_scene(SCENE_DIR / f"{name}.scene.json", name, entities)
     write_bench(BENCH_DIR / f"{name}.bench.json", bench_config(name, scene_rel, keyframes))
     print(f"wrote {scene_rel} entities={len(entities)}  Benchmark/{name}.bench.json")

@@ -63,12 +63,8 @@ struct YA_RENDER_3D_API GameplayResourceBinding : public ISystem
         entt::registry*    registry = nullptr;
         Scene*             scene    = nullptr;
         bool               bSeeded  = false;
-        std::deque<entt::entity>         dirtyMaterialQueue;
-        std::unordered_set<entt::entity> dirtyMaterialSet;
         std::deque<entt::entity>         dirtyBillboardQueue;
         std::unordered_set<entt::entity> dirtyBillboardSet;
-        std::deque<entt::entity>         dirtyMeshQueue;
-        std::unordered_set<entt::entity> dirtyMeshSet;
         std::unordered_map<entt::entity, EntityWork> entityWork;
 
 #ifdef BUILD_DEBUG
@@ -79,9 +75,7 @@ struct YA_RENDER_3D_API GameplayResourceBinding : public ISystem
     /// Which queue a slot update re-enqueues its entity into.
     enum class EDirtyWork : uint8_t
     {
-        Material,
         Billboard,
-        Mesh,
     };
 
     /// Frame counter for the dev-only consistency audit; bound by the Host.
@@ -117,9 +111,7 @@ struct YA_RENDER_3D_API GameplayResourceBinding : public ISystem
 
     void seedSceneResolveWork(SceneWork& work);
 
-    void enqueueMaterial(SceneWork& work, entt::entity entity);
     void enqueueBillboard(SceneWork& work, entt::entity entity);
-    void enqueueMesh(SceneWork& work, entt::entity entity);
     /// Slot-update callbacks may run while their scene is already destroyed;
     /// this only touches the work map key, so it stays inert.
     void enqueueFromSlotUpdate(const entt::registry* registry, entt::entity entity, EDirtyWork kind);
@@ -128,10 +120,6 @@ struct YA_RENDER_3D_API GameplayResourceBinding : public ISystem
     /// component (materials via their slot enums, the billboard via `image`).
     template <typename Component>
     void subscribeSlotObservers(SceneWork& work, entt::entity entity, Component& component);
-    /// Subscribe a fill observer on a mesh source's model slot.
-    void subscribeMeshSlotObserver(SceneWork& work, entt::entity entity, const AssetHandle<Model>& handle);
-    void resolvePendingMeshes(SceneWork& work);
-    void resolvePendingMaterials(SceneWork& work);
     void resolvePendingBillboards(SceneWork& work);
 #ifdef BUILD_DEBUG
     void auditSlotSubscriptions(SceneWork& work);

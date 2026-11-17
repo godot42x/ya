@@ -6,7 +6,7 @@
 #include "ECS/Systems/Components/LuaScriptComponent.h"
 #include "Hierarchy/Node.h"
 #include "Scene/Core/Scene.h"
-#include "Scene3D/ManagedChildComponent.h"
+#include "Scene3D/CompanionRegistry.h"
 #include "Scene3D/TransformComponent.h"
 
 #include <gtest/gtest.h>
@@ -18,7 +18,7 @@ TEST(EditorComponentOpsTest, IdentityComponentsAreNotAddableOrRemovable)
 {
     EXPECT_TRUE(isIdentityAuthoringComponent("IDComponent"));
     EXPECT_TRUE(isIdentityAuthoringComponent("TransformComponent"));
-    EXPECT_TRUE(isIdentityAuthoringComponent("ManagedChildComponent"));
+    EXPECT_TRUE(isIdentityAuthoringComponent("CompanionInstanceComponent"));
     EXPECT_TRUE(isIdentityAuthoringComponent("ScriptComponent"));
     EXPECT_FALSE(isIdentityAuthoringComponent("CameraComponent"));
     EXPECT_FALSE(isIdentityAuthoringComponent("LuaScriptComponent"));
@@ -66,7 +66,7 @@ TEST(EditorComponentOpsTest, InstanceChildCannotMutateComponentSet)
     ASSERT_NE(mesh, nullptr);
     Entity* child = mesh->getEntity();
     ASSERT_NE(child, nullptr);
-    child->addComponent<ManagedChildComponent>();
+    child->addComponent<CompanionInstanceComponent>();
 
     EXPECT_FALSE(canMutateAuthoringComponents(*child));
     EXPECT_FALSE(canAddAuthoringComponent(*child, type_index_v<CameraComponent>));

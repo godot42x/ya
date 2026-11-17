@@ -5,10 +5,9 @@
 #include "Core/Os/OsEvent.h"
 #include "Core/Profiling/Profiling.h"
 #include "Core/Scripting/ScriptApiRegistry.h"
-#include "ECS/Component/Material/PhongMaterialComponent.h"
 #include "Scene2D/Sprite2DComponent.h"
 #include "ECS/Component/Mesh/MeshRendererComponent.h"
-#include "ECS/Component/Mesh/StaticMeshComponent.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "ECS/Entity.h"
 #include "ECS/Systems/CameraController/FreeCameraController.h"
 #include "ECS/Systems/Components/CameraComponent.h"
@@ -324,14 +323,16 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         registry.registerPreset(
             "3D Object",
             "Terrain",
-            "Height-map terrain with a Phong material",
+            "Height-map terrain with a PBR material",
             [](Scene& scene, const std::string& name, Node* parent) -> Node* {
                 Node* node = scene.createNode3D(name, parent);
                 if (node) {
                     if (auto* node3D = dynamic_cast<Node3D*>(node)) {
                         Entity* entity = node3D->getEntity();
-                        entity->addComponent<TerrainComponent>();
-                        entity->addComponent<PhongMaterialComponent>();
+                        if (TerrainComponent* terrain = entity->addComponent<TerrainComponent>()) {
+                            std::string error;
+                            terrain->material.inPlace.setFamily("pbr", error);
+                        }
                     }
                 }
                 return node;

@@ -6,7 +6,7 @@
 #include "Core/Reflection/ReflectionSerializer.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "Resource/AssetManager.h"
-#include "Scene3D/ManagedChildComponent.h"
+#include "Scene3D/CompanionRegistry.h"
 #include "Scene3D/TransformComponent.h"
 #include "ECS/ComponentJson.h"
 #include "ECS/ECSRegistry.h"
@@ -273,7 +273,7 @@ nlohmann::json SceneSerializer::serialize()
     }
 
     std::vector<Entity*> entities;
-    registry.view<entt::entity>(entt::exclude<ManagedChildComponent>).each([&](auto entityID)
+    registry.view<entt::entity>(entt::exclude<CompanionInstanceComponent>).each([&](auto entityID)
                                                                            {
         Entity* entity = _scene->getEntityByEnttID(entityID);
         if (entity) {
@@ -624,7 +624,7 @@ nlohmann::json SceneSerializer::serializeNodeTree(Node* node)
         nlohmann::json children = nlohmann::json::array();
         for (Node* child : node->getChildren()) {
             if (Entity* childEntity = child->getEntity()) {
-                if (_scene->getRegistry().any_of<ManagedChildComponent>(childEntity->getHandle())) {
+                if (_scene->getRegistry().any_of<CompanionInstanceComponent>(childEntity->getHandle())) {
                     continue;
                 }
                 if (const auto* marker = childEntity->tryGetComponent<PrefabNodeComponent>()) {

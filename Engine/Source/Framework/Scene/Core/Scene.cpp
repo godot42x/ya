@@ -1,6 +1,6 @@
 #include "Scene/Core/Scene.h"
 #include "ECS/Component.h"
-#include "Scene3D/ManagedChildComponent.h"
+#include "Scene3D/CompanionRegistry.h"
 #include "Scene3D/TransformComponent.h"
 #include "ECS/Entity.h"
 
@@ -483,7 +483,7 @@ static bool shouldSkipClonedNode(const Node* node, const entt::registry& registr
     }
 
     const Entity* entity = node->getEntity();
-    return entity && registry.all_of<ManagedChildComponent>(entity->getHandle());
+    return entity && registry.all_of<CompanionInstanceComponent>(entity->getHandle());
 }
 
 static Node *cloneReferencedNodeTree(Node *srcNode, Scene *dstScene, Node *dstParent,
@@ -546,7 +546,7 @@ stdptr<Scene> Scene::cloneSceneByReflection(const Scene *scene)
         (scene->_rootNode && scene->_rootNode->getEntity()) ? scene->_rootNode->getEntity()->getHandle() : entt::null;
 
 
-    srcRegistry.view<IDComponent>(entt::exclude<ManagedChildComponent>).each([&](auto entity, const IDComponent& id) {
+    srcRegistry.view<IDComponent>(entt::exclude<CompanionInstanceComponent>).each([&](auto entity, const IDComponent& id) {
         if (entity == srcRootHandle) {
             return;
         }

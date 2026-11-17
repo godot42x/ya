@@ -2,8 +2,8 @@
 
 #include "Core/Math/AABB.h"
 #include "ECS/Systems/Components/CameraComponent.h"
-#include "ECS/Component/Mesh/SkinnedMeshComponent.h"
-#include "ECS/Component/Mesh/StaticMeshComponent.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
+#include "ECS/Component/Mesh/SkinnedMeshRendererComponent.h"
 #include "ECS/Entity.h"
 #include "ECS/Systems/TransformSystem.h"
 #include "Scene3D/TransformComponent.h"
@@ -11,6 +11,7 @@
 #include "GameEditor/EditorViewProducer.h"
 #include "GameRuntime/Render/SceneCameraQuery.h"
 #include "RHI/Backend/TextureLibrary.h"
+#include "Resource/Mesh.h"
 #include "Render/Resources/FontManager.h"
 #include "GUI/Widgets/TextRaster.h"
 #include "Render2D/ScreenDrawList.h"
@@ -58,12 +59,12 @@ void recordEntityBounds(WorldDrawList& list, Entity* entity, const glm::vec4& co
         hasBounds = true;
     };
 
-    if (const auto* mesh = registry.try_get<StaticMeshComponent>(handle)) {
+    if (const auto* mesh = registry.try_get<MeshRendererComponent>(handle)) {
         if (auto* resolvedMesh = mesh->getMesh()) {
             addBounds(resolvedMesh->boundingBox);
         }
     }
-    if (const auto* mesh = registry.try_get<SkinnedMeshComponent>(handle)) {
+    if (const auto* mesh = registry.try_get<SkinnedMeshRendererComponent>(handle)) {
         if (auto* resolvedMesh = mesh->getMesh()) {
             addBounds(resolvedMesh->boundingBox);
         }

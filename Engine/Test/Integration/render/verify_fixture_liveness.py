@@ -142,7 +142,15 @@ def pick_subject(scene: dict, requested) -> tuple[dict, dict]:
 
     def transform_of(entity: dict):
         transform = entity.get("components", {}).get("TransformComponent")
-        return transform if isinstance(transform, dict) else None
+        if isinstance(transform, dict):
+            return transform
+        # A prefab instance owns no components of its own: its placement is an
+        # override on the prefab root node.
+        for node_overrides in entity.get("overrides", {}).values():
+            transform = node_overrides.get("TransformComponent")
+            if isinstance(transform, dict):
+                return transform
+        return None
 
     if requested:
         for entity in entities:
@@ -158,10 +166,14 @@ def pick_subject(scene: dict, requested) -> tuple[dict, dict]:
     # camera, the lights or the skybox.
     for entity in entities:
         components = entity.get("components", {})
-        drawn = "ModelComponent" in components or "SkeletonAnimatorComponent" in components
+        drawn = (
+            "MeshRendererComponent" in components
+            or "SkinnedMeshRendererComponent" in components
+            or "prefab" in entity
+        )
         if drawn and transform_of(entity) is not None:
             return entity, transform_of(entity)
-    raise SystemExit("no entity carries a ModelComponent/SkeletonAnimatorComponent; pass --subject")
+    raise SystemExit("no entity draws geometry (renderer or prefab instance); pass --subject")
 
 
 def write_variant(scene: dict, transform: dict, destination: Path, offset: float, scale) -> None:

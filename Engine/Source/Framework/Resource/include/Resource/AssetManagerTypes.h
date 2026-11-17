@@ -9,7 +9,6 @@
 
 #include "Core/Common/AssetId.h"
 #include "RHI/Core/Texture.h"
-#include "Resource/Model.h"
 
 namespace ya
 {
@@ -170,7 +169,6 @@ struct AssetTextureBatchMemory
 };
 
 using AssetTextureReadyCallback = std::function<void(const std::shared_ptr<Texture>&)>;
-using AssetModelReadyCallback = std::function<void(const std::shared_ptr<Model>&)>;
 using AssetTextureBatchReadyCallback = std::function<void(const std::vector<std::shared_ptr<Texture>>&)>;
 /// Fires on the game thread once a CPU batch decode has been stored and can
 /// be consumed. The argument is the handle passed to consumeTextureBatchMemory.
@@ -202,13 +200,6 @@ struct AssetTextureBatchMemoryLoadRequest
     std::vector<std::string>                filepaths;
     AssetTextureColorSpace                  colorSpace = AssetTextureColorSpace::SRGB;
     AssetTextureBatchMemoryReadyCallback    onReady;
-};
-
-struct AssetModelLoadRequest
-{
-    std::string             filepath;
-    std::string             name;
-    AssetModelReadyCallback onReady;
 };
 
 } // namespace ya

@@ -221,7 +221,6 @@ do
     add_packages("libsdl3_image")
     add_packages("asio")
     add_packages("glm", { public = true })
-    add_packages("assimp")
     add_packages("ktx")
 
     add_packages("vulkansdk", { public = true })

@@ -23,7 +23,7 @@ bool isIdentityAuthoringComponent(std::string_view typeName)
 {
     return equalsTypeName(typeName, "IDComponent") ||
            equalsTypeName(typeName, "TransformComponent") ||
-           equalsTypeName(typeName, "ManagedChildComponent") ||
+           equalsTypeName(typeName, "CompanionInstanceComponent") ||
            equalsTypeName(typeName, "ScriptComponent");
 }
 

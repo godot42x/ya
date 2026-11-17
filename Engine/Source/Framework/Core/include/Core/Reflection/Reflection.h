@@ -313,7 +313,7 @@ struct Visitor<void>
 // Explicit reflected name. The string is the persistent identity; the C++
 // type token is unchanged. Use this when nested types would otherwise share
 // a reflected name.
-//   YA_REFLECT_BEGIN_NAMED(AuthoringParams, "PhongMaterialComponent::AuthoringParams")
+//   YA_REFLECT_BEGIN_NAMED(FPhongFamilyParams, "MaterialFamily::phong")
 //   YA_REFLECT_BEGIN_NAMED(Derived, "Owner::Derived", Base)
 #define YA_REFLECT_BEGIN_NAMED(...) \
     YA_EXPAND(YA_CALL_MACRO_N(___YA_REFLECT_BEGIN_NAMED_, __VA_ARGS__)(__VA_ARGS__))

@@ -2,12 +2,17 @@
 
 #include "Core/Api.h"
 
+#include <entt/entt.hpp>
+#include <string>
+
 namespace ya
 {
 
 struct Material;
 struct MeshRendererComponent;
 struct SkinnedMeshRendererComponent;
+struct FMaterialSlot;
+struct Scene;
 
 /// Binds a MeshRendererComponent's shared/in-place material slots to concrete
 /// MaterialFactory instances through the Render3D family encoders.
@@ -21,6 +26,17 @@ struct YA_RENDER_3D_API MaterialRuntimeCache
     /// the same Material* instance; only a family/source switch replaces it.
     static bool bind(MeshRendererComponent& renderer);
     static bool bind(SkinnedMeshRendererComponent& renderer);
+
+    /// Bind a TerrainComponent's single material slot. Shared asset slots use the
+    /// same per-UUID table as mesh renderers; an in-place slot owns a private
+    /// Material* held per (scene, entity) until released. Returns the bound
+    /// Material* and writes its family ("pbr" | "phong" | "unlit") to outFamily.
+    static Material* bindTerrain(Scene& scene, entt::entity entity, const FMaterialSlot& slot,
+                                 std::string& outFamily);
+    /// Retire the private terrain Material* for one entity (component removed).
+    static void releaseTerrain(Scene& scene, entt::entity entity);
+    /// Retire every private terrain Material* belonging to a scene (scene unload).
+    static void releaseSceneTerrains(Scene& scene);
 
     /// Queue a private (in-place) Material* for frame-safe destruction. Shared
     /// asset materials are owned by the cache and are never retired here.

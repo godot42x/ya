@@ -129,7 +129,7 @@ void AssetRefBase::setPath(const std::string &path)
 }
 
 // ============================================================================
-// TextureRef / ModelRef / MeshRef
+// TextureRef
 //
 // The concrete ref types live in Core (GUI and scene code reference them),
 // so their vtables and state transitions must resolve without the resource

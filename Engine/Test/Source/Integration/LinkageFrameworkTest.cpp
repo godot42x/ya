@@ -4,12 +4,11 @@
 #include "Render/Adapters/Material/MaterialRenderLinkageRule.h"
 
 #include "ECS/Component/2D/BillboardComponent.h"
-#include "ECS/Component/Material/PBRMaterialComponent.h"
-#include "ECS/Component/Material/PhongMaterialComponent.h"
-#include "ECS/Component/Material/SimpleMaterialComponent.h"
-#include "ECS/Component/Material/UnlitMaterialComponent.h"
-#include "ECS/Component/Mesh/StaticMeshComponent.h"
 #include "ECS/Component/Mesh/MeshRendererComponent.h"
+#include "ECS/Component/Mesh/SkinnedMeshRendererComponent.h"
+#include "Resource/Core/Material/MaterialFamilies.h"
+#include "Resource/Core/Mesh/BuiltinMeshAssets.h"
+#include "ECS/Systems/Components/TerrainComponent.h"
 #include "ECS/Component/RenderComponent.h"
 #include "ECS/Systems/Components/CameraComponent.h"
 #include "GameRuntime/Render/SceneCameraQuery.h"
@@ -17,7 +16,7 @@
 #include "ECS/Systems/Components/PointLightComponent.h"
 #include "Scene/Core/Scene.h"
 #include "Scene/Runtime/SceneManager.h"
-#include "Scene3D/ManagedChildComponent.h"
+#include "Scene3D/CompanionRegistry.h"
 #include "Scene3D/TransformComponent.h"
 #include "ECS/Systems/TransformSystem.h"
 
@@ -115,13 +114,13 @@ TEST(LinkageFrameworkTest, RulesDisconnectOnSceneUnload)
 
     stdptr<Scene> scene = std::make_shared<Scene>("LinkageScene");
     auto*         node  = scene->createNode3D("Body");
-    node->getEntity()->addComponent<PBRMaterialComponent>();
+    node->getEntity()->addComponent<MeshRendererComponent>();
     node->getEntity()->addComponent<PointLightComponent>();
     ASSERT_TRUE(sceneManager.activateScene(scene));
 
     auto& registry = scene->getRegistry();
     // Connected after scene init (sweep also schedules deferred linkage).
-    ASSERT_FALSE(registry.on_construct<PBRMaterialComponent>().empty());
+    ASSERT_FALSE(registry.on_construct<MeshRendererComponent>().empty());
     ASSERT_FALSE(registry.on_construct<PointLightComponent>().empty());
     ASSERT_FALSE(registry.on_construct<CameraComponent>().empty());
     ASSERT_FALSE(registry.on_update<TransformComponent>().empty());
@@ -139,10 +138,9 @@ TEST(LinkageFrameworkTest, RulesDisconnectOnSceneUnload)
         }
         auto& reg = dying->getRegistry();
         disconnected =
-            reg.on_construct<PBRMaterialComponent>().empty() &&
-            reg.on_construct<PhongMaterialComponent>().empty() &&
-            reg.on_construct<UnlitMaterialComponent>().empty() &&
-            reg.on_construct<SimpleMaterialComponent>().empty() &&
+            reg.on_construct<MeshRendererComponent>().empty() &&
+            reg.on_construct<SkinnedMeshRendererComponent>().empty() &&
+            reg.on_construct<TerrainComponent>().empty() &&
             reg.on_construct<PointLightComponent>().empty() &&
             reg.on_construct<DirectionalLightComponent>().empty() &&
             reg.on_construct<CameraComponent>().empty() &&
@@ -178,7 +176,7 @@ TEST(LinkageFrameworkTest, RuleDestroyedBeforeSceneTeardownIsSafe)
 
     stdptr<Scene> scene = std::make_shared<Scene>("LinkageScene");
     auto*         node  = scene->createNode3D("Body");
-    node->getEntity()->addComponent<PBRMaterialComponent>();
+    node->getEntity()->addComponent<MeshRendererComponent>();
     ASSERT_TRUE(sceneManager.activateScene(scene));
     sink.drain();
 
@@ -239,7 +237,7 @@ TEST(LinkageFrameworkTest, CameraComponentGetsGeneratedBodyCompanion)
 
     // The body is its own entity under the camera node: the camera keeps its
     // mesh and material slots free for author content.
-    EXPECT_FALSE(camera->hasComponent<StaticMeshComponent>());
+    EXPECT_FALSE(camera->hasComponent<MeshRendererComponent>());
 
     Entity* body = CompanionManager::findCompanion(*scene, *camera);
     ASSERT_NE(body, nullptr);
@@ -251,21 +249,25 @@ TEST(LinkageFrameworkTest, CameraComponentGetsGeneratedBodyCompanion)
     EXPECT_EQ(CompanionManager::featureMaskOf(*body), toMask(ERenderFeature::Gizmo));
     EXPECT_EQ(CompanionManager::hostEntityIdOf(*body), static_cast<uint32_t>(camera->getHandle()));
     EXPECT_TRUE(CompanionManager::isGeneratedCompanion(*body));
-    EXPECT_TRUE(body->hasComponent<ManagedChildComponent>());
+    EXPECT_TRUE(body->hasComponent<CompanionInstanceComponent>());
 
-    // The body is an ordinary mesh source pointing at engine content. Nothing
-    // about that path reaches scene data, because the companion itself is
-    // derived and never serialized.
-    ASSERT_TRUE(body->hasComponent<StaticMeshComponent>());
-    auto* bodyMesh = body->getComponent<StaticMeshComponent>();
-    EXPECT_EQ(bodyMesh->_mesh._sourceModelPath, CameraCompanionPolicy{}.meshPath);
-    EXPECT_EQ(bodyMesh->_mesh._meshIndex, CameraCompanionPolicy{}.meshIndex);
-    EXPECT_EQ(bodyMesh->_mesh._primitiveGeometry, EPrimitiveGeometry::None);
-    // Shaded, not tinted flat: a solid with no lighting reads as a silhouette.
-    ASSERT_TRUE(body->hasComponent<PhongMaterialComponent>());
-    const PhongMaterialComponent* bodyMaterial = body->getComponent<PhongMaterialComponent>();
-    EXPECT_EQ(bodyMaterial->_params.diffuse, CameraCompanionPolicy{}.diffuse);
-    EXPECT_FALSE(body->hasComponent<UnlitMaterialComponent>());
+    // The body is an ordinary mesh renderer pointing at engine content.
+    // Nothing about that path reaches scene data, because the companion itself
+    // is derived and never serialized.
+    ASSERT_TRUE(body->hasComponent<MeshRendererComponent>());
+    const auto* bodyMesh = body->getComponent<MeshRendererComponent>();
+    EXPECT_TRUE(bodyMesh->mesh.hasAsset());
+    EXPECT_NE(bodyMesh->mesh.getHint().find("#Mesh/camera_body"), std::string::npos)
+        << bodyMesh->mesh.getHint();
+    EXPECT_FALSE(body->hasComponent<SkinnedMeshRendererComponent>());
+    // Shaded, not tinted flat: a solid with no lighting reads as a silhouette,
+    // so the body carries one in-place phong slot.
+    ASSERT_EQ(bodyMesh->materials.size(), 1u);
+    EXPECT_EQ(bodyMesh->materials.front().inPlace.family, "phong");
+    const auto* bodyParams = bodyMesh->materials.front().inPlace.paramsAs<FPhongFamilyParams>();
+    ASSERT_NE(bodyParams, nullptr);
+    EXPECT_EQ(bodyParams->diffuse, CameraCompanionPolicy{}.diffuse);
+    EXPECT_EQ(bodyParams->shininess, CameraCompanionPolicy{}.shininess);
 
     scene->removeComponent<CameraComponent>(camera->getHandle());
     sink.drain();
@@ -287,30 +289,30 @@ TEST(LinkageFrameworkTest, CameraCompanionLeavesHostMeshAlone)
 
     stdptr<Scene> scene = std::make_shared<Scene>("CameraUserMeshScene");
     auto*         node  = scene->createNode3D("Cam");
-    auto*         mesh  = node->getEntity()->addComponent<StaticMeshComponent>();
+    auto*         mesh  = node->getEntity()->addComponent<MeshRendererComponent>();
     ASSERT_NE(mesh, nullptr);
-    mesh->setPrimitiveGeometry(EPrimitiveGeometry::Cube);
+    mesh->mesh.setAssetId(builtinMeshIds()[0], builtinMeshHint(EPrimitiveGeometry::Cube));
     node->getEntity()->addComponent<CameraComponent>();
     ASSERT_TRUE(sceneManager.activateScene(scene));
     sink.drain();
 
     auto* entity = node->getEntity();
-    ASSERT_TRUE(entity->hasComponent<StaticMeshComponent>());
-    mesh = entity->getComponent<StaticMeshComponent>();
-    EXPECT_EQ(mesh->_mesh._primitiveGeometry, EPrimitiveGeometry::Cube);
-    EXPECT_TRUE(mesh->_mesh._sourceModelPath.empty());
+    ASSERT_TRUE(entity->hasComponent<MeshRendererComponent>());
+    mesh = entity->getComponent<MeshRendererComponent>();
+    EXPECT_EQ(mesh->mesh.getAssetId(), builtinMeshIds()[0]);
+    EXPECT_EQ(builtinMeshGeometry(mesh->mesh.getAssetId()), EPrimitiveGeometry::Cube);
 
     // The author's mesh and the generated body coexist on one camera.
     Entity* body = CompanionManager::findCompanion(*scene, *entity);
     ASSERT_NE(body, nullptr);
     EXPECT_NE(body, entity);
-    ASSERT_TRUE(body->hasComponent<StaticMeshComponent>());
-    EXPECT_EQ(body->getComponent<StaticMeshComponent>()->_mesh._sourceModelPath,
-              CameraCompanionPolicy{}.meshPath);
+    ASSERT_TRUE(body->hasComponent<MeshRendererComponent>());
+    EXPECT_TRUE(body->getComponent<MeshRendererComponent>()->mesh.hasAsset());
+    EXPECT_NE(body->getComponent<MeshRendererComponent>()->mesh.getAssetId(), builtinMeshIds()[0]);
 
     scene->removeComponent<CameraComponent>(entity->getHandle());
     sink.drain();
-    EXPECT_TRUE(entity->hasComponent<StaticMeshComponent>());
+    EXPECT_TRUE(entity->hasComponent<MeshRendererComponent>());
     EXPECT_EQ(CompanionManager::findCompanion(*scene, *entity), nullptr);
 
     framework.shutdown();
@@ -470,7 +472,7 @@ TEST(LinkageFrameworkTest, ClonedCameraRebuildsItsOwnBodyCompanion)
     ASSERT_NE(clonedCamera, nullptr);
 
     // No companion travelled with the copy: it is derived state.
-    EXPECT_FALSE(clonedCamera->hasComponent<StaticMeshComponent>());
+    EXPECT_FALSE(clonedCamera->hasComponent<MeshRendererComponent>());
 
     ASSERT_TRUE(sceneManager.activateScene(clone));
     sink.drain();
@@ -478,9 +480,10 @@ TEST(LinkageFrameworkTest, ClonedCameraRebuildsItsOwnBodyCompanion)
     Entity* clonedBody = CompanionManager::findCompanion(*clone, *clonedCamera);
     ASSERT_NE(clonedBody, nullptr);
     EXPECT_EQ(CompanionManager::hostOf(*clonedBody), clonedCamera);
-    ASSERT_TRUE(clonedBody->hasComponent<StaticMeshComponent>());
-    EXPECT_EQ(clonedBody->getComponent<StaticMeshComponent>()->_mesh._sourceModelPath,
-              CameraCompanionPolicy{}.meshPath);
+    ASSERT_TRUE(clonedBody->hasComponent<MeshRendererComponent>());
+    EXPECT_TRUE(clonedBody->getComponent<MeshRendererComponent>()->mesh.hasAsset());
+    EXPECT_NE(clonedBody->getComponent<MeshRendererComponent>()->mesh.getHint().find("#Mesh/camera_body"),
+              std::string::npos);
 
     framework.shutdown();
 }
@@ -664,10 +667,10 @@ TEST(LinkageFrameworkTest, ReplacedSceneUnloadOnLastRefDrop)
 
     auto  sceneA = std::make_shared<Scene>("SceneA");
     auto* node   = sceneA->createNode3D("Body");
-    node->getEntity()->addComponent<PBRMaterialComponent>();
+    node->getEntity()->addComponent<MeshRendererComponent>();
     ASSERT_TRUE(sceneManager.activateScene(sceneA));
     sink.drain();
-    ASSERT_FALSE(sceneA->getRegistry().on_construct<PBRMaterialComponent>().empty());
+    ASSERT_FALSE(sceneA->getRegistry().on_construct<MeshRendererComponent>().empty());
 
     auto sceneB = std::make_shared<Scene>("SceneB");
     ASSERT_TRUE(sceneManager.activateScene(sceneB));
@@ -685,7 +688,7 @@ TEST(LinkageFrameworkTest, ReplacedSceneUnloadOnLastRefDrop)
             return;
         }
         ++unloadCount;
-        bUnloaded = dying->getRegistry().on_construct<PBRMaterialComponent>().empty();
+        bUnloaded = dying->getRegistry().on_construct<MeshRendererComponent>().empty();
     });
 
     sceneA.reset();
@@ -715,14 +718,14 @@ TEST(LinkageFrameworkTest, SceneManagerDestroyedBeforeSceneDisconnectsRules)
             framework.init();
 
             auto* node = scene->createNode3D("Body");
-            node->getEntity()->addComponent<PBRMaterialComponent>();
+            node->getEntity()->addComponent<MeshRendererComponent>();
             ASSERT_TRUE(sceneManager.activateScene(scene));
 
             sceneManager.onSceneDestroy.addLambda(&observer, [&](Scene* dying) {
                 if (dying != scene.get()) {
                     return;
                 }
-                bUnloaded = dying->getRegistry().on_construct<PBRMaterialComponent>().empty();
+                bUnloaded = dying->getRegistry().on_construct<MeshRendererComponent>().empty();
             });
         }
         EXPECT_TRUE(bUnloaded);

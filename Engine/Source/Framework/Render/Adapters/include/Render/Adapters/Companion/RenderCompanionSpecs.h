@@ -13,6 +13,11 @@ namespace ya
 
 /// Editor camera body policy, injected by the Host (which owns the config
 /// source). The spec never reaches Host config.
+///
+/// The body geometry is engine content, not a scene asset: an imported
+/// Editor/Gizmos/camera_body.obj mesh subasset plus one in-place phong slot.
+/// Its identity and material family live in the asset's own sidecar, so the
+/// policy only carries the look.
 struct CameraCompanionPolicy
 {
     /// The body is a shaded solid, like UE's ACameraActor camera mesh: an
@@ -22,10 +27,6 @@ struct CameraCompanionPolicy
     glm::vec3   specular  = glm::vec3(0.30f);
     float       shininess = 32.0f;
     float       scale     = 1.0f;
-    /// Engine content, not a scene asset: the body is a normal mesh source
-    /// pointing at engine geometry, so it needs no special mesh pipeline.
-    std::string meshPath   = ya::engineContentSpelling("Editor/Gizmos/camera_body.obj");
-    uint32_t    meshIndex  = 0;
 };
 
 /// Render/editor policy for light billboards.

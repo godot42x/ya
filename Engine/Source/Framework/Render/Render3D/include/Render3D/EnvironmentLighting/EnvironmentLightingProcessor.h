@@ -39,8 +39,6 @@ namespace ya
 
 // Forward declarations
 struct IRender;
-struct PhongMaterialComponent;
-struct PBRMaterialComponent;
 struct Scene;
 
 struct SkyboxPendingBatchLoadState

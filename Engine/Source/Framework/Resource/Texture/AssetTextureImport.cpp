@@ -1,6 +1,7 @@
 #include "Resource/Texture/AssetTextureInternal.h"
 
 #include "Core/Log.h"
+#include "Resource/Core/Model/MaterialData.h"
 #include "stb/stb_image.h"
 
 namespace ya

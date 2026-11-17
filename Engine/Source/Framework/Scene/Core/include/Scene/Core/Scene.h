@@ -13,7 +13,6 @@
 #include "Scene/Core/SceneWidgetEntry.h"
 #include "Scene/Core/ISceneLifecycleHost.h"
 #include "Scene3D/Node3D.h"
-#include "Resource/Model.h"
 #include <entt/entt.hpp>
 #include <atomic>
 #include <cstdint>
@@ -235,7 +234,6 @@ struct YA_SCENE_CORE_API Scene
 
     // Allow internal systems to access createEntity
     friend struct SceneSerializer;
-    friend struct ModelInstantiationSystem;
     friend struct GameplayResourceBinding;
 };
 

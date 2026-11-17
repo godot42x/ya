@@ -2,6 +2,7 @@
 
 #include "Core/Api.h"
 #include "Core/TypeIndex.h"
+#include "ECS/Component.h"
 
 #include <entt/entt.hpp>
 
@@ -109,6 +110,16 @@ class YA_SCENE_3D_API CompanionRegistry final
     };
 
     std::vector<FEntry> _entries;
+};
+
+/// Runtime-only marker for an entity a host component generated (camera body,
+/// light icon). Presence is the signal: the scene serializer skips generated
+/// entities by this type, and the host rebuilds them on load, so -- like
+/// PrefabNodeComponent -- it carries no YA_REFLECT block. Provenance is a
+/// runtime handle; consumers ask CompanionManager, never this field.
+struct CompanionInstanceComponent : public IComponent
+{
+    entt::entity host = entt::null;
 };
 
 } // namespace ya

@@ -15,7 +15,8 @@ namespace ya
  * @brief PBRMaterial - Metallic-Roughness PBR material for rendering
  *
  * Design:
- * - Component (PBRMaterialComponent) holds serializable data (params + texture slots)
+ * - The material slot on MeshRendererComponent holds the serializable data
+ *   (family parameters + texture slots)
  * - Material (PBRMaterial) manages runtime rendering state (texture bindings)
  * - Data sync happens automatically during resolve()
  *

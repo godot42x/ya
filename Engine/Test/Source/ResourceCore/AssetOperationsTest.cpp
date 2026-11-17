@@ -141,7 +141,8 @@ TEST(AssetOperationsTest, CheckReportsContractFindingsWithSeverity)
     AssetOperations             operations = makeOperations(fixture.content());
     const FAssetCheckReport     report     = operations.check();
     ASSERT_TRUE(report.bScanned);
-    EXPECT_EQ(report.assetCount, 3u);
+    // 3 authored assets + the 6 engine builtin meshes that P4 registers.
+    EXPECT_EQ(report.assetCount, 9u);
     // The concatenated literal cannot be classified: a warning, not an error.
     EXPECT_EQ(countCode(report.findings, "UnclassifiedPayload"), 1u);
     EXPECT_EQ(report.errorCount(), 0u);

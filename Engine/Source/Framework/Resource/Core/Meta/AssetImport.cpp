@@ -175,7 +175,8 @@ const IAssetImporter* AssetImporterRegistry::find(std::string_view type) const
 }
 
 FAssetImportResult AssetImportService::importAsset(const AssetRecord& record, std::string sourceSpelling,
-                                                   const DerivedCache& cache, bool force)
+                                                   const DerivedCache& cache, bool force,
+                                                   const AssetRegistry* registry)
 {
     FAssetImportResult result;
     static std::mutex  processMutex;
@@ -221,7 +222,7 @@ FAssetImportResult AssetImportService::importAsset(const AssetRecord& record, st
 
     bool keepStaging = false;
     do {
-        FAssetImportContext context(record, staging, sourceSpelling);
+        FAssetImportContext context(record, staging, sourceSpelling, registry);
         if (!normalizeImporterSettings(importer->settingsType(), context.settings, error)) {
             result.error = error;
             break;

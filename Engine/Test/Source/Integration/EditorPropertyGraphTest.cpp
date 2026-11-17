@@ -6,10 +6,11 @@
 #include "Core/Reflection/Reflection.h"
 #include "Scene3D/TransformComponent.h"
 #include "Physics/PhysicsBodyComponent.h"
-#include "ECS/Component/Material/PBRMaterialComponent.h"
 #include "ECS/Component/3D/EnvironmentLightingComponent.h"
 #include "ECS/Component/3D/SkyboxComponent.h"
-#include "ECS/Component/Mesh/StaticMeshComponent.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
+#include "Resource/Core/Material/MaterialFamilies.h"
+#include "Resource/Core/Mesh/MeshAssetRef.h"
 #include "ECS/Systems/Components/TerrainComponent.h"
 #include "GUI/Layout/UILayout.h"
 #include "GUI/Widgets/Controls/Button.h"
@@ -593,34 +594,37 @@ TEST(EditorPropertyGraphTest, AutoPropertySectionColorShowsMixedAndUndoRestoresE
     tree.detach(*section);
 }
 
-TEST(EditorPropertyGraphTest, RecursiveProjectionFlattensNestedMaterialPropertiesAndInstallsChangeHooks)
+TEST(EditorPropertyGraphTest, RecursiveProjectionFlattensNestedMaterialFamilyProperties)
 {
-    PBRMaterialComponent material;
+    // A material is a reflected family-params value on the renderer slot, so the
+    // inspector projects the params themselves: nested slot refs flatten and
+    // edited fields install change hooks.
+    FPBRFamilyParams params;
 
-    auto graph = PropertyGraph::project(type_index_v<PBRMaterialComponent>, {&material});
-    PropertyNode* albedo = graph.find("_params.albedo");
-    PropertyNode* metallic = graph.find("_params.metallic");
-    PropertyNode* albedoSlot = graph.find("_albedoSlot.textureRef");
+    auto graph = PropertyGraph::project(type_index_v<FPBRFamilyParams>, {&params});
+    PropertyNode* albedo = graph.find("albedo");
+    PropertyNode* metallic = graph.find("metallic");
+    PropertyNode* albedoSlot = graph.find("albedoSlot.textureRef");
     ASSERT_NE(albedo, nullptr);
     ASSERT_NE(metallic, nullptr);
     ASSERT_NE(albedoSlot, nullptr);
     EXPECT_TRUE(graph.hasRetainedEditors());
     EXPECT_EQ(albedo->displayName, "Albedo");
-    EXPECT_EQ(albedo->group, "Params");
+    EXPECT_TRUE(albedo->group.empty());
     EXPECT_EQ(albedoSlot->displayName, "Texture Ref");
     EXPECT_EQ(albedoSlot->group, "Albedo Slot");
 
     EXPECT_TRUE(albedo->binding.setColor(glm::vec4(0.2f, 0.3f, 0.4f, 1.0f)));
-    EXPECT_EQ(material.getParams().albedo, glm::vec3(0.2f, 0.3f, 0.4f));
+    EXPECT_EQ(params.albedo, glm::vec3(0.2f, 0.3f, 0.4f));
 
     int changeHookCount = 0;
     metallic->binding.setChangeHook([&changeHookCount]() { ++changeHookCount; });
     EXPECT_TRUE(metallic->binding.set(0.7f));
-    EXPECT_FLOAT_EQ(material.getParams().metallic, 0.7f);
+    EXPECT_FLOAT_EQ(params.metallic, 0.7f);
     EXPECT_EQ(changeHookCount, 1);
 
     EXPECT_TRUE(albedoSlot->binding.setAssetPath(canonicalizeAssetPath("Content/Textures/Nested.png")));
-    EXPECT_EQ(material.getTextureSlot(EPBRMaterialTextureSlot::Albedo)->textureRef.getPath(), canonicalizeAssetPath("Content/Textures/Nested.png"));
+    EXPECT_EQ(params.albedoSlot.textureRef.getPath(), canonicalizeAssetPath("Content/Textures/Nested.png"));
 }
 
 TEST(EditorPropertyGraphTest, TerrainVec2AndIntegerPropertiesSupportMixedEditingAndUndo)
@@ -687,12 +691,12 @@ AssetHandle<Texture> textureSlotInState(EAssetSlotState state)
 
 struct AssetRefTestComponent
 {
-    TextureRef albedo{"Content/Textures/Albedo.png"};
-    ModelRef model{"Content/Models/Test.glb"};
+    TextureRef  albedo{"Content/Textures/Albedo.png"};
+    MeshAssetRef mesh{"Content/Meshes/Test.glb"};
 
     YA_REFLECT_BEGIN(AssetRefTestComponent)
     YA_REFLECT_FIELD(albedo)
-    YA_REFLECT_FIELD(model)
+    YA_REFLECT_FIELD(mesh)
     YA_REFLECT_END()
 };
 
@@ -700,23 +704,23 @@ TEST(EditorPropertyGraphTest, AssetRefPropertyHandleReadsWritesMixedAndResolveEr
 {
     AssetRefTestComponent first;
     AssetRefTestComponent second;
-    second.model.setPath("Content/Models/Other.glb");
+    second.mesh.setPath("Content/Meshes/Other.glb");
     auto graph = PropertyGraph::build(type_index_v<AssetRefTestComponent>, {&first, &second});
-    const PropertyNode* model = graph.find("model");
-    ASSERT_NE(model, nullptr);
-    EXPECT_TRUE(model->binding.isAssetRef());
-    const std::optional<AssetTypeDesc> modelDesc = model->binding.assetTypeDesc();
-    ASSERT_TRUE(modelDesc.has_value());
-    EXPECT_EQ(modelDesc->refType, ya::type_index_v<ModelRef>);
-    EXPECT_TRUE(model->binding.isMixed());
+    const PropertyNode* mesh = graph.find("mesh");
+    ASSERT_NE(mesh, nullptr);
+    EXPECT_TRUE(mesh->binding.isAssetRef());
+    const std::optional<AssetTypeDesc> meshDesc = mesh->binding.assetTypeDesc();
+    ASSERT_TRUE(meshDesc.has_value());
+    EXPECT_EQ(meshDesc->refType, ya::type_index_v<MeshAssetRef>);
+    EXPECT_TRUE(mesh->binding.isMixed());
     EXPECT_TRUE(graph.hasRetainedEditors());
 
     std::string path;
-    ASSERT_TRUE(model->binding.tryGetAssetPath(path));
-    EXPECT_EQ(path, "Content/Models/Test.glb");
-    ASSERT_TRUE(model->binding.setAssetPath(canonicalizeAssetPath("Content/Models/Shared.glb")));
-    EXPECT_EQ(first.model.getPath(), canonicalizeAssetPath("Content/Models/Shared.glb"));
-    EXPECT_EQ(second.model.getPath(), canonicalizeAssetPath("Content/Models/Shared.glb"));
+    ASSERT_TRUE(mesh->binding.tryGetAssetPath(path));
+    EXPECT_EQ(path, "Content/Meshes/Test.glb");
+    ASSERT_TRUE(mesh->binding.setAssetPath(canonicalizeAssetPath("Content/Meshes/Shared.glb")));
+    EXPECT_EQ(first.mesh.getPath(), canonicalizeAssetPath("Content/Meshes/Shared.glb"));
+    EXPECT_EQ(second.mesh.getPath(), canonicalizeAssetPath("Content/Meshes/Shared.glb"));
 
     first.albedo._handle = textureSlotInState(EAssetSlotState::Failed);
     EXPECT_TRUE(graph.find("albedo")->binding.hasAssetResolveError());
@@ -752,26 +756,26 @@ TEST(EditorPropertyGraphTest, AutoPropertySectionAssetPathCommitBrowseAndUndo)
     ASSERT_NE(pathField, nullptr);
     ASSERT_NE(browse, nullptr);
     ASSERT_NE(locate, nullptr);
-    EXPECT_EQ(pathField->getText(), "Content/Models/Test.glb");
+    EXPECT_EQ(pathField->getText(), "Content/Meshes/Test.glb");
 
-    pathField->setText("Content/Models/Typed.glb");
+    pathField->setText("Content/Meshes/Typed.glb");
     if (pathField->_onCommit) {
         pathField->_onCommit(pathField->getText());
     }
-    EXPECT_EQ(value.model.getPath(), canonicalizeAssetPath("Content/Models/Typed.glb"));
+    EXPECT_EQ(value.mesh.getPath(), canonicalizeAssetPath("Content/Meshes/Typed.glb"));
 
     browse->onClicked.broadcast();
-    EXPECT_EQ(requestedType, ya::type_index_v<ModelRef>);
-    EXPECT_EQ(requestedPath, "Content/Models/Typed.glb");
-    EXPECT_EQ(value.model.getPath(), canonicalizeAssetPath("Content/Textures/Picked.png"));
+    EXPECT_EQ(requestedType, ya::type_index_v<MeshAssetRef>);
+    EXPECT_EQ(requestedPath, "Content/Meshes/Typed.glb");
+    EXPECT_EQ(value.mesh.getPath(), canonicalizeAssetPath("Content/Textures/Picked.png"));
 
     locate->onClicked.broadcast();
     EXPECT_EQ(revealedPath, "Content/Textures/Picked.png");
 
     EXPECT_TRUE(stack.undo());
-    EXPECT_EQ(value.model.getPath(), canonicalizeAssetPath("Content/Models/Typed.glb"));
+    EXPECT_EQ(value.mesh.getPath(), canonicalizeAssetPath("Content/Meshes/Typed.glb"));
     EXPECT_TRUE(stack.undo());
-    EXPECT_EQ(value.model.getPath(), canonicalizeAssetPath("Content/Models/Test.glb"));
+    EXPECT_EQ(value.mesh.getPath(), canonicalizeAssetPath("Content/Meshes/Test.glb"));
 
     tree.detach(*section);
 }
@@ -1027,22 +1031,6 @@ bool setEnumByLabel(const PropertyHandle& binding, std::string_view label)
     return binding.setEnumByIndex(static_cast<int>(it - labels.begin()));
 }
 
-TEST(EditorPropertyGraphTest, ProjectedMeshPrimitiveWriteInvalidatesResolvedCache)
-{
-    StaticMeshComponent mesh;
-    mesh._mesh._bResolved  = true;
-    mesh._mesh._cachedMesh = reinterpret_cast<Mesh*>(1);
-
-    auto graph = PropertyGraph::project(type_index_v<StaticMeshComponent>, {&mesh});
-    PropertyNode* primitive = graph.find("_mesh._primitiveGeometry");
-    ASSERT_NE(primitive, nullptr);
-    ASSERT_TRUE(primitive->binding.isEnum());
-
-    ASSERT_TRUE(setEnumByLabel(primitive->binding, "Sphere"));
-    EXPECT_EQ(mesh._mesh._primitiveGeometry, EPrimitiveGeometry::Sphere);
-    EXPECT_FALSE(mesh.isResolved());
-    EXPECT_EQ(mesh._mesh._cachedMesh, nullptr);
-}
 
 TEST(EditorPropertyGraphTest, ProjectedSkyboxAndTerrainWritesBumpAuthoringVersion)
 {

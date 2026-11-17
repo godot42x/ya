@@ -15,7 +15,8 @@ namespace ya
  * @brief UnlitMaterial - Unlit material for rendering (no lighting)
  *
  * Design:
- * - Component (UnlitMaterialComponent) holds serializable data (params + texture slots)
+ * - The material slot on MeshRendererComponent holds the serializable data
+ *   (family parameters + texture slots)
  * - Material (UnlitMaterial) manages runtime rendering state (texture views)
  * - Data sync happens automatically during resolve()
  *

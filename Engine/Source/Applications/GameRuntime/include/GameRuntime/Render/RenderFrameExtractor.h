@@ -11,7 +11,6 @@ namespace ya
 struct Scene;
 class TerrainProcessor;
 struct RenderRuntime;
-struct SkeletonAnimatorComponent;
 struct AnimatorComponent;
 struct Sprite2DComponent;
 struct TilemapComponent;
@@ -30,8 +29,7 @@ struct RenderFrameExtractor
         SceneSnapshot*        sceneSnapshot = nullptr;
         Scene*               scene         = nullptr;
         TerrainProcessor* terrainProcessor = nullptr;
-        std::unordered_map<const SkeletonAnimatorComponent*, int32_t> skinningPaletteCache;
-        std::unordered_map<const AnimatorComponent*, int32_t>         animatorPaletteCache;
+        std::unordered_map<const AnimatorComponent*, int32_t> animatorPaletteCache;
     };
 
     struct ViewPrepareInput

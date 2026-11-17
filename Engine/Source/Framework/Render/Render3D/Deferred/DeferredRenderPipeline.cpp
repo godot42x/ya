@@ -7,7 +7,7 @@
 #include "ECS/Component/2D/BillboardComponent.h"
 #include "ECS/Component/3D/SkyboxComponent.h"
 #include "ECS/Systems/Components/DirectionComponent.h"
-#include "ECS/Component/Mesh/StaticMeshComponent.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "Scene3D/TransformComponent.h"
 #include "Render/Resources/TextureSlotBinding.h"
 #include "Render3D/Common/PipelineCommon.h"
@@ -1141,8 +1141,8 @@ ViewOverlayStage::FrameInputs DeferredRenderPipeline::buildOverlayFrameInputs(
         if (skyboxState && skyboxState->hasRenderableCubemap()) {
             frameInputs.skybox.descriptorSet = sceneResources.skyboxDescriptorSet;
             frameInputs.skybox.mesh          = _defaultSkyboxMesh;
-            for (const auto& [entity, sc, mc] : activeScene->getRegistry().view<SkyboxComponent, StaticMeshComponent>().each()) {
-                if (mc.isResolved() && mc.getMesh()) {
+            for (const auto& [entity, sc, mc] : activeScene->getRegistry().view<SkyboxComponent, MeshRendererComponent>().each()) {
+                if (mc.isMeshResolved() && mc.getMesh()) {
                     frameInputs.skybox.mesh = mc.getMesh();
                 }
                 break;

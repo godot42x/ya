@@ -2,11 +2,10 @@
 
 #include "ECS/Component.h"
 #include "ECS/Entity.h"
-#include "ECS/Component/ModelComponent.h"
 #include "GUI/Binding/SelectionModel.h"
 #include "GameEditor/EditorLayer.h"
 #include "Hierarchy/Node.h"
-#include "Scene3D/ManagedChildComponent.h"
+#include "Scene3D/CompanionRegistry.h"
 #include "Scene/Core/Scene.h"
 
 #include <algorithm>
@@ -25,7 +24,7 @@ std::string editorHierarchyEntityIdKey(uint64_t uuid)
 
 bool editorIsInstanceChild(const Entity* entity)
 {
-    return entity != nullptr && entity->hasComponent<ManagedChildComponent>();
+    return entity != nullptr && entity->hasComponent<CompanionInstanceComponent>();
 }
 
 Entity* editorResolveInstanceRoot(Scene& scene, Entity* entity)
@@ -34,10 +33,10 @@ Entity* editorResolveInstanceRoot(Scene& scene, Entity* entity)
         return entity;
     }
 
-    // Walk past every managed ancestor. The instantiation system currently
-    // produces exactly one managed level (meshes under the ModelComponent
-    // entity), but walking the whole chain keeps this correct if a managed
-    // child ever gains managed children of its own.
+    // Walk past every generated ancestor. A host produces exactly one
+    // companion level today (its body under the host entity), but walking the
+    // whole chain keeps this correct if a companion ever gains generated
+    // children of its own.
     Node*   node   = scene.getNodeByEntity(entity);
     Node*   parent = node ? node->getParent() : nullptr;
     Entity* root   = entity;
@@ -77,59 +76,21 @@ bool editorSelectionIsAllInstanceChildren(EditorLayer& layer)
     return true;
 }
 
-size_t editorCountInstanceChildren(Scene& scene, Entity* instanceRoot)
-{
-    Node* rootNode = instanceRoot ? scene.getNodeByEntity(instanceRoot) : nullptr;
-    if (!rootNode) {
-        return 0;
-    }
-
-    auto& registry = scene.getRegistry();
-    size_t count = 0;
-    std::vector<const Node*> pending{rootNode};
-    while (!pending.empty()) {
-        const Node* node = pending.back();
-        pending.pop_back();
-        if (!node) {
-            continue;
-        }
-        for (Node* child : node->getChildren()) {
-            if (!child) {
-                continue;
-            }
-            const Entity* childEntity = child->getEntity();
-            if (childEntity && registry.all_of<ManagedChildComponent>(childEntity->getHandle())) {
-                ++count;
-            }
-            pending.push_back(child);
-        }
-    }
-    return count;
-}
-
 std::string editorInstanceNotice(Scene& scene, Entity* entity)
 {
     if (!entity || !entity->isValid()) {
         return {};
     }
 
+    // Companions are rebuilt from their host on every load, so nothing edited
+    // here can persist: say so instead of letting the author lose work.
     if (editorIsInstanceChild(entity)) {
         Entity* root = editorResolveInstanceRoot(scene, entity);
         return std::format(
-            "Generated mesh of model instance '{}'. Material, parameter and transform edits last for this "
-            "session only — rebuilding the instance restores the imported values. Delete, duplicate and "
-            "reorder are disabled; select the instance root to act on the whole model.",
+            "Generated companion of '{}'. It follows its host and is rebuilt from it, so component, material "
+            "and transform edits last for this session only. Delete, duplicate and reorder are disabled; "
+            "select the host to edit it.",
             root ? root->getName() : std::string_view("<unknown>"));
-    }
-
-    // Presence must be asked for, not assumed: most entities have no model.
-    if (const auto* model = entity->tryGetComponent<ModelComponent>()) {
-        return std::format(
-            "{} generated mesh(es) from '{}', sharing {} runtime material(s). Select a mesh in the Hierarchy "
-            "— or Alt+click it in the viewport — to edit that mesh's material.",
-            editorCountInstanceChildren(scene, entity),
-            model->_modelRef.getPath(),
-            model->_cachedMaterials.size());
     }
 
     return {};
@@ -166,20 +127,19 @@ Entity* moveEditorHierarchyEntity(Scene& scene, const std::string& fromId, const
         return nullptr;
     }
 
-    // Model instance children are rebuilt from the root's ModelRef, so their
-    // position in the tree is not authored state: a reorder here would be
-    // silently discarded on the next instantiation. Reparenting INTO the
-    // subtree is rejected for the same reason plus a sharper one — the managed
-    // child would be destroyed with the instance, taking the dropped object
-    // with it.
+    // Companion nodes are rebuilt from their host, so their position in the
+    // tree is not authored state: a reorder here would be silently discarded
+    // on the next rebuild. Reparenting INTO the subtree is rejected for the
+    // same reason plus a sharper one — the companion would be destroyed with
+    // the host, taking the dropped object with it.
     if (editorIsInstanceChild(draggedEntity)) {
-        YA_CORE_WARN("Cannot reorder '{}': it is a model instance child rebuilt from '{}'",
+        YA_CORE_WARN("Cannot reorder '{}': it is a generated companion rebuilt from '{}'",
                      draggedEntity->getName(),
                      editorResolveInstanceRoot(scene, draggedEntity)->getName());
         return nullptr;
     }
     if (dropMode == 1 && editorIsInstanceChild(targetEntity)) {
-        YA_CORE_WARN("Cannot parent '{}' into '{}': model instance children are rebuilt on load",
+        YA_CORE_WARN("Cannot parent '{}' into '{}': generated companions are rebuilt on load",
                      draggedEntity->getName(),
                      targetEntity->getName());
         return nullptr;

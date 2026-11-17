@@ -1,9 +1,7 @@
 #include "Core/Reflection/DeferredInitializer.h"
 #include "Core/Reflection/Reflection.h"
 #include "Core/Reflection/ReflectionSerializer.h"
-#include "ECS/Component/Material/PBRMaterialComponent.h"
-#include "ECS/Component/Material/PhongMaterialComponent.h"
-#include "ECS/Component/Material/UnlitMaterialComponent.h"
+#include "Resource/Core/Material/MaterialFamilies.h"
 
 #include <gtest/gtest.h>
 
@@ -47,9 +45,9 @@ void ensureNamedReflection()
     NamedReflectBase::__ensure_reflection_registered();
     NamedReflectOwner::Plain::__ensure_reflection_registered();
     NamedReflectOwner::Derived::__ensure_reflection_registered();
-    ya::PhongMaterialComponent::AuthoringParams::__ensure_reflection_registered();
-    ya::UnlitMaterialComponent::AuthoringParams::__ensure_reflection_registered();
-    ya::PBRMaterialComponent::AuthoringParams::__ensure_reflection_registered();
+    ya::FPhongFamilyParams::__ensure_reflection_registered();
+    ya::FUnlitFamilyParams::__ensure_reflection_registered();
+    ya::FPBRFamilyParams::__ensure_reflection_registered();
     ya::reflection::DeferredInitializerQueue::instance().executeAll();
 }
 
@@ -97,7 +95,7 @@ TEST(ReflectionNamedType, ExplicitNameRegistersAndSerializes)
     EXPECT_EQ(derivedRestored.baseValue, 3);
 }
 
-TEST(ReflectionNamedType, MaterialAuthoringParamsUseExplicitNames)
+TEST(ReflectionNamedType, MaterialFamilyParamsUseExplicitNames)
 {
     ensureNamedReflection();
 
@@ -107,9 +105,9 @@ TEST(ReflectionNamedType, MaterialAuthoringParamsUseExplicitNames)
         refl::type_index_t type;
     };
     const Row rows[] = {
-        {"PhongMaterialComponent::AuthoringParams", ya::type_index_v<ya::PhongMaterialComponent::AuthoringParams>},
-        {"UnlitMaterialComponent::AuthoringParams", ya::type_index_v<ya::UnlitMaterialComponent::AuthoringParams>},
-        {"PBRMaterialComponent::AuthoringParams", ya::type_index_v<ya::PBRMaterialComponent::AuthoringParams>},
+        {"MaterialFamily::phong", ya::type_index_v<ya::FPhongFamilyParams>},
+        {"MaterialFamily::unlit", ya::type_index_v<ya::FUnlitFamilyParams>},
+        {"MaterialFamily::pbr", ya::type_index_v<ya::FPBRFamilyParams>},
     };
     for (const Row &row : rows) {
         Class *cls = ClassRegistry::instance().getClass(row.name);
@@ -119,5 +117,5 @@ TEST(ReflectionNamedType, MaterialAuthoringParamsUseExplicitNames)
         ASSERT_NE(ops, nullptr) << row.name;
         EXPECT_EQ(ops->type, row.type) << row.name;
     }
-    EXPECT_EQ(ClassRegistry::instance().getClass("AuthoringParams"), nullptr);
+    EXPECT_EQ(ClassRegistry::instance().getClass("MaterialFamily"), nullptr);
 }

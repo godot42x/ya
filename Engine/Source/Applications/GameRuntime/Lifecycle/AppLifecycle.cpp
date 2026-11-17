@@ -35,7 +35,6 @@
 #include "ECS/Systems/JSScriptingSystem.h"
 #include "Core/Scripting/ScriptApiRegistry.h"
 #include "Core/Scripting/ScriptApiAsset.h"
-#include "Render/Adapters/ModelInstantiationSystem.h"
 #include "Render3D/Services/GameplayResourceBinding.h"
 #include "Render3D/EnvironmentLighting/EnvironmentLightingProcessor.h"
 #include "Render3D/Services/EnvironmentLightingResultProvider.h"
@@ -354,13 +353,6 @@ void App::init(AppDesc ci)
     FPSControl::get()->bEnable = ConfigManager::get().getOr<bool>("editor", "runtime.framePacing.enabled", true);
     FPSControl::get()->setFPSLimit(ConfigManager::get().getOr<float>("editor", "runtime.framePacing.fpsLimit", 120.0f));
 
-    auto sys = ya::makeShared<ModelInstantiationSystem>();
-    sys->setSceneProvider([&app]() -> Scene*
-    {
-        return app.getSceneServices().getActiveScene();
-    });
-    sys->init();
-    app._systems.emplace_back(sys, ESystemTickGroup::Engine);
     auto sys3 = ya::makeShared<TransformSystem>();
     sys3->setSceneProvider([&app]() -> Scene*
     {

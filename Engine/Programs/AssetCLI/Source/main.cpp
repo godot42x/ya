@@ -8,6 +8,7 @@
 #include "App/Module/ProjectDescriptor.h"
 #include "Core/Reflection/DeferredInitializer.h"
 #include "Resource/Core/Tooling/AssetOperations.h"
+#include "Resource/Import/AssimpAssetImporter.h"
 #include "Resource/Import/GltfAssetImporter.h"
 
 #include <cxxopts.hpp>
@@ -340,6 +341,7 @@ int main(int argc, char** argv)
     // The CLI is the headless import entry: without this the generic Model
     // importer wins and no subasset products are produced.
     ya::registerGltfAssetImporter();
+    ya::registerAssimpAssetImporter();
 
     ya::AssetOperations operations(std::move(operationOptions));
 

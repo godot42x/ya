@@ -8,7 +8,7 @@ target("ya-ecs-systems")
     add_files("**.cpp")
     add_headerfiles("./include/**.h", { public = true })
     add_headerfiles("**.h")
-    -- Public headers reach Resource types (SkeletonAnimatorComponent holds
+    -- Public headers reach Resource types (the animator components hold
     -- skeleton data); ECS + scene line for the systems.
     add_deps("ya-foundation-core", "ya-ecs-core", "ya-resource-core", "ya-scene-3d", { public = true })
     -- Implementation-only deps: resource runtime for model data, scene data

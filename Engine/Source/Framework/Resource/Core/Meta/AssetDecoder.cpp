@@ -60,6 +60,10 @@ AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::str
                                              bool bPackaged, std::string& error) const
 {
     error.clear();
+    // Keep the loaded manifest alive across decoder(request): request.product
+    // points directly into manifest.products.
+    FDerivedCurrent     current;
+    FDerivedManifest    manifest;
     FAssetDecodeRequest request;
     request.record                = &record;
     request.effectiveSettingsHash = record.meta.settingsHash();
@@ -79,8 +83,6 @@ AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::str
 
     if (!bPackaged) {
         DerivedCache cache;
-        FDerivedCurrent current;
-        FDerivedManifest manifest;
         const AssetId cacheOwner = record.ownerUuid.isNil() ? record.uuid : record.ownerUuid;
         if (!cache.loadManifest(cacheOwner, current, manifest, error)) {
             // Only a source type with no producer may fall through to its

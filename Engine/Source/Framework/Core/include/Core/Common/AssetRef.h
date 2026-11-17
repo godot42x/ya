@@ -19,7 +19,6 @@ namespace ya
 
 // Forward declarations
 struct Texture;
-struct Model;
 struct Mesh;
 
 /// Canonical asset-path form shared by AssetRef and the resource layer
@@ -168,14 +167,9 @@ struct AssetRef : AssetRefBase
             // same as an empty slot: the user asked for something invalid.
             return _hint.empty() ? EAssetResolveState::Empty : EAssetResolveState::Failed;
         }
-        switch (_handle->state) {
-        case EAssetSlotState::Loading:
-            return EAssetResolveState::Loading;
-        case EAssetSlotState::Ready:
-            return EAssetResolveState::Ready;
-        case EAssetSlotState::Failed:
-            return EAssetResolveState::Failed;
-        }
+        // An id with no slot means the resolver never handed one out (none
+        // installed, or replaced since the bind): the ref names something the
+        // current process cannot resolve, and there is no slot state to read.
         return EAssetResolveState::Failed;
     }
 
@@ -211,27 +205,6 @@ struct YA_CORE_API TextureRef : public AssetRef<Texture>
             .extensions   = {".png", ".jpg", ".jpeg", ".tga", ".bmp", ".dds", ".hdr", ".ktx", ".ktx2"},
             .refType      = type_index_v<TextureRef>,
             .resourceType = type_index_v<Texture>,
-        };
-    }
-};
-
-struct YA_CORE_API ModelRef : public AssetRef<Model>
-{
-    YA_REFLECT_BEGIN(ModelRef, AssetRefBase)
-    YA_REFLECT_END()
-    YA_REFLECT_COPIES_AS_VALUE()
-
-    ModelRef() = default;
-    explicit ModelRef(const std::string& path) : AssetRef<Model>(path) { rebind(); }
-
-    [[nodiscard]] AssetTypeDesc assetTypeDesc() const override
-    {
-        return AssetTypeDesc{
-            .name         = "Model",
-            .displayName  = "Select Model",
-            .extensions   = {".obj", ".fbx", ".gltf", ".glb", ".dae"},
-            .refType      = type_index_v<ModelRef>,
-            .resourceType = type_index_v<Model>,
         };
     }
 };

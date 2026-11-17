@@ -22,10 +22,11 @@ struct FAssetImportResult
 class YA_RESOURCE_CORE_API AssetImportService
 {
   public:
-    [[nodiscard]] static FAssetImportResult importAsset(const AssetRecord& record,
-                                                       std::string          sourceSpelling,
-                                                       const DerivedCache&  cache,
-                                                       bool                 force);
+    [[nodiscard]] static FAssetImportResult importAsset(const AssetRecord&    record,
+                                                       std::string            sourceSpelling,
+                                                       const DerivedCache&    cache,
+                                                       bool                   force,
+                                                       const AssetRegistry*   registry = nullptr);
 };
 
 } // namespace ya

@@ -1,6 +1,5 @@
 #include "Resource/AssetManager.h"
 
-#include "Resource/Manager/AssetModelManager.h"
 #include "Resource/Manager/AssetTextureManager.h"
 #include "Resource/Core/Meta/AssetDecoder.h"
 #include "Core/Common/AssetTypeRegistry.h"
@@ -45,7 +44,6 @@ AssetManager* AssetManager::get()
 
 AssetManager::AssetManager()
     : _textureManager(std::make_unique<AssetTextureManager>(*this))
-    , _modelManager(std::make_unique<AssetModelManager>(*this))
 {
 }
 
@@ -88,7 +86,6 @@ void AssetManager::clearCache()
 {
     YA_PROFILE_FUNCTION_LOG();
     _textureManager->clear();
-    _modelManager->clear();
     for (IAssetStore* store : AssetTypeRegistry::get().stores()) {
         store->clear();
     }
@@ -157,15 +154,6 @@ const AssetTextureManager& AssetManager::textureManager() const
     return *_textureManager;
 }
 
-AssetModelManager& AssetManager::modelManager()
-{
-    return *_modelManager;
-}
-
-const AssetModelManager& AssetManager::modelManager() const
-{
-    return *_modelManager;
-}
 
 void AssetManager::dispatchToGameThread(std::function<void()> task)
 {
@@ -196,7 +184,6 @@ size_t AssetManager::collectUnused()
     const uint64_t frame = getCurrentFrameIdx();
     size_t         released = 0;
     released += textureManager().collectUnused(frame);
-    released += modelManager().collectUnused(frame);
     for (IAssetStore* store : AssetTypeRegistry::get().stores()) {
         released += store->collectUnused();
     }
@@ -212,9 +199,8 @@ void AssetManager::unload(const std::string& assetPath)
 {
     const uint64_t frame    = getCurrentFrameIdx();
     const bool     bTexture = textureManager().unload(assetPath, frame);
-    const bool     bModel   = modelManager().unload(assetPath, frame);
     const bool     bDocument = AssetTypeRegistry::get().unloadPath(normalizeAssetPath(assetPath));
-    if (!bTexture && !bModel && !bDocument) {
+    if (!bTexture && !bDocument) {
         YA_CORE_WARN("unload: asset '{}' is not cached", assetPath);
     }
 }
@@ -223,7 +209,6 @@ AssetManager::CacheStats AssetManager::getStats() const
 {
     CacheStats stats;
     textureManager().fillStats(stats);
-    modelManager().fillStats(stats);
 
     return stats;
 }
@@ -250,10 +235,6 @@ void AssetManager::onMetaFileChanged(const std::string& metaPath)
 
     textureManager().reload(assetPath);
     AssetTypeRegistry::get().invalidatePath(normalizeAssetPath(assetPath));
-    if (newMeta.type == "model") {
-        modelManager().evictCachedAsset(assetPath, getCurrentFrameIdx());
-        loadModel(ModelLoadRequest{.filepath = assetPath, .name = {}, .onReady = {}});
-    }
 }
 
 void AssetManager::onAssetFileChanged(const std::string& assetPath)
@@ -265,10 +246,6 @@ void AssetManager::onAssetFileChanged(const std::string& assetPath)
     const AssetMeta& meta = getOrLoadMeta(assetPath);
     textureManager().reload(assetPath);
     AssetTypeRegistry::get().invalidatePath(normalizeAssetPath(assetPath));
-    if (meta.type == "model") {
-        modelManager().evictCachedAsset(assetPath, getCurrentFrameIdx());
-        loadModel(ModelLoadRequest{.filepath = assetPath, .name = {}, .onReady = {}});
-    }
 }
 
 std::shared_ptr<Texture> AssetManager::getTextureByPath(const std::string& filepath) const
@@ -301,7 +278,6 @@ void AssetManager::invalidate(const std::string& filepath)
     const auto normalizedFilepath = normalizeAssetPath(filepath);
     _metaCache.erase(normalizedFilepath);
     textureManager().reload(normalizedFilepath);
-    modelManager().evictCachedAsset(normalizedFilepath, getCurrentFrameIdx());
     AssetTypeRegistry::get().invalidatePath(normalizedFilepath);
 }
 
@@ -310,34 +286,5 @@ void AssetManager::clearTextures()
     textureManager().clear();
 }
 
-namespace
-{
-
-AssetSlotHandle decodeModel(const FAssetDecodeRequest& request)
-{
-    if (request.record == nullptr) {
-        return {};
-    }
-    AssetManager* manager = AssetManager::get();
-    if (manager == nullptr) {
-        return {};
-    }
-    return manager->loadModel(
-        AssetManager::ModelLoadRequest{.filepath = request.payloadPath.string()});
-}
-
-struct ModelDecoderRegistrar
-{
-    ModelDecoderRegistrar()
-    {
-        // Model has no Derived importer before P7; the generic resolver falls
-        // back to the type decoder and this loader owns the transition.
-        AssetDecoderRegistry::get().registerTypeDecoder("Model", &decodeModel);
-    }
-};
-
-ModelDecoderRegistrar g_modelDecoderRegistrar;
-
-} // namespace
 
 } // namespace ya

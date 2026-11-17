@@ -40,6 +40,8 @@ claude-history
 
 
 Saved
+!**/.ya-meta/**/Saved/
+!**/.ya-meta/**/Saved/**
 
 # macOS: repo-local Vulkan SDK + generated env scripts
 Engine/ThirdParty/VulkanSDK/

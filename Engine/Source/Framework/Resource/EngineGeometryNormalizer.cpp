@@ -1,6 +1,6 @@
 #include "Resource/EngineGeometryNormalizer.h"
 
-#include "Resource/Model.h"
+#include "Resource/Mesh.h"
 #include "Resource/Core/Model/ImportedModelData.h"
 
 #include "Core/Log.h"

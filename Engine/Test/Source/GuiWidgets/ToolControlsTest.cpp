@@ -2389,7 +2389,7 @@ TEST(ToolControlsTest, NestedExpanderBodyDoesNotHoverFramedAncestor)
 {
     WidgetTree tree({.width = 400, .height = 300});
     auto       outer = std::make_shared<UIExpander>("Outer");
-    outer->setTitle("PBRMaterialComponent");
+    outer->setTitle("MeshRendererComponent");
     outer->setFramed(true);
     outer->setExpanded(true);
     auto inner = std::make_shared<UIExpander>("Inner");

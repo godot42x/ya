@@ -1,10 +1,9 @@
 #include "GameEditor/UI/Ops/EditorHierarchyOps.h"
 
 #include "ECS/Component.h"
-#include "ECS/Component/ModelComponent.h"
 #include "ECS/Entity.h"
 #include "Hierarchy/Node.h"
-#include "Scene3D/ManagedChildComponent.h"
+#include "Scene3D/CompanionRegistry.h"
 #include "Scene/Core/Scene.h"
 
 #include <gtest/gtest.h>
@@ -33,27 +32,27 @@ uint64_t entityUuidOrFail(const Entity* entity)
 namespace
 {
 
-/// Mark `node`'s entity as a generated model-instance child, the way
-/// ModelInstantiationSystem does for one mesh.
-void markAsInstanceChild(Node* node)
+/// Mark `node`'s entity as a host-generated companion, the way
+/// CompanionManager does for a camera body.
+void markAsCompanion(Node* node)
 {
     ASSERT_NE(node, nullptr);
     Entity* entity = node ? node->getEntity() : nullptr;
     ASSERT_NE(entity, nullptr);
     if (entity) {
-        entity->addComponent<ManagedChildComponent>();
+        entity->addComponent<CompanionInstanceComponent>();
     }
 }
 
 } // namespace
 
-TEST(EditorHierarchyOpsTest, InstanceChildPredicateTracksManagedChildComponent)
+TEST(EditorHierarchyOpsTest, InstanceChildPredicateTracksCompanionMarker)
 {
     Scene scene("Test");
     Node* root  = scene.createNode("Model");
     Node* plain = scene.createNode("Empty", root);
     Node* mesh  = scene.createNode("Mesh_0", root);
-    markAsInstanceChild(mesh);
+    markAsCompanion(mesh);
 
     EXPECT_FALSE(editorIsInstanceChild(root->getEntity()));
     EXPECT_FALSE(editorIsInstanceChild(plain->getEntity()));
@@ -61,12 +60,11 @@ TEST(EditorHierarchyOpsTest, InstanceChildPredicateTracksManagedChildComponent)
     EXPECT_FALSE(editorIsInstanceChild(nullptr));
 }
 
-// Regression: the Inspector's instance notice used to call
-// `getComponent<ModelComponent>()` unconditionally, so selecting any entity
-// without a model -- a camera, a light, an empty -- aborted the editor on the
-// `Entity::getComponent` presence assert. Every non-instance entity must now
-// produce "nothing to say" instead of a crash.
-TEST(EditorHierarchyOpsTest, InstanceNoticeIsEmptyForEntitiesWithoutAModel)
+// Regression: the Inspector's instance notice used to probe one component
+// unconditionally, so selecting any ordinary entity -- a camera, a light, an
+// empty -- aborted the editor on the `Entity::getComponent` presence assert.
+// Every non-companion entity must produce "nothing to say" instead.
+TEST(EditorHierarchyOpsTest, InstanceNoticeIsEmptyForEntitiesWithoutACompanion)
 {
     Scene scene("Test");
     Node* camera = scene.createNode3D("Camera");
@@ -81,27 +79,22 @@ TEST(EditorHierarchyOpsTest, InstanceNoticeIsEmptyForEntitiesWithoutAModel)
     EXPECT_TRUE(editorInstanceNotice(scene, nullptr).empty());
 }
 
-// The notice still explains both instance-shaped selections: the model root and
-// one of its generated mesh children (which reports its root's name).
-TEST(EditorHierarchyOpsTest, InstanceNoticeDescribesModelRootAndItsMeshChild)
+// The notice explains a companion-shaped selection by naming its host: the
+// host is the only entity whose edits survive, so it is where the user must go.
+TEST(EditorHierarchyOpsTest, InstanceNoticeNamesTheHostOfACompanion)
 {
     Scene scene("Test");
-    Node* root = scene.createNode3D("Model");
-    Node* mesh = scene.createNode3D("Model_Mesh_0", root);
-    markAsInstanceChild(mesh);
+    Node* host = scene.createNode3D("Camera");
+    Node* body = scene.createNode3D("Camera_CameraBody", host);
+    markAsCompanion(body);
 
-    ASSERT_TRUE(root->getEntity());
-    ASSERT_TRUE(root->getEntity()->addComponent<ModelComponent>());
+    const std::string hostNotice = editorInstanceNotice(scene, host->getEntity());
+    EXPECT_TRUE(hostNotice.empty());
 
-    const std::string rootNotice = editorInstanceNotice(scene, root->getEntity());
-    EXPECT_FALSE(rootNotice.empty());
-    // Names the model source and how many meshes it generated, not the entity.
-    EXPECT_NE(rootNotice.find("generated mesh(es)"), std::string::npos);
-
-    const std::string meshNotice = editorInstanceNotice(scene, mesh->getEntity());
-    EXPECT_FALSE(meshNotice.empty());
-    // A mesh child reports the root it belongs to, so the user knows where to go.
-    EXPECT_NE(meshNotice.find("Model"), std::string::npos);
+    const std::string bodyNotice = editorInstanceNotice(scene, body->getEntity());
+    EXPECT_FALSE(bodyNotice.empty());
+    EXPECT_NE(bodyNotice.find("Camera"), std::string::npos);
+    EXPECT_EQ(bodyNotice.find("Camera_CameraBody"), std::string::npos);
 }
 
 TEST(EditorHierarchyOpsTest, ResolveInstanceRootWalksPastManagedAncestors)
@@ -110,8 +103,8 @@ TEST(EditorHierarchyOpsTest, ResolveInstanceRootWalksPastManagedAncestors)
     Node* model = scene.createNode("Model");
     Node* meshA = scene.createNode("Mesh_0", model);
     Node* meshB = scene.createNode("Mesh_1", model);
-    markAsInstanceChild(meshA);
-    markAsInstanceChild(meshB);
+    markAsCompanion(meshA);
+    markAsCompanion(meshB);
 
     // The instance root is the first unmanaged ancestor, not the direct parent
     // and not the mesh the ray happened to hit.
@@ -132,8 +125,8 @@ TEST(EditorHierarchyOpsTest, ResolveInstanceRootSkipsNestedManagedLevels)
     Node* model = scene.createNode("Model");
     Node* group = scene.createNode("Group", model);
     Node* leaf  = scene.createNode("Leaf", group);
-    markAsInstanceChild(group);
-    markAsInstanceChild(leaf);
+    markAsCompanion(group);
+    markAsCompanion(leaf);
 
     EXPECT_EQ(editorResolveInstanceRoot(scene, leaf->getEntity()), model->getEntity());
 }
@@ -145,7 +138,7 @@ TEST(EditorHierarchyOpsTest, UnmanagedChildOfInstanceChildResolvesToItself)
     Scene scene("Test");
     Node* model = scene.createNode("Model");
     Node* mesh  = scene.createNode("Mesh_0", model);
-    markAsInstanceChild(mesh);
+    markAsCompanion(mesh);
     Node* attached = scene.createNode("Attached", mesh);
 
     EXPECT_EQ(editorResolveInstanceRoot(scene, attached->getEntity()), attached->getEntity());
@@ -157,7 +150,7 @@ TEST(EditorHierarchyOpsTest, RejectsReorderingInstanceChildren)
     Node* model  = scene.createNode("Model");
     Node* mesh   = scene.createNode("Mesh_0", model);
     Node* sibling = scene.createNode("Sibling", model);
-    markAsInstanceChild(mesh);
+    markAsCompanion(mesh);
 
     const std::string meshId    = editorHierarchyEntityIdKey(entityUuidOrFail(mesh->getEntity()));
     const std::string siblingId = editorHierarchyEntityIdKey(entityUuidOrFail(sibling->getEntity()));
@@ -174,7 +167,7 @@ TEST(EditorHierarchyOpsTest, RejectsParentingIntoInstanceChildren)
     Node* model      = scene.createNode("Model");
     Node* mesh       = scene.createNode("Mesh_0", model);
     Node* standalone = scene.createNode("Standalone");
-    markAsInstanceChild(mesh);
+    markAsCompanion(mesh);
 
     const std::string meshId       = editorHierarchyEntityIdKey(entityUuidOrFail(mesh->getEntity()));
     const std::string standaloneId = editorHierarchyEntityIdKey(entityUuidOrFail(standalone->getEntity()));

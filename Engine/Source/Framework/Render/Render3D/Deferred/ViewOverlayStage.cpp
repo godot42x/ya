@@ -7,8 +7,6 @@
 #include "Core/Math/Math.h"
 #include "RHI/Backend/TextureLibrary.h"
 #include "ECS/Systems/Components/DirectionComponent.h"
-#include "ECS/Component/Material/SimpleMaterialComponent.h"
-#include "ECS/Component/Mesh/StaticMeshComponent.h"
 #include "Scene3D/TransformComponent.h"
 #include "Render3D/Material/SimpleMaterial.h"
 #include "Render3D/Services/GameplayResourceBinding.h"

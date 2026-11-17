@@ -15,9 +15,8 @@
 #include "ECS/Component/2D/BillboardComponent.h"
 #include "Scene2D/Sprite2DComponent.h"
 #include "ECS/Systems/Components/DirectionalLightComponent.h"
-#include "ECS/Component/Mesh/StaticMeshComponent.h"
-#include "ECS/Component/Material/PhongMaterialComponent.h"
-#include "ECS/Component/ModelComponent.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
+#include "Resource/Core/Mesh/BuiltinMeshAssets.h"
 #include "ECS/Systems/Components/PointLightComponent.h"
 #include "ECS/Component/RenderComponent.h"
 #include "Scene3D/TransformComponent.h"
@@ -37,6 +36,33 @@ namespace ya
 {
 namespace
 {
+
+/// Debug geometry is authored the same way the editor preset builds it: a
+/// built-in mesh id plus one in-place Phong slot.
+bool assignBuiltinCube(MeshRendererComponent& renderer)
+{
+    for (std::size_t i = 0; i < kBuiltinMeshAssets.size(); ++i) {
+        if (kBuiltinMeshAssets[i].geometry != EPrimitiveGeometry::Cube) {
+            continue;
+        }
+        renderer.mesh.setAssetId(builtinMeshIds()[i], builtinMeshHint(EPrimitiveGeometry::Cube));
+        return true;
+    }
+    return false;
+}
+
+bool addPhongSlot(MeshRendererComponent& renderer)
+{
+    FMaterialSlot slot;
+    std::string   error;
+    if (!slot.inPlace.setFamily("phong", error)) {
+        YA_CORE_WARN("debug mesh: cannot create default Phong material: {}", error);
+        return false;
+    }
+    renderer.materials.push_back(std::move(slot));
+    return true;
+}
+
 struct DirectionalLightInfo
 {
     glm::vec3                direction = glm::vec3(0.0f, -1.0f, 0.0f);
@@ -333,14 +359,13 @@ Scene* createSprite2DRegressionScene(App& app, float cameraDistance, bool bOcclu
     if (occluderNode) {
         auto* entity    = occluderNode->getEntity();
         auto* transform = entity->getComponent<TransformComponent>();
-        auto* mesh      = entity->addComponent<StaticMeshComponent>();
-        entity->addComponent<PhongMaterialComponent>();
+        auto* renderer  = entity->addComponent<MeshRendererComponent>();
         if (transform) {
             transform->setPosition(glm::vec3(-2.5f, 0.0f, -2.0f));
             transform->setScale(glm::vec3(3.0f));
         }
-        if (mesh) {
-            mesh->setPrimitiveGeometry(bOccluderVisible ? EPrimitiveGeometry::Cube : EPrimitiveGeometry::None);
+        if (renderer && bOccluderVisible && assignBuiltinCube(*renderer)) {
+            addPhongSlot(*renderer);
         }
     }
 
@@ -959,16 +984,6 @@ void AppAutomationControlService::handleGetEntityInfo(App& app, const AppAutomat
         };
     }
 
-    // If has ModelComponent, include model path
-    if (auto* modelComp = scene->_registry.try_get<ModelComponent>(target->getHandle())) {
-        if (modelComp->hasModelSource()) {
-            result["model"] = {
-                {"path", modelComp->_modelRef.getPath()},
-                {"mesh_count", modelComp->getMeshCount()},
-            };
-        }
-    }
-
     // If has RenderComponent, include layer info
     if (auto* renderComp = scene->_registry.try_get<RenderComponent>(target->getHandle())) {
         result["render"] = {
@@ -1184,15 +1199,21 @@ void AppAutomationControlService::handleEntitySetMeshVisible(App& app, const App
         return;
     }
 
-    auto* meshComp = scene->_registry.try_get<StaticMeshComponent>(handle);
-    if (!meshComp) {
-        completeCall(call, makeError(*call, "entity does not have StaticMeshComponent"));
+    auto* renderer = scene->_registry.try_get<MeshRendererComponent>(handle);
+    if (!renderer) {
+        completeCall(call, makeError(*call, "entity does not have MeshRendererComponent"));
         return;
     }
 
+    // Regression scenes toggle a debug cube. Hiding clears the mesh slot;
+    // showing restores the same built-in geometry.
     const bool visible = call->params.value("visible", true);
-    meshComp->_mesh.setPrimitiveGeometry(visible ? EPrimitiveGeometry::Cube : EPrimitiveGeometry::None);
-    meshComp->_mesh.invalidate();
+    if (visible) {
+        assignBuiltinCube(*renderer);
+    }
+    else {
+        renderer->mesh.setAssetId(AssetId{}, {});
+    }
 
     completeCall(call,
                  makeSuccess(*call,

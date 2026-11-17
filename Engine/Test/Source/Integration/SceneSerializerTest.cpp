@@ -8,8 +8,8 @@
 #include <optional>
 #include "Scene2D/Sprite2DComponent.h"
 #include "ECS/Component/3D/SkyboxComponent.h"
-#include "ECS/Component/Material/PBRMaterialComponent.h"
-#include "ECS/Component/Mesh/StaticMeshComponent.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
+#include "Resource/Core/Material/MaterialFamilies.h"
 #include "ECS/Systems/Components/CameraComponent.h"
 #include "ECS/Systems/Components/PointLightComponent.h"
 #include "GameRuntime/Render/SceneCameraQuery.h"
@@ -18,7 +18,7 @@
 #include "GUI/Widgets/Controls/Button.h"
 #include "Render3D/Common/CameraFrustumOverlay.h"
 #include "Scene/Core/SceneWidgetEntry.h"
-#include "Scene3D/ManagedChildComponent.h"
+#include "Scene3D/CompanionRegistry.h"
 #include "Scene3D/TransformComponent.h"
 #include <gtest/gtest.h>
 
@@ -117,7 +117,7 @@ TEST(SceneSerializerTest, SkyboxCubemapPathsRoundtrip)
 // Clang not) and ensures parent-class fields are preserved on all platforms.
 // ============================================================================
 
-TEST(SceneSerializerTest, MaterialComponentParamsRoundTripWithoutBaseBlock)
+TEST(SceneSerializerTest, MeshRendererInPlaceMaterialRoundTrip)
 {
     ensureReflectionReady();
 
@@ -128,17 +128,21 @@ TEST(SceneSerializerTest, MaterialComponentParamsRoundTripWithoutBaseBlock)
     auto* entity = node->getEntity();
     ASSERT_NE(entity, nullptr);
 
-    // Add a PBRMaterialComponent – this should queue a deferred init for
-    // MaterialComponent<PBRMaterial> via __ensure_reflection_registered().
-    auto* pbr = entity->addComponent<PBRMaterialComponent>();
-    ASSERT_NE(pbr, nullptr);
+    // A single-object material is an in-place slot on the renderer, so the
+    // material parameters are part of the component and must round-trip with
+    // it. serializing also queues the deferred reflection init.
+    auto* renderer = entity->addComponent<MeshRendererComponent>();
+    ASSERT_NE(renderer, nullptr);
+    FMaterialSlot slot;
+    std::string   familyError;
+    ASSERT_TRUE(slot.inPlace.setFamily("pbr", familyError)) << familyError;
+    auto* params = slot.inPlace.paramsAs<FPBRFamilyParams>();
+    ASSERT_NE(params, nullptr);
+    params->albedo    = {0.2f, 0.4f, 0.6f};
+    params->metallic  = 0.7f;
+    params->roughness = 0.3f;
+    renderer->materials.push_back(std::move(slot));
 
-    pbr->_params.albedo    = {0.2f, 0.4f, 0.6f};
-    pbr->_params.metallic  = 0.7f;
-    pbr->_params.roughness = 0.3f;
-
-    // Serialize – SceneSerializer::serialize() calls executeAll() which
-    // flushes the deferred registration for MaterialComponent<PBRMaterial>.
     SceneSerializer serializer(&scene);
     const nlohmann::json json = serializer.serialize();
 
@@ -146,14 +150,15 @@ TEST(SceneSerializerTest, MaterialComponentParamsRoundTripWithoutBaseBlock)
     ASSERT_EQ(json["entities"].size(), 1);
     const auto& entityJson = json["entities"][0];
     ASSERT_TRUE(entityJson.contains("components"));
-    ASSERT_TRUE(entityJson["components"].contains("PBRMaterialComponent"));
+    ASSERT_TRUE(entityJson["components"].contains("MeshRendererComponent"));
 
-    const auto& compJson = entityJson["components"]["PBRMaterialComponent"];
+    const auto& compJson = entityJson["components"]["MeshRendererComponent"];
 
-    // MaterialComponent no longer owns a path: a material is either an inline
-    // slot or a reusable document on MeshRendererComponent. The base class has
-    // no fields left, so no __base__ block is emitted.
+    // The material is a slot on the component, not a component of its own, so
+    // there is no separate material block and no __base__ block.
     EXPECT_FALSE(compJson.contains("__base__"));
+    ASSERT_TRUE(compJson.contains("materials"));
+    ASSERT_EQ(compJson["materials"].size(), 1u);
 
     // -----------------------------------------------------------------------
     // Round-trip: deserialize and verify params survive
@@ -164,14 +169,18 @@ TEST(SceneSerializerTest, MaterialComponentParamsRoundTripWithoutBaseBlock)
 
     Entity* loadedEntity = loadedScene.getEntityByName("MaterialEntity");
     ASSERT_NE(loadedEntity, nullptr);
-    ASSERT_TRUE(loadedEntity->hasComponent<PBRMaterialComponent>());
+    ASSERT_TRUE(loadedEntity->hasComponent<MeshRendererComponent>());
 
-    auto* loadedPbr = loadedEntity->getComponent<PBRMaterialComponent>();
-    ASSERT_NE(loadedPbr, nullptr);
+    auto* loadedRenderer = loadedEntity->getComponent<MeshRendererComponent>();
+    ASSERT_NE(loadedRenderer, nullptr);
+    ASSERT_EQ(loadedRenderer->materials.size(), 1u);
+    EXPECT_EQ(loadedRenderer->materials.front().inPlace.family, "pbr");
+    const auto* loadedParams = loadedRenderer->materials.front().inPlace.paramsAs<FPBRFamilyParams>();
+    ASSERT_NE(loadedParams, nullptr);
 
-    EXPECT_EQ(loadedPbr->_params.albedo, pbr->_params.albedo);
-    EXPECT_EQ(loadedPbr->_params.metallic, pbr->_params.metallic);
-    EXPECT_EQ(loadedPbr->_params.roughness, pbr->_params.roughness);
+    EXPECT_EQ(loadedParams->albedo, params->albedo);
+    EXPECT_EQ(loadedParams->metallic, params->metallic);
+    EXPECT_EQ(loadedParams->roughness, params->roughness);
 }
 
 // ============================================================================
@@ -433,7 +442,7 @@ TEST(SceneSerializerTest, GeneratedCompanionIsNotSerialized)
 
     Entity* camera = cameraNode->getEntity();
     ASSERT_NE(camera, nullptr);
-    ASSERT_NE(camera->addComponent<StaticMeshComponent>(), nullptr);
+    ASSERT_NE(camera->addComponent<MeshRendererComponent>(), nullptr);
 
     // Exactly what CompanionManager builds: a child node plus the generated
     // marker carrying its host. No component field is consulted to decide this.
@@ -441,7 +450,7 @@ TEST(SceneSerializerTest, GeneratedCompanionIsNotSerialized)
     ASSERT_NE(bodyNode, nullptr);
     Entity* body = bodyNode->getEntity();
     ASSERT_NE(body, nullptr);
-    auto* marker = body->addComponent<ManagedChildComponent>();
+    auto* marker = body->addComponent<CompanionInstanceComponent>();
     ASSERT_NE(marker, nullptr);
     marker->host = camera->getHandle();
 
@@ -459,7 +468,7 @@ TEST(SceneSerializerTest, GeneratedCompanionIsNotSerialized)
     // The companion is not a row, and the empty children array is omitted:
     // deserialize treats a missing key the same as [].
     EXPECT_FALSE(roots[0].contains("children"));
-    EXPECT_TRUE(saved["entities"][0]["components"].contains("StaticMeshComponent"));
+    EXPECT_TRUE(saved["entities"][0]["components"].contains("MeshRendererComponent"));
 }
 
 TEST(SceneSerializerTest, LoadedCameraViewAndWireframeUseItsAuthoredPose)

@@ -47,7 +47,7 @@ void registerAssetScriptApis(ScriptApiRegistry& registry)
 
     registry.registerFunction(
         "asset.get_info",
-        "Inspects an asset path: {path, type, textureLoaded, modelLoaded, meta}.",
+        "Inspects an asset path: {path, type, textureLoaded, meta}.",
         Json{{"path", {{"type", "string"}}}},
         [](const Json& args) -> Json {
             AssetManager&     manager = requireAssetManager();
@@ -57,20 +57,18 @@ void registerAssetScriptApis(ScriptApiRegistry& registry)
                 {"path", path},
                 {"type", meta.type},
                 {"textureLoaded", manager.isTextureLoaded(path)},
-                {"modelLoaded", manager.isModelLoaded(path)},
                 {"meta", meta.toJson()},
             };
         });
 
     registry.registerFunction(
         "asset.stats",
-        "Returns asset cache statistics: {textureCount, modelCount, textureMemoryEstimate}.",
+        "Returns asset cache statistics: {textureCount, textureMemoryEstimate}.",
         Json::object(),
         [](const Json&) -> Json {
             const AssetManager::CacheStats stats = requireAssetManager().getStats();
             return Json{
                 {"textureCount", stats.textureCount},
-                {"modelCount", stats.modelCount},
                 {"textureMemoryEstimate", stats.textureMemoryEstimate},
             };
         });

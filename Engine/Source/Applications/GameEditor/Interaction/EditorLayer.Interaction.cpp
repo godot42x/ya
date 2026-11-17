@@ -6,8 +6,8 @@
 #include "Core/Os/Os.h"
 #include "ECS/System/RayCastMousePickingSystem.h"
 #include "ECS/Systems/TransformSystem.h"
-#include "ECS/Component/Mesh/SkinnedMeshComponent.h"
-#include "ECS/Component/Mesh/StaticMeshComponent.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
+#include "ECS/Component/Mesh/SkinnedMeshRendererComponent.h"
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/CommandBuffer.h"
 #include "RHI/Core/RenderTexture.h"
@@ -346,12 +346,12 @@ void EditorLayer::focusCameraOnSelection()
                 mergedBounds.merge(bounds.transformed(worldMatrix));
                 bHasBounds = true;
             };
-            if (const auto* mesh = registry.try_get<StaticMeshComponent>(handle)) {
+            if (const auto* mesh = registry.try_get<MeshRendererComponent>(handle)) {
                 if (auto* m = mesh->getMesh()) {
                     addBounds(m->boundingBox);
                 }
             }
-            if (const auto* mesh = registry.try_get<SkinnedMeshComponent>(handle)) {
+            if (const auto* mesh = registry.try_get<SkinnedMeshRendererComponent>(handle)) {
                 if (auto* m = mesh->getMesh()) {
                     addBounds(m->boundingBox);
                 }

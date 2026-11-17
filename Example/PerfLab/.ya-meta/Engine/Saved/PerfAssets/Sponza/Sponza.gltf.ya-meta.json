@@ -1,0 +1,9 @@
+{
+  "type": "gltf",
+  "version": 1,
+  "uuid": "3f2a9c10-5b7e-4a61-9c3d-0f4b2d8e6a71",
+  "settings": {},
+  "subassets": {
+    "Prefab": "8d41c7b2-6e35-4f90-a2c8-1b7d5e93c4a6"
+  }
+}

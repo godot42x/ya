@@ -9,7 +9,6 @@
 #include "Render/Adapters/Companion/CompanionManager.h"
 
 #include "ECS/Component.h"
-#include "ECS/Component/ModelComponent.h"
 #include "ECS/Entity.h"
 #include "ECS/ECSRegistry.h"
 #include "GUI/Binding/UndoStack.h"

@@ -7,8 +7,13 @@
 #include "Resource/Core/Meta/AssetRegistry.h"
 #include "Scene/Serialization/PrefabDocument.h"
 #include "Resource/Core/Tooling/AssetOperations.h"
+#include "Resource/Core/Meta/AssetDependencyScan.h"
+#include "Resource/Core/Meta/AssetIndex.h"
 #include "Resource/Core/Meta/DerivedCache.h"
 #include "Resource/Import/GltfAssetImporter.h"
+#include "Core/System/VirtualFileSystem.h"
+
+#include <algorithm>
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -475,6 +480,57 @@ TEST(GltfAssetImportTest, RelinkAndExtractUpdateSidecar)
     const AssetMeta afterExtract = AssetMeta::loadFromFile(workspace->sidecar.string());
     ASSERT_TRUE(afterExtract.remap.contains("Material/Skin"));
     EXPECT_FALSE(afterExtract.remap.at("Material/Skin").uuid.isNil());
+}
+
+// Packing contract 6.5: a material the prefab never references is still its own
+// product, but it must not enter the AssetIndex closure of the prefab. Otherwise
+// every imported model would ship unused materials.
+TEST(GltfAssetImportTest, UnreferencedMaterialStaysOutOfPrefabClosure)
+{
+    registerGltfAssetImporter();
+    auto workspace = makeWorkspace("Static.gltf", "-closure");
+    {
+        std::ifstream input(workspace->source);
+        nlohmann::json document;
+        input >> document;
+        document["materials"].push_back({{"name", "Extra"}});
+        std::ofstream(workspace->source) << document.dump(2) << '\n';
+    }
+    ASSERT_TRUE(importOnce(*workspace).error.empty());
+
+    const AssetMeta meta = AssetMeta::loadFromFile(workspace->sidecar.string());
+    ASSERT_TRUE(meta.subassets.contains("Prefab"));
+    ASSERT_TRUE(meta.subassets.contains("Material/Skin"));
+    ASSERT_TRUE(meta.subassets.contains("Material/Extra"));
+
+    // The Derived cache lives outside the content root so it is not itself
+    // scanned as a set of native documents.
+    const fs::path derivedOutside =
+        workspace->root.parent_path() / (workspace->root.filename().string() + "-derived");
+    std::error_code ec;
+    fs::remove_all(derivedOutside, ec);
+    fs::rename(workspace->derived, derivedOutside);
+
+    VirtualFileSystem vfs;
+    ya::mountProjectMounts(vfs, workspace->root.string(), workspace->root.string(), {});
+
+    AssetRegistry registry;
+    registry.setMountTable(&vfs);
+    ASSERT_TRUE(registry.scanRoots({workspace->root.string()}));
+
+    AssetIndex index;
+    DerivedCache derivedCache(derivedOutside);
+    ya::scanRegisteredAssetDependencies(registry, index, {}, &derivedCache);
+
+    const std::vector<AssetNodeKey> closure =
+        index.closureOf({AssetNodeKey::ofAsset(meta.subassets.at("Prefab"))});
+    const auto inClosure = [&](const AssetId& id) {
+        return std::find(closure.begin(), closure.end(), AssetNodeKey::ofAsset(id)) != closure.end();
+    };
+    EXPECT_TRUE(inClosure(meta.subassets.at("Material/Skin")));
+    EXPECT_FALSE(inClosure(meta.subassets.at("Material/Extra")));
+
+    fs::remove_all(derivedOutside, ec);
 }
 
 } // namespace

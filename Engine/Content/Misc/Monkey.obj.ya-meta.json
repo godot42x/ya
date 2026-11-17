@@ -1,6 +1,16 @@
 {
-  "type": "Model",
-  "version": 1,
+  "settings": {
+    "materialFamily": "phong",
+    "flipTextureV": false
+  },
+  "subassets": {
+    "Material/DefaultMaterial": "a01b3f5e-cbad-4fab-ac46-c33fe76ac2d1",
+    "Material/Material.001": "ccb6fe20-207e-48ff-b83c-b6b74909cead",
+    "Material/Material.002": "4e60d7a5-501b-4c3a-ae44-ba46e8c01415",
+    "Mesh/Suzanne": "99fd801d-01e7-4956-9d28-552cddbfb974",
+    "Prefab": "7a3d22cb-43fa-494b-aa4f-41e9b380099e"
+  },
+  "type": "model",
   "uuid": "6daf5705-672b-4116-bbff-c80f171fbd4b",
-  "settings": {}
+  "version": 1
 }

@@ -1,12 +1,15 @@
--- Resource loader: asset importers (Assimp / TinyGLTF / stb) producing the
--- imported-data contracts from ya-resource-core. No RHI/GUI/Host reach.
+-- Resource loader: the TinyGLTF decode support that turns a glb product back
+-- into engine data, on the imported-data contracts from ya-resource-core. No
+-- RHI/GUI/Host reach. Model authoring importers (glTF/Assimp) live in
+-- ya-resource-import, which only tools and the editor link.
 target("ya-resource-loader")
     set_kind(ya_target_kind())
     ya_std_module("YA_RESOURCE_LOADER_API")
     add_includedirs("./include", { public = true })
-    add_files("**.cpp|Model/TinyGLTF.cpp")
+    -- The glb decoder is the only translation unit left here; the single-header
+    -- implementation stays out of the unity build.
     add_files("Model/TinyGLTF.cpp", { unity_ignored = true })
     add_headerfiles("./include/**.h", { public = true })
     add_headerfiles("**.h")
     add_deps("ya-foundation-core", "ya-resource-core", { public = true })
-    add_packages("assimp", "tinygltf", "stb")
+    add_packages("tinygltf", "stb")

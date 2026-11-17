@@ -1,10 +1,10 @@
 #include "ECS/Component.h"
 #include "ECS/Component/3D/SkyboxComponent.h"
-#include "ECS/Component/Mesh/StaticMeshComponent.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "ECS/Entity.h"
 #include "ECS/Systems/Components/CameraComponent.h"
 #include "Hierarchy/Node.h"
-#include "Scene3D/ManagedChildComponent.h"
+#include "Scene3D/CompanionRegistry.h"
 #include "Scene/Core/Scene.h"
 
 #include <gtest/gtest.h>
@@ -26,11 +26,13 @@ entt::entity handleOf(Node* node)
     return entity ? entity->getHandle() : entt::null;
 }
 
-void markAsInstanceChild(Node* node)
+/// Marks a node as host-generated, which is what the serializer keys on to
+/// keep generated companions out of scene files.
+void markAsCompanion(Node* node)
 {
     Entity* entity = node ? node->getEntity() : nullptr;
     ASSERT_NE(entity, nullptr);
-    entity->addComponent<ManagedChildComponent>();
+    entity->addComponent<CompanionInstanceComponent>();
 }
 
 } // namespace
@@ -63,16 +65,16 @@ TEST(SceneNodeLifecycleTest, DestroyingAnEntityTakesItsWholeSubtree)
     EXPECT_EQ(scene.getNodeByEntity(grandHandle), nullptr);
 }
 
-TEST(SceneNodeLifecycleTest, DestroyingAModelRootRemovesEveryGeneratedMesh)
+TEST(SceneNodeLifecycleTest, DestroyingAHostNodeRemovesEveryGeneratedNode)
 {
     Scene scene("Test");
     Node* model  = scene.createNode("Suzanne");
     Node* mesh0  = scene.createNode("Suzanne_Mesh_0", model);
     Node* mesh1  = scene.createNode("Suzanne_Mesh_1", model);
     Node* nested = scene.createNode("Suzanne_Mesh_1_Sub", mesh1);
-    markAsInstanceChild(mesh0);
-    markAsInstanceChild(mesh1);
-    markAsInstanceChild(nested);
+    markAsCompanion(mesh0);
+    markAsCompanion(mesh1);
+    markAsCompanion(nested);
 
     Node* keep = scene.createNode("KeepMe");
 
@@ -95,17 +97,17 @@ TEST(SceneNodeLifecycleTest, DestroyingAModelRootRemovesEveryGeneratedMesh)
     EXPECT_NE(scene.getNodeByEntity(keepHandle), nullptr);
 }
 
-TEST(SceneNodeLifecycleTest, DestroyingOneGeneratedMeshLeavesTheRestOfTheInstanceIntact)
+TEST(SceneNodeLifecycleTest, DestroyingOneGeneratedNodeLeavesTheRestOfTheHostIntact)
 {
-    // Regression for the deleted ModelComponent::_childNodes ledger: destroying a
-    // single generated mesh (what Delete used to do in the Hierarchy) left the
-    // component holding a freed Node*, and the next rebuild walked it.
+    // Regression for the deleted model-instantiation child ledger: destroying a
+    // single generated node (what Delete used to do in the Hierarchy) left the
+    // host holding a freed Node*, and the next rebuild walked it.
     Scene scene("Test");
     Node* model = scene.createNode("Model");
     Node* mesh0 = scene.createNode("Mesh_0", model);
     Node* mesh1 = scene.createNode("Mesh_1", model);
-    markAsInstanceChild(mesh0);
-    markAsInstanceChild(mesh1);
+    markAsCompanion(mesh0);
+    markAsCompanion(mesh1);
 
     const entt::entity modelHandle = handleOf(model);
     const entt::entity mesh0Handle = handleOf(mesh0);
@@ -141,7 +143,7 @@ TEST(SceneNodeLifecycleTest, CreatingAComponentOnAnEntityAssignsThatEntityAsItsO
     ASSERT_NE(entity->addComponent<CameraComponent>(), nullptr);
     EXPECT_EQ(entity->getComponent<CameraComponent>()->getOwner(), entity);
 
-    auto* mesh = static_cast<StaticMeshComponent*>(entity->addComponentByName("StaticMeshComponent"));
+    auto* mesh = static_cast<MeshRendererComponent*>(entity->addComponentByName("MeshRendererComponent"));
     ASSERT_NE(mesh, nullptr);
     EXPECT_EQ(mesh->getOwner(), entity);
 
@@ -151,7 +153,7 @@ TEST(SceneNodeLifecycleTest, CreatingAComponentOnAnEntityAssignsThatEntityAsItsO
 
     // "Get or create" answers for this entity even when the component was
     // already there.
-    EXPECT_EQ(entity->addComponentByName("StaticMeshComponent"), mesh);
+    EXPECT_EQ(entity->addComponentByName("MeshRendererComponent"), mesh);
     EXPECT_EQ(mesh->getOwner(), entity);
 }
 

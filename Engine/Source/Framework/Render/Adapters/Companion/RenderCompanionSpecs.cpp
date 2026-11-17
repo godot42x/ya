@@ -1,15 +1,16 @@
 #include "Render/Adapters/Companion/RenderCompanionSpecs.h"
 
+#include "Core/Common/AssetId.h"
 #include "Core/Log.h"
 #include "ECS/Component/2D/BillboardComponent.h"
-#include "ECS/Component/Material/PhongMaterialComponent.h"
-#include "ECS/Component/Mesh/StaticMeshComponent.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "ECS/Entity.h"
 #include "ECS/Systems/Components/DirectionalLightComponent.h"
 #include "ECS/Systems/Components/PointLightComponent.h"
 #include "ECS/Systems/TransformSystem.h"
 #include "Hierarchy/Node.h"
 #include "Render/Adapters/Companion/CompanionManager.h"
+#include "Resource/Core/Material/MaterialFamilies.h"
 #include "Scene/Core/Scene.h"
 #include "Scene3D/TransformComponent.h"
 
@@ -25,6 +26,11 @@ namespace
 
 constexpr const char* kCameraBodySuffix = "_CameraBody";
 constexpr const char* kLightIconSuffix  = "_LightIcon";
+
+/// Imported engine-content mesh subasset of Editor/Gizmos/camera_body.obj.
+/// The sidecar owns this identity (Mesh/camera_body); the readable spelling
+/// recorded by the importer is what a save writes back.
+constexpr const char* kCameraBodyMeshUuid = "812ea312-6f3a-4ce2-84ea-e689544633b3";
 
 /// Companion nodes are children of the host node, so the host transform (and
 /// every later move or rotation) applies through the node hierarchy without
@@ -158,18 +164,35 @@ CompanionSpec makeCameraCompanionSpec(const CameraCompanionPolicy& policy)
             return nullptr;
         }
 
-        if (auto* mesh = companion->addComponent<StaticMeshComponent>()) {
-            mesh->_mesh.setModelPath(policy.meshPath, policy.meshIndex);
-            mesh->invalidate();
+        AssetId     meshId;
+        std::string parseError;
+        if (!AssetId::parse(kCameraBodyMeshUuid, meshId, parseError)) {
+            YA_CORE_ERROR("Camera companion: invalid camera_body mesh id: {}", parseError);
+            return nullptr;
         }
+
         // Shaded, not tinted flat: the body has to read as a solid with
-        // surfaces, so it takes the scene's lighting like any other mesh.
-        if (auto* phong = companion->addComponent<PhongMaterialComponent>()) {
-            phong->_params.ambient   = policy.ambient;
-            phong->_params.diffuse   = policy.diffuse;
-            phong->_params.specular  = policy.specular;
-            phong->_params.shininess = policy.shininess;
-            phong->invalidate();
+        // surfaces, so it takes the scene's lighting like any other mesh. The
+        // look rides on one in-place phong slot rather than a material asset
+        // that only this gizmo would ever reference.
+        if (auto* renderer = companion->addComponent<MeshRendererComponent>()) {
+            renderer->mesh.setAssetId(
+                meshId, engineContentSpelling("Editor/Gizmos/camera_body.obj") + "#Mesh/camera_body");
+
+            FMaterialSlot slot;
+            std::string   materialError;
+            if (slot.inPlace.setFamily("phong", materialError)) {
+                if (auto* params = slot.inPlace.paramsAs<FPhongFamilyParams>()) {
+                    params->ambient   = policy.ambient;
+                    params->diffuse   = policy.diffuse;
+                    params->specular  = policy.specular;
+                    params->shininess = policy.shininess;
+                }
+                renderer->materials.push_back(std::move(slot));
+            }
+            else {
+                YA_CORE_WARN("Camera companion: cannot create the body material: {}", materialError);
+            }
         }
         if (auto* transform = companion->getComponent<TransformComponent>()) {
             transform->setScale(glm::vec3(policy.scale));

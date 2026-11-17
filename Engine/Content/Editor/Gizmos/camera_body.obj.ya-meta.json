@@ -1,0 +1,14 @@
+{
+  "settings": {
+    "flipTextureV": false,
+    "materialFamily": "phong"
+  },
+  "subassets": {
+    "Material/DefaultMaterial": "8b5cd8f9-cda4-4161-b537-bc10a60dfb63",
+    "Mesh/camera_body": "812ea312-6f3a-4ce2-84ea-e689544633b3",
+    "Prefab": "a815f5ce-9a1c-4ba1-90b0-f5895db2dec3"
+  },
+  "type": "model",
+  "uuid": "4fa06e6c-0396-4964-961f-cae392df2dfb",
+  "version": 1
+}

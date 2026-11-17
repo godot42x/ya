@@ -11,7 +11,7 @@
 #include "Scene/Serialization/SceneSerializer.h"
 #include "Scene2D/Sprite2DComponent.h"
 #include "Scene2D/TilemapComponent.h"
-#include "Scene3D/ManagedChildComponent.h"
+#include "Scene3D/CompanionRegistry.h"
 #include "Scene3D/TransformComponent.h"
 
 #include <gtest/gtest.h>
@@ -594,7 +594,7 @@ TEST(SceneSerializerDefaultsTest, EmptyContainersMatchMissingKeys)
     ASSERT_NE(camera, nullptr);
     Node* body = scene.createNode3D("CameraBody", camera);
     ASSERT_NE(body, nullptr);
-    ASSERT_NE(body->getEntity()->addComponent<ManagedChildComponent>(), nullptr);
+    ASSERT_NE(body->getEntity()->addComponent<CompanionInstanceComponent>(), nullptr);
 
     Node* chest = scene.createNode3D("Chest", scene.getRootNode());
     ASSERT_NE(chest, nullptr);

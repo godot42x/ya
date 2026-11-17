@@ -16,7 +16,8 @@ namespace ya
  * @brief PhongMaterial - Phong-based lit material for rendering
  *
  * Design:
- * - Component (PhongMaterialComponent) holds serializable data (params + texture slots)
+ * - The material slot on MeshRendererComponent holds the serializable data
+ *   (family parameters + texture slots)
  * - Material (PhongMaterial) manages runtime rendering state (texture views)
  * - Data sync happens automatically during resolve()
  *

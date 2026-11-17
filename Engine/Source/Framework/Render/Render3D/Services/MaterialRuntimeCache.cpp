@@ -12,6 +12,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -24,19 +25,79 @@ namespace ya
 namespace
 {
 
+struct FSharedMaterialEntry
+{
+    Material*   material = nullptr;
+    std::string key;
+};
+
 /// One entry per material asset UUID. Every entity referencing the same
 /// document shares this Material* (and therefore its materialIndex), while a
-/// document edit updates that instance in place instead of replacing it.
-std::unordered_map<std::string, Material*>& sharedAssetMaterials()
+/// document edit or async texture completion updates that instance once in place.
+std::unordered_map<std::string, FSharedMaterialEntry>& sharedAssetMaterials()
 {
-    static std::unordered_map<std::string, Material*> materials;
+    static std::unordered_map<std::string, FSharedMaterialEntry> materials;
     return materials;
+}
+
+/// Appends the live resolve state of every reflected AssetRefBase inside obj
+/// so async texture completion invalidates the material key and triggers a
+/// single descriptor rebind when ready.
+void appendReflectedAssetRefStates(const void* obj, type_index_t typeIndex, std::string& outKey)
+{
+    if (obj == nullptr) {
+        return;
+    }
+    ClassRegistry& registry = ClassRegistry::instance();
+    if (registry.isDerivedFrom(typeIndex, type_index_v<AssetRefBase>)) {
+        const auto& ref = *static_cast<const AssetRefBase*>(obj);
+        outKey += '#';
+        outKey += std::to_string(static_cast<int>(ref.getResolveState()));
+        return;
+    }
+    const Class* cls = registry.getClass(typeIndex);
+    if (cls == nullptr) {
+        return;
+    }
+    for (const auto parentTypeId : cls->parents) {
+        const void* parentObj = cls->getParentPointer(const_cast<void*>(obj), parentTypeId);
+        if (parentObj != nullptr) {
+            appendReflectedAssetRefStates(parentObj, parentTypeId, outKey);
+        }
+    }
+    cls->visitOwnProperties([&](const std::string&, const Property& prop) {
+        const void* fieldPtr = prop.getAddress(obj);
+        if (fieldPtr != nullptr) {
+            appendReflectedAssetRefStates(fieldPtr, prop.typeIndex, outKey);
+        }
+    });
 }
 
 struct FMaterialResolveContext
 {
     AssetHandle<FMaterialDocument> parent;
 };
+
+/// Terrain owns exactly one material slot and no component-side runtime state
+/// (ya-ecs-systems cannot depend on ya-render-3d), so its private Material* is
+/// held here, keyed by scene + entity and released when the component or scene
+/// goes away.
+struct FTerrainStateKey
+{
+    Scene*   scene  = nullptr;
+    uint32_t entity = 0;
+    bool     operator<(const FTerrainStateKey& other) const
+    {
+        if (scene != other.scene) return scene < other.scene;
+        return entity < other.entity;
+    }
+};
+
+std::map<FTerrainStateKey, FMaterialSlotRuntimeState>& terrainStates()
+{
+    static std::map<FTerrainStateKey, FMaterialSlotRuntimeState> states;
+    return states;
+}
 
 const FMaterialDocument* resolveParent(FMaterialResolveContext& context, const AssetId& id)
 {
@@ -102,6 +163,7 @@ bool composeOnly(const FMaterialSlot& slot, FMaterialResolveContext& context,
     }
     family = material->family;
     key += ReflectionSerializer::serializeByRuntimeReflection(effective.get(), effective.paramsType).dump();
+    appendReflectedAssetRefStates(effective.get(), effective.paramsType, key);
     return true;
 }
 
@@ -140,11 +202,24 @@ void MaterialRuntimeCache::retirePrivate(Material* material)
 void MaterialRuntimeCache::clearShared()
 {
     auto& materials = sharedAssetMaterials();
-    for (auto& [key, material] : materials) {
+    for (auto& [key, entry] : materials) {
         (void)key;
-        destroyMaterialNow(material);
+        destroyMaterialNow(entry.material);
     }
     materials.clear();
+
+    for (auto& [key, state] : terrainStates()) {
+        (void)key;
+        for (std::size_t index = 0; index < state._runtimeMaterials.size(); ++index) {
+            const bool bShared =
+                index < state._runtimeMaterialShared.size() && state._runtimeMaterialShared[index];
+            if (!bShared) {
+                destroyMaterialNow(state._runtimeMaterials[index]);
+            }
+        }
+        state.clearRuntimeMaterials();
+    }
+    terrainStates().clear();
 }
 
 static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMaterialSlot>& slots,
@@ -229,23 +304,22 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
         if (slot.hasAsset()) {
             auto& sharedMap = sharedAssetMaterials();
             const std::string assetKey = "asset:" + slot.asset.getAssetId().toString();
-            const bool sameSlotKey = index < state._runtimeMaterialKeys.size() &&
-                                     state._runtimeMaterialKeys[index] == key;
             const auto it = sharedMap.find(assetKey);
-            if (it != sharedMap.end() && sameSlotKey) {
-                material = it->second;
+            if (it != sharedMap.end() && it->second.key == key) {
+                material = it->second.material;
             }
-            else if (it != sharedMap.end() && updateExisting(family, effective, it->second)) {
-                material = it->second;
+            else if (it != sharedMap.end() && updateExisting(family, effective, it->second.material)) {
+                it->second.key = key;
+                material       = it->second.material;
             }
             else {
                 const std::string label = "SharedMaterial#" + slot.asset.getAssetId().toString();
                 material = encode(family, effective, label, error);
                 if (material != nullptr) {
                     if (it != sharedMap.end()) {
-                        MaterialRuntimeCache::retirePrivate(it->second);
+                        MaterialRuntimeCache::retirePrivate(it->second.material);
                     }
-                    sharedMap[assetKey] = material;
+                    sharedMap[assetKey] = FSharedMaterialEntry{.material = material, .key = key};
                 }
                 else {
                     complete = false;
@@ -308,6 +382,49 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
     state._runtimeMaterials           = std::move(materials);
     state._runtimeMaterialShared      = std::move(shared);
     return complete;
+}
+
+Material* MaterialRuntimeCache::bindTerrain(Scene& scene, entt::entity entity, const FMaterialSlot& slot,
+                                            std::string& outFamily)
+{
+    FMaterialSlotRuntimeState& state = terrainStates()[FTerrainStateKey{&scene, static_cast<uint32_t>(entity)}];
+    const std::vector<FMaterialSlot> slots{slot};
+    bindSlots(state, slots, "Terrain");
+    outFamily = state._runtimeMaterialFamilies.empty() ? std::string{} : state._runtimeMaterialFamilies.front();
+    return state._runtimeMaterials.empty() ? nullptr : state._runtimeMaterials.front();
+}
+
+void MaterialRuntimeCache::releaseTerrain(Scene& scene, entt::entity entity)
+{
+    auto& states = terrainStates();
+    const auto it = states.find(FTerrainStateKey{&scene, static_cast<uint32_t>(entity)});
+    if (it == states.end()) {
+        return;
+    }
+    FMaterialSlotRuntimeState& state = it->second;
+    for (std::size_t index = 0; index < state._runtimeMaterials.size(); ++index) {
+        const bool bShared = index < state._runtimeMaterialShared.size() && state._runtimeMaterialShared[index];
+        retireIfPrivate(state._runtimeMaterials[index], bShared);
+    }
+    states.erase(it);
+}
+
+void MaterialRuntimeCache::releaseSceneTerrains(Scene& scene)
+{
+    auto& states = terrainStates();
+    for (auto it = states.begin(); it != states.end();) {
+        if (it->first.scene != &scene) {
+            ++it;
+            continue;
+        }
+        FMaterialSlotRuntimeState& state = it->second;
+        for (std::size_t index = 0; index < state._runtimeMaterials.size(); ++index) {
+            const bool bShared =
+                index < state._runtimeMaterialShared.size() && state._runtimeMaterialShared[index];
+            retireIfPrivate(state._runtimeMaterials[index], bShared);
+        }
+        it = states.erase(it);
+    }
 }
 
 } // namespace ya

@@ -695,13 +695,7 @@ bool AssetRegistry::ensureSidecarFor(const std::string& sourcePath, std::string&
     std::string type = desc->name;
     std::transform(type.begin(), type.end(), type.begin(),
                    [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-    // ModelRef lists several formats, but only glTF has an importer today.
-    // A distinct sidecar type keeps .obj/.fbx for the P7 Assimp importer instead
-    // of failing them through the glTF parser.
-    const std::string extension = std::filesystem::path(key).extension().string();
-    if (extension == ".gltf" || extension == ".glb") {
-        type = "gltf";
-    }
+
 
     AssetMeta meta;
     meta.type = std::move(type);

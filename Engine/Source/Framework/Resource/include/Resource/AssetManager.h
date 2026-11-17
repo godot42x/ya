@@ -10,15 +10,9 @@
 #include "Core/ResourceRegistry.h"
 
 
-namespace Assimp
-{
-struct Importer;
-}
-
 namespace ya
 {
 
-class AssetModelManager;
 class AssetTextureManager;
 struct IRender;
 
@@ -42,12 +36,10 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
     using TextureMemoryBlock            = AssetTextureMemoryBlock;
     using TextureBatchMemory            = AssetTextureBatchMemory;
     using TextureReadyCallback          = AssetTextureReadyCallback;
-    using ModelReadyCallback            = AssetModelReadyCallback;
     using TextureBatchReadyCallback     = AssetTextureBatchReadyCallback;
     using TextureLoadRequest            = AssetTextureLoadRequest;
     using TextureBatchLoadRequest       = AssetTextureBatchLoadRequest;
     using TextureBatchMemoryLoadRequest = AssetTextureBatchMemoryLoadRequest;
-    using ModelLoadRequest              = AssetModelLoadRequest;
 
     /// Returns the traits for a supported texture upload format, or nullptr if unknown.
     static const TextureFormatTraits* getFormatTraits(EFormat::T format);
@@ -61,7 +53,6 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
 
   private:
     friend class AssetTextureManager;
-    friend class AssetModelManager;
 
     //  use file as a renderTargets
     std::unordered_map<FName, stdptr<Texture>> _renderTexture;
@@ -75,7 +66,6 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
     uint64_t _resourceVersionEpoch = 0;
 
     std::unique_ptr<AssetTextureManager> _textureManager;
-    std::unique_ptr<AssetModelManager>   _modelManager;
     IRender*                             _render = nullptr;
 
   public:
@@ -102,16 +92,15 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
 
     // ── Default loading (async) ─────────────────────────────────────────
     //
-    // loadTexture() / loadModel() are ASYNC by default.
-    // Both return the shared slot for the request (same slot for the same
-    // request identity); it turns Ready or Failed on the game thread when the
-    // decode completes. onReady fires once with the resource or null.
+    // loadTexture() is ASYNC by default: it returns the shared slot for the
+    // request (same slot for the same request identity); it turns Ready or
+    // Failed on the game thread when the decode completes. onReady fires once
+    // with the resource or null.
     //
-    // Use loadTextureSync() / loadModelSync() for must-have-now resources.
-    // Sync methods return shared_ptr<T> directly (guaranteed non-null on success).
+    // Use loadTextureSync() for must-have-now textures; it returns
+    // shared_ptr<T> directly (guaranteed non-null on success).
 
     AssetHandle<Texture> loadTexture(const TextureLoadRequest& request);
-    AssetHandle<Model>   loadModel(const ModelLoadRequest& request);
 
     void                     loadTextureBatch(const TextureBatchLoadRequest& request);
     TextureBatchMemoryHandle loadTextureBatchIntoMemory(const TextureBatchMemoryLoadRequest& request);
@@ -123,14 +112,6 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
                                              const std::string& filepath,
                                              ETextureColorSpace colorSpace = ETextureColorSpace::SRGB);
 
-    /**
-     * @brief Load model synchronously — blocks until Assimp decode + GPU mesh creation complete.
-     */
-    std::shared_ptr<Model> loadModelSync(const std::string& filepath);
-    std::shared_ptr<Model> loadModelSync(const std::string& name, const std::string& filepath);
-
-    std::shared_ptr<Model> getModel(const std::string& filepath) const;
-    bool                   isModelLoaded(const std::string& filepath) const;
 
     static ETextureColorSpace     inferTextureColorSpace(const FName& textureSemantic);
     static TextureSourceInfo      inspectTextureSource(const std::string& filepath);
@@ -156,7 +137,6 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
     struct CacheStats
     {
         size_t textureCount          = 0;
-        size_t modelCount            = 0;
         size_t textureMemoryEstimate = 0;
     };
     CacheStats getStats() const;
@@ -202,8 +182,6 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
 
     AssetTextureManager&       textureManager();
     const AssetTextureManager& textureManager() const;
-    AssetModelManager&         modelManager();
-    const AssetModelManager&   modelManager() const;
 };
 
 } // namespace ya

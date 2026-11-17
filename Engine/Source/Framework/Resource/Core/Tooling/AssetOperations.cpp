@@ -15,6 +15,7 @@
 #include "Resource/Core/Meta/DerivedCache.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <filesystem>
 #include <optional>
 #include <set>
@@ -130,6 +131,70 @@ EAssetFindingSeverity severityOf(EAssetDiagnosticCode code)
 {
     return code == EAssetDiagnosticCode::UpstreamChanged ? EAssetFindingSeverity::Warning
                                                          : EAssetFindingSeverity::Error;
+}
+
+std::string shellQuoteSingle(const std::string& text)
+{
+    std::string quoted = "'";
+    for (char ch : text) {
+        if (ch == '\'') {
+            quoted += "'\\''";
+        }
+        else {
+            quoted += ch;
+        }
+    }
+    quoted += "'";
+    return quoted;
+}
+
+/// A sidecar whose source file is gone is an error unless the author asked git
+/// to ignore that missing source (generated/intermediate models). Reach for git
+/// only when such a diagnostic already fired, so a normal scan never shells out.
+bool isGitIgnored(const std::string& path)
+{
+    if (path.empty()) {
+        return false;
+    }
+    std::error_code ec;
+    const fs::path absolute = fs::absolute(fs::path(path), ec).lexically_normal();
+    if (ec || absolute.empty()) {
+        return false;
+    }
+    // `git -C` needs a directory that exists. A gitignored source may be gone
+    // together with every directory that held it, and the ignore rule still
+    // covers its path, so ask from the nearest existing ancestor instead of
+    // concluding the source is not ignored.
+    fs::path directory = absolute.parent_path();
+    for (int depth = 0; depth < 64 && !directory.empty(); ++depth) {
+        ec.clear();
+        if (fs::is_directory(directory, ec) && !ec) {
+            const std::string command = "git -C " + shellQuoteSingle(directory.string()) + " check-ignore -q -- " +
+                                        shellQuoteSingle(absolute.string()) + " 2>/dev/null";
+            FILE* pipe = ::popen(command.c_str(), "r");
+            if (pipe == nullptr) {
+                return false;
+            }
+            return ::pclose(pipe) == 0;
+        }
+        const fs::path parent = directory.parent_path();
+        if (parent == directory) {
+            break;
+        }
+        directory = parent;
+    }
+    return false;
+}
+
+/// Severity for one registry diagnostic. Only SidecarWithoutSource is
+/// downgraded, and only when the missing source is gitignored: an unignored
+/// missing source stays a hard error.
+EAssetFindingSeverity diagnosticSeverity(const AssetDiagnostic& diagnostic)
+{
+    if (diagnostic.code == EAssetDiagnosticCode::SidecarWithoutSource && isGitIgnored(diagnostic.path)) {
+        return EAssetFindingSeverity::Warning;
+    }
+    return severityOf(diagnostic.code);
 }
 
 const char* nameOf(EAssetDependencyDiagnosticCode code)
@@ -619,7 +684,7 @@ std::vector<FAssetNodeDescription> describeReferencers(const FScanned& scanned, 
 void appendScanFindings(const FScanned& scanned, std::vector<FAssetFinding>& findings)
 {
     for (const AssetDiagnostic& diagnostic : scanned.registry.diagnostics()) {
-        findings.push_back(makeFinding(severityOf(diagnostic.code),
+        findings.push_back(makeFinding(diagnosticSeverity(diagnostic),
                                        nameOf(diagnostic.code),
                                        diagnostic.path,
                                        {},
@@ -709,7 +774,7 @@ FAssetCheckReport AssetOperations::check()
     }
 
     for (const AssetDiagnostic& diagnostic : scanned.registry.diagnostics()) {
-        report.findings.push_back(makeFinding(severityOf(diagnostic.code),
+        report.findings.push_back(makeFinding(diagnosticSeverity(diagnostic),
                                               nameOf(diagnostic.code),
                                               diagnostic.path,
                                               {},
@@ -849,7 +914,8 @@ FAssetImportReport AssetOperations::importAll(bool bForce)
         if (sourceSpelling.empty()) {
             sourceSpelling = record.sourcePath;
         }
-        const FAssetImportResult result = AssetImportService::importAsset(record, sourceSpelling, cache, bForce);
+        const FAssetImportResult result =
+            AssetImportService::importAsset(record, sourceSpelling, cache, bForce, &scanned.registry);
         if (result.bImported) {
             ++report.imported;
         } else if (result.bUpToDate) {
@@ -923,7 +989,8 @@ FAssetImportReport AssetOperations::importAsset(const std::string& spelling, boo
         canonical = spelling;
     }
     DerivedCache cache(_options.derivedRoot);
-    const FAssetImportResult result = AssetImportService::importAsset(*record, canonical, cache, bForce);
+    const FAssetImportResult result =
+        AssetImportService::importAsset(*record, canonical, cache, bForce, &scanned.registry);
     if (result.bImported) {
         report.imported = 1;
     } else if (result.bUpToDate) {
@@ -1024,7 +1091,7 @@ FAssetDepsReport AssetOperations::dependencies()
                                                    std::move(origin), std::move(message)});
     };
     for (const AssetDiagnostic& diagnostic : registry.diagnostics()) {
-        appendDiagnostic(severityOf(diagnostic.code), nameOf(diagnostic.code), diagnostic.path, {},
+        appendDiagnostic(diagnosticSeverity(diagnostic), nameOf(diagnostic.code), diagnostic.path, {},
                          diagnostic.message);
     }
     for (const AssetDependencyDiagnostic& diagnostic : dependencyReport.diagnostics) {

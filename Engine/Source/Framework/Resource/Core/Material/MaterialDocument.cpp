@@ -665,12 +665,7 @@ struct FMaterialDocumentFacetRegistration
             if (!hasAssetDependencyProducer(".ya.material.json")) {
                 registerAssetDependencyProducer(".ya.material.json", &produceMaterialDocumentReferences);
             }
-            // Derived material products are named <uuid>.material.json; the
-            // producer must be dispatchable by that real suffix instead of the
-            // scanner inventing a .ya.material.json name for them.
-            if (!hasAssetDependencyProducer(".material.json")) {
-                registerAssetDependencyProducer(".material.json", &produceMaterialDocumentReferences);
-            }
+
         });
     }
 };

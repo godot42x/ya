@@ -20,7 +20,8 @@
 
 #include "ECS/Component/3D/EnvironmentLightingComponent.h"
 #include "ECS/Component/3D/SkyboxComponent.h"
-#include "ECS/Component/ModelComponent.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
+#include "ECS/Component/Mesh/SkinnedMeshRendererComponent.h"
 #include "ECS/Systems/Components/TerrainComponent.h"
 
 #include "Scene/Core/Scene.h"
@@ -296,11 +297,20 @@ bool hasLoadingEnvironmentLighting(const Scene& scene)
     return false;
 }
 
-bool hasPendingModelResolve(const Scene& scene)
+bool hasPendingMeshResolve(const Scene& scene)
 {
-    for (const auto& [entity, model] : scene.getRegistry().view<ModelComponent>().each()) {
+    // A mesh slot resolves asynchronously through the asset slot; automation
+    // must not judge a frame stable while a renderer still has geometry in
+    // flight, or screenshots capture half-built models.
+    for (const auto& [entity, renderer] : scene.getRegistry().view<MeshRendererComponent>().each()) {
         (void)entity;
-        if (model.hasModelSource() && !model.isResolved()) {
+        if (renderer.mesh.isLoading()) {
+            return true;
+        }
+    }
+    for (const auto& [entity, renderer] : scene.getRegistry().view<SkinnedMeshRendererComponent>().each()) {
+        (void)entity;
+        if (renderer.mesh.isLoading()) {
             return true;
         }
     }
@@ -342,7 +352,7 @@ bool isSceneStableForAutomation(const Scene& scene)
 {
     return !hasLoadingSkybox(scene) &&
            !hasLoadingEnvironmentLighting(scene) &&
-           !hasPendingModelResolve(scene) &&
+           !hasPendingMeshResolve(scene) &&
            !hasPendingTerrainResolve(scene);
 }
 

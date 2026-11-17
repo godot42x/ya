@@ -13,9 +13,6 @@
 namespace ya
 {
 
-struct Model;
-struct IRender;
-
 struct ImportedModelData
 {
     CoordinateSystem sourceCoordSystem = ENGINE_COORDINATE_SYSTEM;
@@ -34,9 +31,6 @@ struct ImportedModelData
     std::vector<int32_t>      meshMaterialIndices;
 
     [[nodiscard]] bool isValid() const { return !meshes.empty(); }
-
-    static ImportedModelData decode(const std::string& filepath);
-    std::shared_ptr<Model>   createModel(IRender& render) const;
 
     bool hasSkinningDataForMesh(size_t meshIndex, size_t vertexCount) const
     {

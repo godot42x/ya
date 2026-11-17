@@ -30,6 +30,10 @@ struct FAssetImportContext
     std::filesystem::path stagingDir;
     std::string           sourceSpelling;
     nlohmann::json        settings;
+    /// The scan the import belongs to, when the caller has one. Importers use it
+    /// to resolve an external texture identity through the registry (which owns
+    /// the Engine ThirdParty .ya-meta overrides) instead of guessing.
+    const AssetRegistry*  registry = nullptr;
     nlohmann::json        externalUris = nlohmann::json::object();
     std::vector<FDerivedInput> inputs;
     std::map<std::string, FDerivedProduct> products;
@@ -41,11 +45,13 @@ struct FAssetImportContext
     std::map<std::string, AssetMeta::RemapTarget> remap;
     std::set<std::string>                       claimedLabels;
 
-    FAssetImportContext(const AssetRecord& record, std::filesystem::path staging, std::string spelling)
+    FAssetImportContext(const AssetRecord& record, std::filesystem::path staging, std::string spelling,
+                        const AssetRegistry* registry = nullptr)
         : asset(record)
         , stagingDir(std::move(staging))
         , sourceSpelling(std::move(spelling))
         , settings(record.meta.settings)
+        , registry(registry)
         , subassets(record.meta.subassets)
         , retired(record.meta.retired)
         , remap(record.meta.remap)

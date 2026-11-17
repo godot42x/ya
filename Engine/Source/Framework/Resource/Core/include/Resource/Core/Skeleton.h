@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Core/FName.h"
-#include "Resource/Core/Model/IModelImporter.h"
+#include "Resource/Core/Model/ImportedSkeletonData.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -16,6 +16,11 @@ namespace ya
 {
 
 struct ImportedSkeletonData;
+
+/// Sentinels for the node/bone index fields below: skeleton data comes from
+/// importers that cannot reference a parent they have not written yet.
+inline constexpr uint32_t INVALID_SKELETON_NODE_INDEX = std::numeric_limits<uint32_t>::max();
+inline constexpr uint32_t INVALID_SKELETON_BONE_INDEX = std::numeric_limits<uint32_t>::max();
 
 
 struct SkeletonNodeInfo

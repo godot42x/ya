@@ -130,8 +130,8 @@ def fixed_scene(root, source, out, *, camera_position, name="fixed.scene.json",
     for entity in scene["entities"]:
         components = entity["components"]
         components.pop("LuaScriptComponent", None)
-        if "SkeletonAnimatorComponent" in components:
-            components["SkeletonAnimatorComponent"].update(_playing=False, _speed=0.0)
+        if "AnimatorComponent" in components:
+            components["AnimatorComponent"].update(playing=False, speed=0.0)
         if drop_sky and "SkyboxComponent" in components:
             continue
         if components.get("CameraComponent", {}).get("bPrimary"):

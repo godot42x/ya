@@ -3,6 +3,7 @@
 #include "Core/Common/AssetRef.h"
 #include "Core/Reflection/Reflection.h"
 #include "ECS/Component.h"
+#include "Resource/Core/Material/MaterialDocument.h"
 #include <glm/glm.hpp>
 
 namespace ya
@@ -16,6 +17,7 @@ struct YA_ECS_SYSTEMS_API TerrainComponent : public IComponent
     YA_REFLECT_FIELD(_heightScale)
     YA_REFLECT_FIELD(_heightOffset, .manipulate(-1024.0f, 1024.0f))
     YA_REFLECT_FIELD(_gridResolution, .manipulate(2, 1024))
+    YA_REFLECT_FIELD(material)
     YA_REFLECT_END()
 
     TextureRef _heightMapRef;
@@ -23,6 +25,7 @@ struct YA_ECS_SYSTEMS_API TerrainComponent : public IComponent
     float      _heightScale    = 20.0f;
     float      _heightOffset   = 0.0f;
     uint32_t   _gridResolution = 128;
+    FMaterialSlot material;
 
     [[nodiscard]] bool hasHeightMap() const { return _heightMapRef.hasPath(); }
     [[nodiscard]] uint64_t getAuthoringVersion() const { return _authoringVersion; }

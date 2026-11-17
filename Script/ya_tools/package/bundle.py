@@ -383,6 +383,35 @@ def _resolve_shader_dependency_path(dependency: str, owner: Path) -> Path | None
     return None
 
 
+def _thirdparty_named_by_content(project: "ProjectDescriptor") -> set[str]:
+    """Third-party files the project's JSON names by Engine:// spelling.
+
+    The traced run records what it opened in one boot; a skybox or an HDRI is
+    named by a scene and read later, so the trace can miss it. A name written
+    in an authored document is still a promise the package has to keep, and
+    copying it is what lets the reference audit pass for the right reason
+    instead of being switched off.
+    """
+    content_dir = project.content_dir
+    if not content_dir.is_dir():
+        return set()
+    named: set[str] = set()
+    for json_path in sorted(content_dir.rglob("*.json")):
+        try:
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+            continue
+        for value in _iter_reference_strings(data):
+            if not value.startswith("Engine://"):
+                continue
+            candidate = (WORKSPACE_ROOT / "Engine" / value[len("Engine://"):]).resolve()
+            if not any(candidate.is_relative_to(root.resolve()) for root in ENGINE_THIRDPARTY_RESOURCE_DIRS):
+                continue
+            if candidate.is_file():
+                named.add(candidate.relative_to(WORKSPACE_ROOT).as_posix())
+    return named
+
+
 def _collect_shader_dependency_closure(roots: list[Path]) -> set[Path]:
     closure: set[Path] = set()
     stack = list(roots)
@@ -809,9 +838,14 @@ def _write_asset_manifest(package_root: Path, graph: dict) -> dict:
 
     assets_dir = package_root / "Assets"
     assets_dir.mkdir(parents=True, exist_ok=True)
-    manifest: dict = {"type": "package-assets", "version": 1, "assets": {}}
+    manifest: dict = {"type": "package-assets", "version": 1, "assets": {}, "builtin": []}
+    # Built-in primitives are engine assets: no file, no content address, no
+    # manifest asset. They are listed by id so the reference audit can tell
+    # "ships as engine code" apart from "referenced and absent".
+    builtin_uuids: list[str] = []
     for entry in graph["assets"]:
         if entry.get("format") == "builtin":
+            builtin_uuids.append(entry["uuid"])
             continue
         source = Path(entry.get("productPath") or entry["sourcePath"])
         if not source.is_file():
@@ -842,6 +876,7 @@ def _write_asset_manifest(package_root: Path, graph: dict) -> dict:
             "entry": int(entry.get("entry", 0)),
             "path": entry["canonicalSpelling"],
         }
+    manifest["builtin"] = sorted(builtin_uuids)
     _write_json(package_root / "Assets" / "manifest.json", manifest)
     return manifest
 
@@ -1474,6 +1509,9 @@ def _validate_package_manifest(package_root: Path) -> dict | None:
     assets = data.get("assets")
     if not isinstance(assets, dict):
         raise SystemExit("[package] Assets/manifest.json 'assets' must be an object")
+    builtin = data.get("builtin", [])
+    if not isinstance(builtin, list) or any(not isinstance(item, str) for item in builtin):
+        raise SystemExit("[package] Assets/manifest.json 'builtin' must be a list of UUIDs")
     seen_paths: set[str] = set()
     for uuid, entry in assets.items():
         if not isinstance(uuid, str) or len(uuid) != 36:
@@ -1528,6 +1566,7 @@ def _verify_static_references(package_root: Path, project_name: str | None = Non
     nested_roots = _nested_bundle_roots(package_root)
     manifest = _validate_package_manifest(package_root)
     manifest_assets = set(manifest["assets"]) if manifest is not None else set()
+    engine_provided = set(manifest.get("builtin", [])) if manifest is not None else set()
     skipped: list[str] = []
     unreadable: list[str] = []
     missing: list[tuple[str, str, str]] = []
@@ -1553,6 +1592,8 @@ def _verify_static_references(package_root: Path, project_name: str | None = Non
             hint = reference.get("hint")
             if isinstance(hint, str):
                 hint_values.add(hint)
+            if reference["uuid"] in engine_provided:
+                continue
             if manifest is not None and reference["uuid"] not in manifest_assets:
                 missing.append((relative, reference["uuid"], "UUID absent from Assets/manifest.json"))
         for value in _iter_reference_strings(data):
@@ -1872,7 +1913,7 @@ def create_package(project: ProjectDescriptor, include_editor: bool, output: Pat
         for entry in graph["files"]
         if (entry.get("workspacePath") or "").startswith("Engine/Content/")
     }
-    thirdparty_allow = closure
+    thirdparty_allow = closure | _thirdparty_named_by_content(project)
     _copy_engine_runtime_resources(package_root, project, include_editor, thirdparty_allow=thirdparty_allow,
                                    engine_content_allow=engine_content_allow)
     project_package_dir, manifests = _copy_project_bundle(project, include_editor, package_root,

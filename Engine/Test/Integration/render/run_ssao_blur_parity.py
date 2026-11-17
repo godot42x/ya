@@ -228,8 +228,8 @@ def main():
     for entity in scene["entities"]:
         components = entity["components"]
         components.pop("LuaScriptComponent", None)
-        if "SkeletonAnimatorComponent" in components:
-            components["SkeletonAnimatorComponent"].update(_playing=False, _speed=0.0)
+        if "AnimatorComponent" in components:
+            components["AnimatorComponent"].update(playing=False, speed=0.0)
         if components.get("CameraComponent", {}).get("bPrimary"):
             if park_camera:
                 components["TransformComponent"].update(_position=[0.0, 2.0, 8.0], _rotation=[0.0, 0.0, 0.0])

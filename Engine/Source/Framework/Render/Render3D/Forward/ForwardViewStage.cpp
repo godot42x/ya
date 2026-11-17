@@ -1,7 +1,7 @@
 #include "Render3D/Forward/ForwardViewStage.h"
 
 #include "ECS/Component/3D/SkyboxComponent.h"
-#include "ECS/Component/Mesh/StaticMeshComponent.h"
+#include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "Render3D/EnvironmentLighting/EnvironmentLightingProcessor.h"
 #include "RHI/Backend/Vulkan/VulkanRender.h"
 #include "RHI/Core/Buffer.h"
@@ -238,10 +238,10 @@ ForwardViewStage::PassContext::SkyboxInput ForwardViewStage::buildSkyboxInput(
     }
 
     input.mesh = PrimitiveMeshCache::get().getMesh(EPrimitiveGeometry::Cube);
-    for (const auto& [entity, skybox, mesh] : activeScene->getRegistry().view<SkyboxComponent, StaticMeshComponent>().each()) {
+    for (const auto& [entity, skybox, mesh] : activeScene->getRegistry().view<SkyboxComponent, MeshRendererComponent>().each()) {
         (void)entity;
         (void)skybox;
-        if (mesh.isResolved() && mesh.getMesh()) {
+        if (mesh.isMeshResolved() && mesh.getMesh()) {
             input.mesh = mesh.getMesh();
         }
         break;

@@ -1,6 +1,7 @@
 #include "GameEditor/EditorLayerInternal.h"
 #include "GameEditor/UI/Dialogs/EditorFilePicker.h"
 #include "Resource/Core/Tooling/AssetOperations.h"
+#include "Resource/Import/AssimpAssetImporter.h"
 #include "Resource/Import/GltfAssetImporter.h"
 
 namespace ya
@@ -120,6 +121,7 @@ bool EditorLayer::openProjectInPlace(const std::string& projectPath)
         // project mounts, any missing or stale Derived generation is imported
         // here so the first viewport frame never sees a missing texture.
         registerGltfAssetImporter();
+        registerAssimpAssetImporter();
         AssetOperations::FOptions importOptions;
         importOptions.contentRoot = descriptor.contentDir.string();
         importOptions.projectRoot = descriptor.sourcePath.parent_path().string();

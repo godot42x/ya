@@ -5,7 +5,7 @@
 #include "ECS/Linkage/LinkageFramework.h"
 #include "Hierarchy/Node.h"
 #include "Scene/Core/Scene.h"
-#include "Scene3D/ManagedChildComponent.h"
+#include "Scene3D/CompanionRegistry.h"
 #include "Scene3D/TransformComponent.h"
 
 namespace ya
@@ -93,7 +93,7 @@ Entity* CompanionManager::findCompanion(Scene& scene, Entity& host)
         if (!childEntity || !childEntity->isValid()) {
             continue;
         }
-        const auto* marker = tryComponent<ManagedChildComponent>(*childEntity);
+        const auto* marker = tryComponent<CompanionInstanceComponent>(*childEntity);
         if (marker && marker->host == host.getHandle()) {
             return childEntity;
         }
@@ -139,11 +139,11 @@ void CompanionManager::reconcileScene(Scene& scene, entt::entity entity)
 
     // Provenance is stamped here, not by the spec: one place, never forgotten,
     // and no spec can claim an entity that already belongs to someone else.
-    auto* marker = companion->hasComponent<ManagedChildComponent>()
-                       ? companion->getComponent<ManagedChildComponent>()
+    auto* marker = companion->hasComponent<CompanionInstanceComponent>()
+                       ? companion->getComponent<CompanionInstanceComponent>()
                        : nullptr;
     if (!marker) {
-        marker = companion->addComponent<ManagedChildComponent>();
+        marker = companion->addComponent<CompanionInstanceComponent>();
     }
     if (marker) {
         marker->host = entity;
@@ -259,7 +259,7 @@ Entity* CompanionManager::hostOf(const Entity& companion)
         return nullptr;
     }
 
-    const auto* marker = tryComponent<ManagedChildComponent>(companion);
+    const auto* marker = tryComponent<CompanionInstanceComponent>(companion);
     if (!marker || marker->host == entt::null) {
         return nullptr;
     }
@@ -273,7 +273,7 @@ Entity* CompanionManager::hostOf(const Entity& companion)
 
 bool CompanionManager::isGeneratedCompanion(const Entity& entity)
 {
-    return entity.isValid() && entity.hasComponent<ManagedChildComponent>();
+    return entity.isValid() && entity.hasComponent<CompanionInstanceComponent>();
 }
 
 ECompanionKind CompanionManager::kindOf(const Entity& entity)
@@ -333,7 +333,7 @@ void CompanionManager::eachCompanion(Scene&                       scene,
                                     const std::function<void(Entity& companion, EAssetPackClass packClass)>& visitor)
 {
     auto& reg = scene.getRegistry();
-    for (auto [handle, marker] : reg.view<ManagedChildComponent>().each()) {
+    for (auto [handle, marker] : reg.view<CompanionInstanceComponent>().each()) {
         (void)marker;
         Entity* companion = scene.getEntityByEnttID(handle);
         if (companion && companion->isValid()) {

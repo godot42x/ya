@@ -134,15 +134,15 @@ void EditorSelection::deleteSelection()
         return;
     }
 
-    // Model instance children are regenerated from the root's ModelRef, so
-    // deleting one cannot stick; it would only punch a hole until the next
-    // instantiation recreated it. Delete the instance root instead.
+    // Companion nodes are regenerated from their host, so deleting one cannot
+    // stick; it would only punch a hole until the next rebuild recreated it.
+    // Delete the host instead.
     for (Entity* entity : _selections) {
         if (!entity || !entity->isValid() || entity->getScene() != _context) {
             continue;
         }
         if (editorIsInstanceChild(entity)) {
-            YA_CORE_WARN("Cannot delete '{}': model instance children are rebuilt from '{}'. Delete that root instead.",
+            YA_CORE_WARN("Cannot delete '{}': it is a generated companion rebuilt from '{}'. Delete the host instead.",
                          entity->getName(),
                          editorResolveInstanceRoot(*_context, entity)->getName());
             continue;

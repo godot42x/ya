@@ -12,8 +12,6 @@ struct HelloMaterialModule final : ya::IModule, ya::IRuntimeModule
     ya::IRender* render = nullptr;
     std::shared_ptr<ya::Mesh> cubeMesh;
 
-    std::vector<std::string> _pongMaterialNames;
-
     bool onLoad(ya::FModuleContext&) override { return true; }
     bool onStart(const ya::FEngineContext&) override { return true; }
     void onStop() override {}
@@ -30,7 +28,5 @@ struct HelloMaterialModule final : ya::IModule, ya::IRuntimeModule
 
     void createCubeMesh();
     void loadResources();
-    void createMaterials();
-    void createEntities(ya::Scene* scene);
     void createUIDemo(ya::App& app, ya::Scene* scene);
 };
