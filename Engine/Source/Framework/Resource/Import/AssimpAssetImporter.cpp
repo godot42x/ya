@@ -18,6 +18,7 @@
 
 #include <assimp/Importer.hpp>
 #include <assimp/material.h>
+#include <assimp/metadata.h>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -32,8 +33,8 @@
 #include <functional>
 #include <limits>
 #include <map>
-#include <sstream>
 #include <set>
+#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -64,13 +65,64 @@ glm::vec3 flipHandedness(const glm::vec3& value)
     return {value.x, value.y, -value.z};
 }
 
+glm::quat flipHandedness(const glm::quat& value)
+{
+    // S * q * S, where S mirrors Z. This keeps the rotation's X/Y action and
+    // reverses its Z action, matching the position and vertex mirror.
+    return {-value.z, value.w, -value.y, value.x};
+}
+
+/// FBX stores its axis in scene metadata and Assimp does not convert it, so
+/// that metadata is the authority. Wavefront OBJ and Collada have no axis
+/// metadata; their specifications fix them as right-handed, which is recorded
+/// here rather than guessed per file. Every other format fails closed.
+bool readSourceHandedness(const aiScene& scene, const std::string& sourcePath,
+                          CoordinateSystem& out, std::string& error)
+{
+    const std::string extension = model_importer::detail::getNormalizedModelExtension(sourcePath);
+    if (extension == ".obj" || extension == ".dae" || extension == ".collada") {
+        out = CoordinateSystem::RightHanded;
+        return true;
+    }
+    if (scene.mMetaData == nullptr) {
+        error = "model '" + sourcePath + "' has no axis metadata, so its coordinate handedness is unknown";
+        return false;
+    }
+    int upAxis = 1;
+    if (!scene.mMetaData->Get("UpAxis", upAxis)) {
+        error = "model scene metadata has no UpAxis, so its coordinate handedness is unknown";
+        return false;
+    }
+    int upSign    = 1;
+    int frontAxis = 2;
+    int frontSign = 1;
+    int coordAxis = 0;
+    int coordSign = 1;
+    scene.mMetaData->Get("UpAxisSign", upSign);
+    scene.mMetaData->Get("FrontAxis", frontAxis);
+    scene.mMetaData->Get("FrontAxisSign", frontSign);
+    scene.mMetaData->Get("CoordAxis", coordAxis);
+    scene.mMetaData->Get("CoordAxisSign", coordSign);
+    if (upAxis < 0 || upAxis > 2 || frontAxis < 0 || frontAxis > 2 || coordAxis < 0 || coordAxis > 2 ||
+        upAxis == frontAxis || frontAxis == coordAxis || coordAxis == upAxis) {
+        error = "model scene metadata has an invalid axis triple";
+        return false;
+    }
+    // FBX: 0=X, 1=Y, 2=Z. Right-handed means Up x Front points along CoordAxis.
+    const int  crossAxis   = 3 - upAxis - frontAxis;
+    const int  crossSign   = upSign * frontSign * ((upAxis + 1) % 3 == frontAxis ? 1 : -1);
+    const bool rightHanded = crossAxis == coordAxis && crossSign == coordSign;
+    out                    = rightHanded ? CoordinateSystem::RightHanded : CoordinateSystem::LeftHanded;
+    return true;
+}
+
 int appendBufferView(tinygltf::Model& model, const void* data, size_t bytes, int target)
 {
     tinygltf::BufferView view;
-    view.buffer     = 0;
-    view.byteOffset = model.buffers[0].data.size();
-    view.byteLength = bytes;
-    view.target     = target;
+    view.buffer              = 0;
+    view.byteOffset          = model.buffers[0].data.size();
+    view.byteLength          = bytes;
+    view.target              = target;
     const unsigned char* raw = static_cast<const unsigned char*>(data);
     model.buffers[0].data.insert(model.buffers[0].data.end(), raw, raw + bytes);
     while (model.buffers[0].data.size() % 4u != 0u) {
@@ -82,23 +134,23 @@ int appendBufferView(tinygltf::Model& model, const void* data, size_t bytes, int
 
 int addFloatAccessor(tinygltf::Model& model, const std::vector<float>& values, int components, int target)
 {
-    const int view = appendBufferView(model, values.data(), values.size() * sizeof(float), target);
+    const int          view = appendBufferView(model, values.data(), values.size() * sizeof(float), target);
     tinygltf::Accessor accessor;
     accessor.bufferView    = view;
     accessor.byteOffset    = 0;
     accessor.componentType = TINYGLTF_COMPONENT_TYPE_FLOAT;
     accessor.count         = components > 0 ? values.size() / static_cast<size_t>(components) : 0;
-    accessor.type          = components == 2   ? TINYGLTF_TYPE_VEC2
-                             : components == 3 ? TINYGLTF_TYPE_VEC3
-                             : components == 4 ? TINYGLTF_TYPE_VEC4
-                                               : TINYGLTF_TYPE_SCALAR;
+    accessor.type          = components == 2 ? TINYGLTF_TYPE_VEC2
+                           : components == 3 ? TINYGLTF_TYPE_VEC3
+                           : components == 4 ? TINYGLTF_TYPE_VEC4
+                                             : TINYGLTF_TYPE_SCALAR;
     model.accessors.push_back(accessor);
     return static_cast<int>(model.accessors.size()) - 1;
 }
 
 int addUShort4Accessor(tinygltf::Model& model, const std::vector<unsigned short>& values, int target)
 {
-    const int view = appendBufferView(model, values.data(), values.size() * sizeof(unsigned short), target);
+    const int          view = appendBufferView(model, values.data(), values.size() * sizeof(unsigned short), target);
     tinygltf::Accessor accessor;
     accessor.bufferView    = view;
     accessor.byteOffset    = 0;
@@ -111,7 +163,7 @@ int addUShort4Accessor(tinygltf::Model& model, const std::vector<unsigned short>
 
 int addUIntAccessor(tinygltf::Model& model, const std::vector<unsigned int>& values, int target)
 {
-    const int view = appendBufferView(model, values.data(), values.size() * sizeof(unsigned int), target);
+    const int          view = appendBufferView(model, values.data(), values.size() * sizeof(unsigned int), target);
     tinygltf::Accessor accessor;
     accessor.bufferView    = view;
     accessor.byteOffset    = 0;
@@ -148,33 +200,35 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
         return false;
     }
 
-    Assimp::Importer importer;
+    Assimp::Importer   importer;
     const unsigned int flags = aiProcess_Triangulate | aiProcess_GenSmoothNormals | aiProcess_CalcTangentSpace |
                                aiProcess_JoinIdenticalVertices | aiProcess_ImproveCacheLocality |
                                aiProcess_FindDegenerates | aiProcess_SortByPType | aiProcess_FindInvalidData |
                                aiProcess_ValidateDataStructure | aiProcess_LimitBoneWeights;
-    const aiScene* scene = importer.ReadFile(source, flags);
+    const aiScene*     scene = importer.ReadFile(source, flags);
     if (scene == nullptr || scene->mRootNode == nullptr) {
         error = importer.GetErrorString();
         if (error.empty()) error = "assimp could not load '" + source + "'";
         return false;
     }
 
-    // Assimp reports the source handedness through scene metadata; a .obj/.dae is
-    // right-handed by extension. Left-handed sources are flipped into the engine
-    // basis (Z and winding) so downstream products stay right-handed.
-    const CoordinateSystem coordSystem = model_importer::detail::inferCoordSystemFromExtensionHeuristic(source);
-    const bool              bFlip      = coordSystem == CoordinateSystem::LeftHanded;
+    // Handedness comes from the scene metadata, never from the file extension.
+    // Left-handed sources negate Z (position, scale, rotation) and reverse
+    // triangle winding so the glb-v1 product stays in the engine basis.
+    CoordinateSystem coordSystem = ENGINE_COORDINATE_SYSTEM;
+    if (!readSourceHandedness(*scene, source, coordSystem, error)) return false;
+    const bool bFlip = coordSystem != ENGINE_COORDINATE_SYSTEM;
 
     FSubassetLabeler labels;
-    const auto       subassetHint = [&](const std::string& label) { return context.sourceSpelling + "#" + label; };
+    const auto       subassetHint = [&](const std::string& label)
+    { return context.sourceSpelling + "#" + label; };
 
     // A .obj keeps colours and map paths in its .mtl. That file is a real input:
     // editing only the .mtl must invalidate the model's build key, so declare it.
     {
         std::string ext = fs::path(source).extension().string();
-        std::transform(ext.begin(), ext.end(), ext.begin(),
-                       [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char ch)
+                       { return static_cast<char>(std::tolower(ch)); });
         if (ext == ".obj") {
             std::ifstream objStream(source);
             std::string   line;
@@ -183,7 +237,7 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
                 std::istringstream tokens(line.substr(6));
                 std::string        mtlName;
                 while (tokens >> mtlName) {
-                    const fs::path mtlPath = (fs::path(source).parent_path() / mtlName).lexically_normal();
+                    const fs::path  mtlPath = (fs::path(source).parent_path() / mtlName).lexically_normal();
                     std::error_code ec;
                     if (!fs::is_regular_file(mtlPath, ec) || ec) continue;
                     if (!context.addInput(mtlPath, mtlPath.generic_string(), error)) return false;
@@ -196,23 +250,25 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
     model.asset.version = "2.0";
     model.buffers.emplace_back(); // buffer 0 carries the BIN chunk
 
-    std::map<const aiNode*, int> nodeIndexByPtr;
-    std::map<std::string, int>   nodeIndexByName;
+    std::map<const aiNode*, int>         nodeIndexByPtr;
+    std::map<std::string, int>           nodeIndexByName;
     std::map<const aiNode*, std::string> prefabIdByNode;
 
-    std::function<void(const aiNode*)> buildNode = [&](const aiNode* node) {
+    std::function<void(const aiNode*)> buildNode = [&](const aiNode* node)
+    {
         tinygltf::Node created;
-        created.name = node->mName.C_Str();
-        glm::mat4      matrix = toGlmMat4(node->mTransformation);
-        if (bFlip) {
-            matrix[3][2] = -matrix[3][2];
-        }
+        created.name     = node->mName.C_Str();
+        glm::mat4 matrix = toGlmMat4(node->mTransformation);
         glm::vec3 scale(1.0f);
         glm::vec3 position(0.0f);
         glm::vec3 skew(0.0f);
         glm::vec4 perspective(0.0f);
         glm::quat rotation(1.0f, 0.0f, 0.0f, 0.0f);
         glm::decompose(matrix, scale, rotation, position, skew, perspective);
+        if (bFlip) {
+            position = flipHandedness(position);
+            rotation = flipHandedness(rotation);
+        }
         created.translation = {position.x, position.y, position.z};
         created.rotation    = {rotation.x, rotation.y, rotation.z, rotation.w};
         created.scale       = {scale.x, scale.y, scale.z};
@@ -231,12 +287,12 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
     buildNode(scene->mRootNode);
 
     // ---- geometry -------------------------------------------------------
-    std::vector<AssetId>     meshIds(scene->mNumMeshes);
-    std::vector<std::string> meshLabels(scene->mNumMeshes);
-    std::vector<int>         skinForMesh(scene->mNumMeshes, -1);
+    std::vector<AssetId>          meshIds(scene->mNumMeshes);
+    std::vector<std::string>      meshLabels(scene->mNumMeshes);
+    std::vector<int>              skinForMesh(scene->mNumMeshes, -1);
     std::vector<std::vector<int>> boneToJoint(scene->mNumMeshes);
-    std::vector<AssetId>     skinIds;
-    std::vector<std::string> skinLabels;
+    std::vector<AssetId>          skinIds;
+    std::vector<std::string>      skinLabels;
 
     for (uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
         const aiMesh* mesh = scene->mMeshes[meshIndex];
@@ -244,8 +300,8 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
         if (mesh->mNumBones > 0) {
             tinygltf::Skin skin;
             skin.name = mesh->mName.C_Str();
-            std::vector<float>          inverseBind;
-            std::vector<int>            joints;
+            std::vector<float> inverseBind;
+            std::vector<int>   joints;
             boneToJoint[meshIndex].resize(mesh->mNumBones, -1);
             for (uint32_t boneIndex = 0; boneIndex < mesh->mNumBones; ++boneIndex) {
                 const aiBone* bone = mesh->mBones[boneIndex];
@@ -264,10 +320,10 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
                 }
             }
             if (!joints.empty()) {
-                skin.joints = joints;
+                skin.joints              = joints;
                 skin.inverseBindMatrices = addFloatAccessor(model, inverseBind, 4, 0);
-                skin.skeleton = joints.front();
-                skinForMesh[meshIndex] = static_cast<int>(model.skins.size());
+                skin.skeleton            = joints.front();
+                skinForMesh[meshIndex]   = static_cast<int>(model.skins.size());
                 model.skins.push_back(skin);
                 skinLabels.push_back(labels.make("Skin", mesh->mName.C_Str(), static_cast<int>(meshIndex)));
                 skinIds.push_back(context.claimSubasset(skinLabels.back()));
@@ -293,10 +349,10 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
             positions.push_back(position.y);
             positions.push_back(position.z);
         }
-        const int positionAccessor = addFloatAccessor(model, positions, 3, TINYGLTF_TARGET_ARRAY_BUFFER);
+        const int positionAccessor                                       = addFloatAccessor(model, positions, 3, TINYGLTF_TARGET_ARRAY_BUFFER);
         model.accessors[static_cast<size_t>(positionAccessor)].minValues = {minimum.x, minimum.y, minimum.z};
         model.accessors[static_cast<size_t>(positionAccessor)].maxValues = {maximum.x, maximum.y, maximum.z};
-        primitive.attributes["POSITION"] = positionAccessor;
+        primitive.attributes["POSITION"]                                 = positionAccessor;
 
         if (mesh->HasNormals()) {
             std::vector<float> normals;
@@ -392,7 +448,7 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
         const aiAnimation* raw = scene->mAnimations[animIndex];
         if (raw == nullptr) continue;
         tinygltf::Animation animation;
-        animation.name          = raw->mName.C_Str();
+        animation.name           = raw->mName.C_Str();
         const double ticksPerSec = raw->mTicksPerSecond > 0.0 ? raw->mTicksPerSecond : 1.0;
         for (uint32_t channelIndex = 0; channelIndex < raw->mNumChannels; ++channelIndex) {
             const aiNodeAnim* channel = raw->mChannels[channelIndex];
@@ -400,8 +456,8 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
             const auto node = nodeIndexByName.find(channel->mNodeName.C_Str());
             if (node == nodeIndexByName.end()) continue;
 
-            const auto addChannel = [&](const char* path, const std::vector<float>& times,
-                                        const std::vector<float>& values, int components) {
+            const auto addChannel = [&](const char* path, const std::vector<float>& times, const std::vector<float>& values, int components)
+            {
                 if (times.empty() || values.empty()) return;
                 tinygltf::AnimationSampler sampler;
                 sampler.input  = addFloatAccessor(model, times, 1, 0);
@@ -419,8 +475,7 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
                 std::vector<float> values;
                 for (uint32_t k = 0; k < channel->mNumPositionKeys; ++k) {
                     times.push_back(static_cast<float>(channel->mPositionKeys[k].mTime / ticksPerSec));
-                    glm::vec3 value(channel->mPositionKeys[k].mValue.x, channel->mPositionKeys[k].mValue.y,
-                                    channel->mPositionKeys[k].mValue.z);
+                    glm::vec3 value(channel->mPositionKeys[k].mValue.x, channel->mPositionKeys[k].mValue.y, channel->mPositionKeys[k].mValue.z);
                     if (bFlip) value = flipHandedness(value);
                     values.push_back(value.x);
                     values.push_back(value.y);
@@ -433,7 +488,9 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
                 std::vector<float> values;
                 for (uint32_t k = 0; k < channel->mNumRotationKeys; ++k) {
                     times.push_back(static_cast<float>(channel->mRotationKeys[k].mTime / ticksPerSec));
-                    const aiQuaternion& q = channel->mRotationKeys[k].mValue;
+                    const aiQuaternion& raw = channel->mRotationKeys[k].mValue;
+                    glm::quat           q   = bFlip ? flipHandedness(glm::quat(raw.w, raw.x, raw.y, raw.z))
+                                                    : glm::quat(raw.w, raw.x, raw.y, raw.z);
                     values.push_back(q.x);
                     values.push_back(q.y);
                     values.push_back(q.z);
@@ -446,9 +503,10 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
                 std::vector<float> values;
                 for (uint32_t k = 0; k < channel->mNumScalingKeys; ++k) {
                     times.push_back(static_cast<float>(channel->mScalingKeys[k].mTime / ticksPerSec));
-                    values.push_back(channel->mScalingKeys[k].mValue.x);
-                    values.push_back(channel->mScalingKeys[k].mValue.y);
-                    values.push_back(channel->mScalingKeys[k].mValue.z);
+                    const aiVector3D& value = channel->mScalingKeys[k].mValue;
+                    values.push_back(value.x);
+                    values.push_back(value.y);
+                    values.push_back(value.z);
                 }
                 addChannel("scale", times, values, 3);
             }
@@ -463,7 +521,7 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
     for (const auto& [nodePtr, nodeIndex] : nodeIndexByPtr) {
         const aiNode* node = nodePtr;
         if (node->mNumMeshes == 1) {
-            const unsigned int meshIndex = node->mMeshes[0];
+            const unsigned int meshIndex                     = node->mMeshes[0];
             model.nodes[static_cast<size_t>(nodeIndex)].mesh = static_cast<int>(meshIndex);
             if (skinForMesh[meshIndex] >= 0) {
                 model.nodes[static_cast<size_t>(nodeIndex)].skin = skinForMesh[meshIndex];
@@ -472,7 +530,7 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
         else if (node->mNumMeshes > 1) {
             for (uint32_t m = 0; m < node->mNumMeshes; ++m) {
                 const unsigned int meshIndex = node->mMeshes[m];
-                tinygltf::Node child;
+                tinygltf::Node     child;
                 child.name = std::string(node->mName.C_Str()) + "_mesh" + std::to_string(m);
                 child.mesh = static_cast<int>(meshIndex);
                 if (skinForMesh[meshIndex] >= 0) child.skin = skinForMesh[meshIndex];
@@ -488,14 +546,14 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
     model.defaultScene = 0;
 
     // ---- materials ------------------------------------------------------
-    std::vector<AssetId>     materialSlotIds(scene->mNumMaterials);
-    std::vector<std::string> materialSlotHints(scene->mNumMaterials);
-    std::map<int, AssetId>      embeddedImageIds;
-    std::map<int, std::string>  embeddedImageHints;
-    std::set<std::string>       externalInputs;
+    std::vector<AssetId>       materialSlotIds(scene->mNumMaterials);
+    std::vector<std::string>   materialSlotHints(scene->mNumMaterials);
+    std::map<int, AssetId>     embeddedImageIds;
+    std::map<int, std::string> embeddedImageHints;
+    std::set<std::string>      externalInputs;
 
-    const auto resolveTexture = [&](const aiMaterial* material, aiTextureType type, AssetId& outId,
-                                    std::string& outHint) -> bool {
+    const auto resolveTexture = [&](const aiMaterial* material, aiTextureType type, AssetId& outId, std::string& outHint) -> bool
+    {
         outId = AssetId{};
         outHint.clear();
         if (material == nullptr || material->GetTextureCount(type) == 0) return true;
@@ -531,7 +589,7 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
             std::vector<unsigned char> bytes;
             const unsigned char*       data = reinterpret_cast<const unsigned char*>(texture->pcData);
             bytes.assign(data, data + texture->mWidth);
-            const std::string mime = model_products::imageMimeFromBytes(bytes);
+            const std::string mime  = model_products::imageMimeFromBytes(bytes);
             int               width = 0, height = 0, channels = 0;
             if (mime.empty() ||
                 stbi_info_from_memory(bytes.data(), static_cast<int>(bytes.size()), &width, &height, &channels) ==
@@ -548,9 +606,7 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
                                       error)) {
                 return false;
             }
-            if (!context.addProduct(id, {.label = label, .kind = "Texture", .format = "image-v1", .file = file,
-                                         .entry = 0},
-                                    error)) {
+            if (!context.addProduct(id, {.label = label, .kind = "Texture", .format = "image-v1", .file = file, .entry = 0}, error)) {
                 return false;
             }
             embeddedImageIds[textureIndex]   = id;
@@ -609,8 +665,8 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
         const aiMaterial* material = scene->mMaterials[materialIndex];
         aiString          rawName;
         if (material != nullptr) material->Get(AI_MATKEY_NAME, rawName);
-        const std::string label = labels.make("Material", rawName.C_Str(), static_cast<int>(materialIndex));
-        const AssetId     id    = context.claimSubasset(label);
+        const std::string label          = labels.make("Material", rawName.C_Str(), static_cast<int>(materialIndex));
+        const AssetId     id             = context.claimSubasset(label);
         materialSlotIds[materialIndex]   = context.effectiveMaterialUuid(label);
         materialSlotHints[materialIndex] = subassetHint(label);
 
@@ -666,12 +722,7 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
                 params->normalSlot.bEnable = true;
             }
         }
-        else {
-            auto* params = document.material.paramsAs<FPBRFamilyParams>();
-            if (params == nullptr) {
-                error = "material family '" + family + "' has no pbr parameters";
-                return false;
-            }
+        else if (auto* params = document.material.paramsAs<FPBRFamilyParams>()) {
             float metallic  = 0.0f;
             float roughness = 0.5f;
             if (material != nullptr) {
@@ -707,13 +758,28 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
                 params->emissiveSlot.bEnable = true;
             }
         }
+        else if (auto* params = document.material.paramsAs<FUnlitFamilyParams>()) {
+            aiColor4D diffuse;
+            if (material != nullptr && material->Get(AI_MATKEY_COLOR_DIFFUSE, diffuse) == AI_SUCCESS) {
+                params->baseColor0 = glm::vec3(diffuse.r, diffuse.g, diffuse.b);
+            }
+            AssetId     textureId;
+            std::string textureHint;
+            if (!resolveTexture(material, aiTextureType_DIFFUSE, textureId, textureHint)) return false;
+            if (!textureId.isNil()) {
+                params->baseColor0Slot.textureRef.setAssetId(textureId, textureHint);
+                params->baseColor0Slot.bEnable = true;
+            }
+        }
+        else {
+            error = "material family '" + family + "' has no importer";
+            return false;
+        }
 
         const nlohmann::json json = serializeMaterialDocumentJson(document);
         const std::string    file = id.toString() + ".ya.material.json";
         if (!context.writeProduct(file, json.dump(2) + "\n", error)) return false;
-        if (!context.addProduct(id, {.label = label, .kind = "Material", .format = "material-v1", .file = file,
-                                     .entry = 0},
-                                error)) {
+        if (!context.addProduct(id, {.label = label, .kind = "Material", .format = "material-v1", .file = file, .entry = 0}, error)) {
             return false;
         }
     }
@@ -726,24 +792,21 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
     }
     for (uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
         if (!context.addProduct(meshIds[meshIndex],
-                                {.label = meshLabels[meshIndex], .kind = "Mesh", .format = "glb-v1",
-                                 .file = "model.glb", .entry = static_cast<int>(meshIndex)},
+                                {.label = meshLabels[meshIndex], .kind = "Mesh", .format = "glb-v1", .file = "model.glb", .entry = static_cast<int>(meshIndex)},
                                 error)) {
             return false;
         }
     }
     for (size_t skinIndex = 0; skinIndex < skinIds.size(); ++skinIndex) {
         if (!context.addProduct(skinIds[skinIndex],
-                                {.label = skinLabels[skinIndex], .kind = "Skin", .format = "glb-v1",
-                                 .file = "model.glb", .entry = static_cast<int>(skinIndex)},
+                                {.label = skinLabels[skinIndex], .kind = "Skin", .format = "glb-v1", .file = "model.glb", .entry = static_cast<int>(skinIndex)},
                                 error)) {
             return false;
         }
     }
     for (size_t animIndex = 0; animIndex < animationIds.size(); ++animIndex) {
         if (!context.addProduct(animationIds[animIndex],
-                                {.label = animationLabels[animIndex], .kind = "Animation", .format = "glb-v1",
-                                 .file = "model.glb", .entry = static_cast<int>(animIndex)},
+                                {.label = animationLabels[animIndex], .kind = "Animation", .format = "glb-v1", .file = "model.glb", .entry = static_cast<int>(animIndex)},
                                 error)) {
             return false;
         }
@@ -755,7 +818,8 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
     prefab.header.version = 1;
     prefab.header.uuid    = context.claimSubasset("Prefab");
 
-    const auto attachMesh = [&](FPrefabNode& out, unsigned int meshIndex) {
+    const auto attachMesh = [&](FPrefabNode& out, unsigned int meshIndex)
+    {
         out.components["RenderComponent"] = ReflectionSerializer::serializeByRuntimeReflection(RenderComponent{});
         std::vector<FMaterialSlot> slots;
         const aiMesh*              mesh = meshIndex < scene->mNumMeshes ? scene->mMeshes[meshIndex] : nullptr;
@@ -776,13 +840,14 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
         else {
             MeshRendererComponent renderer;
             renderer.mesh.setAssetId(meshIds[meshIndex], subassetHint(meshLabels[meshIndex]));
-            renderer.materials = std::move(slots);
+            renderer.materials                      = std::move(slots);
             out.components["MeshRendererComponent"] = ReflectionSerializer::serializeByRuntimeReflection(renderer);
         }
     };
 
-    std::function<void(const aiNode*, const std::string&)> buildPrefab = [&](const aiNode* node,
-                                                                            const std::string& parent) {
+    std::function<void(const aiNode*, const std::string&)> buildPrefab = [&](const aiNode*      node,
+                                                                             const std::string& parent)
+    {
         std::string name = sanitizeName(node->mName.C_Str());
         if (name.empty()) name = "~" + std::to_string(prefab.nodes.size());
         const std::string id = nodeId(parent, name);
@@ -793,18 +858,21 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
         out.name = name;
         if (!parent.empty()) out.parent = parent;
 
-        glm::mat4      matrix = toGlmMat4(node->mTransformation);
-        if (bFlip) matrix[3][2] = -matrix[3][2];
+        glm::mat4 matrix = toGlmMat4(node->mTransformation);
         glm::vec3 scale(1.0f);
         glm::vec3 position(0.0f);
         glm::vec3 skew(0.0f);
         glm::vec4 perspective(0.0f);
         glm::quat rotation(1.0f, 0.0f, 0.0f, 0.0f);
         glm::decompose(matrix, scale, rotation, position, skew, perspective);
+        if (bFlip) {
+            position = flipHandedness(position);
+            rotation = flipHandedness(rotation);
+        }
         TransformComponent transform;
-        transform._position = position;
-        transform._rotation = glm::degrees(glm::eulerAngles(rotation));
-        transform._scale    = scale;
+        transform._position                  = position;
+        transform._rotation                  = glm::degrees(glm::eulerAngles(rotation));
+        transform._scale                     = scale;
         out.components["TransformComponent"] = ReflectionSerializer::serializeByRuntimeReflection(transform);
 
         if (node->mNumMeshes == 1) {
@@ -850,7 +918,7 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
                 clip.setAssetId(animationIds[i], subassetHint(animationLabels[i]));
                 animator.clips.push_back(std::move(clip));
             }
-            animator.currentClip = scene->mNumAnimations > 0 ? scene->mAnimations[0]->mName.C_Str() : std::string{};
+            animator.currentClip                 = scene->mNumAnimations > 0 ? scene->mAnimations[0]->mName.C_Str() : std::string{};
             node.components["AnimatorComponent"] = ReflectionSerializer::serializeByRuntimeReflection(animator);
             break;
         }
@@ -859,8 +927,7 @@ bool AssimpAssetImporter::import(FAssetImportContext& context, std::string& erro
     const nlohmann::json prefabJson = serializePrefabDocumentJson(prefab);
     if (!context.writeProduct("prefab.json", prefabJson.dump(2) + "\n", error)) return false;
     if (!context.addProduct(prefab.header.uuid,
-                            {.label = "Prefab", .kind = "Prefab", .format = "prefab-v1", .file = "prefab.json",
-                             .entry = 0},
+                            {.label = "Prefab", .kind = "Prefab", .format = "prefab-v1", .file = "prefab.json", .entry = 0},
                             error)) {
         return false;
     }

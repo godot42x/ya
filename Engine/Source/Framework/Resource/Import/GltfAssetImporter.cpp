@@ -283,7 +283,13 @@ bool GltfAssetImporter::import(FAssetImportContext& context, std::string& error)
         if (!document.material.setFamily(context.settings.value("materialFamily", std::string("pbr")), error)) {
             return false;
         }
-        if (auto* params = document.material.paramsAs<FPBRFamilyParams>()) {
+        auto* params = document.material.paramsAs<FPBRFamilyParams>();
+        if (params == nullptr) {
+            error = "material family '" + document.material.family +
+                    "' is not the pbr family the glTF importer writes";
+            return false;
+        }
+        {
             const auto& pbr = material.pbrMetallicRoughness;
             params->albedo    = glm::vec3(static_cast<float>(pbr.baseColorFactor[0]),
                                           static_cast<float>(pbr.baseColorFactor[1]),

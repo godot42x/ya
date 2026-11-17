@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Core/Log.h"
 #include "Core/Common/AssetRef.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "Resource/Core/Model/ImportedModelData.h"
@@ -76,19 +75,7 @@ inline bool isMountedAssetPath(std::string_view path)
     return path.find("://") != std::string_view::npos;
 }
 
-inline CoordinateSystem inferCoordSystemFromExtensionHeuristic(const std::string& filepath)
-{
-    const std::string extension = getNormalizedModelExtension(filepath);
 
-    if (extension == ".gltf" || extension == ".glb" ||
-        extension == ".obj" || extension == ".dae" || extension == ".collada" ||
-        extension == ".blend" || extension == ".3ds" || extension == ".max" || extension == ".stl") {
-        return CoordinateSystem::RightHanded;
-    }
-
-    YA_CORE_WARN("Unknown handedness for model format '{}', assuming engine coordinate system", extension);
-    return ENGINE_COORDINATE_SYSTEM;
-}
 
 inline std::string resolveImportedAssetPath(std::string_view directory, std::string_view rawPath)
 {
@@ -96,7 +83,7 @@ inline std::string resolveImportedAssetPath(std::string_view directory, std::str
         return {};
     }
 
-    const auto normalizedRawPath = normalizeImportedPathString(rawPath);
+    const auto                  normalizedRawPath = normalizeImportedPathString(rawPath);
     const std::filesystem::path sourcePath(normalizedRawPath);
     if (sourcePath.is_absolute()) {
         return canonicalizeAssetPath(sourcePath.generic_string());

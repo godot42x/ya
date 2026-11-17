@@ -9,11 +9,14 @@
 #include "Resource/Core/SkeletonAnimationSampler.h"
 #include "Resource/Core/Tooling/AssetOperations.h"
 #include "Resource/Import/AssimpAssetImporter.h"
+#include "Resource/Loader/Model/TinyGLTFSupport.h"
 
+#include <glm/glm.hpp>
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
 
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -67,7 +70,7 @@ void writeSidecar(const fs::path& sourcePath, const std::string& type, const std
                   const nlohmann::json& settings = nlohmann::json::object())
 {
     AssetMeta meta;
-    meta.type     = type;
+    meta.type = type;
     std::string error;
     AssetId     id;
     EXPECT_TRUE(AssetId::parse(uuid, id, error)) << error;
@@ -104,8 +107,8 @@ FAssetImportResult importOnce(const FWorkspace& workspace, bool force = false)
 
 std::map<std::string, FDerivedProduct> loadProducts(const FWorkspace& workspace, std::string& generation)
 {
-    DerivedCache cache(workspace.derived);
-    AssetRecord  record = loadRecord(workspace);
+    DerivedCache     cache(workspace.derived);
+    AssetRecord      record = loadRecord(workspace);
     FDerivedCurrent  current;
     FDerivedManifest manifest;
     std::string      error;
@@ -121,8 +124,8 @@ std::map<std::string, FDerivedProduct> loadProducts(const FWorkspace& workspace,
 
 fs::path productPath(const FWorkspace& workspace, const std::string& label)
 {
-    DerivedCache cache(workspace.derived);
-    AssetRecord  record = loadRecord(workspace);
+    DerivedCache     cache(workspace.derived);
+    AssetRecord      record = loadRecord(workspace);
     FDerivedCurrent  current;
     FDerivedManifest manifest;
     std::string      error;
@@ -166,15 +169,14 @@ TEST(AssimpAssetImportTest, MonkeyPhongProducesPrefabMeshAndMaterial)
     copyFile("Engine/Content/Misc/Monkey.mtl", workspace->root / "Monkey.mtl");
     workspace->source  = workspace->root / "Monkey.obj";
     workspace->sidecar = workspace->source.string() + ".ya-meta.json";
-    writeSidecar(workspace->source, "model", kModelUuid,
-                 {{"materialFamily", "phong"}, {"flipTextureV", false}});
+    writeSidecar(workspace->source, "model", kModelUuid, {{"materialFamily", "phong"}, {"flipTextureV", false}});
 
     const FAssetImportResult result = importOnce(*workspace);
     ASSERT_TRUE(result.error.empty()) << result.error;
     EXPECT_TRUE(result.bImported);
 
-    std::string       generation;
-    const auto        products = loadProducts(*workspace, generation);
+    std::string generation;
+    const auto  products = loadProducts(*workspace, generation);
     EXPECT_TRUE(products.contains("Prefab"));
     EXPECT_EQ(products.at("Prefab").format, "prefab-v1");
 
@@ -208,8 +210,7 @@ TEST(AssimpAssetImportTest, BackpackPbrMaterialKeepsExternalTextureSlots)
     }
     workspace->source  = workspace->root / "backpack.obj";
     workspace->sidecar = workspace->source.string() + ".ya-meta.json";
-    writeSidecar(workspace->source, "model", kModelUuid,
-                 {{"materialFamily", "pbr"}, {"flipTextureV", false}});
+    writeSidecar(workspace->source, "model", kModelUuid, {{"materialFamily", "pbr"}, {"flipTextureV", false}});
 
     const FAssetImportResult result = importOnce(*workspace);
     ASSERT_TRUE(result.error.empty()) << result.error;
@@ -238,25 +239,23 @@ TEST(AssimpAssetImportTest, BackpackPbrMaterialKeepsExternalTextureSlots)
 TEST(AssimpAssetImportTest, VampireSkinAndAnimationDecodeAndSample)
 {
     registerAssimpAssetImporter();
-    auto workspace = makeWorkspace("vampire");
+    auto           workspace   = makeWorkspace("vampire");
     const fs::path vampireRoot = "Engine/ThirdParty/LearnOpenGL/resources/objects/vampire";
     copyFile(vampireRoot / "dancing_vampire.dae", workspace->root / "dancing_vampire.dae");
-    const char* textures[] = {"Vampire_diffuse.png", "Vampire_emission.png", "Vampire_normal.png",
-                              "Vampire_specular.png"};
+    const char* textures[] = {"Vampire_diffuse.png", "Vampire_emission.png", "Vampire_normal.png", "Vampire_specular.png"};
     for (const char* texture : textures) {
         writeText(workspace->root / "textures" / texture, "texture-bytes");
         writeSidecar(workspace->root / "textures" / texture, "texture", AssetId::generate().toString());
     }
     workspace->source  = workspace->root / "dancing_vampire.dae";
     workspace->sidecar = workspace->source.string() + ".ya-meta.json";
-    writeSidecar(workspace->source, "model", kModelUuid,
-                 {{"materialFamily", "pbr"}, {"flipTextureV", false}});
+    writeSidecar(workspace->source, "model", kModelUuid, {{"materialFamily", "pbr"}, {"flipTextureV", false}});
 
     const FAssetImportResult result = importOnce(*workspace);
     ASSERT_TRUE(result.error.empty()) << result.error;
 
-    std::string generation;
-    const auto  products      = loadProducts(*workspace, generation);
+    std::string       generation;
+    const auto        products  = loadProducts(*workspace, generation);
     const std::string skinLabel = firstLabelWithPrefix(products, "Skin/");
     const std::string animLabel = firstLabelWithPrefix(products, "Animation/");
     ASSERT_FALSE(skinLabel.empty());
@@ -291,7 +290,8 @@ TEST(AssimpAssetImportTest, GitignoredSidecarWithoutSourceIsAWarning)
     if (std::system("git --version >/dev/null 2>&1") != 0) {
         GTEST_SKIP() << "git is not available";
     }
-    const auto countCode = [](const std::vector<FAssetFinding>& findings, const std::string& code) {
+    const auto countCode = [](const std::vector<FAssetFinding>& findings, const std::string& code)
+    {
         std::size_t count = 0;
         for (const FAssetFinding& finding : findings) {
             if (finding.code == code) ++count;
@@ -299,7 +299,7 @@ TEST(AssimpAssetImportTest, GitignoredSidecarWithoutSourceIsAWarning)
         return count;
     };
 
-    const fs::path root = fs::temp_directory_path() / ("ya-assimp-gitignore-" + std::to_string(::getpid()));
+    const fs::path  root = fs::temp_directory_path() / ("ya-assimp-gitignore-" + std::to_string(::getpid()));
     std::error_code ec;
     fs::remove_all(root, ec);
     fs::create_directories(root / "Content");
@@ -336,13 +336,13 @@ TEST(AssimpAssetImportTest, GitignoredSidecarWithoutSourceIsAWarning)
 // the project. This is the PerfLab/Sponza shape: engine media + project sidecar.
 TEST(AssimpAssetImportTest, ExternalSidecarOnReadOnlyEngineModelImportsWithoutCopy)
 {
-    const fs::path root = fs::canonical(fs::temp_directory_path()) /
-                          ("ya-assimp-external-" + std::to_string(::getpid()));
+    const fs::path  root = fs::canonical(fs::temp_directory_path()) /
+                           ("ya-assimp-external-" + std::to_string(::getpid()));
     std::error_code ec;
     fs::remove_all(root, ec);
     fs::create_directories(root / "Content");
 
-    const fs::path modelRelative = "ThirdParty/LearnOpenGL/resources/objects/vampire";
+    const fs::path modelRelative  = "ThirdParty/LearnOpenGL/resources/objects/vampire";
     const fs::path engineModelDir = root / "Engine" / modelRelative;
     fs::create_directories(engineModelDir / "textures");
 
@@ -353,16 +353,17 @@ TEST(AssimpAssetImportTest, ExternalSidecarOnReadOnlyEngineModelImportsWithoutCo
     const fs::path daeLink    = engineModelDir / "dancing_vampire.dae";
     fs::create_symlink(daeTarget, daeLink, ec);
     ASSERT_FALSE(ec) << "cannot symlink " << daeTarget;
-    const char* textures[] = {"Vampire_diffuse.png", "Vampire_emission.png", "Vampire_normal.png",
-                              "Vampire_specular.png"};
+    const char* textures[] = {"Vampire_diffuse.png", "Vampire_emission.png", "Vampire_normal.png", "Vampire_specular.png"};
     for (const char* texture : textures) {
         fs::create_symlink(repoEngine / "ThirdParty/LearnOpenGL/resources/objects/vampire/textures" / texture,
-                           engineModelDir / "textures" / texture, ec);
+                           engineModelDir / "textures" / texture,
+                           ec);
         ASSERT_FALSE(ec) << "cannot symlink " << texture;
     }
 
     // External identity sidecars live in the project, keyed by mount-relative path.
-    const auto writeExternal = [&](const std::string& mountRelative, const std::string& type, const AssetId& uuid) {
+    const auto writeExternal = [&](const std::string& mountRelative, const std::string& type, const AssetId& uuid)
+    {
         const fs::path identity = root / ".ya-meta" / mountRelative;
         fs::create_directories(identity.parent_path());
         AssetMeta meta;
@@ -370,12 +371,11 @@ TEST(AssimpAssetImportTest, ExternalSidecarOnReadOnlyEngineModelImportsWithoutCo
         meta.uuid = uuid;
         meta.saveToFile(identity.string() + ".ya-meta.json");
     };
-    const std::string modelKey = "Engine/" + modelRelative.generic_string() + "/dancing_vampire.dae";
+    const std::string modelKey  = "Engine/" + modelRelative.generic_string() + "/dancing_vampire.dae";
     const AssetId     modelUuid = AssetId::generate();
     writeExternal(modelKey, "model", modelUuid);
     for (const char* texture : textures) {
-        writeExternal("Engine/" + modelRelative.generic_string() + "/textures/" + texture, "texture",
-                      AssetId::generate());
+        writeExternal("Engine/" + modelRelative.generic_string() + "/textures/" + texture, "texture", AssetId::generate());
     }
 
     AssetOperations::FOptions options;
@@ -390,6 +390,74 @@ TEST(AssimpAssetImportTest, ExternalSidecarOnReadOnlyEngineModelImportsWithoutCo
     EXPECT_GE(report.imported, 1u);
 
     fs::remove_all(root, ec);
+}
+
+fs::path fixtureRoot()
+{
+    const fs::path source = fs::path(__FILE__);
+    return source.parent_path().parent_path().parent_path().parent_path() / "Test/Fixtures/Models";
+}
+
+TEST(AssimpAssetImportTest, FbxHandednessFollowsAxisMetadata)
+{
+    registerAssimpAssetImporter();
+    const fs::path fixtures = fixtureRoot();
+
+    const auto importedVertexZ = [&](const char* fileName, const char* tag)
+    {
+        auto workspace = makeWorkspace(tag);
+        copyFile(fixtures / fileName, workspace->root / fileName);
+        workspace->source  = workspace->root / fileName;
+        workspace->sidecar = workspace->source.string() + ".ya-meta.json";
+        writeSidecar(workspace->source, "model", kModelUuid, {{"materialFamily", "pbr"}});
+        const FAssetImportResult result = importOnce(*workspace);
+        EXPECT_TRUE(result.error.empty()) << fileName << ": " << result.error;
+        std::string       generation;
+        const std::string meshLabel = firstLabelWithPrefix(loadProducts(*workspace, generation), "Mesh/");
+        EXPECT_FALSE(meshLabel.empty()) << fileName;
+        tinygltf::TinyGLTF loader;
+        tinygltf::Model    model;
+        std::string        warn;
+        std::string        gltfError;
+        EXPECT_TRUE(loader.LoadBinaryFromFile(&model, &gltfError, &warn, productPath(*workspace, meshLabel).string()));
+        EXPECT_TRUE(gltfError.empty()) << gltfError;
+        const tinygltf::Accessor&   accessor  = model.accessors[static_cast<size_t>(
+            model.meshes.at(0).primitives.at(0).attributes.at("POSITION"))];
+        const tinygltf::BufferView& view      = model.bufferViews[static_cast<size_t>(accessor.bufferView)];
+        const unsigned char*        bytes     = model.buffers[0].data.data() + view.byteOffset + accessor.byteOffset;
+        float                       vertex[3] = {};
+        std::memcpy(vertex, bytes + sizeof(float) * 6, sizeof(vertex));
+        return vertex[2];
+    };
+    EXPECT_NEAR(importedVertexZ("axis_right.fbx", "fbx-right"), 1.0f, 1.0e-4f);
+    EXPECT_NEAR(importedVertexZ("axis_left.fbx", "fbx-left"), -1.0f, 1.0e-4f);
+}
+
+TEST(AssimpAssetImportTest, UnlitFamilyImportsItsOwnParameters)
+{
+    registerAssimpAssetImporter();
+    auto workspace = makeWorkspace("unlit");
+    copyFile("Engine/Content/Misc/Monkey.obj", workspace->root / "Monkey.obj");
+    copyFile("Engine/Content/Misc/Monkey.mtl", workspace->root / "Monkey.mtl");
+    workspace->source  = workspace->root / "Monkey.obj";
+    workspace->sidecar = workspace->source.string() + ".ya-meta.json";
+    writeSidecar(workspace->source, "model", kModelUuid, {{"materialFamily", "unlit"}});
+
+    const FAssetImportResult result = importOnce(*workspace);
+    ASSERT_TRUE(result.error.empty()) << result.error;
+
+    std::string       generation;
+    const std::string materialLabel = firstLabelWithPrefix(loadProducts(*workspace, generation), "Material/");
+    ASSERT_FALSE(materialLabel.empty());
+    const AssetSlotHandle material =
+        decodeProduct("material", "material-v1", productPath(*workspace, materialLabel));
+    ASSERT_TRUE(material);
+    const auto document = std::static_pointer_cast<const AssetSlot<FMaterialDocument>>(material)->resource;
+    ASSERT_NE(document, nullptr);
+    EXPECT_EQ(document->material.family, "unlit");
+    const FUnlitFamilyParams* params = document->material.paramsAs<FUnlitFamilyParams>();
+    ASSERT_NE(params, nullptr);
+    EXPECT_NE(params->baseColor0, glm::vec3(1.0f));
 }
 
 } // namespace
