@@ -8,6 +8,7 @@
 - **P7 迁移与旧链删除**：`ff8418f3e` 删除运行时 Assimp 与旧模型链。
 - **P7 审查闭环**：`8b34e85c` 按真实 family 导入，FBX 坐标系读场景元数据。
 - **材质职责**：`67d7c643` 创建归 `MaterialFactory::createFamilyMaterial`，写参数归 `Material::applyFamilyParams`，`FMaterialFamilyEncoderRegistry` 整张删除；Assimp 导入器按阶段拆函数。
+- **M1 生成链**：`[YaMaterialParams]` 标记 + `slang_gen_header.py` 产出 `<stem>.material.h`（`ya::material_types::kParamsOf<T>` 参数表 + 外部反射），`PBRMaterial.h` 手写反射删除。验收：20/20、两次生成逐字节一致。
 
 ## 重设计：材质单一真相
 
@@ -17,7 +18,7 @@
 
 - **M1 生成链**：`slang_gen_header.py` 输出参数表、`YA_REFLECT` 块与注册代码，删除 `PBRMaterial.h` 末尾的手写外部反射。验收：生成表与现有结构字段一一对应。
 - **M2 校验与槽位来源**：`FInPlaceMaterial` 按参数表校验，`paramsAs<T>` 类型一致才返回；`FMaterialSlot` 来源二选一（`asset` 或 `inPlace`），并存时序列化直接报错，运行时归一成"base + 覆盖"一条构造路径。JSON 保持扁平，不需要 `scalars` 子对象。验收：错误族读取返回空、并存槽位被拒，`MaterialDocument` 测试通过。
-- **M3 按表写入**：`applyFamilyParams` 改为按偏移写入，删除三个逐字段实现。验收：材质缓存 3 例 + 导入 17 例全绿。
+- **M3 按表写入**：`applyFamilyParams` 改为按偏移写入，删除三个逐字段实现；PBR 参数不再在 `PBRForward.slang` 重复声明，forward 侧逐字段拷贝随之删除。验收：材质缓存 3 例 + 导入 17 例全绿。
 - **M4 分桶**：`MaterialType` 携带 bucket，删除 `RenderFrameExtractor` 三处字符串分支。验收：三种 family 的物体仍进各自 pass。
 - **M5 单一变更检测**：缓存改为 type id + 字节比较，删除 `asset:<uuid>:<params>` 空间。
 - **M6 清理**：删除三个手写 FamilyParams；Phong 补 `.slang` 或明确标 legacy；删除旧 `MaterialData` / `ImportedModelData`。
@@ -26,13 +27,13 @@
 
 ## 正在做
 
-- 计划与架构条款已按重设计更新，下一步 M1（生成链）。
+- M2 校验与槽位来源：`paramsAs` 类型校验、`FMaterialSlot` 来源二选一、运行时一条构造路径。
 
 ## 下一步
 
-1. 归类三套既有失败，不改生产类型换测试绿：`EditorPropertyGraphTest`、`TextureAssetSlotTest`、`TerrainResolveEventTest`。
-2. **7.5A** 确定性检查：死 shader 绑定、Constructor DSL、手写文档注册、裸 typedef 与函数指针、模块依赖。
-3. M1–M6。
+1. M2 → M3（按表写入）→ M4（分桶）→ M5（单一变更检测）→ M6（清理）。
+2. 归类三套既有失败，不改生产类型换测试绿：`EditorPropertyGraphTest`、`TextureAssetSlotTest`、`TerrainResolveEventTest`。
+3. **7.5A** 确定性检查：死 shader 绑定、Constructor DSL、手写文档注册、裸 typedef 与函数指针、模块依赖。
 4. **P8** 编辑器内容闭环，**P9** Vulkan 平台矩阵并合入 main。
 
 ## 待裁决

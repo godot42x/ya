@@ -1,4 +1,5 @@
 #include "Common/Helper.slang"
+#include "Common/MaterialParams.slang"
 #include "Common/Skinning.slang"
 #include "DeferredRender/Types.slang"
 
@@ -86,6 +87,7 @@ struct TextureParams{
 };
 
 // Set 2: PBR material params UBO
+[YaMaterialParams]
 struct PBRParamsData{
     vec3  albedo;
     float metallic;

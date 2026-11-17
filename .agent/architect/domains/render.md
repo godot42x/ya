@@ -31,8 +31,8 @@
 - 验证：review；test:MaterialDocumentTest*
 - 偏差：
   - `Resource/Core/include/Resource/Core/Material/MaterialFamilies.h` 仍手写 `FPBRFamilyParams`、`FPhongFamilyParams`、`FUnlitFamilyParams`。
-  - `PBRMaterial.h` 末尾的 `YA_REFLECT_BEGIN_EXTERNAL(ParamUBO)` 是手写字段表。
-  - `PhongMaterial.h` 的 `ParamUBO` 是手写结构体，Slang 生成类型只以注释存在。
+  - PBR 参数在 `DeferredRender/GBufferPass_PBR.slang` 与 `PBRForward.slang` 各声明一次，`ForwardViewLitPasses` 逐字段拷贝对齐两者。
+  - `PhongMaterial.h` 与 `UnlitMaterial.h` 的 `ParamUBO` 仍是手写结构体，Slang 生成类型只以注释或 `static_assert` 存在。
   - `MaterialFamilyParams.cpp` 的三个 `applyFamilyParams` 逐字段拷贝。
 - 关联：RES-AUTH-02、SYS-DEP-04
 

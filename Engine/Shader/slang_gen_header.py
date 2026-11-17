@@ -12,6 +12,9 @@ Steps:
        Uniform and push-constant structs come from offset/size bindings.
        A struct marked [YaVertexInput] and used as a vertex entry parameter
        is also emitted, with a VertexInputField table (location, offset, format).
+       A struct marked [YaMaterialParams] that is a constant-buffer element
+       also gets <stem>.material.h: a constexpr parameter table plus the
+       external reflection block for material tooling.
 
 The script is incremental: if the output header is newer than the .slang source,
 it will be skipped (pass --force to override).
@@ -351,6 +354,19 @@ def is_uniform_struct(struct_node: dict) -> bool:
 # dropped from the JSON, so the declared attribute is the marker.
 VERTEX_INPUT_ATTRIB = "YaVertexInput"
 
+# Slang user attribute (Common/MaterialParams.slang). A marked struct that is a
+# constant-buffer element gets a <stem>.material.h companion: the constexpr
+# parameter table plus the external reflection block that used to be handwritten
+# next to every material. Unmarked uniform buffers get no companion at all.
+MATERIAL_PARAMS_ATTRIB = "YaMaterialParams"
+
+# Scalar types that map to a real EParamKind. Anything else is "Other".
+_MATERIAL_KIND_BY_SCALAR = {
+    "float32": "Float",
+    "int32": "Int",
+    "bool": "Bool",
+}
+
 # Default glm (aligned gentypes off): 32-bit vectors are tightly packed and
 # aligned to the scalar. This is the layout static_assert checks.
 _VERTEX_SCALAR = {
@@ -508,6 +524,186 @@ def gen_vertex_input_struct(struct_node: dict, base_location: int) -> str:
     return "\n".join(lines)
 
 
+def _material_param_kind(type_node: dict) -> str | None:
+    """EParamKind name for one field type, or None when it is not a parameter.
+
+    Arrays (texture-parameter tables) and nested structs are runtime slots, not
+    scalar knobs, so they stay out of both the parameter table and the
+    reflection block.
+    """
+    kind = type_node.get("kind", "")
+    if kind == "scalar":
+        return _MATERIAL_KIND_BY_SCALAR.get(type_node.get("scalarType", ""), "Other")
+    if kind == "vector":
+        element = type_node.get("elementType") or {}
+        count = int(type_node.get("elementCount") or 0)
+        if element.get("scalarType") == "float32" and 2 <= count <= 4:
+            return f"Vec{count}"
+        return "Other"
+    if kind == "matrix":
+        return "Mat4"
+    if kind in ("array", "struct"):
+        return None
+    return "Other"
+
+
+def _material_param_fields(struct_node: dict) -> list[dict]:
+    """Parameter rows for one [YaMaterialParams] struct, in field order.
+
+    The offset stays a SLANG_OFFSETOF expression over the generated C++ struct
+    instead of a copied number: the .slang.h static_asserts already pin that
+    layout, so a table offset cannot drift from it.
+    """
+    name = struct_node["name"]
+    rows = []
+    for field in struct_node.get("fields") or []:
+        kind = _material_param_kind(field.get("type") or {})
+        if kind is None:
+            continue
+        binding = field.get("binding") or {}
+        if "offset" not in binding or "size" not in binding:
+            raise ValueError(f"{name}::{field.get('name')} has no uniform offset/size")
+        rows.append({
+            "name": field["name"],
+            "kind": kind,
+            "size": int(binding["size"]),
+            "facet": ".color()" if kind in ("Vec3", "Vec4") else "",
+        })
+    return rows
+
+
+def collect_material_param_structs(data: dict) -> list[dict]:
+    """[YaMaterialParams] structs that are the element of a constant buffer."""
+    found: list[dict] = []
+    seen: set[str] = set()
+
+    def consider(type_node: dict) -> None:
+        if not type_node or type_node.get("kind") != "constantBuffer":
+            return
+        element = type_node.get("elementType") or {}
+        if element.get("kind") != "struct":
+            return
+        if not _has_user_attrib(element, MATERIAL_PARAMS_ATTRIB):
+            return
+        name = element.get("name")
+        if not name or name in seen:
+            return
+        seen.add(name)
+        found.append(element)
+
+    for param in data.get("parameters", []):
+        consider(param.get("type") or {})
+    for entry in data.get("entryPoints", []):
+        for param in entry.get("parameters", []):
+            consider(param.get("type") or {})
+        for param in (entry.get("scope") or {}).get("parameters", []):
+            consider(param.get("type") or {})
+    return found
+
+
+def material_header_path(slang_header_path: str | Path) -> Path:
+    """<stem>.slang.h -> <stem>.material.h, in the same directory."""
+    path = Path(slang_header_path)
+    suffix = ".slang.h"
+    if not path.name.endswith(suffix):
+        raise ValueError(f"{path} is not a generated {suffix} header")
+    return path.with_name(path.name[: -len(suffix)] + ".material.h")
+
+
+def material_companion_needs_regen(
+    json_path: Path,
+    material_path: Path,
+    src_mtime: float,
+) -> bool:
+    """True when a fresh .slang.h has a missing or outdated companion."""
+    if material_path.exists():
+        return src_mtime > material_path.stat().st_mtime
+    if not json_path.exists():
+        return False
+    try:
+        data = json.loads(json_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return bool(collect_material_param_structs(data))
+
+
+def gen_material_params_header(
+    material_structs: list[dict],
+    full_ns: str,
+    slang_header_name: str,
+) -> str:
+    """Emit the <stem>.material.h companion for [YaMaterialParams] structs."""
+    lines = []
+    lines.append("// Auto-generated by slang_gen_header.py")
+    lines.append("// DO NOT EDIT — modify the corresponding .slang file instead.")
+    lines.append("#pragma once")
+    lines.append("")
+    lines.append(f'#include "{slang_header_name}"')
+    lines.append('#include "Core/Reflection/Reflection.h"')
+    lines.append("")
+    lines.append("#include <array>")
+    lines.append("#include <cstdint>")
+    lines.append("#include <string_view>")
+    lines.append("")
+    lines.append("// The .slang.h undefines its SLANG_OFFSETOF at the end; the tables")
+    lines.append("// below need it, and this header restores the same scope on exit.")
+    lines.append("#ifdef __clang__")
+    lines.append("  #define SLANG_OFFSETOF(s, m) __builtin_offsetof(s, m)")
+    lines.append("#else")
+    lines.append("  #define SLANG_OFFSETOF(s, m) offsetof(s, m)")
+    lines.append("#endif")
+    lines.append("")
+    lines.append("namespace ya::material_types")
+    lines.append("{")
+    lines.append("")
+    lines.append("enum class EParamKind : std::uint8_t")
+    lines.append("{")
+    for kind in ("Float", "Int", "Bool", "Vec2", "Vec3", "Vec4", "Mat4", "Other"):
+        lines.append(f"    {kind},")
+    lines.append("};")
+    lines.append("")
+    lines.append("struct FParamDesc")
+    lines.append("{")
+    lines.append("    std::string_view name;")
+    lines.append("    EParamKind kind;")
+    lines.append("    std::uint32_t offset;")
+    lines.append("    std::uint32_t size;")
+    lines.append("};")
+    lines.append("")
+    lines.append("// Empty by default; only [YaMaterialParams] structs have a table.")
+    lines.append("template <typename T>")
+    lines.append("inline constexpr std::array<FParamDesc, 0> kParamsOf{};")
+    lines.append("")
+    for struct_node in material_structs:
+        rows = _material_param_fields(struct_node)
+        type_name = f"{full_ns}::{struct_node['name']}"
+        lines.append("template <>")
+        lines.append(f"inline constexpr std::array<FParamDesc, {len(rows)}> kParamsOf<{type_name}>{{{{")
+        for row in rows:
+            lines.append(
+                f'    {{"{row["name"]}", EParamKind::{row["kind"]}, '
+                f'static_cast<std::uint32_t>(SLANG_OFFSETOF({type_name}, {row["name"]})), '
+                f'{row["size"]}}},'
+            )
+        lines.append("}};")
+        lines.append("")
+    lines.append("} // namespace ya::material_types")
+    lines.append("")
+    for struct_node in material_structs:
+        type_name = f"{full_ns}::{struct_node['name']}"
+        rows = _material_param_fields(struct_node)
+        lines.append(f"YA_REFLECT_BEGIN_EXTERNAL({type_name})")
+        for row in rows:
+            facet = f", {row['facet']}" if row["facet"] else ""
+            lines.append(f"YA_REFLECT_FIELD({row['name']}{facet})")
+        lines.append("YA_REFLECT_END_EXTERNAL()")
+        lines.append("")
+    lines.append("#ifdef __clang__")
+    lines.append("  #undef SLANG_OFFSETOF")
+    lines.append("#endif")
+    return "\n".join(lines) + "\n"
+
+
 def gen_struct(struct_node: dict, struct_sizes: dict[str, int]) -> str:
     """Generate C++ struct definition with auto-padding and static_assert guards."""
     name = struct_node["name"]
@@ -578,6 +774,8 @@ def generate_header(json_path: str, output_path: str, namespace: str, slang_sour
     with open(json_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
+    material_structs = collect_material_param_structs(data)
+
     visited = set()
     ordered = []
     struct_sizes: dict[str, int] = {}  # per-file struct sizes
@@ -647,6 +845,20 @@ def generate_header(json_path: str, output_path: str, namespace: str, slang_sour
 
     with open(output_path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines))
+
+    companion_path = material_header_path(output_path)
+    if material_structs:
+        companion = gen_material_params_header(
+            material_structs,
+            namespace,
+            Path(output_path).name,
+        )
+        with open(companion_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(companion)
+    elif companion_path.exists():
+        # A stale companion would be a second truth next to the header it was
+        # generated from; drop it when the marker is gone.
+        companion_path.unlink()
 
 
 def generate_source_only_header(output_path: str, namespace: str, slang_source: str) -> bool:
@@ -833,6 +1045,7 @@ def _process_one_slang(
     basename = slang_file.stem  # still used for slangc intermediate files
     json_path = output_dir / f"{basename}.reflection.json"
     header_path = output_dir / f"{dot_stem}.slang.h"
+    material_path = material_header_path(header_path)
     stamp_path = output_dir / f"{basename}.stamp"
     spv_path = output_dir / f"{basename}.spv"
     slang_source = slang_file.read_text(encoding="utf-8")
@@ -841,13 +1054,16 @@ def _process_one_slang(
 
     if "@gen-skip" in slang_source:
         print(f"[slang-gen] {basename} marked with @gen-skip, skipping.")
+        if material_path.exists():
+            material_path.unlink()
         stamp_path.touch()
         return
 
     src_mtime = _get_latest_dependency_mtime(slang_file, include_dirs)
     if not force:
         if header_path.exists() and src_mtime <= header_path.stat().st_mtime:
-            return
+            if not material_companion_needs_regen(json_path, material_path, src_mtime):
+                return
         if stamp_path.exists() and src_mtime <= stamp_path.stat().st_mtime:
             print(f"[slang-gen] {basename} unchanged since last attempt, skipping.")
             return

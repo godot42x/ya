@@ -6,7 +6,7 @@
 #include "RHI/Core/Std140Types.h"
 #include "RHI/Core/Texture.h"
 
-#include "DeferredRender.GBufferPass_PBR.slang.h"
+#include "DeferredRender.GBufferPass_PBR.material.h"
 
 namespace ya
 {
@@ -184,13 +184,3 @@ struct PBRMaterial : public Material
 };
 
 } // namespace ya
-
-YA_REFLECT_BEGIN_EXTERNAL(ya::PBRMaterial::ParamUBO)
-YA_REFLECT_FIELD(albedo, .color())
-YA_REFLECT_FIELD(metallic, .manipulate(0.0f, 1.0f))
-YA_REFLECT_FIELD(roughness, .manipulate(0.0f, 1.0f))
-YA_REFLECT_FIELD(ao, .manipulate(0.0f, 1.0f))
-YA_REFLECT_FIELD(emissiveFactor, .color())
-YA_REFLECT_FIELD(alphaCutoff, .manipulate(0.0f, 1.0f))
-YA_REFLECT_FIELD(alphaMode)
-YA_REFLECT_END_EXTERNAL()
