@@ -93,6 +93,8 @@ VSOut vertMain(MeshVertex input)
 def _generate(source: str, name: str, output_dir: Path) -> str:
     slang_file = output_dir / f"{name}.slang"
     slang_file.write_text(source, encoding="utf-8")
+    # Headers and meta share this scratch dir; the SPIR-V must survive the call
+    # because this test disassembles it for vertex locations.
     gen._process_one_slang(
         slang_file,
         output_dir,
@@ -101,6 +103,8 @@ def _generate(source: str, name: str, output_dir: Path) -> str:
         True,
         [SLANG_ROOT, output_dir],
         output_dir,
+        meta_dir=output_dir,
+        spv_dir=output_dir,
     )
     header = output_dir / f"{name}.slang.h"
     if not header.exists():

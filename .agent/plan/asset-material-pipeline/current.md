@@ -10,6 +10,7 @@
 - **材质职责**：`67d7c643` 创建归 `MaterialFactory::createFamilyMaterial`，写参数归 `Material::applyFamilyParams`，`FMaterialFamilyEncoderRegistry` 整张删除；Assimp 导入器按阶段拆函数。
 - **M1 生成链**：`[YaMaterialParams]` 标记 + `slang_gen_header.py` 产出 `<stem>.material.h`（`ya::material_types::kParamsOf<T>` 参数表 + 外部反射），`PBRMaterial.h` 手写反射删除。验收：20/20、两次生成逐字节一致。
 - **M2 校验与槽位来源**：`paramsAs<T>` 类型不符返回空；槽位并存被读入拒绝（抛错）、写入前断言；合成拆成 base + 覆盖，三种形态共用一段代码；`hasInPlace()` 不再是死 API。验收：`MaterialDocumentTest` 13/13、材质与导入 20/20、场景/预制体相关 31/31。
+- **生成目录整理**：`Generated/` 拆成 `include/`（人读的头）与 `meta/`（reflection JSON 与 stamp）；meta 改用点号 stem；`.spv` 不再产出（生成器只为拿反射而编译，运行时由 Slang 现编）。`Engine/Source` 的 include 字样零改动，只改 include 根。验收：三个目标构建、13/13、20/20、touch 后仍增量、树内 0 个 `.spv`。
 
 ## 重设计：材质单一真相
 
@@ -28,15 +29,14 @@
 
 ## 正在做
 
-- 生成目录整理（下面第 5 条），之后接 M3 按表写入。
+- M3 按表写入：`applyFamilyParams` 按表写、PBR 参数不再在 `PBRForward.slang` 重复声明。
 
 ## 下一步
 
-1. 生成目录整理：`Generated/` 拆成 `include/`（人类可读的 C++ 头）与 `meta/`（reflection JSON 与 stamp）；不再产出 `.spv`——生成器只为拿反射而编译，运行时由 Slang 现编，现有 31 个 `.spv` 是丢弃物。头保持点号扁平名（`DeferredRender.GBufferPass_PBR.slang.h`），不按源码层级镜像：镜像会让 `Common.Limits.slang.h` 在 RHI 与其他模块出现两种写法，或失去 RHI 只暴露 `Generated/Common` 的 include 隔离。`meta/` 改用同一套 dotted stem——现在用裸 basename，两个子目录同名 shader 会互相覆盖。同步 `Shader.xmake.lua`、`proof.py`、`ignored_source_lint`、`bundle` 与两个生成器测试。
-2. M3（按表写入）→ M4（分桶）→ M5（单一变更检测）→ M6（清理）。
-3. 归类三套既有失败，不改生产类型换测试绿：`EditorPropertyGraphTest`、`TextureAssetSlotTest`、`TerrainResolveEventTest`。
-4. **7.5A** 确定性检查：死 shader 绑定、Constructor DSL、手写文档注册、裸 typedef 与函数指针、模块依赖。
-5. **P8** 编辑器内容闭环，**P9** Vulkan 平台矩阵并合入 main。
+1. M3（按表写入）→ M4（分桶）→ M5（单一变更检测）→ M6（清理）。
+2. 归类三套既有失败，不改生产类型换测试绿：`EditorPropertyGraphTest`、`TextureAssetSlotTest`、`TerrainResolveEventTest`。
+3. **7.5A** 确定性检查：死 shader 绑定、Constructor DSL、手写文档注册、裸 typedef 与函数指针、模块依赖。
+4. **P8** 编辑器内容闭环，**P9** Vulkan 平台矩阵并合入 main。
 
 ## 待裁决
 

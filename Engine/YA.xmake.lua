@@ -168,7 +168,10 @@ do
     add_headerfiles("./Source/**.h")
     set_pcheader("./Source/Framework/Core/include/Core/Common/FWD.h")
 
-    add_includedirs("./Shader/Slang/Generated", { public = true })
+    -- Only the human-readable header root is a compiler input. Generated/meta
+    -- (reflection JSON, stamps) is machine product and must never be on an
+    -- include path; Generated/include/Common reaches consumers through ya-rhi.
+    add_includedirs("./Shader/Slang/Generated/include", { public = true })
 
     -- Public deps: consumers linking ya-engine transitively link every module
     -- shared library and receive each module's public include/define config.

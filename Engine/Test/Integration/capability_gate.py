@@ -353,13 +353,15 @@ def proof_cases() -> list[tuple[str, str]]:
         source.write_text("v1", encoding="utf-8")
         slang = root / "Engine/Shader/Slang/x.slang"
         slang.write_text("s1", encoding="utf-8")
-        generated = root / "Engine/Shader/Slang/Generated/g.h"
+        # The generated tree separates human-readable headers (include/) from
+        # machine products (meta/); the proof must cover both nested dirs.
+        generated = root / "Engine/Shader/Slang/Generated/include/g.h"
+        generated.parent.mkdir(parents=True, exist_ok=True)
         generated.write_text("g1", encoding="utf-8")
-        spv = root / "Engine/Shader/Slang/Generated/g.spv"
-        spv.write_text("spv1", encoding="utf-8")
-        meta = root / "Engine/Shader/Slang/Generated/g.reflection.json"
+        meta = root / "Engine/Shader/Slang/Generated/meta/g.reflection.json"
+        meta.parent.mkdir(parents=True, exist_ok=True)
         meta.write_text("{}", encoding="utf-8")
-        stamp = root / "Engine/Shader/Slang/Generated/g.stamp"
+        stamp = root / "Engine/Shader/Slang/Generated/meta/g.stamp"
         stamp.write_text("1", encoding="utf-8")
         root_xmake = root / "xmake.lua"
         root_xmake.write_text("-- root", encoding="utf-8")
@@ -373,7 +375,7 @@ def proof_cases() -> list[tuple[str, str]]:
         lib.write_text("lib1", encoding="utf-8")
         targets = {
             "ya-runtime": p.Target("ya-runtime", "ya-runtime", "bin/ya-runtime", "binary",
-                                   ["src/main.cpp", "Engine/Shader/Slang/Generated/g.h"], ["ya-rhi"]),
+                                   ["src/main.cpp", "Engine/Shader/Slang/Generated/include/g.h"], ["ya-rhi"]),
             "ya-rhi": p.Target("ya-rhi", "libya-rhi.dylib", "bin/libya-rhi.dylib", "shared",
                                ["src/main.cpp"], []),
             "ya-header-only": p.Target("ya-header-only", "", "", "phony", [], []),
@@ -392,10 +394,13 @@ def proof_cases() -> list[tuple[str, str]]:
         out.append(("real build definitions are inputs",
                     "yes" if all(name in inputs for name in wanted) else "no"))
         formats = p.generated_paths(root, targets, "ya-runtime")
-        covered = [suffix for suffix in (".h", ".spv", ".json", ".stamp")
+        covered = [suffix for suffix in (".h", ".json", ".stamp")
                    if any(entry.endswith(suffix) for entry in formats)]
-        out.append(("generated outputs cover h/spv/json/stamp",
-                    "yes" if len(covered) == 4 else "no:" + ",".join(covered)))
+        nested = [entry for entry in formats if "/Generated/include/" in entry
+                  or "/Generated/meta/" in entry]
+        out.append(("generated outputs cover include+meta",
+                    "yes" if len(covered) == 3 and len(nested) == 3 else
+                    "no:" + ",".join(covered) + "|nested=" + str(len(nested))))
 
         p.record(root, targets, active, roots, ok_build)
         out.append(("clean build records a proof", verdict()))
@@ -443,12 +448,13 @@ def proof_cases() -> list[tuple[str, str]]:
         out.append(("generated output changed outside a build -> artifact-changed", verdict()))
 
         p.record(root, targets, active, roots, ok_build)
-        (root / "Engine/Shader/Slang/Generated/extra.spv").write_text("new", encoding="utf-8")
+        extra = root / "Engine/Shader/Slang/Generated/meta/extra.reflection.json"
+        extra.write_text("new", encoding="utf-8")
         out.append(("generated file ADDED outside a build -> artifact-changed", verdict()))
 
         def regenerating() -> int:
             generated.write_text("g3", encoding="utf-8")
-            (root / "Engine/Shader/Slang/Generated/extra.spv").unlink()
+            extra.unlink()
             return 0
 
         _, status = p.record(root, targets, active, roots, regenerating)
@@ -678,7 +684,7 @@ def self_test() -> int:
     print("self-test: build proof, real files and a fake builder")
     expected = (
         ("real build definitions are inputs", "yes"),
-        ("generated outputs cover h/spv/json/stamp", "yes"),
+        ("generated outputs cover include+meta", "yes"),
         ("clean build records a proof", "ok"),
         ("failed build leaves no proof", "no-proof"),
         ("builder raising leaves no proof", "no-proof"),

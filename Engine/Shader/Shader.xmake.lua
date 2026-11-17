@@ -2,9 +2,18 @@
 -- group. The engine profile generates all groups; the gui profile generates
 -- only shader-common (limits/layout shared by every profile) and shader-gui
 -- (Sprite2D), so no 3D shader is compiled, generated or packaged for GUI.
---   common    Slang/Common/**                         -> Generated/Common/
---   gui       Sprite2DScreen/World/Line.slang          -> Generated/
---   render3d  remaining Slang/**                      -> Generated/
+--   common    Slang/Common/**                         -> Generated/include/Common + Generated/meta/Common
+--   gui       Sprite2DScreen/World/Line.slang          -> Generated/include + Generated/meta
+--   render3d  remaining Slang/**                      -> Generated/include + Generated/meta
+--
+-- Generated/ separates what humans read from what only the generator reads:
+--   include/, include/Common/   C++ headers (.slang.h, .material.h)
+--   meta/, meta/Common/         reflection JSON and stamps (machine only)
+-- Headers keep the flat dot-stem name (DeferredRender.GBufferPass_PBR.slang.h)
+-- and are NOT mirrored under the source directory: mirroring would give
+-- Common.Limits.slang.h two spellings and break the RHI include isolation.
+-- The build passes --meta-dir so nothing machine-readable lands under an
+-- include root, and slangc's throwaway .spv goes to a temp dir, never here.
 --
 -- Slang is the only shader language of the engine: the GLSL/shaderc backend was
 -- retired, so there is no second source axis and no glsl_gen_header step.
@@ -121,16 +130,23 @@ local function _run_shader_codegen(run_script, groups)
             slangFiles = _collect_group_files(group)
         end
 
-        -- The common group is the shared generated-interface for every
-        -- profile: it lives in its own Generated/Common subdirectory so the
-        -- RHI target only exposes that sub-root, never the whole Generated
-        -- tree.
-        local slangOut = group == "common" and "Engine/Shader/Slang/Generated/Common"
-                        or "Engine/Shader/Slang/Generated"
+        -- Headers (human-readable) and meta (generator-only JSON/stamps) go to
+        -- separate roots. The common group keeps its own sub-root in both so the
+        -- RHI target exposes only Generated/include/Common, never the whole
+        -- Generated tree.
+        local slangHeaderOut, slangMetaOut
+        if group == "common" then
+            slangHeaderOut = "Engine/Shader/Slang/Generated/include/Common"
+            slangMetaOut   = "Engine/Shader/Slang/Generated/meta/Common"
+        else
+            slangHeaderOut = "Engine/Shader/Slang/Generated/include"
+            slangMetaOut   = "Engine/Shader/Slang/Generated/meta"
+        end
 
         if #slangFiles > 0 then
             local args = {
-                "--output-dir", slangOut,
+                "--output-dir", slangHeaderOut,
+                "--meta-dir", slangMetaOut,
                 "--include-dir", "Engine/Shader/Slang",
                 "--slang-root", "Engine/Shader/Slang",
             }

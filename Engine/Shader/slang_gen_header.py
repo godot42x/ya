@@ -3,10 +3,15 @@
 slang_gen_header.py — Generate C++ headers from Slang reflection JSON.
 
 Usage:
-    python slang_gen_header.py <input.slang> <output_dir> [--namespace <ns>] [--entry <name>]
+    python slang_gen_header.py <input.slang> --output-dir <dir> [--meta-dir <dir>]
+                               [--namespace <ns>] [--entry <name>]
 
 Steps:
-    1. Run slangc to produce reflection JSON (+ throwaway .spv).
+    1. Run slangc to produce reflection JSON. SPIR-V is only a side product of
+       that call: nothing in the build consumes it, so it is written to a system
+       temporary directory and removed immediately (--spv-dir is not a CLI
+       option; only in-process callers that need it, e.g. the vertex-location
+       test, may pass spv_dir and own its lifetime).
     2. Parse the JSON, collect struct definitions in dependency order.
     3. Emit a C++ header with alignas(16) + static_assert(sizeof/offsetof) guards.
        Uniform and push-constant structs come from offset/size bindings.
@@ -27,6 +32,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -1040,14 +1046,19 @@ def _process_one_slang(
     force: bool,
     include_dirs: list[Path] | None = None,
     slang_root: Path | None = None,
+    meta_dir: Path | None = None,
+    spv_dir: Path | None = None,
 ):
     dot_stem, ns_suffix = _file_sub_namespace(slang_file, slang_root)
-    basename = slang_file.stem  # still used for slangc intermediate files
-    json_path = output_dir / f"{basename}.reflection.json"
+    basename = slang_file.stem  # still used for messages and slangc intermediate names
+    # Headers are the human-readable interface; reflection JSON, stamps and the
+    # throwaway SPIR-V are machine products. They live apart so the include
+    # roots never expose machine files (--meta-dir is passed by the build).
+    meta_root = Path(meta_dir) if meta_dir is not None else output_dir
+    json_path = meta_root / f"{dot_stem}.reflection.json"
     header_path = output_dir / f"{dot_stem}.slang.h"
     material_path = material_header_path(header_path)
-    stamp_path = output_dir / f"{basename}.stamp"
-    spv_path = output_dir / f"{basename}.spv"
+    stamp_path = meta_root / f"{dot_stem}.stamp"
     slang_source = slang_file.read_text(encoding="utf-8")
     dependency_source = _collect_dependency_source(slang_file, include_dirs)
     full_ns = f"{namespace}::{ns_suffix}" if ns_suffix else namespace
@@ -1056,19 +1067,24 @@ def _process_one_slang(
         print(f"[slang-gen] {basename} marked with @gen-skip, skipping.")
         if material_path.exists():
             material_path.unlink()
+        meta_root.mkdir(parents=True, exist_ok=True)
         stamp_path.touch()
         return
 
     src_mtime = _get_latest_dependency_mtime(slang_file, include_dirs)
+    entry_stage = _detect_entry_and_stage(slang_source, entry)
     if not force:
         if header_path.exists() and src_mtime <= header_path.stat().st_mtime:
-            if not material_companion_needs_regen(json_path, material_path, src_mtime):
+            # A reflection header without its JSON is not fresh: the machine
+            # product was removed or never written. Source-only headers have no
+            # JSON by design, so only a shader entry demands one.
+            reflection_complete = entry_stage is None or json_path.exists()
+            if reflection_complete and not material_companion_needs_regen(json_path, material_path, src_mtime):
                 return
         if stamp_path.exists() and src_mtime <= stamp_path.stat().st_mtime:
             print(f"[slang-gen] {basename} unchanged since last attempt, skipping.")
             return
 
-    entry_stage = _detect_entry_and_stage(slang_source, entry)
     if entry_stage is None:
         if _has_generatable_source_members(slang_source):
             output_dir.mkdir(parents=True, exist_ok=True)
@@ -1076,12 +1092,26 @@ def _process_one_slang(
                 print(f"[slang-gen] Generated source-only header: {header_path}")
                 return
         print(f"[slang-gen] {basename} has no usable shader entry, skipping.")
+        meta_root.mkdir(parents=True, exist_ok=True)
         stamp_path.touch()
         return
     resolved_entry, resolved_stage = entry_stage
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    meta_root.mkdir(parents=True, exist_ok=True)
     print(f"[slang-gen] Generating C++ header for {slang_file} ...")
+
+    # slangc emits SPIR-V only as a side product of -reflection-json, and no
+    # build consumer reads it. Keep it in a system temp dir and delete it before
+    # the header is generated. A caller that needs the module (the vertex-input
+    # test disassembles it for locations) passes spv_dir and owns that dir.
+    spv_owner = None
+    if spv_dir is not None:
+        spv_path = Path(spv_dir) / f"{dot_stem}.spv"
+        spv_path.parent.mkdir(parents=True, exist_ok=True)
+    else:
+        spv_owner = tempfile.TemporaryDirectory(prefix="ya-slang-spv-")
+        spv_path = Path(spv_owner.name) / f"{dot_stem}.spv"
 
     cmd = [
         find_slangc(),
@@ -1095,7 +1125,11 @@ def _process_one_slang(
     # Prefer compiler-native include search paths (-I)
     for inc in (include_dirs or []):
         cmd.extend(["-I", str(inc)])
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True)
+    finally:
+        if spv_owner is not None:
+            spv_owner.cleanup()
     if result.returncode != 0:
         print(f"WARNING: slangc failed (exit {result.returncode}) for {slang_file}, skipping header gen:", file=sys.stderr)
         print(f"  cmd: {' '.join(cmd)}", file=sys.stderr)
@@ -1118,7 +1152,9 @@ def main():
         description="Generate C++ headers from Slang reflection JSON."
     )
     parser.add_argument("inputs", nargs="+", help="Path to .slang source file(s)")
-    parser.add_argument("--output-dir", required=True, help="Directory for generated files")
+    parser.add_argument("--output-dir", required=True, help="Directory for generated headers")
+    parser.add_argument("--meta-dir", default=None,
+                        help="Directory for reflection JSON and stamps (default: --output-dir)")
     parser.add_argument("--namespace", default="ya::slang_types",
                         help="C++ namespace for generated types (default: ya::slang_types)")
     parser.add_argument("--entry", default="vertMain",
@@ -1133,6 +1169,8 @@ def main():
 
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+    meta_dir = Path(args.meta_dir) if args.meta_dir else output_dir
+    meta_dir.mkdir(parents=True, exist_ok=True)
     include_dirs = [Path(d) for d in (args.include_dirs or [])]
     slang_root = Path(args.slang_root) if args.slang_root else None
     t_start = time.perf_counter()
@@ -1142,7 +1180,8 @@ def main():
         if not slang_file.exists():
             print(f"ERROR: Slang source not found: {slang_file}", file=sys.stderr)
             continue
-        _process_one_slang(slang_file, output_dir, args.namespace, args.entry, args.force, include_dirs, slang_root)
+        _process_one_slang(slang_file, output_dir, args.namespace, args.entry, args.force, include_dirs,
+                           slang_root, meta_dir)
         count += 1
 
     elapsed_ms = int((time.perf_counter() - t_start) * 1000)
