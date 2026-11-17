@@ -29,6 +29,24 @@ stdptr<IBuffer> SceneSkinningCache::resolve(Scene*                       scene,
         return nullptr;
     }
 
+    // A Scene gets a new revision when its authored content changes. Only the
+    // current revision is allowed to keep GPU palettes: an entry per revision
+    // would retain one palette buffer per flight forever, because the scene is
+    // still present in the tick's scene list.
+    for (auto stale = _entries.begin(); stale != _entries.end();) {
+        if (stale->first.scene == scene && stale->first.sceneRevision != sceneRevision) {
+            for (auto& slot : stale->second.flights) {
+                if (slot.buffer) {
+                    DeferredDeletionQueue::get().retire(std::move(slot.buffer));
+                }
+            }
+            stale = _entries.erase(stale);
+        }
+        else {
+            ++stale;
+        }
+    }
+
     const SceneSkinningCacheKey key{.scene = scene, .sceneRevision = sceneRevision};
     auto [it, _] = _entries.try_emplace(key, Entry{.scene = scene, .sceneRevision = sceneRevision});
     Entry&      entry = it->second;

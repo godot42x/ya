@@ -79,8 +79,10 @@ class ScanRun
     /// product document belongs to exactly one child asset.
     void scanDerivedProduct(const AssetId& ownerUuid, const std::string& path, const std::string& format)
     {
+        // The product file already carries its real suffix; dispatch by format
+        // instead of appending a second, fabricated one.
         const std::string producerSuffix =
-            format == "prefab-v1" ? ".prefab.json" : ".ya.material.json";
+            format == "prefab-v1" ? ".prefab.json" : ".material.json";
         scanPath(path, false, AssetNodeKey::ofAsset(ownerUuid), producerSuffix);
     }
 

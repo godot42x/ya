@@ -213,6 +213,14 @@ struct TransformComponent : public IComponent
     // Serialization
     // ========================================================================
 
+    void onEdit() override
+    {
+        markLocalDirty();
+        if (!isInBatchUpdate()) {
+            notifyChildrenDirty();
+        }
+    }
+
     void onPostSerialize() override
     {
         _localDirty = true;

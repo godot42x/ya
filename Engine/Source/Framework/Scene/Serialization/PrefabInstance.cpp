@@ -457,6 +457,20 @@ FPrefabExpansionResult expandPrefabInstance(Scene& scene, Entity& instanceRoot, 
         }
     }
 
+    // An override writes reflected fields without going through the setters.
+    // The expanded graph already exists, so the dirty callback installed by
+    // Node3D cannot be relied on yet: mark every expanded transform, otherwise
+    // a moved prefab root leaves its children at the old world matrix.
+    for (const auto& [nodeId, node] : expanded) {
+        (void)nodeId;
+        if (node != nullptr && node->getEntity() != nullptr) {
+            if (auto* transform = node->getEntity()->tryGetComponent<TransformComponent>();
+                transform != nullptr) {
+                transform->markDirty();
+            }
+        }
+    }
+
     const std::vector<std::string> remaining = instance.unresolvedOverrides(document);
     for (const std::string& entry : remaining) {
         if (std::find(result.unresolvedOverrides.begin(), result.unresolvedOverrides.end(), entry) ==
