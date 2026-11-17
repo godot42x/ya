@@ -88,6 +88,7 @@ description: GameEditor（Application 层）的窗口/工作区/chrome 结构与
   2. Overlay 命中用 **指针是否在 viewport imageRect 内**（或 gizmo 正在 capture），不要用 stale 的 hover/focus。
   3. 点在 viewport image 上 `takeKeyboardFocus()`。Image 必须 `Focusable`，否则 WidgetTree 会 `setFocus(nullptr)`，WASD 只剩 hover 碰巧有效。
   4. Viewport 3D 右键菜单在 **release** 打开（press 记 pending；移动超过 ~4px 视为 look）。同一时间一个 viewport menu。
+- **Constructor DSL 组装纪律（`GUI-PROTO-01`，反例：`3de5ab873`）**：编写 Tab / Inspector Section / Dialog 时，一律用 `GUI/Declarative/Build.h`、`CompoundBuilder.h`（`ui::compound<T>`、`.child()` / `.children()`、`ui::when` / `ui::ifElse`）与 `EditorListRows.h`（`labeledButton` / `iconLabeledButton`）在离线状态嵌套构造完整子树，最后在根部调一次 `addDetachedChild(...)` 或 `ui::attach(tree, host, root.release(), slot)`；严禁把 builder 当 `make_shared` 逐个 `.share()` + 命令式 `ui::attach(tree, ...)` 堆砌、严禁裸写 `combo->_items` / `_onSelectionChanged`、严禁写 `ui::button(key, "Label")` 漏挂子 `UIText`（`UIButton` 无文本字段，第二个参数只是调试名）。
   5. RMB look 是 `EditorInputNode` 上的会话（`_bLooking`），不是“本帧 IM 里 RMB 还在 + stale viewportMouse”。按住期间 MouseMoved/WASD 继续进 `InputManager`，即使指针离开 image。
   6. 只把 **IM 当前按住的** KeyReleased / MouseButtonReleased 回写 IM。键盘所有权从相机丢掉的那一次（焦点/hover/look 全无）才 `cancelHeldKeys()`。
   7. `shouldCaptureInput()` = viewport hover/focus **或** RMB held。`FreeCameraController` 只读 IM，不读 WidgetTree。

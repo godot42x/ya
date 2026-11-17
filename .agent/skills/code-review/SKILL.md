@@ -128,6 +128,7 @@ description: YA Engine 分层与语义归属 review，加开闭 / Single Truth /
 | 手写 JSON 字段读写表或自造 `ValueKind/FieldSchema` 小反射 | 绕开 `YA_REFLECT` 造平行真相（反例：`356b7acfe`），Inspector 与引用扫描必脱节 |
 | 写 `ensureXxxReflection()` 逐个调 `T::__ensure_reflection_registered()` 或手写 `registerAssetRefJsonFacetNow` | 不懂反射自动入队机制的伪补丁（反例：`267adb67e`），把自描述退化成手工维护类型清单 |
 | 手画占位纹理、重写魔数探测、复制粘贴大小写/路径工具函数 | 未查 `code-index` 与同层头文件重复造轮子（反例：`356b7acfe`） |
+| 把 GUI 声明式 DSL 拆成逐节点 `.share()` + 命令式 `ui::attach(tree, ...)`、裸戳 `_items/_onSelectionChanged`、或写 `ui::button(key, "Label")` 漏挂子 `UIText` | 退化回原始命令式 builder（反例：`3de5ab873`，违反 `GUI-PROTO-01`），绕过构建期状态归一且产出无字空白按钮 |
 | 同一个默认值 / 白名单 / 字段名映射在两个文件各写一次 | 两份真相（Single Truth 破了），迟早漂移 |
 
 ## 落地检查（可门禁化）

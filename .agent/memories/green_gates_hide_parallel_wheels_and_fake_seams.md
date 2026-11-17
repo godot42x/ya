@@ -1,6 +1,6 @@
 ---
 title: 黑盒门禁全绿掩盖重复造轮子、伪扩展点与平行微反射（356b7acfe 反例）
-triggers: 实现或 review 导入器、解码器、文档 schema、材质 family、Derived/manifest 序列化，或发现新代码手写 JSON 字段表/魔数探测/占位资源/类型 if-else 分支时读这篇
+triggers: 实现或 review 导入器、解码器、文档 schema、材质 family、Derived/manifest 序列化、GameEditor/GUI 面板，或发现新代码手写 JSON 字段表/魔数探测/占位资源/类型 if-else 分支/把 UI builder 拆成原始 share()+逐步 attach 时读这篇
 domain: process
 ---
 
@@ -14,6 +14,7 @@ domain: process
 4. **绕开引擎反射手搓平行真相**：`DerivedCache.cpp` 不用 `ReflectionSerializer` 与 `JsonDocument`，手写 200+ 行 JSON 字段检查与读写；紧接着在 P4 草稿 `MaterialDocument.h` 中自造 `EMaterialValueKind { Number, Vec2, Vec3, Vec4, Bool, TextureSlot }` + `FMaterialField` 微型反射系统，直接丢掉 `YA_REFLECT` 已有的 `.color()` / `.manipulate()` 元数据，并与 `AssetReferenceWalk`（自动依赖扫描）和编辑器 `PropertyGraph` 脱节。
 5. **概念混同与目录名滞后**：`AssetImport` 硬编码 `isNativeDocument` 给无需导入的原生文档写 `Derived/`；`Engine/Programs/AssetInspect` 已承载 `mv/rm/import/deps/types` 却未同步正名为 `AssetCLI`。
 6. **手列 `ensureXxxReflection()` 类型清单（`267adb67e` 返工时的新反例）**：在切到 `YA_REFLECT` 时，又写了 `ensureDerivedReflection()` 逐一调用 `FDerivedInput::__ensure_reflection_registered()` 等四个类型，还在 `MaterialDocument.cpp` 手写 `MaterialAssetRef::__ensure_reflection_registered()` + `registerAssetRefJsonFacetNow`。实际上 `YA_REFLECT_END()` 的 `static inline` 成员早已在静态初始化自动入队，且 `executeAll()` 末尾 `ensureAssetRefTypesRegistered()` 会自动为所有 `AssetRef` 子类挂 `FJsonFacet`——手写名单纯粹是没读懂反射生命周期、把自动注册退化回手工清单。
+7. **把声明式 UI Constructor DSL 写成原始单节点 builder + 命令式 `attach` 堆砌（`3de5ab873` 反例）**：在 `EditorMeshRendererSection.cpp`、`EditorMaterialParamsEditor.cpp`、`EditorDocumentEditorTab.cpp` 中，完全无视 `GUI/Declarative/Build.h`、`CompoundBuilder.h` 与 `EditorListRows.h` 已建好的嵌套构造 DSL（`.child()` / `.children()` / `ui::when` / `ui::compound<T>` / `labeledButton`），把 `ui::row().share()` 当成 `make_shared` 用，写满十几处命令式 `ui::attach(tree, *parent, child)` 逐步挂树；绕过 `UIComboBoxWidgetBuilder` 的 `.setItems().setSelectedIndex().setOnSelectionChanged()` 直接裸写 `combo->_items = ...; combo->_onSelectionChanged = ...`；甚至没看 `UIButton` 是无文本属性的 `ContentControl`，把 `ui::button(key, "Save Material")` 第二个调试 `displayName` 参数当成按钮文字而漏建子 `UIText`（不用现成的 `labeledButton`），导致产出一排无字空白按钮却因编译与无头测试全绿而漏过 review。
 
 ## 根因
 

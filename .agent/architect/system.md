@@ -42,7 +42,7 @@
 | [WORLD](domains/world.md) | 世界 | ECS、节点层级、场景数据、生命周期与序列化、组件联动 | ya-ecs-core、ya-ecs-systems、ya-component-linkage、ya-hierarchy、ya-scene-core、ya-scene-runtime、ya-scene-serialization、ya-scene-2d、ya-scene-3d | 部分 |
 | PHYS | 物理 | 3D 与 2D 物理 | ya-physics、ya-physics-2d | 未建立 |
 | [RENDER](domains/render.md) | 渲染 | 渲染资源、渲染图、2D 与 3D 渲染、世界到渲染的适配 | ya-render-resources、ya-render-graph、ya-render-2d、ya-render-3d、ya-render-ecs-adapters | 部分 |
-| GUI | GUI | 控件、布局、绑定、合成、宿主与工具 | ya-gui-widgets、ya-gui-compose、ya-gui-host、ya-gui-tooling、ya-gui-framework（聚合） | 未建立 |
+| [GUI](domains/gui.md) | GUI | 控件、布局、绑定、合成、宿主与工具 | ya-gui-widgets、ya-gui-compose、ya-gui-host、ya-gui-tooling、ya-gui-framework（聚合） | 部分 |
 | APP | 应用框架 | 应用内核、控制接口、模块管理 | ya-app-kernel、ya-app-control、ya-module-manager | 未建立 |
 | SCRIPT | 脚本 | Lua 脚本运行时与绑定 | ya-script-lua | 未建立 |
 | AUDIO | 音频 | 音频播放 | ya-audio | 未建立 |

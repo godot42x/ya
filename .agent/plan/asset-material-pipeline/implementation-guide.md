@@ -67,3 +67,4 @@
 
 - **全部文件/资产写操作零复制**：内容浏览器的移动、改名、删除、`relink`、`extract` 必须直接调 `Resource/Core/Tooling/AssetOperations`（与 `ya-asset` CLI 同一套 C++ 实现），UI 层只负责弹窗确认、刷新内存 `AssetRegistry` 与打开文档会话。
 - **源资产侧车编辑**：选中源资产（纹理、glTF、OBJ/FBX）时，Inspector 直接反射绑在导入器 `settingsType()`（如 `FTextureImportSettings`、`FGlTFImportSettings`）实例上，点 `Apply` 写侧车（自有写源旁、外部写 `Project://.ya-meta/`）并调 `AssetImportService` 同步重导入刷新槽位代数。
+- **强制遵守 `GUI-PROTO-01` Constructor DSL 并清零 `3de5ab873` 偏差**：P8 新增全部 UI 以及存量 `EditorMeshRendererSection.cpp`、`EditorMaterialParamsEditor.cpp`、`EditorDocumentEditorTab.cpp` 必须统一使用嵌套声明式构造 DSL（`.child()` / `.children()` / `ui::when` / `ui::compound<T>` + `labeledButton` / `iconLabeledButton` + builder typed setters `.setItems()/.setSelectedIndex()/.setOnSelectionChanged()`），彻底清除逐节点 `.share() + ui::attach` 与无子 `UIText` 的空白按钮反模式，并在 P8 验收截图核查按钮文字真实可见。
