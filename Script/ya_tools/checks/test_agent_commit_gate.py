@@ -128,6 +128,24 @@ class CommitGateTest(unittest.TestCase):
         self.stage(path, "// TODO(#42): fix later\n")
         self.assertEqual(gate.main(["--staged", "--message", "[core] add thing"]), 0)
 
+    def test_manual_reflection_in_cpp_fails_and_in_header_passes(self):
+        cpp = "Engine/Source/Framework/Core/Material.cpp"
+        header = "Engine/Source/Framework/Core/Private/Registration.h"
+        self.stage(cpp, "void ensure() { FPhongFamilyParams::__ensure_reflection_registered(); }\n")
+        self.assertEqual(gate.main(["--staged", "--message", "[core] register params"]), 1)
+        self.git("rm", "-q", "--cached", "--", cpp)
+        self.stage(header, "template <class RefT> void ensure() { RefT::__ensure_reflection_registered(); }\n")
+        self.assertEqual(gate.main(["--staged", "--message", "[core] register params"]), 0)
+
+    def test_ui_attach_in_sections_fails_and_in_shell_passes(self):
+        section = "Engine/Source/Applications/GameEditor/UI/Sections/EditorMeshRendererSection.cpp"
+        shell = "Engine/Source/Applications/GameEditor/UI/Shell/EditorSurface.cpp"
+        self.stage(section, "ui::attach(tree, *row, child);\n")
+        self.assertEqual(gate.main(["--staged", "--message", "[editor] add row"]), 1)
+        self.git("rm", "-q", "--cached", "--", section)
+        self.stage(shell, "(void)ui::attach(*_tree, root.release(), slot);\n")
+        self.assertEqual(gate.main(["--staged", "--message", "[editor] mount surface"]), 0)
+
     def test_new_public_header_must_be_indexed(self):
         (self.root / ".agent" / "code-index").mkdir(parents=True)
         header = "Engine/Source/Framework/Core/include/Core/NewThing.h"

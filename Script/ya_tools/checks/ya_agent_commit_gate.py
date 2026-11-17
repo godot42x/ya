@@ -9,19 +9,28 @@ valid goals and require no override. A Verified line records a rerunnable comman
 or an explicit exemption; this gate does not execute that command or verify its truth.
 
 The source rules judge only lines a commit ADDS: new typedefs (the style rule bans them),
-new TODO/FIXME without an issue/ticket/URL/handle (an untracked workaround), and new
-public headers the code index does not list (the next agent cannot find them, so it
-writes a second one). They are here because review is not the net that catches these:
-review gets skipped on volume, and a rule that lives in prose has no exit code.
+new TODO/FIXME without an issue/ticket/URL/handle (an untracked workaround), new public
+headers the code index does not list (the next agent cannot find them, so it writes a
+second one), hand-listed reflection registration in a .cpp (the type already registers
+itself), and per-node ui::attach in the editor Sections/Tabs (GUI-PROTO-01 declares the
+subtree and attaches once at the host). They are here because review is not the net that
+catches these: review gets skipped on volume, and a rule that lives in prose has no exit
+code.
 
 Rule lifecycle (--list-rules, --rule-stats):
 
-    incident -> add the rule as "warn" with one known-bad and one known-good case
+    incident -> add the rule with one known-bad and one known-good case, "warn" by default
     -> observe hits and waivers over a landing window -> promote to "block" when the hits
     are true positives and waivers are rare -> demote or retire when waivers outnumber hits.
+    A shape that already shipped more than once and has a named counterexample may start at
+    "block"; "warn" is for the shape that is still a hypothesis.
 
 The self-test rejects a rule with no known-bad/known-good pair, no waiver, or no "why":
 a rule that cannot be falsified is a preference, and a rule with no exit is a trap.
+
+The discovery half is ya_lint_candidates: it scans a range for correction-shaped commits
+and repeated dirty shapes in added code, and prints candidate rules with evidence. The
+--range landing audit prints a one-line pointer when a range contains corrections.
 
 Deadlock guards:
 
@@ -229,6 +238,21 @@ TODO_MARK = re.compile(r"(?<![A-Za-z0-9_])(TODO|FIXME|HACK|XXX)(?![A-Za-z0-9_])"
 # a handle. "TODO(user)" is deliberately not accepted -- "user" owns nothing.
 TODO_OWNER = re.compile(r"\(\s*(?:#[0-9]+|[A-Z][A-Z0-9]+-[0-9]+|https?://[^)\s]+|@[A-Za-z0-9_.-]+)\s*\)")
 INDEX_EXEMPT = re.compile(r"^Index:[ \t]*exempt[ \t]+\S[^\r\n]*$", re.IGNORECASE | re.MULTILINE)
+# A concrete-type registration call is a manual second truth: YA_REFLECT_END() already
+# queues the type at static init. The generic wrapper in a header (RefT::...) is the seam
+# that keeps reflection usable from templates; only .cpp call sites are judged.
+MANUAL_REFLECTION = re.compile(r"::__ensure_reflection_registered\s*\(|registerAssetRefJsonFacetNow\s*\(")
+# GUI-PROTO-01: a subtree is declared offline and attached once at the host boundary.
+# Editor Sections/Tabs are composition sites, where attach-per-node shipped once (3de5ab873).
+UI_ATTACH = re.compile(r"\bui::attach\s*\(")
+UI_ATTACH_SCOPES = ("Engine/Source/Applications/GameEditor/UI/Sections/",
+                    "Engine/Source/Applications/GameEditor/UI/Tabs/")
+# Landing-audit note: a subject that reads like a correction is where a rule is born.
+CORRECTION_SUBJECT = re.compile(
+    r"\b(fix|fixed|fixes|revert|rework|refine|polish|again|leak|stale|dirty|regress|broken|wrong)\b"
+    r"|修复|纠正|回退|返工|修正|补齐|补上|错|漏",
+    re.IGNORECASE,
+)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -267,6 +291,16 @@ RULES: dict[str, Rule] = {
         "code-index", "new public header must be in the code index", "block", "2026-11-17",
         "an unregistered capability is invisible, so the next agent builds a second one",
         "Index: exempt <reason>",
+    ),
+    "manual-reflection": Rule(
+        "manual-reflection", "no hand-listed reflection registration in .cpp", "block", "2026-11-17",
+        "YA_REFLECT_END() queues the type at static init; a manual list is a second truth (267adb67e)",
+        "ya-lint: allow-manual-reflection <reason>",
+    ),
+    "ui-attach": Rule(
+        "ui-attach", "no ui::attach in editor Sections/Tabs", "block", "2026-11-17",
+        "GUI-PROTO-01 declares a subtree and attaches once at the host; attach-per-node shipped (3de5ab873)",
+        "ya-lint: allow-ui-attach <reason>",
     ),
 }
 
@@ -337,6 +371,19 @@ def scan_source_lines(path: str, lines: list[tuple[int, str]]) -> list[Issue]:
                 "'TODO(PROJ-123): ...' or 'TODO(https://...): ...' so the workaround has a tracker "
                 "instead of relying on review"
             ))
+        if path.endswith(".cpp") and MANUAL_REFLECTION.search(code) \
+                and not allow_marker(lines, index, "ya-lint: allow-manual-reflection"):
+            problems.append(("manual-reflection",
+                path + ":" + str(lineno) + ": hand-listed reflection registration; YA_REFLECT_END() "
+                "already queues the type at static init, so this list is a second truth (a generic "
+                "template wrapper lives in a header, not at a concrete .cpp call site)"
+            ))
+        if path.startswith(UI_ATTACH_SCOPES) and UI_ATTACH.search(code) \
+                and not allow_marker(lines, index, "ya-lint: allow-ui-attach"):
+            problems.append(("ui-attach",
+                path + ":" + str(lineno) + ": ui::attach per node assembles the tree imperatively; "
+                "build the subtree with .child()/.children()/ui::compound and attach once at the host"
+            ))
     return problems
 
 
@@ -405,12 +452,16 @@ def list_rules() -> int:
         print(f"               why:    {rule.why}")
         print(f"               waiver: {rule.waiver}")
     print()
-    print("evolution: incident -> add the rule as warn with a known-bad/known-good pair ->")
-    print("           --rule-stats over a window -> promote to block when hits are true positives")
-    print("           and waivers are rare -> retire when waivers outnumber hits.")
+    print("evolution: incident -> add the rule (warn by default; block when the same shape")
+    print("           already shipped more than once) with a known-bad/known-good pair ->")
+    print("           --rule-stats over a window -> promote when hits are true positives and")
+    print("           waivers are rare -> retire when waivers outnumber hits.")
     print("deadlock:  every block rule carries a waiver with a reason; only ADDED lines are judged;")
     print("           demoting to warn is a one-line data change, not a code change; --no-verify is")
     print("           the last resort and the --range landing audit still sees that commit.")
+    print()
+    print("proposals: python -m ya_tools.checks.ya_lint_candidates <range> scans correction-shaped")
+    print("           commits and repeated dirty shapes, and prints candidate rules with evidence.")
     return 0
 
 
@@ -490,10 +541,12 @@ def run_staged() -> int:
 
 def run_range(span: str) -> int:
     failures = 0
+    subjects: list[str] = []
     for line in git("log", "--format=%H%x00%s", span).splitlines():
         if "\x00" not in line:
             continue
         sha, subject = line.split("\x00", 1)
+        subjects.append(subject)
         paths = [p for p in git("show", "--name-only", "--format=", sha).splitlines() if p]
         message = git("log", "-1", "--format=%B", sha)
         issues = (gate_issues(check_message(subject), check_capability_verification(paths, message))
@@ -506,6 +559,11 @@ def run_range(span: str) -> int:
             for rule, problem in blocking:
                 prefix = f"[{rule}] " if rule else ""
                 print(f"  - {prefix}{problem}", file=sys.stderr)
+    corrections = sum(1 for subject in subjects if CORRECTION_SUBJECT.search(subject))
+    if corrections:
+        print(f"note: {corrections} correction-shaped commit(s) in {span}; consider a rule:\n"
+              f"      python -m ya_tools.checks.ya_lint_candidates {span}\n",
+              file=sys.stderr)
     if failures:
         print(f"\ncommit gate: {failures} commit(s) in {span} violate the commit rules.\n"
               "  Review the findings and history ownership before choosing a correction.\n",
@@ -543,24 +601,44 @@ def run_self_test() -> int:
     # Every case names the direction it proves: a waiver must NOT make a bad line pass, and
     # a comment that merely mentions a typedef must NOT make a good commit red.
     source_cases = [
-        ("typedef", "a new typedef is rejected", ["typedef int Handle;"], True),
-        ("typedef", "a using alias passes", ["using Handle = int;"], False),
+        ("typedef", "a new typedef is rejected",
+         "Engine/Source/Framework/Core/Example.cpp", ["typedef int Handle;"], True),
+        ("typedef", "a using alias passes",
+         "Engine/Source/Framework/Core/Example.cpp", ["using Handle = int;"], False),
         ("typedef", "a C header mirror may waive with a reason",
+         "Engine/Source/Framework/Core/Example.cpp",
          ["typedef struct VkInstance_T* VkInstance;  // ya-lint: allow-typedef C header mirror"], False),
         ("typedef", "a waiver without a reason is rejected",
-         ["typedef int Handle;  // ya-lint: allow-typedef"], True),
-        ("typedef", "a typedef inside a comment is prose", ["// we banned typedef here"], False),
-        ("todo-owner", "a bare TODO is rejected", ["// TODO: fix later"], True),
-        ("todo-owner", "an owned TODO passes", ["// TODO(#42): fix later"], False),
-        ("todo-owner", "a ticket-style TODO passes", ["// TODO(PROJ-123): fix later"], False),
-        ("todo-owner", "a TODO with only a word does not pass", ["// TODO(user): fix later"], True),
+         "Engine/Source/Framework/Core/Example.cpp", ["typedef int Handle;  // ya-lint: allow-typedef"], True),
+        ("typedef", "a typedef inside a comment is prose",
+         "Engine/Source/Framework/Core/Example.cpp", ["// we banned typedef here"], False),
+        ("todo-owner", "a bare TODO is rejected",
+         "Engine/Source/Framework/Core/Example.cpp", ["// TODO: fix later"], True),
+        ("todo-owner", "an owned TODO passes",
+         "Engine/Source/Framework/Core/Example.cpp", ["// TODO(#42): fix later"], False),
+        ("todo-owner", "a ticket-style TODO passes",
+         "Engine/Source/Framework/Core/Example.cpp", ["// TODO(PROJ-123): fix later"], False),
+        ("todo-owner", "a TODO with only a word does not pass",
+         "Engine/Source/Framework/Core/Example.cpp", ["// TODO(user): fix later"], True),
+        ("manual-reflection", "a hand-listed registration in a .cpp is rejected",
+         "Engine/Source/Framework/Core/Material.cpp",
+         ["void ensure() { FPhongFamilyParams::__ensure_reflection_registered(); }"], True),
+        ("manual-reflection", "the generic template wrapper in a header passes",
+         "Engine/Source/Framework/Core/include/Core/Registration.h",
+         ["template <class RefT> void ensure() { RefT::__ensure_reflection_registered(); }"], False),
+        ("ui-attach", "per-node attach in an editor section is rejected",
+         "Engine/Source/Applications/GameEditor/UI/Sections/EditorMeshRendererSection.cpp",
+         ["ui::attach(tree, *row, child);"], True),
+        ("ui-attach", "the host boundary attach passes",
+         "Engine/Source/Applications/GameEditor/UI/Shell/EditorSurface.cpp",
+         ["(void)ui::attach(*_tree, root.release(), slot);"], False),
     ]
     covered: dict[str, set[bool]] = {}
-    for rule_id, name, added, expect_problem in source_cases:
+    for rule_id, name, path, added, expect_problem in source_cases:
         total += 1
         covered.setdefault(rule_id, set()).add(expect_problem)
         diff = "@@ -0,0 +1," + str(len(added)) + " @@" + chr(10) + "".join("+" + line + chr(10) for line in added)
-        problems = scan_source_lines("Engine/Source/Framework/Core/Example.cpp", added_lines(diff))
+        problems = scan_source_lines(path, added_lines(diff))
         ok = bool(problems) == expect_problem
         print(f"self-test {'PASS' if ok else 'FAIL'}: {name}")
         if not ok:
