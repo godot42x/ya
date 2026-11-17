@@ -232,7 +232,7 @@ def read_commit_message() -> str:
 SOURCE_ROOTS = ("Engine/Source/",)
 SOURCE_SUFFIXES = (".h", ".hpp", ".hxx", ".cpp", ".cc", ".inl")
 SOURCE_SKIP = ("/ThirdParty/", "/Generated/", "/build/", "/.cache/")
-PUBLIC_HEADER = re.compile(r"^Engine/Source/Framework/[^/]+/include/.+\.(?:h|hpp)$")
+PUBLIC_HEADER = re.compile(r"^Engine/Source/Framework/[^/]+/_include/.+\.(?:h|hpp)$")
 TYPEDEF = re.compile(r"(?<![A-Za-z0-9_])typedef\b")
 TODO_MARK = re.compile(r"(?<![A-Za-z0-9_])(TODO|FIXME|HACK|XXX)(?![A-Za-z0-9_])")
 # A TODO is an escape hatch unless it names who pays for it: an issue, a ticket, a URL or
@@ -420,28 +420,49 @@ def new_public_header_problems(paths: list[str], message: str) -> list[Issue]:
     return problems
 
 
+def _renamed_paths(args: list[str]) -> set[str]:
+    """Paths that moved without editing. A rename re-lints nothing: the content is
+    byte-identical, so 'new public header' and added-line rules would fire on files
+    nobody touched (a directory rename would otherwise look like 600 new headers)."""
+    names: set[str] = set()
+    for line in git(*args, "--name-status", "-M", "--diff-filter=R").splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 3 and parts[0].startswith("R"):
+            names.add(parts[2])
+    return names
+
+
+def _added_paths(args: list[str]) -> list[str]:
+    paths: list[str] = []
+    for line in git(*args, "--name-status", "-M", "--diff-filter=A").splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2 and parts[0] == "A":
+            paths.append(parts[1])
+    return paths
+
+
 def check_staged_sources(paths: list[str], message: str) -> list[Issue]:
     problems: list[Issue] = []
+    renamed = _renamed_paths(["diff", "--cached"])
     for path in paths:
-        if not is_source_candidate(path):
+        if path in renamed or not is_source_candidate(path):
             continue
         problems += scan_source_lines(path, added_lines(git("diff", "--cached", "-U0", "--no-color", "--", path)))
-    added = [p for p in git("diff", "--cached", "--name-only", "--diff-filter=A").splitlines() if p]
-    problems += new_public_header_problems(added, message)
+    problems += new_public_header_problems(_added_paths(["diff", "--cached"]), message)
     return problems
 
 
 def check_commit_sources(sha: str, message: str) -> list[Issue]:
     paths = [p for p in git("show", "--name-only", "--format=", sha).splitlines() if p]
     problems: list[Issue] = []
+    renamed = _renamed_paths(["show", "--format=", sha])
     for path in paths:
-        if not is_source_candidate(path):
+        if path in renamed or not is_source_candidate(path):
             continue
         problems += scan_source_lines(
             path, added_lines(git("show", "--format=", "--unified=0", "--no-color", sha, "--", path))
         )
-    added = [p for p in git("show", "--name-only", "--format=", "--diff-filter=A", sha).splitlines() if p]
-    problems += new_public_header_problems(added, message)
+    problems += new_public_header_problems(_added_paths(["show", "--format=", sha]), message)
     return problems
 
 
@@ -627,7 +648,7 @@ def run_self_test() -> int:
          "Engine/Source/Framework/Core/Material.cpp",
          ["void ensure() { FPhongFamilyParams::__ensure_reflection_registered(); }"], True),
         ("manual-reflection", "the generic template wrapper in a header passes",
-         "Engine/Source/Framework/Core/include/Core/Registration.h",
+         "Engine/Source/Framework/Core/_include/Core/Registration.h",
          ["template <class RefT> void ensure() { RefT::__ensure_reflection_registered(); }"], False),
         ("ui-attach", "per-node attach in an editor section is rejected",
          "Engine/Source/Applications/GameEditor/UI/Sections/EditorMeshRendererSection.cpp",
@@ -651,7 +672,7 @@ def run_self_test() -> int:
 
     # The code-index rule reads the checkout's index; patch the reader so both directions run
     # without touching the tree. The unit test covers the real git/staged path end to end.
-    header = "Engine/Source/Framework/Core/include/Core/Probe.h"
+    header = "Engine/Source/Framework/Core/_include/Core/Probe.h"
     original_reader = code_index_text
     try:
         globals()["code_index_text"] = lambda: ""

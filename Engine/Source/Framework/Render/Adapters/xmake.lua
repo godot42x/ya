@@ -5,9 +5,9 @@
 target("ya-render-ecs-adapters")
     set_kind(ya_target_kind())
     ya_std_module("YA_RENDER_ECS_ADAPTERS_API")
-    add_includedirs("./include", { public = true })
+    add_includedirs("./_include", { public = true })
     add_files("**.cpp")
-    add_headerfiles("./include/**.h", { public = true })
+    add_headerfiles("./_include/**.h", { public = true })
     add_headerfiles("**.h")
     -- Rules operate on ECS components and schedule through the generic
     -- linkage framework; they never reach Host/App. The adapter layer's

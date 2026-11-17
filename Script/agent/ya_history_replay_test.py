@@ -97,10 +97,10 @@ def test_known_good(module, check):
             "material example authoring requires manual review",
         ),
         (
-            ["Engine/Source/Framework/Render/Render3D/include/Render3D/Material/MaterialDescPool.h"],
+            ["Engine/Source/Framework/Render/Render3D/_include/Render3D/Material/MaterialDescPool.h"],
             "",
             "manual-review",
-            "include/**/Material is manual-review",
+            "_include/**/Material is manual-review",
         ),
         (
             ["Engine/Source/Framework/Resource/Core/AssetIndex.cpp"],
@@ -199,7 +199,7 @@ def test_known_good(module, check):
         "asset-pipeline contract fold is review-required",
     )
     material = classify(
-        ["Engine/Source/Framework/Render/Render3D/include/Render3D/Material/MaterialDescPool.h"]
+        ["Engine/Source/Framework/Render/Render3D/_include/Render3D/Material/MaterialDescPool.h"]
     )
     check.check(
         any(reason["rule"] == "include-material" for reason in material["reasons"]),
@@ -220,7 +220,7 @@ def test_known_good(module, check):
 
 def test_known_bad(module, check):
     material_paths = [
-        "Engine/Source/Framework/Render/Render3D/include/Render3D/Material/MaterialDescPool.h"
+        "Engine/Source/Framework/Render/Render3D/_include/Render3D/Material/MaterialDescPool.h"
     ]
     check.check(
         module.classify(material_paths, "")["class"] != "fold-docs",

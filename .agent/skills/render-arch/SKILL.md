@@ -11,9 +11,9 @@ description: YA Engine 当前渲染入口、应用帧编排、Vulkan 后端、sh
 
 | 问题 | 源码入口 |
 | --- | --- |
-| 产品一帧的顺序 | `Engine/Source/Applications/GameRuntime/include/GameRuntime/Render/RuntimeRenderContext.h` 与对应 cpp |
-| 长期设备状态与逐步录制机制 | `Engine/Source/Framework/Render/Render3D/include/Render3D/RenderDeviceState.h` |
-| RHI 接口 | `Engine/Source/Framework/RHI/include/RHI/Render.h`、`RHI/Core/CommandBuffer.h` |
+| 产品一帧的顺序 | `Engine/Source/Applications/GameRuntime/_include/GameRuntime/Render/RuntimeRenderContext.h` 与对应 cpp |
+| 长期设备状态与逐步录制机制 | `Engine/Source/Framework/Render/Render3D/_include/Render3D/RenderDeviceState.h` |
+| RHI 接口 | `Engine/Source/Framework/RHI/_include/RHI/Render.h`、`RHI/Core/CommandBuffer.h` |
 | 后端是否实际构建 | `Engine/Source/Framework/RHI/Backend/xmake.lua` 与 `Backend/Render.cpp` |
 | GPU 提交与保活 | `Render3D/Common/RenderSubmission.h`、`RecordedFrame.h` |
 | View 资源与发布 | `Render3D/Common/ViewTargetStore.h` |

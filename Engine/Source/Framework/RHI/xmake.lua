@@ -7,16 +7,16 @@
 target("ya-rhi")
     set_kind(ya_target_kind())
     ya_std_module("YA_RHI_API")
-    add_includedirs("./include", { public = true })
+    add_includedirs("./_include", { public = true })
     -- Only the shared shader-common generated headers (Common.*.slang.h) are
-    -- public interface of the RHI; they live under Generated/include/Common so
+    -- public interface of the RHI; they live under Generated/_include/Common so
     -- the machine products beside them (meta/) are unreachable from a compiler
     -- include root. The render-3d group is propagated by its own consumers.
-    add_includedirs(path.join(os.scriptdir(), "../../../Shader/Slang/Generated/include/Common"), { public = true })
+    add_includedirs(path.join(os.scriptdir(), "../../../Shader/Slang/Generated/_include/Common"), { public = true })
     add_files("Core/**.cpp")
     add_files("Shader/**.cpp")
     add_files("RenderDefines.cpp", "Shader.cpp", "NativeWindow.cpp")
-    add_headerfiles("./include/**.h", { public = true })
+    add_headerfiles("./_include/**.h", { public = true })
     add_deps("ya-foundation-core", "utility.cc", { public = true })
     add_packages("glm", "entt", "vulkansdk", { public = true })
     add_packages("libsdl3")

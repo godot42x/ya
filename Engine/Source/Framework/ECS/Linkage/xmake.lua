@@ -5,9 +5,9 @@
 target("ya-component-linkage")
     set_kind(ya_target_kind())
     ya_std_module("YA_COMPONENT_LINKAGE_API")
-    add_includedirs("./include", { public = true })
+    add_includedirs("./_include", { public = true })
     add_files("**.cpp")
-    add_headerfiles("./include/**.h", { public = true })
+    add_headerfiles("./_include/**.h", { public = true })
     add_headerfiles("**.h")
     add_deps("ya-foundation-core", { public = true })
     -- Linkage rules operate on ECS entities and scene lifecycle; private.

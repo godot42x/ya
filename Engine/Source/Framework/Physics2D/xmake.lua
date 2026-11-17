@@ -9,9 +9,9 @@
 target("ya-physics-2d")
     set_kind(ya_target_kind())
     ya_std_module("YA_PHYSICS_2D_API")
-    add_includedirs("./include", { public = true })
+    add_includedirs("./_include", { public = true })
     add_files("**.cpp")
-    add_headerfiles("./include/**.h", { public = true })
+    add_headerfiles("./_include/**.h", { public = true })
     add_headerfiles("**.h")
     add_deps("ya-foundation-core", "ya-ecs-core", { public = true })
     -- The system reaches the active scene and writes back TransformComponents.

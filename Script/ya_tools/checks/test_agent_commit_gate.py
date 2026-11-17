@@ -148,12 +148,23 @@ class CommitGateTest(unittest.TestCase):
 
     def test_new_public_header_must_be_indexed(self):
         (self.root / ".agent" / "code-index").mkdir(parents=True)
-        header = "Engine/Source/Framework/Core/include/Core/NewThing.h"
+        header = "Engine/Source/Framework/Core/_include/Core/NewThing.h"
         self.stage(header, "#pragma once\n")
         self.assertEqual(gate.main(["--staged", "--message", "[core] add new thing"]), 1)
         (self.root / ".agent" / "code-index" / "core.md").write_text(
             "| thing | [NewThing.h](../../" + header + ") |\n", encoding="utf-8")
         self.assertEqual(gate.main(["--staged", "--message", "[core] add new thing"]), 0)
+
+    def test_directory_rename_is_not_a_new_public_header(self):
+        # A pure rename re-lints nothing: content is byte-identical, so the new path
+        # must not be judged as a new public header or as added lines.
+        old = "Engine/Source/Framework/Core/include/Core/Moved.h"
+        self.stage(old, "#pragma once\n")
+        self.git("commit", "-q", "-m", "[core] add moved thing")
+        new = "Engine/Source/Framework/Core/_include/Core/Moved.h"
+        (self.root / new).parent.mkdir(parents=True, exist_ok=True)
+        self.git("mv", old, new)
+        self.assertEqual(gate.main(["--staged", "--message", "[core] move header roots"]), 0)
 
     def test_range_audits_added_lines(self):
         self.stage("Engine/Source/Framework/Core/Example.cpp", "typedef int Handle;\n")

@@ -10,6 +10,7 @@
 - **材质职责**：`67d7c643` 创建归 `MaterialFactory::createFamilyMaterial`，写参数归 `Material::applyFamilyParams`，`FMaterialFamilyEncoderRegistry` 整张删除；Assimp 导入器按阶段拆函数。
 - **M1 生成链**：`[YaMaterialParams]` 标记 + `slang_gen_header.py` 产出 `<stem>.material.h`（`ya::material_types::kParamsOf<T>` 参数表 + 外部反射），`PBRMaterial.h` 手写反射删除。验收：20/20、两次生成逐字节一致。
 - **M2 校验与槽位来源**：`paramsAs<T>` 类型不符返回空；槽位并存被读入拒绝（抛错）、写入前断言；合成拆成 base + 覆盖，三种形态共用一段代码；`hasInPlace()` 不再是死 API。验收：`MaterialDocumentTest` 13/13、材质与导入 20/20、场景/预制体相关 31/31。
+- **公开头目录改名**：`Engine/Source` 的 38 个 `include/` 与 `Generated/include` 改为 `_include/`（IDE 自然排序下置顶），插件与 ThirdParty 不动；`#include "Module/..."` 字符串零改动，改的是 include 根。同步 38 个模块 xmake、门禁 `PUBLIC_HEADER` 正则、`ya_history_replay*` 夹具、`header_deps` 示例与 code-index/render-arch 文档。验收：三目标全量构建、13/13、20/20、4/4、docs-index、真实运行 exit=0。
 - **M3 按表写入（PBR）**：`DeferredRender/PbrParams.slang` 成为唯一声明；`EAlphaMode` 由生成器输出 enum 表与 `parseAlphaMode`，未知名字报错不落 0；`applyFamilyParams` 标量/向量走 `kParamsOf` 按 offset 写；forward 12 行逐字段拷贝删除，`static_assert` 证明两份生成结构一致。验收：13/13、20/20、新增 `PBRMaterialParamsTest` 4/4、真实运行 exit=0。
 - **生成目录整理**：`Generated/` 拆成 `include/`（人读的头）与 `meta/`（reflection JSON 与 stamp）；meta 改用点号 stem；`.spv` 不再产出（生成器只为拿反射而编译，运行时由 Slang 现编）。`Engine/Source` 的 include 字样零改动，只改 include 根。验收：三个目标构建、13/13、20/20、touch 后仍增量、树内 0 个 `.spv`。
 
@@ -30,7 +31,7 @@
 
 ## 正在做
 
-- include 目录改名（下一步第 5 条）：`Engine/Source/**/include` 与 `Generated/include` 改 `_include`，插件不动。
+- M4 分桶：`MaterialType` 携带 bucket，删 `RenderFrameExtractor` 三处字符串分支。
 
 ## 下一步
 
@@ -38,7 +39,7 @@
 2. 归类三套既有失败，不改生产类型换测试绿：`EditorPropertyGraphTest`、`TextureAssetSlotTest`、`TerrainResolveEventTest`。
 3. **7.5A** 确定性检查：死 shader 绑定、Constructor DSL、手写文档注册、裸 typedef 与函数指针、模块依赖。
 4. **P8** 编辑器内容闭环，**P9** Vulkan 平台矩阵并合入 main。
-5. include 目录改名（M3 交付后做，不改插件）：`Engine/Source/**/include/` 与 `Engine/Shader/Slang/Generated/include/` 统一改成 `_include/`，让 IDE 的文件树与 diff 把接口头排在最前（IDE 自然排序下 `_` 在字母前）。同步 84 处 xmake 引用、提交门禁 `PUBLIC_HEADER` 正则、`ya_history_replay_test` 夹具、`header_deps` 示例与 `.agent` 下 101 处路径引用。
+5. ~~include 目录改名~~（已完成，见"公开头目录改名"）。
 
 ## 待裁决
 
