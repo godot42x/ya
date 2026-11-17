@@ -26,6 +26,7 @@ struct YA_RENDER_3D_API FMaterialSlotRuntimeState
 {
     std::vector<std::string> _runtimeMaterialFamilies;
     std::vector<std::string> _runtimeMaterialKeys;
+    std::vector<std::string> _runtimeSourceKeys;
     std::vector<Material*>   _runtimeMaterials;
     std::vector<bool>        _runtimeMaterialShared;
 

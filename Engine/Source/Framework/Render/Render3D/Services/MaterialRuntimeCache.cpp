@@ -72,6 +72,55 @@ void appendReflectedAssetRefStates(const void* obj, type_index_t typeIndex, std:
         } });
 }
 
+void appendAssetRefSource(const MaterialAssetRef& ref, std::string& out)
+{
+    out += ref.getAssetId().toString();
+    out += ':';
+    out += std::to_string(reinterpret_cast<uintptr_t>(ref._handle.get()));
+    out += ':';
+    out += std::to_string(ref._handle ? ref._handle->generation : 0);
+}
+
+void appendInPlaceSource(const FInPlaceMaterial& material, std::string& out)
+{
+    out += material.family;
+    out += ':';
+    out += std::to_string(material.paramsType());
+    out += ':';
+    out += std::to_string(reinterpret_cast<uintptr_t>(material.paramsData()));
+    out += ':';
+    out += std::to_string(material.revision());
+    out += ':';
+    appendAssetRefSource(material.parent, out);
+    appendReflectedAssetRefStates(material.paramsData(), material.paramsType(), out);
+}
+
+/// Cheap identity of the authored material input. It intentionally avoids
+/// serializing the composed params: the runtime cache walks hundreds of slots
+/// every frame, and the old JSON key made every frame pay full reflection
+/// serialization even when nothing had changed.
+std::string sourceKeyForSlot(const FMaterialSlot& slot)
+{
+    std::string out;
+    if (slot.hasAsset()) {
+        out = "asset:";
+        appendAssetRefSource(slot.asset, out);
+        if (const FMaterialDocument* document = slot.asset.get()) {
+            out += "|document:";
+            appendInPlaceSource(document->material, out);
+        }
+        if (slot.hasInPlace()) {
+            out += "|override:";
+            appendInPlaceSource(slot.inPlace, out);
+        }
+    }
+    else {
+        out = "inline:";
+        appendInPlaceSource(slot.inPlace, out);
+    }
+    return out;
+}
+
 struct FMaterialResolveContext
 {
     AssetHandle<FMaterialDocument> parent;
@@ -245,6 +294,7 @@ struct FPreviousBinding
     bool        bShared  = false;
     std::string family;
     std::string key;
+    std::string sourceKey;
 };
 
 FPreviousBinding previousBinding(const FMaterialSlotRuntimeState& state, std::size_t index, std::size_t previousCount)
@@ -260,6 +310,9 @@ FPreviousBinding previousBinding(const FMaterialSlotRuntimeState& state, std::si
     }
     if (index < state._runtimeMaterialKeys.size()) {
         previous.key = state._runtimeMaterialKeys[index];
+    }
+    if (index < state._runtimeSourceKeys.size()) {
+        previous.sourceKey = state._runtimeSourceKeys[index];
     }
     return previous;
 }
@@ -358,10 +411,12 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
     const size_t             previousCount = state._runtimeMaterials.size();
     std::vector<std::string> keys;
     std::vector<std::string> families;
+    std::vector<std::string> sourceKeys;
     std::vector<Material*>   materials;
     std::vector<bool>        shared;
     keys.reserve(slots.size());
     families.reserve(slots.size());
+    sourceKeys.reserve(slots.size());
     materials.reserve(slots.size());
     shared.reserve(slots.size());
 
@@ -371,9 +426,23 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
         if (slot.isEmpty()) {
             keys.emplace_back();
             families.emplace_back();
+            sourceKeys.emplace_back();
             materials.push_back(nullptr);
             shared.push_back(false);
             retireSlotAt(state, index, previousCount);
+            continue;
+        }
+
+        const FPreviousBinding previous = previousBinding(state, index, previousCount);
+        const std::string     sourceKey = sourceKeyForSlot(slot);
+        if (previous.material != nullptr && previous.sourceKey == sourceKey) {
+            // Authoring input and bound material are unchanged: reuse the
+            // existing instance without walking reflection again.
+            keys.push_back(previous.key);
+            families.push_back(previous.family);
+            sourceKeys.push_back(sourceKey);
+            materials.push_back(previous.material);
+            shared.push_back(previous.bShared);
             continue;
         }
 
@@ -386,6 +455,7 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
             YA_CORE_ERROR("{}: material slot {} cannot resolve: {}", kind, index, error);
             keys.emplace_back();
             families.emplace_back();
+            sourceKeys.emplace_back();
             materials.push_back(nullptr);
             shared.push_back(false);
             retireSlotAt(state, index, previousCount);
@@ -393,9 +463,8 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
             continue;
         }
 
-        const FPreviousBinding previous    = previousBinding(state, index, previousCount);
-        const bool             bSameFamily = previous.family == family;
-        const bool             bSameKey    = previous.key == key;
+        const bool bSameFamily = previous.family == family;
+        const bool bSameKey    = previous.key == key;
 
         Material* material = selectSlotMaterial(slot, state, index, previous, bSameFamily, bSameKey, effective,
                                                 family, key, kind, error, complete);
@@ -404,15 +473,16 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
         // bind state so the next extraction can retry the edit.
         const bool bKeptPrevious = material == nullptr && previous.material != nullptr;
         if (bKeptPrevious) {
-            material = previous.material;
-            key      = previous.key;
-            family   = previous.family;
+            material  = previous.material;
+            key       = previous.key;
+            family    = previous.family;
         }
         if (previous.material != nullptr && previous.material != material) {
             retireIfPrivate(previous.material, previous.bShared);
         }
         keys.push_back(std::move(key));
         families.push_back(std::move(family));
+        sourceKeys.push_back(bKeptPrevious ? previous.sourceKey : sourceKey);
         materials.push_back(material);
         shared.push_back(bKeptPrevious ? previous.bShared : slot.hasAsset());
     }
@@ -426,6 +496,7 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
 
     state._runtimeMaterialKeys     = std::move(keys);
     state._runtimeMaterialFamilies = std::move(families);
+    state._runtimeSourceKeys       = std::move(sourceKeys);
     state._runtimeMaterials        = std::move(materials);
     state._runtimeMaterialShared   = std::move(shared);
     return complete;

@@ -45,6 +45,9 @@ void EditorMaterialParamsEditor::tick(float deltaSeconds)
 
 void EditorMaterialParamsEditor::noteMutated()
 {
+    if (FInPlaceMaterial* material = _accessor ? _accessor() : nullptr) {
+        material->touch();
+    }
     if (_onMutated) {
         _onMutated();
     }

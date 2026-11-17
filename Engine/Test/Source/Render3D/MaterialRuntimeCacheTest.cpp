@@ -231,6 +231,7 @@ TEST_F(MaterialRuntimeCacheTest, InPlaceParameterChangeReusesSameMaterial)
 
     EXPECT_EQ(renderer.getMaterial(0), material);
     EXPECT_EQ(reinterpret_cast<std::uintptr_t>(renderer.getMaterial(0)), address);
+    EXPECT_EQ(material->getLabel(), "42.000000:shared");
     EXPECT_EQ(renderer._runtimeMaterialKeys[0], renderer._runtimeMaterialKeys[0]);
 }
 

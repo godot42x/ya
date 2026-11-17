@@ -39,6 +39,7 @@ void FMaterialSlotRuntimeState::clearRuntimeMaterials()
     }
     _runtimeMaterialFamilies.clear();
     _runtimeMaterialKeys.clear();
+    _runtimeSourceKeys.clear();
     _runtimeMaterials.clear();
     _runtimeMaterialShared.clear();
 }

@@ -105,6 +105,7 @@ struct YA_RESOURCE_CORE_API FInPlaceMaterial
   private:
     std::shared_ptr<void> _params;
     type_index_t          _paramsType = 0;
+    mutable uint64_t      _revision  = 0;
 
   public:
     FInPlaceMaterial() = default;
@@ -127,11 +128,20 @@ struct YA_RESOURCE_CORE_API FInPlaceMaterial
         if (_paramsType != type_index_v<ParamsT>) {
             return nullptr;
         }
+        // The returned pointer is writable; mark the material dirty so a
+        // runtime cache sees a direct parameter edit even without an editor
+        // notification. Reads through this typed view are not on a hot path.
+        ++_revision;
         return static_cast<ParamsT*>(_params.get());
     }
 
     bool setFamily(std::string_view name, std::string& error);
     void reset();
+
+    /// Marks an in-place parameter edit. Runtime material caches use this
+    /// revision to skip recomposition while the authored values are unchanged.
+    void              touch() { ++_revision; }
+    [[nodiscard]] uint64_t revision() const { return _revision; }
 
   private:
     void adopt(const FMaterialFamilyDesc& desc, void* raw);

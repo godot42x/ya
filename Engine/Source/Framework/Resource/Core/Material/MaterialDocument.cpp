@@ -161,6 +161,7 @@ FInPlaceMaterial::FInPlaceMaterial(const FInPlaceMaterial& other)
     : family(other.family)
     , parent(other.parent)
     , overriddenFields(other.overriddenFields)
+    , _revision(other._revision)
 {
     if (other.hasFamily()) {
         if (const FMaterialFamilyDesc* desc = FMaterialFamilyRegistry::instance().find(other.family)) {
@@ -197,6 +198,7 @@ bool FInPlaceMaterial::setFamily(std::string_view name, std::string& error)
     parent = MaterialAssetRef{};
     overriddenFields.clear();
     adopt(*desc, desc->create());
+    ++_revision;
     return true;
 }
 
@@ -207,6 +209,7 @@ void FInPlaceMaterial::reset()
     overriddenFields.clear();
     _params.reset();
     _paramsType = 0;
+    ++_revision;
 }
 
 bool deserializeInPlaceMaterialJson(FInPlaceMaterial& material, const nlohmann::json& json, std::string& error)
