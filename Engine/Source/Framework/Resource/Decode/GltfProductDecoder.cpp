@@ -31,11 +31,12 @@ const unsigned char* accessorBytes(const tinygltf::Model& model, const tinygltf:
         return nullptr;
     }
     const tinygltf::Buffer& buffer = model.buffers[static_cast<size_t>(view.buffer)];
-    const size_t offset = view.byteOffset + accessor.byteOffset;
+    const size_t offset = static_cast<size_t>(view.byteOffset) + accessor.byteOffset;
     const size_t stride = accessor.ByteStride(view) > 0 ? static_cast<size_t>(accessor.ByteStride(view))
                                                         : expectedElementSize;
-    if (offset + stride * (accessor.count == 0 ? 0 : accessor.count - 1) + expectedElementSize >
-        buffer.data.size()) {
+    const size_t end = offset + stride * (accessor.count == 0 ? 0 : accessor.count - 1) + expectedElementSize;
+    const size_t viewEnd = static_cast<size_t>(view.byteOffset) + view.byteLength;
+    if (end > buffer.data.size() || end > viewEnd) {
         return nullptr;
     }
     return buffer.data.data() + offset;
@@ -59,12 +60,14 @@ bool readAccessor(const tinygltf::Model& model, int index, std::vector<glm::vec<
         return false;
     }
     const size_t elementSize = static_cast<size_t>(Components) * sizeof(T);
-    const unsigned char* data = accessorBytes(model, accessor, elementSize);
+    const size_t sourceElementSize =
+        static_cast<size_t>(Components) * tinygltf::GetComponentSizeInBytes(accessor.componentType);
+    const unsigned char* data = accessorBytes(model, accessor, sourceElementSize);
     if (data == nullptr) return false;
     const size_t stride = accessor.ByteStride(model.bufferViews[static_cast<size_t>(accessor.bufferView)]) > 0
                               ? static_cast<size_t>(
                                     accessor.ByteStride(model.bufferViews[static_cast<size_t>(accessor.bufferView)]))
-                              : elementSize;
+                              : sourceElementSize;
     out.resize(accessor.count);
     for (size_t i = 0; i < accessor.count; ++i) {
         const unsigned char* source = data + i * stride;
@@ -187,12 +190,37 @@ AssetSlotHandle decodeMesh(const FAssetDecodeRequest& request, const tinygltf::M
             indices.resize(positions.size());
             for (size_t i = 0; i < positions.size(); ++i) indices[i] = static_cast<uint32_t>(i);
         }
+        // glTF NORMAL is optional. Without it the shader would normalize a
+        // zero vector and emit NaN lighting; derive area-weighted face normals
+        // and an orthogonal tangent so every vertex has a usable basis.
+        std::vector<glm::vec3> generatedNormals(positions.size(), glm::vec3(0.0f));
+        for (size_t i = 0; i + 2 < indices.size(); i += 3) {
+            const uint32_t i0 = indices[i];
+            const uint32_t i1 = indices[i + 1];
+            const uint32_t i2 = indices[i + 2];
+            if (i0 >= positions.size() || i1 >= positions.size() || i2 >= positions.size()) continue;
+            const glm::vec3 face = glm::cross(positions[i1] - positions[i0], positions[i2] - positions[i0]);
+            if (glm::dot(face, face) <= 1.0e-20f) continue;
+            generatedNormals[i0] += face;
+            generatedNormals[i1] += face;
+            generatedNormals[i2] += face;
+        }
+        for (glm::vec3& normal : generatedNormals) {
+            normal = glm::dot(normal, normal) > 1.0e-20f ? glm::normalize(normal) : glm::vec3(0.0f, 0.0f, 1.0f);
+        }
         const uint32_t base = static_cast<uint32_t>(data.vertices.size());
         data.vertices.reserve(data.vertices.size() + positions.size());
         for (size_t i = 0; i < positions.size(); ++i) {
             Vertex vertex;
             vertex.position = positions[i];
-            if (i < normals.size()) vertex.normal = normals[i];
+            glm::vec3 normal = i < normals.size() && glm::dot(normals[i], normals[i]) > 1.0e-20f
+                                   ? glm::normalize(normals[i])
+                                   : generatedNormals[i];
+            vertex.normal = normal;
+            glm::vec3 tangent = std::abs(normal.y) < 0.99f
+                                    ? glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), normal)
+                                    : glm::vec3(1.0f, 0.0f, 0.0f);
+            vertex.tangent = glm::dot(tangent, tangent) > 1.0e-20f ? glm::normalize(tangent) : glm::vec3(1.0f, 0.0f, 0.0f);
             if (i < uvs.size()) vertex.texCoord0 = uvs[i];
             data.vertices.push_back(vertex);
         }

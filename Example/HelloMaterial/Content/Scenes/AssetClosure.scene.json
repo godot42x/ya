@@ -8,12 +8,12 @@
         "hint": "ProjectContent://AssetClosure/Static.gltf#Prefab"
       },
       "overrides": {
-        "Root": {
+        "Root/Body": {
           "TransformComponent": {
             "_position": [
-              -2.5,
-              0.0,
-              -8.0
+              -1.8,
+              0.6,
+              -2.5
             ]
           }
         }
@@ -28,15 +28,6 @@
         "hint": "ProjectContent://AssetClosure/Static.gltf#Prefab"
       },
       "overrides": {
-        "Root": {
-          "TransformComponent": {
-            "_position": [
-              2.5,
-              0.0,
-              -8.0
-            ]
-          }
-        },
         "Root/Body": {
           "MeshRendererComponent": {
             "materials": [
@@ -44,14 +35,22 @@
                 "inPlace": {
                   "family": "pbr",
                   "albedo": [
-                    1.0,
-                    0.15,
-                    0.1
+                    0.9,
+                    0.05,
+                    0.05
                   ],
-                  "metallic": 0.1,
-                  "roughness": 0.25
+                  "metallic": 0.0,
+                  "roughness": 0.35,
+                  "ao": 1.0
                 }
               }
+            ]
+          },
+          "TransformComponent": {
+            "_position": [
+              1.8,
+              0.6,
+              -2.5
             ]
           }
         }
@@ -66,12 +65,12 @@
         "hint": "ProjectContent://AssetClosure/Skinned.gltf#Prefab"
       },
       "overrides": {
-        "Root": {
+        "Root/Body": {
           "TransformComponent": {
             "_position": [
-              -2.5,
-              0.0,
-              -14.0
+              -1.8,
+              -1.2,
+              -3.0
             ]
           }
         }
@@ -86,15 +85,6 @@
         "hint": "ProjectContent://AssetClosure/Skinned.gltf#Prefab"
       },
       "overrides": {
-        "Root": {
-          "TransformComponent": {
-            "_position": [
-              2.5,
-              0.0,
-              -14.0
-            ]
-          }
-        },
         "Root/Body": {
           "SkinnedMeshRendererComponent": {
             "materials": [
@@ -102,14 +92,22 @@
                 "inPlace": {
                   "family": "pbr",
                   "albedo": [
+                    0.05,
                     0.1,
-                    0.35,
-                    1.0
+                    0.95
                   ],
                   "metallic": 0.0,
-                  "roughness": 0.35
+                  "roughness": 0.35,
+                  "ao": 1.0
                 }
               }
+            ]
+          },
+          "TransformComponent": {
+            "_position": [
+              1.8,
+              -1.2,
+              -3.0
             ]
           }
         }
@@ -135,13 +133,6 @@
             "flipVertical": true
           },
           "sourceType": "CubeFaces"
-        },
-        "StaticMeshComponent": {
-          "_mesh": {
-            "_meshIndex": 0,
-            "_primitiveGeometry": "Cube",
-            "_sourceModelPath": ""
-          }
         },
         "TransformComponent": {
           "_position": [
@@ -226,13 +217,38 @@
         },
         "TransformComponent": {
           "_position": [
-            3.698937,
-            4.999097,
-            12.489553
+            0.0,
+            0.8,
+            6.0
           ],
           "_rotation": [
-            -9.747074,
-            260.859375,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "_scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "id": 12002726299992098586,
+      "name": "Camera"
+    },
+    {
+      "id": 900000000000000005,
+      "name": "Directional Light",
+      "components": {
+        "TransformComponent": {
+          "_position": [
+            0.0,
+            4.0,
+            6.0
+          ],
+          "_rotation": [
+            0.0,
+            0.0,
             0.0
           ],
           "_scale": [
@@ -241,17 +257,72 @@
             1.0
           ]
         },
-        "LuaScriptComponent": {
-          "scripts": [
-            {
-              "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/PlayerCamera.lua"
-            }
-          ]
+        "DirectionalLightComponent": {
+          "_color": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "_direction": [
+            -0.2,
+            -0.4,
+            -1.0
+          ],
+          "_farPlane": 100.0,
+          "_lightDistance": 20.0,
+          "_nearPlane": 0.1,
+          "_orthoHalfHeight": 20.0,
+          "_orthoHalfWidth": 20.0,
+          "bEnable": true,
+          "intensity": 2.5
         }
-      },
-      "id": 12002726299992098586,
-      "name": "Camera"
+      }
     }
-  ]
+  ],
+  "name": "AssetClosure",
+  "version": "1.0",
+  "nodeTree": {
+    "children": [
+      {
+        "entityRef": 900000000000000001,
+        "name": "StaticA",
+        "children": []
+      },
+      {
+        "entityRef": 900000000000000002,
+        "name": "StaticB",
+        "children": []
+      },
+      {
+        "entityRef": 900000000000000003,
+        "name": "SkinnedA",
+        "children": []
+      },
+      {
+        "entityRef": 900000000000000004,
+        "name": "SkinnedB",
+        "children": []
+      },
+      {
+        "entityRef": 2216115674986966606,
+        "name": "Skybox",
+        "children": []
+      },
+      {
+        "entityRef": 14886455398585154065,
+        "name": "Environment Lighting",
+        "children": []
+      },
+      {
+        "entityRef": 12002726299992098586,
+        "name": "Camera",
+        "children": []
+      },
+      {
+        "entityRef": 900000000000000005,
+        "name": "Directional Light",
+        "children": []
+      }
+    ]
+  }
 }

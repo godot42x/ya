@@ -85,8 +85,8 @@ void vertMain(in VertexInput IN, out VertexOutput OUT)
     localNormal = skinned.localNormal;
 #endif
 
-    float4 worldPos = pc.modelMat * localPos;
-    float4 clipPos = uFrame.projMatrix * uFrame.viewMatrix * worldPos;
+    float4 worldPos = mul(pc.modelMat, localPos);
+    float4 clipPos = mul(uFrame.projMatrix, mul(uFrame.viewMatrix, worldPos));
 
     OUT.sv_position = clipPos;
     OUT.pos = worldPos.xyz;

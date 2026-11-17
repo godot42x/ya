@@ -62,7 +62,7 @@ std::unique_ptr<FWorkspace> makeWorkspace(const std::string& fixture, const std:
     workspace->sidecar = workspace->source.string() + ".ya-meta.json";
     workspace->derived = workspace->root / "Derived";
     AssetMeta meta;
-    meta.type = "Model";
+    meta.type = "gltf";
     std::string uuidError;
     EXPECT_TRUE(AssetId::parse(kSourceUuid, meta.uuid, uuidError)) << uuidError;
     meta.settings = {{"materialFamily", "pbr"}, {"flipTextureV", false}};
@@ -100,7 +100,7 @@ AssetRecord loadRecord(const FWorkspace& workspace)
 {
     AssetRecord record;
     record.uuid        = AssetMeta::loadFromFile(workspace.sidecar.string()).uuid;
-    record.type        = "Model";
+    record.type        = "gltf";
     record.sourcePath  = workspace.source.string();
     record.sidecarPath = workspace.sidecar.string();
     record.hasSidecar  = true;

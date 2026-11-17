@@ -5,7 +5,7 @@
     "Mesh/BodyMesh": "7d296ade-4d7d-428e-a79c-bf0846ce7da3",
     "Prefab": "98b39858-7565-44b6-919b-29d100eb3f13"
   },
-  "type": "model",
+  "type": "gltf",
   "uuid": "aaaaaaaa-1111-4111-8111-111111111111",
   "version": 1
 }

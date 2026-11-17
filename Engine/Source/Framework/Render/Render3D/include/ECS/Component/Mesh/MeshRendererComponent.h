@@ -50,7 +50,7 @@ struct YA_RENDER_3D_API MeshRendererComponent : public IComponent, public FMater
     ~MeshRendererComponent() override;
 
     bool resolveMesh() { return mesh.get() != nullptr; }
-    bool isMeshResolved() const { return mesh.isLoaded(); }
+    bool isMeshResolved() const { return mesh.get() != nullptr; }
     [[nodiscard]] Mesh* getMesh() const { return mesh.get(); }
 
     [[nodiscard]] Material* getMaterial(std::size_t index = 0) const

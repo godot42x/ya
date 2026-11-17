@@ -155,9 +155,22 @@ std::string externalUriSpelling(const std::string& sourcePath, const std::string
     return (fs::path(sourcePath).parent_path() / fs::path(uri)).lexically_normal().generic_string();
 }
 
+/// Readable canonical spelling for an external URI: keep the source asset's
+/// mount spelling instead of leaking the host path into product hints.
+std::string externalUriHintSpelling(const std::string& sourceSpelling, const std::string& uri)
+{
+    const size_t scheme = sourceSpelling.find("://");
+    if (scheme == std::string::npos) return uri;
+    const std::string prefix = sourceSpelling.substr(0, scheme + 3);
+    const std::string dir    = std::string(fs::path(sourceSpelling.substr(scheme + 3)).parent_path().generic_string());
+    std::string       base   = prefix + dir;
+    if (base.empty() || base.back() != '/') base.push_back('/');
+    return base + uri;
+}
+
 } // namespace
 
-std::string_view GltfAssetImporter::typeName() const { return "Model"; }
+std::string_view GltfAssetImporter::typeName() const { return "gltf"; }
 uint32_t         GltfAssetImporter::version() const { return 1; }
 type_index_t     GltfAssetImporter::settingsType() const { return type_index_v<FModelImportSettings>; }
 
@@ -208,6 +221,9 @@ bool GltfAssetImporter::import(FAssetImportContext& context, std::string& error)
     }
 
     FSubassetLabeler labels;
+    const auto       subassetHint = [&](std::string_view label) {
+        return context.sourceSpelling + "#" + std::string(label);
+    };
     auto             addInput = [&](const fs::path& path, const std::string& spelling) {
         return context.addInput(path, spelling, error);
     };
@@ -218,7 +234,8 @@ bool GltfAssetImporter::import(FAssetImportContext& context, std::string& error)
         if (!addInput(bufferPath, bufferPath.generic_string())) return false;
     }
 
-    std::vector<AssetId> imageIds(model.images.size());
+    std::vector<AssetId>     imageIds(model.images.size());
+    std::vector<std::string> imageHints(model.images.size());
     for (size_t i = 0; i < model.images.size(); ++i) {
         const tinygltf::Image& image = model.images[i];
         std::vector<unsigned char> bytes;
@@ -235,7 +252,8 @@ bool GltfAssetImporter::import(FAssetImportContext& context, std::string& error)
             }
             context.externalUris[image.uri] = meta.uuid.toString();
             if (!addInput(path, path)) return false;
-            imageIds[i] = meta.uuid;
+            imageIds[i]  = meta.uuid;
+            imageHints[i] = externalUriHintSpelling(context.sourceSpelling, image.uri);
             continue;
         }
         const std::string mime = imageMime(bytes);
@@ -251,6 +269,7 @@ bool GltfAssetImporter::import(FAssetImportContext& context, std::string& error)
         }
         const std::string label = labels.make("Texture", image.name, static_cast<int>(i));
         const AssetId     id    = context.claimSubasset(label);
+        imageHints[i]           = subassetHint(label);
         const std::string file  = id.toString() + (mime == "image/png" ? ".png" : ".jpg");
         if (!context.writeProduct(file, std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()),
                                   error)) {
@@ -264,11 +283,13 @@ bool GltfAssetImporter::import(FAssetImportContext& context, std::string& error)
         imageIds[i] = id;
     }
 
-    std::vector<AssetId> textureIds(model.textures.size());
+    std::vector<AssetId>     textureIds(model.textures.size());
+    std::vector<std::string> textureHints(model.textures.size());
     for (size_t i = 0; i < model.textures.size(); ++i) {
         const int sourceIndex = model.textures[i].source;
         if (sourceIndex >= 0 && sourceIndex < static_cast<int>(imageIds.size())) {
-            textureIds[i] = imageIds[static_cast<size_t>(sourceIndex)];
+            textureIds[i]   = imageIds[static_cast<size_t>(sourceIndex)];
+            textureHints[i] = imageHints[static_cast<size_t>(sourceIndex)];
         }
     }
 
@@ -276,16 +297,18 @@ bool GltfAssetImporter::import(FAssetImportContext& context, std::string& error)
         if (textureIndex < 0 || textureIndex >= static_cast<int>(textureIds.size())) return;
         const AssetId id = textureIds[static_cast<size_t>(textureIndex)];
         if (id.isNil()) return;
-        slot.textureRef.setAssetId(id, {});
+        slot.textureRef.setAssetId(id, textureHints[static_cast<size_t>(textureIndex)]);
         slot.bEnable = true;
     };
 
-    std::vector<AssetId> materialIds(model.materials.size());
+    std::vector<AssetId>     materialIds(model.materials.size());
+    std::vector<std::string> materialHints(model.materials.size());
     for (size_t i = 0; i < model.materials.size(); ++i) {
         const tinygltf::Material& material = model.materials[i];
         const std::string label = labels.make("Material", material.name, static_cast<int>(i));
         const AssetId     id    = context.claimSubasset(label);
         materialIds[i]          = context.effectiveMaterialUuid(label);
+        materialHints[i]        = subassetHint(label);
 
         FMaterialDocument document;
         document.header.type    = "material";
@@ -433,33 +456,25 @@ bool GltfAssetImporter::import(FAssetImportContext& context, std::string& error)
             for (const tinygltf::Primitive& primitive : mesh.primitives) {
                 FMaterialSlot slot;
                 if (primitive.material >= 0 && primitive.material < static_cast<int>(materialIds.size())) {
-                    slot.asset.setAssetId(materialIds[static_cast<size_t>(primitive.material)], {});
+                    slot.asset.setAssetId(materialIds[static_cast<size_t>(primitive.material)],
+                                          materialHints[static_cast<size_t>(primitive.material)]);
                 }
                 slots.push_back(std::move(slot));
             }
             if (node.skin >= 0 && node.skin < static_cast<int>(skinIds.size())) {
                 SkinnedMeshRendererComponent renderer;
-                renderer.mesh.setAssetId(meshIds[static_cast<size_t>(node.mesh)], {});
-                renderer.skin.setAssetId(skinIds[static_cast<size_t>(node.skin)], {});
+                renderer.mesh.setAssetId(meshIds[static_cast<size_t>(node.mesh)],
+                                         subassetHint(meshLabels[static_cast<size_t>(node.mesh)]));
+                renderer.skin.setAssetId(skinIds[static_cast<size_t>(node.skin)],
+                                         subassetHint(skinLabels[static_cast<size_t>(node.skin)]));
                 renderer.materials = std::move(slots);
                 out.components["SkinnedMeshRendererComponent"] =
                     ReflectionSerializer::serializeByRuntimeReflection(renderer);
-                if (!animationIds.empty()) {
-                    AnimatorComponent animator;
-                    animator.skin.setAssetId(skinIds[static_cast<size_t>(node.skin)], {});
-                    for (const AssetId& animationId : animationIds) {
-                        AnimationAssetRef clip;
-                        clip.setAssetId(animationId, {});
-                        animator.clips.push_back(std::move(clip));
-                    }
-                    animator.currentClip = model.animations.front().name;
-                    out.components["AnimatorComponent"] =
-                        ReflectionSerializer::serializeByRuntimeReflection(animator);
-                }
             }
             else {
                 MeshRendererComponent renderer;
-                renderer.mesh.setAssetId(meshIds[static_cast<size_t>(node.mesh)], {});
+                renderer.mesh.setAssetId(meshIds[static_cast<size_t>(node.mesh)],
+                                         subassetHint(meshLabels[static_cast<size_t>(node.mesh)]));
                 renderer.materials = std::move(slots);
                 out.components["MeshRendererComponent"] =
                     ReflectionSerializer::serializeByRuntimeReflection(renderer);
@@ -477,6 +492,24 @@ bool GltfAssetImporter::import(FAssetImportContext& context, std::string& error)
     if (prefab.root.empty()) {
         error = "model scene has no root node";
         return false;
+    }
+    // The prefab contract puts the sampling state on the instance root; every
+    // skinned child resolves it through PrefabNodeComponent::instanceRoot.
+    if (!animationIds.empty() && !skinIds.empty()) {
+        for (FPrefabNode& rootNode : prefab.nodes) {
+            if (rootNode.id != prefab.root) continue;
+            AnimatorComponent animator;
+            animator.skin.setAssetId(skinIds.front(), skinLabels.empty() ? std::string{} : subassetHint(skinLabels.front()));
+            for (size_t i = 0; i < animationIds.size(); ++i) {
+                AnimationAssetRef clip;
+                clip.setAssetId(animationIds[i], subassetHint(animationLabels[i]));
+                animator.clips.push_back(std::move(clip));
+            }
+            animator.currentClip = model.animations.front().name;
+            rootNode.components["AnimatorComponent"] =
+                ReflectionSerializer::serializeByRuntimeReflection(animator);
+            break;
+        }
     }
     const nlohmann::json prefabJson = serializePrefabDocumentJson(prefab);
     if (!context.writeProduct("prefab.json", prefabJson.dump(2) + "\n", error)) return false;

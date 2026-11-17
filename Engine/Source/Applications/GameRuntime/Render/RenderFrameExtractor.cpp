@@ -1,6 +1,7 @@
 #include "GameRuntime/Render/RenderFrameExtractor.h"
 
 #include "Scene2D/SpriteDrawOrder.h"
+#include "Scene/Serialization/PrefabInstance.h"
 
 #include "Render3D/Material/PBRMaterial.h"
 #include "Render3D/Material/PhongMaterial.h"
@@ -592,6 +593,14 @@ int32_t RenderFrameExtractor::registerSkinningPalette(DrawItemExtractionContext&
     }
     else {
         animator = ctx.registry->try_get<AnimatorComponent>(entity);
+        if (animator == nullptr && ctx.scene != nullptr) {
+            if (const auto* marker = ctx.registry->try_get<PrefabNodeComponent>(entity);
+                marker != nullptr && marker->instanceRoot != 0) {
+                if (Entity* root = ctx.scene->getEntityByUUID(marker->instanceRoot); root != nullptr) {
+                    animator = root->getComponent<AnimatorComponent>();
+                }
+            }
+        }
     }
 
     const SkeletonPose* posePtr = nullptr;
@@ -724,61 +733,59 @@ void RenderFrameExtractor::extractDrawItems(DrawItemExtractionContext& ctx)
     emitTyped.template operator()<SkinnedMeshComponent, UnlitMaterialComponent>(skinnedBuckets.unlitDrawItems);
     emitTyped.template operator()<SkinnedMeshComponent, SimpleMaterialComponent>(skinnedBuckets.simpleDrawItems);
 
-    // Authored prefab static meshes use MeshRendererComponent; runtime scenes
-    // still use StaticMeshComponent. Both feed the same static buckets.
-    for (const auto& [e, mc, tc] : reg.view<MeshRendererComponent, TransformComponent>().each()) {
-        Mesh* mesh = mc.getMesh();
-        if (mesh == nullptr) continue;
-
-        MaterialRuntimeCache::bind(mc);
-        Material* mat = mc.getMaterial(0);
-        auto& bucket   = mat == nullptr                ? staticBuckets.fallbackDrawItems
-                       : dynamic_cast<PBRMaterial*>(mat) != nullptr
-                           ? staticBuckets.pbrDrawItems
-                       : dynamic_cast<PhongMaterial*>(mat) != nullptr
-                           ? staticBuckets.phongDrawItems
-                       : dynamic_cast<UnlitMaterial*>(mat) != nullptr
-                           ? staticBuckets.unlitDrawItems
-                           : staticBuckets.simpleDrawItems;
-        bucket.push_back(RenderDrawItem{
-            .worldMatrix          = tc.getTransform(),
-            .mesh                 = mesh,
-            .material             = mat,
-            .materialIndex        = mat != nullptr ? static_cast<uint32_t>(mat->getIndex()) : 0u,
-            .entityId             = static_cast<uint32_t>(e),
-            .sortKey              = 0.0f,
-            .skinningPaletteIndex = -1,
-        });
-        tagCompanion(bucket.back(), e);
-    }
-
     // Authored prefab skinned meshes own their material slots and animator on
-    // the same entity. The runtime binder gives the slots the same shared
-    // Material* identity and retirement behavior as MeshRendererComponent.
+    // the same entity. Emit one draw item per primitive/material slot so a
+    // multi-primitive glTF mesh does not lose its later materials.
     for (const auto& [e, mc, tc] : reg.view<SkinnedMeshRendererComponent, TransformComponent>().each()) {
         Mesh* mesh = mc.getMesh();
         if (mesh == nullptr) continue;
 
-        MaterialRuntimeCache::bind(mc);
-        Material* mat = mc.getMaterial(0);
-        auto& bucket   = mat == nullptr                ? skinnedBuckets.fallbackDrawItems
-                       : dynamic_cast<PBRMaterial*>(mat) != nullptr
-                           ? skinnedBuckets.pbrDrawItems
-                       : dynamic_cast<PhongMaterial*>(mat) != nullptr
-                           ? skinnedBuckets.phongDrawItems
-                       : dynamic_cast<UnlitMaterial*>(mat) != nullptr
-                           ? skinnedBuckets.unlitDrawItems
-                           : skinnedBuckets.simpleDrawItems;
-        bucket.push_back(RenderDrawItem{
-            .worldMatrix          = tc.getTransform(),
-            .mesh                 = mesh,
-            .material             = mat,
-            .materialIndex        = mat != nullptr ? static_cast<uint32_t>(mat->getIndex()) : 0u,
-            .entityId             = static_cast<uint32_t>(e),
-            .sortKey              = 0.0f,
-            .skinningPaletteIndex = registerSkinningPalette(ctx, e, mesh),
-        });
-        tagCompanion(bucket.back(), e);
+        (void)MaterialRuntimeCache::bind(mc);
+        if (mc.materials.empty()) {
+            skinnedBuckets.fallbackDrawItems.push_back(RenderDrawItem{
+                .worldMatrix          = tc.getTransform(),
+                .mesh                 = mesh,
+                .material             = nullptr,
+                .materialIndex        = 0,
+                .entityId             = static_cast<uint32_t>(e),
+                .sortKey              = 0.0f,
+                .skinningPaletteIndex = registerSkinningPalette(ctx, e, mesh),
+            });
+            tagCompanion(skinnedBuckets.fallbackDrawItems.back(), e);
+            continue;
+        }
+        for (std::size_t index = 0; index < mc.materials.size(); ++index) {
+            Material* material = mc.getMaterial(index);
+            if (material == nullptr || material->getIndex() < 0) {
+                continue;
+            }
+            std::vector<RenderDrawItem>* target = nullptr;
+            const std::string& family = index < mc._runtimeMaterialFamilies.size()
+                                            ? mc._runtimeMaterialFamilies[index]
+                                            : std::string{};
+            if (family == "pbr") {
+                target = &skinnedBuckets.pbrDrawItems;
+            }
+            else if (family == "phong") {
+                target = &skinnedBuckets.phongDrawItems;
+            }
+            else if (family == "unlit") {
+                target = &skinnedBuckets.unlitDrawItems;
+            }
+            if (target == nullptr) {
+                continue;
+            }
+            target->push_back(RenderDrawItem{
+                .worldMatrix          = tc.getTransform(),
+                .mesh                 = mesh,
+                .material             = material,
+                .materialIndex        = static_cast<uint32_t>(material->getIndex()),
+                .entityId             = static_cast<uint32_t>(e),
+                .sortKey              = 0.0f,
+                .skinningPaletteIndex = registerSkinningPalette(ctx, e, mesh),
+            });
+            tagCompanion(target->back(), e);
+        }
     }
 
     // Fallback: mesh + transform, no material component. Run per mesh type and skip

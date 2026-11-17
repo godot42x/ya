@@ -100,8 +100,8 @@
   ],
   "buffers": [
     {
-      "byteLength": 200,
-      "uri": "data:application/octet-stream;base64,AACAvwAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAD8AAIA/AAABAAIAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAPwAAAAA="
+      "byteLength": 236,
+      "uri": "data:application/octet-stream;base64,AACAvwAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAD8AAIA/AAABAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAAAAAAAAAAAAAABmZmY/AAAAPwAAAAA="
     }
   ],
   "bufferViews": [
@@ -126,28 +126,28 @@
     {
       "buffer": 0,
       "byteOffset": 68,
-      "byteLength": 12,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteOffset": 80,
       "byteLength": 24,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteOffset": 104,
+      "byteOffset": 92,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 140,
       "byteLength": 64
     },
     {
       "buffer": 0,
-      "byteOffset": 168,
+      "byteOffset": 204,
       "byteLength": 8
     },
     {
       "buffer": 0,
-      "byteOffset": 176,
+      "byteOffset": 212,
       "byteLength": 24
     }
   ],

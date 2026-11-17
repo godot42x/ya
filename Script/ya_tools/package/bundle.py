@@ -518,9 +518,19 @@ def _ensure_derived_for_package(project: ProjectDescriptor, graph: dict) -> None
     if result.returncode != 0:
         detail = (result.stderr or result.stdout or "").strip()[:800]
         raise SystemExit(f"[package] texture import failed with exit {result.returncode}: {detail}")
-    still_missing = [entry["uuid"] for entry in textures if _derived_product(entry["uuid"], entry.get("sourcePath")) is None]
+    # The import may publish a new generation, so the pre-import graph can name
+    # a stale product path. Re-read the graph once before checking disk.
+    graph = _dependency_graph(project)
+    needs_derived = [entry for entry in graph["assets"]
+                     if entry.get("format") in derived_formats
+                     or "#" in str(entry.get("canonicalSpelling", ""))]
+    still_missing = []
+    for entry in needs_derived:
+        product_path = entry.get("productPath")
+        if not isinstance(product_path, str) or not product_path or not Path(product_path).is_file():
+            still_missing.append(entry["uuid"])
     if still_missing:
-        raise SystemExit("[package] these textures still have no current Derived generation:\n  " +
+        raise SystemExit("[package] these assets still have no current Derived product:\n  " +
                          "\n  ".join(still_missing[:20]))
 
 
@@ -836,13 +846,24 @@ def _write_asset_manifest(package_root: Path, graph: dict) -> dict:
     return manifest
 
 
-def _validate_closure_policy(closure: set[str]) -> None:
+def _validate_closure_policy(closure: set[str], graph: dict | None = None) -> None:
     """Fail on closure entries the runtime would read but the graph cannot close."""
     def fail(headline: str, entries: list[str], advice: str) -> None:
         listed = "\n  ".join(entries[:20])
         more = "" if len(entries) <= 20 else f"\n  ... and {len(entries) - 20} more"
         raise SystemExit(f"[package] {headline}:\n  {listed}{more}\n[package] {advice}")
 
+    # Imported assets legitimately materialize under Derived; those product
+    # paths are what the loader opens, not documents that skipped their source.
+    # Only references the author wrote into Derived are a policy violation.
+    products = {
+        entry.get("workspacePath", "")
+        for entry in (graph or {}).get("assets", [])
+        if entry.get("productPath")
+    }
+    # Policy applies to authored sources and loose files. A product is what the
+    # loader opens after import, not something the package still has to prove.
+    closure = {path for path in closure if path not in products}
     cached = _derived_references(closure)
     if cached:
         fail("these references point into the import cache", cached,
@@ -867,7 +888,7 @@ def _web_prune_allow_set(project: ProjectDescriptor, closure: set[str] | None = 
     """The allow set a web package prunes by: already-validated graph closure plus runtime infrastructure."""
     if closure is None:
         closure = _dependency_closure_paths(project)
-    _validate_closure_policy(closure)
+    _validate_closure_policy(closure, _LAST_DEPENDENCY_GRAPH)
     return _referenced_workspace_paths(project)
 
 
@@ -1459,7 +1480,8 @@ def _validate_package_manifest(package_root: Path) -> dict | None:
             raise SystemExit(f"[package] Assets/manifest.json has invalid UUID key: {uuid!r}")
         if not isinstance(entry, dict) or not isinstance(entry.get("file"), str):
             raise SystemExit(f"[package] Assets/manifest.json asset {uuid} has no file")
-        if entry.get("format") not in {"source-v1", "native-v1", "image-v1"}:
+        if entry.get("format") not in {"source-v1", "native-v1", "image-v1", "glb-v1",
+                                       "material-v1", "prefab-v1"}:
             raise SystemExit(f"[package] Assets/manifest.json asset {uuid} has invalid format")
         if not isinstance(entry.get("path"), str) or "://" not in entry["path"]:
             raise SystemExit(f"[package] Assets/manifest.json asset {uuid} has no canonical path")
@@ -1474,8 +1496,9 @@ def _validate_package_manifest(package_root: Path) -> dict | None:
             raise SystemExit(f"[package] Assets/manifest.json asset {uuid} file is missing: {relative}")
         if _sha256_hex(physical) != digest:
             raise SystemExit(f"[package] Assets/manifest.json asset {uuid} hash does not match its file: {relative}")
-        if relative in seen_paths:
-            raise SystemExit(f"[package] Assets/manifest.json uses one content address twice: {relative}")
+        # Several subassets can be slices of one product (a glTF mesh, skin
+        # and animation all live in the same .glb). Sharing the content address
+        # is deduplication, not ambiguity: the digest above verified the bytes.
         seen_paths.add(relative)
     return data
 
@@ -1822,7 +1845,7 @@ def create_package(project: ProjectDescriptor, include_editor: bool, output: Pat
     graph = _LAST_DEPENDENCY_GRAPH
     if graph is None:
         graph = _dependency_graph(project)
-    _validate_closure_policy(closure)
+    _validate_closure_policy(closure, graph)
     _ensure_derived_for_package(project, graph)
 
     # Checked before the output directory is touched: a package that is created and then found to lack its code is

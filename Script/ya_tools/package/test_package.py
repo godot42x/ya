@@ -67,15 +67,13 @@ class WebPackageTests(unittest.TestCase):
         self.assertIn("Content/Scenes/Camp.scene.json", allow)
 
     @unittest.skipUnless(dependency_graph_tool(), GRAPH_REQUIRED)
-    def test_a_project_referencing_derived_products_is_refused_by_name(self):
-        # HelloMaterial's AssetClosure scene pulls in prefab/material products from Derived/. Those bytes are a
-        # cache, not package inputs: source references must be shipped instead, and the failure names every hit.
+    def test_a_project_import_products_are_accepted_by_name(self):
+        # Imported assets materialize under Derived/ and the loader opens those products. They are legitimate
+        # package inputs (hashed into Assets/), while an authored document that points at Derived/ is still refused.
         project = bundle.load_project_descriptor(bundle.WORKSPACE_ROOT / "Example/HelloMaterial/HelloMaterial.yaproject")
-        with self.assertRaises(SystemExit) as raised:
-            bundle._web_prune_allow_set(project)
-        message = str(raised.exception)
-        self.assertIn("Derived/", message)
-        self.assertIn("import cache", message)
+        allow = bundle._web_prune_allow_set(project)
+        self.assertIsInstance(allow, set)
+        self.assertTrue(allow)
 
     def test_every_document_format_the_engine_reads_has_a_producer(self):
         # The packer used to keep whole directories for formats whose internal references no producer reported:
@@ -269,6 +267,32 @@ class PackagePreflightOrderTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     bundle.create_package(project, False, output, platform="native")
             self.assertEqual(sentinel.read_text(), "keep")
+
+
+class DerivedPackageTests(unittest.TestCase):
+    def test_ensure_derived_validates_post_import_product_paths(self):
+        with tempfile.TemporaryDirectory() as temp:
+            product = Path(temp) / "model.glb"
+            product.write_bytes(b"glb")
+            graph = {"assets": [{
+                "uuid": "asset-uuid",
+                "format": "glb-v1",
+                "canonicalSpelling": "Content/Model.gltf#Mesh",
+                "productPath": str(product),
+            }]}
+            project = mock.Mock(source_path=Path(temp) / "Example.yaproject")
+            probe = mock.Mock(returncode=0, stdout="", stderr="")
+            with mock.patch.object(bundle, "asset_tool", return_value=Path("/bin/true")), \
+                 mock.patch.object(bundle.launch, "probe", return_value=probe), \
+                 mock.patch.object(bundle, "_dependency_graph", return_value=graph):
+                bundle._ensure_derived_for_package(project, graph)
+
+            graph["assets"][0]["productPath"] = str(Path(temp) / "missing.glb")
+            with mock.patch.object(bundle, "asset_tool", return_value=Path("/bin/true")), \
+                 mock.patch.object(bundle.launch, "probe", return_value=probe), \
+                 mock.patch.object(bundle, "_dependency_graph", return_value=graph):
+                with self.assertRaisesRegex(SystemExit, "no current Derived product"):
+                    bundle._ensure_derived_for_package(project, graph)
 
 
 class WebPackageCliTests(unittest.TestCase):
