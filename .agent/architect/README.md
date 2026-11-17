@@ -10,6 +10,7 @@
 | --- | --- |
 | [system.md](system.md) | 应用形态、分层、职责域清单、全局条款、协议索引 |
 | `domains/<域>.md` | 一个职责域的条款；开头写范围与对应的构建 target |
+| [material-system.drawio](material-system.drawio) | 材质系统与资产的整体视图；红色条目是已定位的非单一真相 |
 | `protocols/<名>.md` | 跨所有权边界的协议：提供方与使用方各自的义务 |
 
 域页与协议页按需创建，不预建空模板。
