@@ -31,6 +31,7 @@
 #include "GameEditor/UI/Dock/EditorWindowLayout.h"
 #include "GameEditor/UI/Dock/EditorLayoutLibrary.h"
 #include "GameEditor/UI/Shell/EditorWindowRegistry.h"
+#include "GameEditor/UI/Shell/EditorUiFindApi.h"
 #include "GameEditor/UI/Shell/EditorLaunchFlow.h"
 #include "GameRuntime/App.h"
 #include "Render3D/Common/SceneViewDesc.h"
@@ -774,8 +775,12 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
   public:
     bool onLoad(FModuleContext&) override { return true; }
     bool onStart(const FEngineContext&) override { return true; }
-    void onStop() override { persistLayout(); }
-    void onUnload() override {}
+    void onStop() override
+    {
+        unregisterEditorUiScriptApis(ScriptApiRegistry::get());
+        persistLayout();
+    }
+    void onUnload() override { unregisterEditorUiScriptApis(ScriptApiRegistry::get()); }
 
     /// The editor's chrome fills every window it hosts: each shell root paints
     /// an opaque fill over the whole of its own surface and shows the world
@@ -962,6 +967,18 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         app.addSceneViewProducer(_viewProducer);
         registerEditorPresets();
         registerEditorScriptApis();
+        registerEditorUiScriptApis(ScriptApiRegistry::get(),
+                                   [this](std::uint32_t window) -> FEditorWindowTreeProbe {
+            EditorWindowSession* session = _windows.find(static_cast<EditorWindowId>(window));
+            if (!session) {
+                return {.tree = nullptr, .state = EEditorWindowTreeState::NotOpen};
+            }
+            WidgetTree* tree = session->tree();
+            if (!tree || !tree->getRoot()) {
+                return {.tree = tree, .state = EEditorWindowTreeState::NotReady};
+            }
+            return {.tree = tree, .state = EEditorWindowTreeState::Ready};
+        });
         YA_CORE_INFO("Editor chrome host: {}", editorChromeHostName(_chromeHost));
     }
 

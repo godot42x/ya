@@ -113,7 +113,7 @@ render parity/soak 脚本。少了这些，feature 找回来也没有验收网�
 | 批次 | 内容 | oldmain 依据 | 备注 |
 | --- | --- | --- | --- |
 | R1 | 组件增删 undo | oldmain 组件增删 undo 提交 | 基于当前 `EditorComponentOps` 重写；6 个 oldmain 提交围绕 undo/Inspector |
-| R2 | `editor.ui.find` + editor window tree resolver | `EditorUiFindApi` | 引擎侧 `UiWidgetSearch` 已在 main；编辑器窗口树 resolver 需核对 |
+| R2 | `editor.ui.find` + editor window tree resolver | `EditorUiFindApi` | 引擎侧 `UiWidgetSearch` 已在 main；已补窗口树 resolver 并接入 EditorModule |
 | R3 | `UIWrapLayout`/`WrapPanel` + `TextOverflow`/`UIGeometry` | oldmain WrapPanel/TextOverflow 系列提交 | 通用 UI 能力，当前 main 缺失 |
 | R4 | Editor Debug 面板 | 7 个 `editor/debug` 提交 | channel switch、debug images、按图像缓存预览 |
 | R5 | Render 设置 / audio preview / content browser tile identity / ActionMap / automation | 对应 `editor/render`、`editor/audio` 等提交 | 逐项拆批 |

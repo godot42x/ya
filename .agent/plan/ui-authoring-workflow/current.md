@@ -30,8 +30,8 @@
 
 | 批次 | 内容 | 状态 |
 | --- | --- | --- |
-| R1 | `EditorComponentUndo`：组件增删可撤销（oldmain 组件增删 undo 提交） | 实现完成，待 review/merge（见 [fuzz review](../review/editor-component-undo-fuzz-2026-11-18.md)） |
-| R2 | `EditorUiFindApi` + editor window tree resolver | 待审 |
+| R1 | `EditorComponentUndo`：组件增删可撤销（oldmain 组件增删 undo 提交） | 已实现并合入 main（见 [fuzz review](../review/editor-component-undo-fuzz-2026-11-18.md)） |
+| R2 | `EditorUiFindApi` + editor window tree resolver | 已实现并合入 main（见 [fuzz review](../review/editor-ui-find-fuzz-2026-11-18.md)） |
 | R3 | `UIWrapLayout`/`WrapPanel` + `TextOverflow`/`UIGeometry` | 待审 |
 | R4+ | Editor Debug / Render 设置 / audio preview / content browser / ActionMap / automation | 待审 |
 

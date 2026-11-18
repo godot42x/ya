@@ -58,6 +58,11 @@ struct YA_CORE_API ScriptApiRegistry
 
     void registerFunction(std::string name, std::string doc, Json argSchema, Callable callable);
 
+    /// Removes a registration; returns false when the name was never registered.
+    /// Owner-scoped domains use this on teardown so a closed editor answers
+    /// "unknown script api" instead of a stale callable.
+    bool unregisterFunction(const std::string& name) { return _functions.erase(name) > 0; }
+
     /// Returns false and fills outError on unknown name or callable failure.
     bool invoke(const std::string& name, const Json& args, Json& outResult, std::string& outError) const;
 
