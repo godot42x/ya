@@ -8,3 +8,5 @@
 | 一个渲染目标的 2D 管线与录制器会话：PSO 缓存、上传环与描述符生命周期 | [ScreenDraw.h](../../Engine/Source/Framework/Render/Render2D/0_include/Render2D/ScreenDraw.h) | `./ya test --target ya` |
 | 把 ScreenDrawPipelines / ScreenDrawRecorder 的初始化与销毁收进一个设备级对象 | [ScreenDrawSession.h](../../Engine/Source/Framework/Render/Render2D/0_include/Render2D/ScreenDrawSession.h) | [UIRender main](../../Engine/Programs/UIRender/Source/main.cpp) |
 | 离屏/交换链 surface 的 prepare 与 record：布局由 surface 自己持有 | [GUIRenderSurface.h](../../Engine/Source/Framework/GUI/Runtime/Compose/0_include/GUI/Compose/GUIRenderSurface.h) | GUIWorkbench offscreen-shot |
+| 可绑定本地化文本：key + args 解析为 Reactive，语言切换就地刷新 | [LocalizedText.h](../../Engine/Source/Framework/GUI/Runtime/Binding/0_include/GUI/Binding/LocalizedText.h) | [LocalizedTextTest.cpp](../../Engine/Test/Source/GuiWidgets/LocalizedTextTest.cpp) |
+| 编辑器 chrome 本地化表加载与 `editorTr`/`editorText` 入口 | [EditorLocalization.h](../../Engine/Source/Applications/GameEditor/0_include/GameEditor/Localization/EditorLocalization.h) | — |

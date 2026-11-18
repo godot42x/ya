@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GUI/Declarative/BuilderBase.h"
+#include "GUI/Binding/LocalizedText.h"
 
 #include "GUI/Widgets/Controls/Button.h"
 #include "GUI/Widgets/Controls/CheckBox.h"
@@ -44,6 +45,25 @@ class UITextWidgetBuilder final : public TUIWidgetBuilder<UIText, UITextWidgetBu
     [[nodiscard]] UITextWidgetBuilder&& bindText(std::shared_ptr<Reactive<std::string>> ref) &&
     {
         _widget->bindText(std::move(ref));
+        return std::move(*this);
+    }
+
+    /// Bind the text to a localization key: the widget re-resolves on a
+    /// language switch with no rebuild (see LocalizedText). `fallbackSource`
+    /// is the readable English shown when `key` has no translation.
+    [[nodiscard]] UITextWidgetBuilder& localize(std::string key,
+                                                std::string fallbackSource = {},
+                                                std::vector<std::string> args = {}) &
+    {
+        _widget->bindText(LocalizedText(std::move(key), std::move(args), std::move(fallbackSource)).toReactive());
+        return *this;
+    }
+
+    [[nodiscard]] UITextWidgetBuilder&& localize(std::string key,
+                                                 std::string fallbackSource = {},
+                                                 std::vector<std::string> args = {}) &&
+    {
+        _widget->bindText(LocalizedText(std::move(key), std::move(args), std::move(fallbackSource)).toReactive());
         return std::move(*this);
     }
 
