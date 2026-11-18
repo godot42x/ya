@@ -27,7 +27,8 @@ class AssetTextureManager
     struct TextureEntry
     {
         std::shared_ptr<AssetSlot<Texture>> slot;
-        std::string                      filepath; // normalized source path; empty for registered textures
+        std::string                      filepath; // Derived payload actually decoded
+        std::string                      sourcePath; // authored source spelling used for reload/invalidation
         AssetManager::ETextureColorSpace colorSpace = AssetManager::ETextureColorSpace::SRGB;
         // Serial of the decode whose completion may fill the slot; bumped by
         // every (re)load so an older in-flight decode is dropped.
@@ -38,7 +39,11 @@ class AssetTextureManager
     AssetManager& _owner;
 
     std::unordered_map<std::string, TextureEntry> _entries;
-    std::unordered_map<FName, std::string>        _textureName2Key;
+    // Source spelling -> UUID/settings request keys. Path-based management
+    // (reload/unload/getTextureByPath) must not reconstruct a UUID key from a
+    // path: one source can own several settings/color-space variants.
+    std::unordered_map<std::string, std::vector<std::string>> _sourcePathToKeys;
+    std::unordered_map<FName, std::string>                    _textureName2Key;
     // Handed out when no render backend exists; never cached or filled.
     AssetHandle<Texture> _unavailableSlot;
 
@@ -65,6 +70,11 @@ class AssetTextureManager
     std::shared_ptr<Texture> loadTextureSync(const std::string&               name,
                                              const std::string&               filepath,
                                              AssetManager::ETextureColorSpace colorSpace);
+
+    /// Cache lookup by asset identity. Used by the runtime slot source before
+    /// the generic decoder is allowed to inspect the Derived manifest.
+    AssetHandle<Texture> findByIdentity(const AssetId& assetId, const std::string& effectiveSettingsHash,
+                                        AssetManager::ETextureColorSpace colorSpace) const;
 
     std::shared_ptr<Texture> getTextureByPath(const std::string& filepath) const;
     std::shared_ptr<Texture> getTextureByName(const std::string& name) const;

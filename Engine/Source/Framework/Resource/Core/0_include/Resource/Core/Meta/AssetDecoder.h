@@ -23,6 +23,7 @@ struct FAssetDecodeRequest
     const AssetRecord*     record = nullptr;
     const FDerivedProduct* product = nullptr;
     std::filesystem::path  payloadPath;
+    std::string            sourcePath;
     std::string            effectiveSettingsHash;
     bool                   bSource = false;
 };

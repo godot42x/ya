@@ -2,13 +2,12 @@
 #include "Core/Common/AssetTypeRegistry.h"
 #include "Resource/Core/Meta/AssetDecoder.h"
 #include "Resource/Core/Meta/AssetRegistry.h"
+#include "Resource/Core/Meta/AssetSlotSource.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "Core/Log.h"
 
 #include <algorithm>
 #include <filesystem>
-#include <map>
-#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -37,29 +36,10 @@ struct EngineAssetRefResolver final : IAssetRefResolver
     mutable bool                     _scanned = false;
     mutable std::vector<std::string> _scannedRoots;
     mutable AssetRegistry            _registry;
-    // Asset refs are resolved during material composition on every frame. Keep
-    // the decoded slot alive weakly so a texture ref re-deserialization does
-    // not re-hash its source file each time; refresh() drops the cache when the
-    // mounted content changes.
-    mutable std::map<std::pair<type_index_t, AssetId>, std::weak_ptr<const AssetSlotBase>> _slotCache;
-    mutable std::map<AssetId, std::string> _pathCache;
 
   public:
     AssetSlotHandle acquire(type_index_t refType, const AssetId& id) const override
     {
-        {
-            std::lock_guard<std::mutex> lock(_mutex);
-            const auto                  it = _slotCache.find({refType, id});
-            if (it != _slotCache.end())
-            {
-                if (AssetSlotHandle cached = it->second.lock())
-                {
-                    return cached;
-                }
-                _slotCache.erase(it);
-            }
-        }
-
         const auto path = pathForUuid(id);
         if (!path) {
             return {};
@@ -78,6 +58,15 @@ struct EngineAssetRefResolver final : IAssetRefResolver
         if (desc->isDocument && desc->store != nullptr && record->ownerUuid.isNil()) {
             return desc->store->acquireErased(*path);
         }
+        if (desc->runtimeSource != nullptr) {
+            std::string      error;
+            AssetSlotHandle slot =
+                desc->runtimeSource->acquire(*record, *path, _registry.isPackaged(), error);
+            if (!slot) {
+                YA_CORE_ERROR("AssetRef: cannot acquire '{}': {}", id.toString(), error);
+            }
+            return slot;
+        }
         std::string error;
         AssetSlotHandle slot =
             AssetDecoderRegistry::get().decode(*record, *path, _registry.isPackaged(), error);
@@ -85,38 +74,17 @@ struct EngineAssetRefResolver final : IAssetRefResolver
             YA_CORE_ERROR("AssetRef: cannot decode '{}': {}", id.toString(), error);
             return {};
         }
-        {
-            std::lock_guard<std::mutex> lock(_mutex);
-            _slotCache[{refType, id}] = slot;
-        }
         return slot;
     }
 
     std::optional<std::string> pathForUuid(const AssetId& id) const override
     {
-        {
-            std::lock_guard<std::mutex> lock(_mutex);
-            if (_scanned)
-            {
-                const auto it = _pathCache.find(id);
-                if (it != _pathCache.end())
-                {
-                    return it->second;
-                }
-            }
-        }
-
         ensureScanned();
         const auto hostPath = _registry.pathForUuid(id);
         if (!hostPath) {
             return std::nullopt;
         }
-        std::string path = canonicalizeAssetPath(*hostPath);
-        {
-            std::lock_guard<std::mutex> lock(_mutex);
-            _pathCache[id] = path;
-        }
-        return path;
+        return canonicalizeAssetPath(*hostPath);
     }
 
     std::optional<AssetId> uuidForPath(const std::string& path) const override
@@ -157,8 +125,6 @@ struct EngineAssetRefResolver final : IAssetRefResolver
         std::lock_guard<std::mutex> lock(_mutex);
         _scanned = false;
         _scannedRoots.clear();
-        _slotCache.clear();
-        _pathCache.clear();
     }
 
   private:
@@ -181,8 +147,6 @@ struct EngineAssetRefResolver final : IAssetRefResolver
                     }
                     vfs->setPackageRoot(packageRoot);
                     _registry.clear();
-                    _slotCache.clear();
-                    _pathCache.clear();
                     std::string error;
                     if (!_registry.loadFromManifest(manifest.string(), packageRoot.string(), error)) {
                         YA_CORE_ERROR("AssetRegistry: packaged manifest load failed: {}", error);
@@ -231,8 +195,6 @@ struct EngineAssetRefResolver final : IAssetRefResolver
             return;
         }
         _registry.clear();
-        _slotCache.clear();
-        _pathCache.clear();
         if (const auto* vfs = VirtualFileSystem::get()) {
             _registry.scanProject(*vfs);
         }

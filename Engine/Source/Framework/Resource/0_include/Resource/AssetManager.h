@@ -14,6 +14,7 @@ namespace ya
 {
 
 class AssetTextureManager;
+struct AssetRecord;
 struct IRender;
 
 // Asset type taxonomy is owned by AssetTypeRegistry (Core/Common/AssetTypeRegistry.h);
@@ -101,6 +102,12 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
     // shared_ptr<T> directly (guaranteed non-null on success).
 
     AssetHandle<Texture> loadTexture(const TextureLoadRequest& request);
+
+    /// Runtime slot acquisition for an asset reference. The manager checks its
+    /// identity cache before the generic decoder is allowed to read a Derived
+    /// manifest or hash the source file.
+    AssetSlotHandle acquireTextureAsset(const AssetRecord& record, const std::string& sourcePath, bool bPackaged,
+                                        std::string& error);
 
     void                     loadTextureBatch(const TextureBatchLoadRequest& request);
     TextureBatchMemoryHandle loadTextureBatchIntoMemory(const TextureBatchMemoryLoadRequest& request);

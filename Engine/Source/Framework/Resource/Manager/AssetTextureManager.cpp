@@ -1,4 +1,5 @@
 #include "Resource/Manager/AssetTextureManager.h"
+#include "Resource/Core/Meta/AssetRegistry.h"
 
 #include "Resource/Texture/AssetTextureInternal.h"
 
@@ -66,6 +67,7 @@ void AssetTextureManager::clear()
                                  std::make_move_iterator(observers.end()));
         }
         _entries.clear();
+        _sourcePathToKeys.clear();
         _textureName2Key.clear();
         _pendingTextureBatchMemoryLoads.clear();
         _readyTextureBatchMemory.clear();
@@ -81,6 +83,17 @@ void AssetTextureManager::clear()
 AssetHandle<Texture> AssetManager::loadTexture(const TextureLoadRequest& request)
 {
     return textureManager().loadTexture(request);
+}
+
+AssetSlotHandle AssetManager::acquireTextureAsset(const AssetRecord& record, const std::string& sourcePath,
+                                                 bool bPackaged, std::string& error)
+{
+    const std::string settingsHash = std::to_string(record.meta.settingsHash());
+    if (AssetHandle<Texture> cached =
+            textureManager().findByIdentity(record.uuid, settingsHash, ETextureColorSpace::SRGB)) {
+        return cached;
+    }
+    return AssetDecoderRegistry::get().decode(record, sourcePath, bPackaged, error);
 }
 
 void AssetManager::loadTextureBatch(const TextureBatchLoadRequest& request)
@@ -127,9 +140,13 @@ AssetHandle<Texture> AssetTextureManager::loadTexture(const AssetManager::Textur
         if (inserted) {
             entry.slot       = std::make_shared<AssetSlot<Texture>>();
             entry.filepath   = "<missing-texture>";
+            entry.sourcePath = request.sourcePath;
             entry.colorSpace = request.colorSpace;
             entry.slot->resource = texture;
             entry.slot->state    = texture ? EAssetSlotState::Ready : EAssetSlotState::Failed;
+            if (!entry.sourcePath.empty()) {
+                _sourcePathToKeys[entry.sourcePath].push_back(key);
+            }
         }
         return entry.slot;
     }
@@ -143,6 +160,9 @@ AssetHandle<Texture> AssetTextureManager::loadTexture(const AssetManager::Textur
     }
 
     const std::string path       = AssetManager::normalizeAssetPath(request.filepath);
+    const std::string sourcePath = request.sourcePath.empty()
+                                       ? path
+                                       : AssetManager::normalizeAssetPath(request.sourcePath);
     const auto        colorSpace = request.textureSemantic.has_value()
                                        ? AssetManager::inferTextureColorSpace(*request.textureSemantic)
                                        : request.colorSpace;
@@ -163,7 +183,13 @@ AssetHandle<Texture> AssetTextureManager::loadTexture(const AssetManager::Textur
         if (inserted) {
             entry.slot       = std::make_shared<AssetSlot<Texture>>();
             entry.filepath   = path;
+            entry.sourcePath = sourcePath;
             entry.colorSpace = colorSpace;
+            _sourcePathToKeys[sourcePath].push_back(key);
+        }
+        else if (entry.sourcePath.empty()) {
+            entry.sourcePath = sourcePath;
+            _sourcePathToKeys[sourcePath].push_back(key);
         }
         handle = entry.slot;
         if (entry.slot->state == EAssetSlotState::Loading) {
@@ -550,14 +576,37 @@ void AssetTextureManager::dispatchSlotUpdate(SlotUpdate dispatch, const std::sha
     }
 }
 
+AssetHandle<Texture> AssetTextureManager::findByIdentity(const AssetId& assetId,
+                                                          const std::string& effectiveSettingsHash,
+                                                          AssetManager::ETextureColorSpace colorSpace) const
+{
+    if (assetId.isNil()) {
+        return nullptr;
+    }
+    const std::string key = requestKey({}, colorSpace, assetId, effectiveSettingsHash);
+    std::lock_guard   lock(_mutex);
+    const auto        it = _entries.find(key);
+    return it == _entries.end() ? nullptr : it->second.slot;
+}
+
 std::shared_ptr<Texture> AssetTextureManager::getTextureByPath(const std::string& filepath) const
 {
     const auto      path = AssetManager::normalizeAssetPath(filepath);
     std::lock_guard lock(_mutex);
-    for (const auto colorSpace : kTextureColorSpaces) {
-        auto it = _entries.find(requestKey(path, colorSpace));
-        if (it != _entries.end() && it->second.slot->state == EAssetSlotState::Ready) {
-            return it->second.slot->resource;
+    if (const auto pathIt = _sourcePathToKeys.find(path); pathIt != _sourcePathToKeys.end()) {
+        for (const std::string& key : pathIt->second) {
+            const auto it = _entries.find(key);
+            if (it != _entries.end() && it->second.slot->state == EAssetSlotState::Ready) {
+                return it->second.slot->resource;
+            }
+        }
+    }
+    // Entries created by loadTextureSync have no UUID key and no source index.
+    for (const auto& [key, entry] : _entries) {
+        (void)key;
+        const std::string& candidate = entry.sourcePath.empty() ? entry.filepath : entry.sourcePath;
+        if (candidate == path && entry.slot->state == EAssetSlotState::Ready) {
+            return entry.slot->resource;
         }
     }
     return nullptr;
@@ -612,10 +661,12 @@ bool AssetTextureManager::isTextureLoadFailed(const std::string& filepath) const
 {
     const auto      path = AssetManager::normalizeAssetPath(filepath);
     std::lock_guard lock(_mutex);
-    for (const auto colorSpace : kTextureColorSpaces) {
-        auto it = _entries.find(requestKey(path, colorSpace));
-        if (it != _entries.end() && it->second.slot->state == EAssetSlotState::Failed) {
-            return true;
+    if (const auto pathIt = _sourcePathToKeys.find(path); pathIt != _sourcePathToKeys.end()) {
+        for (const std::string& key : pathIt->second) {
+            const auto it = _entries.find(key);
+            if (it != _entries.end() && it->second.slot->state == EAssetSlotState::Failed) {
+                return true;
+            }
         }
     }
     return false;
@@ -656,9 +707,23 @@ bool AssetTextureManager::unload(const std::string& filepath, uint64_t frame)
     {
         std::lock_guard lock(_mutex);
         auto&           ddq = DeferredDeletionQueue::get();
-        for (const auto colorSpace : kTextureColorSpaces) {
-            const std::string key = requestKey(path, colorSpace);
-            auto              it  = _entries.find(key);
+
+        std::vector<std::string> keys;
+        if (const auto pathIt = _sourcePathToKeys.find(path); pathIt != _sourcePathToKeys.end()) {
+            keys = pathIt->second;
+        }
+        else {
+            // loadTextureSync entries have no UUID key or source index.
+            for (const auto& [key, entry] : _entries) {
+                const std::string& candidate = entry.sourcePath.empty() ? entry.filepath : entry.sourcePath;
+                if (candidate == path) {
+                    keys.push_back(key);
+                }
+            }
+        }
+
+        for (const std::string& key : keys) {
+            auto it = _entries.find(key);
             if (it == _entries.end()) {
                 continue;
             }
@@ -676,6 +741,13 @@ bool AssetTextureManager::unload(const std::string& filepath, uint64_t frame)
                                           std::make_move_iterator(dispatch.updateObservers.begin()),
                                           std::make_move_iterator(dispatch.updateObservers.end()));
             std::erase_if(_textureName2Key, [&](const auto& alias) { return alias.second == key; });
+            if (!it->second.sourcePath.empty()) {
+                auto& indexed = _sourcePathToKeys[it->second.sourcePath];
+                std::erase(indexed, key);
+                if (indexed.empty()) {
+                    _sourcePathToKeys.erase(it->second.sourcePath);
+                }
+            }
             _entries.erase(it);
             bRemoved = true;
         }
@@ -688,12 +760,27 @@ void AssetTextureManager::reload(const std::string& filepath)
 {
     const auto path = AssetManager::normalizeAssetPath(filepath);
 
-    std::vector<std::pair<std::string, AssetManager::ETextureColorSpace>> variants;
+    std::vector<std::pair<std::string, std::string>> variants; // key, payload
+    std::vector<AssetManager::ETextureColorSpace>    colorSpaces;
     {
         std::lock_guard lock(_mutex);
-        for (const auto colorSpace : kTextureColorSpaces) {
-            const std::string key = requestKey(path, colorSpace);
-            auto              it  = _entries.find(key);
+
+        std::vector<std::string> keys;
+        if (const auto pathIt = _sourcePathToKeys.find(path); pathIt != _sourcePathToKeys.end()) {
+            keys = pathIt->second;
+        }
+        else {
+            // loadTextureSync entries have no UUID key or source index.
+            for (const auto& [key, entry] : _entries) {
+                const std::string& candidate = entry.sourcePath.empty() ? entry.filepath : entry.sourcePath;
+                if (candidate == path) {
+                    keys.push_back(key);
+                }
+            }
+        }
+
+        for (const std::string& key : keys) {
+            auto it = _entries.find(key);
             if (it == _entries.end()) {
                 continue;
             }
@@ -703,11 +790,12 @@ void AssetTextureManager::reload(const std::string& filepath)
             if (slot.state == EAssetSlotState::Failed) {
                 slot.state = EAssetSlotState::Loading;
             }
-            variants.emplace_back(key, colorSpace);
+            variants.emplace_back(key, it->second.filepath);
+            colorSpaces.push_back(it->second.colorSpace);
         }
     }
-    for (const auto& [key, colorSpace] : variants) {
-        submitTextureLoad(key, path, colorSpace);
+    for (std::size_t index = 0; index < variants.size(); ++index) {
+        submitTextureLoad(variants[index].first, variants[index].second, colorSpaces[index]);
     }
 }
 

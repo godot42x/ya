@@ -7,12 +7,15 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <unordered_map>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace ya
 {
+
+class IAssetSlotSource;
 
 // Type-erased document (or other) slot table. Texture / Model / Mesh register
 // a description only; their store pointer stays null.
@@ -59,6 +62,10 @@ struct YA_CORE_API AssetTypeDesc
     // Documents carry their identity in their own file head, not a sidecar.
     bool                     isDocument    = false;
     uint32_t                 documentVersion = 1;
+    // Runtime resource source (texture/model); documents use store instead.
+    // Kept separate from IAssetStore so AssetManager clear/collect paths do
+    // not double-own the same slots.
+    IAssetSlotSource*        runtimeSource = nullptr;
 
     [[nodiscard]] bool ownsPath(const std::string& path) const;
 };
@@ -77,11 +84,18 @@ class YA_CORE_API AssetTypeRegistry
   private:
     mutable std::mutex       _mutex;
     std::vector<AssetTypeDesc> _entries;
+    // A resource source may be installed before the lazy ref-type collection
+    // has registered the type. Apply it when that row appears.
+    std::unordered_map<type_index_t, IAssetSlotSource*> _pendingRuntimeSources;
 
   public:
     static AssetTypeRegistry& get();
 
     void registerType(AssetTypeDesc desc);
+
+    /// Attach the runtime slot owner for a non-document resource type.
+    /// Returns false when the type has not been registered yet.
+    bool setRuntimeSource(type_index_t resourceType, IAssetSlotSource* source);
 
     /// Document asset: builds one store for T and records RefT as its ref type.
     /// The name, picker extensions and resource type come from

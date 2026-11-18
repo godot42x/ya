@@ -83,6 +83,15 @@ AssetTypeRegistry& AssetTypeRegistry::get()
 void AssetTypeRegistry::registerType(AssetTypeDesc desc)
 {
     std::lock_guard lock(_mutex);
+    const auto applyPending = [this](AssetTypeDesc& row)
+    {
+        const auto pending = _pendingRuntimeSources.find(row.resourceType);
+        if (pending != _pendingRuntimeSources.end()) {
+            row.runtimeSource = pending->second;
+            _pendingRuntimeSources.erase(pending);
+        }
+    };
+
     for (AssetTypeDesc& existing : _entries) {
         if (existing.refType == desc.refType) {
             // Lazy ref collection may have registered the type without its
@@ -97,15 +106,33 @@ void AssetTypeRegistry::registerType(AssetTypeDesc desc)
             }
             else if (desc.store == nullptr && existing.store != nullptr) {
                 // Keep the richer document row.
+                applyPending(existing);
                 return;
             }
             else {
                 existing = std::move(desc);
             }
+            applyPending(existing);
             return;
         }
     }
     _entries.push_back(std::move(desc));
+    applyPending(_entries.back());
+}
+
+bool AssetTypeRegistry::setRuntimeSource(type_index_t resourceType, IAssetSlotSource* source)
+{
+    ensureAssetRefTypesRegistered();
+    std::lock_guard lock(_mutex);
+    for (AssetTypeDesc& desc : _entries) {
+        if (desc.resourceType == resourceType) {
+            desc.runtimeSource = source;
+            _pendingRuntimeSources.erase(resourceType);
+            return true;
+        }
+    }
+    _pendingRuntimeSources[resourceType] = source;
+    return false;
 }
 
 std::optional<AssetTypeDesc> AssetTypeRegistry::findByRefType(type_index_t type) const

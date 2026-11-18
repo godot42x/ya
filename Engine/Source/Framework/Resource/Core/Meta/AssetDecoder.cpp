@@ -66,8 +66,9 @@ AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::str
     FDerivedManifest    manifest;
     FAssetDecodeRequest request;
     request.record                = &record;
-    request.effectiveSettingsHash = record.meta.settingsHash();
+    request.effectiveSettingsHash = std::to_string(record.meta.settingsHash());
     request.payloadPath           = std::filesystem::path(sourcePath);
+    request.sourcePath            = std::string(sourcePath);
 
     const bool bHasImporter = AssetImporterRegistry::get().find(record.type) != nullptr;
     std::string format      = bPackaged ? record.packagedFormat : std::string{};

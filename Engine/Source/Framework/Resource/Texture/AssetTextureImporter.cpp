@@ -1,9 +1,12 @@
 #include "Resource/Core/Meta/AssetDecoder.h"
 #include "Resource/Core/Meta/AssetImporter.h"
 #include "Resource/Core/Meta/AssetImportSettings.h"
+#include "Resource/Core/Meta/AssetSlotSource.h"
 #include "Resource/AssetManager.h"
 
+#include "Core/Common/AssetTypeRegistry.h"
 #include "Core/Log.h"
+#include "Core/TypeIndex.h"
 
 #include <filesystem>
 #include <memory>
@@ -72,10 +75,38 @@ AssetSlotHandle decodeTexture(const FAssetDecodeRequest& request)
     }
     AssetManager::TextureLoadRequest load;
     load.filepath              = request.payloadPath.string();
+    load.sourcePath            = request.sourcePath;
     load.assetId               = request.record->uuid;
     load.effectiveSettingsHash = request.effectiveSettingsHash;
     return manager->loadTexture(load);
 }
+
+class TextureSlotSource final : public IAssetSlotSource
+{
+  public:
+    AssetSlotHandle acquire(const AssetRecord& record, const std::string& sourcePath, bool bPackaged,
+                            std::string& error) override
+    {
+        AssetManager* manager = AssetManager::get();
+        if (manager == nullptr) {
+            error = "AssetManager is not running";
+            return {};
+        }
+        return manager->acquireTextureAsset(record, sourcePath, bPackaged, error);
+    }
+};
+
+TextureSlotSource g_textureSlotSource;
+
+struct TextureSlotSourceRegistrar
+{
+    TextureSlotSourceRegistrar()
+    {
+        AssetTypeRegistry::get().setRuntimeSource(type_index_v<Texture>, &g_textureSlotSource);
+    }
+};
+
+TextureSlotSourceRegistrar g_textureSlotSourceRegistrar;
 
 struct ImageDecoderRegistrar
 {

@@ -6,6 +6,7 @@
 #include "RHI/Core/Texture.h"
 #include "RHI/Render.h"
 #include "Resource/AssetManager.h"
+#include "Resource/Core/Meta/AssetRegistry.h"
 
 #include <gtest/gtest.h>
 
@@ -143,6 +144,70 @@ TEST_F(TextureAssetSlotTest, MissingFileTurnsEverySharingRefFailed)
     TextureRef later(kMissingA);
     EXPECT_EQ(later._handle, first._handle);
     EXPECT_EQ(later.getResolveState(), EAssetResolveState::Failed);
+}
+
+TEST_F(TextureAssetSlotTest, PathOperationsReachUuidEntriesAcrossVariants)
+{
+    const AssetId id = AssetId::generate();
+    auto          loadVariant = [&](const std::string& settingsHash, AssetManager::ETextureColorSpace colorSpace)
+    {
+        AssetManager::TextureLoadRequest request;
+        request.filepath              = kMissingA;
+        request.sourcePath            = kMissingA;
+        request.assetId               = id;
+        request.effectiveSettingsHash = settingsHash;
+        request.colorSpace            = colorSpace;
+        return AssetManager::get()->loadTexture(request);
+    };
+
+    AssetHandle<Texture> first  = loadVariant("settings-a", AssetManager::ETextureColorSpace::SRGB);
+    AssetHandle<Texture> second = loadVariant("settings-b", AssetManager::ETextureColorSpace::Linear);
+    ASSERT_NE(first, nullptr);
+    ASSERT_NE(second, nullptr);
+    EXPECT_NE(first, second);
+
+    EXPECT_TRUE(pumpUntilUpdated(first));
+    EXPECT_TRUE(pumpUntilUpdated(second));
+    EXPECT_TRUE(AssetManager::get()->isTextureLoadFailed(kMissingA));
+
+    // Both variants share one source spelling but have distinct UUID keys.
+    // Path invalidation must reach all of them, not reconstruct one key.
+    const uint64_t firstGeneration = first->generation;
+    AssetManager::get()->invalidate(kMissingA);
+    EXPECT_TRUE(pumpUntilUpdated(first));
+    EXPECT_GT(first->generation, firstGeneration);
+
+    AssetManager::get()->unload(kMissingA);
+    EXPECT_EQ(first->state, EAssetSlotState::Failed);
+    EXPECT_EQ(second->state, EAssetSlotState::Failed);
+    EXPECT_FALSE(AssetManager::get()->isTextureLoadFailed(kMissingA));
+}
+
+TEST_F(TextureAssetSlotTest, RuntimeAcquireHitsIdentityCacheBeforeDecode)
+{
+    const AssetId id = AssetId::generate();
+    AssetRecord   record;
+    record.uuid = id;
+    record.type = "Texture";
+    record.meta.type = "Texture";
+
+    const std::string settingsHash = std::to_string(record.meta.settingsHash());
+    AssetManager::TextureLoadRequest request;
+    request.filepath              = kMissingA;
+    request.sourcePath            = kMissingA;
+    request.assetId               = id;
+    request.effectiveSettingsHash = settingsHash;
+    AssetHandle<Texture> cached    = AssetManager::get()->loadTexture(request);
+    ASSERT_NE(cached, nullptr);
+    ASSERT_TRUE(pumpUntilUpdated(cached));
+
+    // The record names a different (also missing) source. A cache miss would
+    // decode and fail; a hit must return the existing slot without touching it.
+    std::string error;
+    AssetSlotHandle acquired =
+        AssetManager::get()->acquireTextureAsset(record, kMissingB, false, error);
+    EXPECT_EQ(acquired.get(), static_cast<const AssetSlotBase*>(cached.get()));
+    EXPECT_TRUE(error.empty());
 }
 
 TEST_F(TextureAssetSlotTest, ReloadUpdatesTheSameSlot)

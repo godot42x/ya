@@ -25,7 +25,7 @@
 - **M2 校验与槽位来源**：`FInPlaceMaterial` 按参数表校验，`paramsAs<T>` 类型一致才返回；`FMaterialSlot` 来源二选一（`asset` 或 `inPlace`），并存时序列化直接报错，运行时归一成"base + 覆盖"一条构造路径。JSON 保持扁平，不需要 `scalars` 子对象。验收：错误族读取返回空、并存槽位被拒，`MaterialDocument` 测试通过。
 - **M3 按表写入**（本轮只做 PBR；Phong/Unlit 的 UBO 是两个手写结构、且 `GBufferPass_Phong` 与 `PhongLit` 的参数顺序不同，必须先在 M6 统一声明再换生成 UBO，不能对着手写结构按偏移写）：`PBRMaterial::applyFamilyParams` 的标量/向量改按生成表写入；`ETextureSlot`、`TextureParams`、`PBRParamsData` 收敛到一份共享 Slang 声明，`PBRForward.slang` 不再重复声明，forward 侧 12 行逐字段拷贝删除。三条口径：① 参数表只收可偏移写入的标量/向量/矩阵，数组与结构体不进；② 着色器声明的枚举（如 `EAlphaMode`）由生成器输出 `enum class` 与名字↔值表，文档存名字、运行时查表转换，C++ 不再手写 `== "MASK" ? 1 : ...`，未知名字按校验错误拒绝而不是落成 0；③ `textures[]` 属槽绑定而非参数，权威是着色器的 `ETextureSlot`，C++ 的 `EResource` 镜像删除，文档按槽名引用。验收：材质缓存 3 例 + 导入 17 例全绿。
 - **M4 分桶**：`MaterialType` 携带 bucket，删除 `RenderFrameExtractor` 三处字符串分支。验收：三种 family 的物体仍进各自 pass。
-- **M5 单一变更检测**：缓存改为 type id + 字节比较，删除 `asset:<uuid>:<params>` 空间。当前已先加一层源键（asset handle/generation + in-place revision + 纹理解析状态）跳过未变材质的重复合成；键的 JSON 拼接仍待删除。2026-11-18 分析确认 `AssetRef` resolver 的 `_slotCache/_pathCache` 只是临时补丁：P3 将非 document 引用统一送 `AssetDecoderRegistry::decode`，而 `AssetTypeDesc::store` 对 Texture/Model 为空，AssetManager 的 UUID 纹理缓存不可达；M5 前应先补 runtime store 并删 resolver 缓存。
+- **M5 单一变更检测**：缓存改为 type id + 字节比较，删除 `asset:<uuid>:<params>` 空间。当前已先加一层源键（asset handle/generation + in-place revision + 纹理解析状态）跳过未变材质的重复合成；键的 JSON 拼接仍待删除。2026-11-18 已完成缓存职责回归：`AssetRef` resolver 删除 `_slotCache/_pathCache`，只保留 AssetId↔path；非 document 引用改走 `AssetTypeDesc::runtimeSource`；`AssetManager` 在 decode/hash 前按 `(uuid, settingsHash, colorSpace)` 命中 `AssetTextureManager`；纹理条目按 `sourcePath` 建索引，path 版 invalidate/unload/reload 能到达 UUID 条目。
 - **M6 清理**：删除三个手写 FamilyParams；Phong 补 `.slang` 或明确标 legacy；删除旧 `MaterialData` / `ImportedModelData`。
 - **M6a MaterialFamilies 单一真相（提前到 M3 后）**：`FPBRFamilyParams`/`FPhongFamilyParams`/`FUnlitFamilyParams` 改为由 `[YaMaterialParams]` 同一份 Slang 声明生成（标量字段 + 由 `ETextureSlot` 派生的 `TextureSlot` 槽字段）；家族名/参数类型/工厂 creator 合并为一张注册表，删掉 `MaterialFamilies.cpp` 与 `MaterialRegistration.cpp` 的两套 `"pbr"/"phong"/"unlit"` 列表。验收：`MaterialFamilies.h` 手写结构删除，文档/导入/编辑器仍能解析，`ya asset check` 不依赖 Render3D。
 
@@ -34,7 +34,7 @@
 ## 正在做
 
 - M3 收尾：生成侧去重、`PBRParams` 命名统一、参数/枚举改用 `YA_REFLECT`；随后 M6a 处理 `MaterialFamilies.h` 的 authoring 多重真相。
-- 编辑器热路径修复：`MaterialRuntimeCache` 按材质源键跳过未变材质的 `composeMaterialEffectiveParams`，`AssetRef` 缓存已解码 slot 与路径，修复编辑器启动后 CPU 100%、无输入反馈。验收：HelloMaterial 编辑器 73 FPS（Frame 6286）、40 个材质/编辑器测试通过。
+- 编辑器热路径修复：`MaterialRuntimeCache` 按材质源键跳过未变材质的 `composeMaterialEffectiveParams`；`AssetRef` 不再持有缓存，纹理由 `AssetManager` 的 UUID 缓存承接。验收：HelloMaterial 编辑器 debug 56.4 FPS（Frame 1751）；MaterialRuntimeCache/MaterialDocument/PBR/导入 44 例 + 新增纹理缓存 2 例通过。
 
 ## 下一步
 

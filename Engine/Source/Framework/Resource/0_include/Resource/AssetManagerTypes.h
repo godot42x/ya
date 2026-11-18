@@ -177,6 +177,9 @@ using AssetTextureBatchMemoryReadyCallback = std::function<void(AssetTextureBatc
 struct AssetTextureLoadRequest
 {
     std::string               filepath;
+    // Source spelling used by the asset reference. filepath is the Derived
+    // payload actually decoded; sourcePath is the invalidation/hot-reload key.
+    std::string               sourcePath;
     std::string               name;
     AssetTextureReadyCallback onReady;
     AssetTextureColorSpace    colorSpace = AssetTextureColorSpace::SRGB;
