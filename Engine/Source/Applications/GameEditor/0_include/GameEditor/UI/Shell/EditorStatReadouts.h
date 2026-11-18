@@ -13,7 +13,7 @@
 
 #include "GUI/Declarative/Build.h"
 #include "GUI/Widgets/Controls/Text.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 
 #include <cstdint>
 #include <format>

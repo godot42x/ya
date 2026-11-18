@@ -6,7 +6,7 @@
 #include "GUI/Widgets/Controls/Text.h"
 #include "GameEditor/EditorLayer.h"
 #include "GameRuntime/App.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 
 #include <format>
 #include <glm/glm.hpp>

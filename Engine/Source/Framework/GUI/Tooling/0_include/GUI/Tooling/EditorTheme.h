@@ -13,6 +13,9 @@
 
 #include "GUI/Widgets/DefaultChromeTheme.h"
 
+// Generated from Design/tokens.json by Design/gen_editor_theme.py; a build input, not scratch.
+#include "GUI/Tooling/EditorThemeTokens.inc"
+
 #include <string>
 #include <string_view>
 #include <utility>
@@ -24,10 +27,10 @@ namespace ya
 /// the dense chrome baked into `editor.*` and the editor-tree text roles.
 namespace editor_type
 {
-inline constexpr uint32_t kHeader  = 14;
-inline constexpr uint32_t kBody    = 12;
-inline constexpr uint32_t kSmall   = 12;
-inline constexpr uint32_t kCaption = 11;
+inline constexpr uint32_t kHeader  = editor_tokens::kFontTitle;
+inline constexpr uint32_t kBody    = editor_tokens::kFontBody;
+inline constexpr uint32_t kSmall   = editor_tokens::kFontSmall;
+inline constexpr uint32_t kCaption = editor_tokens::kFontCaption;
 }
 
 [[nodiscard]] inline std::string editorStyle(std::string_view familyKey)
@@ -41,13 +44,13 @@ inline constexpr uint32_t kCaption = 11;
 /// read these instead of scattering 8/12/22/26 literals.
 namespace editor_density
 {
-inline constexpr float kRowHeight         = 22.0f;
-inline constexpr float kLabelColumn       = 140.0f;
-inline constexpr float kRowSpacing        = 6.0f;
-inline constexpr float kControlSpacing    = 6.0f;
-inline constexpr float kPanelPadding      = 8.0f;
-inline constexpr float kSectionSpacing    = 10.0f;
-inline constexpr float kGroupHeaderHeight = 18.0f;
+inline constexpr float kRowHeight         = editor_tokens::kRowHeightBody;
+inline constexpr float kLabelColumn       = editor_tokens::kLabelColumn;
+inline constexpr float kRowSpacing        = editor_tokens::kComponentSpacing;
+inline constexpr float kControlSpacing    = editor_tokens::kComponentSpacing;
+inline constexpr float kPanelPadding      = editor_tokens::kPanelInset;
+inline constexpr float kSectionSpacing    = editor_tokens::kSectionSpacing;
+inline constexpr float kGroupHeaderHeight = editor_tokens::kRowHeightHeader;
 inline constexpr float kToolbarHeight     = 30.0f;
 inline constexpr float kMenuHeight        = 24.0f;
 /// Play dock split: inner tab strip + toolbar row. Pixel min only; ratio is
@@ -65,11 +68,11 @@ inline constexpr float kGridThumbSize     = 72.0f;
 inline constexpr float kGridLabelHeight   = 28.0f;
 inline constexpr float kBrowseButtonWidth = 64.0f;
 inline constexpr float kLocateButtonWidth = 48.0f;
-inline constexpr float kAssetThumbSize    = 64.0f;
+inline constexpr float kAssetThumbSize    = editor_tokens::kAssetChipSize;
 inline constexpr float kColorRowHeight    = kRowHeight;
 inline constexpr float kChromeInset       = 1.0f;
-inline constexpr float kDebugPreviewHeight = 180.0f;
-inline constexpr glm::vec2 kFieldPadding  = {4.0f, 2.0f};
+inline constexpr float kDebugPreviewHeight = editor_tokens::kDebugPreviewHeight;
+inline constexpr glm::vec2 kFieldPadding  = editor_tokens::kFieldPadding;
 }
 
 namespace editor_theme_detail

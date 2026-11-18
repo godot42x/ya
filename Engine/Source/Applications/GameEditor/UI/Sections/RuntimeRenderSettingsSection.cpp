@@ -12,7 +12,7 @@
 #include "GUI/Widgets/Controls/RadioButton.h"
 #include "GUI/Widgets/Controls/Text.h"
 #include "GUI/Widgets/UIElement.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 #include "GameRuntime/App.h"
 #include "RHI/Core/RenderSurfaceContext.h"
 #include "RHI/Core/Swapchain.h"

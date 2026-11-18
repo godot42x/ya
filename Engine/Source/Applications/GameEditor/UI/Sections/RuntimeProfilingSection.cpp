@@ -8,7 +8,7 @@
 #include "GUI/Widgets/Controls/ComboBox.h"
 #include "GUI/Widgets/Controls/Text.h"
 #include "GUI/Declarative/Build.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 
 #include <algorithm>
 #include <format>

@@ -7,7 +7,7 @@
 #include "GUI/Widgets/Controls/Text.h"
 #include "GUI/Widgets/WidgetTree.h"
 #include "GameEditor/UI/Sections/EditorAutoPropertySection.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 #include "Resource/Core/Material/MaterialDocument.h"
 
 #include <format>

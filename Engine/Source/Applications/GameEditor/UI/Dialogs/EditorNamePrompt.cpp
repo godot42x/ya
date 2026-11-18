@@ -11,7 +11,7 @@
 #include "GUI/Widgets/UIBehavior.h"
 #include "GUI/Widgets/WidgetTree.h"
 #include "GameEditor/UI/Shell/EditorListRows.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 
 #include <algorithm>
 #include <utility>

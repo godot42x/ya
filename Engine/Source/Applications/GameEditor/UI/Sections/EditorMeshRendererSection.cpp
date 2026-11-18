@@ -14,7 +14,7 @@
 #include "GameEditor/EditorLayer.h"
 #include "GameEditor/UI/Ops/EditorPrefabOps.h"
 #include "GameEditor/UI/Sections/EditorMaterialParamsEditor.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 #include "Resource/Core/Material/MaterialDocument.h"
 #include "Resource/Core/Mesh/BuiltinMeshAssets.h"
 #include "Scene/Core/Scene.h"

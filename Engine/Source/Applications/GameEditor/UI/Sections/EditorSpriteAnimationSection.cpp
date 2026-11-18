@@ -9,7 +9,7 @@
 #include "GUI/Widgets/Controls/Text.h"
 #include "GUI/Widgets/Controls/TextField.h"
 #include "GUI/Widgets/WidgetTree.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 #include "Scene2D/Sprite2DComponent.h"
 #include "Scene2D/SpriteAnimationComponent.h"
 

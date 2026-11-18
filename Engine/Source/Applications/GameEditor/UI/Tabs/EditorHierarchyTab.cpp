@@ -18,7 +18,7 @@
 #include "GUI/Widgets/WidgetTree.h"
 #include "Core/Os/Os.h"
 #include "GameEditor/EditorLayer.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 #include "Hierarchy/Node.h"
 #include "Scene/Core/Scene.h"
 #include "Scene/Core/SceneWidgetEntry.h"

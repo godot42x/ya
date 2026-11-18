@@ -2,7 +2,7 @@
 
 #include "GameEditor/EditorLayer.h"
 #include "GameEditor/UI/Shell/EditorListRows.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 #include "GUI/Declarative/Build.h"
 #include "GUI/Layout/UICanvasLayout.h"
 #include "GUI/Layout/UILayout.h"

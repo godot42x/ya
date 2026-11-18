@@ -14,7 +14,7 @@
 #include "GameEditor/UI/Tabs/EditorStatsTab.h"
 #include "GameEditor/UI/Tabs/EditorAnimationSetTab.h"
 #include "GameEditor/UI/Tabs/EditorTilePaletteTab.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 #include "GameEditor/UI/Tabs/EditorUIDesignerTab.h"
 #include "GameEditor/UI/Tabs/EditorUIDesignerTools.h"
 #include "GameEditor/UI/Tabs/EditorViewportTab.h"

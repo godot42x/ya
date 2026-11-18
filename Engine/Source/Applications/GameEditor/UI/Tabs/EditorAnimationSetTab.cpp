@@ -4,7 +4,7 @@
 #include "Core/Event.h"
 #include "Core/Log.h"
 #include "GameEditor/EditorLayer.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 #include "GUI/Declarative/Build.h"
 #include "GUI/Layout/UILayout.h"
 #include "GUI/Widgets/Brush.h"

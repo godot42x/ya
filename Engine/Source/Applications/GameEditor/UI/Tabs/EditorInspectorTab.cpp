@@ -31,7 +31,7 @@
 #include "GameEditor/Inspector/PropertyGraph.h"
 #include "GameEditor/EditorUIDesignerSession.h"
 #include "GameEditor/UI/Shell/EditorListRows.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 #include "Hierarchy/Node.h"
 #include "Scene/Core/Scene.h"
 #include "Scene/Core/SceneWidgetEntry.h"

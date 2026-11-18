@@ -16,7 +16,7 @@
 #include "GUI/Widgets/Controls/TextField.h"
 #include "GUI/Widgets/WidgetTree.h"
 #include "GUI/Widgets/UIElement.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 
 #include <cmath>
 #include <cstdint>

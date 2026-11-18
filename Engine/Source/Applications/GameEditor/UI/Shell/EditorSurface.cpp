@@ -23,7 +23,7 @@
 #include "GUI/Declarative/Build.h"
 #include "GameEditor/EditorLayer.h"
 #include "GameEditor/EditorViewProducer.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 #include "GameRuntime/App.h"
 #include "Render3D/Common/SceneViewDesc.h"
 

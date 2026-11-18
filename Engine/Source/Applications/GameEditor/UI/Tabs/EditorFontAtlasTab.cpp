@@ -1,6 +1,6 @@
 #include "GameEditor/UI/Tabs/EditorFontAtlasTab.h"
 
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 #include "GUI/Declarative/Build.h"
 #include "GUI/Layout/UILayout.h"
 #include "GUI/Widgets/Controls/Border.h"

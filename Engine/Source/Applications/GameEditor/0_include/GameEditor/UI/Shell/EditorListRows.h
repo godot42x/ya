@@ -7,7 +7,7 @@
 #include "GUI/Widgets/Controls/SelectableRow.h"
 #include "GUI/Widgets/Controls/Text.h"
 #include "GUI/Widgets/KeyedChildReconciler.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 
 #include <functional>
 #include <string>

@@ -1,6 +1,6 @@
 #include "GameEditor/UI/Shell/EditorOpenSplashPage.h"
 
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 #include "GUI/Declarative/Build.h"
 #include "GUI/Layout/UILayout.h"
 #include "GUI/Widgets/Controls/Border.h"

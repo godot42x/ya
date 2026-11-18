@@ -8,7 +8,7 @@
 #include "GameEditor/EditorLayer.h"
 #include "GameEditor/EditorModule.h"
 #include "GameEditor/UI/Shell/EditorListRows.h"
-#include "GameEditor/UI/Shell/EditorTheme.h"
+#include "GUI/Tooling/EditorTheme.h"
 #include "GameRuntime/App.h"
 
 namespace ya
