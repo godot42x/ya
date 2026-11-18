@@ -1,7 +1,7 @@
 #include "Core/Common/AssetRef.h"
 #include "Core/Common/AssetTypeRegistry.h"
 #include "Core/Profiling/Instrumentor.h"
-#include "Resource/Core/Meta/AssetDecoder.h"
+#include "Resource/AssetManager.h"
 #include "Resource/Core/Meta/AssetRegistry.h"
 #include "Resource/Core/Meta/AssetSlotSource.h"
 #include "Core/System/VirtualFileSystem.h"
@@ -76,11 +76,15 @@ struct EngineAssetRefResolver final : IAssetRefResolver
             }
             return slot;
         }
-        std::string error;
-        AssetSlotHandle slot;
+        // A derived subasset has no store and no runtime source of its own;
+        // the manager owns the identity table so every ref to one identity
+        // reads the same slot instead of decoding the product again.
+        std::string      error;
+        AssetSlotHandle  slot;
         {
             YA_PROFILE_SCOPE("AssetRefResolver::decode");
-            slot = AssetDecoderRegistry::get().decode(*record, *path, _registry.isPackaged(), error);
+            slot = AssetManager::get()->acquireDerivedAssetSlot(*record, refType, *path, _registry.isPackaged(),
+                                                                error);
         }
         if (!slot) {
             YA_CORE_ERROR("AssetRef: cannot decode '{}': {}", id.toString(), error);
@@ -137,6 +141,9 @@ struct EngineAssetRefResolver final : IAssetRefResolver
         std::lock_guard<std::mutex> lock(_mutex);
         _scanned = false;
         _scannedRoots.clear();
+        // Catalog refresh: forget derived slots so a just-written product is
+        // re-decoded; slots still held by refs keep living until they drop.
+        AssetManager::get()->clearDerivedAssetSlots();
     }
 
   private:

@@ -703,6 +703,10 @@ void App::quit()
     // otherwise the VkImages are freed at process exit after VMA is gone
     // ("Unfreed dedicated allocations found" assertion).
     AssetManager::get()->clearTextures();
+    // Decoded derived products (glTF mesh/material/prefab subassets) hold GPU
+    // buffers the same way; drop the manager's strong references while the
+    // device is still alive so refs outliving teardown see no dangling device.
+    AssetManager::get()->clearDerivedAssetSlots();
 
     if (app._renderState->device) {
         // The render context holds the device it records through; it goes first.

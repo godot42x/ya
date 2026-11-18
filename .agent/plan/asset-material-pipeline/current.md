@@ -8,12 +8,12 @@
 - 资产导入设置：`FTextureImportSettings` 仍由 `AssetMeta.settings` 派生，材质槽只挂 `TextureRef`；纹理 GPU 身份为 `(uuid, effectiveTextureSettingsHash)`，digest 含归一化默认值与 colorSpace。
 - `ya asset settings` 的读取、稀疏侧车写入、`--apply` 重导入已通；external override 可写项目侧 `.ya-meta`，非法枚举值在 CLI 和 Inspector 都拒绝。
 - Asset Inspector 已有反射绑定的导入设置表单、Apply & Reimport、外部 override 提示与 dirty 状态；P8 编辑器全链路和 P9 平台矩阵未完成。
-- 全量单测 1949 全绿（2026-11-18）。`--exit-after-frame=1` 的 VMA 泄漏已修：待执行的纹理回调改持 `weak_ptr`，槽位是唯一强拥有者；1 帧和 30 帧编辑器都 exit 0，不再有 VMA Leak。
-- 性能（debug + validation 的 HelloMaterial，120 帧）：一次场景加载约占 10.5s，其中约 6.5s 是 160 次 `glb-v1` 重复解码。根因是 uuid 解析器 `EngineAssetRefResolver::acquire` 每次新建槽位，没有按资源身份复用；旧 path resolver 走 `acquireModel(path)`，天然共享同一 model 槽位。同一份 profile 里 MeshRendererComponent.mesh 约 7.0s、materials 约 0.9s；稳定帧阶段 ExtractScenes 0.95s、Skybox 解析 0.7s、MainThreadCallbacks 0.65s、Screen pass 0.46s。
+- 全量单测 1954 全绿（2026-11-18，新增 5 个槽位缓存用例）。`--exit-after-frame=1` 的 VMA 泄漏已修：待执行的纹理回调改持 `weak_ptr`，槽位是唯一强拥有者；1 帧和 30 帧编辑器都 exit 0，不再有 VMA Leak。
+- 派生槽位缓存归位到资源层：`AssetManager::acquireDerivedAssetSlot` 由 `AssetDerivedManager` 按 `(refType, uuid)` 共享槽位并持有强引用（引用计数）：`collectUnused()` 回收只有缓存持有的条目，`clearCache`/`clearDerivedAssetSlots`/`refresh` 清空，不引入后台 GC；resolver 只解析路径、不持有缓存状态（纹理与文档 store 路径不变）。debug + validation 的 HelloMaterial 120 帧 profile：解码从 413 次降到 88 次（88 个 identity 全部不同，316 次 acquire 命中复用）；`glb-v1` 从 160 次/6.49s 降到 81 次/3.17s，`material-v1` 从 159 次降到 2 次；总 CPU 从 10.7s 降到 7.6s。剩余 3.17s 是 81 个不同子网格各自的首次 glb 解析（约 39ms/次，每个子资产都重读整个 glb）。
 
 ## 下一步
 
-1. **资产槽位缓存**（性能前置）：resolver 按 `(refType, uuid)`（纹理再加 effective settings hash）共享槽位，同 identity 的多次 acquire 只解码一次；配一条“同一资源多次 acquire 只解码一次”的回归测试，再用 speedscope 复测 glb-v1 次数与启动耗时。这是当前已定位的最大启动回归，先于 P8。
+1. ~~资产槽位缓存~~（已完成，见当前阶段）。若还要继续压启动：`glb-v1` 每个子资产都重读整个 glb 文件（约 39ms/次），可按 owner 复用一次解析结果，这是下一个可量化的启动热点；不阻塞 P8。
 2. **P8**：在真实编辑器里走 Content Browser → Asset Inspector → 改 colorSpace → Apply → 纹理重导入；补内容浏览器分组/隐藏 meta/错误标记、拖拽、材质 extract/relink/retired、prefab override/Revert、AssetOperations 的移动/改名/删除回归。
 3. **P9**：Vulkan 平台矩阵；全部通过后用 CAS 替换 main。
 4. 收尾全量验证：`./ya b ya-testing`、`ya-testing`、五根 `ya asset check`、`./ya package HelloMaterial --smoke-run`、真实编辑器启动。

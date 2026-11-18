@@ -1,4 +1,5 @@
 #include "Resource/Manager/AssetTextureManager.h"
+#include "Resource/Core/Meta/AssetDecoder.h"
 #include "Resource/Core/Meta/AssetRegistry.h"
 
 #include "Resource/Texture/AssetTextureInternal.h"

@@ -5,6 +5,7 @@
 #include <unordered_map>
 
 #include "Core/Common/AssetSlot.h"
+#include "Core/TypeIndex.h"
 #include "Resource/AssetManagerTypes.h"
 #include "Resource/Core/Meta/AssetMeta.h"
 #include "Core/ResourceRegistry.h"
@@ -14,6 +15,7 @@ namespace ya
 {
 
 class AssetTextureManager;
+class AssetDerivedManager;
 struct AssetRecord;
 struct IRender;
 
@@ -67,6 +69,7 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
     uint64_t _resourceVersionEpoch = 0;
 
     std::unique_ptr<AssetTextureManager> _textureManager;
+    std::unique_ptr<AssetDerivedManager> _derivedManager;
     IRender*                             _render = nullptr;
 
   public:
@@ -109,6 +112,16 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
     AssetSlotHandle acquireTextureAsset(const AssetRecord& record, const std::string& sourcePath, bool bPackaged,
                                         std::string& error);
 
+    /// Runtime slot for a decoded derived product (a glTF subasset with no
+    /// store or slot source of its own). The manager owns the identity cache;
+    /// the ref resolver only resolves the path and asks here.
+    AssetSlotHandle acquireDerivedAssetSlot(const AssetRecord& record, type_index_t refType,
+                                            const std::string& sourcePath, bool bPackaged, std::string& error);
+
+    /// Forget cached derived slots (catalog refresh; slots held by refs keep
+    /// living until those refs release them).
+    void clearDerivedAssetSlots();
+
     void                     loadTextureBatch(const TextureBatchLoadRequest& request);
     TextureBatchMemoryHandle loadTextureBatchIntoMemory(const TextureBatchMemoryLoadRequest& request);
     bool                     consumeTextureBatchMemory(TextureBatchMemoryHandle handle, TextureBatchMemory& outBatchMemory);
@@ -147,6 +160,7 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
     {
         size_t textureCount          = 0;
         size_t textureMemoryEstimate = 0;
+        size_t derivedSlotCount      = 0;
     };
     CacheStats getStats() const;
 

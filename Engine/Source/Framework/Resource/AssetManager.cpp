@@ -1,6 +1,7 @@
 #include "Resource/AssetManager.h"
 
 #include "Resource/Manager/AssetTextureManager.h"
+#include "Resource/Manager/AssetDerivedManager.h"
 #include "Resource/Core/Meta/AssetDecoder.h"
 #include "Core/Common/AssetTypeRegistry.h"
 
@@ -44,6 +45,7 @@ AssetManager* AssetManager::get()
 
 AssetManager::AssetManager()
     : _textureManager(std::make_unique<AssetTextureManager>(*this))
+    , _derivedManager(std::make_unique<AssetDerivedManager>())
 {
 }
 
@@ -85,6 +87,7 @@ std::string AssetManager::normalizeScriptAssetPath(std::string_view path)
 void AssetManager::clearCache()
 {
     YA_PROFILE_FUNCTION_LOG();
+    _derivedManager->clear();
     _textureManager->clear();
     for (IAssetStore* store : AssetTypeRegistry::get().stores()) {
         store->clear();
@@ -144,6 +147,17 @@ const AssetMeta& AssetManager::reloadMeta(const std::string& assetPath)
     return getOrLoadMeta(normalizedAssetPath);
 }
 
+AssetSlotHandle AssetManager::acquireDerivedAssetSlot(const AssetRecord& record, type_index_t refType,
+                                                       const std::string& sourcePath, bool bPackaged, std::string& error)
+{
+    return _derivedManager->acquire(record, refType, sourcePath, bPackaged, error);
+}
+
+void AssetManager::clearDerivedAssetSlots()
+{
+    _derivedManager->clear();
+}
+
 AssetTextureManager& AssetManager::textureManager()
 {
     return *_textureManager;
@@ -184,6 +198,7 @@ size_t AssetManager::collectUnused()
     const uint64_t frame = getCurrentFrameIdx();
     size_t         released = 0;
     released += textureManager().collectUnused(frame);
+    released += _derivedManager->collectUnused();
     for (IAssetStore* store : AssetTypeRegistry::get().stores()) {
         released += store->collectUnused();
     }
@@ -209,6 +224,7 @@ AssetManager::CacheStats AssetManager::getStats() const
 {
     CacheStats stats;
     textureManager().fillStats(stats);
+    stats.derivedSlotCount = _derivedManager->size();
 
     return stats;
 }
