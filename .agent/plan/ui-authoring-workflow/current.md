@@ -18,7 +18,8 @@
 | B0 | `.yaui` 槽位容错解析（canvas/box/content）+ 原示例恢复 + 单测 | 完成（247ba113e；1958 PASSED，editor 1 帧 exit 0，0 校验错误），待 review |
 | B1 | 编辑器 UI 依赖审计（见 [b1-matrix.md](b1-matrix.md)）；实际先落 localization 基础：Core LocalizationManager + GUI LocalizedText + EditorLocalization | 完成（dc41039f6..d0a07e9a6；1972 PASSED，editor exit 0），待 review |
 | B2 | 控件与 theme/tooling：B2a 已落 RTTI key function + UiWidgetSearch；theme 对账见 [b2-theme-matrix.md](b2-theme-matrix.md)；WrapPanel/TextOverflow/UIGeometry 待下一批 | 进行中 |
-| B3+ | 按屏找回 GameEditor UI 实现 → 按设计稿重构 → dump-tree 并排比对 | 待开始 |
+| D0 | 全编辑器设计板：扩展外壳/停靠/共享 chrome 词汇，出整块编辑器设计稿（见 [editor-design-inventory.md](editor-design-inventory.md)） | 待开始 |
+| D1+ | 设计冻结后按波次重构：Shell+Dock → Shared chrome → Browser 类 → Property 类 → Viewport/其余 → Dialogs | 待开始 |
 
 当前：B0 已提交待 review；review 通过后进入 B1（先出文件/API 差异矩阵，再按能力分批）。
 
