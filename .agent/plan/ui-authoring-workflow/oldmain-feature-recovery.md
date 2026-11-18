@@ -59,7 +59,7 @@ oldmain-only 共 1050 个文件（302 个 Engine/Source、142 个 Engine/Test）
 | --- | --- | --- |
 | 组件增删 undo | `EditorComponentUndo`：按反射快照组件配置，移除可逆；多选算一个命令 | **缺失**；6 个 `game-editor` 提交围绕 undo/Inspector |
 | `editor.ui.find` | `EditorUiFindApi`：按窗口解析编辑器 chrome 树，返回 widget 匹配 | **缺失**（引擎侧 `UiWidgetSearch` 已补，编辑器 API 未接） |
-| EditorTheme token 生成链 | `Design/tokens.json` → `EditorThemeTokens.inc` + `gen_editor_theme.py`；`--check` 防漂移 | **缺失**（main 只有手写 `EditorTheme.h`） |
+| EditorTheme token 生成链 | `Design/tokens.json` → `EditorThemeTokens.inc` + `gen_editor_theme.py`；`--check` 防漂移 | **已补**（`87cb8cc7a`） |
 | 编辑器本地化 P1–P3 | 静态 chrome → live chrome 刷新（不重建）→ 设置页语言切换 + 面板内容 | **仅 foundation**；P1–P3 未接 |
 | 换行布局 | `UIWrapLayout` / `WrapPanel`；Debug 面板依赖 | **缺失** |
 | 文本截断/命中 | `TextOverflow`（ellipsis，只改绘制不改值）、`UIGeometry::pointInRect` | **缺失** |
@@ -98,3 +98,26 @@ render parity/soak 脚本。少了这些，feature 找回来也没有验收网�
 
 这张表是“不能丢”的能力清单，不是重构顺序。选中某一项时，先补**能力 + 测试 + 真实启动验收**，
 再按设计稿重做外观；编辑器设计板应把这些 feature 当作必须覆盖的行为，而不是重新发明。
+
+## 恢复批次编排（2026-11-18 起）
+
+编辑器重设计/重构（D0/D1+）暂缓；先把本清单的 feature 按 1–10 commit 的批次恢复。
+
+规则：
+- 每批先做 fuzz/对抗 review：拿 oldmain 实现与当前 `main` 对照，列出隐含依赖、语义分叉、测试空洞。
+- 差异过大时**不 cherry-pick**，按当前目录/类型重写；能复用 current 的扩展点就复用。
+- 每批必须带能力测试 + 真实启动/场景验收后再合；不把生成物或临时脚手架入库。
+
+候选顺序（先小后大；编辑器横向能力优先，非 UI 走独立 track）：
+
+| 批次 | 内容 | oldmain 依据 | 备注 |
+| --- | --- | --- | --- |
+| R1 | 组件增删 undo | oldmain 组件增删 undo 提交 | 基于当前 `EditorComponentOps` 重写；6 个 oldmain 提交围绕 undo/Inspector |
+| R2 | `editor.ui.find` + editor window tree resolver | `EditorUiFindApi` | 引擎侧 `UiWidgetSearch` 已在 main；编辑器窗口树 resolver 需核对 |
+| R3 | `UIWrapLayout`/`WrapPanel` + `TextOverflow`/`UIGeometry` | oldmain WrapPanel/TextOverflow 系列提交 | 通用 UI 能力，当前 main 缺失 |
+| R4 | Editor Debug 面板 | 7 个 `editor/debug` 提交 | channel switch、debug images、按图像缓存预览 |
+| R5 | Render 设置 / audio preview / content browser tile identity / ActionMap / automation | 对应 `editor/render`、`editor/audio` 等提交 | 逐项拆批 |
+| R6+ | 非 UI：Tray / Package / Render3D / Shadow / GL / Wasm / Resource / Prefab / Core / Network / Script | 见 C 表 | 独立 track，不阻塞编辑器批次 |
+
+R1 的审查结论与重写边界见 [editor-component-undo-fuzz-2026-11-18.md](../review/editor-component-undo-fuzz-2026-11-18.md)。
+
