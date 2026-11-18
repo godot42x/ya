@@ -85,6 +85,25 @@ class MaterialRuntimeCacheTest : public ::testing::Test
     }
 };
 
+TEST_F(MaterialRuntimeCacheTest, BuiltinFamiliesCarryTheirBucket)
+{
+    auto& factory = *MaterialFactory::get();
+    Material* pbr = factory.createFamilyMaterial("pbr", "bucket-pbr");
+    Material* phong = factory.createFamilyMaterial("phong", "bucket-phong");
+    Material* unlit = factory.createFamilyMaterial("unlit", "bucket-unlit");
+    ASSERT_NE(pbr, nullptr);
+    ASSERT_NE(phong, nullptr);
+    ASSERT_NE(unlit, nullptr);
+    EXPECT_EQ(pbr->getMaterialType().bucket, EMaterialBucket::PBR);
+    EXPECT_EQ(phong->getMaterialType().bucket, EMaterialBucket::Phong);
+    EXPECT_EQ(unlit->getMaterialType().bucket, EMaterialBucket::Unlit);
+
+    // Keep the shared factory clean for the lifecycle test that follows.
+    factory.destroyMaterial(pbr);
+    factory.destroyMaterial(phong);
+    factory.destroyMaterial(unlit);
+}
+
 TEST_F(MaterialRuntimeCacheTest, LifecycleRetiresThroughDeferredQueue)
 {
     auto& factory = *MaterialFactory::get();

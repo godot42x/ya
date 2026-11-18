@@ -60,6 +60,12 @@ struct PBRMaterial : public Material
     std::array<TextureBinding, EResource::Count> _textureBindings;
 
   public:
+    [[nodiscard]] const MaterialType& getMaterialType() const override
+    {
+        static const MaterialType type{"pbr", EMaterialBucket::PBR};
+        return type;
+    }
+
     // ========================================
     // Parameter Accessors
     // ========================================

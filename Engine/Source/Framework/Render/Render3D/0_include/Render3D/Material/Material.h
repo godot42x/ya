@@ -4,10 +4,31 @@
 #include "Core/TypeIndex.h"
 
 #include <atomic>
+#include <cstdint>
 #include <string>
+#include <string_view>
 
 namespace ya
 {
+
+/// Shading bucket a material belongs to. Render extraction routes a draw item
+/// by this value instead of re-deriving the family from its name.
+enum class EMaterialBucket : uint8_t
+{
+    None = 0,
+    PBR,
+    Phong,
+    Unlit,
+};
+
+/// The identity a concrete material exposes to render extraction. The bucket is
+/// part of the type, not a string branch in the consumer; slot tables and UBO
+/// metadata stay on the concrete material until M6a finishes their migration.
+struct MaterialType
+{
+    std::string_view name;
+    EMaterialBucket  bucket = EMaterialBucket::None;
+};
 
 namespace detail
 {
@@ -71,6 +92,14 @@ struct Material
     bool     _bResourceDirty  = true; ///< Compatibility flag for legacy callers
     uint64_t _paramVersion    = detail::nextMaterialVersion();
     uint64_t _resourceVersion = detail::nextMaterialVersion();
+
+    /// Identity used by render extraction. A material that does not expose a
+    /// typed family stays in the fallback bucket instead of guessing by name.
+    [[nodiscard]] virtual const MaterialType& getMaterialType() const
+    {
+        static const MaterialType unknown{};
+        return unknown;
+    }
 
     std::string getLabel() const { return _label; }
     void        setLabel(const std::string& label) { _label = label; }

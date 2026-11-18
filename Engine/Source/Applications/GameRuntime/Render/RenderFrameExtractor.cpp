@@ -48,6 +48,21 @@ namespace ya
 namespace
 {
 
+std::vector<RenderDrawItem>* drawItemsFor(EMaterialBucket bucket, RenderShadingDrawBuckets& buckets)
+{
+    switch (bucket) {
+        case EMaterialBucket::PBR:
+            return &buckets.pbrDrawItems;
+        case EMaterialBucket::Phong:
+            return &buckets.phongDrawItems;
+        case EMaterialBucket::Unlit:
+            return &buckets.unlitDrawItems;
+        case EMaterialBucket::None:
+            break;
+    }
+    return nullptr;
+}
+
 glm::vec3 resolveDirectionalVector(TransformComponent* transform, const glm::vec3& fallbackDirection)
 {
     if (transform) {
@@ -664,16 +679,8 @@ void RenderFrameExtractor::extractDrawItems(DrawItemExtractionContext& ctx)
             Material*   material = MaterialRuntimeCache::bindTerrain(*ctx.scene, e, terrain.material, family);
             if (material == nullptr || material->getIndex() < 0) continue;
 
-            std::vector<RenderDrawItem>* target = nullptr;
-            if (family == "pbr") {
-                target = &staticBuckets.pbrDrawItems;
-            }
-            else if (family == "phong") {
-                target = &staticBuckets.phongDrawItems;
-            }
-            else if (family == "unlit") {
-                target = &staticBuckets.unlitDrawItems;
-            }
+            std::vector<RenderDrawItem>* target =
+                drawItemsFor(material->getMaterialType().bucket, staticBuckets);
             if (target == nullptr) continue;
 
             target->push_back(RenderDrawItem{
@@ -715,19 +722,8 @@ void RenderFrameExtractor::extractDrawItems(DrawItemExtractionContext& ctx)
             if (material == nullptr || material->getIndex() < 0) {
                 continue;
             }
-            std::vector<RenderDrawItem>* target = nullptr;
-            const std::string& family = index < mc._runtimeMaterialFamilies.size()
-                                            ? mc._runtimeMaterialFamilies[index]
-                                            : std::string{};
-            if (family == "pbr") {
-                target = &skinnedBuckets.pbrDrawItems;
-            }
-            else if (family == "phong") {
-                target = &skinnedBuckets.phongDrawItems;
-            }
-            else if (family == "unlit") {
-                target = &skinnedBuckets.unlitDrawItems;
-            }
+            std::vector<RenderDrawItem>* target =
+                drawItemsFor(material->getMaterialType().bucket, skinnedBuckets);
             if (target == nullptr) {
                 continue;
             }
@@ -771,19 +767,8 @@ void RenderFrameExtractor::extractDrawItems(DrawItemExtractionContext& ctx)
             if (material == nullptr || material->getIndex() < 0) {
                 continue;
             }
-            std::vector<RenderDrawItem>* target = nullptr;
-            const std::string& family = index < renderer._runtimeMaterialFamilies.size()
-                                            ? renderer._runtimeMaterialFamilies[index]
-                                            : std::string{};
-            if (family == "pbr") {
-                target = &staticBuckets.pbrDrawItems;
-            }
-            else if (family == "phong") {
-                target = &staticBuckets.phongDrawItems;
-            }
-            else if (family == "unlit") {
-                target = &staticBuckets.unlitDrawItems;
-            }
+            std::vector<RenderDrawItem>* target =
+                drawItemsFor(material->getMaterialType().bucket, staticBuckets);
             if (target == nullptr) {
                 continue;
             }

@@ -73,6 +73,12 @@ YA_DISABLE_PADDED_STRUCT_WARNING_END()
     ParamUBO _params;
 
   public:
+    [[nodiscard]] const MaterialType& getMaterialType() const override
+    {
+        static const MaterialType type{"unlit", EMaterialBucket::Unlit};
+        return type;
+    }
+
     // ========================================
     // Parameter Accessors
     // ========================================
