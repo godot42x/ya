@@ -135,6 +135,8 @@ P1 边界说明：`Engine://Content/` 自有资产使用源旁侧车共享权威
 
 ### P4 材质（双子结构槽：`asset` + 强类型 `inPlace`）与 MeshRenderer
 
+> P4 之后的材质单一声明/生成/注册收敛见 [材质单一真相（M 系列）](material-single-truth.md)；P4 只记录初始材质槽与 Inspector 能力。
+
 - 原地材质 `FInPlaceMaterial`、双子结构槽 `FMaterialSlot{asset, inPlace}` 与 `.ya.material.json` 按契约 §4.3 与 [D10](decisions/D10-inplace-and-asset-materials.md)（第二版）：运行期直接持有 `YA_REFLECT` 强类型参数结构体实例（严禁 `nlohmann::json` 参数黑盒），序列化扁平写出 `family`、可选 `parent` 与稀疏变更字段。`pbr`、`phong`、`unlit` 通过 `registerFamily<ParamsT>` 登记。
 - Render3D 运行时编码器把生效参数实例编码进 `MaterialFactory` 的 `PBR`/`Phong`/`UnlitMaterial`；共享同一材质资产 UUID 的多个实体复用同一个运行时 `Material*`（同一 `materialIndex` 合批）。用测试注册第 4 个 `YA_REFLECT` family 验证开闭。
 - `MeshRendererComponent` 持有标准 `MeshAssetRef mesh`（继承 `AssetRef<Mesh>`，经 `"builtin"` 解码器接 `PrimitiveMeshCache` 槽位，强制带可读 `hint` 如 `Builtin://Mesh/Cube`）与 `std::vector<FMaterialSlot> materials`。
