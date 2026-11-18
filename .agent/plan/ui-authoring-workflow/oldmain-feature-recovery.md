@@ -1,5 +1,37 @@
 # oldmain feature 找回清单
 
+## 限定区间：`f9e37ac..agent/uaw2`（23 commits，2026-11-13）
+
+这段不是编辑器面板，而是 **UI 设计工具链 + 离屏渲染闭环**。合并提交后按 feature 看：
+
+| feature | 提交 | 内容 | main 现状 |
+| --- | --- | --- | --- |
+| 静态设计工具 | `0fab21907` | `Script/ui-design`：静态 HTML 设计页、组件词汇、无客户端运行时 | **已有**（`82ff131da` 已吸收） |
+| 语义 IR + 双渲染器 | `376a441a5`、`5a2022aa6` | 一份 IR；`render-html.ts` 出 HTML、`adapters/ya-yaui` 出 `.yaui`；border-box/overlay 对齐 | **已有** |
+| `.yaui` 适配器 | `bd3269367`、`2dfbda928`、`7352a2a02`、`b412a087e` | 组件树 → `.yaui`；按设计逐节点修结构/间距/尺寸 | **已有** |
+| `.yaui` 布局 manifest | `5b63c04d2` | `ya-ui-render` 把 `.yaui` 投影为布局 manifest | **已有**（main UIRender） |
+| `.yaui` → HTML 视图 | `5b63c04d2` | `Script/ya_ui_to_html.py`：manifest 每个节点一个绝对定位 div，供 F12 定位 | **缺失**（main 无此脚本） |
+| 绘制投影工具 | `2e4174b3e` | `ya_paint_to_html.py` / `--paint-dump`：画出来什么，不只是落到哪 | **已有** |
+| 设计稿/引擎并排 | `b57ced4fa` | `Script/ya_ui_compare.py`：设计页截图与引擎帧并排 | **已有** |
+| IR 对齐校验 | `376a441a5` | `Script/ya_ir_parity.py`：HTML 与引擎 rect 逐节点比较 | **已有** |
+| 无窗口 Vulkan | `bcc64e245` | 设备接受没有窗口的启动 surface | **已有**（`7a7476bd5` 已吸收） |
+| 无窗口 UI 出图 | `d05e3fa5d`、`4cef5b938`、`44b17de04` | `UIRender --gpu-shot`；真实字体栈；文本 fit、进程干净退出 | **已有** |
+| UI 快照录制归 Compose | `a4a880ebb`、`9d4d3b6b6` | `GUISnapshotRecord` 从 Host 移到 Compose，录制到 surface 而非 window | **已有** |
+| GUIWorkbench 挂 `.yaui` 文档 | `512469b59` | `--document` 挂载文档；`--dump-tree` 导出布局事实 | **已有** |
+| 编辑器主题进 GUI Tooling | `80f55e268` | `EditorTheme.h` 移入 `GUI/Tooling`，所有编辑器 include 切换；配套 `EditorThemeTokens.inc` | **缺失**（main 仍在 `GameEditor/UI/Shell/EditorTheme.h`，无 token 片段） |
+| EditorTheme token 生成链 | `80f55e268` | `Design/gen_editor_theme.py`、`check_token_wiring.py`、`tokens.json` → `EditorThemeTokens.inc` + `--check` | **缺失** |
+| 2DRpg 设计语言/板子 | `77a73d7c4`、`d555b9919` | 对话三态 mock、daylight 板子、tokens、生成器 | **已有**（main `Example/2DRpgPrototype/Design` 9 个源文件；缺生成的 `board/index.html`，非源） |
+| 生成像素不入历史 | `a169d8078` | 设计 PNG 产物 gitignore | **已有**（`.gitignore` 已随工具链进入） |
+| 方向/闭环文档 | `942ec42f2`、`06efb710b` | 一套词汇/多个消费者/每层一个真源；闭环与首两处差异 | **已有**（`direction.md` 已入 main） |
+
+**结论：这个区间 main 实际只缺 2 项 feature：**
+1. `Script/ya_ui_to_html.py`（布局 manifest → 可定位 HTML 视图）；
+2. 编辑器主题下沉 `GUI/Tooling` + `EditorThemeTokens.inc` 生成链（含 `gen_editor_theme.py` / `check_token_wiring.py`、include 路径切换）。
+
+其余 23 个提交的能力已由 main 的 `82ff131da`（设计工具/适配器）与 `7a7476bd5`（无窗口 UI 快照/UIRender）吸收。
+
+---
+
 基线：oldmain `99298b738`（相对 main `ac653763d` 有 844 个提交）；`agent/uaw2` = oldmain + 34 个提交。
 oldmain-only 共 1050 个文件（302 个 Engine/Source、142 个 Engine/Test），但**不等于 1050 个 feature**：
 其中大量是同一能力的重构文件、测试、示例与计划文档。
