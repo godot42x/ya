@@ -16,8 +16,8 @@
 | 批次 | 内容 | 状态 |
 | --- | --- | --- |
 | B0 | `.yaui` 槽位容错解析（canvas/box/content）+ 原示例恢复 + 单测 | 完成（247ba113e；1958 PASSED，editor 1 帧 exit 0，0 校验错误），待 review |
-| B1 | WidgetTree/UILayout 基座：attachToLayer、inputScope、deferredDestroy、child 回调；Wrap/Split 按需 | 待开始 |
-| B2 | 控件与 theme/tooling：Dock/WrapPanel/Panel、EditorThemeTokens、必要 Binding | 待开始 |
+| B1 | 编辑器 UI 依赖审计（见 [b1-matrix.md](b1-matrix.md)）；实际先落 localization 基础：Core LocalizationManager + GUI LocalizedText + EditorLocalization | 完成（dc41039f6..d0a07e9a6；1972 PASSED，editor exit 0），待 review |
+| B2 | 控件与 theme/tooling：Dock/WrapPanel/Panel、EditorThemeTokens、TextOverflow/UIGeometry | 待开始 |
 | B3+ | 按屏找回 GameEditor UI 实现 → 按设计稿重构 → dump-tree 并排比对 | 待开始 |
 
 当前：B0 已提交待 review；review 通过后进入 B1（先出文件/API 差异矩阵，再按能力分批）。
