@@ -1,5 +1,5 @@
 
-build
+build/
 install
 bin
 lib
@@ -56,3 +56,6 @@ setup-env.fish
 
 # Import cache: content is authoritative, Derived/ is reproducible
 /Derived/
+
+.clice
+.verify-logs
