@@ -200,8 +200,11 @@ AssetHandle<Texture> AssetTextureManager::loadTexture(const AssetManager::Textur
         submitTextureLoad(key, path, colorSpace);
     }
     if (bSettled && request.onReady) {
-        AssetManager::dispatchToGameThread([onReady = request.onReady, settledTexture]() mutable
-                                           { onReady(settledTexture); });
+        // The tick may never run (close after the final frame). The slot owns
+        // the texture; a queued callback must not extend that ownership.
+        std::weak_ptr<Texture> weakTexture = settledTexture;
+        AssetManager::dispatchToGameThread([onReady = request.onReady, weakTexture]() mutable
+                                           { onReady(weakTexture.lock()); });
     }
     return handle;
 }
@@ -550,8 +553,13 @@ void AssetTextureManager::dispatchTextureCallbacks(std::vector<AssetManager::Tex
         if (!callback) {
             continue;
         }
-        AssetManager::dispatchToGameThread([callback = std::move(callback), texture]()
-                                           { callback(texture); });
+        // Ready callbacks hop to the next tick. If that tick never runs (the
+        // app closed on the frame the upload completed), a strong capture here
+        // keeps the VkImage alive past AssetManager and VMA teardown. The slot
+        // remains the owner; the pending task only observes it weakly.
+        std::weak_ptr<Texture> weakTexture = texture;
+        AssetManager::dispatchToGameThread([callback = std::move(callback), weakTexture]()
+                                           { callback(weakTexture.lock()); });
     }
 }
 
