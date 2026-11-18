@@ -351,10 +351,16 @@ void SceneSerializer::deserialize(const nlohmann::json& j)
     YA_PROFILE_FUNCTION();
 
     auto normalizedJson = j;
-    normalizePaths(normalizedJson);
+    {
+        YA_PROFILE_SCOPE("SceneSerializer::NormalizePaths");
+        normalizePaths(normalizedJson);
+    }
 
     // 清空当前场景
-    _scene->clear();
+    {
+        YA_PROFILE_SCOPE("SceneSerializer::ClearScene");
+        _scene->clear();
+    }
 
     // 设置场景名称
     if (normalizedJson.contains("name")) {
@@ -390,6 +396,7 @@ void SceneSerializer::deserialize(const nlohmann::json& j)
     // ★ Step 2.5: expand prefab instances now that the instance root node
     // exists. Expansion happens after nodeTree so the root keeps its authored
     // parent/order instead of racing createNode.
+    YA_PROFILE_SCOPE("SceneSerializer::ExpandPrefabs");
     for (auto& [uuid, entity] : entityMap) {
         auto* instance = entity ? entity->tryGetComponent<PrefabInstanceComponent>() : nullptr;
         if (instance == nullptr) {
@@ -530,6 +537,8 @@ Entity* SceneSerializer::deserializeEntity(const nlohmann::json& j)
 
 void SceneSerializer::deserializeComponents(Entity* entity, const nlohmann::json& components)
 {
+    YA_PROFILE_FUNCTION();
+
     if (entity == nullptr || !components.is_object() || components.empty()) {
         return;
     }
@@ -545,6 +554,8 @@ void SceneSerializer::deserializeComponents(Entity* entity, const nlohmann::json
         if (ignoredComponents.contains(FName(typeName))) {
             continue;
         }
+        const std::string profileName = "SceneSerializer::Component/" + typeName;
+        YA_PROFILE_SCOPE(profileName.c_str());
         auto typeIndex = reg.getTypeIndex(FName(typeName));
         if (typeIndex) {
             auto  id = *typeIndex;

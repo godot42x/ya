@@ -1,5 +1,6 @@
 #include "ECS/ComponentJson.h"
 
+#include "Core/Profiling/Instrumentor.h"
 #include "Core/Reflection/ReflectionSerializer.h"
 #include "Core/Reflection/ValueFacets.h"
 
@@ -53,10 +54,12 @@ void readComponentJson(void*                 component,
     const reflection::FComponentJsonFacet* facet = componentJsonFacet(typeIndex);
     if (facet == nullptr || facet->bUseReflection) {
         if (ClassRegistry::instance().getClass(typeIndex) != nullptr) {
+            YA_PROFILE_SCOPE("ECS/ReadComponentJson/Reflection");
             ReflectionSerializer::deserializeByRuntimeReflection(component, typeIndex, json, std::string(typeName));
         }
     }
     if (facet != nullptr && facet->deserialize != nullptr) {
+        YA_PROFILE_SCOPE("ECS/ReadComponentJson/Facet");
         facet->deserialize(component, json);
     }
 }

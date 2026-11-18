@@ -2,6 +2,7 @@
 
 #include "Core/Common/Sha256.h"
 #include "Core/Log.h"
+#include "Core/Profiling/Instrumentor.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "Resource/Core/Meta/AssetImporter.h"
 
@@ -85,7 +86,12 @@ AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::str
     if (!bPackaged) {
         DerivedCache cache;
         const AssetId cacheOwner = record.ownerUuid.isNil() ? record.uuid : record.ownerUuid;
-        if (!cache.loadManifest(cacheOwner, current, manifest, error)) {
+        bool loaded = false;
+        {
+            YA_PROFILE_SCOPE("AssetDecoder::loadManifest");
+            loaded = cache.loadManifest(cacheOwner, current, manifest, error);
+        }
+        if (!loaded) {
             // Only a source type with no producer may fall through to its
             // transitional type decoder (Model before P7). A type with an
             // importer must have a current Derived generation.
@@ -167,6 +173,8 @@ AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::str
         }
         decoder = *found;
     }
+    const std::string decodeScope = "AssetDecoder::Run/" + (format.empty() ? record.type : format);
+    YA_PROFILE_SCOPE(decodeScope.c_str());
     return decoder(request);
 }
 

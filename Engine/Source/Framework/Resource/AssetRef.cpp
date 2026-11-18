@@ -1,5 +1,6 @@
 #include "Core/Common/AssetRef.h"
 #include "Core/Common/AssetTypeRegistry.h"
+#include "Core/Profiling/Instrumentor.h"
 #include "Resource/Core/Meta/AssetDecoder.h"
 #include "Resource/Core/Meta/AssetRegistry.h"
 #include "Resource/Core/Meta/AssetSlotSource.h"
@@ -40,11 +41,19 @@ struct EngineAssetRefResolver final : IAssetRefResolver
   public:
     AssetSlotHandle acquire(type_index_t refType, const AssetId& id) const override
     {
-        const auto path = pathForUuid(id);
+        std::optional<std::string> path;
+        {
+            YA_PROFILE_SCOPE("AssetRefResolver::pathForUuid");
+            path = pathForUuid(id);
+        }
         if (!path) {
             return {};
         }
-        const AssetRecord* record = _registry.findByUuid(id);
+        const AssetRecord* record = nullptr;
+        {
+            YA_PROFILE_SCOPE("AssetRefResolver::findByUuid");
+            record = _registry.findByUuid(id);
+        }
         if (record == nullptr) {
             return {};
         }
@@ -68,8 +77,11 @@ struct EngineAssetRefResolver final : IAssetRefResolver
             return slot;
         }
         std::string error;
-        AssetSlotHandle slot =
-            AssetDecoderRegistry::get().decode(*record, *path, _registry.isPackaged(), error);
+        AssetSlotHandle slot;
+        {
+            YA_PROFILE_SCOPE("AssetRefResolver::decode");
+            slot = AssetDecoderRegistry::get().decode(*record, *path, _registry.isPackaged(), error);
+        }
         if (!slot) {
             YA_CORE_ERROR("AssetRef: cannot decode '{}': {}", id.toString(), error);
             return {};
@@ -130,6 +142,7 @@ struct EngineAssetRefResolver final : IAssetRefResolver
   private:
     void ensureScanned() const
     {
+        YA_PROFILE_SCOPE("AssetRefResolver::ensureScanned");
         std::lock_guard<std::mutex> lock(_mutex);
 
         // Packaged mode: the executable's sibling Assets/manifest.json is the

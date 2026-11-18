@@ -2,6 +2,7 @@
 #include "Resource/Core/Mesh/PrimitiveGeometryFactory.h"
 
 #include "Core/Log.h"
+#include "Core/Profiling/Instrumentor.h"
 
 namespace ya
 {
@@ -47,6 +48,7 @@ std::shared_ptr<Mesh> PrimitiveMeshCache::getMeshShared(EPrimitiveGeometry type)
     if (it != _cache.end()) {
         return it->second;
     }
+    YA_PROFILE_SCOPE("PrimitiveMeshCache::createMesh");
     auto mesh = createMesh(type);
     if (!mesh) {
         return nullptr;

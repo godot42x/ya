@@ -1,6 +1,7 @@
 #include "Resource/Core/Mesh/BuiltinMeshAssets.h"
 
 #include "Core/Common/AssetSlot.h"
+#include "Core/Profiling/Instrumentor.h"
 #include "Resource/Core/Meta/AssetDecoder.h"
 #include "Resource/Mesh/PrimitiveMeshCache.h"
 
@@ -21,6 +22,7 @@ AssetSlotHandle decodeBuiltinMesh(const FAssetDecodeRequest& request)
     if (geometry == EPrimitiveGeometry::None) {
         return {};
     }
+    YA_PROFILE_SCOPE("BuiltinMeshDecoder::cache");
     std::shared_ptr<Mesh> mesh = PrimitiveMeshCache::get().getMeshShared(geometry);
     if (!mesh) {
         return {};
