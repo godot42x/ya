@@ -24,3 +24,4 @@
 #include "GUI/Layout/UISplitLayout.h"
 #include "GUI/Layout/UITableLayout.h"
 #include "GUI/Layout/UIScrollLayout.h"
+#include "GUI/Layout/UIWrapLayout.h"

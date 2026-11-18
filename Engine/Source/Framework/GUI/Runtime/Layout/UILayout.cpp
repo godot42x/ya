@@ -4,6 +4,7 @@
 #include "GUI/Widgets/WidgetTree.h"
 
 #include <algorithm>
+#include <vector>
 #include <unordered_set>
 
 namespace ya
@@ -132,9 +133,12 @@ Rect2D insetRectByPadding(const Rect2D& rect, FMargin padding)
     return inner;
 }
 
-glm::vec2 resolveDesiredSize(const UIElement& parent, const UIElement& child)
+/// `availableWidth` < 0 means "no width constraint": a plain measure. Hosts that know the
+/// width they will hand the child pass it, so a width-driven layout can answer for real.
+glm::vec2 resolveDesiredSize(const UIElement& parent, const UIElement& child, float availableWidth = -1.0f)
 {
-    glm::vec2 desired = child.computeDesiredSize();
+    glm::vec2 desired = availableWidth >= 0.0f ? child.computeDesiredSizeForWidth(availableWidth)
+                                               : child.computeDesiredSize();
     auto overlayAuthored = [&](const glm::vec2& authored) {
         if (authored.x > 0.0f) {
             desired.x = authored.x;
@@ -1002,7 +1006,10 @@ void UIBoxLayout::onArrange(UIElement& parent, const Rect2D& rect) const
         entries.push_back(FEntry{
             .child       = child,
             .slot        = slot,
-            .desired     = resolveDesiredSize(parent, *child),
+            // A vertical box is the one that knows its children's width while it arranges
+            // them, so it asks for their size AT THAT WIDTH. A width-driven child (a wrapping
+            // grid) otherwise answers with a single line here and gets one line of space.
+            .desired     = resolveDesiredSize(parent, *child, bHorizontal ? -1.0f : contentCross),
             .margin      = slotMargin(parent, *child),
             .mainExtent  = minMain,
             .maxMain     = maxMain,
@@ -1115,6 +1122,52 @@ void UISingleChildLayout::setPadding(FMargin value)
         _padding = value;
         invalidateMeasure();
     }
+}
+
+glm::vec2 UISingleChildLayout::measureForWidth(const UIElement& parent, float availableWidth) const
+{
+    // A content host hands its child the full inner width, so a width constraint handed to
+    // this host has to continue down the chain -- otherwise a wrapping grid nested under it
+    // is measured as one line and everything below the fold is clipped.
+    const float innerWidth = std::max(0.0f, availableWidth - _padding.horizontal());
+    for (UIElement* child : parent.getChildrenInPaintOrder()) {
+        if (child->participatesInLayout()) {
+            const glm::vec2 desired =
+                resolveDesiredSize(parent, *child, innerWidth) + _padding.size() +
+                overlaySlotPadding(parent, *child).size();
+            return {std::max(desired.x, availableWidth), std::max(desired.y, 0.0f)};
+        }
+    }
+    return {availableWidth, std::max(_padding.size().y, 0.0f)};
+}
+
+glm::vec2 UIBoxLayout::measureForWidth(const UIElement& parent, float availableWidth) const
+{
+    // A vertical box gives its children its own width, so the constraint keeps travelling.
+    // A row does not: its children share the line by weight, so there is no single width to
+    // pass and the plain measure is the honest answer.
+    if (_direction != EWidgetBoxLayout::Vertical) {
+        return measure(parent);
+    }
+    const float innerWidth = std::max(0.0f, availableWidth - _padding.x * 2.0f);
+    float       main       = 0.0f;
+    float       cross      = 0.0f;
+    size_t      count      = 0;
+    for (const auto& childRef : parent.getChildren()) {
+        const UIElement& child = *childRef;
+        if (!participatesInBox(parent, child)) {
+            continue;
+        }
+        const glm::vec2 desired = resolveDesiredSize(parent, child, innerWidth);
+        const FMargin   margin  = slotMargin(parent, child);
+        main += desired.y + margin.vertical();
+        cross = std::max(cross, desired.x + margin.horizontal());
+        ++count;
+    }
+    if (count > 1) {
+        main += static_cast<float>(count - 1) * _spacing;
+    }
+    return {std::max(availableWidth, cross + _padding.x * 2.0f), main + _padding.y * 2.0f};
 }
 
 glm::vec2 UISingleChildLayout::measure(const UIElement& parent) const
@@ -1706,12 +1759,15 @@ void UIScrollLayout::onArrange(UIElement& parent, const Rect2D& rect) const
         return;
     }
 
-    const glm::vec2 desired = resolveDesiredSize(parent, *children[0]);
-    const bool bVertical = _axis == EScrollAxis::Vertical;
+    const bool  bVertical     = _axis == EScrollAxis::Vertical;
+    const float viewportMain  = bVertical ? rect.extent.y : rect.extent.x;
+    const float viewportCross = bVertical ? rect.extent.x : rect.extent.y;
+    // Ask the content for its size AT THIS WIDTH. A layout whose height depends on its
+    // width -- a wrapping grid -- otherwise reports a single line, and everything past the
+    // first line is clipped with nothing to say it exists.
+    const glm::vec2 desired = resolveDesiredSize(parent, *children[0], viewportCross);
     const float contentMain = bVertical ? std::max(desired.y, rect.extent.y)
                                         : std::max(desired.x, rect.extent.x);
-    const float viewportMain = bVertical ? rect.extent.y : rect.extent.x;
-    const float viewportCross = bVertical ? rect.extent.x : rect.extent.y;
     const float desiredCross = bVertical ? desired.x : desired.y;
     const float contentCross = _bCrossAxisUsesDesiredSize ? std::max(viewportCross, desiredCross)
                                                           : viewportCross;
@@ -1925,6 +1981,247 @@ void UITableLayout::onArrange(UIElement& parent, const Rect2D& rect) const
         assignChildRect(*child, cell);
     }
 }
+
+void UIWrapLayout::setSpacing(float value)
+{
+    if (_spacing == value) {
+        return;
+    }
+    _spacing = value;
+    invalidateArrange();
+}
+
+void UIWrapLayout::setLineSpacing(float value)
+{
+    if (_lineSpacing == value) {
+        return;
+    }
+    _lineSpacing = value;
+    invalidateArrange();
+}
+
+void UIWrapLayout::setPadding(glm::vec2 value)
+{
+    if (_padding == value) {
+        return;
+    }
+    _padding = value;
+    invalidateArrange();
+}
+
+void UIWrapLayout::setLineAlignment(EWidgetAlignH value)
+{
+    if (_lineAlignment == value) {
+        return;
+    }
+    _lineAlignment = value;
+    invalidateArrange();
+}
+
+void UIWrapLayout::setColumns(uint32_t value)
+{
+    if (_columns == value) {
+        return;
+    }
+    _columns = value;
+    invalidateArrange();
+}
+
+std::unique_ptr<UISlot> UIWrapLayout::createSlot(UIElement& parent, UIElement& child) const
+{
+    // A box slot: the intent a caller states for a flowed child is the same intent it states
+    // for a packed one -- a preferred size and a margin.
+    return std::make_unique<UIBoxSlot>(parent, child);
+}
+
+glm::vec2 UIWrapLayout::measure(const UIElement& parent) const
+{
+    // Wrapping needs a width and measure is not given one. Once this layout has been
+    // arranged the width it got is the good answer -- one frame of convergence is far better
+    // than reporting a single line, which makes a host size the content to one screen and
+    // clip everything below it. A host that passes a width uses measureForWidth instead and
+    // skips this path entirely.
+    if (_lastArrangedWidth > 0.0f) {
+        return measureForWidth(parent, _lastArrangedWidth);
+    }
+    // Never arranged yet: the single line the children would occupy.
+    float  main  = 0.0f;
+    float  cross = 0.0f;
+    size_t count = 0;
+    for (const auto& childRef : parent.getChildren()) {
+        const UIElement& child = *childRef;
+        if (!participatesInBox(parent, child)) {
+            continue;
+        }
+        const glm::vec2 desired = resolveDesiredSize(parent, child);
+        const FMargin   margin  = slotMargin(parent, child);
+        main += desired.x + margin.horizontal();
+        cross = std::max(cross, desired.y + margin.vertical());
+        ++count;
+    }
+    if (count > 1) {
+        main += static_cast<float>(count - 1) * _spacing;
+    }
+    return {main + _padding.x * 2.0f, cross + _padding.y * 2.0f};
+}
+
+glm::vec2 UIWrapLayout::measureForWidth(const UIElement& parent, float availableWidth) const
+{
+    const float contentWidth = std::max(0.0f, availableWidth - _padding.x * 2.0f);
+    if (contentWidth <= 0.0f) {
+        return measure(parent);
+    }
+
+    std::vector<float> outerWidths;
+    std::vector<float> outerHeights;
+    outerWidths.reserve(parent.getChildren().size());
+    outerHeights.reserve(parent.getChildren().size());
+    for (const auto& childRef : parent.getChildren()) {
+        const UIElement& child = *childRef;
+        if (!participatesInBox(parent, child)) {
+            continue;
+        }
+        const glm::vec2 desired = resolveDesiredSize(parent, child);
+        const FMargin   margin  = slotMargin(parent, child);
+        outerWidths.push_back(std::max(0.0f, desired.x) + margin.horizontal());
+        outerHeights.push_back(std::max(0.0f, desired.y) + margin.vertical());
+    }
+    if (outerWidths.empty()) {
+        return {_padding.x * 2.0f, _padding.y * 2.0f};
+    }
+
+    const bool  bGrid       = _columns > 0;
+    const float columnWidth = bGrid ? std::max(0.0f,
+                                               (contentWidth - _spacing * static_cast<float>(_columns - 1)) /
+                                                   static_cast<float>(_columns))
+                                    : 0.0f;
+
+    // Replay the packing onArrange performs, so the reported height is the height drawn.
+    float  totalHeight = 0.0f;
+    size_t index       = 0;
+    bool   bFirstLine  = true;
+    while (index < outerWidths.size()) {
+        const size_t lineBegin  = index;
+        float        lineWidth  = 0.0f;
+        float        lineHeight = 0.0f;
+        while (index < outerWidths.size()) {
+            if (bGrid && (index - lineBegin) >= _columns) {
+                break;
+            }
+            const float itemWidth   = bGrid ? columnWidth : outerWidths[index];
+            const float prospective = lineWidth + (lineWidth > 0.0f ? _spacing : 0.0f) + itemWidth;
+            if (!bGrid && lineWidth > 0.0f && prospective > contentWidth) {
+                break;
+            }
+            lineWidth = prospective;
+            lineHeight = std::max(lineHeight, outerHeights[index]);
+            ++index;
+        }
+        if (!bFirstLine) {
+            totalHeight += _lineSpacing;
+        }
+        totalHeight += lineHeight;
+        bFirstLine = false;
+    }
+
+    return {availableWidth, totalHeight + _padding.y * 2.0f};
+}
+
+void UIWrapLayout::onArrange(UIElement& parent, const Rect2D& rect) const
+{
+    Rect2D content = rect;
+    content.pos += _padding;
+    content.extent = glm::max(content.extent - _padding * 2.0f, glm::vec2(0.0f));
+    if (content.extent.x != _lastArrangedWidth) {
+        // The wrapped height is a function of this width, so a new width makes every height
+        // that was measured from the old one wrong. Without this the host keeps the height
+        // it measured while the width was still zero -- one line -- and only something that
+        // forces a re-arrange (a scroll) reveals the rest.
+        _lastArrangedWidth = content.extent.x;
+        invalidateMeasure();
+    }
+
+    struct FItem
+    {
+        UIElement* child = nullptr;
+        float      width = 0.0f;
+        float      height = 0.0f;
+        FMargin    margin{};
+    };
+
+    std::vector<FItem> items;
+    items.reserve(parent.getChildren().size());
+    for (const auto& childRef : parent.getChildren()) {
+        UIElement& child = *childRef;
+        if (!participatesInBox(parent, child)) {
+            continue;
+        }
+        const glm::vec2 desired = resolveDesiredSize(parent, child);
+        const FMargin   margin  = slotMargin(parent, child);
+        items.push_back(FItem{.child = &child,
+                              .width = std::max(0.0f, desired.x),
+                              .height = std::max(0.0f, desired.y),
+                              .margin = margin});
+    }
+
+    // With a column count every child takes an equal share of the width, so N of them line
+    // up as columns. The share is derived from the box on each arrange, so the tiles follow
+    // the panel instead of a column count frozen into the tree.
+    const bool  bGrid       = _columns > 0;
+    const float columnWidth = bGrid
+                                  ? std::max(0.0f,
+                                             (content.extent.x - _spacing * static_cast<float>(_columns - 1)) /
+                                                 static_cast<float>(_columns))
+                                  : 0.0f;
+    if (bGrid) {
+        for (FItem& item : items) {
+            item.width = columnWidth;
+        }
+    }
+
+    float  cursorY = content.pos.y;
+    size_t index   = 0;
+    while (index < items.size()) {
+        // Fill one line. A single child always fits, so the loop cannot stall on a child
+        // that is wider than the content box.
+        const size_t lineBegin = index;
+        float        lineWidth = 0.0f;
+        float        lineHeight = 0.0f;
+        while (index < items.size()) {
+            if (bGrid && (index - lineBegin) >= _columns) {
+                break;
+            }
+            const FItem& item      = items[index];
+            const float  itemOuter = item.width + item.margin.horizontal();
+            const float  prospective = lineWidth + (lineWidth > 0.0f ? _spacing : 0.0f) + itemOuter;
+            if (lineWidth > 0.0f && prospective > content.extent.x) {
+                break;
+            }
+            lineWidth = prospective;
+            lineHeight = std::max(lineHeight, item.height + item.margin.vertical());
+            ++index;
+        }
+
+        float cursorX = content.pos.x;
+        const float slack = std::max(0.0f, content.extent.x - lineWidth);
+        if (_lineAlignment == EWidgetAlignH::Center) {
+            cursorX += slack * 0.5f;
+        }
+        else if (_lineAlignment == EWidgetAlignH::Right) {
+            cursorX += slack;
+        }
+
+        for (size_t placed = lineBegin; placed < index; ++placed) {
+            const FItem& item = items[placed];
+            assignChildRect(*item.child,
+                            Rect2D{.pos    = {cursorX + item.margin.left, cursorY + item.margin.top},
+                                   .extent = {item.width, item.height}});
+            cursorX += item.width + item.margin.horizontal() + _spacing;
+        }
+        cursorY += lineHeight + _lineSpacing;
+    }
+}
+
 } // namespace ya
 
 YA_REFLECT_ENUM_BEGIN(ya::EWidgetAlignH)

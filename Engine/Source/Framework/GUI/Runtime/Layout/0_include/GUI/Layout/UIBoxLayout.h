@@ -131,6 +131,9 @@ public:
 
     [[nodiscard]] std::unique_ptr<UISlot> createSlot(UIElement& parent, UIElement& child) const override;
     [[nodiscard]] glm::vec2 measure(const UIElement& parent) const override;
+    /// A vertical box gives children its own width, so the constraint keeps travelling down
+    /// the chain; a row has no single width to pass and measures as usual.
+    [[nodiscard]] glm::vec2 measureForWidth(const UIElement& parent, float availableWidth) const override;
     void onArrange(UIElement& parent, const Rect2D& rect) const override;
 
     // Container configuration is reflected (designer inspector + UIDocument)

@@ -24,6 +24,9 @@ public:
 
     [[nodiscard]] std::unique_ptr<UISlot> createSlot(UIElement& parent, UIElement& child) const override;
     [[nodiscard]] glm::vec2 measure(const UIElement& parent) const override;
+    /// A content host passes its width to its child, so a width-driven layout nested under
+    /// it still reports the height it will occupy.
+    [[nodiscard]] glm::vec2 measureForWidth(const UIElement& parent, float availableWidth) const override;
     void onArrange(UIElement& parent, const Rect2D& rect) const override;
 
     YA_REFLECT_BEGIN(UISingleChildLayout)

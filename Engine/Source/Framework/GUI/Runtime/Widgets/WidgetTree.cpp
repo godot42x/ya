@@ -843,10 +843,25 @@ void WidgetTree::layout()
 {
     const float width  = std::max(static_cast<float>(_logicalExtent.width), kCanvasMinSize);
     const float height = std::max(static_cast<float>(_logicalExtent.height), kCanvasMinSize);
-    _root->layoutAssigned(Rect2D{.pos = {0.0f, 0.0f}, .extent = {width, height}});
-    _root->clearLayoutDirtyRecursive();
-    _bLayoutDirty = false;
-    _layoutInvalidationMask = 0;
+    const Rect2D rootRect{.pos = {0.0f, 0.0f}, .extent = {width, height}};
+
+    // A pass can raise work for itself: a width-driven layout only learns its width while it
+    // is being arranged, and its height changes as a result. Clearing the dirty masks
+    // unconditionally at the end of that pass throws the request away, so the tree settles on
+    // a stale size and only an outside nudge -- a scroll, a resize -- reveals the rest of the
+    // content. Iterate until the tree stops asking, with a ceiling so a layout that never
+    // settles cannot hold the frame.
+    constexpr int kMaxLayoutPasses = 4;
+    for (int pass = 0; pass < kMaxLayoutPasses; ++pass) {
+        _root->layoutAssigned(rootRect);
+        const bool bMoreWork = _root->hasLayoutDirtyInSubtree();
+        _root->clearLayoutDirtyRecursive();
+        _bLayoutDirty = false;
+        _layoutInvalidationMask = 0;
+        if (!bMoreWork) {
+            break;
+        }
+    }
 }
 
 void WidgetTree::markSubtreeResourceReady(UIElement& element)

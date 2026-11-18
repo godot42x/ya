@@ -23,6 +23,13 @@ struct YA_GUI_API UIContainer : public UIElement
 
     [[nodiscard]] type_index_t getTypeIndex() const override { return ya::type_index_v<UIContainer>; }
 
+    /// A box propagates the width it is given, so a width-driven layout nested under it
+    /// still reports the height it will occupy.
+    [[nodiscard]] glm::vec2 computeDesiredSizeForWidth(float availableWidth) const override
+    {
+        return _boxLayout.measureForWidth(*this, availableWidth);
+    }
+
     [[nodiscard]] UIBoxLayout&       getBoxLayout() { return _boxLayout; }
     [[nodiscard]] const UIBoxLayout& getBoxLayout() const { return _boxLayout; }
     void                             appendRuntimeLayoutDiagnostics(nlohmann::json& node) const override

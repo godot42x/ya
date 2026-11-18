@@ -334,6 +334,14 @@ glm::vec2 UIElement::computeDesiredSize() const
     return computeIntrinsicSize();
 }
 
+glm::vec2 UIElement::computeDesiredSizeForWidth(float availableWidth) const
+{
+    // Default: the width does not change the answer. Only a widget whose height depends on
+    // how wide it is overrides this and asks its layout -- UIWrapPanel does.
+    (void)availableWidth;
+    return computeDesiredSize();
+}
+
 glm::vec2 UIElement::computeIntrinsicSize() const
 {
     return {0.0f, 0.0f};
@@ -471,6 +479,19 @@ void UIElement::markArrangeDirty(EUIInvalidationReason reason)
     if (_tree) {
         _tree->invalidateLayout(EWidgetLayoutInvalidation::Arrange);
     }
+}
+
+bool UIElement::hasLayoutDirtyInSubtree() const
+{
+    if (_layoutDirtyMask != 0) {
+        return true;
+    }
+    for (const auto& child : _children) {
+        if (child && child->hasLayoutDirtyInSubtree()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void UIElement::clearLayoutDirtyRecursive()

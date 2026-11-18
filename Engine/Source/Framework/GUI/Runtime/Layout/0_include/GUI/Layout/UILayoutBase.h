@@ -24,6 +24,17 @@ public:
     void setOwner(UIElement& owner) { _owner = &owner; }
     [[nodiscard]] virtual std::unique_ptr<UISlot> createSlot(UIElement& parent, UIElement& child) const;
     [[nodiscard]] virtual glm::vec2 measure(const UIElement& parent) const = 0;
+    /// Desired size when this layout is laid out `availableWidth` wide.
+    ///
+    /// Most layouts do not care: the width arrives at arrange time and the measure is the
+    /// same either way, so this delegates. A width-driven layout (wrapping in particular)
+    /// does care, because its height is a function of how wide it is: a host that sizes
+    /// content from a single-line measure clips everything past the first line.
+    [[nodiscard]] virtual glm::vec2 measureForWidth(const UIElement& parent, float availableWidth) const
+    {
+        (void)availableWidth;
+        return measure(parent);
+    }
     /// Counted public entry. Hosts that override `layoutAssigned` currently
     /// call this without `tryReuseAssignedLayout()`; GAH-002 records that
     /// bypass, GAH-201 must keep the counter when skip is unified.

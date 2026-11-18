@@ -412,6 +412,12 @@ struct YA_GUI_API UIElement : public std::enable_shared_from_this<UIElement>
     /// their layout; leaves return computeIntrinsicSize(). Authored size lives
     /// on the parent-owned slot (preferredSize / fixedSize).
     [[nodiscard]] virtual glm::vec2 computeDesiredSize() const;
+    /// Desired size when this element is laid out `availableWidth` wide.
+    ///
+    /// Virtual along with the intrinsic measure, because a layout whose height depends on
+    /// its width reports the height it will occupy only when it is told the width. The
+    /// default is the plain measure; only width-driven widgets (UIWrapPanel) override it.
+    [[nodiscard]] virtual glm::vec2 computeDesiredSizeForWidth(float availableWidth) const;
     /// Widget-owned content size (glyph measure, padding, row height, ...).
     /// Default is {0,0}; intrinsic size is never an authored layout fallback.
     /// Layout applies slot preferred/fixed size on top of this.
@@ -792,6 +798,10 @@ struct YA_GUI_API UIElement : public std::enable_shared_from_this<UIElement>
     void removeChildEdge(UIElement& child);
     void finalizeInsertedChild(const UIElementRef& child);
     void clearLayoutDirtyRecursive();
+    /// Whether anything in this subtree still asks to be laid out. A layout pass can raise
+    /// this for itself (a width-driven layout learns its width while arranging), and that
+    /// request must not be discarded with the pass that raised it.
+    [[nodiscard]] bool hasLayoutDirtyInSubtree() const;
     void noteRenderVisibilityChanged();
     void onTickableSwitched(IUITickable& tickable);
 };
