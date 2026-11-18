@@ -128,9 +128,13 @@ TEST_F(SpriteAnimationSetEditModelTest, AtlasEmptyIsOmittedAndRoundTrips)
 
 TEST_F(SpriteAnimationSetEditModelTest, SaveRejectsInvalidDocument)
 {
+    test::FPathIdTestResolver resolver;
+    test::FPathIdTestScope    scope(&resolver);
     auto* vfs = VirtualFileSystem::get();
     ASSERT_NE(vfs, nullptr);
-    const auto dir = std::filesystem::temp_directory_path() / "ya-sprite-anim-edit-test";
+    // Mount roots are canonicalized; keep the host path in the same spelling
+    // so canonicalAssetPath can map it back to the mount.
+    const auto dir = std::filesystem::canonical(std::filesystem::temp_directory_path()) / "ya-sprite-anim-edit-test";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     vfs->unmount("YaAnimEdit");
@@ -145,7 +149,7 @@ TEST_F(SpriteAnimationSetEditModelTest, SaveRejectsInvalidDocument)
         .fps    = 1.0f,
         .bLoop  = true,
     });
-    constexpr const char* kKey = "YaAnimEdit:hero.yaanim.json";
+    constexpr const char* kKey = "YaAnimEdit://hero.yaanim.json";
     vfs->saveToFile(kKey, serializeSpriteAnimationSetJson(authored));
 
     SpriteAnimationSetRef           ref(kKey);
@@ -172,7 +176,9 @@ TEST_F(SpriteAnimationSetEditModelTest, SaveReplacesLoadedSlot)
     test::FPathIdTestScope    scope(&resolver);
     auto* vfs = VirtualFileSystem::get();
     ASSERT_NE(vfs, nullptr);
-    const auto dir = std::filesystem::temp_directory_path() / "ya-sprite-anim-edit-test";
+    // Mount roots are canonicalized; keep the host path in the same spelling
+    // so canonicalAssetPath can map it back to the mount.
+    const auto dir = std::filesystem::canonical(std::filesystem::temp_directory_path()) / "ya-sprite-anim-edit-test";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir / "Animations");
     vfs->unmount("YaAnimEdit");
@@ -188,7 +194,7 @@ TEST_F(SpriteAnimationSetEditModelTest, SaveReplacesLoadedSlot)
         .bLoop  = true,
     });
     const auto        file = dir / "Animations" / "hero.yaanim.json";
-    const std::string key  = "YaAnimEdit:Animations/hero.yaanim.json";
+    const std::string key  = "YaAnimEdit://Animations/hero.yaanim.json";
     vfs->saveToFile(key, serializeSpriteAnimationSetJson(authored));
 
     const std::string canonical = SpriteAnimationSetEditModel::canonicalAssetPath(file.string());

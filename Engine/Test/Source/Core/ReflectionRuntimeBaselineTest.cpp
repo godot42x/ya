@@ -197,8 +197,6 @@ void prepare()
             VirtualFileSystem::init();
         }
         FBaseline::__ensure_reflection_registered();
-        static test::FPathIdTestResolver resolver;
-        static test::FPathIdTestScope    resolverScope(&resolver);
         reflection::DeferredInitializerQueue::instance().executeAll();
         script::addMethod(type_index_v<FBaseline>, "bump", script::fn([](FBaseline& self, int extra) {
                               return self.signedInt + extra;
@@ -245,7 +243,19 @@ reflection::FPropertySlot slotOf(const char* name)
 
 } // namespace
 
-TEST(ReflectionRuntimeBaseline, IntegerAliasesOnThisCompiler)
+// The resolver only needs to live for one test body. A process-wide static
+// scope would replace the engine resolver for every later suite.
+class ReflectionRuntimeBaselineFixture : public ::testing::Test
+{
+  protected:
+    void SetUp() override { prepare(); }
+
+  private:
+    test::FPathIdTestResolver resolver_;
+    test::FPathIdTestScope    resolverScope_{&resolver_};
+};
+
+TEST_F(ReflectionRuntimeBaselineFixture, IntegerAliasesOnThisCompiler)
 {
     // Apple Clang LP64 pretty-prints typedefs as the underlying type, so
     // these hashes collapse. The if-chains that mention both spellings are
@@ -262,7 +272,7 @@ TEST(ReflectionRuntimeBaseline, IntegerAliasesOnThisCompiler)
     EXPECT_NE(type_index_v<uint16_t>, type_index_v<unsigned int>);
 }
 
-TEST(ReflectionRuntimeBaseline, JsonExactShapeAndRoundTrip)
+TEST_F(ReflectionRuntimeBaselineFixture, JsonExactShapeAndRoundTrip)
 {
     prepare();
     FBaseline&         src  = sample();
@@ -364,7 +374,7 @@ TEST(ReflectionRuntimeBaseline, JsonExactShapeAndRoundTrip)
     EXPECT_FLOAT_EQ(*revived, 0.0f);
 }
 
-TEST(ReflectionRuntimeBaseline, PointerMemberSerializesPointeeButDoesNotAllocate)
+TEST_F(ReflectionRuntimeBaselineFixture, PointerMemberSerializesPointeeButDoesNotAllocate)
 {
     prepare();
     FBaseline src;
@@ -378,7 +388,7 @@ TEST(ReflectionRuntimeBaseline, PointerMemberSerializesPointeeButDoesNotAllocate
     EXPECT_EQ(restored.raw, nullptr);
 }
 
-TEST(ReflectionRuntimeBaseline, PropertyAccessorReadsAndWritesLeafTypes)
+TEST_F(ReflectionRuntimeBaselineFixture, PropertyAccessorReadsAndWritesLeafTypes)
 {
     prepare();
     FBaseline& obj = sample();
@@ -473,7 +483,7 @@ TEST(ReflectionRuntimeBaseline, PropertyAccessorReadsAndWritesLeafTypes)
     EXPECT_EQ(orientation, obj.orientation);
 }
 
-TEST(ReflectionRuntimeBaseline, CopierCopiesScalarsVectorsAndAssetPaths)
+TEST_F(ReflectionRuntimeBaselineFixture, CopierCopiesScalarsVectorsAndAssetPaths)
 {
     prepare();
     FBaseline& src = sample();
@@ -512,7 +522,7 @@ TEST(ReflectionRuntimeBaseline, CopierCopiesScalarsVectorsAndAssetPaths)
     EXPECT_EQ(dst.raw, nullptr);
 }
 
-TEST(ReflectionRuntimeBaseline, ScriptCrossingAndSkippedMembers)
+TEST_F(ReflectionRuntimeBaselineFixture, ScriptCrossingAndSkippedMembers)
 {
     prepare();
     const script::ScriptRef ref = objectRef();
@@ -565,7 +575,7 @@ TEST(ReflectionRuntimeBaseline, ScriptCrossingAndSkippedMembers)
     EXPECT_FALSE(script::crossesToScripts(type_index_v<TextureRef>));
 }
 
-TEST(ReflectionRuntimeBaseline, LuaVisibleForms)
+TEST_F(ReflectionRuntimeBaselineFixture, LuaVisibleForms)
 {
     prepare();
     sol::state lua;
@@ -641,7 +651,7 @@ TEST(ReflectionRuntimeBaseline, LuaVisibleForms)
     lua_pop(L, 1);
 }
 
-TEST(ReflectionRuntimeBaseline, ReferenceArgumentsWriteThrough)
+TEST_F(ReflectionRuntimeBaselineFixture, ReferenceArgumentsWriteThrough)
 {
     prepare();
     FBaseline& obj = sample();
@@ -674,7 +684,7 @@ TEST(ReflectionRuntimeBaseline, ReferenceArgumentsWriteThrough)
     EXPECT_FLOAT_EQ(*scaled.tryGet<float>(), obj.scalar * 2.0f);
 }
 
-TEST(ReflectionRuntimeBaseline, EditorGraphAndMetadata)
+TEST_F(ReflectionRuntimeBaselineFixture, EditorGraphAndMetadata)
 {
     prepare();
     FBaseline& obj = sample();
@@ -758,7 +768,7 @@ TEST(ReflectionRuntimeBaseline, EditorGraphAndMetadata)
     // plus the color flag asserted above.
 }
 
-TEST(ReflectionRuntimeBaseline, ComponentJsonCustomScriptPayload)
+TEST_F(ReflectionRuntimeBaselineFixture, ComponentJsonCustomScriptPayload)
 {
     prepare();
     LuaScriptComponent component;

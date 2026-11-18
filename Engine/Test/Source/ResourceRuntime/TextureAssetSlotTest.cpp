@@ -178,6 +178,13 @@ TEST_F(TextureAssetSlotTest, MissingFileTurnsEverySharingRefFailed)
     });
 
     ASSERT_TRUE(pumpUntilUpdated(first._handle));
+    // The slot state is published before the completion callback runs; wait
+    // for the callback rather than assuming it won the race with the pump.
+    const auto notifyDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (!bNotified && std::chrono::steady_clock::now() < notifyDeadline) {
+        TaskQueue::get().processMainThreadCallbacks();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
     EXPECT_EQ(first.getResolveState(), EAssetResolveState::Failed);
     EXPECT_EQ(copy.getResolveState(), EAssetResolveState::Failed);
     EXPECT_EQ(first.get(), nullptr);

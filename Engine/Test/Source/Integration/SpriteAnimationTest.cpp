@@ -13,6 +13,8 @@
 
 #include <gtest/gtest.h>
 
+#include <nlohmann/json.hpp>
+
 #include <array>
 #include <filesystem>
 #include <fstream>
@@ -589,6 +591,38 @@ TEST(SpriteAnimationTest, ExampleScenesRoundTripKeepsDerivedSpriteFields)
     } unmount{vfs};
     AssetTypeRegistry::get().store<SpriteAnimationSet>()->clear();
 
+    test::FPathIdTestResolver resolver;
+    test::FPathIdTestScope    refScope(&resolver);
+    const auto seedAnimationRefs = [&resolver](const nlohmann::json& document) {
+        const auto visit = [&](const auto& self, const nlohmann::json& node) -> void {
+            if (!node.is_object()) {
+                if (node.is_array()) {
+                    for (const auto& child : node) {
+                        self(self, child);
+                    }
+                }
+                return;
+            }
+            const auto animation = node.find("animation");
+            if (animation != node.end() && animation->is_object()) {
+                const auto uuid = animation->find("uuid");
+                const auto hint = animation->find("hint");
+                if (uuid != animation->end() && uuid->is_string() && hint != animation->end() && hint->is_string()) {
+                    AssetId id;
+                    std::string error;
+                    if (AssetId::parse(uuid->get<std::string>(), id, error)) {
+                        resolver.idToPath[id] = canonicalizeAssetPath(hint->get<std::string>());
+                    }
+                }
+            }
+            for (const auto& [key, child] : node.items()) {
+                (void)key;
+                self(self, child);
+            }
+        };
+        visit(visit, document);
+    };
+
     const char* paths[] = {
         "ProjectContent://Scenes/Town.scene.json",
         "ProjectContent://Scenes/House.scene.json",
@@ -599,7 +633,9 @@ TEST(SpriteAnimationTest, ExampleScenesRoundTripKeepsDerivedSpriteFields)
         ASSERT_TRUE(input.is_open()) << path;
         std::ostringstream beforeStream;
         beforeStream << input.rdbuf();
-        const auto beforeFields = animatedSpriteFields(nlohmann::json::parse(beforeStream.str()));
+        const nlohmann::json sceneDocument = nlohmann::json::parse(beforeStream.str());
+        seedAnimationRefs(sceneDocument);
+        const auto beforeFields = animatedSpriteFields(sceneDocument);
         ASSERT_FALSE(beforeFields.empty()) << path;
 
         Scene           scene{"RoundTrip"};

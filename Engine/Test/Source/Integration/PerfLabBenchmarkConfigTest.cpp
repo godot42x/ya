@@ -57,7 +57,14 @@ void expectPresetContract(const std::filesystem::path& perflab, const char* name
     EXPECT_TRUE(config.cameraPath.bLoop);
     ASSERT_TRUE(config.scene.has_value()) << name;
 
-    const auto scene = perflab / *config.scene;
+    std::filesystem::path scene = *config.scene;
+    constexpr std::string_view kProjectContent = "ProjectContent://";
+    if (scene.generic_string().starts_with(kProjectContent)) {
+        scene = perflab / "Content" / scene.generic_string().substr(kProjectContent.size());
+    }
+    else {
+        scene = perflab / scene;
+    }
     EXPECT_TRUE(std::filesystem::is_regular_file(scene)) << scene.string();
 }
 

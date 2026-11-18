@@ -7,6 +7,7 @@
 #include "Core/Common/Tileset.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "Resource/AssetManager.h"
+#include "AssetRefTestResolver.h"
 
 #include <gtest/gtest.h>
 
@@ -30,12 +31,18 @@ class TilesetAssetSlotTest : public ::testing::Test
         // Drop entries any earlier suite may have left in the shared
         // AssetManager.
         AssetManager::get()->clearCache();
+        _previousResolver = getAssetRefResolver();
+        setAssetRefResolver(&_resolver);
     }
 
     void TearDown() override
     {
+        setAssetRefResolver(_previousResolver);
         AssetManager::get()->clearCache();
     }
+
+    ya::test::FPathIdTestResolver _resolver;
+    const IAssetRefResolver*      _previousResolver = nullptr;
 };
 
 TEST_F(TilesetAssetSlotTest, MissingFileFailsEverySharingRefImmediately)

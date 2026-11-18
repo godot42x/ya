@@ -98,10 +98,13 @@ TEST_F(MaterialRuntimeCacheTest, BuiltinFamiliesCarryTheirBucket)
     EXPECT_EQ(phong->getMaterialType().bucket, EMaterialBucket::Phong);
     EXPECT_EQ(unlit->getMaterialType().bucket, EMaterialBucket::Unlit);
 
-    // Keep the shared factory clean for the lifecycle test that follows.
+    // Keep the shared factory and deferred queue clean for the lifecycle test
+    // that follows; destroyMaterial retires through the queue.
     factory.destroyMaterial(pbr);
     factory.destroyMaterial(phong);
     factory.destroyMaterial(unlit);
+    DeferredDeletionQueue::get().flushAll();
+    EXPECT_EQ(factory.getMaterialCount(), 0u);
 }
 
 TEST_F(MaterialRuntimeCacheTest, LifecycleRetiresThroughDeferredQueue)

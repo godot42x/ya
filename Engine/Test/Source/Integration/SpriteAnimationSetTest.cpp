@@ -240,6 +240,8 @@ TEST_F(SpriteAnimationSetTest, FpsAndLoopDefaultWhenOmitted)
 
 TEST(SpriteAnimationSetFrameRect, MatchesSpriteAnimationComponent)
 {
+    test::FPathIdTestResolver resolver;
+    test::FPathIdTestScope    scope(&resolver);
     auto* store = AssetTypeRegistry::get().store<SpriteAnimationSet>();
     ASSERT_NE(store, nullptr);
     const int32_t grids[][2] = {{3, 4}, {1, 1}, {4, 1}, {0, 4}, {2, 0}};

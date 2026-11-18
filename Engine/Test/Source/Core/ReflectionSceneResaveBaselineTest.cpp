@@ -15,6 +15,7 @@
 #include "GUI/Widgets/UIDocument.h"
 #include "Scene/Serialization/SceneSerializer.h"
 #include "TestSource.h"
+#include "AssetRefTestResolver.h"
 
 #include <gtest/gtest.h>
 
@@ -112,18 +113,18 @@ constexpr SceneBaseline kScenes[] = {
     {"Example/2DRpgPrototype/Content/Scenes/Town.scene.json", "6319fd5e5b9a2ff5"},
     {"Example/2DRpgPrototype/Content/Scenes/TownLarge.scene.json", "6fba3b9467d63445"},
     {"Example/GreedySnake/Content/Scenes/GreedySnake.scene.json", "4d565b7df18298b3"},
-    {"Example/HelloMaterial/Content/Scenes/HelloMaterial.scene.json", "b95bf954002b5ab2"},
-    {"Example/PerfLab/Content/Scenes/Lights_50.scene.json", "5562c4d3845e6583"},
-    {"Example/PerfLab/Content/Scenes/Lights_200.scene.json", "a7c6895c5ff0c3e9"},
-    {"Example/PerfLab/Content/Scenes/Lights_500.scene.json", "d203d306505ee627"},
-    {"Example/PerfLab/Content/Scenes/Meshes_1000.scene.json", "62537d23032655ae"},
-    {"Example/PerfLab/Content/Scenes/Sponza.scene.json", "289a62116b93f22a"},
+    {"Example/HelloMaterial/Content/Scenes/HelloMaterial.scene.json", "423e25da8ec0b878"},
+    {"Example/PerfLab/Content/Scenes/Lights_50.scene.json", "7b281313c6328f3e"},
+    {"Example/PerfLab/Content/Scenes/Lights_200.scene.json", "b81d89bb05a3deb8"},
+    {"Example/PerfLab/Content/Scenes/Lights_500.scene.json", "20153d88eb489466"},
+    {"Example/PerfLab/Content/Scenes/Meshes_1000.scene.json", "689391731eb875aa"},
+    {"Example/PerfLab/Content/Scenes/Sponza.scene.json", "b217909faa40352a"},
     {"Example/PerfLab/Content/Scenes/Sprites_500.scene.json", "0bc0497ca213af12"},
 };
 
 constexpr SceneBaseline kHeavyScenes[] = {
-    {"Example/PerfLab/Content/Scenes/Meshes_5000.scene.json", "e570dde7f501b1c4"},
-    {"Example/PerfLab/Content/Scenes/Meshes_10000.scene.json", "d9be7bad3bd83dfc"},
+    {"Example/PerfLab/Content/Scenes/Meshes_5000.scene.json", "4e620bee3b50b996"},
+    {"Example/PerfLab/Content/Scenes/Meshes_10000.scene.json", "97e812fb0c1eb2fc"},
     {"Example/PerfLab/Content/Scenes/Sprites_2000.scene.json", "ded3b6db92bb0712"},
     {"Example/PerfLab/Content/Scenes/Sprites_5000.scene.json", "f8bddd20270ad37d"},
 };
@@ -206,7 +207,19 @@ constexpr const char* kTilesetAtlasHashes[] = {"f161f0394a7538fb", "b5c41be42a46
 
 } // namespace
 
-TEST(ReflectionSceneResave, TrackedScenesMatchBaseline)
+// Prefab and asset references in the tracked scenes need an identity source.
+// Keep it scoped to each test so the engine resolver is restored afterwards.
+class ReflectionSceneResaveFixture : public ::testing::Test
+{
+  protected:
+    void SetUp() override { prepareFilesystem(); }
+
+  private:
+    test::FPathIdTestResolver resolver_;
+    test::FPathIdTestScope    resolverScope_{&resolver_};
+};
+
+TEST_F(ReflectionSceneResaveFixture, TrackedScenesMatchBaseline)
 {
     prepareFilesystem();
     for (const SceneBaseline& scene : kScenes) {
@@ -219,35 +232,35 @@ TEST(ReflectionSceneResave, TrackedScenesMatchBaseline)
 // Each stress scene is its own test. First-pass resave on this machine was
 // 374–849 ms, and the second round stayed under 2 s, so they run in the
 // default suite.
-TEST(ReflectionSceneResave, PerfLabMeshes5000)
+TEST_F(ReflectionSceneResaveFixture, PerfLabMeshes5000)
 {
     prepareFilesystem();
     const std::string first = resaveScene(kHeavyScenes[0].path);
     expectIdempotentHash(kHeavyScenes[0].path, first, kHeavyScenes[0].hash);
 }
 
-TEST(ReflectionSceneResave, PerfLabMeshes10000)
+TEST_F(ReflectionSceneResaveFixture, PerfLabMeshes10000)
 {
     prepareFilesystem();
     const std::string first = resaveScene(kHeavyScenes[1].path);
     expectIdempotentHash(kHeavyScenes[1].path, first, kHeavyScenes[1].hash);
 }
 
-TEST(ReflectionSceneResave, PerfLabSprites2000)
+TEST_F(ReflectionSceneResaveFixture, PerfLabSprites2000)
 {
     prepareFilesystem();
     const std::string first = resaveScene(kHeavyScenes[2].path);
     expectIdempotentHash(kHeavyScenes[2].path, first, kHeavyScenes[2].hash);
 }
 
-TEST(ReflectionSceneResave, PerfLabSprites5000)
+TEST_F(ReflectionSceneResaveFixture, PerfLabSprites5000)
 {
     prepareFilesystem();
     const std::string first = resaveScene(kHeavyScenes[3].path);
     expectIdempotentHash(kHeavyScenes[3].path, first, kHeavyScenes[3].hash);
 }
 
-TEST(ReflectionSceneResave, SpriteAnimationSetsMatchBaseline)
+TEST_F(ReflectionSceneResaveFixture, SpriteAnimationSetsMatchBaseline)
 {
     prepareFilesystem();
     for (size_t index = 0; index < std::size(kAnimationSets); ++index) {
@@ -262,7 +275,7 @@ TEST(ReflectionSceneResave, SpriteAnimationSetsMatchBaseline)
     }
 }
 
-TEST(ReflectionSceneResave, UiDocumentsMatchBaseline)
+TEST_F(ReflectionSceneResaveFixture, UiDocumentsMatchBaseline)
 {
     prepareFilesystem();
     for (size_t index = 0; index < std::size(kUiDocuments); ++index) {
@@ -280,7 +293,7 @@ TEST(ReflectionSceneResave, UiDocumentsMatchBaseline)
     }
 }
 
-TEST(ReflectionSceneResave, TilesetAtlasReflectionMatchesBaseline)
+TEST_F(ReflectionSceneResaveFixture, TilesetAtlasReflectionMatchesBaseline)
 {
     prepareFilesystem();
     for (size_t index = 0; index < std::size(kTilesets); ++index) {

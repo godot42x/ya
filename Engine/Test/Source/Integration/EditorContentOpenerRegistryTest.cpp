@@ -117,14 +117,16 @@ TEST(EditorContentOpenerRegistryTest, BuiltinOpenersIncludeTheFourContentSuffixe
     registerBuiltinContentOpeners(registry);
 
     EXPECT_TRUE(hasExtension(registry, ".scene.json"));
+    EXPECT_TRUE(hasExtension(registry, ".prefab.json"));
     EXPECT_TRUE(hasExtension(registry, ".lua"));
     EXPECT_TRUE(hasExtension(registry, ".yaui.json"));
     EXPECT_TRUE(hasExtension(registry, ".mat"));
     EXPECT_TRUE(hasExtension(registry, ".material"));
     EXPECT_TRUE(hasExtension(registry, ".yaanim.json"));
-    EXPECT_EQ(registry.all().size(), 6u);
+    EXPECT_EQ(registry.all().size(), 7u);
 
     EXPECT_NE(registry.find("Town.scene.json"), nullptr);
+    EXPECT_NE(registry.find("Pair.prefab.json"), nullptr);
     EXPECT_NE(registry.find("Hero.LUA"), nullptr);
     EXPECT_NE(registry.find("Panel.yaui.json"), nullptr);
     EXPECT_NE(registry.find("Lit.MAT"), nullptr);
@@ -134,7 +136,7 @@ TEST(EditorContentOpenerRegistryTest, BuiltinOpenersIncludeTheFourContentSuffixe
     EXPECT_EQ(registry.find("notes.txt"), nullptr);
 
     registerBuiltinContentOpeners(registry);
-    EXPECT_EQ(registry.all().size(), 6u);
+    EXPECT_EQ(registry.all().size(), 7u);
 }
 
 TEST(EditorContentOpenerRegistryTest, YaAnimOpenerIsRegistered)
