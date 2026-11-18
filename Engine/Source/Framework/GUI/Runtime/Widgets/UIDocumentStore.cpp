@@ -105,6 +105,10 @@ bool UIDocumentStore::save(std::string_view path)
 
     const std::string text = document->toJson().dump(2);
     vfs->saveToFile(path, text);
+    if (!vfs->isFileExists(std::string(path))) {
+        YA_CORE_ERROR("UIDocumentStore::save: cannot write Game UI document '{}'", path);
+        return false;
+    }
     YA_CORE_INFO("UIDocumentStore: saved Game UI document '{}'", path);
     return true;
 }

@@ -315,8 +315,13 @@ bool VirtualFileSystem::isDirectoryExists(const std::string& filepath) const
 void VirtualFileSystem::saveToFile(std::string_view filepath, const std::string& data) const
 {
     const std::filesystem::path fp = translatePath(filepath);
-    if (std::filesystem::is_directory(fp.parent_path()) == false) {
-        std::filesystem::create_directories(fp.parent_path());
+    if (fp.empty()) {
+        YA_CORE_ERROR("VirtualFileSystem::saveToFile - unresolved path: {}", filepath);
+        return;
+    }
+    const std::filesystem::path parent = fp.parent_path();
+    if (!parent.empty() && !std::filesystem::is_directory(parent)) {
+        std::filesystem::create_directories(parent);
     }
     if (std::filesystem::exists(fp)) {
         std::filesystem::remove(fp);
