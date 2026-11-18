@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string_view>
+
 #include "Core/Base.h"
 
 #include "Core/Delegate.h"
@@ -81,7 +83,7 @@ struct YA_RHI_BACKEND_API VulkanRender : public IRender
     const std::vector<ya::DeviceFeature> _instanceValidationLayers = {
         {.name = "VK_LAYER_KHRONOS_validation", .bRequired = true}, // "VK_LAYER_KHRONOS_validation"
     };
-    const std::vector<ya::DeviceFeature> _instanceExtensions = {
+    std::vector<ya::DeviceFeature> _instanceExtensions = {
         {.name = VK_KHR_SURFACE_EXTENSION_NAME, .bRequired = true}, // "VK_KHR_surface"
 #ifdef __APPLE__
         {VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME, true},
@@ -92,7 +94,7 @@ struct YA_RHI_BACKEND_API VulkanRender : public IRender
         // {"VK_LAYER_KHRONOS_validation", false}, // Make validation layer optional
     };
     
-    const std::vector<ya::DeviceFeature> _deviceExtensions = {
+    std::vector<ya::DeviceFeature> _deviceExtensions = {
         {.name = VK_KHR_SWAPCHAIN_EXTENSION_NAME, .bRequired = true},                 // "VK_KHR_swapchain"
         {.name = VK_EXT_EXTENDED_DYNAMIC_STATE_EXTENSION_NAME, .bRequired = false},   // "VK_EXT_extended_dynamic_state" for cull mode (pre-1.3 devices)
         {.name = VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME, .bRequired = false}, // "VK_EXT_extended_dynamic_state3" for polygon mode
@@ -384,7 +386,19 @@ struct YA_RHI_BACKEND_API VulkanRender : public IRender
     {
         initStartupSurfaces(ci);
         if (!hasStartupSurfaces()) {
-            return false;
+            // Nothing will be presented to, so the presentation extensions stop
+            // being requirements: an offscreen device that cannot offer them is
+            // still a complete device.
+            for (auto& ext : _instanceExtensions) {
+                if (std::string_view(ext.name).find("surface") != std::string_view::npos) {
+                    ext.bRequired = false;
+                }
+            }
+            for (auto& ext : _deviceExtensions) {
+                if (std::string_view(ext.name).find("swapchain") != std::string_view::npos) {
+                    ext.bRequired = false;
+                }
+            }
         }
 
         createInstance();

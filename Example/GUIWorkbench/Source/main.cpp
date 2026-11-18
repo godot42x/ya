@@ -64,6 +64,18 @@ bool writeHeadlessSnapshotJson(const ya::UIFrameSnapshot& snapshot, const std::s
     return true;
 }
 
+bool writeHeadlessTreeJson(const ya::WidgetTree& tree, const std::string& path)
+{
+    std::ofstream output(path);
+    if (!output) {
+        YA_CORE_ERROR("GUIWorkbench headless: cannot write tree JSON '{}'", path);
+        return false;
+    }
+    output << ya::dumpWidgetTree(tree).dump(2) << "\n";
+    YA_CORE_INFO("GUIWorkbench headless wrote laid-out tree JSON to '{}'", path);
+    return true;
+}
+
 /// Resolve a widget-targeted scenario step against a live tree: the start
 /// point always comes from the named widget, the drag end from "to_widget"
 /// (same resolution) or from the "by" delta. Missing, invisible or covered
@@ -82,6 +94,17 @@ bool resolveScenarioStepTargets(ya::WidgetTree&             tree,
         return false;
     }
     return true;
+}
+
+/// The capture writers emit BMP; a path that promises PNG lies to every tool that
+/// trusts the extension. Normalise instead of silently mislabelling.
+std::string bmpPath(std::string path)
+{
+    const std::string suffix = ".bmp";
+    if (path.size() < suffix.size() || path.compare(path.size() - suffix.size(), suffix.size(), suffix) != 0) {
+        path += suffix;
+    }
+    return path;
 }
 
 } // namespace
@@ -115,6 +138,8 @@ int main(int argc, char** argv)
         ("headless", "Build snapshots through GUIHeadlessHost instead of creating an SDL/Vulkan window")
         ("dump-snapshot", "Dump the frame snapshot BMP to path", cxxopts::value<std::string>())
         ("dump-snapshot-json", "Dump the structural frame snapshot JSON to path", cxxopts::value<std::string>())
+        ("dump-tree", "Dump the laid-out widget tree (names, typeIds, rects, slots) to path", cxxopts::value<std::string>())
+        ("document", "Mount a .yaui document as the Document page", cxxopts::value<std::string>())
         ("dump-frame", "Frame index at which to dump the snapshot", cxxopts::value<uint32_t>())
         ("gpu-shot", "Dump a GPU frame to path", cxxopts::value<std::string>())
         ("gpu-shot-frame", "Frame index for the GPU shot", cxxopts::value<uint32_t>())
@@ -138,6 +163,10 @@ int main(int argc, char** argv)
 
     ya::FGuiBenchmarkConfig benchmarkConfig;
     bool                    bBenchmark = false;
+    /// --dump-tree: the laid-out chrome tree, which is what a viewer needs to point at
+    /// a node. The snapshot JSON next to it carries paint items, and paint items carry
+    /// no identity.
+    std::string             dumpTreePath;
 
     try {
         const auto result = options.parse(argc, argv);
@@ -151,17 +180,23 @@ int main(int argc, char** argv)
         if (result.count("dump-snapshot-json") > 0) {
             config.dumpSnapshotJsonPath = result["dump-snapshot-json"].as<std::string>();
         }
+        if (result.count("dump-tree") > 0) {
+            dumpTreePath = result["dump-tree"].as<std::string>();
+        }
+        if (result.count("document") > 0) {
+            app.documentPath = result["document"].as<std::string>();
+        }
         if (result.count("dump-frame") > 0) {
             config.dumpFrame = result["dump-frame"].as<uint32_t>();
         }
         if (result.count("gpu-shot") > 0) {
-            config.gpuShotPath = result["gpu-shot"].as<std::string>();
+            config.gpuShotPath = bmpPath(result["gpu-shot"].as<std::string>());
         }
         if (result.count("gpu-shot-frame") > 0) {
             config.gpuShotFrame = result["gpu-shot-frame"].as<uint32_t>();
         }
         if (result.count("offscreen-shot") > 0) {
-            config.offscreenShotPath = result["offscreen-shot"].as<std::string>();
+            config.offscreenShotPath = bmpPath(result["offscreen-shot"].as<std::string>());
         }
         if (result.count("offscreen-shot-frame") > 0) {
             config.offscreenShotFrame = result["offscreen-shot-frame"].as<uint32_t>();
@@ -308,6 +343,9 @@ int main(int argc, char** argv)
                     !writeHeadlessSnapshotJson(host.getLastSnapshot(), config.dumpSnapshotJsonPath)) {
                     return 1;
                 }
+                if (!dumpTreePath.empty() && !writeHeadlessTreeJson(host.getTree(), dumpTreePath)) {
+                    return 1;
+                }
                 host.shutdown();
                 if (bScenarioFailed) {
                     YA_CORE_ERROR("GUIWorkbench headless: scenario '{}' failed", config.scenarioPath);
@@ -319,6 +357,9 @@ int main(int argc, char** argv)
             const int runResult = host.run();
             if (!config.dumpSnapshotJsonPath.empty() &&
                 !writeHeadlessSnapshotJson(host.getLastSnapshot(), config.dumpSnapshotJsonPath)) {
+                return 1;
+            }
+            if (!dumpTreePath.empty() && !writeHeadlessTreeJson(host.getTree(), dumpTreePath)) {
                 return 1;
             }
             host.shutdown();

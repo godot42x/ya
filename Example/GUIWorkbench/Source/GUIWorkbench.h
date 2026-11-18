@@ -65,6 +65,9 @@ class FWorkbenchApp final : public ya::IGUIAppDelegate
     bool              bSmokeActions = false;
     bool              bOpenExtraAtStart = false;
     std::string       startPageName;
+    /// --document: a .yaui document mounted as the "Document" page, so the same
+    /// offscreen capture path can photograph an authored UI instead of the gallery.
+    std::string       documentPath;
 
     void bindHost(ya::GUIApp& app) { _guiApp = &app; }
     void openExtraWindow();

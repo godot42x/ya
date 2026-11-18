@@ -12,6 +12,10 @@
 #include "GUI/Host/GUIWindowChrome.h"
 #include "GUI/Declarative/Build.h"
 #include "GUI/Widgets/UIElement.h"
+#include "GUI/Widgets/UIDocument.h"
+
+#include <fstream>
+#include <nlohmann/json.hpp>
 #include "GUI/Widgets/WidgetTree.h"
 #include "GUI/Widgets/Controls/Button.h"
 #include "GUI/Widgets/Controls/CheckBox.h"
@@ -323,6 +327,35 @@ void FWorkbenchApp::buildUI(ya::WidgetTree& tree)
     });
     // Register the built-in Editor page before applyStartPage so
     // `--start-page=Editor` resolves. Empty builder uses the surface demo.
+    // A mounted document page: the design tool's output, rendered by the engine.
+    surface.addPage("Composition", "Document", [this](ya::WidgetTree& t, ya::UICanvasPanel& p,
+                                                      const std::function<void(const std::string&)>& status)
+    {
+        if (documentPath.empty()) {
+            status("no --document given");
+            return;
+        }
+        std::ifstream input(documentPath);
+        if (!input) {
+            status("cannot open " + documentPath);
+            return;
+        }
+        nlohmann::json json;
+        input >> json;
+        auto document = ya::UIDocument::fromJson(json);
+        if (!document) {
+            status("document rejected: " + documentPath);
+            return;
+        }
+        ya::UIElementRef root = document->instantiate();
+        if (!root) {
+            status("instantiate() failed: " + documentPath);
+            return;
+        }
+        // attach takes a UIElementRef (shared), which is what instantiate() returns.
+        (void)ya::ui::attach(t, p, root, ya::ui::canvasSlot().fill());
+        status("mounted " + documentPath);
+    });
     surface.addPage("Composition", "Editor", {});
 
     applyStartPage();

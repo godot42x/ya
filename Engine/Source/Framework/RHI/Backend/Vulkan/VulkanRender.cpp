@@ -601,7 +601,11 @@ void VulkanRender::findPhysicalDevice()
 
         if (!foundSeparate) {
             candidate.graphicsQueue = graphicsQueueFamilies[0];
-            candidate.presentQueue  = presentQueueFamilies[0];
+            // No present families exist on a device created without a window;
+            // reusing the graphics family keeps the queue plan valid and the
+            // family is never used to present.
+            candidate.presentQueue = presentQueueFamilies.empty() ? graphicsQueueFamilies[0]
+                                                                 : presentQueueFamilies[0];
         }
 
         _deviceCandidates.push_back(candidate);
@@ -1835,12 +1839,11 @@ void VulkanRender::initStartupSurfaces(const RenderCreateInfo& ci)
     }
 
     if (_startupSurfaces.empty()) {
-        // Vulkan's queue plan is derived from what must be presented to, so a
-        // device with nothing to present to is a different device, not the
-        // same one with an empty list. Rejecting it here keeps the queue code
-        // free of a "no present family" mode nobody has asked for yet.
-        YA_CORE_ERROR("VulkanRender requires at least one startup window: the queue plan is chosen from the windows the device must present to");
-        return;
+        // A device with no window is a legal shape: offline tools render into an
+        // owned image and never present. The queue plan then has no present
+        // family to derive, so the graphics family doubles as the present one and
+        // nothing is ever submitted to it as a presentation.
+        YA_CORE_INFO("VulkanRender: no startup surfaces; creating an offscreen device");
     }
 
     // Instance-level requirements are the union of every startup window's: no

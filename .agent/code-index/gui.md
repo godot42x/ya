@@ -1,0 +1,10 @@
+# GUI 与 2D 合成入口
+
+[返回总入口](README.md)。这里只列已核对的 GUI 合成与 Render2D 入口，规则与用法仍以源码为准。
+
+| 功能与职责 | 源码入口 | 回归验证 |
+| --- | --- | --- |
+| 一帧 UI 快照的共享录制：清屏、compose pass、宿主扩展内容与提交前回调（窗口与离屏共用） | [GUISnapshotRecord.h](../../Engine/Source/Framework/GUI/Runtime/Compose/0_include/GUI/Compose/GUISnapshotRecord.h) | [UIRender main](../../Engine/Programs/UIRender/Source/main.cpp)、GUIWorkbench Document 页 |
+| 一个渲染目标的 2D 管线与录制器会话：PSO 缓存、上传环与描述符生命周期 | [ScreenDraw.h](../../Engine/Source/Framework/Render/Render2D/0_include/Render2D/ScreenDraw.h) | `./ya test --target ya` |
+| 把 ScreenDrawPipelines / ScreenDrawRecorder 的初始化与销毁收进一个设备级对象 | [ScreenDrawSession.h](../../Engine/Source/Framework/Render/Render2D/0_include/Render2D/ScreenDrawSession.h) | [UIRender main](../../Engine/Programs/UIRender/Source/main.cpp) |
+| 离屏/交换链 surface 的 prepare 与 record：布局由 surface 自己持有 | [GUIRenderSurface.h](../../Engine/Source/Framework/GUI/Runtime/Compose/0_include/GUI/Compose/GUIRenderSurface.h) | GUIWorkbench offscreen-shot |

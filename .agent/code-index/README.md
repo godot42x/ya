@@ -20,9 +20,9 @@
 | 通用值、JSON、反射、资产地址 | [Core](../../Engine/Source/Framework/Core/) | [Core 功能入口](core.md) |
 | 资产文档、导入与依赖扫描 | [Resource](../../Engine/Source/Framework/Resource/) | [Resource 功能入口](resource.md) |
 | 场景、组件、序列化与运行时 | [Scene](../../Engine/Source/Framework/Scene/)、[ECS](../../Engine/Source/Framework/ECS/)、[Hierarchy](../../Engine/Source/Framework/Hierarchy/) | — |
-| 渲染资源、渲染图、2D 与 3D | [Render](../../Engine/Source/Framework/Render/) | — |
+| 渲染资源、渲染图、2D 与 3D | [Render](../../Engine/Source/Framework/Render/) | [GUI 与 2D 合成入口](gui.md) |
 | 图形接口与 Vulkan / GL 后端 | [RHI](../../Engine/Source/Framework/RHI/) | — |
-| GUI 控件、布局、绑定与宿主 | [GUI](../../Engine/Source/Framework/GUI/) | — |
+| GUI 控件、布局、绑定与宿主 | [GUI](../../Engine/Source/Framework/GUI/) | [GUI 与 2D 合成入口](gui.md) |
 | 应用内核、模块与控制接口 | [App](../../Engine/Source/Framework/App/) | — |
 | 物理、音频与脚本 | [Physics](../../Engine/Source/Framework/Physics/)、[Physics2D](../../Engine/Source/Framework/Physics2D/)、[Audio](../../Engine/Source/Framework/Audio/)、[Script](../../Engine/Source/Framework/Script/) | — |
 | 编辑器和游戏运行形态 | [Applications](../../Engine/Source/Applications/) | — |

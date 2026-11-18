@@ -1,5 +1,7 @@
 #include "GUI/Host/GUIWindowPresent.h"
 
+#include "GUI/Compose/GUISnapshotRecord.h"
+
 #include "Core/Log.h"
 #include "GUI/Compose/GUIRenderSurface.h"
 #include "GUI/Compose/Render2DComposePass.h"
@@ -108,46 +110,8 @@ void recordGuiSnapshot(FGUISurfacePresentResources&  resources,
         return;
     }
     const auto& renderSurface = presentation->renderSurface;
-    const auto& renderImage   = renderSurface->getRenderImage();
-    const Extent2D presentExtent = renderImage->getExtent();
-    renderSurface->prepare(recorder);
-
-    FontManager::get()->flushPendingGlyphs(*resources.render);
-    (void)FontManager::get()->consumeNewGlyphCapture();
-
+    const Extent2D presentExtent = renderSurface->getRenderImage()->getExtent();
     auto cmdBuf = resources.commandBuffers[static_cast<size_t>(imageIndex)];
-    cmdBuf->reset();
-    cmdBuf->begin();
-    if (bWriteFrameGpuTiming) {
-        resources.render->beginFrameGpuTiming(cmdBuf.get());
-    }
-    cmdBuf->retireResource(renderImage->getImageShared());
-    cmdBuf->retireResource(renderImage->getImageViewShared());
-    cmdBuf->transitionImageLayoutAuto(renderImage->getImage(), EImageLayout::ColorAttachmentOptimal);
-    cmdBuf->beginRendering(RenderingInfo{
-        .label                         = "GUI_Clear",
-        .bExternalTransitionManagement = true,
-        .attachments                   = RenderAttachmentSet{
-            .renderArea = Rect2D{
-                .pos    = {0.0f, 0.0f},
-                .extent = {static_cast<float>(presentExtent.width), static_cast<float>(presentExtent.height)},
-            },
-            .layerCount = 1,
-            .colors     = {
-                RenderAttachment{
-                    .image         = renderImage->getImage(),
-                    .imageView     = renderImage->getImageView(),
-                    .loadOp        = EAttachmentLoadOp::Clear,
-                    .storeOp       = EAttachmentStoreOp::Store,
-                    .clearValue    = ClearValue(0.05f, 0.06f, 0.07f, 1.0f),
-                    .initialLayout = EImageLayout::ColorAttachmentOptimal,
-                    .finalLayout   = EImageLayout::ColorAttachmentOptimal,
-                },
-            },
-            .depth = std::nullopt,
-        },
-    });
-    cmdBuf->endRendering();
     // This window's content inside the compose pass (overlays), then its
     // same-submission work before the buffer ends (readback copies). Both see
     // the same recording facts; neither is part of the sequence itself.
@@ -157,25 +121,23 @@ void recordGuiSnapshot(FGUISurfacePresentResources&  resources,
         .swapchain        = *swapchain,
         .presentExtent    = presentExtent,
     };
-    renderSurface->record(
-        cmdBuf.get(),
-        &snapshot,
-        FRender2DComposePassDesc{
-            .kind          = ERender2DComposePassKind::RuntimeUIComposite,
-            .logicalExtent = logicalExtent,
-        },
+    ICommandBuffer* recorded = recordGuiSnapshotToSurface(
+        *resources.render,
+        *renderSurface,
+        *cmdBuf,
+        snapshot,
+        logicalExtent,
         recorder,
-        composeExtra
-            ? [&extensionContext, &composeExtra](ScreenDrawList& list) { composeExtra(extensionContext, list); }
-            : std::function<void(ScreenDrawList&)>{});
-    if (preSubmit) {
-        preSubmit(extensionContext);
-    }
-    if (bWriteFrameGpuTiming) {
-        resources.render->endFrameGpuTiming(cmdBuf.get());
-    }
-    cmdBuf->end();
-    (void)submission.add(presentFrame, {cmdBuf->getHandle()});
+        glm::vec4(0.05f, 0.06f, 0.07f, 1.0f),
+        composeExtra ? std::function<void(ScreenDrawList&)>(
+                           [&extensionContext, &composeExtra](ScreenDrawList& list)
+                           { composeExtra(extensionContext, list); })
+                     : std::function<void(ScreenDrawList&)>{},
+        preSubmit ? std::function<void()>([&extensionContext, &preSubmit]() { preSubmit(extensionContext); })
+                  : std::function<void()>{},
+        bWriteFrameGpuTiming);
+    (void)submission.add(presentFrame, recorded ? std::vector<void*>{recorded->getHandle()} : std::vector<void*>{});
+    (void)cmdBuf;
 }
 
 } // namespace ya
