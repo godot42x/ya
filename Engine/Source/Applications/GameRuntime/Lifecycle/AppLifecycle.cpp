@@ -765,7 +765,15 @@ bool App::loadSceneInternal(const std::string& path)
     }
 
     if (app._sceneManager) {
-        return app._sceneManager->loadScene(resolveProjectScenePath(app, path));
+        const bool bLoaded = app._sceneManager->loadScene(resolveProjectScenePath(app, path));
+        if (bLoaded) {
+            // The replaced scene dropped its refs on unload, so reference-count
+            // release can drop derived slots nobody else holds before the next
+            // scene decodes its own. This is the explicit release point (no
+            // background GC pass).
+            AssetManager::get()->collectUnused();
+        }
+        return bLoaded;
     }
     return false;
 }

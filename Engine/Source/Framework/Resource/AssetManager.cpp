@@ -215,7 +215,9 @@ void AssetManager::unload(const std::string& assetPath)
     const uint64_t frame    = getCurrentFrameIdx();
     const bool     bTexture = textureManager().unload(assetPath, frame);
     const bool     bDocument = AssetTypeRegistry::get().unloadPath(normalizeAssetPath(assetPath));
-    if (!bTexture && !bDocument) {
+    const AssetMeta& meta     = getOrLoadMeta(assetPath);
+    const bool       bDerived = !meta.uuid.isNil() && _derivedManager->forgetOwner(meta.uuid) > 0;
+    if (!bTexture && !bDocument && !bDerived) {
         YA_CORE_WARN("unload: asset '{}' is not cached", assetPath);
     }
 }
@@ -251,6 +253,11 @@ void AssetManager::onMetaFileChanged(const std::string& metaPath)
 
     textureManager().reload(assetPath);
     AssetTypeRegistry::get().invalidatePath(normalizeAssetPath(assetPath));
+    // Import settings changed: the owner's Derived generation is about to be
+    // republished, so mark its cached generation stale for the next acquire.
+    if (!newMeta.uuid.isNil()) {
+        _derivedManager->refreshOwner(newMeta.uuid);
+    }
 }
 
 void AssetManager::onAssetFileChanged(const std::string& assetPath)
@@ -262,6 +269,11 @@ void AssetManager::onAssetFileChanged(const std::string& assetPath)
     const AssetMeta& meta = getOrLoadMeta(assetPath);
     textureManager().reload(assetPath);
     AssetTypeRegistry::get().invalidatePath(normalizeAssetPath(assetPath));
+    // Source content changed: mark the owner's generation stale so the next
+    // acquire reads the newly imported Derived generation.
+    if (!meta.uuid.isNil()) {
+        _derivedManager->refreshOwner(meta.uuid);
+    }
 }
 
 std::shared_ptr<Texture> AssetManager::getTextureByPath(const std::string& filepath) const
@@ -295,6 +307,10 @@ void AssetManager::invalidate(const std::string& filepath)
     _metaCache.erase(normalizedFilepath);
     textureManager().reload(normalizedFilepath);
     AssetTypeRegistry::get().invalidatePath(normalizedFilepath);
+    const AssetMeta& meta = getOrLoadMeta(normalizedFilepath);
+    if (!meta.uuid.isNil()) {
+        _derivedManager->refreshOwner(meta.uuid);
+    }
 }
 
 void AssetManager::clearTextures()

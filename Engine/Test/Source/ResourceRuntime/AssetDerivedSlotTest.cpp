@@ -1,19 +1,24 @@
 #include "Resource/AssetManager.h"
 #include "Resource/Core/Meta/AssetDecoder.h"
 #include "Resource/Core/Meta/AssetRegistry.h"
+#include "Resource/Manager/AssetDerivedManager.h"
 
 #include <gtest/gtest.h>
 
 #include <atomic>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
 
 using ya::AssetDecoderRegistry;
+using ya::AssetDerivedManager;
 using ya::AssetId;
 using ya::AssetManager;
 using ya::AssetRecord;
 using ya::AssetSlot;
 using ya::AssetSlotHandle;
+using ya::DerivedCache;
 using ya::FAssetDecodeRequest;
 using ya::type_index_v;
 
@@ -59,6 +64,25 @@ AssetSlotHandle acquire(const AssetRecord& record, ya::type_index_t refType)
         AssetManager::get()->acquireDerivedAssetSlot(record, refType, "Content/DerivedTest", false, error);
     EXPECT_NE(slot, nullptr) << error;
     return slot;
+}
+
+std::string validBuildKey(char seed)
+{
+    std::string key = "sha256:";
+    for (int i = 0; i < 64; ++i) {
+        const unsigned char ch = static_cast<unsigned char>(seed + i * 17);
+        key.push_back("0123456789abcdef"[ch & 0x0f]);
+    }
+    return key;
+}
+
+void writeCurrent(const std::filesystem::path& root, const AssetId& owner, const std::string& buildKey)
+{
+    const std::filesystem::path dir = root / owner.toString();
+    std::filesystem::create_directories(dir);
+    std::ofstream out(dir / "current.json", std::ios::binary);
+    out << "{\"buildKey\":\"" << buildKey << "\",\"generation\":\"" << DerivedCache::generationFor(buildKey)
+        << "\"}";
 }
 
 } // namespace
@@ -151,4 +175,48 @@ TEST(AssetDerivedSlotTest, StatsCountCachedIdentities)
     (void)acquire(record, type_index_v<int>);
 
     EXPECT_EQ(AssetManager::get()->getStats().derivedSlotCount, 1u);
+}
+
+TEST(AssetDerivedSlotTest, OwnerGenerationVersionsIdentityAndRefreshMarksDirty)
+{
+    FDerivedFixture fixture;
+    const std::filesystem::path root =
+        std::filesystem::temp_directory_path() / ("ya-derived-gen-" + AssetId::generate().toString());
+    std::filesystem::create_directories(root);
+
+    const AssetId owner = AssetId::generate();
+    writeCurrent(root, owner, validBuildKey('a'));
+
+    AssetDerivedManager manager(root);
+    AssetRecord         record = makeRecord(fixture.type);
+    record.ownerUuid           = owner;
+
+    std::string     error;
+    AssetSlotHandle first =
+        manager.acquire(record, type_index_v<int>, "Content/DerivedTest", false, error);
+    AssetSlotHandle second =
+        manager.acquire(record, type_index_v<int>, "Content/DerivedTest", false, error);
+    ASSERT_NE(first, nullptr) << error;
+    EXPECT_EQ(first, second);
+    EXPECT_EQ(fixture.decodes->load(), 1);
+
+    // A re-import publishes a new generation; the dirty mark makes the next
+    // acquire land on a new identity without touching the slot old refs hold.
+    writeCurrent(root, owner, validBuildKey('b'));
+    manager.refreshOwner(owner);
+
+    AssetSlotHandle third = manager.acquire(record, type_index_v<int>, "Content/DerivedTest", false, error);
+    ASSERT_NE(third, nullptr) << error;
+    EXPECT_NE(third, first);
+    EXPECT_EQ(manager.acquire(record, type_index_v<int>, "Content/DerivedTest", false, error), third);
+    EXPECT_EQ(fixture.decodes->load(), 2);
+
+    // The old generation releases once its refs are gone; the new one stays.
+    first.reset();
+    second.reset();
+    EXPECT_GE(manager.collectUnused(), 1u);
+    third.reset();
+    EXPECT_GE(manager.collectUnused(), 1u);
+
+    std::filesystem::remove_all(root);
 }
