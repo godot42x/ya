@@ -164,9 +164,7 @@ AssetHandle<Texture> AssetTextureManager::loadTexture(const AssetManager::Textur
     const std::string sourcePath = request.sourcePath.empty()
                                        ? path
                                        : AssetManager::normalizeAssetPath(request.sourcePath);
-    const auto        colorSpace = request.textureSemantic.has_value()
-                                       ? AssetManager::inferTextureColorSpace(*request.textureSemantic)
-                                       : request.colorSpace;
+    const auto        colorSpace = request.colorSpace;
     const std::string key        = requestKey(path, colorSpace, request.assetId, request.effectiveSettingsHash);
 
     AssetHandle<Texture>     handle;
@@ -262,8 +260,7 @@ void AssetTextureManager::loadTextureBatch(const AssetManager::TextureBatchLoadR
                     }
                 }
             },
-            .colorSpace      = colorSpace,
-            .textureSemantic = {},
+            .colorSpace = colorSpace,
         });
     }
 }

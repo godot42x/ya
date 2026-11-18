@@ -1320,7 +1320,6 @@ void EnvironmentLightingProcessor::resolvePendingSkybox(SceneWork& work)
                             enqueueSkybox(registryPtr, entity);
                         },
                         .colorSpace      = AssetManager::ETextureColorSpace::SRGB,
-                        .textureSemantic = std::nullopt,
                     });
             }
             transition.to(ESkyboxResolveState::ResolvingSource,
@@ -1394,7 +1393,6 @@ void EnvironmentLightingProcessor::resolvePendingSkybox(SceneWork& work)
                             enqueueSkybox(registryPtr, entity);
                         },
                             .colorSpace      = AssetManager::ETextureColorSpace::SRGB,
-                            .textureSemantic = std::nullopt,
                         });
                 }
                 const AssetHandle<Texture> source = pendingState.pendingCylindricalSource;
@@ -2238,7 +2236,6 @@ void handleEnvironmentSourceDirty(EnvironmentLightingProcessor&       system,
                 system.enqueueEnvironment(registry, entity);
             },
             .colorSpace      = AssetManager::ETextureColorSpace::Linear,
-            .textureSemantic = std::nullopt,
         });
         transition.to(EEnvironmentLightingSourceResolveState::ResolvingSource, "source load requested");
         return;
@@ -2308,7 +2305,6 @@ void handleEnvironmentSourceResolving(EnvironmentLightingProcessor&           sy
                     system.enqueueEnvironment(registry, entity);
                 },
                 .colorSpace      = AssetManager::ETextureColorSpace::Linear,
-                .textureSemantic = std::nullopt,
             });
         }
         const AssetHandle<Texture> source = state.pendingCylindricalSource;

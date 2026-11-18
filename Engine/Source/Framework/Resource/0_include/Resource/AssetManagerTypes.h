@@ -183,7 +183,6 @@ struct AssetTextureLoadRequest
     std::string               name;
     AssetTextureReadyCallback onReady;
     AssetTextureColorSpace    colorSpace = AssetTextureColorSpace::SRGB;
-    std::optional<FName>      textureSemantic;
     // Identity-based loads carry the asset UUID plus the effective import
     // settings digest; both participate in the GPU texture request key so two
     // settings/color-space variants never share one decoded slot.

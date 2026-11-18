@@ -1,32 +1,11 @@
 #include "Resource/Texture/AssetTextureInternal.h"
 
 #include "Core/Log.h"
-#include "Resource/Core/Model/MaterialData.h"
 #include "stb/stb_image.h"
 
 namespace ya
 {
 using namespace asset_manager_texture_detail;
-
-AssetManager::ETextureColorSpace AssetManager::inferTextureColorSpace(const FName& textureSemantic)
-{
-    if (textureSemantic == MatTexture::Diffuse ||
-        textureSemantic == MatTexture::Albedo ||
-        textureSemantic == MatTexture::Specular ||
-        textureSemantic == MatTexture::Emissive) {
-        return ETextureColorSpace::SRGB;
-    }
-
-    if (textureSemantic == MatTexture::Normal ||
-        textureSemantic == MatTexture::Metallic ||
-        textureSemantic == MatTexture::Roughness ||
-        textureSemantic == MatTexture::MetallicRoughness ||
-        textureSemantic == MatTexture::AO) {
-        return ETextureColorSpace::Linear;
-    }
-
-    return ETextureColorSpace::SRGB;
-}
 
 const AssetManager::TextureFormatTraits* AssetManager::getFormatTraits(EFormat::T format)
 {

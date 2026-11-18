@@ -47,7 +47,7 @@
 
 ## 补充高优先级（2026-11-18 审查）
 
-- **颜色空间已由资产导入设置派生（2026-11-18，部分完成）**：`acquireTextureAsset` / `decodeTexture` 现在从 `AssetMeta.settings` 取 colorSpace，材质路径不再硬编码 SRGB；缓存键仍用原始 `settingsHash`，有效设置哈希（含导入器默认值）尚未并入。`TextureLoadRequest.textureSemantic` 的语义推断路径仍保留但当前无调用方，后续可删除。
+- **颜色空间已由资产导入设置派生（2026-11-18，部分完成）**：`acquireTextureAsset` / `decodeTexture` 现在从 `AssetMeta.settings` 取 colorSpace，材质路径不再硬编码 SRGB；缓存键仍用原始 `settingsHash`，有效设置哈希（含导入器默认值）尚未并入。`TextureLoadRequest.textureSemantic` 与 `inferTextureColorSpace` 已删除，纹理颜色只来自资产设置。
 - **导入设置编辑入口已有 CLI（2026-11-18）**：`ya asset settings` 支持读取、`--set` 合并写侧车、报告 dirty、`--apply` 重导入；写前经导入器反射类型校验。仍缺 Inspector 编辑、external override 写路径、非法枚举值（如 colorSpace 拼错）拒绝与显式 dirty 状态。
 - **M6a 的范围仍会留下 family 字符串**：`ModelImportSettings::materialFamily = "pbr"`、`AssimpMaterialWriter`、编辑器预设/地形、`RenderCompanionSpecs`、`AppAutomationControlService` 仍各写 `"pbr"/"phong"/"unlit"`。只删 `MaterialFamilies.cpp` 与 `MaterialRegistration.cpp` 两套列表不够；M6a 验收必须覆盖导入默认值、编辑器默认材质和 companion 构造。
 - **M6a 与 Phong 声明顺序已裁决**：M3 已写明 Phong/Unlit 的 UBO 是两份手写结构且 `GBufferPass_Phong`/`PhongLit` 顺序不同。按 2026-11-18 决定，M6a 先一次替换三族声明，再生成参数与注册表；不保留 PBR-only 中间态。

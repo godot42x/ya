@@ -120,7 +120,6 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
                                              ETextureColorSpace colorSpace = ETextureColorSpace::SRGB);
 
 
-    static ETextureColorSpace     inferTextureColorSpace(const FName& textureSemantic);
     static TextureSourceInfo      inspectTextureSource(const std::string& filepath);
     ResolvedTextureImportSettings resolveTextureImportSettings(const std::string& filepath,
                                                                ETextureColorSpace codeHint);
