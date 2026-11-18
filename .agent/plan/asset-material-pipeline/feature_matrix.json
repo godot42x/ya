@@ -1,6 +1,6 @@
 {
   "line": "asset-material-pipeline",
-  "updated": "2026-11-17",
+  "updated": "2026-11-18",
   "stages": [
     {
       "id": "P1",
@@ -55,7 +55,7 @@
     {
       "id": "P7",
       "capability": "迁移模型场景并删除旧链",
-      "status": "planned"
+      "status": "verified"
     },
     {
       "id": "P8",

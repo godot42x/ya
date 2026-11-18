@@ -227,7 +227,7 @@ manifest 的结构：
 
 ### 6.4 运行时加载
 
-AssetHandle 按 UUID 请求，查注册表记录，再按 format 交给解码器，从 Derived 或包里读产物。开发态 Derived 缺失或过期时报错并提示运行 ya asset import，运行时进程不调用导入器。纹理的 GPU 资源键为（纹理 UUID、有效导入设置、材质槽要求的颜色空间）。
+AssetHandle 按 UUID 请求，查注册表记录，再按 format 交给解码器，从 Derived 或包里读产物。开发态 Derived 缺失或过期时报错并提示运行 ya asset import，运行时进程不调用导入器。纹理的 GPU 资源键为（纹理 UUID、有效导入设置）；颜色空间属于有效导入设置，材质槽只挂资产引用，不参与选择。
 
 ### 6.5 打包
 
