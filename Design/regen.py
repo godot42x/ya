@@ -14,7 +14,7 @@ wants a raster has to render it from the SVG it is derived from.
 
 Generators (each still runnable alone, for debugging a single output):
     Design/gen_editor_mock.py    -> Design/mock/*.svg|png + layout.json
-    Design/gen_editor_theme.py   -> GameEditor/.../EditorThemeTokens.inc
+    Design/gen_editor_theme.py   -> GUI/Tooling/.../EditorThemeTokens.inc
     Design/gen_review_sheet.py   -> Design/mock/review-*.png   (review figures, not a build input)
 
 Usage:
