@@ -1,0 +1,2 @@
+# Build output (root-anchored: system/pages/ is SOURCE and must stay tracked).
+/pages/

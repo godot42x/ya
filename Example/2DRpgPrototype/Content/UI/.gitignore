@@ -1,0 +1,4 @@
+# Output of adapters/ya-yaui in the design pilot: rebuilt from Script/ui-design in one
+# command, so it is not history. Once a generated document becomes the shipped one,
+# it moves out of this pattern and is committed under its real name.
+*.generated.yaui.json

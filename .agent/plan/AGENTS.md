@@ -62,6 +62,7 @@ completion_and_make_the_final_plan(this_plan);
 
 | 目录 | 主题 |
 | --- | --- |
+| `ui-authoring-workflow/` | 设计稿 → `.yaui` → 离线出图的工具链与组件词汇（编辑器整体重构前置）。本次只移植工具、离屏渲染与 UIRender；主题 token 未移植，见目录内 README.md |
 | `asset-material-pipeline/` | 资产与材质闭环：从 main 干净基线重建 128 位 UUID 身份、侧车、UUID 引用、Derived 导入、材质文档、预制体与实例、glTF、按 UUID 闭包打包；规则见 contracts.md，顺序见 plan.md |
 | script-architecture/ | 脚本架构整理：测试写区隔离、初始化/控制/构建公共能力与按所有者归类；实施分支 refactor/script-architecture，验收与并行归属见 plan.md / progress.md |
 | `showcase-roadmap/` | 项目级伞形计划（2026-10-07）：渲染半成品与缺口收口、测量与压测（显存与进程内存分列）、2D / 3D 两个可玩 demo、音频、GUI 活跃线排序、架构文档与吸收；只定优先级（P0–P2）与依赖，细节在各子计划 / 已有线。2026-10-11 方向审查后不直接改代码；纯 GUI app 线已迁 `gui-app/` |

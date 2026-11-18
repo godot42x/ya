@@ -1,0 +1,8 @@
+# Generated pixels are not history: they are large, opaque to diff, and rebuilt from
+# the sources in this directory. Only a deliberate gold image (a visual-regression
+# baseline that a gate compares against) may be committed, and it belongs next to the
+# gate that reads it, not here.
+mock/*.png
+mock/*.html
+board/*.png
+board/*.html

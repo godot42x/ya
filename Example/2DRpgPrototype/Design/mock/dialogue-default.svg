@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#efe7d8"/><stop offset="1" stop-color="#f3ebdc"/>
+  </linearGradient>
+  <pattern id="grid" width="64" height="32" patternUnits="userSpaceOnUse">
+    <path d="M0 0 L32 16 L64 0" fill="none" stroke="#c3b193" stroke-opacity="0.22"/>
+  </pattern>
+</defs>
+<rect width="1280" height="720" fill="url(#bg)"/>
+<rect width="1280" height="720" fill="url(#grid)"/>
+<title>dialogue-default</title>
+<rect x="64" y="504" width="1152" height="168" rx="6" fill="#fbf6ec" fill-opacity="0.96" stroke="#c3b193" stroke-width="2"/><rect x="66" y="506" width="1148" height="164" rx="5" fill="none" stroke="#9a6b2f" stroke-opacity="0.18" stroke-width="1"/>
+<rect x="84" y="524" width="3" height="128" rx="1.5" fill="#9a6b2f"/>
+<rect x="92" y="524" width="104" height="104" rx="4" fill="#f3ebdc" stroke="#c3b193" stroke-width="1"/><circle cx="144.0" cy="563.52" r="16.64" fill="#8b7f68" fill-opacity="0.55"/><path d="M116.96000000000001 613.44 q27.04 -35.36 54.08 0 v14.560000000000002 h-54.08 z" fill="#8b7f68" fill-opacity="0.45"/><text x="144.0" y="644" text-anchor="middle" font-size="13" fill="#8b7f68" font-family="Georgia, serif">portrait</text>
+<rect x="212" y="524" width="220" height="34" rx="3" fill="#f3ebdc" stroke="#c3b193" stroke-width="1"/><text x="226" y="547" font-size="20" font-family="Georgia, serif" letter-spacing="0.5" fill="#9a6b2f">Warden</text>
+<text x="212" y="586" font-size="18" fill="#2f2719" font-family="Georgia, serif">The eastern gate will not hold past dusk.</text>
+<text x="212" y="615" font-size="18" fill="#2f2719" font-family="Georgia, serif">Say what you will, and say it quickly.</text>
+<text x="1196" y="660" text-anchor="end" font-size="13" fill="#8b7f68" font-family="Georgia, serif">Space · continue</text>
+</svg>
