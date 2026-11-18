@@ -18,3 +18,5 @@
 
 文档中出现的 `Script/ui/`、`components.json` 是方向稿的设想；实际落点是 `Script/ui-design`，
 组件表尚未冻结。
+
+当前基线、批次与验收见 [current.md](current.md)。

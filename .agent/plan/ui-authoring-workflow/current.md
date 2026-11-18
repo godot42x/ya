@@ -1,0 +1,33 @@
+# ui-authoring-workflow 当前状态
+
+## 目标
+
+以 `main` 为代码基线，分批找回 oldmain 的编辑器 UI 存量实现，再按设计稿逐屏重构 editor。
+不整体合并 oldmain，不改基础架构。
+
+## 基线
+
+- 代码：`main`（`ac653763d`）
+- 分支：`feat/ui-substrate`（worktree `ya-wt-assets`）
+- 参考：`agent/uaw2` 的 UI/设计实现；oldmain 是功能来源，不是合并目标
+
+## 批次（每批 0–10 commit，单批可验收）
+
+| 批次 | 内容 | 状态 |
+| --- | --- | --- |
+| B0 | `.yaui` 槽位容错解析（canvas/box/content）+ 原示例恢复 + 单测 | 完成（247ba113e；1958 PASSED，editor 1 帧 exit 0，0 校验错误），待 review |
+| B1 | WidgetTree/UILayout 基座：attachToLayer、inputScope、deferredDestroy、child 回调；Wrap/Split 按需 | 待开始 |
+| B2 | 控件与 theme/tooling：Dock/WrapPanel/Panel、EditorThemeTokens、必要 Binding | 待开始 |
+| B3+ | 按屏找回 GameEditor UI 实现 → 按设计稿重构 → dump-tree 并排比对 | 待开始 |
+
+当前：B0 已提交待 review；review 通过后进入 B1（先出文件/API 差异矩阵，再按能力分批）。
+
+## 非 UI 找回（独立 track）
+
+oldmain 的打包/渲染/wasm/gl/阴影等存量功能先做清单与差异矩阵，按产品优先级用独立分支推进，
+不进入 editor 批次。
+
+## 验收
+
+每批：相关单测 + GUIWorkbench 场景 + `./ya run-editor HelloMaterial -- --exit-after-frame=1/30`
+退出 0（GPU 改动）；完整批次跑 `./ya test --target ya`。
