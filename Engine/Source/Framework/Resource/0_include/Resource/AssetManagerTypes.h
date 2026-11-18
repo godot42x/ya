@@ -182,10 +182,13 @@ struct AssetTextureLoadRequest
     std::string               sourcePath;
     std::string               name;
     AssetTextureReadyCallback onReady;
+    // Decode/format hint for path-based loads. Asset loads derive it from the
+    // asset metadata; colorSpace is part of effectiveSettingsHash and is not a
+    // separate identity key.
     AssetTextureColorSpace    colorSpace = AssetTextureColorSpace::SRGB;
     // Identity-based loads carry the asset UUID plus the effective import
-    // settings digest; both participate in the GPU texture request key so two
-    // settings/color-space variants never share one decoded slot.
+    // settings digest. That pair is the whole GPU texture key; colorSpace is
+    // already inside the digest.
     AssetId                   assetId{};
     std::string               effectiveSettingsHash;
 };

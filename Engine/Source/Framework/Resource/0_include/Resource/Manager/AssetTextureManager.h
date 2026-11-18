@@ -41,7 +41,7 @@ class AssetTextureManager
     std::unordered_map<std::string, TextureEntry> _entries;
     // Source spelling -> UUID/settings request keys. Path-based management
     // (reload/unload/getTextureByPath) must not reconstruct a UUID key from a
-    // path: one source can own several settings/color-space variants.
+    // path: one source can own several effective-settings variants.
     std::unordered_map<std::string, std::vector<std::string>> _sourcePathToKeys;
     std::unordered_map<FName, std::string>                    _textureName2Key;
     // Handed out when no render backend exists; never cached or filled.
@@ -71,10 +71,9 @@ class AssetTextureManager
                                              const std::string&               filepath,
                                              AssetManager::ETextureColorSpace colorSpace);
 
-    /// Cache lookup by asset identity. Used by the runtime slot source before
-    /// the generic decoder is allowed to inspect the Derived manifest.
-    AssetHandle<Texture> findByIdentity(const AssetId& assetId, const std::string& effectiveSettingsHash,
-                                        AssetManager::ETextureColorSpace colorSpace) const;
+    /// Cache lookup by asset identity. The effective settings digest already
+    /// contains color space and importer defaults; it is the only variant key.
+    AssetHandle<Texture> findByIdentity(const AssetId& assetId, const std::string& effectiveSettingsHash) const;
 
     std::shared_ptr<Texture> getTextureByPath(const std::string& filepath) const;
     std::shared_ptr<Texture> getTextureByName(const std::string& name) const;
@@ -92,8 +91,7 @@ class AssetTextureManager
 
   private:
     static std::string requestKey(const std::string& normalizedPath, AssetManager::ETextureColorSpace colorSpace);
-    static std::string requestKey(const std::string& normalizedPath, AssetManager::ETextureColorSpace colorSpace,
-                                  const AssetId& assetId, const std::string& effectiveSettingsHash);
+    static std::string identityKey(const AssetId& assetId, const std::string& effectiveSettingsHash);
 
     // Submit an async decode for an existing entry; the completion fills its slot.
     void submitTextureLoad(const std::string& key, const std::string& filepath, AssetManager::ETextureColorSpace colorSpace);

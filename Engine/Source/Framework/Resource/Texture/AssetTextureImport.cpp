@@ -1,6 +1,8 @@
 #include "Resource/Texture/AssetTextureInternal.h"
 
 #include "Core/Log.h"
+#include "Resource/Core/Meta/AssetImport.h"
+#include "Resource/Core/Meta/AssetImportSettings.h"
 #include "stb/stb_image.h"
 
 namespace ya
@@ -20,6 +22,23 @@ const AssetManager::TextureFormatTraits* AssetManager::getFormatTraits(EFormat::
 
     const auto it = kTraits.find(format);
     return (it != kTraits.end()) ? &it->second : nullptr;
+}
+
+std::string AssetManager::effectiveTextureSettingsHash(const AssetMeta& meta)
+{
+    // Normalize through the reflected settings type so defaults are part of the
+    // identity, then canonicalize colorSpace to its effective enum name. This is
+    // the one digest texture cache keys use; no caller adds colorSpace again.
+    nlohmann::json normalized = meta.settings;
+    std::string    error;
+    if (!normalizeImportSettings(type_index_v<FTextureImportSettings>, normalized, error) ||
+        !normalized.is_object()) {
+        normalized = meta.settings.is_object() ? meta.settings : nlohmann::json::object();
+    }
+    normalized["colorSpace"] = textureColorSpaceName(textureColorSpaceFromMeta(meta));
+    const std::string canonical =
+        normalized.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+    return std::to_string(std::hash<std::string>{}(canonical));
 }
 
 AssetManager::TextureSourceInfo AssetManager::inspectTextureSource(const std::string& filepath)
@@ -203,19 +222,19 @@ AssetManager::ResolvedTextureImportSettings AssetManager::resolveTextureImportSe
         }
     }
 
-    const std::string preferredUploadFormat = toLowerCopy(meta.settings.value("preferredUploadFormat", std::string{"auto"}));
-    if (!preferredUploadFormat.empty() && preferredUploadFormat != "auto") {
-        const auto overrideFormat = parseTextureFormatOverride(preferredUploadFormat);
+    const std::string preferredFormat = toLowerCopy(meta.settings.value("preferredFormat", std::string{"auto"}));
+    if (!preferredFormat.empty() && preferredFormat != "auto") {
+        const auto overrideFormat = parseTextureFormatOverride(preferredFormat);
         if (!overrideFormat.has_value()) {
-            YA_CORE_ERROR("resolveTextureImportSettings: Unsupported preferredUploadFormat '{}' for '{}'",
-                          preferredUploadFormat,
+            YA_CORE_ERROR("resolveTextureImportSettings: Unsupported preferredFormat '{}' for '{}'",
+                          preferredFormat,
                           filepath);
         }
         else {
             const auto* traits = getFormatTraits(*overrideFormat);
             if (!traits) {
                 YA_CORE_ERROR("resolveTextureImportSettings: No traits for format override '{}' in '{}'",
-                              preferredUploadFormat,
+                              preferredFormat,
                               filepath);
             }
             else {

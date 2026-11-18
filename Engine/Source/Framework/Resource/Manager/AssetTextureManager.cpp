@@ -37,15 +37,9 @@ std::string AssetTextureManager::requestKey(const std::string& normalizedPath, A
     return normalizedPath + "|" + AssetManager::textureColorSpaceName(colorSpace);
 }
 
-std::string AssetTextureManager::requestKey(const std::string& normalizedPath,
-                                            AssetManager::ETextureColorSpace colorSpace,
-                                            const AssetId& assetId, const std::string& effectiveSettingsHash)
+std::string AssetTextureManager::identityKey(const AssetId& assetId, const std::string& effectiveSettingsHash)
 {
-    if (assetId.isNil()) {
-        return requestKey(normalizedPath, colorSpace);
-    }
-    return "uuid:" + assetId.toString() + "|" + effectiveSettingsHash + "|" +
-           AssetManager::textureColorSpaceName(colorSpace);
+    return "uuid:" + assetId.toString() + "|" + effectiveSettingsHash;
 }
 
 void AssetTextureManager::clear()
@@ -88,10 +82,8 @@ AssetHandle<Texture> AssetManager::loadTexture(const TextureLoadRequest& request
 AssetSlotHandle AssetManager::acquireTextureAsset(const AssetRecord& record, const std::string& sourcePath,
                                                  bool bPackaged, std::string& error)
 {
-    const std::string        settingsHash = std::to_string(record.meta.settingsHash());
-    const ETextureColorSpace colorSpace   = textureColorSpaceFromMeta(record.meta);
-    if (AssetHandle<Texture> cached =
-            textureManager().findByIdentity(record.uuid, settingsHash, colorSpace)) {
+    const std::string settingsHash = AssetManager::effectiveTextureSettingsHash(record.meta);
+    if (AssetHandle<Texture> cached = textureManager().findByIdentity(record.uuid, settingsHash)) {
         return cached;
     }
     return AssetDecoderRegistry::get().decode(record, sourcePath, bPackaged, error);
@@ -133,7 +125,7 @@ AssetHandle<Texture> AssetTextureManager::loadTexture(const AssetManager::Textur
         // A missing Derived texture must be visible, not silently white. The
         // identity-only request key keeps every missing asset's checkerboard
         // distinct from a real texture and from other assets.
-        const std::string key = requestKey({}, request.colorSpace, request.assetId, request.effectiveSettingsHash);
+        const std::string key = identityKey(request.assetId, request.effectiveSettingsHash);
         const std::shared_ptr<Texture> texture = TextureLibrary::get().getCheckerboardTexture();
         std::lock_guard lock(_mutex);
         auto [it, inserted] = _entries.try_emplace(key);
@@ -165,7 +157,9 @@ AssetHandle<Texture> AssetTextureManager::loadTexture(const AssetManager::Textur
                                        ? path
                                        : AssetManager::normalizeAssetPath(request.sourcePath);
     const auto        colorSpace = request.colorSpace;
-    const std::string key        = requestKey(path, colorSpace, request.assetId, request.effectiveSettingsHash);
+    const std::string key        = request.assetId.isNil()
+                                       ? requestKey(path, colorSpace)
+                                       : identityKey(request.assetId, request.effectiveSettingsHash);
 
     AssetHandle<Texture>     handle;
     std::shared_ptr<Texture> settledTexture;
@@ -575,13 +569,12 @@ void AssetTextureManager::dispatchSlotUpdate(SlotUpdate dispatch, const std::sha
 }
 
 AssetHandle<Texture> AssetTextureManager::findByIdentity(const AssetId& assetId,
-                                                          const std::string& effectiveSettingsHash,
-                                                          AssetManager::ETextureColorSpace colorSpace) const
+                                                          const std::string& effectiveSettingsHash) const
 {
     if (assetId.isNil()) {
         return nullptr;
     }
-    const std::string key = requestKey({}, colorSpace, assetId, effectiveSettingsHash);
+    const std::string key = identityKey(assetId, effectiveSettingsHash);
     std::lock_guard   lock(_mutex);
     const auto        it = _entries.find(key);
     return it == _entries.end() ? nullptr : it->second.slot;

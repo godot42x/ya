@@ -78,7 +78,7 @@ AssetSlotHandle decodeTexture(const FAssetDecodeRequest& request)
     load.filepath              = request.payloadPath.string();
     load.sourcePath            = request.sourcePath;
     load.assetId               = request.record->uuid;
-    load.effectiveSettingsHash = request.effectiveSettingsHash;
+    load.effectiveSettingsHash = AssetManager::effectiveTextureSettingsHash(request.record->meta);
     load.colorSpace            = asset_manager_texture_detail::textureColorSpaceFromMeta(request.record->meta);
     return manager->loadTexture(load);
 }

@@ -191,7 +191,7 @@ TEST_F(TextureAssetSlotTest, RuntimeAcquireHitsIdentityCacheBeforeDecode)
     record.type = "Texture";
     record.meta.type = "Texture";
 
-    const std::string settingsHash = std::to_string(record.meta.settingsHash());
+    const std::string settingsHash = AssetManager::effectiveTextureSettingsHash(record.meta);
     AssetManager::TextureLoadRequest request;
     request.filepath              = kMissingA;
     request.sourcePath            = kMissingA;
@@ -219,7 +219,7 @@ TEST_F(TextureAssetSlotTest, RuntimeAcquireUsesAssetColorSpaceForCacheIdentity)
     record.meta.type = "Texture";
     record.meta.settings = {{"colorSpace", "linear"}};
 
-    const std::string settingsHash = std::to_string(record.meta.settingsHash());
+    const std::string settingsHash = AssetManager::effectiveTextureSettingsHash(record.meta);
     AssetManager::TextureLoadRequest request;
     request.filepath              = kMissingA;
     request.sourcePath            = kMissingA;
@@ -235,6 +235,26 @@ TEST_F(TextureAssetSlotTest, RuntimeAcquireUsesAssetColorSpaceForCacheIdentity)
         AssetManager::get()->acquireTextureAsset(record, kMissingB, false, error);
     EXPECT_EQ(acquired.get(), static_cast<const AssetSlotBase*>(cached.get()));
     EXPECT_TRUE(error.empty());
+}
+
+TEST_F(TextureAssetSlotTest, EffectiveSettingsHashOwnsColorSpaceAndDefaults)
+{
+    AssetMeta implicit;
+    AssetMeta srgb;
+    srgb.settings = {{"colorSpace", "srgb"}};
+    AssetMeta linear;
+    linear.settings = {{"colorSpace", "linear"}};
+    AssetMeta preferredFormat;
+    preferredFormat.settings = {{"preferredFormat", "r8"}};
+
+    // Default and explicit SRGB describe the same effective settings; colorSpace
+    // is part of the digest, not a second identity argument.
+    EXPECT_EQ(AssetManager::effectiveTextureSettingsHash(implicit),
+              AssetManager::effectiveTextureSettingsHash(srgb));
+    EXPECT_NE(AssetManager::effectiveTextureSettingsHash(implicit),
+              AssetManager::effectiveTextureSettingsHash(linear));
+    EXPECT_NE(AssetManager::effectiveTextureSettingsHash(implicit),
+              AssetManager::effectiveTextureSettingsHash(preferredFormat));
 }
 
 TEST_F(TextureAssetSlotTest, ReloadUpdatesTheSameSlot)

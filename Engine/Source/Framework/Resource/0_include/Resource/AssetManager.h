@@ -121,6 +121,9 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
 
 
     static TextureSourceInfo      inspectTextureSource(const std::string& filepath);
+    /// Digest of the asset's effective texture import settings. Color space is
+    /// part of this digest; callers do not pass it as a second identity key.
+    static std::string            effectiveTextureSettingsHash(const AssetMeta& meta);
     ResolvedTextureImportSettings resolveTextureImportSettings(const std::string& filepath,
                                                                ETextureColorSpace codeHint);
 
