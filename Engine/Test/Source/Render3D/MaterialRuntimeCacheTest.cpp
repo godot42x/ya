@@ -251,7 +251,10 @@ TEST_F(MaterialRuntimeCacheTest, InPlaceParameterChangeReusesSameMaterial)
     EXPECT_EQ(renderer.getMaterial(0), material);
     EXPECT_EQ(reinterpret_cast<std::uintptr_t>(renderer.getMaterial(0)), address);
     EXPECT_EQ(material->getLabel(), "42.000000:shared");
-    EXPECT_EQ(renderer._runtimeMaterialKeys[0], renderer._runtimeMaterialKeys[0]);
+    ASSERT_EQ(renderer._runtimeParamsTypes.size(), 1u);
+    ASSERT_EQ(renderer._runtimeParamsBytes.size(), 1u);
+    EXPECT_EQ(renderer._runtimeParamsTypes[0], type_index_v<FTestFlatParams>);
+    EXPECT_FALSE(renderer._runtimeParamsBytes[0].empty());
 }
 
 } // namespace

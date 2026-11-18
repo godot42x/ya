@@ -253,7 +253,7 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         }
         FMaterialSlot slot;
         std::string   error;
-        if (!slot.inPlace.setFamily("phong", error)) {
+        if (!slot.inPlace.setFamily(FPhongFamilyParams::familyName, error)) {
             YA_CORE_WARN("3D Object preset: cannot create default Phong material: {}", error);
             return;
         }
@@ -331,7 +331,7 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
                         Entity* entity = node3D->getEntity();
                         if (TerrainComponent* terrain = entity->addComponent<TerrainComponent>()) {
                             std::string error;
-                            terrain->material.inPlace.setFamily("pbr", error);
+                            terrain->material.inPlace.setFamily(FPBRFamilyParams::familyName, error);
                         }
                     }
                 }

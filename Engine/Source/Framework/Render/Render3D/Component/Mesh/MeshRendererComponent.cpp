@@ -38,8 +38,9 @@ void FMaterialSlotRuntimeState::clearRuntimeMaterials()
         MaterialRuntimeCache::retirePrivate(_runtimeMaterials[index]);
     }
     _runtimeMaterialFamilies.clear();
-    _runtimeMaterialKeys.clear();
     _runtimeSourceKeys.clear();
+    _runtimeParamsTypes.clear();
+    _runtimeParamsBytes.clear();
     _runtimeMaterials.clear();
     _runtimeMaterialShared.clear();
 }

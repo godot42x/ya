@@ -75,6 +75,7 @@ void rejectReservedParams(const Class& cls, std::string_view family, std::string
 } // namespace
 
 bool FMaterialFamilyRegistry::registerFamilyTyped(std::string_view name, type_index_t paramsType,
+                                                   std::size_t paramsSize,
                                                    std::function<void*()> create,
                                                    std::function<void*(const void*)> clone,
                                                    std::function<void(void*)> destroy,
@@ -85,7 +86,7 @@ bool FMaterialFamilyRegistry::registerFamilyTyped(std::string_view name, type_in
     if (!validateFamilyName(name, error)) {
         return false;
     }
-    if (paramsType == 0 || !create || !clone || !destroy || !equals) {
+    if (paramsType == 0 || paramsSize == 0 || !create || !clone || !destroy || !equals) {
         error = "material family '" + std::string(name) + "' has no complete reflected params operations";
         return false;
     }
@@ -108,6 +109,7 @@ bool FMaterialFamilyRegistry::registerFamilyTyped(std::string_view name, type_in
     auto desc = std::make_shared<FMaterialFamilyDesc>();
     desc->name       = std::string(name);
     desc->paramsType = paramsType;
+    desc->paramsSize = paramsSize;
     desc->create     = std::move(create);
     desc->clone      = std::move(clone);
     desc->destroy    = std::move(destroy);

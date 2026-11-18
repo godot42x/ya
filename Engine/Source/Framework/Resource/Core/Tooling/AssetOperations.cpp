@@ -713,7 +713,7 @@ struct FSourceRecordLookup
 };
 
 void resolveSourceRecord(const AssetOperations::FOptions& options, const std::string& spelling,
-                         FSourceRecordLookup& lookup)
+                         FSourceRecordLookup& lookup, bool bAllowReadOnly = false)
 {
     const FMounts mounts = mountContent(options);
     if (mounts.roots.empty()) {
@@ -722,7 +722,8 @@ void resolveSourceRecord(const AssetOperations::FOptions& options, const std::st
                                               "content root is not a readable directory"));
         return;
     }
-    if (const auto finding = validateWriteSpelling(mounts, spelling, false, isEngineContentRoot(options),
+    if (const auto finding = validateWriteSpelling(mounts, spelling, false,
+                                                   isEngineContentRoot(options) || bAllowReadOnly,
                                                    lookup.writePath)) {
         lookup.findings.push_back(*finding);
         return;
@@ -989,7 +990,7 @@ FAssetSettingsReport AssetOperations::importSettings(const std::string& spelling
     FAssetSettingsReport report;
     report.sourceSpelling = spelling;
     FSourceRecordLookup lookup;
-    resolveSourceRecord(_options, spelling, lookup);
+    resolveSourceRecord(_options, spelling, lookup, true);
     report.findings = lookup.findings;
     if (!lookup.bOk) {
         return report;
@@ -1026,18 +1027,12 @@ FAssetSettingsReport AssetOperations::updateImportSettings(const std::string& sp
                                               "settings update must be a JSON object"));
         return report;
     }
-    if (report.bExternal) {
-        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "ExternalSettingsReadOnly",
-                                              spelling, {},
-                                              "external override settings are not editable yet; edit the upstream asset"));
-        return report;
-    }
     if (report.importer.empty()) {
         return report;
     }
 
     FSourceRecordLookup lookup;
-    resolveSourceRecord(_options, spelling, lookup);
+    resolveSourceRecord(_options, spelling, lookup, true);
     if (!lookup.bOk) {
         report.findings = lookup.findings;
         return report;
@@ -1072,14 +1067,64 @@ FAssetSettingsReport AssetOperations::updateImportSettings(const std::string& sp
                                               error.empty() ? "invalid importer settings" : error));
         return report;
     }
-    report.settings = merged;
-    if (merged == lookup.record->meta.settings) {
+    if (!report.bExternal) {
+        report.settings = merged;
+        if (merged == lookup.record->meta.settings) {
+            return report;
+        }
+        AssetMeta meta = lookup.record->meta;
+        meta.settings  = merged;
+        meta.saveToFile(lookup.record->sidecarPath);
+        report.bChanged = true;
         return report;
     }
 
-    AssetMeta meta = lookup.record->meta;
-    meta.settings  = merged;
-    meta.saveToFile(lookup.record->sidecarPath);
+    // External metadata is project-owned. An override sidecar extends the
+    // read-only upstream with sparse overrides; an identity sidecar owns its
+    // settings directly. Both are edited in place at their project path.
+    AssetMeta external = AssetMeta::loadFromFile(report.sidecarPath);
+    if (external.bOverride) {
+        AssetMeta upstream = AssetMeta::loadFromFile(AssetMeta::metaPathFor(lookup.record->sourcePath));
+        if (upstream.uuid.isNil()) {
+            report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "MissingUpstream",
+                                                  spelling, {},
+                                                  "external override has no readable upstream sidecar"));
+            return report;
+        }
+        nlohmann::json overrideValues =
+            external.overrides.is_object() ? external.overrides : nlohmann::json::object();
+        for (const auto& [key, value] : overrides.items()) {
+            overrideValues[key] = value;
+        }
+        nlohmann::json effective =
+            upstream.settings.is_object() ? upstream.settings : nlohmann::json::object();
+        for (const auto& [key, value] : overrideValues.items()) {
+            effective[key] = value;
+        }
+        nlohmann::json normalized = effective;
+        std::string    error;
+        if (!normalizeImportSettings(importer->settingsType(), normalized, error)) {
+            report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "InvalidImportSettings",
+                                                  spelling, {}, error));
+            return report;
+        }
+        report.settings = effective;
+        if (effective == lookup.record->meta.settings && external.basedOn == AssetMeta::stableHash(upstream)) {
+            return report;
+        }
+        external.overrides = std::move(overrideValues);
+        external.basedOn   = AssetMeta::stableHash(upstream);
+        external.saveToFile(report.sidecarPath);
+        report.bChanged = true;
+        return report;
+    }
+
+    report.settings = merged;
+    if (merged == external.settings) {
+        return report;
+    }
+    external.settings = merged;
+    external.saveToFile(report.sidecarPath);
     report.bChanged = true;
     return report;
 }

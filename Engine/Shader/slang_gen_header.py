@@ -616,6 +616,281 @@ def collect_material_param_structs(data: dict) -> list[dict]:
     return found
 
 
+MATERIAL_AUTHORING_ATTRIB = "YaMaterialAuthoring"
+
+_AUTHORING_TYPE_MAP = {
+    "bool": "bool",
+    "int": "int32_t",
+    "int32": "int32_t",
+    "uint": "uint32_t",
+    "uint32": "uint32_t",
+    "float": "float",
+    "float2": "glm::vec2",
+    "vec2": "glm::vec2",
+    "float3": "glm::vec3",
+    "vec3": "glm::vec3",
+    "float4": "glm::vec4",
+    "vec4": "glm::vec4",
+}
+
+
+def _authoring_family_identity(struct_name: str) -> tuple[str, str] | None:
+    """PBRParamsData -> ("pbr", "FPBRFamilyParams")."""
+    suffix = "ParamsData"
+    if not struct_name.endswith(suffix) or len(struct_name) <= len(suffix):
+        return None
+    stem = struct_name[: -len(suffix)]
+    return stem.lower(), f"F{stem}FamilyParams"
+
+
+def _struct_source_body(source: str, struct_name: str) -> str:
+    source = _strip_comments(source)
+    match = re.search(
+        r"\bstruct\s+" + re.escape(struct_name) + r"\s*\{(.*?)\}\s*;",
+        source,
+        re.DOTALL,
+    )
+    return match.group(1) if match else ""
+
+
+def _split_struct_fields(body: str) -> list[str]:
+    fields: list[str] = []
+    start = 0
+    depth = 0
+    for index, char in enumerate(body):
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth = max(0, depth - 1)
+        elif char == ";" and depth == 0:
+            text = body[start:index].strip()
+            if text:
+                fields.append(text)
+            start = index + 1
+    tail = body[start:].strip()
+    if tail:
+        fields.append(tail)
+    return fields
+
+
+def _parse_field_declaration(text: str) -> dict | None:
+    # Field attributes are generator metadata only; Slang strips them from
+    # reflection, so the source text remains the place that owns defaults.
+    text = re.sub(r"^(?:\s*\[[^\]]*\]\s*)+", "", text).strip()
+    match = re.match(
+        r"([A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*(?:\[\s*([^\]]+)\s*\])?\s*(?:=\s*(.+))?$",
+        text,
+        re.DOTALL,
+    )
+    if not match:
+        return None
+    return {
+        "type": match.group(1),
+        "name": match.group(2),
+        "array": (match.group(3) or "").strip(),
+        "init": (match.group(4) or "").strip(),
+    }
+
+
+def _enum_members(source: str, enum_name: str) -> list[str]:
+    source = _strip_comments(source)
+    match = re.search(
+        r"\benum\s+" + re.escape(enum_name) + r"\s*(?::[^{]+)?\{(.*?)\}\s*;",
+        source,
+        re.DOTALL,
+    )
+    if not match:
+        return []
+    members: list[str] = []
+    for item in match.group(1).split(","):
+        name = item.split("=", 1)[0].strip()
+        if name and name != "Count":
+            members.append(name)
+    return members
+
+
+def _authoring_slot_name(member: str) -> str:
+    if member.isupper():
+        base = member.lower()
+    else:
+        base = member[0].lower() + member[1:]
+    return base + "Slot"
+
+
+def _authoring_float_token(token: str) -> str:
+    token = token.strip()
+    if not token or token in {"true", "false"}:
+        return token
+    if re.fullmatch(r"[-+]?\d+", token):
+        return token + ".0f"
+    if re.fullmatch(r"[-+]?(?:\d+\.\d*|\.\d+)(?:[eE][-+]?\d+)?", token):
+        return token + "f"
+    if re.fullmatch(r"[-+]?(?:\d+\.\d*|\.\d+)(?:[eE][-+]?\d+)?f", token):
+        return token
+    return token
+
+
+def _authoring_initializer(source_type: str, init: str, enum_names: set[str]) -> str:
+    if not init:
+        return ""
+    init = init.strip()
+    if source_type in enum_names:
+        member = re.split(r"::|\.", init)[-1].strip()
+        return f'"{member}"' if member else ""
+    if source_type in {"bool"}:
+        return "true" if init.lower() == "true" else "false"
+    if source_type in {"float2", "vec2", "float3", "vec3", "float4", "vec4"}:
+        match = re.match(r"(?:float|vec)([234])\s*\((.*)\)$", init, re.DOTALL)
+        if not match:
+            return ""
+        args = [_authoring_float_token(arg.strip()) for arg in match.group(2).split(",")]
+        return f"glm::vec{match.group(1)}(" + ", ".join(args) + ")"
+    if source_type == "float":
+        return _authoring_float_token(init)
+    return init
+
+
+def _authoring_field_rows(source: str, struct_name: str) -> list[dict]:
+    body = _struct_source_body(source, struct_name)
+    if not body:
+        return []
+    enum_names = set(re.findall(r"\benum\s+([A-Za-z_]\w*)", _strip_comments(source)))
+    slots = _enum_members(source, "ETextureSlot")
+    rows: list[dict] = []
+    slot_rows: list[dict] = []
+    for raw in _split_struct_fields(body):
+        field = _parse_field_declaration(raw)
+        if field is None:
+            continue
+        name = field["name"]
+        type_name = field["type"]
+        if field["array"] and "ETextureSlot" in field["array"]:
+            for member in slots:
+                slot_name = _authoring_slot_name(member)
+                slot_rows.append({
+                    "name": slot_name,
+                    "type": "TextureSlot",
+                    "init": "",
+                    "facet": "",
+                })
+            continue
+        if field["array"]:
+            continue
+        if type_name not in _AUTHORING_TYPE_MAP and type_name not in enum_names:
+            continue
+        cpp_type = "std::string" if type_name in enum_names else _AUTHORING_TYPE_MAP[type_name]
+        init = _authoring_initializer(type_name, field["init"], enum_names)
+        facet = ".color()" if cpp_type in {"glm::vec3", "glm::vec4"} else ""
+        rows.append({
+            "name": name,
+            "type": cpp_type,
+            "init": init,
+            "facet": facet,
+        })
+    # Authoring-only fields live in a same-file [YaMaterialAuthoring] struct.
+    stem = struct_name[: -len("ParamsData")] if struct_name.endswith("ParamsData") else struct_name
+    extra_name = stem + "ParamsAuthoring"
+    extra_body = _struct_source_body(source, extra_name)
+    for raw in _split_struct_fields(extra_body):
+        field = _parse_field_declaration(raw)
+        if field is None or field["array"]:
+            continue
+        type_name = field["type"]
+        if type_name not in _AUTHORING_TYPE_MAP and type_name not in enum_names:
+            continue
+        cpp_type = "std::string" if type_name in enum_names else _AUTHORING_TYPE_MAP[type_name]
+        init = _authoring_initializer(type_name, field["init"], enum_names)
+        facet = ".color()" if cpp_type in {"glm::vec3", "glm::vec4"} else ""
+        rows.append({
+            "name": field["name"],
+            "type": cpp_type,
+            "init": init,
+            "facet": facet,
+        })
+    return rows + slot_rows
+
+
+def _gen_authoring_struct(struct_name: str, source: str) -> str:
+    identity = _authoring_family_identity(struct_name)
+    if identity is None:
+        return ""
+    family, cpp_name = identity
+    rows = _authoring_field_rows(source, struct_name)
+    if not rows:
+        return ""
+    lines: list[str] = []
+    lines.append(f"struct YA_RESOURCE_CORE_API {cpp_name}")
+    lines.append("{")
+    lines.append(f'    static constexpr const char* familyName = "{family}";')
+    lines.append(f'    YA_REFLECT_BEGIN_NAMED({cpp_name}, "MaterialFamily::{family}")')
+    for row in rows:
+        facet = f", {row['facet']}" if row["facet"] else ""
+        lines.append(f"    YA_REFLECT_FIELD({row['name']}{facet})")
+    lines.append("    YA_REFLECT_END()")
+    lines.append("")
+    for row in rows:
+        init = f"{{{row['init']}}}" if row["init"] else ""
+        lines.append(f"    {row['type']} {row['name']}{init};")
+    lines.append("};")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def authoring_header_path(slang_header_path: str | Path) -> Path:
+    """<stem>.slang.h -> <stem>.authoring.h, in the same directory."""
+    path = Path(slang_header_path)
+    suffix = ".slang.h"
+    if not path.name.endswith(suffix):
+        raise ValueError(f"{path} is not a generated {suffix} header")
+    return path.with_name(path.name[: -len(suffix)] + ".authoring.h")
+
+
+def generate_authoring_header(
+    output_path: str | Path,
+    slang_source: str,
+) -> bool:
+    """Emit authoring params from [YaMaterialParams] declarations alone.
+
+    This does not need reflection JSON: the C++ field set, defaults and slots
+    all come from the same Slang source. Keeping it separate from the
+    .material.h UBO companion lets declaration-only files (no shader entry)
+    produce the authoring schema without inventing a constant buffer.
+    """
+    source = _strip_comments(slang_source)
+    struct_names = re.findall(
+        r"\[\s*\[?\s*YaMaterialParams\s*\]?\s*\]\s*struct\s+([A-Za-z_]\w*)",
+        source,
+    )
+    chunks = [_gen_authoring_struct(name, slang_source) for name in struct_names]
+    chunks = [chunk for chunk in chunks if chunk]
+    path = Path(output_path)
+    if not chunks:
+        if path.exists():
+            path.unlink()
+        return False
+    lines = [
+        "// Auto-generated by slang_gen_header.py",
+        "// DO NOT EDIT — modify the corresponding .slang file instead.",
+        "#pragma once",
+        "",
+        '#include "Core/Api.h"',
+        '#include "Core/Common/TextureSlot.h"',
+        '#include "Core/Reflection/Reflection.h"',
+        "#include <glm/glm.hpp>",
+        "#include <cstdint>",
+        "#include <string>",
+        "",
+        "namespace ya {",
+        "",
+    ]
+    lines.extend(chunks)
+    lines.append("} // namespace ya")
+    lines.append("")
+    text = "\n".join(lines)
+    if not path.exists() or path.read_text(encoding="utf-8") != text:
+        path.write_text(text, encoding="utf-8", newline="\n")
+    return True
+
 def material_header_path(slang_header_path: str | Path) -> Path:
     """<stem>.slang.h -> <stem>.material.h, in the same directory."""
     path = Path(slang_header_path)
@@ -680,6 +955,7 @@ def gen_material_params_header(
         lines.append("YA_REFLECT_END_EXTERNAL()")
         lines.append("")
     return "\n".join(lines) + "\n"
+
 
 def gen_struct(struct_node: dict, struct_sizes: dict[str, int]) -> str:
     """Generate C++ struct definition with auto-padding and static_assert guards."""
@@ -1029,9 +1305,9 @@ def _struct_enum_field_types(source: str, struct_name: str, enum_names: set[str]
         return {}
     overrides: dict[str, str] = {}
     for statement in match.group(1).split(";"):
-        tokens = statement.split()
-        if len(tokens) >= 2 and tokens[0] in enum_names and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", tokens[-1]):
-            overrides[tokens[-1]] = tokens[0]
+        field = re.match(r"\s*([A-Za-z_]\w*)\s+([A-Za-z_]\w*)", statement)
+        if field and field.group(1) in enum_names:
+            overrides[field.group(2)] = field.group(1)
     return overrides
 
 
@@ -1307,6 +1583,8 @@ def rewrite_headers_with_ownership(
         elif companion_path.exists():
             companion_path.unlink()
 
+        generate_authoring_header(authoring_header_path(header_path), own_source)
+
 
 def _process_one_slang(
     slang_file: Path,
@@ -1328,6 +1606,7 @@ def _process_one_slang(
     json_path = meta_root / f"{dot_stem}.reflection.json"
     header_path = output_dir / f"{dot_stem}.slang.h"
     material_path = material_header_path(header_path)
+    authoring_path = authoring_header_path(header_path)
     stamp_path = meta_root / f"{dot_stem}.stamp"
     slang_source = slang_file.read_text(encoding="utf-8")
     dependency_source = _collect_dependency_source(slang_file, include_dirs)
@@ -1337,9 +1616,18 @@ def _process_one_slang(
         print(f"[slang-gen] {basename} marked with @gen-skip, skipping.")
         if material_path.exists():
             material_path.unlink()
+        if authoring_path.exists():
+            authoring_path.unlink()
         meta_root.mkdir(parents=True, exist_ok=True)
         stamp_path.touch()
         return
+
+    # Authoring params do not need reflection JSON, so declaration-only files
+    # can produce them even though they have no shader entry. Rewrite only when
+    # the source changed; a missing stale file is removed by the generator.
+    if MATERIAL_PARAMS_ATTRIB in slang_source or authoring_path.exists():
+        output_dir.mkdir(parents=True, exist_ok=True)
+        generate_authoring_header(authoring_path, slang_source)
 
     # A change to this generator must invalidate the per-file skip too: the
     # generated text can differ with identical shader sources (e.g. a new

@@ -12,6 +12,7 @@
 
 #include <chrono>
 #include <thread>
+#include <unordered_map>
 
 namespace ya
 {
@@ -66,10 +67,53 @@ constexpr const char* kMissingB = "Content/Textures/__slot_test_missing_b.png";
 class TextureAssetSlotTest : public ::testing::Test
 {
   protected:
+    struct TestResolver final : IAssetRefResolver
+    {
+        std::unordered_map<std::string, AssetId> pathToId;
+        std::unordered_map<std::string, std::string> idToPath;
+
+        AssetSlotHandle acquire(type_index_t refType, const AssetId& id) const override
+        {
+            if (refType != type_index_v<TextureRef>) {
+                return {};
+            }
+            const auto pathIt = idToPath.find(id.toString());
+            if (pathIt == idToPath.end()) {
+                return {};
+            }
+            AssetManager::TextureLoadRequest request;
+            request.filepath   = pathIt->second;
+            request.sourcePath = pathIt->second;
+            request.assetId    = id;
+            return AssetManager::get()->loadTexture(request);
+        }
+
+        std::optional<std::string> pathForUuid(const AssetId& id) const override
+        {
+            const auto it = idToPath.find(id.toString());
+            return it == idToPath.end() ? std::nullopt : std::optional<std::string>(it->second);
+        }
+
+        std::optional<AssetId> uuidForPath(const std::string& path) const override
+        {
+            const auto it = pathToId.find(canonicalizeAssetPath(path));
+            return it == pathToId.end() ? std::nullopt : std::optional<AssetId>(it->second);
+        }
+    };
+
     NullRender render;
+    TestResolver resolver;
+    const IAssetRefResolver* previousResolver = nullptr;
 
     void SetUp() override
     {
+        previousResolver = getAssetRefResolver();
+        for (const char* path : {kMissingA, kMissingB}) {
+            const AssetId id = AssetId::generate();
+            resolver.pathToId.emplace(canonicalizeAssetPath(path), id);
+            resolver.idToPath.emplace(id.toString(), canonicalizeAssetPath(path));
+        }
+        setAssetRefResolver(&resolver);
         // Loading resolves meta through the VFS, which hosts mount first.
         if (!VirtualFileSystem::get()) {
             VirtualFileSystem::init();
@@ -88,6 +132,7 @@ class TextureAssetSlotTest : public ::testing::Test
     {
         AssetManager::get()->clearCache();
         AssetManager::get()->setRender(nullptr);
+        setAssetRefResolver(previousResolver);
     }
 
     static bool pumpUntilUpdated(const AssetHandle<Texture>& handle)

@@ -9,6 +9,7 @@
 #include "Core/Config/ConfigManager.h"
 
 #include "Core/Log.h"
+#include "Resource/Core/Material/MaterialFamilies.h"
 #include "Core/Math/Geometry.h"
 #include "ECS/ECSRegistry.h"
 
@@ -55,7 +56,7 @@ bool addPhongSlot(MeshRendererComponent& renderer)
 {
     FMaterialSlot slot;
     std::string   error;
-    if (!slot.inPlace.setFamily("phong", error)) {
+    if (!slot.inPlace.setFamily(FPhongFamilyParams::familyName, error)) {
         YA_CORE_WARN("debug mesh: cannot create default Phong material: {}", error);
         return false;
     }

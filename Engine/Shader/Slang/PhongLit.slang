@@ -12,6 +12,7 @@
 #include "Common/LightInstance.slang"
 #include "Common/Helper.slang"
 #include "Common/Skinning.slang"
+#include "DeferredRender/PhongParams.slang"
 
 
 struct DirectionalLight
@@ -84,27 +85,11 @@ struct DebugData
 [[vk::binding(0, 1)]]  Sampler2D    uTexDiffuse;
 [[vk::binding(1, 1)]]  Sampler2D    uTexSpecular;
 [[vk::binding(2, 1)]]  Sampler2D    uTexReflection;
-[[vk::binding(2, 1)]]  Sampler2D    uTexNormal;
+[[vk::binding(3, 1)]]  Sampler2D    uTexNormal;
 
-// set=2 : Material parameters
-struct TextureParam
-{
-    uint  bEnable;
-    float3x3 uvTransform;
-};
-
-
-struct ParamUBO
-{
-    float3 ambient;
-    float3 diffuse;
-    float3 specular;
-    float  shininess;
-
-    TextureParam texParams[3];
-};
-
-[[vk::binding(0, 2)]] ConstantBuffer<ParamUBO> uParams;
+// set=2 : Material parameters. The declaration lives in
+// DeferredRender/PhongParams.slang so both passes bind one layout.
+[[vk::binding(0, 2)]] ConstantBuffer<PhongParamsData> uParams;
 
 // set=3 : Environment map (combined image sampler)
 [[vk::binding(0, 3)]]  TextureCube  uSkyBox;
@@ -344,9 +329,9 @@ float4 fragMain(VSOutput input) : SV_Target
     }
 
     // UV transforms
-    float2 uv0 = mul(uParams.texParams[0].uvTransform, float3(input.texcoord, 1.0)).xy;
-    float2 uv1 = mul(uParams.texParams[1].uvTransform, float3(input.texcoord, 1.0)).xy;
-    float2 uv2 = mul(uParams.texParams[2].uvTransform, float3(input.texcoord, 1.0)).xy;
+    float2 uv0 = mul(uParams.textures[ETextureSlot::Diffuse].uvTransform, float3(input.texcoord, 1.0)).xy;
+    float2 uv1 = mul(uParams.textures[ETextureSlot::Specular].uvTransform, float3(input.texcoord, 1.0)).xy;
+    float2 uv2 = mul(uParams.textures[ETextureSlot::Reflection].uvTransform, float3(input.texcoord, 1.0)).xy;
 
     // Debug: UV
     if (uDebug.bDebugUV != 0)
@@ -356,10 +341,10 @@ float4 fragMain(VSOutput input) : SV_Target
     float4 diffuseTexColor  = float4(1.0, 1.0, 1.0, 1.0);
     float4 specularTexColor = float4(1.0, 1.0, 1.0, 1.0);
 
-    if (uParams.texParams[0].bEnable != 0)
+    if (uParams.textures[ETextureSlot::Diffuse].bEnable != 0)
         diffuseTexColor = uTexDiffuse.Sample( uv0);
 
-    if (uParams.texParams[1].bEnable != 0)
+    if (uParams.textures[ETextureSlot::Specular].bEnable != 0)
         specularTexColor = uTexSpecular.Sample(uv1);
 
     // Accumulate lighting
@@ -385,7 +370,7 @@ float4 fragMain(VSOutput input) : SV_Target
     }
 
     // Reflection (environment map)
-    if (uParams.texParams[2].bEnable != 0)
+    if (uParams.textures[ETextureSlot::Reflection].bEnable != 0)
     {
         float3 I = normalize(-viewDir);
         float3 R = reflect(I, norm);

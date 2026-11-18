@@ -12,6 +12,15 @@ struct YaMaterialParamsAttribute
 {
 };
 
+// Opt-in marker for fields that exist in the document/inspector schema but not
+// in the GPU UBO (render state such as doubleSided). The struct is parsed by
+// slang_gen_header.py and appended to the generated authoring params; it is
+// never declared as a constant buffer and therefore costs no GPU bytes.
+[__AttributeUsage(_AttributeTargets.Struct)]
+struct YaMaterialAuthoringAttribute
+{
+};
+
 // Opt-in marker for a material enum. An enum carrying [YaMaterialEnum] is
 // emitted (as enum class, by the usual enum rule) together with a name<->value
 // table and a parse<Name>(std::string_view) -> std::optional<int32_t> lookup in

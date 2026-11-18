@@ -7,6 +7,7 @@
 #include "RHI/Core/Texture.h"
 
 #include "DeferredRender.PBRParams.material.h"
+#include "DeferredRender.PBRParams.authoring.h"
 
 namespace ya
 {
@@ -62,7 +63,7 @@ struct PBRMaterial : public Material
   public:
     [[nodiscard]] const MaterialType& getMaterialType() const override
     {
-        static const MaterialType type{"pbr", EMaterialBucket::PBR};
+        static const MaterialType type{FPBRFamilyParams::familyName, EMaterialBucket::PBR};
         return type;
     }
 

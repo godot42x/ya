@@ -5,6 +5,7 @@
 // processor through the scene edit funnel.
 
 #include "Core/Async/TaskQueue.h"
+#include "Core/Common/AssetRef.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "Core/TypeIndex.h"
 #include "ECS/Entity.h"
@@ -17,6 +18,7 @@
 
 #include <chrono>
 #include <thread>
+#include <unordered_map>
 #include <vector>
 
 namespace ya
@@ -29,10 +31,44 @@ constexpr const char* kMissingHeight = "Content/Textures/__terrain_height_missin
 class TerrainResolveEventTest : public ::testing::Test
 {
   protected:
+    struct TestResolver final : IAssetRefResolver
+    {
+        AssetId                    id;
+        std::string                path;
+        const IAssetRefResolver*   previous = nullptr;
+
+        AssetSlotHandle acquire(type_index_t refType, const AssetId& requested) const override
+        {
+            if (refType != type_index_v<TextureRef> || requested != id) {
+                return {};
+            }
+            AssetManager::TextureLoadRequest request;
+            request.filepath   = path;
+            request.sourcePath = path;
+            request.assetId    = id;
+            return AssetManager::get()->loadTexture(request);
+        }
+
+        std::optional<std::string> pathForUuid(const AssetId& requested) const override
+        {
+            return requested == id ? std::optional<std::string>(path) : std::nullopt;
+        }
+
+        std::optional<AssetId> uuidForPath(const std::string& spelling) const override
+        {
+            return canonicalizeAssetPath(spelling) == path ? std::optional<AssetId>(id) : std::nullopt;
+        }
+    };
+
     uint64_t _tick = 0;
+    TestResolver resolver;
 
     void SetUp() override
     {
+        resolver.id   = AssetId::generate();
+        resolver.path = canonicalizeAssetPath(kMissingHeight);
+        resolver.previous = getAssetRefResolver();
+        setAssetRefResolver(&resolver);
         if (!VirtualFileSystem::get()) {
             VirtualFileSystem::init();
         }
@@ -50,6 +86,7 @@ class TerrainResolveEventTest : public ::testing::Test
             TaskQueue::get().processMainThreadCallbacks();
         }
         AssetManager::get()->clearCache();
+        setAssetRefResolver(resolver.previous);
     }
 
     bool pumpUntilFailed(Scene& scene, entt::entity entity)

@@ -19,9 +19,9 @@ void registerBuiltinMaterialFamilies()
 
     auto& families = FMaterialFamilyRegistry::instance();
     std::string error;
-    (void)families.registerFamily<FPBRFamilyParams>("pbr", error);
-    (void)families.registerFamily<FPhongFamilyParams>("phong", error);
-    (void)families.registerFamily<FUnlitFamilyParams>("unlit", error);
+#define YA_REGISTER_MATERIAL_FAMILY(params_type, material_stem)     (void)families.registerFamily<params_type>(params_type::familyName, error)
+    YA_BUILTIN_MATERIAL_FAMILIES(YA_REGISTER_MATERIAL_FAMILY);
+#undef YA_REGISTER_MATERIAL_FAMILY
 }
 
 namespace

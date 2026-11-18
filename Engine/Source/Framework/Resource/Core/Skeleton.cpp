@@ -1,6 +1,5 @@
 #include "Resource/Core/Skeleton.h"
 
-#include "Resource/Core/Model/ImportedModelData.h"
 
 namespace ya
 {

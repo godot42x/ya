@@ -7,6 +7,8 @@
 #include "RHI/Core/Texture.h"
 
 #include "PhongLit.slang.h"
+#include "DeferredRender.GBufferPass_Phong.slang.h"
+#include "DeferredRender.PhongParams.authoring.h"
 
 namespace ya
 {
@@ -36,7 +38,7 @@ struct PhongMaterial : public Material
     //     std140::mat3 uvTransform{1.0f};
     // };
 
-    using TextureParam = slang_types::PhongLit::TextureParam;
+    using TextureParam = slang_types::DeferredRender::GBufferPass_Phong::TextureParams;
 
     /// Texture resource enum
     enum EResource : int
@@ -49,21 +51,8 @@ struct PhongMaterial : public Material
         Count,
     };
 
-YA_DISABLE_PADDED_STRUCT_WARNING_BEGIN()
-    /// GPU UBO 结构 - 使用 std140 兼容类型，直接上传无需 pack
-    struct ParamUBO
-    {
-        alignas(16) glm::vec3 ambient{1.0f};  // 16 bytes
-        alignas(16) glm::vec3 diffuse{1.0f};  // 16 bytes
-        alignas(16) glm::vec3 specular{1.0f}; // 16 bytes
-        alignas(4) float shininess{32.0f};    // 4 bytes
-
-        std::array<TextureParam, EResource::Count> textureParams;
-    };
-
-    // 暂时需要反射查看实际value，不去动头文件生成逻辑(未来反射框架定下来之后可以做拓展也生产代码代码)
-    // using ParamData = slang_types::PhongLit::ParamUBO
-YA_DISABLE_PADDED_STRUCT_WARNING_END()
+    /// GPU UBO is the shader-generated PhongParamsData; no handwritten mirror.
+    using ParamUBO = slang_types::DeferredRender::GBufferPass_Phong::PhongParamsData;
 
 
     // ========================================
@@ -81,7 +70,7 @@ YA_DISABLE_PADDED_STRUCT_WARNING_END()
   public:
     [[nodiscard]] const MaterialType& getMaterialType() const override
     {
-        static const MaterialType type{"phong", EMaterialBucket::Phong};
+        static const MaterialType type{FPhongFamilyParams::familyName, EMaterialBucket::Phong};
         return type;
     }
 
@@ -132,7 +121,7 @@ YA_DISABLE_PADDED_STRUCT_WARNING_END()
 
     void setTextureParam(EResource type, bool bEnable, const glm::mat3& uvTransform)
     {
-        auto& param        = _params.textureParams[static_cast<size_t>(type)];
+        auto& param        = _params.textures[static_cast<size_t>(type)];
         param.bEnable      = bEnable;
         param.uvTransform  = uvTransform;
         setParamDirty();
@@ -227,9 +216,11 @@ YA_DISABLE_PADDED_STRUCT_WARNING_END()
 
 } // namespace ya
 
+
+
 YA_REFLECT_BEGIN_EXTERNAL(ya::PhongMaterial::TextureParam)
-YA_REFLECT_FIELD(uvTransform)
 YA_REFLECT_FIELD(bEnable)
+YA_REFLECT_FIELD(uvTransform)
 YA_REFLECT_END_EXTERNAL()
 
 YA_REFLECT_BEGIN_EXTERNAL(ya::PhongMaterial::ParamUBO)
@@ -237,5 +228,5 @@ YA_REFLECT_FIELD(ambient, .color())
 YA_REFLECT_FIELD(diffuse, .color())
 YA_REFLECT_FIELD(specular, .color())
 YA_REFLECT_FIELD(shininess, .manipulate(1.0f, 256.0f))
-YA_REFLECT_FIELD(textureParams)
+YA_REFLECT_FIELD(textures)
 YA_REFLECT_END_EXTERNAL()

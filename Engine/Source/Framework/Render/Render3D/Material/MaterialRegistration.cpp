@@ -21,15 +21,9 @@ void registerBuiltinMaterials()
 
     registerBuiltinMaterialFamilies();
 
-    detail::registerMaterialFamilyCreator(
-        "pbr", [](MaterialFactory& factory, const std::string& label) -> Material*
-        { return factory.createMaterial<PBRMaterial>(label); });
-    detail::registerMaterialFamilyCreator(
-        "phong", [](MaterialFactory& factory, const std::string& label) -> Material*
-        { return factory.createMaterial<PhongMaterial>(label); });
-    detail::registerMaterialFamilyCreator(
-        "unlit", [](MaterialFactory& factory, const std::string& label) -> Material*
-        { return factory.createMaterial<UnlitMaterial>(label); });
+#define YA_REGISTER_MATERIAL_CREATOR(params_type, material_stem)                  detail::registerMaterialFamilyCreator(                                            params_type::familyName,                                                      [](MaterialFactory& factory, const std::string& label) -> Material* {             return factory.createMaterial<material_stem##Material>(label);           })
+    YA_BUILTIN_MATERIAL_FAMILIES(YA_REGISTER_MATERIAL_CREATOR);
+#undef YA_REGISTER_MATERIAL_CREATOR
 }
 
 namespace

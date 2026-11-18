@@ -1,5 +1,6 @@
 #include "Common/Helper.slang"
 #include "Common/Skinning.slang"
+#include "DeferredRender/UnlitParams.slang"
 
 // Unified GBuffer Pass — Unlit variant
 // GBuffer layout (shared with PBR/Phong):
@@ -58,19 +59,9 @@ struct LightData{
 [[vk::binding(0, 1)]]  Sampler2D  uTexBaseColor0;
 [[vk::binding(1, 1)]]  Sampler2D  uTexBaseColor1;
 
-// Set 2: Unlit material params UBO
-struct TextureParams{
-    bool bEnable;
-    mat3 uvTransform;
-};
-
-struct ParamsData{
-    vec3  baseColor0;
-    vec3  baseColor1;
-    float mixValue;
-    TextureParams textures[2];
-};
-[[vk::binding(0, 2)]] ConstantBuffer<ParamsData,Std140DataLayout> uParams;
+// Set 2: Unlit material params UBO. The struct is declared in
+// DeferredRender/UnlitParams.slang so both passes bind the same layout.
+[[vk::binding(0, 2)]] ConstantBuffer<UnlitParamsData,Std140DataLayout> uParams;
 
 
 [shader("vertex")]
@@ -115,14 +106,14 @@ void fragMain(in VertexOutput IN, out FragmentOutput OUT)
     vec3 color1 = uParams.baseColor1;
     float alpha = 1.0;
 
-    if (uParams.textures[0].bEnable) {
-        vec2 uv0 = (uParams.textures[0].uvTransform * vec3(IN.uv, 1.0)).xy;
+    if (uParams.textures[ETextureSlot::BaseColor0].bEnable) {
+        vec2 uv0 = (uParams.textures[ETextureSlot::BaseColor0].uvTransform * vec3(IN.uv, 1.0)).xy;
         float4 sample0 = uTexBaseColor0.Sample(uv0);
         color0 = sample0.rgb;
         alpha = sample0.a;
     }
-    if (uParams.textures[1].bEnable) {
-        vec2 uv1 = (uParams.textures[1].uvTransform * vec3(IN.uv, 1.0)).xy;
+    if (uParams.textures[ETextureSlot::BaseColor1].bEnable) {
+        vec2 uv1 = (uParams.textures[ETextureSlot::BaseColor1].uvTransform * vec3(IN.uv, 1.0)).xy;
         color1 = uTexBaseColor1.Sample(uv1).rgb;
     }
 

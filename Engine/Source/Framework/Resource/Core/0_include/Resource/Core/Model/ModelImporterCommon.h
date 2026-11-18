@@ -2,7 +2,6 @@
 
 #include "Core/Common/AssetRef.h"
 #include "Core/System/VirtualFileSystem.h"
-#include "Resource/Core/Model/ImportedModelData.h"
 
 #include <algorithm>
 #include <cctype>
@@ -101,21 +100,6 @@ inline std::string resolveImportedAssetPath(std::string_view directory, std::str
 
     const auto resolvedPath = (std::filesystem::path(normalizedDirectory) / sourcePath).lexically_normal();
     return canonicalizeAssetPath(resolvedPath.generic_string());
-}
-
-inline void setTextureAlias(MaterialData& matData, const FName& primary, const FName& alias, const std::string& path)
-{
-    if (path.empty()) {
-        return;
-    }
-
-    const auto resolvedPath = resolveImportedAssetPath(matData.directory, path);
-    if (resolvedPath.empty()) {
-        return;
-    }
-
-    matData.setTexturePath(primary, resolvedPath);
-    matData.setTexturePath(alias, resolvedPath);
 }
 
 } // namespace ya::model_importer::detail

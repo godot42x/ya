@@ -2,7 +2,6 @@
 
 #include "Core/Common/DeferredDeletionQueue.h"
 #include "Core/Log.h"
-#include "Core/Reflection/ReflectionSerializer.h"
 #include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "ECS/Component/Mesh/SkinnedMeshRendererComponent.h"
 #include "Render3D/Material/MaterialFactory.h"
@@ -11,6 +10,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cstdint>
+#include <cstring>
 #include <map>
 #include <memory>
 #include <string>
@@ -24,10 +24,18 @@ namespace ya
 namespace
 {
 
+struct FParamsSnapshot
+{
+    type_index_t         type = 0;
+    std::vector<uint8_t> bytes;
+
+    [[nodiscard]] bool valid() const { return type != 0 && !bytes.empty(); }
+};
+
 struct FSharedMaterialEntry
 {
-    Material*   material = nullptr;
-    std::string key;
+    Material*       material = nullptr;
+    FParamsSnapshot params;
 };
 
 /// One entry per material asset UUID. Every entity referencing the same
@@ -186,14 +194,36 @@ bool applyParams(const FComposedMaterialParams& effective, Material* material)
     return material != nullptr && material->applyFamilyParams(effective.get(), effective.paramsType);
 }
 
+FParamsSnapshot snapshotParams(const FComposedMaterialParams& effective, const std::string& family,
+                               std::string& error)
+{
+    const FMaterialFamilyDesc* desc = FMaterialFamilyRegistry::instance().find(family);
+    if (desc == nullptr || desc->paramsSize == 0 || effective.get() == nullptr ||
+        effective.paramsType != desc->paramsType) {
+        error = "material family '" + family + "' has no comparable params size";
+        return {};
+    }
+    FParamsSnapshot snapshot;
+    snapshot.type = effective.paramsType;
+    snapshot.bytes.resize(desc->paramsSize);
+    std::memcpy(snapshot.bytes.data(), effective.get(), desc->paramsSize);
+    return snapshot;
+}
+
+bool sameParams(const FParamsSnapshot& snapshot, const FComposedMaterialParams& effective)
+{
+    return snapshot.valid() && snapshot.type == effective.paramsType &&
+           effective.get() != nullptr && snapshot.bytes.size() > 0 &&
+           std::memcmp(snapshot.bytes.data(), effective.get(), snapshot.bytes.size()) == 0;
+}
+
 /// Composes one slot. Every slot form is described as one authoring instance:
 /// a base (the asset's material document, or the family defaults) plus the
 /// fields the slot overrides. The composition call below is the same for an
 /// asset slot, a pure inline slot and an inherited override, so no source is
 /// dropped by a "which one wins" branch.
 bool composeOnly(const FMaterialSlot& slot, FMaterialResolveContext& context,
-                 FComposedMaterialParams& effective, std::string& key, std::string& family,
-                 std::string& error)
+                 FComposedMaterialParams& effective, std::string& family, std::string& error)
 {
     const FInPlaceMaterial* description = &slot.inPlace;
     FInPlaceMaterial        inlineOverAsset;
@@ -205,7 +235,6 @@ bool composeOnly(const FMaterialSlot& slot, FMaterialResolveContext& context,
             return false;
         }
         context.parent = ref._handle;
-        key            = "asset:" + slot.asset.getAssetId().toString() + ":";
         description    = &document->material;
         if (slot.hasInPlace()) {
             // Documents reject this pair; an in-memory slot that still has both
@@ -216,9 +245,6 @@ bool composeOnly(const FMaterialSlot& slot, FMaterialResolveContext& context,
             description            = &inlineOverAsset;
         }
     }
-    else {
-        key = "inline:";
-    }
     const FnResolveMaterialDocument lookup = [&context](const AssetId& id)
     {
         return resolveParent(context, id);
@@ -227,8 +253,6 @@ bool composeOnly(const FMaterialSlot& slot, FMaterialResolveContext& context,
         return false;
     }
     family = description->family;
-    key += ReflectionSerializer::serializeByRuntimeReflection(effective.get(), effective.paramsType).dump();
-    appendReflectedAssetRefStates(effective.get(), effective.paramsType, key);
     return true;
 }
 
@@ -290,11 +314,11 @@ void MaterialRuntimeCache::clearShared()
 
 struct FPreviousBinding
 {
-    Material*   material = nullptr;
-    bool        bShared  = false;
-    std::string family;
-    std::string key;
-    std::string sourceKey;
+    Material*       material = nullptr;
+    bool            bShared  = false;
+    std::string     family;
+    FParamsSnapshot params;
+    std::string     sourceKey;
 };
 
 FPreviousBinding previousBinding(const FMaterialSlotRuntimeState& state, std::size_t index, std::size_t previousCount)
@@ -308,11 +332,12 @@ FPreviousBinding previousBinding(const FMaterialSlotRuntimeState& state, std::si
     if (index < state._runtimeMaterialFamilies.size()) {
         previous.family = state._runtimeMaterialFamilies[index];
     }
-    if (index < state._runtimeMaterialKeys.size()) {
-        previous.key = state._runtimeMaterialKeys[index];
-    }
     if (index < state._runtimeSourceKeys.size()) {
         previous.sourceKey = state._runtimeSourceKeys[index];
+    }
+    if (index < state._runtimeParamsTypes.size() && index < state._runtimeParamsBytes.size()) {
+        previous.params.type  = state._runtimeParamsTypes[index];
+        previous.params.bytes = state._runtimeParamsBytes[index];
     }
     return previous;
 }
@@ -332,17 +357,17 @@ std::string privateSlotLabel(const FMaterialSlotRuntimeState& state, const std::
 }
 
 Material* resolveSharedAssetMaterial(const FMaterialSlot& slot, const FComposedMaterialParams& effective,
-                                     const std::string& family, const std::string& key, std::string& error,
-                                     bool& bComplete)
+                                     const FParamsSnapshot& snapshot, const std::string& family,
+                                     std::string& error, bool& bComplete)
 {
     auto&             sharedMap = sharedAssetMaterials();
     const std::string assetKey  = "asset:" + slot.asset.getAssetId().toString();
     const auto        it        = sharedMap.find(assetKey);
-    if (it != sharedMap.end() && it->second.key == key) {
+    if (it != sharedMap.end() && sameParams(it->second.params, effective)) {
         return it->second.material;
     }
     if (it != sharedMap.end() && applyParams(effective, it->second.material)) {
-        it->second.key = key;
+        it->second.params = snapshot;
         return it->second.material;
     }
     const std::string label    = "SharedMaterial#" + slot.asset.getAssetId().toString();
@@ -354,21 +379,22 @@ Material* resolveSharedAssetMaterial(const FMaterialSlot& slot, const FComposedM
     if (it != sharedMap.end()) {
         MaterialRuntimeCache::retirePrivate(it->second.material);
     }
-    sharedMap[assetKey] = FSharedMaterialEntry{.material = material, .key = key};
+    sharedMap[assetKey] = FSharedMaterialEntry{.material = material, .params = snapshot};
     return material;
 }
 
 /// Picks the material for one slot: the shared asset instance, the previous
 /// private instance when the family still matches, or a new private instance.
 Material* selectSlotMaterial(const FMaterialSlot& slot, const FMaterialSlotRuntimeState& state, std::size_t index,
-                             const FPreviousBinding& previous, bool bSameFamily, bool bSameKey,
-                             const FComposedMaterialParams& effective, const std::string& family,
-                             const std::string& key, const std::string& kind, std::string& error, bool& bComplete)
+                             const FPreviousBinding& previous, bool bSameFamily, bool bSameParams,
+                             const FComposedMaterialParams& effective, const FParamsSnapshot& snapshot,
+                             const std::string& family, const std::string& kind, std::string& error,
+                             bool& bComplete)
 {
     // A slot that overrides its asset inline is per-slot state, so it cannot
     // use the instance shared by every user of that asset.
     if (slot.hasAsset() && !slot.hasInPlace()) {
-        Material* material = resolveSharedAssetMaterial(slot, effective, family, key, error, bComplete);
+        Material* material = resolveSharedAssetMaterial(slot, effective, snapshot, family, error, bComplete);
         if (material == nullptr) {
             YA_CORE_ERROR("{}: material slot {} cannot bind: {}", kind, index, error);
         }
@@ -376,7 +402,7 @@ Material* selectSlotMaterial(const FMaterialSlot& slot, const FMaterialSlotRunti
     }
     if (previous.material != nullptr && !previous.bShared && bSameFamily) {
         Material* material = previous.material;
-        if (bSameKey || applyParams(effective, material)) {
+        if (bSameParams || applyParams(effective, material)) {
             return material;
         }
     }
@@ -408,15 +434,17 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
         return true;
     }
 
-    const size_t             previousCount = state._runtimeMaterials.size();
-    std::vector<std::string> keys;
-    std::vector<std::string> families;
-    std::vector<std::string> sourceKeys;
-    std::vector<Material*>   materials;
-    std::vector<bool>        shared;
-    keys.reserve(slots.size());
+    const size_t                     previousCount = state._runtimeMaterials.size();
+    std::vector<std::string>         families;
+    std::vector<std::string>         sourceKeys;
+    std::vector<uint64_t>            paramsTypes;
+    std::vector<std::vector<uint8_t>> paramsBytes;
+    std::vector<Material*>           materials;
+    std::vector<bool>                shared;
     families.reserve(slots.size());
     sourceKeys.reserve(slots.size());
+    paramsTypes.reserve(slots.size());
+    paramsBytes.reserve(slots.size());
     materials.reserve(slots.size());
     shared.reserve(slots.size());
 
@@ -424,9 +452,10 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
     for (std::size_t index = 0; index < slots.size(); ++index) {
         const FMaterialSlot& slot = slots[index];
         if (slot.isEmpty()) {
-            keys.emplace_back();
             families.emplace_back();
             sourceKeys.emplace_back();
+            paramsTypes.push_back(0);
+            paramsBytes.emplace_back();
             materials.push_back(nullptr);
             shared.push_back(false);
             retireSlotAt(state, index, previousCount);
@@ -438,9 +467,10 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
         if (previous.material != nullptr && previous.sourceKey == sourceKey) {
             // Authoring input and bound material are unchanged: reuse the
             // existing instance without walking reflection again.
-            keys.push_back(previous.key);
             families.push_back(previous.family);
             sourceKeys.push_back(sourceKey);
+            paramsTypes.push_back(previous.params.type);
+            paramsBytes.push_back(previous.params.bytes);
             materials.push_back(previous.material);
             shared.push_back(previous.bShared);
             continue;
@@ -448,14 +478,14 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
 
         FMaterialResolveContext context;
         FComposedMaterialParams effective;
-        std::string             key;
         std::string             family;
         std::string             error;
-        if (!composeOnly(slot, context, effective, key, family, error)) {
+        if (!composeOnly(slot, context, effective, family, error)) {
             YA_CORE_ERROR("{}: material slot {} cannot resolve: {}", kind, index, error);
-            keys.emplace_back();
             families.emplace_back();
             sourceKeys.emplace_back();
+            paramsTypes.push_back(0);
+            paramsBytes.emplace_back();
             materials.push_back(nullptr);
             shared.push_back(false);
             retireSlotAt(state, index, previousCount);
@@ -463,26 +493,32 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
             continue;
         }
 
+        const FParamsSnapshot snapshot = snapshotParams(effective, family, error);
+        if (!snapshot.valid()) {
+            YA_CORE_ERROR("{}: material slot {} cannot snapshot params: {}", kind, index, error);
+        }
         const bool bSameFamily = previous.family == family;
-        const bool bSameKey    = previous.key == key;
+        const bool bSameParams = sameParams(previous.params, effective);
 
-        Material* material = selectSlotMaterial(slot, state, index, previous, bSameFamily, bSameKey, effective,
-                                                family, key, kind, error, complete);
+        Material* material = selectSlotMaterial(slot, state, index, previous, bSameFamily, bSameParams, effective,
+                                                snapshot, family, kind, error, complete);
 
         // A failed bind must not throw away the last good instance. Keep its
         // bind state so the next extraction can retry the edit.
         const bool bKeptPrevious = material == nullptr && previous.material != nullptr;
+        FParamsSnapshot nextSnapshot = snapshot;
         if (bKeptPrevious) {
-            material  = previous.material;
-            key       = previous.key;
-            family    = previous.family;
+            material     = previous.material;
+            family       = previous.family;
+            nextSnapshot = previous.params;
         }
         if (previous.material != nullptr && previous.material != material) {
             retireIfPrivate(previous.material, previous.bShared);
         }
-        keys.push_back(std::move(key));
-        families.push_back(std::move(family));
+        families.push_back(family);
         sourceKeys.push_back(bKeptPrevious ? previous.sourceKey : sourceKey);
+        paramsTypes.push_back(nextSnapshot.type);
+        paramsBytes.push_back(std::move(nextSnapshot.bytes));
         materials.push_back(material);
         shared.push_back(bKeptPrevious ? previous.bShared : slot.hasAsset());
     }
@@ -494,9 +530,10 @@ static bool bindSlots(FMaterialSlotRuntimeState& state, const std::vector<FMater
                             state._runtimeMaterialShared[index]);
     }
 
-    state._runtimeMaterialKeys     = std::move(keys);
     state._runtimeMaterialFamilies = std::move(families);
     state._runtimeSourceKeys       = std::move(sourceKeys);
+    state._runtimeParamsTypes      = std::move(paramsTypes);
+    state._runtimeParamsBytes      = std::move(paramsBytes);
     state._runtimeMaterials        = std::move(materials);
     state._runtimeMaterialShared   = std::move(shared);
     return complete;

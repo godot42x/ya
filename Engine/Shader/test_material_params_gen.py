@@ -226,10 +226,71 @@ def _check_material_enum_table() -> None:
             raise SystemExit(f"missing {needle!r} in enum reflection output")
 
 
+
+def _check_authoring_header() -> None:
+    source = """
+enum ETextureSlot
+{
+    Albedo = 0,
+    AO = 1,
+    Count = 2,
+};
+
+struct TextureParams
+{
+    bool bEnable;
+};
+
+[YaMaterialParams]
+struct DemoParamsData
+{
+    float3 albedo = float3(1.0);
+    float  roughness = 0.5;
+    ETextureSlot mode = ETextureSlot::Albedo;
+    TextureParams textures[ETextureSlot::Count];
+};
+
+[YaMaterialAuthoring]
+struct DemoParamsAuthoring
+{
+    bool doubleSided = false;
+};
+"""
+    with tempfile.TemporaryDirectory(prefix="ya-material-authoring-") as tmp:
+        path = Path(tmp) / "Demo.authoring.h"
+        if not gen.generate_authoring_header(path, source):
+            raise SystemExit("authoring header was not generated")
+        text = path.read_text(encoding="utf-8")
+        for needle in (
+            "struct YA_RESOURCE_CORE_API FDemoFamilyParams",
+            'static constexpr const char* familyName = "demo";',
+            "YA_REFLECT_FIELD(albedo, .color())",
+            "YA_REFLECT_FIELD(roughness)",
+            "YA_REFLECT_FIELD(mode)",
+            "YA_REFLECT_FIELD(albedoSlot)",
+            "YA_REFLECT_FIELD(aoSlot)",
+            "YA_REFLECT_FIELD(doubleSided)",
+            "glm::vec3 albedo{glm::vec3(1.0f)};",
+            "float roughness{0.5f};",
+            'std::string mode{"Albedo"};',
+            "TextureSlot albedoSlot;",
+            "TextureSlot aoSlot;",
+            "bool doubleSided{false};",
+        ):
+            if needle not in text:
+                raise SystemExit(f"missing {needle!r} in authoring header:\n{text}")
+
+        # Removing the marker must remove the generated schema too.
+        if gen.generate_authoring_header(path, "struct Unmarked { float x; };\n"):
+            raise SystemExit("unmarked source produced an authoring header")
+        if path.exists():
+            raise SystemExit("stale authoring header was not removed")
+
 def main() -> None:
     _check_synthetic()
     _check_collect()
     _check_material_enum_table()
+    _check_authoring_header()
 
     with tempfile.TemporaryDirectory(prefix="ya-material-params-") as tmp:
         output_dir = Path(tmp)

@@ -280,7 +280,7 @@ bool GltfAssetImporter::import(FAssetImportContext& context, std::string& error)
         document.header.type    = "material";
         document.header.version = 1;
         document.header.uuid    = id;
-        if (!document.material.setFamily(context.settings.value("materialFamily", std::string("pbr")), error)) {
+        if (!document.material.setFamily(context.settings.value("materialFamily", std::string(FPBRFamilyParams::familyName)), error)) {
             return false;
         }
         auto* params = document.material.paramsAs<FPBRFamilyParams>();

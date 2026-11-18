@@ -181,7 +181,7 @@ CompanionSpec makeCameraCompanionSpec(const CameraCompanionPolicy& policy)
 
             FMaterialSlot slot;
             std::string   materialError;
-            if (slot.inPlace.setFamily("phong", materialError)) {
+            if (slot.inPlace.setFamily(FPhongFamilyParams::familyName, materialError)) {
                 if (auto* params = slot.inPlace.paramsAs<FPhongFamilyParams>()) {
                     params->ambient   = policy.ambient;
                     params->diffuse   = policy.diffuse;

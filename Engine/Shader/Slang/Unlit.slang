@@ -6,6 +6,7 @@
 
 #include "Common/Helper.slang"
 #include "Common/Skinning.slang"
+#include "DeferredRender/UnlitParams.slang"
 
 // Set 0: frame matrices (every frame, once).
 struct FrameUBO
@@ -17,20 +18,8 @@ struct FrameUBO
     float    time;
 };
 
-// Set 1: material parameters (every material update, once).
-struct TextureParam
-{
-    bool     bEnable;
-    mat3     uvTransform;
-};
-
-struct MaterialUBO
-{
-    float3       baseColor0;
-    float3       baseColor1;
-    float        mixValue;
-    TextureParam textureParams[2];
-};
+// Set 1: material parameters (every material update, once). The layout lives
+// in DeferredRender/UnlitParams.slang so the deferred pass binds the same one.
 
 struct PushConstants
 {
@@ -39,7 +28,7 @@ struct PushConstants
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<FrameUBO, Std140DataLayout>    uFrame;
-[[vk::binding(0, 1)]] ConstantBuffer<MaterialUBO, Std140DataLayout> uMaterial;
+[[vk::binding(0, 1)]] ConstantBuffer<UnlitParamsData, Std140DataLayout> uMaterial;
 
 // Set 2: the two blend textures.
 [[vk::binding(0, 2)]] Sampler2D uTexture0;
@@ -86,7 +75,7 @@ VertexOutput vertMain(VertexInput input)
     return output;
 }
 
-inline float2 applyTextureUV(TextureParam param, float2 uv)
+inline float2 applyTextureUV(TextureParams param, float2 uv)
 {
     return mul(param.uvTransform, float3(uv, 1.0)).xy;
 }
@@ -97,13 +86,13 @@ float4 fragMain(VertexOutput input) : SV_Target
     float3 color0 = uMaterial.baseColor0;
     float3 color1 = uMaterial.baseColor1;
 
-    if (uMaterial.textureParams[0].bEnable)
+    if (uMaterial.textures[ETextureSlot::BaseColor0].bEnable)
     {
-        color0 = uTexture0.Sample(applyTextureUV(uMaterial.textureParams[0], input.texcoord)).rgb;
+        color0 = uTexture0.Sample(applyTextureUV(uMaterial.textures[ETextureSlot::BaseColor0], input.texcoord)).rgb;
     }
-    if (uMaterial.textureParams[1].bEnable)
+    if (uMaterial.textures[ETextureSlot::BaseColor1].bEnable)
     {
-        color1 = uTexture1.Sample(applyTextureUV(uMaterial.textureParams[1], input.texcoord)).rgb;
+        color1 = uTexture1.Sample(applyTextureUV(uMaterial.textures[ETextureSlot::BaseColor1], input.texcoord)).rgb;
     }
 
     return float4(lerp(color0, color1, uMaterial.mixValue), 1.0);

@@ -51,6 +51,7 @@ struct FMaterialFamilyDesc
 {
     std::string                            name;
     type_index_t                           paramsType = 0;
+    std::size_t                            paramsSize = 0;
     std::function<void*()>                 create;
     std::function<void*(const void*)>      clone;
     std::function<void(void*)>             destroy;
@@ -69,7 +70,7 @@ class YA_RESOURCE_CORE_API FMaterialFamilyRegistry
     bool registerFamily(std::string_view name, std::string& error)
     {
         return registerFamilyTyped(
-            name, type_index_v<ParamsT>,
+            name, type_index_v<ParamsT>, sizeof(ParamsT),
             []() -> void* { return new ParamsT(); },
             [](const void* source) -> void* { return new ParamsT(*static_cast<const ParamsT*>(source)); },
             [](void* value) { delete static_cast<ParamsT*>(value); },
@@ -84,7 +85,7 @@ class YA_RESOURCE_CORE_API FMaterialFamilyRegistry
     [[nodiscard]] std::vector<const FMaterialFamilyDesc*> families() const;
 
   private:
-    bool registerFamilyTyped(std::string_view name, type_index_t paramsType,
+    bool registerFamilyTyped(std::string_view name, type_index_t paramsType, std::size_t paramsSize,
                              std::function<void*()> create,
                              std::function<void*(const void*)> clone,
                              std::function<void(void*)> destroy,

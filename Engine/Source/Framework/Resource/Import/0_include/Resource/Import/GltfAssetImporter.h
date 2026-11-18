@@ -11,7 +11,7 @@ namespace ya
 
 /// Imports .gltf/.glb into glb-v1, image-v1, material-v1 and prefab-v1.
 /// It deliberately does not reuse the legacy path-based model loader: the
-/// product shapes are the asset contract, not ImportedModelData.
+/// product shapes are the asset contract; there is no legacy import-model path.
 class YA_RESOURCE_IMPORT_API GltfAssetImporter final : public IAssetImporter
 {
   public:

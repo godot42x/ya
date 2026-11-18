@@ -234,6 +234,71 @@ TEST(AssetOperationsTest, ImportSettingsWritesColorSpaceAndKeepsSidecarSparse)
     EXPECT_FALSE(unchanged.bChanged);
 }
 
+namespace
+{
+fs::path externalEngineRoot(const ScopedRoot& fixture);
+AssetOperations makeExternalOperations(const ScopedRoot& fixture, const fs::path& engineRoot);
+void writeExternalMeta(const fs::path& projectRoot, const std::string& mountRelative, const AssetMeta& meta);
+} // namespace
+
+TEST(AssetOperationsTest, ImportSettingsRejectsUnknownEnumValue)
+{
+    ScopedRoot fixture;
+    buildFixture(fixture.content());
+    AssetOperations operations = makeOperations(fixture.content());
+
+    const FAssetSettingsReport rejected =
+        operations.updateImportSettings("ProjectContent://Textures/a.png", {{"colorSpace", "sRGB"}});
+    EXPECT_FALSE(rejected.bChanged);
+    EXPECT_EQ(countCode(rejected.findings, "InvalidImportSettings"), 1u);
+
+    const AssetMeta saved = AssetMeta::loadFromFile(
+        (fs::path(fixture.content()) / "Textures/a.png.ya-meta.json").string());
+    EXPECT_TRUE(saved.settings.empty());
+    EXPECT_EQ(countCode(operations.check().findings, "InvalidSidecar"), 0u);
+}
+
+TEST(AssetOperationsTest, ImportSettingsWritesExternalOverride)
+{
+    ScopedRoot fixture;
+    const fs::path engineRoot = externalEngineRoot(fixture);
+    const fs::path source = engineRoot / "Content" / "Textures" / "shared.png";
+    writeText(source, "png");
+
+    AssetMeta upstream;
+    upstream.type = "texture";
+    upstream.uuid = AssetId::generate();
+    upstream.settings["colorSpace"] = "srgb";
+    upstream.saveToFile(AssetMeta::metaPathFor(source.string()));
+
+    AssetMeta overrideMeta;
+    overrideMeta.type = "texture";
+    overrideMeta.uuid = upstream.uuid;
+    overrideMeta.bOverride = true;
+    overrideMeta.basedOn = AssetMeta::stableHash(upstream);
+    const fs::path projectRoot = fs::path(fixture.content()).parent_path();
+    writeExternalMeta(projectRoot, "Engine/Content/Textures/shared.png", overrideMeta);
+
+    AssetOperations operations = makeExternalOperations(fixture, engineRoot);
+    const FAssetSettingsReport before = operations.importSettings("Engine://Content/Textures/shared.png");
+    ASSERT_TRUE(before.bExternal)
+        << (before.findings.empty() ? "no finding" : before.findings.front().code + ": " + before.findings.front().message);
+    ASSERT_FALSE(before.sidecarPath.empty());
+
+    const FAssetSettingsReport written =
+        operations.updateImportSettings("Engine://Content/Textures/shared.png", {{"colorSpace", "linear"}});
+    ASSERT_TRUE(written.bChanged) << (written.findings.empty() ? "no finding" : written.findings.front().message);
+    EXPECT_EQ(written.settings["colorSpace"], "linear");
+
+    const AssetMeta saved = AssetMeta::loadFromFile(before.sidecarPath);
+    ASSERT_TRUE(saved.bOverride);
+    EXPECT_EQ(saved.overrides["colorSpace"], "linear");
+    EXPECT_EQ(saved.settings.size(), 0u) << "override sidecar must stay sparse";
+    EXPECT_EQ(saved.basedOn, AssetMeta::stableHash(AssetMeta::loadFromFile(AssetMeta::metaPathFor(source.string()))));
+
+    fs::remove_all(projectRoot);
+}
+
 TEST(AssetOperationsTest, ImportSettingsRejectsUnknownFields)
 {
     ScopedRoot fixture;

@@ -1,4 +1,5 @@
 #include "Resource/Core/Meta/AssetImport.h"
+#include "Resource/Core/Meta/AssetImportSettings.h"
 
 #include "Core/Common/AssetTypeRegistry.h"
 #include "Core/Common/Sha256.h"
@@ -10,6 +11,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <initializer_list>
+#include <string_view>
 #include <chrono>
 #include <filesystem>
 #include <mutex>
@@ -20,6 +23,41 @@ namespace ya
 namespace fs = std::filesystem;
 namespace
 {
+
+bool validateTextureSettings(const nlohmann::json& settings, std::string& error)
+{
+    const auto validateEnum = [&](const char* field, std::initializer_list<std::string_view> allowed) {
+        const auto it = settings.find(field);
+        if (it == settings.end() || it->is_null()) {
+            return true;
+        }
+        if (!it->is_string()) {
+            error = std::string("texture setting '") + field + "' must be a string";
+            return false;
+        }
+        const std::string value = it->get<std::string>();
+        if (value.empty()) {
+            return true;
+        }
+        for (std::string_view candidate : allowed) {
+            if (value == candidate) {
+                return true;
+            }
+        }
+        error = std::string("unknown texture setting '") + field + "' value '" + value + "'";
+        return false;
+    };
+
+    if (!validateEnum("colorSpace", {"srgb", "linear", "auto"}) ||
+        !validateEnum("sourceKind", {"auto", "ldr", "hdr", "data", "compressed"}) ||
+        !validateEnum("decodePrecision", {"auto", "u8", "f16", "f32"}) ||
+        !validateEnum("channelPolicy", {"force_rgba", "preserve"}) ||
+        !validateEnum("preferredFormat", {"auto", "r8_unorm", "r8g8_unorm", "r8g8b8a8_unorm",
+                                           "r8g8b8a8_srgb", "r32_sfloat", "r16g16b16a16_sfloat"})) {
+        return false;
+    }
+    return true;
+}
 
 bool normalizeImporterSettings(type_index_t type, nlohmann::json& settings, std::string& error)
 {
@@ -57,7 +95,7 @@ bool normalizeImporterSettings(type_index_t type, nlohmann::json& settings, std:
     ReflectionSerializer::deserializeByRuntimeReflection(instance, type, settings, cls->name);
     settings = ReflectionSerializer::serializeByRuntimeReflection(instance, type);
     cls->destroyInstance(instance);
-    return true;
+    return validateTextureSettings(settings, error);
 }
 
 } // namespace

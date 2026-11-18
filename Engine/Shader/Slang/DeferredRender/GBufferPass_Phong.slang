@@ -1,5 +1,6 @@
 #include "Common/Helper.slang"
 #include "Common/Skinning.slang"
+#include "DeferredRender/PhongParams.slang"
 
 struct VertexInput{
     [[vk::location(0)]] float3 pos      : POSITION;
@@ -55,30 +56,9 @@ struct LightData{
 [[vk::binding(2, 1)]]  Sampler2D  uTexReflection;
 [[vk::binding(3, 1)]]  Sampler2D  uTexNormal;
 
-// Set 2: Phong material params UBO
-struct TextureParams{
-    bool bEnable;
-    mat3 uvTransform;
-};
-
-namespace ETextureSlot{
-// enum ETextureSlot {
-   static const int Diffuse = 0;
-   static const int Specular = 1;
-   static const int Reflection = 2;
-   static const int Normal = 3;
-   static const int Count = 4;
-};
-
-struct ParamsData{
-    vec3 ambient;
-    vec3 specular;
-    vec3 diffuse;
-    float shininess;
-    TextureParams textures[ETextureSlot::Count];
-};
-
-[[vk::binding(0, 2)]] ConstantBuffer<ParamsData,Std140DataLayout> uParams;
+// Set 2: Phong material params UBO. The struct is declared in
+// DeferredRender/PhongParams.slang so the forward-lit pass binds the same layout.
+[[vk::binding(0, 2)]] ConstantBuffer<PhongParamsData,Std140DataLayout> uParams;
 
 
 [shader("vertex")]

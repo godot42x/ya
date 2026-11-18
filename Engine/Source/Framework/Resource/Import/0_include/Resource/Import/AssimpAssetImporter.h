@@ -12,7 +12,7 @@ namespace ya
 /// Offline importer for the non-glTF source model formats (.obj/.fbx/.dae and
 /// whatever else Assimp reads). It produces the same product contract as the
 /// glTF importer: glb-v1 geometry, material-v1, prefab-v1 and (for embedded
-/// images) image-v1. It deliberately does not produce ImportedModelData; the
+/// images) image-v1. It deliberately produces no legacy import-model data; the
 /// product shapes are the asset contract, not a runtime mesh.
 class YA_RESOURCE_IMPORT_API AssimpAssetImporter final : public IAssetImporter
 {

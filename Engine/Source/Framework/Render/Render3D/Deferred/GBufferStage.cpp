@@ -331,7 +331,7 @@ void GBufferStage::initFallbackMaterial()
         tb.texture = checkerTex.get();
         tb.sampler = TextureLibrary::get().getNearestSampler();
         _fallbackMaterial->setTextureBinding(UnlitMaterial::BaseColor0, tb);
-        params.textureParams[0].bEnable = true;
+        params.textures[0].bEnable = true;
     }
     _fallbackMaterial->setParamDirty();
     _fallbackMaterial->setResourceDirty();
@@ -458,7 +458,7 @@ void GBufferStage::preparePhong(const RenderFrameData& frameData)
                     params.diffuse   = srcParams.diffuse;
                     params.specular  = srcParams.specular;
                     params.shininess = srcParams.shininess;
-                    const auto& src  = m->getParams().textureParams;
+                    const auto& src  = m->getParams().textures;
                     for (int i = 0; i < PhongMaterial::EResource::Count; ++i) {
                         params.textures[i].bEnable     = src[i].bEnable;
                         params.textures[i].uvTransform = src[i].uvTransform;

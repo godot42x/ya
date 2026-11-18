@@ -7,6 +7,8 @@
 #include "RHI/Core/Texture.h"
 
 #include "Unlit.slang.h"
+#include "DeferredRender.GBufferPass_Unlit.slang.h"
+#include "DeferredRender.UnlitParams.authoring.h"
 
 namespace ya
 {
@@ -28,11 +30,7 @@ struct UnlitMaterial : public Material
     // Nested Types
     // ========================================
 
-    struct alignas(16) TextureParam
-    {
-        std140::b32  bEnable{false};
-        std140::mat3 uvTransform{1.0f};
-    };
+    using TextureParam = slang_types::DeferredRender::GBufferPass_Unlit::TextureParams;
 
     /// Texture resource enum
     enum EResource : int
@@ -42,23 +40,8 @@ struct UnlitMaterial : public Material
         Count,
     };
 
-YA_DISABLE_PADDED_STRUCT_WARNING_BEGIN()
-    /// GPU UBO struct - std140 compatible types, direct upload without pack
-    struct ParamUBO
-    {
-        alignas(16) glm::vec3 baseColor0{1.0f};  // 16 bytes
-        alignas(16) glm::vec3 baseColor1{1.0f};  // 16 bytes
-        alignas(4) float mixValue{0.5f};          // 4 bytes
-
-        std::array<TextureParam, EResource::Count> textureParams;
-    };
-    // C++ side uses std140::b32 + std140::mat3 for reflection metadata & type safety.
-    // Cross-validate with shader companion to ensure layout consistency.
-    static_assert(sizeof(TextureParam) == sizeof(slang_types::Unlit::TextureParam),
-                  "TextureParam size mismatch with shader companion");
-    static_assert(sizeof(ParamUBO) == sizeof(slang_types::Unlit::MaterialUBO),
-                  "ParamUBO size mismatch with shader companion (MaterialUBO)");
-YA_DISABLE_PADDED_STRUCT_WARNING_END()
+    /// GPU UBO is the shader-generated UnlitParamsData; no handwritten mirror.
+    using ParamUBO = slang_types::DeferredRender::GBufferPass_Unlit::UnlitParamsData;
 
     // ========================================
     // Reflection Registration
@@ -75,7 +58,7 @@ YA_DISABLE_PADDED_STRUCT_WARNING_END()
   public:
     [[nodiscard]] const MaterialType& getMaterialType() const override
     {
-        static const MaterialType type{"unlit", EMaterialBucket::Unlit};
+        static const MaterialType type{FUnlitFamilyParams::familyName, EMaterialBucket::Unlit};
         return type;
     }
 
@@ -87,7 +70,7 @@ YA_DISABLE_PADDED_STRUCT_WARNING_END()
 
     void setTextureParam(EResource type, bool bEnable, const glm::mat3& uvTransform)
     {
-        auto& param        = _params.textureParams[static_cast<size_t>(type)];
+        auto& param        = _params.textures[static_cast<size_t>(type)];
         param.bEnable      = bEnable;
         param.uvTransform  = uvTransform;
         setParamDirty();
@@ -176,14 +159,16 @@ YA_DISABLE_PADDED_STRUCT_WARNING_END()
 
 } // namespace ya
 
+
+
 YA_REFLECT_BEGIN_EXTERNAL(ya::UnlitMaterial::TextureParam)
-YA_REFLECT_FIELD(uvTransform)
 YA_REFLECT_FIELD(bEnable)
+YA_REFLECT_FIELD(uvTransform)
 YA_REFLECT_END_EXTERNAL()
 
 YA_REFLECT_BEGIN_EXTERNAL(ya::UnlitMaterial::ParamUBO)
 YA_REFLECT_FIELD(baseColor0, .color())
 YA_REFLECT_FIELD(baseColor1, .color())
 YA_REFLECT_FIELD(mixValue, .manipulate(0.0f, 1.0f))
-YA_REFLECT_FIELD(textureParams)
+YA_REFLECT_FIELD(textures)
 YA_REFLECT_END_EXTERNAL()

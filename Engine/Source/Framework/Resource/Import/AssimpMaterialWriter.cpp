@@ -306,7 +306,7 @@ bool writeMaterials(AssimpImportState& state, std::string& error)
 
     TextureResolveState textures{.import = state};
 
-    const std::string family = state.context.settings.value("materialFamily", std::string("pbr"));
+    const std::string family = state.context.settings.value("materialFamily", std::string(FPBRFamilyParams::familyName));
     for (uint32_t materialIndex = 0; materialIndex < scene.mNumMaterials; ++materialIndex) {
         const aiMaterial* material = scene.mMaterials[materialIndex];
         aiString          rawName;
@@ -326,7 +326,7 @@ bool writeMaterials(AssimpImportState& state, std::string& error)
             return false;
         }
 
-        if (family == "phong") {
+        if (family == FPhongFamilyParams::familyName) {
             if (!writePhongMaterial(textures, material, document, error)) {
                 return false;
             }

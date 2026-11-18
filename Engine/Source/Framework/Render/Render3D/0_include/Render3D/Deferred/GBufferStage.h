@@ -34,11 +34,11 @@ struct GBufferStage : public IRenderStage
 
     using PhongPushConstant = slang_types::DeferredRender::GBufferPass_Phong::PushConstants;
     using PhongFrameData    = slang_types::DeferredRender::GBufferPass_Phong::FrameData;
-    using PhongParamUBO     = slang_types::DeferredRender::GBufferPass_Phong::ParamsData;
+    using PhongParamUBO     = slang_types::DeferredRender::GBufferPass_Phong::PhongParamsData;
 
     using UnlitPushConstant = slang_types::DeferredRender::GBufferPass_Unlit::PushConstants;
     using UnlitFrameData    = slang_types::DeferredRender::GBufferPass_Unlit::FrameData;
-    using UnlitParamUBO     = slang_types::DeferredRender::GBufferPass_Unlit::ParamsData;
+    using UnlitParamUBO     = slang_types::DeferredRender::GBufferPass_Unlit::UnlitParamsData;
 
     // ── GBuffer format constants ─────────────────────────────────
     static constexpr EFormat::T LINEAR_FORMAT        = EFormat::R8G8B8A8_UNORM;

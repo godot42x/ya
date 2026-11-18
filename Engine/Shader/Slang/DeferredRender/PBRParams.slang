@@ -43,15 +43,26 @@ struct TextureParams
     vec2  scale;
 };
 
+// Authoring defaults are the field initializers: the generator projects this
+// declaration into FPBRFamilyParams, so a default cannot drift between the
+// document schema and the material family. Texture slots are derived from the
+// enum above (Albedo -> albedoSlot, AO -> aoSlot, ...).
 [YaMaterialParams]
 struct PBRParamsData
 {
-    vec3       albedo;
-    float      metallic;
-    float      roughness;
-    float      ao;
-    vec3       emissiveFactor;
-    float      alphaCutoff;
-    EAlphaMode alphaMode;
+    vec3       albedo = vec3(1.0);
+    float      metallic = 0.0;
+    float      roughness = 0.5;
+    float      ao = 1.0;
+    vec3       emissiveFactor = vec3(0.0);
+    float      alphaCutoff = 0.5;
+    EAlphaMode alphaMode = EAlphaMode::OPAQUE;
     TextureParams textures[ETextureSlot::Count];
+};
+
+// Render-state fields live in the document schema but not in the GPU UBO.
+[YaMaterialAuthoring]
+struct PBRParamsAuthoring
+{
+    bool doubleSided = false;
 };
