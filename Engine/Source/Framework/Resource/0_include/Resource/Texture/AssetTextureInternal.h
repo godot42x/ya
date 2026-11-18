@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Resource/AssetManager.h"
+#include "Resource/Core/Meta/AssetMeta.h"
 
 namespace ya::asset_manager_texture_detail
 {
@@ -21,6 +22,15 @@ AssetManager::ETextureColorSpace parseColorSpace(const std::string& raw,
                                                  AssetManager::ETextureColorSpace fallback);
 AssetManager::ETextureSourceKind parseSourceKind(const std::string& raw,
                                                  AssetManager::ETextureSourceKind detected);
+
+/// The texture's sampling color space is an import property of the asset, not a
+/// property of the material slot that consumes it. An absent setting means the
+/// importer default (sRGB); an explicit sidecar setting wins.
+inline AssetManager::ETextureColorSpace textureColorSpaceFromMeta(const AssetMeta& meta)
+{
+    return parseColorSpace(meta.settings.value("colorSpace", std::string{}),
+                           AssetManager::ETextureColorSpace::SRGB);
+}
 AssetManager::ETextureChannelPolicy parseChannelPolicy(const std::string& raw);
 AssetManager::ETextureDecodePrecision parseDecodePrecision(const std::string& raw);
 

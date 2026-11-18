@@ -62,6 +62,11 @@ bool normalizeImporterSettings(type_index_t type, nlohmann::json& settings, std:
 
 } // namespace
 
+bool normalizeImportSettings(type_index_t type, nlohmann::json& settings, std::string& error)
+{
+    return normalizeImporterSettings(type, settings, error);
+}
+
 AssetId FAssetImportContext::claimSubasset(const std::string& label)
 {
     claimedLabels.insert(label);
@@ -223,7 +228,7 @@ FAssetImportResult AssetImportService::importAsset(const AssetRecord& record, st
     bool keepStaging = false;
     do {
         FAssetImportContext context(record, staging, sourceSpelling, registry);
-        if (!normalizeImporterSettings(importer->settingsType(), context.settings, error)) {
+        if (!normalizeImportSettings(importer->settingsType(), context.settings, error)) {
             result.error = error;
             break;
         }

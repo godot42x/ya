@@ -174,6 +174,38 @@ int reportImport(const ya::FAssetImportReport& report)
     return report.failed == 0 ? 0 : 1;
 }
 
+int reportSettings(const ya::FAssetSettingsReport& report)
+{
+    if (!report.sourceSpelling.empty()) {
+        std::printf("settings %s\n", report.sourceSpelling.c_str());
+    }
+    if (!report.importer.empty()) {
+        std::printf("importer: %s\n", report.importer.c_str());
+    }
+    if (report.bExternal) {
+        std::printf("external: yes\n");
+    }
+    for (const ya::FAssetFinding& finding : report.findings) {
+        printFinding(finding);
+    }
+    if (!report.sourcePath.empty() && !report.settings.empty()) {
+        std::printf("%s\n", report.settings.dump(2).c_str());
+    }
+    if (report.bChanged) {
+        std::printf("dirty: settings changed; run ya asset import %s\n", report.sourceSpelling.c_str());
+    }
+    else if (report.sourcePath.empty() == false && report.findings.empty()) {
+        std::printf("settings current (run ya asset import to refresh Derived)\n");
+    }
+    const bool hasError =
+        std::any_of(report.findings.begin(), report.findings.end(),
+                    [](const ya::FAssetFinding& finding)
+                    {
+                        return finding.severity == ya::EAssetFindingSeverity::Error;
+                    });
+    return hasError ? 1 : 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -196,10 +228,11 @@ int main(int argc, char** argv)
         ("force", "rm/import: force even when the result is current")
         ("all", "import: import every registered importable source under the root")
         ("derived-root", "Derived cache root (defaults to ./Derived)", cxxopts::value<std::string>())
-        ("command", "where | check | mv | rm | import | relink | extract | deps | types", cxxopts::value<std::string>())
+        ("set", "settings: JSON object of import settings to merge", cxxopts::value<std::string>())
+        ("command", "where | check | mv | rm | import | relink | extract | settings | deps | types", cxxopts::value<std::string>())
         ("args", "subcommand arguments", cxxopts::value<std::vector<std::string>>())("h,help", "print this help");
     options.parse_positional({"command", "args"});
-    options.positional_help("<where|check|mv|rm|import|relink|extract|deps|types> [arguments]");
+    options.positional_help("<where|check|mv|rm|import|relink|extract|settings|deps|types> [arguments]");
 
     cxxopts::ParseResult parsed;
     try {
@@ -357,6 +390,34 @@ int main(int argc, char** argv)
             return 2;
         }
         return reportImport(operations.importAsset(operands[0], parsed.count("force") != 0));
+    }
+    if (command == "settings") {
+        if (operands.size() != 1) {
+            std::printf("usage: ya asset settings <spelling> [--set '<json-object>'] [--apply]\n");
+            return 2;
+        }
+        if (parsed.count("set") == 0) {
+            return reportSettings(operations.importSettings(operands[0]));
+        }
+
+        nlohmann::json overrides;
+        try {
+            overrides = nlohmann::json::parse(parsed["set"].as<std::string>());
+        }
+        catch (const std::exception& error) {
+            std::printf("ya asset settings: --set is not valid JSON: %s\n", error.what());
+            return 2;
+        }
+        if (!overrides.is_object()) {
+            std::printf("ya asset settings: --set must be a JSON object\n");
+            return 2;
+        }
+        const ya::FAssetSettingsReport report = operations.updateImportSettings(operands[0], overrides);
+        const int                     result = reportSettings(report);
+        if (result != 0 || parsed.count("apply") == 0) {
+            return result;
+        }
+        return reportImport(operations.importAsset(operands[0], false));
     }
     if (command == "where") {
         if (operands.size() != 1) {

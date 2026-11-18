@@ -700,6 +700,58 @@ void appendScanFindings(const FScanned& scanned, std::vector<FAssetFinding>& fin
 }
 
 
+/// Resolve one source spelling to its registered record. Import and the
+/// settings command share the same spelling/scan/sidecar rules; this keeps the
+/// source lookup from growing a second answer.
+struct FSourceRecordLookup
+{
+    FScanned                   scanned;
+    FWritePath                 writePath;
+    const AssetRecord*         record = nullptr;
+    std::vector<FAssetFinding> findings;
+    bool                       bOk = false;
+};
+
+void resolveSourceRecord(const AssetOperations::FOptions& options, const std::string& spelling,
+                         FSourceRecordLookup& lookup)
+{
+    const FMounts mounts = mountContent(options);
+    if (mounts.roots.empty()) {
+        lookup.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "ContentRootMissing",
+                                              options.contentRoot, {},
+                                              "content root is not a readable directory"));
+        return;
+    }
+    if (const auto finding = validateWriteSpelling(mounts, spelling, false, isEngineContentRoot(options),
+                                                   lookup.writePath)) {
+        lookup.findings.push_back(*finding);
+        return;
+    }
+    if (lookup.writePath.mount == nullptr) {
+        lookup.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "MissingMount", spelling, {},
+                                              "spelling names no registered mount"));
+        return;
+    }
+    scanContent(mounts, lookup.scanned);
+    const std::string sourcePath = canonicalDiskPath(lookup.writePath.physical);
+    lookup.record = lookup.scanned.registry.findByPath(sourcePath);
+    if (lookup.record == nullptr) {
+        std::string error;
+        if (!lookup.scanned.registry.ensureSidecarFor(sourcePath, error)) {
+            lookup.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "UnsupportedAsset", spelling, {},
+                                                  error.empty() ? "source has no registered asset type" : error));
+            return;
+        }
+        lookup.record = lookup.scanned.registry.findByPath(sourcePath);
+    }
+    if (lookup.record == nullptr) {
+        lookup.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "UnsupportedAsset", spelling, {},
+                                              "source did not register an asset record"));
+        return;
+    }
+    lookup.bOk = true;
+}
+
 std::optional<FAssetFinding> liveInstanceWarning(const AssetOperations::FOptions& options, const FMounts& mounts)
 {
     const FWriteAuthority authority = inspectWriteAuthority(options, mounts.projectRoot);
@@ -932,51 +984,119 @@ FAssetImportReport AssetOperations::importAll(bool bForce)
     return report;
 }
 
+FAssetSettingsReport AssetOperations::importSettings(const std::string& spelling)
+{
+    FAssetSettingsReport report;
+    report.sourceSpelling = spelling;
+    FSourceRecordLookup lookup;
+    resolveSourceRecord(_options, spelling, lookup);
+    report.findings = lookup.findings;
+    if (!lookup.bOk) {
+        return report;
+    }
+    report.sourcePath  = lookup.record->sourcePath;
+    report.sidecarPath = lookup.record->sidecarPath;
+    report.settings    = lookup.record->meta.settings;
+    report.bExternal   = lookup.record->bExternalMeta || lookup.record->meta.bOverride;
+
+    const IAssetImporter* importer = AssetImporterRegistry::get().find(lookup.record->type);
+    if (importer == nullptr) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "NoImporter", spelling, {},
+                                              "asset type has no registered importer"));
+        return report;
+    }
+    if (importer->settingsType() == 0) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "NoImportSettings", spelling, {},
+                                              "importer does not expose import settings"));
+        return report;
+    }
+    report.importer = std::string(importer->typeName());
+    return report;
+}
+
+FAssetSettingsReport AssetOperations::updateImportSettings(const std::string& spelling,
+                                                           const nlohmann::json& overrides)
+{
+    FAssetSettingsReport report = importSettings(spelling);
+    if (report.sourcePath.empty()) {
+        return report;
+    }
+    if (!overrides.is_object()) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "InvalidImportSettings", spelling, {},
+                                              "settings update must be a JSON object"));
+        return report;
+    }
+    if (report.bExternal) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "ExternalSettingsReadOnly",
+                                              spelling, {},
+                                              "external override settings are not editable yet; edit the upstream asset"));
+        return report;
+    }
+    if (report.importer.empty()) {
+        return report;
+    }
+
+    FSourceRecordLookup lookup;
+    resolveSourceRecord(_options, spelling, lookup);
+    if (!lookup.bOk) {
+        report.findings = lookup.findings;
+        return report;
+    }
+    if (lookup.record->sidecarPath.empty()) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "MissingSidecar", spelling, {},
+                                              "source has no sidecar path"));
+        return report;
+    }
+
+    const IAssetImporter* importer = AssetImporterRegistry::get().find(lookup.record->type);
+    if (importer == nullptr || importer->settingsType() == 0) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "NoImportSettings", spelling, {},
+                                              "importer does not expose import settings"));
+        return report;
+    }
+
+    nlohmann::json merged = lookup.record->meta.settings;
+    if (!merged.is_object()) {
+        merged = nlohmann::json::object();
+    }
+    for (const auto& [key, value] : overrides.items()) {
+        merged[key] = value;
+    }
+
+    // Validate through the importer's reflected type, but keep the sidecar
+    // sparse: only the keys the caller set are written, defaults stay implicit.
+    nlohmann::json normalized = merged;
+    std::string    error;
+    if (!normalizeImportSettings(importer->settingsType(), normalized, error)) {
+        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "InvalidImportSettings", spelling, {},
+                                              error.empty() ? "invalid importer settings" : error));
+        return report;
+    }
+    report.settings = merged;
+    if (merged == lookup.record->meta.settings) {
+        return report;
+    }
+
+    AssetMeta meta = lookup.record->meta;
+    meta.settings  = merged;
+    meta.saveToFile(lookup.record->sidecarPath);
+    report.bChanged = true;
+    return report;
+}
+
 FAssetImportReport AssetOperations::importAsset(const std::string& spelling, bool bForce)
 {
     FAssetImportReport report;
-    const FMounts       mounts = mountContent(_options);
-    report.contentRoot          = _options.contentRoot;
-    if (mounts.roots.empty()) {
-        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "ContentRootMissing",
-                                              _options.contentRoot, {},
-                                              "content root is not a readable directory"));
-        return report;
-    }
-
-    FWritePath writePath;
-    if (const auto finding = validateWriteSpelling(mounts, spelling, false, isEngineContentRoot(_options),
-                                                   writePath)) {
-        report.findings.push_back(*finding);
-        return report;
-    }
-    if (writePath.mount == nullptr) {
-        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "MissingMount", spelling, {},
-                                              "spelling names no registered mount"));
-        return report;
-    }
-
-    FScanned scanned;
-    scanContent(mounts, scanned);
-    const std::string sourcePath = canonicalDiskPath(writePath.physical);
-    const AssetRecord* record = scanned.registry.findByPath(sourcePath);
-    if (record == nullptr) {
-        std::string error;
-        if (!scanned.registry.ensureSidecarFor(sourcePath, error)) {
-            report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "UnsupportedAsset", spelling, {},
-                                                  error.empty() ? "source has no registered asset type" : error));
-            return report;
-        }
-        record = scanned.registry.findByPath(sourcePath);
-    }
-    if (record == nullptr) {
-        report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "UnsupportedAsset", spelling, {},
-                                              "source did not register an asset record"));
+    report.contentRoot = _options.contentRoot;
+    FSourceRecordLookup lookup;
+    resolveSourceRecord(_options, spelling, lookup);
+    report.findings = lookup.findings;
+    if (!lookup.bOk) {
         return report;
     }
     report.assetCount = 1;
 
-    const IAssetImporter* importer = AssetImporterRegistry::get().find(record->type);
+    const IAssetImporter* importer = AssetImporterRegistry::get().find(lookup.record->type);
     // Documents already carry their own product (the source file); no importer
     // means there is nothing to derive, not an unsupported asset.
     if (importer == nullptr) {
@@ -984,13 +1104,13 @@ FAssetImportReport AssetOperations::importAsset(const std::string& spelling, boo
         return report;
     }
 
-    std::string canonical = scanned.registry.canonicalSpellingForPath(record->sourcePath);
+    std::string canonical = lookup.scanned.registry.canonicalSpellingForPath(lookup.record->sourcePath);
     if (canonical.empty()) {
         canonical = spelling;
     }
     DerivedCache cache(_options.derivedRoot);
     const FAssetImportResult result =
-        AssetImportService::importAsset(*record, canonical, cache, bForce, &scanned.registry);
+        AssetImportService::importAsset(*lookup.record, canonical, cache, bForce, &lookup.scanned.registry);
     if (result.bImported) {
         report.imported = 1;
     } else if (result.bUpToDate) {

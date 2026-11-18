@@ -210,6 +210,33 @@ TEST_F(TextureAssetSlotTest, RuntimeAcquireHitsIdentityCacheBeforeDecode)
     EXPECT_TRUE(error.empty());
 }
 
+TEST_F(TextureAssetSlotTest, RuntimeAcquireUsesAssetColorSpaceForCacheIdentity)
+{
+    const AssetId id = AssetId::generate();
+    AssetRecord   record;
+    record.uuid = id;
+    record.type = "Texture";
+    record.meta.type = "Texture";
+    record.meta.settings = {{"colorSpace", "linear"}};
+
+    const std::string settingsHash = std::to_string(record.meta.settingsHash());
+    AssetManager::TextureLoadRequest request;
+    request.filepath              = kMissingA;
+    request.sourcePath            = kMissingA;
+    request.assetId               = id;
+    request.effectiveSettingsHash = settingsHash;
+    request.colorSpace            = AssetManager::ETextureColorSpace::Linear;
+    AssetHandle<Texture> cached    = AssetManager::get()->loadTexture(request);
+    ASSERT_NE(cached, nullptr);
+    ASSERT_TRUE(pumpUntilUpdated(cached));
+
+    std::string error;
+    AssetSlotHandle acquired =
+        AssetManager::get()->acquireTextureAsset(record, kMissingB, false, error);
+    EXPECT_EQ(acquired.get(), static_cast<const AssetSlotBase*>(cached.get()));
+    EXPECT_TRUE(error.empty());
+}
+
 TEST_F(TextureAssetSlotTest, ReloadUpdatesTheSameSlot)
 {
     TextureRef ref(kMissingA);

@@ -15,6 +15,8 @@
 #include "Core/Common/AssetId.h"
 #include "Resource/Core/Meta/AssetIndex.h" // AssetNodeKey, for describeNodeKey only
 
+#include <nlohmann/json.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -116,6 +118,21 @@ struct FAssetImportReport
     std::size_t                upToDate   = 0;
     std::size_t                skipped    = 0;
     std::size_t                failed     = 0;
+    std::vector<FAssetFinding> findings;
+};
+
+/// The asset's import settings, edited through the importer's reflected
+/// settings type. Color space and every other imported property belong here,
+/// not to the material slot that references the asset.
+struct FAssetSettingsReport
+{
+    std::string                sourceSpelling;
+    std::string                sourcePath;
+    std::string                sidecarPath;
+    std::string                importer;
+    nlohmann::json             settings = nlohmann::json::object();
+    bool                       bChanged = false;
+    bool                       bExternal = false;
     std::vector<FAssetFinding> findings;
 };
 
@@ -238,6 +255,16 @@ class YA_RESOURCE_CORE_API AssetOperations
     [[nodiscard]] FAssetWriteReport extract(const std::string& sourceSpelling,
                                             const std::string& label,
                                             const std::string& targetSpelling);
+
+    /// Read the source asset's current import settings. A source with no
+    /// sidecar gets a fresh identity first; an unsupported type is a finding.
+    [[nodiscard]] FAssetSettingsReport importSettings(const std::string& spelling);
+
+    /// Merge importer-settings fields into the sidecar, validate them through
+    /// the importer's reflected settings type, and report the asset dirty. The
+    /// caller reimports with importAsset; writing settings does not derive.
+    [[nodiscard]] FAssetSettingsReport updateImportSettings(const std::string& spelling,
+                                                            const nlohmann::json& overrides);
 
     /// Import one source asset through its registered importer. A source with
     /// no sidecar gets a fresh identity first; an unsupported type is a finding.

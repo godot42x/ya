@@ -3,6 +3,7 @@
 #include "Resource/Core/Meta/AssetImportSettings.h"
 #include "Resource/Core/Meta/AssetSlotSource.h"
 #include "Resource/AssetManager.h"
+#include "Resource/Texture/AssetTextureInternal.h"
 
 #include "Core/Common/AssetTypeRegistry.h"
 #include "Core/Log.h"
@@ -78,6 +79,7 @@ AssetSlotHandle decodeTexture(const FAssetDecodeRequest& request)
     load.sourcePath            = request.sourcePath;
     load.assetId               = request.record->uuid;
     load.effectiveSettingsHash = request.effectiveSettingsHash;
+    load.colorSpace            = asset_manager_texture_detail::textureColorSpaceFromMeta(request.record->meta);
     return manager->loadTexture(load);
 }
 

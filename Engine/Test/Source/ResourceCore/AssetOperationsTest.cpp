@@ -207,6 +207,50 @@ AssetOperations makeProjectOperations(const std::string& content, const std::str
     return AssetOperations(std::move(options));
 }
 
+TEST(AssetOperationsTest, ImportSettingsWritesColorSpaceAndKeepsSidecarSparse)
+{
+    ScopedRoot fixture;
+    buildFixture(fixture.content());
+    AssetOperations operations = makeOperations(fixture.content());
+
+    const FAssetSettingsReport before = operations.importSettings("ProjectContent://Textures/a.png");
+    EXPECT_FALSE(before.bExternal);
+    EXPECT_EQ(before.importer, "Texture");
+    EXPECT_TRUE(before.settings.empty());
+
+    const FAssetSettingsReport written =
+        operations.updateImportSettings("ProjectContent://Textures/a.png", {{"colorSpace", "linear"}});
+    ASSERT_TRUE(written.bChanged) << (written.findings.empty() ? "no finding" : written.findings.front().message);
+    EXPECT_EQ(written.settings["colorSpace"], "linear");
+
+    const AssetMeta saved = AssetMeta::loadFromFile(
+        (fs::path(fixture.content()) / "Textures/a.png.ya-meta.json").string());
+    ASSERT_EQ(saved.settings.size(), 1u);
+    EXPECT_EQ(saved.settings["colorSpace"], "linear");
+    EXPECT_EQ(saved.uuid.toString(), kTextureA);
+
+    const FAssetSettingsReport unchanged =
+        operations.updateImportSettings("ProjectContent://Textures/a.png", {{"colorSpace", "linear"}});
+    EXPECT_FALSE(unchanged.bChanged);
+}
+
+TEST(AssetOperationsTest, ImportSettingsRejectsUnknownFields)
+{
+    ScopedRoot fixture;
+    buildFixture(fixture.content());
+    AssetOperations operations = makeOperations(fixture.content());
+
+    const FAssetSettingsReport rejected =
+        operations.updateImportSettings("ProjectContent://Textures/a.png", {{"notARealSetting", true}});
+    EXPECT_FALSE(rejected.bChanged);
+
+    const AssetMeta saved = AssetMeta::loadFromFile(
+        (fs::path(fixture.content()) / "Textures/a.png.ya-meta.json").string());
+    EXPECT_TRUE(saved.settings.empty());
+    ASSERT_FALSE(rejected.findings.empty());
+    EXPECT_EQ(rejected.findings.front().code, "InvalidImportSettings");
+}
+
 TEST(AssetOperationsTest, MoveDryRunListsUuidAndPathReferencersWithoutTouchingDisk)
 {
     ScopedRoot fixture;

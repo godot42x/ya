@@ -88,9 +88,10 @@ AssetHandle<Texture> AssetManager::loadTexture(const TextureLoadRequest& request
 AssetSlotHandle AssetManager::acquireTextureAsset(const AssetRecord& record, const std::string& sourcePath,
                                                  bool bPackaged, std::string& error)
 {
-    const std::string settingsHash = std::to_string(record.meta.settingsHash());
+    const std::string        settingsHash = std::to_string(record.meta.settingsHash());
+    const ETextureColorSpace colorSpace   = textureColorSpaceFromMeta(record.meta);
     if (AssetHandle<Texture> cached =
-            textureManager().findByIdentity(record.uuid, settingsHash, ETextureColorSpace::SRGB)) {
+            textureManager().findByIdentity(record.uuid, settingsHash, colorSpace)) {
         return cached;
     }
     return AssetDecoderRegistry::get().decode(record, sourcePath, bPackaged, error);

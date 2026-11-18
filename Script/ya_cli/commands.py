@@ -54,7 +54,7 @@ def command_table() -> tuple[Command, ...]:
     )
 
 
-ASSET_VERBS = ("where", "check", "mv", "rm", "import", "deps", "types")
+ASSET_VERBS = ("where", "check", "mv", "rm", "import", "settings", "deps", "types")
 
 # The roots `./ya asset check` walks with no explicit --content-root: every project the
 # engine ships with, plus the engine content a project may declare into. This list is
@@ -68,7 +68,8 @@ def asset_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("asset_command", metavar="COMMAND", choices=ASSET_VERBS,
                         help="where: forward edges and referencers of one asset or document; "
                              "check: every contract 6.1 finding under a content root; "
-                             "mv: move an asset (dry-run unless --apply); rm: remove an asset; import: build its Derived generation.")
+                             "mv: move an asset (dry-run unless --apply); rm: remove an asset; "
+                             "import: build its Derived generation; settings: read or merge a source asset's import settings.")
     parser.add_argument("operands", metavar="ARG", nargs="*",
                         help="where/rm: <uuid|path>; mv: <source> <target>.",)
     parser.add_argument("--content-root", dest="content_root", metavar="DIR", default=None,
@@ -77,7 +78,10 @@ def asset_args(parser: argparse.ArgumentParser) -> None:
                         help="Project descriptor whose contentDir names the content root.")
     parser.add_argument("--engine-root", dest="engine_root", metavar="DIR", default=None,
                         help="Engine directory Engine content resolves through.")
-    parser.add_argument("--apply", action="store_true", help="mv: write the move instead of printing the plan.")
+    parser.add_argument("--apply", action="store_true",
+                        help="mv: write the move instead of printing the plan; settings: reimport after writing.")
+    parser.add_argument("--set", dest="settings_json", metavar="JSON", default=None,
+                        help="settings: JSON object of import settings to merge, e.g. '{\"colorSpace\":\"linear\"}'.")
     parser.add_argument("--force", action="store_true", help="rm/import: override the current generation/referencers.")
     parser.add_argument("--all", action="store_true", help="import: import every registered source under the root.")
     parser.add_argument("--derived-root", dest="derived_root", metavar="DIR", default=None,
@@ -160,6 +164,11 @@ def asset(args: argparse.Namespace) -> None:
             raise SystemExit(2)
         if args.asset_command == "mv" and args.apply:
             command += ["--apply"]
+        if args.asset_command == "settings":
+            if args.settings_json is not None:
+                command += ["--set", args.settings_json]
+            if args.apply:
+                command += ["--apply"]
         if args.asset_command == "rm" and args.force:
             command += ["--force"]
         if args.asset_command == "import":
