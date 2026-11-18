@@ -10,3 +10,4 @@
 | 离屏/交换链 surface 的 prepare 与 record：布局由 surface 自己持有 | [GUIRenderSurface.h](../../Engine/Source/Framework/GUI/Runtime/Compose/0_include/GUI/Compose/GUIRenderSurface.h) | GUIWorkbench offscreen-shot |
 | 可绑定本地化文本：key + args 解析为 Reactive，语言切换就地刷新 | [LocalizedText.h](../../Engine/Source/Framework/GUI/Runtime/Binding/0_include/GUI/Binding/LocalizedText.h) | [LocalizedTextTest.cpp](../../Engine/Test/Source/GuiWidgets/LocalizedTextTest.cpp) |
 | 编辑器 chrome 本地化表加载与 `editorTr`/`editorText` 入口 | [EditorLocalization.h](../../Engine/Source/Applications/GameEditor/0_include/GameEditor/Localization/EditorLocalization.h) | — |
+| `ui.find` 引擎侧：按名称/可见文本查找控件，返回布局矩形、可见性与可交互状态 | [UiWidgetSearch.h](../../Engine/Source/Framework/GUI/Runtime/Widgets/0_include/GUI/Widgets/UiWidgetSearch.h) | [UiWidgetSearchTest.cpp](../../Engine/Test/Source/GuiWidgets/UiWidgetSearchTest.cpp) |
