@@ -517,6 +517,7 @@ void UIElement::setStyleKey(std::string value)
     }
     diagnoseStyleKey(value, getStyleTypeIndex());
     _styleKey = std::move(value);
+    onStyleKeyChanged();
     invalidateProperty(EUIPropertyImpact::Layout);
 }
 

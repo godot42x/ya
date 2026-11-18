@@ -45,18 +45,33 @@ UIExpander::UIExpander(std::string name)
 void UIExpander::applyFramedDefaults()
 {
     if (_bFramed) {
-        _headerHeight = 24.0f;
-        _indent       = 0.0f;
         _bodyLayout.setPadding({6.0f, 6.0f});
         setStyleKey("expander.header");
     }
     else {
-        _headerHeight = 22.0f;
-        _indent       = 16.0f;
         _bodyLayout.setPadding({4.0f, 6.0f});
         setStyleKey("expander");
     }
     _bodyLayout.setSpacing(6.0f);
+    // Height and indent are geometry a style family may state; this function only decides the
+    // LOOK (framed or not) and the body padding.
+    applyStyleGeometry();
+}
+
+void UIExpander::applyStyleGeometry()
+{
+    // Declarative geometry. The style is the fact source, so the numbers arrive in whatever
+    // order the caller used: setFramed(true) then setStyleKey("editor.x.header") keeps the
+    // family's 26pt instead of being reset to the framed default 24.
+    const FExpanderStyle& style = resolvedStyle();
+    _headerHeight = style.headerHeight > 0.0f ? style.headerHeight : (_bFramed ? 24.0f : 22.0f);
+    _indent       = style.indent >= 0.0f ? style.indent : (_bFramed ? 0.0f : 16.0f);
+    invalidateProperty(EUIPropertyImpact::Layout);
+}
+
+void UIExpander::onStyleKeyChanged()
+{
+    applyStyleGeometry();
 }
 
 void UIExpander::setFramed(bool framed)

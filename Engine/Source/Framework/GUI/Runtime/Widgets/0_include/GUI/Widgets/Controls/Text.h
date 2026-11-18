@@ -2,6 +2,7 @@
 
 #include "GUI/Binding/Reactive.h"
 #include "GUI/Layout/UILayoutTypes.h"
+#include "GUI/Widgets/TextOverflow.h"
 #include "GUI/Widgets/Style.h"
 #include "GUI/Widgets/Theme.h"
 #include "GUI/Widgets/UIElement.h"
@@ -24,6 +25,7 @@ struct YA_GUI_API UIText : public UIElement, public UIStyledWidget<UIText, FText
     YA_REFLECT_FIELD(_vAlign, .instanceEditable())
     YA_REFLECT_FIELD(_bWrap, .instanceEditable())
     YA_REFLECT_FIELD(_maxWrapWidth, .instanceEditable())
+    YA_REFLECT_FIELD(_overflow, .instanceEditable())
     YA_REFLECT_END()
 
     YA_GUI_AUTHORED_STYLE_IO(FTextStyle)
@@ -57,6 +59,10 @@ struct YA_GUI_API UIText : public UIElement, public UIStyledWidget<UIText, FText
     /// line and the desired height grows with the line count.
     bool  _bWrap         = false;
     float _maxWrapWidth  = 0.0f;
+    /// Single-line overflow policy. Default Clip keeps every existing screen byte-identical;
+    /// an editor label that must not read as corrupted opts into Ellipsis. Ignored while
+    /// `_bWrap` is on (wrapped text grows instead of truncating).
+    ETextOverflow _overflow = ETextOverflow::Clip;
 
     /// Changed-only text setter (GI-105): AutoSize text re-measures (Layout)
     /// on a content change; fixed-size text only repaints.
@@ -101,6 +107,19 @@ struct YA_GUI_API UIText : public UIElement, public UIStyledWidget<UIText, FText
         setStyleField("fillColor", FBrush::solid(value), EUIPropertyImpact::Paint);
     }
     [[nodiscard]] const std::string& getText() const { return _text; }
+
+    /// Presentation-only truncation policy (see ETextOverflow). Paint-only: shortening the
+    /// painted string never changes the value, the measured size, or getText().
+    void setOverflow(ETextOverflow value)
+    {
+        if (_overflow == value) {
+            return;
+        }
+        _overflow = value;
+        invalidateProperty(EUIPropertyImpact::Paint);
+    }
+    [[nodiscard]] ETextOverflow getOverflow() const { return _overflow; }
+
     // SizeToContent is controlled by the parent-owned slot; this widget only
     // reports intrinsic text size.
 

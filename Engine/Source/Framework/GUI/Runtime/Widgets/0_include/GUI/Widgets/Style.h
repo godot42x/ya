@@ -328,6 +328,11 @@ struct FExpanderStyle
     /// leave this transparent.
     glm::vec4 guideColor       = {0.40f, 0.44f, 0.52f, 0.55f};
     uint32_t  fontSize         = 13;
+    /// Header bar height in pt. 0 = "the framed/unframed default" (24 framed, 22 unframed).
+    float     headerHeight     = 0.0f;
+    /// Leading indent for the arrow + label in pt. Negative = "the framed/unframed default"
+    /// (0 framed, 16 unframed).
+    float     indent           = -1.0f;
 
     bool operator==(const FExpanderStyle&) const = default;
 };

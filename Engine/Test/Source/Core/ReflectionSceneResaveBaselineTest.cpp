@@ -147,10 +147,10 @@ constexpr const char* kUiDocuments[] = {
 };
 
 constexpr const char* kUiHashes[] = {
-    "11e2615b623a5b2c",
-    "89548bac371a05b4",
-    "885e8bf12b969aad",
-    "8189ea988733dc5a",
+    "5cec26337fc22061",
+    "07bf34c7ce8dc682",
+    "e62b81615b665bba",
+    "1874ba5c4eb3b904",
     "7878cd8986966a33",
     "a50599cedebc3826",
 };

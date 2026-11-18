@@ -1,11 +1,18 @@
 #include "GUI/Widgets/Controls/Text.h"
 
+#include "Core/Reflection/Reflection.h"
+#include "GUI/Widgets/TextOverflow.h"
 #include "Render/Resources/FontManager.h"
 #include "GUI/Widgets/UIFrameSnapshot.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <nlohmann/json.hpp>
+
+YA_REFLECT_ENUM_BEGIN(ya::ETextOverflow)
+YA_REFLECT_ENUM_VALUE(Clip)
+YA_REFLECT_ENUM_VALUE(Ellipsis)
+YA_REFLECT_ENUM_END()
 
 namespace ya
 {
@@ -50,6 +57,14 @@ void UIText::paintSelf(UIFrameBuilder& builder)
                             line, style.textColor, font, _hAlign, EWidgetAlignV::Top);
             lineY += font->lineHeight;
         }
+        return;
+    }
+    if (_overflow == ETextOverflow::Ellipsis) {
+        // Presentation only: the painted string is shortened, `_text` (and therefore
+        // getText(), measurement and every consumer) keeps the full value. When it already
+        // fits, ellipsizeText returns it unchanged, so this branch is pixel-identical to Clip.
+        const std::string painted = ellipsizeText(text, font, _layoutRect.extent.x);
+        builder.addText(_layoutRect, painted, style.textColor, font, _hAlign, _vAlign);
         return;
     }
     builder.addText(_layoutRect, text, style.textColor, font, _hAlign, _vAlign);
@@ -121,6 +136,34 @@ struct FWrapPiece
 };
 
 } // namespace
+
+std::string ellipsizeText(const std::string& text, const std::shared_ptr<Font>& font, float maxWidth)
+{
+    if (!font || maxWidth <= 0.0f || text.empty()) {
+        return text;
+    }
+    if (font->measureText(text) <= maxWidth) {
+        return text;
+    }
+    // Trailing ellipsis, cut on codepoint boundaries. Measuring the prefix (not the whole
+    // remainder) keeps this linear in the number of glyphs, which matters for long asset paths.
+    static constexpr const char* kEllipsis = "\xE2\x80\xA6"; // U+2026
+    const float ellipsisWidth = font->measureText(kEllipsis);
+    if (ellipsisWidth > maxWidth) {
+        return kEllipsis;
+    }
+    size_t keep = 0;
+    for (size_t next = utf8Next(text, 0); next <= text.size(); next = utf8Next(text, next)) {
+        if (font->measureText(text.substr(0, next) + kEllipsis) > maxWidth) {
+            break;
+        }
+        keep = next;
+        if (next == text.size()) {
+            return text;
+        }
+    }
+    return text.substr(0, keep) + kEllipsis;
+}
 
 std::vector<std::string> UIText::wrapText(const std::string& text,
                                           const std::shared_ptr<Font>& font,

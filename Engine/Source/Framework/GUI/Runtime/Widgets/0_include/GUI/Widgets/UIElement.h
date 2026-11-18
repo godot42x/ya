@@ -177,6 +177,9 @@ struct YA_GUI_API UIElement : public std::enable_shared_from_this<UIElement>
     /// their internal DSL exactly once.
     virtual void prepareForAttach() {}
     /// Lifecycle hook invoked after this widget has joined a WidgetTree.
+    /// The style key moved: a widget that takes GEOMETRY from its style (rather than
+    /// hard-coding it) re-reads it here. Called from setStyleKey after the key is stored.
+    virtual void onStyleKeyChanged() {}
     virtual void onAttached() {}
     /// Lifecycle hook invoked before this widget leaves its WidgetTree.
     virtual void onDetached() {}

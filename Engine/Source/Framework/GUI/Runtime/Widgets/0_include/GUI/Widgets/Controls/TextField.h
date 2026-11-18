@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GUI/Widgets/Controls/TextEdit.h"
+#include "GUI/Widgets/TextOverflow.h"
 #include "GUI/Widgets/Theme.h"
 #include "GUI/Widgets/UIElement.h"
 
@@ -30,6 +31,7 @@ struct YA_GUI_API UITextField : public UIElement, public UIStyledWidget<UITextFi
     YA_REFLECT_FIELD(_text, .instanceEditable())
     YA_REFLECT_FIELD(_fontSize, .instanceEditable())
     YA_REFLECT_FIELD(_maxLength, .instanceEditable())
+    YA_REFLECT_FIELD(_overflow, .instanceEditable())
     YA_REFLECT_END()
 
     YA_GUI_AUTHORED_STYLE_IO(FTextFieldStyle)
@@ -46,9 +48,25 @@ struct YA_GUI_API UITextField : public UIElement, public UIStyledWidget<UITextFi
     std::string _text            = "";
     uint32_t    _fontSize        = gui_type::kBody;
     uint32_t    _maxLength       = 256;
+    /// Unfocused presentation policy. Default Clip keeps every existing field identical; a
+    /// field whose value no longer fits can opt into Ellipsis. A focused field always paints
+    /// the real buffer (the caret must stay on real glyphs).
+    ETextOverflow _overflow      = ETextOverflow::Clip;
 
   public:
     const std::string& getText() const { return _text; }
+
+    /// Presentation-only truncation while unfocused (see ETextOverflow). The buffer, caret
+    /// offsets, commit payload and getText() always stay the full value.
+    void setOverflow(ETextOverflow value)
+    {
+        if (_overflow == value) {
+            return;
+        }
+        _overflow = value;
+        invalidateProperty(EUIPropertyImpact::Paint);
+    }
+    [[nodiscard]] ETextOverflow getOverflow() const { return _overflow; }
     /// Changed-only text setter (GI-105): repaint on a real change. Presenters
     /// replace the buffer from the workspace; a same-value sync is a no-op.
     void setText(const std::string& value)

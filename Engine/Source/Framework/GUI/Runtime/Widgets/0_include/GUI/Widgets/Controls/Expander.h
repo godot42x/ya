@@ -86,6 +86,10 @@ struct YA_GUI_API UIExpander : public UIElement, public UIStyledWidget<UIExpande
     /// ImGui `TreeNodeFlags_Framed`. Framed headers use the `expander.header`
     /// look and drop body indent; unframed uses `expander` and `_indent`.
     void setFramed(bool framed);
+
+    /// Take header height / indent from the resolved FExpanderStyle (declarative geometry).
+    /// A family that leaves them unset keeps the framed/unframed defaults.
+    void applyStyleGeometry();
     [[nodiscard]] bool isFramed() const { return _bFramed; }
 
     void setTitle(std::string value);
@@ -162,6 +166,8 @@ struct YA_GUI_API UIExpander : public UIElement, public UIStyledWidget<UIExpande
     void onFocusLost() override { _bFocused = false; }
 
   protected:
+    /// Re-read declarative geometry when the style key changes (see UIElement::setStyleKey).
+    void onStyleKeyChanged() override;
     void applyAssignedLayout(const Rect2D& rect) override;
 
   private:

@@ -145,6 +145,8 @@ YA_REFLECT_FIELD(arrowColor)
 YA_REFLECT_FIELD(arrowHoveredFill)
 YA_REFLECT_FIELD(guideColor)
 YA_REFLECT_FIELD(fontSize)
+YA_REFLECT_FIELD(headerHeight)
+YA_REFLECT_FIELD(indent)
 YA_REFLECT_END_EXTERNAL()
 
 YA_REFLECT_BEGIN_EXTERNAL(ya::FTextFieldStyle)
@@ -285,7 +287,8 @@ namespace
     // carries its own METRICS, so changing it moves where the glyphs land and an
     // AutoSize text has to re-measure. Classifying it as paint-only would let a
     // document-authored family draw at the new face inside the old measurement.
-    return field == "fontSize" || field == "fontFamily" || field == "padding" || field == "minSize";
+    return field == "fontSize" || field == "fontFamily" || field == "padding" || field == "minSize" ||
+           field == "headerHeight" || field == "indent";
 }
 
 } // namespace

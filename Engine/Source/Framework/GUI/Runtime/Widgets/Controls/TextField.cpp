@@ -57,6 +57,18 @@ void UITextField::paintSelf(UIFrameBuilder& builder)
     }
 
     builder.pushClip(inner);
+    if (!_bFocused && _overflow == ETextOverflow::Ellipsis) {
+        // Presentation only. A focused field keeps the caret path untouched (the caret has to
+        // sit on real glyphs), and the buffer is never rewritten: getText(), commit payload and
+        // edit offsets still describe the full value.
+        const std::string painted = ellipsizeText(_text, font, fieldW);
+        if (painted != _text) {
+            builder.addText(inner, painted, style.textColor, font, EWidgetAlignH::Left,
+                            EWidgetAlignV::Center);
+            builder.popClip();
+            return;
+        }
+    }
     textEditPaint(builder,
                   inner,
                   _text,
