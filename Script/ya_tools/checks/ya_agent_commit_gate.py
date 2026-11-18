@@ -232,7 +232,7 @@ def read_commit_message() -> str:
 SOURCE_ROOTS = ("Engine/Source/",)
 SOURCE_SUFFIXES = (".h", ".hpp", ".hxx", ".cpp", ".cc", ".inl")
 SOURCE_SKIP = ("/ThirdParty/", "/Generated/", "/build/", "/.cache/")
-PUBLIC_HEADER = re.compile(r"^Engine/Source/Framework/[^/]+/_include/.+\.(?:h|hpp)$")
+PUBLIC_HEADER = re.compile(r"^Engine/Source/Framework/[^/]+/0_include/.+\.(?:h|hpp)$")
 TYPEDEF = re.compile(r"(?<![A-Za-z0-9_])typedef\b")
 TODO_MARK = re.compile(r"(?<![A-Za-z0-9_])(TODO|FIXME|HACK|XXX)(?![A-Za-z0-9_])")
 # A TODO is an escape hatch unless it names who pays for it: an issue, a ticket, a URL or
@@ -648,7 +648,7 @@ def run_self_test() -> int:
          "Engine/Source/Framework/Core/Material.cpp",
          ["void ensure() { FPhongFamilyParams::__ensure_reflection_registered(); }"], True),
         ("manual-reflection", "the generic template wrapper in a header passes",
-         "Engine/Source/Framework/Core/_include/Core/Registration.h",
+         "Engine/Source/Framework/Core/0_include/Core/Registration.h",
          ["template <class RefT> void ensure() { RefT::__ensure_reflection_registered(); }"], False),
         ("ui-attach", "per-node attach in an editor section is rejected",
          "Engine/Source/Applications/GameEditor/UI/Sections/EditorMeshRendererSection.cpp",
@@ -672,7 +672,7 @@ def run_self_test() -> int:
 
     # The code-index rule reads the checkout's index; patch the reader so both directions run
     # without touching the tree. The unit test covers the real git/staged path end to end.
-    header = "Engine/Source/Framework/Core/_include/Core/Probe.h"
+    header = "Engine/Source/Framework/Core/0_include/Core/Probe.h"
     original_reader = code_index_text
     try:
         globals()["code_index_text"] = lambda: ""

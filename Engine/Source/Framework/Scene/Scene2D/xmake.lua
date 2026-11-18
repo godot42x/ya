@@ -6,9 +6,9 @@
 target("ya-scene-2d")
     set_kind(ya_target_kind())
     ya_std_module("YA_SCENE_2D_API")
-    add_includedirs("./_include", { public = true })
+    add_includedirs("./0_include", { public = true })
     add_files("**.cpp")
-    add_headerfiles("./_include/**.h", { public = true })
+    add_headerfiles("./0_include/**.h", { public = true })
     add_headerfiles("**.h")
     add_deps("ya-foundation-core", "ya-ecs-core", "ya-scene-3d", { public = true })
     -- TransformSystem::computeWorldMatrix (tilemap query face) and Scene

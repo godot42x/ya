@@ -1,9 +1,9 @@
 target("ya-game-runtime")
     set_kind(ya_target_kind())
     ya_std_module("YA_GAME_RUNTIME_API")
-    add_includedirs("./_include", { public = true })
+    add_includedirs("./0_include", { public = true })
     add_files("**.cpp")
-    add_headerfiles("./_include/**.h", { public = true })
+    add_headerfiles("./0_include/**.h", { public = true })
     add_headerfiles("**.h")
     add_deps("ya-gui-host")
     -- AppOptions.h publicly exposes shared control-plane CLI parsing helpers,

@@ -4,9 +4,9 @@
 target("ya-render-resources")
     set_kind(ya_target_kind())
     ya_std_module("YA_RENDER_RESOURCES_API")
-    add_includedirs("./_include", { public = true })
+    add_includedirs("./0_include", { public = true })
     add_files("*.cpp")
-    add_headerfiles("./_include/**.h", { public = true })
+    add_headerfiles("./0_include/**.h", { public = true })
     add_headerfiles("*.h")
     add_deps("ya-foundation-core", "ya-rhi", { public = true })
     -- TextureSlotBinding resolves through the backend builtin texture library;

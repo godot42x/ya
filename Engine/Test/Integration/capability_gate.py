@@ -353,9 +353,9 @@ def proof_cases() -> list[tuple[str, str]]:
         source.write_text("v1", encoding="utf-8")
         slang = root / "Engine/Shader/Slang/x.slang"
         slang.write_text("s1", encoding="utf-8")
-        # The generated tree separates human-readable headers (_include/) from
+        # The generated tree separates human-readable headers (0_include/) from
         # machine products (meta/); the proof must cover both nested dirs.
-        generated = root / "Engine/Shader/Slang/Generated/_include/g.h"
+        generated = root / "Engine/Shader/Slang/Generated/0_include/g.h"
         generated.parent.mkdir(parents=True, exist_ok=True)
         generated.write_text("g1", encoding="utf-8")
         meta = root / "Engine/Shader/Slang/Generated/meta/g.reflection.json"
@@ -375,7 +375,7 @@ def proof_cases() -> list[tuple[str, str]]:
         lib.write_text("lib1", encoding="utf-8")
         targets = {
             "ya-runtime": p.Target("ya-runtime", "ya-runtime", "bin/ya-runtime", "binary",
-                                   ["src/main.cpp", "Engine/Shader/Slang/Generated/_include/g.h"], ["ya-rhi"]),
+                                   ["src/main.cpp", "Engine/Shader/Slang/Generated/0_include/g.h"], ["ya-rhi"]),
             "ya-rhi": p.Target("ya-rhi", "libya-rhi.dylib", "bin/libya-rhi.dylib", "shared",
                                ["src/main.cpp"], []),
             "ya-header-only": p.Target("ya-header-only", "", "", "phony", [], []),
@@ -396,7 +396,7 @@ def proof_cases() -> list[tuple[str, str]]:
         formats = p.generated_paths(root, targets, "ya-runtime")
         covered = [suffix for suffix in (".h", ".json", ".stamp")
                    if any(entry.endswith(suffix) for entry in formats)]
-        nested = [entry for entry in formats if "/Generated/_include/" in entry
+        nested = [entry for entry in formats if "/Generated/0_include/" in entry
                   or "/Generated/meta/" in entry]
         out.append(("generated outputs cover include+meta",
                     "yes" if len(covered) == 3 and len(nested) == 3 else

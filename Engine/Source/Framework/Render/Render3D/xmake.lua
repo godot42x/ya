@@ -1,17 +1,17 @@
 target("ya-render-3d")
     set_kind(ya_target_kind())
     ya_std_module("YA_RENDER_3D_API")
-    add_includedirs("./_include", { public = true })
+    add_includedirs("./0_include", { public = true })
     add_files("**.cpp")
-    add_headerfiles("./_include/**.h", { public = true })
+    add_headerfiles("./0_include/**.h", { public = true })
     add_headerfiles("**.h")
     -- Render3D public headers consume the generated Slang shader-interface
     -- headers; the header roots are propagated to consumers as public include
-    -- dirs, scoped to this module only. Generated/_include is where the render-3d
-    -- and gui groups put .slang.h/.material.h; Generated/_include/Common is the
+    -- dirs, scoped to this module only. Generated/0_include is where the render-3d
+    -- and gui groups put .slang.h/.material.h; Generated/0_include/Common is the
     -- shared group. Machine products (meta/) are never on an include path.
-    add_includedirs(path.join(os.projectdir(), "Engine/Shader/Slang/Generated/_include"), { public = true })
-    add_includedirs(path.join(os.projectdir(), "Engine/Shader/Slang/Generated/_include/Common"), { public = true })
+    add_includedirs(path.join(os.projectdir(), "Engine/Shader/Slang/Generated/0_include"), { public = true })
+    add_includedirs(path.join(os.projectdir(), "Engine/Shader/Slang/Generated/0_include/Common"), { public = true })
     add_deps(
         "ya-render-resources",
         "ya-resource-core", "ya-resource-loader", "ya-resource-runtime",

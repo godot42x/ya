@@ -2,12 +2,12 @@
 -- group. The engine profile generates all groups; the gui profile generates
 -- only shader-common (limits/layout shared by every profile) and shader-gui
 -- (Sprite2D), so no 3D shader is compiled, generated or packaged for GUI.
---   common    Slang/Common/**                         -> Generated/_include/Common + Generated/meta/Common
---   gui       Sprite2DScreen/World/Line.slang          -> Generated/_include + Generated/meta
---   render3d  remaining Slang/**                      -> Generated/_include + Generated/meta
+--   common    Slang/Common/**                         -> Generated/0_include/Common + Generated/meta/Common
+--   gui       Sprite2DScreen/World/Line.slang          -> Generated/0_include + Generated/meta
+--   render3d  remaining Slang/**                      -> Generated/0_include + Generated/meta
 --
 -- Generated/ separates what humans read from what only the generator reads:
---   _include/, _include/Common/   C++ headers (.slang.h, .material.h)
+--   0_include/, 0_include/Common/   C++ headers (.slang.h, .material.h)
 --   meta/, meta/Common/         reflection JSON and stamps (machine only)
 -- Headers keep the flat dot-stem name (DeferredRender.GBufferPass_PBR.slang.h)
 -- and are NOT mirrored under the source directory: mirroring would give
@@ -132,14 +132,14 @@ local function _run_shader_codegen(run_script, groups)
 
         -- Headers (human-readable) and meta (generator-only JSON/stamps) go to
         -- separate roots. The common group keeps its own sub-root in both so the
-        -- RHI target exposes only Generated/_include/Common, never the whole
+        -- RHI target exposes only Generated/0_include/Common, never the whole
         -- Generated tree.
         local slangHeaderOut, slangMetaOut
         if group == "common" then
-            slangHeaderOut = "Engine/Shader/Slang/Generated/_include/Common"
+            slangHeaderOut = "Engine/Shader/Slang/Generated/0_include/Common"
             slangMetaOut   = "Engine/Shader/Slang/Generated/meta/Common"
         else
-            slangHeaderOut = "Engine/Shader/Slang/Generated/_include"
+            slangHeaderOut = "Engine/Shader/Slang/Generated/0_include"
             slangMetaOut   = "Engine/Shader/Slang/Generated/meta"
         end
 

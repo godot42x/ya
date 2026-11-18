@@ -166,12 +166,12 @@ do
     add_files("./Module.cpp", { unity_ignored = true })
 
     add_headerfiles("./Source/**.h")
-    set_pcheader("./Source/Framework/Core/_include/Core/Common/FWD.h")
+    set_pcheader("./Source/Framework/Core/0_include/Core/Common/FWD.h")
 
     -- Only the human-readable header root is a compiler input. Generated/meta
     -- (reflection JSON, stamps) is machine product and must never be on an
-    -- include path; Generated/_include/Common reaches consumers through ya-rhi.
-    add_includedirs("./Shader/Slang/Generated/_include", { public = true })
+    -- include path; Generated/0_include/Common reaches consumers through ya-rhi.
+    add_includedirs("./Shader/Slang/Generated/0_include", { public = true })
 
     -- Public deps: consumers linking ya-engine transitively link every module
     -- shared library and receive each module's public include/define config.

@@ -16,7 +16,7 @@ Usage:
 
 Examples:
     uv run --python 3.12 python Script/ya_tools/diagnostics/header_deps.py Engine/Source --format mermaid
-    uv run --python 3.12 python Script/ya_tools/diagnostics/header_deps.py Engine/Source --entry Framework/Core/_include/Core/Base.h --depth 3
+    uv run --python 3.12 python Script/ya_tools/diagnostics/header_deps.py Engine/Source --entry Framework/Core/0_include/Core/Base.h --depth 3
     uv run --python 3.12 python Script/ya_tools/diagnostics/header_deps.py Engine/Source --detect-cycles
 """
 

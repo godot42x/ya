@@ -72,7 +72,7 @@ RENAME_STATUS = {"R", "C"}
 
 # --- path rules -----------------------------------------------------------
 
-INCLUDE_MATERIAL = re.compile(r"(^|/)_include/(?:[^/]+/)*Material(?:/|$)")
+INCLUDE_MATERIAL = re.compile(r"(^|/)0_include/(?:[^/]+/)*Material(?:/|$)")
 MATERIAL_DIR = re.compile(r"(^|/)Material/")
 MATERIAL_BASENAME = re.compile(r"(?:^|/)[^/]*Material[^/]*$")
 RESOURCE_ROOT = re.compile(r"^Engine/Source/Framework/Resource(?:/|$)")
@@ -607,7 +607,7 @@ def build_report(repo, base, tip, branch, old_manifest=None):
                         (
                             "manual_review",
                             "any Resource or Material/Asset path or identifier, "
-                            "_include/**/Material, Engine/Content, material shader "
+                            "0_include/**/Material, Engine/Content, material shader "
                             "boundary (PBRForward, GBufferPass_PBR, LightPass, "
                             "*Material*.slang), asset/material subject signal",
                         ),

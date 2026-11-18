@@ -42,7 +42,7 @@ YA 是 C++20 游戏引擎，使用 XMake、EnTT、Lua/sol2 与自定义反射。
 
 - XMake 是唯一构建系统；新增 agent 工具优先 Python，shell 仅保留薄引导层。
 - 生成文件通过生成链修改。Shader-facing C++ 布局以 Slang 生成头为准，不手写 UBO、SSBO、push constant 或 indirect command 镜像结构。
-- 一个公开头只有一个物理公开路径：模块 `include/<Module>/...`；include 使用公开路径。
+- 一个公开头只有一个物理公开路径：模块 `0_include/<Module>/...`；include 使用公开路径。
 - 3D 使用右手系（X-right、Y-up、Z-backward）；2D 使用左上原点（X-right、Y-down）。
 - 日志使用 `YA_CORE_TRACE/DEBUG/INFO/WARN/ERROR/ASSERT`。命名、成员先于方法、`using` 等风格见 C++ skill；排版以 `.clang-format` 为准。
 - 当前没有对外 release，资产格式不维护旧读路径、迁移工具或 legacy 别名。改格式时同步内容和消费者；若任务需要改变这一前提，先明确范围。

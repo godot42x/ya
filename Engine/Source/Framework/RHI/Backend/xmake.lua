@@ -9,9 +9,9 @@ target("ya-rhi-backend-common")
     ya_std_module("YA_RHI_BACKEND_API")
     -- The common glue layer's own public root: RHI/Backend/TextureLibrary.h
     -- (BuiltinTextureLibrary) belongs here, not to the Vulkan target that
-    -- shares this directory (its ./_include root used to leak it).
-    add_includedirs("./_include", { public = true })
-    add_headerfiles("./_include/**.h", { public = true })
+    -- shares this directory (its ./0_include root used to leak it).
+    add_includedirs("./0_include", { public = true })
+    add_headerfiles("./0_include/**.h", { public = true })
     -- BuiltinTextureLibrary provides the standard white/black/checkerboard
     -- textures and samplers; it lives with the backend because it builds
     -- them through Texture::fromData (resource-factory driven).
@@ -30,8 +30,8 @@ target("ya-rhi-vulkan")
     ya_std_module("YA_RHI_BACKEND_API")
     -- The Vulkan backend's public headers (RHI/Backend/Vulkan/*) belong to
     -- this target, not to the platform-independent backend-common layer.
-    add_includedirs("./Vulkan/_include", { public = true })
-    add_headerfiles("./Vulkan/_include/**.h", { public = true })
+    add_includedirs("./Vulkan/0_include", { public = true })
+    add_headerfiles("./Vulkan/0_include/**.h", { public = true })
     add_files("Render.cpp", "FrameBuffer.cpp", "RenderPass.cpp", "Swapchain.cpp")
     add_files("DescriptorSet.cpp", "Pipeline.cpp")
     add_files("Vulkan/**.cpp|Vulkan/VulkanMemoryAllocator.cpp")

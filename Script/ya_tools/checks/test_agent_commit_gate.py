@@ -148,7 +148,7 @@ class CommitGateTest(unittest.TestCase):
 
     def test_new_public_header_must_be_indexed(self):
         (self.root / ".agent" / "code-index").mkdir(parents=True)
-        header = "Engine/Source/Framework/Core/_include/Core/NewThing.h"
+        header = "Engine/Source/Framework/Core/0_include/Core/NewThing.h"
         self.stage(header, "#pragma once\n")
         self.assertEqual(gate.main(["--staged", "--message", "[core] add new thing"]), 1)
         (self.root / ".agent" / "code-index" / "core.md").write_text(
@@ -161,7 +161,7 @@ class CommitGateTest(unittest.TestCase):
         old = "Engine/Source/Framework/Core/include/Core/Moved.h"
         self.stage(old, "#pragma once\n")
         self.git("commit", "-q", "-m", "[core] add moved thing")
-        new = "Engine/Source/Framework/Core/_include/Core/Moved.h"
+        new = "Engine/Source/Framework/Core/0_include/Core/Moved.h"
         (self.root / new).parent.mkdir(parents=True, exist_ok=True)
         self.git("mv", old, new)
         self.assertEqual(gate.main(["--staged", "--message", "[core] move header roots"]), 0)

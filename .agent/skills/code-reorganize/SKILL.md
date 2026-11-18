@@ -78,23 +78,23 @@ Sections/ Viewport/ Dialogs/ Ops/`，公开路径 `GameEditor/UI/<Group>/<Name>.
 
 单一物理位置，永不镜像。一个头文件只存在一份，谁需要它就读那一份。
 
-1. 需要对外公开的头必须放在 `<module>/include/<Module>/...`。它的**公开
+1. 需要对外公开的头必须放在 `<module>/0_include/<Module>/...`。它的**公开
    路径**就是相对该 include 根的路径，例如
-   `Framework/Core/include/Core/Base.h` 的公开路径是 `Core/Base.h`。
-2. 模块根目录下不再保留同名副本,也不允许 `include/` 下出现只有
+   `Framework/Core/0_include/Core/Base.h` 的公开路径是 `Core/Base.h`。
+2. 模块根目录下不再保留同名副本,也不允许 `0_include/` 下出现只有
    `#include "../../Xxx.h"` 的转发 stub。历史镜像层已于
    `[source] delete the include/ mirror stubs` /
    `[source] make include/ the single home of public headers` 删除，禁止重建。
-3. 私有头留在模块根或子目录里，紧挨使用它的 `.cpp`；不放进 `include/`。
+3. 私有头留在模块根或子目录里，紧挨使用它的 `.cpp`；不放进 `0_include/`。
 4. 一个物理头**只能有一个公开路径**。禁止同一文件出现两个公开别名
    （历史别名如 `GUI/Host/GUIApp.h`、`Render3D/Component/...` 已删除）。
 5. 公开头只能 include 公开头。若某个公开头必须拉进一个私有头，就把那个头
-   **提升为公开**（放进 `include/` 并随之改名），而不是把它的目录也加进
+   **提升为公开**（放进 `0_include/` 并随之改名），而不是把它的目录也加进
    include 根。
 6. include 字符串一律写公开路径，不写 `../` 相对路径，也不写裸文件名跨
    目录引用。同一模块内部的私有依赖同样走公开路径或保持同目录相对。
 7. 新增 include 根必须能在 xmake 里说清归属；`add_includedirs` 只暴露
-   `include` 根，不要把模块根目录本身暴露成 include 根。
+   `0_include` 根，不要把模块根目录本身暴露成 include 根。
 
 判定 `frame`/`include` 这类"同一份东西存在两个入口"的问题时，默认答案是
 删除其中一个，而不是给两边都补规则。
@@ -155,8 +155,8 @@ blame 全部塌缩到"本提交 + stub 的引入提交"两次上。
 5. 目录结构比改动前更清晰，而不是把复杂度从一个文件搬到多个难懂文件。
 6. 读主流程时，不需要在多个同级实现文件之间反复横跳才能拼出完整时序。
 7. 如果改完后自己更难解释“从入口到关键状态变化是怎么走的”，说明这次拆分大概率失败。
-8. 每个公开头只有一个物理位置与一个公开路径；`include/` 下没有转发 stub
-   （`rg -n '^#include "\.\./\.\./' */include/ | wc -l` 应为 0）。
+8. 每个公开头只有一个物理位置与一个公开路径；`0_include/` 下没有转发 stub
+   （`rg -n '^#include "\.\./\.\./' */0_include/ | wc -l` 应为 0）。
 9. 移动后 `add_headerfiles` 没有失效模式；公开头的 include 全部是公开路径。
 10. 大块移动用脚本按"内容相似度"核对而非按行号操作，并保留 blame（见上）。
 11. 关切分组后：目标 target 重新构建通过；全仓不再引用旧平铺路径
