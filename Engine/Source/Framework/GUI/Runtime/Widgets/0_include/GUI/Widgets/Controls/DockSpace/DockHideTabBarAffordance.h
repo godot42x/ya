@@ -21,6 +21,7 @@ inline constexpr float kDockContentInset = 1.0f;
 /// so unity builds of those two TUs do not collide on file-local copies.
 struct FDockHideTabBarAffordance final : UIElement
 {
+    ~FDockHideTabBarAffordance() override;
     std::function<void()> _onReveal;
     VisualFlag            _bHovered;
 

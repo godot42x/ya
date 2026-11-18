@@ -22,6 +22,8 @@ struct YA_GUI_API UICanvasPanel : public UIElement
         installLayout(std::make_unique<UICanvasLayout>());
     }
 
+    ~UICanvasPanel() override;
+
     [[nodiscard]] type_index_t getTypeIndex() const override { return ya::type_index_v<UICanvasPanel>; }
 
     [[nodiscard]] UICanvasLayout* getCanvasLayout() const

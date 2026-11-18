@@ -771,6 +771,13 @@ TEST(UIDocumentTest, PartialCanvasSlotUsesDefaults)
     EXPECT_EQ(slot->getOffsets(), FMargin{});
 }
 
+TEST(UIDocumentTest, CanvasPanelDynamicCastAcrossModuleBoundary)
+{
+    auto panel = std::make_shared<UICanvasPanel>("CanvasRtti");
+    UIElement* base = panel.get();
+    EXPECT_NE(dynamic_cast<UICanvasPanel*>(base), nullptr);
+}
+
 TEST(UIDocumentTest, PartialBoxSlotUsesDefaults)
 {
     ensureTestTypesRegistered();
