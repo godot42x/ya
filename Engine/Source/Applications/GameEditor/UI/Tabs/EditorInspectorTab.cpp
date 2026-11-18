@@ -4,6 +4,7 @@
 #include "GameEditor/UI/Dialogs/EditorFilePicker.h"
 #include "GameEditor/UI/Dialogs/EditorNamePrompt.h"
 #include "GameEditor/UI/Ops/EditorComponentOps.h"
+#include "GameEditor/UI/Ops/EditorComponentUndo.h"
 #include "GameEditor/UI/Ops/EditorHierarchyOps.h"
 #include "GameEditor/UI/Ops/EditorPrefabOps.h"
 #include "Render/Adapters/Companion/CompanionManager.h"
@@ -613,14 +614,18 @@ void EditorInspectorTab::rebuildProjected(WidgetTree& tree, const std::vector<En
             // as part of the bar (both are `raised` by default).
             (void)remove.setStyleKey(editorStyle("header_button"));
             (void)remove.setOnClick([this, type]() {
-                const std::vector<Entity*> current = editorSelectionEntities(*_layer, _selection);
-                if (!removeAuthoringComponent(current, type)) {
+                if (!_layer) {
                     return;
                 }
-                noteSceneMutated();
-                if (_layer) {
-                    _layer->notifyHierarchyChanged();
+                Scene* scene = _layer->getHierarchyScene();
+                if (!scene) {
+                    return;
                 }
+                const std::vector<Entity*> current = editorSelectionEntities(*_layer, _selection);
+                // One command over the whole selection: Ctrl/Cmd+Z restores every field of every
+                // removed component, so Remove does not need a confirmation dialog.
+                (void)removeAuthoringComponentUndoable(*scene, current, type, _undo,
+                                                       makeComponentStructureHook());
             });
             header.headerChild(std::move(remove),
                                ui::overlaySlot().hAlign(EUIOverlayAlignment::End)
@@ -955,6 +960,19 @@ void EditorInspectorTab::noteSceneMutated()
     }
 }
 
+FEditorComponentStructureChanged EditorInspectorTab::makeComponentStructureHook()
+{
+    // The layer, not `this`: the command lives in the document's undo stack, which can outlive the
+    // tab. A dead layer means the document (and its stack) went with it.
+    return [layer = _layer]() {
+        if (!layer) {
+            return;
+        }
+        layer->markSceneDirty();
+        layer->notifyHierarchyChanged();
+    };
+}
+
 void EditorInspectorTab::openAddComponentMenu()
 {
     WidgetTree* tree = getTree();
@@ -972,12 +990,13 @@ void EditorInspectorTab::openAddComponentMenu()
                 if (!_layer) {
                     return;
                 }
-                const std::vector<Entity*> current = editorSelectionEntities(*_layer, _selection);
-                if (!addAuthoringComponent(current, type)) {
+                Scene* scene = _layer->getHierarchyScene();
+                if (!scene) {
                     return;
                 }
-                noteSceneMutated();
-                _layer->notifyHierarchyChanged();
+                const std::vector<Entity*> current = editorSelectionEntities(*_layer, _selection);
+                (void)addAuthoringComponentUndoable(*scene, current, type, _undo,
+                                                    makeComponentStructureHook());
             },
             .bEnabled = bCanAdd,
         });

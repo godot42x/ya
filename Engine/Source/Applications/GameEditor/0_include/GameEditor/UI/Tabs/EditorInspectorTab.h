@@ -3,6 +3,7 @@
 #include "Core/Delegate.h"
 #include "GUI/Widgets/CompoundWidget.h"
 #include "GameEditor/Inspector/EditorComponentSectionRegistry.h"
+#include "GameEditor/UI/Ops/EditorComponentUndo.h"
 
 #include <memory>
 #include <string>
@@ -92,6 +93,7 @@ class EditorInspectorTab : public UICompoundWidget
     void revertPrefabRow(std::size_t index);
     void openAddComponentMenu();
     void noteSceneMutated();
+    FEditorComponentStructureChanged makeComponentStructureHook();
 };
 
 } // namespace ya

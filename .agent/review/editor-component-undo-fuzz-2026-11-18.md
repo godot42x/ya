@@ -1,4 +1,4 @@
-# R1 fuzz 批判：EditorComponentUndo（oldmain 组件增删 undo 提交）
+# R1 fuzz 批判：EditorComponentUndo（oldmain 实现）
 
 ## 结论
 
@@ -83,3 +83,9 @@ R1 只有同时满足以下条件才合：
 2. F2 的 scene 生命周期有明确保证或改存可解析 identity；
 3. 测试覆盖当前字段，并通过随机往返；
 4. 不改动 oldmain 的编辑器主题/本地化/Inspector 家族外观。
+
+## R1 实现状态（2026-11-18）
+
+已按本审查重写，代码在 `[game-editor] 组件增删进 undo`（未合入 main）。F1（部分成功过滤）与 F4（回调次数）已修；
+F2 的 scene 生命周期由 `EditorDocumentSession` 持有 undo stack 的边界负责，待 review 确认；
+`EditorComponentUndoTest` 7/7，邻域 23/23，编辑器 1 帧 exit 0。
