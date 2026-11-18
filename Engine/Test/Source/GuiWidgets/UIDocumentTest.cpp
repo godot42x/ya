@@ -734,4 +734,77 @@ TEST(UIDocumentTest, DeserializeOnDetachedWidgetIsNoOp)
     EXPECT_FALSE(panel->isAttached());
 }
 
+TEST(UIDocumentTest, PartialCanvasSlotUsesDefaults)
+{
+    ensureTestTypesRegistered();
+
+    nlohmann::json document = {
+        {"version", UIDocument::kFormatVersion},
+        {"typeId", "test.doc_canvas"},
+        {"fields", {{"__base__", {{"UIElement", {{"_name", "Root"}}}}}}},
+        {"children", nlohmann::json::array({
+            {
+                {"version", UIDocument::kFormatVersion},
+                {"typeId", "test.doc_text"},
+                {"fields", {{"__base__", {{"UIElement", {{"_name", "Child"}}}}}}},
+                {"children", nlohmann::json::array()},
+                {"childSlots", nlohmann::json::array()},
+            },
+        })},
+        // Authored partial slot: no offset/minSize/maxSize/pivot/... keys.
+        {"childSlots", nlohmann::json::array({
+            {{"type", "canvas"}, {"anchorMin", {0.0f, 0.0f}}, {"anchorMax", {1.0f, 1.0f}}},
+        })},
+    };
+
+    auto parsed = UIDocument::fromJson(document);
+    ASSERT_NE(parsed, nullptr);
+    auto root = parsed->instantiate();
+    ASSERT_NE(root, nullptr);
+    ASSERT_EQ(root->getChildren().size(), 1u);
+
+    auto* slot = root->getSlotForChild(*root->getChildren()[0])->as<UICanvasSlot>();
+    ASSERT_NE(slot, nullptr);
+    EXPECT_EQ(slot->getAnchorMin(), glm::vec2(0.0f));
+    EXPECT_EQ(slot->getAnchorMax(), glm::vec2(1.0f));
+    EXPECT_EQ(slot->getOffset(), glm::vec2(0.0f));
+    EXPECT_EQ(slot->getOffsets(), FMargin{});
+}
+
+TEST(UIDocumentTest, PartialBoxSlotUsesDefaults)
+{
+    ensureTestTypesRegistered();
+
+    nlohmann::json document = {
+        {"version", UIDocument::kFormatVersion},
+        {"typeId", "test.doc_container"},
+        {"fields", {{"__base__", {{"UIElement", {{"_name", "Root"}}}}}}},
+        {"children", nlohmann::json::array({
+            {
+                {"version", UIDocument::kFormatVersion},
+                {"typeId", "test.doc_text"},
+                {"fields", {{"__base__", {{"UIElement", {{"_name", "Child"}}}}}}},
+                {"children", nlohmann::json::array()},
+                {"childSlots", nlohmann::json::array()},
+            },
+        })},
+        // Authored partial slot: only weight is given.
+        {"childSlots", nlohmann::json::array({
+            {{"type", "box"}, {"weight", 2.0f}},
+        })},
+    };
+
+    auto parsed = UIDocument::fromJson(document);
+    ASSERT_NE(parsed, nullptr);
+    auto root = parsed->instantiate();
+    ASSERT_NE(root, nullptr);
+    ASSERT_EQ(root->getChildren().size(), 1u);
+
+    auto* slot = root->getSlotForChild(*root->getChildren()[0])->as<UIBoxSlot>();
+    ASSERT_NE(slot, nullptr);
+    EXPECT_FLOAT_EQ(slot->getWeight(), 2.0f);
+    EXPECT_EQ(slot->getMargin(), FMargin{});
+    EXPECT_EQ(slot->getPreferredSize(), glm::vec2(0.0f));
+}
+
 } // namespace ya
