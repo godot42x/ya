@@ -282,14 +282,14 @@ DeferredRenderPipeline::~DeferredRenderPipeline()
 
 void DeferredRenderPipeline::initShadowResources()
 {
-    if (!_render || _shadowResources.depthImage) {
+    if (!_render || _resourceContext.shadowMaps().depthImage) {
         return;
     }
 
     const auto  shadowSettings      = currentShadowSettings();
     const uint32_t shadowResolution = std::max(shadowSettings.resolution, 1u);
 
-    _shadowResources.init(_render, ShadowMapResourceDesc{
+    _resourceContext.shadowMaps().init(_render, ShadowMapResourceDesc{
         .imageLabel        = "Deferred Shadow Depth",
         .samplerLabel      = "deferred-shadow",
         .viewLabelPrefix   = "Deferred Shadow",
@@ -344,7 +344,7 @@ void DeferredRenderPipeline::destroyShadowResources()
         _shadowStage.reset();
     }
 
-    _shadowResources.destroy();
+    _resourceContext.shadowMaps().destroy();
 }
 
 void DeferredRenderPipeline::syncShadowSettings()
@@ -355,8 +355,8 @@ void DeferredRenderPipeline::syncShadowSettings()
         _lightStage->applyShadowState(shadowState);
     }
 
-    if (_frameResources) {
-        _frameResources->applyShadowState(shadowState);
+    if (_resourceContext.frameResources()) {
+        _resourceContext.frameResources()->applyShadowState(shadowState);
     }
 }
 
@@ -400,8 +400,8 @@ bool DeferredRenderPipeline::isShadowMappingEnabled() const
 std::shared_ptr<ImageResource> DeferredRenderPipeline::getShadowDirectionalDepthResource() const
 {
     return makeShadowDebugResource(
-        _shadowResources.depthImage,
-        _shadowResources.directionalDepthIV,
+        _resourceContext.shadowMaps().depthImage,
+        _resourceContext.shadowMaps().directionalDepthIV,
         "Deferred.ShadowDirectionalDepth");
 }
 
@@ -414,8 +414,8 @@ std::shared_ptr<ImageResource> DeferredRenderPipeline::getShadowPointFaceDepthRe
     }
 
     return makeShadowDebugResource(
-        _shadowResources.depthImage,
-        _shadowResources.pointFaceIVs[pointLightIndex][faceIndex],
+        _resourceContext.shadowMaps().depthImage,
+        _resourceContext.shadowMaps().pointFaceIVs[pointLightIndex][faceIndex],
         std::format("Deferred.ShadowPointDepth.{}.{}", pointLightIndex, faceIndex));
 }
 
@@ -426,16 +426,16 @@ ShadowRuntimeState DeferredRenderPipeline::buildShadowState() const
     shadowState.bEnableShadowMapping    = shadowSettings.isEnabled();
     shadowState.bEnablePointLightShadow = shadowSettings.pointLightEnabled;
     shadowState.maxShadowedPointLights  = shadowSettings.getEffectivePointLightCount();
-    shadowState.shadowMapResolution     = _shadowResources.extent.width > 0 ? _shadowResources.extent.width : std::max(shadowSettings.resolution, 1u);
+    shadowState.shadowMapResolution     = _resourceContext.shadowMaps().extent.width > 0 ? _resourceContext.shadowMaps().extent.width : std::max(shadowSettings.resolution, 1u);
     shadowState.filter                  = shadowSettings.filter;
     shadowState.bias                    = shadowSettings.bias;
     shadowState.normalBias              = shadowSettings.normalBias;
 
-    if (shadowState.bEnableShadowMapping && _shadowResources.directionalDepthIV && _shadowResources.sampler) {
-        shadowState.directionalDepthIV = _shadowResources.directionalDepthIV.get();
-        shadowState.sampler            = _shadowResources.sampler.get();
+    if (shadowState.bEnableShadowMapping && _resourceContext.shadowMaps().directionalDepthIV && _resourceContext.shadowMaps().sampler) {
+        shadowState.directionalDepthIV = _resourceContext.shadowMaps().directionalDepthIV.get();
+        shadowState.sampler            = _resourceContext.shadowMaps().sampler.get();
         for (uint32_t lightIndex = 0; lightIndex < MAX_POINT_LIGHTS; ++lightIndex) {
-            shadowState.pointCubeDepthIVs[lightIndex] = _shadowResources.pointCubeIVs[lightIndex].get();
+            shadowState.pointCubeDepthIVs[lightIndex] = _resourceContext.shadowMaps().pointCubeIVs[lightIndex].get();
         }
     }
 
@@ -485,7 +485,7 @@ void DeferredRenderPipeline::applyShadowSettings(const ShadowSettings& shadowSet
         *_shadowSettings = shadowSettings;
     }
 
-    if (bToggleChanged || (shadowSettings.isEnabled() && !_shadowResources.depthImage)) {
+    if (bToggleChanged || (shadowSettings.isEnabled() && !_resourceContext.shadowMaps().depthImage)) {
         requestShadowResourceRefresh();
     }
 
@@ -540,9 +540,9 @@ void DeferredRenderPipeline::appendRenderTargetEntries(RenderTargetCatalog& cata
     catalog.entries.push_back({
         .label               = "Deferred Shadow",
         .owner               = RenderTargetCatalog::Entry::EOwner::DeferredShadow,
-        .depthFormat         = _shadowResources.depthFormat,
-        .depthAttachmentView = _shadowResources.directionalDepthIV,
-        .extent              = _shadowResources.extent,
+        .depthFormat         = _resourceContext.shadowMaps().depthFormat,
+        .depthAttachmentView = _resourceContext.shadowMaps().directionalDepthIV,
+        .extent              = _resourceContext.shadowMaps().extent,
         .frameBufferCount    = 1,
     });
 }
@@ -682,12 +682,12 @@ void DeferredRenderPipeline::applyPendingResourceRefreshes()
 
         if (shadowSettings.isEnabled()) {
             initShadowResources();
-            if (!_shadowStage && _shadowResources.depthImage) {
+            if (!_shadowStage && _resourceContext.shadowMaps().depthImage) {
                 _shadowStage = ya::makeShared<ShadowStage>();
                 _shadowStage->init(_render);
             }
-            if (_shadowStage && _shadowResources.depthImage) {
-                _shadowStage->refreshShadowResources(_shadowResources.depthImage, _shadowResources.depthFormat, _shadowResources.extent);
+            if (_shadowStage && _resourceContext.shadowMaps().depthImage) {
+                _shadowStage->refreshShadowResources(_resourceContext.shadowMaps().depthImage, _resourceContext.shadowMaps().depthFormat, _resourceContext.shadowMaps().extent);
             }
         }
 
@@ -733,6 +733,10 @@ void DeferredRenderPipeline::initPipelineState(const InitDesc& desc)
     if (_shadowSettings) {
         _frameShadowSettings = *_shadowSettings;
     }
+    
+    // Initialize resource context
+    _resourceContext.init(_render);
+    
     loadPersistentSettings();
     YA_CORE_ASSERT(_render, "DeferredRenderPipeline requires a valid render backend");
     _defaultSkyboxMesh = PrimitiveMeshCache::get().getMesh(EPrimitiveGeometry::Cube);
@@ -760,30 +764,30 @@ void DeferredRenderPipeline::initPipelineState(const InitDesc& desc)
 
 void DeferredRenderPipeline::initStages()
 {
-    if (_shadowResources.depthImage) {
+    if (_resourceContext.shadowMaps().depthImage) {
         _shadowStage = ya::makeShared<ShadowStage>();
         _shadowStage->init(_render);
-        if (_shadowResources.depthImage) {
-            _shadowStage->refreshShadowResources(_shadowResources.depthImage, _shadowResources.depthFormat, _shadowResources.extent);
+        if (_resourceContext.shadowMaps().depthImage) {
+            _shadowStage->refreshShadowResources(_resourceContext.shadowMaps().depthImage, _resourceContext.shadowMaps().depthFormat, _resourceContext.shadowMaps().extent);
         }
     }
 
-    _frameResources = ya::makeShared<DeferredFrameResourceSet>();
-    _frameResources->init(_render);
+    auto* frameResources = _resourceContext.frameResources();
+    YA_CORE_ASSERT(frameResources, "Frame resources not initialized");
 
     _gBufferStage = ya::makeShared<GBufferStage>();
     _gBufferStage->init(
         _render,
-        _frameResources->getFrameAndLightDSL(),
-        _frameResources->getSkinningDSL());
+        frameResources->getFrameAndLightDSL(),
+        frameResources->getSkinningDSL());
 
     _ssaoStage = ya::makeShared<SSAOStage>();
-    _ssaoStage->init(_render, _frameResources->getSSAOFrameDSL());
+    _ssaoStage->init(_render, frameResources->getSSAOFrameDSL());
     _ssaoStage->setSettings(_ssaoRadius, _ssaoBias, _ssaoPower, _ssaoIntensity, _bReverseViewportY);
 
     _lightStage = ya::makeShared<LightStage>();
     _lightStage->setup(LightStage::SharedInputs{
-        .frameAndLightDSL = _frameResources->getFrameAndLightDSL(),
+        .frameAndLightDSL = frameResources->getFrameAndLightDSL(),
     });
     _lightStage->setEnvironmentLightingInput(LightStage::EnvironmentLightingInput{
         .environmentLightingDSL = _environmentLightingDSL,
@@ -794,7 +798,7 @@ void DeferredRenderPipeline::initStages()
 
     _overlayStage = ya::makeShared<ViewOverlayStage>();
     _overlayStage->setDebugRenderSystem(_debugRenderSystem);
-    _overlayStage->init(_render, _frameResources->getSkyboxFrameDSL());
+    _overlayStage->init(_render, frameResources->getSkyboxFrameDSL());
 
     _spriteStage = ya::makeShared<Sprite2DStage>();
     _spriteStage->init(_render);
@@ -834,10 +838,9 @@ void DeferredRenderPipeline::shutdown()
         _gBufferStage->destroy();
         _gBufferStage.reset();
     }
-    if (_frameResources) {
-        _frameResources->destroy();
-        _frameResources.reset();
-    }
+
+    // Shutdown resource context (includes frame resources and shadow maps)
+    _resourceContext.shutdown();
 
     destroyShadowResources();
     _defaultSkyboxMesh = nullptr;
@@ -965,7 +968,8 @@ ViewFamilyRenderResult DeferredRenderPipeline::recordFamily(const ViewFamilyReco
 
         if (!preparedSkinning) {
             RenderViewRecordingContext view = branch.frame.view;
-            if (!_frameResources->prepareSkinning(*branch.frame.submission, view)) {
+            auto* frameResources = _resourceContext.frameResources();
+            if (!frameResources || !frameResources->prepareSkinning(*branch.frame.submission, view)) {
                 continue;
             }
             preparedSkinning = true;
@@ -1245,8 +1249,9 @@ void DeferredRenderPipeline::refreshGBufferStageState()
     }
 
     if (_lightStage) {
+        auto* frameResources = _resourceContext.frameResources();
         _lightStage->setup(LightStage::SharedInputs{
-            .frameAndLightDSL = _frameResources ? _frameResources->getFrameAndLightDSL() : nullptr,
+            .frameAndLightDSL = frameResources ? frameResources->getFrameAndLightDSL() : nullptr,
         });
     }
 }
@@ -1285,9 +1290,10 @@ void DeferredRenderPipeline::syncFrameSettings(const RenderPipelineFrameContext&
     const uint32_t shadowedPointLightBudget = shadowSettings.getEffectivePointLightCount();
     const uint32_t desiredShadowResolution  = std::max(shadowSettings.resolution, 1u);
     if (shadowSettings.isEnabled()) {
-        const bool bShadowResolutionDirty = !_shadowResources.depthImage ||
-                                            _shadowResources.extent.width != desiredShadowResolution ||
-                                            _shadowResources.extent.height != desiredShadowResolution;
+        const auto& shadowMaps = _resourceContext.shadowMaps();
+        const bool bShadowResolutionDirty = !shadowMaps.depthImage ||
+                                            shadowMaps.extent.width != desiredShadowResolution ||
+                                            shadowMaps.extent.height != desiredShadowResolution;
         if (bShadowResolutionDirty) {
             requestShadowResourceRefresh();
         }
@@ -1336,7 +1342,8 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
                                             const ViewTargetLease& targets,
                                             std::optional<RGPassHandle> familyPredecessor)
 {
-    YA_CORE_ASSERT(_frameResources != nullptr, "Deferred pipeline frame resources are not initialized");
+    auto* frameResources = _resourceContext.frameResources();
+    YA_CORE_ASSERT(frameResources != nullptr, "Deferred pipeline frame resources are not initialized");
     if (!frame.submission || !frame.submission->isRecording()) {
         return false;
     }
@@ -1361,11 +1368,11 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
         skybox        = &skyboxStorage;
     }
 
-    const auto* viewBinding = _frameResources->beginView(submission, view, ssao, skybox);
+    const auto* viewBinding = frameResources->beginView(submission, view, ssao, skybox);
     if (!viewBinding) {
         return false;
     }
-    auto* viewResources = _frameResources->mutableViewResources(submission.flightIndex(), view.viewSlot);
+    auto* viewResources = frameResources->mutableViewResources(submission.flightIndex(), view.viewSlot);
     if (!viewResources) {
         return false;
     }

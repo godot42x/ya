@@ -2,7 +2,7 @@
 
 #include "Core/Math/Geometry.h"
 #include "Render3D/Deferred/DeferredFrameGraphResources.h"
-#include "Render3D/Deferred/DeferredFrameResourceSet.h"
+#include "Render3D/Deferred/DeferredResourceContext.h"
 #include "Render3D/Deferred/GBufferStage.h"
 #include "Render3D/Deferred/LightStage.h"
 #include "RHI/Core/DescriptorSet.h"
@@ -16,7 +16,6 @@
 #include "Render3D/Common/EntityIdPass.h"
 #include "Render3D/Common/PostProcessingStage.h"
 #include "Render3D/Common/PostProcessingState.h"
-#include "Render3D/Common/Shadow/Common/ShadowMapResources.h"
 #include "Render3D/Common/Shadow/Common/ShadowRuntimeState.h"
 #include "Render3D/Common/Shadow/ShadowStage.h"
 #include "Render3D/Services/RenderSharedResourceProvider.h"
@@ -102,9 +101,13 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     EFormat::T _viewColorFormat                      = VIEWPORT_COLOR_FORMAT;
     EFormat::T _sharedDepthFormat                        = DEPTH_FORMAT;
 
+    // ── Resource context ──────────────────────────────────────────────
+    /// Centralized Pipeline-lifetime resource manager.
+    /// Holds frame resources (UBO pools) and shadow maps.
+    DeferredResourceContext _resourceContext;
+
     // ── Render stages ─────────────────────────────────────────────────
     stdptr<ShadowStage>          _shadowStage;
-    stdptr<DeferredFrameResourceSet> _frameResources;
     stdptr<GBufferStage>         _gBufferStage;
     stdptr<SSAOStage>            _ssaoStage;
     stdptr<LightStage>           _lightStage;
@@ -112,8 +115,6 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     /// Authored scene sprites drawn into the lit scene color (see Sprite2DStage).
     stdptr<Sprite2DStage>    _spriteStage;
     PostProcessingStage          _postProcessStage;
-
-    ShadowMapResources                                              _shadowResources;
     Mesh*                                                           _defaultSkyboxMesh = nullptr;
 
     bool     _bReverseViewportY    = true;
