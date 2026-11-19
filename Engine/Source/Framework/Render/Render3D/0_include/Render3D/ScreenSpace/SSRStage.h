@@ -46,6 +46,10 @@ struct YA_RENDER_3D_API SSRStage : public IRenderStage, public IScreenSpaceEffec
     uint32_t _stepCount   = 24;
     bool     _bReverseY   = true;
     bool     _bEnabled    = false;
+    /// The View colour format this stage was last refreshed for. The effect
+    /// renders into its own transient reflection image, so that image has to be
+    /// created with the same format the pass is compiled against.
+    EFormat::T _outputFormat = EFormat::R16G16B16A16_SFLOAT;
     /// How many passes this stage has appended for the View currently being
     /// built. A pass-in-appender is the effect's only work, so this is what
     /// "the enabled effect inserted a pass and the disabled one did not" means

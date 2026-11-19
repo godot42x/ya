@@ -97,6 +97,7 @@ void SSRStage::refreshPipelineFormat(EFormat::T colorFormat)
         return;
     }
 
+    _outputFormat                                   = colorFormat;
     auto ci                                         = _pipeline->getDesc();
     ci.pipelineRenderingInfo.colorAttachmentFormats = {colorFormat};
     ci.pipelineRenderingInfo.depthAttachmentFormat  = EFormat::Undefined;
@@ -209,9 +210,22 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
     const RGTextureHandle depth      = ctx.depth;
     const auto            viewExtent = ctx.viewExtent;
 
+    // The reflection result is this effect's own transient, not a View
+    // attachment: the pass samples the lit colour and writes a *new* image, so
+    // the graph tracks one version per side of the pass and inserts the barrier
+    // between them. Sampling the very image the pass renders to has no legal
+    // single-pass layout (read wants ShaderReadOnlyOptimal, the attachment wants
+    // ColorAttachmentOptimal), which is what made the taps read undefined colour.
+    const RGTextureHandle reflection = ctx.graph.createTexture(RGTextureDesc{
+        .label  = "SSR.Reflection",
+        .format = _outputFormat,
+        .extent = Extent3D{viewExtent.width, viewExtent.height, 1},
+        .usage  = EImageUsage::ColorAttachment | EImageUsage::Sampled,
+    });
+
     const auto pass = ctx.graph.addPass(
         makeViewGraphName("SSR Pass", ctx.viewId),
-        [frameBuffer, frameSlice, sceneColor, normal, depth, viewExtent](RGPassBuilder& passBuilder) {
+        [frameBuffer, frameSlice, sceneColor, normal, depth, reflection, viewExtent](RGPassBuilder& passBuilder) {
             passBuilder.uniformRead(frameBuffer, RGBufferRange{.offset = frameSlice->offset, .size = frameSlice->size});
             passBuilder.read(sceneColor);
             passBuilder.read(normal);
@@ -220,8 +234,9 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
                 .renderArea = Rect2D{.pos = {0.0f, 0.0f}, .extent = glm::vec2(viewExtent.width, viewExtent.height)},
                 .layerCount = 1,
                 .colors = {{
-                    .color       = sceneColor,
-                    .loadOp      = EAttachmentLoadOp::Load,
+                    .color       = reflection,
+                    .clearValue  = ClearValue(0.0f, 0.0f, 0.0f, 1.0f),
+                    .loadOp      = EAttachmentLoadOp::Clear,
                     .storeOp     = EAttachmentStoreOp::Store,
                     .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
                 }},
@@ -246,7 +261,7 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
 
     (void)pass;
     ++_appendedPassCount;
-    outColor = sceneColor;
+    outColor = reflection;
     return true;
 }
 
