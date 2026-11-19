@@ -128,6 +128,8 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     float    _ssrIntensity         = 1.0f;
     float    _ssrFadeEdge          = 0.1f;
     float    _ssrStepCount         = 24.0f;
+    float    _ssrMinStartOffset    = 0.01f;
+    bool     _ssrAllowOffscreenRays = false;
     float    _ssaoRadius           = 0.6f;
     float    _ssaoBias             = 0.025f;
     float    _ssaoPower            = 1.5f;

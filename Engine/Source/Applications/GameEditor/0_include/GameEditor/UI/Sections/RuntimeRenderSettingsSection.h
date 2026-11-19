@@ -103,6 +103,8 @@ class RuntimeRenderSettingsSection final : public UICompoundWidget
     std::shared_ptr<UIDragFloat> _ssrIntensity;
     std::shared_ptr<UIDragFloat> _ssrFadeEdge;
     std::shared_ptr<UIDragFloat> _ssrSteps;
+    std::shared_ptr<UIDragFloat> _ssrMinStartOffset;
+    std::shared_ptr<UICheckBox>  _ssrAllowOffscreen;
 
     void bindCallbacks();
 };

@@ -374,11 +374,13 @@ RenderPipelineSettings DeferredRenderPipeline::buildSettingsSnapshot() const
         .bReverseViewportY = _bReverseViewportY,
         .bSSAOEnabled      = _bEnableSSAO,
         .bSSREnabled       = isSSREnabled(),
-        .ssrMaxDistance    = _ssrStage ? _ssrStage->getMaxDistance() : _ssrMaxDistance,
-        .ssrThickness      = _ssrStage ? _ssrStage->getThickness() : _ssrThickness,
-        .ssrIntensity      = _ssrStage ? _ssrStage->getIntensity() : _ssrIntensity,
-        .ssrFadeEdge       = _ssrStage ? _ssrStage->getFadeEdge() : _ssrFadeEdge,
-        .ssrStepCount      = _ssrStage ? static_cast<float>(_ssrStage->getStepCount()) : _ssrStepCount,
+        .ssrMaxDistance       = _ssrStage ? _ssrStage->getMaxDistance() : _ssrMaxDistance,
+        .ssrThickness         = _ssrStage ? _ssrStage->getThickness() : _ssrThickness,
+        .ssrIntensity         = _ssrStage ? _ssrStage->getIntensity() : _ssrIntensity,
+        .ssrFadeEdge          = _ssrStage ? _ssrStage->getFadeEdge() : _ssrFadeEdge,
+        .ssrStepCount         = _ssrStage ? static_cast<float>(_ssrStage->getStepCount()) : _ssrStepCount,
+        .ssrMinStartOffset    = _ssrStage ? _ssrStage->getMinStartOffset() : _ssrMinStartOffset,
+        .ssrAllowOffscreenRays = _ssrStage ? _ssrStage->isAllowOffscreenRays() : _ssrAllowOffscreenRays,
         .ssaoRadius        = _ssaoStage ? _ssaoStage->getRadius() : _ssaoRadius,
         .ssaoBias          = _ssaoStage ? _ssaoStage->getBias() : _ssaoBias,
         .ssaoPower         = _ssaoStage ? _ssaoStage->getPower() : _ssaoPower,
@@ -478,6 +480,8 @@ void DeferredRenderPipeline::applyPendingSettings()
     _ssrIntensity          = settings.ssrIntensity;
     _ssrFadeEdge           = settings.ssrFadeEdge;
     _ssrStepCount          = settings.ssrStepCount;
+    _ssrMinStartOffset     = settings.ssrMinStartOffset;
+    _ssrAllowOffscreenRays = settings.ssrAllowOffscreenRays;
     _ssaoRadius            = settings.ssaoRadius;
     _ssaoBias              = settings.ssaoBias;
     _ssaoPower             = settings.ssaoPower;
@@ -491,7 +495,8 @@ void DeferredRenderPipeline::applyPendingSettings()
     }
     if (_ssrStage) {
         _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
-                               static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)), _bReverseViewportY);
+                               static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)), _bReverseViewportY,
+                               _ssrMinStartOffset, _ssrAllowOffscreenRays);
     }
     if (_lightStage) {
         _lightStage->setIBLSettings(_bEnablePBRDiffuseIBL, _bEnablePBRSpecularIBL);
@@ -529,11 +534,13 @@ void DeferredRenderPipeline::loadPersistentSettings()
     _bReverseViewportY = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.reverseViewportY", _bReverseViewportY);
     _bEnableSSAO       = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssaoEnabled", _bEnableSSAO);
     _bEnableSSR        = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssrEnabled", _bEnableSSR);
-    _ssrMaxDistance    = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.maxDistance", _ssrMaxDistance);
-    _ssrThickness      = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.thickness", _ssrThickness);
-    _ssrIntensity      = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.intensity", _ssrIntensity);
-    _ssrFadeEdge       = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.fadeEdge", _ssrFadeEdge);
-    _ssrStepCount      = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.stepCount", _ssrStepCount);
+    _ssrMaxDistance       = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.maxDistance", _ssrMaxDistance);
+    _ssrThickness         = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.thickness", _ssrThickness);
+    _ssrIntensity         = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.intensity", _ssrIntensity);
+    _ssrFadeEdge          = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.fadeEdge", _ssrFadeEdge);
+    _ssrStepCount         = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.stepCount", _ssrStepCount);
+    _ssrMinStartOffset    = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.minStartOffset", _ssrMinStartOffset);
+    _ssrAllowOffscreenRays = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.allowOffscreenRays", _ssrAllowOffscreenRays);
     _ssaoRadius        = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssao.radius", _ssaoRadius);
     _ssaoBias          = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssao.bias", _ssaoBias);
     _ssaoPower         = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssao.power", _ssaoPower);
@@ -823,7 +830,8 @@ void DeferredRenderPipeline::initStages()
     _ssrStage = ya::makeShared<SSRStage>();
     _ssrStage->init(_render);
     _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
-                           static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)), _bReverseViewportY);
+                           static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)), _bReverseViewportY,
+                           _ssrMinStartOffset, _ssrAllowOffscreenRays);
     _ssrStage->setEnabled(_bEnableSSR);
     _screenSpaceEffects.add(_ssrStage.get());
 
@@ -1350,7 +1358,9 @@ void DeferredRenderPipeline::syncFrameSettings(const RenderPipelineFrameContext&
                                _ssrStage->getIntensity(),
                                _ssrStage->getFadeEdge(),
                                _ssrStage->getStepCount(),
-                               _bReverseViewportY);
+                               _bReverseViewportY,
+                               _ssrStage->getMinStartOffset(),
+                               _ssrStage->isAllowOffscreenRays());
     }
 
     const auto     shadowSettings           = currentShadowSettings();

@@ -30,6 +30,12 @@ struct FrameData
     uint     reverseY;
     float    fadeEdge;
     uint     hasSurface;
+    float    minStartOffset;       // 最小起始偏移，避免自反射
+    uint     allowOffscreenRays;   // 是否允许屏幕外ray继续marching
+    float    _padA;
+    float    _padB;
+    float    _padC;
+    float    _padD;
     float4x4 projectMat;
     float4x4 invProjectMat;
     float4x4 viewMat;
@@ -135,11 +141,18 @@ void fragMain(in VertexOutput IN, out vec4 fragColor : SV_Target)
     float prevDelta = 0.0;
 
     for (uint i = 1u; i <= uFrame.stepCount; ++i) {
-        float3 samplePos = viewPos + reflectDir * (stepLen * float(i));
+        float3 samplePos = viewPos + reflectDir * (uFrame.minStartOffset + stepLen * float(i));
 
         float2 uv = viewPosToUV(samplePos);
-        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
-            break;
+        if (uFrame.allowOffscreenRays == 0u) {
+            if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+                break;
+            }
+        }
+        // 即使允许屏幕外rays，也需要检查采样时是否在有效范围内
+        bool validUV = (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0);
+        if (!validUV) {
+            continue;
         }
 
         float sceneDepth = uTexDepth.Sample(uv).r;

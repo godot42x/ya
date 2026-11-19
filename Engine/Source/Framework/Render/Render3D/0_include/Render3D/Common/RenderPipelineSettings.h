@@ -52,13 +52,15 @@ struct RenderPipelineSettings
     /// Screen-space reflection at the AfterLighting point. Off by default: the
     /// effect changes the View colour, so shipping it enabled would change
     /// every existing image.
-    bool  bSSREnabled       = false;
-    float ssrMaxDistance    = 8.0f;
-    float ssrThickness      = 0.25f;
-    float ssrIntensity      = 1.0f;
-    float ssrFadeEdge       = 0.1f;
-    float ssrStepCount      = 24.0f;
-    bool  bPBRDiffuseIBL    = true;
+    bool  bSSREnabled          = false;
+    float ssrMaxDistance       = 8.0f;
+    float ssrThickness         = 0.25f;
+    float ssrIntensity         = 1.0f;
+    float ssrFadeEdge          = 0.1f;
+    float ssrStepCount         = 24.0f;
+    float ssrMinStartOffset    = 0.01f;
+    bool  ssrAllowOffscreenRays = false;
+    bool  bPBRDiffuseIBL       = true;
     bool  bPBRSpecularIBL   = true;
 };
 

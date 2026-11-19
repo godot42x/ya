@@ -126,6 +126,8 @@ void saveDeferredExtras(const RenderPipelineSettings& settings)
         .set("render.deferred.ssr.intensity", settings.ssrIntensity)
         .set("render.deferred.ssr.fadeEdge", settings.ssrFadeEdge)
         .set("render.deferred.ssr.stepCount", settings.ssrStepCount)
+        .set("render.deferred.ssr.minStartOffset", settings.ssrMinStartOffset)
+        .set("render.deferred.ssr.allowOffscreenRays", settings.ssrAllowOffscreenRays)
         .set("render.deferred.light.enablePBRDiffuseIBL", settings.bPBRDiffuseIBL)
         .set("render.deferred.light.enablePBRSpecularIBL", settings.bPBRSpecularIBL);
 }
@@ -291,6 +293,8 @@ void RuntimeRenderSettingsSection::construct()
     _ssrIntensity = makeDrag("RenderSSRIntensity", 0.0f, 5.0f, 0.05f, 2);
     _ssrFadeEdge = makeDrag("RenderSSRFadeEdge", 0.0f, 1.0f, 0.01f, 2);
     _ssrSteps = makeDrag("RenderSSRSteps", 8.0f, 128.0f, 1.0f, 0);
+    _ssrMinStartOffset = makeDrag("RenderSSRMinStartOffset", 0.0f, 1.0f, 0.01f, 2);
+    _ssrAllowOffscreen = makeCheck("RenderSSRAllowOffscreen", "Allow Offscreen Rays");
 
     auto splitRows = ui::column("RenderShadowSplits").setSpacing(editor_density::kRowSpacing);
     for (uint32_t i = 0; i < _shadowSplits.size(); ++i) {
@@ -355,6 +359,8 @@ void RuntimeRenderSettingsSection::construct()
                        .child(labeledRow("RenderSSRIntensityRow", "Intensity", _ssrIntensity))
                        .child(labeledRow("RenderSSRFadeEdgeRow", "Fade Edge", _ssrFadeEdge))
                        .child(labeledRow("RenderSSRStepsRow", "Steps", _ssrSteps))
+                       .child(labeledRow("RenderSSRMinStartOffsetRow", "Min Start Offset", _ssrMinStartOffset))
+                       .child(_ssrAllowOffscreen)
                        .share();
     _ssrBody = ssrBody;
 
@@ -763,6 +769,16 @@ void RuntimeRenderSettingsSection::bindCallbacks()
             mutateDeferred(_app, [value](RenderPipelineSettings& snap) { snap.ssrStepCount = value; });
         }
     };
+    _ssrMinStartOffset->_onValueChanged = [this](float value) {
+        if (!_bSyncing) {
+            mutateDeferred(_app, [value](RenderPipelineSettings& snap) { snap.ssrMinStartOffset = value; });
+        }
+    };
+    _ssrAllowOffscreen->_onChanged = [this](bool value) {
+        if (!_bSyncing) {
+            mutateDeferred(_app, [value](RenderPipelineSettings& snap) { snap.ssrAllowOffscreenRays = value; });
+        }
+    };
 }
 
 void RuntimeRenderSettingsSection::sync(const App* app, IRenderSurfaceContext* presentSurface)
@@ -818,6 +834,8 @@ void RuntimeRenderSettingsSection::sync(const App* app, IRenderSurfaceContext* p
         _ssrIntensity->setValue(settings.ssrIntensity, false);
         _ssrFadeEdge->setValue(settings.ssrFadeEdge, false);
         _ssrSteps->setValue(settings.ssrStepCount, false);
+        _ssrMinStartOffset->setValue(settings.ssrMinStartOffset, false);
+        _ssrAllowOffscreen->setChecked(settings.ssrAllowOffscreenRays);
         _ssrBody->setEnabled(settings.bSSREnabled);
     }
 

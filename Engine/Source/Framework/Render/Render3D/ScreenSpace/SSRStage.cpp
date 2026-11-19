@@ -105,26 +105,30 @@ void SSRStage::refreshPipelineFormat(EFormat::T colorFormat)
     _pipeline->updateDesc(std::move(ci));
 }
 
-void SSRStage::setSettings(float maxDistance, float thickness, float intensity, float fadeEdge, uint32_t stepCount, bool bReverseY)
+void SSRStage::setSettings(float maxDistance, float thickness, float intensity, float fadeEdge, uint32_t stepCount, bool bReverseY, float minStartOffset, bool bAllowOffscreenRays)
 {
-    _maxDistance = maxDistance;
-    _thickness   = thickness;
-    _intensity   = intensity;
-    _fadeEdge    = fadeEdge;
-    _stepCount   = std::max(stepCount, 1u);
-    _bReverseY   = bReverseY;
+    _maxDistance          = maxDistance;
+    _thickness            = thickness;
+    _intensity            = intensity;
+    _fadeEdge             = fadeEdge;
+    _stepCount            = std::max(stepCount, 1u);
+    _bReverseY            = bReverseY;
+    _minStartOffset       = minStartOffset;
+    _bAllowOffscreenRays  = bAllowOffscreenRays;
 }
 
 SSRStage::FrameData SSRStage::buildFrameData(const RenderStageContext& ctx) const
 {
     FrameData data{};
-    data.screenResolution = {static_cast<int32_t>(ctx.viewExtent.width), static_cast<int32_t>(ctx.viewExtent.height)};
-    data.maxDistance      = _maxDistance;
-    data.thickness        = _thickness;
-    data.intensity        = _intensity;
-    data.stepCount        = _stepCount;
-    data.reverseY         = _bReverseY ? 1u : 0u;
-    data.fadeEdge         = _fadeEdge;
+    data.screenResolution   = {static_cast<int32_t>(ctx.viewExtent.width), static_cast<int32_t>(ctx.viewExtent.height)};
+    data.maxDistance        = _maxDistance;
+    data.thickness          = _thickness;
+    data.intensity          = _intensity;
+    data.stepCount          = _stepCount;
+    data.reverseY           = _bReverseY ? 1u : 0u;
+    data.fadeEdge           = _fadeEdge;
+    data.minStartOffset     = _minStartOffset;
+    data.allowOffscreenRays = _bAllowOffscreenRays ? 1u : 0u;
     if (ctx.frameData != nullptr) {
         data.projectMat    = ctx.frameData->projection;
         data.invProjectMat = glm::inverse(ctx.frameData->projection);
