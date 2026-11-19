@@ -622,6 +622,41 @@ void appendPostprocess(DeferredFrameGraphPassContext& context)
     }
 }
 
+void exportGraphOutputs(RenderGraph& graph, const DeferredFrameGraphResources& resources, uint64_t viewId)
+{
+    // Export view outputs for downstream consumers (editor viewport compositor, debug views, etc.)
+    if (resources.textures.viewColor.isValid()) {
+        graph.exportTexture(resources.textures.viewColor,
+                           makeViewGraphName(deferred_graph_exports::viewColor, viewId));
+    }
+    
+    // Export G-buffer depth
+    if (resources.textures.gBufferDepth.isValid()) {
+        graph.exportTexture(resources.textures.gBufferDepth,
+                           makeViewGraphName(deferred_graph_exports::gBufferDepth, viewId));
+    }
+    
+    // Export G-buffer color attachments
+    for (uint32_t i = 0; i < std::size(resources.textures.gBufferColors); ++i) {
+        if (resources.textures.gBufferColors[i].isValid()) {
+            graph.exportTexture(resources.textures.gBufferColors[i],
+                               makeViewGraphName(deferred_graph_exports::gBufferColor[i], viewId));
+        }
+    }
+    
+    // Export entity ID for picking
+    if (resources.textures.entityId.isValid()) {
+        graph.exportTexture(resources.textures.entityId,
+                           makeViewGraphName(deferred_graph_exports::entityId, viewId));
+    }
+    
+    // Export SSAO if present
+    if (resources.textures.ssao.has_value() && resources.textures.ssao->isValid()) {
+        graph.exportTexture(*resources.textures.ssao,
+                           makeViewGraphName(deferred_graph_exports::ssao, viewId));
+    }
+}
+
 } // namespace deferred_frame_graph_passes
 
 } // namespace ya

@@ -1529,6 +1529,9 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
     buildEntityIdPass(graph, stageCtx, *viewBinding, viewResources, &overlayInputs, viewExtent, viewId, graphResources);
     buildPostprocessPass(graph, viewResources, &postContext, viewExtent, bPostprocessOutputIsSRGB, viewId, graphResources);
 
+    // Export outputs for downstream consumers (viewport compositor, debug views, picking)
+    deferred_frame_graph_passes::exportGraphOutputs(graph, graphResources, viewId);
+
     return true;
 }
 

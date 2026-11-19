@@ -176,6 +176,9 @@ void appendForwardTransparent(DeferredFrameGraphPassContext& context);
 void appendEntityId(DeferredFrameGraphPassContext& context);
 void appendPostprocess(DeferredFrameGraphPassContext& context);
 
+/// Export graph outputs for downstream consumers (viewport compositor, debug views, picking).
+void exportGraphOutputs(RenderGraph& graph, const DeferredFrameGraphResources& resources, uint64_t viewId);
+
 } // namespace deferred_frame_graph_passes
 
 } // namespace ya
