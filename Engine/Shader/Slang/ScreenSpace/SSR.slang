@@ -114,9 +114,10 @@ void fragMain(in VertexOutput IN, out vec4 fragColor : SV_Target)
     vec3 viewDir    = normalize(viewPos);
     vec3 reflectDir = normalize(reflect(viewDir, viewNormal));
 
-    // A reflection heading into the surface cannot hit anything in screen
-    // space: leave the pixel alone.
-    if (reflectDir.z < 0.0) {
+    // View space looks down -Z (lookAtRH / perspectiveRH_ZO), so a reflection
+    // that can be marched in screen space goes *away* from the camera and has
+    // z < 0. A ray pointing back at the camera leaves the visible region.
+    if (reflectDir.z >= 0.0) {
         fragColor = vec4(sceneColor, 1.0);
         return;
     }
@@ -124,6 +125,12 @@ void fragMain(in VertexOutput IN, out vec4 fragColor : SV_Target)
     float stepLen  = uFrame.maxDistance / max(float(uFrame.stepCount), 1.0);
     float2 hitUV   = float2(-1.0, -1.0);
     float  hitFade = 0.0;
+
+    // A hit is a *crossing*: the previous step was still in front of the scene
+    // surface (delta < 0) and this one is behind it (delta >= 0). Testing the
+    // sign alone instead accepts the starting surface itself at the first step,
+    // which is what made the effect reflect its own neighbourhood.
+    float prevDelta = 0.0;
 
     for (uint i = 1u; i <= uFrame.stepCount; ++i) {
         float3 samplePos = viewPos + reflectDir * (stepLen * float(i));
@@ -139,12 +146,15 @@ void fragMain(in VertexOutput IN, out vec4 fragColor : SV_Target)
         }
 
         vec3 scenePos = reconstructViewPos(uv, sceneDepth);
-        // The ray crossed behind existing geometry: this is the hit.
-        if (scenePos.z <= samplePos.z && (samplePos.z - scenePos.z) <= uFrame.thickness) {
+        // View z grows towards the camera, so a surface is behind the ray when
+        // the ray's z is smaller (SSAO's occlusion test reads the same relation).
+        const float delta = scenePos.z - samplePos.z;
+        if (prevDelta < 0.0 && delta >= 0.0 && delta <= max(uFrame.thickness, stepLen)) {
             hitUV   = uv;
             hitFade = 1.0 - float(i) / float(uFrame.stepCount);
             break;
         }
+        prevDelta = delta;
     }
 
     float3 result = sceneColor;
