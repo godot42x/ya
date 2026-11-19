@@ -164,7 +164,10 @@ DescriptorSetHandle RenderSharedResourceProvider::getSceneSkyboxDescriptorSet(Sc
 
 DescriptorSetHandle RenderSharedResourceProvider::getSceneEnvironmentLightingDescriptorSet(Scene* scene)
 {
-    if (!_environmentLighting.sceneDS) {
+    // Get current flight slot
+    const uint32_t flightSlot = static_cast<uint32_t>(_render->recordedFrameIndex() % MAX_FLIGHTS_IN_FLIGHT);
+    
+    if (!_environmentLighting.sceneDS[flightSlot]) {
         return _environmentLighting.fallbackDS;
     }
 
@@ -197,27 +200,29 @@ DescriptorSetHandle RenderSharedResourceProvider::getSceneEnvironmentLightingDes
     const auto prefilterImageViewHandle  = prefilterImageView->getHandle();
     const auto brdfLutImageViewHandle    = brdfLutImageView->getHandle();
 
-    if (cubemapImageViewHandle != _environmentLighting.boundCubemapImageView ||
-        irradianceImageViewHandle != _environmentLighting.boundIrradianceImageView ||
-        prefilterImageViewHandle != _environmentLighting.boundPrefilterImageView ||
-        brdfLutImageViewHandle != _environmentLighting.boundBrdfLutImageView) {
-        updateEnvironmentLightingDescriptorSet(_environmentLighting.sceneDS,
+    // Check if this flight's descriptor set needs update
+    if (cubemapImageViewHandle != _environmentLighting.boundCubemapImageView[flightSlot] ||
+        irradianceImageViewHandle != _environmentLighting.boundIrradianceImageView[flightSlot] ||
+        prefilterImageViewHandle != _environmentLighting.boundPrefilterImageView[flightSlot] ||
+        brdfLutImageViewHandle != _environmentLighting.boundBrdfLutImageView[flightSlot]) {
+        updateEnvironmentLightingDescriptorSet(_environmentLighting.sceneDS[flightSlot],
                                                cubemapImageView,
                                                irradianceImageView,
                                                prefilterImageView,
                                                brdfLutImageView);
-        _environmentLighting.boundCubemapImageView  = cubemapImageViewHandle;
-        _environmentLighting.boundIrradianceImageView = irradianceImageViewHandle;
-        _environmentLighting.boundPrefilterImageView  = prefilterImageViewHandle;
-        _environmentLighting.boundBrdfLutImageView    = brdfLutImageViewHandle;
-        YA_CORE_INFO("Environment lighting DS update: cubemap='{}' irradiance='{}' prefilter='{}' brdf='{}'",
+        _environmentLighting.boundCubemapImageView[flightSlot]  = cubemapImageViewHandle;
+        _environmentLighting.boundIrradianceImageView[flightSlot] = irradianceImageViewHandle;
+        _environmentLighting.boundPrefilterImageView[flightSlot]  = prefilterImageViewHandle;
+        _environmentLighting.boundBrdfLutImageView[flightSlot]    = brdfLutImageViewHandle;
+        YA_CORE_INFO("Environment lighting DS update (flight {}): cubemap='{}' irradiance='{}' prefilter='{}' brdf='{}'",
+                     flightSlot,
                      getImageResourceLabel(resources.cubemap.get()),
                      getImageResourceLabel(resources.irradiance.get()),
                      getImageResourceLabel(resources.prefilter.get()),
                      getRenderTextureLabel(brdfLutTexture.get()));
     }
 
-    return _environmentLighting.sceneDS;
+    return _environmentLighting.sceneDS[flightSlot];
 }
 
 EnvironmentLightingSceneResources RenderSharedResourceProvider::resolveSceneEnvironmentLightingResources(Scene* scene) const
@@ -351,11 +356,11 @@ void RenderSharedResourceProvider::initEnvironmentLightingResources()
         _render,
         DescriptorPoolCreateInfo{
             .label     = "App_EnvironmentLighting_DSP",
-            .maxSets   = 2,
+            .maxSets   = 1 + MAX_FLIGHTS_IN_FLIGHT,  // fallback + per-flight scene DS
             .poolSizes = {
                 DescriptorPoolSize{
                     .type            = EPipelineDescriptorType::CombinedImageSampler,
-                    .descriptorCount = 8,
+                    .descriptorCount = 4 * (1 + MAX_FLIGHTS_IN_FLIGHT),  // 4 bindings per set
                 },
             },
         });
@@ -368,13 +373,18 @@ void RenderSharedResourceProvider::initEnvironmentLightingResources()
                    "Failed to create fallback prefilter cubemap");
 
     _environmentLighting.fallbackDS = _environmentLighting.dsp->allocateDescriptorSets(_environmentLighting.dsl);
-    _environmentLighting.sceneDS    = _environmentLighting.dsp->allocateDescriptorSets(_environmentLighting.dsl);
+    
+    // Allocate and initialize per-flight scene descriptor sets
+    for (uint32_t flight = 0; flight < MAX_FLIGHTS_IN_FLIGHT; ++flight) {
+        _environmentLighting.sceneDS[flight] = _environmentLighting.dsp->allocateDescriptorSets(_environmentLighting.dsl);
+        updateEnvironmentLightingDescriptorSet(_environmentLighting.sceneDS[flight],
+                                               _skybox.fallbackTexture->getImageView(),
+                                               _environmentLighting.fallbackIrradianceTexture->getImageView(),
+                                               _environmentLighting.fallbackPrefilterTexture->getImageView(),
+                                               _sharedResources.pbrLUT->getImageView());
+    }
+    
     updateEnvironmentLightingDescriptorSet(_environmentLighting.fallbackDS,
-                                           _skybox.fallbackTexture->getImageView(),
-                                           _environmentLighting.fallbackIrradianceTexture->getImageView(),
-                                           _environmentLighting.fallbackPrefilterTexture->getImageView(),
-                                           _sharedResources.pbrLUT->getImageView());
-    updateEnvironmentLightingDescriptorSet(_environmentLighting.sceneDS,
                                            _skybox.fallbackTexture->getImageView(),
                                            _environmentLighting.fallbackIrradianceTexture->getImageView(),
                                            _environmentLighting.fallbackPrefilterTexture->getImageView(),
@@ -392,11 +402,13 @@ void RenderSharedResourceProvider::releaseRenderOwnedResources()
 
     _environmentLighting.fallbackIrradianceTexture.reset();
     _environmentLighting.fallbackPrefilterTexture.reset();
-    _environmentLighting.boundCubemapImageView  = nullptr;
-    _environmentLighting.boundIrradianceImageView = nullptr;
-    _environmentLighting.boundPrefilterImageView  = nullptr;
-    _environmentLighting.boundBrdfLutImageView    = nullptr;
-    _environmentLighting.sceneDS                = nullptr;
+    for (uint32_t flight = 0; flight < MAX_FLIGHTS_IN_FLIGHT; ++flight) {
+        _environmentLighting.boundCubemapImageView[flight]    = nullptr;
+        _environmentLighting.boundIrradianceImageView[flight] = nullptr;
+        _environmentLighting.boundPrefilterImageView[flight]  = nullptr;
+        _environmentLighting.boundBrdfLutImageView[flight]    = nullptr;
+        _environmentLighting.sceneDS[flight]                  = nullptr;
+    }
     _environmentLighting.fallbackDS             = nullptr;
     _environmentLighting.dsp.reset();
     _environmentLighting.dsl.reset();
@@ -435,17 +447,22 @@ void RenderSharedResourceProvider::resetEnvironmentLightingPool()
     }
 
     _environmentLighting.dsp->resetPool();
-    _environmentLighting.sceneDS                = nullptr;
-    _environmentLighting.fallbackDS             = nullptr;
-    _environmentLighting.boundCubemapImageView  = nullptr;
-    _environmentLighting.boundIrradianceImageView = nullptr;
-    _environmentLighting.boundPrefilterImageView  = nullptr;
-    _environmentLighting.boundBrdfLutImageView    = nullptr;
+    for (uint32_t flight = 0; flight < MAX_FLIGHTS_IN_FLIGHT; ++flight) {
+        _environmentLighting.sceneDS[flight]                  = nullptr;
+        _environmentLighting.boundCubemapImageView[flight]    = nullptr;
+        _environmentLighting.boundIrradianceImageView[flight] = nullptr;
+        _environmentLighting.boundPrefilterImageView[flight]  = nullptr;
+        _environmentLighting.boundBrdfLutImageView[flight]    = nullptr;
+    }
+    _environmentLighting.fallbackDS = nullptr;
 
     _environmentLighting.fallbackDS = _environmentLighting.dsp->allocateDescriptorSets(_environmentLighting.dsl);
-    _environmentLighting.sceneDS    = _environmentLighting.dsp->allocateDescriptorSets(_environmentLighting.dsl);
     YA_CORE_ASSERT(_environmentLighting.fallbackDS, "Failed to re-allocate fallback environment lighting descriptor set");
-    YA_CORE_ASSERT(_environmentLighting.sceneDS, "Failed to re-allocate scene environment lighting descriptor set");
+    
+    for (uint32_t flight = 0; flight < MAX_FLIGHTS_IN_FLIGHT; ++flight) {
+        _environmentLighting.sceneDS[flight] = _environmentLighting.dsp->allocateDescriptorSets(_environmentLighting.dsl);
+        YA_CORE_ASSERT(_environmentLighting.sceneDS[flight], "Failed to re-allocate scene environment lighting descriptor set for flight {}", flight);
+    }
 
     if (_skybox.fallbackTexture && _skybox.fallbackTexture->getImageView() &&
         _environmentLighting.fallbackIrradianceTexture && _environmentLighting.fallbackIrradianceTexture->getImageView() &&
@@ -456,11 +473,13 @@ void RenderSharedResourceProvider::resetEnvironmentLightingPool()
                                                _environmentLighting.fallbackIrradianceTexture->getImageView(),
                                                _environmentLighting.fallbackPrefilterTexture->getImageView(),
                                                _sharedResources.pbrLUT->getImageView());
-        updateEnvironmentLightingDescriptorSet(_environmentLighting.sceneDS,
-                                               _skybox.fallbackTexture->getImageView(),
-                                               _environmentLighting.fallbackIrradianceTexture->getImageView(),
-                                               _environmentLighting.fallbackPrefilterTexture->getImageView(),
-                                               _sharedResources.pbrLUT->getImageView());
+        for (uint32_t flight = 0; flight < MAX_FLIGHTS_IN_FLIGHT; ++flight) {
+            updateEnvironmentLightingDescriptorSet(_environmentLighting.sceneDS[flight],
+                                                   _skybox.fallbackTexture->getImageView(),
+                                                   _environmentLighting.fallbackIrradianceTexture->getImageView(),
+                                                   _environmentLighting.fallbackPrefilterTexture->getImageView(),
+                                                   _sharedResources.pbrLUT->getImageView());
+        }
     }
 }
 

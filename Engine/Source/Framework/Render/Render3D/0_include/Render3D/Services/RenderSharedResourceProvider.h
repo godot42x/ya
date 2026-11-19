@@ -2,6 +2,7 @@
 
 #include "Core/Base.h"
 #include "RHI/Core/DescriptorSet.h"
+#include "RHI/RenderDefines.h"
 #include "Render3D/Pipelines/PBRGenerateBrdfLUT.h"
 #include "Render3D/Services/EnvironmentLightingResultProvider.h"
 
@@ -33,16 +34,16 @@ struct RenderSharedResourceProvider
 
     struct EnvironmentLightingResources
     {
-        stdptr<IDescriptorPool>      dsp                       = nullptr;
-        stdptr<IDescriptorSetLayout> dsl                       = nullptr;
-        DescriptorSetHandle          fallbackDS                = nullptr;
-        DescriptorSetHandle          sceneDS                   = nullptr;
-        stdptr<Texture>              fallbackIrradianceTexture = nullptr;
-        stdptr<Texture>              fallbackPrefilterTexture  = nullptr;
-        ImageViewHandle              boundCubemapImageView     = nullptr;
-        ImageViewHandle              boundIrradianceImageView  = nullptr;
-        ImageViewHandle              boundPrefilterImageView   = nullptr;
-        ImageViewHandle              boundBrdfLutImageView     = nullptr;
+        stdptr<IDescriptorPool>                                 dsp                       = nullptr;
+        stdptr<IDescriptorSetLayout>                            dsl                       = nullptr;
+        DescriptorSetHandle                                     fallbackDS                = nullptr;
+        std::array<DescriptorSetHandle, MAX_FLIGHTS_IN_FLIGHT>  sceneDS                   = {};
+        stdptr<Texture>                                         fallbackIrradianceTexture = nullptr;
+        stdptr<Texture>                                         fallbackPrefilterTexture  = nullptr;
+        std::array<ImageViewHandle, MAX_FLIGHTS_IN_FLIGHT>      boundCubemapImageView     = {};
+        std::array<ImageViewHandle, MAX_FLIGHTS_IN_FLIGHT>      boundIrradianceImageView  = {};
+        std::array<ImageViewHandle, MAX_FLIGHTS_IN_FLIGHT>      boundPrefilterImageView   = {};
+        std::array<ImageViewHandle, MAX_FLIGHTS_IN_FLIGHT>      boundBrdfLutImageView     = {};
     };
 
     struct SharedResources
