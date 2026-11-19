@@ -65,6 +65,15 @@ std::vector<std::string> buildPBRShaderDefines(bool bEnablePBRDiffuseIBL,
 
 } // namespace
 
+stdptr<IGraphicsPipeline> ForwardViewLitPasses::createDoubleSidedVariant(const ShadingPipelineVariant& base)
+{
+    auto ci = base.pipelineCI;
+    ci.rasterizationState.cullMode = ECullMode::None;
+    auto pipeline = IGraphicsPipeline::create(_render);
+    YA_CORE_ASSERT(pipeline && pipeline->recreate(ci), "Failed to create double-sided forward pipeline");
+    return pipeline;
+}
+
 void ForwardViewLitPasses::init(const InitDesc& desc)
 {
     _render                = desc.render;
@@ -238,6 +247,7 @@ void ForwardViewLitPasses::initPBR(const InitDesc& desc)
     };
     _pbrStatic.pipeline = IGraphicsPipeline::create(_render);
     _pbrStatic.pipeline->recreate(_pbrStatic.pipelineCI);
+    _pbrStaticDoubleSided = createDoubleSidedVariant(_pbrStatic);
 
     auto skinnedDsls = pipelineDsls;
     skinnedDsls.push_back(_skinningDSL);
@@ -259,6 +269,7 @@ void ForwardViewLitPasses::initPBR(const InitDesc& desc)
     _pbrSkinned.pipelineCI.shaderDesc.defines.push_back("SKINNING_SET_INDEX 5");
     _pbrSkinned.pipeline = IGraphicsPipeline::create(_render);
     _pbrSkinned.pipeline->recreate(_pbrSkinned.pipelineCI);
+    _pbrSkinnedDoubleSided = createDoubleSidedVariant(_pbrSkinned);
 
     constexpr uint32_t pbrTextureCount = PBRMaterial::EResource::Count;
     _pbrMatPool.init(
@@ -348,6 +359,7 @@ void ForwardViewLitPasses::initPhong(const InitDesc& desc)
     };
     _phongStatic.pipeline = IGraphicsPipeline::create(_render);
     _phongStatic.pipeline->recreate(_phongStatic.pipelineCI);
+    _phongStaticDoubleSided = createDoubleSidedVariant(_phongStatic);
 
     auto skinnedDsls = pipelineDsls;
     skinnedDsls.push_back(_skinningDSL);
@@ -366,6 +378,7 @@ void ForwardViewLitPasses::initPhong(const InitDesc& desc)
     _phongSkinned.pipelineCI.shaderDesc.defines.push_back("SKINNING_SET_INDEX 5");
     _phongSkinned.pipeline = IGraphicsPipeline::create(_render);
     _phongSkinned.pipeline->recreate(_phongSkinned.pipelineCI);
+    _phongSkinnedDoubleSided = createDoubleSidedVariant(_phongSkinned);
 
     constexpr uint32_t phongTextureCount = 4;
     _phongMatPool.init(
@@ -544,7 +557,10 @@ void ForwardViewLitPasses::drawPBR(const DrawContext& drawCtx)
 
             auto& pipelineVariant = bSkinned ? _pbrSkinned : _pbrStatic;
             auto* layout = pipelineVariant.pipelineLayout.get();
-            cmdBuf->bindPipeline(pipelineVariant.pipeline.get());
+            auto* pipeline = material->isDoubleSided()
+                ? (bSkinned ? _pbrSkinnedDoubleSided.get() : _pbrStaticDoubleSided.get())
+                : pipelineVariant.pipeline.get();
+            cmdBuf->bindPipeline(pipeline);
             if (bSkinned) {
                 cmdBuf->bindDescriptorSets(layout, 0, {
                     drawCtx.pbrFrameDescriptorSet,
@@ -609,7 +625,10 @@ void ForwardViewLitPasses::drawPhong(const DrawContext& drawCtx)
 
             auto& pipelineVariant = bSkinned ? _phongSkinned : _phongStatic;
             auto* layout = pipelineVariant.pipelineLayout.get();
-            cmdBuf->bindPipeline(pipelineVariant.pipeline.get());
+            auto* pipeline = material->isDoubleSided()
+                ? (bSkinned ? _phongSkinnedDoubleSided.get() : _phongStaticDoubleSided.get())
+                : pipelineVariant.pipeline.get();
+            cmdBuf->bindPipeline(pipeline);
             if (bSkinned) {
                 cmdBuf->bindDescriptorSets(layout, 0, {
                     drawCtx.phongFrameDescriptorSet,

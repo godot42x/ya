@@ -104,6 +104,9 @@ class ForwardViewLitPasses
 
     [[nodiscard]] DescriptorImageInfo getDescriptorImageInfo(const TextureBinding& tb) const;
 
+    /// Build the cull-less twin of a lit pipeline from its stored create-info.
+    stdptr<IGraphicsPipeline> createDoubleSidedVariant(const ShadingPipelineVariant& base);
+
     IRender* _render = nullptr;
 
     stdptr<IDescriptorSetLayout> _pbrFrameDSL;
@@ -121,6 +124,13 @@ class ForwardViewLitPasses
     stdptr<IDescriptorSetLayout> _phongParamDSL;
     ShadingPipelineVariant       _phongStatic;
     ShadingPipelineVariant       _phongSkinned;
+
+    // Cull state depends on the material, not the shading model; these variants
+    // reuse the same layouts as the opaque pipelines.
+    stdptr<IGraphicsPipeline> _pbrStaticDoubleSided;
+    stdptr<IGraphicsPipeline> _pbrSkinnedDoubleSided;
+    stdptr<IGraphicsPipeline> _phongStaticDoubleSided;
+    stdptr<IGraphicsPipeline> _phongSkinnedDoubleSided;
     MaterialDescPool<PhongMaterial, PhongMaterial::ParamUBO> _phongMatPool;
     bool                                                     _phongPoolRecreated = false;
     PhongDebugUBO                                            _phongDebug{};

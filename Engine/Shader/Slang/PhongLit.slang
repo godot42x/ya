@@ -314,10 +314,13 @@ struct FragmentOutput
 };
 
 [shader("fragment")]
-FragmentOutput fragMain(VSOutput input)
+FragmentOutput fragMain(VSOutput input, bool isFrontFace : SV_IsFrontFace)
 {
     FragmentOutput OUT;
     float3 norm    = normalize(input.normal);
+    if (!isFrontFace) {
+        norm = -norm;
+    }
     float3 viewDir = normalize(uFrame.cameraPos - input.worldPos);
     OUT.normal     = float4(norm, 1.0);
 
@@ -363,6 +366,11 @@ FragmentOutput fragMain(VSOutput input)
     if (uParams.textures[ETextureSlot::Specular].bEnable != 0)
         specularTexColor = uTexSpecular.Sample(uv1);
 
+    if (uParams.alphaMode == EAlphaMode::MASK && diffuseTexColor.a * uParams.opacity < uParams.alphaCutoff)
+    {
+        discard;
+    }
+
     // Accumulate lighting
     float3 lighting = float3(0.0, 0.0, 0.0);
 
@@ -395,6 +403,7 @@ FragmentOutput fragMain(VSOutput input)
         lighting += (reflectionColor * reflectionRatio).xyz;
     }
 
-    OUT.color = float4(lighting, 1.0);
+    float outAlpha = (uParams.alphaMode == EAlphaMode::BLEND) ? diffuseTexColor.a * uParams.opacity : 1.0;
+    OUT.color = float4(lighting, outAlpha);
     return OUT;
 }

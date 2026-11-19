@@ -30,6 +30,15 @@ static const VertexBufferDescription kUnlitVBDesc{.slot = 0, .pitch = sizeof(ya:
 
 } // namespace
 
+stdptr<IGraphicsPipeline> ForwardViewUnlitPass::createDoubleSidedVariant(const ShadingPipelineVariant& base)
+{
+    auto ci = base.pipelineCI;
+    ci.rasterizationState.cullMode = ECullMode::None;
+    auto pipeline = IGraphicsPipeline::create(_render);
+    YA_CORE_ASSERT(pipeline && pipeline->recreate(ci), "Failed to create double-sided unlit pipeline");
+    return pipeline;
+}
+
 void ForwardViewUnlitPass::init(const InitDesc& desc)
 {
     _render                = desc.render;
@@ -144,6 +153,7 @@ void ForwardViewUnlitPass::initUnlit(const InitDesc& desc)
     };
     _unlitStatic.pipeline = IGraphicsPipeline::create(_render);
     _unlitStatic.pipeline->recreate(_unlitStatic.pipelineCI);
+    _unlitStaticDoubleSided = createDoubleSidedVariant(_unlitStatic);
 
     auto skinnedDsls = pipelineDsls;
     skinnedDsls.push_back(_skinningDSL);
@@ -161,6 +171,7 @@ void ForwardViewUnlitPass::initUnlit(const InitDesc& desc)
     _unlitSkinned.pipelineCI.shaderDesc.defines = {"ENABLE_SKINNING 1", "SKINNING_SET_INDEX 3"};
     _unlitSkinned.pipeline = IGraphicsPipeline::create(_render);
     _unlitSkinned.pipeline->recreate(_unlitSkinned.pipelineCI);
+    _unlitSkinnedDoubleSided = createDoubleSidedVariant(_unlitSkinned);
 
     constexpr uint32_t unlitTextureCount = 2;
     _unlitMatPool.init(
@@ -263,7 +274,10 @@ void ForwardViewUnlitPass::draw(const DrawContext& drawCtx)
 
             auto& pipelineVariant = bSkinned ? _unlitSkinned : _unlitStatic;
             auto* layout = pipelineVariant.pipelineLayout.get();
-            cmdBuf->bindPipeline(pipelineVariant.pipeline.get());
+            auto* pipeline = material->isDoubleSided()
+                ? (bSkinned ? _unlitSkinnedDoubleSided.get() : _unlitStaticDoubleSided.get())
+                : pipelineVariant.pipeline.get();
+            cmdBuf->bindPipeline(pipeline);
             if (bSkinned) {
                 cmdBuf->bindDescriptorSets(layout, 0, {drawCtx.unlitFrameDescriptorSet, paramDS, resourceDS, drawCtx.skinningDS});
             }

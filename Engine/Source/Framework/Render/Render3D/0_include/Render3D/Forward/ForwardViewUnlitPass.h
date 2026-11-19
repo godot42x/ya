@@ -67,6 +67,7 @@ class ForwardViewUnlitPass
     void initUnlit(const InitDesc& desc);
     void prepareUnlit(const RenderStageContext& ctx, UnlitFrameUBO& outFrame);
     void prepareUnlitMaterials(const ViewRenderData& fd);
+    stdptr<IGraphicsPipeline> createDoubleSidedVariant(const ShadingPipelineVariant& base);
 
     IRender* _render = nullptr;
     stdptr<IDescriptorSetLayout> _skinningDSL;
@@ -76,6 +77,8 @@ class ForwardViewUnlitPass
     stdptr<IDescriptorSetLayout> _unlitResourceDSL;
     ShadingPipelineVariant       _unlitStatic;
     ShadingPipelineVariant       _unlitSkinned;
+    stdptr<IGraphicsPipeline>    _unlitStaticDoubleSided;
+    stdptr<IGraphicsPipeline>    _unlitSkinnedDoubleSided;
 
     MaterialDescPool<UnlitMaterial, UnlitMaterial::ParamUBO> _unlitMatPool;
     bool _unlitPoolRecreated = false;

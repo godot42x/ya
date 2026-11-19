@@ -338,7 +338,7 @@ struct FragmentOutput
 };
 
 [shader("fragment")]
-void fragMain(in VertexOutput IN, out FragmentOutput OUT)
+void fragMain(in VertexOutput IN, bool isFrontFace : SV_IsFrontFace, out FragmentOutput OUT)
 {
     vec4 albedoSample = sampleTexture(uTexAlbedo, ETextureSlot::Albedo, IN.uv);
     vec3 albedo = uParams.albedo * albedoSample.rgb;
@@ -354,7 +354,7 @@ void fragMain(in VertexOutput IN, out FragmentOutput OUT)
         roughness *= sampleTexture(uTexRoughness, ETextureSlot::Roughness, IN.uv).r;
     }
     float ao = uParams.ao * sampleTexture(uTexAO, ETextureSlot::AO, IN.uv).r;
-    if (uParams.alphaMode == EAlphaMode::MASK && albedoSample.a < uParams.alphaCutoff) {
+    if (uParams.alphaMode == EAlphaMode::MASK && albedoSample.a * uParams.opacity < uParams.alphaCutoff) {
         discard;
     }
 
@@ -367,10 +367,17 @@ void fragMain(in VertexOutput IN, out FragmentOutput OUT)
         N = normalize(T * tangentNormal.x + B * tangentNormal.y + N * tangentNormal.z);
     }
 
+    if (!isFrontFace) {
+        N = -N;
+    }
+
     vec3 V = normalize(uFrame.cameraPos - IN.worldPos);
     vec3 color = shadePBR(IN.worldPos, N, V, albedo, metallic, roughness, ao);
     vec3 emissive = uParams.emissiveFactor *
                     sampleTexture(uTexEmissive, ETextureSlot::Emissive, IN.uv).rgb;
-    OUT.color = vec4(color + emissive, albedoSample.a);
+    // Only blended surfaces hand alpha to the blend state; opaque and masked
+    // fragments stay at 1 so a stray opacity cannot turn them translucent.
+    float outAlpha = (uParams.alphaMode == EAlphaMode::BLEND) ? albedoSample.a * uParams.opacity : 1.0;
+    OUT.color = vec4(color + emissive, outAlpha);
     OUT.normal = vec4(N, 1.0);
 }
