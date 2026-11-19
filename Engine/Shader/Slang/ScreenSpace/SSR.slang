@@ -173,15 +173,25 @@ void fragMain(in VertexOutput IN, out vec4 fragColor : SV_Target)
     float stepLen  = uFrame.maxDistance / max(float(uFrame.stepCount), 1.0);
     float2 hitUV   = float2(-1.0, -1.0);
     float  hitFade = 0.0;
+    const float stepCountF = max(float(uFrame.stepCount), 1.0);
 
     // A hit is a *crossing*: the previous step was still in front of the scene
     // surface (delta < 0) and this one is behind it (delta >= 0). Testing the
     // sign alone instead accepts the starting surface itself at the first step,
     // which is what made the effect reflect its own neighbourhood.
     float prevDelta = 0.0;
+    float prevT     = 0.0;
 
     for (uint i = 1u; i <= uFrame.stepCount; ++i) {
-        float3 samplePos = viewPos + reflectDir * (uFrame.minStartOffset + stepLen * float(i));
+        // Quadratic growth along the ray. A uniform step spends as much distance
+        // far from the surface as it does right next to it, so on a curved
+        // reflector the hit/no-hit boundary lands in concentric bands -- that is
+        // the ring artifact. Growing the step with distance keeps the near field,
+        // which is the part of the reflection that actually reads, densely sampled.
+        const float u = float(i) / stepCountF;
+        const float t = uFrame.minStartOffset +
+                        (uFrame.maxDistance - uFrame.minStartOffset) * u * u;
+        float3 samplePos = viewPos + reflectDir * t;
 
         float2 uv = viewPosToUV(samplePos);
         if (uFrame.allowOffscreenRays == 0u) {
@@ -204,11 +214,12 @@ void fragMain(in VertexOutput IN, out vec4 fragColor : SV_Target)
         // View z grows towards the camera, so a surface is behind the ray when
         // the ray's z is smaller (SSAO's occlusion test reads the same relation).
         const float delta = scenePos.z - samplePos.z;
-        if (prevDelta < 0.0 && delta >= 0.0 && delta <= max(uFrame.thickness, stepLen)) {
+        // The tolerance follows the step that was actually taken, not the average.
+        if (prevDelta < 0.0 && delta >= 0.0 && delta <= max(uFrame.thickness, t - prevT)) {
             // Refine the crossing by bisection. A fixed-step march snaps every
             // hit to a step boundary, which is what the banding in the
             // reflection comes from.
-            float3 lo = viewPos + reflectDir * (stepLen * float(i - 1u));
+            float3 lo = viewPos + reflectDir * prevT;
             float3 hi = samplePos;
             hitUV     = uv;
             for (uint refine = 0u; refine < 6u; ++refine) {
@@ -235,6 +246,7 @@ void fragMain(in VertexOutput IN, out vec4 fragColor : SV_Target)
             break;
         }
         prevDelta = delta;
+        prevT     = t;
     }
 
     float3 result = sceneColor;
