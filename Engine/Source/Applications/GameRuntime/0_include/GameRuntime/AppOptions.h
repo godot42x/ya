@@ -85,6 +85,9 @@ struct AppAutomationOptions : AppAutomationRunOptions
     bool                         renderDocCapture             = false;
     bool                         bRenderDocCaptureOverridden  = false;
     bool                         bScreenshotTargetOverridden  = false;
+    /// Screenshot runs may drop the editor camera overlay: it is editor chrome
+    /// on top of the image being compared, not part of the frame under test.
+    bool                         hideViewportOverlay          = false;
     EAutomationScreenshotTarget  screenshotTarget             = EAutomationScreenshotTarget::Viewport;
     std::optional<std::string>   configPath;
     std::optional<std::string>   scenePath;

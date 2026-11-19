@@ -51,6 +51,12 @@ void EditorLayer::syncEditorSettingsFromConfig()
     _bShowViewportCameraOverlay = ConfigManager::get().getOr<bool>("editor",
                                                                    "viewport.cameraOverlay.enabled",
                                                                    _bShowViewportCameraOverlay);
+    // The overlay shows where the viewport camera is, which is useful while
+    // working and is editor chrome on top of an automation comparison. The run
+    // opt-out is runtime-only: the saved preference is left untouched.
+    if (_app && _app->getDesc().automation.hideViewportOverlay) {
+        _bShowViewportCameraOverlay = false;
+    }
     _selection.setContext(getSceneHierarchyContext());
 }
 

@@ -31,6 +31,20 @@ void HelloMaterialModule::onSceneActivated(ya::App& app, ya::Scene* scene)
 
 void HelloMaterialModule::createUIDemo(ya::App& app, ya::Scene* scene)
 {
+    // Automation runs exist to photograph the renderer. Demo chrome would put a
+    // panel and text into every capture, and font rasterisation makes those
+    // pixels incomparable between machines: the same frame would differ for
+    // reasons that are not the renderer.
+    const auto& automation = app.getDesc().automation;
+    if (automation.screenshotPath.has_value() || automation.configPath.has_value()) {
+        return;
+    }
+    // The panel is a demo of this example, not something every scene gets: a
+    // verification scene must show only the state it is testing.
+    if (!scene || scene->getName().find("HelloMaterial") == std::string::npos) {
+        return;
+    }
+
     // Game UI demo (WidgetTree): widgets join the presented world's Game UI
     // content layer via the host; the controller unmounts them when the scene
     // deactivates, so re-entering (PIE) never accumulates.

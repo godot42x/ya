@@ -171,6 +171,7 @@ void AppDesc::init(int argc, char** argv)
         .opt<std::string>("", {"layout-overrides"}, "Root of this machine's dock layout documents")
         .opt<std::string>("", {"screenshot"}, "Automation screenshot output PNG path")
         .opt<std::string>("", {"screenshot-target"}, "Automation screenshot target: viewport or presentation")
+        .opt<bool>("", {"screenshot-hide-viewport-overlay"}, "Hide the editor viewport camera overlay in automation screenshots", "false")
         .opt<uint64_t>("", {"screenshot-frame"}, "Earliest frame index allowed to request automation screenshot", "0")
         .opt<bool>("", {"cpu-profile"}, "Enable runtime CPU trace profiling")
         .opt<std::string>("", {"cpu-profile-output"}, "Runtime CPU trace output path")
@@ -265,6 +266,7 @@ void AppDesc::init(int argc, char** argv)
     if (std::string screenshotPath; params.tryGet<std::string>("screenshot", screenshotPath)) {
         automation.screenshotPath = std::move(screenshotPath);
     }
+    params.tryGet<bool>("screenshot-hide-viewport-overlay", automation.hideViewportOverlay);
     if (std::string cameraPos; params.tryGet<std::string>("editor-camera-pos", cameraPos)) {
         glm::vec3 parsedPosition{0.0f};
         if (tryParseAutomationVec3(cameraPos, parsedPosition)) {
