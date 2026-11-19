@@ -38,6 +38,7 @@ namespace ya
 struct App;
 struct Node;
 struct InputManager;
+struct FProjectDescriptor;
 struct EditorDocumentRegistry;
 struct UIDocumentStore;
 struct IImageView;
@@ -436,6 +437,10 @@ struct EditorLayer
     void               syncEditorSettingsFromConfig();
     [[nodiscard]] bool hasProjectLoaded() const;
     void               refreshProjectBrowser();
+    /// 引擎启动即扫描项目 Content 并补齐缺/过期的 Derived。CLI 启动不经过项目浏览器，
+    /// 与浏览器打开共用同一条导入能力；ya-asset 只是对外报装，不是打开编辑器的前置。
+    void               importLoadedProjectContent();
+    void               importProjectContent(const FProjectDescriptor& descriptor);
     [[nodiscard]] bool openProjectInPlace(const std::string& projectPath);
     /// Designer's default canvas size is the project's UI reference resolution
     /// when the project sets one.

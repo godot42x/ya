@@ -93,6 +93,7 @@ void EditorLayer::onAttach()
     if (!_app)
         return;
 
+    importLoadedProjectContent();
     syncEditorSettingsFromConfig();
 
     // Initialize editor panels

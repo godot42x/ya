@@ -115,6 +115,9 @@ bool EditorLayer::openProjectInPlace(const std::string& projectPath)
 
     try {
         const auto descriptor = FProjectDescriptor::load(projectPath);
+        // Import before the scene reads its references: the project's Derived
+        // cache must exist for the first frame, not one frame later.
+        importProjectContent(descriptor);
         if (!_app->openProject(descriptor)) {
             _projectBrowserError = std::format("Failed to open project scene: {}", descriptor.name);
             return false;
@@ -122,30 +125,50 @@ bool EditorLayer::openProjectInPlace(const std::string& projectPath)
         _currentScenePath = descriptor.defaultScene.value_or(std::string{});
         _projectBrowserError.clear();
         syncDesignResolutionFromProject();
-
-        // The editor is the one host allowed to repair the import cache: after a
-        // project mounts, any missing or stale Derived generation is imported
-        // here so the first viewport frame never sees a missing texture.
-        registerGltfAssetImporter();
-        registerAssimpAssetImporter();
-        AssetOperations::FOptions importOptions;
-        importOptions.contentRoot = descriptor.contentDir.string();
-        importOptions.projectRoot = descriptor.sourcePath.parent_path().string();
-        importOptions.projectFile = descriptor.sourcePath.string();
-        if (const auto* vfs = VirtualFileSystem::get()) {
-            importOptions.engineRoot = vfs->translatePath(FPaths::EngineDir()).string();
-        }
-        const FAssetImportReport importReport = AssetOperations(std::move(importOptions)).importAll(false);
-        for (const FAssetFinding& finding : importReport.findings) {
-            if (finding.severity == EAssetFindingSeverity::Error) {
-                YA_CORE_WARN("Editor asset import: {}: {}", finding.code, finding.message);
-            }
-        }
         return true;
     }
     catch (const std::exception& exception) {
         _projectBrowserError = exception.what();
         return false;
+    }
+}
+
+void EditorLayer::importLoadedProjectContent()
+{
+    if (!_app) {
+        return;
+    }
+    const auto& projectPath = _app->getDesc().projectPath;
+    if (!projectPath || projectPath->empty()) {
+        return;
+    }
+    try {
+        importProjectContent(FProjectDescriptor::load(*projectPath));
+    }
+    catch (const std::exception& exception) {
+        YA_CORE_WARN("Editor asset import skipped: {}", exception.what());
+    }
+}
+
+void EditorLayer::importProjectContent(const FProjectDescriptor& descriptor)
+{
+    registerGltfAssetImporter();
+    registerAssimpAssetImporter();
+    AssetOperations::FOptions importOptions;
+    importOptions.contentRoot = descriptor.contentDir.string();
+    importOptions.projectRoot = descriptor.sourcePath.parent_path().string();
+    importOptions.projectFile = descriptor.sourcePath.string();
+    if (const auto* vfs = VirtualFileSystem::get()) {
+        importOptions.engineRoot = vfs->translatePath(FPaths::EngineDir()).string();
+    }
+    const FAssetImportReport importReport = AssetOperations(std::move(importOptions)).importAll(false);
+    YA_CORE_INFO("Editor asset import {}: imported {}, up-to-date {}, skipped {}, failed {}",
+                 importReport.contentRoot, importReport.imported, importReport.upToDate,
+                 importReport.skipped, importReport.failed);
+    for (const FAssetFinding& finding : importReport.findings) {
+        if (finding.severity == EAssetFindingSeverity::Error) {
+            YA_CORE_WARN("Editor asset import: {}: {}", finding.code, finding.message);
+        }
     }
 }
 
