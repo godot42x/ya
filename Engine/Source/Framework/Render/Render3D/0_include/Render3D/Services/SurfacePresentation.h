@@ -3,7 +3,7 @@
 #include "Core/Base.h"
 
 #include "Render3D/Pipelines/SurfaceWritePass.h"
-#include "Render3D/Services/PresentationGraphService.h"
+#include "Render3D/Services/DisplayComposer.h"
 #include "RHI/Core/SurfaceId.h"
 
 #include <memory>
@@ -47,7 +47,7 @@ struct YA_RENDER_3D_API SurfacePresentation
 
     SurfaceId                _id{};
     IRenderSurfaceContext*   _present = nullptr;
-    PresentationGraphService _graph{};
+    DisplayComposer _graph{};
     /// The postprocess family's write onto this surface, built from this
     /// surface's format. Owned here because the format is this surface's fact.
     stdptr<SurfaceWritePass> _writePass;
@@ -60,7 +60,7 @@ struct YA_RENDER_3D_API SurfacePresentation
     [[nodiscard]] ISwapchain*            swapchain() const { return _graph.getSwapchain(); }
 
     /// The surface pass for one acquired swapchain image of this surface. See
-    /// `PresentationGraphService::recordDisplayCompose` for the contract;
+    /// `DisplayComposer::recordDisplayCompose` for the contract;
     /// `imageIndex` is the plan-carried acquired token, not a swapchain query.
     void recordDisplayCompose(const FSurfaceImage&    backdrop,
                               RenderSubmission&       submission,

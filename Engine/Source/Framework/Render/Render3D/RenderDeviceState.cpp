@@ -13,7 +13,7 @@
 #include "RHI/Core/Swapchain.h"
 #include "RHI/Backend/Vulkan/VulkanRender.h"
 #include "Render3D/Forward/ForwardRenderPipeline.h"
-#include "Render3D/Services/PipelineCoordinator.h"
+#include "Render3D/Services/RenderPipelineController.h"
 
 #include <format>
 #include <limits>

@@ -86,7 +86,7 @@ class YA_GAME_RUNTIME_API RuntimeRenderContext
     /// The plan's surfaces are iterated in declaration order and none is
     /// privileged: each entry names the surface it is for, its acquired token,
     /// the View it displays and what the window starts from.
-    [[nodiscard]] RecordedFrame record(const RenderFramePlan& plan,
+    [[nodiscard]] RecordedFrame record(const RenderPlan& plan,
                                        IFrameRecordExtensions* extensions,
                                        const UIFrameSnapshot* uiSnapshot);
 

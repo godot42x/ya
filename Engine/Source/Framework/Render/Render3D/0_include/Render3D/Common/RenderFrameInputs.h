@@ -127,7 +127,7 @@ struct SurfaceDisplayPlan
 /// throughout: the host's own record stages are not on the plan -- they are
 /// explicit arguments of the record call, so a sealed plan can never grow
 /// behavior after it was built.
-struct RenderFramePlan
+struct RenderPlan
 {
     ExtractedSceneRender sceneRender{};
     FramePacket          frame{};

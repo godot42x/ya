@@ -14,7 +14,7 @@
 namespace ya
 {
 
-bool RenderDeviceState::beginFrameCommandBuffer(const RenderFramePlan& plan, std::shared_ptr<ICommandBuffer>& cmdBuf)
+bool RenderDeviceState::beginFrameCommandBuffer(const RenderPlan& plan, std::shared_ptr<ICommandBuffer>& cmdBuf)
 {
     YA_PROFILE_SCOPE("RenderDeviceState::beginFrameCommandBuffer");
     YA_PERF_SCOPE(perf::sample::renderPrepareFrame(), perf::metric::cpuTimeMs(), perf::domain::render());
@@ -53,7 +53,7 @@ bool RenderDeviceState::beginFrameCommandBuffer(const RenderFramePlan& plan, std
     return true;
 }
 
-void RenderDeviceState::recordViewFamilies(const RenderFramePlan& plan)
+void RenderDeviceState::recordViewFamilies(const RenderPlan& plan)
 {
     YA_PROFILE_FUNCTION();
 
@@ -93,7 +93,7 @@ void RenderDeviceState::recordViewFamilies(const RenderFramePlan& plan)
     }
 }
 
-void RenderDeviceState::prepareFrameRecord(const RenderFramePlan& plan)
+void RenderDeviceState::prepareFrameRecord(const RenderPlan& plan)
 {
     const std::vector<Scene*> scenes = renderedScenes(plan.sceneRender.plan());
     prepareDerivedState(scenes, plan.frame.deltaTime);
@@ -104,7 +104,7 @@ void RenderDeviceState::prepareFrameRecord(const RenderFramePlan& plan)
     // One call for this frame's safe-point mutations: pending pipeline
     // switch/reload and the queued render-target format commands. A View's
     // geometry is not pushed here -- it is that View's own declaration and its
-    // resources are keyed by it. See PipelineCoordinator::applyPendingChanges.
+    // resources are keyed by it. See RenderPipelineController::applyPendingChanges.
     _pipelineCoordinator.applyPendingChanges();
     if (IRenderPipeline* pipeline = getActivePipeline()) {
         std::vector<ViewTargetRequest> requests;

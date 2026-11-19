@@ -28,11 +28,11 @@ namespace
 // "this member is missing" (or unreachable) into an unsatisfied constraint
 // instead of a compile error in the test itself.
 template <typename Device>
-concept RecordsAWholeFrame = requires(Device& device, const RenderFramePlan& plan) { device.record(plan); };
+concept RecordsAWholeFrame = requires(Device& device, const RenderPlan& plan) { device.record(plan); };
 
 template <typename Context>
 concept RecordsWithAnExplicitHostStageArg =
-    requires(Context& context, const RenderFramePlan& plan, IFrameRecordExtensions* extensions,
+    requires(Context& context, const RenderPlan& plan, IFrameRecordExtensions* extensions,
              const UIFrameSnapshot* uiSnapshot) {
         context.record(plan, extensions, uiSnapshot);
     };
@@ -90,7 +90,7 @@ TEST(RuntimeRenderContextTest, TheFrameEntryPointIsTheApplicationsNotTheRenderer
     static_assert(!RecordsAWholeFrame<RenderDeviceState>,
                   "RenderDeviceState must not offer a whole-frame record(): that is the application's order");
     static_assert(std::is_same_v<decltype(std::declval<RuntimeRenderContext&>().record(
-                                      std::declval<const RenderFramePlan&>(),
+                                      std::declval<const RenderPlan&>(),
                                       std::declval<IFrameRecordExtensions*>(),
                                       std::declval<const UIFrameSnapshot*>())),
                                   RecordedFrame>);
@@ -109,11 +109,11 @@ TEST(RuntimeRenderContextTest, TheApplicationsOrderIsWrittenWithTheRenderersOwnS
 {
     using Device = RenderDeviceState;
 
-    static_assert(requires(Device& device, const RenderFramePlan& plan) { device.prepareFrameRecord(plan); });
-    static_assert(requires(Device& device, const RenderFramePlan& plan) {
+    static_assert(requires(Device& device, const RenderPlan& plan) { device.prepareFrameRecord(plan); });
+    static_assert(requires(Device& device, const RenderPlan& plan) {
         { device.beginFrameCommandBuffer(plan, std::declval<std::shared_ptr<ICommandBuffer>&>()) } -> std::same_as<bool>;
     });
-    static_assert(requires(Device& device, const RenderFramePlan& plan) { device.recordViewFamilies(plan); });
+    static_assert(requires(Device& device, const RenderPlan& plan) { device.recordViewFamilies(plan); });
     static_assert(requires(Device& device) { device.endFrameCommandBuffer(static_cast<ICommandBuffer*>(nullptr)); });
     static_assert(requires(Device& device) {
         { device.sealFrame(0u, static_cast<ICommandBuffer*>(nullptr)) } -> std::same_as<RecordedFrame>;
@@ -139,7 +139,7 @@ TEST(RuntimeRenderContextTest, APlanWithoutAnAcquiredPresentOpensNoRecording)
     RenderDeviceState    device;
     RuntimeRenderContext context{device};
 
-    const RecordedFrame recorded = context.record(RenderFramePlan{}, nullptr, nullptr);
+    const RecordedFrame recorded = context.record(RenderPlan{}, nullptr, nullptr);
 
     EXPECT_FALSE(recorded.valid());
     EXPECT_EQ(recorded.commandBuffer, nullptr);

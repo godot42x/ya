@@ -22,7 +22,7 @@
 #include "Render3D/Services/OffscreenTaskService.h"
 #include "Render2D/ScreenDraw.h"
 #include "Render3D/WorldDraw.h"
-#include "Render3D/Services/PipelineCoordinator.h"
+#include "Render3D/Services/RenderPipelineController.h"
 #include "Render3D/Services/SurfacePresentation.h"
 #include "Render3D/Services/RenderDiagnosticsService.h"
 #include "Render3D/Services/RenderSharedResourceProvider.h"
@@ -69,11 +69,11 @@ struct SceneViewTask;
 /// does it present"; the plan carries those and the application reads them.
 /// Does not own the backend's swapchain and does not locate the active Scene;
 /// every View binds its own Scene, and the recording steps accept only a
-/// `RenderFramePlan` built from an `ExtractedSceneRender`, so a plan whose Scene
+/// `RenderPlan` built from an `ExtractedSceneRender`, so a plan whose Scene
 /// content was never extracted cannot be recorded.
 struct YA_RENDER_3D_API RenderDeviceState
 {
-    using ERenderPipeline = PipelineCoordinator::ERenderPipeline;
+    using ERenderPipeline = RenderPipelineController::ERenderPipeline;
 
     struct InitDesc
     {
@@ -128,7 +128,7 @@ struct YA_RENDER_3D_API RenderDeviceState
     /// stay pointer-stable while the Scene content is unchanged.
     SceneSkinningCache            _skinningCache{};
     RenderDiagnosticsService     _diagnostics{};
-    PipelineCoordinator          _pipelineCoordinator{};
+    RenderPipelineController          _pipelineCoordinator{};
     ScreenDrawPipelines          _screenDrawPipelines{};
     WorldDrawPipelines           _worldDrawPipelines{};
     /// One per OS-window present target this renderer has recorded for. Built
@@ -308,15 +308,15 @@ struct YA_RENDER_3D_API RenderDeviceState
     /// the Game UI compose pipeline when the plan carries a UI snapshot. No
     /// View's geometry is applied here: a View sizes its own resources, and the
     /// plan is what names the Views this frame records.
-    void prepareFrameRecord(const RenderFramePlan& plan);
+    void prepareFrameRecord(const RenderPlan& plan);
     /// Opens this plan's flight: begins its command buffer and opens the
     /// submission and the view-output table on it. False when there is nothing to
     /// record (the plan names no presentable surface / flight, or its flight has
     /// no command buffer), which is a legitimate frame the host submits empty.
-    bool beginFrameCommandBuffer(const RenderFramePlan& plan, std::shared_ptr<ICommandBuffer>& cmdBuf);
+    bool beginFrameCommandBuffer(const RenderPlan& plan, std::shared_ptr<ICommandBuffer>& cmdBuf);
     /// Hands each family of the plan to the active strategy, which records it
     /// into the flight's live submission and publishes its Views' outputs.
-    void recordViewFamilies(const RenderFramePlan& plan);
+    void recordViewFamilies(const RenderPlan& plan);
     /// Close the flight's command buffer and publish the frame's GPU timing.
     void endFrameCommandBuffer(ICommandBuffer* cmdBuf);
     /// Publish the just-completed frame's per-pass GPU times into PerfState,

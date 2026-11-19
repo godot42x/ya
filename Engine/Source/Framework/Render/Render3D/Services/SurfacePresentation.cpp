@@ -28,7 +28,7 @@ void SurfacePresentation::init(const InitDesc& desc)
         .surfaceFormat = _present->getSwapchain()->getFormat(),
     });
 
-    _graph.init(PresentationGraphService::InitDesc{
+    _graph.init(DisplayComposer::InitDesc{
         .render         = desc.render,
         .present        = _present,
         .backdropWriter = _writePass.get(),

@@ -86,7 +86,7 @@ bool RuntimeRenderContext::ensureGameUiRecorder()
     return true;
 }
 
-RecordedFrame RuntimeRenderContext::record(const RenderFramePlan& plan,
+RecordedFrame RuntimeRenderContext::record(const RenderPlan& plan,
                                            IFrameRecordExtensions* extensions,
                                            const UIFrameSnapshot* uiSnapshot)
 {
@@ -642,7 +642,7 @@ RecordedFrame RuntimeRenderContext::recordFrame(App&                 app,
                                                                              : ESurfaceBackdrop::HostContent,
         });
     }
-    return record(RenderFramePlan{
+    return record(RenderPlan{
         .sceneRender = std::move(sceneRender),
         .frame = frame.boundFrame(),
         .surfaces = std::move(surfaces),

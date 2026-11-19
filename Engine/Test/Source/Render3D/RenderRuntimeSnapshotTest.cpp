@@ -90,17 +90,17 @@ TEST(RenderRuntimeSnapshotTest, EmptyDevicePublishesEmptyViewportResources)
     EXPECT_TRUE(targets.entries.empty());
 }
 
-TEST(RenderRuntimeSnapshotTest, RenderFramePlanGroupsFrameViewAndSurfaces)
+TEST(RenderRuntimeSnapshotTest, RenderPlanGroupsFrameViewAndSurfaces)
 {
     /// The plan carries frame-level facts, not a camera: each View's camera is
     /// on that View's own declaration and prepared data.
-    static_assert(std::is_same_v<decltype(RenderFramePlan{}.frame), FramePacket>);
-    static_assert(std::is_same_v<decltype(RenderFramePlan{}.sceneRender), ExtractedSceneRender>);
+    static_assert(std::is_same_v<decltype(RenderPlan{}.frame), FramePacket>);
+    static_assert(std::is_same_v<decltype(RenderPlan{}.sceneRender), ExtractedSceneRender>);
     static_assert(std::is_same_v<decltype(ExtractedSceneRender{}.views()), const std::vector<SceneViewRecording>&>);
-    static_assert(std::is_same_v<decltype(RenderFramePlan{}.surfaces), std::vector<SurfaceDisplayPlan>>);
+    static_assert(std::is_same_v<decltype(RenderPlan{}.surfaces), std::vector<SurfaceDisplayPlan>>);
     /// One frame's surfaces are a list, and no entry is the default one: there
     /// is no single-value present target left for a caller to fall back to.
-    static_assert(!CarriesASinglePresentTarget<RenderFramePlan>);
+    static_assert(!CarriesASinglePresentTarget<RenderPlan>);
     /// The plan carries no behavior: the host's record stages are an explicit
     /// argument of the record call (`RuntimeRenderContext::record`), so a
     /// sealed plan is values only -- the four fields above are the whole type.
@@ -119,7 +119,7 @@ TEST(RenderRuntimeSnapshotTest, RenderFramePlanGroupsFrameViewAndSurfaces)
     static_assert(!std::is_copy_constructible_v<ExtractedSceneRender>);
     static_assert(std::is_move_constructible_v<ExtractedSceneRender>);
 
-    RenderFramePlan plan{.frame = {.deltaTime = 0.016f}};
+    RenderPlan plan{.frame = {.deltaTime = 0.016f}};
 
     EXPECT_FLOAT_EQ(plan.frame.deltaTime, 0.016f);
     /// No surface is a legal frame: it records and publishes its Views without
@@ -138,7 +138,7 @@ TEST(RenderRuntimeSnapshotTest, EverySurfaceCarriesItsOwnDisplayDeclaration)
     test::StandInSurface hostSurface;
     test::StandInSurface secondSurface;
 
-    RenderFramePlan plan;
+    RenderPlan plan;
     plan.surfaces.push_back(SurfaceDisplayPlan{
         .surface       = &hostSurface,
         .surfaceId     = SurfaceId{.index = 4, .generation = 2},
@@ -212,7 +212,7 @@ TEST(RenderRuntimeSnapshotTest, ThePlanNamesNoSingleDisplayRoot)
 
 TEST(RenderRuntimeSnapshotTest, EmptySceneRenderIsUiOnlyFrame)
 {
-    const RenderFramePlan plan{};
+    const RenderPlan plan{};
     EXPECT_TRUE(plan.sceneRender.empty());
     EXPECT_TRUE(plan.sceneRender.views().empty());
     EXPECT_TRUE(plan.sceneRender.plan().viewTasks.empty());
@@ -556,7 +556,7 @@ TEST(RenderRuntimeSnapshotTest, ExtractedSceneRenderPairsEveryTaskWithItsOwnFram
     EXPECT_EQ(plan.viewTasks[1].output.extent.height, 360u);
     extracted.views()[1].frameData->view = viewB;
 
-    // The runtime moves the packet owner into RenderFramePlan before record().
+    // The runtime moves the packet owner into RenderPlan before record().
     // Moving it must rebind both borrowed pointers to the destination storage,
     // not leave recordings pointing into the moved-from object.
     ExtractedSceneRender moved = std::move(extracted);

@@ -1,4 +1,4 @@
-#include "Render3D/Services/PresentationGraphService.h"
+#include "Render3D/Services/DisplayComposer.h"
 
 #include "Core/Log.h"
 #include "Core/Profiling/Instrumentor.h"
@@ -37,11 +37,11 @@ RGImportedTextureDesc makePresentationImportedTextureDesc(const RenderTexture& i
 
 } // namespace
 
-void PresentationGraphService::init(const InitDesc& desc)
+void DisplayComposer::init(const InitDesc& desc)
 {
-    YA_CORE_ASSERT(desc.render != nullptr, "PresentationGraphService requires a render backend");
-    YA_CORE_ASSERT(desc.present != nullptr, "PresentationGraphService requires a present surface");
-    YA_CORE_ASSERT(desc.present->getSwapchain() != nullptr, "PresentationGraphService requires a swapchain");
+    YA_CORE_ASSERT(desc.render != nullptr, "DisplayComposer requires a render backend");
+    YA_CORE_ASSERT(desc.present != nullptr, "DisplayComposer requires a present surface");
+    YA_CORE_ASSERT(desc.present->getSwapchain() != nullptr, "DisplayComposer requires a swapchain");
 
     _render                       = desc.render;
     _present                      = desc.present;
@@ -65,7 +65,7 @@ void PresentationGraphService::init(const InitDesc& desc)
         });
 }
 
-void PresentationGraphService::shutdown()
+void DisplayComposer::shutdown()
 {
     if (_present) {
         if (auto* swapchain = _present->getSwapchain()) {
@@ -79,7 +79,7 @@ void PresentationGraphService::shutdown()
     _render  = nullptr;
 }
 
-void PresentationGraphService::rebuildImages()
+void DisplayComposer::rebuildImages()
 {
     for (auto& executor : _presentationGraphExecutors) {
         if (executor) {
@@ -98,7 +98,7 @@ void PresentationGraphService::rebuildImages()
         return;
     }
     if (!_present->buildPresentationImages(*factory, "Presentation", _presentationImages)) {
-        YA_CORE_ERROR("PresentationGraphService: failed to import presentation images");
+        YA_CORE_ERROR("DisplayComposer: failed to import presentation images");
         return;
     }
     _presentationGraphExecutors.reserve(_presentationImages.size());
@@ -108,12 +108,12 @@ void PresentationGraphService::rebuildImages()
     }
 }
 
-ISwapchain* PresentationGraphService::getSwapchain() const
+ISwapchain* DisplayComposer::getSwapchain() const
 {
     return _present ? _present->getSwapchain() : nullptr;
 }
 
-uint32_t PresentationGraphService::getCurrentPresentationImageIndex() const
+uint32_t DisplayComposer::getCurrentPresentationImageIndex() const
 {
     auto* swapchain = getSwapchain();
     if (!swapchain) {
@@ -123,7 +123,7 @@ uint32_t PresentationGraphService::getCurrentPresentationImageIndex() const
     return swapchain->getCurImageIndex();
 }
 
-std::shared_ptr<RenderTexture> PresentationGraphService::getCurrentPresentationImageShared() const
+std::shared_ptr<RenderTexture> DisplayComposer::getCurrentPresentationImageShared() const
 {
     const auto imageIndex = getCurrentPresentationImageIndex();
     if (imageIndex >= _presentationImages.size()) {
@@ -133,7 +133,7 @@ std::shared_ptr<RenderTexture> PresentationGraphService::getCurrentPresentationI
     return _presentationImages[imageIndex];
 }
 
-void PresentationGraphService::recordDisplayCompose(const FSurfaceImage&    backdrop,
+void DisplayComposer::recordDisplayCompose(const FSurfaceImage&    backdrop,
                                                     RenderSubmission&       submission,
                                                     float                   deltaTime,
                                                     IFrameRecordExtensions* extensions,
@@ -185,7 +185,7 @@ void PresentationGraphService::recordDisplayCompose(const FSurfaceImage&    back
     if (backdrop.hasImage()) {
         const EFormat::T surfaceFormat = getSwapchain() ? getSwapchain()->getFormat() : EFormat::Undefined;
         if (const char* mismatch = findSurfaceImageMismatch(backdrop, surfaceFormat)) {
-            YA_CORE_ERROR("PresentationGraphService: refusing the surface image: {}. Surface format is {}",
+            YA_CORE_ERROR("DisplayComposer: refusing the surface image: {}. Surface format is {}",
                           mismatch,
                           std::to_string(surfaceFormat));
         }
@@ -219,8 +219,8 @@ void PresentationGraphService::recordDisplayCompose(const FSurfaceImage&    back
             [[maybe_unused]] const auto rasterParams = rgCtx.getRasterPassExecutionParams();
             rgCtx.beginDeclaredRasterRendering();
 
-            // The renderer's pass, not this service's: presentation owns the
-            // surface and the order, and nothing about how an image is drawn.
+            // The renderer's pass, not the composer's: the surface owns the
+            // image and the order, the writer owns how the backdrop is drawn.
             if (_backdropWriter && backdropImageView) {
                 _backdropWriter->writeSurfaceBackdrop(rgCtx.getCommandBuffer(),
                                                       submission,

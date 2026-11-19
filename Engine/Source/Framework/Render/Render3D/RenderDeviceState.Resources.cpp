@@ -182,7 +182,7 @@ void RenderDeviceState::initSharedRenderResources()
     // broken shader surfaces during init instead of at first pipeline build.
     _shaderStorage->validate(ShaderDesc{.shaderName = "PhongLit.slang"});
 
-    _pipelineCoordinator.init(PipelineCoordinator::InitDesc{
+    _pipelineCoordinator.init(RenderPipelineController::InitDesc{
         .render                = _render,
         .hostServices          = _hostServices,
         .sharedResourceProvider = &_sharedResourceProvider,

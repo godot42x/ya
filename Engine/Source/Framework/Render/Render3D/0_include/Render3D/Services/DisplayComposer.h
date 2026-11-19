@@ -24,9 +24,12 @@ struct RenderTexture;
 struct ISurfaceBackdropWriter;
 
 /**
- * Owns the presentation graph: per-swapchain-image executors + imported
- * presentation images and the one pass that puts the host's content onto that
- * surface's swapchain image.
+ * Composes the display: a finished image becomes what this window shows.
+ *
+ * It owns the surface pass and what that pass needs -- per-swapchain-image
+ * executors, imported presentation images, and the host's contribution to the
+ * stage (see IFrameRecordExtensions). It is not the presentation graph in the
+ * abstract: it names one window's surface and writes that window's image.
  *
  * The surface pass writes a finished image and nothing else: no state, no
  * grading, no postprocess pipeline. It samples the image it is handed and
@@ -36,11 +39,11 @@ struct ISurfaceBackdropWriter;
  * decides how an image looks happens where the image is produced.
  *
  * The injected `IRenderSurfaceContext` is a present destination only. World
- * rendering stays on offscreen viewport textures; this service never sizes
+ * rendering stays on offscreen viewport textures; the composer never sizes
  * or formats the viewport from the swapchain. `onRecreate` rebuilds only
  * THIS surface's imported images (FG-601/602/603).
  */
-struct YA_RENDER_3D_API PresentationGraphService
+struct YA_RENDER_3D_API DisplayComposer
 {
     struct InitDesc
     {
@@ -49,8 +52,8 @@ struct YA_RENDER_3D_API PresentationGraphService
         /// Draws the backdrop image onto the surface when the host declares the
         /// window shows it. Null is a real answer: the surface then holds only
         /// this pass's clear, which is what a host whose own content fills the
-        /// window wants. The writer is a renderer-side pass, so nothing that
-        /// processes an image lives in this service.
+        /// window wants. The writer is a renderer-side pass, so the composer
+        /// itself processes no image.
         ISurfaceBackdropWriter* backdropWriter = nullptr;
     };
 

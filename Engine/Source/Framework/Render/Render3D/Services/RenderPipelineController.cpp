@@ -1,4 +1,4 @@
-#include "Render3D/Services/PipelineCoordinator.h"
+#include "Render3D/Services/RenderPipelineController.h"
 
 #include "Render3D/Common/RenderRuntimeHostServices.h"
 #include "Render3D/Services/RenderSharedResourceProvider.h"
@@ -13,9 +13,9 @@ namespace ya
 // `toString(ERenderPipelineKind)` is the shared spelling of this name; the
 // coordinator has no private one to keep in step with it.
 
-void PipelineCoordinator::init(const InitDesc& desc)
+void RenderPipelineController::init(const InitDesc& desc)
 {
-    YA_CORE_ASSERT(desc.render != nullptr, "PipelineCoordinator requires a render backend");
+    YA_CORE_ASSERT(desc.render != nullptr, "RenderPipelineController requires a render backend");
 
     _render                = desc.render;
     _hostServices          = desc.hostServices;
@@ -27,7 +27,7 @@ void PipelineCoordinator::init(const InitDesc& desc)
     initActivePipeline();
 }
 
-void PipelineCoordinator::shutdown()
+void RenderPipelineController::shutdown()
 {
     shutdownActivePipeline();
     _render                = nullptr;
@@ -39,14 +39,14 @@ void PipelineCoordinator::shutdown()
     _pendingRenderTargetFormatCommands.clear();
 }
 
-bool PipelineCoordinator::applyPendingChanges()
+bool RenderPipelineController::applyPendingChanges()
 {
     const bool bRebuilt = applyPendingRenderPipelineSwitch();
     applyPendingRenderTargetFormatCommands();
     return bRebuilt;
 }
 
-IRenderPipeline* PipelineCoordinator::getActivePipeline() const
+IRenderPipeline* RenderPipelineController::getActivePipeline() const
 {
     if (auto* pipeline = getSelectedForwardPipeline()) {
         return pipeline;
@@ -63,7 +63,7 @@ IRenderPipeline* PipelineCoordinator::getActivePipeline() const
     return nullptr;
 }
 
-ForwardRenderPipeline* PipelineCoordinator::getSelectedForwardPipeline() const
+ForwardRenderPipeline* RenderPipelineController::getSelectedForwardPipeline() const
 {
     if (_renderPipeline == ERenderPipeline::Forward && _forwardPipeline) {
         return _forwardPipeline.get();
@@ -71,7 +71,7 @@ ForwardRenderPipeline* PipelineCoordinator::getSelectedForwardPipeline() const
     return nullptr;
 }
 
-DeferredRenderPipeline* PipelineCoordinator::getSelectedDeferredPipeline() const
+DeferredRenderPipeline* RenderPipelineController::getSelectedDeferredPipeline() const
 {
     if (_renderPipeline == ERenderPipeline::Deferred && _deferredPipeline) {
         return _deferredPipeline.get();
@@ -79,7 +79,7 @@ DeferredRenderPipeline* PipelineCoordinator::getSelectedDeferredPipeline() const
     return nullptr;
 }
 
-void PipelineCoordinator::initActivePipeline()
+void RenderPipelineController::initActivePipeline()
 {
     // The first build uses the init seed. Nothing resizes it afterwards: each
     // View's resources are sized from that View's own declaration.
@@ -95,7 +95,7 @@ void PipelineCoordinator::initActivePipeline()
 
 }
 
-void PipelineCoordinator::initForwardPipeline(int viewWidth, int viewHeight)
+void RenderPipelineController::initForwardPipeline(int viewWidth, int viewHeight)
 {
     _forwardPipeline = ya::makeShared<ForwardRenderPipeline>();
     _forwardPipeline->init(ForwardRenderPipeline::InitDesc{
@@ -106,7 +106,7 @@ void PipelineCoordinator::initForwardPipeline(int viewWidth, int viewHeight)
     });
 }
 
-void PipelineCoordinator::initDeferredPipeline(int viewWidth, int viewHeight)
+void RenderPipelineController::initDeferredPipeline(int viewWidth, int viewHeight)
 {
     _deferredPipeline = ya::makeShared<DeferredRenderPipeline>();
     _deferredPipeline->init(DeferredRenderPipeline::InitDesc{
@@ -122,7 +122,7 @@ void PipelineCoordinator::initDeferredPipeline(int viewWidth, int viewHeight)
     });
 }
 
-void PipelineCoordinator::shutdownActivePipeline()
+void RenderPipelineController::shutdownActivePipeline()
 {
     if (_forwardPipeline) {
         _forwardPipeline->shutdown();
@@ -134,7 +134,7 @@ void PipelineCoordinator::shutdownActivePipeline()
     }
 }
 
-bool PipelineCoordinator::applyPendingRenderPipelineSwitch()
+bool RenderPipelineController::applyPendingRenderPipelineSwitch()
 {
     if (_pendingRenderPipeline == _renderPipeline && !_pendingActivePipelineReload) {
         return false;
@@ -153,7 +153,7 @@ bool PipelineCoordinator::applyPendingRenderPipelineSwitch()
     return true;
 }
 
-void PipelineCoordinator::requestRenderTargetFormat(const RenderTargetFormatCommand& command)
+void RenderPipelineController::requestRenderTargetFormat(const RenderTargetFormatCommand& command)
 {
     if (command.format == EFormat::Undefined || command.owner == RenderTargetCatalog::Entry::EOwner::Presentation) {
         return;
@@ -162,7 +162,7 @@ void PipelineCoordinator::requestRenderTargetFormat(const RenderTargetFormatComm
     _pendingRenderTargetFormatCommands.push_back(command);
 }
 
-void PipelineCoordinator::applyPendingRenderTargetFormatCommands()
+void RenderPipelineController::applyPendingRenderTargetFormatCommands()
 {
     if (_pendingRenderTargetFormatCommands.empty()) {
         return;

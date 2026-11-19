@@ -26,7 +26,7 @@ struct RenderSharedResourceProvider;
  * interface of its own — both pipelines are used as-is through
  * `IRenderPipeline`, so Forward/Deferred remain separate strategies.
  */
-struct YA_RENDER_3D_API PipelineCoordinator
+struct YA_RENDER_3D_API RenderPipelineController
 {
     /// The strategy identity lives with the settings value type, so publishing
     /// "which pipeline is active" and "what settings that pipeline has" speak
@@ -81,7 +81,7 @@ struct YA_RENDER_3D_API PipelineCoordinator
     /// Building one goes through `initForwardPipeline` and needs a real backend,
     /// so a case that only wants `getActivePipeline()` to answer with a pipeline
     /// it published into names itself instead.
-    friend class PipelineCoordinatorTestAccess;
+    friend class RenderPipelineControllerTestAccess;
 
     void initActivePipeline();
     void initForwardPipeline(int viewWidth, int viewHeight);
