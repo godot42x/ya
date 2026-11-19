@@ -23,6 +23,8 @@
 #include "Render3D/Deferred/SSAOStage.h"
 #include "Render3D/ScreenSpace/ScreenSpaceEffect.h"
 #include "Render3D/ScreenSpace/SSRStage.h"
+#include "Render3D/ScreenSpace/FogStage.h"
+#include "Render3D/Common/FogSettings.h"
 #include "Render3D/Common/Sprite2DStage.h"
 #include "Render3D/Deferred/ViewOverlayStage.h"
 
@@ -113,6 +115,12 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     stdptr<GBufferStage>         _gBufferStage;
     stdptr<SSAOStage>            _ssaoStage;
     stdptr<SSRStage>             _ssrStage;
+    /// Distance fog at `EScreenSpacePoint::BeforeBloom`. Registered always,
+    /// enabled only when the settings ask for it, and then it appends no pass.
+    stdptr<FogStage>             _fogStage;
+    /// The one fog configuration this pipeline runs; `RenderPipelineSettings::fog`
+    /// is its published copy, so an editor reads back what the pass used.
+    FogSettings                  _fog{};
     stdptr<LightStage>           _lightStage;
     stdptr<ViewOverlayStage> _overlayStage;
     /// Authored scene sprites drawn into the lit scene color (see Sprite2DStage).
@@ -270,6 +278,14 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
                                                                       const DeferredFrameGraphResources& graphResources,
                                                                       uint64_t viewId,
                                                                       Extent2D viewExtent);
+    /// The finished 3D image, still linear HDR (see EScreenSpacePoint::BeforeBloom).
+    [[nodiscard]] RGTextureHandle applyBeforeBloomScreenSpaceEffects(RenderGraph& graph,
+                                                                     const RenderStageContext& stageCtx,
+                                                                     FrameRecording* submission,
+                                                                     const DeferredFrameGraphResources& graphResources,
+                                                                     RGTextureHandle colorStream,
+                                                                     uint64_t viewId,
+                                                                     Extent2D viewExtent);
     void buildSSAOPass(RenderGraph& graph,
                        const RenderStageContext& stageCtx,
                        const DeferredFrameResourceSet::Binding& frameBinding,

@@ -2,6 +2,7 @@
 
 #include "Render3D/Common/PostProcessingState.h"
 #include "Render3D/Common/ShadowSettings.h"
+#include "Render3D/Common/FogSettings.h"
 
 #include <cstdint>
 
@@ -41,6 +42,16 @@ struct RenderPipelineSettings
 
     ShadowSettings      shadow{};
     PostProcessingState postProcessing{};
+    /// Distance fog (see FogSettings). Off by default: an effect that is on by
+    /// default moves every baseline, and fog touches every distant pixel.
+    ///
+    /// This struct is the single source of truth: the pipeline copies it into
+    /// the stage that runs it, and reads it back for `currentSettings()`, so an
+    /// editor never sees a value the pass disagreed with.
+    ///
+    /// Forward does not read this yet: it has no BeforeBloom point wired, so a
+    /// Forward pipeline runs fog-free until that alignment lands (plan F-03).
+    FogSettings         fog{};
 
     // ── Read by the deferred strategy ─────────────────────────────────
     bool  bReverseViewportY = true;

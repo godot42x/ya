@@ -27,6 +27,17 @@ enum class EScreenSpacePoint : uint8_t
     /// colour plus normal and depth, and may replace the colour stream.
     /// Both pipelines use this one point.
     AfterLighting,
+
+    /// The finished 3D image: opaque and transparent have both been composited,
+    /// the colour is still linear HDR, and nothing has been bloomed or
+    /// tone-mapped yet. UI overlays are composited *later* (Render2D is a
+    /// different stream), so an effect here cannot touch them.
+    ///
+    /// This is the point for anything that needs the whole scene as one image:
+    /// atmosphere, depth of field, a grade that must see every surface. It
+    /// exists so those effects stop guessing a position -- the order above is
+    /// what the point guarantees, and what the pipeline walks.
+    BeforeBloom,
 };
 
 /// One View's run of the fixed point, as the effect sees it.
@@ -89,13 +100,21 @@ class YA_RENDER_3D_API ScreenSpaceEffectRegistry
     [[nodiscard]] bool empty() const { return _effects.empty(); }
     [[nodiscard]] std::size_t size() const { return _effects.size(); }
 
-    /// The fixed point, in code. Only enabled effects registered at
-    /// `EScreenSpacePoint::AfterLighting` run, in registration order; each may
-    /// replace the colour stream for the next one and for everything after.
+    /// Run the enabled effects registered at one point, in registration order;
+    /// each may replace the colour stream for the next one and for everything
+    /// after. A point nobody registered at is a no-op that hands the stream
+    /// back unchanged.
     [[nodiscard]] RGTextureHandle applyAfterLighting(ScreenSpaceEffectContext& ctx,
                                                      RGTextureHandle           colorStream);
+    /// The finished 3D image, still linear HDR: see `EScreenSpacePoint::BeforeBloom`.
+    [[nodiscard]] RGTextureHandle applyBeforeBloom(ScreenSpaceEffectContext& ctx,
+                                                   RGTextureHandle           colorStream);
 
   private:
+    [[nodiscard]] RGTextureHandle apply(EScreenSpacePoint         point,
+                                        ScreenSpaceEffectContext& ctx,
+                                        RGTextureHandle           colorStream);
+
     std::vector<IScreenSpaceEffect*> _effects;
 };
 

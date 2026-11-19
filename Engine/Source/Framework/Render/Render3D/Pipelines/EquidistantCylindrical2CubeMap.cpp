@@ -9,7 +9,7 @@ namespace ya
 
 namespace
 {
-PipelineLayoutDesc makePipelineLayoutDesc()
+PipelineLayoutDesc makeCubemapPipelineLayoutDesc()
 {
     return PipelineLayoutDesc{
         .label         = "EquidistantCylindrical2CubeMap_PipelineLayout",
@@ -64,7 +64,7 @@ void EquidistantCylindrical2CubeMap::init(IRender* render)
         return;
     }
 
-    _pipelineLayoutDesc = makePipelineLayoutDesc();
+    _pipelineLayoutDesc = makeCubemapPipelineLayoutDesc();
 
     const auto descriptorSetLayouts = IDescriptorSetLayout::create(
         _render, _pipelineLayoutDesc.descriptorSetLayouts);

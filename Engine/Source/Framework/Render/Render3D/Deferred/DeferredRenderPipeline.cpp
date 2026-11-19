@@ -28,6 +28,7 @@
 #include "Resource/Mesh/PrimitiveMeshCache.h"
 
 #include "Render3D/Common/PostProcessingStateConfig.h"
+#include "Render3D/Common/FogSettingsConfig.h"
 #include "Render3D/Shadow/Common/ShadowSettingsConfig.h"
 #include "Graph/RenderGraphExecutor.h"
 #include "Graph/RenderGraph.h"
@@ -372,6 +373,8 @@ RenderPipelineSettings DeferredRenderPipeline::buildSettingsSnapshot() const
         .shadow            = currentShadowSettings(),
         .postProcessing    = _postProcessStage.getState(),
         .bReverseViewportY = _bReverseViewportY,
+        // Publish what the stage is running, not what was requested last.
+        .fog               = _fogStage ? _fogStage->getSettings() : _fog,
         .bSSAOEnabled      = _bEnableSSAO,
         .bSSAOBlurEnabled  = _ssaoStage ? _ssaoStage->isBlurEnabled() : _bSSAOBlurEnabled,
         .bSSREnabled       = isSSREnabled(),
@@ -491,10 +494,15 @@ void DeferredRenderPipeline::applyPendingSettings()
     _bEnablePBRDiffuseIBL  = settings.bPBRDiffuseIBL;
     _bEnablePBRSpecularIBL = settings.bPBRSpecularIBL;
     _postProcessStage.getState() = settings.postProcessing;
+    // Fog is one struct end to end: the settings copy is what the stage runs.
+    _fog = settings.fog;
     applyShadowSettings(settings.shadow);
     if (_ssaoStage) {
         _ssaoStage->setSettings(_ssaoRadius, _ssaoBias, _ssaoPower, _ssaoIntensity, _bReverseViewportY);
         _ssaoStage->setBlurEnabled(_bSSAOBlurEnabled);
+    }
+    if (_fogStage) {
+        _fogStage->setSettings(_fog);
     }
     if (_ssrStage) {
         _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
@@ -556,6 +564,12 @@ void DeferredRenderPipeline::loadPersistentSettings()
     _bEnablePBRSpecularIBL = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.light.enablePBRSpecularIBL", _bEnablePBRSpecularIBL);
 
     _postProcessStage.getState() = postprocess_settings::loadRuntimeSettings(_postProcessStage.getState());
+    // Same shape as the AA mode: one loader, one key namespace, absent keys keep
+    // whatever the settings struct already holds.
+    _fog = fog_settings::loadRuntimeSettings(_fog);
+    if (_fogStage) {
+        _fogStage->setSettings(_fog);
+    }
 
     const ShadowSettings baselineShadowSettings = _shadowSettings ? *_shadowSettings : currentShadowSettings();
     ShadowSettings shadowSettings = shadow_settings::loadRuntimeSettings(baselineShadowSettings);
@@ -843,6 +857,13 @@ void DeferredRenderPipeline::initStages()
     _ssrStage->setEnabled(_bEnableSSR);
     _screenSpaceEffects.add(_ssrStage.get());
 
+    _fogStage = ya::makeShared<FogStage>();
+    _fogStage->init(_render);
+    _fogStage->setSettings(_fog);
+    // Registered at BeforeBloom: the effect exists so the point has a real user,
+    // and so the pass order is visible where the effects are listed.
+    _screenSpaceEffects.add(_fogStage.get());
+
     _lightStage = ya::makeShared<LightStage>();
     _lightStage->setup(LightStage::SharedInputs{
         .frameAndLightDSL = frameResources->getFrameAndLightDSL(),
@@ -895,6 +916,10 @@ void DeferredRenderPipeline::shutdown()
     if (_ssrStage) {
         _ssrStage->destroy();
         _ssrStage.reset();
+    }
+    if (_fogStage) {
+        _fogStage->destroy();
+        _fogStage.reset();
     }
     _screenSpaceEffects.clear();
     if (_gBufferStage) {
@@ -974,6 +999,9 @@ void DeferredRenderPipeline::beginSubmission()
     }
     if (_bEnableSSR && _ssrStage) {
         _ssrStage->beginFrame();
+    }
+    if (_fogStage) {
+        _fogStage->beginFrame();
     }
     if (_lightStage) {
         _lightStage->beginFrame();
@@ -1346,6 +1374,13 @@ void DeferredRenderPipeline::refreshViewStageState()
                                                                       : formats.colorFormats.front());
     }
 
+    if (_fogStage) {
+        // The fog writes a replacement image in the View colour format.
+        const auto formats = buildViewSnapshotFormats();
+        _fogStage->refreshPipelineFormat(formats.colorFormats.empty() ? EFormat::Undefined
+                                                                     : formats.colorFormats.front());
+    }
+
     if (_spriteStage) {
         // Sprites draw into the View's color attachment with the GBuffer depth;
         // refreshViewStageState already reports exactly that pair.
@@ -1545,6 +1580,13 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
     buildForwardOpaquePass(graph, viewExtent, viewId, graphResources);
     buildSkyboxPass(graph, stageCtx, *viewBinding, &overlayInputs, viewExtent, viewId, graphResources);
     buildSprite2DPass(graph, stageCtx, viewResources, viewExtent, viewId, graphResources);
+    // Fog reads the finished 3D image before bloom integrates it: bloom added
+    // after fog would leave a glow around every distant bright surface, and the
+    // tonemap would compress an image the fog never entered.
+    if (!_screenSpaceEffects.empty()) {
+        graphResources.textures.viewColor = applyBeforeBloomScreenSpaceEffects(
+            graph, stageCtx, &submission, graphResources, graphResources.textures.viewColor, viewId, viewExtent);
+    }
     buildBloomPass(graph, targets, viewResources, &postContext, viewExtent, viewId, graphResources);
     buildForwardTransparentPass(graph, stageCtx, &overlayInputs, viewResources, viewExtent, viewId, graphResources);
     buildEntityIdPass(graph, stageCtx, *viewBinding, viewResources, &overlayInputs, viewExtent, viewId, graphResources);
@@ -1765,6 +1807,37 @@ RGTextureHandle DeferredRenderPipeline::applyAfterLightingScreenSpaceEffects(
         .bColorStreamVerticallyFlipped = _bReverseViewportY,
     };
     return _screenSpaceEffects.applyAfterLighting(ctx, graphResources.textures.viewColor);
+}
+
+RGTextureHandle DeferredRenderPipeline::applyBeforeBloomScreenSpaceEffects(
+    RenderGraph& graph,
+    const RenderStageContext& stageCtx,
+    FrameRecording* submission,
+    const DeferredFrameGraphResources& graphResources,
+    RGTextureHandle colorStream,
+    uint64_t viewId,
+    Extent2D viewExtent)
+{
+    // The finished 3D image: opaque geometry has landed, but bloom and the
+    // tonemap have not seen it yet. Everything an effect here returns becomes
+    // bloom's input.
+    ScreenSpaceEffectContext ctx{
+        .graph       = graph,
+        .stageCtx    = stageCtx,
+        .submission  = submission,
+        .viewId      = viewId,
+        .viewExtent  = viewExtent,
+        .color       = colorStream,
+        .depth       = graphResources.textures.gBufferDepth,
+        // No normals/surface here: the point is "the finished image", and an
+        // effect that needs the G-buffer belongs at AfterLighting instead.
+        .normals     = RGTextureHandle{},
+        .surface     = RGTextureHandle{},
+        // Depth comes from the same GBuffer attachment SSR reconstructs from,
+        // so it follows that pass's viewport convention.
+        .bColorStreamVerticallyFlipped = _bReverseViewportY,
+    };
+    return _screenSpaceEffects.applyBeforeBloom(ctx, colorStream);
 }
 
 void DeferredRenderPipeline::buildSSAOPass(RenderGraph& graph,
