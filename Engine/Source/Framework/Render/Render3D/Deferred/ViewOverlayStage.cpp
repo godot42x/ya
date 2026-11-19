@@ -588,7 +588,15 @@ void ViewOverlayStage::drawOverlay(const RenderStageContext& ctx, const FrameInp
 
     const bool hasDirection = !frameInputs.directionGizmos.empty();
 
-    if (!hasSimple && !hasDirection && !hasDebugSkinning) return;
+    // The debug queue is independent of the overlay batch: lines and shapes are
+    // submitted by the game/render thread for this view and this stage is the one
+    // place that draws them. Returning here before the queue is drawn silently
+    // dropped every debug line in a view with no simple materials, direction
+    // gizmos or skinning debug items -- which is the common case.
+    if (!hasSimple && !hasDirection && !hasDebugSkinning) {
+        debugSystem.draw(cmdBuf, vpW, vpH, fd.projection, fd.view, ctx.flightSlot);
+        return;
+    }
 
     cmdBuf->debugBeginLabel("ForwardOverlay");
 
