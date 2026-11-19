@@ -25,11 +25,17 @@
 
 ## 待找回（按特征线）
 
-渲染机制（R1/R2/R3/R4/R5 已收口；剩 52 笔。R3 的 8 笔 SSR 外，另吸收编辑器 SSR 设置面板与 Forward seam 两个前置，作为本线依赖先行落地。每批只在起点打一个 recover/<nn>-...-start tag）：
+渲染机制（R1/R2/R3/R4/R5/R6a 已收口，R6b 雾已收；剩 46 笔。R3 的 8 笔 SSR 外，另吸收编辑器 SSR 设置面板与 Forward seam 两个前置，作为本线依赖先行落地。每批只在起点打一个 recover/<nn>-...-start tag）：
 
 1. **R4 阴影与光照（已完成）**：133 graph exports、134 directional shadow fallback 0→1、148 shadow pass 录制（剔除了原调试日志）。132/337/576 剔除：132 是 Example 下的 ShadowTest 场景且依赖未找回资产；337/576 是 GL 能力回退（存储 buffer vs 固定数组、无 compute 的 point shadow cull），当前 Vulkan 后端不构建 GL，现状已是 SSBO。386 farPlane 依赖阴影余量线的 PointShadowSelection 前置，留到阴影余量没收。验收：开阴影真实启动 45 帧 exit 0、全量 1986 PASSED。未决观察：120 帧截图运行有 10 条验证消息（semaphore + descriptor update-while-pending），与阴影开关数量相同。
 2. **R5 Forward 与视图包（已完成）**：191 camera packet、192 bucket packet、193 夹具折入 191、185+188 合成 forward 世界法线第二颜色目标、246 环境光 per-flight descriptor。255/257/259/260/261/262 的 debug-export 链与当前树冲突，整体转 R7 调试导出清理。验收：全量 1986 PASSED、编辑器 Forward 25 帧 exit 0（SSR 开，无 device lost）。
-3. **R6 AA/雾/透明/forwardlit（16）**：AA/SSAO（FXAA、blur、开关、TAA）、transparency（forward/deferred 透明 pass）、forwardlit 共享 stage 抽取/改名、fog（距离/贴地）、debug overlay。验收：逐效果开关 + 真实帧序列/截图。
+3a. **R6a AA/SSAO/overlay（已完成）**：401 FXAA、405 SSAO 4x4 blur、419 blur 设置与编辑器、413 debug 队列。验收：全量 1993 PASSED；编辑器 exit 0；FXAA/SSAO blur 开关两态截图 exit 0。
+3b. **R6b 时序 AA/透明/forwardlit（进行中）**：fog 556/563 已收（BeforeBloom 固定点 + 高度衰减，默认关）。剩余按依赖拆：
+    - 411/421 forwardlit 抽取必须先于 TAA 501/567：501 的 Deferred 接线引用 ForwardLitPasses 与共享 lit stage，当前树还没有。
+    - 透明 406/407/408/423 依赖材质表面态（MaterialSurfaceState/组件作者链）；当前树只有 Material 基类与具体材质，没有 MaterialData/MatParam/组件模板，这条线归属材质与资源线，等那条线补回组件与 import 后回归。
+    - 519/521/559 单一 AA 模式与能力 tier 在 TAA 之后统一收。
+    - 417 debug normals 独立，可随时插批。
+    递归踩坑：unity 分组变化会暴露隐式 include（本次 SSAOStage 缺 ViewGraphName），新 pass 落地时优先显式 include。
 4. **R7 清理/工具/能力门（28 + debug-export 链）**：shader tooling 迁移、矩阵乘修正（mul 而非 Hadamard）、覆盖声明与子资源粒度、能力 tier、debug 日志门控、material pool 决策、GL 对齐；原 R5 剩余的 255/257/259/260/261/262 debug-export 链也在这里按新上下文重写。按依赖拆小批，纯清理可合并；每批保留可回滚起点。
 
 每批节奏：review 原提交语义 → 路径过滤（.agent、Example、submodule gitlink 不入库）→ 3-way/重写 → 逐笔构建 + 全量测试 + GPU 真实启动；剔除与改写入本地台账。
