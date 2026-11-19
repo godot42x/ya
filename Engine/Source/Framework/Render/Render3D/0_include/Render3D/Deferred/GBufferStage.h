@@ -65,6 +65,16 @@ struct GBufferStage : public IRenderStage
     ShadingPipeline                                _phongSkinned;
     ShadingPipeline                                _unlit;
     ShadingPipeline                                _unlitSkinned;
+
+    // Same layouts and descriptor pools as the opaque variants; only the
+    // rasterization cull state differs. A double-sided material binds one of
+    // these instead of creating a pipeline per material.
+    stdptr<IGraphicsPipeline> _pbrDoubleSided;
+    stdptr<IGraphicsPipeline> _pbrSkinnedDoubleSided;
+    stdptr<IGraphicsPipeline> _phongDoubleSided;
+    stdptr<IGraphicsPipeline> _phongSkinnedDoubleSided;
+    stdptr<IGraphicsPipeline> _unlitDoubleSided;
+    stdptr<IGraphicsPipeline> _unlitSkinnedDoubleSided;
     MaterialDescPool<PBRMaterial, PBRMaterial::ParamUBO> _pbrMatPool;
     MaterialDescPool<PhongMaterial, PhongParamUBO> _phongMatPool;
     MaterialDescPool<UnlitMaterial, UnlitParamUBO> _unlitMatPool;

@@ -142,7 +142,7 @@ vec4 sample2DTextureConditionally(in Sampler2D tex, ETextureSlot slot, vec2 uv)
 
 
 [shader("fragment")]
-void fragMain(in VertexOutput IN, out FragmentOutput OUT)
+void fragMain(in VertexOutput IN, bool isFrontFace : SV_IsFrontFace, out FragmentOutput OUT)
 {
     vec4  albedoSample = sample2DTextureConditionally(uTexAlbedo, ETextureSlot::Albedo, IN.uv);
     vec3  albedo    = uParams.albedo * albedoSample.rgb;
@@ -160,7 +160,7 @@ void fragMain(in VertexOutput IN, out FragmentOutput OUT)
     float ao        = uParams.ao * sample2DTextureConditionally(uTexAO, ETextureSlot::AO, IN.uv).r;
     vec3  N         = normalize(IN.normal);
 
-    if (uParams.alphaMode == EAlphaMode::MASK && albedoSample.a < uParams.alphaCutoff) {
+    if (uParams.alphaMode == EAlphaMode::MASK && albedoSample.a * uParams.opacity < uParams.alphaCutoff) {
         discard;
     }
 
@@ -171,6 +171,12 @@ void fragMain(in VertexOutput IN, out FragmentOutput OUT)
         vec3 T = normalize(IN.tangent);
         vec3 B = normalize(IN.bitangent);
         N = normalize(T * normalMap.x + B * normalMap.y + N * normalMap.z);
+    }
+
+    // A back-facing fragment only reaches here for a double-sided material
+    // (opaque pipelines cull those), so the face orientation is the authority.
+    if (!isFrontFace) {
+        N = -N;
     }
 
     // Pack into GBuffer — no extra RT, roughness/ao ride the unused alpha channels

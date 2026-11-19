@@ -129,6 +129,13 @@ TEST_F(PBRMaterialParamsTest, SurfaceStateIsAuthorableInEveryFamily)
 
     UnlitMaterial unlit;
     EXPECT_FALSE(unlit.isDoubleSided());
+
+    // The alpha mode is a render-routing decision, so it is a runtime copy too.
+    EXPECT_EQ(pbr.getSurfaceAlphaMode(), ESurfaceAlphaMode::Opaque);
+    pbr.setSurfaceAlphaMode(ESurfaceAlphaMode::Blend);
+    EXPECT_EQ(pbr.getSurfaceAlphaMode(), ESurfaceAlphaMode::Blend);
+    EXPECT_EQ(surfaceAlphaModeFromValue(1), ESurfaceAlphaMode::Mask);
+    EXPECT_EQ(surfaceAlphaModeFromValue(7), ESurfaceAlphaMode::Opaque);
 }
 
 TEST_F(PBRMaterialParamsTest, EnumReflectionExposesAlphaModeNames)

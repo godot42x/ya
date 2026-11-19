@@ -99,7 +99,7 @@ struct FragmentOutput{
 
 
 [shader("fragment")]
-void fragMain(in VertexOutput IN, out FragmentOutput OUT)
+void fragMain(in VertexOutput IN, bool isFrontFace : SV_IsFrontFace, out FragmentOutput OUT)
 {
     // Compute final unlit color: mix two base colors, modulated by textures
     vec3 color0 = uParams.baseColor0;
@@ -117,6 +117,10 @@ void fragMain(in VertexOutput IN, out FragmentOutput OUT)
         color1 = uTexBaseColor1.Sample(uv1).rgb;
     }
 
+    alpha *= uParams.opacity;
+    if (uParams.alphaMode == EAlphaMode::MASK && alpha < uParams.alphaCutoff) {
+        discard;
+    }
     if (alpha < 0.01) {
         discard;
     }
@@ -125,7 +129,11 @@ void fragMain(in VertexOutput IN, out FragmentOutput OUT)
 
     // Pack into GBuffer — Unlit: no lighting needed, store final color as albedo
     OUT.posRoughness   = vec4(IN.pos, 0.0);
-    OUT.normalAO       = vec4(normalize(IN.normal), 0.0);
+    vec3 N = normalize(IN.normal);
+    if (!isFrontFace) {
+        N = -N;
+    }
+    OUT.normalAO       = vec4(N, 0.0);
     OUT.albedoMisc     = vec4(finalColor, alpha);
     OUT.shadingModelID = 3.0 / 255.0; // EShadingModelID::Unlit = 3
 }

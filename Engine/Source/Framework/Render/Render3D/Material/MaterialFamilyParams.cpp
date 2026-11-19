@@ -147,6 +147,7 @@ bool PBRMaterial::applyFamilyParams(const void* params, type_index_t paramsType)
         return false;
     }
     setDoubleSided(values.doubleSided);
+    setSurfaceAlphaMode(surfaceAlphaModeFromValue(static_cast<int32_t>(_params.alphaMode)));
     applyPBRTexture(*this, PBRMaterial::AlbedoTexture, values.albedoSlot, false);
     applyPBRTexture(*this, PBRMaterial::NormalTexture, values.normalSlot, true);
     applyPBRTexture(*this, PBRMaterial::MetallicTexture, values.metallicSlot, false);
@@ -168,6 +169,7 @@ bool PhongMaterial::applyFamilyParams(const void* params, type_index_t paramsTyp
         return false;
     }
     setDoubleSided(values.doubleSided);
+    setSurfaceAlphaMode(surfaceAlphaModeFromValue(static_cast<int32_t>(_params.alphaMode)));
     applyPhongTexture(*this, PhongMaterial::DiffuseTexture, values.diffuseSlot);
     applyPhongTexture(*this, PhongMaterial::SpecularTexture, values.specularSlot);
     applyPhongTexture(*this, PhongMaterial::ReflectionTexture, values.reflectionSlot);
@@ -186,6 +188,7 @@ bool UnlitMaterial::applyFamilyParams(const void* params, type_index_t paramsTyp
         return false;
     }
     setDoubleSided(values.doubleSided);
+    setSurfaceAlphaMode(surfaceAlphaModeFromValue(static_cast<int32_t>(_params.alphaMode)));
     applyUnlitTexture(*this, UnlitMaterial::BaseColor0, values.baseColor0Slot);
     applyUnlitTexture(*this, UnlitMaterial::BaseColor1, values.baseColor1Slot);
     setParamDirty();

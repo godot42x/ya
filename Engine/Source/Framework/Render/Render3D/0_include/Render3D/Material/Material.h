@@ -13,6 +13,25 @@ namespace ya
 
 /// Shading bucket a material belongs to. Render extraction routes a draw item
 /// by this value instead of re-deriving the family from its name.
+/// Surface alpha semantics the renderer routes on. Values match the shader
+/// EAlphaMode declarations in every family, so a material does not have to be
+/// cast to its concrete type before the draw path can make a decision.
+enum class ESurfaceAlphaMode : uint8_t
+{
+    Opaque = 0,
+    Mask   = 1,
+    Blend  = 2,
+};
+
+inline ESurfaceAlphaMode surfaceAlphaModeFromValue(int32_t value)
+{
+    switch (value) {
+    case 1: return ESurfaceAlphaMode::Mask;
+    case 2: return ESurfaceAlphaMode::Blend;
+    default: return ESurfaceAlphaMode::Opaque;
+    }
+}
+
 enum class EMaterialBucket : uint8_t
 {
     None = 0,
@@ -89,6 +108,7 @@ struct Material
     // Runtime State (Not Serialized)
     // ========================================
     bool     _bDoubleSided    = false; ///< Render-ready copy of the authoring field; culling is pipeline state, not UBO data.
+    ESurfaceAlphaMode _surfaceAlphaMode = ESurfaceAlphaMode::Opaque; ///< Render-ready copy of the authored mode.
     bool     _bParamDirty     = true; ///< Compatibility flag for legacy callers
     bool     _bResourceDirty  = true; ///< Compatibility flag for legacy callers
     uint64_t _paramVersion    = detail::nextMaterialVersion();
@@ -124,6 +144,11 @@ struct Material
     /// draw to pick a culling state, so it must not be re-derived from a name.
     [[nodiscard]] bool isDoubleSided() const { return _bDoubleSided; }
     void               setDoubleSided(bool bInDoubleSided) { _bDoubleSided = bInDoubleSided; }
+
+    /// Opaque, masked and blended are routed differently: blended surfaces do
+    /// not belong in the GBuffer. The copy is refreshed by applyFamilyParams.
+    [[nodiscard]] ESurfaceAlphaMode getSurfaceAlphaMode() const { return _surfaceAlphaMode; }
+    void setSurfaceAlphaMode(ESurfaceAlphaMode mode) { _surfaceAlphaMode = mode; }
     [[nodiscard]] uint64_t getParamVersion() const { return _paramVersion; }
 
     void setResourceDirty(bool bInDirty = true)

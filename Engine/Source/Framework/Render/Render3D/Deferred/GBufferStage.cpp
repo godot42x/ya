@@ -146,6 +146,18 @@ void GBufferStage::initPBR()
     _pbrSkinned.pipeline     = IGraphicsPipeline::create(_render);
     YA_CORE_ASSERT(_pbrSkinned.pipeline && _pbrSkinned.pipeline->recreate(skinnedCI), "Failed to create skinned PBR GBuffer pipeline");
 
+    auto createDoubleSided = [&](stdptr<IGraphicsPipeline>& target, const GraphicsPipelineCreateInfo& baseCI, const char* label)
+    {
+        auto dsCI = baseCI;
+        dsCI.pipelineRenderingInfo.label = label;
+        dsCI.rasterizationState.cullMode = ECullMode::None;
+        target = IGraphicsPipeline::create(_render);
+        YA_CORE_ASSERT(target && target->recreate(dsCI), "Failed to create double-sided GBuffer pipeline");
+    };
+
+    createDoubleSided(_pbrDoubleSided, ci, "PBR GBuffer Pass (double-sided)");
+    createDoubleSided(_pbrSkinnedDoubleSided, skinnedCI, "PBR GBuffer Skinned Pass (double-sided)");
+
     const uint32_t texCount = static_cast<uint32_t>(_pbr.materialResourceDSL->getLayoutInfo().bindings.size());
     _pbrMatPool.init(_render, _pbr.materialParamsDSL, _pbr.materialResourceDSL, [texCount](uint32_t n)
                      { return std::vector<DescriptorPoolSize>{
@@ -229,6 +241,18 @@ void GBufferStage::initPhong()
     _phongSkinned.pipeline   = IGraphicsPipeline::create(_render);
     YA_CORE_ASSERT(_phongSkinned.pipeline && _phongSkinned.pipeline->recreate(skinnedCI), "Failed to create skinned Phong GBuffer pipeline");
 
+    auto createDoubleSided = [&](stdptr<IGraphicsPipeline>& target, const GraphicsPipelineCreateInfo& baseCI, const char* label)
+    {
+        auto dsCI = baseCI;
+        dsCI.pipelineRenderingInfo.label = label;
+        dsCI.rasterizationState.cullMode = ECullMode::None;
+        target = IGraphicsPipeline::create(_render);
+        YA_CORE_ASSERT(target && target->recreate(dsCI), "Failed to create double-sided GBuffer pipeline");
+    };
+
+    createDoubleSided(_phongDoubleSided, ci, "Phong GBuffer Pass (double-sided)");
+    createDoubleSided(_phongSkinnedDoubleSided, skinnedCI, "Phong GBuffer Skinned Pass (double-sided)");
+
     const uint32_t texCount = static_cast<uint32_t>(_phong.materialResourceDSL->getLayoutInfo().bindings.size());
     _phongMatPool.init(_render, _phong.materialParamsDSL, _phong.materialResourceDSL, [texCount](uint32_t n)
                        { return std::vector<DescriptorPoolSize>{
@@ -307,6 +331,18 @@ void GBufferStage::initUnlit()
     skinnedCI.pipelineLayout = _unlitSkinned.pipelineLayout.get();
     _unlitSkinned.pipeline   = IGraphicsPipeline::create(_render);
     YA_CORE_ASSERT(_unlitSkinned.pipeline && _unlitSkinned.pipeline->recreate(skinnedCI), "Failed to create skinned Unlit GBuffer pipeline");
+
+    auto createDoubleSided = [&](stdptr<IGraphicsPipeline>& target, const GraphicsPipelineCreateInfo& baseCI, const char* label)
+    {
+        auto dsCI = baseCI;
+        dsCI.pipelineRenderingInfo.label = label;
+        dsCI.rasterizationState.cullMode = ECullMode::None;
+        target = IGraphicsPipeline::create(_render);
+        YA_CORE_ASSERT(target && target->recreate(dsCI), "Failed to create double-sided GBuffer pipeline");
+    };
+
+    createDoubleSided(_unlitDoubleSided, ci, "Unlit GBuffer Pass (double-sided)");
+    createDoubleSided(_unlitSkinnedDoubleSided, skinnedCI, "Unlit GBuffer Skinned Pass (double-sided)");
 
     const uint32_t texCount = static_cast<uint32_t>(_unlit.materialResourceDSL->getLayoutInfo().bindings.size());
     _unlitMatPool.init(_render, _unlit.materialParamsDSL, _unlit.materialResourceDSL, [texCount](uint32_t n)
@@ -560,11 +596,16 @@ void GBufferStage::drawPBR(const RenderStageContext& ctx, const FrameInputs& inp
     {
         if (items.empty()) return;
 
-        auto* pipeline = bSkinned ? _pbrSkinned.pipeline.get() : _pbr.pipeline.get();
-        auto* layout   = bSkinned ? _pbrSkinned.pipelineLayout.get() : _pbr.pipelineLayout.get();
-        cmdBuf->bindPipeline(pipeline);
+        auto* layout = bSkinned ? _pbrSkinned.pipelineLayout.get() : _pbr.pipelineLayout.get();
+        IGraphicsPipeline* boundPipeline = nullptr;
         for (const auto& packet : buildDrawPackets(items, bSkinned)) {
             if (!packet.isValid() || !packet.material) continue;
+            // Blended surfaces belong to the transparent pass, not the GBuffer.
+            if (packet.material->getSurfaceAlphaMode() == ESurfaceAlphaMode::Blend) continue;
+            IGraphicsPipeline* pipeline = packet.material->isDoubleSided()
+                ? (bSkinned ? _pbrSkinnedDoubleSided.get() : _pbrDoubleSided.get())
+                : (bSkinned ? _pbrSkinned.pipeline.get() : _pbr.pipeline.get());
+            if (pipeline != boundPipeline) { cmdBuf->bindPipeline(pipeline); boundPipeline = pipeline; }
             if (bSkinned) {
                 YA_CORE_ASSERT(inputs.skinningDescriptorSet, "GBufferStage missing skinning descriptor set");
                 cmdBuf->bindDescriptorSets(layout, 0, {ds0, _pbrMatPool.resourceDS(packet.materialIndex), _pbrMatPool.paramDS(packet.materialIndex), inputs.skinningDescriptorSet});
@@ -599,11 +640,15 @@ void GBufferStage::drawPhong(const RenderStageContext& ctx, const FrameInputs& i
     {
         if (items.empty()) return;
 
-        auto* pipeline = bSkinned ? _phongSkinned.pipeline.get() : _phong.pipeline.get();
-        auto* layout   = bSkinned ? _phongSkinned.pipelineLayout.get() : _phong.pipelineLayout.get();
-        cmdBuf->bindPipeline(pipeline);
+        auto* layout = bSkinned ? _phongSkinned.pipelineLayout.get() : _phong.pipelineLayout.get();
+        IGraphicsPipeline* boundPipeline = nullptr;
         for (const auto& item : items) {
             if (!item.mesh || !item.material) continue;
+            if (item.material->getSurfaceAlphaMode() == ESurfaceAlphaMode::Blend) continue;
+            IGraphicsPipeline* pipeline = item.material->isDoubleSided()
+                ? (bSkinned ? _phongSkinnedDoubleSided.get() : _phongDoubleSided.get())
+                : (bSkinned ? _phongSkinned.pipeline.get() : _phong.pipeline.get());
+            if (pipeline != boundPipeline) { cmdBuf->bindPipeline(pipeline); boundPipeline = pipeline; }
 
             if (bSkinned) {
                 YA_CORE_ASSERT(inputs.skinningDescriptorSet, "GBufferStage missing skinning descriptor set");
@@ -638,11 +683,15 @@ void GBufferStage::drawUnlit(const RenderStageContext& ctx, const FrameInputs& i
     {
         if (items.empty()) return;
 
-        auto* pipeline = bSkinned ? _unlitSkinned.pipeline.get() : _unlit.pipeline.get();
-        auto* layout   = bSkinned ? _unlitSkinned.pipelineLayout.get() : _unlit.pipelineLayout.get();
-        cmdBuf->bindPipeline(pipeline);
+        auto* layout = bSkinned ? _unlitSkinned.pipelineLayout.get() : _unlit.pipelineLayout.get();
+        IGraphicsPipeline* boundPipeline = nullptr;
         for (const auto& item : items) {
             if (!item.mesh || !item.material) continue;
+            if (item.material->getSurfaceAlphaMode() == ESurfaceAlphaMode::Blend) continue;
+            IGraphicsPipeline* pipeline = item.material->isDoubleSided()
+                ? (bSkinned ? _unlitSkinnedDoubleSided.get() : _unlitDoubleSided.get())
+                : (bSkinned ? _unlitSkinned.pipeline.get() : _unlit.pipeline.get());
+            if (pipeline != boundPipeline) { cmdBuf->bindPipeline(pipeline); boundPipeline = pipeline; }
             if (bSkinned) {
                 YA_CORE_ASSERT(inputs.skinningDescriptorSet, "GBufferStage missing skinning descriptor set");
                 cmdBuf->bindDescriptorSets(layout, 0, {ds0, _unlitMatPool.resourceDS(item.materialIndex), _unlitMatPool.paramDS(item.materialIndex), inputs.skinningDescriptorSet});

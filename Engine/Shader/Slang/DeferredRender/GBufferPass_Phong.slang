@@ -105,18 +105,24 @@ struct FragmentOutput{
 
 
 [shader("fragment")]
-void fragMain(in VertexOutput IN, out FragmentOutput OUT)
+void fragMain(in VertexOutput IN, bool isFrontFace : SV_IsFrontFace, out FragmentOutput OUT)
 {
     OUT.shadingModelID = 2.0 / 255.0; // EShadingModelID::Phong = 2
     // Position — roughness unused in Phong, fill 0.0
     OUT.posShininess = vec4(IN.pos, uParams.shininess);
 
-    // Albedo 
+    // Albedo
     float4 albedoSpec;
     albedoSpec.rgb = uParams.diffuse;
+    float diffuseAlpha = 1.0;
     if(uParams.textures[ETextureSlot::Diffuse].bEnable){
         vec2 uv = mul(uParams.textures[ETextureSlot::Diffuse].uvTransform , vec3(IN.uv, 0)).xy;
-        albedoSpec.rgb *=  uTexDiffuse.Sample(uv).rgb;
+        float4 diffuseSample = uTexDiffuse.Sample(uv);
+        albedoSpec.rgb *= diffuseSample.rgb;
+        diffuseAlpha = diffuseSample.a;
+    }
+    if (uParams.alphaMode == EAlphaMode::MASK && diffuseAlpha * uParams.opacity < uParams.alphaCutoff) {
+        discard;
     }
 
     // specular
@@ -142,6 +148,11 @@ void fragMain(in VertexOutput IN, out FragmentOutput OUT)
         normal = normalize(normal * 2.0 - 1.0);  // from UNORM texture
         N = normalize(TBN * normal);
         // normal = normalize(normal);
+        OUT.normalReflect.xyz = N;
+    }
+
+    if (!isFrontFace) {
+        N = -N;
         OUT.normalReflect.xyz = N;
     }
 
