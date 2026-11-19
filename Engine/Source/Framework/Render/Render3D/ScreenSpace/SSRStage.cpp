@@ -186,7 +186,7 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
     if (ctx.stageCtx.frameData == nullptr || ctx.viewExtent.width == 0 || ctx.viewExtent.height == 0) {
         return false;
     }
-    if (!ctx.color.isValid() || !ctx.normals.isValid() || !ctx.depth.isValid() || ctx.submission == nullptr) {
+    if (!ctx.color.isValid() || !ctx.depth.isValid() || ctx.submission == nullptr) {
         return false;
     }
 
@@ -194,6 +194,9 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
     // Roughness rides the surface attachment's alpha. A pipeline without a
     // G-buffer (Forward) still runs the effect, with a neutral material.
     frameData.hasSurface = ctx.surface.isValid() ? 1u : 0u;
+    // Same rule for the normal: with no normal attachment the shader rebuilds
+    // the reflection axis from the depth buffer.
+    frameData.hasNormal = ctx.normals.isValid() ? 1u : 0u;
     auto frameSlice = ctx.submission->allocateUpload(sizeof(FrameData), alignof(FrameData));
     if (!frameSlice.has_value() || !frameSlice->write(&frameData, sizeof(FrameData))) {
         return false;
@@ -217,7 +220,9 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
     }
 
     const RGTextureHandle sceneColor = ctx.color;
-    const RGTextureHandle normal     = ctx.normals;
+    // A stand-in keeps the binding valid when there is no normal attachment;
+    // FrameData tells the shader to rebuild the normal from depth instead.
+    const RGTextureHandle normal     = ctx.normals.isValid() ? ctx.normals : ctx.color;
     const RGTextureHandle depth      = ctx.depth;
     // A stand-in keeps the binding valid when there is no surface attachment;
     // FrameData tells the shader not to read it for material response.

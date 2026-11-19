@@ -32,10 +32,7 @@ struct FrameData
     uint     hasSurface;
     float    minStartOffset;       // 最小起始偏移，避免自反射
     uint     allowOffscreenRays;   // 是否允许屏幕外ray继续marching
-    float    _padA;
-    float    _padB;
-    float    _padC;
-    float    _padD;
+    uint     hasNormal;            // 0 = 无 normal 附件（Forward）：从深度重建
     float4x4 projectMat;
     float4x4 invProjectMat;
     float4x4 viewMat;
@@ -79,6 +76,40 @@ vec3 reconstructViewPos(float2 uv, float depth)
     return view.xyz / max(view.w, 1e-6);
 }
 
+/// View-space normal from the depth buffer alone.
+///
+/// A pipeline that writes no normal attachment (Forward) still binds a stand-in
+/// texture, so the reflection axis has to come out of the depth gradient. The
+/// taps are neighbour view positions; their cross product is already a
+/// view-space normal, which is the only thing the mirror direction needs --
+/// no inverse view matrix involved.
+vec3 reconstructViewNormal(float2 uv, vec3 viewPos)
+{
+    float2 texel = 1.0 / max(float2(uFrame.screenResolution), float2(1.0));
+
+    // Stay one texel inside the buffer: a tap on the border reads outside the
+    // View and returns depth 0, which would tilt the normal into nonsense.
+    float2 uvL = clamp(uv - float2(texel.x, 0.0), float2(0.0), float2(1.0));
+    float2 uvR = clamp(uv + float2(texel.x, 0.0), float2(0.0), float2(1.0));
+    float2 uvD = clamp(uv - float2(0.0, texel.y), float2(0.0), float2(1.0));
+    float2 uvU = clamp(uv + float2(0.0, texel.y), float2(0.0), float2(1.0));
+
+    vec3 posL = reconstructViewPos(uvL, uTexDepth.Sample(uvL).r);
+    vec3 posR = reconstructViewPos(uvR, uTexDepth.Sample(uvR).r);
+    vec3 posD = reconstructViewPos(uvD, uTexDepth.Sample(uvD).r);
+    vec3 posU = reconstructViewPos(uvU, uTexDepth.Sample(uvU).r);
+
+    vec3 normal = cross(posR - posL, posU - posD);
+
+    // A visible surface always faces the eye, and in view space the eye sits at
+    // the origin. Depth gradients cannot tell front from back on their own, and
+    // a flipped axis mirrors the whole reflection, so orient towards the camera.
+    if (dot(normal, -viewPos) < 0.0) {
+        normal = -normal;
+    }
+    return normalize(normal);
+}
+
 [shader("vertex")]
 void vertMain(uint vertexId : SV_VertexID, out VertexOutput OUT)
 {
@@ -109,14 +140,23 @@ void fragMain(in VertexOutput IN, out vec4 fragColor : SV_Target)
         return;
     }
 
-    float3 worldNormal = normalize(uTexNormal.Sample(IN.uv).xyz);
-    if (length(worldNormal) < 0.0001) {
-        fragColor = vec4(sceneColor, 1.0);
-        return;
-    }
+    vec3 viewPos = reconstructViewPos(IN.uv, depth);
 
-    vec3 viewPos    = reconstructViewPos(IN.uv, depth);
-    vec3 viewNormal = normalize(mul((float3x3)uFrame.viewMat, worldNormal));
+    // Two sources for the reflection axis: the G-buffer world normal when the
+    // pipeline writes one, otherwise the geometric normal off the depth buffer.
+    vec3 viewNormal;
+    if (uFrame.hasNormal != 0u) {
+        float3 worldNormal = normalize(uTexNormal.Sample(IN.uv).xyz);
+        if (length(worldNormal) < 0.0001) {
+            fragColor = vec4(sceneColor, 1.0);
+            return;
+        }
+        viewNormal = mul((float3x3)uFrame.viewMat, worldNormal);
+    }
+    else {
+        viewNormal = reconstructViewNormal(IN.uv, viewPos);
+    }
+    viewNormal = normalize(viewNormal);
 
     // View-space eye ray and its mirror about the surface normal.
     vec3 viewDir    = normalize(viewPos);
