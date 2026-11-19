@@ -2,7 +2,8 @@
 
 ## 原则
 
-- 以**能力**为单位找回，不以来源分支或来源提交为单位；计划只写「能力 / 当前状态 / 验收」。
+- 以**能力**为单位找回，不以批次名或主题表组织；计划只写「能力 / 当前状态 / 验收」。
+- 语义基准是既有实现（领先约 800 个提交）：按顺序把它的提交 apply 回来，冲突按目标语义解决；我方只保留材质/资源重构带来的必要差异，每个提交顺带 review 其实现是否合理。
 - 唯一顺序源与逐提交处理状态放在本地有序台账（`.agent/tracking/feature-recovery-ordered.tsv`，不入库），计划页不重复流水。
 - 每批一个 **0–20 个提交的窗口**：整窗 fuzz/对抗 review → 整理成可独立验收的小提交 → 看情况合并；不造 giant commit，允许去掉无用中间态与反复 revert。
 - 差异过大不 cherry-pick，按当前目录/类型重写；能复用现有扩展点就复用。
@@ -13,6 +14,8 @@
 - 设计工具链：静态设计页、语义 IR 双渲染、`.yaui` 适配、布局 manifest、HTML 投影、绘制投影、设计/引擎并排、IR 对齐校验、无窗口 Vulkan 出图、UI 快照录制归 Compose、GUIWorkbench 挂 `.yaui` 文档。
 - 编辑器主题：EditorTheme 移入 GUI Tooling，token 由 `Design/gen_editor_theme.py` 生成（13 个常量均有读者）。
 - 编辑器 UI 依赖审计与 localization 基础：Core LocalizationManager + GUI LocalizedText + EditorLocalization（静态 chrome）。
+- 游戏脚本世界拾取与合成指针：world.screenToWorld / world.worldToScreen、input:getMousePosition，坐标映射与真实输入同源。
+- 游戏脚本菜单面：Menu 的 clearItems / addItem / openAtPixel / close 与 onChosen。
 - `.yaui` 槽位容错解析（canvas/box/content）+ 原示例恢复。
 - RTTI key function + UiWidgetSearch（`editor.ui.find` 的引擎侧）。
 - R1 组件增删 undo：移除不再不可逆。

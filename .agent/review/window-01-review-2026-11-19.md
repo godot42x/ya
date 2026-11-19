@@ -2,7 +2,7 @@
 
 - 日期：2026-11-19
 - 窗口：有序台账里最早的 20 个未处理提交（first-parent 顺序）
-- 结论：3 个已在 main；10 个渲染命名/架构提交按既有语义纳入；1 个已修复（54）；6 个 UI 功能待做。窗口内不设「跳过」或「deferred」。
+- 结论：3 个已在 main；24/26/54 已处理；其余按既有语义依次 apply。窗口内不设「跳过」或「deferred」。
 
 ## 逐提交判定
 
@@ -10,8 +10,8 @@
 | --- | --- | --- | --- |
 | 22 | [render/text] one shared glyph layout walk | 已在 main | TextLayout 的 GlyphPlacement/layoutText/measureLayout 已在，Text2DExtraction 走同一条 walk |
 | 23 | [core/locale] engine-level LocalizationManager | 已在 main | Core/Localization/LocalizationManager.* 与测试齐；setLanguage 与语言变更监听均有 |
-| 24 | [gameruntime] world picking + synthetic pointer | 待做 | main 无 presentationToLogical/worldPick 接口 |
-| 26 | [gameui] menu, nine-patch fills, geometry | 待做 | UIMenu 控件在，但 LuaWidgetHandle 无 menu 脚本面 |
+| 24 | [gameruntime] world picking + synthetic pointer | 已处理 | 按既有语义 apply；补 presentationToLogical、world.screenToWorld/worldToScreen、合成指针 |
+| 26 | [gameui] menu, nine-patch fills, geometry | 已处理 | 补 Menu 脚本面；UIMenu 增加公开 setItems；移除旧实现手写反射注册 |
 | 32 | [render/text] world labels texel-snap opt-out + outline | 已在 main | RenderFrameExtractor 的 bSnapToTexelGrid 文本 opt-out 与 outlineWidth/outlineColor 均在 |
 | 45 | [editor/locale] P2 live chrome refresh | 待做 | 缺 dock 面板标题的 Reactive 绑定（addPanel 无 titleBinding 重载） |
 | 46 | [editor/locale] P3 settings language switcher | 待做 | editor.settings.language 键在，设置面板未接 |
@@ -40,5 +40,6 @@
 ## 本批产出与后续
 
 - 产出：测试隔离一笔（见提交记录）。
-- 窗口状态：54 已处理；22/23/32 已在 main；24/26/45/46/48/52/53/55/57/58/60/67/69/72/75/76 仍 pending，按顺序进入后续批次。
+- 窗口状态：24/26/54 已处理；22/23/32 已在 main；45/46/48/52/53/55/57/58/60/67/69/72/75/76 仍 pending，按顺序进入后续批次。
+- apply 探测：渲染段 53–76 多数可 3-way 应用，仅少量冲突（57、75/76 较多），说明按既有语义回贴可行。
 - 下一批按顺序 24 → 26 → 45/46/48 → 52，每个能力一笔小提交，不合并窗口。
