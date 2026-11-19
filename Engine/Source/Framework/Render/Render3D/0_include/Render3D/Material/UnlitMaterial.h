@@ -9,6 +9,7 @@
 #include "Unlit.slang.h"
 #include "DeferredRender.GBufferPass_Unlit.slang.h"
 #include "DeferredRender.UnlitParams.authoring.h"
+#include "DeferredRender.UnlitParams.material.h"
 
 namespace ya
 {
@@ -162,17 +163,3 @@ struct UnlitMaterial : public Material
 };
 
 } // namespace ya
-
-
-
-YA_REFLECT_BEGIN_EXTERNAL(ya::UnlitMaterial::TextureParam)
-YA_REFLECT_FIELD(bEnable)
-YA_REFLECT_FIELD(uvTransform)
-YA_REFLECT_END_EXTERNAL()
-
-YA_REFLECT_BEGIN_EXTERNAL(ya::UnlitMaterial::ParamUBO)
-YA_REFLECT_FIELD(baseColor0, .color())
-YA_REFLECT_FIELD(baseColor1, .color())
-YA_REFLECT_FIELD(mixValue, .manipulate(0.0f, 1.0f))
-YA_REFLECT_FIELD(textures)
-YA_REFLECT_END_EXTERNAL()

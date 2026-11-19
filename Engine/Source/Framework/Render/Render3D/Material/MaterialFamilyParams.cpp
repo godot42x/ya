@@ -97,6 +97,14 @@ bool applyReflectedFields(ParamT& dst, const ValuesT& values, const char* what)
         const Property& targetProperty = paramClass->properties().at(name);
         const Property* sourceProperty = sourceClass->findPropertyRecursive(name);
         if (sourceProperty == nullptr) {
+            // Texture arrays are applied by the per-family texture helpers below,
+            // not by this parameter copy: the authoring struct names the slots
+            // (albedoSlot, diffuseSlot, baseColor0Slot, ...), never "textures".
+            // Without this the whole material would be rejected and fall back to
+            // the default one.
+            if (name == "textures") {
+                continue;
+            }
             YA_CORE_ERROR("{} material: parameter '{}' has no matching field in the family params", what, name);
             return false;
         }

@@ -9,6 +9,7 @@
 #include "PhongLit.slang.h"
 #include "DeferredRender.GBufferPass_Phong.slang.h"
 #include "DeferredRender.PhongParams.authoring.h"
+#include "DeferredRender.PhongParams.material.h"
 
 namespace ya
 {
@@ -219,18 +220,3 @@ struct PhongMaterial : public Material
 
 
 } // namespace ya
-
-
-
-YA_REFLECT_BEGIN_EXTERNAL(ya::PhongMaterial::TextureParam)
-YA_REFLECT_FIELD(bEnable)
-YA_REFLECT_FIELD(uvTransform)
-YA_REFLECT_END_EXTERNAL()
-
-YA_REFLECT_BEGIN_EXTERNAL(ya::PhongMaterial::ParamUBO)
-YA_REFLECT_FIELD(ambient, .color())
-YA_REFLECT_FIELD(diffuse, .color())
-YA_REFLECT_FIELD(specular, .color())
-YA_REFLECT_FIELD(shininess, .manipulate(1.0f, 256.0f))
-YA_REFLECT_FIELD(textures)
-YA_REFLECT_END_EXTERNAL()
