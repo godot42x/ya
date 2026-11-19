@@ -2,7 +2,9 @@
 
 #include "Render3D/Common/ViewGraphName.h"
 #include "RHI/Core/Swapchain.h"
+
 #include <algorithm>
+#include <string>
 
 namespace ya
 {
@@ -36,6 +38,18 @@ void PostProcessingStage::init(const InitDesc& desc)
             .stencilAttachmentFormat = EFormat::Undefined,
         },
     });
+
+    _fxaaProcessor = ya::makeShared<FxaaPostprocessing>();
+    _fxaaProcessor->init(FxaaPostprocessing::InitDesc{
+        .render                = _render,
+        .pipelineRenderingInfo = PipelineRenderingInfo{
+            .label                   = "FxaaPostprocessing",
+            .viewMask                = 0,
+            .colorAttachmentFormats  = {desc.colorFormat},
+            .depthAttachmentFormat   = EFormat::Undefined,
+            .stencilAttachmentFormat = EFormat::Undefined,
+        },
+    });
 }
 
 void PostProcessingStage::shutdown()
@@ -48,6 +62,10 @@ void PostProcessingStage::shutdown()
         _postProcessor->shutdown();
         _postProcessor.reset();
     }
+    if (_fxaaProcessor) {
+        _fxaaProcessor->shutdown();
+        _fxaaProcessor.reset();
+    }
 
     _render = nullptr;
 }
@@ -59,6 +77,9 @@ void PostProcessingStage::beginFrame()
     }
     if (_postProcessor) {
         _postProcessor->beginFrame();
+    }
+    if (_fxaaProcessor) {
+        _fxaaProcessor->beginFrame();
     }
 }
 
@@ -106,23 +127,41 @@ RGTextureHandle PostProcessingStage::appendFinalizeGraphPasses(RenderGraph& grap
     // on, and "no look changes, keep the display encoding" when it is off.
     const PostProcessingState grading = bGradingEnabled ? _state : _state.withoutGrading();
 
+    // AA is not grading: it reads the finished display image, so it is keyed off
+    // the configured state rather than the graded copy. A processor that never
+    // initialized keeps this false, and the one-pass path below stays intact.
+    const bool bFxaa = _state.bEnableFXAA && _fxaaProcessor && _fxaaProcessor->isReady();
+
     const auto output = params.output.isValid()
         ? params.output
         : graph.createTexture(RGTextureDesc{
-              .label  = "Postprocessing.Output",
+              .label  = std::string(kOutputExportName),
               .format = _colorFormat,
               .extent = Extent3D{params.inputExtent.width, params.inputExtent.height, 1},
               .usage  = EImageUsage::ColorAttachment | EImageUsage::Sampled | EImageUsage::TransferSrc,
           });
+
+    // With AA on, finalize's result is the AA pass's input rather than the
+    // answer: it stays a graph transient and the caller's target receives the
+    // antialiased image, keeping the same format and final layout as before.
+    const auto finalizeTarget = bFxaa
+        ? graph.createTexture(RGTextureDesc{
+              .label  = "Postprocessing.Finalize",
+              .format = _colorFormat,
+              .extent = Extent3D{params.inputExtent.width, params.inputExtent.height, 1},
+              .usage  = EImageUsage::ColorAttachment | EImageUsage::Sampled,
+          })
+        : output;
+
     [[maybe_unused]] const auto pass = graph.addPass(
         makeViewGraphName("Postprocessing", params.viewId),
-        [input = params.input, output, inputExtent = params.inputExtent](RGPassBuilder& pass) {
+        [input = params.input, finalizeTarget, inputExtent = params.inputExtent](RGPassBuilder& pass) {
             pass.read(input);
             pass.declareRaster({
                 .renderArea  = Rect2D{.pos = {0.0f, 0.0f}, .extent = inputExtent.toVec2()},
                 .layerCount  = 1,
                 .colors = {{
-                    .color       = output,
+                    .color       = finalizeTarget,
                     .clearValue  = ClearValue(0.0f, 0.0f, 0.0f, 1.0f),
                     .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
                 }},
@@ -148,6 +187,21 @@ RGTextureHandle PostProcessingStage::appendFinalizeGraphPasses(RenderGraph& grap
 
             rgCtx.endRendering();
         });
+
+    if (bFxaa) {
+        // One pass, in the display-encoded space finalize just produced. It is
+        // appended here rather than by the pipelines because the AA decision is
+        // this stage's; the processor owns its input sets for the same reason.
+        [[maybe_unused]] const auto aaOutput = _fxaaProcessor->appendGraphPasses(
+            graph,
+            FxaaPostprocessing::RenderDesc{
+                .input        = finalizeTarget,
+                .output       = output,
+                .renderExtent = params.inputExtent,
+                .state        = &_state,
+                .viewId       = params.viewId,
+            });
+    }
 
     graph.exportTexture(output, makeViewGraphName(kOutputExportName, params.viewId));
     return output;

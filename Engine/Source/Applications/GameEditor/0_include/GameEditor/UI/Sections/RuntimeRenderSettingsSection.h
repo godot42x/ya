@@ -60,6 +60,9 @@ class RuntimeRenderSettingsSection final : public UICompoundWidget
     std::shared_ptr<UIDragFloat> _bloomExtract;
     std::shared_ptr<UIDragFloat> _bloomPasses;
     std::shared_ptr<UIDragFloat> _bloomStrength;
+    std::shared_ptr<UICheckBox> _fxaa;
+    std::shared_ptr<UIDragFloat> _fxaaSubpixel;
+    std::shared_ptr<UIDragFloat> _fxaaEdgeThreshold;
 
     std::shared_ptr<UICheckBox> _shadowEnable;
     std::shared_ptr<UIContainer> _shadowBody;

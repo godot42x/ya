@@ -247,6 +247,9 @@ void RuntimeRenderSettingsSection::construct()
     _bloomExtract = makeDrag("RenderBloomExtract", 0.0f, 8.0f, 0.05f, 2);
     _bloomPasses = makeDrag("RenderBloomPasses", 1.0f, 12.0f, 1.0f, 0);
     _bloomStrength = makeDrag("RenderBloomStrength", 0.0f, 4.0f, 0.05f, 2);
+    _fxaa = makeCheck("RenderFXAA", "Enable FXAA");
+    _fxaaSubpixel = makeDrag("RenderFXAASubpixel", 0.0f, 1.0f, 0.01f, 2);
+    _fxaaEdgeThreshold = makeDrag("RenderFXAAEdgeThreshold", 0.01f, 0.5f, 0.001f, 3);
 
     _shadowEnable = makeCheck("RenderShadowEnable", "Enable Shadow Mapping");
     _shadowQuality = makeCombo("RenderShadowQuality", {"Low", "Medium", "High", "Ultra"});
@@ -422,6 +425,9 @@ void RuntimeRenderSettingsSection::construct()
                                     .child(labeledRow("RenderBloomExtractRow", "Bloom Extract Intensity", _bloomExtract))
                                     .child(labeledRow("RenderBloomPassesRow", "Bloom Blur Passes", _bloomPasses))
                                     .child(labeledRow("RenderBloomStrengthRow", "Bloom Strength", _bloomStrength))
+                                    .child(_fxaa)
+                                    .child(labeledRow("RenderFXAASubpixelRow", "FXAA Subpixel Quality", _fxaaSubpixel))
+                                    .child(labeledRow("RenderFXAAEdgeRow", "FXAA Edge Threshold", _fxaaEdgeThreshold))
                                     .release())
                          .child(ui::collapsingHeader("RenderShadowsHeader")
                                     .setTitle("Shadows")
@@ -565,6 +571,22 @@ void RuntimeRenderSettingsSection::bindCallbacks()
     _bloomStrength->_onValueChanged = [this](float value) {
         if (!_bSyncing) {
             mutatePostProcess(_app, [value](PostProcessingState& post) { post.bloomStrength = value; });
+        }
+    };
+
+    _fxaa->_onChanged = [this](bool value) {
+        if (!_bSyncing) {
+            mutatePostProcess(_app, [value](PostProcessingState& post) { post.bEnableFXAA = value; });
+        }
+    };
+    _fxaaSubpixel->_onValueChanged = [this](float value) {
+        if (!_bSyncing) {
+            mutatePostProcess(_app, [value](PostProcessingState& post) { post.fxaaSubpixelQuality = value; });
+        }
+    };
+    _fxaaEdgeThreshold->_onValueChanged = [this](float value) {
+        if (!_bSyncing) {
+            mutatePostProcess(_app, [value](PostProcessingState& post) { post.fxaaEdgeThreshold = value; });
         }
     };
 
@@ -866,6 +888,11 @@ void RuntimeRenderSettingsSection::sync(const App* app, IRenderSurfaceContext* p
     _bloomExtract->setEnabled(post.bEnableBloom);
     _bloomPasses->setEnabled(post.bEnableBloom);
     _bloomStrength->setEnabled(post.bEnableBloom);
+    _fxaa->setChecked(post.bEnableFXAA);
+    _fxaaSubpixel->setValue(post.fxaaSubpixelQuality, false);
+    _fxaaEdgeThreshold->setValue(post.fxaaEdgeThreshold, false);
+    _fxaaSubpixel->setEnabled(post.bEnableFXAA);
+    _fxaaEdgeThreshold->setEnabled(post.bEnableFXAA);
 
     const bool bShadowOn = shadow.isEnabled();
     _shadowEnable->setChecked(bShadowOn);

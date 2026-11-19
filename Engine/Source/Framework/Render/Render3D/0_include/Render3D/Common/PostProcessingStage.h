@@ -5,6 +5,7 @@
 #include "RHI/Core/Texture.h"
 #include "Render3D/Pipelines/BasicPostprocessing.h"
 #include "Render3D/Pipelines/BloomPostprocessing.h"
+#include "Render3D/Pipelines/FxaaPostprocessing.h"
 #include "RHI/Render.h"
 #include "RHI/RenderDefines.h"
 #include "Render3D/Common/PostProcessingState.h"
@@ -49,6 +50,10 @@ struct PostProcessingStage
     PostProcessingState         _state              = {};
     stdptr<BloomPostprocessing> _bloomProcessor     = nullptr;
     stdptr<BasicPostprocessing> _postProcessor      = nullptr;
+    /// Antialiasing of the finished display image, after finalize. Owns its
+    /// input descriptor sets, because the AA decision is made here rather than
+    /// in the pipelines' per-View resource step.
+    stdptr<FxaaPostprocessing>  _fxaaProcessor      = nullptr;
 
     void     init(const InitDesc& desc);
     void     shutdown();
