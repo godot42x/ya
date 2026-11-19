@@ -1,0 +1,87 @@
+#pragma once
+
+#include "Core/Api.h"
+#include "RHI/RenderDefines.h"
+#include "Graph/RenderGraph.h"
+#include "Render3D/Stage/IRenderStage.h"
+
+#include <cstdint>
+#include <optional>
+#include <vector>
+
+namespace ya
+{
+
+struct IRender;
+class FrameRecording;
+
+/// The pipeline's own declared seam. The point is a value written down in this
+/// enum; the pipeline walks the registered effects exactly once per View at
+/// that position and nowhere else. An effect owns its own pass, bindings and
+/// settings, so adding an effect is one row in the pipeline's list, never an
+/// edit to a core pass builder.
+enum class EScreenSpacePoint : uint8_t
+{
+    /// After lighting, before everything that is drawn *on top of* the colour
+    /// (skybox / transparent / sprites / entity id). The effect reads the lit
+    /// colour plus normal and depth, and may replace the colour stream.
+    /// Both pipelines use this one point.
+    AfterLighting,
+};
+
+/// One View's run of the fixed point, as the effect sees it.
+///
+/// The context hands over the graph and the handles; it does not hand over
+/// policy. `submission` is the frame recording the View is being built into,
+/// which is where an effect gets its per-View descriptor sets and UBO slices
+/// (the same place the pipeline's own stages get theirs).
+struct ScreenSpaceEffectContext
+{
+    RenderGraph&              graph;
+    const RenderStageContext& stageCtx;
+    FrameRecording*           submission = nullptr;
+    uint64_t                  viewId = 0;
+    Extent2D                  viewExtent{};
+    /// The current colour stream; an effect may return the replacement, and
+    /// everything downstream uses the replacement.
+    RGTextureHandle color{};
+    /// Depth and normals. A pipeline with no normal attachment leaves `normals`
+    /// invalid and the effect reconstructs normals from depth.
+    RGTextureHandle depth{};
+    RGTextureHandle normals{};
+};
+
+struct IScreenSpaceEffect
+{
+    virtual ~IScreenSpaceEffect() = default;
+
+    [[nodiscard]] virtual EScreenSpacePoint point() const = 0;
+    [[nodiscard]] virtual bool isEnabled() const = 0;
+
+    /// Append the effect's graph passes. The returned handle is the colour
+    /// stream downstream should use; `std::nullopt` means "no replacement".
+    virtual std::optional<RGTextureHandle> appendGraphPasses(ScreenSpaceEffectContext& ctx) = 0;
+};
+
+/// The pipeline's registry: the effects that run at the fixed points, in
+/// registration order. It holds pointers the pipeline owns; it never owns them.
+class YA_RENDER_3D_API ScreenSpaceEffectRegistry
+{
+  public:
+    void add(IScreenSpaceEffect* effect);
+    void clear();
+
+    [[nodiscard]] bool empty() const { return _effects.empty(); }
+    [[nodiscard]] std::size_t size() const { return _effects.size(); }
+
+    /// The fixed point, in code. Only enabled effects registered at
+    /// `EScreenSpacePoint::AfterLighting` run, in registration order; each may
+    /// replace the colour stream for the next one and for everything after.
+    [[nodiscard]] RGTextureHandle applyAfterLighting(ScreenSpaceEffectContext& ctx,
+                                                     RGTextureHandle           colorStream);
+
+  private:
+    std::vector<IScreenSpaceEffect*> _effects;
+};
+
+} // namespace ya

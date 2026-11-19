@@ -49,6 +49,15 @@ struct RenderPipelineSettings
     float ssaoBias          = 0.025f;
     float ssaoPower         = 1.5f;
     float ssaoIntensity     = 2.5f;
+    /// Screen-space reflection at the AfterLighting point. Off by default: the
+    /// effect changes the View colour, so shipping it enabled would change
+    /// every existing image.
+    bool  bSSREnabled       = false;
+    float ssrMaxDistance    = 8.0f;
+    float ssrThickness      = 0.25f;
+    float ssrIntensity      = 1.0f;
+    float ssrFadeEdge       = 0.1f;
+    float ssrStepCount      = 24.0f;
     bool  bPBRDiffuseIBL    = true;
     bool  bPBRSpecularIBL   = true;
 };

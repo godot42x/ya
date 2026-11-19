@@ -21,6 +21,8 @@
 #include "Render3D/Shadow/ShadowStage.h"
 #include "Render3D/Services/RenderSharedResourceProvider.h"
 #include "Render3D/Deferred/SSAOStage.h"
+#include "Render3D/ScreenSpace/ScreenSpaceEffect.h"
+#include "Render3D/ScreenSpace/SSRStage.h"
 #include "Render3D/Common/Sprite2DStage.h"
 #include "Render3D/Deferred/ViewOverlayStage.h"
 
@@ -110,6 +112,7 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     stdptr<ShadowStage>          _shadowStage;
     stdptr<GBufferStage>         _gBufferStage;
     stdptr<SSAOStage>            _ssaoStage;
+    stdptr<SSRStage>             _ssrStage;
     stdptr<LightStage>           _lightStage;
     stdptr<ViewOverlayStage> _overlayStage;
     /// Authored scene sprites drawn into the lit scene color (see Sprite2DStage).
@@ -119,6 +122,12 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
 
     bool     _bReverseViewportY    = true;
     bool     _bEnableSSAO          = true;
+    bool     _bEnableSSR           = false;
+    float    _ssrMaxDistance       = 8.0f;
+    float    _ssrThickness         = 0.25f;
+    float    _ssrIntensity         = 1.0f;
+    float    _ssrFadeEdge          = 0.1f;
+    float    _ssrStepCount         = 24.0f;
     float    _ssaoRadius           = 0.6f;
     float    _ssaoBias             = 0.025f;
     float    _ssaoPower            = 1.5f;
@@ -126,6 +135,9 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     bool     _bEnablePBRDiffuseIBL = true;
     bool     _bEnablePBRSpecularIBL = true;
 
+    /// The fixed point's registry. The core pass builders never consult it;
+    /// one walk at AfterLighting does. SSR is one row in it.
+    ScreenSpaceEffectRegistry _screenSpaceEffects;
     std::optional<RenderPipelineSettings> _pendingSettings;
 
     uint32_t   _lastPointLightCount = 0;
@@ -157,6 +169,13 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     {
         _bEnableSSAO = enabled;
     }
+    void setSSREnabled(bool enabled);
+    /// The SSR setting the stage currently holds (it is the applied state, not
+    /// the pending request).
+    [[nodiscard]] bool isSSREnabled() const;
+    /// The fixed point's registered effects, for the tests that assert the
+    /// enable gate: the walk skips a disabled effect, so nothing is appended.
+    [[nodiscard]] std::size_t getScreenSpaceEffectCount() const { return _screenSpaceEffects.size(); }
     /// The settings the stage state currently holds.
     [[nodiscard]] RenderPipelineSettings buildSettingsSnapshot() const;
     /// Pending snapshot if a request is in flight, otherwise the applied snapshot.
@@ -237,6 +256,15 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     // New standard signature using DeferredPassInterface
     DeferredPassOutputs buildGBufferPass(const DeferredPassCommonInputs&   common,
                                          const DeferredPassResourceInputs& resources);
+    /// The fixed point. Appends the enabled AfterLighting effects' passes to
+    /// this View's graph, in registration order, and returns the colour stream
+    /// everything downstream must use.
+    [[nodiscard]] RGTextureHandle applyAfterLightingScreenSpaceEffects(RenderGraph& graph,
+                                                                      const RenderStageContext& stageCtx,
+                                                                      FrameRecording* submission,
+                                                                      const DeferredFrameGraphResources& graphResources,
+                                                                      uint64_t viewId,
+                                                                      Extent2D viewExtent);
     void buildSSAOPass(RenderGraph& graph,
                        const RenderStageContext& stageCtx,
                        const DeferredFrameResourceSet::Binding& frameBinding,

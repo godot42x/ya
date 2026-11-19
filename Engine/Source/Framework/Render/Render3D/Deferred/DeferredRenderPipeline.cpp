@@ -373,6 +373,12 @@ RenderPipelineSettings DeferredRenderPipeline::buildSettingsSnapshot() const
         .postProcessing    = _postProcessStage.getState(),
         .bReverseViewportY = _bReverseViewportY,
         .bSSAOEnabled      = _bEnableSSAO,
+        .bSSREnabled       = isSSREnabled(),
+        .ssrMaxDistance    = _ssrStage ? _ssrStage->getMaxDistance() : _ssrMaxDistance,
+        .ssrThickness      = _ssrStage ? _ssrStage->getThickness() : _ssrThickness,
+        .ssrIntensity      = _ssrStage ? _ssrStage->getIntensity() : _ssrIntensity,
+        .ssrFadeEdge       = _ssrStage ? _ssrStage->getFadeEdge() : _ssrFadeEdge,
+        .ssrStepCount      = _ssrStage ? static_cast<float>(_ssrStage->getStepCount()) : _ssrStepCount,
         .ssaoRadius        = _ssaoStage ? _ssaoStage->getRadius() : _ssaoRadius,
         .ssaoBias          = _ssaoStage ? _ssaoStage->getBias() : _ssaoBias,
         .ssaoPower         = _ssaoStage ? _ssaoStage->getPower() : _ssaoPower,
@@ -390,6 +396,19 @@ RenderPipelineSettings DeferredRenderPipeline::resolveSettings() const
 void DeferredRenderPipeline::requestSettings(const RenderPipelineSettings& settings)
 {
     _pendingSettings = settings;
+}
+
+void DeferredRenderPipeline::setSSREnabled(bool enabled)
+{
+    _bEnableSSR = enabled;
+    if (_ssrStage) {
+        _ssrStage->setEnabled(enabled);
+    }
+}
+
+bool DeferredRenderPipeline::isSSREnabled() const
+{
+    return _ssrStage ? _ssrStage->isEnabled() : _bEnableSSR;
 }
 
 bool DeferredRenderPipeline::isShadowMappingEnabled() const
@@ -453,6 +472,12 @@ void DeferredRenderPipeline::applyPendingSettings()
 
     _bReverseViewportY = settings.bReverseViewportY;
     setSSAOEnabled(settings.bSSAOEnabled);
+    setSSREnabled(settings.bSSREnabled);
+    _ssrMaxDistance        = settings.ssrMaxDistance;
+    _ssrThickness          = settings.ssrThickness;
+    _ssrIntensity          = settings.ssrIntensity;
+    _ssrFadeEdge           = settings.ssrFadeEdge;
+    _ssrStepCount          = settings.ssrStepCount;
     _ssaoRadius            = settings.ssaoRadius;
     _ssaoBias              = settings.ssaoBias;
     _ssaoPower             = settings.ssaoPower;
@@ -463,6 +488,10 @@ void DeferredRenderPipeline::applyPendingSettings()
     applyShadowSettings(settings.shadow);
     if (_ssaoStage) {
         _ssaoStage->setSettings(_ssaoRadius, _ssaoBias, _ssaoPower, _ssaoIntensity, _bReverseViewportY);
+    }
+    if (_ssrStage) {
+        _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
+                               static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)), _bReverseViewportY);
     }
     if (_lightStage) {
         _lightStage->setIBLSettings(_bEnablePBRDiffuseIBL, _bEnablePBRSpecularIBL);
@@ -499,6 +528,12 @@ void DeferredRenderPipeline::loadPersistentSettings()
     auto& config = ConfigManager::get();
     _bReverseViewportY = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.reverseViewportY", _bReverseViewportY);
     _bEnableSSAO       = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssaoEnabled", _bEnableSSAO);
+    _bEnableSSR        = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssrEnabled", _bEnableSSR);
+    _ssrMaxDistance    = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.maxDistance", _ssrMaxDistance);
+    _ssrThickness      = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.thickness", _ssrThickness);
+    _ssrIntensity      = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.intensity", _ssrIntensity);
+    _ssrFadeEdge       = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.fadeEdge", _ssrFadeEdge);
+    _ssrStepCount      = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.stepCount", _ssrStepCount);
     _ssaoRadius        = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssao.radius", _ssaoRadius);
     _ssaoBias          = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssao.bias", _ssaoBias);
     _ssaoPower         = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssao.power", _ssaoPower);
@@ -785,6 +820,13 @@ void DeferredRenderPipeline::initStages()
     _ssaoStage->init(_render, frameResources->getSSAOFrameDSL());
     _ssaoStage->setSettings(_ssaoRadius, _ssaoBias, _ssaoPower, _ssaoIntensity, _bReverseViewportY);
 
+    _ssrStage = ya::makeShared<SSRStage>();
+    _ssrStage->init(_render);
+    _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
+                           static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)), _bReverseViewportY);
+    _ssrStage->setEnabled(_bEnableSSR);
+    _screenSpaceEffects.add(_ssrStage.get());
+
     _lightStage = ya::makeShared<LightStage>();
     _lightStage->setup(LightStage::SharedInputs{
         .frameAndLightDSL = frameResources->getFrameAndLightDSL(),
@@ -834,6 +876,11 @@ void DeferredRenderPipeline::shutdown()
         _ssaoStage->destroy();
         _ssaoStage.reset();
     }
+    if (_ssrStage) {
+        _ssrStage->destroy();
+        _ssrStage.reset();
+    }
+    _screenSpaceEffects.clear();
     if (_gBufferStage) {
         _gBufferStage->destroy();
         _gBufferStage.reset();
@@ -908,6 +955,9 @@ void DeferredRenderPipeline::beginSubmission()
     _postProcessStage.beginFrame();
     if (_bEnableSSAO && _ssaoStage) {
         _ssaoStage->beginFrame();
+    }
+    if (_bEnableSSR && _ssrStage) {
+        _ssrStage->beginFrame();
     }
     if (_lightStage) {
         _lightStage->beginFrame();
@@ -1266,6 +1316,14 @@ void DeferredRenderPipeline::refreshViewStageState()
         _overlayStage->refreshPipelineFormats(buildViewSnapshotFormats());
     }
 
+    if (_ssrStage) {
+        // SSR writes back into the View colour stream, so its target format is
+        // the View colour format itself.
+        const auto formats = buildViewSnapshotFormats();
+        _ssrStage->refreshPipelineFormat(formats.colorFormats.empty() ? EFormat::Undefined
+                                                                      : formats.colorFormats.front());
+    }
+
     if (_spriteStage) {
         // Sprites draw into the View's color attachment with the GBuffer depth;
         // refreshViewStageState already reports exactly that pair.
@@ -1284,6 +1342,15 @@ void DeferredRenderPipeline::syncFrameSettings(const RenderPipelineFrameContext&
                                 _ssaoStage->getPower(),
                                 _ssaoStage->getIntensity(),
                                 _bReverseViewportY);
+    }
+
+    if (_ssrStage) {
+        _ssrStage->setSettings(_ssrStage->getMaxDistance(),
+                               _ssrStage->getThickness(),
+                               _ssrStage->getIntensity(),
+                               _ssrStage->getFadeEdge(),
+                               _ssrStage->getStepCount(),
+                               _bReverseViewportY);
     }
 
     const auto     shadowSettings           = currentShadowSettings();
@@ -1435,6 +1502,16 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
         buildSSAOPass(graph, stageCtx, *viewBinding, targets, viewResources, viewId, bUseSSAO, graphResources);
     }
     buildLightPass(graph, stageCtx, *viewBinding, viewResources, &environmentLighting, environmentLightingDS, viewExtent, viewId, graphResources);
+
+    // The fixed point. The lit colour is what a screen-space effect reads, so
+    // the walk sits between the light pass and everything drawn on top of it.
+    // An enabled effect may replace the colour stream, and the replacement is
+    // what the passes below consume.
+    if (!_screenSpaceEffects.empty()) {
+        graphResources.textures.viewColor =
+            applyAfterLightingScreenSpaceEffects(graph, stageCtx, &submission, graphResources, viewId, viewExtent);
+    }
+
     buildForwardOpaquePass(graph, viewExtent, viewId, graphResources);
     buildSkyboxPass(graph, stageCtx, *viewBinding, &overlayInputs, viewExtent, viewId, graphResources);
     buildSprite2DPass(graph, stageCtx, viewResources, viewExtent, viewId, graphResources);
@@ -1630,6 +1707,27 @@ DeferredPassOutputs DeferredRenderPipeline::buildGBufferPass(
 // ═══════════════════════════════════════════════════════════════════════
 // Viewport Pass
 // ═══════════════════════════════════════════════════════════════════════
+
+RGTextureHandle DeferredRenderPipeline::applyAfterLightingScreenSpaceEffects(
+    RenderGraph& graph,
+    const RenderStageContext& stageCtx,
+    FrameRecording* submission,
+    const DeferredFrameGraphResources& graphResources,
+    uint64_t viewId,
+    Extent2D viewExtent)
+{
+    ScreenSpaceEffectContext ctx{
+        .graph       = graph,
+        .stageCtx    = stageCtx,
+        .submission  = submission,
+        .viewId      = viewId,
+        .viewExtent  = viewExtent,
+        .color       = graphResources.textures.viewColor,
+        .depth       = graphResources.textures.gBufferDepth,
+        .normals     = graphResources.textures.gBufferColors[1],
+    };
+    return _screenSpaceEffects.applyAfterLighting(ctx, graphResources.textures.viewColor);
+}
 
 void DeferredRenderPipeline::buildSSAOPass(RenderGraph& graph,
                                            const RenderStageContext& stageCtx,
