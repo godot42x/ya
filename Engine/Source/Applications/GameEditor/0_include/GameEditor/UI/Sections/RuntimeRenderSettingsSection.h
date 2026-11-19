@@ -96,6 +96,13 @@ class RuntimeRenderSettingsSection final : public UICompoundWidget
     std::shared_ptr<UIDragFloat> _ssaoBias;
     std::shared_ptr<UIDragFloat> _ssaoPower;
     std::shared_ptr<UIDragFloat> _ssaoIntensity;
+    std::shared_ptr<UICheckBox>  _ssrEnable;
+    std::shared_ptr<UIContainer> _ssrBody;
+    std::shared_ptr<UIDragFloat> _ssrMaxDistance;
+    std::shared_ptr<UIDragFloat> _ssrThickness;
+    std::shared_ptr<UIDragFloat> _ssrIntensity;
+    std::shared_ptr<UIDragFloat> _ssrFadeEdge;
+    std::shared_ptr<UIDragFloat> _ssrSteps;
 
     void bindCallbacks();
 };

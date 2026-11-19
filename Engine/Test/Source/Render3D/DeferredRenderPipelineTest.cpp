@@ -408,6 +408,12 @@ TEST_F(DeferredRenderPipelineSettingsTest, PersistentPostProcessAndDeferredExtra
     ConfigManager::get().set("runtime", "render.deferred.light.enablePBRDiffuseIBL", false);
     ConfigManager::get().set("runtime", "render.deferred.light.enablePBRSpecularIBL", false);
     ConfigManager::get().set("runtime", "render.deferred.reverseViewportY", false);
+    ConfigManager::get().set("runtime", "render.deferred.ssrEnabled", true);
+    ConfigManager::get().set("runtime", "render.deferred.ssr.maxDistance", 12.0f);
+    ConfigManager::get().set("runtime", "render.deferred.ssr.thickness", 0.5f);
+    ConfigManager::get().set("runtime", "render.deferred.ssr.intensity", 2.0f);
+    ConfigManager::get().set("runtime", "render.deferred.ssr.fadeEdge", 0.25f);
+    ConfigManager::get().set("runtime", "render.deferred.ssr.stepCount", 40.0f);
 
     DeferredRenderPipeline pipeline;
     DeferredRenderPipelineTestAccess::loadPersistentSettings(pipeline);
@@ -420,6 +426,12 @@ TEST_F(DeferredRenderPipelineSettingsTest, PersistentPostProcessAndDeferredExtra
     EXPECT_FALSE(snapshot.bPBRDiffuseIBL);
     EXPECT_FALSE(snapshot.bPBRSpecularIBL);
     EXPECT_FALSE(snapshot.bReverseViewportY);
+    EXPECT_TRUE(snapshot.bSSREnabled);
+    EXPECT_FLOAT_EQ(snapshot.ssrMaxDistance, 12.0f);
+    EXPECT_FLOAT_EQ(snapshot.ssrThickness, 0.5f);
+    EXPECT_FLOAT_EQ(snapshot.ssrIntensity, 2.0f);
+    EXPECT_FLOAT_EQ(snapshot.ssrFadeEdge, 0.25f);
+    EXPECT_FLOAT_EQ(snapshot.ssrStepCount, 40.0f);
 }
 
 } // namespace
