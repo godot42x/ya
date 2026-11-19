@@ -125,7 +125,7 @@ bool FrameRecordingPool::init(IRenderResourceFactory& factory, IRender* render)
         factory,
         MAX_FLIGHTS_IN_FLIGHT,
         64u * 1024u,
-        EBufferUsage::UniformBuffer,
+        EBufferUsage::UniformBuffer | EBufferUsage::StorageBuffer,
         "FrameRecording.Upload");
     for (uint32_t flightSlot = 0; flightSlot < MAX_FLIGHTS_IN_FLIGHT; ++flightSlot) {
         FrameRecording& flight = _flights[flightSlot];
