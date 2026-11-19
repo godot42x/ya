@@ -26,6 +26,8 @@ struct ShaderStorage;
 struct ShadowSettings;
 struct ImageResource;
 struct RenderDeviceState;
+struct ScreenDrawPipelines;
+struct WorldDrawPipelines;
 struct RGTopologyDescription;
 struct Scene;
 struct AppRenderState;
@@ -83,6 +85,10 @@ class YA_GAME_RUNTIME_API AppRenderServices
     [[nodiscard]] std::shared_ptr<ImageResource>         getShadowDirectionalDepthResource() const;
     [[nodiscard]] std::shared_ptr<ImageResource>         getShadowPointFaceDepthResource(uint32_t pointLightIndex, uint32_t faceIndex) const;
     [[nodiscard]] bool                                   isGradingEnabled() const;
+    /// The switch that pairs with it, so the caller that asks is the one that
+    /// states the answer. See IRenderPipeline::setGradingEnabled for the
+    /// safe-point contract.
+    void                                                 setGradingEnabled(bool bEnabled);
     [[nodiscard]] const HostRenderSettings&              getHostRenderSettings() const;
     /// The View this app displayed for the frame just recorded, with the
     /// camera it was rendered from. `viewId == 0` means this frame showed none.
@@ -143,6 +149,20 @@ class YA_GAME_RUNTIME_API AppRenderServices
     /// window being closed and reopened.
     [[nodiscard]] SurfaceId             getHostSurfaceId() const;
     [[nodiscard]] EFormat::T           getViewDepthFormat() const;
+    /// The active strategy's postprocess output format: what a host pass that
+    /// draws onto the View's display image has to be built for. Undefined before
+    /// any strategy exists, which a caller has to handle anyway.
+    [[nodiscard]] EFormat::T           getPostprocessColorFormat() const;
+    /// The device's screen / world draw pipeline caches, for a host that records
+    /// its own passes with them (the editor's viewport compose and chrome). They
+    /// are device-lifetime GPU pipeline objects, not a service with policy: the
+    /// app names them here so a module never has to know the renderer object.
+    [[nodiscard]] ScreenDrawPipelines* getScreenDrawPipelines() const;
+    [[nodiscard]] WorldDrawPipelines*  getWorldDrawPipelines() const;
+    /// Whether the automation RenderDoc capture has reached a terminal state.
+    /// A query, not a service reference: the panel state and this answer are the
+    /// two things a caller outside the renderer needs.
+    [[nodiscard]] bool                 isRenderDocCaptureTerminal() const;
     [[nodiscard]] const RenderViewOutput* getViewOutput(SceneViewId viewId) const;
     /// The images and handles the editor's viewport shows for the displayed
     /// View, in the form its compositor consumes.

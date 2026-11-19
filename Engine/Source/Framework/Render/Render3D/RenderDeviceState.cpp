@@ -127,6 +127,16 @@ bool RenderDeviceState::isGradingEnabled() const
     return false;
 }
 
+void RenderDeviceState::setGradingEnabled(bool bEnabled)
+{
+    // No active strategy yet is a real state (a device whose first frame has not
+    // been built): there is nothing to switch, and the caller's answer does not
+    // silently become "the next pipeline starts with it off".
+    if (auto* pipeline = getActivePipeline()) {
+        pipeline->setGradingEnabled(bEnabled);
+    }
+}
+
 RenderPipelineDebugOutputCatalog RenderDeviceState::buildPipelineDebugOutputCatalog(uint32_t   flightIndex,
                                                                                     SceneViewId viewId) const
 {

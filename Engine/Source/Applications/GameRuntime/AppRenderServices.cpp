@@ -236,6 +236,35 @@ EFormat::T AppRenderServices::getViewDepthFormat() const
     return _state && _state->device ? _state->device->getViewDepthFormat() : EFormat::Undefined;
 }
 
+EFormat::T AppRenderServices::getPostprocessColorFormat() const
+{
+    return _state && _state->device ? _state->device->getPostprocessColorFormat() : EFormat::Undefined;
+}
+
+ScreenDrawPipelines* AppRenderServices::getScreenDrawPipelines() const
+{
+    return _state && _state->device ? &_state->device->screenDrawPipelines() : nullptr;
+}
+
+WorldDrawPipelines* AppRenderServices::getWorldDrawPipelines() const
+{
+    return _state && _state->device ? &_state->device->worldDrawPipelines() : nullptr;
+}
+
+void AppRenderServices::setGradingEnabled(bool bEnabled)
+{
+    if (_state && _state->device) {
+        _state->device->setGradingEnabled(bEnabled);
+    }
+}
+
+bool AppRenderServices::isRenderDocCaptureTerminal() const
+{
+    return (_state && _state->device)
+               ? _state->device->getDiagnosticsService().isAutomationRenderDocCaptureTerminal()
+               : true;
+}
+
 const RenderViewOutput* AppRenderServices::getViewOutput(SceneViewId viewId) const
 {
     return (_state && _state->device)

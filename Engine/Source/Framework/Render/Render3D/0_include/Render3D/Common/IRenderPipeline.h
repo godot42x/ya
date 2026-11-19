@@ -79,6 +79,16 @@ struct IRenderPipelineDebugOutputs
     /// postprocess pass runs: the finalize pass always runs, because it is what
     /// encodes the linear view color into a display image.
     [[nodiscard]] virtual bool isGradingEnabled() const = 0;
+    /// Switch that grading on or off. The look it grades with is the strategy's
+    /// settings, so this says whether the look applies and never erases what was
+    /// authored there -- the two questions have one writer each.
+    ///
+    /// A safe-point mutation: a recorded frame reads this flag while it builds
+    /// its graph, so it is set between frames (the automation overrides do it
+    /// once, before the first frame). Asking the strategy instead of reaching
+    /// into its post-process stage is what keeps the flag's meaning the
+    /// pipeline's business.
+    virtual void setGradingEnabled([[maybe_unused]] bool bEnabled) = 0;
     /// Color format of the postprocess output image (stable pipeline config;
     /// queryable before the world graph creates the actual image).
     [[nodiscard]] virtual EFormat::T getPostprocessColorFormat() const = 0;

@@ -133,6 +133,35 @@ TEST(DeferredRenderPipelineTest, SettingsCommandsApplyLatestSnapshotAtFrameBound
     EXPECT_EQ(afterApply.shadow.quality, EShadowQuality::Ultra);
 }
 
+/// Grading and the look it applies are two questions with one writer each.
+/// Switching grading off must not erase what the settings said the look is --
+/// that is what makes the switch safe for automation to drive, and it is why
+/// automation states the switch instead of poking the pipeline's stage.
+TEST(DeferredRenderPipelineTest, GradingSwitchIsSeparateFromTheAuthoredLook)
+{
+    DeferredRenderPipeline pipeline;
+
+    auto settings                            = pipeline.buildSettingsSnapshot();
+    settings.postProcessing.bEnableBloom     = true;
+    settings.postProcessing.toneMappingCurve = PostProcessingState::EToneMappingCurve::Uncharted2;
+    pipeline.requestSettings(settings);
+    DeferredRenderPipelineTestAccess::applyPendingSettings(pipeline);
+
+    EXPECT_TRUE(pipeline.isGradingEnabled());
+    pipeline.setGradingEnabled(false);
+    EXPECT_FALSE(pipeline.isGradingEnabled());
+
+    // The look survived the switch: turning grading back on restores it rather
+    // than starting from "everything authored here was cleared".
+    const RenderPipelineSettings applied = pipeline.resolveSettings();
+    EXPECT_TRUE(applied.postProcessing.bEnableBloom);
+    EXPECT_EQ(applied.postProcessing.toneMappingCurve, PostProcessingState::EToneMappingCurve::Uncharted2);
+
+    pipeline.setGradingEnabled(true);
+    EXPECT_TRUE(pipeline.isGradingEnabled());
+    EXPECT_TRUE(pipeline.resolveSettings().postProcessing.bEnableBloom);
+}
+
 TEST(DeferredFrameResourceSetTest, SkinningCapacityStartsSmallGrowsAndRejectsOverflow)
 {
     const auto initialCapacity =

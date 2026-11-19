@@ -1,14 +1,11 @@
 #include "GameRuntime/Lifecycle/AppAutomation.h"
 
 #include "App/Control/AutomationRun.h"
-#include "Render3D/Forward/ForwardRenderPipeline.h"
 #include "Render3D/EnvironmentLighting/EnvironmentLightingProcessor.h"
 #include "Render3D/Terrain/TerrainProcessor.h"
 #include "GameRuntime/App.h"
-#include "Render3D/Common/PostProcessingStage.h"
+#include "GameRuntime/AppRenderServices.h"
 #include "Render3D/Common/Shadow/Common/ShadowSettingsConfig.h"
-#include "Render3D/Deferred/DeferredRenderPipeline.h"
-#include "Render3D/RenderDeviceState.h"
 #include "GameRuntime/Automation/AppScreenshotCapture.h"
 
 #include "Core/Config/ConfigManager.h"
@@ -483,8 +480,8 @@ bool hasPendingAutomationWork(const App& app, const AppAutomationTickContext* ti
         if (tickContext && tickContext->isRenderDocCaptureTerminal) {
             bRenderDocPending = !tickContext->isRenderDocCaptureTerminal();
         }
-        else if (const RenderDeviceState* device = app.getRenderServices().getDeviceState()) {
-            bRenderDocPending = !device->getDiagnosticsService().isAutomationRenderDocCaptureTerminal();
+        else {
+            bRenderDocPending = !app.getRenderServices().isRenderDocCaptureTerminal();
         }
     }
 
@@ -500,31 +497,46 @@ bool hasTickAutomationConfig(const AppAutomationOptions& automation)
            hasRenderDocAutomation(automation);
 }
 
-void applyPostprocessAutomationOverrides(PostProcessingStage& stage, const AppAutomationPostProcessOverrides& overrides)
+/// Apply this run's post-process overrides through the renderer's own seams.
+///
+/// The look is a settings value and the grading switch is the strategy's, so an
+/// override is "read the settings, change the fields this run names, request
+/// them back" plus one typed switch -- never a poke into the active pipeline's
+/// post-process stage. The two questions stay apart: what the look is
+/// (settings) and whether it applies (the switch).
+void applyPostprocessAutomationOverrides(AppRenderServices& renderServices,
+                                         const AppAutomationPostProcessOverrides& overrides)
 {
     if (overrides.enabled.has_value()) {
-        stage.setGradingEnabled(*overrides.enabled);
+        renderServices.setGradingEnabled(*overrides.enabled);
     }
+    if (!overrides.bloomEnabled.has_value() && !overrides.toneMappingEnabled.has_value() &&
+        !overrides.toneMappingCurve.has_value()) {
+        return;
+    }
+
+    RenderPipelineSettings settings = renderServices.getRenderPipelineSettings();
     if (overrides.bloomEnabled.has_value()) {
-        stage.setBloomEnabled(*overrides.bloomEnabled);
+        settings.postProcessing.bEnableBloom = *overrides.bloomEnabled;
     }
     if (overrides.toneMappingEnabled.has_value()) {
-        stage.setToneMappingEnabled(*overrides.toneMappingEnabled);
+        settings.postProcessing.bEnableToneMapping = *overrides.toneMappingEnabled;
     }
     if (overrides.toneMappingCurve.has_value()) {
-        stage.setToneMappingCurve(*overrides.toneMappingCurve);
+        settings.postProcessing.toneMappingCurve = *overrides.toneMappingCurve;
     }
+    renderServices.setRenderPipelineSettings(settings);
 }
 
-RenderDeviceState::ERenderPipeline toRuntimeRenderPipeline(EAutomationRenderPipeline pipeline)
+ERenderPipelineKind toRuntimeRenderPipeline(EAutomationRenderPipeline pipeline)
 {
     switch (pipeline) {
     case EAutomationRenderPipeline::Forward:
-        return RenderDeviceState::ERenderPipeline::Forward;
+        return ERenderPipelineKind::Forward;
     case EAutomationRenderPipeline::Deferred:
-        return RenderDeviceState::ERenderPipeline::Deferred;
+        return ERenderPipelineKind::Deferred;
     }
-    return RenderDeviceState::ERenderPipeline::Deferred;
+    return ERenderPipelineKind::Deferred;
 }
 
 void applyScheduledSmokeActions(App& app, uint64_t hostTick)
@@ -734,22 +746,27 @@ void AppAutomation::applyLogOverrides(const AppDesc& appDesc)
 
 void AppAutomation::applyRuntimeOverrides(App& app)
 {
-    shadow_settings::applyAutomationOverrides(app.getDesc().automation.shadow, app.getRenderServices().getShadowSettings());
+    AppRenderServices& renderServices = app.getRenderServices();
+    const auto&        automation     = app.getDesc().automation;
+    shadow_settings::applyAutomationOverrides(automation.shadow, renderServices.getShadowSettings());
 
-    auto* device = app.getRenderServices().getDeviceState();
-    if (!device) {
+    if (!renderServices.hasRenderer()) {
         return;
     }
 
-    const auto& automation = app.getDesc().automation;
-    if (auto* forward = device->_pipelineCoordinator.getSelectedForwardPipeline()) {
-        applyPostprocessAutomationOverrides(forward->_postProcessStage, automation.postprocess);
-    }
-    if (auto* deferred = device->_pipelineCoordinator.getSelectedDeferredPipeline()) {
+    // One typed seam for the whole override: the settings value carries the
+    // look and the strategy switches carry the rest. Which strategy is active is
+    // the strategy's own answer (kind), so this no longer asks the coordinator
+    // for a concrete pipeline object and pokes its members.
+    if (automation.deferred.ssaoEnabled.has_value() || automation.postprocess.enabled.has_value() ||
+        automation.postprocess.bloomEnabled.has_value() || automation.postprocess.toneMappingEnabled.has_value() ||
+        automation.postprocess.toneMappingCurve.has_value()) {
         if (automation.deferred.ssaoEnabled.has_value()) {
-            deferred->setSSAOEnabled(*automation.deferred.ssaoEnabled);
+            RenderPipelineSettings settings = renderServices.getRenderPipelineSettings();
+            settings.bSSAOEnabled           = *automation.deferred.ssaoEnabled;
+            renderServices.setRenderPipelineSettings(settings);
         }
-        applyPostprocessAutomationOverrides(deferred->_postProcessStage, automation.postprocess);
+        applyPostprocessAutomationOverrides(renderServices, automation.postprocess);
     }
 }
 

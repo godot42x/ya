@@ -36,6 +36,8 @@
 #include "GameEditor/UI/Shell/EditorLaunchFlow.h"
 #include "GameRuntime/App.h"
 #include "Render3D/Common/SceneViewDesc.h"
+#include "Render3D/Material/PBRMaterial.h"
+#include "Render3D/Material/PhongMaterial.h"
 #include "Resource/Core/Mesh/BuiltinMeshAssets.h"
 #include "GameRuntime/Automation/EditorAutomationControl.h"
 #include "GameRuntime/IRuntimeModule.h"
@@ -50,7 +52,6 @@
 #include "GUI/Widgets/Controls/DockSpace/DockContext.h"
 #include "GUI/Widgets/WidgetTree.h"
 #include "RHI/Core/CommandBuffer.h"
-#include "Render3D/RenderDeviceState.h"
 #include "RHI/Core/Swapchain.h"
 #include "RHI/Core/Texture.h"
 #include "RHI/NativeWindow.h"
@@ -575,9 +576,13 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         // 3D overlays draw into the tone-mapped display image and test the
         // View depth. The UI Designer canvas is a separate target.
         const EFormat::T depthFormat = renderServices.getViewDepthFormat();
-        EFormat::T overlayColor = EFormat::R8G8B8A8_UNORM;
-        if (RenderDeviceState* device = renderServices.getDeviceState()) {
-            overlayColor = device->getPostprocessColorFormat();
+        // The active strategy's postprocess output, asked as a value: the editor
+        // names the format it composes into instead of holding the renderer to
+        // read it later. Undefined before a strategy exists -- the fallback is
+        // the format this pass is built with in that window.
+        EFormat::T overlayColor = renderServices.getPostprocessColorFormat();
+        if (overlayColor == EFormat::Undefined) {
+            overlayColor = EFormat::R8G8B8A8_UNORM;
         }
         _viewportCompositor.prepare(overlayColor, depthFormat);
         _canvasCompositor.prepare();
@@ -880,11 +885,15 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         YA_CORE_ASSERT(window, "EditorWindowRegistry always owns the default editor window");
         window->bind(*_layer, &_tabSpawners, &_documents);
         _app = &app;
-        if (RenderDeviceState* device = renderServices.getDeviceState()) {
-            _guiWindows.setScreenDrawPipelines(&device->screenDrawPipelines());
-            _viewportCompositor.bindDraw(device->screenDrawPipelines(), device->worldDrawPipelines());
-            _canvasCompositor.bindDraw(device->screenDrawPipelines());
-            _toolRecorder.init(device->screenDrawPipelines());
+        // The device's draw pipeline caches, named by the app: recording the
+        // editor's own passes needs them and nothing else about the renderer.
+        if (ScreenDrawPipelines* screen = renderServices.getScreenDrawPipelines()) {
+            if (WorldDrawPipelines* world = renderServices.getWorldDrawPipelines()) {
+                _guiWindows.setScreenDrawPipelines(screen);
+                _viewportCompositor.bindDraw(*screen, *world);
+                _canvasCompositor.bindDraw(*screen);
+                _toolRecorder.init(*screen);
+            }
         }
         if (!_guiWindows.init()) {
             YA_CORE_WARN("EditorModule: extra native window coordinator failed to init");

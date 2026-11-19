@@ -227,6 +227,11 @@ struct YA_RENDER_3D_API RenderDeviceState
     /// its raw colour, comes back as an invalid image or as `Linear`.
     [[nodiscard]] FSurfaceImage surfaceImageFor(const RenderViewOutput* output) const;
     [[nodiscard]] bool     isGradingEnabled() const;
+    /// Switch grading on the active strategy. The strategy decides what that
+    /// means for its own post-process state; this device forwards the answer to
+    /// it, so a caller states the switch instead of reaching into the private
+    /// pipeline coordinator and poking that pipeline's stage.
+    void                   setGradingEnabled(bool bEnabled);
     [[nodiscard]] ScreenDrawPipelines& screenDrawPipelines() { return _screenDrawPipelines; }
     [[nodiscard]] WorldDrawPipelines&  worldDrawPipelines() { return _worldDrawPipelines; }
     [[nodiscard]] ERenderPipeline getRenderPipeline() const { return _pipelineCoordinator.getRenderPipeline(); }
