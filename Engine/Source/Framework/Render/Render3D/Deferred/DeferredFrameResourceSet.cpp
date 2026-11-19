@@ -137,9 +137,14 @@ bool DeferredFrameResourceSet::ensureViewDescriptors(RenderSubmission& submissio
 
     if (!binding.frameAndLightDescriptorSet) {
         // Layout has 3 bindings: UBO(0), UBO(1), SSBO(2) - lights array.
-        // Must use StorageBuffer type so the pool includes SSBO descriptors.
-        binding.frameAndLightDescriptorSet = submission.allocateDescriptorSet(
-            _frameAndLightDSL, 3, EPipelineDescriptorType::StorageBuffer);
+        // Use allocateDescriptorSetMultiType with explicit poolSizes.
+        constexpr uint32_t kChunkSize = ViewDescriptorSetAllocator::kDefaultChunk;
+        std::vector<DescriptorPoolSize> poolSizes = {
+            {.type = EPipelineDescriptorType::UniformBuffer, .descriptorCount = kChunkSize * 2},
+            {.type = EPipelineDescriptorType::StorageBuffer, .descriptorCount = kChunkSize * 1},
+        };
+        binding.frameAndLightDescriptorSet = submission.allocateDescriptorSetMultiType(
+            _frameAndLightDSL, std::move(poolSizes));
     }
     if (!binding.ssaoFrameDescriptorSet) {
         binding.ssaoFrameDescriptorSet = submission.allocateDescriptorSet(_ssaoFrameDSL, 1);

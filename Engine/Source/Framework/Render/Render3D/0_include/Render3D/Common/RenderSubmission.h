@@ -57,6 +57,9 @@ class RenderSubmission
         const stdptr<IDescriptorSetLayout>& layout,
         uint32_t                            descriptorsPerSet,
         EPipelineDescriptorType::T          type = EPipelineDescriptorType::UniformBuffer);
+    [[nodiscard]] DescriptorSetHandle allocateDescriptorSetMultiType(
+        const stdptr<IDescriptorSetLayout>& layout,
+        std::vector<DescriptorPoolSize>     poolSizes);
     bool retain(RetainedResource resource);
     bool finish();
 
@@ -79,8 +82,6 @@ class RenderSubmissionPool
 {
     struct DescriptorLane
     {
-        EPipelineDescriptorType::T type              = EPipelineDescriptorType::UniformBuffer;
-        uint32_t                   descriptorsPerSet = 1;
         ViewDescriptorSetAllocator allocator;
     };
 
@@ -110,6 +111,10 @@ class RenderSubmissionPool
         const stdptr<IDescriptorSetLayout>& layout,
         uint32_t                            descriptorsPerSet,
         EPipelineDescriptorType::T          type);
+    [[nodiscard]] DescriptorSetHandle allocateDescriptorSetMultiType(
+        RenderSubmission&                   submission,
+        const stdptr<IDescriptorSetLayout>& layout,
+        std::vector<DescriptorPoolSize>     poolSizes);
 };
 
 } // namespace ya

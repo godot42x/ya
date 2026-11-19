@@ -21,6 +21,23 @@ void ViewDescriptorSetAllocator::init(
     _descriptorsPerSet = std::max(1u, descriptorsPerSet);
     _chunkSize         = std::max(1u, chunkSize);
     _descriptorType    = descriptorType;
+    _poolSizes         = {{.type = descriptorType, .descriptorCount = _chunkSize * _descriptorsPerSet}};
+    if (!grow()) {
+        YA_CORE_ERROR("ViewDescriptorSetAllocator failed to create initial {} pool", _label);
+    }
+}
+
+void ViewDescriptorSetAllocator::initMultiType(
+    IRender*                        render,
+    std::string_view                label,
+    std::vector<DescriptorPoolSize> poolSizes,
+    uint32_t                        chunkSize)
+{
+    destroy();
+    _render    = render;
+    _label     = std::string(label);
+    _chunkSize = std::max(1u, chunkSize);
+    _poolSizes = std::move(poolSizes);
     if (!grow()) {
         YA_CORE_ERROR("ViewDescriptorSetAllocator failed to create initial {} pool", _label);
     }
@@ -34,6 +51,7 @@ void ViewDescriptorSetAllocator::destroy()
     _descriptorsPerSet = 1;
     _chunkSize         = kDefaultChunk;
     _descriptorType    = EPipelineDescriptorType::UniformBuffer;
+    _poolSizes.clear();
     _label.clear();
 }
 
@@ -48,10 +66,7 @@ bool ViewDescriptorSetAllocator::grow()
         DescriptorPoolCreateInfo{
             .label     = _label,
             .maxSets   = _chunkSize,
-            .poolSizes = {{
-                .type            = _descriptorType,
-                .descriptorCount = _chunkSize * _descriptorsPerSet,
-            }},
+            .poolSizes = _poolSizes,
         });
     if (!nextPool) {
         YA_CORE_ERROR("ViewDescriptorSetAllocator failed to grow {} descriptor pool", _label);

@@ -31,6 +31,7 @@ class ViewDescriptorSetAllocator
     uint32_t                   _descriptorsPerSet = 1;
     uint32_t                   _chunkSize         = kDefaultChunk;
     EPipelineDescriptorType::T _descriptorType    = EPipelineDescriptorType::UniformBuffer;
+    std::vector<DescriptorPoolSize> _poolSizes;
     std::string                _label;
 
     bool grow();
@@ -41,11 +42,16 @@ class ViewDescriptorSetAllocator
               uint32_t                   descriptorsPerSet,
               uint32_t                   chunkSize      = kDefaultChunk,
               EPipelineDescriptorType::T descriptorType = EPipelineDescriptorType::UniformBuffer);
+    void initMultiType(IRender*                   render,
+                       std::string_view           label,
+                       std::vector<DescriptorPoolSize> poolSizes,
+                       uint32_t                   chunkSize = kDefaultChunk);
     void destroy();
 
     DescriptorSetHandle allocate(const stdptr<IDescriptorSetLayout>& layout);
 
     [[nodiscard]] uint32_t allocatedSetCount() const { return _allocatedSets; }
+    [[nodiscard]] const std::vector<DescriptorPoolSize>& poolSizes() const { return _poolSizes; }
 };
 
 } // namespace ya

@@ -1168,6 +1168,8 @@ struct DescriptorPoolSize
 {
     EPipelineDescriptorType::T type;
     uint32_t                   descriptorCount;
+
+    bool operator==(const DescriptorPoolSize&) const = default;
 };
 
 struct DescriptorPoolCreateInfo

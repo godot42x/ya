@@ -30,6 +30,16 @@ DescriptorSetHandle RenderSubmission::allocateDescriptorSet(
     return _pool->allocateDescriptorSet(*this, layout, descriptorsPerSet, type);
 }
 
+DescriptorSetHandle RenderSubmission::allocateDescriptorSetMultiType(
+    const stdptr<IDescriptorSetLayout>& layout,
+    std::vector<DescriptorPoolSize>     poolSizes)
+{
+    if (!isRecording() || !_pool) {
+        return {};
+    }
+    return _pool->allocateDescriptorSetMultiType(*this, layout, std::move(poolSizes));
+}
+
 bool RenderSubmission::retain(RetainedResource resource)
 {
     if (!isRecording() || !resource) {
@@ -211,21 +221,48 @@ DescriptorSetHandle RenderSubmissionPool::allocateDescriptorSet(
     }
 
     const uint32_t count = std::max(1u, descriptorsPerSet);
+    std::vector<DescriptorPoolSize> poolSizes = {
+        {.type = type, .descriptorCount = ViewDescriptorSetAllocator::kDefaultChunk * count}
+    };
+
     for (auto& lane : _descriptorLanes) {
-        if (lane.type == type && lane.descriptorsPerSet == count) {
+        if (lane.allocator.poolSizes() == poolSizes) {
             return lane.allocator.allocate(layout);
         }
     }
 
     DescriptorLane lane{};
-    lane.type              = type;
-    lane.descriptorsPerSet = count;
     lane.allocator.init(
         _render,
         std::format("RenderSubmission_DS_{}_{}", static_cast<uint32_t>(type), count),
         count,
         ViewDescriptorSetAllocator::kDefaultChunk,
         type);
+    _descriptorLanes.push_back(std::move(lane));
+    return _descriptorLanes.back().allocator.allocate(layout);
+}
+
+DescriptorSetHandle RenderSubmissionPool::allocateDescriptorSetMultiType(
+    RenderSubmission&                   submission,
+    const stdptr<IDescriptorSetLayout>& layout,
+    std::vector<DescriptorPoolSize>     poolSizes)
+{
+    if (!submission.isRecording() || !_render || !layout || poolSizes.empty()) {
+        return {};
+    }
+
+    for (auto& lane : _descriptorLanes) {
+        if (lane.allocator.poolSizes() == poolSizes) {
+            return lane.allocator.allocate(layout);
+        }
+    }
+
+    DescriptorLane lane{};
+    lane.allocator.initMultiType(
+        _render,
+        "RenderSubmission_DS_Mixed",
+        poolSizes,
+        ViewDescriptorSetAllocator::kDefaultChunk);
     _descriptorLanes.push_back(std::move(lane));
     return _descriptorLanes.back().allocator.allocate(layout);
 }
