@@ -23,7 +23,6 @@ constexpr const char* SSAO_CONFIG_KEY_RADIUS = "render.deferred.ssao.radius";
 constexpr const char* SSAO_CONFIG_KEY_BIAS   = "render.deferred.ssao.bias";
 constexpr const char* SSAO_CONFIG_KEY_POWER  = "render.deferred.ssao.power";
 constexpr const char* SSAO_CONFIG_KEY_INTENSITY = "render.deferred.ssao.intensity";
-constexpr const char* SSAO_CONFIG_KEY_BLUR      = "render.deferred.ssao.blur";
 
 std::array<ColorRGBA<uint8_t>, 16> buildNoisePixels()
 {
@@ -122,7 +121,9 @@ void SSAOStage::init(IRender* render, stdptr<IDescriptorSetLayout> frameDSL)
     _bias   = config.getOr<float>(SSAO_CONFIG_DOC_NAME, SSAO_CONFIG_KEY_BIAS, _bias);
     _power  = config.getOr<float>(SSAO_CONFIG_DOC_NAME, SSAO_CONFIG_KEY_POWER, _power);
     _intensity = config.getOr<float>(SSAO_CONFIG_DOC_NAME, SSAO_CONFIG_KEY_INTENSITY, _intensity);
-    _bBlurEnabled = config.getOr<bool>(SSAO_CONFIG_DOC_NAME, SSAO_CONFIG_KEY_BLUR, _bBlurEnabled);
+    // The blur switch is not this stage's setting: it belongs to
+    // RenderPipelineSettings and the pipeline pushes it in (setBlurEnabled). A
+    // stage built without a pipeline starts with the shipped default, off.
 
     _frameDSL = std::move(frameDSL);
     YA_CORE_ASSERT(_frameDSL != nullptr, "SSAOStage requires a frame descriptor layout");

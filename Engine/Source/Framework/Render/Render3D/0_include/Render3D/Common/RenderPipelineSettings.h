@@ -45,6 +45,7 @@ struct RenderPipelineSettings
     // ── Read by the deferred strategy ─────────────────────────────────
     bool  bReverseViewportY = true;
     bool  bSSAOEnabled      = true;
+    bool  bSSAOBlurEnabled  = false;
     float ssaoRadius        = 0.6f;
     float ssaoBias          = 0.025f;
     float ssaoPower         = 1.5f;

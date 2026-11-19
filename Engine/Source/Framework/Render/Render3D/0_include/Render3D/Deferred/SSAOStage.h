@@ -50,8 +50,9 @@ struct YA_RENDER_3D_API SSAOStage : public IRenderStage
     stdptr<Texture> _noiseTexture;
     /// Whether the sampling pass' noise is filtered before lighting consumes it.
     /// Off by default so the shipped image is byte-identical to the unfiltered
-    /// one; a runtime config `render.deferred.ssao.blur` turns it on, and that
-    /// is the switch a pixel baseline has to name when it changes.
+    /// one. The switch is owned by RenderPipelineSettings::bSSAOBlurEnabled (the
+    /// runtime config key of the same name only seeds its startup value) and the
+    /// pipeline re-asserts this mirror every frame.
     bool _bBlurEnabled = false;
     float _radius = 0.6f;
     float _bias   = 0.025f;

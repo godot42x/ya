@@ -134,6 +134,9 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     float    _ssaoBias             = 0.025f;
     float    _ssaoPower            = 1.5f;
     float    _ssaoIntensity        = 2.5f;
+    /// Owner of the blur switch: the stage mirrors this, and the runtime config
+    /// seeds it, so settings beat the stored default on every frame.
+    bool     _bSSAOBlurEnabled     = false;
     bool     _bEnablePBRDiffuseIBL = true;
     bool     _bEnablePBRSpecularIBL = true;
 

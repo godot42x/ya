@@ -28,6 +28,13 @@ class DeferredRenderPipelineTestAccess
         pipeline.loadPersistentSettings();
     }
 
+    /// Attach a bare stage so a test can watch a settings round-trip land on it
+    /// without a render backend behind the pipeline.
+    static void attachSSAOStage(DeferredRenderPipeline& pipeline, stdptr<SSAOStage> stage)
+    {
+        pipeline._ssaoStage = std::move(stage);
+    }
+
 };
 
 class DeferredFrameResourceSetTestAccess
@@ -339,6 +346,49 @@ TEST(PostProcessingStageTest, BloomAndFinalizeViewIdsStayIndependent)
     EXPECT_NE(bloom.viewId, finalize.viewId);
 }
 
+/// The blur used to be a runtime-config-only switch read inside the stage. It is
+/// a settings field now, so the two directions have to hold: settings beat the
+/// stored default on the way in, and the snapshot reports what the stage is
+/// actually doing on the way out.
+TEST(DeferredRenderPipelineTest, SSAOBlurSwitchRoundTripsThroughSettingsAndStage)
+{
+    DeferredRenderPipeline pipeline;
+    auto                   stage = std::make_shared<SSAOStage>();
+    DeferredRenderPipelineTestAccess::attachSSAOStage(pipeline, stage);
+
+    // Shipped default: off, which is the image every existing baseline was taken on.
+    EXPECT_FALSE(stage->isBlurEnabled());
+    EXPECT_FALSE(pipeline.buildSettingsSnapshot().bSSAOBlurEnabled);
+
+    auto settings              = pipeline.buildSettingsSnapshot();
+    settings.bSSAOBlurEnabled  = true;
+    pipeline.requestSettings(settings);
+
+    // A requested value is not live until the frame boundary applies it.
+    EXPECT_FALSE(pipeline.buildSettingsSnapshot().bSSAOBlurEnabled);
+    EXPECT_TRUE(pipeline.resolveSettings().bSSAOBlurEnabled);
+
+    DeferredRenderPipelineTestAccess::applyPendingSettings(pipeline);
+    EXPECT_TRUE(stage->isBlurEnabled());
+    EXPECT_TRUE(pipeline.buildSettingsSnapshot().bSSAOBlurEnabled);
+
+    // And back off again through the same seam.
+    auto off = pipeline.buildSettingsSnapshot();
+    off.bSSAOBlurEnabled = false;
+    pipeline.requestSettings(off);
+    DeferredRenderPipelineTestAccess::applyPendingSettings(pipeline);
+    EXPECT_FALSE(stage->isBlurEnabled());
+    EXPECT_FALSE(pipeline.buildSettingsSnapshot().bSSAOBlurEnabled);
+}
+
+TEST(SSAOStageTest, BlurSwitchStartsOffWithoutAPipeline)
+{
+    SSAOStage stage;
+    EXPECT_FALSE(stage.isBlurEnabled());
+    stage.setBlurEnabled(true);
+    EXPECT_TRUE(stage.isBlurEnabled());
+}
+
 TEST(SSAOStageTest, BuildsFrameDataWithoutOwningGpuResources)
 {
     SSAOStage stage;
@@ -402,6 +452,26 @@ TEST_F(DeferredRenderPipelineSettingsTest, PersistentShadowSettingsSeedFirstFram
 
     EXPECT_EQ(runtimeShadowSettings.quality, EShadowQuality::Ultra);
     EXPECT_EQ(pipeline.buildSettingsSnapshot().shadow.quality, EShadowQuality::Ultra);
+}
+
+/// The runtime config key is the switch's startup default, not its owner: a
+/// stored true survives until settings say otherwise, and an absent key means off.
+TEST_F(DeferredRenderPipelineSettingsTest, PersistentSSAOBlurSeedsSnapshot)
+{
+    DeferredRenderPipeline pipeline;
+    DeferredRenderPipelineTestAccess::loadPersistentSettings(pipeline);
+    EXPECT_FALSE(pipeline.buildSettingsSnapshot().bSSAOBlurEnabled);
+
+    ConfigManager::get().set("runtime", "render.deferred.ssao.blur", true);
+    DeferredRenderPipelineTestAccess::loadPersistentSettings(pipeline);
+    EXPECT_TRUE(pipeline.buildSettingsSnapshot().bSSAOBlurEnabled);
+
+    // Settings win over the stored default from the frame they are applied on.
+    auto settings             = pipeline.buildSettingsSnapshot();
+    settings.bSSAOBlurEnabled = false;
+    pipeline.requestSettings(settings);
+    DeferredRenderPipelineTestAccess::applyPendingSettings(pipeline);
+    EXPECT_FALSE(pipeline.buildSettingsSnapshot().bSSAOBlurEnabled);
 }
 
 TEST_F(DeferredRenderPipelineSettingsTest, PersistentPostProcessAndDeferredExtrasSeedSnapshot)

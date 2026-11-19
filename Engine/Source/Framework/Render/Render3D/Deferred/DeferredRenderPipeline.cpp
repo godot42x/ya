@@ -373,6 +373,7 @@ RenderPipelineSettings DeferredRenderPipeline::buildSettingsSnapshot() const
         .postProcessing    = _postProcessStage.getState(),
         .bReverseViewportY = _bReverseViewportY,
         .bSSAOEnabled      = _bEnableSSAO,
+        .bSSAOBlurEnabled  = _ssaoStage ? _ssaoStage->isBlurEnabled() : _bSSAOBlurEnabled,
         .bSSREnabled       = isSSREnabled(),
         .ssrMaxDistance       = _ssrStage ? _ssrStage->getMaxDistance() : _ssrMaxDistance,
         .ssrThickness         = _ssrStage ? _ssrStage->getThickness() : _ssrThickness,
@@ -486,12 +487,14 @@ void DeferredRenderPipeline::applyPendingSettings()
     _ssaoBias              = settings.ssaoBias;
     _ssaoPower             = settings.ssaoPower;
     _ssaoIntensity         = settings.ssaoIntensity;
+    _bSSAOBlurEnabled      = settings.bSSAOBlurEnabled;
     _bEnablePBRDiffuseIBL  = settings.bPBRDiffuseIBL;
     _bEnablePBRSpecularIBL = settings.bPBRSpecularIBL;
     _postProcessStage.getState() = settings.postProcessing;
     applyShadowSettings(settings.shadow);
     if (_ssaoStage) {
         _ssaoStage->setSettings(_ssaoRadius, _ssaoBias, _ssaoPower, _ssaoIntensity, _bReverseViewportY);
+        _ssaoStage->setBlurEnabled(_bSSAOBlurEnabled);
     }
     if (_ssrStage) {
         _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
@@ -545,6 +548,10 @@ void DeferredRenderPipeline::loadPersistentSettings()
     _ssaoBias          = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssao.bias", _ssaoBias);
     _ssaoPower         = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssao.power", _ssaoPower);
     _ssaoIntensity     = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssao.intensity", _ssaoIntensity);
+    _bSSAOBlurEnabled  = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssao.blur", _bSSAOBlurEnabled);
+    if (_ssaoStage) {
+        _ssaoStage->setBlurEnabled(_bSSAOBlurEnabled);
+    }
     _bEnablePBRDiffuseIBL  = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.light.enablePBRDiffuseIBL", _bEnablePBRDiffuseIBL);
     _bEnablePBRSpecularIBL = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.light.enablePBRSpecularIBL", _bEnablePBRSpecularIBL);
 
@@ -826,6 +833,7 @@ void DeferredRenderPipeline::initStages()
     _ssaoStage = ya::makeShared<SSAOStage>();
     _ssaoStage->init(_render, frameResources->getSSAOFrameDSL());
     _ssaoStage->setSettings(_ssaoRadius, _ssaoBias, _ssaoPower, _ssaoIntensity, _bReverseViewportY);
+    _ssaoStage->setBlurEnabled(_bSSAOBlurEnabled);
 
     _ssrStage = ya::makeShared<SSRStage>();
     _ssrStage->init(_render);
@@ -1356,6 +1364,7 @@ void DeferredRenderPipeline::syncFrameSettings(const RenderPipelineFrameContext&
                                 _ssaoStage->getPower(),
                                 _ssaoStage->getIntensity(),
                                 _bReverseViewportY);
+        _ssaoStage->setBlurEnabled(_bSSAOBlurEnabled);
     }
 
     if (_ssrStage) {

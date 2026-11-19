@@ -94,6 +94,7 @@ class RuntimeRenderSettingsSection final : public UICompoundWidget
     std::shared_ptr<UICheckBox> _iblDiffuse;
     std::shared_ptr<UICheckBox> _iblSpecular;
     std::shared_ptr<UICheckBox> _ssaoEnable;
+    std::shared_ptr<UICheckBox> _ssaoBlur;
     std::shared_ptr<UIContainer> _ssaoBody;
     std::shared_ptr<UIDragFloat> _ssaoRadius;
     std::shared_ptr<UIDragFloat> _ssaoBias;

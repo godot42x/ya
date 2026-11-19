@@ -116,6 +116,7 @@ void saveDeferredExtras(const RenderPipelineSettings& settings)
     ConfigManager::Editor("runtime")
         .set("render.deferred.reverseViewportY", settings.bReverseViewportY)
         .set("render.deferred.ssaoEnabled", settings.bSSAOEnabled)
+        .set("render.deferred.ssao.blur", settings.bSSAOBlurEnabled)
         .set("render.deferred.ssao.radius", settings.ssaoRadius)
         .set("render.deferred.ssao.bias", settings.ssaoBias)
         .set("render.deferred.ssao.power", settings.ssaoPower)
@@ -286,6 +287,7 @@ void RuntimeRenderSettingsSection::construct()
     _iblDiffuse = makeCheck("RenderIBLDiffuse", "Enable PBR Diffuse IBL");
     _iblSpecular = makeCheck("RenderIBLSpecular", "Enable PBR Specular IBL");
     _ssaoEnable = makeCheck("RenderSSAOEnable", "Enable SSAO");
+    _ssaoBlur = makeCheck("RenderSSAOBlur", "SSAO Blur");
     _ssaoRadius = makeDrag("RenderSSAORadius", 0.05f, 5.0f, 0.01f, 3);
     _ssaoBias = makeDrag("RenderSSAOBias", 0.0f, 0.2f, 0.001f, 4);
     _ssaoPower = makeDrag("RenderSSAOPower", 0.1f, 4.0f, 0.01f, 3);
@@ -348,6 +350,7 @@ void RuntimeRenderSettingsSection::construct()
 
     auto ssaoBody = ui::column("RenderSSAOBody")
                         .setSpacing(editor_density::kRowSpacing)
+                        .child(_ssaoBlur)
                         .child(labeledRow("RenderSSAORadiusRow", "Radius", _ssaoRadius))
                         .child(labeledRow("RenderSSAOBiasRow", "Bias", _ssaoBias))
                         .child(labeledRow("RenderSSAOPowerRow", "Power", _ssaoPower))
@@ -739,6 +742,13 @@ void RuntimeRenderSettingsSection::bindCallbacks()
             });
         }
     };
+    _ssaoBlur->_onChanged = [this](bool value) {
+        if (!_bSyncing) {
+            mutateDeferred(_app, [value](RenderPipelineSettings& snap) {
+                snap.bSSAOBlurEnabled = value;
+            });
+        }
+    };
     _ssaoRadius->_onValueChanged = [this](float value) {
         if (!_bSyncing) {
             mutateDeferred(_app, [value](RenderPipelineSettings& snap) { snap.ssaoRadius = value; });
@@ -845,6 +855,7 @@ void RuntimeRenderSettingsSection::sync(const App* app, IRenderSurfaceContext* p
         _iblDiffuse->setChecked(settings.bPBRDiffuseIBL);
         _iblSpecular->setChecked(settings.bPBRSpecularIBL);
         _ssaoEnable->setChecked(settings.bSSAOEnabled);
+        _ssaoBlur->setChecked(settings.bSSAOBlurEnabled);
         _ssaoRadius->setValue(settings.ssaoRadius, false);
         _ssaoBias->setValue(settings.ssaoBias, false);
         _ssaoPower->setValue(settings.ssaoPower, false);
