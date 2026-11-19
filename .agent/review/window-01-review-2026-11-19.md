@@ -1,0 +1,44 @@
+# 窗口 01 review（0–20 个提交）
+
+- 日期：2026-11-19
+- 窗口：有序台账里最早的 20 个未处理提交（first-parent 顺序）
+- 结论：3 个已在 main；10 个渲染命名/架构提交按既有语义纳入；1 个已修复（54）；6 个 UI 功能待做。窗口内不设「跳过」或「deferred」。
+
+## 逐提交判定
+
+| # | 主题 | 判定 | 依据 |
+| --- | --- | --- | --- |
+| 22 | [render/text] one shared glyph layout walk | 已在 main | TextLayout 的 GlyphPlacement/layoutText/measureLayout 已在，Text2DExtraction 走同一条 walk |
+| 23 | [core/locale] engine-level LocalizationManager | 已在 main | Core/Localization/LocalizationManager.* 与测试齐；setLanguage 与语言变更监听均有 |
+| 24 | [gameruntime] world picking + synthetic pointer | 待做 | main 无 presentationToLogical/worldPick 接口 |
+| 26 | [gameui] menu, nine-patch fills, geometry | 待做 | UIMenu 控件在，但 LuaWidgetHandle 无 menu 脚本面 |
+| 32 | [render/text] world labels texel-snap opt-out + outline | 已在 main | RenderFrameExtractor 的 bSnapToTexelGrid 文本 opt-out 与 outlineWidth/outlineColor 均在 |
+| 45 | [editor/locale] P2 live chrome refresh | 待做 | 缺 dock 面板标题的 Reactive 绑定（addPanel 无 titleBinding 重载） |
+| 46 | [editor/locale] P3 settings language switcher | 待做 | editor.settings.language 键在，设置面板未接 |
+| 48 | [editor/locale] chrome text binds reactively | 待做 | 与 45 同一能力面，按当前 dock API 补 |
+| 52 | [editor/locale] P4 chrome locale lint | 待做 | main 无 lint 脚本；需按 ya lint check 表重写 |
+| 53 | [render/deferred] inline Orchestrator into Pipeline | 纳入 | 按既有实现语义吸收；main 仍在改名前的结构，需按顺序移植 |
+| 54 | [gui/test] keep colon VFS paths out of tree | 已修复 | 本批 commit：测试临时根挂系统临时目录、析构重建 VFS、忽略冒号路径 |
+| 55 | [render/refactor] DeferredResourceContext | 纳入 | main 无该类型；以既有实现的资源分层为目标按顺序补 |
+| 57 | [render/deferred] descriptor lights SSBO | 纳入 | 依赖同一 Deferred 结构，随本条连续段处理 |
+| 58 | [render3d] descriptor allocator matches pool | 纳入 | 同一连续段；按既有分配语义对账 |
+| 60 | [render/deferred] Pass interface standardize | 纳入 | main 无 DeferredPassInterface；以既有 Pass 契约为目标补 |
+| 67 | [render/app] plan carries surface display declaration | 纳入 | 按既有实现的 render/app 边界语义吸收 |
+| 69 | [render/app] app stops reaching renderer layout | 纳入 | 同上 |
+| 72 | [render/app] window set declared and acquired | 纳入 | 同上 |
+| 75 | [render] rename DisplayComposer/RenderPipelineController/RenderPlan | 纳入 | 重命名即语义；main 仍用旧名（PresentationGraphService/PipelineCoordinator），直接吸收 |
+| 76 | [render] RenderSubmission rename FrameRecording | 纳入 | 重命名即语义；main 仍用 RenderSubmission（44 文件），直接吸收为 FrameRecording |
+
+## fuzz / 风险
+
+- 渲染与重命名是同一连续段（53–76）：main 目前仍保留改名前的结构（PresentationGraphService / PipelineCoordinator / RenderSubmission），所以既有语义可直接吸收，不能以「main 已独立演进」为由跳过；应先定目标模型（状态唯一权威），再按顺序小提交落地。
+- 24 的坐标映射依赖 present pixels/logical points 与 host resolutionPolicy，移植必须用当前 App/GameUIHost 的实际尺度，不能照搬旧字段。
+- 45/48 的关键是标题绑定不能触发 dock 重建；新增 addPanel 重载前要确认 DockHost 的稳定 key 与布局保持语义在 main 仍成立。
+- 52 如果照旧写成独立脚本，会绕过 ./ya lint 的 check 表与统一入口；应按现有 check 接口接入，否则是“红着没人看”的检查器。
+- 54 的 *:* 规则只防索引；测试后已确认工作树无冒号残留。
+
+## 本批产出与后续
+
+- 产出：测试隔离一笔（见提交记录）。
+- 窗口状态：54 已处理；22/23/32 已在 main；24/26/45/46/48/52/53/55/57/58/60/67/69/72/75/76 仍 pending，按顺序进入后续批次。
+- 下一批按顺序 24 → 26 → 45/46/48 → 52，每个能力一笔小提交，不合并窗口。
