@@ -3,6 +3,17 @@ target("ya-foundation-core")
     ya_std_module("YA_CORE_API")
     add_includedirs("./0_include", { public = true })
     add_files("**.cpp")
+    -- StackTrace: one interface (Core/StackTrace.h), four models, exactly one compiled. Which one is a build
+    -- decision, so no caller sees a difference and nothing branches at runtime.
+    local stacktrace = ya_stacktrace_model()
+    for _, model in ipairs({"std", "boost", "execinfo", "noop"}) do
+        if model ~= stacktrace then
+            remove_files("StackTrace." .. model:sub(1, 1):upper() .. model:sub(2) .. ".cpp")
+        end
+    end
+    if stacktrace == "boost" then
+        add_packages("boost")
+    end
     add_headerfiles("./0_include/**.h", { public = true })
     add_headerfiles("**.h")
     add_deps("utility.cc", "log.cc", "reflects-core", { public = true })

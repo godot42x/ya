@@ -54,6 +54,12 @@ add_requireconfs("cmake", {
 })
 
 
+-- Stack trace: the package is requested ONLY for the boost model, because requesting it is what downloads it.
+-- A default that pulls 100 MB is not a default; execinfo is the zero-dependency model auto resolves to on POSIX.
+if ya_stacktrace_model() == "boost" then
+    add_requires("boost", {configs = {stacktrace = true}})
+end
+
 add_requires("libsdl3", {
     configs = {
         debug = is_mode("debug"),

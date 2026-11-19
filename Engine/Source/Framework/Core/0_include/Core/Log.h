@@ -2,6 +2,7 @@
 
 #include "Core/Api.h"
 #include "Core/Base.h" // PLATFORM_BREAK() used by YA_CORE_ASSERT/YA_ASSERT/YA_ENSURE
+#include "Core/StackTrace.h" // printAssertStackTrace() for the assert path
 
 #include "log.cc/helper.h"
 #include "log.cc/log.h"
@@ -52,6 +53,7 @@ struct Logger
     {                                   \
         if (!!!(condition)) {           \
             YA_CORE_ERROR(__VA_ARGS__); \
+            ya::printAssertStackTrace(); \
             PLATFORM_BREAK();           \
         }                               \
     }

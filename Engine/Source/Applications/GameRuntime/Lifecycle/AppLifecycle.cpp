@@ -16,6 +16,7 @@
 #include "Core/Async/TaskQueue.h"
 #include "Core/Log.h"
 #include "Core/Profiling/Profiling.h"
+#include "Core/StackTrace.h" // installFatalSignalHandler()
 
 #include <format>
 #include <stdexcept>
@@ -657,6 +658,9 @@ void App::handleSystemSignals()
 
     std::signal(SIGINT, handler);
     std::signal(SIGTERM, handler);
+    // A signal that kills without a diagnostic (SIGSEGV and friends) prints its stack before re-raising, so a
+    // headless run's log carries the faulting call chain instead of only "exit=139".
+    installFatalSignalHandler();
 #else
     SetConsoleCtrlHandler(
         [](DWORD dwCtrlType) -> BOOL {

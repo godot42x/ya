@@ -19,6 +19,20 @@
 -- Engine/Source, captured before module files are included below.
 local YA_SOURCE_ROOT = os.scriptdir()
 
+--- The stack-trace model this build compiles: "std" | "boost" | "execinfo" | "noop".
+---
+--- The option's default already resolves per platform, WITHOUT fetching a package and WITHOUT probing the
+--- filesystem for one. std and boost are explicit opt-ins: asking for boost is what pulls the package, so a
+--- machine that cannot fetch it keeps building. A request that cannot be honoured fails at configure time
+--- instead of silently degrading to another model.
+function ya_stacktrace_model()
+    local mode = get_config("ya_stacktrace") or "noop"
+    if mode == "boost" and is_plat("wasm") then
+        raise("--ya_stacktrace=boost is not available on wasm: there is no boost package for that platform")
+    end
+    return mode
+end
+
 --- Module target kind shared by every engine module: the same sources,
 --- deps and package lists serve both linkage forms.
 ---   shared:   every module is its own shared library

@@ -22,6 +22,18 @@ option("ya_linkage")
     set_description("Module linkage: shared module libraries or static monolith")
 option_end()
 
+-- Stack trace model: one interface (Core/StackTrace.h), four models, exactly one compiled.
+--   execinfo  POSIX zero-dependency unwinder (the default where it exists; verified by StackTraceTest)
+--   noop      no unwinder: Windows (no <execinfo.h>, and <stacktrace> is C++23-only and unverified here) and wasm
+--   std       C++23 <stacktrace>, opt-in
+--   boost     Boost.Stacktrace, opt-in ONLY: asking for it is what makes the configure fetch the package
+option("ya_stacktrace")
+    set_default((is_plat("windows") or is_plat("wasm")) and "noop" or "execinfo")
+    set_showmenu(true)
+    set_values("std", "boost", "execinfo", "noop")
+    set_description("Stack trace model: execinfo (POSIX default), noop (Windows/wasm default), std (C++23), boost (opt-in, fetches the package)")
+option_end()
+
 -- macOS clang on this tree peaks around 1.5 GiB RSS per translation unit.
 -- xmake's default is ncpu+2, which swaps a 16 GiB laptop. Cap the default
 -- from physical RAM (minus a reserve for the OS and editor) and from memory

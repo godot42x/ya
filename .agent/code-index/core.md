@@ -18,3 +18,4 @@
 | 运行实例登记与活实例探活：claim key、发布记录、遍历记录 | [InstanceRegistry.h](../../Engine/Source/Framework/Core/0_include/Core/Os/InstanceRegistry.h) | [InstanceRegistry.cpp](../../Engine/Source/Framework/Core/Os/InstanceRegistry.cpp) |
 | 资产身份与引用 | [AssetId.h](../../Engine/Source/Framework/Core/0_include/Core/Common/AssetId.h)、[AssetRef.h](../../Engine/Source/Framework/Core/0_include/Core/Common/AssetRef.h)、[AssetRefTemplate.h](../../Engine/Source/Framework/Core/0_include/Core/Common/AssetRefTemplate.h) | — |
 | 文档资产的类型化持久引用 | [AssetRefTemplate.h](../../Engine/Source/Framework/Core/0_include/Core/Common/AssetRefTemplate.h) | 模板实现位于公共头 |
+| 栈回溯：调用栈捕获（名字+偏移）、断言栈打印、致命信号处理器；execinfo/std/boost/noop 四模型在构建期选一个 | [StackTrace.h](../../Engine/Source/Framework/Core/0_include/Core/StackTrace.h) | [StackTrace.Execinfo.cpp](../../Engine/Source/Framework/Core/StackTrace.Execinfo.cpp)、[FatalSignalHandler.cpp](../../Engine/Source/Framework/Core/FatalSignalHandler.cpp) |
