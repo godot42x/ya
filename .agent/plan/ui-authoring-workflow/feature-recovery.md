@@ -12,29 +12,38 @@
 
 ## 已找回（main）
 
-- 设计工具链：静态设计页、语义 IR 双渲染、`.yaui` 适配、布局 manifest、HTML 投影、绘制投影、设计/引擎并排、IR 对齐校验、无窗口 Vulkan 出图、UI 快照录制归 Compose、GUIWorkbench 挂 `.yaui` 文档。
-- 编辑器主题：EditorTheme 移入 GUI Tooling，token 由 `Design/gen_editor_theme.py` 生成（13 个常量均有读者）。
+- 设计工具链：静态设计页、语义 IR 双渲染、.yaui 适配、布局 manifest、HTML 投影、绘制投影、设计/引擎并排、IR 对齐校验、无窗口 Vulkan 出图、UI 快照录制归 Compose、GUIWorkbench 挂 .yaui 文档。
+- 编辑器主题：EditorTheme 移入 GUI Tooling，token 由 Design/gen_editor_theme.py 生成（13 个常量均有读者）。
 - 编辑器 UI 依赖审计与 localization 基础：Core LocalizationManager + GUI LocalizedText + EditorLocalization（静态 chrome）。
 - 游戏脚本世界拾取与合成指针：world.screenToWorld / world.worldToScreen、input:getMousePosition，坐标映射与真实输入同源。
 - 游戏脚本菜单面：Menu 的 clearItems / addItem / openAtPixel / close 与 onChosen。
-- 编辑器 chrome 本地化：菜单栏/页签标题响应式绑定、设置面板语言切换与持久化、chrome locale lint 纳入 `./ya lint`（editor-locale）。
-- 渲染/deferred 资源与 Pass：Orchestrator 内联进 Pipeline、DeferredResourceContext 资源层、descriptor 类型池、DeferredPassInterface、GBuffer renderArea 取 View extent。
-- 渲染/app 边界：surface 显示声明进入 plan、AppRenderServices 窄接口、窗口集合由应用声明并 acquire、模块只提供内容。
-- `.yaui` 槽位容错解析（canvas/box/content）+ 原示例恢复。
-- RTTI key function + UiWidgetSearch（`editor.ui.find` 的引擎侧）。
-- R1 组件增删 undo：移除不再不可逆。
-- R2 `editor.ui.find` + editor window tree resolver。
-- R3 wrap 布局与文本 overflow：`UIWrapLayout`/`WrapPanel`、按宽度测量与沿容器链下传、box 按 arrange 宽度定子项、布局多趟收敛；文本 overflow 默认 Clip、可 opt-in Ellipsis；expander 几何由 style 声明。
+- 编辑器 chrome 本地化：菜单栏/页签标题响应式绑定、设置面板语言切换与持久化；chrome locale lint 纳入 ./ya lint。
+- 渲染/deferred 资源与 Pass：Orchestrator 内联进 Pipeline、DeferredResourceContext、descriptor 类型池、DeferredPassInterface、GBuffer renderArea 取 View extent。
+- 渲染/app 边界与命名：surface 显示声明进入 plan、AppRenderServices 窄接口、窗口集合由应用声明并 acquire；AppRenderSubsystem 唯一生命周期 owner、AppRenderCoordinator、RenderRuntime / ViewRenderData / SceneRenderData / PreparedView 收口；RenderDeviceState 直接改到最终名，不保留中间态。
+- 渲染线其余子线（R3 SSR、R4 阴影/光照、R5 Forward/视图包、R6 AA/雾/透明/forwardlit、R7 清理/工具/能力门）尚未开始。
 
-## 待找回（窗口顺序）
+## 待找回（按特征线）
 
-编辑器 / UI：
-- localization 后续：live chrome refresh、语言切换面板、chrome 文本反应式绑定（去掉每帧 relocalize）、locale lint。
-- Editor Debug：通道开关、debug image 按图像缓存、卡片布局。
-- Render 设置接入运行设置面板。
-- audio preview、content browser tile identity、ActionMap、automation。
+渲染机制（R1/R2 已收口；剩 73 笔，按 5 个子线推进，每批只在起点打一个 recover/<nn>-...-start tag）：
 
-非 UI track（独立推进）：Tray / Package / Render3D / Shadow / GL / Wasm / Resource / Prefab / Core / Network / Script。
+1. **R3 SSR（8）**：固定扩展点与 Deferred 接入 → 同附件读改写（写 reflection 图再替换颜色流）→ shader z 约定 → 粗糙度加权/命中二分细化（surface 附件契约）→ minStartOffset/allowOffscreenRays → 无 normal 时从 depth 重建反射轴 → 垂直翻转归 effect context → 渐进步进去同心环。验收：SSR 可开关、不反射自己、无同心环，真实场景截图。
+2. **R4 阴影与光照（7）**：先 133 graph exports（overlay/picking 的根因修复）与 134 directional shadow fallback 0→1，再 132 ShadowTest、148 调试日志（门控或剔除）、337 light list 形态、386 farPlane、576 GL point-light cull 回退。验收：ShadowTest 点光/方向光阴影，编辑器真实启动。
+3. **R5 Forward 与视图包（14）**：camera/bucket packet 化（191/192/193）、AfterLighting seam、opaque world normal、第二颜色目标；再 per-flight env descriptor、debug targets pull/按需 export、SSR 可观测、目标命名、panel slot 列表。验收：stage fixture + editor smoke。
+4. **R6 AA/雾/透明/forwardlit（16）**：AA/SSAO（FXAA、blur、开关、TAA）、transparency（forward/deferred 透明 pass）、forwardlit 共享 stage 抽取/改名、fog（距离/贴地）、debug overlay。验收：逐效果开关 + 真实帧序列/截图。
+5. **R7 清理/工具/能力门（28）**：shader tooling 迁移、矩阵乘修正（mul 而非 Hadamard）、覆盖声明与子资源粒度、能力 tier、debug 日志门控、material pool 决策、GL 对齐。按依赖拆小批，纯清理可合并；每批保留可回滚起点。
+
+每批节奏：review 原提交语义 → 路径过滤（.agent、Example、submodule gitlink 不入库）→ 3-way/重写 → 逐笔构建 + 全量测试 + GPU 真实启动；剔除与改写入本地台账。
+
+渲染线之后（按依赖优先，不机械按首次出现；特征线内部仍连续）：
+
+1. 资源/资产（81）：材质、纹理、资产管线，是渲染后的地基。
+2. RHI/后端（约 123 pending）：描述符、present、后端契约；跨后端改动逐条验证。
+3. GUI 基底（52）/托盘（62）/编辑器（17）：用户可见线，可并行 worktree，共享类型先定契约。
+4. 阴影线余量（38）：接 R4 上下文收口。
+5. 脚本（26）/核心运行时（25）。
+6. 工具链/元数据（约 89 pending）、本地化（4）、其他（17）：多为流程/生成物/门禁，随对应能力落地。
+
+UI/编辑器线（localization live refresh、Editor Debug、Render 设置接入、audio preview、content browser、ActionMap、automation）在 GUI/编辑器批次内排，不占渲染窗口。
 
 ## 验收
 
