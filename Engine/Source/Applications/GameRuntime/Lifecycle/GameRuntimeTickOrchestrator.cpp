@@ -302,7 +302,7 @@ void GameRuntimeTickOrchestrator::prepareHostViewState(App& app, float dt)
     // for the writer map. The View the window shows is not host state at all --
     // it is this frame's arrangement, written once in RuntimeRenderContext::tick
     // from the plan.
-    HostRenderSettings& hostSettings = app._renderState->hostSettings;
+    HostRenderSettings& hostSettings = app.renderState().hostSettings;
     if (!app.getRenderServices().getDeviceState()) {
         // No renderer: there is no host view this tick, not even a clock.
         hostSettings = {};
@@ -318,7 +318,7 @@ void GameRuntimeTickOrchestrator::tickRender(App& app, float dt)
     // The frame render context is created with the device and destroyed before
     // it, so "is there a context" is the same question as "is there a renderer
     // this tick" -- and modules are prepared only for a tick that has one.
-    auto* context = app._renderState ? app._renderState->runtimeRender.get() : nullptr;
+    auto* context = app._renderSubsystem->coordinator();
     if (!context) {
         return;
     }

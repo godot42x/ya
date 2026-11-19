@@ -11,6 +11,7 @@
 #include "Core/System/System.h"
 #include "GameRuntime/AppOptions.h"
 #include "GameRuntime/AppRenderServices.h"
+#include "GameRuntime/AppRenderSubsystem.h"
 #include "Render3D/Common/RenderRuntimeHostServices.h"
 #include "RHI/NativeWindow.h"
 #include "Render3D/Common/FrameRecordExtensions.h"
@@ -109,7 +110,9 @@ struct YA_GAME_RUNTIME_API App : public IRenderRuntimeHostServices,
 
     SceneManager*                   _sceneManager = nullptr;
     std::unique_ptr<NativeWindowManager> _nativeWindowManager;
-    std::unique_ptr<AppRenderState> _renderState;
+    /// The app's render subsystem: owner of the render state, the current
+    /// render implementation and the frame coordinator.
+    std::unique_ptr<AppRenderSubsystem> _renderSubsystem;
     /// The game's world viewport declaration (see RuntimeGameViewProducer).
     RuntimeGameViewProducer                      _gameViewProducer;
     AppRenderServices                            _renderServices;
@@ -247,6 +250,12 @@ struct YA_GAME_RUNTIME_API App : public IRenderRuntimeHostServices,
 
     [[nodiscard]] AppRenderServices&       getRenderServices() { return _renderServices; }
     [[nodiscard]] const AppRenderServices& getRenderServices() const { return _renderServices; }
+
+    /// The host's render settings and registrations, owned by the render
+    /// subsystem. Settings and registrations only: no View arrangement (the
+    /// coordinator's) and no render object lifetime (the subsystem's).
+    [[nodiscard]] AppRenderState&       renderState();
+    [[nodiscard]] const AppRenderState& renderState() const;
     [[nodiscard]] AppSceneServices&        getSceneServices() { return _sceneServices; }
     [[nodiscard]] const AppSceneServices&  getSceneServices() const { return _sceneServices; }
     [[nodiscard]] GameUIHost*                        getGameUIHost() { return _gameUIHost.get(); }

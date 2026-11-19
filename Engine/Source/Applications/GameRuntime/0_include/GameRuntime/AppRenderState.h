@@ -20,15 +20,10 @@ namespace ya
 /// arrangement: which Views this tick draws is decided inside the tick
 /// (`SceneRenderScheduler` lives there), so nothing here is a leftover of the
 /// previous tick that a reader has to reason about.
+/// It owns no render object either: the device and the frame coordinator are
+/// the render subsystem's (see `AppRenderSubsystem` for the naming boundary).
 struct AppRenderState
 {
-    std::unique_ptr<RenderRuntime>      device;
-    /// The application's frame render context (see RuntimeRenderContext): the
-    /// order one product frame is recorded in. Created with `device` and
-    /// destroyed before it, because it records through that device -- "which
-    /// surface this frame presents, which View the window shows" is the app's
-    /// arrangement and lives here, not on the renderer.
-    std::unique_ptr<RuntimeRenderContext>   runtimeRender;
     /// The surface this app presents its display root through. Written once at
     /// init, from the window the host created before the device existed; the
     /// renderer keeps every surface in one registry and privileges none, so

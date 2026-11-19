@@ -268,11 +268,11 @@ void App::init(AppDesc ci)
         placeNoFocusWindowAtEdge(mainWindow);
     }
 
-    app._renderState->device = std::make_unique<RenderRuntime>();
-    app._renderState->device->init(RenderRuntime::InitDesc{
+    RenderRuntime* device = app._renderSubsystem->createDevice();
+    device->init(RenderRuntime::InitDesc{
         .hostServices = &app,
         .offscreenScheduler = &app.getTaskManager(),
-        .clockState = &app._renderState->hostSettings.clock,
+        .clockState = &app.renderState().hostSettings.clock,
         // Narrow read-only environment-lighting result provider: Render3D
         // consumes derived-resource handles through this contract instead of
         // locating the processor via the App singleton.
@@ -296,9 +296,9 @@ void App::init(AppDesc ci)
         .renderDocDllPath = app._ci.renderDocDllPath,
         .renderDocCaptureOutputDir = app._ci.renderDocCaptureOutputDir,
     });
-    // The app's frame render context records through that device, so it exists
-    // exactly while the device does; teardown clears it before the device.
-    app._renderState->runtimeRender = std::make_unique<RuntimeRenderContext>(*app._renderState->device);
+    // The coordinator records through that device, so it exists exactly while
+    // the device does; the subsystem clears it before the device.
+    app._renderSubsystem->createCoordinator();
     // The game viewport is one of the view owners; the App keeps the list it
     // collects from each tick (the editor registers its own on attach).
     app._gameViewProducer.bind(app);
@@ -308,7 +308,7 @@ void App::init(AppDesc ci)
     }
     if (auto* render = app.getRenderServices().getRender()) {
         if (mainWindow) {
-            app._renderState->hostSurfaceId = render->findSurfaceId(*mainWindow);
+            app.renderState().hostSurfaceId = render->findSurfaceId(*mainWindow);
 
             app.inputRouter.setWindow(mainWindow);
             applyStandaloneGameWindowMinimum(app, mainWindow);
@@ -474,8 +474,8 @@ void App::init(AppDesc ci)
         // App::dispatchUIInputEvent applies to pointer events, so
         // `world.screenToWorld(input:getMousePosition())` and what was drawn agree.
         .windowToViewPixels = [&app](glm::vec2 windowPoint) -> glm::vec2 {
-            if (app._renderState &&
-                app._renderState->hostSettings.resolutionPolicy == EHostResolutionPolicy::ExplicitStretch) {
+            if (app._renderSubsystem &&
+                app.renderState().hostSettings.resolutionPolicy == EHostResolutionPolicy::ExplicitStretch) {
                 int winW = 0;
                 int winH = 0;
                 if (NativeWindowManager* nwm = app.getNativeWindowManager()) {
@@ -483,17 +483,17 @@ void App::init(AppDesc ci)
                         window->getWindowSize(winW, winH);
                     }
                 }
-                const Extent2D resolution = app._renderState->hostSettings.renderResolution;
+                const Extent2D resolution = app.renderState().hostSettings.renderResolution;
                 if (winW > 0 && winH > 0 && resolution.width > 0 && resolution.height > 0) {
                     return {windowPoint.x * static_cast<float>(resolution.width) / static_cast<float>(winW),
                             windowPoint.y * static_cast<float>(resolution.height) / static_cast<float>(winH)};
                 }
                 return windowPoint;
             }
-            if (app._renderState) {
+            if (app._renderSubsystem) {
                 const auto mapped = mapWindowPointToViewPixels(windowPoint,
-                                                               app._renderState->hostSettings.logicalViewport,
-                                                               app._renderState->hostSettings.pixelDensity);
+                                                               app.renderState().hostSettings.logicalViewport,
+                                                               app.renderState().hostSettings.pixelDensity);
                 if (mapped) {
                     return *mapped;
                 }
@@ -503,8 +503,8 @@ void App::init(AppDesc ci)
         // The inverse: view device pixels → window logical points. UI
         // anchoring (Menu.openAtPixel) consumes window points.
         .viewPixelsToWindow = [&app](glm::vec2 viewPixel) -> glm::vec2 {
-            if (app._renderState &&
-                app._renderState->hostSettings.resolutionPolicy == EHostResolutionPolicy::ExplicitStretch) {
+            if (app._renderSubsystem &&
+                app.renderState().hostSettings.resolutionPolicy == EHostResolutionPolicy::ExplicitStretch) {
                 int winW = 0;
                 int winH = 0;
                 if (NativeWindowManager* nwm = app.getNativeWindowManager()) {
@@ -512,17 +512,17 @@ void App::init(AppDesc ci)
                         window->getWindowSize(winW, winH);
                     }
                 }
-                const Extent2D resolution = app._renderState->hostSettings.renderResolution;
+                const Extent2D resolution = app.renderState().hostSettings.renderResolution;
                 if (winW > 0 && winH > 0 && resolution.width > 0 && resolution.height > 0) {
                     return {viewPixel.x * static_cast<float>(winW) / static_cast<float>(resolution.width),
                             viewPixel.y * static_cast<float>(winH) / static_cast<float>(resolution.height)};
                 }
                 return viewPixel;
             }
-            if (app._renderState) {
-                const float density = app._renderState->hostSettings.pixelDensity;
+            if (app._renderSubsystem) {
+                const float density = app.renderState().hostSettings.pixelDensity;
                 if (density > 0.0f) {
-                    const glm::vec2 pos = app._renderState->hostSettings.logicalViewport.pos;
+                    const glm::vec2 pos = app.renderState().hostSettings.logicalViewport.pos;
                     return pos + viewPixel / density;
                 }
             }
@@ -766,11 +766,9 @@ void App::quit()
     // device is still alive so refs outliving teardown see no dangling device.
     AssetManager::get()->clearDerivedAssetSlots();
 
-    if (app._renderState->device) {
-        // The render context holds the device it records through; it goes first.
-        app._renderState->runtimeRender.reset();
-        app._renderState->device->shutdown(/*bRenderAlreadyIdle=*/true);
-        app._renderState->device.reset();
+    if (app._renderSubsystem->device()) {
+        // The owner destroys the coordinator before the device it records through.
+        app._renderSubsystem->shutdown(/*bRenderAlreadyIdle=*/true);
     }
     if (app._nativeWindowManager) {
         app._nativeWindowManager->shutdown();
@@ -892,9 +890,9 @@ void App::handleSceneDestroy(Scene* scene)
 
     app.notifyModulesSceneDestroyed(scene);
 
-    if (app._renderState->device) {
-        app._renderState->device->resetSkyboxPool();
-        app._renderState->device->resetEnvironmentLightingPool();
+    if (RenderRuntime* device = app._renderSubsystem->device()) {
+        device->resetSkyboxPool();
+        device->resetEnvironmentLightingPool();
     }
 }
 

@@ -387,7 +387,7 @@ void RuntimeRenderContext::adoptDisplayedView(App&                 app,
                                               const SceneViewTask* hostSurfaceView,
                                               uint32_t             flightSlot)
 {
-    app._renderState->displayedView = DisplayedView{
+    app.renderState().displayedView = DisplayedView{
         .viewId      = hostSurfaceView ? hostSurfaceView->desc.viewId : 0,
         .flightSlot = flightSlot,
         .view        = hostSurfaceView ? hostSurfaceView->desc.view : glm::mat4(1.0f),
@@ -449,7 +449,7 @@ uint32_t RuntimeRenderContext::resolveFlightIndex(App& app) const
 void RuntimeRenderContext::declareViews(App& app, float dt, SceneRenderScheduler& scheduler)
 {
     YA_PROFILE_SCOPE("Render/DeclareViews");
-    const HostRenderSettings& hostSettings = app._renderState->hostSettings;
+    const HostRenderSettings& hostSettings = app.renderState().hostSettings;
 
     // Declare this tick's views. Every owner declares its own (the game
     // viewport, the editor's authoring viewport, the camera preview), so a view
@@ -467,7 +467,7 @@ void RuntimeRenderContext::declareViews(App& app, float dt, SceneRenderScheduler
         .hostTick         = App::_hostTick,
         .deltaTime        = dt,
     };
-    for (ISceneViewProducer* producer : app._renderState->viewProducers) {
+    for (ISceneViewProducer* producer : app.renderState().viewProducers) {
         if (producer) {
             producer->collectSceneViews(collectContext, collector);
         }
@@ -497,7 +497,7 @@ ExtractedSceneRender RuntimeRenderContext::extractScenes(App& app, SceneRenderSc
     // honest question is "did the renderer produce content for this Scene", not
     // "is some viewport's world switch on". One tick of lag by construction --
     // systems run before views are declared.
-    app._renderState->renderedScenesLastTick = renderedScenes(sceneRender.plan());
+    app.renderState().renderedScenesLastTick = renderedScenes(sceneRender.plan());
     return sceneRender;
 }
 
@@ -537,7 +537,7 @@ RuntimeRenderContext::TickFrame RuntimeRenderContext::buildGameRenderFrame(
     const SceneViewTask* hostSurfaceView)
 {
     YA_PROFILE_SCOPE("Render/BuildGameFrame");
-    const HostRenderSettings& hostSettings = app._renderState->hostSettings;
+    const HostRenderSettings& hostSettings = app.renderState().hostSettings;
 
     TickFrame tickFrame;
     // Frame-level only: which cameras draw and where their outputs go is on

@@ -147,8 +147,8 @@ ClearValue& getDepthClearValue()
 }
 
 App::App()
-    : _renderState(std::make_unique<AppRenderState>())
-    , _renderServices(_renderState.get())
+    : _renderSubsystem(std::make_unique<AppRenderSubsystem>())
+    , _renderServices(_renderSubsystem.get())
     , _sceneServices(this)
     , _automationControlService(std::make_unique<AppAutomationControlService>())
     , _gameUIHost(std::make_unique<GameUIHost>())
@@ -159,6 +159,16 @@ App::App()
     inputRouter.setDefaultNode(gameInputNode);
     _gameUIHost->setDocumentStore(_uiDocuments.get());
     bindGameUIPause(*_gameUIHost);
+}
+
+AppRenderState& App::renderState()
+{
+    return _renderSubsystem->state();
+}
+
+const AppRenderState& App::renderState() const
+{
+    return _renderSubsystem->state();
 }
 
 App::~App()
@@ -244,10 +254,10 @@ void App::writeGameplayInput(const Event& event)
 
 void App::addSceneViewProducer(ISceneViewProducer& producer)
 {
-    if (!_renderState) {
+    if (!_renderSubsystem) {
         return;
     }
-    auto& producers = _renderState->viewProducers;
+    auto& producers = renderState().viewProducers;
     if (std::find(producers.begin(), producers.end(), &producer) == producers.end()) {
         // View keys are owner-scoped, and the owner is what makes a key unique:
         // two producers claiming one owner would mint colliding View ids, and
@@ -263,7 +273,7 @@ void App::addSceneViewProducer(ISceneViewProducer& producer)
         producers.push_back(&producer);
         // The producer owns its Views for as long as it is registered, so the
         // target store keeps them across ticks that declare none of them.
-        if (RenderRuntime* device = _renderState->device.get()) {
+        if (RenderRuntime* device = _renderSubsystem->device()) {
             for (const uint32_t local : producer.ownedViewLocalIds()) {
                 device->registerSceneView(producer.viewKey(local));
             }
@@ -273,17 +283,17 @@ void App::addSceneViewProducer(ISceneViewProducer& producer)
 
 void App::removeSceneViewProducer(ISceneViewProducer& producer)
 {
-    if (!_renderState) {
+    if (!_renderSubsystem) {
         return;
     }
     // Unregister first: this is the lifecycle boundary that drops the View's
     // allocation and publication, not the erasure of the collector entry.
-    if (RenderRuntime* device = _renderState->device.get()) {
+    if (RenderRuntime* device = _renderSubsystem->device()) {
         for (const uint32_t local : producer.ownedViewLocalIds()) {
             device->unregisterSceneView(producer.viewKey(local));
         }
     }
-    std::erase(_renderState->viewProducers, &producer);
+    std::erase(renderState().viewProducers, &producer);
 }
 
 void App::configureModules()
@@ -514,8 +524,8 @@ EWidgetRouteResult App::dispatchUIInputEvent(const Event& event)
     // caller's resolution. FollowWindow and Hold map through the logical
     // viewport and the view's pixel density.
     glm::vec2 presentedPoint = _lastMousePos;
-    if (_renderState &&
-        _renderState->hostSettings.resolutionPolicy == EHostResolutionPolicy::ExplicitStretch) {
+    if (_renderSubsystem &&
+        renderState().hostSettings.resolutionPolicy == EHostResolutionPolicy::ExplicitStretch) {
         int winW = 0;
         int winH = 0;
         if (NativeWindowManager* nwm = getNativeWindowManager()) {
@@ -523,16 +533,16 @@ EWidgetRouteResult App::dispatchUIInputEvent(const Event& event)
                 window->getWindowSize(winW, winH);
             }
         }
-        const Extent2D resolution = _renderState->hostSettings.renderResolution;
+        const Extent2D resolution = renderState().hostSettings.renderResolution;
         if (winW > 0 && winH > 0 && resolution.width > 0 && resolution.height > 0) {
             presentedPoint.x = _lastMousePos.x * static_cast<float>(resolution.width) / static_cast<float>(winW);
             presentedPoint.y = _lastMousePos.y * static_cast<float>(resolution.height) / static_cast<float>(winH);
         }
     }
-    else if (_renderState) {
+    else if (_renderSubsystem) {
         const auto mapped = mapWindowPointToViewPixels(_lastMousePos,
-                                                       _renderState->hostSettings.logicalViewport,
-                                                       _renderState->hostSettings.pixelDensity);
+                                                       renderState().hostSettings.logicalViewport,
+                                                       renderState().hostSettings.pixelDensity);
         if (!mapped) {
             return EWidgetRouteResult::NotHandled;
         }

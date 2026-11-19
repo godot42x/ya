@@ -31,17 +31,24 @@ struct WorldDrawPipelines;
 struct RGTopologyDescription;
 struct Scene;
 struct AppRenderState;
+class AppRenderSubsystem;
 
+/// The app's render answers in one facade: a **non-owning** view of what the
+/// render subsystem owns (see `AppRenderSubsystem` for the boundary). It holds
+/// no render object, creates none, destroys none and arranges no frame -- it
+/// answers questions and forwards settings through the state it borrows, which
+/// is why everything that means `the app's rendering` can be asked here instead
+/// of at the renderer's internals.
 class YA_GAME_RUNTIME_API AppRenderServices
 {
   public:
     AppRenderServices() = default;
-    explicit AppRenderServices(AppRenderState* state)
-        : _state(state)
+    explicit AppRenderServices(AppRenderSubsystem* subsystem)
+        : _subsystem(subsystem)
     {
     }
 
-    void bind(AppRenderState* state) { _state = state; }
+    void bind(AppRenderSubsystem* subsystem) { _subsystem = subsystem; }
 
     [[nodiscard]] IRender*                     getRender() const;
     template <typename T>
@@ -190,7 +197,12 @@ class YA_GAME_RUNTIME_API AppRenderServices
     void               requestRenderDocCaptureAfterFrames(uint32_t frameCount);
 
   private:
-    AppRenderState* _state = nullptr;
+    /// The host's render state, borrowed from the subsystem that owns it. Every
+    /// answer below goes through the owner (or through `state()`), so the facade
+    /// never holds a render object of its own.
+    [[nodiscard]] AppRenderState& state() const;
+
+    AppRenderSubsystem* _subsystem = nullptr;
 };
 
 } // namespace ya
