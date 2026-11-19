@@ -2,7 +2,7 @@
 
 - 日期：2026-11-19
 - 窗口：有序台账里最早的 20 个未处理提交（first-parent 顺序）
-- 结论：3 个已在 main；24/26/54 已处理；其余按既有语义依次 apply。窗口内不设「跳过」或「deferred」。
+- 结论：3 个已在 main；24/26/45/46/48/54 已处理，52 已在 main；其余按既有语义依次 apply。窗口内不设「跳过」或「deferred」。
 
 ## 逐提交判定
 
@@ -13,10 +13,10 @@
 | 24 | [gameruntime] world picking + synthetic pointer | 已处理 | 按既有语义 apply；补 presentationToLogical、world.screenToWorld/worldToScreen、合成指针 |
 | 26 | [gameui] menu, nine-patch fills, geometry | 已处理 | 补 Menu 脚本面；UIMenu 增加公开 setItems；移除旧实现手写反射注册 |
 | 32 | [render/text] world labels texel-snap opt-out + outline | 已在 main | RenderFrameExtractor 的 bSnapToTexelGrid 文本 opt-out 与 outlineWidth/outlineColor 均在 |
-| 45 | [editor/locale] P2 live chrome refresh | 待做 | 缺 dock 面板标题的 Reactive 绑定（addPanel 无 titleBinding 重载） |
-| 46 | [editor/locale] P3 settings language switcher | 待做 | editor.settings.language 键在，设置面板未接 |
-| 48 | [editor/locale] chrome text binds reactively | 待做 | 与 45 同一能力面，按当前 dock API 补 |
-| 52 | [editor/locale] P4 chrome locale lint | 待做 | main 无 lint 脚本；需按 ya lint check 表重写 |
+| 45 | [editor/locale] P2 live chrome refresh | 已处理 | DockContext 增加标题绑定、MenuBar bindItemLabel；响应式重测重绘 |
+| 46 | [editor/locale] P3 settings language switcher | 已处理 | 设置面板语言切换 + 持久化，已打开对话框就地重排 |
+| 48 | [editor/locale] chrome text binds reactively | 已处理 | 菜单栏/页签标签改响应式绑定，去掉逐帧 relocalize |
+| 52 | [editor/locale] P4 chrome locale lint | 已在 main | 主仓已有 editor-locale check 并 PASS，能力等同 |
 | 53 | [render/deferred] inline Orchestrator into Pipeline | 纳入 | 按既有实现语义吸收；main 仍在改名前的结构，需按顺序移植 |
 | 54 | [gui/test] keep colon VFS paths out of tree | 已修复 | 本批 commit：测试临时根挂系统临时目录、析构重建 VFS、忽略冒号路径 |
 | 55 | [render/refactor] DeferredResourceContext | 纳入 | main 无该类型；以既有实现的资源分层为目标按顺序补 |

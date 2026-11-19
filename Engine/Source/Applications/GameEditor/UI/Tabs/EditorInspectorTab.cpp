@@ -32,6 +32,7 @@
 #include "GameEditor/Inspector/PropertyGraph.h"
 #include "GameEditor/EditorUIDesignerSession.h"
 #include "GameEditor/UI/Shell/EditorListRows.h"
+#include "GameEditor/Localization/EditorLocalization.h"
 #include "GUI/Tooling/EditorTheme.h"
 #include "Hierarchy/Node.h"
 #include "Scene/Core/Scene.h"
@@ -220,7 +221,7 @@ void EditorInspectorTab::construct()
     };
 
     auto empty = ui::text("InspectorEmpty")
-                     .setText("Select an entity in the Hierarchy")
+                     .localize("editor.inspector.empty", "Select an entity in the Hierarchy")
                      .setStyleKey("text.muted")
                      .setWrap(true);
     _emptyText = empty.share();
