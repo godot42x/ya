@@ -92,11 +92,14 @@ struct YA_RENDER_3D_API SSRStage : public IRenderStage, public IScreenSpaceEffec
     /// and the caller keeps its stream.
     bool appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& outColor);
 
+    /// `surface` carries per-pixel roughness in its alpha; a pipeline with no
+    /// G-buffer passes a stand-in texture and FrameData says there is none.
     void writeInputDescriptors(DescriptorSetHandle                          inputDS,
                                const RGRenderContext::RGPassBindingContext& binding,
                                RGTextureHandle                              sceneColor,
                                RGTextureHandle                              normal,
-                               RGTextureHandle                              depth) const;
+                               RGTextureHandle                              depth,
+                               RGTextureHandle                              surface) const;
 
     // ── IScreenSpaceEffect ────────────────────────────────────────────
     [[nodiscard]] EScreenSpacePoint point() const override { return EScreenSpacePoint::AfterLighting; }

@@ -49,6 +49,12 @@ struct ScreenSpaceEffectContext
     /// invalid and the effect reconstructs normals from depth.
     RGTextureHandle depth{};
     RGTextureHandle normals{};
+    /// The G-buffer surface-parameter attachment, when the pipeline has one.
+    /// Locally RT0 is (position.xyz, roughness), so an effect that wants a
+    /// per-pixel material response reads roughness from its alpha; invalid means
+    /// "no G-buffer here" (Forward) and the effect falls back to a neutral
+    /// material of its own.
+    RGTextureHandle surface{};
 };
 
 struct IScreenSpaceEffect

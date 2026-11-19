@@ -1725,6 +1725,7 @@ RGTextureHandle DeferredRenderPipeline::applyAfterLightingScreenSpaceEffects(
         .color       = graphResources.textures.viewColor,
         .depth       = graphResources.textures.gBufferDepth,
         .normals     = graphResources.textures.gBufferColors[1],
+        .surface     = graphResources.textures.gBufferColors[0],
     };
     return _screenSpaceEffects.applyAfterLighting(ctx, graphResources.textures.viewColor);
 }

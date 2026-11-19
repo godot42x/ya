@@ -54,6 +54,7 @@ void SSRStage::init(IRender* render)
                 {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 {.binding = 2, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
+                {.binding = 3, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
             },
         });
 
@@ -152,21 +153,24 @@ void SSRStage::writeInputDescriptors(DescriptorSetHandle                        
                                      const RGRenderContext::RGPassBindingContext& binding,
                                      RGTextureHandle                              sceneColor,
                                      RGTextureHandle                              normal,
-                                     RGTextureHandle                              depth) const
+                                     RGTextureHandle                              depth,
+                                     RGTextureHandle                              surface) const
 {
     if (!_render || !inputDS) {
         return;
     }
-    auto sampler          = TextureLibrary::get().getDefaultSampler();
-    const auto sceneInfo  = binding.resolveTextureDescriptor(sceneColor, sampler.get());
-    const auto normalInfo = binding.resolveTextureDescriptor(normal, sampler.get());
-    const auto depthInfo  = binding.resolveTextureDescriptor(depth, sampler.get());
-    YA_CORE_ASSERT(sceneInfo && normalInfo && depthInfo,
+    auto sampler           = TextureLibrary::get().getDefaultSampler();
+    const auto sceneInfo   = binding.resolveTextureDescriptor(sceneColor, sampler.get());
+    const auto normalInfo  = binding.resolveTextureDescriptor(normal, sampler.get());
+    const auto depthInfo   = binding.resolveTextureDescriptor(depth, sampler.get());
+    const auto surfaceInfo = binding.resolveTextureDescriptor(surface, sampler.get());
+    YA_CORE_ASSERT(sceneInfo && normalInfo && depthInfo && surfaceInfo,
                    "SSR pass failed to resolve input textures");
     _render->getDescriptorHelper()->updateDescriptorSets({
         IDescriptorSetHelper::genImageWrite(inputDS, 0, 0, EPipelineDescriptorType::CombinedImageSampler, {*sceneInfo}),
         IDescriptorSetHelper::genImageWrite(inputDS, 1, 0, EPipelineDescriptorType::CombinedImageSampler, {*normalInfo}),
         IDescriptorSetHelper::genImageWrite(inputDS, 2, 0, EPipelineDescriptorType::CombinedImageSampler, {*depthInfo}),
+        IDescriptorSetHelper::genImageWrite(inputDS, 3, 0, EPipelineDescriptorType::CombinedImageSampler, {*surfaceInfo}),
     });
 }
 
@@ -182,7 +186,10 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
         return false;
     }
 
-    const FrameData frameData = buildFrameData(ctx.stageCtx);
+    FrameData frameData = buildFrameData(ctx.stageCtx);
+    // Roughness rides the surface attachment's alpha. A pipeline without a
+    // G-buffer (Forward) still runs the effect, with a neutral material.
+    frameData.hasSurface = ctx.surface.isValid() ? 1u : 0u;
     auto frameSlice = ctx.submission->allocateUpload(sizeof(FrameData), alignof(FrameData));
     if (!frameSlice.has_value() || !frameSlice->write(&frameData, sizeof(FrameData))) {
         return false;
@@ -200,7 +207,7 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
     _render->getDescriptorHelper()->updateDescriptorSets({
         IDescriptorSetHelper::genBufferWrite(frameSet, 0, 0, EPipelineDescriptorType::UniformBuffer, {frameSlice->descriptor()}),
     });
-    const auto inputSet = ctx.submission->allocateDescriptorSet(_inputDSL, 3, EPipelineDescriptorType::CombinedImageSampler);
+    const auto inputSet = ctx.submission->allocateDescriptorSet(_inputDSL, 4, EPipelineDescriptorType::CombinedImageSampler);
     if (!inputSet) {
         return false;
     }
@@ -208,6 +215,9 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
     const RGTextureHandle sceneColor = ctx.color;
     const RGTextureHandle normal     = ctx.normals;
     const RGTextureHandle depth      = ctx.depth;
+    // A stand-in keeps the binding valid when there is no surface attachment;
+    // FrameData tells the shader not to read it for material response.
+    const RGTextureHandle surface    = ctx.surface.isValid() ? ctx.surface : ctx.color;
     const auto            viewExtent = ctx.viewExtent;
 
     // The reflection result is this effect's own transient, not a View
@@ -225,11 +235,12 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
 
     const auto pass = ctx.graph.addPass(
         makeViewGraphName("SSR Pass", ctx.viewId),
-        [frameBuffer, frameSlice, sceneColor, normal, depth, reflection, viewExtent](RGPassBuilder& passBuilder) {
+        [frameBuffer, frameSlice, sceneColor, normal, depth, surface, reflection, viewExtent](RGPassBuilder& passBuilder) {
             passBuilder.uniformRead(frameBuffer, RGBufferRange{.offset = frameSlice->offset, .size = frameSlice->size});
             passBuilder.read(sceneColor);
             passBuilder.read(normal);
             passBuilder.read(depth);
+            passBuilder.read(surface);
             passBuilder.declareRaster({
                 .renderArea = Rect2D{.pos = {0.0f, 0.0f}, .extent = glm::vec2(viewExtent.width, viewExtent.height)},
                 .layerCount = 1,
@@ -242,8 +253,8 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
                 }},
             });
         },
-        [this, frameSet, inputSet, sceneColor, normal, depth](RGRenderContext& rgCtx) {
-            writeInputDescriptors(inputSet, rgCtx.getBindingContext(), sceneColor, normal, depth);
+        [this, frameSet, inputSet, sceneColor, normal, depth, surface](RGRenderContext& rgCtx) {
+            writeInputDescriptors(inputSet, rgCtx.getBindingContext(), sceneColor, normal, depth, surface);
 
             const auto rasterParams = rgCtx.getRasterPassExecutionParams();
             const auto renderExtent = rasterParams.getRenderExtent();

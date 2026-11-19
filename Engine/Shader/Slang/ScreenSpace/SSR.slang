@@ -9,10 +9,10 @@
 // AfterLighting point, not to be production quality. A production SSR would
 // replace the loop below and keep the same binding contract.
 //
-// The pass writes back into the View colour stream it samples. That in-place
-// read-modify-write is what makes the effect one pass over the existing
-// attachments: the reflection needs the lit colour, so no arrangement of
-// "read it, write it somewhere else" avoids that.
+// The pass samples the lit View colour and writes its own transient reflection
+// image, which it hands back as the new colour stream. Sampling the very image
+// a pass renders to has no legal single-pass layout, so the replacement image is
+// what keeps the read and the write in different versions of the stream.
 
 struct VertexOutput
 {
@@ -29,6 +29,7 @@ struct FrameData
     uint     stepCount;
     uint     reverseY;
     float    fadeEdge;
+    uint     hasSurface;
     float4x4 projectMat;
     float4x4 invProjectMat;
     float4x4 viewMat;
@@ -39,6 +40,7 @@ struct FrameData
 [[vk::binding(0,1)]] Sampler2D uTexSceneColor; // the lit View colour
 [[vk::binding(1,1)]] Sampler2D uTexNormal;     // RT1: (worldNormal.xyz, ao)
 [[vk::binding(2,1)]] Sampler2D uTexDepth;      // GBuffer depth
+[[vk::binding(3,1)]] Sampler2D uTexSurface;    // RT0: (position.xyz, roughness)
 
 float2 getClipUV(float2 uv)
 {
@@ -150,7 +152,32 @@ void fragMain(in VertexOutput IN, out vec4 fragColor : SV_Target)
         // the ray's z is smaller (SSAO's occlusion test reads the same relation).
         const float delta = scenePos.z - samplePos.z;
         if (prevDelta < 0.0 && delta >= 0.0 && delta <= max(uFrame.thickness, stepLen)) {
-            hitUV   = uv;
+            // Refine the crossing by bisection. A fixed-step march snaps every
+            // hit to a step boundary, which is what the banding in the
+            // reflection comes from.
+            float3 lo = viewPos + reflectDir * (stepLen * float(i - 1u));
+            float3 hi = samplePos;
+            hitUV     = uv;
+            for (uint refine = 0u; refine < 6u; ++refine) {
+                const float3 mid   = 0.5 * (lo + hi);
+                const float2 midUV = viewPosToUV(mid);
+                if (midUV.x < 0.0 || midUV.x > 1.0 || midUV.y < 0.0 || midUV.y > 1.0) {
+                    break;
+                }
+                const float midDepth = uTexDepth.Sample(midUV).r;
+                if (midDepth >= 0.999999) {
+                    lo = mid;
+                    continue;
+                }
+                const vec3 midPos = reconstructViewPos(midUV, midDepth);
+                if (midPos.z - mid.z >= 0.0) {
+                    hi  = mid;
+                    hitUV = midUV;
+                }
+                else {
+                    lo = mid;
+                }
+            }
             hitFade = 1.0 - float(i) / float(uFrame.stepCount);
             break;
         }
@@ -171,7 +198,13 @@ void fragMain(in VertexOutput IN, out vec4 fragColor : SV_Target)
         float  fresnel  = pow(1.0 - saturate(dot(viewNormal, viewDirW)), 5.0);
         fresnel         = lerp(0.05, 1.0, fresnel);
 
-        float weight = saturate(uFrame.intensity * fresnel * hitFade * edgeFade);
+        // Roughness rides RT0.a. A rough surface scatters what it reflects, so
+        // attenuate the mirror instead of painting one on it; with no surface
+        // attachment the effect assumes a mid-rough material.
+        const float roughness = uFrame.hasSurface != 0u ? saturate(uTexSurface.Sample(IN.uv).a) : 0.5;
+        const float gloss     = pow(1.0 - roughness, 2.0);
+
+        float weight = saturate(uFrame.intensity * fresnel * gloss * hitFade * edgeFade);
         result       = lerp(sceneColor, reflection, weight);
     }
 
