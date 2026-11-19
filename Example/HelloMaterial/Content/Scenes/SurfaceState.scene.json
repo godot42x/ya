@@ -1,0 +1,373 @@
+{
+ "entities": [
+  {
+   "components": {
+    "CameraComponent": {
+     "_aspectRatio": 1.5,
+     "_distance": 6.0,
+     "_farClip": 1000.0,
+     "_fixedAspectRatio": false,
+     "_focusPoint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_fov": 45.0,
+     "_nearClip": 0.1,
+     "bPrimary": true
+    },
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      0.0,
+      8.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "id": 1000,
+   "name": "Camera"
+  },
+  {
+   "components": {
+    "EnvironmentLightingComponent": {
+     "bEnableIrradiance": true,
+     "bEnablePrefilter": true,
+     "cubemapSource": {
+      "files": [
+       "",
+       "",
+       "",
+       "",
+       "",
+       ""
+      ],
+      "flipVertical": false
+     },
+     "cylindricalSource": {
+      "filepath": "",
+      "flipVertical": false
+     },
+     "irradianceFaceSize": 32,
+     "sourceType": "SceneSkybox"
+    },
+    "TransformComponent": {
+     "_position": [
+      4.032334,
+      10.134279,
+      0.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "id": 1001,
+   "name": "Environment Lighting"
+  },
+  {
+   "components": {
+    "SkyboxComponent": {
+     "cubemapSource": {
+      "files": [
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/right.jpg",
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/left.jpg",
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/top.jpg",
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/bottom.jpg",
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/front.jpg",
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/back.jpg"
+      ],
+      "flipVertical": false
+     },
+     "cylindricalSource": {
+      "filepath": "Engine://ThirdParty/LearnOpenGL/resources/textures/hdr/newport_loft.hdr",
+      "flipVertical": true
+     },
+     "sourceType": "CubeFaces"
+    },
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "id": 1002,
+   "name": "Skybox"
+  },
+  {
+   "components": {
+    "BillboardComponent": {
+     "bVisible": true,
+     "image": {
+      "bEnable": true,
+      "samplerConfig": {
+       "addressMode": "Repeat",
+       "filterMode": "Linear"
+      },
+      "textureRef": {
+       "hint": "Engine://Content/TestTextures/icons8-light-64.png",
+       "uuid": "2f763b69-156b-4594-8b92-f0951784a0d9"
+      },
+      "uvOffset": [
+       0.0,
+       0.0
+      ],
+      "uvRotation": 0.0,
+      "uvScale": [
+       1.0,
+       1.0
+      ]
+     },
+     "minWorldScale": 1.0,
+     "screenSizePixels": 42.0,
+     "tint": [
+      0.113924,
+      0.113924,
+      0.113924,
+      1.0
+     ],
+     "worldDirection": [
+      -0.5,
+      -0.707107,
+      -0.5
+     ]
+    },
+    "DirectionalLightComponent": {
+     "_color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "_direction": [
+      -0.4,
+      -0.8,
+      -0.4
+     ],
+     "_farPlane": 100.0,
+     "_lightDistance": 20.0,
+     "_nearPlane": 0.1,
+     "_orthoHalfHeight": 20.0,
+     "_orthoHalfWidth": 20.0,
+     "bEnable": true,
+     "intensity": 2.0
+    },
+    "RenderComponent": {
+     "RenderingLayer": "Opaque"
+    },
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      10.0,
+      0.0
+     ],
+     "_rotation": [
+      -45.0,
+      45.0,
+      0.0
+     ],
+     "_scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "id": 1003,
+   "name": "Directional Light"
+  },
+  {
+   "name": "Opaque",
+   "components": {
+    "MeshRendererComponent": {
+     "materials": [
+      {
+       "inPlace": {
+        "family": "unlit",
+        "baseColor0": [
+         0.9,
+         0.1,
+         0.1
+        ]
+       }
+      }
+     ],
+     "mesh": {
+      "hint": "Builtin://Mesh/Quad",
+      "uuid": "4d1b67f6-ed3c-4fc9-8aea-4d180771bf87"
+     }
+    },
+    "RenderComponent": {
+     "RenderingLayer": "Opaque"
+    },
+    "TransformComponent": {
+     "_position": [
+      -3.0,
+      0.0,
+      0.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      0.8,
+      0.8,
+      0.8
+     ]
+    }
+   },
+   "id": 1004
+  },
+  {
+   "name": "Blend",
+   "components": {
+    "MeshRendererComponent": {
+     "materials": [
+      {
+       "inPlace": {
+        "family": "unlit",
+        "baseColor0": [
+         0.1,
+         0.9,
+         0.1
+        ]
+       }
+      }
+     ],
+     "mesh": {
+      "hint": "Builtin://Mesh/Quad",
+      "uuid": "4d1b67f6-ed3c-4fc9-8aea-4d180771bf87"
+     }
+    },
+    "RenderComponent": {
+     "RenderingLayer": "Opaque"
+    },
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      0.8,
+      0.8,
+      0.8
+     ]
+    }
+   },
+   "id": 1005
+  },
+  {
+   "name": "Mask",
+   "components": {
+    "MeshRendererComponent": {
+     "materials": [
+      {
+       "inPlace": {
+        "family": "unlit",
+        "baseColor0": [
+         0.1,
+         0.2,
+         0.9
+        ]
+       }
+      }
+     ],
+     "mesh": {
+      "hint": "Builtin://Mesh/Quad",
+      "uuid": "4d1b67f6-ed3c-4fc9-8aea-4d180771bf87"
+     }
+    },
+    "RenderComponent": {
+     "RenderingLayer": "Opaque"
+    },
+    "TransformComponent": {
+     "_position": [
+      3.0,
+      0.0,
+      0.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      0.8,
+      0.8,
+      0.8
+     ]
+    }
+   },
+   "id": 1006
+  }
+ ],
+ "name": "SurfaceState",
+ "nodeTree": {
+  "children": [
+   {
+    "entityRef": 1000,
+    "name": "Camera"
+   },
+   {
+    "entityRef": 1001,
+    "name": "Environment Lighting"
+   },
+   {
+    "entityRef": 1002,
+    "name": "Skybox"
+   },
+   {
+    "entityRef": 1003,
+    "name": "Directional Light"
+   },
+   {
+    "entityRef": 1004,
+    "name": "Opaque"
+   },
+   {
+    "entityRef": 1005,
+    "name": "Blend"
+   },
+   {
+    "entityRef": 1006,
+    "name": "Mask"
+   }
+  ]
+ },
+ "version": 1.0
+}

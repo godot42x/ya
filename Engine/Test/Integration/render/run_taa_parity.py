@@ -189,7 +189,7 @@ def automation_config(out, name, *, taa=None, aa_mode=None, width, height, frame
 
 def capture(root, out, label, args, *, taa=None, width, height, scene,
             warmup=None, settle=None, frame=0, resolution_switch=None, log_level="info",
-            aa_mode=None, extra=None):
+            aa_mode=None, extra=None, allow_vuid_containing=(), allow_flat=False):
     output = out / f"{label}.png"
     if output.exists():
         raise RuntimeError(f"refusing to overwrite a capture: {output}")
@@ -240,11 +240,15 @@ def capture(root, out, label, args, *, taa=None, width, height, scene,
     # rather than the effect.
     # "[TAA]" on its own is the effect reporting an *intended* invalidation; only
     # its refusal paths count as failures.
+    # allow_vuid_containing is for a probe that runs against a pipeline carrying a
+    # known, unrelated validation message (the Forward layout's sampler-count VUID):
+    # it must name the exact VUID, and every other VUID still fails the capture.
     failures = [line for line in body.splitlines()
                 if any(marker in line for marker in
                        ("VUID-", "Validation Error", "Failed to load module",
                         "vkQueueSubmit", "mip generation failed", "resolve pass could not",
-                        "[TAA] no resource factory", "[TAA] failed", "[TAA] cannot"))]
+                        "[TAA] no resource factory", "[TAA] failed", "[TAA] cannot"))
+                and not any(allowed in line for allowed in allow_vuid_containing)]
     background = [line for line in body.splitlines()
                   if any(marker in line for marker in ("[Error]", "[ERROR]"))]
     if code != 0 or not output.is_file() or failures:
@@ -255,7 +259,9 @@ def capture(root, out, label, args, *, taa=None, width, height, scene,
     invalidation = re.findall(r"\[TAA\] view \d+ history dropped: (.+)", body)
     with Image.open(output) as image:
         pixels = np.asarray(image.convert("RGBA")).copy()
-    if pixels[:, :, :3].std() < 1:
+    # A flat frame is usually a broken capture, but "nothing was drawn" is itself
+    # the assertion in a culling probe (single-sided inside-cube = clear colour).
+    if not allow_flat and pixels[:, :, :3].std() < 1:
         raise RuntimeError(f"{label}: blank capture")
     return pixels, {
         "command": command,

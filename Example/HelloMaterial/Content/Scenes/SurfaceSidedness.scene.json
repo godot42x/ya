@@ -1,0 +1,192 @@
+{
+ "entities": [
+  {
+   "components": {
+    "CameraComponent": {
+     "_aspectRatio": 1.5,
+     "_distance": 6.0,
+     "_farClip": 1000.0,
+     "_fixedAspectRatio": false,
+     "_focusPoint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_fov": 45.0,
+     "_nearClip": 0.1,
+     "bPrimary": true
+    },
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "id": 2000,
+   "name": "Camera"
+  },
+  {
+   "components": {
+    "EnvironmentLightingComponent": {
+     "bEnableIrradiance": true,
+     "bEnablePrefilter": true,
+     "cubemapSource": {
+      "files": [
+       "",
+       "",
+       "",
+       "",
+       "",
+       ""
+      ],
+      "flipVertical": false
+     },
+     "cylindricalSource": {
+      "filepath": "",
+      "flipVertical": false
+     },
+     "irradianceFaceSize": 32,
+     "sourceType": "SceneSkybox"
+    },
+    "TransformComponent": {
+     "_position": [
+      4.032334,
+      10.134279,
+      0.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "id": 2001,
+   "name": "Environment Lighting"
+  },
+  {
+   "components": {
+    "SkyboxComponent": {
+     "cubemapSource": {
+      "files": [
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/right.jpg",
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/left.jpg",
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/top.jpg",
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/bottom.jpg",
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/front.jpg",
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/back.jpg"
+      ],
+      "flipVertical": false
+     },
+     "cylindricalSource": {
+      "filepath": "Engine://ThirdParty/LearnOpenGL/resources/textures/hdr/newport_loft.hdr",
+      "flipVertical": true
+     },
+     "sourceType": "CubeFaces"
+    },
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "id": 2002,
+   "name": "Skybox"
+  },
+  {
+   "name": "Inside",
+   "components": {
+    "MeshRendererComponent": {
+     "materials": [
+      {
+       "inPlace": {
+        "family": "unlit",
+        "baseColor0": [
+         0.9,
+         0.1,
+         0.1
+        ]
+       }
+      }
+     ],
+     "mesh": {
+      "hint": "Builtin://Mesh/Cube",
+      "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1"
+     }
+    },
+    "RenderComponent": {
+     "RenderingLayer": "Opaque"
+    },
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      10.0,
+      10.0,
+      10.0
+     ]
+    }
+   },
+   "id": 2003
+  }
+ ],
+ "name": "SurfaceSidedness",
+ "nodeTree": {
+  "children": [
+   {
+    "entityRef": 2000,
+    "name": "Camera"
+   },
+   {
+    "entityRef": 2001,
+    "name": "Environment Lighting"
+   },
+   {
+    "entityRef": 2002,
+    "name": "Skybox"
+   },
+   {
+    "entityRef": 2003,
+    "name": "Inside"
+   }
+  ]
+ },
+ "version": 1.0
+}
