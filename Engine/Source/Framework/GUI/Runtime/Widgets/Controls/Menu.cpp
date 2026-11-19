@@ -223,6 +223,11 @@ std::shared_ptr<UIMenu> UIMenu::create(const std::vector<FItem>& items)
     return menu;
 }
 
+void UIMenu::setItems(std::vector<FItem> items)
+{
+    rebuildContent(items);
+}
+
 void UIMenu::rebuildContent(const std::vector<FItem>& items)
 {
     _items.clear();

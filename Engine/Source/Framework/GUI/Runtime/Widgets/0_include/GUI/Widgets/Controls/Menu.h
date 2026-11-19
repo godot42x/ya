@@ -122,6 +122,9 @@ struct YA_GUI_API UIMenu : public UIPopupOverlay
 
     bool handleInputEvent(const Event& event, const WidgetEventContext& ctx) override;
 
+    /// Replace the menu rows (what the script surface calls between opens).
+    void setItems(std::vector<FItem> items);
+
   private:
     [[nodiscard]] FCanvasSlotArgs resolveContentSlotArgs(const UIElement& child) const override;
     void rebuildContent(const std::vector<FItem>& items);
