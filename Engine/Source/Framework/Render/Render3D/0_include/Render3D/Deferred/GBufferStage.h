@@ -125,9 +125,9 @@ struct GBufferStage : public IRenderStage
     void initPhong();
     void initUnlit();
     void initFallbackMaterial();
-    void preparePBR(const ViewRenderData& frameData);
-    void preparePhong(const ViewRenderData& frameData);
-    void prepareUnlit(const ViewRenderData& frameData);
+    void preparePBR(const ViewMeshClassDrawBuckets& buckets);
+    void preparePhong(const ViewMeshClassDrawBuckets& buckets);
+    void prepareUnlit(const ViewMeshClassDrawBuckets& buckets);
 
     void drawPBR(const RenderStageContext& ctx, const FrameInputs& inputs);
     void drawPhong(const RenderStageContext& ctx, const FrameInputs& inputs);

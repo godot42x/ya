@@ -21,6 +21,8 @@ struct RenderStageContext
     /// positions reads this and never touches frameData -- that is what makes
     /// "a stage sees only what it uses" true instead of aspirational.
     ViewCameraData         camera{};
+    /// The geometry half, for the stages that draw the View's buckets.
+    ViewGeometryData       geometry{};
     /// Transitional: the full View packet, for the stages that still draw from
     /// the buckets or the light list. A camera-only stage must not reach through
     /// it, and nothing new should be added here.

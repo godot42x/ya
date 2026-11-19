@@ -282,6 +282,18 @@ struct ViewCameraData
     Extent2D  viewExtent     = {};
 };
 
+/// The geometry half of the View: what to draw, in camera order.
+///
+/// A pointer, not a copy: the buckets own their ordering indices and must not be
+/// duplicated per stage. The pointer borrows the View, which outlives recording --
+/// the same contract frameData carried before this was split out.
+struct ViewGeometryData
+{
+    const ViewMeshClassDrawBuckets* drawBuckets = nullptr;
+
+    [[nodiscard]] bool valid() const { return drawBuckets != nullptr; }
+};
+
 /// All data a render pipeline needs for ONE camera view in one frame.
 /// One `ViewRenderData` per View per tick: the per-View draw ordering and
 /// shading buckets, the camera data, and a shared reference to the Scene

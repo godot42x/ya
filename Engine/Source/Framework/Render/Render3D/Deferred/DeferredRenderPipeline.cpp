@@ -1112,6 +1112,9 @@ void DeferredRenderPipeline::beginViewRecording(const RenderPipelineFrameContext
         .camera         = frame.view.frameData
                               ? makeViewCameraData(*frame.view.frameData, {.width = vpW, .height = vpH})
                               : ViewCameraData{},
+        .geometry       = frame.view.frameData
+                              ? ViewGeometryData{.drawBuckets = &frame.view.frameData->drawBuckets}
+                              : ViewGeometryData{},
         .frameData      = frame.view.frameData,
         .flightSlot     = frame.frame ? frame.frame->flightSlot : 0,
         .hostTick       = frame.frame ? frame.frame->hostTick : 0,

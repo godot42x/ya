@@ -362,10 +362,10 @@ void GBufferStage::destroy()
 void GBufferStage::prepare(const RenderStageContext& ctx)
 {
     YA_PROFILE_FUNCTION();
-    if (!ctx.frameData) return;
-    preparePBR(*ctx.frameData);
-    preparePhong(*ctx.frameData);
-    prepareUnlit(*ctx.frameData);
+    if (!ctx.geometry.valid()) return;
+    preparePBR(*ctx.geometry.drawBuckets);
+    preparePhong(*ctx.geometry.drawBuckets);
+    prepareUnlit(*ctx.geometry.drawBuckets);
 }
 
 void GBufferStage::beginFrame()
@@ -391,7 +391,7 @@ void GBufferStage::beginFrame()
     }
 }
 
-void GBufferStage::preparePBR(const ViewRenderData& frameData)
+void GBufferStage::preparePBR(const ViewMeshClassDrawBuckets& buckets)
 {
     YA_PROFILE_FUNCTION();
     uint32_t         matCount = static_cast<uint32_t>(MaterialFactory::get()->getMaterialSize<PBRMaterial>());
@@ -431,11 +431,11 @@ void GBufferStage::preparePBR(const ViewRenderData& frameData)
         }
     };
 
-    prepareBucket(frameData.drawBuckets.staticMeshes.pbrDrawItems);
-    prepareBucket(frameData.drawBuckets.skinnedMeshes.pbrDrawItems);
+    prepareBucket(buckets.staticMeshes.pbrDrawItems);
+    prepareBucket(buckets.skinnedMeshes.pbrDrawItems);
 }
 
-void GBufferStage::preparePhong(const ViewRenderData& frameData)
+void GBufferStage::preparePhong(const ViewMeshClassDrawBuckets& buckets)
 {
     YA_PROFILE_FUNCTION();
     uint32_t         matCount = static_cast<uint32_t>(MaterialFactory::get()->getMaterialSize<PhongMaterial>());
@@ -476,11 +476,11 @@ void GBufferStage::preparePhong(const ViewRenderData& frameData)
         }
     };
 
-    prepareBucket(frameData.drawBuckets.staticMeshes.phongDrawItems);
-    prepareBucket(frameData.drawBuckets.skinnedMeshes.phongDrawItems);
+    prepareBucket(buckets.staticMeshes.phongDrawItems);
+    prepareBucket(buckets.skinnedMeshes.phongDrawItems);
 }
 
-void GBufferStage::prepareUnlit(const ViewRenderData& frameData)
+void GBufferStage::prepareUnlit(const ViewMeshClassDrawBuckets& buckets)
 {
     YA_PROFILE_FUNCTION();
     uint32_t         matCount = static_cast<uint32_t>(MaterialFactory::get()->getMaterialSize<UnlitMaterial>());
@@ -521,8 +521,8 @@ void GBufferStage::prepareUnlit(const ViewRenderData& frameData)
         }
     };
 
-    flushBucket(frameData.drawBuckets.staticMeshes.unlitDrawItems);
-    flushBucket(frameData.drawBuckets.skinnedMeshes.unlitDrawItems);
+    flushBucket(buckets.staticMeshes.unlitDrawItems);
+    flushBucket(buckets.skinnedMeshes.unlitDrawItems);
     flushOne(_fallbackMaterial);
 }
 
@@ -533,7 +533,7 @@ void GBufferStage::prepareUnlit(const ViewRenderData& frameData)
 void GBufferStage::execute(const RenderStageContext& ctx, const FrameInputs& inputs)
 {
     YA_PROFILE_FUNCTION();
-    if (!ctx.frameData || !ctx.cmdBuf || !inputs.isValid()) return;
+    if (!ctx.geometry.valid() || !ctx.cmdBuf || !inputs.isValid()) return;
 
     ctx.cmdBuf->debugBeginLabel("GBufferStage");
     drawPBR(ctx, inputs);
@@ -586,8 +586,8 @@ void GBufferStage::drawPBR(const RenderStageContext& ctx, const FrameInputs& inp
         }
     };
 
-    drawBucket(ctx.frameData->drawBuckets.staticMeshes.pbrDrawItems.view(), false);
-    drawBucket(ctx.frameData->drawBuckets.skinnedMeshes.pbrDrawItems.view(), true);
+    drawBucket(ctx.geometry.drawBuckets->staticMeshes.pbrDrawItems.view(), false);
+    drawBucket(ctx.geometry.drawBuckets->skinnedMeshes.pbrDrawItems.view(), true);
 }
 
 void GBufferStage::drawPhong(const RenderStageContext& ctx, const FrameInputs& inputs)
@@ -624,8 +624,8 @@ void GBufferStage::drawPhong(const RenderStageContext& ctx, const FrameInputs& i
         }
     };
 
-    drawBucket(ctx.frameData->drawBuckets.staticMeshes.phongDrawItems, false);
-    drawBucket(ctx.frameData->drawBuckets.skinnedMeshes.phongDrawItems, true);
+    drawBucket(ctx.geometry.drawBuckets->staticMeshes.phongDrawItems, false);
+    drawBucket(ctx.geometry.drawBuckets->skinnedMeshes.phongDrawItems, true);
 }
 
 void GBufferStage::drawUnlit(const RenderStageContext& ctx, const FrameInputs& inputs)
@@ -665,8 +665,8 @@ void GBufferStage::drawUnlit(const RenderStageContext& ctx, const FrameInputs& i
         }
     };
 
-    drawBucket(ctx.frameData->drawBuckets.staticMeshes.unlitDrawItems, false);
-    drawBucket(ctx.frameData->drawBuckets.skinnedMeshes.unlitDrawItems, true);
+    drawBucket(ctx.geometry.drawBuckets->staticMeshes.unlitDrawItems, false);
+    drawBucket(ctx.geometry.drawBuckets->skinnedMeshes.unlitDrawItems, true);
 }
 
 void GBufferStage::drawFallback(const RenderStageContext& ctx, const FrameInputs& inputs)
@@ -708,8 +708,8 @@ void GBufferStage::drawFallback(const RenderStageContext& ctx, const FrameInputs
         }
     };
 
-    drawBucket(ctx.frameData->drawBuckets.staticMeshes.fallbackDrawItems, false);
-    drawBucket(ctx.frameData->drawBuckets.skinnedMeshes.fallbackDrawItems, true);
+    drawBucket(ctx.geometry.drawBuckets->staticMeshes.fallbackDrawItems, false);
+    drawBucket(ctx.geometry.drawBuckets->skinnedMeshes.fallbackDrawItems, true);
 }
 
 // ═══════════════════════════════════════════════════════════════════════
