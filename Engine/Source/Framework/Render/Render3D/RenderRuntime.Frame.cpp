@@ -67,7 +67,7 @@ void RenderRuntime::recordViewFamilies(const RenderPlan& plan)
     // View or per family.
     pipeline->beginSubmission();
 
-    const auto recordOneFamily = [&](const SceneViewFamilyPlan* family, std::vector<SceneViewRecording> views) {
+    const auto recordOneFamily = [&](const SceneViewFamilyPlan* family, std::vector<PreparedView> views) {
         ViewFamilyRecordContext ctx{
             .cmdBuf     = live->commandBuffer(),
             .frame      = &plan.frame,
@@ -82,9 +82,9 @@ void RenderRuntime::recordViewFamilies(const RenderPlan& plan)
 
     // The plan arrives extracted, so its views hold one recording per view
     // task and the family indices always land inside them.
-    const std::vector<SceneViewRecording>& views = plan.sceneRender.views();
+    const std::vector<PreparedView>& views = plan.sceneRender.views();
     for (const SceneViewFamilyPlan& family : plan.sceneRender.plan().viewFamilies) {
-        std::vector<SceneViewRecording> familyViews;
+        std::vector<PreparedView> familyViews;
         familyViews.reserve(family.viewTaskIndices.size());
         for (uint32_t index : family.viewTaskIndices) {
             familyViews.push_back(views[index]);
@@ -117,7 +117,7 @@ void RenderRuntime::prepareFrameRecord(const RenderPlan& plan)
     // while the View's own declaration still names its Scene, so recording never
     // has to ask which Scene is current. Skipping this would leave every pass
     // with empty IBL/skybox bindings rather than an obviously wrong one.
-    for (const SceneViewRecording& recording : plan.sceneRender.views()) {
+    for (const PreparedView& recording : plan.sceneRender.views()) {
         if (recording.frameData) {
             resolveViewSceneResources(recording.task,
                                       recording.frameData->sceneSnapshot,

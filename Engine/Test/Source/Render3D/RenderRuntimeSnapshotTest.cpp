@@ -96,7 +96,7 @@ TEST(RenderRuntimeSnapshotTest, RenderPlanGroupsFrameViewAndSurfaces)
     /// on that View's own declaration and prepared data.
     static_assert(std::is_same_v<decltype(RenderPlan{}.frame), FramePacket>);
     static_assert(std::is_same_v<decltype(RenderPlan{}.sceneRender), ExtractedSceneRender>);
-    static_assert(std::is_same_v<decltype(ExtractedSceneRender{}.views()), const std::vector<SceneViewRecording>&>);
+    static_assert(std::is_same_v<decltype(ExtractedSceneRender{}.views()), const std::vector<PreparedView>&>);
     static_assert(std::is_same_v<decltype(RenderPlan{}.surfaces), std::vector<SurfaceDisplayPlan>>);
     /// One frame's surfaces are a list, and no entry is the default one: there
     /// is no single-value present target left for a caller to fall back to.
@@ -109,7 +109,7 @@ TEST(RenderRuntimeSnapshotTest, RenderPlanGroupsFrameViewAndSurfaces)
     static_assert(std::is_same_v<decltype(SceneViewTask{}.desc), SceneViewDesc>);
     static_assert(std::is_same_v<decltype(SceneViewDesc{}.scene), Scene*>);
     static_assert(std::is_same_v<decltype(SceneSnapshotEntry{}.scene), Scene*>);
-    static_assert(std::is_same_v<decltype(SceneViewRecording{}.task), const SceneViewTask*>);
+    static_assert(std::is_same_v<decltype(PreparedView{}.task), const SceneViewTask*>);
     static_assert(std::is_same_v<decltype(RenderPipelineFrameContext{}.frame), const FramePacket*>);
     static_assert(std::is_same_v<decltype(RenderPipelineFrameContext{}.submission), FrameRecording*>);
     static_assert(std::is_same_v<decltype(RenderPipelineFrameContext{}.view), RenderViewRecordingContext>);

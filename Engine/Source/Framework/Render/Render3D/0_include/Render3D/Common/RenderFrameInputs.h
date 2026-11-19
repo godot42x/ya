@@ -144,7 +144,7 @@ struct ViewFamilyRecordContext
 {
     ICommandBuffer*                                      cmdBuf     = nullptr;
     /// Frame-level facts for this recording. Each View carries its own camera
-    /// on its own recording (`SceneViewRecording.task` / `frameData`).
+    /// on its own recording (`PreparedView.task` / `frameData`).
     const FramePacket*                                   frame      = nullptr;
     FrameRecording*                                    submission = nullptr;
     const SceneRenderPlan*                               plan       = nullptr;
@@ -152,7 +152,7 @@ struct ViewFamilyRecordContext
     const ViewTargetStore*                               targets    = nullptr;
     /// The family's views, each carrying its own task and therefore its own
     /// Scene; a family exists only for one (Scene, revision, policy).
-    std::vector<SceneViewRecording>                      views;
+    std::vector<PreparedView>                      views;
 };
 
 /// One View being recorded, plus the frame-level facts it shares with its

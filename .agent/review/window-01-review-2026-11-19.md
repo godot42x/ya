@@ -26,8 +26,8 @@
 | 67 | [render/app] plan carries surface display declaration | 已处理 | 5a9fa23c8：surface 显示声明进入 plan |
 | 69 | [render/app] app stops reaching renderer layout | 已处理 | b7bef8d5f：AppRenderServices 窄接口 |
 | 72 | [render/app] window set declared and acquired | 已处理 | 277d712ca：应用声明/acquire，模块只给内容 |
-| 75 | [render] rename DisplayComposer/RenderPipelineController/RenderPlan | 纳入 | 重命名即语义；main 仍用旧名（PresentationGraphService/PipelineCoordinator），直接吸收 |
-| 76 | [render] RenderSubmission rename FrameRecording | 纳入 | 重命名即语义；main 仍用 RenderSubmission（44 文件），直接吸收为 FrameRecording |
+| 75 | [render] rename DisplayComposer/RenderPipelineController/RenderPlan | 已处理 | d4e26ac99：三个机制对象改名 |
+| 76 | [render] RenderSubmission rename FrameRecording | 已处理 | f06064c5e：RenderSubmission->FrameRecording |
 
 ## fuzz / 风险
 

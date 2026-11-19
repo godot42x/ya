@@ -510,7 +510,7 @@ void AppRenderCoordinator::prepareViews(App& app, ExtractedSceneRender& sceneRen
 
     YA_PERF_SCOPE(perf::sample::renderExtract(), perf::metric::cpuTimeMs(), perf::domain::render());
     YA_PROFILE_SCOPE("Render/PrepareViews");
-    for (const SceneViewRecording& recording : sceneRender.views()) {
+    for (const PreparedView& recording : sceneRender.views()) {
         const SceneViewTask& task      = *recording.task;
         const SceneViewDesc&     desc      = task.desc;
         ViewRenderData&         frameData = *recording.frameData;

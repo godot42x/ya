@@ -176,13 +176,24 @@ struct SceneRenderPlan
     return scenes;
 }
 
-/// One View inside an extracted plan: the task must point at
-/// `plan.viewTasks[i]`, and `frameData` is the host's View-owned
-/// preparation for that task.
-struct SceneViewRecording
+/// One View inside an extracted plan: `PreparedView` pairs the task this View
+/// records (`task` must point at `plan.viewTasks[i]`) with the View-owned
+/// preparation the host produced for it (`frameData`). It carries no targets
+/// lease: what a View's resources are is read from the View's own declaration
+/// and its task.
+///
+/// The three per-View types, in the order they are made:
+///   `ViewRenderData`             the preparation itself (buckets, camera, the
+///                                shared `SceneSnapshot` reference)
+///   `PreparedView`               that preparation paired with its task -- what
+///                                the prepare flow and the pipelines consume
+///   `RenderViewRecordingContext` the recording-period context around it, which
+///                                adds the recording-only facts (view slot,
+///                                extent) and keeps its own name
+struct PreparedView
 {
-    const SceneViewTask* task      = nullptr;
-    ViewRenderData*         frameData = nullptr;
+    const SceneViewTask* task         = nullptr;
+    ViewRenderData*      frameData    = nullptr;
 };
 
 /// Extracts the immutable Scene snapshot for one declared Scene. Scene content
@@ -246,7 +257,7 @@ class ExtractedSceneRender
         _frameData.resize(_plan.viewTasks.size());
         _views.reserve(_plan.viewTasks.size());
         for (size_t index = 0; index < _plan.viewTasks.size(); ++index) {
-            _views.push_back(SceneViewRecording{
+            _views.push_back(PreparedView{
                 .task      = &_plan.viewTasks[index],
                 .frameData = &_frameData[index],
             });
@@ -257,7 +268,7 @@ class ExtractedSceneRender
 
     [[nodiscard]] const SceneRenderPlan& plan() const { return _plan; }
 
-    [[nodiscard]] const std::vector<SceneViewRecording>& views() const { return _views; }
+    [[nodiscard]] const std::vector<PreparedView>& views() const { return _views; }
 
     [[nodiscard]] std::shared_ptr<const SceneSnapshot> snapshotFor(const SceneViewTask& task) const
     {
@@ -270,14 +281,14 @@ class ExtractedSceneRender
     void rebindRecordings()
     {
         for (size_t index = 0; index < _views.size(); ++index) {
-            SceneViewRecording& recording = _views[index];
+            PreparedView& recording = _views[index];
             recording.task = index < _plan.viewTasks.size() ? &_plan.viewTasks[index] : nullptr;
             recording.frameData = index < _frameData.size() ? &_frameData[index] : nullptr;
         }
     }
 
     SceneRenderPlan                 _plan;
-    std::vector<SceneViewRecording> _views;
+    std::vector<PreparedView> _views;
     std::vector<ViewRenderData>    _frameData;
 };
 

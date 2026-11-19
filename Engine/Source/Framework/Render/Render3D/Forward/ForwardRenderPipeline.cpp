@@ -383,7 +383,7 @@ ViewFamilyRenderResult ForwardRenderPipeline::recordFamily(const ViewFamilyRecor
     // A family exists because a Scene has content and a View declared it, so an
     // empty family is not a tick to synthesize a View for: there is no View id,
     // no output identity and no declared geometry to record into.
-    std::vector<SceneViewRecording> recordings = ctx.views;
+    std::vector<PreparedView> recordings = ctx.views;
     if (recordings.empty()) {
         return result;
     }
@@ -408,7 +408,7 @@ ViewFamilyRenderResult ForwardRenderPipeline::recordFamily(const ViewFamilyRecor
     std::optional<RGPassHandle> familyPredecessor;
     bool preparedSkinning = false;
 
-    for (const SceneViewRecording& recording : recordings) {
+    for (const PreparedView& recording : recordings) {
         ForwardFamilyViewBranch branch;
         // The View's own declaration and prepared data are the camera: there is
         // no host packet to copy and override field by field.
