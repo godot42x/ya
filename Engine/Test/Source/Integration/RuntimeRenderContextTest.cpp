@@ -1,4 +1,5 @@
 #include "GameRuntime/Render/RuntimeRenderContext.h"
+#include "GameRuntime/IRuntimeModule.h"
 
 #include "Render3D/Common/FrameRecordExtensions.h"
 #include "GUI/Widgets/UIFrameSnapshot.h"
@@ -12,8 +13,10 @@
 #include <gtest/gtest.h>
 
 #include <concepts>
+#include <cstdint>
 #include <memory>
 #include <type_traits>
+#include <vector>
 
 namespace ya
 {
@@ -43,6 +46,40 @@ template <typename Device>
 concept LooksUpAPresentTargetWithoutBuildingOne = requires(Device& device, IRenderSurfaceContext& surface) {
     device.findSurfacePresentation(surface);
 };
+
+/// A module contributes CONTENT, never a submission. A hook that receives the
+/// frame's `FFrameSubmission` would put the frame's submit back in a module's
+/// hands -- which is what AB4-2d removes: the application collects the windows it
+/// presents through, acquires each, records each and submits once.
+template <typename Module>
+concept MayAddToTheFramesSubmission =
+    requires(Module& module, App& app, float dt, FFrameSubmission& submission) {
+        module.recordExtraSurfaces(app, dt, submission);
+    };
+
+template <typename Module>
+concept DeclaresTheWindowsItPresentsThrough =
+    requires(Module& module, App& app, std::vector<FPresentableSurface>& out) {
+        module.declarePresentableSurfaces(app, out);
+    };
+
+template <typename Module>
+concept RecordsContentForAnAcquiredWindow =
+    requires(Module& module, App& app, float dt, const FPresentableSurface& surface, int32_t imageIndex) {
+        { module.recordSurfaceContent(app, dt, surface, imageIndex) } -> std::same_as<ICommandBuffer*>;
+    };
+
+/// The windows a frame presents through are declared by the application from what
+/// its modules report, and the content inside them is recorded for the token the
+/// application acquired. Neither half mentions a submission: that is the shape
+/// this pins (the old `recordExtraSurfaces(..., FFrameSubmission&)` hook is gone).
+TEST(RuntimeRenderContextTest, ModulesDeclareWindowsAndRecordContentButNeverASubmission)
+{
+    static_assert(!MayAddToTheFramesSubmission<IRuntimeModule>,
+                  "a module must not add to the frame's submission: acquire/submit/present are the application's");
+    static_assert(DeclaresTheWindowsItPresentsThrough<IRuntimeModule>);
+    static_assert(RecordsContentForAnAcquiredWindow<IRuntimeModule>);
+}
 
 /// The whole-frame entry point is the application's. If someone re-adds a
 /// renderer-side one, this stops compiling -- which is the point: a renderer

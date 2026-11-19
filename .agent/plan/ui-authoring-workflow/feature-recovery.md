@@ -19,6 +19,7 @@
 - 游戏脚本菜单面：Menu 的 clearItems / addItem / openAtPixel / close 与 onChosen。
 - 编辑器 chrome 本地化：菜单栏/页签标题响应式绑定、设置面板语言切换与持久化、chrome locale lint 纳入 `./ya lint`（editor-locale）。
 - 渲染/deferred 资源与 Pass：Orchestrator 内联进 Pipeline、DeferredResourceContext 资源层、descriptor 类型池、DeferredPassInterface、GBuffer renderArea 取 View extent。
+- 渲染/app 边界：surface 显示声明进入 plan、AppRenderServices 窄接口、窗口集合由应用声明并 acquire、模块只提供内容。
 - `.yaui` 槽位容错解析（canvas/box/content）+ 原示例恢复。
 - RTTI key function + UiWidgetSearch（`editor.ui.find` 的引擎侧）。
 - R1 组件增删 undo：移除不再不可逆。

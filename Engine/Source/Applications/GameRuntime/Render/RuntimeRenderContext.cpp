@@ -270,16 +270,27 @@ void RuntimeRenderContext::tick(App& app, float dt)
     TickFrame gameFrame = buildGameRenderFrame(app, dt, flightIndex, hostSurfaceView);
     adoptDisplayedView(app, hostSurfaceView, flightIndex);
 
-    IRender*      render       = device->getRender();
-    FPresentFrame presentFrame{.surface = app.getRenderServices().getHostSurface()};
+    IRender* render = device->getRender();
+
+    // The windows this frame presents through, collected before anything is
+    // acquired: the surface this app bound at init, plus whatever the modules
+    // declare. Acquire, record and present are this application's calls for
+    // every window -- that is what keeps a window from running a frame loop of
+    // its own, and it is why the set exists before the first acquire.
+    std::vector<FPresentableSurface> presentable;
+    if (IRenderSurfaceContext* hostSurface = app.getRenderServices().getHostSurface()) {
+        presentable.push_back(FPresentableSurface{.id      = app.getRenderServices().getHostSurfaceId(),
+                                                  .surface = hostSurface});
+    }
+    app.collectModuleSurfaces(presentable);
 
     // Frame bookkeeping first, acquire second. The wait that retires the
     // previous frame's GPU work (and frees the flight slot, the transient
-    // buffers and this window's acquire semaphore for reuse) is the DEVICE's,
+    // buffers and every window's acquire semaphore for reuse) is the DEVICE's,
     // and it has to happen before this frame starts acquiring images -- the
     // acquire reuses the semaphore the previous frame's submission waited on.
     // It runs on every frame the app reaches this point, including one whose
-    // surface is unpresentable (minimized) or whose acquire fails: that is
+    // surfaces are unpresentable (minimized) or whose acquire fails: that is
     // exactly the frame where nothing else would retire the resources this
     // tick drops.
     if (render) {
@@ -287,13 +298,21 @@ void RuntimeRenderContext::tick(App& app, float dt)
         render->beginRecordedFrame();
     }
 
-    bool bAcquireAttempted = false;
+    // One acquire per window, in the order the app collected them. A window
+    // whose acquire is refused (minimized, out of date) leaves its index at -1
+    // and contributes nothing to this frame's submission; it does not take the
+    // others down with it.
+    std::vector<FPresentFrame> acquired(presentable.size());
     {
         YA_PERF_SCOPE(perf::sample::renderBegin(), perf::metric::cpuTimeMs(), perf::domain::render());
         YA_PROFILE_SCOPE("Render/AcquirePresent");
-        bAcquireAttempted = acquirePresentFrame(presentFrame);
+        for (size_t index = 0; index < presentable.size(); ++index) {
+            acquired[index].surface = presentable[index].surface;
+            (void)acquirePresentFrame(acquired[index]);
+        }
     }
-    // Host policy, not a renderer rule: when this window shows nothing (no
+
+    // Host policy, not a renderer rule: when the host window shows nothing (no
     // surface, or acquire refused), no consumer reads its Views this frame, so
     // that recording is skipped. Other windows of this tick still record into
     // the same submission. The renderer itself records a present-less plan fine.
@@ -301,31 +320,53 @@ void RuntimeRenderContext::tick(App& app, float dt)
     // Lives through the submit below: the command-buffer handle it names is
     // what that submission queues.
     RecordedFrame recorded;
-    if (bAcquireAttempted && presentFrame.acquired()) {
-        recorded = recordFrame(app, dt, std::move(sceneRender), gameFrame, presentFrame, hostSurfaceView);
+    // The host surface is the first entry the app collected, so its acquired
+    // token is index 0 -- kept as a named index rather than assumed, because a
+    // frame whose host surface is missing has no host entry at all.
+    const bool bHasHost = !presentable.empty() && presentable[0].id.valid();
+    if (bHasHost && acquired[0].acquired()) {
+        recorded = recordFrame(app, dt, std::move(sceneRender), gameFrame, acquired[0], hostSurfaceView);
         std::vector<void*> commands;
         if (recorded.valid()) {
             commands.push_back(recorded.commandBuffer->getHandle());
         }
-        (void)submission.add(presentFrame, std::move(commands));
+        (void)submission.add(acquired[0], std::move(commands));
         // The record→submit boundary's one-line identity: which device ring
         // slot this recording used. The flight rotation is invisible unless
-        // someone prints it -- M4's original finding (`flight=0` forever) came
+        // someone prints it -- M4's original finding (flight=0 forever) came
         // from exactly this line.
         YA_CORE_TRACE("Submit tick {}: flight={} token={}",
                       app.getHostTick(),
                       recorded.flightIndex,
                       recorded.frameToken);
     }
-    else if (bAcquireAttempted) {
-        (void)submission.add(presentFrame, {});
+    else if (bHasHost) {
+        (void)submission.add(acquired[0], {});
     }
 
-    // Extra windows acquire and record here, before the one submit, so their
-    // sync pairs join the host's instead of starting a later submission.
+    // The windows the modules declared: each records its own content for the
+    // image this frame acquired, into a command buffer the one submission below
+    // carries. The token is read before add() consumes the frame, so the module
+    // records for the same image the submission waits on and presents.
     {
-        YA_PROFILE_SCOPE("Render/ExtraSurfaces");
-        app.recordModuleExtraSurfaces(dt, submission);
+        YA_PROFILE_SCOPE("Render/ModuleSurfaces");
+        for (size_t index = 0; index < presentable.size(); ++index) {
+            if (bHasHost && index == 0) {
+                continue;
+            }
+            FPresentFrame& frame = acquired[index];
+            if (!frame.acquired()) {
+                (void)submission.add(frame, {});
+                continue;
+            }
+            const int32_t imageIndex = frame.imageIndex;
+            ICommandBuffer* cmdBuf = app.recordModuleSurfaceContent(dt, presentable[index], imageIndex);
+            std::vector<void*> commands;
+            if (cmdBuf) {
+                commands.push_back(cmdBuf->getHandle());
+            }
+            (void)submission.add(frame, std::move(commands));
+        }
     }
     if (render) {
         YA_PERF_SCOPE(perf::sample::renderSubmit(), perf::metric::cpuTimeMs(), perf::domain::render());

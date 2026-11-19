@@ -104,10 +104,13 @@ namespace
 //             shell dialogs → pushViewportDisplay → buildSnapshot
 //             publishViewportRect → viewport overlay host
 //           replayUIFrameSnapshot(EditorToolSurface) + frame inspector
-//     EditorModule::recordExtraSurfaces          [before the frame submit]
-//         sweepAndRecordExtraWindows
+//   EditorModule::onBeforeRender                [before the frame acquires]
+//         prepareExtraWindows
 //           close requested extras | reclaim empty | orphan GUI sessions
-//           GUIWindowManager::tickTrees + recordAll
+//           GUIWindowManager::preparePresentableSurfaces + tickTrees
+//   frame: the application declares every window it presents (host surface +
+//     EditorModule::declarePresentableSurfaces), acquires each, records the host
+//     frame, then EditorModule::recordSurfaceContent per extra window
 //     one submitFrame (host + every acquired extra) then present each
 //
 // Input is not in this render chain: EditorInputNode → session.dispatchEvent
@@ -721,7 +724,15 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
                               });
     }
 
-    void sweepAndRecordExtraWindows(float dt, FFrameSubmission& submission)
+    /// This tick's extra windows, brought to the state the recording below reads:
+    /// closes/reclaims/orphans resolved, the swapchain work a resize asked for
+    /// applied, every tree ticked and every snapshot built.
+    ///
+    /// It runs BEFORE the frame acquires (see onBeforeRender), because a snapshot
+    /// built after its window's recording would show the previous tick's tree --
+    /// and because a recreate applied after the acquire is a recreate applied to
+    /// an image the frame already took.
+    void prepareExtraWindows(float dt)
     {
         FEditorNativeTearOff env = tearOffEnv();
         std::vector<EditorWindowId> closing;
@@ -774,8 +785,8 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         if (_guiWindows.extraWindowCount() == 0) {
             return;
         }
+        _guiWindows.preparePresentableSurfaces();
         _guiWindows.tickTrees(dt);
-        _guiWindows.recordAll(submission);
     }
 
   public:
@@ -1215,10 +1226,35 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         presentDefaultChrome(app, commandBuffer, dt);
     }
 
-    void recordExtraSurfaces(App& app, float dt, FFrameSubmission& submission) override
+    /// Pre-render: this tick's extra windows are prepared before the frame
+    /// acquires anything, so their snapshots and their swapchains are already
+    /// this tick's when their content is recorded.
+    void onBeforeRender(App& app, float dt) override
     {
         (void)app;
-        sweepAndRecordExtraWindows(dt, submission);
+        prepareExtraWindows(dt);
+    }
+
+    /// The windows this module presents through: the extra native windows open
+    /// this tick. The application acquires and presents them, so this declares
+    /// identity only -- the module neither acquires nor submits.
+    void declarePresentableSurfaces(App& app, std::vector<FPresentableSurface>& out) override
+    {
+        (void)app;
+        _guiWindows.collectPresentableSurfaces(out);
+    }
+
+    /// One of those windows' chrome, recorded into the command buffer the
+    /// application submits. An extra window is a GUI session's own tree, so its
+    /// snapshot is what fills it (see GUIWindowManager::recordSurfaceContent).
+    [[nodiscard]] ICommandBuffer* recordSurfaceContent(App& app,
+                                                       float dt,
+                                                       const FPresentableSurface& surface,
+                                                       int32_t imageIndex) override
+    {
+        (void)app;
+        (void)dt;
+        return _guiWindows.recordSurfaceContent(surface.id, imageIndex);
     }
 };
 

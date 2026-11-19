@@ -21,6 +21,7 @@
 #include "GameRuntime/AppTaskManager.h"
 #include "GameRuntime/Lifecycle/AppAutomation.h"
 #include "GameRuntime/Render/RuntimeGameViewProducer.h"
+#include "RHI/Core/PresentFrame.h"
 
 #include <chrono>
 #include <glm/glm.hpp>
@@ -407,9 +408,18 @@ struct YA_GAME_RUNTIME_API App : public IRenderRuntimeHostServices,
     [[nodiscard]] bool appendDisplayCapture(RenderGraph& graph,
                                             RGTextureHandle presentationOutput,
                                             Extent2D presentationExtent) override;
-    /// Each module records its extra windows into this tick's submission.
-    /// The caller submits once after every module has contributed.
-    void recordModuleExtraSurfaces(float dt, FFrameSubmission& submission);
+    /// The windows this frame presents through, declared before the frame
+    /// acquires anything: whatever the modules present, appended to the caller's
+    /// list (which already holds the host surface). The application then
+    /// acquires, records and presents every one of them itself.
+    void collectModuleSurfaces(std::vector<FPresentableSurface>& out);
+    /// Record one module's content for one of those windows, into a command
+    /// buffer the caller owns and submits. Null when no module has content for
+    /// that window -- a window's content has one owner, which is what keeps one
+    /// command buffer per window honest.
+    [[nodiscard]] ICommandBuffer* recordModuleSurfaceContent(float dt,
+                                                             const FPresentableSurface& surface,
+                                                             int32_t imageIndex);
     [[nodiscard]] bool notifyModulesBeforeAppStateChange(AppState nextState);
     void notifyModulesAfterAppStateChange(AppState previousState);
     void notifyModulesSceneActivated(Scene* scene);

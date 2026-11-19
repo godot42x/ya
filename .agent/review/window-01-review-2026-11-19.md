@@ -23,9 +23,9 @@
 | 57 | [render/deferred] descriptor lights SSBO | 已处理 | 5ddc3322f：按 3 绑定 + StorageBuffer 分配 |
 | 58 | [render3d] descriptor allocator matches pool | 已处理 | d961c5497：按绑定类型签名匹配 pool |
 | 60 | [render/deferred] Pass interface standardize | 已处理 | fca73181e：DeferredPassInterface + buildGBufferPass |
-| 67 | [render/app] plan carries surface display declaration | 纳入 | 按既有实现的 render/app 边界语义吸收 |
-| 69 | [render/app] app stops reaching renderer layout | 纳入 | 同上 |
-| 72 | [render/app] window set declared and acquired | 纳入 | 同上 |
+| 67 | [render/app] plan carries surface display declaration | 已处理 | 5a9fa23c8：surface 显示声明进入 plan |
+| 69 | [render/app] app stops reaching renderer layout | 已处理 | b7bef8d5f：AppRenderServices 窄接口 |
+| 72 | [render/app] window set declared and acquired | 已处理 | 277d712ca：应用声明/acquire，模块只给内容 |
 | 75 | [render] rename DisplayComposer/RenderPipelineController/RenderPlan | 纳入 | 重命名即语义；main 仍用旧名（PresentationGraphService/PipelineCoordinator），直接吸收 |
 | 76 | [render] RenderSubmission rename FrameRecording | 纳入 | 重命名即语义；main 仍用 RenderSubmission（44 文件），直接吸收为 FrameRecording |
 

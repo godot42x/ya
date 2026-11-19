@@ -47,10 +47,32 @@ struct FGUIPresentExtensionContext
     Extent2D          presentExtent;
 };
 
-/// Acquire and record this window's snapshot into `submission`. Does not
-/// submit or present: the frame that owns the submission does that once, for
-/// every window it acquired. Skips when unpresentable. Serial Render2D
-/// session: one recorder per surface, not shared across windows.
+/// Record this window's content for the image the APPLICATION acquired.
+///
+/// The acquire token is an argument, not a swapchain query: acquire and submit
+/// belong to the caller (see `FPresentableSurface`), so this only draws the
+/// window's content into the image it was handed and returns the command buffer
+/// it recorded into. Null when this window has nothing to record for that image
+/// (minimized, stale swapchain, out-of-range index, invalid target).
+///
+/// Serial Render2D session: one recorder per surface, not shared across windows
+/// -- two windows recording in one frame need two recorders.
+[[nodiscard]] ICommandBuffer* recordGuiSnapshotInto(FGUISurfacePresentResources&  resources,
+                                                    const UIFrameSnapshot&        snapshot,
+                                                    Extent2D                      logicalExtent,
+                                                    ScreenDrawRecorder&           recorder,
+                                                    int32_t                       imageIndex,
+                                                    const std::function<void(const FGUIPresentExtensionContext&, ScreenDrawList&)>& composeExtra = {},
+                                                    const std::function<void(const FGUIPresentExtensionContext&)>& preSubmit    = {},
+                                                    bool                          bWriteFrameGpuTiming = false);
+
+/// Acquire and record this window's snapshot into `submission` -- the path for
+/// a host that owns its own frame (the standalone GUI app, the manager's
+/// `renderAll`). The editor's windows do NOT use it: their acquire and their
+/// submission belong to the application, which hands the token to
+/// `recordGuiSnapshotInto`. Does not submit or present either way; the frame
+/// that owns the submission presents every window it acquired, once. Skips when
+/// unpresentable.
 ///
 /// The one record sequence for every GUI window, main or extra. A window adds
 /// its own content at two named points, both optional and both receiving

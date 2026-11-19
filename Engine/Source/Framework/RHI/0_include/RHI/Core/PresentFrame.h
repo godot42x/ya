@@ -33,6 +33,23 @@ struct FPresentFrame
     return frame.surface->begin(&frame.imageIndex);
 }
 
+/// One window an application presents through, named before the frame acquires
+/// anything.
+///
+/// The application collects these -- the host surface it bound at init plus
+/// whatever its modules declare -- then acquires each, records each and presents
+/// each. Acquire and present are the application's calls for every window, which
+/// is what keeps a window from running its own frame loop. The id travels with
+/// the pointer because a window closed and reopened can land on the same
+/// address: state filed by pointer alone would belong to the previous window.
+struct FPresentableSurface
+{
+    SurfaceId              id{};
+    IRenderSurfaceContext* surface = nullptr;
+
+    [[nodiscard]] bool valid() const { return surface != nullptr; }
+};
+
 /// What one acquired surface contributes to the frame's submission.
 ///
 /// These are semaphores, not a submission: the frame submits command buffers to

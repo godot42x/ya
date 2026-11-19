@@ -1,13 +1,15 @@
 #pragma once
 
 #include "App/Module/Module.h"
+#include "RHI/Core/PresentFrame.h"
+
+#include <vector>
 
 namespace ya
 {
 
 struct App;
 struct AppDesc;
-struct FFrameSubmission;
 struct IRenderSurfaceContext;
 class Event;
 struct ICommandBuffer;
@@ -96,16 +98,34 @@ struct IRuntimeModule
         (void)commandBuffer;
         (void)dt;
     }
-    /// Record this module's extra OS windows into the frame's one submission.
-    /// Called after the host surface's command buffer is sealed and before
-    /// that submission is queued, so an extra window gets its own command
-    /// buffer and its own acquire/present sync pair without a second
-    /// `submitFrame`. Do not submit or present here.
-    virtual void recordExtraSurfaces(App& app, float dt, FFrameSubmission& submission)
+    /// The windows this module presents through this tick, declared before the
+    /// frame acquires anything. The application acquires every one of them and
+    /// presents each, so a module never runs its own acquire/submit/present and
+    /// never needs a frame loop of its own. Declaring nothing is the common case.
+    virtual void declarePresentableSurfaces(App& app, std::vector<FPresentableSurface>& out)
+    {
+        (void)app;
+        (void)out;
+    }
+
+    /// Record this module's content for one of the windows it declared, into a
+    /// command buffer the caller owns and submits with the frame's other work.
+    /// Called once per declared window whose image was acquired this frame;
+    /// null means this module has nothing to record there.
+    ///
+    /// The acquire token is an argument rather than a swapchain query: the
+    /// application owns the acquire, so the index handed here is the same one
+    /// its submission and its present use.
+    [[nodiscard]] virtual ICommandBuffer* recordSurfaceContent(App& app,
+                                                               float dt,
+                                                               const FPresentableSurface& surface,
+                                                               int32_t imageIndex)
     {
         (void)app;
         (void)dt;
-        (void)submission;
+        (void)surface;
+        (void)imageIndex;
+        return nullptr;
     }
 
     /// Display-compose coverage for ONE surface: do this module's own passes

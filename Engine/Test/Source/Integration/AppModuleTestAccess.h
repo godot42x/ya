@@ -49,9 +49,16 @@ class AppModuleTestAccess
     {
         app.recordDisplayExtensions(commandBuffer, dt);
     }
-    static void recordExtraSurfaces(App& app, float dt, FFrameSubmission& submission)
+    static void collectModuleSurfaces(App& app, std::vector<FPresentableSurface>& out)
     {
-        app.recordModuleExtraSurfaces(dt, submission);
+        app.collectModuleSurfaces(out);
+    }
+    static ICommandBuffer* recordModuleSurfaceContent(App& app,
+                                                      float dt,
+                                                      const FPresentableSurface& surface,
+                                                      int32_t imageIndex)
+    {
+        return app.recordModuleSurfaceContent(dt, surface, imageIndex);
     }
     static std::string resolveStartupScenePath(const AppDesc& desc)
     {

@@ -101,6 +101,25 @@ class YA_GUI_API GUIWindowManager final : public IGUIWindowCoordinator
     void flushPendingCloses();
     void setDeferredCloseWindows(GUIWindowId a, GUIWindowId b);
 
+    /// The windows this manager presents through, appended to the caller's list.
+    /// The application collects these BEFORE it acquires anything (see
+    /// `FPresentableSurface`), which is what keeps a window from acquiring on
+    /// its own. A session without a device surface (an overlay host, or a session
+    /// created without a render) contributes nothing.
+    void collectPresentableSurfaces(std::vector<FPresentableSurface>& out) const;
+
+    /// Apply this tick's pending swapchain work -- the recreate a resize asked
+    /// for -- before the caller acquires, so no acquire uses a swapchain this
+    /// window already marked stale.
+    void preparePresentableSurfaces();
+
+    /// Record one of those windows for the image the APPLICATION acquired.
+    /// Returns the command buffer the caller submits, or null when this window
+    /// has nothing to record for that image (unknown surface, hidden window,
+    /// not presentable). Acquires nothing and submits nothing: both belong to
+    /// the caller.
+    [[nodiscard]] ICommandBuffer* recordSurfaceContent(SurfaceId id, int32_t imageIndex);
+
     [[nodiscard]] GUIWindowId findDraggingWindowId() const;
     [[nodiscard]] GUIWindowId findCapturingWindowId() const;
     [[nodiscard]] GUIWindowId findModalWindowId() const;

@@ -330,6 +330,51 @@ void GUIWindowManager::recordAll(FFrameSubmission& submission)
     }
 }
 
+void GUIWindowManager::collectPresentableSurfaces(std::vector<FPresentableSurface>& out) const
+{
+    for (const auto& session : _sessions) {
+        if (session && session->present) {
+            out.push_back(FPresentableSurface{.id = session->surfaceId, .surface = session->present});
+        }
+    }
+}
+
+void GUIWindowManager::preparePresentableSurfaces()
+{
+    for (auto& session : _sessions) {
+        if (!session) {
+            continue;
+        }
+        if (session->bSwapchainRecreatePending) {
+            if (session->present) {
+                session->present->requestRecreate();
+            }
+            session->bSwapchainRecreatePending = false;
+        }
+    }
+}
+
+ICommandBuffer* GUIWindowManager::recordSurfaceContent(SurfaceId id, int32_t imageIndex)
+{
+    for (auto& session : _sessions) {
+        if (!session || session->surfaceId != id) {
+            continue;
+        }
+        if (session->bMinimized || (session->native && session->native->isHidden())) {
+            return nullptr;
+        }
+        return recordGuiSnapshotInto(session->presentResources,
+                                     session->ownedSnapshot,
+                                     session->ownedTree ? session->ownedTree->getLogicalExtent() : Extent2D{},
+                                     session->presentRecorder,
+                                     imageIndex,
+                                     {},
+                                     {},
+                                     /*bWriteFrameGpuTiming=*/false);
+    }
+    return nullptr;
+}
+
 void GUIWindowManager::renderAll()
 {
     FFrameSubmission submission;

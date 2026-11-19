@@ -627,11 +627,27 @@ bool App::appendDisplayCapture(RenderGraph&    graph,
     return bAppended;
 }
 
-void App::recordModuleExtraSurfaces(float dt, FFrameSubmission& submission)
+void App::collectModuleSurfaces(std::vector<FPresentableSurface>& out)
 {
     for (const auto& slot : _modules) {
-        getRuntimeModule(slot.module)->recordExtraSurfaces(*this, dt, submission);
+        getRuntimeModule(slot.module)->declarePresentableSurfaces(*this, out);
     }
+}
+
+ICommandBuffer* App::recordModuleSurfaceContent(float dt,
+                                               const FPresentableSurface& surface,
+                                               int32_t imageIndex)
+{
+    // The first module with content for this window owns it: a window has one
+    // content recorder, and "which module" is answered by the module itself
+    // rather than by the order the frame happens to walk them in.
+    for (const auto& slot : _modules) {
+        if (ICommandBuffer* cmdBuf =
+                getRuntimeModule(slot.module)->recordSurfaceContent(*this, dt, surface, imageIndex)) {
+            return cmdBuf;
+        }
+    }
+    return nullptr;
 }
 
 bool App::notifyModulesBeforeAppStateChange(AppState nextState)
