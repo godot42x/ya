@@ -162,7 +162,7 @@ struct YA_RENDER_3D_API RenderRuntime
     void resolveViewSceneResources(const SceneViewTask*                          task,
                                    const std::shared_ptr<const SceneSnapshot>&   snapshot,
                                    RenderViewSceneResources&                     out,
-                                   uint32_t                                      flightIndex);
+                                   uint32_t                                      flightSlot);
     /// Prepare the derived processors for exactly this frame's Scenes, then
     /// rewrite the IBL sets those Scenes asked for. The Scene set is the
     /// tick's declaration: a Scene it does not name has its derived state
@@ -193,29 +193,29 @@ struct YA_RENDER_3D_API RenderRuntime
     /// pick one and call it the current one.
     [[nodiscard]] std::shared_ptr<RenderTexture> getPresentationImageShared(
         IRenderSurfaceContext& surface) const;
-    /// The recording in progress for `flightIndex`, or null when that flight is
+    /// The recording in progress for `flightSlot`, or null when that flight is
     /// not recording. The mutable overload exists because recording *into* a
     /// flight is a step the host performs: a surface pass takes the recording as
     /// a `FrameRecording&` (see `SurfacePresentation::recordDisplayCompose`) and
     /// the resources a host lifts while recording are kept alive through it.
     /// Which flight that is comes from the plan, so this answers a fact rather
     /// than choosing a recording.
-    [[nodiscard]] FrameRecording* getLiveSubmission(uint32_t flightIndex)
+    [[nodiscard]] FrameRecording* getLiveSubmission(uint32_t flightSlot)
     {
-        return _submissions.get(flightIndex);
+        return _submissions.get(flightSlot);
     }
-    [[nodiscard]] const FrameRecording* getLiveSubmission(uint32_t flightIndex) const
+    [[nodiscard]] const FrameRecording* getLiveSubmission(uint32_t flightSlot) const
     {
-        return _submissions.get(flightIndex);
+        return _submissions.get(flightSlot);
     }
     /// One View's output from one flight, or null when that flight published no
     /// such View.
     ///
     /// Both the View and the flight are parameters because the renderer has no
     /// opinion about which View matters: it publishes every View's output and
-    /// names none of them "the current one". `flightIndex` is the value
+    /// names none of them "the current one". `flightSlot` is the value
     /// `RecordedFrame` handed back, so a reader that recorded the frame has it.
-    [[nodiscard]] const RenderViewOutput* getViewOutput(uint32_t flightIndex, SceneViewId viewId) const;
+    [[nodiscard]] const RenderViewOutput* getViewOutput(uint32_t flightSlot, SceneViewId viewId) const;
     /// Producer-driven View lifecycle: register when a producer attaches,
     /// unregister when it is removed. See ViewTargetStore for the exact
     /// lifetime contract.
@@ -283,7 +283,7 @@ struct YA_RENDER_3D_API RenderRuntime
     /// parameters -- `viewId == 0` means "this frame showed no View", which is
     /// an answer, and the renderer will not substitute another View's images
     /// for it.
-    [[nodiscard]] RenderViewportSnapshot buildViewportSnapshot(uint32_t            flightIndex,
+    [[nodiscard]] RenderViewportSnapshot buildViewportSnapshot(uint32_t            flightSlot,
                                                                SceneViewId         viewId,
                                                                Scene*              inspectScene = nullptr) const;
     [[nodiscard]] bool            isDeferredPipelineActive() const { return _pipelineCoordinator.isDeferredPipelineActive(); }
@@ -327,7 +327,7 @@ struct YA_RENDER_3D_API RenderRuntime
     /// command buffer to submit, the fence slot, and the serial. An invalid
     /// result means the recording must not be submitted -- its resources and
     /// finish state are what the fence slot expects.
-    [[nodiscard]] RecordedFrame sealFrame(uint32_t flightIndex, ICommandBuffer* cmdBuf);
+    [[nodiscard]] RecordedFrame sealFrame(uint32_t flightSlot, ICommandBuffer* cmdBuf);
     /// Find or build the present target for the surface `id` names. A safe-point
     /// action: it can construct a pipeline, so it runs before any command is
     /// recorded. Which surface
@@ -350,7 +350,7 @@ struct YA_RENDER_3D_API RenderRuntime
     void                   shutdownRuntimeServices();
     void                   destroyRenderBackend();
 
-    void                   publishFamilyResult(uint32_t flightIndex, ViewFamilyRenderResult result);
+    void                   publishFamilyResult(uint32_t flightSlot, ViewFamilyRenderResult result);
 
     [[nodiscard]] SurfacePresentation* findSurfacePresentation(SurfaceId id) const;
     /// The id this device's registry knows `surface` by, or an invalid id when
@@ -365,13 +365,13 @@ struct YA_RENDER_3D_API RenderRuntime
 
     void buildViewportDebugCatalog(RenderViewportDebugCatalog& catalog, Scene* inspectScene) const;
     /// Resolve the handles this renderer is willing to expose to the inspector.
-    [[nodiscard]] ViewportDebugCatalogInput makeViewportDebugCatalogInput(uint32_t   flightIndex,
+    [[nodiscard]] ViewportDebugCatalogInput makeViewportDebugCatalogInput(uint32_t   flightSlot,
                                                                          SceneViewId viewId,
                                                                          Scene*      inspectScene) const;
     /// Resolution points of `makeViewportDebugCatalogInput`, not part of the
     /// renderer's surface: their only consumers are the two functions above, so
     /// they are private until something outside the renderer needs them.
-    [[nodiscard]] RenderPipelineDebugOutputCatalog buildPipelineDebugOutputCatalog(uint32_t   flightIndex,
+    [[nodiscard]] RenderPipelineDebugOutputCatalog buildPipelineDebugOutputCatalog(uint32_t   flightSlot,
                                                                                   SceneViewId viewId) const;
 };
 

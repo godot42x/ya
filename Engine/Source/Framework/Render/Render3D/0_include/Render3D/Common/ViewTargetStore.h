@@ -109,17 +109,17 @@ class YA_RENDER_3D_API ViewTargetStore
 
     /// Per-flight publication of successful View outputs. Present, picking and
     /// debug read the same table through these entry points.
-    [[nodiscard]] bool beginPublication(uint32_t flightIndex, uint64_t frameToken)
+    [[nodiscard]] bool beginPublication(uint32_t flightSlot, uint64_t frameToken)
     {
-        return _publications.beginSubmission(flightIndex, frameToken);
+        return _publications.beginSubmission(flightSlot, frameToken);
     }
-    [[nodiscard]] const RenderViewOutput* publishView(uint32_t flightIndex, RenderViewOutput output)
+    [[nodiscard]] const RenderViewOutput* publishView(uint32_t flightSlot, RenderViewOutput output)
     {
-        return _publications.publish(flightIndex, std::move(output));
+        return _publications.publish(flightSlot, std::move(output));
     }
-    [[nodiscard]] const RenderViewOutput* findPublication(uint32_t flightIndex, SceneViewId viewId) const
+    [[nodiscard]] const RenderViewOutput* findPublication(uint32_t flightSlot, SceneViewId viewId) const
     {
-        return _publications.find(flightIndex, viewId);
+        return _publications.find(flightSlot, viewId);
     }
 
   private:

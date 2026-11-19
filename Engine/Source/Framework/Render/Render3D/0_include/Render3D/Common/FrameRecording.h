@@ -37,7 +37,7 @@ class FrameRecording
     friend class FrameRecordingPool;
 
     uint64_t                         _frameToken  = 0;
-    uint32_t                         _flightIndex = 0;
+    uint32_t                         _flightSlot = 0;
     ICommandBuffer*                  _cmdBuf      = nullptr;
     FrameUploadArena*                _arena       = nullptr;
     FrameRecordingPool*              _pool        = nullptr;
@@ -48,7 +48,7 @@ class FrameRecording
 
   public:
     [[nodiscard]] uint64_t               frameToken() const { return _frameToken; }
-    [[nodiscard]] uint32_t               flightIndex() const { return _flightIndex; }
+    [[nodiscard]] uint32_t               flightSlot() const { return _flightSlot; }
     [[nodiscard]] ICommandBuffer*        commandBuffer() const { return _cmdBuf; }
     [[nodiscard]] IRenderResourceFactory* resourceFactory() const;
     [[nodiscard]] bool                   occupied() const { return _occupied; }
@@ -105,12 +105,12 @@ class FrameRecordingPool
     void clear() { destroy(); }
 
     FrameRecording* acquire(
-        uint32_t        flightIndex,
+        uint32_t        flightSlot,
         uint64_t        frameToken,
         ICommandBuffer* cmdBuf);
 
-    [[nodiscard]] FrameRecording*       get(uint32_t flightIndex);
-    [[nodiscard]] const FrameRecording* get(uint32_t flightIndex) const;
+    [[nodiscard]] FrameRecording*       get(uint32_t flightSlot);
+    [[nodiscard]] const FrameRecording* get(uint32_t flightSlot) const;
     [[nodiscard]] IRenderResourceFactory* resourceFactory() const { return _factory; }
 
     [[nodiscard]] DescriptorSetHandle allocateDescriptorSet(

@@ -95,7 +95,7 @@ RecordedFrame RuntimeRenderContext::record(const RenderPlan& plan,
 
     YA_CORE_ASSERT(_device, "RuntimeRenderContext::record without a render device");
 
-    const uint32_t flightIndex = plan.frame.flightIndex;
+    const uint32_t flightSlot = plan.frame.flightSlot;
 
     // Present targets first, one per surface this frame presents through: a
     // surface this renderer has never presented through has no images and no
@@ -141,7 +141,7 @@ RecordedFrame RuntimeRenderContext::record(const RenderPlan& plan,
         }
     }
 
-    FrameRecording* submission = _device->getLiveSubmission(flightIndex);
+    FrameRecording* submission = _device->getLiveSubmission(flightSlot);
 
     // The host's UI stage lands on the image of the View a surface displays, so
     // it runs once per displayed View rather than once per surface: two windows
@@ -163,7 +163,7 @@ RecordedFrame RuntimeRenderContext::record(const RenderPlan& plan,
                 continue;
             }
             const RenderViewOutput* output =
-                _device->getViewOutput(flightIndex, surfacePlan.displayViewId);
+                _device->getViewOutput(flightSlot, surfacePlan.displayViewId);
             if (!output) {
                 continue;
             }
@@ -200,7 +200,7 @@ RecordedFrame RuntimeRenderContext::record(const RenderPlan& plan,
         }
         const SurfaceDisplayPlan& surfacePlan = plan.surfaces[index];
         const RenderViewOutput*   output      = surfacePlan.displayViewId != 0
-                                                    ? _device->getViewOutput(flightIndex, surfacePlan.displayViewId)
+                                                    ? _device->getViewOutput(flightSlot, surfacePlan.displayViewId)
                                                     : nullptr;
         presentation->recordDisplayCompose(
             surfacePlan.backdrop == ESurfaceBackdrop::ViewDisplayImage ? _device->surfaceImageFor(output)
@@ -213,7 +213,7 @@ RecordedFrame RuntimeRenderContext::record(const RenderPlan& plan,
     }
 
     _device->endFrameCommandBuffer(cmdBuf.get());
-    return _device->sealFrame(flightIndex, cmdBuf.get());
+    return _device->sealFrame(flightSlot, cmdBuf.get());
 }
 
 void RuntimeRenderContext::tick(App& app, float dt)
@@ -246,7 +246,7 @@ void RuntimeRenderContext::tick(App& app, float dt)
     // call was anonymous. One step, one body, one call site.
     pumpOffscreenTasks(app);
 
-    const uint32_t flightIndex = resolveFlightIndex(app);
+    const uint32_t flightSlot = resolveFlightIndex(app);
 
     // This tick's declaration collector and the plan sealed from it. It is a
     // local, not frame state: `beginTick -> submit -> seal` describes one
@@ -267,8 +267,8 @@ void RuntimeRenderContext::tick(App& app, float dt)
     // lookup, so this is a decision rather than a fallback.
     const SceneViewTask* hostSurfaceView = resolveHostSurfaceView(sceneRender);
 
-    TickFrame gameFrame = buildGameRenderFrame(app, dt, flightIndex, hostSurfaceView);
-    adoptDisplayedView(app, hostSurfaceView, flightIndex);
+    TickFrame gameFrame = buildGameRenderFrame(app, dt, flightSlot, hostSurfaceView);
+    adoptDisplayedView(app, hostSurfaceView, flightSlot);
 
     IRender* render = device->getRender();
 
@@ -337,7 +337,7 @@ void RuntimeRenderContext::tick(App& app, float dt)
         // from exactly this line.
         YA_CORE_TRACE("Submit tick {}: flight={} token={}",
                       app.getHostTick(),
-                      recorded.flightIndex,
+                      recorded.flightSlot,
                       recorded.frameToken);
     }
     else if (bHasHost) {
@@ -385,11 +385,11 @@ void RuntimeRenderContext::tick(App& app, float dt)
 /// view id here would be a second definition that can disagree with it.
 void RuntimeRenderContext::adoptDisplayedView(App&                 app,
                                               const SceneViewTask* hostSurfaceView,
-                                              uint32_t             flightIndex)
+                                              uint32_t             flightSlot)
 {
     app._renderState->displayedView = DisplayedView{
         .viewId      = hostSurfaceView ? hostSurfaceView->desc.viewId : 0,
-        .flightIndex = flightIndex,
+        .flightSlot = flightSlot,
         .view        = hostSurfaceView ? hostSurfaceView->desc.view : glm::mat4(1.0f),
         .projection  = hostSurfaceView ? hostSurfaceView->desc.projection : glm::mat4(1.0f),
         .cameraPos   = hostSurfaceView ? hostSurfaceView->desc.cameraPos : glm::vec3(0.0f),
@@ -533,7 +533,7 @@ void RuntimeRenderContext::prepareViews(App& app, ExtractedSceneRender& sceneRen
 RuntimeRenderContext::TickFrame RuntimeRenderContext::buildGameRenderFrame(
     App&                 app,
     float                dt,
-    uint32_t             flightIndex,
+    uint32_t             flightSlot,
     const SceneViewTask* hostSurfaceView)
 {
     YA_PROFILE_SCOPE("Render/BuildGameFrame");
@@ -544,7 +544,7 @@ RuntimeRenderContext::TickFrame RuntimeRenderContext::buildGameRenderFrame(
     // each View's declaration and prepared data. The host contributes the
     // tick's clock and its render scale.
     tickFrame.frame = FramePacket{
-        .flightIndex   = flightIndex,
+        .flightSlot    = flightSlot,
         // The app's clock, not the device's frame ordinal: the UBO `frameIdx`
         // and animations run on the product tick axis.
         .hostTick      = App::_hostTick,

@@ -24,7 +24,7 @@ struct BasicShadowFramePayload
     using FrameUBO     = slang_types::CombineShadowMappingGenerate::FrameData;
     using PointFaceUBO = slang_types::Shadow::PointShadowIndirect::PointShadowFaceData;
 
-    uint32_t                      flightIndex = 0;
+    uint32_t                      flightSlot = 0;
     uint32_t                      viewSlot    = RenderViewRecordingContext::kInvalidViewSlot;
     const RenderFrameData*        frameData   = nullptr;
     const ShadowSettings*         settings    = nullptr;

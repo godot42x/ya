@@ -35,12 +35,12 @@ namespace ya
 /// a field on the View. This struct stays the arrangement of the one View the
 /// display shows.
 ///
-/// `viewId == 0` means this frame showed no View; `flightIndex ==
+/// `viewId == 0` means this frame showed no View; `flightSlot ==
 /// MAX_FLIGHTS_IN_FLIGHT` means no frame has been recorded. Both are answers.
 struct DisplayedView
 {
     SceneViewId viewId      = 0;
-    uint32_t    flightIndex = MAX_FLIGHTS_IN_FLIGHT;
+    uint32_t    flightSlot = MAX_FLIGHTS_IN_FLIGHT;
 
     glm::mat4   view{1.0f};
     glm::mat4   projection{1.0f};

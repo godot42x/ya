@@ -31,7 +31,7 @@ struct Scene;
 /// field came from.
 struct FramePacket
 {
-    uint32_t flightIndex = 0;
+    uint32_t flightSlot = 0;
     /// The product tick this frame belongs to (`App::_hostTick`): the app's
     /// clock, the axis UBO `frameIdx` and animations run on. Not a GPU sync
     /// fact and not the device's frame ordinal (`IRender::recordedFrameIndex`)

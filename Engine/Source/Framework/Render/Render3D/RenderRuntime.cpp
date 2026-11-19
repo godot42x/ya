@@ -137,7 +137,7 @@ void RenderRuntime::setGradingEnabled(bool bEnabled)
     }
 }
 
-RenderPipelineDebugOutputCatalog RenderRuntime::buildPipelineDebugOutputCatalog(uint32_t   flightIndex,
+RenderPipelineDebugOutputCatalog RenderRuntime::buildPipelineDebugOutputCatalog(uint32_t   flightSlot,
                                                                                     SceneViewId viewId) const
 {
     RenderPipelineDebugOutputCatalog catalog{};
@@ -151,7 +151,7 @@ RenderPipelineDebugOutputCatalog RenderRuntime::buildPipelineDebugOutputCatalog(
     catalog.viewDepthImageOwner = nullptr;
     catalog.bPostprocessingEnabled = pipeline->isGradingEnabled();
 
-    if (const auto* output = getViewOutput(flightIndex, viewId)) {
+    if (const auto* output = getViewOutput(flightSlot, viewId)) {
         catalog.viewOutputImageOwner    = output->color;
         catalog.viewDepthImageOwner     = output->depth;
         catalog.postprocessOutputImageOwner = (output->display && output->display != output->color)
@@ -176,7 +176,7 @@ EFormat::T RenderRuntime::getViewDepthFormat() const
     return EFormat::Undefined;
 }
 
-ViewportDebugCatalogInput RenderRuntime::makeViewportDebugCatalogInput(uint32_t   flightIndex,
+ViewportDebugCatalogInput RenderRuntime::makeViewportDebugCatalogInput(uint32_t   flightSlot,
                                                                           SceneViewId viewId,
                                                                           Scene*      inspectScene) const
 {
@@ -187,7 +187,7 @@ ViewportDebugCatalogInput RenderRuntime::makeViewportDebugCatalogInput(uint32_t 
     ViewportDebugCatalogInput input;
     input.bForwardPipeline  = (_pipelineCoordinator.getRenderPipeline() == ERenderPipeline::Forward);
     input.bDeferredPipeline = _pipelineCoordinator.hasDeferredPipeline();
-    input.debugOutputs      = buildPipelineDebugOutputCatalog(flightIndex, viewId);
+    input.debugOutputs      = buildPipelineDebugOutputCatalog(flightSlot, viewId);
     input.brdfLut           = _sharedResourceProvider.getBrdfLutTextureShared();
     input.environmentLighting = (inspectScene && _environmentLightingProcessor)
         ? _environmentLightingProcessor->findSceneWork(*inspectScene)

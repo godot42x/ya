@@ -16,7 +16,7 @@ std::optional<FrameUploadArena::Allocation> FrameRecording::allocateUpload(
     if (!isRecording() || !_arena || alignment == 0 || size == 0) {
         return std::nullopt;
     }
-    return _arena->allocate(_flightIndex, size, alignment);
+    return _arena->allocate(_flightSlot, size, alignment);
 }
 
 DescriptorSetHandle FrameRecording::allocateDescriptorSet(
@@ -127,9 +127,9 @@ bool FrameRecordingPool::init(IRenderResourceFactory& factory, IRender* render)
         64u * 1024u,
         EBufferUsage::UniformBuffer,
         "FrameRecording.Upload");
-    for (uint32_t flightIndex = 0; flightIndex < MAX_FLIGHTS_IN_FLIGHT; ++flightIndex) {
-        FrameRecording& flight = _flights[flightIndex];
-        flight._flightIndex      = flightIndex;
+    for (uint32_t flightSlot = 0; flightSlot < MAX_FLIGHTS_IN_FLIGHT; ++flightSlot) {
+        FrameRecording& flight = _flights[flightSlot];
+        flight._flightSlot       = flightSlot;
         flight._arena            = _arena.get();
         flight._pool             = this;
     }
@@ -158,15 +158,15 @@ void FrameRecordingPool::destroy()
 }
 
 FrameRecording* FrameRecordingPool::acquire(
-    uint32_t        flightIndex,
+    uint32_t        flightSlot,
     uint64_t        frameToken,
     ICommandBuffer* cmdBuf)
 {
-    if (!_arena || flightIndex >= MAX_FLIGHTS_IN_FLIGHT || !cmdBuf) {
+    if (!_arena || flightSlot >= MAX_FLIGHTS_IN_FLIGHT || !cmdBuf) {
         return nullptr;
     }
 
-    FrameRecording& flight = _flights[flightIndex];
+    FrameRecording& flight = _flights[flightSlot];
     if (flight._occupied && flight._frameToken == frameToken) {
         if (flight._finished) {
             return nullptr;
@@ -178,13 +178,13 @@ FrameRecording* FrameRecordingPool::acquire(
     flight._keepalives.clear();
     flight._families.clear();
     flight._frameToken  = frameToken;
-    flight._flightIndex = flightIndex;
+    flight._flightSlot = flightSlot;
     flight._cmdBuf      = cmdBuf;
     flight._arena       = _arena.get();
     flight._pool        = this;
     flight._occupied    = true;
     flight._finished    = false;
-    if (!_arena->beginFlight(flightIndex, frameToken)) {
+    if (!_arena->beginFlight(flightSlot, frameToken)) {
         flight._occupied = false;
         flight._cmdBuf   = nullptr;
         return nullptr;
@@ -192,21 +192,21 @@ FrameRecording* FrameRecordingPool::acquire(
     return &flight;
 }
 
-FrameRecording* FrameRecordingPool::get(uint32_t flightIndex)
+FrameRecording* FrameRecordingPool::get(uint32_t flightSlot)
 {
-    if (flightIndex >= MAX_FLIGHTS_IN_FLIGHT) {
+    if (flightSlot >= MAX_FLIGHTS_IN_FLIGHT) {
         return nullptr;
     }
-    FrameRecording& flight = _flights[flightIndex];
+    FrameRecording& flight = _flights[flightSlot];
     return flight._occupied ? &flight : nullptr;
 }
 
-const FrameRecording* FrameRecordingPool::get(uint32_t flightIndex) const
+const FrameRecording* FrameRecordingPool::get(uint32_t flightSlot) const
 {
-    if (flightIndex >= MAX_FLIGHTS_IN_FLIGHT) {
+    if (flightSlot >= MAX_FLIGHTS_IN_FLIGHT) {
         return nullptr;
     }
-    const FrameRecording& flight = _flights[flightIndex];
+    const FrameRecording& flight = _flights[flightSlot];
     return flight._occupied ? &flight : nullptr;
 }
 

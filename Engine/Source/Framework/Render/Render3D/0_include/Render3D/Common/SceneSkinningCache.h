@@ -68,7 +68,7 @@ class SceneSkinningCache
                                           uint64_t                     sceneRevision,
                                           const RenderSkinningPalette* palettes,
                                           uint32_t                     paletteCount,
-                                          uint32_t                     flightIndex,
+                                          uint32_t                     flightSlot,
                                           IRenderResourceFactory&      factory,
                                           std::string_view             label);
 

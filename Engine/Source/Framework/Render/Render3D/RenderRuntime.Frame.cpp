@@ -25,13 +25,13 @@ bool RenderRuntime::beginFrameCommandBuffer(const RenderPlan& plan, std::shared_
     // recording" is host policy -- the host expresses it by not recording, not
     // through a swapchain query inside the coordinator. The renderer never
     // refuses a frame for lacking a present target.
-    const uint32_t flightIndex = plan.frame.flightIndex;
-    if (flightIndex >= _commandBuffers.size() || !_commandBuffers[flightIndex]) {
-        YA_CORE_ERROR("Recording flight {} has no command buffer", flightIndex);
+    const uint32_t flightSlot = plan.frame.flightSlot;
+    if (flightSlot >= _commandBuffers.size() || !_commandBuffers[flightSlot]) {
+        YA_CORE_ERROR("Recording flight {} has no command buffer", flightSlot);
         return false;
     }
 
-    cmdBuf = _commandBuffers[flightIndex];
+    cmdBuf = _commandBuffers[flightSlot];
     cmdBuf->reset();
     cmdBuf->begin();
     if (YA_PERF_IS_ENABLED()) {
@@ -41,12 +41,12 @@ bool RenderRuntime::beginFrameCommandBuffer(const RenderPlan& plan, std::shared_
     // The frame token is this recording's generation on the slot: the product
     // tick it belongs to. A new tick on the same flight drops the previous
     // keepalives; the same token is idempotent until finish().
-    if (!_submissions.acquire(flightIndex, plan.frame.hostTick, cmdBuf.get())) {
-        YA_CORE_ERROR("Recording flight {} failed to begin a live submission", flightIndex);
+    if (!_submissions.acquire(flightSlot, plan.frame.hostTick, cmdBuf.get())) {
+        YA_CORE_ERROR("Recording flight {} failed to begin a live submission", flightSlot);
         return false;
     }
-    if (!_viewTargets.beginPublication(flightIndex, plan.frame.hostTick)) {
-        YA_CORE_ERROR("Recording flight {} failed to begin view publication", flightIndex);
+    if (!_viewTargets.beginPublication(flightSlot, plan.frame.hostTick)) {
+        YA_CORE_ERROR("Recording flight {} failed to begin view publication", flightSlot);
         return false;
     }
     _frameGraphTopologies.clear();
@@ -60,7 +60,7 @@ void RenderRuntime::recordViewFamilies(const RenderPlan& plan)
     ISceneViewFamilyRenderer* pipeline = getActivePipeline();
     YA_CORE_ASSERT(pipeline, "Active render pipeline is null while recording a view family");
 
-    FrameRecording* live = _submissions.get(plan.frame.flightIndex);
+    FrameRecording* live = _submissions.get(plan.frame.flightSlot);
     YA_CORE_ASSERT(live && live->isRecording(), "Family record requires a recording submission");
 
     // Submission-scoped warmup runs once here; stages must not repeat it per
@@ -77,7 +77,7 @@ void RenderRuntime::recordViewFamilies(const RenderPlan& plan)
             .targets    = &_viewTargets,
             .views      = std::move(views),
         };
-        publishFamilyResult(plan.frame.flightIndex, pipeline->recordFamily(ctx));
+        publishFamilyResult(plan.frame.flightSlot, pipeline->recordFamily(ctx));
     };
 
     // The plan arrives extracted, so its views hold one recording per view
@@ -122,7 +122,7 @@ void RenderRuntime::prepareFrameRecord(const RenderPlan& plan)
             resolveViewSceneResources(recording.task,
                                       recording.frameData->sceneSnapshot,
                                       recording.frameData->sceneResources,
-                                      plan.frame.flightIndex);
+                                      plan.frame.flightSlot);
         }
     }
 }
@@ -130,7 +130,7 @@ void RenderRuntime::prepareFrameRecord(const RenderPlan& plan)
 void RenderRuntime::resolveViewSceneResources(const SceneViewTask*                        task,
                                                   const std::shared_ptr<const SceneSnapshot>& snapshot,
                                                   RenderViewSceneResources&                   out,
-                                                  uint32_t                                    flightIndex)
+                                                  uint32_t                                    flightSlot)
 {
     // Same calls the passes used to make through the services interface, moved
     // to the point where the View's Scene is known and recording has not begun.
@@ -166,7 +166,7 @@ void RenderRuntime::resolveViewSceneResources(const SceneViewTask*              
                                                 task ? task->desc.sceneRevision : 0,
                                                 palettes,
                                                 paletteCount,
-                                                flightIndex,
+                                                flightSlot,
                                                 *factory,
                                                 "SceneSkinning");
 }
@@ -196,13 +196,13 @@ FSurfaceImage RenderRuntime::surfaceImageFor(const RenderViewOutput* output) con
     return FSurfaceImage{.image = std::move(image), .encoding = encoding};
 }
 
-const RenderViewOutput* RenderRuntime::getViewOutput(uint32_t flightIndex, SceneViewId viewId) const
+const RenderViewOutput* RenderRuntime::getViewOutput(uint32_t flightSlot, SceneViewId viewId) const
 {
     // The flight is the caller's answer, not this object's memory. Scanning
     // other flights would answer with a View from another frame that happens to
     // share an id -- which is exactly how a stale image gets shown as if it were
     // current.
-    return _viewTargets.findPublication(flightIndex, viewId);
+    return _viewTargets.findPublication(flightSlot, viewId);
 }
 
 void RenderRuntime::registerSceneView(SceneViewKey key)
@@ -215,7 +215,7 @@ void RenderRuntime::unregisterSceneView(SceneViewKey key)
     _viewTargets.unregisterView(key);
 }
 
-void RenderRuntime::publishFamilyResult(uint32_t flightIndex, ViewFamilyRenderResult familyResult)
+void RenderRuntime::publishFamilyResult(uint32_t flightSlot, ViewFamilyRenderResult familyResult)
 {
     if (!familyResult.topology.passOrder.empty()) {
         _frameGraphTopologies.push_back(std::move(familyResult.topology));
@@ -225,7 +225,7 @@ void RenderRuntime::publishFamilyResult(uint32_t flightIndex, ViewFamilyRenderRe
         if (viewId == 0) {
             continue;
         }
-        if (!_viewTargets.publishView(flightIndex, std::move(output))) {
+        if (!_viewTargets.publishView(flightSlot, std::move(output))) {
             YA_CORE_ERROR("Failed to publish view output for view {}", viewId);
         }
     }
@@ -269,20 +269,20 @@ void RenderRuntime::publishPassGpuTimes()
     }
 }
 
-RecordedFrame RenderRuntime::sealFrame(uint32_t flightIndex, ICommandBuffer* cmdBuf)
+RecordedFrame RenderRuntime::sealFrame(uint32_t flightSlot, ICommandBuffer* cmdBuf)
 {
-    FrameRecording* submission = _submissions.get(flightIndex);
+    FrameRecording* submission = _submissions.get(flightSlot);
     if (!submission || !submission->finish()) {
         // Sealing failed, so the command buffer must not be submitted: its
         // kept resources and finish state are what the fence slot expects, and
         // an empty present still legalizes the image the host acquired.
-        YA_CORE_ERROR("Recording flight {} failed to seal its submission", flightIndex);
+        YA_CORE_ERROR("Recording flight {} failed to seal its submission", flightSlot);
         return {};
     }
 
     return RecordedFrame{
         .commandBuffer = cmdBuf,
-        .flightIndex   = submission->flightIndex(),
+        .flightSlot    = submission->flightSlot(),
         .frameToken    = submission->frameToken(),
     };
 }

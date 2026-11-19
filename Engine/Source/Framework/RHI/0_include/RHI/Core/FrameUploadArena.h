@@ -76,7 +76,7 @@ class YA_RHI_API FrameUploadArena
      * Begin a logical frame on a fence-safe flight. Beginning the same token
      * again is idempotent and preserves the cursor for additional views.
      */
-    bool beginFlight(uint32_t flightIndex, uint64_t frameToken);
+    bool beginFlight(uint32_t flightSlot, uint64_t frameToken);
 
     /**
      * Allocate an aligned slice from the current flight backing buffer.
@@ -84,14 +84,14 @@ class YA_RHI_API FrameUploadArena
      * alignment is assumed by this class.
      */
     [[nodiscard]] std::optional<Allocation> allocate(
-        uint32_t flightIndex,
+        uint32_t flightSlot,
         uint32_t size,
         uint32_t alignment);
 
     [[nodiscard]] uint32_t flightCount() const { return static_cast<uint32_t>(_flights.size()); }
-    [[nodiscard]] uint32_t capacity(uint32_t flightIndex) const;
-    [[nodiscard]] uint32_t bytesUsed(uint32_t flightIndex) const;
-    [[nodiscard]] stdptr<IBuffer> backingBuffer(uint32_t flightIndex) const;
+    [[nodiscard]] uint32_t capacity(uint32_t flightSlot) const;
+    [[nodiscard]] uint32_t bytesUsed(uint32_t flightSlot) const;
+    [[nodiscard]] stdptr<IBuffer> backingBuffer(uint32_t flightSlot) const;
 
   private:
     struct Flight
@@ -109,8 +109,8 @@ class YA_RHI_API FrameUploadArena
     EBufferUsage            _usage            = EBufferUsage::None;
     std::string             _label;
 
-    [[nodiscard]] bool ensureCapacity(uint32_t flightIndex, uint64_t requiredEnd);
-    [[nodiscard]] stdptr<IBuffer> createBacking(uint32_t flightIndex, uint32_t capacity) const;
+    [[nodiscard]] bool ensureCapacity(uint32_t flightSlot, uint64_t requiredEnd);
+    [[nodiscard]] stdptr<IBuffer> createBacking(uint32_t flightSlot, uint32_t capacity) const;
 };
 
 } // namespace ya

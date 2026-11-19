@@ -13,7 +13,7 @@ struct RenderFrameData;
 struct SceneViewTask;
 
 /// One View being recorded inside a submission. The resource set assigns
-/// `viewSlot` when beginView succeeds; callers must not treat flightIndex as
+/// `viewSlot` when beginView succeeds; callers must not treat flightSlot as
 /// a View identity.
 struct RenderViewRecordingContext
 {

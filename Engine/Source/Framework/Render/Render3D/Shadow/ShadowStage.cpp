@@ -62,7 +62,7 @@ ShadowGraphOutputs ShadowStage::appendGraphPasses(
     if (!ctx.frameData || !_technique || !_settings.isEnabled() || !prepared.valid()) return {};
     auto* basicShadowMapTechnique = dynamic_cast<BasicShadowMapTechnique*>(_technique.get());
     if (!basicShadowMapTechnique) return {};
-    return basicShadowMapTechnique->appendGraphPasses(graph, ctx.flightIndex, *ctx.frameData, prepared, dependency);
+    return basicShadowMapTechnique->appendGraphPasses(graph, ctx.flightSlot, *ctx.frameData, prepared, dependency);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

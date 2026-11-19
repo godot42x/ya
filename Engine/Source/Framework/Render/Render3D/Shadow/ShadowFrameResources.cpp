@@ -133,12 +133,12 @@ ShadowFrameResources::ViewPayloads ShadowFrameResources::buildViewPayloads(
 
 bool ShadowFrameResources::writeViewPayloads(
     FrameUploadArena&   arena,
-    uint32_t            flightIndex,
+    uint32_t            flightSlot,
     uint32_t            alignment,
     const ViewPayloads& payloads,
     Binding&            binding)
 {
-    if (flightIndex >= MAX_FLIGHTS_IN_FLIGHT || alignment == 0) {
+    if (flightSlot >= MAX_FLIGHTS_IN_FLIGHT || alignment == 0) {
         return false;
     }
     if (payloads.directionalCount > MAX_DIRECTIONAL_CASCADES ||
@@ -149,7 +149,7 @@ bool ShadowFrameResources::writeViewPayloads(
     for (uint32_t cascadeIndex = 0; cascadeIndex < payloads.directionalCount; ++cascadeIndex) {
         auto slice = writeUploadSlice(
             arena,
-            flightIndex,
+            flightSlot,
             alignment,
             &payloads.directional[cascadeIndex],
             sizeof(payloads.directional[cascadeIndex]));
@@ -161,7 +161,7 @@ bool ShadowFrameResources::writeViewPayloads(
     for (uint32_t faceIndex = 0; faceIndex < payloads.pointFaceCount; ++faceIndex) {
         auto slice = writeUploadSlice(
             arena,
-            flightIndex,
+            flightSlot,
             alignment,
             &payloads.pointFaces[faceIndex],
             sizeof(payloads.pointFaces[faceIndex]));
@@ -228,13 +228,13 @@ const ShadowFrameResources::Binding* ShadowFrameResources::beginView(
         return nullptr;
     }
 
-    Binding* slot = _viewBindings.mutableNextView(submission.flightIndex());
+    Binding* slot = _viewBindings.mutableNextView(submission.flightSlot());
     if (!slot) {
-        YA_CORE_ERROR("Shadow beginView requires a recording submission on flight {}", submission.flightIndex());
+        YA_CORE_ERROR("Shadow beginView requires a recording submission on flight {}", submission.flightSlot());
         return nullptr;
     }
 
-    const uint32_t viewSlot = _viewBindings.liveViewCount(submission.flightIndex());
+    const uint32_t viewSlot = _viewBindings.liveViewCount(submission.flightSlot());
     if (!prepareSkinning(submission, view)) {
         YA_CORE_ERROR("Shadow beginView failed to prepare scene-family skinning");
         return nullptr;
@@ -260,31 +260,31 @@ const ShadowFrameResources::Binding* ShadowFrameResources::beginView(
 
     updateViewDescriptors(*slot, payloads.directionalCount, payloads.pointFaceCount);
 
-    if (!_viewBindings.commitNextView(submission.flightIndex())) {
+    if (!_viewBindings.commitNextView(submission.flightSlot())) {
         return nullptr;
     }
 
     view.viewSlot = viewSlot;
-    return _viewBindings.getView(submission.flightIndex(), viewSlot);
+    return _viewBindings.getView(submission.flightSlot(), viewSlot);
 }
 
 const ShadowFrameResources::Binding* ShadowFrameResources::getViewBinding(
-    uint32_t flightIndex,
+    uint32_t flightSlot,
     uint32_t viewSlot) const
 {
-    return _viewBindings.getView(flightIndex, viewSlot);
+    return _viewBindings.getView(flightSlot, viewSlot);
 }
 
 ShadowFrameResources::Binding* ShadowFrameResources::mutableViewBinding(
-    uint32_t flightIndex,
+    uint32_t flightSlot,
     uint32_t viewSlot)
 {
-    return _viewBindings.getView(flightIndex, viewSlot);
+    return _viewBindings.getView(flightSlot, viewSlot);
 }
 
-uint32_t ShadowFrameResources::liveViewCount(uint32_t flightIndex) const
+uint32_t ShadowFrameResources::liveViewCount(uint32_t flightSlot) const
 {
-    return _viewBindings.liveViewCount(flightIndex);
+    return _viewBindings.liveViewCount(flightSlot);
 }
 
 } // namespace ya

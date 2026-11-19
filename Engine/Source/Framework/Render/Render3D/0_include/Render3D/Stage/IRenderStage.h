@@ -18,7 +18,7 @@ struct RenderStageContext
 {
     ICommandBuffer*        cmdBuf         = nullptr;
     const RenderFrameData* frameData      = nullptr;
-    uint32_t               flightIndex    = 0;
+    uint32_t               flightSlot     = 0;
     /// Frame-level facts, filled from the frame packet in one place (the
     /// pipelines' `beginViewRecording`) -- the single answer to "which frame
     /// is this", not a per-view copy.

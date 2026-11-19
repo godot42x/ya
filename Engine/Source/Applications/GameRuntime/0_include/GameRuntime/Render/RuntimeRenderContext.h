@@ -144,7 +144,7 @@ class YA_GAME_RUNTIME_API RuntimeRenderContext
     /// sizes the UI's logical viewport.
     [[nodiscard]] TickFrame buildGameRenderFrame(App&                 app,
                                                  float                dt,
-                                                 uint32_t             flightIndex,
+                                                 uint32_t             flightSlot,
                                                  const SceneViewTask* hostSurfaceView);
 
     /// Which View this app's host surface displays this tick -- the app's own
@@ -161,7 +161,7 @@ class YA_GAME_RUNTIME_API RuntimeRenderContext
     /// `DisplayedView`).
     void adoptDisplayedView(App&                 app,
                             const SceneViewTask* hostSurfaceView,
-                            uint32_t             flightIndex);
+                            uint32_t             flightSlot);
 
     /// States this tick's frame facts and hands them to `record`. Returns what
     /// the host submits (or an invalid frame when the tick's present was not

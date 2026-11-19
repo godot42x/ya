@@ -20,12 +20,12 @@ stdptr<IBuffer> SceneSkinningCache::resolve(Scene*                       scene,
                                              uint64_t                     sceneRevision,
                                              const RenderSkinningPalette* palettes,
                                              uint32_t                     paletteCount,
-                                             uint32_t                     flightIndex,
+                                             uint32_t                     flightSlot,
                                              IRenderResourceFactory&      factory,
                                              std::string_view             label)
 {
-    if (flightIndex >= MAX_FLIGHTS_IN_FLIGHT) {
-        YA_CORE_ERROR("SceneSkinningCache::resolve flight {} out of range", flightIndex);
+    if (flightSlot >= MAX_FLIGHTS_IN_FLIGHT) {
+        YA_CORE_ERROR("SceneSkinningCache::resolve flight {} out of range", flightSlot);
         return nullptr;
     }
 
@@ -50,7 +50,7 @@ stdptr<IBuffer> SceneSkinningCache::resolve(Scene*                       scene,
     const SceneSkinningCacheKey key{.scene = scene, .sceneRevision = sceneRevision};
     auto [it, _] = _entries.try_emplace(key, Entry{.scene = scene, .sceneRevision = sceneRevision});
     Entry&      entry = it->second;
-    FlightSlot& slot  = entry.flights[flightIndex];
+    FlightSlot& slot  = entry.flights[flightSlot];
 
     const uint32_t requiredCount = std::max(1u, paletteCount);
     if (!slot.buffer || slot.capacity < requiredCount) {
@@ -61,7 +61,7 @@ stdptr<IBuffer> SceneSkinningCache::resolve(Scene*                       scene,
         }
 
         auto nextBuffer = factory.createBuffer(BufferCreateInfo{
-            .label       = std::format("{}_Skinning_SSBO.flight{}", label, flightIndex),
+            .label       = std::format("{}_Skinning_SSBO.flight{}", label, flightSlot),
             .usage       = EBufferUsage::StorageBuffer,
             .size        = static_cast<uint32_t>(*nextCapacity * sizeof(RenderSkinningPalette)),
             .memoryUsage = EMemoryUsage::CpuToGpu,

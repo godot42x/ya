@@ -1052,7 +1052,7 @@ void DeferredRenderPipeline::beginViewRecording(const RenderPipelineFrameContext
     stageCtx = RenderStageContext{
         .cmdBuf         = frame.cmdBuf,
         .frameData      = frame.view.frameData,
-        .flightIndex    = frame.frame ? frame.frame->flightIndex : 0,
+        .flightSlot     = frame.frame ? frame.frame->flightSlot : 0,
         .hostTick       = frame.frame ? frame.frame->hostTick : 0,
         .deltaTime      = frame.frame ? frame.frame->deltaTime : 0.0f,
         .timeSeconds    = frame.frame ? frame.frame->elapsedTimeSeconds : 0.0f,
@@ -1372,7 +1372,7 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
     if (!viewBinding) {
         return false;
     }
-    auto* viewResources = frameResources->mutableViewResources(submission.flightIndex(), view.viewSlot);
+    auto* viewResources = frameResources->mutableViewResources(submission.flightSlot(), view.viewSlot);
     if (!viewResources) {
         return false;
     }

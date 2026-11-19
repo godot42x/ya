@@ -81,9 +81,9 @@ void DebugRenderSystem::draw(ICommandBuffer*  cmdBuf,
                              uint32_t         viewHeight,
                              const glm::mat4& projection,
                              const glm::mat4& view,
-                             uint32_t         flightIndex)
+                             uint32_t         flightSlot)
 {
-    _primitives.draw(cmdBuf, viewWidth, viewHeight, projection, view, flightIndex);
+    _primitives.draw(cmdBuf, viewWidth, viewHeight, projection, view, flightSlot);
 }
 
 DebugPrimitives::SettingsSnapshot DebugRenderSystem::buildSettingsSnapshot() const

@@ -195,7 +195,7 @@ Sprite2DStage::FrameData Sprite2DStage::buildFrameData(const RenderStageContext&
 
 DescriptorSetHandle Sprite2DStage::acquireTextureSet(FrameRecording& submission)
 {
-    const uint32_t flight = submission.flightIndex();
+    const uint32_t flight = submission.flightSlot();
     if (flight >= _textureSetFlights.size() || !_textureDSL) {
         return {};
     }
@@ -251,7 +251,7 @@ void Sprite2DStage::updateTextures(FrameRecording& submission, const RenderFrame
         return;
     }
 
-    const uint32_t flight = submission.flightIndex();
+    const uint32_t flight = submission.flightSlot();
     if (!_instanceUploads->beginFlight(flight, submission.frameToken())) {
         YA_CORE_ERROR("Scene sprite instance upload missed its flight");
         return;

@@ -207,17 +207,17 @@ void DeferredFrameResourceSet::updateSkyboxDescriptorSet(const Binding& binding)
 
 bool DeferredFrameResourceSet::writeViewPayloads(
     FrameUploadArena&   arena,
-    uint32_t            flightIndex,
+    uint32_t            flightSlot,
     uint32_t            alignment,
     const ViewPayloads& payloads,
     Binding&            binding)
 {
-    if (flightIndex >= MAX_FLIGHTS_IN_FLIGHT || alignment == 0) {
+    if (flightSlot >= MAX_FLIGHTS_IN_FLIGHT || alignment == 0) {
         return false;
     }
 
-    auto frame = writeUploadSlice(arena, flightIndex, alignment, &payloads.frame, sizeof(payloads.frame));
-    auto light = writeUploadSlice(arena, flightIndex, alignment, &payloads.light, sizeof(payloads.light));
+    auto frame = writeUploadSlice(arena, flightSlot, alignment, &payloads.frame, sizeof(payloads.frame));
+    auto light = writeUploadSlice(arena, flightSlot, alignment, &payloads.light, sizeof(payloads.light));
     if (!frame || !light) {
         return false;
     }
@@ -233,7 +233,7 @@ bool DeferredFrameResourceSet::writeViewPayloads(
     const auto*   lightData  = payloads.lightInstances.empty() ? &zero : payloads.lightInstances.data();
     const auto    lightCount = payloads.lightInstances.empty() ? 1u : static_cast<uint32_t>(payloads.lightInstances.size());
     auto lightInstanceSlice = writeUploadSlice(
-        arena, flightIndex, alignment, lightData, lightCount * static_cast<uint32_t>(sizeof(LightInstanceGpu)));
+        arena, flightSlot, alignment, lightData, lightCount * static_cast<uint32_t>(sizeof(LightInstanceGpu)));
     if (!lightInstanceSlice) {
         return false;
     }
@@ -241,7 +241,7 @@ bool DeferredFrameResourceSet::writeViewPayloads(
 
     if (payloads.ssao) {
         auto ssaoFrame = writeUploadSlice(
-            arena, flightIndex, alignment, payloads.ssao, sizeof(*payloads.ssao));
+            arena, flightSlot, alignment, payloads.ssao, sizeof(*payloads.ssao));
         if (!ssaoFrame) {
             return false;
         }
@@ -249,7 +249,7 @@ bool DeferredFrameResourceSet::writeViewPayloads(
     }
     if (payloads.skybox) {
         auto skyboxFrame = writeUploadSlice(
-            arena, flightIndex, alignment, payloads.skybox, sizeof(*payloads.skybox));
+            arena, flightSlot, alignment, payloads.skybox, sizeof(*payloads.skybox));
         if (!skyboxFrame) {
             return false;
         }
@@ -321,13 +321,13 @@ const DeferredFrameResourceSet::Binding* DeferredFrameResourceSet::beginView(
         return nullptr;
     }
 
-    ViewResources* slot = _viewBindings.mutableNextView(submission.flightIndex());
+    ViewResources* slot = _viewBindings.mutableNextView(submission.flightSlot());
     if (!slot) {
-        YA_CORE_ERROR("Deferred beginView requires a recording submission on flight {}", submission.flightIndex());
+        YA_CORE_ERROR("Deferred beginView requires a recording submission on flight {}", submission.flightSlot());
         return nullptr;
     }
 
-    const uint32_t viewSlot = _viewBindings.liveViewCount(submission.flightIndex());
+    const uint32_t viewSlot = _viewBindings.liveViewCount(submission.flightSlot());
     if (!prepareSkinning(submission, view)) {
         YA_CORE_ERROR("Deferred beginView failed to prepare scene-family skinning");
         return nullptr;
@@ -372,39 +372,39 @@ const DeferredFrameResourceSet::Binding* DeferredFrameResourceSet::beginView(
         updateSkyboxDescriptorSet(slot->frame);
     }
 
-    if (!_viewBindings.commitNextView(submission.flightIndex())) {
+    if (!_viewBindings.commitNextView(submission.flightSlot())) {
         return nullptr;
     }
 
     view.viewSlot = viewSlot;
-    return &_viewBindings.getView(submission.flightIndex(), viewSlot)->frame;
+    return &_viewBindings.getView(submission.flightSlot(), viewSlot)->frame;
 }
 
 const DeferredFrameResourceSet::Binding* DeferredFrameResourceSet::getViewBinding(
-    uint32_t flightIndex,
+    uint32_t flightSlot,
     uint32_t viewSlot) const
 {
-    const ViewResources* resources = _viewBindings.getView(flightIndex, viewSlot);
+    const ViewResources* resources = _viewBindings.getView(flightSlot, viewSlot);
     return resources ? &resources->frame : nullptr;
 }
 
 const DeferredFrameResourceSet::ViewResources* DeferredFrameResourceSet::getViewResources(
-    uint32_t flightIndex,
+    uint32_t flightSlot,
     uint32_t viewSlot) const
 {
-    return _viewBindings.getView(flightIndex, viewSlot);
+    return _viewBindings.getView(flightSlot, viewSlot);
 }
 
 DeferredFrameResourceSet::ViewResources* DeferredFrameResourceSet::mutableViewResources(
-    uint32_t flightIndex,
+    uint32_t flightSlot,
     uint32_t viewSlot)
 {
-    return _viewBindings.getView(flightIndex, viewSlot);
+    return _viewBindings.getView(flightSlot, viewSlot);
 }
 
-uint32_t DeferredFrameResourceSet::liveViewCount(uint32_t flightIndex) const
+uint32_t DeferredFrameResourceSet::liveViewCount(uint32_t flightSlot) const
 {
-    return _viewBindings.liveViewCount(flightIndex);
+    return _viewBindings.liveViewCount(flightSlot);
 }
 
 } // namespace ya

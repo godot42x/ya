@@ -112,7 +112,7 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
 
     /// Write View UBO slices into `binding` without touching descriptor sets.
     static bool writeViewPayloads(FrameUploadArena&   arena,
-                                  uint32_t            flightIndex,
+                                  uint32_t            flightSlot,
                                   uint32_t            alignment,
                                   const ViewPayloads& payloads,
                                   Binding&            binding);
@@ -124,10 +124,10 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
     [[nodiscard]] stdptr<IDescriptorSetLayout> getFrameAndLightDSL() const { return _frameAndLightDSL; }
     [[nodiscard]] stdptr<IDescriptorSetLayout> getSSAOFrameDSL() const { return _ssaoFrameDSL; }
     [[nodiscard]] stdptr<IDescriptorSetLayout> getSkyboxFrameDSL() const { return _skyboxFrameDSL; }
-    [[nodiscard]] const Binding*               getViewBinding(uint32_t flightIndex, uint32_t viewSlot) const;
-    [[nodiscard]] const ViewResources*         getViewResources(uint32_t flightIndex, uint32_t viewSlot) const;
-    [[nodiscard]] ViewResources*               mutableViewResources(uint32_t flightIndex, uint32_t viewSlot);
-    [[nodiscard]] uint32_t                     liveViewCount(uint32_t flightIndex) const;
+    [[nodiscard]] const Binding*               getViewBinding(uint32_t flightSlot, uint32_t viewSlot) const;
+    [[nodiscard]] const ViewResources*         getViewResources(uint32_t flightSlot, uint32_t viewSlot) const;
+    [[nodiscard]] ViewResources*               mutableViewResources(uint32_t flightSlot, uint32_t viewSlot);
+    [[nodiscard]] uint32_t                     liveViewCount(uint32_t flightSlot) const;
     [[nodiscard]] uint32_t getMaxShadowedPointLights() const { return _shadowState.maxShadowedPointLights; }
     [[nodiscard]] uint32_t getLastShadowedPointLights() const { return _lastShadowedPointLights; }
 

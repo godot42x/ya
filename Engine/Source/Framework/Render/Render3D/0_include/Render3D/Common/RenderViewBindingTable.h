@@ -32,13 +32,13 @@ class RenderViewBindingTable
     std::array<Flight, MAX_FLIGHTS_IN_FLIGHT> _flights{};
 
   public:
-    bool beginSubmission(uint32_t flightIndex, uint64_t frameToken)
+    bool beginSubmission(uint32_t flightSlot, uint64_t frameToken)
     {
-        if (flightIndex >= _flights.size()) {
+        if (flightSlot >= _flights.size()) {
             return false;
         }
 
-        Flight& flight = _flights[flightIndex];
+        Flight& flight = _flights[flightSlot];
         if (flight.hasToken && flight.token == frameToken) {
             return true;
         }
@@ -51,13 +51,13 @@ class RenderViewBindingTable
 
     /// Next uncommitted slot for this flight. Grows storage if needed.
     /// Does not increment `liveViewCount` until commitNextView().
-    Binding* mutableNextView(uint32_t flightIndex)
+    Binding* mutableNextView(uint32_t flightSlot)
     {
-        if (flightIndex >= _flights.size()) {
+        if (flightSlot >= _flights.size()) {
             return nullptr;
         }
 
-        Flight& flight = _flights[flightIndex];
+        Flight& flight = _flights[flightSlot];
         if (!flight.hasToken) {
             return nullptr;
         }
@@ -70,13 +70,13 @@ class RenderViewBindingTable
         return &flight.views[flight.liveViewCount];
     }
 
-    bool commitNextView(uint32_t flightIndex)
+    bool commitNextView(uint32_t flightSlot)
     {
-        if (flightIndex >= _flights.size()) {
+        if (flightSlot >= _flights.size()) {
             return false;
         }
 
-        Flight& flight = _flights[flightIndex];
+        Flight& flight = _flights[flightSlot];
         if (!flight.hasToken || flight.liveViewCount >= flight.views.size()) {
             return false;
         }
@@ -84,38 +84,38 @@ class RenderViewBindingTable
         return true;
     }
 
-    [[nodiscard]] const Binding* getView(uint32_t flightIndex, uint32_t viewSlot) const
+    [[nodiscard]] const Binding* getView(uint32_t flightSlot, uint32_t viewSlot) const
     {
-        if (flightIndex >= _flights.size()) {
+        if (flightSlot >= _flights.size()) {
             return nullptr;
         }
-        const Flight& flight = _flights[flightIndex];
+        const Flight& flight = _flights[flightSlot];
         if (viewSlot >= flight.liveViewCount) {
             return nullptr;
         }
         return &flight.views[viewSlot];
     }
 
-    [[nodiscard]] Binding* getView(uint32_t flightIndex, uint32_t viewSlot)
+    [[nodiscard]] Binding* getView(uint32_t flightSlot, uint32_t viewSlot)
     {
         return const_cast<Binding*>(
-            static_cast<const RenderViewBindingTable*>(this)->getView(flightIndex, viewSlot));
+            static_cast<const RenderViewBindingTable*>(this)->getView(flightSlot, viewSlot));
     }
 
-    [[nodiscard]] uint32_t liveViewCount(uint32_t flightIndex) const
+    [[nodiscard]] uint32_t liveViewCount(uint32_t flightSlot) const
     {
-        if (flightIndex >= _flights.size()) {
+        if (flightSlot >= _flights.size()) {
             return 0;
         }
-        return _flights[flightIndex].liveViewCount;
+        return _flights[flightSlot].liveViewCount;
     }
 
-    [[nodiscard]] uint32_t slotCapacity(uint32_t flightIndex) const
+    [[nodiscard]] uint32_t slotCapacity(uint32_t flightSlot) const
     {
-        if (flightIndex >= _flights.size()) {
+        if (flightSlot >= _flights.size()) {
             return 0;
         }
-        return static_cast<uint32_t>(_flights[flightIndex].views.size());
+        return static_cast<uint32_t>(_flights[flightSlot].views.size());
     }
 
     void clear() { _flights = {}; }

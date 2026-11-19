@@ -42,14 +42,14 @@ class BasicShadowMapTechnique : public IShadowTechnique
     /// Append this technique's graph passes for the View a prepare() produced.
     [[nodiscard]] ShadowGraphOutputs appendGraphPasses(
         RenderGraph& graph,
-        uint32_t flightIndex,
+        uint32_t flightSlot,
         const RenderFrameData& frameData,
         const ShadowPreparedView& prepared,
         std::optional<RGPassHandle> dependency = std::nullopt);
 
   private:
     void                    rebuildLayerTextures(const std::shared_ptr<IImage>& shadowImage);
-    BasicShadowFramePayload buildFramePayload(uint32_t flightIndex, const RenderFrameData& frameData) const;
+    BasicShadowFramePayload buildFramePayload(uint32_t flightSlot, const RenderFrameData& frameData) const;
     void                    populateLightInstanceShadowMatrices(const RenderFrameData& frameData, FrameUBO& ubo, uint32_t count) const;
 
     IRender* _render       = nullptr;

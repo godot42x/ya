@@ -188,7 +188,7 @@ void DebugPrimitives::draw(ICommandBuffer*  cmdBuf,
                            uint32_t         viewHeight,
                            const glm::mat4& projection,
                            const glm::mat4& view,
-                           uint32_t         flightIndex)
+                           uint32_t         flightSlot)
 {
     if (!_bEnabled || !cmdBuf || viewWidth == 0 || viewHeight == 0) {
         return;
@@ -197,8 +197,8 @@ void DebugPrimitives::draw(ICommandBuffer*  cmdBuf,
     updateDepthState();
     _frameData.projection = projection;
     _frameData.view       = view;
-    updateFrameUBO(flightIndex);
-    const uint32_t recordingFlight = flightIndex % MAX_FLIGHTS_IN_FLIGHT;
+    updateFrameUBO(flightSlot);
+    const uint32_t recordingFlight = flightSlot % MAX_FLIGHTS_IN_FLIGHT;
 
     if (_bDrawLines) {
         if (!_frameLineVertices.empty()) {
@@ -332,16 +332,16 @@ void DebugPrimitives::ensureLineBufferCapacity(uint32_t requiredVertexCount)
     YA_CORE_ASSERT(_lineVertexBuffer, "Failed to create debug primitive line vertex buffer");
 }
 
-void DebugPrimitives::updateFrameUBO(uint32_t flightIndex)
+void DebugPrimitives::updateFrameUBO(uint32_t flightSlot)
 {
     if (!_render) {
         return;
     }
 
-    flightIndex = flightIndex % MAX_FLIGHTS_IN_FLIGHT;
-    YA_CORE_ASSERT(flightIndex < MAX_FLIGHTS_IN_FLIGHT, "Invalid debug primitive flight index");
-    YA_CORE_ASSERT(_frameUBO[flightIndex], "Missing debug primitive frame UBO");
-    _frameUBO[flightIndex]->writeData(&_frameData, sizeof(FrameUBO), 0);
+    flightSlot = flightSlot % MAX_FLIGHTS_IN_FLIGHT;
+    YA_CORE_ASSERT(flightSlot < MAX_FLIGHTS_IN_FLIGHT, "Invalid debug primitive flight index");
+    YA_CORE_ASSERT(_frameUBO[flightSlot], "Missing debug primitive frame UBO");
+    _frameUBO[flightSlot]->writeData(&_frameData, sizeof(FrameUBO), 0);
 }
 
 void DebugPrimitives::applyPipelineFormats(stdptr<IGraphicsPipeline>& pipeline, const RenderAttachmentFormats& formats)
@@ -397,7 +397,7 @@ void DebugPrimitives::setViewportAndScissor(ICommandBuffer* cmdBuf, uint32_t vie
 void DebugPrimitives::drawLines(ICommandBuffer*                cmdBuf,
                                 uint32_t                       viewWidth,
                                 uint32_t                       viewHeight,
-                                uint32_t                       flightIndex,
+                                uint32_t                       flightSlot,
                                 const std::vector<LineVertex>& vertices)
 {
     ensureLineBufferCapacity(static_cast<uint32_t>(vertices.size()));
@@ -405,7 +405,7 @@ void DebugPrimitives::drawLines(ICommandBuffer*                cmdBuf,
 
     cmdBuf->bindPipeline(_linePipeline.get());
     setViewportAndScissor(cmdBuf, viewWidth, viewHeight);
-    cmdBuf->bindDescriptorSets(_linePipelineLayout.get(), 0, {_frameDS[flightIndex]});
+    cmdBuf->bindDescriptorSets(_linePipelineLayout.get(), 0, {_frameDS[flightSlot]});
     cmdBuf->bindVertexBuffer(0, _lineVertexBuffer.get(), 0);
     cmdBuf->draw(static_cast<uint32_t>(vertices.size()));
 }
@@ -413,12 +413,12 @@ void DebugPrimitives::drawLines(ICommandBuffer*                cmdBuf,
 void DebugPrimitives::drawShapes(ICommandBuffer*  cmdBuf,
                                  uint32_t         viewWidth,
                                  uint32_t         viewHeight,
-                                 uint32_t         flightIndex,
+                                 uint32_t         flightSlot,
                                  const std::vector<ShapeInstance>& shapes)
 {
     cmdBuf->bindPipeline(_shapePipeline.get());
     setViewportAndScissor(cmdBuf, viewWidth, viewHeight);
-    cmdBuf->bindDescriptorSets(_shapePipelineLayout.get(), 0, {_frameDS[flightIndex]});
+    cmdBuf->bindDescriptorSets(_shapePipelineLayout.get(), 0, {_frameDS[flightSlot]});
 
     for (const auto& instance : shapes) {
         Mesh* mesh = PrimitiveMeshCache::get().getMesh(instance.primitive);

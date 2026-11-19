@@ -268,14 +268,14 @@ bool AppRenderServices::isRenderDocCaptureTerminal() const
 const RenderViewOutput* AppRenderServices::getViewOutput(SceneViewId viewId) const
 {
     return (_state && _state->device)
-               ? _state->device->getViewOutput(_state->displayedView.flightIndex, viewId)
+               ? _state->device->getViewOutput(_state->displayedView.flightSlot, viewId)
                : nullptr;
 }
 
 RenderViewportSnapshot AppRenderServices::buildViewportSnapshot(Scene* inspectScene) const
 {
     return (_state && _state->device)
-               ? _state->device->buildViewportSnapshot(_state->displayedView.flightIndex,
+               ? _state->device->buildViewportSnapshot(_state->displayedView.flightSlot,
                                                       _state->displayedView.viewId,
                                                       inspectScene)
                : RenderViewportSnapshot{};

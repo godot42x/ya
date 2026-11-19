@@ -102,7 +102,7 @@ class ForwardFrameResourceSet : public PerFlightFrameResourceSetBase
 
     /// Write View UBO slices into `binding` without touching descriptor sets.
     static bool writeViewPayloads(FrameUploadArena&    arena,
-                                  uint32_t             flightIndex,
+                                  uint32_t             flightSlot,
                                   uint32_t             alignment,
                                   const FramePayloads& payloads,
                                   Binding&             binding);
@@ -115,10 +115,10 @@ class ForwardFrameResourceSet : public PerFlightFrameResourceSetBase
     [[nodiscard]] stdptr<IDescriptorSetLayout> getPhongFrameDSL() const { return _phongFrameDSL; }
     [[nodiscard]] stdptr<IDescriptorSetLayout> getUnlitFrameDSL() const { return _unlitFrameDSL; }
     [[nodiscard]] stdptr<IDescriptorSetLayout> getSkyboxFrameDSL() const { return _skyboxFrameDSL; }
-    [[nodiscard]] const Binding*               getViewBinding(uint32_t flightIndex, uint32_t viewSlot) const;
-    [[nodiscard]] const ViewResources*         getViewResources(uint32_t flightIndex, uint32_t viewSlot) const;
-    [[nodiscard]] ViewResources*               mutableViewResources(uint32_t flightIndex, uint32_t viewSlot);
-    [[nodiscard]] uint32_t                     liveViewCount(uint32_t flightIndex) const;
+    [[nodiscard]] const Binding*               getViewBinding(uint32_t flightSlot, uint32_t viewSlot) const;
+    [[nodiscard]] const ViewResources*         getViewResources(uint32_t flightSlot, uint32_t viewSlot) const;
+    [[nodiscard]] ViewResources*               mutableViewResources(uint32_t flightSlot, uint32_t viewSlot);
+    [[nodiscard]] uint32_t                     liveViewCount(uint32_t flightSlot) const;
 
   private:
     stdptr<IDescriptorSetLayout> _pbrFrameDSL;

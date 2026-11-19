@@ -35,7 +35,7 @@ struct YA_RENDER_3D_API DebugRenderSystem
               uint32_t viewHeight,
               const glm::mat4& projection,
               const glm::mat4& view,
-              uint32_t flightIndex);
+              uint32_t flightSlot);
     [[nodiscard]] DebugPrimitives::SettingsSnapshot buildSettingsSnapshot() const;
     [[nodiscard]] DebugPrimitives&       getPrimitives() { return _primitives; }
     [[nodiscard]] const DebugPrimitives& getPrimitives() const { return _primitives; }

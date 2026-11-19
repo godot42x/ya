@@ -77,14 +77,14 @@ FrameUploadArena::~FrameUploadArena()
     }
 }
 
-bool FrameUploadArena::beginFlight(uint32_t flightIndex, uint64_t frameToken)
+bool FrameUploadArena::beginFlight(uint32_t flightSlot, uint64_t frameToken)
 {
-    if (flightIndex >= _flights.size()) {
-        YA_CORE_WARN("FrameUploadArena::beginFlight invalid flight index {}", flightIndex);
+    if (flightSlot >= _flights.size()) {
+        YA_CORE_WARN("FrameUploadArena::beginFlight invalid flight index {}", flightSlot);
         return false;
     }
 
-    auto& flight = _flights[flightIndex];
+    auto& flight = _flights[flightSlot];
     if (flight.hasActiveFrameToken && flight.activeFrameToken == frameToken) {
         return true;
     }
@@ -95,9 +95,9 @@ bool FrameUploadArena::beginFlight(uint32_t flightIndex, uint64_t frameToken)
     return true;
 }
 
-stdptr<IBuffer> FrameUploadArena::createBacking(uint32_t flightIndex, uint32_t capacity) const
+stdptr<IBuffer> FrameUploadArena::createBacking(uint32_t flightSlot, uint32_t capacity) const
 {
-    const std::string bufferLabel = _label + ".flight" + std::to_string(flightIndex);
+    const std::string bufferLabel = _label + ".flight" + std::to_string(flightSlot);
     auto backing = _factory.createBuffer(BufferCreateInfo{
         .label       = bufferLabel,
         .usage       = _usage,
@@ -117,14 +117,14 @@ stdptr<IBuffer> FrameUploadArena::createBacking(uint32_t flightIndex, uint32_t c
     return backing;
 }
 
-bool FrameUploadArena::ensureCapacity(uint32_t flightIndex, uint64_t requiredEnd)
+bool FrameUploadArena::ensureCapacity(uint32_t flightSlot, uint64_t requiredEnd)
 {
-    if (flightIndex >= _flights.size() || requiredEnd == 0 ||
+    if (flightSlot >= _flights.size() || requiredEnd == 0 ||
         requiredEnd > std::numeric_limits<uint32_t>::max()) {
         return false;
     }
 
-    auto& flight = _flights[flightIndex];
+    auto& flight = _flights[flightSlot];
     if (requiredEnd <= flight.capacity && flight.backing) {
         return true;
     }
@@ -147,7 +147,7 @@ bool FrameUploadArena::ensureCapacity(uint32_t flightIndex, uint64_t requiredEnd
     }
 
     const uint32_t newCapacity = static_cast<uint32_t>(targetCapacity);
-    auto           newBacking  = createBacking(flightIndex, newCapacity);
+    auto           newBacking  = createBacking(flightSlot, newCapacity);
     if (!newBacking) {
         return false;
     }
@@ -163,24 +163,24 @@ bool FrameUploadArena::ensureCapacity(uint32_t flightIndex, uint64_t requiredEnd
 }
 
 std::optional<FrameUploadArena::Allocation> FrameUploadArena::allocate(
-    uint32_t flightIndex,
+    uint32_t flightSlot,
     uint32_t size,
     uint32_t alignment)
 {
-    if (flightIndex >= _flights.size() || size == 0 || alignment == 0) {
+    if (flightSlot >= _flights.size() || size == 0 || alignment == 0) {
         YA_CORE_WARN(
             "FrameUploadArena rejected allocation (flight={}, size={}, alignment={})",
-            flightIndex,
+            flightSlot,
             size,
             alignment);
         return std::nullopt;
     }
 
-    auto&   flight      = _flights[flightIndex];
+    auto&   flight      = _flights[flightSlot];
     const auto aligned  = alignUp(flight.cursor, alignment);
     uint64_t requiredEnd = 0;
-    if (!checkedAdd(aligned, size, requiredEnd) || !ensureCapacity(flightIndex, requiredEnd)) {
-        YA_CORE_ERROR("FrameUploadArena failed to grow flight {} for {} bytes", flightIndex, size);
+    if (!checkedAdd(aligned, size, requiredEnd) || !ensureCapacity(flightSlot, requiredEnd)) {
+        YA_CORE_ERROR("FrameUploadArena failed to grow flight {} for {} bytes", flightSlot, size);
         return std::nullopt;
     }
 
@@ -193,19 +193,19 @@ std::optional<FrameUploadArena::Allocation> FrameUploadArena::allocate(
     };
 }
 
-uint32_t FrameUploadArena::capacity(uint32_t flightIndex) const
+uint32_t FrameUploadArena::capacity(uint32_t flightSlot) const
 {
-    return flightIndex < _flights.size() ? _flights[flightIndex].capacity : 0;
+    return flightSlot < _flights.size() ? _flights[flightSlot].capacity : 0;
 }
 
-uint32_t FrameUploadArena::bytesUsed(uint32_t flightIndex) const
+uint32_t FrameUploadArena::bytesUsed(uint32_t flightSlot) const
 {
-    return flightIndex < _flights.size() ? _flights[flightIndex].cursor : 0;
+    return flightSlot < _flights.size() ? _flights[flightSlot].cursor : 0;
 }
 
-stdptr<IBuffer> FrameUploadArena::backingBuffer(uint32_t flightIndex) const
+stdptr<IBuffer> FrameUploadArena::backingBuffer(uint32_t flightSlot) const
 {
-    return flightIndex < _flights.size() ? _flights[flightIndex].backing : nullptr;
+    return flightSlot < _flights.size() ? _flights[flightSlot].backing : nullptr;
 }
 
 } // namespace ya

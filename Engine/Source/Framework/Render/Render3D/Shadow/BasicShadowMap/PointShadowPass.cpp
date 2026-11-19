@@ -154,7 +154,7 @@ std::optional<RGPassHandle> PointShadowPass::appendGraphPasses(
     std::optional<RGPassHandle> rasterDependency = dependency;
 
     YA_CORE_ASSERT(_frameResources != nullptr, "Point shadow graph requires frame resources");
-    const auto* binding = _frameResources->getViewBinding(payload.flightIndex, payload.viewSlot);
+    const auto* binding = _frameResources->getViewBinding(payload.flightSlot, payload.viewSlot);
     YA_CORE_ASSERT(binding != nullptr, "Point shadow graph requires a View binding");
     YA_CORE_ASSERT(binding->skinningBuffer, "Point shadow graph requires a skinning buffer");
 

@@ -67,7 +67,7 @@ ShadowPreparedView BasicShadowMapTechnique::prepare(FrameRecording&           su
         return {};
     }
 
-    auto payload = buildFramePayload(submission.flightIndex(), *view.frameData);
+    auto payload = buildFramePayload(submission.flightSlot(), *view.frameData);
     payload.submission = &submission;
     if (!_frameResources.beginView(submission, view, payload)) {
         YA_CORE_ERROR("BasicShadowMapTechnique failed to prepare shadow frame resources");
@@ -75,7 +75,7 @@ ShadowPreparedView BasicShadowMapTechnique::prepare(FrameRecording&           su
     }
 
     payload.viewSlot = view.viewSlot;
-    if (auto* binding = _frameResources.mutableViewBinding(submission.flightIndex(), view.viewSlot)) {
+    if (auto* binding = _frameResources.mutableViewBinding(submission.flightSlot(), view.viewSlot)) {
         payload.pointShadow = &binding->pointShadow;
     }
 
@@ -94,7 +94,7 @@ ShadowPreparedView BasicShadowMapTechnique::prepare(FrameRecording&           su
 
 ShadowGraphOutputs BasicShadowMapTechnique::appendGraphPasses(
     RenderGraph& graph,
-    uint32_t flightIndex,
+    uint32_t flightSlot,
     const RenderFrameData& frameData,
     const ShadowPreparedView& prepared,
     std::optional<RGPassHandle> dependency)
@@ -104,12 +104,12 @@ ShadowGraphOutputs BasicShadowMapTechnique::appendGraphPasses(
         return outputs;
     }
 
-    auto payload = buildFramePayload(flightIndex, frameData);
+    auto payload = buildFramePayload(flightSlot, frameData);
     payload.viewSlot = prepared.viewSlot;
     // Already clamped when it was prepared, and it is the count the View's
     // resources were actually built for, not a recomputation.
     payload.lightInstanceCount = prepared.lightInstanceCount;
-    if (auto* binding = _frameResources.mutableViewBinding(flightIndex, prepared.viewSlot)) {
+    if (auto* binding = _frameResources.mutableViewBinding(flightSlot, prepared.viewSlot)) {
         payload.pointShadow = &binding->pointShadow;
     }
     std::optional<RGPassHandle> lastPass = dependency;
@@ -200,7 +200,7 @@ void BasicShadowMapTechnique::rebuildLayerTextures(const std::shared_ptr<IImage>
 // Payload / Point shadow matrix calculation
 // ═══════════════════════════════════════════════════════════════════════════
 
-BasicShadowFramePayload BasicShadowMapTechnique::buildFramePayload(uint32_t flightIndex, const RenderFrameData& frameData) const
+BasicShadowFramePayload BasicShadowMapTechnique::buildFramePayload(uint32_t flightSlot, const RenderFrameData& frameData) const
 {
     YA_PROFILE_FUNCTION();
     const uint32_t lightInstanceCount = std::min(
@@ -208,7 +208,7 @@ BasicShadowFramePayload BasicShadowMapTechnique::buildFramePayload(uint32_t flig
         _settings.getEffectivePointLightCount());
 
     BasicShadowFramePayload payload{
-        .flightIndex = flightIndex,
+        .flightSlot = flightSlot,
         .frameData   = &frameData,
         .settings    = &_settings,
         .frameUBO    = FrameUBO{

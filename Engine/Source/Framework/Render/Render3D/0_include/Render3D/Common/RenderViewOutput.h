@@ -64,13 +64,13 @@ class RenderViewOutputTable
     std::array<Flight, MAX_FLIGHTS_IN_FLIGHT> _flights{};
 
   public:
-    bool beginSubmission(uint32_t flightIndex, uint64_t frameToken)
+    bool beginSubmission(uint32_t flightSlot, uint64_t frameToken)
     {
-        if (flightIndex >= _flights.size()) {
+        if (flightSlot >= _flights.size()) {
             return false;
         }
 
-        Flight& flight = _flights[flightIndex];
+        Flight& flight = _flights[flightSlot];
         if (flight.hasToken && flight.token == frameToken) {
             return true;
         }
@@ -81,13 +81,13 @@ class RenderViewOutputTable
         return true;
     }
 
-    const RenderViewOutput* publish(uint32_t flightIndex, RenderViewOutput output)
+    const RenderViewOutput* publish(uint32_t flightSlot, RenderViewOutput output)
     {
-        if (flightIndex >= _flights.size() || output.desc.viewId == 0) {
+        if (flightSlot >= _flights.size() || output.desc.viewId == 0) {
             return nullptr;
         }
 
-        Flight& flight = _flights[flightIndex];
+        Flight& flight = _flights[flightSlot];
         if (!flight.hasToken) {
             return nullptr;
         }
@@ -105,24 +105,24 @@ class RenderViewOutputTable
         return published;
     }
 
-    [[nodiscard]] const RenderViewOutput* get(uint32_t flightIndex, uint32_t viewSlot) const
+    [[nodiscard]] const RenderViewOutput* get(uint32_t flightSlot, uint32_t viewSlot) const
     {
-        if (flightIndex >= _flights.size()) {
+        if (flightSlot >= _flights.size()) {
             return nullptr;
         }
-        const Flight& flight = _flights[flightIndex];
+        const Flight& flight = _flights[flightSlot];
         if (viewSlot >= flight.liveViewCount) {
             return nullptr;
         }
         return flight.views[viewSlot].get();
     }
 
-    [[nodiscard]] const RenderViewOutput* find(uint32_t flightIndex, uint64_t viewId) const
+    [[nodiscard]] const RenderViewOutput* find(uint32_t flightSlot, uint64_t viewId) const
     {
-        if (flightIndex >= _flights.size() || viewId == 0) {
+        if (flightSlot >= _flights.size() || viewId == 0) {
             return nullptr;
         }
-        const Flight& flight = _flights[flightIndex];
+        const Flight& flight = _flights[flightSlot];
         for (uint32_t slot = 0; slot < flight.liveViewCount; ++slot) {
             if (flight.views[slot]->desc.viewId == viewId) {
                 return flight.views[slot].get();
@@ -131,12 +131,12 @@ class RenderViewOutputTable
         return nullptr;
     }
 
-    [[nodiscard]] uint32_t liveViewCount(uint32_t flightIndex) const
+    [[nodiscard]] uint32_t liveViewCount(uint32_t flightSlot) const
     {
-        if (flightIndex >= _flights.size()) {
+        if (flightSlot >= _flights.size()) {
             return 0;
         }
-        return _flights[flightIndex].liveViewCount;
+        return _flights[flightSlot].liveViewCount;
     }
 
     /// Remove one View's publication from every flight. Unregistering a View

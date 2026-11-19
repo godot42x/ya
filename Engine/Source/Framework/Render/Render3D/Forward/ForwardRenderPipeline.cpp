@@ -463,7 +463,7 @@ ViewFamilyRenderResult ForwardRenderPipeline::recordFamily(const ViewFamilyRecor
             }
             branch.frameBinding = *binding;
             branch.viewResources = _frameResources->mutableViewResources(
-                branch.frame.submission->flightIndex(), view.viewSlot);
+                branch.frame.submission->flightSlot(), view.viewSlot);
             if (branch.viewResources) {
                 const uint32_t alignment = std::max(_render ? _render->getUniformBufferOffsetAlignment() : 1u, 1u);
                 allocateForwardViewPassResources(
@@ -557,7 +557,7 @@ void ForwardRenderPipeline::beginViewRecording(const RenderPipelineFrameContext&
     stageCtx = RenderStageContext{
         .cmdBuf         = frame.cmdBuf,
         .frameData      = frame.view.frameData,
-        .flightIndex    = frame.frame ? frame.frame->flightIndex : 0,
+        .flightSlot     = frame.frame ? frame.frame->flightSlot : 0,
         .hostTick       = frame.frame ? frame.frame->hostTick : 0,
         .deltaTime      = frame.frame ? frame.frame->deltaTime : 0.0f,
         .timeSeconds    = frame.frame ? frame.frame->elapsedTimeSeconds : 0.0f,

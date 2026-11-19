@@ -653,7 +653,7 @@ void ViewOverlayStage::drawOverlay(const RenderStageContext& ctx, const FrameInp
         debugSystem.addLineImmediate(gizmo.lineStart, gizmo.lineEnd, glm::vec4(1.0f, 0.2f, 0.2f, 1.0f));
     }
 
-    debugSystem.draw(cmdBuf, vpW, vpH, fd.projection, fd.view, ctx.flightIndex);
+    debugSystem.draw(cmdBuf, vpW, vpH, fd.projection, fd.view, ctx.flightSlot);
 
     cmdBuf->debugEndLabel();
 }

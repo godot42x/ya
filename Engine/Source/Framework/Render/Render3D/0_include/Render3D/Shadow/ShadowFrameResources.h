@@ -70,7 +70,7 @@ class ShadowFrameResources : public PerFlightFrameResourceSetBase
     bool prepareSkinning(FrameRecording& submission, const RenderViewRecordingContext& view);
 
     static bool writeViewPayloads(FrameUploadArena&   arena,
-                                  uint32_t            flightIndex,
+                                  uint32_t            flightSlot,
                                   uint32_t            alignment,
                                   const ViewPayloads& payloads,
                                   Binding&            binding);
@@ -80,9 +80,9 @@ class ShadowFrameResources : public PerFlightFrameResourceSetBase
                                   Binding&            binding);
 
     [[nodiscard]] stdptr<IDescriptorSetLayout> getFrameDSL() const { return _frameDSL; }
-    [[nodiscard]] const Binding*               getViewBinding(uint32_t flightIndex, uint32_t viewSlot) const;
-    [[nodiscard]] Binding*                     mutableViewBinding(uint32_t flightIndex, uint32_t viewSlot);
-    [[nodiscard]] uint32_t                     liveViewCount(uint32_t flightIndex) const;
+    [[nodiscard]] const Binding*               getViewBinding(uint32_t flightSlot, uint32_t viewSlot) const;
+    [[nodiscard]] Binding*                     mutableViewBinding(uint32_t flightSlot, uint32_t viewSlot);
+    [[nodiscard]] uint32_t                     liveViewCount(uint32_t flightSlot) const;
 
   private:
     stdptr<IDescriptorSetLayout> _frameDSL;

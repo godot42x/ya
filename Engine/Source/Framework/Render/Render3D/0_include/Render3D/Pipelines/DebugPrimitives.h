@@ -108,7 +108,7 @@ struct DebugPrimitives
               uint32_t         viewHeight,
               const glm::mat4& projection,
               const glm::mat4& view,
-              uint32_t         flightIndex);
+              uint32_t         flightSlot);
 
     [[nodiscard]] SettingsSnapshot buildSettingsSnapshot() const;
     void requestSettings(const SettingsSnapshot& settings);
@@ -127,7 +127,7 @@ struct DebugPrimitives
     void initFrameResources();
     void initLinePipeline();
     void initShapePipeline();
-    void updateFrameUBO(uint32_t flightIndex);
+    void updateFrameUBO(uint32_t flightSlot);
     void ensureLineBufferCapacity(uint32_t requiredVertexCount);
     void applyPipelineFormats(stdptr<IGraphicsPipeline>& pipeline, const RenderAttachmentFormats& formats);
     void updateDepthState();
@@ -136,12 +136,12 @@ struct DebugPrimitives
     void drawLines(ICommandBuffer* cmdBuf,
                    uint32_t viewWidth,
                    uint32_t viewHeight,
-                   uint32_t flightIndex,
+                   uint32_t flightSlot,
                    const std::vector<LineVertex>& vertices);
     void drawShapes(ICommandBuffer* cmdBuf,
                     uint32_t viewWidth,
                     uint32_t viewHeight,
-                    uint32_t flightIndex,
+                    uint32_t flightSlot,
                     const std::vector<ShapeInstance>& shapes);
     static glm::mat4 buildSphereModel(const glm::vec3& center, float radius);
 };

@@ -19,12 +19,12 @@ template <typename Binding>
     if (!submission.isRecording()) {
         return false;
     }
-    return views.beginSubmission(submission.flightIndex(), submission.frameToken());
+    return views.beginSubmission(submission.flightSlot(), submission.frameToken());
 }
 
 [[nodiscard]] inline std::optional<FrameUploadArena::Allocation> writeUploadSlice(
     FrameUploadArena& arena,
-    uint32_t          flightIndex,
+    uint32_t          flightSlot,
     uint32_t          alignment,
     const void*       data,
     uint32_t          size)
@@ -32,7 +32,7 @@ template <typename Binding>
     if (alignment == 0 || data == nullptr || size == 0) {
         return std::nullopt;
     }
-    auto slice = arena.allocate(flightIndex, size, alignment);
+    auto slice = arena.allocate(flightSlot, size, alignment);
     if (!slice.has_value() || !slice->write(data, size)) {
         return std::nullopt;
     }

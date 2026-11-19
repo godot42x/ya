@@ -151,7 +151,7 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendCascadePass(
     if (cascadeIndex >= _depthViews.size() || !_depthViews[cascadeIndex]) return std::nullopt;
 
     YA_CORE_ASSERT(_frameResources != nullptr, "Directional shadow graph requires frame resources");
-    const auto* binding = _frameResources->getViewBinding(payload.flightIndex, payload.viewSlot);
+    const auto* binding = _frameResources->getViewBinding(payload.flightSlot, payload.viewSlot);
     YA_CORE_ASSERT(binding != nullptr, "Directional shadow graph requires a View binding");
     YA_CORE_ASSERT(binding->directionalFrames[cascadeIndex] && binding->skinningBuffer,
                    "Directional shadow graph requires frame and skinning buffers");

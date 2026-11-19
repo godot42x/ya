@@ -96,22 +96,22 @@ bool ForwardFrameResourceSet::ensureViewDescriptors(FrameRecording& submission, 
 
 bool ForwardFrameResourceSet::writeViewPayloads(
     FrameUploadArena& arena,
-    uint32_t          flightIndex,
+    uint32_t          flightSlot,
     uint32_t          alignment,
     const FramePayloads& payloads,
     Binding&          binding)
 {
-    if (flightIndex >= MAX_FLIGHTS_IN_FLIGHT || alignment == 0) {
+    if (flightSlot >= MAX_FLIGHTS_IN_FLIGHT || alignment == 0) {
         return false;
     }
 
-    auto pbrFrame = writeUploadSlice(arena, flightIndex, alignment, &payloads.pbrFrame, sizeof(payloads.pbrFrame));
-    auto pbrLight = writeUploadSlice(arena, flightIndex, alignment, &payloads.pbrLight, sizeof(payloads.pbrLight));
-    auto phongFrame = writeUploadSlice(arena, flightIndex, alignment, &payloads.phongFrame, sizeof(payloads.phongFrame));
-    auto phongLight = writeUploadSlice(arena, flightIndex, alignment, &payloads.phongLight, sizeof(payloads.phongLight));
-    auto phongDebug = writeUploadSlice(arena, flightIndex, alignment, &payloads.phongDebug, sizeof(payloads.phongDebug));
-    auto unlitFrame = writeUploadSlice(arena, flightIndex, alignment, &payloads.unlitFrame, sizeof(payloads.unlitFrame));
-    auto skyboxFrame = writeUploadSlice(arena, flightIndex, alignment, &payloads.skyboxFrame, sizeof(payloads.skyboxFrame));
+    auto pbrFrame = writeUploadSlice(arena, flightSlot, alignment, &payloads.pbrFrame, sizeof(payloads.pbrFrame));
+    auto pbrLight = writeUploadSlice(arena, flightSlot, alignment, &payloads.pbrLight, sizeof(payloads.pbrLight));
+    auto phongFrame = writeUploadSlice(arena, flightSlot, alignment, &payloads.phongFrame, sizeof(payloads.phongFrame));
+    auto phongLight = writeUploadSlice(arena, flightSlot, alignment, &payloads.phongLight, sizeof(payloads.phongLight));
+    auto phongDebug = writeUploadSlice(arena, flightSlot, alignment, &payloads.phongDebug, sizeof(payloads.phongDebug));
+    auto unlitFrame = writeUploadSlice(arena, flightSlot, alignment, &payloads.unlitFrame, sizeof(payloads.unlitFrame));
+    auto skyboxFrame = writeUploadSlice(arena, flightSlot, alignment, &payloads.skyboxFrame, sizeof(payloads.skyboxFrame));
     if (!pbrFrame || !pbrLight || !phongFrame || !phongLight || !phongDebug || !unlitFrame || !skyboxFrame) {
         return false;
     }
@@ -181,13 +181,13 @@ const ForwardFrameResourceSet::Binding* ForwardFrameResourceSet::beginView(
         return nullptr;
     }
 
-    ViewResources* slot = _viewBindings.mutableNextView(submission.flightIndex());
+    ViewResources* slot = _viewBindings.mutableNextView(submission.flightSlot());
     if (!slot) {
-        YA_CORE_ERROR("Forward beginView requires a recording submission on flight {}", submission.flightIndex());
+        YA_CORE_ERROR("Forward beginView requires a recording submission on flight {}", submission.flightSlot());
         return nullptr;
     }
 
-    const uint32_t viewSlot = _viewBindings.liveViewCount(submission.flightIndex());
+    const uint32_t viewSlot = _viewBindings.liveViewCount(submission.flightSlot());
     if (!prepareSkinning(submission, view)) {
         YA_CORE_ERROR("Forward beginView failed to prepare scene-family skinning");
         return nullptr;
@@ -215,39 +215,39 @@ const ForwardFrameResourceSet::Binding* ForwardFrameResourceSet::beginView(
     updateUnlitFrameDescriptorSet(slot->frame);
     updateSkyboxFrameDescriptorSet(slot->frame);
 
-    if (!_viewBindings.commitNextView(submission.flightIndex())) {
+    if (!_viewBindings.commitNextView(submission.flightSlot())) {
         return nullptr;
     }
 
     view.viewSlot = viewSlot;
-    return &_viewBindings.getView(submission.flightIndex(), viewSlot)->frame;
+    return &_viewBindings.getView(submission.flightSlot(), viewSlot)->frame;
 }
 
 const ForwardFrameResourceSet::Binding* ForwardFrameResourceSet::getViewBinding(
-    uint32_t flightIndex,
+    uint32_t flightSlot,
     uint32_t viewSlot) const
 {
-    const ViewResources* resources = _viewBindings.getView(flightIndex, viewSlot);
+    const ViewResources* resources = _viewBindings.getView(flightSlot, viewSlot);
     return resources ? &resources->frame : nullptr;
 }
 
 const ForwardFrameResourceSet::ViewResources* ForwardFrameResourceSet::getViewResources(
-    uint32_t flightIndex,
+    uint32_t flightSlot,
     uint32_t viewSlot) const
 {
-    return _viewBindings.getView(flightIndex, viewSlot);
+    return _viewBindings.getView(flightSlot, viewSlot);
 }
 
 ForwardFrameResourceSet::ViewResources* ForwardFrameResourceSet::mutableViewResources(
-    uint32_t flightIndex,
+    uint32_t flightSlot,
     uint32_t viewSlot)
 {
-    return _viewBindings.getView(flightIndex, viewSlot);
+    return _viewBindings.getView(flightSlot, viewSlot);
 }
 
-uint32_t ForwardFrameResourceSet::liveViewCount(uint32_t flightIndex) const
+uint32_t ForwardFrameResourceSet::liveViewCount(uint32_t flightSlot) const
 {
-    return _viewBindings.liveViewCount(flightIndex);
+    return _viewBindings.liveViewCount(flightSlot);
 }
 
 void ForwardFrameResourceSet::updatePBRFrameDescriptorSet(const Binding& binding)
