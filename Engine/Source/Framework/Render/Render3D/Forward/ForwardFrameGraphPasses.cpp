@@ -7,6 +7,7 @@
 #include "Render3D/Common/ViewGraphName.h"
 #include "Render3D/Common/ViewPassResources.h"
 #include "Render3D/Common/ViewTargetStore.h"
+#include "Render3D/ScreenSpace/ScreenSpaceEffect.h"
 
 #include <string>
 #include <string_view>
@@ -326,13 +327,39 @@ ViewGraphResources createViewResources(RenderGraph&                   graph,
     };
 }
 
-void appendViewPasses(RenderGraph&                     graph,
-                          const Dependencies&              deps,
-                          const BuildInputs&               inputs,
-                          const ViewGraphResources&    resources)
+void appendViewPasses(RenderGraph& graph,
+                      const Dependencies& deps,
+                      const BuildInputs& inputs,
+                      const ViewGraphResources& resources,
+                      RGTextureHandle& colorStream)
 {
-    const auto params = buildViewPassParams(inputs, resources);
+    auto params = buildViewPassParams(inputs, resources);
     appendOpaquePass(graph, deps, inputs, resources, params.opaque);
+
+    // AfterLighting: the effect reads the colour the opaque pass just wrote and
+    // may hand back a replacement. This pipeline writes no normal attachment, so
+    // the context leaves normals invalid and the effect rebuilds the reflection
+    // axis from depth -- the contract ScreenSpaceEffect.h states.
+    colorStream = resources.color;
+    if (deps.screenSpaceEffects != nullptr && !deps.screenSpaceEffects->empty()) {
+        ScreenSpaceEffectContext effectCtx{
+            .graph      = graph,
+            .stageCtx   = *inputs.stageCtx,
+            .submission = inputs.submission,
+            .viewId     = inputs.viewId,
+            .viewExtent = resources.viewExtent,
+            .color      = colorStream,
+            .depth      = resources.depth,
+        };
+        colorStream = deps.screenSpaceEffects->applyAfterLighting(effectCtx, colorStream);
+    }
+
+    // Everything drawn on top of the colour writes the stream the effect left,
+    // otherwise the reflection would be overwritten by a skybox that rendered
+    // into the original attachment.
+    params.skybox.viewColor      = colorStream;
+    params.transparent.viewColor = colorStream;
+
     appendSkyboxPass(graph, deps, inputs, resources, params.skybox);
     appendTransparentPass(graph, deps, inputs, resources, params.transparent);
     appendEntityIdPass(graph, deps, inputs, resources, params.entityId);
@@ -341,9 +368,11 @@ void appendViewPasses(RenderGraph&                     graph,
 void appendPostprocessPasses(RenderGraph&                  graph,
                              const Dependencies&           deps,
                              const BuildInputs&            inputs,
-                             const ViewGraphResources& resources)
+                             const ViewGraphResources& resources,
+                             RGTextureHandle               colorStream)
 {
-    const auto postprocessInput = resources.resolve.isValid() ? resources.resolve : resources.color;
+    // Postprocess reads whatever the AfterLighting seam left as the colour.
+    const auto postprocessInput = resources.resolve.isValid() ? resources.resolve : colorStream;
     const auto bloomComposite   = deps.postProcessStage->appendBloomGraphPasses(
         graph,
         postprocessInput,
@@ -368,9 +397,12 @@ void appendPostprocessPasses(RenderGraph&                  graph,
         });
 }
 
-void exportGraphOutputs(RenderGraph& graph, const ViewGraphResources& resources, uint64_t viewId)
+void exportGraphOutputs(RenderGraph& graph,
+                        const ViewGraphResources& resources,
+                        RGTextureHandle colorStream,
+                        uint64_t viewId)
 {
-    graph.exportTexture(resources.color, makeViewGraphName(forward_graph_exports::viewColor, viewId));
+    graph.exportTexture(colorStream, makeViewGraphName(forward_graph_exports::viewColor, viewId));
     graph.exportTexture(resources.depth, makeViewGraphName(forward_graph_exports::viewDepth, viewId));
     if (resources.resolve.isValid()) {
         graph.exportTexture(resources.resolve, makeViewGraphName(forward_graph_exports::viewResolve, viewId));

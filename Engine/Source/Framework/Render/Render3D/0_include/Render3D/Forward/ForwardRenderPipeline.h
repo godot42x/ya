@@ -14,6 +14,8 @@
 #include "Render3D/Common/EntityIdPass.h"
 #include "Render3D/Shadow/Common/ShadowMapResources.h"
 #include "Render3D/Shadow/Common/ShadowRuntimeState.h"
+#include "Render3D/ScreenSpace/ScreenSpaceEffect.h"
+#include "Render3D/ScreenSpace/SSRStage.h"
 #include "Render3D/Shadow/ShadowStage.h"
 
 
@@ -69,6 +71,11 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     stdptr<ShadowStage>          _shadowStage;
     stdptr<ForwardViewStage> _viewStage;
     PostProcessingStage          _postProcessStage;
+    /// The AfterLighting effect that this pipeline can actually run: SSR needs
+    /// only colour, depth and a normal (rebuilt from depth here), which is
+    /// exactly what a forward View has.
+    stdptr<SSRStage>             _ssrStage;
+    ScreenSpaceEffectRegistry    _screenSpaceEffects;
     ForwardFrameGraphOrchestrator _frameGraphOrchestrator{};
     std::unique_ptr<RenderGraphExecutor> _graphExecutor;
     stdptr<ForwardFrameResourceSet> _frameResources;
@@ -85,6 +92,17 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     EntityIdPass     _entityIdPass{};
     ShadowSettings _frameShadowSettings = ShadowSettings::fromQuality(EShadowQuality::Off);
     std::optional<PostProcessingState> _pendingPostProcessSettings;
+
+    // Screen-space reflection: the same knobs the deferred strategy carries, so
+    // one editor panel and one set of runtime config keys drive both.
+    bool  _bEnableSSR            = false;
+    float _ssrMaxDistance        = 8.0f;
+    float _ssrThickness          = 0.25f;
+    float _ssrIntensity          = 1.0f;
+    float _ssrFadeEdge           = 0.1f;
+    float _ssrStepCount          = 24.0f;
+    float _ssrMinStartOffset     = 0.01f;
+    bool  _ssrAllowOffscreenRays = false;
 
     void init(const InitDesc& desc);
     ViewFamilyRenderResult recordFamily(const ViewFamilyRecordContext& ctx) override;

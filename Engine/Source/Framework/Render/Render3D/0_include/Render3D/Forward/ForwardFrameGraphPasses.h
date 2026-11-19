@@ -15,9 +15,11 @@ namespace ya
 
 struct EntityIdPass;
 struct FrameContext;
+class FrameRecording;
 struct PostProcessingStage;
 struct RenderTargetCreateInfo;
 struct ViewTargetLease;
+class ScreenSpaceEffectRegistry;
 
 namespace forward_frame_graph
 {
@@ -58,6 +60,10 @@ struct BuildInputs
     const ForwardFrameResourceSet::ViewResources*    viewResources       = nullptr;
     const ViewTargetLease*                           targets             = nullptr;
     std::optional<RGPassHandle>                      familyPredecessor   = std::nullopt;
+    /// The frame recording this View is built into: where a screen-space effect
+    /// takes its per-View UBO slices and descriptor sets, exactly like the
+    /// pipeline's own stages do.
+    FrameRecording*                                  submission          = nullptr;
 };
 
 struct Dependencies
@@ -65,6 +71,10 @@ struct Dependencies
     ForwardViewStage* viewStage = nullptr;
     EntityIdPass* entityIdPass  = nullptr;
     PostProcessingStage*  postProcessStage = nullptr;
+    /// The pipeline's AfterLighting seam, or null for a pipeline that runs no
+    /// screen-space effects. The effects run once per View between the opaque
+    /// pass and everything drawn on top of the colour.
+    ScreenSpaceEffectRegistry* screenSpaceEffects = nullptr;
 };
 
 [[nodiscard]] ViewGraphResources createViewResources(
@@ -74,17 +84,26 @@ struct Dependencies
     uint64_t viewId,
     const ViewTargetLease& targets);
 
+/// Appends the View's passes and advances the colour stream past the opaque
+/// pass: a screen-space effect registered at AfterLighting may replace the
+/// colour, and everything drawn on top of it (skybox, transparent) as well as
+/// the postprocess input has to read the replacement.
 void appendViewPasses(RenderGraph& graph,
-                          const Dependencies& deps,
-                          const BuildInputs& inputs,
-                          const ViewGraphResources& resources);
+                      const Dependencies& deps,
+                      const BuildInputs& inputs,
+                      const ViewGraphResources& resources,
+                      RGTextureHandle& colorStream);
 
 void appendPostprocessPasses(RenderGraph& graph,
                              const Dependencies& deps,
                              const BuildInputs& inputs,
-                             const ViewGraphResources& resources);
+                             const ViewGraphResources& resources,
+                             RGTextureHandle colorStream);
 
-void exportGraphOutputs(RenderGraph& graph, const ViewGraphResources& resources, uint64_t viewId);
+void exportGraphOutputs(RenderGraph& graph,
+                        const ViewGraphResources& resources,
+                        RGTextureHandle colorStream,
+                        uint64_t viewId);
 
 } // namespace forward_frame_graph
 

@@ -2,6 +2,7 @@
 
 #include "RHI/Backend/Vulkan/VulkanRender.h"
 #include "RHI/Core/Buffer.h"
+#include "Core/Config/ConfigManager.h"
 #include "Core/Profiling/Profiling.h"
 #include "RHI/Core/RenderingInfoUtils.h"
 #include "RHI/Core/Sampler.h"
@@ -342,6 +343,35 @@ void ForwardRenderPipeline::initStageResources()
         .colorAttachmentFormats = _viewFormats.colorFormats,
         .depthAttachmentFormat  = _viewFormats.depthFormat.value_or(EFormat::Undefined),
     };
+    // The AfterLighting effect. It renders into its own transient image and hands
+    // that back as the colour stream, which is what lets forward keep writing the
+    // View attachments directly instead of late-lighting into a separate target.
+    _ssrStage = ya::makeShared<SSRStage>();
+    _ssrStage->init(_render);
+    _ssrStage->refreshPipelineFormat(VIEWPORT_COLOR_FORMAT);
+
+    // SSR is off by default (it rewrites the View colour), so the persisted
+    // runtime settings are what turn it on. Same keys the deferred strategy
+    // reads: one editor panel drives both strategies.
+    {
+        auto& config     = ConfigManager::get();
+        _bEnableSSR      = config.getOr<bool>("runtime", "render.deferred.ssrEnabled", _bEnableSSR);
+        _ssrMaxDistance  = config.getOr<float>("runtime", "render.deferred.ssr.maxDistance", _ssrMaxDistance);
+        _ssrThickness    = config.getOr<float>("runtime", "render.deferred.ssr.thickness", _ssrThickness);
+        _ssrIntensity    = config.getOr<float>("runtime", "render.deferred.ssr.intensity", _ssrIntensity);
+        _ssrFadeEdge     = config.getOr<float>("runtime", "render.deferred.ssr.fadeEdge", _ssrFadeEdge);
+        _ssrStepCount    = config.getOr<float>("runtime", "render.deferred.ssr.stepCount", _ssrStepCount);
+        _ssrMinStartOffset     = config.getOr<float>("runtime", "render.deferred.ssr.minStartOffset", _ssrMinStartOffset);
+        _ssrAllowOffscreenRays = config.getOr<bool>("runtime", "render.deferred.ssr.allowOffscreenRays", _ssrAllowOffscreenRays);
+    }
+    _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
+                           static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)), true,
+                           _ssrMinStartOffset, _ssrAllowOffscreenRays);
+    _ssrStage->setEnabled(_bEnableSSR);
+
+    _screenSpaceEffects.clear();
+    _screenSpaceEffects.add(_ssrStage.get());
+
     _viewStage = ya::makeShared<ForwardViewStage>();
     _viewStage->initWithDesc(ForwardViewStage::InitDesc{
         .render                             = _render,
@@ -749,9 +779,17 @@ void ForwardRenderPipeline::requestPostProcessSettings(const PostProcessingState
 RenderPipelineSettings ForwardRenderPipeline::resolveSettings() const
 {
     return {
-        .kind           = ERenderPipelineKind::Forward,
-        .shadow         = currentShadowSettings(),
-        .postProcessing = resolvePostProcessSettings(),
+        .kind                  = ERenderPipelineKind::Forward,
+        .shadow                = currentShadowSettings(),
+        .postProcessing        = resolvePostProcessSettings(),
+        .bSSREnabled           = _ssrStage ? _ssrStage->isEnabled() : _bEnableSSR,
+        .ssrMaxDistance        = _ssrStage ? _ssrStage->getMaxDistance() : _ssrMaxDistance,
+        .ssrThickness          = _ssrStage ? _ssrStage->getThickness() : _ssrThickness,
+        .ssrIntensity          = _ssrStage ? _ssrStage->getIntensity() : _ssrIntensity,
+        .ssrFadeEdge           = _ssrStage ? _ssrStage->getFadeEdge() : _ssrFadeEdge,
+        .ssrStepCount          = _ssrStage ? static_cast<float>(_ssrStage->getStepCount()) : _ssrStepCount,
+        .ssrMinStartOffset     = _ssrStage ? _ssrStage->getMinStartOffset() : _ssrMinStartOffset,
+        .ssrAllowOffscreenRays = _ssrStage ? _ssrStage->isAllowOffscreenRays() : _ssrAllowOffscreenRays,
     };
 }
 
@@ -759,6 +797,21 @@ void ForwardRenderPipeline::requestSettings(const RenderPipelineSettings& settin
 {
     requestShadowSettings(settings.shadow);
     requestPostProcessSettings(settings.postProcessing);
+
+    _bEnableSSR            = settings.bSSREnabled;
+    _ssrMaxDistance        = settings.ssrMaxDistance;
+    _ssrThickness          = settings.ssrThickness;
+    _ssrIntensity          = settings.ssrIntensity;
+    _ssrFadeEdge           = settings.ssrFadeEdge;
+    _ssrStepCount          = settings.ssrStepCount;
+    _ssrMinStartOffset     = settings.ssrMinStartOffset;
+    _ssrAllowOffscreenRays = settings.ssrAllowOffscreenRays;
+    if (_ssrStage) {
+        _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
+                               static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)), true,
+                               _ssrMinStartOffset, _ssrAllowOffscreenRays);
+        _ssrStage->setEnabled(_bEnableSSR);
+    }
 }
 
 void ForwardRenderPipeline::applyPendingPostProcessSettings()
@@ -847,6 +900,11 @@ ShadowPreparedView ForwardRenderPipeline::executeShadowPass(const RenderPipeline
 
 void ForwardRenderPipeline::shutdown()
 {
+    _screenSpaceEffects.clear();
+    if (_ssrStage) {
+        _ssrStage->destroy();
+        _ssrStage.reset();
+    }
     _entityIdPass.destroy();
     if (_frameResources) {
         _frameResources->destroy();
@@ -887,10 +945,11 @@ bool ForwardRenderPipeline::appendViewportPassGraph(RenderGraph& graph,
     }
     _frameGraphOrchestrator.build(
         ForwardFrameGraphOrchestrator::BuildDependencies{
-            .viewStage    = _viewStage.get(),
-            .entityIdPass     = &_entityIdPass,
-            .shadowStage      = _shadowStage.get(),
-            .postProcessStage = &_postProcessStage,
+            .viewStage          = _viewStage.get(),
+            .entityIdPass       = &_entityIdPass,
+            .shadowStage        = _shadowStage.get(),
+            .postProcessStage   = &_postProcessStage,
+            .screenSpaceEffects = &_screenSpaceEffects,
         },
         ForwardFrameGraphOrchestrator::BuildInputs{
             .graph                    = &graph,
@@ -901,6 +960,7 @@ bool ForwardRenderPipeline::appendViewportPassGraph(RenderGraph& graph,
             .viewPassContext      = &viewPassContext,
             .postContext              = &postContext,
             .bEnableShadow            = _shadowStage && currentShadowSettings().isEnabled(),
+            .submission               = frame.submission,
             .shadowPrepared           = shadowPrepared,
             .bPostprocessOutputIsSRGB = EFormat::isSRGB(POSTPROCESS_COLOR_FORMAT),
             .viewId                   = frame.view.task ? frame.view.task->desc.viewId : 0,

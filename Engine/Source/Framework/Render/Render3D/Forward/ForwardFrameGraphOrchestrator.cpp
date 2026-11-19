@@ -33,14 +33,19 @@ void ForwardFrameGraphOrchestrator::build(const BuildDependencies& deps, const B
         inputs.viewId,
         *inputs.targets);
     const forward_frame_graph::Dependencies passDeps{
-        .viewStage    = deps.viewStage,
-        .entityIdPass     = deps.entityIdPass,
-        .postProcessStage = deps.postProcessStage,
+        .viewStage         = deps.viewStage,
+        .entityIdPass      = deps.entityIdPass,
+        .postProcessStage  = deps.postProcessStage,
+        .screenSpaceEffects = deps.screenSpaceEffects,
     };
 
-    forward_frame_graph::appendViewPasses(graph, passDeps, inputs, graphResources);
-    forward_frame_graph::appendPostprocessPasses(graph, passDeps, inputs, graphResources);
-    forward_frame_graph::exportGraphOutputs(graph, graphResources, inputs.viewId);
+    // The colour stream leaves the opaque pass through the AfterLighting seam and
+    // may come back as an effect's own image; everything after it -- skybox,
+    // transparent, postprocess, the exported View colour -- has to use that one.
+    RGTextureHandle colorStream = graphResources.color;
+    forward_frame_graph::appendViewPasses(graph, passDeps, inputs, graphResources, colorStream);
+    forward_frame_graph::appendPostprocessPasses(graph, passDeps, inputs, graphResources, colorStream);
+    forward_frame_graph::exportGraphOutputs(graph, graphResources, colorStream, inputs.viewId);
 }
 
 } // namespace ya
