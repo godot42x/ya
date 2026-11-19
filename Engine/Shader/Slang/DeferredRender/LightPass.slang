@@ -184,14 +184,17 @@ float filterDirectionalShadow(float2 uv, uint cascadeIndex, float compareDepth, 
 float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
 {
 #if !YA_DEFERRED_ENABLE_SHADOW_MAPPING
-    return 0.0;
+    // No shadow map at all means nothing is known to occlude this light. This
+    // function returns the *lit* factor (1 = fully lit), so the fallback has to
+    // be 1: returning 0 multiplied the directional light to nothing.
+    return 1.0;
 #else
     vec3 biasedWorldPos = worldPos + normalize(norm) * uLight.dirLight.normalBias;
     uint cascadeIndex = selectDirectionalCascade(worldPos);
     float4 fragLightSpacePos = mul(uLight.dirLight.shadowMatrices[cascadeIndex], float4(biasedWorldPos, 1.0));
     float w = fragLightSpacePos.w;
     if (abs(w) < 1e-6) {
-        return 0.0;
+        return 1.0;
     }
 
     float3 projCoords = fragLightSpacePos.xyz / w;
@@ -205,8 +208,12 @@ float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
         }
     }
 
+    // Outside the cascade's frustum there is no shadow information: a fragment
+    // that the cascade does not cover is *not* occluded. This used to return 0,
+    // which darkened every pixel outside the cascade square -- a whole lit
+    // floor minus a block of "shadow" is what that looks like.
     if (curDepth <= 0.0 || curDepth >= 1.0 || uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
-        return 0.0;
+        return 1.0;
     }
 
     float NdotL = clamp(dot(normalize(norm), lightDir), 0.0, 1.0);
