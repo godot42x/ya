@@ -120,7 +120,7 @@ struct SurfaceDisplayPlan
 };
 
 /// Sealed host frame value consumed by the application's recording order
-/// (`RuntimeRenderContext::record`).
+/// (`AppRenderCoordinator::record`).
 /// `sceneRender` owns the extracted plan together with the recordings paired
 /// with it, so the Scene a view renders is already on that view's own task.
 /// Not an active-Scene query and not swapchain ownership. Immutable data

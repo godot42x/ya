@@ -1,4 +1,4 @@
-#include "GameRuntime/Render/RuntimeRenderContext.h"
+#include "GameRuntime/Render/AppRenderCoordinator.h"
 #include "GameRuntime/IRuntimeModule.h"
 
 #include "Render3D/Common/FrameRecordExtensions.h"
@@ -73,7 +73,7 @@ concept RecordsContentForAnAcquiredWindow =
 /// its modules report, and the content inside them is recorded for the token the
 /// application acquired. Neither half mentions a submission: that is the shape
 /// this pins (the old `recordExtraSurfaces(..., FFrameSubmission&)` hook is gone).
-TEST(RuntimeRenderContextTest, ModulesDeclareWindowsAndRecordContentButNeverASubmission)
+TEST(AppRenderCoordinatorTest, ModulesDeclareWindowsAndRecordContentButNeverASubmission)
 {
     static_assert(!MayAddToTheFramesSubmission<IRuntimeModule>,
                   "a module must not add to the frame's submission: acquire/submit/present are the application's");
@@ -85,17 +85,17 @@ TEST(RuntimeRenderContextTest, ModulesDeclareWindowsAndRecordContentButNeverASub
 /// renderer-side one, this stops compiling -- which is the point: a renderer
 /// that can record a whole frame is a renderer that owns the frame's
 /// arrangement (which surface presents, which View is the display root).
-TEST(RuntimeRenderContextTest, TheFrameEntryPointIsTheApplicationsNotTheRenderers)
+TEST(AppRenderCoordinatorTest, TheFrameEntryPointIsTheApplicationsNotTheRenderers)
 {
     static_assert(!RecordsAWholeFrame<RenderRuntime>,
                   "RenderRuntime must not offer a whole-frame record(): that is the application's order");
-    static_assert(std::is_same_v<decltype(std::declval<RuntimeRenderContext&>().record(
+    static_assert(std::is_same_v<decltype(std::declval<AppRenderCoordinator&>().record(
                                       std::declval<const RenderPlan&>(),
                                       std::declval<IFrameRecordExtensions*>(),
                                       std::declval<const UIFrameSnapshot*>())),
                                   RecordedFrame>);
     // The plan is values; the host's record stages ride on the call, not on it.
-    static_assert(RecordsWithAnExplicitHostStageArg<RuntimeRenderContext>);
+    static_assert(RecordsWithAnExplicitHostStageArg<AppRenderCoordinator>);
 }
 
 /// The steps that order is written with are the renderer's, but each is a real
@@ -105,7 +105,7 @@ TEST(RuntimeRenderContextTest, TheFrameEntryPointIsTheApplicationsNotTheRenderer
 /// seam -- making any of these private again breaks the application's order at
 /// compile time, and a `record()`-shaped wrapper would show up as the missing
 /// steps here.
-TEST(RuntimeRenderContextTest, TheApplicationsOrderIsWrittenWithTheRenderersOwnSteps)
+TEST(AppRenderCoordinatorTest, TheApplicationsOrderIsWrittenWithTheRenderersOwnSteps)
 {
     using Device = RenderRuntime;
 
@@ -134,10 +134,10 @@ TEST(RuntimeRenderContextTest, TheApplicationsOrderIsWrittenWithTheRenderersOwnS
 /// The gate itself: a plan with no acquired present opens no recording at all.
 /// The host then adds nothing for that surface, so the renderer must not have
 /// left a half-open submission behind for that flight.
-TEST(RuntimeRenderContextTest, APlanWithoutAnAcquiredPresentOpensNoRecording)
+TEST(AppRenderCoordinatorTest, APlanWithoutAnAcquiredPresentOpensNoRecording)
 {
     RenderRuntime    device;
-    RuntimeRenderContext context{device};
+    AppRenderCoordinator context{device};
 
     const RecordedFrame recorded = context.record(RenderPlan{}, nullptr, nullptr);
 

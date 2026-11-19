@@ -273,9 +273,9 @@ void App::addSceneViewProducer(ISceneViewProducer& producer)
         producers.push_back(&producer);
         // The producer owns its Views for as long as it is registered, so the
         // target store keeps them across ticks that declare none of them.
-        if (RenderRuntime* device = _renderSubsystem->device()) {
+        if (RenderRuntime* runtime = _renderSubsystem->runtime()) {
             for (const uint32_t local : producer.ownedViewLocalIds()) {
-                device->registerSceneView(producer.viewKey(local));
+                runtime->registerSceneView(producer.viewKey(local));
             }
         }
     }
@@ -288,9 +288,9 @@ void App::removeSceneViewProducer(ISceneViewProducer& producer)
     }
     // Unregister first: this is the lifecycle boundary that drops the View's
     // allocation and publication, not the erasure of the collector entry.
-    if (RenderRuntime* device = _renderSubsystem->device()) {
+    if (RenderRuntime* runtime = _renderSubsystem->runtime()) {
         for (const uint32_t local : producer.ownedViewLocalIds()) {
-            device->unregisterSceneView(producer.viewKey(local));
+            runtime->unregisterSceneView(producer.viewKey(local));
         }
     }
     std::erase(renderState().viewProducers, &producer);

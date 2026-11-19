@@ -1,7 +1,7 @@
 #include "GameRuntime/AppRenderSubsystem.h"
 
 #include "GameRuntime/AppRenderState.h"
-#include "GameRuntime/Render/RuntimeRenderContext.h"
+#include "GameRuntime/Render/AppRenderCoordinator.h"
 #include "Render3D/RenderRuntime.h"
 
 namespace ya
@@ -29,38 +29,38 @@ const AppRenderState& AppRenderSubsystem::state() const
     return *_state;
 }
 
-RenderRuntime* AppRenderSubsystem::device()
+RenderRuntime* AppRenderSubsystem::runtime()
 {
-    return _device.get();
+    return _runtime.get();
 }
 
-const RenderRuntime* AppRenderSubsystem::device() const
+const RenderRuntime* AppRenderSubsystem::runtime() const
 {
-    return _device.get();
+    return _runtime.get();
 }
 
-RenderRuntime* AppRenderSubsystem::createDevice()
+RenderRuntime* AppRenderSubsystem::createRuntime()
 {
-    if (!_device) {
-        _device = std::make_unique<RenderRuntime>();
+    if (!_runtime) {
+        _runtime = std::make_unique<RenderRuntime>();
     }
-    return _device.get();
+    return _runtime.get();
 }
 
-RuntimeRenderContext* AppRenderSubsystem::coordinator()
+AppRenderCoordinator* AppRenderSubsystem::coordinator()
 {
     return _coordinator.get();
 }
 
-const RuntimeRenderContext* AppRenderSubsystem::coordinator() const
+const AppRenderCoordinator* AppRenderSubsystem::coordinator() const
 {
     return _coordinator.get();
 }
 
-RuntimeRenderContext* AppRenderSubsystem::createCoordinator()
+AppRenderCoordinator* AppRenderSubsystem::createCoordinator()
 {
-    if (!_coordinator && _device) {
-        _coordinator = std::make_unique<RuntimeRenderContext>(*_device);
+    if (!_coordinator && _runtime) {
+        _coordinator = std::make_unique<AppRenderCoordinator>(*_runtime);
     }
     return _coordinator.get();
 }
@@ -69,9 +69,9 @@ void AppRenderSubsystem::shutdown(bool bRenderAlreadyIdle)
 {
     // Coordinator first: it records through the device.
     _coordinator.reset();
-    if (_device) {
-        _device->shutdown(bRenderAlreadyIdle);
-        _device.reset();
+    if (_runtime) {
+        _runtime->shutdown(bRenderAlreadyIdle);
+        _runtime.reset();
     }
 }
 

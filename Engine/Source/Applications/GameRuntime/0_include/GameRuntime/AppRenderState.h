@@ -5,7 +5,7 @@
 #include "Render3D/Stage/IRenderStage.h"
 #include "GameRuntime/HostRenderSettings.h"
 #include "GameRuntime/DisplayedView.h"
-#include "GameRuntime/Render/RuntimeRenderContext.h"
+#include "GameRuntime/Render/AppRenderCoordinator.h"
 #include "Render3D/Common/RenderOverlay.h"
 #include "Render3D/RenderRuntime.h"
 
@@ -20,8 +20,8 @@ namespace ya
 /// arrangement: which Views this tick draws is decided inside the tick
 /// (`SceneRenderScheduler` lives there), so nothing here is a leftover of the
 /// previous tick that a reader has to reason about.
-/// It owns no render object either: the device and the frame coordinator are
-/// the render subsystem's (see `AppRenderSubsystem` for the naming boundary).
+/// It owns no render object either: the render runtime and the frame
+/// coordinator are the render subsystem's (see `AppRenderSubsystem` for the naming boundary).
 struct AppRenderState
 {
     /// The surface this app presents its display root through. Written once at

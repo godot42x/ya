@@ -18,14 +18,14 @@ class ExtractedSceneRender;
 
 /// The application's frame render context: the order one product frame runs in.
 ///
-/// This is the application's arrangement, not a reusable pipeline. It answers
+/// `AppRenderCoordinator` is the app's frame flow, not a reusable pipeline: it answers
 /// only questions about *this* application's frame: which Views this tick
 /// declares, which of them each surface displays, where the host's own stages
 /// sit in the record sequence, and when the frame's surface is acquired,
 /// submitted and presented.
 /// `RenderRuntime` owns the machinery each step is written with and has no
 /// opinion about this order -- it exposes the steps, this file spells out the
-/// sequence. See `.agent/plan/render-application-boundary/plan.md` (AB7).
+/// sequence. See `.agent/plan/render-naming-boundary/plan.md`.
 ///
 /// The order, once, in the order it happens (`tick`):
 ///
@@ -52,22 +52,22 @@ class ExtractedSceneRender;
 /// `record` is that sequence's middle, spelled out on its own because it is
 /// what a test pins and a reader traces: the plan is values, the host's own
 /// record stages are the explicit call argument.
-class YA_GAME_RUNTIME_API RuntimeRenderContext
+class YA_GAME_RUNTIME_API AppRenderCoordinator
 {
   public:
-    RuntimeRenderContext() = default;
-    explicit RuntimeRenderContext(RenderRuntime& device)
-        : _device(&device)
+    AppRenderCoordinator() = default;
+    explicit AppRenderCoordinator(RenderRuntime& runtime)
+        : _runtime(&runtime)
     {
     }
-    ~RuntimeRenderContext();
+    ~AppRenderCoordinator();
 
-    RuntimeRenderContext(const RuntimeRenderContext&) = delete;
-    RuntimeRenderContext& operator=(const RuntimeRenderContext&) = delete;
+    AppRenderCoordinator(const AppRenderCoordinator&) = delete;
+    AppRenderCoordinator& operator=(const AppRenderCoordinator&) = delete;
 
-    /// The renderer this frame records through. Bound when the device is
-    /// created; the context is only meaningful while that device lives.
-    void bind(RenderRuntime& device) { _device = &device; }
+    /// The render runtime this frame records through. Bound when the runtime is
+    /// created; the coordinator is only meaningful while that runtime lives.
+    void bind(RenderRuntime& runtime) { _runtime = &runtime; }
 
     /// One product frame's render phase, from the offscreen pump to the
     /// modules' own present. `app` is this context's owner; everything the
@@ -179,7 +179,7 @@ class YA_GAME_RUNTIME_API RuntimeRenderContext
     /// legal call that opens no frame.
     [[nodiscard]] bool ensureGameUiRecorder();
 
-    RenderRuntime* _device = nullptr;
+    RenderRuntime* _runtime = nullptr;
     ScreenDrawRecorder _gameUiRecorder;
     bool               _bGameUiRecorder = false;
 };

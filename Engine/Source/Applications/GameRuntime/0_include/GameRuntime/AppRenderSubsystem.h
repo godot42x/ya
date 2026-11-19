@@ -9,7 +9,7 @@ namespace ya
 
 struct AppRenderState;
 struct RenderRuntime;
-class RuntimeRenderContext;
+class AppRenderCoordinator;
 
 /// The app's render lifecycle root: owns AppRenderState, RenderRuntime and the
 /// frame coordinator, and decides create/destroy order; nothing else owns render
@@ -28,27 +28,29 @@ class YA_GAME_RUNTIME_API AppRenderSubsystem
     [[nodiscard]] AppRenderState&       state();
     [[nodiscard]] const AppRenderState& state() const;
 
-    /// The current render implementation. Null until `createDevice`, and null
-    /// again after `shutdown`: "no renderer yet" is a normal answer on the
-    /// startup and teardown paths, not an assertion failure.
-    [[nodiscard]] RenderRuntime*       device();
-    [[nodiscard]] const RenderRuntime* device() const;
+    /// The render runtime: the long-term machinery this app draws with. Null
+    /// until `createRuntime`, and null again after `shutdown`: "no runtime yet"
+    /// is a normal answer on the startup and teardown paths, not an assertion
+    /// failure. (The RHI device is a different thing and is reached from the
+    /// runtime, never from here -- hence the name.)
+    [[nodiscard]] RenderRuntime*       runtime();
+    [[nodiscard]] const RenderRuntime* runtime() const;
 
-    /// Creates the render implementation. The caller then initialises it with
-    /// its own `InitDesc`: what a device is built with -- the window whose
-    /// startup surface it presents, the host services it calls back into -- is
-    /// the app's statement, not this owner's.
-    RenderRuntime* createDevice();
+    /// Creates the render runtime. The caller then initialises it with its own
+    /// `InitDesc`: what it is built with -- the window whose startup surface it
+    /// presents, the host services it calls back into -- is the app's
+    /// statement, not this owner's.
+    RenderRuntime* createRuntime();
 
     /// The app's frame coordinator: the order one product frame is recorded in.
-    /// Created with the device and destroyed before it, because it records
+    /// Created with the runtime and destroyed before it, because it records
     /// through it. Null before `createCoordinator` and after `shutdown`.
-    [[nodiscard]] RuntimeRenderContext*       coordinator();
-    [[nodiscard]] const RuntimeRenderContext* coordinator() const;
+    [[nodiscard]] AppRenderCoordinator*       coordinator();
+    [[nodiscard]] const AppRenderCoordinator* coordinator() const;
 
     /// Creates the coordinator over the device that exists now; returns null
     /// when there is no device. Repeated calls do not mint a second coordinator.
-    RuntimeRenderContext* createCoordinator();
+    AppRenderCoordinator* createCoordinator();
 
     /// Destroys the coordinator, shuts the device down and destroys it -- in
     /// that order, because the coordinator records through the device and cannot
@@ -64,8 +66,8 @@ class YA_GAME_RUNTIME_API AppRenderSubsystem
     /// coordinator goes before the device, and the device before the state the
     /// frame path reads.
     std::unique_ptr<AppRenderState>       _state;
-    std::unique_ptr<RenderRuntime>             _device;
-    std::unique_ptr<RuntimeRenderContext> _coordinator;
+    std::unique_ptr<RenderRuntime>             _runtime;
+    std::unique_ptr<AppRenderCoordinator> _coordinator;
 };
 
 } // namespace ya

@@ -1,4 +1,4 @@
-#include "GameRuntime/Render/RuntimeRenderContext.h"
+#include "GameRuntime/Render/AppRenderCoordinator.h"
 
 #include "GameRuntime/App.h"
 #include "GameRuntime/AppRenderState.h"
@@ -58,17 +58,17 @@ const SceneViewTask* planTaskForView(const ExtractedSceneRender& sceneRender, Sc
 
 } // namespace
 
-RuntimeRenderContext::~RuntimeRenderContext()
+AppRenderCoordinator::~AppRenderCoordinator()
 {
     _gameUiRecorder.destroy();
 }
 
-bool RuntimeRenderContext::ensureGameUiRecorder()
+bool AppRenderCoordinator::ensureGameUiRecorder()
 {
     if (_bGameUiRecorder) {
         return true;
     }
-    if (!_device) {
+    if (!_runtime) {
         return false;
     }
 
@@ -76,7 +76,7 @@ bool RuntimeRenderContext::ensureGameUiRecorder()
     // has no UI path to record through, and initializing the recorder against an
     // empty cache is not a recoverable state -- so this frame simply carries no
     // UI work (the plan may be one that opens no recording at all).
-    ScreenDrawPipelines& pipelines = _device->screenDrawPipelines();
+    ScreenDrawPipelines& pipelines = _runtime->screenDrawPipelines();
     if (pipelines.render() == nullptr) {
         return false;
     }
@@ -86,14 +86,14 @@ bool RuntimeRenderContext::ensureGameUiRecorder()
     return true;
 }
 
-RecordedFrame RuntimeRenderContext::record(const RenderPlan& plan,
+RecordedFrame AppRenderCoordinator::record(const RenderPlan& plan,
                                            IFrameRecordExtensions* extensions,
                                            const UIFrameSnapshot* uiSnapshot)
 {
-    YA_PROFILE_SCOPE("RuntimeRenderContext::record");
+    YA_PROFILE_SCOPE("AppRenderCoordinator::record");
     YA_PERF_SCOPE(perf::sample::renderRuntime(), perf::metric::cpuTimeMs(), perf::domain::render());
 
-    YA_CORE_ASSERT(_device, "RuntimeRenderContext::record without a render device");
+    YA_CORE_ASSERT(_runtime, "AppRenderCoordinator::record without a render runtime");
 
     const uint32_t flightSlot = plan.frame.flightSlot;
 
@@ -114,10 +114,10 @@ RecordedFrame RuntimeRenderContext::record(const RenderPlan& plan,
             continue;
         }
         presentations[index] =
-            &_device->acquireSurfacePresentation(surfacePlan.surfaceId, *surfacePlan.surface);
+            &_runtime->acquireSurfacePresentation(surfacePlan.surfaceId, *surfacePlan.surface);
     }
 
-    _device->prepareFrameRecord(plan);
+    _runtime->prepareFrameRecord(plan);
 
     // The runtime's own UI compose pass, prepared before recording begins: the
     // packet that goes onto the display RT after the world graph. This is a
@@ -126,22 +126,22 @@ RecordedFrame RuntimeRenderContext::record(const RenderPlan& plan,
     // either. The format is the active strategy's postprocess output, asked
     // after `prepareFrameRecord` applied any pending pipeline switch.
     if (ensureGameUiRecorder()) {
-        _gameUiRecorder.prepare(_device->getPostprocessColorFormat(), EFormat::Undefined);
+        _gameUiRecorder.prepare(_runtime->getPostprocessColorFormat(), EFormat::Undefined);
     }
 
     std::shared_ptr<ICommandBuffer> cmdBuf;
-    if (!_device->beginFrameCommandBuffer(plan, cmdBuf)) {
+    if (!_runtime->beginFrameCommandBuffer(plan, cmdBuf)) {
         return {};
     }
 
     {
         YA_PERF_SCOPE(perf::sample::renderWorld(), perf::metric::cpuTimeMs(), perf::domain::render());
         if (!plan.sceneRender.empty()) {
-            _device->recordViewFamilies(plan);
+            _runtime->recordViewFamilies(plan);
         }
     }
 
-    FrameRecording* submission = _device->getLiveSubmission(flightSlot);
+    FrameRecording* submission = _runtime->getLiveSubmission(flightSlot);
 
     // The host's UI stage lands on the image of the View a surface displays, so
     // it runs once per displayed View rather than once per surface: two windows
@@ -163,7 +163,7 @@ RecordedFrame RuntimeRenderContext::record(const RenderPlan& plan,
                 continue;
             }
             const RenderViewOutput* output =
-                _device->getViewOutput(flightSlot, surfacePlan.displayViewId);
+                _runtime->getViewOutput(flightSlot, surfacePlan.displayViewId);
             if (!output) {
                 continue;
             }
@@ -200,10 +200,10 @@ RecordedFrame RuntimeRenderContext::record(const RenderPlan& plan,
         }
         const SurfaceDisplayPlan& surfacePlan = plan.surfaces[index];
         const RenderViewOutput*   output      = surfacePlan.displayViewId != 0
-                                                    ? _device->getViewOutput(flightSlot, surfacePlan.displayViewId)
+                                                    ? _runtime->getViewOutput(flightSlot, surfacePlan.displayViewId)
                                                     : nullptr;
         presentation->recordDisplayCompose(
-            surfacePlan.backdrop == ESurfaceBackdrop::ViewDisplayImage ? _device->surfaceImageFor(output)
+            surfacePlan.backdrop == ESurfaceBackdrop::ViewDisplayImage ? _runtime->surfaceImageFor(output)
                                                                       : FSurfaceImage{},
             *submission,
             plan.frame.deltaTime,
@@ -212,18 +212,18 @@ RecordedFrame RuntimeRenderContext::record(const RenderPlan& plan,
             surfacePlan.imageIndex);
     }
 
-    _device->endFrameCommandBuffer(cmdBuf.get());
-    return _device->sealFrame(flightSlot, cmdBuf.get());
+    _runtime->endFrameCommandBuffer(cmdBuf.get());
+    return _runtime->sealFrame(flightSlot, cmdBuf.get());
 }
 
-void RuntimeRenderContext::tick(App& app, float dt)
+void AppRenderCoordinator::tick(App& app, float dt)
 {
     YA_PROFILE_SCOPE("Render/Frame");
     // The context is created with the device and destroyed before it, so this
     // is the same question as "is there a renderer this tick" -- and the
     // orchestrator has already answered it before calling.
-    YA_CORE_ASSERT(_device, "RuntimeRenderContext::tick without a render device");
-    RenderRuntime* device = _device;
+    YA_CORE_ASSERT(_runtime, "AppRenderCoordinator::tick without a render runtime");
+    RenderRuntime* device = _runtime;
 
     auto& diagnostics = device->getDiagnosticsService();
     diagnostics.onFrameBegin();
@@ -383,7 +383,7 @@ void RuntimeRenderContext::tick(App& app, float dt)
 /// current one". Which declaration is the displayed one comes from the same
 /// structural predicate the plan uses for its display root, so a well-known
 /// view id here would be a second definition that can disagree with it.
-void RuntimeRenderContext::adoptDisplayedView(App&                 app,
+void AppRenderCoordinator::adoptDisplayedView(App&                 app,
                                               const SceneViewTask* hostSurfaceView,
                                               uint32_t             flightSlot)
 {
@@ -407,7 +407,7 @@ void RuntimeRenderContext::adoptDisplayedView(App&                 app,
 /// the declarations. Null (no declaration offered) is a real answer: the host
 /// surface then displays no View, and the host's own content is all the window
 /// has.
-const SceneViewTask* RuntimeRenderContext::resolveHostSurfaceView(const ExtractedSceneRender& sceneRender)
+const SceneViewTask* AppRenderCoordinator::resolveHostSurfaceView(const ExtractedSceneRender& sceneRender)
 {
     const SceneRenderPlan& plan = sceneRender.plan();
     for (const SceneViewTask& task : plan.viewTasks) {
@@ -418,17 +418,17 @@ const SceneViewTask* RuntimeRenderContext::resolveHostSurfaceView(const Extracte
     return nullptr;
 }
 
-void RuntimeRenderContext::pumpOffscreenTasks(App& app)
+void AppRenderCoordinator::pumpOffscreenTasks(App& app)
 {
     YA_PROFILE_SCOPE("Render/PumpOffscreenTasks");
     // Pre-record prerequisite. Named as a step because it is one: the derived
     // resources this tick's Views bind were produced by offscreen jobs queued on
     // earlier ticks, and reading them before their fence has been waited on is a
     // use-before-ready, not a slower frame.
-    _device->getOffscreenTaskService().tick(app.getTaskManager());
+    _runtime->getOffscreenTaskService().tick(app.getTaskManager());
 }
 
-uint32_t RuntimeRenderContext::resolveFlightIndex(App& app) const
+uint32_t AppRenderCoordinator::resolveFlightIndex(App& app) const
 {
     auto* render = app.getRenderServices().getRender();
     if (!render) {
@@ -446,7 +446,7 @@ uint32_t RuntimeRenderContext::resolveFlightIndex(App& app) const
     return static_cast<uint32_t>(render->recordedFrameIndex() % render->framesInFlight());
 }
 
-void RuntimeRenderContext::declareViews(App& app, float dt, SceneRenderScheduler& scheduler)
+void AppRenderCoordinator::declareViews(App& app, float dt, SceneRenderScheduler& scheduler)
 {
     YA_PROFILE_SCOPE("Render/DeclareViews");
     const HostRenderSettings& hostSettings = app.renderState().hostSettings;
@@ -485,13 +485,13 @@ void RuntimeRenderContext::declareViews(App& app, float dt, SceneRenderScheduler
     // two writers for one fact, and a reader had to know which of them had run.
 }
 
-ExtractedSceneRender RuntimeRenderContext::extractScenes(App& app, SceneRenderScheduler& scheduler)
+ExtractedSceneRender AppRenderCoordinator::extractScenes(App& app, SceneRenderScheduler& scheduler)
 {
     YA_PROFILE_SCOPE("Render/ExtractScenes");
     // Extraction is its own step: seal() only grouped the declarations, so
     // Scene/ECS content is read here and nowhere earlier.
     ExtractedSceneRender sceneRender =
-        extractHostSceneSnapshots(scheduler.seal(), _device->getTerrainProcessor());
+        extractHostSceneSnapshots(scheduler.seal(), _runtime->getTerrainProcessor());
 
     // Animation policy input: poses are consumed by the world pipeline, so the
     // honest question is "did the renderer produce content for this Scene", not
@@ -501,7 +501,7 @@ ExtractedSceneRender RuntimeRenderContext::extractScenes(App& app, SceneRenderSc
     return sceneRender;
 }
 
-void RuntimeRenderContext::prepareViews(App& app, ExtractedSceneRender& sceneRender)
+void AppRenderCoordinator::prepareViews(App& app, ExtractedSceneRender& sceneRender)
 {
     sceneRender.pairViewFrames();
     if (sceneRender.empty()) {
@@ -530,7 +530,7 @@ void RuntimeRenderContext::prepareViews(App& app, ExtractedSceneRender& sceneRen
     }
 }
 
-RuntimeRenderContext::TickFrame RuntimeRenderContext::buildGameRenderFrame(
+AppRenderCoordinator::TickFrame AppRenderCoordinator::buildGameRenderFrame(
     App&                 app,
     float                dt,
     uint32_t             flightSlot,
@@ -588,7 +588,7 @@ RuntimeRenderContext::TickFrame RuntimeRenderContext::buildGameRenderFrame(
     // it a Latin face keeps drawing CJK as '?'. A capture invalidates text
     // metrics, so the game UI snapshot is built once more and this frame
     // already wraps on the real advances.
-    if (IRender* render = _device->getRender()) {
+    if (IRender* render = _runtime->getRender()) {
         FontManager::get()->flushPendingGlyphs(*render);
         const bool bNewGlyphs = FontManager::get()->consumeNewGlyphCapture();
         if (bGameUiSnapshot && bNewGlyphs) {
@@ -600,7 +600,7 @@ RuntimeRenderContext::TickFrame RuntimeRenderContext::buildGameRenderFrame(
     return tickFrame;
 }
 
-RecordedFrame RuntimeRenderContext::recordFrame(App&                 app,
+RecordedFrame AppRenderCoordinator::recordFrame(App&                 app,
                                                 float                dt,
                                                 ExtractedSceneRender sceneRender,
                                                 TickFrame&           frame,

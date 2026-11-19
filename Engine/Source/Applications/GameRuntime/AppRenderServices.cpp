@@ -22,7 +22,7 @@ AppRenderState& AppRenderServices::state() const
 
 IRender* AppRenderServices::getRender() const
 {
-    return _subsystem && _subsystem->device() ? _subsystem->device()->getRender() : nullptr;
+    return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->getRender() : nullptr;
 }
 
 IRenderSurfaceContext* AppRenderServices::getHostSurface() const
@@ -43,12 +43,12 @@ SurfaceId AppRenderServices::getHostSurfaceId() const
 
 std::shared_ptr<ShaderStorage> AppRenderServices::getShaderStorage() const
 {
-    return _subsystem && _subsystem->device() ? _subsystem->device()->getShaderStorage() : nullptr;
+    return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->getShaderStorage() : nullptr;
 }
 
 RenderRuntime* AppRenderServices::getDeviceState() const
 {
-    return _subsystem ? _subsystem->device() : nullptr;
+    return _subsystem ? _subsystem->runtime() : nullptr;
 }
 
 bool AppRenderServices::wasSceneRenderedLastTick(const Scene* scene) const
@@ -149,24 +149,24 @@ const ShadowSettings& AppRenderServices::getShadowSettings() const
 
 bool AppRenderServices::isShadowMappingEnabled() const
 {
-    return _subsystem && _subsystem->device() && _subsystem->device()->isShadowMappingEnabled();
+    return _subsystem && _subsystem->runtime() && _subsystem->runtime()->isShadowMappingEnabled();
 }
 
 std::shared_ptr<ImageResource> AppRenderServices::getShadowDirectionalDepthResource() const
 {
-    return _subsystem && _subsystem->device() ? _subsystem->device()->getShadowDirectionalDepthResource() : nullptr;
+    return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->getShadowDirectionalDepthResource() : nullptr;
 }
 
 std::shared_ptr<ImageResource> AppRenderServices::getShadowPointFaceDepthResource(uint32_t pointLightIndex, uint32_t faceIndex) const
 {
-    return _subsystem && _subsystem->device()
-             ? _subsystem->device()->getShadowPointFaceDepthResource(pointLightIndex, faceIndex)
+    return _subsystem && _subsystem->runtime()
+             ? _subsystem->runtime()->getShadowPointFaceDepthResource(pointLightIndex, faceIndex)
              : nullptr;
 }
 
 bool AppRenderServices::isGradingEnabled() const
 {
-    return _subsystem && _subsystem->device() && _subsystem->device()->isGradingEnabled();
+    return _subsystem && _subsystem->runtime() && _subsystem->runtime()->isGradingEnabled();
 }
 
 const HostRenderSettings& AppRenderServices::getHostRenderSettings() const
@@ -183,48 +183,48 @@ const DisplayedView& AppRenderServices::getDisplayedView() const
 
 bool AppRenderServices::hasRenderer() const
 {
-    return _subsystem != nullptr && _subsystem->device() != nullptr;
+    return _subsystem != nullptr && _subsystem->runtime() != nullptr;
 }
 
 ERenderPipelineKind AppRenderServices::getRenderPipelineKind() const
 {
-    return _subsystem && _subsystem->device() ? _subsystem->device()->getRenderPipeline()
+    return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->getRenderPipeline()
                                     : ERenderPipelineKind::Deferred;
 }
 
 ERenderPipelineKind AppRenderServices::getPendingRenderPipelineKind() const
 {
-    return _subsystem && _subsystem->device() ? _subsystem->device()->getPendingRenderPipeline()
+    return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->getPendingRenderPipeline()
                                     : ERenderPipelineKind::Deferred;
 }
 
 void AppRenderServices::setPendingRenderPipelineKind(ERenderPipelineKind kind)
 {
-    YA_CORE_ASSERT(_subsystem && _subsystem->device(), "RenderRuntime is not available");
-    _subsystem->device()->setPendingRenderPipeline(kind);
+    YA_CORE_ASSERT(_subsystem && _subsystem->runtime(), "RenderRuntime is not available");
+    _subsystem->runtime()->setPendingRenderPipeline(kind);
 }
 
 void AppRenderServices::requestRenderPipelineReload()
 {
-    YA_CORE_ASSERT(_subsystem && _subsystem->device(), "RenderRuntime is not available");
-    _subsystem->device()->requestActivePipelineReload();
+    YA_CORE_ASSERT(_subsystem && _subsystem->runtime(), "RenderRuntime is not available");
+    _subsystem->runtime()->requestActivePipelineReload();
 }
 
 RenderPipelineSettings AppRenderServices::getRenderPipelineSettings() const
 {
-    return _subsystem && _subsystem->device() ? _subsystem->device()->resolveActivePipelineSettings()
+    return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->resolveActivePipelineSettings()
                                     : RenderPipelineSettings{};
 }
 
 void AppRenderServices::setRenderPipelineSettings(const RenderPipelineSettings& settings)
 {
-    YA_CORE_ASSERT(_subsystem && _subsystem->device(), "RenderRuntime is not available");
-    _subsystem->device()->requestActivePipelineSettings(settings);
+    YA_CORE_ASSERT(_subsystem && _subsystem->runtime(), "RenderRuntime is not available");
+    _subsystem->runtime()->requestActivePipelineSettings(settings);
 }
 
 const std::vector<RGTopologyDescription>* AppRenderServices::getFrameGraphTopologies() const
 {
-    return _subsystem && _subsystem->device() ? &_subsystem->device()->getFrameGraphTopologies() : nullptr;
+    return _subsystem && _subsystem->runtime() ? &_subsystem->runtime()->getFrameGraphTopologies() : nullptr;
 }
 
 const RenderViewOutput* AppRenderServices::getDisplayedViewOutput() const
@@ -239,49 +239,49 @@ SceneViewId AppRenderServices::getDisplayedViewId() const
 
 EFormat::T AppRenderServices::getViewDepthFormat() const
 {
-    return _subsystem && _subsystem->device() ? _subsystem->device()->getViewDepthFormat() : EFormat::Undefined;
+    return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->getViewDepthFormat() : EFormat::Undefined;
 }
 
 EFormat::T AppRenderServices::getPostprocessColorFormat() const
 {
-    return _subsystem && _subsystem->device() ? _subsystem->device()->getPostprocessColorFormat() : EFormat::Undefined;
+    return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->getPostprocessColorFormat() : EFormat::Undefined;
 }
 
 ScreenDrawPipelines* AppRenderServices::getScreenDrawPipelines() const
 {
-    return _subsystem && _subsystem->device() ? &_subsystem->device()->screenDrawPipelines() : nullptr;
+    return _subsystem && _subsystem->runtime() ? &_subsystem->runtime()->screenDrawPipelines() : nullptr;
 }
 
 WorldDrawPipelines* AppRenderServices::getWorldDrawPipelines() const
 {
-    return _subsystem && _subsystem->device() ? &_subsystem->device()->worldDrawPipelines() : nullptr;
+    return _subsystem && _subsystem->runtime() ? &_subsystem->runtime()->worldDrawPipelines() : nullptr;
 }
 
 void AppRenderServices::setGradingEnabled(bool bEnabled)
 {
-    if (_subsystem && _subsystem->device()) {
-        _subsystem->device()->setGradingEnabled(bEnabled);
+    if (_subsystem && _subsystem->runtime()) {
+        _subsystem->runtime()->setGradingEnabled(bEnabled);
     }
 }
 
 bool AppRenderServices::isRenderDocCaptureTerminal() const
 {
-    return (_subsystem && _subsystem->device())
-               ? _subsystem->device()->getDiagnosticsService().isAutomationRenderDocCaptureTerminal()
+    return (_subsystem && _subsystem->runtime())
+               ? _subsystem->runtime()->getDiagnosticsService().isAutomationRenderDocCaptureTerminal()
                : true;
 }
 
 const RenderViewOutput* AppRenderServices::getViewOutput(SceneViewId viewId) const
 {
-    return (_subsystem && _subsystem->device())
-               ? _subsystem->device()->getViewOutput(state().displayedView.flightSlot, viewId)
+    return (_subsystem && _subsystem->runtime())
+               ? _subsystem->runtime()->getViewOutput(state().displayedView.flightSlot, viewId)
                : nullptr;
 }
 
 RenderViewportSnapshot AppRenderServices::buildViewportSnapshot(Scene* inspectScene) const
 {
-    return (_subsystem && _subsystem->device())
-               ? _subsystem->device()->buildViewportSnapshot(state().displayedView.flightSlot,
+    return (_subsystem && _subsystem->runtime())
+               ? _subsystem->runtime()->buildViewportSnapshot(state().displayedView.flightSlot,
                                                       state().displayedView.viewId,
                                                       inspectScene)
                : RenderViewportSnapshot{};
@@ -298,12 +298,12 @@ RenderTargetCatalog AppRenderServices::buildRenderTargetCatalog() const
     // strategy's per-View entries. The renderer publishes both and assembles
     // no panel views.
     RenderTargetCatalog catalog{};
-    if (!_subsystem || !_subsystem->device()) {
+    if (!_subsystem || !_subsystem->runtime()) {
         return catalog;
     }
     IRenderSurfaceContext* hostSurface = getHostSurface();
     if (auto presentationImage =
-            hostSurface ? _subsystem->device()->getPresentationImageShared(*hostSurface) : nullptr) {
+            hostSurface ? _subsystem->runtime()->getPresentationImageShared(*hostSurface) : nullptr) {
         auto* swapchain = hostSurface->getSwapchain();
         catalog.entries.push_back({
             .label            = "Presentation",
@@ -316,63 +316,63 @@ RenderTargetCatalog AppRenderServices::buildRenderTargetCatalog() const
             .bEditable        = false,
         });
     }
-    _subsystem->device()->appendRenderTargetEntries(catalog);
+    _subsystem->runtime()->appendRenderTargetEntries(catalog);
     return catalog;
 }
 
 void AppRenderServices::requestRenderTargetFormat(const RenderTargetFormatCommand& command)
 {
-    if (_subsystem && _subsystem->device()) {
-        _subsystem->device()->requestRenderTargetFormat(command);
+    if (_subsystem && _subsystem->runtime()) {
+        _subsystem->runtime()->requestRenderTargetFormat(command);
     }
 }
 
 DebugPrimitives::SettingsSnapshot AppRenderServices::getDebugRenderSettings() const
 {
-    return _subsystem && _subsystem->device()
-               ? _subsystem->device()->getDebugRenderSystem().buildSettingsSnapshot()
+    return _subsystem && _subsystem->runtime()
+               ? _subsystem->runtime()->getDebugRenderSystem().buildSettingsSnapshot()
                : DebugPrimitives::SettingsSnapshot{};
 }
 
 void AppRenderServices::requestDebugRenderSettings(const DebugPrimitives::SettingsSnapshot& settings)
 {
-    if (_subsystem && _subsystem->device()) {
-        _subsystem->device()->getDebugRenderSystem().requestSettings(settings);
+    if (_subsystem && _subsystem->runtime()) {
+        _subsystem->runtime()->getDebugRenderSystem().requestSettings(settings);
     }
 }
 
 RenderDiagnosticsService::RenderDocPanelState AppRenderServices::getRenderDocPanelState() const
 {
-    return _subsystem && _subsystem->device()
-               ? _subsystem->device()->getDiagnosticsService().buildRenderDocPanelState()
+    return _subsystem && _subsystem->runtime()
+               ? _subsystem->runtime()->getDiagnosticsService().buildRenderDocPanelState()
                : RenderDiagnosticsService::RenderDocPanelState{};
 }
 
 void AppRenderServices::requestRenderDocCaptureEnabled(bool bEnabled)
 {
-    if (_subsystem && _subsystem->device()) {
-        _subsystem->device()->getDiagnosticsService().requestRenderDocCaptureEnabled(bEnabled);
+    if (_subsystem && _subsystem->runtime()) {
+        _subsystem->runtime()->getDiagnosticsService().requestRenderDocCaptureEnabled(bEnabled);
     }
 }
 
 void AppRenderServices::requestRenderDocHUDVisible(bool bVisible)
 {
-    if (_subsystem && _subsystem->device()) {
-        _subsystem->device()->getDiagnosticsService().requestRenderDocHUDVisible(bVisible);
+    if (_subsystem && _subsystem->runtime()) {
+        _subsystem->runtime()->getDiagnosticsService().requestRenderDocHUDVisible(bVisible);
     }
 }
 
 void AppRenderServices::requestRenderDocCaptureNextFrame()
 {
-    if (_subsystem && _subsystem->device()) {
-        _subsystem->device()->getDiagnosticsService().requestRenderDocCaptureNextFrame();
+    if (_subsystem && _subsystem->runtime()) {
+        _subsystem->runtime()->getDiagnosticsService().requestRenderDocCaptureNextFrame();
     }
 }
 
 void AppRenderServices::requestRenderDocCaptureAfterFrames(uint32_t frameCount)
 {
-    if (_subsystem && _subsystem->device()) {
-        _subsystem->device()->getDiagnosticsService().requestRenderDocCaptureAfterFrames(frameCount);
+    if (_subsystem && _subsystem->runtime()) {
+        _subsystem->runtime()->getDiagnosticsService().requestRenderDocCaptureAfterFrames(frameCount);
     }
 }
 

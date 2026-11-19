@@ -74,7 +74,7 @@ struct IRuntimeModule
         (void)app;
         (void)dt;
     }
-    /// Called from the application's recording order (`RuntimeRenderContext::record`)
+    /// Called from the application's recording order (`AppRenderCoordinator::record`)
     /// after the world graph and the runtime game UI compose pass, before the
     /// presentation graph is recorded. Modules use it
     /// to record their own viewport composition (e.g. editor overlays) into the

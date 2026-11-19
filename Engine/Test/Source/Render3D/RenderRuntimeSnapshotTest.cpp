@@ -102,7 +102,7 @@ TEST(RenderRuntimeSnapshotTest, RenderPlanGroupsFrameViewAndSurfaces)
     /// is no single-value present target left for a caller to fall back to.
     static_assert(!CarriesASinglePresentTarget<RenderPlan>);
     /// The plan carries no behavior: the host's record stages are an explicit
-    /// argument of the record call (`RuntimeRenderContext::record`), so a
+    /// argument of the record call (`AppRenderCoordinator::record`), so a
     /// sealed plan is values only -- the four fields above are the whole type.
     /// One declaration type: the plan entry holds the desc verbatim and only
     /// adds its own output identity and bookkeeping.

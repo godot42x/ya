@@ -64,7 +64,7 @@ struct SceneViewTask;
 /// the arrangement: the *order* a product frame is recorded in -- which surface
 /// this frame presents through, which View is the display root, how the plan's
 /// composed Views become insets on it, and where the host's own stages sit -- is
-/// the application's, in `GameRuntime/Render/RuntimeRenderContext`. Nothing on
+/// the application's, in `GameRuntime/Render/AppRenderCoordinator`. Nothing on
 /// this object answers "which Views does this frame render" or "which window
 /// does it present"; the plan carries those and the application reads them.
 /// Does not own the backend's swapchain and does not locate the active Scene;
@@ -292,7 +292,7 @@ struct YA_RENDER_3D_API RenderRuntime
     // === The steps one frame's recording is made of ===
     //
     // The *order* these run in is the application's, spelled out once in
-    // `GameRuntime/Render/RuntimeRenderContext`: present target, prepare, begin,
+    // `GameRuntime/Render/AppRenderCoordinator`: present target, prepare, begin,
     // graphics, insets/UI, view compose, display compose, retain, end, seal.
     // Each function below is the real action of one such step. None of them is a
     // whole-frame entry point, and none of them decides which surface presents,

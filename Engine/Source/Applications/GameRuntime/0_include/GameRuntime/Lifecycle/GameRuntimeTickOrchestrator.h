@@ -25,7 +25,7 @@ class GameRuntimeTickOrchestrator
     static void     flushStructuralChanges(App& app);
     static void     prepareHostViewState(App& app, float dt);
     /// App-shell preparation (module prepare-for-render, the host clock), then
-    /// one call into `RuntimeRenderContext::tick`, which owns the frame's whole
+    /// one call into `AppRenderCoordinator::tick`, which owns the frame's whole
     /// render order -- declare → extract → prepare → build → acquire → record →
     /// submit → present extras. The steps live there now; see its class comment
     /// for the sequence and where each fact belongs.

@@ -36,7 +36,7 @@
 #include "Render3D/Material/Material.h"
 #include "GameRuntime/Render/HostSceneExtract.h"
 #include "GameRuntime/Render/RenderFrameExtractor.h"
-#include "GameRuntime/Render/RuntimeRenderContext.h"
+#include "GameRuntime/Render/AppRenderCoordinator.h"
 #include "Scene/Core/Scene.h"
 #include "Scene/Runtime/SceneManager.h"
 
@@ -300,7 +300,7 @@ void GameRuntimeTickOrchestrator::prepareHostViewState(App& app, float dt)
 
     // The clock is the only host fact this step owns; see HostRenderSettings.h
     // for the writer map. The View the window shows is not host state at all --
-    // it is this frame's arrangement, written once in RuntimeRenderContext::tick
+    // it is this frame's arrangement, written once in AppRenderCoordinator::tick
     // from the plan.
     HostRenderSettings& hostSettings = app.renderState().hostSettings;
     if (!app.getRenderServices().getDeviceState()) {
@@ -324,7 +324,7 @@ void GameRuntimeTickOrchestrator::tickRender(App& app, float dt)
     }
 
     // App-shell preparation, then the frame itself: the whole order lives in
-    // RuntimeRenderContext (see its class comment for the sequence).
+    // AppRenderCoordinator (see its class comment for the sequence).
     app.prepareModulesForRender(dt);
     prepareHostViewState(app, dt);
     context->tick(app, dt);

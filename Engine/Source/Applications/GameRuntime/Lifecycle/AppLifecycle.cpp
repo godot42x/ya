@@ -268,8 +268,8 @@ void App::init(AppDesc ci)
         placeNoFocusWindowAtEdge(mainWindow);
     }
 
-    RenderRuntime* device = app._renderSubsystem->createDevice();
-    device->init(RenderRuntime::InitDesc{
+    RenderRuntime* runtime = app._renderSubsystem->createRuntime();
+    runtime->init(RenderRuntime::InitDesc{
         .hostServices = &app,
         .offscreenScheduler = &app.getTaskManager(),
         .clockState = &app.renderState().hostSettings.clock,
@@ -766,8 +766,8 @@ void App::quit()
     // device is still alive so refs outliving teardown see no dangling device.
     AssetManager::get()->clearDerivedAssetSlots();
 
-    if (app._renderSubsystem->device()) {
-        // The owner destroys the coordinator before the device it records through.
+    if (app._renderSubsystem->runtime()) {
+        // The owner destroys the coordinator before the runtime it records through.
         app._renderSubsystem->shutdown(/*bRenderAlreadyIdle=*/true);
     }
     if (app._nativeWindowManager) {
@@ -890,9 +890,9 @@ void App::handleSceneDestroy(Scene* scene)
 
     app.notifyModulesSceneDestroyed(scene);
 
-    if (RenderRuntime* device = app._renderSubsystem->device()) {
-        device->resetSkyboxPool();
-        device->resetEnvironmentLightingPool();
+    if (RenderRuntime* runtime = app._renderSubsystem->runtime()) {
+        runtime->resetSkyboxPool();
+        runtime->resetEnvironmentLightingPool();
     }
 }
 
