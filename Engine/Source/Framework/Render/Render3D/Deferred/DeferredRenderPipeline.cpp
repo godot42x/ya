@@ -1488,6 +1488,9 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
 
     // Build the complete render graph inline
     const uint64_t viewId = frame.view.task ? frame.view.task->desc.viewId : 0;
+    // Import labels that do not embed a View id (shadow buffers, per-view frame
+    // data) would otherwise collide when a family records more than one View.
+    const RGImportScope importScope(graph, viewId);
     const bool bPostprocessOutputIsSRGB = EFormat::isSRGB(POSTPROCESS_COLOR_FORMAT);
 
     buildImportFrameBuffersPass(graph, *viewBinding, bUseSSAO, graphResources);
@@ -1506,7 +1509,10 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
         .familyPredecessor = familyPredecessor,
     };
     buildGBufferPass(commonInputs, resourceInputs);
-    
+
+    // Shadow pass must execute before light pass.
+    buildShadowPass(graph, stageCtx, shadowPrepared, viewId, graphResources, familyPredecessor);
+
     if (bUseSSAO) {
         buildSSAOPass(graph, stageCtx, *viewBinding, targets, viewResources, viewId, bUseSSAO, graphResources);
     }
@@ -1900,6 +1906,24 @@ void DeferredRenderPipeline::buildLightPass(RenderGraph& graph,
                 params.shadowDescriptorSet);
             rgCtx.endRendering();
         });
+}
+
+void DeferredRenderPipeline::buildShadowPass(RenderGraph& graph,
+                                             const RenderStageContext& stageCtx,
+                                             const ShadowPreparedView& shadowPrepared,
+                                             uint64_t viewId,
+                                             DeferredFrameGraphResources& graphResources,
+                                             std::optional<RGPassHandle> dependency)
+{
+    if (!_shadowStage || !shadowPrepared.valid()) {
+        return;
+    }
+
+    graphResources.passes.shadow = _shadowStage->appendGraphPasses(
+        graph,
+        stageCtx,
+        shadowPrepared,
+        dependency);
 }
 
 void DeferredRenderPipeline::buildForwardOpaquePass(RenderGraph& graph,

@@ -284,6 +284,12 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
                         Extent2D viewExtent,
                         uint64_t viewId,
                         DeferredFrameGraphResources& graphResources);
+    void buildShadowPass(RenderGraph& graph,
+                         const RenderStageContext& stageCtx,
+                         const ShadowPreparedView& shadowPrepared,
+                         uint64_t viewId,
+                         DeferredFrameGraphResources& graphResources,
+                         std::optional<RGPassHandle> dependency);
     void buildForwardOpaquePass(RenderGraph& graph,
                                 Extent2D viewExtent,
                                 uint64_t viewId,

@@ -65,6 +65,7 @@ class DirectionalShadowPass
         RenderGraph& graph,
         const BasicShadowFramePayload& payload,
         uint32_t cascadeIndex,
+        RGBufferHandle skinningBuffer,
         std::optional<RGPassHandle> dependency);
 
     IRender* _render = nullptr;

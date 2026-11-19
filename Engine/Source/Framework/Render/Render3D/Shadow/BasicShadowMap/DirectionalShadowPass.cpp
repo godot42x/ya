@@ -132,11 +132,20 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendGraphPasses(
 {
     if (!_depthResource || !_depthResource->getImage() || !payload.frameData) return std::nullopt;
 
+    YA_CORE_ASSERT(_frameResources != nullptr, "Directional shadow graph requires frame resources");
+    const auto* binding = _frameResources->getViewBinding(payload.flightSlot, payload.viewSlot);
+    YA_CORE_ASSERT(binding != nullptr, "Directional shadow graph requires a View binding");
+    YA_CORE_ASSERT(binding->skinningBuffer, "Directional shadow graph requires a skinning buffer");
+    // One import for the whole shadow graph: every cascade reads the same
+    // skinning buffer, and a second import with the same label is a graph error.
+    const auto skinningBuffer = graph.importBuffer(makeHostWrittenImportedBufferDesc(
+        binding->skinningBuffer, "DirectionalShadow.SkinningSSBO", EBufferUsage::StorageBuffer));
+
     std::optional<RGPassHandle> lastPass = dependency;
     for (uint32_t cascadeIndex = 0;
          cascadeIndex < payload.directionalCascadeCount();
          ++cascadeIndex) {
-        lastPass = appendCascadePass(graph, payload, cascadeIndex, lastPass);
+        lastPass = appendCascadePass(graph, payload, cascadeIndex, skinningBuffer, lastPass);
         if (!lastPass.has_value()) return std::nullopt;
     }
     return lastPass;
@@ -146,6 +155,7 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendCascadePass(
     RenderGraph& graph,
     const BasicShadowFramePayload& payload,
     uint32_t cascadeIndex,
+    RGBufferHandle skinningBuffer,
     std::optional<RGPassHandle> dependency)
 {
     if (cascadeIndex >= _depthViews.size() || !_depthViews[cascadeIndex]) return std::nullopt;
@@ -153,8 +163,8 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendCascadePass(
     YA_CORE_ASSERT(_frameResources != nullptr, "Directional shadow graph requires frame resources");
     const auto* binding = _frameResources->getViewBinding(payload.flightSlot, payload.viewSlot);
     YA_CORE_ASSERT(binding != nullptr, "Directional shadow graph requires a View binding");
-    YA_CORE_ASSERT(binding->directionalFrames[cascadeIndex] && binding->skinningBuffer,
-                   "Directional shadow graph requires frame and skinning buffers");
+    YA_CORE_ASSERT(binding->directionalFrames[cascadeIndex],
+                   "Directional shadow graph requires a frame buffer");
 
     const auto depth = graph.importTexture(makeImportedTextureDesc(
         _depthResource,
@@ -170,8 +180,6 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendCascadePass(
         EBufferUsage::UniformBuffer,
         frameAllocation.offset,
         frameAllocation.size));
-    const auto skinningBuffer = graph.importBuffer(makeHostWrittenImportedBufferDesc(
-        binding->skinningBuffer, "DirectionalShadow.SkinningSSBO", EBufferUsage::StorageBuffer));
     const auto frameDS = binding->directionalFrameDS[cascadeIndex];
     const auto skinningDS = binding->skinningDS;
 
