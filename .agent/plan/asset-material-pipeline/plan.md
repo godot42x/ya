@@ -9,7 +9,7 @@
 1. 把 glTF、GLB、OBJ 或 PNG 放进内容目录，编辑器或 ./ya asset import 完成导入；导入设置可编辑、保存、重新导入。
 2. 新建材质，或从模型里提取材质，赋给某个网格的某个槽；保存后重新打开，结果一致。
 3. 在编辑器里或用 ./ya asset mv 移动、改名纹理、材质、模型，所有引用仍然有效。
-4. ./ya package 打出独立运行包（当前以 Vulkan 原生包验收；GL / WebGL2 待后续从 `oldmain` 分支批判性整理 pick 后再补验），包里只含被用到的资产，脱离仓库目录能运行。
+4. ./ya package 打出独立运行包（当前以 Vulkan 原生包验收；GL / WebGL2 待后续从历史实现按能力整理后补验（见本地恢复台账）），包里只含被用到的资产，脱离仓库目录能运行。
 5. 在外部修改源文件后重新导入：场景里的覆盖和引用不丢；消失的子资产被列出来，可以重链。
 
 ## 2. 起点
@@ -49,11 +49,11 @@
 | P6 | glTF 导入 | 两个共享纹理的 glTF 模型以预制体放进场景，打包运行 |
 | P7 | 迁移模型场景并删除旧链 | HelloMaterial 全部场景打原生包运行；ModelComponent 等已删除 |
 | P8 | 编辑器闭环 | 五个闭环场景都能在编辑器里完成 |
-| P9 | 平台矩阵与替换 main | 当前激活的 Vulkan 平台格全部通过后替换 main（GL/WebGL2 另起从 `oldmain` pick 专项） |
+| P9 | 平台矩阵与替换 main | 当前激活的 Vulkan 平台格全部通过后替换 main（GL/WebGL2 另起从历史实现整理专项） |
 
 P1 到 P7 严格串行（P3.5 紧随 P3）。P8 在 P6 完成后可以与 P7 并行：P8 只写 GameEditor，P7 不写 GameEditor。P9 最后做。
 
-执行顺序：P1（含第 5 步 `mv`/`rm` 收口，P1.5/P1.6 已先行完成）→ P1.8（`Project://.ya-meta/` 外部资产元数据）→ P2 → P3 → P3.5 → P4 → P5 → P6 → P7（P8 在 P6 后可与 P7 并行）→ P9。GL / WebGL2 当前不在构建目标内，本线只做 Vulkan 下的架构重构与验收，后续再从 `oldmain` 分支批判性整理 pick。
+执行顺序：P1（含第 5 步 `mv`/`rm` 收口，P1.5/P1.6 已先行完成）→ P1.8（`Project://.ya-meta/` 外部资产元数据）→ P2 → P3 → P3.5 → P4 → P5 → P6 → P7（P8 在 P6 后可与 P7 并行）→ P9。GL / WebGL2 当前不在构建目标内，本线只做 Vulkan 下的架构重构与验收，后续再从历史实现按能力整理后补验（见本地恢复台账）。
 
 ## 5. 任务卡
 
@@ -111,7 +111,7 @@ P1 边界说明：`Engine://Content/` 自有资产使用源旁侧车共享权威
 - 闭包里出现 manifest 还表达不了的资产（P7 前的模型源文件）时，打包失败并写出文件名，与现状一致。
 - 测试：打包模式下请求包外路径会失败并记录；manifest 每个 uuid 都有文件且内容摘要一致。
 
-验收：2DRpgPrototype、GreedySnake 跑 `./ya package <项目> --smoke-run`（原生 Vulkan 包），退出码都是 0；包目录里找不到 `.ya-meta.json`、`.ya-meta/`、源模型和 `Derived`。（Web 包待后续从 `oldmain` 整理 GL/WebGL2 后补验。）
+验收：2DRpgPrototype、GreedySnake 跑 `./ya package <项目> --smoke-run`（原生 Vulkan 包），退出码都是 0；包目录里找不到 `.ya-meta.json`、`.ya-meta/`、源模型和 `Derived`。（Web 包待后续从历史实现整理 GL/WebGL2 后补验。）
 
 ### P3 导入框架、Derived 与纹理产物
 
@@ -187,7 +187,7 @@ P1 边界说明：`Engine://Content/` 自有资产使用源旁侧车共享权威
 
 ### P9 平台矩阵与替换 main
 
-- 平台格：macOS Vulkan、Windows MSVC Vulkan（GL 与 Web WebGL2 不在本线阻塞，留待后续从 `oldmain` 分支批判性整理 pick 后单独建专项验收）。每格都要：构建、ya-testing、AssetClosure 场景截图、`package --smoke-run`。没跑过的格子标为未验证，不能写成通过。
+- 平台格：macOS Vulkan、Windows MSVC Vulkan（GL 与 Web WebGL2 不在本线阻塞，留待后续从历史实现按能力整理后补验（见本地恢复台账） 后单独建专项验收）。每格都要：构建、ya-testing、AssetClosure 场景截图、`package --smoke-run`。没跑过的格子标为未验证，不能写成通过。
 - 历史按阶段整理成能力提交，保留回退引用。用户确认后用 CAS 替换 main。
 
 ## 6. 验收记录

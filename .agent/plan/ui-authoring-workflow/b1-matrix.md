@@ -17,4 +17,4 @@ B1 因此从 localization 基础开始，WidgetTree 可选能力按实际消费�
 | `GUI::EditorThemeTokens.inc` / `gen_editor_theme.py` | 无；main 为手写 `EditorTheme.h` | 有生成链 | B2 与 main 新键对账后再搬 |
 | 缺失控件文件 | `Panel.cpp`、`WrapPanel`、`DockHideTabBarAffordance.cpp`、`UiWidgetSearch`、`TextOverflow.h`、`UIGeometry.h` | 有 | B2 按屏幕依赖补 |
 | 缺失 editor ops | `EditorComponentUndo`、`EditorUiFindApi` | 有 | B3 随 Inspector/Find 屏补 |
-| 非 UI：打包/渲染/wasm/gl/阴影 | main 为较新架构 | oldmain 有旧架构支持 | 独立 convergence track |
+| 非 UI：打包/渲染/wasm/gl/阴影 | main 为较新架构 | 历史实现有旧架构支持（见本地恢复台账） | 独立 convergence track |
