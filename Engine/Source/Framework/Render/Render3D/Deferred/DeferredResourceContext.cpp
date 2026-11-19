@@ -17,7 +17,7 @@ void DeferredResourceContext::init(IRender* render)
     _render = render;
 
     // Initialize frame resource set (UBO pools, descriptor pools)
-    _frameResources = std::make_unique<DeferredFrameResourceSet>();
+    _frameResources = ya::makeShared<DeferredFrameResourceSet>();
     _frameResources->init(render);
 
     // Shadow maps initialized empty; rebuilt when shadow settings applied
