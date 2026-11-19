@@ -16,6 +16,7 @@
 #include "Render3D/Shadow/Common/ShadowRuntimeState.h"
 #include "Render3D/ScreenSpace/ScreenSpaceEffect.h"
 #include "Render3D/ScreenSpace/SSRStage.h"
+#include "Render3D/Common/TaaStage.h"
 #include "Render3D/Shadow/ShadowStage.h"
 
 
@@ -79,6 +80,10 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     /// only colour, depth and a normal (rebuilt from depth here), which is
     /// exactly what a forward View has.
     stdptr<SSRStage>             _ssrStage;
+    /// Temporal resolve: the same shared stage the deferred strategy runs. This
+    /// pipeline only owns which colour stream it resolves and that the camera
+    /// was jittered before anything projected with it.
+    stdptr<TaaStage>             _taaStage;
     ScreenSpaceEffectRegistry    _screenSpaceEffects;
     ForwardFrameGraphOrchestrator _frameGraphOrchestrator{};
     std::unique_ptr<RenderGraphExecutor> _graphExecutor;
@@ -107,6 +112,12 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     float _ssrStepCount          = 24.0f;
     float _ssrMinStartOffset     = 0.01f;
     bool  _ssrAllowOffscreenRays = false;
+
+    // Temporal anti-aliasing: the same knobs and runtime keys the deferred
+    // strategy carries, so one editor panel and one config file drive both.
+    bool  _bEnableTAA             = false;
+    float _taaHistoryBlend        = 0.9f;
+    float _taaVarianceClipGamma   = 1.25f;
 
     void init(const InitDesc& desc);
     ViewFamilyRenderResult recordFamily(const ViewFamilyRecordContext& ctx) override;
@@ -160,7 +171,9 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     void               initShadowResources();
     void               initStageResources();
     [[nodiscard]] bool shouldSkipView(const RenderPipelineFrameContext& frame) const;
-    void               beginViewRecording(const RenderPipelineFrameContext& frame, RenderStageContext& stageCtx);
+    void               beginViewRecording(const RenderPipelineFrameContext& frame,
+                                          const ViewTargetLease&            targets,
+                                          RenderStageContext&               stageCtx);
     void               markPendingResourceRefresh(EForwardPendingResourceRefresh refresh);
     [[nodiscard]] bool hasPendingResourceRefresh(EForwardPendingResourceRefresh refresh) const;
     void               clearPendingResourceRefresh(EForwardPendingResourceRefresh refresh);

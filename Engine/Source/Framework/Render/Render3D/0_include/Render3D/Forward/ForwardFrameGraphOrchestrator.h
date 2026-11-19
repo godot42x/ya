@@ -12,6 +12,7 @@ namespace ya
 {
 
 struct ShadowStage;
+struct TaaStage;
 class ScreenSpaceEffectRegistry;
 
 /// Top-level Forward frame graph orchestration (FG-706).
@@ -31,6 +32,9 @@ struct ForwardFrameGraphOrchestrator
         /// Runs at EScreenSpacePoint::AfterLighting; null means this pipeline
         /// carries no screen-space effects.
         ScreenSpaceEffectRegistry* screenSpaceEffects = nullptr;
+        /// The temporal resolve, appended once per View after the 3D colour is
+        /// final and before postprocess. Null or disabled passes the stream through.
+        TaaStage*                  taaStage = nullptr;
     };
 
     using BuildInputs = forward_frame_graph::BuildInputs;

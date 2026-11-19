@@ -375,6 +375,24 @@ void ForwardRenderPipeline::initStageResources()
                            _ssrMinStartOffset, _ssrAllowOffscreenRays);
     _ssrStage->setEnabled(_bEnableSSR);
 
+    // TAA is a shared stage: this is its second caller, not a second copy. It
+    // owns its history images and the ping-pong policy, so all this pipeline has
+    // to get right is which colour stream it resolves and that the camera was
+    // jittered before anything projected with it.
+    _taaStage = ya::makeShared<TaaStage>();
+    _taaStage->init(_render);
+    _taaStage->refreshPipelineFormat(_viewFormats.colorFormats.empty() ? VIEWPORT_COLOR_FORMAT
+                                                                      : _viewFormats.colorFormats.front());
+    {
+        auto& config          = ConfigManager::get();
+        _bEnableTAA           = config.getOr<bool>("runtime", "render.deferred.taaEnabled", _bEnableTAA);
+        _taaHistoryBlend      = config.getOr<float>("runtime", "render.deferred.taa.historyBlend", _taaHistoryBlend);
+        _taaVarianceClipGamma = config.getOr<float>("runtime", "render.deferred.taa.varianceClipGamma", _taaVarianceClipGamma);
+    }
+    _taaStage->setHistoryBlend(_taaHistoryBlend);
+    _taaStage->setVarianceClipGamma(_taaVarianceClipGamma);
+    _taaStage->setEnabled(_bEnableTAA);
+
     _screenSpaceEffects.clear();
     _screenSpaceEffects.add(_ssrStage.get());
 
@@ -395,13 +413,20 @@ void ForwardRenderPipeline::initStageResources()
     _deleter.push("Stages", [this](void*)
                   {
         if (_viewStage) { _viewStage->destroy(); _viewStage.reset(); }
-        if (_shadowStage) { _shadowStage->destroy(); _shadowStage.reset(); } });
+        if (_shadowStage) { _shadowStage->destroy(); _shadowStage.reset(); }
+        if (_taaStage) { _taaStage->destroy(); _taaStage.reset(); } });
 }
 
 void ForwardRenderPipeline::beginSubmission()
 {
     applyPendingPostProcessSettings();
     _postProcessStage.beginFrame();
+    if (_taaStage) {
+        // Submission-scoped warmup, then the mode: a settings change takes effect
+        // on the frame it is applied rather than one later.
+        _taaStage->beginFrame();
+        _taaStage->setEnabled(_bEnableTAA);
+    }
 }
 
 ViewFamilyRenderResult ForwardRenderPipeline::recordFamily(const ViewFamilyRecordContext& ctx)
@@ -475,7 +500,7 @@ ViewFamilyRenderResult ForwardRenderPipeline::recordFamily(const ViewFamilyRecor
         captureShadowSettings(branch.frame);
         syncFrameSettings(branch.frame);
         applyPendingResourceRefreshes();
-        beginViewRecording(branch.frame, branch.stageCtx);
+        beginViewRecording(branch.frame, branch.targets, branch.stageCtx);
         branch.shadowPrepared = executeShadowPass(branch.frame, branch.stageCtx);
 
         RenderViewRecordingContext view = branch.frame.view;
@@ -588,13 +613,37 @@ bool ForwardRenderPipeline::shouldSkipView(const RenderPipelineFrameContext& fra
     return frame.view.viewExtent.width == 0 || frame.view.viewExtent.height == 0;
 }
 
-void ForwardRenderPipeline::beginViewRecording(const RenderPipelineFrameContext& frame, RenderStageContext& stageCtx)
+void ForwardRenderPipeline::beginViewRecording(const RenderPipelineFrameContext& frame,
+                                               const ViewTargetLease&            targets,
+                                               RenderStageContext&               stageCtx)
 {
+    ViewCameraData camera = frame.view.frameData
+                                ? makeViewCameraData(*frame.view.frameData, frame.view.viewExtent)
+                                : ViewCameraData{};
+
+    // TAA's sub-pixel offset, and the only place it enters a Forward frame. It
+    // lives in the recording camera -- the one every 3D pass projects with --
+    // never in the View's declared matrices, so postprocess, overlays and picking
+    // keep the projection their owners declared. targets is part of the
+    // condition because a View that cannot resolve must not be jittered either.
+    const uint32_t viewportWidth    = frame.view.viewExtent.width;
+    const uint32_t viewportHeight   = frame.view.viewExtent.height;
+    const bool     bResolveTaaFrame = _bEnableTAA && _taaStage && _taaStage->isEnabled() &&
+                                      static_cast<bool>(targets) &&
+                                      viewportWidth > 0 && viewportHeight > 0;
+    if (bResolveTaaFrame) {
+        const TaaJitter jitter = makeTaaJitter(frame.frame ? frame.frame->hostTick : 0,
+                                               {viewportWidth, viewportHeight});
+        camera.projection      = applyTaaJitter(camera.projection, jitter.ndc);
+        // Derived, not read: the View's stored product describes the unjittered
+        // projection, and every 3D stage has to project through the same shifted
+        // matrix the rasterizer used.
+        camera.viewProjection  = camera.projection * camera.view;
+    }
+
     stageCtx = RenderStageContext{
         .cmdBuf         = frame.cmdBuf,
-        .camera         = frame.view.frameData
-                              ? makeViewCameraData(*frame.view.frameData, frame.view.viewExtent)
-                              : ViewCameraData{},
+        .camera         = camera,
         .geometry       = frame.view.frameData
                               ? ViewGeometryData{.drawBuckets = &frame.view.frameData->drawBuckets}
                               : ViewGeometryData{},
@@ -716,6 +765,10 @@ void ForwardRenderPipeline::syncFrameSettings(const RenderPipelineFrameContext& 
 void ForwardRenderPipeline::refreshViewSnapshot()
 {
     _viewFormats = buildForwardViewFormats(_viewRTSpec);
+    if (_taaStage) {
+        _taaStage->refreshPipelineFormat(_viewFormats.colorFormats.empty() ? VIEWPORT_COLOR_FORMAT
+                                                                          : _viewFormats.colorFormats.front());
+    }
 }
 
 void ForwardRenderPipeline::refreshViewStageState()
@@ -802,6 +855,9 @@ RenderPipelineSettings ForwardRenderPipeline::resolveSettings() const
         .ssrStepCount          = _ssrStage ? static_cast<float>(_ssrStage->getStepCount()) : _ssrStepCount,
         .ssrMinStartOffset     = _ssrStage ? _ssrStage->getMinStartOffset() : _ssrMinStartOffset,
         .ssrAllowOffscreenRays = _ssrStage ? _ssrStage->isAllowOffscreenRays() : _ssrAllowOffscreenRays,
+        .bTAAEnabled           = _taaStage ? _taaStage->isEnabled() : _bEnableTAA,
+        .taaHistoryBlend       = _taaStage ? _taaStage->getHistoryBlend() : _taaHistoryBlend,
+        .taaVarianceClipGamma  = _taaStage ? _taaStage->getVarianceClipGamma() : _taaVarianceClipGamma,
     };
 }
 
@@ -818,6 +874,14 @@ void ForwardRenderPipeline::requestSettings(const RenderPipelineSettings& settin
     _ssrStepCount          = settings.ssrStepCount;
     _ssrMinStartOffset     = settings.ssrMinStartOffset;
     _ssrAllowOffscreenRays = settings.ssrAllowOffscreenRays;
+    _bEnableTAA             = settings.bTAAEnabled;
+    _taaHistoryBlend        = settings.taaHistoryBlend;
+    _taaVarianceClipGamma   = settings.taaVarianceClipGamma;
+    if (_taaStage) {
+        _taaStage->setHistoryBlend(_taaHistoryBlend);
+        _taaStage->setVarianceClipGamma(_taaVarianceClipGamma);
+        _taaStage->setEnabled(_bEnableTAA);
+    }
     if (_ssrStage) {
         _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
                                static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)),
@@ -917,6 +981,10 @@ void ForwardRenderPipeline::shutdown()
         _ssrStage->destroy();
         _ssrStage.reset();
     }
+    if (_taaStage) {
+        _taaStage->destroy();
+        _taaStage.reset();
+    }
     _entityIdPass.destroy();
     if (_frameResources) {
         _frameResources->destroy();
@@ -962,6 +1030,7 @@ bool ForwardRenderPipeline::appendViewportPassGraph(RenderGraph& graph,
             .shadowStage        = _shadowStage.get(),
             .postProcessStage   = &_postProcessStage,
             .screenSpaceEffects = &_screenSpaceEffects,
+            .taaStage           = _taaStage.get(),
         },
         ForwardFrameGraphOrchestrator::BuildInputs{
             .graph                    = &graph,
