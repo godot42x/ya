@@ -20,17 +20,17 @@
 - 编辑器 chrome 本地化：菜单栏/页签标题响应式绑定、设置面板语言切换与持久化；chrome locale lint 纳入 ./ya lint。
 - 渲染/deferred 资源与 Pass：Orchestrator 内联进 Pipeline、DeferredResourceContext、descriptor 类型池、DeferredPassInterface、GBuffer renderArea 取 View extent。
 - 渲染/app 边界与命名：surface 显示声明进入 plan、AppRenderServices 窄接口、窗口集合由应用声明并 acquire；AppRenderSubsystem 唯一生命周期 owner、AppRenderCoordinator、RenderRuntime / ViewRenderData / SceneRenderData / PreparedView 收口；RenderDeviceState 直接改到最终名，不保留中间态。
-- 渲染线其余子线（R3 SSR、R4 阴影/光照、R5 Forward/视图包、R6 AA/雾/透明/forwardlit、R7 清理/工具/能力门）尚未开始。
+- 渲染 R3 SSR：AfterLighting 固定点（Deferred/Forward）、独立 reflection 图、命中二分与渐进步进、surface 附件契约与 minStartOffset/allowOffscreenRays、无 normal 时从 depth 重建反射轴、垂直翻转归 effect context；真实运行截图与 pass 探针确认执行。另修 frame upload arena 的 uniform/storage usage 冲突。已知 Phong 材质的 GBuffer alpha 是 shininess，按 roughness 读取时 gloss 近 0，只有 PBR 表面可见；与既有语义一致，暂不改契约。
+- 渲染线其余子线（R4 阴影/光照、R5 Forward/视图包、R6 AA/雾/透明/forwardlit、R7 清理/工具/能力门）尚未开始。
 
 ## 待找回（按特征线）
 
-渲染机制（R1/R2 已收口；剩 73 笔，按 5 个子线推进，每批只在起点打一个 recover/<nn>-...-start tag）：
+渲染机制（R1/R2/R3 已收口；剩 64 笔。R3 的 8 笔 SSR 外，另吸收编辑器 SSR 设置面板与 Forward seam 两个前置，作为本线依赖先行落地。每批只在起点打一个 recover/<nn>-...-start tag）：
 
-1. **R3 SSR（8）**：固定扩展点与 Deferred 接入 → 同附件读改写（写 reflection 图再替换颜色流）→ shader z 约定 → 粗糙度加权/命中二分细化（surface 附件契约）→ minStartOffset/allowOffscreenRays → 无 normal 时从 depth 重建反射轴 → 垂直翻转归 effect context → 渐进步进去同心环。验收：SSR 可开关、不反射自己、无同心环，真实场景截图。
-2. **R4 阴影与光照（7）**：先 133 graph exports（overlay/picking 的根因修复）与 134 directional shadow fallback 0→1，再 132 ShadowTest、148 调试日志（门控或剔除）、337 light list 形态、386 farPlane、576 GL point-light cull 回退。验收：ShadowTest 点光/方向光阴影，编辑器真实启动。
-3. **R5 Forward 与视图包（14）**：camera/bucket packet 化（191/192/193）、AfterLighting seam、opaque world normal、第二颜色目标；再 per-flight env descriptor、debug targets pull/按需 export、SSR 可观测、目标命名、panel slot 列表。验收：stage fixture + editor smoke。
-4. **R6 AA/雾/透明/forwardlit（16）**：AA/SSAO（FXAA、blur、开关、TAA）、transparency（forward/deferred 透明 pass）、forwardlit 共享 stage 抽取/改名、fog（距离/贴地）、debug overlay。验收：逐效果开关 + 真实帧序列/截图。
-5. **R7 清理/工具/能力门（28）**：shader tooling 迁移、矩阵乘修正（mul 而非 Hadamard）、覆盖声明与子资源粒度、能力 tier、debug 日志门控、material pool 决策、GL 对齐。按依赖拆小批，纯清理可合并；每批保留可回滚起点。
+1. **R4 阴影与光照（7）**：先 133 graph exports（overlay/picking 的根因修复）与 134 directional shadow fallback 0→1，再 132 ShadowTest、148 调试日志（门控或剔除）、337 light list 形态、386 farPlane、576 GL point-light cull 回退。验收：ShadowTest 点光/方向光阴影，编辑器真实启动。
+2. **R5 Forward 与视图包（14）**：camera/bucket packet 化（191/192/193）、AfterLighting seam、opaque world normal、第二颜色目标；再 per-flight env descriptor、debug targets pull/按需 export、SSR 可观测、目标命名、panel slot 列表。验收：stage fixture + editor smoke。
+3. **R6 AA/雾/透明/forwardlit（16）**：AA/SSAO（FXAA、blur、开关、TAA）、transparency（forward/deferred 透明 pass）、forwardlit 共享 stage 抽取/改名、fog（距离/贴地）、debug overlay。验收：逐效果开关 + 真实帧序列/截图。
+4. **R7 清理/工具/能力门（28）**：shader tooling 迁移、矩阵乘修正（mul 而非 Hadamard）、覆盖声明与子资源粒度、能力 tier、debug 日志门控、material pool 决策、GL 对齐。按依赖拆小批，纯清理可合并；每批保留可回滚起点。
 
 每批节奏：review 原提交语义 → 路径过滤（.agent、Example、submodule gitlink 不入库）→ 3-way/重写 → 逐笔构建 + 全量测试 + GPU 真实启动；剔除与改写入本地台账。
 
