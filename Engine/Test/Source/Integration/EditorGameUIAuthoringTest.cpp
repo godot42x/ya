@@ -1,19 +1,56 @@
 #include "GameEditor/EditorLayer.h"
 #include "GameEditor/UI/Shell/EditorDocumentSession.h"
 
+#include "Core/System/VirtualFileSystem.h"
+
 #include "GUI/Widgets/UIDocumentStore.h"
 #include "Scene/Core/Scene.h"
 #include "Scene/Core/SceneWidgetEntry.h"
 
 #include <gtest/gtest.h>
 
+#include <filesystem>
 #include <string>
 
 namespace ya
 {
 
+namespace
+{
+
+/// Authoring resolves Content:... through the VFS, where : separates the mount
+/// from the sub-path. With no Content mount, translatePath() falls back to
+/// treating the colon as a physical path character and writes a literal
+/// Content:... directory -- which Windows cannot check out. Root the mount in
+/// the OS temp directory so the test writes nothing into the tree.
+struct FScopedContentMount
+{
+    std::filesystem::path root;
+
+    FScopedContentMount()
+    {
+        root = std::filesystem::temp_directory_path() / "ya-editor-gameui-authoring-test";
+        std::filesystem::remove_all(root);
+        std::filesystem::create_directories(root);
+        if (VirtualFileSystem::get() == nullptr)
+        {
+            VirtualFileSystem::init();
+        }
+        VirtualFileSystem::get()->mount("Content", root);
+    }
+
+    ~FScopedContentMount()
+    {
+        VirtualFileSystem::get()->unmount("Content");
+        std::filesystem::remove_all(root);
+    }
+};
+
+} // namespace
+
 TEST(EditorGameUIAuthoringTest, ChosenNameStepsZOrderAndEntryFields)
 {
+    FScopedContentMount  content;
     EditorDocumentRegistry documents;
     UIDocumentStore        uiDocuments;
     EditorLayer            layer{nullptr};

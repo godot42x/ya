@@ -62,3 +62,11 @@ setup-env.fish
 
 .clice
 .verify-logs
+
+# Test scratch roots must never reach the index. The VFS uses ':' as its mount
+# separator, so an unmounted Content:Screens/Panel.yaui.json is written as a
+# literal colon-named path that Windows cannot check out.
+ya-ui-document-store-test-*/
+ya-editor-layout-test-*/
+ya-editor-gameui-authoring-test-*/
+*:*
