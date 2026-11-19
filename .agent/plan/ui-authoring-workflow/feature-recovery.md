@@ -18,6 +18,7 @@
 - 游戏脚本世界拾取与合成指针：world.screenToWorld / world.worldToScreen、input:getMousePosition，坐标映射与真实输入同源。
 - 游戏脚本菜单面：Menu 的 clearItems / addItem / openAtPixel / close 与 onChosen。
 - 编辑器 chrome 本地化：菜单栏/页签标题响应式绑定、设置面板语言切换与持久化、chrome locale lint 纳入 `./ya lint`（editor-locale）。
+- 渲染/deferred 资源与 Pass：Orchestrator 内联进 Pipeline、DeferredResourceContext 资源层、descriptor 类型池、DeferredPassInterface、GBuffer renderArea 取 View extent。
 - `.yaui` 槽位容错解析（canvas/box/content）+ 原示例恢复。
 - RTTI key function + UiWidgetSearch（`editor.ui.find` 的引擎侧）。
 - R1 组件增删 undo：移除不再不可逆。

@@ -1539,7 +1539,9 @@ void DeferredRenderPipeline::buildGBufferPass_legacy(RenderGraph& graph,
                                               DeferredFrameGraphResources& graphResources)
 {
     constexpr std::string_view kTopologyPassGBuffer = "Deferred GBuffer";
-    const auto& gbufferExtent = _gBufferRTSpec.extent;
+    // Same rule as buildGBufferPass: the View's extent, not the spec's.
+    // (Nothing calls this builder; it stays only until it is removed.)
+    const auto& gbufferExtent = stageCtx.viewExtent;
 
     DeferredGBufferPassParams params{
         .frame = {
@@ -1617,7 +1619,12 @@ DeferredPassOutputs DeferredRenderPipeline::buildGBufferPass(
     YA_CORE_ASSERT(resources.frameBinding, "GBuffer pass requires frameBinding");
     
     constexpr std::string_view kTopologyPassGBuffer = "Deferred GBuffer";
-    const auto& gbufferExtent = _gBufferRTSpec.extent;
+    // The raster area is the View's own extent. The pipeline-level spec extent is
+    // only the creation-time placeholder (buildCreateAttachmentTexturesPass
+    // overrides it per View), so taking it here rasterizes the whole world into
+    // that smaller rect whenever a View differs from it -- which the editor's
+    // authoring panel, at its own device-pixel size, always does.
+    const auto& gbufferExtent = common.viewExtent;
 
     DeferredGBufferPassParams params{
         .frame = {

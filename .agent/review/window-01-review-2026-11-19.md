@@ -17,12 +17,12 @@
 | 46 | [editor/locale] P3 settings language switcher | 已处理 | 设置面板语言切换 + 持久化，已打开对话框就地重排 |
 | 48 | [editor/locale] chrome text binds reactively | 已处理 | 菜单栏/页签标签改响应式绑定，去掉逐帧 relocalize |
 | 52 | [editor/locale] P4 chrome locale lint | 已在 main | 主仓已有 editor-locale check 并 PASS，能力等同 |
-| 53 | [render/deferred] inline Orchestrator into Pipeline | 纳入 | 按既有实现语义吸收；main 仍在改名前的结构，需按顺序移植 |
+| 53 | [render/deferred] inline Orchestrator into Pipeline | 已处理 | db40ce27a：删除 Orchestrator，Pipeline 直接构造 pass |
 | 54 | [gui/test] keep colon VFS paths out of tree | 已修复 | 本批 commit：测试临时根挂系统临时目录、析构重建 VFS、忽略冒号路径 |
-| 55 | [render/refactor] DeferredResourceContext | 纳入 | main 无该类型；以既有实现的资源分层为目标按顺序补 |
-| 57 | [render/deferred] descriptor lights SSBO | 纳入 | 依赖同一 Deferred 结构，随本条连续段处理 |
-| 58 | [render3d] descriptor allocator matches pool | 纳入 | 同一连续段；按既有分配语义对账 |
-| 60 | [render/deferred] Pass interface standardize | 纳入 | main 无 DeferredPassInterface；以既有 Pass 契约为目标补 |
+| 55 | [render/refactor] DeferredResourceContext | 已处理 | 42d73d31e：新增资源管理层，pipeline 只保留编排 |
+| 57 | [render/deferred] descriptor lights SSBO | 已处理 | 5ddc3322f：按 3 绑定 + StorageBuffer 分配 |
+| 58 | [render3d] descriptor allocator matches pool | 已处理 | d961c5497：按绑定类型签名匹配 pool |
+| 60 | [render/deferred] Pass interface standardize | 已处理 | fca73181e：DeferredPassInterface + buildGBufferPass |
 | 67 | [render/app] plan carries surface display declaration | 纳入 | 按既有实现的 render/app 边界语义吸收 |
 | 69 | [render/app] app stops reaching renderer layout | 纳入 | 同上 |
 | 72 | [render/app] window set declared and acquired | 纳入 | 同上 |
