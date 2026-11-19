@@ -285,6 +285,11 @@ void ForwardRenderPipeline::initPostProcessResources(const InitDesc& desc)
         .height      = static_cast<uint32_t>(desc.viewHeight),
     });
     _postProcessStage.getState() = postprocess_settings::loadRuntimeSettings(_postProcessStage.getState());
+    // The same one key the Deferred pipeline reads. Forward has no temporal
+    // resolve, so a stored 'taa' runs Off here -- reported once, below, when the
+    // value is actually refused.
+    _antiAliasing = aa_settings::loadRuntimeSetting(_antiAliasing);
+    applyAntiAliasing(_antiAliasing);
     _deleter.push("PostProcessStage", [this](void*)
                   { _postProcessStage.shutdown(); });
 }
@@ -385,13 +390,12 @@ void ForwardRenderPipeline::initStageResources()
                                                                       : _viewFormats.colorFormats.front());
     {
         auto& config          = ConfigManager::get();
-        _bEnableTAA           = config.getOr<bool>("runtime", "render.deferred.taaEnabled", _bEnableTAA);
         _taaHistoryBlend      = config.getOr<float>("runtime", "render.deferred.taa.historyBlend", _taaHistoryBlend);
         _taaVarianceClipGamma = config.getOr<float>("runtime", "render.deferred.taa.varianceClipGamma", _taaVarianceClipGamma);
     }
     _taaStage->setHistoryBlend(_taaHistoryBlend);
     _taaStage->setVarianceClipGamma(_taaVarianceClipGamma);
-    _taaStage->setEnabled(_bEnableTAA);
+    _taaStage->setEnabled(_antiAliasing == EAntiAliasing::TAA);
 
     _screenSpaceEffects.clear();
     _screenSpaceEffects.add(_ssrStage.get());
@@ -425,7 +429,7 @@ void ForwardRenderPipeline::beginSubmission()
         // Submission-scoped warmup, then the mode: a settings change takes effect
         // on the frame it is applied rather than one later.
         _taaStage->beginFrame();
-        _taaStage->setEnabled(_bEnableTAA);
+        _taaStage->setEnabled(_antiAliasing == EAntiAliasing::TAA);
     }
 }
 
@@ -628,7 +632,7 @@ void ForwardRenderPipeline::beginViewRecording(const RenderPipelineFrameContext&
     // condition because a View that cannot resolve must not be jittered either.
     const uint32_t viewportWidth    = frame.view.viewExtent.width;
     const uint32_t viewportHeight   = frame.view.viewExtent.height;
-    const bool     bResolveTaaFrame = _bEnableTAA && _taaStage && _taaStage->isEnabled() &&
+    const bool     bResolveTaaFrame = _antiAliasing == EAntiAliasing::TAA && _taaStage && _taaStage->isEnabled() &&
                                       static_cast<bool>(targets) &&
                                       viewportWidth > 0 && viewportHeight > 0;
     if (bResolveTaaFrame) {
@@ -845,6 +849,7 @@ RenderPipelineSettings ForwardRenderPipeline::resolveSettings() const
 {
     return {
         .kind                  = ERenderPipelineKind::Forward,
+        .antiAliasing          = _antiAliasing,
         .shadow                = currentShadowSettings(),
         .postProcessing        = resolvePostProcessSettings(),
         .bSSREnabled           = _ssrStage ? _ssrStage->isEnabled() : _bEnableSSR,
@@ -855,14 +860,23 @@ RenderPipelineSettings ForwardRenderPipeline::resolveSettings() const
         .ssrStepCount          = _ssrStage ? static_cast<float>(_ssrStage->getStepCount()) : _ssrStepCount,
         .ssrMinStartOffset     = _ssrStage ? _ssrStage->getMinStartOffset() : _ssrMinStartOffset,
         .ssrAllowOffscreenRays = _ssrStage ? _ssrStage->isAllowOffscreenRays() : _ssrAllowOffscreenRays,
-        .bTAAEnabled           = _taaStage ? _taaStage->isEnabled() : _bEnableTAA,
         .taaHistoryBlend       = _taaStage ? _taaStage->getHistoryBlend() : _taaHistoryBlend,
         .taaVarianceClipGamma  = _taaStage ? _taaStage->getVarianceClipGamma() : _taaVarianceClipGamma,
     };
 }
 
+void ForwardRenderPipeline::applyAntiAliasing(EAntiAliasing mode)
+{
+    _postProcessStage.setAntiAliasing(mode);
+    if (_taaStage) {
+        _taaStage->setEnabled(mode == EAntiAliasing::TAA);
+    }
+}
+
 void ForwardRenderPipeline::requestSettings(const RenderPipelineSettings& settings)
 {
+    _antiAliasing = settings.antiAliasing;
+    applyAntiAliasing(_antiAliasing);
     requestShadowSettings(settings.shadow);
     requestPostProcessSettings(settings.postProcessing);
 
@@ -874,13 +888,11 @@ void ForwardRenderPipeline::requestSettings(const RenderPipelineSettings& settin
     _ssrStepCount          = settings.ssrStepCount;
     _ssrMinStartOffset     = settings.ssrMinStartOffset;
     _ssrAllowOffscreenRays = settings.ssrAllowOffscreenRays;
-    _bEnableTAA             = settings.bTAAEnabled;
     _taaHistoryBlend        = settings.taaHistoryBlend;
     _taaVarianceClipGamma   = settings.taaVarianceClipGamma;
     if (_taaStage) {
         _taaStage->setHistoryBlend(_taaHistoryBlend);
         _taaStage->setVarianceClipGamma(_taaVarianceClipGamma);
-        _taaStage->setEnabled(_bEnableTAA);
     }
     if (_ssrStage) {
         _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,

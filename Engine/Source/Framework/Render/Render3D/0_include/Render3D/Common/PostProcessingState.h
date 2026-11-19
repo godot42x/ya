@@ -47,11 +47,9 @@ struct PostProcessingState
     uint32_t          bloomBlurPasses        = 5;
     float             bloomStrength          = 0.8f;
 
-    /// Edge-directed antialiasing, run on the display-encoded image after
-    /// finalize (gamma-encoded is where FXAA belongs). Off by default: the
-    /// engine's pixel baseline is the un-antialiased image, and AA is a
-    /// display-quality choice the caller opts into.
-    bool              bEnableFXAA            = false;
+    /// FXAA tuning. Whether FXAA *runs* is not here: that is
+    /// `RenderPipelineSettings::antiAliasing`, so the switch cannot disagree with
+    /// the mode. These two only shape the effect when the mode is FXAA.
     /// Cap on the subpixel (non-edge) softening term; 0 is edge blend only.
     float             fxaaSubpixelQuality    = 0.75f;
     /// Relative luma range a pixel must exceed to count as an edge. Higher
@@ -85,9 +83,9 @@ struct PostProcessingState
         state.bEnableToneMapping  = false;
         state.bEnableRandomGrain  = false;
         state.bEnableBloom        = false;
-        // bEnableFXAA stays: AA is not a grade. It is display quality, like the
-        // gamma that survives here -- turning grading off must not silently
-        // drop the antialiasing the caller asked for.
+        // Antialiasing is not touched: it is not a grade (it lives on the
+        // pipeline settings as a mode). Being display quality like the gamma
+        // that survives here, turning grading off must not decide it.
         return state;
     }
 };

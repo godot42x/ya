@@ -388,29 +388,37 @@ TEST(DeferredRenderPipelineTest, TAASwitchAndBlendRoundTripThroughSettings)
     DeferredRenderPipeline pipeline;
 
     // Shipped default: off, which is the image every existing baseline was taken on.
-    EXPECT_FALSE(pipeline.buildSettingsSnapshot().bTAAEnabled);
+    EXPECT_EQ(pipeline.buildSettingsSnapshot().antiAliasing, EAntiAliasing::Off);
     EXPECT_FLOAT_EQ(pipeline.buildSettingsSnapshot().taaHistoryBlend, 0.9f);
 
-    auto settings          = pipeline.buildSettingsSnapshot();
-    settings.bTAAEnabled   = true;
+    auto settings                 = pipeline.buildSettingsSnapshot();
+    settings.antiAliasing         = EAntiAliasing::TAA;
     settings.taaHistoryBlend      = 0.8f;
     settings.taaVarianceClipGamma = 2.0f;
     pipeline.requestSettings(settings);
 
-    EXPECT_FALSE(pipeline.buildSettingsSnapshot().bTAAEnabled);
-    EXPECT_TRUE(pipeline.resolveSettings().bTAAEnabled);
+    EXPECT_EQ(pipeline.buildSettingsSnapshot().antiAliasing, EAntiAliasing::Off);
+    EXPECT_EQ(pipeline.resolveSettings().antiAliasing, EAntiAliasing::TAA);
 
     DeferredRenderPipelineTestAccess::applyPendingSettings(pipeline);
     const auto applied = pipeline.buildSettingsSnapshot();
-    EXPECT_TRUE(applied.bTAAEnabled);
+    EXPECT_EQ(applied.antiAliasing, EAntiAliasing::TAA);
     EXPECT_FLOAT_EQ(applied.taaHistoryBlend, 0.8f);
     EXPECT_FLOAT_EQ(applied.taaVarianceClipGamma, 2.0f);
 
-    auto off      = pipeline.buildSettingsSnapshot();
-    off.bTAAEnabled = false;
+    // One value moves both ways: FXAA after TAA is a different mode, not a second
+    // switch left on.
+    auto fxaa         = pipeline.buildSettingsSnapshot();
+    fxaa.antiAliasing = EAntiAliasing::FXAA;
+    pipeline.requestSettings(fxaa);
+    DeferredRenderPipelineTestAccess::applyPendingSettings(pipeline);
+    EXPECT_EQ(pipeline.buildSettingsSnapshot().antiAliasing, EAntiAliasing::FXAA);
+
+    auto off         = pipeline.buildSettingsSnapshot();
+    off.antiAliasing = EAntiAliasing::Off;
     pipeline.requestSettings(off);
     DeferredRenderPipelineTestAccess::applyPendingSettings(pipeline);
-    EXPECT_FALSE(pipeline.buildSettingsSnapshot().bTAAEnabled);
+    EXPECT_EQ(pipeline.buildSettingsSnapshot().antiAliasing, EAntiAliasing::Off);
 }
 
 TEST(SSAOStageTest, BlurSwitchStartsOffWithoutAPipeline)
@@ -512,16 +520,17 @@ TEST_F(DeferredRenderPipelineSettingsTest, PersistentTAASeedsSnapshot)
 {
     DeferredRenderPipeline pipeline;
     DeferredRenderPipelineTestAccess::loadPersistentSettings(pipeline);
-    EXPECT_FALSE(pipeline.buildSettingsSnapshot().bTAAEnabled);
+    EXPECT_EQ(pipeline.buildSettingsSnapshot().antiAliasing, EAntiAliasing::Off);
     EXPECT_FLOAT_EQ(pipeline.buildSettingsSnapshot().taaHistoryBlend, 0.9f);
 
-    ConfigManager::get().set("runtime", "render.deferred.taaEnabled", true);
+    // The mode key, plus the tuning that stayed its own keys.
+    ConfigManager::get().set("runtime", "render.antialiasing", std::string("taa"));
     ConfigManager::get().set("runtime", "render.deferred.taa.historyBlend", 0.75f);
     ConfigManager::get().set("runtime", "render.deferred.taa.varianceClipGamma", 1.75f);
 
     DeferredRenderPipelineTestAccess::loadPersistentSettings(pipeline);
     const auto snapshot = pipeline.buildSettingsSnapshot();
-    EXPECT_TRUE(snapshot.bTAAEnabled);
+    EXPECT_EQ(snapshot.antiAliasing, EAntiAliasing::TAA);
     EXPECT_FLOAT_EQ(snapshot.taaHistoryBlend, 0.75f);
     EXPECT_FLOAT_EQ(snapshot.taaVarianceClipGamma, 1.75f);
 }

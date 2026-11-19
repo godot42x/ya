@@ -8,6 +8,7 @@
 #include "Render3D/Pipelines/FxaaPostprocessing.h"
 #include "RHI/Render.h"
 #include "RHI/RenderDefines.h"
+#include "Render3D/Common/AntiAliasingMode.h"
 #include "Render3D/Common/PostProcessingState.h"
 #include "Render3D/Common/ViewPassResources.h"
 
@@ -47,6 +48,10 @@ struct PostProcessingStage
     /// every frame, and this flag only decides whether the look-changing stages
     /// (inversion / grayscale / kernel / tonemap / grain / bloom) apply.
     bool                        bGradingEnabled     = true;
+    /// The pipeline's anti-aliasing mode. It decides whether the FXAA pass is
+    /// appended after finalize; the FXAA *parameters* live on `_state`. One
+    /// value, so "is FXAA on" cannot be answered two ways.
+    EAntiAliasing               _antiAliasing       = EAntiAliasing::Off;
     PostProcessingState         _state              = {};
     stdptr<BloomPostprocessing> _bloomProcessor     = nullptr;
     stdptr<BasicPostprocessing> _postProcessor      = nullptr;
@@ -59,6 +64,11 @@ struct PostProcessingStage
     void     shutdown();
     void     beginFrame();
     void     setGradingEnabled(bool enabled) { bGradingEnabled = enabled; }
+    void     setAntiAliasing(EAntiAliasing mode) { _antiAliasing = mode; }
+    /// Whether the finalize pass appends FXAA. Derived, never stored: TAA resolves
+    /// the scene colour long before this pass, so running both would only blur
+    /// what the resolve cleaned.
+    [[nodiscard]] bool isFxaaEnabled() const { return _antiAliasing == EAntiAliasing::FXAA; }
     void     setBloomEnabled(bool enabled) { _state.bEnableBloom = enabled; }
     void     setToneMappingEnabled(bool enabled) { _state.bEnableToneMapping = enabled; }
     void     setToneMappingCurve(PostProcessingState::EToneMappingCurve curve) { _state.toneMappingCurve = curve; }

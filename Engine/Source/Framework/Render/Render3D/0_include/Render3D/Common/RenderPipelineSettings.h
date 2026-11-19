@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Render3D/Common/AntiAliasingMode.h"
 #include "Render3D/Common/PostProcessingState.h"
 #include "Render3D/Common/ShadowSettings.h"
 #include "Render3D/Common/FogSettings.h"
@@ -74,11 +75,11 @@ struct RenderPipelineSettings
     bool  ssrAllowOffscreenRays = false;
     bool  bPBRDiffuseIBL       = true;
     bool  bPBRSpecularIBL   = true;
-    /// Temporal anti-aliasing: sub-pixel camera jitter plus a reprojected history
-    /// buffer. Off by default: it changes the image on every frame (the view is
-    /// sampled half a pixel off-grid) and keeps the previous one, so shipping it
-    /// enabled would move every existing baseline.
-    bool  bTAAEnabled          = false;
+    /// The one anti-aliasing mode this pipeline runs (see `EAntiAliasing`): Off,
+    /// FXAA or TAA. Off is the engine's pixel baseline, so every existing baseline
+    /// keeps its image. FXAA and TAA are mutually exclusive by construction --
+    /// they used to be two independent switches that could both be on.
+    EAntiAliasing antiAliasing = EAntiAliasing::Off;
     /// Weight the resolved history keeps. 0.9 = 10% of the current frame, which
     /// is one second's worth of samples at 60 Hz; lower converges faster and
     /// flickers more.

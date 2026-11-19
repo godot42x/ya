@@ -57,8 +57,8 @@ PostProcessingState loadRuntimeSettings(const PostProcessingState& baseline)
                           static_cast<int>(post.bloomBlurPasses))));
     post.bloomStrength = config.getOr<float>(
         RUNTIME_CONFIG_DOCUMENT, "render.postprocess.bloom.strength", post.bloomStrength);
-    post.bEnableFXAA = config.getOr<bool>(
-        RUNTIME_CONFIG_DOCUMENT, "render.postprocess.fxaa.enabled", post.bEnableFXAA);
+    // FXAA's own switch is gone: the anti-aliasing *mode* decides whether the
+    // pass runs (see aa_settings); these are only its parameters.
     post.fxaaSubpixelQuality = std::clamp(
         config.getOr<float>(
             RUNTIME_CONFIG_DOCUMENT, "render.postprocess.fxaa.subpixelQuality", post.fxaaSubpixelQuality),
@@ -96,7 +96,6 @@ void saveRuntimeSettings(const PostProcessingState& settings)
     config.set(RUNTIME_CONFIG_DOCUMENT, "render.postprocess.bloom.extractIntensity", settings.bloomExtractIntensity);
     config.set(RUNTIME_CONFIG_DOCUMENT, "render.postprocess.bloom.blurPasses", static_cast<int>(settings.bloomBlurPasses));
     config.set(RUNTIME_CONFIG_DOCUMENT, "render.postprocess.bloom.strength", settings.bloomStrength);
-    config.set(RUNTIME_CONFIG_DOCUMENT, "render.postprocess.fxaa.enabled", settings.bEnableFXAA);
     config.set(RUNTIME_CONFIG_DOCUMENT, "render.postprocess.fxaa.subpixelQuality", settings.fxaaSubpixelQuality);
     config.set(RUNTIME_CONFIG_DOCUMENT, "render.postprocess.fxaa.edgeThreshold", settings.fxaaEdgeThreshold);
     config.flushDocument(RUNTIME_CONFIG_DOCUMENT);

@@ -128,9 +128,9 @@ RGTextureHandle PostProcessingStage::appendFinalizeGraphPasses(RenderGraph& grap
     const PostProcessingState grading = bGradingEnabled ? _state : _state.withoutGrading();
 
     // AA is not grading: it reads the finished display image, so it is keyed off
-    // the configured state rather than the graded copy. A processor that never
+    // the pipeline's mode rather than the graded copy. A processor that never
     // initialized keeps this false, and the one-pass path below stays intact.
-    const bool bFxaa = _state.bEnableFXAA && _fxaaProcessor && _fxaaProcessor->isReady();
+    const bool bFxaa = isFxaaEnabled() && _fxaaProcessor && _fxaaProcessor->isReady();
 
     const auto output = params.output.isValid()
         ? params.output

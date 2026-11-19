@@ -16,6 +16,8 @@
 #include "GameRuntime/App.h"
 #include "RHI/Core/RenderSurfaceContext.h"
 #include "RHI/Core/Swapchain.h"
+#include "Render3D/Common/AntiAliasingMode.h"
+#include "Render3D/Common/PostProcessingState.h"
 #include "Render3D/Common/PostProcessingStateConfig.h"
 #include "Render3D/Shadow/Common/ShadowSettingsConfig.h"
 #include "Render3D/Common/ShadowSettings.h"
@@ -248,7 +250,7 @@ void RuntimeRenderSettingsSection::construct()
     _bloomExtract = makeDrag("RenderBloomExtract", 0.0f, 8.0f, 0.05f, 2);
     _bloomPasses = makeDrag("RenderBloomPasses", 1.0f, 12.0f, 1.0f, 0);
     _bloomStrength = makeDrag("RenderBloomStrength", 0.0f, 4.0f, 0.05f, 2);
-    _fxaa = makeCheck("RenderFXAA", "Enable FXAA");
+    _antiAliasing = makeCombo("RenderAntiAliasing", {"Off", "FXAA", "TAA"});
     _fxaaSubpixel = makeDrag("RenderFXAASubpixel", 0.0f, 1.0f, 0.01f, 2);
     _fxaaEdgeThreshold = makeDrag("RenderFXAAEdgeThreshold", 0.01f, 0.5f, 0.001f, 3);
 
@@ -428,7 +430,7 @@ void RuntimeRenderSettingsSection::construct()
                                     .child(labeledRow("RenderBloomExtractRow", "Bloom Extract Intensity", _bloomExtract))
                                     .child(labeledRow("RenderBloomPassesRow", "Bloom Blur Passes", _bloomPasses))
                                     .child(labeledRow("RenderBloomStrengthRow", "Bloom Strength", _bloomStrength))
-                                    .child(_fxaa)
+                                    .child(labeledRow("RenderAntiAliasingRow", "Anti-aliasing", _antiAliasing))
                                     .child(labeledRow("RenderFXAASubpixelRow", "FXAA Subpixel Quality", _fxaaSubpixel))
                                     .child(labeledRow("RenderFXAAEdgeRow", "FXAA Edge Threshold", _fxaaEdgeThreshold))
                                     .release())
@@ -577,10 +579,21 @@ void RuntimeRenderSettingsSection::bindCallbacks()
         }
     };
 
-    _fxaa->_onChanged = [this](bool value) {
-        if (!_bSyncing) {
-            mutatePostProcess(_app, [value](PostProcessingState& post) { post.bEnableFXAA = value; });
+    _antiAliasing->_onSelectionChanged = [this](int index) {
+        if (_bSyncing) {
+            return;
         }
+        // Persist the mode itself (one key) and hand the whole settings value
+        // back to the active strategy: it decides what it can run.
+        const auto mode = static_cast<EAntiAliasing>(std::clamp(index, 0, 2));
+        auto& renderServices = _app->getRenderServices();
+        if (!renderServices.hasRenderRuntime()) {
+            return;
+        }
+        RenderPipelineSettings settings = renderServices.getRenderPipelineSettings();
+        settings.antiAliasing = mode;
+        renderServices.setRenderPipelineSettings(settings);
+        aa_settings::saveRuntimeSetting(mode);
     };
     _fxaaSubpixel->_onValueChanged = [this](float value) {
         if (!_bSyncing) {
@@ -899,11 +912,16 @@ void RuntimeRenderSettingsSection::sync(const App* app, IRenderSurfaceContext* p
     _bloomExtract->setEnabled(post.bEnableBloom);
     _bloomPasses->setEnabled(post.bEnableBloom);
     _bloomStrength->setEnabled(post.bEnableBloom);
-    _fxaa->setChecked(post.bEnableFXAA);
+    // The mode is one value, so the combo is its only control. TAA is listed but
+    // not offerable while a strategy that cannot run it is active: the row is
+    // disabled (a greayed option that explains itself) and the control says why.
+    const auto aaMode = static_cast<int>(settings.antiAliasing);
+    _antiAliasing->setSelectedIndex(aaMode, false);
     _fxaaSubpixel->setValue(post.fxaaSubpixelQuality, false);
     _fxaaEdgeThreshold->setValue(post.fxaaEdgeThreshold, false);
-    _fxaaSubpixel->setEnabled(post.bEnableFXAA);
-    _fxaaEdgeThreshold->setEnabled(post.bEnableFXAA);
+    const bool bFxaa = settings.antiAliasing == EAntiAliasing::FXAA;
+    _fxaaSubpixel->setEnabled(bFxaa);
+    _fxaaEdgeThreshold->setEnabled(bFxaa);
 
     const bool bShadowOn = shadow.isEnabled();
     _shadowEnable->setChecked(bShadowOn);

@@ -134,7 +134,9 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
 
     bool     _bReverseViewportY    = true;
     bool     _bEnableSSAO          = true;
-    bool     _bEnableTAA           = false;
+    /// The one anti-aliasing mode. TAA's stage and FXAA's pass are derived from
+    /// it (never stored alongside it), so "both on" has no representation.
+    EAntiAliasing _antiAliasing   = EAntiAliasing::Off;
     float    _taaHistoryBlend      = 0.9f;
     float    _taaVarianceClipGamma = 1.25f;
     bool     _bEnableSSR           = false;

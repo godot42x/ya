@@ -6,6 +6,7 @@
 #include "App/Control/CLIParams.h"
 #include "Render3D/Common/AppAutomation.h"
 #include "App/Control/AutomationRun.h"
+#include "Render3D/Common/AntiAliasingMode.h"
 #include "Render3D/Common/PostProcessingState.h"
 #include "GameRuntime/Benchmark/BenchmarkConfig.h"
 
@@ -50,9 +51,9 @@ struct AppAutomationPipelineSwitch
 struct AppAutomationDeferredOverrides
 {
     std::optional<bool> ssaoEnabled;
-    /// Temporal anti-aliasing. Both states have to be reachable from one binary
+    /// The anti-aliasing mode. Every state has to be reachable from one binary
     /// for a capture to compare them, which is what this is for.
-    std::optional<bool> taaEnabled;
+    std::optional<EAntiAliasing> antiAliasing;
 };
 
 struct AppAutomationPostProcessOverrides

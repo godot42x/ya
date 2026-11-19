@@ -104,6 +104,12 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
 
     // Screen-space reflection: the same knobs the deferred strategy carries, so
     // one editor panel and one set of runtime config keys drive both.
+    /// The anti-aliasing mode this pipeline was asked for. What actually runs is
+    /// `antiAliasingForStrategy(...)` of this; the requested value is what the
+    /// settings snapshot reports, so the editor shows what was chosen.
+    EAntiAliasing _antiAliasing          = EAntiAliasing::Off;
+    /// One report per refused request, not one per frame.
+    bool          _bReportedTaaUnsupported = false;
     bool  _bEnableSSR            = false;
     float _ssrMaxDistance        = 8.0f;
     float _ssrThickness          = 0.25f;
@@ -115,7 +121,6 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
 
     // Temporal anti-aliasing: the same knobs and runtime keys the deferred
     // strategy carries, so one editor panel and one config file drive both.
-    bool  _bEnableTAA             = false;
     float _taaHistoryBlend        = 0.9f;
     float _taaVarianceClipGamma   = 1.25f;
 
@@ -164,6 +169,10 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     /// here applies them silently.
     [[nodiscard]] RenderPipelineSettings resolveSettings() const override;
     void requestSettings(const RenderPipelineSettings& settings) override;
+
+    /// Land a mode on the stages that run it: the FXAA pass and the TAA resolve
+    /// both derive their on/off from this one value.
+    void applyAntiAliasing(EAntiAliasing requested);
 
   private:
     void               initViewResources(const InitDesc& desc);

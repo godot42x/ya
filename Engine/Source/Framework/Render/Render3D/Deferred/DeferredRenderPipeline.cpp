@@ -376,7 +376,7 @@ RenderPipelineSettings DeferredRenderPipeline::buildSettingsSnapshot() const
         // Publish what the stage is running, not what was requested last.
         .fog               = _fogStage ? _fogStage->getSettings() : _fog,
         .bSSAOEnabled      = _bEnableSSAO,
-        .bTAAEnabled       = _bEnableTAA,
+        .antiAliasing      = _antiAliasing,
         .taaHistoryBlend   = _taaStage ? _taaStage->getHistoryBlend() : _taaHistoryBlend,
         .taaVarianceClipGamma = _taaStage ? _taaStage->getVarianceClipGamma() : _taaVarianceClipGamma,
         .bSSAOBlurEnabled  = _ssaoStage ? _ssaoStage->isBlurEnabled() : _bSSAOBlurEnabled,
@@ -481,7 +481,7 @@ void DeferredRenderPipeline::applyPendingSettings()
 
     _bReverseViewportY = settings.bReverseViewportY;
     setSSAOEnabled(settings.bSSAOEnabled);
-    _bEnableTAA           = settings.bTAAEnabled;
+    _antiAliasing         = settings.antiAliasing;
     _taaHistoryBlend      = settings.taaHistoryBlend;
     _taaVarianceClipGamma = settings.taaVarianceClipGamma;
     setSSREnabled(settings.bSSREnabled);
@@ -507,15 +507,17 @@ void DeferredRenderPipeline::applyPendingSettings()
         _ssaoStage->setSettings(_ssaoRadius, _ssaoBias, _ssaoPower, _ssaoIntensity, _bReverseViewportY);
         _ssaoStage->setBlurEnabled(_bSSAOBlurEnabled);
     }
-
+    // The mode is the one truth: TAA's stage and FXAA's pass are both derived
+    // from it, so they cannot both be on and cannot be off by accident.
     if (_fogStage) {
         _fogStage->setSettings(_fog);
     if (_taaStage) {
-        _taaStage->setEnabled(_bEnableTAA);
+        _taaStage->setEnabled(_antiAliasing == EAntiAliasing::TAA);
         _taaStage->setHistoryBlend(_taaHistoryBlend);
         _taaStage->setVarianceClipGamma(_taaVarianceClipGamma);
     }
     }
+    _postProcessStage.setAntiAliasing(_antiAliasing);
     if (_ssrStage) {
         _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
                                static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)),
@@ -557,7 +559,9 @@ void DeferredRenderPipeline::loadPersistentSettings()
     _bReverseViewportY = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.reverseViewportY", _bReverseViewportY);
     _bEnableSSAO       = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssaoEnabled", _bEnableSSAO);
     _bEnableSSR        = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssrEnabled", _bEnableSSR);
-    _bEnableTAA           = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.taaEnabled", _bEnableTAA);
+    // One key for the mode; the legacy fxaa/taa switches are mapped only when it
+    // is absent (see aa_settings).
+    _antiAliasing         = aa_settings::loadRuntimeSetting(_antiAliasing);
     _taaHistoryBlend      = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.taa.historyBlend", _taaHistoryBlend);
     _taaVarianceClipGamma = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.taa.varianceClipGamma", _taaVarianceClipGamma);
     _ssrMaxDistance       = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.maxDistance", _ssrMaxDistance);
@@ -866,7 +870,8 @@ void DeferredRenderPipeline::initStages()
 
     _taaStage = ya::makeShared<TaaStage>();
     _taaStage->init(_render);
-    _taaStage->setEnabled(_bEnableTAA);
+    _taaStage->setEnabled(_antiAliasing == EAntiAliasing::TAA);
+    _postProcessStage.setAntiAliasing(_antiAliasing);
     _taaStage->setHistoryBlend(_taaHistoryBlend);
     _taaStage->setVarianceClipGamma(_taaVarianceClipGamma);
 
@@ -1190,7 +1195,7 @@ void DeferredRenderPipeline::beginViewRecording(const RenderPipelineFrameContext
     // owners declared. `targets` is part of the condition because a View that
     // cannot resolve must not be jittered either: a wobbling image without a
     // resolve is strictly worse than no effect.
-    const bool bResolveTaaThisFrame = _bEnableTAA && _taaStage && _taaStage->isEnabled() &&
+    const bool bResolveTaaThisFrame = _taaStage && _taaStage->isEnabled() &&
                                       static_cast<bool>(targets) && vpW > 0 && vpH > 0;
     if (bResolveTaaThisFrame)
     {
@@ -2238,7 +2243,7 @@ void DeferredRenderPipeline::buildTaaPass(RenderGraph& graph,
                                           uint64_t viewId,
                                           DeferredFrameGraphResources& graphResources)
 {
-    if (!_taaStage || !_bEnableTAA || submission == nullptr)
+    if (!_taaStage || !_taaStage->isEnabled() || submission == nullptr)
     {
         return;
     }

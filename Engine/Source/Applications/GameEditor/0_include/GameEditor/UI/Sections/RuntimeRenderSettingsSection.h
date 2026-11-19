@@ -60,7 +60,10 @@ class RuntimeRenderSettingsSection final : public UICompoundWidget
     std::shared_ptr<UIDragFloat> _bloomExtract;
     std::shared_ptr<UIDragFloat> _bloomPasses;
     std::shared_ptr<UIDragFloat> _bloomStrength;
-    std::shared_ptr<UICheckBox> _fxaa;
+    /// The one anti-aliasing mode. A combo, not a checkbox: Off / FXAA / TAA are
+    /// one choice, and the TAA row is disabled while a strategy that cannot run
+    /// it is active (see the tooltip on the control).
+    std::shared_ptr<UIComboBox> _antiAliasing;
     std::shared_ptr<UIDragFloat> _fxaaSubpixel;
     std::shared_ptr<UIDragFloat> _fxaaEdgeThreshold;
 

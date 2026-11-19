@@ -215,9 +215,27 @@ void loadPostprocessAutomationOverrides(AppDesc& appDesc)
         configManager.tryGet<bool>(AUTOMATION_CONFIG_DOC_NAME, "smoke.deferred.ssao.enabled", ssaoEnabled)) {
         appDesc.automation.deferred.ssaoEnabled = ssaoEnabled;
     }
-    if (bool taaEnabled = false;
-        configManager.tryGet<bool>(AUTOMATION_CONFIG_DOC_NAME, "smoke.deferred.taa.enabled", taaEnabled)) {
-        appDesc.automation.deferred.taaEnabled = taaEnabled;
+    // One mode, named once. The bool it replaced is still accepted so an older
+    // capture script keeps producing the frame it asked for; the mode wins when
+    // both are present.
+    std::string antiAliasingName;
+    if (configManager.tryGet<std::string>(AUTOMATION_CONFIG_DOC_NAME, "smoke.antialiasing", antiAliasingName))
+    {
+        EAntiAliasing mode = EAntiAliasing::Off;
+        if (tryParseAntiAliasing(antiAliasingName, mode))
+        {
+            appDesc.automation.deferred.antiAliasing = mode;
+        }
+        else
+        {
+            YA_CORE_ERROR("[AA] unknown smoke.antialiasing value '{}'; the capture runs Off", antiAliasingName);
+            appDesc.automation.deferred.antiAliasing = EAntiAliasing::Off;
+        }
+    }
+    else if (bool taaEnabled = false;
+             configManager.tryGet<bool>(AUTOMATION_CONFIG_DOC_NAME, "smoke.deferred.taa.enabled", taaEnabled))
+    {
+        appDesc.automation.deferred.antiAliasing = taaEnabled ? EAntiAliasing::TAA : EAntiAliasing::Off;
     }
     if (bool postprocessEnabled = false;
         configManager.tryGet<bool>(AUTOMATION_CONFIG_DOC_NAME, "smoke.postprocess.enabled", postprocessEnabled)) {
@@ -762,17 +780,17 @@ void AppAutomation::applyRuntimeOverrides(App& app)
     // look and the strategy switches carry the rest. Which strategy is active is
     // the strategy's own answer (kind), so this no longer asks the coordinator
     // for a concrete pipeline object and pokes its members.
-    if (automation.deferred.ssaoEnabled.has_value() || automation.deferred.taaEnabled.has_value() ||
+    if (automation.deferred.ssaoEnabled.has_value() || automation.deferred.antiAliasing.has_value() ||
         automation.postprocess.enabled.has_value() ||
         automation.postprocess.bloomEnabled.has_value() || automation.postprocess.toneMappingEnabled.has_value() ||
         automation.postprocess.toneMappingCurve.has_value()) {
-        if (automation.deferred.ssaoEnabled.has_value() || automation.deferred.taaEnabled.has_value()) {
+        if (automation.deferred.ssaoEnabled.has_value() || automation.deferred.antiAliasing.has_value()) {
             RenderPipelineSettings settings = renderServices.getRenderPipelineSettings();
             if (automation.deferred.ssaoEnabled.has_value()) {
                 settings.bSSAOEnabled = *automation.deferred.ssaoEnabled;
             }
-            if (automation.deferred.taaEnabled.has_value()) {
-                settings.bTAAEnabled = *automation.deferred.taaEnabled;
+            if (automation.deferred.antiAliasing.has_value()) {
+                settings.antiAliasing = *automation.deferred.antiAliasing;
             }
             renderServices.setRenderPipelineSettings(settings);
         }
