@@ -63,6 +63,12 @@ struct YA_GUI_API UIMenuItem : public UIElement, public UIStyledWidget<UIMenuIte
 /// which prefers below the control and flips above when the list would clip.
 struct YA_GUI_API UIMenu : public UIPopupOverlay
 {
+    YA_REFLECT_BEGIN(UIMenu, UIPopupOverlay)
+    YA_REFLECT_FIELD(_itemHeight, .instanceEditable())
+    YA_REFLECT_FIELD(_panelPadding, .instanceEditable())
+    YA_REFLECT_FIELD(_fontSize, .instanceEditable())
+    YA_REFLECT_END()
+
     struct FItem
     {
         std::string                                  label;
