@@ -359,6 +359,9 @@ void DeferredRenderPipeline::syncShadowSettings()
     if (_resourceContext.frameResources()) {
         _resourceContext.frameResources()->applyShadowState(shadowState);
     }
+    if (_bLitPassesReady) {
+        _litPasses.applyShadowState(shadowState);
+    }
 }
 
 ShadowSettings DeferredRenderPipeline::currentShadowSettings() const
@@ -901,6 +904,30 @@ void DeferredRenderPipeline::initStages()
     _lightStage->setIBLSettings(_bEnablePBRDiffuseIBL, _bEnablePBRSpecularIBL);
     syncShadowSettings();
 
+    // The deferred transparent segment reuses Forward's PBR/Phong/Unlit shading
+    // contract; init with the transparent target (one colour, no depth writes) so
+    // the twins the passes build already match it.
+    const PipelineRenderingInfo transparentPRI{
+        .label                  = "Deferred Transparent 3D",
+        .colorAttachmentFormats = {_viewColorFormat},
+        .depthAttachmentFormat  = _sharedDepthFormat,
+    };
+    _litPasses.init(ForwardLitPasses::InitDesc{
+        .render                = _render,
+        .pipelineRenderingInfo = transparentPRI,
+        .shadowState           = buildShadowState(),
+        .skinningDSL           = frameResources->getSkinningDSL(),
+    });
+    _unlitPass.init(ForwardUnlitPass::InitDesc{
+        .render                = _render,
+        .pipelineRenderingInfo = transparentPRI,
+        .skinningDSL           = frameResources->getSkinningDSL(),
+    });
+    ForwardFrameLayouts litLayouts = _litPasses.getFrameLayouts();
+    litLayouts.unlitFrame          = _unlitPass.getFrameLayout();
+    frameResources->setLitFrameLayouts(litLayouts);
+    _bLitPassesReady = true;
+
     _overlayStage = ya::makeShared<ViewOverlayStage>();
     _overlayStage->setDebugRenderSystem(_debugRenderSystem);
     _overlayStage->init(_render, frameResources->getSkyboxFrameDSL());
@@ -935,6 +962,9 @@ void DeferredRenderPipeline::shutdown()
         _lightStage->destroy();
         _lightStage.reset();
     }
+    _litPasses.destroy();
+    _unlitPass.destroy();
+    _bLitPassesReady = false;
     if (_ssaoStage) {
         _ssaoStage->destroy();
         _ssaoStage.reset();
@@ -1459,6 +1489,16 @@ void DeferredRenderPipeline::refreshViewStageState()
             formats.colorFormats.empty() ? EFormat::Undefined : formats.colorFormats.front(),
             formats.depthFormat.value_or(EFormat::Undefined));
     }
+
+    if (_bLitPassesReady) {
+        // The transparent segment draws into the View colour with the shared
+        // depth; rebuild its twins if either target format changed.
+        const auto       formats     = buildViewSnapshotFormats();
+        const EFormat::T colorFormat = formats.colorFormats.empty() ? _viewColorFormat : formats.colorFormats.front();
+        const EFormat::T depthFormat = formats.depthFormat.value_or(_sharedDepthFormat);
+        _litPasses.refreshTransparentFormats(colorFormat, depthFormat);
+        _unlitPass.refreshTransparentFormats(colorFormat, depthFormat);
+    }
 }
 
 void DeferredRenderPipeline::syncFrameSettings(const RenderPipelineFrameContext&)
@@ -1564,7 +1604,15 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
         skybox        = &skyboxStorage;
     }
 
-    const auto* viewBinding = frameResources->beginView(submission, view, ssao, skybox, stageCtx.camera);
+    _litPayloads = {};
+    if (stageCtx.frameData) {
+        _litPasses.beginFrame();
+        _unlitPass.beginFrame();
+        _litPasses.prepare(stageCtx, _litPayloads);
+        _unlitPass.prepare(stageCtx, _litPayloads.unlitFrame);
+    }
+    const auto* viewBinding = frameResources->beginView(
+        submission, view, ssao, skybox, stageCtx.camera, stageCtx.frameData ? &_litPayloads : nullptr);
     if (!viewBinding) {
         return false;
     }
@@ -1654,6 +1702,11 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
     // anything that must stay pixel-exact reads it. Bloom, overlay and
     // postprocess read the resolved stream and are themselves unjittered.
     buildTaaPass(graph, stageCtx, &submission, targets, frame.derivedScene, viewExtent, viewId, graphResources);
+    // Blend surfaces join the resolved 3D image here, after TAA (depth-less
+    // fragments have no motion vectors to reproject) and before the before-bloom
+    // effects so fog sees them and bloom integrates them. The overlay stays after
+    // bloom, where billboards and gizmos are not bloomed.
+    buildTransparentLitPass(graph, stageCtx, *viewBinding, viewResources, environmentLightingDS, viewExtent, viewId, graphResources);
     // Fog reads the resolved 3D image before bloom integrates it.
     if (!_screenSpaceEffects.empty()) {
         graphResources.textures.viewColor = applyBeforeBloomScreenSpaceEffects(
@@ -2370,6 +2423,83 @@ void DeferredRenderPipeline::buildForwardTransparentPass(RenderGraph& graph,
             rgCtx.beginDeclaredRasterRendering();
             YA_PERF_SCOPE(perf::sample::deferredOverlay(), perf::metric::cpuTimeMs(), perf::domain::render());
             overlayStage->executeOverlay(stageCtx, params.overlay, params.overlayBindings);
+            rgCtx.endRendering();
+        });
+}
+
+void DeferredRenderPipeline::buildTransparentLitPass(RenderGraph& graph,
+                                                      const RenderStageContext& stageCtx,
+                                                      const DeferredFrameResourceSet::Binding& frameBinding,
+                                                      const DeferredFrameResourceSet::ViewResources* viewResources,
+                                                      DescriptorSetHandle environmentLightingDS,
+                                                      Extent2D viewExtent,
+                                                      uint64_t viewId,
+                                                      DeferredFrameGraphResources& graphResources)
+{
+    if (!_bLitPassesReady || !stageCtx.frameData) {
+        return;
+    }
+    if (!frameBinding.pbrFrameDescriptorSet || !frameBinding.phongFrameDescriptorSet ||
+        !frameBinding.unlitFrameDescriptorSet) {
+        return;
+    }
+
+    constexpr std::string_view kTopologyPassTransparentLit = "Deferred Transparent 3D";
+    const auto  color    = graphResources.textures.viewColor;
+    const auto  depth    = graphResources.textures.gBufferDepth;
+    const auto  shadowDS = viewResources ? viewResources->lighting.shadows.set : DescriptorSetHandle{};
+    const auto  skyboxDS = stageCtx.frameData->sceneResources.skyboxDescriptorSet;
+    const auto  renderArea = Rect2D{.pos = {0, 0}, .extent = viewExtent.toVec2()};
+
+    (void)graph.addPass(
+        makeViewGraphName(kTopologyPassTransparentLit, viewId),
+        [color, depth, renderArea](RGPassBuilder& passBuilder) {
+            passBuilder.declareRaster({
+                .renderArea = renderArea,
+                .layerCount = 1,
+                .colors     = {{
+                    .color       = color,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                }},
+                .depth = RGDepthAttachmentDesc{
+                    .depth       = depth,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                },
+            });
+        },
+        [stageCtx,
+         frameBinding,
+         environmentLightingDS,
+         skyboxDS,
+         shadowDS,
+         bReverseViewportY = _bReverseViewportY,
+         litPasses         = &_litPasses,
+         unlitPass         = &_unlitPass](RGRenderContext& rgCtx) {
+            rgCtx.beginDeclaredRasterRendering();
+            ForwardLitPasses::DrawContext litContext{
+                .stageCtx                        = stageCtx,
+                .environmentLightingDescriptorSet = environmentLightingDS,
+                .skyboxDescriptorSet             = skyboxDS,
+                .depthBufferShadowDS             = shadowDS,
+                .skinningDS                      = frameBinding.skinningDescriptorSet,
+                .pbrFrameDescriptorSet           = frameBinding.pbrFrameDescriptorSet,
+                .phongFrameDescriptorSet         = frameBinding.phongFrameDescriptorSet,
+                .bReverseViewportY               = bReverseViewportY,
+            };
+            litPasses->drawTransparentPBR(litContext);
+            litPasses->drawTransparentPhong(litContext);
+
+            ForwardUnlitPass::DrawContext unlitContext{
+                .stageCtx                = stageCtx,
+                .skinningDS              = frameBinding.skinningDescriptorSet,
+                .unlitFrameDescriptorSet = frameBinding.unlitFrameDescriptorSet,
+                .bReverseViewportY       = bReverseViewportY,
+            };
+            unlitPass->drawTransparent(unlitContext);
             rgCtx.endRendering();
         });
 }

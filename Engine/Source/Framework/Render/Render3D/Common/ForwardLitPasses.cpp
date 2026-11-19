@@ -181,6 +181,41 @@ void ForwardLitPasses::refreshPipelineFormats(const RenderAttachmentFormats& for
     refreshVariant(_phongSkinned);
 }
 
+void ForwardLitPasses::refreshTransparentFormats(EFormat::T colorFormat, EFormat::T depthFormat)
+{
+    if (_bTransparentFormatsSet && _transparentColorFormat == colorFormat && _transparentDepthFormat == depthFormat) {
+        return;
+    }
+    _bTransparentFormatsSet = true;
+    _transparentColorFormat = colorFormat;
+    _transparentDepthFormat = depthFormat;
+
+    for (ShadingPipelineVariant* variant : {&_pbrStatic, &_pbrSkinned, &_phongStatic, &_phongSkinned}) {
+        if (!variant->pipeline) {
+            continue;
+        }
+        variant->pipelineCI.pipelineRenderingInfo.colorAttachmentFormats = {colorFormat};
+        variant->pipelineCI.pipelineRenderingInfo.depthAttachmentFormat  = depthFormat;
+    }
+
+    if (_pbrStatic.pipeline) {
+        _pbrStaticTransparent        = createTransparentVariant(_pbrStatic, false, "Fwd PBR Static Transparent");
+        _pbrStaticTransparentDoubleSided = createTransparentVariant(_pbrStatic, true, "Fwd PBR Static Transparent Double-Sided");
+    }
+    if (_pbrSkinned.pipeline) {
+        _pbrSkinnedTransparent        = createTransparentVariant(_pbrSkinned, false, "Fwd PBR Skinned Transparent");
+        _pbrSkinnedTransparentDoubleSided = createTransparentVariant(_pbrSkinned, true, "Fwd PBR Skinned Transparent Double-Sided");
+    }
+    if (_phongStatic.pipeline) {
+        _phongStaticTransparent        = createTransparentVariant(_phongStatic, false, "Fwd Phong Static Transparent");
+        _phongStaticTransparentDoubleSided = createTransparentVariant(_phongStatic, true, "Fwd Phong Static Transparent Double-Sided");
+    }
+    if (_phongSkinned.pipeline) {
+        _phongSkinnedTransparent        = createTransparentVariant(_phongSkinned, false, "Fwd Phong Skinned Transparent");
+        _phongSkinnedTransparentDoubleSided = createTransparentVariant(_phongSkinned, true, "Fwd Phong Skinned Transparent Double-Sided");
+    }
+}
+
 void ForwardLitPasses::prepare(const RenderStageContext& ctx, ForwardFramePayloads& outPayloads)
 {
     if (!ctx.frameData) {

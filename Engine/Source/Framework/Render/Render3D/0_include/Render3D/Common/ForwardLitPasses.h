@@ -73,6 +73,10 @@ class ForwardLitPasses
     /// them through its own frame resource set (FG-701).
     void prepare(const RenderStageContext& ctx, ForwardFramePayloads& outPayloads);
     void refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat);
+    /// A transparent pass has one colour target and no depth writes; rebuild the
+    /// transparent twins so a pipeline that draws into a different target than
+    /// the opaque scene is not left with the opaque formats. No-op before init.
+    void refreshTransparentFormats(EFormat::T colorFormat, EFormat::T depthFormat);
     void applyShadowState(const ShadowRuntimeState& shadowState);
 
     /// The set-0 layout each shading model declares; the frame resource set
@@ -98,6 +102,9 @@ class ForwardLitPasses
     [[nodiscard]] const ShadingPipelineVariant& getPBRSkinnedVariant() const { return _pbrSkinned; }
 
   private:
+    bool                                         _bTransparentFormatsSet = false;
+    EFormat::T                                   _transparentColorFormat = EFormat::Undefined;
+    EFormat::T                                   _transparentDepthFormat = EFormat::Undefined;
     void initPBR(const InitDesc& desc);
     void initPhong(const InitDesc& desc);
     void drawPBRImpl(const DrawContext& ctx, bool bTransparent);

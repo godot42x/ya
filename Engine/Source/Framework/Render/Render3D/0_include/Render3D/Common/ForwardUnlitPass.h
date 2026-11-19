@@ -57,6 +57,8 @@ class ForwardUnlitPass
     /// through its own frame resource set (FG-701).
     void prepare(const RenderStageContext& ctx, UnlitFrameUBO& outFrame);
     void refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat);
+    /// Rebuild the transparent twins for a single-colour target; no-op before init.
+    void refreshTransparentFormats(EFormat::T colorFormat, EFormat::T depthFormat);
     void draw(const DrawContext& ctx);
     /// Blend surfaces: depth test on, depth write off, same shader.
     void drawTransparent(const DrawContext& ctx);
@@ -91,7 +93,10 @@ class ForwardUnlitPass
     stdptr<IGraphicsPipeline>    _unlitSkinnedTransparentDoubleSided;
 
     MaterialDescPool<UnlitMaterial, UnlitMaterial::ParamUBO> _unlitMatPool;
-    bool _unlitPoolRecreated = false;
+    bool         _unlitPoolRecreated    = false;
+    bool         _bTransparentFormatsSet = false;
+    EFormat::T   _transparentColorFormat = EFormat::Undefined;
+    EFormat::T   _transparentDepthFormat = EFormat::Undefined;
 };
 
 } // namespace ya

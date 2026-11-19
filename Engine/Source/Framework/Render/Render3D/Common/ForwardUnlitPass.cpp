@@ -124,6 +124,28 @@ void ForwardUnlitPass::refreshPipelineFormats(const RenderAttachmentFormats& for
     }
 }
 
+void ForwardUnlitPass::refreshTransparentFormats(EFormat::T colorFormat, EFormat::T depthFormat)
+{
+    if (_bTransparentFormatsSet && _transparentColorFormat == colorFormat && _transparentDepthFormat == depthFormat) {
+        return;
+    }
+    if (!_unlitStatic.pipeline) {
+        return;
+    }
+    _bTransparentFormatsSet = true;
+    _transparentColorFormat = colorFormat;
+    _transparentDepthFormat = depthFormat;
+
+    for (ShadingPipelineVariant* variant : {&_unlitStatic, &_unlitSkinned}) {
+        variant->pipelineCI.pipelineRenderingInfo.colorAttachmentFormats = {colorFormat};
+        variant->pipelineCI.pipelineRenderingInfo.depthAttachmentFormat  = depthFormat;
+    }
+    _unlitStaticTransparent              = createTransparentVariant(_unlitStatic, false, "Fwd Unlit Static Transparent");
+    _unlitStaticTransparentDoubleSided   = createTransparentVariant(_unlitStatic, true, "Fwd Unlit Static Transparent Double-Sided");
+    _unlitSkinnedTransparent             = createTransparentVariant(_unlitSkinned, false, "Fwd Unlit Skinned Transparent");
+    _unlitSkinnedTransparentDoubleSided  = createTransparentVariant(_unlitSkinned, true, "Fwd Unlit Skinned Transparent Double-Sided");
+}
+
 void ForwardUnlitPass::prepare(const RenderStageContext& ctx,
                                        UnlitFrameUBO& outFrame)
 {

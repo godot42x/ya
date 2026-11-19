@@ -28,6 +28,9 @@
 #include "Render3D/Common/Sprite2DStage.h"
 #include "Render3D/Common/TaaStage.h"
 #include "Render3D/Deferred/ViewOverlayStage.h"
+#include "Render3D/Common/ForwardFramePayloads.h"
+#include "Render3D/Common/ForwardLitPasses.h"
+#include "Render3D/Common/ForwardUnlitPass.h"
 
 #include <array>
 #include <cstdint>
@@ -127,6 +130,13 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     FogSettings                  _fog{};
     stdptr<LightStage>           _lightStage;
     stdptr<ViewOverlayStage> _overlayStage;
+    /// The shared forward-shading passes for the deferred transparent segment:
+    /// the same PBR/Phong/Unlit contract Forward uses, fed from Deferred's own
+    /// per-View frame resources.
+    ForwardLitPasses     _litPasses;
+    ForwardUnlitPass     _unlitPass;
+    ForwardFramePayloads _litPayloads{};
+    bool                 _bLitPassesReady = false;
     /// Authored scene sprites drawn into the lit scene color (see Sprite2DStage).
     stdptr<Sprite2DStage> _spriteStage;
     PostProcessingStage   _postProcessStage;
@@ -355,6 +365,14 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
                       Extent2D viewExtent,
                       uint64_t viewId,
                       DeferredFrameGraphResources& graphResources);
+    void buildTransparentLitPass(RenderGraph& graph,
+                                 const RenderStageContext& stageCtx,
+                                 const DeferredFrameResourceSet::Binding& frameBinding,
+                                 const DeferredFrameResourceSet::ViewResources* viewResources,
+                                 DescriptorSetHandle environmentLightingDS,
+                                 Extent2D viewExtent,
+                                 uint64_t viewId,
+                                 DeferredFrameGraphResources& graphResources);
     void buildBloomPass(RenderGraph& graph,
                         const ViewTargetLease& targets,
                         const DeferredFrameResourceSet::ViewResources* viewResources,

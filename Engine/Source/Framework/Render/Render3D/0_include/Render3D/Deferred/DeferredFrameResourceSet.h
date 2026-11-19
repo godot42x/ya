@@ -4,6 +4,8 @@
 #include "RHI/Core/FrameUploadArena.h"
 #include "Render3D/Stage/IRenderStage.h"
 #include "Render3D/Shadow/Common/ShadowRuntimeState.h"
+#include "Render3D/Common/ForwardFrameLayouts.h"
+#include "Render3D/Common/ForwardFramePayloads.h"
 #include "Render3D/Common/PerFlightFrameResourceSetBase.h"
 #include "Render3D/Common/RenderRecordingContext.h"
 #include "Render3D/Common/FrameRecording.h"
@@ -57,6 +59,9 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
         std::vector<LightInstanceGpu> lightInstances;
         const SSAOFrameData* ssao   = nullptr;
         const SkyboxFrameData* skybox = nullptr;
+        /// Lit payloads for the deferred transparent segment; null when the pass
+        /// has not been prepared for this View.
+        const ForwardFramePayloads* lit = nullptr;
     };
 
     struct Binding
@@ -65,6 +70,15 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
         DescriptorSetHandle             skinningDescriptorSet{};
         DescriptorSetHandle             ssaoFrameDescriptorSet{};
         DescriptorSetHandle             skyboxFrameDescriptorSet{};
+        DescriptorSetHandle             pbrFrameDescriptorSet{};
+        DescriptorSetHandle             phongFrameDescriptorSet{};
+        DescriptorSetHandle             unlitFrameDescriptorSet{};
+        FrameUploadArena::Allocation    pbrFrame;
+        FrameUploadArena::Allocation    pbrLight;
+        FrameUploadArena::Allocation    phongFrame;
+        FrameUploadArena::Allocation    phongLight;
+        FrameUploadArena::Allocation    phongDebug;
+        FrameUploadArena::Allocation    unlitFrame;
         FrameUploadArena::Allocation    frame;
         FrameUploadArena::Allocation    light;
         FrameUploadArena::Allocation    lightInstances;
@@ -113,7 +127,8 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
                              RenderViewRecordingContext& view,
                              const SSAOFrameData*        ssao   = nullptr,
                              const SkyboxFrameData*      skybox = nullptr,
-                             const ViewCameraData&       camera = ViewCameraData{});
+                             const ViewCameraData&       camera = ViewCameraData{},
+                             const ForwardFramePayloads* lit    = nullptr);
 
     bool prepareSkinning(FrameRecording& submission, const RenderViewRecordingContext& view);
 
@@ -127,6 +142,10 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
                                   uint32_t            alignment,
                                   const ViewPayloads& payloads,
                                   Binding&            binding);
+
+    /// The lit set-0 layouts belong to the shading passes; the deferred
+    /// transparent segment allocates its per-View sets from them.
+    void setLitFrameLayouts(const ForwardFrameLayouts& layouts) { _litFrameLayouts = layouts; }
 
     [[nodiscard]] stdptr<IDescriptorSetLayout> getFrameAndLightDSL() const { return _frameAndLightDSL; }
     [[nodiscard]] stdptr<IDescriptorSetLayout> getSSAOFrameDSL() const { return _ssaoFrameDSL; }
@@ -150,6 +169,7 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
     stdptr<IDescriptorSetLayout> _frameAndLightDSL;
     stdptr<IDescriptorSetLayout> _ssaoFrameDSL;
     stdptr<IDescriptorSetLayout> _skyboxFrameDSL;
+    ForwardFrameLayouts         _litFrameLayouts{};
     RenderViewBindingTable<ViewResources> _viewBindings;
     ShadowRuntimeState _shadowState{};
     uint32_t _lastShadowedPointLights = 0;
@@ -161,6 +181,10 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
     /// reports how many budget slots the list consumed (spots skip).
 
     bool ensureViewDescriptors(FrameRecording& submission, Binding& binding);
+    bool writeLitPayloads(FrameRecording& submission, uint32_t alignment, const ForwardFramePayloads& payloads, Binding& binding);
+    void updateLitPBRDescriptorSet(const Binding& binding);
+    void updateLitPhongDescriptorSet(const Binding& binding);
+    void updateLitUnlitDescriptorSet(const Binding& binding);
     void updateFrameAndLightDescriptorSet(const Binding& binding);
     void updateSSAODescriptorSet(const Binding& binding);
     void updateSkyboxDescriptorSet(const Binding& binding);

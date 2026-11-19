@@ -55,6 +55,7 @@ void DeferredFrameResourceSet::destroy()
     _ssaoFrameDSL.reset();
     _skyboxFrameDSL.reset();
     _frameAndLightDSL.reset();
+    _litFrameLayouts = {};
     _shadowState = {};
     _lastShadowedPointLights = 0;
 }
@@ -151,6 +152,19 @@ bool DeferredFrameResourceSet::ensureViewDescriptors(FrameRecording& submission,
     }
     if (!binding.skyboxFrameDescriptorSet) {
         binding.skyboxFrameDescriptorSet = submission.allocateDescriptorSet(_skyboxFrameDSL, 1);
+    }
+
+    // The lit set-0 layouts are owned by the shading passes; only allocate them
+    // once a pipeline wired them in. Their absence only disables the deferred
+    // transparent segment, not the deferred scene.
+    if (_litFrameLayouts.pbrFrame && !binding.pbrFrameDescriptorSet) {
+        binding.pbrFrameDescriptorSet = submission.allocateDescriptorSet(_litFrameLayouts.pbrFrame, 2);
+    }
+    if (_litFrameLayouts.phongFrame && !binding.phongFrameDescriptorSet) {
+        binding.phongFrameDescriptorSet = submission.allocateDescriptorSet(_litFrameLayouts.phongFrame, 3);
+    }
+    if (_litFrameLayouts.unlitFrame && !binding.unlitFrameDescriptorSet) {
+        binding.unlitFrameDescriptorSet = submission.allocateDescriptorSet(_litFrameLayouts.unlitFrame, 1);
     }
 
     return binding.frameAndLightDescriptorSet && binding.ssaoFrameDescriptorSet &&
@@ -304,12 +318,67 @@ bool DeferredFrameResourceSet::writeViewPayloads(
     return true;
 }
 
+bool DeferredFrameResourceSet::writeLitPayloads(
+    FrameRecording&             submission,
+    uint32_t                    alignment,
+    const ForwardFramePayloads& payloads,
+    Binding&                    binding)
+{
+    auto pbrFrame   = writeUploadSlice(submission, alignment, &payloads.pbrFrame, sizeof(payloads.pbrFrame));
+    auto pbrLight   = writeUploadSlice(submission, alignment, &payloads.pbrLight, sizeof(payloads.pbrLight));
+    auto phongFrame = writeUploadSlice(submission, alignment, &payloads.phongFrame, sizeof(payloads.phongFrame));
+    auto phongLight = writeUploadSlice(submission, alignment, &payloads.phongLight, sizeof(payloads.phongLight));
+    auto phongDebug = writeUploadSlice(submission, alignment, &payloads.phongDebug, sizeof(payloads.phongDebug));
+    auto unlitFrame = writeUploadSlice(submission, alignment, &payloads.unlitFrame, sizeof(payloads.unlitFrame));
+    if (!pbrFrame || !pbrLight || !phongFrame || !phongLight || !phongDebug || !unlitFrame) {
+        return false;
+    }
+    binding.pbrFrame   = *pbrFrame;
+    binding.pbrLight   = *pbrLight;
+    binding.phongFrame = *phongFrame;
+    binding.phongLight = *phongLight;
+    binding.phongDebug = *phongDebug;
+    binding.unlitFrame = *unlitFrame;
+    return true;
+}
+
+void DeferredFrameResourceSet::updateLitPBRDescriptorSet(const Binding& binding)
+{
+    _render->getDescriptorHelper()->updateDescriptorSets({
+        IDescriptorSetHelper::genBufferWrite(binding.pbrFrameDescriptorSet, 0, 0,
+                                             EPipelineDescriptorType::UniformBuffer, {binding.pbrFrame.descriptor()}),
+        IDescriptorSetHelper::genBufferWrite(binding.pbrFrameDescriptorSet, 1, 0,
+                                             EPipelineDescriptorType::UniformBuffer, {binding.pbrLight.descriptor()}),
+    });
+}
+
+void DeferredFrameResourceSet::updateLitPhongDescriptorSet(const Binding& binding)
+{
+    _render->getDescriptorHelper()->updateDescriptorSets({
+        IDescriptorSetHelper::genBufferWrite(binding.phongFrameDescriptorSet, 0, 0,
+                                             EPipelineDescriptorType::UniformBuffer, {binding.phongFrame.descriptor()}),
+        IDescriptorSetHelper::genBufferWrite(binding.phongFrameDescriptorSet, 1, 0,
+                                             EPipelineDescriptorType::UniformBuffer, {binding.phongLight.descriptor()}),
+        IDescriptorSetHelper::genBufferWrite(binding.phongFrameDescriptorSet, 2, 0,
+                                             EPipelineDescriptorType::UniformBuffer, {binding.phongDebug.descriptor()}),
+    });
+}
+
+void DeferredFrameResourceSet::updateLitUnlitDescriptorSet(const Binding& binding)
+{
+    _render->getDescriptorHelper()->updateDescriptorSets({
+        IDescriptorSetHelper::genBufferWrite(binding.unlitFrameDescriptorSet, 0, 0,
+                                             EPipelineDescriptorType::UniformBuffer, {binding.unlitFrame.descriptor()}),
+    });
+}
+
 const DeferredFrameResourceSet::Binding* DeferredFrameResourceSet::beginView(
     FrameRecording&           submission,
     RenderViewRecordingContext& view,
     const SSAOFrameData*        ssao,
     const SkyboxFrameData*      skybox,
-    const ViewCameraData&       camera)
+    const ViewCameraData&       camera,
+    const ForwardFramePayloads* lit)
 {
     if (!_render || !submission.isRecording()) {
         return nullptr;
@@ -360,6 +429,7 @@ const DeferredFrameResourceSet::Binding* DeferredFrameResourceSet::beginView(
         *view.frameData, _shadowState.maxShadowedPointLights, &shadowSlotsUsed);
     payloads.ssao   = ssao;
     payloads.skybox = skybox;
+    payloads.lit    = lit;
     _lastShadowedPointLights = shadowSlotsUsed;
 
     const uint32_t alignment = std::max(_render->getUniformBufferOffsetAlignment(), 1u);
@@ -374,6 +444,16 @@ const DeferredFrameResourceSet::Binding* DeferredFrameResourceSet::beginView(
     }
     if (payloads.skybox) {
         updateSkyboxDescriptorSet(slot->frame);
+    }
+    if (payloads.lit && slot->frame.pbrFrameDescriptorSet && slot->frame.phongFrameDescriptorSet &&
+        slot->frame.unlitFrameDescriptorSet) {
+        if (!writeLitPayloads(submission, alignment, *payloads.lit, slot->frame)) {
+            YA_CORE_ERROR("Deferred beginView failed to upload lit payloads");
+            return nullptr;
+        }
+        updateLitPBRDescriptorSet(slot->frame);
+        updateLitPhongDescriptorSet(slot->frame);
+        updateLitUnlitDescriptorSet(slot->frame);
     }
 
     if (!_viewBindings.commitNextView(submission.flightSlot())) {

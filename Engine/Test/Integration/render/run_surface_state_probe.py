@@ -25,10 +25,9 @@ fails the probe):
   mask_visible MASK opacity 1: the negative control, back to the opaque image
   sidedness    hidden single-sided, visible with doubleSided
 
-Deferred is measured too: mask and sidedness are GBuffer decisions. BLEND is a
-known gap until the deferred transparent pass lands -- this probe asserts the
-quad DISAPPEARS in deferred, so landing that pass fails the probe and forces the
-assertion to be updated.
+Deferred is measured too: mask and sidedness are GBuffer decisions, and BLEND is
+drawn by the deferred transparent segment (the shared lit passes). Both pipelines
+must show the blended quad between the opaque and blank extremes.
 
 Usage:
     uv run --with numpy --with pillow --python 3.12 python \
@@ -211,19 +210,14 @@ def main() -> int:
 
         d_base = dist(sample["blend"]["blend"], base["blend"])
         d_blank = dist(sample["blend"]["blend"], blank["blend"])
-        if pipeline == "forward":
-            expect("blend:visible", d_base > 20.0 and d_blank > 20.0,
-                   f"opaque delta {d_base:.1f}, blank delta {d_blank:.1f}")
-            expect("blend:between",
-                   float(np.max(sample["blend"]["blend"])) <= float(np.max(base["blend"])) + 8.0,
-                   f"blend max {sample['blend']['blend'].max():.1f} > opaque max "
-                   f"{base['blend'].max():.1f} + 8")
-        else:
-            # Known gap until the deferred transparent pass lands: BLEND is
-            # excluded from the GBuffer, so the quad vanishes entirely.
-            expect("deferred_blend_gap", d_blank <= 4.0 and d_base > 20.0,
-                   f"BLEND in deferred must disappear until its transparent pass "
-                   f"(blank delta {d_blank:.1f}, opaque delta {d_base:.1f})")
+        # Both pipelines own a transparent segment: the blended quad is visible
+        # in each, and stays between the opaque and blank extremes.
+        expect("blend:visible", d_base > 20.0 and d_blank > 20.0,
+               f"opaque delta {d_base:.1f}, blank delta {d_blank:.1f}")
+        expect("blend:between",
+               float(np.max(sample["blend"]["blend"])) <= float(np.max(base["blend"])) + 8.0,
+               f"blend max {sample['blend']['blend'].max():.1f} > opaque max "
+               f"{base['blend'].max():.1f} + 8")
 
         expect("mask:invisible",
                dist(sample["mask"]["mask"], blank["mask"]) <= 4.0 and
