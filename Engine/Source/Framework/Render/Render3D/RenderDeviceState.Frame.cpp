@@ -60,7 +60,7 @@ void RenderDeviceState::recordViewFamilies(const RenderPlan& plan)
     ISceneViewFamilyRenderer* pipeline = getActivePipeline();
     YA_CORE_ASSERT(pipeline, "Active render pipeline is null while recording a view family");
 
-    RenderSubmission* live = _submissions.get(plan.frame.flightIndex);
+    FrameRecording* live = _submissions.get(plan.frame.flightIndex);
     YA_CORE_ASSERT(live && live->isRecording(), "Family record requires a recording submission");
 
     // Submission-scoped warmup runs once here; stages must not repeat it per
@@ -271,7 +271,7 @@ void RenderDeviceState::publishPassGpuTimes()
 
 RecordedFrame RenderDeviceState::sealFrame(uint32_t flightIndex, ICommandBuffer* cmdBuf)
 {
-    RenderSubmission* submission = _submissions.get(flightIndex);
+    FrameRecording* submission = _submissions.get(flightIndex);
     if (!submission || !submission->finish()) {
         // Sealing failed, so the command buffer must not be submitted: its
         // kept resources and finish state are what the fence slot expects, and

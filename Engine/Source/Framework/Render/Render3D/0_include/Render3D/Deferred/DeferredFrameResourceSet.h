@@ -6,7 +6,7 @@
 #include "Render3D/Common/Shadow/Common/ShadowRuntimeState.h"
 #include "Render3D/Common/PerFlightFrameResourceSetBase.h"
 #include "Render3D/Common/RenderRecordingContext.h"
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/RenderViewBindingTable.h"
 #include "Render3D/Common/ViewPassResources.h"
 
@@ -24,15 +24,15 @@ namespace ya
 {
 
 struct IRender;
-class RenderSubmission;
+class FrameRecording;
 
 /**
  * Owns Deferred's persistent layouts and skinning storage.
  *
  * Layouts are device-lifetime. Frame/light/SSAO/skybox descriptor sets and
- * upload slices are allocated from `RenderSubmission` so a second View cannot
+ * upload slices are allocated from `FrameRecording` so a second View cannot
  * overwrite the first. Skinning palettes belong to the Scene family on
- * `RenderSubmission`.
+ * `FrameRecording`.
  */
 class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceSetBase
 {
@@ -103,12 +103,12 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
     /// Upload this View's frame/light (and optional SSAO/skybox) slices into a
     /// new Binding slot. On success, `view.viewSlot` is the live index and the
     /// returned Binding stays stable for the rest of the submission.
-    const Binding* beginView(RenderSubmission&           submission,
+    const Binding* beginView(FrameRecording&           submission,
                              RenderViewRecordingContext& view,
                              const SSAOFrameData*        ssao   = nullptr,
                              const SkyboxFrameData*      skybox = nullptr);
 
-    bool prepareSkinning(RenderSubmission& submission, const RenderViewRecordingContext& view);
+    bool prepareSkinning(FrameRecording& submission, const RenderViewRecordingContext& view);
 
     /// Write View UBO slices into `binding` without touching descriptor sets.
     static bool writeViewPayloads(FrameUploadArena&   arena,
@@ -116,7 +116,7 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
                                   uint32_t            alignment,
                                   const ViewPayloads& payloads,
                                   Binding&            binding);
-    static bool writeViewPayloads(RenderSubmission&   submission,
+    static bool writeViewPayloads(FrameRecording&   submission,
                                   uint32_t            alignment,
                                   const ViewPayloads& payloads,
                                   Binding&            binding);
@@ -153,7 +153,7 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
     /// GPU element does not), omni-only shadow budget. `shadowSlotsUsed`
     /// reports how many budget slots the list consumed (spots skip).
 
-    bool ensureViewDescriptors(RenderSubmission& submission, Binding& binding);
+    bool ensureViewDescriptors(FrameRecording& submission, Binding& binding);
     void updateFrameAndLightDescriptorSet(const Binding& binding);
     void updateSSAODescriptorSet(const Binding& binding);
     void updateSkyboxDescriptorSet(const Binding& binding);

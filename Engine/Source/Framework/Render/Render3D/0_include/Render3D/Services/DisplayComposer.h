@@ -19,7 +19,7 @@ struct ICommandBuffer;
 struct IRender;
 struct IRenderSurfaceContext;
 struct ISwapchain;
-class RenderSubmission;
+class FrameRecording;
 struct RenderTexture;
 struct ISurfaceBackdropWriter;
 
@@ -88,7 +88,7 @@ struct YA_RENDER_3D_API DisplayComposer
     /// host records nothing here. The stage order is owned here and in the
     /// coordinator, not by the caller.
     void recordDisplayCompose(const FSurfaceImage&     backdrop,
-                              RenderSubmission&        submission,
+                              FrameRecording&        submission,
                               float                    deltaTime,
                               IFrameRecordExtensions*  extensions,
                               ICommandBuffer*          cmdBuf,

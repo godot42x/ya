@@ -15,7 +15,7 @@ namespace ya
 
 struct IDescriptorSetLayout;
 struct IRender;
-class RenderSubmission;
+class FrameRecording;
 struct RenderViewRecordingContext;
 
 /// Submission-owned Scene family. Views store a pointer; skinning buffers are
@@ -73,7 +73,7 @@ class SceneFamilyResources
     uint32_t paletteCount);
 
 [[nodiscard]] SceneFamilyResources* allocateSceneFamilyForView(
-    RenderSubmission&                 submission,
+    FrameRecording&                 submission,
     const RenderViewRecordingContext& view);
 
 /**
@@ -84,7 +84,7 @@ class SceneFamilyResources
  * it (allocated from the recording submission, like all submission-owned sets).
  */
 bool prepareSceneFamilySkinning(
-    RenderSubmission&                   submission,
+    FrameRecording&                   submission,
     SceneFamilyResources&               family,
     const stdptr<IBuffer>&              skinningBuffer,
     IRender*                            render,

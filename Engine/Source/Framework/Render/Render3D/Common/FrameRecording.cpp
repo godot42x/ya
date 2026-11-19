@@ -1,4 +1,4 @@
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 
 #include "Core/Log.h"
 #include "RHI/Render.h"
@@ -9,7 +9,7 @@
 namespace ya
 {
 
-std::optional<FrameUploadArena::Allocation> RenderSubmission::allocateUpload(
+std::optional<FrameUploadArena::Allocation> FrameRecording::allocateUpload(
     uint32_t size,
     uint32_t alignment)
 {
@@ -19,7 +19,7 @@ std::optional<FrameUploadArena::Allocation> RenderSubmission::allocateUpload(
     return _arena->allocate(_flightIndex, size, alignment);
 }
 
-DescriptorSetHandle RenderSubmission::allocateDescriptorSet(
+DescriptorSetHandle FrameRecording::allocateDescriptorSet(
     const stdptr<IDescriptorSetLayout>& layout,
     uint32_t                            descriptorsPerSet,
     EPipelineDescriptorType::T          type)
@@ -30,7 +30,7 @@ DescriptorSetHandle RenderSubmission::allocateDescriptorSet(
     return _pool->allocateDescriptorSet(*this, layout, descriptorsPerSet, type);
 }
 
-DescriptorSetHandle RenderSubmission::allocateDescriptorSetMultiType(
+DescriptorSetHandle FrameRecording::allocateDescriptorSetMultiType(
     const stdptr<IDescriptorSetLayout>& layout,
     std::vector<DescriptorPoolSize>     poolSizes)
 {
@@ -40,7 +40,7 @@ DescriptorSetHandle RenderSubmission::allocateDescriptorSetMultiType(
     return _pool->allocateDescriptorSetMultiType(*this, layout, std::move(poolSizes));
 }
 
-bool RenderSubmission::retain(RetainedResource resource)
+bool FrameRecording::retain(RetainedResource resource)
 {
     if (!isRecording() || !resource) {
         return false;
@@ -49,12 +49,12 @@ bool RenderSubmission::retain(RetainedResource resource)
     return true;
 }
 
-IRenderResourceFactory* RenderSubmission::resourceFactory() const
+IRenderResourceFactory* FrameRecording::resourceFactory() const
 {
     return _pool ? _pool->resourceFactory() : nullptr;
 }
 
-bool RenderSubmission::finish()
+bool FrameRecording::finish()
 {
     if (!isRecording()) {
         return false;
@@ -63,7 +63,7 @@ bool RenderSubmission::finish()
     return true;
 }
 
-SceneFamilyResources* RenderSubmission::allocateSceneFamily(
+SceneFamilyResources* FrameRecording::allocateSceneFamily(
     const SceneViewFamilyKey& key)
 {
     if (!isRecording()) {
@@ -78,13 +78,13 @@ SceneFamilyResources* RenderSubmission::allocateSceneFamily(
     return _families.back().get();
 }
 
-SceneFamilyResources* RenderSubmission::findSceneFamily(const SceneViewFamilyKey& key)
+SceneFamilyResources* FrameRecording::findSceneFamily(const SceneViewFamilyKey& key)
 {
     return const_cast<SceneFamilyResources*>(
-        static_cast<const RenderSubmission*>(this)->findSceneFamily(key));
+        static_cast<const FrameRecording*>(this)->findSceneFamily(key));
 }
 
-const SceneFamilyResources* RenderSubmission::findSceneFamily(const SceneViewFamilyKey& key) const
+const SceneFamilyResources* FrameRecording::findSceneFamily(const SceneViewFamilyKey& key) const
 {
     for (const auto& family : _families) {
         if (family && family->key() == key) {
@@ -94,13 +94,13 @@ const SceneFamilyResources* RenderSubmission::findSceneFamily(const SceneViewFam
     return nullptr;
 }
 
-SceneFamilyResources* RenderSubmission::sceneFamilyAt(uint32_t index)
+SceneFamilyResources* FrameRecording::sceneFamilyAt(uint32_t index)
 {
     return const_cast<SceneFamilyResources*>(
-        static_cast<const RenderSubmission*>(this)->sceneFamilyAt(index));
+        static_cast<const FrameRecording*>(this)->sceneFamilyAt(index));
 }
 
-const SceneFamilyResources* RenderSubmission::sceneFamilyAt(uint32_t index) const
+const SceneFamilyResources* FrameRecording::sceneFamilyAt(uint32_t index) const
 {
     if (index >= _families.size()) {
         return nullptr;
@@ -108,7 +108,7 @@ const SceneFamilyResources* RenderSubmission::sceneFamilyAt(uint32_t index) cons
     return _families[index].get();
 }
 
-bool RenderSubmissionPool::init(IRender* render)
+bool FrameRecordingPool::init(IRender* render)
 {
     if (!render || !render->getResourceFactory()) {
         return false;
@@ -116,7 +116,7 @@ bool RenderSubmissionPool::init(IRender* render)
     return init(*render->getResourceFactory(), render);
 }
 
-bool RenderSubmissionPool::init(IRenderResourceFactory& factory, IRender* render)
+bool FrameRecordingPool::init(IRenderResourceFactory& factory, IRender* render)
 {
     destroy();
     _render  = render;
@@ -126,9 +126,9 @@ bool RenderSubmissionPool::init(IRenderResourceFactory& factory, IRender* render
         MAX_FLIGHTS_IN_FLIGHT,
         64u * 1024u,
         EBufferUsage::UniformBuffer,
-        "RenderSubmission.Upload");
+        "FrameRecording.Upload");
     for (uint32_t flightIndex = 0; flightIndex < MAX_FLIGHTS_IN_FLIGHT; ++flightIndex) {
-        RenderSubmission& flight = _flights[flightIndex];
+        FrameRecording& flight = _flights[flightIndex];
         flight._flightIndex      = flightIndex;
         flight._arena            = _arena.get();
         flight._pool             = this;
@@ -136,7 +136,7 @@ bool RenderSubmissionPool::init(IRenderResourceFactory& factory, IRender* render
     return true;
 }
 
-void RenderSubmissionPool::destroy()
+void FrameRecordingPool::destroy()
 {
     for (auto& lane : _descriptorLanes) {
         lane.allocator.destroy();
@@ -157,7 +157,7 @@ void RenderSubmissionPool::destroy()
     _render  = nullptr;
 }
 
-RenderSubmission* RenderSubmissionPool::acquire(
+FrameRecording* FrameRecordingPool::acquire(
     uint32_t        flightIndex,
     uint64_t        frameToken,
     ICommandBuffer* cmdBuf)
@@ -166,7 +166,7 @@ RenderSubmission* RenderSubmissionPool::acquire(
         return nullptr;
     }
 
-    RenderSubmission& flight = _flights[flightIndex];
+    FrameRecording& flight = _flights[flightIndex];
     if (flight._occupied && flight._frameToken == frameToken) {
         if (flight._finished) {
             return nullptr;
@@ -192,31 +192,31 @@ RenderSubmission* RenderSubmissionPool::acquire(
     return &flight;
 }
 
-RenderSubmission* RenderSubmissionPool::get(uint32_t flightIndex)
+FrameRecording* FrameRecordingPool::get(uint32_t flightIndex)
 {
     if (flightIndex >= MAX_FLIGHTS_IN_FLIGHT) {
         return nullptr;
     }
-    RenderSubmission& flight = _flights[flightIndex];
+    FrameRecording& flight = _flights[flightIndex];
     return flight._occupied ? &flight : nullptr;
 }
 
-const RenderSubmission* RenderSubmissionPool::get(uint32_t flightIndex) const
+const FrameRecording* FrameRecordingPool::get(uint32_t flightIndex) const
 {
     if (flightIndex >= MAX_FLIGHTS_IN_FLIGHT) {
         return nullptr;
     }
-    const RenderSubmission& flight = _flights[flightIndex];
+    const FrameRecording& flight = _flights[flightIndex];
     return flight._occupied ? &flight : nullptr;
 }
 
-DescriptorSetHandle RenderSubmissionPool::allocateDescriptorSet(
-    RenderSubmission&                   submission,
+DescriptorSetHandle FrameRecordingPool::allocateDescriptorSet(
+    FrameRecording&                     recording,
     const stdptr<IDescriptorSetLayout>& layout,
     uint32_t                            descriptorsPerSet,
     EPipelineDescriptorType::T          type)
 {
-    if (!submission.isRecording() || !_render || !layout) {
+    if (!recording.isRecording() || !_render || !layout) {
         return {};
     }
 
@@ -234,7 +234,7 @@ DescriptorSetHandle RenderSubmissionPool::allocateDescriptorSet(
     DescriptorLane lane{};
     lane.allocator.init(
         _render,
-        std::format("RenderSubmission_DS_{}_{}", static_cast<uint32_t>(type), count),
+        std::format("FrameRecording_DS_{}_{}", static_cast<uint32_t>(type), count),
         count,
         ViewDescriptorSetAllocator::kDefaultChunk,
         type);
@@ -242,12 +242,12 @@ DescriptorSetHandle RenderSubmissionPool::allocateDescriptorSet(
     return _descriptorLanes.back().allocator.allocate(layout);
 }
 
-DescriptorSetHandle RenderSubmissionPool::allocateDescriptorSetMultiType(
-    RenderSubmission&                   submission,
+DescriptorSetHandle FrameRecordingPool::allocateDescriptorSetMultiType(
+    FrameRecording&                     recording,
     const stdptr<IDescriptorSetLayout>& layout,
     std::vector<DescriptorPoolSize>     poolSizes)
 {
-    if (!submission.isRecording() || !_render || !layout || poolSizes.empty()) {
+    if (!recording.isRecording() || !_render || !layout || poolSizes.empty()) {
         return {};
     }
 
@@ -260,7 +260,7 @@ DescriptorSetHandle RenderSubmissionPool::allocateDescriptorSetMultiType(
     DescriptorLane lane{};
     lane.allocator.initMultiType(
         _render,
-        "RenderSubmission_DS_Mixed",
+        "FrameRecording_DS_Mixed",
         poolSizes,
         ViewDescriptorSetAllocator::kDefaultChunk);
     _descriptorLanes.push_back(std::move(lane));

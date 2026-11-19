@@ -5,7 +5,7 @@
 #include "RHI/Core/FrameUploadArena.h"
 #include "Render3D/Common/PerFlightFrameResourceSetBase.h"
 #include "Render3D/Common/RenderRecordingContext.h"
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/RenderViewBindingTable.h"
 #include "Render3D/Common/ViewPassResources.h"
 
@@ -21,15 +21,15 @@ namespace ya
 
 struct IBuffer;
 struct IRender;
-class RenderSubmission;
+class FrameRecording;
 
 /**
  * Owns Forward's persistent layouts and skinning storage.
  *
  * Layouts are device-lifetime. Upload slices and frame/light/skybox
- * descriptor sets are allocated from `RenderSubmission` so a second View
+ * descriptor sets are allocated from `FrameRecording` so a second View
  * cannot overwrite the first. Skinning palettes belong to the Scene family
- * on `RenderSubmission`, shared by Views of the same Scene.
+ * on `FrameRecording`, shared by Views of the same Scene.
  */
 class ForwardFrameResourceSet : public PerFlightFrameResourceSetBase
 {
@@ -94,11 +94,11 @@ class ForwardFrameResourceSet : public PerFlightFrameResourceSetBase
     /// Upload this View's frame/light/skybox slices into a new Binding slot.
     /// On success, `view.viewSlot` is the live index and the returned Binding
     /// stays stable for the rest of the submission.
-    const Binding* beginView(RenderSubmission&           submission,
+    const Binding* beginView(FrameRecording&           submission,
                              RenderViewRecordingContext& view,
                              const FramePayloads&        payloads);
 
-    bool prepareSkinning(RenderSubmission& submission, const RenderViewRecordingContext& view);
+    bool prepareSkinning(FrameRecording& submission, const RenderViewRecordingContext& view);
 
     /// Write View UBO slices into `binding` without touching descriptor sets.
     static bool writeViewPayloads(FrameUploadArena&    arena,
@@ -106,7 +106,7 @@ class ForwardFrameResourceSet : public PerFlightFrameResourceSetBase
                                   uint32_t             alignment,
                                   const FramePayloads& payloads,
                                   Binding&             binding);
-    static bool writeViewPayloads(RenderSubmission&    submission,
+    static bool writeViewPayloads(FrameRecording&    submission,
                                   uint32_t             alignment,
                                   const FramePayloads& payloads,
                                   Binding&             binding);
@@ -127,7 +127,7 @@ class ForwardFrameResourceSet : public PerFlightFrameResourceSetBase
     stdptr<IDescriptorSetLayout> _skyboxFrameDSL;
     RenderViewBindingTable<ViewResources> _viewBindings;
 
-    bool ensureViewDescriptors(RenderSubmission& submission, Binding& binding);
+    bool ensureViewDescriptors(FrameRecording& submission, Binding& binding);
     void                    updatePBRFrameDescriptorSet(const Binding& binding);
     void                    updatePhongFrameDescriptorSet(const Binding& binding);
     void                    updateUnlitFrameDescriptorSet(const Binding& binding);

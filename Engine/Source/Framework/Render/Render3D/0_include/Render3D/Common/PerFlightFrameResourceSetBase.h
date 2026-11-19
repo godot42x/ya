@@ -14,7 +14,7 @@ namespace ya
 /**
  * Device-lifetime skinning descriptor layout shared by Forward/Deferred/Shadow
  * resource sets. Instance buffers and descriptor sets live on
- * `SceneFamilyResources` (owned by `RenderSubmission`), not on a per-flight
+ * `SceneFamilyResources` (owned by `FrameRecording`), not on a per-flight
  * slot of this object.
  */
 class PerFlightFrameResourceSetBase

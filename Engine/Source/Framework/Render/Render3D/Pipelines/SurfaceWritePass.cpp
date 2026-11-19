@@ -52,7 +52,7 @@ void SurfaceWritePass::shutdown()
 }
 
 void SurfaceWritePass::writeSurfaceBackdrop(ICommandBuffer&   cmdBuf,
-                                            RenderSubmission& submission,
+                                            FrameRecording& submission,
                                             IImageView&       image,
                                             Extent2D          extent)
 {

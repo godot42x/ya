@@ -1,7 +1,7 @@
 #pragma once
 
 #include "RHI/Core/FrameUploadArena.h"
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/RenderViewBindingTable.h"
 
 #include <optional>
@@ -14,7 +14,7 @@ namespace ya
 template <typename Binding>
 [[nodiscard]] inline bool beginViewBindingTable(
     RenderViewBindingTable<Binding>& views,
-    const RenderSubmission&          submission)
+    const FrameRecording&          submission)
 {
     if (!submission.isRecording()) {
         return false;
@@ -40,7 +40,7 @@ template <typename Binding>
 }
 
 [[nodiscard]] inline std::optional<FrameUploadArena::Allocation> writeUploadSlice(
-    RenderSubmission& submission,
+    FrameRecording& submission,
     uint32_t          alignment,
     const void*       data,
     uint32_t          size)

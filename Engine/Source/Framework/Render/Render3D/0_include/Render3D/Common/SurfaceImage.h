@@ -13,7 +13,7 @@ namespace ya
 struct ICommandBuffer;
 struct IImageView;
 struct RenderTexture;
-class RenderSubmission;
+class FrameRecording;
 
 /// Which transfer function the numbers in a finished image already carry.
 ///
@@ -91,7 +91,7 @@ struct ISurfaceBackdropWriter
     /// live one: a set written here must not be one an earlier flight's command
     /// buffer is still reading.
     virtual void writeSurfaceBackdrop(ICommandBuffer&   cmdBuf,
-                                      RenderSubmission& submission,
+                                      FrameRecording& submission,
                                       IImageView&       image,
                                       Extent2D          extent) = 0;
 };

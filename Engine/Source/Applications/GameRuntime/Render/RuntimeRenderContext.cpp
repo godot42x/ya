@@ -141,7 +141,7 @@ RecordedFrame RuntimeRenderContext::record(const RenderPlan& plan,
         }
     }
 
-    RenderSubmission* submission = _device->getLiveSubmission(flightIndex);
+    FrameRecording* submission = _device->getLiveSubmission(flightIndex);
 
     // The host's UI stage lands on the image of the View a surface displays, so
     // it runs once per displayed View rather than once per surface: two windows

@@ -17,7 +17,7 @@ namespace ya
 struct ICommandBuffer;
 struct IRenderSurfaceContext;
 struct RenderFrameData;
-class RenderSubmission;
+class FrameRecording;
 class ViewTargetStore;
 struct Scene;
 
@@ -146,7 +146,7 @@ struct ViewFamilyRecordContext
     /// Frame-level facts for this recording. Each View carries its own camera
     /// on its own recording (`SceneViewRecording.task` / `frameData`).
     const FramePacket*                                   frame      = nullptr;
-    RenderSubmission*                                    submission = nullptr;
+    FrameRecording*                                    submission = nullptr;
     const SceneRenderPlan*                               plan       = nullptr;
     const SceneViewFamilyPlan*                           family     = nullptr;
     const ViewTargetStore*                               targets    = nullptr;
@@ -163,7 +163,7 @@ struct RenderPipelineFrameContext
 {
     ICommandBuffer*    cmdBuf = nullptr;
     const FramePacket* frame  = nullptr;
-    RenderSubmission*          submission = nullptr;
+    FrameRecording*          submission = nullptr;
     RenderViewRecordingContext view{};
     /// The Scene `view` was declared against, taken from that view's task.
     Scene*                     derivedScene = nullptr;

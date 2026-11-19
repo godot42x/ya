@@ -3,7 +3,7 @@
 #include "Core/Math/Geometry.h"
 #include "RHI/RenderDefines.h"
 #include "Render3D/Common/RenderRecordingContext.h"
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/ShadowSettings.h"
 
 #include <cstdint>
@@ -13,7 +13,7 @@ namespace ya
 {
 
 struct IRender;
-class RenderSubmission;
+class FrameRecording;
 struct RenderFrameData;
 struct IImage;
 
@@ -66,7 +66,7 @@ struct IShadowTechnique
     /// Per-frame data upload (UBOs, instance buffers, frustum data) for one View.
     /// Returns the token the graph-append step must pass back; an invalid token
     /// means this View has no shadow passes to append.
-    [[nodiscard]] virtual ShadowPreparedView prepare(RenderSubmission&           submission,
+    [[nodiscard]] virtual ShadowPreparedView prepare(FrameRecording&           submission,
                                                      RenderViewRecordingContext& view) = 0;
 
 };

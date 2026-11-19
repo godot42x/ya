@@ -1,4 +1,4 @@
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/CommandBuffer.h"
 #include "RHI/Core/FrameUploadArena.h"
@@ -71,20 +71,20 @@ ICommandBuffer* dummyCmdBuf(uintptr_t token)
 
 } // namespace
 
-TEST(RenderSubmissionTest, KeepalivesSurviveFinish)
+TEST(FrameRecordingTest, KeepalivesSurviveFinish)
 {
     auto& deletionQueue = DeferredDeletionQueue::get();
     deletionQueue.flushAll();
     deletionQueue.init(/*framesInFlight=*/1);
 
     TestResourceFactory factory;
-    RenderSubmissionPool pool;
+    FrameRecordingPool pool;
     ASSERT_TRUE(pool.init(factory));
 
     auto               owner = std::make_shared<int>(7);
     std::weak_ptr<int> weak  = owner;
 
-    RenderSubmission* live = pool.acquire(0, 11u, dummyCmdBuf(1));
+    FrameRecording* live = pool.acquire(0, 11u, dummyCmdBuf(1));
     ASSERT_NE(live, nullptr);
     ASSERT_TRUE(live->retain(owner));
     owner.reset();
@@ -96,28 +96,28 @@ TEST(RenderSubmissionTest, KeepalivesSurviveFinish)
     EXPECT_EQ(live->keepalives().size(), 1u);
 }
 
-TEST(RenderSubmissionTest, NewTokenOnSameFlightDropsPreviousKeepalives)
+TEST(FrameRecordingTest, NewTokenOnSameFlightDropsPreviousKeepalives)
 {
     auto& deletionQueue = DeferredDeletionQueue::get();
     deletionQueue.flushAll();
     deletionQueue.init(/*framesInFlight=*/1);
 
     TestResourceFactory factory;
-    RenderSubmissionPool pool;
+    FrameRecordingPool pool;
     ASSERT_TRUE(pool.init(factory));
 
     auto               first     = std::make_shared<int>(1);
     auto               second    = std::make_shared<int>(2);
     std::weak_ptr<int> firstWeak = first;
 
-    RenderSubmission* firstLive = pool.acquire(0, 1u, dummyCmdBuf(1));
+    FrameRecording* firstLive = pool.acquire(0, 1u, dummyCmdBuf(1));
     ASSERT_NE(firstLive, nullptr);
     ASSERT_TRUE(firstLive->retain(first));
     first.reset();
     ASSERT_TRUE(firstLive->finish());
     EXPECT_FALSE(firstWeak.expired());
 
-    RenderSubmission* secondLive = pool.acquire(0, 2u, dummyCmdBuf(1));
+    FrameRecording* secondLive = pool.acquire(0, 2u, dummyCmdBuf(1));
     ASSERT_NE(secondLive, nullptr);
     EXPECT_TRUE(firstWeak.expired());
     ASSERT_TRUE(secondLive->retain(second));
@@ -127,27 +127,27 @@ TEST(RenderSubmissionTest, NewTokenOnSameFlightDropsPreviousKeepalives)
     EXPECT_EQ(secondLive->keepalives().front().as<int>(), second.get());
 }
 
-TEST(RenderSubmissionTest, OtherFlightAcquireDoesNotDropKeepalives)
+TEST(FrameRecordingTest, OtherFlightAcquireDoesNotDropKeepalives)
 {
     auto& deletionQueue = DeferredDeletionQueue::get();
     deletionQueue.flushAll();
     deletionQueue.init(/*framesInFlight=*/1);
 
     TestResourceFactory factory;
-    RenderSubmissionPool pool;
+    FrameRecordingPool pool;
     ASSERT_TRUE(pool.init(factory));
 
     auto               flight0 = std::make_shared<int>(10);
     auto               flight1 = std::make_shared<int>(11);
     std::weak_ptr<int> weak0   = flight0;
 
-    RenderSubmission* live0 = pool.acquire(0, 5u, dummyCmdBuf(1));
+    FrameRecording* live0 = pool.acquire(0, 5u, dummyCmdBuf(1));
     ASSERT_NE(live0, nullptr);
     ASSERT_TRUE(live0->retain(flight0));
     flight0.reset();
     ASSERT_TRUE(live0->finish());
 
-    RenderSubmission* live1 = pool.acquire(1, 5u, dummyCmdBuf(2));
+    FrameRecording* live1 = pool.acquire(1, 5u, dummyCmdBuf(2));
     ASSERT_NE(live1, nullptr);
     ASSERT_TRUE(live1->retain(flight1));
     ASSERT_TRUE(live1->finish());
@@ -160,19 +160,19 @@ TEST(RenderSubmissionTest, OtherFlightAcquireDoesNotDropKeepalives)
     EXPECT_EQ(pool.get(1)->keepalives().front().as<int>(), flight1.get());
 }
 
-TEST(RenderSubmissionTest, SameTokenAcquireKeepsKeepalives)
+TEST(FrameRecordingTest, SameTokenAcquireKeepsKeepalives)
 {
     auto& deletionQueue = DeferredDeletionQueue::get();
     deletionQueue.flushAll();
     deletionQueue.init(/*framesInFlight=*/1);
 
     TestResourceFactory factory;
-    RenderSubmissionPool pool;
+    FrameRecordingPool pool;
     ASSERT_TRUE(pool.init(factory));
 
     auto owner = std::make_shared<int>(3);
 
-    RenderSubmission* live = pool.acquire(0, 9u, dummyCmdBuf(1));
+    FrameRecording* live = pool.acquire(0, 9u, dummyCmdBuf(1));
     ASSERT_NE(live, nullptr);
     ASSERT_TRUE(live->retain(owner));
     ASSERT_EQ(pool.acquire(0, 9u, dummyCmdBuf(1)), live);
@@ -180,14 +180,14 @@ TEST(RenderSubmissionTest, SameTokenAcquireKeepsKeepalives)
     EXPECT_TRUE(live->isRecording());
 }
 
-TEST(RenderSubmissionTest, AcquireRequiresCommandBuffer)
+TEST(FrameRecordingTest, AcquireRequiresCommandBuffer)
 {
     auto& deletionQueue = DeferredDeletionQueue::get();
     deletionQueue.flushAll();
     deletionQueue.init(/*framesInFlight=*/1);
 
     TestResourceFactory factory;
-    RenderSubmissionPool pool;
+    FrameRecordingPool pool;
     ASSERT_TRUE(pool.init(factory));
 
     EXPECT_EQ(pool.acquire(0, 1u, nullptr), nullptr);
@@ -195,17 +195,17 @@ TEST(RenderSubmissionTest, AcquireRequiresCommandBuffer)
     EXPECT_EQ(pool.get(0), nullptr);
 }
 
-TEST(RenderSubmissionTest, TwoViewUploadSlicesStayIndependent)
+TEST(FrameRecordingTest, TwoViewUploadSlicesStayIndependent)
 {
     auto& deletionQueue = DeferredDeletionQueue::get();
     deletionQueue.flushAll();
     deletionQueue.init(/*framesInFlight=*/1);
 
     TestResourceFactory factory;
-    RenderSubmissionPool pool;
+    FrameRecordingPool pool;
     ASSERT_TRUE(pool.init(factory));
 
-    RenderSubmission* live = pool.acquire(0, 1u, dummyCmdBuf(1));
+    FrameRecording* live = pool.acquire(0, 1u, dummyCmdBuf(1));
     ASSERT_NE(live, nullptr);
 
     const uint32_t payloadA = 1;
@@ -226,17 +226,17 @@ TEST(RenderSubmissionTest, TwoViewUploadSlicesStayIndependent)
     EXPECT_EQ(sliceA->offset, offsetA);
 }
 
-TEST(RenderSubmissionTest, FinishRejectsSecondFinishAndLaterAllocation)
+TEST(FrameRecordingTest, FinishRejectsSecondFinishAndLaterAllocation)
 {
     auto& deletionQueue = DeferredDeletionQueue::get();
     deletionQueue.flushAll();
     deletionQueue.init(/*framesInFlight=*/1);
 
     TestResourceFactory factory;
-    RenderSubmissionPool pool;
+    FrameRecordingPool pool;
     ASSERT_TRUE(pool.init(factory));
 
-    RenderSubmission* live = pool.acquire(0, 3u, dummyCmdBuf(1));
+    FrameRecording* live = pool.acquire(0, 3u, dummyCmdBuf(1));
     ASSERT_NE(live, nullptr);
     ASSERT_TRUE(live->allocateUpload(4, 16).has_value());
     EXPECT_FALSE(live->allocateDescriptorSet(nullptr, 1));

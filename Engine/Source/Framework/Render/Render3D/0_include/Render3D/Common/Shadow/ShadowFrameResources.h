@@ -7,7 +7,7 @@
 #include "RHI/Core/FrameUploadArena.h"
 #include "Render3D/Common/PerFlightFrameResourceSetBase.h"
 #include "Render3D/Common/RenderRecordingContext.h"
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/RenderViewBindingTable.h"
 #include "Render3D/Common/Shadow/ShadowTypes.h"
 
@@ -21,14 +21,14 @@ namespace ya
 {
 
 struct IRender;
-class RenderSubmission;
+class FrameRecording;
 
 /**
  * Owns Shadow's persistent layouts and skinning storage.
  *
  * Layouts are device-lifetime. Cascade/face descriptor sets and upload slices
- * are allocated from `RenderSubmission` so a second View cannot overwrite the
- * first. Skinning palettes belong to the Scene family on `RenderSubmission`.
+ * are allocated from `FrameRecording` so a second View cannot overwrite the
+ * first. Skinning palettes belong to the Scene family on `FrameRecording`.
  */
 class ShadowFrameResources : public PerFlightFrameResourceSetBase
 {
@@ -63,18 +63,18 @@ class ShadowFrameResources : public PerFlightFrameResourceSetBase
     void init(IRender* render);
     void destroy();
 
-    const Binding* beginView(RenderSubmission&              submission,
+    const Binding* beginView(FrameRecording&              submission,
                              RenderViewRecordingContext&    view,
                              const BasicShadowFramePayload& payload);
 
-    bool prepareSkinning(RenderSubmission& submission, const RenderViewRecordingContext& view);
+    bool prepareSkinning(FrameRecording& submission, const RenderViewRecordingContext& view);
 
     static bool writeViewPayloads(FrameUploadArena&   arena,
                                   uint32_t            flightIndex,
                                   uint32_t            alignment,
                                   const ViewPayloads& payloads,
                                   Binding&            binding);
-    static bool writeViewPayloads(RenderSubmission&   submission,
+    static bool writeViewPayloads(FrameRecording&   submission,
                                   uint32_t            alignment,
                                   const ViewPayloads& payloads,
                                   Binding&            binding);
@@ -88,7 +88,7 @@ class ShadowFrameResources : public PerFlightFrameResourceSetBase
     stdptr<IDescriptorSetLayout> _frameDSL;
     RenderViewBindingTable<Binding> _viewBindings;
 
-    bool ensureViewDescriptors(RenderSubmission& submission, Binding& binding, uint32_t directionalCount, uint32_t pointFaceCount);
+    bool ensureViewDescriptors(FrameRecording& submission, Binding& binding, uint32_t directionalCount, uint32_t pointFaceCount);
     void updateViewDescriptors(const Binding& binding, uint32_t directionalCount, uint32_t pointFaceCount);
     static ViewPayloads buildViewPayloads(const BasicShadowFramePayload& payload);
 };

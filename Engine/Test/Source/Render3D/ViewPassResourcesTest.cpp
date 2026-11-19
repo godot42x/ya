@@ -1,4 +1,4 @@
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/RenderViewBindingTable.h"
 #include "Render3D/Common/ViewPassResources.h"
 #include "Render3D/Common/Shadow/ShadowFrameResources.h"
@@ -129,10 +129,10 @@ TEST(ViewPassResourcesTest, UniformPassBindingsUseIndependentSlices)
     deletionQueue.init(/*framesInFlight=*/1);
 
     TestResourceFactory  factory;
-    RenderSubmissionPool pool;
+    FrameRecordingPool pool;
     ASSERT_TRUE(pool.init(factory));
 
-    RenderSubmission* live = pool.acquire(0, 21u, dummyCmdBuf(1));
+    FrameRecording* live = pool.acquire(0, 21u, dummyCmdBuf(1));
     ASSERT_NE(live, nullptr);
 
     uint32_t dataA = 1;

@@ -3,7 +3,7 @@
 #include "RHI/Core/Image.h"
 #include "Graph/RenderGraph.h"
 #include "Render3D/Common/RenderRecordingContext.h"
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Shadow/IShadowTechnique.h"
 #include "Render3D/Common/ShadowSettings.h"
 #include "Render3D/Stage/IRenderStage.h"
@@ -32,7 +32,7 @@ struct ShadowStage : public IRenderStage
     void prepare(const RenderStageContext& ctx) override;
     /// Prepare one View's shadow frame resources. The returned token is what
     /// appendGraphPasses() needs; this stage keeps no "current View" of its own.
-    [[nodiscard]] ShadowPreparedView prepareView(RenderSubmission&           submission,
+    [[nodiscard]] ShadowPreparedView prepareView(FrameRecording&           submission,
                                                 RenderViewRecordingContext& view);
     void execute(const RenderStageContext& ctx) override;
 

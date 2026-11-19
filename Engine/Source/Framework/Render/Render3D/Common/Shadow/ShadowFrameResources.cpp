@@ -39,7 +39,7 @@ void ShadowFrameResources::destroy()
 }
 
 bool ShadowFrameResources::prepareSkinning(
-    RenderSubmission&                 submission,
+    FrameRecording&                 submission,
     const RenderViewRecordingContext& view)
 {
     SceneFamilyResources* family = allocateSceneFamilyForView(submission, view);
@@ -51,7 +51,7 @@ bool ShadowFrameResources::prepareSkinning(
 }
 
 bool ShadowFrameResources::ensureViewDescriptors(
-    RenderSubmission& submission,
+    FrameRecording& submission,
     Binding&          binding,
     uint32_t          directionalCount,
     uint32_t          pointFaceCount)
@@ -174,7 +174,7 @@ bool ShadowFrameResources::writeViewPayloads(
 }
 
 bool ShadowFrameResources::writeViewPayloads(
-    RenderSubmission&   submission,
+    FrameRecording&   submission,
     uint32_t            alignment,
     const ViewPayloads& payloads,
     Binding&            binding)
@@ -213,7 +213,7 @@ bool ShadowFrameResources::writeViewPayloads(
 }
 
 const ShadowFrameResources::Binding* ShadowFrameResources::beginView(
-    RenderSubmission&              submission,
+    FrameRecording&              submission,
     RenderViewRecordingContext&    view,
     const BasicShadowFramePayload& payload)
 {

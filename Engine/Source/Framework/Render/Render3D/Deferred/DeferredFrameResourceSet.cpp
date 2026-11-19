@@ -117,7 +117,7 @@ std::vector<DeferredFrameResourceSet::LightInstanceGpu> DeferredFrameResourceSet
 }
 
 bool DeferredFrameResourceSet::prepareSkinning(
-    RenderSubmission&                 submission,
+    FrameRecording&                 submission,
     const RenderViewRecordingContext& view)
 {
     SceneFamilyResources* family = allocateSceneFamilyForView(submission, view);
@@ -128,7 +128,7 @@ bool DeferredFrameResourceSet::prepareSkinning(
         submission, *family, view.frameData->sceneResources.skinningBuffer, _render, _skinningDSL);
 }
 
-bool DeferredFrameResourceSet::ensureViewDescriptors(RenderSubmission& submission, Binding& binding)
+bool DeferredFrameResourceSet::ensureViewDescriptors(FrameRecording& submission, Binding& binding)
 {
     if (binding.frameAndLightDescriptorSet && binding.ssaoFrameDescriptorSet &&
         binding.skyboxFrameDescriptorSet) {
@@ -259,7 +259,7 @@ bool DeferredFrameResourceSet::writeViewPayloads(
 }
 
 bool DeferredFrameResourceSet::writeViewPayloads(
-    RenderSubmission&   submission,
+    FrameRecording&   submission,
     uint32_t            alignment,
     const ViewPayloads& payloads,
     Binding&            binding)
@@ -305,7 +305,7 @@ bool DeferredFrameResourceSet::writeViewPayloads(
 }
 
 const DeferredFrameResourceSet::Binding* DeferredFrameResourceSet::beginView(
-    RenderSubmission&           submission,
+    FrameRecording&           submission,
     RenderViewRecordingContext& view,
     const SSAOFrameData*        ssao,
     const SkyboxFrameData*      skybox)

@@ -17,7 +17,7 @@ namespace ya
 struct RenderFrameData;
 struct IImage;
 struct IImageView;
-class RenderSubmission;
+class FrameRecording;
 
 struct BasicShadowFramePayload
 {
@@ -28,7 +28,7 @@ struct BasicShadowFramePayload
     uint32_t                      viewSlot    = RenderViewRecordingContext::kInvalidViewSlot;
     const RenderFrameData*        frameData   = nullptr;
     const ShadowSettings*         settings    = nullptr;
-    RenderSubmission*             submission  = nullptr;
+    FrameRecording*             submission  = nullptr;
     PointShadowIndirectResources* pointShadow = nullptr;
 
     FrameUBO frameUBO{};

@@ -9,7 +9,7 @@
 #include "Scene3D/TransformComponent.h"
 #include "Render3D/Common/PipelineCommon.h"
 #include "Render3D/Common/PostProcessingStateConfig.h"
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/ViewPassResources.h"
 #include "Render3D/Common/ViewTargetStore.h"
 #include "Render3D/Common/ViewGraphName.h"
@@ -107,7 +107,7 @@ FRenderFeatureMask viewFeatureMask(const RenderPipelineFrameContext& frame)
 }
 
 void allocateForwardViewPassResources(
-    RenderSubmission&                        submission,
+    FrameRecording&                        submission,
     IRender*                                 render,
     uint32_t                                 alignment,
     const RenderStageContext&                stageCtx,

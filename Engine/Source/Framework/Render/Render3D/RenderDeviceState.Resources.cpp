@@ -295,7 +295,7 @@ void RenderDeviceState::initCommandResources()
     if (_render && _render->getResourceFactory()) {
         _viewTargets.init(*_render->getResourceFactory());
     }
-    _deleter.push("RenderSubmissionPool", [this](void*)
+    _deleter.push("FrameRecordingPool", [this](void*)
                   { _submissions.destroy(); });
 
     _offscreen.init(_render);

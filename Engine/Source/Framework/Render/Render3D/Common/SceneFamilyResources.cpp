@@ -5,7 +5,7 @@
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Render.h"
 #include "Render3D/Common/RenderRecordingContext.h"
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Render3D/RenderFrameData.h"
 
 #include <algorithm>
@@ -39,7 +39,7 @@ std::optional<uint32_t> calculateSceneFamilySkinningCapacity(
 }
 
 SceneFamilyResources* allocateSceneFamilyForView(
-    RenderSubmission&                 submission,
+    FrameRecording&                 submission,
     const RenderViewRecordingContext& view)
 {
     if (view.task) {
@@ -49,7 +49,7 @@ SceneFamilyResources* allocateSceneFamilyForView(
 }
 
 bool prepareSceneFamilySkinning(
-    RenderSubmission&                   submission,
+    FrameRecording&                   submission,
     SceneFamilyResources&               family,
     const stdptr<IBuffer>&              skinningBuffer,
     IRender*                            render,

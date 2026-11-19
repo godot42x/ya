@@ -30,7 +30,7 @@ class BasicShadowMapTechnique : public IShadowTechnique
     void init(IRender* render, const ShadowSettings& settings) override;
     void destroy() override;
     void applySettings(const ShadowSettings& settings) override;
-    [[nodiscard]] ShadowPreparedView prepare(RenderSubmission&           submission,
+    [[nodiscard]] ShadowPreparedView prepare(FrameRecording&           submission,
                                              RenderViewRecordingContext& view) override;
     [[nodiscard]] DirectionalShadowPass& getDirectionalPass() { return _directionalPass; }
     [[nodiscard]] PointShadowPass&       getPointPass() { return _pointPass; }

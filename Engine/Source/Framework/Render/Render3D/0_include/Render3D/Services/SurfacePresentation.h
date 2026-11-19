@@ -17,7 +17,7 @@ struct IRender;
 struct IRenderSurfaceContext;
 struct IFrameRecordExtensions;
 struct RenderTexture;
-class RenderSubmission;
+class FrameRecording;
 struct FSurfaceImage;
 
 /// One OS-window present target, owned by the renderer.
@@ -63,7 +63,7 @@ struct YA_RENDER_3D_API SurfacePresentation
     /// `DisplayComposer::recordDisplayCompose` for the contract;
     /// `imageIndex` is the plan-carried acquired token, not a swapchain query.
     void recordDisplayCompose(const FSurfaceImage&    backdrop,
-                              RenderSubmission&       submission,
+                              FrameRecording&       submission,
                               float                   deltaTime,
                               IFrameRecordExtensions* extensions,
                               ICommandBuffer*         cmdBuf,

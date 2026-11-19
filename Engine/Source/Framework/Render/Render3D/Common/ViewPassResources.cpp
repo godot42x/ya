@@ -9,7 +9,7 @@ namespace ya
 {
 
 bool writeUniformPassBinding(
-    RenderSubmission&                   submission,
+    FrameRecording&                   submission,
     IRender*                            render,
     const stdptr<IDescriptorSetLayout>& layout,
     uint32_t                            alignment,
@@ -44,7 +44,7 @@ bool writeUniformPassBinding(
 }
 
 DescriptorSetHandle allocateCombinedImageSamplerSet(
-    RenderSubmission&                   submission,
+    FrameRecording&                   submission,
     const stdptr<IDescriptorSetLayout>& layout,
     uint32_t                            descriptorsPerSet)
 {
@@ -58,7 +58,7 @@ DescriptorSetHandle allocateCombinedImageSamplerSet(
 }
 
 void allocateBloomPassBindings(
-    RenderSubmission&                   submission,
+    FrameRecording&                   submission,
     const stdptr<IDescriptorSetLayout>& extractLayout,
     const stdptr<IDescriptorSetLayout>& blurLayout,
     const stdptr<IDescriptorSetLayout>& compositeLayout,

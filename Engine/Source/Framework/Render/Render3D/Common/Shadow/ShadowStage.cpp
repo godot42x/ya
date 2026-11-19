@@ -34,10 +34,10 @@ void ShadowStage::destroy()
 void ShadowStage::prepare(const RenderStageContext& ctx)
 {
     (void)ctx;
-    // Shadow GPU allocation requires a live RenderSubmission via prepareView.
+    // Shadow GPU allocation requires a live FrameRecording via prepareView.
 }
 
-ShadowPreparedView ShadowStage::prepareView(RenderSubmission&           submission,
+ShadowPreparedView ShadowStage::prepareView(FrameRecording&           submission,
                                             RenderViewRecordingContext& view)
 {
     YA_PROFILE_FUNCTION();

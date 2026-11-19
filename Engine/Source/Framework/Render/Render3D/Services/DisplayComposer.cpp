@@ -134,7 +134,7 @@ std::shared_ptr<RenderTexture> DisplayComposer::getCurrentPresentationImageShare
 }
 
 void DisplayComposer::recordDisplayCompose(const FSurfaceImage&    backdrop,
-                                                    RenderSubmission&       submission,
+                                                    FrameRecording&       submission,
                                                     float                   deltaTime,
                                                     IFrameRecordExtensions* extensions,
                                                     ICommandBuffer*         cmdBuf,

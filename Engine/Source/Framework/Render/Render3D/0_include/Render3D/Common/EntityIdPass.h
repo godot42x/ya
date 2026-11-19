@@ -15,7 +15,7 @@ namespace ya
 {
 
 struct IRender;
-class RenderSubmission;
+class FrameRecording;
 struct RenderDrawItem;
 struct RenderFrameData;
 

@@ -7,7 +7,7 @@
 #include "Resource/Mesh.h"
 #include "RHI/Render.h"
 #include "Render3D/RenderFrameData.h"
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/Shadow/BasicShadowMap/PointShadowBufferUtils.h"
 
 #include <algorithm>

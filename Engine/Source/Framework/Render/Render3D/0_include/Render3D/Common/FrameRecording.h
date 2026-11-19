@@ -19,22 +19,28 @@ namespace ya
 struct ICommandBuffer;
 struct IRender;
 struct IRenderResourceFactory;
-class RenderSubmissionPool;
+class FrameRecordingPool;
 
-/// One GPU command submission: command buffer, frame token, upload arena,
-/// transient descriptor allocation, keepalive and finish state.
+/// One frame's recording: command buffer, frame token, upload arena, transient
+/// descriptor allocation, keepalives and finish state.
+///
+/// The recording IN PROGRESS -- the vehicle a pipeline records into, owned and
+/// recycled by the pool. What a completed recording hands back is `RecordedFrame`
+/// (the command buffer plus the identity it belongs to): the two names differ by
+/// ROLE, not by tense, and neither is a submission -- finishing one seals the
+/// recording and never queues a submit.
 ///
 /// Persistent pipeline objects do not belong here. A recorded View contributes
-/// one allocation keepalive; descriptor and upload slots remain submission-owned.
-class RenderSubmission
+/// one allocation keepalive; descriptor and upload slots stay with the recording.
+class FrameRecording
 {
-    friend class RenderSubmissionPool;
+    friend class FrameRecordingPool;
 
     uint64_t                         _frameToken  = 0;
     uint32_t                         _flightIndex = 0;
     ICommandBuffer*                  _cmdBuf      = nullptr;
     FrameUploadArena*                _arena       = nullptr;
-    RenderSubmissionPool*            _pool        = nullptr;
+    FrameRecordingPool*              _pool        = nullptr;
     std::vector<RetainedResource>    _keepalives;
     std::vector<std::unique_ptr<SceneFamilyResources>> _families;
     bool                             _occupied = false;
@@ -75,10 +81,11 @@ class RenderSubmission
     [[nodiscard]] const SceneFamilyResources* sceneFamilyAt(uint32_t index) const;
 };
 
-/// Per-flight pool of live submissions. `MAX_FLIGHTS_IN_FLIGHT` is the GPU
-/// fence axis. A new token on a flight drops the previous keepalives; the same
-/// token is idempotent until finish().
-class RenderSubmissionPool
+/// Per-flight pool of live recordings. `MAX_FLIGHTS_IN_FLIGHT` is the GPU
+/// fence axis, so a flight's recording is recycled only after the fence that
+/// covers it retires. A new token on a flight drops the previous keepalives; the
+/// same token is idempotent until finish().
+class FrameRecordingPool
 {
     struct DescriptorLane
     {
@@ -89,7 +96,7 @@ class RenderSubmissionPool
     IRenderResourceFactory*                           _factory = nullptr;
     std::unique_ptr<FrameUploadArena>                 _arena;
     std::vector<DescriptorLane>                       _descriptorLanes;
-    std::array<RenderSubmission, MAX_FLIGHTS_IN_FLIGHT> _flights{};
+    std::array<FrameRecording, MAX_FLIGHTS_IN_FLIGHT> _flights{};
 
   public:
     bool init(IRender* render);
@@ -97,22 +104,22 @@ class RenderSubmissionPool
     void destroy();
     void clear() { destroy(); }
 
-    RenderSubmission* acquire(
+    FrameRecording* acquire(
         uint32_t        flightIndex,
         uint64_t        frameToken,
         ICommandBuffer* cmdBuf);
 
-    [[nodiscard]] RenderSubmission*       get(uint32_t flightIndex);
-    [[nodiscard]] const RenderSubmission* get(uint32_t flightIndex) const;
+    [[nodiscard]] FrameRecording*       get(uint32_t flightIndex);
+    [[nodiscard]] const FrameRecording* get(uint32_t flightIndex) const;
     [[nodiscard]] IRenderResourceFactory* resourceFactory() const { return _factory; }
 
     [[nodiscard]] DescriptorSetHandle allocateDescriptorSet(
-        RenderSubmission&                   submission,
+        FrameRecording&                     recording,
         const stdptr<IDescriptorSetLayout>& layout,
         uint32_t                            descriptorsPerSet,
         EPipelineDescriptorType::T          type);
     [[nodiscard]] DescriptorSetHandle allocateDescriptorSetMultiType(
-        RenderSubmission&                   submission,
+        FrameRecording&                     recording,
         const stdptr<IDescriptorSetLayout>& layout,
         std::vector<DescriptorPoolSize>     poolSizes);
 };

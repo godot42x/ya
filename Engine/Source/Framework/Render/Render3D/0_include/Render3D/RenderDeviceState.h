@@ -10,7 +10,7 @@
 #include "Render3D/Common/IRenderPipeline.h"
 #include "Render3D/Common/RenderFrameInputs.h"
 #include "Render3D/Common/RecordedFrame.h"
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/RenderViewOutput.h"
 #include "Render3D/Common/ViewTargetStore.h"
 #include "Render3D/Common/PostProcessingState.h"
@@ -115,7 +115,7 @@ struct YA_RENDER_3D_API RenderDeviceState
     INativeWindow*                               _startupWindow = nullptr;
     OffscreenTaskService                         _offscreen{};
     std::vector<std::shared_ptr<ICommandBuffer>> _commandBuffers;
-    RenderSubmissionPool                         _submissions;
+    FrameRecordingPool                         _submissions;
     ViewTargetStore                              _viewTargets;
     std::vector<RGTopologyDescription>           _frameGraphTopologies;
     std::shared_ptr<ShaderStorage>               _shaderStorage = nullptr;
@@ -196,15 +196,15 @@ struct YA_RENDER_3D_API RenderDeviceState
     /// The recording in progress for `flightIndex`, or null when that flight is
     /// not recording. The mutable overload exists because recording *into* a
     /// flight is a step the host performs: a surface pass takes the recording as
-    /// a `RenderSubmission&` (see `SurfacePresentation::recordDisplayCompose`) and
+    /// a `FrameRecording&` (see `SurfacePresentation::recordDisplayCompose`) and
     /// the resources a host lifts while recording are kept alive through it.
     /// Which flight that is comes from the plan, so this answers a fact rather
     /// than choosing a recording.
-    [[nodiscard]] RenderSubmission* getLiveSubmission(uint32_t flightIndex)
+    [[nodiscard]] FrameRecording* getLiveSubmission(uint32_t flightIndex)
     {
         return _submissions.get(flightIndex);
     }
-    [[nodiscard]] const RenderSubmission* getLiveSubmission(uint32_t flightIndex) const
+    [[nodiscard]] const FrameRecording* getLiveSubmission(uint32_t flightIndex) const
     {
         return _submissions.get(flightIndex);
     }

@@ -1,5 +1,5 @@
 #include "Render3D/Common/RenderRecordingContext.h"
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/SceneFamilyResources.h"
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/CommandBuffer.h"
@@ -81,10 +81,10 @@ TEST(SceneFamilyResourcesTest, SameSceneViewsShareFamilyOwner)
     deletionQueue.init(/*framesInFlight=*/1);
 
     TestResourceFactory  factory;
-    RenderSubmissionPool pool;
+    FrameRecordingPool pool;
     ASSERT_TRUE(pool.init(factory));
 
-    RenderSubmission* live = pool.acquire(0, 1u, dummyCmdBuf(1));
+    FrameRecording* live = pool.acquire(0, 1u, dummyCmdBuf(1));
     ASSERT_NE(live, nullptr);
 
     Scene               scene("Family");
@@ -106,10 +106,10 @@ TEST(SceneFamilyResourcesTest, DifferentScenesGetDifferentFamilyOwners)
     deletionQueue.init(/*framesInFlight=*/1);
 
     TestResourceFactory  factory;
-    RenderSubmissionPool pool;
+    FrameRecordingPool pool;
     ASSERT_TRUE(pool.init(factory));
 
-    RenderSubmission* live = pool.acquire(0, 1u, dummyCmdBuf(1));
+    FrameRecording* live = pool.acquire(0, 1u, dummyCmdBuf(1));
     ASSERT_NE(live, nullptr);
 
     Scene               sceneA("FamilyA");
@@ -131,10 +131,10 @@ TEST(SceneFamilyResourcesTest, DualSceneSkinningBuffersStayIndependent)
     deletionQueue.init(/*framesInFlight=*/1);
 
     TestResourceFactory  factory;
-    RenderSubmissionPool pool;
+    FrameRecordingPool pool;
     ASSERT_TRUE(pool.init(factory));
 
-    RenderSubmission* live = pool.acquire(0, 1u, dummyCmdBuf(1));
+    FrameRecording* live = pool.acquire(0, 1u, dummyCmdBuf(1));
     ASSERT_NE(live, nullptr);
 
     Scene                 sceneA("FamilyKeyA");
@@ -171,10 +171,10 @@ TEST(SceneFamilyResourcesTest, FinishRejectsLaterFamilyAllocation)
     deletionQueue.init(/*framesInFlight=*/1);
 
     TestResourceFactory  factory;
-    RenderSubmissionPool pool;
+    FrameRecordingPool pool;
     ASSERT_TRUE(pool.init(factory));
 
-    RenderSubmission* live = pool.acquire(0, 4u, dummyCmdBuf(1));
+    FrameRecording* live = pool.acquire(0, 4u, dummyCmdBuf(1));
     ASSERT_NE(live, nullptr);
     Scene scene("FinishRejects");
     ASSERT_NE(live->allocateSceneFamily(SceneViewFamilyKey{.scene = &scene}), nullptr);

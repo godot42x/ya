@@ -35,7 +35,7 @@ struct SurfaceWritePass final : ISurfaceBackdropWriter
     void shutdown();
 
     void writeSurfaceBackdrop(ICommandBuffer&   cmdBuf,
-                              RenderSubmission& submission,
+                              FrameRecording& submission,
                               IImageView&       image,
                               Extent2D          extent) override;
 

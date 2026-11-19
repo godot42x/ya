@@ -70,7 +70,7 @@ void ForwardFrameResourceSet::destroy()
     _skyboxFrameDSL.reset();
 }
 
-bool ForwardFrameResourceSet::ensureViewDescriptors(RenderSubmission& submission, Binding& binding)
+bool ForwardFrameResourceSet::ensureViewDescriptors(FrameRecording& submission, Binding& binding)
 {
     if (binding.pbrFrameDescriptorSet && binding.phongFrameDescriptorSet &&
         binding.unlitFrameDescriptorSet && binding.skyboxFrameDescriptorSet) {
@@ -127,7 +127,7 @@ bool ForwardFrameResourceSet::writeViewPayloads(
 }
 
 bool ForwardFrameResourceSet::writeViewPayloads(
-    RenderSubmission&    submission,
+    FrameRecording&    submission,
     uint32_t             alignment,
     const FramePayloads& payloads,
     Binding&             binding)
@@ -158,7 +158,7 @@ bool ForwardFrameResourceSet::writeViewPayloads(
 }
 
 bool ForwardFrameResourceSet::prepareSkinning(
-    RenderSubmission&                 submission,
+    FrameRecording&                 submission,
     const RenderViewRecordingContext& view)
 {
     SceneFamilyResources* family = allocateSceneFamilyForView(submission, view);
@@ -170,7 +170,7 @@ bool ForwardFrameResourceSet::prepareSkinning(
 }
 
 const ForwardFrameResourceSet::Binding* ForwardFrameResourceSet::beginView(
-    RenderSubmission&           submission,
+    FrameRecording&           submission,
     RenderViewRecordingContext& view,
     const FramePayloads&        payloads)
 {

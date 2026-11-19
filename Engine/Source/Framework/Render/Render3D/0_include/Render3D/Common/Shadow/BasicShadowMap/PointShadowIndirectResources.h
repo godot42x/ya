@@ -23,7 +23,7 @@ struct PointShadowMeshBatch
 ///
 /// Instance lists come from that View's draw buckets, so two Views cannot
 /// share the packet just because they share a flight. Descriptor sets wrap
-/// these buffers and are allocated from the live RenderSubmission.
+/// these buffers and are allocated from the live FrameRecording.
 struct PointShadowIndirectResources
 {
     stdptr<IBuffer>     instanceBuffer;

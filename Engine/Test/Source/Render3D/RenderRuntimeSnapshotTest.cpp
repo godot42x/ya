@@ -111,7 +111,7 @@ TEST(RenderRuntimeSnapshotTest, RenderPlanGroupsFrameViewAndSurfaces)
     static_assert(std::is_same_v<decltype(SceneSnapshotEntry{}.scene), Scene*>);
     static_assert(std::is_same_v<decltype(SceneViewRecording{}.task), const SceneViewTask*>);
     static_assert(std::is_same_v<decltype(RenderPipelineFrameContext{}.frame), const FramePacket*>);
-    static_assert(std::is_same_v<decltype(RenderPipelineFrameContext{}.submission), RenderSubmission*>);
+    static_assert(std::is_same_v<decltype(RenderPipelineFrameContext{}.submission), FrameRecording*>);
     static_assert(std::is_same_v<decltype(RenderPipelineFrameContext{}.view), RenderViewRecordingContext>);
     static_assert(std::is_same_v<decltype(RenderPipelineFrameContext{}.derivedScene), Scene*>);
     /// Only the extraction step may mint a plan, and the recordings point into

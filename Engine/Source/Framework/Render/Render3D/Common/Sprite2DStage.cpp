@@ -3,7 +3,7 @@
 #include "Core/Log.h"
 #include "Render2D/TextureTableBatch.h"
 #include "Render3D/Common/RenderFeatures.h"
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Resource/Mesh/PrimitiveMeshCache.h"
 #include "RHI/Backend/TextureLibrary.h"
 #include "RHI/Core/RenderResourceFactory.h"
@@ -193,7 +193,7 @@ Sprite2DStage::FrameData Sprite2DStage::buildFrameData(const RenderStageContext&
     return frameData;
 }
 
-DescriptorSetHandle Sprite2DStage::acquireTextureSet(RenderSubmission& submission)
+DescriptorSetHandle Sprite2DStage::acquireTextureSet(FrameRecording& submission)
 {
     const uint32_t flight = submission.flightIndex();
     if (flight >= _textureSetFlights.size() || !_textureDSL) {
@@ -219,7 +219,7 @@ DescriptorSetHandle Sprite2DStage::acquireTextureSet(RenderSubmission& submissio
     return lane.sets[lane.cursor++];
 }
 
-void Sprite2DStage::updateTextures(RenderSubmission& submission, const RenderFrameData& frameData, Sprite2DPassBindings& bindings)
+void Sprite2DStage::updateTextures(FrameRecording& submission, const RenderFrameData& frameData, Sprite2DPassBindings& bindings)
 {
     bindings.instances = {};
     bindings.batches.clear();

@@ -6,7 +6,7 @@
 #include "Graph/RenderGraphImportUtils.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Render.h"
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Render3D/RenderFrameData.h"
 
 #include "Core/Math/Math.h"
@@ -50,7 +50,7 @@ void BasicShadowMapTechnique::applySettings(const ShadowSettings& settings)
 // Prepare / Execute
 // ═══════════════════════════════════════════════════════════════════════════
 
-ShadowPreparedView BasicShadowMapTechnique::prepare(RenderSubmission&           submission,
+ShadowPreparedView BasicShadowMapTechnique::prepare(FrameRecording&           submission,
                                                     RenderViewRecordingContext& view)
 {
     YA_PROFILE_FUNCTION();

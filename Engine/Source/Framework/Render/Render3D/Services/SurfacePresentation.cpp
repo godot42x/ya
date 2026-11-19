@@ -47,7 +47,7 @@ void SurfacePresentation::shutdown()
 }
 
 void SurfacePresentation::recordDisplayCompose(const FSurfaceImage&    backdrop,
-                                               RenderSubmission&       submission,
+                                               FrameRecording&       submission,
                                                float                   deltaTime,
                                                IFrameRecordExtensions* extensions,
                                                ICommandBuffer*         cmdBuf,

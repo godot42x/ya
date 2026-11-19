@@ -1,6 +1,6 @@
 #include "Render3D/Common/RenderFrameInputs.h"
 #include "Render3D/Common/RenderRecordingContext.h"
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/RenderViewBindingTable.h"
 #include "Render3D/Common/Shadow/ShadowFrameResources.h"
 #include "Render3D/Deferred/DeferredFrameResourceSet.h"
@@ -277,7 +277,7 @@ TEST(RenderViewBindingTableTest, ShadowViewSlicesStayIndependent)
 
 TEST(RenderViewBindingTableTest, RecordingContextsAreIndependentOfFlightIndex)
 {
-    static_assert(std::is_same_v<decltype(RenderPipelineFrameContext{}.submission), RenderSubmission*>);
+    static_assert(std::is_same_v<decltype(RenderPipelineFrameContext{}.submission), FrameRecording*>);
     static_assert(std::is_same_v<decltype(RenderPipelineFrameContext{}.view), RenderViewRecordingContext>);
 
     RenderViewRecordingContext viewA{.viewSlot = 0};

@@ -13,7 +13,7 @@
 #include "Render/Resources/TextureSlotBinding.h"
 #include "Render3D/Common/PipelineCommon.h"
 #include "Render3D/Common/RenderRecordingContext.h"
-#include "Render3D/Common/RenderSubmission.h"
+#include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/ViewPassResources.h"
 #include "Render3D/Common/ViewTargetStore.h"
 #include "Render3D/Common/ViewGraphName.h"
@@ -188,7 +188,7 @@ DeferredAttachmentFormats buildDeferredFormatsFromSpec(const RenderTargetCreateI
 }
 
 void allocateDeferredViewPassResources(
-    RenderSubmission&                         submission,
+    FrameRecording&                         submission,
     IRender*                                  render,
     uint32_t                                  alignment,
     const RenderFrameData*                    frameData,
@@ -1347,7 +1347,7 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
     if (!frame.submission || !frame.submission->isRecording()) {
         return false;
     }
-    RenderSubmission& submission = *frame.submission;
+    FrameRecording& submission = *frame.submission;
 
     RenderViewRecordingContext view = frame.view;
     if (view.viewExtent.width == 0 && view.viewExtent.height == 0) {
