@@ -113,7 +113,7 @@ int GameRuntimeTickOrchestrator::iterate(App& app, float dt)
 void GameRuntimeTickOrchestrator::reportTickToAutomation(App& app)
 {
     auto& renderServices = app.getRenderServices();
-    auto* device         = renderServices.getDeviceState();
+    auto* device         = renderServices.getRenderRuntime();
     auto* render         = renderServices.getRender();
     // The window this app presents (a bootstrap fact, not a rank): the app
     // names it once, in `AppRenderServices`, and this reads that answer.
@@ -303,7 +303,7 @@ void GameRuntimeTickOrchestrator::prepareHostViewState(App& app, float dt)
     // it is this frame's arrangement, written once in AppRenderCoordinator::tick
     // from the plan.
     HostRenderSettings& hostSettings = app.renderState().hostSettings;
-    if (!app.getRenderServices().getDeviceState()) {
+    if (!app.getRenderServices().getRenderRuntime()) {
         // No renderer: there is no host view this tick, not even a clock.
         hostSettings = {};
         return;

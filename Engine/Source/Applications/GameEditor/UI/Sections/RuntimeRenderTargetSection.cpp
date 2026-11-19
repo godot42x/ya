@@ -58,7 +58,7 @@ void RuntimeRenderTargetSection::sync(const App* app)
     }
 
     const auto& renderServices = app->getRenderServices();
-    if (!renderServices.hasRenderer()) {
+    if (!renderServices.hasRenderRuntime()) {
         _summary.value->setText("<unavailable>");
         _details->setText("");
         return;

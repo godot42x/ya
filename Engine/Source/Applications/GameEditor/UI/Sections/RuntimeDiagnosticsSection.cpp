@@ -42,7 +42,7 @@ void RuntimeDiagnosticsSection::construct()
     _captureEnabled->_onChanged = [](bool value) {
         if (auto* app = App::get()) {
             auto& renderServices = app->getRenderServices();
-            if (renderServices.hasRenderer()) {
+            if (renderServices.hasRenderRuntime()) {
                 renderServices.requestRenderDocCaptureEnabled(value);
             }
         }
@@ -50,20 +50,20 @@ void RuntimeDiagnosticsSection::construct()
     _hudVisible->_onChanged = [](bool value) {
         if (auto* app = App::get()) {
             auto& renderServices = app->getRenderServices();
-            if (renderServices.hasRenderer()) {
+            if (renderServices.hasRenderRuntime()) {
                 renderServices.requestRenderDocHUDVisible(value);
             }
         }
     };
     _captureNextFrame->onClicked.addLambda([]() {
-        if (auto* app = App::get()) if (auto& renderServices = app->getRenderServices(); renderServices.hasRenderer()) {
+        if (auto* app = App::get()) if (auto& renderServices = app->getRenderServices(); renderServices.hasRenderRuntime()) {
             if (renderServices.getRenderDocPanelState().bCaptureEnabled) {
                 renderServices.requestRenderDocCaptureNextFrame();
             }
         }
     });
     _captureAfterFrames->onClicked.addLambda([]() {
-        if (auto* app = App::get()) if (auto& renderServices = app->getRenderServices(); renderServices.hasRenderer()) {
+        if (auto* app = App::get()) if (auto& renderServices = app->getRenderServices(); renderServices.hasRenderRuntime()) {
             if (renderServices.getRenderDocPanelState().bCaptureEnabled) {
                 renderServices.requestRenderDocCaptureAfterFrames(120);
             }
@@ -105,7 +105,7 @@ void RuntimeDiagnosticsSection::sync(const App* app)
         return;
     }
     auto& renderServices = app->getRenderServices();
-    if (!renderServices.hasRenderer()) {
+    if (!renderServices.hasRenderRuntime()) {
         setUnavailable("RenderDoc: render runtime unavailable");
         return;
     }

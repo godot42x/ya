@@ -541,7 +541,7 @@ void App::init(AppDesc ci)
         // applied between frames and never mid-recording.
         .mutatePostProcessing = [&app](const std::function<void(PostProcessingState&)>& mutate) {
             AppRenderServices& render = app.getRenderServices();
-            if (!render.hasRenderer()) {
+            if (!render.hasRenderRuntime()) {
                 return;
             }
             RenderPipelineSettings settings = render.getRenderPipelineSettings();

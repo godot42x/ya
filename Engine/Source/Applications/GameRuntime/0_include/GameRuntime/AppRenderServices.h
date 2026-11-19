@@ -57,7 +57,7 @@ class YA_GAME_RUNTIME_API AppRenderServices
         return static_cast<T*>(getRender());
     }
     [[nodiscard]] std::shared_ptr<ShaderStorage>         getShaderStorage() const;
-    [[nodiscard]] RenderRuntime*                     getDeviceState() const;
+    [[nodiscard]] RenderRuntime*                     getRenderRuntime() const;
     /// RenderRuntime-derived: did the previous tick produce content for this Scene?
     /// Answers "will poses sampled here be consumed" for systems that only need
     /// to work for what gets drawn, without a switch that describes a viewport.
@@ -116,7 +116,7 @@ class YA_GAME_RUNTIME_API AppRenderServices
     /// Whether a renderer exists yet. Sections sync on startup paths that run
     /// before the device is up, where "no renderer" is a normal answer to show
     /// as unavailable rather than an assertion failure.
-    [[nodiscard]] bool                 hasRenderer() const;
+    [[nodiscard]] bool                 hasRenderRuntime() const;
 
     /// Active strategy identity.
     [[nodiscard]] ERenderPipelineKind  getRenderPipelineKind() const;

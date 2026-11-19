@@ -23,7 +23,7 @@ void RuntimeRenderGraphSection::sync(const App* app)
 {
     if (!app) return;
     const auto& renderServices = app->getRenderServices();
-    if (!renderServices.hasRenderer()) { _status->setText("Frame graph unavailable"); _pipeline.value->setText("");
+    if (!renderServices.hasRenderRuntime()) { _status->setText("Frame graph unavailable"); _pipeline.value->setText("");
         _passes.value->setText(""); _dependencies.value->setText(""); return; }
     // Which strategy is active, and what graph it compiled, are asked of the
     // renderer: the panel states what it wants to show instead of downcasting

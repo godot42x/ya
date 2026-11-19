@@ -417,7 +417,7 @@ TEST_F(TickOrderAppTest, NestedPauseRequiresMatchingResume)
 
 TEST_F(TickOrderAppTest, UILogicRunsWithoutRenderer)
 {
-    ASSERT_FALSE(app.getRenderServices().hasRenderer());
+    ASSERT_FALSE(app.getRenderServices().hasRenderRuntime());
     AppModuleTestAccess::tickLogic(app, 0.016f);
     EXPECT_EQ(uiBehavior->ticks, 1);
 

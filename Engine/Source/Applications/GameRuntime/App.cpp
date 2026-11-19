@@ -740,13 +740,13 @@ OffscreenJobQueueService App::getOffscreenJobQueueService()
 
 EnvironmentLightingProcessor* App::getEnvironmentLightingProcessor() const
 {
-    auto* device = getRenderServices().getDeviceState();
+    auto* device = getRenderServices().getRenderRuntime();
     return device ? device->getEnvironmentLightingProcessor() : nullptr;
 }
 
 TerrainProcessor* App::getTerrainProcessor() const
 {
-    auto* device = getRenderServices().getDeviceState();
+    auto* device = getRenderServices().getRenderRuntime();
     return device ? device->getTerrainProcessor() : nullptr;
 }
 uint64_t App::getElapsedTimeMS() const

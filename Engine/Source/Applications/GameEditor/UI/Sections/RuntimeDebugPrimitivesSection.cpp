@@ -60,7 +60,7 @@ void RuntimeDebugPrimitivesSection::construct()
                 return;
             }
             auto& renderServices = app->getRenderServices();
-            if (!renderServices.hasRenderer()) {
+            if (!renderServices.hasRenderRuntime()) {
                 return;
             }
             auto settings = renderServices.getDebugRenderSettings();
@@ -82,7 +82,7 @@ void RuntimeDebugPrimitivesSection::sync(const App* app)
     }
 
     auto& renderServices = app->getRenderServices();
-    if (!renderServices.hasRenderer()) {
+    if (!renderServices.hasRenderRuntime()) {
         _counts->setText("Debug primitives unavailable");
         return;
     }

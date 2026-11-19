@@ -138,7 +138,7 @@ void mutateDeferred(App* app, Fn&& fn)
         return;
     }
     auto& renderServices = app->getRenderServices();
-    if (!renderServices.hasRenderer() ||
+    if (!renderServices.hasRenderRuntime() ||
         renderServices.getRenderPipelineKind() != ERenderPipelineKind::Deferred) {
         return;
     }
@@ -155,7 +155,7 @@ void mutatePostProcess(App* app, Fn&& fn)
         return;
     }
     auto& renderServices = app->getRenderServices();
-    if (!renderServices.hasRenderer()) {
+    if (!renderServices.hasRenderRuntime()) {
         return;
     }
     // Post-processing is a field both strategies read, so this asks the active
@@ -180,7 +180,7 @@ void mutateShadow(App* app, Fn&& fn)
         return;
     }
     auto& renderServices = app->getRenderServices();
-    if (!renderServices.hasRenderer()) {
+    if (!renderServices.hasRenderRuntime()) {
         return;
     }
     auto settings = renderServices.getRenderPipelineSettings();
@@ -718,7 +718,7 @@ void RuntimeRenderSettingsSection::sync(const App* app, IRenderSurfaceContext* p
     }
     _app = const_cast<App*>(app);
     auto& renderServices = app->getRenderServices();
-    if (!renderServices.hasRenderer()) {
+    if (!renderServices.hasRenderRuntime()) {
         return;
     }
 

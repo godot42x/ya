@@ -82,17 +82,17 @@ std::string findTokenInTree(const std::vector<SourceFile>& files, const std::str
 ///
 /// The token is the object's TYPE and the accessor that hands it out, not the
 /// bare word `RenderRuntime`: the editor's facade legitimately names the renderer in
-/// `AppRenderServices::hasRenderer()` (a bool question), and several real types
+/// `AppRenderServices::hasRenderRuntime()` (a bool question), and several real types
 /// end in `...RenderRuntime`. Guarding the word would fail on those and teach the
 /// wrong lesson, so this asserts the two things that would actually be a
 /// regression -- including the renderer's public header, and reaching for the
-/// object itself through `getDeviceState()`.
+/// object itself through `getRenderRuntime()`.
 TEST(RendererBoundaryGuardTest, TheEditorSourcesDoNotReachTheRendererObject)
 {
     const std::vector<SourceFile> editorSources = readTree("Source/Applications/GameEditor");
     ASSERT_FALSE(editorSources.empty()) << "the editor source tree was not found";
 
-    for (const char* token : {"Render3D/RenderRuntime.h", "getDeviceState"}) {
+    for (const char* token : {"Render3D/RenderRuntime.h", "getRenderRuntime"}) {
         EXPECT_EQ(findTokenInTree(editorSources, token), "")
             << "the editor asks the application for what it needs; reaching for the renderer object itself is "
                "the AB3 regression this guard exists for (see the render-application-boundary plan, section 7). "

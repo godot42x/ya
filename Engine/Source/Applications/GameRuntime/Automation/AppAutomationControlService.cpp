@@ -621,7 +621,7 @@ void AppAutomationControlService::handleGetDirectionalLightInfo(App& app, const 
 
 void AppAutomationControlService::handleSetRenderPipeline(App& app, const AppAutomationControlServer::RequestPtr& call)
 {
-    auto* device = app.getRenderServices().getDeviceState();
+    auto* device = app.getRenderServices().getRenderRuntime();
     if (!device) {
         completeCall(call, makeError(*call, "render device is unavailable"));
         return;
@@ -783,7 +783,7 @@ void AppAutomationControlService::handleQuit(App& app, const AppAutomationContro
 
 void AppAutomationControlService::handleGetWorldViewState(App& app, const AppAutomationControlServer::RequestPtr& call)
 {
-    auto* device = app.getRenderServices().getDeviceState();
+    auto* device = app.getRenderServices().getRenderRuntime();
     if (!device) {
         completeCall(call, makeError(*call, "render device is unavailable"));
         return;

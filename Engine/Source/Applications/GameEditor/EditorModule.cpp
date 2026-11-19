@@ -532,7 +532,7 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
     void updateEditorCameraAndPrepareCompose(App& app, float dt)
     {
         auto& renderServices = app.getRenderServices();
-        if (!renderServices.hasRenderer()) {
+        if (!renderServices.hasRenderRuntime()) {
             return;
         }
 
@@ -600,7 +600,7 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
     {
         auto& renderServices = app.getRenderServices();
         auto* render         = renderServices.getRender();
-        if (!renderServices.hasRenderer() || !render) {
+        if (!renderServices.hasRenderRuntime() || !render) {
             _layer->setViewportDisplayImage(nullptr);
             return;
         }
@@ -656,7 +656,7 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
     std::shared_ptr<Texture> previewImageForChrome(App& app, ICommandBuffer& commandBuffer)
     {
         auto& renderServices = app.getRenderServices();
-        if (!renderServices.hasRenderer()) {
+        if (!renderServices.hasRenderRuntime()) {
             return nullptr;
         }
         // The preview's identity belongs to this producer, not to a global slot:
@@ -856,7 +856,7 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
     void onAttach(App& app) override
     {
         auto& renderServices = app.getRenderServices();
-        YA_CORE_ASSERT(renderServices.hasRenderer(),
+        YA_CORE_ASSERT(renderServices.hasRenderRuntime(),
                        "Editor extension requires an initialized renderer");
         // The game view inside the editor is a panel, not the window. Leave
         // the seeded resolution where init put it.

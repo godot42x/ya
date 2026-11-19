@@ -46,7 +46,7 @@ std::shared_ptr<ShaderStorage> AppRenderServices::getShaderStorage() const
     return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->getShaderStorage() : nullptr;
 }
 
-RenderRuntime* AppRenderServices::getDeviceState() const
+RenderRuntime* AppRenderServices::getRenderRuntime() const
 {
     return _subsystem ? _subsystem->runtime() : nullptr;
 }
@@ -181,7 +181,7 @@ const DisplayedView& AppRenderServices::getDisplayedView() const
     return state().displayedView;
 }
 
-bool AppRenderServices::hasRenderer() const
+bool AppRenderServices::hasRenderRuntime() const
 {
     return _subsystem != nullptr && _subsystem->runtime() != nullptr;
 }

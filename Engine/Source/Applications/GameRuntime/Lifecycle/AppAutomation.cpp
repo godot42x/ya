@@ -543,7 +543,7 @@ void applyScheduledSmokeActions(App& app, uint64_t hostTick)
 {
     auto&                       runtimeState = getAutomationRuntimeState();
     const AppAutomationOptions& automation   = app.getDesc().automation;
-    auto*                       device = app.getRenderServices().getDeviceState();
+    auto*                       device = app.getRenderServices().getRenderRuntime();
     if (!device) {
         return;
     }
@@ -750,7 +750,7 @@ void AppAutomation::applyRuntimeOverrides(App& app)
     const auto&        automation     = app.getDesc().automation;
     shadow_settings::applyAutomationOverrides(automation.shadow, renderServices.getShadowSettings());
 
-    if (!renderServices.hasRenderer()) {
+    if (!renderServices.hasRenderRuntime()) {
         return;
     }
 
