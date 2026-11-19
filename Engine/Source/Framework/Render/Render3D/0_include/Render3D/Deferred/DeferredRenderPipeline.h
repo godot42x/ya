@@ -2,7 +2,6 @@
 
 #include "Core/Math/Geometry.h"
 #include "Render3D/Deferred/DeferredFrameGraphResources.h"
-#include "Render3D/Deferred/DeferredFrameGraphOrchestrator.h"
 #include "Render3D/Deferred/DeferredFrameResourceSet.h"
 #include "Render3D/Deferred/GBufferStage.h"
 #include "Render3D/Deferred/LightStage.h"
@@ -41,6 +40,7 @@ struct AppAutomationShadowOverrides;
 struct Sampler;
 struct Mesh;
 struct RenderTargetCatalog;
+struct ViewTargetLease;
 class DeferredRenderPipelineTestAccess;
 
 enum class EDeferredPendingResourceRefresh : uint32_t
@@ -104,7 +104,6 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
 
     // ── Render stages ─────────────────────────────────────────────────
     stdptr<ShadowStage>          _shadowStage;
-    DeferredFrameGraphOrchestrator _frameGraphOrchestrator;
     stdptr<DeferredFrameResourceSet> _frameResources;
     stdptr<GBufferStage>         _gBufferStage;
     stdptr<SSAOStage>            _ssaoStage;
@@ -207,19 +206,101 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     /// stage. An invalid token means this View appends no shadow passes.
     [[nodiscard]] ShadowPreparedView prepareShadowPass(const RenderPipelineFrameContext& frame,
                                                        RenderStageContext&               stageCtx);
-    bool               appendDeferredViewToGraph(RenderGraph& graph,
-                                                 const RenderPipelineFrameContext& frame,
-                                                 RenderStageContext& stageCtx,
-                                                 const ShadowPreparedView& shadowPrepared,
-                                                 uint32_t vpW,
-                                                 uint32_t vpH,
-                                                 ViewOverlayStage::FrameInputs& overlayInputs,
-                                                 EnvironmentLightingSceneResources& environmentLighting,
-                                                 DescriptorSetHandle environmentLightingDS,
-                                                 FrameContext& postContext,
-                                                 DeferredFrameGraphResources& graphResources,
-                                                 const ViewTargetLease& targets,
-                                                 std::optional<RGPassHandle> familyPredecessor);
+
+    /// Build the complete render graph for one View. Replaces appendDeferredViewToGraph.
+    bool buildViewGraph(RenderGraph& graph,
+                        const RenderPipelineFrameContext& frame,
+                        RenderStageContext& stageCtx,
+                        const ShadowPreparedView& shadowPrepared,
+                        uint32_t vpW,
+                        uint32_t vpH,
+                        ViewOverlayStage::FrameInputs& overlayInputs,
+                        EnvironmentLightingSceneResources& environmentLighting,
+                        DescriptorSetHandle environmentLightingDS,
+                        FrameContext& postContext,
+                        DeferredFrameGraphResources& graphResources,
+                        const ViewTargetLease& targets,
+                        std::optional<RGPassHandle> familyPredecessor);
+
+    // ── Pass construction methods ─────────────────────────────────────
+    void buildImportFrameBuffersPass(RenderGraph& graph,
+                                     const DeferredFrameResourceSet::Binding& frameBinding,
+                                     bool bUseSSAO,
+                                     DeferredFrameGraphResources& out);
+    void buildCreateAttachmentTexturesPass(RenderGraph& graph,
+                                           const ViewTargetLease& targets,
+                                           uint64_t viewId,
+                                           DeferredFrameGraphResources& out);
+    void buildGBufferPass(RenderGraph& graph,
+                          const RenderStageContext& stageCtx,
+                          const DeferredFrameResourceSet::Binding& frameBinding,
+                          uint64_t viewId,
+                          std::optional<RGPassHandle> familyPredecessor,
+                          DeferredFrameGraphResources& graphResources);
+    void buildSSAOPass(RenderGraph& graph,
+                       const RenderStageContext& stageCtx,
+                       const DeferredFrameResourceSet::Binding& frameBinding,
+                       const ViewTargetLease& targets,
+                       const DeferredFrameResourceSet::ViewResources* viewResources,
+                       uint64_t viewId,
+                       bool bUseSSAO,
+                       DeferredFrameGraphResources& graphResources);
+    void buildLightPass(RenderGraph& graph,
+                        const RenderStageContext& stageCtx,
+                        const DeferredFrameResourceSet::Binding& frameBinding,
+                        const DeferredFrameResourceSet::ViewResources* viewResources,
+                        const EnvironmentLightingSceneResources* environmentLighting,
+                        DescriptorSetHandle environmentLightingDS,
+                        Extent2D viewExtent,
+                        uint64_t viewId,
+                        DeferredFrameGraphResources& graphResources);
+    void buildForwardOpaquePass(RenderGraph& graph,
+                                Extent2D viewExtent,
+                                uint64_t viewId,
+                                DeferredFrameGraphResources& graphResources);
+    void buildSkyboxPass(RenderGraph& graph,
+                         const RenderStageContext& stageCtx,
+                         const DeferredFrameResourceSet::Binding& frameBinding,
+                         const ViewOverlayStage::FrameInputs* overlayInputs,
+                         Extent2D viewExtent,
+                         uint64_t viewId,
+                         DeferredFrameGraphResources& graphResources);
+    void buildSprite2DPass(RenderGraph& graph,
+                           const RenderStageContext& stageCtx,
+                           const DeferredFrameResourceSet::ViewResources* viewResources,
+                           Extent2D viewExtent,
+                           uint64_t viewId,
+                           DeferredFrameGraphResources& graphResources);
+    void buildBloomPass(RenderGraph& graph,
+                        const ViewTargetLease& targets,
+                        const DeferredFrameResourceSet::ViewResources* viewResources,
+                        FrameContext* postContext,
+                        Extent2D viewExtent,
+                        uint64_t viewId,
+                        DeferredFrameGraphResources& graphResources);
+    void buildForwardTransparentPass(RenderGraph& graph,
+                                     const RenderStageContext& stageCtx,
+                                     const ViewOverlayStage::FrameInputs* overlayInputs,
+                                     const DeferredFrameResourceSet::ViewResources* viewResources,
+                                     Extent2D viewExtent,
+                                     uint64_t viewId,
+                                     DeferredFrameGraphResources& graphResources);
+    void buildEntityIdPass(RenderGraph& graph,
+                           const RenderStageContext& stageCtx,
+                           const DeferredFrameResourceSet::Binding& frameBinding,
+                           const DeferredFrameResourceSet::ViewResources* viewResources,
+                           const ViewOverlayStage::FrameInputs* overlayInputs,
+                           Extent2D viewExtent,
+                           uint64_t viewId,
+                           DeferredFrameGraphResources& graphResources);
+    void buildPostprocessPass(RenderGraph& graph,
+                              const DeferredFrameResourceSet::ViewResources* viewResources,
+                              FrameContext* postContext,
+                              Extent2D viewExtent,
+                              bool bPostprocessOutputIsSRGB,
+                              uint64_t viewId,
+                              DeferredFrameGraphResources& graphResources);
+
     [[nodiscard]] ShadowRuntimeState buildShadowState() const;
     void               markPendingResourceRefresh(EDeferredPendingResourceRefresh refresh);
     [[nodiscard]] bool hasPendingResourceRefresh(EDeferredPendingResourceRefresh refresh) const;

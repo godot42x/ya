@@ -4,6 +4,7 @@
 #include "Core/Profiling/PerfState.h"
 #include "Core/Profiling/Profiling.h"
 #include "Render3D/Deferred/DeferredAttachmentFormats.h"
+#include "Render3D/Deferred/DeferredFrameGraphPasses.h"
 #include "ECS/Component/2D/BillboardComponent.h"
 #include "ECS/Component/3D/SkyboxComponent.h"
 #include "ECS/Systems/Components/DirectionComponent.h"
@@ -974,7 +975,7 @@ ViewFamilyRenderResult DeferredRenderPipeline::recordFamily(const ViewFamilyReco
             branch.frame, branch.environmentLighting, branch.environmentLightingDS);
         liveBranches.push_back(std::move(branch));
         DeferredFamilyViewBranch& live = liveBranches.back();
-        if (!appendDeferredViewToGraph(
+        if (!buildViewGraph(
                 graph,
                 live.frame,
                 live.stageCtx,
@@ -1321,19 +1322,19 @@ ShadowPreparedView DeferredRenderPipeline::prepareShadowPass(const RenderPipelin
     return {};
 }
 
-bool DeferredRenderPipeline::appendDeferredViewToGraph(RenderGraph& graph,
-                                                       const RenderPipelineFrameContext& frame,
-                                                       RenderStageContext& stageCtx,
-                                                       const ShadowPreparedView& shadowPrepared,
-                                                       uint32_t vpW,
-                                                       uint32_t vpH,
-                                                       ViewOverlayStage::FrameInputs& overlayInputs,
-                                                       EnvironmentLightingSceneResources& environmentLighting,
-                                                       DescriptorSetHandle environmentLightingDS,
-                                                 FrameContext& postContext,
-                                                 DeferredFrameGraphResources& graphResources,
-                                                 const ViewTargetLease& targets,
-                                                 std::optional<RGPassHandle> familyPredecessor)
+bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
+                                            const RenderPipelineFrameContext& frame,
+                                            RenderStageContext& stageCtx,
+                                            const ShadowPreparedView& shadowPrepared,
+                                            uint32_t vpW,
+                                            uint32_t vpH,
+                                            ViewOverlayStage::FrameInputs& overlayInputs,
+                                            EnvironmentLightingSceneResources& environmentLighting,
+                                            DescriptorSetHandle environmentLightingDS,
+                                            FrameContext& postContext,
+                                            DeferredFrameGraphResources& graphResources,
+                                            const ViewTargetLease& targets,
+                                            std::optional<RGPassHandle> familyPredecessor)
 {
     YA_CORE_ASSERT(_frameResources != nullptr, "Deferred pipeline frame resources are not initialized");
     if (!frame.submission || !frame.submission->isRecording()) {
@@ -1348,7 +1349,7 @@ bool DeferredRenderPipeline::appendDeferredViewToGraph(RenderGraph& graph,
 
     const bool bUseSSAO = _bEnableSSAO && _ssaoStage;
     DeferredFrameResourceSet::SSAOFrameData   ssaoStorage{};
-    DeferredFrameResourceSet::SkyboxFrameData skyboxStorage{};
+    DeferredFrameResourceSet::SkyboxFrameData skyboxStorage;
     const DeferredFrameResourceSet::SSAOFrameData*   ssao   = nullptr;
     const DeferredFrameResourceSet::SkyboxFrameData* skybox = nullptr;
     if (bUseSSAO) {
@@ -1401,40 +1402,191 @@ bool DeferredRenderPipeline::appendDeferredViewToGraph(RenderGraph& graph,
         viewViewportSpec.extent = viewExtent;
         viewGBufferSpec.extent  = viewExtent;
     }
-    _frameGraphOrchestrator.build(
-        DeferredFrameGraphOrchestrator::BuildDependencies{
-            .shadowStage      = _shadowStage.get(),
-            .gBufferStage     = _gBufferStage.get(),
-            .lightStage       = _lightStage.get(),
-            .overlayStage     = _overlayStage.get(),
-            .postProcessStage = &_postProcessStage,
-            .ssaoStage        = _ssaoStage.get(),
-            .entityIdPass     = &_entityIdPass,
-            .spriteStage      = _spriteStage.get(),
-        },
-        DeferredFrameGraphOrchestrator::BuildInputs{
-            .graph                    = &graph,
-            .graphResources           = &graphResources,
-            .stageCtx                 = &stageCtx,
-            .frameBinding             = viewBinding,
-            .frame                    = &frame,
-            .gBufferRTSpec            = &viewGBufferSpec,
-            .viewRTSpec           = &viewViewportSpec,
-            .overlayInputs            = &overlayInputs,
-            .environmentLighting      = &environmentLighting,
-            .environmentLightingDS    = environmentLightingDS,
-            .postContext              = &postContext,
-            .viewExtent           = viewViewportSpec.extent,
-            .shadowPrepared           = shadowPrepared,
-            .bUseSSAO                 = bUseSSAO,
-            .bReverseViewportY        = _bReverseViewportY,
-            .bPostprocessOutputIsSRGB = EFormat::isSRGB(POSTPROCESS_COLOR_FORMAT),
-            .viewId                   = frame.view.task ? frame.view.task->desc.viewId : 0,
-        .viewResources            = viewResources,
-        .targets                  = &targets,
-            .familyPredecessor        = familyPredecessor,
-        });
+
+    // Build the complete render graph inline
+    const uint64_t viewId = frame.view.task ? frame.view.task->desc.viewId : 0;
+    const bool bPostprocessOutputIsSRGB = EFormat::isSRGB(POSTPROCESS_COLOR_FORMAT);
+
+    buildImportFrameBuffersPass(graph, *viewBinding, bUseSSAO, graphResources);
+    buildCreateAttachmentTexturesPass(graph, targets, viewId, graphResources);
+    buildGBufferPass(graph, stageCtx, *viewBinding, viewId, familyPredecessor, graphResources);
+    if (bUseSSAO) {
+        buildSSAOPass(graph, stageCtx, *viewBinding, targets, viewResources, viewId, bUseSSAO, graphResources);
+    }
+    buildLightPass(graph, stageCtx, *viewBinding, viewResources, &environmentLighting, environmentLightingDS, viewExtent, viewId, graphResources);
+    buildForwardOpaquePass(graph, viewExtent, viewId, graphResources);
+    buildSkyboxPass(graph, stageCtx, *viewBinding, &overlayInputs, viewExtent, viewId, graphResources);
+    buildSprite2DPass(graph, stageCtx, viewResources, viewExtent, viewId, graphResources);
+    buildBloomPass(graph, targets, viewResources, &postContext, viewExtent, viewId, graphResources);
+    buildForwardTransparentPass(graph, stageCtx, &overlayInputs, viewResources, viewExtent, viewId, graphResources);
+    buildEntityIdPass(graph, stageCtx, *viewBinding, viewResources, &overlayInputs, viewExtent, viewId, graphResources);
+    buildPostprocessPass(graph, viewResources, &postContext, viewExtent, bPostprocessOutputIsSRGB, viewId, graphResources);
+
     return true;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// Pass construction implementations
+// ═══════════════════════════════════════════════════════════════════════
+
+void DeferredRenderPipeline::buildImportFrameBuffersPass(RenderGraph& graph,
+                                                         const DeferredFrameResourceSet::Binding& frameBinding,
+                                                         bool bUseSSAO,
+                                                         DeferredFrameGraphResources& out)
+{
+    out.buffers.frame = graph.importBuffer(makeHostWrittenImportedBufferDesc(
+        frameBinding.frame.buffer,
+        "Deferred.FrameUBO",
+        EBufferUsage::UniformBuffer,
+        frameBinding.frame.offset,
+        frameBinding.frame.size));
+    out.buffers.light = graph.importBuffer(makeHostWrittenImportedBufferDesc(
+        frameBinding.light.buffer,
+        "Deferred.LightUBO",
+        EBufferUsage::UniformBuffer,
+        frameBinding.light.offset,
+        frameBinding.light.size));
+    out.buffers.skinning = graph.importBuffer(makeHostWrittenImportedBufferDesc(
+        frameBinding.skinningBuffer,
+        "Deferred.SkinningSSBO",
+        EBufferUsage::StorageBuffer));
+    if (bUseSSAO) {
+        out.buffers.ssaoFrame = graph.importBuffer(makeHostWrittenImportedBufferDesc(
+            frameBinding.ssaoFrame.buffer,
+            "Deferred.SSAOFrameUBO",
+            EBufferUsage::UniformBuffer,
+            frameBinding.ssaoFrame.offset,
+            frameBinding.ssaoFrame.size));
+    }
+    out.buffers.skyboxFrame = graph.importBuffer(makeHostWrittenImportedBufferDesc(
+        frameBinding.skyboxFrame.buffer,
+        "Deferred.SkyboxFrameUBO",
+        EBufferUsage::UniformBuffer,
+        frameBinding.skyboxFrame.offset,
+        frameBinding.skyboxFrame.size));
+}
+
+void DeferredRenderPipeline::buildCreateAttachmentTexturesPass(RenderGraph& graph,
+                                                               const ViewTargetLease& targets,
+                                                               uint64_t viewId,
+                                                               DeferredFrameGraphResources& out)
+{
+    (void)viewId;
+    const auto importTarget = [&](EViewAttachment role, std::string_view label, EImageLayout::T finalLayout, EImageUsage::T usage) {
+        auto target = targets.find(role);
+        YA_CORE_ASSERT(target != nullptr, "Deferred View target is missing role {}", static_cast<uint32_t>(role));
+        return graph.importTexture(makeImportedTextureDesc(*target, label, finalLayout, usage));
+    };
+
+    for (uint32_t attachmentIndex = 0; attachmentIndex < out.textures.gBufferColors.size(); ++attachmentIndex) {
+        const auto label = std::format("DeferredGBuffer.Color{}", attachmentIndex);
+        out.textures.gBufferColors[attachmentIndex] = importTarget(
+            static_cast<EViewAttachment>(static_cast<uint8_t>(EViewAttachment::GBuffer0) + attachmentIndex),
+            label, EImageLayout::ShaderReadOnlyOptimal, _gBufferRTSpec.attachments.colorAttach[attachmentIndex].usage);
+    }
+    YA_CORE_ASSERT(_gBufferRTSpec.attachments.depthAttach.has_value(),
+                   "Deferred GBuffer graph requires a depth attachment spec");
+    out.textures.gBufferDepth = importTarget(
+        EViewAttachment::SceneDepth, "DeferredGBuffer.Depth", EImageLayout::ShaderReadOnlyOptimal,
+        _gBufferRTSpec.attachments.depthAttach->usage);
+
+    YA_CORE_ASSERT(!_viewRTSpec.attachments.colorAttach.empty(),
+                   "Deferred viewport graph requires a color attachment spec");
+    out.textures.viewColor = importTarget(
+        EViewAttachment::SceneColor, "DeferredView.Color", EImageLayout::ShaderReadOnlyOptimal,
+        _viewRTSpec.attachments.colorAttach.front().usage);
+
+    AttachmentDescription entityIdDesc{};
+    entityIdDesc.format      = EFormat::R32_UINT;
+    entityIdDesc.samples     = ESampleCount::Sample_1;
+    entityIdDesc.loadOp      = EAttachmentLoadOp::Clear;
+    entityIdDesc.storeOp     = EAttachmentStoreOp::Store;
+    entityIdDesc.usage       = EImageUsage::ColorAttachment | EImageUsage::TransferSrc;
+    entityIdDesc.finalLayout = EImageLayout::ColorAttachmentOptimal;
+    out.textures.entityId = importTarget(
+        EViewAttachment::EntityId, "DeferredView.EntityId", EImageLayout::ColorAttachmentOptimal, entityIdDesc.usage);
+    out.textures.postprocessOutput = importTarget(
+        EViewAttachment::DisplayColor, "DeferredView.Display", EImageLayout::ShaderReadOnlyOptimal,
+        EImageUsage::ColorAttachment | EImageUsage::Sampled | EImageUsage::TransferSrc);
+}
+
+void DeferredRenderPipeline::buildGBufferPass(RenderGraph& graph,
+                                              const RenderStageContext& stageCtx,
+                                              const DeferredFrameResourceSet::Binding& frameBinding,
+                                              uint64_t viewId,
+                                              std::optional<RGPassHandle> familyPredecessor,
+                                              DeferredFrameGraphResources& graphResources)
+{
+    constexpr std::string_view kTopologyPassGBuffer = "Deferred GBuffer";
+    const auto& gbufferExtent = _gBufferRTSpec.extent;
+
+    DeferredGBufferPassParams params{
+        .frame = {
+            .handle = graphResources.buffers.frame,
+            .range  = RGBufferRange{.offset = frameBinding.frame.offset, .size = frameBinding.frame.size},
+        },
+        .light = {
+            .handle = graphResources.buffers.light,
+            .range  = RGBufferRange{.offset = frameBinding.light.offset, .size = frameBinding.light.size},
+        },
+        .skinning                    = graphResources.buffers.skinning,
+        .gBufferColors               = graphResources.textures.gBufferColors,
+        .gBufferDepth                = graphResources.textures.gBufferDepth,
+        .renderArea                  = Rect2D{.pos = {0, 0}, .extent = gbufferExtent.toVec2()},
+        .layerCount                  = 1,
+        .frameAndLightDescriptorSet  = frameBinding.frameAndLightDescriptorSet,
+        .skinningDescriptorSet       = frameBinding.skinningDescriptorSet,
+    };
+
+    graphResources.passes.gBuffer = graph.addPass(
+        makeViewGraphName(kTopologyPassGBuffer, viewId),
+        [&params, predecessor = familyPredecessor](RGPassBuilder& passBuilder) {
+            if (predecessor.has_value()) {
+                passBuilder.dependsOn(*predecessor);
+            }
+            passBuilder.uniformRead(params.frame.handle, params.frame.range);
+            passBuilder.uniformRead(params.light.handle, params.light.range);
+            passBuilder.storageRead(params.skinning);
+            passBuilder.declareRaster({
+                .renderArea = params.renderArea,
+                .layerCount = params.layerCount,
+                .colors = {
+                    {.color = params.gBufferColors[0], .clearValue = ClearValue(0.0f, 0.0f, 0.0f, 1.0f), .loadOp = EAttachmentLoadOp::Clear, .storeOp = EAttachmentStoreOp::Store, .finalLayout = EImageLayout::ShaderReadOnlyOptimal},
+                    {.color = params.gBufferColors[1], .clearValue = ClearValue(0.0f, 0.0f, 0.0f, 1.0f), .loadOp = EAttachmentLoadOp::Clear, .storeOp = EAttachmentStoreOp::Store, .finalLayout = EImageLayout::ShaderReadOnlyOptimal},
+                    {.color = params.gBufferColors[2], .clearValue = ClearValue(0.0f, 0.0f, 0.0f, 0.0f), .loadOp = EAttachmentLoadOp::Clear, .storeOp = EAttachmentStoreOp::Store, .finalLayout = EImageLayout::ShaderReadOnlyOptimal},
+                    {.color = params.gBufferColors[3], .clearValue = ClearValue(0.0f, 0.0f, 0.0f, 0.0f), .loadOp = EAttachmentLoadOp::Clear, .storeOp = EAttachmentStoreOp::Store, .finalLayout = EImageLayout::ShaderReadOnlyOptimal},
+                },
+                .depth = RGDepthAttachmentDesc{
+                    .depth       = params.gBufferDepth,
+                    .clearValue  = ClearValue(1.0f, 0),
+                    .loadOp      = EAttachmentLoadOp::Clear,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                },
+            });
+        },
+        [stageCtx, params, gBufferStage = _gBufferStage.get(), bReverseViewportY = _bReverseViewportY](RGRenderContext& rgCtx) {
+            const auto rasterParams = rgCtx.getRasterPassExecutionParams();
+            [[maybe_unused]] IBuffer* const frameBuffer    = rgCtx.resolveBuffer(params.frame.handle);
+            [[maybe_unused]] IBuffer* const lightBuffer    = rgCtx.resolveBuffer(params.light.handle);
+            [[maybe_unused]] IBuffer* const skinningBuffer = rgCtx.resolveBuffer(params.skinning);
+
+            rgCtx.beginDeclaredRasterRendering();
+
+            const auto gbufferExtent = rasterParams.getRenderExtent();
+            const auto vpW           = gbufferExtent.width;
+            const auto vpH           = gbufferExtent.height;
+            const float gbVpY         = bReverseViewportY ? static_cast<float>(vpH) : 0.0f;
+            const float gbVpH         = bReverseViewportY ? -static_cast<float>(vpH) : static_cast<float>(vpH);
+            rgCtx.getCommandBuffer().setViewport(0.0f, gbVpY, static_cast<float>(vpW), gbVpH);
+            rgCtx.getCommandBuffer().setScissor(0, 0, vpW, vpH);
+
+            gBufferStage->execute(stageCtx, GBufferStage::FrameInputs{
+                .frameAndLightDescriptorSet = params.frameAndLightDescriptorSet,
+                .skinningDescriptorSet      = params.skinningDescriptorSet,
+            });
+            rgCtx.endRendering();
+        });
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -1444,5 +1596,479 @@ bool DeferredRenderPipeline::appendDeferredViewToGraph(RenderGraph& graph,
 // ═══════════════════════════════════════════════════════════════════════
 // Viewport Pass
 // ═══════════════════════════════════════════════════════════════════════
+
+void DeferredRenderPipeline::buildSSAOPass(RenderGraph& graph,
+                                           const RenderStageContext& stageCtx,
+                                           const DeferredFrameResourceSet::Binding& frameBinding,
+                                           const ViewTargetLease& targets,
+                                           const DeferredFrameResourceSet::ViewResources* viewResources,
+                                           uint64_t viewId,
+                                           bool bUseSSAO,
+                                           DeferredFrameGraphResources& graphResources)
+{
+    if (!bUseSSAO) {
+        return;
+    }
+
+    auto ssaoTarget = targets.find(EViewAttachment::SSAO);
+    YA_CORE_ASSERT(ssaoTarget != nullptr, "Deferred SSAO requires a prepared target");
+    const auto ssaoOutput = graph.importTexture(makeImportedTextureDesc(
+        *ssaoTarget, "Deferred.SSAO", EImageLayout::ShaderReadOnlyOptimal,
+        EImageUsage::ColorAttachment | EImageUsage::Sampled));
+    graphResources.textures.ssao = _ssaoStage->appendGraphPass(
+        graph,
+        stageCtx,
+        DeferredSSAOPassParams{
+            .frame              = *graphResources.buffers.ssaoFrame,
+            .frameRange         = RGBufferRange{.offset = frameBinding.ssaoFrame.offset, .size = frameBinding.ssaoFrame.size},
+            .albedo             = graphResources.textures.gBufferColors[0],
+            .normal             = graphResources.textures.gBufferColors[1],
+            .depth              = graphResources.textures.gBufferDepth,
+            .frameDescriptorSet = frameBinding.ssaoFrameDescriptorSet,
+            .inputDescriptorSet = viewResources ? viewResources->ssao.inputs.set : DescriptorSetHandle{},
+            .viewId             = viewId,
+        },
+        ssaoOutput);
+}
+
+void DeferredRenderPipeline::buildLightPass(RenderGraph& graph,
+                                            const RenderStageContext& stageCtx,
+                                            const DeferredFrameResourceSet::Binding& frameBinding,
+                                            const DeferredFrameResourceSet::ViewResources* viewResources,
+                                            const EnvironmentLightingSceneResources* environmentLighting,
+                                            DescriptorSetHandle environmentLightingDS,
+                                            Extent2D viewExtent,
+                                            uint64_t viewId,
+                                            DeferredFrameGraphResources& graphResources)
+{
+    constexpr std::string_view kTopologyPassLight = "Deferred Light";
+
+    if (environmentLighting && environmentLighting->isComplete()) {
+        graphResources.textures.environmentCubemap = graph.importTexture(
+            makeImportedTextureDesc(environmentLighting->cubemap,
+                                    "DeferredLight.Environment.Cubemap",
+                                    EImageLayout::ShaderReadOnlyOptimal));
+        graphResources.textures.environmentIrradiance = graph.importTexture(
+            makeImportedTextureDesc(environmentLighting->irradiance,
+                                    "DeferredLight.Environment.Irradiance",
+                                    EImageLayout::ShaderReadOnlyOptimal));
+        graphResources.textures.environmentPrefilter = graph.importTexture(
+            makeImportedTextureDesc(environmentLighting->prefilter,
+                                    "DeferredLight.Environment.Prefilter",
+                                    EImageLayout::ShaderReadOnlyOptimal));
+        graphResources.textures.environmentBrdfLut = graph.importTexture(
+            makeImportedTextureDesc(*environmentLighting->brdfLut,
+                                    "DeferredLight.Environment.BrdfLut",
+                                    EImageLayout::ShaderReadOnlyOptimal));
+    }
+
+    graphResources.textures.shadowDepth = graphResources.passes.shadow.shadowDepth;
+
+    DeferredLightPassParams params{
+        .frame = {
+            .handle = graphResources.buffers.frame,
+            .range  = RGBufferRange{.offset = frameBinding.frame.offset, .size = frameBinding.frame.size},
+        },
+        .light = {
+            .handle = graphResources.buffers.light,
+            .range  = RGBufferRange{.offset = frameBinding.light.offset, .size = frameBinding.light.size},
+        },
+        .gBufferColors                    = graphResources.textures.gBufferColors,
+        .gBufferDepth                     = graphResources.textures.gBufferDepth,
+        .ssao                             = graphResources.textures.ssao,
+        .environmentCubemap               = graphResources.textures.environmentCubemap,
+        .environmentIrradiance            = graphResources.textures.environmentIrradiance,
+        .environmentPrefilter             = graphResources.textures.environmentPrefilter,
+        .environmentBrdfLut               = graphResources.textures.environmentBrdfLut,
+        .shadowDepth                      = graphResources.textures.shadowDepth,
+        .viewColor                    = graphResources.textures.viewColor,
+        .renderArea                      = Rect2D{.pos = {0, 0}, .extent = viewExtent.toVec2()},
+        .layerCount                      = 1,
+        .frameAndLightDescriptorSet      = frameBinding.frameAndLightDescriptorSet,
+        .environmentLightingDescriptorSet = environmentLightingDS,
+        .gBufferTextureDescriptorSet     = viewResources ? viewResources->lighting.gBufferTextures.set : DescriptorSetHandle{},
+        .shadowDescriptorSet             = viewResources ? viewResources->lighting.shadows.set : DescriptorSetHandle{},
+    };
+
+    graphResources.passes.light = graph.addPass(
+        makeViewGraphName(kTopologyPassLight, viewId),
+        [&params](RGPassBuilder& passBuilder) {
+            passBuilder.uniformRead(params.frame.handle, params.frame.range);
+            passBuilder.uniformRead(params.light.handle, params.light.range);
+            for (const auto handle : params.gBufferColors) {
+                passBuilder.read(handle);
+            }
+            passBuilder.read(params.gBufferDepth);
+            if (params.ssao.has_value()) {
+                passBuilder.read(*params.ssao);
+            }
+            if (params.shadowDepth.has_value()) {
+                passBuilder.read(*params.shadowDepth);
+            }
+            if (params.environmentCubemap.has_value()) {
+                passBuilder.read(*params.environmentCubemap);
+            }
+            if (params.environmentIrradiance.has_value()) {
+                passBuilder.read(*params.environmentIrradiance);
+            }
+            if (params.environmentPrefilter.has_value()) {
+                passBuilder.read(*params.environmentPrefilter);
+            }
+            if (params.environmentBrdfLut.has_value()) {
+                passBuilder.read(*params.environmentBrdfLut);
+            }
+            passBuilder.declareRaster({
+                .renderArea = params.renderArea,
+                .layerCount = params.layerCount,
+                .colors = {{
+                    .color       = params.viewColor,
+                    .clearValue  = ClearValue(0.0f, 0.0f, 0.0f, 0.0f),
+                    .loadOp      = EAttachmentLoadOp::Clear,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                }},
+            });
+        },
+        [stageCtx, params, lightStage = _lightStage.get()](RGRenderContext& rgCtx) {
+            [[maybe_unused]] const auto rasterParams = rgCtx.getRasterPassExecutionParams();
+            lightStage->writeGBufferTextureDescriptors(
+                params.gBufferTextureDescriptorSet,
+                rgCtx.getBindingContext(),
+                params.gBufferColors[0],
+                params.gBufferColors[1],
+                params.gBufferColors[2],
+                params.gBufferColors[3],
+                params.gBufferDepth,
+                params.ssao);
+
+            rgCtx.beginDeclaredRasterRendering();
+            YA_PERF_SCOPE(perf::sample::deferredLight(), perf::metric::cpuTimeMs(), perf::domain::render());
+            lightStage->execute(
+                stageCtx,
+                params.frameAndLightDescriptorSet,
+                params.environmentLightingDescriptorSet,
+                params.gBufferTextureDescriptorSet,
+                params.shadowDescriptorSet);
+            rgCtx.endRendering();
+        });
+}
+
+void DeferredRenderPipeline::buildForwardOpaquePass(RenderGraph& graph,
+                                                    Extent2D viewExtent,
+                                                    uint64_t viewId,
+                                                    DeferredFrameGraphResources& graphResources)
+{
+    constexpr std::string_view kTopologyPassForwardOpaque = "Deferred Forward Opaque";
+    DeferredForwardOpaquePassParams params{
+        .color      = graphResources.textures.viewColor,
+        .depth      = graphResources.textures.gBufferDepth,
+        .renderArea = {.pos = {0, 0}, .extent = viewExtent.toVec2()},
+        .layerCount = 1,
+    };
+
+    (void)graph.addPass(
+        makeViewGraphName(kTopologyPassForwardOpaque, viewId),
+        [&params](RGPassBuilder& passBuilder) {
+            passBuilder.declareRaster({
+                .renderArea = params.renderArea,
+                .layerCount = params.layerCount,
+                .colors = {{
+                    .color       = params.color,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                }},
+                .depth = RGDepthAttachmentDesc{
+                    .depth       = params.depth,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                },
+            });
+        },
+        [](RGRenderContext& rgCtx) {
+            rgCtx.beginDeclaredRasterRendering();
+            rgCtx.endRendering();
+        });
+}
+
+void DeferredRenderPipeline::buildSkyboxPass(RenderGraph& graph,
+                                             const RenderStageContext& stageCtx,
+                                             const DeferredFrameResourceSet::Binding& frameBinding,
+                                             const ViewOverlayStage::FrameInputs* overlayInputs,
+                                             Extent2D viewExtent,
+                                             uint64_t viewId,
+                                             DeferredFrameGraphResources& graphResources)
+{
+    constexpr std::string_view kTopologyPassSkybox = "Deferred Skybox";
+    DeferredSkyboxPassParams params{
+        .frame = {
+            .handle = graphResources.buffers.skyboxFrame,
+            .range  = RGBufferRange{
+                .offset = frameBinding.skyboxFrame.offset,
+                .size   = frameBinding.skyboxFrame.size,
+            },
+        },
+        .viewColor = graphResources.textures.viewColor,
+        .depth         = graphResources.textures.gBufferDepth,
+        .renderArea    = {.pos = {0, 0}, .extent = viewExtent.toVec2()},
+        .layerCount    = 1,
+        .skybox        = overlayInputs
+            ? overlayInputs->skybox
+            : ViewOverlayStage::FrameInputs::SkyboxInput{},
+    };
+
+    graphResources.passes.skybox = graph.addPass(
+        makeViewGraphName(kTopologyPassSkybox, viewId),
+        [&params](RGPassBuilder& passBuilder) {
+            passBuilder.uniformRead(params.frame.handle, params.frame.range);
+            passBuilder.declareRaster({
+                .renderArea = params.renderArea,
+                .layerCount = params.layerCount,
+                .colors = {{
+                    .color       = params.viewColor,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                }},
+                .depth = RGDepthAttachmentDesc{
+                    .depth       = params.depth,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                },
+            });
+        },
+        [stageCtx, params, overlayStage = _overlayStage.get()](RGRenderContext& rgCtx) {
+            [[maybe_unused]] const auto rasterParams = rgCtx.getRasterPassExecutionParams();
+            rgCtx.beginDeclaredRasterRendering();
+            overlayStage->executeSkybox(stageCtx, params.skybox);
+            rgCtx.endRendering();
+        });
+}
+
+void DeferredRenderPipeline::buildSprite2DPass(RenderGraph& graph,
+                                               const RenderStageContext& stageCtx,
+                                               const DeferredFrameResourceSet::ViewResources* viewResources,
+                                               Extent2D viewExtent,
+                                               uint64_t viewId,
+                                               DeferredFrameGraphResources& graphResources)
+{
+    constexpr std::string_view kTopologyPassSprites = "Deferred Sprites";
+    if (!_spriteStage) {
+        return;
+    }
+
+    const RenderFrameData* frameData = stageCtx.frameData;
+    if (!frameData || frameData->worldSprites.empty()) {
+        return;
+    }
+
+    DeferredSprite2DPassParams params{
+        .color      = graphResources.textures.viewColor,
+        .depth      = graphResources.textures.gBufferDepth,
+        .renderArea = {.pos = {0, 0}, .extent = viewExtent.toVec2()},
+        .layerCount = 1,
+        .bindings   = viewResources ? viewResources->sprite : Sprite2DPassBindings{},
+    };
+
+    (void)graph.addPass(
+        makeViewGraphName(kTopologyPassSprites, viewId),
+        [&params](RGPassBuilder& passBuilder) {
+            passBuilder.declareRaster({
+                .renderArea = params.renderArea,
+                .layerCount = params.layerCount,
+                .colors = {{
+                    .color       = params.color,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                }},
+                .depth = RGDepthAttachmentDesc{
+                    .depth       = params.depth,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                    .bReadOnly   = true,
+                },
+            });
+        },
+        [stageCtx, params, spriteStage = _spriteStage.get()](RGRenderContext& rgCtx) {
+            [[maybe_unused]] const auto rasterParams = rgCtx.getRasterPassExecutionParams();
+            rgCtx.beginDeclaredRasterRendering();
+            spriteStage->executeSprites(stageCtx, params.bindings);
+            rgCtx.endRendering();
+        });
+}
+
+void DeferredRenderPipeline::buildBloomPass(RenderGraph& graph,
+                                            const ViewTargetLease& targets,
+                                            const DeferredFrameResourceSet::ViewResources* viewResources,
+                                            FrameContext* postContext,
+                                            Extent2D viewExtent,
+                                            uint64_t viewId,
+                                            DeferredFrameGraphResources& graphResources)
+{
+    const auto importBloom = [&](EViewAttachment role, std::string_view label) {
+        auto target = targets.find(role);
+        return target
+            ? graph.importTexture(makeImportedTextureDesc(
+                  *target, label, EImageLayout::ShaderReadOnlyOptimal,
+                  EImageUsage::ColorAttachment | EImageUsage::Sampled))
+            : RGTextureHandle{};
+    };
+    const auto bloomComposite = _postProcessStage.appendBloomGraphPasses(
+        graph,
+        graphResources.textures.viewColor,
+        viewExtent,
+        postContext,
+        viewId,
+        viewResources ? viewResources->post.bloom : BloomPassBindings{},
+        importBloom(EViewAttachment::BloomExtract, "Deferred.BloomExtract"),
+        importBloom(EViewAttachment::BloomBlur, "Deferred.BloomBlur"),
+        importBloom(EViewAttachment::BloomComposite, "Deferred.BloomComposite"));
+    if (bloomComposite.isValid()) {
+        graphResources.textures.bloomComposite = bloomComposite;
+    }
+    graphResources.textures.overlayInput = bloomComposite.isValid()
+        ? bloomComposite
+        : graphResources.textures.viewColor;
+}
+
+void DeferredRenderPipeline::buildForwardTransparentPass(RenderGraph& graph,
+                                                         const RenderStageContext& stageCtx,
+                                                         const ViewOverlayStage::FrameInputs* overlayInputs,
+                                                         const DeferredFrameResourceSet::ViewResources* viewResources,
+                                                         Extent2D viewExtent,
+                                                         uint64_t viewId,
+                                                         DeferredFrameGraphResources& graphResources)
+{
+    constexpr std::string_view kTopologyPassForwardTransparent = "Deferred Forward Transparent";
+    DeferredForwardTransparentPassParams params{
+        .color      = graphResources.textures.overlayInput,
+        .depth      = graphResources.textures.gBufferDepth,
+        .renderArea = {.pos = {0, 0}, .extent = viewExtent.toVec2()},
+        .layerCount = 1,
+        .overlay    = overlayInputs
+            ? *overlayInputs
+            : ViewOverlayStage::FrameInputs{},
+        .overlayBindings = viewResources ? viewResources->overlay : OverlayPassBindings{},
+    };
+
+    graphResources.passes.sceneOverlay = graph.addPass(
+        makeViewGraphName(kTopologyPassForwardTransparent, viewId),
+        [&params](RGPassBuilder& passBuilder) {
+            passBuilder.declareRaster({
+                .renderArea = params.renderArea,
+                .layerCount = params.layerCount,
+                .colors = {{
+                    .color       = params.color,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                }},
+                .depth = RGDepthAttachmentDesc{
+                    .depth       = params.depth,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                },
+            });
+        },
+        [stageCtx, params, overlayStage = _overlayStage.get()](RGRenderContext& rgCtx) {
+            [[maybe_unused]] const auto rasterParams = rgCtx.getRasterPassExecutionParams();
+            rgCtx.beginDeclaredRasterRendering();
+            YA_PERF_SCOPE(perf::sample::deferredOverlay(), perf::metric::cpuTimeMs(), perf::domain::render());
+            overlayStage->executeOverlay(stageCtx, params.overlay, params.overlayBindings);
+            rgCtx.endRendering();
+        });
+}
+
+void DeferredRenderPipeline::buildEntityIdPass(RenderGraph& graph,
+                                               const RenderStageContext& stageCtx,
+                                               const DeferredFrameResourceSet::Binding& frameBinding,
+                                               const DeferredFrameResourceSet::ViewResources* viewResources,
+                                               const ViewOverlayStage::FrameInputs* overlayInputs,
+                                               Extent2D viewExtent,
+                                               uint64_t viewId,
+                                               DeferredFrameGraphResources& graphResources)
+{
+    const auto entityId = graphResources.textures.entityId;
+    const auto depth    = graphResources.textures.gBufferDepth;
+
+    std::vector<EntityIdBillboard> billboards;
+    if (overlayInputs) {
+        billboards.reserve(overlayInputs->billboards.size());
+        for (const auto& billboard : overlayInputs->billboards) {
+            billboards.push_back(EntityIdBillboard{
+                .worldCenter = billboard.worldCenter,
+                .worldSize   = billboard.worldSize,
+                .entityId    = billboard.entityId,
+            });
+        }
+    }
+
+    (void)graph.addPass(
+        makeViewGraphName("Deferred EntityId", viewId),
+        [entityId, depth, viewExtent](RGPassBuilder& passBuilder) {
+            passBuilder.declareRaster({
+                .renderArea = {.pos = {0, 0}, .extent = viewExtent.toVec2()},
+                .layerCount = 1,
+                .colors = {{
+                    .color       = entityId,
+                    .clearValue  = ClearValue(0.0f, 0.0f, 0.0f, 0.0f),
+                    .loadOp      = EAttachmentLoadOp::Clear,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ColorAttachmentOptimal,
+                }},
+                .depth = RGDepthAttachmentDesc{
+                    .depth       = depth,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                },
+            });
+        },
+        [stageCtx, entityIdPass = &_entityIdPass, frameBinding, entityIdBindings = viewResources ? viewResources->entityId : EntityIdPassBindings{}, billboards = std::move(billboards)](RGRenderContext& rgCtx) {
+            const auto viewExtent = rgCtx.getRasterPassExecutionParams().getRenderExtent();
+            rgCtx.beginDeclaredRasterRendering();
+            if (entityIdPass && stageCtx.frameData) {
+                entityIdPass->execute(&rgCtx.getCommandBuffer(),
+                                      viewExtent.width,
+                                      viewExtent.height,
+                                      stageCtx.frameData->projection * stageCtx.frameData->view,
+                                      stageCtx.frameData->view,
+                                      *stageCtx.frameData,
+                                      frameBinding.skinningDescriptorSet,
+                                      entityIdBindings,
+                                      billboards);
+            }
+            rgCtx.endRendering();
+        });
+}
+
+void DeferredRenderPipeline::buildPostprocessPass(RenderGraph& graph,
+                                                  const DeferredFrameResourceSet::ViewResources* viewResources,
+                                                  FrameContext* postContext,
+                                                  Extent2D viewExtent,
+                                                  bool bPostprocessOutputIsSRGB,
+                                                  uint64_t viewId,
+                                                  DeferredFrameGraphResources& graphResources)
+{
+    const auto postprocessOutput = _postProcessStage.appendFinalizeGraphPasses(
+        graph,
+        PostProcessingStage::FinalizePassParams{
+            .input         = graphResources.textures.overlayInput,
+            .output        = graphResources.textures.postprocessOutput.value_or(RGTextureHandle{}),
+            .inputExtent   = viewExtent,
+            .bOutputIsSRGB = bPostprocessOutputIsSRGB,
+            .postContext   = postContext,
+            .viewId        = viewId,
+            .toneMap       = viewResources ? viewResources->post.toneMap : ToneMapPassBindings{},
+        });
+    if (postprocessOutput.isValid()) {
+        graphResources.textures.postprocessOutput = postprocessOutput;
+    }
+}
 
 } // namespace ya
