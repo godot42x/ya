@@ -1416,7 +1416,21 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
 
     buildImportFrameBuffersPass(graph, *viewBinding, bUseSSAO, graphResources);
     buildCreateAttachmentTexturesPass(graph, targets, viewId, graphResources);
-    buildGBufferPass(graph, stageCtx, *viewBinding, viewId, familyPredecessor, graphResources);
+    
+    // Use new pass interface
+    DeferredPassCommonInputs commonInputs{
+        .graph = graph,
+        .stageCtx = stageCtx,
+        .viewExtent = viewExtent,
+        .viewId = viewId,
+        .graphResources = graphResources,
+    };
+    DeferredPassResourceInputs resourceInputs{
+        .frameBinding = viewBinding,
+        .familyPredecessor = familyPredecessor,
+    };
+    buildGBufferPass(commonInputs, resourceInputs);
+    
     if (bUseSSAO) {
         buildSSAOPass(graph, stageCtx, *viewBinding, targets, viewResources, viewId, bUseSSAO, graphResources);
     }
@@ -1517,7 +1531,7 @@ void DeferredRenderPipeline::buildCreateAttachmentTexturesPass(RenderGraph& grap
         EImageUsage::ColorAttachment | EImageUsage::Sampled | EImageUsage::TransferSrc);
 }
 
-void DeferredRenderPipeline::buildGBufferPass(RenderGraph& graph,
+void DeferredRenderPipeline::buildGBufferPass_legacy(RenderGraph& graph,
                                               const RenderStageContext& stageCtx,
                                               const DeferredFrameResourceSet::Binding& frameBinding,
                                               uint64_t viewId,
@@ -1594,6 +1608,93 @@ void DeferredRenderPipeline::buildGBufferPass(RenderGraph& graph,
             });
             rgCtx.endRendering();
         });
+}
+
+DeferredPassOutputs DeferredRenderPipeline::buildGBufferPass(
+    const DeferredPassCommonInputs& common,
+    const DeferredPassResourceInputs& resources)
+{
+    YA_CORE_ASSERT(resources.frameBinding, "GBuffer pass requires frameBinding");
+    
+    constexpr std::string_view kTopologyPassGBuffer = "Deferred GBuffer";
+    const auto& gbufferExtent = _gBufferRTSpec.extent;
+
+    DeferredGBufferPassParams params{
+        .frame = {
+            .handle = common.graphResources.buffers.frame,
+            .range  = RGBufferRange{
+                .offset = resources.frameBinding->frame.offset,
+                .size   = resources.frameBinding->frame.size
+            },
+        },
+        .light = {
+            .handle = common.graphResources.buffers.light,
+            .range  = RGBufferRange{
+                .offset = resources.frameBinding->light.offset,
+                .size   = resources.frameBinding->light.size
+            },
+        },
+        .skinning                    = common.graphResources.buffers.skinning,
+        .gBufferColors               = common.graphResources.textures.gBufferColors,
+        .gBufferDepth                = common.graphResources.textures.gBufferDepth,
+        .renderArea                  = Rect2D{.pos = {0, 0}, .extent = gbufferExtent.toVec2()},
+        .layerCount                  = 1,
+        .frameAndLightDescriptorSet  = resources.frameBinding->frameAndLightDescriptorSet,
+        .skinningDescriptorSet       = resources.frameBinding->skinningDescriptorSet,
+    };
+
+    RGPassHandle passHandle = common.graph.addPass(
+        makeViewGraphName(kTopologyPassGBuffer, common.viewId),
+        [&params, predecessor = resources.familyPredecessor](RGPassBuilder& passBuilder) {
+            if (predecessor.has_value()) {
+                passBuilder.dependsOn(*predecessor);
+            }
+            passBuilder.uniformRead(params.frame.handle, params.frame.range);
+            passBuilder.uniformRead(params.light.handle, params.light.range);
+            passBuilder.storageRead(params.skinning);
+            passBuilder.declareRaster({
+                .renderArea = params.renderArea,
+                .layerCount = params.layerCount,
+                .colors = {
+                    {.color = params.gBufferColors[0], .clearValue = ClearValue(0.0f, 0.0f, 0.0f, 1.0f), .loadOp = EAttachmentLoadOp::Clear, .storeOp = EAttachmentStoreOp::Store, .finalLayout = EImageLayout::ShaderReadOnlyOptimal},
+                    {.color = params.gBufferColors[1], .clearValue = ClearValue(0.0f, 0.0f, 0.0f, 1.0f), .loadOp = EAttachmentLoadOp::Clear, .storeOp = EAttachmentStoreOp::Store, .finalLayout = EImageLayout::ShaderReadOnlyOptimal},
+                    {.color = params.gBufferColors[2], .clearValue = ClearValue(0.0f, 0.0f, 0.0f, 0.0f), .loadOp = EAttachmentLoadOp::Clear, .storeOp = EAttachmentStoreOp::Store, .finalLayout = EImageLayout::ShaderReadOnlyOptimal},
+                    {.color = params.gBufferColors[3], .clearValue = ClearValue(0.0f, 0.0f, 0.0f, 0.0f), .loadOp = EAttachmentLoadOp::Clear, .storeOp = EAttachmentStoreOp::Store, .finalLayout = EImageLayout::ShaderReadOnlyOptimal},
+                },
+                .depth = RGDepthAttachmentDesc{
+                    .depth       = params.gBufferDepth,
+                    .clearValue  = ClearValue(1.0f, 0),
+                    .loadOp      = EAttachmentLoadOp::Clear,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                },
+            });
+        },
+        [stageCtx = common.stageCtx, params, gBufferStage = _gBufferStage.get(), bReverseViewportY = _bReverseViewportY](RGRenderContext& rgCtx) {
+            const auto rasterParams = rgCtx.getRasterPassExecutionParams();
+            [[maybe_unused]] IBuffer* const frameBuffer    = rgCtx.resolveBuffer(params.frame.handle);
+            [[maybe_unused]] IBuffer* const lightBuffer    = rgCtx.resolveBuffer(params.light.handle);
+            [[maybe_unused]] IBuffer* const skinningBuffer = rgCtx.resolveBuffer(params.skinning);
+
+            rgCtx.beginDeclaredRasterRendering();
+
+            const auto gbufferExtent = rasterParams.getRenderExtent();
+            const auto vpW           = gbufferExtent.width;
+            const auto vpH           = gbufferExtent.height;
+            const float gbVpY         = bReverseViewportY ? static_cast<float>(vpH) : 0.0f;
+            const float gbVpH         = bReverseViewportY ? -static_cast<float>(vpH) : static_cast<float>(vpH);
+            rgCtx.getCommandBuffer().setViewport(0.0f, gbVpY, static_cast<float>(vpW), gbVpH);
+            rgCtx.getCommandBuffer().setScissor(0, 0, vpW, vpH);
+
+            gBufferStage->execute(stageCtx, GBufferStage::FrameInputs{
+                .frameAndLightDescriptorSet = params.frameAndLightDescriptorSet,
+                .skinningDescriptorSet      = params.skinningDescriptorSet,
+            });
+            rgCtx.endRendering();
+        });
+    
+    common.graphResources.passes.gBuffer = passHandle;
+    return DeferredPassOutputs{.passHandle = passHandle};
 }
 
 // ═══════════════════════════════════════════════════════════════════════

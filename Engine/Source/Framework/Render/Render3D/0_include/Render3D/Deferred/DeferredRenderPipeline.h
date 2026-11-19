@@ -2,6 +2,7 @@
 
 #include "Core/Math/Geometry.h"
 #include "Render3D/Deferred/DeferredFrameGraphResources.h"
+#include "Render3D/Deferred/DeferredPassInterface.h"
 #include "Render3D/Deferred/DeferredResourceContext.h"
 #include "Render3D/Deferred/GBufferStage.h"
 #include "Render3D/Deferred/LightStage.h"
@@ -22,7 +23,6 @@
 #include "Render3D/Deferred/SSAOStage.h"
 #include "Render3D/Common/Sprite2DStage.h"
 #include "Render3D/Deferred/ViewOverlayStage.h"
-
 
 #include <array>
 #include <cstdint>
@@ -232,12 +232,18 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
                                            const ViewTargetLease& targets,
                                            uint64_t viewId,
                                            DeferredFrameGraphResources& out);
-    void buildGBufferPass(RenderGraph& graph,
-                          const RenderStageContext& stageCtx,
-                          const DeferredFrameResourceSet::Binding& frameBinding,
-                          uint64_t viewId,
-                          std::optional<RGPassHandle> familyPredecessor,
-                          DeferredFrameGraphResources& graphResources);
+    // Legacy signature, will be removed after all callers are migrated
+    void buildGBufferPass_legacy(RenderGraph& graph,
+                                 const RenderStageContext& stageCtx,
+                                 const DeferredFrameResourceSet::Binding& frameBinding,
+                                 uint64_t viewId,
+                                 std::optional<RGPassHandle> familyPredecessor,
+                                 DeferredFrameGraphResources& graphResources);
+    
+    // New standard signature using DeferredPassInterface
+    DeferredPassOutputs buildGBufferPass(
+        const DeferredPassCommonInputs& common,
+        const DeferredPassResourceInputs& resources);
     void buildSSAOPass(RenderGraph& graph,
                        const RenderStageContext& stageCtx,
                        const DeferredFrameResourceSet::Binding& frameBinding,
