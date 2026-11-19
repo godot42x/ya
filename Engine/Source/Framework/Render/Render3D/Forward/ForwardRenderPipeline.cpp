@@ -406,13 +406,15 @@ void ForwardRenderPipeline::initStageResources()
         .renderPass                         = nullptr,
         .pipelineRenderingInfo              = viewportPRI,
         .skinningDSL                        = _frameResources ? _frameResources->getSkinningDSL() : nullptr,
-        .pbrFrameDSL                        = _frameResources ? _frameResources->getPBRFrameDSL() : nullptr,
-        .phongFrameDSL                      = _frameResources ? _frameResources->getPhongFrameDSL() : nullptr,
-        .unlitFrameDSL                      = _frameResources ? _frameResources->getUnlitFrameDSL() : nullptr,
         .skyboxFrameDSL                     = _frameResources ? _frameResources->getSkyboxFrameDSL() : nullptr,
         .depthBufferShadowDS                = depthBufferShadowDS,
         .shadowState                        = buildShadowState(),
     });
+    // The passes own the lit set-0 layouts; the frame resource set only allocates
+    // descriptor sets from them, so it needs them after the passes were created.
+    if (_frameResources && _viewStage) {
+        _frameResources->setFrameLayouts(_viewStage->getFrameLayouts());
+    }
 
     _deleter.push("Stages", [this](void*)
                   {

@@ -6,6 +6,7 @@
 #include "Render3D/Material/MaterialDescPool.h"
 #include "Render3D/Material/PBRMaterial.h"
 #include "Render3D/Material/PhongMaterial.h"
+#include "Render3D/Common/ForwardFrameLayouts.h"
 #include "Render3D/Common/ForwardFramePayloads.h"
 #include "Render3D/Common/ForwardShadingVariant.h"
 #include "Render3D/Shadow/Common/ShadowRuntimeState.h"
@@ -51,8 +52,6 @@ class ForwardLitPasses
         PipelineRenderingInfo      pipelineRenderingInfo = {};
         ShadowRuntimeState         shadowState = {};
         stdptr<IDescriptorSetLayout> skinningDSL;
-        stdptr<IDescriptorSetLayout> pbrFrameDSL;
-        stdptr<IDescriptorSetLayout> phongFrameDSL;
     };
 
     struct DrawContext
@@ -75,6 +74,14 @@ class ForwardLitPasses
     void prepare(const RenderStageContext& ctx, ForwardFramePayloads& outPayloads);
     void refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat);
     void applyShadowState(const ShadowRuntimeState& shadowState);
+
+    /// The set-0 layout each shading model declares; the frame resource set
+    /// allocates its per-view descriptor sets from these (the unlit slot stays
+    /// empty here and comes from ForwardUnlitPass).
+    [[nodiscard]] ForwardFrameLayouts getFrameLayouts() const
+    {
+        return ForwardFrameLayouts{.pbrFrame = _pbrFrameDSL, .phongFrame = _phongFrameDSL};
+    }
 
     void drawPBR(const DrawContext& ctx);
     void drawPhong(const DrawContext& ctx);

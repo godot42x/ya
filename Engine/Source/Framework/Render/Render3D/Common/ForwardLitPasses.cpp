@@ -93,8 +93,29 @@ void ForwardLitPasses::init(const InitDesc& desc)
     _render                = desc.render;
     _shadowState           = desc.shadowState;
     _skinningDSL           = desc.skinningDSL;
-    _pbrFrameDSL           = desc.pbrFrameDSL;
-    _phongFrameDSL         = desc.phongFrameDSL;
+
+    _pbrFrameDSL = IDescriptorSetLayout::create(
+        _render,
+        DescriptorSetLayoutDesc{
+            .label    = "FwdPBR_Frame_DSL",
+            .set      = 0,
+            .bindings = {
+                {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
+                {.binding = 1, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
+            },
+        });
+
+    _phongFrameDSL = IDescriptorSetLayout::create(
+        _render,
+        DescriptorSetLayoutDesc{
+            .label    = "FwdPhong_Frame_DSL",
+            .set      = 0,
+            .bindings = {
+                {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
+                {.binding = 1, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
+                {.binding = 2, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
+            },
+        });
 
     initPBR(desc);
     initPhong(desc);

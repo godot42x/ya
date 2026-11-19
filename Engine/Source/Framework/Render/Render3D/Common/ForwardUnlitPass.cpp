@@ -70,7 +70,15 @@ void ForwardUnlitPass::init(const InitDesc& desc)
 {
     _render                = desc.render;
     _skinningDSL           = desc.skinningDSL;
-    _unlitFrameDSL         = desc.unlitFrameDSL;
+
+    _unlitFrameDSL = IDescriptorSetLayout::create(
+        _render,
+        DescriptorSetLayoutDesc{
+            .label    = "FwdUnlit_Frame_DSL",
+            .set      = 0,
+            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment}},
+        });
+
     initUnlit(desc);
 }
 

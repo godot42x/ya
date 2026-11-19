@@ -3,6 +3,7 @@
 #include "Core/Common/Types.h"
 #include "RHI/Core/DescriptorSet.h"
 #include "RHI/Core/FrameUploadArena.h"
+#include "Render3D/Common/ForwardFrameLayouts.h"
 #include "Render3D/Common/ForwardFramePayloads.h"
 #include "Render3D/Common/PerFlightFrameResourceSetBase.h"
 #include "Render3D/Common/RenderRecordingContext.h"
@@ -99,9 +100,14 @@ class ForwardFrameResourceSet : public PerFlightFrameResourceSetBase
                                   const FramePayloads& payloads,
                                   Binding&             binding);
 
-    [[nodiscard]] stdptr<IDescriptorSetLayout> getPBRFrameDSL() const { return _pbrFrameDSL; }
-    [[nodiscard]] stdptr<IDescriptorSetLayout> getPhongFrameDSL() const { return _phongFrameDSL; }
-    [[nodiscard]] stdptr<IDescriptorSetLayout> getUnlitFrameDSL() const { return _unlitFrameDSL; }
+    /// The lit set-0 layouts are owned by the shading passes; the pipeline hands
+    /// them in once the passes exist (the passes take this set's skinning layout at
+    /// init, so the two are wired in that order).
+    void setFrameLayouts(const ForwardFrameLayouts& layouts) { _litFrameLayouts = layouts; }
+
+    [[nodiscard]] stdptr<IDescriptorSetLayout> getPBRFrameDSL() const { return _litFrameLayouts.pbrFrame; }
+    [[nodiscard]] stdptr<IDescriptorSetLayout> getPhongFrameDSL() const { return _litFrameLayouts.phongFrame; }
+    [[nodiscard]] stdptr<IDescriptorSetLayout> getUnlitFrameDSL() const { return _litFrameLayouts.unlitFrame; }
     [[nodiscard]] stdptr<IDescriptorSetLayout> getSkyboxFrameDSL() const { return _skyboxFrameDSL; }
     [[nodiscard]] const Binding*               getViewBinding(uint32_t flightSlot, uint32_t viewSlot) const;
     [[nodiscard]] const ViewResources*         getViewResources(uint32_t flightSlot, uint32_t viewSlot) const;
@@ -109,9 +115,7 @@ class ForwardFrameResourceSet : public PerFlightFrameResourceSetBase
     [[nodiscard]] uint32_t                     liveViewCount(uint32_t flightSlot) const;
 
   private:
-    stdptr<IDescriptorSetLayout> _pbrFrameDSL;
-    stdptr<IDescriptorSetLayout> _phongFrameDSL;
-    stdptr<IDescriptorSetLayout> _unlitFrameDSL;
+    ForwardFrameLayouts         _litFrameLayouts{};
     stdptr<IDescriptorSetLayout> _skyboxFrameDSL;
     RenderViewBindingTable<ViewResources> _viewBindings;
 

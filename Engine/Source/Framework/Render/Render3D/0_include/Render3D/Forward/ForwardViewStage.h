@@ -35,9 +35,6 @@ struct ForwardViewStage : public IRenderStage
         IRenderPass*                          renderPass                           = nullptr;
         PipelineRenderingInfo                pipelineRenderingInfo                = {};
         stdptr<IDescriptorSetLayout>          skinningDSL;
-        stdptr<IDescriptorSetLayout>          pbrFrameDSL;
-        stdptr<IDescriptorSetLayout>          phongFrameDSL;
-        stdptr<IDescriptorSetLayout>          unlitFrameDSL;
         stdptr<IDescriptorSetLayout>          skyboxFrameDSL;
         DescriptorSetHandle                  depthBufferShadowDS                  = nullptr;
         ShadowRuntimeState                   shadowState                          = {};
@@ -126,6 +123,9 @@ struct ForwardViewStage : public IRenderStage
     /// normalFormat is the opaque pass's second color target. Stages that only
     /// ever draw into the colour pass (skybox) keep a single format.
     void refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat);
+    /// The set-0 layouts the shading passes own; the frame resource set allocates
+    /// its per-view descriptor sets from these.
+    [[nodiscard]] ForwardFrameLayouts getFrameLayouts() const;
     [[nodiscard]] ForwardViewAuxPasses&       getAuxPasses() { return _auxPasses; }
     [[nodiscard]] const ForwardViewAuxPasses& getAuxPasses() const { return _auxPasses; }
     [[nodiscard]] ForwardLitPasses&       getLitPasses() { return _litPasses; }

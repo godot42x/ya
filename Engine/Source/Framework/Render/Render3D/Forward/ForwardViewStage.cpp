@@ -46,15 +46,12 @@ void ForwardViewStage::initWithDesc(const InitDesc& desc)
         .pipelineRenderingInfo = desc.pipelineRenderingInfo,
         .shadowState = desc.shadowState,
         .skinningDSL = _skinningDSL,
-        .pbrFrameDSL = desc.pbrFrameDSL,
-        .phongFrameDSL = desc.phongFrameDSL,
     });
     _unlitPass.init(ForwardUnlitPass::InitDesc{
         .render = desc.render,
         .renderPass = desc.renderPass,
         .pipelineRenderingInfo = desc.pipelineRenderingInfo,
         .skinningDSL = _skinningDSL,
-        .unlitFrameDSL = desc.unlitFrameDSL,
     });
     _auxPasses.init(ForwardViewAuxPasses::InitDesc{
         .render = desc.render,
@@ -73,6 +70,13 @@ void ForwardViewStage::refreshPipelineFormats(const RenderAttachmentFormats& for
     _litPasses.refreshPipelineFormats(formats, normalFormat);
     _unlitPass.refreshPipelineFormats(formats, normalFormat);
     _auxPasses.refreshPipelineFormats(formats, normalFormat);
+}
+
+ForwardFrameLayouts ForwardViewStage::getFrameLayouts() const
+{
+    ForwardFrameLayouts layouts = _litPasses.getFrameLayouts();
+    layouts.unlitFrame           = _unlitPass.getFrameLayout();
+    return layouts;
 }
 
 void ForwardViewStage::setDepthBufferShadowDescriptorSet(DescriptorSetHandle depthBufferShadowDS)

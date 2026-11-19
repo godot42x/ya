@@ -18,37 +18,6 @@ void ForwardFrameResourceSet::init(IRender* render)
 
     initSkinningLayout(render, "Forward", "Forward_Skinning_DSL", 5);
 
-    _pbrFrameDSL = IDescriptorSetLayout::create(
-        _render,
-        DescriptorSetLayoutDesc{
-            .label    = "FwdPBR_Frame_DSL",
-            .set      = 0,
-            .bindings = {
-                {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
-                {.binding = 1, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
-            },
-        });
-
-    _phongFrameDSL = IDescriptorSetLayout::create(
-        _render,
-        DescriptorSetLayoutDesc{
-            .label    = "FwdPhong_Frame_DSL",
-            .set      = 0,
-            .bindings = {
-                {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
-                {.binding = 1, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
-                {.binding = 2, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
-            },
-        });
-
-    _unlitFrameDSL = IDescriptorSetLayout::create(
-        _render,
-        DescriptorSetLayoutDesc{
-            .label    = "FwdUnlit_Frame_DSL",
-            .set      = 0,
-            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment}},
-        });
-
     _skyboxFrameDSL = IDescriptorSetLayout::create(
         _render,
         DescriptorSetLayoutDesc{
@@ -64,9 +33,7 @@ void ForwardFrameResourceSet::destroy()
 {
     _viewBindings.clear();
     destroySkinningLayout();
-    _pbrFrameDSL.reset();
-    _phongFrameDSL.reset();
-    _unlitFrameDSL.reset();
+    _litFrameLayouts = {};
     _skyboxFrameDSL.reset();
 }
 
@@ -78,13 +45,13 @@ bool ForwardFrameResourceSet::ensureViewDescriptors(FrameRecording& submission, 
     }
 
     if (!binding.pbrFrameDescriptorSet) {
-        binding.pbrFrameDescriptorSet = submission.allocateDescriptorSet(_pbrFrameDSL, 2);
+        binding.pbrFrameDescriptorSet = submission.allocateDescriptorSet(_litFrameLayouts.pbrFrame, 2);
     }
     if (!binding.phongFrameDescriptorSet) {
-        binding.phongFrameDescriptorSet = submission.allocateDescriptorSet(_phongFrameDSL, 3);
+        binding.phongFrameDescriptorSet = submission.allocateDescriptorSet(_litFrameLayouts.phongFrame, 3);
     }
     if (!binding.unlitFrameDescriptorSet) {
-        binding.unlitFrameDescriptorSet = submission.allocateDescriptorSet(_unlitFrameDSL, 1);
+        binding.unlitFrameDescriptorSet = submission.allocateDescriptorSet(_litFrameLayouts.unlitFrame, 1);
     }
     if (!binding.skyboxFrameDescriptorSet) {
         binding.skyboxFrameDescriptorSet = submission.allocateDescriptorSet(_skyboxFrameDSL, 1);

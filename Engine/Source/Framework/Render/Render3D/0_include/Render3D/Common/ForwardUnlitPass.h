@@ -40,7 +40,6 @@ class ForwardUnlitPass
         IRenderPass*                 renderPass = nullptr;
         PipelineRenderingInfo        pipelineRenderingInfo = {};
         stdptr<IDescriptorSetLayout> skinningDSL;
-        stdptr<IDescriptorSetLayout> unlitFrameDSL;
     };
 
     struct DrawContext
@@ -61,6 +60,9 @@ class ForwardUnlitPass
     void draw(const DrawContext& ctx);
     /// Blend surfaces: depth test on, depth write off, same shader.
     void drawTransparent(const DrawContext& ctx);
+    /// The set-0 layout the unlit shader declares; the pipeline's frame resource
+    /// set allocates its per-view descriptor set from it.
+    [[nodiscard]] stdptr<IDescriptorSetLayout> getFrameLayout() const { return _unlitFrameDSL; }
     [[nodiscard]] const ShadingPipelineVariant& getStaticVariant() const { return _unlitStatic; }
     [[nodiscard]] const ShadingPipelineVariant& getSkinnedVariant() const { return _unlitSkinned; }
   private:
