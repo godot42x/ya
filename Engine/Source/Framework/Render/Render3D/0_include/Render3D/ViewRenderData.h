@@ -220,7 +220,33 @@ struct ViewCandidateBucket
 };
 
 /// Mesh draw candidates ordered by the View.
-using ViewDrawBucket = ViewCandidateBucket<RenderDrawItem>;
+///
+/// One order array, two ranges: [0, opaqueCount) is drawn by the opaque
+/// consumers in batch order, [opaqueCount, end) holds blend surfaces in
+/// transparent-pass order. The extractor sets the split; consumers read only
+/// the range they own, so batching and back-to-front sorting never fight over
+/// one list.
+struct ViewDrawBucket : ViewCandidateBucket<RenderDrawItem>
+{
+    size_t opaqueCount = 0;
+
+    void clear()
+    {
+        ViewCandidateBucket<RenderDrawItem>::clear();
+        opaqueCount = 0;
+    }
+
+    [[nodiscard]] CandidateOrderView<RenderDrawItem> opaqueView() const
+    {
+        return view().subview(0, opaqueCount);
+    }
+
+    [[nodiscard]] CandidateOrderView<RenderDrawItem> transparentView() const
+    {
+        const auto all = view();
+        return all.subview(opaqueCount, all.size() - opaqueCount);
+    }
+};
 
 /// World sprite candidates ordered by the View.
 using ViewSpriteBucket = ViewCandidateBucket<WorldSpriteCandidate>;

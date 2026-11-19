@@ -114,6 +114,8 @@ struct ForwardViewStage : public IRenderStage
     void executePBR(const RenderStageContext& ctx, const ForwardFrameResourceSet::Binding& binding, const PassContext* snapshot = nullptr);
     void executePhong(const RenderStageContext& ctx, const ForwardFrameResourceSet::Binding& binding, const PassContext* snapshot = nullptr);
     void executeUnlit(const RenderStageContext& ctx, const ForwardFrameResourceSet::Binding& binding, const PassContext* snapshot = nullptr);
+    /// Blend surfaces for the Forward Transparent pass: depth test on, no writes.
+    void executeTransparent(const RenderStageContext& ctx, const ForwardFrameResourceSet::Binding& binding, const PassContext* snapshot = nullptr);
     void executeSimple(const RenderStageContext& ctx, const PassContext* snapshot = nullptr);
     /// Direction overlay draws only the prebuilt gizmo snapshot (FG-704).
     void executeDirection(const RenderStageContext& ctx, std::vector<ForwardDirectionGizmoInput> directionGizmos, const PassContext* snapshot = nullptr);

@@ -61,13 +61,19 @@ class ForwardViewUnlitPass
     void prepare(const RenderStageContext& ctx, UnlitFrameUBO& outFrame);
     void refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat);
     void draw(const DrawContext& ctx);
+    /// Blend surfaces: depth test on, depth write off, same shader.
+    void drawTransparent(const DrawContext& ctx);
     [[nodiscard]] const ShadingPipelineVariant& getStaticVariant() const { return _unlitStatic; }
     [[nodiscard]] const ShadingPipelineVariant& getSkinnedVariant() const { return _unlitSkinned; }
   private:
     void initUnlit(const InitDesc& desc);
+    void drawImpl(const DrawContext& ctx, bool bTransparent);
     void prepareUnlit(const RenderStageContext& ctx, UnlitFrameUBO& outFrame);
     void prepareUnlitMaterials(const ViewRenderData& fd);
     stdptr<IGraphicsPipeline> createDoubleSidedVariant(const ShadingPipelineVariant& base);
+    stdptr<IGraphicsPipeline> createTransparentVariant(const ShadingPipelineVariant& base,
+                                                      bool                         bDoubleSided,
+                                                      const char*                  label);
 
     IRender* _render = nullptr;
     stdptr<IDescriptorSetLayout> _skinningDSL;
@@ -79,6 +85,10 @@ class ForwardViewUnlitPass
     ShadingPipelineVariant       _unlitSkinned;
     stdptr<IGraphicsPipeline>    _unlitStaticDoubleSided;
     stdptr<IGraphicsPipeline>    _unlitSkinnedDoubleSided;
+    stdptr<IGraphicsPipeline>    _unlitStaticTransparent;
+    stdptr<IGraphicsPipeline>    _unlitSkinnedTransparent;
+    stdptr<IGraphicsPipeline>    _unlitStaticTransparentDoubleSided;
+    stdptr<IGraphicsPipeline>    _unlitSkinnedTransparentDoubleSided;
 
     MaterialDescPool<UnlitMaterial, UnlitMaterial::ParamUBO> _unlitMatPool;
     bool _unlitPoolRecreated = false;

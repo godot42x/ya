@@ -85,6 +85,10 @@ class ForwardViewLitPasses
     void drawPBR(const DrawContext& ctx);
     void drawPhong(const DrawContext& ctx);
 
+    /// Blend surfaces: depth test on, depth write off, same shaders.
+    void drawTransparentPBR(const DrawContext& ctx);
+    void drawTransparentPhong(const DrawContext& ctx);
+
     [[nodiscard]] PhongDebugUBO& phongDebug() { return _phongDebug; }
     [[nodiscard]] const PhongDebugUBO& phongDebug() const { return _phongDebug; }
     [[nodiscard]] const ShadingPipelineVariant& getPhongStaticVariant() const { return _phongStatic; }
@@ -95,6 +99,11 @@ class ForwardViewLitPasses
   private:
     void initPBR(const InitDesc& desc);
     void initPhong(const InitDesc& desc);
+    void drawPBRImpl(const DrawContext& ctx, bool bTransparent);
+    void drawPhongImpl(const DrawContext& ctx, bool bTransparent);
+    stdptr<IGraphicsPipeline> createTransparentVariant(const ShadingPipelineVariant& base,
+                                                     bool                         bDoubleSided,
+                                                     const char*                  label);
     void preparePBR(const RenderStageContext& ctx, PBRFrameUBO& outFrame, PBRLightUBO& outLight);
     void preparePhong(const RenderStageContext& ctx, PhongFrameUBO& outFrame, PhongLightUBO& outLight, PhongDebugUBO& outDebug);
     void preparePBRMaterials(const ViewRenderData& fd);
@@ -131,6 +140,16 @@ class ForwardViewLitPasses
     stdptr<IGraphicsPipeline> _pbrSkinnedDoubleSided;
     stdptr<IGraphicsPipeline> _phongStaticDoubleSided;
     stdptr<IGraphicsPipeline> _phongSkinnedDoubleSided;
+
+    // Transparent twins: identical shader and layout, depth writes disabled.
+    stdptr<IGraphicsPipeline> _pbrStaticTransparent;
+    stdptr<IGraphicsPipeline> _pbrSkinnedTransparent;
+    stdptr<IGraphicsPipeline> _pbrStaticTransparentDoubleSided;
+    stdptr<IGraphicsPipeline> _pbrSkinnedTransparentDoubleSided;
+    stdptr<IGraphicsPipeline> _phongStaticTransparent;
+    stdptr<IGraphicsPipeline> _phongSkinnedTransparent;
+    stdptr<IGraphicsPipeline> _phongStaticTransparentDoubleSided;
+    stdptr<IGraphicsPipeline> _phongSkinnedTransparentDoubleSided;
     MaterialDescPool<PhongMaterial, PhongMaterial::ParamUBO> _phongMatPool;
     bool                                                     _phongPoolRecreated = false;
     PhongDebugUBO                                            _phongDebug{};

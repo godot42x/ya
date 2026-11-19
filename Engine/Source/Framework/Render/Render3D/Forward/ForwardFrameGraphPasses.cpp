@@ -259,10 +259,14 @@ void appendTransparentPass(RenderGraph& graph,
                 },
             });
         },
-        [stageCtx = inputs.stageCtx](RGRenderContext& rgCtx) {
+        [stage = deps.viewStage,
+         stageCtx = inputs.stageCtx,
+         frameBinding = inputs.frameBinding,
+         passContext = inputs.viewPassContext](RGRenderContext& rgCtx) {
             const auto viewExtent = rgCtx.getRasterPassExecutionParams().getRenderExtent();
             rgCtx.beginDeclaredRasterRendering();
             stageCtx->viewExtent = viewExtent;
+            stage->executeTransparent(*stageCtx, frameBinding, passContext);
             rgCtx.endRendering();
         });
 }

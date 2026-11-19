@@ -74,6 +74,21 @@ stdptr<IGraphicsPipeline> ForwardViewLitPasses::createDoubleSidedVariant(const S
     return pipeline;
 }
 
+stdptr<IGraphicsPipeline> ForwardViewLitPasses::createTransparentVariant(const ShadingPipelineVariant& base,
+                                                                         bool                         bDoubleSided,
+                                                                         const char*                  label)
+{
+    auto ci = base.pipelineCI;
+    ci.pipelineRenderingInfo.label         = label;
+    ci.depthStencilState.bDepthWriteEnable = false;
+    if (bDoubleSided) {
+        ci.rasterizationState.cullMode = ECullMode::None;
+    }
+    auto pipeline = IGraphicsPipeline::create(_render);
+    YA_CORE_ASSERT(pipeline && pipeline->recreate(ci), "Failed to create transparent forward pipeline");
+    return pipeline;
+}
+
 void ForwardViewLitPasses::init(const InitDesc& desc)
 {
     _render                = desc.render;
@@ -248,6 +263,8 @@ void ForwardViewLitPasses::initPBR(const InitDesc& desc)
     _pbrStatic.pipeline = IGraphicsPipeline::create(_render);
     _pbrStatic.pipeline->recreate(_pbrStatic.pipelineCI);
     _pbrStaticDoubleSided = createDoubleSidedVariant(_pbrStatic);
+    _pbrStaticTransparent = createTransparentVariant(_pbrStatic, false, "Fwd PBR Static Transparent");
+    _pbrStaticTransparentDoubleSided = createTransparentVariant(_pbrStatic, true, "Fwd PBR Static Transparent Double-Sided");
 
     auto skinnedDsls = pipelineDsls;
     skinnedDsls.push_back(_skinningDSL);
@@ -270,6 +287,8 @@ void ForwardViewLitPasses::initPBR(const InitDesc& desc)
     _pbrSkinned.pipeline = IGraphicsPipeline::create(_render);
     _pbrSkinned.pipeline->recreate(_pbrSkinned.pipelineCI);
     _pbrSkinnedDoubleSided = createDoubleSidedVariant(_pbrSkinned);
+    _pbrSkinnedTransparent = createTransparentVariant(_pbrSkinned, false, "Fwd PBR Skinned Transparent");
+    _pbrSkinnedTransparentDoubleSided = createTransparentVariant(_pbrSkinned, true, "Fwd PBR Skinned Transparent Double-Sided");
 
     constexpr uint32_t pbrTextureCount = PBRMaterial::EResource::Count;
     _pbrMatPool.init(
@@ -360,6 +379,8 @@ void ForwardViewLitPasses::initPhong(const InitDesc& desc)
     _phongStatic.pipeline = IGraphicsPipeline::create(_render);
     _phongStatic.pipeline->recreate(_phongStatic.pipelineCI);
     _phongStaticDoubleSided = createDoubleSidedVariant(_phongStatic);
+    _phongStaticTransparent = createTransparentVariant(_phongStatic, false, "Fwd Phong Static Transparent");
+    _phongStaticTransparentDoubleSided = createTransparentVariant(_phongStatic, true, "Fwd Phong Static Transparent Double-Sided");
 
     auto skinnedDsls = pipelineDsls;
     skinnedDsls.push_back(_skinningDSL);
@@ -379,6 +400,8 @@ void ForwardViewLitPasses::initPhong(const InitDesc& desc)
     _phongSkinned.pipeline = IGraphicsPipeline::create(_render);
     _phongSkinned.pipeline->recreate(_phongSkinned.pipelineCI);
     _phongSkinnedDoubleSided = createDoubleSidedVariant(_phongSkinned);
+    _phongSkinnedTransparent = createTransparentVariant(_phongSkinned, false, "Fwd Phong Skinned Transparent");
+    _phongSkinnedTransparentDoubleSided = createTransparentVariant(_phongSkinned, true, "Fwd Phong Skinned Transparent Double-Sided");
 
     constexpr uint32_t phongTextureCount = 4;
     _phongMatPool.init(
@@ -531,17 +554,29 @@ void ForwardViewLitPasses::preparePhongMaterials(const ViewRenderData& fd)
 
 void ForwardViewLitPasses::drawPBR(const DrawContext& drawCtx)
 {
-    const auto& ctx          = drawCtx.stageCtx;
-    const auto& fd           = *ctx.frameData;
-    const auto& staticItems  = fd.drawBuckets.staticMeshes.pbrDrawItems;
-    const auto& skinnedItems = fd.drawBuckets.skinnedMeshes.pbrDrawItems;
-    auto*       cmdBuf       = ctx.cmdBuf;
+    drawPBRImpl(drawCtx, false);
+}
+
+void ForwardViewLitPasses::drawTransparentPBR(const DrawContext& drawCtx)
+{
+    drawPBRImpl(drawCtx, true);
+}
+
+void ForwardViewLitPasses::drawPBRImpl(const DrawContext& drawCtx, bool bTransparent)
+{
+    const auto& ctx           = drawCtx.stageCtx;
+    const auto& fd            = *ctx.frameData;
+    const auto& staticBucket  = fd.drawBuckets.staticMeshes.pbrDrawItems;
+    const auto& skinnedBucket = fd.drawBuckets.skinnedMeshes.pbrDrawItems;
+    const auto  staticItems   = bTransparent ? staticBucket.transparentView() : staticBucket.opaqueView();
+    const auto  skinnedItems  = bTransparent ? skinnedBucket.transparentView() : skinnedBucket.opaqueView();
+    auto*       cmdBuf        = ctx.cmdBuf;
 
     if (staticItems.empty() && skinnedItems.empty()) {
         return;
     }
 
-    cmdBuf->debugBeginLabel("ForwardPBR");
+    cmdBuf->debugBeginLabel(bTransparent ? "ForwardPBRTransparent" : "ForwardPBR");
     setViewportAndScissor(*cmdBuf, ctx.viewExtent.width, ctx.viewExtent.height, drawCtx.bReverseViewportY);
 
     auto drawBucket = [&](DrawCandidateView items, bool bSkinned)
@@ -557,9 +592,17 @@ void ForwardViewLitPasses::drawPBR(const DrawContext& drawCtx)
 
             auto& pipelineVariant = bSkinned ? _pbrSkinned : _pbrStatic;
             auto* layout = pipelineVariant.pipelineLayout.get();
-            auto* pipeline = material->isDoubleSided()
-                ? (bSkinned ? _pbrSkinnedDoubleSided.get() : _pbrStaticDoubleSided.get())
-                : pipelineVariant.pipeline.get();
+            IGraphicsPipeline* pipeline = nullptr;
+            if (bTransparent) {
+                pipeline = material->isDoubleSided()
+                    ? (bSkinned ? _pbrSkinnedTransparentDoubleSided.get() : _pbrStaticTransparentDoubleSided.get())
+                    : (bSkinned ? _pbrSkinnedTransparent.get() : _pbrStaticTransparent.get());
+            }
+            else {
+                pipeline = material->isDoubleSided()
+                    ? (bSkinned ? _pbrSkinnedDoubleSided.get() : _pbrStaticDoubleSided.get())
+                    : pipelineVariant.pipeline.get();
+            }
             cmdBuf->bindPipeline(pipeline);
             if (bSkinned) {
                 cmdBuf->bindDescriptorSets(layout, 0, {
@@ -599,17 +642,29 @@ void ForwardViewLitPasses::drawPBR(const DrawContext& drawCtx)
 
 void ForwardViewLitPasses::drawPhong(const DrawContext& drawCtx)
 {
-    const auto& ctx          = drawCtx.stageCtx;
-    const auto& fd           = *ctx.frameData;
-    const auto& staticItems  = fd.drawBuckets.staticMeshes.phongDrawItems;
-    const auto& skinnedItems = fd.drawBuckets.skinnedMeshes.phongDrawItems;
-    auto*       cmdBuf       = ctx.cmdBuf;
+    drawPhongImpl(drawCtx, false);
+}
+
+void ForwardViewLitPasses::drawTransparentPhong(const DrawContext& drawCtx)
+{
+    drawPhongImpl(drawCtx, true);
+}
+
+void ForwardViewLitPasses::drawPhongImpl(const DrawContext& drawCtx, bool bTransparent)
+{
+    const auto& ctx           = drawCtx.stageCtx;
+    const auto& fd            = *ctx.frameData;
+    const auto& staticBucket  = fd.drawBuckets.staticMeshes.phongDrawItems;
+    const auto& skinnedBucket = fd.drawBuckets.skinnedMeshes.phongDrawItems;
+    const auto  staticItems   = bTransparent ? staticBucket.transparentView() : staticBucket.opaqueView();
+    const auto  skinnedItems  = bTransparent ? skinnedBucket.transparentView() : skinnedBucket.opaqueView();
+    auto*       cmdBuf        = ctx.cmdBuf;
 
     if (staticItems.empty() && skinnedItems.empty()) {
         return;
     }
 
-    cmdBuf->debugBeginLabel("ForwardPhong");
+    cmdBuf->debugBeginLabel(bTransparent ? "ForwardPhongTransparent" : "ForwardPhong");
     setViewportAndScissor(*cmdBuf, ctx.viewExtent.width, ctx.viewExtent.height, drawCtx.bReverseViewportY);
 
     auto drawBucket = [&](DrawCandidateView items, bool bSkinned)
@@ -625,9 +680,17 @@ void ForwardViewLitPasses::drawPhong(const DrawContext& drawCtx)
 
             auto& pipelineVariant = bSkinned ? _phongSkinned : _phongStatic;
             auto* layout = pipelineVariant.pipelineLayout.get();
-            auto* pipeline = material->isDoubleSided()
-                ? (bSkinned ? _phongSkinnedDoubleSided.get() : _phongStaticDoubleSided.get())
-                : pipelineVariant.pipeline.get();
+            IGraphicsPipeline* pipeline = nullptr;
+            if (bTransparent) {
+                pipeline = material->isDoubleSided()
+                    ? (bSkinned ? _phongSkinnedTransparentDoubleSided.get() : _phongStaticTransparentDoubleSided.get())
+                    : (bSkinned ? _phongSkinnedTransparent.get() : _phongStaticTransparent.get());
+            }
+            else {
+                pipeline = material->isDoubleSided()
+                    ? (bSkinned ? _phongSkinnedDoubleSided.get() : _phongStaticDoubleSided.get())
+                    : pipelineVariant.pipeline.get();
+            }
             cmdBuf->bindPipeline(pipeline);
             if (bSkinned) {
                 cmdBuf->bindDescriptorSets(layout, 0, {

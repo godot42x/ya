@@ -793,9 +793,30 @@ void RenderFrameExtractor::sortViewBuckets(const glm::vec3& cameraPos, ViewRende
         return glm::distance2(cameraPos, glm::vec3(item.worldMatrix[3]));
     };
 
+    const auto isBlendItem = [](const RenderDrawItem& item)
+    {
+        return item.material && item.material->getSurfaceAlphaMode() == ESurfaceAlphaMode::Blend;
+    };
+
+    // Stable partition keeps extraction order until the two sorts own each
+    // range: opaque by batching, blend by render state -> material -> depth.
+    const auto splitBucket = [&](ViewDrawBucket& bucket)
+    {
+        if (!bucket.source) {
+            bucket.opaqueCount = 0;
+            return;
+        }
+        const auto mid = std::stable_partition(
+            bucket.order.begin(), bucket.order.end(),
+            [&](uint32_t index) { return !isBlendItem((*bucket.source)[index]); });
+        bucket.opaqueCount = static_cast<size_t>(mid - bucket.order.begin());
+    };
+
     const auto sortOpaqueBucket = [&](ViewDrawBucket& bucket)
     {
-        std::sort(bucket.order.begin(), bucket.order.end(), [&](uint32_t lhs, uint32_t rhs)
+        splitBucket(bucket);
+        const auto opaqueEnd = bucket.order.begin() + static_cast<std::ptrdiff_t>(bucket.opaqueCount);
+        std::sort(bucket.order.begin(), opaqueEnd, [&](uint32_t lhs, uint32_t rhs)
                   {
                       const auto& a = (*bucket.source)[lhs];
                       const auto& b = (*bucket.source)[rhs];
@@ -807,11 +828,29 @@ void RenderFrameExtractor::sortViewBuckets(const glm::vec3& cameraPos, ViewRende
                       }
                       return distanceToCamera(a) < distanceToCamera(b);
                   });
+        // Blend surfaces draw far to near so each composites over what is
+        // already behind it; sidedness leads so the pass rarely flips cull mode.
+        std::sort(opaqueEnd, bucket.order.end(), [&](uint32_t lhs, uint32_t rhs)
+                  {
+                      const auto& a = (*bucket.source)[lhs];
+                      const auto& b = (*bucket.source)[rhs];
+                      const bool aSided = a.material && a.material->isDoubleSided();
+                      const bool bSided = b.material && b.material->isDoubleSided();
+                      if (aSided != bSided) {
+                          return !aSided;
+                      }
+                      if (a.materialIndex != b.materialIndex) {
+                          return a.materialIndex < b.materialIndex;
+                      }
+                      return distanceToCamera(a) > distanceToCamera(b);
+                  });
     };
 
     const auto sortFallbackBucket = [&](ViewDrawBucket& bucket)
     {
-        std::sort(bucket.order.begin(), bucket.order.end(), [&](uint32_t lhs, uint32_t rhs)
+        splitBucket(bucket);
+        const auto opaqueEnd = bucket.order.begin() + static_cast<std::ptrdiff_t>(bucket.opaqueCount);
+        std::sort(bucket.order.begin(), opaqueEnd, [&](uint32_t lhs, uint32_t rhs)
                   {
                       const auto& a = (*bucket.source)[lhs];
                       const auto& b = (*bucket.source)[rhs];
@@ -819,6 +858,12 @@ void RenderFrameExtractor::sortViewBuckets(const glm::vec3& cameraPos, ViewRende
                           return a.mesh < b.mesh;
                       }
                       return distanceToCamera(a) < distanceToCamera(b);
+                  });
+        std::sort(opaqueEnd, bucket.order.end(), [&](uint32_t lhs, uint32_t rhs)
+                  {
+                      const auto& a = (*bucket.source)[lhs];
+                      const auto& b = (*bucket.source)[rhs];
+                      return distanceToCamera(a) > distanceToCamera(b);
                   });
     };
 
@@ -833,6 +878,7 @@ void RenderFrameExtractor::sortViewBuckets(const glm::vec3& cameraPos, ViewRende
 
     sortBuckets(out.drawBuckets.staticMeshes);
     sortBuckets(out.drawBuckets.skinnedMeshes);
+
 
     // Sprites paint in painter order. The key does not use the camera, so two
     // views of one snapshot agree. stable_sort keeps a fully tied pair in the

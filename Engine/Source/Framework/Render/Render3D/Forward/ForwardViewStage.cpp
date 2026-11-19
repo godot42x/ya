@@ -171,6 +171,23 @@ void ForwardViewStage::executeUnlit(const RenderStageContext& ctx,
     executePass(EPass::Unlit, passCtx);
 }
 
+void ForwardViewStage::executeTransparent(const RenderStageContext& ctx,
+                                          const ForwardFrameResourceSet::Binding& binding,
+                                          const PassContext* snapshot)
+{
+    if (!ctx.cmdBuf || !ctx.frameData) return;
+
+    auto passCtx = snapshot ? *snapshot : buildPassContext(ctx);
+    passCtx.skinningDescriptorSet    = binding.skinningDescriptorSet;
+    passCtx.pbrFrameDescriptorSet    = binding.pbrFrameDescriptorSet;
+    passCtx.phongFrameDescriptorSet  = binding.phongFrameDescriptorSet;
+    passCtx.unlitFrameDescriptorSet  = binding.unlitFrameDescriptorSet;
+
+    _litPasses.drawTransparentPBR(makePBRDrawContext(passCtx));
+    _litPasses.drawTransparentPhong(makePhongDrawContext(passCtx));
+    _unlitPass.drawTransparent(makeUnlitDrawContext(passCtx));
+}
+
 void ForwardViewStage::executeSimple(const RenderStageContext& ctx, const PassContext* snapshot)
 {
     if (!ctx.cmdBuf || !ctx.frameData) return;

@@ -39,6 +39,21 @@ stdptr<IGraphicsPipeline> ForwardViewUnlitPass::createDoubleSidedVariant(const S
     return pipeline;
 }
 
+stdptr<IGraphicsPipeline> ForwardViewUnlitPass::createTransparentVariant(const ShadingPipelineVariant& base,
+                                                                        bool                         bDoubleSided,
+                                                                        const char*                  label)
+{
+    auto ci = base.pipelineCI;
+    ci.pipelineRenderingInfo.label         = label;
+    ci.depthStencilState.bDepthWriteEnable = false;
+    if (bDoubleSided) {
+        ci.rasterizationState.cullMode = ECullMode::None;
+    }
+    auto pipeline = IGraphicsPipeline::create(_render);
+    YA_CORE_ASSERT(pipeline && pipeline->recreate(ci), "Failed to create transparent unlit pipeline");
+    return pipeline;
+}
+
 void ForwardViewUnlitPass::init(const InitDesc& desc)
 {
     _render                = desc.render;
@@ -154,6 +169,8 @@ void ForwardViewUnlitPass::initUnlit(const InitDesc& desc)
     _unlitStatic.pipeline = IGraphicsPipeline::create(_render);
     _unlitStatic.pipeline->recreate(_unlitStatic.pipelineCI);
     _unlitStaticDoubleSided = createDoubleSidedVariant(_unlitStatic);
+    _unlitStaticTransparent = createTransparentVariant(_unlitStatic, false, "Fwd Unlit Static Transparent");
+    _unlitStaticTransparentDoubleSided = createTransparentVariant(_unlitStatic, true, "Fwd Unlit Static Transparent Double-Sided");
 
     auto skinnedDsls = pipelineDsls;
     skinnedDsls.push_back(_skinningDSL);
@@ -172,6 +189,8 @@ void ForwardViewUnlitPass::initUnlit(const InitDesc& desc)
     _unlitSkinned.pipeline = IGraphicsPipeline::create(_render);
     _unlitSkinned.pipeline->recreate(_unlitSkinned.pipelineCI);
     _unlitSkinnedDoubleSided = createDoubleSidedVariant(_unlitSkinned);
+    _unlitSkinnedTransparent = createTransparentVariant(_unlitSkinned, false, "Fwd Unlit Skinned Transparent");
+    _unlitSkinnedTransparentDoubleSided = createTransparentVariant(_unlitSkinned, true, "Fwd Unlit Skinned Transparent Double-Sided");
 
     constexpr uint32_t unlitTextureCount = 2;
     _unlitMatPool.init(
@@ -248,17 +267,29 @@ void ForwardViewUnlitPass::prepareUnlitMaterials(const ViewRenderData& fd)
 
 void ForwardViewUnlitPass::draw(const DrawContext& drawCtx)
 {
-    const auto& ctx          = drawCtx.stageCtx;
-    const auto& fd           = *ctx.frameData;
-    const auto& staticItems  = fd.drawBuckets.staticMeshes.unlitDrawItems;
-    const auto& skinnedItems = fd.drawBuckets.skinnedMeshes.unlitDrawItems;
-    auto*       cmdBuf       = ctx.cmdBuf;
+    drawImpl(drawCtx, false);
+}
+
+void ForwardViewUnlitPass::drawTransparent(const DrawContext& drawCtx)
+{
+    drawImpl(drawCtx, true);
+}
+
+void ForwardViewUnlitPass::drawImpl(const DrawContext& drawCtx, bool bTransparent)
+{
+    const auto& ctx           = drawCtx.stageCtx;
+    const auto& fd            = *ctx.frameData;
+    const auto& staticBucket  = fd.drawBuckets.staticMeshes.unlitDrawItems;
+    const auto& skinnedBucket = fd.drawBuckets.skinnedMeshes.unlitDrawItems;
+    const auto  staticItems   = bTransparent ? staticBucket.transparentView() : staticBucket.opaqueView();
+    const auto  skinnedItems  = bTransparent ? skinnedBucket.transparentView() : skinnedBucket.opaqueView();
+    auto*       cmdBuf        = ctx.cmdBuf;
 
     if (staticItems.empty() && skinnedItems.empty()) {
         return;
     }
 
-    cmdBuf->debugBeginLabel("ForwardUnlit");
+    cmdBuf->debugBeginLabel(bTransparent ? "ForwardUnlitTransparent" : "ForwardUnlit");
     setViewportAndScissor(*cmdBuf, ctx.viewExtent.width, ctx.viewExtent.height, drawCtx.bReverseViewportY);
 
     auto drawBucket = [&](DrawCandidateView items, bool bSkinned)
@@ -274,9 +305,17 @@ void ForwardViewUnlitPass::draw(const DrawContext& drawCtx)
 
             auto& pipelineVariant = bSkinned ? _unlitSkinned : _unlitStatic;
             auto* layout = pipelineVariant.pipelineLayout.get();
-            auto* pipeline = material->isDoubleSided()
-                ? (bSkinned ? _unlitSkinnedDoubleSided.get() : _unlitStaticDoubleSided.get())
-                : pipelineVariant.pipeline.get();
+            IGraphicsPipeline* pipeline = nullptr;
+            if (bTransparent) {
+                pipeline = material->isDoubleSided()
+                    ? (bSkinned ? _unlitSkinnedTransparentDoubleSided.get() : _unlitStaticTransparentDoubleSided.get())
+                    : (bSkinned ? _unlitSkinnedTransparent.get() : _unlitStaticTransparent.get());
+            }
+            else {
+                pipeline = material->isDoubleSided()
+                    ? (bSkinned ? _unlitSkinnedDoubleSided.get() : _unlitStaticDoubleSided.get())
+                    : pipelineVariant.pipeline.get();
+            }
             cmdBuf->bindPipeline(pipeline);
             if (bSkinned) {
                 cmdBuf->bindDescriptorSets(layout, 0, {drawCtx.unlitFrameDescriptorSet, paramDS, resourceDS, drawCtx.skinningDS});

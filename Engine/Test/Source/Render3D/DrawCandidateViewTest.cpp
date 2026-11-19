@@ -113,6 +113,40 @@ TEST(DrawCandidateViewTest, DrawPacketGroupingPreservesSortedOrder)
     EXPECT_FALSE(packets[0].bSkinned);
 }
 
+TEST(DrawCandidateViewTest, DrawBucketSplitsOpaqueAndTransparentRanges)
+{
+    std::vector<RenderDrawItem> candidates(3);
+    candidates[0].entityId = 10;
+    candidates[1].entityId = 20;
+    candidates[2].entityId = 30;
+    const std::vector<uint32_t> order{2, 0, 1};
+
+    ViewDrawBucket bucket;
+    bucket.source      = &candidates;
+    bucket.order       = order;
+    bucket.opaqueCount = 2;
+
+    EXPECT_EQ(bucket.size(), 3u);
+    EXPECT_EQ(bucket.opaqueView().size(), 2u);
+    EXPECT_EQ(bucket.transparentView().size(), 1u);
+    EXPECT_EQ(bucket.opaqueView()[0].entityId, 30u);
+    EXPECT_EQ(bucket.opaqueView()[1].entityId, 10u);
+    EXPECT_EQ(bucket.transparentView()[0].entityId, 20u);
+}
+
+TEST(DrawCandidateViewTest, DrawBucketClearResetsTheSplit)
+{
+    ViewDrawBucket bucket;
+    bucket.opaqueCount = 4;
+
+    bucket.clear();
+
+    EXPECT_EQ(bucket.opaqueCount, 0u);
+    EXPECT_TRUE(bucket.empty());
+    EXPECT_TRUE(bucket.opaqueView().empty());
+    EXPECT_TRUE(bucket.transparentView().empty());
+}
+
 static_assert(std::is_same_v<decltype(std::declval<DrawCandidateView>()[0]),
                              const RenderDrawItem&>);
 
