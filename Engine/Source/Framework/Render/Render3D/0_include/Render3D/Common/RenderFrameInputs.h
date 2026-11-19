@@ -2,6 +2,7 @@
 
 #include "Render3D/Common/RenderRecordingContext.h"
 #include "Render3D/Common/SceneRenderScheduler.h"
+#include "Render3D/Common/SceneViewDesc.h"
 #include "Render3D/Common/ShadowSettings.h"
 #include "RHI/Core/SurfaceId.h"
 
@@ -51,11 +52,7 @@ struct FramePacket
     const ShadowSettings* shadowSettings = nullptr;
 };
 
-/// Acquire / present destination for this frame. The host/present coordinator
-/// must call `acquirePresentFrame` before the application records the frame
-/// (`RuntimeRenderContext::record`) and `submitPresentFrame` after. The renderer
-/// does not acquire or present.
-/// `imageIndex < 0` means this surface is not presenting this frame.
+/// What a surface's content starts from, when the host declares that surface.
 ///
 /// What the window starts from is a host fact, not something the renderer may
 /// infer: an editor authoring View is a display root (`bDisplayRoot`) and is
@@ -72,23 +69,54 @@ enum class ESurfaceBackdrop : uint8_t
     HostContent,
 };
 
-struct PresentFrameInput
+/// One surface this frame records a display composition for, and the acquire
+/// token that made it writable this frame.
+///
+/// One surface, one entry. A frame's surfaces are a list, so nothing here
+/// privileges the first entry: a caller that wants "the window showing X" reads
+/// the entry it means, and there is no index-0 default to fall back on.
+///
+/// Two questions live here, and neither is derivable from the other: which
+/// View's published output this surface displays (`displayViewId`), and whether
+/// the window starts from that View's image or from the host's own passes
+/// (`backdrop`). The editor answers them differently -- the authoring View is
+/// the one its chrome samples, while the chrome fills the window -- so
+/// collapsing them into one field would force one of the two shapes onto the
+/// other window.
+///
+/// A later ordered layer list (UI layers, several Views composed into one
+/// surface) grows this entry; it is not written today because nothing declares
+/// such a layer yet. What is already true is the shape that matters: the frame
+/// carries every surface's own display declaration instead of one and a
+/// fallback.
+struct SurfaceDisplayPlan
 {
-    IRenderSurfaceContext* surface    = nullptr;
+    IRenderSurfaceContext* surface  = nullptr;
     /// Which surface that is, in the device's registry. The renderer files this
     /// frame's present target under this id, so a window closed and reopened on
     /// the same address is a different surface rather than the previous one's
     /// imported images. The host knows it (it binds windows to surfaces); the
     /// renderer would have to guess it from the pointer.
     SurfaceId              surfaceId{};
+    /// This surface's acquired image for this frame, or `< 0` when it is not
+    /// presenting (minimized, acquire refused). A token of one acquire, not a
+    /// property of the window -- which is why `presents()` is asked per frame.
     int32_t                imageIndex = -1;
+    /// The View whose published output this surface displays, or 0 when it
+    /// displays no View at all (a window whose content is entirely the host's).
+    SceneViewId            displayViewId = 0;
     /// Defaults to the plain path: a host that says nothing gets the window
     /// showing the View. The host's answer is `App::presentsViewDisplayImage`,
     /// which asks the modules whether one of them fills THIS surface -- the
-    /// answer belongs to the window, so it is carried per present target rather
-    /// than decided once for the frame. See plan
+    /// answer belongs to the window, so it is carried per surface rather than
+    /// decided once for the frame. See plan
     /// `.agent/plan/display-compose-encoding/plan.md` (F2).
-    ESurfaceBackdrop backdrop = ESurfaceBackdrop::ViewDisplayImage;
+    ESurfaceBackdrop       backdrop = ESurfaceBackdrop::ViewDisplayImage;
+
+    /// Whether this surface takes part in the frame's display composition and
+    /// presentation. The acquire/host half owns the answer (`acquirePresentFrame`
+    /// before `record`), and the renderer reads it rather than acquiring.
+    [[nodiscard]] bool presents() const { return surface != nullptr && imageIndex >= 0; }
 };
 
 /// Sealed host frame value consumed by the application's recording order
@@ -103,7 +131,12 @@ struct RenderFramePlan
 {
     ExtractedSceneRender sceneRender{};
     FramePacket          frame{};
-    PresentFrameInput    present{};
+    /// Every surface this frame records a display composition for, in the order
+    /// the host declared them. Empty is a legal frame: its Views still record
+    /// and publish (offscreen work), only the display composition is skipped.
+    /// The order is the host's declaration order and carries no meaning --
+    /// nothing resolves a surface by position.
+    std::vector<SurfaceDisplayPlan> surfaces{};
 };
 
 /// One Scene family to record into a single graph on the live submission.

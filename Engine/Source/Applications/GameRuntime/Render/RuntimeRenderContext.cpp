@@ -33,6 +33,30 @@
 
 namespace ya
 {
+namespace
+{
+
+/// The plan's entry for one View, or null when this tick declares no such View.
+/// Which surface displays which View is the host's declaration
+/// (`SurfaceDisplayPlan::displayViewId`); this is how the recording resolves
+/// that declaration back to the View's plan entry -- the declared geometry the
+/// host's stages are sized from. There is deliberately no "the displayed View"
+/// lookup: a caller names the View it means.
+const SceneViewTask* planTaskForView(const ExtractedSceneRender& sceneRender, SceneViewId viewId)
+{
+    if (viewId == 0) {
+        return nullptr;
+    }
+    const SceneRenderPlan& plan = sceneRender.plan();
+    for (const SceneViewTask& task : plan.viewTasks) {
+        if (task.desc.viewId == viewId) {
+            return &task;
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
 
 RuntimeRenderContext::~RuntimeRenderContext()
 {
@@ -73,22 +97,25 @@ RecordedFrame RuntimeRenderContext::record(const RenderFramePlan& plan,
 
     const uint32_t flightIndex = plan.frame.flightIndex;
 
-    // The present target, resolved before anything is recorded: a surface this
-    // renderer has never presented through has no images and no write pass yet,
-    // and building them is the pre-record section where pipeline construction
-    // already happens. The plan names the surface, so which window this frame
-    // presents is the host's answer, not a primary-surface default. A plan with
-    // no present target is a legal frame -- offscreen View work records and
-    // publishes exactly the same way, only the surface compose below is skipped.
-    SurfacePresentation* presentation = nullptr;
-    if (plan.present.surface) {
-        presentation = &_device->acquireSurfacePresentation(plan.present.surfaceId, *plan.present.surface);
+    // Present targets first, one per surface this frame presents through: a
+    // surface this renderer has never presented through has no images and no
+    // write pass yet, and building them is the pre-record section where pipeline
+    // construction already happens. Which windows this frame presents is the
+    // host's answer, carried per surface on the plan -- there is no default
+    // window and no first-entry privilege. A surface that is not presenting this
+    // frame (`imageIndex < 0`: minimized, or an acquire that was refused) has no
+    // present target built and takes no part in the composition below. A plan
+    // with no surface at all is a legal frame: offscreen View work records and
+    // publishes exactly the same way.
+    std::vector<SurfacePresentation*> presentations(plan.surfaces.size(), nullptr);
+    for (size_t index = 0; index < plan.surfaces.size(); ++index) {
+        const SurfaceDisplayPlan& surfacePlan = plan.surfaces[index];
+        if (!surfacePlan.presents()) {
+            continue;
+        }
+        presentations[index] =
+            &_device->acquireSurfacePresentation(surfacePlan.surfaceId, *surfacePlan.surface);
     }
-
-    // The View whose output the host window shows. It is the plan's answer, and
-    // below it also supplies the host-level geometry: the logical viewport the
-    // game UI composes against.
-    const SceneViewTask* displayRoot = plan.sceneRender.displayRootTask();
 
     _device->prepareFrameRecord(plan);
 
@@ -114,54 +141,75 @@ RecordedFrame RuntimeRenderContext::record(const RenderFramePlan& plan,
         }
     }
 
-    // This frame's display root, resolved once from the plan and after the
-    // families published their outputs. Everything below -- the UI compose
-    // target, the surface backdrop -- reads this View's output, and
-    // the application asks for it by id rather than remembering it: the renderer
-    // publishes every View and names none of them "the current one".
-    const RenderViewOutput* displayOutput =
-        displayRoot ? _device->getViewOutput(flightIndex, displayRoot->desc.viewId) : nullptr;
-
     RenderSubmission* submission = _device->getLiveSubmission(flightIndex);
 
-    // The game-UI compose lands on the display root's image, so its logical
-    // viewport is that View's declared geometry rather than a host camera copy.
-    const Extent2D logicalViewExtent = displayRoot ? displayRoot->output.extent : Extent2D{};
-
-    // Game UI compose onto the display root's image, inside the app's record
-    // order (after the world graph, before display compose): Render3D only
-    // publishes View outputs and never learns the UI snapshot exists. The
-    // logical viewport is that View's declared geometry rather than a host
-    // camera copy. Skipped when the world image isn't built yet (first frame)
-    // or the tick has no Game UI.
-    if (displayOutput && uiSnapshot) {
-        recordRender2DComposePass(cmdBuf.get(),
-                                  *displayOutput->displayImage(),
-                                  uiSnapshot,
-                                  FRender2DComposePassDesc{
-                                      .kind = ERender2DComposePassKind::RuntimeUIComposite,
-                                      .logicalExtent = logicalViewExtent,
-                                  },
-                                  _gameUiRecorder);
+    // The host's UI stage lands on the image of the View a surface displays, so
+    // it runs once per displayed View rather than once per surface: two windows
+    // showing one View share that composed image (the renderer records the View
+    // once and both display layers read it), and a View no surface displays gets
+    // no host content. The logical viewport is that View's own declared geometry
+    // rather than a host camera copy, and it is resolved from the surface entry
+    // that names the View -- the renderer names none of them "the current one".
+    // Skipped when the world image isn't built yet (first frame) or the tick has
+    // no Game UI.
+    if (uiSnapshot) {
+        std::vector<SceneViewId> composedViews;
+        for (const SurfaceDisplayPlan& surfacePlan : plan.surfaces) {
+            if (!surfacePlan.presents() || surfacePlan.displayViewId == 0) {
+                continue;
+            }
+            if (std::find(composedViews.begin(), composedViews.end(), surfacePlan.displayViewId) !=
+                composedViews.end()) {
+                continue;
+            }
+            const RenderViewOutput* output =
+                _device->getViewOutput(flightIndex, surfacePlan.displayViewId);
+            if (!output) {
+                continue;
+            }
+            const SceneViewTask* task = planTaskForView(plan.sceneRender, surfacePlan.displayViewId);
+            composedViews.push_back(surfacePlan.displayViewId);
+            recordRender2DComposePass(cmdBuf.get(),
+                                      *output->displayImage(),
+                                      uiSnapshot,
+                                      FRender2DComposePassDesc{
+                                          .kind = ERender2DComposePassKind::RuntimeUIComposite,
+                                          .logicalExtent = task ? task->output.extent : Extent2D{},
+                                      },
+                                      _gameUiRecorder);
+        }
     }
+    // The host's own view compose is an application stage, not a surface's: it
+    // is the same call for every window this frame records (see
+    // IFrameRecordExtensions), and it runs before the surface composition below
+    // so a display layer reads a finished View image.
     if (extensions) {
         extensions->recordViewCompose(*cmdBuf, plan.frame.deltaTime);
     }
 
-    if (submission && presentation) {
-        // What the window starts from is this host's declaration: the display
-        // root's image, or only the pass clear when the host's own content fills
-        // the surface (the editor's chrome). The image written is the plan's
-        // acquired token -- the same answer the submission's sync pair came
-        // from -- never a swapchain query at record time.
+    // Display composition: one per acquired surface, each reading the View its
+    // own entry names. What the window starts from is that entry's declaration
+    // -- the View's image, or only the pass clear when the host's own content
+    // fills the surface (the editor's chrome). The image written is the entry's
+    // acquired token, the same answer the submission's sync pair came from,
+    // never a swapchain query at record time.
+    for (size_t index = 0; index < plan.surfaces.size(); ++index) {
+        SurfacePresentation* presentation = presentations[index];
+        if (!presentation || !submission) {
+            continue;
+        }
+        const SurfaceDisplayPlan& surfacePlan = plan.surfaces[index];
+        const RenderViewOutput*   output      = surfacePlan.displayViewId != 0
+                                                    ? _device->getViewOutput(flightIndex, surfacePlan.displayViewId)
+                                                    : nullptr;
         presentation->recordDisplayCompose(
-            plan.present.backdrop == ESurfaceBackdrop::ViewDisplayImage ? _device->surfaceImageFor(displayOutput)
-                                                                        : FSurfaceImage{},
+            surfacePlan.backdrop == ESurfaceBackdrop::ViewDisplayImage ? _device->surfaceImageFor(output)
+                                                                      : FSurfaceImage{},
             *submission,
             plan.frame.deltaTime,
             extensions,
             cmdBuf.get(),
-            plan.present.imageIndex);
+            surfacePlan.imageIndex);
     }
 
     _device->endFrameCommandBuffer(cmdBuf.get());
@@ -211,8 +259,16 @@ void RuntimeRenderContext::tick(App& app, float dt)
     ExtractedSceneRender sceneRender = extractScenes(app, sceneScheduler);
     prepareViews(app, sceneRender);
 
-    TickFrame gameFrame = buildGameRenderFrame(app, dt, flightIndex, sceneRender);
-    adoptDisplayedView(app, sceneRender, flightIndex);
+    // Which View this app's host surface displays: the app's own policy, read
+    // once per tick and then written into both places that need it -- the frame
+    // plan's surface entry (what the host records a composition for) and the
+    // app's arrangement (DisplayedView, which the host stages and the editor's
+    // panels read after the recording). The plan offers no "the display root"
+    // lookup, so this is a decision rather than a fallback.
+    const SceneViewTask* hostSurfaceView = resolveHostSurfaceView(sceneRender);
+
+    TickFrame gameFrame = buildGameRenderFrame(app, dt, flightIndex, hostSurfaceView);
+    adoptDisplayedView(app, hostSurfaceView, flightIndex);
 
     IRender*      render       = device->getRender();
     FPresentFrame presentFrame{.surface = app.getRenderServices().getHostSurface()};
@@ -246,7 +302,7 @@ void RuntimeRenderContext::tick(App& app, float dt)
     // what that submission queues.
     RecordedFrame recorded;
     if (bAcquireAttempted && presentFrame.acquired()) {
-        recorded = recordFrame(app, dt, std::move(sceneRender), gameFrame, presentFrame);
+        recorded = recordFrame(app, dt, std::move(sceneRender), gameFrame, presentFrame, hostSurfaceView);
         std::vector<void*> commands;
         if (recorded.valid()) {
             commands.push_back(recorded.commandBuffer->getHandle());
@@ -286,18 +342,39 @@ void RuntimeRenderContext::tick(App& app, float dt)
 /// current one". Which declaration is the displayed one comes from the same
 /// structural predicate the plan uses for its display root, so a well-known
 /// view id here would be a second definition that can disagree with it.
-void RuntimeRenderContext::adoptDisplayedView(App&                    app,
-                                              const ExtractedSceneRender& sceneRender,
-                                              uint32_t                    flightIndex)
+void RuntimeRenderContext::adoptDisplayedView(App&                 app,
+                                              const SceneViewTask* hostSurfaceView,
+                                              uint32_t             flightIndex)
 {
-    const SceneViewTask* displayRoot = sceneRender.displayRootTask();
     app._renderState->displayedView = DisplayedView{
-        .viewId      = displayRoot ? displayRoot->desc.viewId : 0,
+        .viewId      = hostSurfaceView ? hostSurfaceView->desc.viewId : 0,
         .flightIndex = flightIndex,
-        .view        = displayRoot ? displayRoot->desc.view : glm::mat4(1.0f),
-        .projection  = displayRoot ? displayRoot->desc.projection : glm::mat4(1.0f),
-        .cameraPos   = displayRoot ? displayRoot->desc.cameraPos : glm::vec3(0.0f),
+        .view        = hostSurfaceView ? hostSurfaceView->desc.view : glm::mat4(1.0f),
+        .projection  = hostSurfaceView ? hostSurfaceView->desc.projection : glm::mat4(1.0f),
+        .cameraPos   = hostSurfaceView ? hostSurfaceView->desc.cameraPos : glm::vec3(0.0f),
     };
+}
+
+/// Which View this app's host surface displays this tick.
+///
+/// The app's policy, written where the app's arrangement is written: a
+/// declaration whose owner offers it to a display (`bDisplayRoot`) is a
+/// candidate, and the first such declaration in plan order is the one the host
+/// surface takes. That ordering is this app's rule, not a framework fallback --
+/// with one display root per window the framework cannot answer it, and a
+/// well-known view id here would be a second definition that can disagree with
+/// the declarations. Null (no declaration offered) is a real answer: the host
+/// surface then displays no View, and the host's own content is all the window
+/// has.
+const SceneViewTask* RuntimeRenderContext::resolveHostSurfaceView(const ExtractedSceneRender& sceneRender)
+{
+    const SceneRenderPlan& plan = sceneRender.plan();
+    for (const SceneViewTask& task : plan.viewTasks) {
+        if (task.desc.bDisplayRoot) {
+            return &task;
+        }
+    }
+    return nullptr;
 }
 
 void RuntimeRenderContext::pumpOffscreenTasks(App& app)
@@ -413,10 +490,10 @@ void RuntimeRenderContext::prepareViews(App& app, ExtractedSceneRender& sceneRen
 }
 
 RuntimeRenderContext::TickFrame RuntimeRenderContext::buildGameRenderFrame(
-    App&                        app,
-    float                       dt,
-    uint32_t                    flightIndex,
-    const ExtractedSceneRender& sceneRender)
+    App&                 app,
+    float                dt,
+    uint32_t             flightIndex,
+    const SceneViewTask* hostSurfaceView)
 {
     YA_PROFILE_SCOPE("Render/BuildGameFrame");
     const HostRenderSettings& hostSettings = app._renderState->hostSettings;
@@ -451,12 +528,12 @@ RuntimeRenderContext::TickFrame RuntimeRenderContext::buildGameRenderFrame(
     // it was last presented at instead of being resized to a target that does
     // not exist.
     const Scene* scene = app._sceneManager ? app._sceneManager->getActiveScene() : nullptr;
-    const SceneViewTask* displayRoot = sceneRender.displayRootTask();
     bool bGameUiSnapshot = false;
-    if ((app.isRuntimeMode() || app.isSimulationMode()) && scene && displayRoot) {
+    if ((app.isRuntimeMode() || app.isSimulationMode()) && scene && hostSurfaceView) {
         if (auto* gameUIHost = app.getGameUIHost()) {
-            const float density = displayRoot->desc.pixelDensity > 0.0f ? displayRoot->desc.pixelDensity : 1.0f;
-            gameUIHost->setPresentation(displayRoot->desc.outputRect, glm::vec2(density));
+            const float density =
+                hostSurfaceView->desc.pixelDensity > 0.0f ? hostSurfaceView->desc.pixelDensity : 1.0f;
+            gameUIHost->setPresentation(hostSurfaceView->desc.outputRect, glm::vec2(density));
             // Lay out and paint only. The tree was advanced in the logic
             // tick's UI step (GameRuntimeTickOrchestrator::tickUILogic), so no
             // UI logic runs while the frame is being built.
@@ -486,7 +563,8 @@ RecordedFrame RuntimeRenderContext::recordFrame(App&                 app,
                                                 float                dt,
                                                 ExtractedSceneRender sceneRender,
                                                 TickFrame&           frame,
-                                                const FPresentFrame& presentFrame)
+                                                const FPresentFrame& presentFrame,
+                                                const SceneViewTask* hostSurfaceView)
 {
     (void)dt;
     // The recording order is the application's and lives in this context; this
@@ -494,28 +572,39 @@ RecordedFrame RuntimeRenderContext::recordFrame(App&                 app,
     // one place instead of being assembled here and re-decided there. The app
     // is the record-stage contributor, passed as an explicit call argument --
     // the plan stays values.
-    return record(RenderFramePlan{
-        .sceneRender = std::move(sceneRender),
-        .frame = frame.boundFrame(),
-        .present = {
+    //
+    // One entry, because this app presents one surface: the window the host
+    // bound at init. The entry carries that surface's whole answer -- which one
+    // it is (id, not address), its acquired token, the View it displays, and
+    // what the window starts from -- so a second window is a second entry here
+    // rather than a second record path. Only an acquired frame is recorded,
+    // which is app policy: nothing consumes this app's Views when its window is
+    // unpresentable, and the renderer no longer imposes that.
+    std::vector<SurfaceDisplayPlan> surfaces;
+    if (presentFrame.surface) {
+        surfaces.push_back(SurfaceDisplayPlan{
             .surface    = presentFrame.surface,
             // The app's own binding, carried so the renderer files this frame's
             // present target under the window's identity rather than its
-            // address (see PresentFrameInput::surfaceId).
+            // address (see SurfaceDisplayPlan::surfaceId).
             .surfaceId  = app.getRenderServices().getHostSurfaceId(),
             .imageIndex = presentFrame.imageIndex,
-            // What the window shows is a host fact, so the host declares it
-            // rather than leaving the surface pass to infer it from a View's
-            // compose structure. The module that fills the surface (the editor
+            // What this window shows, said by the host instead of inferred by
+            // the renderer from the Views it recorded. Zero is the honest "no
+            // View": the window is the host's alone.
+            .displayViewId = hostSurfaceView ? hostSurfaceView->desc.viewId : 0,
+            // And whether the window starts from that View's image or from the
+            // host's own passes. The module that fills the surface (the editor
             // chrome) is what answers; a standalone runtime has none, so the
-            // surface is the View.
-            // The surface is non-null here as a matter of app policy: this
-            // app records only for an acquired frame, because nothing consumes
-            // its Views when its one window is unpresentable. The renderer no
-            // longer imposes that -- an offscreen-only plan records fine.
-            .backdrop = app.presentsViewDisplayImage(*presentFrame.surface) ? ESurfaceBackdrop::ViewDisplayImage
-                                                                            : ESurfaceBackdrop::HostContent,
-        },
+            // window is the View.
+            .backdrop   = app.presentsViewDisplayImage(*presentFrame.surface) ? ESurfaceBackdrop::ViewDisplayImage
+                                                                             : ESurfaceBackdrop::HostContent,
+        });
+    }
+    return record(RenderFramePlan{
+        .sceneRender = std::move(sceneRender),
+        .frame = frame.boundFrame(),
+        .surfaces = std::move(surfaces),
     },
     /* extensions = */ &app,
     &frame.uiSnapshot);

@@ -20,9 +20,9 @@ class ExtractedSceneRender;
 ///
 /// This is the application's arrangement, not a reusable pipeline. It answers
 /// only questions about *this* application's frame: which Views this tick
-/// declares, which of them the displayed View is, how the plan's composed Views
-/// become insets on that root, where the host's own stages sit in the record
-/// sequence, and when the frame's surface is acquired, submitted and presented.
+/// declares, which of them each surface displays, where the host's own stages
+/// sit in the record sequence, and when the frame's surface is acquired,
+/// submitted and presented.
 /// `RenderDeviceState` owns the machinery each step is written with and has no
 /// opinion about this order -- it exposes the steps, this file spells out the
 /// sequence. See `.agent/plan/render-application-boundary/plan.md` (AB7).
@@ -40,8 +40,10 @@ class ExtractedSceneRender;
 ///                     surface acquired; a frame whose surface cannot be
 ///                     acquired still ran everything above (host policy: skip
 ///                     the host recording; extra windows may still present)
-///   record          → present target → prepare → begin → graphics → insets +
-///                     UI → view compose → display compose → end + seal
+///   record          → every surface's present target → prepare → begin →
+///                     graphics (all View families) → Game UI onto each
+///                     displayed View → host view compose → each surface's
+///                     display compose → end + seal
 ///   extras          → each module records its other windows into the same
 ///                     submission (own command buffers, own sync pairs)
 ///   submit          → one submitFrame for every acquired surface, then present
@@ -77,9 +79,13 @@ class YA_GAME_RUNTIME_API RuntimeRenderContext
     /// contribution at the stages the order defines (view compose, display
     /// compose, capture); null means the host contributes nothing, which is
     /// what a headless or UI-only frame wants. `uiSnapshot` is the app-side
-    /// Game UI packet this order composes onto the displayed View's image --
+    /// Game UI packet this order composes onto each displayed View's image --
     /// Render3D publishes View outputs and never learns it exists. Both are
     /// call arguments, not plan data: a sealed plan is values.
+    ///
+    /// The plan's surfaces are iterated in declaration order and none is
+    /// privileged: each entry names the surface it is for, its acquired token,
+    /// the View it displays and what the window starts from.
     [[nodiscard]] RecordedFrame record(const RenderFramePlan& plan,
                                        IFrameRecordExtensions* extensions,
                                        const UIFrameSnapshot* uiSnapshot);
@@ -134,20 +140,28 @@ class YA_GAME_RUNTIME_API RuntimeRenderContext
     /// they consume instead of the live WidgetTree. The snapshot stays empty on
     /// frames with no Game UI (UI-only frames and the editor's authoring
     /// viewport), which is what the packet reports as "no UI to compose".
-    /// `sceneRender` supplies the View the UI will be composed onto, which is
-    /// what sizes its logical viewport.
-    [[nodiscard]] TickFrame buildGameRenderFrame(App&                        app,
-                                                 float                       dt,
-                                                 uint32_t                    flightIndex,
-                                                 const ExtractedSceneRender& sceneRender);
+    /// `hostSurfaceView` is the View the host surface displays, and it is what
+    /// sizes the UI's logical viewport.
+    [[nodiscard]] TickFrame buildGameRenderFrame(App&                 app,
+                                                 float                dt,
+                                                 uint32_t             flightIndex,
+                                                 const SceneViewTask* hostSurfaceView);
 
-    /// The app's arrangement for this frame: which View it displays, in which
-    /// flight its output is published, and the camera it renders from. Derived
-    /// from the plan's display root -- the renderer publishes every View and
-    /// names none of them "the current one" (see `DisplayedView`).
-    void adoptDisplayedView(App&                        app,
-                            const ExtractedSceneRender& sceneRender,
-                            uint32_t                    flightIndex);
+    /// Which View this app's host surface displays this tick -- the app's own
+    /// policy over the tick's declarations (`bDisplayRoot`), not a framework
+    /// lookup. Null when no declaration offered one, which is a real answer:
+    /// the window then shows the host's own content and no View.
+    [[nodiscard]] static const SceneViewTask* resolveHostSurfaceView(const ExtractedSceneRender& sceneRender);
+
+    /// The app's arrangement for this frame: which View the host surface
+    /// displays, in which flight its output is published, and the camera it
+    /// renders from. Written from the same answer the plan's surface entry
+    /// carries -- one decision, two readers -- because the renderer publishes
+    /// every View and names none of them "the current one" (see
+    /// `DisplayedView`).
+    void adoptDisplayedView(App&                 app,
+                            const SceneViewTask* hostSurfaceView,
+                            uint32_t             flightIndex);
 
     /// States this tick's frame facts and hands them to `record`. Returns what
     /// the host submits (or an invalid frame when the tick's present was not
@@ -156,7 +170,8 @@ class YA_GAME_RUNTIME_API RuntimeRenderContext
                                             float                dt,
                                             ExtractedSceneRender sceneRender,
                                             TickFrame&           frame,
-                                            const FPresentFrame& presentFrame);
+                                            const FPresentFrame& presentFrame,
+                                            const SceneViewTask* hostSurfaceView);
 
     /// Create the Game UI recorder against the device's screen pipeline cache.
     /// False when there is nothing to create it against: a device whose cache is

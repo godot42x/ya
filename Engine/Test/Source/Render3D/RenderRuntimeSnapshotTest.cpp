@@ -25,6 +25,16 @@ constexpr SceneViewOwnerId kTestOwner   = 0x7E57;
 constexpr SceneViewKey     kDisplayView = SceneViewKey{.owner = kTestOwner, .local = 1};
 constexpr SceneViewKey     kOverlayView = SceneViewKey{.owner = kTestOwner, .local = 2};
 
+/// Shape questions about the frame plan. They are asked as concepts on a type
+/// parameter because only a dependent expression turns "this member is missing"
+/// into an unsatisfied constraint -- on a concrete type the same check is a
+/// compile error in the test itself.
+template <typename Plan>
+concept CarriesASinglePresentTarget = requires(const Plan& plan) { plan.present; };
+
+template <typename Plan>
+concept AnswersTheDisplayRoot = requires(const Plan& plan) { plan.displayRootTask(); };
+
 /// A declaration the scheduler may accept: an owned Scene, a view id, and a
 /// View rect that describes at least one pixel, because a View's textures are
 /// sized from its rect.
@@ -80,14 +90,17 @@ TEST(RenderRuntimeSnapshotTest, EmptyDevicePublishesEmptyViewportResources)
     EXPECT_TRUE(targets.entries.empty());
 }
 
-TEST(RenderRuntimeSnapshotTest, RenderFramePlanGroupsFrameViewDisplayPresent)
+TEST(RenderRuntimeSnapshotTest, RenderFramePlanGroupsFrameViewAndSurfaces)
 {
     /// The plan carries frame-level facts, not a camera: each View's camera is
     /// on that View's own declaration and prepared data.
     static_assert(std::is_same_v<decltype(RenderFramePlan{}.frame), FramePacket>);
     static_assert(std::is_same_v<decltype(RenderFramePlan{}.sceneRender), ExtractedSceneRender>);
     static_assert(std::is_same_v<decltype(ExtractedSceneRender{}.views()), const std::vector<SceneViewRecording>&>);
-    static_assert(std::is_same_v<decltype(RenderFramePlan{}.present), PresentFrameInput>);
+    static_assert(std::is_same_v<decltype(RenderFramePlan{}.surfaces), std::vector<SurfaceDisplayPlan>>);
+    /// One frame's surfaces are a list, and no entry is the default one: there
+    /// is no single-value present target left for a caller to fall back to.
+    static_assert(!CarriesASinglePresentTarget<RenderFramePlan>);
     /// The plan carries no behavior: the host's record stages are an explicit
     /// argument of the record call (`RuntimeRenderContext::record`), so a
     /// sealed plan is values only -- the four fields above are the whole type.
@@ -106,21 +119,95 @@ TEST(RenderRuntimeSnapshotTest, RenderFramePlanGroupsFrameViewDisplayPresent)
     static_assert(!std::is_copy_constructible_v<ExtractedSceneRender>);
     static_assert(std::is_move_constructible_v<ExtractedSceneRender>);
 
-    RenderFramePlan plan{
-        .frame          = {.deltaTime = 0.016f},
-        .present        = {.surface = nullptr, .imageIndex = -1},
-    };
+    RenderFramePlan plan{.frame = {.deltaTime = 0.016f}};
 
     EXPECT_FLOAT_EQ(plan.frame.deltaTime, 0.016f);
-    EXPECT_EQ(plan.present.surface, nullptr);
-    EXPECT_EQ(plan.present.imageIndex, -1);
-    /// The surface's backdrop is the host's declaration, and the default is the
-    /// plain one: a host that says nothing gets the window showing the View.
-    /// Only a host whose own passes fill the surface (the editor's chrome) says
-    /// its content is the whole window.
-    EXPECT_EQ(plan.present.backdrop, ESurfaceBackdrop::ViewDisplayImage);
+    /// No surface is a legal frame: it records and publishes its Views without
+    /// composing anything onto a window.
+    EXPECT_TRUE(plan.surfaces.empty());
     EXPECT_TRUE(plan.sceneRender.empty());
     EXPECT_TRUE(plan.sceneRender.views().empty());
+}
+
+/// Every surface carries its own display declaration: which surface, which
+/// acquired image, which View it displays, and what the window starts from.
+/// Nothing makes the first entry the frame's default -- the entries are read by
+/// the surface they name, never by position.
+TEST(RenderRuntimeSnapshotTest, EverySurfaceCarriesItsOwnDisplayDeclaration)
+{
+    test::StandInSurface hostSurface;
+    test::StandInSurface secondSurface;
+
+    RenderFramePlan plan;
+    plan.surfaces.push_back(SurfaceDisplayPlan{
+        .surface       = &hostSurface,
+        .surfaceId     = SurfaceId{.index = 4, .generation = 2},
+        .imageIndex    = 1,
+        .displayViewId = 11,
+        .backdrop      = ESurfaceBackdrop::HostContent,
+    });
+    plan.surfaces.push_back(SurfaceDisplayPlan{
+        .surface       = &secondSurface,
+        .surfaceId     = SurfaceId{.index = 5, .generation = 1},
+        .imageIndex    = 0,
+        .displayViewId = 12,
+        .backdrop      = ESurfaceBackdrop::ViewDisplayImage,
+    });
+
+    ASSERT_EQ(plan.surfaces.size(), 2u);
+    EXPECT_EQ(plan.surfaces[0].surface, &hostSurface);
+    EXPECT_EQ(plan.surfaces[1].surface, &secondSurface);
+    EXPECT_EQ(plan.surfaces[0].displayViewId, 11u);
+    EXPECT_EQ(plan.surfaces[1].displayViewId, 12u);
+    EXPECT_EQ(plan.surfaces[0].backdrop, ESurfaceBackdrop::HostContent);
+    EXPECT_EQ(plan.surfaces[1].backdrop, ESurfaceBackdrop::ViewDisplayImage);
+    EXPECT_EQ(plan.surfaces[0].imageIndex, 1);
+    EXPECT_EQ(plan.surfaces[1].imageIndex, 0);
+    EXPECT_TRUE(plan.surfaces[0].presents());
+    EXPECT_TRUE(plan.surfaces[1].presents());
+    /// Two windows are two identities, not one address: the ids stay distinct
+    /// so a reopened window cannot inherit the images of the one before it.
+    EXPECT_NE(plan.surfaces[0].surfaceId, plan.surfaces[1].surfaceId);
+
+    /// Not presenting this frame is a per-frame fact about the token, not about
+    /// the window: the entry stays (the window is still part of this frame's
+    /// arrangement) and only the acquired image is gone.
+    plan.surfaces[1].imageIndex = -1;
+    EXPECT_FALSE(plan.surfaces[1].presents());
+    EXPECT_EQ(plan.surfaces[1].displayViewId, 12u);
+
+    /// A window whose content is entirely the host's shows no View, and says so
+    /// instead of borrowing one.
+    plan.surfaces[0].displayViewId = 0;
+    EXPECT_EQ(plan.surfaces[0].displayViewId, 0u);
+    EXPECT_TRUE(plan.surfaces[0].presents());
+}
+
+/// Which surface shows which View is the host's declaration, so the plan no
+/// longer answers "the display root": with one display root per window, a single
+/// answer would be one window's answer handed to every other window. The
+/// declarations themselves stay -- the claim is data, and picking is the app's.
+TEST(RenderRuntimeSnapshotTest, ThePlanNamesNoSingleDisplayRoot)
+{
+    static_assert(!AnswersTheDisplayRoot<SceneRenderPlan>);
+    static_assert(!AnswersTheDisplayRoot<ExtractedSceneRender>);
+
+    Scene scene("Claimed");
+
+    SceneRenderScheduler scheduler;
+    scheduler.beginTick(12);
+    SceneViewDesc claimed = makeView(&scene, 11);
+    claimed.bDisplayRoot    = true;
+    SceneViewDesc material  = makeView(&scene, 12);
+    material.bDisplayRoot   = false;
+    ASSERT_TRUE(scheduler.submit(claimed));
+    ASSERT_TRUE(scheduler.submit(material));
+
+    const ExtractedSceneRender extracted = sealWithEmptySnapshots(scheduler);
+    const SceneRenderPlan&      plan      = extracted.plan();
+    ASSERT_EQ(plan.viewTasks.size(), 2u);
+    EXPECT_TRUE(plan.viewTasks[0].desc.bDisplayRoot);
+    EXPECT_FALSE(plan.viewTasks[1].desc.bDisplayRoot);
 }
 
 TEST(RenderRuntimeSnapshotTest, EmptySceneRenderIsUiOnlyFrame)
@@ -128,7 +215,7 @@ TEST(RenderRuntimeSnapshotTest, EmptySceneRenderIsUiOnlyFrame)
     const RenderFramePlan plan{};
     EXPECT_TRUE(plan.sceneRender.empty());
     EXPECT_TRUE(plan.sceneRender.views().empty());
-    EXPECT_EQ(plan.sceneRender.displayRootTask(), nullptr);
+    EXPECT_TRUE(plan.sceneRender.plan().viewTasks.empty());
 }
 
 TEST(RenderRuntimeSnapshotTest, EveryTaskCarriesTheSceneItsDeclarationNamed)
@@ -415,7 +502,7 @@ TEST(RenderRuntimeSnapshotTest, UiOnlyTickOwnsNoPreparedViewData)
 
     ExtractedSceneRender extracted = sealWithEmptySnapshots(scheduler);
     EXPECT_TRUE(extracted.empty());
-    EXPECT_EQ(extracted.displayRootTask(), nullptr);
+    EXPECT_TRUE(extracted.plan().viewTasks.empty());
 
     extracted.pairViewFrames();
     EXPECT_TRUE(extracted.views().empty());
@@ -455,7 +542,10 @@ TEST(RenderRuntimeSnapshotTest, ExtractedSceneRenderPairsEveryTaskWithItsOwnFram
     ASSERT_NE(extracted.views()[0].frameData, nullptr);
     ASSERT_NE(extracted.views()[1].frameData, nullptr);
     EXPECT_NE(extracted.views()[0].frameData, extracted.views()[1].frameData);
-    EXPECT_EQ(extracted.displayRootTask(), &plan.viewTasks[0]);
+    // Both declarations offer themselves to a display (the default), and the
+    // plan keeps both claims as data: which surface takes one is the host's.
+    EXPECT_TRUE(plan.viewTasks[0].desc.bDisplayRoot);
+    EXPECT_TRUE(plan.viewTasks[1].desc.bDisplayRoot);
 
     // Each View is its own camera: the second View's matrices and extent are on
     // its own declaration and its own prepared slot, so there is no host camera
@@ -547,7 +637,6 @@ TEST(RenderRuntimeSnapshotTest, NonDisplayRootViewIsMaterialForTheDisplayRoot)
     EXPECT_TRUE(plan.viewTasks[0].desc.bDisplayRoot);
     EXPECT_FALSE(plan.viewTasks[1].desc.bDisplayRoot);
     EXPECT_EQ(plan.snapshotFor(plan.viewTasks[0]), plan.snapshotFor(plan.viewTasks[1]));
-    EXPECT_EQ(plan.displayRootTask(), &plan.viewTasks[0]);
     EXPECT_NE(plan.viewTasks[0].output.extent, plan.viewTasks[1].output.extent);
     EXPECT_LT(static_cast<float>(plan.viewTasks[1].output.extent.width),
               plan.viewTasks[0].output.extent.width);

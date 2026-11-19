@@ -132,11 +132,11 @@ struct YA_RENDER_3D_API RenderDeviceState
     ScreenDrawPipelines          _screenDrawPipelines{};
     WorldDrawPipelines           _worldDrawPipelines{};
     /// One per OS-window present target this renderer has recorded for. Built
-    /// on demand from `plan.present.surface` and torn down with the device, so a
-    /// second window is a second entry here, not a second renderer. Every
-    /// present destination a frame names must have one: the plan says which
-    /// surface the frame presents, and this table is how that surface's images
-    /// and its format-specific write pass are found.
+    /// on demand from the surface a `SurfaceDisplayPlan` entry names, and torn
+    /// down with the device, so a second window is a second entry here, not a
+    /// second renderer. Every present destination a frame names must have one:
+    /// the plan carries the surfaces, one entry each, and this table is how a
+    /// named surface's images and its format-specific write pass are found.
     std::vector<std::unique_ptr<SurfacePresentation>> _surfacePresentations;
     /// The size a pipeline is built with before any View has declared one.
     /// Seeded once from the create-info window size; never a "current View

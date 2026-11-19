@@ -136,34 +136,13 @@ struct SceneRenderPlan
         return &family;
     }
 
-    /// The View whose output the host viewport displays, or null when this tick
-    /// declares none.
-    ///
-    /// A View owns the host viewport by declaration (`bDisplayRoot`), never by
-    /// holding a well-known id, so this answers the same question every
-    /// caller asks: the pipelines' display-root branch and the publish identity
-    /// all read this one predicate. Null is a real answer -- the tick still
-    /// renders what its other Views asked for, nothing is displayed on the host
-    /// viewport, and no caller gets a substitute View it did not ask for. With
-    /// several display roots (one per surface, the multi-window case) the first
-    /// wins until a surface-scoped identity exists.
-    [[nodiscard]] const SceneViewTask* displayRootTask() const
-    {
-        for (const auto& task : viewTasks) {
-            if (task.desc.bDisplayRoot) {
-                return &task;
-            }
-        }
-        return nullptr;
-    }
+    /// Which View a surface displays is not answered here. A View's
+    /// `bDisplayRoot` says its owner offers it to a display; which surface
+    /// takes it is the application's `SurfaceDisplayPlan::displayViewId`, and
+    /// the plan deliberately offers no "the display root" lookup for a caller
+    /// to fall back on -- with one display root per window, a single answer
+    /// would be one window's answer given to every other window.
 };
-
-/// A View owns the host viewport by declaration. A recording without a task
-/// owns nothing: there is no View, so there is no host viewport belonging to it.
-[[nodiscard]] inline bool sceneViewIsDisplayRoot(const SceneViewTask* task)
-{
-    return task && task->desc.bDisplayRoot;
-}
 
 /// Whether this tick declares the named View.
 ///
@@ -279,8 +258,6 @@ class ExtractedSceneRender
     [[nodiscard]] const SceneRenderPlan& plan() const { return _plan; }
 
     [[nodiscard]] const std::vector<SceneViewRecording>& views() const { return _views; }
-
-    [[nodiscard]] const SceneViewTask* displayRootTask() const { return _plan.displayRootTask(); }
 
     [[nodiscard]] std::shared_ptr<const SceneSnapshot> snapshotFor(const SceneViewTask& task) const
     {
