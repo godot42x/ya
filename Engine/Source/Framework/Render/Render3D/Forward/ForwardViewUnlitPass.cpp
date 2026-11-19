@@ -46,6 +46,19 @@ stdptr<IGraphicsPipeline> ForwardViewUnlitPass::createTransparentVariant(const S
     auto ci = base.pipelineCI;
     ci.pipelineRenderingInfo.label         = label;
     ci.depthStencilState.bDepthWriteEnable = false;
+    // The opaque unlit pipeline carries blending disabled; the transparent clone
+    // must composite. Unlit.slang already writes alpha = opacity*texture for
+    // BLEND surfaces, and the lit pipelines ship with this blend state enabled,
+    // so the clone only needs the same source-alpha blend.
+    for (auto& attachment : ci.colorBlendState.attachments) {
+        attachment.bBlendEnable        = true;
+        attachment.srcColorBlendFactor = EBlendFactor::SrcAlpha;
+        attachment.dstColorBlendFactor = EBlendFactor::OneMinusSrcAlpha;
+        attachment.colorBlendOp        = EBlendOp::Add;
+        attachment.srcAlphaBlendFactor = EBlendFactor::One;
+        attachment.dstAlphaBlendFactor = EBlendFactor::Zero;
+        attachment.alphaBlendOp        = EBlendOp::Add;
+    }
     if (bDoubleSided) {
         ci.rasterizationState.cullMode = ECullMode::None;
     }
