@@ -9,6 +9,7 @@
 #include "Render3D/Stage/IRenderStage.h"
 
 #include "DeferredRender.SSAO.slang.h"
+#include "DeferredRender.SSAOBlur.slang.h"
 
 #include <array>
 
@@ -21,12 +22,25 @@ struct DeferredSSAOPassParams;
 struct YA_RENDER_3D_API SSAOStage : public IRenderStage
 {
     using FrameData = slang_types::DeferredRender::SSAO::FrameData;
+    using BlurPushConstants = slang_types::DeferredRender::SSAOBlur::PushConstants;
 
     static constexpr EFormat::T AO_FORMAT = EFormat::R8_UNORM;
+    /// The blur pass reads the AO image off the sampling pass' own input set, on
+    /// the slot the G-buffer albedo used to hold (the sampling shader never
+    /// sampled it). Sharing the set keeps the filter free of a descriptor set of
+    /// its own, and staying at the set's four descriptors is not cosmetic: a
+    /// per-View allocation is sized from the binding count the caller states, so
+    /// a fifth binding needs that call site bumped in the same change or pools
+    /// on stricter drivers run out after six sets.
+    static constexpr uint32_t BLUR_INPUT_BINDING = 0;
 
     IRender*                 _render          = nullptr;
     stdptr<IGraphicsPipeline>    _pipeline;
     stdptr<IPipelineLayout>      _pipelineLayout;
+    // The blur is a second pipeline over the same descriptor sets: it samples
+    // what the sampling pass wrote and never touches the frame data.
+    stdptr<IGraphicsPipeline>    _blurPipeline;
+    stdptr<IPipelineLayout>      _blurPipelineLayout;
     // Kept alive for the pipeline layout; frame descriptor sets and upload
     // slices are owned by DeferredFrameResourceSet. SSAO input CIS is owned by
     // ViewResources, not this recipe.
@@ -34,6 +48,11 @@ struct YA_RENDER_3D_API SSAOStage : public IRenderStage
     stdptr<IDescriptorSetLayout> _inputDSL;
 
     stdptr<Texture> _noiseTexture;
+    /// Whether the sampling pass' noise is filtered before lighting consumes it.
+    /// Off by default so the shipped image is byte-identical to the unfiltered
+    /// one; a runtime config `render.deferred.ssao.blur` turns it on, and that
+    /// is the switch a pixel baseline has to name when it changes.
+    bool _bBlurEnabled = false;
     float _radius = 0.6f;
     float _bias   = 0.025f;
     float _power  = 1.5f;
@@ -56,11 +75,12 @@ struct YA_RENDER_3D_API SSAOStage : public IRenderStage
     void writeInputDescriptors(
         DescriptorSetHandle                          inputDS,
         const RGRenderContext::RGPassBindingContext& binding,
-        RGTextureHandle                              albedo,
         RGTextureHandle                              normal,
         RGTextureHandle                              depth,
         RGTextureHandle                              noise) const;
 
+    /// Appends the sampling pass and, when the blur is enabled, the filter pass
+    /// that consumes its output. Returns the AO image lighting should sample.
     RGTextureHandle appendGraphPass(RenderGraph& graph,
                                     const RenderStageContext& ctx,
                                     const DeferredSSAOPassParams& params,
@@ -70,11 +90,27 @@ struct YA_RENDER_3D_API SSAOStage : public IRenderStage
     [[nodiscard]] float getPower() const { return _power; }
     [[nodiscard]] float getIntensity() const { return _intensity; }
     [[nodiscard]] bool  isReverseYEnabled() const { return _bReverseY; }
+    [[nodiscard]] bool  isBlurEnabled() const { return _bBlurEnabled; }
     [[nodiscard]] IGraphicsPipeline* getPipeline() const { return _pipeline.get(); }
+    [[nodiscard]] IGraphicsPipeline* getBlurPipeline() const { return _blurPipeline.get(); }
     void setSettings(float radius, float bias, float power, float intensity, bool bReverseY);
+    void setBlurEnabled(bool bEnabled) { _bBlurEnabled = bEnabled; }
 
   private:
     void initNoiseTexture();
+    void initBlurPipeline();
+    /// Binds the AO image on the sampling pass' input set for the blur pass.
+    /// Written while the graph is built, never after a pass recorded the set.
+    void writeBlurInputDescriptor(DescriptorSetHandle inputDS, IImageView* aoView) const;
+    RGTextureHandle appendSamplingPass(RenderGraph& graph,
+                                       const RenderStageContext& ctx,
+                                       const DeferredSSAOPassParams& params,
+                                       RGTextureHandle output);
+    /// Returns an invalid handle when the filter cannot be appended.
+    RGTextureHandle appendBlurPass(RenderGraph& graph,
+                                   const RenderStageContext& ctx,
+                                   const DeferredSSAOPassParams& params,
+                                   RGTextureHandle aoInput);
 };
 
 } // namespace ya

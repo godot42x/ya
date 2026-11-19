@@ -21,7 +21,11 @@ struct FrameData
 
 [[vk::binding(0,0)]] ConstantBuffer<FrameData, Std140DataLayout> uFrame;
 
-[[vk::binding(0,1)]] Sampler2D uTexRT0;   // RT0: (worldPos.xyz, roughness/shininess)
+// Binding 0 of this set carries the AO image this pass produces: the blur pass
+// samples it to remove this kernel's rotation noise (see SSAOBlur.slang). The
+// G-buffer albedo that used to sit there was never sampled here, and the set has
+// to stay at four descriptors because its per-View allocation is sized from the
+// binding count its caller states.
 [[vk::binding(1,1)]] Sampler2D uTexRT1;   // RT1: (worldNormal.xyz, ao/reflectRatio)
 [[vk::binding(2,1)]] Sampler2D uTexDepth; // GBuffer depth
 [[vk::binding(3,1)]] Sampler2D uTexNoise; // 4x4 tangent rotation noise

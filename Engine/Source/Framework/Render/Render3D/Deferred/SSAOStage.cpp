@@ -23,6 +23,7 @@ constexpr const char* SSAO_CONFIG_KEY_RADIUS = "render.deferred.ssao.radius";
 constexpr const char* SSAO_CONFIG_KEY_BIAS   = "render.deferred.ssao.bias";
 constexpr const char* SSAO_CONFIG_KEY_POWER  = "render.deferred.ssao.power";
 constexpr const char* SSAO_CONFIG_KEY_INTENSITY = "render.deferred.ssao.intensity";
+constexpr const char* SSAO_CONFIG_KEY_BLUR      = "render.deferred.ssao.blur";
 
 std::array<ColorRGBA<uint8_t>, 16> buildNoisePixels()
 {
@@ -58,6 +59,13 @@ void SSAOStage::refreshPipelineFormat()
     ci.pipelineRenderingInfo.colorAttachmentFormats = {AO_FORMAT};
     ci.pipelineRenderingInfo.depthAttachmentFormat  = EFormat::Undefined;
     _pipeline->updateDesc(std::move(ci));
+
+    if (_blurPipeline) {
+        auto blurCI                                         = _blurPipeline->getDesc();
+        blurCI.pipelineRenderingInfo.colorAttachmentFormats = {AO_FORMAT};
+        blurCI.pipelineRenderingInfo.depthAttachmentFormat  = EFormat::Undefined;
+        _blurPipeline->updateDesc(std::move(blurCI));
+    }
 }
 
 void SSAOStage::setSettings(float radius, float bias, float power, float intensity, bool bReverseY)
@@ -75,6 +83,36 @@ void SSAOStage::initNoiseTexture()
     _noiseTexture = Texture::fromData(*_render, 4, 4, std::vector<ColorRGBA<uint8_t>>(noisePixels.begin(), noisePixels.end()), "ssao-noise");
 }
 
+void SSAOStage::initBlurPipeline()
+{
+    _blurPipelineLayout = IPipelineLayout::create(
+        _render,
+        "Deferred_SSAO_Blur_PPL",
+        {PushConstantRange{
+            .offset     = 0,
+            .size       = sizeof(BlurPushConstants),
+            .stageFlags = static_cast<EShaderStage::T>(EShaderStage::Vertex | EShaderStage::Fragment),
+        }},
+        {_frameDSL, _inputDSL});
+
+    _blurPipeline = IGraphicsPipeline::create(_render);
+    YA_CORE_ASSERT(_blurPipeline && _blurPipeline->recreate(GraphicsPipelineCreateInfo{
+        .pipelineRenderingInfo = {
+            .label                  = "Deferred SSAO Blur Pass",
+            .colorAttachmentFormats = {AO_FORMAT},
+            .depthAttachmentFormat  = EFormat::Undefined,
+        },
+        .pipelineLayout = _blurPipelineLayout.get(),
+        .shaderDesc     = ShaderDesc{.shaderName = "DeferredRender/SSAOBlur.slang"},
+        .dynamicFeatures = {EPipelineDynamicFeature::Viewport, EPipelineDynamicFeature::Scissor},
+        .primitiveType   = EPrimitiveType::TriangleList,
+        .rasterizationState = {.cullMode = ECullMode::None, .frontFace = EFrontFaceType::CounterClockWise},
+        .depthStencilState  = {.bDepthTestEnable = false, .bDepthWriteEnable = false},
+        .colorBlendState    = {.attachments = {ColorBlendAttachmentState{.index = 0, .bBlendEnable = false, .colorWriteMask = EColorComponent::R | EColorComponent::G | EColorComponent::B | EColorComponent::A}}},
+        .viewportState      = {.viewports = {Viewport::defaults()}, .scissors = {Scissor::defaults()}},
+    }), "Failed to create SSAO blur pipeline");
+}
+
 void SSAOStage::init(IRender* render, stdptr<IDescriptorSetLayout> frameDSL)
 {
     _render = render;
@@ -84,17 +122,21 @@ void SSAOStage::init(IRender* render, stdptr<IDescriptorSetLayout> frameDSL)
     _bias   = config.getOr<float>(SSAO_CONFIG_DOC_NAME, SSAO_CONFIG_KEY_BIAS, _bias);
     _power  = config.getOr<float>(SSAO_CONFIG_DOC_NAME, SSAO_CONFIG_KEY_POWER, _power);
     _intensity = config.getOr<float>(SSAO_CONFIG_DOC_NAME, SSAO_CONFIG_KEY_INTENSITY, _intensity);
+    _bBlurEnabled = config.getOr<bool>(SSAO_CONFIG_DOC_NAME, SSAO_CONFIG_KEY_BLUR, _bBlurEnabled);
 
     _frameDSL = std::move(frameDSL);
     YA_CORE_ASSERT(_frameDSL != nullptr, "SSAOStage requires a frame descriptor layout");
 
+    // Bindings 1..3 feed the sampling pass. Binding 0 carries the AO image that
+    // pass produced, which is what the blur pass samples: both passes share one
+    // per-View set because the stage has no frame recording to allocate another.
     _inputDSL = IDescriptorSetLayout::create(
         _render,
         DescriptorSetLayoutDesc{
             .label    = "Deferred_SSAO_Input_DSL",
             .set      = 1,
             .bindings = {
-                {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
+                {.binding = BLUR_INPUT_BINDING, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 {.binding = 2, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 {.binding = 3, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
@@ -124,6 +166,7 @@ void SSAOStage::init(IRender* render, stdptr<IDescriptorSetLayout> frameDSL)
         .viewportState      = {.viewports = {Viewport::defaults()}, .scissors = {Scissor::defaults()}},
     }), "Failed to create SSAO pipeline");
 
+    initBlurPipeline();
     initNoiseTexture();
 }
 
@@ -132,6 +175,8 @@ void SSAOStage::destroy()
     _noiseTexture.reset();
     _inputDSL.reset();
     _frameDSL.reset();
+    _blurPipeline.reset();
+    _blurPipelineLayout.reset();
     _pipeline.reset();
     _pipelineLayout.reset();
 
@@ -161,6 +206,9 @@ void SSAOStage::beginFrame()
     if (_pipeline) {
         _pipeline->beginFrame();
     }
+    if (_blurPipeline) {
+        _blurPipeline->beginFrame();
+    }
 }
 
 void SSAOStage::execute(const RenderStageContext& ctx)
@@ -172,7 +220,6 @@ void SSAOStage::execute(const RenderStageContext& ctx)
 void SSAOStage::writeInputDescriptors(
     DescriptorSetHandle                          inputDS,
     const RGRenderContext::RGPassBindingContext& binding,
-    RGTextureHandle                              albedo,
     RGTextureHandle                              normal,
     RGTextureHandle                              depth,
     RGTextureHandle                              noise) const
@@ -181,17 +228,28 @@ void SSAOStage::writeInputDescriptors(
         return;
     }
     auto sampler = TextureLibrary::get().getDefaultSampler();
-    const auto albedoInfo = binding.resolveTextureDescriptor(albedo, sampler.get());
     const auto normalInfo = binding.resolveTextureDescriptor(normal, sampler.get());
     const auto depthInfo  = binding.resolveTextureDescriptor(depth, sampler.get());
     const auto noiseInfo  = binding.resolveTextureDescriptor(noise, sampler.get());
-    YA_CORE_ASSERT(albedoInfo && normalInfo && depthInfo && noiseInfo,
+    YA_CORE_ASSERT(normalInfo && depthInfo && noiseInfo,
                    "SSAO pass failed to resolve input textures");
+    // Binding 0 carries the AO image this pass writes (the filter pass samples
+    // it), so it is bound once while the graph is built, not here.
     _render->getDescriptorHelper()->updateDescriptorSets({
-        IDescriptorSetHelper::genImageWrite(inputDS, 0, 0, EPipelineDescriptorType::CombinedImageSampler, {*albedoInfo}),
         IDescriptorSetHelper::genImageWrite(inputDS, 1, 0, EPipelineDescriptorType::CombinedImageSampler, {*normalInfo}),
         IDescriptorSetHelper::genImageWrite(inputDS, 2, 0, EPipelineDescriptorType::CombinedImageSampler, {*depthInfo}),
         IDescriptorSetHelper::genImageWrite(inputDS, 3, 0, EPipelineDescriptorType::CombinedImageSampler, {*noiseInfo}),
+    });
+}
+
+void SSAOStage::writeBlurInputDescriptor(DescriptorSetHandle inputDS, IImageView* aoView) const
+{
+    if (!_render || !inputDS || !aoView) {
+        return;
+    }
+    auto sampler = TextureLibrary::get().getDefaultSampler();
+    _render->getDescriptorHelper()->updateDescriptorSets({
+        IDescriptorSetHelper::writeOneImage(inputDS, BLUR_INPUT_BINDING, aoView, sampler.get()),
     });
 }
 
@@ -199,6 +257,20 @@ RGTextureHandle SSAOStage::appendGraphPass(RenderGraph& graph,
                                            const RenderStageContext& ctx,
                                            const DeferredSSAOPassParams& params,
                                            RGTextureHandle output)
+{
+    const RGTextureHandle sampled = appendSamplingPass(graph, ctx, params, output);
+    if (!_bBlurEnabled || !sampled.isValid()) {
+        return sampled;
+    }
+
+    const RGTextureHandle blurred = appendBlurPass(graph, ctx, params, sampled);
+    return blurred.isValid() ? blurred : sampled;
+}
+
+RGTextureHandle SSAOStage::appendSamplingPass(RenderGraph& graph,
+                                              const RenderStageContext& ctx,
+                                              const DeferredSSAOPassParams& params,
+                                              RGTextureHandle output)
 {
     YA_CORE_ASSERT(_noiseTexture != nullptr, "SSAOStage requires initialized noise texture before graph pass append");
 
@@ -227,7 +299,6 @@ RGTextureHandle SSAOStage::appendGraphPass(RenderGraph& graph,
             writeInputDescriptors(
                 params.inputDescriptorSet,
                 rgCtx.getBindingContext(),
-                params.albedo,
                 params.normal,
                 params.depth,
                 noise);
@@ -248,6 +319,88 @@ RGTextureHandle SSAOStage::appendGraphPass(RenderGraph& graph,
         });
 
     return output;
+}
+
+RGTextureHandle SSAOStage::appendBlurPass(RenderGraph& graph,
+                                          const RenderStageContext& ctx,
+                                          const DeferredSSAOPassParams& params,
+                                          RGTextureHandle aoInput)
+{
+    if (!_blurPipeline || !_blurPipelineLayout || !params.inputDescriptorSet) {
+        return {};
+    }
+    if (ctx.viewExtent.width == 0 || ctx.viewExtent.height == 0) {
+        return {};
+    }
+
+    // The blur samples a View target, so its owner-provided view is already known
+    // while the graph is only being built. Writing the binding here (rather than
+    // from the blur pass) keeps the set untouched once the sampling pass has
+    // recorded it: updating a set a recording command buffer references is not
+    // allowed, and both passes share this one per-View set.
+    const auto* aoTexture = graph.getTexture(aoInput);
+    YA_CORE_ASSERT(aoTexture != nullptr && aoTexture->imported.has_value() && aoTexture->imported->resource != nullptr,
+                   "SSAO blur requires the AO target to be an imported View texture");
+    if (!aoTexture || !aoTexture->imported || !aoTexture->imported->resource) {
+        return {};
+    }
+    auto aoResource = aoTexture->imported->resource;
+    writeBlurInputDescriptor(params.inputDescriptorSet, aoResource->getImageView());
+
+    const RGTextureHandle blurred = graph.createTexture(RGTextureDesc{
+        .label  = "Deferred.SSAO.Blurred",
+        .format = AO_FORMAT,
+        .extent = Extent3D{ctx.viewExtent.width, ctx.viewExtent.height, 1},
+        .usage  = EImageUsage::ColorAttachment | EImageUsage::Sampled,
+    });
+
+    const BlurPushConstants pushConstants{
+        .texelSize = glm::vec2(1.0f / static_cast<float>(ctx.viewExtent.width),
+                               1.0f / static_cast<float>(ctx.viewExtent.height)),
+    };
+
+    [[maybe_unused]] const auto pass = graph.addPass(
+        makeViewGraphName("SSAO Blur Pass", params.viewId),
+        [aoInput, blurred, viewExtent = ctx.viewExtent](RGPassBuilder& passBuilder) {
+            passBuilder.read(aoInput);
+            passBuilder.declareRaster({
+                .renderArea  = Rect2D{.pos = {0.0f, 0.0f}, .extent = glm::vec2(viewExtent.width, viewExtent.height)},
+                .layerCount  = 1,
+                .colors = {{
+                    .color       = blurred,
+                    .clearValue  = ClearValue(1.0f, 1.0f, 1.0f, 1.0f),
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                }},
+            });
+        },
+        [this, params, pushConstants, aoResource](RGRenderContext& rgCtx) {
+            // The binding written in appendBlurPass names this image's view, so it
+            // has to outlive the command buffer that samples it.
+            rgCtx.getCommandBuffer().retireResource(aoResource->getImageShared());
+            rgCtx.getCommandBuffer().retireResource(aoResource->getImageViewShared());
+
+            const auto rasterParams   = rgCtx.getRasterPassExecutionParams();
+            const auto renderExtent   = rasterParams.getRenderExtent();
+            const auto viewWidth  = renderExtent.width;
+            const auto viewHeight = renderExtent.height;
+            rgCtx.beginDeclaredRasterRendering();
+
+            rgCtx.getCommandBuffer().bindPipeline(_blurPipeline.get());
+            rgCtx.getCommandBuffer().setViewport(0.0f, 0.0f, static_cast<float>(viewWidth), static_cast<float>(viewHeight));
+            rgCtx.getCommandBuffer().setScissor(0, 0, viewWidth, viewHeight);
+            rgCtx.getCommandBuffer().bindDescriptorSets(
+                _blurPipelineLayout.get(), 0, {params.frameDescriptorSet, params.inputDescriptorSet});
+            rgCtx.getCommandBuffer().pushConstants(
+                _blurPipelineLayout.get(),
+                EShaderStage::Vertex | EShaderStage::Fragment,
+                0,
+                sizeof(pushConstants),
+                &pushConstants);
+            rgCtx.getCommandBuffer().draw(3, 1, 0, 0);
+            rgCtx.endRendering();
+        });
+
+    return blurred;
 }
 
 } // namespace ya
