@@ -37,6 +37,8 @@ FogSettings loadRuntimeSettings(const FogSettings& fallback)
     }
     fog.density       = std::max(0.0f, config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, std::string(kDensityKey), fog.density));
     fog.startDistance = std::max(0.0f, config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, std::string(kStartDistanceKey), fog.startDistance));
+    fog.heightFalloff = std::max(0.0f, config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, std::string(kHeightFalloffKey), fog.heightFalloff));
+    fog.baseHeight    = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, std::string(kBaseHeightKey), fog.baseHeight);
 
     // A colour outside [0,1] is not a tonemapping problem to hide here, but a
     // negative density or start would make the fog non-monotonic, which the
@@ -56,6 +58,8 @@ void saveRuntimeSettings(const FogSettings& settings)
                std::vector<float>{settings.color.r, settings.color.g, settings.color.b});
     config.set(RUNTIME_CONFIG_DOCUMENT, std::string(kDensityKey), settings.density);
     config.set(RUNTIME_CONFIG_DOCUMENT, std::string(kStartDistanceKey), settings.startDistance);
+    config.set(RUNTIME_CONFIG_DOCUMENT, std::string(kHeightFalloffKey), settings.heightFalloff);
+    config.set(RUNTIME_CONFIG_DOCUMENT, std::string(kBaseHeightKey), settings.baseHeight);
 }
 
 } // namespace ya::fog_settings

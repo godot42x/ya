@@ -69,6 +69,53 @@ TEST(FogMath, NonDistancesAreMissedRatherThanFogged)
     EXPECT_FALSE(fogMissesPixel(12.0f));
 }
 
+/// Height is a multiplier on the density, and below the base the air is as thick
+/// as the distance term says: that is what makes "falloff 0" the same effect as
+/// F-01 instead of a different one that happens to look similar.
+TEST(FogMath, HeightFactorIsOneAtOrBelowTheBaseHeight)
+{
+    for (float height : {-50.0f, -1.0f, 0.0f, 2.0f}) {
+        EXPECT_EQ(fogHeightFactor(height, 0.4f, 2.0f), 1.0f) << "height " << height;
+    }
+    EXPECT_NEAR(fogHeightFactor(2.0f + 1.0f / 0.4f, 0.4f, 2.0f), 0.36787945f, 1e-6f) << "one e-fold up";
+}
+
+TEST(FogMath, HeightFactorFallsMonotonicallyWithAltitude)
+{
+    const float falloff = 0.4f;
+    const float base    = 0.0f;
+    float       previous = fogHeightFactor(0.0f, falloff, base);
+    for (float height = 0.5f; height <= 20.0f; height += 0.5f) {
+        const float current = fogHeightFactor(height, falloff, base);
+        EXPECT_LT(current, previous) << "height " << height;
+        previous = current;
+    }
+}
+
+TEST(FogMath, AStrongerFalloffThinsTheAirAtEveryAltitude)
+{
+    for (float height : {1.0f, 3.0f, 10.0f}) {
+        EXPECT_LT(fogHeightFactor(height, 0.8f, 0.0f), fogHeightFactor(height, 0.2f, 0.0f))
+            << "height " << height;
+    }
+    // Zero falloff is exactly one, not an approximation of it: the F-01 image is
+    // compared bit for bit against this configuration.
+    for (float height : {-100.0f, 0.0f, 7.0f, 1000.0f}) {
+        EXPECT_EQ(fogHeightFactor(height, 0.0f, 0.0f), 1.0f) << "height " << height;
+    }
+}
+
+TEST(FogMath, RayFactorAveragesTheTwoEndsAndFallsWhenTheCameraRises)
+{
+    // Ray from a low camera: one end at base height, one end at 3 m.
+    const float lowCamera  = fogRayHeightFactor(1.9f, 3.0f, 0.4f, 0.0f);
+    const float highCamera = fogRayHeightFactor(3.0f, 3.0f, 0.4f, 0.0f);
+    EXPECT_GT(lowCamera, highCamera) << "the same surface seen from higher is seen through thinner air";
+
+    // The average is over the two ends, so a ray fully below the base is untouched.
+    EXPECT_EQ(fogRayHeightFactor(-5.0f, -1.0f, 0.4f, 0.0f), 1.0f);
+}
+
 /// The settings struct is what the shader reads: nothing is recomputed or
 /// renormalized between the two, so a value that reaches the stage reaches the
 /// GPU unchanged.
@@ -80,6 +127,8 @@ TEST(FogMath, SettingsMapOntoTheShaderFrameData)
     settings.color         = glm::vec3(0.25f, 0.5f, 0.75f);
     settings.density       = 0.02f;
     settings.startDistance = 7.5f;
+    settings.heightFalloff = 0.3f;
+    settings.baseHeight    = 1.25f;
     stage.setSettings(settings);
 
     RenderStageContext ctx{};
@@ -91,11 +140,22 @@ TEST(FogMath, SettingsMapOntoTheShaderFrameData)
     EXPECT_EQ(data.screenResolution.y, 480);
     EXPECT_FLOAT_EQ(data.density, 0.02f);
     EXPECT_FLOAT_EQ(data.startDistance, 7.5f);
+    EXPECT_FLOAT_EQ(data.heightFalloff, 0.3f);
+    EXPECT_FLOAT_EQ(data.baseHeight, 1.25f);
     EXPECT_FLOAT_EQ(data.fogColor.x, 0.25f);
     EXPECT_FLOAT_EQ(data.fogColor.y, 0.5f);
     EXPECT_FLOAT_EQ(data.fogColor.z, 0.75f);
     EXPECT_EQ(data.reverseY, 1u);
     EXPECT_FALSE(stage.buildFrameData(ctx, false).reverseY);
+
+    // The inverse view is what turns a view-space position into a world height; a
+    // wrong one silently puts the fog at the wrong altitude rather than failing.
+    const glm::mat4 expectedView = glm::inverse(ctx.camera.view);
+    for (int column = 0; column < 4; ++column) {
+        for (int row = 0; row < 4; ++row) {
+            EXPECT_NEAR(data.invViewMat[column][row], expectedView[column][row], 1e-5f);
+        }
+    }
 
     // The inverse projection is what turns depth back into a distance; a wrong
     // one silently changes the fog curve rather than failing.

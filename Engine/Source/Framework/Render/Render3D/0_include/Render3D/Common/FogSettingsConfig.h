@@ -15,6 +15,8 @@ inline constexpr std::string_view kEnabledKey       = "render.atmosphere.fog.ena
 inline constexpr std::string_view kColorKey         = "render.atmosphere.fog.color";
 inline constexpr std::string_view kDensityKey       = "render.atmosphere.fog.density";
 inline constexpr std::string_view kStartDistanceKey = "render.atmosphere.fog.startDistance";
+inline constexpr std::string_view kHeightFalloffKey = "render.atmosphere.fog.heightFalloff";
+inline constexpr std::string_view kBaseHeightKey    = "render.atmosphere.fog.baseHeight";
 
 /// Read the fog from the runtime config document, falling back per key to the
 /// values passed in. Absent keys are not an error (that is the default-off case);

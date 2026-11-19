@@ -10,11 +10,12 @@
 namespace ya
 {
 
-/// Distance fog: the air between the camera and a surface, as one colour term.
+/// Fog: the air between the camera and a surface, as one colour term.
 ///
-/// v1 is distance only -- no height falloff, no scattering, no light shafts. The
-/// parameters are the ones a distance fog needs and nothing else, so there is no
-/// field here that some stage reads and another ignores.
+/// Two axes and nothing else. Distance decides how far the air reaches; height
+/// decides how thick it is at that altitude. No scattering, no light shafts, no
+/// volumetric shadowing -- those change what the term *is*, not how it is placed,
+/// so they are not parameters of it.
 struct YA_RENDER_3D_API FogSettings
 {
     /// Off by default: an effect that is on by default moves every existing
@@ -35,6 +36,19 @@ struct YA_RENDER_3D_API FogSettings
     /// camera takes a grey veil, which reads as a broken exposure rather than
     /// as distance.
     float startDistance = 5.0f;
+
+    /// How quickly the air thins with altitude, in 1/metre: the density at a
+    /// height of `baseHeight + h` is `density * exp(-heightFalloff * h)`. Zero
+    /// means "the same air at every altitude", which is exactly distance fog, so
+    /// a configuration that only wants F-01 leaves this at 0 and gets the same
+    /// image to the last bit.
+    float heightFalloff = 0.0f;
+
+    /// The altitude the fog is densest at, in world metres (usually the ground
+    /// the scene was authored against). Below it the density stays at `density`:
+    /// air does not get thicker underground, and letting it would make a sunken
+    /// room look like it is underwater.
+    float baseHeight    = 0.0f;
 
     /// Whether this configuration asks for any work at all. A stage that checks
     /// this instead of `bEnabled` also refuses a density of zero, which would
@@ -58,6 +72,34 @@ struct YA_RENDER_3D_API FogSettings
     return 1.0f - std::exp(-(tau * tau));
 }
 
+/// How thick the air is at one altitude, in [0, 1]: 1 at or below baseHeight,
+/// falling off as exp(-heightFalloff * (y - baseHeight)) above it.
+///
+/// Zero falloff is exactly 1 everywhere -- not "almost 1" -- so a configuration
+/// with no height term computes the distance fog bit for bit. That is a test, not
+/// a hope: the F-01 captures are compared against it.
+[[nodiscard]] inline float fogHeightFactor(float worldY, float heightFalloff, float baseHeight)
+{
+    if (heightFalloff <= 0.0f) {
+        return 1.0f;
+    }
+    const float above = std::max(0.0f, worldY - baseHeight);
+    return std::exp(-heightFalloff * above);
+}
+
+/// The density multiplier along one view ray, from the camera to the surface.
+///
+/// Averaged at the two ends of the ray instead of integrated: over the metres
+/// that matter here the profile is nearly linear, and two samples need no
+/// marching loop or per-pixel step budget. A ray that rises the whole way
+/// therefore thins out, and one that stays at floor level keeps the ground
+/// density -- which is the point of the term.
+[[nodiscard]] inline float fogRayHeightFactor(float cameraY, float surfaceY,
+                                              float heightFalloff, float baseHeight)
+{
+    return 0.5f * (fogHeightFactor(cameraY, heightFalloff, baseHeight) +
+                   fogHeightFactor(surfaceY, heightFalloff, baseHeight));
+}
 /// A surface this fog leaves untouched: `distanceMetres` is not a real distance
 /// (no depth was written there, e.g. the sky).
 [[nodiscard]] inline bool fogMissesPixel(float distanceMetres)

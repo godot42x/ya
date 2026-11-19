@@ -107,7 +107,10 @@ FogStage::FrameData FogStage::buildFrameData(const RenderStageContext& ctx, bool
     data.startDistance    = _settings.startDistance;
     data.fogColor         = {_settings.color.r, _settings.color.g, _settings.color.b};
     data.reverseY         = bVerticallyFlipped ? 1u : 0u;
+    data.heightFalloff    = _settings.heightFalloff;
+    data.baseHeight       = _settings.baseHeight;
     data.invProjectMat    = glm::inverse(ctx.camera.projection);
+    data.invViewMat       = glm::inverse(ctx.camera.view);
     return data;
 }
 
