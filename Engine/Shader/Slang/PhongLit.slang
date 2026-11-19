@@ -288,13 +288,11 @@ float3 calculateLightInstance(
     float bias = 0.05;
     float shadow = (currentDepth - bias > closestDepth)? 1.0: 0.0;
 
-    // Attenuation
-    float distance = currentDepth;
-    float attenuation = 1.0 / (
-        lightInstance.constant +
-        lightInstance.linear    * distance +
-        lightInstance.quadratic * distance * distance
-    );
+    // Attenuation: inverse square, the same falloff the deferred Phong path
+    // and both PBR paths use. The legacy constant/linear/quadratic terms with
+    // the authored defaults are about 3x brighter at two metres and diverge
+    // further out, which is why forward Phong looked brighter than deferred.
+    float attenuation = 1.0 / max(currentDepth * currentDepth, 0.0001);
 
     return (ambient + (1-shadow) * (diffuse + specular)) * attenuation;
 }
