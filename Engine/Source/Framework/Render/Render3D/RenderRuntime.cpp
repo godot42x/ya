@@ -161,6 +161,8 @@ RenderPipelineDebugOutputCatalog RenderRuntime::buildPipelineDebugOutputCatalog(
         catalog.bloomBlurOwner              = output->bloomBlur;
         catalog.bloomCompositeOwner         = output->bloomComposite;
         catalog.ssaoOwner                   = output->ssao;
+        catalog.taaHistoryWeightOwner       = output->taaHistoryWeight;
+        catalog.taaVelocityOwner            = output->taaVelocity;
         catalog.gBufferColorOwners          = output->gBufferColors;
         return catalog;
     }

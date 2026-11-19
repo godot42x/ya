@@ -308,7 +308,8 @@ const DeferredFrameResourceSet::Binding* DeferredFrameResourceSet::beginView(
     FrameRecording&           submission,
     RenderViewRecordingContext& view,
     const SSAOFrameData*        ssao,
-    const SkyboxFrameData*      skybox)
+    const SkyboxFrameData*      skybox,
+    const ViewCameraData&       camera)
 {
     if (!_render || !submission.isRecording()) {
         return nullptr;
@@ -345,10 +346,13 @@ const DeferredFrameResourceSet::Binding* DeferredFrameResourceSet::beginView(
     }
 
     ViewPayloads payloads{};
+    // The recording camera, not the declared one: it is what the rasterizer used,
+    // and the light/SSAO/SSR shaders reconstruct world positions from the depth
+    // it produced.
     payloads.frame = FrameData{
-        .viewPos    = view.frameData->cameraPos,
-        .viewMatrix = view.frameData->view,
-        .projMatrix = view.frameData->projection,
+        .viewPos    = camera.cameraPos,
+        .viewMatrix = camera.view,
+        .projMatrix = camera.projection,
     };
     payloads.light  = buildLightData(*view.frameData);
     uint32_t shadowSlotsUsed = 0;

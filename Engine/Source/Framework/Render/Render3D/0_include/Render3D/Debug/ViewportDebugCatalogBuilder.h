@@ -32,6 +32,10 @@ struct RenderPipelineDebugOutputCatalog
     std::shared_ptr<RenderTexture> bloomBlurOwner                = nullptr;
     std::shared_ptr<RenderTexture> bloomCompositeOwner           = nullptr;
     std::shared_ptr<RenderTexture> ssaoOwner                     = nullptr;
+    /// TAA's history weight and reprojection velocity, exported on the same
+    /// terms as the other transients: only when an inspector asked.
+    std::shared_ptr<RenderTexture> taaHistoryWeightOwner = nullptr;
+    std::shared_ptr<RenderTexture> taaVelocityOwner      = nullptr;
     std::array<std::shared_ptr<RenderTexture>, 4> gBufferColorOwners{};
     bool                          bPostprocessingEnabled          = false;
 };

@@ -103,10 +103,17 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
     /// Upload this View's frame/light (and optional SSAO/skybox) slices into a
     /// new Binding slot. On success, `view.viewSlot` is the live index and the
     /// returned Binding stays stable for the rest of the submission.
-    const Binding* beginView(FrameRecording&           submission,
+    ///
+    /// `camera` is the camera this frame's passes will project with, which is not
+    /// always the View's declared one: TAA shifts the projection half a pixel, and
+    /// every shader that reconstructs a position from depth has to use the matrix
+    /// the depth was rasterized with. The View itself still carries the
+    /// unjittered camera for the passes that must not move.
+    const Binding* beginView(FrameRecording&             submission,
                              RenderViewRecordingContext& view,
                              const SSAOFrameData*        ssao   = nullptr,
-                             const SkyboxFrameData*      skybox = nullptr);
+                             const SkyboxFrameData*      skybox = nullptr,
+                             const ViewCameraData&       camera = ViewCameraData{});
 
     bool prepareSkinning(FrameRecording& submission, const RenderViewRecordingContext& view);
 

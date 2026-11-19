@@ -187,7 +187,12 @@ void Sprite2DStage::refreshPipelineFormats(EFormat::T colorFormat, EFormat::T de
 Sprite2DStage::FrameData Sprite2DStage::buildFrameData(const RenderStageContext& ctx)
 {
     FrameData frameData{};
-    if (ctx.frameData) {
+    // The recording camera: a world sprite is part of the 3D scene and lands in
+    // the same jittered frame the opaque geometry did.
+    if (ctx.camera.viewExtent.width != 0) {
+        frameData.viewProj = ctx.camera.viewProjection;
+    }
+    else if (ctx.frameData) {
         frameData.viewProj = ctx.frameData->viewProjection;
     }
     return frameData;

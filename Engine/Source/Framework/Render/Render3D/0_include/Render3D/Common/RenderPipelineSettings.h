@@ -74,6 +74,19 @@ struct RenderPipelineSettings
     bool  ssrAllowOffscreenRays = false;
     bool  bPBRDiffuseIBL       = true;
     bool  bPBRSpecularIBL   = true;
+    /// Temporal anti-aliasing: sub-pixel camera jitter plus a reprojected history
+    /// buffer. Off by default: it changes the image on every frame (the view is
+    /// sampled half a pixel off-grid) and keeps the previous one, so shipping it
+    /// enabled would move every existing baseline.
+    bool  bTAAEnabled          = false;
+    /// Weight the resolved history keeps. 0.9 = 10% of the current frame, which
+    /// is one second's worth of samples at 60 Hz; lower converges faster and
+    /// flickers more.
+    float taaHistoryBlend      = 0.9f;
+    /// Variance-clipping width in standard deviations of the current pixel's 3x3
+    /// neighbourhood. Wider keeps more history (smoother, more ghosting), zero
+    /// disables the clip and leaves only the min/max clamp.
+    float taaVarianceClipGamma = 1.25f;
 };
 
 } // namespace ya

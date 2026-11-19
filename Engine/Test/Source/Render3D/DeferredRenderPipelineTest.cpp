@@ -381,6 +381,38 @@ TEST(DeferredRenderPipelineTest, SSAOBlurSwitchRoundTripsThroughSettingsAndStage
     EXPECT_FALSE(pipeline.buildSettingsSnapshot().bSSAOBlurEnabled);
 }
 
+/// TAA is the same shape: a requested value is not live until the frame
+/// boundary, and the snapshot reports what the pipeline would actually do.
+TEST(DeferredRenderPipelineTest, TAASwitchAndBlendRoundTripThroughSettings)
+{
+    DeferredRenderPipeline pipeline;
+
+    // Shipped default: off, which is the image every existing baseline was taken on.
+    EXPECT_FALSE(pipeline.buildSettingsSnapshot().bTAAEnabled);
+    EXPECT_FLOAT_EQ(pipeline.buildSettingsSnapshot().taaHistoryBlend, 0.9f);
+
+    auto settings          = pipeline.buildSettingsSnapshot();
+    settings.bTAAEnabled   = true;
+    settings.taaHistoryBlend      = 0.8f;
+    settings.taaVarianceClipGamma = 2.0f;
+    pipeline.requestSettings(settings);
+
+    EXPECT_FALSE(pipeline.buildSettingsSnapshot().bTAAEnabled);
+    EXPECT_TRUE(pipeline.resolveSettings().bTAAEnabled);
+
+    DeferredRenderPipelineTestAccess::applyPendingSettings(pipeline);
+    const auto applied = pipeline.buildSettingsSnapshot();
+    EXPECT_TRUE(applied.bTAAEnabled);
+    EXPECT_FLOAT_EQ(applied.taaHistoryBlend, 0.8f);
+    EXPECT_FLOAT_EQ(applied.taaVarianceClipGamma, 2.0f);
+
+    auto off      = pipeline.buildSettingsSnapshot();
+    off.bTAAEnabled = false;
+    pipeline.requestSettings(off);
+    DeferredRenderPipelineTestAccess::applyPendingSettings(pipeline);
+    EXPECT_FALSE(pipeline.buildSettingsSnapshot().bTAAEnabled);
+}
+
 TEST(SSAOStageTest, BlurSwitchStartsOffWithoutAPipeline)
 {
     SSAOStage stage;
@@ -472,6 +504,26 @@ TEST_F(DeferredRenderPipelineSettingsTest, PersistentSSAOBlurSeedsSnapshot)
     pipeline.requestSettings(settings);
     DeferredRenderPipelineTestAccess::applyPendingSettings(pipeline);
     EXPECT_FALSE(pipeline.buildSettingsSnapshot().bSSAOBlurEnabled);
+}
+
+/// The runtime config keys are the switch's startup default: a stored true
+/// survives until settings say otherwise, and an absent key means off.
+TEST_F(DeferredRenderPipelineSettingsTest, PersistentTAASeedsSnapshot)
+{
+    DeferredRenderPipeline pipeline;
+    DeferredRenderPipelineTestAccess::loadPersistentSettings(pipeline);
+    EXPECT_FALSE(pipeline.buildSettingsSnapshot().bTAAEnabled);
+    EXPECT_FLOAT_EQ(pipeline.buildSettingsSnapshot().taaHistoryBlend, 0.9f);
+
+    ConfigManager::get().set("runtime", "render.deferred.taaEnabled", true);
+    ConfigManager::get().set("runtime", "render.deferred.taa.historyBlend", 0.75f);
+    ConfigManager::get().set("runtime", "render.deferred.taa.varianceClipGamma", 1.75f);
+
+    DeferredRenderPipelineTestAccess::loadPersistentSettings(pipeline);
+    const auto snapshot = pipeline.buildSettingsSnapshot();
+    EXPECT_TRUE(snapshot.bTAAEnabled);
+    EXPECT_FLOAT_EQ(snapshot.taaHistoryBlend, 0.75f);
+    EXPECT_FLOAT_EQ(snapshot.taaVarianceClipGamma, 1.75f);
 }
 
 TEST_F(DeferredRenderPipelineSettingsTest, PersistentPostProcessAndDeferredExtrasSeedSnapshot)

@@ -376,6 +376,9 @@ RenderPipelineSettings DeferredRenderPipeline::buildSettingsSnapshot() const
         // Publish what the stage is running, not what was requested last.
         .fog               = _fogStage ? _fogStage->getSettings() : _fog,
         .bSSAOEnabled      = _bEnableSSAO,
+        .bTAAEnabled       = _bEnableTAA,
+        .taaHistoryBlend   = _taaStage ? _taaStage->getHistoryBlend() : _taaHistoryBlend,
+        .taaVarianceClipGamma = _taaStage ? _taaStage->getVarianceClipGamma() : _taaVarianceClipGamma,
         .bSSAOBlurEnabled  = _ssaoStage ? _ssaoStage->isBlurEnabled() : _bSSAOBlurEnabled,
         .bSSREnabled       = isSSREnabled(),
         .ssrMaxDistance       = _ssrStage ? _ssrStage->getMaxDistance() : _ssrMaxDistance,
@@ -478,6 +481,9 @@ void DeferredRenderPipeline::applyPendingSettings()
 
     _bReverseViewportY = settings.bReverseViewportY;
     setSSAOEnabled(settings.bSSAOEnabled);
+    _bEnableTAA           = settings.bTAAEnabled;
+    _taaHistoryBlend      = settings.taaHistoryBlend;
+    _taaVarianceClipGamma = settings.taaVarianceClipGamma;
     setSSREnabled(settings.bSSREnabled);
     _ssrMaxDistance        = settings.ssrMaxDistance;
     _ssrThickness          = settings.ssrThickness;
@@ -501,8 +507,14 @@ void DeferredRenderPipeline::applyPendingSettings()
         _ssaoStage->setSettings(_ssaoRadius, _ssaoBias, _ssaoPower, _ssaoIntensity, _bReverseViewportY);
         _ssaoStage->setBlurEnabled(_bSSAOBlurEnabled);
     }
+
     if (_fogStage) {
         _fogStage->setSettings(_fog);
+    if (_taaStage) {
+        _taaStage->setEnabled(_bEnableTAA);
+        _taaStage->setHistoryBlend(_taaHistoryBlend);
+        _taaStage->setVarianceClipGamma(_taaVarianceClipGamma);
+    }
     }
     if (_ssrStage) {
         _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
@@ -545,6 +557,9 @@ void DeferredRenderPipeline::loadPersistentSettings()
     _bReverseViewportY = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.reverseViewportY", _bReverseViewportY);
     _bEnableSSAO       = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssaoEnabled", _bEnableSSAO);
     _bEnableSSR        = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssrEnabled", _bEnableSSR);
+    _bEnableTAA           = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.taaEnabled", _bEnableTAA);
+    _taaHistoryBlend      = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.taa.historyBlend", _taaHistoryBlend);
+    _taaVarianceClipGamma = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.taa.varianceClipGamma", _taaVarianceClipGamma);
     _ssrMaxDistance       = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.maxDistance", _ssrMaxDistance);
     _ssrThickness         = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.thickness", _ssrThickness);
     _ssrIntensity         = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.intensity", _ssrIntensity);
@@ -849,6 +864,12 @@ void DeferredRenderPipeline::initStages()
     _ssaoStage->setSettings(_ssaoRadius, _ssaoBias, _ssaoPower, _ssaoIntensity, _bReverseViewportY);
     _ssaoStage->setBlurEnabled(_bSSAOBlurEnabled);
 
+    _taaStage = ya::makeShared<TaaStage>();
+    _taaStage->init(_render);
+    _taaStage->setEnabled(_bEnableTAA);
+    _taaStage->setHistoryBlend(_taaHistoryBlend);
+    _taaStage->setVarianceClipGamma(_taaVarianceClipGamma);
+
     _ssrStage = ya::makeShared<SSRStage>();
     _ssrStage->init(_render);
     _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
@@ -917,9 +938,14 @@ void DeferredRenderPipeline::shutdown()
         _ssrStage->destroy();
         _ssrStage.reset();
     }
+
     if (_fogStage) {
         _fogStage->destroy();
         _fogStage.reset();
+    if (_taaStage) {
+        _taaStage->destroy();
+        _taaStage.reset();
+    }
     }
     _screenSpaceEffects.clear();
     if (_gBufferStage) {
@@ -1000,8 +1026,14 @@ void DeferredRenderPipeline::beginSubmission()
     if (_bEnableSSR && _ssrStage) {
         _ssrStage->beginFrame();
     }
+
     if (_fogStage) {
         _fogStage->beginFrame();
+    if (_taaStage) {
+        // The per-View history identity is resolved while the graph is built; this
+        // is the submission-scoped pass that drops Views nobody declares anymore.
+        _taaStage->beginFrame();
+    }
     }
     if (_lightStage) {
         _lightStage->beginFrame();
@@ -1055,7 +1087,7 @@ ViewFamilyRenderResult DeferredRenderPipeline::recordFamily(const ViewFamilyReco
             continue;
         }
 
-        beginViewRecording(branch.frame, branch.stageCtx, branch.vpW, branch.vpH);
+        beginViewRecording(branch.frame, branch.targets, branch.stageCtx, branch.vpW, branch.vpH);
         syncFrameSettings(branch.frame);
         applyPendingResourceRefreshes();
         branch.shadowPrepared = prepareShadowPass(branch.frame, branch.stageCtx);
@@ -1133,7 +1165,11 @@ bool DeferredRenderPipeline::shouldSkipView(const RenderPipelineFrameContext& fr
            !frame.view.frameData;
 }
 
-void DeferredRenderPipeline::beginViewRecording(const RenderPipelineFrameContext& frame, RenderStageContext& stageCtx, uint32_t& vpW, uint32_t& vpH)
+void DeferredRenderPipeline::beginViewRecording(const RenderPipelineFrameContext& frame,
+                                                const ViewTargetLease&            targets,
+                                                RenderStageContext&               stageCtx,
+                                                uint32_t&                         vpW,
+                                                uint32_t&                         vpH)
 {
     captureShadowSettings(frame);
 
@@ -1143,11 +1179,32 @@ void DeferredRenderPipeline::beginViewRecording(const RenderPipelineFrameContext
     _lastPointLightCount = frame.view.frameData->numLightInstances;
     _lastDrawCount       = static_cast<uint32_t>(frame.view.frameData->totalDrawCount());
 
+    ViewCameraData camera = frame.view.frameData
+                                ? makeViewCameraData(*frame.view.frameData, {.width = vpW, .height = vpH})
+                                : ViewCameraData{};
+
+    // TAA's sub-pixel offset, and the only place it enters the frame. The jitter
+    // lives in the *recording* camera -- the one every 3D stage projects with --
+    // and never in the View's declared matrices, so the passes that must not move
+    // (picking, debug overlays, postprocess) keep the exact projection their
+    // owners declared. `targets` is part of the condition because a View that
+    // cannot resolve must not be jittered either: a wobbling image without a
+    // resolve is strictly worse than no effect.
+    const bool bResolveTaaThisFrame = _bEnableTAA && _taaStage && _taaStage->isEnabled() &&
+                                      static_cast<bool>(targets) && vpW > 0 && vpH > 0;
+    if (bResolveTaaThisFrame)
+    {
+        const TaaJitter jitter = makeTaaJitter(frame.frame ? frame.frame->hostTick : 0, {vpW, vpH});
+        camera.projection      = applyTaaJitter(camera.projection, jitter.ndc);
+        // Derived, not read: the View's stored product describes the unjittered
+        // projection, and every 3D stage has to project through the same shifted
+        // matrix the rasterizer used.
+        camera.viewProjection  = camera.projection * camera.view;
+    }
+
     stageCtx = RenderStageContext{
         .cmdBuf         = frame.cmdBuf,
-        .camera         = frame.view.frameData
-                              ? makeViewCameraData(*frame.view.frameData, {.width = vpW, .height = vpH})
-                              : ViewCameraData{},
+        .camera         = camera,
         .geometry       = frame.view.frameData
                               ? ViewGeometryData{.drawBuckets = &frame.view.frameData->drawBuckets}
                               : ViewGeometryData{},
@@ -1277,6 +1334,7 @@ RenderViewOutput DeferredRenderPipeline::collectViewOutput(
     output.color    = result.getExportedTextureShared(makeViewGraphName(deferred_graph_exports::viewColor, viewId));
     output.depth    = result.getExportedTextureShared(makeViewGraphName(deferred_graph_exports::gBufferDepth, viewId));
     output.entityId = result.getExportedTextureShared(makeViewGraphName(deferred_graph_exports::entityId, viewId));
+
     output.ssao     = graphResources.textures.ssao.has_value()
         ? result.getExportedTextureShared(makeViewGraphName(deferred_graph_exports::ssao, viewId))
         : nullptr;
@@ -1292,6 +1350,7 @@ RenderViewOutput DeferredRenderPipeline::collectViewOutput(
         output.bloomBlur = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kBlurPingExportName, viewId));
     }
     output.bloomComposite = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kOutputExportName, viewId));
+
     const auto postprocess = graphResources.textures.postprocessOutput.has_value()
         ? result.getExportedTextureShared(makeViewGraphName(PostProcessingStage::kOutputExportName, viewId))
         : nullptr;
@@ -1364,6 +1423,12 @@ void DeferredRenderPipeline::refreshViewStageState()
 
     if (_overlayStage) {
         _overlayStage->refreshPipelineFormats(buildViewSnapshotFormats());
+    }
+
+    if (_taaStage) {
+        // The resolved image is written with the View colour format and read back
+        // as the next frame's colour, so it is compiled against that format.
+        _taaStage->refreshPipelineFormat(_viewColorFormat);
     }
 
     if (_ssrStage) {
@@ -1494,7 +1559,7 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
         skybox        = &skyboxStorage;
     }
 
-    const auto* viewBinding = frameResources->beginView(submission, view, ssao, skybox);
+    const auto* viewBinding = frameResources->beginView(submission, view, ssao, skybox, stageCtx.camera);
     if (!viewBinding) {
         return false;
     }
@@ -1580,9 +1645,11 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
     buildForwardOpaquePass(graph, viewExtent, viewId, graphResources);
     buildSkyboxPass(graph, stageCtx, *viewBinding, &overlayInputs, viewExtent, viewId, graphResources);
     buildSprite2DPass(graph, stageCtx, viewResources, viewExtent, viewId, graphResources);
-    // Fog reads the finished 3D image before bloom integrates it: bloom added
-    // after fog would leave a glow around every distant bright surface, and the
-    // tonemap would compress an image the fog never entered.
+    // Every 3D writer has landed; resolve the colour stream over time before
+    // anything that must stay pixel-exact reads it. Bloom, overlay and
+    // postprocess read the resolved stream and are themselves unjittered.
+    buildTaaPass(graph, stageCtx, &submission, targets, frame.derivedScene, viewExtent, viewId, graphResources);
+    // Fog reads the resolved 3D image before bloom integrates it.
     if (!_screenSpaceEffects.empty()) {
         graphResources.textures.viewColor = applyBeforeBloomScreenSpaceEffects(
             graph, stageCtx, &submission, graphResources, graphResources.textures.viewColor, viewId, viewExtent);
@@ -2160,6 +2227,63 @@ void DeferredRenderPipeline::buildSprite2DPass(RenderGraph& graph,
             spriteStage->executeSprites(stageCtx, params.bindings);
             rgCtx.endRendering();
         });
+}
+
+void DeferredRenderPipeline::buildTaaPass(RenderGraph& graph,
+                                          const RenderStageContext& stageCtx,
+                                          FrameRecording* submission,
+                                          const ViewTargetLease& targets,
+                                          const Scene* scene,
+                                          Extent2D viewExtent,
+                                          uint64_t viewId,
+                                          DeferredFrameGraphResources& graphResources)
+{
+    if (!_taaStage || !_bEnableTAA || submission == nullptr)
+    {
+        return;
+    }
+
+    TaaPassContext ctx{
+        .graph       = graph,
+        .stageCtx    = stageCtx,
+        .submission  = submission,
+        .viewId      = viewId,
+        // The View's target identity: a resize, a format change or a pipeline
+        // switch replaces the allocation, and the history must not survive it.
+        .targetGeneration = targets ? targets.allocation->generation : 0,
+        .scene       = scene,
+        .viewExtent  = viewExtent,
+        // This frame's 3D colour stream: the lit colour after the opaque, skybox,
+        // sprite and transparent segments joined it.
+        .color       = graphResources.textures.viewColor,
+        .depth       = graphResources.textures.gBufferDepth,
+        // The GBuffer pass rasterizes through the engine's flipped viewport, so
+        // the attachments are "y up" and a pass converting uv to clip space has
+        // to flip. This is the pipeline's fact, not the effect's setting.
+        .bColorStreamVerticallyFlipped = _bReverseViewportY,
+    };
+
+    RGTextureHandle resolved = ctx.color;
+    if (!_taaStage->appendGraphPass(ctx, resolved))
+    {
+        // The jitter was already applied to this View's camera (see
+        // beginViewRecording), so a missing resolve is a visibly wrong frame, not
+        // a quiet fallback. Name it once.
+        static bool bReportedMissingResolve = false;
+        if (!bReportedMissingResolve)
+        {
+            bReportedMissingResolve = true;
+            YA_CORE_ERROR("[TAA] resolve pass could not be appended for view {}; the view is jittered "
+                          "without a resolve",
+                          viewId);
+        }
+        return;
+    }
+
+    // The published View colour is the resolved one: the compositor, the
+    // inspector and anything reading "what the frame shows" gets the image the
+    // display gets, not the jittered render target behind it.
+    graphResources.textures.viewColor = resolved;
 }
 
 void DeferredRenderPipeline::buildBloomPass(RenderGraph& graph,

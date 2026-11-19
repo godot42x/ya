@@ -293,6 +293,33 @@ void appendDeferredDebugSlots(const ViewportDebugCatalogInput& input, ViewportDe
                         .image       = viewDepthTexture->getImageShared(),
                     });
 
+    // TAA's two inspector views. The weight says how much of each pixel came from
+    // the history (white = the effect is not contributing there: a dropped
+    // history or a disocclusion), the velocity says how far the reprojection
+    // moved it, in 1/16 pixel units per frame.
+    if (auto taaWeight = debugOutputs.taaHistoryWeightOwner; taaWeight && taaWeight->getImageView()) {
+        builder.addSlot({
+                            .label         = "TAAHistoryWeight",
+                            .categoryIndex = CATEGORY_VIEWPORT,
+                        },
+                        {
+                            .defaultView = taaWeight->getImageView(),
+                            .ownedView   = nullptr,
+                            .image       = taaWeight->getImageShared(),
+                        });
+    }
+    if (auto taaVelocity = debugOutputs.taaVelocityOwner; taaVelocity && taaVelocity->getImageView()) {
+        builder.addSlot({
+                            .label         = "TAAVelocity",
+                            .categoryIndex = CATEGORY_VIEWPORT,
+                        },
+                        {
+                            .defaultView = taaVelocity->getImageView(),
+                            .ownedView   = nullptr,
+                            .image       = taaVelocity->getImageShared(),
+                        });
+    }
+
     if (auto bloomExtract = debugOutputs.bloomExtractOwner; bloomExtract && bloomExtract->getImageView()) {
         builder.addSlot({
                             .label         = "BloomExtract",
@@ -488,12 +515,15 @@ size_t viewportDebugCatalogSignature(const ViewportDebugCatalogInput& input)
     const auto& debugOutputs = input.debugOutputs;
 
     hashCombineValue(seed, debugOutputs.bShadowMappingEnabled);
+
     hashCombineValue(seed, debugOutputs.shadowDirectionalDepthResource != nullptr);
     hashCombineValue(seed, debugOutputs.viewDepthImageOwner != nullptr);
     hashCombineValue(seed, debugOutputs.bloomExtractOwner != nullptr);
     hashCombineValue(seed, debugOutputs.bloomBlurOwner != nullptr);
     hashCombineValue(seed, debugOutputs.bloomCompositeOwner != nullptr);
     hashCombineValue(seed, debugOutputs.ssaoOwner != nullptr);
+    hashCombineValue(seed, debugOutputs.taaHistoryWeightOwner != nullptr);
+    hashCombineValue(seed, debugOutputs.taaVelocityOwner != nullptr);
     hashCombineValue(seed, debugOutputs.postprocessOutputImageOwner != nullptr);
     hashCombineValue(seed, input.brdfLut != nullptr);
 
@@ -503,6 +533,7 @@ size_t viewportDebugCatalogSignature(const ViewportDebugCatalogInput& input)
             const uint32_t bitIndex = pointLightIndex * 6 + faceIndex;
             if (bitIndex >= 64) {
                 break;
+
             }
             const size_t index = static_cast<size_t>(pointLightIndex) * FACES_PER_POINT_LIGHT + faceIndex;
             if (index < input.pointShadowFaces.size() && input.pointShadowFaces[index]) {

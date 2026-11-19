@@ -26,6 +26,7 @@
 #include "Render3D/ScreenSpace/FogStage.h"
 #include "Render3D/Common/FogSettings.h"
 #include "Render3D/Common/Sprite2DStage.h"
+#include "Render3D/Common/TaaStage.h"
 #include "Render3D/Deferred/ViewOverlayStage.h"
 
 #include <array>
@@ -113,6 +114,9 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     // ── Render stages ─────────────────────────────────────────────────
     stdptr<ShadowStage>          _shadowStage;
     stdptr<GBufferStage>         _gBufferStage;
+    /// Temporal resolve of the 3D scene colour. Owns the per-View history pair;
+    /// the pipeline hands it the colour stream and takes the resolved one back.
+    stdptr<TaaStage>             _taaStage;
     stdptr<SSAOStage>            _ssaoStage;
     stdptr<SSRStage>             _ssrStage;
     /// Distance fog at `EScreenSpacePoint::BeforeBloom`. Registered always,
@@ -130,6 +134,9 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
 
     bool     _bReverseViewportY    = true;
     bool     _bEnableSSAO          = true;
+    bool     _bEnableTAA           = false;
+    float    _taaHistoryBlend      = 0.9f;
+    float    _taaVarianceClipGamma = 1.25f;
     bool     _bEnableSSR           = false;
     float    _ssrMaxDistance       = 8.0f;
     float    _ssrThickness         = 0.25f;
@@ -203,6 +210,7 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     std::shared_ptr<ImageResource> getShadowPointFaceDepthResource(uint32_t pointLightIndex, uint32_t faceIndex) const override;
     bool     isGradingEnabled() const override { return _postProcessStage.isGradingEnabled(); }
     void     setGradingEnabled(bool bEnabled) override { _postProcessStage.setGradingEnabled(bEnabled); }
+
     [[nodiscard]] EFormat::T getPostprocessColorFormat() const override { return POSTPROCESS_COLOR_FORMAT; }
     /// Same fact as the forward pipeline's: the finalize pass's gamma stage is
     /// what makes the linear render target a display image, so that switch is
@@ -222,7 +230,14 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     [[nodiscard]] DeferredAttachmentFormats buildGBufferSnapshotFormats() const;
     [[nodiscard]] DeferredAttachmentFormats buildViewSnapshotFormats() const;
     [[nodiscard]] bool shouldSkipView(const RenderPipelineFrameContext& frame) const;
-    void               beginViewRecording(const RenderPipelineFrameContext& frame, RenderStageContext& stageCtx, uint32_t& vpW, uint32_t& vpH);
+    /// `targets` is the View's target lease for this frame: its generation is
+    /// part of the TAA history's identity, and the jitter is only applied when
+    /// this View is actually going to resolve.
+    void               beginViewRecording(const RenderPipelineFrameContext& frame,
+                                          const ViewTargetLease&            targets,
+                                          RenderStageContext&               stageCtx,
+                                          uint32_t&                         vpW,
+                                          uint32_t&                         vpH);
     [[nodiscard]] RenderViewOutput collectViewOutput(const RenderGraphExecutionResult& result,
                                                      const DeferredFrameGraphResources& graphResources,
                                                      const SceneViewTask* task,
@@ -326,6 +341,18 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
                            Extent2D viewExtent,
                            uint64_t viewId,
                            DeferredFrameGraphResources& graphResources);
+    /// Resolve the 3D scene colour over time and replace the stream. Inserted
+    /// after every 3D writer and before Bloom/overlay/postprocess, because those
+    /// must not be jittered nor temporally blended: they are overlay and
+    /// presentation, not scene colour.
+    void buildTaaPass(RenderGraph& graph,
+                      const RenderStageContext& stageCtx,
+                      FrameRecording* submission,
+                      const ViewTargetLease& targets,
+                      const Scene* scene,
+                      Extent2D viewExtent,
+                      uint64_t viewId,
+                      DeferredFrameGraphResources& graphResources);
     void buildBloomPass(RenderGraph& graph,
                         const ViewTargetLease& targets,
                         const DeferredFrameResourceSet::ViewResources* viewResources,

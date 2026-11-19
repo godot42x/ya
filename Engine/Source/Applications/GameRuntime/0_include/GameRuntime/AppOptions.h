@@ -50,6 +50,9 @@ struct AppAutomationPipelineSwitch
 struct AppAutomationDeferredOverrides
 {
     std::optional<bool> ssaoEnabled;
+    /// Temporal anti-aliasing. Both states have to be reachable from one binary
+    /// for a capture to compare them, which is what this is for.
+    std::optional<bool> taaEnabled;
 };
 
 struct AppAutomationPostProcessOverrides

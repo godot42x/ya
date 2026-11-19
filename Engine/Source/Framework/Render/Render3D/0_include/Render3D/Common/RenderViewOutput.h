@@ -36,6 +36,11 @@ struct RenderViewOutput
     std::shared_ptr<RenderTexture> bloomBlur;
     std::shared_ptr<RenderTexture> bloomComposite;
     std::shared_ptr<RenderTexture> ssao;
+    /// TAA's two inspector views: how much history each pixel kept, and how far
+    /// this frame's reprojection moved it. Graph transients published only on the
+    /// frames somebody asked for them.
+    std::shared_ptr<RenderTexture> taaHistoryWeight;
+    std::shared_ptr<RenderTexture> taaVelocity;
     std::array<std::shared_ptr<RenderTexture>, 4> gBufferColors{};
     std::shared_ptr<ViewTargetAllocation> targets;
     uint64_t allocationGeneration = 0;

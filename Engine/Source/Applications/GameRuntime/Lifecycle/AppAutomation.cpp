@@ -215,6 +215,10 @@ void loadPostprocessAutomationOverrides(AppDesc& appDesc)
         configManager.tryGet<bool>(AUTOMATION_CONFIG_DOC_NAME, "smoke.deferred.ssao.enabled", ssaoEnabled)) {
         appDesc.automation.deferred.ssaoEnabled = ssaoEnabled;
     }
+    if (bool taaEnabled = false;
+        configManager.tryGet<bool>(AUTOMATION_CONFIG_DOC_NAME, "smoke.deferred.taa.enabled", taaEnabled)) {
+        appDesc.automation.deferred.taaEnabled = taaEnabled;
+    }
     if (bool postprocessEnabled = false;
         configManager.tryGet<bool>(AUTOMATION_CONFIG_DOC_NAME, "smoke.postprocess.enabled", postprocessEnabled)) {
         appDesc.automation.postprocess.enabled = postprocessEnabled;
@@ -758,12 +762,18 @@ void AppAutomation::applyRuntimeOverrides(App& app)
     // look and the strategy switches carry the rest. Which strategy is active is
     // the strategy's own answer (kind), so this no longer asks the coordinator
     // for a concrete pipeline object and pokes its members.
-    if (automation.deferred.ssaoEnabled.has_value() || automation.postprocess.enabled.has_value() ||
+    if (automation.deferred.ssaoEnabled.has_value() || automation.deferred.taaEnabled.has_value() ||
+        automation.postprocess.enabled.has_value() ||
         automation.postprocess.bloomEnabled.has_value() || automation.postprocess.toneMappingEnabled.has_value() ||
         automation.postprocess.toneMappingCurve.has_value()) {
-        if (automation.deferred.ssaoEnabled.has_value()) {
+        if (automation.deferred.ssaoEnabled.has_value() || automation.deferred.taaEnabled.has_value()) {
             RenderPipelineSettings settings = renderServices.getRenderPipelineSettings();
-            settings.bSSAOEnabled           = *automation.deferred.ssaoEnabled;
+            if (automation.deferred.ssaoEnabled.has_value()) {
+                settings.bSSAOEnabled = *automation.deferred.ssaoEnabled;
+            }
+            if (automation.deferred.taaEnabled.has_value()) {
+                settings.bTAAEnabled = *automation.deferred.taaEnabled;
+            }
             renderServices.setRenderPipelineSettings(settings);
         }
         applyPostprocessAutomationOverrides(renderServices, automation.postprocess);
