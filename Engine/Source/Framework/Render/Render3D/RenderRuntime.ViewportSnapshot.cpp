@@ -1,10 +1,10 @@
 #include "RHI/Core/RenderTexture.h"
-#include "Render3D/RenderDeviceState.h"
+#include "Render3D/RenderRuntime.h"
 
 namespace ya
 {
 
-RenderViewportSnapshot RenderDeviceState::buildViewportSnapshot(uint32_t   flightIndex,
+RenderViewportSnapshot RenderRuntime::buildViewportSnapshot(uint32_t   flightIndex,
                                                               SceneViewId viewId,
                                                               Scene*      inspectScene) const
 {

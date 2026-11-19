@@ -755,7 +755,7 @@ std::string OpenGLState::getGLErrorString(GLenum error)
 
 void OpenGLState::printGLInfo()
 {
-    YA_CORE_INFO("OpenGL Renderer: {0}", m_RendererString);
+    YA_CORE_INFO("OpenGL RenderRuntime: {0}", m_RendererString);
     YA_CORE_INFO("OpenGL Version: {0}", m_VersionString);
     YA_CORE_INFO("OpenGL Vendor: {0}", m_VendorString);
 }

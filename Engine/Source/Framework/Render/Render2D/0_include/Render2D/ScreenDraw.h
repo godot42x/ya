@@ -46,7 +46,7 @@ struct ScreenDrawTarget
 
 /// Shader, layouts, static index buffer, and the PSO cache for one IRender.
 /// Keyed by (color format, depth format). Owned by whoever creates the device:
-/// `GUIAppHost` for a GUI app, `RenderDeviceState` for `ya::App`.
+/// `GUIAppHost` for a GUI app, `RenderRuntime` for `ya::App`.
 struct YA_RENDER_2D_API ScreenDrawPipelines
 {
     ScreenDrawPipelines() = default;

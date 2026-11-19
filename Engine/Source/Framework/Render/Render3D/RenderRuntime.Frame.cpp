@@ -1,4 +1,4 @@
-#include "Render3D/RenderDeviceState.h"
+#include "Render3D/RenderRuntime.h"
 
 #include "Core/Log.h"
 #include "Core/Profiling/PerfKeys.h"
@@ -14,9 +14,9 @@
 namespace ya
 {
 
-bool RenderDeviceState::beginFrameCommandBuffer(const RenderPlan& plan, std::shared_ptr<ICommandBuffer>& cmdBuf)
+bool RenderRuntime::beginFrameCommandBuffer(const RenderPlan& plan, std::shared_ptr<ICommandBuffer>& cmdBuf)
 {
-    YA_PROFILE_SCOPE("RenderDeviceState::beginFrameCommandBuffer");
+    YA_PROFILE_SCOPE("RenderRuntime::beginFrameCommandBuffer");
     YA_PERF_SCOPE(perf::sample::renderPrepareFrame(), perf::metric::cpuTimeMs(), perf::domain::render());
 
     // Whether anything is recorded is the plan's answer (are there Views to
@@ -53,7 +53,7 @@ bool RenderDeviceState::beginFrameCommandBuffer(const RenderPlan& plan, std::sha
     return true;
 }
 
-void RenderDeviceState::recordViewFamilies(const RenderPlan& plan)
+void RenderRuntime::recordViewFamilies(const RenderPlan& plan)
 {
     YA_PROFILE_FUNCTION();
 
@@ -93,7 +93,7 @@ void RenderDeviceState::recordViewFamilies(const RenderPlan& plan)
     }
 }
 
-void RenderDeviceState::prepareFrameRecord(const RenderPlan& plan)
+void RenderRuntime::prepareFrameRecord(const RenderPlan& plan)
 {
     const std::vector<Scene*> scenes = renderedScenes(plan.sceneRender.plan());
     prepareDerivedState(scenes, plan.frame.deltaTime);
@@ -127,7 +127,7 @@ void RenderDeviceState::prepareFrameRecord(const RenderPlan& plan)
     }
 }
 
-void RenderDeviceState::resolveViewSceneResources(const SceneViewTask*                        task,
+void RenderRuntime::resolveViewSceneResources(const SceneViewTask*                        task,
                                                   const std::shared_ptr<const SceneSnapshot>& snapshot,
                                                   RenderViewSceneResources&                   out,
                                                   uint32_t                                    flightIndex)
@@ -149,14 +149,14 @@ void RenderDeviceState::resolveViewSceneResources(const SceneViewTask*          
     // imports of it then never churn through the DeferredDeletionQueue.
     IRenderResourceFactory* factory = _render ? _render->getResourceFactory() : nullptr;
     if (!factory) {
-        YA_CORE_ERROR("RenderDeviceState cannot resolve the skinning buffer without a resource factory");
+        YA_CORE_ERROR("RenderRuntime cannot resolve the skinning buffer without a resource factory");
         return;
     }
     const RenderSkinningPalette* palettes     = nullptr;
     uint32_t                     paletteCount = 0;
     if (snapshot && !snapshot->skinningPalettes.empty()) {
         if (snapshot->skinningPalettes.size() > std::numeric_limits<uint32_t>::max()) {
-            YA_CORE_ERROR("RenderDeviceState skinning palette count exceeds uint32 range");
+            YA_CORE_ERROR("RenderRuntime skinning palette count exceeds uint32 range");
             return;
         }
         palettes     = snapshot->skinningPalettes.data();
@@ -171,7 +171,7 @@ void RenderDeviceState::resolveViewSceneResources(const SceneViewTask*          
                                                 "SceneSkinning");
 }
 
-FSurfaceImage RenderDeviceState::surfaceImageFor(const RenderViewOutput* output) const
+FSurfaceImage RenderRuntime::surfaceImageFor(const RenderViewOutput* output) const
 {
     if (!output) {
         return {};
@@ -196,7 +196,7 @@ FSurfaceImage RenderDeviceState::surfaceImageFor(const RenderViewOutput* output)
     return FSurfaceImage{.image = std::move(image), .encoding = encoding};
 }
 
-const RenderViewOutput* RenderDeviceState::getViewOutput(uint32_t flightIndex, SceneViewId viewId) const
+const RenderViewOutput* RenderRuntime::getViewOutput(uint32_t flightIndex, SceneViewId viewId) const
 {
     // The flight is the caller's answer, not this object's memory. Scanning
     // other flights would answer with a View from another frame that happens to
@@ -205,17 +205,17 @@ const RenderViewOutput* RenderDeviceState::getViewOutput(uint32_t flightIndex, S
     return _viewTargets.findPublication(flightIndex, viewId);
 }
 
-void RenderDeviceState::registerSceneView(SceneViewKey key)
+void RenderRuntime::registerSceneView(SceneViewKey key)
 {
     _viewTargets.registerView(key);
 }
 
-void RenderDeviceState::unregisterSceneView(SceneViewKey key)
+void RenderRuntime::unregisterSceneView(SceneViewKey key)
 {
     _viewTargets.unregisterView(key);
 }
 
-void RenderDeviceState::publishFamilyResult(uint32_t flightIndex, ViewFamilyRenderResult familyResult)
+void RenderRuntime::publishFamilyResult(uint32_t flightIndex, ViewFamilyRenderResult familyResult)
 {
     if (!familyResult.topology.passOrder.empty()) {
         _frameGraphTopologies.push_back(std::move(familyResult.topology));
@@ -231,22 +231,22 @@ void RenderDeviceState::publishFamilyResult(uint32_t flightIndex, ViewFamilyRend
     }
 }
 
-void RenderDeviceState::endFrameCommandBuffer(ICommandBuffer* cmdBuf)
+void RenderRuntime::endFrameCommandBuffer(ICommandBuffer* cmdBuf)
 {
     YA_PROFILE_FUNCTION();
 
     if (YA_PERF_IS_ENABLED()) {
-        YA_PROFILE_SCOPE("RenderDeviceState::endGpuTiming");
+        YA_PROFILE_SCOPE("RenderRuntime::endGpuTiming");
         _render->endFrameGpuTiming(cmdBuf);
     }
 
     {
-        YA_PROFILE_SCOPE("RenderDeviceState::endCommandBuffer");
+        YA_PROFILE_SCOPE("RenderRuntime::endCommandBuffer");
         cmdBuf->end();
     }
 
     if (YA_PERF_IS_ENABLED()) {
-        YA_PROFILE_SCOPE("RenderDeviceState::publishGpuMetrics");
+        YA_PROFILE_SCOPE("RenderRuntime::publishGpuMetrics");
         PerfState::get().setValue(
             perf::sample::hostTick(),
             perf::metric::gpuTimeMs(),
@@ -256,7 +256,7 @@ void RenderDeviceState::endFrameCommandBuffer(ICommandBuffer* cmdBuf)
     }
 }
 
-void RenderDeviceState::publishPassGpuTimes()
+void RenderRuntime::publishPassGpuTimes()
 {
     if (!_render || !profiling::isPassGpuTimingEnabled()) {
         return;
@@ -269,7 +269,7 @@ void RenderDeviceState::publishPassGpuTimes()
     }
 }
 
-RecordedFrame RenderDeviceState::sealFrame(uint32_t flightIndex, ICommandBuffer* cmdBuf)
+RecordedFrame RenderRuntime::sealFrame(uint32_t flightIndex, ICommandBuffer* cmdBuf)
 {
     FrameRecording* submission = _submissions.get(flightIndex);
     if (!submission || !submission->finish()) {

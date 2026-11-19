@@ -316,7 +316,7 @@
 
 // void OpenGLRender::printGLInfo()
 // {
-//     YA_CORE_INFO("OpenGL Renderer: {}", m_RendererString);
+//     YA_CORE_INFO("OpenGL RenderRuntime: {}", m_RendererString);
 //     YA_CORE_INFO("OpenGL Version: {}", m_VersionString);
 //     YA_CORE_INFO("OpenGL Vendor: {}", m_VendorString);
 

@@ -11,7 +11,7 @@ namespace ya
 {
 
 struct App;
-struct RenderDeviceState;
+struct RenderRuntime;
 struct IFrameRecordExtensions;
 class SceneRenderScheduler;
 class ExtractedSceneRender;
@@ -23,7 +23,7 @@ class ExtractedSceneRender;
 /// declares, which of them each surface displays, where the host's own stages
 /// sit in the record sequence, and when the frame's surface is acquired,
 /// submitted and presented.
-/// `RenderDeviceState` owns the machinery each step is written with and has no
+/// `RenderRuntime` owns the machinery each step is written with and has no
 /// opinion about this order -- it exposes the steps, this file spells out the
 /// sequence. See `.agent/plan/render-application-boundary/plan.md` (AB7).
 ///
@@ -56,7 +56,7 @@ class YA_GAME_RUNTIME_API RuntimeRenderContext
 {
   public:
     RuntimeRenderContext() = default;
-    explicit RuntimeRenderContext(RenderDeviceState& device)
+    explicit RuntimeRenderContext(RenderRuntime& device)
         : _device(&device)
     {
     }
@@ -67,7 +67,7 @@ class YA_GAME_RUNTIME_API RuntimeRenderContext
 
     /// The renderer this frame records through. Bound when the device is
     /// created; the context is only meaningful while that device lives.
-    void bind(RenderDeviceState& device) { _device = &device; }
+    void bind(RenderRuntime& device) { _device = &device; }
 
     /// One product frame's render phase, from the offscreen pump to the
     /// modules' own present. `app` is this context's owner; everything the
@@ -179,7 +179,7 @@ class YA_GAME_RUNTIME_API RuntimeRenderContext
     /// legal call that opens no frame.
     [[nodiscard]] bool ensureGameUiRecorder();
 
-    RenderDeviceState* _device = nullptr;
+    RenderRuntime* _device = nullptr;
     ScreenDrawRecorder _gameUiRecorder;
     bool               _bGameUiRecorder = false;
 };

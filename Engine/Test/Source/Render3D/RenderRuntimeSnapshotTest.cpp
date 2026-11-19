@@ -1,7 +1,7 @@
 #include "Render3D/Common/RenderFrameInputs.h"
 #include "Render3D/Common/SceneRenderScheduler.h"
 #include "Render3D/RenderFrameData.h"
-#include "Render3D/RenderDeviceState.h"
+#include "Render3D/RenderRuntime.h"
 #include "Scene/Core/Scene.h"
 #include "TestSurface.h"
 
@@ -57,7 +57,7 @@ ExtractedSceneRender sealWithEmptySnapshots(SceneRenderScheduler& scheduler)
 
 TEST(RenderRuntimeSnapshotTest, EmptyDevicePublishesEmptyViewportResources)
 {
-    RenderDeviceState device;
+    RenderRuntime device;
 
     EXPECT_EQ(device.getLiveSubmission(0), nullptr);
     EXPECT_EQ(device.getLiveSubmission(MAX_FLIGHTS_IN_FLIGHT), nullptr);

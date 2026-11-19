@@ -69,7 +69,7 @@ struct WorldDrawTarget
 };
 
 /// Line shader and PSO cache for one IRender. Owned next to `ScreenDrawPipelines`
-/// on `RenderDeviceState`. A GUI app does not create this.
+/// on `RenderRuntime`. A GUI app does not create this.
 struct YA_RENDER_3D_API WorldDrawPipelines
 {
     WorldDrawPipelines() = default;

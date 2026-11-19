@@ -25,7 +25,7 @@
 #include "Render/Adapters/Companion/CompanionManager.h"
 #include "ECS/Systems/TransformSystem.h"
 
-#include "Render3D/RenderDeviceState.h"
+#include "Render3D/RenderRuntime.h"
 #include "Scene/Core/Scene.h"
 #include "Scene/Runtime/SceneManager.h"
 
@@ -635,8 +635,8 @@ void AppAutomationControlService::handleSetRenderPipeline(App& app, const AppAut
     }
 
     const auto runtimeTarget = target == EAutomationRenderPipeline::Forward
-                                  ? RenderDeviceState::ERenderPipeline::Forward
-                                  : RenderDeviceState::ERenderPipeline::Deferred;
+                                  ? RenderRuntime::ERenderPipeline::Forward
+                                  : RenderRuntime::ERenderPipeline::Deferred;
     device->setPendingRenderPipeline(runtimeTarget);
     completeCall(call,
                  makeSuccess(*call,

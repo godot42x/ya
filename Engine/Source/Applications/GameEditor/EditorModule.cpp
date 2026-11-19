@@ -90,7 +90,7 @@ namespace
 //         (the authoring View's rect is declared by EditorViewProducer, not
 //          pushed at the renderer from here)
 //     tickRender
-//       Renderer record world graph
+//       RenderRuntime record world graph
 //       EditorModule::onViewportCompose          [command recording]
 //         viewport snapshot → EditorViewportCompositor
 //           overlays on the tone-mapped display image (world, then screen)

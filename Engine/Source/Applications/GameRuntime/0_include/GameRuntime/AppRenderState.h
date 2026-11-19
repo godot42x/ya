@@ -7,7 +7,7 @@
 #include "GameRuntime/DisplayedView.h"
 #include "GameRuntime/Render/RuntimeRenderContext.h"
 #include "Render3D/Common/RenderOverlay.h"
-#include "Render3D/RenderDeviceState.h"
+#include "Render3D/RenderRuntime.h"
 
 #include <memory>
 #include <optional>
@@ -22,7 +22,7 @@ namespace ya
 /// previous tick that a reader has to reason about.
 struct AppRenderState
 {
-    std::unique_ptr<RenderDeviceState>      device;
+    std::unique_ptr<RenderRuntime>      device;
     /// The application's frame render context (see RuntimeRenderContext): the
     /// order one product frame is recorded in. Created with `device` and
     /// destroyed before it, because it records through that device -- "which

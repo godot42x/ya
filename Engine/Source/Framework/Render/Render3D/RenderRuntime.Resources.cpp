@@ -1,4 +1,4 @@
-#include "Render3D/RenderDeviceState.h"
+#include "Render3D/RenderRuntime.h"
 
 #include "Render3D/Common/RenderRuntimeHostServices.h"
 #include "Render3D/Services/DebugRenderSystem.h"
@@ -22,25 +22,25 @@
 namespace ya
 {
 
-DescriptorSetHandle RenderDeviceState::getSceneSkyboxDescriptorSet(Scene* scene)
+DescriptorSetHandle RenderRuntime::getSceneSkyboxDescriptorSet(Scene* scene)
 {
     return _sharedResourceProvider.getSceneSkyboxDescriptorSet(scene);
 }
 
-DescriptorSetHandle RenderDeviceState::getSceneEnvironmentLightingDescriptorSet(Scene* scene)
+DescriptorSetHandle RenderRuntime::getSceneEnvironmentLightingDescriptorSet(Scene* scene)
 {
     return _sharedResourceProvider.getSceneEnvironmentLightingDescriptorSet(scene);
 }
 
-EnvironmentLightingSceneResources RenderDeviceState::resolveSceneEnvironmentLightingResources(Scene* scene) const
+EnvironmentLightingSceneResources RenderRuntime::resolveSceneEnvironmentLightingResources(Scene* scene) const
 {
     return _sharedResourceProvider.resolveSceneEnvironmentLightingResources(scene);
 }
 
-void RenderDeviceState::init(const InitDesc& desc)
+void RenderRuntime::init(const InitDesc& desc)
 {
     YA_PROFILE_FUNCTION_LOG();
-    YA_CORE_ASSERT(desc.hostServices != nullptr, "RenderDeviceState init requires host services");
+    YA_CORE_ASSERT(desc.hostServices != nullptr, "RenderRuntime init requires host services");
 
     initRuntimeState(desc);
     initShaderSystems();
@@ -53,7 +53,7 @@ void RenderDeviceState::init(const InitDesc& desc)
     initFrameServices();
 }
 
-void RenderDeviceState::initRuntimeState(const InitDesc& desc)
+void RenderRuntime::initRuntimeState(const InitDesc& desc)
 {
     _hostServices       = desc.hostServices;
     _offscreenScheduler = desc.offscreenScheduler;
@@ -66,7 +66,7 @@ void RenderDeviceState::initRuntimeState(const InitDesc& desc)
     _initialViewExtent = desc.initialViewExtent;
 }
 
-void RenderDeviceState::initShaderSystems()
+void RenderRuntime::initShaderSystems()
 {
     _shaderStorage = std::make_shared<ShaderStorage>(
         ShaderProcessorFactory()
@@ -97,7 +97,7 @@ void RenderDeviceState::initShaderSystems()
                   { _shaderStorage.reset(); });
 }
 
-void RenderDeviceState::initDiagnostics(const InitDesc& desc)
+void RenderRuntime::initDiagnostics(const InitDesc& desc)
 {
     // A capture diagnoses a named window, so this names the one the device was
     // created for instead of letting the service pick "the" window. With
@@ -109,13 +109,13 @@ void RenderDeviceState::initDiagnostics(const InitDesc& desc)
                   { _diagnostics.shutdown(); });
 }
 
-void RenderDeviceState::initRenderBackend(const InitDesc& desc)
+void RenderRuntime::initRenderBackend(const InitDesc& desc)
 {
     // The host hands its window in; creating one is not a render service. The
     // backend needs the surface before device pick (present support drives the
     // queue plan), so the window must exist by here -- not be created here.
     YA_CORE_ASSERT(desc.startupWindow != nullptr,
-                   "RenderDeviceState requires a startup window: the backend's queue plan is chosen from present targets");
+                   "RenderRuntime requires a startup window: the backend's queue plan is chosen from present targets");
     _startupWindow = desc.startupWindow;
 
     int pixelW = 0;
@@ -158,7 +158,7 @@ void RenderDeviceState::initRenderBackend(const InitDesc& desc)
     _render->init(renderCI);
 }
 
-void RenderDeviceState::initResourceCaches()
+void RenderRuntime::initResourceCaches()
 {
     TextureLibrary::get().init(_render);
     AssetManager::get()->setRender(_render);
@@ -170,7 +170,7 @@ void RenderDeviceState::initResourceCaches()
     ResourceRegistry::get().registerCache(AssetManager::get(), 70);
 }
 
-void RenderDeviceState::initSharedRenderResources()
+void RenderRuntime::initSharedRenderResources()
 {
     _sharedResourceProvider.init(_render, _environmentLightingProvider);
 
@@ -195,7 +195,7 @@ void RenderDeviceState::initSharedRenderResources()
     _worldDrawPipelines.init(_render);
 }
 
-void RenderDeviceState::initSurfacePresentations()
+void RenderRuntime::initSurfacePresentations()
 {
     // Present targets are built on demand, one per surface the host actually
     // presents through (see acquireSurfacePresentation), so there is no GPU work
@@ -213,7 +213,7 @@ void RenderDeviceState::initSurfacePresentations()
         _surfacePresentations.clear(); });
 }
 
-SurfaceId RenderDeviceState::surfaceIdOf(IRenderSurfaceContext& surface) const
+SurfaceId RenderRuntime::surfaceIdOf(IRenderSurfaceContext& surface) const
 {
     // The device's registry is the answer to "which surface is this"; a device
     // that has none (an uninitialized state, or a caller's stand-in surface)
@@ -221,7 +221,7 @@ SurfaceId RenderDeviceState::surfaceIdOf(IRenderSurfaceContext& surface) const
     return _render ? _render->findSurfaceId(surface) : SurfaceId{};
 }
 
-SurfacePresentation* RenderDeviceState::findSurfacePresentation(SurfaceId id) const
+SurfacePresentation* RenderRuntime::findSurfacePresentation(SurfaceId id) const
 {
     if (!id.valid()) {
         return nullptr;
@@ -234,7 +234,7 @@ SurfacePresentation* RenderDeviceState::findSurfacePresentation(SurfaceId id) co
     return nullptr;
 }
 
-SurfacePresentation& RenderDeviceState::acquireSurfacePresentation(SurfaceId id, IRenderSurfaceContext& surface)
+SurfacePresentation& RenderRuntime::acquireSurfacePresentation(SurfaceId id, IRenderSurfaceContext& surface)
 {
     if (SurfacePresentation* existing = findSurfacePresentation(id)) {
         return *existing;
@@ -251,7 +251,7 @@ SurfacePresentation& RenderDeviceState::acquireSurfacePresentation(SurfaceId id,
     return *_surfacePresentations.back();
 }
 
-void RenderDeviceState::reconcileSurfacePresentations()
+void RenderRuntime::reconcileSurfacePresentations()
 {
     if (_surfacePresentations.empty()) {
         return;
@@ -280,7 +280,7 @@ void RenderDeviceState::reconcileSurfacePresentations()
                   });
 }
 
-void RenderDeviceState::initCommandResources()
+void RenderRuntime::initCommandResources()
 {
     std::vector<stdptr<ICommandBuffer>> cmdBufs;
     _render->allocateCommandBuffers(MAX_FLIGHTS_IN_FLIGHT, cmdBufs);
@@ -290,7 +290,7 @@ void RenderDeviceState::initCommandResources()
         _commandBuffers.clear(); });
 
     if (!_submissions.init(_render)) {
-        YA_CORE_ERROR("RenderDeviceState failed to initialize the submission pool");
+        YA_CORE_ERROR("RenderRuntime failed to initialize the submission pool");
     }
     if (_render && _render->getResourceFactory()) {
         _viewTargets.init(*_render->getResourceFactory());
@@ -303,7 +303,7 @@ void RenderDeviceState::initCommandResources()
                   { _offscreen.shutdown(); });
 }
 
-void RenderDeviceState::initFrameServices()
+void RenderRuntime::initFrameServices()
 {
     // The device's overlap depth is the one ring-size source; a literal here
     // would disagree with `kFramesInFlight` the moment the knob moves.
@@ -330,7 +330,7 @@ void RenderDeviceState::initFrameServices()
     _terrainProcessor->init();
 }
 
-void RenderDeviceState::shutdown(bool bRenderAlreadyIdle)
+void RenderRuntime::shutdown(bool bRenderAlreadyIdle)
 {
     if (_render && !bRenderAlreadyIdle) {
         _render->waitIdle();
@@ -361,7 +361,7 @@ void RenderDeviceState::shutdown(bool bRenderAlreadyIdle)
     destroyRenderBackend();
 }
 
-void RenderDeviceState::shutdownRuntimeServices()
+void RenderRuntime::shutdownRuntimeServices()
 {
     YA_CORE_ASSERT(!_pipelineCoordinator.hasAnyPipeline(),
                    "shutdownRuntimeServices requires active pipelines to be torn down first");
@@ -372,7 +372,7 @@ void RenderDeviceState::shutdownRuntimeServices()
     MaterialRuntimeCache::clearShared();
 }
 
-void RenderDeviceState::destroyRenderBackend()
+void RenderRuntime::destroyRenderBackend()
 {
     if (!_render) {
         return;
@@ -386,12 +386,12 @@ void RenderDeviceState::destroyRenderBackend()
     _render = nullptr;
 }
 
-void RenderDeviceState::resetSkyboxPool()
+void RenderRuntime::resetSkyboxPool()
 {
     _sharedResourceProvider.resetSkyboxPool();
 }
 
-void RenderDeviceState::resetEnvironmentLightingPool()
+void RenderRuntime::resetEnvironmentLightingPool()
 {
     _sharedResourceProvider.resetEnvironmentLightingPool();
 }

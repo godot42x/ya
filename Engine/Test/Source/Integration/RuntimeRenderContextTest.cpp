@@ -5,7 +5,7 @@
 #include "GUI/Widgets/UIFrameSnapshot.h"
 #include "Render3D/Common/RenderFrameInputs.h"
 #include "Render3D/Common/RecordedFrame.h"
-#include "Render3D/RenderDeviceState.h"
+#include "Render3D/RenderRuntime.h"
 #include "RHI/Core/CommandBuffer.h"
 #include "RHI/Core/RenderSurfaceContext.h"
 #include "RHI/Core/SurfaceId.h"
@@ -24,7 +24,7 @@ namespace
 {
 
 // The shape checks are concepts on a type parameter rather than plain
-// requires-expressions on `RenderDeviceState`: only a dependent expression turns
+// requires-expressions on `RenderRuntime`: only a dependent expression turns
 // "this member is missing" (or unreachable) into an unsatisfied constraint
 // instead of a compile error in the test itself.
 template <typename Device>
@@ -87,8 +87,8 @@ TEST(RuntimeRenderContextTest, ModulesDeclareWindowsAndRecordContentButNeverASub
 /// arrangement (which surface presents, which View is the display root).
 TEST(RuntimeRenderContextTest, TheFrameEntryPointIsTheApplicationsNotTheRenderers)
 {
-    static_assert(!RecordsAWholeFrame<RenderDeviceState>,
-                  "RenderDeviceState must not offer a whole-frame record(): that is the application's order");
+    static_assert(!RecordsAWholeFrame<RenderRuntime>,
+                  "RenderRuntime must not offer a whole-frame record(): that is the application's order");
     static_assert(std::is_same_v<decltype(std::declval<RuntimeRenderContext&>().record(
                                       std::declval<const RenderPlan&>(),
                                       std::declval<IFrameRecordExtensions*>(),
@@ -107,7 +107,7 @@ TEST(RuntimeRenderContextTest, TheFrameEntryPointIsTheApplicationsNotTheRenderer
 /// steps here.
 TEST(RuntimeRenderContextTest, TheApplicationsOrderIsWrittenWithTheRenderersOwnSteps)
 {
-    using Device = RenderDeviceState;
+    using Device = RenderRuntime;
 
     static_assert(requires(Device& device, const RenderPlan& plan) { device.prepareFrameRecord(plan); });
     static_assert(requires(Device& device, const RenderPlan& plan) {
@@ -125,9 +125,9 @@ TEST(RuntimeRenderContextTest, TheApplicationsOrderIsWrittenWithTheRenderersOwnS
         device.acquireSurfacePresentation(id, surface);
     });
     static_assert(requires(Device& device) { device.getLiveSubmission(0u); });
-    static_assert(!PublishesFamilyResults<RenderDeviceState>,
+    static_assert(!PublishesFamilyResults<RenderRuntime>,
                   "publishing is the family-recording step's own business, not a host step");
-    static_assert(!LooksUpAPresentTargetWithoutBuildingOne<RenderDeviceState>,
+    static_assert(!LooksUpAPresentTargetWithoutBuildingOne<RenderRuntime>,
                   "looking a present target up without being willing to build one is not a host step");
 }
 
@@ -136,7 +136,7 @@ TEST(RuntimeRenderContextTest, TheApplicationsOrderIsWrittenWithTheRenderersOwnS
 /// left a half-open submission behind for that flight.
 TEST(RuntimeRenderContextTest, APlanWithoutAnAcquiredPresentOpensNoRecording)
 {
-    RenderDeviceState    device;
+    RenderRuntime    device;
     RuntimeRenderContext context{device};
 
     const RecordedFrame recorded = context.record(RenderPlan{}, nullptr, nullptr);

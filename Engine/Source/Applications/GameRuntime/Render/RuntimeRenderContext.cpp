@@ -20,7 +20,7 @@
 #include "Render/Resources/FontManager.h"
 #include "Render3D/Common/FrameRecordExtensions.h"
 #include "Render3D/Common/SceneRenderScheduler.h"
-#include "Render3D/RenderDeviceState.h"
+#include "Render3D/RenderRuntime.h"
 #include "Render3D/Services/RenderDiagnosticsService.h"
 #include "Render3D/Services/SurfacePresentation.h"
 #include "Scene/Core/Scene.h"
@@ -223,7 +223,7 @@ void RuntimeRenderContext::tick(App& app, float dt)
     // is the same question as "is there a renderer this tick" -- and the
     // orchestrator has already answered it before calling.
     YA_CORE_ASSERT(_device, "RuntimeRenderContext::tick without a render device");
-    RenderDeviceState* device = _device;
+    RenderRuntime* device = _device;
 
     auto& diagnostics = device->getDiagnosticsService();
     diagnostics.onFrameBegin();

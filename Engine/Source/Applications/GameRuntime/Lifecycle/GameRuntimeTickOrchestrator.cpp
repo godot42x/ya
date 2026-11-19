@@ -32,7 +32,7 @@
 #include "Render3D/Common/RenderFrameInputs.h"
 #include "Render3D/Common/SceneRenderScheduler.h"
 #include "Render3D/Common/RecordedFrame.h"
-#include "Render3D/RenderDeviceState.h"
+#include "Render3D/RenderRuntime.h"
 #include "Render3D/Material/Material.h"
 #include "GameRuntime/Render/HostSceneExtract.h"
 #include "GameRuntime/Render/RenderFrameExtractor.h"

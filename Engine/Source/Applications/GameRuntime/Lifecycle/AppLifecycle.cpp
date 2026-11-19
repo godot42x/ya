@@ -57,7 +57,7 @@
 #include "Scene/Runtime/SceneManager.h"
 #include "RHI/NativeWindow.h"
 #include "GUI/Host/NativeWindowManager.h"
-#include "Render3D/RenderDeviceState.h"
+#include "Render3D/RenderRuntime.h"
 
 #include <algorithm>
 #include <format>
@@ -268,8 +268,8 @@ void App::init(AppDesc ci)
         placeNoFocusWindowAtEdge(mainWindow);
     }
 
-    app._renderState->device = std::make_unique<RenderDeviceState>();
-    app._renderState->device->init(RenderDeviceState::InitDesc{
+    app._renderState->device = std::make_unique<RenderRuntime>();
+    app._renderState->device->init(RenderRuntime::InitDesc{
         .hostServices = &app,
         .offscreenScheduler = &app.getTaskManager(),
         .clockState = &app._renderState->hostSettings.clock,

@@ -71,7 +71,7 @@ struct SceneViewTask;
 /// every View binds its own Scene, and the recording steps accept only a
 /// `RenderPlan` built from an `ExtractedSceneRender`, so a plan whose Scene
 /// content was never extracted cannot be recorded.
-struct YA_RENDER_3D_API RenderDeviceState
+struct YA_RENDER_3D_API RenderRuntime
 {
     using ERenderPipeline = RenderPipelineController::ERenderPipeline;
 

@@ -5,7 +5,7 @@
 #include "Core/Log.h"
 #include "RHI/Core/Swapchain.h"
 #include "Render3D/Common/RenderViewOutput.h"
-#include "Render3D/RenderDeviceState.h"
+#include "Render3D/RenderRuntime.h"
 #include "Render3D/Services/DebugRenderSystem.h"
 #include "Render3D/Services/RenderDiagnosticsService.h"
 
@@ -40,7 +40,7 @@ std::shared_ptr<ShaderStorage> AppRenderServices::getShaderStorage() const
     return _state && _state->device ? _state->device->getShaderStorage() : nullptr;
 }
 
-RenderDeviceState* AppRenderServices::getDeviceState() const
+RenderRuntime* AppRenderServices::getDeviceState() const
 {
     return _state ? _state->device.get() : nullptr;
 }
@@ -194,13 +194,13 @@ ERenderPipelineKind AppRenderServices::getPendingRenderPipelineKind() const
 
 void AppRenderServices::setPendingRenderPipelineKind(ERenderPipelineKind kind)
 {
-    YA_CORE_ASSERT(_state && _state->device, "RenderDeviceState is not available");
+    YA_CORE_ASSERT(_state && _state->device, "RenderRuntime is not available");
     _state->device->setPendingRenderPipeline(kind);
 }
 
 void AppRenderServices::requestRenderPipelineReload()
 {
-    YA_CORE_ASSERT(_state && _state->device, "RenderDeviceState is not available");
+    YA_CORE_ASSERT(_state && _state->device, "RenderRuntime is not available");
     _state->device->requestActivePipelineReload();
 }
 
@@ -212,7 +212,7 @@ RenderPipelineSettings AppRenderServices::getRenderPipelineSettings() const
 
 void AppRenderServices::setRenderPipelineSettings(const RenderPipelineSettings& settings)
 {
-    YA_CORE_ASSERT(_state && _state->device, "RenderDeviceState is not available");
+    YA_CORE_ASSERT(_state && _state->device, "RenderRuntime is not available");
     _state->device->requestActivePipelineSettings(settings);
 }
 

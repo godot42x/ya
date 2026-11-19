@@ -1,4 +1,4 @@
-#include "Render3D/RenderDeviceState.h"
+#include "Render3D/RenderRuntime.h"
 #include "Render3D/Common/RenderRuntimeHostServices.h"
 
 #include "Render3D/Services/DebugRenderSystem.h"
@@ -22,13 +22,13 @@
 namespace ya
 {
 
-void RenderDeviceState::prepareDerivedState(std::span<Scene* const> scenes, float dt)
+void RenderRuntime::prepareDerivedState(std::span<Scene* const> scenes, float dt)
 {
     // Each processor resolves work per Scene, so the second Scene of the tick
     // cannot drop or overwrite the first one's.
     // Skinning buffers are scene-keyed the same way: a Scene this tick no
     // longer renders has its flight buffers retired here.
-    YA_PROFILE_SCOPE("RenderDeviceState::prepareDerivedState");
+    YA_PROFILE_SCOPE("RenderRuntime::prepareDerivedState");
     _skinningCache.dropScenesAbsentFrom(scenes);
     if (_environmentLightingProcessor) {
         _environmentLightingProcessor->prepareScenes(scenes, dt);
@@ -50,7 +50,7 @@ void RenderDeviceState::prepareDerivedState(std::span<Scene* const> scenes, floa
     }
 }
 
-EFormat::T RenderDeviceState::getPostprocessColorFormat() const
+EFormat::T RenderRuntime::getPostprocessColorFormat() const
 {
     if (const IRenderPipeline* pipeline = getActivePipeline()) {
         return pipeline->getPostprocessColorFormat();
@@ -58,34 +58,34 @@ EFormat::T RenderDeviceState::getPostprocessColorFormat() const
     return EFormat::Undefined;
 }
 
-void RenderDeviceState::appendRenderTargetEntries(RenderTargetCatalog& catalog) const
+void RenderRuntime::appendRenderTargetEntries(RenderTargetCatalog& catalog) const
 {
     if (auto* pipeline = getActivePipeline()) {
         pipeline->appendRenderTargetEntries(catalog);
     }
 }
 
-IRenderPipeline* RenderDeviceState::getActivePipeline() const
+IRenderPipeline* RenderRuntime::getActivePipeline() const
 {
     return _pipelineCoordinator.getActivePipeline();
 }
 
-uint64_t RenderDeviceState::getHostTick() const
+uint64_t RenderRuntime::getHostTick() const
 {
     return _clockState ? _clockState->hostTick : 0;
 }
 
-double RenderDeviceState::getElapsedTimeSeconds() const
+double RenderRuntime::getElapsedTimeSeconds() const
 {
     return _clockState ? static_cast<double>(_clockState->elapsedTimeMS) / 1000.0 : 0.0;
 }
 
-EnvironmentLightingProcessor* RenderDeviceState::getEnvironmentLightingProcessor() const
+EnvironmentLightingProcessor* RenderRuntime::getEnvironmentLightingProcessor() const
 {
     return _environmentLightingProcessor.get();
 }
 
-bool RenderDeviceState::isShadowMappingEnabled() const
+bool RenderRuntime::isShadowMappingEnabled() const
 {
     if (auto* pipeline = getActivePipeline()) {
         return pipeline->isShadowMappingEnabled();
@@ -93,7 +93,7 @@ bool RenderDeviceState::isShadowMappingEnabled() const
     return false;
 }
 
-std::shared_ptr<ImageResource> RenderDeviceState::getShadowDirectionalDepthResource() const
+std::shared_ptr<ImageResource> RenderRuntime::getShadowDirectionalDepthResource() const
 {
     if (auto* pipeline = getActivePipeline()) {
         return pipeline->getShadowDirectionalDepthResource();
@@ -101,7 +101,7 @@ std::shared_ptr<ImageResource> RenderDeviceState::getShadowDirectionalDepthResou
     return nullptr;
 }
 
-std::shared_ptr<ImageResource> RenderDeviceState::getShadowPointFaceDepthResource(uint32_t pointLightIndex, uint32_t faceIndex) const
+std::shared_ptr<ImageResource> RenderRuntime::getShadowPointFaceDepthResource(uint32_t pointLightIndex, uint32_t faceIndex) const
 {
     if (auto* pipeline = getActivePipeline()) {
         return pipeline->getShadowPointFaceDepthResource(pointLightIndex, faceIndex);
@@ -109,7 +109,7 @@ std::shared_ptr<ImageResource> RenderDeviceState::getShadowPointFaceDepthResourc
     return nullptr;
 }
 
-std::shared_ptr<RenderTexture> RenderDeviceState::getPresentationImageShared(
+std::shared_ptr<RenderTexture> RenderRuntime::getPresentationImageShared(
     IRenderSurfaceContext& surface) const
 {
     // Non-creating: a reader asks what the window shows, and a surface no frame
@@ -119,7 +119,7 @@ std::shared_ptr<RenderTexture> RenderDeviceState::getPresentationImageShared(
     return presentation ? presentation->currentImageShared() : nullptr;
 }
 
-bool RenderDeviceState::isGradingEnabled() const
+bool RenderRuntime::isGradingEnabled() const
 {
     if (auto* pipeline = getActivePipeline()) {
         return pipeline->isGradingEnabled();
@@ -127,7 +127,7 @@ bool RenderDeviceState::isGradingEnabled() const
     return false;
 }
 
-void RenderDeviceState::setGradingEnabled(bool bEnabled)
+void RenderRuntime::setGradingEnabled(bool bEnabled)
 {
     // No active strategy yet is a real state (a device whose first frame has not
     // been built): there is nothing to switch, and the caller's answer does not
@@ -137,7 +137,7 @@ void RenderDeviceState::setGradingEnabled(bool bEnabled)
     }
 }
 
-RenderPipelineDebugOutputCatalog RenderDeviceState::buildPipelineDebugOutputCatalog(uint32_t   flightIndex,
+RenderPipelineDebugOutputCatalog RenderRuntime::buildPipelineDebugOutputCatalog(uint32_t   flightIndex,
                                                                                     SceneViewId viewId) const
 {
     RenderPipelineDebugOutputCatalog catalog{};
@@ -168,7 +168,7 @@ RenderPipelineDebugOutputCatalog RenderDeviceState::buildPipelineDebugOutputCata
     return catalog;
 }
 
-EFormat::T RenderDeviceState::getViewDepthFormat() const
+EFormat::T RenderRuntime::getViewDepthFormat() const
 {
     if (const IRenderPipeline* pipeline = getActivePipeline()) {
         return pipeline->getViewDepthFormat();
@@ -176,7 +176,7 @@ EFormat::T RenderDeviceState::getViewDepthFormat() const
     return EFormat::Undefined;
 }
 
-ViewportDebugCatalogInput RenderDeviceState::makeViewportDebugCatalogInput(uint32_t   flightIndex,
+ViewportDebugCatalogInput RenderRuntime::makeViewportDebugCatalogInput(uint32_t   flightIndex,
                                                                           SceneViewId viewId,
                                                                           Scene*      inspectScene) const
 {
@@ -205,12 +205,12 @@ ViewportDebugCatalogInput RenderDeviceState::makeViewportDebugCatalogInput(uint3
     return input;
 }
 
-RenderDeviceState::ERenderPipeline RenderDeviceState::resolveActivePipelineKind() const
+RenderRuntime::ERenderPipeline RenderRuntime::resolveActivePipelineKind() const
 {
     return _pipelineCoordinator.getRenderPipeline();
 }
 
-RenderPipelineSettings RenderDeviceState::resolveActivePipelineSettings() const
+RenderPipelineSettings RenderRuntime::resolveActivePipelineSettings() const
 {
     // No pipeline (between a switch and its rebuild) is a real answer: the
     // default value names Deferred, which is what the coordinator selects when
@@ -221,24 +221,24 @@ RenderPipelineSettings RenderDeviceState::resolveActivePipelineSettings() const
     return {};
 }
 
-void RenderDeviceState::requestActivePipelineSettings(const RenderPipelineSettings& settings)
+void RenderRuntime::requestActivePipelineSettings(const RenderPipelineSettings& settings)
 {
     if (IRenderPipeline* pipeline = getActivePipeline()) {
         pipeline->requestSettings(settings);
     }
 }
 
-const std::vector<RGTopologyDescription>& RenderDeviceState::getFrameGraphTopologies() const
+const std::vector<RGTopologyDescription>& RenderRuntime::getFrameGraphTopologies() const
 {
     return _frameGraphTopologies;
 }
 
-void RenderDeviceState::requestRenderTargetFormat(const RenderTargetFormatCommand& command)
+void RenderRuntime::requestRenderTargetFormat(const RenderTargetFormatCommand& command)
 {
     _pipelineCoordinator.requestRenderTargetFormat(command);
 }
 
-DebugRenderSystem& RenderDeviceState::getDebugRenderSystem() const
+DebugRenderSystem& RenderRuntime::getDebugRenderSystem() const
 {
     return DebugRenderSystem::get();
 }

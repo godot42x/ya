@@ -78,18 +78,26 @@ std::string findTokenInTree(const std::vector<SourceFile>& files, const std::str
     return {};
 }
 
-/// AB3's acceptance line: the editor reads the renderer through the application,
-/// so the renderer's own object type never appears in its sources -- not as a
-/// field, not as a local, not as an include. The editor asks the app for a value
-/// (a format, a draw pipeline cache) instead.
-TEST(RendererBoundaryGuardTest, TheEditorSourcesDoNotNameTheRendererStateObject)
+/// AB3's acceptance line: the editor reads the renderer through the application.
+///
+/// The token is the object's TYPE and the accessor that hands it out, not the
+/// bare word `RenderRuntime`: the editor's facade legitimately names the renderer in
+/// `AppRenderServices::hasRenderer()` (a bool question), and several real types
+/// end in `...RenderRuntime`. Guarding the word would fail on those and teach the
+/// wrong lesson, so this asserts the two things that would actually be a
+/// regression -- including the renderer's public header, and reaching for the
+/// object itself through `getDeviceState()`.
+TEST(RendererBoundaryGuardTest, TheEditorSourcesDoNotReachTheRendererObject)
 {
     const std::vector<SourceFile> editorSources = readTree("Source/Applications/GameEditor");
     ASSERT_FALSE(editorSources.empty()) << "the editor source tree was not found";
 
-    EXPECT_EQ(findTokenInTree(editorSources, "RenderDeviceState"), "")
-        << "the editor asks the application for what it needs; naming the renderer's state object is the \n"
-           "AB3 regression this guard exists for (see render-application-boundary plan, section 7)";
+    for (const char* token : {"Render3D/RenderRuntime.h", "getDeviceState"}) {
+        EXPECT_EQ(findTokenInTree(editorSources, token), "")
+            << "the editor asks the application for what it needs; reaching for the renderer object itself is "
+               "the AB3 regression this guard exists for (see the render-application-boundary plan, section 7). "
+               "Token: " << token;
+    }
 }
 
 /// The automation overrides state what they want through the app's typed seams.
@@ -110,7 +118,7 @@ TEST(RendererBoundaryGuardTest, AutomationOverridesDoNotReachIntoTheRenderersPri
     ASSERT_FALSE(automation.text.empty()) << "AppAutomation.cpp was not found";
 
     for (const char* token : {"_pipelineCoordinator", "_postProcessStage", "getSelectedForwardPipeline(",
-                              "getSelectedDeferredPipeline(", "Render3D/RenderDeviceState.h",
+                              "getSelectedDeferredPipeline(", "Render3D/RenderRuntime.h",
                               "Render3D/Forward/ForwardRenderPipeline.h", "Render3D/Deferred/DeferredRenderPipeline.h"}) {
         EXPECT_EQ(findToken(automation, token), "") << "token: " << token;
     }

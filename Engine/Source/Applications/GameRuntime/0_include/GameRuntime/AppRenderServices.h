@@ -25,7 +25,7 @@ struct IRenderSurfaceContext;
 struct ShaderStorage;
 struct ShadowSettings;
 struct ImageResource;
-struct RenderDeviceState;
+struct RenderRuntime;
 struct ScreenDrawPipelines;
 struct WorldDrawPipelines;
 struct RGTopologyDescription;
@@ -50,8 +50,8 @@ class YA_GAME_RUNTIME_API AppRenderServices
         return static_cast<T*>(getRender());
     }
     [[nodiscard]] std::shared_ptr<ShaderStorage>         getShaderStorage() const;
-    [[nodiscard]] RenderDeviceState*                     getDeviceState() const;
-    /// Renderer-derived: did the previous tick produce content for this Scene?
+    [[nodiscard]] RenderRuntime*                     getDeviceState() const;
+    /// RenderRuntime-derived: did the previous tick produce content for this Scene?
     /// Answers "will poses sampled here be consumed" for systems that only need
     /// to work for what gets drawn, without a switch that describes a viewport.
     [[nodiscard]] bool                                   wasSceneRenderedLastTick(const Scene* scene) const;
@@ -97,7 +97,7 @@ class YA_GAME_RUNTIME_API AppRenderServices
     // === The renderer, named on the app's terms ===
     //
     // The editor is a module on this app, so it reads the renderer through the
-    // app instead of through `RenderDeviceState`. Two things make that more than
+    // app instead of through `RenderRuntime`. Two things make that more than
     // a rename. Render settings and strategy identity are answered by the active
     // strategy through `IRenderPipeline` (kind / settings / compiled graph), so
     // a panel states what it wants instead of downcasting into

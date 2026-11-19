@@ -14,7 +14,7 @@
 #include "Core/Os/InstanceRegistry.h"
 #include "Core/Profiling/PerfKeys.h"
 #include "Core/Profiling/PerfState.h"
-#include "Render3D/RenderDeviceState.h"
+#include "Render3D/RenderRuntime.h"
 
 #include "App/Module/ProjectDescriptor.h"
 #include "Core/Profiling/Profiling.h"
@@ -263,7 +263,7 @@ void App::addSceneViewProducer(ISceneViewProducer& producer)
         producers.push_back(&producer);
         // The producer owns its Views for as long as it is registered, so the
         // target store keeps them across ticks that declare none of them.
-        if (RenderDeviceState* device = _renderState->device.get()) {
+        if (RenderRuntime* device = _renderState->device.get()) {
             for (const uint32_t local : producer.ownedViewLocalIds()) {
                 device->registerSceneView(producer.viewKey(local));
             }
@@ -278,7 +278,7 @@ void App::removeSceneViewProducer(ISceneViewProducer& producer)
     }
     // Unregister first: this is the lifecycle boundary that drops the View's
     // allocation and publication, not the erasure of the collector entry.
-    if (RenderDeviceState* device = _renderState->device.get()) {
+    if (RenderRuntime* device = _renderState->device.get()) {
         for (const uint32_t local : producer.ownedViewLocalIds()) {
             device->unregisterSceneView(producer.viewKey(local));
         }
