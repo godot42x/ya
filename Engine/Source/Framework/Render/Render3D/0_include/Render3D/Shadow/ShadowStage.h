@@ -7,7 +7,7 @@
 #include "Render3D/Shadow/IShadowTechnique.h"
 #include "Render3D/Common/ShadowSettings.h"
 #include "Render3D/Stage/IRenderStage.h"
-#include "Render3D/Common/Shadow/ShadowGraphOutputs.h"
+#include "Render3D/Shadow/ShadowGraphOutputs.h"
 
 #include <memory>
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Graph/RenderGraph.h"
-#include "Render3D/Common/Shadow/ShadowGraphOutputs.h"
+#include "Render3D/Shadow/ShadowGraphOutputs.h"
 
 #include <array>
 #include <optional>

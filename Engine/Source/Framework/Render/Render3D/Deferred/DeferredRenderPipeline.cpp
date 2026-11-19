@@ -28,7 +28,7 @@
 #include "Resource/Mesh/PrimitiveMeshCache.h"
 
 #include "Render3D/Common/PostProcessingStateConfig.h"
-#include "Render3D/Common/Shadow/Common/ShadowSettingsConfig.h"
+#include "Render3D/Shadow/Common/ShadowSettingsConfig.h"
 #include "Graph/RenderGraphExecutor.h"
 #include "Graph/RenderGraph.h"
 #include "Core/Config/ConfigManager.h"

@@ -2,7 +2,7 @@
 #include "Render3D/Common/RenderRecordingContext.h"
 #include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/RenderViewBindingTable.h"
-#include "Render3D/Common/Shadow/ShadowFrameResources.h"
+#include "Render3D/Shadow/ShadowFrameResources.h"
 #include "Render3D/Deferred/DeferredFrameResourceSet.h"
 #include "Render3D/Forward/ForwardFrameResourceSet.h"
 #include "RHI/Core/Buffer.h"

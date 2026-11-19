@@ -58,7 +58,7 @@
 #include "RHI/Render.h"
 #include "Render/Resources/FontManager.h"
 #include "Render3D/Common/RenderViewOutput.h"
-#include "Render3D/Common/Shadow/Common/ShadowSettingsConfig.h"
+#include "Render3D/Shadow/Common/ShadowSettingsConfig.h"
 #include "Scene/Core/Scene.h"
 #include "Scene3D/Node3D.h"
 

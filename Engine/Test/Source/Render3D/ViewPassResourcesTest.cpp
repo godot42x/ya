@@ -1,7 +1,7 @@
 #include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/RenderViewBindingTable.h"
 #include "Render3D/Common/ViewPassResources.h"
-#include "Render3D/Common/Shadow/ShadowFrameResources.h"
+#include "Render3D/Shadow/ShadowFrameResources.h"
 #include "Render3D/Deferred/DeferredFrameResourceSet.h"
 #include "Render3D/Deferred/SSAOStage.h"
 #include "Render3D/Forward/ForwardFrameResourceSet.h"

@@ -12,9 +12,9 @@
 #include "Render3D/Common/IRenderPipeline.h"
 #include "Render3D/Common/PostProcessingStage.h"
 #include "Render3D/Common/EntityIdPass.h"
-#include "Render3D/Common/Shadow/Common/ShadowMapResources.h"
-#include "Render3D/Common/Shadow/Common/ShadowRuntimeState.h"
-#include "Render3D/Common/Shadow/ShadowStage.h"
+#include "Render3D/Shadow/Common/ShadowMapResources.h"
+#include "Render3D/Shadow/Common/ShadowRuntimeState.h"
+#include "Render3D/Shadow/ShadowStage.h"
 
 
 #include <array>

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Render3D/Common/Shadow/BasicShadowMap/BasicShadowPayload.h"
-#include "Render3D/Common/Shadow/BasicShadowMap/PointShadowCullPass.h"
-#include "Render3D/Common/Shadow/ShadowTypes.h"
+#include "Render3D/Shadow/BasicShadowMap/BasicShadowPayload.h"
+#include "Render3D/Shadow/BasicShadowMap/PointShadowCullPass.h"
+#include "Render3D/Shadow/ShadowTypes.h"
 
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/DescriptorSet.h"

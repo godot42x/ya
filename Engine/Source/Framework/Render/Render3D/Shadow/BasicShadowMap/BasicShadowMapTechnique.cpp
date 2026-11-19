@@ -1,4 +1,4 @@
-#include "Render3D/Common/Shadow/BasicShadowMap/BasicShadowMapTechnique.h"
+#include "Render3D/Shadow/BasicShadowMap/BasicShadowMapTechnique.h"
 
 #include "Core/Log.h"
 #include "Core/Profiling/Instrumentor.h"
@@ -10,7 +10,7 @@
 #include "Render3D/RenderFrameData.h"
 
 #include "Core/Math/Math.h"
-#include "Render3D/Common/Shadow/Common/ShadowMapResources.h"
+#include "Render3D/Shadow/Common/ShadowMapResources.h"
 #include <format>
 
 namespace ya

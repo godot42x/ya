@@ -10,7 +10,7 @@
 #include "Render3D/Forward/ForwardFrameResourceSet.h"
 #include "Render3D/Forward/ForwardViewLitPasses.h"
 #include "Render3D/Forward/ForwardViewUnlitPass.h"
-#include "Render3D/Common/Shadow/Common/ShadowRuntimeState.h"
+#include "Render3D/Shadow/Common/ShadowRuntimeState.h"
 
 #include <array>
 #include <glm/glm.hpp>

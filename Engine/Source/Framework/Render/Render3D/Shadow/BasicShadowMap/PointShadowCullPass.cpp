@@ -1,4 +1,4 @@
-#include "Render3D/Common/Shadow/BasicShadowMap/PointShadowCullPass.h"
+#include "Render3D/Shadow/BasicShadowMap/PointShadowCullPass.h"
 
 #include "Core/Profiling/Instrumentor.h"
 #include "Core/Profiling/PerfKeys.h"
@@ -8,7 +8,7 @@
 #include "Graph/RenderGraphImportUtils.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Render.h"
-#include "Render3D/Common/Shadow/BasicShadowMap/PointShadowBufferUtils.h"
+#include "Render3D/Shadow/BasicShadowMap/PointShadowBufferUtils.h"
 
 #include <format>
 #include <limits>

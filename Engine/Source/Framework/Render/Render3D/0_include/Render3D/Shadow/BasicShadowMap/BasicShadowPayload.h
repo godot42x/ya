@@ -4,7 +4,7 @@
 #include "Render3D/RenderFrameData.h"
 #include "Render3D/Common/RenderRecordingContext.h"
 #include "Render3D/Common/ShadowSettings.h"
-#include "Render3D/Common/Shadow/BasicShadowMap/PointShadowIndirectResources.h"
+#include "Render3D/Shadow/BasicShadowMap/PointShadowIndirectResources.h"
 
 #include "CombineShadowMappingGenerate.slang.h"
 #include "Shadow.PointShadowIndirect.slang.h"

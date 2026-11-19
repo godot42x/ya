@@ -5,7 +5,7 @@
 #include "RHI/Core/RenderTexture.h"
 #include "Render3D/EnvironmentLighting/EnvironmentLightingProcessor.h"
 #include "Render3D/Common/RenderViewportSnapshot.h"
-#include "Render3D/Common/Shadow/ShadowTypes.h"
+#include "Render3D/Shadow/ShadowTypes.h"
 
 #include <array>
 #include <cstddef>

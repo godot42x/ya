@@ -1,7 +1,7 @@
 #include "Render3D/Forward/ForwardFrameGraphOrchestrator.h"
 
 #include "Graph/RenderGraphImportUtils.h"
-#include "Render3D/Common/Shadow/ShadowStage.h"
+#include "Render3D/Shadow/ShadowStage.h"
 #include "Render3D/Forward/ForwardFrameGraphPasses.h"
 
 namespace ya

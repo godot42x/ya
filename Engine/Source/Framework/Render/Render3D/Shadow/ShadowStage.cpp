@@ -1,6 +1,6 @@
-#include "Render3D/Common/Shadow/ShadowStage.h"
+#include "Render3D/Shadow/ShadowStage.h"
 
-#include "Render3D/Common/Shadow/BasicShadowMap/BasicShadowMapTechnique.h"
+#include "Render3D/Shadow/BasicShadowMap/BasicShadowMapTechnique.h"
 
 #include "Core/Profiling/Instrumentor.h"
 

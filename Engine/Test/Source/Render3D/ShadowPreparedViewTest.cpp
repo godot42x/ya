@@ -1,4 +1,4 @@
-#include "Render3D/Common/Shadow/BasicShadowMap/BasicShadowMapTechnique.h"
+#include "Render3D/Shadow/BasicShadowMap/BasicShadowMapTechnique.h"
 #include "Render3D/RenderFrameData.h"
 
 #include "Graph/RenderGraph.h"

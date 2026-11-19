@@ -35,7 +35,7 @@
 #include "Scene/Core/Scene.h"
 #include "Render/Adapters/Companion/CompanionManager.h"
 #include "Render/Resources/TextureSlotBinding.h"
-#include "Render3D/Common/Shadow/Common/DirectionalShadowMath.h"
+#include "Render3D/Shadow/Common/DirectionalShadowMath.h"
 
 #include <algorithm>
 #include <cmath>

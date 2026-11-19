@@ -1,11 +1,11 @@
 #pragma once
 
-#include "Render3D/Common/Shadow/BasicShadowMap/BasicShadowPayload.h"
-#include "Render3D/Common/Shadow/BasicShadowMap/DirectionalShadowPass.h"
-#include "Render3D/Common/Shadow/BasicShadowMap/PointShadowPass.h"
-#include "Render3D/Common/Shadow/ShadowGraphOutputs.h"
-#include "Render3D/Common/Shadow/ShadowFrameResources.h"
-#include "Render3D/Common/Shadow/ShadowTypes.h"
+#include "Render3D/Shadow/BasicShadowMap/BasicShadowPayload.h"
+#include "Render3D/Shadow/BasicShadowMap/DirectionalShadowPass.h"
+#include "Render3D/Shadow/BasicShadowMap/PointShadowPass.h"
+#include "Render3D/Shadow/ShadowGraphOutputs.h"
+#include "Render3D/Shadow/ShadowFrameResources.h"
+#include "Render3D/Shadow/ShadowTypes.h"
 
 #include "RHI/Core/Image.h"
 #include "RHI/Core/ImageResource.h"

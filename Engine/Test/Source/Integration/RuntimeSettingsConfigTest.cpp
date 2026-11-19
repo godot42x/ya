@@ -1,4 +1,4 @@
-#include "Render3D/Common/Shadow/Common/ShadowSettingsConfig.h"
+#include "Render3D/Shadow/Common/ShadowSettingsConfig.h"
 
 #include "Core/Config/ConfigManager.h"
 #include "Core/System/VirtualFileSystem.h"

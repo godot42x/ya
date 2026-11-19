@@ -3,7 +3,7 @@
 #include "RHI/Core/DescriptorSet.h"
 #include "RHI/Core/FrameUploadArena.h"
 #include "Render3D/Stage/IRenderStage.h"
-#include "Render3D/Common/Shadow/Common/ShadowRuntimeState.h"
+#include "Render3D/Shadow/Common/ShadowRuntimeState.h"
 #include "Render3D/Common/PerFlightFrameResourceSetBase.h"
 #include "Render3D/Common/RenderRecordingContext.h"
 #include "Render3D/Common/FrameRecording.h"

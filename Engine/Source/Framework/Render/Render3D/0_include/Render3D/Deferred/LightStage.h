@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Render3D/Deferred/DeferredAttachmentFormats.h"
-#include "Render3D/Common/Shadow/Common/ShadowRuntimeState.h"
+#include "Render3D/Shadow/Common/ShadowRuntimeState.h"
 
 #include "RHI/Core/DescriptorSet.h"
 #include "RHI/Core/FrameBuffer.h"

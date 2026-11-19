@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Core/Api.h"
-#include "Render3D/Common/Shadow/Common/ShadowMapResources.h"
+#include "Render3D/Shadow/Common/ShadowMapResources.h"
 #include "Render3D/Deferred/DeferredFrameResourceSet.h"
 
 #include <memory>

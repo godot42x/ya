@@ -17,7 +17,7 @@
 #include "RHI/Core/RenderSurfaceContext.h"
 #include "RHI/Core/Swapchain.h"
 #include "Render3D/Common/PostProcessingStateConfig.h"
-#include "Render3D/Common/Shadow/Common/ShadowSettingsConfig.h"
+#include "Render3D/Shadow/Common/ShadowSettingsConfig.h"
 #include "Render3D/Common/ShadowSettings.h"
 #include "RHI/RenderDefines.h"
 

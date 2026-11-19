@@ -1,4 +1,4 @@
-#include "Render3D/Common/Shadow/BasicShadowMap/DirectionalShadowPass.h"
+#include "Render3D/Shadow/BasicShadowMap/DirectionalShadowPass.h"
 
 #include "Graph/RenderGraphImportUtils.h"
 
@@ -7,7 +7,7 @@
 #include "Core/Profiling/PerfState.h"
 
 #include "RHI/RenderDefines.h"
-#include "Render3D/Common/Shadow/Common/ShadowDrawHelper.h"
+#include "Render3D/Shadow/Common/ShadowDrawHelper.h"
 
 #include "RHI/Core/RenderResourceFactory.h"
 #include "Resource/Mesh.h"

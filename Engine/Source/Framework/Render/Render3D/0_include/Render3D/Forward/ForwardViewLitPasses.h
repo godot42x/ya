@@ -6,7 +6,7 @@
 #include "Render3D/Material/MaterialDescPool.h"
 #include "Render3D/Material/PBRMaterial.h"
 #include "Render3D/Material/PhongMaterial.h"
-#include "Render3D/Common/Shadow/Common/ShadowRuntimeState.h"
+#include "Render3D/Shadow/Common/ShadowRuntimeState.h"
 #include "Render3D/Forward/ForwardFrameResourceSet.h"
 
 #include "PBRForward.slang.h"

@@ -5,7 +5,7 @@
 #include "Graph/RenderGraphImportUtils.h"
 #include "Render3D/Common/PostProcessingStage.h"
 #include "Render3D/Common/RenderOverlay.h"
-#include "Render3D/Common/Shadow/ShadowStage.h"
+#include "Render3D/Shadow/ShadowStage.h"
 #include "Render3D/Common/ViewGraphName.h"
 #include "Render3D/Common/ViewTargetStore.h"
 

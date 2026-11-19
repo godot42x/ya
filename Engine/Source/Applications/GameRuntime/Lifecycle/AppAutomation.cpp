@@ -5,7 +5,7 @@
 #include "Render3D/Terrain/TerrainProcessor.h"
 #include "GameRuntime/App.h"
 #include "GameRuntime/AppRenderServices.h"
-#include "Render3D/Common/Shadow/Common/ShadowSettingsConfig.h"
+#include "Render3D/Shadow/Common/ShadowSettingsConfig.h"
 #include "GameRuntime/Automation/AppScreenshotCapture.h"
 
 #include "Core/Config/ConfigManager.h"

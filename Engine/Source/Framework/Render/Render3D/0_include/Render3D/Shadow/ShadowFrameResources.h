@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Render3D/Common/Shadow/BasicShadowMap/BasicShadowPayload.h"
-#include "Render3D/Common/Shadow/BasicShadowMap/PointShadowIndirectResources.h"
+#include "Render3D/Shadow/BasicShadowMap/BasicShadowPayload.h"
+#include "Render3D/Shadow/BasicShadowMap/PointShadowIndirectResources.h"
 
 #include "RHI/Core/DescriptorSet.h"
 #include "RHI/Core/FrameUploadArena.h"
@@ -9,7 +9,7 @@
 #include "Render3D/Common/RenderRecordingContext.h"
 #include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/RenderViewBindingTable.h"
-#include "Render3D/Common/Shadow/ShadowTypes.h"
+#include "Render3D/Shadow/ShadowTypes.h"
 
 #include "CombineShadowMappingGenerate.slang.h"
 #include "Shadow.PointShadowIndirect.slang.h"

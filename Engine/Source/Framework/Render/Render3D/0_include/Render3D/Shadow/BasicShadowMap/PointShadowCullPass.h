@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Render3D/Common/Shadow/BasicShadowMap/PointShadowIndirectResources.h"
-#include "Render3D/Common/Shadow/ShadowTypes.h"
+#include "Render3D/Shadow/BasicShadowMap/PointShadowIndirectResources.h"
+#include "Render3D/Shadow/ShadowTypes.h"
 #include "Graph/RenderGraph.h"
 
 #include "RHI/Core/Buffer.h"
