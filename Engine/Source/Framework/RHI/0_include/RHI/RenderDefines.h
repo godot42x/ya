@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "Core/Base.h"
 #include "Core/Common/Types.h"
@@ -1070,8 +1070,11 @@ struct Viewport
     float           y        = 0.0f;
     float           width    = 800.0f;
     float           height   = 600.0f;
+    /// Vulkan maps clip z onto [minDepth, maxDepth] and the framebuffer clamps
+    /// to [0, 1]; the engine's projections are zero-to-one, so anything outside
+    /// this range silently clips depth. 5.0f here used to be a trap.
     float           minDepth = 0.0f;
-    float           maxDepth = 5.0f;
+    float           maxDepth = 1.0f;
     static Viewport defaults() { return Viewport{}; }
 };
 

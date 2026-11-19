@@ -105,14 +105,13 @@ void SSRStage::refreshPipelineFormat(EFormat::T colorFormat)
     _pipeline->updateDesc(std::move(ci));
 }
 
-void SSRStage::setSettings(float maxDistance, float thickness, float intensity, float fadeEdge, uint32_t stepCount, bool bReverseY, float minStartOffset, bool bAllowOffscreenRays)
+void SSRStage::setSettings(float maxDistance, float thickness, float intensity, float fadeEdge, uint32_t stepCount, float minStartOffset, bool bAllowOffscreenRays)
 {
     _maxDistance          = maxDistance;
     _thickness            = thickness;
     _intensity            = intensity;
     _fadeEdge             = fadeEdge;
     _stepCount            = std::max(stepCount, 1u);
-    _bReverseY            = bReverseY;
     _minStartOffset       = minStartOffset;
     _bAllowOffscreenRays  = bAllowOffscreenRays;
 }
@@ -125,7 +124,8 @@ SSRStage::FrameData SSRStage::buildFrameData(const RenderStageContext& ctx) cons
     data.thickness          = _thickness;
     data.intensity          = _intensity;
     data.stepCount          = _stepCount;
-    data.reverseY           = _bReverseY ? 1u : 0u;
+    // reverseY is filled by appendGraphPass from the pipeline's own rasterization
+    // fact; there is no per-effect setting for it.
     data.fadeEdge           = _fadeEdge;
     data.minStartOffset     = _minStartOffset;
     data.allowOffscreenRays = _bAllowOffscreenRays ? 1u : 0u;
@@ -197,6 +197,7 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
     // Same rule for the normal: with no normal attachment the shader rebuilds
     // the reflection axis from the depth buffer.
     frameData.hasNormal = ctx.normals.isValid() ? 1u : 0u;
+    frameData.reverseY  = ctx.bColorStreamVerticallyFlipped ? 1u : 0u;
     auto frameSlice = ctx.submission->allocateUpload(sizeof(FrameData), alignof(FrameData));
     if (!frameSlice.has_value() || !frameSlice->write(&frameData, sizeof(FrameData))) {
         return false;
@@ -272,6 +273,11 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
             rgCtx.beginDeclaredRasterRendering();
 
             rgCtx.getCommandBuffer().bindPipeline(_pipeline.get());
+            // Deliberately the *unflipped* viewport, while the attachments being
+            // sampled came from a flipped one. That pairing is what puts uv.y = 0
+            // on the first row of both sides; flipping this viewport as well would
+            // mirror every reflection with no error anywhere. FrameData.reverseY
+            // carries the input side of the same fact.
             rgCtx.getCommandBuffer().setViewport(0.0f, 0.0f, static_cast<float>(viewWidth), static_cast<float>(viewHeight));
             rgCtx.getCommandBuffer().setScissor(0, 0, viewWidth, viewHeight);
             rgCtx.getCommandBuffer().bindDescriptorSets(_pipelineLayout.get(), 0, {frameSet, inputSet});

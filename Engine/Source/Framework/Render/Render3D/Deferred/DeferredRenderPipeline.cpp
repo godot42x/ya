@@ -495,7 +495,7 @@ void DeferredRenderPipeline::applyPendingSettings()
     }
     if (_ssrStage) {
         _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
-                               static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)), _bReverseViewportY,
+                               static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)),
                                _ssrMinStartOffset, _ssrAllowOffscreenRays);
     }
     if (_lightStage) {
@@ -830,7 +830,7 @@ void DeferredRenderPipeline::initStages()
     _ssrStage = ya::makeShared<SSRStage>();
     _ssrStage->init(_render);
     _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
-                           static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)), _bReverseViewportY,
+                           static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)),
                            _ssrMinStartOffset, _ssrAllowOffscreenRays);
     _ssrStage->setEnabled(_bEnableSSR);
     _screenSpaceEffects.add(_ssrStage.get());
@@ -1358,7 +1358,6 @@ void DeferredRenderPipeline::syncFrameSettings(const RenderPipelineFrameContext&
                                _ssrStage->getIntensity(),
                                _ssrStage->getFadeEdge(),
                                _ssrStage->getStepCount(),
-                               _bReverseViewportY,
                                _ssrStage->getMinStartOffset(),
                                _ssrStage->isAllowOffscreenRays());
     }
@@ -1736,6 +1735,10 @@ RGTextureHandle DeferredRenderPipeline::applyAfterLightingScreenSpaceEffects(
         .depth       = graphResources.textures.gBufferDepth,
         .normals     = graphResources.textures.gBufferColors[1],
         .surface     = graphResources.textures.gBufferColors[0],
+        // The GBuffer pass rasterizes through the engine's flipped viewport, so
+        // the attachments are "y up" and an effect converting uv to clip space
+        // has to flip. This is the pipeline's fact, not the effect's setting.
+        .bColorStreamVerticallyFlipped = _bReverseViewportY,
     };
     return _screenSpaceEffects.applyAfterLighting(ctx, graphResources.textures.viewColor);
 }

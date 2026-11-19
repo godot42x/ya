@@ -44,7 +44,6 @@ struct YA_RENDER_3D_API SSRStage : public IRenderStage, public IScreenSpaceEffec
     float    _intensity        = 1.0f;
     float    _fadeEdge         = 0.1f;
     uint32_t _stepCount        = 24;
-    bool     _bReverseY        = true;
     bool     _bEnabled         = false;
     float    _minStartOffset   = 0.1f;    // 最小起始偏移，避免自反射
     bool     _bAllowOffscreenRays = true; // 允许屏幕外rays继续marching
@@ -69,7 +68,10 @@ struct YA_RENDER_3D_API SSRStage : public IRenderStage, public IScreenSpaceEffec
     void beginFrame();
     void execute(const RenderStageContext& ctx) override;
 
-    void setSettings(float maxDistance, float thickness, float intensity, float fadeEdge, uint32_t stepCount, bool bReverseY, float minStartOffset, bool bAllowOffscreenRays);
+    /// The vertical flip is NOT a setting: it follows from how the pipeline
+    /// rasterized, and arrives on ScreenSpaceEffectContext. Keeping it here as a
+    /// configurable bool is what let a pipeline and its effect disagree.
+    void setSettings(float maxDistance, float thickness, float intensity, float fadeEdge, uint32_t stepCount, float minStartOffset, bool bAllowOffscreenRays);
     void setEnabled(bool bEnabled) { _bEnabled = bEnabled; }
 
     [[nodiscard]] float    getMaxDistance() const { return _maxDistance; }
@@ -77,7 +79,6 @@ struct YA_RENDER_3D_API SSRStage : public IRenderStage, public IScreenSpaceEffec
     [[nodiscard]] float    getIntensity() const { return _intensity; }
     [[nodiscard]] float    getFadeEdge() const { return _fadeEdge; }
     [[nodiscard]] uint32_t getStepCount() const { return _stepCount; }
-    [[nodiscard]] bool     isReverseYEnabled() const { return _bReverseY; }
     [[nodiscard]] float    getMinStartOffset() const { return _minStartOffset; }
     [[nodiscard]] bool     isAllowOffscreenRays() const { return _bAllowOffscreenRays; }
     [[nodiscard]] uint32_t getAppendedPassCount() const { return _appendedPassCount; }

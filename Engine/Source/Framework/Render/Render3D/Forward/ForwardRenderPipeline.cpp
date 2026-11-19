@@ -365,7 +365,7 @@ void ForwardRenderPipeline::initStageResources()
         _ssrAllowOffscreenRays = config.getOr<bool>("runtime", "render.deferred.ssr.allowOffscreenRays", _ssrAllowOffscreenRays);
     }
     _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
-                           static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)), true,
+                           static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)),
                            _ssrMinStartOffset, _ssrAllowOffscreenRays);
     _ssrStage->setEnabled(_bEnableSSR);
 
@@ -808,7 +808,7 @@ void ForwardRenderPipeline::requestSettings(const RenderPipelineSettings& settin
     _ssrAllowOffscreenRays = settings.ssrAllowOffscreenRays;
     if (_ssrStage) {
         _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
-                               static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)), true,
+                               static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)),
                                _ssrMinStartOffset, _ssrAllowOffscreenRays);
         _ssrStage->setEnabled(_bEnableSSR);
     }

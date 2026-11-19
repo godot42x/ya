@@ -55,6 +55,15 @@ struct ScreenSpaceEffectContext
     /// "no G-buffer here" (Forward) and the effect falls back to a neutral
     /// material of its own.
     RGTextureHandle surface{};
+    /// Whether this View rasterized with a vertically flipped viewport.
+    ///
+    /// This is a property of how the pipeline drew, not a preference: with a
+    /// flipped viewport clip y = +1 lands on the first row, so the attachments
+    /// are "y up" while uv is "y down", and an effect converting uv back to clip
+    /// space must flip. Carrying it on the context keeps that invariant in one
+    /// place instead of duplicating a setting per effect -- a mismatch shows up
+    /// as vertical mirroring, never as an error.
+    bool bColorStreamVerticallyFlipped = true;
 };
 
 struct IScreenSpaceEffect
