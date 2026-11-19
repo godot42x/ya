@@ -25,9 +25,9 @@
 
 ## 待找回（按特征线）
 
-渲染机制（R1/R2/R3 已收口；剩 64 笔。R3 的 8 笔 SSR 外，另吸收编辑器 SSR 设置面板与 Forward seam 两个前置，作为本线依赖先行落地。每批只在起点打一个 recover/<nn>-...-start tag）：
+渲染机制（R1/R2/R3/R4 已收口；剩 58 笔。R3 的 8 笔 SSR 外，另吸收编辑器 SSR 设置面板与 Forward seam 两个前置，作为本线依赖先行落地。每批只在起点打一个 recover/<nn>-...-start tag）：
 
-1. **R4 阴影与光照（7）**：先 133 graph exports（overlay/picking 的根因修复）与 134 directional shadow fallback 0→1，再 132 ShadowTest、148 调试日志（门控或剔除）、337 light list 形态、386 farPlane、576 GL point-light cull 回退。验收：ShadowTest 点光/方向光阴影，编辑器真实启动。
+1. **R4 阴影与光照（已完成）**：133 graph exports、134 directional shadow fallback 0→1、148 shadow pass 录制（剔除了原调试日志）。132/337/576 剔除：132 是 Example 下的 ShadowTest 场景且依赖未找回资产；337/576 是 GL 能力回退（存储 buffer vs 固定数组、无 compute 的 point shadow cull），当前 Vulkan 后端不构建 GL，现状已是 SSBO。386 farPlane 依赖阴影余量线的 PointShadowSelection 前置，留到阴影余量没收。验收：开阴影真实启动 45 帧 exit 0、全量 1986 PASSED。未决观察：120 帧截图运行有 10 条验证消息（semaphore + descriptor update-while-pending），与阴影开关数量相同。
 2. **R5 Forward 与视图包（14）**：camera/bucket packet 化（191/192/193）、AfterLighting seam、opaque world normal、第二颜色目标；再 per-flight env descriptor、debug targets pull/按需 export、SSR 可观测、目标命名、panel slot 列表。验收：stage fixture + editor smoke。
 3. **R6 AA/雾/透明/forwardlit（16）**：AA/SSAO（FXAA、blur、开关、TAA）、transparency（forward/deferred 透明 pass）、forwardlit 共享 stage 抽取/改名、fog（距离/贴地）、debug overlay。验收：逐效果开关 + 真实帧序列/截图。
 4. **R7 清理/工具/能力门（28）**：shader tooling 迁移、矩阵乘修正（mul 而非 Hadamard）、覆盖声明与子资源粒度、能力 tier、debug 日志门控、material pool 决策、GL 对齐。按依赖拆小批，纯清理可合并；每批保留可回滚起点。
