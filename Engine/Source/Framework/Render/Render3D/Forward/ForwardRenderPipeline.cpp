@@ -586,6 +586,9 @@ void ForwardRenderPipeline::beginViewRecording(const RenderPipelineFrameContext&
 {
     stageCtx = RenderStageContext{
         .cmdBuf         = frame.cmdBuf,
+        .camera         = frame.view.frameData
+                              ? makeViewCameraData(*frame.view.frameData, frame.view.viewExtent)
+                              : ViewCameraData{},
         .frameData      = frame.view.frameData,
         .flightSlot     = frame.frame ? frame.frame->flightSlot : 0,
         .hostTick       = frame.frame ? frame.frame->hostTick : 0,

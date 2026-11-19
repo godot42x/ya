@@ -140,18 +140,18 @@ void SSAOStage::destroy()
 
 SSAOStage::FrameData SSAOStage::buildFrameData(const RenderStageContext& ctx) const
 {
-    YA_CORE_ASSERT(ctx.frameData != nullptr, "SSAOStage requires frame data to build frame parameters");
+    YA_CORE_ASSERT(ctx.camera.viewExtent.width != 0, "SSAOStage requires view camera data for frame parameters");
 
     FrameData frameData{};
-    frameData.screenResolution = {static_cast<int32_t>(ctx.viewExtent.width), static_cast<int32_t>(ctx.viewExtent.height)};
+    frameData.screenResolution = {static_cast<int32_t>(ctx.camera.viewExtent.width), static_cast<int32_t>(ctx.camera.viewExtent.height)};
     frameData.radius           = _radius;
     frameData.bias             = _bias;
     frameData.power            = _power;
     frameData.intensity        = _intensity;
     frameData.reverseY         = _bReverseY ? 1u : 0u;
-    frameData.projectMat       = ctx.frameData->projection;
-    frameData.invProjectMat    = glm::inverse(ctx.frameData->projection);
-    frameData.viewMat          = ctx.frameData->view;
+    frameData.projectMat       = ctx.camera.projection;
+    frameData.invProjectMat    = glm::inverse(ctx.camera.projection);
+    frameData.viewMat          = ctx.camera.view;
     return frameData;
 }
 

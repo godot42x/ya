@@ -17,6 +17,13 @@ struct Scene;
 struct RenderStageContext
 {
     ICommandBuffer*        cmdBuf         = nullptr;
+    /// The camera half of the View. A stage that only projects or rebuilds
+    /// positions reads this and never touches frameData -- that is what makes
+    /// "a stage sees only what it uses" true instead of aspirational.
+    ViewCameraData         camera{};
+    /// Transitional: the full View packet, for the stages that still draw from
+    /// the buckets or the light list. A camera-only stage must not reach through
+    /// it, and nothing new should be added here.
     const ViewRenderData* frameData      = nullptr;
     uint32_t               flightSlot     = 0;
     /// Frame-level facts, filled from the frame packet in one place (the

@@ -362,10 +362,10 @@ void ViewOverlayStage::beginFrame()
 
 ViewOverlayStage::SkyboxFrameUBO ViewOverlayStage::buildSkyboxFrameData(const RenderStageContext& ctx) const
 {
-    YA_CORE_ASSERT(ctx.frameData != nullptr, "ViewOverlayStage requires frame data to build skybox parameters");
+    YA_CORE_ASSERT(ctx.camera.viewExtent.width != 0, "ViewOverlayStage requires view camera data for skybox parameters");
     return SkyboxFrameUBO{
-        .proj = ctx.frameData->projection,
-        .view = FMath::dropTranslation(ctx.frameData->view),
+        .proj = ctx.camera.projection,
+        .view = FMath::dropTranslation(ctx.camera.view),
     };
 }
 

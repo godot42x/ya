@@ -344,11 +344,15 @@ TEST(SSAOStageTest, BuildsFrameDataWithoutOwningGpuResources)
     SSAOStage stage;
     stage.setSettings(1.25f, 0.04f, 1.75f, 2.0f, false);
 
-    ViewRenderData frameData{};
-    frameData.projection = glm::mat4(2.0f);
-    frameData.view       = glm::mat4(1.0f);
+    // The stage reads the camera packet now, so the fixture has to supply one --
+    // and supplying only the View is exactly what the stage no longer accepts.
     RenderStageContext ctx{
-        .frameData      = &frameData,
+        .camera = ViewCameraData{
+            .view           = glm::mat4(1.0f),
+            .projection     = glm::mat4(2.0f),
+            .viewProjection = glm::mat4(2.0f),
+            .viewExtent     = {.width = 640, .height = 480},
+        },
         .viewExtent = {.width = 640, .height = 480},
     };
 
@@ -368,12 +372,13 @@ TEST(ViewOverlayStageTest, BuildsSkyboxFrameDataWithoutCameraTranslation)
 {
     ViewOverlayStage stage;
 
-    ViewRenderData frameData{};
-    frameData.projection = glm::mat4(2.0f);
-    frameData.view       = glm::mat4(1.0f);
-    frameData.view[3]    = glm::vec4(5.0f, 6.0f, 7.0f, 1.0f);
+    ViewCameraData camera{};
+    camera.projection = glm::mat4(2.0f);
+    camera.view       = glm::mat4(1.0f);
+    camera.view[3]    = glm::vec4(5.0f, 6.0f, 7.0f, 1.0f);
+    camera.viewExtent = {.width = 1, .height = 1};
     RenderStageContext ctx{
-        .frameData = &frameData,
+        .camera = camera,
     };
 
     const auto payload = stage.buildSkyboxFrameData(ctx);

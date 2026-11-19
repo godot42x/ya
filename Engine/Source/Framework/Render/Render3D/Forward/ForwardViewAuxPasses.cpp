@@ -118,13 +118,13 @@ void ForwardViewAuxPasses::refreshPipelineFormats(const RenderAttachmentFormats&
 void ForwardViewAuxPasses::prepare(const RenderStageContext& ctx,
                                        SkyboxFrameUBO& outFrame)
 {
-    if (!ctx.frameData) {
+    if (ctx.camera.viewExtent.width == 0) {
         return;
     }
 
     outFrame = SkyboxFrameUBO{
-        .proj = ctx.frameData->projection,
-        .view       = FMath::dropTranslation(ctx.frameData->view),
+        .proj = ctx.camera.projection,
+        .view = FMath::dropTranslation(ctx.camera.view),
     };
 }
 

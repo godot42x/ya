@@ -266,6 +266,22 @@ struct ViewMeshClassDrawBuckets
     }
 };
 
+/// What every stage needs to know about the camera, and nothing else.
+///
+/// A stage that only projects or reconstructs positions has no business holding
+/// the View's draw buckets, so the recording context carries this instead of a
+/// pointer to the whole ViewRenderData. It is filled from the View once per
+/// view, and deliberately copies: it is ~200 bytes, against a ViewRenderData
+/// that also owns the light instance array.
+struct ViewCameraData
+{
+    glm::mat4 view           = glm::mat4(1.0f);
+    glm::mat4 projection     = glm::mat4(1.0f);
+    glm::mat4 viewProjection = glm::mat4(1.0f);
+    glm::vec3 cameraPos      = glm::vec3(0.0f);
+    Extent2D  viewExtent     = {};
+};
+
 /// All data a render pipeline needs for ONE camera view in one frame.
 /// One `ViewRenderData` per View per tick: the per-View draw ordering and
 /// shading buckets, the camera data, and a shared reference to the Scene
@@ -329,5 +345,18 @@ struct ViewRenderData
         return drawBuckets.totalDrawCount();
     }
 };
+
+/// Fill the camera packet from a View's prepared data.
+/// The recording context carries this so stages need not reach into the View.
+[[nodiscard]] inline ViewCameraData makeViewCameraData(const ViewRenderData& view, Extent2D viewExtent)
+{
+    return ViewCameraData{
+        .view           = view.view,
+        .projection     = view.projection,
+        .viewProjection = view.viewProjection,
+        .cameraPos      = view.cameraPos,
+        .viewExtent     = viewExtent,
+    };
+}
 
 } // namespace ya

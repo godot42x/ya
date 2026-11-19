@@ -129,11 +129,11 @@ SSRStage::FrameData SSRStage::buildFrameData(const RenderStageContext& ctx) cons
     data.fadeEdge           = _fadeEdge;
     data.minStartOffset     = _minStartOffset;
     data.allowOffscreenRays = _bAllowOffscreenRays ? 1u : 0u;
-    if (ctx.frameData != nullptr) {
-        data.projectMat    = ctx.frameData->projection;
-        data.invProjectMat = glm::inverse(ctx.frameData->projection);
-        data.viewMat       = ctx.frameData->view;
-    }
+    // The camera packet, not the View: SSR needs the projection and the view
+    // matrix and nothing else the View carries.
+    data.projectMat    = ctx.camera.projection;
+    data.invProjectMat = glm::inverse(ctx.camera.projection);
+    data.viewMat       = ctx.camera.view;
     return data;
 }
 
@@ -183,7 +183,7 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
     if (!_render || !_pipeline || !_bEnabled) {
         return false;
     }
-    if (ctx.stageCtx.frameData == nullptr || ctx.viewExtent.width == 0 || ctx.viewExtent.height == 0) {
+    if (ctx.stageCtx.camera.viewExtent.width == 0 || ctx.viewExtent.width == 0 || ctx.viewExtent.height == 0) {
         return false;
     }
     if (!ctx.color.isValid() || !ctx.depth.isValid() || ctx.submission == nullptr) {
