@@ -15,6 +15,7 @@
 #include "Resource/Core/Meta/DerivedCache.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <filesystem>
 #include <optional>
@@ -936,17 +937,43 @@ FAssetImportReport AssetOperations::importAll(bool bForce)
         }
     }
 
+    // Import needs the registry, not the dependency graph: building the graph
+    // resolves every scene reference against the Derived cache, which would flag
+    // each not-yet-imported asset as a missing acquire before the loop below has
+    // written its generation. check/where still build the full graph; import
+    // scans the registry only.
     FScanned scanned;
-    scanContent(mounts, scanned);
-    if (!scanned.bScanned) {
+    scanned.registry.setMountTable(&mounts.vfs);
+    if (!scanned.registry.scanProject(mounts.vfs)) {
         report.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "ContentRootMissing",
                                               _options.contentRoot, {}, "content root could not be scanned"));
         return report;
     }
-    report.assetCount = scanned.registry.recordCount();
+    scanned.projectRoot = mounts.projectRoot;
+    scanned.assetCount  = scanned.registry.recordCount();
+    scanned.bScanned    = true;
+    report.assetCount   = scanned.assetCount;
 
     DerivedCache cache(_options.derivedRoot);
+    // Import texture sources before the importers that embed them: gltf/assimp
+    // resolve image references through the runtime AssetRef while they import,
+    // so the image's generation has to exist first. Everything else keeps scan
+    // order (stable partition, not a sort).
+    std::vector<const AssetRecord*> importOrder;
+    importOrder.reserve(scanned.registry.records().size());
     for (const AssetRecord& record : scanned.registry.records()) {
+        importOrder.push_back(&record);
+    }
+    auto isTextureType = [](const AssetRecord& record) {
+        std::string type = record.type;
+        std::transform(type.begin(), type.end(), type.begin(),
+                       [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        return type == "texture";
+    };
+    std::stable_partition(importOrder.begin(), importOrder.end(),
+                          [&](const AssetRecord* record) { return isTextureType(*record); });
+    for (const AssetRecord* recordPtr : importOrder) {
+        const AssetRecord& record = *recordPtr;
         if (!record.hasSource || record.sourcePath.empty()) {
             ++report.skipped;
             continue;
