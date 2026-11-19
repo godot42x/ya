@@ -1,10 +1,9 @@
-#include "Render3D/Forward/ForwardViewUnlitPass.h"
+#include "Render3D/Common/ForwardUnlitPass.h"
 
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "Render3D/Material/MaterialFactory.h"
 #include "RHI/Render.h"
-#include "Render3D/Forward/ForwardFrameResourceSet.h"
 #include "Render3D/Common/RenderViewportUtils.h"
 // Reads RenderStageContext members; its own header only forward-declares it.
 #include "Render3D/Stage/IRenderStage.h"
@@ -30,7 +29,7 @@ static const VertexBufferDescription kUnlitVBDesc{.slot = 0, .pitch = sizeof(ya:
 
 } // namespace
 
-stdptr<IGraphicsPipeline> ForwardViewUnlitPass::createDoubleSidedVariant(const ShadingPipelineVariant& base)
+stdptr<IGraphicsPipeline> ForwardUnlitPass::createDoubleSidedVariant(const ShadingPipelineVariant& base)
 {
     auto ci = base.pipelineCI;
     ci.rasterizationState.cullMode = ECullMode::None;
@@ -39,7 +38,7 @@ stdptr<IGraphicsPipeline> ForwardViewUnlitPass::createDoubleSidedVariant(const S
     return pipeline;
 }
 
-stdptr<IGraphicsPipeline> ForwardViewUnlitPass::createTransparentVariant(const ShadingPipelineVariant& base,
+stdptr<IGraphicsPipeline> ForwardUnlitPass::createTransparentVariant(const ShadingPipelineVariant& base,
                                                                         bool                         bDoubleSided,
                                                                         const char*                  label)
 {
@@ -67,7 +66,7 @@ stdptr<IGraphicsPipeline> ForwardViewUnlitPass::createTransparentVariant(const S
     return pipeline;
 }
 
-void ForwardViewUnlitPass::init(const InitDesc& desc)
+void ForwardUnlitPass::init(const InitDesc& desc)
 {
     _render                = desc.render;
     _skinningDSL           = desc.skinningDSL;
@@ -75,7 +74,7 @@ void ForwardViewUnlitPass::init(const InitDesc& desc)
     initUnlit(desc);
 }
 
-void ForwardViewUnlitPass::destroy()
+void ForwardUnlitPass::destroy()
 {
     _unlitMatPool = {};
     _unlitStatic = {};
@@ -88,7 +87,7 @@ void ForwardViewUnlitPass::destroy()
     _render = nullptr;
 }
 
-void ForwardViewUnlitPass::beginFrame()
+void ForwardUnlitPass::beginFrame()
 {
     if (_unlitStatic.pipeline) {
         _unlitStatic.pipeline->beginFrame();
@@ -98,7 +97,7 @@ void ForwardViewUnlitPass::beginFrame()
     }
 }
 
-void ForwardViewUnlitPass::refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat)
+void ForwardUnlitPass::refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat)
 {
     if (!formats.hasColor()) {
         return;
@@ -117,7 +116,7 @@ void ForwardViewUnlitPass::refreshPipelineFormats(const RenderAttachmentFormats&
     }
 }
 
-void ForwardViewUnlitPass::prepare(const RenderStageContext& ctx,
+void ForwardUnlitPass::prepare(const RenderStageContext& ctx,
                                        UnlitFrameUBO& outFrame)
 {
     if (!ctx.frameData) {
@@ -126,7 +125,7 @@ void ForwardViewUnlitPass::prepare(const RenderStageContext& ctx,
     prepareUnlit(ctx, outFrame);
 }
 
-void ForwardViewUnlitPass::initUnlit(const InitDesc& desc)
+void ForwardUnlitPass::initUnlit(const InitDesc& desc)
 {
     auto dsls = IDescriptorSetLayout::create(_render, {
         DescriptorSetLayoutDesc{
@@ -216,7 +215,7 @@ void ForwardViewUnlitPass::initUnlit(const InitDesc& desc)
     _unlitPoolRecreated = true;
 }
 
-void ForwardViewUnlitPass::prepareUnlit(const RenderStageContext& ctx,
+void ForwardUnlitPass::prepareUnlit(const RenderStageContext& ctx,
                                             UnlitFrameUBO& outFrame)
 {
     const auto& fd = *ctx.frameData;
@@ -236,7 +235,7 @@ void ForwardViewUnlitPass::prepareUnlit(const RenderStageContext& ctx,
     _unlitPoolRecreated = false;
 }
 
-void ForwardViewUnlitPass::prepareUnlitMaterials(const ViewRenderData& fd)
+void ForwardUnlitPass::prepareUnlitMaterials(const ViewRenderData& fd)
 {
     uint32_t          materialCount   = MaterialFactory::get()->getMaterialSize<UnlitMaterial>();
     std::vector<bool> preparedMaterial(materialCount);
@@ -278,17 +277,17 @@ void ForwardViewUnlitPass::prepareUnlitMaterials(const ViewRenderData& fd)
     prepareBucket(fd.drawBuckets.skinnedMeshes.unlitDrawItems);
 }
 
-void ForwardViewUnlitPass::draw(const DrawContext& drawCtx)
+void ForwardUnlitPass::draw(const DrawContext& drawCtx)
 {
     drawImpl(drawCtx, false);
 }
 
-void ForwardViewUnlitPass::drawTransparent(const DrawContext& drawCtx)
+void ForwardUnlitPass::drawTransparent(const DrawContext& drawCtx)
 {
     drawImpl(drawCtx, true);
 }
 
-void ForwardViewUnlitPass::drawImpl(const DrawContext& drawCtx, bool bTransparent)
+void ForwardUnlitPass::drawImpl(const DrawContext& drawCtx, bool bTransparent)
 {
     const auto& ctx           = drawCtx.stageCtx;
     const auto& fd            = *ctx.frameData;

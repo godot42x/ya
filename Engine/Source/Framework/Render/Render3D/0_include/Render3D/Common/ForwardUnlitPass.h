@@ -4,8 +4,8 @@
 #include "RHI/Core/RenderAttachmentFormats.h"
 #include "RHI/Core/Pipeline.h"
 #include "Render3D/Material/MaterialDescPool.h"
+#include "Render3D/Common/ForwardShadingVariant.h"
 #include "Render3D/Material/UnlitMaterial.h"
-#include "Render3D/Forward/ForwardViewLitPasses.h"
 
 #include "Unlit.slang.h"
 
@@ -17,18 +17,16 @@ namespace ya
 
 struct RenderStageContext;
 struct ViewRenderData;
-class ForwardFrameResourceSet;
 struct IRenderPass;
 struct IBuffer;
 struct IDescriptorSetLayout;
 struct IDescriptorPool;
 struct IRender;
 
-class ForwardViewUnlitPass
+class ForwardUnlitPass
 {
   public:
     using UnlitFrameUBO = slang_types::Unlit::FrameUBO;
-    using ShadingPipelineVariant = ForwardViewLitPasses::ShadingPipelineVariant;
 
     struct UnlitPC
     {
@@ -57,7 +55,7 @@ class ForwardViewUnlitPass
     void destroy();
     void beginFrame();
     /// Build the current frame's Unlit CPU payload; the pipeline uploads it
-    /// through ForwardFrameResourceSet (FG-701).
+    /// through its own frame resource set (FG-701).
     void prepare(const RenderStageContext& ctx, UnlitFrameUBO& outFrame);
     void refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat);
     void draw(const DrawContext& ctx);

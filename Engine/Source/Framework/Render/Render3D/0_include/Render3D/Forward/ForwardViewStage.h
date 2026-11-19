@@ -8,8 +8,8 @@
 #include "Render3D/Common/RenderViewportUtils.h"
 #include "Render3D/Forward/ForwardViewAuxPasses.h"
 #include "Render3D/Forward/ForwardFrameResourceSet.h"
-#include "Render3D/Forward/ForwardViewLitPasses.h"
-#include "Render3D/Forward/ForwardViewUnlitPass.h"
+#include "Render3D/Common/ForwardLitPasses.h"
+#include "Render3D/Common/ForwardUnlitPass.h"
 #include "Render3D/Shadow/Common/ShadowRuntimeState.h"
 
 #include <array>
@@ -83,8 +83,8 @@ struct ForwardViewStage : public IRenderStage
 
     ShadowRuntimeState _shadowState{};
     ForwardViewAuxPasses _auxPasses{};
-    ForwardViewLitPasses _litPasses{};
-    ForwardViewUnlitPass _unlitPass{};
+    ForwardLitPasses _litPasses{};
+    ForwardUnlitPass _unlitPass{};
 
     DescriptorSetHandle _depthBufferShadowDS = nullptr;
     ForwardFrameResourceSet::FramePayloads _framePayloads{};
@@ -128,10 +128,10 @@ struct ForwardViewStage : public IRenderStage
     void refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat);
     [[nodiscard]] ForwardViewAuxPasses&       getAuxPasses() { return _auxPasses; }
     [[nodiscard]] const ForwardViewAuxPasses& getAuxPasses() const { return _auxPasses; }
-    [[nodiscard]] ForwardViewLitPasses&       getLitPasses() { return _litPasses; }
-    [[nodiscard]] const ForwardViewLitPasses& getLitPasses() const { return _litPasses; }
-    [[nodiscard]] ForwardViewUnlitPass&       getUnlitPass() { return _unlitPass; }
-    [[nodiscard]] const ForwardViewUnlitPass& getUnlitPass() const { return _unlitPass; }
+    [[nodiscard]] ForwardLitPasses&       getLitPasses() { return _litPasses; }
+    [[nodiscard]] const ForwardLitPasses& getLitPasses() const { return _litPasses; }
+    [[nodiscard]] ForwardUnlitPass&       getUnlitPass() { return _unlitPass; }
+    [[nodiscard]] const ForwardUnlitPass& getUnlitPass() const { return _unlitPass; }
     [[nodiscard]] const ForwardFrameResourceSet::FramePayloads& getFramePayloads() const { return _framePayloads; }
     [[nodiscard]] PassContext buildPassContext(const RenderStageContext& ctx);
 
@@ -146,9 +146,9 @@ struct ForwardViewStage : public IRenderStage
         bool               bIncludeSkybox = false,
         bool               bIncludeDebug = false,
         bool               bIncludeDirection = false) const;
-    [[nodiscard]] ForwardViewLitPasses::DrawContext makePBRDrawContext(const PassContext& passCtx) const;
-    [[nodiscard]] ForwardViewLitPasses::DrawContext makePhongDrawContext(const PassContext& passCtx) const;
-    [[nodiscard]] ForwardViewUnlitPass::DrawContext makeUnlitDrawContext(const PassContext& passCtx) const;
+    [[nodiscard]] ForwardLitPasses::DrawContext makePBRDrawContext(const PassContext& passCtx) const;
+    [[nodiscard]] ForwardLitPasses::DrawContext makePhongDrawContext(const PassContext& passCtx) const;
+    [[nodiscard]] ForwardUnlitPass::DrawContext makeUnlitDrawContext(const PassContext& passCtx) const;
     void                                            executePass(EPass pass, const PassContext& passCtx);
 };
 

@@ -1,11 +1,10 @@
-#include "Render3D/Forward/ForwardViewLitPasses.h"
+#include "Render3D/Common/ForwardLitPasses.h"
 
 #include "Core/Config/ConfigManager.h"
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "Render3D/Material/MaterialFactory.h"
 #include "RHI/Render.h"
-#include "Render3D/Forward/ForwardFrameResourceSet.h"
 #include "Render3D/Common/RenderViewportUtils.h"
 // Reads RenderStageContext members; its own header only forward-declares it.
 #include "Render3D/Stage/IRenderStage.h"
@@ -65,7 +64,7 @@ std::vector<std::string> buildPBRShaderDefines(bool bEnablePBRDiffuseIBL,
 
 } // namespace
 
-stdptr<IGraphicsPipeline> ForwardViewLitPasses::createDoubleSidedVariant(const ShadingPipelineVariant& base)
+stdptr<IGraphicsPipeline> ForwardLitPasses::createDoubleSidedVariant(const ShadingPipelineVariant& base)
 {
     auto ci = base.pipelineCI;
     ci.rasterizationState.cullMode = ECullMode::None;
@@ -74,7 +73,7 @@ stdptr<IGraphicsPipeline> ForwardViewLitPasses::createDoubleSidedVariant(const S
     return pipeline;
 }
 
-stdptr<IGraphicsPipeline> ForwardViewLitPasses::createTransparentVariant(const ShadingPipelineVariant& base,
+stdptr<IGraphicsPipeline> ForwardLitPasses::createTransparentVariant(const ShadingPipelineVariant& base,
                                                                          bool                         bDoubleSided,
                                                                          const char*                  label)
 {
@@ -89,7 +88,7 @@ stdptr<IGraphicsPipeline> ForwardViewLitPasses::createTransparentVariant(const S
     return pipeline;
 }
 
-void ForwardViewLitPasses::init(const InitDesc& desc)
+void ForwardLitPasses::init(const InitDesc& desc)
 {
     _render                = desc.render;
     _shadowState           = desc.shadowState;
@@ -101,7 +100,7 @@ void ForwardViewLitPasses::init(const InitDesc& desc)
     initPhong(desc);
 }
 
-void ForwardViewLitPasses::destroy()
+void ForwardLitPasses::destroy()
 {
     _pbrMatPool = {};
     _pbrStatic = {};
@@ -121,7 +120,7 @@ void ForwardViewLitPasses::destroy()
     _render = nullptr;
 }
 
-void ForwardViewLitPasses::beginFrame()
+void ForwardLitPasses::beginFrame()
 {
     if (_pbrStatic.pipeline) {
         _pbrStatic.pipeline->beginFrame();
@@ -137,7 +136,7 @@ void ForwardViewLitPasses::beginFrame()
     }
 }
 
-void ForwardViewLitPasses::refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat)
+void ForwardLitPasses::refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat)
 {
     if (!formats.hasColor()) {
         return;
@@ -161,8 +160,7 @@ void ForwardViewLitPasses::refreshPipelineFormats(const RenderAttachmentFormats&
     refreshVariant(_phongSkinned);
 }
 
-void ForwardViewLitPasses::prepare(const RenderStageContext& ctx,
-                                       ForwardFrameResourceSet::FramePayloads& outPayloads)
+void ForwardLitPasses::prepare(const RenderStageContext& ctx, ForwardFramePayloads& outPayloads)
 {
     if (!ctx.frameData) {
         return;
@@ -172,7 +170,7 @@ void ForwardViewLitPasses::prepare(const RenderStageContext& ctx,
     preparePhong(ctx, outPayloads.phongFrame, outPayloads.phongLight, outPayloads.phongDebug);
 }
 
-void ForwardViewLitPasses::initPBR(const InitDesc& desc)
+void ForwardLitPasses::initPBR(const InitDesc& desc)
 {
     auto& configManager    = ConfigManager::get();
     _bEnablePBRDiffuseIBL  = configManager.getOr<bool>(FORWARD_PBR_CONFIG_DOC_NAME, FORWARD_PBR_CONFIG_KEY_IBL_DIFFUSE, _bEnablePBRDiffuseIBL);
@@ -301,7 +299,7 @@ void ForwardViewLitPasses::initPBR(const InitDesc& desc)
     _pbrPoolRecreated = true;
 }
 
-void ForwardViewLitPasses::initPhong(const InitDesc& desc)
+void ForwardLitPasses::initPhong(const InitDesc& desc)
 {
     auto dsls = IDescriptorSetLayout::create(
         _render,
@@ -415,7 +413,7 @@ void ForwardViewLitPasses::initPhong(const InitDesc& desc)
     _phongDebug = {};
 }
 
-void ForwardViewLitPasses::preparePBR(const RenderStageContext& ctx,
+void ForwardLitPasses::preparePBR(const RenderStageContext& ctx,
                                           PBRFrameUBO& outFrame,
                                           PBRLightUBO& outLight)
 {
@@ -436,7 +434,7 @@ void ForwardViewLitPasses::preparePBR(const RenderStageContext& ctx,
     _pbrPoolRecreated = false;
 }
 
-void ForwardViewLitPasses::preparePhong(const RenderStageContext& ctx,
+void ForwardLitPasses::preparePhong(const RenderStageContext& ctx,
                                             PhongFrameUBO& outFrame,
                                             PhongLightUBO& outLight,
                                             PhongDebugUBO& outDebug)
@@ -464,7 +462,7 @@ void ForwardViewLitPasses::preparePhong(const RenderStageContext& ctx,
     _phongPoolRecreated = false;
 }
 
-void ForwardViewLitPasses::preparePBRMaterials(const ViewRenderData& fd)
+void ForwardLitPasses::preparePBRMaterials(const ViewRenderData& fd)
 {
     uint32_t         materialCount   = MaterialFactory::get()->getMaterialSize<PBRMaterial>();
     std::vector<int> preparedMaterial(materialCount, 0);
@@ -507,7 +505,7 @@ void ForwardViewLitPasses::preparePBRMaterials(const ViewRenderData& fd)
     prepareBucket(fd.drawBuckets.skinnedMeshes.pbrDrawItems);
 }
 
-void ForwardViewLitPasses::preparePhongMaterials(const ViewRenderData& fd)
+void ForwardLitPasses::preparePhongMaterials(const ViewRenderData& fd)
 {
     uint32_t         materialCount   = MaterialFactory::get()->getMaterialSize<PhongMaterial>();
     std::vector<int> preparedMaterial(materialCount, 0);
@@ -552,17 +550,17 @@ void ForwardViewLitPasses::preparePhongMaterials(const ViewRenderData& fd)
     prepareBucket(fd.drawBuckets.skinnedMeshes.phongDrawItems);
 }
 
-void ForwardViewLitPasses::drawPBR(const DrawContext& drawCtx)
+void ForwardLitPasses::drawPBR(const DrawContext& drawCtx)
 {
     drawPBRImpl(drawCtx, false);
 }
 
-void ForwardViewLitPasses::drawTransparentPBR(const DrawContext& drawCtx)
+void ForwardLitPasses::drawTransparentPBR(const DrawContext& drawCtx)
 {
     drawPBRImpl(drawCtx, true);
 }
 
-void ForwardViewLitPasses::drawPBRImpl(const DrawContext& drawCtx, bool bTransparent)
+void ForwardLitPasses::drawPBRImpl(const DrawContext& drawCtx, bool bTransparent)
 {
     const auto& ctx           = drawCtx.stageCtx;
     const auto& fd            = *ctx.frameData;
@@ -640,17 +638,17 @@ void ForwardViewLitPasses::drawPBRImpl(const DrawContext& drawCtx, bool bTranspa
     cmdBuf->debugEndLabel();
 }
 
-void ForwardViewLitPasses::drawPhong(const DrawContext& drawCtx)
+void ForwardLitPasses::drawPhong(const DrawContext& drawCtx)
 {
     drawPhongImpl(drawCtx, false);
 }
 
-void ForwardViewLitPasses::drawTransparentPhong(const DrawContext& drawCtx)
+void ForwardLitPasses::drawTransparentPhong(const DrawContext& drawCtx)
 {
     drawPhongImpl(drawCtx, true);
 }
 
-void ForwardViewLitPasses::drawPhongImpl(const DrawContext& drawCtx, bool bTransparent)
+void ForwardLitPasses::drawPhongImpl(const DrawContext& drawCtx, bool bTransparent)
 {
     const auto& ctx           = drawCtx.stageCtx;
     const auto& fd            = *ctx.frameData;
@@ -729,7 +727,7 @@ void ForwardViewLitPasses::drawPhongImpl(const DrawContext& drawCtx, bool bTrans
     cmdBuf->debugEndLabel();
 }
 
-void ForwardViewLitPasses::applyShadowState(const ShadowRuntimeState& shadowState)
+void ForwardLitPasses::applyShadowState(const ShadowRuntimeState& shadowState)
 {
     const bool bShadowDefinesChanged = _shadowState.bEnableShadowMapping != shadowState.bEnableShadowMapping;
     const bool bPbrDefinesChanged = bShadowDefinesChanged ||
@@ -764,7 +762,7 @@ void ForwardViewLitPasses::applyShadowState(const ShadowRuntimeState& shadowStat
     }
 }
 
-void ForwardViewLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
+void ForwardLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
                                                          PBRLightUBO& outLight)
 {
     outLight              = {};
@@ -803,7 +801,7 @@ void ForwardViewLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
     }
 }
 
-void ForwardViewLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
+void ForwardLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
                                                            PhongLightUBO& outLight)
 {
     outLight.hasDirectionalLight = fd.sceneSnapshot && fd.sceneSnapshot->bHasDirectionalLight;
@@ -838,7 +836,7 @@ void ForwardViewLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
     }
 }
 
-DescriptorImageInfo ForwardViewLitPasses::getDescriptorImageInfo(const TextureBinding& tb) const
+DescriptorImageInfo ForwardLitPasses::getDescriptorImageInfo(const TextureBinding& tb) const
 {
     return DescriptorImageInfo(tb.getImageViewHandle(), tb.getSamplerHandle(), EImageLayout::ShaderReadOnlyOptimal);
 }

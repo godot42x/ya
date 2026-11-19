@@ -105,12 +105,12 @@ bool ForwardFrameResourceSet::writeViewPayloads(
         return false;
     }
 
-    auto pbrFrame = writeUploadSlice(arena, flightSlot, alignment, &payloads.pbrFrame, sizeof(payloads.pbrFrame));
-    auto pbrLight = writeUploadSlice(arena, flightSlot, alignment, &payloads.pbrLight, sizeof(payloads.pbrLight));
-    auto phongFrame = writeUploadSlice(arena, flightSlot, alignment, &payloads.phongFrame, sizeof(payloads.phongFrame));
-    auto phongLight = writeUploadSlice(arena, flightSlot, alignment, &payloads.phongLight, sizeof(payloads.phongLight));
-    auto phongDebug = writeUploadSlice(arena, flightSlot, alignment, &payloads.phongDebug, sizeof(payloads.phongDebug));
-    auto unlitFrame = writeUploadSlice(arena, flightSlot, alignment, &payloads.unlitFrame, sizeof(payloads.unlitFrame));
+    auto pbrFrame = writeUploadSlice(arena, flightSlot, alignment, &payloads.lit.pbrFrame, sizeof(payloads.lit.pbrFrame));
+    auto pbrLight = writeUploadSlice(arena, flightSlot, alignment, &payloads.lit.pbrLight, sizeof(payloads.lit.pbrLight));
+    auto phongFrame = writeUploadSlice(arena, flightSlot, alignment, &payloads.lit.phongFrame, sizeof(payloads.lit.phongFrame));
+    auto phongLight = writeUploadSlice(arena, flightSlot, alignment, &payloads.lit.phongLight, sizeof(payloads.lit.phongLight));
+    auto phongDebug = writeUploadSlice(arena, flightSlot, alignment, &payloads.lit.phongDebug, sizeof(payloads.lit.phongDebug));
+    auto unlitFrame = writeUploadSlice(arena, flightSlot, alignment, &payloads.lit.unlitFrame, sizeof(payloads.lit.unlitFrame));
     auto skyboxFrame = writeUploadSlice(arena, flightSlot, alignment, &payloads.skyboxFrame, sizeof(payloads.skyboxFrame));
     if (!pbrFrame || !pbrLight || !phongFrame || !phongLight || !phongDebug || !unlitFrame || !skyboxFrame) {
         return false;
@@ -136,12 +136,12 @@ bool ForwardFrameResourceSet::writeViewPayloads(
         return false;
     }
 
-    auto pbrFrame    = writeUploadSlice(submission, alignment, &payloads.pbrFrame, sizeof(payloads.pbrFrame));
-    auto pbrLight    = writeUploadSlice(submission, alignment, &payloads.pbrLight, sizeof(payloads.pbrLight));
-    auto phongFrame  = writeUploadSlice(submission, alignment, &payloads.phongFrame, sizeof(payloads.phongFrame));
-    auto phongLight  = writeUploadSlice(submission, alignment, &payloads.phongLight, sizeof(payloads.phongLight));
-    auto phongDebug  = writeUploadSlice(submission, alignment, &payloads.phongDebug, sizeof(payloads.phongDebug));
-    auto unlitFrame  = writeUploadSlice(submission, alignment, &payloads.unlitFrame, sizeof(payloads.unlitFrame));
+    auto pbrFrame    = writeUploadSlice(submission, alignment, &payloads.lit.pbrFrame, sizeof(payloads.lit.pbrFrame));
+    auto pbrLight    = writeUploadSlice(submission, alignment, &payloads.lit.pbrLight, sizeof(payloads.lit.pbrLight));
+    auto phongFrame  = writeUploadSlice(submission, alignment, &payloads.lit.phongFrame, sizeof(payloads.lit.phongFrame));
+    auto phongLight  = writeUploadSlice(submission, alignment, &payloads.lit.phongLight, sizeof(payloads.lit.phongLight));
+    auto phongDebug  = writeUploadSlice(submission, alignment, &payloads.lit.phongDebug, sizeof(payloads.lit.phongDebug));
+    auto unlitFrame  = writeUploadSlice(submission, alignment, &payloads.lit.unlitFrame, sizeof(payloads.lit.unlitFrame));
     auto skyboxFrame = writeUploadSlice(submission, alignment, &payloads.skyboxFrame, sizeof(payloads.skyboxFrame));
     if (!pbrFrame || !pbrLight || !phongFrame || !phongLight || !phongDebug || !unlitFrame || !skyboxFrame) {
         return false;

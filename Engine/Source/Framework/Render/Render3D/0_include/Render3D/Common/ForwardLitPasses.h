@@ -6,8 +6,9 @@
 #include "Render3D/Material/MaterialDescPool.h"
 #include "Render3D/Material/PBRMaterial.h"
 #include "Render3D/Material/PhongMaterial.h"
+#include "Render3D/Common/ForwardFramePayloads.h"
+#include "Render3D/Common/ForwardShadingVariant.h"
 #include "Render3D/Shadow/Common/ShadowRuntimeState.h"
-#include "Render3D/Forward/ForwardFrameResourceSet.h"
 
 #include "PBRForward.slang.h"
 #include "PhongLit.slang.h"
@@ -26,7 +27,7 @@ struct IDescriptorSetLayout;
 struct IDescriptorPool;
 struct IRender;
 
-class ForwardViewLitPasses
+class ForwardLitPasses
 {
   public:
     using PBRPushConstant = slang_types::PBRForward::PushConstants;
@@ -41,13 +42,6 @@ class ForwardViewLitPasses
     {
         glm::mat4 modelMat;
         int32_t   skinningPaletteIndex = -1;
-    };
-
-    struct ShadingPipelineVariant
-    {
-        stdptr<IPipelineLayout>    pipelineLayout;
-        stdptr<IGraphicsPipeline>  pipeline;
-        GraphicsPipelineCreateInfo pipelineCI{};
     };
 
     struct InitDesc
@@ -77,8 +71,8 @@ class ForwardViewLitPasses
     void destroy();
     void beginFrame();
     /// Build the current frame's PBR/Phong CPU payloads; the pipeline uploads
-    /// them through ForwardFrameResourceSet (FG-701).
-    void prepare(const RenderStageContext& ctx, ForwardFrameResourceSet::FramePayloads& outPayloads);
+    /// them through its own frame resource set (FG-701).
+    void prepare(const RenderStageContext& ctx, ForwardFramePayloads& outPayloads);
     void refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat);
     void applyShadowState(const ShadowRuntimeState& shadowState);
 

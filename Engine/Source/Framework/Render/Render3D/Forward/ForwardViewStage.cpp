@@ -40,7 +40,7 @@ void ForwardViewStage::initWithDesc(const InitDesc& desc)
     _depthBufferShadowDS                      = desc.depthBufferShadowDS;
     _shadowState                              = desc.shadowState;
 
-    _litPasses.init(ForwardViewLitPasses::InitDesc{
+    _litPasses.init(ForwardLitPasses::InitDesc{
         .render = desc.render,
         .renderPass = desc.renderPass,
         .pipelineRenderingInfo = desc.pipelineRenderingInfo,
@@ -49,7 +49,7 @@ void ForwardViewStage::initWithDesc(const InitDesc& desc)
         .pbrFrameDSL = desc.pbrFrameDSL,
         .phongFrameDSL = desc.phongFrameDSL,
     });
-    _unlitPass.init(ForwardViewUnlitPass::InitDesc{
+    _unlitPass.init(ForwardUnlitPass::InitDesc{
         .render = desc.render,
         .renderPass = desc.renderPass,
         .pipelineRenderingInfo = desc.pipelineRenderingInfo,
@@ -107,8 +107,8 @@ void ForwardViewStage::prepare(const RenderStageContext& ctx)
     if (!ctx.frameData) return;
 
     _framePayloads = {};
-    _litPasses.prepare(ctx, _framePayloads);
-    _unlitPass.prepare(ctx, _framePayloads.unlitFrame);
+    _litPasses.prepare(ctx, _framePayloads.lit);
+    _unlitPass.prepare(ctx, _framePayloads.lit.unlitFrame);
     _auxPasses.prepare(ctx, _framePayloads.skyboxFrame);
 }
 
@@ -319,9 +319,9 @@ ForwardViewAuxPasses::DrawContext ForwardViewStage::makeAuxDrawContext(
     };
 }
 
-ForwardViewLitPasses::DrawContext ForwardViewStage::makePBRDrawContext(const PassContext& passCtx) const
+ForwardLitPasses::DrawContext ForwardViewStage::makePBRDrawContext(const PassContext& passCtx) const
 {
-    return ForwardViewLitPasses::DrawContext{
+    return ForwardLitPasses::DrawContext{
         .stageCtx = passCtx.stageCtx,
         .environmentLightingDescriptorSet = passCtx.sceneEnvironmentLightingDescriptorSet,
         .depthBufferShadowDS = _depthBufferShadowDS,
@@ -331,9 +331,9 @@ ForwardViewLitPasses::DrawContext ForwardViewStage::makePBRDrawContext(const Pas
     };
 }
 
-ForwardViewLitPasses::DrawContext ForwardViewStage::makePhongDrawContext(const PassContext& passCtx) const
+ForwardLitPasses::DrawContext ForwardViewStage::makePhongDrawContext(const PassContext& passCtx) const
 {
-    return ForwardViewLitPasses::DrawContext{
+    return ForwardLitPasses::DrawContext{
         .stageCtx = passCtx.stageCtx,
         .skyboxDescriptorSet = passCtx.skybox.descriptorSet,
         .depthBufferShadowDS = _depthBufferShadowDS,
@@ -343,9 +343,9 @@ ForwardViewLitPasses::DrawContext ForwardViewStage::makePhongDrawContext(const P
     };
 }
 
-ForwardViewUnlitPass::DrawContext ForwardViewStage::makeUnlitDrawContext(const PassContext& passCtx) const
+ForwardUnlitPass::DrawContext ForwardViewStage::makeUnlitDrawContext(const PassContext& passCtx) const
 {
-    return ForwardViewUnlitPass::DrawContext{
+    return ForwardUnlitPass::DrawContext{
         .stageCtx = passCtx.stageCtx,
         .skinningDS = passCtx.skinningDescriptorSet,
         .unlitFrameDescriptorSet = passCtx.unlitFrameDescriptorSet,

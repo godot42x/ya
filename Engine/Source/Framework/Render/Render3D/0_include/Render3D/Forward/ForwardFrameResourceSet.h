@@ -3,16 +3,14 @@
 #include "Core/Common/Types.h"
 #include "RHI/Core/DescriptorSet.h"
 #include "RHI/Core/FrameUploadArena.h"
+#include "Render3D/Common/ForwardFramePayloads.h"
 #include "Render3D/Common/PerFlightFrameResourceSetBase.h"
 #include "Render3D/Common/RenderRecordingContext.h"
 #include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/RenderViewBindingTable.h"
 #include "Render3D/Common/ViewPassResources.h"
 
-#include "PBRForward.slang.h"
-#include "PhongLit.slang.h"
 #include "Skybox.slang.h"
-#include "Unlit.slang.h"
 
 #include <array>
 
@@ -34,24 +32,14 @@ class FrameRecording;
 class ForwardFrameResourceSet : public PerFlightFrameResourceSetBase
 {
   public:
-    using PBRFrameUBO    = slang_types::PBRForward::FrameData;
-    using PBRLightUBO    = slang_types::PBRForward::LightData;
-    using PhongFrameUBO  = slang_types::PhongLit::FrameData;
-    using PhongLightUBO  = slang_types::PhongLit::LightData;
-    using PhongDebugUBO  = slang_types::PhongLit::DebugData;
-    using UnlitFrameUBO  = slang_types::Unlit::FrameUBO;
     using SkyboxFrameUBO = slang_types::Skybox::FrameUBO;
 
-    /// CPU payloads built by the viewport stage for the current View.
+    /// CPU payloads for the current View: the lit part is the shading passes'
+    /// contract, the skybox part is Forward's own view-frame data.
     struct FramePayloads
     {
-        PBRFrameUBO    pbrFrame{};
-        PBRLightUBO    pbrLight{};
-        PhongFrameUBO  phongFrame{};
-        PhongLightUBO  phongLight{};
-        PhongDebugUBO  phongDebug{};
-        UnlitFrameUBO  unlitFrame{};
-        SkyboxFrameUBO skyboxFrame{};
+        ForwardFramePayloads lit{};
+        SkyboxFrameUBO       skyboxFrame{};
     };
 
     struct Binding
