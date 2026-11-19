@@ -1,4 +1,6 @@
 #include "Render3D/Material/PBRMaterial.h"
+#include "Render3D/Material/PhongMaterial.h"
+#include "Render3D/Material/UnlitMaterial.h"
 
 #include "Core/Reflection/Reflection.h"
 #include "Core/TypeIndex.h"
@@ -30,7 +32,7 @@ TEST_F(PBRMaterialParamsTest, ReflectionCoversEveryWritableField)
     ASSERT_NE(paramClass, nullptr);
 
     const std::vector<std::string> expected = {
-        "albedo", "metallic", "roughness", "ao", "emissiveFactor", "alphaCutoff", "alphaMode"};
+        "albedo", "metallic", "roughness", "ao", "emissiveFactor", "alphaCutoff", "alphaMode", "opacity"};
     const std::vector<std::string> names(paramClass->propertyOrder().begin(), paramClass->propertyOrder().end());
     EXPECT_EQ(names, expected);
     EXPECT_EQ(paramClass->properties().size(), expected.size());
@@ -80,6 +82,7 @@ TEST_F(PBRMaterialParamsTest, ScalarAndVectorFieldsFlowThroughReflection)
     params.emissiveFactor = glm::vec3(0.1f, 0.2f, 0.3f);
     params.alphaCutoff    = 0.6f;
     params.alphaMode      = "MASK";
+    params.opacity        = 0.35f;
 
     ASSERT_TRUE(PBRMaterial::applyReflectedParams(material.getParamsMut(), params));
     const auto& written = material.getParams();
@@ -94,6 +97,38 @@ TEST_F(PBRMaterialParamsTest, ScalarAndVectorFieldsFlowThroughReflection)
     EXPECT_FLOAT_EQ(written.emissiveFactor.z, 0.3f);
     EXPECT_FLOAT_EQ(written.alphaCutoff, 0.6f);
     EXPECT_EQ(static_cast<int32_t>(written.alphaMode), 1);
+    EXPECT_FLOAT_EQ(written.opacity, 0.35f);
+}
+
+TEST_F(PBRMaterialParamsTest, SurfaceStateIsAuthorableInEveryFamily)
+{
+    // The family params are the one schema: every family carries the same
+    // surface fields, so an importer or a document cannot author them per
+    // family and drift into a second truth.
+    const char* surfaceFields[] = {"alphaMode", "alphaCutoff", "opacity", "doubleSided"};
+    const Class* phongClass = ClassRegistry::instance().getClass(type_index_v<FPhongFamilyParams>);
+    const Class* unlitClass = ClassRegistry::instance().getClass(type_index_v<FUnlitFamilyParams>);
+    ASSERT_NE(phongClass, nullptr);
+    ASSERT_NE(unlitClass, nullptr);
+    for (const char* name : surfaceFields) {
+        EXPECT_NE(phongClass->findPropertyRecursive(name), nullptr) << name;
+        EXPECT_NE(unlitClass->findPropertyRecursive(name), nullptr) << name;
+    }
+
+    // doubleSided is authoring-only, so the renderer reads a runtime copy
+    // instead of re-deriving it from a name. applyFamilyParams fills that copy
+    // on a live device; the accessor itself is exercised here.
+    PBRMaterial pbr;
+    EXPECT_FALSE(pbr.isDoubleSided());
+    pbr.setDoubleSided(true);
+    EXPECT_TRUE(pbr.isDoubleSided());
+
+    PhongMaterial phong;
+    phong.setDoubleSided(true);
+    EXPECT_TRUE(phong.isDoubleSided());
+
+    UnlitMaterial unlit;
+    EXPECT_FALSE(unlit.isDoubleSided());
 }
 
 TEST_F(PBRMaterialParamsTest, EnumReflectionExposesAlphaModeNames)

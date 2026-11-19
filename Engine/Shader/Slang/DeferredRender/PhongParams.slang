@@ -17,6 +17,16 @@ enum ETextureSlot
     Count      = 4,
 };
 
+// Document-side alpha modes; same names and values as the other families so a
+// document, an importer and the inspector speak one surface vocabulary.
+[YaMaterialEnum]
+enum EAlphaMode : int
+{
+    OPAQUE = 0,
+    MASK   = 1,
+    BLEND  = 2,
+};
+
 struct TextureParams
 {
     bool bEnable;
@@ -33,5 +43,15 @@ struct PhongParamsData
     vec3  diffuse = vec3(1.0);
     vec3  specular = vec3(1.0);
     float shininess = 32.0;
+    float      alphaCutoff = 0.5;
+    EAlphaMode alphaMode = EAlphaMode::OPAQUE;
+    float      opacity = 1.0;
     TextureParams textures[ETextureSlot::Count];
+};
+
+// Render-state fields live in the document schema but not in the GPU UBO.
+[YaMaterialAuthoring]
+struct PhongParamsAuthoring
+{
+    bool doubleSided = false;
 };

@@ -41,7 +41,10 @@
 渲染线之后（按依赖优先，不机械按首次出现；特征线内部仍连续）：
 
 1. 资源/资产（81）：材质、纹理、资产管线，是渲染后的地基，也是 R6 透明/forwardlit 的前置。
-    - **M1 表面语义（优先，重写而非 apply）**：alphaMode / alphaCutoff / opacity / doubleSided / blendMode 进现有材质参数与材质文档，GBuffer/forward 按材质选 cull、mask、blend，import 映射。旧提交建立在已移除的组件模板上，语义照搬、代码按 params/文档模型写。
+    - **M1 表面语义（优先，重写而非 apply）**：alphaMode / alphaCutoff / opacity / doubleSided / blendMode 进现有材质参数与材质文档，GBuffer/forward 按材质选 cull、mask、blend，import 映射。旧提交建立在已移除的组件模板上，语义照搬、代码按 params/文档模型写。现状盘点：PBR 的 alphaMode/alphaCutoff 已在 UBO 且 GBuffer/Forward 已有 MASK discard；doubleSided 只在 authoring 结构里、无消费者；opacity 缺失（glTF 的 baseColorFactor.a 被丢）；Phong/Unlit 完全没有表面字段；GBuffer/Forward 各只有一条 cull=Back 管线。
+      - M1a 作者/导入层：EAlphaMode 收进 Common/MaterialSurface.slang 单源，三个 family 统一 alphaMode/alphaCutoff/opacity（UBO）+ doubleSided（authoring）；runtime Material 增加 render-ready 双面副本；glTF 补 opacity 与零值兜底；反射/文档/导入测试。
+      - M1b 渲染消费：GBuffer/Forward 按材质 doubleSided 选 cull 变体，Phong/Unlit 补 MASK discard 与背面法线翻转，BLEND 先排除出 GBuffer（透明链未回）。
+      - M1c 透明入口：随 407/408/423 重写一起接 BLEND 与透明排序，不在 M1b 硬做。
     - **M2 材质作者链审计**：676/771/781/791/794/797/798/801/802/804/810 逐条对照现有 Material / MaterialDocument / MaterialDescPool，分成“已被重构覆盖”“能力仍缺、需移植”“旧组件模型不适用”；不整链 apply。
     - **R 资源修复**：355 已收（前向 Phong 平方反比）。441/450/460/461/526/531/564/565 等独立小批，每条单独验证。
     - **资产管线后段**：780-838（asset index、package/web、cook）依赖较多，放最后。

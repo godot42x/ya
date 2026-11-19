@@ -57,6 +57,7 @@ struct PBRParamsData
     vec3       emissiveFactor = vec3(0.0);
     float      alphaCutoff = 0.5;
     EAlphaMode alphaMode = EAlphaMode::OPAQUE;
+    float      opacity = 1.0;
     TextureParams textures[ETextureSlot::Count];
 };
 

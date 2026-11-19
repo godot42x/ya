@@ -68,6 +68,10 @@ struct UnlitMaterial : public Material
     [[nodiscard]] const ParamUBO& getParams() const { return _params; }
     ParamUBO&                     getParamsMut() { return _params; }
 
+    /// Copy the document/reflected fields into the shader-side block. Texture
+    /// bindings are deliberately not touched here; applyFamilyParams owns them.
+    static bool applyReflectedParams(ParamUBO& dst, const FUnlitFamilyParams& values);
+
     void setTextureParam(EResource type, bool bEnable, const glm::mat3& uvTransform)
     {
         auto& param        = _params.textures[static_cast<size_t>(type)];

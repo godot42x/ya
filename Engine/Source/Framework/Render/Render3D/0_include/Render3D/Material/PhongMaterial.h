@@ -80,6 +80,10 @@ struct PhongMaterial : public Material
     [[nodiscard]] const ParamUBO& getParams() const { return _params; }
     ParamUBO&                     getParamsMut() { return _params; }
 
+    /// Copy the document/reflected fields into the shader-side block. Texture
+    /// bindings are deliberately not touched here; applyFamilyParams owns them.
+    static bool applyReflectedParams(ParamUBO& dst, const FPhongFamilyParams& values);
+
     /**
      * @brief Set all Phong parameters (synced from Component)
      */

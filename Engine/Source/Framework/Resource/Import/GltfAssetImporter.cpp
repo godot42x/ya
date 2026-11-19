@@ -307,6 +307,13 @@ bool GltfAssetImporter::import(FAssetImportContext& context, std::string& error)
             params->alphaMode    = material.alphaMode;
             params->alphaCutoff  = static_cast<float>(material.alphaCutoff);
             params->doubleSided = material.doubleSided;
+
+            // glTF carries the base-colour alpha in baseColorFactor.a. Some
+            // exporters write 0 for materials that never had alpha; with no
+            // alpha source that would erase the mesh, so it stays opaque.
+            const bool  bHasAlphaSource = pbr.baseColorTexture.index >= 0 || material.alphaMode != "OPAQUE";
+            const float baseColorAlpha  = static_cast<float>(pbr.baseColorFactor[3]);
+            params->opacity = (!bHasAlphaSource && baseColorAlpha == 0.0f) ? 1.0f : baseColorAlpha;
         }
         const nlohmann::json json = serializeMaterialDocumentJson(document);
         const std::string    file = id.toString() + ".ya.material.json";

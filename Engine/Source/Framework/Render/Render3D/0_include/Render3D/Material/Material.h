@@ -88,6 +88,7 @@ struct Material
     // ========================================
     // Runtime State (Not Serialized)
     // ========================================
+    bool     _bDoubleSided    = false; ///< Render-ready copy of the authoring field; culling is pipeline state, not UBO data.
     bool     _bParamDirty     = true; ///< Compatibility flag for legacy callers
     bool     _bResourceDirty  = true; ///< Compatibility flag for legacy callers
     uint64_t _paramVersion    = detail::nextMaterialVersion();
@@ -118,6 +119,11 @@ struct Material
         }
     }
     [[nodiscard]] bool     isParamDirty() const { return _bParamDirty; }
+
+    /// Authoring lives on the family params; the renderer reads this copy per
+    /// draw to pick a culling state, so it must not be re-derived from a name.
+    [[nodiscard]] bool isDoubleSided() const { return _bDoubleSided; }
+    void               setDoubleSided(bool bInDoubleSided) { _bDoubleSided = bInDoubleSided; }
     [[nodiscard]] uint64_t getParamVersion() const { return _paramVersion; }
 
     void setResourceDirty(bool bInDirty = true)

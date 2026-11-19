@@ -69,46 +69,47 @@ void applyUnlitTexture(UnlitMaterial& material, UnlitMaterial::EResource resourc
     material.setTextureParam(resource, slot.isEnabledEffective(), uv);
 }
 
-} // namespace
-
-bool PBRMaterial::applyReflectedParams(ParamUBO& dst, const FPBRFamilyParams& values)
+/// Copy every offset-writable field of the document params into the shader
+/// block through reflection. Enum spellings are converted via the registry, so
+/// an unknown name fails here instead of reaching the serializer's silent
+/// warn-and-return path.
+template <typename ParamT, typename ValuesT>
+bool applyReflectedFields(ParamT& dst, const ValuesT& values, const char* what)
 {
     static const Class* sourceClass = []()
     {
         reflection::ensureRegistryReady();
-        return ClassRegistry::instance().getClass(type_index_v<FPBRFamilyParams>);
+        return ClassRegistry::instance().getClass(type_index_v<ValuesT>);
     }();
     static const Class* paramClass = []()
     {
         reflection::ensureRegistryReady();
-        return ClassRegistry::instance().getClass(type_index_v<ParamUBO>);
+        return ClassRegistry::instance().getClass(type_index_v<ParamT>);
     }();
     if (sourceClass == nullptr || paramClass == nullptr) {
-        YA_CORE_ERROR("PBR material: FPBRFamilyParams or ParamUBO is not registered");
+        YA_CORE_ERROR("{} material: family params or the shader block is not registered", what);
         return false;
     }
 
-    // Write into a copy so a rejected field leaves the previous UBO untouched.
-    ParamUBO next = dst;
+    // Write into a copy so a rejected field leaves the previous block untouched.
+    ParamT next = dst;
     for (const std::string& name : paramClass->propertyOrder()) {
         const Property& targetProperty = paramClass->properties().at(name);
         const Property* sourceProperty = sourceClass->findPropertyRecursive(name);
         if (sourceProperty == nullptr) {
-            YA_CORE_ERROR("PBR material: parameter '{}' has no matching field in FPBRFamilyParams", name);
+            YA_CORE_ERROR("{} material: parameter '{}' has no matching field in the family params", what, name);
             return false;
         }
         nlohmann::json value = ReflectionSerializer::serializeProperty(&values, *sourceProperty);
         if (value.is_string()) {
-            // Enum spellings live in EnumRegistry; an unknown name must fail
-            // instead of reaching the serializer's silent warn-and-return path.
             const Enum* enumInfo = EnumRegistry::instance().getEnum(targetProperty.typeIndex);
             if (enumInfo == nullptr) {
-                YA_CORE_ERROR("PBR material: parameter '{}' has a string value but is not a reflected enum", name);
+                YA_CORE_ERROR("{} material: parameter '{}' has a string value but is not a reflected enum", what, name);
                 return false;
             }
             const std::string text = value.get<std::string>();
             if (!enumInfo->hasName(text)) {
-                YA_CORE_ERROR("PBR material: parameter '{}' has unknown enum name '{}'", name, text);
+                YA_CORE_ERROR("{} material: parameter '{}' has unknown enum name '{}'", what, name, text);
                 return false;
             }
             value = enumInfo->getValue(text);
@@ -117,6 +118,23 @@ bool PBRMaterial::applyReflectedParams(ParamUBO& dst, const FPBRFamilyParams& va
     }
     dst = next;
     return true;
+}
+
+} // namespace
+
+bool PBRMaterial::applyReflectedParams(ParamUBO& dst, const FPBRFamilyParams& values)
+{
+    return applyReflectedFields(dst, values, "PBR");
+}
+
+bool PhongMaterial::applyReflectedParams(ParamUBO& dst, const FPhongFamilyParams& values)
+{
+    return applyReflectedFields(dst, values, "Phong");
+}
+
+bool UnlitMaterial::applyReflectedParams(ParamUBO& dst, const FUnlitFamilyParams& values)
+{
+    return applyReflectedFields(dst, values, "Unlit");
 }
 
 bool PBRMaterial::applyFamilyParams(const void* params, type_index_t paramsType)
@@ -128,6 +146,7 @@ bool PBRMaterial::applyFamilyParams(const void* params, type_index_t paramsType)
     if (!applyReflectedParams(_params, values)) {
         return false;
     }
+    setDoubleSided(values.doubleSided);
     applyPBRTexture(*this, PBRMaterial::AlbedoTexture, values.albedoSlot, false);
     applyPBRTexture(*this, PBRMaterial::NormalTexture, values.normalSlot, true);
     applyPBRTexture(*this, PBRMaterial::MetallicTexture, values.metallicSlot, false);
@@ -145,10 +164,10 @@ bool PhongMaterial::applyFamilyParams(const void* params, type_index_t paramsTyp
         return false;
     }
     const auto& values = *static_cast<const FPhongFamilyParams*>(params);
-    _params.ambient   = values.ambient;
-    _params.diffuse   = values.diffuse;
-    _params.specular  = values.specular;
-    _params.shininess = values.shininess;
+    if (!applyReflectedParams(_params, values)) {
+        return false;
+    }
+    setDoubleSided(values.doubleSided);
     applyPhongTexture(*this, PhongMaterial::DiffuseTexture, values.diffuseSlot);
     applyPhongTexture(*this, PhongMaterial::SpecularTexture, values.specularSlot);
     applyPhongTexture(*this, PhongMaterial::ReflectionTexture, values.reflectionSlot);
@@ -163,9 +182,10 @@ bool UnlitMaterial::applyFamilyParams(const void* params, type_index_t paramsTyp
         return false;
     }
     const auto& values = *static_cast<const FUnlitFamilyParams*>(params);
-    _params.baseColor0 = values.baseColor0;
-    _params.baseColor1 = values.baseColor1;
-    _params.mixValue   = values.mixValue;
+    if (!applyReflectedParams(_params, values)) {
+        return false;
+    }
+    setDoubleSided(values.doubleSided);
     applyUnlitTexture(*this, UnlitMaterial::BaseColor0, values.baseColor0Slot);
     applyUnlitTexture(*this, UnlitMaterial::BaseColor1, values.baseColor1Slot);
     setParamDirty();
