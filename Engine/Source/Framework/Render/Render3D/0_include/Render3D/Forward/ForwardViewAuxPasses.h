@@ -117,7 +117,7 @@ class YA_RENDER_3D_API ForwardViewAuxPasses
     void init(const InitDesc& desc);
     void destroy();
     void beginFrame();
-    void refreshPipelineFormats(const RenderAttachmentFormats& formats);
+    void refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat);
     /// Build the current frame's skybox payload; the pipeline uploads it
     /// through ForwardFrameResourceSet (FG-701).
     void prepare(const RenderStageContext& ctx, SkyboxFrameUBO& outFrame);

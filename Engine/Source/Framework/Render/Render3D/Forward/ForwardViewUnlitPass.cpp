@@ -61,20 +61,20 @@ void ForwardViewUnlitPass::beginFrame()
     }
 }
 
-void ForwardViewUnlitPass::refreshPipelineFormats(const RenderAttachmentFormats& formats)
+void ForwardViewUnlitPass::refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat)
 {
     if (!formats.hasColor()) {
         return;
     }
 
     if (_unlitStatic.pipeline) {
-        _unlitStatic.pipelineCI.pipelineRenderingInfo.colorAttachmentFormats = {formats.colorFormats.front()};
+        _unlitStatic.pipelineCI.pipelineRenderingInfo.colorAttachmentFormats = {formats.colorFormats.front(), normalFormat};
         _unlitStatic.pipelineCI.pipelineRenderingInfo.depthAttachmentFormat  = formats.depthFormat.value_or(EFormat::Undefined);
         _unlitStatic.pipeline->updateDesc(_unlitStatic.pipelineCI);
     }
 
     if (_unlitSkinned.pipeline) {
-        _unlitSkinned.pipelineCI.pipelineRenderingInfo.colorAttachmentFormats = {formats.colorFormats.front()};
+        _unlitSkinned.pipelineCI.pipelineRenderingInfo.colorAttachmentFormats = {formats.colorFormats.front(), normalFormat};
         _unlitSkinned.pipelineCI.pipelineRenderingInfo.depthAttachmentFormat  = formats.depthFormat.value_or(EFormat::Undefined);
         _unlitSkinned.pipeline->updateDesc(_unlitSkinned.pipelineCI);
     }

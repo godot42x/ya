@@ -42,6 +42,10 @@ struct Sampler;
 struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
 {
     static constexpr auto VIEWPORT_COLOR_FORMAT              = EFormat::R16G16B16A16_SFLOAT;
+    /// Where the opaque pass writes its world normal (second color target) -- the
+    /// role deferred gives GBuffer1. Defined once in the graph-resource header so
+    /// the pass declaration and the pipeline formats cannot drift apart.
+    static constexpr auto VIEWPORT_NORMAL_FORMAT             = forward_graph::viewNormalFormat;
     static constexpr auto POSTPROCESS_COLOR_FORMAT           = EFormat::R8G8B8A8_UNORM;
     static constexpr auto DEPTH_FORMAT                       = EFormat::D32_SFLOAT_S8_UINT;
     static constexpr auto SHADOW_MAPPING_DEPTH_BUFFER_FORMAT = EFormat::D32_SFLOAT;

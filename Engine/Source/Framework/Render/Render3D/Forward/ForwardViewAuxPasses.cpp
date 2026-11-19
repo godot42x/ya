@@ -88,15 +88,18 @@ void ForwardViewAuxPasses::setDebugMode(EDebugMode mode)
     _debugUBO.mode = static_cast<int>(_debugMode);
 }
 
-void ForwardViewAuxPasses::refreshPipelineFormats(const RenderAttachmentFormats& formats)
+void ForwardViewAuxPasses::refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat)
 {
     if (!formats.hasColor()) {
         return;
     }
 
+    // Simple and Debug draw inside the opaque pass, which declares two color
+    // targets; Skybox draws in its own pass after the AfterLighting seam and
+    // keeps the single colour target.
     if (_simplePipeline) {
         auto ci                                         = _simplePipeline->getDesc();
-        ci.pipelineRenderingInfo.colorAttachmentFormats = {formats.colorFormats.front()};
+        ci.pipelineRenderingInfo.colorAttachmentFormats = {formats.colorFormats.front(), normalFormat};
         ci.pipelineRenderingInfo.depthAttachmentFormat  = formats.depthFormat.value_or(EFormat::Undefined);
         _simplePipeline->updateDesc(std::move(ci));
     }
@@ -109,7 +112,7 @@ void ForwardViewAuxPasses::refreshPipelineFormats(const RenderAttachmentFormats&
     }
 
     if (_debugPipeline) {
-        _debugPipelineCI.pipelineRenderingInfo.colorAttachmentFormats = {formats.colorFormats.front()};
+        _debugPipelineCI.pipelineRenderingInfo.colorAttachmentFormats = {formats.colorFormats.front(), normalFormat};
         _debugPipelineCI.pipelineRenderingInfo.depthAttachmentFormat  = formats.depthFormat.value_or(EFormat::Undefined);
         _debugPipeline->updateDesc(_debugPipelineCI);
     }

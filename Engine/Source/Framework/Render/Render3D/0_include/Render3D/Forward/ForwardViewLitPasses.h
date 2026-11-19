@@ -79,7 +79,7 @@ class ForwardViewLitPasses
     /// Build the current frame's PBR/Phong CPU payloads; the pipeline uploads
     /// them through ForwardFrameResourceSet (FG-701).
     void prepare(const RenderStageContext& ctx, ForwardFrameResourceSet::FramePayloads& outPayloads);
-    void refreshPipelineFormats(const RenderAttachmentFormats& formats);
+    void refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat);
     void applyShadowState(const ShadowRuntimeState& shadowState);
 
     void drawPBR(const DrawContext& ctx);

@@ -113,7 +113,7 @@ void ForwardViewLitPasses::beginFrame()
     }
 }
 
-void ForwardViewLitPasses::refreshPipelineFormats(const RenderAttachmentFormats& formats)
+void ForwardViewLitPasses::refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat)
 {
     if (!formats.hasColor()) {
         return;
@@ -124,7 +124,9 @@ void ForwardViewLitPasses::refreshPipelineFormats(const RenderAttachmentFormats&
         if (!variant.pipeline) {
             return;
         }
-        variant.pipelineCI.pipelineRenderingInfo.colorAttachmentFormats = {formats.colorFormats.front()};
+        // Second target: world normal, so the AfterLighting seam reads a real
+        // normal instead of reconstructing one from the depth gradient.
+        variant.pipelineCI.pipelineRenderingInfo.colorAttachmentFormats = {formats.colorFormats.front(), normalFormat};
         variant.pipelineCI.pipelineRenderingInfo.depthAttachmentFormat  = formats.depthFormat.value_or(EFormat::Undefined);
         variant.pipeline->updateDesc(variant.pipelineCI);
     };

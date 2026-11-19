@@ -27,6 +27,9 @@ namespace forward_frame_graph
 struct ViewGraphResources
 {
     RGTextureHandle       color{};
+    /// World normal written by the opaque pass as its second color target. This
+    /// is what lets a screen-space effect use a real normal on the forward path.
+    RGTextureHandle       normals{};
     RGTextureHandle       resolve{};
     RGTextureHandle       depth{};
     RGTextureHandle       entityId{};
@@ -37,6 +40,7 @@ struct ViewGraphResources
     std::optional<RGTextureHandle> shadowDepth{};
     Extent2D              viewExtent{};
     AttachmentDescription colorAttachment{};
+    AttachmentDescription normalAttachment{};
     AttachmentDescription depthAttachment{};
     AttachmentDescription entityIdAttachment{};
     Rect2D                renderArea{};

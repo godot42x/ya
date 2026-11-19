@@ -306,15 +306,29 @@ float3 calculateLightInstance(
 // Module-level variable for shadow calculation (set in fragMain, read in calculateDirLight)
 static float _fragLightSpacePos_shadow = 0.0;
 
-[shader("fragment")]
-float4 fragMain(VSOutput input) : SV_Target
+struct FragmentOutput
 {
+    float4 color : SV_Target;
+    /// Second color target: world normal. The forward strategy writes it so a
+    /// screen-space effect reads a real normal instead of guessing one from the
+    /// depth gradient.
+    float4 normal : SV_Target1;
+};
+
+[shader("fragment")]
+FragmentOutput fragMain(VSOutput input)
+{
+    FragmentOutput OUT;
     float3 norm    = normalize(input.normal);
     float3 viewDir = normalize(uFrame.cameraPos - input.worldPos);
+    OUT.normal     = float4(norm, 1.0);
 
     // Debug: normals
     if (uDebug.bDebugNormal != 0)
-        return float4(norm * 0.5 + 0.5, 1.0);
+    {
+        OUT.color = float4(norm * 0.5 + 0.5, 1.0);
+        return OUT;
+    }
 
     // Debug: depth
     if (uDebug.bDebugDepth != 0)
@@ -325,7 +339,8 @@ float4 fragMain(VSOutput input) : SV_Target
         d = d * 2.0 - 1.0;
         d = (2.0 * near * far) / ((far + near) - d * (far - near));
         d = (d - near) / (far - near);
-        return float4(d, d, d, 1.0);
+        OUT.color = float4(d, d, d, 1.0);
+        return OUT;
     }
 
     // UV transforms
@@ -335,7 +350,10 @@ float4 fragMain(VSOutput input) : SV_Target
 
     // Debug: UV
     if (uDebug.bDebugUV != 0)
-        return float4(uv0.x, uv0.y, 0.0, 1.0);
+    {
+        OUT.color = float4(uv0.x, uv0.y, 0.0, 1.0);
+        return OUT;
+    }
 
     // Sample textures
     float4 diffuseTexColor  = float4(1.0, 1.0, 1.0, 1.0);
@@ -379,5 +397,6 @@ float4 fragMain(VSOutput input) : SV_Target
         lighting += (reflectionColor * reflectionRatio).xyz;
     }
 
-    return float4(lighting, 1.0);
+    OUT.color = float4(lighting, 1.0);
+    return OUT;
 }

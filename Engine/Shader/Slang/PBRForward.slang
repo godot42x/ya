@@ -331,6 +331,10 @@ void vertMain(in VertexInput IN, out VertexOutput OUT)
 struct FragmentOutput
 {
     vec4 color : SV_Target;
+    /// Second color target: world normal. This is what the forward strategy has
+    /// instead of a G-buffer, and what a screen-space effect reads instead of
+    /// guessing a normal from the depth gradient.
+    vec4 normal : SV_Target1;
 };
 
 [shader("fragment")]
@@ -368,4 +372,5 @@ void fragMain(in VertexOutput IN, out FragmentOutput OUT)
     vec3 emissive = uParams.emissiveFactor *
                     sampleTexture(uTexEmissive, ETextureSlot::Emissive, IN.uv).rgb;
     OUT.color = vec4(color + emissive, albedoSample.a);
+    OUT.normal = vec4(N, 1.0);
 }

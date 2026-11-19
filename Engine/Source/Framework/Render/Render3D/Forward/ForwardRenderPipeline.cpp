@@ -258,6 +258,12 @@ void ForwardRenderPipeline::init(const InitDesc& desc)
     initPostProcessResources(desc);
     initShadowResources();
     initStageResources();
+
+    // The stages build their pipelines from the one-colour snapshot, but the
+    // opaque pass declares a second target (world normal) and Skybox does not.
+    // Apply the per-pass formats once here, before the first frame can draw into
+    // a pipeline whose attachment count does not match the pass.
+    refreshViewStageState();
 }
 
 void ForwardRenderPipeline::initViewResources(const InitDesc& desc)
@@ -715,7 +721,7 @@ void ForwardRenderPipeline::refreshViewSnapshot()
 void ForwardRenderPipeline::refreshViewStageState()
 {
     if (_viewStage) {
-        _viewStage->refreshPipelineFormats(_viewFormats);
+        _viewStage->refreshPipelineFormats(_viewFormats, VIEWPORT_NORMAL_FORMAT);
     }
 }
 

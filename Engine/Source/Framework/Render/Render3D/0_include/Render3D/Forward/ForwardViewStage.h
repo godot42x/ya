@@ -121,7 +121,9 @@ struct ForwardViewStage : public IRenderStage
 
     void applyShadowState(const ShadowRuntimeState& shadowState);
     void setDepthBufferShadowDescriptorSet(DescriptorSetHandle depthBufferShadowDS);
-    void refreshPipelineFormats(const RenderAttachmentFormats& formats);
+    /// normalFormat is the opaque pass's second color target. Stages that only
+    /// ever draw into the colour pass (skybox) keep a single format.
+    void refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat);
     [[nodiscard]] ForwardViewAuxPasses&       getAuxPasses() { return _auxPasses; }
     [[nodiscard]] const ForwardViewAuxPasses& getAuxPasses() const { return _auxPasses; }
     [[nodiscard]] ForwardViewLitPasses&       getLitPasses() { return _litPasses; }

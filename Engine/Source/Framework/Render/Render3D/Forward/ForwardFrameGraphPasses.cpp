@@ -25,6 +25,9 @@ constexpr std::string_view kTopologyPassTransparent = "Forward Transparent";
 struct OpaquePassParams
 {
     RGTextureHandle                    viewColor{};
+    /// Second color target: world normal, so the AfterLighting seam has a real
+    /// normal on the forward path.
+    RGTextureHandle                    viewNormal{};
     RGTextureHandle                    viewDepth{};
     Rect2D                             renderArea{};
     uint32_t                           layerCount = 1;
@@ -79,12 +82,25 @@ AttachmentDescription makeEntityIdAttachmentDesc()
     };
 }
 
+AttachmentDescription makeNormalAttachmentDesc()
+{
+    return AttachmentDescription{
+        .format   = forward_graph::viewNormalFormat,
+        .samples  = ESampleCount::Sample_1,
+        .loadOp   = EAttachmentLoadOp::Clear,
+        .storeOp  = EAttachmentStoreOp::Store,
+        .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+        .usage    = EImageUsage::ColorAttachment | EImageUsage::Sampled,
+    };
+}
+
 ViewPassParams buildViewPassParams(const BuildInputs& inputs,
                                            const ViewGraphResources& resources)
 {
     return ViewPassParams{
         .opaque = {
             .viewColor   = resources.color,
+            .viewNormal  = resources.normals,
             .viewDepth   = resources.depth,
             .renderArea      = resources.renderArea,
             .layerCount      = 1,
@@ -133,13 +149,25 @@ void appendOpaquePass(RenderGraph& graph,
             passBuilder.declareRaster({
                 .renderArea = params.renderArea,
                 .layerCount = params.layerCount,
-                .colors = {{
-                    .color       = params.viewColor,
-                    .clearValue  = ClearValue::black(),
-                    .loadOp      = resources.colorAttachment.loadOp,
-                    .storeOp     = resources.colorAttachment.storeOp,
-                    .finalLayout = params.finalLayout,
-                }},
+                .colors = {
+                    {
+                        .color       = params.viewColor,
+                        .clearValue  = ClearValue::black(),
+                        .loadOp      = resources.colorAttachment.loadOp,
+                        .storeOp     = resources.colorAttachment.storeOp,
+                        .finalLayout = params.finalLayout,
+                    },
+                    {
+                        // Cleared to zero: a fragment that writes no normal (the
+                        // simple/debug overlays) leaves a normal the effect
+                        // rejects instead of a stale one from a previous frame.
+                        .color       = params.viewNormal,
+                        .clearValue  = ClearValue(0.0f, 0.0f, 0.0f, 0.0f),
+                        .loadOp      = resources.normalAttachment.loadOp,
+                        .storeOp     = resources.normalAttachment.storeOp,
+                        .finalLayout = resources.normalAttachment.finalLayout,
+                    },
+                },
                 .depth = RGDepthAttachmentDesc{
                     .depth       = params.viewDepth,
                     .clearValue  = ClearValue(1.0f, 0),
@@ -305,12 +333,24 @@ ViewGraphResources createViewResources(RenderGraph&                   graph,
     };
     const auto color = importTarget(EViewAttachment::SceneColor, "ForwardView.Color", EImageLayout::ShaderReadOnlyOptimal, colorAttachment.usage);
     const RGTextureHandle resolve{};
+    // The opaque pass's second target. A graph transient, not an imported View
+    // attachment: nothing outside this frame reads a normal, and the graph can
+    // only guarantee the transitions of a texture it creates itself. Deferred
+    // carries its normals in a GBuffer it owns for the same reason.
+    const auto normals = graph.createTexture(RGTextureDesc{
+        .label  = "ForwardView.Normals",
+        .format = forward_graph::viewNormalFormat,
+        .extent = Extent3D{viewRTSpec.extent.width, viewRTSpec.extent.height, 1},
+        .usage  = EImageUsage::ColorAttachment | EImageUsage::Sampled,
+    });
     const auto depth = importTarget(EViewAttachment::SceneDepth, "ForwardView.Depth", EImageLayout::DepthStencilAttachmentOptimal, depthAttachment.usage);
     const auto entityIdAttachment = makeEntityIdAttachmentDesc();
+    const auto normalAttachment   = makeNormalAttachmentDesc();
     const auto entityId = importTarget(EViewAttachment::EntityId, "ForwardView.EntityId", EImageLayout::ColorAttachmentOptimal, entityIdAttachment.usage);
 
     return ViewGraphResources{
         .color            = color,
+        .normals          = normals,
         .resolve          = resolve,
         .depth            = depth,
         .entityId         = entityId,
@@ -321,6 +361,7 @@ ViewGraphResources createViewResources(RenderGraph&                   graph,
         .shadowDepth      = shadowDepth,
         .viewExtent   = viewRTSpec.extent,
         .colorAttachment  = colorAttachment,
+        .normalAttachment = normalAttachment,
         .depthAttachment  = depthAttachment,
         .entityIdAttachment = entityIdAttachment,
         .renderArea       = Rect2D{.pos = {0, 0}, .extent = viewRTSpec.extent.toVec2()},
@@ -337,9 +378,9 @@ void appendViewPasses(RenderGraph& graph,
     appendOpaquePass(graph, deps, inputs, resources, params.opaque);
 
     // AfterLighting: the effect reads the colour the opaque pass just wrote and
-    // may hand back a replacement. This pipeline writes no normal attachment, so
-    // the context leaves normals invalid and the effect rebuilds the reflection
-    // axis from depth -- the contract ScreenSpaceEffect.h states.
+    // may hand back a replacement. The opaque pass also wrote world normals, so a
+    // normal-aware effect reads a real normal instead of rebuilding one from the
+    // depth gradient; effects that ignore it keep the old fallback.
     colorStream = resources.color;
     if (deps.screenSpaceEffects != nullptr && !deps.screenSpaceEffects->empty()) {
         ScreenSpaceEffectContext effectCtx{
@@ -349,6 +390,7 @@ void appendViewPasses(RenderGraph& graph,
             .viewId     = inputs.viewId,
             .viewExtent = resources.viewExtent,
             .color      = colorStream,
+            .normals    = resources.normals,
             .depth      = resources.depth,
             // Every forward pass rasterizes through setViewportAndScissor(..,
             // bReverseViewportY), so the colour stream is "y up".

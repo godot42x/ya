@@ -59,7 +59,7 @@ class ForwardViewUnlitPass
     /// Build the current frame's Unlit CPU payload; the pipeline uploads it
     /// through ForwardFrameResourceSet (FG-701).
     void prepare(const RenderStageContext& ctx, UnlitFrameUBO& outFrame);
-    void refreshPipelineFormats(const RenderAttachmentFormats& formats);
+    void refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat);
     void draw(const DrawContext& ctx);
     [[nodiscard]] const ShadingPipelineVariant& getStaticVariant() const { return _unlitStatic; }
     [[nodiscard]] const ShadingPipelineVariant& getSkinnedVariant() const { return _unlitSkinned; }

@@ -64,15 +64,15 @@ void ForwardViewStage::initWithDesc(const InitDesc& desc)
     });
 }
 
-void ForwardViewStage::refreshPipelineFormats(const RenderAttachmentFormats& formats)
+void ForwardViewStage::refreshPipelineFormats(const RenderAttachmentFormats& formats, EFormat::T normalFormat)
 {
     if (!formats.hasColor()) {
         return;
     }
 
-    _litPasses.refreshPipelineFormats(formats);
-    _unlitPass.refreshPipelineFormats(formats);
-    _auxPasses.refreshPipelineFormats(formats);
+    _litPasses.refreshPipelineFormats(formats, normalFormat);
+    _unlitPass.refreshPipelineFormats(formats, normalFormat);
+    _auxPasses.refreshPipelineFormats(formats, normalFormat);
 }
 
 void ForwardViewStage::setDepthBufferShadowDescriptorSet(DescriptorSetHandle depthBufferShadowDS)
