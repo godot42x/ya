@@ -402,7 +402,7 @@ void RenderFrameExtractor::extractParticles(Scene* scene, entt::registry& reg, S
 
 void RenderFrameExtractor::prepareView(const ViewPrepareInput& input,
                                        std::shared_ptr<const SceneSnapshot> sceneSnapshot,
-                                       RenderFrameData& outFrame)
+                                       ViewRenderData& outFrame)
 {
     outFrame.clear();
     if (!sceneSnapshot) {
@@ -496,7 +496,7 @@ void RenderFrameExtractor::prepareView(const ViewPrepareInput& input,
     sortViewBuckets(outFrame.cameraPos, outFrame);
 }
 
-void RenderFrameExtractor::extractCamera(const ViewPrepareInput& input, RenderFrameData& out)
+void RenderFrameExtractor::extractCamera(const ViewPrepareInput& input, ViewRenderData& out)
 {
     out.view           = input.view;
     out.projection     = input.projection;
@@ -554,7 +554,7 @@ void RenderFrameExtractor::extractSceneLights(entt::registry& reg, SceneSnapshot
     // between different lights while the active view camera moves.
 }
 
-void RenderFrameExtractor::prepareViewLights(const ViewPrepareInput& input, RenderFrameData& out)
+void RenderFrameExtractor::prepareViewLights(const ViewPrepareInput& input, ViewRenderData& out)
 {
     if (!out.sceneSnapshot || !out.sceneSnapshot->bHasDirectionalLight) {
         return;
@@ -786,7 +786,7 @@ void RenderFrameExtractor::extractDrawItems(DrawItemExtractionContext& ctx)
     }
 }
 
-void RenderFrameExtractor::sortViewBuckets(const glm::vec3& cameraPos, RenderFrameData& out)
+void RenderFrameExtractor::sortViewBuckets(const glm::vec3& cameraPos, ViewRenderData& out)
 {
     const auto distanceToCamera = [&cameraPos](const RenderDrawItem& item)
     {

@@ -42,7 +42,7 @@ void drawDebugSkinningItems(DebugSkinning&                     debugSkinning,
                             DrawCandidateView items,
                             uint32_t                           vpW,
                             uint32_t                           vpH,
-                            const RenderFrameData&             fd)
+                            const ViewRenderData&             fd)
 {
     for (const auto& item : items) {
         if (!item.mesh || !item.mesh->hasSkinningVertexBuffer()) continue;

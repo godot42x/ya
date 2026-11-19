@@ -6,7 +6,7 @@
 
 #include "RHI/Core/CommandBuffer.h"
 #include "RHI/Render.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 
 namespace ya
 {

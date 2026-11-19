@@ -16,7 +16,7 @@ namespace ya
 
 struct ICommandBuffer;
 struct IRenderSurfaceContext;
-struct RenderFrameData;
+struct ViewRenderData;
 class FrameRecording;
 class ViewTargetStore;
 struct Scene;
@@ -26,7 +26,7 @@ struct Scene;
 /// This deliberately holds no camera: which Views are drawn, from which
 /// cameras and into which outputs is declared by their owners and carried on
 /// each View's plan entry (`SceneViewDesc` / `SceneViewTask`) and its
-/// prepared data (`RenderFrameData`). A camera packet here would be a second
+/// prepared data (`ViewRenderData`). A camera packet here would be a second
 /// spelling of that, and every consumer would have to ask which View a given
 /// field came from.
 struct FramePacket

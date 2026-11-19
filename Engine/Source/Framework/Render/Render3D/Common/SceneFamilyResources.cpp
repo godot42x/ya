@@ -6,7 +6,7 @@
 #include "RHI/Render.h"
 #include "Render3D/Common/RenderRecordingContext.h"
 #include "Render3D/Common/FrameRecording.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 
 #include <algorithm>
 

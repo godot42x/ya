@@ -5,7 +5,7 @@
 #include "RHI/Core/Pipeline.h"
 #include "Render3D/Material/SimpleMaterial.h"
 #include "Render3D/Common/ViewPassResources.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 #include "Skybox.slang.h"
 
 #include <array>

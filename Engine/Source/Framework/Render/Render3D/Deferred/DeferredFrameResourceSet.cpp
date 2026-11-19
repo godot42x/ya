@@ -59,7 +59,7 @@ void DeferredFrameResourceSet::destroy()
     _lastShadowedPointLights = 0;
 }
 
-DeferredFrameResourceSet::LightData DeferredFrameResourceSet::buildLightData(const RenderFrameData& frameData) const
+DeferredFrameResourceSet::LightData DeferredFrameResourceSet::buildLightData(const ViewRenderData& frameData) const
 {
     LightData lightData{};
     lightData.hasDirLight              = 0;
@@ -87,7 +87,7 @@ DeferredFrameResourceSet::LightData DeferredFrameResourceSet::buildLightData(con
 }
 
 std::vector<DeferredFrameResourceSet::LightInstanceGpu> DeferredFrameResourceSet::buildLightInstanceBuffer(
-    const RenderFrameData& frameData, uint32_t shadowedPointLightBudget, uint32_t* shadowSlotsUsed)
+    const ViewRenderData& frameData, uint32_t shadowedPointLightBudget, uint32_t* shadowSlotsUsed)
 {
     std::vector<LightInstanceGpu> lights;
     lights.reserve(frameData.numLightInstances);

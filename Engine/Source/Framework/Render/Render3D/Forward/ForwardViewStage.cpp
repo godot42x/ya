@@ -251,7 +251,7 @@ ForwardViewStage::PassContext::SkyboxInput ForwardViewStage::buildSkyboxInput(
 }
 
 ForwardViewStage::PassContext::DebugDrawInput ForwardViewStage::buildDebugDrawInput(
-    const RenderFrameData* frameData) const
+    const ViewRenderData* frameData) const
 {
     PassContext::DebugDrawInput input{};
     if (!frameData) {

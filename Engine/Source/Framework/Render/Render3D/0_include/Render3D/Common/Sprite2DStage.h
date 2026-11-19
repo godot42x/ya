@@ -62,7 +62,7 @@ struct YA_RENDER_3D_API Sprite2DStage : public IRenderStage
     /// -- before the graph is built, because a descriptor set must not be
     /// written while recording. The instance buffer and the descriptor-set
     /// pool grow here, outside that recording.
-    void updateTextures(FrameRecording& submission, const RenderFrameData& frameData, Sprite2DPassBindings& bindings);
+    void updateTextures(FrameRecording& submission, const ViewRenderData& frameData, Sprite2DPassBindings& bindings);
 
     /// Rebuild the sprite pipelines against the View's attachment formats.
     void refreshPipelineFormats(EFormat::T colorFormat, EFormat::T depthFormat);

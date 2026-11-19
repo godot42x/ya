@@ -5,7 +5,7 @@
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "Render3D/Common/SceneFamilyResources.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 
 #include <algorithm>
 #include <cstring>

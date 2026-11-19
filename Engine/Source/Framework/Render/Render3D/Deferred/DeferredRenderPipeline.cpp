@@ -191,7 +191,7 @@ void allocateDeferredViewPassResources(
     FrameRecording&                         submission,
     IRender*                                  render,
     uint32_t                                  alignment,
-    const RenderFrameData*                    frameData,
+    const ViewRenderData*                    frameData,
     SSAOStage*                                ssaoStage,
     LightStage*                               lightStage,
     EntityIdPass*                     entityIdPass,
@@ -1531,87 +1531,6 @@ void DeferredRenderPipeline::buildCreateAttachmentTexturesPass(RenderGraph& grap
         EImageUsage::ColorAttachment | EImageUsage::Sampled | EImageUsage::TransferSrc);
 }
 
-void DeferredRenderPipeline::buildGBufferPass_legacy(RenderGraph& graph,
-                                              const RenderStageContext& stageCtx,
-                                              const DeferredFrameResourceSet::Binding& frameBinding,
-                                              uint64_t viewId,
-                                              std::optional<RGPassHandle> familyPredecessor,
-                                              DeferredFrameGraphResources& graphResources)
-{
-    constexpr std::string_view kTopologyPassGBuffer = "Deferred GBuffer";
-    // Same rule as buildGBufferPass: the View's extent, not the spec's.
-    // (Nothing calls this builder; it stays only until it is removed.)
-    const auto& gbufferExtent = stageCtx.viewExtent;
-
-    DeferredGBufferPassParams params{
-        .frame = {
-            .handle = graphResources.buffers.frame,
-            .range  = RGBufferRange{.offset = frameBinding.frame.offset, .size = frameBinding.frame.size},
-        },
-        .light = {
-            .handle = graphResources.buffers.light,
-            .range  = RGBufferRange{.offset = frameBinding.light.offset, .size = frameBinding.light.size},
-        },
-        .skinning                    = graphResources.buffers.skinning,
-        .gBufferColors               = graphResources.textures.gBufferColors,
-        .gBufferDepth                = graphResources.textures.gBufferDepth,
-        .renderArea                  = Rect2D{.pos = {0, 0}, .extent = gbufferExtent.toVec2()},
-        .layerCount                  = 1,
-        .frameAndLightDescriptorSet  = frameBinding.frameAndLightDescriptorSet,
-        .skinningDescriptorSet       = frameBinding.skinningDescriptorSet,
-    };
-
-    graphResources.passes.gBuffer = graph.addPass(
-        makeViewGraphName(kTopologyPassGBuffer, viewId),
-        [&params, predecessor = familyPredecessor](RGPassBuilder& passBuilder) {
-            if (predecessor.has_value()) {
-                passBuilder.dependsOn(*predecessor);
-            }
-            passBuilder.uniformRead(params.frame.handle, params.frame.range);
-            passBuilder.uniformRead(params.light.handle, params.light.range);
-            passBuilder.storageRead(params.skinning);
-            passBuilder.declareRaster({
-                .renderArea = params.renderArea,
-                .layerCount = params.layerCount,
-                .colors = {
-                    {.color = params.gBufferColors[0], .clearValue = ClearValue(0.0f, 0.0f, 0.0f, 1.0f), .loadOp = EAttachmentLoadOp::Clear, .storeOp = EAttachmentStoreOp::Store, .finalLayout = EImageLayout::ShaderReadOnlyOptimal},
-                    {.color = params.gBufferColors[1], .clearValue = ClearValue(0.0f, 0.0f, 0.0f, 1.0f), .loadOp = EAttachmentLoadOp::Clear, .storeOp = EAttachmentStoreOp::Store, .finalLayout = EImageLayout::ShaderReadOnlyOptimal},
-                    {.color = params.gBufferColors[2], .clearValue = ClearValue(0.0f, 0.0f, 0.0f, 0.0f), .loadOp = EAttachmentLoadOp::Clear, .storeOp = EAttachmentStoreOp::Store, .finalLayout = EImageLayout::ShaderReadOnlyOptimal},
-                    {.color = params.gBufferColors[3], .clearValue = ClearValue(0.0f, 0.0f, 0.0f, 0.0f), .loadOp = EAttachmentLoadOp::Clear, .storeOp = EAttachmentStoreOp::Store, .finalLayout = EImageLayout::ShaderReadOnlyOptimal},
-                },
-                .depth = RGDepthAttachmentDesc{
-                    .depth       = params.gBufferDepth,
-                    .clearValue  = ClearValue(1.0f, 0),
-                    .loadOp      = EAttachmentLoadOp::Clear,
-                    .storeOp     = EAttachmentStoreOp::Store,
-                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
-                },
-            });
-        },
-        [stageCtx, params, gBufferStage = _gBufferStage.get(), bReverseViewportY = _bReverseViewportY](RGRenderContext& rgCtx) {
-            const auto rasterParams = rgCtx.getRasterPassExecutionParams();
-            [[maybe_unused]] IBuffer* const frameBuffer    = rgCtx.resolveBuffer(params.frame.handle);
-            [[maybe_unused]] IBuffer* const lightBuffer    = rgCtx.resolveBuffer(params.light.handle);
-            [[maybe_unused]] IBuffer* const skinningBuffer = rgCtx.resolveBuffer(params.skinning);
-
-            rgCtx.beginDeclaredRasterRendering();
-
-            const auto gbufferExtent = rasterParams.getRenderExtent();
-            const auto vpW           = gbufferExtent.width;
-            const auto vpH           = gbufferExtent.height;
-            const float gbVpY         = bReverseViewportY ? static_cast<float>(vpH) : 0.0f;
-            const float gbVpH         = bReverseViewportY ? -static_cast<float>(vpH) : static_cast<float>(vpH);
-            rgCtx.getCommandBuffer().setViewport(0.0f, gbVpY, static_cast<float>(vpW), gbVpH);
-            rgCtx.getCommandBuffer().setScissor(0, 0, vpW, vpH);
-
-            gBufferStage->execute(stageCtx, GBufferStage::FrameInputs{
-                .frameAndLightDescriptorSet = params.frameAndLightDescriptorSet,
-                .skinningDescriptorSet      = params.skinningDescriptorSet,
-            });
-            rgCtx.endRendering();
-        });
-}
-
 DeferredPassOutputs DeferredRenderPipeline::buildGBufferPass(
     const DeferredPassCommonInputs& common,
     const DeferredPassResourceInputs& resources)
@@ -1974,7 +1893,7 @@ void DeferredRenderPipeline::buildSprite2DPass(RenderGraph& graph,
         return;
     }
 
-    const RenderFrameData* frameData = stageCtx.frameData;
+    const ViewRenderData* frameData = stageCtx.frameData;
     if (!frameData || frameData->worldSprites.empty()) {
         return;
     }

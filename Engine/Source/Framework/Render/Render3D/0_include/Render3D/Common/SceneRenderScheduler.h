@@ -3,7 +3,7 @@
 #include "Graph/RenderGraph.h"
 #include "Render3D/Common/RenderViewOutput.h"
 #include "Render3D/Common/SceneViewDesc.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -182,7 +182,7 @@ struct SceneRenderPlan
 struct SceneViewRecording
 {
     const SceneViewTask* task      = nullptr;
-    RenderFrameData*         frameData = nullptr;
+    ViewRenderData*         frameData = nullptr;
 };
 
 /// Extracts the immutable Scene snapshot for one declared Scene. Scene content
@@ -278,7 +278,7 @@ class ExtractedSceneRender
 
     SceneRenderPlan                 _plan;
     std::vector<SceneViewRecording> _views;
-    std::vector<RenderFrameData>    _frameData;
+    std::vector<ViewRenderData>    _frameData;
 };
 
 /// Explicit extraction step: consumed by the host after `seal()` and before

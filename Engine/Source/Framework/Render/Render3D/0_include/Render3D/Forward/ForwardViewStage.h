@@ -26,7 +26,7 @@ struct EnvironmentLightingProcessor;
 /// PhongMaterialSystem, UnlitMaterialSystem, SimpleMaterialSystem,
 /// SkyBoxSystem and DebugRenderSystem.
 ///
-/// Consumes RenderFrameData snapshot for draw items.
+/// Consumes ViewRenderData snapshot for draw items.
 struct ForwardViewStage : public IRenderStage
 {
     struct InitDesc
@@ -136,7 +136,7 @@ struct ForwardViewStage : public IRenderStage
         Scene*                          activeScene,
         EnvironmentLightingProcessor*   envProcessor,
         const RenderViewSceneResources& sceneResources) const;
-    [[nodiscard]] PassContext::DebugDrawInput buildDebugDrawInput(const RenderFrameData* frameData) const;
+    [[nodiscard]] PassContext::DebugDrawInput buildDebugDrawInput(const ViewRenderData* frameData) const;
     [[nodiscard]] ForwardViewAuxPasses::DrawContext makeAuxDrawContext(
         const PassContext& passCtx,
         bool               bIncludeSkybox = false,

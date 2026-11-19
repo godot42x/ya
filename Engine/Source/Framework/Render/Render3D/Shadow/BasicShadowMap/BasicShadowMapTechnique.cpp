@@ -7,7 +7,7 @@
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Render.h"
 #include "Render3D/Common/FrameRecording.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 
 #include "Core/Math/Math.h"
 #include "Render3D/Shadow/Common/ShadowMapResources.h"
@@ -95,7 +95,7 @@ ShadowPreparedView BasicShadowMapTechnique::prepare(FrameRecording&           su
 ShadowGraphOutputs BasicShadowMapTechnique::appendGraphPasses(
     RenderGraph& graph,
     uint32_t flightSlot,
-    const RenderFrameData& frameData,
+    const ViewRenderData& frameData,
     const ShadowPreparedView& prepared,
     std::optional<RGPassHandle> dependency)
 {
@@ -200,7 +200,7 @@ void BasicShadowMapTechnique::rebuildLayerTextures(const std::shared_ptr<IImage>
 // Payload / Point shadow matrix calculation
 // ═══════════════════════════════════════════════════════════════════════════
 
-BasicShadowFramePayload BasicShadowMapTechnique::buildFramePayload(uint32_t flightSlot, const RenderFrameData& frameData) const
+BasicShadowFramePayload BasicShadowMapTechnique::buildFramePayload(uint32_t flightSlot, const ViewRenderData& frameData) const
 {
     YA_PROFILE_FUNCTION();
     const uint32_t lightInstanceCount = std::min(
@@ -222,7 +222,7 @@ BasicShadowFramePayload BasicShadowMapTechnique::buildFramePayload(uint32_t flig
     return payload;
 }
 
-void BasicShadowMapTechnique::populateLightInstanceShadowMatrices(const RenderFrameData& frameData, FrameUBO& frameDataUBO, uint32_t lightInstanceCount) const
+void BasicShadowMapTechnique::populateLightInstanceShadowMatrices(const ViewRenderData& frameData, FrameUBO& frameDataUBO, uint32_t lightInstanceCount) const
 {
     YA_PROFILE_FUNCTION();
     for (uint32_t i = 0; i < lightInstanceCount; ++i) {

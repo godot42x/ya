@@ -116,7 +116,7 @@ void allocateForwardViewPassResources(
     PostProcessingStage*                     postStage,
     ForwardFrameResourceSet::ViewResources&  resources)
 {
-    const RenderFrameData* frameData = stageCtx.frameData;
+    const ViewRenderData* frameData = stageCtx.frameData;
     if (entityIdPass && frameData) {
         EntityIdPass::FrameUBO ubo{};
         ubo.viewProj = frameData->viewProjection;
@@ -479,7 +479,7 @@ ViewFamilyRenderResult ForwardRenderPipeline::recordFamily(const ViewFamilyRecor
         }
 
         branch.postContext = {};
-        if (const RenderFrameData* frameData = branch.frame.view.frameData) {
+        if (const ViewRenderData* frameData = branch.frame.view.frameData) {
             branch.postContext.view                 = frameData->view;
             branch.postContext.projection           = frameData->projection;
             branch.postContext.viewProjection       = frameData->viewProjection;

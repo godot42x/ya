@@ -219,7 +219,7 @@ DescriptorSetHandle Sprite2DStage::acquireTextureSet(FrameRecording& submission)
     return lane.sets[lane.cursor++];
 }
 
-void Sprite2DStage::updateTextures(FrameRecording& submission, const RenderFrameData& frameData, Sprite2DPassBindings& bindings)
+void Sprite2DStage::updateTextures(FrameRecording& submission, const ViewRenderData& frameData, Sprite2DPassBindings& bindings)
 {
     bindings.instances = {};
     bindings.batches.clear();

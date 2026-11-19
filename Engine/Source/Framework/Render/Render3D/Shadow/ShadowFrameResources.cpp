@@ -4,7 +4,7 @@
 #include "RHI/Render.h"
 #include "Render3D/Common/FrameResourceSubmission.h"
 #include "Render3D/Common/SceneFamilyResources.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 
 #include <algorithm>
 #include <vector>

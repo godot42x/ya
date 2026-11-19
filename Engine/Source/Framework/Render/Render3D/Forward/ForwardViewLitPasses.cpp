@@ -426,7 +426,7 @@ void ForwardViewLitPasses::preparePhong(const RenderStageContext& ctx,
     _phongPoolRecreated = false;
 }
 
-void ForwardViewLitPasses::preparePBRMaterials(const RenderFrameData& fd)
+void ForwardViewLitPasses::preparePBRMaterials(const ViewRenderData& fd)
 {
     uint32_t         materialCount   = MaterialFactory::get()->getMaterialSize<PBRMaterial>();
     std::vector<int> preparedMaterial(materialCount, 0);
@@ -469,7 +469,7 @@ void ForwardViewLitPasses::preparePBRMaterials(const RenderFrameData& fd)
     prepareBucket(fd.drawBuckets.skinnedMeshes.pbrDrawItems);
 }
 
-void ForwardViewLitPasses::preparePhongMaterials(const RenderFrameData& fd)
+void ForwardViewLitPasses::preparePhongMaterials(const ViewRenderData& fd)
 {
     uint32_t         materialCount   = MaterialFactory::get()->getMaterialSize<PhongMaterial>();
     std::vector<int> preparedMaterial(materialCount, 0);
@@ -680,7 +680,7 @@ void ForwardViewLitPasses::applyShadowState(const ShadowRuntimeState& shadowStat
     }
 }
 
-void ForwardViewLitPasses::fillPBRLightFromFrameData(const RenderFrameData& fd,
+void ForwardViewLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
                                                          PBRLightUBO& outLight)
 {
     outLight              = {};
@@ -719,7 +719,7 @@ void ForwardViewLitPasses::fillPBRLightFromFrameData(const RenderFrameData& fd,
     }
 }
 
-void ForwardViewLitPasses::fillPhongLightFromFrameData(const RenderFrameData& fd,
+void ForwardViewLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
                                                            PhongLightUBO& outLight)
 {
     outLight.hasDirectionalLight = fd.sceneSnapshot && fd.sceneSnapshot->bHasDirectionalLight;

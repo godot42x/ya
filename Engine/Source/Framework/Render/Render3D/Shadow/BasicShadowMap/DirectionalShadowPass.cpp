@@ -11,7 +11,7 @@
 
 #include "RHI/Core/RenderResourceFactory.h"
 #include "Resource/Mesh.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 #include "RHI/Render.h"
 
 #include <format>

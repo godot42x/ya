@@ -6,7 +6,7 @@
 #include "RHI/Core/RenderResourceFactory.h"
 #include "Resource/Mesh.h"
 #include "RHI/Render.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 #include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Shadow/BasicShadowMap/PointShadowBufferUtils.h"
 

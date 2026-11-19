@@ -1667,7 +1667,7 @@ using CommandBufferHandle = Handle<CommandBufferHandleTag>;
 /**
  * @brief Frame context containing per-frame camera data
  */
-struct RenderFrameData; // forward declaration
+struct ViewRenderData; // forward declaration
 
 struct FrameContext
 {
@@ -1726,7 +1726,7 @@ struct FrameContext
     Extent2D     extent    = {.width = 640, .height = 480};
 
     /// Points to the current frame's render snapshot (nullptr if not yet migrated).
-    RenderFrameData* frameData = nullptr;
+    ViewRenderData* frameData = nullptr;
 };
 
 } // namespace ya

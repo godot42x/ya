@@ -21,7 +21,7 @@ struct ICommandBuffer;
 struct ImageResource;
 struct RenderTexture;
 struct Texture;
-struct RenderFrameData;
+struct ViewRenderData;
 struct ViewTargetRequest;
 
 struct IRenderPipelineExecution

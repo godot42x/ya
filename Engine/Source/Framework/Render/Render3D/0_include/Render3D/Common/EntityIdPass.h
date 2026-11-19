@@ -5,7 +5,7 @@
 #include "RHI/Core/DescriptorSet.h"
 #include "RHI/Core/Pipeline.h"
 #include "Render3D/Common/ViewPassResources.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 #include "EntityId.slang.h"
 
 #include <glm/glm.hpp>
@@ -17,7 +17,7 @@ namespace ya
 struct IRender;
 class FrameRecording;
 struct RenderDrawItem;
-struct RenderFrameData;
+struct ViewRenderData;
 
 /// Camera-facing billboard quad written into the entity-id target, mirroring
 /// the world-size math of the billboard overlay pass so the id under the
@@ -46,7 +46,7 @@ struct EntityIdPass
                  uint32_t         viewHeight,
                  const glm::mat4& viewProj,
                  const glm::mat4& view,
-                 const RenderFrameData& frameData,
+                 const ViewRenderData& frameData,
                  DescriptorSetHandle    skinningDescriptorSet,
                  const EntityIdPassBindings& frameBindings,
                  const std::vector<EntityIdBillboard>& billboards = {});

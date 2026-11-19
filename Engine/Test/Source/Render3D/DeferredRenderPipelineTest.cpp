@@ -344,7 +344,7 @@ TEST(SSAOStageTest, BuildsFrameDataWithoutOwningGpuResources)
     SSAOStage stage;
     stage.setSettings(1.25f, 0.04f, 1.75f, 2.0f, false);
 
-    RenderFrameData frameData{};
+    ViewRenderData frameData{};
     frameData.projection = glm::mat4(2.0f);
     frameData.view       = glm::mat4(1.0f);
     RenderStageContext ctx{
@@ -368,7 +368,7 @@ TEST(ViewOverlayStageTest, BuildsSkyboxFrameDataWithoutCameraTranslation)
 {
     ViewOverlayStage stage;
 
-    RenderFrameData frameData{};
+    ViewRenderData frameData{};
     frameData.projection = glm::mat4(2.0f);
     frameData.view       = glm::mat4(1.0f);
     frameData.view[3]    = glm::vec4(5.0f, 6.0f, 7.0f, 1.0f);

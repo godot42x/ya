@@ -1,6 +1,6 @@
 #include "Render3D/Common/ParticleExtraction.h"
 
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 
 #include <algorithm>
 

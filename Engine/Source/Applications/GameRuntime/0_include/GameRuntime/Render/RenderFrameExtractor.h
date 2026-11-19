@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 #include "Render3D/Common/ShadowSettings.h"
 
 #include <unordered_map>
@@ -54,7 +54,7 @@ struct RenderFrameExtractor
     /// Camera-dependent shadow preparation and draw sorting happen here.
     static void prepareView(const ViewPrepareInput& input,
                             std::shared_ptr<const SceneSnapshot>      sceneSnapshot,
-                            RenderFrameData& outFrame);
+                            ViewRenderData& outFrame);
 
     /// One entity's candidate: the world matrix and the component are everything
     /// the quad needs (see WorldSpriteCandidate). Split out of the ECS walk so
@@ -72,7 +72,7 @@ struct RenderFrameExtractor
     static void snapSpriteCandidatesToTexelGrid(std::vector<WorldSpriteCandidate>& sprites, float texelStep);
 
   private:
-    static void extractCamera(const ViewPrepareInput& input, RenderFrameData& out);
+    static void extractCamera(const ViewPrepareInput& input, ViewRenderData& out);
     static void extractSceneLights(entt::registry& reg, SceneSnapshot& out);
     static void extractSprites(Scene* scene, entt::registry& reg, SceneSnapshot& out);
     static void extractTilemaps(Scene* scene, entt::registry& reg, SceneSnapshot& out);
@@ -80,12 +80,12 @@ struct RenderFrameExtractor
     static void extractText2D(Scene* scene, entt::registry& reg, SceneSnapshot& out);
     /// Live particles: one sprite candidate per particle (X1).
     static void extractParticles(Scene* scene, entt::registry& reg, SceneSnapshot& out);
-    static void prepareViewLights(const ViewPrepareInput& input, RenderFrameData& out);
+    static void prepareViewLights(const ViewPrepareInput& input, ViewRenderData& out);
     static int32_t registerSkinningPalette(DrawItemExtractionContext& ctx, entt::entity entity, Mesh* mesh);
     static void extractDrawItems(DrawItemExtractionContext& ctx);
     /// Order every View-owned bucket. Mesh buckets are camera-distance ordered.
     /// Sprites use the painter key, which does not depend on the camera.
-    static void sortViewBuckets(const glm::vec3& cameraPos, RenderFrameData& out);
+    static void sortViewBuckets(const glm::vec3& cameraPos, ViewRenderData& out);
 };
 
 } // namespace ya

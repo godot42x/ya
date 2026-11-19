@@ -193,7 +193,7 @@ void ForwardViewUnlitPass::prepareUnlit(const RenderStageContext& ctx,
     _unlitPoolRecreated = false;
 }
 
-void ForwardViewUnlitPass::prepareUnlitMaterials(const RenderFrameData& fd)
+void ForwardViewUnlitPass::prepareUnlitMaterials(const ViewRenderData& fd)
 {
     uint32_t          materialCount   = MaterialFactory::get()->getMaterialSize<UnlitMaterial>();
     std::vector<bool> preparedMaterial(materialCount);

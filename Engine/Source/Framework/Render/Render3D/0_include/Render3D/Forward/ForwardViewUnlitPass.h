@@ -16,7 +16,7 @@ namespace ya
 {
 
 struct RenderStageContext;
-struct RenderFrameData;
+struct ViewRenderData;
 class ForwardFrameResourceSet;
 struct IRenderPass;
 struct IBuffer;
@@ -66,7 +66,7 @@ class ForwardViewUnlitPass
   private:
     void initUnlit(const InitDesc& desc);
     void prepareUnlit(const RenderStageContext& ctx, UnlitFrameUBO& outFrame);
-    void prepareUnlitMaterials(const RenderFrameData& fd);
+    void prepareUnlitMaterials(const ViewRenderData& fd);
 
     IRender* _render = nullptr;
     stdptr<IDescriptorSetLayout> _skinningDSL;

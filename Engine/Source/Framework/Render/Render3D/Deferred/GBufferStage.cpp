@@ -4,7 +4,7 @@
 
 #include "RHI/Core/RenderResourceFactory.h"
 #include "Render3D/Material/MaterialFactory.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 #include "RHI/Backend/TextureLibrary.h"
 
 #include "Core/Math/Geometry.h"
@@ -391,7 +391,7 @@ void GBufferStage::beginFrame()
     }
 }
 
-void GBufferStage::preparePBR(const RenderFrameData& frameData)
+void GBufferStage::preparePBR(const ViewRenderData& frameData)
 {
     YA_PROFILE_FUNCTION();
     uint32_t         matCount = static_cast<uint32_t>(MaterialFactory::get()->getMaterialSize<PBRMaterial>());
@@ -435,7 +435,7 @@ void GBufferStage::preparePBR(const RenderFrameData& frameData)
     prepareBucket(frameData.drawBuckets.skinnedMeshes.pbrDrawItems);
 }
 
-void GBufferStage::preparePhong(const RenderFrameData& frameData)
+void GBufferStage::preparePhong(const ViewRenderData& frameData)
 {
     YA_PROFILE_FUNCTION();
     uint32_t         matCount = static_cast<uint32_t>(MaterialFactory::get()->getMaterialSize<PhongMaterial>());
@@ -480,7 +480,7 @@ void GBufferStage::preparePhong(const RenderFrameData& frameData)
     prepareBucket(frameData.drawBuckets.skinnedMeshes.phongDrawItems);
 }
 
-void GBufferStage::prepareUnlit(const RenderFrameData& frameData)
+void GBufferStage::prepareUnlit(const ViewRenderData& frameData)
 {
     YA_PROFILE_FUNCTION();
     uint32_t         matCount = static_cast<uint32_t>(MaterialFactory::get()->getMaterialSize<UnlitMaterial>());

@@ -14,7 +14,7 @@ namespace ya
 
 struct IRender;
 class FrameRecording;
-struct RenderFrameData;
+struct ViewRenderData;
 struct IImage;
 
 /// What one View's shadow preparation produced: the View slot its frame

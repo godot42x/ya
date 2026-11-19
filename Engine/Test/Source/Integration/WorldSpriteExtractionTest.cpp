@@ -159,8 +159,8 @@ TEST(WorldSpriteExtractionTest, ViewOrderFollowsThePainterKeyNotCameraDepth)
         makeCandidate(glm::vec3(0.0f, 9.0f, 1.0f), 0, 5, 1.0f, false, 4),  // [3] no y-sort, paints first
     });
 
-    RenderFrameData nearCamera;
-    RenderFrameData farCamera;
+    ViewRenderData nearCamera;
+    ViewRenderData farCamera;
     RenderFrameExtractor::prepareView(viewAt(glm::vec3(0.0f, 0.0f, 10.0f)), snapshot, nearCamera);
     RenderFrameExtractor::prepareView(viewAt(glm::vec3(0.0f, 0.0f, -10.0f)), snapshot, farCamera);
 
@@ -182,7 +182,7 @@ TEST(WorldSpriteExtractionTest, SwappingZDoesNotChangeOrderSwappingOrderDoes)
     });
 
     const auto orderOf = [](const std::shared_ptr<const SceneSnapshot>& source) {
-        RenderFrameData frame;
+        ViewRenderData frame;
         RenderFrameExtractor::prepareView(viewAt(glm::vec3(0.0f, 0.0f, 10.0f)), source, frame);
         std::vector<uint32_t> ids;
         for (const WorldSpriteCandidate& sprite : frame.worldSprites) {
@@ -223,12 +223,12 @@ TEST(WorldSpriteExtractionTest, YSortCoversTheLowerSpriteAndIgnoresYWhenOff)
     });
 
     const auto backEntity = [](const std::shared_ptr<const SceneSnapshot>& source) {
-        RenderFrameData frame;
+        ViewRenderData frame;
         RenderFrameExtractor::prepareView(viewAt(glm::vec3(0.0f)), source, frame);
         return frame.worldSprites[0].drawKey.entityId;
     };
     const auto frontEntity = [](const std::shared_ptr<const SceneSnapshot>& source) {
-        RenderFrameData frame;
+        ViewRenderData frame;
         RenderFrameExtractor::prepareView(viewAt(glm::vec3(0.0f)), source, frame);
         return frame.worldSprites[frame.worldSprites.size() - 1].drawKey.entityId;
     };
@@ -254,7 +254,7 @@ TEST(WorldSpriteExtractionTest, ViewGateDropsSpritesItMustNotDraw)
     input.viewFeatures                           = toMask(ERenderFeature::Game);
     input.viewOwner                              = static_cast<entt::entity>(77u);
 
-    RenderFrameData frame;
+    ViewRenderData frame;
     RenderFrameExtractor::prepareView(input, snapshot, frame);
 
     ASSERT_EQ(frame.worldSprites.size(), 1u);
@@ -270,8 +270,8 @@ TEST(WorldSpriteExtractionTest, TwoViewsShareTheSnapshotAndOwnOnlyTheirOrder)
         makeCandidate(glm::vec3(0.0f, 0.0f, -3.0f), 0, 0, 1.0f),
     });
 
-    RenderFrameData frontView;
-    RenderFrameData backView;
+    ViewRenderData frontView;
+    ViewRenderData backView;
     RenderFrameExtractor::prepareView(viewAt(glm::vec3(0.0f, 0.0f, 10.0f)), snapshot, frontView);
     RenderFrameExtractor::prepareView(viewAt(glm::vec3(0.0f, 0.0f, -10.0f)), snapshot, backView);
 

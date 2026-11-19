@@ -43,14 +43,14 @@ class BasicShadowMapTechnique : public IShadowTechnique
     [[nodiscard]] ShadowGraphOutputs appendGraphPasses(
         RenderGraph& graph,
         uint32_t flightSlot,
-        const RenderFrameData& frameData,
+        const ViewRenderData& frameData,
         const ShadowPreparedView& prepared,
         std::optional<RGPassHandle> dependency = std::nullopt);
 
   private:
     void                    rebuildLayerTextures(const std::shared_ptr<IImage>& shadowImage);
-    BasicShadowFramePayload buildFramePayload(uint32_t flightSlot, const RenderFrameData& frameData) const;
-    void                    populateLightInstanceShadowMatrices(const RenderFrameData& frameData, FrameUBO& ubo, uint32_t count) const;
+    BasicShadowFramePayload buildFramePayload(uint32_t flightSlot, const ViewRenderData& frameData) const;
+    void                    populateLightInstanceShadowMatrices(const ViewRenderData& frameData, FrameUBO& ubo, uint32_t count) const;
 
     IRender* _render       = nullptr;
     Extent2D _shadowExtent = {.width = 1024, .height = 1024};

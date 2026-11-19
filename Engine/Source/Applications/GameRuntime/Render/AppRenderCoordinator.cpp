@@ -513,7 +513,7 @@ void AppRenderCoordinator::prepareViews(App& app, ExtractedSceneRender& sceneRen
     for (const SceneViewRecording& recording : sceneRender.views()) {
         const SceneViewTask& task      = *recording.task;
         const SceneViewDesc&     desc      = task.desc;
-        RenderFrameData&         frameData = *recording.frameData;
+        ViewRenderData&         frameData = *recording.frameData;
         RenderFrameExtractor::prepareView(
             RenderFrameExtractor::ViewPrepareInput{
                 .view = desc.view,

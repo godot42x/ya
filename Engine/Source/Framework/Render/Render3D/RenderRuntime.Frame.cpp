@@ -5,7 +5,7 @@
 #include "Core/Profiling/PerfState.h"
 #include "Core/Profiling/Profiling.h"
 #include "RHI/Core/CommandBuffer.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 
 #include <limits>
 #include <unordered_map>

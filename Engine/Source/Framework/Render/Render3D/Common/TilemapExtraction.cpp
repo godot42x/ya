@@ -1,6 +1,6 @@
 #include "Render3D/Common/TilemapExtraction.h"
 
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 #include "RHI/Core/Texture.h"
 #include "Scene2D/SpriteDrawOrder.h"
 

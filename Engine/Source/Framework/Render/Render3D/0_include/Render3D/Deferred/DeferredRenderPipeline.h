@@ -12,7 +12,7 @@
 #include "RHI/Core/RenderTexture.h"
 #include "RHI/Core/RenderTargetCreateInfo.h"
 #include "RHI/Render.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 #include "Render3D/Common/IRenderPipeline.h"
 #include "Render3D/Common/EntityIdPass.h"
 #include "Render3D/Common/PostProcessingStage.h"
@@ -113,9 +113,9 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     stdptr<LightStage>           _lightStage;
     stdptr<ViewOverlayStage> _overlayStage;
     /// Authored scene sprites drawn into the lit scene color (see Sprite2DStage).
-    stdptr<Sprite2DStage>    _spriteStage;
-    PostProcessingStage          _postProcessStage;
-    Mesh*                                                           _defaultSkyboxMesh = nullptr;
+    stdptr<Sprite2DStage> _spriteStage;
+    PostProcessingStage   _postProcessStage;
+    Mesh*                 _defaultSkyboxMesh = nullptr;
 
     bool     _bReverseViewportY    = true;
     bool     _bEnableSSAO          = true;
@@ -233,18 +233,10 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
                                            const ViewTargetLease& targets,
                                            uint64_t viewId,
                                            DeferredFrameGraphResources& out);
-    // Legacy signature, will be removed after all callers are migrated
-    void buildGBufferPass_legacy(RenderGraph& graph,
-                                 const RenderStageContext& stageCtx,
-                                 const DeferredFrameResourceSet::Binding& frameBinding,
-                                 uint64_t viewId,
-                                 std::optional<RGPassHandle> familyPredecessor,
-                                 DeferredFrameGraphResources& graphResources);
     
     // New standard signature using DeferredPassInterface
-    DeferredPassOutputs buildGBufferPass(
-        const DeferredPassCommonInputs& common,
-        const DeferredPassResourceInputs& resources);
+    DeferredPassOutputs buildGBufferPass(const DeferredPassCommonInputs&   common,
+                                         const DeferredPassResourceInputs& resources);
     void buildSSAOPass(RenderGraph& graph,
                        const RenderStageContext& stageCtx,
                        const DeferredFrameResourceSet::Binding& frameBinding,

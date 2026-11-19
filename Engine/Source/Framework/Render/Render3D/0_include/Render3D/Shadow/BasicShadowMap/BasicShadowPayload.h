@@ -1,7 +1,7 @@
 #pragma once
 
 #include "RHI/Core/DescriptorSet.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 #include "Render3D/Common/RenderRecordingContext.h"
 #include "Render3D/Common/ShadowSettings.h"
 #include "Render3D/Shadow/BasicShadowMap/PointShadowIndirectResources.h"
@@ -14,7 +14,7 @@
 namespace ya
 {
 
-struct RenderFrameData;
+struct ViewRenderData;
 struct IImage;
 struct IImageView;
 class FrameRecording;
@@ -26,7 +26,7 @@ struct BasicShadowFramePayload
 
     uint32_t                      flightSlot = 0;
     uint32_t                      viewSlot    = RenderViewRecordingContext::kInvalidViewSlot;
-    const RenderFrameData*        frameData   = nullptr;
+    const ViewRenderData*        frameData   = nullptr;
     const ShadowSettings*         settings    = nullptr;
     FrameRecording*             submission  = nullptr;
     PointShadowIndirectResources* pointShadow = nullptr;

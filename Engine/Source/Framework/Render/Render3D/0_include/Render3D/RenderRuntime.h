@@ -52,7 +52,7 @@ struct BasicPostprocessing;
 struct DeferredRenderPipeline;
 struct Sampler;
 struct EnvironmentLightingComponent;
-struct RenderFrameData;
+struct ViewRenderData;
 struct RenderViewSceneResources;
 struct DebugRenderSystem;
 struct Node;

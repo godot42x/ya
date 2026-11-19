@@ -6,7 +6,7 @@
 #include "RHI/Core/CommandBuffer.h"
 #include "RHI/Core/Pipeline.h"
 #include "Resource/Mesh.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 
 namespace ya::ShadowDrawHelper
 {

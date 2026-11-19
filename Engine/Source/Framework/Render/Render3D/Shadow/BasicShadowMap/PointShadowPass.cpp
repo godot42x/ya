@@ -13,7 +13,7 @@
 #include "RHI/Core/Texture.h"
 #include "Resource/Mesh.h"
 #include "RHI/Render.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 
 #include <format>
 #include <vector>

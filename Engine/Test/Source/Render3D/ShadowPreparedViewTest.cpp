@@ -1,5 +1,5 @@
 #include "Render3D/Shadow/BasicShadowMap/BasicShadowMapTechnique.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 
 #include "Graph/RenderGraph.h"
 
@@ -31,7 +31,7 @@ TEST(ShadowPreparedViewTest, UnpreparedViewAppendsNoShadowPasses)
     ASSERT_TRUE(technique.getSettings().isEnabled());
 
     RenderGraph    graph;
-    RenderFrameData frameData;
+    ViewRenderData frameData;
     const size_t   passesBefore = graph.getPasses().size();
 
     const ShadowGraphOutputs outputs =

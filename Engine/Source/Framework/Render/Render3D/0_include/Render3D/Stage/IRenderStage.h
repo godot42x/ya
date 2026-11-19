@@ -2,7 +2,7 @@
 
 #include "Core/Common/Types.h"
 #include "RHI/RenderDefines.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 
 #include <string>
 
@@ -17,7 +17,7 @@ struct Scene;
 struct RenderStageContext
 {
     ICommandBuffer*        cmdBuf         = nullptr;
-    const RenderFrameData* frameData      = nullptr;
+    const ViewRenderData* frameData      = nullptr;
     uint32_t               flightSlot     = 0;
     /// Frame-level facts, filled from the frame packet in one place (the
     /// pipelines' `beginViewRecording`) -- the single answer to "which frame

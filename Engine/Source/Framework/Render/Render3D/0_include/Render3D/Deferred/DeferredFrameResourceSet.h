@@ -131,13 +131,13 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
     [[nodiscard]] uint32_t getMaxShadowedPointLights() const { return _shadowState.maxShadowedPointLights; }
     [[nodiscard]] uint32_t getLastShadowedPointLights() const { return _lastShadowedPointLights; }
 
-    [[nodiscard]] LightData buildLightData(const RenderFrameData& frameData) const;
+    [[nodiscard]] LightData buildLightData(const ViewRenderData& frameData) const;
     /// The storage-buffer image of the frame's local lights: field-mapped
     /// (never reinterpreted -- the staging struct carries shadow matrices the
     /// GPU element does not), omni-only shadow budget. `shadowSlotsUsed`
     /// reports how many budget slots the list consumed (spots skip).
     [[nodiscard]] static std::vector<LightInstanceGpu>
-    buildLightInstanceBuffer(const RenderFrameData& frameData, uint32_t shadowedPointLightBudget, uint32_t* shadowSlotsUsed = nullptr);
+    buildLightInstanceBuffer(const ViewRenderData& frameData, uint32_t shadowedPointLightBudget, uint32_t* shadowSlotsUsed = nullptr);
 
   private:
     stdptr<IDescriptorSetLayout> _frameAndLightDSL;

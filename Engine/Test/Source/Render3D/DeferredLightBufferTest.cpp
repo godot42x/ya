@@ -4,7 +4,7 @@
 // does not), and the shadow budget is omni-only with spots skipped.
 
 #include "Render3D/Deferred/DeferredFrameResourceSet.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 
 #include <gtest/gtest.h>
 
@@ -14,9 +14,9 @@ namespace ya
 namespace
 {
 
-RenderFrameData frameWithLights(std::initializer_list<std::pair<uint32_t, float>> kindAndFarPlane)
+ViewRenderData frameWithLights(std::initializer_list<std::pair<uint32_t, float>> kindAndFarPlane)
 {
-    RenderFrameData frame;
+    ViewRenderData frame;
     for (const auto& [kind, farPlane] : kindAndFarPlane) {
         auto& light   = frame.lightInstances.emplace_back();
         light.kind    = kind;
@@ -34,7 +34,7 @@ RenderFrameData frameWithLights(std::initializer_list<std::pair<uint32_t, float>
 
 TEST(DeferredLightBufferTest, OmniInsideBudgetCarriesFarPlaneAndFields)
 {
-    const RenderFrameData frame = frameWithLights({{0.0f, 25.0f}});
+    const ViewRenderData frame = frameWithLights({{0.0f, 25.0f}});
     uint32_t slotsUsed = 99;
     const auto lights = DeferredFrameResourceSet::buildLightInstanceBuffer(frame, 1, &slotsUsed);
 
@@ -51,7 +51,7 @@ TEST(DeferredLightBufferTest, OmniInsideBudgetCarriesFarPlaneAndFields)
 
 TEST(DeferredLightBufferTest, OmniPastBudgetShadesUnshadowed)
 {
-    const RenderFrameData frame = frameWithLights({{0.0f, 25.0f}, {0.0f, 30.0f}});
+    const ViewRenderData frame = frameWithLights({{0.0f, 25.0f}, {0.0f, 30.0f}});
     uint32_t slotsUsed = 0;
     const auto lights = DeferredFrameResourceSet::buildLightInstanceBuffer(frame, 1, &slotsUsed);
 
@@ -64,7 +64,7 @@ TEST(DeferredLightBufferTest, OmniPastBudgetShadesUnshadowed)
 TEST(DeferredLightBufferTest, SpotSkipsTheShadowBudget)
 {
     // Spot first: it must not consume a slot, so the omni behind it shadows.
-    const RenderFrameData frame = frameWithLights({{1.0f, 40.0f}, {0.0f, 30.0f}});
+    const ViewRenderData frame = frameWithLights({{1.0f, 40.0f}, {0.0f, 30.0f}});
     uint32_t slotsUsed = 0;
     const auto lights = DeferredFrameResourceSet::buildLightInstanceBuffer(frame, 1, &slotsUsed);
 

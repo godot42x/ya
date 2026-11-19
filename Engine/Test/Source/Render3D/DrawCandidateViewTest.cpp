@@ -1,4 +1,4 @@
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 
 #include <gtest/gtest.h>
 

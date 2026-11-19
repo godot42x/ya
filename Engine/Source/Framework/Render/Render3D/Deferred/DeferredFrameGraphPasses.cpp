@@ -428,7 +428,7 @@ void appendSprite2D(DeferredFrameGraphPassContext& context)
     // Content gate: a View without sprites has no sprite workload at all, so the
     // pass is not even added. Recording reads the View's own candidates, so the
     // gate is a bucket lookup, not an ECS walk.
-    const RenderFrameData* frameData = context.stageCtx.frameData;
+    const ViewRenderData* frameData = context.stageCtx.frameData;
     if (!frameData || frameData->worldSprites.empty()) {
         return;
     }

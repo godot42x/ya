@@ -8,7 +8,7 @@
 #include "RHI/Core/RenderAttachmentFormats.h"
 #include "RHI/Core/RenderTargetCreateInfo.h"
 #include "RHI/Render.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 #include "Render3D/Common/IRenderPipeline.h"
 #include "Render3D/Common/PostProcessingStage.h"
 #include "Render3D/Common/EntityIdPass.h"

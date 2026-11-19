@@ -9,7 +9,7 @@ namespace ya
 {
 
 struct ICommandBuffer;
-struct RenderFrameData;
+struct ViewRenderData;
 struct SceneViewTask;
 
 /// One View being recorded inside a submission. The resource set assigns
@@ -20,7 +20,7 @@ struct RenderViewRecordingContext
     static constexpr uint32_t kInvalidViewSlot = std::numeric_limits<uint32_t>::max();
 
     const SceneViewTask* task      = nullptr;
-    const RenderFrameData*   frameData = nullptr;
+    const ViewRenderData*   frameData = nullptr;
     uint32_t                 viewSlot  = kInvalidViewSlot;
     Extent2D                 viewExtent{};
 

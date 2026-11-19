@@ -1,6 +1,6 @@
 #include "Render3D/Common/RenderFrameInputs.h"
 #include "Render3D/Common/SceneRenderScheduler.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 #include "Render3D/RenderRuntime.h"
 #include "Scene/Core/Scene.h"
 #include "TestSurface.h"
@@ -261,16 +261,16 @@ TEST(RenderRuntimeSnapshotTest, SameSceneViewsShareOneSnapshotAndScene)
     EXPECT_EQ(plan.familyFor(plan.viewTasks[0]), plan.familyFor(plan.viewTasks[1]));
 }
 
-TEST(RenderRuntimeSnapshotTest, RenderFrameDataSeparatesSceneAndViewOwnership)
+TEST(RenderRuntimeSnapshotTest, ViewRenderDataSeparatesSceneAndViewOwnership)
 {
-    static_assert(!std::is_base_of_v<SceneSnapshot, RenderFrameData>);
+    static_assert(!std::is_base_of_v<SceneSnapshot, ViewRenderData>);
     static_assert(std::is_same_v<decltype(SceneSnapshot{}.directionalLightSource), SceneDirectionalLightData>);
     static_assert(std::is_same_v<std::remove_cvref_t<decltype(SceneSnapshot{}.lightInstances[0])>,
                                  SceneLightInstanceData>);  // vector: element type stable, count dynamic
     static_assert(!std::is_same_v<decltype(SceneSnapshot{}.directionalLightSource),
                                   FrameContext::DirectionalLightData>);
 
-    RenderFrameData frame;
+    ViewRenderData frame;
     frame.view = glm::translate(glm::mat4(1.0f), glm::vec3(4.0f, 0.0f, 0.0f));
     auto sceneSnapshot = std::make_shared<SceneSnapshot>();
     sceneSnapshot->skinningPalettes.resize(1);
@@ -292,8 +292,8 @@ TEST(RenderRuntimeSnapshotTest, RenderFrameDataSeparatesSceneAndViewOwnership)
     EXPECT_EQ(frame.view[3][0], 4.0f);
 
     auto sharedSnapshot = std::make_shared<const SceneSnapshot>();
-    RenderFrameData viewA;
-    RenderFrameData viewB;
+    ViewRenderData viewA;
+    ViewRenderData viewB;
     viewA.sceneSnapshot = sharedSnapshot;
     viewB.sceneSnapshot = sharedSnapshot;
     viewA.drawBuckets.staticMeshes.pbrDrawItems.source =

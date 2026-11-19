@@ -2,7 +2,7 @@
 
 #include "Render/Resources/FontManager.h"
 #include "Render/Resources/TextLayout.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 #include "RHI/Core/Sampler.h"
 #include "RHI/Core/Texture.h"
 

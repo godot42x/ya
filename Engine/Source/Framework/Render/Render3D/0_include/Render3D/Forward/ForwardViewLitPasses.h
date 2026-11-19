@@ -19,7 +19,7 @@ namespace ya
 {
 
 struct RenderStageContext;
-struct RenderFrameData;
+struct ViewRenderData;
 struct IRenderPass;
 struct IBuffer;
 struct IDescriptorSetLayout;
@@ -97,10 +97,10 @@ class ForwardViewLitPasses
     void initPhong(const InitDesc& desc);
     void preparePBR(const RenderStageContext& ctx, PBRFrameUBO& outFrame, PBRLightUBO& outLight);
     void preparePhong(const RenderStageContext& ctx, PhongFrameUBO& outFrame, PhongLightUBO& outLight, PhongDebugUBO& outDebug);
-    void preparePBRMaterials(const RenderFrameData& fd);
-    void preparePhongMaterials(const RenderFrameData& fd);
-    void fillPBRLightFromFrameData(const RenderFrameData& fd, PBRLightUBO& outLight);
-    void fillPhongLightFromFrameData(const RenderFrameData& fd, PhongLightUBO& outLight);
+    void preparePBRMaterials(const ViewRenderData& fd);
+    void preparePhongMaterials(const ViewRenderData& fd);
+    void fillPBRLightFromFrameData(const ViewRenderData& fd, PBRLightUBO& outLight);
+    void fillPhongLightFromFrameData(const ViewRenderData& fd, PhongLightUBO& outLight);
 
     [[nodiscard]] DescriptorImageInfo getDescriptorImageInfo(const TextureBinding& tb) const;
 

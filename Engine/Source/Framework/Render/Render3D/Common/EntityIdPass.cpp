@@ -2,7 +2,7 @@
 
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Render.h"
-#include "Render3D/RenderFrameData.h"
+#include "Render3D/ViewRenderData.h"
 #include "RHI/RenderDefines.h"
 
 namespace ya
@@ -192,7 +192,7 @@ void EntityIdPass::execute(ICommandBuffer*        cmdBuf,
                                    uint32_t               viewHeight,
                                    const glm::mat4&       viewProj,
                                    const glm::mat4&       view,
-                                   const RenderFrameData& frameData,
+                                   const ViewRenderData& frameData,
                  DescriptorSetHandle    skinningDescriptorSet,
                  const EntityIdPassBindings& frameBindings,
                  const std::vector<EntityIdBillboard>& billboards)

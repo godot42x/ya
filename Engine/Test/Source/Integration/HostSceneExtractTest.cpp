@@ -108,8 +108,8 @@ TEST(HostSceneExtractTest, DualLiveScenesExtractIsolatedSnapshots)
     EXPECT_EQ(plan.snapshots[plan.viewTasks[0].snapshotIndex].scene, &sceneA);
     EXPECT_EQ(plan.snapshots[plan.viewTasks[1].snapshotIndex].scene, &sceneB);
 
-    RenderFrameData frameA;
-    RenderFrameData frameB;
+    ViewRenderData frameA;
+    ViewRenderData frameB;
     RenderFrameExtractor::prepareView(
         RenderFrameExtractor::ViewPrepareInput{
             .view           = plan.viewTasks[0].desc.view,

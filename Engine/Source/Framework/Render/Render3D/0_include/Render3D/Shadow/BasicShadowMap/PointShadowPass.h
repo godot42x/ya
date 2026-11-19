@@ -22,7 +22,7 @@ namespace ya
 struct IRender;
 struct ICommandBuffer;
 struct IImage;
-struct RenderFrameData;
+struct ViewRenderData;
 struct ViewShadingDrawBuckets;
 struct RenderDrawItem;
 struct Mesh;
