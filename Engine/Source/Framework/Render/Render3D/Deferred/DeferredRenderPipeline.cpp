@@ -1005,6 +1005,9 @@ RenderPipelineFrameContext makeDeferredViewFrameContext(const ViewFamilyRecordCo
             .viewExtent = viewExtent,
         },
         .derivedScene            = recording.task ? recording.task->desc.scene : nullptr,
+        // The View's own debug-export input, resolved by the runtime from the
+        // frame's request.
+        .bDebugExportsRequested  = recording.bDebugExportsRequested,
     };
 }
 
@@ -1158,7 +1161,7 @@ ViewFamilyRenderResult DeferredRenderPipeline::recordFamily(const ViewFamilyReco
     for (const DeferredFamilyViewBranch& branch : liveBranches) {
         const uint64_t viewId = branch.frame.view.task ? branch.frame.view.task->desc.viewId : 0;
         auto output = collectViewOutput(
-            execution, branch.graphResources, branch.frame.view.task, viewId);
+            execution, branch.graphResources, branch.frame.view.task, viewId, branch.frame.bDebugExportsRequested);
         output.targets = branch.targets.allocation;
         output.allocationGeneration = branch.targets.allocation ? branch.targets.allocation->generation : 0;
         result.views.push_back(std::move(output));
@@ -1337,7 +1340,8 @@ RenderViewOutput DeferredRenderPipeline::collectViewOutput(
     const RenderGraphExecutionResult& result,
     const DeferredFrameGraphResources& graphResources,
     const SceneViewTask* task,
-    uint64_t viewId) const
+    uint64_t viewId,
+    bool bExportDebugTargets) const
 {
     RenderViewOutput output;
     if (task) {
@@ -1352,10 +1356,11 @@ RenderViewOutput DeferredRenderPipeline::collectViewOutput(
     output.depth    = result.getExportedTextureShared(makeViewGraphName(deferred_graph_exports::gBufferDepth, viewId));
     output.entityId = result.getExportedTextureShared(makeViewGraphName(deferred_graph_exports::entityId, viewId));
 
-    // Inspector-only outputs: the graph never published these names this frame,
-    // so looking them up would only build a string and miss. Nobody is looking,
-    // and the frame pays nothing for the targets it did not ask for.
-    if (_bDebugExportsRequested) {
+    // Inspector-only outputs: with this View not exporting, the graph never
+    // published these names this frame, so looking them up would only build a
+    // string and miss. Nobody is looking at this View, and its frame pays
+    // nothing for the targets it did not ask for.
+    if (bExportDebugTargets) {
         output.ssao = graphResources.textures.ssao.has_value()
             ? result.getExportedTextureShared(makeViewGraphName(deferred_graph_exports::ssao, viewId))
             : nullptr;
@@ -1681,7 +1686,8 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
     // what the passes below consume.
     if (!_screenSpaceEffects.empty()) {
         graphResources.textures.viewColor =
-            applyAfterLightingScreenSpaceEffects(graph, stageCtx, &submission, graphResources, viewId, viewExtent);
+            applyAfterLightingScreenSpaceEffects(graph, stageCtx, &submission, graphResources, viewId, viewExtent,
+                                                  frame.bDebugExportsRequested);
     }
 
     buildForwardOpaquePass(graph, viewExtent, viewId, graphResources);
@@ -1690,7 +1696,8 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
     // Every 3D writer has landed; resolve the colour stream over time before
     // anything that must stay pixel-exact reads it. Bloom, overlay and
     // postprocess read the resolved stream and are themselves unjittered.
-    buildTaaPass(graph, stageCtx, &submission, targets, frame.derivedScene, viewExtent, viewId, graphResources);
+    buildTaaPass(graph, stageCtx, &submission, targets, frame.derivedScene, viewExtent, viewId,
+                 frame.bDebugExportsRequested, graphResources);
     // Blend surfaces join the resolved 3D image here, after TAA (depth-less
     // fragments have no motion vectors to reproject) and before the before-bloom
     // effects so fog sees them and bloom integrates them. The overlay stays after
@@ -1701,7 +1708,8 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
         graphResources.textures.viewColor = applyBeforeBloomScreenSpaceEffects(
             graph, stageCtx, &submission, graphResources, graphResources.textures.viewColor, viewId, viewExtent);
     }
-    buildBloomPass(graph, targets, viewResources, &postContext, viewExtent, viewId, graphResources);
+    buildBloomPass(graph, targets, viewResources, &postContext, viewExtent, viewId,
+                   frame.bDebugExportsRequested, graphResources);
     buildForwardTransparentPass(graph, stageCtx, &overlayInputs, viewResources, viewExtent, viewId, graphResources);
     buildEntityIdPass(graph, stageCtx, *viewBinding, viewResources, &overlayInputs, viewExtent, viewId, graphResources);
     buildPostprocessPass(graph, viewResources, &postContext, viewExtent, bPostprocessOutputIsSRGB, viewId, graphResources);
@@ -1710,7 +1718,7 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
     deferred_frame_graph_passes::exportGraphOutputs(graph,
                                                     graphResources,
                                                     viewId,
-                                                    _bDebugExportsRequested);
+                                                    frame.bDebugExportsRequested);
 
     return true;
 }
@@ -1906,7 +1914,8 @@ RGTextureHandle DeferredRenderPipeline::applyAfterLightingScreenSpaceEffects(
     FrameRecording* submission,
     const DeferredFrameGraphResources& graphResources,
     uint64_t viewId,
-    Extent2D viewExtent)
+    Extent2D viewExtent,
+    bool bExportDebugTargets)
 {
     ScreenSpaceEffectContext ctx{
         .graph       = graph,
@@ -1922,6 +1931,9 @@ RGTextureHandle DeferredRenderPipeline::applyAfterLightingScreenSpaceEffects(
         // the attachments are "y up" and an effect converting uv to clip space
         // has to flip. This is the pipeline's fact, not the effect's setting.
         .bColorStreamVerticallyFlipped = _bReverseViewportY,
+        // This View's frame input: an effect that produces a look-at-able image
+        // publishes it only when this View asked.
+        .bExportDebugTargets = bExportDebugTargets,
     };
     return _screenSpaceEffects.applyAfterLighting(ctx, graphResources.textures.viewColor);
 }
@@ -2286,6 +2298,7 @@ void DeferredRenderPipeline::buildTaaPass(RenderGraph& graph,
                                           const Scene* scene,
                                           Extent2D viewExtent,
                                           uint64_t viewId,
+                                          bool bExportDebugTargets,
                                           DeferredFrameGraphResources& graphResources)
 {
     if (!_taaStage || !_taaStage->isEnabled() || submission == nullptr)
@@ -2311,6 +2324,9 @@ void DeferredRenderPipeline::buildTaaPass(RenderGraph& graph,
         // the attachments are "y up" and a pass converting uv to clip space has
         // to flip. This is the pipeline's fact, not the effect's setting.
         .bColorStreamVerticallyFlipped = _bReverseViewportY,
+        // TAA's two debug views (history weight, reprojection velocity) are graph
+        // transients too: this View publishes them only on the frames it asked.
+        .bExportDebugTargets = bExportDebugTargets,
     };
 
     RGTextureHandle resolved = ctx.color;
@@ -2342,6 +2358,7 @@ void DeferredRenderPipeline::buildBloomPass(RenderGraph& graph,
                                             FrameContext* postContext,
                                             Extent2D viewExtent,
                                             uint64_t viewId,
+                                            bool bExportDebugTargets,
                                             DeferredFrameGraphResources& graphResources)
 {
     const auto importBloom = [&](EViewAttachment role, std::string_view label) {
@@ -2361,7 +2378,8 @@ void DeferredRenderPipeline::buildBloomPass(RenderGraph& graph,
         viewResources ? viewResources->post.bloom : BloomPassBindings{},
         importBloom(EViewAttachment::BloomExtract, "Deferred.BloomExtract"),
         importBloom(EViewAttachment::BloomBlur, "Deferred.BloomBlur"),
-        importBloom(EViewAttachment::BloomComposite, "Deferred.BloomComposite"));
+        importBloom(EViewAttachment::BloomComposite, "Deferred.BloomComposite"),
+        bExportDebugTargets);
     if (bloomComposite.isValid()) {
         graphResources.textures.bloomComposite = bloomComposite;
     }

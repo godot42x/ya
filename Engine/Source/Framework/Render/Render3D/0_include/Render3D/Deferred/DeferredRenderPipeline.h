@@ -143,10 +143,6 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     Mesh*                 _defaultSkyboxMesh = nullptr;
 
     bool     _bReverseViewportY    = true;
-    /// This frame's debug-export request: read while the View graph is built
-    /// (which debug targets to publish) and while its outputs are collected
-    /// (which of those names to look up).
-    bool     _bDebugExportsRequested = false;
     bool     _bEnableSSAO          = true;
     /// The one anti-aliasing mode. TAA's stage and FXAA's pass are derived from
     /// it (never stored alongside it), so "both on" has no representation.
@@ -225,15 +221,6 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     const ShadowMapResources* getShadowMapResources() const override;
     bool     isGradingEnabled() const override { return _postProcessStage.isGradingEnabled(); }
     void     setGradingEnabled(bool bEnabled) override { _postProcessStage.setGradingEnabled(bEnabled); }
-    void     setDebugExportsRequested(bool bRequested) override
-    {
-        _bDebugExportsRequested = bRequested;
-        _postProcessStage.setDebugExportsRequested(bRequested);
-        if (_ssrStage) {
-            _ssrStage->setDebugExportsRequested(bRequested);
-        }
-    }
-
     [[nodiscard]] EFormat::T getPostprocessColorFormat() const override { return POSTPROCESS_COLOR_FORMAT; }
     /// Same fact as the forward pipeline's: the finalize pass's gamma stage is
     /// what makes the linear render target a display image, so that switch is
@@ -261,10 +248,13 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
                                           RenderStageContext&               stageCtx,
                                           uint32_t&                         vpW,
                                           uint32_t&                         vpH);
+    /// `bExportDebugTargets` is this View's frame input: with it off the graph
+    /// published no inspector-only names, so this looks none of them up.
     [[nodiscard]] RenderViewOutput collectViewOutput(const RenderGraphExecutionResult& result,
                                                      const DeferredFrameGraphResources& graphResources,
                                                      const SceneViewTask* task,
-                                                     uint64_t viewId) const;
+                                                     uint64_t viewId,
+                                                     bool bExportDebugTargets) const;
     void               refreshGBufferStageState();
     void               refreshViewStageState();
     void               captureShadowSettings(const RenderPipelineFrameContext& frame);
@@ -315,7 +305,8 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
                                                                       FrameRecording* submission,
                                                                       const DeferredFrameGraphResources& graphResources,
                                                                       uint64_t viewId,
-                                                                      Extent2D viewExtent);
+                                                                      Extent2D viewExtent,
+                                                                      bool bExportDebugTargets);
     /// The finished 3D image, still linear HDR (see EScreenSpacePoint::BeforeBloom).
     [[nodiscard]] RGTextureHandle applyBeforeBloomScreenSpaceEffects(RenderGraph& graph,
                                                                      const RenderStageContext& stageCtx,
@@ -375,6 +366,7 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
                       const Scene* scene,
                       Extent2D viewExtent,
                       uint64_t viewId,
+                      bool bExportDebugTargets,
                       DeferredFrameGraphResources& graphResources);
     void buildTransparentLitPass(RenderGraph& graph,
                                  const RenderStageContext& stageCtx,
@@ -390,6 +382,7 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
                         FrameContext* postContext,
                         Extent2D viewExtent,
                         uint64_t viewId,
+                        bool bExportDebugTargets,
                         DeferredFrameGraphResources& graphResources);
     void buildForwardTransparentPass(RenderGraph& graph,
                                      const RenderStageContext& stageCtx,

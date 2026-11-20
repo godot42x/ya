@@ -291,7 +291,7 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
     ++_appendedPassCount;
     // The reflection is this pass's own transient. It is worth looking at
     // exactly when somebody is looking; otherwise it dies with the graph.
-    (void)appendDebugExport(ctx.graph, _bExportDebugTargets, reflection, kReflectionExportName, ctx.viewId);
+    (void)appendDebugExport(ctx.graph, ctx.bExportDebugTargets, reflection, kReflectionExportName, ctx.viewId);
     outColor = reflection;
     return true;
 }

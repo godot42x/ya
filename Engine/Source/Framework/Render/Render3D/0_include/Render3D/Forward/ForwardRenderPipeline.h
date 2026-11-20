@@ -70,8 +70,6 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     stdptr<IDescriptorSetLayout> depthBufferDSL      = nullptr;
     DescriptorSetHandle          depthBufferShadowDS = nullptr;
     ShadowMapResources           _shadowResources;
-    /// This frame's debug-export request, read while the View graph is built.
-    bool                         _bDebugExportsRequested = false;
     EFormat::T                   _shadowDepthFormat = SHADOW_MAPPING_DEPTH_BUFFER_FORMAT;
 
     // ── Render stages ─────────────────────────────────────────────
@@ -145,14 +143,6 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     [[nodiscard]] const ShadowMapResources* getShadowMapResources() const override;
     [[nodiscard]] bool           isGradingEnabled() const override { return _postProcessStage.isGradingEnabled(); }
     void                         setGradingEnabled(bool bEnabled) override { _postProcessStage.setGradingEnabled(bEnabled); }
-    void                         setDebugExportsRequested(bool bRequested) override
-    {
-        _bDebugExportsRequested = bRequested;
-        _postProcessStage.setDebugExportsRequested(bRequested);
-        // Forward runs SSR too, but its reflection is not published: only the
-        // deferred pipeline exports the SSR debug target and fills the catalog
-        // slot today.
-    }
     [[nodiscard]] EFormat::T     getPostprocessColorFormat() const override { return POSTPROCESS_COLOR_FORMAT; }
     /// The finalize pass's gamma stage is what makes a linear render target a
     /// display image, so the encoding of this pipeline's display image is
@@ -209,10 +199,13 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
                                                ForwardFrameResourceSet::ViewResources* viewResources,
                                                const ViewTargetLease& targets,
                                                std::optional<RGPassHandle> familyPredecessor);
+    /// `bExportDebugTargets` is this View's frame input: with it off the graph
+    /// published no inspector-only names, so this looks none of them up.
     [[nodiscard]] RenderViewOutput collectViewOutput(const RenderGraphExecutionResult& result,
                                                      const SceneViewTask* task,
                                                      uint64_t viewId,
-                                                     Extent2D viewExtent) const;
+                                                     Extent2D viewExtent,
+                                                     bool bExportDebugTargets) const;
     void               syncShadowSettings();
     void               captureShadowSettings(const RenderPipelineFrameContext& frame);
     [[nodiscard]] ShadowSettings currentShadowSettings() const;

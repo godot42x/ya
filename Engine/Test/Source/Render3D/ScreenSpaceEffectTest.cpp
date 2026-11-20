@@ -90,9 +90,11 @@ class DeferredRenderPipelineTestAccess
                                                                FrameRecording* submission,
                                                                const DeferredFrameGraphResources& graphResources,
                                                                uint64_t viewId,
-                                                               Extent2D viewExtent)
+                                                               Extent2D viewExtent,
+                                                               bool bExportDebugTargets = false)
     {
-        return pipeline.applyAfterLightingScreenSpaceEffects(graph, stageCtx, submission, graphResources, viewId, viewExtent);
+        return pipeline.applyAfterLightingScreenSpaceEffects(graph, stageCtx, submission, graphResources, viewId, viewExtent,
+                                                              bExportDebugTargets);
     }
 };
 

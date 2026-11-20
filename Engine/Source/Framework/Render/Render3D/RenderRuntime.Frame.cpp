@@ -57,13 +57,6 @@ void RenderRuntime::recordViewFamilies(const RenderPlan& plan)
 {
     YA_PROFILE_FUNCTION();
 
-    // The frame's debug request has to reach the graph builder before anything
-    // records: whether a transient is exported is decided while the graph is
-    // built, and the snapshot later reads this same answer back.
-    if (IRenderPipeline* activePipeline = getActivePipeline()) {
-        activePipeline->setDebugExportsRequested(_bDebugCaptureRequested);
-    }
-
     ISceneViewFamilyRenderer* pipeline = getActivePipeline();
     YA_CORE_ASSERT(pipeline, "Active render pipeline is null while recording a view family");
 
@@ -90,13 +83,33 @@ void RenderRuntime::recordViewFamilies(const RenderPlan& plan)
     // The plan arrives extracted, so its views hold one recording per view
     // task and the family indices always land inside them.
     const std::vector<PreparedView>& views = plan.sceneRender.views();
+    // The frame's debug-export request names one View; it becomes that View's
+    // recording input here, before any graph is built, and nowhere else. A
+    // request that names a View this frame does not record is reported once
+    // (not per tick -- the inspector repeats it every tick it stays open) and
+    // nobody exports.
+    bool bDebugExportRequestMatched = false;
     for (const SceneViewFamilyPlan& family : plan.sceneRender.plan().viewFamilies) {
         std::vector<PreparedView> familyViews;
         familyViews.reserve(family.viewTaskIndices.size());
         for (uint32_t index : family.viewTaskIndices) {
             familyViews.push_back(views[index]);
         }
+        bDebugExportRequestMatched =
+            applyDebugExportRequest(_debugExportView.value_or(0), familyViews) || bDebugExportRequestMatched;
         recordOneFamily(&family, std::move(familyViews));
+    }
+
+    if (_debugExportView.has_value() && !bDebugExportRequestMatched) {
+        if (_reportedUnmatchedDebugExport != _debugExportView) {
+            _reportedUnmatchedDebugExport = _debugExportView;
+            YA_CORE_ERROR("Debug export requested for View {}, which this frame does not record; "
+                          "no View exports this frame",
+                          *_debugExportView);
+        }
+    }
+    else {
+        _reportedUnmatchedDebugExport.reset();
     }
 }
 

@@ -1196,7 +1196,11 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         // tickRender builds the graph -- is what lets the graph leave its
         // transient debug targets unexported, and the snapshot reads the same
         // answer back from the renderer.
-        app.getRenderServices().requestDebugCapture(_layer->consumeDebugImagesRequest());
+        // The Debug Images tab inspects the View this frame displays, so the
+        // request names it: the renderer exports that View's debug targets and no
+        // other's (see RenderRuntime::requestDebugExports).
+        app.getRenderServices().requestDebugExports(app.getRenderServices().getDisplayedViewId(),
+                                                    _layer->consumeDebugImagesRequest());
         _layer->setSceneContext(_layer->getViewportInteractionScene());
         updateEditorCameraAndPrepareCompose(app, dt);
         _layer->onUpdate(dt);

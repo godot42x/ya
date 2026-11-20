@@ -69,7 +69,11 @@ TEST(RenderRuntimeSnapshotTest, EmptyDevicePublishesEmptyViewportResources)
     // fall back through.
     EXPECT_EQ(device.surfaceImageFor(device.getViewOutput(0, 1)).image, nullptr);
 
-    const RenderViewportSnapshot viewport = device.buildViewportSnapshot(0, 0);
+    // Asked as an inspector would: this case is about what the catalog answers,
+    // so the frame's debug request is on -- for the View the inspector is looking
+    // at, because a request that names no View exports nothing.
+    device.requestDebugExports(1, true);
+    const RenderViewportSnapshot viewport = device.buildViewportSnapshot(0, 1);
     // The catalog the app assembles from the renderer's published data: this
     // device has no renderer and no pipeline, so both data sources answer
     // empty -- the named surface has no presentation image and no strategy
@@ -81,21 +85,41 @@ TEST(RenderRuntimeSnapshotTest, EmptyDevicePublishesEmptyViewportResources)
 
     EXPECT_EQ(viewport.viewportImageOwner, nullptr);
     EXPECT_EQ(viewport.viewportImageView, nullptr);
-    // Nobody asked for the debug targets this frame, so the debug path is not
-    // entered: no catalog and no images, not an empty catalog.
-    EXPECT_EQ(viewport.debugCatalog, nullptr);
+    ASSERT_NE(viewport.debugCatalog, nullptr);
+    EXPECT_FALSE(viewport.debugCatalog->categories.empty());
+    EXPECT_TRUE(viewport.debugCatalog->slots.empty());
+    EXPECT_TRUE(viewport.debugCatalog->groups.empty());
     EXPECT_TRUE(viewport.debugImages.empty());
     EXPECT_TRUE(targets.entries.empty());
+}
 
-    // Asked for, the same device describes its (empty) slot list: the fixed
-    // category vocabulary is not frame data.
-    device.requestDebugCapture(true);
-    const RenderViewportSnapshot requested = device.buildViewportSnapshot(0, 0);
-    ASSERT_NE(requested.debugCatalog, nullptr);
-    EXPECT_FALSE(requested.debugCatalog->categories.empty());
-    EXPECT_TRUE(requested.debugCatalog->slots.empty());
-    EXPECT_TRUE(requested.debugCatalog->groups.empty());
-    EXPECT_TRUE(requested.debugImages.empty());
+/// A caller with no debug panel to feed asks for nothing and gets nothing --
+/// there is no catalog to walk, so it pays no handle resolution for targets it
+/// will not display.
+TEST(RenderRuntimeSnapshotTest, NoDebugRequestPublishesNoDebugCatalog)
+{
+    RenderRuntime device;
+
+    const RenderViewportSnapshot viewport = device.buildViewportSnapshot(0, 1);
+
+    EXPECT_EQ(viewport.debugCatalog, nullptr);
+    EXPECT_TRUE(viewport.debugImages.empty());
+}
+
+/// The request is about one View. Asking about another one this frame answers
+/// "nobody is looking" -- the same answer a closed panel gets -- so a second
+/// View recording in the same frame never walks the debug path.
+TEST(RenderRuntimeSnapshotTest, DebugRequestForOneViewLeavesTheOtherViewBare)
+{
+    RenderRuntime device;
+    device.requestDebugExports(1, true);
+
+    const RenderViewportSnapshot requested = device.buildViewportSnapshot(0, 1);
+    const RenderViewportSnapshot other     = device.buildViewportSnapshot(0, 2);
+
+    EXPECT_TRUE(requested.debugCatalog != nullptr);
+    EXPECT_TRUE(other.debugCatalog == nullptr);
+    EXPECT_TRUE(other.debugImages.empty());
 }
 
 TEST(RenderRuntimeSnapshotTest, RenderPlanGroupsFrameViewAndSurfaces)

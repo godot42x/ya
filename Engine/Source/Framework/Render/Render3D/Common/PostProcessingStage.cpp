@@ -91,7 +91,8 @@ RGTextureHandle PostProcessingStage::appendBloomGraphPasses(RenderGraph&   graph
                                                             const BloomPassBindings& bloom,
                                                             RGTextureHandle bloomExtract,
                                                             RGTextureHandle bloomBlur,
-                                                            RGTextureHandle bloomComposite)
+                                                            RGTextureHandle bloomComposite,
+                                                            bool            bExportDebugTargets)
 {
     (void)ctx;
     if (!input.isValid() || inputExtent.width == 0 || inputExtent.height == 0) {

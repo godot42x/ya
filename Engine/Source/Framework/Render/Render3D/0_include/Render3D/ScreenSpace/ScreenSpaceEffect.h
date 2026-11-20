@@ -75,6 +75,10 @@ struct ScreenSpaceEffectContext
     /// place instead of duplicating a setting per effect -- a mismatch shows up
     /// as vertical mirroring, never as an error.
     bool bColorStreamVerticallyFlipped = true;
+    /// Whether this View asked for the effect's inspectable images. The View's own
+    /// frame input: with it off an effect that owns a transient leaves it inside
+    /// the graph.
+    bool bExportDebugTargets = false;
 };
 
 struct IScreenSpaceEffect

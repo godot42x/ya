@@ -92,12 +92,6 @@ struct IRenderPipelineDebugOutputs
     /// into its post-process stage is what keeps the flag's meaning the
     /// pipeline's business.
     virtual void setGradingEnabled([[maybe_unused]] bool bEnabled) = 0;
-    /// Whether this frame's graph exports its transient debug targets for the
-    /// inspector. A graph-builder input like the switch above, and a safe-point
-    /// mutation for the same reason: an export is decided while the graph is
-    /// built, and exporting is what pins a transient to the end of it. A frame
-    /// nobody inspects therefore neither exports nor keeps those transients.
-    virtual void setDebugExportsRequested([[maybe_unused]] bool bRequested) = 0;
     /// Color format of the postprocess output image (stable pipeline config;
     /// queryable before the world graph creates the actual image).
     [[nodiscard]] virtual EFormat::T getPostprocessColorFormat() const = 0;

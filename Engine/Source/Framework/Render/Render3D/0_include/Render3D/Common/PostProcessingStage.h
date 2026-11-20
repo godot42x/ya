@@ -48,10 +48,6 @@ struct PostProcessingStage
     /// every frame, and this flag only decides whether the look-changing stages
     /// (inversion / grayscale / kernel / tonemap / grain / bloom) apply.
     bool                        bGradingEnabled     = true;
-    /// Whether this frame's graph hands its transient debug targets (the bloom
-    /// chain) to the inspector. Read while the graph is built, so it is a
-    /// safe-point mutation like the grading switch.
-    bool                        bExportDebugTargets = false;
     /// The pipeline's anti-aliasing mode. It decides whether the FXAA pass is
     /// appended after finalize; the FXAA *parameters* live on `_state`. One
     /// value, so "is FXAA on" cannot be answered two ways.
@@ -68,7 +64,6 @@ struct PostProcessingStage
     void     shutdown();
     void     beginFrame();
     void     setGradingEnabled(bool enabled) { bGradingEnabled = enabled; }
-    void     setDebugExportsRequested(bool requested) { bExportDebugTargets = requested; }
     void     setAntiAliasing(EAntiAliasing mode) { _antiAliasing = mode; }
     /// Whether the finalize pass appends FXAA. Derived, never stored: TAA resolves
     /// the scene colour long before this pass, so running both would only blur
@@ -77,6 +72,8 @@ struct PostProcessingStage
     void     setBloomEnabled(bool enabled) { _state.bEnableBloom = enabled; }
     void     setToneMappingEnabled(bool enabled) { _state.bEnableToneMapping = enabled; }
     void     setToneMappingCurve(PostProcessingState::EToneMappingCurve curve) { _state.toneMappingCurve = curve; }
+    /// `bExportDebugTargets` is the View's own frame input: with it off the bloom
+    /// chain stays a graph transient and nothing outside the graph can see it.
     RGTextureHandle appendBloomGraphPasses(RenderGraph&   graph,
                                            RGTextureHandle input,
                                            Extent2D        inputExtent,
@@ -85,7 +82,8 @@ struct PostProcessingStage
                                            const BloomPassBindings& bloom = {},
                                            RGTextureHandle bloomExtract = {},
                                            RGTextureHandle bloomBlur = {},
-                                           RGTextureHandle bloomComposite = {});
+                                           RGTextureHandle bloomComposite = {},
+                                           bool            bExportDebugTargets = false);
     RGTextureHandle appendFinalizeGraphPasses(RenderGraph& graph, const FinalizePassParams& params);
     [[nodiscard]] bool                       isGradingEnabled() const { return bGradingEnabled; }
     [[nodiscard]] PostProcessingState&       getState() { return _state; }

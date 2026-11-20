@@ -210,12 +210,16 @@ const std::vector<RGTopologyDescription>& RenderRuntime::getFrameGraphTopologies
     return _frameGraphTopologies;
 }
 
-void RenderRuntime::requestDebugCapture(bool bRequested)
+void RenderRuntime::requestDebugExports(SceneViewId viewId, bool bRequested)
 {
-    // Stored, not forwarded: the pipeline that will build this frame's graph is
-    // only told at record time (see recordViewFamilies), and a frame recorded
-    // before any pipeline exists must not leave the request behind in one.
-    _bDebugCaptureRequested = bRequested;
+    // Stored, not forwarded: the request is resolved into each View's recording
+    // input at record time (see recordViewFamilies), so nothing here depends on
+    // which pipeline will build the graph -- and a frame recorded before any
+    // pipeline exists cannot leave the request behind in one.
+    _debugExportView = (bRequested && viewId != 0) ? std::optional<SceneViewId>(viewId) : std::nullopt;
+    if (!_debugExportView.has_value()) {
+        _reportedUnmatchedDebugExport.reset();
+    }
 }
 
 void RenderRuntime::requestRenderTargetFormat(const RenderTargetFormatCommand& command)

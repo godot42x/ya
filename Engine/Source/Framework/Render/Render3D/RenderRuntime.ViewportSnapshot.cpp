@@ -24,10 +24,11 @@ RenderViewportSnapshot RenderRuntime::buildViewportSnapshot(uint32_t   flightSlo
     // request set after the record stage belongs to the next frame by
     // construction, because nothing in the record window may change it.
     //
-    // Nobody is looking this frame: the debug path stops here. No handles are
-    // resolved, no slot list is described, and the snapshot carries an empty
-    // catalog -- which is the answer for a panel that is not showing anyway.
-    if (!_bDebugCaptureRequested) {
+    // Nobody is looking at *this* View this frame: the debug path stops here. No
+    // handles are resolved, no slot list is described, and the snapshot carries
+    // an empty catalog -- which is the answer both for a closed panel and for a
+    // View the request did not name.
+    if (!isDebugExportRequestedFor(viewId)) {
         return snapshot;
     }
 

@@ -496,7 +496,7 @@ bool TaaStage::appendGraphPass(TaaPassContext& ctx, RGTextureHandle& outColor)
         EImageLayout::ShaderReadOnlyOptimal,
         static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled)));
 
-    const bool bDebug = _bExportDebugTargets;
+    const bool bDebug = ctx.bExportDebugTargets;
     RGTextureHandle debugWeight{};
     RGTextureHandle debugVelocity{};
     if (bDebug)

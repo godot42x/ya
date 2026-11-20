@@ -167,6 +167,12 @@ struct RenderPipelineFrameContext
     RenderViewRecordingContext view{};
     /// The Scene `view` was declared against, taken from that view's task.
     Scene*                     derivedScene = nullptr;
+    /// Whether this View's graph exports its transient debug targets because an
+    /// inspector asked for *this* View. A per-View frame input (resolved from
+    /// the request by the runtime), not a pipeline switch: the graph builder and
+    /// the output collection both read this one value, so a View that nobody
+    /// inspects neither exports nor publishes debug targets.
+    bool                       bDebugExportsRequested = false;
 };
 
 } // namespace ya

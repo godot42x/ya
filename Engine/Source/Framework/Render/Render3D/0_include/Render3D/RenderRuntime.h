@@ -34,6 +34,7 @@
 #include <functional>
 #include <glm/glm.hpp>
 #include <memory>
+#include <optional>
 #include <span>
 
 namespace ya
@@ -148,9 +149,16 @@ struct YA_RENDER_3D_API RenderRuntime
     /// snapshot is logically const, so this cache is too -- the state belongs to
     /// the presentation, not to frame execution.
     mutable ViewportDebugCatalogCache _viewportDebugCache{};
-    /// This frame's debug-capture request, written by the app before the tick
-    /// that records, read by the graph builder and by the snapshot.
-    bool                              _bDebugCaptureRequested = false;
+    /// This frame's debug-export request: which View the inspector is looking
+    /// at, or empty when nobody is looking. A frame input, not renderer state: it
+    /// is stated before the frame is recorded because the graph builder has to
+    /// know it, resolved into each View's recording input at record time, and the
+    /// snapshot reads the same value back so a panel cannot describe exports the
+    /// graph did not make.
+    std::optional<SceneViewId>        _debugExportView{};
+    /// The request already reported as unmatched, so a stale View id does not
+    /// re-log every tick the panel stays open.
+    std::optional<SceneViewId>        _reportedUnmatchedDebugExport{};
 
     void init(const InitDesc& desc);
     void shutdown(bool bRenderAlreadyIdle = false);
@@ -287,11 +295,20 @@ struct YA_RENDER_3D_API RenderRuntime
     [[nodiscard]] RenderViewportSnapshot buildViewportSnapshot(uint32_t            flightSlot,
                                                                SceneViewId         viewId,
                                                                Scene*              inspectScene = nullptr) const;
-    /// State whether this frame has a reader for the debug targets. Stored, not
-    /// forwarded: the pipeline that builds this frame's graph hears it at record
-    /// time, and the snapshot reads this same value back -- one answer, two
-    /// readers.
-    void requestDebugCapture(bool bRequested);
+    /// Ask the next recorded frame to export the transient debug targets of
+    /// `viewId` and to publish that View's debug catalog.
+    ///
+    /// The inspector looks at one View, so the request names it: the runtime
+    /// resolves it into that View's recording input (nothing else exports) and
+    /// the snapshot gates on the same value. `bRequested == false` clears the
+    /// request. Stated before the frame is recorded because the graph builder
+    /// decides exports while it builds.
+    void requestDebugExports(SceneViewId viewId, bool bRequested);
+    /// Whether the next recorded frame exports debug targets for `viewId`.
+    [[nodiscard]] bool isDebugExportRequestedFor(SceneViewId viewId) const
+    {
+        return _debugExportView.has_value() && *_debugExportView == viewId;
+    }
     [[nodiscard]] bool            isDeferredPipelineActive() const { return _pipelineCoordinator.isDeferredPipelineActive(); }
     void requestRenderTargetFormat(const RenderTargetFormatCommand& command);
 

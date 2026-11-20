@@ -489,6 +489,9 @@ ViewFamilyRenderResult ForwardRenderPipeline::recordFamily(const ViewFamilyRecor
                 .viewExtent = viewExtent,
             },
             .derivedScene            = recording.task ? recording.task->desc.scene : nullptr,
+            // The View's own debug-export input, resolved by the runtime from the
+            // frame's request.
+            .bDebugExportsRequested  = recording.bDebugExportsRequested,
         };
         if (shouldSkipView(branch.frame)) {
             continue;
@@ -602,8 +605,11 @@ ViewFamilyRenderResult ForwardRenderPipeline::recordFamily(const ViewFamilyRecor
 
     for (const ForwardFamilyViewBranch& branch : liveBranches) {
         const uint64_t viewId = branch.frame.view.task ? branch.frame.view.task->desc.viewId : 0;
-        auto output = collectViewOutput(
-            execution, branch.frame.view.task, viewId, branch.stageCtx.viewExtent);
+        auto output = collectViewOutput(execution,
+                                        branch.frame.view.task,
+                                        viewId,
+                                        branch.stageCtx.viewExtent,
+                                        branch.frame.bDebugExportsRequested);
         output.targets = branch.targets.allocation;
         output.allocationGeneration = branch.targets.allocation ? branch.targets.allocation->generation : 0;
         result.views.push_back(std::move(output));
@@ -1054,7 +1060,7 @@ bool ForwardRenderPipeline::appendViewportPassGraph(RenderGraph& graph,
             .viewPassContext      = &viewPassContext,
             .postContext              = &postContext,
             .bEnableShadow            = _shadowStage && currentShadowSettings().isEnabled(),
-            .bExportDebugTargets      = _bDebugExportsRequested,
+            .bExportDebugTargets      = frame.bDebugExportsRequested,
             .submission               = frame.submission,
             .shadowPrepared           = shadowPrepared,
             .bPostprocessOutputIsSRGB = EFormat::isSRGB(POSTPROCESS_COLOR_FORMAT),
@@ -1069,7 +1075,8 @@ bool ForwardRenderPipeline::appendViewportPassGraph(RenderGraph& graph,
 RenderViewOutput ForwardRenderPipeline::collectViewOutput(const RenderGraphExecutionResult& result,
                                                           const SceneViewTask* task,
                                                           uint64_t viewId,
-                                                          Extent2D viewExtent) const
+                                                          Extent2D viewExtent,
+                                                          bool bExportDebugTargets) const
 {
     RenderViewOutput output;
     if (task) {
@@ -1082,9 +1089,9 @@ RenderViewOutput ForwardRenderPipeline::collectViewOutput(const RenderGraphExecu
     output.color    = result.getExportedTextureShared(makeViewGraphName(forward_graph_exports::viewColor, viewId));
     output.depth    = result.getExportedTextureShared(makeViewGraphName(forward_graph_exports::viewDepth, viewId));
     output.entityId = result.getExportedTextureShared(makeViewGraphName(forward_graph_exports::entityId, viewId));
-    // Inspector-only outputs: with nobody looking the graph published neither
-    // the normals nor the bloom chain, so there is nothing to look up.
-    if (_bDebugExportsRequested) {
+    // Inspector-only outputs: with this View not exporting, the graph published
+    // neither the normals nor the bloom chain, so there is nothing to look up.
+    if (bExportDebugTargets) {
         output.viewNormals = result.getExportedTextureShared(
             makeViewGraphName(forward_graph_exports::viewNormals, viewId));
         output.bloomExtract = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kExtractExportName, viewId));

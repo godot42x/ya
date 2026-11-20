@@ -12,6 +12,7 @@
 #include <limits>
 #include <vector>
 #include <cstddef>
+#include <span>
 
 namespace ya
 {
@@ -194,7 +195,33 @@ struct PreparedView
 {
     const SceneViewTask* task         = nullptr;
     ViewRenderData*      frameData    = nullptr;
+    /// Whether this View's graph exports its transient debug targets because an
+    /// inspector asked for *this* View. A frame input resolved from the request
+    /// (`applyDebugExportRequest`), not renderer or pipeline state: a renderer
+    /// switch cannot answer "which View" and therefore exports for Views nobody
+    /// is looking at.
+    bool                 bDebugExportsRequested = false;
 };
+
+/// Resolve a frame's debug-export request against the Views it is about to
+/// record. Marks exactly the requested View and nothing else.
+///
+/// Returns whether the requested View was found. `false` means the request named
+/// a View this frame does not record: the caller reports it and no View exports
+/// -- "fall back to exporting everything" would be the silent version of the
+/// same mistake.
+[[nodiscard]] inline bool applyDebugExportRequest(SceneViewId requestedViewId, std::span<PreparedView> views)
+{
+    bool bFound = false;
+    for (PreparedView& view : views)
+    {
+        const SceneViewId viewId  = view.task ? view.task->desc.viewId : 0;
+        const bool        bMatch  = requestedViewId != 0 && viewId == requestedViewId;
+        view.bDebugExportsRequested = bMatch;
+        bFound = bFound || bMatch;
+    }
+    return bFound;
+}
 
 /// Extracts the immutable Scene snapshot for one declared Scene. Scene content
 /// belongs to the host (ECS traversal, terrain, ...), so the scheduler asks for

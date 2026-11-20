@@ -153,6 +153,10 @@ struct TaaPassContext
     /// viewport. A pipeline fact, not an effect setting (the deferred GBuffer
     /// pass is; a Forward pass that renders with the same convention is too).
     bool                      bColorStreamVerticallyFlipped = true;
+    /// Whether this View asked for its two debug images (history weight,
+    /// reprojection velocity). The View's own frame input, so a View nobody
+    /// inspects keeps them inside the graph.
+    bool                      bExportDebugTargets = false;
 };
 
 /// Temporal anti-aliasing: one resolve pass per View, a ping-pong history pair
@@ -194,9 +198,6 @@ struct YA_RENDER_3D_API TaaStage : public IRenderStage
     float _maxCameraJump     = kDefaultMaxCameraJump;
     /// The colour format this stage was last compiled against.
     EFormat::T _colorFormat  = EFormat::R16G16B16A16_SFLOAT;
-    /// Whether this frame exports its two debug images.
-    bool _bExportDebugTargets = false;
-
     std::unordered_map<uint64_t, TaaViewHistory> _histories;
     TaaStats                                     _stats{};
     uint32_t                                     _appendedPassCount = 0;
@@ -217,7 +218,6 @@ struct YA_RENDER_3D_API TaaStage : public IRenderStage
     void setHistoryBlend(float blend) { _historyBlend = glm::clamp(blend, 0.0f, 0.99f); }
     void setVarianceClipGamma(float gamma) { _varianceClipGamma = glm::max(gamma, 0.0f); }
     void setMaxCameraJump(float distance) { _maxCameraJump = glm::max(distance, 0.0f); }
-    void setDebugExportsRequested(bool bRequested) { _bExportDebugTargets = bRequested; }
     /// The View colour format is per-View (it follows the backend's supported
     /// formats), so both PSOs are refreshed with the rest of the View state.
     void refreshPipelineFormat(EFormat::T colorFormat);

@@ -275,10 +275,10 @@ RenderViewportSnapshot AppRenderServices::buildViewportSnapshot(Scene* inspectSc
                : RenderViewportSnapshot{};
 }
 
-void AppRenderServices::requestDebugCapture(bool bRequested)
+void AppRenderServices::requestDebugExports(SceneViewId viewId, bool bRequested)
 {
     if (_subsystem && _subsystem->runtime()) {
-        _subsystem->runtime()->requestDebugCapture(bRequested);
+        _subsystem->runtime()->requestDebugExports(viewId, bRequested);
     }
 }
 

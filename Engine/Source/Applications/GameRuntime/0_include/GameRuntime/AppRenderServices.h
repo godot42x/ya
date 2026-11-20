@@ -172,10 +172,11 @@ class YA_GAME_RUNTIME_API AppRenderServices
     /// The images and handles the editor's viewport shows for the displayed
     /// View, in the form its compositor consumes.
     [[nodiscard]] RenderViewportSnapshot buildViewportSnapshot(Scene* inspectScene) const;
-    /// State whether this frame has a reader for the debug targets. The app calls
-    /// it once, before the tick that records; the graph builder and the snapshot
-    /// both read this one value.
-    void requestDebugCapture(bool bRequested);
+    /// Ask the next recorded frame to export `viewId`'s transient debug targets
+    /// and to publish that View's debug catalog. The inspector looks at one View,
+    /// so the request names it; stating it before the frame is recorded is what
+    /// lets the graph leave every other View's transients unexported.
+    void requestDebugExports(SceneViewId viewId, bool bRequested);
 
     /// The render-target catalog, assembled here at the app from the
     /// renderer's published data: the presentation entry from the surface the
