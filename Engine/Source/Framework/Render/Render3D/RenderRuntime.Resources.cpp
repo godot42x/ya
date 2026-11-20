@@ -358,6 +358,11 @@ void RenderRuntime::shutdown(bool bRenderAlreadyIdle)
     getDebugRenderSystem().destroy();
     shutdownRuntimeServices();
     _deleter.clear();
+    // The debug catalog cache holds image and view handles, and their
+    // destructors release GPU memory through the backend. The runtime outlives
+    // shutdown() (the subsystem resets it afterwards), so this is the last point
+    // where letting them go still reaches a live backend.
+    _viewportDebugCache = {};
     destroyRenderBackend();
 }
 
