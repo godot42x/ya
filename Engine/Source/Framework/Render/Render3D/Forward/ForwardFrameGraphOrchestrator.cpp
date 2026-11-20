@@ -87,7 +87,11 @@ void ForwardFrameGraphOrchestrator::build(const BuildDependencies& deps, const B
         }
     }
     forward_frame_graph::appendPostprocessPasses(graph, passDeps, inputs, graphResources, colorStream);
-    forward_frame_graph::exportGraphOutputs(graph, graphResources, colorStream, inputs.viewId);
+    forward_frame_graph::exportGraphOutputs(graph,
+                                            graphResources,
+                                            colorStream,
+                                            inputs.viewId,
+                                            inputs.bExportDebugTargets);
 }
 
 } // namespace ya

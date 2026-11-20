@@ -177,7 +177,15 @@ void appendEntityId(DeferredFrameGraphPassContext& context);
 void appendPostprocess(DeferredFrameGraphPassContext& context);
 
 /// Export graph outputs for downstream consumers (viewport compositor, debug views, picking).
-void exportGraphOutputs(RenderGraph& graph, const DeferredFrameGraphResources& resources, uint64_t viewId);
+/// Publish this View's outputs. bExportDebugTargets additionally publishes the
+/// GBuffer colour targets and the SSAO output, which only the inspector reads.
+/// They are imported (resident) view targets, so this saves no memory -- it saves
+/// the per-frame cost of naming and looking up targets nobody asked for, and
+/// keeps the published set equal to the consumed set.
+void exportGraphOutputs(RenderGraph&                       graph,
+                        const DeferredFrameGraphResources& resources,
+                        uint64_t                           viewId,
+                        bool                               bExportDebugTargets = false);
 
 } // namespace deferred_frame_graph_passes
 

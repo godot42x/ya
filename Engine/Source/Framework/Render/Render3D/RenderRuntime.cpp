@@ -145,6 +145,8 @@ RenderPipelineDebugOutputCatalog RenderRuntime::buildPipelineDebugOutputCatalog(
         catalog.bloomBlurOwner              = output->bloomBlur;
         catalog.bloomCompositeOwner         = output->bloomComposite;
         catalog.ssaoOwner                   = output->ssao;
+        catalog.ssrReflectionOwner          = output->ssrReflection;
+        catalog.viewNormalsOwner            = output->viewNormals;
         catalog.taaHistoryWeightOwner       = output->taaHistoryWeight;
         catalog.taaVelocityOwner            = output->taaVelocity;
         catalog.gBufferColorOwners          = output->gBufferColors;
@@ -208,6 +210,14 @@ void RenderRuntime::requestActivePipelineSettings(const RenderPipelineSettings& 
 const std::vector<RGTopologyDescription>& RenderRuntime::getFrameGraphTopologies() const
 {
     return _frameGraphTopologies;
+}
+
+void RenderRuntime::requestDebugCapture(bool bRequested)
+{
+    // Stored, not forwarded: the pipeline that will build this frame's graph is
+    // only told at record time (see recordViewFamilies), and a frame recorded
+    // before any pipeline exists must not leave the request behind in one.
+    _bDebugCaptureRequested = bRequested;
 }
 
 void RenderRuntime::requestRenderTargetFormat(const RenderTargetFormatCommand& command)

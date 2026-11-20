@@ -56,6 +56,9 @@ struct BuildInputs
     ForwardViewStage::PassContext*               viewPassContext = nullptr;
     FrameContext*                                    postContext         = nullptr;
     bool                                             bEnableShadow       = false;
+    /// Whether this frame hands its transient debug targets (the opaque pass's
+    /// normals) to a reader outside the graph.
+    bool                                             bExportDebugTargets = false;
     /// What the View's shadow preparation produced; invalid means no shadow
     /// passes for this View, so the stage never has to remember one.
     ShadowPreparedView                               shadowPrepared      = {};
@@ -104,10 +107,14 @@ void appendPostprocessPasses(RenderGraph& graph,
                              const ViewGraphResources& resources,
                              RGTextureHandle colorStream);
 
+/// Publish this View's outputs. bExportDebugTargets additionally publishes the
+/// opaque pass's normals -- a graph transient, so it is handed out only on the
+/// frames a reader asked for it.
 void exportGraphOutputs(RenderGraph& graph,
                         const ViewGraphResources& resources,
                         RGTextureHandle colorStream,
-                        uint64_t viewId);
+                        uint64_t viewId,
+                        bool bExportDebugTargets = false);
 
 } // namespace forward_frame_graph
 

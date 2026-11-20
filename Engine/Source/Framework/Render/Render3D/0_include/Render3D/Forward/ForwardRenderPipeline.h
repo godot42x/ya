@@ -70,6 +70,8 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     stdptr<IDescriptorSetLayout> depthBufferDSL      = nullptr;
     DescriptorSetHandle          depthBufferShadowDS = nullptr;
     ShadowMapResources           _shadowResources;
+    /// This frame's debug-export request, read while the View graph is built.
+    bool                         _bDebugExportsRequested = false;
     EFormat::T                   _shadowDepthFormat = SHADOW_MAPPING_DEPTH_BUFFER_FORMAT;
 
     // ── Render stages ─────────────────────────────────────────────
@@ -145,6 +147,11 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     [[nodiscard]] const ShadowMapResources* getShadowMapResources() const override;
     [[nodiscard]] bool           isGradingEnabled() const override { return _postProcessStage.isGradingEnabled(); }
     void                         setGradingEnabled(bool bEnabled) override { _postProcessStage.setGradingEnabled(bEnabled); }
+    void                         setDebugExportsRequested(bool bRequested) override
+    {
+        _bDebugExportsRequested = bRequested;
+        _postProcessStage.setDebugExportsRequested(bRequested);
+    }
     [[nodiscard]] EFormat::T     getPostprocessColorFormat() const override { return POSTPROCESS_COLOR_FORMAT; }
     /// The finalize pass's gamma stage is what makes a linear render target a
     /// display image, so the encoding of this pipeline's display image is

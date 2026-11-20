@@ -57,6 +57,13 @@ void RenderRuntime::recordViewFamilies(const RenderPlan& plan)
 {
     YA_PROFILE_FUNCTION();
 
+    // The frame's debug request has to reach the graph builder before anything
+    // records: whether a transient is exported is decided while the graph is
+    // built, and the snapshot later reads this same answer back.
+    if (IRenderPipeline* activePipeline = getActivePipeline()) {
+        activePipeline->setDebugExportsRequested(_bDebugCaptureRequested);
+    }
+
     ISceneViewFamilyRenderer* pipeline = getActivePipeline();
     YA_CORE_ASSERT(pipeline, "Active render pipeline is null while recording a view family");
 

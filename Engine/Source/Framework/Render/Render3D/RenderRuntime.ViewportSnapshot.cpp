@@ -6,8 +6,7 @@ namespace ya
 
 RenderViewportSnapshot RenderRuntime::buildViewportSnapshot(uint32_t   flightSlot,
                                                               SceneViewId viewId,
-                                                              Scene*      inspectScene,
-                                                              bool        bIncludeDebugTargets) const
+                                                              Scene*      inspectScene) const
 {
     RenderViewportSnapshot snapshot;
     snapshot.bForwardPipeline       = (_pipelineCoordinator.getRenderPipeline() == ERenderPipeline::Forward);
@@ -24,7 +23,7 @@ RenderViewportSnapshot RenderRuntime::buildViewportSnapshot(uint32_t   flightSlo
     // Nobody is looking this frame: the debug path stops here. No handles are
     // resolved, no slot list is described, and the snapshot carries an empty
     // catalog -- which is the answer for a panel that is not showing anyway.
-    if (!bIncludeDebugTargets) {
+    if (!_bDebugCaptureRequested) {
         return snapshot;
     }
 

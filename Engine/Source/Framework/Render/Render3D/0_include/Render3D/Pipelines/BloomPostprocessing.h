@@ -41,6 +41,12 @@ struct BloomPostprocessing
         RGTextureHandle            extractHandle{};
         RGTextureHandle            blurHandle{};
         RGTextureHandle            compositeHandle{};
+        /// Whether this frame's graph should hand the bloom targets to anyone
+        /// else. They are graph transients, so an export is what keeps them
+        /// alive past the graph; with no inspector looking there is no such
+        /// consumer and the graph may recycle the memory. Defaults to off --
+        /// a caller that wants them names it.
+        bool                       bExportDebugTargets = false;
     };
 
     IRender* _render = nullptr;
@@ -64,6 +70,18 @@ struct BloomPostprocessing
     void shutdown();
     void beginFrame();
     RGTextureHandle appendGraphPasses(RenderGraph& graph, const RenderDesc& desc);
+    /// Hand this frame's bloom targets to whoever is outside the graph.
+    ///
+    /// Static and device-free on purpose: the whole decision is "these four
+    /// names, or none", and export is what pins a transient to the end of the
+    /// graph. Keeping it out of the pass-building body is what lets a test hold
+    /// the decision down without a device to create pipelines with.
+    static void appendDebugExports(RenderGraph&      graph,
+                                   const RenderDesc& desc,
+                                   RGTextureHandle   output,
+                                   RGTextureHandle   extract,
+                                   RGTextureHandle   blurPing,
+                                   RGTextureHandle   blurPong);
     [[nodiscard]] stdptr<IDescriptorSetLayout> getExtractDSL() const { return _extractDSL; }
     [[nodiscard]] stdptr<IDescriptorSetLayout> getBlurDSL() const { return _blurDSL; }
     [[nodiscard]] stdptr<IDescriptorSetLayout> getCompositeDSL() const { return _compositeDSL; }

@@ -1,4 +1,5 @@
 #include "Render3D/Pipelines/BloomPostprocessing.h"
+#include "Render3D/Debug/DebugExport.h"
 #include "Render3D/Common/ViewGraphName.h"
 
 #include "RHI/Core/CommandBuffer.h"
@@ -166,6 +167,23 @@ void BloomPostprocessing::writeComposite(DescriptorSetHandle set, IImageView* sc
     });
 }
 
+void BloomPostprocessing::appendDebugExports(RenderGraph&      graph,
+                                             const RenderDesc& desc,
+                                             RGTextureHandle   output,
+                                             RGTextureHandle   extract,
+                                             RGTextureHandle   blurPing,
+                                             RGTextureHandle   blurPong)
+{
+    // Only the inspector reads these, and only while it is being looked at.
+    // Exporting is what pins a transient to the end of the graph, so an
+    // unrequested export is memory the graph could have reused instead.
+    const bool bRequested = desc.bExportDebugTargets;
+    (void)appendDebugExport(graph, bRequested, output, kOutputExportName, desc.viewId);
+    (void)appendDebugExport(graph, bRequested, extract, kExtractExportName, desc.viewId);
+    (void)appendDebugExport(graph, bRequested, blurPing, kBlurPingExportName, desc.viewId);
+    (void)appendDebugExport(graph, bRequested, blurPong, kBlurPongExportName, desc.viewId);
+}
+
 RGTextureHandle BloomPostprocessing::appendGraphPasses(RenderGraph& graph, const RenderDesc& desc)
 {
     if (!desc.sceneHandle.isValid() || !desc.state) {
@@ -216,16 +234,12 @@ RGTextureHandle BloomPostprocessing::appendGraphPasses(RenderGraph& graph, const
               });
     }
 
-    graph.exportTexture(output, makeViewGraphName(kOutputExportName, desc.viewId));
-    if (bloomExtract.has_value()) {
-        graph.exportTexture(*bloomExtract, makeViewGraphName(kExtractExportName, desc.viewId));
-    }
-    if (blurPing.has_value()) {
-        graph.exportTexture(*blurPing, makeViewGraphName(kBlurPingExportName, desc.viewId));
-    }
-    if (blurPong.has_value()) {
-        graph.exportTexture(*blurPong, makeViewGraphName(kBlurPongExportName, desc.viewId));
-    }
+    appendDebugExports(graph,
+                       desc,
+                       output,
+                       bloomExtract.value_or(RGTextureHandle{}),
+                       blurPing.value_or(RGTextureHandle{}),
+                       blurPong.value_or(RGTextureHandle{}));
 
     if (bBloomEnabled) {
         slang_types::Misc::BloomExtract::PushConstants extractPC{};

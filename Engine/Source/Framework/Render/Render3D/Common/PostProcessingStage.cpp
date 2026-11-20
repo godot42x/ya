@@ -108,9 +108,10 @@ RGTextureHandle PostProcessingStage::appendBloomGraphPasses(RenderGraph&   graph
             .state        = &_state,
             .viewId       = viewId,
             .bloom        = bloom,
-            .extractHandle   = bloomExtract,
-            .blurHandle      = bloomBlur,
-            .compositeHandle = bloomComposite,
+            .extractHandle       = bloomExtract,
+            .blurHandle          = bloomBlur,
+            .compositeHandle     = bloomComposite,
+            .bExportDebugTargets = bExportDebugTargets,
         });
     }
 

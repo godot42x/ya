@@ -22,8 +22,10 @@ namespace forward_graph_exports
 
 inline constexpr std::string_view viewColor   = "ForwardView.Color";
 inline constexpr std::string_view viewDepth   = "ForwardView.Depth";
-inline constexpr std::string_view viewResolve = "ForwardView.Resolve";
 inline constexpr std::string_view entityId        = "ForwardView.EntityId";
+/// The opaque pass's normal target. A graph transient here (Deferred keeps its
+/// normals in a GBuffer it owns), so it is exported only when a reader asks.
+inline constexpr std::string_view viewNormals     = "ForwardView.Normals";
 
 } // namespace forward_graph_exports
 

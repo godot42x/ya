@@ -1149,6 +1149,16 @@ void RenderGraph::exportTexture(RGTextureHandle handle, std::string name)
     });
 }
 
+bool RenderGraph::hasExportRequest(std::string_view name) const
+{
+    for (const auto& request : _textureExports) {
+        if (request.name == name) {
+            return true;
+        }
+    }
+    return false;
+}
+
 RGCompiledGraph RenderGraph::compile() const
 {
     RGCompiledGraph compiled;

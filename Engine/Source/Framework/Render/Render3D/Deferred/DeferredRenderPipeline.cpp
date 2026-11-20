@@ -1352,21 +1352,28 @@ RenderViewOutput DeferredRenderPipeline::collectViewOutput(
     output.depth    = result.getExportedTextureShared(makeViewGraphName(deferred_graph_exports::gBufferDepth, viewId));
     output.entityId = result.getExportedTextureShared(makeViewGraphName(deferred_graph_exports::entityId, viewId));
 
-    output.ssao     = graphResources.textures.ssao.has_value()
-        ? result.getExportedTextureShared(makeViewGraphName(deferred_graph_exports::ssao, viewId))
-        : nullptr;
-    for (uint32_t attachmentIndex = 0;
-         attachmentIndex < std::size(deferred_graph_exports::gBufferColor);
-         ++attachmentIndex) {
-        output.gBufferColors[attachmentIndex] = result.getExportedTextureShared(
-            makeViewGraphName(deferred_graph_exports::gBufferColor[attachmentIndex], viewId));
+    // Inspector-only outputs: the graph never published these names this frame,
+    // so looking them up would only build a string and miss. Nobody is looking,
+    // and the frame pays nothing for the targets it did not ask for.
+    if (_bDebugExportsRequested) {
+        output.ssao = graphResources.textures.ssao.has_value()
+            ? result.getExportedTextureShared(makeViewGraphName(deferred_graph_exports::ssao, viewId))
+            : nullptr;
+        for (uint32_t attachmentIndex = 0;
+             attachmentIndex < std::size(deferred_graph_exports::gBufferColor);
+             ++attachmentIndex) {
+            output.gBufferColors[attachmentIndex] = result.getExportedTextureShared(
+                makeViewGraphName(deferred_graph_exports::gBufferColor[attachmentIndex], viewId));
+        }
+        output.ssrReflection = result.getExportedTextureShared(
+            makeViewGraphName(SSRStage::kReflectionExportName, viewId));
+        output.bloomExtract = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kExtractExportName, viewId));
+        output.bloomBlur    = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kBlurPongExportName, viewId));
+        if (!output.bloomBlur) {
+            output.bloomBlur = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kBlurPingExportName, viewId));
+        }
+        output.bloomComposite = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kOutputExportName, viewId));
     }
-    output.bloomExtract = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kExtractExportName, viewId));
-    output.bloomBlur    = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kBlurPongExportName, viewId));
-    if (!output.bloomBlur) {
-        output.bloomBlur = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kBlurPingExportName, viewId));
-    }
-    output.bloomComposite = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kOutputExportName, viewId));
 
     const auto postprocess = graphResources.textures.postprocessOutput.has_value()
         ? result.getExportedTextureShared(makeViewGraphName(PostProcessingStage::kOutputExportName, viewId))
@@ -1700,7 +1707,10 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
     buildPostprocessPass(graph, viewResources, &postContext, viewExtent, bPostprocessOutputIsSRGB, viewId, graphResources);
 
     // Export outputs for downstream consumers (viewport compositor, debug views, picking)
-    deferred_frame_graph_passes::exportGraphOutputs(graph, graphResources, viewId);
+    deferred_frame_graph_passes::exportGraphOutputs(graph,
+                                                    graphResources,
+                                                    viewId,
+                                                    _bDebugExportsRequested);
 
     return true;
 }

@@ -185,6 +185,20 @@ void appendForwardDebugSlots(const ViewportDebugCatalogInput& input, ViewportDeb
                             .image       = viewDepth->getImageShared(),
                         });
     }
+
+    // A forward View's normals live in a per-frame transient, not in a GBuffer,
+    // so this slot exists only on the frames an inspector asked for the target.
+    if (auto normals = input.debugOutputs.viewNormalsOwner; normals && normals->getImageView()) {
+        builder.addSlot({
+                            .label         = "ViewportNormals",
+                            .categoryIndex = CATEGORY_VIEWPORT,
+                        },
+                        {
+                            .defaultView = normals->getImageView(),
+                            .ownedView   = nullptr,
+                            .image       = normals->getImageShared(),
+                        });
+    }
 }
 
 void appendDeferredDebugSlots(const ViewportDebugCatalogInput& input, ViewportDebugBuilder& builder)
@@ -263,6 +277,21 @@ void appendDeferredDebugSlots(const ViewportDebugCatalogInput& input, ViewportDe
                             .defaultView = ssaoTexture->getImageView(),
                             .ownedView   = ssaoTexture->getImageViewShared(),
                             .image       = ssaoTexture->getImageShared(),
+                        });
+    }
+
+    // The reflection a screen-space effect produced: it sits beside SSAO because
+    // it is the same kind of thing -- a per-View screen-space intermediate that
+    // only exists on the frames somebody asked to look at it.
+    if (auto ssrTexture = debugOutputs.ssrReflectionOwner; ssrTexture && ssrTexture->getImageView()) {
+        builder.addSlot({
+                            .label         = "SSR",
+                            .categoryIndex = CATEGORY_GBUFFER,
+                        },
+                        {
+                            .defaultView = ssrTexture->getImageView(),
+                            .ownedView   = ssrTexture->getImageViewShared(),
+                            .image       = ssrTexture->getImageShared(),
                         });
     }
 
@@ -511,6 +540,8 @@ size_t viewportDebugCatalogSignature(const ViewportDebugCatalogInput& input)
     hashCombineValue(seed, debugOutputs.bloomBlurOwner != nullptr);
     hashCombineValue(seed, debugOutputs.bloomCompositeOwner != nullptr);
     hashCombineValue(seed, debugOutputs.ssaoOwner != nullptr);
+    hashCombineValue(seed, debugOutputs.ssrReflectionOwner != nullptr);
+    hashCombineValue(seed, debugOutputs.viewNormalsOwner != nullptr);
     hashCombineValue(seed, debugOutputs.taaHistoryWeightOwner != nullptr);
     hashCombineValue(seed, debugOutputs.taaVelocityOwner != nullptr);
     hashCombineValue(seed, debugOutputs.postprocessOutputImageOwner != nullptr);

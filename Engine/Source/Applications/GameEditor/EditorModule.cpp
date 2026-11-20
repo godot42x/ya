@@ -600,9 +600,6 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
     {
         auto& renderServices = app.getRenderServices();
         auto* render         = renderServices.getRender();
-        // Consumed before every early return, so a tick with no viewport cannot
-        // leave the request latched and make the debug path run forever.
-        const bool bDebugTargetsRequested = _layer->consumeDebugImagesRequest();
         if (!renderServices.hasRenderRuntime() || !render) {
             _layer->setViewportDisplayImage(nullptr);
             return;
@@ -622,10 +619,7 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
             return;
         }
 
-        // The Debug Images tab states whether anything is going to look at the
-        // debug targets this tick; the renderer resolves none when it does not.
-        const auto snapshot = renderServices.buildViewportSnapshot(app.getSceneServices().getActiveScene(),
-                                                                   bDebugTargetsRequested);
+        const auto snapshot = renderServices.buildViewportSnapshot(app.getSceneServices().getActiveScene());
         _layer->setViewportContext(snapshot);
         _layer->setEntityIdPickImage(snapshot.entityIdImageOwner);
         // The compositor wants a camera, not "the displayed View": this caller
@@ -1197,6 +1191,12 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         if (!_layer) {
             return;
         }
+        // The Debug Images tab asked during the last tick's chrome draw, which
+        // runs after this frame's graph was recorded. Stating it here -- before
+        // tickRender builds the graph -- is what lets the graph leave its
+        // transient debug targets unexported, and the snapshot reads the same
+        // answer back from the renderer.
+        app.getRenderServices().requestDebugCapture(_layer->consumeDebugImagesRequest());
         _layer->setSceneContext(_layer->getViewportInteractionScene());
         updateEditorCameraAndPrepareCompose(app, dt);
         _layer->onUpdate(dt);

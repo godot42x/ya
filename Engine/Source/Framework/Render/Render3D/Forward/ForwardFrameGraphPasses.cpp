@@ -5,6 +5,7 @@
 #include "Render3D/Common/EntityIdPass.h"
 #include "Render3D/Common/PostProcessingStage.h"
 #include "Render3D/Common/ViewGraphName.h"
+#include "Render3D/Debug/DebugExport.h"
 #include "Render3D/Common/ViewPassResources.h"
 #include "Render3D/Common/ViewTargetStore.h"
 #include "Render3D/ScreenSpace/ScreenSpaceEffect.h"
@@ -449,14 +450,19 @@ void appendPostprocessPasses(RenderGraph&                  graph,
 void exportGraphOutputs(RenderGraph& graph,
                         const ViewGraphResources& resources,
                         RGTextureHandle colorStream,
-                        uint64_t viewId)
+                        uint64_t viewId,
+                        bool bExportDebugTargets)
 {
     graph.exportTexture(colorStream, makeViewGraphName(forward_graph_exports::viewColor, viewId));
     graph.exportTexture(resources.depth, makeViewGraphName(forward_graph_exports::viewDepth, viewId));
-    if (resources.resolve.isValid()) {
-        graph.exportTexture(resources.resolve, makeViewGraphName(forward_graph_exports::viewResolve, viewId));
-    }
     graph.exportTexture(resources.entityId, makeViewGraphName(forward_graph_exports::entityId, viewId));
+    // Not a View attachment: the opaque pass owns it for the frame, so it is
+    // handed out only on the frames an inspector asked for it.
+    (void)appendDebugExport(graph,
+                            bExportDebugTargets,
+                            resources.normals,
+                            forward_graph_exports::viewNormals,
+                            viewId);
 }
 
 } // namespace ya::forward_frame_graph

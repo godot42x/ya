@@ -36,6 +36,12 @@ struct RenderPipelineDebugOutputCatalog
     std::shared_ptr<RenderTexture> bloomBlurOwner                = nullptr;
     std::shared_ptr<RenderTexture> bloomCompositeOwner           = nullptr;
     std::shared_ptr<RenderTexture> ssaoOwner                     = nullptr;
+    /// The SSR pass's reflection transient, present only on frames that asked
+    /// for it: it is recycled with the graph in every other frame.
+    std::shared_ptr<RenderTexture> ssrReflectionOwner            = nullptr;
+    /// A forward View's opaque-pass normals, same rule: a graph transient that
+    /// is only published on the frames an inspector asked for it.
+    std::shared_ptr<RenderTexture> viewNormalsOwner              = nullptr;
     /// TAA's history weight and reprojection velocity, exported on the same
     /// terms as the other transients: only when an inspector asked.
     std::shared_ptr<RenderTexture> taaHistoryWeightOwner = nullptr;

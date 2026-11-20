@@ -171,10 +171,11 @@ class YA_GAME_RUNTIME_API AppRenderServices
     [[nodiscard]] const RenderViewOutput* getViewOutput(SceneViewId viewId) const;
     /// The images and handles the editor's viewport shows for the displayed
     /// View, in the form its compositor consumes.
-    /// bIncludeDebugTargets states whether this frame has a debug panel to feed.
-    /// The renderer takes no view on that; a caller that passes false pays nothing
-    /// for debug targets it will not show.
-    [[nodiscard]] RenderViewportSnapshot buildViewportSnapshot(Scene* inspectScene, bool bIncludeDebugTargets = true) const;
+    [[nodiscard]] RenderViewportSnapshot buildViewportSnapshot(Scene* inspectScene) const;
+    /// State whether this frame has a reader for the debug targets. The app calls
+    /// it once, before the tick that records; the graph builder and the snapshot
+    /// both read this one value.
+    void requestDebugCapture(bool bRequested);
 
     /// The render-target catalog, assembled here at the app from the
     /// renderer's published data: the presentation entry from the surface the

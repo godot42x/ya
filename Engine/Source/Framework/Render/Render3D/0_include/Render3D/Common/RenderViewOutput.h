@@ -36,6 +36,13 @@ struct RenderViewOutput
     std::shared_ptr<RenderTexture> bloomBlur;
     std::shared_ptr<RenderTexture> bloomComposite;
     std::shared_ptr<RenderTexture> ssao;
+    /// The SSR pass's own transient reflection image. Only exported on the
+    /// frames an inspector asked for it, so this is null whenever nobody looked.
+    std::shared_ptr<RenderTexture> ssrReflection;
+    /// A forward pipeline's opaque-pass normals. Deferred keeps the same data in
+    /// its GBuffer; forward creates it per frame, so it too is exported only on
+    /// the frames somebody asked.
+    std::shared_ptr<RenderTexture> viewNormals;
     /// TAA's two inspector views: how much history each pixel kept, and how far
     /// this frame's reprojection moved it. Graph transients published only on the
     /// frames somebody asked for them.

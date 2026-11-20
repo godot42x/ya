@@ -33,6 +33,10 @@ struct YA_RENDER_3D_API SSRStage : public IRenderStage, public IScreenSpaceEffec
 {
     using FrameData = slang_types::ScreenSpace::SSR::FrameData;
 
+    /// The reflection transient's debug-export name. The image only exists on
+    /// the frames an inspector asked for it.
+    static constexpr std::string_view kReflectionExportName = "SSR.Reflection";
+
     IRender*                     _render = nullptr;
     stdptr<IGraphicsPipeline>    _pipeline;
     stdptr<IPipelineLayout>      _pipelineLayout;
@@ -45,6 +49,9 @@ struct YA_RENDER_3D_API SSRStage : public IRenderStage, public IScreenSpaceEffec
     float    _fadeEdge         = 0.1f;
     uint32_t _stepCount        = 24;
     bool     _bEnabled         = false;
+    /// This frame's debug-export request: when false the reflection transient
+    /// dies with the graph instead of being handed to the inspector.
+    bool     _bExportDebugTargets = false;
     float    _minStartOffset   = 0.1f;    // 最小起始偏移，避免自反射
     bool     _bAllowOffscreenRays = true; // 允许屏幕外rays继续marching
     /// The View colour format this stage was last refreshed for. The effect
@@ -73,6 +80,7 @@ struct YA_RENDER_3D_API SSRStage : public IRenderStage, public IScreenSpaceEffec
     /// configurable bool is what let a pipeline and its effect disagree.
     void setSettings(float maxDistance, float thickness, float intensity, float fadeEdge, uint32_t stepCount, float minStartOffset, bool bAllowOffscreenRays);
     void setEnabled(bool bEnabled) { _bEnabled = bEnabled; }
+    void setDebugExportsRequested(bool bRequested) { _bExportDebugTargets = bRequested; }
 
     [[nodiscard]] float    getMaxDistance() const { return _maxDistance; }
     [[nodiscard]] float    getThickness() const { return _thickness; }

@@ -266,14 +266,20 @@ const RenderViewOutput* AppRenderServices::getViewOutput(SceneViewId viewId) con
                : nullptr;
 }
 
-RenderViewportSnapshot AppRenderServices::buildViewportSnapshot(Scene* inspectScene, bool bIncludeDebugTargets) const
+RenderViewportSnapshot AppRenderServices::buildViewportSnapshot(Scene* inspectScene) const
 {
     return (_subsystem && _subsystem->runtime())
                ? _subsystem->runtime()->buildViewportSnapshot(state().displayedView.flightSlot,
                                                       state().displayedView.viewId,
-                                                      inspectScene,
-                                                      bIncludeDebugTargets)
+                                                      inspectScene)
                : RenderViewportSnapshot{};
+}
+
+void AppRenderServices::requestDebugCapture(bool bRequested)
+{
+    if (_subsystem && _subsystem->runtime()) {
+        _subsystem->runtime()->requestDebugCapture(bRequested);
+    }
 }
 
 RenderTargetCatalog AppRenderServices::buildRenderTargetCatalog() const

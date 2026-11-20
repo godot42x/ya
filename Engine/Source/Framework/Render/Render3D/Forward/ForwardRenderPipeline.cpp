@@ -1054,6 +1054,7 @@ bool ForwardRenderPipeline::appendViewportPassGraph(RenderGraph& graph,
             .viewPassContext      = &viewPassContext,
             .postContext              = &postContext,
             .bEnableShadow            = _shadowStage && currentShadowSettings().isEnabled(),
+            .bExportDebugTargets      = _bDebugExportsRequested,
             .submission               = frame.submission,
             .shadowPrepared           = shadowPrepared,
             .bPostprocessOutputIsSRGB = EFormat::isSRGB(POSTPROCESS_COLOR_FORMAT),
@@ -1081,12 +1082,18 @@ RenderViewOutput ForwardRenderPipeline::collectViewOutput(const RenderGraphExecu
     output.color    = result.getExportedTextureShared(makeViewGraphName(forward_graph_exports::viewColor, viewId));
     output.depth    = result.getExportedTextureShared(makeViewGraphName(forward_graph_exports::viewDepth, viewId));
     output.entityId = result.getExportedTextureShared(makeViewGraphName(forward_graph_exports::entityId, viewId));
-    output.bloomExtract = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kExtractExportName, viewId));
-    output.bloomBlur    = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kBlurPongExportName, viewId));
-    if (!output.bloomBlur) {
-        output.bloomBlur = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kBlurPingExportName, viewId));
+    // Inspector-only outputs: with nobody looking the graph published neither
+    // the normals nor the bloom chain, so there is nothing to look up.
+    if (_bDebugExportsRequested) {
+        output.viewNormals = result.getExportedTextureShared(
+            makeViewGraphName(forward_graph_exports::viewNormals, viewId));
+        output.bloomExtract = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kExtractExportName, viewId));
+        output.bloomBlur    = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kBlurPongExportName, viewId));
+        if (!output.bloomBlur) {
+            output.bloomBlur = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kBlurPingExportName, viewId));
+        }
+        output.bloomComposite = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kOutputExportName, viewId));
     }
-    output.bloomComposite = result.getExportedTextureShared(makeViewGraphName(BloomPostprocessing::kOutputExportName, viewId));
     const auto postprocess = result.getExportedTextureShared(makeViewGraphName(PostProcessingStage::kOutputExportName, viewId));
     // The display image is the finalize output, always: finalize is the pass
     // that encodes the renderer's linear color, so it runs every frame and the

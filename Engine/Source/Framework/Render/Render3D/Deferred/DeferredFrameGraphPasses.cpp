@@ -7,6 +7,7 @@
 #include "Render3D/Common/RenderOverlay.h"
 #include "Render3D/Shadow/ShadowStage.h"
 #include "Render3D/Common/ViewGraphName.h"
+#include "Render3D/Debug/DebugExport.h"
 #include "Render3D/Common/ViewTargetStore.h"
 
 #include <string>
@@ -622,38 +623,42 @@ void appendPostprocess(DeferredFrameGraphPassContext& context)
     }
 }
 
-void exportGraphOutputs(RenderGraph& graph, const DeferredFrameGraphResources& resources, uint64_t viewId)
+void exportGraphOutputs(RenderGraph&                       graph,
+                        const DeferredFrameGraphResources& resources,
+                        uint64_t                           viewId,
+                        bool                               bExportDebugTargets)
 {
-    // Export view outputs for downstream consumers (editor viewport compositor, debug views, etc.)
+    // The View's own outputs: the compositor, the overlays and picking read
+    // these, so they are the frame's answer and not a debug export.
     if (resources.textures.viewColor.isValid()) {
         graph.exportTexture(resources.textures.viewColor,
                            makeViewGraphName(deferred_graph_exports::viewColor, viewId));
     }
-    
-    // Export G-buffer depth
     if (resources.textures.gBufferDepth.isValid()) {
         graph.exportTexture(resources.textures.gBufferDepth,
                            makeViewGraphName(deferred_graph_exports::gBufferDepth, viewId));
     }
-    
-    // Export G-buffer color attachments
-    for (uint32_t i = 0; i < std::size(resources.textures.gBufferColors); ++i) {
-        if (resources.textures.gBufferColors[i].isValid()) {
-            graph.exportTexture(resources.textures.gBufferColors[i],
-                               makeViewGraphName(deferred_graph_exports::gBufferColor[i], viewId));
-        }
-    }
-    
-    // Export entity ID for picking
     if (resources.textures.entityId.isValid()) {
         graph.exportTexture(resources.textures.entityId,
                            makeViewGraphName(deferred_graph_exports::entityId, viewId));
     }
-    
-    // Export SSAO if present
-    if (resources.textures.ssao.has_value() && resources.textures.ssao->isValid()) {
-        graph.exportTexture(*resources.textures.ssao,
-                           makeViewGraphName(deferred_graph_exports::ssao, viewId));
+
+    // The rest is inspector-only: the GBuffer colours and the SSAO output have
+    // no other reader. Publishing them for nobody costs a name and a lookup per
+    // target per frame, and puts slots in a catalog nobody opened.
+    for (uint32_t i = 0; i < std::size(resources.textures.gBufferColors); ++i) {
+        (void)appendDebugExport(graph,
+                                bExportDebugTargets,
+                                resources.textures.gBufferColors[i],
+                                deferred_graph_exports::gBufferColor[i],
+                                viewId);
+    }
+    if (resources.textures.ssao.has_value()) {
+        (void)appendDebugExport(graph,
+                                bExportDebugTargets,
+                                *resources.textures.ssao,
+                                deferred_graph_exports::ssao,
+                                viewId);
     }
 }
 

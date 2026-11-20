@@ -1,5 +1,7 @@
 #include "Render3D/ScreenSpace/SSRStage.h"
 
+#include "Render3D/Debug/DebugExport.h"
+
 #include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/ViewGraphName.h"
 #include "Graph/RenderGraphImportUtils.h"
@@ -287,6 +289,9 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
 
     (void)pass;
     ++_appendedPassCount;
+    // The reflection is this pass's own transient. It is worth looking at
+    // exactly when somebody is looking; otherwise it dies with the graph.
+    (void)appendDebugExport(ctx.graph, _bExportDebugTargets, reflection, kReflectionExportName, ctx.viewId);
     outColor = reflection;
     return true;
 }

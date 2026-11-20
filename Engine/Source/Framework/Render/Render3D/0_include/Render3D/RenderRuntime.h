@@ -148,6 +148,9 @@ struct YA_RENDER_3D_API RenderRuntime
     /// snapshot is logically const, so this cache is too -- the state belongs to
     /// the presentation, not to frame execution.
     mutable ViewportDebugCatalogCache _viewportDebugCache{};
+    /// This frame's debug-capture request, written by the app before the tick
+    /// that records, read by the graph builder and by the snapshot.
+    bool                              _bDebugCaptureRequested = false;
 
     void init(const InitDesc& desc);
     void shutdown(bool bRenderAlreadyIdle = false);
@@ -281,13 +284,14 @@ struct YA_RENDER_3D_API RenderRuntime
     /// parameters -- `viewId == 0` means "this frame showed no View", which is
     /// an answer, and the renderer will not substitute another View's images
     /// for it.
-    /// bIncludeDebugTargets states whether this frame has a panel that will look
-    /// at the debug targets. The renderer takes no view on that: with it off the
-    /// debug path is not entered and no handles are resolved.
     [[nodiscard]] RenderViewportSnapshot buildViewportSnapshot(uint32_t            flightSlot,
                                                                SceneViewId         viewId,
-                                                               Scene*              inspectScene         = nullptr,
-                                                               bool                bIncludeDebugTargets = true) const;
+                                                               Scene*              inspectScene = nullptr) const;
+    /// State whether this frame has a reader for the debug targets. Stored, not
+    /// forwarded: the pipeline that builds this frame's graph hears it at record
+    /// time, and the snapshot reads this same value back -- one answer, two
+    /// readers.
+    void requestDebugCapture(bool bRequested);
     [[nodiscard]] bool            isDeferredPipelineActive() const { return _pipelineCoordinator.isDeferredPipelineActive(); }
     void requestRenderTargetFormat(const RenderTargetFormatCommand& command);
 

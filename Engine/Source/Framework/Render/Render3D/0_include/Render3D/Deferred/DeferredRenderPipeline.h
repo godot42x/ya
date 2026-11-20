@@ -143,6 +143,10 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     Mesh*                 _defaultSkyboxMesh = nullptr;
 
     bool     _bReverseViewportY    = true;
+    /// This frame's debug-export request: read while the View graph is built
+    /// (which debug targets to publish) and while its outputs are collected
+    /// (which of those names to look up).
+    bool     _bDebugExportsRequested = false;
     bool     _bEnableSSAO          = true;
     /// The one anti-aliasing mode. TAA's stage and FXAA's pass are derived from
     /// it (never stored alongside it), so "both on" has no representation.
@@ -221,6 +225,14 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     const ShadowMapResources* getShadowMapResources() const override;
     bool     isGradingEnabled() const override { return _postProcessStage.isGradingEnabled(); }
     void     setGradingEnabled(bool bEnabled) override { _postProcessStage.setGradingEnabled(bEnabled); }
+    void     setDebugExportsRequested(bool bRequested) override
+    {
+        _bDebugExportsRequested = bRequested;
+        _postProcessStage.setDebugExportsRequested(bRequested);
+        if (_ssrStage) {
+            _ssrStage->setDebugExportsRequested(bRequested);
+        }
+    }
 
     [[nodiscard]] EFormat::T getPostprocessColorFormat() const override { return POSTPROCESS_COLOR_FORMAT; }
     /// Same fact as the forward pipeline's: the finalize pass's gamma stage is

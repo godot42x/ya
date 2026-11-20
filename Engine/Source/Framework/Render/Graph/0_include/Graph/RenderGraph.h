@@ -660,6 +660,14 @@ class RenderGraph
     [[nodiscard]] YA_RENDER_GRAPH_API std::optional<RGPassContext> createPassContext(RGPassHandle handle) const;
     [[nodiscard]] YA_RENDER_GRAPH_API std::string debugDump(const RGCompiledGraph& compiled) const;
     YA_RENDER_GRAPH_API void exportTexture(RGTextureHandle handle, std::string name);
+    /// Whether this graph has asked to export a texture under that name.
+    ///
+    /// A question about the graph being *built*, which is what "does this frame
+    /// hand anything to an outside reader" actually is. The execution result has
+    /// its own hasExportedTexture for what it published; this one answers before
+    /// a graph is ever executed, and it is what makes an export decision
+    /// testable without a device.
+    [[nodiscard]] YA_RENDER_GRAPH_API bool hasExportRequest(std::string_view name) const;
 
     [[nodiscard]] const std::vector<RGTextureResource>& getTextures() const { return _textures; }
     [[nodiscard]] const std::vector<RGBufferResource>& getBuffers() const { return _buffers; }
