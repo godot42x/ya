@@ -82,12 +82,21 @@ TEST(RenderRuntimeSnapshotTest, EmptyDevicePublishesEmptyViewportResources)
     EXPECT_EQ(viewport.viewportImageOwner, nullptr);
     EXPECT_EQ(viewport.viewportImageView, nullptr);
     EXPECT_FALSE(viewport.bPostprocessingEnabled);
-    ASSERT_NE(viewport.debugCatalog, nullptr);
-    EXPECT_FALSE(viewport.debugCatalog->categories.empty());
-    EXPECT_TRUE(viewport.debugCatalog->slots.empty());
-    EXPECT_TRUE(viewport.debugCatalog->groups.empty());
+    // Nobody asked for the debug targets this frame, so the debug path is not
+    // entered: no catalog and no images, not an empty catalog.
+    EXPECT_EQ(viewport.debugCatalog, nullptr);
     EXPECT_TRUE(viewport.debugImages.empty());
     EXPECT_TRUE(targets.entries.empty());
+
+    // Asked for, the same device describes its (empty) slot list: the fixed
+    // category vocabulary is not frame data.
+    device.requestDebugCapture(true);
+    const RenderViewportSnapshot requested = device.buildViewportSnapshot(0, 0);
+    ASSERT_NE(requested.debugCatalog, nullptr);
+    EXPECT_FALSE(requested.debugCatalog->categories.empty());
+    EXPECT_TRUE(requested.debugCatalog->slots.empty());
+    EXPECT_TRUE(requested.debugCatalog->groups.empty());
+    EXPECT_TRUE(requested.debugImages.empty());
 }
 
 TEST(RenderRuntimeSnapshotTest, RenderPlanGroupsFrameViewAndSurfaces)

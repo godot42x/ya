@@ -77,15 +77,8 @@ struct ViewportDebugCatalogInput
 [[nodiscard]] YA_RENDER_3D_API RenderViewportDebugCatalog buildViewportDebugCatalog(
     const ViewportDebugCatalogInput& input);
 
-/// Append only the image slots, reusing `catalog`'s slot metadata when it is
-/// non-null (the cached-catalog path) and skipping it when it is not.
-YA_RENDER_3D_API void appendViewportDebugImages(std::vector<RenderViewportDebugImageSlot>& images,
-                                               RenderViewportDebugCatalog*                catalog,
-                                               const ViewportDebugCatalogInput&           input);
-
-/// Cheap digest of everything the catalog names. The owner compares it to the
-/// digest it last built from, so an unchanged frame reuses the catalog instead
-/// of rebuilding it.
+/// Cheap digest of everything the catalog names -- the handles themselves, not
+/// just whether a handle exists, because the cached entry carries images.
 [[nodiscard]] YA_RENDER_3D_API size_t viewportDebugCatalogSignature(
     const ViewportDebugCatalogInput& input);
 
@@ -96,12 +89,27 @@ YA_RENDER_3D_API void appendViewportDebugImages(std::vector<RenderViewportDebugI
 class ViewportDebugCatalogCache
 {
   public:
-    [[nodiscard]] std::shared_ptr<const RenderViewportDebugCatalog> get(
-        const ViewportDebugCatalogInput& input);
+    /// One frame's worth of presentation data: the labels the panel lays out and
+    /// the images it uploads. They come from the same walk over the handles, so
+    /// they are cached together -- rebuilding the labels every frame was costing
+    /// a format per slot for a list that had not changed.
+    struct Entry
+    {
+        std::shared_ptr<const RenderViewportDebugCatalog> catalog;
+        std::vector<RenderViewportDebugImageSlot>         images;
+    };
+
+    [[nodiscard]] const Entry& get(const ViewportDebugCatalogInput& input);
+
+    /// How many times this cache has rebuilt. The point of a cache is that an
+    /// unchanged frame does not, and a counter is the only way to say that from
+    /// outside it.
+    [[nodiscard]] uint64_t rebuildCount() const { return _rebuildCount; }
 
   private:
-    size_t                                            _signature = 0;
-    std::shared_ptr<const RenderViewportDebugCatalog> _catalog;
+    size_t   _signature    = 0;
+    uint64_t _rebuildCount = 0;
+    Entry    _entry;
 };
 
 } // namespace ya

@@ -1315,7 +1315,7 @@ void VulkanCommandBuffer::debugBeginLabel(const char* labelName, const float* co
 void VulkanCommandBuffer::debugEndLabel()
 {
     if (!s_vkCmdEndDebugUtilsLabelEXT) {
-        YA_CORE_WARN("vkCmdEndDebugUtilsLabelEXT not available");
+        // YA_CORE_WARN("vkCmdEndDebugUtilsLabelEXT not available");
         return;
     }
 

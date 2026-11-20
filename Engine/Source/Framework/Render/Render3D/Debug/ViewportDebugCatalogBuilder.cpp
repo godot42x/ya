@@ -529,27 +529,36 @@ size_t viewportDebugCatalogSignature(const ViewportDebugCatalogInput& input)
 
     const auto& debugOutputs = input.debugOutputs;
 
-    hashCombineValue(seed, debugOutputs.bShadowMappingEnabled);
-
     const ShadowMapResources* shadowMaps = debugOutputs.shadowMaps;
-    hashCombineValue(seed,
-                     shadowMaps != nullptr && shadowMaps->depthImage != nullptr &&
-                         shadowMaps->directionalDepthIV != nullptr);
-    hashCombineValue(seed, debugOutputs.viewDepthImageOwner != nullptr);
-    hashCombineValue(seed, debugOutputs.bloomExtractOwner != nullptr);
-    hashCombineValue(seed, debugOutputs.bloomBlurOwner != nullptr);
-    hashCombineValue(seed, debugOutputs.bloomCompositeOwner != nullptr);
-    hashCombineValue(seed, debugOutputs.ssaoOwner != nullptr);
-    hashCombineValue(seed, debugOutputs.ssrReflectionOwner != nullptr);
-    hashCombineValue(seed, debugOutputs.viewNormalsOwner != nullptr);
-    hashCombineValue(seed, debugOutputs.taaHistoryWeightOwner != nullptr);
-    hashCombineValue(seed, debugOutputs.taaVelocityOwner != nullptr);
-    hashCombineValue(seed, debugOutputs.postprocessOutputImageOwner != nullptr);
-    hashCombineValue(seed, input.brdfLut != nullptr);
 
-    // The digest names which shadow targets exist, not what they are made of: a
-    // face that appears or disappears changes the slot list, a rebuilt image
-    // behind the same views does not.
+    // The digest is what the cached entry hangs on, so it names the handles
+    // themselves: a rebuilt image keeps the shape and swaps the images, and
+    // hashing only the shape would leave the panel showing the old ones.
+    // Addresses cost nothing to hash and are the thing that changes on rebuild.
+    const auto hashHandle = [&seed](const auto* pointer) {
+        hashCombineValue(seed, reinterpret_cast<uintptr_t>(pointer));
+    };
+
+    hashHandle(shadowMaps ? shadowMaps->depthImage.get() : nullptr);
+    hashHandle(shadowMaps ? shadowMaps->directionalDepthIV.get() : nullptr);
+    hashHandle(debugOutputs.viewOutputImageOwner.get());
+    hashHandle(debugOutputs.viewDepthImageOwner.get());
+    hashHandle(debugOutputs.bloomExtractOwner.get());
+    hashHandle(debugOutputs.bloomBlurOwner.get());
+    hashHandle(debugOutputs.bloomCompositeOwner.get());
+    hashHandle(debugOutputs.ssaoOwner.get());
+    hashHandle(debugOutputs.ssrReflectionOwner.get());
+    hashHandle(debugOutputs.viewNormalsOwner.get());
+    hashHandle(debugOutputs.taaHistoryWeightOwner.get());
+    hashHandle(debugOutputs.taaVelocityOwner.get());
+    hashHandle(debugOutputs.postprocessOutputImageOwner.get());
+    for (const auto& gBufferColor : debugOutputs.gBufferColorOwners) {
+        hashHandle(gBufferColor.get());
+    }
+    hashHandle(input.brdfLut.get());
+
+    // Which shadow views exist decides the slot list; which view objects they
+    // are decides the images, so both are hashed.
     if (shadowMaps) {
         uint64_t pointShadowFaceMask = 0;
         for (uint32_t pointLightIndex = 0; pointLightIndex < MAX_POINT_LIGHTS; ++pointLightIndex) {
@@ -558,17 +567,10 @@ size_t viewportDebugCatalogSignature(const ViewportDebugCatalogInput& input)
                 if (bitIndex < 64 && shadowMaps->pointFaceIVs[pointLightIndex][faceIndex]) {
                     pointShadowFaceMask |= (uint64_t{1} << bitIndex);
                 }
+                hashHandle(shadowMaps->pointFaceIVs[pointLightIndex][faceIndex].get());
             }
         }
         hashCombineValue(seed, pointShadowFaceMask);
-    }
-
-    if (input.bDeferredPipeline) {
-        for (const auto& gBufferColor : debugOutputs.gBufferColorOwners) {
-            hashCombineValue(seed, gBufferColor != nullptr);
-        }
-        hashCombineValue(seed, debugOutputs.viewOutputImageOwner != nullptr);
-        hashCombineValue(seed, debugOutputs.viewDepthImageOwner != nullptr);
     }
 
     if (input.inspectScene) {
@@ -634,7 +636,14 @@ size_t viewportDebugCatalogSignature(const ViewportDebugCatalogInput& input)
     return seed;
 }
 
-RenderViewportDebugCatalog buildViewportDebugCatalog(const ViewportDebugCatalogInput& input)
+namespace
+{
+/// Defined below, next to the dispatch it belongs to.
+void appendDebugSlots(const ViewportDebugCatalogInput& input, ViewportDebugBuilder& builder);
+
+/// The category list is the panel's fixed vocabulary; a catalog without slots
+/// still carries it, because "which categories exist" is not frame data.
+RenderViewportDebugCatalog makeEmptyCatalog()
 {
     RenderViewportDebugCatalog catalog;
     catalog.categories = {
@@ -646,19 +655,28 @@ RenderViewportDebugCatalog buildViewportDebugCatalog(const ViewportDebugCatalogI
         {.id = "shared", .label = "Shared"},
         {.id = "postprocess", .label = "PostFX"},
     };
+    return catalog;
+}
+} // namespace
 
-    // The catalog path only needs metadata: the images are consumed straight
-    // into the snapshot, so this builds the slot list without a second copy.
+RenderViewportDebugCatalog buildViewportDebugCatalog(const ViewportDebugCatalogInput& input)
+{
+    RenderViewportDebugCatalog                catalog = makeEmptyCatalog();
     std::vector<RenderViewportDebugImageSlot> scratchImages;
-    appendViewportDebugImages(scratchImages, &catalog, input);
+    ViewportDebugBuilder                      builder{.catalog = &catalog, .images = scratchImages};
+    appendDebugSlots(input, builder);
     return catalog;
 }
 
-void appendViewportDebugImages(std::vector<RenderViewportDebugImageSlot>& images,
-                               RenderViewportDebugCatalog*                catalog,
-                               const ViewportDebugCatalogInput&           input)
+namespace
 {
-    ViewportDebugBuilder builder{.catalog = catalog, .images = images};
+
+/// The one pass that turns resolved handles into slots. The catalog and the
+/// image list are the same walk, so a caller that wants both (the cache) does it
+/// once instead of describing every slot twice.
+void appendDebugSlots(const ViewportDebugCatalogInput& input, ViewportDebugBuilder& builder)
+{
+    RenderViewportDebugCatalog* catalog = builder.catalog;
 
     if (input.bForwardPipeline) {
         appendForwardDebugSlots(input, builder);
@@ -683,17 +701,31 @@ void appendViewportDebugImages(std::vector<RenderViewportDebugImageSlot>& images
     appendEnvironmentDebugSlots(input, builder);
 }
 
-std::shared_ptr<const RenderViewportDebugCatalog> ViewportDebugCatalogCache::get(
+} // namespace
+
+const ViewportDebugCatalogCache::Entry& ViewportDebugCatalogCache::get(
     const ViewportDebugCatalogInput& input)
 {
     const size_t signature = viewportDebugCatalogSignature(input);
-    if (_catalog && _signature == signature) {
-        return _catalog;
+    // The digest covers the handles, not just "is there a handle": a rebuilt
+    // shadow map has the same shape and different images, and handing the panel
+    // the old ones would show a target from an older frame.
+    if (_rebuildCount != 0 && _signature == signature) {
+        return _entry;
     }
 
-    _catalog   = std::make_shared<const RenderViewportDebugCatalog>(buildViewportDebugCatalog(input));
+    // One walk fills both: the labels the panel shows and the images it uploads.
+    // Doing this per frame is what made an open panel re-describe a forty-one
+    // slot list it already had, format strings included.
+    RenderViewportDebugCatalog catalog = makeEmptyCatalog();
+    _entry.images.clear();
+    ViewportDebugBuilder builder{.catalog = &catalog, .images = _entry.images};
+    appendDebugSlots(input, builder);
+    _entry.catalog = std::make_shared<const RenderViewportDebugCatalog>(std::move(catalog));
+
     _signature = signature;
-    return _catalog;
+    ++_rebuildCount;
+    return _entry;
 }
 
 } // namespace ya

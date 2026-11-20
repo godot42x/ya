@@ -33,12 +33,11 @@ RenderViewportSnapshot RenderRuntime::buildViewportSnapshot(uint32_t   flightSlo
     const ViewportDebugCatalogInput debugInput =
         makeViewportDebugCatalogInput(flightSlot, viewId, inspectScene);
 
-    snapshot.debugCatalog = _viewportDebugCache.get(debugInput);
-    if (snapshot.debugCatalog) {
-        snapshot.debugImages.reserve(snapshot.debugCatalog->slots.size());
-    }
-
-    appendViewportDebugImages(snapshot.debugImages, nullptr, debugInput);
+    // Both halves come from the cache: an unchanged frame keeps the labels and
+    // the image list it already had instead of describing the slots again.
+    const ViewportDebugCatalogCache::Entry& entry = _viewportDebugCache.get(debugInput);
+    snapshot.debugCatalog = entry.catalog;
+    snapshot.debugImages  = entry.images;
     return snapshot;
 }
 
