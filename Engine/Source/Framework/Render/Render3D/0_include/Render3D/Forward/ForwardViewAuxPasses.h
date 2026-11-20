@@ -47,7 +47,7 @@ class YA_RENDER_3D_API ForwardViewAuxPasses
         glm::mat4 mvp       = glm::mat4(1.0f);
         uint32_t  colorType = 0;
     };
-    static_assert(sizeof(SimplePC) <= 128, "forward aux push exceeds the portable budget");
+    static_assert(sizeof(SimplePC) <= kPushConstantCapacity, "forward aux push exceeds the portable budget");
 
     using SkyboxFrameUBO = slang_types::Skybox::FrameUBO;
 

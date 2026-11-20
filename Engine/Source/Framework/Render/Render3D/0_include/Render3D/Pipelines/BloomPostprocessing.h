@@ -41,10 +41,10 @@ struct BloomPostprocessing
         RGTextureHandle            extractHandle{};
         RGTextureHandle            blurHandle{};
         RGTextureHandle            compositeHandle{};
-        /// Whether this frame's graph should hand the bloom targets to anyone
-        /// else. They are graph transients, so an export is what keeps them
-        /// alive past the graph; with no inspector looking there is no such
-        /// consumer and the graph may recycle the memory. Defaults to off --
+        /// Whether this frame's graph should publish the bloom targets for the
+        /// inspector. They are resident View attachments, so this saves no
+        /// memory: it keeps the published set equal to the consumed set, and
+        /// spares an unexported name per target per frame. Defaults to off --
         /// a caller that wants them names it.
         bool                       bExportDebugTargets = false;
     };

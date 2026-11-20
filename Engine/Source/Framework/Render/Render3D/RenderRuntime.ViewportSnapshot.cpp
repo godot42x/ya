@@ -10,7 +10,6 @@ RenderViewportSnapshot RenderRuntime::buildViewportSnapshot(uint32_t   flightSlo
 {
     RenderViewportSnapshot snapshot;
     snapshot.bForwardPipeline       = (_pipelineCoordinator.getRenderPipeline() == ERenderPipeline::Forward);
-    snapshot.bPostprocessingEnabled = isGradingEnabled();
     if (const auto* output = getViewOutput(flightSlot, viewId)) {
         snapshot.viewportImageOwner = output->displayImage();
         snapshot.viewDepthOwner = output->depth;
@@ -20,6 +19,11 @@ RenderViewportSnapshot RenderRuntime::buildViewportSnapshot(uint32_t   flightSlo
                                      ? snapshot.viewportImageOwner->getImageView()
                                      : nullptr;
 
+    // This reads the request the frame was recorded with. The host states it
+    // before the tick that records, so record and this call see one value; a
+    // request set after the record stage belongs to the next frame by
+    // construction, because nothing in the record window may change it.
+    //
     // Nobody is looking this frame: the debug path stops here. No handles are
     // resolved, no slot list is described, and the snapshot carries an empty
     // catalog -- which is the answer for a panel that is not showing anyway.

@@ -68,7 +68,6 @@ struct RenderViewportSnapshot
     std::shared_ptr<RenderTexture>            viewDepthOwner = nullptr;
     // R32 viewport target holding per-pixel entity ids (editor picking).
     std::shared_ptr<RenderTexture>            entityIdImageOwner = nullptr;
-    bool                                      bPostprocessingEnabled = false;
     std::shared_ptr<const RenderViewportDebugCatalog> debugCatalog = nullptr;
     std::vector<RenderViewportDebugImageSlot>         debugImages;
 };

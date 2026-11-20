@@ -70,7 +70,7 @@ struct YA_RENDER_3D_API ViewOverlayStage : public IRenderStage
         glm::mat4 mvp       = glm::mat4(1.0f);
         int       colorType = 0;
     };
-    static_assert(sizeof(OverlayPushConstant) <= 128, "overlay push exceeds the portable budget");
+    static_assert(sizeof(OverlayPushConstant) <= kPushConstantCapacity, "overlay push exceeds the portable budget");
 
     struct BillboardFrameUBO
     {
@@ -98,7 +98,7 @@ struct YA_RENDER_3D_API ViewOverlayStage : public IRenderStage
         glm::vec4 clipWRow          = glm::vec4(0.0f);
         glm::vec4 cameraPos         = glm::vec4(0.0f);
     };
-    static_assert(sizeof(WorldGridPushConstant) <= 128);
+    static_assert(sizeof(WorldGridPushConstant) <= kPushConstantCapacity);
 
     static constexpr EFormat::T LINEAR_FORMAT = EFormat::R16G16B16A16_SFLOAT;
     static constexpr EFormat::T DEPTH_FORMAT  = EFormat::D32_SFLOAT;

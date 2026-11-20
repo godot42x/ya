@@ -44,8 +44,8 @@ struct RenderViewOutput
     /// the frames somebody asked.
     std::shared_ptr<RenderTexture> viewNormals;
     /// TAA's two inspector views: how much history each pixel kept, and how far
-    /// this frame's reprojection moved it. Graph transients published only on the
-    /// frames somebody asked for them.
+    /// this frame's reprojection moved it. Not published yet: the stage creates
+    /// both on request, but its export path is still unwired.
     std::shared_ptr<RenderTexture> taaHistoryWeight;
     std::shared_ptr<RenderTexture> taaVelocity;
     std::array<std::shared_ptr<RenderTexture>, 4> gBufferColors{};

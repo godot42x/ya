@@ -167,7 +167,8 @@ struct YA_RENDER_3D_API TaaStage : public IRenderStage
 {
     using FrameData = slang_types::ScreenSpace::TAA::FrameData;
 
-    /// Debug views. Both are exported only on the frames an inspector asked for.
+    /// Debug views. Not published yet: the stage creates both when asked, but
+    /// the export chain and the View output fields are still unwired.
     static constexpr std::string_view kHistoryWeightExportName = "TAA.HistoryWeight";
     static constexpr std::string_view kVelocityExportName      = "TAA.Velocity";
     /// Debug colour = velocity pixels per frame * this, so a 60 Hz pan reads as

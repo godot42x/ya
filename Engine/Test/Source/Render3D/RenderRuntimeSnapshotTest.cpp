@@ -81,7 +81,6 @@ TEST(RenderRuntimeSnapshotTest, EmptyDevicePublishesEmptyViewportResources)
 
     EXPECT_EQ(viewport.viewportImageOwner, nullptr);
     EXPECT_EQ(viewport.viewportImageView, nullptr);
-    EXPECT_FALSE(viewport.bPostprocessingEnabled);
     // Nobody asked for the debug targets this frame, so the debug path is not
     // entered: no catalog and no images, not an empty catalog.
     EXPECT_EQ(viewport.debugCatalog, nullptr);

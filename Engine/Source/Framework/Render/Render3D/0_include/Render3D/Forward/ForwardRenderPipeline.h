@@ -151,6 +151,9 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     {
         _bDebugExportsRequested = bRequested;
         _postProcessStage.setDebugExportsRequested(bRequested);
+        // Forward runs SSR too, but its reflection is not published: only the
+        // deferred pipeline exports the SSR debug target and fills the catalog
+        // slot today.
     }
     [[nodiscard]] EFormat::T     getPostprocessColorFormat() const override { return POSTPROCESS_COLOR_FORMAT; }
     /// The finalize pass's gamma stage is what makes a linear render target a

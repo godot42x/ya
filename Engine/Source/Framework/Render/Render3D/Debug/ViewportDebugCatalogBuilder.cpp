@@ -12,9 +12,6 @@
 namespace ya
 {
 
-using ShadowConstants::FACES_PER_POINT_LIGHT;
-using ShadowConstants::POINT_SHADOW_FACE_COUNT;
-
 namespace
 {
 
@@ -525,9 +522,12 @@ void appendEnvironmentDebugSlots(const ViewportDebugCatalogInput& input, Viewpor
 size_t viewportDebugCatalogSignature(const ViewportDebugCatalogInput& input)
 {
     size_t seed = 0;
+    hashCombineValue(seed, input.bForwardPipeline);
     hashCombineValue(seed, input.bDeferredPipeline);
 
     const auto& debugOutputs = input.debugOutputs;
+
+    hashCombineValue(seed, debugOutputs.bShadowMappingEnabled);
 
     const ShadowMapResources* shadowMaps = debugOutputs.shadowMaps;
 
@@ -699,11 +699,10 @@ void appendDebugSlots(const ViewportDebugCatalogInput& input, ViewportDebugBuild
     }
 
     if (auto pbrLut = input.brdfLut; pbrLut && pbrLut->getImageView()) {
-        builder.addSlot(catalog ? RenderViewportDebugCatalog::Slot{
-                                     .label         = "PBR_BRDF_LUT",
-                                     .categoryIndex = CATEGORY_SHARED,
-                                 }
-                               : RenderViewportDebugCatalog::Slot{},
+        builder.addSlot(RenderViewportDebugCatalog::Slot{
+                            .label         = "PBR_BRDF_LUT",
+                            .categoryIndex = CATEGORY_SHARED,
+                        },
                         {
                             .defaultView = pbrLut->getImageView(),
                             .ownedView   = nullptr,
@@ -723,13 +722,13 @@ const ViewportDebugCatalogCache::Entry& ViewportDebugCatalogCache::get(
     // The digest covers the handles, not just "is there a handle": a rebuilt
     // shadow map has the same shape and different images, and handing the panel
     // the old ones would show a target from an older frame.
-    if (_rebuildCount != 0 && _signature == signature) {
+    if (_bBuilt && _signature == signature) {
         return _entry;
     }
 
     // One walk fills both: the labels the panel shows and the images it uploads.
-    // Doing this per frame is what made an open panel re-describe a forty-one
-    // slot list it already had, format strings included.
+    // Doing this per frame is what made an open panel re-describe its whole slot
+    // list, format strings included, although nothing had changed.
     RenderViewportDebugCatalog catalog = makeEmptyCatalog();
     _entry.images.clear();
     ViewportDebugBuilder builder{.catalog = &catalog, .images = _entry.images};
@@ -737,7 +736,7 @@ const ViewportDebugCatalogCache::Entry& ViewportDebugCatalogCache::get(
     _entry.catalog = std::make_shared<const RenderViewportDebugCatalog>(std::move(catalog));
 
     _signature = signature;
-    ++_rebuildCount;
+    _bBuilt    = true;
     return _entry;
 }
 

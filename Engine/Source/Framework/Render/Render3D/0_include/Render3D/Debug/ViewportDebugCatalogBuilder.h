@@ -42,12 +42,12 @@ struct RenderPipelineDebugOutputCatalog
     /// A forward View's opaque-pass normals, same rule: a graph transient that
     /// is only published on the frames an inspector asked for it.
     std::shared_ptr<RenderTexture> viewNormalsOwner              = nullptr;
-    /// TAA's history weight and reprojection velocity, exported on the same
-    /// terms as the other transients: only when an inspector asked.
+    /// TAA's history weight and reprojection velocity. Not published yet: the
+    /// stage creates both on request but its export path is still unwired, so
+    /// these stay null until that path exists.
     std::shared_ptr<RenderTexture> taaHistoryWeightOwner = nullptr;
     std::shared_ptr<RenderTexture> taaVelocityOwner      = nullptr;
     std::array<std::shared_ptr<RenderTexture>, 4> gBufferColorOwners{};
-    bool                          bPostprocessingEnabled          = false;
 };
 
 /// Everything the debug catalog needs, already resolved to handles.
@@ -101,15 +101,10 @@ class ViewportDebugCatalogCache
 
     [[nodiscard]] const Entry& get(const ViewportDebugCatalogInput& input);
 
-    /// How many times this cache has rebuilt. The point of a cache is that an
-    /// unchanged frame does not, and a counter is the only way to say that from
-    /// outside it.
-    [[nodiscard]] uint64_t rebuildCount() const { return _rebuildCount; }
-
   private:
-    size_t   _signature    = 0;
-    uint64_t _rebuildCount = 0;
-    Entry    _entry;
+    size_t _signature = 0;
+    bool   _bBuilt    = false;
+    Entry  _entry;
 };
 
 } // namespace ya

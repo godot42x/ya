@@ -153,9 +153,10 @@ TEST(ViewportDebugCatalogBuilderTest, CacheReusesSlotsForAnUnchangedFrame)
     const auto& first  = cache.get(makeForwardInput(&fixture.resources));
     const auto& second = cache.get(makeForwardInput(&fixture.resources));
 
-    EXPECT_EQ(cache.rebuildCount(), 1u);
-    EXPECT_EQ(&first, &second);
+    // The same catalog object behind both reads: an unchanged frame did not
+    // re-describe the slots.
     ASSERT_NE(first.catalog, nullptr);
+    EXPECT_EQ(first.catalog.get(), second.catalog.get());
     EXPECT_EQ(first.images.size(), first.catalog->slots.size());
     EXPECT_EQ(first.images.size(), 1u + 6u);
 }
@@ -168,16 +169,18 @@ TEST(ViewportDebugCatalogBuilderTest, CacheRebuildsWhenTheHandlesBehindTheShapeC
     ShadowFixture fixture(/*shadowedLights=*/1, /*facesPerLight=*/6);
     ViewportDebugCatalogCache cache;
 
-    (void)cache.get(makeForwardInput(&fixture.resources));
-    const size_t before = viewportDebugCatalogSignature(makeForwardInput(&fixture.resources));
+    const auto&  before        = cache.get(makeForwardInput(&fixture.resources));
+    const auto*  beforeCatalog = before.catalog.get();
+    const size_t beforeDigest  = viewportDebugCatalogSignature(makeForwardInput(&fixture.resources));
 
     fixture.faces[0][0]                  = std::make_shared<StubImageView>();
     fixture.resources.pointFaceIVs[0][0] = fixture.faces[0][0];
 
-    (void)cache.get(makeForwardInput(&fixture.resources));
+    const auto& after = cache.get(makeForwardInput(&fixture.resources));
 
-    EXPECT_EQ(cache.rebuildCount(), 2u);
-    EXPECT_NE(before, viewportDebugCatalogSignature(makeForwardInput(&fixture.resources)));
+    // A new catalog object, and a digest that moved with the handle behind it.
+    EXPECT_NE(beforeCatalog, after.catalog.get());
+    EXPECT_NE(beforeDigest, viewportDebugCatalogSignature(makeForwardInput(&fixture.resources)));
 }
 
 } // namespace ya

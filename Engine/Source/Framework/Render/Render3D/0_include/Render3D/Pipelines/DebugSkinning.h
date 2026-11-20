@@ -141,7 +141,7 @@ struct DebugSkinning
             .mvp         = projection * view * model,
             .pickingBone = pickingBone,
         };
-        static_assert(sizeof(PushConstant) <= 128, "debug skinning push exceeds the portable budget");
+        static_assert(sizeof(PushConstant) <= kPushConstantCapacity, "debug skinning push exceeds the portable budget");
         cmdBuf->pushConstants(_pipelineLayout.get(), EShaderStage::Vertex | EShaderStage::Fragment, 0, sizeof(PushConstant), &pc);
         mesh->draw(cmdBuf);
     }

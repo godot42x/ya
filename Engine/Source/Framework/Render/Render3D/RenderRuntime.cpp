@@ -132,8 +132,6 @@ RenderPipelineDebugOutputCatalog RenderRuntime::buildPipelineDebugOutputCatalog(
 
     catalog.bShadowMappingEnabled   = pipeline->isShadowMappingEnabled();
     catalog.shadowMaps              = pipeline->getShadowMapResources();
-    catalog.viewDepthImageOwner = nullptr;
-    catalog.bPostprocessingEnabled = pipeline->isGradingEnabled();
 
     if (const auto* output = getViewOutput(flightSlot, viewId)) {
         catalog.viewOutputImageOwner    = output->color;
