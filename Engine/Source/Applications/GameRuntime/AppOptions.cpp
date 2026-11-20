@@ -212,12 +212,14 @@ void AppDesc::init(int argc, char** argv)
     if (bool noFocus; params.tryGet<bool>("no-focus", noFocus) && noFocus) {
         automation.bNoFocus = true;
     }
-    // A screenshot or automation-config run is driven from code: default to a
-    // window that cannot take focus unless the caller explicitly watches it.
+    // A run that is driven from code -- a screenshot, an automation config, or
+    // one that quits by itself -- must not pull focus away from the machine
+    // user, and --focus is the explicit way to watch it interactively.
     if (bool wantFocus; params.tryGet<bool>("focus", wantFocus) && wantFocus) {
         automation.bNoFocus = false;
     }
-    else if (params.hasExplicit("screenshot") || params.hasExplicit("automation-config")) {
+    else if (params.hasExplicit("screenshot") || params.hasExplicit("automation-config") ||
+             params.hasExplicit("exit-after-frame") || params.hasExplicit("max-lifetime-seconds")) {
         automation.bNoFocus = true;
     }
     if (bool renderDocCapture; params.tryGet<bool>("renderdoc-capture", renderDocCapture)) {
