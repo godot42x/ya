@@ -210,8 +210,8 @@ void VulkanPipelineLayout::create(const std::vector<PushConstantRange>          
         return; // false
     }
 
-    YA_CORE_INFO("Vulkan pipeline layout created successfully: {}", (uintptr_t)_pipelineLayout);
-
+    // The debug object name below is the layout's identity; the raw handle this
+    // used to print identified nothing a reader could act on.
     _render->setDebugObjectName(VK_OBJECT_TYPE_PIPELINE_LAYOUT, _pipelineLayout, _label.c_str());
 }
 
