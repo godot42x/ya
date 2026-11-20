@@ -17,6 +17,17 @@ std::shared_ptr<IPipelineLayout> IPipelineLayout::create(
     if (!render)
         return nullptr;
 
+    // The budget bounds the RANGE, and this is the only place that sees both the whole range and the layout's
+    // name. Reported rather than fatal: the recorder refuses the oversize push itself, so an over-budget layout
+    // costs that pass its push constants and nothing else -- but it is invalid on any device that reports the
+    // Vulkan minimum.
+    for (const PushConstantRange& range : pushConstants) {
+        if (static_cast<std::size_t>(range.offset) + range.size > kPushConstantCapacity) {
+            YA_CORE_ERROR("pipeline layout '{}' declares push constants [{}, {}) but the portable budget is {} bytes",
+                          label, range.offset, range.offset + range.size, kPushConstantCapacity);
+        }
+    }
+
     switch (render->getAPI())
     {
     case ERenderAPI::Vulkan:
