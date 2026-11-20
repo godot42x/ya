@@ -91,8 +91,6 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     std::unique_ptr<RenderGraphExecutor> _graphExecutor;
     stdptr<ForwardFrameResourceSet> _frameResources;
 
-    bool                    bMSAA                    = false;
-
     uint32_t      _pendingResourceRefreshMask = 0;
     /// The pipeline's durable view-target configuration: the formats it builds
     /// View pipelines with, plus the extent a pipeline is seeded at before any
