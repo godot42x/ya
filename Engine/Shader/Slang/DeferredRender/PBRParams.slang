@@ -2,6 +2,7 @@
 
 #include "Common/Helper.slang"
 #include "Common/MaterialParams.slang"
+#include "Common/MaterialSurface.slang"
 
 // Shared PBR material declaration. The deferred GBuffer pass and the forward-lit
 // pass describe the same material UBO, so the texture-slot enum, the per-texture
@@ -21,18 +22,6 @@ enum ETextureSlot
     MetallicRoughness = 5,
     Emissive          = 6,
     Count             = 7,
-};
-
-// Document-side alpha modes. The reflector reports an enum-typed UBO field as
-// its int32 scalar, so the C++ parameter table keeps writing an offset-writable
-// Int row; the name<->value table below is what turns a document name into that
-// int instead of silently mapping an unknown spelling to OPAQUE.
-[YaMaterialEnum]
-enum EAlphaMode : int
-{
-    OPAQUE = 0,
-    MASK   = 1,
-    BLEND  = 2,
 };
 
 struct TextureParams

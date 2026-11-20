@@ -2,6 +2,7 @@
 
 #include "Common/Helper.slang"
 #include "Common/MaterialParams.slang"
+#include "Common/MaterialSurface.slang"
 
 // Shared Phong material declaration. The deferred GBuffer pass and the
 // forward-lit pass describe the same material UBO, so the texture-slot enum,
@@ -15,16 +16,6 @@ enum ETextureSlot
     Reflection = 2,
     Normal     = 3,
     Count      = 4,
-};
-
-// Document-side alpha modes; same names and values as the other families so a
-// document, an importer and the inspector speak one surface vocabulary.
-[YaMaterialEnum]
-enum EAlphaMode : int
-{
-    OPAQUE = 0,
-    MASK   = 1,
-    BLEND  = 2,
 };
 
 struct TextureParams

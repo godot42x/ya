@@ -750,11 +750,15 @@ def _authoring_initializer(source_type: str, init: str, enum_names: set[str]) ->
     return init
 
 
-def _authoring_field_rows(source: str, struct_name: str) -> list[dict]:
+def _authoring_field_rows(source: str, struct_name: str,
+                          extra_enum_names: set[str] | None = None) -> list[dict]:
     body = _struct_source_body(source, struct_name)
     if not body:
         return []
     enum_names = set(re.findall(r"\benum\s+([A-Za-z_]\w*)", _strip_comments(source)))
+    # A material enum may be declared in a shared include (Common/MaterialSurface
+    # .slang) instead of this file; its fields are still authoring enums.
+    enum_names |= extra_enum_names or set()
     slots = _enum_members(source, "ETextureSlot")
     rows: list[dict] = []
     slot_rows: list[dict] = []
@@ -810,12 +814,13 @@ def _authoring_field_rows(source: str, struct_name: str) -> list[dict]:
     return rows + slot_rows
 
 
-def _gen_authoring_struct(struct_name: str, source: str) -> str:
+def _gen_authoring_struct(struct_name: str, source: str,
+                          extra_enum_names: set[str] | None = None) -> str:
     identity = _authoring_family_identity(struct_name)
     if identity is None:
         return ""
     family, cpp_name = identity
-    rows = _authoring_field_rows(source, struct_name)
+    rows = _authoring_field_rows(source, struct_name, extra_enum_names)
     if not rows:
         return ""
     lines: list[str] = []
@@ -845,9 +850,30 @@ def authoring_header_path(slang_header_path: str | Path) -> Path:
     return path.with_name(path.name[: -len(suffix)] + ".authoring.h")
 
 
+def _enum_names_from_includes(slang_file: Path, include_dirs, own_source: str) -> set[str]:
+    """Enum names declared by the file and every file it includes.
+
+    The authoring schema is parsed from source text, so an enum moved to a
+    shared include would look unknown to that parser and its field would be
+    dropped; the include graph is where the declaration now lives.
+    """
+    names = set(re.findall(r"\benum\s+([A-Za-z_]\w*)", _strip_comments(own_source)))
+    own = slang_file.resolve()
+    for dependency in _iter_slang_dependencies(slang_file, include_dirs):
+        if dependency == own:
+            continue
+        try:
+            names.update(re.findall(r"\benum\s+([A-Za-z_]\w*)",
+                                    _strip_comments(dependency.read_text(encoding="utf-8"))))
+        except OSError:
+            continue
+    return names
+
+
 def generate_authoring_header(
     output_path: str | Path,
     slang_source: str,
+    extra_enum_names: set[str] | None = None,
 ) -> bool:
     """Emit authoring params from [YaMaterialParams] declarations alone.
 
@@ -861,7 +887,8 @@ def generate_authoring_header(
         r"\[\s*\[?\s*YaMaterialParams\s*\]?\s*\]\s*struct\s+([A-Za-z_]\w*)",
         source,
     )
-    chunks = [_gen_authoring_struct(name, slang_source) for name in struct_names]
+    chunks = [_gen_authoring_struct(name, slang_source, extra_enum_names)
+              for name in struct_names]
     chunks = [chunk for chunk in chunks if chunk]
     path = Path(output_path)
     if not chunks:
@@ -922,6 +949,7 @@ def gen_material_params_header(
     full_ns: str,
     slang_header_name: str,
     material_enums: list[dict] | None = None,
+    extra_includes: list[str] | None = None,
 ) -> str:
     """Emit the <stem>.material.h companion for [YaMaterialParams] structs.
 
@@ -937,6 +965,11 @@ def gen_material_params_header(
     lines.append("#pragma once")
     lines.append("")
     lines.append(f'#include "{slang_header_name}"')
+    # Declarations owned by another file (a material enum declared in a shared
+    # include) are registered by that file's companion; pull it in so this one
+    # does not need a copy.
+    for include_path in (extra_includes or []):
+        lines.append(f'#include "{include_path}"')
     lines.append('#include "Core/Reflection/Reflection.h"')
     lines.append("")
     for enum_info in material_enums:
@@ -1505,8 +1538,13 @@ def rewrite_headers_with_ownership(
             if name in own_struct_names
         ]
         local_struct_nodes = [nodes_by_owner[file_path][name] for name in local_struct_names]
+        # A struct field may be typed with an enum declared in a shared include
+        # (Common/MaterialSurface.slang); the type must stay the enum, not its
+        # int32 scalar, or the reflection lookup has no enum to name it.
+        enum_names_in_scope = own_enum_names | _enum_names_from_includes(
+            file_path, include_dirs, own_source)
         for struct_node in local_struct_nodes:
-            enum_fields = _struct_enum_field_types(own_source, struct_node["name"], own_enum_names)
+            enum_fields = _struct_enum_field_types(own_source, struct_node["name"], enum_names_in_scope)
             if enum_fields:
                 struct_node["_enum_field_types"] = enum_fields
         local_sizes = dict(sizes_by_owner.get(file_path, {}))
@@ -1529,6 +1567,7 @@ def rewrite_headers_with_ownership(
 
         aliases: list[tuple[str, str]] = []
         include_paths: list[str] = []
+        material_include_paths: list[str] = []
         for name in sorted(alias_names):
             owner_file = alias_names[name]
             owner_dot, owner_suffix = _file_sub_namespace(owner_file, slang_root)
@@ -1544,6 +1583,12 @@ def rewrite_headers_with_ownership(
             include_path = _relative_header_include(header_path, owner_header)
             if include_path not in include_paths:
                 include_paths.append(include_path)
+            owner_material = owner_header.with_name(
+                owner_header.name[: -len(".slang.h")] + ".material.h")
+            if owner_material.exists():
+                material_include = _relative_header_include(header_path, owner_material)
+                if material_include not in material_include_paths:
+                    material_include_paths.append(material_include)
 
         has_content = bool(
             defines or local_enums or local_struct_nodes or local_vertex or aliases
@@ -1576,14 +1621,16 @@ def rewrite_headers_with_ownership(
         companion_path = material_header_path(header_path)
         if material_nodes or material_enums:
             companion = gen_material_params_header(
-                material_nodes, full_ns, header_path.name, material_enums
+                material_nodes, full_ns, header_path.name, material_enums,
+                material_include_paths
             )
             if not companion_path.exists() or companion_path.read_text(encoding="utf-8") != companion:
                 companion_path.write_text(companion, encoding="utf-8", newline="\n")
         elif companion_path.exists():
             companion_path.unlink()
 
-        generate_authoring_header(authoring_header_path(header_path), own_source)
+        generate_authoring_header(authoring_header_path(header_path), own_source,
+                                 _enum_names_from_includes(file_path, include_dirs, own_source))
 
 
 def _process_one_slang(
@@ -1627,7 +1674,8 @@ def _process_one_slang(
     # the source changed; a missing stale file is removed by the generator.
     if MATERIAL_PARAMS_ATTRIB in slang_source or authoring_path.exists():
         output_dir.mkdir(parents=True, exist_ok=True)
-        generate_authoring_header(authoring_path, slang_source)
+        generate_authoring_header(authoring_path, slang_source,
+                                 _enum_names_from_includes(slang_file, include_dirs, slang_source))
 
     # A change to this generator must invalidate the per-file skip too: the
     # generated text can differ with identical shader sources (e.g. a new
