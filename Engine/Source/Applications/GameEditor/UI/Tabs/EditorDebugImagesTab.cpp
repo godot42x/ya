@@ -194,6 +194,11 @@ void EditorDebugImagesTab::onAttached()
 
 void EditorDebugImagesTab::tick(float)
 {
+    // Being ticked *is* being visible: the dock grafts only the selected tab into
+    // a leaf, so a hidden Debug tab is detached and never reaches here. Asking on
+    // every drawn tick keeps the request true while the panel is on screen and
+    // lets it lapse the tick after it closes.
+    _layer->requestDebugImages();
     refresh();
 }
 

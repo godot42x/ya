@@ -89,8 +89,6 @@ class YA_GAME_RUNTIME_API AppRenderServices
     [[nodiscard]] ShadowSettings&                        getShadowSettings();
     [[nodiscard]] const ShadowSettings&                  getShadowSettings() const;
     [[nodiscard]] bool                                   isShadowMappingEnabled() const;
-    [[nodiscard]] std::shared_ptr<ImageResource>         getShadowDirectionalDepthResource() const;
-    [[nodiscard]] std::shared_ptr<ImageResource>         getShadowPointFaceDepthResource(uint32_t pointLightIndex, uint32_t faceIndex) const;
     [[nodiscard]] bool                                   isGradingEnabled() const;
     /// The switch that pairs with it, so the caller that asks is the one that
     /// states the answer. See IRenderPipeline::setGradingEnabled for the
@@ -173,7 +171,10 @@ class YA_GAME_RUNTIME_API AppRenderServices
     [[nodiscard]] const RenderViewOutput* getViewOutput(SceneViewId viewId) const;
     /// The images and handles the editor's viewport shows for the displayed
     /// View, in the form its compositor consumes.
-    [[nodiscard]] RenderViewportSnapshot buildViewportSnapshot(Scene* inspectScene) const;
+    /// bIncludeDebugTargets states whether this frame has a debug panel to feed.
+    /// The renderer takes no view on that; a caller that passes false pays nothing
+    /// for debug targets it will not show.
+    [[nodiscard]] RenderViewportSnapshot buildViewportSnapshot(Scene* inspectScene, bool bIncludeDebugTargets = true) const;
 
     /// The render-target catalog, assembled here at the app from the
     /// renderer's published data: the presentation entry from the surface the

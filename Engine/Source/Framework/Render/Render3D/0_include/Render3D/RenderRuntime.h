@@ -179,8 +179,6 @@ struct YA_RENDER_3D_API RenderRuntime
     [[nodiscard]] double                         getElapsedTimeSeconds() const;
     [[nodiscard]] EnvironmentLightingProcessor*  getEnvironmentLightingProcessor() const;
     [[nodiscard]] bool                           isShadowMappingEnabled() const;
-    [[nodiscard]] std::shared_ptr<ImageResource> getShadowDirectionalDepthResource() const;
-    [[nodiscard]] std::shared_ptr<ImageResource> getShadowPointFaceDepthResource(uint32_t pointLightIndex, uint32_t faceIndex) const;
     [[nodiscard]] OffscreenTaskService&          getOffscreenTaskService() { return _offscreen; }
     [[nodiscard]] TerrainProcessor*               getTerrainProcessor() const { return _terrainProcessor.get(); }
     [[nodiscard]] const OffscreenTaskService&    getOffscreenTaskService() const { return _offscreen; }
@@ -283,9 +281,13 @@ struct YA_RENDER_3D_API RenderRuntime
     /// parameters -- `viewId == 0` means "this frame showed no View", which is
     /// an answer, and the renderer will not substitute another View's images
     /// for it.
+    /// bIncludeDebugTargets states whether this frame has a panel that will look
+    /// at the debug targets. The renderer takes no view on that: with it off the
+    /// debug path is not entered and no handles are resolved.
     [[nodiscard]] RenderViewportSnapshot buildViewportSnapshot(uint32_t            flightSlot,
                                                                SceneViewId         viewId,
-                                                               Scene*              inspectScene = nullptr) const;
+                                                               Scene*              inspectScene         = nullptr,
+                                                               bool                bIncludeDebugTargets = true) const;
     [[nodiscard]] bool            isDeferredPipelineActive() const { return _pipelineCoordinator.isDeferredPipelineActive(); }
     void requestRenderTargetFormat(const RenderTargetFormatCommand& command);
 

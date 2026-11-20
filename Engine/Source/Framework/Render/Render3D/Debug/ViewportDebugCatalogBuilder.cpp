@@ -3,6 +3,7 @@
 #include "ECS/Component/3D/EnvironmentLightingComponent.h"
 #include "ECS/Component/3D/SkyboxComponent.h"
 #include "Render3D/EnvironmentLighting/EnvironmentLightingProcessor.h"
+#include "Render3D/Shadow/Common/ShadowMapResources.h"
 #include "Scene/Core/Scene.h"
 
 #include <bit>
@@ -59,24 +60,24 @@ struct ViewportDebugBuilder
     }
 };
 
-template <typename TGetter>
-void appendShadowDebugSlots(ViewportDebugBuilder&          builder,
-                            const std::shared_ptr<ImageResource>& directionalDepthResource,
-                            TGetter&&                      pointFaceGetter,
-                            uint32_t                       categoryIndex)
+void appendShadowDebugSlots(ViewportDebugBuilder&     builder,
+                            const ShadowMapResources* shadowMaps,
+                            uint32_t                  categoryIndex)
 {
-    if (directionalDepthResource && directionalDepthResource->getImageView() && directionalDepthResource->getImageShared()) {
-        builder.addSlot({
-                            .label         = "ShadowDirectionalDepth",
-                            .categoryIndex = categoryIndex,
-                            .aspectFlags   = EImageAspect::Depth,
-                        },
-                        {
-                            .defaultView = directionalDepthResource->getImageView(),
-                            .ownedView   = nullptr,
-                            .image       = directionalDepthResource->getImageShared(),
-                        });
+    if (!shadowMaps || !shadowMaps->depthImage || !shadowMaps->directionalDepthIV) {
+        return;
     }
+
+    builder.addSlot({
+                        .label         = "ShadowDirectionalDepth",
+                        .categoryIndex = categoryIndex,
+                        .aspectFlags   = EImageAspect::Depth,
+                    },
+                    {
+                        .defaultView = shadowMaps->directionalDepthIV.get(),
+                        .ownedView   = nullptr,
+                        .image       = shadowMaps->depthImage,
+                    });
 
     RenderViewportDebugCatalog::Group pointShadowGroup{
         .label         = "Point Shadow Cubemap",
@@ -89,16 +90,17 @@ void appendShadowDebugSlots(ViewportDebugBuilder&          builder,
 
     for (uint32_t pointLightIndex = 0; pointLightIndex < MAX_POINT_LIGHTS; ++pointLightIndex) {
         for (uint32_t faceIndex = 0; faceIndex < 6; ++faceIndex) {
-            if (auto faceResource = pointFaceGetter(pointLightIndex, faceIndex); faceResource && faceResource->getImageView() && faceResource->getImageShared()) {
+            const auto& faceView = shadowMaps->pointFaceIVs[pointLightIndex][faceIndex];
+            if (faceView) {
                 builder.addSlot({
                                     .label         = std::format("ShadowPoint{}_Face{}", pointLightIndex, faceIndex),
                                     .categoryIndex = categoryIndex,
                                     .aspectFlags   = EImageAspect::Depth,
                                 },
                                 {
-                                    .defaultView = faceResource->getImageView(),
+                                    .defaultView = faceView.get(),
                                     .ownedView   = nullptr,
-                                    .image       = faceResource->getImageShared(),
+                                    .image       = shadowMaps->depthImage,
                                 });
             }
         }
@@ -165,15 +167,7 @@ void appendForwardDebugSlots(const ViewportDebugCatalogInput& input, ViewportDeb
     }
 
     if (input.debugOutputs.bShadowMappingEnabled) {
-        appendShadowDebugSlots(
-            builder,
-            input.debugOutputs.shadowDirectionalDepthResource,
-            [&input](uint32_t pointLightIndex, uint32_t faceIndex)
-            {
-                const size_t index = static_cast<size_t>(pointLightIndex) * FACES_PER_POINT_LIGHT + faceIndex;
-                return index < input.pointShadowFaces.size() ? input.pointShadowFaces[index] : nullptr;
-            },
-            CATEGORY_SHADOW);
+        appendShadowDebugSlots(builder, input.debugOutputs.shadowMaps, CATEGORY_SHADOW);
     }
 
     appendSkyboxDebugSlots(input, builder);
@@ -368,16 +362,8 @@ void appendDeferredDebugSlots(const ViewportDebugCatalogInput& input, ViewportDe
                         });
     }
 
-    if (debugOutputs.shadowDirectionalDepthResource) {
-        appendShadowDebugSlots(
-            builder,
-            debugOutputs.shadowDirectionalDepthResource,
-            [&input](uint32_t pointLightIndex, uint32_t faceIndex)
-            {
-                const size_t index = static_cast<size_t>(pointLightIndex) * FACES_PER_POINT_LIGHT + faceIndex;
-                return index < input.pointShadowFaces.size() ? input.pointShadowFaces[index] : nullptr;
-            },
-            CATEGORY_SHADOW);
+    if (debugOutputs.shadowMaps) {
+        appendShadowDebugSlots(builder, debugOutputs.shadowMaps, CATEGORY_SHADOW);
     }
 }
 
@@ -516,7 +502,10 @@ size_t viewportDebugCatalogSignature(const ViewportDebugCatalogInput& input)
 
     hashCombineValue(seed, debugOutputs.bShadowMappingEnabled);
 
-    hashCombineValue(seed, debugOutputs.shadowDirectionalDepthResource != nullptr);
+    const ShadowMapResources* shadowMaps = debugOutputs.shadowMaps;
+    hashCombineValue(seed,
+                     shadowMaps != nullptr && shadowMaps->depthImage != nullptr &&
+                         shadowMaps->directionalDepthIV != nullptr);
     hashCombineValue(seed, debugOutputs.viewDepthImageOwner != nullptr);
     hashCombineValue(seed, debugOutputs.bloomExtractOwner != nullptr);
     hashCombineValue(seed, debugOutputs.bloomBlurOwner != nullptr);
@@ -527,21 +516,21 @@ size_t viewportDebugCatalogSignature(const ViewportDebugCatalogInput& input)
     hashCombineValue(seed, debugOutputs.postprocessOutputImageOwner != nullptr);
     hashCombineValue(seed, input.brdfLut != nullptr);
 
-    uint64_t pointShadowFaceMask = 0;
-    for (uint32_t pointLightIndex = 0; pointLightIndex < MAX_POINT_LIGHTS; ++pointLightIndex) {
-        for (uint32_t faceIndex = 0; faceIndex < 6; ++faceIndex) {
-            const uint32_t bitIndex = pointLightIndex * 6 + faceIndex;
-            if (bitIndex >= 64) {
-                break;
-
-            }
-            const size_t index = static_cast<size_t>(pointLightIndex) * FACES_PER_POINT_LIGHT + faceIndex;
-            if (index < input.pointShadowFaces.size() && input.pointShadowFaces[index]) {
-                pointShadowFaceMask |= (uint64_t{1} << bitIndex);
+    // The digest names which shadow targets exist, not what they are made of: a
+    // face that appears or disappears changes the slot list, a rebuilt image
+    // behind the same views does not.
+    if (shadowMaps) {
+        uint64_t pointShadowFaceMask = 0;
+        for (uint32_t pointLightIndex = 0; pointLightIndex < MAX_POINT_LIGHTS; ++pointLightIndex) {
+            for (uint32_t faceIndex = 0; faceIndex < 6; ++faceIndex) {
+                const uint32_t bitIndex = pointLightIndex * 6 + faceIndex;
+                if (bitIndex < 64 && shadowMaps->pointFaceIVs[pointLightIndex][faceIndex]) {
+                    pointShadowFaceMask |= (uint64_t{1} << bitIndex);
+                }
             }
         }
+        hashCombineValue(seed, pointShadowFaceMask);
     }
-    hashCombineValue(seed, pointShadowFaceMask);
 
     if (input.bDeferredPipeline) {
         for (const auto& gBufferColor : debugOutputs.gBufferColorOwners) {

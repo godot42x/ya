@@ -54,6 +54,13 @@ const RenderViewportDebugImageSlot* EditorLayer::getDebugSlotFrame(uint32_t slot
     return slotIndex < _viewportCtx.debugImages.size() ? &_viewportCtx.debugImages[slotIndex] : nullptr;
 }
 
+bool EditorLayer::consumeDebugImagesRequest()
+{
+    const bool bRequested  = _bDebugImagesRequested;
+    _bDebugImagesRequested = false;
+    return bRequested;
+}
+
 void EditorLayer::ensureDebugViewerState()
 {
     const auto& catalog = getDebugCatalog();

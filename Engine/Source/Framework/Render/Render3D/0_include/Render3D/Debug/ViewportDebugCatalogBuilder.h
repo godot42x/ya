@@ -17,14 +17,18 @@ namespace ya
 {
 
 struct Scene;
+struct ShadowMapResources;
 
 /// Debug/colour outputs one pipeline published this frame, for the inspector.
 /// A panel-facing view of a pipeline's targets -- not renderer state and not an
 /// execution input.
 struct RenderPipelineDebugOutputCatalog
 {
-    bool                          bShadowMappingEnabled         = false;
-    std::shared_ptr<ImageResource> shadowDirectionalDepthResource = nullptr;
+    bool                      bShadowMappingEnabled = false;
+    /// The strategy's own shadow depth image and views, as owner handles. The
+    /// catalog publishes resources; wrapping them into ImageResources per frame
+    /// is allocation the panel pays for while nobody is looking.
+    const ShadowMapResources* shadowMaps             = nullptr;
     std::shared_ptr<RenderTexture> viewOutputImageOwner      = nullptr;
     std::shared_ptr<RenderTexture> viewDepthImageOwner       = nullptr;
     std::shared_ptr<RenderTexture> postprocessOutputImageOwner   = nullptr;
@@ -53,10 +57,6 @@ struct ViewportDebugCatalogInput
 
     RenderPipelineDebugOutputCatalog debugOutputs{};
     std::shared_ptr<RenderTexture>   brdfLut = nullptr;
-
-    /// Point-light shadow cubemap faces, flattened. Resolved per frame by the
-    /// owner so the builder needs no lookup and no callback.
-    std::array<std::shared_ptr<ImageResource>, ShadowConstants::POINT_SHADOW_FACE_COUNT> pointShadowFaces{};
 
     /// The inspect Scene's environment-lighting resolve state. Scene-bound on
     /// purpose: the entity-scoped lookups below are unambiguous only because

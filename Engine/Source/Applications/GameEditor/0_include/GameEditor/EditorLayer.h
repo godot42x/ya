@@ -135,6 +135,11 @@ struct EditorLayer
 
     // Render resources explicitly passed in from App each frame
     EditorViewportContext          _viewportCtx;
+    /// Latched by the Debug Images tab on every tick it is drawn and consumed by
+    /// the app when it builds the snapshot. The dock grafts only the selected tab
+    /// into a leaf, so a hidden panel never latches: the request lapses the tick
+    /// after the panel closes.
+    bool                           _bDebugImagesRequested = false;
     std::shared_ptr<RenderTexture> _viewportDisplayImage = nullptr;
     std::shared_ptr<Texture>       _viewportPreviewImage = nullptr;
     std::shared_ptr<RenderTexture> _entityIdPickImage    = nullptr;
@@ -201,6 +206,11 @@ struct EditorLayer
 
     // Set viewport render context before chrome tick - called from App each frame
     void                                                setViewportContext(const EditorViewportContext& ctx) { _viewportCtx = ctx; }
+    /// The Debug Images panel asks for its targets by being drawn. Nothing else
+    /// decides that: not whether the viewport is shown, not what the last frame
+    /// wanted. The app consumes the latch once per tick.
+    void requestDebugImages() { _bDebugImagesRequested = true; }
+    [[nodiscard]] bool consumeDebugImagesRequest();
     void                                                setViewportDisplayImage(std::shared_ptr<RenderTexture> image) { _viewportDisplayImage = std::move(image); }
     /// The camera preview's image, published by the viewport compose step from
     /// the preview View's own output. Null when no preview this tick, which is

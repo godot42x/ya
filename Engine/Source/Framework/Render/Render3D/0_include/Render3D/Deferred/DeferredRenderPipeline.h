@@ -218,8 +218,7 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     bool setRenderTargetColorFormat(RenderTargetCatalog::Entry::EOwner owner, uint32_t attachmentIndex, EFormat::T format) override;
 
     bool           isShadowMappingEnabled() const override;
-    std::shared_ptr<ImageResource> getShadowDirectionalDepthResource() const override;
-    std::shared_ptr<ImageResource> getShadowPointFaceDepthResource(uint32_t pointLightIndex, uint32_t faceIndex) const override;
+    const ShadowMapResources* getShadowMapResources() const override;
     bool     isGradingEnabled() const override { return _postProcessStage.isGradingEnabled(); }
     void     setGradingEnabled(bool bEnabled) override { _postProcessStage.setGradingEnabled(bEnabled); }
 

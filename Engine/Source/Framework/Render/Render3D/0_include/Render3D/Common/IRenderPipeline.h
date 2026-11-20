@@ -20,6 +20,7 @@ namespace ya
 struct ICommandBuffer;
 struct ImageResource;
 struct RenderTexture;
+struct ShadowMapResources;
 struct Texture;
 struct ViewRenderData;
 struct ViewTargetRequest;
@@ -73,8 +74,10 @@ struct IRenderPipelineDebugOutputs
     virtual ~IRenderPipelineDebugOutputs() = default;
 
     [[nodiscard]] virtual bool isShadowMappingEnabled() const = 0;
-    [[nodiscard]] virtual std::shared_ptr<ImageResource> getShadowDirectionalDepthResource() const = 0;
-    [[nodiscard]] virtual std::shared_ptr<ImageResource> getShadowPointFaceDepthResource(uint32_t pointLightIndex, uint32_t faceIndex) const = 0;
+    /// The strategy's own shadow depth image and views, as owner handles. Collecting
+    /// them for display is presentation work, so it must not wrap them into
+    /// ImageResources once per frame. Null when this pipeline has no shadow maps.
+    [[nodiscard]] virtual const ShadowMapResources* getShadowMapResources() const = 0;
     /// Whether the view's postprocessing GRADES the image. Not whether the
     /// postprocess pass runs: the finalize pass always runs, because it is what
     /// encodes the linear view color into a display image.

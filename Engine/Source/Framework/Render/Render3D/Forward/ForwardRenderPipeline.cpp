@@ -8,7 +8,6 @@
 #include "RHI/Core/Sampler.h"
 #include "ECS/Systems/Components/DirectionComponent.h"
 #include "Scene3D/TransformComponent.h"
-#include "Render3D/Common/PipelineCommon.h"
 #include "Render3D/Common/PostProcessingStateConfig.h"
 #include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/ViewPassResources.h"
@@ -1107,21 +1106,9 @@ RenderViewOutput ForwardRenderPipeline::collectViewOutput(const RenderGraphExecu
     return output;
 }
 
-std::shared_ptr<ImageResource> ForwardRenderPipeline::getShadowDirectionalDepthResource() const
+const ShadowMapResources* ForwardRenderPipeline::getShadowMapResources() const
 {
-    return makeShadowDebugResource(
-        _shadowResources.depthImage,
-        _shadowResources.directionalDepthIV,
-        "Forward.ShadowDirectionalDepth");
-}
-
-std::shared_ptr<ImageResource> ForwardRenderPipeline::getShadowPointFaceDepthResource(uint32_t pointLightIndex, uint32_t faceIndex) const
-{
-    if (pointLightIndex >= MAX_POINT_LIGHTS || faceIndex >= 6) return nullptr;
-    return makeShadowDebugResource(
-        _shadowResources.depthImage,
-        _shadowResources.pointFaceIVs[pointLightIndex][faceIndex],
-        std::format("Forward.ShadowPointDepth.{}.{}", pointLightIndex, faceIndex));
+    return &_shadowResources;
 }
 
 } // namespace ya

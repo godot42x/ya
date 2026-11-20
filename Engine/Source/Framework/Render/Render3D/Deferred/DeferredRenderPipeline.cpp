@@ -11,7 +11,6 @@
 #include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "Scene3D/TransformComponent.h"
 #include "Render/Resources/TextureSlotBinding.h"
-#include "Render3D/Common/PipelineCommon.h"
 #include "Render3D/Common/RenderRecordingContext.h"
 #include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/ViewPassResources.h"
@@ -428,26 +427,9 @@ bool DeferredRenderPipeline::isShadowMappingEnabled() const
     return currentShadowSettings().isEnabled();
 }
 
-std::shared_ptr<ImageResource> DeferredRenderPipeline::getShadowDirectionalDepthResource() const
+const ShadowMapResources* DeferredRenderPipeline::getShadowMapResources() const
 {
-    return makeShadowDebugResource(
-        _resourceContext.shadowMaps().depthImage,
-        _resourceContext.shadowMaps().directionalDepthIV,
-        "Deferred.ShadowDirectionalDepth");
-}
-
-std::shared_ptr<ImageResource> DeferredRenderPipeline::getShadowPointFaceDepthResource(
-    uint32_t pointLightIndex,
-    uint32_t faceIndex) const
-{
-    if (pointLightIndex >= MAX_POINT_LIGHTS || faceIndex >= 6) {
-        return nullptr;
-    }
-
-    return makeShadowDebugResource(
-        _resourceContext.shadowMaps().depthImage,
-        _resourceContext.shadowMaps().pointFaceIVs[pointLightIndex][faceIndex],
-        std::format("Deferred.ShadowPointDepth.{}.{}", pointLightIndex, faceIndex));
+    return &_resourceContext.shadowMaps();
 }
 
 ShadowRuntimeState DeferredRenderPipeline::buildShadowState() const

@@ -93,22 +93,6 @@ bool RenderRuntime::isShadowMappingEnabled() const
     return false;
 }
 
-std::shared_ptr<ImageResource> RenderRuntime::getShadowDirectionalDepthResource() const
-{
-    if (auto* pipeline = getActivePipeline()) {
-        return pipeline->getShadowDirectionalDepthResource();
-    }
-    return nullptr;
-}
-
-std::shared_ptr<ImageResource> RenderRuntime::getShadowPointFaceDepthResource(uint32_t pointLightIndex, uint32_t faceIndex) const
-{
-    if (auto* pipeline = getActivePipeline()) {
-        return pipeline->getShadowPointFaceDepthResource(pointLightIndex, faceIndex);
-    }
-    return nullptr;
-}
-
 std::shared_ptr<RenderTexture> RenderRuntime::getPresentationImageShared(
     IRenderSurfaceContext& surface) const
 {
@@ -147,7 +131,7 @@ RenderPipelineDebugOutputCatalog RenderRuntime::buildPipelineDebugOutputCatalog(
     }
 
     catalog.bShadowMappingEnabled   = pipeline->isShadowMappingEnabled();
-    catalog.shadowDirectionalDepthResource = pipeline->getShadowDirectionalDepthResource();
+    catalog.shadowMaps              = pipeline->getShadowMapResources();
     catalog.viewDepthImageOwner = nullptr;
     catalog.bPostprocessingEnabled = pipeline->isGradingEnabled();
 
@@ -195,15 +179,6 @@ ViewportDebugCatalogInput RenderRuntime::makeViewportDebugCatalogInput(uint32_t 
         ? _environmentLightingProcessor->findSceneWork(*inspectScene)
         : nullptr;
     input.inspectScene        = inspectScene;
-
-    for (uint32_t pointLightIndex = 0; pointLightIndex < MAX_POINT_LIGHTS; ++pointLightIndex) {
-        for (uint32_t faceIndex = 0; faceIndex < ShadowConstants::FACES_PER_POINT_LIGHT; ++faceIndex) {
-            const size_t index = static_cast<size_t>(pointLightIndex) * ShadowConstants::FACES_PER_POINT_LIGHT + faceIndex;
-            if (index < input.pointShadowFaces.size()) {
-                input.pointShadowFaces[index] = getShadowPointFaceDepthResource(pointLightIndex, faceIndex);
-            }
-        }
-    }
     return input;
 }
 

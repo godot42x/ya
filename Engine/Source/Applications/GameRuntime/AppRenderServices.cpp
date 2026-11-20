@@ -152,18 +152,6 @@ bool AppRenderServices::isShadowMappingEnabled() const
     return _subsystem && _subsystem->runtime() && _subsystem->runtime()->isShadowMappingEnabled();
 }
 
-std::shared_ptr<ImageResource> AppRenderServices::getShadowDirectionalDepthResource() const
-{
-    return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->getShadowDirectionalDepthResource() : nullptr;
-}
-
-std::shared_ptr<ImageResource> AppRenderServices::getShadowPointFaceDepthResource(uint32_t pointLightIndex, uint32_t faceIndex) const
-{
-    return _subsystem && _subsystem->runtime()
-             ? _subsystem->runtime()->getShadowPointFaceDepthResource(pointLightIndex, faceIndex)
-             : nullptr;
-}
-
 bool AppRenderServices::isGradingEnabled() const
 {
     return _subsystem && _subsystem->runtime() && _subsystem->runtime()->isGradingEnabled();
@@ -278,12 +266,13 @@ const RenderViewOutput* AppRenderServices::getViewOutput(SceneViewId viewId) con
                : nullptr;
 }
 
-RenderViewportSnapshot AppRenderServices::buildViewportSnapshot(Scene* inspectScene) const
+RenderViewportSnapshot AppRenderServices::buildViewportSnapshot(Scene* inspectScene, bool bIncludeDebugTargets) const
 {
     return (_subsystem && _subsystem->runtime())
                ? _subsystem->runtime()->buildViewportSnapshot(state().displayedView.flightSlot,
                                                       state().displayedView.viewId,
-                                                      inspectScene)
+                                                      inspectScene,
+                                                      bIncludeDebugTargets)
                : RenderViewportSnapshot{};
 }
 
