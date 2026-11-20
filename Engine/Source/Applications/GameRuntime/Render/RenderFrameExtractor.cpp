@@ -36,6 +36,7 @@
 #include "Render/Adapters/Companion/CompanionManager.h"
 #include "Render/Resources/TextureSlotBinding.h"
 #include "Render3D/Shadow/Common/DirectionalShadowMath.h"
+#include "Render3D/Shadow/Common/PointShadowSelection.h"
 
 #include <algorithm>
 #include <cmath>
@@ -488,6 +489,33 @@ void RenderFrameExtractor::prepareView(const ViewPrepareInput& input,
         target.farPlane    = source.farPlane;
     }
     outFrame.numLightInstances = static_cast<uint32_t>(outFrame.lightInstances.size());
+
+    // Which lights cast is this View's decision, made here once: authored
+    // casters in the scene's key order, capped by the View's shadow budget.
+    // The shadow pass and the light buffer both read this one answer. Spots
+    // stay out on this line -- they have no shadow maps yet, and farPlane 0 is
+    // the shader's gate.
+    const ShadowSettings defaultShadowSettings = ShadowSettings::fromQuality(EShadowQuality::Medium);
+    const ShadowSettings& shadowSettings = input.shadowSettings ? *input.shadowSettings : defaultShadowSettings;
+    std::vector<PointShadowCandidate> shadowCandidates;
+    shadowCandidates.reserve(outFrame.sceneSnapshot->lightInstances.size());
+    for (uint32_t index = 0; index < outFrame.sceneSnapshot->lightInstances.size(); ++index) {
+        // A cube slot belongs to a light index (layers lightIndex*6..), so only
+        // the first MAX_POINT_LIGHTS lights can cast at all; a scene with more
+        // lights keeps shading the rest, unshadowed.
+        if (index >= MAX_POINT_LIGHTS) {
+            break;
+        }
+        const SceneLightInstanceData& instance = outFrame.sceneSnapshot->lightInstances[index];
+        shadowCandidates.push_back(PointShadowCandidate{
+            .lightInstanceIndex = index,
+            .stableKey          = index,
+            .bCastsShadow       = instance.bCastsShadow && instance.kind == 0u,
+        });
+    }
+    outFrame.shadowedPointLights =
+        selectShadowedPointLights(shadowCandidates, shadowSettings.getEffectivePointLightCount());
+
     outFrame.directionalLight.direction = outFrame.sceneSnapshot->directionalLightSource.direction;
     outFrame.directionalLight.color     = outFrame.sceneSnapshot->directionalLightSource.color;
     outFrame.directionalLight.intensity = outFrame.sceneSnapshot->directionalLightSource.intensity;
@@ -533,9 +561,18 @@ void RenderFrameExtractor::extractSceneLights(entt::registry& reg, SceneSnapshot
 
     // Point lights: every light the scene has -- the deferred path uploads
     // them to a count-sized storage buffer, so there is no cap to break here.
-    out.lightInstances.clear();
+    // The scene's own key order (entity id) is what makes a View's shadow
+    // selection, and the lighting buffer, the same lights every frame.
+    struct ExtractedLight
+    {
+        uint32_t               entityId = 0;
+        SceneLightInstanceData data{};
+    };
+    std::vector<ExtractedLight> lights;
     for (const auto& [e, plc, tc] : reg.view<PointLightComponent, TransformComponent>().each()) {
-        auto& pl = out.lightInstances.emplace_back();
+        auto& entry    = lights.emplace_back();
+        entry.entityId = static_cast<uint32_t>(e);
+        auto& pl       = entry.data;
         pl.kind        = static_cast<uint32_t>(plc._type);
         pl.constant    = plc._constant;
         pl.linear      = plc._linear;
@@ -548,10 +585,16 @@ void RenderFrameExtractor::extractSceneLights(entt::registry& reg, SceneSnapshot
         pl.farPlane    = plc.farPlane;
         pl.color       = plc.color;
         pl.intensity   = plc.intensity;
+        pl.bCastsShadow = plc.bCastShadow;
     }
-
-    // Keep point-light order stable across camera motion so the shadow budget does not flicker
-    // between different lights while the active view camera moves.
+    std::sort(lights.begin(), lights.end(), [](const ExtractedLight& a, const ExtractedLight& b) {
+        return a.entityId < b.entityId;
+    });
+    out.lightInstances.clear();
+    out.lightInstances.reserve(lights.size());
+    for (const ExtractedLight& light : lights) {
+        out.lightInstances.push_back(light.data);
+    }
 }
 
 void RenderFrameExtractor::prepareViewLights(const ViewPrepareInput& input, ViewRenderData& out)

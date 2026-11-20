@@ -203,9 +203,10 @@ void BasicShadowMapTechnique::rebuildLayerTextures(const std::shared_ptr<IImage>
 BasicShadowFramePayload BasicShadowMapTechnique::buildFramePayload(uint32_t flightSlot, const ViewRenderData& frameData) const
 {
     YA_PROFILE_FUNCTION();
-    const uint32_t lightInstanceCount = std::min(
-        frameData.numLightInstances,
-        _settings.getEffectivePointLightCount());
+    // The View already chose the casters (selectShadowedPointLights); the count
+    // here is that answer, not a second budget guess.
+    const PointShadowSelection& pointShadowSelection = frameData.shadowedPointLights;
+    const uint32_t               lightInstanceCount   = pointShadowSelection.count;
 
     BasicShadowFramePayload payload{
         .flightSlot = flightSlot,
@@ -216,7 +217,8 @@ BasicShadowFramePayload BasicShadowMapTechnique::buildFramePayload(uint32_t flig
             .numLightInstances      = lightInstanceCount,
             .hasDirectionalLight    = frameData.sceneSnapshot && frameData.sceneSnapshot->bHasDirectionalLight ? 1u : 0u,
         },
-        .lightInstanceCount = lightInstanceCount,
+        .lightInstanceCount   = lightInstanceCount,
+        .pointShadowSelection = &pointShadowSelection,
     };
     populateLightInstanceShadowMatrices(frameData, payload.frameUBO, lightInstanceCount);
     return payload;
@@ -225,8 +227,9 @@ BasicShadowFramePayload BasicShadowMapTechnique::buildFramePayload(uint32_t flig
 void BasicShadowMapTechnique::populateLightInstanceShadowMatrices(const ViewRenderData& frameData, FrameUBO& frameDataUBO, uint32_t lightInstanceCount) const
 {
     YA_PROFILE_FUNCTION();
-    for (uint32_t i = 0; i < lightInstanceCount; ++i) {
-        const auto&      instance = frameData.lightInstances[i];
+    for (uint32_t slot = 0; slot < lightInstanceCount; ++slot) {
+        const uint32_t   lightIndex = frameData.shadowedPointLights.lightInstanceIndices[slot];
+        const auto&      instance   = frameData.lightInstances[lightIndex];
         const glm::vec3& pos      = instance.position;
         const glm::mat4  faceProj = FMath::perspective(glm::radians(90.0f), 1.0f, instance.nearPlane, instance.farPlane);
 
@@ -247,9 +250,9 @@ void BasicShadowMapTechnique::populateLightInstanceShadowMatrices(const ViewRend
                 }
             }
 
-            frameDataUBO.lightInstances[i].matrix[face] = faceProj * view;
-            frameDataUBO.lightInstances[i].pos          = pos;
-            frameDataUBO.lightInstances[i].farPlane     = instance.farPlane;
+            frameDataUBO.lightInstances[slot].matrix[face] = faceProj * view;
+            frameDataUBO.lightInstances[slot].pos          = pos;
+            frameDataUBO.lightInstances[slot].farPlane     = instance.farPlane;
         }
     }
 }

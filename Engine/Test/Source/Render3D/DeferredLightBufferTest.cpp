@@ -32,11 +32,21 @@ ViewRenderData frameWithLights(std::initializer_list<std::pair<uint32_t, float>>
     return frame;
 }
 
+PointShadowSelection selectionOf(std::initializer_list<uint32_t> indices)
+{
+    PointShadowSelection selection{};
+    for (const uint32_t index : indices) {
+        selection.lightInstanceIndices[selection.count++] = index;
+    }
+    return selection;
+}
+
 TEST(DeferredLightBufferTest, OmniInsideBudgetCarriesFarPlaneAndFields)
 {
     const ViewRenderData frame = frameWithLights({{0.0f, 25.0f}});
     uint32_t slotsUsed = 99;
-    const auto lights = DeferredFrameResourceSet::buildLightInstanceBuffer(frame, 1, &slotsUsed);
+    const auto lights = DeferredFrameResourceSet::buildLightInstanceBuffer(
+        frame, selectionOf({0}), &slotsUsed);
 
     ASSERT_EQ(lights.size(), 1u);
     EXPECT_EQ(lights[0].kind, 0u);
@@ -53,7 +63,8 @@ TEST(DeferredLightBufferTest, OmniPastBudgetShadesUnshadowed)
 {
     const ViewRenderData frame = frameWithLights({{0.0f, 25.0f}, {0.0f, 30.0f}});
     uint32_t slotsUsed = 0;
-    const auto lights = DeferredFrameResourceSet::buildLightInstanceBuffer(frame, 1, &slotsUsed);
+    const auto lights = DeferredFrameResourceSet::buildLightInstanceBuffer(
+        frame, selectionOf({0}), &slotsUsed);
 
     ASSERT_EQ(lights.size(), 2u);
     EXPECT_FLOAT_EQ(lights[0].farPlane, 25.0f);
@@ -66,7 +77,8 @@ TEST(DeferredLightBufferTest, SpotSkipsTheShadowBudget)
     // Spot first: it must not consume a slot, so the omni behind it shadows.
     const ViewRenderData frame = frameWithLights({{1.0f, 40.0f}, {0.0f, 30.0f}});
     uint32_t slotsUsed = 0;
-    const auto lights = DeferredFrameResourceSet::buildLightInstanceBuffer(frame, 1, &slotsUsed);
+    const auto lights = DeferredFrameResourceSet::buildLightInstanceBuffer(
+        frame, selectionOf({1}), &slotsUsed);
 
     ASSERT_EQ(lights.size(), 2u);
     EXPECT_EQ(lights[0].kind, 1u);
@@ -74,6 +86,22 @@ TEST(DeferredLightBufferTest, SpotSkipsTheShadowBudget)
     EXPECT_FLOAT_EQ(lights[0].spotDir.z, -1.0f);
     EXPECT_FLOAT_EQ(lights[0].innerCos, 0.9f);
     EXPECT_FLOAT_EQ(lights[0].outerCos, 0.8f);
+    EXPECT_FLOAT_EQ(lights[1].farPlane, 30.0f);
+    EXPECT_EQ(slotsUsed, 1u);
+}
+
+TEST(DeferredLightBufferTest, TheSelectionDecidesWhichLightGetsTheShadowSlot)
+{
+    // The second light casts, the first does not: farPlane follows the
+    // View's selection, not the light buffer's order.
+    ViewRenderData frame = frameWithLights({{0.0f, 25.0f}, {0.0f, 30.0f}});
+    frame.shadowedPointLights = selectionOf({1});
+    uint32_t slotsUsed = 0;
+    const auto lights = DeferredFrameResourceSet::buildLightInstanceBuffer(
+        frame, frame.shadowedPointLights, &slotsUsed);
+
+    ASSERT_EQ(lights.size(), 2u);
+    EXPECT_FLOAT_EQ(lights[0].farPlane, 0.0f);
     EXPECT_FLOAT_EQ(lights[1].farPlane, 30.0f);
     EXPECT_EQ(slotsUsed, 1u);
 }

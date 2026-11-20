@@ -344,6 +344,9 @@ struct ViewRenderData
     /// the per-flight pool's clear().
     uint32_t                                                   numLightInstances = 0;
     std::vector<FrameContext::LightInstanceData>               lightInstances;
+    /// Which of `lightInstances` this View's shadow budget renders, decided
+    /// once while the View is prepared (see `selectShadowedPointLights`).
+    PointShadowSelection                                       shadowedPointLights{};
 
     glm::mat4    view           = glm::mat4(1.0f);
     glm::mat4    projection     = glm::mat4(1.0f);
@@ -375,6 +378,7 @@ struct ViewRenderData
         directionalLight = {};
         numLightInstances = 0;
         lightInstances.clear();
+        shadowedPointLights = PointShadowSelection{};
         sceneResources.clear();
     }
 

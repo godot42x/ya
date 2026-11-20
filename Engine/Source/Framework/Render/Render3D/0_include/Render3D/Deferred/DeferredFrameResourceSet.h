@@ -163,7 +163,7 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
     /// GPU element does not), omni-only shadow budget. `shadowSlotsUsed`
     /// reports how many budget slots the list consumed (spots skip).
     [[nodiscard]] static std::vector<LightInstanceGpu>
-    buildLightInstanceBuffer(const ViewRenderData& frameData, uint32_t shadowedPointLightBudget, uint32_t* shadowSlotsUsed = nullptr);
+    buildLightInstanceBuffer(const ViewRenderData& frameData, const PointShadowSelection& shadowSelection, uint32_t* shadowSlotsUsed = nullptr);
 
   private:
     stdptr<IDescriptorSetLayout> _frameAndLightDSL;

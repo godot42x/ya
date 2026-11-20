@@ -33,6 +33,10 @@ struct BasicShadowFramePayload
 
     FrameUBO frameUBO{};
     uint32_t lightInstanceCount = 0;
+    /// Which lights the View chose to cast, indexed by shadow slot; the depth
+    /// layer a slot writes is the selected light's own layer, so the lighting
+    /// pass keeps sampling the cube of that light by its instance index.
+    const PointShadowSelection* pointShadowSelection = nullptr;
 
     // ─── Derived flags (read-only; computed from settings + frame state) ─
     [[nodiscard]] bool directionalEnabled() const

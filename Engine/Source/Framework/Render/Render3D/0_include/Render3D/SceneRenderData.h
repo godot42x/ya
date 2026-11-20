@@ -168,6 +168,34 @@ struct SceneLightInstanceData
 
     float nearPlane = 0.1f;
     float farPlane  = 100.0f;
+    /// Authored per light: whether this lamp may cast a shadow at all. The
+    /// View's budget then picks among these; the flag is what makes "which
+    /// lamp casts" a level decision instead of an order artifact.
+    bool bCastsShadow = true;
+};
+
+/// The point lights one View's shadow budget renders this frame, in a stable
+/// order. The entry names the light's index in this View's `lightInstances`,
+/// so the shadow pass never depends on the order lights happened to reach the
+/// frame in, and the lighting pass keeps indexing the cube array by that same
+/// index.
+struct PointShadowSelection
+{
+    static constexpr uint32_t kCapacity = MAX_POINT_LIGHTS;
+    std::array<uint32_t, kCapacity> lightInstanceIndices{};
+    uint32_t                        count = 0;
+
+    [[nodiscard]] bool empty() const { return count == 0; }
+
+    [[nodiscard]] bool contains(uint32_t lightInstanceIndex) const
+    {
+        for (uint32_t slot = 0; slot < count; ++slot) {
+            if (lightInstanceIndices[slot] == lightInstanceIndex) {
+                return true;
+            }
+        }
+        return false;
+    }
 };
 
 /// Scene-level render data that can be shared by multiple camera views in the

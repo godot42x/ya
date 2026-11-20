@@ -16,6 +16,10 @@ struct PointLightComponent : public IComponent
 
     YA_REFLECT_FIELD(color, .color())
     YA_REFLECT_FIELD(intensity)
+    /// Whether this light casts shadows. Authored, not inferred: which lamp
+    /// casts is a level decision, not an artifact of the order lights reached
+    /// the frame.
+    YA_REFLECT_FIELD(bCastShadow)
 
 
     YA_REFLECT_FIELD(nearPlane);
@@ -42,6 +46,7 @@ struct PointLightComponent : public IComponent
 
     glm::vec3 color     = glm::vec3{1.0};
     float     intensity = 1.0f;
+    bool      bCastShadow = true;
 
 
     float _innerConeAngle = 30.0f; // For spot lights

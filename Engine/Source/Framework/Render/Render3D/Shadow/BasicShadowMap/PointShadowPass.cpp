@@ -190,12 +190,15 @@ std::optional<RGPassHandle> PointShadowPass::appendGraphPasses(
     auto graphFaces = std::make_shared<std::vector<GraphFace>>();
     graphFaces->reserve(payload.lightInstanceCount * 6);
 
-    for (uint32_t lightIndex = 0; lightIndex < payload.lightInstanceCount; ++lightIndex) {
+    for (uint32_t slot = 0; slot < payload.lightInstanceCount; ++slot) {
+        const uint32_t lightIndex = payload.pointShadowSelection && slot < payload.pointShadowSelection->count
+                                        ? payload.pointShadowSelection->lightInstanceIndices[slot]
+                                        : slot;
         for (uint32_t faceIndex = 0; faceIndex < 6; ++faceIndex) {
             PointShadowFacePayload facePayload{
                 .lightIndex      = lightIndex,
                 .faceIndex       = faceIndex,
-                .faceGlobalIndex = lightIndex * 6 + faceIndex,
+                .faceGlobalIndex = slot * 6 + faceIndex,
                 .layerIndex      = getShadowPointLightBaseLayer(lightIndex) + faceIndex,
             };
             facePayload.faceDS = binding->pointFaceDS[facePayload.faceGlobalIndex];

@@ -88,31 +88,28 @@ DeferredFrameResourceSet::LightData DeferredFrameResourceSet::buildLightData(con
 }
 
 std::vector<DeferredFrameResourceSet::LightInstanceGpu> DeferredFrameResourceSet::buildLightInstanceBuffer(
-    const ViewRenderData& frameData, uint32_t shadowedPointLightBudget, uint32_t* shadowSlotsUsed)
+    const ViewRenderData& frameData, const PointShadowSelection& shadowSelection, uint32_t* shadowSlotsUsed)
 {
     std::vector<LightInstanceGpu> lights;
     lights.reserve(frameData.numLightInstances);
-    uint32_t slotsUsed = 0;
     for (uint32_t i = 0; i < frameData.numLightInstances; ++i) {
         const auto& src = frameData.lightInstances[i];
         auto&       dst = lights.emplace_back();
         dst.pos       = src.position;
         dst.color     = src.color;
         dst.intensity = src.intensity;
-        // Only omni lights inside the shadow budget carry a far plane: it is
-        // the shadow-sampling gate (0 = skip). Spots have no shadow maps this
-        // line (R15c), and lights past the budget shade unshadowed.
-        const bool bOmni     = src.kind == 0u;
-        const bool bShadowed = bOmni && slotsUsed < shadowedPointLightBudget;
+        // Only the lights this View's shadow selection names carry a far plane:
+        // it is the shadow-sampling gate (0 = skip). A light nobody rendered a
+        // cube for asks this buffer to skip, instead of sampling an empty layer.
+        const bool bShadowed = shadowSelection.contains(i);
         dst.farPlane  = bShadowed ? src.farPlane : 0.0f;
         dst.spotDir   = src.spotDir;
         dst.innerCos  = src.innerCos;
         dst.outerCos  = src.outerCos;
         dst.kind      = src.kind;
-        slotsUsed    += bShadowed ? 1u : 0u;
     }
     if (shadowSlotsUsed) {
-        *shadowSlotsUsed = slotsUsed;
+        *shadowSlotsUsed = shadowSelection.count;
     }
     return lights;
 }
@@ -426,7 +423,7 @@ const DeferredFrameResourceSet::Binding* DeferredFrameResourceSet::beginView(
     payloads.light  = buildLightData(*view.frameData);
     uint32_t shadowSlotsUsed = 0;
     payloads.lightInstances = buildLightInstanceBuffer(
-        *view.frameData, _shadowState.maxShadowedPointLights, &shadowSlotsUsed);
+        *view.frameData, view.frameData->shadowedPointLights, &shadowSlotsUsed);
     payloads.ssao   = ssao;
     payloads.skybox = skybox;
     payloads.lit    = lit;
