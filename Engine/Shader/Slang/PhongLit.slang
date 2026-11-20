@@ -14,6 +14,16 @@
 #include "Common/Skinning.slang"
 #include "DeferredRender/PhongParams.slang"
 
+// Shadow permutations. The host always emits both macros with an explicit value;
+// the defaults here only keep a hand-compiled shader honest, and they match the
+// "shadow maps are off" meaning the other lit shaders use.
+#ifndef YA_DEFERRED_ENABLE_SHADOW_MAPPING
+    #define YA_DEFERRED_ENABLE_SHADOW_MAPPING 0
+#endif
+#ifndef YA_DEFERRED_ENABLE_POINT_LIGHT_SHADOW
+    #define YA_DEFERRED_ENABLE_POINT_LIGHT_SHADOW 0
+#endif
+
 
 struct DirectionalLight
 {
@@ -280,13 +290,19 @@ float3 calculateLightInstance(
         specular *= intensity;
     }
 
-    // Shadow
+    // Shadow: only sample the cube array when the host compiled this pass with
+    // shadow mapping and point-light shadows enabled. The atlas image exists in
+    // every permutation, but without those passes it is never rendered, so a
+    // sample here would invent occluders out of uninitialized depth.
     float3 sampleDir = fragPos - lightInstance.position;
     float currentDepth = length(sampleDir);
+    float shadow = 0.0;
+#if YA_DEFERRED_ENABLE_SHADOW_MAPPING && YA_DEFERRED_ENABLE_POINT_LIGHT_SHADOW
     float closestDepth = uLightInstanceCubeArray[instanceIndex].Sample(sampleDir).x;
     closestDepth *= lightInstance.farPlane;
     float bias = 0.05;
-    float shadow = (currentDepth - bias > closestDepth)? 1.0: 0.0;
+    shadow = (currentDepth - bias > closestDepth)? 1.0: 0.0;
+#endif
 
     // Attenuation: inverse square, the same falloff the deferred Phong path
     // and both PBR paths use. The legacy constant/linear/quadratic terms with
@@ -378,8 +394,10 @@ FragmentOutput fragMain(VSOutput input, bool isFrontFace : SV_IsFrontFace)
     if (uLit.hasDirectionalLight == 1)
     {
         float3 dirLightDir = normalize(-uLit.dirLight.direction);
+#if YA_DEFERRED_ENABLE_SHADOW_MAPPING
         _fragLightSpacePos_shadow = calculateDirectionalShadow(
             input.worldPos, norm, dirLightDir);
+#endif
 
         lighting += calculateDirLight(
             uLit.dirLight, norm, viewDir,

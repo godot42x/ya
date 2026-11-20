@@ -3,6 +3,7 @@
 #include "Core/Config/ConfigManager.h"
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/RenderResourceFactory.h"
+#include "Render3D/Common/ShadowShaderDefines.h"
 #include "Render3D/Material/MaterialFactory.h"
 #include "RHI/Render.h"
 #include "Render3D/Common/RenderViewportUtils.h"
@@ -33,12 +34,11 @@ constexpr const char* FORWARD_PBR_CONFIG_DOC_NAME         = "runtime";
 constexpr const char* FORWARD_PBR_CONFIG_KEY_IBL_DIFFUSE  = "render.deferred.light.enablePBRDiffuseIBL";
 constexpr const char* FORWARD_PBR_CONFIG_KEY_IBL_SPECULAR = "render.deferred.light.enablePBRSpecularIBL";
 
-std::vector<std::string> buildPhongShaderDefines(bool bEnableDirectionalShadow)
+std::vector<std::string> buildPhongShaderDefines(bool bEnableShadowMapping, bool bEnablePointLightShadow)
 {
     std::vector<std::string> defines;
-    if (bEnableDirectionalShadow) {
-        defines.push_back("ENABLE_DIRECTIONAL_SHADOW 1");
-    }
+    shadow_defines::appendShadowMappingMacro(defines, bEnableShadowMapping);
+    shadow_defines::appendPointLightShadowMacro(defines, bEnablePointLightShadow);
     return defines;
 }
 
@@ -52,12 +52,8 @@ std::vector<std::string> buildPBRShaderDefines(bool bEnablePBRDiffuseIBL,
         std::string("YA_DEFERRED_PBR_ENABLE_IBL_SPECULAR=") + (bEnablePBRSpecularIBL ? "1" : "0"),
     };
 
-    if (bEnableShadowMapping) {
-        defines.push_back("YA_DEFERRED_ENABLE_SHADOW_MAPPING=1");
-    }
-    if (bEnablePointLightShadow) {
-        defines.push_back("YA_DEFERRED_ENABLE_POINT_LIGHT_SHADOW=1");
-    }
+    shadow_defines::appendShadowMappingMacro(defines, bEnableShadowMapping);
+    shadow_defines::appendPointLightShadowMacro(defines, bEnablePointLightShadow);
 
     return defines;
 }
@@ -410,7 +406,7 @@ void ForwardLitPasses::initPhong(const InitDesc& desc)
             .shaderName        = "PhongLit.slang",
             .vertexBufferDescs = {kLitVBDesc},
             .vertexAttributes  = kLitVertexAttributes4,
-            .defines           = buildPhongShaderDefines(_shadowState.bEnableShadowMapping),
+            .defines           = buildPhongShaderDefines(_shadowState.bEnableShadowMapping, _shadowState.bEnablePointLightShadow),
         },
         .dynamicFeatures    = {EPipelineDynamicFeature::Scissor, EPipelineDynamicFeature::Viewport},
         .primitiveType      = EPrimitiveType::TriangleList,
@@ -785,22 +781,22 @@ void ForwardLitPasses::drawPhongImpl(const DrawContext& drawCtx, bool bTranspare
 
 void ForwardLitPasses::applyShadowState(const ShadowRuntimeState& shadowState)
 {
-    const bool bShadowDefinesChanged = _shadowState.bEnableShadowMapping != shadowState.bEnableShadowMapping;
-    const bool bPbrDefinesChanged = bShadowDefinesChanged ||
-                                    _shadowState.bEnablePointLightShadow != shadowState.bEnablePointLightShadow;
+    // Phong now carries both macros, so a point-light switch rebuilds it as well.
+    const bool bShadowDefinesChanged = _shadowState.bEnableShadowMapping != shadowState.bEnableShadowMapping ||
+                                       _shadowState.bEnablePointLightShadow != shadowState.bEnablePointLightShadow;
 
     _shadowState = shadowState;
 
     if (bShadowDefinesChanged) {
-        _phongStatic.pipelineCI.shaderDesc.defines = buildPhongShaderDefines(_shadowState.bEnableShadowMapping);
+        _phongStatic.pipelineCI.shaderDesc.defines = buildPhongShaderDefines(_shadowState.bEnableShadowMapping, _shadowState.bEnablePointLightShadow);
         _phongStatic.pipeline->updateDesc(_phongStatic.pipelineCI);
 
-        _phongSkinned.pipelineCI.shaderDesc.defines = buildPhongShaderDefines(_shadowState.bEnableShadowMapping);
+        _phongSkinned.pipelineCI.shaderDesc.defines = buildPhongShaderDefines(_shadowState.bEnableShadowMapping, _shadowState.bEnablePointLightShadow);
         _phongSkinned.pipelineCI.shaderDesc.defines.push_back("ENABLE_SKINNING 1");
         _phongSkinned.pipeline->updateDesc(_phongSkinned.pipelineCI);
     }
 
-    if (bPbrDefinesChanged) {
+    if (bShadowDefinesChanged) {
         _pbrStatic.pipelineCI.shaderDesc.defines = buildPBRShaderDefines(
             _bEnablePBRDiffuseIBL,
             _bEnablePBRSpecularIBL,
