@@ -18,11 +18,12 @@ struct VertexOutput
     [[vk::location(1)]] vector<float, MAX_BONE_WEIGHT_PER_VERTEX> weights : WEIGHTS;
 };
 
+// projection+view+model+pickingBone is 208 bytes, and the push-constant budget
+// bounds the RANGE (128 B is the Vulkan 1.0 floor). The vertex stage only ever used
+// the product.
 struct PushConstants
 {
-    float4x4 projection;
-    float4x4 view;
-    float4x4 model;
+    float4x4 mvp;
     int32_t  pickingBone;
 };
 
@@ -31,8 +32,7 @@ struct PushConstants
 [shader("vertex")]
 void vertMain(in VertexInput IN, out VertexOutput OUT)
 {
-    float4 worldPos = mul(pc.model, float4(IN.pos, 1.0));
-    OUT.clipPos     = mul(pc.projection, mul(pc.view, worldPos));
+    OUT.clipPos     = mul(pc.mvp, float4(IN.pos, 1.0));
     OUT.boneIDs     = IN.boneIDs;
     OUT.weights     = IN.weights;
 }

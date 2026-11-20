@@ -313,10 +313,10 @@ CubeMap2PBRIrradianceMap::ExecuteResult CubeMap2PBRIrradianceMap::execute(const 
 
 CubeMap2PBRIrradianceMap::PushConstant CubeMap2PBRIrradianceMap::buildPushConstant(uint32_t faceIndex)
 {
+    static_assert(sizeof(PushConstant) <= kPushConstantCapacity,
+                  "CubeMap2PBRIrradianceMap push constants exceed kPushConstantCapacity");
     PushConstant pushConstant{};
-    pushConstant.view       = buildCubeMap2IrradianceCaptureView(faceIndex);
-    pushConstant.projection = buildCubeMap2IrradianceCaptureProjection();
-    pushConstant.faceIndex  = faceIndex;
+    pushConstant.mvp = buildCubeMap2IrradianceCaptureProjection() * buildCubeMap2IrradianceCaptureView(faceIndex);
     return pushConstant;
 }
 

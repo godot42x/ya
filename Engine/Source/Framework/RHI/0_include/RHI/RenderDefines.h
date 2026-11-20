@@ -1159,6 +1159,10 @@ struct PushConstantRange
     EShaderStage::T stageFlags = static_cast<EShaderStage::T>(EShaderStage::Vertex | EShaderStage::Fragment); // Default to vertex and fragment stages
 };
 
+/// The push-constant range every Vulkan 1.0 device guarantees. A layout that declares more is invalid on devices
+/// that report the minimum, even when the desktop driver in front of you accepts it.
+inline constexpr uint32_t kPushConstantCapacity = 128;
+
 struct PipelineLayoutDesc
 {
     std::string                          label            = "None";

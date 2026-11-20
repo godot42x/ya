@@ -283,15 +283,14 @@ void ForwardViewAuxPasses::drawSimple(const DrawContext& drawCtx)
     setViewportAndScissor(*cmdBuf, ctx.viewExtent.width, ctx.viewExtent.height, drawCtx.bReverseViewportY);
 
     SimplePC pc{};
-    pc.view       = fd.view;
-    pc.projection = fd.projection;
+    const glm::mat4 simpleViewProj = fd.projection * fd.view;
 
     auto drawBucket = [&](DrawCandidateView items, bool bSkinned)
     {
         for (const auto& item : items) {
             if (!item.mesh || !item.material) continue;
             auto* mat    = static_cast<SimpleMaterial*>(item.material);
-            pc.model     = item.worldMatrix;
+            pc.mvp       = simpleViewProj * item.worldMatrix;
             pc.colorType = mat->colorType;
             cmdBuf->pushConstants(_simplePPL.get(), EShaderStage::Vertex, 0, sizeof(SimplePC), &pc);
             if (bSkinned) {
@@ -319,19 +318,18 @@ void ForwardViewAuxPasses::drawDirectionOverlay(const DrawContext& drawCtx)
     setViewportAndScissor(*cmdBuf, ctx.viewExtent.width, ctx.viewExtent.height, drawCtx.bReverseViewportY);
 
     SimplePC pc{};
-    pc.view       = ctx.frameData->view;
-    pc.projection = ctx.frameData->projection;
+    const glm::mat4 simpleViewProj = ctx.frameData->projection * ctx.frameData->view;
 
     auto* cone     = PrimitiveMeshCache::get().getMesh(EPrimitiveGeometry::Cone);
     auto* cylinder = PrimitiveMeshCache::get().getMesh(EPrimitiveGeometry::Cylinder);
 
     pc.colorType = _simpleDefaultColorType;
     for (const auto& gizmo : drawCtx.directionGizmos) {
-        pc.model = gizmo.coneModel;
+        pc.mvp = simpleViewProj * gizmo.coneModel;
         cmdBuf->pushConstants(_simplePPL.get(), EShaderStage::Vertex, 0, sizeof(SimplePC), &pc);
         cone->draw(cmdBuf);
 
-        pc.model = gizmo.cylinderModel;
+        pc.mvp = simpleViewProj * gizmo.cylinderModel;
         cmdBuf->pushConstants(_simplePPL.get(), EShaderStage::Vertex, 0, sizeof(SimplePC), &pc);
         cylinder->draw(cmdBuf);
     }

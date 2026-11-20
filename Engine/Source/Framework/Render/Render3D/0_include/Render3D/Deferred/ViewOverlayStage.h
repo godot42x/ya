@@ -63,13 +63,14 @@ struct YA_RENDER_3D_API ViewOverlayStage : public IRenderStage
 
     using SkyboxFrameUBO = slang_types::Skybox::FrameUBO;
 
+    /// Matches SimpleMaterial.slang: projection*view*model is folded on the CPU, because the three matrices plus
+    /// a colour type are 196 bytes and the push-constant budget is a 128-byte range.
     struct OverlayPushConstant
     {
-        glm::mat4 projection;
-        glm::mat4 view;
-        glm::mat4 model;
-        int       colorType;
+        glm::mat4 mvp       = glm::mat4(1.0f);
+        int       colorType = 0;
     };
+    static_assert(sizeof(OverlayPushConstant) <= 128, "overlay push exceeds the portable budget");
 
     struct BillboardFrameUBO
     {

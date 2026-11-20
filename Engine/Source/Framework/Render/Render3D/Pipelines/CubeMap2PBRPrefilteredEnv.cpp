@@ -316,6 +316,8 @@ CubeMap2PBRPrefilteredEnv::ExecuteResult CubeMap2PBRPrefilteredEnv::execute(cons
             ctx.cmdBuf->setViewport(0.0f, 0.0f, static_cast<float>(mipWidth), static_cast<float>(mipHeight), 0.0f, 1.0f);
             ctx.cmdBuf->setScissor(0, 0, mipWidth, mipHeight);
             ctx.cmdBuf->bindDescriptorSets(_pipelineLayout.get(), 0, {descriptorSet});
+            static_assert(sizeof(PushConstant) <= kPushConstantCapacity,
+                          "CubeMap2PBRPrefilterEnv push constants exceed kPushConstantCapacity");
             ctx.cmdBuf->pushConstants(_pipelineLayout.get(),
                                       EShaderStage::Vertex | EShaderStage::Fragment,
                                       0,
@@ -338,9 +340,8 @@ CubeMap2PBRPrefilteredEnv::ExecuteResult CubeMap2PBRPrefilteredEnv::execute(cons
 CubeMap2PBRPrefilteredEnv::PushConstant CubeMap2PBRPrefilteredEnv::buildPushConstant(uint32_t faceIndex, float roughness)
 {
     PushConstant pushConstant{};
-    pushConstant.view       = buildCaptureView(faceIndex);
-    pushConstant.projection = buildCaptureProjection();
-    pushConstant.roughness  = roughness;
+    pushConstant.mvp       = buildCaptureProjection() * buildCaptureView(faceIndex);
+    pushConstant.roughness = roughness;
     return pushConstant;
 }
 

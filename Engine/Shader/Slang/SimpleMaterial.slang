@@ -1,15 +1,17 @@
 // Simple material used by the overlay/debug draw paths (Deferred overlay stage
 // and the Forward aux passes) to visualise normals and UVs of arbitrary meshes.
 //
-// Ported from Engine/Shader/GLSL/Test/SimpleMaterial.glsl: the whole transform
-// chain arrives through push constants (the C++ side fills projection/view/model
-// from the viewport), and colorType selects which vertex channel is displayed.
+// Ported from Engine/Shader/GLSL/Test/SimpleMaterial.glsl: the transform arrives
+// through push constants, and colorType selects which vertex channel is displayed.
+//
+// One matrix, not three: the push-constant budget bounds the RANGE (128 B is the
+// Vulkan 1.0 floor), and projection+view+model+colour is 196 -- over budget on any
+// device that reports the minimum. Both callers only ever multiplied the three, so
+// the product is what travels.
 
 struct PushConstants
 {
-    float4x4 projection;
-    float4x4 view;
-    float4x4 model;
+    float4x4 mvp;
     uint     colorType;
 };
 
@@ -32,7 +34,7 @@ struct VertexOutput
 VertexOutput vertMain(VertexInput input)
 {
     VertexOutput output;
-    output.sv_position = mul(pc.projection, mul(pc.view, mul(pc.model, float4(input.pos, 1.0))));
+    output.sv_position = mul(pc.mvp, float4(input.pos, 1.0));
 
     switch (pc.colorType)
     {

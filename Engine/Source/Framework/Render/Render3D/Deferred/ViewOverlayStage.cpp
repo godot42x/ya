@@ -611,8 +611,7 @@ void ViewOverlayStage::drawOverlay(const RenderStageContext& ctx, const FrameInp
     cmdBuf->setViewport(0.0f, viewportY, static_cast<float>(vpW), viewHeight);
     cmdBuf->setScissor(0, 0, vpW, vpH);
 
-    _overlayPC.view       = fd.view;
-    _overlayPC.projection = fd.projection;
+    const glm::mat4 overlayViewProj = fd.projection * fd.view;
 
     // Draw simple material entities from snapshot
     auto drawSimpleBucket = [&](DrawCandidateView items, bool bSkinned)
@@ -620,7 +619,7 @@ void ViewOverlayStage::drawOverlay(const RenderStageContext& ctx, const FrameInp
         for (const auto& item : items) {
             if (!item.mesh || !item.material) continue;
             auto* mat            = static_cast<SimpleMaterial*>(item.material);
-            _overlayPC.model     = item.worldMatrix;
+            _overlayPC.mvp       = overlayViewProj * item.worldMatrix;
             _overlayPC.colorType = mat->colorType;
             cmdBuf->pushConstants(_overlayPPL.get(), EShaderStage::Vertex, 0, sizeof(OverlayPushConstant), &_overlayPC);
             if (bSkinned) {
@@ -646,11 +645,11 @@ void ViewOverlayStage::drawOverlay(const RenderStageContext& ctx, const FrameInp
 
     _overlayPC.colorType = _defaultColorType;
     for (const auto& gizmo : frameInputs.directionGizmos) {
-        _overlayPC.model = gizmo.coneModel;
+        _overlayPC.mvp = overlayViewProj * gizmo.coneModel;
         cmdBuf->pushConstants(_overlayPPL.get(), EShaderStage::Vertex, 0, sizeof(OverlayPushConstant), &_overlayPC);
         _directionCone->draw(cmdBuf);
 
-        _overlayPC.model = gizmo.cylinderModel;
+        _overlayPC.mvp = overlayViewProj * gizmo.cylinderModel;
         cmdBuf->pushConstants(_overlayPPL.get(), EShaderStage::Vertex, 0, sizeof(OverlayPushConstant), &_overlayPC);
         _directionCylinder->draw(cmdBuf);
 

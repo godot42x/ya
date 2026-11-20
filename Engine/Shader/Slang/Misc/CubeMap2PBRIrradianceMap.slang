@@ -5,10 +5,11 @@
 // sample 1 face of a cubemap use kernel to get the irradiance map (辐照度)
 // handle 1 face by 1 drawcall(off-screen rendering)
 
+// One matrix: this block must fit inside the portable push-constant budget
+// (kPushConstantCapacity = 128 B), and view + projection + the (unused) face index
+// was 144 B. Both stages only ever used the product.
 struct PushConstants{
-    mat4 view;
-    mat4 projection;
-    uint faceIndex;
+    mat4 mvp;
 };
 
 [[vk::push_constant]] PushConstants pc;
@@ -26,7 +27,7 @@ struct VertexOutput{
 [shader("vertex")]
 void vertMain(in VertexInput IN, out VertexOutput OUT)
 {
-    OUT.clipPos = mul(pc.projection, mul(pc.view, vec4(IN.pos, 1.0)));
+    OUT.clipPos = mul(pc.mvp, vec4(IN.pos, 1.0));
     OUT.localPos = IN.pos;
 }
 

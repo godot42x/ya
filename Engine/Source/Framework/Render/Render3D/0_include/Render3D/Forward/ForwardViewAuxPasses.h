@@ -40,13 +40,14 @@ struct ForwardDirectionGizmoInput
 class YA_RENDER_3D_API ForwardViewAuxPasses
 {
   public:
+    /// Matches SimpleMaterial.slang: the three matrices are folded into one on the CPU, because projection+view+
+    /// model+colour is 196 bytes and the push-constant budget is a 128-byte range.
     struct SimplePC
     {
-        glm::mat4 projection = glm::mat4(1.0f);
-        glm::mat4 view       = glm::mat4(1.0f);
-        glm::mat4 model      = glm::mat4(1.0f);
-        uint32_t  colorType  = 0;
+        glm::mat4 mvp       = glm::mat4(1.0f);
+        uint32_t  colorType = 0;
     };
+    static_assert(sizeof(SimplePC) <= 128, "forward aux push exceeds the portable budget");
 
     using SkyboxFrameUBO = slang_types::Skybox::FrameUBO;
 

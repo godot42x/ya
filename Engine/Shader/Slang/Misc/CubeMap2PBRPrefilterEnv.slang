@@ -1,8 +1,10 @@
 #include "Common/Helper.slang"
 #include "Misc/PBRCommon.slang"
+// One matrix: view + projection + roughness is 144 B, over the portable budget
+// (kPushConstantCapacity = 128 B). The vertex stage only used the product; the
+// fragment stage reads roughness.
 struct PushConstants{
-    mat4 view;
-    mat4 projection;
+    mat4 mvp;
     float roughness;
 };
 
@@ -21,7 +23,7 @@ struct VertexOutput{
 [shader("vertex")]
 void vertMain(in VertexInput IN, out VertexOutput OUT)
 {
-    OUT.clipPos = mul(pc.projection, mul(pc.view, vec4(IN.pos, 1.0)));
+    OUT.clipPos = mul(pc.mvp, vec4(IN.pos, 1.0));
     OUT.localPos = IN.pos;
 }
 

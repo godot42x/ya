@@ -135,12 +135,13 @@ struct DebugSkinning
         cmdBuf->setViewport(0.0f, viewportY, static_cast<float>(viewWidth), viewHeightSigned, 0.0f, 1.0f);
         cmdBuf->setScissor(0, 0, viewWidth, viewHeight);
 
+        // One matrix: three matrices and the bone index are 208 bytes, over the 128-byte range every device
+        // guarantees.
         PushConstant pc{
-            .projection  = projection,
-            .view        = view,
-            .model       = model,
+            .mvp         = projection * view * model,
             .pickingBone = pickingBone,
         };
+        static_assert(sizeof(PushConstant) <= 128, "debug skinning push exceeds the portable budget");
         cmdBuf->pushConstants(_pipelineLayout.get(), EShaderStage::Vertex | EShaderStage::Fragment, 0, sizeof(PushConstant), &pc);
         mesh->draw(cmdBuf);
     }
