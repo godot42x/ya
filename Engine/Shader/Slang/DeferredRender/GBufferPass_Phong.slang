@@ -82,8 +82,8 @@ void vertMain(in VertexInput IN, out VertexOutput OUT)
     OUT.uv = IN.uv;
 
     // TODO: should move to fragment, avoid lerp error
-    N =  normalize((pc.modelMat * vec4(N, 0)).xyz);
-    T =  normalize((pc.modelMat * vec4(T, 0)).xyz);
+    N =  normalize(mul(pc.modelMat, vec4(N, 0)).xyz);
+    T =  normalize(mul(pc.modelMat, vec4(T, 0)).xyz);
     // vec3 B = cross(N,T);
     // mat3 TBN = transpose(inverse3x3(mat3(T,B,N)));
     // mat3 TBN = transpose(mat3(T,B,N)); // orthographic mat inverse can be ignore
@@ -146,7 +146,7 @@ void fragMain(in VertexOutput IN, bool isFrontFace : SV_IsFrontFace, out Fragmen
         vec3 normal = uTexNormal.Sample(uv).xyz;
         // vec3 normal = normalize(uTexNormal.Sample(IN.uv).xyz);
         normal = normalize(normal * 2.0 - 1.0);  // from UNORM texture
-        N = normalize(TBN * normal);
+        N = normalize(mul(TBN, normal));
         // normal = normalize(normal);
         OUT.normalReflect.xyz = N;
     }

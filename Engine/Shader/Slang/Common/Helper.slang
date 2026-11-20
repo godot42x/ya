@@ -34,15 +34,10 @@ inline float3x3 inverse(float3x3 m)
 }
 
 
-// Matrix-vector multiplication overloads
-inline float4 operator*(float4x4 mat, float4 vec) { return mul(mat, vec); }
-inline float3 operator*(float3x3 mat, float3 vec) { return mul(mat, vec); }
-inline float2 operator*(float2x2 mat, float2 vec) { return mul(mat, vec); }
-
-// Matrix-matrix multiplication overloads
-inline float4x4 operator*(float4x4 a, float4x4 b) { return mul(a, b); }
-inline float3x3 operator*(float3x3 a, float3x3 b) { return mul(a, b); }
-inline float2x2 operator*(float2x2 a, float2x2 b) { return mul(a, b); }
+// No operator* for matrices, deliberately. Slang's built-in * between two matrices is a
+// component-wise (Hadamard) product, and an overload cannot replace a built-in operator, so these
+// six definitions were never selected. Their only effect was to advertise a * b as a matrix
+// product; multiplication order is spelled mul(): mul(proj, mul(view, worldPos)).
 
 
 
