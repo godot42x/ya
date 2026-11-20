@@ -583,12 +583,16 @@ size_t viewportDebugCatalogSignature(const ViewportDebugCatalogInput& input)
                     auto preview = envProcessor->getSkyboxPreview(entity);
                     if (preview.bHasRenderableCubemap && preview.cubemapImage) {
                         bHasSkybox = true;
+                        // The cached entry carries the images, so the handles are
+                        // hashed: a re-resolved preview of the same shape must
+                        // invalidate, or the panel keeps the old cubemap.
+                        hashHandle(preview.cubemapImage.get());
                         for (uint32_t faceIndex = 0; faceIndex < CubeFace_Count; ++faceIndex) {
+                            hashHandle(preview.cubemapFaceViews[faceIndex]);
                             if (preview.cubemapFaceViews[faceIndex]) {
                                 skyboxFaceMask |= (1u << faceIndex);
                             }
                         }
-                        break;
                     }
                 }
                 hashCombineValue(seed, bHasSkybox);
@@ -605,23 +609,32 @@ size_t viewportDebugCatalogSignature(const ViewportDebugCatalogInput& input)
                     bHasEnvironmentCubemap    = preview.bHasRenderableCubemap && preview.cubemapImage;
                     bHasEnvironmentIrradiance = preview.bHasIrradianceMap && preview.irradianceImage;
                     if (bHasEnvironmentCubemap) {
+                        hashHandle(preview.cubemapImage.get());
                         for (uint32_t faceIndex = 0; faceIndex < CubeFace_Count; ++faceIndex) {
+                            hashHandle(preview.cubemapFaceViews[faceIndex]);
                             if (preview.cubemapFaceViews[faceIndex]) {
                                 environmentFaceMask |= (1u << faceIndex);
                             }
                         }
                     }
                     if (bHasEnvironmentIrradiance) {
+                        hashHandle(preview.irradianceImage.get());
                         for (uint32_t faceIndex = 0; faceIndex < CubeFace_Count; ++faceIndex) {
+                            hashHandle(preview.irradianceFaceViews[faceIndex]);
                             if (preview.irradianceFaceViews[faceIndex]) {
                                 irradianceFaceMask |= (1u << faceIndex);
                             }
                         }
                     }
                     if (preview.bHasPrefilterMap && preview.prefilterImage) {
+                        hashHandle(preview.prefilterImage.get());
                         prefilterMipCount = preview.prefilterMipCount;
+                        for (uint32_t mipIndex = 0; mipIndex < prefilterMipCount; ++mipIndex) {
+                            for (uint32_t faceIndex = 0; faceIndex < CubeFace_Count; ++faceIndex) {
+                                hashHandle(preview.prefilterMipFaceViews[mipIndex][faceIndex]);
+                            }
+                        }
                     }
-                    break;
                 }
 
                 hashCombineValue(seed, bHasEnvironmentCubemap);
