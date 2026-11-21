@@ -32,9 +32,9 @@ namespace EShadowFilter
 {
 enum T : uint32_t
 {
-    Hard     = 0, // no filtering, aliased edges
-    PCF_Low  = 1, // 4-tap PCF
-    PCF_High = 2, // 16-tap PCF or Poisson disk
+    Hard     = 0, // one tap: compare and go, aliased edges
+    PCF_Low  = 1, // 3x3 taps around the sample (9 compares)
+    PCF_High = 2, // 5x5 taps around the sample (25 compares)
 };
 } // namespace EShadowFilter
 
@@ -67,7 +67,10 @@ struct ShadowSettings
     bool     pointLightIndirectCullEnabled = true;
     uint32_t maxPointLightShadows          = 1; // how many point lights get shadows
 
-    // Filtering
+    // Filtering. Independent of the quality preset on purpose: a preset scales
+    // resolution, cascades and budget, while softness is its own switch. A
+    // preset that also rewrote the filter turned the picker into a value that
+    // silently reverted the player's choice.
     EShadowFilter::T filter = EShadowFilter::Hard;
 
     // Bias
@@ -134,7 +137,6 @@ struct ShadowSettings
         directionalDepthRangeMultiplier = preset.directionalDepthRangeMultiplier;
         pointLightEnabled           = preset.pointLightEnabled;
         maxPointLightShadows        = preset.maxPointLightShadows;
-        filter                      = preset.filter;
     }
 
     // ─── Presets ─────────────────────────────────────────────────────
@@ -151,7 +153,6 @@ struct ShadowSettings
             s.directionalStableFit = true;
             s.pointLightEnabled    = false;
             s.maxPointLightShadows = 0;
-            s.filter               = EShadowFilter::Hard;
             break;
         case EShadowQuality::Low:
             s.resolution           = 512;
@@ -159,7 +160,6 @@ struct ShadowSettings
             s.directionalStableFit = true;
             s.pointLightEnabled    = true;
             s.maxPointLightShadows = 1;
-            s.filter               = EShadowFilter::Hard;
             break;
         case EShadowQuality::Medium:
             s.resolution           = 1024;
@@ -167,7 +167,6 @@ struct ShadowSettings
             s.directionalStableFit = true;
             s.pointLightEnabled    = true;
             s.maxPointLightShadows = 1;
-            s.filter               = EShadowFilter::PCF_Low;
             break;
         case EShadowQuality::High:
             s.resolution           = 2048;
@@ -175,7 +174,6 @@ struct ShadowSettings
             s.directionalStableFit = true;
             s.pointLightEnabled    = true;
             s.maxPointLightShadows = 4;
-            s.filter               = EShadowFilter::PCF_High;
             break;
         case EShadowQuality::Ultra:
             s.resolution           = 4096;
@@ -183,7 +181,6 @@ struct ShadowSettings
             s.directionalStableFit = true;
             s.pointLightEnabled    = true;
             s.maxPointLightShadows = MAX_POINT_LIGHTS;
-            s.filter               = EShadowFilter::PCF_High;
             break;
         }
         s.resetDirectionalCascadeSplitRatios();
