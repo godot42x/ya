@@ -12,6 +12,7 @@ namespace ya::ShadowViewBuilder
 struct LayerViews
 {
     stdptr<IImageView>                                              directionalDepthIV;
+    stdptr<IImageView>                                              pointCubeArrayIV;
     std::array<stdptr<IImageView>, MAX_POINT_LIGHTS>                pointCubeIVs{};
     std::array<std::array<stdptr<IImageView>, 6>, MAX_POINT_LIGHTS> pointFaceIVs{};
 };

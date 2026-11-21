@@ -236,7 +236,7 @@ float calculateLightInstanceShadow(uint lightIndex, vec3 worldPos)
         return 0.0;
     }
 
-    float closestDepth = uLightInstanceCubeArray[lightIndex].Sample(sampleDir).x;
+    float closestDepth = uLightInstanceCubeArray.Sample(float4(sampleDir, float(lightIndex))).x;
     closestDepth *= uLightInstances[lightIndex].farPlane;
     float bias = clamp(uLight.dirLight.bias * uLightInstances[lightIndex].farPlane, 0.001, 0.02);
     return (currentDepth - bias) > closestDepth ? 1.0 : 0.0;
@@ -408,7 +408,7 @@ vec3 shadePhong(vec3 worldPos, vec3 N, vec3 V, vec3 albedo, float specIntensity,
 [[vk::binding(3,2)]] Sampler2D   uTexPBRBrdfLUT;  
 
 [[vk::binding(0,3)]] Sampler2DArray uDirectionalLightShadowMap;
-[[vk::binding(1,3)]] SamplerCube uLightInstanceCubeArray[MAX_POINT_LIGHTS];
+[[vk::binding(1,3)]] SamplerCubeArray uLightInstanceCubeArray;
 
 
 

@@ -22,6 +22,9 @@ struct ShadowRuntimeState
 
     IImageView* directionalDepthIV = nullptr;
     std::array<IImageView*, MAX_POINT_LIGHTS> pointCubeDepthIVs{};
+    /// One cube array over every shadowed light's faces, for the paths that bind
+    /// a single descriptor (the deferred light pass).
+    IImageView* pointCubeArrayIV = nullptr;
     Sampler*                                  sampler = nullptr;
 
     [[nodiscard]] bool hasShadowResources() const

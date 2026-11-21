@@ -143,7 +143,7 @@ void LightStage::init(IRender* render)
             .set      = 3,
             .bindings = {
                 {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
-                {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = MAX_POINT_LIGHTS, .stageFlags = EShaderStage::Fragment},
+                {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
             },
         }});
 
@@ -219,15 +219,8 @@ void LightStage::writeShadowDescriptors(DescriptorSetHandle shadowDS) const
         return;
     }
 
-    std::vector<DescriptorImageInfo> pointShadowInfos(MAX_POINT_LIGHTS);
-    for (uint32_t lightIndex = 0; lightIndex < MAX_POINT_LIGHTS; ++lightIndex) {
-        pointShadowInfos[lightIndex] = DescriptorImageInfo{
-            .imageView   = _shadowState.pointCubeDepthIVs[lightIndex] ? _shadowState.pointCubeDepthIVs[lightIndex]->getHandle() : ImageViewHandle{},
-            .sampler     = _shadowState.sampler->getHandle(),
-            .imageLayout = EImageLayout::ShaderReadOnlyOptimal,
-        };
-    }
-
+    // One cube array, one descriptor: the shader picks the cube with the sample
+    // coordinate's w instead of the layout spending a sampler per light.
     _render->getDescriptorHelper()->updateDescriptorSets({
         IDescriptorSetHelper::writeOneImage(shadowDS, 0, _shadowState.directionalDepthIV, _shadowState.sampler),
         WriteDescriptorSet{
@@ -235,8 +228,12 @@ void LightStage::writeShadowDescriptors(DescriptorSetHandle shadowDS) const
             .dstBinding      = 1,
             .dstArrayElement = 0,
             .descriptorType  = EPipelineDescriptorType::CombinedImageSampler,
-            .descriptorCount = MAX_POINT_LIGHTS,
-            .imageInfos      = pointShadowInfos,
+            .descriptorCount = 1,
+            .imageInfos      = {DescriptorImageInfo{
+                .imageView   = _shadowState.pointCubeArrayIV ? _shadowState.pointCubeArrayIV->getHandle() : ImageViewHandle{},
+                .sampler     = _shadowState.sampler->getHandle(),
+                .imageLayout = EImageLayout::ShaderReadOnlyOptimal,
+            }},
         },
     });
 }

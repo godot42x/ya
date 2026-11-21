@@ -46,6 +46,7 @@ void ShadowMapResources::init(IRender* render, const ShadowMapResourceDesc& desc
 void ShadowMapResources::destroy()
 {
     directionalDepthIV.reset();
+    pointCubeArrayIV.reset();
     for (auto& imageView : pointCubeIVs) {
         imageView.reset();
     }
@@ -67,6 +68,7 @@ void ShadowMapResources::rebuildViews(IRender* render, std::string_view viewLabe
     YA_CORE_ASSERT(depthImage, "ShadowMapResources requires shadow depth image");
 
     directionalDepthIV.reset();
+    pointCubeArrayIV.reset();
     for (auto& imageView : pointCubeIVs) {
         imageView.reset();
     }
@@ -79,6 +81,7 @@ void ShadowMapResources::rebuildViews(IRender* render, std::string_view viewLabe
     auto* resourceFactory = render->getResourceFactory();
     auto views         = ShadowViewBuilder::buildLayerViews(resourceFactory, depthImage, viewLabelPrefix);
     directionalDepthIV = std::move(views.directionalDepthIV);
+    pointCubeArrayIV   = std::move(views.pointCubeArrayIV);
     pointCubeIVs       = std::move(views.pointCubeIVs);
     pointFaceIVs       = std::move(views.pointFaceIVs);
 }

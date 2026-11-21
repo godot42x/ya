@@ -447,9 +447,7 @@ ShadowRuntimeState DeferredRenderPipeline::buildShadowState() const
     if (shadowState.bEnableShadowMapping && _resourceContext.shadowMaps().directionalDepthIV && _resourceContext.shadowMaps().sampler) {
         shadowState.directionalDepthIV = _resourceContext.shadowMaps().directionalDepthIV.get();
         shadowState.sampler            = _resourceContext.shadowMaps().sampler.get();
-        for (uint32_t lightIndex = 0; lightIndex < MAX_POINT_LIGHTS; ++lightIndex) {
-            shadowState.pointCubeDepthIVs[lightIndex] = _resourceContext.shadowMaps().pointCubeIVs[lightIndex].get();
-        }
+        shadowState.pointCubeArrayIV = _resourceContext.shadowMaps().pointCubeArrayIV.get();
     }
 
     return shadowState;
