@@ -164,6 +164,13 @@ CHECKS: tuple[Check, ...] = (
     _row("compile-probe-stale", "../Engine/Test/Integration/wasm/test_compile_probe_stale.py"),
     _row("capability-gate-selftest", "../Engine/Test/Integration/capability_gate.py", "--self-test"),
     _row("shader-source", "ya_tools/checks/ya_agent_shader_lint.py", "--strict"),
+    # Generated headers are build products, so a stale one is a state to repair, not a
+    # code defect: the row replays the file lists the build itself recorded, so it
+    # cannot disagree with the build about membership (a glob did, and reported files
+    # no profile generates).
+    _row("shader-headers", "ya_tools/checks/check_shader_headers.py", failure="stale",
+         fix="./ya b ya-rhi  # the prepare step regenerates every header the build records"),
+    _row("shader-headers-selftest", "ya_tools/checks/check_shader_headers.py", "--self-test"),
     _row("bundle-tool-selftest", "ya_tools/package/bundle.py", "--self-test"),
     # The package tool's own regressions are a unittest module that ran NOWHERE before: not in
     # the CI matrix, not in a test target. It imports the Script-root module next to it, so it

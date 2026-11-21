@@ -8,7 +8,7 @@
 --
 -- Generated/ separates what humans read from what only the generator reads:
 --   0_include/, 0_include/Common/   C++ headers (.slang.h, .material.h)
---   meta/, meta/Common/         reflection JSON and stamps (machine only)
+--   meta/, meta/Common/         reflection JSON and the generation record (machine only)
 -- Headers keep the flat dot-stem name (DeferredRender.GBufferPass_PBR.slang.h)
 -- and are NOT mirrored under the source directory: mirroring would give
 -- Common.Limits.slang.h two spellings and break the RHI include isolation.
@@ -149,6 +149,8 @@ local function _run_shader_codegen(run_script, groups)
                 "--meta-dir", slangMetaOut,
                 "--include-dir", "Engine/Shader/Slang",
                 "--slang-root", "Engine/Shader/Slang",
+                "--record-files", path.join(slangMetaOut, group .. ".files"),
+                "--record-outputs", path.join(slangMetaOut, group .. ".outputs"),
             }
             for _, f in ipairs(slangFiles) do
                 table.insert(args, f)
@@ -168,21 +170,18 @@ do
         import("lib.detect.find_tool")
         import("utils.progress")
 
-        local dependfile = path.join(target:autogendir(), "rules", "ya", "shader_codegen.d")
         local uv = find_tool("uv")
         local python = find_tool("python3") or find_tool("python")
         local runScript = _make_shader_codegen_runner(os.vrunv, uv, python)
-        os.mkdir(path.directory(dependfile))
         local profile = get_config("ya_profile") or "engine"
         local groups  = _profile_groups(profile)
 
-        depend.on_changed(function()
-            progress.show(0, "${color.build.object}generating.shader %s", target:name())
-            _run_shader_codegen(runScript, groups)
-        end, {
-            files = _shader_codegen_inputs(groups),
-            dependfile = dependfile,
-        })
+        -- Run on every prepare. The generator skips files whose outputs are
+        -- current, so the steady-state cost is one process start; a dependfile
+        -- that only lists the sources it saw last time cannot be trusted to
+        -- notice a deleted or stale header (it missed exactly that once).
+        progress.show(0, "${color.build.object}generating.shader %s", target:name())
+        _run_shader_codegen(runScript, groups)
     end)
 end
 

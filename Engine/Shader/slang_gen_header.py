@@ -927,23 +927,6 @@ def material_header_path(slang_header_path: str | Path) -> Path:
     return path.with_name(path.name[: -len(suffix)] + ".material.h")
 
 
-def material_companion_needs_regen(
-    json_path: Path,
-    material_path: Path,
-    src_mtime: float,
-) -> bool:
-    """True when a fresh .slang.h has a missing or outdated companion."""
-    if material_path.exists():
-        return src_mtime > material_path.stat().st_mtime
-    if not json_path.exists():
-        return False
-    try:
-        data = json.loads(json_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return False
-    return bool(collect_material_param_structs(data))
-
-
 def gen_material_params_header(
     material_structs: list[dict],
     full_ns: str,
@@ -1633,6 +1616,41 @@ def rewrite_headers_with_ownership(
                                  _enum_names_from_includes(file_path, include_dirs, own_source))
 
 
+def _repo_rel(path: Path) -> str:
+    """A stable spelling for a file the record carries: repo-relative when possible."""
+    resolved = Path(path).resolve()
+    try:
+        return resolved.relative_to(REPO_CWD).as_posix()
+    except ValueError:
+        return resolved.as_posix()
+
+
+def _regeneration_reason(
+    header_path: Path,
+    src_mtime: float,
+    record_entry: list[Path] | None,
+    generated_at: float | None,
+) -> str | None:
+    """Why this file must be regenerated, or None when what the last run produced is current.
+
+    The authority is the record of what the last run wrote, taken from the
+    filesystem after the ownership pass -- not a stamp and not a re-derivation.
+    A stamp could only say "we ran once"; it could not say what came out, so a
+    deleted header survived a build and a shader that owns nothing (the ownership
+    pass deliberately writes no header for it) looked permanently stale.
+    """
+    if record_entry is None or generated_at is None:
+        return "no generation record"
+    if src_mtime > generated_at:
+        return "sources or the generator changed since the last generation"
+    for recorded in record_entry:
+        if not recorded.exists():
+            return f"{recorded.name} is missing"
+    if header_path in record_entry and src_mtime > header_path.stat().st_mtime:
+        return f"{header_path.name} is older than its sources"
+    return None
+
+
 def _process_one_slang(
     slang_file: Path,
     output_dir: Path,
@@ -1643,18 +1661,19 @@ def _process_one_slang(
     slang_root: Path | None = None,
     meta_dir: Path | None = None,
     spv_dir: Path | None = None,
+    record_entry: list[Path] | None = None,
+    generated_at: float | None = None,
 ):
     dot_stem, ns_suffix = _file_sub_namespace(slang_file, slang_root)
     basename = slang_file.stem  # still used for messages and slangc intermediate names
-    # Headers are the human-readable interface; reflection JSON, stamps and the
-    # throwaway SPIR-V are machine products. They live apart so the include
-    # roots never expose machine files (--meta-dir is passed by the build).
+    # Headers are the human-readable interface; reflection JSON and the throwaway
+    # SPIR-V are machine products. They live apart so the include roots never
+    # expose machine files (--meta-dir is passed by the build).
     meta_root = Path(meta_dir) if meta_dir is not None else output_dir
     json_path = meta_root / f"{dot_stem}.reflection.json"
     header_path = output_dir / f"{dot_stem}.slang.h"
     material_path = material_header_path(header_path)
     authoring_path = authoring_header_path(header_path)
-    stamp_path = meta_root / f"{dot_stem}.stamp"
     slang_source = slang_file.read_text(encoding="utf-8")
     dependency_source = _collect_dependency_source(slang_file, include_dirs)
     full_ns = f"{namespace}::{ns_suffix}" if ns_suffix else namespace
@@ -1665,8 +1684,6 @@ def _process_one_slang(
             material_path.unlink()
         if authoring_path.exists():
             authoring_path.unlink()
-        meta_root.mkdir(parents=True, exist_ok=True)
-        stamp_path.touch()
         return
 
     # Authoring params do not need reflection JSON, so declaration-only files
@@ -1684,15 +1701,8 @@ def _process_one_slang(
     src_mtime    = max(_get_latest_dependency_mtime(slang_file, include_dirs), script_mtime)
     entry_stage = _detect_entry_and_stage(slang_source, entry)
     if not force:
-        if header_path.exists() and src_mtime <= header_path.stat().st_mtime:
-            # A reflection header without its JSON is not fresh: the machine
-            # product was removed or never written. Source-only headers have no
-            # JSON by design, so only a shader entry demands one.
-            reflection_complete = entry_stage is None or json_path.exists()
-            if reflection_complete and not material_companion_needs_regen(json_path, material_path, src_mtime):
-                return
-        if stamp_path.exists() and src_mtime <= stamp_path.stat().st_mtime:
-            print(f"[slang-gen] {basename} unchanged since last attempt, skipping.")
+        reason = _regeneration_reason(header_path, src_mtime, record_entry, generated_at)
+        if reason is None:
             return
 
     if entry_stage is None:
@@ -1702,8 +1712,6 @@ def _process_one_slang(
                 print(f"[slang-gen] Generated source-only header: {header_path}")
                 return
         print(f"[slang-gen] {basename} has no usable shader entry, skipping.")
-        meta_root.mkdir(parents=True, exist_ok=True)
-        stamp_path.touch()
         return
     resolved_entry, resolved_stage = entry_stage
 
@@ -1749,12 +1757,69 @@ def _process_one_slang(
             print(result.stderr, file=sys.stderr)
         else:
             print("  (slangc produced no output — try running the cmd above manually)", file=sys.stderr)
-        # Write stamp so next build skips this file if source hasn't changed
-        stamp_path.touch()
         return
 
     generate_header(str(json_path), str(header_path), full_ns, dependency_source)
     print(f"[slang-gen] Generated: {header_path}")
+
+
+REPO_CWD = Path.cwd()
+
+
+def check_staleness(
+    inputs: list[str],
+    include_dirs: list[Path],
+    record_path: Path | None,
+) -> int:
+    """Report every input whose written outputs are behind its sources.
+
+    Same record the write path consults, so a green check and a no-op build are
+    the same statement: the last run's output list, compared against the
+    filesystem. A missing record is stale too -- it means this tree has not been
+    generated under the current rule.
+    """
+    generated_at: float | None = None
+    outputs: dict[str, list[str]] = {}
+    if record_path is not None and record_path.is_file():
+        try:
+            data = json.loads(record_path.read_text(encoding="utf-8"))
+            generated_at = float(data.get("generatedAt") or 0.0) or None
+            outputs = data.get("outputs") or {}
+        except (OSError, ValueError):
+            generated_at, outputs = None, {}
+    stale: list[str] = []
+    checked = 0
+    for input_path in inputs:
+        slang_file = Path(input_path)
+        if not slang_file.exists():
+            stale.append(f"{slang_file}: missing")
+            continue
+        if "@gen-skip" in slang_file.read_text(encoding="utf-8"):
+            continue
+        checked += 1
+        if generated_at is None:
+            stale.append(f"{slang_file}: no generation record")
+            continue
+        src_mtime = max(_get_latest_dependency_mtime(slang_file, include_dirs),
+                        Path(__file__).resolve().stat().st_mtime)
+        if src_mtime > generated_at:
+            stale.append(f"{slang_file}: sources or the generator changed since the last generation")
+            continue
+        key = _repo_rel(slang_file)
+        if key not in outputs:
+            stale.append(f"{slang_file}: not in the last generation record")
+            continue
+        for recorded in outputs[key]:
+            path = Path(recorded)
+            if not path.is_absolute():
+                path = REPO_CWD / path
+            if not path.exists():
+                stale.append(f"{slang_file}: {path.name} is missing")
+                break
+    for item in stale:
+        print(f"[slang-gen] stale: {item}")
+    print(f"[slang-gen] {len(stale)} stale of {checked} checked")
+    return 1 if stale else 0
 
 
 def main():
@@ -1764,7 +1829,7 @@ def main():
     parser.add_argument("inputs", nargs="+", help="Path to .slang source file(s)")
     parser.add_argument("--output-dir", required=True, help="Directory for generated headers")
     parser.add_argument("--meta-dir", default=None,
-                        help="Directory for reflection JSON and stamps (default: --output-dir)")
+                        help="Directory for reflection JSON (default: --output-dir)")
     parser.add_argument("--namespace", default="ya::slang_types",
                         help="C++ namespace for generated types (default: ya::slang_types)")
     parser.add_argument("--entry", default="vertMain",
@@ -1775,14 +1840,47 @@ def main():
                         help="Root directory of .slang sources (used to compute relative path for namespaces)")
     parser.add_argument("--force", action="store_true",
                         help="Force regeneration even if header is up-to-date")
+    parser.add_argument("--check", action="store_true",
+                        help="Report stale or missing generated headers; write nothing, exit 1 when any are stale")
+    parser.add_argument("--record-outputs", metavar="PATH", default=None,
+                        help="Read and rewrite the generation record: what this batch produced per input")
+    parser.add_argument("--record-files", metavar="PATH", default=None,
+                        help="Write the inputs this invocation generated for, one per line (repo-relative)")
     args = parser.parse_args()
 
+    generated_at = time.time()
     output_dir = Path(args.output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
     meta_dir = Path(args.meta_dir) if args.meta_dir else output_dir
-    meta_dir.mkdir(parents=True, exist_ok=True)
     include_dirs = [Path(d) for d in (args.include_dirs or [])]
     slang_root = Path(args.slang_root) if args.slang_root else None
+    record_path = Path(args.record_outputs) if args.record_outputs else None
+    # The previous run is the only thing that knows what it wrote: read it before
+    # generating, so a file whose outputs are all still there can be skipped.
+    record_generated_at: float | None = None
+    record_outputs: dict[str, list[str]] = {}
+    if record_path is not None and record_path.is_file():
+        try:
+            previous = json.loads(record_path.read_text(encoding="utf-8"))
+            record_generated_at = float(previous.get("generatedAt") or 0.0) or None
+            record_outputs = previous.get("outputs") or {}
+        except (OSError, ValueError):
+            record_generated_at, record_outputs = None, {}
+    if args.record_files:
+        # The build owns the group membership; this records what it actually asked
+        # for so a checker never has to re-derive it from a glob and disagree.
+        record = Path(args.record_files)
+        record.parent.mkdir(parents=True, exist_ok=True)
+        lines = []
+        for item in args.inputs:
+            try:
+                lines.append(Path(item).resolve().relative_to(REPO_CWD).as_posix())
+            except ValueError:
+                lines.append(str(Path(item).resolve()))
+        record.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if args.check:
+        return check_staleness(args.inputs, include_dirs, record_path)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    meta_dir.mkdir(parents=True, exist_ok=True)
     t_start = time.perf_counter()
     count = 0
     for input_path in args.inputs:
@@ -1790,8 +1888,13 @@ def main():
         if not slang_file.exists():
             print(f"ERROR: Slang source not found: {slang_file}", file=sys.stderr)
             continue
+        key = _repo_rel(slang_file)
+        entry_outputs = None
+        if record_generated_at is not None and key in record_outputs:
+            entry_outputs = [Path(item) for item in record_outputs[key]]
         _process_one_slang(slang_file, output_dir, args.namespace, args.entry, args.force, include_dirs,
-                           slang_root, meta_dir)
+                           slang_root, meta_dir,
+                           record_entry=entry_outputs, generated_at=record_generated_at)
         count += 1
 
     # One declaration, one definition. The per-file pass above still writes the
@@ -1803,9 +1906,31 @@ def main():
         existing_inputs, output_dir, args.namespace, include_dirs, slang_root, meta_dir
     )
 
+    if record_path is not None:
+        # Written from the filesystem after the ownership pass: the record says what
+        # came out, so its absence and a deleted file are distinguishable.
+        produced: dict[str, list[str]] = {}
+        for input_path in existing_inputs:
+            dot_stem, _ = _file_sub_namespace(input_path, slang_root)
+            header_path = output_dir / f"{dot_stem}.slang.h"
+            produced[_repo_rel(input_path)] = [
+                _repo_rel(candidate)
+                for candidate in (
+                    header_path,
+                    material_header_path(header_path),
+                    authoring_header_path(header_path),
+                )
+                if candidate.exists()
+            ]
+        record_path.parent.mkdir(parents=True, exist_ok=True)
+        record_path.write_text(
+            json.dumps({"generatedAt": generated_at, "outputs": produced}, indent=1, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+
     elapsed_ms = int((time.perf_counter() - t_start) * 1000)
     print(f"[slang-gen] {count} file(s) processed in {elapsed_ms}ms")
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
