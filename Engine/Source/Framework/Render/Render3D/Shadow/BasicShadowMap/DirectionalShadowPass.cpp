@@ -148,6 +148,12 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendGraphPasses(
         lastPass = appendCascadePass(graph, payload, cascadeIndex, skinningBuffer, lastPass);
         if (!lastPass.has_value()) return std::nullopt;
     }
+    if (payload.spotEnabled() && _spotResource) {
+        for (uint32_t spotSlot = 0; spotSlot < payload.spotCount(); ++spotSlot) {
+            lastPass = appendSpotPass(graph, payload, spotSlot, skinningBuffer, lastPass);
+            if (!lastPass.has_value()) return std::nullopt;
+        }
+    }
     return lastPass;
 }
 
@@ -239,6 +245,93 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendCascadePass(
     return shadowPass;
 }
 
+std::optional<RGPassHandle> DirectionalShadowPass::appendSpotPass(
+    RenderGraph& graph,
+    const BasicShadowFramePayload& payload,
+    uint32_t spotSlot,
+    RGBufferHandle skinningBuffer,
+    std::optional<RGPassHandle> dependency)
+{
+    if (spotSlot >= _spotDepthViews.size() || !_spotDepthViews[spotSlot]) return std::nullopt;
+
+    YA_CORE_ASSERT(_frameResources != nullptr, "Spot shadow graph requires frame resources");
+    const auto* binding = _frameResources->getViewBinding(payload.flightSlot, payload.viewSlot);
+    YA_CORE_ASSERT(binding != nullptr, "Spot shadow graph requires a View binding");
+    YA_CORE_ASSERT(binding->spotFrames[spotSlot].buffer, "Spot shadow graph requires a frame buffer");
+
+    const auto depth = graph.importTexture(makeImportedTextureDesc(
+        _spotResource,
+        _spotDepthViews[spotSlot],
+        std::format("SpotShadow.Depth.{}", spotSlot),
+        EImageLayout::ShaderReadOnlyOptimal,
+        EImageUsage::DepthStencilAttachment,
+        Extent3D{_spotExtent.width, _spotExtent.height, 1}));
+    const auto& frameAllocation = binding->spotFrames[spotSlot];
+    const auto  frameBuffer     = graph.importBuffer(makeHostWrittenImportedBufferDesc(
+        frameAllocation.buffer,
+        std::format("SpotShadow.FrameUBO.{}", spotSlot),
+        EBufferUsage::UniformBuffer,
+        frameAllocation.offset,
+        frameAllocation.size));
+    const auto frameDS    = binding->spotFrameDS[spotSlot];
+    const auto skinningDS = binding->skinningDS;
+
+    const RGBufferRange frameRange{
+        .offset = frameAllocation.offset,
+        .size   = frameAllocation.size,
+    };
+    const auto spotPass = graph.addPass(
+        std::format("Spot Shadow {}.view{}", spotSlot, payload.viewSlot),
+        [frameBuffer, frameRange, skinningBuffer, depth, dependency](RGPassBuilder& pass) {
+            if (dependency.has_value()) pass.dependsOn(*dependency);
+            pass.uniformRead(frameBuffer, frameRange);
+            pass.storageRead(skinningBuffer);
+            pass.useDepthAttachment(depth);
+        },
+        [this, payload, depth, frameDS, skinningDS](RGRenderContext& ctx) {
+            YA_PERF_SCOPE(perf::sample::shadowDirectional(), perf::metric::cpuTimeMs(), perf::domain::render());
+            YA_PROFILE_SCOPE("DirectionalShadowPass::RenderSpot");
+            ctx.beginRasterRendering({
+                .renderArea = Rect2D{.pos = {0.0f, 0.0f}, .extent = _spotExtent.toVec2()},
+                .layerCount = 1,
+                .depth = RGRenderContext::DepthRenderingDesc{
+                    .depth       = depth,
+                    .clearValue  = ClearValue(1.0f, 0),
+                    .loadOp      = EAttachmentLoadOp::Clear,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                },
+            });
+
+            auto& commandBuffer = ctx.getCommandBuffer();
+            commandBuffer.setViewport(0.0f, 0.0f, static_cast<float>(_spotExtent.width),
+                                      static_cast<float>(_spotExtent.height), 0.0f, 1.0f);
+            commandBuffer.setScissor(0, 0, _spotExtent.width, _spotExtent.height);
+
+            ShadowDrawHelper::PassResources staticRes{
+                .pipeline       = _staticVariant.pipeline.get(),
+                .pipelineLayout = _staticVariant.pipelineLayout.get(),
+                .frameDS        = frameDS,
+            };
+            ShadowDrawHelper::PassResources skinnedRes{
+                .pipeline       = _skinnedVariant.pipeline.get(),
+                .pipelineLayout = _skinnedVariant.pipelineLayout.get(),
+                .frameDS        = frameDS,
+                .skinningDS     = skinningDS,
+            };
+            {
+                YA_PROFILE_SCOPE("DirectionalShadowPass::DrawSpotStatic");
+                ShadowDrawHelper::drawStaticBuckets(&commandBuffer, staticRes, payload.frameData->drawBuckets.staticMeshes);
+            }
+            {
+                YA_PROFILE_SCOPE("DirectionalShadowPass::DrawSpotSkinned");
+                ShadowDrawHelper::drawSkinnedBuckets(&commandBuffer, skinnedRes, payload.frameData->drawBuckets.skinnedMeshes);
+            }
+            ctx.endRendering();
+        });
+    return spotPass;
+}
+
 // ═══════════════════════════════════════════════════════════════════════
 // Skinning capacity
 // ═══════════════════════════════════════════════════════════════════════
@@ -284,6 +377,13 @@ void DirectionalShadowPass::setDepthAttachments(
 {
     _depthResource = std::move(resource);
     _depthViews = std::move(views);
+}
+
+void DirectionalShadowPass::setSpotDepthAttachments(stdptr<ImageResource> resource,
+                                                    std::array<stdptr<IImageView>, MAX_SPOT_LIGHT_SHADOWS> views)
+{
+    _spotResource   = std::move(resource);
+    _spotDepthViews = std::move(views);
 }
 
 } // namespace ya

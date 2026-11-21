@@ -54,6 +54,7 @@ bool ShadowFrameResources::ensureViewDescriptors(
     FrameRecording& submission,
     Binding&          binding,
     uint32_t          directionalCount,
+    uint32_t          spotCount,
     uint32_t          pointFaceCount)
 {
     for (uint32_t cascadeIndex = 0; cascadeIndex < directionalCount; ++cascadeIndex) {
@@ -61,6 +62,14 @@ bool ShadowFrameResources::ensureViewDescriptors(
             binding.directionalFrameDS[cascadeIndex] = submission.allocateDescriptorSet(_frameDSL, 1);
         }
         if (!binding.directionalFrameDS[cascadeIndex]) {
+            return false;
+        }
+    }
+    for (uint32_t slot = 0; slot < spotCount; ++slot) {
+        if (!binding.spotFrameDS[slot]) {
+            binding.spotFrameDS[slot] = submission.allocateDescriptorSet(_frameDSL, 1);
+        }
+        if (!binding.spotFrameDS[slot]) {
             return false;
         }
     }
@@ -78,6 +87,7 @@ bool ShadowFrameResources::ensureViewDescriptors(
 void ShadowFrameResources::updateViewDescriptors(
     const Binding& binding,
     uint32_t       directionalCount,
+    uint32_t       spotCount,
     uint32_t       pointFaceCount)
 {
     std::vector<WriteDescriptorSet> writes;
@@ -89,6 +99,14 @@ void ShadowFrameResources::updateViewDescriptors(
             0,
             EPipelineDescriptorType::UniformBuffer,
             {binding.directionalFrames[cascadeIndex].descriptor()}));
+    }
+    for (uint32_t slot = 0; slot < spotCount; ++slot) {
+        writes.push_back(IDescriptorSetHelper::genBufferWrite(
+            binding.spotFrameDS[slot],
+            0,
+            0,
+            EPipelineDescriptorType::UniformBuffer,
+            {binding.spotFrames[slot].descriptor()}));
     }
     for (uint32_t faceIndex = 0; faceIndex < pointFaceCount; ++faceIndex) {
         writes.push_back(IDescriptorSetHelper::genBufferWrite(
@@ -111,6 +129,15 @@ ShadowFrameResources::ViewPayloads ShadowFrameResources::buildViewPayloads(
     for (uint32_t cascadeIndex = 0; cascadeIndex < payloads.directionalCount; ++cascadeIndex) {
         payloads.directional[cascadeIndex] = DirectionalFrameData{
             .directionalLightMatrix = payload.frameData->directionalLight.cascadeViewProjections[cascadeIndex],
+            .numLightInstances      = 0,
+            .hasDirectionalLight    = 1u,
+        };
+    }
+
+    payloads.spotCount = payload.spotCount();
+    for (uint32_t slot = 0; slot < payloads.spotCount; ++slot) {
+        payloads.spot[slot] = DirectionalFrameData{
+            .directionalLightMatrix = payload.frameData->spotShadowMatrices[slot],
             .numLightInstances      = 0,
             .hasDirectionalLight    = 1u,
         };
@@ -142,6 +169,7 @@ bool ShadowFrameResources::writeViewPayloads(
         return false;
     }
     if (payloads.directionalCount > MAX_DIRECTIONAL_CASCADES ||
+        payloads.spotCount > MAX_SPOT_LIGHT_SHADOWS ||
         payloads.pointFaceCount > ShadowConstants::POINT_SHADOW_FACE_COUNT) {
         return false;
     }
@@ -157,6 +185,18 @@ bool ShadowFrameResources::writeViewPayloads(
             return false;
         }
         binding.directionalFrames[cascadeIndex] = *slice;
+    }
+    for (uint32_t slot = 0; slot < payloads.spotCount; ++slot) {
+        auto slice = writeUploadSlice(
+            arena,
+            flightSlot,
+            alignment,
+            &payloads.spot[slot],
+            sizeof(payloads.spot[slot]));
+        if (!slice) {
+            return false;
+        }
+        binding.spotFrames[slot] = *slice;
     }
     for (uint32_t faceIndex = 0; faceIndex < payloads.pointFaceCount; ++faceIndex) {
         auto slice = writeUploadSlice(
@@ -183,6 +223,7 @@ bool ShadowFrameResources::writeViewPayloads(
         return false;
     }
     if (payloads.directionalCount > MAX_DIRECTIONAL_CASCADES ||
+        payloads.spotCount > MAX_SPOT_LIGHT_SHADOWS ||
         payloads.pointFaceCount > ShadowConstants::POINT_SHADOW_FACE_COUNT) {
         return false;
     }
@@ -197,6 +238,17 @@ bool ShadowFrameResources::writeViewPayloads(
             return false;
         }
         binding.directionalFrames[cascadeIndex] = *slice;
+    }
+    for (uint32_t slot = 0; slot < payloads.spotCount; ++slot) {
+        auto slice = writeUploadSlice(
+            submission,
+            alignment,
+            &payloads.spot[slot],
+            sizeof(payloads.spot[slot]));
+        if (!slice) {
+            return false;
+        }
+        binding.spotFrames[slot] = *slice;
     }
     for (uint32_t faceIndex = 0; faceIndex < payloads.pointFaceCount; ++faceIndex) {
         auto slice = writeUploadSlice(
@@ -247,7 +299,7 @@ const ShadowFrameResources::Binding* ShadowFrameResources::beginView(
     slot->skinningBuffer = view.frameData->sceneResources.skinningBuffer;
 
     const ViewPayloads payloads = buildViewPayloads(payload);
-    if (!ensureViewDescriptors(submission, *slot, payloads.directionalCount, payloads.pointFaceCount)) {
+    if (!ensureViewDescriptors(submission, *slot, payloads.directionalCount, payloads.spotCount, payloads.pointFaceCount)) {
         YA_CORE_ERROR("Shadow beginView failed to allocate view descriptor sets");
         return nullptr;
     }
@@ -258,7 +310,7 @@ const ShadowFrameResources::Binding* ShadowFrameResources::beginView(
         return nullptr;
     }
 
-    updateViewDescriptors(*slot, payloads.directionalCount, payloads.pointFaceCount);
+    updateViewDescriptors(*slot, payloads.directionalCount, payloads.spotCount, payloads.pointFaceCount);
 
     if (!_viewBindings.commitNextView(submission.flightSlot())) {
         return nullptr;

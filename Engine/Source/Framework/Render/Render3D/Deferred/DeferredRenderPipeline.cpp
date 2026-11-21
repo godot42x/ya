@@ -294,6 +294,7 @@ void DeferredRenderPipeline::initShadowResources()
         .samplerLabel      = "deferred-shadow",
         .viewLabelPrefix   = "Deferred Shadow",
         .directionalExtent = {.width = shadowResolution, .height = shadowResolution},
+        .spotExtent        = {.width = std::min<uint32_t>(shadowResolution, 1024u), .height = std::min<uint32_t>(shadowResolution, 1024u)},
         .pointExtent       = {.width = SHADOW_POINT_RESOLUTION, .height = SHADOW_POINT_RESOLUTION},
         .depthFormat       = _shadowDepthFormat,
     });
@@ -449,6 +450,10 @@ ShadowRuntimeState DeferredRenderPipeline::buildShadowState() const
         shadowState.directionalDepthIV = _resourceContext.shadowMaps().directionalDepthIV.get();
         shadowState.sampler            = _resourceContext.shadowMaps().sampler.get();
         shadowState.pointCubeArrayIV = _resourceContext.shadowMaps().pointCubeArrayIV.get();
+        shadowState.spotDepthIV = _resourceContext.shadowMaps().spotDepthIV.get();
+        shadowState.spotShadowTexelSize = _resourceContext.shadowMaps().spotExtent.width > 0
+            ? 1.0f / static_cast<float>(_resourceContext.shadowMaps().spotExtent.width)
+            : 0.0f;
     }
 
     return shadowState;
@@ -755,9 +760,11 @@ void DeferredRenderPipeline::applyPendingResourceRefreshes()
             if (_shadowStage && _resourceContext.shadowMaps().isValid()) {
                 _shadowStage->refreshShadowResources(_resourceContext.shadowMaps().directionalImage,
                                                     _resourceContext.shadowMaps().pointImage,
+                                                    _resourceContext.shadowMaps().spotImage,
                                                     _resourceContext.shadowMaps().depthFormat,
                                                     _resourceContext.shadowMaps().directionalExtent,
-                                                    _resourceContext.shadowMaps().pointExtent);
+                                                    _resourceContext.shadowMaps().pointExtent,
+                                                    _resourceContext.shadowMaps().spotExtent);
             }
         }
 
@@ -840,9 +847,11 @@ void DeferredRenderPipeline::initStages()
         if (_resourceContext.shadowMaps().isValid()) {
                 _shadowStage->refreshShadowResources(_resourceContext.shadowMaps().directionalImage,
                                                     _resourceContext.shadowMaps().pointImage,
+                                                    _resourceContext.shadowMaps().spotImage,
                                                     _resourceContext.shadowMaps().depthFormat,
                                                     _resourceContext.shadowMaps().directionalExtent,
-                                                    _resourceContext.shadowMaps().pointExtent);
+                                                    _resourceContext.shadowMaps().pointExtent,
+                                                    _resourceContext.shadowMaps().spotExtent);
         }
     }
 

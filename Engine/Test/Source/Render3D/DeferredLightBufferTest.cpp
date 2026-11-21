@@ -125,7 +125,7 @@ TEST(DeferredLightBufferTest, GpuElementIsTheGeneratedLayout)
     // the shader reads: the type must stay the generated one.
     static_assert(std::is_same_v<DeferredFrameResourceSet::LightInstanceGpu,
                                  slang_types::DeferredRender::LightPass::LightInstance>);
-    static_assert(sizeof(DeferredFrameResourceSet::LightInstanceGpu) == 72);
+    static_assert(sizeof(DeferredFrameResourceSet::LightInstanceGpu) == 76);
 }
 
 } // namespace

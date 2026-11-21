@@ -144,6 +144,7 @@ void LightStage::init(IRender* render)
             .bindings = {
                 {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
+                {.binding = 2, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
             },
         }});
 
@@ -231,6 +232,18 @@ void LightStage::writeShadowDescriptors(DescriptorSetHandle shadowDS) const
             .descriptorCount = 1,
             .imageInfos      = {DescriptorImageInfo{
                 .imageView   = _shadowState.pointCubeArrayIV ? _shadowState.pointCubeArrayIV->getHandle() : ImageViewHandle{},
+                .sampler     = _shadowState.sampler->getHandle(),
+                .imageLayout = EImageLayout::ShaderReadOnlyOptimal,
+            }},
+        },
+        WriteDescriptorSet{
+            .dstSet          = shadowDS,
+            .dstBinding      = 2,
+            .dstArrayElement = 0,
+            .descriptorType  = EPipelineDescriptorType::CombinedImageSampler,
+            .descriptorCount = 1,
+            .imageInfos      = {DescriptorImageInfo{
+                .imageView   = _shadowState.spotDepthIV ? _shadowState.spotDepthIV->getHandle() : ImageViewHandle{},
                 .sampler     = _shadowState.sampler->getHandle(),
                 .imageLayout = EImageLayout::ShaderReadOnlyOptimal,
             }},

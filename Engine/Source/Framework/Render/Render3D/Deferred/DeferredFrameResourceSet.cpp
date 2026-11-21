@@ -83,7 +83,11 @@ DeferredFrameResourceSet::LightData DeferredFrameResourceSet::buildLightData(con
         lightData.hasDirLight = 1;
     }
 
-    lightData.numLightInstances = frameData.numLightInstances;
+    lightData.numLightInstances   = frameData.numLightInstances;
+    lightData.spotShadowTexelSize = _shadowState.spotShadowTexelSize;
+    for (uint32_t slot = 0; slot < frameData.shadowedSpots.count; ++slot) {
+        lightData.spotMatrices[slot] = frameData.spotShadowMatrices[slot];
+    }
     return lightData;
 }
 
@@ -95,7 +99,8 @@ std::vector<DeferredFrameResourceSet::LightInstanceGpu> DeferredFrameResourceSet
     for (uint32_t i = 0; i < frameData.numLightInstances; ++i) {
         const auto& src = frameData.lightInstances[i];
         auto&       dst = lights.emplace_back();
-        dst.pos       = src.position;
+        dst.pos            = src.position;
+        dst.spotShadowSlot = -1;
         dst.color     = src.color;
         dst.intensity = src.intensity;
         // Only the lights this View's shadow selection names carry a far plane:
@@ -103,6 +108,12 @@ std::vector<DeferredFrameResourceSet::LightInstanceGpu> DeferredFrameResourceSet
         // cube for asks this buffer to skip, instead of sampling an empty layer.
         // Spots are selected like omni lights and sample the same cube.
         const bool bShadowed = shadowSelection.contains(i);
+        for (uint32_t slot = 0; slot < frameData.shadowedSpots.count; ++slot) {
+            if (frameData.shadowedSpots.lightInstanceIndices[slot] == i) {
+                dst.spotShadowSlot = static_cast<int>(slot);
+                break;
+            }
+        }
         dst.farPlane  = bShadowed ? src.farPlane : 0.0f;
         dst.spotDir   = src.spotDir;
         dst.innerCos  = src.innerCos;

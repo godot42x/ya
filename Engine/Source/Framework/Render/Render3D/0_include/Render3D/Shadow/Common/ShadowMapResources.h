@@ -29,6 +29,7 @@ struct ShadowMapResourceDesc
     std::string_view viewLabelPrefix;
     Extent2D         directionalExtent{};
     Extent2D         pointExtent{};
+    Extent2D         spotExtent{};
     EFormat::T       depthFormat = EFormat::D32_SFLOAT;
 };
 
@@ -39,18 +40,22 @@ struct ShadowMapResources
     stdptr<Sampler>                                                 sampler;
     stdptr<IImage>                                                  directionalImage;
     stdptr<IImage>                                                  pointImage;
+    stdptr<IImage>                                                  spotImage;
     Extent2D                                                        directionalExtent{};
     Extent2D                                                        pointExtent{};
+    Extent2D                                                        spotExtent{};
     EFormat::T                                                      depthFormat = EFormat::Undefined;
     stdptr<IImageView>                                              directionalDepthIV;
     stdptr<IImageView>                                              pointCubeArrayIV;
+    stdptr<IImageView>                                              spotDepthIV;
+    std::array<stdptr<IImageView>, MAX_SPOT_LIGHT_SHADOWS>           spotLayerIVs{};
     std::array<std::array<stdptr<IImageView>, 6>, MAX_POINT_LIGHTS> pointFaceIVs{};
 
     void init(IRender* render, const ShadowMapResourceDesc& desc);
     void destroy();
     void rebuildViews(IRender* render, std::string_view viewLabelPrefix);
 
-    [[nodiscard]] bool isValid() const { return directionalImage && pointImage; }
+    [[nodiscard]] bool isValid() const { return directionalImage && pointImage && spotImage; }
 };
 
 } // namespace ya

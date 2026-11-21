@@ -40,6 +40,8 @@ class ShadowFrameResources : public PerFlightFrameResourceSetBase
     {
         uint32_t directionalCount = 0;
         std::array<DirectionalFrameData, MAX_DIRECTIONAL_CASCADES> directional{};
+        uint32_t spotCount = 0;
+        std::array<DirectionalFrameData, MAX_SPOT_LIGHT_SHADOWS> spot{};
         uint32_t pointFaceCount = 0;
         std::array<PointFaceData, ShadowConstants::POINT_SHADOW_FACE_COUNT> pointFaces{};
     };
@@ -48,6 +50,8 @@ class ShadowFrameResources : public PerFlightFrameResourceSetBase
     {
         std::array<FrameUploadArena::Allocation, MAX_DIRECTIONAL_CASCADES> directionalFrames{};
         std::array<DescriptorSetHandle, MAX_DIRECTIONAL_CASCADES>           directionalFrameDS{};
+        std::array<FrameUploadArena::Allocation, MAX_SPOT_LIGHT_SHADOWS>    spotFrames{};
+        std::array<DescriptorSetHandle, MAX_SPOT_LIGHT_SHADOWS>              spotFrameDS{};
         std::array<FrameUploadArena::Allocation, ShadowConstants::POINT_SHADOW_FACE_COUNT> pointFaces{};
         std::array<DescriptorSetHandle, ShadowConstants::POINT_SHADOW_FACE_COUNT>           pointFaceDS{};
         stdptr<IBuffer>        skinningBuffer;
@@ -88,8 +92,8 @@ class ShadowFrameResources : public PerFlightFrameResourceSetBase
     stdptr<IDescriptorSetLayout> _frameDSL;
     RenderViewBindingTable<Binding> _viewBindings;
 
-    bool ensureViewDescriptors(FrameRecording& submission, Binding& binding, uint32_t directionalCount, uint32_t pointFaceCount);
-    void updateViewDescriptors(const Binding& binding, uint32_t directionalCount, uint32_t pointFaceCount);
+    bool ensureViewDescriptors(FrameRecording& submission, Binding& binding, uint32_t directionalCount, uint32_t spotCount, uint32_t pointFaceCount);
+    void updateViewDescriptors(const Binding& binding, uint32_t directionalCount, uint32_t spotCount, uint32_t pointFaceCount);
     static ViewPayloads buildViewPayloads(const BasicShadowFramePayload& payload);
 };
 

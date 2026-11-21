@@ -11,6 +11,7 @@ void ShadowMapResources::init(IRender* render, const ShadowMapResourceDesc& desc
 
     directionalExtent = desc.directionalExtent;
     pointExtent       = desc.pointExtent;
+    spotExtent        = desc.spotExtent;
     depthFormat       = desc.depthFormat;
 
     auto* resourceFactory = render->getResourceFactory();
@@ -37,6 +38,10 @@ void ShadowMapResources::init(IRender* render, const ShadowMapResourceDesc& desc
                            MAX_POINT_LIGHTS * SHADOW_POINT_LIGHT_LAYER_STRIDE, EImageCreateFlag::CubeCompatible);
     YA_CORE_ASSERT(pointImage, "Failed to create point shadow image");
 
+    spotImage = makeImage(std::format("{} Spot", desc.imageLabel), spotExtent,
+                          MAX_SPOT_LIGHT_SHADOWS, EImageCreateFlag::None);
+    YA_CORE_ASSERT(spotImage, "Failed to create spot shadow image");
+
     sampler = resourceFactory->createSampler(SamplerDesc{
         .label        = std::string(desc.samplerLabel),
         .minFilter    = EFilter::Linear,
@@ -55,6 +60,10 @@ void ShadowMapResources::destroy()
 {
     directionalDepthIV.reset();
     pointCubeArrayIV.reset();
+    spotDepthIV.reset();
+    for (auto& layerView : spotLayerIVs) {
+        layerView.reset();
+    }
     for (auto& faceViews : pointFaceIVs) {
         for (auto& imageView : faceViews) {
             imageView.reset();
@@ -62,19 +71,25 @@ void ShadowMapResources::destroy()
     }
     directionalImage.reset();
     pointImage.reset();
+    spotImage.reset();
     sampler.reset();
     directionalExtent = {};
     pointExtent       = {};
+    spotExtent        = {};
     depthFormat       = EFormat::Undefined;
 }
 
 void ShadowMapResources::rebuildViews(IRender* render, std::string_view viewLabelPrefix)
 {
     YA_CORE_ASSERT(render, "ShadowMapResources requires render device");
-    YA_CORE_ASSERT(directionalImage && pointImage, "ShadowMapResources requires both shadow images");
+    YA_CORE_ASSERT(directionalImage && pointImage && spotImage, "ShadowMapResources requires all shadow images");
 
     directionalDepthIV.reset();
     pointCubeArrayIV.reset();
+    spotDepthIV.reset();
+    for (auto& layerView : spotLayerIVs) {
+        layerView.reset();
+    }
     for (auto& faceViews : pointFaceIVs) {
         for (auto& imageView : faceViews) {
             imageView.reset();
@@ -82,9 +97,11 @@ void ShadowMapResources::rebuildViews(IRender* render, std::string_view viewLabe
     }
 
     auto* resourceFactory = render->getResourceFactory();
-    auto  views           = ShadowViewBuilder::buildLayerViews(resourceFactory, directionalImage, pointImage, viewLabelPrefix);
+    auto  views = ShadowViewBuilder::buildLayerViews(resourceFactory, directionalImage, pointImage, spotImage, viewLabelPrefix);
     directionalDepthIV    = std::move(views.directionalDepthIV);
     pointCubeArrayIV      = std::move(views.pointCubeArrayIV);
+    spotDepthIV           = std::move(views.spotDepthIV);
+    spotLayerIVs          = std::move(views.spotLayerIVs);
     pointFaceIVs          = std::move(views.pointFaceIVs);
 }
 

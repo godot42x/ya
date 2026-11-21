@@ -51,6 +51,12 @@ struct BasicShadowFramePayload
                           1u,
                           static_cast<uint32_t>(MAX_DIRECTIONAL_CASCADES));
     }
+    [[nodiscard]] uint32_t spotCount() const
+    {
+        if (!settings || !frameData) return 0;
+        return std::min<uint32_t>(frameData->shadowedSpots.count, MAX_SPOT_LIGHT_SHADOWS);
+    }
+    [[nodiscard]] bool spotEnabled() const { return spotCount() > 0; }
     [[nodiscard]] bool pointEnabled() const
     {
         return settings && settings->pointLightEnabled && lightInstanceCount > 0;

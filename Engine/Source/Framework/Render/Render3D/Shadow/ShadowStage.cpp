@@ -83,14 +83,16 @@ void ShadowStage::applySettings(const ShadowSettings& settings)
 
 void ShadowStage::refreshShadowResources(const std::shared_ptr<IImage>& directionalImage,
                                         const std::shared_ptr<IImage>& pointImage,
+                                        const std::shared_ptr<IImage>& spotImage,
                                         EFormat::T                     depthFormat,
                                         Extent2D                       directionalExtent,
-                                        Extent2D                       pointExtent)
+                                        Extent2D                       pointExtent,
+                                        Extent2D                       spotExtent)
 {
     YA_PROFILE_FUNCTION();
     auto* basicShadowMapTechnique = dynamic_cast<BasicShadowMapTechnique*>(_technique.get());
     if (basicShadowMapTechnique) {
-        basicShadowMapTechnique->refreshShadowResources(directionalImage, pointImage, depthFormat, directionalExtent, pointExtent);
+        basicShadowMapTechnique->refreshShadowResources(directionalImage, pointImage, spotImage, depthFormat, directionalExtent, pointExtent, spotExtent);
     }
 }
 

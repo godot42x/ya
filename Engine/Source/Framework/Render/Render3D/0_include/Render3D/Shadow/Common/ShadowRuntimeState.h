@@ -24,6 +24,8 @@ struct ShadowRuntimeState
     /// One cube array over every shadowed light's faces; every path binds this
     /// single descriptor and picks the cube with the sample coordinate's w.
     IImageView* pointCubeArrayIV = nullptr;
+    IImageView* spotDepthIV      = nullptr;
+    float       spotShadowTexelSize = 0.0f;
     Sampler*                                  sampler = nullptr;
 
     [[nodiscard]] bool hasShadowResources() const

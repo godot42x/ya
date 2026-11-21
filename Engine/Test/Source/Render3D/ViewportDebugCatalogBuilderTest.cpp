@@ -44,6 +44,7 @@ struct ShadowFixture
 {
     std::shared_ptr<StubImage>     directionalImage = std::make_shared<StubImage>();
     std::shared_ptr<StubImage>     pointImage       = std::make_shared<StubImage>();
+    std::shared_ptr<StubImage>     spotImage        = std::make_shared<StubImage>();
     std::shared_ptr<StubImageView> directional = std::make_shared<StubImageView>();
     std::array<std::array<std::shared_ptr<StubImageView>, 6>, MAX_POINT_LIGHTS> faces{};
     ShadowMapResources             resources;
@@ -52,6 +53,7 @@ struct ShadowFixture
     {
         resources.directionalImage   = directionalImage;
         resources.pointImage         = pointImage;
+        resources.spotImage          = spotImage;
         resources.directionalDepthIV = directional;
         for (uint32_t lightIndex = 0; lightIndex < shadowedLights && lightIndex < MAX_POINT_LIGHTS; ++lightIndex) {
             for (uint32_t faceIndex = 0; faceIndex < facesPerLight && faceIndex < 6; ++faceIndex) {

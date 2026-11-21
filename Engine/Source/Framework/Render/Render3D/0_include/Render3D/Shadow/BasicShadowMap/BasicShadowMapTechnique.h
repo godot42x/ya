@@ -41,9 +41,11 @@ class BasicShadowMapTechnique : public IShadowTechnique
 
     void refreshShadowResources(const std::shared_ptr<IImage>& directionalImage,
                                 const std::shared_ptr<IImage>& pointImage,
+                                const std::shared_ptr<IImage>& spotImage,
                                 EFormat::T                     depthFormat,
                                 Extent2D                       directionalExtent,
-                                Extent2D                       pointExtent) override;
+                                Extent2D                       pointExtent,
+                                Extent2D                       spotExtent) override;
     /// Append this technique's graph passes for the View a prepare() produced.
     [[nodiscard]] ShadowGraphOutputs appendGraphPasses(
         RenderGraph& graph,
@@ -53,17 +55,22 @@ class BasicShadowMapTechnique : public IShadowTechnique
         std::optional<RGPassHandle> dependency = std::nullopt);
 
   private:
-    void                    rebuildLayerTextures(const std::shared_ptr<IImage>& directionalImage, const std::shared_ptr<IImage>& pointImage);
+    void                    rebuildLayerTextures(const std::shared_ptr<IImage>& directionalImage,
+                                                 const std::shared_ptr<IImage>& pointImage,
+                                                 const std::shared_ptr<IImage>& spotImage);
     BasicShadowFramePayload buildFramePayload(uint32_t flightSlot, const ViewRenderData& frameData) const;
     void                    populateLightInstanceShadowMatrices(const ViewRenderData& frameData, FrameUBO& ubo, uint32_t count) const;
 
     IRender* _render       = nullptr;
     Extent2D _directionalExtent = {.width = 1024, .height = 1024};
     Extent2D _pointExtent       = {.width = SHADOW_POINT_RESOLUTION, .height = SHADOW_POINT_RESOLUTION};
+    Extent2D _spotExtent        = {.width = 1024, .height = 1024};
     stdptr<ImageResource> _directionalResource;
     stdptr<ImageResource> _pointResource;
+    stdptr<ImageResource> _spotResource;
     stdptr<IImageView> _shadowDepthArrayView;
     stdptr<IImageView> _pointCubeArrayView;
+    stdptr<IImageView> _spotDepthArrayView;
 
     ShadowSettings _settings;
     ShadowFrameResources _frameResources;

@@ -82,6 +82,9 @@ struct LightInstance{
     float innerCos;
     float outerCos;
     uint kind;
+    /// Slice this light owns in uSpotShadowMap, or -1 when the View gave it
+    /// none (then a spot falls back to the cube path below).
+    int spotShadowSlot;
 };
 
 // Point lights live in a storage buffer (binding 2,0): the per-frame count
@@ -92,6 +95,8 @@ struct LightData{
     DirectionalLight dirLight;
     bool hasDirLight;
     uint numLightInstances;
+    float4x4 spotMatrices[MAX_SPOT_LIGHT_SHADOWS];
+    float    spotShadowTexelSize;
 };
 
 #ifndef YA_DEFERRED_PBR_ENABLE_IBL_DIFFUSE
@@ -221,6 +226,23 @@ float calculateLightInstanceShadow(uint lightIndex, vec3 worldPos)
 #if !YA_DEFERRED_ENABLE_SHADOW_MAPPING || !YA_DEFERRED_ENABLE_POINT_LIGHT_SHADOW
     return 0.0;
 #else
+    // A spot the View gave a slice samples that slice. This is a 2D array with
+    // a layer coordinate, which every tier has -- unlike the cube array below.
+    const int spotSlot = uLightInstances[lightIndex].spotShadowSlot;
+    if (uLightInstances[lightIndex].kind == LightInstanceKind::Spot && spotSlot >= 0) {
+        float4 lightSpace = mul(uLight.spotMatrices[spotSlot], float4(worldPos, 1.0));
+        if (abs(lightSpace.w) < 1e-6) {
+            return 0.0;
+        }
+        float3 proj = lightSpace.xyz / lightSpace.w;
+        float2 uv   = proj.xy * 0.5 + 0.5;
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || proj.z < 0.0 || proj.z > 1.0) {
+            return 0.0;
+        }
+        return shadowPcfCompare(uSpotShadowMap, uv, uint(spotSlot), proj.z, uLight.dirLight.bias,
+                                uLight.spotShadowTexelSize, uLight.dirLight.shadowFilter);
+    }
+
     vec3 sampleDir = worldPos - uLightInstances[lightIndex].pos;
     float currentDepth = length(sampleDir);
     if (currentDepth <= 0.0001 || uLightInstances[lightIndex].farPlane <= 0.0) {
@@ -400,6 +422,7 @@ vec3 shadePhong(vec3 worldPos, vec3 N, vec3 V, vec3 albedo, float specIntensity,
 
 [[vk::binding(0,3)]] Sampler2DArray uDirectionalLightShadowMap;
 [[vk::binding(1,3)]] SamplerCubeArray uLightInstanceCubeArray;
+[[vk::binding(2,3)]] Sampler2DArray uSpotShadowMap;
 
 
 

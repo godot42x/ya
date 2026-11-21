@@ -50,6 +50,9 @@ class DirectionalShadowPass
     void refreshPipeline(EFormat::T depthFormat);
     void setDepthAttachments(stdptr<ImageResource> resource,
                              std::array<stdptr<IImageView>, MAX_DIRECTIONAL_CASCADES> views);
+    void setSpotShadowExtent(Extent2D extent) { _spotExtent = extent; }
+    void setSpotDepthAttachments(stdptr<ImageResource> resource,
+                                 std::array<stdptr<IImageView>, MAX_SPOT_LIGHT_SHADOWS> views);
     [[nodiscard]] IImageView* getDepthView() const { return _depthViews[0].get(); }
     [[nodiscard]] IGraphicsPipeline* getStaticPipeline() const { return _staticVariant.pipeline.get(); }
     [[nodiscard]] IGraphicsPipeline* getSkinnedPipeline() const { return _skinnedVariant.pipeline.get(); }
@@ -61,6 +64,13 @@ class DirectionalShadowPass
         stdptr<IPipelineLayout>   pipelineLayout;
     };
 
+    [[nodiscard]] std::optional<RGPassHandle> appendSpotPass(
+        RenderGraph& graph,
+        const BasicShadowFramePayload& payload,
+        uint32_t spotSlot,
+        RGBufferHandle skinningBuffer,
+        std::optional<RGPassHandle> dependency);
+
     [[nodiscard]] std::optional<RGPassHandle> appendCascadePass(
         RenderGraph& graph,
         const BasicShadowFramePayload& payload,
@@ -71,6 +81,7 @@ class DirectionalShadowPass
     IRender* _render = nullptr;
     ShadowFrameResources* _frameResources = nullptr;
     Extent2D _shadowExtent = {.width = 1024, .height = 1024};
+    Extent2D _spotExtent   = {.width = 1024, .height = 1024};
 
     ShadowPipelineVariant        _staticVariant;
     ShadowPipelineVariant        _skinnedVariant;
@@ -80,6 +91,8 @@ class DirectionalShadowPass
 
     stdptr<ImageResource> _depthResource;
     std::array<stdptr<IImageView>, MAX_DIRECTIONAL_CASCADES> _depthViews{};
+    stdptr<ImageResource> _spotResource;
+    std::array<stdptr<IImageView>, MAX_SPOT_LIGHT_SHADOWS> _spotDepthViews{};
 };
 
 } // namespace ya

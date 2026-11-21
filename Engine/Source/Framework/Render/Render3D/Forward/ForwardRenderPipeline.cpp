@@ -237,9 +237,11 @@ void ForwardRenderPipeline::rebuildShadowViews()
         _shadowStage->refreshShadowResources(
             _shadowResources.directionalImage,
             _shadowResources.pointImage,
+            _shadowResources.spotImage,
             _shadowResources.depthFormat,
             _shadowResources.directionalExtent,
-            _shadowResources.pointExtent);
+            _shadowResources.pointExtent,
+            _shadowResources.spotExtent);
     }
 }
 
@@ -301,6 +303,7 @@ void ForwardRenderPipeline::initShadowResources()
         .samplerLabel    = "shadow",
         .viewLabelPrefix = "Shadow Map",
         .directionalExtent = {.width = shadowResolution, .height = shadowResolution},
+        .spotExtent        = {.width = std::min<uint32_t>(shadowResolution, 1024u), .height = std::min<uint32_t>(shadowResolution, 1024u)},
         .pointExtent       = {.width = SHADOW_POINT_RESOLUTION, .height = SHADOW_POINT_RESOLUTION},
         .depthFormat     = _shadowDepthFormat,
     });
@@ -345,9 +348,11 @@ void ForwardRenderPipeline::initStageResources()
         _shadowStage->refreshShadowResources(
             _shadowResources.directionalImage,
             _shadowResources.pointImage,
+            _shadowResources.spotImage,
             _shadowResources.depthFormat,
             _shadowResources.directionalExtent,
-            _shadowResources.pointExtent);
+            _shadowResources.pointExtent,
+            _shadowResources.spotExtent);
     }
 
     PipelineRenderingInfo viewportPRI{

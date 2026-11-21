@@ -133,6 +133,14 @@ ShadowGraphOutputs BasicShadowMapTechnique::appendGraphPasses(
             EImageLayout::ShaderReadOnlyOptimal,
             EImageUsage::Sampled));
     }
+    if (_spotResource && _spotDepthArrayView) {
+        outputs.spotShadow = graph.importTexture(makeImportedTextureDesc(
+            _spotResource,
+            _spotDepthArrayView,
+            "BasicShadowMap.Spot",
+            EImageLayout::ShaderReadOnlyOptimal,
+            EImageUsage::Sampled));
+    }
 
     if (payload.directionalEnabled()) {
         lastPass = _directionalPass.appendGraphPasses(graph, payload, lastPass);
@@ -149,25 +157,31 @@ ShadowGraphOutputs BasicShadowMapTechnique::appendGraphPasses(
 
 void BasicShadowMapTechnique::refreshShadowResources(const std::shared_ptr<IImage>& directionalImage,
                                                     const std::shared_ptr<IImage>& pointImage,
+                                                    const std::shared_ptr<IImage>& spotImage,
                                                     EFormat::T                     depthFormat,
                                                     Extent2D                       directionalExtent,
-                                                    Extent2D                       pointExtent)
+                                                    Extent2D                       pointExtent,
+                                                    Extent2D                       spotExtent)
 {
-    if (!_render || !directionalImage || !pointImage) return;
+    if (!_render || !directionalImage || !pointImage || !spotImage) return;
 
     _directionalExtent = directionalExtent;
     _pointExtent       = pointExtent;
+    _spotExtent        = spotExtent;
     _directionalPass.setShadowExtent(_directionalExtent);
+    _directionalPass.setSpotShadowExtent(_spotExtent);
     _pointPass.setShadowExtent(_pointExtent);
 
-    rebuildLayerTextures(directionalImage, pointImage);
+    rebuildLayerTextures(directionalImage, pointImage, spotImage);
     _directionalPass.refreshPipeline(depthFormat);
     _pointPass.refreshPipeline(depthFormat);
 }
 
-void BasicShadowMapTechnique::rebuildLayerTextures(const std::shared_ptr<IImage>& directionalImage, const std::shared_ptr<IImage>& pointImage)
+void BasicShadowMapTechnique::rebuildLayerTextures(const std::shared_ptr<IImage>& directionalImage,
+                                                   const std::shared_ptr<IImage>& pointImage,
+                                                   const std::shared_ptr<IImage>& spotImage)
 {
-    if (!_render || !directionalImage || !pointImage) return;
+    if (!_render || !directionalImage || !pointImage || !spotImage) return;
 
     auto* resourceFactory = _render->getResourceFactory();
     _shadowDepthArrayView = resourceFactory->createImageView(
@@ -220,6 +234,40 @@ void BasicShadowMapTechnique::rebuildLayerTextures(const std::shared_ptr<IImage>
             });
     }
     _directionalPass.setDepthAttachments(_directionalResource, std::move(directionalViews));
+
+    _spotDepthArrayView = resourceFactory->createImageView(
+        spotImage,
+        ImageViewCreateInfo{
+            .label          = "BasicShadowMap_SpotDepthArrayView",
+            .viewType       = EImageViewType::View2DArray,
+            .aspectFlags    = EImageAspect::Depth,
+            .baseMipLevel   = 0,
+            .levelCount     = 1,
+            .baseArrayLayer = 0,
+            .layerCount     = MAX_SPOT_LIGHT_SHADOWS,
+        });
+
+    _spotResource = std::make_shared<ImageResource>();
+    _spotResource->label             = "BasicShadowMap.Spot";
+    _spotResource->image             = spotImage;
+    _spotResource->defaultView       = _spotDepthArrayView;
+    _spotResource->retainedResources = {RetainedResource{spotImage}, RetainedResource{_spotDepthArrayView}};
+
+    std::array<stdptr<IImageView>, MAX_SPOT_LIGHT_SHADOWS> spotViews{};
+    for (uint32_t slot = 0; slot < MAX_SPOT_LIGHT_SHADOWS; ++slot) {
+        spotViews[slot] = resourceFactory->createImageView(
+            spotImage,
+            ImageViewCreateInfo{
+                .label          = std::format("BasicShadowMap_SpotDepthView_{}", slot),
+                .viewType       = EImageViewType::View2D,
+                .aspectFlags    = EImageAspect::Depth,
+                .baseMipLevel   = 0,
+                .levelCount     = 1,
+                .baseArrayLayer = slot,
+                .layerCount     = 1,
+            });
+    }
+    _directionalPass.setSpotDepthAttachments(_spotResource, std::move(spotViews));
 
     _pointPass.rebuildFaceTextures(_pointResource);
 }
