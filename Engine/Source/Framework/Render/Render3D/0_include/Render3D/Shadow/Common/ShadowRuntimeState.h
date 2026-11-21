@@ -21,9 +21,8 @@ struct ShadowRuntimeState
     float            normalBias      = 0.02f;
 
     IImageView* directionalDepthIV = nullptr;
-    std::array<IImageView*, MAX_POINT_LIGHTS> pointCubeDepthIVs{};
-    /// One cube array over every shadowed light's faces, for the paths that bind
-    /// a single descriptor (the deferred light pass).
+    /// One cube array over every shadowed light's faces; every path binds this
+    /// single descriptor and picks the cube with the sample coordinate's w.
     IImageView* pointCubeArrayIV = nullptr;
     Sampler*                                  sampler = nullptr;
 

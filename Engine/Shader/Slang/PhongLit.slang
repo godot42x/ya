@@ -107,7 +107,7 @@ struct DebugData
 
 // set=4 : Shadow maps (combined image sampler)
 [[vk::binding(0, 4)]]  Sampler2DArray uDirectionalLightShadowMap;
-[[vk::binding(1, 4)]]  SamplerCube  uLightInstanceCubeArray[MAX_POINT_LIGHTS];
+[[vk::binding(1, 4)]]  SamplerCubeArray uLightInstanceCubeArray;
 
 // Push constants
 struct PushConstants
@@ -298,7 +298,7 @@ float3 calculateLightInstance(
     float currentDepth = length(sampleDir);
     float shadow = 0.0;
 #if YA_DEFERRED_ENABLE_SHADOW_MAPPING && YA_DEFERRED_ENABLE_POINT_LIGHT_SHADOW
-    float closestDepth = uLightInstanceCubeArray[instanceIndex].Sample(sampleDir).x;
+    float closestDepth = uLightInstanceCubeArray.Sample(float4(sampleDir, float(instanceIndex))).x;
     closestDepth *= lightInstance.farPlane;
     float bias = 0.05;
     shadow = (currentDepth - bias > closestDepth)? 1.0: 0.0;

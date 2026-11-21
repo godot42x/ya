@@ -59,7 +59,6 @@ struct ShadowMapResources
     /// One cube-array view over every point-light face: the light pass binds a
     /// single descriptor and picks the cube with the sample coordinate's w.
     stdptr<IImageView>                                              pointCubeArrayIV;
-    std::array<stdptr<IImageView>, MAX_POINT_LIGHTS>                pointCubeIVs{};
     std::array<std::array<stdptr<IImageView>, 6>, MAX_POINT_LIGHTS> pointFaceIVs{};
 
     void init(IRender* render, const ShadowMapResourceDesc& desc);

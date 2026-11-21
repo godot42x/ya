@@ -215,15 +215,8 @@ void ForwardRenderPipeline::rebuildShadowViews()
 {
     _shadowResources.rebuildViews(_render, "Shadow Map");
 
-    std::vector<DescriptorImageInfo> pointInfos(MAX_POINT_LIGHTS);
-    for (uint32_t i = 0; i < MAX_POINT_LIGHTS; ++i) {
-        pointInfos[i] = DescriptorImageInfo{
-            .imageView   = _shadowResources.pointCubeIVs[i] ? _shadowResources.pointCubeIVs[i]->getHandle() : ImageViewHandle{},
-            .sampler     = _shadowResources.sampler ? _shadowResources.sampler->getHandle() : SamplerHandle{},
-            .imageLayout = EImageLayout::ShaderReadOnlyOptimal,
-        };
-    }
-
+    // One cube array, one descriptor for both forward lit paths: the shader
+    // picks the cube with the sample coordinate's w.
     _render->getDescriptorHelper()->updateDescriptorSets({
         IDescriptorSetHelper::writeOneImage(depthBufferShadowDS, 0, _shadowResources.directionalDepthIV.get(), _shadowResources.sampler.get()),
         WriteDescriptorSet{
@@ -231,8 +224,12 @@ void ForwardRenderPipeline::rebuildShadowViews()
             .dstBinding      = 1,
             .dstArrayElement = 0,
             .descriptorType  = EPipelineDescriptorType::CombinedImageSampler,
-            .descriptorCount = MAX_POINT_LIGHTS,
-            .imageInfos      = pointInfos,
+            .descriptorCount = 1,
+            .imageInfos      = {DescriptorImageInfo{
+                .imageView   = _shadowResources.pointCubeArrayIV ? _shadowResources.pointCubeArrayIV->getHandle() : ImageViewHandle{},
+                .sampler     = _shadowResources.sampler ? _shadowResources.sampler->getHandle() : SamplerHandle{},
+                .imageLayout = EImageLayout::ShaderReadOnlyOptimal,
+            }},
         },
     });
 
@@ -308,7 +305,7 @@ void ForwardRenderPipeline::initShadowResources()
     _descriptorPool = IDescriptorPool::create(_render, DescriptorPoolCreateInfo{
                                                            .label     = "ForwardPipeline Descriptor Pool",
                                                            .maxSets   = 200,
-                                                           .poolSizes = {{.type = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = (1 + MAX_POINT_LIGHTS)}},
+                                                           .poolSizes = {{.type = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 2}},
                                                        });
     _deleter.push("OwnedDescriptorPool", [this](void*)
                   { _descriptorPool.reset(); });
@@ -317,7 +314,7 @@ void ForwardRenderPipeline::initShadowResources()
                                                                     .label    = "DepthBuffer_DSL",
                                                                     .bindings = {
                                                                         {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
-                                                                        {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = MAX_POINT_LIGHTS, .stageFlags = EShaderStage::Fragment},
+                                                                        {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                                                                     },
                                                                 });
     depthBufferShadowDS = _descriptorPool->allocateDescriptorSets(depthBufferDSL);
@@ -960,9 +957,6 @@ ShadowRuntimeState ForwardRenderPipeline::buildShadowState() const
     if (shadowState.bEnableShadowMapping && _shadowResources.directionalDepthIV && _shadowResources.sampler) {
         shadowState.directionalDepthIV = _shadowResources.directionalDepthIV.get();
         shadowState.sampler            = _shadowResources.sampler.get();
-        for (uint32_t lightIndex = 0; lightIndex < MAX_POINT_LIGHTS; ++lightIndex) {
-            shadowState.pointCubeDepthIVs[lightIndex] = _shadowResources.pointCubeIVs[lightIndex].get();
-        }
     }
 
     return shadowState;

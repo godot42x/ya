@@ -87,7 +87,7 @@ struct LightData
 [[vk::binding(3,3)]] Sampler2D   uTexPBRBrdfLUT;
 
 [[vk::binding(0,4)]] Sampler2DArray uDirectionalLightShadowMap;
-[[vk::binding(1,4)]] SamplerCube uLightInstanceCubeArray[MAX_POINT_LIGHTS];
+[[vk::binding(1,4)]] SamplerCubeArray uLightInstanceCubeArray;
 
 #ifndef YA_DEFERRED_PBR_ENABLE_IBL_DIFFUSE
     #define YA_DEFERRED_PBR_ENABLE_IBL_DIFFUSE 0
@@ -183,7 +183,7 @@ float calculateLightInstanceShadow(uint lightIndex, float3 worldPos)
         return 0.0;
     }
 
-    float closestDepth = uLightInstanceCubeArray[lightIndex].Sample(sampleDir).x;
+    float closestDepth = uLightInstanceCubeArray.Sample(float4(sampleDir, float(lightIndex))).x;
     closestDepth *= uLight.lightInstances[lightIndex].farPlane;
     float bias = 0.05;
     return (currentDepth - bias) > closestDepth ? 1.0 : 0.0;

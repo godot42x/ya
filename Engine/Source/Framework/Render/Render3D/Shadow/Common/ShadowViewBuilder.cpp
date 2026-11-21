@@ -42,18 +42,6 @@ LayerViews buildLayerViews(IRenderResourceFactory* resourceFactory,
 
     for (uint32_t lightIndex = 0; lightIndex < MAX_POINT_LIGHTS; ++lightIndex) {
         const uint32_t pointBaseLayer = getShadowPointLightBaseLayer(lightIndex);
-        views.pointCubeIVs[lightIndex] = resourceFactory->createImageView(
-            shadowImage,
-            ImageViewCreateInfo{
-                .label          = std::format("{} Point[{}] CubeIV", prefix, lightIndex),
-                .viewType       = EImageViewType::ViewCube,
-                .aspectFlags    = EImageAspect::Depth,
-                .baseMipLevel   = 0,
-                .levelCount     = 1,
-                .baseArrayLayer = pointBaseLayer,
-                .layerCount     = SHADOW_POINT_LIGHT_LAYER_STRIDE,
-            });
-
         for (uint32_t faceIndex = 0; faceIndex < 6; ++faceIndex) {
             views.pointFaceIVs[lightIndex][faceIndex] = resourceFactory->createImageView(
                 shadowImage,
