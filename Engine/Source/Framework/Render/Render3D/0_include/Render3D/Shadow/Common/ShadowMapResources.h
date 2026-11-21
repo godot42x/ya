@@ -16,14 +16,27 @@ constexpr uint32_t SHADOW_RESERVED_DIRECTIONAL_LAYERS  = 6;
 constexpr uint32_t SHADOW_POINT_LIGHT_LAYER_STRIDE     = 6;
 constexpr uint32_t SHADOW_POINT_LIGHT_BASE_LAYER_INDEX = SHADOW_RESERVED_DIRECTIONAL_LAYERS;
 
+/// A spot is one perspective projection, so it takes one 2D slice instead of a
+/// cube. Its slots follow the point-light faces so a cascade layer can never be
+/// aliased by a spot slice.
+constexpr uint32_t MAX_SPOT_LIGHT_SHADOWS = 4;
+
 constexpr uint32_t getShadowPointLightBaseLayer(uint32_t lightIndex)
 {
     return SHADOW_POINT_LIGHT_BASE_LAYER_INDEX + lightIndex * SHADOW_POINT_LIGHT_LAYER_STRIDE;
 }
 
+constexpr uint32_t SHADOW_SPOT_BASE_LAYER_INDEX =
+    SHADOW_POINT_LIGHT_BASE_LAYER_INDEX + MAX_POINT_LIGHTS * SHADOW_POINT_LIGHT_LAYER_STRIDE;
+
+constexpr uint32_t getShadowSpotLayer(uint32_t spotSlot)
+{
+    return SHADOW_SPOT_BASE_LAYER_INDEX + spotSlot;
+}
+
 constexpr uint32_t getShadowTotalLayerCount()
 {
-    return SHADOW_RESERVED_DIRECTIONAL_LAYERS + MAX_POINT_LIGHTS * SHADOW_POINT_LIGHT_LAYER_STRIDE;
+    return SHADOW_SPOT_BASE_LAYER_INDEX + MAX_SPOT_LIGHT_SHADOWS;
 }
 
 struct ShadowMapResourceDesc
