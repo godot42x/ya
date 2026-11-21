@@ -68,6 +68,7 @@ struct LightInstance
     float  innerCos;
     float  outerCos;
     uint   kind;
+    int    spotShadowSlot;
 };
 
 struct LightData
@@ -76,6 +77,8 @@ struct LightData
     LightInstance    lightInstances[MAX_POINT_LIGHTS];
     bool             hasDirLight;
     uint             numLightInstances;
+    float4x4         spotMatrices[MAX_SPOT_LIGHT_SHADOWS];
+    float            spotShadowTexelSize;
 };
 
 [[vk::binding(0,0)]] ConstantBuffer<FrameData,Std140DataLayout> uFrame;
@@ -98,6 +101,7 @@ struct LightData
 
 [[vk::binding(0,4)]] Sampler2DArray uDirectionalLightShadowMap;
 [[vk::binding(1,4)]] SamplerCubeArray uLightInstanceCubeArray;
+[[vk::binding(2,4)]] Sampler2DArray   uSpotShadowMap;
 
 #ifndef YA_DEFERRED_PBR_ENABLE_IBL_DIFFUSE
     #define YA_DEFERRED_PBR_ENABLE_IBL_DIFFUSE 0
@@ -187,6 +191,21 @@ float calculateLightInstanceShadow(uint lightIndex, float3 worldPos)
 #if !YA_DEFERRED_ENABLE_SHADOW_MAPPING || !YA_DEFERRED_ENABLE_POINT_LIGHT_SHADOW
     return 0.0;
 #else
+    const int spotSlot = uLight.lightInstances[lightIndex].spotShadowSlot;
+    if (uLight.lightInstances[lightIndex].kind == LightInstanceKind::Spot && spotSlot >= 0) {
+        float4 lightSpace = mul(uLight.spotMatrices[spotSlot], float4(worldPos, 1.0));
+        if (abs(lightSpace.w) < 1e-6) {
+            return 0.0;
+        }
+        float3 proj = lightSpace.xyz / lightSpace.w;
+        float2 uv   = proj.xy * 0.5 + 0.5;
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || proj.z < 0.0 || proj.z > 1.0) {
+            return 0.0;
+        }
+        return shadowPcfCompare(uSpotShadowMap, uv, uint(spotSlot), proj.z, 0.05,
+                                uLight.spotShadowTexelSize, uLight.dirLight.shadowFilter);
+    }
+
     float3 sampleDir = worldPos - uLight.lightInstances[lightIndex].pos;
     float currentDepth = length(sampleDir);
     if (currentDepth <= 0.0001 || uLight.lightInstances[lightIndex].farPlane <= 0.0) {

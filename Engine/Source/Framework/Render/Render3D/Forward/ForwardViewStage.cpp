@@ -46,6 +46,7 @@ void ForwardViewStage::initWithDesc(const InitDesc& desc)
         .pipelineRenderingInfo = desc.pipelineRenderingInfo,
         .shadowState = desc.shadowState,
         .skinningDSL = _skinningDSL,
+        .shadowDSL   = desc.shadowDSL,
     });
     _unlitPass.init(ForwardUnlitPass::InitDesc{
         .render = desc.render,

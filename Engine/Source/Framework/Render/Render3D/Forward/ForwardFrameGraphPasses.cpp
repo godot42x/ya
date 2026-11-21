@@ -150,6 +150,9 @@ void appendOpaquePass(RenderGraph& graph,
             if (resources.pointShadow.has_value()) {
                 passBuilder.read(*resources.pointShadow);
             }
+            if (resources.spotShadow.has_value()) {
+                passBuilder.read(*resources.spotShadow);
+            }
             passBuilder.declareRaster({
                 .renderArea = params.renderArea,
                 .layerCount = params.layerCount,
@@ -330,6 +333,7 @@ ViewGraphResources createViewResources(RenderGraph&                   graph,
                                                const RenderTargetCreateInfo& viewRTSpec,
                                                std::optional<RGTextureHandle> shadowDepth,
                                                std::optional<RGTextureHandle> pointShadow,
+                                               std::optional<RGTextureHandle> spotShadow,
                                                [[maybe_unused]] uint64_t       viewId,
                                                const ViewTargetLease&         targets)
 {
@@ -369,6 +373,7 @@ ViewGraphResources createViewResources(RenderGraph&                   graph,
         .bloomComposite   = targets.find(EViewAttachment::BloomComposite) ? importTarget(EViewAttachment::BloomComposite, "ForwardView.BloomComposite", EImageLayout::ShaderReadOnlyOptimal, EImageUsage::ColorAttachment | EImageUsage::Sampled) : RGTextureHandle{},
         .shadowDepth      = shadowDepth,
         .pointShadow      = pointShadow,
+        .spotShadow       = spotShadow,
         .viewExtent   = viewRTSpec.extent,
         .colorAttachment  = colorAttachment,
         .normalAttachment = normalAttachment,

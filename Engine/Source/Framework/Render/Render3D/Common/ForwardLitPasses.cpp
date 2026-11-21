@@ -261,15 +261,12 @@ void ForwardLitPasses::initPBR(const InitDesc& desc)
                     {.binding = 3, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 },
             },
-            DescriptorSetLayoutDesc{
-                .label    = "FwdPBR_Shadow_DSL",
-                .set      = 4,
-                .bindings = {
-                    {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
-                    {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
-                },
-            },
         });
+    // The shadow set layout is the pipeline's own: one layout, one place that
+    // decides its bindings. A copy here silently drifts (a new binding then
+    // exists in the shader but not in the pipeline the draw binds).
+    dsls.push_back(desc.shadowDSL);
+
     _pbrResourceDSL = dsls[0];
     _pbrParamDSL    = dsls[1];
 
@@ -380,15 +377,9 @@ void ForwardLitPasses::initPhong(const InitDesc& desc)
                     {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 },
             },
-            DescriptorSetLayoutDesc{
-                .label    = "FwdPhong_Shadow_DSL",
-                .set      = 4,
-                .bindings = {
-                    {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
-                    {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
-                },
-            },
         });
+    dsls.push_back(desc.shadowDSL);
+
     _phongResourceDSL = dsls[0];
     _phongParamDSL    = dsls[1];
 
@@ -835,6 +826,13 @@ void ForwardLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
         outLight.hasDirLight            = true;
     }
 
+    // A spot the View gave a slice samples it; there is no cube for it any
+    // more, so the slot and the matrix are the only way in.
+    for (uint32_t slot = 0; slot < fd.shadowedSpots.count; ++slot) {
+        outLight.spotMatrices[slot] = fd.spotShadowMatrices[slot];
+    }
+    outLight.spotShadowTexelSize = _shadowState.spotShadowTexelSize;
+
     // The forward shader's ring stays at MAX_POINT_LIGHTS: the deferred path
     // owns the unbounded storage buffer, and frameData now carries as many
     // lights as the scene has.
@@ -854,6 +852,13 @@ void ForwardLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
         dst.innerCos    = src.innerCos;
         dst.outerCos    = src.outerCos;
         dst.kind        = src.kind;
+        dst.spotShadowSlot = -1;
+        for (uint32_t slot = 0; slot < fd.shadowedSpots.count; ++slot) {
+            if (fd.shadowedSpots.lightInstanceIndices[slot] == i) {
+                dst.spotShadowSlot = static_cast<int>(slot);
+                break;
+            }
+        }
     }
 }
 
@@ -876,6 +881,11 @@ void ForwardLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
         }
     }
 
+    for (uint32_t slot = 0; slot < fd.shadowedSpots.count; ++slot) {
+        outLight.spotMatrices[slot] = fd.spotShadowMatrices[slot];
+    }
+    outLight.spotShadowTexelSize = _shadowState.spotShadowTexelSize;
+
     outLight.numLightInstances = std::min<uint32_t>(fd.numLightInstances, MAX_POINT_LIGHTS);
     for (uint32_t i = 0; i < outLight.numLightInstances; ++i) {
         const auto& pl  = fd.lightInstances[i];
@@ -893,6 +903,13 @@ void ForwardLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
         dst.spotDir     = pl.spotDir;
         dst.innerCos = pl.innerCos;
         dst.outerCos = pl.outerCos;
+        dst.spotShadowSlot = -1;
+        for (uint32_t slot = 0; slot < fd.shadowedSpots.count; ++slot) {
+            if (fd.shadowedSpots.lightInstanceIndices[slot] == i) {
+                dst.spotShadowSlot = static_cast<int>(slot);
+                break;
+            }
+        }
     }
 }
 

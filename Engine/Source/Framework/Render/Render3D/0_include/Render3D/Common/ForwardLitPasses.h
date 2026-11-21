@@ -52,6 +52,7 @@ class ForwardLitPasses
         PipelineRenderingInfo      pipelineRenderingInfo = {};
         ShadowRuntimeState         shadowState = {};
         stdptr<IDescriptorSetLayout> skinningDSL;
+        stdptr<IDescriptorSetLayout> shadowDSL;
     };
 
     struct DrawContext

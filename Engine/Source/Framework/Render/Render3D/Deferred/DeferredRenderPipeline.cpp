@@ -915,6 +915,7 @@ void DeferredRenderPipeline::initStages()
         .pipelineRenderingInfo = transparentPRI,
         .shadowState           = buildShadowState(),
         .skinningDSL           = frameResources->getSkinningDSL(),
+        .shadowDSL             = _lightStage->getShadowDSL(),
     });
     _unlitPass.init(ForwardUnlitPass::InitDesc{
         .render                = _render,
@@ -2052,6 +2053,7 @@ void DeferredRenderPipeline::buildLightPass(RenderGraph& graph,
 
     graphResources.textures.shadowDepth = graphResources.passes.shadow.shadowDepth;
     graphResources.textures.pointShadow = graphResources.passes.shadow.pointShadow;
+    graphResources.textures.spotShadow  = graphResources.passes.shadow.spotShadow;
 
     DeferredLightPassParams params{
         .frame = {
@@ -2071,6 +2073,7 @@ void DeferredRenderPipeline::buildLightPass(RenderGraph& graph,
         .environmentBrdfLut               = graphResources.textures.environmentBrdfLut,
         .shadowDepth                      = graphResources.textures.shadowDepth,
         .pointShadow                      = graphResources.textures.pointShadow,
+        .spotShadow                       = graphResources.textures.spotShadow,
         .viewColor                    = graphResources.textures.viewColor,
         .renderArea                      = Rect2D{.pos = {0, 0}, .extent = viewExtent.toVec2()},
         .layerCount                      = 1,
@@ -2097,6 +2100,9 @@ void DeferredRenderPipeline::buildLightPass(RenderGraph& graph,
             }
             if (params.pointShadow.has_value()) {
                 passBuilder.read(*params.pointShadow);
+            }
+            if (params.spotShadow.has_value()) {
+                passBuilder.read(*params.spotShadow);
             }
             if (params.environmentCubemap.has_value()) {
                 passBuilder.read(*params.environmentCubemap);

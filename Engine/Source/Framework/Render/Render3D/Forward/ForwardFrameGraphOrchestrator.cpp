@@ -33,6 +33,7 @@ void ForwardFrameGraphOrchestrator::build(const BuildDependencies& deps, const B
         *inputs.viewRTSpec,
         shadowOutputs.shadowDepth,
         shadowOutputs.pointShadow,
+        shadowOutputs.spotShadow,
         inputs.viewId,
         *inputs.targets);
     const forward_frame_graph::Dependencies passDeps{

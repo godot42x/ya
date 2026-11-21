@@ -35,6 +35,7 @@ struct ForwardViewStage : public IRenderStage
         IRenderPass*                          renderPass                           = nullptr;
         PipelineRenderingInfo                pipelineRenderingInfo                = {};
         stdptr<IDescriptorSetLayout>          skinningDSL;
+        stdptr<IDescriptorSetLayout>          shadowDSL;
         stdptr<IDescriptorSetLayout>          skyboxFrameDSL;
         DescriptorSetHandle                  depthBufferShadowDS                  = nullptr;
         ShadowRuntimeState                   shadowState                          = {};

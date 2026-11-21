@@ -231,6 +231,18 @@ void ForwardRenderPipeline::rebuildShadowViews()
                 .imageLayout = EImageLayout::ShaderReadOnlyOptimal,
             }},
         },
+        WriteDescriptorSet{
+            .dstSet          = depthBufferShadowDS,
+            .dstBinding      = 2,
+            .dstArrayElement = 0,
+            .descriptorType  = EPipelineDescriptorType::CombinedImageSampler,
+            .descriptorCount = 1,
+            .imageInfos      = {DescriptorImageInfo{
+                .imageView   = _shadowResources.spotDepthIV ? _shadowResources.spotDepthIV->getHandle() : ImageViewHandle{},
+                .sampler     = _shadowResources.sampler ? _shadowResources.sampler->getHandle() : SamplerHandle{},
+                .imageLayout = EImageLayout::ShaderReadOnlyOptimal,
+            }},
+        },
     });
 
     if (_shadowStage && _shadowResources.isValid()) {
@@ -311,7 +323,7 @@ void ForwardRenderPipeline::initShadowResources()
     _descriptorPool = IDescriptorPool::create(_render, DescriptorPoolCreateInfo{
                                                            .label     = "ForwardPipeline Descriptor Pool",
                                                            .maxSets   = 200,
-                                                           .poolSizes = {{.type = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 2}},
+                                                           .poolSizes = {{.type = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 600}},
                                                        });
     _deleter.push("OwnedDescriptorPool", [this](void*)
                   { _descriptorPool.reset(); });
@@ -321,6 +333,7 @@ void ForwardRenderPipeline::initShadowResources()
                                                                     .bindings = {
                                                                         {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                                                                         {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
+                                                                        {.binding = 2, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                                                                     },
                                                                 });
     depthBufferShadowDS = _descriptorPool->allocateDescriptorSets(depthBufferDSL);
@@ -412,6 +425,7 @@ void ForwardRenderPipeline::initStageResources()
         .renderPass                         = nullptr,
         .pipelineRenderingInfo              = viewportPRI,
         .skinningDSL                        = _frameResources ? _frameResources->getSkinningDSL() : nullptr,
+        .shadowDSL                          = depthBufferDSL,
         .skyboxFrameDSL                     = _frameResources ? _frameResources->getSkyboxFrameDSL() : nullptr,
         .depthBufferShadowDS                = depthBufferShadowDS,
         .shadowState                        = buildShadowState(),
@@ -967,6 +981,10 @@ ShadowRuntimeState ForwardRenderPipeline::buildShadowState() const
     if (shadowState.bEnableShadowMapping && _shadowResources.directionalDepthIV && _shadowResources.sampler) {
         shadowState.directionalDepthIV = _shadowResources.directionalDepthIV.get();
         shadowState.sampler            = _shadowResources.sampler.get();
+        shadowState.spotDepthIV        = _shadowResources.spotDepthIV.get();
+        shadowState.spotShadowTexelSize = _shadowResources.spotExtent.width > 0
+            ? 1.0f / static_cast<float>(_shadowResources.spotExtent.width)
+            : 0.0f;
     }
 
     return shadowState;

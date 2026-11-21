@@ -64,6 +64,7 @@ struct LightInstance
     float3 spotDir;
     float  innerCos;     // cos(innerAngle)
     float  outerCos;     // cos(outerAngle)
+    int    spotShadowSlot;
 };
 
 struct FrameData
@@ -82,6 +83,8 @@ struct LightData
     LightInstance    lightInstances[MAX_POINT_LIGHTS];
     uint             numLightInstances;
     uint             hasDirectionalLight;
+    float4x4         spotMatrices[MAX_SPOT_LIGHT_SHADOWS];
+    float            spotShadowTexelSize;
 };
 
 struct DebugData
@@ -118,6 +121,7 @@ struct DebugData
 // set=4 : Shadow maps (combined image sampler)
 [[vk::binding(0, 4)]]  Sampler2DArray uDirectionalLightShadowMap;
 [[vk::binding(1, 4)]]  SamplerCubeArray uLightInstanceCubeArray;
+[[vk::binding(2, 4)]]  Sampler2DArray   uSpotShadowMap;
 
 // Push constants
 struct PushConstants
@@ -303,14 +307,27 @@ float3 calculateLightInstance(
     // shadow mapping and point-light shadows enabled. The atlas image exists in
     // every permutation, but without those passes it is never rendered, so a
     // sample here would invent occluders out of uninitialized depth.
-    float3 sampleDir = fragPos - lightInstance.position;
-    float currentDepth = length(sampleDir);
-    float shadow = 0.0;
+    float3 sampleDir   = fragPos - lightInstance.position;
+    float  currentDepth = length(sampleDir);
+    float  shadow      = 0.0;
 #if YA_DEFERRED_ENABLE_SHADOW_MAPPING && YA_DEFERRED_ENABLE_POINT_LIGHT_SHADOW
-    float closestDepth = sampleShadowCubeArray(sampleDir, instanceIndex);
-    closestDepth *= lightInstance.farPlane;
-    float bias = 0.05;
-    shadow = (currentDepth - bias > closestDepth)? 1.0: 0.0;
+    if (lightInstance.kind == uint(LightInstanceKind::Spot) && lightInstance.spotShadowSlot >= 0) {
+        float4 lightSpace = mul(uLit.spotMatrices[lightInstance.spotShadowSlot], float4(fragPos, 1.0));
+        if (abs(lightSpace.w) > 1e-6) {
+            float3 proj = lightSpace.xyz / lightSpace.w;
+            float2 uv   = proj.xy * 0.5 + 0.5;
+            if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0 && proj.z >= 0.0 && proj.z <= 1.0) {
+                shadow = shadowPcfCompare(uSpotShadowMap, uv, uint(lightInstance.spotShadowSlot), proj.z, 0.05,
+                                          uLit.spotShadowTexelSize, uLit.dirLight.shadowFilter);
+            }
+        }
+    }
+    else {
+        float closestDepth = sampleShadowCubeArray(sampleDir, instanceIndex);
+        closestDepth *= lightInstance.farPlane;
+        float bias = 0.05;
+        shadow = (currentDepth - bias > closestDepth)? 1.0: 0.0;
+    }
 #endif
 
     // Attenuation: inverse square, the same falloff the deferred Phong path

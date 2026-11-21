@@ -509,6 +509,11 @@ void RenderFrameExtractor::prepareView(const ViewPrepareInput& input,
             break;
         }
         const SceneLightInstanceData& instance = outFrame.sceneSnapshot->lightInstances[index];
+        // Spots have their own slices; letting them hold a cube slot would both
+        // steal a slot from an omni light and render six faces nothing samples.
+        if (instance.kind != 0u) {
+            continue;
+        }
         shadowCandidates.push_back(PointShadowCandidate{
             .lightInstanceIndex = index,
             .stableKey          = index,

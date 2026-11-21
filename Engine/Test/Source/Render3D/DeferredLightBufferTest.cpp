@@ -103,6 +103,25 @@ TEST(DeferredLightBufferTest, AnUnselectedSpotKeepsTheGateClosed)
     EXPECT_EQ(slotsUsed, 0u);
 }
 
+TEST(DeferredLightBufferTest, ASpotSliceDoesNotNeedTheCubeGate)
+{
+    // Spots left the cube selection when they got slices. The cube gate
+    // (farPlane) therefore stays shut, and the slice slot is the only thing
+    // that tells the shader where to sample.
+    ViewRenderData frame = frameWithLights({{1.0f, 40.0f}});
+    frame.shadowedSpots.lightInstanceIndices[0] = 0;
+    frame.shadowedSpots.count                   = 1;
+
+    uint32_t slotsUsed = 0;
+    const auto lights = DeferredFrameResourceSet::buildLightInstanceBuffer(
+        frame, selectionOf({}), &slotsUsed);
+
+    ASSERT_EQ(lights.size(), 1u);
+    EXPECT_FLOAT_EQ(lights[0].farPlane, 0.0f);
+    EXPECT_EQ(lights[0].spotShadowSlot, 0);
+    EXPECT_EQ(slotsUsed, 0u);
+}
+
 TEST(DeferredLightBufferTest, TheSelectionDecidesWhichLightGetsTheShadowSlot)
 {
     // The second light casts, the first does not: farPlane follows the
