@@ -4,6 +4,7 @@
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "Render3D/Common/ShadowShaderDefines.h"
+#include "Render3D/Shadow/Common/ShadowMapResources.h"
 #include "Render3D/Material/MaterialFactory.h"
 #include "RHI/Render.h"
 #include "Render3D/Common/RenderViewportUtils.h"
@@ -819,6 +820,10 @@ void ForwardLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
         outLight.dirLight.shadowTexelSize = _shadowState.shadowMapResolution > 0
                                                 ? 1.0f / static_cast<float>(_shadowState.shadowMapResolution)
                                                 : 0.0f;
+        outLight.dirLight.biasTexels = _shadowState.shadowMapResolution > 0
+                                           ? _shadowState.bias * static_cast<float>(_shadowState.shadowMapResolution)
+                                           : 0.0f;
+        outLight.dirLight.normalBias = _shadowState.normalBias;
         for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
             outLight.dirLight.shadowMatrices[cascadeIndex] = fd.directionalLight.cascadeViewProjections[cascadeIndex];
             outLight.dirLight.cascadeSplits[cascadeIndex]  = fd.directionalLight.cascadeSplits[cascadeIndex];
@@ -832,6 +837,7 @@ void ForwardLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
         outLight.spotMatrices[slot] = fd.spotShadowMatrices[slot];
     }
     outLight.spotShadowTexelSize = _shadowState.spotShadowTexelSize;
+    outLight.pointShadowTexelSize = 1.0f / static_cast<float>(SHADOW_POINT_RESOLUTION);
     outLight.spotBias            = _shadowState.bias;
 
     // The forward shader's ring stays at MAX_POINT_LIGHTS: the deferred path
@@ -876,6 +882,10 @@ void ForwardLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
         outLight.dirLight.shadowTexelSize = _shadowState.shadowMapResolution > 0
                                                 ? 1.0f / static_cast<float>(_shadowState.shadowMapResolution)
                                                 : 0.0f;
+        outLight.dirLight.biasTexels = _shadowState.shadowMapResolution > 0
+                                           ? _shadowState.bias * static_cast<float>(_shadowState.shadowMapResolution)
+                                           : 0.0f;
+        outLight.dirLight.normalBias = _shadowState.normalBias;
         for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
             outLight.dirLight.shadowMatrices[cascadeIndex] = fd.directionalLight.cascadeViewProjections[cascadeIndex];
             outLight.dirLight.cascadeSplits[cascadeIndex]  = fd.directionalLight.cascadeSplits[cascadeIndex];
@@ -886,6 +896,7 @@ void ForwardLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
         outLight.spotMatrices[slot] = fd.spotShadowMatrices[slot];
     }
     outLight.spotShadowTexelSize = _shadowState.spotShadowTexelSize;
+    outLight.pointShadowTexelSize = 1.0f / static_cast<float>(SHADOW_POINT_RESOLUTION);
     outLight.spotBias            = _shadowState.bias;
 
     outLight.numLightInstances = std::min<uint32_t>(fd.numLightInstances, MAX_POINT_LIGHTS);

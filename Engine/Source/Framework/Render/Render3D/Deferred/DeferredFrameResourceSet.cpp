@@ -4,6 +4,7 @@
 #include "RHI/Render.h"
 #include "Render3D/Common/FrameResourceSubmission.h"
 #include "Render3D/Common/SceneFamilyResources.h"
+#include "Render3D/Shadow/Common/ShadowMapResources.h"
 
 #include <algorithm>
 #include <limits>
@@ -64,7 +65,11 @@ DeferredFrameResourceSet::LightData DeferredFrameResourceSet::buildLightData(con
 {
     LightData lightData{};
     lightData.hasDirLight              = 0;
-    lightData.dirLight.bias            = _shadowState.bias;
+    // The shader law multiplies texels by the map's texel size, so the config
+    // value (depth units) is converted once, here.
+    lightData.dirLight.biasTexels      = _shadowState.shadowMapResolution > 0
+        ? _shadowState.bias * static_cast<float>(_shadowState.shadowMapResolution)
+        : 0.0f;
     lightData.dirLight.normalBias      = _shadowState.normalBias;
     lightData.dirLight.shadowFilter    = static_cast<uint32_t>(_shadowState.filter);
     lightData.dirLight.shadowTexelSize = _shadowState.shadowMapResolution > 0
@@ -85,6 +90,7 @@ DeferredFrameResourceSet::LightData DeferredFrameResourceSet::buildLightData(con
 
     lightData.numLightInstances   = frameData.numLightInstances;
     lightData.spotShadowTexelSize = _shadowState.spotShadowTexelSize;
+    lightData.pointShadowTexelSize = 1.0f / static_cast<float>(SHADOW_POINT_RESOLUTION);
     lightData.spotBias            = _shadowState.bias;
     for (uint32_t slot = 0; slot < frameData.shadowedSpots.count; ++slot) {
         lightData.spotMatrices[slot] = frameData.spotShadowMatrices[slot];

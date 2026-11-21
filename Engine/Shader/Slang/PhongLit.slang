@@ -13,6 +13,9 @@
 #include "Common/Helper.slang"
 #include "Common/Skinning.slang"
 #include "Common/ShadowPcf.slang"
+#include "Common/DirectionalShadow.slang"
+#include "Common/SpotShadowSampling.slang"
+#include "Common/PointShadow.slang"
 #include "DeferredRender/PhongParams.slang"
 
 // Shadow permutations. The host always emits both macros with an explicit value;
@@ -43,6 +46,8 @@ struct DirectionalLight
     uint cascadeCount;
     uint  shadowFilter;
     float shadowTexelSize;
+    float biasTexels;
+    float normalBias;
 };
 
 // One light instance: omni or spot. The legacy attenuation
@@ -85,6 +90,7 @@ struct LightData
     uint             hasDirectionalLight;
     float4x4         spotMatrices[MAX_SPOT_LIGHT_SHADOWS];
     float            spotShadowTexelSize;
+    float            pointShadowTexelSize;
     float            spotBias;
 };
 
@@ -224,7 +230,8 @@ float calculateDirectionalShadow(float3 worldPos, float3 norm, float3 lightDir)
         }
     }
     cascadeIndex = min(cascadeIndex, max(uLit.dirLight.cascadeCount, 1u) - 1u);
-    float4 fragLightSpacePos = mul(uLit.dirLight.shadowMatrices[cascadeIndex], float4(worldPos, 1.0));
+    float4 fragLightSpacePos = mul(uLit.dirLight.shadowMatrices[cascadeIndex],
+                                   float4(directionalNormalOffsetWorld(worldPos, norm, uLit.dirLight.normalBias), 1.0));
     float w = fragLightSpacePos.w;
     if (abs(w) < 1e-6)
         return 0.0;
@@ -243,15 +250,9 @@ float calculateDirectionalShadow(float3 worldPos, float3 norm, float3 lightDir)
     if (curDepth <= 0.0 || curDepth >= 1.0)
         return 0.0;
 
-    float bias = max(0.05 * (1.0 - dot(norm, lightDir)), 0.005);
-    if (uLit.dirLight.cascadeCount > 1) {
-        bias /= max(uLit.dirLight.cascadeSplits[cascadeIndex] * 0.5, 1.0);
-    }
-
-    float shadow = shadowPcfCompare(uDirectionalLightShadowMap, uv, cascadeIndex, curDepth, bias,
-                                    uLit.dirLight.shadowTexelSize, uLit.dirLight.shadowFilter);
-
-    return shadow;
+    float bias = directionalSlackWorld(norm, lightDir, uLit.dirLight.biasTexels, uLit.dirLight.shadowTexelSize);
+    return shadowPcf(uDirectionalLightShadowMap, uv, cascadeIndex, curDepth, bias,
+                     uLit.dirLight.shadowTexelSize, uLit.dirLight.shadowFilter);
 }
 
 float3 calculateDirLight(
@@ -314,19 +315,13 @@ float3 calculateLightInstance(
 #if YA_DEFERRED_ENABLE_SHADOW_MAPPING && YA_DEFERRED_ENABLE_POINT_LIGHT_SHADOW
     if (lightInstance.kind == uint(LightInstanceKind::Spot) && lightInstance.spotShadowSlot >= 0) {
         float4 lightSpace = mul(uLit.spotMatrices[lightInstance.spotShadowSlot], float4(fragPos, 1.0));
-        if (abs(lightSpace.w) > 1e-6) {
-            float3 proj = lightSpace.xyz / lightSpace.w;
-            float2 uv   = proj.xy * 0.5 + 0.5;
-            if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0 && proj.z >= 0.0 && proj.z <= 1.0) {
-                shadow = shadowPcfCompare(uSpotShadowMap, uv, uint(lightInstance.spotShadowSlot), proj.z, uLit.spotBias,
-                                          uLit.spotShadowTexelSize, uLit.dirLight.shadowFilter);
-            }
-        }
+        shadow = spotShadowTerm(uSpotShadowMap, lightSpace, uint(lightInstance.spotShadowSlot), uLit.spotBias,
+                                uLit.spotShadowTexelSize, uLit.dirLight.shadowFilter);
     }
     else {
         float closestDepth = sampleShadowCubeArray(sampleDir, instanceIndex);
         closestDepth *= lightInstance.farPlane;
-        float bias = 0.05;
+        float bias = pointShadowSlackWorld(currentDepth, uLit.pointShadowTexelSize);
         shadow = (currentDepth - bias > closestDepth)? 1.0: 0.0;
     }
 #endif

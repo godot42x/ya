@@ -3,6 +3,9 @@
 #include "Common/Helper.slang"
 #include "Common/Skinning.slang"
 #include "Common/ShadowPcf.slang"
+#include "Common/DirectionalShadow.slang"
+#include "Common/SpotShadowSampling.slang"
+#include "Common/PointShadow.slang"
 #include "DeferredRender/PBRParams.slang"
 
 struct VertexInput
@@ -56,6 +59,8 @@ struct DirectionalLight
     uint cascadeCount;
     uint  shadowFilter;
     float shadowTexelSize;
+    float biasTexels;
+    float normalBias;
 };
 
 struct LightInstance
@@ -79,6 +84,7 @@ struct LightData
     uint             numLightInstances;
     float4x4         spotMatrices[MAX_SPOT_LIGHT_SHADOWS];
     float            spotShadowTexelSize;
+    float            pointShadowTexelSize;
     float            spotBias;
 };
 
@@ -158,7 +164,8 @@ float calculateDirectionalShadow(float3 worldPos, float3 norm, float3 lightDir)
     }
     cascadeIndex = min(cascadeIndex, max(uLight.dirLight.cascadeCount, 1u) - 1u);
 
-    float4 fragLightSpacePos = mul(uLight.dirLight.shadowMatrices[cascadeIndex], float4(worldPos, 1.0));
+    float4 fragLightSpacePos = mul(uLight.dirLight.shadowMatrices[cascadeIndex],
+                                   float4(directionalNormalOffsetWorld(worldPos, norm, uLight.dirLight.normalBias), 1.0));
     float w = fragLightSpacePos.w;
     if (abs(w) < 1e-6) {
         return 0.0;
@@ -178,12 +185,9 @@ float calculateDirectionalShadow(float3 worldPos, float3 norm, float3 lightDir)
         return 0.0;
     }
 
-    float bias = max(0.05 * (1.0 - dot(norm, lightDir)), 0.005);
-    if (uLight.dirLight.cascadeCount > 1) {
-        bias /= max(uLight.dirLight.cascadeSplits[cascadeIndex] * 0.5, 1.0);
-    }
-    return shadowPcfCompare(uDirectionalLightShadowMap, uv, cascadeIndex, curDepth, bias,
-                            uLight.dirLight.shadowTexelSize, uLight.dirLight.shadowFilter);
+    float bias = directionalSlackWorld(norm, lightDir, uLight.dirLight.biasTexels, uLight.dirLight.shadowTexelSize);
+    return shadowPcf(uDirectionalLightShadowMap, uv, cascadeIndex, curDepth, bias,
+                     uLight.dirLight.shadowTexelSize, uLight.dirLight.shadowFilter);
 #endif
 }
 
@@ -195,16 +199,8 @@ float calculateLightInstanceShadow(uint lightIndex, float3 worldPos)
     const int spotSlot = uLight.lightInstances[lightIndex].spotShadowSlot;
     if (uLight.lightInstances[lightIndex].kind == LightInstanceKind::Spot && spotSlot >= 0) {
         float4 lightSpace = mul(uLight.spotMatrices[spotSlot], float4(worldPos, 1.0));
-        if (abs(lightSpace.w) < 1e-6) {
-            return 0.0;
-        }
-        float3 proj = lightSpace.xyz / lightSpace.w;
-        float2 uv   = proj.xy * 0.5 + 0.5;
-        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || proj.z < 0.0 || proj.z > 1.0) {
-            return 0.0;
-        }
-        return shadowPcfCompare(uSpotShadowMap, uv, uint(spotSlot), proj.z, uLight.spotBias,
-                                uLight.spotShadowTexelSize, uLight.dirLight.shadowFilter);
+        return spotShadowTerm(uSpotShadowMap, lightSpace, uint(spotSlot), uLight.spotBias,
+                              uLight.spotShadowTexelSize, uLight.dirLight.shadowFilter);
     }
 
     float3 sampleDir = worldPos - uLight.lightInstances[lightIndex].pos;
@@ -215,7 +211,7 @@ float calculateLightInstanceShadow(uint lightIndex, float3 worldPos)
 
     float closestDepth = sampleShadowCubeArray(sampleDir, lightIndex);
     closestDepth *= uLight.lightInstances[lightIndex].farPlane;
-    float bias = 0.05;
+    float bias = pointShadowSlackWorld(currentDepth, uLight.pointShadowTexelSize);
     return (currentDepth - bias) > closestDepth ? 1.0 : 0.0;
 #endif
 }

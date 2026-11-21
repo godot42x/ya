@@ -1,6 +1,9 @@
 #include "Common/Limits.slang"
 #include "Common/LightInstance.slang"
 #include "Common/ShadowPcf.slang"
+#include "Common/DirectionalShadow.slang"
+#include "Common/SpotShadowSampling.slang"
+#include "Common/PointShadow.slang"
 #include "Common/Helper.slang"
 
 // Unified Light Pass — single pass with switch/case on Shading Model ID
@@ -55,7 +58,7 @@ struct DirectionalLight{
     float4x4 shadowMatrices[MAX_DIRECTIONAL_CASCADES];
     float4 cascadeSplits;
     uint cascadeCount;
-    float bias;
+    float biasTexels;
     float normalBias;
     uint shadowFilter;
     float shadowTexelSize;
@@ -97,6 +100,7 @@ struct LightData{
     uint numLightInstances;
     float4x4 spotMatrices[MAX_SPOT_LIGHT_SHADOWS];
     float    spotShadowTexelSize;
+    float    pointShadowTexelSize;
     float    spotBias;
 };
 
@@ -174,24 +178,25 @@ uint selectDirectionalCascade(vec3 worldPos)
 
 float filterDirectionalShadow(float2 uv, uint cascadeIndex, float compareDepth, float bias)
 {
-    return shadowPcfCompare(uDirectionalLightShadowMap, uv, cascadeIndex, compareDepth, bias,
-                            uLight.dirLight.shadowTexelSize, uLight.dirLight.shadowFilter);
+    return shadowPcf(uDirectionalLightShadowMap, uv, cascadeIndex, compareDepth, bias,
+                     uLight.dirLight.shadowTexelSize, uLight.dirLight.shadowFilter);
 }
 
 float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
 {
 #if !YA_DEFERRED_ENABLE_SHADOW_MAPPING
-    // No shadow map at all means nothing is known to occlude this light. This
-    // function returns the *lit* factor (1 = fully lit), so the fallback has to
-    // be 1: returning 0 multiplied the directional light to nothing.
-    return 1.0;
+    // Nothing is known to occlude this light. This function returns the shadow
+    // factor (1 = occluded) and every caller multiplies by (1 - shadow), so the
+    // fallback is 0. It was 1 here: this path kept the old convention while the
+    // forward paths had moved on, which blacked out the directional light.
+    return 0.0;
 #else
-    vec3 biasedWorldPos = worldPos + normalize(norm) * uLight.dirLight.normalBias;
+    vec3 biasedWorldPos = directionalNormalOffsetWorld(worldPos, norm, uLight.dirLight.normalBias);
     uint cascadeIndex = selectDirectionalCascade(worldPos);
     float4 fragLightSpacePos = mul(uLight.dirLight.shadowMatrices[cascadeIndex], float4(biasedWorldPos, 1.0));
     float w = fragLightSpacePos.w;
     if (abs(w) < 1e-6) {
-        return 1.0;
+        return 0.0;
     }
 
     float3 projCoords = fragLightSpacePos.xyz / w;
@@ -205,19 +210,14 @@ float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
         }
     }
 
-    // Outside the cascade's frustum there is no shadow information: a fragment
-    // that the cascade does not cover is *not* occluded. This used to return 0,
-    // which darkened every pixel outside the cascade square -- a whole lit
-    // floor minus a block of "shadow" is what that looks like.
+    // Outside the cascade there is no shadow information, and a fragment the
+    // cascade does not cover is not occluded: return 0 (= lit), not 1. The old
+    // 1 here blacked out everything beyond the last cascade.
     if (curDepth <= 0.0 || curDepth >= 1.0 || uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
-        return 1.0;
+        return 0.0;
     }
 
-    float NdotL = clamp(dot(normalize(norm), lightDir), 0.0, 1.0);
-    float bias = uLight.dirLight.bias * lerp(3.0, 1.0, NdotL);
-    if (uLight.dirLight.cascadeCount > 1) {
-        bias /= max(uLight.dirLight.cascadeSplits[cascadeIndex] * 0.5, 1.0);
-    }
+    float bias = directionalSlackWorld(norm, lightDir, uLight.dirLight.biasTexels, uLight.dirLight.shadowTexelSize);
     return filterDirectionalShadow(uv, cascadeIndex, curDepth, bias);
 #endif
 }
@@ -232,16 +232,8 @@ float calculateLightInstanceShadow(uint lightIndex, vec3 worldPos)
     const int spotSlot = uLightInstances[lightIndex].spotShadowSlot;
     if (uLightInstances[lightIndex].kind == LightInstanceKind::Spot && spotSlot >= 0) {
         float4 lightSpace = mul(uLight.spotMatrices[spotSlot], float4(worldPos, 1.0));
-        if (abs(lightSpace.w) < 1e-6) {
-            return 0.0;
-        }
-        float3 proj = lightSpace.xyz / lightSpace.w;
-        float2 uv   = proj.xy * 0.5 + 0.5;
-        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || proj.z < 0.0 || proj.z > 1.0) {
-            return 0.0;
-        }
-        return shadowPcfCompare(uSpotShadowMap, uv, uint(spotSlot), proj.z, uLight.spotBias,
-                                uLight.spotShadowTexelSize, uLight.dirLight.shadowFilter);
+        return spotShadowTerm(uSpotShadowMap, lightSpace, uint(spotSlot), uLight.spotBias,
+                              uLight.spotShadowTexelSize, uLight.dirLight.shadowFilter);
     }
 
     vec3 sampleDir = worldPos - uLightInstances[lightIndex].pos;
@@ -252,7 +244,7 @@ float calculateLightInstanceShadow(uint lightIndex, vec3 worldPos)
 
     float closestDepth = sampleShadowCubeArray(sampleDir, lightIndex);
     closestDepth *= uLightInstances[lightIndex].farPlane;
-    float bias = clamp(uLight.dirLight.bias * uLightInstances[lightIndex].farPlane, 0.001, 0.02);
+    float bias = pointShadowSlackWorld(currentDepth, uLight.pointShadowTexelSize);
     return (currentDepth - bias) > closestDepth ? 1.0 : 0.0;
 #endif
 }

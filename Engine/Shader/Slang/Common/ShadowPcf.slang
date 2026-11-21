@@ -1,7 +1,9 @@
+#pragma once
+
 // The directional shadow compare with the View's filter tier applied. Map,
 // texel size and tier come in as parameters so deferred and both forward paths
 // run the same loop instead of each growing its own idea of softness.
-float shadowPcfCompare(Sampler2DArray map, float2 uv, uint layer, float compareDepth, float bias, float texelSize, uint filter)
+float shadowPcf(Sampler2DArray map, float2 uv, uint layer, float compareDepth, float bias, float texelSize, uint filter)
 {
     if (filter == 0u || texelSize <= 0.0) {
         return (compareDepth - bias) > map.Sample(float3(uv, float(layer))).r ? 1.0 : 0.0;
