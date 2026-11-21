@@ -12,6 +12,7 @@
 #include "Common/LightInstance.slang"
 #include "Common/Helper.slang"
 #include "Common/Skinning.slang"
+#include "Common/ShadowPcf.slang"
 #include "DeferredRender/PhongParams.slang"
 
 // Shadow permutations. The host always emits both macros with an explicit value;
@@ -40,6 +41,8 @@ struct DirectionalLight
     float4x4 shadowMatrices[MAX_DIRECTIONAL_CASCADES];
     float4 cascadeSplits;
     uint cascadeCount;
+    uint  shadowFilter;
+    float shadowTexelSize;
 };
 
 // One light instance: omni or spot. The legacy attenuation
@@ -240,9 +243,8 @@ float calculateDirectionalShadow(float3 worldPos, float3 norm, float3 lightDir)
         bias /= max(uLit.dirLight.cascadeSplits[cascadeIndex] * 0.5, 1.0);
     }
 
-    // Simple shadow (non-PCF)
-    float closestDepth = uDirectionalLightShadowMap.Sample(float3(uv, float(cascadeIndex))).r;
-    float shadow = (curDepth - bias) > closestDepth ? 1.0 : 0.0;
+    float shadow = shadowPcfCompare(uDirectionalLightShadowMap, uv, cascadeIndex, curDepth, bias,
+                                    uLit.dirLight.shadowTexelSize, uLit.dirLight.shadowFilter);
 
     return shadow;
 }

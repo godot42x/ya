@@ -2,6 +2,7 @@
 #include "Common/LightInstance.slang"
 #include "Common/Helper.slang"
 #include "Common/Skinning.slang"
+#include "Common/ShadowPcf.slang"
 #include "DeferredRender/PBRParams.slang"
 
 struct VertexInput
@@ -53,6 +54,8 @@ struct DirectionalLight
     float4x4 shadowMatrices[MAX_DIRECTIONAL_CASCADES];
     float4 cascadeSplits;
     uint cascadeCount;
+    uint  shadowFilter;
+    float shadowTexelSize;
 };
 
 struct LightInstance
@@ -174,8 +177,8 @@ float calculateDirectionalShadow(float3 worldPos, float3 norm, float3 lightDir)
     if (uLight.dirLight.cascadeCount > 1) {
         bias /= max(uLight.dirLight.cascadeSplits[cascadeIndex] * 0.5, 1.0);
     }
-    float closestDepth = uDirectionalLightShadowMap.Sample(float3(uv, float(cascadeIndex))).r;
-    return (curDepth - bias) > closestDepth ? 1.0 : 0.0;
+    return shadowPcfCompare(uDirectionalLightShadowMap, uv, cascadeIndex, curDepth, bias,
+                            uLight.dirLight.shadowTexelSize, uLight.dirLight.shadowFilter);
 #endif
 }
 

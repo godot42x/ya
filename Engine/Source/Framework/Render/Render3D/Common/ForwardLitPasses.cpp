@@ -824,6 +824,10 @@ void ForwardLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
         outLight.dirLight.color        = fd.directionalLight.color;
         outLight.dirLight.intensity    = fd.directionalLight.intensity;
         outLight.dirLight.cascadeCount = fd.directionalLight.cascadeCount;
+        outLight.dirLight.shadowFilter = static_cast<uint32_t>(_shadowState.filter);
+        outLight.dirLight.shadowTexelSize = _shadowState.shadowMapResolution > 0
+                                                ? 1.0f / static_cast<float>(_shadowState.shadowMapResolution)
+                                                : 0.0f;
         for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
             outLight.dirLight.shadowMatrices[cascadeIndex] = fd.directionalLight.cascadeViewProjections[cascadeIndex];
             outLight.dirLight.cascadeSplits[cascadeIndex]  = fd.directionalLight.cascadeSplits[cascadeIndex];
@@ -862,6 +866,10 @@ void ForwardLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
         outLight.dirLight.color        = fd.directionalLight.color;
         outLight.dirLight.intensity    = fd.directionalLight.intensity;
         outLight.dirLight.cascadeCount = fd.directionalLight.cascadeCount;
+        outLight.dirLight.shadowFilter = static_cast<uint32_t>(_shadowState.filter);
+        outLight.dirLight.shadowTexelSize = _shadowState.shadowMapResolution > 0
+                                                ? 1.0f / static_cast<float>(_shadowState.shadowMapResolution)
+                                                : 0.0f;
         for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
             outLight.dirLight.shadowMatrices[cascadeIndex] = fd.directionalLight.cascadeViewProjections[cascadeIndex];
             outLight.dirLight.cascadeSplits[cascadeIndex]  = fd.directionalLight.cascadeSplits[cascadeIndex];

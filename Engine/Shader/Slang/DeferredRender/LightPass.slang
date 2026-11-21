@@ -1,5 +1,6 @@
 #include "Common/Limits.slang"
 #include "Common/LightInstance.slang"
+#include "Common/ShadowPcf.slang"
 #include "Common/Helper.slang"
 
 // Unified Light Pass — single pass with switch/case on Shading Model ID
@@ -165,30 +166,10 @@ uint selectDirectionalCascade(vec3 worldPos)
     return min(cascadeIndex, max(uLight.dirLight.cascadeCount, 1u) - 1u);
 }
 
-float sampleDirectionalShadowCompare(float2 uv, uint cascadeIndex, float compareDepth, float bias)
-{
-    float closestDepth = uDirectionalLightShadowMap.Sample(float3(uv, float(cascadeIndex))).r;
-    return (compareDepth - bias) > closestDepth ? 1.0 : 0.0;
-}
-
 float filterDirectionalShadow(float2 uv, uint cascadeIndex, float compareDepth, float bias)
 {
-    if (uLight.dirLight.shadowFilter == 0 || uLight.dirLight.shadowTexelSize <= 0.0) {
-        return sampleDirectionalShadowCompare(uv, cascadeIndex, compareDepth, bias);
-    }
-
-    float shadow = 0.0;
-    int radius = uLight.dirLight.shadowFilter == 1 ? 1 : 2;
-    int sampleCount = 0;
-    for (int y = -radius; y <= radius; ++y) {
-        for (int x = -radius; x <= radius; ++x) {
-            float2 offset = float2(x, y) * uLight.dirLight.shadowTexelSize;
-            float2 sampleUv = clamp(uv + offset, float2(0.0), float2(1.0));
-            shadow += sampleDirectionalShadowCompare(sampleUv, cascadeIndex, compareDepth, bias);
-            sampleCount += 1;
-        }
-    }
-    return shadow / max(float(sampleCount), 1.0);
+    return shadowPcfCompare(uDirectionalLightShadowMap, uv, cascadeIndex, compareDepth, bias,
+                            uLight.dirLight.shadowTexelSize, uLight.dirLight.shadowFilter);
 }
 
 float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
