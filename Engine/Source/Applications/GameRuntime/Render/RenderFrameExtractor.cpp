@@ -37,6 +37,7 @@
 #include "Render/Resources/TextureSlotBinding.h"
 #include "Render3D/Shadow/Common/DirectionalShadowMath.h"
 #include "Render3D/Shadow/Common/PointShadowSelection.h"
+#include "Render3D/Shadow/Common/SpotShadowMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -516,6 +517,26 @@ void RenderFrameExtractor::prepareView(const ViewPrepareInput& input,
     }
     outFrame.shadowedPointLights =
         selectShadowedPointLights(shadowCandidates, shadowSettings.getEffectivePointLightCount());
+
+    // Spots take one slice each, so they have their own budget. The budget is
+    // the engine limit today; it becomes a setting with the slice pass.
+    std::vector<PointShadowCandidate> spotCandidates;
+    spotCandidates.reserve(outFrame.sceneSnapshot->lightInstances.size());
+    for (uint32_t index = 0; index < outFrame.sceneSnapshot->lightInstances.size(); ++index) {
+        spotCandidates.push_back(PointShadowCandidate{
+            .lightInstanceIndex = index,
+            .stableKey          = index,
+            .bCastsShadow       = outFrame.sceneSnapshot->lightInstances[index].bCastsShadow,
+            .kind               = outFrame.sceneSnapshot->lightInstances[index].kind,
+        });
+    }
+    outFrame.shadowedSpots = selectShadowedLights<MAX_SPOT_LIGHT_SHADOWS>(spotCandidates, MAX_SPOT_LIGHT_SHADOWS, 1u);
+    for (uint32_t slot = 0; slot < outFrame.shadowedSpots.count; ++slot) {
+        const SceneLightInstanceData& spot = outFrame.sceneSnapshot->lightInstances[outFrame.shadowedSpots.lightInstanceIndices[slot]];
+        const float outerAngle = glm::degrees(std::acos(std::clamp(spot.outerCos, -1.0f, 1.0f)));
+        outFrame.spotShadowMatrices[slot] =
+            SpotShadowMath::buildView(spot.position, spot.spotDir, outerAngle, spot.nearPlane, spot.farPlane).viewProjection;
+    }
 
     outFrame.directionalLight.direction = outFrame.sceneSnapshot->directionalLightSource.direction;
     outFrame.directionalLight.color     = outFrame.sceneSnapshot->directionalLightSource.color;

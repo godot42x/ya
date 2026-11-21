@@ -179,9 +179,10 @@ struct SceneLightInstanceData
 /// so the shadow pass never depends on the order lights happened to reach the
 /// frame in, and the lighting pass keeps indexing the cube array by that same
 /// index.
-struct PointShadowSelection
+template <uint32_t Capacity>
+struct LightShadowSelection
 {
-    static constexpr uint32_t kCapacity = MAX_POINT_LIGHTS;
+    static constexpr uint32_t       kCapacity = Capacity;
     std::array<uint32_t, kCapacity> lightInstanceIndices{};
     uint32_t                        count = 0;
 
@@ -197,6 +198,11 @@ struct PointShadowSelection
         return false;
     }
 };
+
+using PointShadowSelection = LightShadowSelection<MAX_POINT_LIGHTS>;
+/// A spot takes one 2D slice instead of a cube, so its budget is its own: a
+/// spot never competes with an omni light for a cube slot.
+using SpotShadowSelection = LightShadowSelection<MAX_SPOT_LIGHT_SHADOWS>;
 
 /// Scene-level render data that can be shared by multiple camera views in the
 /// same frame. Camera and shadow state belongs to ViewRenderData below.

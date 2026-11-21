@@ -53,6 +53,7 @@ static_assert(kFramesInFlight <= MAX_FLIGHTS_IN_FLIGHT,
               "the device ring must fit inside every per-frame table's capacity");
 
 // using slang_types::Common::Limits::MAX_POINT_LIGHTS;
+using slang_types::Common::Limits::MAX_SPOT_LIGHT_SHADOWS;
 using slang_types::Common::Limits::MAX_BONE_COUNT;
 using slang_types::Common::Limits::MAX_BONE_WEIGHT_PER_VERTEX;
 using slang_types::Common::Limits::MAX_DIRECTIONAL_CASCADES;

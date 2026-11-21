@@ -347,6 +347,11 @@ struct ViewRenderData
     /// Which of `lightInstances` this View's shadow budget renders, decided
     /// once while the View is prepared (see `selectShadowedPointLights`).
     PointShadowSelection                                       shadowedPointLights{};
+    /// The spots this View renders into 2D slices, one slice per entry. Their
+    /// own budget: a spot slice never takes a cube slot.
+    SpotShadowSelection                                        shadowedSpots{};
+    /// One spot view-projection per slice, in `shadowedSpots` order.
+    std::array<glm::mat4, MAX_SPOT_LIGHT_SHADOWS>              spotShadowMatrices{};
 
     glm::mat4    view           = glm::mat4(1.0f);
     glm::mat4    projection     = glm::mat4(1.0f);
@@ -379,6 +384,8 @@ struct ViewRenderData
         numLightInstances = 0;
         lightInstances.clear();
         shadowedPointLights = PointShadowSelection{};
+        shadowedSpots       = SpotShadowSelection{};
+        spotShadowMatrices  = {};
         sceneResources.clear();
     }
 

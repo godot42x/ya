@@ -6,6 +6,7 @@
             "MAX_BONE_WEIGHT_PER_VERTEX": 4,
             "BLOOM_FP16_MAX": 65504.0,
             "MAX_POINT_LIGHTS": 6,
+            "MAX_SPOT_LIGHT_SHADOWS": 4,
             "MAX_POINT_LIGHTS_DEFERRED": 32
         }
     },

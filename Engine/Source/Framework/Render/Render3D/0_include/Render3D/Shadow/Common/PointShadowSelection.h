@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace ya
@@ -19,15 +20,19 @@ struct PointShadowCandidate
     uint32_t lightInstanceIndex = 0;
     uint32_t stableKey          = 0;
     bool     bCastsShadow       = true;
+    /// LightInstanceKind (0 = omni, 1 = spot). A `kind` filter keeps the two
+    /// budgets apart: a spot slice is not a cube slot.
+    uint32_t kind = 0;
 };
 
-/// Decide which lights cast shadows for this View: authored casters only, in
-/// the scene's key order, capped by the View's budget. Pure, and the candidate
-/// order is never the answer.
-[[nodiscard]] inline PointShadowSelection selectShadowedPointLights(std::span<const PointShadowCandidate> candidates,
-                                                                    uint32_t budget)
+/// Authored casters only, in the scene's key order, capped by the budget. The
+/// candidate order is never the answer.
+template <uint32_t Capacity>
+[[nodiscard]] LightShadowSelection<Capacity> selectShadowedLights(std::span<const PointShadowCandidate> candidates,
+                                                                  uint32_t                               budget,
+                                                                  std::optional<uint32_t>                kind = std::nullopt)
 {
-    PointShadowSelection selection{};
+    LightShadowSelection<Capacity> selection{};
     if (budget == 0 || candidates.empty()) {
         return selection;
     }
@@ -37,13 +42,13 @@ struct PointShadowCandidate
         uint32_t stableKey = 0;
         uint32_t index     = 0;
     };
-    std::array<Entry, PointShadowSelection::kCapacity> entries{};
-    uint32_t                                           entryCount = 0;
+    std::array<Entry, Capacity> entries{};
+    uint32_t                    entryCount = 0;
     for (const PointShadowCandidate& candidate : candidates) {
-        if (!candidate.bCastsShadow) {
+        if (!candidate.bCastsShadow || (kind.has_value() && candidate.kind != *kind)) {
             continue;
         }
-        if (entryCount < PointShadowSelection::kCapacity) {
+        if (entryCount < Capacity) {
             entries[entryCount++] = Entry{.stableKey = candidate.stableKey, .index = candidate.lightInstanceIndex};
         }
     }
@@ -60,6 +65,12 @@ struct PointShadowCandidate
         selection.lightInstanceIndices[slot] = entries[slot].index;
     }
     return selection;
+}
+
+[[nodiscard]] inline PointShadowSelection selectShadowedPointLights(std::span<const PointShadowCandidate> candidates,
+                                                                    uint32_t                               budget)
+{
+    return selectShadowedLights<MAX_POINT_LIGHTS>(candidates, budget);
 }
 
 } // namespace ya
