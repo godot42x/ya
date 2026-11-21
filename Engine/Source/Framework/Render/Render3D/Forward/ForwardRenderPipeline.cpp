@@ -284,9 +284,9 @@ void ForwardRenderPipeline::initPostProcessResources(const InitDesc& desc)
         .height      = static_cast<uint32_t>(desc.viewHeight),
     });
     _postProcessStage.getState() = postprocess_settings::loadRuntimeSettings(_postProcessStage.getState());
-    // The same one key the Deferred pipeline reads. Forward has no temporal
-    // resolve, so a stored 'taa' runs Off here -- reported once, below, when the
-    // value is actually refused.
+    // The same one key the Deferred pipeline reads. Forward does have a temporal
+    // resolve (ForwardFrameGraphOrchestrator appends the shared TaaStage after
+    // the 3D colour is final), so 'taa' is served here, not refused.
     _antiAliasing = aa_settings::loadRuntimeSetting(_antiAliasing);
     applyAntiAliasing(_antiAliasing);
     _deleter.push("PostProcessStage", [this](void*)
