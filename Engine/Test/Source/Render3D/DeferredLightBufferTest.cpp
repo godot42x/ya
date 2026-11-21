@@ -1,7 +1,8 @@
 // DeferredFrameResourceSet::buildLightInstanceBuffer contract: the staging
 // struct maps FIELD-BY-FIELD onto the generated GPU element (never a
 // reinterpret -- the staging side carries shadow matrices the SSBO element
-// does not), and the shadow budget is omni-only with spots skipped.
+// does not), and only the View's shadow selection carries a far plane. Spots
+// are eligible: they sample the same cube their light index owns.
 
 #include "Render3D/Deferred/DeferredFrameResourceSet.h"
 #include "Render3D/ViewRenderData.h"
@@ -72,22 +73,34 @@ TEST(DeferredLightBufferTest, OmniPastBudgetShadesUnshadowed)
     EXPECT_EQ(slotsUsed, 1u);
 }
 
-TEST(DeferredLightBufferTest, SpotSkipsTheShadowBudget)
+TEST(DeferredLightBufferTest, ASelectedSpotCarriesItsFarPlaneAndConeFields)
 {
-    // Spot first: it must not consume a slot, so the omni behind it shadows.
-    const ViewRenderData frame = frameWithLights({{1.0f, 40.0f}, {0.0f, 30.0f}});
+    // A spot is a caster like any other: the selection names it, so the shadow
+    // gate opens and its cone fields still reach the shader untouched.
+    const ViewRenderData frame = frameWithLights({{1.0f, 40.0f}});
     uint32_t slotsUsed = 0;
     const auto lights = DeferredFrameResourceSet::buildLightInstanceBuffer(
-        frame, selectionOf({1}), &slotsUsed);
+        frame, selectionOf({0}), &slotsUsed);
 
-    ASSERT_EQ(lights.size(), 2u);
+    ASSERT_EQ(lights.size(), 1u);
     EXPECT_EQ(lights[0].kind, 1u);
-    EXPECT_FLOAT_EQ(lights[0].farPlane, 0.0f);
+    EXPECT_FLOAT_EQ(lights[0].farPlane, 40.0f);
     EXPECT_FLOAT_EQ(lights[0].spotDir.z, -1.0f);
     EXPECT_FLOAT_EQ(lights[0].innerCos, 0.9f);
     EXPECT_FLOAT_EQ(lights[0].outerCos, 0.8f);
-    EXPECT_FLOAT_EQ(lights[1].farPlane, 30.0f);
     EXPECT_EQ(slotsUsed, 1u);
+}
+
+TEST(DeferredLightBufferTest, AnUnselectedSpotKeepsTheGateClosed)
+{
+    const ViewRenderData frame = frameWithLights({{1.0f, 40.0f}});
+    uint32_t slotsUsed = 0;
+    const auto lights = DeferredFrameResourceSet::buildLightInstanceBuffer(
+        frame, selectionOf({}), &slotsUsed);
+
+    ASSERT_EQ(lights.size(), 1u);
+    EXPECT_FLOAT_EQ(lights[0].farPlane, 0.0f);
+    EXPECT_EQ(slotsUsed, 0u);
 }
 
 TEST(DeferredLightBufferTest, TheSelectionDecidesWhichLightGetsTheShadowSlot)

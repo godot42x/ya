@@ -101,6 +101,7 @@ std::vector<DeferredFrameResourceSet::LightInstanceGpu> DeferredFrameResourceSet
         // Only the lights this View's shadow selection names carry a far plane:
         // it is the shadow-sampling gate (0 = skip). A light nobody rendered a
         // cube for asks this buffer to skip, instead of sampling an empty layer.
+        // Spots are selected like omni lights and sample the same cube.
         const bool bShadowed = shadowSelection.contains(i);
         dst.farPlane  = bShadowed ? src.farPlane : 0.0f;
         dst.spotDir   = src.spotDir;

@@ -492,9 +492,10 @@ void RenderFrameExtractor::prepareView(const ViewPrepareInput& input,
 
     // Which lights cast is this View's decision, made here once: authored
     // casters in the scene's key order, capped by the View's shadow budget.
-    // The shadow pass and the light buffer both read this one answer. Spots
-    // stay out on this line -- they have no shadow maps yet, and farPlane 0 is
-    // the shader's gate.
+    // The shadow pass and the light buffer both read this one answer. Omni and
+    // spot lights are both eligible: a spot casts through the same cube its
+    // light index owns, which is correct but six faces where one slice would
+    // do (the slice layout is a later step).
     const ShadowSettings defaultShadowSettings = ShadowSettings::fromQuality(EShadowQuality::Medium);
     const ShadowSettings& shadowSettings = input.shadowSettings ? *input.shadowSettings : defaultShadowSettings;
     std::vector<PointShadowCandidate> shadowCandidates;
@@ -510,7 +511,7 @@ void RenderFrameExtractor::prepareView(const ViewPrepareInput& input,
         shadowCandidates.push_back(PointShadowCandidate{
             .lightInstanceIndex = index,
             .stableKey          = index,
-            .bCastsShadow       = instance.bCastsShadow && instance.kind == 0u,
+            .bCastsShadow       = instance.bCastsShadow,
         });
     }
     outFrame.shadowedPointLights =
