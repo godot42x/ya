@@ -246,6 +246,7 @@ void appendLight(DeferredFrameGraphPassContext& context)
     }
 
     graphResources.textures.shadowDepth = graphResources.passes.shadow.shadowDepth;
+    graphResources.textures.pointShadow = graphResources.passes.shadow.pointShadow;
 
     DeferredLightPassParams params{
         .frame = {
@@ -264,6 +265,7 @@ void appendLight(DeferredFrameGraphPassContext& context)
         .environmentPrefilter             = graphResources.textures.environmentPrefilter,
         .environmentBrdfLut               = graphResources.textures.environmentBrdfLut,
         .shadowDepth                      = graphResources.textures.shadowDepth,
+        .pointShadow                      = graphResources.textures.pointShadow,
         .viewColor                    = graphResources.textures.viewColor,
         .renderArea                      = Rect2D{.pos = {0, 0}, .extent = context.viewExtent.toVec2()},
         .layerCount                      = 1,
@@ -287,6 +289,9 @@ void appendLight(DeferredFrameGraphPassContext& context)
             }
             if (params.shadowDepth.has_value()) {
                 passBuilder.read(*params.shadowDepth);
+            }
+            if (params.pointShadow.has_value()) {
+                passBuilder.read(*params.pointShadow);
             }
             if (params.environmentCubemap.has_value()) {
                 passBuilder.read(*params.environmentCubemap);

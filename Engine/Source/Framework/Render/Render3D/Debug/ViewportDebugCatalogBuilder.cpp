@@ -61,7 +61,7 @@ void appendShadowDebugSlots(ViewportDebugBuilder&     builder,
                             const ShadowMapResources* shadowMaps,
                             uint32_t                  categoryIndex)
 {
-    if (!shadowMaps || !shadowMaps->depthImage || !shadowMaps->directionalDepthIV) {
+    if (!shadowMaps || !shadowMaps->isValid() || !shadowMaps->directionalDepthIV) {
         return;
     }
 
@@ -73,7 +73,7 @@ void appendShadowDebugSlots(ViewportDebugBuilder&     builder,
                     {
                         .defaultView = shadowMaps->directionalDepthIV.get(),
                         .ownedView   = nullptr,
-                        .image       = shadowMaps->depthImage,
+                        .image       = shadowMaps->directionalImage,
                     });
 
     RenderViewportDebugCatalog::Group pointShadowGroup{
@@ -97,7 +97,7 @@ void appendShadowDebugSlots(ViewportDebugBuilder&     builder,
                                 {
                                     .defaultView = faceView.get(),
                                     .ownedView   = nullptr,
-                                    .image       = shadowMaps->depthImage,
+                                    .image       = shadowMaps->directionalImage,
                                 });
             }
         }
@@ -539,7 +539,8 @@ size_t viewportDebugCatalogSignature(const ViewportDebugCatalogInput& input)
         hashCombineValue(seed, reinterpret_cast<uintptr_t>(pointer));
     };
 
-    hashHandle(shadowMaps ? shadowMaps->depthImage.get() : nullptr);
+    hashHandle(shadowMaps ? shadowMaps->directionalImage.get() : nullptr);
+    hashHandle(shadowMaps ? shadowMaps->pointImage.get() : nullptr);
     hashHandle(shadowMaps ? shadowMaps->directionalDepthIV.get() : nullptr);
     hashHandle(debugOutputs.viewOutputImageOwner.get());
     hashHandle(debugOutputs.viewDepthImageOwner.get());

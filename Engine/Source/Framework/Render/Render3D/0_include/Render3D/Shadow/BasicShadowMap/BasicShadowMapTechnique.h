@@ -6,6 +6,7 @@
 #include "Render3D/Shadow/ShadowGraphOutputs.h"
 #include "Render3D/Shadow/ShadowFrameResources.h"
 #include "Render3D/Shadow/ShadowTypes.h"
+#include "Render3D/Shadow/Common/ShadowMapResources.h"
 
 #include "RHI/Core/Image.h"
 #include "RHI/Core/ImageResource.h"
@@ -38,7 +39,11 @@ class BasicShadowMapTechnique : public IShadowTechnique
     [[nodiscard]] const PointShadowPass&       getPointPass() const { return _pointPass; }
     [[nodiscard]] const ShadowSettings&        getSettings() const { return _settings; }
 
-    void refreshShadowResources(const std::shared_ptr<IImage>& depthImage, EFormat::T depthFormat, Extent2D shadowExtent) override;
+    void refreshShadowResources(const std::shared_ptr<IImage>& directionalImage,
+                                const std::shared_ptr<IImage>& pointImage,
+                                EFormat::T                     depthFormat,
+                                Extent2D                       directionalExtent,
+                                Extent2D                       pointExtent) override;
     /// Append this technique's graph passes for the View a prepare() produced.
     [[nodiscard]] ShadowGraphOutputs appendGraphPasses(
         RenderGraph& graph,
@@ -48,14 +53,17 @@ class BasicShadowMapTechnique : public IShadowTechnique
         std::optional<RGPassHandle> dependency = std::nullopt);
 
   private:
-    void                    rebuildLayerTextures(const std::shared_ptr<IImage>& shadowImage);
+    void                    rebuildLayerTextures(const std::shared_ptr<IImage>& directionalImage, const std::shared_ptr<IImage>& pointImage);
     BasicShadowFramePayload buildFramePayload(uint32_t flightSlot, const ViewRenderData& frameData) const;
     void                    populateLightInstanceShadowMatrices(const ViewRenderData& frameData, FrameUBO& ubo, uint32_t count) const;
 
     IRender* _render       = nullptr;
-    Extent2D _shadowExtent = {.width = 1024, .height = 1024};
-    stdptr<ImageResource> _depthResource;
+    Extent2D _directionalExtent = {.width = 1024, .height = 1024};
+    Extent2D _pointExtent       = {.width = SHADOW_POINT_RESOLUTION, .height = SHADOW_POINT_RESOLUTION};
+    stdptr<ImageResource> _directionalResource;
+    stdptr<ImageResource> _pointResource;
     stdptr<IImageView> _shadowDepthArrayView;
+    stdptr<IImageView> _pointCubeArrayView;
 
     ShadowSettings _settings;
     ShadowFrameResources _frameResources;

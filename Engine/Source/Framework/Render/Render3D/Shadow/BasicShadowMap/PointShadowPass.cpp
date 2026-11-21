@@ -199,7 +199,7 @@ std::optional<RGPassHandle> PointShadowPass::appendGraphPasses(
                 .lightIndex      = lightIndex,
                 .faceIndex       = faceIndex,
                 .faceGlobalIndex = slot * 6 + faceIndex,
-                .layerIndex      = getShadowPointLightBaseLayer(lightIndex) + faceIndex,
+                .layerIndex      = getPointShadowFaceLayer(lightIndex, faceIndex),
             };
             facePayload.faceDS = binding->pointFaceDS[facePayload.faceGlobalIndex];
             facePayload.depthImage = _shadowResource->getImage();
@@ -376,7 +376,7 @@ void PointShadowPass::rebuildFaceTextures(std::shared_ptr<ImageResource> shadowR
 
     for (uint32_t lightIndex = 0; lightIndex < MAX_POINT_LIGHTS; ++lightIndex) {
         for (uint32_t faceIndex = 0; faceIndex < 6; ++faceIndex) {
-            const uint32_t layerIndex = getShadowPointLightBaseLayer(lightIndex) + faceIndex;
+            const uint32_t layerIndex = getPointShadowFaceLayer(lightIndex, faceIndex);
             auto view = resourceFactory->createImageView(
                 shadowImage,
                 ImageViewCreateInfo{

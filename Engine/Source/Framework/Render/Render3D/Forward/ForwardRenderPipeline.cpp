@@ -177,7 +177,7 @@ void ForwardRenderPipeline::appendRenderTargetEntries(RenderTargetCatalog& catal
         .owner               = RenderTargetCatalog::Entry::EOwner::ForwardShadow,
         .depthFormat         = _shadowResources.depthFormat,
         .depthAttachmentView = _shadowResources.directionalDepthIV,
-        .extent              = _shadowResources.extent,
+        .extent              = _shadowResources.directionalExtent,
         .frameBufferCount    = 1,
     });
 }
@@ -233,11 +233,13 @@ void ForwardRenderPipeline::rebuildShadowViews()
         },
     });
 
-    if (_shadowStage && _shadowResources.depthImage) {
+    if (_shadowStage && _shadowResources.isValid()) {
         _shadowStage->refreshShadowResources(
-            _shadowResources.depthImage,
+            _shadowResources.directionalImage,
+            _shadowResources.pointImage,
             _shadowResources.depthFormat,
-            _shadowResources.extent);
+            _shadowResources.directionalExtent,
+            _shadowResources.pointExtent);
     }
 }
 
@@ -298,7 +300,8 @@ void ForwardRenderPipeline::initShadowResources()
         .imageLabel      = "Shadow Map Depth",
         .samplerLabel    = "shadow",
         .viewLabelPrefix = "Shadow Map",
-        .extent          = {.width = shadowResolution, .height = shadowResolution},
+        .directionalExtent = {.width = shadowResolution, .height = shadowResolution},
+        .pointExtent       = {.width = SHADOW_POINT_RESOLUTION, .height = SHADOW_POINT_RESOLUTION},
         .depthFormat     = _shadowDepthFormat,
     });
 
@@ -338,11 +341,13 @@ void ForwardRenderPipeline::initStageResources()
 
     _shadowStage = ya::makeShared<ShadowStage>();
     _shadowStage->init(_render);
-    if (_shadowResources.depthImage) {
+    if (_shadowResources.isValid()) {
         _shadowStage->refreshShadowResources(
-            _shadowResources.depthImage,
+            _shadowResources.directionalImage,
+            _shadowResources.pointImage,
             _shadowResources.depthFormat,
-            _shadowResources.extent);
+            _shadowResources.directionalExtent,
+            _shadowResources.pointExtent);
     }
 
     PipelineRenderingInfo viewportPRI{
@@ -766,9 +771,9 @@ void ForwardRenderPipeline::syncFrameSettings(const RenderPipelineFrameContext& 
     const ShadowSettings shadowSettings          = currentShadowSettings();
     const uint32_t       desiredShadowResolution = std::max(shadowSettings.resolution, 1u);
     if (shadowSettings.isEnabled()) {
-        const bool bShadowResolutionDirty = !_shadowResources.depthImage ||
-                                            _shadowResources.extent.width != desiredShadowResolution ||
-                                            _shadowResources.extent.height != desiredShadowResolution;
+        const bool bShadowResolutionDirty = !_shadowResources.isValid() ||
+                                            _shadowResources.directionalExtent.width != desiredShadowResolution ||
+                                            _shadowResources.directionalExtent.height != desiredShadowResolution;
         if (bShadowResolutionDirty) {
             requestShadowResourceRefresh();
         }
@@ -798,7 +803,7 @@ void ForwardRenderPipeline::refreshShadowStageState()
     if (_viewStage) {
         _viewStage->setDepthBufferShadowDescriptorSet(depthBufferShadowDS);
     }
-    if (currentShadowSettings().isEnabled() && _shadowResources.depthImage) {
+    if (currentShadowSettings().isEnabled() && _shadowResources.isValid()) {
         rebuildShadowViews();
     }
     syncShadowSettings();
@@ -933,7 +938,7 @@ void ForwardRenderPipeline::applyShadowSettings(const ShadowSettings& shadowSett
         *_shadowSettings = shadowSettings;
     }
 
-    if (bToggleChanged || (shadowSettings.isEnabled() && !_shadowResources.depthImage)) {
+    if (bToggleChanged || (shadowSettings.isEnabled() && !_shadowResources.isValid())) {
         requestShadowResourceRefresh();
     }
 
@@ -950,8 +955,8 @@ ShadowRuntimeState ForwardRenderPipeline::buildShadowState() const
     shadowState.filter                  = shadowSettings.filter;
     shadowState.bias                    = shadowSettings.bias;
     shadowState.normalBias              = shadowSettings.normalBias;
-    shadowState.shadowMapResolution     = _shadowResources.extent.width > 0
-        ? _shadowResources.extent.width
+    shadowState.shadowMapResolution     = _shadowResources.directionalExtent.width > 0
+        ? _shadowResources.directionalExtent.width
         : std::max(shadowSettings.resolution, 1u);
 
     if (shadowState.bEnableShadowMapping && _shadowResources.directionalDepthIV && _shadowResources.sampler) {

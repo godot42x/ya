@@ -38,6 +38,7 @@ struct ViewGraphResources
     RGTextureHandle       bloomBlur{};
     RGTextureHandle       bloomComposite{};
     std::optional<RGTextureHandle> shadowDepth{};
+    std::optional<RGTextureHandle> pointShadow{};
     Extent2D              viewExtent{};
     AttachmentDescription colorAttachment{};
     AttachmentDescription normalAttachment{};
@@ -88,6 +89,7 @@ struct Dependencies
     RenderGraph& graph,
     const RenderTargetCreateInfo& viewRTSpec,
     std::optional<RGTextureHandle> shadowDepth,
+    std::optional<RGTextureHandle> pointShadow,
     uint64_t viewId,
     const ViewTargetLease& targets);
 

@@ -10,6 +10,7 @@ namespace ya
 struct ShadowGraphOutputs
 {
     std::optional<RGTextureHandle> shadowDepth{};
+    std::optional<RGTextureHandle> pointShadow{};
 };
 
 } // namespace ya

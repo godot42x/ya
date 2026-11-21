@@ -61,7 +61,11 @@ struct IShadowTechnique
     virtual void applySettings(const ShadowSettings& settings) = 0;
 
     /// Rebuild technique-side resources/views derived from the current shadow image.
-    virtual void refreshShadowResources(const std::shared_ptr<IImage>& depthImage, EFormat::T depthFormat, Extent2D shadowExtent) = 0;
+    virtual void refreshShadowResources(const std::shared_ptr<IImage>& directionalImage,
+                                        const std::shared_ptr<IImage>& pointImage,
+                                        EFormat::T                     depthFormat,
+                                        Extent2D                       directionalExtent,
+                                        Extent2D                       pointExtent) = 0;
 
     /// Per-frame data upload (UBOs, instance buffers, frustum data) for one View.
     /// Returns the token the graph-append step must pass back; an invalid token

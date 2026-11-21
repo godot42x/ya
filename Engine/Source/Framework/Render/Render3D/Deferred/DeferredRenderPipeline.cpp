@@ -282,7 +282,7 @@ DeferredRenderPipeline::~DeferredRenderPipeline()
 
 void DeferredRenderPipeline::initShadowResources()
 {
-    if (!_render || _resourceContext.shadowMaps().depthImage) {
+    if (!_render || _resourceContext.shadowMaps().isValid()) {
         return;
     }
 
@@ -293,7 +293,8 @@ void DeferredRenderPipeline::initShadowResources()
         .imageLabel        = "Deferred Shadow Depth",
         .samplerLabel      = "deferred-shadow",
         .viewLabelPrefix   = "Deferred Shadow",
-        .extent            = {.width = shadowResolution, .height = shadowResolution},
+        .directionalExtent = {.width = shadowResolution, .height = shadowResolution},
+        .pointExtent       = {.width = SHADOW_POINT_RESOLUTION, .height = SHADOW_POINT_RESOLUTION},
         .depthFormat       = _shadowDepthFormat,
     });
 }
@@ -439,7 +440,7 @@ ShadowRuntimeState DeferredRenderPipeline::buildShadowState() const
     shadowState.bEnableShadowMapping    = shadowSettings.isEnabled();
     shadowState.bEnablePointLightShadow = shadowSettings.pointLightEnabled;
     shadowState.maxShadowedPointLights  = shadowSettings.getEffectivePointLightCount();
-    shadowState.shadowMapResolution     = _resourceContext.shadowMaps().extent.width > 0 ? _resourceContext.shadowMaps().extent.width : std::max(shadowSettings.resolution, 1u);
+    shadowState.shadowMapResolution     = _resourceContext.shadowMaps().directionalExtent.width > 0 ? _resourceContext.shadowMaps().directionalExtent.width : std::max(shadowSettings.resolution, 1u);
     shadowState.filter                  = shadowSettings.filter;
     shadowState.bias                    = shadowSettings.bias;
     shadowState.normalBias              = shadowSettings.normalBias;
@@ -527,7 +528,7 @@ void DeferredRenderPipeline::applyShadowSettings(const ShadowSettings& shadowSet
         *_shadowSettings = shadowSettings;
     }
 
-    if (bToggleChanged || (shadowSettings.isEnabled() && !_resourceContext.shadowMaps().depthImage)) {
+    if (bToggleChanged || (shadowSettings.isEnabled() && !_resourceContext.shadowMaps().isValid())) {
         requestShadowResourceRefresh();
     }
 
@@ -607,7 +608,7 @@ void DeferredRenderPipeline::appendRenderTargetEntries(RenderTargetCatalog& cata
         .owner               = RenderTargetCatalog::Entry::EOwner::DeferredShadow,
         .depthFormat         = _resourceContext.shadowMaps().depthFormat,
         .depthAttachmentView = _resourceContext.shadowMaps().directionalDepthIV,
-        .extent              = _resourceContext.shadowMaps().extent,
+        .extent              = _resourceContext.shadowMaps().directionalExtent,
         .frameBufferCount    = 1,
     });
 }
@@ -747,12 +748,16 @@ void DeferredRenderPipeline::applyPendingResourceRefreshes()
 
         if (shadowSettings.isEnabled()) {
             initShadowResources();
-            if (!_shadowStage && _resourceContext.shadowMaps().depthImage) {
+            if (!_shadowStage && _resourceContext.shadowMaps().isValid()) {
                 _shadowStage = ya::makeShared<ShadowStage>();
                 _shadowStage->init(_render);
             }
-            if (_shadowStage && _resourceContext.shadowMaps().depthImage) {
-                _shadowStage->refreshShadowResources(_resourceContext.shadowMaps().depthImage, _resourceContext.shadowMaps().depthFormat, _resourceContext.shadowMaps().extent);
+            if (_shadowStage && _resourceContext.shadowMaps().isValid()) {
+                _shadowStage->refreshShadowResources(_resourceContext.shadowMaps().directionalImage,
+                                                    _resourceContext.shadowMaps().pointImage,
+                                                    _resourceContext.shadowMaps().depthFormat,
+                                                    _resourceContext.shadowMaps().directionalExtent,
+                                                    _resourceContext.shadowMaps().pointExtent);
             }
         }
 
@@ -829,11 +834,15 @@ void DeferredRenderPipeline::initPipelineState(const InitDesc& desc)
 
 void DeferredRenderPipeline::initStages()
 {
-    if (_resourceContext.shadowMaps().depthImage) {
+    if (_resourceContext.shadowMaps().isValid()) {
         _shadowStage = ya::makeShared<ShadowStage>();
         _shadowStage->init(_render);
-        if (_resourceContext.shadowMaps().depthImage) {
-            _shadowStage->refreshShadowResources(_resourceContext.shadowMaps().depthImage, _resourceContext.shadowMaps().depthFormat, _resourceContext.shadowMaps().extent);
+        if (_resourceContext.shadowMaps().isValid()) {
+                _shadowStage->refreshShadowResources(_resourceContext.shadowMaps().directionalImage,
+                                                    _resourceContext.shadowMaps().pointImage,
+                                                    _resourceContext.shadowMaps().depthFormat,
+                                                    _resourceContext.shadowMaps().directionalExtent,
+                                                    _resourceContext.shadowMaps().pointExtent);
         }
     }
 
@@ -1519,9 +1528,9 @@ void DeferredRenderPipeline::syncFrameSettings(const RenderPipelineFrameContext&
     const uint32_t desiredShadowResolution  = std::max(shadowSettings.resolution, 1u);
     if (shadowSettings.isEnabled()) {
         const auto& shadowMaps = _resourceContext.shadowMaps();
-        const bool bShadowResolutionDirty = !shadowMaps.depthImage ||
-                                            shadowMaps.extent.width != desiredShadowResolution ||
-                                            shadowMaps.extent.height != desiredShadowResolution;
+        const bool bShadowResolutionDirty = !shadowMaps.isValid() ||
+                                            shadowMaps.directionalExtent.width != desiredShadowResolution ||
+                                            shadowMaps.directionalExtent.height != desiredShadowResolution;
         if (bShadowResolutionDirty) {
             requestShadowResourceRefresh();
         }
@@ -2033,6 +2042,7 @@ void DeferredRenderPipeline::buildLightPass(RenderGraph& graph,
     }
 
     graphResources.textures.shadowDepth = graphResources.passes.shadow.shadowDepth;
+    graphResources.textures.pointShadow = graphResources.passes.shadow.pointShadow;
 
     DeferredLightPassParams params{
         .frame = {
@@ -2051,6 +2061,7 @@ void DeferredRenderPipeline::buildLightPass(RenderGraph& graph,
         .environmentPrefilter             = graphResources.textures.environmentPrefilter,
         .environmentBrdfLut               = graphResources.textures.environmentBrdfLut,
         .shadowDepth                      = graphResources.textures.shadowDepth,
+        .pointShadow                      = graphResources.textures.pointShadow,
         .viewColor                    = graphResources.textures.viewColor,
         .renderArea                      = Rect2D{.pos = {0, 0}, .extent = viewExtent.toVec2()},
         .layerCount                      = 1,
@@ -2074,6 +2085,9 @@ void DeferredRenderPipeline::buildLightPass(RenderGraph& graph,
             }
             if (params.shadowDepth.has_value()) {
                 passBuilder.read(*params.shadowDepth);
+            }
+            if (params.pointShadow.has_value()) {
+                passBuilder.read(*params.pointShadow);
             }
             if (params.environmentCubemap.has_value()) {
                 passBuilder.read(*params.environmentCubemap);

@@ -3,7 +3,6 @@
 #include "RHI/Core/Image.h"
 #include "RHI/Render.h"
 #include "RHI/Core/Sampler.h"
-#include "RHI/Render.h"
 
 #include <array>
 #include <string_view>
@@ -11,32 +10,16 @@
 namespace ya
 {
 
-constexpr uint32_t SHADOW_DIRECTIONAL_LAYER_INDEX      = 0;
-constexpr uint32_t SHADOW_RESERVED_DIRECTIONAL_LAYERS  = 6;
-constexpr uint32_t SHADOW_POINT_LIGHT_LAYER_STRIDE     = 6;
-constexpr uint32_t SHADOW_POINT_LIGHT_BASE_LAYER_INDEX = SHADOW_RESERVED_DIRECTIONAL_LAYERS;
+constexpr uint32_t SHADOW_POINT_LIGHT_LAYER_STRIDE = 6;
 
-/// A spot is one perspective projection, so it takes one 2D slice instead of a
-/// cube. Its slots follow the point-light faces so a cascade layer can never be
-/// aliased by a spot slice.
-constexpr uint32_t MAX_SPOT_LIGHT_SHADOWS = 4;
+/// Point shadows live in their own cube array at their own resolution: six faces
+/// per light make a cascade-sized texel wasteful, and the two classes disagree
+/// about what one texel covers.
+constexpr uint32_t SHADOW_POINT_RESOLUTION = 512;
 
-constexpr uint32_t getShadowPointLightBaseLayer(uint32_t lightIndex)
+constexpr uint32_t getPointShadowFaceLayer(uint32_t lightIndex, uint32_t faceIndex)
 {
-    return SHADOW_POINT_LIGHT_BASE_LAYER_INDEX + lightIndex * SHADOW_POINT_LIGHT_LAYER_STRIDE;
-}
-
-constexpr uint32_t SHADOW_SPOT_BASE_LAYER_INDEX =
-    SHADOW_POINT_LIGHT_BASE_LAYER_INDEX + MAX_POINT_LIGHTS * SHADOW_POINT_LIGHT_LAYER_STRIDE;
-
-constexpr uint32_t getShadowSpotLayer(uint32_t spotSlot)
-{
-    return SHADOW_SPOT_BASE_LAYER_INDEX + spotSlot;
-}
-
-constexpr uint32_t getShadowTotalLayerCount()
-{
-    return SHADOW_SPOT_BASE_LAYER_INDEX + MAX_SPOT_LIGHT_SHADOWS;
+    return lightIndex * SHADOW_POINT_LIGHT_LAYER_STRIDE + faceIndex;
 }
 
 struct ShadowMapResourceDesc
@@ -44,26 +27,30 @@ struct ShadowMapResourceDesc
     std::string_view imageLabel;
     std::string_view samplerLabel;
     std::string_view viewLabelPrefix;
-    Extent2D         extent{};
+    Extent2D         directionalExtent{};
+    Extent2D         pointExtent{};
     EFormat::T       depthFormat = EFormat::D32_SFLOAT;
 };
 
+/// Directional cascades and point cubes are separate images: they disagree on
+/// resolution and on layer budget, and one atlas forced both on each other.
 struct ShadowMapResources
 {
     stdptr<Sampler>                                                 sampler;
-    stdptr<IImage>                                                  depthImage;
-    Extent2D                                                        extent{};
+    stdptr<IImage>                                                  directionalImage;
+    stdptr<IImage>                                                  pointImage;
+    Extent2D                                                        directionalExtent{};
+    Extent2D                                                        pointExtent{};
     EFormat::T                                                      depthFormat = EFormat::Undefined;
-    uint32_t                                                        layerCount = 0;
     stdptr<IImageView>                                              directionalDepthIV;
-    /// One cube-array view over every point-light face: the light pass binds a
-    /// single descriptor and picks the cube with the sample coordinate's w.
     stdptr<IImageView>                                              pointCubeArrayIV;
     std::array<std::array<stdptr<IImageView>, 6>, MAX_POINT_LIGHTS> pointFaceIVs{};
 
     void init(IRender* render, const ShadowMapResourceDesc& desc);
     void destroy();
     void rebuildViews(IRender* render, std::string_view viewLabelPrefix);
+
+    [[nodiscard]] bool isValid() const { return directionalImage && pointImage; }
 };
 
 } // namespace ya

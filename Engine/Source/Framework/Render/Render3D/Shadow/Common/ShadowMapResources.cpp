@@ -1,7 +1,5 @@
 #include "Render3D/Shadow/Common/ShadowMapResources.h"
 
-#include "RHI/Core/RenderResourceFactory.h"
-#include "RHI/Render.h"
 #include "Render3D/Shadow/Common/ShadowViewBuilder.h"
 
 namespace ya
@@ -11,23 +9,33 @@ void ShadowMapResources::init(IRender* render, const ShadowMapResourceDesc& desc
 {
     YA_CORE_ASSERT(render, "ShadowMapResources requires render device");
 
-    extent = desc.extent;
-    depthFormat = desc.depthFormat;
-    layerCount = getShadowTotalLayerCount();
+    directionalExtent = desc.directionalExtent;
+    pointExtent       = desc.pointExtent;
+    depthFormat       = desc.depthFormat;
 
     auto* resourceFactory = render->getResourceFactory();
-    depthImage = resourceFactory->createImage(ImageCreateInfo{
-        .label       = std::string(desc.imageLabel),
-        .format      = desc.depthFormat,
-        .extent      = {.width = desc.extent.width, .height = desc.extent.height, .depth = 1},
-        .mipLevels   = 1,
-        .arrayLayers = layerCount,
-        .samples     = ESampleCount::Sample_1,
-        .usage       = EImageUsage::DepthStencilAttachment | EImageUsage::Sampled,
-        .initialLayout = EImageLayout::Undefined,
-        .flags         = EImageCreateFlag::CubeCompatible,
-    });
-    YA_CORE_ASSERT(depthImage, "Failed to create shadow depth image");
+    const auto makeImage  = [&](std::string_view label, Extent2D extent, uint32_t layers, EImageCreateFlag::T flags)
+    {
+        return resourceFactory->createImage(ImageCreateInfo{
+            .label         = std::string(label),
+            .format        = desc.depthFormat,
+            .extent        = {.width = extent.width, .height = extent.height, .depth = 1},
+            .mipLevels     = 1,
+            .arrayLayers   = layers,
+            .samples       = ESampleCount::Sample_1,
+            .usage         = EImageUsage::DepthStencilAttachment | EImageUsage::Sampled,
+            .initialLayout = EImageLayout::Undefined,
+            .flags         = flags,
+        });
+    };
+
+    directionalImage = makeImage(std::format("{} Directional", desc.imageLabel), directionalExtent,
+                                 MAX_DIRECTIONAL_CASCADES, EImageCreateFlag::None);
+    YA_CORE_ASSERT(directionalImage, "Failed to create directional shadow image");
+
+    pointImage = makeImage(std::format("{} Point", desc.imageLabel), pointExtent,
+                           MAX_POINT_LIGHTS * SHADOW_POINT_LIGHT_LAYER_STRIDE, EImageCreateFlag::CubeCompatible);
+    YA_CORE_ASSERT(pointImage, "Failed to create point shadow image");
 
     sampler = resourceFactory->createSampler(SamplerDesc{
         .label        = std::string(desc.samplerLabel),
@@ -52,17 +60,18 @@ void ShadowMapResources::destroy()
             imageView.reset();
         }
     }
-    depthImage.reset();
+    directionalImage.reset();
+    pointImage.reset();
     sampler.reset();
-    extent = {};
-    depthFormat = EFormat::Undefined;
-    layerCount = 0;
+    directionalExtent = {};
+    pointExtent       = {};
+    depthFormat       = EFormat::Undefined;
 }
 
 void ShadowMapResources::rebuildViews(IRender* render, std::string_view viewLabelPrefix)
 {
     YA_CORE_ASSERT(render, "ShadowMapResources requires render device");
-    YA_CORE_ASSERT(depthImage, "ShadowMapResources requires shadow depth image");
+    YA_CORE_ASSERT(directionalImage && pointImage, "ShadowMapResources requires both shadow images");
 
     directionalDepthIV.reset();
     pointCubeArrayIV.reset();
@@ -73,10 +82,10 @@ void ShadowMapResources::rebuildViews(IRender* render, std::string_view viewLabe
     }
 
     auto* resourceFactory = render->getResourceFactory();
-    auto views         = ShadowViewBuilder::buildLayerViews(resourceFactory, depthImage, viewLabelPrefix);
-    directionalDepthIV = std::move(views.directionalDepthIV);
-    pointCubeArrayIV   = std::move(views.pointCubeArrayIV);
-    pointFaceIVs       = std::move(views.pointFaceIVs);
+    auto  views           = ShadowViewBuilder::buildLayerViews(resourceFactory, directionalImage, pointImage, viewLabelPrefix);
+    directionalDepthIV    = std::move(views.directionalDepthIV);
+    pointCubeArrayIV      = std::move(views.pointCubeArrayIV);
+    pointFaceIVs          = std::move(views.pointFaceIVs);
 }
 
 } // namespace ya

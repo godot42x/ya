@@ -24,10 +24,11 @@ void BasicShadowMapTechnique::init(IRender* render, const ShadowSettings& settin
 {
     _render   = render;
     _settings = settings;
-    _shadowExtent = {.width = settings.resolution, .height = settings.resolution};
+    _directionalExtent = {.width = settings.resolution, .height = settings.resolution};
+    _pointExtent       = {.width = SHADOW_POINT_RESOLUTION, .height = SHADOW_POINT_RESOLUTION};
     _frameResources.init(render);
-    _directionalPass.init(render, _shadowExtent, _frameResources);
-    _pointPass.init(render, _shadowExtent, _frameResources);
+    _directionalPass.init(render, _directionalExtent, _frameResources);
+    _pointPass.init(render, _pointExtent, _frameResources);
 }
 
 void BasicShadowMapTechnique::destroy()
@@ -35,8 +36,10 @@ void BasicShadowMapTechnique::destroy()
     _directionalPass.destroy();
     _pointPass.destroy();
     _frameResources.destroy();
-    _depthResource.reset();
+    _directionalResource.reset();
+    _pointResource.reset();
     _shadowDepthArrayView.reset();
+    _pointCubeArrayView.reset();
     _render      = nullptr;
 }
 
@@ -114,11 +117,19 @@ ShadowGraphOutputs BasicShadowMapTechnique::appendGraphPasses(
     }
     std::optional<RGPassHandle> lastPass = dependency;
 
-    if (_depthResource && _shadowDepthArrayView) {
+    if (_directionalResource && _shadowDepthArrayView) {
         outputs.shadowDepth = graph.importTexture(makeImportedTextureDesc(
-            _depthResource,
+            _directionalResource,
             _shadowDepthArrayView,
-            "BasicShadowMap.Depth",
+            "BasicShadowMap.Directional",
+            EImageLayout::ShaderReadOnlyOptimal,
+            EImageUsage::Sampled));
+    }
+    if (_pointResource && _pointCubeArrayView) {
+        outputs.pointShadow = graph.importTexture(makeImportedTextureDesc(
+            _pointResource,
+            _pointCubeArrayView,
+            "BasicShadowMap.Point",
             EImageLayout::ShaderReadOnlyOptimal,
             EImageUsage::Sampled));
     }
@@ -136,27 +147,31 @@ ShadowGraphOutputs BasicShadowMapTechnique::appendGraphPasses(
 // Render target / texture management
 // ═══════════════════════════════════════════════════════════════════════════
 
-void BasicShadowMapTechnique::refreshShadowResources(const std::shared_ptr<IImage>& depthImage, EFormat::T depthFormat, Extent2D shadowExtent)
+void BasicShadowMapTechnique::refreshShadowResources(const std::shared_ptr<IImage>& directionalImage,
+                                                    const std::shared_ptr<IImage>& pointImage,
+                                                    EFormat::T                     depthFormat,
+                                                    Extent2D                       directionalExtent,
+                                                    Extent2D                       pointExtent)
 {
-    if (!_render || !depthImage) return;
+    if (!_render || !directionalImage || !pointImage) return;
 
-    _shadowExtent = shadowExtent;
-    _directionalPass.setShadowExtent(_shadowExtent);
-    _pointPass.setShadowExtent(_shadowExtent);
+    _directionalExtent = directionalExtent;
+    _pointExtent       = pointExtent;
+    _directionalPass.setShadowExtent(_directionalExtent);
+    _pointPass.setShadowExtent(_pointExtent);
 
-    rebuildLayerTextures(depthImage);
+    rebuildLayerTextures(directionalImage, pointImage);
     _directionalPass.refreshPipeline(depthFormat);
     _pointPass.refreshPipeline(depthFormat);
 }
 
-void BasicShadowMapTechnique::rebuildLayerTextures(const std::shared_ptr<IImage>& shadowImage)
+void BasicShadowMapTechnique::rebuildLayerTextures(const std::shared_ptr<IImage>& directionalImage, const std::shared_ptr<IImage>& pointImage)
 {
-    if (!_render || !shadowImage) return;
+    if (!_render || !directionalImage || !pointImage) return;
 
-    // Directional cascades: reserved layers 0..MAX_DIRECTIONAL_CASCADES-1.
     auto* resourceFactory = _render->getResourceFactory();
     _shadowDepthArrayView = resourceFactory->createImageView(
-        shadowImage,
+        directionalImage,
         ImageViewCreateInfo{
             .label          = "BasicShadowMap_ShadowDepthArrayView",
             .viewType       = EImageViewType::View2DArray,
@@ -164,18 +179,36 @@ void BasicShadowMapTechnique::rebuildLayerTextures(const std::shared_ptr<IImage>
             .baseMipLevel   = 0,
             .levelCount     = 1,
             .baseArrayLayer = 0,
-            .layerCount     = getShadowTotalLayerCount(),
+            .layerCount     = MAX_DIRECTIONAL_CASCADES,
         });
-    _depthResource = std::make_shared<ImageResource>();
-    _depthResource->label             = "BasicShadowMap.Depth";
-    _depthResource->image             = shadowImage;
-    _depthResource->defaultView       = _shadowDepthArrayView;
-    _depthResource->retainedResources = {RetainedResource{shadowImage}, RetainedResource{_shadowDepthArrayView}};
+    _pointCubeArrayView = resourceFactory->createImageView(
+        pointImage,
+        ImageViewCreateInfo{
+            .label          = "BasicShadowMap_PointCubeArrayView",
+            .viewType       = EImageViewType::ViewCubeArray,
+            .aspectFlags    = EImageAspect::Depth,
+            .baseMipLevel   = 0,
+            .levelCount     = 1,
+            .baseArrayLayer = 0,
+            .layerCount     = MAX_POINT_LIGHTS * SHADOW_POINT_LIGHT_LAYER_STRIDE,
+        });
+
+    _directionalResource = std::make_shared<ImageResource>();
+    _directionalResource->label             = "BasicShadowMap.Directional";
+    _directionalResource->image             = directionalImage;
+    _directionalResource->defaultView       = _shadowDepthArrayView;
+    _directionalResource->retainedResources = {RetainedResource{directionalImage}, RetainedResource{_shadowDepthArrayView}};
+
+    _pointResource = std::make_shared<ImageResource>();
+    _pointResource->label             = "BasicShadowMap.Point";
+    _pointResource->image             = pointImage;
+    _pointResource->defaultView       = _pointCubeArrayView;
+    _pointResource->retainedResources = {RetainedResource{pointImage}, RetainedResource{_pointCubeArrayView}};
 
     std::array<stdptr<IImageView>, MAX_DIRECTIONAL_CASCADES> directionalViews{};
     for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
         directionalViews[cascadeIndex] = resourceFactory->createImageView(
-            shadowImage,
+            directionalImage,
             ImageViewCreateInfo{
                 .label          = std::format("BasicShadowMap_DirectionalDepthView_{}", cascadeIndex),
                 .viewType       = EImageViewType::View2D,
@@ -186,10 +219,9 @@ void BasicShadowMapTechnique::rebuildLayerTextures(const std::shared_ptr<IImage>
                 .layerCount     = 1,
             });
     }
-    _directionalPass.setDepthAttachments(_depthResource, std::move(directionalViews));
+    _directionalPass.setDepthAttachments(_directionalResource, std::move(directionalViews));
 
-    // Point faces: layers 6..41.
-    _pointPass.rebuildFaceTextures(_depthResource);
+    _pointPass.rebuildFaceTextures(_pointResource);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

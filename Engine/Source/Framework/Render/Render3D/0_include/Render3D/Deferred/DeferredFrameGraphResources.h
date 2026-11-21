@@ -52,6 +52,7 @@ struct DeferredFrameGraphResources
         std::optional<RGTextureHandle>  environmentPrefilter{};
         std::optional<RGTextureHandle>  environmentBrdfLut{};
         std::optional<RGTextureHandle>  shadowDepth{};
+        std::optional<RGTextureHandle>  pointShadow{};
         std::optional<RGTextureHandle>  bloomComposite{};
         RGTextureHandle                 overlayInput{};
         std::optional<RGTextureHandle>  postprocessOutput{};

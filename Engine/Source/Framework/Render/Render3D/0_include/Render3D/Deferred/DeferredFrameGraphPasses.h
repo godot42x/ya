@@ -105,6 +105,7 @@ struct DeferredLightPassParams
     std::optional<RGTextureHandle> environmentPrefilter{};
     std::optional<RGTextureHandle> environmentBrdfLut{};
     std::optional<RGTextureHandle> shadowDepth{};
+    std::optional<RGTextureHandle> pointShadow{};
     RGTextureHandle                viewColor{};
     Rect2D                         renderArea{};
     uint32_t                       layerCount = 1;

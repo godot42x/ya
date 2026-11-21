@@ -17,7 +17,8 @@ struct LayerViews
 };
 
 [[nodiscard]] LayerViews buildLayerViews(IRenderResourceFactory* resourceFactory,
-                                         const std::shared_ptr<IImage>& shadowImage,
+                                         const std::shared_ptr<IImage>& directionalImage,
+                                         const std::shared_ptr<IImage>& pointImage,
                                          std::string_view               labelPrefix);
 
 } // namespace ya::ShadowViewBuilder
