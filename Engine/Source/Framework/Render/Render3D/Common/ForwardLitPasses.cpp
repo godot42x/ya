@@ -832,6 +832,7 @@ void ForwardLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
         outLight.spotMatrices[slot] = fd.spotShadowMatrices[slot];
     }
     outLight.spotShadowTexelSize = _shadowState.spotShadowTexelSize;
+    outLight.spotBias            = _shadowState.bias;
 
     // The forward shader's ring stays at MAX_POINT_LIGHTS: the deferred path
     // owns the unbounded storage buffer, and frameData now carries as many
@@ -885,6 +886,7 @@ void ForwardLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
         outLight.spotMatrices[slot] = fd.spotShadowMatrices[slot];
     }
     outLight.spotShadowTexelSize = _shadowState.spotShadowTexelSize;
+    outLight.spotBias            = _shadowState.bias;
 
     outLight.numLightInstances = std::min<uint32_t>(fd.numLightInstances, MAX_POINT_LIGHTS);
     for (uint32_t i = 0; i < outLight.numLightInstances; ++i) {

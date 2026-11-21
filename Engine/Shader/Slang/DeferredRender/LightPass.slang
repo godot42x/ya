@@ -97,6 +97,7 @@ struct LightData{
     uint numLightInstances;
     float4x4 spotMatrices[MAX_SPOT_LIGHT_SHADOWS];
     float    spotShadowTexelSize;
+    float    spotBias;
 };
 
 #ifndef YA_DEFERRED_PBR_ENABLE_IBL_DIFFUSE
@@ -239,7 +240,7 @@ float calculateLightInstanceShadow(uint lightIndex, vec3 worldPos)
         if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || proj.z < 0.0 || proj.z > 1.0) {
             return 0.0;
         }
-        return shadowPcfCompare(uSpotShadowMap, uv, uint(spotSlot), proj.z, uLight.dirLight.bias,
+        return shadowPcfCompare(uSpotShadowMap, uv, uint(spotSlot), proj.z, uLight.spotBias,
                                 uLight.spotShadowTexelSize, uLight.dirLight.shadowFilter);
     }
 

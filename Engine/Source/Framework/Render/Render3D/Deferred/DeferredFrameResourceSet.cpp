@@ -85,6 +85,7 @@ DeferredFrameResourceSet::LightData DeferredFrameResourceSet::buildLightData(con
 
     lightData.numLightInstances   = frameData.numLightInstances;
     lightData.spotShadowTexelSize = _shadowState.spotShadowTexelSize;
+    lightData.spotBias            = _shadowState.bias;
     for (uint32_t slot = 0; slot < frameData.shadowedSpots.count; ++slot) {
         lightData.spotMatrices[slot] = frameData.spotShadowMatrices[slot];
     }

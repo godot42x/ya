@@ -85,6 +85,7 @@ struct LightData
     uint             hasDirectionalLight;
     float4x4         spotMatrices[MAX_SPOT_LIGHT_SHADOWS];
     float            spotShadowTexelSize;
+    float            spotBias;
 };
 
 struct DebugData
@@ -317,7 +318,7 @@ float3 calculateLightInstance(
             float3 proj = lightSpace.xyz / lightSpace.w;
             float2 uv   = proj.xy * 0.5 + 0.5;
             if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0 && proj.z >= 0.0 && proj.z <= 1.0) {
-                shadow = shadowPcfCompare(uSpotShadowMap, uv, uint(lightInstance.spotShadowSlot), proj.z, 0.05,
+                shadow = shadowPcfCompare(uSpotShadowMap, uv, uint(lightInstance.spotShadowSlot), proj.z, uLit.spotBias,
                                           uLit.spotShadowTexelSize, uLit.dirLight.shadowFilter);
             }
         }

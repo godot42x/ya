@@ -79,6 +79,7 @@ struct LightData
     uint             numLightInstances;
     float4x4         spotMatrices[MAX_SPOT_LIGHT_SHADOWS];
     float            spotShadowTexelSize;
+    float            spotBias;
 };
 
 [[vk::binding(0,0)]] ConstantBuffer<FrameData,Std140DataLayout> uFrame;
@@ -202,7 +203,7 @@ float calculateLightInstanceShadow(uint lightIndex, float3 worldPos)
         if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || proj.z < 0.0 || proj.z > 1.0) {
             return 0.0;
         }
-        return shadowPcfCompare(uSpotShadowMap, uv, uint(spotSlot), proj.z, 0.05,
+        return shadowPcfCompare(uSpotShadowMap, uv, uint(spotSlot), proj.z, uLight.spotBias,
                                 uLight.spotShadowTexelSize, uLight.dirLight.shadowFilter);
     }
 
