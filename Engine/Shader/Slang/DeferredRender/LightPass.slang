@@ -60,6 +60,16 @@ struct DirectionalLight{
     float shadowTexelSize;
 };
 
+// The tier seam for point/spot shadows: the frontier build binds one cube array
+// and picks the cube with the coordinate's w, which GLES/WebGL2 cannot do (no
+// samplerCubeArray, no dynamic sampler-array indexing). A compatible build
+// replaces this one function with per-face sampling and a constant index; every
+// caller stays put. Keep this the only place that spells the array access.
+float sampleShadowCubeArray(vec3 sampleDir, uint lightIndex)
+{
+    return uLightInstanceCubeArray.Sample(float4(sampleDir, float(lightIndex))).x;
+}
+
 // One light instance: omni or spot. Both shade through the same loop;
 // spots apply the cone factor on top.
 struct LightInstance{
@@ -236,7 +246,7 @@ float calculateLightInstanceShadow(uint lightIndex, vec3 worldPos)
         return 0.0;
     }
 
-    float closestDepth = uLightInstanceCubeArray.Sample(float4(sampleDir, float(lightIndex))).x;
+    float closestDepth = sampleShadowCubeArray(sampleDir, lightIndex);
     closestDepth *= uLightInstances[lightIndex].farPlane;
     float bias = clamp(uLight.dirLight.bias * uLightInstances[lightIndex].farPlane, 0.001, 0.02);
     return (currentDepth - bias) > closestDepth ? 1.0 : 0.0;

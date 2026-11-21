@@ -25,6 +25,13 @@
 #endif
 
 
+// The tier seam for point/spot shadows (see LightPass.slang): the compatible
+// build replaces this function with per-face sampling and a constant index.
+float sampleShadowCubeArray(vec3 sampleDir, uint lightIndex)
+{
+    return uLightInstanceCubeArray.Sample(float4(sampleDir, float(lightIndex))).x;
+}
+
 struct DirectionalLight
 {
     float3 direction;
@@ -298,7 +305,7 @@ float3 calculateLightInstance(
     float currentDepth = length(sampleDir);
     float shadow = 0.0;
 #if YA_DEFERRED_ENABLE_SHADOW_MAPPING && YA_DEFERRED_ENABLE_POINT_LIGHT_SHADOW
-    float closestDepth = uLightInstanceCubeArray.Sample(float4(sampleDir, float(instanceIndex))).x;
+    float closestDepth = sampleShadowCubeArray(sampleDir, instanceIndex);
     closestDepth *= lightInstance.farPlane;
     float bias = 0.05;
     shadow = (currentDepth - bias > closestDepth)? 1.0: 0.0;
