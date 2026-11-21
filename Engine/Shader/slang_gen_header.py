@@ -1703,16 +1703,16 @@ def _process_one_slang(
     if not force:
         reason = _regeneration_reason(header_path, src_mtime, record_entry, generated_at)
         if reason is None:
-            return
+            return True
 
     if entry_stage is None:
         if _has_generatable_source_members(slang_source):
             output_dir.mkdir(parents=True, exist_ok=True)
             if generate_source_only_header(str(header_path), full_ns, slang_source):
                 print(f"[slang-gen] Generated source-only header: {header_path}")
-                return
+                return True
         print(f"[slang-gen] {basename} has no usable shader entry, skipping.")
-        return
+        return True
     resolved_entry, resolved_stage = entry_stage
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -1757,10 +1757,11 @@ def _process_one_slang(
             print(result.stderr, file=sys.stderr)
         else:
             print("  (slangc produced no output — try running the cmd above manually)", file=sys.stderr)
-        return
+        return False
 
     generate_header(str(json_path), str(header_path), full_ns, dependency_source)
     print(f"[slang-gen] Generated: {header_path}")
+    return True
 
 
 REPO_CWD = Path.cwd()
@@ -1883,6 +1884,7 @@ def main():
     meta_dir.mkdir(parents=True, exist_ok=True)
     t_start = time.perf_counter()
     count = 0
+    failed: list[str] = []
     for input_path in args.inputs:
         slang_file = Path(input_path)
         if not slang_file.exists():
@@ -1892,9 +1894,10 @@ def main():
         entry_outputs = None
         if record_generated_at is not None and key in record_outputs:
             entry_outputs = [Path(item) for item in record_outputs[key]]
-        _process_one_slang(slang_file, output_dir, args.namespace, args.entry, args.force, include_dirs,
-                           slang_root, meta_dir,
-                           record_entry=entry_outputs, generated_at=record_generated_at)
+        if not _process_one_slang(slang_file, output_dir, args.namespace, args.entry, args.force, include_dirs,
+                                  slang_root, meta_dir,
+                                  record_entry=entry_outputs, generated_at=record_generated_at):
+            failed.append(key)
         count += 1
 
     # One declaration, one definition. The per-file pass above still writes the
@@ -1911,6 +1914,10 @@ def main():
         # came out, so its absence and a deleted file are distinguishable.
         produced: dict[str, list[str]] = {}
         for input_path in existing_inputs:
+            if _repo_rel(input_path) in failed:
+                # A failed compile leaves the old header in place. Recording it
+                # would make the next run treat that stale header as fresh.
+                continue
             dot_stem, _ = _file_sub_namespace(input_path, slang_root)
             header_path = output_dir / f"{dot_stem}.slang.h"
             produced[_repo_rel(input_path)] = [
@@ -1930,6 +1937,11 @@ def main():
 
     elapsed_ms = int((time.perf_counter() - t_start) * 1000)
     print(f"[slang-gen] {count} file(s) processed in {elapsed_ms}ms")
+    if failed:
+        print(f"ERROR: {len(failed)} shader(s) failed to compile; their headers were not regenerated:", file=sys.stderr)
+        for item in failed:
+            print(f"  {item}", file=sys.stderr)
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
