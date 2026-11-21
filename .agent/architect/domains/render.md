@@ -95,3 +95,52 @@
   - 内存态并存槽位仍可构造，按"资产为基、内嵌为覆盖"合成且不共享实例；文档形态的并存已被拒绝。
   - 缓存仍是 `asset:<uuid>:` 与 `inline:` 两套 key 前缀，key 由合成同一函数产出（M5 归并）。
 - 关联：RENDER-AUTH-01、RENDER-AUTH-03、RES-AUTH-02
+
+## 渲染档位与设备能力（提议 2026-11-21）
+
+分层：RHI 是驱动 seam（Vulkan 1.4 是唯一在维护的主实现，能力由 `RenderCapabilities` 单点查询）；
+其上是共享层（渲染图、资源、pass、材质与着色器接口）；最上层是**档位 profile**（frontier / compatible 等），
+只决定「跑哪些 pass、用哪些着色器变体、什么分辨率与格式」。分叉只允许出现在这一层。
+
+### RENDER-RESP-01 档位只在上层选择，底层数据契约不因档位分叉
+
+- 状态：提议（待批准 2026-11-21）
+- 规则：RHI 契约与共享层的资源形态、描述符模型、渲染图接口对所有档位一致；一个档位差异不得改变
+  资源的 layout、描述符的数量或绑定索引、pass 的输入输出签名。档位只能选择 pass 集合、shader 变体、
+  分辨率与格式。
+- 理由：单张 shadow atlas 同时服务三种阴影类，结果既撞 16 sampler 上限（17/19）又让 cascade 层被
+  静默别名；同一份数据被档位需求塑形，就是多重真相。
+- 验证：review；新增档位时 diff 只允许出现在 profile 表与 pass 集合。
+- 偏差：无（当前只有 Vulkan 主路径）。
+
+### RENDER-DEP-01 共享层不得含后端或档位判断
+
+- 状态：提议（待批准 2026-11-21）
+- 规则：共享层的 pass、渲染图与资源代码里不出现 `#if` 平台/tier 宏，也不出现按后端或档位分支的运行时
+  `if`。设备缺少某项能力时，判据只能来自 `RenderCapabilities` 的一次查询，并在构造期决定用哪条
+  pass/变体。
+- 理由：旧树的隐式 tier 分支（静态宏 + 运行时判断）让同一份代码在两条路径上各自漂移，且只在最不方便
+  的时机暴露；能力查询集中到一处才能被测试和打印。
+- 验证：review；grep 共享层无 `EMSCRIPTEN\|WEBGL\|GLES\|TIER` 与后端名。
+- 偏差：当前 checkout 只有 Vulkan 参与构建；GL/WebGL2 在 oldmain 有支持的实现，属于**待找回的档位**，不是已支持、也不是废弃。
+
+### RENDER-EXT-02 新档位通过 profile 表接入，不改既有 pass
+
+- 状态：提议（待批准 2026-11-21）
+- 规则：新增档位等于新增一行 profile（pass 集合 + 变体 + 格式/分辨率）加必要的独立 pass 实现；
+  不得在既有共享 pass 里原地加档位分支。
+- 理由：Godot 的 renderer（forward_plus/mobile/gl_compatibility）共用 RenderingDevice 与资源导入，
+  差异收敛在 renderer 与 shader 变体；本项目沿用同一形状。
+- 验证：review。
+- 偏差：无。
+
+### RENDER-EXT-03 采样原语是档位变体，共享层只共享阴影因子的数学与数据
+
+- 状态：提议（待批准 2026-11-21）
+- 规则：共享 shader 里对 shadow 采样原语的访问只能出现在每个着色器的一个具名函数里
+  （frontier：`SamplerCubeArray` + w 选 cube；compatible：逐面或常量索引）。共享层不得假定
+  sampler 数组可动态索引，也不得假定存在 cube array；档位变体替换这个函数，调用点不动。
+- 理由：GLES3/WebGL2 没有 `samplerCubeArray`，GLSL ES 对 sampler 数组只接受常量索引——这类
+  差异若散落在共享代码里，就要改很多调用点、写起来很怪（用户 2026-11-21 的观察）。
+- 验证：review；新增采样点必须调用该具名函数。
+- 偏差：LightPass/PhongLit/PBRForward 的 `sampleShadowCubeArray` 已收敛。

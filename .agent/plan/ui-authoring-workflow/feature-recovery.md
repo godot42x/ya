@@ -34,7 +34,9 @@
     - 透明链（406/407/408/423）依赖材质表面态（MaterialSurfaceState/组件模板/MaterialData/MatParam），当前树没有，整体转材质/资源线；forwardlit 抽取（411/421）的 patch 里混着 surface/transparent 实现，也随之一并延后，待材质线补回后重做。
     - 417 debug normals 独立，可插批；462/521 属工具链/能力 tier，随 R7；559 的证据脚本依赖“Forward 灰化 TAA”旧终态，已被双策略 TAA 取代，跳过。
     - 踩坑：旧历史里 411 排在 408 之后，抽取/重命名类提交先确认上下文已具备；unity 分组变化会暴露隐式 include（本次 SSAOStage 缺 ViewGraphName），新 pass 落地时优先显式 include。
-4. **R7 清理/工具/能力门（28 + debug-export 链）**：shader tooling 迁移、矩阵乘修正（mul 而非 Hadamard）、覆盖声明与子资源粒度、能力 tier、debug 日志门控、material pool 决策、GL 对齐；原 R5 剩余的 255/257/259/260/261/262 debug-export 链也在这里按新上下文重写。按依赖拆小批，纯清理可合并；每批保留可回滚起点。
+4. **R7 清理/工具/能力门（28 + debug-export 链；462 已落 c0b16dde3，521 在现树前提不成立——没有 SamplerCubeArray，也没有 GL 构建，gles3 档不可验收）**：shader tooling 迁移、矩阵乘修正（mul 而非 Hadamard）、覆盖声明与子资源粒度、能力 tier、debug 日志门控、material pool 决策、GL 对齐；原 R5 剩余的 255/257/259/260/261/262 debug-export 链也在这里按新上下文重写。按依赖拆小批，纯清理可合并；每批保留可回滚起点。
+    - 进展：debug-export 链已按新上下文重写并落地两批（14：debug targets 变成按需拉取；15：导出跟着这一帧的请求、catalog 作为一个缓存条目）。剩余候选先各自确认当前树是否已有实现，再决定是否成批。
+    - 批次 15 review 已收口（1 blocker：缓存越过 backend 生命周期，A/B 崩溃栈证实并修复；digest/注释/死代码若干），分支已 fast-forward 到 main；下一批进材质 M1a。
 
 每批节奏：review 原提交语义 → 路径过滤（.agent、Example、submodule gitlink 不入库）→ 3-way/重写 → 逐笔构建 + 全量测试 + GPU 真实启动；剔除与改写入本地台账。
 
@@ -42,8 +44,8 @@
 
 1. 资源/资产（81）：材质、纹理、资产管线，是渲染后的地基，也是 R6 透明/forwardlit 的前置。
     - **M1 表面语义（优先，重写而非 apply）**：alphaMode / alphaCutoff / opacity / doubleSided / blendMode 进现有材质参数与材质文档，GBuffer/forward 按材质选 cull、mask、blend，import 映射。旧提交建立在已移除的组件模板上，语义照搬、代码按 params/文档模型写。现状盘点：PBR 的 alphaMode/alphaCutoff 已在 UBO 且 GBuffer/Forward 已有 MASK discard；doubleSided 只在 authoring 结构里、无消费者；opacity 缺失（glTF 的 baseColorFactor.a 被丢）；Phong/Unlit 完全没有表面字段；GBuffer/Forward 各只有一条 cull=Back 管线。
-      - M1a 作者/导入层：EAlphaMode 收进 Common/MaterialSurface.slang 单源，三个 family 统一 alphaMode/alphaCutoff/opacity（UBO）+ doubleSided（authoring）；runtime Material 增加 render-ready 双面副本；glTF 补 opacity 与零值兜底；反射/文档/导入测试。
-      - M1b 渲染消费：GBuffer/Forward 按材质 doubleSided 选 cull 变体，Phong/Unlit 补 MASK discard 与背面法线翻转，BLEND 先排除出 GBuffer（透明链未回）。
+      - M1a 作者/导入层（已完成：表面语义由 a92a02aba / 55af5bbea / 080cf647a 落地，79fa00f77 把 EAlphaMode 收成 Common/MaterialSurface.slang 单源）。
+      - M1b 渲染消费：GBuffer/Forward 按材质 doubleSided 选 cull 变体，Phong/Unlit 补 MASK discard 与背面法线翻转（现状：cull 变体与 MASK discard 已在 080cf647a；背面法线翻转仍缺，双面材质出现时才可见）。
       - M1c 透明入口：随 407/408/423 重写一起接 BLEND 与透明排序，不在 M1b 硬做。
     - **M2 材质作者链审计**：676/771/781/791/794/797/798/801/802/804/810 逐条对照现有 Material / MaterialDocument / MaterialDescPool，分成“已被重构覆盖”“能力仍缺、需移植”“旧组件模型不适用”；不整链 apply。
     - **R 资源修复**：355 已收（前向 Phong 平方反比）。441/450/460/461/526/531/564/565 等独立小批，每条单独验证。
@@ -59,3 +61,169 @@ UI/编辑器线（localization live refresh、Editor Debug、Render 设置接入
 ## 验收
 
 每批：相关单测 + GUIWorkbench 场景 + `./ya run-editor HelloMaterial -- --exit-after-frame=1/30` 退出 0（GPU 改动）；完整批次跑 `./ya test --target ya`。
+
+## 剩余 568 项的结构（2026-11-21 梳理）
+
+账：844 条 = example 72 + skip 126 + done 53 + processed 15 + covered 8 + dropped 2，
+**pending 568**。`feature-lines.tsv` 的 status 只到 11-19，批次 1–17 之后渲染线已有
+十几条实际落地（255/257/259–262/462/694/696 等），对账时按能力核验、不看 hash。
+
+### 三档分类
+
+1. **当前构建验收不了**（约 150 项，不做）：RHI/后端 123 里 62 条 GL/GLES、23 条
+   wasm/WebGL；托盘应用 62 条（独立产品线，需要 AppKit 托盘宿主）；工具链 89 里的
+   窗口化/CI/打包类。判据同 521/633：没有对应构建目标，改完也没有东西能证明它对。
+2. **有前置链，不能单独 pick**（约 250 项）：
+   - 阴影 38：缺“视图包选灯”这一层（现在按列表顺序 + 设置预算），所以
+     263/285/289/293/271/265 没有落点；缺三图拆分与 cube-array 绑定（现在单 46 层
+     atlas + 每灯 SamplerCube），所以 299/307/311/843 也不是 pick 能做的；
+     余下 bias/PCF 契约（733/737/749/753/756/764/841/842）可以独立，但意义取决于拆分。
+   - 透明/forwardlit（406/407/408/411/421/423）：要材质组件作者链（当前只有 Material
+     基类）+ 透明段，M1c 就在这里。
+   - GUI 基底 52：widget 树 parenting/measure 重构（211/212/218/232–241/249/250），
+     是编辑器与托盘两条线的共同前置。
+   - 脚本 26：反射身份（383，type index 而非 std::any）→ 注册/文档/模块归属一整套。
+   - 资源/资产 79：prefab 实例化已在 main（PrefabInstanceComponent/expandPrefabInstance），
+     需先对账；余下是 animation import/bind（460/465/493/512/513/517）与 ASTC 解码。
+   - 核心运行时 25：线程模型（550/557）、stacktrace 接缝（661）、network seam（573）。
+3. **可独立小项**（约 120 项）：渲染机制里的清理（361/448/449/457/491/651/652/664/
+   692/703/735）、其他/一次性（135/152/610/620/644/657/714/770/775）、编辑器 crash 与
+   小交互（198/204/205/477）、工具链（237 删 ImGui 子模块、104/378 窗口套件修复）。
+
+### 自己批次留下的“后续”最优先
+
+- **515 `7218a879e` debug 导出请求改成 per-view 帧输入**：批次 15 落的是
+  `IRenderPipeline::setDebugExportsRequested`，正是这一条要删的形状——请求属于被点名的
+  View，不属于 pipeline；未命中的 View 要 ERROR 且不导出。它带 5 条 PerViewDebugExportTest
+  与 2 条 snapshot 用例，可直接按新上下文搬。
+- **755 `a scripted window must not steal focus, and a no-focus window must not cover the
+  screen`**：309af2319 的后半句（现在边缘留 96px，仍遮住一条边）。
+- **770 `a stop is not a failure, so a clean close exits 0 again`**：与 309af2319 同属
+  app 生命周期收尾。
+
+### 建议顺序
+
+1. ✅ 515（批次 18，86f8026d6）；✅ 点光选灯层（批次 19，9f9abaf38）；2. ✅ 755/770 对账后已满足（runBlocking 返回 0、
+   placeNoFocusWindowAtEdge、control launch --no-focus），只剩 --window-position 可选；
+   3. 阴影选灯层单独一批（先把“谁投影”做成视图包的一等输入，再谈拆分）；
+   4. 资源/资产先对账再说；5. GUI 基底与脚本两条长线按需。
+
+## 能力盘点（2026-11-21，按能力而不是按提交）
+
+> 2026-11-22 更新：阴影采样入口已统一——spot 切片（`Common/SpotShadowSampling.slang` 单入口）、
+> 方向光 normal offset 与 bias law（`directionalNormalOffsetWorld` / `directionalSlackWorld`，bias
+> 以阴影纹素为单位、由 C++ 一次换算 `biasTexels = bias * resolution`）、点光 slack（`pointShadowSlackWorld`）。
+> `./ya lint --only shader-source` 首次转绿。顺带修正 deferred 方向光回退值 1.0→0.0（与 `(1 - shadow)`
+> 的乘法和两条 forward 路径一致）。同一批还修了生成器：slangc 失败不再静默写“已生成”记录。
+
+判定规则：能力必须有可执行的验收（30 帧 exit=0 / 探针 31/31 / 像素或日志断言）；没有对应
+构建目标或验收手段的，判“不迁”。
+
+| 能力 | 现状（main 证据） | 缺口 | 判定 |
+| --- | --- | --- | --- |
+| 方向光 CSM 阴影 | 在：buildCascades / appendCascadePass / quality≥Medium 才开 | 稳定性 215/274；733/737/841/842 待做；静态帧缓存 318/698/711/718/722 | 可做，质量项分批 |
+| 点光阴影 | 在：每灯 6 层 + 每灯 cube 视图 + 选灯层（bCastShadow + 稳定键 + 预算，批次 19） | atlas 层数不变量 291；三图拆分 299/307/311/843；bias/PCF 749/756；聚光路径 | 拆分暂缓 |
+| 聚光阴影 | 在（批次 20，3183d6c79）：选中即渲 6 面 cube，着色器复用同一采样 | 271 切片已落（本批：三条路径统一走 `spotShadowTerm`）；766（forward Phong 阴影块位置）、265 cull slice | 已可用 |
+| 透明 BLEND | 在：drawBuckets 的 transparentView + transparent lit/forward transparent pass + EAlphaMode（M1a） | 排序/双面等细节按需 | 已可用，不迁 |
+| SSR | 在：SSRStage（两 pipeline 都构造），per-view 导出已由 515 收口 | Forward 侧与验收场景、708 的 registry 组装 | 可用，缺验收 |
+| TAA | 两 pipeline 都在：Deferred buildTaaPass；Forward 由 ForwardFrameGraphOrchestrator::build 在 3D 颜色定稿后 append，jitter 进录制相机（2026-11-21 核实，原“未接”判断是只 grep 了 ForwardRenderPipeline.cpp） | 1 条 Forward parity 用例（图形编排需要真实 graph，暂未加） | 已在 |
+| 资源导入 | 在：GltfAssetImporter / AssimpAssetImporter / PrefabInstanceComponent / ASTC 解码 | 动画绑定与归一化 460/465/493/512/513/517；zero-opacity 441；silent import errors 450；ASTC 设备端拆分 400/402/403 | 先对账再补 |
+| 编辑器调试面板 | 在：catalog + tiled cards + channel switches（批次 14/15） | 小项 | 基本完成 |
+| 能力开关（capability tier） | 运行时 ShadowSettings/quality 在 | 编译期 tier 不存在；521 判废 | 不迁 |
+| GL / GLES / WebGL | 不构建（RHI 123 条里 85 条属此） | — | 不迁 |
+| 自动化与测试设施 | 在：control server、screenshot、smoke、windowed test 目标 | 104/378 窗口套件、433/644 CI 修复 | 按需 |
+| GUI 基底 | widget tree 在 | 52 条 parenting/measure 架构重构 | 长线，独立 track |
+
+### 建议次序
+
+1. **阴影选灯层**（点光与聚光共用的“谁投影”：每灯 cast 标记 + cube face 顺序 + view packet 里
+   决定一次）；2. **Forward TAA 接入**（R-01 收尾，小）；3. **阴影质量契约**（215/274 与
+   bias/PCF 一组，逐条可验收）；4. **阴影静态缓存**（纯性能，最后）；5. **资源线对账**
+   （prefab/animation/ASTC 哪些已在，独立 track）；不迁 GL/WebGL/capability tier，GUI 基底
+   与脚本两条长线按需。
+
+## 聚光切片设计（271，2026-11-21，待实施）
+
+现状：聚光靠批次 20 的 cube 路径投影（6 面/盏，正确但浪费）；阴影现已拆成方向光 2D array 与
+点光 cube array 两张图（160a0b778），聚光还没有自己的图。旧线 271 的形状是：一盏聚光一个透视投影、占 atlas 一层（2D slice），
+预算与 omni 分开（spot 一层、omni 六面，不能抢同一批 slot）。
+
+**布局**：聚光作为第三张图：2D array，`min(resolution, 1024)`，层数 = MAX_SPOT_LIGHT_SHADOWS（4）。
+不再需要全局层偏移常量——每张图从 0 层开始（旧树 spot base 42 与 cascade 别名的问题随之消失）。
+
+**选择**：已完成（f16298b4c）——`selectShadowedLights` 一个纯函数服务两类，spot 按 kind 过滤、自己的预算，
+矩阵由 SpotShadowMath 生成；每盏灯带 `shadowSlot`（omni 仍是 lightIndex，spot 是 0..N-1）待 GPU 侧接上。
+
+**数据**：`SpotShadowMath`（透视 FOV=2*outerConeAngle，near/far 取灯，up 由 spotDir 构造），
+每 slot 一个 view-projection；`LightInstance` 增加 spot 矩阵字段——必须 16 字节对齐（旧树踩过：
+元素不是 16 的倍数会让第二盏灯起全部错位），生成头由 slang 生成链给出，C++ 侧不要手写。
+
+**通道**：新增 `SpotShadowPass`，一个 pass 渲所有选中 spot（与 directional cascade pass 同形），
+复用 `ShadowDrawHelper` 与面已有的深度格式；`ShadowFrameResources` 增加 spot face UBO。
+
+**着色**：spot 用 2D slice 采样：若现有 cascade 的 2D array 绑定可复用（同图不同层），优先复用它 +
+slot 偏移；否则新增一个 Sampler2DArray binding，需要同时改 LightPass/PhongLit/PBRForward 三处。
+PCF 复用方向光的 tap 循环（把 map/texel/filter 做参数，别再抄一份）。
+
+**前置核对**：766（forward Phong 阴影块位置）——当前树 PhongLit 在点光循环里按 instanceIndex 采样
+cube，聚光已能投影；“块在 guard 里”的描述是否成立要先读 shader，不成立就判废，成立则并入本批。
+
+**验收**：`SpotShadowMathTest`（矩阵范围/FOV/近远平面）；LightInstance 布局 static_assert；
+`SpotLights` 场景 30 帧 exit=0/0 错误；截图 A/B（spot 阴影开/关）像素计数，沿用旧线“阴影覆盖
+像素数”的口径；render3d 全量。
+
+**不做**：265（cull slice 按 batch sizing）、307/311/843（三图/cube array 重构）、349（GL cube array）、
+840（方向光声明与 spot map 拆分）——都排在布局重构之后。
+
+## 阴影按类拆图（方向：用户 2026-11-21 定）
+
+单张 52 层 atlas 是**已废弃 geometry shader** 时代的产物：它强迫三种彼此不一致的东西共用
+分辨率、层预算和一种 Vulkan layout。按要求拆成三张图（299/307/311/843），并把 GL 侧一并纳入
+（349 等）：
+
+1. 方向光：2D array，resolution 一层一个 cascade（已完成 160a0b778）；
+2. 点光：cube array（每灯 6 层，自己的 512 分辨率，已完成 160a0b778），**一个 SamplerCubeArray binding**，
+   采样坐标 `float4(dir, cubeIndex)`，每灯 cube view 不再存在（307）；
+3. 聚光：自己的 2D array（min(resolution,1024)，MAX_SPOT_LIGHT_SHADOWS 层）。
+
+证据：当前单图下每 fragment stage 的 sampler 数——deferred light 17、PBRForward 19，都超过
+Apple 的 16 上限（VUID 03016 的成因）。
+
+已做（图片已拆）：deferred light pass（17→11 sampler，cead1c301）与 forward/Phong/PBRForward（19→13、12→6，
+556008940）都改成一个 `SamplerCubeArray` 描述符，per-light cube view 已删除。
+未做：三图拆分与图依赖（299/311）、GL 侧 cube array（349/385/390）、聚光 2D array 与 slice pass、
+层常量从「单图 52 层」退回每图独立尺寸与分辨率。
+
+## 渲染档位方向（用户 2026-11-21 提，待批准条款见 architect/domains/render.md）
+
+主 feature 线只维护 Vulkan 1.4；wasm/WebGL（小程序）需要的 tier 不再以隐式静态/动态分支存在，
+而是「RHI 单一契约 + 共享层 + 上层 profile 表（frontier/compatible）」：共享层零 tier 判断，
+能力差异只经 `RenderCapabilities` 在构造期决定用哪条 pass/变体。参考 Godot 的 renderer 划分。
+本条不立刻引入第二个 renderer：先把阴影拆图这笔做完（它本身就是共享契约的提取），profile 边界
+与门禁（grep + review）先立，等真正有第二个驱动/档位需求再填 profile 行。
+
+## 先后次序（2026-11-21 定）
+
+只维护 Vulkan 1.4 作为主 feature 线；旧 main 为 wasm/WebGL 做的 tier 实现按「待找回的档位」处理，
+不在本轮实现，也不在恢复时以 `#ifdef` 形式搬回来。
+
+1. **现在**：把已经开工的共享契约类批次做完——阴影三图拆分 + 图依赖、聚光 slice、bias/PCF 契约。
+   它们定义公共层的形状，等两套渲染关系都在时再改，代价翻倍。
+2. **恢复时并行**：每一笔 feature 在 track 里标 `shared` / `tier` / `obsolete`；`tier` 项只记录
+   （oldmain hash + 语义 + 落到哪个 profile/pass），不实现，汇总成 compatible renderer 的待办。
+   门禁：共享层出现 `EMSCRIPTEN/WEBGL/GLES/TIER` 或后端名即红。
+3. **触发点 = 找回 GL/webgl/wasm 那一批**：先让 GL 有可构建 target 与 `RenderCapabilities` 条目，
+   再按 profile 表恢复（一行 profile + 独立 pass），旧 tier 分支逐条转成 profile 选择或独立 pass。
+4. **compatible renderer 不预建**：它在第 3 步里随 GL 目标一起成型；没有第二个可构建 target 之前，
+   写它就是不可验证的抽象。
+
+参考：Godot 在项目创建时选 rendering_method（Forward+ / Mobile / Compatibility）与驱动，选择落在
+renderer 实例，资源/场景/材质 API 不变；UE 的 shading model 是材质级枚举（MSM_*），编译成
+permutation，desktop/mobile 是不同 renderer 但共用 RHI 与资源/材质层。对应到本项目是三条独立的轴：
+驱动能力（RHI seam）、档位 profile（pass 集合与变体）、材质 shading model（已有 MaterialType/EXT-01），
+不要把档位选择塞进材质或资源模型。
+
+补充（用户 2026-11-21）：档位差异最集中的地方是**采样原语**——GLES/WebGL2 没有 cube array，
+sampler 数组只能常量索引，所以“一个 cube array + w 索引”是 frontier 的写法，compatible 要逐面/
+常量索引。共享层因此只共享阴影因子的数学、选择结果、矩阵与层号；采样访问收敛到每个 shader 的
+一个具名函数（`sampleShadowCubeArray`），由档位变体替换。见 RENDER-EXT-03。
