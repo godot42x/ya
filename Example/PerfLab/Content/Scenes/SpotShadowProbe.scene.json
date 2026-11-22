@@ -1,0 +1,178 @@
+{
+ "name": "SpotShadowProbe",
+ "entities": [
+  {
+   "id": 2001,
+   "name": "Camera",
+   "components": {
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      7.0,
+      -9.0
+     ],
+     "_rotation": [
+      -35.0,
+      180.0,
+      0.0
+     ]
+    },
+    "CameraComponent": {
+     "bPrimary": true,
+     "_farClip": 500.0
+    }
+   }
+  },
+  {
+   "id": 2002,
+   "name": "Ground",
+   "components": {
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      -0.1,
+      0.0
+     ],
+     "_scale": [
+      40.0,
+      0.2,
+      40.0
+     ]
+    },
+    "RenderComponent": {
+     "RenderingLayer": "Opaque"
+    },
+    "MeshRendererComponent": {
+     "mesh": {
+      "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1",
+      "hint": "Builtin://Mesh/Cube"
+     },
+     "materials": [
+      {
+       "inPlace": {
+        "family": "phong",
+        "ambient": [
+         0.01,
+         0.01,
+         0.012
+        ],
+        "diffuse": [
+         0.85,
+         0.85,
+         0.85
+        ],
+        "specular": [
+         0.05,
+         0.05,
+         0.05
+        ]
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": 2003,
+   "name": "Occluder",
+   "components": {
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "_scale": [
+      1.2,
+      2.0,
+      1.2
+     ]
+    },
+    "RenderComponent": {
+     "RenderingLayer": "Opaque"
+    },
+    "MeshRendererComponent": {
+     "mesh": {
+      "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1",
+      "hint": "Builtin://Mesh/Cube"
+     },
+     "materials": [
+      {
+       "inPlace": {
+        "family": "phong",
+        "ambient": [
+         0.02,
+         0.01,
+         0.01
+        ],
+        "diffuse": [
+         0.9,
+         0.3,
+         0.2
+        ],
+        "specular": [
+         0.05,
+         0.05,
+         0.05
+        ]
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": 2004,
+   "name": "Spot",
+   "components": {
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      6.0,
+      0.5
+     ],
+     "_rotation": [
+      -70.0,
+      0.0,
+      0.0
+     ]
+    },
+    "PointLightComponent": {
+     "_type": 1,
+     "color": [
+      1.0,
+      0.95,
+      0.85
+     ],
+     "intensity": 40.0,
+     "bCastShadow": true,
+     "nearPlane": 0.3,
+     "farPlane": 30.0,
+     "_innerConeAngle": 14.0,
+     "_outerConeAngle": 22.0
+    }
+   }
+  }
+ ],
+ "nodeTree": {
+  "name": "scene_root",
+  "children": [
+   {
+    "name": "Camera",
+    "entityRef": 2001
+   },
+   {
+    "name": "Ground",
+    "entityRef": 2002
+   },
+   {
+    "name": "Occluder",
+    "entityRef": 2003
+   },
+   {
+    "name": "Spot",
+    "entityRef": 2004
+   }
+  ]
+ }
+}

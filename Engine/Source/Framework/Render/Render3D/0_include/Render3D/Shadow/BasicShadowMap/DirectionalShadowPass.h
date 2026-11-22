@@ -46,6 +46,14 @@ class DirectionalShadowPass
         const BasicShadowFramePayload& payload,
         std::optional<RGPassHandle> dependency = std::nullopt);
 
+    /// The spot slices are a pass family of their own: a scene without a
+    /// directional light still casts spot shadows, so this must not ride the
+    /// cascade pass (which returns early when the directional maps are absent).
+    [[nodiscard]] std::optional<RGPassHandle> appendSpotPasses(
+        RenderGraph& graph,
+        const BasicShadowFramePayload& payload,
+        std::optional<RGPassHandle> dependency = std::nullopt);
+
     void setShadowExtent(Extent2D extent) { _shadowExtent = extent; }
     void refreshPipeline(EFormat::T depthFormat);
     void setDepthAttachments(stdptr<ImageResource> resource,

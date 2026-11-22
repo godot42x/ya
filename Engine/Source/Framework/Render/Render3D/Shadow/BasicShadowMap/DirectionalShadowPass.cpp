@@ -148,11 +148,29 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendGraphPasses(
         lastPass = appendCascadePass(graph, payload, cascadeIndex, skinningBuffer, lastPass);
         if (!lastPass.has_value()) return std::nullopt;
     }
-    if (payload.spotEnabled() && _spotResource) {
-        for (uint32_t spotSlot = 0; spotSlot < payload.spotCount(); ++spotSlot) {
-            lastPass = appendSpotPass(graph, payload, spotSlot, skinningBuffer, lastPass);
-            if (!lastPass.has_value()) return std::nullopt;
-        }
+    return lastPass;
+}
+
+std::optional<RGPassHandle> DirectionalShadowPass::appendSpotPasses(
+    RenderGraph& graph,
+    const BasicShadowFramePayload& payload,
+    std::optional<RGPassHandle> dependency)
+{
+    if (!payload.spotEnabled() || !_spotResource) return dependency;
+
+    YA_CORE_ASSERT(_frameResources != nullptr, "Spot shadow graph requires frame resources");
+    const auto* binding = _frameResources->getViewBinding(payload.flightSlot, payload.viewSlot);
+    YA_CORE_ASSERT(binding != nullptr, "Spot shadow graph requires a View binding");
+    YA_CORE_ASSERT(binding->skinningBuffer, "Spot shadow graph requires a skinning buffer");
+    // Its own import label: the cascade pass imports the same buffer when it
+    // runs, and two imports under one label is a graph error.
+    const auto skinningBuffer = graph.importBuffer(makeHostWrittenImportedBufferDesc(
+        binding->skinningBuffer, "SpotShadow.SkinningSSBO", EBufferUsage::StorageBuffer));
+
+    std::optional<RGPassHandle> lastPass = dependency;
+    for (uint32_t spotSlot = 0; spotSlot < payload.spotCount(); ++spotSlot) {
+        lastPass = appendSpotPass(graph, payload, spotSlot, skinningBuffer, lastPass);
+        if (!lastPass.has_value()) return std::nullopt;
     }
     return lastPass;
 }

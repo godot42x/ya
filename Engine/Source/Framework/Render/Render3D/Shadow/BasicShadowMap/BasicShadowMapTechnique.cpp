@@ -145,6 +145,9 @@ ShadowGraphOutputs BasicShadowMapTechnique::appendGraphPasses(
     if (payload.directionalEnabled()) {
         lastPass = _directionalPass.appendGraphPasses(graph, payload, lastPass);
     }
+    if (payload.spotEnabled()) {
+        lastPass = _directionalPass.appendSpotPasses(graph, payload, lastPass);
+    }
     if (payload.pointEnabled()) {
         lastPass = _pointPass.appendGraphPasses(graph, payload, lastPass);
     }
