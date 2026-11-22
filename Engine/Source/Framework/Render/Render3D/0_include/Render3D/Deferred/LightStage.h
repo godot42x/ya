@@ -39,7 +39,6 @@ struct YA_RENDER_3D_API LightStage : public IRenderStage
     };
 
     using PushConstant = slang_types::DeferredRender::LightPass::PushConstants;
-    using LightData    = slang_types::DeferredRender::LightPass::LightData;
 
     static constexpr EFormat::T LINEAR_FORMAT = EFormat::R16G16B16A16_SFLOAT;
     static constexpr EFormat::T DEPTH_FORMAT  = EFormat::D32_SFLOAT;

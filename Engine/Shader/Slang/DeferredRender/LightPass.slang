@@ -74,14 +74,25 @@ float sampleShadowCubeArray(vec3 sampleDir, uint lightIndex)
     return uLightInstanceCubeArray.Sample(float4(sampleDir, float(lightIndex))).x;
 }
 
-// Point lights live in a storage buffer (binding 2,0): the per-frame count
-// is dynamic -- no compile-time cap, no reserved-but-unused slots. A light the
-// View gave no map carries shadow.mapIndex == -1 and the shadow term returns
-// before sampling.
-struct LightData{
+// How many lights the buffer holds. Slang here has no .Length on a structured
+// buffer, so the count comes from the resource's own dimensions -- still the
+// buffer's length, not a second copy of it in another struct.
+uint lightInstanceCount()
+{
+    uint count;
+    uint stride;
+    uLightInstances.GetDimensions(count, stride);
+    return count;
+}
+
+// One binding per light category. The directional light (binding 1,0) carries
+// its own shadow parameters and its own presence flag; the instanced lights
+// (binding 2,0) are a storage buffer that states its own length, so no struct
+// here carries another buffer's count. A light the View gave no map carries
+// shadow.mapIndex == -1 and the shadow term returns before sampling.
+struct DirectionalLightState{
     DirectionalLight dirLight;
     bool hasDirLight;
-    uint numLightInstances;
 };
 
 #ifndef YA_DEFERRED_PBR_ENABLE_IBL_DIFFUSE
@@ -148,18 +159,18 @@ uint selectDirectionalCascade(vec3 worldPos)
 {
     float viewDepth = max(-mul(uFrame.viewMatrix, float4(worldPos, 1.0)).z, 0.0);
     uint cascadeIndex = 0;
-    for (uint i = 0; i + 1 < uLight.dirLight.cascadeCount; ++i) {
-        if (viewDepth > uLight.dirLight.cascadeSplits[i]) {
+    for (uint i = 0; i + 1 < uDirectionalLight.dirLight.cascadeCount; ++i) {
+        if (viewDepth > uDirectionalLight.dirLight.cascadeSplits[i]) {
             cascadeIndex = i + 1;
         }
     }
-    return min(cascadeIndex, max(uLight.dirLight.cascadeCount, 1u) - 1u);
+    return min(cascadeIndex, max(uDirectionalLight.dirLight.cascadeCount, 1u) - 1u);
 }
 
 float filterDirectionalShadow(float2 uv, uint cascadeIndex, float compareDepth, float bias)
 {
     return shadowPcf(uDirectionalLightShadowMap, uv, cascadeIndex, compareDepth, bias,
-                     uLight.dirLight.shadowTexelSize, uLight.dirLight.shadowFilter);
+                     uDirectionalLight.dirLight.shadowTexelSize, uDirectionalLight.dirLight.shadowFilter);
 }
 
 float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
@@ -171,9 +182,9 @@ float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
     // forward paths had moved on, which blacked out the directional light.
     return 0.0;
 #else
-    vec3 biasedWorldPos = directionalNormalOffsetWorld(worldPos, norm, uLight.dirLight.normalBias);
+    vec3 biasedWorldPos = directionalNormalOffsetWorld(worldPos, norm, uDirectionalLight.dirLight.normalBias);
     uint cascadeIndex = selectDirectionalCascade(worldPos);
-    float4 fragLightSpacePos = mul(uLight.dirLight.shadowMatrices[cascadeIndex], float4(biasedWorldPos, 1.0));
+    float4 fragLightSpacePos = mul(uDirectionalLight.dirLight.shadowMatrices[cascadeIndex], float4(biasedWorldPos, 1.0));
     float w = fragLightSpacePos.w;
     if (abs(w) < 1e-6) {
         return 0.0;
@@ -197,7 +208,7 @@ float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
         return 0.0;
     }
 
-    float bias = directionalSlackWorld(norm, lightDir, uLight.dirLight.biasTexels, uLight.dirLight.shadowTexelSize);
+    float bias = directionalSlackWorld(norm, lightDir, uDirectionalLight.dirLight.biasTexels, uDirectionalLight.dirLight.shadowTexelSize);
     return filterDirectionalShadow(uv, cascadeIndex, curDepth, bias);
 #endif
 }
@@ -216,7 +227,7 @@ float calculateLightInstanceShadow(uint lightIndex, vec3 worldPos)
     if (light.kind == LightInstanceKind::Spot) {
         float4 lightSpace = mul(light.shadow.viewProjection, float4(worldPos, 1.0));
         return spotShadowTerm(uSpotShadowMap, lightSpace, uint(light.shadow.mapIndex), light.shadow.bias,
-                              light.shadow.texelSize, uLight.dirLight.shadowFilter);
+                              light.shadow.texelSize, uDirectionalLight.dirLight.shadowFilter);
     }
 
     vec3 sampleDir = worldPos - light.position;
@@ -251,12 +262,12 @@ vec3 shadePBR(in vec3 worldPos,in vec3 N, in vec3 V, in vec3 albedo, float metal
     vec3 Lo = vec3(0.0);
 
     // Directional light
-    if (uLight.hasDirLight)
+    if (uDirectionalLight.hasDirLight)
     {
         // per-light radiance
-        vec3 L = normalize(-uLight.dirLight.dir);
+        vec3 L = normalize(-uDirectionalLight.dirLight.dir);
         vec3 H = normalize(V + L);
-        vec3 radiance = uLight.dirLight.color * uLight.dirLight.intensity;
+        vec3 radiance = uDirectionalLight.dirLight.color * uDirectionalLight.dirLight.intensity;
         float shadow = calculateDirectionalShadow(worldPos, N, L);
 
         // Cook-Torrance BRDF
@@ -271,7 +282,7 @@ vec3 shadePBR(in vec3 worldPos,in vec3 N, in vec3 V, in vec3 albedo, float metal
     }
 
     // Point lights
-    for (int i = 0; i < uLight.numLightInstances; ++i)
+    for (uint i = 0; i < lightInstanceCount(); ++i)
     {
         // per-light radiance
         vec3 L = normalize(uLightInstances[i].position - worldPos);
@@ -342,21 +353,21 @@ vec3 shadePhong(vec3 worldPos, vec3 N, vec3 V, vec3 albedo, float specIntensity,
     }
 
     // Directional light — Blinn-Phong
-    if(uLight.hasDirLight){
-        vec3 lightDir   = normalize(-uLight.dirLight.dir);
+    if(uDirectionalLight.hasDirLight){
+        vec3 lightDir   = normalize(-uDirectionalLight.dirLight.dir);
         float diff      = max(dot(lightDir, N), 0.0);
         vec3 halfwayDir = normalize(lightDir + V);
         float spec      = pow(max(dot(N, halfwayDir), 0.0),shininess);
         float shadow    = calculateDirectionalShadow(worldPos, N, lightDir);
 
-        vec3 radiance = uLight.dirLight.color * uLight.dirLight.intensity;
+        vec3 radiance = uDirectionalLight.dirLight.color * uDirectionalLight.dirLight.intensity;
         vec3 ambient  = albedo * radiance * ambientFactor * ao;
         vec3 diffuse  = diff * albedo * radiance;
         vec3 specular = specIntensity * spec * radiance;
         light += ambient + (1.0 - shadow) * (diffuse + specular);
     }
 
-    for(uint i = 0; i< uLight.numLightInstances; ++i)
+    for(uint i = 0; i< lightInstanceCount(); ++i)
     {
         vec3  lightDir   = normalize(uLightInstances[i].position - worldPos);
         float diff      = max(dot(lightDir, N), 0.0);
@@ -382,7 +393,7 @@ vec3 shadePhong(vec3 worldPos, vec3 N, vec3 V, vec3 albedo, float specIntensity,
 // ── Descriptor bindings ──
 
 [[vk::binding(0,0)]] ConstantBuffer<FrameData,Std140DataLayout> uFrame;
-[[vk::binding(1,0)]] ConstantBuffer<LightData,Std140DataLayout> uLight;
+[[vk::binding(1,0)]] ConstantBuffer<DirectionalLightState,Std140DataLayout> uDirectionalLight;
 [[vk::binding(2,0)]] StructuredBuffer<LightInstance> uLightInstances;
 
 [[vk::binding(0,1)]] Sampler2D uTexRT0; // RT0: (position.xyz, roughness/shininess)

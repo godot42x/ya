@@ -291,3 +291,20 @@ sampler 数组只能常量索引，所以“一个 cube array + w 索引”是 f
 - `automation.shadow.bias` 到不了管线实际读的 `ShadowSettings`（请求 0.9，日志仍 5e-04、画面
   不变）：自动化是第二份真源，待查。
 
+
+### binding 拆分（已落地，2026-11-22）
+
+deferred 的光数据从一个 `LightData`（方向光 + 标志 + 另一个 buffer 的长度）拆成一个类别一个
+binding：1,0 是 `DirectionalLightState`，2,0 是实例存储缓冲，长度用 `GetDimensions` 取
+（这个 Slang 版本没有 `.Length`）。前向两条路径保持“一个 binding 装全部光数据”，两条路径
+各自内部一致。
+
+### 与 main 的画面差异（已核对，不是回归）
+
+同一场景同一窗口下，main 上 SpotLights mean 60.69、本线 26.82（72.7% 像素不同）。看图为证：
+main 是一块匀亮的灰面加一团糊在后墙上的光斑，聚光没有锥形；本线是三块有边界的聚光光池
+（蓝、橙、绿）。也就是说差异来自锥形衰减与聚光阴影开始生效，本线是对的。
+
+顺带记一个仍未解的问题：用 --automation-config 传 shadow.pointLightEnabled /
+directionalEnabled 关阴影，画面逐字节不变，说明覆盖没有到达管线（与之前 shadow.bias 的
+观察一致），自动化的阴影配置是第二份真源，待查。

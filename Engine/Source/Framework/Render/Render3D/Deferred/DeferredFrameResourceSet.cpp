@@ -61,35 +61,34 @@ void DeferredFrameResourceSet::destroy()
     _lastShadowedPointLights = 0;
 }
 
-DeferredFrameResourceSet::LightData DeferredFrameResourceSet::buildLightData(const ViewRenderData& frameData) const
+DeferredFrameResourceSet::DirectionalLightState DeferredFrameResourceSet::buildDirectionalLightState(const ViewRenderData& frameData) const
 {
-    LightData lightData{};
-    lightData.hasDirLight              = 0;
+    DirectionalLightState state{};
+    state.hasDirLight              = 0;
     // The shader law multiplies texels by the map's texel size, so the config
     // value (depth units) is converted once, here.
-    lightData.dirLight.biasTexels      = _shadowState.shadowMapResolution > 0
+    state.dirLight.biasTexels      = _shadowState.shadowMapResolution > 0
         ? _shadowState.bias * static_cast<float>(_shadowState.shadowMapResolution)
         : 0.0f;
-    lightData.dirLight.normalBias      = _shadowState.normalBias;
-    lightData.dirLight.shadowFilter    = static_cast<uint32_t>(_shadowState.filter);
-    lightData.dirLight.shadowTexelSize = _shadowState.shadowMapResolution > 0
+    state.dirLight.normalBias      = _shadowState.normalBias;
+    state.dirLight.shadowFilter    = static_cast<uint32_t>(_shadowState.filter);
+    state.dirLight.shadowTexelSize = _shadowState.shadowMapResolution > 0
         ? 1.0f / static_cast<float>(_shadowState.shadowMapResolution)
         : 0.0f;
 
     if (frameData.sceneSnapshot && frameData.sceneSnapshot->bHasDirectionalLight) {
-        lightData.dirLight.dir          = frameData.directionalLight.direction;
-        lightData.dirLight.color        = frameData.directionalLight.color;
-        lightData.dirLight.intensity    = frameData.directionalLight.intensity;
-        lightData.dirLight.cascadeCount = frameData.directionalLight.cascadeCount;
+        state.dirLight.dir          = frameData.directionalLight.direction;
+        state.dirLight.color        = frameData.directionalLight.color;
+        state.dirLight.intensity    = frameData.directionalLight.intensity;
+        state.dirLight.cascadeCount = frameData.directionalLight.cascadeCount;
         for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
-            lightData.dirLight.shadowMatrices[cascadeIndex] = frameData.directionalLight.cascadeViewProjections[cascadeIndex];
-            lightData.dirLight.cascadeSplits[cascadeIndex]  = frameData.directionalLight.cascadeSplits[cascadeIndex];
+            state.dirLight.shadowMatrices[cascadeIndex] = frameData.directionalLight.cascadeViewProjections[cascadeIndex];
+            state.dirLight.cascadeSplits[cascadeIndex]  = frameData.directionalLight.cascadeSplits[cascadeIndex];
         }
-        lightData.hasDirLight = 1;
+        state.hasDirLight = 1;
     }
 
-    lightData.numLightInstances = frameData.numLightInstances;
-    return lightData;
+    return state;
 }
 
 std::vector<DeferredFrameResourceSet::LightInstanceGpu> DeferredFrameResourceSet::buildLightInstanceBuffer(
@@ -430,7 +429,7 @@ const DeferredFrameResourceSet::Binding* DeferredFrameResourceSet::beginView(
         .viewMatrix = camera.view,
         .projMatrix = camera.projection,
     };
-    payloads.light  = buildLightData(*view.frameData);
+    payloads.light  = buildDirectionalLightState(*view.frameData);
     uint32_t shadowSlotsUsed = 0;
     payloads.lightInstances = buildLightInstanceBuffer(
         *view.frameData, view.frameData->shadowedPointLights, _shadowState, &shadowSlotsUsed);

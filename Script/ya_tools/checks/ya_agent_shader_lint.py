@@ -41,7 +41,7 @@ from ya_tools.paths import REPO_ROOT  # the one path authority
 SHADER_ROOT = REPO_ROOT / "Engine" / "Shader" / "Slang"
 
 DIRECTIONAL_PATHS = {
-    "DeferredRender/LightPass.slang": "uLight.dirLight.biasTexels",
+    "DeferredRender/LightPass.slang": "uDirectionalLight.dirLight.biasTexels",
     "PBRForward.slang": "uLight.dirLight.biasTexels",
     "PhongLit.slang": "uLit.dirLight.biasTexels",
 }

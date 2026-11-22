@@ -40,7 +40,7 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
 {
   public:
     using FrameData = slang_types::DeferredRender::GBufferPass_PBR::FrameData;
-    using LightData = slang_types::DeferredRender::LightPass::LightData;
+    using DirectionalLightState = slang_types::DeferredRender::LightPass::DirectionalLightState;
     using SSAOFrameData = slang_types::DeferredRender::SSAO::FrameData;
     using SkyboxFrameData = slang_types::Skybox::FrameUBO;
 
@@ -52,7 +52,7 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
     struct ViewPayloads
     {
         FrameData            frame{};
-        LightData            light{};
+        DirectionalLightState light{};
         /// The frame's point lights as the shader sees them, uploaded as one
         /// count-sized storage buffer slice. Built by
         /// `buildLightInstanceBuffer`, owned here through the upload.
@@ -157,7 +157,7 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
     [[nodiscard]] uint32_t getMaxShadowedPointLights() const { return _shadowState.maxShadowedPointLights; }
     [[nodiscard]] uint32_t getLastShadowedPointLights() const { return _lastShadowedPointLights; }
 
-    [[nodiscard]] LightData buildLightData(const ViewRenderData& frameData) const;
+    [[nodiscard]] DirectionalLightState buildDirectionalLightState(const ViewRenderData& frameData) const;
     /// The storage-buffer image of the frame's local lights: field-mapped
     /// (never reinterpreted -- the staging struct carries shadow matrices the
     /// GPU element does not), omni-only shadow budget. `shadowSlotsUsed`
