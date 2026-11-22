@@ -576,19 +576,6 @@ ViewFamilyRenderResult ForwardRenderPipeline::recordFamily(const ViewFamilyRecor
             branch.postContext.cameraPos            = frameData->cameraPos;
             branch.postContext.bHasDirectionalLight = frameData->sceneSnapshot && frameData->sceneSnapshot->bHasDirectionalLight;
             branch.postContext.directionalLight     = frameData->directionalLight;
-            // FrameContext keeps the forward 6-light ring; frameData now
-            // carries the scene's full (deferred-budget) light list.
-            branch.postContext.numLightInstances    = std::min<uint32_t>(frameData->numLightInstances, MAX_POINT_LIGHTS);
-            std::copy_n(frameData->lightInstances.begin(),
-                        branch.postContext.numLightInstances,
-                        branch.postContext.lightInstances.begin());
-            // farPlane is the shader's shadow gate: a light the View did not
-            // select must not sample a cube nobody rendered for it.
-            for (uint32_t lightIndex = 0; lightIndex < branch.postContext.numLightInstances; ++lightIndex) {
-                if (!frameData->shadowedPointLights.contains(lightIndex)) {
-                    branch.postContext.lightInstances[lightIndex].farPlane = 0.0f;
-                }
-            }
             branch.postContext.viewOwner            = frameData->viewOwner;
             branch.postContext.extent               = frameData->viewExtent;
         }

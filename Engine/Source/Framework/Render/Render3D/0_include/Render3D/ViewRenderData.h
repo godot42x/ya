@@ -343,7 +343,7 @@ struct ViewRenderData
     /// the shadow budget math and the forward path read the count alongside
     /// the per-flight pool's clear().
     uint32_t                                                   numLightInstances = 0;
-    std::vector<FrameContext::LightInstanceData>               lightInstances;
+    std::vector<SceneLightInstanceData>                        lightInstances;
     /// Which of `lightInstances` this View's shadow budget renders, decided
     /// once while the View is prepared (see `selectShadowedPointLights`).
     PointShadowSelection                                       shadowedPointLights{};

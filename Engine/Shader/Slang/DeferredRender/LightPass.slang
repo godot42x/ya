@@ -74,34 +74,14 @@ float sampleShadowCubeArray(vec3 sampleDir, uint lightIndex)
     return uLightInstanceCubeArray.Sample(float4(sampleDir, float(lightIndex))).x;
 }
 
-// One light instance: omni or spot. Both shade through the same loop;
-// spots apply the cone factor on top.
-struct LightInstance{
-    vec3 pos;
-    vec3 color;
-    float intensity;
-    float farPlane;
-    vec3 spotDir;
-    float innerCos;
-    float outerCos;
-    uint kind;
-    /// Slice this light owns in uSpotShadowMap, or -1 when the View gave it
-    /// none (then a spot falls back to the cube path below).
-    int spotShadowSlot;
-};
-
 // Point lights live in a storage buffer (binding 2,0): the per-frame count
-// is dynamic -- no compile-time cap, no reserved-but-unused slots. The shadow
-// cube array stays budget-sized; a light past the shadow budget carries
-// farPlane == 0 and calculatePointShadow returns before sampling it.
+// is dynamic -- no compile-time cap, no reserved-but-unused slots. A light the
+// View gave no map carries shadow.mapIndex == -1 and the shadow term returns
+// before sampling.
 struct LightData{
     DirectionalLight dirLight;
     bool hasDirLight;
     uint numLightInstances;
-    float4x4 spotMatrices[MAX_SPOT_LIGHT_SHADOWS];
-    float    spotShadowTexelSize;
-    float    pointShadowTexelSize;
-    float    spotBias;
 };
 
 #ifndef YA_DEFERRED_PBR_ENABLE_IBL_DIFFUSE
@@ -227,31 +207,34 @@ float calculateLightInstanceShadow(uint lightIndex, vec3 worldPos)
 #if !YA_DEFERRED_ENABLE_SHADOW_MAPPING || !YA_DEFERRED_ENABLE_POINT_LIGHT_SHADOW
     return 0.0;
 #else
+    const LightInstance light = uLightInstances[lightIndex];
+    if (light.shadow.mapIndex < 0) {
+        return 0.0;
+    }
     // A spot the View gave a slice samples that slice. This is a 2D array with
     // a layer coordinate, which every tier has -- unlike the cube array below.
-    const int spotSlot = uLightInstances[lightIndex].spotShadowSlot;
-    if (uLightInstances[lightIndex].kind == LightInstanceKind::Spot && spotSlot >= 0) {
-        float4 lightSpace = mul(uLight.spotMatrices[spotSlot], float4(worldPos, 1.0));
-        return spotShadowTerm(uSpotShadowMap, lightSpace, uint(spotSlot), uLight.spotBias,
-                              uLight.spotShadowTexelSize, uLight.dirLight.shadowFilter);
+    if (light.kind == LightInstanceKind::Spot) {
+        float4 lightSpace = mul(light.shadow.viewProjection, float4(worldPos, 1.0));
+        return spotShadowTerm(uSpotShadowMap, lightSpace, uint(light.shadow.mapIndex), light.shadow.bias,
+                              light.shadow.texelSize, uLight.dirLight.shadowFilter);
     }
 
-    vec3 sampleDir = worldPos - uLightInstances[lightIndex].pos;
+    vec3 sampleDir = worldPos - light.position;
     float currentDepth = length(sampleDir);
-    if (currentDepth <= 0.0001 || uLightInstances[lightIndex].farPlane <= 0.0) {
+    if (currentDepth <= 0.0001) {
         return 0.0;
     }
 
-    float closestDepth = sampleShadowCubeArray(sampleDir, lightIndex);
-    closestDepth *= uLightInstances[lightIndex].farPlane;
-    float bias = pointShadowSlackWorld(currentDepth, uLight.pointShadowTexelSize);
+    float closestDepth = sampleShadowCubeArray(sampleDir, uint(light.shadow.mapIndex));
+    closestDepth *= light.range;
+    float bias = pointShadowSlackWorld(currentDepth, light.shadow.texelSize);
     return (currentDepth - bias) > closestDepth ? 1.0 : 0.0;
 #endif
 }
 
 /// Cone attenuation for spot lights; omni lights pass through untouched.
-/// Spots carry farPlane == 0 this line (no shadow maps yet -- R2), so the
-/// shadow term short-circuits before sampling the cube array.
+/// The cone reads the authored angles only: a spot's range and its shadow map
+/// are separate statements.
 float spotConeFactor(uint lightIndex, vec3 L)
 {
     if (uLightInstances[lightIndex].kind == LightInstanceKind::Omni) {
@@ -291,9 +274,9 @@ vec3 shadePBR(in vec3 worldPos,in vec3 N, in vec3 V, in vec3 albedo, float metal
     for (int i = 0; i < uLight.numLightInstances; ++i)
     {
         // per-light radiance
-        vec3 L = normalize(uLightInstances[i].pos - worldPos);
+        vec3 L = normalize(uLightInstances[i].position - worldPos);
         vec3 H = normalize(V + L);
-        float dist = length(uLightInstances[i].pos - worldPos);
+        float dist = length(uLightInstances[i].position - worldPos);
         // raw light
         vec3 radiance = uLightInstances[i].color * uLightInstances[i].intensity 
                         / (dist * dist);
@@ -375,13 +358,13 @@ vec3 shadePhong(vec3 worldPos, vec3 N, vec3 V, vec3 albedo, float specIntensity,
 
     for(uint i = 0; i< uLight.numLightInstances; ++i)
     {
-        vec3  lightDir   = normalize(uLightInstances[i].pos - worldPos);
+        vec3  lightDir   = normalize(uLightInstances[i].position - worldPos);
         float diff      = max(dot(lightDir, N), 0.0);
         vec3  halfwayDir = normalize(lightDir + V);
         float spec      = pow(max(dot(N, halfwayDir), 0.0),shininess);
         float shadow    = calculateLightInstanceShadow(i, worldPos);
 
-        float dist = length(uLightInstances[i].pos - worldPos);
+        float dist = length(uLightInstances[i].position - worldPos);
         vec3 radiance = uLightInstances[i].color * uLightInstances[i].intensity / (dist * dist);
         radiance *= spotConeFactor(i, lightDir);
 

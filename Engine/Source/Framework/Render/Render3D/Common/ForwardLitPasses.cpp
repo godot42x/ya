@@ -831,41 +831,31 @@ void ForwardLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
         outLight.hasDirLight            = true;
     }
 
-    // A spot the View gave a slice samples it; there is no cube for it any
-    // more, so the slot and the matrix are the only way in.
-    for (uint32_t slot = 0; slot < fd.shadowedSpots.count; ++slot) {
-        outLight.spotMatrices[slot] = fd.spotShadowMatrices[slot];
-    }
-    outLight.spotShadowTexelSize = _shadowState.spotShadowTexelSize;
-    outLight.pointShadowTexelSize = 1.0f / static_cast<float>(SHADOW_POINT_RESOLUTION);
-    outLight.spotBias            = _shadowState.bias;
 
     // The forward shader's ring stays at MAX_POINT_LIGHTS: the deferred path
     // owns the unbounded storage buffer, and frameData now carries as many
     // lights as the scene has.
-    outLight.numLightInstances                  = std::min<uint32_t>(fd.numLightInstances, MAX_POINT_LIGHTS);
-    const uint32_t shadowedPointLightBudget = _shadowState.bEnablePointLightShadow
-        ? std::min(_shadowState.maxShadowedPointLights, outLight.numLightInstances)
-        : 0u;
+    outLight.numLightInstances = std::min<uint32_t>(fd.numLightInstances, MAX_POINT_LIGHTS);
     for (uint32_t i = 0; i < outLight.numLightInstances; ++i) {
         const auto& src = fd.lightInstances[i];
         auto&       dst = outLight.lightInstances[i];
         dst             = {};
-        dst.pos         = src.position;
+        dst.position    = src.position;
         dst.color       = src.color;
         dst.intensity   = src.intensity;
-        dst.farPlane    = i < shadowedPointLightBudget ? src.farPlane : 0.0f;
+        dst.range       = src.range;
         dst.spotDir     = src.spotDir;
         dst.innerCos    = src.innerCos;
         dst.outerCos    = src.outerCos;
         dst.kind        = src.kind;
-        dst.spotShadowSlot = -1;
-        for (uint32_t slot = 0; slot < fd.shadowedSpots.count; ++slot) {
-            if (fd.shadowedSpots.lightInstanceIndices[slot] == i) {
-                dst.spotShadowSlot = static_cast<int>(slot);
-                break;
-            }
-        }
+        // The View's selection already decided which map this light reads; the
+        // map's texel size and depth slack are pipeline state, filled here once.
+        const bool bSpot          = src.kind == kSpotLightKind;
+        dst.shadow.mapIndex       = src.shadow.mapIndex;
+        dst.shadow.viewProjection = src.shadow.viewProjection;
+        dst.shadow.texelSize      = bSpot ? _shadowState.spotShadowTexelSize
+                                          : 1.0f / static_cast<float>(SHADOW_POINT_RESOLUTION);
+        dst.shadow.bias           = bSpot ? _shadowState.bias : 0.0f;
     }
 }
 
@@ -892,37 +882,26 @@ void ForwardLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
         }
     }
 
-    for (uint32_t slot = 0; slot < fd.shadowedSpots.count; ++slot) {
-        outLight.spotMatrices[slot] = fd.spotShadowMatrices[slot];
-    }
-    outLight.spotShadowTexelSize = _shadowState.spotShadowTexelSize;
-    outLight.pointShadowTexelSize = 1.0f / static_cast<float>(SHADOW_POINT_RESOLUTION);
-    outLight.spotBias            = _shadowState.bias;
 
     outLight.numLightInstances = std::min<uint32_t>(fd.numLightInstances, MAX_POINT_LIGHTS);
     for (uint32_t i = 0; i < outLight.numLightInstances; ++i) {
-        const auto& pl  = fd.lightInstances[i];
+        const auto& src = fd.lightInstances[i];
         auto&       dst = outLight.lightInstances[i];
-        dst             = {};
-        dst.kind        = pl.kind;
-        dst.constant    = pl.constant;
-        dst.linear      = pl.linear;
-        dst.quadratic   = pl.quadratic;
-        dst.position    = pl.position;
-        dst.color       = pl.color;
-        dst.intensity   = pl.intensity;
-        dst.nearPlane   = pl.nearPlane;
-        dst.farPlane    = pl.farPlane;
-        dst.spotDir     = pl.spotDir;
-        dst.innerCos = pl.innerCos;
-        dst.outerCos = pl.outerCos;
-        dst.spotShadowSlot = -1;
-        for (uint32_t slot = 0; slot < fd.shadowedSpots.count; ++slot) {
-            if (fd.shadowedSpots.lightInstanceIndices[slot] == i) {
-                dst.spotShadowSlot = static_cast<int>(slot);
-                break;
-            }
-        }
+        dst           = {};
+        dst.kind      = src.kind;
+        dst.position  = src.position;
+        dst.color     = src.color;
+        dst.intensity = src.intensity;
+        dst.range     = src.range;
+        dst.spotDir   = src.spotDir;
+        dst.innerCos  = src.innerCos;
+        dst.outerCos  = src.outerCos;
+        const bool bSpot          = src.kind == kSpotLightKind;
+        dst.shadow.mapIndex       = src.shadow.mapIndex;
+        dst.shadow.viewProjection = src.shadow.viewProjection;
+        dst.shadow.texelSize      = bSpot ? _shadowState.spotShadowTexelSize
+                                          : 1.0f / static_cast<float>(SHADOW_POINT_RESOLUTION);
+        dst.shadow.bias           = bSpot ? _shadowState.bias : 0.0f;
     }
 }
 

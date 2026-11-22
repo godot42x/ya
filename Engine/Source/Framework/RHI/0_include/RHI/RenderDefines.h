@@ -1700,36 +1700,6 @@ struct FrameContext
     } directionalLight;
     bool bHasDirectionalLight = false;
 
-    struct LightInstanceData
-    {
-        // shadow
-        glm::vec3 position;
-        // visual
-        uint32_t kind = 0;
-
-        // phong spec
-        float constant  = 1.0f;
-        float linear    = 0.09f;
-        float quadratic = 0.032f;
-
-        // normal light spec
-        glm::vec3 color;
-        float     intensity;
-
-        // for spot light
-        glm::vec3 spotDir;
-        float     innerCos = 0.0f;
-        float     outerCos = 0.0f;
-
-        float nearPlane = 0.1f;
-        float farPlane  = 100.f;
-
-        std::array<glm::mat4, 6> shadowView; // for point light shadow mapping (cubemap)
-        glm::mat4                shadowProjection;
-    };
-    uint32_t                                     numLightInstances = 0;
-    std::array<LightInstanceData, MAX_POINT_LIGHTS> lightInstances;
-
     entt::entity viewOwner = entt::null;
     Extent2D     extent    = {.width = 640, .height = 480};
 

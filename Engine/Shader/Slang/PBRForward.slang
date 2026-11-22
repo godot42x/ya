@@ -63,29 +63,12 @@ struct DirectionalLight
     float normalBias;
 };
 
-struct LightInstance
-{
-    float3 pos;
-    float3 color;
-    float  intensity;
-    float  farPlane;
-    float3 spotDir;
-    float  innerCos;
-    float  outerCos;
-    uint   kind;
-    int    spotShadowSlot;
-};
-
 struct LightData
 {
     DirectionalLight dirLight;
     LightInstance    lightInstances[MAX_POINT_LIGHTS];
     bool             hasDirLight;
     uint             numLightInstances;
-    float4x4         spotMatrices[MAX_SPOT_LIGHT_SHADOWS];
-    float            spotShadowTexelSize;
-    float            pointShadowTexelSize;
-    float            spotBias;
 };
 
 [[vk::binding(0,0)]] ConstantBuffer<FrameData,Std140DataLayout> uFrame;
@@ -196,22 +179,25 @@ float calculateLightInstanceShadow(uint lightIndex, float3 worldPos)
 #if !YA_DEFERRED_ENABLE_SHADOW_MAPPING || !YA_DEFERRED_ENABLE_POINT_LIGHT_SHADOW
     return 0.0;
 #else
-    const int spotSlot = uLight.lightInstances[lightIndex].spotShadowSlot;
-    if (uLight.lightInstances[lightIndex].kind == LightInstanceKind::Spot && spotSlot >= 0) {
-        float4 lightSpace = mul(uLight.spotMatrices[spotSlot], float4(worldPos, 1.0));
-        return spotShadowTerm(uSpotShadowMap, lightSpace, uint(spotSlot), uLight.spotBias,
-                              uLight.spotShadowTexelSize, uLight.dirLight.shadowFilter);
+    const LightInstance light = uLight.lightInstances[lightIndex];
+    if (light.shadow.mapIndex < 0) {
+        return 0.0;
+    }
+    if (light.kind == LightInstanceKind::Spot) {
+        float4 lightSpace = mul(light.shadow.viewProjection, float4(worldPos, 1.0));
+        return spotShadowTerm(uSpotShadowMap, lightSpace, uint(light.shadow.mapIndex), light.shadow.bias,
+                              light.shadow.texelSize, uLight.dirLight.shadowFilter);
     }
 
-    float3 sampleDir = worldPos - uLight.lightInstances[lightIndex].pos;
+    float3 sampleDir = worldPos - light.position;
     float currentDepth = length(sampleDir);
-    if (currentDepth <= 0.0001 || uLight.lightInstances[lightIndex].farPlane <= 0.0) {
+    if (currentDepth <= 0.0001) {
         return 0.0;
     }
 
-    float closestDepth = sampleShadowCubeArray(sampleDir, lightIndex);
-    closestDepth *= uLight.lightInstances[lightIndex].farPlane;
-    float bias = pointShadowSlackWorld(currentDepth, uLight.pointShadowTexelSize);
+    float closestDepth = sampleShadowCubeArray(sampleDir, uint(light.shadow.mapIndex));
+    closestDepth *= light.range;
+    float bias = pointShadowSlackWorld(currentDepth, light.shadow.texelSize);
     return (currentDepth - bias) > closestDepth ? 1.0 : 0.0;
 #endif
 }
@@ -279,9 +265,9 @@ vec3 shadePBR(in vec3 worldPos, in vec3 N, in vec3 V, in vec3 albedo, float meta
 
     for (uint i = 0; i < uLight.numLightInstances; ++i)
     {
-        vec3 L = normalize(uLight.lightInstances[i].pos - worldPos);
+        vec3 L = normalize(uLight.lightInstances[i].position - worldPos);
         vec3 H = normalize(V + L);
-        float dist = length(uLight.lightInstances[i].pos - worldPos);
+        float dist = length(uLight.lightInstances[i].position - worldPos);
         vec3 radiance = uLight.lightInstances[i].color * uLight.lightInstances[i].intensity / max(dist * dist, 0.0001);
         if (uLight.lightInstances[i].kind == LightInstanceKind::Spot) {
             float theta = dot(-L, normalize(uLight.lightInstances[i].spotDir));

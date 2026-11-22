@@ -51,27 +51,6 @@ struct DirectionalLight
 };
 
 // One light instance: omni or spot. The legacy attenuation
-// (constant/linear/quadratic) and near plane ride along for the phong path.
-struct LightInstance
-{
-    uint kind;        // LightInstanceKind
-    float constant;
-    float linear;
-    float quadratic;
-
-    float3 position;
-    float3 color;
-    float  intensity;
-
-    float nearPlane;
-    float farPlane;
-
-    float3 spotDir;
-    float  innerCos;     // cos(innerAngle)
-    float  outerCos;     // cos(outerAngle)
-    int    spotShadowSlot;
-};
-
 struct FrameData
 {
     float4x4 projMat;
@@ -88,10 +67,6 @@ struct LightData
     LightInstance    lightInstances[MAX_POINT_LIGHTS];
     uint             numLightInstances;
     uint             hasDirectionalLight;
-    float4x4         spotMatrices[MAX_SPOT_LIGHT_SHADOWS];
-    float            spotShadowTexelSize;
-    float            pointShadowTexelSize;
-    float            spotBias;
 };
 
 struct DebugData
@@ -313,15 +288,18 @@ float3 calculateLightInstance(
     float  currentDepth = length(sampleDir);
     float  shadow      = 0.0;
 #if YA_DEFERRED_ENABLE_SHADOW_MAPPING && YA_DEFERRED_ENABLE_POINT_LIGHT_SHADOW
-    if (lightInstance.kind == uint(LightInstanceKind::Spot) && lightInstance.spotShadowSlot >= 0) {
-        float4 lightSpace = mul(uLit.spotMatrices[lightInstance.spotShadowSlot], float4(fragPos, 1.0));
-        shadow = spotShadowTerm(uSpotShadowMap, lightSpace, uint(lightInstance.spotShadowSlot), uLit.spotBias,
-                                uLit.spotShadowTexelSize, uLit.dirLight.shadowFilter);
+    if (lightInstance.shadow.mapIndex < 0) {
+        shadow = 0.0;
+    }
+    else if (lightInstance.kind == uint(LightInstanceKind::Spot)) {
+        float4 lightSpace = mul(lightInstance.shadow.viewProjection, float4(fragPos, 1.0));
+        shadow = spotShadowTerm(uSpotShadowMap, lightSpace, uint(lightInstance.shadow.mapIndex), lightInstance.shadow.bias,
+                                lightInstance.shadow.texelSize, uLit.dirLight.shadowFilter);
     }
     else {
-        float closestDepth = sampleShadowCubeArray(sampleDir, instanceIndex);
-        closestDepth *= lightInstance.farPlane;
-        float bias = pointShadowSlackWorld(currentDepth, uLit.pointShadowTexelSize);
+        float closestDepth = sampleShadowCubeArray(sampleDir, uint(lightInstance.shadow.mapIndex));
+        closestDepth *= lightInstance.range;
+        float bias = pointShadowSlackWorld(currentDepth, lightInstance.shadow.texelSize);
         shadow = (currentDepth - bias > closestDepth)? 1.0: 0.0;
     }
 #endif

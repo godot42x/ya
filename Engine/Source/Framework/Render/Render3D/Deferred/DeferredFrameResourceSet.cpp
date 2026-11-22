@@ -88,44 +88,35 @@ DeferredFrameResourceSet::LightData DeferredFrameResourceSet::buildLightData(con
         lightData.hasDirLight = 1;
     }
 
-    lightData.numLightInstances   = frameData.numLightInstances;
-    lightData.spotShadowTexelSize = _shadowState.spotShadowTexelSize;
-    lightData.pointShadowTexelSize = 1.0f / static_cast<float>(SHADOW_POINT_RESOLUTION);
-    lightData.spotBias            = _shadowState.bias;
-    for (uint32_t slot = 0; slot < frameData.shadowedSpots.count; ++slot) {
-        lightData.spotMatrices[slot] = frameData.spotShadowMatrices[slot];
-    }
+    lightData.numLightInstances = frameData.numLightInstances;
     return lightData;
 }
 
 std::vector<DeferredFrameResourceSet::LightInstanceGpu> DeferredFrameResourceSet::buildLightInstanceBuffer(
-    const ViewRenderData& frameData, const PointShadowSelection& shadowSelection, uint32_t* shadowSlotsUsed)
+    const ViewRenderData& frameData, const PointShadowSelection& shadowSelection,
+    const ShadowRuntimeState& shadow, uint32_t* shadowSlotsUsed)
 {
     std::vector<LightInstanceGpu> lights;
     lights.reserve(frameData.numLightInstances);
     for (uint32_t i = 0; i < frameData.numLightInstances; ++i) {
         const auto& src = frameData.lightInstances[i];
         auto&       dst = lights.emplace_back();
-        dst.pos            = src.position;
-        dst.spotShadowSlot = -1;
+        dst.position  = src.position;
         dst.color     = src.color;
         dst.intensity = src.intensity;
-        // Only the lights this View's shadow selection names carry a far plane:
-        // it is the shadow-sampling gate (0 = skip). A light nobody rendered a
-        // cube for asks this buffer to skip, instead of sampling an empty layer.
-        // Spots are selected like omni lights and sample the same cube.
-        const bool bShadowed = shadowSelection.contains(i);
-        for (uint32_t slot = 0; slot < frameData.shadowedSpots.count; ++slot) {
-            if (frameData.shadowedSpots.lightInstanceIndices[slot] == i) {
-                dst.spotShadowSlot = static_cast<int>(slot);
-                break;
-            }
-        }
-        dst.farPlane  = bShadowed ? src.farPlane : 0.0f;
+        dst.range     = src.range;
         dst.spotDir   = src.spotDir;
         dst.innerCos  = src.innerCos;
         dst.outerCos  = src.outerCos;
         dst.kind      = src.kind;
+        // The View's selection already decided which map this light reads; the
+        // map's texel size and depth slack are pipeline state, filled here once.
+        const bool bSpot          = src.kind == kSpotLightKind;
+        dst.shadow.mapIndex       = src.shadow.mapIndex;
+        dst.shadow.viewProjection = src.shadow.viewProjection;
+        dst.shadow.texelSize      = bSpot ? shadow.spotShadowTexelSize
+                                          : 1.0f / static_cast<float>(SHADOW_POINT_RESOLUTION);
+        dst.shadow.bias           = bSpot ? shadow.bias : 0.0f;
     }
     if (shadowSlotsUsed) {
         *shadowSlotsUsed = shadowSelection.count;
@@ -442,7 +433,7 @@ const DeferredFrameResourceSet::Binding* DeferredFrameResourceSet::beginView(
     payloads.light  = buildLightData(*view.frameData);
     uint32_t shadowSlotsUsed = 0;
     payloads.lightInstances = buildLightInstanceBuffer(
-        *view.frameData, view.frameData->shadowedPointLights, &shadowSlotsUsed);
+        *view.frameData, view.frameData->shadowedPointLights, _shadowState, &shadowSlotsUsed);
     payloads.ssao   = ssao;
     payloads.skybox = skybox;
     payloads.lit    = lit;

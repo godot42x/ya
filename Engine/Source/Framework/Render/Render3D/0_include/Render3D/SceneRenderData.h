@@ -150,6 +150,19 @@ struct SceneDirectionalLightData
 
 /// Scene-owned point light data. Shadow matrices are generated for each view
 /// when the pipeline-facing ViewRenderData is prepared.
+/// LightInstanceKind::Spot from Common/LightInstance.slang. The shader enum is
+/// the definition; this is the one C++ spelling of the same value.
+constexpr uint32_t kSpotLightKind = 1u;
+
+/// The shadow map a light reads, written by the View's selection: the slice it
+/// owns and the view-projection that renders it. mapIndex == -1 means the View
+/// gave this light no map, and the shading term never samples.
+struct SceneLightShadow
+{
+    glm::mat4 viewProjection{1.0f};
+    int32_t   mapIndex = -1;
+};
+
 struct SceneLightInstanceData
 {
     glm::vec3 position = glm::vec3(0.0f);
@@ -167,7 +180,12 @@ struct SceneLightInstanceData
     float     outerCos = 0.0f;
 
     float nearPlane = 0.1f;
-    float farPlane  = 100.0f;
+    /// How far the light reaches. Separate from the shadow map: the map's depth
+    /// range and the question of whether this light has one live in its shadow
+    /// record, never in this range.
+    float range = 100.0f;
+
+    SceneLightShadow shadow{};
     /// Authored per light: whether this lamp may cast a shadow at all. The
     /// View's budget then picks among these; the flag is what makes "which
     /// lamp casts" a level decision instead of an order artifact.

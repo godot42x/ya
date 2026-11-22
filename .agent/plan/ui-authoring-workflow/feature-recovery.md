@@ -227,3 +227,67 @@ permutation，desktop/mobile 是不同 renderer 但共用 RHI 与资源/材质�
 sampler 数组只能常量索引，所以“一个 cube array + w 索引”是 frontier 的写法，compatible 要逐面/
 常量索引。共享层因此只共享阴影因子的数学、选择结果、矩阵与层号；采样访问收敛到每个 shader 的
 一个具名函数（`sampleShadowCubeArray`），由档位变体替换。见 RENDER-EXT-03。
+
+## 聚光阴影验证与光照数据单源化（2026-11-22）
+
+### 验证场景
+
+自建 `Example/PerfLab/Content/Scenes/SpotShadowProbe.scene.json` 与 `SpotShadowProbeNoCast.scene.json`：
+地面 + 一个立方体遮挡物 + 一盏聚光（`_type: 1`，外角 22°，无方向光），两份只差 `bCastShadow`。
+用 `./ya rg`（玩家相机）截图，看像素而不是看日志。
+
+### 修掉的缺陷 1：没有方向光时聚光阴影一次都不渲染
+
+- 现象：`bCastShadow: true` 时整片聚光消失（mean 1.47 / max 27，只剩环境光），关掉投影反而正常（mean 21.97）。
+- 定位：`BasicShadowMapTechnique::appendGraphPasses` 只在 `directionalEnabled()` 时调用
+  `_directionalPass.appendGraphPasses`，而聚光切片渲染写在该函数末尾 → 场景没有方向光时
+  聚光影子根本不进图；未渲染的切片从未清零（采样得 0 深度），于是"整片被遮挡"。
+- 修复：拆出 `DirectionalShadowPass::appendSpotPasses`，技术层独立调用（自带 skinning buffer
+  import 标签，避免与级联路径重复标签）。
+- 验证：deferred mean 20.69、forward 20.93；与不投影（21.97）的差集中在 26760 px（0.726%），
+  bbox (1129,753)-(1430,925)，即立方体在地面上的那块投影，方向和聚光方向一致。
+
+### 缺陷 2：`farPlane` 兼职两种含义（用户指出的数据模型问题）
+
+- `farPlane` 同时是"光的作用距离"和"阴影采样开关"。`DeferredFrameResourceSet` /
+  `ForwardLitPasses` 用 `bShadowed ? farPlane : 0` 填它，而 `bShadowed` 来自 **cube** 选择，
+  聚光被明确排除在 cube 选择外 → 每盏投影聚光的 `farPlane` 都被写成 0（日志：
+  `SPOTINST i=0 slot=0 farPlane=0`）。
+- 今天的直接后果：前向 Phong 的 cube 比较没有 `farPlane <= 0` 提前返回，`closestDepth *= 0`
+  让**不投影**的点光/聚光整盏被吃掉（forward 关投影时 mean 0.32，全黑）；PBRForward 有提前
+  返回所以没暴露。deferred 恰好没有用 farPlane 做距离，才侥幸没炸。
+- 结论：不是补一个 guard 就够，是字段含义要分开。
+
+### 数据单源化（已落地，2026-11-22）
+
+> 方向：一份光数据只有一个持有者、一个写入点。提案里的 `SpotShadowSet` 侧表没有采用——矩阵是
+> 这盏光自己的几何，放进侧表才需要靠槽位反查回来。
+
+1. `LightInstance` 自带 `LightShadow { viewProjection, texelSize, bias, mapIndex }`：`mapIndex`
+   是聚光切片或 cube 序号，`-1` 表示这盏光没有图。`range` 只表示作用距离，与“有没有阴影图”
+   彻底分开，`calculateLightInstanceShadow` 只看 `shadow.mapIndex`。
+2. `LightData` 只剩方向光与实例数量（前向是实例），`spotMatrices`、`spotShadowTexelSize`、
+   `pointShadowTexelSize`、`spotBias` 全部删除。
+3. 槽位由 extractor 一次写进 `SceneLightShadow`；`DeferredFrameResourceSet` 与两处
+   `ForwardLitPasses` 的回填循环删除，fill 只补管线侧持有的 texel size 与 depth slack。
+4. 手写的 `FrameContext::LightInstanceData` 镜像删除（连同没人读的 `shadowView[6]`、
+   `shadowProjection`），`ViewRenderData::lightInstances` 直接用 `SceneLightInstanceData`；
+   前向 `postContext` 里只写不读的 6 盏灯拷贝一并删除。
+5. 三份 shader 的 `LightInstance` 收进 `Common/LightInstance.slang`。codegen 原先只让同一 batch
+   内的 owner 持有定义、跨 batch 一律发 alias，而 Common 与 render3d 是两个 batch，于是 Common
+   头里没有结构体、消费方又 alias 过去，编译必然失败。现在跨 batch 的声明由每个消费方按自己的
+   反射布局各自生成，batch 内仍只有 owner 定义一份。
+
+验证：309 用例通过；`shader-source` / `shader-headers` 检查通过；`SpotShadowProbe` 在 2940x1608
+下 cast-on mean 20.11、cast-off 21.37，差 33382 px（0.706%），bbox (1301,841)-(1638,1033)，与
+修复前 2560x1440 的 0.726% / 同位置吻合（按窗口比例换算一致）。
+
+### 仍待做
+
+- binding 拆分：`uLight`(1,0) 现在只剩方向光加标志，和 `uLightInstances`(2,0) 是按存储类拆的、
+  不是按类别拆的。目标是一个类别一个 binding（方向光一个、实例一个），删除 `LightData` 这层壳，
+  实例数量随实例数据走（前向用实例环的 count，deferred 用 buffer 长度）。
+- `SpotLightComponent` 独立、删 `PointLightComponent::_type`：要改场景 JSON 与编辑器件。
+- `automation.shadow.bias` 到不了管线实际读的 `ShadowSettings`（请求 0.9，日志仍 5e-04、画面
+  不变）：自动化是第二份真源，待查。
+

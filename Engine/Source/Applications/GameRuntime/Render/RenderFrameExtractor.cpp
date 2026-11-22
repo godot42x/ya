@@ -472,23 +472,9 @@ void RenderFrameExtractor::prepareView(const ViewPrepareInput& input,
         outFrame.worldSprites.order.push_back(index);
     }
 
-    outFrame.lightInstances.resize(outFrame.sceneSnapshot->lightInstances.size());
-    for (uint32_t index = 0; index < outFrame.sceneSnapshot->lightInstances.size(); ++index) {
-        const auto& source = outFrame.sceneSnapshot->lightInstances[index];
-        auto&       target = outFrame.lightInstances[index];
-        target.position    = source.position;
-        target.kind        = source.kind;
-        target.constant    = source.constant;
-        target.linear      = source.linear;
-        target.quadratic   = source.quadratic;
-        target.color       = source.color;
-        target.intensity   = source.intensity;
-        target.spotDir     = source.spotDir;
-        target.innerCos = source.innerCos;
-        target.outerCos = source.outerCos;
-        target.nearPlane   = source.nearPlane;
-        target.farPlane    = source.farPlane;
-    }
+    // The View owns its copy: the scene's list is shared and immutable, while
+    // the selection below writes this View's shadow records into the copy.
+    outFrame.lightInstances = outFrame.sceneSnapshot->lightInstances;
     outFrame.numLightInstances = static_cast<uint32_t>(outFrame.lightInstances.size());
 
     // Which lights cast is this View's decision, made here once: authored
@@ -522,6 +508,12 @@ void RenderFrameExtractor::prepareView(const ViewPrepareInput& input,
     }
     outFrame.shadowedPointLights =
         selectShadowedPointLights(shadowCandidates, shadowSettings.getEffectivePointLightCount());
+    for (uint32_t slot = 0; slot < outFrame.shadowedPointLights.count; ++slot) {
+        // The cube array is indexed by the light's own index, so the selected
+        // cube and the light's record cannot drift apart.
+        const uint32_t lightIndex = outFrame.shadowedPointLights.lightInstanceIndices[slot];
+        outFrame.lightInstances[lightIndex].shadow.mapIndex = static_cast<int32_t>(lightIndex);
+    }
 
     // Spots take one slice each, so they have their own budget. The budget is
     // the engine limit today; it becomes a setting with the slice pass.
@@ -537,10 +529,14 @@ void RenderFrameExtractor::prepareView(const ViewPrepareInput& input,
     }
     outFrame.shadowedSpots = selectShadowedLights<MAX_SPOT_LIGHT_SHADOWS>(spotCandidates, MAX_SPOT_LIGHT_SHADOWS, 1u);
     for (uint32_t slot = 0; slot < outFrame.shadowedSpots.count; ++slot) {
-        const SceneLightInstanceData& spot = outFrame.sceneSnapshot->lightInstances[outFrame.shadowedSpots.lightInstanceIndices[slot]];
+        SceneLightInstanceData& spot = outFrame.lightInstances[outFrame.shadowedSpots.lightInstanceIndices[slot]];
         const float outerAngle = glm::degrees(std::acos(std::clamp(spot.outerCos, -1.0f, 1.0f)));
         outFrame.spotShadowMatrices[slot] =
-            SpotShadowMath::buildView(spot.position, spot.spotDir, outerAngle, spot.nearPlane, spot.farPlane).viewProjection;
+            SpotShadowMath::buildView(spot.position, spot.spotDir, outerAngle, spot.nearPlane, spot.range).viewProjection;
+        // Written once, here: the lighting pass reads the record and never
+        // re-derives which slice this light owns.
+        spot.shadow.viewProjection = outFrame.spotShadowMatrices[slot];
+        spot.shadow.mapIndex       = static_cast<int32_t>(slot);
     }
 
     outFrame.directionalLight.direction = outFrame.sceneSnapshot->directionalLightSource.direction;
@@ -609,7 +605,7 @@ void RenderFrameExtractor::extractSceneLights(entt::registry& reg, SceneSnapshot
         pl.innerCos = glm::cos(glm::radians(plc._innerConeAngle));
         pl.outerCos = glm::cos(glm::radians(plc._outerConeAngle));
         pl.nearPlane   = plc.nearPlane;
-        pl.farPlane    = plc.farPlane;
+        pl.range       = plc.farPlane;
         pl.color       = plc.color;
         pl.intensity   = plc.intensity;
         pl.bCastsShadow = plc.bCastShadow;

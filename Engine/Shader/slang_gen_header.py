@@ -349,6 +349,48 @@ def collect_structs(type_node: dict, visited: set, ordered: list, struct_sizes: 
     ordered.append(type_node)
 
 
+def _keep_full_node(bucket: dict, name: str, node: dict) -> None:
+    """Prefer the node that carries fields over a same-named stub."""
+    existing = bucket.get(name)
+    if existing is None or (not existing.get("fields") and node.get("fields")):
+        bucket[name] = node
+
+
+def _field_struct_name(type_node: dict | None) -> str | None:
+    """The struct a field is typed with, looking through array/vector wrappers."""
+    while isinstance(type_node, dict):
+        kind = type_node.get("kind")
+        if kind == "struct":
+            return type_node.get("name")
+        if kind in ("array", "vector", "matrix"):
+            type_node = type_node.get("elementType")
+            continue
+        return None
+    return None
+
+
+def _order_struct_nodes(nodes: list[dict]) -> list[dict]:
+    """Order struct definitions so a field's type is defined before its holder."""
+    by_name = {node["name"]: node for node in nodes}
+    ordered: list[dict] = []
+    seen: set[str] = set()
+
+    def visit(node: dict) -> None:
+        name = node["name"]
+        if name in seen:
+            return
+        seen.add(name)
+        for field in node.get("fields", []):
+            child = _field_struct_name(field.get("type"))
+            if child in by_name:
+                visit(by_name[child])
+        ordered.append(node)
+
+    for node in nodes:
+        visit(node)
+    return ordered
+
+
 def is_uniform_struct(struct_node: dict) -> bool:
     """Check if a struct has uniform binding fields (offset/size).
     Structs like VSInput/VSOutput use varyingInput/varyingOutput bindings
@@ -980,7 +1022,7 @@ def gen_struct(struct_node: dict, struct_sizes: dict[str, int]) -> str:
 
     # Determine total size: prefer struct_sizes (from elementVarLayout/uniformStride),
     # otherwise compute from last field.
-    if name in struct_sizes:
+    if struct_sizes.get(name, 0) > 0:
         total_size = struct_sizes[name]
     elif fields:
         last = fields[-1]
@@ -1430,7 +1472,9 @@ def rewrite_headers_with_ownership(
     owner header carries the definition; every consumer only includes it and
     aliases the name. Layout data comes from whichever consumer reflection JSON
     saw the struct (they agree), so a declaration-only file needs no entry point
-    of its own.
+    of its own -- provided that file is in this batch. A declaration owned by a
+    file outside the batch (the Common group compiles separately) is emitted by
+    each consumer instead, because the owner header cannot lay it out.
     """
     resolved_files = [Path(f).resolve() for f in files]
     own_structs: dict[Path, set[str]] = {}
@@ -1466,6 +1510,11 @@ def rewrite_headers_with_ownership(
     nodes_by_owner: dict[Path, dict[str, dict]] = {}
     sizes_by_owner: dict[Path, dict[str, int]] = {}
     vertex_by_owner: dict[Path, list[tuple[dict, int]]] = {}
+    # What this file's own reflection saw, whether or not it owns the declaration.
+    # A struct declared in another batch (Common) has no layout there, so the
+    # consumers of this batch keep the definition and this is its layout.
+    nodes_seen: dict[Path, dict[str, dict]] = {}
+    sizes_seen: dict[Path, dict[str, int]] = {}
     for file_path in resolved_files:
         dot_stem, _ = _file_sub_namespace(file_path, slang_root)
         json_path = Path(meta_dir) / f"{dot_stem}.reflection.json"
@@ -1489,7 +1538,14 @@ def rewrite_headers_with_ownership(
                 continue
             name = struct_node["name"]
             owner_file = owner_map.get(name, file_path)
-            nodes_by_owner.setdefault(owner_file, {})[name] = struct_node
+            _keep_full_node(nodes_by_owner.setdefault(owner_file, {}), name, struct_node)
+        for struct_node in ordered:
+            if not is_uniform_struct(struct_node):
+                continue
+            _keep_full_node(nodes_seen.setdefault(file_path, {}), struct_node["name"], struct_node)
+        for name, size in sizes.items():
+            bucket = sizes_seen.setdefault(file_path, {})
+            bucket[name] = max(bucket.get(name, 0), size)
         for name, size in sizes.items():
             owner_file = owner_map.get(name, file_path)
             bucket = sizes_by_owner.setdefault(owner_file, {})
@@ -1521,12 +1577,34 @@ def rewrite_headers_with_ownership(
             if name in own_struct_names
         ]
         local_struct_nodes = [nodes_by_owner[file_path][name] for name in local_struct_names]
+        # A declaration whose owner sits in another batch keeps its definition
+        # in every consumer of this batch: this file's reflection carries the
+        # layout, the owner header carries only declarations it can lay out.
+        extra_struct_names = sorted(
+            name
+            for name in closure_structs[file_path]
+            if owner_map.get(name) not in resolved_files
+            and name in nodes_seen.get(file_path, {})
+        )
+        emit_struct_nodes = _order_struct_nodes(
+            local_struct_nodes
+            + [nodes_seen[file_path][name] for name in extra_struct_names
+               if name in nodes_seen.get(file_path, {})]
+        )
+        emit_sizes = dict(sizes_by_owner.get(file_path, {}))
+        for name in extra_struct_names:
+            # A zero here would freeze the struct's total size at 0; leave the
+            # node's own field extents to answer when reflection has none.
+            size = sizes_seen.get(file_path, {}).get(name, 0)
+            if size > 0:
+                emit_sizes.setdefault(name, size)
+
         # A struct field may be typed with an enum declared in a shared include
         # (Common/MaterialSurface.slang); the type must stay the enum, not its
         # int32 scalar, or the reflection lookup has no enum to name it.
         enum_names_in_scope = own_enum_names | _enum_names_from_includes(
             file_path, include_dirs, own_source)
-        for struct_node in local_struct_nodes:
+        for struct_node in emit_struct_nodes:
             enum_fields = _struct_enum_field_types(own_source, struct_node["name"], enum_names_in_scope)
             if enum_fields:
                 struct_node["_enum_field_types"] = enum_fields
@@ -1538,7 +1616,9 @@ def rewrite_headers_with_ownership(
             owner_file = owner_map.get(name)
             if owner_file is None or owner_file == file_path:
                 continue
-            if name in nodes_by_owner.get(owner_file, {}):
+            # Only a header this batch writes can own the name: another group
+            # runs its own batch and never sees this one's reflection.
+            if owner_file in resolved_files and name in nodes_by_owner.get(owner_file, {}):
                 alias_names[name] = owner_file
         for name in closure_enums[file_path]:
             owner_file = owner_map.get(name)
@@ -1574,7 +1654,7 @@ def rewrite_headers_with_ownership(
                     material_include_paths.append(material_include)
 
         has_content = bool(
-            defines or local_enums or local_struct_nodes or local_vertex or aliases
+            defines or local_enums or emit_struct_nodes or local_vertex or aliases
         )
         if has_content:
             _emit_header_text(
@@ -1582,8 +1662,8 @@ def rewrite_headers_with_ownership(
                 full_ns,
                 defines,
                 local_enums,
-                local_struct_nodes,
-                local_sizes,
+                emit_struct_nodes,
+                emit_sizes,
                 local_vertex,
                 sorted(include_paths),
                 aliases,

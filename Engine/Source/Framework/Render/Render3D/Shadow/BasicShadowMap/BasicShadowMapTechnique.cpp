@@ -314,7 +314,7 @@ void BasicShadowMapTechnique::populateLightInstanceShadowMatrices(const ViewRend
         const uint32_t   lightIndex = frameData.shadowedPointLights.lightInstanceIndices[slot];
         const auto&      instance   = frameData.lightInstances[lightIndex];
         const glm::vec3& pos      = instance.position;
-        const glm::mat4  faceProj = FMath::perspective(glm::radians(90.0f), 1.0f, instance.nearPlane, instance.farPlane);
+        const glm::mat4  faceProj = FMath::perspective(glm::radians(90.0f), 1.0f, instance.nearPlane, instance.range);
 
         for (int face = ECubeFace::CubeFace_PosX; face < ECubeFace::CubeFace_Count; ++face) {
             glm::mat4       view{};
@@ -335,7 +335,7 @@ void BasicShadowMapTechnique::populateLightInstanceShadowMatrices(const ViewRend
 
             frameDataUBO.lightInstances[slot].matrix[face] = faceProj * view;
             frameDataUBO.lightInstances[slot].pos          = pos;
-            frameDataUBO.lightInstances[slot].farPlane     = instance.farPlane;
+            frameDataUBO.lightInstances[slot].farPlane     = instance.range;
         }
     }
 }
