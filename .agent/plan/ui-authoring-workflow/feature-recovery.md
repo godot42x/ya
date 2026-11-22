@@ -305,6 +305,8 @@ binding：1,0 是 `DirectionalLightState`，2,0 是实例存储缓冲，长度�
 main 是一块匀亮的灰面加一团糊在后墙上的光斑，聚光没有锥形；本线是三块有边界的聚光光池
 （蓝、橙、绿）。也就是说差异来自锥形衰减与聚光阴影开始生效，本线是对的。
 
-顺带记一个仍未解的问题：用 --automation-config 传 shadow.pointLightEnabled /
-directionalEnabled 关阴影，画面逐字节不变，说明覆盖没有到达管线（与之前 shadow.bias 的
-观察一致），自动化的阴影配置是第二份真源，待查。
+自动化阴影覆盖（2026-11-22 查清）：不是第二真源，是我把配置写错了一层——文档名本身就叫
+automation，键在顶层 `shadow.*`，再套一层 `automation` 就查不到。按正确格式实测：关方向光与点
+光阴影 mean 26.82→7.51（72.4% 像素），`shadow.bias=0.05` 差 0.245%。真正的缺口是静默，已补：
+启动时一行 INFO 说明实际取到了哪些覆盖，根上多一层 automation 对象、或 shadow 下有未知键都会
+WARN 点名。

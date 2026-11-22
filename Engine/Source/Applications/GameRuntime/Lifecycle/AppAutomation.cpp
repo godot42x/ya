@@ -24,6 +24,7 @@
 #include "Scene/Core/Scene.h"
 
 #include <algorithm>
+#include <array>
 #include <string_view>
 
 namespace ya
@@ -623,10 +624,70 @@ bool AppAutomation::shouldDeferQuit(const App& app)
 }
 
 
+/// Every shadow key the loader below understands, so a typo can be named instead
+/// of silently doing nothing.
+constexpr std::array<const char*, 14> kKnownShadowKeys = {
+    "shadow.quality",
+    "shadow.resolution",
+    "shadow.directionalEnabled",
+    "shadow.pointLightEnabled",
+    "shadow.pointLightUseIndirect",
+    "shadow.pointLightIndirectCullEnabled",
+    "shadow.maxPointLightShadows",
+    "shadow.filter",
+    "shadow.bias",
+    "shadow.normalBias",
+    "shadow.directionalDistance",
+    "shadow.directionalCascades",
+    "shadow.directionalCascadeSplitRatios",
+    "shadow.directionalDepthRangeMultiplier",
+};
+
+std::string describeShadowOverrides(const AppAutomationShadowOverrides& overrides)
+{
+    std::string text;
+    const auto  add = [&text](std::string_view name, std::string value) {
+        if (!text.empty()) {
+            text += ", ";
+        }
+        text += name;
+        text += '=';
+        text += std::move(value);
+    };
+    const auto addBool = [&add](std::string_view name, const std::optional<bool>& value) {
+        if (value) {
+            add(name, *value ? "true" : "false");
+        }
+    };
+    const auto addNumber = [&add](std::string_view name, const auto& value) {
+        if (value) {
+            add(name, std::to_string(*value));
+        }
+    };
+
+    addNumber("quality", overrides.quality);
+    addNumber("resolution", overrides.resolution);
+    addBool("directionalEnabled", overrides.directionalEnabled);
+    addBool("pointLightEnabled", overrides.pointLightEnabled);
+    addBool("pointLightUseIndirect", overrides.pointLightUseIndirect);
+    addBool("pointLightIndirectCullEnabled", overrides.pointLightIndirectCullEnabled);
+    addNumber("maxPointLightShadows", overrides.maxPointLightShadows);
+    addNumber("filter", overrides.filter);
+    addNumber("bias", overrides.bias);
+    addNumber("normalBias", overrides.normalBias);
+    addNumber("directionalDistance", overrides.directionalDistance);
+    addNumber("directionalCascades", overrides.directionalCascades);
+    addNumber("directionalDepthRangeMultiplier", overrides.directionalDepthRangeMultiplier);
+    if (overrides.directionalCascadeSplitRatios) {
+        add("directionalCascadeSplitRatios", std::to_string(overrides.directionalCascadeSplitRatios->size()) + " values");
+    }
+    return text;
+}
+
 /// Host-side loader: reads the automation config document's shadow overrides
 /// (ConfigManager is a Host-owned store; Render3D consumes only the resulting
 /// AppAutomationShadowOverrides through its injected host services).
-void loadAutomationShadowOverridesFromConfig(AppAutomationShadowOverrides& overrides)
+void loadAutomationShadowOverridesFromConfig(AppAutomationShadowOverrides& overrides, bool bExplicitConfig)
 {
     auto& configManager = ConfigManager::get();
     if (!configManager.hasDocument("automation")) {
@@ -707,6 +768,38 @@ void loadAutomationShadowOverridesFromConfig(AppAutomationShadowOverrides& overr
     if (float depthRangeMultiplier = 0.0f; configManager.tryGet<float>("automation", "shadow.directionalDepthRangeMultiplier", depthRangeMultiplier)) {
         overrides.directionalDepthRangeMultiplier = std::max(depthRangeMultiplier, 1.0f);
     }
+
+    // A document whose keys do not match looks exactly like an override that
+    // had no visible effect: say what was taken, and name what was not. Nothing
+    // is said when no config was passed, so a normal run keeps its silence.
+    const std::string applied = describeShadowOverrides(overrides);
+    if (!applied.empty()) {
+        YA_CORE_INFO("automation shadow overrides: {}", applied);
+        return;
+    }
+    if (!bExplicitConfig) {
+        YA_CORE_DEBUG("automation shadow overrides: none taken");
+        return;
+    }
+    const ConfigManager::Document* document = configManager.findDocument("automation");
+    if (document == nullptr || !document->root.is_object()) {
+        YA_CORE_INFO("automation shadow overrides: none taken (no automation document loaded)");
+        return;
+    }
+    if (document->root.contains("automation")) {
+        YA_CORE_WARN("automation config: an 'automation' object sits at the root, but the document is already "
+                     "named automation -- shadow keys belong at the top level");
+    }
+    if (const auto shadowIt = document->root.find("shadow");
+        shadowIt != document->root.end() && shadowIt->is_object()) {
+        for (const auto& entry : shadowIt->items()) {
+            const std::string key = "shadow." + entry.key();
+            if (std::find(kKnownShadowKeys.begin(), kKnownShadowKeys.end(), key) == kKnownShadowKeys.end()) {
+                YA_CORE_WARN("automation shadow override '{}' is not a known key; it is ignored", key);
+            }
+        }
+    }
+    YA_CORE_INFO("automation shadow overrides: none taken (document loaded, no recognised shadow key)");
 }
 
 void AppAutomation::loadConfig(AppDesc& appDesc)
@@ -734,7 +827,9 @@ void AppAutomation::applyStartupOverrides(AppDesc& appDesc)
     loadRenderResolutionAutomationOverrides(appDesc);
     loadPipelineSwitchAutomationOverrides(appDesc);
     loadPostprocessAutomationOverrides(appDesc);
-    loadAutomationShadowOverridesFromConfig(appDesc.automation.shadow);
+    loadAutomationShadowOverridesFromConfig(appDesc.automation.shadow,
+                                           appDesc.automation.configPath.has_value()
+                                               && !appDesc.automation.configPath->empty());
     if (appDesc.automation.renderDocCapture) {
         appDesc.bEnableRenderDoc = true;
     }
