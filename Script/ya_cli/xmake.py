@@ -127,13 +127,14 @@ def build_targets(targets: list[str], build_args: list[str]) -> None:
             raise SystemExit(code)
 
 
-def run_runtime(project_path: Path | None, include_editor: bool, run_args: list[str], engine_args: list[str]) -> None:
+def run_runtime(project_path: Path | None, include_editor: bool, run_args: list[str], engine_args: list[str]):
+    """Run ya-runtime and hand back the child process, so a caller can judge its exit code."""
     cmd = ["xmake", "r", *run_args, "ya-runtime"]
     if project_path:
         cmd.append(f"--ya-project={project_path}")
     if include_editor:
         cmd.append("--editor")
-    run([*cmd, *engine_args])
+    return run([*cmd, *engine_args])
 
 
 def default_package_output(project_path: Path | None) -> Path:

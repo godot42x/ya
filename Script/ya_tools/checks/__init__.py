@@ -171,6 +171,10 @@ CHECKS: tuple[Check, ...] = (
     _row("shader-headers", "ya_tools/checks/check_shader_headers.py", failure="stale",
          fix="./ya b ya-rhi  # the prepare step regenerates every header the build records"),
     _row("shader-headers-selftest", "ya_tools/checks/check_shader_headers.py", "--self-test"),
+    # The screenshot reader and the diff decide whether a rendered change is visible, so their
+    # known-good/known-bad pairs are a gate too: a diff that cannot see a patch it should see is
+    # worse than none, because nobody questions a green.
+    _row("image-diff-selftest", "ya_tools/image_diff.py", "--self-test"),
     _row("bundle-tool-selftest", "ya_tools/package/bundle.py", "--self-test"),
     # The package tool's own regressions are a unittest module that ran NOWHERE before: not in
     # the CI matrix, not in a test target. It imports the Script-root module next to it, so it

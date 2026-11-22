@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+from pathlib import Path
 from typing import Callable, NamedTuple
 
 from ya_tools.build import lease, service, targets, wasm, workspace
@@ -17,6 +18,7 @@ from ya_tools.build import lease, service, targets, wasm, workspace
 from . import SCRIPT_DIR, SUBCOMMAND_PARSERS, WORKSPACE_ROOT, fail
 from . import config_report, control, xmake
 from ya_tools import checks, environment, testing
+from ya_tools import image_diff, shot
 from ya_tools import launch  # the one place this tooling records a child process
 
 
@@ -45,6 +47,8 @@ def command_table() -> tuple[Command, ...]:
         Command("run-editor", "Build and run ya-runtime in editor mode.", run_editor_args, run_editor, ("re",)),
         Command("package", "Build and collect a minimal package.", package_args, package),
         Command("test", "Run a GoogleTest target, or a script suite (--suite).", test_args, test),
+        Command("shot", "Render one scene once and keep the screenshot, pinned to a recipe.", shot_args, shot_run),
+        Command("image-diff", "Compare two PNG screenshots; the exit code gates the difference.", image_diff_args, image_diff_run),
         Command("ci", "Run the profile x linkage module-boundary matrix.", ci_args, ci),
         Command("lint", "Run the build-free checks; the same table ci gates with.", lint_args, lint),
         Command("vulkan-sdk-macos", "Install or refresh the shared macOS Vulkan SDK.", vulkan_sdk_args, vulkan_sdk),
@@ -542,6 +546,62 @@ def package(args: argparse.Namespace) -> None:
         if args.platform != "native":
             cmd.extend(["--platform", args.platform])
         xmake.run(cmd)
+
+
+def shot_args(parser: argparse.ArgumentParser) -> None:
+    add_common_build_flags(parser)
+    parser.add_argument("project", help="Project name or path to a .yaproject file.")
+    parser.add_argument("--scene", required=True, help="Scene to load, as a file path or engine path.")
+    parser.add_argument("--out", required=True, help="Where the screenshot lands.")
+    parser.add_argument("--pipeline", choices=shot.PIPELINES, default=shot.PIPELINES[0],
+                        help="Render pipeline to run; anything but the host default is passed as a config document.")
+    parser.add_argument("--width", type=int, help="Window width; the shot's own size may not match it.")
+    parser.add_argument("--height", type=int, help="Window height; the shot's own size may not match it.")
+    parser.add_argument("--frame", type=int, default=60, help="Frame index that is allowed to take the shot.")
+    parser.add_argument("--settle", type=int, default=10, help="Frames to keep running after the shot.")
+    parser.add_argument("--baseline", help="Screenshot to diff the new one against.")
+    parser.add_argument("--max-ratio", type=float, help="Fail when more than this share of pixels differs.")
+    parser.add_argument("--heatmap", help="Write the delta against the baseline as a grayscale PNG here.")
+    parser.add_argument("--json", action="store_true", help="Print the comparison as one JSON document.")
+
+
+def shot_run(args: argparse.Namespace) -> None:
+    project = xmake.require_project(args.project, args.command)
+    apply_build_flags(args)
+    with lease.held("shot " + (project.stem if project else "host")):
+        xmake.build_targets(xmake.build_targets_for(project, False), args.build_arg)
+    recipe = shot.Recipe(project=project, scene=Path(args.scene).expanduser(), output=Path(args.out).expanduser(),
+                         pipeline=args.pipeline, width=args.width, height=args.height, frame=args.frame,
+                         settle=args.settle)
+    image = shot.take(recipe, lambda engine_args: xmake.run_runtime(project, False, [], engine_args))
+    shot.report(recipe, image)
+    if args.baseline:
+        raise SystemExit(shot.compare(recipe, image, Path(args.baseline).expanduser(), args.max_ratio,
+                                      Path(args.heatmap).expanduser() if args.heatmap else None, args.json))
+
+
+def image_diff_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("left", nargs="?", help="The reference PNG.")
+    parser.add_argument("right", nargs="?", help="The PNG to compare against it.")
+    parser.add_argument("--threshold", type=float, default=1.0,
+                        help="Luminance delta below which a pixel counts as unchanged (default 1.0).")
+    parser.add_argument("--max-ratio", type=float, help="Fail when more than this share of pixels changed.")
+    parser.add_argument("--max-delta", type=float, help="Fail when any pixel differs by more than this delta.")
+    parser.add_argument("--heatmap", help="Write the delta as a grayscale PNG here.")
+    parser.add_argument("--json", action="store_true", help="Print one JSON document.")
+    parser.add_argument("--self-test", action="store_true",
+                        help="Check the reader and the diff against known-good and known-bad images.")
+
+
+def image_diff_run(args: argparse.Namespace) -> None:
+    if args.self_test:
+        image_diff.self_test()
+        return
+    if not args.left or not args.right:
+        fail("image-diff", "two images are required unless --self-test is given")
+    raise SystemExit(image_diff.compare_paths(args.left, args.right, threshold=args.threshold,
+                                              max_ratio=args.max_ratio, max_delta=args.max_delta,
+                                              heatmap=args.heatmap, as_json=args.json))
 
 
 def test_args(parser: argparse.ArgumentParser) -> None:

@@ -1,0 +1,153 @@
+"""Render one scene once and hand back its screenshot, with the recipe that produced it.
+
+A screenshot is only evidence if the next one can be taken the same way. The window size, the
+scene, the pipeline and the frame are all part of the answer, so this command pins them, says
+what it ran, and refuses to call a run successful when the picture is not there.
+
+The size asymmetry is why the report prints both numbers: a window request of 2560x1440 came
+back as a 2940x1608 shot on this machine, and a baseline taken at one size silently stops
+being comparable to a shot taken at the other.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+from . import image_diff
+
+PIPELINES = ("deferred", "forward")
+
+
+@dataclass(frozen=True)
+class Recipe:
+    project: Path | None
+    scene: Path | None
+    output: Path
+    pipeline: str
+    width: int | None
+    height: int | None
+    frame: int
+    settle: int
+
+
+def _automation_config(recipe: Recipe) -> Path | None:
+    """Only a pipeline that is not the host default needs a config document."""
+    if recipe.pipeline == PIPELINES[0]:
+        return None
+    document = {"smoke": {"renderPipeline": {"target": recipe.pipeline, "frame": 1}}}
+    handle = tempfile.NamedTemporaryFile("w", suffix=".json", prefix="ya-shot-", delete=False)
+    with handle:
+        json.dump(document, handle)
+    return Path(handle.name)
+
+
+def engine_args(recipe: Recipe) -> list[str]:
+    """The full runtime command line, in one place so a printed recipe is the recipe."""
+    arguments: list[str] = []
+    scene = resolve_scene(recipe)
+    if scene is not None:
+        arguments += ["--scene", str(scene)]
+    if recipe.width is not None:
+        arguments += ["--width", str(recipe.width)]
+    if recipe.height is not None:
+        arguments += ["--height", str(recipe.height)]
+    arguments += [
+        "--screenshot", str(recipe.output),
+        "--screenshot-frame", str(recipe.frame),
+        "--exit-after-frame", str(recipe.frame + recipe.settle),
+        "--log-level", "warn",
+    ]
+    config = _automation_config(recipe)
+    if config is not None:
+        arguments += ["--automation-config", str(config)]
+    return arguments
+
+
+def resolve_scene(recipe: Recipe) -> Path | None:
+    """The scene file the runtime will actually load, or a refusal naming where we looked.
+
+    A scene path the runtime cannot find is not an error it reports: it starts, renders an
+    empty frame, and hands back a black screenshot that looks like a finding. That is why the
+    existence check belongs here, before the run.
+    """
+    if recipe.scene is None:
+        return None
+    candidate = recipe.scene.expanduser()
+    roots = [Path.cwd()]
+    if recipe.project is not None:
+        roots.append(recipe.project.parent)
+    looked: list[Path] = []
+    for root in roots:
+        along = candidate if candidate.is_absolute() else root / candidate
+        looked.append(along.resolve())
+        if along.exists():
+            return along.resolve()
+    unique = list(dict.fromkeys(looked))
+    raise SystemExit("shot: scene not found; looked at " + " and ".join(str(path) for path in unique))
+
+
+def take(recipe: Recipe, run) -> image_diff.Image:
+    """Run the runtime until the screenshot lands, then read what it wrote.
+
+    The runner is passed in rather than imported: this module describes a shot, the CLI owns
+    the build and the lease it runs under.
+    """
+    recipe.output.parent.mkdir(parents=True, exist_ok=True)
+    if recipe.output.exists():
+        recipe.output.unlink()
+    config = _automation_config(recipe)
+    try:
+        result = run(engine_args(recipe))
+    finally:
+        if config is not None:
+            config.unlink(missing_ok=True)
+    if result is not None and result.returncode != 0:
+        raise SystemExit(f"shot: the runtime exited {result.returncode} ({recipe.output} not trusted)")
+    if not recipe.output.exists():
+        raise SystemExit(f"shot: the runtime exited without writing {recipe.output}")
+    return image_diff.read_png(recipe.output)
+
+
+def report(recipe: Recipe, shot: image_diff.Image) -> None:
+    stats = image_diff.stats(shot)
+    print(f"shot: {recipe.output} {shot.width}x{shot.height} mean={stats.mean:.2f} max={stats.maximum:.0f}"
+          f" pipeline={recipe.pipeline} frame={recipe.frame}")
+    if stats.maximum == 0:
+        print("shot: the shot is entirely black; nothing was rendered into it, so it is not evidence "
+              "of anything (check the scene, the camera, and the pipeline switch)", file=sys.stderr)
+    if recipe.width is not None and recipe.height is not None:
+        if (shot.width, shot.height) != (recipe.width, recipe.height):
+            print(f"shot: asked for a {recipe.width}x{recipe.height} window and got a "
+                  f"{shot.width}x{shot.height} shot; a baseline must be taken at the size you compare "
+                  "against (pass the same --width/--height on both sides)", file=sys.stderr)
+
+
+def compare(recipe: Recipe, shot: image_diff.Image, baseline: Path, max_ratio: float | None,
+            heatmap: Path | None, as_json: bool) -> int:
+    before = image_diff.read_png(baseline)
+    result = image_diff.diff(before, shot)
+    if heatmap is not None:
+        image_diff.write_heatmap(heatmap, before, shot)
+    if as_json:
+        print(json.dumps({
+            "baseline": str(baseline),
+            "shot": str(recipe.output),
+            "width": result.width,
+            "height": result.height,
+            "changed": result.changed,
+            "ratio": result.ratio,
+            "maxDelta": result.max_delta,
+            "box": None if result.box is None else [result.box.left, result.box.top,
+                                                    result.box.right, result.box.bottom],
+        }, ensure_ascii=False))
+    else:
+        print(image_diff.describe(result))
+    if max_ratio is not None and result.ratio > max_ratio:
+        print(f"shot: {100 * result.ratio:.3f}% of pixels differ from the baseline, "
+              f"budget {100 * max_ratio:.3f}%", file=sys.stderr)
+        return 1
+    return 0
