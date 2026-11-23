@@ -292,8 +292,9 @@ sampler 数组只能常量索引，所以“一个 cube array + w 索引”是 f
    engaged 的 optional 字段导出，未知键由序列化器点名；见下节。
 3. ✅ **方向光壳不再有手写镜像**（已落地，2026-11-23，见下节）：`FrameContext::DirectionalLightData`
    删除，View 只持有 `DirectionalShadowMath::CascadeData`，各 fill 现场构造生成类型。
-4. **阴影选灯层对账**：批次 19 已落点光选灯（cast 标记 + 稳定键 + 预算），核对聚光是否同一入口，
-   再决定 263/285/289/293/271/265 是否可做。
+4. ✅ **阴影选灯层对账**（已对账，2026-11-23，见下节）：聚光走同一个 `selectShadowedLights`
+   入口（`kind=1` 过滤）；285/289/293 已恢复，271 在本线其实已落地；263/265 需先有 large-batch
+   探针与 parity 门禁才能验，暂不动。
 5. **阴影质量契约**：215/274 稳定性，bias/PCF 组（733/737/749/753/756/764/841/842），逐条可验收；
    `biasTexels` 已统一，先对账再挑。
 6. **阴影静态缓存** 318/698/711/718/722：纯性能，最后做。
@@ -302,6 +303,25 @@ sampler 数组只能常量索引，所以“一个 cube array + w 索引”是 f
 8. **分支落地**：本线 = main + 4 提交，可 ff 合入；`feature-lines.tsv` 的 status 停在 11-19，需按
    能力核验一次。
 
+### 阴影选灯层对账（2026-11-23 对账结论）
+
+聚光和点光共用同一个入口 `selectShadowedLights<Capacity>(candidates, budget, kind)`：两边都是
+「cast 标记 + 稳定键排序 + 预算截断」，差别只在 `kind` 过滤（点光 `kind=0`、聚光 `kind=1`）与两个
+独立预算（`getEffectivePointLightCount()` 对 `MAX_SPOT_LIGHT_SHADOWS`，一个 cube 一个 slice，本就
+不能共用一个槽池）。`prepareView` 是这个决定的唯一写入点，shadow pass 与灯缓冲都只读它。
+
+逐条结论：
+
+- 285/289/293（谁投影由关卡决定 / cube 面由选择决定 / 决定只做一次发生在 view packet）：已在
+  本线恢复，对应 `bCastShadow`、`PointShadowSelection`、`Extractor::prepareView`。
+- 271（聚光拿自己的 shadow slice）：本线已落地——`shadowedSpots`/`spotShadowMatrices`、
+  `DirectionalShadowPass::appendSpotPasses`、`SceneLightInstanceData::shadow.mapIndex` 按 slot 写。
+  台账 `feature-lines.tsv` 的 pending 是旧版状态，不是缺口。
+- 263（点光 indirect draw 默认开）与 265（cull slice 按 batch 定容，不用 4096 常量）：当前分支仍是
+  `pointLightUseIndirect=false`、`POINT_SHADOW_MAX_DRAWS_PER_FACE=4096` 固定容量。这两条的正确形态
+  在 oldmain 上依赖一个 large-batch 探针（单 cube face 4200 casters）与 `run_point_shadow_parity.py`
+  门禁，本线没有这两个脚手架；在没有它们之前做，只能改完就说「看起来没坏」，因此暂不做，等阴影
+  静态缓存（计划 6）一并把探针建起来再取。
 ### 方向光不再有手写镜像（2026-11-23 落地）
 
 `FrameContext::DirectionalLightData` 是生成 `DirectionalLight` 的手写镜像：`direction/color/intensity`
