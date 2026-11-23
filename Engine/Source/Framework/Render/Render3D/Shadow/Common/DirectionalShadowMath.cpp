@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
 
 namespace ya::DirectionalShadowMath
 {
@@ -12,71 +11,106 @@ namespace ya::DirectionalShadowMath
 namespace
 {
 
-glm::vec3 unproject(const glm::mat4& inverseViewProjection, float x, float y, float z)
+struct ProjectionFacts
 {
-    const glm::vec4 world = inverseViewProjection * glm::vec4(x, y, z, 1.0f);
-    return glm::vec3(world) / world.w;
+    float nearPlane   = 0.1f;
+    float farPlane    = 100.0f;
+    float tanHalfFovY = 1.0f;
+    float aspect      = 1.0f;
+};
+
+ProjectionFacts readProjection(const glm::mat4& projection)
+{
+    ProjectionFacts facts{};
+    // A perspective projection carries everything the fit needs: near and far in
+    // the third column, the vertical half-angle and the aspect ratio on the
+    // diagonal. Reading them here is what lets a cascade be a function of the
+    // projection and the split ratios alone -- the eight world-space frustum
+    // corners made the answer depend on where the camera happened to point.
+    // glm::perspectiveRH_ZO writes f/(n-f) and f*n/(n-f), so b/a is the near plane
+    // and the far plane follows from the same two entries.
+    const float a     = projection[2][2];
+    const float b     = projection[3][2];
+    facts.nearPlane   = (std::abs(a) > 1e-6f) ? b / a : 0.1f;
+    facts.farPlane    = (std::abs(1.0f + a) > 1e-6f) ? a * facts.nearPlane / (1.0f + a) : 100.0f;
+    facts.tanHalfFovY = 1.0f / std::max(projection[1][1], 1e-6f);
+    facts.aspect      = projection[1][1] / std::max(projection[0][0], 1e-6f);
+    return facts;
 }
 
-glm::mat4 buildCascadeViewProjection(const std::array<glm::vec3, 8>& corners,
-                                     const glm::vec3&                lightDirection,
-                                     uint32_t                       shadowResolution,
-                                     bool                           bStableFit,
-                                     float                          depthRangeMultiplier)
+/// Bounding sphere of the frustum slice that ends at the given distance: the
+/// camera is the centre, so the radius holds for every view direction. That is
+/// the whole point -- a tight box around the slice reshapes itself when the
+/// camera turns, and a box that reshapes itself crawls.
+float radiusAt(float distance, const ProjectionFacts& projection)
 {
-    glm::vec3 center(0.0f);
-    for (const glm::vec3& corner : corners) {
-        center += corner;
-    }
-    center /= static_cast<float>(corners.size());
-
-    float radius = 0.0f;
-    for (const glm::vec3& corner : corners) {
-        radius = std::max(radius, glm::length(corner - center));
-    }
-    radius = std::max(radius, 0.5f);
-    if (bStableFit) {
-        radius = std::ceil(radius * 16.0f) / 16.0f;
-    }
-
-    const glm::vec3 direction = glm::normalize(lightDirection);
-    const glm::vec3 worldUp = std::abs(glm::dot(direction, glm::vec3(0, 1, 0))) > 0.98f
-                                  ? glm::vec3(0, 0, 1)
-                                  : glm::vec3(0, 1, 0);
-    const glm::mat4 lightView = FMath::lookAt(center - direction * (radius * 2.0f), center, worldUp);
-
-    glm::vec3 minimum(std::numeric_limits<float>::max());
-    glm::vec3 maximum(std::numeric_limits<float>::lowest());
-    for (const glm::vec3& corner : corners) {
-        const glm::vec3 lightSpace = glm::vec3(lightView * glm::vec4(corner, 1.0f));
-        minimum                    = glm::min(minimum, lightSpace);
-        maximum                    = glm::max(maximum, lightSpace);
-    }
-
-    if (bStableFit) {
-        glm::vec2 centerXY = glm::vec2(lightView * glm::vec4(center, 1.0f));
-        const float texelSize = (radius * 2.0f) / static_cast<float>(std::max(1u, shadowResolution));
-        centerXY             = glm::floor(centerXY / texelSize) * texelSize;
-        minimum.x            = centerXY.x - radius;
-        maximum.x            = centerXY.x + radius;
-        minimum.y            = centerXY.y - radius;
-        maximum.y            = centerXY.y + radius;
-    }
-
-    const float zMultiplier = std::max(depthRangeMultiplier, 1.0f);
-    const float baseNear     = std::max(0.1f, -maximum.z);
-    const float baseFar      = std::max(baseNear + 1.0f, -minimum.z);
-    const float nearPlane    = std::max(0.1f, baseNear / zMultiplier);
-    const float farPlane     = std::max(nearPlane + 1.0f, baseFar * zMultiplier);
-    const glm::mat4 lightProjection = FMath::orthographic(
-        minimum.x, maximum.x, minimum.y, maximum.y, nearPlane, farPlane);
-    return lightProjection * lightView;
+    const float t = projection.tanHalfFovY;
+    return distance * std::sqrt(1.0f + t * t * (1.0f + projection.aspect * projection.aspect));
 }
 
 } // namespace
 
+glm::mat4 fitCascade(const glm::vec3& cameraPosition,
+                     const glm::vec3& lightDirection,
+                     float            radius,
+                     float            nearPlane,
+                     float            farPlane,
+                     uint32_t         shadowResolution,
+                     bool             bStableFit)
+{
+    const glm::vec3 direction = glm::normalize(lightDirection);
+    const glm::vec3 worldUp = std::abs(glm::dot(direction, glm::vec3(0, 1, 0))) > 0.98f
+                                  ? glm::vec3(0, 0, 1)
+                                  : glm::vec3(0, 1, 0);
+    const float     r        = std::max(radius, 0.5f);
+    const glm::vec3 eye      = cameraPosition - direction * (r * 2.0f);
+    glm::mat4       view     = FMath::lookAt(eye, cameraPosition, worldUp);
+
+    if (bStableFit) {
+        // Snap the anchor to whole texels. The anchor is the camera position, so
+        // a camera that only turns keeps the same texel origin; snapping anything
+        // derived from the view direction would put the crawl back.
+        const float     texelWorld       = (r * 2.0f) / static_cast<float>(std::max(1u, shadowResolution));
+        const glm::vec3 anchorLightSpace = glm::vec3(view * glm::vec4(cameraPosition, 1.0f));
+        const glm::vec2 snapped =
+            glm::floor(glm::vec2(anchorLightSpace) / texelWorld) * texelWorld;
+        view = glm::translate(glm::mat4(1.0f),
+                              glm::vec3(snapped - glm::vec2(anchorLightSpace), 0.0f)) *
+               view;
+    }
+
+    return FMath::orthographic(-r, r, -r, r, nearPlane, farPlane) * view;
+}
+
+CascadeData fitSingleCascade(const glm::vec3& lightDirection,
+                           const glm::vec3& cameraPosition,
+                           float            shadowDistance,
+                           uint32_t         shadowResolution,
+                           bool             bStableFit)
+{
+    // One cascade covers the whole shadow distance behind the camera, so its
+    // radius is that distance rather than a slice's bounding sphere. The eye is
+    // still the camera: this path used to sit half the distance ahead of it,
+    // which made the box slide when the camera turned in place.
+    const float radius    = std::max(shadowDistance, 1.0f);
+    const float nearPlane = 0.1f;
+    const float farPlane  = std::max(radius * 4.0f, nearPlane + 1.0f);
+    CascadeData result{};
+    result.count            = 1;
+    result.splits[0]        = shadowDistance;
+    result.radii[0]         = radius;
+    result.viewProjections[0] = fitCascade(cameraPosition,
+                                           lightDirection,
+                                           radius,
+                                           nearPlane,
+                                           farPlane,
+                                           shadowResolution,
+                                           bStableFit);
+    return result;
+}
+
 CascadeData buildCascades(const glm::vec3& lightDirection,
-                          const glm::mat4& cameraView,
+                          const glm::vec3& cameraPosition,
                           const glm::mat4& cameraProjection,
                           float            shadowDistance,
                           uint32_t         shadowResolution,
@@ -88,57 +122,39 @@ CascadeData buildCascades(const glm::vec3& lightDirection,
     CascadeData result{};
     result.count = std::clamp(cascadeCount, 1u, static_cast<uint32_t>(MAX_DIRECTIONAL_CASCADES));
 
-    const glm::mat4 inverseViewProjection = glm::inverse(cameraProjection * cameraView);
-    std::array<glm::vec3, 4> cameraNearCorners{};
-    std::array<glm::vec3, 4> cameraFarCorners{};
-    uint32_t cornerIndex = 0;
-    for (float y : {-1.0f, 1.0f}) {
-        for (float x : {-1.0f, 1.0f}) {
-            cameraNearCorners[cornerIndex] = unproject(inverseViewProjection, x, y, 0.0f);
-            cameraFarCorners[cornerIndex]  = unproject(inverseViewProjection, x, y, 1.0f);
-            ++cornerIndex;
-        }
-    }
-
-    const float cameraNear = std::max(
-        0.01f,
-        std::abs((cameraView * glm::vec4(cameraNearCorners[0], 1.0f)).z));
-    const float cameraFar = std::max(
-        cameraNear + 0.1f,
-        std::abs((cameraView * glm::vec4(cameraFarCorners[0], 1.0f)).z));
+    const ProjectionFacts projection = readProjection(cameraProjection);
+    const float cameraNear = std::max(projection.nearPlane, 0.01f);
+    const float cameraFar  = std::max(projection.farPlane, cameraNear + 0.1f);
     const float effectiveFar = std::clamp(shadowDistance, cameraNear + 0.1f, cameraFar);
 
     constexpr float MIN_SPLIT_GAP = 0.001f;
-    float previousRatio = 0.0f;
+    float           previousRatio = 0.0f;
     for (uint32_t cascadeIndex = 0; cascadeIndex + 1 < result.count; ++cascadeIndex) {
         const float maxRatio = 1.0f - MIN_SPLIT_GAP * static_cast<float>(result.count - cascadeIndex - 1);
         const float ratio = std::clamp(
             splitRatios[cascadeIndex], previousRatio + MIN_SPLIT_GAP, maxRatio);
         result.splits[cascadeIndex] = cameraNear + (effectiveFar - cameraNear) * ratio;
-        previousRatio = ratio;
+        previousRatio               = ratio;
     }
     result.splits[result.count - 1] = effectiveFar;
 
-    float splitNear = cameraNear;
+    const float zMultiplier = std::max(depthRangeMultiplier, 1.0f);
     for (uint32_t cascadeIndex = 0; cascadeIndex < result.count; ++cascadeIndex) {
-        const float splitFar = result.splits[cascadeIndex];
-        const float nearFactor = (splitNear - cameraNear) / (cameraFar - cameraNear);
-        const float farFactor  = (splitFar - cameraNear) / (cameraFar - cameraNear);
-
-        std::array<glm::vec3, 8> cascadeCorners{};
-        for (uint32_t corner = 0; corner < cameraNearCorners.size(); ++corner) {
-            const glm::vec3 ray = cameraFarCorners[corner] - cameraNearCorners[corner];
-            cascadeCorners[corner]     = cameraNearCorners[corner] + ray * nearFactor;
-            cascadeCorners[corner + 4] = cameraNearCorners[corner] + ray * farFactor;
-        }
-
-        result.viewProjections[cascadeIndex] = buildCascadeViewProjection(
-            cascadeCorners,
-            lightDirection,
-            shadowResolution,
-            bStableFit,
-            depthRangeMultiplier);
-        splitNear = splitFar;
+        // The window is measured from the camera-anchored eye, so its depth
+        // extent is the same sphere the radius describes: r behind the anchor to
+        // 3r in front of it. The multiplier widens that window symmetrically, the
+        // way it did when the extent came from the frustum corners.
+        const float radius    = radiusAt(result.splits[cascadeIndex], projection);
+        result.radii[cascadeIndex] = radius;
+        const float nearPlane = std::max(0.1f, radius / zMultiplier);
+        const float farPlane  = std::max(nearPlane + 1.0f, 3.0f * radius * zMultiplier);
+        result.viewProjections[cascadeIndex] = fitCascade(cameraPosition,
+                                                          lightDirection,
+                                                          radius,
+                                                          nearPlane,
+                                                          farPlane,
+                                                          shadowResolution,
+                                                          bStableFit);
     }
 
     return result;

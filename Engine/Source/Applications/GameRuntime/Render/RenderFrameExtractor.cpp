@@ -83,60 +83,6 @@ glm::vec3 resolveDirectionalVector(TransformComponent* transform, const glm::vec
     return glm::vec3(0.0f, 0.0f, -1.0f);
 }
 
-glm::mat4 buildStableDirectionalShadowViewProjection(const glm::vec3& lightDirection,
-                                                     const glm::vec3& cameraPosition,
-                                                     const glm::mat4& cameraView,
-                                                     float            shadowDistance,
-                                                     uint32_t         shadowResolution)
-{
-    const float distance     = std::max(shadowDistance, 1.0f);
-    const float radius       = distance;
-    const float nearPlane    = 0.1f;
-    const float farPlane     = std::max(distance * 4.0f, nearPlane + 1.0f);
-    const float texelWorld   = (radius * 2.0f) / static_cast<float>(std::max(1u, shadowResolution));
-
-    const glm::mat4 invView        = glm::inverse(cameraView);
-    const glm::vec3 cameraForward  = glm::normalize(glm::vec3(invView * glm::vec4(0, 0, -1, 0)));
-    const glm::vec3 focusCenter    = cameraPosition + cameraForward * (distance * 0.5f);
-    const glm::vec3 worldUp        = std::abs(glm::dot(lightDirection, glm::vec3(0, 1, 0))) > 0.98f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
-    const glm::vec3 lightPosition  = focusCenter - lightDirection * (distance * 2.0f);
-
-    glm::mat4 view = FMath::lookAt(lightPosition, focusCenter, worldUp);
-
-    // Snap the shadow anchor in light space to texel units so camera motion does not shimmer.
-    const glm::vec3 centerLightSpace = glm::vec3(view * glm::vec4(focusCenter, 1.0f));
-    const glm::vec2 snappedXY        = glm::floor(glm::vec2(centerLightSpace) / texelWorld) * texelWorld;
-    const glm::vec3 snapOffset       = glm::vec3(snappedXY - glm::vec2(centerLightSpace), 0.0f);
-    view                             = glm::translate(glm::mat4(1.0f), snapOffset) * view;
-
-    const glm::mat4 projection = FMath::orthographic(-radius, radius, -radius, radius, nearPlane, farPlane);
-    return projection * view;
-}
-
-glm::mat4 buildDirectionalShadowViewProjection(const glm::vec3& lightDirection,
-                                               const glm::vec3& cameraPosition,
-                                               const glm::mat4& cameraView,
-                                               const ShadowSettings& shadowSettings)
-{
-    if (shadowSettings.directionalStableFit) {
-        return buildStableDirectionalShadowViewProjection(lightDirection,
-                                                          cameraPosition,
-                                                          cameraView,
-                                                          shadowSettings.directionalDistance,
-                                                          shadowSettings.resolution);
-    }
-
-    const float distance         = std::max(shadowSettings.directionalDistance, 1.0f);
-    const glm::mat4 invView      = glm::inverse(cameraView);
-    const glm::vec3 cameraForward = glm::normalize(glm::vec3(invView * glm::vec4(0, 0, -1, 0)));
-    const glm::vec3 focusCenter  = cameraPosition + cameraForward * (distance * 0.5f);
-    const glm::vec3 worldUp      = std::abs(glm::dot(lightDirection, glm::vec3(0, 1, 0))) > 0.98f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
-    const glm::vec3 lightPosition = focusCenter - lightDirection * (distance * 2.0f);
-    const glm::mat4 view         = FMath::lookAt(lightPosition, focusCenter, worldUp);
-    const glm::mat4 projection   = FMath::orthographic(-distance, distance, -distance, distance, 0.1f, std::max(distance * 4.0f, 1.1f));
-    return projection * view;
-}
-
 /// View visibility is policy, not component state: authored content keeps the
 /// `Game` default while a generated companion takes the feature set and host
 /// declared for its host component. Only companions pay the lookup.
@@ -639,17 +585,19 @@ void RenderFrameExtractor::prepareViewLights(const ViewPrepareInput& input, View
     const glm::vec3       lightDirection = out.sceneSnapshot->directionalLightSource.direction;
 
     auto& cascades = out.directionalCascades;
-    cascades.viewProjections[0] = buildDirectionalShadowViewProjection(
-        lightDirection, input.cameraPos, input.view, shadowSettings);
-    cascades.splits[0] = shadowSettings.directionalDistance;
-    cascades.count    = 1;
-
+    // Both paths hang the fit on the camera position: the single box used to sit
+    // half the shadow distance ahead of it, and the cascades on the centroid of
+    // the frustum corners, so turning in place slid the shadow map.
     const uint32_t cascadeCount = shadowSettings.getEffectiveDirectionalCascadeCount();
     if (cascadeCount > 1) {
         cascades = DirectionalShadowMath::buildCascades(
-            lightDirection, input.view, input.projection, shadowSettings.directionalDistance,
+            lightDirection, input.cameraPos, input.projection, shadowSettings.directionalDistance,
             shadowSettings.resolution, cascadeCount, shadowSettings.directionalStableFit,
             shadowSettings.directionalCascadeSplitRatios, shadowSettings.directionalDepthRangeMultiplier);
+    } else {
+        cascades = DirectionalShadowMath::fitSingleCascade(
+            lightDirection, input.cameraPos, shadowSettings.directionalDistance,
+            shadowSettings.resolution, shadowSettings.directionalStableFit);
     }
 }
 
