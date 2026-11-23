@@ -367,3 +367,23 @@ automation，键在顶层 `shadow.*`，再套一层 `automation` 就查不到。
 光阴影 mean 26.82→7.51（72.4% 像素），`shadow.bias=0.05` 差 0.245%。真正的缺口是静默，已补：
 启动时一行 INFO 说明实际取到了哪些覆盖，根上多一层 automation 对象、或 shadow 下有未知键都会
 WARN 点名。
+
+### 全量测试基线：release 模式 40 FAIL 是 main 现状，不是本线回归（2026-11-23 查清）
+
+重建后的 `ya-testing`（release）全量 2103 用例有 40 项失败。曾怀疑跨 dylib ABI 偏斜，用
+`./ya b ya-testing -- -r` 强制重编整个依赖闭包（全部 dylib 时间戳刷新到同一时刻）后仍 40 FAIL，
+该假设否决。决定性对照：在**纯 main checkout**（`/Users/mark/1/craft/ya`，未含本线任何改动）上
+分别构建 debug 与 release 两种配置的 `ya-testing`：
+
+- main **debug** 全新二进制：CountingAllocatorTest 6/6 PASS、GUIHeadlessHost 1/1 PASS、
+  ScriptBindingTest 9/9 PASS。
+- main **release** 全新二进制：CountingAllocatorTest 3/6 FAIL、GUIHeadlessHost 1/1 FAIL、
+  ScriptBindingTest 5/5 FAIL —— 失败集合与本线 release **逐项一致**。
+
+结论：这 40 FAIL 由 **release 构建模式**引起，在 main 自身同样复现，与本线 33 文件改动无关
+（失败模块 GUI/Core/Script/Reflection 相对 main 逐字节相同）。此前记录的“1610 OK / 4 FAIL”基线
+是 11-06 旧二进制（测试集更小）；当前 2103 用例集下 release 的真实状态就是 40 FAIL。
+
+附带发现：该 gtest 二进制失败时**退出码仍为 0**（判绿只能靠 SUMMARY 行，不能靠 exit code）；
+`asset-fields` 门禁脚本正是解析 SUMMARY 行，因此不受影响。后续全量回归请以 **debug 配置**为准，
+或把 release 的 40 项当作 main 已知红。
