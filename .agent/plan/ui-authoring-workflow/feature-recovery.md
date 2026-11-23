@@ -302,6 +302,22 @@ sampler 数组只能常量索引，所以“一个 cube array + w 索引”是 f
 8. **分支落地**：本线 = main + 4 提交，可 ff 合入；`feature-lines.tsv` 的 status 停在 11-19，需按
    能力核验一次。
 
+### 门禁缺口：`asset-fields` 只有行、没有用例（2026-11-23 发现）
+
+`./ya lint` 的 `asset-fields` 行在 main 上就注册了（`Script/ya_tools/checks/__init__.py:144`），
+移植版检查脚本 `Script/ya_tools/checks/check_asset_fields.py` 也在，但它驱动的审计用例
+`Engine/Test/Source/Core/ReflectionAssetFieldAuditTest.cpp` 只存在于 `agent/uaw2`、`oldmain`、
+`refactor/script-architecture`、`refactor/script-control` 四个分支，从未合进 main。
+
+后果：任何一次**新鲜的** `ya-testing` 构建跑这一行都必然 FAIL（脚本报 “the audit printed no
+summary line; it did not run to completion”，gtest 报 0 个用例）。main 上此前的 PASS 只是因为
+`build/macosx/arm64/release/ya-testing` 还是 11-06 的旧二进制，里面带着那个用例。本次重建二进制后
+它第一次真实暴露，与聚光拆分无关（改动不碰资产与 GUI）。
+
+恢复 = 取 `9b185f33a` 起的测试源（约 215 行，走真实 loader 数 “Property not found” 行）+
+它同时修掉的两份场景死字段，再按 main 现有 loader 接口核对一遍。属于“恢复旧 main 能力”，
+排在资源线（第 7 项）一起做。
+
 ### SpotLightComponent 独立（已落地，2026-11-23）
 
 `PointLightComponent` 只剩点光该有的四个字段（color/intensity/bCastShadow/farPlane）。
