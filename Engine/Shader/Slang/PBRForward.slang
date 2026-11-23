@@ -133,22 +133,9 @@ vec4 sampleTexture(in Sampler2D tex, ETextureSlot slot, vec2 uv)
     return tex.Sample(getUV(slot, uv));
 }
 
-float calculateDirectionalShadow(float3 worldPos, float3 norm, float3 lightDir)
+float sampleDirectionalCascade(vec3 biasedWorldPos, vec3 norm, vec3 lightDir, uint cascadeIndex)
 {
-#if !YA_DEFERRED_ENABLE_SHADOW_MAPPING
-    return 0.0;
-#else
-    float viewDepth = max(-mul(uFrame.viewMat, float4(worldPos, 1.0)).z, 0.0);
-    uint cascadeIndex = 0;
-    for (uint i = 0; i + 1 < uLight.dirLight.cascadeCount; ++i) {
-        if (viewDepth > uLight.dirLight.cascadeSplits[i]) {
-            cascadeIndex = i + 1;
-        }
-    }
-    cascadeIndex = min(cascadeIndex, max(uLight.dirLight.cascadeCount, 1u) - 1u);
-
-    float4 fragLightSpacePos = mul(uLight.dirLight.shadowMatrices[cascadeIndex],
-                                   float4(directionalNormalOffsetWorld(worldPos, norm, uLight.dirLight.normalBias), 1.0));
+    float4 fragLightSpacePos = mul(uLight.dirLight.shadowMatrices[cascadeIndex], float4(biasedWorldPos, 1.0));
     float w = fragLightSpacePos.w;
     if (abs(w) < 1e-6) {
         return 0.0;
@@ -157,6 +144,8 @@ float calculateDirectionalShadow(float3 worldPos, float3 norm, float3 lightDir)
     float3 projCoords = fragLightSpacePos.xyz / w;
     float2 uv = projCoords.xy * 0.5 + 0.5;
     float curDepth = projCoords.z;
+
+    // Tolerate both ZO [0,1] and NO [-1,1] depth conventions.
     if (curDepth < 0.0 || curDepth > 1.0) {
         float curDepth01 = curDepth * 0.5 + 0.5;
         if (curDepth01 >= 0.0 && curDepth01 <= 1.0) {
@@ -164,6 +153,8 @@ float calculateDirectionalShadow(float3 worldPos, float3 norm, float3 lightDir)
         }
     }
 
+    // Outside the cascade there is no shadow information, and a fragment the
+    // cascade does not cover is not occluded: return 0 (= lit), not 1.
     if (curDepth <= 0.0 || curDepth >= 1.0 || uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
         return 0.0;
     }
@@ -171,8 +162,28 @@ float calculateDirectionalShadow(float3 worldPos, float3 norm, float3 lightDir)
     float bias = directionalSlackWorld(norm, lightDir, uLight.dirLight.biasTexels, uLight.dirLight.shadowTexelSize);
     return shadowPcf(uDirectionalLightShadowMap, uv, cascadeIndex, curDepth, bias,
                      uLight.dirLight.shadowTexelSize, uLight.dirLight.shadowFilter);
+}
+
+float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
+{
+#if !YA_DEFERRED_ENABLE_SHADOW_MAPPING
+    // Returns the shadow factor (1 = occluded); callers multiply by (1 - shadow),
+    // so the fallback is 0.
+    return 0.0;
+#else
+    vec3 biasedWorldPos = directionalNormalOffsetWorld(worldPos, norm, uLight.dirLight.normalBias);
+    float viewDepth = max(-mul(uFrame.viewMat, float4(worldPos, 1.0)).z, 0.0);
+    CascadeSample cascade = selectDirectionalCascadeBlend(viewDepth, uLight.dirLight.cascadeSplits, uLight.dirLight.cascadeCount);
+
+    float shadow = sampleDirectionalCascade(biasedWorldPos, norm, lightDir, cascade.primary);
+    if (cascade.blend > 0.0) {
+        float coarse = sampleDirectionalCascade(biasedWorldPos, norm, lightDir, cascade.secondary);
+        shadow = lerp(shadow, coarse, cascade.blend);
+    }
+    return shadow;
 #endif
 }
+
 
 float calculateLightInstanceShadow(uint lightIndex, float3 worldPos)
 {

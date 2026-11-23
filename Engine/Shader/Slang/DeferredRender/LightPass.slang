@@ -155,35 +155,14 @@ vec3 F_fresnelSchlickRoughness(float cosTheta, vec3 F0, float roughness)
 
 // ── Shading functions ──
 
-uint selectDirectionalCascade(vec3 worldPos)
-{
-    float viewDepth = max(-mul(uFrame.viewMatrix, float4(worldPos, 1.0)).z, 0.0);
-    uint cascadeIndex = 0;
-    for (uint i = 0; i + 1 < uDirectionalLight.dirLight.cascadeCount; ++i) {
-        if (viewDepth > uDirectionalLight.dirLight.cascadeSplits[i]) {
-            cascadeIndex = i + 1;
-        }
-    }
-    return min(cascadeIndex, max(uDirectionalLight.dirLight.cascadeCount, 1u) - 1u);
-}
-
 float filterDirectionalShadow(float2 uv, uint cascadeIndex, float compareDepth, float bias)
 {
     return shadowPcf(uDirectionalLightShadowMap, uv, cascadeIndex, compareDepth, bias,
                      uDirectionalLight.dirLight.shadowTexelSize, uDirectionalLight.dirLight.shadowFilter);
 }
 
-float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
+float sampleDirectionalCascade(vec3 biasedWorldPos, vec3 norm, vec3 lightDir, uint cascadeIndex)
 {
-#if !YA_DEFERRED_ENABLE_SHADOW_MAPPING
-    // Nothing is known to occlude this light. This function returns the shadow
-    // factor (1 = occluded) and every caller multiplies by (1 - shadow), so the
-    // fallback is 0. It was 1 here: this path kept the old convention while the
-    // forward paths had moved on, which blacked out the directional light.
-    return 0.0;
-#else
-    vec3 biasedWorldPos = directionalNormalOffsetWorld(worldPos, norm, uDirectionalLight.dirLight.normalBias);
-    uint cascadeIndex = selectDirectionalCascade(worldPos);
     float4 fragLightSpacePos = mul(uDirectionalLight.dirLight.shadowMatrices[cascadeIndex], float4(biasedWorldPos, 1.0));
     float w = fragLightSpacePos.w;
     if (abs(w) < 1e-6) {
@@ -194,6 +173,7 @@ float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
     float2 uv = projCoords.xy * 0.5 + 0.5;
     float curDepth = projCoords.z;
 
+    // Tolerate both ZO [0,1] and NO [-1,1] depth conventions.
     if (curDepth < 0.0 || curDepth > 1.0) {
         float curDepth01 = curDepth * 0.5 + 0.5;
         if (curDepth01 >= 0.0 && curDepth01 <= 1.0) {
@@ -202,16 +182,37 @@ float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
     }
 
     // Outside the cascade there is no shadow information, and a fragment the
-    // cascade does not cover is not occluded: return 0 (= lit), not 1. The old
-    // 1 here blacked out everything beyond the last cascade.
+    // cascade does not cover is not occluded: return 0 (= lit), not 1.
     if (curDepth <= 0.0 || curDepth >= 1.0 || uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
         return 0.0;
     }
 
     float bias = directionalSlackWorld(norm, lightDir, uDirectionalLight.dirLight.biasTexels, uDirectionalLight.dirLight.shadowTexelSize);
-    return filterDirectionalShadow(uv, cascadeIndex, curDepth, bias);
+    return shadowPcf(uDirectionalLightShadowMap, uv, cascadeIndex, curDepth, bias,
+                     uDirectionalLight.dirLight.shadowTexelSize, uDirectionalLight.dirLight.shadowFilter);
+}
+
+float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
+{
+#if !YA_DEFERRED_ENABLE_SHADOW_MAPPING
+    // Nothing is known to occlude this light. This function returns the shadow
+    // factor (1 = occluded) and every caller multiplies by (1 - shadow), so the
+    // fallback is 0.
+    return 0.0;
+#else
+    vec3 biasedWorldPos = directionalNormalOffsetWorld(worldPos, norm, uDirectionalLight.dirLight.normalBias);
+    float viewDepth = max(-mul(uFrame.viewMatrix, float4(worldPos, 1.0)).z, 0.0);
+    CascadeSample cascade = selectDirectionalCascadeBlend(viewDepth, uDirectionalLight.dirLight.cascadeSplits, uDirectionalLight.dirLight.cascadeCount);
+
+    float shadow = sampleDirectionalCascade(biasedWorldPos, norm, lightDir, cascade.primary);
+    if (cascade.blend > 0.0) {
+        float coarse = sampleDirectionalCascade(biasedWorldPos, norm, lightDir, cascade.secondary);
+        shadow = lerp(shadow, coarse, cascade.blend);
+    }
+    return shadow;
 #endif
 }
+
 
 float calculateLightInstanceShadow(uint lightIndex, vec3 worldPos)
 {

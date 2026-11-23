@@ -21,3 +21,59 @@ float directionalSlackWorld(float3 worldNormal, float3 lightDirection, float bia
     float ndotl = saturate(dot(normalize(worldNormal), normalize(lightDirection)));
     return biasTexels * texelSize * lerp(3.0, 1.0, ndotl);
 }
+
+// Which cascade a fragment reads, and whether it reads two of them.
+//
+// A fragment just past a split switches from the tighter cascade to the coarser
+// one, and the two maps do not agree there: same geometry, different texel size
+// and a different depth window. Without a blend the disagreement lands on a
+// straight line across the image that moves with the camera. Mixing the two maps
+// over a short band at the end of the finer cascade turns the line into a
+// gradient.
+struct CascadeSample
+{
+    uint  primary;
+    uint  secondary;
+    float blend;
+};
+
+// Share of a cascade's own depth range that is mixed with the next one. Small
+// enough to keep the finer cascade's detail, wide enough that the seam does not
+// snap between adjacent texels.
+static const float DIRECTIONAL_CASCADE_BLEND_FRACTION = 0.1;
+
+CascadeSample selectDirectionalCascadeBlend(float viewDepth, float4 splits, uint cascadeCount)
+{
+    const uint count = max(cascadeCount, 1u);
+    uint       index = 0;
+    for (uint i = 0; i + 1 < count; ++i)
+    {
+        if (viewDepth > splits[i])
+        {
+            index = i + 1;
+        }
+    }
+    index = min(index, count - 1);
+
+    CascadeSample sample;
+    sample.primary   = index;
+    sample.secondary = index;
+    sample.blend     = 0.0;
+
+    // The last cascade has nothing coarser to blend into.
+    if (index + 1 >= count)
+    {
+        return sample;
+    }
+
+    const float nearEdge = (index == 0) ? 0.0 : splits[index - 1];
+    const float farEdge  = splits[index];
+    const float band     = max((farEdge - nearEdge) * DIRECTIONAL_CASCADE_BLEND_FRACTION, 1e-4);
+
+    if (viewDepth > farEdge - band)
+    {
+        sample.secondary = index + 1;
+        sample.blend     = saturate((viewDepth - (farEdge - band)) / band);
+    }
+    return sample;
+}
