@@ -19,6 +19,7 @@
 #include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "Resource/Core/Mesh/BuiltinMeshAssets.h"
 #include "ECS/Systems/Components/PointLightComponent.h"
+#include "ECS/Systems/Components/SpotLightComponent.h"
 #include "ECS/Component/RenderComponent.h"
 #include "Scene3D/TransformComponent.h"
 #include "ECS/Systems/Components/CameraComponent.h"
@@ -142,8 +143,17 @@ std::optional<glm::vec3> findFirstPointLightPosition(Scene* scene)
         return std::nullopt;
     }
 
-    auto view = scene->getRegistry().view<PointLightComponent, TransformComponent>();
-    for (const auto& [entity, light, transform] : view.each()) {
+    for (const auto& [entity, light, transform] :
+         scene->getRegistry().view<PointLightComponent, TransformComponent>().each()) {
+        (void)entity;
+        if (light.intensity <= 0.0f) {
+            continue;
+        }
+        return transform.getWorldPosition();
+    }
+
+    for (const auto& [entity, light, transform] :
+         scene->getRegistry().view<SpotLightComponent, TransformComponent>().each()) {
         (void)entity;
         if (light.intensity <= 0.0f) {
             continue;
@@ -973,6 +983,14 @@ void AppAutomationControlService::handleGetEntityInfo(App& app, const AppAutomat
         result["point_light"] = {
             {"color", {light->color.x, light->color.y, light->color.z}},
             {"intensity", light->intensity},
+        };
+    }
+    if (auto* spot = scene->_registry.try_get<SpotLightComponent>(target->getHandle())) {
+        result["spot_light"] = {
+            {"color", {spot->color.x, spot->color.y, spot->color.z}},
+            {"intensity", spot->intensity},
+            {"innerConeAngle", spot->_innerConeAngle},
+            {"outerConeAngle", spot->_outerConeAngle},
         };
     }
 

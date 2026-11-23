@@ -13,6 +13,7 @@
 #include "ECS/Systems/Components/CameraComponent.h"
 #include "ECS/Systems/Components/DirectionalLightComponent.h"
 #include "ECS/Systems/Components/PointLightComponent.h"
+#include "ECS/Systems/Components/SpotLightComponent.h"
 #include "ECS/Systems/Components/TerrainComponent.h"
 #include "GameEditor/EditorChrome.h"
 #include "GameEditor/EditorViewProducer.h"
@@ -353,6 +354,20 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
                 if (node) {
                     if (auto* node3D = dynamic_cast<Node3D*>(node)) {
                         node3D->getEntity()->addComponent<PointLightComponent>();
+                    }
+                }
+                return node;
+            });
+
+        registry.registerPreset(
+            "Light",
+            "Spot Light",
+            "Cone light with inner and outer angles",
+            [](Scene& scene, const std::string& name, Node* parent) -> Node* {
+                Node* node = scene.createNode3D(name, parent);
+                if (node) {
+                    if (auto* node3D = dynamic_cast<Node3D*>(node)) {
+                        node3D->getEntity()->addComponent<SpotLightComponent>();
                     }
                 }
                 return node;

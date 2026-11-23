@@ -1592,20 +1592,13 @@
           ]
         },
         "PointLightComponent": {
-          "_constant": 1.0,
-          "_innerConeAngle": 30.0,
-          "_linear": 0.09,
-          "_outerConeAngle": 45.0,
-          "_quadratic": 0.032,
-          "_type": 0,
           "color": [
             1.0,
             1.0,
             1.0
           ],
           "farPlane": 100.0,
-          "intensity": 1.0,
-          "nearPlane": 0.1
+          "intensity": 1.0
         },
         "TransformComponent": {
           "_position": [
@@ -1774,20 +1767,13 @@
           ]
         },
         "PointLightComponent": {
-          "_constant": 1.0,
-          "_innerConeAngle": 30.0,
-          "_linear": 0.09,
-          "_outerConeAngle": 45.0,
-          "_quadratic": 0.032,
-          "_type": 0,
           "color": [
             300.0,
             300.0,
             300.0
           ],
           "farPlane": 100.0,
-          "intensity": 1.0,
-          "nearPlane": 0.1
+          "intensity": 1.0
         },
         "RenderComponent": {
           "RenderingLayer": "Opaque"
@@ -1898,20 +1884,13 @@
           ]
         },
         "PointLightComponent": {
-          "_constant": 1.0,
-          "_innerConeAngle": 30.0,
-          "_linear": 0.09,
-          "_outerConeAngle": 45.0,
-          "_quadratic": 0.032,
-          "_type": 0,
           "color": [
             300.0,
             300.0,
             300.0
           ],
           "farPlane": 100.0,
-          "intensity": 1.0,
-          "nearPlane": 0.1
+          "intensity": 1.0
         },
         "RenderComponent": {
           "RenderingLayer": "Opaque"
@@ -2256,20 +2235,13 @@
           ]
         },
         "PointLightComponent": {
-          "_constant": 1.0,
-          "_innerConeAngle": 30.0,
-          "_linear": 0.09,
-          "_outerConeAngle": 45.0,
-          "_quadratic": 0.032,
-          "_type": 0,
           "color": [
             300.0,
             300.0,
             300.0
           ],
           "farPlane": 100.0,
-          "intensity": 1.0,
-          "nearPlane": 0.1
+          "intensity": 1.0
         },
         "RenderComponent": {
           "RenderingLayer": "Opaque"
@@ -3434,20 +3406,13 @@
           ]
         },
         "PointLightComponent": {
-          "_constant": 1.0,
-          "_innerConeAngle": 30.0,
-          "_linear": 0.09,
-          "_outerConeAngle": 45.0,
-          "_quadratic": 0.032,
-          "_type": 0,
           "color": [
             1.0,
             1.0,
             1.0
           ],
           "farPlane": 100.0,
-          "intensity": 1.0,
-          "nearPlane": 0.1
+          "intensity": 1.0
         },
         "RenderComponent": {
           "RenderingLayer": "Opaque"
@@ -3977,20 +3942,13 @@
           ]
         },
         "PointLightComponent": {
-          "_constant": 1.0,
-          "_innerConeAngle": 30.0,
-          "_linear": 0.09,
-          "_outerConeAngle": 45.0,
-          "_quadratic": 0.032,
-          "_type": 0,
           "color": [
             300.0,
             300.0,
             300.0
           ],
           "farPlane": 100.0,
-          "intensity": 1.0,
-          "nearPlane": 0.1
+          "intensity": 1.0
         },
         "RenderComponent": {
           "RenderingLayer": "Opaque"

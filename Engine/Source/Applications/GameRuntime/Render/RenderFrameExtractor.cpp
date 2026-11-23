@@ -26,6 +26,7 @@
 #include "ECS/Component/Mesh/SkinnedMeshRendererComponent.h"
 #include "Render3D/Services/MaterialRuntimeCache.h"
 #include "ECS/Systems/Components/PointLightComponent.h"
+#include "ECS/Systems/Components/SpotLightComponent.h"
 #include "ECS/Systems/AnimatorComponent.h"
 #include "ECS/Systems/Components/TerrainComponent.h"
 #include "Scene3D/TransformComponent.h"
@@ -592,23 +593,33 @@ void RenderFrameExtractor::extractSceneLights(entt::registry& reg, SceneSnapshot
         SceneLightInstanceData data{};
     };
     std::vector<ExtractedLight> lights;
+    // One entry per light entity, both kinds in one list: kind is the type the
+    // entity carries, and the list order is the scene key order either way.
     for (const auto& [e, plc, tc] : reg.view<PointLightComponent, TransformComponent>().each()) {
         auto& entry    = lights.emplace_back();
         entry.entityId = static_cast<uint32_t>(e);
         auto& pl       = entry.data;
-        pl.kind        = static_cast<uint32_t>(plc._type);
-        pl.constant    = plc._constant;
-        pl.linear      = plc._linear;
-        pl.quadratic   = plc._quadratic;
+        pl.kind        = 0u;
         pl.position    = tc._position;
         pl.spotDir     = tc.getForward();
-        pl.innerCos = glm::cos(glm::radians(plc._innerConeAngle));
-        pl.outerCos = glm::cos(glm::radians(plc._outerConeAngle));
-        pl.nearPlane   = plc.nearPlane;
         pl.range       = plc.farPlane;
         pl.color       = plc.color;
         pl.intensity   = plc.intensity;
         pl.bCastsShadow = plc.bCastShadow;
+    }
+    for (const auto& [e, slc, tc] : reg.view<SpotLightComponent, TransformComponent>().each()) {
+        auto& entry    = lights.emplace_back();
+        entry.entityId = static_cast<uint32_t>(e);
+        auto& pl       = entry.data;
+        pl.kind        = 1u;
+        pl.position    = tc._position;
+        pl.spotDir     = tc.getForward();
+        pl.innerCos    = glm::cos(glm::radians(slc._innerConeAngle));
+        pl.outerCos    = glm::cos(glm::radians(slc._outerConeAngle));
+        pl.range       = slc.farPlane;
+        pl.color       = slc.color;
+        pl.intensity   = slc.intensity;
+        pl.bCastsShadow = slc.bCastShadow;
     }
     std::sort(lights.begin(), lights.end(), [](const ExtractedLight& a, const ExtractedLight& b) {
         return a.entityId < b.entityId;

@@ -287,11 +287,7 @@ sampler 数组只能常量索引，所以“一个 cube array + w 索引”是 f
 已核销：binding 拆分已落地；`automation.shadow.bias` 到不了管线是我把配置多套了一层，不是第二
 真源，诊断已补（取用清单 / 未知键点名 / 未显式传配置保持 Debug）。
 
-1. **`SpotLightComponent` 独立**（本线最后一块数据模型）：删 `PointLightComponent::_type`，以及已无
-   渲染意义的 `_constant/_linear/_quadratic`、`nearPlane`；连带改场景 JSON（SpotLights、
-   HelloMaterial、两个 probe）、编辑器件注册、`PointShadowSelection` 的 kind 过滤。
-   验收：309 用例 + `./ya run-editor HelloMaterial -- --exit-after-frame=1` exit 0 + SpotLights
-   改前后逐像素一致（序列化字段除外）。
+1. ✅ **`SpotLightComponent` 独立**（已落地，2026-11-23，见下节）。
 2. **自动化覆盖的静默面收敛**：smoke / render / screenshot 三组键照 `shadow.*` 的写法补“取用清单 +
    未知键点名”，未显式传配置时只落 Debug。
 3. **forward 的 `LightData` 壳对齐**：这次保留它是允许形态，但 `FrameContext::DirectionalLightData`
@@ -305,6 +301,24 @@ sampler 数组只能常量索引，所以“一个 cube array + w 索引”是 f
    ASTC 400/402/403。
 8. **分支落地**：本线 = main + 4 提交，可 ff 合入；`feature-lines.tsv` 的 status 停在 11-19，需按
    能力核验一次。
+
+### SpotLightComponent 独立（已落地，2026-11-23）
+
+`PointLightComponent` 只剩点光该有的四个字段（color/intensity/bCastShadow/farPlane）。
+`SpotLightComponent` 单独一个类型，多出 `_innerConeAngle/_outerConeAngle`；`_type`、
+`_constant/_linear/_quadratic`、`nearPlane` 全部删除（前者是类型标志，后四个没有任何着色器读）。
+
+- `kind` 由组件类型决定：extractor 两个 view 各写一次（点光 0、聚光 1），合并后仍按 entityId
+  排序，光的顺序不变。
+- 近平面不再是作者属性：`SceneLightInstanceData.nearPlane` 固定 0.1，cube 面与聚光切片共用。
+- 场景 4 份（SpotLights、HelloMaterial、两个 probe）按类型改写；编辑器加 `Spot Light` 预设；
+  灯光 companion、自动化详情、`findFirstPointLightPosition` 同步。
+
+验证：309 用例；GUIWorkbench 构建通过；`./ya run-editor HelloMaterial -- --exit-after-frame=1`
+exit=0；SpotLights 3 盏聚光改前后逐像素相同（mean 26.82，0 px）；SpotShadowProbe 差 46 px
+（0.001%），集中在阴影 bbox (1301,853)-(1638,1033)，即 `nearPlane` 0.3→0.1 的阴影边缘位移。
+`ya-testing` 全量 1610 OK / 4 FAIL，4 个都在 GUI 主题/停靠套件，GUI 源码与测试相对 main
+零差异（属 main 现状）。
 
 ### binding 拆分（已落地，2026-11-22）
 

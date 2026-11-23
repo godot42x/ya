@@ -31,6 +31,7 @@
 #include "ECS/Systems/Components/CameraComponent.h"
 #include "ECS/Systems/Components/DirectionalLightComponent.h"
 #include "ECS/Systems/Components/PointLightComponent.h"
+#include "ECS/Systems/Components/SpotLightComponent.h"
 #include "ECS/Systems/WorldScriptRuntime.h"
 #include "ECS/System/RayCastMousePickingSystem.h"
 #include "ECS/Systems/JSScriptingSystem.h"
@@ -420,6 +421,7 @@ void App::init(AppDesc ci)
     auto companionManager = ya::makeShared<CompanionManager>(sys5.get());
     companionManager->declareHost<CameraComponent>(ya::makeCameraCompanionSpec(CameraCompanionPolicy{}));
     companionManager->declareHost<PointLightComponent>(ya::makePointLightCompanionSpec(billboardPolicy.point));
+    companionManager->declareHost<SpotLightComponent>(ya::makeSpotLightCompanionSpec(billboardPolicy.point));
     companionManager->declareHost<DirectionalLightComponent>(ya::makeDirectionalLightCompanionSpec(billboardPolicy.directional));
     sys5->addRule(companionManager);
     sys5->addRule(ya::makeShared<MaterialRenderLinkageRule>(sys5.get()));

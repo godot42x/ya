@@ -168,10 +168,6 @@ struct SceneLightInstanceData
     glm::vec3 position = glm::vec3(0.0f);
     uint32_t  kind = 0u;
 
-    float constant  = 1.0f;
-    float linear    = 0.09f;
-    float quadratic = 0.032f;
-
     glm::vec3 color = glm::vec3(1.0f);
     float     intensity = 1.0f;
 
@@ -179,6 +175,9 @@ struct SceneLightInstanceData
     float     innerCos = 0.0f;
     float     outerCos = 0.0f;
 
+    /// Near plane of this light's shadow view (cube faces and the spot slice).
+    /// One constant for every light: it is a projection detail, not an authored
+    /// property of the lamp.
     float nearPlane = 0.1f;
     /// How far the light reaches. Separate from the shadow map: the map's depth
     /// range and the question of whether this light has one live in its shadow

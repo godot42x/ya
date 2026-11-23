@@ -7,6 +7,7 @@
 #include "ECS/Entity.h"
 #include "ECS/Systems/Components/DirectionalLightComponent.h"
 #include "ECS/Systems/Components/PointLightComponent.h"
+#include "ECS/Systems/Components/SpotLightComponent.h"
 #include "ECS/Systems/TransformSystem.h"
 #include "Hierarchy/Node.h"
 #include "Render/Adapters/Companion/CompanionManager.h"
@@ -135,13 +136,16 @@ CompanionSpec makeLightCompanionSpec(const LightBillboardConfig& config, bool bD
             billboard->tint           = glm::vec4(light->_color * std::max(light->intensity, 0.2f), 1.0f);
             billboard->worldDirection = resolveHostForward(reg, handle, light->_direction);
         }
-        else {
-            const auto* light = reg.try_get<PointLightComponent>(handle);
-            if (!light) {
-                return;
-            }
+        else if (const auto* light = reg.try_get<PointLightComponent>(handle)) {
             billboard->tint           = glm::vec4(light->color * std::max(light->intensity, 0.2f), 1.0f);
             billboard->worldDirection = glm::vec3(0.0f, 0.0f, -1.0f);
+        }
+        else if (const auto* light = reg.try_get<SpotLightComponent>(handle)) {
+            billboard->tint           = glm::vec4(light->color * std::max(light->intensity, 0.2f), 1.0f);
+            billboard->worldDirection = glm::vec3(0.0f, 0.0f, -1.0f);
+        }
+        else {
+            return;
         }
         scene.notifyComponentEdited(companion.getHandle(), type_index_v<BillboardComponent>);
     };
@@ -204,6 +208,11 @@ CompanionSpec makeCameraCompanionSpec(const CameraCompanionPolicy& policy)
 }
 
 CompanionSpec makePointLightCompanionSpec(const LightBillboardConfig& config)
+{
+    return makeLightCompanionSpec(config, false);
+}
+
+CompanionSpec makeSpotLightCompanionSpec(const LightBillboardConfig& config)
 {
     return makeLightCompanionSpec(config, false);
 }

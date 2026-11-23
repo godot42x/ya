@@ -137,8 +137,7 @@
       0.0
      ]
     },
-    "PointLightComponent": {
-     "_type": 1,
+    "SpotLightComponent": {
      "color": [
       1.0,
       0.95,
@@ -146,7 +145,6 @@
      ],
      "intensity": 40.0,
      "bCastShadow": false,
-     "nearPlane": 0.3,
      "farPlane": 30.0,
      "_innerConeAngle": 14.0,
      "_outerConeAngle": 22.0

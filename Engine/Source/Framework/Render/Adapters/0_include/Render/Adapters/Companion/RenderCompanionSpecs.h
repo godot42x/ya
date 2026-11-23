@@ -54,6 +54,7 @@ struct LightBillboardPolicy
 /// material slots free.
 [[nodiscard]] YA_RENDER_ECS_ADAPTERS_API CompanionSpec makeCameraCompanionSpec(const CameraCompanionPolicy& policy);
 [[nodiscard]] YA_RENDER_ECS_ADAPTERS_API CompanionSpec makePointLightCompanionSpec(const LightBillboardConfig& config);
+[[nodiscard]] YA_RENDER_ECS_ADAPTERS_API CompanionSpec makeSpotLightCompanionSpec(const LightBillboardConfig& config);
 [[nodiscard]] YA_RENDER_ECS_ADAPTERS_API CompanionSpec makeDirectionalLightCompanionSpec(const LightBillboardConfig& config);
 
 } // namespace ya

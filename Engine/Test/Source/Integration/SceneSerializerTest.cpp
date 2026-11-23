@@ -12,6 +12,7 @@
 #include "Resource/Core/Material/MaterialFamilies.h"
 #include "ECS/Systems/Components/CameraComponent.h"
 #include "ECS/Systems/Components/PointLightComponent.h"
+#include "ECS/Systems/Components/SpotLightComponent.h"
 #include "GameRuntime/Render/SceneCameraQuery.h"
 #include "ECS/Systems/TransformSystem.h"
 #include "ECS/Entity.h"
@@ -539,9 +540,8 @@ TEST(SceneSerializerTest, SpotLightDirectionAndConeAnglesRoundtrip)
     ASSERT_NE(node, nullptr);
     Entity* entity = node->getEntity();
     ASSERT_NE(entity, nullptr);
-    auto* light = entity->addComponent<PointLightComponent>();
+    auto* light = entity->addComponent<SpotLightComponent>();
     ASSERT_NE(light, nullptr);
-    light->_type            = PointLightComponent::Type::Spot;
     light->_innerConeAngle  = 22.5f;
     light->_outerConeAngle  = 41.0f;
     light->intensity        = 3.0f;
@@ -565,9 +565,10 @@ TEST(SceneSerializerTest, SpotLightDirectionAndConeAnglesRoundtrip)
 
     Entity* loaded = loadedScene.getEntityByName("Spot");
     ASSERT_NE(loaded, nullptr);
-    auto* loadedLight = loaded->getComponent<PointLightComponent>();
+    // The kind is the component type: an omni must not come back from a spot.
+    EXPECT_FALSE(loaded->hasComponent<PointLightComponent>());
+    auto* loadedLight = loaded->getComponent<SpotLightComponent>();
     ASSERT_NE(loadedLight, nullptr);
-    EXPECT_EQ(loadedLight->_type, PointLightComponent::Type::Spot);
     EXPECT_FLOAT_EQ(loadedLight->_innerConeAngle, 22.5f);
     EXPECT_FLOAT_EQ(loadedLight->_outerConeAngle, 41.0f);
     EXPECT_FLOAT_EQ(loadedLight->intensity, 3.0f);
