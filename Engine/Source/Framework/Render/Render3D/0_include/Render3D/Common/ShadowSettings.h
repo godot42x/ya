@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Reflection/Reflection.h"
 #include "RHI/RenderDefines.h"
 
 #include <algorithm>
@@ -248,3 +249,18 @@ inline bool tryParseShadowFilterValue(std::string_view text, EShadowFilter::T& o
 } // namespace shadow_parse
 
 } // namespace ya
+
+// Registered so a configuration document can name a preset or give its value.
+YA_REFLECT_ENUM_BEGIN(ya::EShadowQuality::T)
+YA_REFLECT_ENUM_VALUE(Off)
+YA_REFLECT_ENUM_VALUE(Low)
+YA_REFLECT_ENUM_VALUE(Medium)
+YA_REFLECT_ENUM_VALUE(High)
+YA_REFLECT_ENUM_VALUE(Ultra)
+YA_REFLECT_ENUM_END()
+
+YA_REFLECT_ENUM_BEGIN(ya::EShadowFilter::T)
+YA_REFLECT_ENUM_VALUE(Hard)
+YA_REFLECT_ENUM_VALUE(PCF_Low)
+YA_REFLECT_ENUM_VALUE(PCF_High)
+YA_REFLECT_ENUM_END()

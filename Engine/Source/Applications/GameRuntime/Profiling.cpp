@@ -2,8 +2,6 @@
 
 #include "GameRuntime/App.h"
 
-#include "Core/Config/ConfigManager.h"
-
 #include "Core/Log.h"
 #include "Core/Profiling/Instrumentor.h"
 #include "Core/Profiling/PerfState.h"
@@ -20,7 +18,6 @@ namespace ya::profiling
 namespace
 {
 
-constexpr const char* AUTOMATION_CONFIG_DOC_NAME = "automation";
 
 RuntimeSessionPaths& runtimeSessionPathsStorage()
 {
@@ -112,36 +109,6 @@ const char* getCompileModeLabel()
     case ECompileMode::Disabled:
     default:
         return "Compiled Out";
-    }
-}
-
-void applyAppOverrides(AppDesc& appDesc)
-{
-    auto& configManager = ConfigManager::get();
-    if (!configManager.hasDocument(AUTOMATION_CONFIG_DOC_NAME)) {
-        return;
-    }
-
-    if (!appDesc.profiling.bCpuProfileOverridden) {
-        if (bool bCpuProfileEnabled = false;
-            configManager.tryGet<bool>(AUTOMATION_CONFIG_DOC_NAME, "profile.cpu.enabled", bCpuProfileEnabled)) {
-            appDesc.profiling.bCpuProfileEnabled    = bCpuProfileEnabled;
-            appDesc.profiling.bCpuProfileOverridden = true;
-        }
-    }
-
-    if (!appDesc.profiling.bCpuProfileOutputOverridden) {
-        if (std::string cpuProfileOutputPath;
-            configManager.tryGet<std::string>(AUTOMATION_CONFIG_DOC_NAME, "profile.cpu.output", cpuProfileOutputPath)) {
-            appDesc.profiling.cpuProfileOutputPath = std::move(cpuProfileOutputPath);
-        }
-    }
-
-    if (!appDesc.profiling.bProfileSessionNameOverridden) {
-        if (std::string profileSessionName;
-            configManager.tryGet<std::string>(AUTOMATION_CONFIG_DOC_NAME, "profile.sessionName", profileSessionName) && !profileSessionName.empty()) {
-            appDesc.profiling.profileSessionName = std::move(profileSessionName);
-        }
     }
 }
 

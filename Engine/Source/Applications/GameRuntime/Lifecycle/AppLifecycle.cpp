@@ -217,7 +217,6 @@ void App::init(AppDesc ci)
         auto& configManager           = ConfigManager::get();
         app._ci.bEnableRenderDoc      = app._ci.bEnableRenderDoc || configManager.getOr<bool>("engine", "enableRenderDoc", false);
         app._ci.disabledGraphicsCards = configManager.getOr<std::vector<std::string>>("engine", "disableGraphicsCards", app._ci.disabledGraphicsCards);
-        profiling::applyAppOverrides(app._ci);
         AppAutomation::applyStartupOverrides(app._ci);
         AppAutomation::applyLogOverrides(app._ci);
     }

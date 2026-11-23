@@ -285,11 +285,11 @@ sampler 数组只能常量索引，所以“一个 cube array + w 索引”是 f
 ### 仍待做（2026-11-23 重排）
 
 已核销：binding 拆分已落地；`automation.shadow.bias` 到不了管线是我把配置多套了一层，不是第二
-真源，诊断已补（取用清单 / 未知键点名 / 未显式传配置保持 Debug）。
+真源；诊断已补，并在同日换成反射驱动（见下节），不再维护键表。
 
 1. ✅ **`SpotLightComponent` 独立**（已落地，2026-11-23，见下节）。
-2. **自动化覆盖的静默面收敛**：smoke / render / screenshot 三组键照 `shadow.*` 的写法补“取用清单 +
-   未知键点名”，未显式传配置时只落 Debug。
+2. ✅ **自动化覆盖的静默面收敛**（已落地，2026-11-23）：改由反射字段驱动文档，取用清单从
+   engaged 的 optional 字段导出，未知键由序列化器点名；见下节。
 3. **forward 的 `LightData` 壳对齐**：这次保留它是允许形态，但 `FrameContext::DirectionalLightData`
    仍是生成 `DirectionalLight` 的手写镜像，应对齐成生成类型。
 4. **阴影选灯层对账**：批次 19 已落点光选灯（cast 标记 + 稳定键 + 预算），核对聚光是否同一入口，
@@ -301,6 +301,38 @@ sampler 数组只能常量索引，所以“一个 cube array + w 索引”是 f
    ASTC 400/402/403。
 8. **分支落地**：本线 = main + 4 提交，可 ff 合入；`feature-lines.tsv` 的 status 停在 11-19，需按
    能力核验一次。
+
+### 自动化覆盖改由反射字段驱动（2026-11-23 落地）
+
+原诊断补丁（35 个键的平行表）被否：键表与加载器是两份真源，加一个键要改两处。改为用反射描述
+文档——键存在是因为字段存在。
+
+- Core 补 `std::optional<T>` 字段支持，形态照容器扩展：`OptionalProperty.h`（`IOptionalProperty` +
+  `OptionalProperty<T>` + 注册表）+ `PropertyOptionalHelper::tryRegisterOptional` 挂进
+  `YA_REFLECT_FIELD` 注册宏。序列化：空 → null，有值 → 交给内层（标量 / 枚举 / 类 / 容器都走）；
+  反序列化：null → reset，有值 → emplace 后按内层类型读。optional-of-container 顺带注册内层容器扩展。
+- 枚举名解析改为大小写不敏感（`parseEnumName`）：配置写 `"low"`，C++ 枚举名是 `Low`；未知名字在
+  optional 分支先校验，失败就不落覆盖（不把默认值当成用户给的值）。
+- `AppAutomationShadowOverrides`、`EShadowQuality::T`、`EShadowFilter::T` 就地反射；文档结构体只在
+  `AppAutomation.cpp`（smoke / screenshot / profile，shadow 直接复用覆盖结构体）。35 键表与
+  `describeShadowOverrides` 删除。
+- 取用清单不再手写：walk 反射文档里 engaged 的 optional 字段得到键名，清单不会与 schema 漂移；
+  未知键由序列化器点名 `Property '<类>.<字段>' not found`。
+- `profile.*` 从 `Profiling.cpp` 移入 `applyStartupOverrides`：同一份文档只解析一次，避免两处各自
+  反序列化造成重复告警；`profiling::applyAppOverrides` 删除。
+- 语义保留：CLI 优先、非法值告警并忽略、范围钳制（resolution 128..8192、cascades 1..3、
+  `maxPointLightShadows ≤ MAX_POINT_LIGHTS`、depthRangeMultiplier ≥ 1）集中在 sanitize。
+- `frame` 字段用 32 位：`uint64_t` 没有 JSON 标量 facet，而补注册标量 facet 会改变场景 resave 基线
+  （如 `SkyboxComponent::authoringVersion`），不在本次范围；帧号 32 位足够。
+
+验证：新增 `OptionalSerializationTest` 6 例（空 / 有值 round-trip、显式 null、缺键不动、枚举名或整数、
+未知枚举名不生效）；`AppAutomationConfigTest` 6 例 + 容器 26 例 + 审计与重存基线，合计 48 PASS；全量
+release 2109 例 2066 PASS，失败集与 40-FAIL 基线逐条一致（无新增）；`./ya lint --only asset-fields`
+PASS；真实运行四种文档形状（正常 / 拼错 / 多套一层 `automation` / 显式空）分别给出取用清单、逐键点名、
+结构告警 + 未知键、none taken。
+
+后续（未做）：给 int64/uint64/uint16 等补 JSON facet 能顺带消掉审计里 `Class 't' not found` 噪音，
+但会改动所有含这类字段文档的 resave 文本，需与基线一起更新，单独一笔做。
 
 ### `asset-fields` 门禁已恢复（2026-11-23 落地）
 

@@ -9,7 +9,11 @@
 #include "GameRuntime/Automation/AppScreenshotCapture.h"
 
 #include "Core/Config/ConfigManager.h"
+#include "Core/Reflection/PropertyAccessor.h"
+#include "Core/Reflection/Reflection.h"
+#include "Core/Reflection/ReflectionSerializer.h"
 #include "Graph/RenderGraphResourceRegistry.h"
+#include "Render3D/Common/AppAutomation.h"
 #include "Render3D/Common/ShadowSettings.h"
 
 #include "Core/Log.h"
@@ -25,7 +29,9 @@
 
 #include <algorithm>
 #include <array>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace ya
 {
@@ -74,194 +80,380 @@ bool tryParseScreenshotTargetValue(std::string_view text, EAutomationScreenshotT
     return false;
 }
 
-void loadSmokeLogAutomationOverrides(AppDesc& appDesc)
+// The automation document, described by reflected fields instead of a parallel
+// key table: a key exists because a field exists, and a key the reader does not
+// know is reported by the serializer as an unknown property.
+struct FAutomationConfigSmokeLog
 {
-    auto& configManager = ConfigManager::get();
-    if (!configManager.hasDocument(AUTOMATION_CONFIG_DOC_NAME)) {
-        return;
-    }
+    YA_REFLECT_BEGIN_NAMED(FAutomationConfigSmokeLog, "AutomationConfigSmokeLog")
+    YA_REFLECT_FIELD(level)
+    YA_REFLECT_FIELD(detailLevel)
+    YA_REFLECT_END()
 
-    if (!appDesc.automation.logLevel.has_value()) {
-        if (std::string logLevelText;
-            configManager.tryGet<std::string>(AUTOMATION_CONFIG_DOC_NAME, "smoke.log.level", logLevelText) && !logLevelText.empty()) {
-            logcc::LogLevel::T parsedLogLevel = logcc::LogLevel::Info;
-            if (tryParseLogLevel(logLevelText, parsedLogLevel)) {
-                appDesc.automation.logLevel = parsedLogLevel;
-            }
-            else {
-                YA_CORE_WARN("Ignoring invalid automation smoke log level override: {}", logLevelText);
-            }
-        }
-    }
+    std::optional<std::string> level;
+    std::optional<std::string> detailLevel;
+};
 
-    if (!appDesc.automation.logDetailLevel.has_value()) {
-        if (std::string logDetailLevelText;
-            configManager.tryGet<std::string>(AUTOMATION_CONFIG_DOC_NAME, "smoke.log.detailLevel", logDetailLevelText) && !logDetailLevelText.empty()) {
-            logcc::LogLevel::T parsedLogDetailLevel = logcc::LogLevel::Warn;
-            if (tryParseLogLevel(logDetailLevelText, parsedLogDetailLevel)) {
-                appDesc.automation.logDetailLevel = parsedLogDetailLevel;
-            }
-            else {
-                YA_CORE_WARN("Ignoring invalid automation smoke log detail level override: {}", logDetailLevelText);
-            }
-        }
-    }
-}
-
-void loadScreenshotAutomationOverrides(AppDesc& appDesc)
+struct FAutomationConfigRenderResolution
 {
-    auto& configManager = ConfigManager::get();
-    if (!configManager.hasDocument(AUTOMATION_CONFIG_DOC_NAME) || appDesc.automation.bScreenshotTargetOverridden) {
-        return;
-    }
+    YA_REFLECT_BEGIN_NAMED(FAutomationConfigRenderResolution, "AutomationConfigRenderResolution")
+    YA_REFLECT_FIELD(width)
+    YA_REFLECT_FIELD(height)
+    YA_REFLECT_FIELD(frame)
+    YA_REFLECT_END()
 
-    if (std::string screenshotTargetText;
-        configManager.tryGet<std::string>(AUTOMATION_CONFIG_DOC_NAME, "screenshot.target", screenshotTargetText)) {
-        EAutomationScreenshotTarget screenshotTarget = EAutomationScreenshotTarget::Viewport;
-        if (tryParseScreenshotTargetValue(screenshotTargetText, screenshotTarget)) {
-            appDesc.automation.screenshotTarget = screenshotTarget;
+    std::optional<uint32_t> width;
+    std::optional<uint32_t> height;
+    std::optional<uint32_t> frame;
+};
+
+struct FAutomationConfigRenderPipeline
+{
+    YA_REFLECT_BEGIN_NAMED(FAutomationConfigRenderPipeline, "AutomationConfigRenderPipeline")
+    YA_REFLECT_FIELD(target)
+    YA_REFLECT_FIELD(frame)
+    YA_REFLECT_END()
+
+    std::optional<std::string> target;
+    std::optional<uint32_t>    frame;
+};
+
+struct FAutomationConfigSsao
+{
+    YA_REFLECT_BEGIN_NAMED(FAutomationConfigSsao, "AutomationConfigSsao")
+    YA_REFLECT_FIELD(enabled)
+    YA_REFLECT_END()
+
+    std::optional<bool> enabled;
+};
+
+struct FAutomationConfigTaa
+{
+    YA_REFLECT_BEGIN_NAMED(FAutomationConfigTaa, "AutomationConfigTaa")
+    YA_REFLECT_FIELD(enabled)
+    YA_REFLECT_END()
+
+    std::optional<bool> enabled;
+};
+
+struct FAutomationConfigDeferred
+{
+    YA_REFLECT_BEGIN_NAMED(FAutomationConfigDeferred, "AutomationConfigDeferred")
+    YA_REFLECT_FIELD(ssao)
+    YA_REFLECT_FIELD(taa)
+    YA_REFLECT_END()
+
+    std::optional<FAutomationConfigSsao> ssao;
+    std::optional<FAutomationConfigTaa>  taa;
+};
+
+struct FAutomationConfigBloom
+{
+    YA_REFLECT_BEGIN_NAMED(FAutomationConfigBloom, "AutomationConfigBloom")
+    YA_REFLECT_FIELD(enabled)
+    YA_REFLECT_END()
+
+    std::optional<bool> enabled;
+};
+
+struct FAutomationConfigToneMapping
+{
+    YA_REFLECT_BEGIN_NAMED(FAutomationConfigToneMapping, "AutomationConfigToneMapping")
+    YA_REFLECT_FIELD(enabled)
+    YA_REFLECT_FIELD(curve)
+    YA_REFLECT_END()
+
+    std::optional<bool>        enabled;
+    std::optional<std::string> curve;
+};
+
+struct FAutomationConfigPostProcess
+{
+    YA_REFLECT_BEGIN_NAMED(FAutomationConfigPostProcess, "AutomationConfigPostProcess")
+    YA_REFLECT_FIELD(enabled)
+    YA_REFLECT_FIELD(bloom)
+    YA_REFLECT_FIELD(toneMapping)
+    YA_REFLECT_END()
+
+    std::optional<bool>                          enabled;
+    std::optional<FAutomationConfigBloom>        bloom;
+    std::optional<FAutomationConfigToneMapping>  toneMapping;
+};
+
+struct FAutomationConfigSmoke
+{
+    YA_REFLECT_BEGIN_NAMED(FAutomationConfigSmoke, "AutomationConfigSmoke")
+    YA_REFLECT_FIELD(log)
+    YA_REFLECT_FIELD(renderResolution)
+    YA_REFLECT_FIELD(renderPipeline)
+    YA_REFLECT_FIELD(deferred)
+    YA_REFLECT_FIELD(antialiasing)
+    YA_REFLECT_FIELD(postprocess)
+    YA_REFLECT_END()
+
+    std::optional<FAutomationConfigSmokeLog>              log;
+    std::optional<FAutomationConfigRenderResolution>     renderResolution;
+    std::optional<FAutomationConfigRenderPipeline>       renderPipeline;
+    std::optional<FAutomationConfigDeferred>             deferred;
+    std::optional<std::string>                            antialiasing;
+    std::optional<FAutomationConfigPostProcess>          postprocess;
+};
+
+struct FAutomationConfigScreenshot
+{
+    YA_REFLECT_BEGIN_NAMED(FAutomationConfigScreenshot, "AutomationConfigScreenshot")
+    YA_REFLECT_FIELD(target)
+    YA_REFLECT_FIELD(frame)
+    YA_REFLECT_END()
+
+    std::optional<std::string> target;
+    std::optional<uint32_t>    frame;
+};
+
+struct FAutomationConfigGpuProfile
+{
+    YA_REFLECT_BEGIN_NAMED(FAutomationConfigGpuProfile, "AutomationConfigGpuProfile")
+    YA_REFLECT_FIELD(renderdoc)
+    YA_REFLECT_FIELD(outputDir)
+    YA_REFLECT_END()
+
+    std::optional<bool>        renderdoc;
+    std::optional<std::string> outputDir;
+};
+
+struct FAutomationConfigCpuProfile
+{
+    YA_REFLECT_BEGIN_NAMED(FAutomationConfigCpuProfile, "AutomationConfigCpuProfile")
+    YA_REFLECT_FIELD(enabled)
+    YA_REFLECT_FIELD(output)
+    YA_REFLECT_END()
+
+    std::optional<bool>        enabled;
+    std::optional<std::string> output;
+};
+
+struct FAutomationConfigProfile
+{
+    YA_REFLECT_BEGIN_NAMED(FAutomationConfigProfile, "AutomationConfigProfile")
+    YA_REFLECT_FIELD(gpu)
+    YA_REFLECT_FIELD(cpu)
+    YA_REFLECT_FIELD(sessionName)
+    YA_REFLECT_END()
+
+    std::optional<FAutomationConfigGpuProfile> gpu;
+    std::optional<FAutomationConfigCpuProfile> cpu;
+    std::optional<std::string>                 sessionName;
+};
+
+struct FAutomationConfigDocument
+{
+    YA_REFLECT_BEGIN_NAMED(FAutomationConfigDocument, "AutomationConfigDocument")
+    YA_REFLECT_FIELD(smoke)
+    YA_REFLECT_FIELD(screenshot)
+    YA_REFLECT_FIELD(profile)
+    YA_REFLECT_FIELD(shadow)
+    YA_REFLECT_END()
+
+    std::optional<FAutomationConfigSmoke>          smoke;
+    std::optional<FAutomationConfigScreenshot>     screenshot;
+    std::optional<FAutomationConfigProfile>        profile;
+    std::optional<AppAutomationShadowOverrides>    shadow;
+};
+
+void applySmokeLogOverrides(AppDesc& appDesc, const FAutomationConfigSmokeLog& log)
+{
+    if (!appDesc.automation.logLevel.has_value() && log.level && !log.level->empty()) {
+        logcc::LogLevel::T parsedLogLevel = logcc::LogLevel::Info;
+        if (tryParseLogLevel(*log.level, parsedLogLevel)) {
+            appDesc.automation.logLevel = parsedLogLevel;
         }
         else {
-            YA_CORE_WARN("Ignoring invalid automation screenshot target override: {}", screenshotTargetText);
+            YA_CORE_WARN("Ignoring invalid automation smoke log level override: {}", *log.level);
         }
     }
 
-    configManager.tryGet<uint64_t>(AUTOMATION_CONFIG_DOC_NAME, "screenshot.frame", appDesc.automation.screenshotTick);
-}
-
-void loadRenderDocAutomationOverrides(AppDesc& appDesc)
-{
-    auto& configManager = ConfigManager::get();
-    if (!configManager.hasDocument(AUTOMATION_CONFIG_DOC_NAME)) {
-        return;
-    }
-
-    if (!appDesc.automation.bRenderDocCaptureOverridden) {
-        if (bool bRenderDocCapture = false;
-            configManager.tryGet<bool>(AUTOMATION_CONFIG_DOC_NAME, "profile.gpu.renderdoc", bRenderDocCapture)) {
-            appDesc.automation.renderDocCapture = bRenderDocCapture;
+    if (!appDesc.automation.logDetailLevel.has_value() && log.detailLevel && !log.detailLevel->empty()) {
+        logcc::LogLevel::T parsedLogDetailLevel = logcc::LogLevel::Warn;
+        if (tryParseLogLevel(*log.detailLevel, parsedLogDetailLevel)) {
+            appDesc.automation.logDetailLevel = parsedLogDetailLevel;
         }
-    }
-
-    if (!appDesc.bRenderDocOutputOverridden) {
-        if (std::string renderDocOutputPath;
-            configManager.tryGet<std::string>(AUTOMATION_CONFIG_DOC_NAME, "profile.gpu.outputDir", renderDocOutputPath) && !renderDocOutputPath.empty()) {
-            appDesc.renderDocCaptureOutputDir = std::move(renderDocOutputPath);
+        else {
+            YA_CORE_WARN("Ignoring invalid automation smoke log detail level override: {}", *log.detailLevel);
         }
     }
 }
 
-void loadRenderResolutionAutomationOverrides(AppDesc& appDesc)
+void applyRenderResolutionOverrides(AppDesc& appDesc, const FAutomationConfigRenderResolution& resolution)
 {
-    auto& configManager = ConfigManager::get();
-    if (!configManager.hasDocument(AUTOMATION_CONFIG_DOC_NAME)) {
+    if (!resolution.width && !resolution.height) {
         return;
     }
 
-    uint32_t width  = 0;
-    uint32_t height = 0;
-    const bool bHasWidth  = configManager.tryGet<uint32_t>(AUTOMATION_CONFIG_DOC_NAME, "smoke.renderResolution.width", width);
-    const bool bHasHeight = configManager.tryGet<uint32_t>(AUTOMATION_CONFIG_DOC_NAME, "smoke.renderResolution.height", height);
-    if (!bHasWidth && !bHasHeight) {
-        return;
-    }
-
+    const uint32_t width  = resolution.width.value_or(0);
+    const uint32_t height = resolution.height.value_or(0);
     if (width == 0 || height == 0) {
         YA_CORE_WARN("Ignoring invalid automation render resolution override: {}x{}", width, height);
         return;
     }
 
-    AppAutomationRenderResolution resolution{
-        .width  = width,
-        .height = height,
+    appDesc.automation.renderResolution = AppAutomationRenderResolution{
+        .width    = width,
+        .height   = height,
+        .hostTick = resolution.frame.value_or(1u),
     };
-    configManager.tryGet<uint64_t>(AUTOMATION_CONFIG_DOC_NAME, "smoke.renderResolution.frame", resolution.hostTick);
-    appDesc.automation.renderResolution = resolution;
 }
 
-void loadPipelineSwitchAutomationOverrides(AppDesc& appDesc)
+void applyPipelineSwitchOverrides(AppDesc& appDesc, const FAutomationConfigRenderPipeline& pipeline)
 {
-    auto& configManager = ConfigManager::get();
-    if (!configManager.hasDocument(AUTOMATION_CONFIG_DOC_NAME)) {
-        return;
-    }
-
-    std::string pipelineText;
-    if (!configManager.tryGet<std::string>(AUTOMATION_CONFIG_DOC_NAME, "smoke.renderPipeline.target", pipelineText) ||
-        pipelineText.empty()) {
+    if (!pipeline.target || pipeline.target->empty()) {
         return;
     }
 
     EAutomationRenderPipeline target = EAutomationRenderPipeline::Deferred;
-    if (!tryParseAutomationRenderPipeline(pipelineText, target)) {
-        YA_CORE_WARN("Ignoring invalid automation render pipeline override: {}", pipelineText);
+    if (!tryParseAutomationRenderPipeline(*pipeline.target, target)) {
+        YA_CORE_WARN("Ignoring invalid automation render pipeline override: {}", *pipeline.target);
         return;
     }
 
-    AppAutomationPipelineSwitch pipelineSwitch{
-        .target = target,
+    appDesc.automation.pipelineSwitch = AppAutomationPipelineSwitch{
+        .target   = target,
+        .hostTick = pipeline.frame.value_or(1u),
     };
-    configManager.tryGet<uint64_t>(AUTOMATION_CONFIG_DOC_NAME, "smoke.renderPipeline.frame", pipelineSwitch.hostTick);
-    appDesc.automation.pipelineSwitch = pipelineSwitch;
 }
 
-void loadPostprocessAutomationOverrides(AppDesc& appDesc)
+void applySmokeOverrides(AppDesc& appDesc, const FAutomationConfigSmoke& smoke)
 {
-    auto& configManager = ConfigManager::get();
-    if (!configManager.hasDocument(AUTOMATION_CONFIG_DOC_NAME)) {
-        return;
+    if (smoke.log) {
+        applySmokeLogOverrides(appDesc, *smoke.log);
+    }
+    if (smoke.renderResolution) {
+        applyRenderResolutionOverrides(appDesc, *smoke.renderResolution);
+    }
+    if (smoke.renderPipeline) {
+        applyPipelineSwitchOverrides(appDesc, *smoke.renderPipeline);
+    }
+    if (smoke.deferred && smoke.deferred->ssao && smoke.deferred->ssao->enabled) {
+        appDesc.automation.deferred.ssaoEnabled = *smoke.deferred->ssao->enabled;
     }
 
-    if (bool ssaoEnabled = false;
-        configManager.tryGet<bool>(AUTOMATION_CONFIG_DOC_NAME, "smoke.deferred.ssao.enabled", ssaoEnabled)) {
-        appDesc.automation.deferred.ssaoEnabled = ssaoEnabled;
-    }
     // One mode, named once. The bool it replaced is still accepted so an older
     // capture script keeps producing the frame it asked for; the mode wins when
     // both are present.
-    std::string antiAliasingName;
-    if (configManager.tryGet<std::string>(AUTOMATION_CONFIG_DOC_NAME, "smoke.antialiasing", antiAliasingName))
-    {
+    if (smoke.antialiasing) {
         EAntiAliasing mode = EAntiAliasing::Off;
-        if (tryParseAntiAliasing(antiAliasingName, mode))
-        {
+        if (tryParseAntiAliasing(*smoke.antialiasing, mode)) {
             appDesc.automation.deferred.antiAliasing = mode;
         }
-        else
-        {
-            YA_CORE_ERROR("[AA] unknown smoke.antialiasing value '{}'; the capture runs Off", antiAliasingName);
+        else {
+            YA_CORE_ERROR("[AA] unknown smoke.antialiasing value '{}'; the capture runs Off", *smoke.antialiasing);
             appDesc.automation.deferred.antiAliasing = EAntiAliasing::Off;
         }
     }
-    else if (bool taaEnabled = false;
-             configManager.tryGet<bool>(AUTOMATION_CONFIG_DOC_NAME, "smoke.deferred.taa.enabled", taaEnabled))
-    {
-        appDesc.automation.deferred.antiAliasing = taaEnabled ? EAntiAliasing::TAA : EAntiAliasing::Off;
-    }
-    if (bool postprocessEnabled = false;
-        configManager.tryGet<bool>(AUTOMATION_CONFIG_DOC_NAME, "smoke.postprocess.enabled", postprocessEnabled)) {
-        appDesc.automation.postprocess.enabled = postprocessEnabled;
-    }
-    if (bool bloomEnabled = false;
-        configManager.tryGet<bool>(AUTOMATION_CONFIG_DOC_NAME, "smoke.postprocess.bloom.enabled", bloomEnabled)) {
-        appDesc.automation.postprocess.bloomEnabled = bloomEnabled;
-    }
-    if (bool toneMappingEnabled = false;
-        configManager.tryGet<bool>(AUTOMATION_CONFIG_DOC_NAME, "smoke.postprocess.toneMapping.enabled", toneMappingEnabled)) {
-        appDesc.automation.postprocess.toneMappingEnabled = toneMappingEnabled;
+    else if (smoke.deferred && smoke.deferred->taa && smoke.deferred->taa->enabled) {
+        appDesc.automation.deferred.antiAliasing = *smoke.deferred->taa->enabled ? EAntiAliasing::TAA : EAntiAliasing::Off;
     }
 
-    if (std::string curveText;
-        configManager.tryGet<std::string>(AUTOMATION_CONFIG_DOC_NAME, "smoke.postprocess.toneMapping.curve", curveText) && !curveText.empty()) {
-        PostProcessingState::EToneMappingCurve curve = PostProcessingState::EToneMappingCurve::ACES;
-        if (tryParseAutomationToneMappingCurve(curveText, curve)) {
-            appDesc.automation.postprocess.toneMappingCurve = curve;
+    if (!smoke.postprocess) {
+        return;
+    }
+
+    const FAutomationConfigPostProcess& postprocess = *smoke.postprocess;
+    if (postprocess.enabled) {
+        appDesc.automation.postprocess.enabled = *postprocess.enabled;
+    }
+    if (postprocess.bloom && postprocess.bloom->enabled) {
+        appDesc.automation.postprocess.bloomEnabled = *postprocess.bloom->enabled;
+    }
+    if (postprocess.toneMapping) {
+        if (postprocess.toneMapping->enabled) {
+            appDesc.automation.postprocess.toneMappingEnabled = *postprocess.toneMapping->enabled;
         }
-        else {
-            YA_CORE_WARN("Ignoring invalid automation tone mapping curve override: {}", curveText);
+        if (postprocess.toneMapping->curve && !postprocess.toneMapping->curve->empty()) {
+            PostProcessingState::EToneMappingCurve curve = PostProcessingState::EToneMappingCurve::ACES;
+            if (tryParseAutomationToneMappingCurve(*postprocess.toneMapping->curve, curve)) {
+                appDesc.automation.postprocess.toneMappingCurve = curve;
+            }
+            else {
+                YA_CORE_WARN("Ignoring invalid automation tone mapping curve override: {}", *postprocess.toneMapping->curve);
+            }
         }
     }
 }
+
+void applyScreenshotOverrides(AppDesc& appDesc, const FAutomationConfigScreenshot& screenshot)
+{
+    if (appDesc.automation.bScreenshotTargetOverridden) {
+        return;
+    }
+
+    if (screenshot.target) {
+        EAutomationScreenshotTarget target = EAutomationScreenshotTarget::Viewport;
+        if (tryParseScreenshotTargetValue(*screenshot.target, target)) {
+            appDesc.automation.screenshotTarget = target;
+        }
+        else {
+            YA_CORE_WARN("Ignoring invalid automation screenshot target override: {}", *screenshot.target);
+        }
+    }
+    if (screenshot.frame) {
+        appDesc.automation.screenshotTick = *screenshot.frame;
+    }
+}
+
+void applyProfileOverrides(AppDesc& appDesc, const FAutomationConfigProfile& profile)
+{
+    if (profile.sessionName && !profile.sessionName->empty() && !appDesc.profiling.bProfileSessionNameOverridden) {
+        appDesc.profiling.profileSessionName = *profile.sessionName;
+    }
+
+    if (profile.cpu) {
+        if (profile.cpu->enabled && !appDesc.profiling.bCpuProfileOverridden) {
+            appDesc.profiling.bCpuProfileEnabled    = *profile.cpu->enabled;
+            appDesc.profiling.bCpuProfileOverridden = true;
+        }
+        if (profile.cpu->output && !appDesc.profiling.bCpuProfileOutputOverridden) {
+            appDesc.profiling.cpuProfileOutputPath = *profile.cpu->output;
+        }
+    }
+
+    if (profile.gpu) {
+        if (profile.gpu->renderdoc && !appDesc.automation.bRenderDocCaptureOverridden) {
+            appDesc.automation.renderDocCapture = *profile.gpu->renderdoc;
+        }
+        if (profile.gpu->outputDir && !profile.gpu->outputDir->empty() && !appDesc.bRenderDocOutputOverridden) {
+            appDesc.renderDocCaptureOutputDir = *profile.gpu->outputDir;
+        }
+    }
+}
+
+/// Ranges the document may not spell out; an out-of-range preset is dropped so
+/// the loader never hands the shadow system a value it cannot use.
+void sanitizeShadowOverrides(AppAutomationShadowOverrides& overrides)
+{
+    if (overrides.quality && *overrides.quality > EShadowQuality::Ultra) {
+        YA_CORE_WARN("Ignoring invalid automation shadow quality override value: {}",
+                     static_cast<uint32_t>(*overrides.quality));
+        overrides.quality.reset();
+    }
+    if (overrides.resolution) {
+        overrides.resolution = std::clamp(*overrides.resolution, 128u, 8192u);
+    }
+    if (overrides.maxPointLightShadows) {
+        overrides.maxPointLightShadows = std::min(*overrides.maxPointLightShadows, static_cast<uint32_t>(MAX_POINT_LIGHTS));
+    }
+    if (overrides.filter && *overrides.filter > EShadowFilter::PCF_High) {
+        YA_CORE_WARN("Ignoring invalid automation shadow filter override value: {}",
+                     static_cast<uint32_t>(*overrides.filter));
+        overrides.filter.reset();
+    }
+    if (overrides.directionalCascades) {
+        overrides.directionalCascades = std::clamp(*overrides.directionalCascades, 1u, static_cast<uint32_t>(MAX_DIRECTIONAL_CASCADES));
+    }
+    if (overrides.directionalDepthRangeMultiplier) {
+        overrides.directionalDepthRangeMultiplier = std::max(*overrides.directionalDepthRangeMultiplier, 1.0f);
+    }
+}
+
 
 bool hasScreenshotAutomation(const AppAutomationOptions& automation)
 {
@@ -624,183 +816,105 @@ bool AppAutomation::shouldDeferQuit(const App& app)
 }
 
 
-/// Every shadow key the loader below understands, so a typo can be named instead
-/// of silently doing nothing.
-constexpr std::array<const char*, 14> kKnownShadowKeys = {
-    "shadow.quality",
-    "shadow.resolution",
-    "shadow.directionalEnabled",
-    "shadow.pointLightEnabled",
-    "shadow.pointLightUseIndirect",
-    "shadow.pointLightIndirectCullEnabled",
-    "shadow.maxPointLightShadows",
-    "shadow.filter",
-    "shadow.bias",
-    "shadow.normalBias",
-    "shadow.directionalDistance",
-    "shadow.directionalCascades",
-    "shadow.directionalCascadeSplitRatios",
-    "shadow.directionalDepthRangeMultiplier",
-};
-
-std::string describeShadowOverrides(const AppAutomationShadowOverrides& overrides)
+namespace
+{
+std::string joinAutomationKeys(const std::vector<std::string>& keys)
 {
     std::string text;
-    const auto  add = [&text](std::string_view name, std::string value) {
+    for (const std::string& key : keys) {
         if (!text.empty()) {
             text += ", ";
         }
-        text += name;
-        text += '=';
-        text += std::move(value);
-    };
-    const auto addBool = [&add](std::string_view name, const std::optional<bool>& value) {
-        if (value) {
-            add(name, *value ? "true" : "false");
-        }
-    };
-    const auto addNumber = [&add](std::string_view name, const auto& value) {
-        if (value) {
-            add(name, std::to_string(*value));
-        }
-    };
-
-    addNumber("quality", overrides.quality);
-    addNumber("resolution", overrides.resolution);
-    addBool("directionalEnabled", overrides.directionalEnabled);
-    addBool("pointLightEnabled", overrides.pointLightEnabled);
-    addBool("pointLightUseIndirect", overrides.pointLightUseIndirect);
-    addBool("pointLightIndirectCullEnabled", overrides.pointLightIndirectCullEnabled);
-    addNumber("maxPointLightShadows", overrides.maxPointLightShadows);
-    addNumber("filter", overrides.filter);
-    addNumber("bias", overrides.bias);
-    addNumber("normalBias", overrides.normalBias);
-    addNumber("directionalDistance", overrides.directionalDistance);
-    addNumber("directionalCascades", overrides.directionalCascades);
-    addNumber("directionalDepthRangeMultiplier", overrides.directionalDepthRangeMultiplier);
-    if (overrides.directionalCascadeSplitRatios) {
-        add("directionalCascadeSplitRatios", std::to_string(overrides.directionalCascadeSplitRatios->size()) + " values");
+        text += key;
     }
     return text;
 }
 
-/// Host-side loader: reads the automation config document's shadow overrides
-/// (ConfigManager is a Host-owned store; Render3D consumes only the resulting
-/// AppAutomationShadowOverrides through its injected host services).
-void loadAutomationShadowOverridesFromConfig(AppAutomationShadowOverrides& overrides, bool bExplicitConfig)
+/// Walks the reflected document and names every engaged field, so the report
+/// cannot drift from the schema the reader consumes.
+void collectEngagedKeys(const Class* cls, const void* obj, const std::string& prefix, std::vector<std::string>& keys)
 {
-    auto& configManager = ConfigManager::get();
-    if (!configManager.hasDocument("automation")) {
+    if (cls == nullptr || obj == nullptr) {
         return;
     }
 
-    if (std::string qualityText; configManager.tryGet<std::string>("automation", "shadow.quality", qualityText)) {
-        EShadowQuality::T quality = EShadowQuality::Medium;
-        if (shadow_parse::tryParseShadowQualityValue(qualityText, quality)) {
-            overrides.quality = quality;
+    cls->visitOwnProperties([&](const std::string& name, const Property& prop) {
+        auto* optionalAccessor = reflection::PropertyAccessor::optionalOf(prop);
+        if (optionalAccessor == nullptr) {
+            return;
         }
-        else {
-            YA_CORE_WARN("Ignoring invalid automation shadow quality override: {}", qualityText);
-        }
-    }
-    else if (uint32_t qualityValue = 0; configManager.tryGet<uint32_t>("automation", "shadow.quality", qualityValue)) {
-        if (qualityValue <= static_cast<uint32_t>(EShadowQuality::Ultra)) {
-            overrides.quality = static_cast<EShadowQuality::T>(qualityValue);
-        }
-        else {
-            YA_CORE_WARN("Ignoring invalid automation shadow quality override value: {}", qualityValue);
-        }
-    }
 
-    if (bool directionalEnabled = false; configManager.tryGet<bool>("automation", "shadow.directionalEnabled", directionalEnabled)) {
-        overrides.directionalEnabled = directionalEnabled;
-    }
-    if (uint32_t resolution = 0; configManager.tryGet<uint32_t>("automation", "shadow.resolution", resolution)) {
-        overrides.resolution = std::clamp(resolution, 128u, 8192u);
-    }
-    if (bool pointLightEnabled = false; configManager.tryGet<bool>("automation", "shadow.pointLightEnabled", pointLightEnabled)) {
-        overrides.pointLightEnabled = pointLightEnabled;
-    }
-    if (bool pointLightUseIndirect = false; configManager.tryGet<bool>("automation", "shadow.pointLightUseIndirect", pointLightUseIndirect)) {
-        overrides.pointLightUseIndirect = pointLightUseIndirect;
-    }
-    if (bool pointLightIndirectCullEnabled = false; configManager.tryGet<bool>("automation", "shadow.pointLightIndirectCullEnabled", pointLightIndirectCullEnabled)) {
-        overrides.pointLightIndirectCullEnabled = pointLightIndirectCullEnabled;
-    }
-    if (uint32_t maxPointLightShadows = 0; configManager.tryGet<uint32_t>("automation", "shadow.maxPointLightShadows", maxPointLightShadows)) {
-        overrides.maxPointLightShadows = std::min(maxPointLightShadows, static_cast<uint32_t>(MAX_POINT_LIGHTS));
-    }
+        const void* fieldPtr = prop.getAddress(obj);
+        if (fieldPtr == nullptr || !optionalAccessor->hasValue(fieldPtr)) {
+            return;
+        }
 
-    if (std::string filterText; configManager.tryGet<std::string>("automation", "shadow.filter", filterText)) {
-        EShadowFilter::T filter = EShadowFilter::Hard;
-        if (shadow_parse::tryParseShadowFilterValue(filterText, filter)) {
-            overrides.filter = filter;
+        const std::string key      = prefix + name;
+        const void*       innerPtr = optionalAccessor->valuePtr(fieldPtr);
+        if (const Class* nested = ClassRegistry::instance().getClass(optionalAccessor->valueTypeIndex())) {
+            collectEngagedKeys(nested, innerPtr, key + ".", keys);
+            return;
         }
-        else {
-            YA_CORE_WARN("Ignoring invalid automation shadow filter override: {}", filterText);
-        }
-    }
-    else if (uint32_t filterValue = 0; configManager.tryGet<uint32_t>("automation", "shadow.filter", filterValue)) {
-        if (filterValue <= static_cast<uint32_t>(EShadowFilter::PCF_High)) {
-            overrides.filter = static_cast<EShadowFilter::T>(filterValue);
-        }
-        else {
-            YA_CORE_WARN("Ignoring invalid automation shadow filter override value: {}", filterValue);
-        }
-    }
-
-    if (float bias = 0.0f; configManager.tryGet<float>("automation", "shadow.bias", bias)) {
-        overrides.bias = bias;
-    }
-    if (float normalBias = 0.0f; configManager.tryGet<float>("automation", "shadow.normalBias", normalBias)) {
-        overrides.normalBias = normalBias;
-    }
-    if (float directionalDistance = 0.0f; configManager.tryGet<float>("automation", "shadow.directionalDistance", directionalDistance)) {
-        overrides.directionalDistance = directionalDistance;
-    }
-    if (uint32_t directionalCascades = 0; configManager.tryGet<uint32_t>("automation", "shadow.directionalCascades", directionalCascades)) {
-        overrides.directionalCascades = std::clamp(directionalCascades, 1u, static_cast<uint32_t>(MAX_DIRECTIONAL_CASCADES));
-    }
-    if (std::array<float, MAX_DIRECTIONAL_CASCADES - 1> splitRatios{};
-        configManager.tryGet("automation", "shadow.directionalCascadeSplitRatios", splitRatios)) {
-        overrides.directionalCascadeSplitRatios = splitRatios;
-    }
-    if (float depthRangeMultiplier = 0.0f; configManager.tryGet<float>("automation", "shadow.directionalDepthRangeMultiplier", depthRangeMultiplier)) {
-        overrides.directionalDepthRangeMultiplier = std::max(depthRangeMultiplier, 1.0f);
-    }
-
-    // A document whose keys do not match looks exactly like an override that
-    // had no visible effect: say what was taken, and name what was not. Nothing
-    // is said when no config was passed, so a normal run keeps its silence.
-    const std::string applied = describeShadowOverrides(overrides);
-    if (!applied.empty()) {
-        YA_CORE_INFO("automation shadow overrides: {}", applied);
-        return;
-    }
-    if (!bExplicitConfig) {
-        YA_CORE_DEBUG("automation shadow overrides: none taken");
-        return;
-    }
-    const ConfigManager::Document* document = configManager.findDocument("automation");
-    if (document == nullptr || !document->root.is_object()) {
-        YA_CORE_INFO("automation shadow overrides: none taken (no automation document loaded)");
-        return;
-    }
-    if (document->root.contains("automation")) {
-        YA_CORE_WARN("automation config: an 'automation' object sits at the root, but the document is already "
-                     "named automation -- shadow keys belong at the top level");
-    }
-    if (const auto shadowIt = document->root.find("shadow");
-        shadowIt != document->root.end() && shadowIt->is_object()) {
-        for (const auto& entry : shadowIt->items()) {
-            const std::string key = "shadow." + entry.key();
-            if (std::find(kKnownShadowKeys.begin(), kKnownShadowKeys.end(), key) == kKnownShadowKeys.end()) {
-                YA_CORE_WARN("automation shadow override '{}' is not a known key; it is ignored", key);
-            }
-        }
-    }
-    YA_CORE_INFO("automation shadow overrides: none taken (document loaded, no recognised shadow key)");
+        keys.push_back(key);
+    });
 }
+
+/// A document whose keys do not match the reader looks exactly like an override
+/// that had no visible effect. Say what was taken and stay quiet when no config
+/// was passed, so a normal run keeps its silence.
+void reportAutomationOverrides(const FAutomationConfigDocument& document, bool bExplicitConfig)
+{
+    std::vector<std::string> taken;
+    collectEngagedKeys(ClassRegistry::instance().getClass(ya::type_index_v<FAutomationConfigDocument>), &document, {}, taken);
+    if (!taken.empty()) {
+        YA_CORE_INFO("automation overrides taken: {}", joinAutomationKeys(taken));
+        return;
+    }
+    if (bExplicitConfig) {
+        YA_CORE_INFO("automation overrides: none taken (document loaded, no recognised key)");
+        return;
+    }
+    YA_CORE_DEBUG("automation overrides: none taken");
+}
+
+void applyAutomationConfigDocument(AppDesc& appDesc, bool bExplicitConfig)
+{
+    auto&                          configManager  = ConfigManager::get();
+    const ConfigManager::Document* configDocument = configManager.findDocument(AUTOMATION_CONFIG_DOC_NAME);
+    if (configDocument == nullptr) {
+        if (bExplicitConfig) {
+            YA_CORE_INFO("automation overrides: none taken (no automation document loaded)");
+        }
+        return;
+    }
+    if (!configDocument->root.is_object()) {
+        return;
+    }
+    if (configDocument->root.contains("automation")) {
+        YA_CORE_WARN("automation config: an 'automation' object sits at the root, but the document is already "
+                     "named automation -- override keys belong at the top level");
+    }
+
+    FAutomationConfigDocument document;
+    ReflectionSerializer::deserializeByRuntimeReflection(document, configDocument->root, "AutomationConfigDocument");
+
+    if (document.profile) {
+        applyProfileOverrides(appDesc, *document.profile);
+    }
+    if (document.screenshot) {
+        applyScreenshotOverrides(appDesc, *document.screenshot);
+    }
+    if (document.smoke) {
+        applySmokeOverrides(appDesc, *document.smoke);
+    }
+    if (document.shadow) {
+        appDesc.automation.shadow = *document.shadow;
+        sanitizeShadowOverrides(appDesc.automation.shadow);
+    }
+
+    reportAutomationOverrides(document, bExplicitConfig);
+}
+} // namespace
 
 void AppAutomation::loadConfig(AppDesc& appDesc)
 {
@@ -821,19 +935,13 @@ void AppAutomation::loadConfig(AppDesc& appDesc)
 void AppAutomation::applyStartupOverrides(AppDesc& appDesc)
 {
     getAutomationRuntimeState() = {};
-    loadScreenshotAutomationOverrides(appDesc);
-    loadRenderDocAutomationOverrides(appDesc);
-    loadSmokeLogAutomationOverrides(appDesc);
-    loadRenderResolutionAutomationOverrides(appDesc);
-    loadPipelineSwitchAutomationOverrides(appDesc);
-    loadPostprocessAutomationOverrides(appDesc);
-    loadAutomationShadowOverridesFromConfig(appDesc.automation.shadow,
-                                           appDesc.automation.configPath.has_value()
-                                               && !appDesc.automation.configPath->empty());
+    applyAutomationConfigDocument(appDesc,
+                                  appDesc.automation.configPath.has_value() && !appDesc.automation.configPath->empty());
     if (appDesc.automation.renderDocCapture) {
         appDesc.bEnableRenderDoc = true;
     }
 }
+
 
 void AppAutomation::applyLogOverrides(const AppDesc& appDesc)
 {

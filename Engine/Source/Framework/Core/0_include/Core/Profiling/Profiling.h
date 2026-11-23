@@ -172,8 +172,6 @@ YA_CORE_API void               setPassGpuTimingEnabled(bool enabled);
 YA_CORE_API void beginRuntimeSession(const AppDesc& appDesc);
 YA_CORE_API void endRuntimeSession();
 
-YA_CORE_API void applyAppOverrides(AppDesc& appDesc);
-
 [[nodiscard]] YA_CORE_API RuntimeSessionPaths getRuntimeSessionPaths();
 
 YA_CORE_API Instrumentor& cpuTrace();

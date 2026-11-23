@@ -104,7 +104,6 @@ TEST_F(AppAutomationConfigTest, LoadConfigUsesExplicitAutomationConfigPath)
     appDesc.automation.configPath = CUSTOM_AUTOMATION_CONFIG_PATH;
 
     AppAutomation::loadConfig(appDesc);
-    profiling::applyAppOverrides(appDesc);
     AppAutomation::applyStartupOverrides(appDesc);
 
     ASSERT_TRUE(ConfigManager::get().hasDocument("automation"));
@@ -142,7 +141,6 @@ TEST_F(AppAutomationConfigTest, LoadConfigDefaultsToStandardAutomationConfigPath
     AppDesc appDesc;
 
     AppAutomation::loadConfig(appDesc);
-    profiling::applyAppOverrides(appDesc);
     AppAutomation::applyStartupOverrides(appDesc);
 
     ASSERT_TRUE(ConfigManager::get().hasDocument("automation"));
