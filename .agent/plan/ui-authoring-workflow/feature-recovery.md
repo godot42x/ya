@@ -282,15 +282,29 @@ sampler 数组只能常量索引，所以“一个 cube array + w 索引”是 f
 下 cast-on mean 20.11、cast-off 21.37，差 33382 px（0.706%），bbox (1301,841)-(1638,1033)，与
 修复前 2560x1440 的 0.726% / 同位置吻合（按窗口比例换算一致）。
 
-### 仍待做
+### 仍待做（2026-11-23 重排）
 
-- binding 拆分：`uLight`(1,0) 现在只剩方向光加标志，和 `uLightInstances`(2,0) 是按存储类拆的、
-  不是按类别拆的。目标是一个类别一个 binding（方向光一个、实例一个），删除 `LightData` 这层壳，
-  实例数量随实例数据走（前向用实例环的 count，deferred 用 buffer 长度）。
-- `SpotLightComponent` 独立、删 `PointLightComponent::_type`：要改场景 JSON 与编辑器件。
-- `automation.shadow.bias` 到不了管线实际读的 `ShadowSettings`（请求 0.9，日志仍 5e-04、画面
-  不变）：自动化是第二份真源，待查。
+已核销：binding 拆分已落地；`automation.shadow.bias` 到不了管线是我把配置多套了一层，不是第二
+真源，诊断已补（取用清单 / 未知键点名 / 未显式传配置保持 Debug）。
 
+1. **`SpotLightComponent` 独立**（本线最后一块数据模型）：删 `PointLightComponent::_type`，以及已无
+   渲染意义的 `_constant/_linear/_quadratic`、`nearPlane`；连带改场景 JSON（SpotLights、
+   HelloMaterial、两个 probe）、编辑器件注册、`PointShadowSelection` 的 kind 过滤。
+   验收：309 用例 + `./ya run-editor HelloMaterial -- --exit-after-frame=1` exit 0 + SpotLights
+   改前后逐像素一致（序列化字段除外）。
+2. **自动化覆盖的静默面收敛**：smoke / render / screenshot 三组键照 `shadow.*` 的写法补“取用清单 +
+   未知键点名”，未显式传配置时只落 Debug。
+3. **forward 的 `LightData` 壳对齐**：这次保留它是允许形态，但 `FrameContext::DirectionalLightData`
+   仍是生成 `DirectionalLight` 的手写镜像，应对齐成生成类型。
+4. **阴影选灯层对账**：批次 19 已落点光选灯（cast 标记 + 稳定键 + 预算），核对聚光是否同一入口，
+   再决定 263/285/289/293/271/265 是否可做。
+5. **阴影质量契约**：215/274 稳定性，bias/PCF 组（733/737/749/753/756/764/841/842），逐条可验收；
+   `biasTexels` 已统一，先对账再挑。
+6. **阴影静态缓存** 318/698/711/718/722：纯性能，最后做。
+7. **资源线对账**（独立 track）：prefab 实例化已在 main 待核；动画绑定 460/465/493/512/513/517；
+   ASTC 400/402/403。
+8. **分支落地**：本线 = main + 4 提交，可 ff 合入；`feature-lines.tsv` 的 status 停在 11-19，需按
+   能力核验一次。
 
 ### binding 拆分（已落地，2026-11-22）
 
