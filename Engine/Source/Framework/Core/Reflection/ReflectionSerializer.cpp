@@ -3,6 +3,7 @@
 #include "Core/Reflection/PropertyExtensions.h"
 #include "Core/Reflection/ValueFacets.h"
 
+#include <cctype>
 #include <functional>
 #include <optional>
 #include <stdexcept>
@@ -36,6 +37,37 @@ bool readJsonFacet(void *valuePtr, type_index_t typeIndex, const nlohmann::json 
     }
     facet->deserialize(valuePtr, jsonValue);
     return true;
+}
+
+bool parseEnumName(const Enum &enumInfo, std::string_view text, int64_t &outValue)
+{
+    const std::string name(text);
+    if (enumInfo.hasName(name)) {
+        outValue = enumInfo.getValue(name);
+        return true;
+    }
+
+    // Config files are written by hand or by scripts that lower-case tokens
+    // ("low"), while the C++ enumerator keeps its case ("Low").
+    for (const EnumValue &value : enumInfo.getValues()) {
+        if (value.name.size() != name.size()) {
+            continue;
+        }
+        bool bMatches = true;
+        for (size_t i = 0; i < name.size(); ++i) {
+            const auto left  = static_cast<unsigned char>(value.name[i]);
+            const auto right = static_cast<unsigned char>(name[i]);
+            if (std::tolower(left) != std::tolower(right)) {
+                bMatches = false;
+                break;
+            }
+        }
+        if (bMatches) {
+            outValue = value.value;
+            return true;
+        }
+    }
+    return false;
 }
 
 const nlohmann::json *findBaseClassJson(const nlohmann::json &baseJson, const std::string &className)
@@ -141,11 +173,8 @@ void ReflectionSerializer::deserializeAnyValue(void *valuePtr, type_index_t type
         if (enumInfo) {
             int64_t enumValue = 0;
             if (jsonValue.is_string()) {
-                try {
-                    enumValue = enumInfo->getValue(jsonValue.get<std::string>());
-                }
-                catch (const std::exception &e) {
-                    YA_CORE_WARN("ReflectionSerializer: Invalid enum name '{}': {}", jsonValue.get<std::string>(), e.what());
+                if (!parseEnumName(*enumInfo, jsonValue.get<std::string>(), enumValue)) {
+                    YA_CORE_WARN("ReflectionSerializer: Invalid enum name '{}'", jsonValue.get<std::string>());
                     return;
                 }
             }
@@ -582,6 +611,21 @@ nlohmann::json ReflectionSerializer::serializeProperty(const void *obj, const Pr
         return j;
     }
 
+    if (auto *optionalAccessor = ::ya::reflection::PropertyOptionalHelper::getOptionalAccessor(prop)) {
+        const void *innerPtr = optionalAccessor->valuePtr(valuePtr);
+        if (!innerPtr) {
+            return nullptr;
+        }
+        // The inner value may be a container or a nested object, which only the
+        // property layer knows how to write.
+        Property inner;
+        inner.name                 = prop.name;
+        inner.typeIndex            = optionalAccessor->valueTypeIndex();
+        inner.addressGetter        = [innerPtr](const void *) -> const void * { return innerPtr; };
+        inner.addressGetterMutable = [innerPtr](void *) -> void * { return const_cast<void *>(innerPtr); };
+        return serializeProperty(nullptr, inner);
+    }
+
     if (writeJsonFacet(valuePtr, prop.typeIndex, j)) {
         return j;
     }
@@ -787,6 +831,61 @@ void ReflectionSerializer::deserializeProperty(const Property &prop, void *obj, 
     }
 
     // ★ NEW: Check if it's a container type
+    if (auto *optionalAccessor = ::ya::reflection::PropertyOptionalHelper::getOptionalAccessor(prop)) {
+        void *optionalPtr = prop.getMutableAddress(obj);
+        if (!optionalPtr) {
+            YA_CORE_WARN("ReflectionSerializer: Cannot get mutable address for optional '{}'", prop.name);
+            return;
+        }
+
+        if (j.is_null()) {
+            optionalAccessor->reset(optionalPtr);
+            return;
+        }
+
+        const type_index_t innerTypeIndex = optionalAccessor->valueTypeIndex();
+
+        // An unknown enum name only warns inside the scalar path, so validate it
+        // here: an override the reader cannot name must not be applied at all.
+        if (is_enum_type(innerTypeIndex)) {
+            if (j.is_string()) {
+                const std::string enumName = j.get<std::string>();
+                int64_t           enumValue = 0;
+                if (!parseEnumName(*EnumRegistry::instance().getEnum(innerTypeIndex), enumName, enumValue)) {
+                    YA_CORE_WARN("ReflectionSerializer: Unknown enum name '{}' for property '{}'",
+                                 enumName,
+                                 prop.name);
+                    return;
+                }
+            }
+            else if (!j.is_number_integer()) {
+                YA_CORE_WARN("ReflectionSerializer: Enum property '{}' needs a name or an integer", prop.name);
+                return;
+            }
+        }
+
+        optionalAccessor->emplace(optionalPtr);
+        void *innerPtr = optionalAccessor->valuePtr(optionalPtr);
+        if (!innerPtr) {
+            return;
+        }
+
+        Property inner;
+        inner.name                 = prop.name;
+        inner.typeIndex            = innerTypeIndex;
+        inner.addressGetter        = [innerPtr](const void *) -> const void * { return innerPtr; };
+        inner.addressGetterMutable = [innerPtr](void *) -> void * { return innerPtr; };
+        try {
+            deserializeProperty(inner, nullptr, j);
+        }
+        catch (...) {
+            // A value the reader rejected leaves no override behind.
+            optionalAccessor->reset(optionalPtr);
+            throw;
+        }
+        return;
+    }
+
     if (::ya::reflection::PropertyContainerHelper::isContainer(prop)) {
         auto *accessor = ::ya::reflection::PropertyContainerHelper::getContainerAccessor(prop);
         if (!accessor) {

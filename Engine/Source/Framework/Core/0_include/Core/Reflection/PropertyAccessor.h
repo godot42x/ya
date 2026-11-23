@@ -16,6 +16,7 @@ struct Property;
 namespace ya::reflection
 {
 struct IContainerProperty;
+struct IOptionalProperty;
 
 /// Identifies one reflected value: a field, a sequence element, or a map value.
 struct FPropertySlot
@@ -88,6 +89,7 @@ struct YA_CORE_API PropertyAccessor
     [[nodiscard]] static bool isEditable(const Property& property);
     [[nodiscard]] static bool isEnum(const FPropertySlot& slot);
     [[nodiscard]] static IContainerProperty* containerOf(const Property& property);
+    [[nodiscard]] static IOptionalProperty*  optionalOf(const Property& property);
     [[nodiscard]] static type_index_t valueType(const FPropertySlot& slot);
 
     [[nodiscard]] static const void* address(const FPropertySlot& slot, const void* instance);

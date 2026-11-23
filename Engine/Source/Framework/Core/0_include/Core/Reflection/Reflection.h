@@ -235,6 +235,7 @@ struct Visitor<void>
                     if (auto* cls = registry.getClass(ya::type_index_v<class_t>)) {                                                               \
                         if (auto* prop = cls->getProperty(name)) {                                                                                \
                             ::ya::reflection::PropertyContainerHelper::tryRegisterContainer<FieldType>(*prop);                                    \
+                            ::ya::reflection::PropertyOptionalHelper::tryRegisterOptional<FieldType>(*prop);                                    \
                         }                                                                                                                         \
                     }                                                                                                                             \
                 }                                                                                                                                 \

@@ -52,4 +52,38 @@ const ContainerPropertyExtension *findContainerExtension(::refl::type_index_t ty
     return it == table.end() ? nullptr : it->second.get();
 }
 
+namespace
+{
+
+// Same lifetime contract as the container table above.
+using OptionalExtensionTable = std::unordered_map<::refl::type_index_t, std::unique_ptr<OptionalPropertyExtension>>;
+
+OptionalExtensionTable &optionalExtensions()
+{
+    static OptionalExtensionTable *table = new OptionalExtensionTable();
+    return *table;
+}
+
+} // namespace
+
+void registerOptionalExtension(::refl::type_index_t typeIndex, std::unique_ptr<IOptionalProperty> accessor)
+{
+    auto &table = optionalExtensions();
+    if (table.find(typeIndex) != table.end()) {
+        return;
+    }
+
+    auto extension              = std::make_unique<OptionalPropertyExtension>();
+    extension->isOptional       = true;
+    extension->optionalAccessor = std::move(accessor);
+    table.emplace(typeIndex, std::move(extension));
+}
+
+const OptionalPropertyExtension *findOptionalExtension(::refl::type_index_t typeIndex)
+{
+    auto &table = optionalExtensions();
+    const auto it = table.find(typeIndex);
+    return it == table.end() ? nullptr : it->second.get();
+}
+
 } // namespace ya::reflection::detail

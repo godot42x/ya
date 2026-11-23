@@ -10,6 +10,7 @@
 #include "Core/Api.h"
 #include "Core/Reflection/ContainerProperty.h"
 #include "Core/Reflection/ContainerTraits.h"
+#include "Core/Reflection/OptionalProperty.h"
 #include <reflects-core/lib.h>
 
 namespace ya::reflection
@@ -39,6 +40,25 @@ YA_CORE_API void registerContainerExtension(::refl::type_index_t typeIndex,
                                             std::unique_ptr<IContainerProperty> accessor);
 /// Process-wide lookup; never creates or defaults an extension.
 YA_CORE_API const ContainerPropertyExtension *findContainerExtension(::refl::type_index_t typeIndex);
+} // namespace detail
+
+/// Presence-aware field extension, mirroring ContainerPropertyExtension.
+struct OptionalPropertyExtension
+{
+    bool                               isOptional = false;
+    std::unique_ptr<IOptionalProperty> optionalAccessor;
+
+    [[nodiscard]] bool hasOptional() const { return isOptional && optionalAccessor != nullptr; }
+};
+
+namespace detail
+{
+/// Registers the optional accessor for a field type, keyed by the field's
+/// stable type index so every image sees one entry.
+YA_CORE_API void registerOptionalExtension(::refl::type_index_t typeIndex,
+                                           std::unique_ptr<IOptionalProperty> accessor);
+/// Process-wide lookup; never creates or defaults an extension.
+YA_CORE_API const OptionalPropertyExtension *findOptionalExtension(::refl::type_index_t typeIndex);
 } // namespace detail
 
 /**
@@ -139,6 +159,46 @@ class PropertyContainerHelper
 
             iterator->next();
         }
+    }
+};
+
+/**
+ * @brief 为 Property 添加 optional 支持
+ */
+class PropertyOptionalHelper
+{
+  public:
+    template <typename FieldType>
+    static void tryRegisterOptional(Property &prop)
+    {
+        if constexpr (is_optional_v<FieldType>) {
+            using ValueType = typename OptionalTraits<std::remove_cvref_t<FieldType>>::ValueType;
+            detail::registerOptionalExtension(prop.typeIndex, createOptionalProperty<FieldType>());
+            // The field type is the optional, so an optional-of-container never
+            // registers the container layer itself.
+            if constexpr (is_container_v<ValueType>) {
+                detail::registerContainerExtension(type_index_v<ValueType>,
+                                                   ContainerTraits<ValueType>::Type,
+                                                   createContainerProperty<ValueType>());
+            }
+        }
+    }
+
+    static const OptionalPropertyExtension *getOptionalExtension(const Property &prop)
+    {
+        return detail::findOptionalExtension(prop.typeIndex);
+    }
+
+    static bool isOptional(const Property &prop)
+    {
+        const auto *ext = getOptionalExtension(prop);
+        return ext != nullptr && ext->hasOptional();
+    }
+
+    static IOptionalProperty *getOptionalAccessor(const Property &prop)
+    {
+        const auto *ext = getOptionalExtension(prop);
+        return ext == nullptr ? nullptr : ext->optionalAccessor.get();
     }
 };
 

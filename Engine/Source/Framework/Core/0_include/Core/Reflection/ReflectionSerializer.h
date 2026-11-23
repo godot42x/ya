@@ -3,6 +3,7 @@
 
 #include "Core/Api.h"
 #include "Core/Reflection/ContainerProperty.h"
+#include "Core/Reflection/OptionalProperty.h"
 #include "Core/TypeIndex.h"
 #include "reflects-core/lib.h"
 #include <nlohmann/json.hpp>
@@ -15,19 +16,6 @@
 namespace ya
 {
 
-namespace reflection::detail
-{
-template <typename T>
-struct is_optional : std::false_type
-{};
-
-template <typename T>
-struct is_optional<std::optional<T>> : std::true_type
-{};
-
-template <typename T>
-inline constexpr bool is_optional_v = is_optional<std::remove_cvref_t<T>>::value;
-}
 
 
 struct YA_CORE_API ReflectionSerializer
@@ -37,7 +25,7 @@ struct YA_CORE_API ReflectionSerializer
     template <typename T>
     static nlohmann::json serializeByRuntimeReflection(const T& obj, std::string className)
     {
-        if constexpr (::ya::reflection::detail::is_optional_v<T>) {
+        if constexpr (::ya::reflection::is_optional_v<T>) {
             if (!obj.has_value()) {
                 return nullptr;
             }
@@ -50,7 +38,7 @@ struct YA_CORE_API ReflectionSerializer
     template <typename T>
     static nlohmann::json serializeByRuntimeReflection(const T& obj)
     {
-        if constexpr (::ya::reflection::detail::is_optional_v<T>) {
+        if constexpr (::ya::reflection::is_optional_v<T>) {
             if (!obj.has_value()) {
                 return nullptr;
             }
@@ -73,7 +61,7 @@ struct YA_CORE_API ReflectionSerializer
     template <typename T>
     static void deserializeByRuntimeReflection(T& obj, const nlohmann::json& j, const std::string& className)
     {
-        if constexpr (::ya::reflection::detail::is_optional_v<T>) {
+        if constexpr (::ya::reflection::is_optional_v<T>) {
             if (j.is_null()) {
                 obj.reset();
                 return;

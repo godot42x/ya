@@ -138,6 +138,11 @@ IContainerProperty* PropertyAccessor::containerOf(const Property& property)
     return extension->containerAccessor.get();
 }
 
+IOptionalProperty* PropertyAccessor::optionalOf(const Property& property)
+{
+    return PropertyOptionalHelper::getOptionalAccessor(property);
+}
+
 type_index_t PropertyAccessor::valueType(const FPropertySlot& slot)
 {
     if (!slot.property) {
