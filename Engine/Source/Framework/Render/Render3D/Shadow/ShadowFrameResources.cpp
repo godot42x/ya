@@ -128,7 +128,7 @@ ShadowFrameResources::ViewPayloads ShadowFrameResources::buildViewPayloads(
     payloads.directionalCount = payload.directionalCascadeCount();
     for (uint32_t cascadeIndex = 0; cascadeIndex < payloads.directionalCount; ++cascadeIndex) {
         payloads.directional[cascadeIndex] = DirectionalFrameData{
-            .directionalLightMatrix = payload.frameData->directionalLight.cascadeViewProjections[cascadeIndex],
+            .directionalLightMatrix = payload.frameData->directionalCascades.viewProjections[cascadeIndex],
             .numLightInstances      = 0,
             .hasDirectionalLight    = 1u,
         };

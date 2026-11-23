@@ -1685,21 +1685,6 @@ struct FrameContext
     glm::mat4 viewProjection = glm::mat4(1.0f);
     glm::vec3 cameraPos      = glm::vec3(0.0f);
 
-    // directional lights
-    struct DirectionalLightData
-    {
-        glm::mat4 view;
-        glm::mat4 projection;
-        glm::mat4 viewProjection;
-        std::array<glm::mat4, MAX_DIRECTIONAL_CASCADES> cascadeViewProjections{};
-        std::array<float, MAX_DIRECTIONAL_CASCADES>     cascadeSplits{};
-        uint32_t                                        cascadeCount = 1;
-        glm::vec3 direction;
-        glm::vec3 color;
-        float     intensity;
-    } directionalLight;
-    bool bHasDirectionalLight = false;
-
     entt::entity viewOwner = entt::null;
     Extent2D     extent    = {.width = 640, .height = 480};
 

@@ -574,8 +574,6 @@ ViewFamilyRenderResult ForwardRenderPipeline::recordFamily(const ViewFamilyRecor
             branch.postContext.projection           = frameData->projection;
             branch.postContext.viewProjection       = frameData->viewProjection;
             branch.postContext.cameraPos            = frameData->cameraPos;
-            branch.postContext.bHasDirectionalLight = frameData->sceneSnapshot && frameData->sceneSnapshot->bHasDirectionalLight;
-            branch.postContext.directionalLight     = frameData->directionalLight;
             branch.postContext.viewOwner            = frameData->viewOwner;
             branch.postContext.extent               = frameData->viewExtent;
         }

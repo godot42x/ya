@@ -296,9 +296,8 @@ BasicShadowFramePayload BasicShadowMapTechnique::buildFramePayload(uint32_t flig
         .frameData   = &frameData,
         .settings    = &_settings,
         .frameUBO    = FrameUBO{
-            .directionalLightMatrix = frameData.directionalLight.viewProjection,
-            .numLightInstances      = lightInstanceCount,
-            .hasDirectionalLight    = frameData.sceneSnapshot && frameData.sceneSnapshot->bHasDirectionalLight ? 1u : 0u,
+            .numLightInstances   = lightInstanceCount,
+            .hasDirectionalLight = frameData.sceneSnapshot && frameData.sceneSnapshot->bHasDirectionalLight ? 1u : 0u,
         },
         .lightInstanceCount   = lightInstanceCount,
         .pointShadowSelection = &pointShadowSelection,

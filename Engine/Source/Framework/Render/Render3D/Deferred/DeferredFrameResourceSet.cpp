@@ -77,13 +77,14 @@ DeferredFrameResourceSet::DirectionalLightState DeferredFrameResourceSet::buildD
         : 0.0f;
 
     if (frameData.sceneSnapshot && frameData.sceneSnapshot->bHasDirectionalLight) {
-        state.dirLight.dir          = frameData.directionalLight.direction;
-        state.dirLight.color        = frameData.directionalLight.color;
-        state.dirLight.intensity    = frameData.directionalLight.intensity;
-        state.dirLight.cascadeCount = frameData.directionalLight.cascadeCount;
+        const SceneDirectionalLightData& source = frameData.sceneSnapshot->directionalLightSource;
+        state.dirLight.dir          = source.direction;
+        state.dirLight.color        = source.color;
+        state.dirLight.intensity    = source.intensity;
+        state.dirLight.cascadeCount = frameData.directionalCascades.count;
         for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
-            state.dirLight.shadowMatrices[cascadeIndex] = frameData.directionalLight.cascadeViewProjections[cascadeIndex];
-            state.dirLight.cascadeSplits[cascadeIndex]  = frameData.directionalLight.cascadeSplits[cascadeIndex];
+            state.dirLight.shadowMatrices[cascadeIndex] = frameData.directionalCascades.viewProjections[cascadeIndex];
+            state.dirLight.cascadeSplits[cascadeIndex]  = frameData.directionalCascades.splits[cascadeIndex];
         }
         state.hasDirLight = 1;
     }

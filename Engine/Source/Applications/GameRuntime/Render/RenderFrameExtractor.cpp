@@ -540,9 +540,6 @@ void RenderFrameExtractor::prepareView(const ViewPrepareInput& input,
         spot.shadow.mapIndex       = static_cast<int32_t>(slot);
     }
 
-    outFrame.directionalLight.direction = outFrame.sceneSnapshot->directionalLightSource.direction;
-    outFrame.directionalLight.color     = outFrame.sceneSnapshot->directionalLightSource.color;
-    outFrame.directionalLight.intensity = outFrame.sceneSnapshot->directionalLightSource.intensity;
     extractCamera(input, outFrame);
     prepareViewLights(input, outFrame);
     sortViewBuckets(outFrame.cameraPos, outFrame);
@@ -639,25 +636,21 @@ void RenderFrameExtractor::prepareViewLights(const ViewPrepareInput& input, View
 
     const ShadowSettings defaultShadowSettings = ShadowSettings::fromQuality(EShadowQuality::Medium);
     const ShadowSettings& shadowSettings = input.shadowSettings ? *input.shadowSettings : defaultShadowSettings;
-    auto& light = out.directionalLight;
-    light.viewProjection = buildDirectionalShadowViewProjection(
-        light.direction, input.cameraPos, input.view, shadowSettings);
-    light.cascadeViewProjections[0] = light.viewProjection;
-    light.cascadeSplits[0] = shadowSettings.directionalDistance;
-    light.cascadeCount = 1;
+    const glm::vec3       lightDirection = out.sceneSnapshot->directionalLightSource.direction;
+
+    auto& cascades = out.directionalCascades;
+    cascades.viewProjections[0] = buildDirectionalShadowViewProjection(
+        lightDirection, input.cameraPos, input.view, shadowSettings);
+    cascades.splits[0] = shadowSettings.directionalDistance;
+    cascades.count    = 1;
 
     const uint32_t cascadeCount = shadowSettings.getEffectiveDirectionalCascadeCount();
     if (cascadeCount > 1) {
-        const auto cascades = DirectionalShadowMath::buildCascades(
-            light.direction, input.view, input.projection, shadowSettings.directionalDistance,
+        cascades = DirectionalShadowMath::buildCascades(
+            lightDirection, input.view, input.projection, shadowSettings.directionalDistance,
             shadowSettings.resolution, cascadeCount, shadowSettings.directionalStableFit,
             shadowSettings.directionalCascadeSplitRatios, shadowSettings.directionalDepthRangeMultiplier);
-        light.cascadeViewProjections = cascades.viewProjections;
-        light.cascadeSplits = cascades.splits;
-        light.cascadeCount = cascades.count;
     }
-    light.projection = glm::mat4(1.0f);
-    light.view = light.viewProjection;
 }
 
 int32_t RenderFrameExtractor::registerSkinningPalette(DrawItemExtractionContext& ctx,

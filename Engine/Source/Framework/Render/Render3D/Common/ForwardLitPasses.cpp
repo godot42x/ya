@@ -812,10 +812,11 @@ void ForwardLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
     outLight              = {};
     outLight.hasDirLight  = false;
     if (fd.sceneSnapshot && fd.sceneSnapshot->bHasDirectionalLight) {
-        outLight.dirLight.dir          = fd.directionalLight.direction;
-        outLight.dirLight.color        = fd.directionalLight.color;
-        outLight.dirLight.intensity    = fd.directionalLight.intensity;
-        outLight.dirLight.cascadeCount = fd.directionalLight.cascadeCount;
+        const SceneDirectionalLightData& source = fd.sceneSnapshot->directionalLightSource;
+        outLight.dirLight.dir          = source.direction;
+        outLight.dirLight.color        = source.color;
+        outLight.dirLight.intensity    = source.intensity;
+        outLight.dirLight.cascadeCount = fd.directionalCascades.count;
         outLight.dirLight.shadowFilter = static_cast<uint32_t>(_shadowState.filter);
         outLight.dirLight.shadowTexelSize = _shadowState.shadowMapResolution > 0
                                                 ? 1.0f / static_cast<float>(_shadowState.shadowMapResolution)
@@ -825,8 +826,8 @@ void ForwardLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
                                            : 0.0f;
         outLight.dirLight.normalBias = _shadowState.normalBias;
         for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
-            outLight.dirLight.shadowMatrices[cascadeIndex] = fd.directionalLight.cascadeViewProjections[cascadeIndex];
-            outLight.dirLight.cascadeSplits[cascadeIndex]  = fd.directionalLight.cascadeSplits[cascadeIndex];
+            outLight.dirLight.shadowMatrices[cascadeIndex] = fd.directionalCascades.viewProjections[cascadeIndex];
+            outLight.dirLight.cascadeSplits[cascadeIndex]  = fd.directionalCascades.splits[cascadeIndex];
         }
         outLight.hasDirLight            = true;
     }
@@ -864,10 +865,11 @@ void ForwardLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
 {
     outLight.hasDirectionalLight = fd.sceneSnapshot && fd.sceneSnapshot->bHasDirectionalLight;
     if (fd.sceneSnapshot && fd.sceneSnapshot->bHasDirectionalLight) {
-        outLight.dirLight.direction    = fd.directionalLight.direction;
-        outLight.dirLight.color        = fd.directionalLight.color;
-        outLight.dirLight.intensity    = fd.directionalLight.intensity;
-        outLight.dirLight.cascadeCount = fd.directionalLight.cascadeCount;
+        const SceneDirectionalLightData& source = fd.sceneSnapshot->directionalLightSource;
+        outLight.dirLight.direction    = source.direction;
+        outLight.dirLight.color        = source.color;
+        outLight.dirLight.intensity    = source.intensity;
+        outLight.dirLight.cascadeCount = fd.directionalCascades.count;
         outLight.dirLight.shadowFilter = static_cast<uint32_t>(_shadowState.filter);
         outLight.dirLight.shadowTexelSize = _shadowState.shadowMapResolution > 0
                                                 ? 1.0f / static_cast<float>(_shadowState.shadowMapResolution)
@@ -877,8 +879,8 @@ void ForwardLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
                                            : 0.0f;
         outLight.dirLight.normalBias = _shadowState.normalBias;
         for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
-            outLight.dirLight.shadowMatrices[cascadeIndex] = fd.directionalLight.cascadeViewProjections[cascadeIndex];
-            outLight.dirLight.cascadeSplits[cascadeIndex]  = fd.directionalLight.cascadeSplits[cascadeIndex];
+            outLight.dirLight.shadowMatrices[cascadeIndex] = fd.directionalCascades.viewProjections[cascadeIndex];
+            outLight.dirLight.cascadeSplits[cascadeIndex]  = fd.directionalCascades.splits[cascadeIndex];
         }
     }
 

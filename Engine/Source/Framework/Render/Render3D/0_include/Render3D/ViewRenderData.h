@@ -4,6 +4,7 @@
 #include "Scene2D/SpriteDrawOrder.h"
 #include "Render3D/Common/RenderFeatures.h"
 #include "Render3D/Common/RenderViewSceneResources.h"
+#include "Render3D/Shadow/Common/DirectionalShadowMath.h"
 #include "Resource/Mesh.h"
 #include "RHI/Core/Texture.h"
 #include "RHI/RenderDefines.h"
@@ -338,7 +339,10 @@ struct ViewRenderData
     /// This View's authored sprites: an order over the shared candidates. The
     /// sprite pass reads it, so recording never walks the Scene's ECS again.
     ViewSpriteBucket                                            worldSprites;
-    FrameContext::DirectionalLightData                          directionalLight;
+    /// This View's directional shadow cascades. Direction, colour and
+    /// intensity stay in the Scene snapshot; only the camera-dependent fit
+    /// lives here.
+    DirectionalShadowMath::CascadeData                          directionalCascades{};
     /// numLightInstances == lightInstances.size(): kept as a field because
     /// the shadow budget math and the forward path read the count alongside
     /// the per-flight pool's clear().
@@ -380,7 +384,7 @@ struct ViewRenderData
         sceneSnapshot.reset();
         drawBuckets.clear();
         worldSprites.clear();
-        directionalLight = {};
+        directionalCascades = {};
         numLightInstances = 0;
         lightInstances.clear();
         shadowedPointLights = PointShadowSelection{};

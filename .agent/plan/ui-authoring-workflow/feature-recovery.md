@@ -290,8 +290,8 @@ sampler 数组只能常量索引，所以“一个 cube array + w 索引”是 f
 1. ✅ **`SpotLightComponent` 独立**（已落地，2026-11-23，见下节）。
 2. ✅ **自动化覆盖的静默面收敛**（已落地，2026-11-23）：改由反射字段驱动文档，取用清单从
    engaged 的 optional 字段导出，未知键由序列化器点名；见下节。
-3. **forward 的 `LightData` 壳对齐**：这次保留它是允许形态，但 `FrameContext::DirectionalLightData`
-   仍是生成 `DirectionalLight` 的手写镜像，应对齐成生成类型。
+3. ✅ **方向光壳不再有手写镜像**（已落地，2026-11-23，见下节）：`FrameContext::DirectionalLightData`
+   删除，View 只持有 `DirectionalShadowMath::CascadeData`，各 fill 现场构造生成类型。
 4. **阴影选灯层对账**：批次 19 已落点光选灯（cast 标记 + 稳定键 + 预算），核对聚光是否同一入口，
    再决定 263/285/289/293/271/265 是否可做。
 5. **阴影质量契约**：215/274 稳定性，bias/PCF 组（733/737/749/753/756/764/841/842），逐条可验收；
@@ -302,6 +302,31 @@ sampler 数组只能常量索引，所以“一个 cube array + w 索引”是 f
 8. **分支落地**：本线 = main + 4 提交，可 ff 合入；`feature-lines.tsv` 的 status 停在 11-19，需按
    能力核验一次。
 
+### 方向光不再有手写镜像（2026-11-23 落地）
+
+`FrameContext::DirectionalLightData` 是生成 `DirectionalLight` 的手写镜像：`direction/color/intensity`
+抄自 `SceneDirectionalLightData`，级联矩阵与 `DirectionalShadowMath::CascadeData` 同构，另有三个
+没人读的 `view/projection/viewProjection`（`viewProjection` 只喂给 `payload.frameUBO`
+的 `directionalLightMatrix`，而那份 frameUBO 只被读 `lightInstances`，不整体上传）。
+
+没有采用「alias 一个生成变体」的做法：`DirectionalLight` 在三处 shader 各自声明——`PBRForward` 叫
+`dir`、`PhongLit` 叫 `direction`、`DeferredRender/LightPass` 尾部四个字段顺序还不同；任选一个当 CPU
+载体，另两处仍要逐字段重映射，且它包含 `shadowFilter/shadowTexelSize/biasTexels/normalBias` 这类管线
+持有字段，塞进 View 就是新的第二真源。改为删掉镜像，让每层持有自己真正的数据：
+
+- `ViewRenderData::directionalCascades` 直接用 `DirectionalShadowMath::CascadeData`（`buildCascades`
+  的返回类型），`prepareViewLights` 只算相机相关的级联适配。
+- 方向/颜色/强度从 `sceneSnapshot->directionalLightSource` 读：`extractView` 里那三行拷贝删除，
+  与 `LightInstance` 一役同一条规则——Scene 数据只存一份。
+- 三个 fill（forward PBR / forward Phong / deferred）与 shadow 上传各自就地构造生成类型，管线侧
+  的 `shadowFilter/texelSize/bias/normalBias` 仍在 fill 里补。
+- 连带删除：`postContext.directionalLight`/`bHasDirectionalLight`（只写不读）、
+  `BasicShadowMapTechnique` 里给 frameUBO 写 `directionalLightMatrix` 的死写入。
+
+验证：`ya-testing` 全量构建通过；渲染/阴影/自动化 179 例 173 PASS，6 个失败与 main 的 40-FAIL 基线
+逐条一致。同机同尺寸截图：forward 2560x1440、deferred 2048x1536 与改动前 `image-diff` 均为
+identical（0 px）。4 级联路径单独验：`shadow.directionalCascades=4` 对关闭阴影差 611097 px
+（16.577%，bbox 贴地面带），雪地阴影与自遮挡成像正常。
 ### 自动化覆盖改由反射字段驱动（2026-11-23 落地）
 
 原诊断补丁（35 个键的平行表）被否：键表与加载器是两份真源，加一个键要改两处。改为用反射描述

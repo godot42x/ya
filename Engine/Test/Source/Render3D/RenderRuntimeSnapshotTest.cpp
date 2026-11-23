@@ -299,8 +299,8 @@ TEST(RenderRuntimeSnapshotTest, ViewRenderDataSeparatesSceneAndViewOwnership)
     static_assert(std::is_same_v<decltype(SceneSnapshot{}.directionalLightSource), SceneDirectionalLightData>);
     static_assert(std::is_same_v<std::remove_cvref_t<decltype(SceneSnapshot{}.lightInstances[0])>,
                                  SceneLightInstanceData>);  // vector: element type stable, count dynamic
-    static_assert(!std::is_same_v<decltype(SceneSnapshot{}.directionalLightSource),
-                                  FrameContext::DirectionalLightData>);
+    static_assert(std::is_same_v<decltype(ViewRenderData{}.directionalCascades),
+                                  DirectionalShadowMath::CascadeData>);
 
     ViewRenderData frame;
     frame.view = glm::translate(glm::mat4(1.0f), glm::vec3(4.0f, 0.0f, 0.0f));
