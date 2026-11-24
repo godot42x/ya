@@ -69,8 +69,8 @@ void applyAutomationOverrides(const AppAutomationShadowOverrides& overrides, Sha
     if (overrides.bias) {
         shadowSettings.bias = *overrides.bias;
     }
-    if (overrides.normalBias) {
-        shadowSettings.normalBias = *overrides.normalBias;
+    if (overrides.normalBiasTexels) {
+        shadowSettings.normalBiasTexels = *overrides.normalBiasTexels;
     }
     if (overrides.directionalDistance) {
         shadowSettings.directionalDistance = *overrides.directionalDistance;
@@ -142,9 +142,30 @@ ShadowSettings loadSettingsFromDocument(const std::string& documentName, const S
     settings.bias = config.getOr<float>(documentName,
                                         shadow_settings_config_detail::DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_BIAS,
                                         settings.bias);
-    settings.normalBias = config.getOr<float>(documentName,
+    settings.normalBiasTexels = config.getOr<float>(documentName,
                                               shadow_settings_config_detail::DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_NORMAL_BIAS,
-                                              settings.normalBias);
+                                              settings.normalBiasTexels);
+
+    // normalBias is a texel count now, and an old config on disk carries a world
+    // space value (0.02 was a common one). In texels that is a fiftieth of a
+    // texel -- no offset at all -- so the boundary is the only place that can
+    // catch it. Clamp, and say what was used and why.
+    {
+        constexpr float MIN_NORMAL_BIAS_TEXELS = 0.01f;
+        constexpr float MAX_NORMAL_BIAS_TEXELS = 1.0f;
+        static bool bWarnedAboutNormalBias = false;
+        const float configuredNormalBiasTexels = settings.normalBiasTexels;
+        settings.normalBiasTexels = std::clamp(configuredNormalBiasTexels,
+                                               MIN_NORMAL_BIAS_TEXELS,
+                                               MAX_NORMAL_BIAS_TEXELS);
+        if (!bWarnedAboutNormalBias && settings.normalBiasTexels != configuredNormalBiasTexels) {
+            bWarnedAboutNormalBias = true;
+            YA_CORE_WARN("shadow setting 'normalBias' = {} is outside [{}, {}] shadow texels and was "
+                         "clamped to {}; the value is a texel count, not world units",
+                         configuredNormalBiasTexels, MIN_NORMAL_BIAS_TEXELS, MAX_NORMAL_BIAS_TEXELS,
+                         settings.normalBiasTexels);
+        }
+    }
     settings.directionalDistance = config.getOr<float>(documentName,
                                                        shadow_settings_config_detail::DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_DIST,
                                                        settings.directionalDistance);
@@ -215,7 +236,7 @@ void saveRuntimeSettings(const ShadowSettings& settings)
                settings.bias);
     config.set(shadow_settings_config_detail::RUNTIME_CONFIG_DOC_NAME,
                shadow_settings_config_detail::DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_NORMAL_BIAS,
-               settings.normalBias);
+               settings.normalBiasTexels);
     config.set(shadow_settings_config_detail::RUNTIME_CONFIG_DOC_NAME,
                shadow_settings_config_detail::DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_DIST,
                settings.directionalDistance);

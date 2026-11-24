@@ -824,10 +824,18 @@ void ForwardLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
         outLight.dirLight.biasTexels = _shadowState.shadowMapResolution > 0
                                            ? _shadowState.bias * static_cast<float>(_shadowState.shadowMapResolution)
                                            : 0.0f;
-        outLight.dirLight.normalBias = _shadowState.normalBias;
+        outLight.dirLight.normalBiasTexels = _shadowState.normalBiasTexels;
         for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
             outLight.dirLight.shadowMatrices[cascadeIndex] = fd.directionalCascades.viewProjections[cascadeIndex];
             outLight.dirLight.cascadeSplits[cascadeIndex]  = fd.directionalCascades.splits[cascadeIndex];
+            // One texel of this cascade in world units: the bias law multiplies the
+            // texel-count settings by it, so the offset keeps the same relative size
+            // at every cascade.
+            outLight.dirLight.cascadeTexelWorld[cascadeIndex] =
+                _shadowState.shadowMapResolution > 0
+                    ? (2.0f * fd.directionalCascades.radii[cascadeIndex]) /
+                          static_cast<float>(_shadowState.shadowMapResolution)
+                    : 0.0f;
         }
         outLight.hasDirLight            = true;
     }
@@ -877,10 +885,18 @@ void ForwardLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
         outLight.dirLight.biasTexels = _shadowState.shadowMapResolution > 0
                                            ? _shadowState.bias * static_cast<float>(_shadowState.shadowMapResolution)
                                            : 0.0f;
-        outLight.dirLight.normalBias = _shadowState.normalBias;
+        outLight.dirLight.normalBiasTexels = _shadowState.normalBiasTexels;
         for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
             outLight.dirLight.shadowMatrices[cascadeIndex] = fd.directionalCascades.viewProjections[cascadeIndex];
             outLight.dirLight.cascadeSplits[cascadeIndex]  = fd.directionalCascades.splits[cascadeIndex];
+            // One texel of this cascade in world units: the bias law multiplies the
+            // texel-count settings by it, so the offset keeps the same relative size
+            // at every cascade.
+            outLight.dirLight.cascadeTexelWorld[cascadeIndex] =
+                _shadowState.shadowMapResolution > 0
+                    ? (2.0f * fd.directionalCascades.radii[cascadeIndex]) /
+                          static_cast<float>(_shadowState.shadowMapResolution)
+                    : 0.0f;
         }
     }
 

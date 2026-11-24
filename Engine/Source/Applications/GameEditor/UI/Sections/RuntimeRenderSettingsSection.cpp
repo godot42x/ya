@@ -258,7 +258,7 @@ void RuntimeRenderSettingsSection::construct()
     _shadowQuality = makeCombo("RenderShadowQuality", {"Low", "Medium", "High", "Ultra"});
     _shadowResolution = makeDrag("RenderShadowResolution", 128.0f, 8192.0f, 16.0f, 0);
     _shadowBias = makeDrag("RenderShadowBias", 0.0f, 0.1f, 0.0001f, 5);
-    _shadowNormalBias = makeDrag("RenderShadowNormalBias", 0.0f, 0.1f, 0.0001f, 5);
+    _shadowNormalBias = makeDrag("RenderShadowNormalBias", 0.5f, 8.0f, 0.05f, 2);
     _shadowFilter = makeCombo("RenderShadowFilter", {"Hard", "PCF Low", "PCF High"});
     _directionalUnavailable = ui::text("RenderDirectionalUnavailable")
                                   .setText("Directional controls unavailable in this pipeline")
@@ -640,7 +640,7 @@ void RuntimeRenderSettingsSection::bindCallbacks()
     };
     _shadowNormalBias->_onValueChanged = [this](float value) {
         if (!_bSyncing) {
-            mutateShadow(_app, [value](ShadowSettings& shadow) { shadow.normalBias = value; });
+            mutateShadow(_app, [value](ShadowSettings& shadow) { shadow.normalBiasTexels = value; });
         }
     };
     _shadowFilter->_onSelectionChanged = [this](int index) {
@@ -924,7 +924,7 @@ void RuntimeRenderSettingsSection::sync(const App* app, IRenderSurfaceContext* p
     }
     _shadowResolution->setValue(static_cast<float>(shadow.resolution), false);
     _shadowBias->setValue(shadow.bias, false);
-    _shadowNormalBias->setValue(shadow.normalBias, false);
+    _shadowNormalBias->setValue(shadow.normalBiasTexels, false);
     _shadowFilter->setSelectedIndex(static_cast<int>(shadow.filter), false);
 
     _directionalBody->setEnabled(bDeferred && bShadowOn);

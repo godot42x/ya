@@ -75,7 +75,7 @@ struct ShadowSettings
 
     // Bias
     float bias       = 0.0005f;
-    float normalBias = 0.02f;
+    float normalBiasTexels = 0.05f;
 
     // ─── Helpers ─────────────────────────────────────────────────────
 

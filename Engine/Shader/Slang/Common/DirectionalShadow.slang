@@ -8,14 +8,23 @@
 // Move the sample off the surface along its normal. A shadow texel is a small
 // area, not a point, so the queried position leaves the surface by about one
 // texel's worth of world space.
-float3 directionalNormalOffsetWorld(float3 worldPos, float3 worldNormal, float normalBiasWorld)
+// normalBiasTexels counts the cascade's own texels, and texelWorld is how wide
+// one of them is in world units (2*radius/resolution). Expressing the offset in
+// texels is what keeps it the same relative amount at every cascade: the far
+// cascade's texel is about ten times the near one's, so a fixed world offset was
+// several texels near and a tenth of one far.
+float3 directionalNormalOffsetWorld(float3 worldPos, float3 worldNormal, float normalBiasTexels, float texelWorld)
 {
-    return worldPos + normalize(worldNormal) * normalBiasWorld;
+    return worldPos + normalize(worldNormal) * (normalBiasTexels * texelWorld);
 }
 
 // Depth slack in the cascade's depth units. The cascade is orthographic, so one
 // texel is texelSize of its depth range; the slope term widens the slack as the
 // surface turns away from the light, where one texel covers more surface.
+// texelSize here is the map's texel size in *normalised depth*, 1/resolution: the
+// cascade's depth range is the unit, so the slack is a fraction of the window and
+// scales with the cascade for free. That is a different unit from the normal
+// offset below, on purpose -- see each comment.
 float directionalSlackWorld(float3 worldNormal, float3 lightDirection, float biasTexels, float texelSize)
 {
     float ndotl = saturate(dot(normalize(worldNormal), normalize(lightDirection)));

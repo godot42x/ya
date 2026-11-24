@@ -444,7 +444,7 @@ ShadowRuntimeState DeferredRenderPipeline::buildShadowState() const
     shadowState.shadowMapResolution     = _resourceContext.shadowMaps().directionalExtent.width > 0 ? _resourceContext.shadowMaps().directionalExtent.width : std::max(shadowSettings.resolution, 1u);
     shadowState.filter                  = shadowSettings.filter;
     shadowState.bias                    = shadowSettings.bias;
-    shadowState.normalBias              = shadowSettings.normalBias;
+    shadowState.normalBiasTexels              = shadowSettings.normalBiasTexels;
 
     if (shadowState.bEnableShadowMapping && _resourceContext.shadowMaps().directionalDepthIV && _resourceContext.shadowMaps().sampler) {
         shadowState.directionalDepthIV = _resourceContext.shadowMaps().directionalDepthIV.get();

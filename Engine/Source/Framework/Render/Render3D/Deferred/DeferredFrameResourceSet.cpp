@@ -70,7 +70,7 @@ DeferredFrameResourceSet::DirectionalLightState DeferredFrameResourceSet::buildD
     state.dirLight.biasTexels      = _shadowState.shadowMapResolution > 0
         ? _shadowState.bias * static_cast<float>(_shadowState.shadowMapResolution)
         : 0.0f;
-    state.dirLight.normalBias      = _shadowState.normalBias;
+    state.dirLight.normalBiasTexels = _shadowState.normalBiasTexels;
     state.dirLight.shadowFilter    = static_cast<uint32_t>(_shadowState.filter);
     state.dirLight.shadowTexelSize = _shadowState.shadowMapResolution > 0
         ? 1.0f / static_cast<float>(_shadowState.shadowMapResolution)
@@ -85,6 +85,15 @@ DeferredFrameResourceSet::DirectionalLightState DeferredFrameResourceSet::buildD
         for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
             state.dirLight.shadowMatrices[cascadeIndex] = frameData.directionalCascades.viewProjections[cascadeIndex];
             state.dirLight.cascadeSplits[cascadeIndex]  = frameData.directionalCascades.splits[cascadeIndex];
+            // How wide one texel of this cascade is, in world units. The bias law
+            // multiplies the texel-count settings by it, so the offset keeps the
+            // same relative size at every cascade instead of collapsing with
+            // distance.
+            state.dirLight.cascadeTexelWorld[cascadeIndex] =
+                _shadowState.shadowMapResolution > 0
+                    ? (2.0f * frameData.directionalCascades.radii[cascadeIndex]) /
+                          static_cast<float>(_shadowState.shadowMapResolution)
+                    : 0.0f;
         }
         state.hasDirLight = 1;
     }

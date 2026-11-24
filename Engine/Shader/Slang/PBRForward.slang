@@ -56,11 +56,12 @@ struct DirectionalLight
     float    intensity;
     float4x4 shadowMatrices[MAX_DIRECTIONAL_CASCADES];
     float4 cascadeSplits;
+    float4 cascadeTexelWorld;
     uint cascadeCount;
     uint  shadowFilter;
     float shadowTexelSize;
     float biasTexels;
-    float normalBias;
+    float normalBiasTexels;
 };
 
 struct LightData
@@ -133,8 +134,12 @@ vec4 sampleTexture(in Sampler2D tex, ETextureSlot slot, vec2 uv)
     return tex.Sample(getUV(slot, uv));
 }
 
-float sampleDirectionalCascade(vec3 biasedWorldPos, vec3 norm, vec3 lightDir, uint cascadeIndex)
+float sampleDirectionalCascade(vec3 worldPos, vec3 norm, vec3 lightDir, uint cascadeIndex)
 {
+    // The offset is sized by the cascade texel, so it cannot be applied before the
+    // cascade is known.
+    vec3 biasedWorldPos = directionalNormalOffsetWorld(
+        worldPos, norm, uLight.dirLight.normalBiasTexels, uLight.dirLight.cascadeTexelWorld[cascadeIndex]);
     float4 fragLightSpacePos = mul(uLight.dirLight.shadowMatrices[cascadeIndex], float4(biasedWorldPos, 1.0));
     float w = fragLightSpacePos.w;
     if (abs(w) < 1e-6) {
@@ -171,13 +176,12 @@ float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
     // so the fallback is 0.
     return 0.0;
 #else
-    vec3 biasedWorldPos = directionalNormalOffsetWorld(worldPos, norm, uLight.dirLight.normalBias);
     float viewDepth = max(-mul(uFrame.viewMat, float4(worldPos, 1.0)).z, 0.0);
     CascadeSample cascade = selectDirectionalCascadeBlend(viewDepth, uLight.dirLight.cascadeSplits, uLight.dirLight.cascadeCount);
 
-    float shadow = sampleDirectionalCascade(biasedWorldPos, norm, lightDir, cascade.primary);
+    float shadow = sampleDirectionalCascade(worldPos, norm, lightDir, cascade.primary);
     if (cascade.blend > 0.0) {
-        float coarse = sampleDirectionalCascade(biasedWorldPos, norm, lightDir, cascade.secondary);
+        float coarse = sampleDirectionalCascade(worldPos, norm, lightDir, cascade.secondary);
         shadow = lerp(shadow, coarse, cascade.blend);
     }
     return shadow;

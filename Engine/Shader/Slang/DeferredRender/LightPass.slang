@@ -57,9 +57,10 @@ struct DirectionalLight{
     float intensity;
     float4x4 shadowMatrices[MAX_DIRECTIONAL_CASCADES];
     float4 cascadeSplits;
+    float4 cascadeTexelWorld;
     uint cascadeCount;
     float biasTexels;
-    float normalBias;
+    float normalBiasTexels;
     uint shadowFilter;
     float shadowTexelSize;
 };
@@ -161,8 +162,12 @@ float filterDirectionalShadow(float2 uv, uint cascadeIndex, float compareDepth, 
                      uDirectionalLight.dirLight.shadowTexelSize, uDirectionalLight.dirLight.shadowFilter);
 }
 
-float sampleDirectionalCascade(vec3 biasedWorldPos, vec3 norm, vec3 lightDir, uint cascadeIndex)
+float sampleDirectionalCascade(vec3 worldPos, vec3 norm, vec3 lightDir, uint cascadeIndex)
 {
+    // The offset is sized by the cascade texel, so it cannot be applied before the
+    // cascade is known.
+    vec3 biasedWorldPos = directionalNormalOffsetWorld(
+        worldPos, norm, uDirectionalLight.dirLight.normalBiasTexels, uDirectionalLight.dirLight.cascadeTexelWorld[cascadeIndex]);
     float4 fragLightSpacePos = mul(uDirectionalLight.dirLight.shadowMatrices[cascadeIndex], float4(biasedWorldPos, 1.0));
     float w = fragLightSpacePos.w;
     if (abs(w) < 1e-6) {
@@ -200,13 +205,12 @@ float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
     // fallback is 0.
     return 0.0;
 #else
-    vec3 biasedWorldPos = directionalNormalOffsetWorld(worldPos, norm, uDirectionalLight.dirLight.normalBias);
     float viewDepth = max(-mul(uFrame.viewMatrix, float4(worldPos, 1.0)).z, 0.0);
     CascadeSample cascade = selectDirectionalCascadeBlend(viewDepth, uDirectionalLight.dirLight.cascadeSplits, uDirectionalLight.dirLight.cascadeCount);
 
-    float shadow = sampleDirectionalCascade(biasedWorldPos, norm, lightDir, cascade.primary);
+    float shadow = sampleDirectionalCascade(worldPos, norm, lightDir, cascade.primary);
     if (cascade.blend > 0.0) {
-        float coarse = sampleDirectionalCascade(biasedWorldPos, norm, lightDir, cascade.secondary);
+        float coarse = sampleDirectionalCascade(worldPos, norm, lightDir, cascade.secondary);
         shadow = lerp(shadow, coarse, cascade.blend);
     }
     return shadow;

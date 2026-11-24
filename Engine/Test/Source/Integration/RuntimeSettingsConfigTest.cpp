@@ -89,7 +89,7 @@ TEST_F(RuntimeSettingsConfigTest, LoadsDeveloperSettingsFromRuntimeDocumentWitho
     EXPECT_TRUE(settings.pointLightEnabled);
     EXPECT_EQ(settings.filter, EShadowFilter::PCF_High);
     EXPECT_FLOAT_EQ(settings.bias, 0.025f);
-    EXPECT_FLOAT_EQ(settings.normalBias, 0.075f);
+    EXPECT_FLOAT_EQ(settings.normalBiasTexels, 0.075f);
     EXPECT_FLOAT_EQ(settings.directionalDistance, 250.0f);
     EXPECT_EQ(settings.directionalCascades, 3u);
     EXPECT_FLOAT_EQ(settings.directionalCascadeSplitRatios[0], 0.05f);

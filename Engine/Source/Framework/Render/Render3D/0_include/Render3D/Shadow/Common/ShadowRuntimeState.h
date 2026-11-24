@@ -18,7 +18,7 @@ struct ShadowRuntimeState
     uint32_t shadowMapResolution     = 1024;
     EShadowFilter::T filter          = EShadowFilter::Hard;
     float            bias            = 0.0005f;
-    float            normalBias      = 0.02f;
+    float            normalBiasTexels      = 0.02f;
 
     IImageView* directionalDepthIV = nullptr;
     /// One cube array over every shadowed light's faces; every path binds this
