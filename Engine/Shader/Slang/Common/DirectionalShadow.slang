@@ -19,7 +19,11 @@ float3 directionalNormalOffsetWorld(float3 worldPos, float3 worldNormal, float n
 float directionalSlackWorld(float3 worldNormal, float3 lightDirection, float biasTexels, float texelSize)
 {
     float ndotl = saturate(dot(normalize(worldNormal), normalize(lightDirection)));
-    return biasTexels * texelSize * lerp(3.0, 1.0, ndotl);
+    // 1.5 at grazing, 1.0 facing the light. It was 3.0 with no measurement
+    // behind the number; 1.5 is where the old line settled after measuring that a
+    // larger factor only widened the contact gap (the directional and point
+    // passes cull front faces, so this slack buys peter-panning, not anti-acne).
+    return biasTexels * texelSize * lerp(1.5, 1.0, ndotl);
 }
 
 // Which cascade a fragment reads, and whether it reads two of them.
