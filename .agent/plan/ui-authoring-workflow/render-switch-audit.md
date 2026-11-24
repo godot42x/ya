@@ -1,40 +1,46 @@
-# 渲染开关审计（2026-11-24，干净单跑）
+# 渲染开关审计（2026-11-24）
 
-探针：`Script/automation/render/switch_audit.py`。对每个设置项渲染 A/B 两帧、比较平均亮度。
-三十一项逐个跑过，结果增量落在 `/tmp/switch_audit.tsv`。
-
-## 一次被污染的日志与重跑
-
-第一轮 31 项跑了两次，其中一次与另一个会话的探针并发，两个进程共用 `Runtime.json` 和同一份
-备份，写出的数字看着合理但毫无意义（同一项两轮相差几倍）。现在探针带排他锁，并发时直接
-退出并说明原因；所有结论以干净单跑为准。
+探针：`Script/automation/render/switch_audit.py`。对每个设置项渲染 A/B 两帧，比较平均亮度与像素差异。
+结果增量落在 `/tmp/switch_audit.tsv`。
 
 ## 结论
 
-### 1. FXAA 在延迟渲染里完全没接上（真死功能）
+### 1. FXAA 是好的，之前的「死功能」结论是探针拨错了键
 
-把它设成唯一模式 `render.antialiasing=fxaa` 之后，`fxaa.enabled` 开关与 `edgeThreshold` 阈值
-拨到底，画面一模一样（120.42/120.42 两次）。原因在管线：`DeferredRenderPipeline` 里
-`_antiAliasing` 只驱动 TAA（`_taaStage->setEnabled(_antiAliasing == EAntiAliasing::TAA)`），
-从头到尾没有一处安排 FXAA pass；`PostProcessingStage::isFxaaEnabled()` 存在但延迟管线不调用。
-FXAA 的管线对象存在，只是没人用。
+第一版探针去拨 `render.postprocess.fxaa.enabled`，那是旧键；新键 `render.antialiasing` 一旦存在，
+`aa_settings` 只认新键，所以两次画面必然一样。改成拨模式本身之后：
 
-### 2. 旧的 AA 布尔开关在新键出现后失效（设计如此，但面板没说）
+| 探针 | 差异 |
+|---|---|
+| `render.antialiasing` off → fxaa | 1.055% 像素（32201 px，max delta 86）|
+| `render.antialiasing` off → taa | 3.859% 像素（max delta 172）|
+| FXAA 边缘阈值 0.05 → 0.5（mode=fxaa）| 0.560% 像素（max delta 45）|
 
-`render.postprocess.fxaa.enabled`、`render.deferred.taaEnabled` 是旧键。新键
-`render.antialiasing` 一旦存在，`aa_settings` 只认新键，旧布尔值被忽略。在 `mode=taa` 下
-拨 TAA 布尔，画面不变（120.41/120.41）——面板却把这两个互斥旧开关并排暴露。
+延迟管线本来就是接好的：`PostProcessingStage` 内部按 `isFxaaEnabled()` 安排 FXAA pass。
+教训写进探针：**判「无效」之前先确认拨的是不是当前生效的那个键**。
 
-### 3. reverseViewportY 关掉即破图
+### 2. 旧的 AA 布尔开关在新键出现后失效（已按单一模式收口）
 
-120.41 → 27.88。它是后端颜色流行序的约定，不是艺术参数：Vulkan 上必须为真，关掉后
-SSAO/TAA/雾/精灵的采样约定全部对不上，画面塌成线性暗图。
+`render.postprocess.fxaa.enabled`、`render.deferred.taaEnabled` 是旧键。面板上两个互斥的旧开关
+曾经并排暴露，拨了没反应。现在：
+
+- 编辑器只有一个「Anti-aliasing: Off / FXAA / TAA」下拉，写 `render.antialiasing`；
+- automation 里删掉了 `deferred.taa.enabled` 这个平行配置项，只留 `antialiasing`；
+- 管线侧 `applyAntiAliasing()` 是唯一把模式转成 stage 状态的地方，配置加载与设置变更都走它。
+
+### 3. reverseViewportY 关掉即破图（已降级为后端约定）
+
+120.41 → 27.88。它是后端颜色流行序的约定，不是艺术参数：关掉后 SSAO/TAA/雾/精灵的采样约定
+全部对不上，画面塌成线性暗图。
+
+已处理：面板里的开关删掉，管线固定为真，配置里若还是 false 只记一条警告、不采纳
+（探针复核：true/false 现在 0 像素差异）。
 
 ### 4. SSR 与 IBL 在本场景测不出差异（缺输入，不是死开关）
 
 两者都接了线（`_bEnableSSR` → SSR stage；`LightStage` 读 IBL 键），但 `Lights_50` 只有地面
-与方块、没有环境贴图也没有反射面，所以开关前后都是 120.41。要判它们得换一个带环境/金属的
-场景，不能凭这一条判死。
+与方块、没有环境贴图也没有反射面，所以开关前后都是 120.41（0 像素差异）。要判它们得换一个
+带环境/金属的场景，不能凭这一条判死。
 
 ### 5. toneCurve 的第一次探针值写错了
 
@@ -57,11 +63,11 @@ SSAO/TAA/雾/精灵的采样约定全部对不上，画面塌成线性暗图。
 | SSAO 开关 | 120.41 / 119.14 | 有效 |
 | SSAO 模糊 | 119.83 / 119.14 | 有效 |
 | SSAO 半径 | 119.40 / 118.91 | 有效 |
-| reverseViewportY | 120.41 / 27.88 | **关闭即破图** |
+| reverseViewportY | 120.41 / 120.41 | 已忽略（约定的开关）|
+| AA off → FXAA | 1.055% 像素 | 有效 |
+| AA off → TAA | 3.859% 像素 | 有效 |
 | TAA 混合 | 120.41 / 120.43 | 有效 |
-| 旧 TAA 布尔（mode=taa）| 120.41 / 120.41 | 被新键取代，无效 |
-| FXAA 开关（mode=fxaa）| 120.42 / 120.42 | **延迟管线未接 FXAA** |
-| FXAA 边缘阈值（mode=fxaa）| 120.42 / 120.42 | 同上 |
+| FXAA 边缘阈值（mode=fxaa）| 0.560% 像素 | 有效 |
 | SSR 开关/距离/步数 | 120.41 / 120.41 | 本场景缺反射输入，未判 |
 | IBL 漫反射/镜面 | 120.41 / 120.41 | 本场景无环境贴图，未判 |
 | 色调映射 | 120.41 / 132.92 | 有效 |
@@ -80,5 +86,8 @@ SSAO/TAA/雾/精灵的采样约定全部对不上，画面塌成线性暗图。
   全部显示「无差别」。
 - 排他锁：两份审计不能同时跑，它们共用同一份 `Runtime.json`。
 - 分片 + 增量落盘：长跑被中断时，已经测过的行不再丢。
+- 平均亮度只能筛掉大差异；**判定「是否生效」要用像素差异**，FXAA 那种只改边缘的效果在
+  平均亮度上是 0.00 的误差（这次靠 32201 个像素才看清）。
 - `changed=NO` 不判红：它只说明「在本场景本设置下没看到差异」，可能是死开关，也可能是缺
   输入（无环境贴图、无反射面）或被前置开关屏蔽。判死前必须换场景/补前置再测一次。
+

@@ -459,6 +459,18 @@ ShadowRuntimeState DeferredRenderPipeline::buildShadowState() const
     return shadowState;
 }
 
+void DeferredRenderPipeline::applyAntiAliasing()
+{
+    // The mode is the one truth: TAA's stage and FXAA's pass are both derived
+    // from it, so they cannot both be on and cannot be off by accident.
+    if (_taaStage) {
+        _taaStage->setEnabled(_antiAliasing == EAntiAliasing::TAA);
+        _taaStage->setHistoryBlend(_taaHistoryBlend);
+        _taaStage->setVarianceClipGamma(_taaVarianceClipGamma);
+    }
+    _postProcessStage.setAntiAliasing(_antiAliasing);
+}
+
 void DeferredRenderPipeline::applyPendingSettings()
 {
     if (!_pendingSettings) {
@@ -496,17 +508,10 @@ void DeferredRenderPipeline::applyPendingSettings()
         _ssaoStage->setSettings(_ssaoRadius, _ssaoBias, _ssaoPower, _ssaoIntensity, _bReverseViewportY);
         _ssaoStage->setBlurEnabled(_bSSAOBlurEnabled);
     }
-    // The mode is the one truth: TAA's stage and FXAA's pass are both derived
-    // from it, so they cannot both be on and cannot be off by accident.
     if (_fogStage) {
         _fogStage->setSettings(_fog);
-    if (_taaStage) {
-        _taaStage->setEnabled(_antiAliasing == EAntiAliasing::TAA);
-        _taaStage->setHistoryBlend(_taaHistoryBlend);
-        _taaStage->setVarianceClipGamma(_taaVarianceClipGamma);
     }
-    }
-    _postProcessStage.setAntiAliasing(_antiAliasing);
+    applyAntiAliasing();
     if (_ssrStage) {
         _ssrStage->setSettings(_ssrMaxDistance, _ssrThickness, _ssrIntensity, _ssrFadeEdge,
                                static_cast<uint32_t>(std::max(_ssrStepCount, 1.0f)),
@@ -551,6 +556,10 @@ void DeferredRenderPipeline::loadPersistentSettings()
     // One key for the mode; the legacy fxaa/taa switches are mapped only when it
     // is absent (see aa_settings).
     _antiAliasing         = aa_settings::loadRuntimeSetting(_antiAliasing);
+    // The config load has to reach the stages too: reading the mode into a member
+    // and leaving the stages on their defaults is what made FXAA a no-op at
+    // startup even when the mode said otherwise.
+    applyAntiAliasing();
     _taaHistoryBlend      = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.taa.historyBlend", _taaHistoryBlend);
     _taaVarianceClipGamma = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.taa.varianceClipGamma", _taaVarianceClipGamma);
     _ssrMaxDistance       = config.getOr<float>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssr.maxDistance", _ssrMaxDistance);

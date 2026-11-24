@@ -127,24 +127,13 @@ struct FAutomationConfigSsao
     std::optional<bool> enabled;
 };
 
-struct FAutomationConfigTaa
-{
-    YA_REFLECT_BEGIN_NAMED(FAutomationConfigTaa, "AutomationConfigTaa")
-    YA_REFLECT_FIELD(enabled)
-    YA_REFLECT_END()
-
-    std::optional<bool> enabled;
-};
-
 struct FAutomationConfigDeferred
 {
     YA_REFLECT_BEGIN_NAMED(FAutomationConfigDeferred, "AutomationConfigDeferred")
     YA_REFLECT_FIELD(ssao)
-    YA_REFLECT_FIELD(taa)
     YA_REFLECT_END()
 
     std::optional<FAutomationConfigSsao> ssao;
-    std::optional<FAutomationConfigTaa>  taa;
 };
 
 struct FAutomationConfigBloom
@@ -336,9 +325,9 @@ void applySmokeOverrides(AppDesc& appDesc, const FAutomationConfigSmoke& smoke)
         appDesc.automation.deferred.ssaoEnabled = *smoke.deferred->ssao->enabled;
     }
 
-    // One mode, named once. The bool it replaced is still accepted so an older
-    // capture script keeps producing the frame it asked for; the mode wins when
-    // both are present.
+    // One mode, named once: antialiasing. There is deliberately no second switch
+    // next to it - two booleans that can disagree is how the editor ended up with
+    // an anti-aliasing control that did nothing.
     if (smoke.antialiasing) {
         EAntiAliasing mode = EAntiAliasing::Off;
         if (tryParseAntiAliasing(*smoke.antialiasing, mode)) {
@@ -348,9 +337,6 @@ void applySmokeOverrides(AppDesc& appDesc, const FAutomationConfigSmoke& smoke)
             YA_CORE_ERROR("[AA] unknown smoke.antialiasing value '{}'; the capture runs Off", *smoke.antialiasing);
             appDesc.automation.deferred.antiAliasing = EAntiAliasing::Off;
         }
-    }
-    else if (smoke.deferred && smoke.deferred->taa && smoke.deferred->taa->enabled) {
-        appDesc.automation.deferred.antiAliasing = *smoke.deferred->taa->enabled ? EAntiAliasing::TAA : EAntiAliasing::Off;
     }
 
     if (!smoke.postprocess) {

@@ -419,6 +419,10 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     void               destroyShadowResources();
     void               syncShadowSettings();
     void               applyShadowSettings(const ShadowSettings& shadowSettings);
+    /// The single place the anti-aliasing mode is turned into stage state. Both the
+    /// settings path and the config load path go through it, because routing only
+    /// one of them is how FXAA ended up never being scheduled.
+    void               applyAntiAliasing();
 };
 
 } // namespace ya
