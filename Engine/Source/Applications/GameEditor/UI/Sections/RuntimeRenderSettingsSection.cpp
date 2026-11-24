@@ -274,7 +274,6 @@ void RuntimeRenderSettingsSection::construct()
     for (uint32_t i = 0; i < _shadowSplits.size(); ++i) {
         _shadowSplits[i] = makeDrag(std::format("RenderShadowSplit{}", i + 1).c_str(), 0.001f, 0.999f, 0.001f, 3);
     }
-    _shadowZRange = makeDrag("RenderShadowZRange", 1.0f, 100.0f, 0.1f, 1);
     _pointEnable = makeCheck("RenderPointEnable", "Enabled");
     _pointIndirect = makeCheck("RenderPointIndirect", "Indirect Draw");
     _pointCull = makeCheck("RenderPointCull", "Indirect Cull");
@@ -321,7 +320,6 @@ void RuntimeRenderSettingsSection::construct()
                                   .child(_shadowStableFit)
                                   .child(labeledRow("RenderShadowCascadesRow", "Cascades", _shadowCascades))
                                   .child(splitRows.release())
-                                  .child(labeledRow("RenderShadowZRangeRow", "Z Range", _shadowZRange))
                                   .share();
     _directionalDetails = directionalDetails;
 
@@ -699,11 +697,6 @@ void RuntimeRenderSettingsSection::bindCallbacks()
             }
         };
     }
-    _shadowZRange->_onValueChanged = [this](float value) {
-        if (!_bSyncing) {
-            mutateShadow(_app, [value](ShadowSettings& shadow) { shadow.directionalDepthRangeMultiplier = value; });
-        }
-    };
     _pointEnable->_onChanged = [this](bool value) {
         if (!_bSyncing) {
             mutateShadow(_app, [value](ShadowSettings& shadow) { shadow.pointLightEnabled = value; });
@@ -949,8 +942,6 @@ void RuntimeRenderSettingsSection::sync(const App* app, IRenderSurfaceContext* p
         _shadowSplits[i]->setValue(shadow.directionalCascadeSplitRatios[i], false);
         _shadowSplits[i]->setEnabled(bCSM && shadow.directionalCascades > i + 1);
     }
-    _shadowZRange->setValue(shadow.directionalDepthRangeMultiplier, false);
-    _shadowZRange->setEnabled(bCSM);
 
     _pointEnable->setChecked(shadow.pointLightEnabled);
     _pointIndirect->setChecked(shadow.pointLightUseIndirect);

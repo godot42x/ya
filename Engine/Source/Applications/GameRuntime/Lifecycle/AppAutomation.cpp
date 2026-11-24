@@ -449,9 +449,6 @@ void sanitizeShadowOverrides(AppAutomationShadowOverrides& overrides)
     if (overrides.directionalCascades) {
         overrides.directionalCascades = std::clamp(*overrides.directionalCascades, 1u, static_cast<uint32_t>(MAX_DIRECTIONAL_CASCADES));
     }
-    if (overrides.directionalDepthRangeMultiplier) {
-        overrides.directionalDepthRangeMultiplier = std::max(*overrides.directionalDepthRangeMultiplier, 1.0f);
-    }
 }
 
 

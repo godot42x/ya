@@ -8,6 +8,21 @@
 namespace ya::DirectionalShadowMath
 {
 
+/// Extent of the shadow casters along the light axis, in world units: the
+/// projection of every caster's world AABB onto the light direction, measured
+/// as \c dot(point, lightDirection).
+///
+/// The depth window comes from this rather than from the cascade sphere. The
+/// sphere bounds the receivers, not the casters, and the light eye sits upstream
+/// of the cascade: a sphere-based window therefore starts somewhere in the
+/// middle of the scene and silently drops whatever is upstream of it.
+struct LightAxisExtent
+{
+    float min    = 0.0f;
+    float max    = 0.0f;
+    bool  bValid = false;
+};
+
 struct CascadeData
 {
     std::array<glm::mat4, MAX_DIRECTIONAL_CASCADES> viewProjections{};
@@ -19,19 +34,22 @@ struct CascadeData
     uint32_t                                        count = 1;
 };
 
-/// One light-space box anchored at the camera position, sized by radius. Shared
-/// by the single-cascade path and every cascade: both used to fit the box around
-/// the frustum corners, which slid when the camera turned in place.
+/// One light-space box: \c radius is its half-extent across the light axis, and
+/// the eye sits at light-axis coordinate \c eyeAlongLight with the camera's own
+/// perpendicular offset, so the box stays centred on the camera while its depth
+/// window is free to cover the casters.
 [[nodiscard]] YA_RENDER_3D_API glm::mat4 fitCascade(const glm::vec3& cameraPosition,
                                                     const glm::vec3& lightDirection,
                                                     float            radius,
+                                                    float            eyeAlongLight,
                                                     float            nearPlane,
                                                     float            farPlane,
                                                     uint32_t         shadowResolution,
                                                     bool             bStableFit);
 
 /// The single-cascade policy: radius is the whole shadow distance, the anchor is
-/// the camera.
+/// the camera. Depth window is the box's own extent, since one cascade has no
+/// slice to measure casters against.
 [[nodiscard]] YA_RENDER_3D_API CascadeData fitSingleCascade(const glm::vec3& lightDirection,
                                                           const glm::vec3& cameraPosition,
                                                           float            shadowDistance,
@@ -39,9 +57,8 @@ struct CascadeData
                                                           bool             bStableFit);
 
 /// CSM: each cascade is the bounding sphere of its slice, centred on the camera.
-/// Reads near/far and the half-angle from the projection, so the result depends
-/// on the projection and the split ratios alone -- not on where the camera
-/// points.
+/// Reads near/far and the half-angle from the projection, and the depth axis from
+/// \c casterExtent (falling back to the box extent when there are no casters).
 [[nodiscard]] YA_RENDER_3D_API CascadeData buildCascades(const glm::vec3& lightDirection,
                                         const glm::vec3& cameraPosition,
                                         const glm::mat4& cameraProjection,
@@ -50,6 +67,6 @@ struct CascadeData
                                         uint32_t         cascadeCount,
                                         bool             bStableFit,
                                         const std::array<float, MAX_DIRECTIONAL_CASCADES - 1>& splitRatios,
-                                        float depthRangeMultiplier);
+                                        const LightAxisExtent& casterExtent);
 
 } // namespace ya::DirectionalShadowMath

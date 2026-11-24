@@ -574,6 +574,56 @@ void RenderFrameExtractor::extractSceneLights(entt::registry& reg, SceneSnapshot
     }
 }
 
+namespace
+{
+
+/// Casters' extent along the light axis, from every draw item's world AABB.
+///
+/// The depth window of a cascade comes from this. It used to come from the
+/// cascade sphere widened by a multiplier, which bounds the *receivers*: the
+/// light eye sat upstream of the cascade and the near plane landed in the middle
+/// of the scene, so casters behind it stopped casting without saying anything.
+DirectionalShadowMath::LightAxisExtent measureCasterLightExtent(const ViewMeshClassDrawBuckets& buckets,
+                                                               const glm::vec3&               lightDirection)
+{
+    DirectionalShadowMath::LightAxisExtent extent{};
+    const glm::vec3                        axis = glm::normalize(lightDirection);
+    const glm::vec3                        magnitude(std::abs(axis.x), std::abs(axis.y), std::abs(axis.z));
+
+    auto visitBucket = [&](const ViewDrawBucket& bucket) {
+        for (const RenderDrawItem& item : bucket) {
+            if (item.mesh == nullptr) {
+                continue;
+            }
+            const AABB& box = item.mesh->boundingBox;
+            if (box.min.x > box.max.x) {
+                continue;
+            }
+            const AABB      world  = box.transformed(item.worldMatrix);
+            const glm::vec3 centre = (world.min + world.max) * 0.5f;
+            const float     reach  = glm::dot((world.max - world.min) * 0.5f, magnitude);
+            const float     mid    = glm::dot(centre, axis);
+            extent.min            = extent.bValid ? std::min(extent.min, mid - reach) : mid - reach;
+            extent.max            = extent.bValid ? std::max(extent.max, mid + reach) : mid + reach;
+            extent.bValid         = true;
+        }
+    };
+
+    auto visit = [&](const ViewShadingDrawBuckets& shading) {
+        visitBucket(shading.pbrDrawItems);
+        visitBucket(shading.phongDrawItems);
+        visitBucket(shading.unlitDrawItems);
+        visitBucket(shading.simpleDrawItems);
+        visitBucket(shading.fallbackDrawItems);
+    };
+
+    visit(buckets.staticMeshes);
+    visit(buckets.skinnedMeshes);
+    return extent;
+}
+
+} // namespace
+
 void RenderFrameExtractor::prepareViewLights(const ViewPrepareInput& input, ViewRenderData& out)
 {
     if (!out.sceneSnapshot || !out.sceneSnapshot->bHasDirectionalLight) {
@@ -593,7 +643,8 @@ void RenderFrameExtractor::prepareViewLights(const ViewPrepareInput& input, View
         cascades = DirectionalShadowMath::buildCascades(
             lightDirection, input.cameraPos, input.projection, shadowSettings.directionalDistance,
             shadowSettings.resolution, cascadeCount, shadowSettings.directionalStableFit,
-            shadowSettings.directionalCascadeSplitRatios, shadowSettings.directionalDepthRangeMultiplier);
+            shadowSettings.directionalCascadeSplitRatios,
+            measureCasterLightExtent(out.drawBuckets, lightDirection));
     } else {
         cascades = DirectionalShadowMath::fitSingleCascade(
             lightDirection, input.cameraPos, shadowSettings.directionalDistance,

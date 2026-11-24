@@ -60,7 +60,6 @@ struct ShadowSettings
     uint32_t directionalCascades  = 1;     // 1 = legacy single map, 2..4 = CSM
     bool     directionalStableFit = true;
     std::array<float, MAX_DIRECTIONAL_CASCADES - 1> directionalCascadeSplitRatios{0.02f, 0.1f, 0.5f};
-    float directionalDepthRangeMultiplier = 10.0f;
 
     // Point light shadow
     bool     pointLightEnabled             = true;
@@ -135,7 +134,6 @@ struct ShadowSettings
         directionalCascades         = preset.directionalCascades;
         directionalStableFit        = preset.directionalStableFit;
         directionalCascadeSplitRatios = preset.directionalCascadeSplitRatios;
-        directionalDepthRangeMultiplier = preset.directionalDepthRangeMultiplier;
         pointLightEnabled           = preset.pointLightEnabled;
         maxPointLightShadows        = preset.maxPointLightShadows;
     }

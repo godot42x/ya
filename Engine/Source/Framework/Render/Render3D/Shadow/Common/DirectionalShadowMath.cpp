@@ -48,11 +48,16 @@ float radiusAt(float distance, const ProjectionFacts& projection)
     return distance * std::sqrt(1.0f + t * t * (1.0f + projection.aspect * projection.aspect));
 }
 
+constexpr float MIN_NEAR_PLANE = 0.1f;
+/// Room in front of the nearest caster, so it is not clipped by the near plane.
+constexpr float DEPTH_MARGIN = 0.1f;
+
 } // namespace
 
 glm::mat4 fitCascade(const glm::vec3& cameraPosition,
                      const glm::vec3& lightDirection,
                      float            radius,
+                     float            eyeAlongLight,
                      float            nearPlane,
                      float            farPlane,
                      uint32_t         shadowResolution,
@@ -63,8 +68,24 @@ glm::mat4 fitCascade(const glm::vec3& cameraPosition,
                                   ? glm::vec3(0, 0, 1)
                                   : glm::vec3(0, 1, 0);
     const float     r        = std::max(radius, 0.5f);
-    const glm::vec3 eye      = cameraPosition - direction * (r * 2.0f);
-    glm::mat4       view     = FMath::lookAt(eye, cameraPosition, worldUp);
+
+    // The eye sits at a chosen light-axis coordinate with the camera's own
+    // perpendicular offset. Its depth is a free parameter: an orthographic
+    // projection does not move when the eye slides along its own axis, only the
+    // depth window does.
+    const float     cameraAlongLight = glm::dot(cameraPosition, direction);
+    const glm::vec3 eye =
+        cameraPosition + direction * (eyeAlongLight - cameraAlongLight);
+
+    glm::mat4 view = FMath::lookAt(eye, eye + direction, worldUp);
+
+    // Centre the box on the camera in light space. The eye's x/y is the camera's
+    // x/y by construction, but stating it as a translation keeps the two facts
+    // independent: the depth of the eye may move without touching the framing.
+    const glm::vec3 cameraLightSpace = glm::vec3(view * glm::vec4(cameraPosition, 1.0f));
+    view = glm::translate(glm::mat4(1.0f),
+                          glm::vec3(-cameraLightSpace.x, -cameraLightSpace.y, 0.0f)) *
+           view;
 
     if (bStableFit) {
         // Snap the anchor to whole texels. The anchor is the camera position, so
@@ -92,16 +113,21 @@ CascadeData fitSingleCascade(const glm::vec3& lightDirection,
     // radius is that distance rather than a slice's bounding sphere. The eye is
     // still the camera: this path used to sit half the distance ahead of it,
     // which made the box slide when the camera turned in place.
-    const float radius    = std::max(shadowDistance, 1.0f);
-    const float nearPlane = 0.1f;
-    const float farPlane  = std::max(radius * 4.0f, nearPlane + 1.0f);
+    const glm::vec3 direction = glm::normalize(lightDirection);
+    const float     radius    = std::max(shadowDistance, 1.0f);
+    const float     cameraAlongLight = glm::dot(cameraPosition, direction);
+    const float     eyeAlongLight    = cameraAlongLight - radius * 2.0f;
+    const float     nearPlane        = MIN_NEAR_PLANE;
+    const float     farPlane         = std::max(nearPlane + 1.0f, radius * 4.0f);
+
     CascadeData result{};
-    result.count            = 1;
-    result.splits[0]        = shadowDistance;
-    result.radii[0]         = radius;
+    result.count              = 1;
+    result.splits[0]          = shadowDistance;
+    result.radii[0]           = radius;
     result.viewProjections[0] = fitCascade(cameraPosition,
                                            lightDirection,
                                            radius,
+                                           eyeAlongLight,
                                            nearPlane,
                                            farPlane,
                                            shadowResolution,
@@ -117,11 +143,12 @@ CascadeData buildCascades(const glm::vec3& lightDirection,
                           uint32_t         cascadeCount,
                           bool             bStableFit,
                           const std::array<float, MAX_DIRECTIONAL_CASCADES - 1>& splitRatios,
-                          float depthRangeMultiplier)
+                          const LightAxisExtent& casterExtent)
 {
     CascadeData result{};
     result.count = std::clamp(cascadeCount, 1u, static_cast<uint32_t>(MAX_DIRECTIONAL_CASCADES));
 
+    const glm::vec3       direction = glm::normalize(lightDirection);
     const ProjectionFacts projection = readProjection(cameraProjection);
     const float cameraNear = std::max(projection.nearPlane, 0.01f);
     const float cameraFar  = std::max(projection.farPlane, cameraNear + 0.1f);
@@ -138,19 +165,38 @@ CascadeData buildCascades(const glm::vec3& lightDirection,
     }
     result.splits[result.count - 1] = effectiveFar;
 
-    const float zMultiplier = std::max(depthRangeMultiplier, 1.0f);
+    // Every cascade shares one depth axis: the casters' extent along the light.
+    // Each cascade then only differs in where its eye sits, and the window is
+    // expressed relative to that eye. A caster behind the eye is upstream of the
+    // light and cannot occlude anything, so clipping there is correct; a caster
+    // between the old near plane and the eye is NOT, and that is what the sphere
+    // window used to drop.
+    const bool  bHasCasters = casterExtent.bValid && casterExtent.max > casterExtent.min;
+    const float casterSpan  = bHasCasters ? std::max(casterExtent.max - casterExtent.min, 1.0f) : 0.0f;
+
     for (uint32_t cascadeIndex = 0; cascadeIndex < result.count; ++cascadeIndex) {
-        // The window is measured from the camera-anchored eye, so its depth
-        // extent is the same sphere the radius describes: r behind the anchor to
-        // 3r in front of it. The multiplier widens that window symmetrically, the
-        // way it did when the extent came from the frustum corners.
-        const float radius    = radiusAt(result.splits[cascadeIndex], projection);
+        const float radius = radiusAt(result.splits[cascadeIndex], projection);
         result.radii[cascadeIndex] = radius;
-        const float nearPlane = std::max(0.1f, radius / zMultiplier);
-        const float farPlane  = std::max(nearPlane + 1.0f, 3.0f * radius * zMultiplier);
+
+        float eyeAlongLight = glm::dot(cameraPosition, direction) - radius * 2.0f;
+        float nearPlane     = std::max(MIN_NEAR_PLANE, radius * 0.5f);
+        float farPlane      = std::max(nearPlane + 1.0f, radius * 4.0f);
+
+        if (bHasCasters) {
+            // Put the eye just upstream of the nearest caster so that nothing the
+            // light can see falls in front of the near plane.
+            // The near plane sits at the eye, and the eye sits DEPTH_MARGIN
+            // upstream of the nearest caster, so the nearest caster lands just
+            // inside depth 0 instead of exactly on the clip boundary.
+            eyeAlongLight = casterExtent.min - DEPTH_MARGIN;
+            nearPlane     = 0.0f;
+            farPlane      = std::max(nearPlane + 1.0f, casterSpan + DEPTH_MARGIN);
+        }
+
         result.viewProjections[cascadeIndex] = fitCascade(cameraPosition,
                                                           lightDirection,
                                                           radius,
+                                                          eyeAlongLight,
                                                           nearPlane,
                                                           farPlane,
                                                           shadowResolution,

@@ -84,7 +84,6 @@ class RuntimeRenderSettingsSection final : public UICompoundWidget
     std::shared_ptr<UICheckBox> _shadowStableFit;
     std::shared_ptr<UIDragFloat> _shadowCascades;
     std::array<std::shared_ptr<UIDragFloat>, 3> _shadowSplits{};
-    std::shared_ptr<UIDragFloat> _shadowZRange;
     std::shared_ptr<UICheckBox> _pointEnable;
     std::shared_ptr<UICheckBox> _pointIndirect;
     std::shared_ptr<UICheckBox> _pointCull;

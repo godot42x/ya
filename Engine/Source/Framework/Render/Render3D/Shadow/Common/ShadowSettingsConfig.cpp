@@ -34,7 +34,6 @@ constexpr const char* DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_DIST    = 
 constexpr const char* DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_CASCADE = "render.deferred.shadow.directionalCascades";
 constexpr const char* DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_STABLE  = "render.deferred.shadow.directionalStableFit";
 constexpr const char* DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_SPLITS  = "render.deferred.shadow.directionalCascadeSplitRatios";
-constexpr const char* DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_Z_RANGE = "render.deferred.shadow.directionalDepthRangeMultiplier";
 
 } // namespace shadow_settings_config_detail
 
@@ -83,9 +82,6 @@ void applyAutomationOverrides(const AppAutomationShadowOverrides& overrides, Sha
     if (overrides.directionalCascadeSplitRatios) {
         shadowSettings.directionalCascadeSplitRatios = *overrides.directionalCascadeSplitRatios;
         shadowSettings.sanitizeDirectionalCascadeSplitRatios();
-    }
-    if (overrides.directionalDepthRangeMultiplier) {
-        shadowSettings.directionalDepthRangeMultiplier = *overrides.directionalDepthRangeMultiplier;
     }
 }
 
@@ -168,11 +164,6 @@ ShadowSettings loadSettingsFromDocument(const std::string& documentName, const S
         shadow_settings_config_detail::DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_SPLITS,
         settings.directionalCascadeSplitRatios);
     settings.sanitizeDirectionalCascadeSplitRatios();
-    settings.directionalDepthRangeMultiplier = std::max(
-        config.getOr<float>(documentName,
-                            shadow_settings_config_detail::DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_Z_RANGE,
-                            settings.directionalDepthRangeMultiplier),
-        1.0f);
 
     if (!bEnableShadowMapping || settings.quality == EShadowQuality::Off) {
         settings.quality = EShadowQuality::Off;
@@ -237,9 +228,6 @@ void saveRuntimeSettings(const ShadowSettings& settings)
     config.set(shadow_settings_config_detail::RUNTIME_CONFIG_DOC_NAME,
                shadow_settings_config_detail::DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_SPLITS,
                settings.directionalCascadeSplitRatios);
-    config.set(shadow_settings_config_detail::RUNTIME_CONFIG_DOC_NAME,
-               shadow_settings_config_detail::DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_Z_RANGE,
-               settings.directionalDepthRangeMultiplier);
     config.flushDocument(shadow_settings_config_detail::RUNTIME_CONFIG_DOC_NAME);
 }
 

@@ -45,7 +45,7 @@ TEST(DirectionalShadowMathTest, BuildsMonotonicFiniteCascades)
 {
     const glm::vec3 eye(0.0f, 2.0f, 8.0f);
     const auto      cascades = DirectionalShadowMath::buildCascades(
-        kLightDirection, eye, kProjection, 80.0f, 2048, 4, true, {0.02f, 0.1f, 0.5f}, 10.0f);
+        kLightDirection, eye, kProjection, 80.0f, 2048, 4, true, {0.02f, 0.1f, 0.5f}, {});
 
     EXPECT_EQ(cascades.count, 4u);
     EXPECT_LT(cascades.splits[0], cascades.splits[1]);
@@ -90,7 +90,7 @@ TEST(DirectionalShadowMathTest, CascadeRadiusIsTheSlicesBoundingSphere)
 {
     const glm::vec3 eye(0.0f, 2.0f, 8.0f);
     const auto      cascades = DirectionalShadowMath::buildCascades(
-        kLightDirection, eye, kProjection, 80.0f, 2048, 4, true, {0.02f, 0.1f, 0.5f}, 10.0f);
+        kLightDirection, eye, kProjection, 80.0f, 2048, 4, true, {0.02f, 0.1f, 0.5f}, {});
 
     for (uint32_t cascadeIndex = 0; cascadeIndex < cascades.count; ++cascadeIndex) {
         const float expected = expectedSphereRadius(cascades.splits[cascadeIndex], kProjection);
@@ -106,10 +106,10 @@ TEST(DirectionalShadowMathTest, MovingTheCameraMovesTheCascadeFit)
 {
     const glm::vec3 eye(0.0f, 2.0f, 8.0f);
     const auto      reference = DirectionalShadowMath::buildCascades(
-        kLightDirection, eye, kProjection, 80.0f, 2048, 4, true, {0.02f, 0.1f, 0.5f}, 10.0f);
+        kLightDirection, eye, kProjection, 80.0f, 2048, 4, true, {0.02f, 0.1f, 0.5f}, {});
     const auto moved = DirectionalShadowMath::buildCascades(
         kLightDirection, eye + glm::vec3(5.0f, 0.0f, 0.0f), kProjection, 80.0f, 2048, 4, true,
-        {0.02f, 0.1f, 0.5f}, 10.0f);
+        {0.02f, 0.1f, 0.5f}, {});
 
     bool differs = false;
     for (uint32_t cascadeIndex = 0; cascadeIndex < reference.count && !differs; ++cascadeIndex) {
@@ -130,7 +130,7 @@ TEST(DirectionalShadowMathTest, CascadeDepthWindowBracketsTheSphere)
 {
     const glm::vec3 eye(0.0f, 2.0f, 8.0f);
     const auto      cascades = DirectionalShadowMath::buildCascades(
-        kLightDirection, eye, kProjection, 80.0f, 2048, 4, true, {0.02f, 0.1f, 0.5f}, 10.0f);
+        kLightDirection, eye, kProjection, 80.0f, 2048, 4, true, {0.02f, 0.1f, 0.5f}, {});
 
     for (uint32_t cascadeIndex = 0; cascadeIndex < cascades.count; ++cascadeIndex) {
         const glm::vec4 clip = cascades.viewProjections[cascadeIndex] * glm::vec4(eye, 1.0f);
@@ -154,6 +154,90 @@ TEST(DirectionalShadowMathTest, SingleCascadeRadiusIsTheShadowDistance)
     const glm::vec4 clip = cascade.viewProjections[0] * glm::vec4(eye, 1.0f);
     EXPECT_GT(clip.z, 0.0f);
     EXPECT_LT(clip.z, 1.0f);
+}
+
+
+/// World point whose light-axis coordinate is \c alongLight, keeping the
+/// camera's perpendicular offset so the test only varies depth.
+glm::vec3 pointAtLightAxis(const glm::vec3& cameraPosition, const glm::vec3& lightDirection, float alongLight)
+{
+    const glm::vec3 axis = glm::normalize(lightDirection);
+    return cameraPosition + axis * (alongLight - glm::dot(cameraPosition, axis));
+}
+
+float clipDepth(const glm::mat4& viewProjection, const glm::vec3& point)
+{
+    return (viewProjection * glm::vec4(point, 1.0f)).z;
+}
+
+// The depth window comes from the casters, not from the cascade sphere. The
+// sphere bounds what *receives* shadows; the light eye sits upstream of the
+// cascade, so a sphere-derived window starts somewhere in the middle of the
+// scene and silently drops everything upstream of that point.
+TEST(DirectionalShadowMathTest, DepthWindowCoversEveryCasterAlongTheLight)
+{
+    const glm::vec3 eye(0.0f, 2.0f, 8.0f);
+    const glm::vec3 axis       = glm::normalize(kLightDirection);
+    const float     cameraOnAxis = glm::dot(eye, axis);
+
+    DirectionalShadowMath::LightAxisExtent casters{};
+    casters.min    = cameraOnAxis - 40.0f;
+    casters.max    = cameraOnAxis + 60.0f;
+    casters.bValid = true;
+
+    const auto cascades = DirectionalShadowMath::buildCascades(
+        kLightDirection, eye, kProjection, 80.0f, 2048, 4, true, {0.02f, 0.1f, 0.5f}, casters);
+
+    for (uint32_t cascadeIndex = 0; cascadeIndex < cascades.count; ++cascadeIndex) {
+        for (float along : {casters.min, (casters.min + casters.max) * 0.5f, casters.max}) {
+            const float depth = clipDepth(cascades.viewProjections[cascadeIndex],
+                                          pointAtLightAxis(eye, kLightDirection, along));
+            EXPECT_GE(depth, 0.0f) << "cascade " << cascadeIndex << " clips a caster at " << along;
+            EXPECT_LE(depth, 1.0f) << "cascade " << cascadeIndex << " clips a caster at " << along;
+        }
+    }
+}
+
+// The specific thing that used to break: a caster upstream of the camera but
+// downstream of the light. It sits on the ground half the scene behind the
+// player and it does cast into view, so losing it is a visible hole, not a
+// rounding trade.
+TEST(DirectionalShadowMathTest, CasterBehindTheCameraStillCasts)
+{
+    const glm::vec3 eye(0.0f, 2.0f, 8.0f);
+    const glm::vec3 axis         = glm::normalize(kLightDirection);
+    const float     cameraOnAxis = glm::dot(eye, axis);
+
+    DirectionalShadowMath::LightAxisExtent casters{};
+    casters.min    = cameraOnAxis - 30.0f;
+    casters.max    = cameraOnAxis + 2.0f;
+    casters.bValid = true;
+
+    const auto cascades = DirectionalShadowMath::buildCascades(
+        kLightDirection, eye, kProjection, 80.0f, 2048, 4, true, {0.02f, 0.1f, 0.5f}, casters);
+
+    // A point 25 units upstream of the camera is behind the old near plane of
+    // every cascade (the eye sat 2*radius upstream and the near plane was a tenth
+    // of that in front of it).
+    const float depth = clipDepth(cascades.viewProjections[0],
+                                  pointAtLightAxis(eye, kLightDirection, cameraOnAxis - 25.0f));
+    EXPECT_GE(depth, 0.0f);
+    EXPECT_LE(depth, 1.0f);
+}
+
+// No casters means no measurement, and the fit must still produce a usable
+// window: this is the path a scene whose meshes are still loading takes.
+TEST(DirectionalShadowMathTest, DepthWindowFallsBackWhenThereAreNoCasters)
+{
+    const glm::vec3 eye(0.0f, 2.0f, 8.0f);
+    const auto      cascades = DirectionalShadowMath::buildCascades(
+        kLightDirection, eye, kProjection, 80.0f, 2048, 4, true, {0.02f, 0.1f, 0.5f}, {});
+
+    for (uint32_t cascadeIndex = 0; cascadeIndex < cascades.count; ++cascadeIndex) {
+        const glm::vec4 clip = cascades.viewProjections[cascadeIndex] * glm::vec4(eye, 1.0f);
+        EXPECT_GT(clip.z, 0.0f);
+        EXPECT_LT(clip.z, 1.0f);
+    }
 }
 
 } // namespace

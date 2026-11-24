@@ -29,7 +29,6 @@ struct AppAutomationShadowOverrides
     YA_REFLECT_FIELD(directionalDistance)
     YA_REFLECT_FIELD(directionalCascades)
     YA_REFLECT_FIELD(directionalCascadeSplitRatios)
-    YA_REFLECT_FIELD(directionalDepthRangeMultiplier)
     YA_REFLECT_END()
 
     std::optional<EShadowQuality::T> quality;
@@ -45,7 +44,6 @@ struct AppAutomationShadowOverrides
     std::optional<float>             directionalDistance;
     std::optional<uint32_t>          directionalCascades;
     std::optional<std::array<float, MAX_DIRECTIONAL_CASCADES - 1>> directionalCascadeSplitRatios;
-    std::optional<float>             directionalDepthRangeMultiplier;
 };
 
 } // namespace ya
