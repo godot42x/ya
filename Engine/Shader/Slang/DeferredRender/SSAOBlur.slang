@@ -34,7 +34,7 @@ void vertMain(uint vertexId : SV_VertexID, out VertexOutput OUT)
     OUT.sv_position = vec4(pos, 0.0, 1.0);
     // Storage row 0 is the top row and clip +y points up (engine NDC), so v is derived
     // downward: v = 0 addresses the first row for a clip position at the top.
-    OUT.uv          = float2(pos.x, -pos.y) * 0.5 + 0.5;
+    OUT.uv          = pos * 0.5 + 0.5;
 }
 
 [shader("fragment")]
