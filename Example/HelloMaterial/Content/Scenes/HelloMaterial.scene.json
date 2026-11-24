@@ -3724,9 +3724,9 @@
         },
         "DirectionalLightComponent": {
           "_color": [
-            0.113924,
-            0.113924,
-            0.113924
+            1.0,
+            1.0,
+            1.0
           ],
           "_direction": [
             -0.431934,
@@ -3739,7 +3739,7 @@
           "_orthoHalfHeight": 20.0,
           "_orthoHalfWidth": 20.0,
           "bEnable": true,
-          "intensity": 1.0
+          "intensity": 5.0
         },
         "RenderComponent": {
           "RenderingLayer": "Opaque"
