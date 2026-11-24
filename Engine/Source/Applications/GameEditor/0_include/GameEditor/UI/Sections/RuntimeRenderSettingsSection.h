@@ -92,7 +92,6 @@ class RuntimeRenderSettingsSection final : public UICompoundWidget
     std::shared_ptr<UIExpander> _deferredExpander;
     std::shared_ptr<UIText> _deferredUnavailable;
     std::shared_ptr<UIContainer> _deferredBody;
-    std::shared_ptr<UICheckBox> _reverseY;
     std::shared_ptr<UICheckBox> _iblDiffuse;
     std::shared_ptr<UICheckBox> _iblSpecular;
     std::shared_ptr<UICheckBox> _ssaoEnable;

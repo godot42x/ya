@@ -116,7 +116,6 @@ const char* presentLabel(int value)
 void saveDeferredExtras(const RenderPipelineSettings& settings)
 {
     ConfigManager::Editor("runtime")
-        .set("render.deferred.reverseViewportY", settings.bReverseViewportY)
         .set("render.deferred.ssaoEnabled", settings.bSSAOEnabled)
         .set("render.deferred.ssao.blur", settings.bSSAOBlurEnabled)
         .set("render.deferred.ssao.radius", settings.ssaoRadius)
@@ -284,7 +283,6 @@ void RuntimeRenderSettingsSection::construct()
                                .setStyleKey("text.muted")
                                .setWrap(true)
                                .share();
-    _reverseY = makeCheck("RenderReverseY", "GBuffer Reverse Viewport Y");
     _iblDiffuse = makeCheck("RenderIBLDiffuse", "Enable PBR Diffuse IBL");
     _iblSpecular = makeCheck("RenderIBLSpecular", "Enable PBR Specular IBL");
     _ssaoEnable = makeCheck("RenderSSAOEnable", "Enable SSAO");
@@ -372,7 +370,6 @@ void RuntimeRenderSettingsSection::construct()
 
     auto deferredBody = ui::column("RenderDeferredBody")
                             .setSpacing(editor_density::kRowSpacing)
-                            .child(_reverseY)
                             .child(ui::text("RenderLightingHeader").setText("Lighting").setStyleKey("text.small"))
                             .child(_iblDiffuse)
                             .child(_iblSpecular)
@@ -720,13 +717,6 @@ void RuntimeRenderSettingsSection::bindCallbacks()
         }
     };
 
-    _reverseY->_onChanged = [this](bool value) {
-        if (!_bSyncing) {
-            mutateDeferred(_app, [value](RenderPipelineSettings& snap) {
-                snap.bReverseViewportY = value;
-            });
-        }
-    };
     _iblDiffuse->_onChanged = [this](bool value) {
         if (!_bSyncing) {
             mutateDeferred(_app, [value](RenderPipelineSettings& snap) {
@@ -857,7 +847,6 @@ void RuntimeRenderSettingsSection::sync(const App* app, IRenderSurfaceContext* p
     PostProcessingState post   = settings.postProcessing;
     ShadowSettings      shadow = settings.shadow;
     if (bDeferred) {
-        _reverseY->setChecked(settings.bReverseViewportY);
         _iblDiffuse->setChecked(settings.bPBRDiffuseIBL);
         _iblSpecular->setChecked(settings.bPBRSpecularIBL);
         _ssaoEnable->setChecked(settings.bSSAOEnabled);

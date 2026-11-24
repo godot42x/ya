@@ -550,7 +550,15 @@ void DeferredRenderPipeline::loadPersistentSettings()
     constexpr const char* RUNTIME_CONFIG_DOCUMENT = "runtime";
 
     auto& config = ConfigManager::get();
-    _bReverseViewportY = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.reverseViewportY", _bReverseViewportY);
+    // Not a look. The colour-stream row order is an engine convention that every
+    // screen-space pass derives from, and a frame that disagrees with it is broken
+    // rather than merely different (the switch audit measured mean 27.9 against
+    // 120.4). The config key is still read so an old file loads, but its false is
+    // refused instead of honoured.
+    _bReverseViewportY = true;
+    if (config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.reverseViewportY", true) == false) {
+        YA_CORE_WARN("[render] render.deferred.reverseViewportY=false is ignored: the flip is a backend convention");
+    }
     _bEnableSSAO       = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssaoEnabled", _bEnableSSAO);
     _bEnableSSR        = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssrEnabled", _bEnableSSR);
     // One key for the mode; the legacy fxaa/taa switches are mapped only when it

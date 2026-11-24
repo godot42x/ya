@@ -543,6 +543,8 @@ TEST_F(DeferredRenderPipelineSettingsTest, PersistentPostProcessAndDeferredExtra
     ConfigManager::get().set("runtime", "render.deferred.ssao.radius", 1.5f);
     ConfigManager::get().set("runtime", "render.deferred.light.enablePBRDiffuseIBL", false);
     ConfigManager::get().set("runtime", "render.deferred.light.enablePBRSpecularIBL", false);
+    // The flip is a backend convention now: an old file that says false must not
+    // move it, because a frame disagreeing with it is broken, not merely different.
     ConfigManager::get().set("runtime", "render.deferred.reverseViewportY", false);
     ConfigManager::get().set("runtime", "render.deferred.ssrEnabled", true);
     ConfigManager::get().set("runtime", "render.deferred.ssr.maxDistance", 12.0f);
@@ -561,7 +563,7 @@ TEST_F(DeferredRenderPipelineSettingsTest, PersistentPostProcessAndDeferredExtra
     EXPECT_FLOAT_EQ(snapshot.ssaoRadius, 1.5f);
     EXPECT_FALSE(snapshot.bPBRDiffuseIBL);
     EXPECT_FALSE(snapshot.bPBRSpecularIBL);
-    EXPECT_FALSE(snapshot.bReverseViewportY);
+    EXPECT_TRUE(snapshot.bReverseViewportY);
     EXPECT_TRUE(snapshot.bSSREnabled);
     EXPECT_FLOAT_EQ(snapshot.ssrMaxDistance, 12.0f);
     EXPECT_FLOAT_EQ(snapshot.ssrThickness, 0.5f);
