@@ -77,30 +77,36 @@ glm::mat4 fitCascade(const glm::vec3& cameraPosition,
     const glm::vec3 eye =
         cameraPosition + direction * (eyeAlongLight - cameraAlongLight);
 
-    glm::mat4 view = FMath::lookAt(eye, eye + direction, worldUp);
+    const glm::mat4 view = FMath::lookAt(eye, eye + direction, worldUp);
 
-    // Centre the box on the camera in light space. The eye's x/y is the camera's
-    // x/y by construction, but stating it as a translation keeps the two facts
-    // independent: the depth of the eye may move without touching the framing.
-    const glm::vec3 cameraLightSpace = glm::vec3(view * glm::vec4(cameraPosition, 1.0f));
-    view = glm::translate(glm::mat4(1.0f),
-                          glm::vec3(-cameraLightSpace.x, -cameraLightSpace.y, 0.0f)) *
-           view;
+    // Rotation only; the translation is replaced below so that the box origin
+    // lands on a world-anchored texel grid instead of following the camera.
+    glm::mat4 rotation = view;
+    rotation[3]       = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
 
+    // The light-space basis, taken from the matrix rather than re-derived, so
+    // this cannot disagree with lookAt about which side is "right".
+    const glm::vec3 lightX(rotation[0][0], rotation[1][0], rotation[2][0]);
+    const glm::vec3 lightY(rotation[0][1], rotation[1][1], rotation[2][1]);
+    const glm::vec3 lightZ(rotation[0][2], rotation[1][2], rotation[2][2]);
+
+    // Where the camera lands on that grid. Snapping this -- rather than a
+    // camera-relative offset -- is the entire anti-crawl mechanism: the origin
+    // becomes a function of the camera's position quantised to whole texels, so
+    // sub-texel motion changes nothing and a whole-texel move shifts the box by
+    // exactly one texel. Anchoring it on the camera (i.e. snapping zero) would
+    // leave the map resampled at a slightly different offset every frame.
+    glm::vec2 origin(glm::dot(cameraPosition, lightX), glm::dot(cameraPosition, lightY));
     if (bStableFit) {
-        // Snap the anchor to whole texels. The anchor is the camera position, so
-        // a camera that only turns keeps the same texel origin; snapping anything
-        // derived from the view direction would put the crawl back.
-        const float     texelWorld       = (r * 2.0f) / static_cast<float>(std::max(1u, shadowResolution));
-        const glm::vec3 anchorLightSpace = glm::vec3(view * glm::vec4(cameraPosition, 1.0f));
-        const glm::vec2 snapped =
-            glm::floor(glm::vec2(anchorLightSpace) / texelWorld) * texelWorld;
-        view = glm::translate(glm::mat4(1.0f),
-                              glm::vec3(snapped - glm::vec2(anchorLightSpace), 0.0f)) *
-               view;
+        const float texelWorld = (r * 2.0f) / static_cast<float>(std::max(1u, shadowResolution));
+        origin = glm::floor(origin / texelWorld) * texelWorld;
     }
 
-    return FMath::orthographic(-r, r, -r, r, nearPlane, farPlane) * view;
+    // Depth stays measured from the eye, which is what the near/far window means.
+    return FMath::orthographic(-r, r, -r, r, nearPlane, farPlane) *
+           glm::translate(glm::mat4(1.0f),
+                          glm::vec3(-origin.x, -origin.y, -glm::dot(eye, lightZ))) *
+           rotation;
 }
 
 CascadeData fitSingleCascade(const glm::vec3& lightDirection,

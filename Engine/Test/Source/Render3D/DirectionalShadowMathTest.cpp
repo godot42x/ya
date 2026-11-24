@@ -4,6 +4,10 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
 #include <cmath>
 
 namespace ya
@@ -238,6 +242,99 @@ TEST(DirectionalShadowMathTest, DepthWindowFallsBackWhenThereAreNoCasters)
         EXPECT_GT(clip.z, 0.0f);
         EXPECT_LT(clip.z, 1.0f);
     }
+}
+
+
+/// A unit vector perpendicular to the light, so a test can slide the camera
+/// across the box without changing the box's depth.
+glm::vec3 lightRight(const glm::vec3& lightDirection)
+{
+    const glm::vec3 axis = glm::normalize(lightDirection);
+    const glm::vec3 up = std::abs(axis.y) > 0.98f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
+    return glm::normalize(glm::cross(up, axis));
+}
+
+bool matricesEqual(const glm::mat4& lhs, const glm::mat4& rhs)
+{
+    for (uint32_t column = 0; column < 4; ++column) {
+        for (uint32_t row = 0; row < 4; ++row) {
+            if (lhs[column][row] != rhs[column][row]) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+// What the camera-motion complaints are about: the shadow map's texel grid must
+// not drift with the camera. Snapping is quantisation, so a move that crosses a
+// grid boundary does jump -- but it must jump a whole texel, never a fraction.
+// A fractional step is what accumulates into the crawl: the map gets resampled
+// at a slightly different offset every frame and the shadow edge shimmers.
+TEST(DirectionalShadowMathTest, CameraMotionOnlyEverShiftsTheBoxByWholeTexels)
+{
+    const glm::vec3 eye(0.0f, 2.0f, 8.0f);
+    const glm::vec3 right = lightRight(kLightDirection);
+    const float     radius = 10.0f;
+    const uint32_t  resolution = 1024;
+    const float     texel = 2.0f * radius / static_cast<float>(resolution);
+    const glm::vec3 probe = eye + right * 3.0f;
+
+    // Walk the camera across four texels in fine steps and record where a fixed
+    // world point lands in clip space. Quantisation means the answer is a small
+    // set of values spaced exactly one texel apart.
+    std::vector<float> distinct;
+    for (int step = 0; step <= 400; ++step) {
+        const float fraction = 4.0f * static_cast<float>(step) / 400.0f;
+        const auto  fit = DirectionalShadowMath::fitSingleCascade(
+            kLightDirection, eye + right * (texel * fraction), radius, resolution, true);
+        const float x = (fit.viewProjections[0] * glm::vec4(probe, 1.0f)).x;
+        bool seen = false;
+        for (float value : distinct) {
+            if (std::abs(value - x) < 1e-6f) {
+                seen = true;
+                break;
+            }
+        }
+        if (!seen) {
+            distinct.push_back(x);
+        }
+    }
+
+    // 401 samples over 4 texels cannot produce more than 5 grid positions.
+    EXPECT_LE(distinct.size(), size_t(5));
+    std::sort(distinct.begin(), distinct.end());
+    for (size_t index = 1; index < distinct.size(); ++index) {
+        EXPECT_NEAR(distinct[index] - distinct[index - 1], texel / radius, 1e-5f)
+            << "consecutive grid positions are not one texel apart";
+    }
+}
+
+// The other half of the same contract: once the camera has moved a whole texel,
+// the box moves by exactly one texel -- not one and a bit. A fractional step
+// here is what accumulates into visible drift.
+TEST(DirectionalShadowMathTest, WholeTexelCameraMotionMovesTheBoxByExactlyOneTexel)
+{
+    const glm::vec3 eye(0.0f, 2.0f, 8.0f);
+    const glm::vec3 right = lightRight(kLightDirection);
+    const float     radius = 10.0f;
+    const uint32_t  resolution = 1024;
+    const float     texel = 2.0f * radius / static_cast<float>(resolution);
+
+    const auto atZero = DirectionalShadowMath::fitSingleCascade(kLightDirection, eye, radius, resolution, true);
+    const auto atOne  = DirectionalShadowMath::fitSingleCascade(
+        kLightDirection, eye + right * (texel * 1.2f), radius, resolution, true);
+    const auto atTwo = DirectionalShadowMath::fitSingleCascade(
+        kLightDirection, eye + right * (texel * 2.2f), radius, resolution, true);
+
+    EXPECT_FALSE(matricesEqual(atZero.viewProjections[0], atOne.viewProjections[0]));
+
+    // One texel of camera motion must show up as exactly one texel of box
+    // motion: the clip-space x of a fixed world point changes by texel/radius.
+    const glm::vec3 probe = eye + right * 3.0f;
+    const float     xOne  = (atOne.viewProjections[0] * glm::vec4(probe, 1.0f)).x;
+    const float     xTwo  = (atTwo.viewProjections[0] * glm::vec4(probe, 1.0f)).x;
+    EXPECT_NEAR(xTwo - xOne, texel / radius, 1e-5f);
 }
 
 } // namespace
