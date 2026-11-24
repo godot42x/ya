@@ -632,6 +632,16 @@ void RenderFrameExtractor::prepareViewLights(const ViewPrepareInput& input, View
 
     const ShadowSettings defaultShadowSettings = ShadowSettings::fromQuality(EShadowQuality::Medium);
     const ShadowSettings& shadowSettings = input.shadowSettings ? *input.shadowSettings : defaultShadowSettings;
+
+    // A switched-off light must not leave the previous frame's map bound: the pass
+    // skips rendering, so the sampler would keep reading a stale shadow map and the
+    // control would look broken. cascadeCount == 0 is what the shaders read as
+    // "this light casts nothing".
+    if (!shadowSettings.directionalEnabled) {
+        out.directionalCascades = {};
+        return;
+    }
+
     const glm::vec3       lightDirection = out.sceneSnapshot->directionalLightSource.direction;
 
     auto& cascades = out.directionalCascades;

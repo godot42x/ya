@@ -238,6 +238,10 @@ float calculateDirectionalShadow(vec3 worldPos, vec3 norm, vec3 lightDir)
     // so the fallback is 0.
     return 0.0;
 #else
+    if (uLit.dirLight.cascadeCount == 0) {
+        // The light casts nothing: the switch is off, so there is no map to read.
+        return 0.0;
+    }
     float viewDepth = max(-mul(uFrame.viewMat, float4(worldPos, 1.0)).z, 0.0);
     CascadeSample cascade = selectDirectionalCascadeBlend(viewDepth, uLit.dirLight.cascadeSplits, uLit.dirLight.cascadeCount);
 

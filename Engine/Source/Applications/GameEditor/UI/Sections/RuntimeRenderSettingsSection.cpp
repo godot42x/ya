@@ -937,7 +937,9 @@ void RuntimeRenderSettingsSection::sync(const App* app, IRenderSurfaceContext* p
     _shadowDistance->setValue(shadow.directionalDistance, false);
     _shadowStableFit->setChecked(shadow.directionalStableFit);
     _shadowCascades->setValue(static_cast<float>(shadow.directionalCascades), false);
-    _shadowCascades->setEnabled(bCSM);
+    // The cascade count is what decides the mode, so gating it on the mode locks the
+    // control in single-map mode and there is no way back to CSM from the counter.
+    _shadowCascades->setEnabled(bDeferred && bShadowOn && shadow.directionalEnabled);
     for (uint32_t i = 0; i < _shadowSplits.size(); ++i) {
         _shadowSplits[i]->setValue(shadow.directionalCascadeSplitRatios[i], false);
         _shadowSplits[i]->setEnabled(bCSM && shadow.directionalCascades > i + 1);
