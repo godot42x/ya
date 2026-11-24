@@ -184,7 +184,7 @@ struct FAutomationConfigSmoke
     std::optional<FAutomationConfigRenderResolution>     renderResolution;
     std::optional<FAutomationConfigRenderPipeline>       renderPipeline;
     std::optional<FAutomationConfigDeferred>             deferred;
-    std::optional<std::string>                            antialiasing;
+    std::optional<EAntiAliasing>                          antialiasing;
     std::optional<FAutomationConfigPostProcess>          postprocess;
 };
 
@@ -325,18 +325,11 @@ void applySmokeOverrides(AppDesc& appDesc, const FAutomationConfigSmoke& smoke)
         appDesc.automation.deferred.ssaoEnabled = *smoke.deferred->ssao->enabled;
     }
 
-    // One mode, named once: antialiasing. There is deliberately no second switch
-    // next to it - two booleans that can disagree is how the editor ended up with
-    // an anti-aliasing control that did nothing.
+    // The field is typed as the enum, so the document deserializer fills it from the
+    // registered name (case-insensitive) - no per-field parsing here. One mode, named
+    // once, and no second switch that can disagree with it.
     if (smoke.antialiasing) {
-        EAntiAliasing mode = EAntiAliasing::Off;
-        if (tryParseAntiAliasing(*smoke.antialiasing, mode)) {
-            appDesc.automation.deferred.antiAliasing = mode;
-        }
-        else {
-            YA_CORE_ERROR("[AA] unknown smoke.antialiasing value '{}'; the capture runs Off", *smoke.antialiasing);
-            appDesc.automation.deferred.antiAliasing = EAntiAliasing::Off;
-        }
+        appDesc.automation.deferred.antiAliasing = *smoke.antialiasing;
     }
 
     if (!smoke.postprocess) {

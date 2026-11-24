@@ -1,5 +1,7 @@
 #include "Render3D/Common/AntiAliasingMode.h"
 
+#include "Core/Reflection/EnumText.h"
+
 #include "Core/Config/ConfigManager.h"
 #include "Core/Log.h"
 
@@ -45,7 +47,7 @@ EAntiAliasing loadRuntimeSetting(EAntiAliasing baseline)
         !text.empty())
     {
         EAntiAliasing parsed = EAntiAliasing::Off;
-        if (tryParseAntiAliasing(text, parsed))
+        if (ya::reflection::tryEnumFromText(text, parsed))
         {
             return parsed;
         }
@@ -86,7 +88,7 @@ EAntiAliasing loadRuntimeSetting(EAntiAliasing baseline)
             YA_CORE_INFO("[AA] no {} setting; mapped the legacy {} to '{}'",
                          std::string(kRuntimeConfigKey),
                          bHasTaa ? taaKey : LEGACY_FXAA_KEY,
-                         toString(mapped));
+                         std::string(ya::reflection::enumText(mapped)));
         }
         return mapped;
     }
@@ -98,7 +100,7 @@ void saveRuntimeSetting(EAntiAliasing mode)
 {
     auto& config = ConfigManager::get();
     ConfigManager::Editor(RUNTIME_CONFIG_DOCUMENT)
-        .set(std::string(kRuntimeConfigKey), std::string(toString(mode)));
+        .set(std::string(kRuntimeConfigKey), std::string(ya::reflection::enumText(mode)));
     config.flushDocument(RUNTIME_CONFIG_DOCUMENT);
 }
 

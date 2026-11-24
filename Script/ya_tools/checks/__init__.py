@@ -171,6 +171,9 @@ CHECKS: tuple[Check, ...] = (
     _row("shader-headers", "ya_tools/checks/check_shader_headers.py", failure="stale",
          fix="./ya b ya-rhi  # the prepare step regenerates every header the build records"),
     _row("shader-headers-selftest", "ya_tools/checks/check_shader_headers.py", "--self-test"),
+    _row("reflected-enum-text", "ya_tools/checks/check_reflected_enum_text.py",
+         fix="read the name from the registry (ya::reflection::enumText); a published-format exception needs an enum-text-waiver comment"),
+    _row("reflected-enum-text-selftest", "ya_tools/checks/check_reflected_enum_text.py", "--self-test"),
     # The screenshot reader and the diff decide whether a rendered change is visible, so their
     # known-good/known-bad pairs are a gate too: a diff that cannot see a patch it should see is
     # worse than none, because nobody questions a green.

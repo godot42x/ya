@@ -7,6 +7,7 @@
 | JSON 文档解析、重复键拒绝与文档外壳编解码 | [JsonDocument.h](../../Engine/Source/Framework/Core/0_include/Core/Common/JsonDocument.h) | [JsonDocument.cpp](../../Engine/Source/Framework/Core/Common/JsonDocument.cpp) |
 | JSON 文本排版与叶子数组格式 | [JsonFormat.h](../../Engine/Source/Framework/Core/0_include/Core/Common/JsonFormat.h) | [JsonFormat.cpp](../../Engine/Source/Framework/Core/Common/JsonFormat.cpp) |
 | 反射字段 JSON 编解码：标量、枚举（名或整数、大小写不敏感）、类、容器、optional | [ReflectionSerializer.h](../../Engine/Source/Framework/Core/0_include/Core/Reflection/ReflectionSerializer.h)、[OptionalProperty.h](../../Engine/Source/Framework/Core/0_include/Core/Reflection/OptionalProperty.h) | [ReflectionSerializer.cpp](../../Engine/Source/Framework/Core/Reflection/ReflectionSerializer.cpp) |
+| 反射枚举名字：enumText 从注册表取名字，tryEnumFromText 大小写不敏感解析；自动化/配置/编辑器共用一份拼写 | [EnumText.h](../../Engine/Source/Framework/Core/0_include/Core/Reflection/EnumText.h) | 同左 |
 | 反射值复制 | [ReflectionCopier.h](../../Engine/Source/Framework/Core/0_include/Core/Reflection/ReflectionCopier.h) | [ReflectionCopier.cpp](../../Engine/Source/Framework/Core/Reflection/ReflectionCopier.cpp) |
 | Core 原子文件读写：临时文件+回读校验+rename 发布 | [File.h](../../Engine/Source/Framework/Core/0_include/Core/Os/File.h) | [File.cpp](../../Engine/Source/Framework/Core/Os/File.cpp) |
 | Core SHA-256：字节与文件摘要、sha256:<hex> 拼写、64 位小写校验 | [Sha256.h](../../Engine/Source/Framework/Core/0_include/Core/Common/Sha256.h) | [Sha256.cpp](../../Engine/Source/Framework/Core/Common/Sha256.cpp) |

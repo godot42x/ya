@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Api.h"
+#include "Core/Reflection/Reflection.h"
 
 #include <cstdint>
 #include <string_view>
@@ -28,56 +29,18 @@ enum class EAntiAliasing : uint8_t
     TAA,
 };
 
-[[nodiscard]] constexpr const char* toString(EAntiAliasing mode)
-{
-    switch (mode)
-    {
-    case EAntiAliasing::Off: return "off";
-    case EAntiAliasing::FXAA: return "fxaa";
-    case EAntiAliasing::TAA: return "taa";
-    }
-    return "off";
-}
+} // namespace ya
 
-/// Parse a mode name ("off" / "fxaa" / "taa", case-insensitive). False leaves
-/// `out` untouched: an unknown string is the caller's to report, not to guess.
-[[nodiscard]] inline bool tryParseAntiAliasing(std::string_view text, EAntiAliasing& out)
-{
-    const auto equalsIgnoreCase = [](std::string_view value, std::string_view expected)
-    {
-        if (value.size() != expected.size())
-        {
-            return false;
-        }
-        for (size_t index = 0; index < value.size(); ++index)
-        {
-            const char left  = value[index] >= 'A' && value[index] <= 'Z' ? static_cast<char>(value[index] - 'A' + 'a') : value[index];
-            if (left != expected[index])
-            {
-                return false;
-            }
-        }
-        return true;
-    };
-    if (equalsIgnoreCase(text, "off"))
-    {
-        out = EAntiAliasing::Off;
-        return true;
-    }
-    if (equalsIgnoreCase(text, "fxaa"))
-    {
-        out = EAntiAliasing::FXAA;
-        return true;
-    }
-    if (equalsIgnoreCase(text, "taa"))
-    {
-        out = EAntiAliasing::TAA;
-        return true;
-    }
-    return false;
-}
+// The names live in the reflection registry, not in a switch next to the enum:
+// config, automation and the editor all read the same spelling, and a new value
+// is one line here instead of three tables that can disagree.
+YA_REFLECT_ENUM_BEGIN(ya::EAntiAliasing)
+YA_REFLECT_ENUM_VALUE_NAMED(Off, "off")
+YA_REFLECT_ENUM_VALUE_NAMED(FXAA, "fxaa")
+YA_REFLECT_ENUM_VALUE_NAMED(TAA, "taa")
+YA_REFLECT_ENUM_END()
 
-namespace aa_settings
+namespace ya::aa_settings
 {
 
 /// Runtime config key for the mode. The two switches it replaced
@@ -97,6 +60,5 @@ inline constexpr std::string_view kRuntimeConfigKey = "render.antialiasing";
 /// they are, unread, so a downgrade cannot resurrect a contradiction.
 YA_RENDER_3D_API void saveRuntimeSetting(EAntiAliasing mode);
 
-} // namespace aa_settings
+} // namespace ya::aa_settings
 
-} // namespace ya

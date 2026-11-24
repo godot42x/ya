@@ -3,6 +3,8 @@
 #include "GUI/Widgets/UIElement.h"
 #include "GUI/Widgets/WidgetTree.h"
 
+#include "Core/Reflection/EnumText.h"
+
 #include <algorithm>
 #include <vector>
 #include <unordered_set>
@@ -1223,14 +1225,12 @@ UIOverlaySlot::UIOverlaySlot(UIElement& parent, UIElement& child)
 
 void UIOverlaySlot::appendRuntimeDiagnostics(nlohmann::json& node) const
 {
+    // Names come from the reflection registry, which registers this enum with the
+    // lowercase spelling this dump publishes. A switch here would be a second table
+    // to keep in step with YA_REFLECT_ENUM_VALUE_NAMED.
     auto alignmentName = [](EUIOverlayAlignment value) {
-        switch (value) {
-        case EUIOverlayAlignment::Fill: return "fill";
-        case EUIOverlayAlignment::Start: return "start";
-        case EUIOverlayAlignment::Center: return "center";
-        case EUIOverlayAlignment::End: return "end";
-        }
-        return "unknown";
+        const std::string_view name = ya::reflection::enumText(value);
+        return name.empty() ? std::string("unknown") : std::string(name);
     };
     node["type"] = "overlay";
     node["hAlign"] = alignmentName(_hAlign);
@@ -1333,14 +1333,12 @@ UIContentSlot::UIContentSlot(UIElement& parent, UIElement& child)
 
 void UIContentSlot::appendRuntimeDiagnostics(nlohmann::json& node) const
 {
+    // Names come from the reflection registry, which registers this enum with the
+    // lowercase spelling this dump publishes. A switch here would be a second table
+    // to keep in step with YA_REFLECT_ENUM_VALUE_NAMED.
     auto alignmentName = [](EUIOverlayAlignment value) {
-        switch (value) {
-        case EUIOverlayAlignment::Fill: return "fill";
-        case EUIOverlayAlignment::Start: return "start";
-        case EUIOverlayAlignment::Center: return "center";
-        case EUIOverlayAlignment::End: return "end";
-        }
-        return "unknown";
+        const std::string_view name = ya::reflection::enumText(value);
+        return name.empty() ? std::string("unknown") : std::string(name);
     };
     node["type"] = "content";
     node["hAlign"] = alignmentName(_hAlign);
@@ -2263,10 +2261,12 @@ YA_REFLECT_ENUM_VALUE(Auto)
 YA_REFLECT_ENUM_END()
 
 YA_REFLECT_ENUM_BEGIN(ya::EUIOverlayAlignment)
-YA_REFLECT_ENUM_VALUE(Fill)
-YA_REFLECT_ENUM_VALUE(Start)
-YA_REFLECT_ENUM_VALUE(Center)
-YA_REFLECT_ENUM_VALUE(End)
+// Lowercase because this is the spelling the runtime diagnostics dump publishes;
+// the registry is where it is written, once.
+YA_REFLECT_ENUM_VALUE_NAMED(Fill, "fill")
+YA_REFLECT_ENUM_VALUE_NAMED(Start, "start")
+YA_REFLECT_ENUM_VALUE_NAMED(Center, "center")
+YA_REFLECT_ENUM_VALUE_NAMED(End, "end")
 YA_REFLECT_ENUM_END()
 
 YA_REFLECT_ENUM_BEGIN(ya::EUIBoxSlotSizeRule)

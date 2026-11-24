@@ -2,11 +2,15 @@
 #include "Render3D/Common/RenderPipelineSettings.h"
 
 #include "Core/Config/ConfigManager.h"
+#include "Core/Reflection/DeferredInitializer.h"
+#include "Core/Reflection/EnumText.h"
+#include "Core/Reflection/ReflectionSerializer.h"
 #include "Core/System/VirtualFileSystem.h"
 
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <optional>
 #include <string>
 
 namespace ya
@@ -24,28 +28,29 @@ constexpr const char* kLegacyTaaCamelKey = "render.deferred.taaEnabled";
 
 TEST(AntiAliasingModeTest, NamesRoundTripThroughText)
 {
-    EXPECT_STREQ(toString(EAntiAliasing::Off), "off");
-    EXPECT_STREQ(toString(EAntiAliasing::FXAA), "fxaa");
-    EXPECT_STREQ(toString(EAntiAliasing::TAA), "taa");
+    EXPECT_EQ(ya::reflection::enumText(EAntiAliasing::Off), "off");
+    EXPECT_EQ(ya::reflection::enumText(EAntiAliasing::FXAA), "fxaa");
+    EXPECT_EQ(ya::reflection::enumText(EAntiAliasing::TAA), "taa");
 
     for (const EAntiAliasing mode : {EAntiAliasing::Off, EAntiAliasing::FXAA, EAntiAliasing::TAA})
     {
         EAntiAliasing parsed = EAntiAliasing::Off;
-        ASSERT_TRUE(tryParseAntiAliasing(toString(mode), parsed)) << toString(mode);
+        ASSERT_TRUE(ya::reflection::tryEnumFromText(ya::reflection::enumText(mode), parsed))
+        << ya::reflection::enumText(mode);
         EXPECT_EQ(parsed, mode);
     }
     // The config file is hand-editable, so the casing is not the user's problem.
     EAntiAliasing mixed = EAntiAliasing::Off;
-    ASSERT_TRUE(tryParseAntiAliasing("TAA", mixed));
+    ASSERT_TRUE(ya::reflection::tryEnumFromText("TAA", mixed));
     EXPECT_EQ(mixed, EAntiAliasing::TAA);
 }
 
 TEST(AntiAliasingModeTest, UnknownTextIsRefusedRatherThanGuessed)
 {
     EAntiAliasing parsed = EAntiAliasing::FXAA;
-    EXPECT_FALSE(tryParseAntiAliasing("fxaa2", parsed));
-    EXPECT_FALSE(tryParseAntiAliasing("", parsed));
-    EXPECT_FALSE(tryParseAntiAliasing("fx", parsed));
+    EXPECT_FALSE(ya::reflection::tryEnumFromText("fxaa2", parsed));
+    EXPECT_FALSE(ya::reflection::tryEnumFromText("", parsed));
+    EXPECT_FALSE(ya::reflection::tryEnumFromText("fx", parsed));
     // A refused parse leaves the caller's value alone: refusing is not a mode.
     EXPECT_EQ(parsed, EAntiAliasing::FXAA);
 }
@@ -157,6 +162,48 @@ TEST_F(AntiAliasingConfigTest, SavingWritesOnlyTheNewKey)
     EXPECT_FALSE(config.hasValue("runtime", kLegacyTaaKey));
 
     EXPECT_EQ(aa_settings::loadRuntimeSetting(EAntiAliasing::Off), EAntiAliasing::FXAA);
+}
+
+} // namespace ya
+
+namespace ya
+{
+
+namespace
+{
+
+/// The shape automation uses: an optional enum field, filled by the document
+/// deserializer from the registered name instead of per-field parsing code.
+struct FAaConfigProbe
+{
+    std::optional<EAntiAliasing> antialiasing;
+
+    YA_REFLECT_BEGIN_NAMED(FAaConfigProbe, "AaConfigProbe")
+    YA_REFLECT_FIELD(antialiasing)
+    YA_REFLECT_END()
+};
+
+} // namespace
+
+TEST(AntiAliasingModeTest, OptionalEnumFieldRoundTripsThroughItsRegisteredName)
+{
+    reflection::DeferredInitializerQueue::instance().executeAll();
+
+    FAaConfigProbe probe;
+    probe.antialiasing = EAntiAliasing::TAA;
+    const nlohmann::json json = ReflectionSerializer::serializeByRuntimeReflection(probe, "AaConfigProbe");
+    EXPECT_EQ(json["antialiasing"], "taa");
+
+    FAaConfigProbe restored;
+    ReflectionSerializer::deserializeByRuntimeReflection(restored, json, "AaConfigProbe");
+    ASSERT_TRUE(restored.antialiasing.has_value());
+    EXPECT_EQ(*restored.antialiasing, EAntiAliasing::TAA);
+
+    const nlohmann::json mixed = {{"antialiasing", "FxAa"}};
+    FAaConfigProbe fromMixed;
+    ReflectionSerializer::deserializeByRuntimeReflection(fromMixed, mixed, "AaConfigProbe");
+    ASSERT_TRUE(fromMixed.antialiasing.has_value());
+    EXPECT_EQ(*fromMixed.antialiasing, EAntiAliasing::FXAA);
 }
 
 } // namespace ya
