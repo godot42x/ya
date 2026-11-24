@@ -337,5 +337,36 @@ TEST(DirectionalShadowMathTest, WholeTexelCameraMotionMovesTheBoxByExactlyOneTex
     EXPECT_NEAR(xTwo - xOne, texel / radius, 1e-5f);
 }
 
+
+// The depth window may only be a function of the casters. If it also moved with
+// the camera, near/far would re-normalise the map every time the camera walked,
+// and the bias (a fraction of the window) would change size with it -- which is
+// what a crawling shadow edge looks like from the outside.
+TEST(DirectionalShadowMathTest, DepthWindowDoesNotFollowTheCamera)
+{
+    const glm::vec3 axis       = glm::normalize(kLightDirection);
+    const float     cameraOnAxis = glm::dot(glm::vec3(0.0f, 2.0f, 8.0f), axis);
+
+    DirectionalShadowMath::LightAxisExtent casters{};
+    casters.min    = cameraOnAxis - 40.0f;
+    casters.max    = cameraOnAxis + 25.0f;
+    casters.bValid = true;
+
+    for (float shift : {-30.0f, -7.5f, 0.0f, 12.5f, 40.0f}) {
+        const glm::vec3 eye = glm::vec3(shift, 2.0f, 8.0f);
+        const auto      cascades = DirectionalShadowMath::buildCascades(
+            kLightDirection, eye, kProjection, 80.0f, 2048, 4, true, {0.02f, 0.1f, 0.5f}, casters);
+
+        for (uint32_t cascadeIndex = 0; cascadeIndex < cascades.count; ++cascadeIndex) {
+            for (float along : {casters.min, casters.max}) {
+                const float depth = clipDepth(cascades.viewProjections[cascadeIndex],
+                                              pointAtLightAxis(eye, kLightDirection, along));
+                EXPECT_GE(depth, -1e-4f) << "shift " << shift << " cascade " << cascadeIndex;
+                EXPECT_LE(depth, 1.0f + 1e-4f) << "shift " << shift << " cascade " << cascadeIndex;
+            }
+        }
+    }
+}
+
 } // namespace
 } // namespace ya
