@@ -241,6 +241,27 @@ ImageSubresourceRange makeImportedViewRange(const RGTextureResource& resource)
     return makeFullRange(resource.desc);
 }
 
+/// Whether two views of one image can touch the same texel. An empty aspect
+/// mask means "whatever the view covers", so it overlaps every aspect.
+bool subresourceRangesOverlap(const ImageSubresourceRange& lhs, const ImageSubresourceRange& rhs)
+{
+    const bool bAspects = lhs.aspectMask == 0 || rhs.aspectMask == 0 || (lhs.aspectMask & rhs.aspectMask) != 0;
+    const bool bMips    = lhs.baseMipLevel < rhs.baseMipLevel + rhs.levelCount &&
+                       rhs.baseMipLevel < lhs.baseMipLevel + lhs.levelCount;
+    const bool bLayers  = lhs.baseArrayLayer < rhs.baseArrayLayer + rhs.layerCount &&
+                         rhs.baseArrayLayer < lhs.baseArrayLayer + lhs.layerCount;
+    return bAspects && bMips && bLayers;
+}
+
+/// The image an imported texture stands for, or null for a transient.
+const IImage* importedBackingImage(const RGTextureResource& resource)
+{
+    if (resource.lifetime != ERGResourceLifetime::Imported || !resource.imported || !resource.imported->resource) {
+        return nullptr;
+    }
+    return resource.imported->resource->getImage();
+}
+
 void normalizeImportedTextureDesc(RGImportedTextureDesc& importedDesc)
 {
     auto validateRange = [](const IImage& image, const ImageSubresourceRange& range, std::string_view label)
@@ -1175,6 +1196,18 @@ RGCompiledGraph RenderGraph::compile() const
         std::vector<RGPassHandle>   readers{};
     };
     std::unordered_map<RGTextureHandle, TrackedTextureAccess> textureAccesses;
+    // The same accesses again, keyed on the image an import stands for. Two
+    // imports of one image are two handles -- a per-layer view for the writer,
+    // an array view for the reader -- and keying on the handle alone saw two
+    // unrelated resources: no edge, so the reader ran wherever the queue put it.
+    struct TrackedImageAccess
+    {
+        RGTextureHandle       texture{};
+        RGPassHandle          pass{};
+        ImageSubresourceRange range{};
+        bool                  bWrite = false;
+    };
+    std::unordered_map<const IImage*, std::vector<TrackedImageAccess>> imageAccesses;
     struct TrackedBufferAccess
     {
         RGPassHandle    pass{};
@@ -1379,6 +1412,24 @@ RGCompiledGraph RenderGraph::compile() const
                 usage.access == ERGPassResourceAccess::ColorAttachment ||
                 usage.access == ERGPassResourceAccess::DepthAttachment ||
                 usage.access == ERGPassResourceAccess::TransferDst;
+
+            // Hazards across imports of one image. Accesses through the same
+            // handle are the per-handle tracking below; this adds what a second
+            // handle onto overlapping texels implies: read-after-write,
+            // write-after-read and write-after-write.
+            if (const IImage* backing = importedBackingImage(*resource)) {
+                const auto range  = makeImportedViewRange(*resource);
+                auto&      shared = imageAccesses[backing];
+                for (const auto& prior : shared) {
+                    if (prior.texture == usage.handle || !subresourceRangesOverlap(prior.range, range)) {
+                        continue;
+                    }
+                    if (bWrite || prior.bWrite) {
+                        addDependency(prior.pass, pass.handle);
+                    }
+                }
+                shared.push_back({.texture = usage.handle, .pass = pass.handle, .range = range, .bWrite = bWrite});
+            }
 
             auto& textureAccess = textureAccesses[usage.handle];
             if (!bWrite) {

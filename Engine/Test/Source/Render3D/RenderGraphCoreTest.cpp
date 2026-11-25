@@ -9,6 +9,11 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <array>
+#include <format>
+#include <optional>
+
 namespace ya
 {
 
@@ -4824,6 +4829,148 @@ TEST(RenderGraphCoreTest, FrameUploadArenaGrowsAndRetiresPreviousBacking)
 
     EXPECT_FALSE(arena.allocate(1, 4, 4).has_value());
     EXPECT_FALSE(arena.allocate(0, 4, 0).has_value());
+}
+
+// A depth array written one layer at a time through per-layer imports and read
+// whole through a second, array-wide import is ONE image. The graph has to order
+// the read after every layer write even though no pass names the read handle as
+// written. Keyed on the import handle, the reader had no edge at all and landed
+// wherever Kahn's FIFO put it -- between cascade 1 and cascade 2 in the deferred
+// path, so the far cascades were sampled from the previous frame.
+TEST(RenderGraphCoreTest, CompileOrdersLayerWritesBeforeAnArrayReadOfTheSameImage)
+{
+    TestResourceFactory factory;
+    auto image = std::make_shared<TestImage>(ImageCreateInfo{
+        .label       = "cascades",
+        .format      = EFormat::D32_SFLOAT,
+        .extent      = {.width = 256, .height = 256, .depth = 1},
+        .mipLevels   = 1,
+        .arrayLayers = 4,
+        .usage       = EImageUsage::DepthStencilAttachment | EImageUsage::Sampled,
+    });
+    const auto owner = makeTestImageResource(image);
+    const auto layerView = [&](uint32_t layer, uint32_t count) {
+        return factory.createImageView(image, ImageViewCreateInfo{
+            .viewType       = count > 1 ? EImageViewType::View2DArray : EImageViewType::View2D,
+            .aspectFlags    = EImageAspect::Depth,
+            .baseMipLevel   = 0,
+            .levelCount     = 1,
+            .baseArrayLayer = layer,
+            .layerCount     = count,
+        });
+    };
+
+    RenderGraph graph;
+    std::array<RGTextureHandle, 4> layers{};
+    for (uint32_t layer = 0; layer < 4; ++layer) {
+        layers[layer] = graph.importTexture(makeImportedTextureDesc(
+            owner, layerView(layer, 1), std::format("cascade.{}", layer), EImageLayout::ShaderReadOnlyOptimal));
+    }
+    const auto whole = graph.importTexture(makeImportedTextureDesc(
+        owner, layerView(0, 4), "cascades.array", EImageLayout::ShaderReadOnlyOptimal));
+
+    // A short independent chain, so a FIFO order would reach the reader before
+    // the long writer chain is done -- the shape of the deferred graph.
+    const auto unrelated = graph.addPass("gbuffer", [](RGPassBuilder&) {});
+    std::array<RGPassHandle, 4> writers{};
+    std::optional<RGPassHandle> previous;
+    for (uint32_t layer = 0; layer < 4; ++layer) {
+        writers[layer] = graph.addPass(std::format("cascade-{}", layer), [&](RGPassBuilder& pass) {
+            if (previous) pass.dependsOn(*previous);
+            pass.useDepthAttachment(layers[layer]);
+        });
+        previous = writers[layer];
+    }
+    const auto reader = graph.addPass("light", [&](RGPassBuilder& pass) {
+        pass.dependsOn(unrelated);
+        pass.read(whole);
+    });
+
+    const auto compiled = graph.compile();
+    ASSERT_TRUE(compiled.isValid());
+    const auto position = [&](RGPassHandle pass) {
+        return std::find(compiled.order.begin(), compiled.order.end(), pass) - compiled.order.begin();
+    };
+    for (uint32_t layer = 0; layer < 4; ++layer) {
+        EXPECT_NE(std::find(compiled.dependencies.begin(), compiled.dependencies.end(),
+                            RGDependencyEdge{writers[layer], reader}),
+                  compiled.dependencies.end())
+            << "no edge from cascade " << layer << " to the array read";
+        EXPECT_LT(position(writers[layer]), position(reader)) << "cascade " << layer << " runs after the read";
+    }
+}
+
+// The same image, different layers: a write to one layer says nothing about a
+// read of another, so no edge may appear (the cascades of different Views and
+// the spot slices rely on that to stay independent).
+TEST(RenderGraphCoreTest, CompileKeepsDisjointLayersOfOneImageIndependent)
+{
+    TestResourceFactory factory;
+    auto image = std::make_shared<TestImage>(ImageCreateInfo{
+        .label       = "slices",
+        .format      = EFormat::D32_SFLOAT,
+        .extent      = {.width = 64, .height = 64, .depth = 1},
+        .mipLevels   = 1,
+        .arrayLayers = 2,
+        .usage       = EImageUsage::DepthStencilAttachment | EImageUsage::Sampled,
+    });
+    const auto owner = makeTestImageResource(image);
+    const auto slice = [&](uint32_t layer) {
+        return factory.createImageView(image, ImageViewCreateInfo{
+            .viewType       = EImageViewType::View2D,
+            .aspectFlags    = EImageAspect::Depth,
+            .levelCount     = 1,
+            .baseArrayLayer = layer,
+            .layerCount     = 1,
+        });
+    };
+
+    RenderGraph graph;
+    const auto first  = graph.importTexture(makeImportedTextureDesc(owner, slice(0), "slice.0", EImageLayout::ShaderReadOnlyOptimal));
+    const auto second = graph.importTexture(makeImportedTextureDesc(owner, slice(1), "slice.1", EImageLayout::ShaderReadOnlyOptimal));
+    const auto writer = graph.addPass("write-0", [&](RGPassBuilder& pass) { pass.useDepthAttachment(first); });
+    const auto reader = graph.addPass("read-1", [&](RGPassBuilder& pass) { pass.read(second); });
+
+    const auto compiled = graph.compile();
+    ASSERT_TRUE(compiled.isValid());
+    EXPECT_EQ(std::find(compiled.dependencies.begin(), compiled.dependencies.end(), RGDependencyEdge{writer, reader}),
+              compiled.dependencies.end());
+}
+
+// Write-after-read through two imports of one image: a later writer must wait for
+// the earlier reader, or it overwrites what the reader has not sampled yet.
+TEST(RenderGraphCoreTest, CompileOrdersAWriteAfterAReadThroughAnotherImport)
+{
+    TestResourceFactory factory;
+    auto image = std::make_shared<TestImage>(ImageCreateInfo{
+        .label       = "shared",
+        .format      = EFormat::D32_SFLOAT,
+        .extent      = {.width = 64, .height = 64, .depth = 1},
+        .mipLevels   = 1,
+        .arrayLayers = 2,
+        .usage       = EImageUsage::DepthStencilAttachment | EImageUsage::Sampled,
+    });
+    const auto owner = makeTestImageResource(image);
+    const auto view = [&](uint32_t layer, uint32_t count) {
+        return factory.createImageView(image, ImageViewCreateInfo{
+            .viewType       = count > 1 ? EImageViewType::View2DArray : EImageViewType::View2D,
+            .aspectFlags    = EImageAspect::Depth,
+            .levelCount     = 1,
+            .baseArrayLayer = layer,
+            .layerCount     = count,
+        });
+    };
+
+    RenderGraph graph;
+    const auto whole = graph.importTexture(makeImportedTextureDesc(owner, view(0, 2), "whole", EImageLayout::ShaderReadOnlyOptimal));
+    const auto layer = graph.importTexture(makeImportedTextureDesc(owner, view(1, 1), "layer.1", EImageLayout::ShaderReadOnlyOptimal));
+    const auto reader = graph.addPass("read", [&](RGPassBuilder& pass) { pass.read(whole); });
+    const auto writer = graph.addPass("write", [&](RGPassBuilder& pass) { pass.useDepthAttachment(layer); });
+
+    const auto compiled = graph.compile();
+    ASSERT_TRUE(compiled.isValid());
+    EXPECT_NE(std::find(compiled.dependencies.begin(), compiled.dependencies.end(), RGDependencyEdge{reader, writer}),
+              compiled.dependencies.end());
 }
 
 } // namespace ya
