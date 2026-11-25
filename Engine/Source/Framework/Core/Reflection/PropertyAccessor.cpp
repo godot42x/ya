@@ -172,6 +172,12 @@ const void* PropertyAccessor::address(const FPropertySlot& slot, const void* ins
         return nullptr;
     }
     if (slot.isField()) {
+        // A member property knows its byte offset, so the common case is one
+        // add instead of a std::function call. Static properties and any
+        // registration without an offset fall back to the getter.
+        if (slot.property->hasMemberOffset()) {
+            return static_cast<const char *>(instance) + slot.property->memberOffset;
+        }
         if (!slot.property->addressGetter) {
             return nullptr;
         }
@@ -198,6 +204,14 @@ void* PropertyAccessor::addressMutable(const FPropertySlot& slot, void* instance
         return nullptr;
     }
     if (slot.isField()) {
+        if (slot.property->hasMemberOffset()) {
+            // Const properties have no mutable getter; the offset path must not
+            // become a way to write through a read-only property.
+            if (slot.property->bConst) {
+                return nullptr;
+            }
+            return static_cast<char *>(instance) + slot.property->memberOffset;
+        }
         if (!slot.property->addressGetterMutable) {
             return nullptr;
         }

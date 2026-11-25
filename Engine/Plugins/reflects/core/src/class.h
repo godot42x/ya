@@ -37,6 +37,22 @@ struct Constructor
 // 辅助函数：生成类型签名
 namespace detail
 {
+/// Byte offset of a member pointer against its declaring type. Used at
+/// registration to fill Property::memberOffset, so the hot path can address a
+/// member without calling the std::function getter.
+template <typename ClassType, typename T>
+std::size_t memberOffsetOf(T ClassType::*member)
+{
+    // Mirrors the alignas/placement trick already used for parent offsets above:
+    // a real buffer of the declaring type, so the member access stays defined.
+    // The member pointer may point at a const member, so the arithmetic stays on
+    // const char* and only the difference is returned.
+    alignas(ClassType) char buffer[sizeof(ClassType)];
+    auto *object = reinterpret_cast<ClassType *>(buffer);
+    const char *address = reinterpret_cast<const char *>(&(object->*member));
+    return static_cast<std::size_t>(address - buffer);
+}
+
 template <typename... Args>
 std::string makeSignature()
 {
@@ -328,7 +344,7 @@ struct Class : public Field
         prop.bConst    = isConst;
         prop.bStatic   = isStatic;
         prop.typeIndex = refl::type_index_v<T>;
-        prop.typeName  = detail::getTypeName<T>();
+        prop.setTypeName(detail::getTypeName<T>());
 
         // Detect pointer types and set pointee type index
         if constexpr (std::is_pointer_v<T>) {
@@ -407,6 +423,14 @@ struct Class : public Field
         Property prop;
         initPropertyBase<T>(prop, inName, false, false);
 
+        // Record the offset so callers can address the member without the
+        // std::function. The offset is relative to ClassType, so it is only
+        // usable when ClassType is the class being registered; a base-class
+        // member registered on a derived class would otherwise be mis-based.
+        if (refl::type_index_v<ClassType> == typeIndex) {
+            prop.memberOffset = detail::memberOffsetOf(member);
+        }
+
         prop.addressGetter = [member](const void *obj) -> const void * {
             return &(static_cast<const ClassType *>(obj)->*member);
         };
@@ -424,6 +448,10 @@ struct Class : public Field
     {
         Property prop;
         initPropertyBase<T>(prop, inName, true, false);
+
+        if (refl::type_index_v<ClassType> == typeIndex) {
+            prop.memberOffset = detail::memberOffsetOf(member);
+        }
 
         prop.addressGetter = [member](const void *obj) -> const void * {
             return &(static_cast<const ClassType *>(obj)->*member);

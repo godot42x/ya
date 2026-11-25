@@ -2,12 +2,32 @@
 #include "registry.h"
 
 #include <algorithm>
+#include <mutex>
+#include <unordered_set>
 
 namespace detail
 
 {
 
 } // namespace detail
+
+void Property::setTypeName(std::string name)
+{
+    // One allocation per distinct type name for the process. The set owns the
+    // strings, so entries are never freed and the shared_ptr below stays valid
+    // for the lifetime of the registry.
+    static std::mutex                                                        mutex;
+    static std::unordered_set<std::string>                                   pool;
+    static std::unordered_map<std::string, std::shared_ptr<const std::string>> interned;
+
+    std::lock_guard lock(mutex);
+    auto            it = interned.find(name);
+    if (it == interned.end()) {
+        auto stored = std::make_shared<const std::string>(pool.insert(std::move(name)).first->c_str());
+        it          = interned.emplace(*stored, stored).first;
+    }
+    typeName = it->second;
+}
 
 Class *Class::getClassByTypeId(refl::type_index_t typeId) const
 {

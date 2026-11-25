@@ -16,8 +16,10 @@
 
 struct Metadata
 {
-    std::string name;
-    uint32_t    flags = 0;
+    // No name here: the owning Field already carries one, and this copy was
+    // never written or read. Dropping it removes a std::string (24 bytes plus a
+    // heap allocation once non-empty) from every Property and Function.
+    uint32_t flags = 0;
 
     std::unordered_map<std::string, std::any> metas;
 
@@ -125,7 +127,20 @@ struct Property : public Field
     bool        bPointer         = false; ///< True if the property type is a pointer (T*)
     refl::type_index_t typeIndex        = 0;
     refl::type_index_t pointeeTypeIndex = 0; ///< If bPointer, the type index of the pointee type (T in T*)
-    std::string typeName;
+    // Interned, so the many properties of one type share one string instead of
+    // each holding a copy: typeName is typeid spelling, and a scene has far more
+    // properties than distinct types. Empty when never set.
+    std::shared_ptr<const std::string> typeName;
+
+    // Byte offset of the member inside its declaring class, or kNoMemberOffset
+    // when the property is static (no instance) or was registered through a path
+    // that cannot supply one. A member property's address is
+    // (char*)instance + memberOffset, which is what the address getters below
+    // compute -- the field lets the hot path skip the std::function call.
+    static constexpr std::size_t kNoMemberOffset = static_cast<std::size_t>(-1);
+    std::size_t memberOffset = kNoMemberOffset;
+
+    [[nodiscard]] bool hasMemberOffset() const { return memberOffset != kNoMemberOffset; }
 
     // ============================================================================
     // Runtime Reflection - Pointer-based access (no std::any)
@@ -145,8 +160,12 @@ struct Property : public Field
     // Get type name (for debugging only)
     std::string getTypeName() const
     {
-        return typeName;
+        return typeName ? *typeName : std::string{};
     }
+
+    // Intern a type name. Registration paths use this instead of assigning, so
+    // every property of one type shares a single allocation.
+    void setTypeName(std::string name);
 
     // Get property value (typed access via pointer)
     template <typename T>

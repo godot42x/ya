@@ -213,7 +213,7 @@ void ReflectionSerializer::deserializeAnyValue(void *valuePtr, type_index_t type
     if (classPtr) {
         Property tempProp;
         tempProp.typeIndex            = typeIndex;
-        tempProp.typeName             = classPtr->name;
+        tempProp.setTypeName(classPtr->name);
         tempProp.addressGetterMutable = [](void *ptr) -> void * { return ptr; };
         deserializeProperty(tempProp, valuePtr, jsonValue);
         return;
@@ -313,7 +313,7 @@ void ReflectionSerializer::deserializeComplexElement(ya::reflection::IContainerP
 
         Property elementProp;
         elementProp.typeIndex            = elementTypeIndex;
-        elementProp.typeName             = elementClass->name;
+        elementProp.setTypeName(elementClass->name);
         elementProp.addressGetter        = nullptr;
         elementProp.addressGetterMutable = [](void *ptr) -> void * { return ptr; };
 
