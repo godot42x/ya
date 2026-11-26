@@ -128,6 +128,10 @@ CHECKS: tuple[Check, ...] = (
     # packaged path all resolve differently. A raw stream or create_directories skips
     # that resolution, so application code has to go through the VirtualFileSystem.
     _row("vfs-file-io", "ya_tools/checks/check_vfs_file_io.py"),
+    # The colour stream is vertically reversed, and a pass that records its own
+    # viewport silently opts out of that: the draw lands in the other half and the
+    # rest keeps the clear value, which shows up as a seam and nothing else.
+    _row("render-viewport", "ya_tools/checks/check_render_viewport.py"),
     _row("lock-selftest", "agent/ya_lock_selftest.py"),
     _row("worktree-selftest", "agent/ya_worktree.py", "selftest"),
     # This one judges THIS machine's checkout state (submodule anchors, stale slots), so its

@@ -144,3 +144,32 @@
   差异若散落在共享代码里，就要改很多调用点、写起来很怪（用户 2026-11-21 的观察）。
 - 验证：review；新增采样点必须调用该具名函数。
 - 偏差：LightPass/PhongLit/PBRForward 的 `sampleShadowCubeArray` 已收敛。
+
+### RENDER-INV-02 视口朝向由被写目标决定，且只在一处实现
+
+- 状态：提议（2026-11-26）
+- 规则：
+  - 一个 pass 写入“屏幕朝向”的目标（颜色流、G-buffer、ViewOverlay、SSAO 这类会被同尺寸
+    屏幕空间 pass 采样的图像）时，视口必须与引擎的颜色流朝向一致：纵向反向
+    （`y = height, height = -height`），scissor 保持正向。
+  - 该翻转只能通过 `Render3D/Common/RenderViewportUtils.h` 的 `setViewportAndScissor`
+    表达，pass 不得自己拼 `setViewport` 的 y/height。目标与屏幕朝向无关时（阴影图、
+    cube map、LUT、bloom 中间层）同样调用它并传 `false`，让“不需要翻转”也是一个显式决定。
+  - 全屏 pass 若改为在 shader 内翻转采样 uv（`reverseY`），它就不属于本条；两种写法不得
+    同时出现在同一个 pass 的同一路输出上。
+- 理由：翻转是后端约定的单一事实，散在每个 pass 里手写时，漏写不会报错，只会让该 pass 写到
+  图像的另一半、其余部分保留清屏值，表现为画面里一条水平分界（SSAO 的实际症状）。
+- 验证：lint:render-viewport-convention；review
+- 偏差：
+  - `Render3D/Deferred/SSAOStage.cpp`：采样与模糊两处已按本条翻转（本次修正）。
+  - `Render3D/Deferred/LightStage.cpp`：手写 `setViewport(0,0,w,h)`，未走共享入口。
+  - `Render3D/Deferred/DeferredFrameGraphPasses.cpp`、`DeferredRenderPipeline.cpp`：
+    G-buffer 已翻转，但 y/height 在调用点手写。
+  - `Render3D/Deferred/ViewOverlayStage.cpp`（4 处）、`Pipelines/DebugPrimitives.cpp`、
+    `Render2D/ScreenDraw.cpp`、`Render3D/WorldDraw.cpp`、`Render3D/Common/Sprite2DStage.cpp`、
+    `Render3D/Common/EntityIdPass.cpp`：已翻转或已走各自辅助函数，但未收敛到共享入口。
+  - `Render3D/ScreenSpace/{Fog,SSR}Stage.cpp`、`Render3D/Common/TaaStage.cpp`、
+    `Render3D/Pipelines/{Bloom,Fxaa,Basic}Postprocessing.cpp` 等：属于 shader 内翻转或
+    非屏幕朝向目标，待逐项判定后收敛。
+- 关联：RENDER-DEP-01
+
