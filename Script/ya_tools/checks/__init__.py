@@ -124,6 +124,10 @@ CHECKS: tuple[Check, ...] = (
     _row("python-syntax", "ya_tools/checks/ya_python_syntax_lint.py"),
     _row("launch-record", "ya_tools/checks/check_launch_record.py"),
     _row("empty-guards", "ya_tools/checks/check_empty_guards.py"),
+    # Paths here are not strings: a mount spelling, a working-root relative path and a
+    # packaged path all resolve differently. A raw stream or create_directories skips
+    # that resolution, so application code has to go through the VirtualFileSystem.
+    _row("vfs-file-io", "ya_tools/checks/check_vfs_file_io.py"),
     _row("lock-selftest", "agent/ya_lock_selftest.py"),
     _row("worktree-selftest", "agent/ya_worktree.py", "selftest"),
     # This one judges THIS machine's checkout state (submodule anchors, stale slots), so its
@@ -204,6 +208,11 @@ CHECKS: tuple[Check, ...] = (
     _row("control-adapters", "ya_tools/control/test_adapters.py"),
     _row("control-launch", "ya_tools/control/test_launch.py"),
     _row("build-selftest", "ya_tools/build/test_build.py", needs=("python-env",)),
+    # The jitter verdict decides whether a shadow edge hops or merely travels, and a
+    # verdict stuck on "smooth" would make a crawling tree look fixed. Its known-good
+    # and known-bad pairs are therefore a gate: a steady pan must stay green, an
+    # alternating hop must go red, and a missing floor must refuse rather than pass.
+    _row("shadow-jitter-verdict", "ya_tools/diagnostics/shadow/test_jitter_verdict.py", needs=("python-env",)),
 )
 
 

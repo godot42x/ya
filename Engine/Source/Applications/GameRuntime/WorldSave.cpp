@@ -1,11 +1,9 @@
 #include "GameRuntime/WorldSave.h"
 
 #include "Core/Log.h"
+#include "Core/System/VirtualFileSystem.h"
 
 #include <nlohmann/json.hpp>
-
-#include <filesystem>
-#include <fstream>
 
 namespace ya
 {
@@ -40,27 +38,30 @@ bool writeWorldSave(const std::string& path, const FWorldSave& save)
         {"persist", persist},
     };
 
-    std::error_code error;
-    std::filesystem::create_directories(std::filesystem::path(path).parent_path(), error);
-    std::ofstream out(path, std::ios::binary);
-    if (!out) {
+    VirtualFileSystem* vfs = VirtualFileSystem::get();
+    if (vfs == nullptr) {
+        YA_CORE_WARN("world.save: no VirtualFileSystem, cannot write '{}'", path);
+        return false;
+    }
+    vfs->saveToFile(path, document.dump(2));
+    if (!vfs->isFileExists(path)) {
         YA_CORE_WARN("world.save: cannot write '{}'", path);
         return false;
     }
-    out << document.dump(2);
-    return static_cast<bool>(out);
+    return true;
 }
 
 std::optional<FWorldSave> readWorldSave(const std::string& path)
 {
-    std::ifstream in(path, std::ios::binary);
-    if (!in) {
+    std::string text;
+    VirtualFileSystem* vfs = VirtualFileSystem::get();
+    if (vfs == nullptr || !vfs->readFileToString(path, text)) {
         YA_CORE_WARN("world.load: cannot read '{}'", path);
         return std::nullopt;
     }
     nlohmann::json document;
     try {
-        document = nlohmann::json::parse(in);
+        document = nlohmann::json::parse(text);
     }
     catch (const nlohmann::json::exception& error) {
         YA_CORE_WARN("world.load: '{}' is not JSON ({})", path, error.what());
