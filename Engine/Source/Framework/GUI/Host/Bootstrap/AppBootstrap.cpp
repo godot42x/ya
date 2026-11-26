@@ -75,6 +75,33 @@ bool AppBootstrap::isPackagedRuntimeRoot(const std::filesystem::path& executable
     return std::filesystem::is_regular_file(executableDir / "Assets" / "manifest.json", ec) && !ec;
 }
 
+bool AppBootstrap::isEngineTree(const std::filesystem::path& engineDir)
+{
+    if (engineDir.empty()) {
+        return false;
+    }
+    std::error_code ec;
+    if (!std::filesystem::is_directory(engineDir, ec) || ec) {
+        return false;
+    }
+
+    // Content is the one marker that is both necessary and unforgeable here: it is
+    // what FPaths::EngineContentDir() resolves to, so a tree without it cannot
+    // serve any Engine:// path. The logger never creates it, unlike Saved.
+    if (!std::filesystem::is_directory(engineDir / "Content", ec) || ec) {
+        return false;
+    }
+
+    // One more independent marker, so a stray directory that happens to contain a
+    // "Content" folder is still rejected. ThirdParty is mounted right after Engine
+    // and is absent from any layout a mis-mount could leave behind.
+    if (!std::filesystem::is_directory(engineDir / "ThirdParty", ec) || ec) {
+        return false;
+    }
+
+    return true;
+}
+
 void AppBootstrap::initializeVirtualFileSystem()
 {
     if (VirtualFileSystem::get() != nullptr) {
@@ -92,22 +119,32 @@ void AppBootstrap::initializeVirtualFileSystem()
     const std::filesystem::path executableDir = getExecutableDir();
     bool                        packaged      = false;
     if (!executableDir.empty()) {
-        std::error_code ec;
         // The manifest is the only authority for packaged mode. An Engine tree
         // next to a development build is merely a fallback mount root; it must
         // not enable the package guard and lock the checkout out of its own files.
         packaged = AppBootstrap::isPackagedRuntimeRoot(executableDir);
-        const bool engineTree = std::filesystem::is_directory(executableDir / "Engine", ec) && !ec;
         if (packaged) {
             workingRoot = executableDir;
             vfs->setPackageRoot(workingRoot);
-        } else if (engineTree) {
+        } else if (AppBootstrap::isEngineTree(executableDir / "Engine")) {
+            // Only a directory that carries the content the mounts need is a
+            // fallback root. Testing existence here accepted a leftover
+            // <Engine>/Saved/Logs that the logger itself had created during an
+            // earlier mis-mount, which pinned Engine: to a stub with no Content and
+            // broke every Engine:// path from then on.
             workingRoot = executableDir;
         }
     }
 
-    vfs->mount(ya::kEngineMountName, workingRoot / "Engine");
-    vfs->mount("ThirdParty", workingRoot / "Engine" / "ThirdParty");
+    const std::filesystem::path engineDir = workingRoot / "Engine";
+    if (!AppBootstrap::isEngineTree(engineDir)) {
+        YA_CORE_ERROR("Engine tree not found at '{}': Engine:// and ThirdParty:// would resolve to nothing. "
+                      "Point the executable at a checkout or a package with Engine/Content and Engine/ThirdParty.",
+                      engineDir.string());
+    }
+
+    vfs->mount(ya::kEngineMountName, engineDir);
+    vfs->mount("ThirdParty", engineDir / "ThirdParty");
 }
 
 void AppBootstrap::configureBundledGraphicsRuntimeEnv()

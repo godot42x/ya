@@ -13,11 +13,28 @@ constexpr std::string_view LOG_FILE_PREFIX       = "YA-";
 constexpr std::string_view LOG_FILE_EXTENSION    = ".log";
 constexpr std::size_t      MAX_HISTORY_LOG_FILES = 10;
 
+/// A mount root may only receive logs when it is a real engine tree.
+///
+/// Writing <root>/Saved/Logs into anything else is not harmless: the directory it
+/// creates is then evidence that the mount root is valid, so the next launch
+/// accepts it and the mis-mount becomes permanent. Checking the same two markers
+/// the mount guard uses keeps this from forging that evidence.
+bool isEngineTreeRoot(const std::filesystem::path& root)
+{
+    std::error_code ec;
+    return std::filesystem::is_directory(root / "Content", ec) && !ec &&
+           std::filesystem::is_directory(root / "ThirdParty", ec) && !ec;
+}
+
 std::filesystem::path getLogsDirectory()
 {
     if (auto* vfs = VirtualFileSystem::get()) {
         if (const ya::FMountPoint* engineMount = vfs->getMountPoint("Engine"); engineMount != nullptr) {
-            return engineMount->root / "Saved" / "Logs";
+            if (isEngineTreeRoot(engineMount->root)) {
+                return engineMount->root / "Saved" / "Logs";
+            }
+            YA_CORE_WARN("Logger::init - Engine mount root '{}' is not an engine tree; logging under the working directory instead",
+                         engineMount->root.string());
         }
     }
 
