@@ -8,6 +8,11 @@
 namespace ya
 {
 
+/// The editor's automation control port. Fixed rather than allocated: one
+/// machine drives one instance, so a second editor failing to bind is the answer
+/// we want. Allocating a port here only hides which process a call lands on.
+inline constexpr uint16_t kDefaultEditorControlPort = 47321;
+
 struct YA_APP_CONTROL_API AppAutomationRunOptions
 {
     uint64_t exitAfterTick = 0;

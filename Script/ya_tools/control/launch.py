@@ -103,7 +103,7 @@ def default_launch(workspace: Path | None = None, *, env: dict[str, str] | None 
     )
 
 
-def launch_command(binary: Path, project: Path, mode: str, port: int, lifetime: float,
+def launch_command(binary: Path, project: Path, mode: str, port: int | None, lifetime: float,
                    focus: bool, engine_args: tuple[str, ...] | list[str]) -> list[str]:
     """The argv an engine instance is started with.
 
@@ -112,7 +112,11 @@ def launch_command(binary: Path, project: Path, mode: str, port: int, lifetime: 
     is the default because an instance launched to be driven must not take the desktop.
     A person who does want to look at it says so explicitly.
     """
-    command = [str(binary), f"--ya-project={project}", f"--automation-control-port={int(port)}"]
+    command = [str(binary), f"--ya-project={project}"]
+    # No port flag by default: the editor listens on its own fixed port, so this
+    # tool and a hand-launched editor agree without either side allocating one.
+    if port is not None:
+        command.append(f"--automation-control-port={int(port)}")
     if mode == MODE_EDITOR:
         command.append("--editor")
     command.append("--focus" if focus else "--no-focus")

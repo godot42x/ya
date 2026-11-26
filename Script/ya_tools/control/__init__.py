@@ -29,7 +29,7 @@ from .launch import (
     runtime_binary,
     workspace_root,
 )
-from .ports import free_tcp_port, pick as pick_port
+from .ports import free_tcp_port
 from .rpc import DEFAULT_TIMEOUT_S, RpcClient, RpcError, RpcTimeout, connect, exchange
 from .session import (
     DEFAULT_LIFETIME_S,
@@ -78,7 +78,7 @@ __all__ = [
     "build_lease",
     "build_package",
     "launch_command",
-    "pick_port",
+
     "read_records",
     "reading_lease",
     "runtime_binary",

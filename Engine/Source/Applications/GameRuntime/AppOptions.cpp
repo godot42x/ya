@@ -255,6 +255,12 @@ void AppDesc::init(int argc, char** argv)
         projectPath = std::move(project);
     }
     params.tryGet<bool>("editor", bEditor);
+    // The editor is drivable by default. A game run keeps its port opt-in: it
+    // shares the machine with the editor and must not compete for the same
+    // number, which would turn "start a game" into "the editor is in the way".
+    if (bEditor && automation.controlPort == 0) {
+        automation.controlPort = kDefaultEditorControlPort;
+    }
     if (std::string chrome; params.tryGet<std::string>("editor-chrome", chrome)) {
         editorChrome = std::move(chrome);
     }

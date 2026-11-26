@@ -23,6 +23,4 @@ def free_tcp_port() -> int:
         return int(sock.getsockname()[1])
 
 
-def pick(requested: int | None) -> int:
-    """An explicit port wins; otherwise allocate a currently free one."""
-    return int(requested) if requested else free_tcp_port()
+

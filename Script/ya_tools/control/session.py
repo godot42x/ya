@@ -471,11 +471,10 @@ def start(project: Path | str, mode: str = MODE_EDITOR, *, launch: EngineLaunch 
             stack.enter_context(reading_lease())
             launch = default_launch()
 
-        chosen_port = ports.pick(port)
-        command = launch_command(launch.binary, project_path, mode, chosen_port, lifetime,
+        command = launch_command(launch.binary, project_path, mode, port, lifetime,
                                  focus, engine_args)
         log = (Path(log_path) if log_path is not None
-               else _default_log_path(launch.workspace, mode, project_path, chosen_port))
+               else _default_log_path(launch.workspace, mode, project_path))
         log.parent.mkdir(parents=True, exist_ok=True)
         notes = ["starting: " + " ".join(command)]
 
@@ -520,9 +519,9 @@ def _verify_listening(session: "Session", timeout: float, *, borrowed: bool) -> 
             "is yours.") from exc
 
 
-def _default_log_path(workspace: Path, mode: str, project: Path, port: int) -> Path:
+def _default_log_path(workspace: Path, mode: str, project: Path) -> Path:
     return (Path(workspace) / "Engine" / "Saved" / "Automation"
-            / f"control-{mode}-{project.stem}-{port}.log")
+            / f"control-{mode}-{project.stem}.log")
 
 
 def instance_exit_status(session: "Session") -> tuple[bool, str]:

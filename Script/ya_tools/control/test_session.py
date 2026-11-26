@@ -49,9 +49,18 @@ def option(name, default=None):
     return default
 
 
+def _free_port():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
 def serve():
     directory = os.environ["FAKE_INSTANCE_DIR"]
-    port = int(option("--automation-control-port", "0") or 0)
+    # A real engine keeps listening on its own fixed port when the caller does not
+    # name one, so the stand-in has to pick one too; otherwise every test that
+    # starts without --port would model an engine nobody can drive.
+    port = int(option("--automation-control-port", "0") or 0) or _free_port()
     project = option("--ya-project", "")
     mode = "editor" if "--editor" in sys.argv else "game"
     serves = os.environ.get("FAKE_SERVES", "1") == "1"
@@ -204,19 +213,27 @@ class StartTest(WorkspaceTestCase):
         self.assertIn("exited cleanly", "\n".join(notes))
         self.assertEqual(self.records(), [])
 
-    def test_the_launch_carries_a_project_a_port_a_ceiling_and_no_focus(self):
+    def test_the_launch_carries_a_project_a_ceiling_and_no_focus(self):
         session = self.start(lifetime=120.0)
         try:
             argv = self.argv()
-            port = session.port
         finally:
             session.close()
         self.assertGreaterEqual(len(argv), 4)
         self.assertTrue(any(str(self.project) in argument for argument in argv))
-        self.assertIn("--automation-control-port=" + str(port), argv)
         self.assertIn("--max-lifetime-seconds=120", argv)
         self.assertIn("--no-focus", argv)
         self.assertNotIn("--editor", argv)
+        # The engine owns its port, so a launch that names none is the normal case.
+        self.assertFalse(any(a.startswith("--automation-control-port=") for a in argv))
+
+    def test_an_explicit_port_is_forwarded_to_the_engine(self):
+        session = self.start(port=8123)
+        try:
+            argv = self.argv()
+        finally:
+            session.close()
+        self.assertIn("--automation-control-port=8123", argv)
 
     def test_an_editor_mode_start_passes_the_editor_flag(self):
         session = self.start(mode="editor")
