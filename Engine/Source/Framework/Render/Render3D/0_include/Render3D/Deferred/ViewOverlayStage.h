@@ -119,6 +119,8 @@ struct YA_RENDER_3D_API ViewOverlayStage : public IRenderStage
 
     stdptr<IGraphicsPipeline> _worldGridPipeline;
     stdptr<IPipelineLayout>   _worldGridPPL;
+    /// RenderPipelineSettings::bShowWorldGrid, pushed by the pipeline on change.
+    bool                      _bShowWorldGrid = true;
 
 
     // ── Overlay pipeline (push constant only) ────────────────────
@@ -149,6 +151,9 @@ struct YA_RENDER_3D_API ViewOverlayStage : public IRenderStage
     void updateBillboardTextures(FrameInputs& frameInputs, OverlayPassBindings& overlay);
     void refreshPipelineFormats(const DeferredAttachmentFormats& formats);
     void setDebugRenderSystem(DebugRenderSystem* debugRenderSystem);
+
+    /// The editor world grid: a debug overlay drawn over the colour stream.
+    void setShowWorldGrid(bool bShow) { _bShowWorldGrid = bShow; }
     [[nodiscard]] SkyboxFrameUBO buildSkyboxFrameData(const RenderStageContext& ctx) const;
     [[nodiscard]] IGraphicsPipeline* getSkyboxPipeline() const { return _skyboxPipeline.get(); }
     [[nodiscard]] IGraphicsPipeline* getOverlayPipeline() const { return _overlayPipeline.get(); }

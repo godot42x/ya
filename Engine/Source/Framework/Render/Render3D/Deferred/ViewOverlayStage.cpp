@@ -388,7 +388,9 @@ void ViewOverlayStage::executeOverlay(const RenderStageContext& ctx, const Frame
 {
     if (!ctx.cmdBuf || !ctx.frameData) return;
 
-    drawWorldGrid(ctx);
+    if (_bShowWorldGrid) {
+        drawWorldGrid(ctx);
+    }
     drawBillboards(ctx, frameInputs, overlay);
     drawOverlay(ctx, frameInputs);
 }

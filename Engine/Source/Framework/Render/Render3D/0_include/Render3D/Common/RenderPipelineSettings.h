@@ -55,6 +55,11 @@ struct RenderPipelineSettings
     FogSettings         fog{};
 
     // ── Read by the deferred strategy ─────────────────────────────────
+    /// The editor's world grid is a debug overlay, not scene content: it draws on
+    /// top of the colour stream and is the one thing in the image that is not the
+    /// renderer's own output. Off leaves the depth/colour passes untouched, so it
+    /// is safe to compare frames with and without it.
+    bool  bShowWorldGrid    = true;
     bool  bSSAOEnabled      = true;
     bool  bSSAOBlurEnabled  = false;
     float ssaoRadius        = 0.6f;

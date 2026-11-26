@@ -116,6 +116,7 @@ const char* presentLabel(int value)
 void saveDeferredExtras(const RenderPipelineSettings& settings)
 {
     ConfigManager::Editor("runtime")
+        .set("render.deferred.worldGrid", settings.bShowWorldGrid)
         .set("render.deferred.ssaoEnabled", settings.bSSAOEnabled)
         .set("render.deferred.ssao.blur", settings.bSSAOBlurEnabled)
         .set("render.deferred.ssao.radius", settings.ssaoRadius)
@@ -285,6 +286,7 @@ void RuntimeRenderSettingsSection::construct()
                                .share();
     _iblDiffuse = makeCheck("RenderIBLDiffuse", "Enable PBR Diffuse IBL");
     _iblSpecular = makeCheck("RenderIBLSpecular", "Enable PBR Specular IBL");
+    _worldGrid = makeCheck("RenderWorldGrid", "Show World Grid");
     _ssaoEnable = makeCheck("RenderSSAOEnable", "Enable SSAO");
     _ssaoBlur = makeCheck("RenderSSAOBlur", "SSAO Blur");
     _ssaoRadius = makeDrag("RenderSSAORadius", 0.05f, 5.0f, 0.01f, 3);
@@ -373,6 +375,8 @@ void RuntimeRenderSettingsSection::construct()
                             .child(ui::text("RenderLightingHeader").setText("Lighting").setStyleKey("text.small"))
                             .child(_iblDiffuse)
                             .child(_iblSpecular)
+                            .child(ui::text("RenderOverlayHeader").setText("Overlays").setStyleKey("text.small"))
+                            .child(_worldGrid)
                             .child(ui::text("RenderAOHeader").setText("Ambient Occlusion").setStyleKey("text.small"))
                             .child(_ssaoEnable)
                             .child(ssaoBody)
@@ -731,6 +735,13 @@ void RuntimeRenderSettingsSection::bindCallbacks()
             });
         }
     };
+    _worldGrid->_onChanged = [this](bool value) {
+        if (!_bSyncing) {
+            mutateDeferred(_app, [value](RenderPipelineSettings& snap) {
+                snap.bShowWorldGrid = value;
+            });
+        }
+    };
     _ssaoEnable->_onChanged = [this](bool value) {
         if (!_bSyncing) {
             mutateDeferred(_app, [value](RenderPipelineSettings& snap) {
@@ -849,6 +860,7 @@ void RuntimeRenderSettingsSection::sync(const App* app, IRenderSurfaceContext* p
     if (bDeferred) {
         _iblDiffuse->setChecked(settings.bPBRDiffuseIBL);
         _iblSpecular->setChecked(settings.bPBRSpecularIBL);
+        _worldGrid->setChecked(settings.bShowWorldGrid);
         _ssaoEnable->setChecked(settings.bSSAOEnabled);
         _ssaoBlur->setChecked(settings.bSSAOBlurEnabled);
         _ssaoRadius->setValue(settings.ssaoRadius, false);

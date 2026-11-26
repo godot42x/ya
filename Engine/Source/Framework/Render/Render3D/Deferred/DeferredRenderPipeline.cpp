@@ -378,6 +378,7 @@ RenderPipelineSettings DeferredRenderPipeline::buildSettingsSnapshot() const
         .postProcessing    = _postProcessStage.getState(),
         // Publish what the stage is running, not what was requested last.
         .fog               = _fogStage ? _fogStage->getSettings() : _fog,
+        .bShowWorldGrid    = _bShowWorldGrid,
         .bSSAOEnabled      = _bEnableSSAO,
         .antiAliasing      = _antiAliasing,
         .taaHistoryBlend   = _taaStage ? _taaStage->getHistoryBlend() : _taaHistoryBlend,
@@ -479,6 +480,10 @@ void DeferredRenderPipeline::applyPendingSettings()
     const RenderPipelineSettings settings = std::move(*_pendingSettings);
     _pendingSettings.reset();
 
+    _bShowWorldGrid = settings.bShowWorldGrid;
+    if (_overlayStage) {
+        _overlayStage->setShowWorldGrid(_bShowWorldGrid);
+    }
     setSSAOEnabled(settings.bSSAOEnabled);
     _antiAliasing         = settings.antiAliasing;
     _taaHistoryBlend      = settings.taaHistoryBlend;
@@ -546,6 +551,7 @@ void DeferredRenderPipeline::loadPersistentSettings()
     // The colour-stream row order is the backend convention, stated once in
     // RHI/Core/RenderingInfoUtils.h (kColorStreamVerticallyFlipped). There is no
     // config key for it: a pass asks which kind it is, not what value to use.
+    _bShowWorldGrid    = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.worldGrid", _bShowWorldGrid);
     _bEnableSSAO       = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssaoEnabled", _bEnableSSAO);
     _bEnableSSR        = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssrEnabled", _bEnableSSR);
     // One key for the mode; the legacy fxaa/taa switches are mapped only when it
@@ -932,6 +938,7 @@ void DeferredRenderPipeline::initStages()
     _bLitPassesReady = true;
 
     _overlayStage = ya::makeShared<ViewOverlayStage>();
+    _overlayStage->setShowWorldGrid(_bShowWorldGrid);
     _overlayStage->setDebugRenderSystem(_debugRenderSystem);
     _overlayStage->init(_render, frameResources->getSkyboxFrameDSL());
 
