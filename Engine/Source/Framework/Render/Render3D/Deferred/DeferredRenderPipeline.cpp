@@ -952,12 +952,22 @@ void DeferredRenderPipeline::initStages()
     _spriteStage->init(_render);
     _spriteStage->setReverseViewportY(_bReverseViewportY);
 
+    // The voxel probe is a diagnostic sink: it owns its pipelines, but no device
+    // memory is allocated until an automation recording arms a frame (see
+    // WorldProbePass::ensureResources), so the normal game path pays nothing.
+    _worldProbe = ya::makeShared<WorldProbePass>();
+    _worldProbe->init(_render);
+
     refreshGBufferStageState();
     refreshViewStageState();
 }
 
 void DeferredRenderPipeline::shutdown()
 {
+    if (_worldProbe) {
+        _worldProbe->destroy();
+        _worldProbe.reset();
+    }
     _entityIdPass.destroy();
     _postProcessStage.shutdown();
 
@@ -1742,6 +1752,11 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
         graphResources.textures.viewColor = applyBeforeBloomScreenSpaceEffects(
             graph, stageCtx, &submission, graphResources, graphResources.textures.viewColor, viewId, viewExtent);
     }
+    // The finished lit image: linear HDR, every lit writer has landed and the
+    // before-bloom effects (fog) have run, so this is the frame the probe must
+    // measure. Bloom and postprocess are presentation, not the lighting result.
+    buildWorldProbePass(graph, stageCtx, viewExtent, viewId,
+                        frame.view.task ? frame.view.task->desc.bDisplayRoot : false, graphResources);
     buildBloomPass(graph, targets, viewResources, &postContext, viewExtent, viewId,
                    frame.bDebugExportsRequested, graphResources);
     buildForwardTransparentPass(graph, stageCtx, &overlayInputs, viewResources, viewExtent, viewId, graphResources);
@@ -2391,6 +2406,27 @@ void DeferredRenderPipeline::buildTaaPass(RenderGraph& graph,
     // inspector and anything reading "what the frame shows" gets the image the
     // display gets, not the jittered render target behind it.
     graphResources.textures.viewColor = resolved;
+}
+
+void DeferredRenderPipeline::buildWorldProbePass(RenderGraph&                 graph,
+                                                const RenderStageContext&    stageCtx,
+                                                Extent2D                     viewExtent,
+                                                uint64_t                     viewId,
+                                                bool                         bIsDisplayRoot,
+                                                DeferredFrameGraphResources& graphResources)
+{
+    if (!_worldProbe) {
+        return;
+    }
+    _worldProbe->appendGraphPass(graph,
+                                 stageCtx.camera.view,
+                                 stageCtx.camera.projection,
+                                 _bReverseViewportY,
+                                 bIsDisplayRoot,
+                                 graphResources.textures.gBufferDepth,
+                                 graphResources.textures.viewColor,
+                                 viewExtent,
+                                 viewId);
 }
 
 void DeferredRenderPipeline::buildBloomPass(RenderGraph& graph,

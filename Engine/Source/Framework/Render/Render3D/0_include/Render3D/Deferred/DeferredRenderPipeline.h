@@ -31,6 +31,7 @@
 #include "Render3D/Common/ForwardFramePayloads.h"
 #include "Render3D/Common/ForwardLitPasses.h"
 #include "Render3D/Common/ForwardUnlitPass.h"
+#include "Render3D/WorldProbe/WorldProbePass.h"
 
 #include <array>
 #include <cstdint>
@@ -139,6 +140,9 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     bool                 _bLitPassesReady = false;
     /// Authored scene sprites drawn into the lit scene color (see Sprite2DStage).
     stdptr<Sprite2DStage> _spriteStage;
+    /// `render.worldProbe`: the ground-plane voxel probe. Owns device buffers, but
+    /// allocates them only once an automation recording actually asks for a frame.
+    stdptr<WorldProbePass> _worldProbe;
     PostProcessingStage   _postProcessStage;
     Mesh*                 _defaultSkyboxMesh = nullptr;
 
@@ -376,6 +380,15 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
                                  Extent2D viewExtent,
                                  uint64_t viewId,
                                  DeferredFrameGraphResources& graphResources);
+    /// The voxel probe reads the finished 3D image (linear HDR, after every lit
+    /// writer and the before-bloom effects) plus the depth those pixels wrote, so
+    /// what it measures is the image, not any shadow-pass intermediate state.
+    void buildWorldProbePass(RenderGraph&                 graph,
+                             const RenderStageContext&   stageCtx,
+                             Extent2D                    viewExtent,
+                             uint64_t                    viewId,
+                             bool                        bIsDisplayRoot,
+                             DeferredFrameGraphResources& graphResources);
     void buildBloomPass(RenderGraph& graph,
                         const ViewTargetLease& targets,
                         const DeferredFrameResourceSet::ViewResources* viewResources,
