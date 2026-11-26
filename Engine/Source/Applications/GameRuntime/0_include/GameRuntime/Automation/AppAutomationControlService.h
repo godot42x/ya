@@ -62,6 +62,7 @@ class YA_GAME_RUNTIME_API AppAutomationControlService
     void handleGetDirectionalLightInfo(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetRenderPipeline(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetShadowSettings(App& app, const AppAutomationControlServer::RequestPtr& call);
+    void handleSetRenderSetting(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetAppState(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetEditorCamera(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleCaptureScreenshot(App& app, const AppAutomationControlServer::RequestPtr& call);

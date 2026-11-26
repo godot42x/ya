@@ -432,6 +432,7 @@ void AppAutomationControlService::bindMethods(App& app)
     _methods.add("get_directional_light_info", [this, &app](const RequestPtr& call) { handleGetDirectionalLightInfo(app, call); });
     _methods.add("set_render_pipeline", [this, &app](const RequestPtr& call) { handleSetRenderPipeline(app, call); });
     _methods.add("set_shadow_settings", [this, &app](const RequestPtr& call) { handleSetShadowSettings(app, call); });
+    _methods.add("set_render_setting", [this, &app](const RequestPtr& call) { handleSetRenderSetting(app, call); });
     _methods.add("set_app_state", [this, &app](const RequestPtr& call) { handleSetAppState(app, call); });
     _methods.add("set_editor_camera", [this, &app](const RequestPtr& call) { handleSetEditorCamera(app, call); });
     _methods.add("capture_screenshot", [this, &app](const RequestPtr& call) { handleCaptureScreenshot(app, call); });
@@ -1107,6 +1108,33 @@ void AppAutomationControlService::handleCreateSprite2DRegressionScene(App& app, 
                                  {"scene_name", scene->getName()},
                                  {"entity_count", scene->_entityMap.size()},
                                  {"occluder_entity_id", occluderEntityId},
+                             }));
+}
+
+void AppAutomationControlService::handleSetRenderSetting(App& app, const AppAutomationControlServer::RequestPtr& call)
+{
+    const std::string key = call->params.value("key", std::string{});
+    if (key.empty()) {
+        completeCall(call, makeError(*call, "set_render_setting requires params.key"));
+        return;
+    }
+    if (!call->params.contains("value")) {
+        completeCall(call, makeError(*call, "set_render_setting requires params.value"));
+        return;
+    }
+
+    // Render settings live in the "runtime" document, not "editor": the pipeline
+    // reads them from there. A document write alone changes nothing on screen --
+    // stages such as SSAO read their parameters once in init() -- so the pipeline
+    // is reloaded, which re-runs that load path against the value just written.
+    ConfigManager::get().set("runtime", key, call->params["value"]);
+    app.getRenderServices().requestRenderPipelineReload();
+
+    completeCall(call,
+                 makeSuccess(*call,
+                             {
+                                 {"key", key},
+                                 {"value", call->params["value"]},
                              }));
 }
 
