@@ -34,10 +34,13 @@ option("ya_stacktrace")
     set_description("Stack trace model: execinfo (POSIX default), noop (Windows/wasm default), std (C++23), boost (opt-in, fetches the package)")
 option_end()
 
--- macOS clang on this tree peaks around 1.5 GiB RSS per translation unit.
--- xmake's default is ncpu+2, which swaps a 16 GiB laptop. Cap the default
--- from physical RAM (minus a reserve for the OS and editor) and from memory
--- that is free right now, then allow two extra jobs to spill into swap.
+-- Per-job RSS is what decides whether this rule helps or starves the machine.
+-- Measured on this tree (10-core / 16 GiB, release, unity builds): one clang
+-- frontend peaks at 60-70 MB, so the old 1536 MB guess was ~20x too high and
+-- collapsed a 10-core box to 4 compile jobs. 512 MB keeps a 4x margin over the
+-- measured peak and still bounds 10 jobs to ~5 GiB of the ~12 GiB budget.
+-- Cap from physical RAM (minus a reserve for the OS and editor) and from memory
+-- that is reclaimable right now, then allow two extra jobs to spill into swap.
 -- An explicit `xmake -j N` is left unchanged.
 rule("ya.macos.compile_jobs")
     set_kind("project")
@@ -51,7 +54,7 @@ rule("ya.macos.compile_jobs")
             return
         end
 
-        local per_job_mb = 1536
+        local per_job_mb = 512
         local reserve_mb = 3072
         local total_mb = os.meminfo("totalsize") or 0
         local avail_mb = os.meminfo("availsize") or total_mb
