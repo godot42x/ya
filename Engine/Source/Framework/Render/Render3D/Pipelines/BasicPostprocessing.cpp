@@ -8,6 +8,7 @@
 #include "RHI/Backend/TextureLibrary.h"
 
 #include <algorithm>
+#include "Render3D/Common/RenderViewportUtils.h"
 
 namespace ya
 {
@@ -158,8 +159,7 @@ void BasicPostprocessing::render(const RenderDesc& desc)
     rebuildPushConstants(*desc.state, desc.bOutputIsSRGB);
 
     desc.cmdBuf->bindPipeline(_pipeline.get());
-    desc.cmdBuf->setViewport(0, 0, static_cast<float>(desc.renderExtent.width), static_cast<float>(desc.renderExtent.height));
-    desc.cmdBuf->setScissor(0, 0, desc.renderExtent.width, desc.renderExtent.height);
+    setViewportAndScissor(*desc.cmdBuf, desc.renderExtent.width, desc.renderExtent.height, false);
     desc.cmdBuf->bindDescriptorSets(_pipelineLayout.get(), 0, {viewSet}, {});
     desc.cmdBuf->pushConstants(
         _pipelineLayout.get(),

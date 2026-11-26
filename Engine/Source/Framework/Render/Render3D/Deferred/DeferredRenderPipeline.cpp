@@ -1918,10 +1918,7 @@ DeferredPassOutputs DeferredRenderPipeline::buildGBufferPass(
             const auto gbufferExtent = rasterParams.getRenderExtent();
             const auto vpW           = gbufferExtent.width;
             const auto vpH           = gbufferExtent.height;
-            const float gbVpY         = bReverseViewportY ? static_cast<float>(vpH) : 0.0f;
-            const float gbVpH         = bReverseViewportY ? -static_cast<float>(vpH) : static_cast<float>(vpH);
-            rgCtx.getCommandBuffer().setViewport(0.0f, gbVpY, static_cast<float>(vpW), gbVpH);
-            rgCtx.getCommandBuffer().setScissor(0, 0, vpW, vpH);
+            setViewportAndScissor(rgCtx.getCommandBuffer(), vpW, vpH, bReverseViewportY);
 
             gBufferStage->execute(stageCtx, GBufferStage::FrameInputs{
                 .frameAndLightDescriptorSet = params.frameAndLightDescriptorSet,

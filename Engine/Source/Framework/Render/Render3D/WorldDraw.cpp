@@ -5,6 +5,7 @@
 #include "RHI/Core/CommandBuffer.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Render.h"
+#include "Render3D/Common/RenderViewportUtils.h"
 
 #include <algorithm>
 #include <cstring>
@@ -26,14 +27,8 @@ ViewportState worldViewportState()
 
 void setWorldViewport(ICommandBuffer& cmdBuf, IRender* render, uint32_t width, uint32_t height)
 {
-    float viewportY      = 0.0f;
-    float viewportHeight = static_cast<float>(height);
-    if (render && render->getAPI() == ERenderAPI::Vulkan) {
-        viewportY      = static_cast<float>(height);
-        viewportHeight = -static_cast<float>(height);
-    }
-    cmdBuf.setViewport(0.0f, viewportY, static_cast<float>(width), viewportHeight, 0.0f, 1.0f);
-    cmdBuf.setScissor(0, 0, width, height);
+    const bool bReverseY = render && render->getAPI() == ERenderAPI::Vulkan;
+    ya::setViewportAndScissor(cmdBuf, width, height, bReverseY);
 }
 
 GraphicsPipelineCreateInfo buildWorldLinePipeline(IPipelineLayout* layout,

@@ -9,6 +9,7 @@
 #include <glm/glm.hpp>
 
 #include "Misc.DebugSkinning.slang.h"
+#include "Render3D/Common/RenderViewportUtils.h"
 
 namespace ya
 {
@@ -126,14 +127,7 @@ struct DebugSkinning
 
         cmdBuf->bindPipeline(_pipeline.get());
 
-        float viewportY            = 0.0f;
-        float viewHeightSigned = static_cast<float>(viewHeight);
-        if (bReverseViewportY) {
-            viewportY            = static_cast<float>(viewHeight);
-            viewHeightSigned = -viewHeightSigned;
-        }
-        cmdBuf->setViewport(0.0f, viewportY, static_cast<float>(viewWidth), viewHeightSigned, 0.0f, 1.0f);
-        cmdBuf->setScissor(0, 0, viewWidth, viewHeight);
+        setViewportAndScissor(*cmdBuf, viewWidth, viewHeight, bReverseViewportY);
 
         // One matrix: three matrices and the bone index are 208 bytes, over the 128-byte range every device
         // guarantees.

@@ -11,6 +11,7 @@
 #include "RHI/Core/FrameUploadArena.h"
 #include "RHI/Render.h"
 #include "RHI/Backend/TextureLibrary.h"
+#include "Render3D/Common/RenderViewportUtils.h"
 
 namespace ya
 {
@@ -280,8 +281,7 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
             // on the first row of both sides; flipping this viewport as well would
             // mirror every reflection with no error anywhere. FrameData.reverseY
             // carries the input side of the same fact.
-            rgCtx.getCommandBuffer().setViewport(0.0f, 0.0f, static_cast<float>(viewWidth), static_cast<float>(viewHeight));
-            rgCtx.getCommandBuffer().setScissor(0, 0, viewWidth, viewHeight);
+            setViewportAndScissor(rgCtx.getCommandBuffer(), viewWidth, viewHeight, false);
             rgCtx.getCommandBuffer().bindDescriptorSets(_pipelineLayout.get(), 0, {frameSet, inputSet});
             rgCtx.getCommandBuffer().draw(3, 1, 0, 0);
             rgCtx.endRendering();

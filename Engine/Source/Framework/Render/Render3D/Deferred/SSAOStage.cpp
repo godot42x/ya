@@ -12,6 +12,7 @@
 
 #include <array>
 #include <vector>
+#include "Render3D/Common/RenderViewportUtils.h"
 
 namespace ya
 {
@@ -311,16 +312,12 @@ RGTextureHandle SSAOStage::appendSamplingPass(RenderGraph& graph,
             const auto viewHeight = renderExtent.height;
             rgCtx.beginDeclaredRasterRendering();
 
-            // Same viewport orientation as the G-buffer this pass samples: the
-            // graph's render area is the image, but a reversed-Y target needs the
-            // negative-height viewport or the pass writes into the unflipped half
-            // and leaves a seam where the two conventions meet.
-            const float vpY = _bReverseY ? static_cast<float>(viewHeight) : 0.0f;
-            const float vpH = _bReverseY ? -static_cast<float>(viewHeight) : static_cast<float>(viewHeight);
+            // Same viewport orientation as the G-buffer this pass samples: a
+            // reversed-Y target needs the negative-height viewport or the pass
+            // writes into the unflipped half and leaves a seam.
+            setViewportAndScissor(rgCtx.getCommandBuffer(), viewWidth, viewHeight, _bReverseY);
 
             rgCtx.getCommandBuffer().bindPipeline(_pipeline.get());
-            rgCtx.getCommandBuffer().setViewport(0.0f, vpY, static_cast<float>(viewWidth), vpH);
-            rgCtx.getCommandBuffer().setScissor(0, 0, viewWidth, viewHeight);
             rgCtx.getCommandBuffer().bindDescriptorSets(
                 _pipelineLayout.get(), 0, {params.frameDescriptorSet, params.inputDescriptorSet});
             rgCtx.getCommandBuffer().draw(3, 1, 0, 0);
@@ -396,12 +393,9 @@ RGTextureHandle SSAOStage::appendBlurPass(RenderGraph& graph,
 
             // The blur reads the sampling pass's image and writes a fresh one, so
             // it has to use the same orientation as that image.
-            const float vpY = _bReverseY ? static_cast<float>(viewHeight) : 0.0f;
-            const float vpH = _bReverseY ? -static_cast<float>(viewHeight) : static_cast<float>(viewHeight);
+            setViewportAndScissor(rgCtx.getCommandBuffer(), viewWidth, viewHeight, _bReverseY);
 
             rgCtx.getCommandBuffer().bindPipeline(_blurPipeline.get());
-            rgCtx.getCommandBuffer().setViewport(0.0f, vpY, static_cast<float>(viewWidth), vpH);
-            rgCtx.getCommandBuffer().setScissor(0, 0, viewWidth, viewHeight);
             rgCtx.getCommandBuffer().bindDescriptorSets(
                 _blurPipelineLayout.get(), 0, {params.frameDescriptorSet, params.inputDescriptorSet});
             rgCtx.getCommandBuffer().pushConstants(

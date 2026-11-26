@@ -17,6 +17,7 @@
 
 #include <format>
 #include <vector>
+#include "Render3D/Common/RenderViewportUtils.h"
 
 namespace ya
 {
@@ -279,9 +280,7 @@ std::optional<RGPassHandle> PointShadowPass::appendGraphPasses(
                     },
                 });
 
-                commandBuffer.setViewport(0.0f, 0.0f, static_cast<float>(_shadowExtent.width),
-                                          static_cast<float>(_shadowExtent.height), 0.0f, 1.0f);
-                commandBuffer.setScissor(0, 0, _shadowExtent.width, _shadowExtent.height);
+                setViewportAndScissor(commandBuffer, _shadowExtent.width, _shadowExtent.height, false);
 
                 if (useIndirect) {
                     YA_PROFILE_SCOPE("PointShadowPass::DrawFaceIndirect");

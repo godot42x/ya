@@ -8,6 +8,7 @@
 #include "RHI/Render.h"
 
 #include <algorithm>
+#include "Render3D/Common/RenderViewportUtils.h"
 
 namespace ya
 {
@@ -224,8 +225,7 @@ RGTextureHandle FxaaPostprocessing::appendGraphPasses(RenderGraph& graph, const 
 
             auto& cmdBuf = rgCtx.getCommandBuffer();
             cmdBuf.bindPipeline(_pipeline.get());
-            cmdBuf.setViewport(0.0f, 0.0f, static_cast<float>(renderExtent.width), static_cast<float>(renderExtent.height));
-            cmdBuf.setScissor(0, 0, renderExtent.width, renderExtent.height);
+            setViewportAndScissor(cmdBuf, renderExtent.width, renderExtent.height, false);
             cmdBuf.bindDescriptorSets(_inputPPL.get(), 0, {inputSet}, {});
             cmdBuf.pushConstants(
                 _inputPPL.get(),

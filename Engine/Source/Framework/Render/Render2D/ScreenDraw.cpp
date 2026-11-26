@@ -6,6 +6,7 @@
 #include "Core/Profiling/RenderCounters.h"
 #include "RHI/Backend/TextureLibrary.h"
 #include "RHI/Core/CommandBuffer.h"
+#include "RHI/Core/RenderingInfoUtils.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Render.h"
 
@@ -36,14 +37,8 @@ bool shouldLogFlush(uint32_t& counter)
 
 void setScreenViewportAndScissor(ICommandBuffer& cmdBuf, IRender* render, uint32_t width, uint32_t height)
 {
-    float viewportY      = 0.0f;
-    float viewportHeight = static_cast<float>(height);
-    if (render && render->getAPI() == ERenderAPI::Vulkan) {
-        viewportY      = static_cast<float>(height);
-        viewportHeight = -static_cast<float>(height);
-    }
-    cmdBuf.setViewport(0.0f, viewportY, static_cast<float>(width), viewportHeight, 0.0f, 1.0f);
-    cmdBuf.setScissor(0, 0, width, height);
+    const bool bReverseY = render && render->getAPI() == ERenderAPI::Vulkan;
+    setViewportAndScissor(cmdBuf, width, height, bReverseY);
 }
 
 ViewportState buildScreenViewportState()
@@ -389,10 +384,8 @@ void ScreenDrawRecorder::flush(ICommandBuffer* cmdBuf, uint32_t width, uint32_t 
         const int32_t sy = std::clamp(static_cast<int32_t>(clip.pos.y), 0, static_cast<int32_t>(height));
         const int32_t sw = std::clamp(static_cast<int32_t>(clip.extent.x), 0, static_cast<int32_t>(width) - sx);
         const int32_t sh = std::clamp(static_cast<int32_t>(clip.extent.y), 0, static_cast<int32_t>(height) - sy);
+        // viewport-exempt: the viewport stays full-screen; the scissor narrows it to the clip rect
         cmdBuf->setScissor(sx, sy, static_cast<uint32_t>(sw), static_cast<uint32_t>(sh));
-    }
-    else {
-        cmdBuf->setScissor(0, 0, width, height);
     }
     if (_render && _render->getCapabilities().dynamicCullMode) {
         cmdBuf->setCullMode(gScreenDrawDiagnostics.screenCullMode);

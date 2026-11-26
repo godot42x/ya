@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <optional>
 #include <string>
+#include "Render3D/Common/RenderViewportUtils.h"
 
 namespace ya
 {
@@ -270,8 +271,7 @@ RGTextureHandle BloomPostprocessing::appendGraphPasses(RenderGraph& graph, const
                                "Bloom extract pass failed to resolve scene texture {}", scene.index);
                 writeSampler(extractDS, sceneImage->getImageView());
                 rgCtx.getCommandBuffer().bindPipeline(_extractPipeline.get());
-                rgCtx.getCommandBuffer().setViewport(0.0f, 0.0f, static_cast<float>(renderExtent.width), static_cast<float>(renderExtent.height));
-                rgCtx.getCommandBuffer().setScissor(0, 0, renderExtent.width, renderExtent.height);
+                setViewportAndScissor(rgCtx.getCommandBuffer(), renderExtent.width, renderExtent.height, false);
                 rgCtx.getCommandBuffer().bindDescriptorSets(_extractPPL.get(), 0, {extractDS});
                 rgCtx.getCommandBuffer().pushConstants(_extractPPL.get(), EShaderStage::Vertex | EShaderStage::Fragment, 0, sizeof(extractPC), &extractPC);
                 rgCtx.getCommandBuffer().draw(3, 1, 0, 0);
@@ -316,8 +316,7 @@ RGTextureHandle BloomPostprocessing::appendGraphPasses(RenderGraph& graph, const
                                    "Bloom blur pass failed to resolve input texture {}", blurInputHandle.index);
                     writeSampler(blurDS, blurInputImage->getImageView());
                     rgCtx.getCommandBuffer().bindPipeline(_blurPipeline.get());
-                    rgCtx.getCommandBuffer().setViewport(0.0f, 0.0f, static_cast<float>(renderExtent.width), static_cast<float>(renderExtent.height));
-                    rgCtx.getCommandBuffer().setScissor(0, 0, renderExtent.width, renderExtent.height);
+                    setViewportAndScissor(rgCtx.getCommandBuffer(), renderExtent.width, renderExtent.height, false);
                     rgCtx.getCommandBuffer().bindDescriptorSets(_blurPPL.get(), 0, {blurDS});
                     rgCtx.getCommandBuffer().pushConstants(_blurPPL.get(), EShaderStage::Vertex | EShaderStage::Fragment, 0, sizeof(blurPC), &blurPC);
                     rgCtx.getCommandBuffer().draw(3, 1, 0, 0);
@@ -365,8 +364,7 @@ RGTextureHandle BloomPostprocessing::appendGraphPasses(RenderGraph& graph, const
             }
             writeComposite(compositeDS, sceneImage->getImageView(), compositeBloomImageView);
             rgCtx.getCommandBuffer().bindPipeline(_compositePipeline.get());
-            rgCtx.getCommandBuffer().setViewport(0.0f, 0.0f, static_cast<float>(renderExtent.width), static_cast<float>(renderExtent.height));
-            rgCtx.getCommandBuffer().setScissor(0, 0, renderExtent.width, renderExtent.height);
+            setViewportAndScissor(rgCtx.getCommandBuffer(), renderExtent.width, renderExtent.height, false);
             rgCtx.getCommandBuffer().bindDescriptorSets(_compositePPL.get(), 0, {compositeDS});
             rgCtx.getCommandBuffer().pushConstants(_compositePPL.get(), EShaderStage::Vertex | EShaderStage::Fragment, 0, sizeof(compositePC), &compositePC);
             rgCtx.getCommandBuffer().draw(3, 1, 0, 0);

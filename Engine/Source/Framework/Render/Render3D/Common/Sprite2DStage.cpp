@@ -13,6 +13,7 @@
 #include <format>
 #include <utility>
 #include <vector>
+#include "Render3D/Common/RenderViewportUtils.h"
 
 namespace ya
 {
@@ -323,10 +324,7 @@ void Sprite2DStage::drawSprites(const RenderStageContext& ctx, const Sprite2DPas
     auto* cmdBuf = ctx.cmdBuf;
     cmdBuf->debugBeginLabel("SceneSprites");
 
-    const float viewportY  = _bReverseViewportY ? static_cast<float>(vpH) : 0.0f;
-    const float viewHeight = _bReverseViewportY ? -static_cast<float>(vpH) : static_cast<float>(vpH);
-    cmdBuf->setViewport(0.0f, viewportY, static_cast<float>(vpW), viewHeight);
-    cmdBuf->setScissor(0, 0, vpW, vpH);
+    setViewportAndScissor(*cmdBuf, vpW, vpH, _bReverseViewportY);
     cmdBuf->bindPipeline(_pipeline.get());
     cmdBuf->bindVertexBuffer(0, _quadMesh->getVertexBuffer(), _quadMesh->getVertexBufferOffset());
     cmdBuf->bindIndexBuffer(_quadMesh->getIndexBufferMut(), _quadMesh->getIndexBufferOffset(), false);

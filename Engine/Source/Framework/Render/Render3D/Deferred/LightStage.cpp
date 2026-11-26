@@ -313,7 +313,7 @@ void LightStage::execute(const RenderStageContext& ctx,
     cmdBuf->debugBeginLabel("LightStage");
 
     cmdBuf->bindPipeline(_pipeline.get());
-    cmdBuf->setViewport(0.0f, 0.0f, static_cast<float>(vpW), static_cast<float>(vpH));
+    cmdBuf->setViewport(0.0f, 0.0f, static_cast<float>(vpW), static_cast<float>(vpH)); // viewport-exempt: light quad carries its own uv orientation
     cmdBuf->setScissor(0, 0, vpW, vpH);
 
     cmdBuf->bindDescriptorSets(_pipelineLayout.get(), 0, {

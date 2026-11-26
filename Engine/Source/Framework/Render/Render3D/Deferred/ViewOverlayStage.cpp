@@ -22,6 +22,7 @@
 #include <format>
 #include <glm/gtc/matrix_inverse.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include "Render3D/Common/RenderViewportUtils.h"
 
 namespace ya
 {
@@ -474,14 +475,7 @@ void ViewOverlayStage::drawWorldGrid(const RenderStageContext& ctx)
     cmdBuf->debugBeginLabel("EditorWorldGrid");
     cmdBuf->bindPipeline(_worldGridPipeline.get());
 
-    float viewportY  = 0.0f;
-    float viewHeight = static_cast<float>(vpH);
-    if (bReverseViewportY) {
-        viewportY  = static_cast<float>(vpH);
-        viewHeight = -static_cast<float>(vpH);
-    }
-    cmdBuf->setViewport(0.0f, viewportY, static_cast<float>(vpW), viewHeight);
-    cmdBuf->setScissor(0, 0, vpW, vpH);
+    setViewportAndScissor(*cmdBuf, vpW, vpH, bReverseViewportY);
     cmdBuf->pushConstants(_worldGridPPL.get(), EShaderStage::Fragment, 0, sizeof(pc), &pc);
     cmdBuf->draw(3, 1, 0, 0);
     cmdBuf->debugEndLabel();
@@ -506,14 +500,7 @@ void ViewOverlayStage::drawBillboards(const RenderStageContext& ctx, const Frame
     cmdBuf->debugBeginLabel("BillboardOverlay");
     cmdBuf->bindPipeline(_billboardPipeline.get());
 
-    float viewportY      = 0.0f;
-    float viewHeight = static_cast<float>(vpH);
-    if (bReverseViewportY) {
-        viewportY      = static_cast<float>(vpH);
-        viewHeight = -static_cast<float>(vpH);
-    }
-    cmdBuf->setViewport(0.0f, viewportY, static_cast<float>(vpW), viewHeight);
-    cmdBuf->setScissor(0, 0, vpW, vpH);
+    setViewportAndScissor(*cmdBuf, vpW, vpH, bReverseViewportY);
     cmdBuf->bindDescriptorSets(_billboardPPL.get(), 0, {overlay.billboardFrame.set, overlay.billboardTextures.set});
 
     for (const auto& billboard : frameInputs.billboards) {
@@ -545,14 +532,7 @@ void ViewOverlayStage::drawSkybox(const RenderStageContext& ctx, const FrameInpu
 
     cmdBuf->bindPipeline(_skyboxPipeline.get());
 
-    float viewportY      = 0.0f;
-    float viewHeight = static_cast<float>(vpH);
-    if (bReverseViewportY) {
-        viewportY      = static_cast<float>(vpH);
-        viewHeight = -static_cast<float>(vpH);
-    }
-    cmdBuf->setViewport(0.0f, viewportY, static_cast<float>(vpW), viewHeight, 0.0f, 1.0f);
-    cmdBuf->setScissor(0, 0, vpW, vpH);
+    setViewportAndScissor(*cmdBuf, vpW, vpH, bReverseViewportY);
 
     cmdBuf->bindDescriptorSets(_skyboxPPL.get(), 0, {skyboxInput.frameDescriptorSet, skyboxInput.descriptorSet});
     skyboxInput.mesh->draw(cmdBuf);
@@ -602,14 +582,7 @@ void ViewOverlayStage::drawOverlay(const RenderStageContext& ctx, const FrameInp
 
     cmdBuf->bindPipeline(_overlayPipeline.get());
 
-    float viewportY      = 0.0f;
-    float viewHeight = static_cast<float>(vpH);
-    if (bReverseViewportY) {
-        viewportY      = static_cast<float>(vpH);
-        viewHeight = -static_cast<float>(vpH);
-    }
-    cmdBuf->setViewport(0.0f, viewportY, static_cast<float>(vpW), viewHeight);
-    cmdBuf->setScissor(0, 0, vpW, vpH);
+    setViewportAndScissor(*cmdBuf, vpW, vpH, bReverseViewportY);
 
     const glm::mat4 overlayViewProj = fd.projection * fd.view;
 

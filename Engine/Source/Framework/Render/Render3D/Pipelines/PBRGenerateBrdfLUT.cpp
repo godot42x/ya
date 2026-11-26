@@ -4,6 +4,7 @@
 #include "Graph/RenderGraphExecutor.h"
 #include "Graph/RenderGraphImportUtils.h"
 #include "RHI/Render.h"
+#include "Render3D/Common/RenderViewportUtils.h"
 
 namespace ya
 {
@@ -160,13 +161,7 @@ PBRGenerateBrdfLUT::ExecuteResult PBRGenerateBrdfLUT::execute(const ExecuteConte
             const auto renderExtent = rasterParams.getRenderExtent();
             rgCtx.beginDeclaredRasterRendering();
             rgCtx.getCommandBuffer().bindPipeline(_pipeline.get());
-            rgCtx.getCommandBuffer().setViewport(0.0f,
-                                                0.0f,
-                                                static_cast<float>(renderExtent.width),
-                                                static_cast<float>(renderExtent.height),
-                                                0.0f,
-                                                1.0f);
-            rgCtx.getCommandBuffer().setScissor(0, 0, renderExtent.width, renderExtent.height);
+            setViewportAndScissor(rgCtx.getCommandBuffer(), renderExtent.width, renderExtent.height, false);
             rgCtx.getCommandBuffer().draw(3, 1, 0, 0);
             rgCtx.endRendering();
         });

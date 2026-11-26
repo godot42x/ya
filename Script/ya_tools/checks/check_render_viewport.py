@@ -44,54 +44,7 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 #: Files that predate the rule. An entry is a promise, not a licence: it is
 #: reported as stale once the file stops needing it.
-BASELINE: dict[str, str] = {
-    "Engine/Source/Framework/Render/Render2D/ScreenDraw.cpp":
-        "2D screen path predates the helper; converts with the 3D sweep",
-    "Engine/Source/Framework/Render/Render3D/WorldDraw.cpp":
-        "world draw owns its own viewport helper today",
-    "Engine/Source/Framework/Render/Render3D/0_include/Render3D/Pipelines/DebugSkinning.h":
-        "debug skinning mirrors DebugPrimitives; converges with it",
-    "Engine/Source/Framework/Render/Render3D/Pipelines/DebugPrimitives.cpp":
-        "DebugPrimitives::setViewportAndScissor is its own entry point",
-    "Engine/Source/Framework/Render/Render3D/Pipelines/BasicPostprocessing.cpp":
-        "postprocessing runs without a view flip decision; needs classification",
-    "Engine/Source/Framework/Render/Render3D/Pipelines/BloomPostprocessing.cpp":
-        "bloom mips are not screen-oriented; needs explicit false",
-    "Engine/Source/Framework/Render/Render3D/Pipelines/FxaaPostprocessing.cpp":
-        "fullscreen pass flips uv in shader; needs classification",
-    "Engine/Source/Framework/Render/Render3D/Pipelines/PBRGenerateBrdfLUT.cpp":
-        "LUT generation is not screen-oriented; needs explicit false",
-    "Engine/Source/Framework/Render/Render3D/Pipelines/CubeMap2PBRIrradianceMap.cpp":
-        "cube map face rendering; needs explicit false",
-    "Engine/Source/Framework/Render/Render3D/Pipelines/CubeMap2PBRPrefilteredEnv.cpp":
-        "cube map face rendering; needs explicit false",
-    "Engine/Source/Framework/Render/Render3D/Pipelines/EquidistantCylindrical2CubeMap.cpp":
-        "cube map face rendering; needs explicit false",
-    "Engine/Source/Framework/Render/Render3D/Shadow/BasicShadowMap/DirectionalShadowPass.cpp":
-        "shadow maps are not screen-oriented; needs explicit false",
-    "Engine/Source/Framework/Render/Render3D/Shadow/BasicShadowMap/PointShadowPass.cpp":
-        "shadow maps are not screen-oriented; needs explicit false",
-    "Engine/Source/Framework/Render/Render3D/Deferred/LightStage.cpp":
-        "light pass records its viewport by hand today",
-    "Engine/Source/Framework/Render/Render3D/Deferred/ViewOverlayStage.cpp":
-        "overlay keeps a local viewportY; converges on the helper",
-    "Engine/Source/Framework/Render/Render3D/Deferred/SSAOStage.cpp":
-        "fixed here; folds into the helper on the next sweep",
-    "Engine/Source/Framework/Render/Render3D/Deferred/DeferredFrameGraphPasses.cpp":
-        "G-buffer flips by hand at the call site",
-    "Engine/Source/Framework/Render/Render3D/Deferred/DeferredRenderPipeline.cpp":
-        "G-buffer flips by hand at the call site",
-    "Engine/Source/Framework/Render/Render3D/Common/TaaStage.cpp":
-        "TAA flips uv in shader; needs classification",
-    "Engine/Source/Framework/Render/Render3D/Common/Sprite2DStage.cpp":
-        "sprite stage keeps a local viewportY; converges on the helper",
-    "Engine/Source/Framework/Render/Render3D/Common/EntityIdPass.cpp":
-        "entity id pass flips inline; converges on the helper",
-    "Engine/Source/Framework/Render/Render3D/ScreenSpace/FogStage.cpp":
-        "fog flips uv in shader; needs classification",
-    "Engine/Source/Framework/Render/Render3D/ScreenSpace/SSRStage.cpp":
-        "SSR flips uv in shader; needs classification",
-}
+BASELINE: dict[str, str] = {}
 
 
 def iter_sources(root: Path):

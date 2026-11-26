@@ -10,6 +10,7 @@
 #include "RHI/Backend/TextureLibrary.h"
 
 #include <glm/gtc/matrix_inverse.hpp>
+#include "Render3D/Common/RenderViewportUtils.h"
 
 namespace ya
 {
@@ -208,8 +209,7 @@ bool FogStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
             rgCtx.getCommandBuffer().bindPipeline(_pipeline.get());
             // Unflipped viewport against flipped inputs, the same pairing SSR
             // documents: uv.y = 0 lands on the first row on both sides.
-            rgCtx.getCommandBuffer().setViewport(0.0f, 0.0f, static_cast<float>(renderExtent.width), static_cast<float>(renderExtent.height));
-            rgCtx.getCommandBuffer().setScissor(0, 0, renderExtent.width, renderExtent.height);
+            setViewportAndScissor(rgCtx.getCommandBuffer(), renderExtent.width, renderExtent.height, false);
             rgCtx.getCommandBuffer().bindDescriptorSets(_pipelineLayout.get(), 0, {frameSet, inputSet});
             rgCtx.getCommandBuffer().draw(3, 1, 0, 0);
             rgCtx.endRendering();

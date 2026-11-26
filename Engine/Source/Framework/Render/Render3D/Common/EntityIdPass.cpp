@@ -4,6 +4,7 @@
 #include "RHI/Render.h"
 #include "Render3D/ViewRenderData.h"
 #include "RHI/RenderDefines.h"
+#include "Render3D/Common/RenderViewportUtils.h"
 
 namespace ya
 {
@@ -207,13 +208,7 @@ void EntityIdPass::execute(ICommandBuffer*        cmdBuf,
     // Match the viewport passes' reverse-Y convention.
     const auto applyViewport = [&](IPipelineLayout* layout)
     {
-        cmdBuf->setViewport(0.0f,
-                            static_cast<float>(viewHeight),
-                            static_cast<float>(viewWidth),
-                            -static_cast<float>(viewHeight),
-                            0.0f,
-                            1.0f);
-        cmdBuf->setScissor(0, 0, viewWidth, viewHeight);
+        setViewportAndScissor(*cmdBuf, viewWidth, viewHeight, true);
         (void)layout;
     };
 

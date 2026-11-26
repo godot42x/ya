@@ -559,8 +559,7 @@ bool TaaStage::appendGraphPass(TaaPassContext& ctx, RGTextureHandle& outColor)
             const auto viewHeight   = renderExtent.height;
             rgCtx.beginDeclaredRasterRendering();
             rgCtx.getCommandBuffer().bindPipeline(bDebug ? _debugPipeline.get() : _pipeline.get());
-            rgCtx.getCommandBuffer().setViewport(0.0f, 0.0f, static_cast<float>(viewWidth), static_cast<float>(viewHeight));
-            rgCtx.getCommandBuffer().setScissor(0, 0, viewWidth, viewHeight);
+            setViewportAndScissor(rgCtx.getCommandBuffer(), viewWidth, viewHeight, false);
             rgCtx.getCommandBuffer().bindDescriptorSets(_pipelineLayout.get(), 0, {frameSet, inputSet});
             rgCtx.getCommandBuffer().draw(3, 1, 0, 0);
             rgCtx.endRendering();

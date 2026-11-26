@@ -3,6 +3,7 @@
 #include "RHI/Core/RenderingInfoUtils.h"
 
 #include "RHI/Render.h"
+#include "Render3D/Common/RenderViewportUtils.h"
 
 namespace ya
 {
@@ -272,13 +273,7 @@ EquidistantCylindrical2CubeMap::ExecuteResult EquidistantCylindrical2CubeMap::ex
 
         ctx.cmdBuf->beginRendering(renderInfo);
         ctx.cmdBuf->bindPipeline(_pipeline.get());
-        ctx.cmdBuf->setViewport(0.0f,
-                                0.0f,
-                                static_cast<float>(extent.width),
-                                static_cast<float>(extent.height),
-                                0.0f,
-                                1.0f);
-        ctx.cmdBuf->setScissor(0, 0, extent.width, extent.height);
+        setViewportAndScissor(*ctx.cmdBuf, extent.width, extent.height, false);
         ctx.cmdBuf->bindDescriptorSets(_pipelineLayout.get(), 0, {descriptorSet});
         ctx.cmdBuf->pushConstants(_pipelineLayout.get(),
                                   EShaderStage::Vertex | EShaderStage::Fragment,

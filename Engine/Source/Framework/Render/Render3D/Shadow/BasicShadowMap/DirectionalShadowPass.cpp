@@ -15,6 +15,7 @@
 #include "RHI/Render.h"
 
 #include <format>
+#include "Render3D/Common/RenderViewportUtils.h"
 
 namespace ya
 {
@@ -235,9 +236,7 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendCascadePass(
             });
 
             auto& commandBuffer = ctx.getCommandBuffer();
-            commandBuffer.setViewport(0.0f, 0.0f, static_cast<float>(_shadowExtent.width),
-                                      static_cast<float>(_shadowExtent.height), 0.0f, 1.0f);
-            commandBuffer.setScissor(0, 0, _shadowExtent.width, _shadowExtent.height);
+            setViewportAndScissor(commandBuffer, _shadowExtent.width, _shadowExtent.height, false);
 
             ShadowDrawHelper::PassResources staticRes{
                 .pipeline       = _staticVariant.pipeline.get(),
@@ -322,9 +321,7 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendSpotPass(
             });
 
             auto& commandBuffer = ctx.getCommandBuffer();
-            commandBuffer.setViewport(0.0f, 0.0f, static_cast<float>(_spotExtent.width),
-                                      static_cast<float>(_spotExtent.height), 0.0f, 1.0f);
-            commandBuffer.setScissor(0, 0, _spotExtent.width, _spotExtent.height);
+            setViewportAndScissor(commandBuffer, _spotExtent.width, _spotExtent.height, false);
 
             ShadowDrawHelper::PassResources staticRes{
                 .pipeline       = _staticVariant.pipeline.get(),

@@ -4,6 +4,7 @@
 
 #include "Core/Math/Math.h"
 #include "RHI/Core/RenderResourceFactory.h"
+#include "Render3D/Common/RenderViewportUtils.h"
 #include "Resource/Mesh/PrimitiveMeshCache.h"
 
 #include <algorithm>
@@ -383,15 +384,8 @@ void DebugPrimitives::clearImmediate()
 
 void DebugPrimitives::setViewportAndScissor(ICommandBuffer* cmdBuf, uint32_t viewWidth, uint32_t viewHeight) const
 {
-    float viewportY      = 0.0f;
-    float viewHeightSigned = static_cast<float>(viewHeight);
-    if (_bReverseViewportY) {
-        viewportY             = static_cast<float>(viewHeight);
-        viewHeightSigned  = -viewHeightSigned;
-    }
-
-    cmdBuf->setViewport(0.0f, viewportY, static_cast<float>(viewWidth), viewHeightSigned, 0.0f, 1.0f);
-    cmdBuf->setScissor(0, 0, viewWidth, viewHeight);
+    // Explicit scope: this class has a member of the same name.
+    ::ya::setViewportAndScissor(*cmdBuf, viewWidth, viewHeight, _bReverseViewportY);
 }
 
 void DebugPrimitives::drawLines(ICommandBuffer*                cmdBuf,

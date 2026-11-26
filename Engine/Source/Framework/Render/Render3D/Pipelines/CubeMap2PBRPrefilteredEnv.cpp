@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <format>
+#include "Render3D/Common/RenderViewportUtils.h"
 
 namespace ya
 {
@@ -313,8 +314,7 @@ CubeMap2PBRPrefilteredEnv::ExecuteResult CubeMap2PBRPrefilteredEnv::execute(cons
 
             ctx.cmdBuf->beginRendering(renderInfo);
             ctx.cmdBuf->bindPipeline(_pipeline.get());
-            ctx.cmdBuf->setViewport(0.0f, 0.0f, static_cast<float>(mipWidth), static_cast<float>(mipHeight), 0.0f, 1.0f);
-            ctx.cmdBuf->setScissor(0, 0, mipWidth, mipHeight);
+            setViewportAndScissor(*ctx.cmdBuf, mipWidth, mipHeight, false);
             ctx.cmdBuf->bindDescriptorSets(_pipelineLayout.get(), 0, {descriptorSet});
             static_assert(sizeof(PushConstant) <= kPushConstantCapacity,
                           "CubeMap2PBRPrefilterEnv push constants exceed kPushConstantCapacity");
