@@ -79,6 +79,19 @@ struct AppProfilingOptions
 
 struct AppAutomationOptions : AppAutomationRunOptions
 {
+    /// Automation frame recorder: write the presentation image of frames
+    /// [recordStartTick, recordStartTick + recordFrameCount * recordEveryTicks)
+    /// into recordDirectory. Recording is frame-indexed, not wall-clock timed,
+    /// so two runs of the same build record the same frames.
+    std::optional<std::string> recordDirectory;
+    uint64_t                   recordStartTick  = 0;
+    uint64_t                   recordFrameCount = 0;
+    uint64_t                   recordEveryTicks = 1;
+    /// Half period of a back-and-forth camera path, in recorded frames. 0 = one direction only.
+    /// Automation: camera path to sample while recording, one pose per recorded
+    /// frame. The path is a sequence document, not a command-line mode, so a new
+    /// experiment is a new file rather than another switch.
+    std::optional<std::string> sequencePath;
     uint64_t                     screenshotTick         = 0;
     uint64_t                     screenshotWarmupTicks       = 30;
     uint64_t                     screenshotSettleTicks       = 5;

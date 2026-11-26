@@ -1,0 +1,391 @@
+{
+ "entities": [
+  {
+   "components": {
+    "CameraComponent": {
+     "_aspectRatio": 1.5,
+     "_distance": 6.0,
+     "_farClip": 400.0,
+     "_fixedAspectRatio": false,
+     "_focusPoint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_fov": 15.0,
+     "_nearClip": 0.1,
+     "bPrimary": true
+    },
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      6.0,
+      78.0
+     ],
+     "_rotation": [
+      -20.556045219583467,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "id": 1000,
+   "name": "Camera"
+  },
+  {
+   "components": {
+    "EnvironmentLightingComponent": {
+     "bEnableIrradiance": false,
+     "bEnablePrefilter": false,
+     "cubemapSource": {
+      "files": [
+       "",
+       "",
+       "",
+       "",
+       "",
+       ""
+      ],
+      "flipVertical": false
+     },
+     "cylindricalSource": {
+      "filepath": "",
+      "flipVertical": false
+     },
+     "irradianceFaceSize": 32,
+     "sourceType": "SceneSkybox"
+    },
+    "TransformComponent": {
+     "_position": [
+      4.032334,
+      10.134279,
+      0.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "id": 1001,
+   "name": "Environment Lighting"
+  },
+  {
+   "components": {
+    "SkyboxComponent": {
+     "cubemapSource": {
+      "files": [
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/right.jpg",
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/left.jpg",
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/top.jpg",
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/bottom.jpg",
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/front.jpg",
+       "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/back.jpg"
+      ],
+      "flipVertical": false
+     },
+     "cylindricalSource": {
+      "filepath": "Engine://ThirdParty/LearnOpenGL/resources/textures/hdr/newport_loft.hdr",
+      "flipVertical": true
+     },
+     "sourceType": "CubeFaces"
+    },
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "id": 1002,
+   "name": "Skybox"
+  },
+  {
+   "components": {
+    "BillboardComponent": {
+     "bVisible": true,
+     "image": {
+      "bEnable": true,
+      "samplerConfig": {
+       "addressMode": "Repeat",
+       "filterMode": "Linear"
+      },
+      "textureRef": {
+       "hint": "Engine://Content/TestTextures/icons8-light-64.png",
+       "uuid": "2f763b69-156b-4594-8b92-f0951784a0d9"
+      },
+      "uvOffset": [
+       0.0,
+       0.0
+      ],
+      "uvRotation": 0.0,
+      "uvScale": [
+       1.0,
+       1.0
+      ]
+     },
+     "minWorldScale": 1.0,
+     "screenSizePixels": 42.0,
+     "tint": [
+      0.113924,
+      0.113924,
+      0.113924,
+      1.0
+     ],
+     "worldDirection": [
+      -0.5,
+      -0.707107,
+      -0.5
+     ]
+    },
+    "DirectionalLightComponent": {
+     "_color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "_direction": [
+      -0.3,
+      -0.85,
+      -0.44
+     ],
+     "_farPlane": 100.0,
+     "_lightDistance": 20.0,
+     "_nearPlane": 0.1,
+     "_orthoHalfHeight": 20.0,
+     "_orthoHalfWidth": 20.0,
+     "bEnable": true,
+     "intensity": 5.0
+    },
+    "RenderComponent": {
+     "RenderingLayer": "Opaque"
+    },
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      10.0,
+      0.0
+     ],
+     "_rotation": [
+      -45.0,
+      45.0,
+      0.0
+     ],
+     "_scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "id": 1003,
+   "name": "Directional Light"
+  },
+  {
+   "name": "Ground",
+   "components": {
+    "MeshRendererComponent": {
+     "materials": [
+      {
+       "inPlace": {
+        "family": "pbr",
+        "albedo": [
+         0.8,
+         0.8,
+         0.8
+        ],
+        "metallic": 0.0,
+        "roughness": 0.9
+       }
+      }
+     ],
+     "mesh": {
+      "hint": "Builtin://Mesh/Cube",
+      "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1"
+     }
+    },
+    "RenderComponent": {
+     "RenderingLayer": "Opaque"
+    },
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      -0.5,
+      0.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      600.0,
+      1.0,
+      600.0
+     ]
+    }
+   },
+   "id": 2010
+  },
+  {
+   "name": "Box_Cascade1",
+   "components": {
+    "MeshRendererComponent": {
+     "materials": [
+      {
+       "inPlace": {
+        "family": "pbr",
+        "albedo": [
+         0.75,
+         0.35,
+         0.15
+        ],
+        "metallic": 0.0,
+        "roughness": 0.9
+       }
+      }
+     ],
+     "mesh": {
+      "hint": "Builtin://Mesh/Cube",
+      "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1"
+     }
+    },
+    "RenderComponent": {
+     "RenderingLayer": "Opaque"
+    },
+    "TransformComponent": {
+     "_position": [
+      0.0,
+      0.9,
+      65.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      1.6,
+      1.6,
+      1.6
+     ]
+    }
+   },
+   "id": 2011
+  },
+  {
+   "name": "Box_Cascade2",
+   "components": {
+    "MeshRendererComponent": {
+     "materials": [
+      {
+       "inPlace": {
+        "family": "pbr",
+        "albedo": [
+         0.75,
+         0.35,
+         0.15
+        ],
+        "metallic": 0.0,
+        "roughness": 0.9
+       }
+      }
+     ],
+     "mesh": {
+      "hint": "Builtin://Mesh/Cube",
+      "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1"
+     }
+    },
+    "RenderComponent": {
+     "RenderingLayer": "Opaque"
+    },
+    "TransformComponent": {
+     "_position": [
+      4.0,
+      1.0,
+      50.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      2.0,
+      2.0,
+      2.0
+     ]
+    }
+   },
+   "id": 2012
+  },
+  {
+   "name": "Box_Cascade3",
+   "components": {
+    "MeshRendererComponent": {
+     "materials": [
+      {
+       "inPlace": {
+        "family": "pbr",
+        "albedo": [
+         0.75,
+         0.35,
+         0.15
+        ],
+        "metallic": 0.0,
+        "roughness": 0.9
+       }
+      }
+     ],
+     "mesh": {
+      "hint": "Builtin://Mesh/Cube",
+      "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1"
+     }
+    },
+    "RenderComponent": {
+     "RenderingLayer": "Opaque"
+    },
+    "TransformComponent": {
+     "_position": [
+      -6.0,
+      1.5,
+      35.0
+     ],
+     "_rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "_scale": [
+      3.0,
+      3.0,
+      3.0
+     ]
+    }
+   },
+   "id": 2013
+  }
+ ]
+}

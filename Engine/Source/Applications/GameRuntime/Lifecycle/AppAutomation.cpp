@@ -6,7 +6,11 @@
 #include "GameRuntime/App.h"
 #include "GameRuntime/AppRenderServices.h"
 #include "Render3D/Shadow/Common/ShadowSettingsConfig.h"
+#include "Render3D/WorldProbe/WorldProbeRecorder.h"
 #include "GameRuntime/Automation/AppScreenshotCapture.h"
+#include "GameRuntime/Sequence/Sequence.h"
+#include "GameRuntime/Render/SceneCameraQuery.h"
+#include "ECS/Systems/Components/CameraComponent.h"
 
 #include "Core/Config/ConfigManager.h"
 #include "Core/Reflection/PropertyAccessor.h"
@@ -14,9 +18,12 @@
 #include "Core/Reflection/ReflectionSerializer.h"
 #include "Graph/RenderGraphResourceRegistry.h"
 #include "Render3D/Common/AppAutomation.h"
+#include "Render3D/Common/RenderPipelineSettings.h"
 #include "Render3D/Common/ShadowSettings.h"
 
 #include "Core/Log.h"
+#include "Core/System/VirtualFileSystem.h"
+#include "RHI/Render.h"
 #include "Core/Profiling/Profiling.h"
 
 #include "ECS/Component/3D/EnvironmentLightingComponent.h"
@@ -24,10 +31,15 @@
 #include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "ECS/Component/Mesh/SkinnedMeshRendererComponent.h"
 #include "ECS/Systems/Components/TerrainComponent.h"
+#include "Scene3D/TransformComponent.h"
 
 #include "Scene/Core/Scene.h"
 
 #include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <nlohmann/json.hpp>
+#include <filesystem>
 #include <array>
 #include <string>
 #include <string_view>
@@ -40,6 +52,25 @@ namespace
 struct AppAutomationRuntimeState
 {
     AppScreenshotCaptureState screenshot;
+    AppScreenshotCaptureState recordCapture;
+    uint64_t                  recordWritten    = 0;
+    bool                      bRecordRequested = false;
+    FSequence                 sequence;
+    bool                      bSequenceLoaded = false;
+    /// Camera state of the frame being captured. Written when the capture is
+    /// requested (the pose is that frame's), consumed when it lands: a matrix
+    /// read after the fact belongs to a later pose and would make every
+    /// reprojection comparison wrong.
+    glm::vec3                 pendingCameraPosition{0.0f};
+    glm::vec3                 pendingCameraRotation{0.0f};
+    float                     pendingCameraFov = 0.0f;
+    float                     pendingCameraNear = 0.0f;
+    float                     pendingCameraFar = 0.0f;
+    uint64_t                  pendingFrameIndex = 0;
+    /// The frames.jsonl text so far. saveToFile writes whole files, so the sidecar
+    /// is rebuilt from this buffer instead of being appended to.
+    std::string               recordSidecarText;
+    bool                      bPendingFrameValid = false;
     const Scene*              stableScene          = nullptr;
     uint64_t                  warmupTicks         = 0;
     uint64_t                  stableTicks         = 0;
@@ -56,6 +87,29 @@ AppAutomationRuntimeState& getAutomationRuntimeState()
 {
     static AppAutomationRuntimeState state;
     return state;
+}
+
+/// Arm the world-space voxel probe for the frame that is about to be rendered.
+///
+/// The probe measures recorded frames, and the recorded frame index is the only
+/// stable name for "the frame the image belongs to" (the pose is keyed on the
+/// same number). Arming happens before the frame is recorded, because the probe
+/// is a dispatch inside that frame's graph. Nothing is armed -- and no device
+/// memory is ever allocated -- when the config keeps the probe off.
+void armWorldProbeFrame(App& app)
+{
+    const AppAutomationOptions& automation = app.getDesc().automation;
+    if (!automation.recordDirectory.has_value() || automation.recordFrameCount == 0) {
+        return;
+    }
+
+    auto& probe = WorldProbeRecorder::get();
+    if (!probe.isRecording()) {
+        if (!probe.beginRecording(*automation.recordDirectory, automation.recordFrameCount)) {
+            return;
+        }
+    }
+    probe.requestFrame(static_cast<uint32_t>(getAutomationRuntimeState().recordWritten));
 }
 
 std::string toLowerCopy(std::string_view text)
@@ -580,6 +634,194 @@ bool isAutomationStableTickReady(App& app)
     return runtimeState.stableTicks >= settleTicks;
 }
 
+const char* shadowFilterName(EShadowFilter::T filter)
+{
+    switch (filter) {
+    case EShadowFilter::Hard:
+        return "hard";
+    case EShadowFilter::PCF_Low:
+        return "pcf_low";
+    case EShadowFilter::PCF_High:
+        return "pcf_high";
+    }
+    return "unknown";
+}
+
+/// Snapshot the values the renderer actually consumed, not a re-parse of
+/// Runtime.json. A recording that later claims 4 cascades while the pipeline
+/// ran 2 is how a green report becomes worthless.
+void writeConsumedRenderSidecar(App& app, const std::filesystem::path& directory)
+{
+    nlohmann::json root;
+    root["schema"] = "ya.record.render.v1";
+
+    AppRenderServices& renderServices = app.getRenderServices();
+    if (renderServices.hasRenderRuntime()) {
+        const RenderPipelineSettings settings = renderServices.getRenderPipelineSettings();
+        const ShadowSettings&        shadow   = settings.shadow;
+        nlohmann::json splits = nlohmann::json::array();
+        const uint32_t cascadeCount = std::max(1u, shadow.directionalCascades);
+        const uint32_t splitCount   = cascadeCount > 1 ? cascadeCount - 1 : 0;
+        for (uint32_t i = 0; i < splitCount && i < shadow.directionalCascadeSplitRatios.size(); ++i) {
+            splits.push_back(shadow.directionalCascadeSplitRatios[i]);
+        }
+        root["pipeline"] = toString(settings.kind);
+        root["cascades"] = shadow.directionalCascades;
+        root["resolution"] = shadow.resolution;
+        root["splits"] = std::move(splits);
+        root["biasTexels"] = shadow.directionalBiasTexels;
+        root["filter"] = shadowFilterName(shadow.filter);
+        root["directionalEnabled"] = shadow.directionalEnabled;
+        root["directionalDistance"] = shadow.directionalDistance;
+        root["quality"] = static_cast<int>(shadow.quality);
+    }
+    else {
+        root["pipeline"] = nullptr;
+        root["cascades"] = nullptr;
+    }
+
+    IRender* render = renderServices.getRender();
+    root["framesInFlight"] = render != nullptr ? render->framesInFlight() : 0;
+    // WorldProbePass::collectCompletedCapture waitIdle()s the device on every
+    // captured frame. Offline recordings with the probe armed therefore have
+    // no in-flight overlap; a later realtime-cadence mode must flip this.
+    root["waitGpuPerFrame"] = WorldProbeRecorder::get().isRecording();
+
+    const std::string path = (directory / "render.json").generic_string();
+    if (VirtualFileSystem* vfs = VirtualFileSystem::get(); vfs != nullptr) {
+        vfs->saveToFile(path, root.dump(1));
+    }
+}
+
+/// Frame recorder and camera velocity. Everything here is keyed on the host
+/// tick, never on wall-clock time: the camera advances by one fixed step per
+/// tick and frame N is written to a fixed path, so the same build replays the
+/// same sequence. Without this a moving-camera defect can only be sampled
+/// through control round trips, which never see consecutive frames.
+bool handleRecordAutomation(App& app, const AppAutomationTickContext& tickContext)
+{
+    const AppAutomationOptions& automation = app.getDesc().automation;
+
+    if (!automation.recordDirectory.has_value() || automation.recordFrameCount == 0) {
+        return false;
+    }
+
+    auto&          runtimeState = getAutomationRuntimeState();
+    const uint64_t tick         = tickContext.hostTick;
+
+    if (runtimeState.bRecordRequested) {
+        AppScreenshotCapture::tryFinalize(tick, runtimeState.recordCapture);
+        if (runtimeState.recordCapture.bCompleted) {
+            // The sidecar is what makes a recording reproducible off-line: it
+            // pins the camera each image was rendered from, so a later analysis
+            // can reproject instead of guessing a translation.
+            if (runtimeState.bPendingFrameValid) {
+                // Through the VirtualFileSystem: the record directory may be a mount
+                // spelling or a packaged path, and a raw stream would ignore both.
+                // saveToFile replaces rather than appends, so the whole sidecar is
+                // rebuilt from the accumulated text on every frame.
+                const std::filesystem::path directory(*automation.recordDirectory);
+                const std::string           sidecarPath =
+                    (directory / "frames.jsonl").generic_string();
+                std::string& sidecarText = runtimeState.recordSidecarText;
+                {
+                    nlohmann::json entry;
+                    entry["frame"]    = runtimeState.pendingFrameIndex;
+                    entry["file"]     = std::format("frame_{:05d}.png", runtimeState.pendingFrameIndex);
+                    entry["position"] = {runtimeState.pendingCameraPosition.x,
+                                          runtimeState.pendingCameraPosition.y,
+                                          runtimeState.pendingCameraPosition.z};
+                    entry["rotation"] = {runtimeState.pendingCameraRotation.x,
+                                          runtimeState.pendingCameraRotation.y,
+                                          runtimeState.pendingCameraRotation.z};
+                    entry["fov"]      = runtimeState.pendingCameraFov;
+                    entry["nearClip"] = runtimeState.pendingCameraNear;
+                    entry["farClip"]  = runtimeState.pendingCameraFar;
+                    sidecarText += entry.dump();
+                    sidecarText += '\n';
+                    if (VirtualFileSystem* vfs = VirtualFileSystem::get(); vfs != nullptr) {
+                        vfs->saveToFile(sidecarPath, sidecarText);
+                    }
+                }
+                runtimeState.bPendingFrameValid = false;
+            }
+            writeConsumedRenderSidecar(app, std::filesystem::path(*automation.recordDirectory));
+            runtimeState.bRecordRequested = false;
+            AppScreenshotCapture::reset(runtimeState.recordCapture);
+        }
+        else if (runtimeState.recordCapture.bFailed) {
+            YA_CORE_ERROR("Automation frame recording failed at frame {}", tick);
+            runtimeState.bRecordRequested = false;
+            runtimeState.recordWritten    = automation.recordFrameCount;
+            return false;
+        }
+        else {
+            return true;
+        }
+    }
+
+    if (runtimeState.recordWritten >= automation.recordFrameCount) {
+        // The recording is finished. The probe's last captured frame is drained
+        // here (it needs one frame of latency to be safe to read) and the voxel
+        // document is written next to the frames it describes.
+        WorldProbeRecorder::get().finishRecording();
+        return false;
+    }
+    if (tick < automation.recordStartTick) {
+        return true;
+    }
+    const uint64_t stride = automation.recordEveryTicks > 0 ? automation.recordEveryTicks : 1;
+    if (tick - automation.recordStartTick < runtimeState.recordWritten * stride) {
+        return true;
+    }
+    if (!tickContext.render) {
+        return true;
+    }
+
+    // Snapshot the camera of THIS frame before the capture is requested: the
+    // image belongs to this pose, and a sidecar written later would describe a
+    // different one.
+    {
+        Scene* scene = app.getSceneServices().getActiveScene();
+        if (scene != nullptr && scene->isValid()) {
+            if (Entity* camera = findPrimaryCamera(*scene); camera != nullptr && camera->isValid()) {
+                if (const auto* transform = camera->getComponent<TransformComponent>();
+                    transform != nullptr && camera->hasComponent<CameraComponent>()) {
+                    const auto* cameraComponent = camera->getComponent<CameraComponent>();
+                    runtimeState.pendingCameraPosition = transform->getPosition();
+                    runtimeState.pendingCameraRotation = transform->getRotation();
+                    runtimeState.pendingCameraFov      = cameraComponent->_fov;
+                    runtimeState.pendingCameraNear     = cameraComponent->_nearClip;
+                    runtimeState.pendingCameraFar      = cameraComponent->_farClip;
+                    runtimeState.pendingFrameIndex     = runtimeState.recordWritten;
+                    runtimeState.bPendingFrameValid    = true;
+                }
+            }
+        }
+    }
+
+    const std::filesystem::path directory(*automation.recordDirectory);
+    const std::filesystem::path path = directory / std::format("frame_{:05d}.png", runtimeState.recordWritten);
+    const bool                  requested =
+        AppScreenshotCapture::request(tickContext.render,
+                                      AppAutomation::buildOffscreenJobQueueService(app),
+                                      tickContext.postprocessImage,
+                                      tickContext.viewportImage,
+                                      tickContext.presentationImage,
+                                      runtimeState.recordCapture,
+                                      path.generic_string(),
+                                      EAutomationScreenshotTarget::Viewport);
+    if (requested) {
+        ++runtimeState.recordWritten;
+        runtimeState.bRecordRequested = true;
+        if (runtimeState.recordWritten == 1) {
+            YA_CORE_INFO("Automation recording {} frames into {}",
+                         automation.recordFrameCount,
+                         directory.generic_string());
+        }
+    }
+    return true;
+}
 bool handleScreenshotAutomation(App& app, const AppAutomationTickContext& tickContext, bool bStableTickReady)
 {
     auto& runtimeState = getAutomationRuntimeState();
@@ -983,12 +1225,15 @@ bool AppAutomation::appendPresentationCapture(uint64_t hostTick,
                                               Extent2D        presentationExtent)
 {
     auto& runtimeState = getAutomationRuntimeState();
+    if (AppScreenshotCapture::appendPresentationCapture(
+            hostTick, runtimeState.screenshot, graph, presentationOutput, presentationExtent)) {
+        return true;
+    }
+    if (!runtimeState.bRecordRequested) {
+        return false;
+    }
     return AppScreenshotCapture::appendPresentationCapture(
-        hostTick,
-        runtimeState.screenshot,
-        graph,
-        presentationOutput,
-        presentationExtent);
+        hostTick, runtimeState.recordCapture, graph, presentationOutput, presentationExtent);
 }
 
 OffscreenJobQueueService AppAutomation::buildOffscreenJobQueueService(App& app)
@@ -1001,6 +1246,48 @@ OffscreenJobQueueService AppAutomation::buildOffscreenJobQueueService(App& app)
     return queueService;
 }
 
+/// Applies the recorded-frame camera pose BEFORE the frame is rendered.
+///
+/// The automation tick report runs after render, so a pose written there is a
+/// frame late and, worse, the capture pacing decides which pose an image gets.
+/// Keying the pose on the RECORDED frame index here makes frame N mean one
+/// pose, whatever the pacing was.
+void AppAutomation::applyCameraPose(App& app)
+{
+    // Before the frame is recorded, not after: the probe is a dispatch inside
+    // this frame's render graph, so its arming has to exist by the time the
+    // graph is built. This runs whether or not the run has a sequence.
+    armWorldProbeFrame(app);
+
+    const AppAutomationOptions& automation = app.getDesc().automation;
+    if (!automation.sequencePath.has_value()) {
+        return;
+    }
+
+    auto& state = getAutomationRuntimeState();
+    if (!state.bSequenceLoaded) {
+        std::string error;
+        if (!loadSequence(*automation.sequencePath, state.sequence, error)) {
+            YA_CORE_ERROR("automation sequence: {}", error);
+            state.bSequenceLoaded = true;
+            return;
+        }
+        state.bSequenceLoaded = true;
+        YA_CORE_INFO("automation sequence: {} tracks, duration {}, loop {}",
+                     state.sequence.tracks.size(),
+                     state.sequence.duration,
+                     state.sequence.bLoop);
+    }
+
+    Scene* scene = app.getSceneServices().getActiveScene();
+    if (!scene || !scene->isValid()) {
+        return;
+    }
+
+    // The recorded frame index is the sequence time: frame 0 of a recording is
+    // frame 0 of the sequence, whatever the tick pacing turned out to be.
+    applySequence(*scene, state.sequence, state.recordWritten);
+}
 void AppAutomation::onTickCompleted(App& app, const AppAutomationTickContext& tickContext)
 {
     YA_PROFILE_FUNCTION()
@@ -1014,6 +1301,7 @@ void AppAutomation::onTickCompleted(App& app, const AppAutomationTickContext& ti
     bool       bStableTickReady   = false;
     bool       bScreenshotPending = false;
     bool       bRenderDocPending  = false;
+    bool       bRecordPending     = false;
 
     {
         YA_PROFILE_SCOPE("Automation/Stability");
@@ -1027,7 +1315,11 @@ void AppAutomation::onTickCompleted(App& app, const AppAutomationTickContext& ti
         YA_PROFILE_SCOPE("Automation/RenderDoc");
         bRenderDocPending = handleRenderDocAutomation(app.getDesc().automation, tickContext, bStableTickReady);
     }
-    const bool bAutomationPending = bScreenshotPending || bRenderDocPending;
+    {
+        YA_PROFILE_SCOPE("Automation/Record");
+        bRecordPending = handleRecordAutomation(app, tickContext);
+    }
+    const bool bAutomationPending = bScreenshotPending || bRenderDocPending || bRecordPending;
 
     if (runtimeState.bQuitDeferred && !bAutomationPending) {
         runtimeState.bQuitDeferred = false;

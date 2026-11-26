@@ -49,6 +49,8 @@ def command_table() -> tuple[Command, ...]:
         Command("test", "Run a GoogleTest target, or a script suite (--suite).", test_args, test),
         Command("shot", "Render one scene once and keep the screenshot, pinned to a recipe.", shot_args, shot_run),
         Command("image-diff", "Compare two PNG screenshots; the exit code gates the difference.", image_diff_args, image_diff_run),
+        Command("sequence", "Record an authored sequence frame by frame.", sequence_args, sequence_run),
+        Command("shadow", "Measure the stability of a recorded frame sequence.", shadow_args, shadow_run),
         Command("ci", "Run the profile x linkage module-boundary matrix.", ci_args, ci),
         Command("lint", "Run the build-free checks; the same table ci gates with.", lint_args, lint),
         Command("vulkan-sdk-macos", "Install or refresh the shared macOS Vulkan SDK.", vulkan_sdk_args, vulkan_sdk),
@@ -405,7 +407,7 @@ def _absorb_trailing_web_flags(args: argparse.Namespace) -> None:
 def _run(args: argparse.Namespace, *, editor: bool) -> None:
     # `rg`/`re` land here too, so the error names the spelling that was typed.
     _absorb_trailing_web_flags(args)
-    project = xmake.require_project(args.project, args.command)
+    project = xmake.require_project(args.project or "HelloMaterial", args.command)
     if getattr(args, "platform", "native") == "web":
         # A browser run IS the packaged product: same build, same page, same manifest. Serving the package it just
         # built is what makes "run" mean the same thing on both platforms instead of a second, drifting code path.
@@ -603,6 +605,44 @@ def image_diff_run(args: argparse.Namespace) -> None:
                                               max_ratio=args.max_ratio, max_delta=args.max_delta,
                                               heatmap=args.heatmap, as_json=args.json))
 
+
+def sequence_args(parser: argparse.ArgumentParser) -> None:
+    add_common_build_flags(parser)
+    parser.add_argument("verb", choices=("record", "check"),
+                        help="record a sequence, or prove it repeats.")
+    parser.add_argument("rest", nargs=argparse.REMAINDER,
+                        help="Flags forwarded to the sequence verb.")
+
+
+def sequence_run(args: argparse.Namespace) -> None:
+    from ya_tools import capture
+
+    apply_build_flags(args)
+    argv = [args.verb, *args.rest]
+    project = xmake.require_project(args.project or "HelloMaterial", args.command)
+
+    with lease.held("sequence " + (project.stem if project else "host")):
+        exit_code = capture.main(
+            argv,
+            run=lambda engine_args: xmake.run_runtime(project, False, [], engine_args),
+            project=project,
+        )
+    raise SystemExit(exit_code)
+
+
+def shadow_args(parser: argparse.ArgumentParser) -> None:
+    add_common_build_flags(parser)
+    parser.add_argument("verb", choices=("analyse", "ab", "baselines", "trace"),
+                        help="measure the frames of one recording, or compare two recordings of one sequence.")
+    parser.add_argument("rest", nargs=argparse.REMAINDER,
+                        help="Flags forwarded to the shadow verb.")
+
+
+def shadow_run(args: argparse.Namespace) -> None:
+    from ya_tools.diagnostics import shadow
+
+    apply_build_flags(args)
+    raise SystemExit(shadow.main([args.verb, *args.rest]))
 
 def test_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--target", default="ya", help="Base test target name, e.g. ya -> ya-testing.")

@@ -1,0 +1,27 @@
+{
+ "duration": 40,
+ "loop": true,
+ "scene": "Scenes/ShadowCascadeHigh.scene.json",
+ "tracks": [
+  {
+   "entityId": 1000,
+   "entity": "Camera",
+   "component": "TransformComponent",
+   "property": "_position",
+   "keys": [
+    {"frame": 0, "value": [0.0, 12.0, 68.0]},
+    {"frame": 20, "value": [0.0, 12.0, 64.8]},
+    {"frame": 40, "value": [0.0, 12.0, 68.0]}
+   ]
+  },
+  {
+   "entityId": 1000,
+   "entity": "Camera",
+   "component": "TransformComponent",
+   "property": "_rotation",
+   "keys": [
+    {"frame": 0, "value": [-35.0, 0.0, 0.0]}
+   ]
+  }
+ ]
+}

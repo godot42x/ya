@@ -173,6 +173,11 @@ void AppDesc::init(int argc, char** argv)
         .opt<std::string>("", {"screenshot-target"}, "Automation screenshot target: viewport or presentation")
         .opt<bool>("", {"screenshot-hide-viewport-overlay"}, "Hide the editor viewport camera overlay in automation screenshots", "false")
         .opt<uint64_t>("", {"screenshot-frame"}, "Earliest frame index allowed to request automation screenshot", "0")
+        .opt<std::string>("", {"record-dir"}, "Automation: write every recorded frame into this directory")
+        .opt<uint64_t>("", {"record-start"}, "Automation: first frame index to record", "0")
+        .opt<uint64_t>("", {"record-count"}, "Automation: how many frames to record", "0")
+        .opt<uint64_t>("", {"record-every"}, "Automation: frame stride while recording", "1")
+        .opt<std::string>("", {"sequence"}, "Automation: camera sequence document sampled while recording")
         .opt<bool>("", {"cpu-profile"}, "Enable runtime CPU trace profiling")
         .opt<std::string>("", {"cpu-profile-output"}, "Runtime CPU trace output path")
         .opt<std::string>("", {"profile-session"}, "Runtime profile session name")
@@ -269,6 +274,18 @@ void AppDesc::init(int argc, char** argv)
         automation.screenshotPath = std::move(screenshotPath);
     }
     params.tryGet<bool>("screenshot-hide-viewport-overlay", automation.hideViewportOverlay);
+    if (std::string recordDir; params.tryGet<std::string>("record-dir", recordDir) && !recordDir.empty()) {
+        automation.recordDirectory = recordDir;
+        params.tryGet<uint64_t>("record-start", automation.recordStartTick);
+        params.tryGet<uint64_t>("record-count", automation.recordFrameCount);
+        params.tryGet<uint64_t>("record-every", automation.recordEveryTicks);
+        if (automation.recordEveryTicks == 0) {
+            automation.recordEveryTicks = 1;
+        }
+    }
+    if (std::string sequenceText; params.tryGet<std::string>("sequence", sequenceText) && !sequenceText.empty()) {
+        automation.sequencePath = sequenceText;
+    }
     if (std::string cameraPos; params.tryGet<std::string>("editor-camera-pos", cameraPos)) {
         glm::vec3 parsedPosition{0.0f};
         if (tryParseAutomationVec3(cameraPos, parsedPosition)) {

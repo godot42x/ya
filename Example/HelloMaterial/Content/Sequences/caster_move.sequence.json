@@ -1,0 +1,22 @@
+{
+ "duration": 8,
+ "loop": false,
+ "scene": "Scenes/ShadowCascadeFarther.scene.json",
+ "tracks": [
+  {"entityId": 2013, "entity": "Box_Cascade3", "component": "TransformComponent", "property": "_position",
+   "keys": [
+    {"frame": 0, "value": [-6.0, 1.5, 35.0]},
+    {"frame": 1, "value": [-2.0, 1.5, 35.0]},
+    {"frame": 2, "value": [-6.0, 1.5, 35.0]},
+    {"frame": 3, "value": [-2.0, 1.5, 35.0]},
+    {"frame": 4, "value": [-6.0, 1.5, 35.0]},
+    {"frame": 5, "value": [-2.0, 1.5, 35.0]},
+    {"frame": 6, "value": [-6.0, 1.5, 35.0]},
+    {"frame": 7, "value": [-2.0, 1.5, 35.0]}
+   ]},
+  {"entityId": 1000, "entity": "Camera", "component": "TransformComponent", "property": "_position",
+   "keys": [{"frame": 0, "value": [0.0, 20.0, 80.0]}]},
+  {"entityId": 1000, "entity": "Camera", "component": "TransformComponent", "property": "_rotation",
+   "keys": [{"frame": 0, "value": [-38.0, 0.0, 0.0]}]}
+ ]
+}

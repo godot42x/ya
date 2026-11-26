@@ -1,0 +1,47 @@
+{
+ "duration": 60,
+ "loop": false,
+ "scene": "Scenes/ShadowCornerProbe.scene.json",
+ "tracks": [
+  {
+   "entityId": 1000,
+   "entity": "Camera",
+   "component": "TransformComponent",
+   "property": "_position",
+   "keys": [
+    {
+     "frame": 0,
+     "value": [
+      0.0,
+      6.0,
+      78.0
+     ]
+    },
+    {
+     "frame": 60,
+     "value": [
+      0.0,
+      6.0,
+      76.8
+     ]
+    }
+   ]
+  },
+  {
+   "entityId": 1000,
+   "entity": "Camera",
+   "component": "TransformComponent",
+   "property": "_rotation",
+   "keys": [
+    {
+     "frame": 0,
+     "value": [
+      -20.556045219583467,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  }
+ ]
+}

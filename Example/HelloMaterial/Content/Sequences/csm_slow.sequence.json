@@ -1,0 +1,47 @@
+{
+ "duration": 120,
+ "loop": false,
+ "scene": "Scenes/ShadowCascadeFarther.scene.json",
+ "tracks": [
+  {
+   "entityId": 1000,
+   "entity": "Camera",
+   "component": "TransformComponent",
+   "property": "_position",
+   "keys": [
+    {
+     "frame": 0,
+     "value": [
+      0.0,
+      20.0,
+      80.0
+     ]
+    },
+    {
+     "frame": 120,
+     "value": [
+      0.0,
+      20.0,
+      77.6
+     ]
+    }
+   ]
+  },
+  {
+   "entityId": 1000,
+   "entity": "Camera",
+   "component": "TransformComponent",
+   "property": "_rotation",
+   "keys": [
+    {
+     "frame": 0,
+     "value": [
+      -38.0,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  }
+ ]
+}

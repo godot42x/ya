@@ -1,0 +1,12 @@
+{
+  "shadow": {
+    "directionalEnabled": true,
+    "directionalCascades": 4,
+    "resolution": 4096,
+    "quality": 2,
+    "filter": 0,
+    "directionalBiasTexels": 2.0,
+    "directionalDistance": 50.0,
+    "directionalCascadeSplitRatios": [0.02, 0.1, 0.5]
+  }
+}

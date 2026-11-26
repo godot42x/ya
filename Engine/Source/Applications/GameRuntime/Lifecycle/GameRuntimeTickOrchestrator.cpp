@@ -87,6 +87,9 @@ int GameRuntimeTickOrchestrator::iterate(App& app, float dt)
     if (benchmark) {
         benchmark->applyCameraPath(app);
     }
+    if (AppAutomation::isTickAutomationEnabled(app)) {
+        AppAutomation::applyCameraPose(app);
+    }
     {
         YA_PROFILE_SCOPE("Tick/Render");
         YA_PERF_SCOPE(perf::sample::tickRender(), perf::metric::cpuTimeMs(), perf::domain::render());

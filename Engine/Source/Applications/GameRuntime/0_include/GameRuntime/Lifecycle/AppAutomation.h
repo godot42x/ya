@@ -46,6 +46,8 @@ class YA_GAME_RUNTIME_API AppAutomation
                                           RenderGraph&    graph,
                                           RGTextureHandle presentationOutput,
                                           Extent2D        presentationExtent);
+    /// Camera pose for the frame about to render, keyed on the recorded frame index.
+    static void applyCameraPose(App& app);
     static void onTickCompleted(App& app, const AppAutomationTickContext& tickContext);
 };
 

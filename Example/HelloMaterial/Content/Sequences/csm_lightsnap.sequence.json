@@ -1,0 +1,16 @@
+{
+ "duration": 24,
+ "loop": false,
+ "scene": "Scenes/ShadowCascadeFarther.scene.json",
+ "tracks": [
+  {"entityId": 1003, "entity": "Directional Light", "component": "TransformComponent", "property": "_rotation",
+   "keys": [
+    {"frame": 0,  "value": [-45.0, 45.0, 0.0]},
+    {"frame": 24, "value": [-45.0, -20.0, 0.0]}
+   ]},
+  {"entityId": 1000, "entity": "Camera", "component": "TransformComponent", "property": "_position",
+   "keys": [{"frame": 0, "value": [0.0, 20.0, 80.0]}]},
+  {"entityId": 1000, "entity": "Camera", "component": "TransformComponent", "property": "_rotation",
+   "keys": [{"frame": 0, "value": [-38.0, 0.0, 0.0]}]}
+ ]
+}
