@@ -222,6 +222,30 @@ bool SceneSerializer::saveToFile(const std::string& filepath)
     }
 }
 
+namespace
+{
+/// The scene's identity when its document records no name: the file stem, so
+/// "Content/Scenes/ShadowCascadeHigh.scene.json" becomes "ShadowCascadeHigh".
+/// Same reduction the sequence binding uses, kept next to the load that needs
+/// it rather than in a shared header neither side owns.
+std::string sceneStemFromPath(const std::string& path)
+{
+    std::string stem = path;
+    const std::size_t slash = stem.find_last_of("/\\");
+    if (slash != std::string::npos) {
+        stem.erase(0, slash + 1);
+    }
+    for (const char* suffix : {".scene.json", ".json", ".scene"}) {
+        const std::size_t length = std::char_traits<char>::length(suffix);
+        if (stem.size() > length && stem.compare(stem.size() - length, length, suffix) == 0) {
+            stem.resize(stem.size() - length);
+            break;
+        }
+    }
+    return stem;
+}
+} // namespace
+
 bool SceneSerializer::loadFromFile(const std::string& filepath)
 {
     YA_PROFILE_FUNCTION_LOG();
@@ -232,7 +256,19 @@ bool SceneSerializer::loadFromFile(const std::string& filepath)
         nlohmann::json j;
         j = nlohmann::json::parse(content);
 
+        const bool bHasDocumentName = j.is_object() && j.contains("name") && j["name"].is_string() &&
+                                      !j["name"].get<std::string>().empty();
+
         deserialize(j);
+
+        // A scene document that records no name still has an identity: its file
+        // stem. Setting it here -- not in deserialize() -- keeps the JSON payload
+        // the authority when it has one, while making "which scene is this"
+        // answerable for documents that never wrote a name. Cross-scene checks
+        // (a sequence bound to its authoring scene, for one) depend on it.
+        if (!bHasDocumentName) {
+            _scene->setName(sceneStemFromPath(filepath));
+        }
         YA_CORE_INFO("Scene loaded from: {}", filepath);
         return true;
     }
