@@ -32,16 +32,30 @@ struct YA_RHI_BACKEND_API VulkanRenderSurfaceContext final : IRenderSurfaceConte
     static constexpr uint32_t presentCompleteFenceCount = 2;
     uint32_t currentFrameIdx = 0;
     uint32_t presentCompleteFenceIdx = 0;
+    /// Acquire semaphore: one per flight slot. It is signaled by `acquire` and
+    /// waited by the SAME frame's submission, which the device frame fence
+    /// retires before the slot is reused -- so a slot's semaphore is never
+    /// still in use when it is signaled again.
     std::vector<VkSemaphore>  frameImageAvailableSemaphores;
     std::vector<VkFence>      presentCompleteFences;
-    /// Render-finished ring, one per surface slot (== `kFramesInFlight`), NOT
-    /// per swapchain image: the slot's device fence retires the frame that
-    /// signaled it, and single-queue ordering retires the present that
-    /// consumed it, before the slot's next use. An image-indexed ring would
-    /// re-signal a semaphore whose present may still be pending once the CPU
-    /// runs two frames ahead (immediate present recycles images fast) -- seen
-    /// as an acquire/present deadlock on GPU-heavy scenes at FIF=2.
+    /// Render-finished ring: one per SWAPCHAIN IMAGE, indexed by the acquired
+    /// image index -- NOT per flight slot. Restores the fix in d374c0e49
+    /// ("use per-swapchain-image render-finished semaphores"), which never
+    /// reached this line. A binary semaphore a present waits may still be
+    /// pending when the CPU runs ahead and acquires a DIFFERENT image; the
+    /// spec only guarantees it is retired once that SAME image is re-acquired.
+    /// A slot-indexed ring re-signals it with a different image and triggers
+    /// VUID-vkQueueSubmit-pSignalSemaphores-00067 ("may still be in use by
+    /// VkSwapchainKHR ... image N was presented but was not re-acquired").
+    /// Indexing by the acquired image ties the semaphore's lifetime to that
+    /// image's acquire -> submit -> present.
     std::vector<VkSemaphore>  imageSubmittedSignalSemaphores;
+    /// The swapchain image this frame acquired and will present (set by
+    /// `acquire`); the no-argument accessor answers with its semaphore.
+    uint32_t currentImageIndex = 0;
+    /// Swapchain the present-semaphore ring was built for. A recreate changes
+    /// this handle, which is when the per-image ring is rebuilt.
+    VkSwapchainKHR presentSemaphoreSwapchain = VK_NULL_HANDLE;
     std::shared_ptr<ICommandBuffer> _scratchPresentCmd;
 
     ~VulkanRenderSurfaceContext() override;
@@ -85,6 +99,9 @@ struct YA_RHI_BACKEND_API VulkanRenderSurfaceContext final : IRenderSurfaceConte
     [[nodiscard]] bool queryPresentSupport() const;
     [[nodiscard]] bool createSwapchainAndSync(const SwapchainCreateInfo& swapchainCI, bool bRequireImages);
     void               createSyncResources();
+    /// (Re)build the per-swapchain-image render-finished semaphores when the
+    /// swapchain handle or its image count changed; a no-op otherwise.
+    [[nodiscard]] bool ensurePresentSemaphores();
     void               releaseSyncResources();
     void               recordPresentBarrier(VkCommandBuffer commandBuffer, uint32_t imageIndex) const;
 };

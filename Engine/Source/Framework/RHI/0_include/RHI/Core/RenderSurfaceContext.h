@@ -83,13 +83,14 @@ struct YA_RHI_API IRenderSurfaceContext
     virtual void waitInFlight() = 0;
 
     [[nodiscard]] virtual void*    getCurrentImageAvailableSemaphore() = 0;
-    /// This frame's render-finished semaphore: indexed by the surface's own
-    /// ring slot, not by the acquired image. A per-image ring would let a
-    /// re-acquired image re-signal a semaphore whose consuming present may
-    /// still be pending (immediate present recycles images fast); the slot
-    /// ring re-signals only after the device fence retired that slot's frame,
-    /// and single-queue ordering retires the consuming present before any
-    /// later one. The swapchain's `present` waits the same ring.
+    /// This frame's render-finished semaphore for the image the surface just
+    /// acquired: one semaphore per SWAPCHAIN IMAGE, not per flight slot. A
+    /// binary semaphore a present waits may still be pending when the CPU runs
+    /// ahead and acquires a different image; the spec only guarantees it is
+    /// retired once that SAME image is re-acquired. A slot-indexed ring would
+    /// re-signal it with a different image (VUID-vkQueueSubmit-
+    /// pSignalSemaphores-00067), so the ring is indexed by the acquired image
+    /// and its lifetime is that image's acquire -> submit -> present.
     [[nodiscard]] virtual void*    getRenderFinishedSemaphore() = 0;
     // The pair above is what a window contributes to a submission, which is why
     // the surface's `submit` is deliberately absent -- submission is a queue

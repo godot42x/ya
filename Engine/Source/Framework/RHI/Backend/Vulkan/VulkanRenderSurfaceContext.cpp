@@ -157,17 +157,14 @@ void VulkanRenderSurfaceContext::createSyncResources()
         .flags = 0,
     };
 
-    imageSubmittedSignalSemaphores.resize(flightFrameSize);
     frameImageAvailableSemaphores.resize(flightFrameSize);
     presentCompleteFences.resize(presentCompleteFenceCount);
     presentCompleteFenceIdx = 0;
-
-    for (uint32_t i = 0; i < flightFrameSize; ++i) {
-        VkResult ret = vkCreateSemaphore(_render->getDevice(), &semaphoreInfo, nullptr, &imageSubmittedSignalSemaphores[i]);
-        YA_CORE_ASSERT(ret == VK_SUCCESS, "Failed to create {} render-finished semaphore", _debugLabel);
-        _render->setDebugObjectName(VK_OBJECT_TYPE_SEMAPHORE,
-                                    imageSubmittedSignalSemaphores[i],
-                                    std::format("{}_RenderFinishedSemaphore_{}", _debugLabel, i).c_str());
+    // The render-finished ring is per swapchain image, sized from the
+    // swapchain that `createSwapchainAndSync` has just built.
+    presentSemaphoreSwapchain = VK_NULL_HANDLE;
+    if (!ensurePresentSemaphores()) {
+        YA_CORE_ERROR("{}: failed to create render-finished semaphores", _debugLabel);
     }
 
     for (uint32_t i = 0; i < flightFrameSize; ++i) {
@@ -192,12 +189,53 @@ void VulkanRenderSurfaceContext::createSyncResources()
     }
 }
 
+bool VulkanRenderSurfaceContext::ensurePresentSemaphores()
+{
+    const VkSwapchainKHR swapchain  = _swapChain ? _swapChain->getVkHandle() : VK_NULL_HANDLE;
+    const uint32_t       imageCount = _swapChain ? _swapChain->getImageCount() : 0;
+    if (swapchain == presentSemaphoreSwapchain && imageSubmittedSignalSemaphores.size() == imageCount) {
+        return true;
+    }
+
+    // A different handle (or a different image count) means the swapchain was
+    // recreated. Its previous presentations are retired before that recreate
+    // (`prepareSwapchainForAcquire` / the out-of-date path in `acquire` wait
+    // this surface's present-complete fences first), so the old ring can go.
+    for (VkSemaphore semaphore : imageSubmittedSignalSemaphores) {
+        vkDestroySemaphore(_render->getDevice(), semaphore, _render->getAllocator());
+    }
+    imageSubmittedSignalSemaphores.clear();
+    presentSemaphoreSwapchain = swapchain;
+    if (imageCount == 0) {
+        return true;
+    }
+
+    const VkSemaphoreCreateInfo semaphoreInfo{
+        .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO,
+        .pNext = nullptr,
+        .flags = 0,
+    };
+    imageSubmittedSignalSemaphores.resize(imageCount, VK_NULL_HANDLE);
+    for (uint32_t i = 0; i < imageCount; ++i) {
+        const VkResult ret = vkCreateSemaphore(_render->getDevice(), &semaphoreInfo, nullptr, &imageSubmittedSignalSemaphores[i]);
+        if (ret != VK_SUCCESS) {
+            YA_CORE_ERROR("{}: failed to create render-finished semaphore for image {}: {}", _debugLabel, i, static_cast<int32_t>(ret));
+            return false;
+        }
+        _render->setDebugObjectName(VK_OBJECT_TYPE_SEMAPHORE,
+                                    imageSubmittedSignalSemaphores[i],
+                                    std::format("{}_RenderFinishedSemaphore_Image{}", _debugLabel, i).c_str());
+    }
+    return true;
+}
+
 void VulkanRenderSurfaceContext::releaseSyncResources()
 {
     if (!_render || _render->getDevice() == VK_NULL_HANDLE) {
         frameImageAvailableSemaphores.clear();
         presentCompleteFences.clear();
         imageSubmittedSignalSemaphores.clear();
+        presentSemaphoreSwapchain = VK_NULL_HANDLE;
         return;
     }
 
@@ -213,6 +251,7 @@ void VulkanRenderSurfaceContext::releaseSyncResources()
     frameImageAvailableSemaphores.clear();
     presentCompleteFences.clear();
     imageSubmittedSignalSemaphores.clear();
+    presentSemaphoreSwapchain = VK_NULL_HANDLE;
 }
 
 bool VulkanRenderSurfaceContext::createSwapchainAndSync(const SwapchainCreateInfo& swapchainCI, bool bRequireImages)
@@ -383,6 +422,12 @@ bool VulkanRenderSurfaceContext::acquire(int32_t* outImageIndex)
             *outImageIndex = -1;
             return true;
         }
+        // The recreate may have changed the image count; the per-image
+        // render-finished ring must follow this swapchain before the acquired
+        // index is used by `presentSyncOf` / `present`.
+        if (!ensurePresentSemaphores()) {
+            return false;
+        }
         {
             YA_PERF_SCOPE(perf::sample::vulkanAcquire(), perf::metric::cpuTimeMs(), perf::domain::render());
             ret = _swapChain->acquireNextImage(frameImageAvailableSemaphores[currentFrameIdx], imageIndex);
@@ -401,7 +446,8 @@ bool VulkanRenderSurfaceContext::acquire(int32_t* outImageIndex)
         return false;
     }
 
-    *outImageIndex = static_cast<int32_t>(imageIndex);
+    currentImageIndex = imageIndex;
+    *outImageIndex     = static_cast<int32_t>(imageIndex);
     return true;
 }
 
@@ -442,6 +488,12 @@ bool VulkanRenderSurfaceContext::begin(int32_t* outImageIndex)
         *outImageIndex = -1;
         return true;
     }
+    // The render-finished semaphore this frame will signal belongs to the image
+    // `acquire` is about to hand us, so the per-image ring must match the
+    // current swapchain before that index is used.
+    if (!ensurePresentSemaphores()) {
+        return false;
+    }
     // No fence work here: this window's own in-flight state is presentation
     // (waited by `waitInFlight`) and the frame's completion is the device's, so
     // this is only "apply pending recreate, acquire this window's next image".
@@ -475,12 +527,22 @@ bool VulkanRenderSurfaceContext::present(int32_t imageIndex)
         return true;
     }
 
+    if (static_cast<size_t>(imageIndex) >= imageSubmittedSignalSemaphores.size()) {
+        YA_CORE_ERROR("{}: present image index {} has no render-finished semaphore", _debugLabel, imageIndex);
+        signalPresentComplete();
+        advanceFrame();
+        return false;
+    }
+
     int result = VK_SUCCESS;
     {
         YA_PERF_SCOPE(perf::sample::vulkanPresent(), perf::metric::cpuTimeMs(), perf::domain::render());
+        // The semaphore is the one for THIS image (see ensurePresentSemaphores):
+        // its previous use was the present of the same image, which acquiring
+        // the image again proves has completed.
         result = _swapChain->presentImage(
             static_cast<uint32_t>(imageIndex),
-            {imageSubmittedSignalSemaphores[currentFrameIdx]});
+            {imageSubmittedSignalSemaphores[static_cast<size_t>(imageIndex)]});
     }
 
     if (result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_OUT_OF_DATE_KHR) {
@@ -505,7 +567,12 @@ void* VulkanRenderSurfaceContext::getCurrentImageAvailableSemaphore()
 
 void* VulkanRenderSurfaceContext::getRenderFinishedSemaphore()
 {
-    return imageSubmittedSignalSemaphores[currentFrameIdx];
+    // The acquired image's own semaphore, not a flight-slot one: see
+    // ensurePresentSemaphores for why reusing a slot across images is invalid.
+    if (static_cast<size_t>(currentImageIndex) < imageSubmittedSignalSemaphores.size()) {
+        return imageSubmittedSignalSemaphores[currentImageIndex];
+    }
+    return nullptr;
 }
 
 } // namespace ya
