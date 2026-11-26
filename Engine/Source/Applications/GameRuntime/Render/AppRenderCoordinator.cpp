@@ -335,10 +335,10 @@ void AppRenderCoordinator::tick(App& app, float dt)
         // slot this recording used. The flight rotation is invisible unless
         // someone prints it -- M4's original finding (flight=0 forever) came
         // from exactly this line.
-        YA_CORE_TRACE("Submit tick {}: flight={} token={}",
-                      app.getHostTick(),
-                      recorded.flightSlot,
-                      recorded.frameToken);
+        // YA_CORE_TRACE("Submit tick {}: flight={} token={}",
+        //               app.getHostTick(),
+        //               recorded.flightSlot,
+        //               recorded.frameToken);
     }
     else if (bHasHost) {
         (void)submission.add(acquired[0], {});

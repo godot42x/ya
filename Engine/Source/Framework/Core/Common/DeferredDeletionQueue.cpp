@@ -71,8 +71,8 @@ size_t DeferredDeletionQueue::flush(uint64_t currentFrameIndex)
     _entries.erase(it, _entries.end());
 
     if (executed > 0) {
-        YA_CORE_TRACE("DeferredDeletionQueue::flush: executed {} destructors (frame={}, pending={})",
-                       executed, currentFrameIndex, _entries.size());
+        // YA_CORE_TRACE("DeferredDeletionQueue::flush: executed {} destructors (frame={}, pending={})",
+        //                executed, currentFrameIndex, _entries.size());
     }
 
     return executed;
