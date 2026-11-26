@@ -144,6 +144,12 @@ struct EditorLayer
     std::shared_ptr<Texture>       _viewportPreviewImage = nullptr;
     std::shared_ptr<RenderTexture> _entityIdPickImage    = nullptr;
     FreeCamera                     _camera;
+    /// Live query, not stored camera state: "which entity's camera should the
+    /// authoring viewport use right now". The Sequence tab installs it while
+    /// attached; it answers null whenever no sequence is driving the view, so
+    /// stopping playback restores the FreeCamera with nothing to clean up.
+    std::function<Entity*(Scene&)> _sequenceCameraProvider;
+    uint64_t                       _sequenceCameraProviderId = 0;
     float                          _lastDeltaTime = 0.0f;
 
     // Per-slot state for the deferred GBuffer debug viewer (RGBA toggle mask + cached swizzled view)
@@ -181,9 +187,11 @@ struct EditorLayer
     std::function<void()>     _showContentBrowser;
     std::function<void()>     _showUIDesignerCanvas;
     std::function<void()>     _showAnimationSetEditor;
+    std::function<void()>     _showSequenceEditor;
     std::function<bool(EEditorDocumentKind, std::string)> _openDocumentEditor;
     std::string               _pendingContentReveal;
     std::string               _pendingAnimationSetPath;
+    std::string               _pendingSequencePath;
     std::string               _animationSetNotice;
     std::string _currentScenePath; // Current scene file path
     Scene*      _editableScene = nullptr;
@@ -486,6 +494,15 @@ struct EditorLayer
     /// The camera the camera-preview inset shows: the selected entity when it
     /// holds a camera, otherwise nothing.
     [[nodiscard]] Entity* getCameraPreviewEntity() const;
+
+    /// Where the authoring viewport's camera comes from while a sequence drives
+    /// it. The provider is asked every frame and resolved in `scene`; null
+    /// keeps the FreeCamera. Ownership is a token so a tab that is replaced by
+    /// another cannot clear the newer registration by accident.
+    using SequenceCameraProvider = std::function<Entity*(Scene&)>;
+    void setSequenceCameraProvider(uint64_t providerId, SequenceCameraProvider provider);
+    void clearSequenceCameraProvider(uint64_t providerId);
+    [[nodiscard]] Entity* sequenceCameraEntity(Scene& scene) const;
     /// Active scene used for viewport interaction: it follows the active scene,
     /// so during a play session it is the play clone.
     Scene* getViewportInteractionScene() const;
@@ -522,6 +539,8 @@ struct EditorLayer
     void clearShowUIDesignerCanvasHandler() { _showUIDesignerCanvas = nullptr; }
     void setShowAnimationSetEditorHandler(std::function<void()> handler) { _showAnimationSetEditor = std::move(handler); }
     void clearShowAnimationSetEditorHandler() { _showAnimationSetEditor = nullptr; }
+    void setShowSequenceEditorHandler(std::function<void()> handler) { _showSequenceEditor = std::move(handler); }
+    void clearShowSequenceEditorHandler() { _showSequenceEditor = nullptr; }
     /// Bring the UI Designer's Canvas tab forward (a document was just opened).
     void showUIDesignerCanvas()
     {
@@ -568,6 +587,18 @@ struct EditorLayer
     void clearPendingAnimationSetPath() { _pendingAnimationSetPath.clear(); }
     void setAnimationSetNotice(std::string notice) { _animationSetNotice = std::move(notice); }
     [[nodiscard]] const std::string& animationSetNotice() const { return _animationSetNotice; }
+
+    /// Queue a sequence document and bring its tab forward. The tab loads it;
+    /// nothing here touches a scene.
+    void requestOpenSequence(std::string assetPath)
+    {
+        _pendingSequencePath = std::move(assetPath);
+        if (_showSequenceEditor) {
+            _showSequenceEditor();
+        }
+    }
+    [[nodiscard]] const std::string& pendingSequencePath() const { return _pendingSequencePath; }
+    void clearPendingSequencePath() { _pendingSequencePath.clear(); }
 };
 
 } // namespace ya

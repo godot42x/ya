@@ -100,15 +100,41 @@ void EditorViewProducer::collectSceneViews(const SceneViewCollectContext& contex
         // view uses the origin, so a detached Play panel does too; otherwise
         // the dialogue card lands at the chrome offset and leaves the image.
         const glm::vec2 outputPos = _app->isRuntimeMode() ? glm::vec2(0.0f, 0.0f) : authoringRect.pos;
+
+        // A sequence that is playing and bound to a camera entity owns the
+        // authoring view while it runs. The matrices come from the same builder
+        // the camera-preview inset uses, so the two views agree about framing.
+        // Only the values handed to the collector change: the editor's
+        // FreeCamera is not touched, so "stop" restores it by construction.
+        glm::mat4   view       = editorCamera.getViewMatrix();
+        glm::mat4   projection = editorCamera.getProjectionMatrix();
+        glm::vec3   cameraPos  = editorCamera.getPosition();
+        entt::entity viewOwner = entt::null;
+        if (Entity* sequenceCamera = _layer->sequenceCameraEntity(*context.activeScene)) {
+            auto* sequenceCameraComponent = sequenceCamera->tryGetComponent<CameraComponent>();
+            if (sequenceCameraComponent != nullptr &&
+                sequenceCamera->tryGetComponent<TransformComponent>() != nullptr) {
+                const CameraRenderMatrices frame =
+                    buildCameraRenderMatrices(*sequenceCameraComponent, sequenceCamera, deviceExtent);
+                view      = frame.view;
+                projection = frame.projection;
+                cameraPos = frame.cameraPos;
+                // The view is rendered from this entity: its own companion
+                // geometry stays out, exactly like the camera preview.
+                viewOwner = sequenceCamera->getHandle();
+            }
+        }
+
         collector.declare(SceneViewDesc{
             .scene        = context.activeScene,
             .viewId       = authoringKey().viewId(),
-            .view         = editorCamera.getViewMatrix(),
-            .projection   = editorCamera.getProjectionMatrix(),
-            .cameraPos    = editorCamera.getPosition(),
+            .view         = view,
+            .projection   = projection,
+            .cameraPos    = cameraPos,
             .outputRect   = Rect2D{.pos = outputPos, .extent = deviceExtent},
             .pixelDensity = density > 0.0f ? density : 1.0f,
             .features     = baseFeatures | (bEditorGizmos ? gizmoFeature : 0u),
+            .viewOwner    = viewOwner,
         });
     }
 

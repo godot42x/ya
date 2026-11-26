@@ -129,6 +129,28 @@ void EditorLayer::onUpdate(float dt)
     }
 }
 
+void EditorLayer::setSequenceCameraProvider(uint64_t providerId, SequenceCameraProvider provider)
+{
+    _sequenceCameraProvider   = std::move(provider);
+    _sequenceCameraProviderId = providerId;
+}
+
+void EditorLayer::clearSequenceCameraProvider(uint64_t providerId)
+{
+    // Only the registration that is still current may be cleared: a closing tab
+    // must not take away a newer tab's camera.
+    if (_sequenceCameraProviderId != providerId) {
+        return;
+    }
+    _sequenceCameraProvider   = nullptr;
+    _sequenceCameraProviderId = 0;
+}
+
+Entity* EditorLayer::sequenceCameraEntity(Scene& scene) const
+{
+    return _sequenceCameraProvider ? _sequenceCameraProvider(scene) : nullptr;
+}
+
 Entity* EditorLayer::getCameraPreviewEntity() const
 {
     Entity* selected = getSelectedEntity();

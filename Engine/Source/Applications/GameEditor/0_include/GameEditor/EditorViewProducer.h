@@ -14,6 +14,11 @@ struct EditorLayer;
 /// It declares the authoring viewport's primary view from the editor camera
 /// while the editor owns the viewport: stopped, simulation, and Play after
 /// Detach. While Play still owns the panel the game camera is the picture.
+///
+/// A playing Scene Sequence that is bound to a camera entity temporarily
+/// supplies that View's matrices instead (see EditorLayer's sequence camera
+/// provider). The editor camera itself is never written, so the fallback is
+/// simply the next frame's answer being "no sequence camera".
 /// The inset preview of the camera the user selected is the editor's to choose.
 /// It declares those views only while an editor viewport is on screen, so a
 /// hidden viewport records no world graph. Everything is expressed by declaring

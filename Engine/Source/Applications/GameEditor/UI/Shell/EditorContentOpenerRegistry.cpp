@@ -136,6 +136,11 @@ void registerBuiltinContentOpeners(EditorContentOpenerRegistry& registry)
         }
         layer.requestOpenAnimationSet(std::move(assetPath));
     });
+    // Data, not a new asset kind: the sequence tab is where the document is
+    // played, so the opener only queues the path and raises that tab.
+    registry.registerOpener(".sequence.json", [](EditorLayer& layer, std::string utf8Path) {
+        layer.requestOpenSequence(std::move(utf8Path));
+    });
 }
 
 } // namespace ya

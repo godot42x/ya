@@ -123,7 +123,8 @@ TEST(EditorContentOpenerRegistryTest, BuiltinOpenersIncludeTheFourContentSuffixe
     EXPECT_TRUE(hasExtension(registry, ".mat"));
     EXPECT_TRUE(hasExtension(registry, ".material"));
     EXPECT_TRUE(hasExtension(registry, ".yaanim.json"));
-    EXPECT_EQ(registry.all().size(), 7u);
+    EXPECT_TRUE(hasExtension(registry, ".sequence.json"));
+    EXPECT_EQ(registry.all().size(), 8u);
 
     EXPECT_NE(registry.find("Town.scene.json"), nullptr);
     EXPECT_NE(registry.find("Pair.prefab.json"), nullptr);
@@ -133,10 +134,11 @@ TEST(EditorContentOpenerRegistryTest, BuiltinOpenersIncludeTheFourContentSuffixe
     EXPECT_NE(registry.find("Lit.MATERIAL"), nullptr);
     EXPECT_NE(registry.find("Lit.material"), registry.find("Lit.mat"));
     EXPECT_NE(registry.find("Hero.yaanim.json"), nullptr);
+    EXPECT_NE(registry.find("Content/Sequences/csm_slow.sequence.json"), nullptr);
     EXPECT_EQ(registry.find("notes.txt"), nullptr);
 
     registerBuiltinContentOpeners(registry);
-    EXPECT_EQ(registry.all().size(), 7u);
+    EXPECT_EQ(registry.all().size(), 8u);
 }
 
 TEST(EditorContentOpenerRegistryTest, YaAnimOpenerIsRegistered)

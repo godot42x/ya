@@ -983,6 +983,11 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
                 (void)session->surface().invokeTab("animation-set-editor");
             }
         });
+        _layer->setShowSequenceEditorHandler([this]() {
+            if (EditorWindowSession* session = _windows.find(kDefaultEditorWindowId)) {
+                (void)session->surface().invokeTab("sequence-editor");
+            }
+        });
         _layer->setOpenDocumentEditorHandler([this](EEditorDocumentKind kind, std::string key) -> bool {
             if (EditorWindowSession* session = _windows.find(kDefaultEditorWindowId)) {
                 return session->surface().openDocumentEditor(kind, std::move(key));
