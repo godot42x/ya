@@ -44,6 +44,17 @@ class YA_GAME_RUNTIME_API AppAutomationControlService
                                    Extent2D        presentationExtent);
 
   private:
+    /// One named render target asked for over the automation port. Deferred by
+    /// two ticks on purpose: the debug targets are only resolved on frames that
+    /// requested them, so the image does not exist yet when the call arrives.
+    struct TargetCaptureRequest
+    {
+        AppAutomationControlServer::RequestPtr waiter;
+        std::string                            name;
+        std::string                            outputPath;
+        int                                    framesToWait = 2;
+    };
+
     struct ScreenshotRequest
     {
         AppAutomationControlServer::RequestPtr waiter;
@@ -52,6 +63,8 @@ class YA_GAME_RUNTIME_API AppAutomationControlService
         uint64_t                               earliestTick = 0;
         AppScreenshotCaptureState              state;
     };
+
+    std::optional<TargetCaptureRequest> _pendingTargetCapture;
 
     /// The method table is bound on the first update: handlers are this
     /// service's verbs over the App instance that owns it (its address is
@@ -66,6 +79,8 @@ class YA_GAME_RUNTIME_API AppAutomationControlService
     void handleSetAppState(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetEditorCamera(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleCaptureScreenshot(App& app, const AppAutomationControlServer::RequestPtr& call);
+    void handleCaptureRenderTarget(App& app, const AppAutomationControlServer::RequestPtr& call);
+    void finishTargetCapture(App& app, IRender* render);
     void handleQuit(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleGetWorldViewState(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleListOverlaySprites(App& app, const AppAutomationControlServer::RequestPtr& call);

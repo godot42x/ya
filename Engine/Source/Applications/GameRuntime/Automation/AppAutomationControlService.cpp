@@ -1,5 +1,9 @@
 #include "GameRuntime/Automation/AppAutomationControlService.h"
 
+#include "GameRuntime/Automation/DebugTargetReadback.h"
+
+#include <cctype>
+
 #include "GameRuntime/App.h"
 #include "ECS/Systems/JSScriptingSystem.h"
 #include "GameRuntime/AppSceneServices.h"
@@ -436,6 +440,7 @@ void AppAutomationControlService::bindMethods(App& app)
     _methods.add("set_app_state", [this, &app](const RequestPtr& call) { handleSetAppState(app, call); });
     _methods.add("set_editor_camera", [this, &app](const RequestPtr& call) { handleSetEditorCamera(app, call); });
     _methods.add("capture_screenshot", [this, &app](const RequestPtr& call) { handleCaptureScreenshot(app, call); });
+    _methods.add("capture_render_target", [this, &app](const RequestPtr& call) { handleCaptureRenderTarget(app, call); });
     _methods.add("quit", [this, &app](const RequestPtr& call) { handleQuit(app, call); });
     _methods.add("get_world_view_state", [this, &app](const RequestPtr& call) { handleGetWorldViewState(app, call); });
     _methods.add("list_overlay_sprites", [this, &app](const RequestPtr& call) { handleListOverlaySprites(app, call); });
@@ -461,6 +466,10 @@ void AppAutomationControlService::onTickCompleted(App&                         a
                                                    std::shared_ptr<RenderTexture> presentationImage,
                                                    uint64_t                     hostTick)
 {
+    // A target capture owns its own waiter and does not touch the screenshot
+    // state, so it runs before that early return rather than beside it.
+    finishTargetCapture(app, render);
+
     if (!_pendingScreenshot) {
         return;
     }
@@ -504,6 +513,117 @@ void AppAutomationControlService::onTickCompleted(App&                         a
                      makeError(*screenshot.waiter, "failed to enqueue screenshot request"));
         _pendingScreenshot.reset();
     }
+}
+
+namespace
+{
+
+bool sameLabelIgnoringCase(const std::string& lhs, const std::string& rhs)
+{
+    if (lhs.size() != rhs.size()) {
+        return false;
+    }
+    for (size_t i = 0; i < lhs.size(); ++i) {
+        if (std::tolower(static_cast<unsigned char>(lhs[i])) != std::tolower(static_cast<unsigned char>(rhs[i]))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+void AppAutomationControlService::handleCaptureRenderTarget(
+    App& app, const AppAutomationControlServer::RequestPtr& call)
+{
+    const std::string name  = call->params.value("name", std::string{});
+    const std::string path  = call->params.value("path", std::string{});
+    if (name.empty() || path.empty()) {
+        completeCall(call, makeError(*call, "capture_render_target requires params.name and params.path"));
+        return;
+    }
+    if (_pendingTargetCapture) {
+        completeCall(call, makeError(*call, "a render target capture is already in flight"));
+        return;
+    }
+
+    // Resolving the targets is a per-frame decision (see RenderRuntime::requestDebugExports):
+    // asking here makes the next two frames publish them, and only then does
+    // the image a client named exist.
+    auto& renderServices = app.getRenderServices();
+    renderServices.requestDebugExports(renderServices.getDisplayedViewId(), true);
+    _pendingTargetCapture = TargetCaptureRequest{
+        .waiter = call,
+        .name   = name,
+        .outputPath = path,
+    };
+}
+
+void AppAutomationControlService::finishTargetCapture(App& app, IRender* render)
+{
+    if (!_pendingTargetCapture) {
+        return;
+    }
+    TargetCaptureRequest& request = *_pendingTargetCapture;
+    if (request.framesToWait > 0) {
+        --request.framesToWait;
+        return;
+    }
+    if (render == nullptr) {
+        completeCall(request.waiter, makeError(*request.waiter, "no renderer to read the target from"));
+        _pendingTargetCapture.reset();
+        return;
+    }
+
+    auto& renderServices = app.getRenderServices();
+    const RenderViewportSnapshot snapshot =
+        renderServices.buildViewportSnapshot(app.getSceneServices().getActiveScene());
+    if (!snapshot.debugCatalog) {
+        completeCall(request.waiter,
+                     makeError(*request.waiter, "the displayed view published no debug targets this frame"));
+        _pendingTargetCapture.reset();
+        return;
+    }
+
+    const RenderViewportDebugCatalog& catalog = *snapshot.debugCatalog;
+    for (size_t i = 0; i < catalog.slots.size(); ++i) {
+        if (!sameLabelIgnoringCase(catalog.slots[i].label, request.name)) {
+            continue;
+        }
+        if (i >= snapshot.debugImages.size() || !snapshot.debugImages[i].image) {
+            completeCall(request.waiter,
+                         makeError(*request.waiter, "target '" + catalog.slots[i].label + "' has no image this frame"));
+            _pendingTargetCapture.reset();
+            return;
+        }
+        std::string error;
+        if (!writeImageToPng(*render, *snapshot.debugImages[i].image, catalog.slots[i].aspectFlags,
+                             request.outputPath, error)) {
+            completeCall(request.waiter, makeError(*request.waiter, std::move(error)));
+            _pendingTargetCapture.reset();
+            return;
+        }
+        completeCall(request.waiter,
+                     makeSuccess(*request.waiter,
+                                 {
+                                     {"path", std::filesystem::path(request.outputPath).generic_string()},
+                                     {"target", catalog.slots[i].label},
+                                 }));
+        _pendingTargetCapture.reset();
+        return;
+    }
+
+    std::string available;
+    for (const auto& slot : catalog.slots) {
+        if (!available.empty()) {
+            available += ", ";
+        }
+        available += slot.label;
+    }
+    completeCall(request.waiter,
+                 makeError(*request.waiter,
+                           "no render target named '" + request.name + "'; available: " + available));
+    _pendingTargetCapture.reset();
 }
 
 bool AppAutomationControlService::appendPresentationCapture(uint64_t hostTick,
