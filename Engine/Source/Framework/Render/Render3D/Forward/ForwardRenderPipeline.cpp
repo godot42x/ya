@@ -958,6 +958,7 @@ ShadowRuntimeState ForwardRenderPipeline::buildShadowState() const
     shadowState.maxShadowedPointLights  = shadowSettings.getEffectivePointLightCount();
     shadowState.filter                  = shadowSettings.filter;
     shadowState.bias                    = shadowSettings.bias;
+    shadowState.directionalBiasTexels   = shadowSettings.directionalBiasTexels;
     shadowState.normalBiasTexels              = shadowSettings.normalBiasTexels;
     shadowState.shadowMapResolution     = _shadowResources.directionalExtent.width > 0
         ? _shadowResources.directionalExtent.width

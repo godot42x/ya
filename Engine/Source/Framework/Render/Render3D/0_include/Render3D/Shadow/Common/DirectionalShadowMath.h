@@ -31,6 +31,10 @@ struct CascadeData
     /// kept so callers can assert it and so a future cache key need not re-derive
     /// it from the matrix (the matrix mixes the light basis into [0][0]).
     std::array<float, MAX_DIRECTIONAL_CASCADES>     radii{};
+    /// Depth window (far - near) of each cascade, in world units. The shading
+    /// bias is expressed in texels, so turning it into a depth fraction needs
+    /// this cascade own window, not an assumed one.
+    std::array<float, MAX_DIRECTIONAL_CASCADES>     depthRanges{};
     uint32_t                                        count = 1;
 };
 

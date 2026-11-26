@@ -30,6 +30,7 @@ constexpr const char* DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_RESOLUTION          = 
 constexpr const char* DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_FILTER              = "render.deferred.shadow.filter";
 constexpr const char* DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_BIAS                = "render.deferred.shadow.bias";
 constexpr const char* DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_NORMAL_BIAS         = "render.deferred.shadow.normalBias";
+constexpr const char* DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_BIAS    = "render.deferred.shadow.directionalBiasTexels";
 constexpr const char* DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_DIST    = "render.deferred.shadow.directionalDistance";
 constexpr const char* DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_CASCADE = "render.deferred.shadow.directionalCascades";
 constexpr const char* DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_STABLE  = "render.deferred.shadow.directionalStableFit";
@@ -71,6 +72,9 @@ void applyAutomationOverrides(const AppAutomationShadowOverrides& overrides, Sha
     }
     if (overrides.normalBiasTexels) {
         shadowSettings.normalBiasTexels = *overrides.normalBiasTexels;
+    }
+    if (overrides.directionalBiasTexels) {
+        shadowSettings.directionalBiasTexels = *overrides.directionalBiasTexels;
     }
     if (overrides.directionalDistance) {
         shadowSettings.directionalDistance = *overrides.directionalDistance;
@@ -164,6 +168,25 @@ ShadowSettings loadSettingsFromDocument(const std::string& documentName, const S
                          "clamped to {}; the value is a texel count, not world units",
                          configuredNormalBiasTexels, MIN_NORMAL_BIAS_TEXELS, MAX_NORMAL_BIAS_TEXELS,
                          settings.normalBiasTexels);
+        }
+    }
+    settings.directionalBiasTexels = config.getOr<float>(
+        documentName,
+        shadow_settings_config_detail::DEFERRED_PIPELINE_CONFIG_KEY_SHADOW_DIRECTIONAL_BIAS,
+        settings.directionalBiasTexels);
+    {
+        constexpr float MIN_DIRECTIONAL_BIAS_TEXELS = 0.25f;
+        constexpr float MAX_DIRECTIONAL_BIAS_TEXELS = 32.0f;
+        static bool bWarnedAboutDirectionalBias = false;
+        const float configuredDirectionalBias = settings.directionalBiasTexels;
+        settings.directionalBiasTexels = std::clamp(configuredDirectionalBias,
+                                                    MIN_DIRECTIONAL_BIAS_TEXELS,
+                                                    MAX_DIRECTIONAL_BIAS_TEXELS);
+        if (!bWarnedAboutDirectionalBias && settings.directionalBiasTexels != configuredDirectionalBias) {
+            bWarnedAboutDirectionalBias = true;
+            YA_CORE_WARN("shadow setting 'directionalBiasTexels' = {} is outside [{}, {}] texels and was clamped to {}",
+                         configuredDirectionalBias, MIN_DIRECTIONAL_BIAS_TEXELS, MAX_DIRECTIONAL_BIAS_TEXELS,
+                         settings.directionalBiasTexels);
         }
     }
     settings.directionalDistance = config.getOr<float>(documentName,

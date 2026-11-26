@@ -74,8 +74,19 @@ struct ShadowSettings
     EShadowFilter::T filter = EShadowFilter::Hard;
 
     // Bias
+    //
+    // Two bias contracts, because the two shadow kinds do not share a depth
+    // window: the point/spot maps are one light at a time and keep the classic
+    // normalised depth bias, while the directional cascades cover the casters'
+    // whole extent and are biased in texels of their own cascade. A single value
+    // for both is what made the directional term vanish once the depth window
+    // grew to the casters (0.0005 over a 200-unit window is nothing).
     float bias       = 0.0005f;
     float normalBiasTexels = 0.05f;
+    /// Directional cascade depth bias, in texels of that cascade. Converted to a
+    /// fraction of the cascade's depth window by the shader, so the same value
+    /// keeps the same meaning at every cascade and every window size.
+    float directionalBiasTexels = 2.0f;
 
     // ─── Helpers ─────────────────────────────────────────────────────
 

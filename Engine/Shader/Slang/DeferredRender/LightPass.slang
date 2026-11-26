@@ -58,6 +58,9 @@ struct DirectionalLight{
     float4x4 shadowMatrices[MAX_DIRECTIONAL_CASCADES];
     float4 cascadeSplits;
     float4 cascadeTexelWorld;
+    // Depth window per cascade, in world units. The bias law needs it to turn a
+    // texel count into a fraction of this cascade own depth range.
+    float4 cascadeDepthRange;
     uint cascadeCount;
     float biasTexels;
     float normalBiasTexels;
@@ -192,7 +195,9 @@ float sampleDirectionalCascade(vec3 worldPos, vec3 norm, vec3 lightDir, uint cas
         return 0.0;
     }
 
-    float bias = directionalSlackWorld(norm, lightDir, uDirectionalLight.dirLight.biasTexels, uDirectionalLight.dirLight.shadowTexelSize);
+    float bias = directionalSlackDepth(norm, lightDir, uDirectionalLight.dirLight.biasTexels,
+                                    uDirectionalLight.dirLight.cascadeTexelWorld[cascadeIndex],
+                                    uDirectionalLight.dirLight.cascadeDepthRange[cascadeIndex]);
     return shadowPcf(uDirectionalLightShadowMap, uv, cascadeIndex, curDepth, bias,
                      uDirectionalLight.dirLight.shadowTexelSize, uDirectionalLight.dirLight.shadowFilter);
 }

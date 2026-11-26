@@ -19,6 +19,8 @@ struct ShadowRuntimeState
     EShadowFilter::T filter          = EShadowFilter::Hard;
     float            bias            = 0.0005f;
     float            normalBiasTexels      = 0.02f;
+    /// Directional cascade bias, in texels of each cascade depth window.
+    float            directionalBiasTexels = 2.0f;
 
     IImageView* directionalDepthIV = nullptr;
     /// One cube array over every shadowed light's faces; every path binds this

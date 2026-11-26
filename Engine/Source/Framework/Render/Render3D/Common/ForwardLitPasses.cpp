@@ -821,9 +821,7 @@ void ForwardLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
         outLight.dirLight.shadowTexelSize = _shadowState.shadowMapResolution > 0
                                                 ? 1.0f / static_cast<float>(_shadowState.shadowMapResolution)
                                                 : 0.0f;
-        outLight.dirLight.biasTexels = _shadowState.shadowMapResolution > 0
-                                           ? _shadowState.bias * static_cast<float>(_shadowState.shadowMapResolution)
-                                           : 0.0f;
+        outLight.dirLight.biasTexels = _shadowState.directionalBiasTexels;
         outLight.dirLight.normalBiasTexels = _shadowState.normalBiasTexels;
         for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
             outLight.dirLight.shadowMatrices[cascadeIndex] = fd.directionalCascades.viewProjections[cascadeIndex];
@@ -836,6 +834,8 @@ void ForwardLitPasses::fillPBRLightFromFrameData(const ViewRenderData& fd,
                     ? (2.0f * fd.directionalCascades.radii[cascadeIndex]) /
                           static_cast<float>(_shadowState.shadowMapResolution)
                     : 0.0f;
+            outLight.dirLight.cascadeDepthRange[cascadeIndex] =
+                fd.directionalCascades.depthRanges[cascadeIndex];
         }
         outLight.hasDirLight            = true;
     }
@@ -882,8 +882,8 @@ void ForwardLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
         outLight.dirLight.shadowTexelSize = _shadowState.shadowMapResolution > 0
                                                 ? 1.0f / static_cast<float>(_shadowState.shadowMapResolution)
                                                 : 0.0f;
-        outLight.dirLight.biasTexels = _shadowState.shadowMapResolution > 0
-                                           ? _shadowState.bias * static_cast<float>(_shadowState.shadowMapResolution)
+        outLight.dirLight.biasTexels = _shadowState.directionalBiasTexels
+                                           ? _shadowState.directionalBiasTexels
                                            : 0.0f;
         outLight.dirLight.normalBiasTexels = _shadowState.normalBiasTexels;
         for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
@@ -897,6 +897,8 @@ void ForwardLitPasses::fillPhongLightFromFrameData(const ViewRenderData& fd,
                     ? (2.0f * fd.directionalCascades.radii[cascadeIndex]) /
                           static_cast<float>(_shadowState.shadowMapResolution)
                     : 0.0f;
+            outLight.dirLight.cascadeDepthRange[cascadeIndex] =
+                fd.directionalCascades.depthRanges[cascadeIndex];
         }
     }
 

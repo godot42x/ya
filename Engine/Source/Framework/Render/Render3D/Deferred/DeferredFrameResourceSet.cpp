@@ -65,11 +65,9 @@ DeferredFrameResourceSet::DirectionalLightState DeferredFrameResourceSet::buildD
 {
     DirectionalLightState state{};
     state.hasDirLight              = 0;
-    // The shader law multiplies texels by the map's texel size, so the config
-    // value (depth units) is converted once, here.
-    state.dirLight.biasTexels      = _shadowState.shadowMapResolution > 0
-        ? _shadowState.bias * static_cast<float>(_shadowState.shadowMapResolution)
-        : 0.0f;
+    // The setting is a texel count, and the shader law turns it into a fraction of
+    // each cascade own depth window. Nothing is rescaled here: one unit, one place.
+    state.dirLight.biasTexels      = _shadowState.directionalBiasTexels;
     state.dirLight.normalBiasTexels = _shadowState.normalBiasTexels;
     state.dirLight.shadowFilter    = static_cast<uint32_t>(_shadowState.filter);
     state.dirLight.shadowTexelSize = _shadowState.shadowMapResolution > 0
@@ -94,6 +92,8 @@ DeferredFrameResourceSet::DirectionalLightState DeferredFrameResourceSet::buildD
                     ? (2.0f * frameData.directionalCascades.radii[cascadeIndex]) /
                           static_cast<float>(_shadowState.shadowMapResolution)
                     : 0.0f;
+            state.dirLight.cascadeDepthRange[cascadeIndex] =
+                frameData.directionalCascades.depthRanges[cascadeIndex];
         }
         state.hasDirLight = 1;
     }

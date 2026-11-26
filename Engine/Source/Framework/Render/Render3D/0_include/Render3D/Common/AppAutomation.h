@@ -26,6 +26,7 @@ struct AppAutomationShadowOverrides
     YA_REFLECT_FIELD(filter)
     YA_REFLECT_FIELD(bias)
     YA_REFLECT_FIELD(normalBiasTexels)
+    YA_REFLECT_FIELD(directionalBiasTexels)
     YA_REFLECT_FIELD(directionalDistance)
     YA_REFLECT_FIELD(directionalCascades)
     YA_REFLECT_FIELD(directionalCascadeSplitRatios)
@@ -41,6 +42,7 @@ struct AppAutomationShadowOverrides
     std::optional<EShadowFilter::T>  filter;
     std::optional<float>             bias;
     std::optional<float>             normalBiasTexels;
+    std::optional<float>             directionalBiasTexels;
     std::optional<float>             directionalDistance;
     std::optional<uint32_t>          directionalCascades;
     std::optional<std::array<float, MAX_DIRECTIONAL_CASCADES - 1>> directionalCascadeSplitRatios;

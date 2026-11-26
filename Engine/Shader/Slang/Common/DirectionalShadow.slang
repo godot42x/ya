@@ -18,21 +18,27 @@ float3 directionalNormalOffsetWorld(float3 worldPos, float3 worldNormal, float n
     return worldPos + normalize(worldNormal) * (normalBiasTexels * texelWorld);
 }
 
-// Depth slack in the cascade's depth units. The cascade is orthographic, so one
-// texel is texelSize of its depth range; the slope term widens the slack as the
-// surface turns away from the light, where one texel covers more surface.
-// texelSize here is the map's texel size in *normalised depth*, 1/resolution: the
-// cascade's depth range is the unit, so the slack is a fraction of the window and
-// scales with the cascade for free. That is a different unit from the normal
-// offset below, on purpose -- see each comment.
-float directionalSlackWorld(float3 worldNormal, float3 lightDirection, float biasTexels, float texelSize)
+// Depth slack as a fraction of this cascade's own depth window.
+//
+// The setting is a texel count, because that is the unit the author can reason
+// about: one texel of the cascade is one step of the map's depth precision. One
+// texel is texelWorld world units wide *across* the light axis, and the depth
+// window is depthRange world units *along* it, so the fraction is
+// texelWorld / depthRange. Skipping that division (using 1/resolution instead) is
+// what made the bias collapse once the window grew to cover the casters: the
+// same number then meant "one texel of a two-unit window" and the shadowed
+// surface sampled its own depth.
+//
+// The slope term widens the slack as the surface turns away from the light, where
+// one texel covers more surface.
+float directionalSlackDepth(float3 worldNormal, float3 lightDirection, float biasTexels,
+                            float texelWorld, float depthRange)
 {
     float ndotl = saturate(dot(normalize(worldNormal), normalize(lightDirection)));
-    // 1.5 at grazing, 1.0 facing the light. It was 3.0 with no measurement
-    // behind the number; 1.5 is where the old line settled after measuring that a
-    // larger factor only widened the contact gap (the directional and point
-    // passes cull front faces, so this slack buys peter-panning, not anti-acne).
-    return biasTexels * texelSize * lerp(1.5, 1.0, ndotl);
+    // 1.5 at grazing, 1.0 facing the light: a larger factor only widened the
+    // contact gap, because both shadow passes cull front faces.
+    float worldSlack = biasTexels * texelWorld * lerp(1.5, 1.0, ndotl);
+    return worldSlack / max(depthRange, 1.0e-4);
 }
 
 // Which cascade a fragment reads, and whether it reads two of them.

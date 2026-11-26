@@ -130,6 +130,7 @@ CascadeData fitSingleCascade(const glm::vec3& lightDirection,
     result.count              = 1;
     result.splits[0]          = shadowDistance;
     result.radii[0]           = radius;
+    result.depthRanges[0]     = farPlane - nearPlane;
     result.viewProjections[0] = fitCascade(cameraPosition,
                                            lightDirection,
                                            radius,
@@ -199,6 +200,7 @@ CascadeData buildCascades(const glm::vec3& lightDirection,
             farPlane      = std::max(nearPlane + 1.0f, casterSpan + DEPTH_MARGIN);
         }
 
+        result.depthRanges[cascadeIndex]     = farPlane - nearPlane;
         result.viewProjections[cascadeIndex] = fitCascade(cameraPosition,
                                                           lightDirection,
                                                           radius,
