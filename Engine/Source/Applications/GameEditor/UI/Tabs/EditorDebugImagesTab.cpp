@@ -342,8 +342,10 @@ void EditorDebugImagesTab::rebuild(WidgetTree& tree)
                                                        "DebugGroupItemRow_" + std::to_string(groupIndex),
                                                        itemComboLabel(group.type),
                                                        itemCombo));
-        attachChild(tree, *body, makePreviewWell("DebugGroupPreviewWell_" + std::to_string(groupIndex), preview),
-                    {0.0f, editor_density::kDebugPreviewHeight});
+        // Fill, not a preferred size: a preferred width of 0 collapses the well to
+        // zero width in the column, so every preview drew nothing.
+        attachFill(tree, *body, makePreviewWell("DebugGroupPreviewWell_" + std::to_string(groupIndex), preview),
+                   {0.0f, editor_density::kDebugPreviewHeight});
         _groups.push_back(std::move(row));
     }
 
@@ -395,8 +397,8 @@ void EditorDebugImagesTab::rebuild(WidgetTree& tree)
         attachChild(tree, *_contentHost, card);
         attachChild(tree, *body, label);
         attachChild(tree, *body, maskRow, {0.0f, editor_density::kToolbarHeight});
-        attachChild(tree, *body, makePreviewWell("DebugSlotPreviewWell_" + std::to_string(slotIndex), preview),
-                    {0.0f, editor_density::kDebugPreviewHeight});
+        attachFill(tree, *body, makePreviewWell("DebugSlotPreviewWell_" + std::to_string(slotIndex), preview),
+                   {0.0f, editor_density::kDebugPreviewHeight});
         _slots.push_back(std::move(row));
     }
 }
