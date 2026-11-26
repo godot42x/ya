@@ -125,9 +125,7 @@ void ViewOverlayStage::init(IRender* render, stdptr<IDescriptorSetLayout> skybox
     initWorldGrid();
     initOverlay();
     _debugRenderSystem->init(_render);
-    _debugRenderSystem->setReverseViewportY(bReverseViewportY);
     _debugSkinning.init(_render);
-    _debugSkinning.bReverseViewportY = bReverseViewportY;
 }
 
 void ViewOverlayStage::initSkybox(stdptr<IDescriptorSetLayout> skyboxFrameDSL)
@@ -475,7 +473,7 @@ void ViewOverlayStage::drawWorldGrid(const RenderStageContext& ctx)
     cmdBuf->debugBeginLabel("EditorWorldGrid");
     cmdBuf->bindPipeline(_worldGridPipeline.get());
 
-    setViewportAndScissor(*cmdBuf, vpW, vpH, bReverseViewportY);
+    setGeometryViewport(*cmdBuf, vpW, vpH);
     cmdBuf->pushConstants(_worldGridPPL.get(), EShaderStage::Fragment, 0, sizeof(pc), &pc);
     cmdBuf->draw(3, 1, 0, 0);
     cmdBuf->debugEndLabel();
@@ -500,7 +498,7 @@ void ViewOverlayStage::drawBillboards(const RenderStageContext& ctx, const Frame
     cmdBuf->debugBeginLabel("BillboardOverlay");
     cmdBuf->bindPipeline(_billboardPipeline.get());
 
-    setViewportAndScissor(*cmdBuf, vpW, vpH, bReverseViewportY);
+    setGeometryViewport(*cmdBuf, vpW, vpH);
     cmdBuf->bindDescriptorSets(_billboardPPL.get(), 0, {overlay.billboardFrame.set, overlay.billboardTextures.set});
 
     for (const auto& billboard : frameInputs.billboards) {
@@ -532,7 +530,7 @@ void ViewOverlayStage::drawSkybox(const RenderStageContext& ctx, const FrameInpu
 
     cmdBuf->bindPipeline(_skyboxPipeline.get());
 
-    setViewportAndScissor(*cmdBuf, vpW, vpH, bReverseViewportY);
+    setGeometryViewport(*cmdBuf, vpW, vpH);
 
     cmdBuf->bindDescriptorSets(_skyboxPPL.get(), 0, {skyboxInput.frameDescriptorSet, skyboxInput.descriptorSet});
     skyboxInput.mesh->draw(cmdBuf);
@@ -552,8 +550,6 @@ void ViewOverlayStage::drawOverlay(const RenderStageContext& ctx, const FrameInp
         return;
     }
     auto& debugSystem = *_debugRenderSystem;
-    debugSystem.setReverseViewportY(bReverseViewportY);
-    _debugSkinning.bReverseViewportY   = bReverseViewportY;
 
     // Simple material entities (from snapshot)
     const auto& staticBuckets  = fd.drawBuckets.staticMeshes;
@@ -582,7 +578,7 @@ void ViewOverlayStage::drawOverlay(const RenderStageContext& ctx, const FrameInp
 
     cmdBuf->bindPipeline(_overlayPipeline.get());
 
-    setViewportAndScissor(*cmdBuf, vpW, vpH, bReverseViewportY);
+    setGeometryViewport(*cmdBuf, vpW, vpH);
 
     const glm::mat4 overlayViewProj = fd.projection * fd.view;
 

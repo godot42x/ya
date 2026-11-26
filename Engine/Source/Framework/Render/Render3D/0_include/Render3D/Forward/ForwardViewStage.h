@@ -77,7 +77,6 @@ struct ForwardViewStage : public IRenderStage
     // ═══════════════════════════════════════════════════════════════
 
     IRender* _render = nullptr;
-    bool     bReverseViewportY = true;
 
     ShadowRuntimeState _shadowState{};
     ForwardViewAuxPasses _auxPasses{};

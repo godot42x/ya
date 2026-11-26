@@ -1,4 +1,5 @@
 #include "Common/Helper.slang"
+#include "Common/ScreenSpace.slang"
 
 
 struct PushConstants {
@@ -30,7 +31,7 @@ void vertMain(uint vertexId : SV_VertexID, out VertexOutput OUT)
         pos = float2(-1.0, 3.0);
     }
 
-    OUT.uv          = pos * 0.5 + 0.5;
+    OUT.uv          = screenUVFromClipPos(pos);
     OUT.sv_position = float4(pos, 0.0, 1.0);
 }
 

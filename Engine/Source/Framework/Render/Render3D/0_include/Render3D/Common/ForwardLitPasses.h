@@ -64,7 +64,6 @@ class ForwardLitPasses
         DescriptorSetHandle       skinningDS = nullptr;
         DescriptorSetHandle       pbrFrameDescriptorSet = nullptr;
         DescriptorSetHandle       phongFrameDescriptorSet = nullptr;
-        bool                      bReverseViewportY = true;
     };
 
     void init(const InitDesc& desc);

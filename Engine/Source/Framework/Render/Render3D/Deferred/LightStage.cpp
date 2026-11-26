@@ -1,6 +1,7 @@
 #include "Render3D/Deferred/LightStage.h"
 #include "RHI/Render.h"
 #include "RHI/Backend/TextureLibrary.h"
+#include "RHI/Core/RenderingInfoUtils.h"
 
 #include "Core/Config/ConfigManager.h"
 #include "Core/Profiling/PerfKeys.h"
@@ -313,8 +314,10 @@ void LightStage::execute(const RenderStageContext& ctx,
     cmdBuf->debugBeginLabel("LightStage");
 
     cmdBuf->bindPipeline(_pipeline.get());
-    cmdBuf->setViewport(0.0f, 0.0f, static_cast<float>(vpW), static_cast<float>(vpH)); // viewport-exempt: light quad carries its own uv orientation
-    cmdBuf->setScissor(0, 0, vpW, vpH);
+    // Same entry and same orientation as every other screen-space pass. The light
+    // quad was exempt on the grounds that it carries its own uv, which left it the
+    // one pass outside the tree's screen-space convention.
+    setFullscreenViewport(*cmdBuf, vpW, vpH);
 
     cmdBuf->bindDescriptorSets(_pipelineLayout.get(), 0, {
                                                              frameAndLight,

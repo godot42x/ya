@@ -96,9 +96,4 @@ void DebugRenderSystem::requestSettings(const DebugPrimitives::SettingsSnapshot&
     _primitives.requestSettings(settings);
 }
 
-void DebugRenderSystem::setReverseViewportY(bool enabled)
-{
-    _primitives.setReverseViewportY(enabled);
-}
-
 } // namespace ya

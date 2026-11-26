@@ -26,7 +26,6 @@ struct DebugSkinning
     stdptr<IGraphicsPipeline> _pipeline;
     stdptr<IPipelineLayout>   _pipelineLayout;
     bool                      bEnabled          = false;
-    bool                      bReverseViewportY = true;
     int32_t                   pickingBone       = 0;
 
     void init(IRender* render)
@@ -127,7 +126,7 @@ struct DebugSkinning
 
         cmdBuf->bindPipeline(_pipeline.get());
 
-        setViewportAndScissor(*cmdBuf, viewWidth, viewHeight, bReverseViewportY);
+        setGeometryViewport(*cmdBuf, viewWidth, viewHeight);
 
         // One matrix: three matrices and the bone index are 208 bytes, over the 128-byte range every device
         // guarantees.

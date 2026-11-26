@@ -376,7 +376,6 @@ RenderPipelineSettings DeferredRenderPipeline::buildSettingsSnapshot() const
         .kind              = ERenderPipelineKind::Deferred,
         .shadow            = currentShadowSettings(),
         .postProcessing    = _postProcessStage.getState(),
-        .bReverseViewportY = _bReverseViewportY,
         // Publish what the stage is running, not what was requested last.
         .fog               = _fogStage ? _fogStage->getSettings() : _fog,
         .bSSAOEnabled      = _bEnableSSAO,
@@ -480,7 +479,6 @@ void DeferredRenderPipeline::applyPendingSettings()
     const RenderPipelineSettings settings = std::move(*_pendingSettings);
     _pendingSettings.reset();
 
-    _bReverseViewportY = settings.bReverseViewportY;
     setSSAOEnabled(settings.bSSAOEnabled);
     _antiAliasing         = settings.antiAliasing;
     _taaHistoryBlend      = settings.taaHistoryBlend;
@@ -505,7 +503,7 @@ void DeferredRenderPipeline::applyPendingSettings()
     _fog = settings.fog;
     applyShadowSettings(settings.shadow);
     if (_ssaoStage) {
-        _ssaoStage->setSettings(_ssaoRadius, _ssaoBias, _ssaoPower, _ssaoIntensity, _bReverseViewportY);
+        _ssaoStage->setSettings(_ssaoRadius, _ssaoBias, _ssaoPower, _ssaoIntensity);
         _ssaoStage->setBlurEnabled(_bSSAOBlurEnabled);
     }
     if (_fogStage) {
@@ -519,11 +517,6 @@ void DeferredRenderPipeline::applyPendingSettings()
     }
     if (_lightStage) {
         _lightStage->setIBLSettings(_bEnablePBRDiffuseIBL, _bEnablePBRSpecularIBL);
-    }
-    if (_spriteStage) {
-        // Sprites rasterize against the same depth buffer as the opaque pass, so
-        // they share its viewport convention.
-        _spriteStage->setReverseViewportY(_bReverseViewportY);
     }
 }
 
@@ -550,15 +543,9 @@ void DeferredRenderPipeline::loadPersistentSettings()
     constexpr const char* RUNTIME_CONFIG_DOCUMENT = "runtime";
 
     auto& config = ConfigManager::get();
-    // Not a look. The colour-stream row order is an engine convention that every
-    // screen-space pass derives from, and a frame that disagrees with it is broken
-    // rather than merely different (the switch audit measured mean 27.9 against
-    // 120.4). The config key is still read so an old file loads, but its false is
-    // refused instead of honoured.
-    _bReverseViewportY = true;
-    if (config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.reverseViewportY", true) == false) {
-        YA_CORE_WARN("[render] render.deferred.reverseViewportY=false is ignored: the flip is a backend convention");
-    }
+    // The colour-stream row order is the backend convention, stated once in
+    // RHI/Core/RenderingInfoUtils.h (kColorStreamVerticallyFlipped). There is no
+    // config key for it: a pass asks which kind it is, not what value to use.
     _bEnableSSAO       = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssaoEnabled", _bEnableSSAO);
     _bEnableSSR        = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssrEnabled", _bEnableSSR);
     // One key for the mode; the legacy fxaa/taa switches are mapped only when it
@@ -883,7 +870,7 @@ void DeferredRenderPipeline::initStages()
 
     _ssaoStage = ya::makeShared<SSAOStage>();
     _ssaoStage->init(_render, frameResources->getSSAOFrameDSL());
-    _ssaoStage->setSettings(_ssaoRadius, _ssaoBias, _ssaoPower, _ssaoIntensity, _bReverseViewportY);
+    _ssaoStage->setSettings(_ssaoRadius, _ssaoBias, _ssaoPower, _ssaoIntensity);
     _ssaoStage->setBlurEnabled(_bSSAOBlurEnabled);
 
     _taaStage = ya::makeShared<TaaStage>();
@@ -950,7 +937,6 @@ void DeferredRenderPipeline::initStages()
 
     _spriteStage = ya::makeShared<Sprite2DStage>();
     _spriteStage->init(_render);
-    _spriteStage->setReverseViewportY(_bReverseViewportY);
 
     // The voxel probe is a diagnostic sink: it owns its pipelines, but no device
     // memory is allocated until an automation recording arms a frame (see
@@ -1545,8 +1531,7 @@ void DeferredRenderPipeline::syncFrameSettings(const RenderPipelineFrameContext&
         _ssaoStage->setSettings(_ssaoStage->getRadius(),
                                 _ssaoStage->getBias(),
                                 _ssaoStage->getPower(),
-                                _ssaoStage->getIntensity(),
-                                _bReverseViewportY);
+                                _ssaoStage->getIntensity());
         _ssaoStage->setBlurEnabled(_bSSAOBlurEnabled);
     }
 
@@ -1922,7 +1907,7 @@ DeferredPassOutputs DeferredRenderPipeline::buildGBufferPass(
                 },
             });
         },
-        [stageCtx = common.stageCtx, params, gBufferStage = _gBufferStage.get(), bReverseViewportY = _bReverseViewportY](RGRenderContext& rgCtx) {
+        [stageCtx = common.stageCtx, params, gBufferStage = _gBufferStage.get()](RGRenderContext& rgCtx) {
             const auto rasterParams = rgCtx.getRasterPassExecutionParams();
             [[maybe_unused]] IBuffer* const frameBuffer    = rgCtx.resolveBuffer(params.frame.handle);
             [[maybe_unused]] IBuffer* const lightBuffer    = rgCtx.resolveBuffer(params.light.handle);
@@ -1933,7 +1918,7 @@ DeferredPassOutputs DeferredRenderPipeline::buildGBufferPass(
             const auto gbufferExtent = rasterParams.getRenderExtent();
             const auto vpW           = gbufferExtent.width;
             const auto vpH           = gbufferExtent.height;
-            setViewportAndScissor(rgCtx.getCommandBuffer(), vpW, vpH, bReverseViewportY);
+            setGeometryViewport(rgCtx.getCommandBuffer(), vpW, vpH);
 
             gBufferStage->execute(stageCtx, GBufferStage::FrameInputs{
                 .frameAndLightDescriptorSet = params.frameAndLightDescriptorSet,
@@ -1976,7 +1961,6 @@ RGTextureHandle DeferredRenderPipeline::applyAfterLightingScreenSpaceEffects(
         // The GBuffer pass rasterizes through the engine's flipped viewport, so
         // the attachments are "y up" and an effect converting uv to clip space
         // has to flip. This is the pipeline's fact, not the effect's setting.
-        .bColorStreamVerticallyFlipped = _bReverseViewportY,
         // This View's frame input: an effect that produces a look-at-able image
         // publishes it only when this View asked.
         .bExportDebugTargets = bExportDebugTargets,
@@ -2010,7 +1994,6 @@ RGTextureHandle DeferredRenderPipeline::applyBeforeBloomScreenSpaceEffects(
         .surface     = RGTextureHandle{},
         // Depth comes from the same GBuffer attachment SSR reconstructs from,
         // so it follows that pass's viewport convention.
-        .bColorStreamVerticallyFlipped = _bReverseViewportY,
     };
     return _screenSpaceEffects.applyBeforeBloom(ctx, colorStream);
 }
@@ -2379,7 +2362,6 @@ void DeferredRenderPipeline::buildTaaPass(RenderGraph& graph,
         // The GBuffer pass rasterizes through the engine's flipped viewport, so
         // the attachments are "y up" and a pass converting uv to clip space has
         // to flip. This is the pipeline's fact, not the effect's setting.
-        .bColorStreamVerticallyFlipped = _bReverseViewportY,
         // TAA's two debug views (history weight, reprojection velocity) are graph
         // transients too: this View publishes them only on the frames it asked.
         .bExportDebugTargets = bExportDebugTargets,
@@ -2421,7 +2403,6 @@ void DeferredRenderPipeline::buildWorldProbePass(RenderGraph&                 gr
     _worldProbe->appendGraphPass(graph,
                                  stageCtx.camera.view,
                                  stageCtx.camera.projection,
-                                 _bReverseViewportY,
                                  bIsDisplayRoot,
                                  graphResources.textures.gBufferDepth,
                                  graphResources.textures.viewColor,
@@ -2563,7 +2544,6 @@ void DeferredRenderPipeline::buildTransparentLitPass(RenderGraph& graph,
          environmentLightingDS,
          skyboxDS,
          shadowDS,
-         bReverseViewportY = _bReverseViewportY,
          litPasses         = &_litPasses,
          unlitPass         = &_unlitPass](RGRenderContext& rgCtx) {
             rgCtx.beginDeclaredRasterRendering();
@@ -2575,7 +2555,6 @@ void DeferredRenderPipeline::buildTransparentLitPass(RenderGraph& graph,
                 .skinningDS                      = frameBinding.skinningDescriptorSet,
                 .pbrFrameDescriptorSet           = frameBinding.pbrFrameDescriptorSet,
                 .phongFrameDescriptorSet         = frameBinding.phongFrameDescriptorSet,
-                .bReverseViewportY               = bReverseViewportY,
             };
             litPasses->drawTransparentPBR(litContext);
             litPasses->drawTransparentPhong(litContext);
@@ -2584,7 +2563,6 @@ void DeferredRenderPipeline::buildTransparentLitPass(RenderGraph& graph,
                 .stageCtx                = stageCtx,
                 .skinningDS              = frameBinding.skinningDescriptorSet,
                 .unlitFrameDescriptorSet = frameBinding.unlitFrameDescriptorSet,
-                .bReverseViewportY       = bReverseViewportY,
             };
             unlitPass->drawTransparent(unlitContext);
             rgCtx.endRendering();

@@ -273,7 +273,7 @@ EquidistantCylindrical2CubeMap::ExecuteResult EquidistantCylindrical2CubeMap::ex
 
         ctx.cmdBuf->beginRendering(renderInfo);
         ctx.cmdBuf->bindPipeline(_pipeline.get());
-        setViewportAndScissor(*ctx.cmdBuf, extent.width, extent.height, false);
+        setOffscreenViewport(*ctx.cmdBuf, extent.width, extent.height);
         ctx.cmdBuf->bindDescriptorSets(_pipelineLayout.get(), 0, {descriptorSet});
         ctx.cmdBuf->pushConstants(_pipelineLayout.get(),
                                   EShaderStage::Vertex | EShaderStage::Fragment,

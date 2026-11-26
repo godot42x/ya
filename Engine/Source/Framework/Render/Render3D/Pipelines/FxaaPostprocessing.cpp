@@ -225,7 +225,7 @@ RGTextureHandle FxaaPostprocessing::appendGraphPasses(RenderGraph& graph, const 
 
             auto& cmdBuf = rgCtx.getCommandBuffer();
             cmdBuf.bindPipeline(_pipeline.get());
-            setViewportAndScissor(cmdBuf, renderExtent.width, renderExtent.height, false);
+            setFullscreenViewport(cmdBuf, renderExtent.width, renderExtent.height);
             cmdBuf.bindDescriptorSets(_inputPPL.get(), 0, {inputSet}, {});
             cmdBuf.pushConstants(
                 _inputPPL.get(),

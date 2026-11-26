@@ -280,7 +280,7 @@ std::optional<RGPassHandle> PointShadowPass::appendGraphPasses(
                     },
                 });
 
-                setViewportAndScissor(commandBuffer, _shadowExtent.width, _shadowExtent.height, false);
+                setOffscreenViewport(commandBuffer, _shadowExtent.width, _shadowExtent.height);
 
                 if (useIndirect) {
                     YA_PROFILE_SCOPE("PointShadowPass::DrawFaceIndirect");

@@ -409,7 +409,6 @@ void appendViewPasses(RenderGraph& graph,
             .depth      = resources.depth,
             // Every forward pass rasterizes through setViewportAndScissor(..,
             // bReverseViewportY), so the colour stream is "y up".
-            .bColorStreamVerticallyFlipped = true,
         };
         colorStream = deps.screenSpaceEffects->applyAfterLighting(effectCtx, colorStream);
     }

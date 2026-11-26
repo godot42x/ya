@@ -40,7 +40,6 @@ struct DeferredFrameGraphPassContext
     FrameContext*                            postContext = nullptr;
     Extent2D                                 viewExtent{};
     bool                                     bUseSSAO = false;
-    bool                                     bReverseViewportY = true;
     bool                                     bPostprocessOutputIsSRGB = false;
     uint64_t                                 viewId = 0;
     std::optional<RGPassHandle>              familyPredecessor = std::nullopt;

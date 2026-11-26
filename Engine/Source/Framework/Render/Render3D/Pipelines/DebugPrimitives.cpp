@@ -382,10 +382,10 @@ void DebugPrimitives::clearImmediate()
     _immediateShapeInstances.clear();
 }
 
-void DebugPrimitives::setViewportAndScissor(ICommandBuffer* cmdBuf, uint32_t viewWidth, uint32_t viewHeight) const
+void DebugPrimitives::recordViewport(ICommandBuffer* cmdBuf, uint32_t viewWidth, uint32_t viewHeight) const
 {
     // Explicit scope: this class has a member of the same name.
-    ::ya::setViewportAndScissor(*cmdBuf, viewWidth, viewHeight, _bReverseViewportY);
+    ::ya::setGeometryViewport(*cmdBuf, viewWidth, viewHeight);
 }
 
 void DebugPrimitives::drawLines(ICommandBuffer*                cmdBuf,
@@ -398,7 +398,7 @@ void DebugPrimitives::drawLines(ICommandBuffer*                cmdBuf,
     _lineVertexBuffer->writeData(vertices.data(), static_cast<uint32_t>(sizeof(LineVertex) * vertices.size()), 0);
 
     cmdBuf->bindPipeline(_linePipeline.get());
-    setViewportAndScissor(cmdBuf, viewWidth, viewHeight);
+    recordViewport(cmdBuf, viewWidth, viewHeight);
     cmdBuf->bindDescriptorSets(_linePipelineLayout.get(), 0, {_frameDS[flightSlot]});
     cmdBuf->bindVertexBuffer(0, _lineVertexBuffer.get(), 0);
     cmdBuf->draw(static_cast<uint32_t>(vertices.size()));
@@ -411,7 +411,7 @@ void DebugPrimitives::drawShapes(ICommandBuffer*  cmdBuf,
                                  const std::vector<ShapeInstance>& shapes)
 {
     cmdBuf->bindPipeline(_shapePipeline.get());
-    setViewportAndScissor(cmdBuf, viewWidth, viewHeight);
+    recordViewport(cmdBuf, viewWidth, viewHeight);
     cmdBuf->bindDescriptorSets(_shapePipelineLayout.get(), 0, {_frameDS[flightSlot]});
 
     for (const auto& instance : shapes) {

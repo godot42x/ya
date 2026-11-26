@@ -71,7 +71,6 @@ void ForwardFrameGraphOrchestrator::build(const BuildDependencies& deps, const B
             .depth       = graphResources.depth,
             // Every forward pass rasterizes through the engine's flipped viewport,
             // so the colour stream is "y up".
-            .bColorStreamVerticallyFlipped = true,
         };
 
         RGTextureHandle resolved = colorStream;

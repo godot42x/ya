@@ -1,4 +1,4 @@
-#include "Common/Helper.slang"
+#include "Common/ScreenSpace.slang"
 
 // Distance fog at the BeforeBloom point: the finished 3D image (opaque +
 // transparent composited), linear HDR, before bloom and before tonemapping.
@@ -33,7 +33,6 @@ struct FrameData
     float    density;
     float    startDistance;
     float3   fogColor;
-    uint     reverseY;
     float    heightFalloff;
     float    baseHeight;
     float4x4 invProjectMat;
@@ -45,20 +44,9 @@ struct FrameData
 [[vk::binding(0,1)]] Sampler2D uTexSceneColor;
 [[vk::binding(1,1)]] Sampler2D uTexDepth;
 
-float2 getClipUV(float2 uv)
-{
-    float2 clipUV = uv;
-    if (uFrame.reverseY != 0) {
-        clipUV.y = 1.0 - clipUV.y;
-    }
-    return clipUV;
-}
-
 vec3 reconstructViewPos(float2 uv, float depth)
 {
-    float2 clipUV = getClipUV(uv);
-    float2 ndcXY  = clipUV * 2.0 - 1.0;
-    float4 clip   = float4(ndcXY, depth, 1.0);
+    float4 clip   = float4(clipPosFromStorageUV(uv), depth, 1.0);
     float4 view   = mul(uFrame.invProjectMat, clip);
     return view.xyz / max(view.w, 1e-6);
 }
@@ -80,10 +68,8 @@ void vertMain(uint vertexId : SV_VertexID, out VertexOutput OUT)
     }
 
     OUT.sv_position = vec4(pos, 0.0, 1.0);
-    // The colour/depth attachments are sampled with the same unflipped
-    // fullscreen triangle the other screen-space passes use; reverseY is
-    // applied only when converting storage uv back to clip space.
-    OUT.uv          = pos * 0.5 + 0.5;
+    // The tree's one screen-space convention (Common/ScreenSpace.slang).
+    OUT.uv          = screenUVFromClipPos(pos);
 }
 
 [shader("fragment")]

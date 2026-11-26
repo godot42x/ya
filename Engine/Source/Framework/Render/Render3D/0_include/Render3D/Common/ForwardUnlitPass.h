@@ -47,7 +47,6 @@ class ForwardUnlitPass
         const RenderStageContext& stageCtx;
         DescriptorSetHandle       skinningDS = nullptr;
         DescriptorSetHandle       unlitFrameDescriptorSet = nullptr;
-        bool                      bReverseViewportY = true;
     };
 
     void init(const InitDesc& desc);

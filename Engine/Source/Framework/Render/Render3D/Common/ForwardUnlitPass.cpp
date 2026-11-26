@@ -332,7 +332,7 @@ void ForwardUnlitPass::drawImpl(const DrawContext& drawCtx, bool bTransparent)
     }
 
     cmdBuf->debugBeginLabel(bTransparent ? "ForwardUnlitTransparent" : "ForwardUnlit");
-    setViewportAndScissor(*cmdBuf, ctx.viewExtent.width, ctx.viewExtent.height, drawCtx.bReverseViewportY);
+    setGeometryViewport(*cmdBuf, ctx.viewExtent.width, ctx.viewExtent.height);
 
     auto drawBucket = [&](DrawCandidateView items, bool bSkinned)
     {

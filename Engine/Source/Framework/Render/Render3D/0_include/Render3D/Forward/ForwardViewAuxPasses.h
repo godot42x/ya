@@ -112,7 +112,6 @@ class YA_RENDER_3D_API ForwardViewAuxPasses
         std::vector<ForwardDirectionGizmoInput> directionGizmos{};
         DescriptorSetHandle       skyboxFrameDescriptorSet = nullptr;
         ForwardDebugPassBindings  debug{};
-        bool                      bReverseViewportY = true;
     };
 
     void init(const InitDesc& desc);

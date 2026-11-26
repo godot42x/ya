@@ -152,7 +152,6 @@ struct TaaPassContext
     /// Whether the colour stream was rasterized through the engine's flipped
     /// viewport. A pipeline fact, not an effect setting (the deferred GBuffer
     /// pass is; a Forward pass that renders with the same convention is too).
-    bool                      bColorStreamVerticallyFlipped = true;
     /// Whether this View asked for its two debug images (history weight,
     /// reprojection velocity). The View's own frame input, so a View nobody
     /// inspects keeps them inside the graph.
@@ -241,8 +240,7 @@ struct YA_RENDER_3D_API TaaStage : public IRenderStage
     /// usable, and this only formats it.
     [[nodiscard]] FrameData buildFrameData(const TaaViewDecision&    decision,
                                            const TaaViewHistory&     history,
-                                           const RenderStageContext& ctx,
-                                           bool                      bColorStreamVerticallyFlipped) const;
+                                           const RenderStageContext& ctx) const;
 
     /// Append the resolve pass and report the colour stream downstream should
     /// use. False when this View cannot run the effect (no device, no extent, no

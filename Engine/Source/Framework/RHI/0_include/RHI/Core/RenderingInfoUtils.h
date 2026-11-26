@@ -7,16 +7,30 @@
 namespace ya
 {
 
-/// Records a viewport covering `width` x `height` plus a matching scissor.
+// ── The one screen-space convention ───────────────────────────────────────
+//
+// Two different questions used to travel as one bool, and the same value answered
+// them wrongly for one of the groups:
+//
+//  * a scene pass rasterizes vertices that carry their own uv, into a target the
+//    backend stores top-row-first -- whether that needs a flipped viewport is a
+//    property of the backend's framebuffer origin;
+//  * a fullscreen pass derives its uv from the clip position and then samples
+//    targets written the same way -- it must NOT flip, or the uv and the write
+//    land on rows one apart and every sample reads its mirror.
+//
+// So the flip is not a setting, not a per-pass argument and not a per-stage flag.
+// The call says which of the two a pass is, and this header owns the answer.
+
+/// The colour stream is rasterized bottom-up on this backend.
 ///
-/// `bReverseY` flips the viewport vertically. The engine's colour stream is
-/// vertically reversed, so a pass that writes a screen-oriented target must pass
-/// true and a pass writing an independent target (shadow map, cube map, LUT) must
-/// pass false -- the point of the flag is that "no flip needed" is a decision
-/// someone made, not a line nobody wrote.
-///
-/// It lives here rather than beside either renderer because both 2D and 3D record
-/// viewports and neither may depend on the other.
+/// Vulkan's framebuffer origin is the top-left while NDC +y points up, so a
+/// screen-oriented target needs a negative-height viewport. This is the only place
+/// that states it; a backend with a bottom-left origin would say false here.
+inline constexpr bool kColorStreamVerticallyFlipped = true;
+
+/// Records a viewport and its matching scissor. Prefer the three named entries
+/// below: they carry why the direction is what it is.
 inline void setViewportAndScissor(ICommandBuffer& cmdBuf, uint32_t width, uint32_t height, bool bReverseY)
 {
     float viewportY      = 0.0f;
@@ -27,6 +41,25 @@ inline void setViewportAndScissor(ICommandBuffer& cmdBuf, uint32_t width, uint32
     }
     cmdBuf.setViewport(0.0f, viewportY, static_cast<float>(width), viewportHeight, 0.0f, 1.0f);
     cmdBuf.setScissor(0, 0, width, height);
+}
+
+/// Scene geometry: vertices carry their own uv, so the colour-stream direction applies.
+inline void setGeometryViewport(ICommandBuffer& cmdBuf, uint32_t width, uint32_t height)
+{
+    setViewportAndScissor(cmdBuf, width, height, kColorStreamVerticallyFlipped);
+}
+
+/// One fullscreen triangle whose uv is derived from the clip position and then used
+/// to sample targets written the same way: no flip, by construction.
+inline void setFullscreenViewport(ICommandBuffer& cmdBuf, uint32_t width, uint32_t height)
+{
+    setViewportAndScissor(cmdBuf, width, height, false);
+}
+
+/// A target that is not screen-oriented at all: shadow map, cube face, LUT.
+inline void setOffscreenViewport(ICommandBuffer& cmdBuf, uint32_t width, uint32_t height)
+{
+    setViewportAndScissor(cmdBuf, width, height, false);
 }
 
 inline bool tryResolveRenderAttachmentSubresourceRange(const RenderAttachment& attachment, ImageSubresourceRange& outRange)

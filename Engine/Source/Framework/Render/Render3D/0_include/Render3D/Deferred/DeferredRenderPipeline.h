@@ -146,7 +146,6 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     PostProcessingStage   _postProcessStage;
     Mesh*                 _defaultSkyboxMesh = nullptr;
 
-    bool     _bReverseViewportY    = true;
     bool     _bEnableSSAO          = true;
     /// The one anti-aliasing mode. TAA's stage and FXAA's pass are derived from
     /// it (never stored alongside it), so "both on" has no representation.

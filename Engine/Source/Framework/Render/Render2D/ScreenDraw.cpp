@@ -37,8 +37,7 @@ bool shouldLogFlush(uint32_t& counter)
 
 void setScreenViewportAndScissor(ICommandBuffer& cmdBuf, IRender* render, uint32_t width, uint32_t height)
 {
-    const bool bReverseY = render && render->getAPI() == ERenderAPI::Vulkan;
-    setViewportAndScissor(cmdBuf, width, height, bReverseY);
+    setGeometryViewport(cmdBuf, width, height);
 }
 
 ViewportState buildScreenViewportState()

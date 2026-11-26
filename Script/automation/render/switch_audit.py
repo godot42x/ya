@@ -42,7 +42,6 @@ PROBES = [
      {'render.deferred.ssaoEnabled': True}),
     ('ssaoRadius', 'render.deferred.ssao.radius', 0.15, 3.0,
      {'render.deferred.ssaoEnabled': True}),
-    ('reverseViewportY', 'render.deferred.reverseViewportY', True, False, {}),
     # The mode is the switch: there is no per-filter boolean to probe any more.
     ('aaFxaa', 'render.antialiasing', 'off', 'fxaa', {}),
     ('aaTaa', 'render.antialiasing', 'off', 'taa', {}),

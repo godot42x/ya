@@ -200,7 +200,6 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
     // Same rule for the normal: with no normal attachment the shader rebuilds
     // the reflection axis from the depth buffer.
     frameData.hasNormal = ctx.normals.isValid() ? 1u : 0u;
-    frameData.reverseY  = ctx.bColorStreamVerticallyFlipped ? 1u : 0u;
     auto frameSlice = ctx.submission->allocateUpload(sizeof(FrameData), alignof(FrameData));
     if (!frameSlice.has_value() || !frameSlice->write(&frameData, sizeof(FrameData))) {
         return false;
@@ -276,12 +275,10 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
             rgCtx.beginDeclaredRasterRendering();
 
             rgCtx.getCommandBuffer().bindPipeline(_pipeline.get());
-            // Deliberately the *unflipped* viewport, while the attachments being
-            // sampled came from a flipped one. That pairing is what puts uv.y = 0
-            // on the first row of both sides; flipping this viewport as well would
-            // mirror every reflection with no error anywhere. FrameData.reverseY
-            // carries the input side of the same fact.
-            setViewportAndScissor(rgCtx.getCommandBuffer(), viewWidth, viewHeight, false);
+            // Unflipped, like every other screen-space pass: that pairing is what
+            // puts uv.y = 0 on the first row of both sides. The depth/reconstruct
+            // side of the same fact lives in Common/ScreenSpace.slang.
+            setFullscreenViewport(rgCtx.getCommandBuffer(), viewWidth, viewHeight);
             rgCtx.getCommandBuffer().bindDescriptorSets(_pipelineLayout.get(), 0, {frameSet, inputSet});
             rgCtx.getCommandBuffer().draw(3, 1, 0, 0);
             rgCtx.endRendering();

@@ -45,7 +45,6 @@ void load()
 
 void migrateLegacy()
 {
-    migrateLegacyRuntimeSetting<bool>("render.deferred.reverseViewportY");
     migrateLegacyRuntimeSetting<bool>("render.deferred.ssaoEnabled");
     migrateLegacyRuntimeSetting<float>("render.deferred.ssao.radius");
     migrateLegacyRuntimeSetting<float>("render.deferred.ssao.bias");

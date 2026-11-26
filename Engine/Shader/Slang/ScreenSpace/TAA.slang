@@ -1,4 +1,4 @@
-#include "Common/Helper.slang"
+#include "Common/ScreenSpace.slang"
 
 // Temporal anti-aliasing (TAA) resolve.
 //
@@ -35,7 +35,6 @@ struct FrameData
     float    historyBlend;      // weight the resolved history keeps (0 = current only)
     float    varianceClipGamma; // how many standard deviations the history may keep
     uint     historyValid;      // 0 = the history image holds nothing temporally coherent
-    uint     reverseY;          // the colour/depth streams were rasterized with the engine flip
     uint     frameIndex;        // host tick this frame resolves; diagnostics only
     float    velocityDebugScale; // pixels-per-frame -> 0..1 for the debug output
     float4   cameraPosition;
@@ -55,16 +54,16 @@ struct FrameData
 /// up, so a pass that converts between clip space and storage flips y exactly
 /// when the rasterizer did. One flag, one place (see the pipeline's
 /// `bColorStreamVerticallyFlipped`).
+/// The convention itself lives in Common/ScreenSpace.slang.
 float2 flipIfNeeded(float2 uv)
 {
-    return uFrame.reverseY != 0 ? float2(uv.x, 1.0 - uv.y) : uv;
+    return storageUVFromClipPos(clipPosFromStorageUV(uv));
 }
 
 /// Depth + storage uv -> world position, through this frame's jittered matrix.
 float3 reconstructWorld(float2 uv, float depth)
 {
-    float2 clipUV = flipIfNeeded(uv);
-    float2 ndc    = clipUV * 2.0 - 1.0;
+    float2 ndc    = clipPosFromStorageUV(uv);
     float4 world  = mul(uFrame.currentInvViewProjection, float4(ndc, depth, 1.0));
     float  w      = abs(world.w) < 1e-6 ? 1e-6 : world.w;
     return world.xyz / w;
@@ -97,10 +96,8 @@ void vertMain(uint vertexId : SV_VertexID, out VertexOutput OUT)
     }
 
     OUT.sv_position = float4(pos, 0.0, 1.0);
-    // Same orientation as the finalize and fog passes: the attachments are
-    // sampled with an unflipped fullscreen triangle; reverseY is only applied
-    // when converting storage uv back to clip space.
-    OUT.uv = pos * 0.5 + 0.5;
+    // The tree's one screen-space convention (Common/ScreenSpace.slang).
+    OUT.uv = screenUVFromClipPos(pos);
 }
 
 [shader("fragment")]

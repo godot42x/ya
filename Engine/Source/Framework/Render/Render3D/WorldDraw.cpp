@@ -27,8 +27,7 @@ ViewportState worldViewportState()
 
 void setWorldViewport(ICommandBuffer& cmdBuf, IRender* render, uint32_t width, uint32_t height)
 {
-    const bool bReverseY = render && render->getAPI() == ERenderAPI::Vulkan;
-    ya::setViewportAndScissor(cmdBuf, width, height, bReverseY);
+    ya::setGeometryViewport(cmdBuf, width, height);
 }
 
 GraphicsPipelineCreateInfo buildWorldLinePipeline(IPipelineLayout* layout,

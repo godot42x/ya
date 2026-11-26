@@ -55,7 +55,6 @@ struct RenderPipelineSettings
     FogSettings         fog{};
 
     // ── Read by the deferred strategy ─────────────────────────────────
-    bool  bReverseViewportY = true;
     bool  bSSAOEnabled      = true;
     bool  bSSAOBlurEnabled  = false;
     float ssaoRadius        = 0.6f;

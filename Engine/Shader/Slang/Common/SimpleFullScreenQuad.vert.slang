@@ -1,6 +1,7 @@
 #pragma once 
 
 #include "Common/Helper.slang"
+#include "Common/ScreenSpace.slang"
 
 struct VertexOutput{
     vec4 clipPos: SV_Position;
@@ -21,6 +22,6 @@ void vertMain(uint vertexId : SV_VertexID, out VertexOutput output)
         pos = float2(-1.0, 3.0);
     }
 
-    output.uv = pos * 0.5 + 0.5;
+    output.uv = screenUVFromClipPos(pos);
     output.clipPos = float4(pos, 0.0, 1.0);
 }

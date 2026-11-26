@@ -1,3 +1,4 @@
+#include "Common/ScreenSpace.slang"
 #include "Common/Limits.slang"
 
 // FXAA, applied to the display-encoded image the finalize pass produced.
@@ -63,7 +64,7 @@ void vertMain(uint vertexId : SV_VertexID, out VertexOutput output)
 
     // Same orientation as the finalize pass: both draw the full-screen triangle
     // with an unflipped viewport, so the uv derivation matches BasicPostprocessing.
-    output.uv = pos * 0.5 + 0.5;
+    output.uv = screenUVFromClipPos(pos);
     output.clipPos = float4(pos, 0.0, 1.0);
 }
 

@@ -120,7 +120,6 @@ struct YA_RENDER_3D_API ViewOverlayStage : public IRenderStage
     stdptr<IGraphicsPipeline> _worldGridPipeline;
     stdptr<IPipelineLayout>   _worldGridPPL;
 
-    bool bReverseViewportY = true;
 
     // ── Overlay pipeline (push constant only) ────────────────────
     stdptr<IGraphicsPipeline> _overlayPipeline;

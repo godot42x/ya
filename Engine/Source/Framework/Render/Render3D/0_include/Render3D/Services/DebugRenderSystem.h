@@ -40,7 +40,6 @@ struct YA_RENDER_3D_API DebugRenderSystem
     [[nodiscard]] DebugPrimitives&       getPrimitives() { return _primitives; }
     [[nodiscard]] const DebugPrimitives& getPrimitives() const { return _primitives; }
     void requestSettings(const DebugPrimitives::SettingsSnapshot& settings);
-    void setReverseViewportY(bool enabled);
 
   private:
     DebugPrimitives _primitives;

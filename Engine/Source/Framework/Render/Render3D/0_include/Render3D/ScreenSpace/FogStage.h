@@ -77,7 +77,7 @@ struct YA_RENDER_3D_API FogStage : public IRenderStage, public IScreenSpaceEffec
 
     /// Explicit values in, generated struct out -- the same seam SSR uses, so no
     /// caller has to guess which fields the shader reads.
-    [[nodiscard]] FrameData buildFrameData(const RenderStageContext& ctx, bool bVerticallyFlipped) const;
+    [[nodiscard]] FrameData buildFrameData(const RenderStageContext& ctx) const;
 
     bool appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& outColor);
 

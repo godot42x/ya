@@ -58,7 +58,6 @@ struct YA_RENDER_3D_API SSAOStage : public IRenderStage
     float _bias   = 0.025f;
     float _power  = 1.5f;
     float _intensity = 2.5f;
-    bool  _bReverseY = true;
 
     SSAOStage() : IRenderStage("SSAO") {}
 
@@ -90,11 +89,10 @@ struct YA_RENDER_3D_API SSAOStage : public IRenderStage
     [[nodiscard]] float getBias() const { return _bias; }
     [[nodiscard]] float getPower() const { return _power; }
     [[nodiscard]] float getIntensity() const { return _intensity; }
-    [[nodiscard]] bool  isReverseYEnabled() const { return _bReverseY; }
     [[nodiscard]] bool  isBlurEnabled() const { return _bBlurEnabled; }
     [[nodiscard]] IGraphicsPipeline* getPipeline() const { return _pipeline.get(); }
     [[nodiscard]] IGraphicsPipeline* getBlurPipeline() const { return _blurPipeline.get(); }
-    void setSettings(float radius, float bias, float power, float intensity, bool bReverseY);
+    void setSettings(float radius, float bias, float power, float intensity);
     void setBlurEnabled(bool bEnabled) { _bBlurEnabled = bEnabled; }
 
   private:

@@ -100,14 +100,13 @@ void FogStage::execute(const RenderStageContext& ctx)
     // execute phase.
 }
 
-FogStage::FrameData FogStage::buildFrameData(const RenderStageContext& ctx, bool bVerticallyFlipped) const
+FogStage::FrameData FogStage::buildFrameData(const RenderStageContext& ctx) const
 {
     FrameData data{};
     data.screenResolution = {static_cast<int32_t>(ctx.viewExtent.width), static_cast<int32_t>(ctx.viewExtent.height)};
     data.density          = _settings.density;
     data.startDistance    = _settings.startDistance;
     data.fogColor         = {_settings.color.r, _settings.color.g, _settings.color.b};
-    data.reverseY         = bVerticallyFlipped ? 1u : 0u;
     data.heightFalloff    = _settings.heightFalloff;
     data.baseHeight       = _settings.baseHeight;
     data.invProjectMat    = glm::inverse(ctx.camera.projection);
@@ -138,7 +137,7 @@ bool FogStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
         return false;
     }
 
-    const FrameData frameData = buildFrameData(ctx.stageCtx, ctx.bColorStreamVerticallyFlipped);
+    const FrameData frameData = buildFrameData(ctx.stageCtx);
     auto            frameSlice = ctx.submission->allocateUpload(sizeof(FrameData), alignof(FrameData));
     if (!frameSlice.has_value() || !frameSlice->write(&frameData, sizeof(FrameData))) {
         return false;
@@ -209,7 +208,7 @@ bool FogStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
             rgCtx.getCommandBuffer().bindPipeline(_pipeline.get());
             // Unflipped viewport against flipped inputs, the same pairing SSR
             // documents: uv.y = 0 lands on the first row on both sides.
-            setViewportAndScissor(rgCtx.getCommandBuffer(), renderExtent.width, renderExtent.height, false);
+            setFullscreenViewport(rgCtx.getCommandBuffer(), renderExtent.width, renderExtent.height);
             rgCtx.getCommandBuffer().bindDescriptorSets(_pipelineLayout.get(), 0, {frameSet, inputSet});
             rgCtx.getCommandBuffer().draw(3, 1, 0, 0);
             rgCtx.endRendering();

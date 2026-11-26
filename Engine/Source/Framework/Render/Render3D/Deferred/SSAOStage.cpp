@@ -69,13 +69,12 @@ void SSAOStage::refreshPipelineFormat()
     }
 }
 
-void SSAOStage::setSettings(float radius, float bias, float power, float intensity, bool bReverseY)
+void SSAOStage::setSettings(float radius, float bias, float power, float intensity)
 {
     _radius     = radius;
     _bias       = bias;
     _power      = power;
     _intensity  = intensity;
-    _bReverseY  = bReverseY;
 }
 
 void SSAOStage::initNoiseTexture()
@@ -196,7 +195,6 @@ SSAOStage::FrameData SSAOStage::buildFrameData(const RenderStageContext& ctx) co
     frameData.bias             = _bias;
     frameData.power            = _power;
     frameData.intensity        = _intensity;
-    frameData.reverseY         = _bReverseY ? 1u : 0u;
     frameData.projectMat       = ctx.camera.projection;
     frameData.invProjectMat    = glm::inverse(ctx.camera.projection);
     frameData.viewMat          = ctx.camera.view;
@@ -315,7 +313,10 @@ RGTextureHandle SSAOStage::appendSamplingPass(RenderGraph& graph,
             // Same viewport orientation as the G-buffer this pass samples: a
             // reversed-Y target needs the negative-height viewport or the pass
             // writes into the unflipped half and leaves a seam.
-            setViewportAndScissor(rgCtx.getCommandBuffer(), viewWidth, viewHeight, _bReverseY);
+            // Unflipped, like every other screen-space pass: a clip-derived uv
+            // addresses the texel it covers only when the write is unflipped, and
+            // the lighting pass reads this image back the same way.
+            setFullscreenViewport(rgCtx.getCommandBuffer(), viewWidth, viewHeight);
 
             rgCtx.getCommandBuffer().bindPipeline(_pipeline.get());
             rgCtx.getCommandBuffer().bindDescriptorSets(
@@ -393,7 +394,10 @@ RGTextureHandle SSAOStage::appendBlurPass(RenderGraph& graph,
 
             // The blur reads the sampling pass's image and writes a fresh one, so
             // it has to use the same orientation as that image.
-            setViewportAndScissor(rgCtx.getCommandBuffer(), viewWidth, viewHeight, _bReverseY);
+            // Unflipped, like every other screen-space pass: a clip-derived uv
+            // addresses the texel it covers only when the write is unflipped, and
+            // the lighting pass reads this image back the same way.
+            setFullscreenViewport(rgCtx.getCommandBuffer(), viewWidth, viewHeight);
 
             rgCtx.getCommandBuffer().bindPipeline(_blurPipeline.get());
             rgCtx.getCommandBuffer().bindDescriptorSets(

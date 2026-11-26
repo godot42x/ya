@@ -357,8 +357,7 @@ TaaStage::ViewImages* TaaStage::ensureImages(uint64_t viewId, Extent2D extent, E
 
 TaaStage::FrameData TaaStage::buildFrameData(const TaaViewDecision&    decision,
                                              const TaaViewHistory&     history,
-                                             const RenderStageContext& ctx,
-                                             bool                      bColorStreamVerticallyFlipped) const
+                                             const RenderStageContext& ctx) const
 {
     FrameData data{};
     data.screenResolution = glm::ivec2(static_cast<int32_t>(ctx.viewExtent.width),
@@ -369,7 +368,6 @@ TaaStage::FrameData TaaStage::buildFrameData(const TaaViewDecision&    decision,
     // The pipeline's rasterization fact, not an effect setting: a deferred
     // colour stream was written through the engine's flipped viewport, so a pass
     // converting between clip space and storage has to flip with it.
-    data.reverseY           = bColorStreamVerticallyFlipped ? 1u : 0u;
     data.frameIndex         = static_cast<uint32_t>(ctx.hostTick);
     data.velocityDebugScale = kVelocityDebugScale;
     data.cameraPosition     = glm::vec4(ctx.camera.cameraPos, 1.0f);
@@ -453,7 +451,7 @@ bool TaaStage::appendGraphPass(TaaPassContext& ctx, RGTextureHandle& outColor)
         YA_CORE_INFO("[TAA] view {} history dropped: {}", ctx.viewId, toString(decision.reason));
     }
 
-    const FrameData frameData = buildFrameData(decision, history, ctx.stageCtx, ctx.bColorStreamVerticallyFlipped);
+    const FrameData frameData = buildFrameData(decision, history, ctx.stageCtx);
     auto frameSlice = ctx.submission->allocateUpload(sizeof(FrameData), alignof(FrameData));
     if (!frameSlice.has_value() || !frameSlice->write(&frameData, sizeof(FrameData)))
     {
@@ -559,7 +557,7 @@ bool TaaStage::appendGraphPass(TaaPassContext& ctx, RGTextureHandle& outColor)
             const auto viewHeight   = renderExtent.height;
             rgCtx.beginDeclaredRasterRendering();
             rgCtx.getCommandBuffer().bindPipeline(bDebug ? _debugPipeline.get() : _pipeline.get());
-            setViewportAndScissor(rgCtx.getCommandBuffer(), viewWidth, viewHeight, false);
+            setFullscreenViewport(rgCtx.getCommandBuffer(), viewWidth, viewHeight);
             rgCtx.getCommandBuffer().bindDescriptorSets(_pipelineLayout.get(), 0, {frameSet, inputSet});
             rgCtx.getCommandBuffer().draw(3, 1, 0, 0);
             rgCtx.endRendering();

@@ -51,7 +51,6 @@ class YA_RENDER_3D_API WorldProbePass
     void appendGraphPass(RenderGraph&      graph,
                          const glm::mat4&  view,
                          const glm::mat4&  projection,
-                         bool              bReverseViewportY,
                          bool              bIsDisplayRoot,
                          RGTextureHandle   depth,
                          RGTextureHandle   litColor,

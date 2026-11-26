@@ -164,7 +164,7 @@ void appendGBuffer(DeferredFrameGraphPassContext& context)
                 },
             });
         },
-        [stageCtx = context.stageCtx, params, gBufferStage = &context.gBufferStage, bReverseViewportY = context.bReverseViewportY](RGRenderContext& rgCtx) {
+        [stageCtx = context.stageCtx, params, gBufferStage = &context.gBufferStage](RGRenderContext& rgCtx) {
             const auto rasterParams = rgCtx.getRasterPassExecutionParams();
             [[maybe_unused]] IBuffer* const frameBuffer    = rgCtx.resolveBuffer(params.frame.handle);
             [[maybe_unused]] IBuffer* const lightBuffer    = rgCtx.resolveBuffer(params.light.handle);
@@ -175,7 +175,7 @@ void appendGBuffer(DeferredFrameGraphPassContext& context)
             const auto gbufferExtent = rasterParams.getRenderExtent();
             const auto vpW           = gbufferExtent.width;
             const auto vpH           = gbufferExtent.height;
-            setViewportAndScissor(rgCtx.getCommandBuffer(), vpW, vpH, bReverseViewportY);
+            setGeometryViewport(rgCtx.getCommandBuffer(), vpW, vpH);
 
             gBufferStage->execute(stageCtx, GBufferStage::FrameInputs{
                 .frameAndLightDescriptorSet = params.frameAndLightDescriptorSet,

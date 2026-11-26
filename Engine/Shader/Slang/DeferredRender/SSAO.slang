@@ -1,4 +1,4 @@
-#include "Common/Helper.slang"
+#include "Common/ScreenSpace.slang"
 
 struct VertexOutput
 {
@@ -13,7 +13,6 @@ struct FrameData
     float    bias;
     float    power;
     float    intensity;
-    uint     reverseY;
     float4x4 projectMat;
     float4x4 invProjectMat;
     float4x4 viewMat;
@@ -52,22 +51,9 @@ vec3 hemisphereSample(int index)
     return sampleDir * scale;
 }
 
-float2 getClipUV(float2 uv)
-{
-    float2 clipUV = uv;
-    if (uFrame.reverseY != 0) {
-        clipUV.y = 1.0 - clipUV.y;
-    }
-    return clipUV;
-}
-
 vec3 reconstructViewPos(float2 uv, float depth)
 {
-    float2 clipUV = getClipUV(uv);
-    float2 ndcXY  = clipUV * 2.0 - 1.0;
-    float4 clip   = float4(ndcXY, depth, 1.0);
-    float4 view   = mul(uFrame.invProjectMat, clip);
-    return view.xyz / max(view.w, 1e-6);
+    return viewPositionFromStorageUV(uv, depth, uFrame.invProjectMat);
 }
 
 [shader("vertex")]
@@ -90,7 +76,7 @@ void vertMain(uint vertexId : SV_VertexID, out VertexOutput OUT)
     // lighting pass reads the G-buffer through the fullscreen quad, whose uv also
     // runs bottom-up, so a flip here would sample a mirrored neighbourhood and draw
     // the occlusion on the wrong side of every object.
-    OUT.uv          = pos * 0.5 + 0.5;
+    OUT.uv          = screenUVFromClipPos(pos);
 }
 
 [shader("fragment")]
@@ -126,10 +112,10 @@ void fragMain(in VertexOutput IN, out vec4 fragColor : SV_Target)
 
         vec3 ndc      = clipPos.xyz / clipPos.w;
         // Keep this uv in the screen space IN.uv lives in. reconstructViewPos
-        // applies the render-target y flip itself (getClipUV), so flipping here as
-        // well made it read the depth of the mirrored pixel and then reconstruct
-        // that depth along this pixel's ray: a slanted surface ended up comparing
-        // itself against a point that is not on it, and reported itself as an
+        // crosses the storage/clip axis itself, so flipping here as well made it
+        // read the depth of the mirrored pixel and then reconstruct that depth
+        // along this pixel's ray: a slanted surface ended up comparing itself
+        // against a point that is not on it, and reported itself as an
         // occluder. A plane facing the camera measured 10 of 32 samples blocked.
         vec2 sampleUV = ndc.xy * 0.5 + 0.5;
         if (sampleUV.x < 0.0 || sampleUV.x > 1.0 || sampleUV.y < 0.0 || sampleUV.y > 1.0) {

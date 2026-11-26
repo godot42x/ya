@@ -320,7 +320,6 @@ ForwardViewAuxPasses::DrawContext ForwardViewStage::makeAuxDrawContext(
         .directionGizmos = bIncludeDirection ? passCtx.directionGizmos : std::vector<ForwardDirectionGizmoInput>{},
         .skyboxFrameDescriptorSet = bIncludeSkybox ? passCtx.skyboxFrameDescriptorSet : nullptr,
         .debug = bIncludeDebug ? passCtx.debug : ForwardDebugPassBindings{},
-        .bReverseViewportY = bReverseViewportY,
     };
 }
 
@@ -332,7 +331,6 @@ ForwardLitPasses::DrawContext ForwardViewStage::makePBRDrawContext(const PassCon
         .depthBufferShadowDS = _depthBufferShadowDS,
         .skinningDS = passCtx.skinningDescriptorSet,
         .pbrFrameDescriptorSet = passCtx.pbrFrameDescriptorSet,
-        .bReverseViewportY = bReverseViewportY,
     };
 }
 
@@ -344,7 +342,6 @@ ForwardLitPasses::DrawContext ForwardViewStage::makePhongDrawContext(const PassC
         .depthBufferShadowDS = _depthBufferShadowDS,
         .skinningDS = passCtx.skinningDescriptorSet,
         .phongFrameDescriptorSet = passCtx.phongFrameDescriptorSet,
-        .bReverseViewportY = bReverseViewportY,
     };
 }
 
@@ -354,7 +351,6 @@ ForwardUnlitPass::DrawContext ForwardViewStage::makeUnlitDrawContext(const PassC
         .stageCtx = passCtx.stageCtx,
         .skinningDS = passCtx.skinningDescriptorSet,
         .unlitFrameDescriptorSet = passCtx.unlitFrameDescriptorSet,
-        .bReverseViewportY = bReverseViewportY,
     };
 }
 

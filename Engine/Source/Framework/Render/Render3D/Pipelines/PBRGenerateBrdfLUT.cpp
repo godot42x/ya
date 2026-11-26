@@ -161,7 +161,7 @@ PBRGenerateBrdfLUT::ExecuteResult PBRGenerateBrdfLUT::execute(const ExecuteConte
             const auto renderExtent = rasterParams.getRenderExtent();
             rgCtx.beginDeclaredRasterRendering();
             rgCtx.getCommandBuffer().bindPipeline(_pipeline.get());
-            setViewportAndScissor(rgCtx.getCommandBuffer(), renderExtent.width, renderExtent.height, false);
+            setOffscreenViewport(rgCtx.getCommandBuffer(), renderExtent.width, renderExtent.height);
             rgCtx.getCommandBuffer().draw(3, 1, 0, 0);
             rgCtx.endRendering();
         });

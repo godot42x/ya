@@ -69,7 +69,6 @@ struct YA_RENDER_3D_API Sprite2DStage : public IRenderStage
 
     /// Same convention as the scene's other viewport passes (GBuffer, skybox):
     /// sprites must land in the orientation the depth buffer was rendered in.
-    void setReverseViewportY(bool bReverse) { _bReverseViewportY = bReverse; }
 
     [[nodiscard]] static FrameData buildFrameData(const RenderStageContext& ctx);
     [[nodiscard]] stdptr<IDescriptorSetLayout> getFrameDSL() const { return _frameDSL; }
@@ -97,7 +96,6 @@ struct YA_RENDER_3D_API Sprite2DStage : public IRenderStage
     std::unique_ptr<FrameUploadArena> _instanceUploads;
     std::vector<TextureSetFlight>     _textureSetFlights;
     Mesh* _quadMesh            = nullptr;
-    bool  _bReverseViewportY   = true;
 };
 
 } // namespace ya

@@ -290,7 +290,7 @@ CubeMap2PBRIrradianceMap::ExecuteResult CubeMap2PBRIrradianceMap::execute(const 
 
         ctx.cmdBuf->beginRendering(renderInfo);
         ctx.cmdBuf->bindPipeline(_pipeline.get());
-        setViewportAndScissor(*ctx.cmdBuf, extent.width, extent.height, false);
+        setOffscreenViewport(*ctx.cmdBuf, extent.width, extent.height);
         ctx.cmdBuf->bindDescriptorSets(_pipelineLayout.get(), 0, {descriptorSet});
         ctx.cmdBuf->pushConstants(_pipelineLayout.get(),
                                   EShaderStage::Vertex | EShaderStage::Fragment,

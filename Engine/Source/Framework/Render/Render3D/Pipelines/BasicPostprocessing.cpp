@@ -159,7 +159,7 @@ void BasicPostprocessing::render(const RenderDesc& desc)
     rebuildPushConstants(*desc.state, desc.bOutputIsSRGB);
 
     desc.cmdBuf->bindPipeline(_pipeline.get());
-    setViewportAndScissor(*desc.cmdBuf, desc.renderExtent.width, desc.renderExtent.height, false);
+    setFullscreenViewport(*desc.cmdBuf, desc.renderExtent.width, desc.renderExtent.height);
     desc.cmdBuf->bindDescriptorSets(_pipelineLayout.get(), 0, {viewSet}, {});
     desc.cmdBuf->pushConstants(
         _pipelineLayout.get(),

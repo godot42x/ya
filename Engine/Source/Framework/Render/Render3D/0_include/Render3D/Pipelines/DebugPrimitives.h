@@ -112,11 +112,9 @@ struct DebugPrimitives
 
     [[nodiscard]] SettingsSnapshot buildSettingsSnapshot() const;
     void requestSettings(const SettingsSnapshot& settings);
-    void setReverseViewportY(bool enabled) { _bReverseViewportY = enabled; }
 
   private:
     bool _bEnabled          = true;
-    bool _bReverseViewportY = true;
     bool _bDepthTest        = true;
     bool _bDrawLines        = true;
     bool _bDrawShapes       = true;
@@ -132,7 +130,7 @@ struct DebugPrimitives
     void applyPipelineFormats(stdptr<IGraphicsPipeline>& pipeline, const RenderAttachmentFormats& formats);
     void updateDepthState();
     void clearImmediate();
-    void setViewportAndScissor(ICommandBuffer* cmdBuf, uint32_t viewWidth, uint32_t viewHeight) const;
+    void recordViewport(ICommandBuffer* cmdBuf, uint32_t viewWidth, uint32_t viewHeight) const;
     void drawLines(ICommandBuffer* cmdBuf,
                    uint32_t viewWidth,
                    uint32_t viewHeight,

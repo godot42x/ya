@@ -7,6 +7,7 @@
 #include "Graph/RenderGraphImportUtils.h"
 #include "RHI/Backend/TextureLibrary.h"
 #include "RHI/Core/CommandBuffer.h"
+#include "RHI/Core/RenderingInfoUtils.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Render.h"
 
@@ -384,7 +385,6 @@ void WorldProbePass::collectCompletedCapture()
 void WorldProbePass::appendGraphPass(RenderGraph&     graph,
                                      const glm::mat4& view,
                                      const glm::mat4& projection,
-                                     bool             bReverseViewportY,
                                      bool             bIsDisplayRoot,
                                      RGTextureHandle  depth,
                                      RGTextureHandle  litColor,
@@ -458,7 +458,7 @@ void WorldProbePass::appendGraphPass(RenderGraph&     graph,
     pushConstants.originVoxelSize =
         glm::vec4(settings.originX, 0.0f, settings.originZ, settings.voxelSizeMeters());
     pushConstants.params = glm::uvec4(_slotCount - 1,
-                                      bReverseViewportY ? 1u : 0u,
+                                      kColorStreamVerticallyFlipped ? 1u : 0u,
                                       *requested,
                                       (viewExtent.width & 0xFFFFu) | ((viewExtent.height & 0xFFFFu) << 16u));
     pushConstants.cellBounds =

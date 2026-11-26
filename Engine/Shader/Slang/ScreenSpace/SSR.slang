@@ -1,4 +1,4 @@
-#include "Common/Helper.slang"
+#include "Common/ScreenSpace.slang"
 
 // Screen-space reflection (SSR): reads the lit View colour, the GBuffer normal
 // and the depth, marches a reflection ray in view space against the depth
@@ -27,7 +27,6 @@ struct FrameData
     float    thickness;
     float    intensity;
     uint     stepCount;
-    uint     reverseY;
     float    fadeEdge;
     uint     hasSurface;
     float    minStartOffset;       // 最小起始偏移，避免自反射
@@ -45,33 +44,18 @@ struct FrameData
 [[vk::binding(2,1)]] Sampler2D uTexDepth;      // GBuffer depth
 [[vk::binding(3,1)]] Sampler2D uTexSurface;    // RT0: (position.xyz, roughness)
 
-float2 getClipUV(float2 uv)
-{
-    float2 clipUV = uv;
-    if (uFrame.reverseY != 0) {
-        clipUV.y = 1.0 - clipUV.y;
-    }
-    return clipUV;
-}
-
 float2 viewPosToUV(float3 viewPos)
 {
     float4 clip = mul(uFrame.projectMat, float4(viewPos, 1.0));
     if (abs(clip.w) < 1e-6) {
         return float2(-1.0, -1.0);
     }
-    float2 uv = (clip.xy / clip.w) * 0.5 + 0.5;
-    if (uFrame.reverseY != 0) {
-        uv.y = 1.0 - uv.y;
-    }
-    return uv;
+    return storageUVFromClipPos(clip.xy / clip.w);
 }
 
 vec3 reconstructViewPos(float2 uv, float depth)
 {
-    float2 clipUV = getClipUV(uv);
-    float2 ndcXY  = clipUV * 2.0 - 1.0;
-    float4 clip   = float4(ndcXY, depth, 1.0);
+    float4 clip   = float4(clipPosFromStorageUV(uv), depth, 1.0);
     float4 view   = mul(uFrame.invProjectMat, clip);
     return view.xyz / max(view.w, 1e-6);
 }
@@ -125,7 +109,7 @@ void vertMain(uint vertexId : SV_VertexID, out VertexOutput OUT)
     }
 
     OUT.sv_position = vec4(pos, 0.0, 1.0);
-    OUT.uv          = pos * 0.5 + 0.5;
+    OUT.uv          = screenUVFromClipPos(pos);
 }
 
 [shader("fragment")]

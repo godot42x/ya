@@ -324,7 +324,7 @@ void Sprite2DStage::drawSprites(const RenderStageContext& ctx, const Sprite2DPas
     auto* cmdBuf = ctx.cmdBuf;
     cmdBuf->debugBeginLabel("SceneSprites");
 
-    setViewportAndScissor(*cmdBuf, vpW, vpH, _bReverseViewportY);
+    setGeometryViewport(*cmdBuf, vpW, vpH);
     cmdBuf->bindPipeline(_pipeline.get());
     cmdBuf->bindVertexBuffer(0, _quadMesh->getVertexBuffer(), _quadMesh->getVertexBufferOffset());
     cmdBuf->bindIndexBuffer(_quadMesh->getIndexBufferMut(), _quadMesh->getIndexBufferOffset(), false);

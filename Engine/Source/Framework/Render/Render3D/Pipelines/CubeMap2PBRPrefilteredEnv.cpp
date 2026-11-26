@@ -314,7 +314,7 @@ CubeMap2PBRPrefilteredEnv::ExecuteResult CubeMap2PBRPrefilteredEnv::execute(cons
 
             ctx.cmdBuf->beginRendering(renderInfo);
             ctx.cmdBuf->bindPipeline(_pipeline.get());
-            setViewportAndScissor(*ctx.cmdBuf, mipWidth, mipHeight, false);
+            setOffscreenViewport(*ctx.cmdBuf, mipWidth, mipHeight);
             ctx.cmdBuf->bindDescriptorSets(_pipelineLayout.get(), 0, {descriptorSet});
             static_assert(sizeof(PushConstant) <= kPushConstantCapacity,
                           "CubeMap2PBRPrefilterEnv push constants exceed kPushConstantCapacity");

@@ -236,7 +236,7 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendCascadePass(
             });
 
             auto& commandBuffer = ctx.getCommandBuffer();
-            setViewportAndScissor(commandBuffer, _shadowExtent.width, _shadowExtent.height, false);
+            setOffscreenViewport(commandBuffer, _shadowExtent.width, _shadowExtent.height);
 
             ShadowDrawHelper::PassResources staticRes{
                 .pipeline       = _staticVariant.pipeline.get(),
@@ -321,7 +321,7 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendSpotPass(
             });
 
             auto& commandBuffer = ctx.getCommandBuffer();
-            setViewportAndScissor(commandBuffer, _spotExtent.width, _spotExtent.height, false);
+            setOffscreenViewport(commandBuffer, _spotExtent.width, _spotExtent.height);
 
             ShadowDrawHelper::PassResources staticRes{
                 .pipeline       = _staticVariant.pipeline.get(),
