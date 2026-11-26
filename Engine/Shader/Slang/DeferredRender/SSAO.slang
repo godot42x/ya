@@ -93,6 +93,21 @@ void fragMain(in VertexOutput IN, out vec4 fragColor : SV_Target)
     vec3 viewPos    = reconstructViewPos(IN.uv, depth);
     vec3 viewNormal = normalize(mul((float3x3)uFrame.viewMat, worldNormal));
 
+    // The geometric tangent plane under this pixel, from the reconstructed positions
+    // of four neighbours two texels out. Adjacent-texel derivatives were not enough:
+    // at a grazing angle the two difference vectors are nearly parallel, so depth
+    // quantisation tilts the plane, and a tilted plane turns in-plane samples into
+    // height. Two texels halve that error; four taps keep the result centred.
+    float2 texel     = 1.0 / float2(uFrame.screenResolution);
+    vec3   posLeft   = reconstructViewPos(IN.uv - float2(texel.x * 2.0, 0.0), uTexDepth.Sample(IN.uv - float2(texel.x * 2.0, 0.0)).r);
+    vec3   posRight  = reconstructViewPos(IN.uv + float2(texel.x * 2.0, 0.0), uTexDepth.Sample(IN.uv + float2(texel.x * 2.0, 0.0)).r);
+    vec3   posUp     = reconstructViewPos(IN.uv + float2(0.0, texel.y * 2.0), uTexDepth.Sample(IN.uv + float2(0.0, texel.y * 2.0)).r);
+    vec3   posDown   = reconstructViewPos(IN.uv - float2(0.0, texel.y * 2.0), uTexDepth.Sample(IN.uv - float2(0.0, texel.y * 2.0)).r);
+    vec3   planeNormal = normalize(cross(posRight - posLeft, posUp - posDown));
+    if (dot(planeNormal, viewPos) > 0.0) {
+        planeNormal = -planeNormal;   // face the camera: +z points at it in RH view space
+    }
+
     float2 noiseScale = float2(float(uFrame.screenResolution.x), float(uFrame.screenResolution.y)) / 4.0;
     vec3 randomVec    = normalize(uTexNoise.Sample(IN.uv * noiseScale).xyz * 2.0 - 1.0);
 
@@ -129,10 +144,23 @@ void fragMain(in VertexOutput IN, out vec4 fragColor : SV_Target)
 
         vec3 actualSampleVS = reconstructViewPos(sampleUV, sampleDepth);
 
-        float depthDelta = abs(viewPos.z - actualSampleVS.z);
-        float rangeCheck = smoothstep(0.0, 1.0, uFrame.radius / max(depthDelta, 1e-4));
-        float blocked    = actualSampleVS.z >= samplePosVS.z + uFrame.bias ? 1.0 : 0.0;
-        occlusion       += blocked * rangeCheck;
+        // The occluder test is measured along the surface normal, not along view z.
+        // A z test swings with the viewing angle: on a floor seen at a grazing angle
+        // its own in-plane neighbourhood projects towards the camera, reads nearer
+        // than the kernel point, and reports half the kernel blocked -- a band that
+        // follows the screen because view-z is a function of the screen row alone.
+        // Height above the tangent plane measures 0 for a locally flat surface at
+        // every angle, and stays positive for geometry that really does stand on it.
+        //
+        // The tangent plane comes from the depth buffer, not from the G-buffer
+        // normal: that one carries the material's normal map, so on a flat floor a
+        // bumpy map tilts it and every in-plane sample reads as height, which darkens
+        // the whole surface instead of the creases.
+        float3 toSample         = actualSampleVS - viewPos;
+        float  heightAbovePlane = dot(toSample, planeNormal);
+        float  rangeCheck       = smoothstep(0.0, 1.0, uFrame.radius / max(length(toSample), 1e-4));
+        float  blocked          = heightAbovePlane > uFrame.bias ? 1.0 : 0.0;
+        occlusion              += blocked * rangeCheck;
     }
 
     float ao = 1.0 - occlusion / float(SSAO_KERNEL_SIZE);
