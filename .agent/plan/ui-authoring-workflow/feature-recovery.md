@@ -554,3 +554,28 @@ near/far 语义不变。两个用例锁住：亚纹素移动 401 次采样只落
 
 仍未解决：点光默认 `intensity = 1.0` 在 1/d² 下同样看不见，场景靠 `color = 300` 兜底。要不要给点光
 也定一个刻度，属于内容约定层面的事，等有第二处证据再动。
+
+## oldmain 最终版 CSM 是怎么压住抖动的（2026-11-24 对账）
+
+以 `git show oldmain:.../DirectionalShadowMath.cpp` 为准，抖动被拆成六条规矩，每条都写明「哪个量必须每帧恒定」：
+
+| # | 规矩 | oldmain 的做法 | 我们现在的状态 |
+|---|---|---|---|
+| 1 | 半径只许来自投影 | `frustum.radiusAt(splitFar)`，注释写明：从反投影角点取半径时，float 误差足够跨过半径量化步进，转身时 texel 尺寸跟着变 | 一致（`radiusAt`） |
+| 2 | 拟合中心是相机位置 | stable 模式 `center = cameraPosition`，转身不动 | 一致 |
+| 3 | 光空间旋转要缓存 | `CachedLightBasis`，方向没变就复用上一帧的 lookAt 旋转；注释：重复 lookAt 在 worldUp 奇异点附近会漂 | **不一致**：我们每帧重建 `lookAt` |
+| 4 | 只对齐中心到整纹素 | 把 `lightRotation * center` 的 x/y 取整后转回世界，再 `eye = snappedCenter - dir*2r`；且明确不再调 lookAt | 一致（`origin = floor(dot(camPos, lightX/Y))`） |
+| 5 | 横向窗口只取级联球 | `minimum/maximum = windowCenter ± radius`，明确丢弃角点凸包的 z 与 xy | 一致（`ortho(-r, r)`） |
+| 6 | 深度窗口只跟投影物 | `casterDepthRange.min - margin .. max + margin`，**光空间 z 平移置 0**，窗口是世界单位；注释：near/far 跟着帧走就会「地面上爬满痘痘」 | 等价（eye 放到最近投影物上游），但窗口绑在 eye 上，形式不同 |
+
+两处口径差异（不是等价改写）：
+
+- **偏置单位**：oldmain `bias = (biasTexels * cascadeTexelWorld) / cascadeDepthRange`（世界单位 ÷ 窗口）；
+  我们是 `biasTexels / resolution`（直接归一化深度）。二者只在窗口 ≈ 2×radius 时相等；窗口被投影物拉大时，
+  我们的偏置同比例变大（更容易 peter-panning，不是痘痘）。
+- **级联选择与混合**：oldmain 用 `viewDepth` 选级联、**没有**混合带；我们加了 10% 混合带（213）。
+  `viewDepth = -view.z` 会随相机**原地转身**变化，所以混合系数、甚至主级联都会变——
+  这是「原地转头也抖」在本仓唯一站得住的解释，oldmain 没有这个机制。
+
+结论：1/2/4/5/6 我们已经和 oldmain 对齐，3（旋转缓存）与偏置单位未对齐；
+而「原地转头抖」不是 oldmain 那六条能解释的，只能是级联选择/混合跟着 viewDepth 走。

@@ -44,6 +44,8 @@ description: YA Engine 崩溃与 Vulkan 诊断、日志观测和资源生命周�
 
 - Vulkan / MoltenVK submit 期生命周期排查：`../../memories/vulkan_submit_lifecycle_debug.md`
 - IBL / environment lighting 视觉回归固定观察基线：`../../memories/ibl_visual_regression_baseline.md`
+- 渲染视觉缺陷方法论（形态→嫌疑层→文本判定→工具标定）：`references/render_visual_bug_method.md`
+- 阴影类画面的观测手段（探针取值、逐帧比对、判据标定）：`references/shadow-observation.md`
 
 ## 相关 skills
 
