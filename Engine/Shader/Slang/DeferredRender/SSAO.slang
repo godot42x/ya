@@ -125,10 +125,13 @@ void fragMain(in VertexOutput IN, out vec4 fragColor : SV_Target)
         }
 
         vec3 ndc      = clipPos.xyz / clipPos.w;
+        // Keep this uv in the screen space IN.uv lives in. reconstructViewPos
+        // applies the render-target y flip itself (getClipUV), so flipping here as
+        // well made it read the depth of the mirrored pixel and then reconstruct
+        // that depth along this pixel's ray: a slanted surface ended up comparing
+        // itself against a point that is not on it, and reported itself as an
+        // occluder. A plane facing the camera measured 10 of 32 samples blocked.
         vec2 sampleUV = ndc.xy * 0.5 + 0.5;
-        if (uFrame.reverseY != 0) {
-            sampleUV.y = 1.0 - sampleUV.y;
-        }
         if (sampleUV.x < 0.0 || sampleUV.x > 1.0 || sampleUV.y < 0.0 || sampleUV.y > 1.0) {
             continue;
         }
