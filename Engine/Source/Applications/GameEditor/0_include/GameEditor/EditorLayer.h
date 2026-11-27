@@ -345,7 +345,7 @@ struct EditorLayer
 
         _selectedEntityUUID = 0;
         if (!_selections.empty()) {
-            if (auto* idComponent = _selections.front()->getComponent<IDComponent>()) {
+            if (auto* idComponent = _selections.front()->tryGetComponent<IDComponent>()) {
                 _selectedEntityUUID = idComponent->_id.value;
             }
         }
