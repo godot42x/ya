@@ -70,6 +70,8 @@ PIXEL_DELTA = 4
 SCROLL_PX_PER_UNIT = 40.0
 MIN_CHANGE_PIXELS = 300
 NOISE_FACTOR = 5
+# How long a settled preview must stay identical before it counts as still.
+HOLD_STILL_SECONDS = 0.35
 MIN_RESTORE_PIXELS = 300
 WHEEL_X = 626.0
 WHEEL_Y = 340.0
@@ -325,7 +327,17 @@ class Probe:
             r = self.region_diff(prev, cur, rect)
             last = r["changed"]
             if r["changed"] == 0 and caps >= min_caps:
-                return cur, 0
+                # Two identical frames are not yet a still image: an animated
+                # preview can pause for a frame or two. Hold the state across a
+                # real delay before calling it settled, otherwise the check that
+                # follows compares against content that moved on.
+                time.sleep(HOLD_STILL_SECONDS)
+                held = self.capture()
+                if self.region_diff(cur, held, rect)["changed"] == 0:
+                    return held, 0
+                prev = held
+                caps += 1
+                continue
             prev = cur
             time.sleep(0.07)
         return prev, last
