@@ -636,6 +636,41 @@ void UIElement::tick(float deltaSeconds)
 
 // === Authoring ===
 
+WidgetAttachment UIElement::addChild(const UIElementRef& child)
+{
+    return addChild(child, [](UIElement&, UISlot&) {});
+}
+
+WidgetAttachment UIElement::addChild(const UIElementRef& child, FChildSlotInitializer init)
+{
+    if (!child) {
+        YA_CORE_ERROR("UIElement::addChild: null child");
+        return {};
+    }
+    if (child.get() == this) {
+        YA_CORE_ERROR("UIElement::addChild: cannot add a widget to itself");
+        return {};
+    }
+    if (child->isAttached() || child->_parent != nullptr) {
+        YA_CORE_ERROR("UIElement::addChild: child '{}' already has a parent; use reparent() for an explicit move",
+                      child->_name);
+        return {};
+    }
+    for (const UIElement* ancestor = this; ancestor != nullptr; ancestor = ancestor->_parent) {
+        if (ancestor == child.get()) {
+            YA_CORE_ERROR("UIElement::addChild: cannot add '{}' under its own descendant '{}'", child->_name, _name);
+            return {};
+        }
+    }
+
+    // Structure only. A child that comes to rest under an element already in a
+    // tree joins it from the edge; a child added under a detached element joins
+    // when that element does, which is what makes the order irrelevant.
+    appendChildEdge(child, std::move(init));
+    markLayoutDirty(EUIInvalidationReason::ChildStructure);
+    return WidgetAttachment{.tree = child->_tree, .widget = child};
+}
+
 void UIElement::addDetachedChild(const UIElementRef& child)
 {
     addDetachedChild(child, [](UIElement&, UISlot&) {});
@@ -643,21 +678,7 @@ void UIElement::addDetachedChild(const UIElementRef& child)
 
 void UIElement::addDetachedChild(const UIElementRef& child, FChildSlotInitializer init)
 {
-    if (!child) {
-        YA_CORE_ERROR("UIElement::addDetachedChild: null child");
-        return;
-    }
-    if (child.get() == this) {
-        YA_CORE_ERROR("UIElement::addDetachedChild: cannot add a widget to itself");
-        return;
-    }
-    if (child->isAttached() || child->_parent != nullptr) {
-        YA_CORE_ERROR("UIElement::addDetachedChild: child '{}' already has a parent; "
-                      "authoring requires a detached child",
-                      child->_name);
-        return;
-    }
-    appendChildEdge(child, std::move(init));
+    (void)addChild(child, std::move(init));
 }
 
 void UIElement::initializeChildSlot(UIElement& child, FChildSlotInitializer init)

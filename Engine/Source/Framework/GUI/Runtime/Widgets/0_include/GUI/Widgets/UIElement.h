@@ -661,9 +661,16 @@ struct YA_GUI_API UIElement : public std::enable_shared_from_this<UIElement>
         return isHitTestableSelf() && hitTestLayoutRect(logicalPoint);
     }
 
-    /// Authoring-only: attach a child to a detached subtree (UIDocument
-    /// instantiate). The child must not be attached anywhere; tree membership
-    /// is assigned when the subtree root is attached to a WidgetTree.
+    /// Add a child to this element. Parenting is element-level: this element
+    /// does not have to be in a WidgetTree yet, and a child added under a
+    /// detached subtree joins the tree when that subtree joins it. Writing the
+    /// children first and mounting the parent afterwards is therefore correct,
+    /// not an ordering trap.
+    WidgetAttachment addChild(const UIElementRef& child);
+    WidgetAttachment addChild(const UIElementRef& child, FChildSlotInitializer init);
+
+    /// The original name of addChild, kept for authoring call sites that build a
+    /// detached subtree (UIDocument instantiate) and want to say so.
     void addDetachedChild(const UIElementRef& child);
     void addDetachedChild(const UIElementRef& child, FChildSlotInitializer init);
     void initializeChildSlot(UIElement& child, FChildSlotInitializer init);

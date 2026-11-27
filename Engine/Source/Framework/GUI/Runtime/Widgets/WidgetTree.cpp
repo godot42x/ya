@@ -461,27 +461,33 @@ WidgetAttachment WidgetTree::attach(UIElement& parent, const UIElementRef& widge
         YA_CORE_ERROR("WidgetTree::attach: cannot attach a widget to itself");
         return {};
     }
-    if (!contains(parent)) {
-        YA_CORE_ERROR("WidgetTree::attach: parent '{}' does not belong to this tree", parent._name);
+    // Parenting is element-level: a parent that is not in any tree yet is an
+    // ordinary builder in progress, and writing a subtree children-first then
+    // mounting its root is the normal way to build a panel. A parent in a
+    // *different* tree is still a mistake: the child would land outside this
+    // tree silently.
+    if (parent.isAttached() && !contains(parent)) {
+        YA_CORE_ERROR("WidgetTree::attach: parent '{}' belongs to another tree", parent._name);
         return {};
     }
-    if (widget->isAttached()) {
+    if (widget->isAttached() || widget->getParent() != nullptr) {
         YA_CORE_ERROR("WidgetTree::attach: widget '{}' is already attached; use reparent() for an explicit move",
                       widget->_name);
         return {};
     }
-    if (isDescendantOf(&parent, widget.get())) {
-        YA_CORE_ERROR("WidgetTree::attach: cannot attach '{}' under its own descendant '{}'",
-                      widget->_name, parent._name);
+    (void)parent.addChild(widget);
+    if (widget->getParent() != &parent) {
         return {};
     }
-
-    prepareSubtree(widget.get());
-    markSubtreeMembership(widget.get(), this);
-    parent.appendChildEdge(widget);
-    parent.markLayoutDirty(EUIInvalidationReason::ChildStructure);
-    notifyAttachedSubtree(widget.get());
-    invalidateLayout();
+    if (!widget->isAttached() && contains(parent)) {
+        // The parent is connected but the edge did not report the join (it is
+        // reparented mid-flight); state the membership here so the caller's
+        // handle is honest.
+        prepareSubtree(widget.get());
+        markSubtreeMembership(widget.get(), this);
+        notifyAttachedSubtree(widget.get());
+        invalidateLayout();
+    }
     return WidgetAttachment{.tree = this, .widget = widget};
 }
 
