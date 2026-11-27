@@ -1,9 +1,9 @@
 """Exercise the installed submodule setup against real Git, without network access.
 
-The lane fixture mirrors the field layout: a primary checkout owns a real submodule
-repository, and the lane is a linked worktree whose index pins a gitlink. The lane's
-submodule is materialized through setup_submodules.setup(), which delegates to
-ya_worktree.materialize_submodules.
+The lane fixture mirrors the field layout: a primary checkout owns a real submodule repository, and
+the lane is a linked worktree whose index pins a gitlink. The lane's submodule is materialized
+through setup_submodules.setup(), which delegates to ya_worktree.materialize_submodules, and each
+lane keeps its own module store cloned from the primary checkout's copy.
 """
 from __future__ import annotations
 
@@ -69,10 +69,10 @@ class SubmoduleSetupTest(unittest.TestCase):
     def configure(self):
         return setup.setup(self.lane)
 
-    def remove_lane_checkout(self):
-        self.assertTrue(self.worktree.remove_submodule_worktree(
-            self.primary, self.rel, self.checkout))
-        self.assertFalse(self.checkout.exists())
+    def lane_module_store(self) -> Path:
+        admin = Path(self.git(self.lane, "rev-parse", "--path-format=absolute", "--git-dir")
+                     .stdout.strip())
+        return admin / "modules" / self.rel
 
     def test_independent_checkout_is_idempotent_and_follows_gitlink(self):
         self.assertEqual(self.configure(), 0)
@@ -87,6 +87,16 @@ class SubmoduleSetupTest(unittest.TestCase):
         self.assertEqual(self.configure(), 0)
         self.assertEqual((self.checkout / "data").read_text(), "b")
 
+    def test_lane_keeps_its_own_module_store(self):
+        self.assertEqual(self.configure(), 0)
+        store = self.lane_module_store()
+        self.assertTrue(store.is_dir(), f"expected a lane-local module store at {store}")
+        primary_store = self.primary / ".git" / "modules" / self.rel
+        self.assertNotEqual(store.resolve(), primary_store.resolve())
+        self.assertNotEqual((self.checkout / ".git").read_text().strip(),
+                            (self.primary / self.rel / ".git").read_text().strip())
+        self.assertEqual(self.worktree.remove_submodule_worktrees(self.lane), [])
+
     def test_dirty_checkout_is_preserved(self):
         self.assertEqual(self.configure(), 0)
         (self.checkout / "data").write_text("local modification")
@@ -98,7 +108,7 @@ class SubmoduleSetupTest(unittest.TestCase):
 
     def test_directory_link_is_replaced_without_touching_target(self):
         self.assertEqual(self.configure(), 0)
-        self.remove_lane_checkout()
+        self.worktree.remove_tree(self.checkout)
         try:
             self.checkout.symlink_to(self.primary / self.rel, target_is_directory=True)
         except OSError as exc:
@@ -111,7 +121,7 @@ class SubmoduleSetupTest(unittest.TestCase):
 
     def test_stale_copy_is_replaced(self):
         self.assertEqual(self.configure(), 0)
-        self.remove_lane_checkout()
+        self.worktree.remove_tree(self.checkout)
         self.checkout.mkdir()
         sentinel = self.checkout / "local-file"
         sentinel.write_text("keep")
@@ -124,7 +134,7 @@ class SubmoduleSetupTest(unittest.TestCase):
         self.assertEqual(self.configure(), 0)
         (self.checkout / "data").unlink()
         self.assertTrue(setup.missing_tracked_files(self.checkout))
-        setup.ensure_small_submodules([self.rel], checkout=self.lane)
+        setup.ensure_submodules([self.rel], checkout=self.lane)
         self.assertEqual((self.checkout / "data").read_text(), "a")
 
 

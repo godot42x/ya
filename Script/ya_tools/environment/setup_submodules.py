@@ -1,21 +1,22 @@
-"""Materialize this checkout's submodules with git, not with links.
+"""Materialize this checkout's submodules with git: one module store per checkout.
 
 The repository has four submodules (Engine/Plugins/{log.cc,utility.cc},
-Engine/ThirdParty/{LearnOpenGL,Vulkan-Samples-Assets}). Their objects live once, in the primary
-checkout's .git/modules/<path>; a lane gets a LINKED WORKTREE of the commit its index records
-(git worktree add --detach), and git itself wrote that pointer. So git submodule status,
-git submodule update, rebase and switch all work inside a lane, and the index gitlink is the
-single authority for which content a lane has.
+Engine/ThirdParty/{LearnOpenGL,Vulkan-Samples-Assets}). The primary checkout keeps git's normal
+layout (<primary>/.git/modules/<path>). A lane gets its OWN module store, cloned from the primary
+checkout's copy of each submodule: `git -c submodule.<path>.url=<primary>/<path> submodule update
+--init` needs no network and shares no state. Nothing a lane does can break the primary's git, and
+`git worktree remove --force` leaves nothing behind to prune.
 
-What this replaced, and why it cannot come back: the first layout made a lane's heavy submodule a
-SYMLINK into the primary checkout. That is a second truth -- the lane sees whatever the primary
-happens to have -- and it makes git refuse the path outright (expected submodule path not to be a
-symbolic link), so git submodule status exits 128 in exactly the checkout the user is about to
-work in.
+What this replaced, and why it cannot come back: lanes used to get a LINKED WORKTREE of the shared
+module store, so every checkout shared one `core.worktree` value. Git rewrites that value from
+whichever checkout runs an update, so the primary can end up with a pointer into a lane and every
+git command in it dies with "cannot chdir". The first layout was worse: a SYMLINK into the primary
+checkout, which git refuses outright ("expected submodule path not to be a symbolic link", exit 128
+in exactly the lane the user is about to work in).
 
-Materialization itself lives in Script/agent/ya_worktree.py, because the lane bootstrap and
-repair need the same implementation; this script is the entry point ./ya setup uses, and it
-imports that one lazily (ya_worktree imports this module).
+Materialization for a lane lives in Script/agent/ya_worktree.py, because the lane bootstrap and
+repair share it; this module owns the one `git submodule update` implementation and the ./ya setup
+entry point (ya_worktree imports this module, so the import there is one-way).
 
 Usage
 -----
@@ -30,7 +31,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ya_tools.environment.submodule_config import normalize_all as normalize_core_worktrees
 from ya_tools.paths import REPO_ROOT, SCRIPT_DIR
 from ya_tools import launch  # the one place this tooling records a child process
 
@@ -74,57 +74,58 @@ def _checkout_primary(checkout: Path) -> Path:
     return checkout
 
 
-def _keep_core_worktree_honest(paths: list[str], where: str, primary: Path) -> None:
-    """Normalize the submodules' shared core.worktree; the rules live in ya_submodule_config.
-
-    Why this is needed at all: git submodule update --init run inside a linked worktree clears
-    core.worktree in the shared config (<primary>/.git/modules/<rel>/config). A checkout still
-    resolves without it, so nothing looks wrong -- until the next worktree add in that submodule
-    lets git stamp the value from the worktree admin dir (three levels too deep, pointing at that
-    lane), after which every git command in the primary checkout is fatal. Nothing here writes a
-    worktree path itself: the one arithmetic is value_for().
-    """
-    for note in normalize_core_worktrees(primary, paths):
-        print(f"   {where}: {note}")
-
-
 def missing_tracked_files(path: Path) -> bool:
     """True when tracked files are missing from the working tree (interrupted checkout)."""
     result = _git("diff", "HEAD", "--name-only", "--diff-filter=D", cwd=path, check=False)
     return bool(result.stdout.strip())
 
 
-def ensure_small_submodules(small: list[str], checkout: Path | None = None) -> None:
-    """Check out the given submodules and keep their shared core.worktree honest.
+def update_submodules(paths: list[str], checkout: Path, *,
+                      reference_root: Path | None = None) -> subprocess.CompletedProcess[str]:
+    """One `git submodule update --init` for these paths.
 
-    Kept as its own entry because the lane bootstrap calls it for one path at a time. Normalized on
-    BOTH sides of the update: before, because a value left broken by an earlier run makes the update
-    itself fail with "cannot chdir"; after, because the update is what clears it.
+    reference_root is how a lane gets its own module store without touching the network: each
+    submodule's URL is overridden for this command only, to the primary checkout's copy of it.
+    Nothing is written to the repository's config, so the primary's remotes stay untouched.
     """
-    if not small:
-        return
+    args: list[str] = []
+    if reference_root is not None:
+        for rel in paths:
+            args += ["-c", f"submodule.{rel}.url={reference_root / rel}"]
+    args += ["submodule", "update", "--init", "--", *paths]
+    return _git(*args, cwd=checkout, check=False)
+
+
+def ensure_submodules(paths: list[str], checkout: Path | None = None, *,
+                      reference_root: Path | None = None) -> bool:
+    """Bring these submodules to their pinned commits, then self-heal interrupted checkouts.
+
+    Returns True when the update succeeded. Modified files inside a submodule keep git from moving
+    it (that is git's own safety), so failure is reported, not retried.
+    """
+    if not paths:
+        return True
     target = Path(checkout) if checkout is not None else REPO_ROOT
-    primary = _checkout_primary(target)
-    _keep_core_worktree_honest(small, "before submodule update", primary)
-    result = _git("submodule", "update", "--init", "--", *small, cwd=target, check=False)
+    result = update_submodules(paths, target, reference_root=reference_root)
     if result.returncode != 0:
-        print("   warn: git submodule update --init for " + ", ".join(small) + " failed:")
+        print("   warn: git submodule update --init for " + ", ".join(paths) + " failed:")
         print("   " + result.stderr.strip())
-    _keep_core_worktree_honest(small, "after submodule update", primary)
-    for path in small:
+        return False
+    for path in paths:
         sub = target / path
         if not is_git_repo(sub):
             continue
-        # Self-heal interrupted checkouts: git submodule update skips repos whose HEAD already
-        # matches, even if a killed agent left the working tree empty. Restoring tracked files is
-        # safe (third-party content only); modified files are untouched.
+        # git submodule update skips repos whose HEAD already matches, even if a killed agent left
+        # the working tree empty. Restoring tracked files is safe (third-party content only), and
+        # modified files are untouched.
         if missing_tracked_files(sub):
             print(f"-- Restoring missing files in {path} (interrupted checkout?)")
             _git("checkout", "-f", "HEAD", cwd=sub, check=False)
+    return True
 
 
 def _materializer():
-    """ya_worktree owns submodule materialization; imported here because it imports this module."""
+    """ya_worktree owns a lane's materialization; imported here because it imports this module."""
     agent_dir = SCRIPT_DIR / "agent"
     if str(agent_dir) not in sys.path:
         sys.path.insert(0, str(agent_dir))
@@ -135,39 +136,29 @@ def _materializer():
 def setup_primary(checkout: Path) -> int:
     """In the primary checkout, standard git materializes the submodules.
 
-    git owns the module store (.git/modules/<path>) and the checkout; there is nothing to link, and
-    no path is special-cased by size any more.
+    git owns the module store (.git/modules/<path>) and the checkout; there is nothing to link and
+    no path is special-cased by size.
     """
     paths = all_submodule_paths(checkout)
     if not paths:
         return 0
-    primary = _checkout_primary(checkout)
-    _keep_core_worktree_honest(paths, "before submodule update", primary)
-    result = _git("submodule", "update", "--init", "--", *paths, cwd=checkout, check=False)
-    _keep_core_worktree_honest(paths, "after submodule update", primary)
-    if result.returncode != 0:
-        print("   warn: git submodule update --init failed (submodules with local changes are left")
-        print("   untouched):")
-        print("   " + result.stderr.strip())
-        return 1
-    return 0
+    return 0 if ensure_submodules(paths, checkout) else 1
 
 
 def setup_linked_worktree(checkout: Path) -> int:
-    """In a lane, every submodule becomes a linked worktree of its indexed commit.
+    """In a lane, every submodule gets its own store from the primary checkout's copy.
 
-    The same call the lane bootstrap and repair make -- one implementation, so a lane cannot end up
-    with content that follows the primary instead of the pin it recorded.
+    The same call the lane bootstrap and repair make, so a lane cannot end up with content that
+    follows the primary instead of the pin it recorded.
     """
     worktree = _materializer()
     if worktree.materialize_submodules(checkout):
         return 0
     primary = _checkout_primary(checkout)
-    print(f"   warn: submodule worktrees are incomplete in {checkout}", file=sys.stderr)
-    print(f"   warn: the module store lives in {primary}. If a submodule repo is missing there,",
+    print(f"   warn: submodule checkouts are incomplete in {checkout}", file=sys.stderr)
+    print(f"   warn: each lane clones from {primary}; if a submodule is missing there,",
           file=sys.stderr)
-    print("   run git submodule update --init in that checkout first, or repair this lane with:",
-          file=sys.stderr)
+    print("   run ./ya setup in that checkout first, or repair this lane with:", file=sys.stderr)
     print(f"     uv run --python 3.12 python Script/agent/ya_worktree.py repair --path {checkout}",
           file=sys.stderr)
     return 1

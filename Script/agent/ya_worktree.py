@@ -13,7 +13,7 @@ Layout:
     ../<repo>-wt-<name>            real git worktree (build/ lives here)
     <repo>/.worktree/<name>        a symlink so the IDE can open it from the repo
     <repo>/.worktree/<name>.slot   ownership + heartbeat (JSON, never committed)
-    <repo>/build_cache             ONE object cache shared by every worktree
+    (no cache entry: each checkout keeps xmake's own <builddir>/.build_cache, bounded by ./ya cache)
 
 Why the worktree is outside the repo: bare xmake walks up to find a project root.
 A worktree inside the repo makes it find the outer xmake.lua and build the outer
@@ -46,11 +46,12 @@ import tempfile
 import time
 from pathlib import Path
 
-# The submodule `core.worktree` rules live in Script/ya_tools/environment/submodule_config.py so this script and
-# setup_submodules.py cannot drift into two arithmetics. This file lives one level deeper.
+# Submodule materialization is one implementation, shared with `./ya setup` (this file lives one
+# level deeper, so the installed package has to be on the path first).
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ya_tools.environment import submodule_config  # noqa: E402  (installed package, by design)
+from ya_tools.environment import setup_submodules  # noqa: E402  (installed package, by design)
 from ya_tools import launch  # the one place this tooling records a child process
+from ya_tools.paths import main_checkout  # noqa: E402  the one answer to "which checkout is shared"
 
 REPO = Path(__file__).resolve().parents[2]
 # VIEW is NOT defined here on purpose. It used to be REPO / ".worktree", and REPO is the directory this
@@ -58,27 +59,13 @@ REPO = Path(__file__).resolve().parents[2]
 # <lane>/.worktree and reported "no .worktree yet" while every slot sat in the primary checkout. The slot
 # registry is a property of the repository, so it is derived from MAIN, below. view_dir() is the only
 # reader.
-# The object cache must live in the MAIN checkout. A worktree own build_cache
-# starts empty, so pointing there made every worktree pay a cold full build even
-# though the cache existed.
-def _main_checkout() -> Path:
-    import subprocess as _sp
-
-    try:
-        out = _sp.run(
-            ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
-            cwd=REPO,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.strip()
-    except Exception:
-        return REPO
-    return Path(out).parent if out else REPO
-
-
-MAIN = _main_checkout()
-CACHE = MAIN / "build_cache"
+# The shared anchor is the MAIN checkout (slots, the registry view). The object cache is NOT
+# shared: each checkout keeps xmake's own <builddir>/.build_cache, because a shared directory only
+# pays when keys travel between checkouts and 86% of this tree's translation units carry an
+# absolute -I, which is part of the key (measured). A shared BUDGET was the worse half: with no
+# cross-checkout hits, one lane's build evicted another's warm entries for nothing.
+# Bounding each checkout's cache is `./ya cache` (ya_tools.build.cache), not this helper.
+MAIN = main_checkout()
 
 
 def view_dir() -> Path:
@@ -86,9 +73,6 @@ def view_dir() -> Path:
 
     Not REPO/.worktree. Every consumer of the slot list goes through this one function so the anchor
     cannot drift again -- six call sites used to spell it out and all six were wrong from a lane.
-
-    SAFE_CWD is deliberately NOT redefined next to this: it lives in ya_submodule_config now, and a
-    second copy here is exactly the duplicate arithmetic this file stopped carrying.
     """
     return MAIN / ".worktree"
 
@@ -133,10 +117,10 @@ def ensure_view() -> None:
         text = exclude.read_text(encoding="utf-8")
     except FileNotFoundError:
         return
-    wanted = [p for p in ("/.worktree/", "/build_cache/") if p not in text]
+    wanted = [p for p in ("/.worktree/",) if p not in text]
     if wanted:
         with exclude.open("a", encoding="utf-8") as handle:
-            handle.write("\n# agent worktrees and the shared xmake object cache\n")
+            handle.write("\n# persistent agent worktrees\n")
             handle.write("\n".join(wanted) + "\n")
 
 
@@ -265,60 +249,15 @@ def submodule_repo(primary: Path, rel: str) -> Path | None:
     return repo
 
 
-def normalize_submodule_core_worktrees(wt: Path, quiet: bool = False) -> list[str]:
-    """Normalize every submodule core.worktree reachable from this checkout; returns what changed.
-
-    The rules (one arithmetic, file-based read, safe-cwd write, and why) live in
-    Script/ya_tools/environment/submodule_config.py; this only finds the primary checkout and the paths to apply them to.
-
-    Called before and after the worktree work: before, because a broken value makes the worktree add
-    itself fail (this is what let `repair` report "worktree add failed" on a lane it should heal); after,
-    because git may have rewritten the value while adding.
-    """
-    primary = primary_checkout(wt)
-    if primary is None:
-        return []
-    changed = submodule_config.normalize_all(primary, SUBMODULE_PATHS)
-    if not quiet:
-        for note in changed:
-            print("submodule " + note, file=sys.stderr)
-    return changed
-
-
-def submodule_checkout_health(target: Path) -> str | None:
+def checkout_health(target: Path) -> str | None:
     """None when this path is a git checkout that resolves, else a one-line reason."""
-    return submodule_config.probe(target)
-
-
-def linked_worktree_git_dir(target: Path) -> Path | None:
-    """The git dir a checkout points at, when its .git is a file ("gitdir: ...")."""
-    pointer = target / ".git"
-    if not pointer.is_file():
-        return None
-    try:
-        text = pointer.read_text().strip()
-    except OSError:
-        return None
-    if not text.startswith("gitdir:"):
-        return None
-    return Path(text.split(":", 1)[1].strip())
-
-
-def is_submodule_worktree_of(primary: Path, rel: str, target: Path) -> bool:
-    """True when target is a linked worktree of this submodule, not a copy or a bare checkout.
-
-    The gitdir of a linked worktree lives under the submodule repo's own module directory
-    (.../.git/modules/<path>/worktrees/<name>), which is exactly what makes the pointer correct
-    from any location -- unlike the hand-copied pointer to the primary checkout that used to break
-    every git command in the worktree.
-    """
-    gitdir = linked_worktree_git_dir(target)
-    if gitdir is None:
-        return False
-    repo_git = run(["git", "rev-parse", "--path-format=absolute", "--git-dir"], cwd=primary / rel)
-    if repo_git.returncode != 0:
-        return False
-    return str(gitdir).startswith(repo_git.stdout.strip() + "/worktrees/")
+    if not (target / ".git").exists():
+        return "not checked out"
+    result = run(["git", "rev-parse", "--show-toplevel"], cwd=target)
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip().splitlines()[-1:] or ["git cannot read it"]
+        return "unreadable checkout (" + detail[0] + ")"
+    return None
 
 
 def prune_submodule_worktrees(repo: Path) -> None:
@@ -327,12 +266,13 @@ def prune_submodule_worktrees(repo: Path) -> None:
 
 
 def remove_submodule_worktree(primary: Path, rel: str, target: Path) -> bool:
-    """Unregister one submodule worktree, so the module repo keeps no orphan entry."""
+    """Unregister a submodule worktree created before lanes owned their module stores.
+
+    A lane materialized today keeps its own store, so this fails its git call and costs nothing.
+    """
     repo = submodule_repo(primary, rel)
     if repo is None:
         return False
-    # Before the first git call in that repo: a broken value would make `worktree remove` fail too.
-    submodule_config.normalize(primary, rel)
     for path in (target.resolve(), target):
         result = run(["git", "worktree", "remove", "--force", str(path)], cwd=repo)
         if result.returncode == 0:
@@ -357,67 +297,52 @@ def remove_submodule_worktrees(wt: Path) -> list[str]:
 
 
 def materialize_submodule(wt: Path, rel: str) -> str:
-    """Give one submodule path a linked worktree of the commit the index records.
+    """Give one submodule path a checkout of the commit this checkout's index records.
 
-    The worktree is added from the primary checkout is submodule repo, so the objects come from the
-    shared module store: no download, no copy, and git itself knows which commit the content is at --
-    status, submodule status, rebase and switch all work because the pointer is the one git wrote.
+    The lane keeps its OWN module store: `git submodule update --init` clones from the primary
+    checkout's working tree, with the URL overridden for that one command. Nothing about the store
+    is shared, so no `core.worktree` can end up pointing at the wrong checkout, and a plain
+    `git worktree remove --force` leaves nothing behind to prune.
     """
+    name = rel.rsplit(chr(47), 1)[-1]
     primary = primary_checkout(wt)
     if primary is None:
         return "no primary checkout"
     repo = submodule_repo(primary, rel)
     if repo is None:
-        return f"{rel.rsplit(chr(47), 1)[-1]}: primary checkout has no " + rel + " (run git submodule update there)"
+        return f"{name}: primary checkout has no " + rel + " (run ./ya setup there)"
     sha = gitlink_sha(wt, rel)
     if sha is None:
-        return f"{rel.rsplit(chr(47), 1)[-1]}: not a submodule in this checkout's index"
-
+        return f"{name}: not a submodule in this checkout's index"
     target = wt / rel
-    if target.exists() and is_submodule_worktree_of(primary, rel, target):
-        head = submodule_head(target)
-        if head == sha:
-            return ""
-        checkout = run(["git", "checkout", "--detach", sha], cwd=target)
-        if checkout.returncode != 0:
-            return f"{rel.rsplit(chr(47), 1)[-1]}: is a worktree but checkout to {sha[:8]} failed"
-        return f"{rel.rsplit(chr(47), 1)[-1]}: moved from {(head or chr(63))[:8]} to {sha[:8]}"
-
     if target.is_symlink():
-        # The first layout linked the primary checkout in. Unlink the link itself: rmtree would
-        # follow it and delete the primary's files, and worktree add refuses to write through it.
+        # The abandoned first layout linked the primary checkout in; rmtree would follow it.
         target.unlink()
-    elif target.exists():
-        # Either a plain copy from before submodules were worktrees, or an empty directory that
-        # `git worktree add` refuses to write into. Unregister any stale entry, then rebuild.
-        remove_submodule_worktree(primary, rel, target)
+    elif target.exists() and submodule_head(target) is None:
+        # A plain copy from before submodules had stores, or a pointer git cannot resolve. Third-party
+        # content is derived, so rewinding it is what repair means here.
         remove_tree(target)
-
-    prune_submodule_worktrees(repo)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    result = run(["git", "worktree", "add", "--detach", str(target), sha], cwd=repo)
+    if submodule_head(target) == sha:
+        return ""
+    result = setup_submodules.update_submodules([rel], wt, reference_root=primary)
     if result.returncode != 0:
         detail = (result.stderr or result.stdout).strip().splitlines()[-1:] or ["exit " + str(result.returncode)]
-        return f"{rel.rsplit(chr(47), 1)[-1]}: worktree add failed (" + detail[0] + ")"
-    return f"{rel.rsplit(chr(47), 1)[-1]}: worktree added at {sha[:8]}"
+        return f"{name}: submodule update failed (" + detail[0] + ")"
+    head = submodule_head(target)
+    if head != sha:
+        return f"{name}: update left it at " + (head or "?")[:8] + ", the index wants " + sha[:8]
+    return f"{name}: checked out at {sha[:8]}"
 
 
 def materialize_submodules(wt: Path, quiet: bool = False) -> bool:
-    """Bring every submodule path to a worktree of its indexed commit. Idempotent.
-
-    Normalizes core.worktree first: a broken value makes the worktree add fail (and made `repair`
-    unable to heal the very lane it was pointed at), so the repair has to land before the first git
-    call; the second pass takes back whatever `worktree add` rewrote.
-    """
-    normalize_submodule_core_worktrees(wt, quiet)
+    """Bring every submodule path to the commit this checkout's index records. Idempotent."""
     ok = True
     for rel in SUBMODULE_PATHS:
         message = materialize_submodule(wt, rel)
-        if message.startswith(("no primary", "Engine/Plugins", "Engine/ThirdParty")) and "failed" in message:
+        if " failed" in message or "index wants" in message:
             ok = False
         if message and not quiet:
             print("submodule " + message, file=sys.stderr)
-    normalize_submodule_core_worktrees(wt, quiet)
     return ok
 
 
@@ -427,9 +352,6 @@ def submodule_status(wt: Path) -> dict[str, list[str]]:
     git owns the comparison now -- the pinned commit comes from the index, the actual one from the
     worktree's HEAD -- so there is no second notion of "the right content" that can drift.
     """
-    primary = primary_checkout(wt)
-    if primary is None:
-        return {}
     found: dict[str, list[str]] = {}
     for rel in SUBMODULE_PATHS:
         name = rel.rsplit(chr(47), 1)[-1]
@@ -440,19 +362,11 @@ def submodule_status(wt: Path) -> dict[str, list[str]]:
         head = submodule_head(target)
         if head is None:
             empty = not target.is_dir() or not any(target.iterdir())
-            if empty:
-                found[name] = ["empty (run repair)"]
-            elif (target / ".git").is_file():
-                found[name] = ["stale .git pointer from a copy, not a git worktree (run repair)"]
-            else:
-                found[name] = ["copied directory, not a git worktree (run repair)"]
+            found[name] = ["empty (run repair)" if empty else "not a git checkout (run repair)"]
         elif head != sha:
             found[name] = [f"HEAD {head[:8]} != gitlink {sha[:8]} (run repair)"]
         else:
-            # Content matches, but git may still be unable to use the checkout: a core.worktree
-            # written from a worktree admin dir makes every command in it die, and that is the
-            # state that used to read as view=ok until somebody ran git in the primary checkout.
-            problem = submodule_checkout_health(target)
+            problem = checkout_health(target)
             if problem:
                 found[name] = [f"git cannot use this checkout: {problem} (run repair)"]
     return found
@@ -504,7 +418,7 @@ def ensure_commit_hook(wt: Path) -> None:
         print(f"warning: commit gate not installed in {wt}", file=sys.stderr)
 
 
-def bootstrap(wt: Path, cache: Path | None) -> None:
+def bootstrap(wt: Path) -> None:
     ensure_commit_hook(wt)
     # Submodules are linked worktrees of the primary checkout's module repos: objects are shared,
     # nothing is downloaded or copied, and the pointer inside each one is the one git wrote, so
@@ -516,16 +430,11 @@ def bootstrap(wt: Path, cache: Path | None) -> None:
         result = run([sys.executable, "-m", "ya_tools.environment.setup_vulkan_sdk_macos"], cwd=wt / "Script")
         if result.returncode != 0:
             print(f"warning: shared Vulkan SDK link not created in {wt}", file=sys.stderr)
-    if cache is None:
-        return
-    # Agent worktrees are the *verification* form: screenshots and visual checks run the game shell against
-    # source assets (.fbx/.gltf), and a game product without --ya_import=on renders those scenes empty
-    # while still reporting success. Shipping and CI keep the default (auto = editor only).
-    result = run(["xmake", "f", "--ya_import=on", "--ccache=y", f"--ccachedir={cache}", "-y"], cwd=wt)
-    if result.returncode == 0:
-        print(f"object cache: xmake build.ccache shared at {cache}")
-    else:
-        print("warning: could not configure the shared object cache", file=sys.stderr)
+    # The object cache needs no step here: xmake's default is this checkout's own
+    # <builddir>/.build_cache, and `./ya cache` bounds it after a build. `--ya_import=on` used to be
+    # passed at this point; that option no longer exists in xmake.lua and xmake REJECTS an unknown
+    # option, so the whole configure failed with "Invalid option: --ya_import=on" and the warning
+    # read like noise. Which import targets exist is a property of the tree now.
 
 
 LINES = ("gameplay", "editor", "render", "gui", "audio", "physics", "assets", "ci")
@@ -597,8 +506,7 @@ def cmd_new(args: argparse.Namespace) -> int:
         sys.stderr.write(result.stderr or result.stdout)
         return result.returncode
     how = link_view(name)
-    cache = None if args.no_cache else Path(args.cache_dir or CACHE)
-    bootstrap(wt, cache)
+    bootstrap(wt)
     write_slot(name, branch, "busy", f"created from {args.base} ({how} view)")
     print(wt)
     print(f"line state: {state} (update it at the end of every unit)", file=sys.stderr)
@@ -613,13 +521,13 @@ def report_shared_submodule_health() -> bool:
     also the state in which this script's own git calls start failing.
     """
     broken = [(rel, problem) for rel in SUBMODULE_PATHS
-              for problem in [submodule_checkout_health(MAIN / rel)] if problem]
+              for problem in [checkout_health(MAIN / rel)] if problem]
     if not broken:
         return True
     print("shared checkout (" + str(MAIN) + ") cannot use a submodule:")
     for rel, problem in broken:
         print(f"    {rel}: {problem}")
-    print("    fix: python3 Script/agent/ya_worktree.py normalize")
+    print("    fix: git -C " + str(MAIN) + " submodule update --init")
     return False
 
 
@@ -679,17 +587,6 @@ def cmd_list(verbose: bool) -> int:
               + ", ".join(reclaimable))
         print("reclaim with: " + check_launcher() + "gc [--apply]")
     return 0
-
-
-def ensure_ccache(wt: Path, cache: Path) -> None:
-    """Point a worktree build tree at the shared object cache (idempotent)."""
-    if not wt.is_dir():
-        return
-    result = run(["xmake", "f", "--ya_import=on", "--ccache=y", f"--ccachedir={cache}", "-y"], cwd=wt)
-    if result.returncode == 0:
-        print(f"object cache: {cache}")
-    else:
-        print(f"warning: could not enable the shared object cache in {wt}", file=sys.stderr)
 
 
 COORD = REPO / ".agent" / "coordination.md"
@@ -756,7 +653,6 @@ def cmd_claim(args: argparse.Namespace) -> int:
     # "unknown target(utility.cc)" or as an empty scene, both far from the cause.
     ensure_commit_hook(wt)
     materialize_submodules(wt, quiet=True)
-    ensure_ccache(wt, CACHE)
     write_slot(args.name, slot.get("branch", ""), "busy", note)
     return 0
 
@@ -783,32 +679,13 @@ def cmd_repair(args: argparse.Namespace) -> int:
     if not wt.is_dir():
         print(f"no worktree at {wt}", file=sys.stderr)
         return 1
-    # A lane whose submodule config still says "worktree local to somewhere else" cannot even run the
-    # worktree add below, so heal the shared config first: one command has to be enough.
-    normalize_submodule_core_worktrees(wt)
-    # One command to bring every submodule back to the commit the index pins: a moved worktree is
-    # checked out again, a missing one is added, a plain copy is replaced.
+    # One command to bring every submodule back to the commit the index pins: a missing checkout is
+    # cloned, a wrong HEAD is moved, a stale symlink is replaced.
     if not materialize_submodules(wt):
-        print(f"warning: submodule worktrees incomplete in {wt}", file=sys.stderr)
+        print(f"warning: submodule checkouts incomplete in {wt}", file=sys.stderr)
     return 0
 
 
-def cmd_normalize(_: argparse.Namespace) -> int:
-    """Rewrite every submodule core.worktree to the shared-dir form; touches configs only.
-
-    The safe repair for a broken shared checkout: it runs no worktree command at all, so it cannot
-    delete or re-check-out a submodule (which `repair --path <primary>` would, because the primary's
-    own submodule checkout is not a linked worktree of itself).
-    """
-    changed = normalize_submodule_core_worktrees(MAIN)
-    if not changed:
-        print("core.worktree already normalized in " + str(MAIN / ".git" / "modules"))
-    for rel in SUBMODULE_PATHS:
-        problem = submodule_checkout_health(MAIN / rel)
-        if problem:
-            print(f"{rel}: still unusable ({problem})", file=sys.stderr)
-            return 1
-    return 0
 
 
 def undefined_global_names(source: str) -> list[str]:
@@ -980,16 +857,6 @@ def selftest_check_fixtures(check, root: Path, identity: list[str]) -> None:
           and "checkout --detach" in gitlink_lines[0][1],
           "the gitlink fix names the exact checkout command, not 'run repair'")
 
-    config = submodule_config.git_dir(primary, rel) / "config"
-    broken = "/".join([".."] * 8 + ["ya-wt-other-lane", rel])
-    run(["git", "config", "--file", str(config), "core.worktree", broken],
-        cwd=submodule_config.safe_cwd())
-    anchored, _ = checkout_problems(primary, "fixture", primary)
-    anchor_lines = [(what, fix) for kind, what, fix in anchored if kind == KIND_ANCHOR]
-    check(bool(anchor_lines), "an unresolvable core.worktree is reported as an anchor problem")
-    check(bool(anchor_lines) and "normalize" in anchor_lines[0][1],
-          "the anchor fix names normalize, which cannot destroy a checkout")
-
     # ---------------------------------------------------------------------------------------------
     # 6. A DAMAGED RECORD over a HEALTHY canonical checkout. The earlier advice was
     #    "rm NAME --force": rm resolves worktree_path(name) and --force skips its dirty check, so
@@ -1051,19 +918,16 @@ def selftest_check_fixtures(check, root: Path, identity: list[str]) -> None:
     rendered = [entry for entry in merged]
     check(len(rendered) == 1, "and prints exactly one line: " + str(rendered))
 
-    submodule_config.normalize(primary, rel)
-    healed, _ = checkout_problems(primary, "fixture", primary)
-    check(not [1 for kind, _, _ in healed if kind == KIND_ANCHOR], "normalize clears the anchor problem")
+
+
 
 
 def cmd_selftest(_: argparse.Namespace) -> int:
-    """Constructive check of the submodule `core.worktree` rules, in a throwaway checkout.
+    """Constructive check of the slot and record diagnosis rules, in a throwaway tree.
 
-    Builds a real primary checkout with one real submodule (Engine/Plugins/log.cc) plus a linked
-    worktree of it -- the layout `new` produces -- and walks the field sequence end to end: the value
-    git writes itself, the value a worktree admin dir would produce (fatal), the `./ya cfg` step that
-    clears it, the next worktree add that lets git stamp the bad value back, and the repair. The rules
-    under test live in Script/ya_tools/environment/submodule_config.py. Needs git only; touches no repo state.
+    Builds the compositions that actually bit us as fixtures and asserts check's predicates against
+    them, so a fix message that would send people to the wrong tool fails here first. Every predicate
+    takes the fixture root, so this cannot pass by reading the real repository. Needs git only.
     """
     failures: list[str] = []
 
@@ -1072,187 +936,21 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         if not condition:
             failures.append(what)
 
-    def resolves(checkout: Path) -> bool:
-        result = run(["git", "rev-parse", "--show-toplevel"], cwd=checkout)
-        return (result.returncode == 0
-                and Path(result.stdout.strip()).resolve() == checkout.resolve())
-
-    rel = "Engine/Plugins/log.cc"
     identity = ["-c", "user.email=selftest@example.invalid", "-c", "user.name=selftest"]
     with tempfile.TemporaryDirectory(prefix="ya-worktree-selftest-") as tmp:
-        root = Path(tmp).resolve()
-        source = root / "source"
-        primary = root / "primary"
-        for path in (source, primary):
-            path.mkdir(parents=True)
-            run(["git", "init", "-q", "-b", "main"], cwd=path)
-            commit = run(["git", *identity, "commit", "-q", "--allow-empty", "-m", "init"], cwd=path)
-            check(commit.returncode == 0, f"git init + commit in {path.name}")
-        added = run(["git", "-c", "protocol.file.allow=always", *identity,
-                     "submodule", "add", str(source), rel], cwd=primary)
-        check(added.returncode == 0, "git submodule add " + rel)
-        check(run(["git", *identity, "commit", "-q", "-m", "add " + rel],
-                   cwd=primary).returncode == 0, "primary commits the gitlink")
-        config = submodule_config.git_dir(primary, rel) / "config"
-        check(config.is_file(), "git wrote " + str(config.relative_to(primary)))
-        check(submodule_config.submodule_paths(primary) == [rel],
-              ".gitmodules is readable without git")
+        selftest_check_fixtures(check, Path(tmp).resolve(), identity)
 
-        wanted = submodule_config.value_for(rel)
-        check(wanted == "/".join([".."] * 5 + [rel]), f"value is {wanted}")
-        check(resolves(primary / rel), "fresh submodule checkout resolves")
-        check(submodule_config.probe(primary / rel) is None, "probe accepts a fresh submodule")
-        check(submodule_config.normalize(primary, rel) is None, "normalize is idempotent")
-
-        # The historical value: a worktree admin dir is three levels deeper than the shared git dir,
-        # so whoever wrote it stamped three ".." too many and named another lane.
-        broken = "/".join([".."] * 8 + ["ya-wt-other-lane", rel])
-        run(["git", "config", "--file", str(config), "core.worktree", broken],
-            cwd=submodule_config.safe_cwd())
-        check(not resolves(primary / rel), "broken core.worktree makes git unable to use the checkout")
-        # ...and it also stops git from reading its own config file argument, which is why the reader
-        # parses the file instead of calling `git config --get`.
-        via_git = run(["git", "config", "--file", str(config), "--get", "core.worktree"],
-                      cwd=primary / rel)
-        check(via_git.returncode != 0, "git cannot read the config of a checkout it cannot enter")
-        check(submodule_config.read_from_file(config) == broken,
-              "the file reader still sees the value")
-        check(submodule_config.probe(primary / rel) is not None, "status probe reports it")
-        check(submodule_config.normalize(primary, rel) is not None, "normalize rewrites it")
-        check(submodule_config.read_from_file(config) == wanted,
-              "normalized value is the shared-dir form")
-        check(resolves(primary / rel), "checkout resolves again")
-        check(submodule_config.probe(primary / rel) is None, "probe goes quiet again")
-
-        lane = root / "primary-wt-lane"
-        check(run(["git", "worktree", "add", "--detach", str(lane), "HEAD"],
-                   cwd=primary).returncode == 0, "git worktree add (lane)")
-        # A linked worktree has a .git FILE. Registry setup still belongs to the
-        # primary checkout and must be idempotent when invoked from this lane.
-        from unittest.mock import patch
-        with patch.dict(globals(), REPO=lane, MAIN=primary):
-            ensure_view()
-            ensure_view()
-        excluded = (primary / ".git/info/exclude").read_text(encoding="utf-8")
-        check(excluded.count("/.worktree/") == 1 and excluded.count("/build_cache/") == 1,
-              "ensure_view from a linked worktree updates the common exclude once")
-
-        sha = run(["git", "rev-parse", "HEAD"], cwd=primary / rel).stdout.strip()
-        (lane / rel).parent.mkdir(parents=True, exist_ok=True)
-        check(run(["git", "worktree", "add", "--detach", str(lane / rel), sha],
-                   cwd=primary / rel).returncode == 0, "submodule worktree add (lane)")
-        check(resolves(primary / rel), "primary checkout still resolves after a lane worktree")
-        check(resolves(lane / rel), "lane submodule checkout resolves")
-
-        # The step that starts the field failure: `./ya cfg` in a lane runs
-        # `git submodule update --init` inside it, which clears core.worktree. It is safe to run only
-        # because setup_submodules normalizes right after; without that, the next worktree add lets
-        # git stamp a lane-relative value and the primary checkout dies.
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-        import ya_tools.environment.setup_submodules as setup_submodules  # noqa: PLC0415
-
-        setup_submodules.ensure_small_submodules([rel], checkout=lane)
-        after_cfg = submodule_config.read_from_file(config)
-        print("     core.worktree after ensure_small_submodules: " + repr(after_cfg))
-        check(after_cfg == wanted, "the `ya cfg` step leaves the shared form behind")
-        check(resolves(primary / rel), "primary checkout still resolves after the `ya cfg` step")
-
-        lane2 = root / "primary-wt-lane2"
-        check(run(["git", "worktree", "add", "--detach", str(lane2), "HEAD"],
-                   cwd=primary).returncode == 0, "git worktree add (lane2)")
-        (lane2 / rel).parent.mkdir(parents=True, exist_ok=True)
-        second = run(["git", "worktree", "add", "--detach", str(lane2 / rel), sha],
-                     cwd=primary / rel)
-        stamped = submodule_config.read_from_file(config)
-        print(f"     core.worktree after that add: {stamped!r} (add exit {second.returncode})")
-
-        # Whatever shapes this git produces, the invariant is: the stored value is the shared form and
-        # every checkout resolves after the tool has looked at it.
-        if not resolves(primary / rel):
-            check(submodule_config.probe(primary / rel) is not None,
-                  "probe reports the broken primary checkout")
-        normalize_submodule_core_worktrees(lane2, quiet=True)
-        check(submodule_config.read_from_file(config) == wanted,
-              "final stored value is the shared form")
-        check(resolves(primary / rel) and resolves(lane / rel),
-              "every checkout resolves at the end")
-
-        # The wrappers this script puts in front of the shared module. Each used to be reachable only
-        # from a real lane, which is exactly how a renamed helper shipped as a NameError in `rm`.
-        check(materialize_submodules(lane, quiet=True),
-              "materialize_submodules (wrapper) succeeds")
-        check(resolves(lane / rel), "materialize keeps the lane submodule checkout")
-
-        released = remove_submodule_worktrees(lane)
-        check(released == [rel], "remove_submodule_worktrees (the rm step) unregisters the submodule")
-        check(not (lane / rel).exists(), "the rm step leaves no submodule checkout behind")
-
-        check(cmd_repair(argparse.Namespace(path=str(lane), name=None)) == 0,
-              "cmd_repair (the repair entry) exits 0")
-        check((lane / rel).exists() and resolves(lane / rel),
-              "repair re-materializes the submodule worktree")
-
-        # The field failure, reproduced then fixed: `./ya setup` in a lane used to turn the lane's
-        # submodule into a SYMLINK into the primary. git then refuses the path outright (
-        # "expected submodule path ... not to be a symbolic link", exit 128) in exactly the
-        # checkout the user is about to work in, and the lane silently sees whatever the primary
-        # has. Setup must materialize the worktree, and must stay stable when run twice.
-        check(remove_submodule_worktree(primary, rel, lane / rel),
-              "fixture: unregister the lane submodule worktree")
-        os.symlink(primary / rel, lane / rel)
-        check((lane / rel).is_symlink(), "fixture: lane submodule is a link into the primary")
-        broken = run(["git", "submodule", "status", "--", rel], cwd=lane)
-        check(broken.returncode != 0, "git refuses a symlinked submodule path (the reported 128)")
-
-        for attempt in (1, 2):
-            code = setup_submodules.setup(lane)
-            check(code == 0, f"setup_submodules.setup(lane), run {attempt}: exits 0")
-            check(not (lane / rel).is_symlink(),
-                  f"run {attempt}: the path is a real directory, not a link")
-            check((lane / rel / ".git").is_file(),
-                  f"run {attempt}: .git is a FILE, i.e. a linked worktree")
-            state = run(["git", "submodule", "status", "--", rel], cwd=lane)
-            check(state.returncode == 0, f"run {attempt}: git submodule status works in the lane")
-            check(state.stdout.startswith(" "),
-                  f"run {attempt}: the lane is clean against its gitlink")
-            check(submodule_head(lane / rel) == gitlink_sha(lane, rel),
-                  f"run {attempt}: HEAD equals the lane gitlink")
-
-        # `git submodule update` inside a lane is usable -- that is the point of not being a link --
-        # and it clears the shared core.worktree, which is why setup normalizes after it. Assert
-        # both halves: the command works, and the primary is still a usable checkout afterwards.
-        updated = run(["git", "submodule", "update", "--init", "--", rel], cwd=lane)
-        check(updated.returncode == 0, "git submodule update works in the lane")
-        normalize_submodule_core_worktrees(lane, quiet=True)
-        primary_head = submodule_head(primary / rel)
-        check(primary_head == sha,
-              "the primary checkout's submodule content is untouched "
-              f"(was {sha[:8]}, now {(primary_head or 'unreadable')[:8]})")
-        check(resolves(primary / rel), "the primary checkout still resolves after a lane update")
-
-    # And the layer above all of that: every name these three scripts read has to exist. Asserted
-    # after the fixture so a broken wrapper fails the same run it was written in.
-    scripts_dir = Path(__file__).resolve().parents[1]
-    for script in (Path(__file__).resolve(),
-                   scripts_dir / "ya_tools" / "environment" / "setup_submodules.py",
-                   scripts_dir / "ya_tools" / "environment" / "submodule_config.py"):
-        missing = undefined_global_names(script.read_text())
-        # Joined outside the f-string on purpose: nesting the same quote inside an
-        # f-string expression is PEP 701 (3.12+), and this script has to stay runnable
-        # under the system python3 the docs still use.
-        detail = " (missing: " + ", ".join(missing) + ")" if missing else ""
-        check(not missing, f"{script.name}: no undefined names" + detail)
-
-
-
-    selftest_check_fixtures(check, root, identity)
+    sources = [Path(__file__),
+               REPO / "Script" / "ya_tools" / "environment" / "setup_submodules.py"]
+    for source in sources:
+        missing = undefined_global_names(source.read_text())
+        check(not missing, source.name + ": no undefined names" + (str(missing) if missing else ""))
 
     if failures:
         print(f"{len(failures)} check(s) failed")
         return 1
     print("all checks passed")
     return 0
-
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -1275,7 +973,6 @@ KIND_BAD_VIEW = "broken-view"
 KIND_ORPHAN_VIEW = "orphan-view"
 KIND_BAD_RECORD = "bad-record"
 KIND_GHOST_PATH = "missing-path"
-KIND_ANCHOR = "anchor"
 KIND_GITLINK = "gitlink"
 KIND_ORPHAN_LOCAL = "orphan-local"
 KIND_ORPHAN_FOREIGN = "orphan-foreign"
@@ -1395,10 +1092,9 @@ def checkout_problems(checkout: Path, label: str, primary: Path | None = None
                       ) -> tuple[list[tuple[str, str, str]], list[tuple[str, str | None]]]:
     """Problems in ONE checkout: (kind, what, fix) triples, plus foreign-orphan notes with their owner.
 
-    Every kind names its own fix because every kind failed with a different command. That is the point:
-    "run repair" was the previous advice for all of them, and repair is the wrong tool for a broken
-    shared config (it re-checkouts, destructive on the primary) and the wrong tool for a ghost slot
-    (there is nothing left to repair).
+    Every kind names its own fix because every kind failed with a different command. A submodule
+    checkout git cannot use is reported with the command that rebuilds it, not with a generic
+    "run repair": the slot is not the problem.
     """
     problems: list[tuple[str, str, str]] = []
     if not checkout.is_dir():
@@ -1408,28 +1104,20 @@ def checkout_problems(checkout: Path, label: str, primary: Path | None = None
     for rel in SUBMODULE_PATHS:
         name = rel.rsplit(chr(47), 1)[-1]
         target = checkout / rel
-        gitdir = submodule_config.git_dir(primary, rel)
         sha = gitlink_sha(checkout, rel)
         if sha is None:
-            continue
-        if not gitdir.is_dir():
-            problems.append((KIND_ANCHOR, label + " " + name + ": no gitdir at " + str(gitdir),
-                             launcher + "repair --path " + shlex.quote(str(checkout))))
             continue
         if not (target / ".git").exists():
             empty = not target.is_dir() or not any(target.iterdir())
             state = "empty" if empty else "not a git checkout"
-            problems.append((KIND_ANCHOR, label + " " + name + ": " + state + " at " + str(target),
+            problems.append((KIND_GITLINK, label + " " + name + ": " + state + " at " + str(target),
                              launcher + "repair --path " + shlex.quote(str(checkout))))
             continue
-        # core.worktree has to resolve FROM THIS CHECKOUT. A value stamped while another checkout was
-        # materialised names that other checkout, so this one's submodule cannot be entered -- and that
-        # is the composition this gate exists for.
-        health = submodule_checkout_health(target)
+        health = checkout_health(target)
         if health is not None:
-            problems.append((KIND_ANCHOR,
+            problems.append((KIND_GITLINK,
                              label + " " + name + ": git cannot use this checkout (" + health + ")",
-                             launcher + "normalize"))
+                             launcher + "repair --path " + shlex.quote(str(checkout))))
             continue
         head = submodule_head(target)
         if head != sha:
@@ -1718,37 +1406,64 @@ def cmd_prune(args: argparse.Namespace) -> int:
         print(f"{build}: {dir_size(build) / 1e6:.1f} MB")
     for rel in (".build_cache", ".objs", ".deps"):
         shutil.rmtree(build / rel, ignore_errors=True)
-    print(f"pruned project-side caches in {args.name}; {CACHE} is untouched")
+    print(f"pruned build state (.build_cache/.objs/.deps) in {args.name}; the next build recompiles")
+    return 0
+
+
+def remove_worktree(wt: Path, *, force: bool, label: str) -> int:
+    """Remove one worktree from git's registry and from disk, its submodule worktrees first.
+
+    `git worktree remove --force` removes a worktree with submodules on its own; what it cannot do is
+    clean up after them. A lane whose submodules are linked worktrees of the primary's module store
+    leaves one prunable registration behind per submodule; unwinding them here means nothing is left
+    for `git -C <submodule> worktree prune` to find.
+    """
+    if wt.exists() and not (wt / ".git").exists():
+        print(f"not a git worktree: {wt}", file=sys.stderr)
+        return 1
+    parent = primary_checkout(wt) or MAIN
+    if wt.resolve() == parent.resolve():
+        print(f"{wt} is the primary checkout; refusing to remove it", file=sys.stderr)
+        return 1
+    if wt.is_dir() and not force:
+        # Submodule gitlink churn (a worktree bootstrap leaves Engine/ThirdParty entries "deleted") is not the agent's work; comparing it made every merged slot permanently un-reclaimable, so each new line paid a cold full build.
+        dirty = run(["git", "diff", "--quiet", "--ignore-submodules=all", "HEAD"], cwd=wt).returncode != 0
+        if dirty:
+            print(f"{label} has uncommitted changes; commit them or pass --force", file=sys.stderr)
+            return 1
+    # Unregister the submodule worktrees first: deleting the directory under git's feet leaves an
+    # entry in the module store that only `prune` can find later.
+    for rel in remove_submodule_worktrees(wt):
+        print(f"submodule worktree released: {rel}", file=sys.stderr)
+    result = run(["git", "worktree", "remove", "--force", str(wt)], cwd=parent)
+    if result.returncode != 0:
+        remove_tree(wt)
+    print(f"removed worktree {label}")
     return 0
 
 
 def cmd_rm(args: argparse.Namespace) -> int:
+    path = getattr(args, "path", "")
+    if path:
+        wt = Path(path).expanduser()
+        code = remove_worktree(wt, force=args.force, label=path)
+        if code == 0:
+            run(["git", "worktree", "prune"], cwd=primary_checkout(wt) or MAIN)
+        return code
+    if not args.name:
+        print("rm needs a slot name or --path <worktree directory>", file=sys.stderr)
+        return 1
     wt = worktree_path(args.name)
-    if wt.is_dir() and not args.force:
-        # Submodule gitlink churn (a worktree bootstrap leaves Engine/ThirdParty entries "deleted") is not the agent's work; comparing it made every merged slot permanently un-reclaimable, so each new line paid a cold full build.
-        dirty = run(["git", "diff", "--quiet", "--ignore-submodules=all", "HEAD"], cwd=wt).returncode != 0
-        if dirty:
-            print(f"{args.name} has uncommitted changes; commit them or pass --force", file=sys.stderr)
-            return 1
-    # Unregister this slot's submodule worktrees first: deleting the directory under git's feet
-    # leaves an entry in the module store that only `prune` can find later.
-    removed = remove_submodule_worktrees(wt)
-    for rel in removed:
-        print(f"submodule worktree released: {rel}", file=sys.stderr)
+    code = remove_worktree(wt, force=args.force, label=args.name)
+    if code != 0:
+        return code
     view = view_dir() / args.name
     try:
         view.unlink()
     except OSError:
         shutil.rmtree(view, ignore_errors=True)
     view.with_suffix(".path").unlink(missing_ok=True)
-    result = run(["git", "worktree", "remove", "--force", str(wt)])
-    if result.returncode != 0:
-        remove_tree(wt)
-    try:
-        slot_path(args.name).unlink()
-    except FileNotFoundError:
-        pass
-    print(f"removed worktree {args.name}")
+    slot_path(args.name).unlink(missing_ok=True)
     return 0
 
 
@@ -1778,7 +1493,7 @@ def cmd_gc(args: argparse.Namespace) -> int:
               "(rm refuses worktrees with uncommitted changes)")
         return 0
     for name in candidates:
-        cmd_rm(argparse.Namespace(name=name, force=False))
+        cmd_rm(argparse.Namespace(name=name, path="", force=False))
     return 0
 
 
@@ -1791,31 +1506,6 @@ def cmd_enter(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_cache_clean(_: argparse.Namespace) -> int:
-    if not CACHE.exists():
-        print(f"no cache at {CACHE}")
-        return 0
-    size = dir_size(CACHE)
-    shutil.rmtree(CACHE, ignore_errors=True)
-    print(f"removed {CACHE} ({size / 1e6:.1f} MB); the next build recompiles")
-    return 0
-
-
-def cmd_cache_migrate(_: argparse.Namespace) -> int:
-    legacy = REPO / "build" / ".build_cache"
-    if not legacy.exists():
-        print(f"nothing to migrate: {legacy} does not exist")
-        return 0
-    if CACHE.exists() and any(CACHE.iterdir()):
-        print(f"{CACHE} already has objects; leaving both in place", file=sys.stderr)
-        return 1
-    CACHE.parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(legacy), str(CACHE))
-    print(f"moved {legacy} -> {CACHE}")
-    print(f"main checkout: run xmake f --ccache=y --ccachedir={CACHE} -y to use it too")
-    return 0
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="persistent per-line worktrees")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1824,8 +1514,6 @@ def build_parser() -> argparse.ArgumentParser:
     new.add_argument("name")
     new.add_argument("--branch", default="")
     new.add_argument("--base", default="main")
-    new.add_argument("--no-cache", action="store_true")
-    new.add_argument("--cache-dir", default="")
     new.add_argument("--adhoc", action="store_true", help="allow a one-off slot name")
     new.set_defaults(func=cmd_new)
 
@@ -1864,8 +1552,9 @@ def build_parser() -> argparse.ArgumentParser:
     prune.add_argument("name")
     prune.set_defaults(func=cmd_prune)
 
-    rm = sub.add_parser("rm")
-    rm.add_argument("name")
+    rm = sub.add_parser("rm", help="remove a slot, or any worktree directory with --path")
+    rm.add_argument("name", nargs="?")
+    rm.add_argument("--path", default="", help="remove this worktree directory (no slot needed)")
     rm.add_argument("--force", action="store_true")
     rm.set_defaults(func=cmd_rm)
 
@@ -1877,10 +1566,9 @@ def build_parser() -> argparse.ArgumentParser:
     gc.add_argument("--apply", action="store_true")
     gc.set_defaults(func=cmd_gc)
 
-    normalize_cmd = sub.add_parser("normalize", help="rewrite submodule core.worktree to the shared-dir form")
-    normalize_cmd.set_defaults(func=cmd_normalize)
 
-    selftest = sub.add_parser("selftest", help="constructive check of the submodule core.worktree rules")
+
+    selftest = sub.add_parser("selftest", help="constructive check of the slot and record rules")
     selftest.set_defaults(func=cmd_selftest)
 
     check = sub.add_parser("check", help="report submodule/worktree drift, one line per problem with its fix")
@@ -1888,10 +1576,6 @@ def build_parser() -> argparse.ArgumentParser:
                        help="sweep every slot and treat any drift as a failure (not just yours and the primary)")
     check.set_defaults(func=cmd_check)
 
-    clean = sub.add_parser("cache-clean")
-    clean.set_defaults(func=cmd_cache_clean)
-    migrate = sub.add_parser("cache-migrate")
-    migrate.set_defaults(func=cmd_cache_migrate)
     return parser
 
 
