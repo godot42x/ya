@@ -139,6 +139,10 @@ bool SDLNativeWindow::recreate(const WindowCreateInfo &ci)
     }
     if (ci.bNotFocusable) {
         flags |= SDL_WINDOW_NOT_FOCUSABLE;
+        // NOT_FOCUSABLE stops the window becoming key, but showing it still
+        // activates the application and drags the machine user's Space to this
+        // window -- the very interrupt the flag is meant to prevent. Suppress it.
+        SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, "0");
     }
     if (ci.bUtility) {
         flags |= SDL_WINDOW_UTILITY;
