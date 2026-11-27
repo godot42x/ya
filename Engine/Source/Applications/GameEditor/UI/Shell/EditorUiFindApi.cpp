@@ -1,5 +1,7 @@
 #include "GameEditor/UI/Shell/EditorUiFindApi.h"
 
+#include "Core/Event.h"
+#include "Core/KeyCode.h"
 #include "Core/Scripting/ScriptApiRegistry.h"
 #include "GUI/Widgets/UiWidgetSearch.h"
 #include "GUI/Widgets/WidgetTree.h"
@@ -91,6 +93,129 @@ void registerEditorUiScriptApis(ScriptApiRegistry& registry, EditorWindowTreeRes
                 widgets.push_back(toJson(match));
             }
             return Json{{"widgets", std::move(widgets)}};
+        });
+
+    // The other half of the same domain: find says where the thing is, drive
+    // puts an event on it. The events go straight into this window's tree, so
+    // no pointer is warped, no window is raised and the desktop stays the
+    // user's -- the difference between "a user is using the editor" and
+    // "something is checking the editor".
+    (void)registry.unregisterFunction("editor.ui.drive");
+    registry.registerFunction(
+        "editor.ui.drive",
+        "Dispatches pointer/wheel events straight into one editor window's chrome tree, at the "
+        "widget you name (or at x/y). Args: {window?, steps:[{kind:'move'|'click'|'wheel', id?|text?, "
+        "anchor?:[fx,fy], x?, y?, button?:'left'|'right', dx?, dy?}]}. A step with id/text resolves "
+        "the widget's laid-out rect at dispatch time and aims at anchor inside it (default the "
+        "centre), which is what makes click-after-scroll work in one call. Returns "
+        "{steps:[{kind, widget, x, y, route}], dispatched}: route says how far the event travelled "
+        "(not_handled = nothing took it, handled = a widget consumed it), so a caller can tell a "
+        "click on an empty spot from a click on the control. Unlike input.inject_mouse this never "
+        "touches the OS pointer or the foreground window.",
+        Json{{"window", {{"type", "integer"}}},
+             {"steps", {{"type", "array"}}}},
+        [resolve](const Json& args) -> Json {
+            const auto          requested = args.value("window", 0u);
+            const std::uint32_t window    = requested == 0u ? kDefaultWindowId : requested;
+            const FEditorWindowTreeProbe probe = resolve(window);
+            if (probe.state == EEditorWindowTreeState::NotOpen) {
+                throw Error(std::format("editor.ui.drive: editor window {} is not open", window));
+            }
+            if (probe.state != EEditorWindowTreeState::Ready || probe.tree == nullptr ||
+                probe.tree->getRoot() == nullptr) {
+                throw Error(std::format("editor.ui.drive: editor window tree is not ready (window {})", window));
+            }
+            const auto stepsIt = args.find("steps");
+            if (stepsIt == args.end() || !stepsIt->is_array()) {
+                throw Error("editor.ui.drive: steps must be an array");
+            }
+
+            const UIElement& root       = *probe.tree->getRoot();
+            Json             trace      = Json::array();
+            std::uint32_t    dispatched = 0;
+            for (const Json& step : *stepsIt) {
+                if (!step.is_object()) {
+                    throw Error("editor.ui.drive: every step must be an object");
+                }
+                const std::string kind = step.value("kind", "");
+
+                std::string widgetName;
+                glm::vec2   point{0.0f, 0.0f};
+                const auto  stepId   = step.value("id", "");
+                const auto  stepText = step.value("text", "");
+                if (!stepId.empty() || !stepText.empty()) {
+                    UiWidgetQuery query;
+                    query.id    = stepId;
+                    query.text  = stepText;
+                    query.limit = 1;
+                    const auto matches = findWidgets(root, query);
+                    if (matches.empty()) {
+                        throw Error(std::format("editor.ui.drive: no widget matched id '{}' text '{}'",
+                                                stepId, stepText));
+                    }
+                    const UiWidgetMatch& match = matches.front();
+                    glm::vec2            anchor{0.5f, 0.5f};
+                    if (const auto a = step.find("anchor"); a != step.end() && a->is_array() && a->size() == 2) {
+                        anchor = {(*a)[0].get<float>(), (*a)[1].get<float>()};
+                    }
+                    point      = {match.x + match.width * anchor.x, match.y + match.height * anchor.y};
+                    widgetName = match.name;
+                }
+                else {
+                    point = {step.at("x").get<float>(), step.at("y").get<float>()};
+                }
+
+                EMouse::T  button{EMouse::Left};
+                const auto buttonName = step.value("button", "left");
+                if (buttonName == "right") {
+                    button = EMouse::Right;
+                }
+                else if (buttonName == "middle") {
+                    button = EMouse::Middle;
+                }
+                else if (buttonName != "left") {
+                    throw Error(std::format("editor.ui.drive: unknown button '{}'", buttonName));
+                }
+                const float dx = step.value("dx", 0.0f);
+                const float dy = step.value("dy", 0.0f);
+
+                const auto send = [&](const Event& event) {
+                    const WidgetEventContext ctx{.logicalPoint = point};
+                    return probe.tree->dispatchEvent(event, ctx);
+                };
+
+                EWidgetRouteResult route = EWidgetRouteResult::NotHandled;
+                if (kind == "move") {
+                    route = send(MouseMoveEvent(point.x, point.y));
+                }
+                else if (kind == "click") {
+                    (void)send(MouseMoveEvent(point.x, point.y));
+                    MouseButtonPressedEvent press(button);
+                    press._clickCount = 1u;
+                    route             = send(press);
+                    (void)send(MouseButtonReleasedEvent(button));
+                }
+                else if (kind == "wheel") {
+                    (void)send(MouseMoveEvent(point.x, point.y));
+                    route = send(MouseScrolledEvent(dx, dy));
+                }
+                else {
+                    throw Error(std::format("editor.ui.drive: unknown kind '{}' (move|click|wheel)", kind));
+                }
+
+                trace.push_back(Json{
+                    {"kind", kind},
+                    {"widget", widgetName},
+                    {"x", point.x},
+                    {"y", point.y},
+                    {"route",
+                     route == EWidgetRouteResult::HandledExclusive
+                         ? "handled_exclusive"
+                         : (route == EWidgetRouteResult::HandledPass ? "handled" : "not_handled")},
+                });
+                ++dispatched;
+            }
+            return Json{{"steps", std::move(trace)}, {"dispatched", dispatched}};
         });
 }
 
