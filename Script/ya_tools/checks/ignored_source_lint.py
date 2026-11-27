@@ -81,6 +81,10 @@ WHITELIST: tuple[tuple[str, str], ...] = (
     (".venv/*", "the locked Python environment installed by ./ya setup"),
     ("*ya-ui-document-store-test-*/*", "test scratch root: must never reach the index"),
     ("*ya-editor-layout-test-*/*", "test scratch root: must never reach the index"),
+    # .gitignore declares this directory "tool scratch: recorded frame sequences, probes and
+    # throwaway configs", and probes are written in Python. A .py here is the artifact the rule
+    # intends, not source the repo is losing; the same reasoning as Engine/Saved/*.
+    (".agent/tmp/*", "tool scratch: recorded probes and throwaway configs"),
 )
 
 def git(root: Path, *args: str, stdin: bytes | None = None) -> bytes:
