@@ -817,6 +817,10 @@ def lint_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--stage", choices=("static", "all"), default="static",
                         help="static: tree and freshness rules, the ones a working session can afford"
                              " (default). all: also the tooling's own suites, which ./ya ci runs.")
+    parser.add_argument("-q", "--quiet", action="store_true",
+                        help="print only the rows that need a reader, and the summary")
+    parser.add_argument("--verbose", action="store_true",
+                        help="print every row and every command; undoes --quiet and the gate default")
     parser.add_argument("--gate", action="store_true",
                         help="Judge only what this tree made worse: new reds block, KNOWN_RED entries"
                              " pass until they expire or go green. The pre-commit hook runs this.")
@@ -830,7 +834,10 @@ def lint(args: argparse.Namespace) -> None:
     raise SystemExit(checks.run(args.only or None, list_only=args.list,
                                 stage=getattr(args, "stage", "static"),
                                 jobs=getattr(args, "jobs", None),
-                                gate=getattr(args, "gate", False)))
+                                gate=getattr(args, "gate", False),
+                                quiet=False if getattr(args, "verbose", False)
+                                else (True if (getattr(args, "gate", False)
+                                               or getattr(args, "quiet", False)) else None)))
 
 
 def _ci_script(script: str, *args: str) -> None:

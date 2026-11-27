@@ -324,8 +324,13 @@ def _run_one(item: tuple[Check, bool, str, str]) -> tuple[Check, str, str, float
     return row, status, why, time.time() - began, tail
 
 
-def _print_row(row: Check, status: str, why: str, elapsed: float, index: int, total: int) -> None:
+def _print_row(row: Check, status: str, why: str, elapsed: float, index: int,
+               total: int, quiet: bool = False) -> None:
     label = {"pass": "PASS", "stale": "STALE", "failed": "FAIL", "environment": "ENV"}[status]
+    # PASS rows are the summary's job and STALE rows are the gate's "known:" lines; printing
+    # them twice is the noise that made a nine-second gate look like a failure cascade.
+    if quiet and status in (PASSED, STALE):
+        return
     print(f"[check] {index:>2}/{total} {row.name:<22} {label:<8} {elapsed:.1f}s")
     if why:
         print(f"[check] {'':<6} {'':<22}          {why}")
@@ -376,6 +381,9 @@ def _gate_verdict(outcomes: dict[str, tuple[Check, str, str, float, str]], start
             continue
         if entry is None:
             detail = (why or "failed") + (f" (fix: {row.fix})" if row.fix else "")
+            # The tail alone often shows the check's trailer (its list of listed exceptions)
+            # instead of the finding; name the command that prints all of it.
+            detail = detail + f"\n      re-run: ./ya lint --only {name}"
             if tail:
                 detail = detail + "\n      " + tail.replace("\n", "\n      ")
             blocking.append(f"{name}: {detail}")
@@ -404,13 +412,17 @@ def _today() -> str:
 
 
 def run(selection: list[str] | None = None, *, list_only: bool = False,
-        stage: str = "all", jobs: int | None = None, gate: bool = False) -> int:
+        stage: str = "all", jobs: int | None = None, gate: bool = False,
+        quiet: bool | None = None) -> int:
     """Run the table and summarise three ways: pass / stale / failed / environment.
 
     Rows are independent processes, so they run concurrently: the checks that touch the
     build tree run one at a time first (xmake holds a project lock), then everything else
     in a pool. `tier` narrows the table to the source scans a commit can afford.
     """
+    if quiet is None:
+        quiet = gate
+    launch.set_announce(not quiet)
     rows = [row for row in CHECKS if not selection or row.name in selection]
     if stage != "all":
         rows = [row for row in rows if row.kind in STATIC_KINDS]
@@ -440,7 +452,7 @@ def run(selection: list[str] | None = None, *, list_only: bool = False,
 
     def record(row: Check, status: str, why: str, elapsed: float, tail: str = "") -> None:
         outcomes[row.name] = (row, status, why, elapsed, tail)
-        _print_row(row, status, why, elapsed, index_of[row.name], len(rows))
+        _print_row(row, status, why, elapsed, index_of[row.name], len(rows), quiet)
 
     if len(parallel) <= 1 or workers <= 1:
         for item in serial + parallel:

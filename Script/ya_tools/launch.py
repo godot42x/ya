@@ -42,10 +42,23 @@ def line(cmd: Sequence[str], cwd: Path | str | None = None) -> str:
     return f"cd {shlex.quote(str(cwd))} && {text}"
 
 
+#: A gate that runs while a person is committing must not print the command line of every
+#: subprocess: the noise buries the one line that matters ("nothing new is red") and makes a
+#: nine-second wait look like a malfunction. Interactive runs keep it -- a slow step has to
+#: name its own command -- so the switch is explicit rather than a global default.
+_ANNOUNCING = True
+
+
+def set_announce(enabled: bool) -> None:
+    global _ANNOUNCING
+    _ANNOUNCING = enabled
+
+
 def announce(cmd: Sequence[str], cwd: Path | str | None = None) -> str:
     """Say what is about to run, before it runs: a slow step or a hang must name its own command."""
     text = line(cmd, cwd)
-    print(f"[ya] {text}", file=sys.stderr, flush=True)
+    if _ANNOUNCING:
+        print(f"[ya] {text}", file=sys.stderr, flush=True)
     return text
 
 

@@ -761,6 +761,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--range", help="audit a commit range, e.g. base..HEAD")
     parser.add_argument("--message", help="the message to judge, instead of the worktree COMMIT_EDITMSG")
     parser.add_argument("--message-file", help="a file to read the message from")
+    parser.add_argument("--verbose", action="store_true",
+                        help="print the git commands this gate runs; the hooks run it quiet")
     parser.add_argument("--self-test", action="store_true",
                         help="exercise every rule's pass and fail paths, plus the warn valve, then exit")
     parser.add_argument("--list-rules", action="store_true",
@@ -771,6 +773,9 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--repo", type=Path,
                         help="judge ANOTHER checkout instead of this one (a test points it at a throwaway repo)")
     args = parser.parse_args(argv)
+    # A hook runs while someone is committing: the git commands it runs are not the reader's
+    # business unless it fails. --verbose is for debugging the gate itself.
+    launch.set_announce(args.verbose)
     if args.self_test:
         return run_self_test()
     if args.list_rules:
