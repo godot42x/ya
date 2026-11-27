@@ -78,6 +78,7 @@ class YA_GAME_RUNTIME_API AppAutomationControlService
     void handleSetRenderSetting(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetAppState(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetEditorCamera(App& app, const AppAutomationControlServer::RequestPtr& call);
+    void handleSelectEntity(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleCaptureScreenshot(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleCaptureRenderTarget(App& app, const AppAutomationControlServer::RequestPtr& call);
     void finishTargetCapture(App& app, IRender* render);

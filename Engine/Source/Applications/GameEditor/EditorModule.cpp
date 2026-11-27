@@ -1089,6 +1089,34 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         return true;
     }
 
+    bool selectEntity(uint64_t uuid, std::string_view name) override
+    {
+        if (!_layer) {
+            return false;
+        }
+        Scene* scene = getAuthoringScene();
+        if (!scene) {
+            return false;
+        }
+        if (uuid == 0 && name.empty()) {
+            _layer->setSelectedEntity(nullptr);
+            return true;
+        }
+
+        Entity* entity = uuid != 0 ? scene->getEntityByUUID(uuid)
+                                   : scene->getEntityByName(std::string(name));
+        if (!entity) {
+            return false;
+        }
+        _layer->setSelectedEntity(entity);
+        return true;
+    }
+
+    [[nodiscard]] uint64_t getSelectedEntityUuid() const override
+    {
+        return _layer ? _layer->getSelectedEntityUUID() : 0;
+    }
+
     void onDetach(App& app) override
     {
         _launchFlow.shutdown();

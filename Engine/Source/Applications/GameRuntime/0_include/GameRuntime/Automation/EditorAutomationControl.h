@@ -4,6 +4,9 @@
 
 #include <glm/vec3.hpp>
 
+#include <cstdint>
+#include <string_view>
+
 namespace ya
 {
 
@@ -24,6 +27,14 @@ struct IEditorAutomationControl
     virtual bool focusEditorCameraOnWorldPoint(const glm::vec3& target,
                                                float             distance,
                                                float             heightOffset) = 0;
+    /// Select an authoring-scene entity. A non-zero `uuid` is the IDComponent
+    /// value; with uuid 0 the node `name` is used instead, which is the only way
+    /// to reach entities that carry no IDComponent (cameras, generated
+    /// companions). Returns false when there is no editor, no authoring scene,
+    /// or no such entity.
+    virtual bool selectEntity(uint64_t uuid, std::string_view name) = 0;
+    /// The UUID the editor's selection reports, or 0 when nothing is selected.
+    [[nodiscard]] virtual uint64_t getSelectedEntityUuid() const = 0;
 };
 
 } // namespace ya

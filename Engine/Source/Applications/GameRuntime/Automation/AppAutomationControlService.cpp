@@ -439,6 +439,7 @@ void AppAutomationControlService::bindMethods(App& app)
     _methods.add("set_render_setting", [this, &app](const RequestPtr& call) { handleSetRenderSetting(app, call); });
     _methods.add("set_app_state", [this, &app](const RequestPtr& call) { handleSetAppState(app, call); });
     _methods.add("set_editor_camera", [this, &app](const RequestPtr& call) { handleSetEditorCamera(app, call); });
+    _methods.add("select_entity", [this, &app](const RequestPtr& call) { handleSelectEntity(app, call); });
     _methods.add("capture_screenshot", [this, &app](const RequestPtr& call) { handleCaptureScreenshot(app, call); });
     _methods.add("capture_render_target", [this, &app](const RequestPtr& call) { handleCaptureRenderTarget(app, call); });
     _methods.add("quit", [this, &app](const RequestPtr& call) { handleQuit(app, call); });
@@ -876,6 +877,31 @@ void AppAutomationControlService::handleSetEditorCamera(App& app, const AppAutom
     }
 
     completeCall(call, makeSuccess(*call));
+}
+
+void AppAutomationControlService::handleSelectEntity(App& app, const AppAutomationControlServer::RequestPtr& call)
+{
+    auto* editorControl = getEditorAutomationControl(app);
+    if (!editorControl) {
+        completeCall(call, makeError(*call, "editor automation control is unavailable"));
+        return;
+    }
+
+    const bool bHasUuid = call->params.contains("uuid") && call->params["uuid"].is_number_unsigned();
+    const bool bHasName = call->params.contains("name") && call->params["name"].is_string();
+    if (!bHasUuid && !bHasName) {
+        completeCall(call, makeError(*call, "select_entity requires params.uuid (unsigned) or params.name (string)"));
+        return;
+    }
+
+    const uint64_t  uuid = bHasUuid ? call->params["uuid"].get<uint64_t>() : 0;
+    const std::string name = bHasName ? call->params["name"].get<std::string>() : std::string{};
+    if (!editorControl->selectEntity(uuid, name)) {
+        completeCall(call, makeError(*call, "no entity matches that uuid or name in the authoring scene"));
+        return;
+    }
+
+    completeCall(call, makeSuccess(*call, {{"uuid", editorControl->getSelectedEntityUuid()}}));
 }
 
 void AppAutomationControlService::handleCaptureScreenshot(App& app, const AppAutomationControlServer::RequestPtr& call)
