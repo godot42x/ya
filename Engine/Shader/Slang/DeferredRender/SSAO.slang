@@ -130,13 +130,13 @@ void fragMain(in VertexOutput IN, out vec4 fragColor : SV_Target)
         }
 
         vec3 ndc      = clipPos.xyz / clipPos.w;
-        // Keep this uv in the screen space IN.uv lives in. reconstructViewPos
-        // crosses the storage/clip axis itself, so flipping here as well made it
-        // read the depth of the mirrored pixel and then reconstruct that depth
-        // along this pixel's ray: a slanted surface ended up comparing itself
-        // against a point that is not on it, and reported itself as an
-        // occluder. A plane facing the camera measured 10 of 32 samples blocked.
-        vec2 sampleUV = ndc.xy * 0.5 + 0.5;
+        // An ndc from projectMat has +y up, but IN.uv is a storage uv (v = 0 is the
+        // top row), so projecting onto the screen crosses that axis -- the same
+        // conversion SSR applies to a marched view position. Dropping it read the
+        // depth of the row mirrored about the screen centre and reconstructed that
+        // depth along this pixel's ray; only the rows next to the centre landed
+        // near the sample, so AO survived as a band there and read 1.0 elsewhere.
+        vec2 sampleUV = storageUVFromClipPos(ndc.xy);
         if (sampleUV.x < 0.0 || sampleUV.x > 1.0 || sampleUV.y < 0.0 || sampleUV.y > 1.0) {
             continue;
         }
