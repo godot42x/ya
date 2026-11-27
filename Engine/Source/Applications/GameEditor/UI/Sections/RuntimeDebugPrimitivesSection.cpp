@@ -51,9 +51,16 @@ void RuntimeDebugPrimitivesSection::construct()
     // One writer for the four switches: each reads the current settings, changes
     // its own field, and requests them back. The settings travel as values --
     // the section never holds a renderer service reference.
+    //
+    // The handler does not capture the control it is installed on: a shared_ptr
+    // in the control's own callback keeps the widget alive through its own
+    // member, so the reference count never reaches zero and closing the section
+    // leaks the switch (and its label child) instead of freeing it. The value
+    // arrives as the callback argument -- UICheckBox::toggle publishes _bChecked
+    // after committing it -- so the bind needs no handle back to the sender.
     const auto bindSwitch = [](const std::shared_ptr<UICheckBox>& control, auto&& apply)
     {
-        control->_onChanged = [control, apply = std::forward<decltype(apply)>(apply)](bool)
+        control->_onChanged = [apply = std::forward<decltype(apply)>(apply)](bool bChecked)
         {
             auto* app = App::get();
             if (!app) {
@@ -64,7 +71,7 @@ void RuntimeDebugPrimitivesSection::construct()
                 return;
             }
             auto settings = renderServices.getDebugRenderSettings();
-            apply(settings, control->isChecked());
+            apply(settings, bChecked);
             renderServices.requestDebugRenderSettings(settings);
         };
     };

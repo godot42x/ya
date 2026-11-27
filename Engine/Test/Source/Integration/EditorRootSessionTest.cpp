@@ -838,7 +838,7 @@ TEST(EditorTabSpawnerRegistryTest, SpawnContextAllowsNullPointersAndNoSurface)
     EXPECT_EQ(ctx.tree, nullptr);
     EXPECT_EQ(ctx.layer, nullptr);
     EXPECT_EQ(ctx.selection, nullptr);
-    EXPECT_EQ(ctx.actions, nullptr);
+    EXPECT_TRUE(ctx.actions.expired());
     EXPECT_EQ(ctx.undo, nullptr);
     EXPECT_EQ(ctx.viewportHost, nullptr);
     EXPECT_FALSE(ctx.ownerEditorId.has_value());

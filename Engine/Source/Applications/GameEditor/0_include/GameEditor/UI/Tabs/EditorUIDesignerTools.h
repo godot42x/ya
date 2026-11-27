@@ -27,9 +27,10 @@ struct WidgetTree;
 class EditorUIHierarchyTab : public UICompoundWidget
 {
   public:
-    /// `actions` is the UI page root's map: the context menu runs the same
-    /// Duplicate / Delete the shortcuts do.
-    EditorUIHierarchyTab(EditorLayer& layer, ActionMap* actions);
+    /// `actions` is the UI page root's command table handle: the context menu
+    /// runs the same Duplicate / Delete the shortcuts do, and resolves the
+    /// table per open (the tab can outlive that window session).
+    EditorUIHierarchyTab(EditorLayer& layer, std::weak_ptr<ActionMap> actions);
     void onAttached() override;
     void tick(float deltaSeconds) override;
 
@@ -37,8 +38,8 @@ class EditorUIHierarchyTab : public UICompoundWidget
     void construct() override;
 
   private:
-    EditorLayer* _layer   = nullptr;
-    ActionMap*   _actions = nullptr;
+    EditorLayer*             _layer   = nullptr;
+    std::weak_ptr<ActionMap>  _actions;
     std::shared_ptr<ReactiveList<UITreeView::FNode>> _roots;
     std::shared_ptr<Reactive<std::string>> _selection;
     std::shared_ptr<UITreeView> _treeView;

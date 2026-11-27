@@ -17,7 +17,10 @@ struct UIButton;
 class EditorPlayToolbarTab : public UICompoundWidget
 {
   public:
-    EditorPlayToolbarTab(ActionMap* actions = nullptr, App* app = nullptr);
+    /// `actions` is the root's command table handle: the transport buttons
+    /// resolve it on click, so a tab hosted past its window session degrades to
+    /// a no-op instead of executing through a dead map.
+    EditorPlayToolbarTab(std::weak_ptr<ActionMap> actions = {}, App* app = nullptr);
 
     void onAttached() override;
     void tick(float deltaSeconds) override;
@@ -27,8 +30,8 @@ class EditorPlayToolbarTab : public UICompoundWidget
     void construct() override;
 
   private:
-    ActionMap* _actions = nullptr;
-    App*       _app     = nullptr;
+    std::weak_ptr<ActionMap>  _actions;
+    App*                     _app = nullptr;
 
     std::shared_ptr<UIButton> _playButton;
     std::shared_ptr<UIButton> _simulateButton;

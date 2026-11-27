@@ -195,6 +195,14 @@ public:
     [[nodiscard]] const SelectionModel& selection() const { return *_selection; }
     [[nodiscard]] ActionMap& actions() { return *_actions; }
     [[nodiscard]] const ActionMap& actions() const { return *_actions; }
+    /// Handle for rows that are retained past the call that built them (menu
+    /// items, native menu descriptors, torn-off tool tabs). The map is shared
+    /// owned here, but the window session holding it can be destroyed while
+    /// such a row is still in a tree -- an extra window's tab lives on in the
+    /// host tree, and a context-menu popup lives in the tree's popup layer,
+    /// not in the widget that opened it. Resolve at invocation: a dead map
+    /// means the command died with its session, and the row becomes a no-op.
+    [[nodiscard]] std::weak_ptr<ActionMap> actionMapHandle() const { return _actions; }
 
     void bindDocument(EditorDocumentSession* document)
     {

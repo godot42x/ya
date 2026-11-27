@@ -107,10 +107,10 @@ void registerBuiltinEditorTabSpawners(EditorTabSpawnerRegistry& registry)
         .placement = EEditorTabPlacement::EditorOwnedNested,
         .detachPolicy = EEditorTabDetachPolicy::TearOffKeepOwner,
         .spawn = [](FEditorTabSpawnContext& ctx) -> std::shared_ptr<UIElement> {
-            if (!ctx.layer || !ctx.selection || !ctx.actions) {
+            if (!ctx.layer || !ctx.selection || ctx.actions.expired()) {
                 return nullptr;
             }
-            return std::make_shared<EditorHierarchyTab>(*ctx.layer, *ctx.selection, *ctx.actions);
+            return std::make_shared<EditorHierarchyTab>(*ctx.layer, *ctx.selection, ctx.actions);
         },
     });
     registry.add({
@@ -150,7 +150,7 @@ void registerBuiltinEditorTabSpawners(EditorTabSpawnerRegistry& registry)
         .ownerEditorId = kLevelEditorRootId,
         .placement = EEditorTabPlacement::EditorOwnedNested,
         .spawn = [](FEditorTabSpawnContext& ctx) {
-            return std::make_shared<EditorRuntimeToolsTab>(ctx.actions, ctx.app);
+            return std::make_shared<EditorRuntimeToolsTab>(ctx.app);
         },
     });
     registry.add({

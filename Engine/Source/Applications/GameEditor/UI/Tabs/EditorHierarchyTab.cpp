@@ -2,6 +2,7 @@
 #include "GameEditor/UI/Ops/EditorHierarchyOps.h"
 #include "GameEditor/UI/Ops/EditorCreateMenu.h"
 #include "GameEditor/UI/Ops/EditorPrefabOps.h"
+#include "GameEditor/UI/Shell/EditorActionCatalog.h"
 #include "Render/Adapters/Companion/CompanionManager.h"
 
 #include "ECS/Component.h"
@@ -78,11 +79,13 @@ UITreeView::FNode buildHierarchyNode(Node* node)
 
 } // namespace
 
-EditorHierarchyTab::EditorHierarchyTab(EditorLayer& layer, SelectionModel& selection, ActionMap& actions)
+EditorHierarchyTab::EditorHierarchyTab(EditorLayer& layer,
+                                     SelectionModel& selection,
+                                     std::weak_ptr<ActionMap> actions)
     : UICompoundWidget("HierarchyBody", "panel.canvas")
     , _layer(&layer)
     , _selection(&selection)
-    , _actions(&actions)
+    , _actions(std::move(actions))
 {
 }
 
@@ -380,7 +383,7 @@ void EditorHierarchyTab::groupSelectionUnderNewFolder()
 void EditorHierarchyTab::openContextMenu(const std::string& targetId, const glm::vec2& logicalPoint)
 {
     WidgetTree* tree = getTree();
-    if (!tree || !_actions || !_layer) {
+    if (!tree || !_layer || _actions.expired()) {
         return;
     }
     EditorLayer& layer = *_layer;
@@ -460,8 +463,8 @@ void EditorHierarchyTab::openContextMenu(const std::string& targetId, const glm:
                 },
             });
         }
-        items.push_back(UIMenu::FItem::fromAction(*_actions, "selection.duplicate"));
-        items.push_back(UIMenu::FItem::fromAction(*_actions, "selection.delete"));
+        items.push_back(makeEditorActionItem(_actions, "selection.duplicate"));
+        items.push_back(makeEditorActionItem(_actions, "selection.delete"));
         items.push_back(UIMenu::FItem::separator());
         items.push_back({
             .label    = "Group Selection",

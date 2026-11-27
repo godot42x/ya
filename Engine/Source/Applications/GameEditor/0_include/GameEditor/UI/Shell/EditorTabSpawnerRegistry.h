@@ -41,7 +41,11 @@ struct FEditorTabSpawnContext
     WidgetTree*              tree         = nullptr;
     EditorLayer*             layer        = nullptr;
     SelectionModel*          selection    = nullptr;
-    ActionMap*               actions      = nullptr;
+    /// Handle, not a pointer: a spawned tab outlives the window session that
+    /// owns the command table (a torn-off tab is hosted by the coordinator
+    /// tree, which the editor window can be reclaimed under). Consumers resolve
+    /// it per use and degrade to a no-op when the session is gone.
+    std::weak_ptr<ActionMap>  actions;
     UndoStack*               undo         = nullptr;
     IEditorViewportHostSink* viewportHost = nullptr;
     EditorTabSpawnerRegistry* spawners      = nullptr;

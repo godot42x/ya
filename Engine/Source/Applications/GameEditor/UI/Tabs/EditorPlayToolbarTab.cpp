@@ -15,9 +15,9 @@
 namespace ya
 {
 
-EditorPlayToolbarTab::EditorPlayToolbarTab(ActionMap* actions, App* app)
+EditorPlayToolbarTab::EditorPlayToolbarTab(std::weak_ptr<ActionMap> actions, App* app)
     : UICompoundWidget("PlayToolbarBody", "panel.canvas")
-    , _actions(actions)
+    , _actions(std::move(actions))
     , _app(app)
 {
     enableTick();
@@ -25,22 +25,21 @@ EditorPlayToolbarTab::EditorPlayToolbarTab(ActionMap* actions, App* app)
 
 void EditorPlayToolbarTab::construct()
 {
-    auto play = iconLabeledButton("PlayToolbarPlay", "Play", editor_icons::kPlay).setOnClick([this]() {
-        if (_actions) {
-            (void)_actions->execute("runtime.play");
+    // Transport is an action id, not a callback: the button asks the owner
+    // root's table at click time. Losing the table is losing the window that
+    // owned the command, so the click does nothing.
+    auto execute = [this](const char* id) {
+        if (const std::shared_ptr<ActionMap> actions = _actions.lock()) {
+            (void)actions->execute(id);
         }
-    });
+    };
+    auto play = iconLabeledButton("PlayToolbarPlay", "Play", editor_icons::kPlay).setOnClick(
+        [execute]() { execute("runtime.play"); });
     auto simulate =
-        iconLabeledButton("PlayToolbarSimulate", "Simulate", editor_icons::kSimulate).setOnClick([this]() {
-            if (_actions) {
-                (void)_actions->execute("runtime.simulate");
-            }
-        });
-    auto stop = iconLabeledButton("PlayToolbarStop", "Stop", editor_icons::kStop).setOnClick([this]() {
-        if (_actions) {
-            (void)_actions->execute("runtime.stop");
-        }
-    });
+        iconLabeledButton("PlayToolbarSimulate", "Simulate", editor_icons::kSimulate).setOnClick(
+            [execute]() { execute("runtime.simulate"); });
+    auto stop = iconLabeledButton("PlayToolbarStop", "Stop", editor_icons::kStop).setOnClick(
+        [execute]() { execute("runtime.stop"); });
     auto detach = labeledButton("PlayToolbarDetach", "editor.play.detach", "Detach").setOnClick([this]() {
         EditorLayer* layer = getEditorLayer();
         if (!layer || !_app) {

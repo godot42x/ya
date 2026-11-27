@@ -36,7 +36,9 @@ class EditorDockWorkspace
         WidgetTree*                tree            = nullptr;
         EditorLayer*               layer           = nullptr;
         SelectionModel*            selection       = nullptr;
-        ActionMap*                 actions         = nullptr;
+        /// Owner root's command table, held as a handle: a spawn context may
+        /// outlive it (see FEditorTabSpawnContext::actions).
+        std::weak_ptr<ActionMap>    actions;
         UndoStack*                 undo            = nullptr;
         IEditorViewportHostSink*   viewportHost    = nullptr;
         EditorTabSpawnerRegistry*  spawners        = nullptr;

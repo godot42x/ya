@@ -6,6 +6,7 @@
 #include "GUI/Binding/UndoStack.h"
 #include "GameEditor/EditorLayer.h"
 #include "GameEditor/EditorUIDesignerSession.h"
+#include "GameEditor/Localization/EditorLocalization.h"
 #include "GameEditor/UI/Ops/EditorHierarchyOps.h"
 #include "GameRuntime/App.h"
 
@@ -214,6 +215,31 @@ void registerUIDesignerActions(ActionMap& actions, EditorUIDesignerSession& desi
             return selected && selected != designer.getPreviewRoot();
         },
     });
+}
+
+UIMenu::FItem makeEditorActionItem(std::weak_ptr<ActionMap> actions, std::string id)
+{
+    // The row displays a snapshot: label, chord and enabled state are read as
+    // the menu opens, because the popup is rebuilt per open.
+    const std::shared_ptr<ActionMap> table = actions.lock();
+    if (!table) {
+        UIMenu::FItem item;
+        item.label    = EditorLocalization::editorTr(id);
+        item.bEnabled = false;
+        return item;
+    }
+    UIMenu::FItem item = UIMenu::FItem::fromAction(*table, id);
+    item.label         = EditorLocalization::editorTr(item.label);
+    // fromAction froze `*table` into the row. Replace that reference with the
+    // handle: the row resolves the command table when it is invoked, so a map
+    // that died with its window session turns the click into a no-op instead
+    // of a call through a dangling reference.
+    item.action = [actions = std::move(actions), id]() {
+        if (const std::shared_ptr<ActionMap> live = actions.lock()) {
+            (void)live->execute(id);
+        }
+    };
+    return item;
 }
 
 } // namespace ya

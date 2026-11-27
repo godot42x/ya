@@ -42,9 +42,8 @@ ui::UIContainerWidgetBuilder kpiRow(const char* key,
 
 } // namespace
 
-EditorRuntimeToolsTab::EditorRuntimeToolsTab(ActionMap* actions, App* app)
+EditorRuntimeToolsTab::EditorRuntimeToolsTab(App* app)
     : UICompoundWidget("RuntimeToolsBody", "panel.canvas")
-    , _actions(actions)
     , _app(app)
 {
     enableTick();

@@ -244,7 +244,7 @@ FEditorTabSpawnContext EditorDockWorkspace::makeSpawnContext(const FEditorTabSpa
             if (EditorRootSession* root = _host.rootFor(spawner.ownerEditorId)) {
                 ctx.ownerRoot = root;
                 ctx.selection = &root->selection();
-                ctx.actions   = &root->actions();
+                ctx.actions   = root->actionMapHandle();
                 ctx.undo      = &root->undo();
             }
         }

@@ -436,44 +436,43 @@ void EditorSurface::buildEditorChrome(const FEditorSurfaceContext& context)
     // Menu bar labels are the source string (short) as their own key, bound
     // reactively so a language switch re-labels the bar in place: the switch
     // only repaints/re-measures, the chrome tree is never rebuilt.
-    // Menu popups rebuild on every open, so action labels are translated here
-    // (key = the English source string the ActionMap registers): a language
-    // switch is reflected the next time the menu opens, with no stale cache.
-    auto actionItem = [](ActionMap& actions, const char* id) {
-        UIMenu::FItem item = UIMenu::FItem::fromAction(actions, id);
-        item.label = EditorLocalization::editorTr(item.label);
-        return item;
-    };
-    _menuBar->addItem("File", [this, actionItem]() {
-        ActionMap& actions = _rootSession->actions();
+    // Menu popups rebuild on every open, so action labels are translated as the
+    // rows are built (key = the English source string the ActionMap registers):
+    // a language switch is reflected the next time the menu opens, with no
+    // stale cache. Rows carry the root's action handle, not a reference: a
+    // popup lives in the tree's popup layer and must not keep pointing at a
+    // command table that its window session took away (makeEditorActionItem).
+    _menuBar->addItem("File", [this]() {
+        const std::weak_ptr<ActionMap> actions = _rootSession->actionMapHandle();
         return UIMenu::create({
-            actionItem(actions, "scene.new"),
-            actionItem(actions, "scene.open"),
-            actionItem(actions, "scene.save"),
-            actionItem(actions, "scene.saveAs"),
+            makeEditorActionItem(actions, "scene.new"),
+            makeEditorActionItem(actions, "scene.open"),
+            makeEditorActionItem(actions, "scene.save"),
+            makeEditorActionItem(actions, "scene.saveAs"),
             UIMenu::FItem::separator(),
-            actionItem(actions, "app.exit"),
+            makeEditorActionItem(actions, "app.exit"),
         });
     });
-    _menuBar->addItem("Edit", [this, actionItem]() {
-        ActionMap& actions = activePageRoot()->actions();
+    _menuBar->addItem("Edit", [this]() {
+        const std::weak_ptr<ActionMap> actions = activePageRoot()->actionMapHandle();
         return UIMenu::create({
-            actionItem(actions, "edit.undo"),
-            actionItem(actions, "edit.redo"),
+            makeEditorActionItem(actions, "edit.undo"),
+            makeEditorActionItem(actions, "edit.redo"),
             UIMenu::FItem::separator(),
-            actionItem(actions, "selection.duplicate"),
-            actionItem(actions, "selection.delete"),
+            makeEditorActionItem(actions, "selection.duplicate"),
+            makeEditorActionItem(actions, "selection.delete"),
         });
     });
-    _menuBar->addItem("View", [this, actionItem]() {
+    _menuBar->addItem("View", [this]() {
         // Ortho XY is a camera option of the Level viewport (world 2D authoring).
-        UIMenu::FItem orthoItem = actionItem(_rootSession->actions(), "viewport.ortho");
+        UIMenu::FItem orthoItem =
+            makeEditorActionItem(_rootSession->actionMapHandle(), "viewport.ortho");
         orthoItem.bCheckable    = true;
         orthoItem.bChecked      = _layer && _layer->isEditorOrthoXY();
         std::vector<UIMenu::FItem> items = {
             std::move(orthoItem),
             UIMenu::FItem::separator(),
-            actionItem(_rootSession->actions(), "editor.settings"),
+            makeEditorActionItem(_rootSession->actionMapHandle(), "editor.settings"),
         };
         // Generated editor companions (camera body, light icons) are editor
         // furniture, so the authoring viewport draws them while authoring and
@@ -595,7 +594,7 @@ void EditorSurface::buildEditorChrome(const FEditorSurfaceContext& context)
         .tree            = _tree.get(),
         .layer           = _layer,
         .selection       = &_rootSession->selection(),
-        .actions         = &_rootSession->actions(),
+        .actions         = _rootSession->actionMapHandle(),
         .undo            = &_rootSession->undo(),
         .viewportHost    = this,
         .spawners        = _tabSpawners,
@@ -614,7 +613,7 @@ void EditorSurface::buildEditorChrome(const FEditorSurfaceContext& context)
         .tree            = _tree.get(),
         .layer           = _layer,
         .selection       = &_rootSession->selection(),
-        .actions         = &_rootSession->actions(),
+        .actions         = _rootSession->actionMapHandle(),
         .undo            = &_rootSession->undo(),
         .viewportHost    = this,
         .spawners        = _tabSpawners,
@@ -861,8 +860,8 @@ void EditorSurface::openViewportContextMenu(const glm::vec2& windowPoint)
 
     std::vector<UIMenu::FItem> items = makeEditorCreateMenuItems(*_layer);
     items.push_back(UIMenu::FItem::separator());
-    items.push_back(UIMenu::FItem::fromAction(_rootSession->actions(), "selection.duplicate"));
-    items.push_back(UIMenu::FItem::fromAction(_rootSession->actions(), "selection.delete"));
+    items.push_back(makeEditorActionItem(_rootSession->actionMapHandle(), "selection.duplicate"));
+    items.push_back(makeEditorActionItem(_rootSession->actionMapHandle(), "selection.delete"));
 
     auto menu = UIMenu::create(std::move(items));
     _viewportContextMenu = menu;

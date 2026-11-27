@@ -1,5 +1,6 @@
 #include "GameEditor/UI/Tabs/EditorUIDesignerTools.h"
 #include "GameEditor/UI/Sections/EditorAutoPropertySection.h"
+#include "GameEditor/UI/Shell/EditorActionCatalog.h"
 #include "GameEditor/UI/Shell/EditorListRows.h"
 
 #include "GUI/Declarative/Build.h"
@@ -275,10 +276,10 @@ UIElementRef makeAnchorPresetGrid(EditorUIDesignerSession& designer)
 
 } // namespace
 
-EditorUIHierarchyTab::EditorUIHierarchyTab(EditorLayer& layer, ActionMap* actions)
+EditorUIHierarchyTab::EditorUIHierarchyTab(EditorLayer& layer, std::weak_ptr<ActionMap> actions)
     : UICompoundWidget("UIDesignerHierarchyBody", "panel.canvas")
     , _layer(&layer)
-    , _actions(actions)
+    , _actions(std::move(actions))
 {
     enableTick();
 }
@@ -365,14 +366,14 @@ void EditorUIHierarchyTab::openContextMenu(const std::string& nodeId, const glm:
 {
     WidgetTree*                              tree = getTree();
     const std::optional<std::vector<size_t>> path = parseDesignerChildPath(nodeId);
-    if (!tree || !_layer || !_actions || !path) {
+    if (!tree || !_layer || !path || _actions.expired()) {
         return;
     }
     // The menu acts on the selection, so a right-click selects first.
     _layer->getEditorUIDesignerSession().selectByChildPath(*path);
     auto menu = UIMenu::create({
-        UIMenu::FItem::fromAction(*_actions, "selection.duplicate"),
-        UIMenu::FItem::fromAction(*_actions, "selection.delete"),
+        makeEditorActionItem(_actions, "selection.duplicate"),
+        makeEditorActionItem(_actions, "selection.delete"),
     });
     menu->openAt(*tree, logicalPoint);
 }

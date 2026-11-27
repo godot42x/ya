@@ -22,7 +22,9 @@ struct UITextField;
 class EditorHierarchyTab : public UICompoundWidget
 {
   public:
-    EditorHierarchyTab(EditorLayer& layer, SelectionModel& selection, ActionMap& actions);
+    /// `actions` is the owner root's command table handle; the tab outlives
+    /// that session when its window is reclaimed (see actionMapHandle()).
+    EditorHierarchyTab(EditorLayer& layer, SelectionModel& selection, std::weak_ptr<ActionMap> actions);
     ~EditorHierarchyTab() override;
 
     void onAttached() override;
@@ -32,9 +34,9 @@ class EditorHierarchyTab : public UICompoundWidget
     void construct() override;
 
   private:
-    EditorLayer*    _layer     = nullptr;
-    SelectionModel* _selection = nullptr;
-    ActionMap*      _actions   = nullptr;
+    EditorLayer*             _layer     = nullptr;
+    SelectionModel*          _selection = nullptr;
+    std::weak_ptr<ActionMap>  _actions;
 
     std::shared_ptr<UITreeView>                      _treeView;
     std::shared_ptr<ReactiveList<UITreeView::FNode>> _roots;
