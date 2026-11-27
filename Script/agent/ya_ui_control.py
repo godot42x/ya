@@ -52,9 +52,9 @@ class UiError(RuntimeError):
 class EditorUi:
     def __init__(self, project: str = DEFAULT_PROJECT, capture_path: Path | None = None,
                  transport=None):
-        """transport(name, args) -> result dict. Callers that already hold an
-        editor session (the acceptance probe does) pass their own; the default
-        spawns ./ya control call as a subprocess."""
+        """transport(argv) -> stdout text. argv is what follows ./ya control call
+        --project X, so a caller holding an editor session can route it directly;
+        the default spawns the CLI."""
         self._transport = transport
         self.project = project
         self.capture_path = Path(capture_path or "/tmp/ya_ui_control.png")
@@ -71,20 +71,21 @@ class EditorUi:
         return proc.stdout
 
     def method(self, name: str, params: dict) -> dict:
-        if self._transport is not None:
-            return self._transport(name, params)
-        out = self.call("--method", name, json.dumps(params))
+        out = self._invoke(["--method", name, json.dumps(params)])
         try:
             return json.loads(out)
         except json.JSONDecodeError:
             return {"raw": out}
 
     # queries
-    def cmd(self, name: str, args: dict) -> dict:
+    def _invoke(self, argv: list[str]) -> str:
         if self._transport is not None:
-            return self._transport(name, args)
+            return self._transport(argv)
+        return self.call(*argv)
+
+    def cmd(self, name: str, args: dict) -> dict:
         try:
-            return json.loads(self.call(name, json.dumps(args)))
+            return json.loads(self._invoke([name, json.dumps(args)]))
         except json.JSONDecodeError:
             return {}
 
@@ -213,11 +214,29 @@ class EditorUi:
     # pixels
     def capture(self, warmup_frames: int = 5) -> str:
         self._seq += 1
+        self.capture_path = Path(self.capture_path)
         res = self.method("capture_screenshot", {"path": str(self.capture_path),
                                                  "target": "presentation",
                                                  "warmup_frames": warmup_frames})
         if "raw" in res or not self.capture_path.exists():
             raise UiError("capture_screenshot failed: %s" % res)
+        return str(self.capture_path)
+
+    def capture_settled(self, rounds: int = 12) -> str:
+        """Capture until two consecutive frames are identical.
+
+        An evidence screenshot that nobody can read is worse than none: the first
+        attempt after a resize or a tab switch comes back torn, and "torn" looks
+        like a rendering defect in whatever the shot was meant to prove.
+        """
+        previous = None
+        for _ in range(rounds):
+            self.capture()
+            digest = Path(self.capture_path).read_bytes()
+            if previous is not None and digest == previous:
+                return str(self.capture_path)
+            previous = digest
+            time.sleep(0.12)
         return str(self.capture_path)
 
     def crop(self, wid: str, require_visible: bool = True):

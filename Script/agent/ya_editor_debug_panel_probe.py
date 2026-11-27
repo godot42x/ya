@@ -546,7 +546,24 @@ def same_rect(a, b, eps=1.0):
             abs(a["w"] - b["w"]) <= eps and abs(a["h"] - b["h"]) <= eps)
 
 
+def close_popup(p, combo_id="DebugImagesCategory", tries=6):
+    """Close a dropdown that is still open, by clicking its own combo again.
+
+    An open popup owns the pointer: wheel events over the panel go to the menu
+    instead, so the list quietly stops scrolling and every later click at a
+    scrolled-away control reads not_handled. That is exactly how the metric
+    self-check failed while the same click worked in isolation.
+    """
+    for _ in range(tries):
+        if not [w for w in p.find(id="Menu", limit=64) if w["type"] == "menu_item" and w["visible"]]:
+            return True
+        p.click_id(combo_id)
+        time.sleep(0.15)
+    return False
+
+
 def set_category(p, name):
+    close_popup(p)
     p.scroll_home()
     combo = p.one("DebugImagesCategory")
     if not combo:
@@ -911,6 +928,7 @@ def run_probe(p):
             "panel is not interactive: a click on DebugImagesCategory did not reach it. "
             "Stale dock layout? Remove Engine/Saved/Layout/Editor/Workspace.json and rerun.")
 
+    close_popup(p)          # the preflight click opened the category dropdown
     set_category(p, "All categories")
     card0 = p.ensure_visible(lambda: (p.one("DebugSlotCard_0") or {}).get("rect"))
     if card0:
@@ -933,10 +951,12 @@ def run_probe(p):
                     "known_good_route": rclick.get("route"),
                     "crop": prev0}
         ok = p.significant(kg["changed"], nd["changed"]) and p.significant(kg["changed"], 0)
+        chw = p.one("DebugSlotCh_0_R")
+        diag = ("rect=%s clipped=%s" % (chw["rect"], chw["clipped"])) if chw else "channel widget missing"
         p.rec("metric_selfcheck", "DebugSlotPreview_0", "known-good(toggle R) vs idle noise",
               "PASS" if ok else "FAIL",
-              note="known_good=%d(max %d) idle_noise=%d; route=%s -> metric %s"
-                   % (kg["changed"], kg["max"], nd["changed"], rclick.get("route"),
+              note="known_good=%d(max %d) idle_noise=%d; route=%s; %s -> metric %s"
+                   % (kg["changed"], kg["max"], nd["changed"], rclick.get("route"), diag,
                       "sees real change, ignores noise" if ok else "BROKEN"),
               wtype="preview", prect=prev0, changed=kg["changed"], cmax=kg["max"],
               noise=nd["changed"], route=str(rclick.get("route")))
