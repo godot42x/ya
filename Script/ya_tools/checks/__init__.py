@@ -20,9 +20,12 @@ predate their inputs, or the change broke something. Each row says which one it 
 from __future__ import annotations
 
 import dataclasses
+import re
 import subprocess
 import sys
+import os
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from ya_tools import environment
@@ -46,6 +49,11 @@ class Check:
     failure: str = "regression"
     fix: str = ""
     cwd: str = "root"
+    #: What the row can judge, which is also where it runs (see `_derive_kind`):
+    #:   tree      the whole tree must be consistent (fast; edit-time and CI)
+    #:   freshness a generated artifact predates its source (fast; edit-time and CI)
+    #:   suite     the tooling's own tests and probes (slow; `./ya ci`, never per commit)
+    kind: str = "tree"
     #: (exit code, verdict, why) for a check whose non-zero exits do NOT all mean the same
     #: thing. Codes absent from this list fall back to `failure`. A row that maps codes is
     #: consuming the check's own result instead of flattening it into "red".
@@ -102,18 +110,59 @@ PREREQUISITES = {
 }
 
 
+#: A row is a suite when its SCRIPT says so: the tooling's own unit and integration tests are
+#: named `test_*` or `*_selftest`. That rule is the classification -- not a second list of
+#: names to keep in sync, which is what the first version of this table got wrong.
+SUITE_PATTERN = re.compile(r"(?:^|/)(?:test_[^/]*|[^/]*_selftest)\.py$")
+
+
+#: Rows whose script is the tool's own selftest but whose name does not say so. Named here
+#: because "this script is a test" is a fact about the script, and a row that lies about it
+#: would silently land in the edit-time stage.
+SUITE_OVERRIDES = frozenset({"worktree-selftest", "image-diff-selftest", "bundle-tool-selftest"})
+
+#: Rows that judge this machine's state (a worktree slot, a built binary) rather than source.
+AUDIT_OVERRIDES = frozenset({"worktree-state", "asset-fields", "capture-scenes"})
+
+
+def _derive_kind(script: str, failure: str, needs: tuple[str, ...]) -> str:
+    """Which stage judges this row. Derived so a new row cannot be silently mis-staged.
+
+    Order matters. A row that needs a configured build (xmake, a compile database, a
+    display) is an AUDIT: it judges this machine's state, and repairing it is not an edit.
+    Only then does "generated artifact is stale", and finally tree consistency, apply.
+    """
+    if SUITE_PATTERN.search(script):
+        return "suite"
+    if any(need != "python-env" for need in needs):
+        return "audit"
+    if failure == "stale":
+        return "freshness"
+    return "tree"
+
+
 def _row(name: str, script: str, *arguments: str, needs: tuple[str, ...] = (), failure: str = "regression",
-         fix: str = "", cwd: str = "root", verdicts: tuple[tuple[int, str, str], ...] = ()) -> Check:
+         fix: str = "", cwd: str = "root", verdicts: tuple[tuple[int, str, str], ...] = (),
+         kind: str | None = None) -> Check:
     # Every row runs in the locked environment, so every row needs it: the checks import
     # ya_tools.paths, and a bare interpreter would be a second, drifting notion of where this
     # checkout is. A missing environment is therefore ENV for the whole table, with one fix.
     merged = ("python-env",) + tuple(need for need in needs if need != "python-env")
-    return Check(name, script, arguments, merged, failure, fix, cwd, verdicts)
+    if kind is None:
+        kind = _derive_kind(script, failure, merged)
+        if name in SUITE_OVERRIDES:
+            kind = "suite"
+        elif name in AUDIT_OVERRIDES:
+            kind = "audit"
+    return Check(name, script, arguments, merged, failure, fix, cwd, kind, verdicts)
 
 
 #: Order matters only for reading: cheap source scans first, the slow ones (a compile probe
 #: that may refresh a database) last, so a typo fails in the first second.
 CHECKS: tuple[Check, ...] = (
+    # Judges the table itself: every row is classified, and the classification's two escapes
+    # cannot rot. A new row that would silently land in the wrong stage fails here first.
+    _row("lint-registry", "ya_tools/checks/check_lint_registry.py"),
     _row("docs-index", "ya_tools/checks/ya_agent_docs_lint.py"),
     _row("docs-index-selftest", "ya_tools/checks/test_agent_docs_lint.py"),
     _row("commit-gate-selftest", "ya_tools/checks/test_agent_commit_gate.py"),
@@ -255,9 +304,116 @@ def _unmet(check: Check) -> tuple[bool, str, str]:
     return True, "", ""
 
 
-def run(selection: list[str] | None = None, *, list_only: bool = False) -> int:
-    """Run the table and summarise three ways: pass / stale / failed / environment."""
+def _run_one(item: tuple[Check, bool, str, str]) -> tuple[Check, str, str, float, str]:
+    """Run one row, independent of every other: the unit of the parallel phase."""
+    row, ready, reason, fix = item
+    began  = time.time()
+    script = SCRIPT_DIR / row.script
+    if not script.is_file():
+        # A registered check whose script is gone is a failure, not a skip: a deleted test
+        # that still exits 0 is the one outcome a gate must never produce.
+        return row, FAILED, f"no such script: {row.script}", 0.0, ""
+    if not ready:
+        return row, ENVIRONMENT, f"{reason}; run: {fix}", 0.0, ""
+    cwd = SCRIPT_DIR if row.cwd == "Script" else REPO_ROOT
+    result = launch.probe(_command(row, script), cwd=cwd, check=False)
+    status, why = _verdict(row, result.returncode)
+    # A gate that reports only "failed" forces a second run to learn what broke; keep the
+    # tail of the check own output with the verdict.
+    tail = "\n".join((result.stdout or "").strip().splitlines()[-6:])
+    return row, status, why, time.time() - began, tail
+
+
+def _print_row(row: Check, status: str, why: str, elapsed: float, index: int, total: int) -> None:
+    label = {"pass": "PASS", "stale": "STALE", "failed": "FAIL", "environment": "ENV"}[status]
+    print(f"[check] {index:>2}/{total} {row.name:<22} {label:<8} {elapsed:.1f}s")
+    if why:
+        print(f"[check] {'':<6} {'':<22}          {why}")
+    if status != PASSED and row.fix:
+        print(f"[check] {'':<6} {'':<22}          fix: {row.fix}")
+
+
+#: "static" is what a person or an agent runs while working: everything that judges the tree
+#: as it is. "all" adds the tooling's own test suites, which are tests and belong to ./ya ci
+#: and the test targets -- running them under the name "lint" is why a 45-row table could not
+#: be finished in the time a commit is worth.
+STATIC_KINDS = ("tree", "freshness")
+
+#: Debt this workflow tolerates for a while: a row that is red on a clean tree, with the person
+#: who owns it and the date it must be gone. The gate refuses a NEW red, refuses an entry that
+#: no longer reproduces (a stale list never shrinks), and refuses an entry past its date.
+#:
+#: An entry is a promise with a deadline, not an excuse: "owner" is a named person, and the
+#: expiry is what stops this table from becoming the wall of permanent reds it replaced.
+KNOWN_RED: dict[str, tuple[str, str, str]] = {}
+
+
+def _gate_verdict(outcomes: dict[str, tuple[Check, str, str, float, str]], started: float) -> int:
+    """Judge a run the way a commit gate must: by what THIS change made worse.
+
+    A gate that fails on the tree's existing state is skipped within a week (the repository has
+    that scar: a hook nobody could satisfy, and a check that stayed red until nobody read it).
+    So the comparison is against KNOWN_RED rather than against green: new reds block, listed
+    reds pass with their owner printed, and a listed row that has turned green blocks until its
+    entry is deleted.
+    """
+    today = _today()
+    blocking: list[str] = []
+    warnings: list[str] = []
+    for name, (row, status, why, elapsed, tail) in sorted(outcomes.items()):
+        entry = KNOWN_RED.get(name)
+        if status == PASSED:
+            if entry is not None:
+                blocking.append(f"{name} passes now: delete its KNOWN_RED entry ({entry[0]})")
+            continue
+        if status == ENVIRONMENT:
+            warnings.append(f"{name}: cannot run here ({why})")
+            continue
+        if status == STALE:
+            # Regenerating is an action, not an edit, and a missing generator is not a defect in
+            # the change under test. Reported, never blocking.
+            warnings.append(f"{name}: stale artifact ({row.fix or 'regenerate'})")
+            continue
+        if entry is None:
+            detail = (why or "failed") + (f" (fix: {row.fix})" if row.fix else "")
+            if tail:
+                detail = detail + "\n      " + tail.replace("\n", "\n      ")
+            blocking.append(f"{name}: {detail}")
+            continue
+        owner, reason, expires = entry
+        if expires < today:
+            blocking.append(f"{name}: KNOWN_RED expired on {expires} (owner {owner}: {reason})")
+        else:
+            warnings.append(f"{name}: known red until {expires} (owner {owner}: {reason})")
+
+    for line in warnings:
+        print(f"[gate] known: {line}")
+    for line in blocking:
+        print(f"[gate] refused: {line}")
+    total = time.time() - started
+    if blocking:
+        print(f"[gate] {len(blocking)} blocking finding(s) in {total:.1f}s; "
+              "the tree's existing reds are listed above, new ones are not")
+        return 1
+    print(f"[gate] ok ({total:.1f}s): nothing new is red")
+    return 0
+
+
+def _today() -> str:
+    return time.strftime("%Y-%m-%d")
+
+
+def run(selection: list[str] | None = None, *, list_only: bool = False,
+        stage: str = "all", jobs: int | None = None, gate: bool = False) -> int:
+    """Run the table and summarise three ways: pass / stale / failed / environment.
+
+    Rows are independent processes, so they run concurrently: the checks that touch the
+    build tree run one at a time first (xmake holds a project lock), then everything else
+    in a pool. `tier` narrows the table to the source scans a commit can afford.
+    """
     rows = [row for row in CHECKS if not selection or row.name in selection]
+    if stage != "all":
+        rows = [row for row in rows if row.kind in STATIC_KINDS]
     if selection and len(rows) != len(selection):
         unknown = sorted(set(selection) - {row.name for row in rows})
         print("[checks] unknown check(s): " + ", ".join(unknown), file=sys.stderr)
@@ -266,39 +422,44 @@ def run(selection: list[str] | None = None, *, list_only: bool = False) -> int:
     if list_only:
         for row in rows:
             needs = ", ".join(row.needs) or "-"
-            print(f"{row.name:<22} needs:{needs:<14} {row.failure:<11} {row.script}")
+            print(f"{row.name:<22} needs:{needs:<14} {row.failure:<11} {row.kind:<10} {row.script}")
         return 0
 
     started = time.time()
-    outcomes: list[tuple[Check, str, str, float]] = []
-    for index, row in enumerate(rows, start=1):
-        ready, reason, fix = _unmet(row)
-        began = time.time()
-        script = SCRIPT_DIR / row.script
-        if not script.is_file():
-            # A registered check whose script is gone is a failure, not a skip: a deleted test
-            # that still exits 0 is the one outcome a gate must never produce.
-            outcomes.append((row, FAILED, f"no such script: {row.script}", 0.0))
-            print(f"[check] {index:>2}/{len(rows)} {row.name:<22} FAIL     missing {row.script}")
-            continue
-        if not ready:
-            outcomes.append((row, ENVIRONMENT, f"{reason}; run: {fix}", 0.0))
-            print(f"[check] {index:>2}/{len(rows)} {row.name:<22} ENV      {reason} (run: {fix})")
-            continue
-        cwd = SCRIPT_DIR if row.cwd == "Script" else REPO_ROOT
-        command = _command(row, script)
-        result = launch.probe(command, cwd=cwd, check=False)
-        elapsed = time.time() - began
-        status, why = _verdict(row, result.returncode)
-        outcomes.append((row, status, why, elapsed))
-        label = {"pass": "PASS", "stale": "STALE", "failed": "FAIL", "environment": "ENV"}[status]
-        print(f"[check] {index:>2}/{len(rows)} {row.name:<22} {label:<8} {elapsed:.1f}s")
-        if why:
-            print(f"[check] {'':<6} {'':<22}          {why}")
-        if status != PASSED and row.fix:
-            print(f"[check] {'':<6} {'':<22}          fix: {row.fix}")
+    index_of = {row.name: index for index, row in enumerate(rows, start=1)}
+    prepared = [(row, *_unmet(row)) for row in rows]
 
-    counts = {status: sum(1 for _, seen, _, _ in outcomes if seen == status)
+    # xmake takes a project lock, and a check that refreshes the compile database rewrites a
+    # file another may read: those stay serial. Everything else overlaps.
+    BUILD_NEEDS = {"xmake-config", "compile-db"}
+    serial   = [item for item in prepared if BUILD_NEEDS & set(item[0].needs)]
+    parallel = [item for item in prepared if not BUILD_NEEDS & set(item[0].needs)]
+
+    outcomes: dict[str, tuple[Check, str, str, float, str]] = {}
+    workers = jobs if jobs is not None else min(8, max(1, (os.cpu_count() or 2)))
+
+    def record(row: Check, status: str, why: str, elapsed: float, tail: str = "") -> None:
+        outcomes[row.name] = (row, status, why, elapsed, tail)
+        _print_row(row, status, why, elapsed, index_of[row.name], len(rows))
+
+    if len(parallel) <= 1 or workers <= 1:
+        for item in serial + parallel:
+            record(*_run_one(item))
+    else:
+        # The build-tree chain and the source scans do not touch each other, so the chain
+        # runs in this thread while the pool works: on this machine the chain (11 s) hides
+        # behind the slowest scan (17 s) instead of adding to it.
+        with ThreadPoolExecutor(max_workers=min(workers, len(parallel))) as pool:
+            pending = [pool.submit(_run_one, item) for item in parallel]
+            for item in serial:
+                record(*_run_one(item))
+            for future in as_completed(pending):
+                record(*future.result())
+
+    if gate:
+        return _gate_verdict(outcomes, started)
+
+    counts = {status: sum(1 for _, seen, _, _, _ in outcomes.values() if seen == status)
               for status in (PASSED, STALE, FAILED, ENVIRONMENT)}
     total = time.time() - started
     print(f"[checks] {counts[PASSED]} passed, {counts[STALE]} stale, {counts[FAILED]} failed, "

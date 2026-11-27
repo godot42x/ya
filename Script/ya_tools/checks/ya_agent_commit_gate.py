@@ -277,7 +277,28 @@ class Rule:
     waiver: str
 
 
+#: Physical paths belong to the VFS wrapper; see CORE-IO-01. The whole-repo scan
+#: (check_vfs_file_io) already owns the pattern table and the layer allowlist, so this rule
+#: imports both instead of keeping a second copy that would drift.
+from ya_tools.checks.check_vfs_file_io import (OWNERS as VFS_OWNERS, PATTERNS as VFS_PATTERNS,
+                                                PROBE_PATTERNS as VFS_PROBE_PATTERNS)
+
+#: Both tables: a new line that *writes*, opens raw, or probes a path it resolved itself is
+#: the same leak. The whole-repo check reports probes without failing them (a regex cannot
+#: tell an already-translated path from a raw one); judging only ADDED lines can, because the
+#: waiver is right there.
+VFS_ALL_PATTERNS = VFS_PATTERNS + VFS_PROBE_PATTERNS
+
+VFS_EXEMPT = "vfs-exempt:"
+
 RULES: dict[str, Rule] = {
+    "vfs-bypass": Rule(
+        "vfs-bypass", "no new physical-path file IO", "block", "2026-11-27",
+        "a path may spell a mount, resolve against the working root or live inside a package;"
+        " a raw stream, a std::filesystem call or stb's filename API skips that resolution and"
+        " writes somewhere else without an assertion",
+        "ya-lint: allow-vfs <reason>",
+    ),
     "typedef": Rule(
         "typedef", "no new typedef", "block", "2026-11-17",
         "the C++ style rule bans typedef; aliases use using",
@@ -357,9 +378,21 @@ def allow_marker(lines: list[tuple[int, str]], index: int, marker: str) -> bool:
 
 def scan_source_lines(path: str, lines: list[tuple[int, str]]) -> list[Issue]:
     problems: list[Issue] = []
+    # The wrapper layer is allowed to reach the filesystem: that is its job (CORE-IO-01).
+    may_touch_physical = path in VFS_OWNERS
     for index, (lineno, text) in enumerate(lines):
         # A typedef mentioned inside a comment is prose, not a declaration.
         code = "" if text.lstrip().startswith(("//", "/*", "*")) else text.split("//", 1)[0]
+        if not may_touch_physical and not allow_marker(lines, index, "ya-lint: allow-vfs") \
+                and VFS_EXEMPT not in text \
+                and (index == 0 or VFS_EXEMPT not in lines[index - 1][1]):
+            for what, pattern in VFS_ALL_PATTERNS:
+                if pattern.search(code):
+                    problems.append(("vfs-bypass",
+                        path + ":" + str(lineno) + ": " + what + " reaches a physical path; use"
+                        " VirtualFileSystem (translatePath/saveToFile/statPath/listDirectory/...)"
+                        " -- a line that genuinely cannot may add 'ya-lint: allow-vfs <reason>'"))
+                    break
         if TYPEDEF.search(code) and not allow_marker(lines, index, "ya-lint: allow-typedef"):
             problems.append(("typedef",
                 path + ":" + str(lineno) + ": new typedef; use 'using' (a C header mirror that must "

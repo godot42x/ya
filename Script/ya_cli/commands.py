@@ -812,12 +812,23 @@ def lint_args(parser: argparse.ArgumentParser) -> None:
                         help="Print every check, what it needs and what its failure means.")
     parser.add_argument("--only", action="append", default=[], metavar="NAME",
                         help="Run one check by name (repeatable); --list shows the names.")
+    parser.add_argument("--stage", choices=("static", "all"), default="static",
+                        help="static: tree and freshness rules, the ones a working session can afford"
+                             " (default). all: also the tooling's own suites, which ./ya ci runs.")
+    parser.add_argument("--gate", action="store_true",
+                        help="Judge only what this tree made worse: new reds block, KNOWN_RED entries"
+                             " pass until they expire or go green. The pre-commit hook runs this.")
+    parser.add_argument("--jobs", type=int, default=None, metavar="N",
+                        help="Parallel checks (default: min(8, cpu count)); 1 runs them in order.")
 
 
 def lint(args: argparse.Namespace) -> None:
     # Same rows, same runner as the gates phase of ./ya ci: this command exists so that checking
     # a tree before a commit does not mean remembering a list of script names.
-    raise SystemExit(checks.run(args.only or None, list_only=args.list))
+    raise SystemExit(checks.run(args.only or None, list_only=args.list,
+                                stage=getattr(args, "stage", "static"),
+                                jobs=getattr(args, "jobs", None),
+                                gate=getattr(args, "gate", False)))
 
 
 def _ci_script(script: str, *args: str) -> None:

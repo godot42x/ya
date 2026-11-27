@@ -1,0 +1,21 @@
+#!/bin/sh
+# ya-lint-gate -- the tracked pre-commit body.
+#
+# Why this exists: the 45-row check table used to be something a person or an agent had to
+# REMEMBER to run, so rules were written and then quietly not enforced. A rule that no action
+# applies at the moment of committing is documentation, not a gate.
+#
+# What it judges: only what this tree made worse. Rows listed in KNOWN_RED (owner + expiry)
+# pass and print; a NEW failure, an expired entry, or a listed row that has turned green is
+# refused. That is the difference between a gate and a wall of permanent reds.
+#
+# Cost: the static stage (23 rows, 8-way parallel), measured at ~5s on this machine. Test
+# suites and audits (--stage all) belong to ./ya ci, not here.
+set -e
+root=$(git rev-parse --show-toplevel) || exit 0
+if ! command -v uv >/dev/null 2>&1; then
+    echo "lint gate: uv is not on PATH (https://docs.astral.sh/uv/); it is a repository prerequisite." >&2
+    echo "lint gate: install it and retry, or use --no-verify knowing this gate did not run." >&2
+    exit 1
+fi
+exec uv run --project "$root" --no-sync --no-python-downloads python -m ya_cli lint --gate

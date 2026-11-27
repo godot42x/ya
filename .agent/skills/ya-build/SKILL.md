@@ -181,6 +181,7 @@ group 内 target 顺序由 xmake 决定，**遇到第一个红 target 就停下*
 | 持久 worktree、槽位文件、跨 worktree 缓存复用 | `references/worktree-first.md` |
 | 构建或测试报错的排查顺序 | `references/troubleshooting.md` |
 | wasm 能力门禁：能力面、baseline、红/绿证据、缓存与耗时 | `references/wasm-capability-gate.md` |
+| lint 的流程：三种入口、四种 kind、加一项检查的步骤 | `references/lint-pipeline.md` |
 | 脚本 API 注册、Lua 注解 stub 生成与校验 | `references/script-api-stubs.md` |
 
 ## 相关 skills
