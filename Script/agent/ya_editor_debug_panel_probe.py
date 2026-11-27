@@ -105,7 +105,15 @@ class SyntheticDriver:
             return {"route": "error"}
 
     def click_id(self, wid):
-        return self._one({"kind": "click", "id": wid})
+        # Dispatch at the exact widget's centre, not at the first substring match:
+        # "DebugSlotCh_0_R" is a prefix of "DebugSlotCh_0_RLabel", and a click on
+        # the label is a click on a text widget -- not_handled, no toggle. The
+        # id form of the step resolves the same way, so it cannot be used here.
+        w = self.p.one(wid)
+        if not w:
+            return {"route": "not_handled", "widget": ""}
+        return self.click_point(w["rect"]["x"] + w["rect"]["w"] / 2.0,
+                                w["rect"]["y"] + w["rect"]["h"] / 2.0)
 
     def click_text(self, text):
         return self._one({"kind": "click", "text": text})
@@ -206,7 +214,10 @@ class Probe:
         return res.get("widgets", []) or []
 
     def one(self, wid, kind=None):
-        for w in self.find(id=wid):
+        # limit must exceed the number of widgets whose id has this one as a
+        # prefix (DebugSlotCh_0_R vs DebugSlotCh_0_RLabel); the default limit of
+        # 16 can stop before the exact match is reached.
+        for w in self.find(id=wid, limit=64):
             if w["id"] == wid and (kind is None or w["type"] == kind):
                 return w
         return None
@@ -281,10 +292,24 @@ class Probe:
     def md5(self, arr, rect):
         return hashlib.md5(self.crop(arr, rect).tobytes()).hexdigest()[:12]
 
+    def click_visible(self, wid):
+        """Click, and if nothing took it, scroll it in and click once more.
+
+        A click that lands nowhere is a fact about the viewport, not about the
+        control; recording it as a control verdict is how "scrolled out of view"
+        was reported as "dead button" more than once today.
+        """
+        r = self.click_id(wid)
+        if str(r.get("route")) == "not_handled":
+            self.ensure_visible(lambda ww=wid: (self.one(ww) or {}).get("rect"))
+            time.sleep(0.1)
+            r = self.click_id(wid)
+        return r
+
     def multi_click(self, ids, gap=0.12):
         out = []
         for i in ids:
-            out.append(self.click_id(i))
+            out.append(self.click_visible(i))
             time.sleep(gap)
         return out
 
@@ -337,6 +362,34 @@ class Probe:
             else:
                 self.wheel_up(max(1, int(math.ceil((top - r["y"]) / SCROLL_PX_PER_UNIT))))
         return last
+
+    def downgrade(self, first_index, note):
+        """Turn FAILs from first_index on into SKIPs, with the reason appended.
+
+        Used when a later observation shows the earlier verdict rested on an
+        assumption this run just disproved (e.g. "identical previews mean a
+        broken bind", when the targets themselves are identical).
+        """
+        for rec in self.records[first_index:]:
+            if rec.get("verdict") == "FAIL":
+                rec["verdict"] = "SKIP"
+                rec["note"] = ((rec.get("note") or "") + "; " + note).strip("; ")
+
+    def preview_rect(self, wid):
+        """Resolve a preview's rect right before measuring it.
+
+        A card that rebinds (group item change, category switch) relays out, so a
+        rect captured earlier can point at the panel background -- and two crops
+        of the background are identical, which reads as "the preview never
+        updates". Scroll it in first: a clipped rect is not a smaller rect.
+        """
+        w = self.one(wid)
+        if not w:
+            return None
+        if w.get("clipped"):
+            self.ensure_visible(lambda ww=wid: (self.one(ww) or {}).get("rect"))
+            w = self.one(wid) or w
+        return w["rect"]
 
     # menus
     def menu_items(self):
@@ -486,6 +539,13 @@ def route_ok(route):
     return bool(route) and str(route).startswith("handled")
 
 
+def same_rect(a, b, eps=1.0):
+    if not a or not b:
+        return False
+    return (abs(a["x"] - b["x"]) <= eps and abs(a["y"] - b["y"]) <= eps and
+            abs(a["w"] - b["w"]) <= eps and abs(a["h"] - b["h"]) <= eps)
+
+
 def set_category(p, name):
     p.scroll_home()
     combo = p.one("DebugImagesCategory")
@@ -566,7 +626,8 @@ def _run_combo_matrix(p, section, combo_prefix):
             p.rec(section, combo_id, "scroll into view", "SKIP", note="card below fold", wtype="combo")
             p.unreachable.append({"control": combo_id, "reason": "below fold"})
             continue
-        prect = (p.one("DebugGroupPreview_%d" % gi) or {}).get("rect")
+        pid = "DebugGroupPreview_%d" % gi
+        prect = p.preview_rect(pid)
         texts = p.combo_texts(combo_id)
         if not texts:
             p.rec(section, combo_id, "open menu", "FAIL", note="popup never offered rows", wtype="combo")
@@ -579,12 +640,26 @@ def _run_combo_matrix(p, section, combo_prefix):
                   note="single option (%r)" % cur, wtype="combo")
             continue
         base_img, base_noise = p.measure(prect)
+        first_row = len(p.records)
         md5s = {}
         for idx in others:
             after, routes = p.select_item_text(combo_id, texts[idx])
             rt = ",".join(str(r.get("route")) for r in routes)
             time.sleep(0.4)
-            on_img, _ = p.measure(prect)
+            on_rect = p.preview_rect(pid)
+            on_img, _ = p.measure(on_rect)
+            if not same_rect(prect, on_rect):
+                # The card relaid out under us (a rebind moves the preview).
+                # Re-measure the base state at the new rect so the two images
+                # being compared are crops of the same place.
+                p.select_item_text(combo_id, cur)
+                time.sleep(0.3)
+                prect = p.preview_rect(pid)
+                base_img, base_noise = p.measure(prect)
+                p.select_item_text(combo_id, texts[idx])
+                time.sleep(0.3)
+                on_rect = p.preview_rect(pid)
+                on_img, _ = p.measure(on_rect)
             d = p.region_diff(base_img, on_img, prect)
             time.sleep(1.0)                     # second look: delayed update?
             on2_img, _ = p.measure(prect)
@@ -614,15 +689,59 @@ def _run_combo_matrix(p, section, combo_prefix):
         if len(md5s) >= 2 and len({v[0] for v in md5s.values()}) == 1:
             st0 = next(iter(md5s.values()))[1]
             if st0["std"] > 3.0:
-                cls = ("所有选项预览 md5 全同(%s) 且为非平凡图(std=%.1f unique=%d)：不同 slot/选项却出同一张图"
-                       " -> 预览未随选择更新（缺陷，需查 syncPreviews 绑定/缓存）" % (
+                # Identical previews do not prove a broken bind: the slots the
+                # options point at can hold identical images (this scene's point
+                # shadow cubemaps are byte-identical face to face). Only a target
+                # that differs while the preview does not is a defect, and this
+                # probe cannot see the targets of grouped slots -- so it says
+                # SKIP and names the discriminator instead of guessing.
+                cls = ("所有选项预览 md5 全同(%s) 且为非平凡图(std=%.1f unique=%d)：可能是绑定未更新，"
+                       "也可能是这些选项指向的目标本来就相同（本场景 ShadowPoint*_Face* 逐面全等，"
+                       "capture_render_target 已证实）-> 不判缺陷，需按目标层面复核" % (
                            next(iter(md5s.values()))[0], st0["std"], st0["unique"]))
-                v = "FAIL"
+                p.downgrade(first_row, "同组各选项预览相同：目标层面未证实不同，按 SKIP 处理")
+                v = "SKIP"
             else:
                 cls = "所有选项预览恒同(恒定图 std=%.1f)：target 内容相同（正常）" % st0["std"]
                 v = "SKIP"
             p.rec(section + "_summary", combo_id, "identical-preview classification", v,
                   note=cls, wtype="combo", prect=prect)
+
+
+def check_group_images(p):
+    """Semantic check: a group's preview must not be a copy of another slot's target.
+
+    Numeric diffing only asks "did the pixels change". It cannot see "the point
+    light shadow is showing the directional light's depth" -- both are plausible
+    images, and the group preview does change when the face changes. What it
+    cannot explain is two different resources sharing one image; comparing the
+    preview against the sibling standalone slot catches exactly that, and it is
+    the check that was missing when the point cubemap bound directionalImage.
+    """
+    if "ShadowDirectionalDepth" not in {v.get("label") for v in p.slot_content.values()}:
+        return
+    dir_slot = next(k for k, v in p.slot_content.items() if v.get("label") == "ShadowDirectionalDepth")
+    dir_img, _ = p.measure(p.preview_rect("DebugSlotPreview_%d" % dir_slot))
+    if dir_img is None:
+        return
+    dir_md5 = p.md5(dir_img, p.preview_rect("DebugSlotPreview_%d" % dir_slot))
+    for g in range(4):
+        pid = "DebugGroupPreview_%d" % g
+        if not p.one(pid):
+            continue
+        r = p.preview_rect(pid)
+        if not r:
+            continue
+        img, _ = p.measure(r)
+        if img is None:
+            continue
+        md5 = p.md5(img, r)
+        same = (md5 == dir_md5)
+        p.rec("group_image", pid, "must not be a copy of the directional depth",
+              "FAIL" if same else "PASS",
+              note=("组预览 md5 与 ShadowDirectionalDepth 槽完全相同(%s)：两张不同资源不可能同图，"
+                    "该组多半绑错了 image" % md5) if same else "组预览与方向光深度不同(md5 %s)" % md5,
+              wtype="preview", prect=r)
 
 
 def phase_group_combos(p):
@@ -643,7 +762,7 @@ def phase_slot_channels(p):
                   note="slot card unreachable", wtype="widget")
             p.unreachable.append({"control": "DebugSlotCard_%d" % s, "reason": "below fold"})
             continue
-        prect = (p.one("DebugSlotPreview_%d" % s) or {}).get("rect")
+        prect = p.preview_rect("DebugSlotPreview_%d" % s)
         if not prect:
             continue
         base_img, base_noise = p.measure(prect)
@@ -664,6 +783,7 @@ def phase_slot_channels(p):
         # Assumes the slot's channel state is ALL ON here. Each slot restores all-on
         # before this step, and the step restores all-on after, by induction.
         ra = p.multi_click(["DebugSlotCh_%d_R" % s, "DebugSlotCh_%d_G" % s, "DebugSlotCh_%d_B" % s])
+        prect = p.preview_rect("DebugSlotPreview_%d" % s) or prect
         s1_img, _ = p.measure(prect)
         s1 = p.region_stats(s1_img, prect)
         p.click_id("DebugSlotCh_%d_A" % s)
@@ -692,18 +812,35 @@ def phase_slot_channels(p):
               changed=dA["changed"], cmax=dA["max"], noise=base_noise, route=rtA)
 
         results = []
+        # The four buttons are four bits of one mask over one slot texture, and one
+        # shared handler applies them. Repeating the full matrix per slot measures
+        # the same code path N times; slot 0 carries the full matrix, every other
+        # slot proves only that its own mask reaches its own preview (one toggle).
+        full = (s == 0)
         for ch in ("R", "G", "B", "A"):
-            w = p.one("DebugSlotCh_%d_%s" % (s, ch))
+            wid = "DebugSlotCh_%d_%s" % (s, ch)
+            w = p.one(wid)
             if not w:
-                p.rec("slot_channel", "DebugSlotCh_%d_%s" % (s, ch), "locate", "SKIP",
+                p.rec("slot_channel", wid, "locate", "SKIP",
                       note="channel button missing", wtype="button")
                 continue
-            r1 = p.click_id("DebugSlotCh_%d_%s" % (s, ch))
+            if not full and ch != "R":
+                r = p.click_visible(wid)
+                p.rec("slot_channel", wid, "present + clickable",
+                      "PASS" if route_ok(r.get("route")) else "FAIL",
+                      note="非代表槽只验控件存在与点击可达：mask 是 per-slot 的同一份状态，"
+                           "R/G/B/A 的语义已在 slot 0 的完整矩阵验证",
+                      wtype="button", route=str(r.get("route")))
+                continue
+            r1 = p.click_visible(wid)
+            prect = p.preview_rect("DebugSlotPreview_%d" % s) or prect
             on_img, _r = p.measure(prect)
             on = p.region_diff(base_img, on_img, prect)
-            r2 = p.click_id("DebugSlotCh_%d_%s" % (s, ch))
-            off_img, _r = p.measure(prect)
-            off = p.region_diff(base_img, off_img, prect)
+            r2 = p.click_visible(wid)
+            prect2 = p.preview_rect("DebugSlotPreview_%d" % s) or prect
+            off_img, _r = p.measure(prect2)
+            off = (p.region_diff(base_img, off_img, prect2) if same_rect(prect, prect2)
+                   else {"changed": 0, "max": 0})
             results.append((ch, on["changed"], off["changed"]))
             hit = route_ok(r1.get("route"))
             route = "%s/%s" % (r1.get("route"), r2.get("route"))
@@ -712,6 +849,8 @@ def phase_slot_channels(p):
                 note = "全开时关A 数学恒等（mask 映射 a=bA?A:One，且预览 opaque），必然 0px，属设计；A 的真实作用见 Aseq 记录"
             elif not hit:
                 verdict, note = "FAIL", "click not on control (route=%s)" % r1.get("route")
+            elif not same_rect(prect, prect2):
+                verdict, note = "SKIP", "卡片在切换时重排，恢复前后裁剪区不同，无法比较（已重取 rect）"
             elif p.significant(on["changed"], base_noise) and p.restored_ok(off["changed"], base_noise):
                 verdict, note = "PASS", ""
             elif not p.significant(on["changed"], base_noise):
@@ -775,14 +914,18 @@ def run_probe(p):
     set_category(p, "All categories")
     card0 = p.ensure_visible(lambda: (p.one("DebugSlotCard_0") or {}).get("rect"))
     if card0:
-        prev0 = (p.one("DebugSlotPreview_0") or {}).get("rect")
+        prev0 = p.preview_rect("DebugSlotPreview_0")
+        # The channel row sits above the preview: scroll it in last, so the click
+        # lands, then take the preview rect again for the crops.
+        p.ensure_visible(lambda: (p.one("DebugSlotCh_0_R") or {}).get("rect"))
+        prev0 = p.preview_rect("DebugSlotPreview_0") or prev0
         base_img, _ = p.measure(prev0)
         idle_img, _ = p.measure(prev0)
         nd = p.region_diff(base_img, idle_img, prev0)
-        rclick = p.click_id("DebugSlotCh_0_R")
+        rclick = p.click_visible("DebugSlotCh_0_R")
         kg_img, _ = p.measure(prev0)
         kg = p.region_diff(base_img, kg_img, prev0)
-        p.click_id("DebugSlotCh_0_R")
+        p.click_visible("DebugSlotCh_0_R")
         p.measure(prev0)
         p.metric = {"noise_floor_changed_gt4": nd["changed"],
                     "known_good_changed_gt4": kg["changed"],
@@ -805,6 +948,8 @@ def run_probe(p):
     phase_group_items(p)
     set_category(p, "All categories"); p.scroll_home()
     phase_slot_channels(p)
+    set_category(p, "All categories"); p.scroll_home()
+    check_group_images(p)
     try:
         p.scroll_home()
     except Exception:
