@@ -120,7 +120,7 @@ void texelToRgba8(const std::byte* texel, EFormat::T format, unsigned char out[4
 } // namespace
 
 bool writeImageToPng(IRender& render, IImage& image, EImageAspect::T aspect,
-                     const std::string& pngPath, std::string& error)
+                     const std::string& pngPath, std::string& error, uint32_t layerIndex)
 {
     const uint32_t   width      = image.getWidth();
     const uint32_t   height     = image.getHeight();
@@ -153,9 +153,10 @@ bool writeImageToPng(IRender& render, IImage& image, EImageAspect::T aspect,
     }
 
     BufferImageCopy region{};
-    region.imageSubresource.aspectMask = static_cast<uint32_t>(aspect);
-    region.imageSubresource.mipLevel   = 0;
-    region.imageSubresource.layerCount = 1;
+    region.imageSubresource.aspectMask     = static_cast<uint32_t>(aspect);
+    region.imageSubresource.mipLevel       = 0;
+    region.imageSubresource.baseArrayLayer = layerIndex;
+    region.imageSubresource.layerCount     = 1;
     region.imageExtentWidth            = width;
     region.imageExtentHeight           = height;
     region.imageExtentDepth            = 1;

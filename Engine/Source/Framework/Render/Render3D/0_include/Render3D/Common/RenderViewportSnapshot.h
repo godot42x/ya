@@ -18,6 +18,10 @@ struct RenderViewportDebugCatalog
         std::string             label;
         uint32_t                categoryIndex = 0;
         EImageAspect::T         aspectFlags   = EImageAspect::Color;
+        // Array layer this slot's view resolves to (one shadow cascade, one cube
+        // face). A reader that copies the image without it reads layer 0 for
+        // every slot, which makes distinct targets look identical.
+        uint32_t                layerIndex    = 0;
         glm::vec4               tint          = glm::vec4(1.0f);
     };
 

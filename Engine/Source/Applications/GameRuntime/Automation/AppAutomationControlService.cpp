@@ -599,7 +599,7 @@ void AppAutomationControlService::finishTargetCapture(App& app, IRender* render)
         }
         std::string error;
         if (!writeImageToPng(*render, *snapshot.debugImages[i].image, catalog.slots[i].aspectFlags,
-                             request.outputPath, error)) {
+                             request.outputPath, error, catalog.slots[i].layerIndex)) {
             completeCall(request.waiter, makeError(*request.waiter, std::move(error)));
             _pendingTargetCapture.reset();
             return;
