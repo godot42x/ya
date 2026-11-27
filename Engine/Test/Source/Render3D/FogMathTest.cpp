@@ -135,7 +135,7 @@ TEST(FogMath, SettingsMapOntoTheShaderFrameData)
     ctx.viewExtent          = Extent2D{640, 480};
     ctx.camera.projection   = glm::perspectiveRH_ZO(glm::radians(60.0f), 640.0f / 480.0f, 0.1f, 1000.0f);
 
-    const FogStage::FrameData data = stage.buildFrameData(ctx, true);
+    const FogStage::FrameData data = stage.buildFrameData(ctx);
     EXPECT_EQ(data.screenResolution.x, 640);
     EXPECT_EQ(data.screenResolution.y, 480);
     EXPECT_FLOAT_EQ(data.density, 0.02f);
@@ -145,8 +145,7 @@ TEST(FogMath, SettingsMapOntoTheShaderFrameData)
     EXPECT_FLOAT_EQ(data.fogColor.x, 0.25f);
     EXPECT_FLOAT_EQ(data.fogColor.y, 0.5f);
     EXPECT_FLOAT_EQ(data.fogColor.z, 0.75f);
-    EXPECT_EQ(data.reverseY, 1u);
-    EXPECT_FALSE(stage.buildFrameData(ctx, false).reverseY);
+
 
     // The inverse view is what turns a view-space position into a world height; a
     // wrong one silently puts the fog at the wrong altitude rather than failing.

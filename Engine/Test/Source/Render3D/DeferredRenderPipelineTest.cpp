@@ -87,7 +87,6 @@ TEST(DeferredRenderPipelineTest, SettingsCommandsApplyLatestSnapshotAtFrameBound
     DeferredRenderPipeline pipeline;
 
     auto first = pipeline.buildSettingsSnapshot();
-    first.bReverseViewportY           = false;
     first.bSSAOEnabled                = false;
     first.ssaoRadius                  = 0.2f;
     first.ssaoBias                    = 0.01f;
@@ -97,7 +96,6 @@ TEST(DeferredRenderPipelineTest, SettingsCommandsApplyLatestSnapshotAtFrameBound
     pipeline.requestSettings(first);
 
     auto latest = pipeline.buildSettingsSnapshot();
-    latest.bReverseViewportY              = false;
     latest.bSSAOEnabled                   = true;
     latest.ssaoRadius                     = 1.5f;
     latest.ssaoPower                      = 2.0f;
@@ -110,7 +108,6 @@ TEST(DeferredRenderPipelineTest, SettingsCommandsApplyLatestSnapshotAtFrameBound
     pipeline.requestSettings(latest);
 
     const auto beforeApply = pipeline.buildSettingsSnapshot();
-    EXPECT_TRUE(beforeApply.bReverseViewportY);
     EXPECT_TRUE(beforeApply.bSSAOEnabled);
     EXPECT_FLOAT_EQ(beforeApply.ssaoRadius, 0.6f);
     EXPECT_TRUE(beforeApply.bPBRDiffuseIBL);
@@ -119,7 +116,6 @@ TEST(DeferredRenderPipelineTest, SettingsCommandsApplyLatestSnapshotAtFrameBound
     EXPECT_EQ(beforeApply.shadow.quality, EShadowQuality::Off);
 
     const auto pending = pipeline.resolveSettings();
-    EXPECT_FALSE(pending.bReverseViewportY);
     EXPECT_TRUE(pending.bSSAOEnabled);
     EXPECT_FLOAT_EQ(pending.ssaoRadius, 1.5f);
     EXPECT_FALSE(pending.bPBRDiffuseIBL);
@@ -128,7 +124,6 @@ TEST(DeferredRenderPipelineTest, SettingsCommandsApplyLatestSnapshotAtFrameBound
     DeferredRenderPipelineTestAccess::applyPendingSettings(pipeline);
 
     const auto afterApply = pipeline.buildSettingsSnapshot();
-    EXPECT_FALSE(afterApply.bReverseViewportY);
     EXPECT_TRUE(afterApply.bSSAOEnabled);
     EXPECT_FLOAT_EQ(afterApply.ssaoRadius, 1.5f);
     EXPECT_FLOAT_EQ(afterApply.ssaoPower, 2.0f);
@@ -432,7 +427,7 @@ TEST(SSAOStageTest, BlurSwitchStartsOffWithoutAPipeline)
 TEST(SSAOStageTest, BuildsFrameDataWithoutOwningGpuResources)
 {
     SSAOStage stage;
-    stage.setSettings(1.25f, 0.04f, 1.75f, 2.0f, false);
+    stage.setSettings(1.25f, 0.04f, 1.75f, 2.0f);
 
     // The stage reads the camera packet now, so the fixture has to supply one --
     // and supplying only the View is exactly what the stage no longer accepts.
@@ -453,7 +448,6 @@ TEST(SSAOStageTest, BuildsFrameDataWithoutOwningGpuResources)
     EXPECT_FLOAT_EQ(payload.bias, 0.04f);
     EXPECT_FLOAT_EQ(payload.power, 1.75f);
     EXPECT_FLOAT_EQ(payload.intensity, 2.0f);
-    EXPECT_EQ(payload.reverseY, 0u);
     EXPECT_FLOAT_EQ(payload.projectMat[0][0], 2.0f);
     EXPECT_FLOAT_EQ(payload.invProjectMat[0][0], 0.5f);
 }
@@ -563,7 +557,6 @@ TEST_F(DeferredRenderPipelineSettingsTest, PersistentPostProcessAndDeferredExtra
     EXPECT_FLOAT_EQ(snapshot.ssaoRadius, 1.5f);
     EXPECT_FALSE(snapshot.bPBRDiffuseIBL);
     EXPECT_FALSE(snapshot.bPBRSpecularIBL);
-    EXPECT_TRUE(snapshot.bReverseViewportY);
     EXPECT_TRUE(snapshot.bSSREnabled);
     EXPECT_FLOAT_EQ(snapshot.ssrMaxDistance, 12.0f);
     EXPECT_FLOAT_EQ(snapshot.ssrThickness, 0.5f);
