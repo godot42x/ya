@@ -735,5 +735,64 @@ class ConfigureStateTest(TempCheckout):
                     self._package_roundtrip(fail_at=step, entrypoint=entrypoint)
 
 
+
+class ArtifactsOutsideProofTest(TempCheckout):
+    """A proof attests content; a file that drifted from it must be reported, and only that file.
+
+    The distinction this class exists to protect: an incremental build legitimately leaves
+    libraries at different mtimes, so "older than a sibling" is noise, while "differs from
+    the recorded sha256" is a real mismatch. A check that cannot tell them apart reports 28
+    false positives on a healthy tree and teaches everyone to ignore it.
+    """
+
+    def _write_proof(self, root_name: str, artifacts: list[tuple[str, Path]]) -> None:
+        active = {"plat": "macosx", "arch": "arm64", "mode": "release"}
+        data = {
+            "schema": 2,
+            "root": root_name,
+            "config": active,
+            "config_digest": "0" * 64,
+            "inputs": {"digest": "0" * 64, "count": 1},
+            "generated": [],
+            "artifacts": [
+                {"target": name, "artifact": str(path.relative_to(self.checkout)),
+                 "sha256": proof.file_sha256(path), "size": path.stat().st_size, "bundle": []}
+                for name, path in artifacts
+            ],
+            "missing": [],
+        }
+        proof.write_proof(self.checkout, active, data)
+
+    def _build_artifact(self, relative: str, content: bytes) -> Path:
+        path = self.checkout / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+        return path
+
+    def test_a_healthy_tree_reports_nothing(self) -> None:
+        library = self._build_artifact("build/macosx/arm64/debug/libya-engine.dylib", b"engine")
+        self._write_proof("ya-runtime", [("ya-engine", library)])
+        self.assertEqual(targets.artifacts_outside_proof("ya-runtime", checkout=self.checkout), [])
+
+    def test_a_file_that_drifted_from_its_proof_is_reported(self) -> None:
+        library = self._build_artifact("build/macosx/arm64/debug/libya-engine.dylib", b"engine")
+        self._write_proof("ya-runtime", [("ya-engine", library)])
+        library.write_bytes(b"engine-plus-a-byte")
+        mismatched = targets.artifacts_outside_proof("ya-runtime", checkout=self.checkout)
+        self.assertEqual([name for name, _ in mismatched], ["ya-engine"])
+
+    def test_a_missing_artifact_is_a_mismatch_not_silence(self) -> None:
+        library = self._build_artifact("build/macosx/arm64/debug/libya-engine.dylib", b"engine")
+        self._write_proof("ya-runtime", [("ya-engine", library)])
+        library.unlink()
+        mismatched = targets.artifacts_outside_proof("ya-runtime", checkout=self.checkout)
+        self.assertEqual([name for name, _ in mismatched], ["ya-engine"])
+
+    def test_an_unproven_target_is_not_called_stale(self) -> None:
+        """'Never built in this configuration' is a different answer, raised by artifact()."""
+        self._build_artifact("build/macosx/arm64/debug/libya-engine.dylib", b"engine")
+        self.assertEqual(targets.artifacts_outside_proof("ya-runtime", checkout=self.checkout), [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

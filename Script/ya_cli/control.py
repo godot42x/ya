@@ -73,12 +73,39 @@ def control_status(args: argparse.Namespace) -> None:
         print(f"(dropped {stale} record(s) of exited processes)")
 
 
+def _refuse_stale_artifacts(mode: str) -> None:
+    """Refuse to launch a target whose files no longer match the build that signed them.
+
+    Without --build this command reuses whatever is on disk. When that differs from the
+    recorded proof the process is not the binary this tree describes, and the failure it
+    produces is a crash in an unrelated function (moved class layouts and vtables), which
+    reads as a source bug instead of as a stale file.
+    """
+    target = "ya-game-editor" if mode == "editor" else "ya-runtime"
+    try:
+        mismatched = xmake.artifacts_outside_proof(target)
+    # A checkout that cannot answer is not evidence of a stale artifact: the launch itself
+    # reports an unresolvable target, and guessing here would turn that into a second error.
+    except RuntimeError:
+        return
+    if not mismatched:
+        return
+    listed = ", ".join(name for name, _ in mismatched[:5])
+    raise SystemExit(
+        f"control: {target} is out of date with this build ({listed}); it would run a "
+        f"binary that does not match the rest of the tree.\n"
+        f"  Rebuild it first: ./ya control start --build"
+    )
+
+
 def control_start(args: argparse.Namespace) -> None:
     project = xmake.require_project(args.project, "control")
     mode = "game" if args.game else "editor"
 
     if args.build:
         xmake.build_targets(xmake.build_targets_for(project, mode == "editor"), args.build_arg)
+    else:
+        _refuse_stale_artifacts(mode)
 
     try:
         # No launch argument: the shared entry resolves this checkout's engine inside the

@@ -131,3 +131,69 @@ def artifact(name: str, *, override: str | Path | None = None, must_exist: bool 
         raise TargetQueryError(f"{name} is not built in this configuration; expected "
                                f"{info.targetfile}. Build it with: ./ya build")
     return info.targetfile
+
+
+def _proofs_for(root: Path, name: str) -> list[dict]:
+    """Every proof of `name` this checkout holds, one per configuration that built it.
+
+    Reading a proof needs no configure: each record names the config it describes. That is
+    why this walks the proof directory instead of asking the build graph -- a question
+    about file content must not depend on a configure having run.
+    """
+    from . import proof as proof_module
+
+    directory = root / proof_module.PROOF_ROOT
+    if not directory.is_dir():
+        return []
+    recorded: list[dict] = []
+    for candidate in sorted(directory.glob("*/" + name + ".json")):
+        try:
+            recorded.append(json.loads(candidate.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            continue
+    return recorded
+
+
+def artifacts_outside_proof(name: str, *, checkout: Path | None = None) -> list[tuple[str, Path]]:
+    """Artifacts of `name` on disk that no longer match the build that signed them.
+
+    The build proof (Script/ya_tools/build/proof.py) is the single authority for "this
+    config, these inputs, built successfully": it records a content sha256 per artifact.
+    Comparing those recorded digests with the files on disk answers the question a
+    timestamp cannot -- an incremental build legitimately leaves libraries at different
+    mtimes, so "older than a sibling" is noise, while "differs from what the proof
+    recorded" means the file was replaced, truncated or built by another configuration.
+
+    A target with no proof is not reported here: "never built in this configuration" is a
+    different answer, and `artifact` already raises it with the command to fix it.
+    """
+    from . import proof as proof_module
+
+    root = checkout or workspace.CHECKOUT
+    # Which configuration this checkout is built as comes from the configured graph, the
+    # same answer the launch itself uses. Proofs of other configurations record artifacts
+    # under other directories; judging those would report every debug library as a
+    # mismatch while the release tree is healthy.
+    info = query(name, checkout=root)
+    if info.targetfile is None:
+        return []
+    configuration = info.targetfile.parent
+    differing: list[tuple[str, Path]] = []
+    for recorded in _proofs_for(root, name):
+        for entry in recorded.get("artifacts") or []:
+            relative = entry.get("artifact")
+            expected = entry.get("sha256")
+            target = entry.get("target")
+            if not isinstance(relative, str) or not isinstance(expected, str):
+                continue
+            path = root / relative
+            if path.parent != configuration:
+                continue
+            if not path.is_file():
+                differing.append((str(target or relative), path))
+                continue
+            if proof_module.file_sha256(path) != expected:
+                differing.append((str(target or relative), path))
+    return differing
+
+

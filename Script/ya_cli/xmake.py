@@ -15,6 +15,7 @@ from difflib import get_close_matches
 from pathlib import Path
 
 from ya_tools.build import lease, service, workspace
+from ya_tools.build import targets as build_target_info
 from ya_tools.launch import announce  # re-exported: commands and control record through this module
 
 from . import SCRIPT_DIR, WORKSPACE_ROOT, fail
@@ -106,6 +107,11 @@ def apply_config(mode: str, force: bool, config_args: list[str]) -> None:
         # This is the moment the truth changed, for the debugger AND for every cached target answer.
         lease.note_configure()
         service.publish_debug_env()
+
+
+def artifacts_outside_proof(name: str) -> list[tuple[str, Path]]:
+    """Artifacts on disk that differ from the build proof's recorded content."""
+    return build_target_info.artifacts_outside_proof(name)
 
 
 def build_targets_for(project_path: Path | None, include_editor: bool) -> list[str]:
