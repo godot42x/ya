@@ -94,6 +94,13 @@ print("mean abs diff", np.abs(a - b).mean())
 
 噪声大的时候先 `GaussianBlur` 再求质心，否则抗锯齿的边缘会把信号淹掉。
 
+## 通道二：直接读中间目标
+
+判据在"这个 pass 输出了什么值"时，不要用截屏反推：合成、色调映射、UI 与编码都会掺进来。
+`capture_render_target` 直接拷目标到 PNG，配合 `set_editor_camera` 与 `set_render_setting`
+可以做单变量实验（改一个量、取一次图、比占比）。用法、判据选择与坑见
+`references/render-target-probing.md`。
+
 ## 固定基线
 
 场景 / 机位 / 命令模板 / 被写区域（alpha 覆盖率）的固定口径在
