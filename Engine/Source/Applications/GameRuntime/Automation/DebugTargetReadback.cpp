@@ -189,9 +189,16 @@ bool writeImageToPng(IRender& render, IImage& image, EImageAspect::T aspect,
     }
     readback->unmap();
 
-    // Encoding goes through the one writer that resolves the path through the VFS:
-    // a physical path spelled here would bypass mounts and the package boundary.
-    return writePngFile(pngPath, width, height, rgba.data(), error);
+    // The buffer is the interface: the writer encodes and the VFS does the write.
+    return writePngFile(pngPath,
+                        ImagePixels{
+                            .width       = width,
+                            .height      = height,
+                            .channels    = 4,
+                            .data        = rgba.data(),
+                            .strideBytes = static_cast<int>(width) * 4,
+                        },
+                        error);
 }
 
 } // namespace ya

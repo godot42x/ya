@@ -47,8 +47,9 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("file removal", re.compile(r"\bstd::filesystem::remove(_all)?\s*\(")),
     ("file rename", re.compile(r"\bstd::filesystem::rename\s*\(")),
     ("file copy", re.compile(r"\bstd::filesystem::copy(_file|_symlink)?\s*\(")),
-    # stb's filename API: the \*_to_mem / \*_from_memory forms take memory and are fine.
-    ("stb image write", re.compile(r"\bstbi_write_(?!\w+_to_mem)\w+\s*\(")),
+    # stb's filename API only: the *\_to_mem / *\_to_func / *\_from_memory forms hand
+    # over and take back memory, which is exactly the shape this rule wants.
+    ("stb image write", re.compile(r"\bstbi_write_(?!\w+_to_(?:mem|func))\w+\s*\(")),
     ("stb image read", re.compile(r"\bstbi_load\w*\s*\(|\bstbi_loadf\s*\(")),
 )
 
@@ -64,7 +65,7 @@ PROBE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 #: Files whose responsibility *is* the physical layer. A new entry needs a reason
 #: that names the layer, not "it was easier here".
 OWNERS: dict[str, str] = {
-    "Engine/Source/Framework/Core/System/VirtualFileSystem.cpp": "the wrapper itself",
+    "Engine/Source/Framework/Core/System/VirtualFileSystem.cpp": "the wrapper itself: the one place bytes reach a file",
     "Engine/Source/Framework/Core/0_include/Core/System/VirtualFileSystem.h": "the wrapper's inline helpers",
     "Engine/Source/Framework/Core/Os/File.cpp": "platform file primitive the wrapper is built on",
     "Engine/Source/Framework/Core/Os/OsProcessLock.cpp": "process lock files are physical by definition",
@@ -79,8 +80,6 @@ OWNERS: dict[str, str] = {
     "Engine/Source/Framework/App/Module/ProjectDescriptor.cpp": "locates the project before any mount exists",
     "Engine/Source/Framework/App/Module/PluginDescriptor.cpp": "module bootstrap, before mounts",
     "Engine/Source/Framework/App/Module/ModuleManifest.cpp": "module bootstrap, before mounts",
-    "Engine/Source/Applications/GameRuntime/Automation/ImageFileWriter.cpp":
-        "the one encoder owner: translates through the VFS, then hands stb a physical path",
 }
 
 #: Debt that predates the rule and cannot convert in one change. Keep the reasons
@@ -162,7 +161,7 @@ def selftest() -> int:
     exempted = "// vfs-exempt: stb_image_write wants a physical path\nstd::ofstream out(path);"
     vfs_ok = "vfs->saveToFile(path, data);"
     stb_path = 'stbi_write_png(path, w, h, 4, data, stride);'
-    stb_mem = "stbi_write_png_to_mem(data, stride, w, h, 4, &len);"
+    stb_mem = "stbi_write_png_to_func(append, &buf, w, h, 4, data, stride);"
     cases = (
         (scan_text(offending), 1, "a raw stream is reported"),
         (scan_text(exempted), 0, "the marker exempts the next line"),

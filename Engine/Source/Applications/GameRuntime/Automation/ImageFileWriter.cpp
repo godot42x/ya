@@ -3,56 +3,53 @@
 #include "Core/Log.h"
 #include "Core/System/VirtualFileSystem.h"
 
+#define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
-
-#include <filesystem>
 
 namespace ya
 {
 
-bool writePngFile(const std::string&   virtualPath,
-                  uint32_t             width,
-                  uint32_t             height,
-                  const unsigned char* rgba,
-                  std::string&         error)
+namespace
 {
-    if (width == 0 || height == 0 || rgba == nullptr) {
+
+void appendToBuffer(void* context, void* data, int size)
+{
+    auto* out = static_cast<std::string*>(context);
+    out->append(static_cast<const char*>(data), static_cast<size_t>(size));
+}
+
+} // namespace
+
+bool writePngFile(const std::string& virtualPath, const ImagePixels& image, std::string& error)
+{
+    if (image.width == 0 || image.height == 0 || image.data == nullptr) {
         error = "nothing to encode";
         return false;
     }
-    // clang-format off
-    // vfs-exempt: stb_image_write only accepts a physical path, and this is where
-    // translatePath turns the caller's path into one.
-    // clang-format on
+    if (image.channels != 4) {
+        error = "only RGBA8 images are written today";
+        return false;
+    }
+
+    std::string encoded;
+    const int stride = image.strideBytes != 0 ? image.strideBytes : static_cast<int>(image.width * image.channels);
+    if (stbi_write_png_to_func(appendToBuffer, &encoded, static_cast<int>(image.width),
+                               static_cast<int>(image.height), static_cast<int>(image.channels),
+                               image.data, stride) == 0) {
+        error = "could not encode " + virtualPath;
+        return false;
+    }
+
     const VirtualFileSystem* vfs = VirtualFileSystem::get();
     if (vfs == nullptr) {
         error = "no virtual file system";
         return false;
     }
-    const std::filesystem::path physical = vfs->translatePath(virtualPath);
-    if (physical.empty()) {
-        error = "path does not resolve to a location on disk: " + virtualPath;
+    if (!vfs->saveToFile(virtualPath, encoded)) {
+        error = "could not write " + virtualPath;
         return false;
     }
-
-    std::error_code ec;
-    // vfs-exempt: the physical parent of an already-translated path
-    if (physical.has_parent_path() && !std::filesystem::exists(physical.parent_path(), ec)) {
-        // vfs-exempt: same translated directory, created so the encoder can open the file
-        std::filesystem::create_directories(physical.parent_path(), ec);
-        if (ec) {
-            error = "could not create " + physical.parent_path().string() + ": " + ec.message();
-            return false;
-        }
-    }
-
-    // vfs-exempt: stb_image_write only accepts a physical path (translated above)
-    if (stbi_write_png(physical.string().c_str(), static_cast<int>(width), static_cast<int>(height), 4,
-                       rgba, static_cast<int>(width) * 4) == 0) {
-        error = "could not encode " + virtualPath;
-        return false;
-    }
-    YA_CORE_INFO("wrote image {} ({}x{})", virtualPath, width, height);
+    YA_CORE_INFO("wrote image {} ({}x{})", virtualPath, image.width, image.height);
     return true;
 }
 

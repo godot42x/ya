@@ -246,6 +246,29 @@ struct VirtualFileSystem
     YA_CORE_API std::vector<uint8_t> loadFileToMemory(const ya::FPath& filepath) const;
     YA_CORE_API bool                 readFileToString(const ya::FPath& filepath, std::string& output) const;
 
+    /// What a caller may learn about one path. Names only: the wrapper never hands
+    /// out a physical path, so callers cannot reopen, list or move files behind its
+    /// back -- that is the whole point of these five calls replacing std::filesystem.
+    struct FEntryInfo
+    {
+        uint64_t size        = 0;
+        bool     isDirectory = false;
+    };
+
+    struct FDirectoryEntry
+    {
+        std::string name;
+        uint64_t    size        = 0;
+        bool        isDirectory = false;
+    };
+
+    YA_CORE_API bool                        statPath(std::string_view virtualPath, FEntryInfo& out) const;
+    YA_CORE_API bool                        createDirectory(std::string_view virtualPath) const;
+    YA_CORE_API bool                        removeFile(std::string_view virtualPath) const;
+    YA_CORE_API bool                        renameFile(std::string_view from, std::string_view to) const;
+    /// Sorted by name; empty when the path is not a readable directory.
+    YA_CORE_API std::vector<FDirectoryEntry> listDirectory(std::string_view virtualPath) const;
+
     bool isFileExists(const ya::FPath& filepath) const
     {
         return std::filesystem::exists(translatePath(filepath));
@@ -255,27 +278,12 @@ struct VirtualFileSystem
         return std::filesystem::is_directory(translatePath(filepath));
     }
 
-    void saveToFile(const ya::FPath& filepath, const std::string& data) const
+    /// Writes bytes to a virtual path. Returns false when the path does not resolve
+    /// or the file cannot be written: a caller that only queues a write can ignore
+    /// the result, one that must know (an export, a save) cannot.
+    bool saveToFile(const ya::FPath& filepath, std::string_view data) const
     {
-        auto fp = translatePath(filepath);
-
-        if (std::filesystem::is_directory(fp.parent_path()) == false)
-        {
-            std::filesystem::create_directories(fp.parent_path());
-        }
-        if (std::filesystem::exists(fp))
-        {
-            std::filesystem::remove(fp);
-        }
-
-        std::ofstream file(fp.c_str(), std::ios::binary);
-        if (!file.is_open())
-        {
-            YA_CORE_ERROR("VirtualFileSystem::saveToFile - Failed to open file for writing: {}", filepath.toString());
-            return;
-        }
-        file.write(data.data(), data.size());
-        file.close();
+        return saveBytes(translatePath(filepath), filepath.toString(), data);
     }
 
     /// Boundary overloads: disk paths and serialized spellings enter here; upper
@@ -284,5 +292,9 @@ struct VirtualFileSystem
     bool                 readFileToString(std::string_view filepath, std::string& output) const;
     bool                 isFileExists(const std::string& filepath) const;
     bool                 isDirectoryExists(const std::string& filepath) const;
-    void                 saveToFile(std::string_view filepath, const std::string& data) const;
+    bool                 saveToFile(std::string_view filepath, std::string_view data) const;
+
+    /// Bytes at a virtual path, already resolved. The one place a write reaches the
+    /// filesystem, so every write in the engine shares its failure reporting.
+    YA_CORE_API bool saveBytes(const stdpath& physicalPath, std::string_view spelling, std::string_view data) const;
 };

@@ -15,9 +15,6 @@
 #include "RHI/Core/RenderResourceFactory.h"
 #include "GameRuntime/Automation/ImageFileWriter.h"
 
-#define STB_IMAGE_WRITE_IMPLEMENTATION
-#include "stb_image_write.h"
-
 #include <cstddef>
 #include <cstring>
 #include <filesystem>
@@ -302,7 +299,15 @@ bool writePngFromReadback(const AppScreenshotCaptureState& state)
     state.readbackBuffer->unmap();
 
     std::string error;
-    if (!writePngFile(state.outputPath, state.width, state.height, pngPixels.data(), error)) {
+    if (!writePngFile(state.outputPath,
+                      ImagePixels{
+                          .width       = state.width,
+                          .height      = state.height,
+                          .channels    = 4,
+                          .data        = pngPixels.data(),
+                          .strideBytes = static_cast<int>(state.width * BYTES_PER_PIXEL_RGBA),
+                      },
+                      error)) {
         YA_CORE_ERROR("Failed to write screenshot PNG {}: {}", state.outputPath, error);
         return false;
     }

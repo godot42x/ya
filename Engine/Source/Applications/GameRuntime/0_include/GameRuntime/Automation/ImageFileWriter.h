@@ -6,16 +6,22 @@
 namespace ya
 {
 
-/// The one place that hands a physical path to a third-party image encoder.
+/// A borrowed view of pixels: the caller keeps ownership, the writer only reads.
+struct ImagePixels
+{
+    uint32_t    width    = 0;
+    uint32_t    height   = 0;
+    uint32_t    channels = 4;   // 4 = RGBA8
+    const void* data     = nullptr;
+    int         strideBytes = 0; // 0 = tightly packed
+};
+
+/// Encode and write a PNG to a virtual path.
 ///
-/// stb_image_write only accepts a filename, so the path has to be resolved to a
-/// physical one first: doing that here keeps `VirtualFileSystem::translatePath`
-/// (mount points, the package boundary) in charge of the answer. Everything else
-/// asks this function instead of calling stb or the filesystem itself.
-bool writePngFile(const std::string& virtualPath,
-                  uint32_t           width,
-                  uint32_t           height,
-                  const unsigned char* rgba,
-                  std::string&       error);
+/// The buffer is the entire interface: no caller spells a physical path, and the
+/// encoder never sees one either -- it fills a memory buffer that
+/// `VirtualFileSystem::saveToFile` then writes, so mounts and the package
+/// boundary apply to images exactly as they do to every other file.
+bool writePngFile(const std::string& virtualPath, const ImagePixels& image, std::string& error);
 
 } // namespace ya

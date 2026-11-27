@@ -312,25 +312,110 @@ bool VirtualFileSystem::isDirectoryExists(const std::string& filepath) const
     return std::filesystem::is_directory(translatePath(filepath));
 }
 
-void VirtualFileSystem::saveToFile(std::string_view filepath, const std::string& data) const
+bool VirtualFileSystem::statPath(std::string_view virtualPath, FEntryInfo& out) const
 {
-    const std::filesystem::path fp = translatePath(filepath);
-    if (fp.empty()) {
-        YA_CORE_ERROR("VirtualFileSystem::saveToFile - unresolved path: {}", filepath);
-        return;
+    const std::filesystem::path physical = translatePath(virtualPath);
+    std::error_code             ec;
+    if (physical.empty() || !std::filesystem::exists(physical, ec)) {
+        return false;
     }
-    const std::filesystem::path parent = fp.parent_path();
+    out.isDirectory = std::filesystem::is_directory(physical, ec);
+    out.size        = out.isDirectory ? 0 : std::filesystem::file_size(physical, ec);
+    return !ec;
+}
+
+bool VirtualFileSystem::createDirectory(std::string_view virtualPath) const
+{
+    const std::filesystem::path physical = translatePath(virtualPath);
+    if (physical.empty()) {
+        YA_CORE_ERROR("VirtualFileSystem::createDirectory - unresolved path: {}", virtualPath);
+        return false;
+    }
+    std::error_code ec;
+    std::filesystem::create_directories(physical, ec);
+    if (ec) {
+        YA_CORE_ERROR("VirtualFileSystem::createDirectory - {}: {}", virtualPath, ec.message());
+        return false;
+    }
+    return true;
+}
+
+bool VirtualFileSystem::removeFile(std::string_view virtualPath) const
+{
+    const std::filesystem::path physical = translatePath(virtualPath);
+    if (physical.empty()) {
+        return false;
+    }
+    std::error_code ec;
+    const bool      removed = std::filesystem::remove(physical, ec);
+    return removed && !ec;
+}
+
+bool VirtualFileSystem::renameFile(std::string_view from, std::string_view to) const
+{
+    const std::filesystem::path source      = translatePath(from);
+    const std::filesystem::path destination = translatePath(to);
+    if (source.empty() || destination.empty()) {
+        return false;
+    }
+    std::error_code ec;
+    std::filesystem::rename(source, destination, ec);
+    if (ec) {
+        YA_CORE_ERROR("VirtualFileSystem::renameFile - {} -> {}: {}", from, to, ec.message());
+        return false;
+    }
+    return true;
+}
+
+std::vector<VirtualFileSystem::FDirectoryEntry> VirtualFileSystem::listDirectory(std::string_view virtualPath) const
+{
+    std::vector<FDirectoryEntry> entries;
+    const std::filesystem::path  physical = translatePath(virtualPath);
+    if (physical.empty()) {
+        return entries;
+    }
+    std::error_code ec;
+    for (const auto& item : std::filesystem::directory_iterator(physical, ec)) {
+        std::error_code itemEc;
+        FDirectoryEntry entry;
+        entry.name        = item.path().filename().string();
+        entry.isDirectory = item.is_directory(itemEc);
+        entry.size        = entry.isDirectory ? 0 : item.file_size(itemEc);
+        entries.push_back(std::move(entry));
+    }
+    std::ranges::sort(entries, [](const FDirectoryEntry& lhs, const FDirectoryEntry& rhs) { return lhs.name < rhs.name; });
+    return entries;
+}
+
+bool VirtualFileSystem::saveToFile(std::string_view filepath, std::string_view data) const
+{
+    return saveBytes(translatePath(filepath), filepath, data);
+}
+
+bool VirtualFileSystem::saveBytes(const stdpath& physicalPath, std::string_view spelling, std::string_view data) const
+{
+    if (physicalPath.empty()) {
+        YA_CORE_ERROR("VirtualFileSystem::saveBytes - unresolved path: {}", spelling);
+        return false;
+    }
+    const std::filesystem::path parent = physicalPath.parent_path();
     if (!parent.empty() && !std::filesystem::is_directory(parent)) {
-        std::filesystem::create_directories(parent);
+        std::error_code ec;
+        std::filesystem::create_directories(parent, ec);
+        if (ec) {
+            YA_CORE_ERROR("VirtualFileSystem::saveBytes - cannot create {}: {}", parent.string(), ec.message());
+            return false;
+        }
     }
-    if (std::filesystem::exists(fp)) {
-        std::filesystem::remove(fp);
-    }
-    std::ofstream file(fp.c_str(), std::ios::binary);
+    std::ofstream file(physicalPath.c_str(), std::ios::binary | std::ios::trunc);
     if (!file.is_open()) {
-        YA_CORE_ERROR("VirtualFileSystem::saveToFile - Failed to open file for writing: {}", filepath);
-        return;
+        YA_CORE_ERROR("VirtualFileSystem::saveBytes - failed to open {} for writing", spelling);
+        return false;
     }
-    file.write(data.data(), data.size());
-    file.close();
+    file.write(data.data(), static_cast<std::streamsize>(data.size()));
+    if (!file.good()) {
+        YA_CORE_ERROR("VirtualFileSystem::saveBytes - failed to write {}", spelling);
+        return false;
+    }
+    return true;
 }
