@@ -16,9 +16,15 @@ f5b5ca62a  [render] 方向光阴影的深度偏移按级联自己的深度窗口
 |---|---|---|
 | 阴影完全不可见 | bias 单位错（`1/resolution` 当归一化深度） | 已修 `f5b5ca62a` |
 | 半屏闪烁 / 远级联读陈旧数据 | 同一张图的两个 import 之间没有依赖边 | 已修 `7ff3fea7f` |
-| 抖动 / 爬行（窗口伸缩） | 深度窗口长度随可见投射物变化 | 未修 |
+| 爬行（相机亚纹素） | 盒子锚点每帧跟着相机连续移动，贴图落在不同亚像素 | 已修 `c0f127579` |
+| 抖动（窗口随投射物伸缩） | 深度窗口长度随可见投射物变化 | 未修 |
 
-第三行的实现在本基线**不存在**：`buildCascades` 仍是旧的 caster 驱动窗口（`grep windowMin|snappedX` = 0）。对应改动留在 `refs/backup/pre-reorder`（`48f249449`）。
+两种爬行**根因不同**，不要合并判断：
+
+- 相机亚纹素爬行：锚点没真正吸附纹素网格（早期实现对零取整，`floor(0,0)` 恒为 0，等于没吸附）。`c0f127579` 改为吸附相机在光空间基上的坐标，亚纹素移动不再改变原点；`a131f12e8` 补了窗口守卫与 oldmain 逐条对账。
+- 窗口伸缩抖动：`buildCascades` 仍是 caster 驱动窗口（`grep windowMin|snappedX` = 0），窗口长度随可见投射物变化，所有深度按新刻度重新量化。
+
+第二条的候选实现仍未落地，留在 `refs/backup/pre-reorder`（`48f249449`，已核对 ref 与 commit 均存在，且不是 HEAD 的祖先）。
 
 ## 一、阴影完全不可见
 
@@ -59,14 +65,44 @@ f5b5ca62a  [render] 方向光阴影的深度偏移按级联自己的深度窗口
 
 **代价**：窗口长度固定与「覆盖所有投射物」不能同时成立。近级联不再覆盖远处投射物，远处由粗级联覆盖。
 
+### 已知残留：`csm_shake` 第 18→19 帧的一次 2 px 偏移（未定因）
+
+现象：edge track 步长整段 `-6`，只在第 18→19 帧出现一次 `-4`（加速度 `+2/-2`）。
+
+已排除：
+
+- 不是跟踪器抖动：4 个不同行带（700/768/836/900 起）都在**同一帧**出现偏移，只是幅值不同（`-4`/`-4`/`+2`/`0`）。
+- 不是级联切换：单级联配置（`directionalCascades=1`）复现同样的 `-4`。
+- 不是相机键插值：该处 yaw 是均匀 `+3°`/帧，无转折。
+
+尚未定因。抖动判决给 SMOOTH 是正确的（单帧、无反转），但它说明「边缘轨迹平滑」还不能推出「这一帧的阴影位置正确」。
+
 ## 判据现状
 
-已有可执行工具链（未跟踪，不在提交里）：
+工具链已入库（录制与测量随 `fa84662ee`，序列与场景资产同批）：
 
 - `./ya sequence HelloMaterial record --scene <abs> --sequence <abs> --out <dir> --config <cfg>` 把 4 级联钉进录制
 - `./ya shadow analyse --frames <dir> --still-floor <x>` 判抖动
 - `./ya shadow ab --a <坏> --b <好> --expect-signal`，自带双向自检（差异=0 且录制静止 → REFUSED）
 - 有效基线 `caster_move.sequence.json`：Box_Cascade3 每帧在 x 轴 -6/-2 跳变，相机光源全静止
+
+门禁：`./ya lint --stage all --only shadow-jitter-verdict`。该行按 `test_*.py` 推导为 `suite` 类型，和 `commit-gate-selftest`、`docs-index-selftest` 一致，**不在默认 `--stage static` 里**；不加 `--stage all` 会报 `unknown check`。
+
+### 判据的适用边界（已实测，2026-11-27）
+
+用真实坏样本做的敏感性检验，`csm_shake` / `ShadowCascadeFarther` / 4 级联 / 4096：
+
+| 对照 | `shadow ab` 差异 | edge track 步长 | 结论 |
+|---|---|---|---|
+| 好 vs 好（自身重复） | 0 px，motion 6.008 | `-6` × 30 + 一次 `-4` | 负对照成立：零差异不是静止造成的 |
+| 好 vs 坏（回退 `7ff3fea7f` 的 RenderGraph 边） | 49 px peak | 与好样本**完全相同** | 正对照成立，但 **edge track 对该类缺陷不敏感** |
+
+两条结论：
+
+- 半屏闪烁 / 陈旧级联这一类，判据用 `./ya shadow ab`（逐帧像素差 + 静止对照），不要用 edge track。
+- edge track 的固定行带（默认 `height*1/2`，宽 1/40）可能完全不含受影响的阴影；它至今只在「边缘轨迹是否来回跳」这一件事上被证明有效，不能泛化成「阴影是否正常」。
+
+因此三态判决（SMOOTH / JITTERY / REFUSED）只对抖动（反转）负责；把它当渲染正确性的总判据就是假绿。
 
 ### edge track 抖动判据（已接上）
 
