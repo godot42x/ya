@@ -240,6 +240,14 @@ std::shared_ptr<Texture> EditorLayer::getDebugSlotPreviewTexture(uint32_t slotIn
         if (frame->ownedView) {
             displayView = frame->ownedView;
         }
+        else if (frame->defaultView && frame->defaultView->getImage() == frame->image.get()) {
+            // The view the producer resolved for this slot is the slot: one
+            // cascade of the shadow array, one cube face, one MRT channel.
+            // Fabricating a fresh 2D view here pins every slot to layer 0 / mip
+            // 0, which is why four cascades looked identical and no cube face
+            // ever differed. Non-owning: the slot keeps it alive.
+            displayView = std::shared_ptr<IImageView>(frame->defaultView, [](IImageView*) {});
+        }
         else {
             if (!state.identityView) {
                 ImageViewCreateInfo ci;
