@@ -24,7 +24,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import lease, proof, vulkan_sdk, workspace
+from . import cache, lease, proof, vulkan_sdk, workspace
 from ya_tools import launch  # the one place this tooling records a child process
 
 JOB_ENV = "YA_BUILD_JOBS"
@@ -122,7 +122,13 @@ def build(argv: list[str], *, env: dict[str, str] | None = None, record: bool = 
         code = _build_locked(root, argv, env=env, record=record)
         if code == 0:
             publish_debug_env(checkout=root)
-        return code
+    # Outside the lease on purpose: bounding the object cache is not a build step, and it must not
+    # make a configure queue behind a delete. Only a successful build grows the cache, so only a
+    # successful build checks it -- a red build has to stay red for its own reason. The checkout is
+    # passed because the cache is per checkout, not one cache for the machine.
+    if code == 0:
+        cache.enforce_budget(root)
+    return code
 
 
 def _build_locked(root: Path, argv: list[str], *, env: dict[str, str] | None,

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Callable, NamedTuple
 
 from ya_tools.build import lease, service, targets, wasm, workspace
+from ya_tools.build import cache as object_cache
 
 from . import SCRIPT_DIR, SUBCOMMAND_PARSERS, WORKSPACE_ROOT, fail
 from . import config_report, control, xmake
@@ -54,6 +55,7 @@ def command_table() -> tuple[Command, ...]:
         Command("ci", "Run the profile x linkage module-boundary matrix.", ci_args, ci),
         Command("lint", "Run the build-free checks; the same table ci gates with.", lint_args, lint),
         Command("vulkan-sdk-macos", "Install or refresh the shared macOS Vulkan SDK.", vulkan_sdk_args, vulkan_sdk),
+        Command("cache", "Inspect, trim or clear this checkout's object cache.", cache_args, cache_cmd),
         Command("asset", "Inspect, check, move or remove an asset through the dependency graph.", asset_args, asset),
         Command("control", "Drive a live engine instance (status/start/stop/call/mcp).", control.control_args, control.show_control_help),
         Command("help", "List every command, or print the full help of every command.", help_args, show_help),
@@ -852,6 +854,50 @@ def _ci_commit_gate() -> None:
     if branch in ("", "HEAD", "main"):
         return  # nothing of our own to audit on the trunk
     xmake.run([sys.executable, "-m", "ya_tools.checks.ya_agent_commit_gate", "--range", "main..HEAD"])
+
+
+def cache_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "action",
+        nargs="?",
+        default="status",
+        choices=["status", "trim", "clean"],
+        help="status (default): where this checkout's object cache is and how big it grew; "
+        "trim: delete the oldest objects until it fits the budget; clean: delete it entirely.",
+    )
+    parser.add_argument("--budget", default="", metavar="SIZE",
+                        help="Budget for this run (e.g. 10G). Default: YA_CACHE_BUDGET, else the built-in one.")
+    parser.add_argument("--dry-run", dest="dry_run", action="store_true",
+                        help="Report what trim would delete, delete nothing.")
+
+
+def cache_cmd(args: argparse.Namespace) -> None:
+    try:
+        budget = object_cache.parse_budget(args.budget) if args.budget else object_cache.budget_bytes()
+    except ValueError as error:
+        fail("cache", str(error))
+        return
+    root = object_cache.cache_dir(WORKSPACE_ROOT)
+    if args.action == "status":
+        print(object_cache.status_text(WORKSPACE_ROOT))
+        return
+    if args.action == "clean":
+        held = object_cache.clear(root)
+        print(f"removed {object_cache.human(held)} from {root}; the next build recompiles")
+        return
+    before, count = object_cache.measure(root)
+    if before <= budget:
+        print(f"{object_cache.human(before)} in {count} objects: within budget "
+              f"{object_cache.human(budget)}")
+        return
+    result = object_cache.trim(root, budget, dry_run=args.dry_run)
+    verb = "would remove" if args.dry_run else "removed"
+    print(f"{verb} {result.deleted}/{count} objects ({object_cache.human(result.freed)}): "
+          f"{object_cache.human(before)} -> {object_cache.human(result.kept)} "
+          f"(budget {object_cache.human(budget)})")
+    if result.kept > budget:
+        print(f"{result.fresh_skipped} object(s) newer than "
+              f"{object_cache.FRESH_SECONDS // 60} min were kept; trim again later")
 
 
 def vulkan_sdk_args(parser: argparse.ArgumentParser) -> None:

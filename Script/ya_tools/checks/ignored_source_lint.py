@@ -67,8 +67,7 @@ SOURCE_SUFFIXES = (
 # reason: a new one needs its own reason, and "it was noisy" is not a reason - that
 # is how the source-eating rule survived in the first place.
 WHITELIST: tuple[tuple[str, str], ...] = (
-    ("build/*", "xmake output tree"),
-    ("build_cache/*", "shared xmake object cache"),
+    ("build/*", "xmake output tree, including its .build_cache"),
     (".xmake/*", "xmake project state"),
     (".cache/*", "clangd / editor index cache"),
     ("Engine/Intermediate/*", "xmake intermediate files"),

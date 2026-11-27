@@ -14,7 +14,7 @@ import sys
 from difflib import get_close_matches
 from pathlib import Path
 
-from ya_tools.build import lease, service, workspace
+from ya_tools.build import cache, lease, service, workspace
 from ya_tools.build import targets as build_target_info
 from ya_tools.launch import announce  # re-exported: commands and control record through this module
 
@@ -75,6 +75,25 @@ def _is_builddir_arg(arg: str) -> bool:
     return arg in ("-o", "--builddir") or arg.startswith(("--builddir=", "-o"))
 
 
+def _cache_args(config_args: list[str]) -> list[str]:
+    """The object-cache flags this configure must keep across `xmake f -c`.
+
+    The cache is per checkout and its directory is xmake's own default (`<builddir>/.build_cache`),
+    so the normal answer is "no flag": `ya_tools.build.cache` bounds that directory after a build.
+    What still has to be repeated on both `xmake f` calls is anything the caller asked for
+    explicitly -- an `--ccachedir=` would otherwise be written by the second call into a
+    configuration the first call already reset -- and turning caching off for this checkout.
+    """
+    if any(arg in ("--ccache=n", "--ccache=no") for arg in config_args):
+        return ["--ccache=n"]
+    explicit = [arg for arg in config_args if arg.startswith(("--ccachedir", "--ccache="))]
+    if explicit:
+        return explicit
+    if cache.budget_bytes() == 0:
+        return ["--ccache=n"]
+    return []
+
+
 def apply_config(mode: str, force: bool, config_args: list[str]) -> None:
     """Configure this checkout, exclusively, and publish what the configuration decided.
 
@@ -97,12 +116,18 @@ def apply_config(mode: str, force: bool, config_args: list[str]) -> None:
             if (WORKSPACE_ROOT / "build").is_symlink():
                 extra_config.append(f"--builddir={WORKSPACE_ROOT / ('build-' + WORKSPACE_ROOT.parent.name)}")
         builddir_args = [arg for arg in extra_config if _is_builddir_arg(arg)]
+        # Flags that must SURVIVE `xmake f -c`: that call resets the configuration, so `builddir`
+        # and an explicit `ccachedir` are gone unless both `xmake f` calls carry them. Carrying
+        # them in one call only is how a cache directory was once set and silently dropped on the
+        # next configure, leaving the budget pointing at a directory nobody filled.
+        surviving = [*builddir_args, *_cache_args(extra_config)]
+        rest = [arg for arg in extra_config if arg not in surviving]
         if force:
             run(["xmake", "c", *builddir_args])
         # -P last is the configure position (see workspace.pin_tail); the working directory is the
         # same checkout, so this is belt and braces -- but the two must not be able to disagree.
-        run(workspace.pin_tail(["xmake", "f", "-c", "-y", *builddir_args]))
-        run(workspace.pin_tail(["xmake", "f", "-m", mode, "-y", *extra_config]))
+        run(workspace.pin_tail(["xmake", "f", "-c", "-y", *surviving]))
+        run(workspace.pin_tail(["xmake", "f", "-m", mode, "-y", *surviving, *rest]))
         run(workspace.pin_tail(["xmake", "project", "-k", "compile_commands"]))
         # This is the moment the truth changed, for the debugger AND for every cached target answer.
         lease.note_configure()

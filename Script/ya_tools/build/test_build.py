@@ -107,6 +107,7 @@ class TempCheckout(unittest.TestCase):
             "YA_FAKE_XMAKE_DIR": str(self.state),
             "YA_FAKE_BUILD_EXIT": "0",
             "YA_FAKE_BUILD_STAMP": "",
+            "YA_FAKE_TOUCH": "",
             "YA_MACHINE_BUILD_DIR": str(self.root / "machine-slots"),
             "YA_MACHINE_BUILD_TIMEOUT": "20",
             "YA_BUILD_MAX_LOAD": "100000",
@@ -119,6 +120,15 @@ class TempCheckout(unittest.TestCase):
             os.environ.pop(key)
         os.environ.update(self.environment)
         self.addCleanup(self._restore_environment)
+        # service.build() bounds the machine's REAL object cache after a successful build, so a test
+        # run could trim production state -- a suite nobody can run twice. The budget itself is
+        # tested in test_cache.py; here the call is a spy, which also makes "does a failed build
+        # check it" an assertion instead of a claim.
+        self.cache_enforced: list[dict] = []
+        cache_patch = mock.patch.object(service.cache, "enforce_budget",
+                                        lambda *args, **kwargs: self.cache_enforced.append(kwargs))
+        cache_patch.start()
+        self.addCleanup(cache_patch.stop)
         self.standard_targets()
         self.write_graph()
 
@@ -396,6 +406,19 @@ def _child_script(directory: Path, name: str, body: str) -> Path:
                     "from pathlib import Path\n"
                     "from ya_tools.build import lease\n" + body, encoding="utf-8")
     return path
+
+
+class CacheBudgetCallTest(TempCheckout):
+    """Bounding the shared object cache is a property of a SUCCESSFUL build, not of every build."""
+
+    def test_a_successful_build_checks_the_budget_once(self) -> None:
+        self.assertEqual(service.build(["ya-runtime"], checkout=self.checkout), 0)
+        self.assertEqual(len(self.cache_enforced), 1)
+
+    def test_a_failed_build_leaves_the_cache_alone(self) -> None:
+        os.environ["YA_FAKE_BUILD_EXIT"] = "3"
+        self.assertNotEqual(service.build(["ya-runtime"], checkout=self.checkout), 0)
+        self.assertEqual(self.cache_enforced, [])
 
 
 class LeaseTest(TempCheckout):
