@@ -30,6 +30,22 @@ LayerViews buildLayerViews(IRenderResourceFactory* resourceFactory,
             .layerCount     = MAX_DIRECTIONAL_CASCADES,
         });
 
+    // One 2D view per cascade: the panel (and anything else that wants a single
+    // cascade rather than the whole array) needs to address a layer separately.
+    for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
+        views.directionalCascadeIVs[cascadeIndex] = resourceFactory->createImageView(
+            directionalImage,
+            ImageViewCreateInfo{
+                .label          = std::format("{} Directional Cascade {} IV", prefix, cascadeIndex),
+                .viewType       = EImageViewType::View2D,
+                .aspectFlags    = EImageAspect::Depth,
+                .baseMipLevel   = 0,
+                .levelCount     = 1,
+                .baseArrayLayer = cascadeIndex,
+                .layerCount     = 1,
+            });
+    }
+
     views.pointCubeArrayIV = resourceFactory->createImageView(
         pointImage,
         ImageViewCreateInfo{

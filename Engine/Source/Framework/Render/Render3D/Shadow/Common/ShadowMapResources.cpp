@@ -61,6 +61,9 @@ void ShadowMapResources::destroy()
     directionalDepthIV.reset();
     pointCubeArrayIV.reset();
     spotDepthIV.reset();
+    for (auto& cascadeView : directionalCascadeIVs) {
+        cascadeView.reset();
+    }
     for (auto& layerView : spotLayerIVs) {
         layerView.reset();
     }
@@ -87,6 +90,9 @@ void ShadowMapResources::rebuildViews(IRender* render, std::string_view viewLabe
     directionalDepthIV.reset();
     pointCubeArrayIV.reset();
     spotDepthIV.reset();
+    for (auto& cascadeView : directionalCascadeIVs) {
+        cascadeView.reset();
+    }
     for (auto& layerView : spotLayerIVs) {
         layerView.reset();
     }
@@ -101,6 +107,7 @@ void ShadowMapResources::rebuildViews(IRender* render, std::string_view viewLabe
     directionalDepthIV    = std::move(views.directionalDepthIV);
     pointCubeArrayIV      = std::move(views.pointCubeArrayIV);
     spotDepthIV           = std::move(views.spotDepthIV);
+    directionalCascadeIVs = std::move(views.directionalCascadeIVs);
     spotLayerIVs          = std::move(views.spotLayerIVs);
     pointFaceIVs          = std::move(views.pointFaceIVs);
 }

@@ -76,6 +76,25 @@ void appendShadowDebugSlots(ViewportDebugBuilder&     builder,
                         .image       = shadowMaps->directionalImage,
                     });
 
+    // One slot per cascade rather than a group: the panel should answer how the
+    // cascades differ, and separate tiles let them be compared side by side.
+    for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
+        const auto& cascadeView = shadowMaps->directionalCascadeIVs[cascadeIndex];
+        if (!cascadeView) {
+            continue;
+        }
+        builder.addSlot({
+                            .label         = std::format("Shadow Cascade {}", cascadeIndex),
+                            .categoryIndex = categoryIndex,
+                            .aspectFlags   = EImageAspect::Depth,
+                        },
+                        {
+                            .defaultView = cascadeView.get(),
+                            .ownedView   = nullptr,
+                            .image       = shadowMaps->directionalImage,
+                        });
+    }
+
     RenderViewportDebugCatalog::Group pointShadowGroup{
         .label         = "Point Shadow Cubemap",
         .type          = RenderViewportDebugCatalog::EGroupType::CubeMapFaces,
@@ -542,6 +561,9 @@ size_t viewportDebugCatalogSignature(const ViewportDebugCatalogInput& input)
     hashHandle(shadowMaps ? shadowMaps->directionalImage.get() : nullptr);
     hashHandle(shadowMaps ? shadowMaps->pointImage.get() : nullptr);
     hashHandle(shadowMaps ? shadowMaps->directionalDepthIV.get() : nullptr);
+    for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
+        hashHandle(shadowMaps ? shadowMaps->directionalCascadeIVs[cascadeIndex].get() : nullptr);
+    }
     hashHandle(debugOutputs.viewOutputImageOwner.get());
     hashHandle(debugOutputs.viewDepthImageOwner.get());
     hashHandle(debugOutputs.bloomExtractOwner.get());

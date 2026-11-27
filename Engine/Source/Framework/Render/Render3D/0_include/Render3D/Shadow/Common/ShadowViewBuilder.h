@@ -14,6 +14,7 @@ struct LayerViews
     stdptr<IImageView>                                              directionalDepthIV;
     stdptr<IImageView>                                              pointCubeArrayIV;
     stdptr<IImageView>                                              spotDepthIV;
+    std::array<stdptr<IImageView>, MAX_DIRECTIONAL_CASCADES>         directionalCascadeIVs{};
     std::array<stdptr<IImageView>, MAX_SPOT_LIGHT_SHADOWS>           spotLayerIVs{};
     std::array<std::array<stdptr<IImageView>, 6>, MAX_POINT_LIGHTS> pointFaceIVs{};
 };
