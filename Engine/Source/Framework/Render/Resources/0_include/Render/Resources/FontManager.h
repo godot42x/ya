@@ -347,6 +347,7 @@ struct Font
     float            getFontSize() const { return fontSize; }
     const Character &getCharacter(uint32_t codePoint) const
     {
+        // YA_PER_IMAGE_STATIC: a const default glyph; the copy is immutable
         static Character defaultChar{};
         auto             it = characters.find(codePoint);
         if (it != characters.end()) {

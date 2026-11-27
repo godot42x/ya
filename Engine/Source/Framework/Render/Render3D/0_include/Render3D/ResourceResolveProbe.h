@@ -12,6 +12,7 @@ namespace ya
 /// counter does not grow with entity count once the seed has run.
 inline uint64_t& resourceResolveComponentTouches()
 {
+    // YA_PER_IMAGE_STATIC: a diagnostic counter read by the probe in this image
     static uint64_t touches = 0;
     return touches;
 }

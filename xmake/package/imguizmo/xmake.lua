@@ -37,7 +37,7 @@ do
 
             target("imguizmo")
                 set_kind("$(kind)")
-                add_defines("IMGUI_DEFINE_MATH_OPERATORS")
+                add_defines("IMGUI_DEFINE_MATH_OPERATORS", { public = true })
                 add_files("*.cpp")
                 add_headerfiles("*.h")
                 add_packages("imgui")

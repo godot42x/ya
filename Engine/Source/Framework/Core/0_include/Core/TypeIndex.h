@@ -49,6 +49,7 @@ struct TypeIndex
 {
     static type_index_t value()
     {
+        // YA_PER_IMAGE_STATIC: compared only inside one image; nothing exports the index
         static uint32_t index = _index_counter++;
         return index;
     }

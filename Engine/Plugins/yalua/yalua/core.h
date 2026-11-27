@@ -12,7 +12,7 @@
 
 
 #ifdef _WIN32
-    #ifdef TYPE_BUILD_SHARED
+    #ifdef YALUA_BUILD_SHARED
         #define YALUA_API __declspec(dllexport)
     #else
         #define YALUA_API __declspec(dllimport)

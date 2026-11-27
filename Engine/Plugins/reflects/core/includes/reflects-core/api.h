@@ -1,6 +1,6 @@
 #pragma once
 
-#if defined(_WIN32) && defined(BUILD_SHARED_REFLECTS_CORE)
+#if defined(_WIN32) && defined(REFLECTS_CORE_DLL)
     #if defined(REFLECTS_CORE_BUILD)
         #define REFLECTS_CORE_API __declspec(dllexport)
     #else

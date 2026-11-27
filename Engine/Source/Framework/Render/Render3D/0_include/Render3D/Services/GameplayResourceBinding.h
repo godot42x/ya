@@ -67,7 +67,7 @@ struct YA_RENDER_3D_API GameplayResourceBinding : public ISystem
         std::unordered_set<entt::entity> dirtyBillboardSet;
         std::unordered_map<entt::entity, EntityWork> entityWork;
 
-#ifdef BUILD_DEBUG
+#ifdef YA_BUILD_DEBUG
         uint64_t nextConsistencyAuditTick = 0;
 #endif
     };
@@ -121,7 +121,7 @@ struct YA_RENDER_3D_API GameplayResourceBinding : public ISystem
     template <typename Component>
     void subscribeSlotObservers(SceneWork& work, entt::entity entity, Component& component);
     void resolvePendingBillboards(SceneWork& work);
-#ifdef BUILD_DEBUG
+#ifdef YA_BUILD_DEBUG
     void auditSlotSubscriptions(SceneWork& work);
 #endif
 

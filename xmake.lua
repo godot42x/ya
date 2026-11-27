@@ -159,9 +159,9 @@ else
 end
 
 if is_mode("debug") or is_mode("releasedbg") then
-    add_defines("BUILD_DEBUG")
+    add_defines("YA_BUILD_DEBUG")
 else
-    add_defines("BUILD_NO_DEBUG")
+    add_defines("YA_BUILD_NO_DEBUG")
 end
 
 if is_mode("profile") or is_mode("debug") then

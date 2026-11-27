@@ -136,6 +136,7 @@ struct YA_CORE_API Instrumentor
      */
     static Instrumentor &get()
     {
+        // YA_PER_IMAGE_STATIC: a library-local singleton keeps counters in the image that instrumented
         static Instrumentor instance;
         return instance;
     }

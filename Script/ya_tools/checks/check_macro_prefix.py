@@ -70,6 +70,13 @@ ALLOWED_DEFINES = {
                       "wasm build aliases that exact identifier per module (add_defines('yaGetModuleApi=...')). "
                       "Prefixing the alias would stop it rewriting the symbol the loader asks for, and renaming "
                       "the export itself breaks every existing project module",
+    # third-party library's own documented switch, passed through for its headers
+    "IMGUI_DEFINE_MATH_OPERATORS": "imgui's own documented switch (ImVec2 operators); renaming it would stop "
+                                   "imgui's headers seeing the switch they are documented to read",
+    # the windows shared-build export convention shared by the whole tree
+    "BUILD_SHARED_": "the microshit rule's dynamic prefix (BUILD_SHARED_<TARGET>=1); readers in log.cc, "
+                     "utility.cc and every plugin header use the same spelling, so the rule, not each "
+                     "target, owns the prefix",
     # compiler / language / target
     "NDEBUG": "the toolchain's own release switch, set by the build driver",
     "NOMINMAX": "windows.h's min/max suppression; must precede that header",
@@ -118,15 +125,31 @@ READER = re.compile(r"^\s*#\s*(?:ifdef|ifndef)\s+([A-Za-z_][A-Za-z0-9_]*)")
 DEFINED_ANY = re.compile(r"\bdefined\s*\(?\s*([A-Za-z_][A-Za-z0-9_]*)")
 
 LUA_ROOTS = ("xmake.lua", "xmake", "Engine", "Example", "test")
-SUBMODULES = ("Engine/Plugins/log.cc", "Engine/Plugins/utility.cc", "Engine/Plugins/test.cc")
+def submodule_paths() -> tuple[str, ...]:
+    """The gitlinks .gitmodules declares: other repositories, out of this gate's scope.
+
+    Submodule defines are theirs to name. A violation there cannot be repaired by a commit in
+    this repository, so reporting one is a permanent red nobody can act on.
+    """
+    proc = launch.probe(["git", "config", "-f", ".gitmodules", "--get-regexp",
+                         r"^submodule\..*\.path$"],
+                        cwd=REPO, capture_output=True, text=True, check=False)
+    return tuple(sorted(line.split(None, 1)[1] for line in proc.stdout.splitlines() if line.strip()))
+
+
+SUBMODULE_PATHS = submodule_paths()
+
+
+# Submodules are other repositories: their defines are theirs to name, and a violation there
+# cannot be repaired by a commit in this one. They are out of scope, not exempt.
 DIRTY = {".git", "build", "build_cache", ".xmake", ".worktree", "node_modules", ".cache"}
 
 
 def git_grep(pattern: str, roots: tuple[str, ...]) -> list[tuple[str, int, str]]:
     """Grep with a git pathspec so Engine/ThirdParty is excluded by rule, not by string suffix.
 
-    The submodules are searched through their own repository: the parent pathspec cannot descend into a
-    gitlink, and those files carry defines this gate is responsible for.
+    Submodules are excluded on purpose: they are separate repositories, so a violation there cannot be
+    fixed by a commit in this one. The parent pathspec already stops at a gitlink.
     """
     def parse(stdout: str, prefix: str) -> list[tuple[str, int, str]]:
         # git grep -n prints "path:lineno:text" -- three fields. Splitting into four made every hit look
@@ -143,16 +166,7 @@ def git_grep(pattern: str, roots: tuple[str, ...]) -> list[tuple[str, int, str]]
     if proc.returncode not in (0, 1):  # 1 == no match
         print(proc.stderr.strip(), file=sys.stderr)
         raise SystemExit(2)
-    found = parse(proc.stdout, "")
-    for sub in SUBMODULES:
-        if not (REPO / sub / ".git").exists():
-            continue
-        proc = launch.probe(["git", "-C", sub, "grep", "-nI", "-E", pattern, "--", *roots],
-                              cwd=REPO, capture_output=True, text=True, check=False)
-        if proc.returncode not in (0, 1):
-            continue  # no commits yet, or not a repository: nothing to report
-        found.extend(parse(proc.stdout, sub + "/"))
-    return found
+    return parse(proc.stdout, "")
 
 
 def owner_prefix(rel: str) -> str | None:
@@ -168,6 +182,9 @@ def build_files() -> list[Path]:
     files = []
     for path in REPO.rglob("*.lua"):
         rel = path.relative_to(REPO)
+        rel_posix = rel.as_posix()
+        if any(rel_posix == sub or rel_posix.startswith(sub + "/") for sub in SUBMODULE_PATHS):
+            continue
         if any(part in DIRTY for part in rel.parts):
             continue
         if not rel.parts or rel.parts[0] not in LUA_ROOTS:
@@ -210,6 +227,7 @@ def scan_emissions() -> tuple[dict[str, list[str]], list[str]]:
 # prefixed (the point of this gate), but nothing emits them, so the consumption half has to know they exist
 # by name instead of pretending the build emits them.
 UNBUILT_PLUGIN_SWITCHES = {
+    "BUILD_SHARED_TEST_CC": "Engine/Plugins/test.cc is commented out of Plugins.xmake.lua, so the windows shared rule never emits it; this is the spelling that rule produces for that target",
     "TEST_CC_SHARED": "Engine/Plugins/test.cc is commented out of Plugins.xmake.lua; the switch stays "
                       "prefixed for the day it is turned on",
     "TEST_CC_BUILD_SHARED": "same library as TEST_CC_SHARED (the export/import side)",
@@ -242,6 +260,10 @@ def scan_readers(emitted: set[str]) -> tuple[int, list[str]]:
     pattern = r"^[[:space:]]*#[[:space:]]*(if|ifdef|ifndef|elif)"
     hits = git_grep(pattern, ("*.h", "*.hpp", "*.cpp", "*.inl", "*.cc", "*.mm"))
     self_defined = source_defined()
+    # An emission ending in "_" is a family built at configure time (BUILD_SHARED_<TARGET>):
+    # a reader of any member is satisfied by it. Matching the family keeps this from becoming
+    # a list of names to maintain as targets are added.
+    families = {name for name in emitted if name.endswith("_")}
     violations: list[str] = []
     checked = 0
     for path, lineno, line in hits:
@@ -251,8 +273,13 @@ def scan_readers(emitted: set[str]) -> tuple[int, list[str]]:
             if not name or name in ("defined",):
                 continue
             checked += 1
+            # An emission that ends in "_" is a family built at configure time
+            # (BUILD_SHARED_<TARGET>), so a reader of any member is satisfied by it. Matching
+            # the family instead of each future member is what keeps this from becoming a list
+            # of names to maintain.
             if (name in emitted or name in ALLOWED_DEFINES or name in self_defined
-                    or name in UNBUILT_PLUGIN_SWITCHES):
+                    or name in UNBUILT_PLUGIN_SWITCHES
+                    or any(name.startswith(family) for family in families)):
                 continue
             violations.append("READ  " + path + ":" + str(lineno) + "  " + name
                               + "  (no build file emits it: prefix it, emit it, or allowlist it with a reason)")

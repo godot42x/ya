@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#if defined(_WIN32) and defined(BUILD_SHARED)
+#if defined(_WIN32) and defined(BUILD_SHARED_TEST_CC)
     #if defined(TEST_CC_BUILD_SHARED)
         #define TEST_CC_API __declspec(dllimport)
     #else

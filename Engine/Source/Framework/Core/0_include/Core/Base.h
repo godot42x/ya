@@ -47,6 +47,7 @@ struct DefaultAllocator
     }
 };
 
+// YA_PER_IMAGE_STATIC: stateless default; the allocator holds no state to share
 inline static DefaultAllocator defaultAllocator;
 
 #define CASE_ENUM_TO_STR(x) \

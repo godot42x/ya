@@ -80,11 +80,12 @@ def check(root: Path) -> list[str]:
             continue
         source = path.read_text(encoding="utf-8")
         for needle, why in (
-            # The public door is directionalSlackWorld(): it is what carries both steps (depth slack and
-            # slope shaping), and the seven hand-written copies this guard exists to prevent were all
-            # shaped call sites. Naming the inner function made every compliant caller fail the guard
-            # the moment that refactor landed, which is a red that says nothing about the code.
-            ("directionalSlackWorld(", "does not use the shared depth-slack law"),
+            # The public door is directionalSlackDepth(): it carries both steps (depth slack and slope
+            # shaping) and takes the cascade's depth window, which is what f5b5ca62a fixed. The rule
+            # named the older directionalSlackWorld() for four commits after that rename, so three
+            # compliant shaders read as violations: a rule that names a symbol has to name the CURRENT
+            # one, or its red says nothing about the code.
+            ("directionalSlackDepth(", "does not use the shared depth-slack law"),
             ("directionalNormalOffsetWorld(", "does not use the shared normal-offset law"),
             (bias_symbol, "does not read the bias through its texel field"),
         ):

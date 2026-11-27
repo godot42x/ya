@@ -17,7 +17,7 @@ namespace ya
 namespace
 {
 
-#ifdef BUILD_DEBUG
+#ifdef YA_BUILD_DEBUG
 constexpr uint64_t CONSISTENCY_AUDIT_INTERVAL_TICKS = 120;
 #endif
 
@@ -139,7 +139,7 @@ void GameplayResourceBinding::prepareScenes(std::span<Scene* const> scenes, floa
             YA_PROFILE_SCOPE("ResourceResolve/Billboards");
             resolvePendingBillboards(work);
         }
-#ifdef BUILD_DEBUG
+#ifdef YA_BUILD_DEBUG
         // Interval lives inside the audit. The walk is a consistency check,
         // not derived work, so it does not count on the resolve probe.
         auditSlotSubscriptions(work);
@@ -279,7 +279,7 @@ void GameplayResourceBinding::resolvePendingBillboards(SceneWork& work)
     }
 }
 
-#ifdef BUILD_DEBUG
+#ifdef YA_BUILD_DEBUG
 void GameplayResourceBinding::auditSlotSubscriptions(SceneWork& work)
 {
     const uint64_t currentTick = _getHostTick ? _getHostTick() : 0;

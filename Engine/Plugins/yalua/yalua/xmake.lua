@@ -1,7 +1,7 @@
 target("yalua")
 do
     set_kind("shared")
-    add_defines("TYPE_BUILD_SHARED")
+    add_defines("YALUA_BUILD_SHARED")
 
     add_packages("lua", { public = true })
 

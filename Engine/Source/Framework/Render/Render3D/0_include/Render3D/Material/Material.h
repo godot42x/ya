@@ -63,6 +63,7 @@ namespace detail
  */
 inline uint64_t nextMaterialVersion()
 {
+    // YA_PER_IMAGE_STATIC: version numbers are compared within one image
     static std::atomic<uint64_t> s_counter{0};
     return s_counter.fetch_add(1, std::memory_order_relaxed) + 1; // 1-based
 }

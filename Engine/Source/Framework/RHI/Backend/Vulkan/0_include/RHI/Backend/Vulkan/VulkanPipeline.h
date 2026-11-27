@@ -110,6 +110,7 @@ struct VulkanPipeline : public ya::IGraphicsPipeline
     void*              getHandle() const override { return (void*)(uintptr_t)_pipeline; }
     const std::string& getName() const override
     {
+        // YA_PER_IMAGE_STATIC: a per-image name cache; sharing it would need a lock
         static std::string name_cache;
       name_cache = _name.toString();
         return name_cache;

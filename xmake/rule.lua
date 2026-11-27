@@ -6,7 +6,7 @@ do
                 print(target:name(), "with microshit rule >>")
                 local normalizeName = target:name():upper():replace("%.", '_')
                 print("normalizedName:", normalizeName)
-                target:add("defines", "BUILD_SHARED_" .. normalizeName .. "=1")
+                target:add("defines", "BUILD_SHARED_" .. normalizeName .. "=1", { public = true })
             end
         end
     end)
