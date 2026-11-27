@@ -442,7 +442,9 @@ void EditorContentBrowserTab::selectItem(const std::filesystem::path& path, bool
     if (VirtualFileSystem* vfs = VirtualFileSystem::get()) {
         assetPath = vfs->toVfsPath(assetPath);
     }
-    if (isEditorTexturePath(assetPath)) {
+    // Selecting an asset the inspector has a view for hands it over; audio lands
+    // on the inspector's Play/Stop audition, a texture on its preview.
+    if (isEditorInspectableAssetPath(assetPath)) {
         _layer->inspectAsset(assetPath);
     }
 }

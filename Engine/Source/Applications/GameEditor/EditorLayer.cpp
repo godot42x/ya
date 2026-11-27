@@ -1,4 +1,5 @@
 #include "Core/Input/InputManager.h"
+#include "Audio/AudioSystem.h"
 #include "GameEditor/EditorLayerInternal.h"
 #include "GameEditor/EditorUIDesignerSession.h"
 #include "GUI/Widgets/UIDocument.h"
@@ -111,6 +112,8 @@ void EditorLayer::onAttach()
 void EditorLayer::onDetach()
 {
     YA_CORE_INFO("EditorLayer::onDetach");
+    // The editor is going away; nothing may keep a preview voice alive.
+    stopAudioPreview();
     _uiDesignerSession.abandonDocument();
     // Unsubscribe from scene manager events
     if (_app) {
@@ -163,6 +166,12 @@ Entity* EditorLayer::getCameraPreviewEntity() const
 
 void EditorLayer::setEditableScene(Scene* scene)
 {
+    if (_editableScene != scene) {
+        // A scene activation/replacement ends what the preview was auditioning
+        // for: its clip and the asset mounts behind it no longer describe the
+        // world the inspector is showing.
+        stopAudioPreview();
+    }
     _editableScene = scene;
     _selection.setContext(getSceneHierarchyContext());
 }
@@ -259,7 +268,78 @@ int32_t nextGameUIZOrder(const Scene& scene)
     return any ? max + 10 : 10;
 }
 
+/// The audio layer opens the filesystem itself, so an asset path has to be
+/// translated through the VFS here, where the mounts are known -- the same
+/// contract `audio.play` has in the script layer.
+std::string resolveAudioAssetPath(const std::string& assetPath)
+{
+    if (VirtualFileSystem* vfs = VirtualFileSystem::get()) {
+        return vfs->translatePath(assetPath).string();
+    }
+    return assetPath;
+}
+
 } // namespace
+
+void EditorLayer::inspectAsset(const std::string& relativePath)
+{
+    if (_inspectedAssetPath == relativePath) {
+        return;
+    }
+    _inspectedAssetPath = relativePath;
+    // The old audition belongs to the asset that is no longer inspected, so it
+    // stops here rather than after the tab has already switched.
+    stopAudioPreview();
+}
+
+void EditorLayer::playAudioPreview(const std::string& assetPath)
+{
+    stopAudioPreview();
+    if (assetPath.empty()) {
+        return;
+    }
+
+    AudioSystem& audio = AudioSystem::get();
+    if (!audio.isAvailable()) {
+        _audioPreviewState = EAudioPreviewState::NoDevice;
+        return;
+    }
+
+    std::shared_ptr<AudioClip> clip = audio.loadClip(resolveAudioAssetPath(assetPath));
+    if (!clip) {
+        _audioPreviewState = EAudioPreviewState::Failed;
+        return;
+    }
+
+    AudioPlayDesc desc;
+    desc.bus = EAudioBus::Ui;
+    // Loop: an audition runs until Stop. A one-shot voice that finished would
+    // leave the inspector claiming "playing" with nothing left to stop, and the
+    // audio interface has no "has this voice ended" query to correct it with.
+    desc.bLoop = true;
+
+    std::shared_ptr<AudioVoice> voice = audio.play(clip, desc);
+    if (!voice) {
+        _audioPreviewState = EAudioPreviewState::Failed;
+        return;
+    }
+
+    _audioPreviewClip  = std::move(clip);
+    _audioPreviewVoice = std::move(voice);
+    _audioPreviewPath  = assetPath;
+    _audioPreviewState = EAudioPreviewState::Playing;
+}
+
+void EditorLayer::stopAudioPreview()
+{
+    if (_audioPreviewVoice) {
+        AudioSystem::get().stop(_audioPreviewVoice);
+    }
+    _audioPreviewVoice.reset();
+    _audioPreviewClip.reset();
+    _audioPreviewPath.clear();
+    _audioPreviewState = EAudioPreviewState::Idle;
+}
 
 const char* EditorLayer::uiScriptTemplate()
 {

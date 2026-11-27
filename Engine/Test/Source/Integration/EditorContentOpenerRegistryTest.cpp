@@ -153,6 +153,18 @@ TEST(EditorContentOpenerRegistryTest, YaAnimOpenerIsRegistered)
     EXPECT_NE(process.find("Hero.yaanim.json"), nullptr);
 }
 
+TEST(EditorContentOpenerRegistryTest, AudioAssetsHaveNoDocumentOpener)
+{
+    EditorContentOpenerRegistry registry;
+    registerBuiltinContentOpeners(registry);
+
+    // Auditioning is the Asset Inspector's explicit Play button, driven by the
+    // selection, not by a document editor. A double click on an .ogg must find
+    // no opener rather than pretend one exists.
+    EXPECT_EQ(registry.find("Content/Audio/click.ogg"), nullptr);
+    EXPECT_EQ(registry.find("Content/Audio/Click.OGG"), nullptr);
+}
+
 TEST(EditorContentOpenerRegistryTest, ProcessRegistryIncludesBuiltinOpeners)
 {
     const EditorContentOpenerRegistry& registry = EditorContentOpenerRegistry::get();

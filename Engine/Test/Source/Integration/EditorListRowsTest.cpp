@@ -96,4 +96,20 @@ TEST(EditorListRowsTest, IconLabeledButtonHostsImageAndLabel)
     EXPECT_EQ(label->resolvedText(), "Play");
 }
 
+TEST(EditorListRowsTest, AudioAssetsAreRecognisedApartFromTexturesAndUnknownFiles)
+{
+    // The Asset Inspector auditions .ogg; a texture previews; anything else is
+    // unknown and keeps the generic status.
+    EXPECT_TRUE(isEditorAudioPath("Content:Audio/click.ogg"));
+    EXPECT_FALSE(isEditorAudioPath("Content:Audio/click.OGG"));
+    EXPECT_FALSE(isEditorAudioPath("Content/Textures/hero.png"));
+    EXPECT_FALSE(isEditorAudioPath("Content/Scripts/Battle.lua"));
+    EXPECT_FALSE(isEditorAudioPath(""));
+    // The shared inspectable predicate is exactly the union the browser selects on.
+    EXPECT_TRUE(isEditorInspectableAssetPath("Content:Audio/click.ogg"));
+    EXPECT_TRUE(isEditorInspectableAssetPath("Content/Textures/hero.png"));
+    EXPECT_FALSE(isEditorInspectableAssetPath("Content/Scripts/Battle.lua"));
+    EXPECT_FALSE(isEditorInspectableAssetPath("a.mp3"));
+}
+
 } // namespace ya

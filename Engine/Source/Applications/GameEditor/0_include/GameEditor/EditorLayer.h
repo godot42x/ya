@@ -45,8 +45,21 @@ struct IImageView;
 struct IImage;
 struct RenderTexture;
 struct Texture;
+struct AudioClip;
+struct AudioVoice;
 using EditorViewportContext      = RenderViewportSnapshot;
 using EditorViewportDebugCatalog = RenderViewportDebugCatalog;
+
+/// State of the Asset Inspector audition. The layer owns the voice and only it
+/// knows how a clip is played, so the tab reads this instead of holding any
+/// playback state of its own.
+enum class EAudioPreviewState
+{
+    Idle,      ///< Nothing playing: never started, or stopped.
+    Playing,
+    NoDevice,  ///< No output device (headless); the request was a no-op.
+    Failed,    ///< The clip did not decode, or no voice could start.
+};
 
 struct EditorLayer
 {
@@ -65,6 +78,14 @@ struct EditorLayer
     /// Content Browser -> Asset Inspector tab. An empty path means nothing is
     /// being inspected.
     std::string _inspectedAssetPath;
+    /// Asset audition (Asset Inspector). The layer -- not the tab -- owns the
+    /// voice so it can drop it the moment the inspected asset changes, Play
+    /// stops, or the editor/scene/project tears down: a looping preview voice
+    /// that outlived its asset would keep sounding with nothing left to stop it.
+    std::string                 _audioPreviewPath;
+    std::shared_ptr<AudioClip>  _audioPreviewClip;
+    std::shared_ptr<AudioVoice> _audioPreviewVoice;
+    EAudioPreviewState          _audioPreviewState = EAudioPreviewState::Idle;
     EditorDocumentRegistry* _documents = nullptr;
     UIDocumentStore*        _uiDocumentStore = nullptr;
 
@@ -214,9 +235,25 @@ struct EditorLayer
     /// Open the Asset Inspector for the given relative path. The path is the
     /// whole state: "nothing inspected" is an empty path, so there is no separate
     /// visible flag to keep in step with it. It lives here because the Content
-    /// Browser writes it and the Asset Inspector tab reads it.
-    void inspectAsset(const std::string& relativePath) { _inspectedAssetPath = relativePath; }
+    /// Browser writes it and the Asset Inspector tab reads it. Switching assets
+    /// also drops the previous asset's audition voice.
+    void                             inspectAsset(const std::string& relativePath);
     [[nodiscard]] const std::string& inspectedAssetPath() const { return _inspectedAssetPath; }
+
+    /// Audition `assetPath` through AudioSystem, replacing any preview already
+    /// playing. Loading a new clip stops the old voice first, so there is at most
+    /// one editor preview voice. An empty path, a missing device (headless), or an
+    /// undecodable clip is recorded as state, never thrown.
+    void playAudioPreview(const std::string& assetPath);
+    /// Stop the preview voice and forget it. Safe when nothing is playing.
+    void stopAudioPreview();
+    [[nodiscard]] EAudioPreviewState audioPreviewState() const { return _audioPreviewState; }
+    [[nodiscard]] bool               isAudioPreviewPlaying() const
+    {
+        return _audioPreviewState == EAudioPreviewState::Playing;
+    }
+    /// The asset path the current preview voice belongs to (empty when none).
+    [[nodiscard]] const std::string& audioPreviewPath() const { return _audioPreviewPath; }
 
     // Set viewport render context before chrome tick - called from App each frame
     void                                                setViewportContext(const EditorViewportContext& ctx) { _viewportCtx = ctx; }

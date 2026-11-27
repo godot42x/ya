@@ -7,6 +7,7 @@
 #include "GUI/Declarative/Build.h"
 #include "GUI/Layout/UILayout.h"
 #include "GUI/Widgets/Controls/Button.h"
+#include "GUI/Widgets/Controls/Container.h"
 #include "GUI/Widgets/Controls/Image.h"
 #include "GUI/Widgets/Controls/Panel.h"
 #include "GUI/Widgets/Controls/ScrollViewport.h"
@@ -15,12 +16,37 @@
 #include "GameEditor/Inspector/PropertyGraph.h"
 #include "GameEditor/UI/Sections/EditorAutoPropertySection.h"
 #include "GameEditor/EditorLayer.h"
+#include "GameEditor/Localization/EditorLocalization.h"
+#include "GameEditor/UI/Shell/EditorListRows.h"
 #include "Resource/Core/Tooling/AssetOperations.h"
 
 #include <nlohmann/json.hpp>
 
 namespace ya
 {
+
+namespace
+{
+
+/// The audition's status line. `editorTr` keys keep the states localized while
+/// their English source stays the fallback, so an untranslated table is still
+/// readable.
+[[nodiscard]] std::string audioPreviewStatusText(EAudioPreviewState state)
+{
+    switch (state) {
+    case EAudioPreviewState::Playing:
+        return EditorLocalization::editorTr("editor.asset.preview.playing", "Playing");
+    case EAudioPreviewState::NoDevice:
+        return EditorLocalization::editorTr("editor.asset.preview.no_device", "No audio device");
+    case EAudioPreviewState::Failed:
+        return EditorLocalization::editorTr("editor.asset.preview.failed", "Could not play audio");
+    case EAudioPreviewState::Idle:
+        break;
+    }
+    return EditorLocalization::editorTr("editor.asset.preview.idle", "Stopped");
+}
+
+} // namespace
 
 EditorAssetInspectorTab::EditorAssetInspectorTab(EditorLayer& layer)
     : UICompoundWidget("AssetInspectorBody", "panel.canvas")
@@ -48,11 +74,41 @@ void EditorAssetInspectorTab::construct()
                               .setAxis(EScrollAxis::Vertical)
                               .child(settingsRows, ui::contentSlot().fill())
                               .share();
-    _pathText      = pathText;
-    _statusText    = statusText;
-    _preview       = preview;
-    _settingsRows  = settingsRows;
-    _applyButton   = apply;
+
+    // Audition controls. Both this row and the texture views stay in the tree;
+    // refresh() collapses whichever the inspected asset does not use. The labels
+    // carry dotted keys rather than the short "Play"/"Stop" source keys: those
+    // already mean the runtime's Play/Stop in the editor table, and an audition
+    // is playback of a clip, not the play session.
+    EditorLayer* layer = _layer;
+    auto playButton = labeledButton("AssetInspectorPlay", "editor.asset.preview.play", "Play")
+                          .setOnClick([layer]() {
+                              if (layer) {
+                                  layer->playAudioPreview(layer->inspectedAssetPath());
+                              }
+                          });
+    _playButton = playButton.share();
+    auto stopButton = labeledButton("AssetInspectorStop", "editor.asset.preview.stop", "Stop")
+                          .setOnClick([layer]() {
+                              if (layer) {
+                                  layer->stopAudioPreview();
+                              }
+                          });
+    _stopButton = stopButton.share();
+
+    auto audioControls = ui::row("AssetInspectorAudioControls")
+                             .setSpacing(6.0f)
+                             .child(_playButton, ui::boxSlot().preferredSize({72.0f, 24.0f}))
+                             .child(_stopButton, ui::boxSlot().preferredSize({72.0f, 24.0f}))
+                             .setVisibility(EWidgetVisibility::Collapsed);
+    _audioControls = audioControls.share();
+
+    _pathText       = pathText;
+    _statusText     = statusText;
+    _preview        = preview;
+    _settingsRows   = settingsRows;
+    _settingsScroll = settingsScroll;
+    _applyButton    = apply;
 
     addDetachedChild(ui::border("AssetInspectorBodyInner")
         .setStyleKey("panel.canvas")
@@ -61,6 +117,7 @@ void EditorAssetInspectorTab::construct()
                    .setSpacing(8.0f)
                    .child(pathText)
                    .child(preview, FBoxSlotArgs{.preferredSize = {0.0f, 180.0f}})
+                   .child(_audioControls)
                    .child(statusText)
                    .child(apply, ui::boxSlot().preferredSize({180.0f, 28.0f}))
                    .child(settingsScroll, ui::boxSlot().fill())
@@ -72,6 +129,16 @@ void EditorAssetInspectorTab::construct()
 void EditorAssetInspectorTab::onAttached()
 {
     refresh();
+}
+
+void EditorAssetInspectorTab::onDetached()
+{
+    // The audition belongs to this tab's view. When the tab leaves the tree --
+    // closed, or its dock stack now shows another tab -- its Play/Stop controls
+    // are no longer reachable, so the voice must not keep sounding.
+    if (_layer) {
+        _layer->stopAudioPreview();
+    }
 }
 
 void EditorAssetInspectorTab::tick(float)
@@ -97,25 +164,68 @@ AssetOperations makeOperations()
 
 void EditorAssetInspectorTab::refresh()
 {
-    const std::string& path = _layer->inspectedAssetPath();
-    _pathText->setText(path.empty() ? "No asset selected" : path);
+    const std::string& path     = _layer->inspectedAssetPath();
+    const bool         bHasAsset = !path.empty();
+    const bool         bAudio    = isEditorAudioPath(path);
+
+    _pathText->setText(bHasAsset ? path : "No asset selected");
+
+    if (bAudio) {
+        // Audition view: drop any texture-import state from a previous asset and
+        // hide the texture-only controls; refreshAudioControls() shows Play/Stop.
+        if (!_settingsPath.empty() || _settingsEditor) {
+            clearSettings();
+        }
+        _preview->setVisibility(EWidgetVisibility::Collapsed);
+        _applyButton->setVisibility(EWidgetVisibility::Collapsed);
+        _settingsScroll->setVisibility(EWidgetVisibility::Collapsed);
+        _statusText->setText(audioPreviewStatusText(_layer->audioPreviewState()));
+        refreshAudioControls();
+        return;
+    }
+
+    // Texture (or nothing) keeps the preview + import-settings view.
+    _audioControls->setVisibility(EWidgetVisibility::Collapsed);
+    _preview->setVisibility(EWidgetVisibility::Visible);
+    _applyButton->setVisibility(EWidgetVisibility::Visible);
+    _settingsScroll->setVisibility(EWidgetVisibility::Visible);
+
+    if (!bHasAsset) {
+        if (!_settingsPath.empty() || _settingsEditor) {
+            clearSettings();
+        }
+        _preview->setAssetPath(path);
+        _preview->setResourceMissing(false);
+        _statusText->setText("Select a texture in Content Browser");
+        _applyButton->setEnabled(false);
+        return;
+    }
+
     _preview->setAssetPath(path);
     _preview->setScaleMode(EImageScaleMode::Contain);
     _preview->setResourceMissing(false);
 
     if (path != _settingsPath) {
+        // A freshly selected texture starts from its preview caption; loadSettings
+        // may then replace it with a finding.
+        _statusText->setText("Texture preview");
         loadSettings(path);
-    }
-    if (path.empty()) {
-        _statusText->setText("Select a texture in Content Browser");
-        _applyButton->setEnabled(false);
-        return;
     }
     _applyButton->setEnabled(_settingsEditor != nullptr && _bSettingsDirty);
     if (_settingsEditor == nullptr && _statusText->getText().empty()) {
         _statusText->setText(_bExternal ? "External override; Apply writes Project://.ya-meta"
                                         : "Import settings; Apply writes the sidecar and reimports");
     }
+}
+
+void EditorAssetInspectorTab::refreshAudioControls()
+{
+    // A looping audition is either running or not; Play restarts are a Stop
+    // followed by Play, so the pair reads as the two states it really has.
+    const bool bPlaying = _layer->isAudioPreviewPlaying();
+    _audioControls->setVisibility(EWidgetVisibility::Visible);
+    _playButton->setEnabled(!bPlaying);
+    _stopButton->setEnabled(bPlaying);
 }
 
 void EditorAssetInspectorTab::clearSettings()

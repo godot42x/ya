@@ -113,6 +113,10 @@ bool EditorLayer::openProjectInPlace(const std::string& projectPath)
         return false;
     }
 
+    // The preview belongs to the project being replaced: its clip path and its
+    // asset mounts stop meaning anything the moment another project opens.
+    stopAudioPreview();
+
     try {
         const auto descriptor = FProjectDescriptor::load(projectPath);
         // Import before the scene reads its references: the project's Derived

@@ -26,6 +26,23 @@ inline constexpr size_t kEditorListOverscan = 2;
            value.ends_with(".tga") || value.ends_with(".bmp") || value.ends_with(".hdr");
 }
 
+/// An audio asset the Asset Inspector can audition. ".ogg" is what the engine
+/// audio backend decodes (stb_vorbis); the browser hands these to the inspector
+/// instead of treating them as unknown files.
+[[nodiscard]] inline bool isEditorAudioPath(std::string_view value)
+{
+    return value.ends_with(".ogg");
+}
+
+/// A content-browser file the Asset Inspector has a view for, and therefore the
+/// one predicate the browser selects on. Which view it gets is the tab's
+/// business (audio auditions, a texture previews); this only answers whether the
+/// selection is worth handing over at all.
+[[nodiscard]] inline bool isEditorInspectableAssetPath(std::string_view value)
+{
+    return isEditorTexturePath(value) || isEditorAudioPath(value);
+}
+
 [[nodiscard]] inline float editorGridRowHeight(float thumbnailSize)
 {
     return thumbnailSize + 12.0f + editor_density::kGridLabelHeight;
