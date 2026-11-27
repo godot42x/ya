@@ -318,10 +318,15 @@ def _run_one(item: tuple[Check, bool, str, str]) -> tuple[Check, str, str, float
     cwd = SCRIPT_DIR if row.cwd == "Script" else REPO_ROOT
     result = launch.probe(_command(row, script), cwd=cwd, check=False)
     status, why = _verdict(row, result.returncode)
-    # A gate that reports only "failed" forces a second run to learn what broke; keep the
-    # tail of the check own output with the verdict.
-    tail = "\n".join((result.stdout or "").strip().splitlines()[-6:])
-    return row, status, why, time.time() - began, tail
+    # A failing row is printed in full: the reader is mid-commit, and a truncated tail either
+    # hides the finding or shows only the check's own trailer. Passing rows print nothing, so
+    # the cost is paid exactly where it buys something.
+    output = ""
+    if status != PASSED:
+        output = (result.stdout or "").strip()
+        if (result.stderr or "").strip():
+            output = (output + "\n" + result.stderr.strip()).strip()
+    return row, status, why, time.time() - began, output
 
 
 def _print_row(row: Check, status: str, why: str, elapsed: float, index: int,
@@ -381,12 +386,9 @@ def _gate_verdict(outcomes: dict[str, tuple[Check, str, str, float, str]], start
             continue
         if entry is None:
             detail = (why or "failed") + (f" (fix: {row.fix})" if row.fix else "")
-            # The tail alone often shows the check's trailer (its list of listed exceptions)
-            # instead of the finding; name the command that prints all of it.
-            detail = detail + f"\n      re-run: ./ya lint --only {name}"
             if tail:
-                detail = detail + "\n      " + tail.replace("\n", "\n      ")
-            blocking.append(f"{name}: {detail}")
+                detail = detail + "\n" + tail.replace("\n", "\n      ")
+            blocking.append(f"{name}: {detail}\n      re-run: ./ya lint --only {name}")
             continue
         owner, reason, expires = entry
         if expires < today:
@@ -403,7 +405,12 @@ def _gate_verdict(outcomes: dict[str, tuple[Check, str, str, float, str]], start
         print(f"[gate] {len(blocking)} blocking finding(s) in {total:.1f}s; "
               "the tree's existing reds are listed above, new ones are not")
         return 1
-    print(f"[gate] ok ({total:.1f}s): nothing new is red")
+    # The counts are the one thing a clean run should say: how much was actually judged, and
+    # what state it is in. A bare "ok" leaves the reader guessing whether 23 rows or 1 ran.
+    counts = {status: sum(1 for _, seen, _, _, _ in outcomes.values() if seen == status)
+              for status in (PASSED, STALE, FAILED, ENVIRONMENT)}
+    print(f"[gate] ok ({total:.1f}s): {len(outcomes)} rows, {counts[PASSED]} passed, "
+          f"{counts[STALE]} stale, {counts[FAILED]} failed")
     return 0
 
 
