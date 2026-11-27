@@ -45,6 +45,11 @@ uint64_t steadyPrepareTouches(int entityCount)
 
     prepare();
     const uint64_t seeded = resourceResolveComponentTouches();
+    // The walk itself must be visible across the boundary: the writers live in
+    // ya-render-3d, this reader is the test binary. Without this assertion a
+    // per-image counter would also satisfy the steady-state check below, by
+    // reading a zero nothing ever writes.
+    EXPECT_GT(seeded, 0u);
     prepare();
     EXPECT_EQ(resourceResolveComponentTouches(), seeded);
     return seeded;
