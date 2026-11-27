@@ -50,16 +50,6 @@ struct FrameData
 [[vk::binding(1,1)]] Sampler2D uTexDepth;      // the depth written by the same projection
 [[vk::binding(2,1)]] Sampler2D uTexHistory;    // the last resolved image
 
-/// The engine's render targets are stored "row 0 = top" while clip +y points
-/// up, so a pass that converts between clip space and storage flips y exactly
-/// when the rasterizer did. One flag, one place (see the pipeline's
-/// `bColorStreamVerticallyFlipped`).
-/// The convention itself lives in Common/ScreenSpace.slang.
-float2 flipIfNeeded(float2 uv)
-{
-    return storageUVFromClipPos(clipPosFromStorageUV(uv));
-}
-
 /// Depth + storage uv -> world position, through this frame's jittered matrix.
 float3 reconstructWorld(float2 uv, float depth)
 {
@@ -77,8 +67,10 @@ float2 projectToPrevious(float3 worldPos)
     if (abs(clip.w) < 1e-6 || clip.w < 0.0) {
         return float2(-1.0, -1.0);
     }
+    // The projected ndc has +y up, while the history and the depth buffer are
+    // storage uvs (v = 0 is the top row): the projection crosses that axis.
     float2 ndc = clip.xy / clip.w;
-    return flipIfNeeded(ndc * 0.5 + 0.5);
+    return storageUVFromClipPos(ndc);
 }
 
 [shader("vertex")]
