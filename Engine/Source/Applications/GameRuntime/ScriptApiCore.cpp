@@ -829,6 +829,47 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
         });
 
     api.registerFunction(
+        "input.inject_wheel",
+        "Feeds a wheel step through the same event path as a physical wheel. "
+        "Args: {x, y, dx?, dy?} (window pixels, y down; dy > 0 scrolls down). "
+        "The pointer moves to x/y first, then the wheel offset is dispatched there — "
+        "the wheel event carries no position, so the scrollable viewport under the "
+        "pointer is whoever the move just hovered.",
+        Json{{"x", {{"type", "number"}}},
+             {"y", {{"type", "number"}}},
+             {"dx", {{"type", "number"}}},
+             {"dy", {{"type", "number"}}}},
+        [](const Json& args) -> Json {
+            App& app = []() -> App& {
+                App* current = App::get();
+                if (!current) {
+                    throw Error("input.inject_wheel: app not available");
+                }
+                return *current;
+            }();
+            const float x  = args.at("x").get<float>();
+            const float y  = args.at("y").get<float>();
+            const float dx = args.value("dx", 0.0f);
+            const float dy = args.value("dy", 0.0f);
+            if (dx == 0.0f && dy == 0.0f) {
+                throw Error("input.inject_wheel: dx and dy are both zero");
+            }
+
+            int winX = 0;
+            int winY = 0;
+            if (NativeWindowManager* nwm = app.getNativeWindowManager()) {
+                if (INativeWindow* window = nwm->getMainWindow()) {
+                    window->getWindowPosition(winX, winY);
+                }
+            }
+            OsEventPump::warpGlobalMouse(static_cast<float>(winX) + x, static_cast<float>(winY) + y);
+
+            const auto emitNow = [&app](const Event& event) { app.dispatchEvent(event); };
+            OsEventPump::emitMouseScroll(emitNow, x, y, dx, dy);
+            return Json{{"x", x}, {"y", y}, {"dx", dx}, {"dy", dy}};
+        });
+
+    api.registerFunction(
         "input.inject_key",
         "Feeds a key through the same event path as a physical key. "
         "Args: {key, action:'down'|'up'|'hold', frames?}. "

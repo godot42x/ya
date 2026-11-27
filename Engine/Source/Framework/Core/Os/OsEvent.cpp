@@ -257,6 +257,14 @@ void OsEventPump::emitMouseButton(const std::function<void(const Event&)>& emit,
     emit(release);
 }
 
+void OsEventPump::emitMouseScroll(const std::function<void(const Event&)>& emit, float x, float y, float dx, float dy)
+{
+    MouseMoveEvent move(x, y);
+    emit(move);
+    MouseScrolledEvent scroll(dx, dy);
+    emit(scroll);
+}
+
 void OsEventPump::enqueueKey(EKey::T key, bool bDown, uint32_t pollsUntilEmit)
 {
     g_injectedKeys.push_back(PendingKey{

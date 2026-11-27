@@ -38,6 +38,11 @@ struct YA_CORE_API OsEventPump
     static void emitMouseMotion(const std::function<void(const Event&)>& emit, float x, float y);
     static void emitMouseButton(const std::function<void(const Event&)>& emit, EMouse::T button,
                                 float x, float y, bool bDown);
+    /// Move to window pixel `x`/`y` first, then hand `emit` the wheel offset a
+    /// physical wheel produces there. The move is part of the stream on purpose:
+    /// the wheel event carries no position, so the scroll viewport under the
+    /// pointer only knows where it is from the move before it.
+    static void emitMouseScroll(const std::function<void(const Event&)>& emit, float x, float y, float dx, float dy);
     /// Hold a key event until `drainInjectedKeys` has run `pollsUntilEmit + 1`
     /// times (0 = the next drain). The runtime drains this at the start of
     /// each poll, on the same callback as SDL keys, and only on the game thread.
