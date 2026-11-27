@@ -148,18 +148,14 @@ class EditorUi:
         win_w, win_h = self.window_logical
         inside_window = (r["x"] >= 0 and r["y"] >= 0 and
                          r["x"] + r["w"] <= win_w + 0.5 and r["y"] + r["h"] <= win_h + 0.5)
-        inset = 2.0
-        points = [(r["x"] + inset, r["y"] + inset),
-                  (r["x"] + r["w"] - inset, r["y"] + inset),
-                  (r["x"] + inset, r["y"] + r["h"] - inset),
-                  (r["x"] + r["w"] - inset, r["y"] + r["h"] - inset),
-                  (r["x"] + r["w"] / 2.0, r["y"] + r["h"] / 2.0)]
-        hits = [self.hit(px, py) for px, py in points]
-        reachable = sum(1 for h in hits if h["route"] != "not_handled")
+        # clipped is the tree's own answer (every self-clipping ancestor applied).
+        # Hit-probing cannot replace it: a passive preview takes no pointer events,
+        # so "nothing handled the move" says nothing about being on screen.
+        clipped = bool(w.get("clipped", False))
+        visible = dict(w.get("visibleRect") or {})
         return {"id": wid, "rect": r, "inside_window": inside_window,
-                "reachable_points": reachable, "points": len(points),
-                "fully_visible": inside_window and reachable == len(points),
-                "hits": hits}
+                "clipped": clipped, "visibleRect": visible,
+                "fully_visible": inside_window and not clipped}
 
     def viewport(self, viewport_id: str) -> dict:
         v = self.one(viewport_id)
@@ -249,9 +245,9 @@ class EditorUi:
         if info is None:
             raise UiError("no widget named %s" % wid)
         if require_visible and not info["fully_visible"]:
-            raise UiError("%s is not fully on screen (inside_window=%s, reachable %d/%d points); "
+            raise UiError("%s is not fully on screen (inside_window=%s, clipped=%s, visibleRect=%s); "
                           "scroll it in or enlarge its dock first"
-                          % (wid, info["inside_window"], info["reachable_points"], info["points"]))
+                          % (wid, info["inside_window"], info["clipped"], info["visibleRect"]))
         self.capture()
         from PIL import Image
         im = Image.open(self.capture_path).convert("RGB")
