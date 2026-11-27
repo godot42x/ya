@@ -117,7 +117,16 @@ class SyntheticDriver:
         return self._one({"kind": "move", "id": wid})
 
     def wheel(self, x, y, dy):
-        return self._one({"kind": "wheel", "x": float(x), "y": float(y), "dy": float(dy)})
+        # A wheel event carries no position, so it must come with a move in the
+        # same call; on its own it lands wherever the pointer last was, which is
+        # how "scrolling does nothing" appears when the panel is the wrong shape.
+        r = self.p.cmd("editor.ui.drive", {"steps": [{"kind": "move", "x": float(x), "y": float(y)},
+                                                    {"kind": "wheel", "x": float(x), "y": float(y),
+                                                     "dy": float(dy)}]})
+        try:
+            return r["steps"][-1]
+        except Exception:
+            return {"route": "error"}
 
 
 class OsDriver:
@@ -177,6 +186,7 @@ class Probe:
         self.unreachable = []
         self.slot_content = {}
         self.dpr = 2.0
+        self.window_logical = (WINDOW_LOGICAL_W, WINDOW_LOGICAL_H)
         self.dy_down = -1
 
     # transport
@@ -212,10 +222,16 @@ class Probe:
         return self.d.click_point(rect["x"] + rect["w"] / 2.0, rect["y"] + rect["h"] / 2.0)
 
     def wheel_down(self, units):
-        return self.d.wheel(WHEEL_X, WHEEL_Y, -abs(units))
+        return self._scroll_units(-abs(units))
 
     def wheel_up(self, units):
-        return self.d.wheel(WHEEL_X, WHEEL_Y, abs(units))
+        return self._scroll_units(abs(units))
+
+    def _scroll_units(self, units):
+        # Scroll the panel's own viewport centre: the wheel target must follow the
+        # dock layout, not sit at a fixed point that another panel may own.
+        v = self.viewport()
+        return self.d.wheel(v["x"] + v["w"] / 2.0, v["y"] + v["h"] / 2.0, units)
 
     # pixels
     def capture(self):
@@ -401,11 +417,42 @@ class Probe:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             if self.find(id="Tab_Debug"):
-                arr = self.capture()
-                self.dpr = float(arr.shape[1]) / WINDOW_LOGICAL_W
                 return True
             time.sleep(0.4)
         return False
+
+    def _derive_geometry(self, arr):
+        """Work out DPR and the logical window size from the live tree.
+
+        The capture is in device pixels while widget rects are in logical points,
+        and the ratio is not a constant: it depends on the display and on the
+        window size the saved layout restores. Assuming a fixed logical width
+        silently scales every crop when the window comes up a different size, and
+        the probe then reports "no change" for controls that work.
+        """
+        host = self.one("EditorDockFloatingHost")
+        if host and host["rect"]["w"] > 0:
+            w, h = host["rect"]["w"], host["rect"]["h"]
+            shot_w = arr.shape[1]
+            raw = shot_w / w
+            return min((1.0, 2.0, 3.0), key=lambda cand: abs(raw - cand)), (w, h)
+        right = bottom = 0.0
+        for wid in ("DebugImagesScroll", "DebugImagesCategory", "DebugSlotCard_0",
+                    "DebugSlotPreview_0", "DebugGroupPreview_0", "Tab_Debug"):
+            w = self.one(wid)
+            if w:
+                r = w["rect"]
+                right = max(right, r["x"] + r["w"])
+                bottom = max(bottom, r["y"] + r["h"])
+        shot_h, shot_w = arr.shape[0], arr.shape[1]
+        dpr = 1.0
+        if right > 0.0 and bottom > 0.0:
+            # The largest candidate scale whose window still contains the tree.
+            for cand in (3.0, 2.5, 2.0, 1.5, 1.0):
+                if shot_w / cand >= right * 0.98 and shot_h / cand >= bottom * 0.98:
+                    dpr = cand
+                    break
+        return dpr, (shot_w / dpr, shot_h / dpr)
 
     def open_debug_tab(self):
         r = self.click_id("Tab_Debug")
@@ -700,6 +747,9 @@ def run_probe(p):
     if not p.wait_ready():
         raise RuntimeError("editor window never exposed editor.ui.find")
     tab_route = p.open_debug_tab()
+    # Geometry is derived here, not at attach time: the anchors are panel widgets,
+    # and their extents are what says how large the window is.
+    p.dpr, p.window_logical = p._derive_geometry(p.capture())
     p.meta.update({
         "checkout": str(REPO_ROOT),
         "branch": repo_git("rev-parse", "--abbrev-ref", "HEAD"),
@@ -707,11 +757,20 @@ def run_probe(p):
         "driver": p.driver_name,
         "tab_click_route": tab_route,
         "dpr": p.dpr,
-        "window_logical": [WINDOW_LOGICAL_W, WINDOW_LOGICAL_H],
+        "window_logical": list(p.window_logical),
         "scroll_px_per_unit": SCROLL_PX_PER_UNIT,
         "drive_available": tab_route != "error",
     })
     p.meta["scroll_calibrated"] = p.calibrate_scroll()
+
+    # A saved dock layout that clips the Debug tab makes every synthetic click
+    # miss (route=not_handled) and the report would then blame the controls for
+    # a broken workspace. Refuse to judge until one click provably lands.
+    hit = p.click_id("DebugImagesCategory")
+    if str(hit.get("route")) == "not_handled":
+        raise RuntimeError(
+            "panel is not interactive: a click on DebugImagesCategory did not reach it. "
+            "Stale dock layout? Remove Engine/Saved/Layout/Editor/Workspace.json and rerun.")
 
     set_category(p, "All categories")
     card0 = p.ensure_visible(lambda: (p.one("DebugSlotCard_0") or {}).get("rect"))
