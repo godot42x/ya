@@ -6,7 +6,7 @@
 #include "GUI/Declarative/Build.h"
 #include "GUI/Layout/UILayout.h"
 #include "GUI/Widgets/Controls/Border.h"
-#include "GUI/Widgets/Controls/CheckBox.h"
+#include "GUI/Widgets/Controls/Button.h"
 #include "GUI/Widgets/Controls/ComboBox.h"
 #include "GUI/Widgets/Controls/Container.h"
 #include "GUI/Widgets/Controls/Image.h"
@@ -26,19 +26,32 @@ namespace
 constexpr const char* kChannelNames[4] = {"R", "G", "B", "A"};
 constexpr const char* kCubeFaces[6]    = {"PosX", "NegX", "PosY", "NegY", "PosZ", "NegZ"};
 
-std::shared_ptr<UICheckBox> makeLabeledCheckBox(const std::string& id, const char* label)
+/// One channel switch: a single letter that reads as on or off on its own.
+/// A button already owns a selected state and paints its selectedFill, so the
+/// row needs no label beside the control.
+std::shared_ptr<UIButton> makeChannelToggle(const std::string& id, const char* label)
 {
-    auto box  = std::make_shared<UICheckBox>(id);
+    auto button = std::make_shared<UIButton>(id);
+    button->setContentPadding({6.0f, 2.0f});
     auto text = std::make_shared<UIText>(id + "Label");
     text->setText(label);
-    text->setStyleKey("text.muted");
-    box->addDetachedChild(text);
-    return box;
+    text->_hAlign = EWidgetAlignH::Center;
+    text->_vAlign = EWidgetAlignV::Center;
+    button->addDetachedChild(text);
+    return button;
 }
 
-void attachChild(WidgetTree& tree, UIContainer& parent, const UIElementRef& child, glm::vec2 preferred = {})
+/// Mount a child on its parent. Parenting is element-level, so the parent does
+/// not have to be in a tree yet and the order of "build the row" versus "mount
+/// the row" stops mattering. A refused add leaves the child missing, which
+/// reads as an empty row months later, so it fails here instead.
+void attachChild(UIContainer& parent, const UIElementRef& child, glm::vec2 preferred = {})
 {
-   (void)tree.attach(parent, child);
+    parent.addChild(child);
+    YA_CORE_ASSERT(child && child->getParent() == &parent,
+                   "add '{}' under '{}' was refused",
+                   child ? child->_name : "<null>",
+                   parent._name);
     if ((preferred.x > 0.0f || preferred.y > 0.0f) && child) {
         if (auto* slot = parent.getBoxSlot(*child)) {
             slot->setPreferredSize(preferred);
@@ -46,9 +59,9 @@ void attachChild(WidgetTree& tree, UIContainer& parent, const UIElementRef& chil
     }
 }
 
-void attachFill(WidgetTree& tree, UIContainer& parent, const UIElementRef& child, glm::vec2 preferred = {})
+void attachFill(UIContainer& parent, const UIElementRef& child, glm::vec2 preferred = {})
 {
-   (void)tree.attach(parent, child);
+    parent.addChild(child);
     if (!child) {
         return;
     }
@@ -60,20 +73,21 @@ void attachFill(WidgetTree& tree, UIContainer& parent, const UIElementRef& child
     }
 }
 
-std::shared_ptr<UIContainer> makeLabeledControlRow(WidgetTree& tree,
-                                                   const std::string& id,
-                                                   const char* label,
+std::shared_ptr<UIContainer> makeLabeledControlRow(UIContainer&        parent,
+                                                   const std::string&  id,
+                                                   const char*         label,
                                                    const UIElementRef& control)
 {
     auto row = std::make_shared<UIContainer>(id);
     row->setDirection(EWidgetBoxLayout::Horizontal);
     row->setSpacing(editor_density::kControlSpacing);
+    attachChild(parent, row);
     auto text = std::make_shared<UIText>(id + "Label");
     text->setText(label);
     text->setStyleKey("text.muted");
     text->_vAlign = EWidgetAlignV::Center;
-    attachChild(tree, *row, text, {editor_density::kLabelColumn, editor_density::kRowHeight});
-    attachFill(tree, *row, control, {0.0f, editor_density::kToolbarHeight});
+    attachChild(*row, text, {editor_density::kLabelColumn, editor_density::kRowHeight});
+    attachFill(*row, control, {0.0f, editor_density::kToolbarHeight});
     return row;
 }
 
@@ -241,7 +255,7 @@ void EditorDebugImagesTab::rebuild(WidgetTree& tree)
                                     .release(),
                                 ui::contentSlot().fill())
                          .share();
-        attachChild(tree, *_contentHost, empty, {0.0f, 140.0f});
+        attachChild(*_contentHost, empty, {0.0f, 140.0f});
         return;
     }
 
@@ -249,7 +263,7 @@ void EditorDebugImagesTab::rebuild(WidgetTree& tree)
         auto header = std::make_shared<UIText>("DebugImagesGroupedHeader");
         header->setText("Grouped Views");
         header->setStyleKey("text.eyebrow");
-        attachChild(tree, *_contentHost, header);
+        attachChild(*_contentHost, header);
     }
 
     for (int groupIndex : groupIndices) {
@@ -326,25 +340,30 @@ void EditorDebugImagesTab::rebuild(WidgetTree& tree)
         row.preview = preview;
 
         auto body = std::make_shared<UIContainer>("DebugGroupBody_" + std::to_string(groupIndex));
+        // A box container defaults to Horizontal: without this the title, both
+        // control rows and the preview share one line and the combos get no width.
+        body->setDirection(EWidgetBoxLayout::Vertical);
         body->setSpacing(editor_density::kRowSpacing);
         body->setPadding({editor_density::kPanelPadding, editor_density::kPanelPadding});
         auto card = ui::border("DebugGroupCard_" + std::to_string(groupIndex))
                         .setStyleKey("panel.surface")
                         .child(body, ui::contentSlot().fill())
                         .share();
-        attachChild(tree, *_contentHost, card);
-        attachChild(tree, *body, label);
-        attachChild(tree, *body, makeLabeledControlRow(tree,
-                                                       "DebugGroupComboRow_" + std::to_string(groupIndex),
-                                                       groupComboLabel(group.type),
-                                                       groupCombo));
-        attachChild(tree, *body, makeLabeledControlRow(tree,
-                                                       "DebugGroupItemRow_" + std::to_string(groupIndex),
-                                                       itemComboLabel(group.type),
-                                                       itemCombo));
+        attachChild(*_contentHost, card);
+        attachChild(*body, label);
+        makeLabeledControlRow(
+                              *body,
+                              "DebugGroupComboRow_" + std::to_string(groupIndex),
+                              groupComboLabel(group.type),
+                              groupCombo);
+        makeLabeledControlRow(
+                              *body,
+                              "DebugGroupItemRow_" + std::to_string(groupIndex),
+                              itemComboLabel(group.type),
+                              itemCombo);
         // Fill, not a preferred size: a preferred width of 0 collapses the well to
         // zero width in the column, so every preview drew nothing.
-        attachFill(tree, *body, makePreviewWell("DebugGroupPreviewWell_" + std::to_string(groupIndex), preview),
+        attachFill(*body, makePreviewWell("DebugGroupPreviewWell_" + std::to_string(groupIndex), preview),
                    {0.0f, editor_density::kDebugPreviewHeight});
         _groups.push_back(std::move(row));
     }
@@ -353,7 +372,7 @@ void EditorDebugImagesTab::rebuild(WidgetTree& tree)
         auto header = std::make_shared<UIText>("DebugImagesStandaloneHeader");
         header->setText("Standalone Views");
         header->setStyleKey("text.eyebrow");
-        attachChild(tree, *_contentHost, header);
+        attachChild(*_contentHost, header);
     }
 
     for (int slotIndex : slotIndices) {
@@ -366,38 +385,46 @@ void EditorDebugImagesTab::rebuild(WidgetTree& tree)
 
         auto maskRow = std::make_shared<UIContainer>("DebugSlotMask_" + std::to_string(slotIndex));
         maskRow->setDirection(EWidgetBoxLayout::Horizontal);
-        maskRow->setSpacing(10.0f);
-        const auto mask = _layer->getDebugChannelMask(static_cast<uint32_t>(slotIndex));
-        for (int channel = 0; channel < 4; ++channel) {
-            auto box = makeLabeledCheckBox("DebugSlotCh_" + std::to_string(slotIndex) + "_" + kChannelNames[channel],
-                                           kChannelNames[channel]);
-            box->setChecked(mask[static_cast<size_t>(channel)]);
-            box->_onChanged = [this, slotIndex, channel](bool checked) {
-                if (!_layer) {
-                    return;
-                }
-                auto current = _layer->getDebugChannelMask(static_cast<uint32_t>(slotIndex));
-                current[static_cast<size_t>(channel)] = checked;
-                _layer->setDebugChannelMask(static_cast<uint32_t>(slotIndex), current);
-            };
-            row.channels[static_cast<size_t>(channel)] = box;
-            attachChild(tree, *maskRow, box);
-        }
+        maskRow->setSpacing(4.0f);
 
         auto preview = std::make_shared<UIImage>("DebugSlotPreview_" + std::to_string(slotIndex));
         row.preview = preview;
 
         auto body = std::make_shared<UIContainer>("DebugSlotBody_" + std::to_string(slotIndex));
+        body->setDirection(EWidgetBoxLayout::Vertical);
         body->setSpacing(editor_density::kRowSpacing);
         body->setPadding({editor_density::kPanelPadding, editor_density::kPanelPadding});
         auto card = ui::border("DebugSlotCard_" + std::to_string(slotIndex))
                         .setStyleKey("panel.surface")
                         .child(body, ui::contentSlot().fill())
                         .share();
-        attachChild(tree, *_contentHost, card);
-        attachChild(tree, *body, label);
-        attachChild(tree, *body, maskRow, {0.0f, editor_density::kToolbarHeight});
-        attachFill(tree, *body, makePreviewWell("DebugSlotPreviewWell_" + std::to_string(slotIndex), preview),
+        attachChild(*_contentHost, card);
+        attachChild(*body, label);
+        // The row takes its four switches only once it is in the tree; a child
+        // attached to a parent that is not in the tree is rejected and missing.
+        attachChild(*body, maskRow, {0.0f, editor_density::kToolbarHeight});
+        const auto mask = _layer->getDebugChannelMask(static_cast<uint32_t>(slotIndex));
+        for (int channel = 0; channel < 4; ++channel) {
+            auto toggle = makeChannelToggle("DebugSlotCh_" + std::to_string(slotIndex) + "_" + kChannelNames[channel],
+                                            kChannelNames[channel]);
+            toggle->setSelected(mask[static_cast<size_t>(channel)]);
+            toggle->onClicked.addWeakLambda(weak_from_this(), [this, slotIndex, channel]() {
+                if (!_layer) {
+                    return;
+                }
+                auto current = _layer->getDebugChannelMask(static_cast<uint32_t>(slotIndex));
+                current[static_cast<size_t>(channel)] = !current[static_cast<size_t>(channel)];
+                _layer->setDebugChannelMask(static_cast<uint32_t>(slotIndex), current);
+            });
+            row.channels[static_cast<size_t>(channel)] = toggle;
+            // A fixed width keeps the four switches aligned whatever the card
+            // width is; the letter itself is what sizes the control.
+            attachChild(*maskRow, toggle, {editor_density::kRowHeight * 1.2f, editor_density::kRowHeight});
+            if (auto* slot = maskRow->getBoxSlot(*toggle)) {
+                slot->setSizeRule(EUIBoxSlotSizeRule::Auto);
+            }
+        }
+        attachFill(*body, makePreviewWell("DebugSlotPreviewWell_" + std::to_string(slotIndex), preview),
                    {0.0f, editor_density::kDebugPreviewHeight});
         _slots.push_back(std::move(row));
     }
@@ -446,7 +473,7 @@ void EditorDebugImagesTab::syncPreviews()
         const auto mask = _layer->getDebugChannelMask(static_cast<uint32_t>(row.slotIndex));
         for (int channel = 0; channel < 4; ++channel) {
             if (row.channels[static_cast<size_t>(channel)]) {
-                row.channels[static_cast<size_t>(channel)]->setChecked(mask[static_cast<size_t>(channel)]);
+                row.channels[static_cast<size_t>(channel)]->setSelected(mask[static_cast<size_t>(channel)]);
             }
         }
         bindPreview(*row.preview, row.boundTexture, static_cast<uint32_t>(row.slotIndex));

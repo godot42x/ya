@@ -3099,4 +3099,43 @@ TEST(WidgetLayoutTest, CanvasAnchorPresetsPlaceTheChildFlushAndKeepItsSize)
     EXPECT_EQ(filled.extent, glm::vec2(400.0f, 300.0f));
 }
 
+TEST(WidgetLayoutTest, FourLetterSwitchesKeepTheirOwnWidthInARow)
+{
+    // The debug panel's channel strip is four one-letter buttons. A Fill slot
+    // splits the card between them and they render as blocks; Auto sizing keeps
+    // each switch as wide as its letter.
+    WidgetTree tree({.width = 400, .height = 120});
+    auto       row = std::make_shared<UIContainer>("ChannelRow");
+    row->setDirection(EWidgetBoxLayout::Horizontal);
+    row->setSpacing(4.0f);
+
+    FCanvasSlotArgs rootArgs;
+    rootArgs.anchorMax = {1.0f, 1.0f};
+    ASSERT_TRUE(tree.attach(*tree.getLayer(WidgetTree::ELayer::Content), row, rootArgs).valid());
+
+    std::vector<std::shared_ptr<UIButton>> toggles;
+    for (const char* name : {"R", "G", "B", "A"}) {
+        auto button = std::make_shared<UIButton>(std::string("Ch") + name);
+        button->setContentPadding({6.0f, 2.0f});
+        auto text = std::make_shared<UIText>(std::string("ChLabel") + name);
+        text->setText(name);
+        button->addDetachedChild(text);
+        ASSERT_TRUE(tree.attach(*row, button).valid());
+        if (auto* slot = row->getBoxSlot(*button)) {
+            slot->setSizeRule(EUIBoxSlotSizeRule::Auto);
+            slot->setPreferredSize({20.0f, 20.0f});
+        }
+        toggles.push_back(button);
+    }
+
+    tree.layout();
+
+    for (const auto& toggle : toggles) {
+        EXPECT_LE(toggle->_layoutRect.extent.x, 24.0f)
+            << "a switch took leftover width instead of its letter: " << toggle->_layoutRect.extent.x;
+    }
+    EXPECT_LT(toggles.back()->_layoutRect.pos.x, 200.0f)
+        << "the four switches spread across the row instead of sitting together";
+}
+
 } // namespace ya

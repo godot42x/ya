@@ -11,7 +11,7 @@ namespace ya
 {
 
 struct EditorLayer;
-struct UICheckBox;
+struct UIButton;
 struct UIComboBox;
 struct UIContainer;
 struct UIElement;
@@ -38,7 +38,7 @@ class EditorDebugImagesTab : public UICompoundWidget
     {
         int slotIndex = -1;
         std::shared_ptr<UIText> label;
-        std::array<std::shared_ptr<UICheckBox>, 4> channels{};
+        std::array<std::shared_ptr<UIButton>, 4> channels{};
         std::shared_ptr<UIImage> preview;
         std::shared_ptr<Texture> boundTexture;
     };
