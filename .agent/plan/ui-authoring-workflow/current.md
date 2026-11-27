@@ -26,7 +26,19 @@
 
 ## 找回批次
 
-按 [feature-recovery.md](feature-recovery.md) 的**窗口规则**推进：以本地有序台账为唯一顺序源（不入库），每批取一个 0–20 个提交的窗口整体 review，整理成可独立验收的小提交后看情况合并。
+按**窗口规则**推进：以本地有序台账为唯一顺序源（不入库），每批取一个 0–20 个提交的窗口整体 review，整理成可独立验收的小提交后看情况合并。
+
+恢复过程与逐行对账是**本地记录**，不在本仓库：它们在仓库外的记录库（`.agent/tracking/` 是指向它的符号链接）。这样删 worktree、切分支都不会丢，也不会把不会推送的来源写进会推送的文档。
+
+## 恢复线现状（2026-11-28）
+
+- 台账 844 行：done 77 / covered 67 / skip 137 / dropped 70 / example 72 / pending 406 / processed 15。
+- 已关闭：阴影线（16 条按当前实现收口）、可独立小项 21 条（其中 10 条判为"今天已满足或已被取代"）。
+- 进行中：编辑器线剩 4 条（debug 面板一致性 3、dock 默认布局 1）。
+- 资源线：重建已完成并在当前基线内；剩余 15 条（导入重映射、场景拒绝事务、IO 单一门、`ya asset inspect`、动画确定性、per-model arena、等 GL 的 ASTC/palette 项）。
+- 下一阶段：后端/GL 线（显式 RHI 头 → 构建开关与能力位 → GL 设备层）与 web 导出（拆 app 循环 → wasm 目标）；导入批次等 GL 可验收后开。
+- 口径不变：以当前实现为准，旧实现只作参考；每条回收先做设计复审三问再动手。
+- 分段：每段结束打 `recover/<nn>-<主题>` annotated tag，消息写内容/验收/台账计数；review 按 `git log <上一 tag>..<本 tag>` 分段看。
 
 | 批次 | 内容 | 状态 |
 | --- | --- | --- |
@@ -43,5 +55,5 @@
 
 ## 验收
 
-每批：相关单测 + GUIWorkbench 场景 + `./ya run-editor HelloMaterial -- --exit-after-frame=1/30`
-退出 0（GPU 改动）；完整批次跑 `./ya test --target ya`。
+每批：相关单测 + GUIWorkbench 场景 + `./ya run-editor HelloMaterial -- --exit-after-frame=3`
+退出 0（GPU 改动；该 flag 是 uint64 帧数，旧写法 `1/30` 会被参数解析拒绝）；完整批次跑 `./ya test --target ya`。

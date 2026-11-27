@@ -165,6 +165,11 @@ CHECKS: tuple[Check, ...] = (
     _row("lint-registry", "ya_tools/checks/check_lint_registry.py"),
     _row("docs-index", "ya_tools/checks/ya_agent_docs_lint.py"),
     _row("docs-index-selftest", "ya_tools/checks/test_agent_docs_lint.py"),
+    # The repository is published; the recovery branch is not. A tracked document that cites
+    # it has to be deleted before the push, and deleting records is how the last round was
+    # lost -- so new citations fail here and records live outside the repository instead.
+    _row("record-provenance", "ya_tools/checks/check_record_provenance.py"),
+    _row("record-provenance-selftest", "ya_tools/checks/check_record_provenance.py", "self-test"),
     _row("commit-gate-selftest", "ya_tools/checks/test_agent_commit_gate.py"),
     _row("editor-locale", "ya_tools/checks/editor_locale_lint.py"),
     _row("paths-windows-safe", "ya_tools/checks/path_lint.py"),
