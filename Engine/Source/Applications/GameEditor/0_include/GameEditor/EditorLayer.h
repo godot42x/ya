@@ -162,6 +162,12 @@ struct EditorLayer
         std::shared_ptr<Texture>    previewTexture;
         IImageView*                 lastBase     = nullptr;
         IImageView*                 previewView  = nullptr;
+        // The image belongs to the identity too: reopening a scene recreates the
+        // targets, and a view pointer can survive or be reused while the image
+        // behind it does not. Comparing views alone keeps drawing the map that
+        // was closed.
+        IImage*                     lastBaseImage = nullptr;
+        IImage*                     previewImage  = nullptr;
     };
     std::vector<ImageSlotState> _debugImageSlotStates;
 

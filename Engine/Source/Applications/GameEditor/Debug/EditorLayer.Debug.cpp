@@ -262,10 +262,12 @@ std::shared_ptr<Texture> EditorLayer::getDebugSlotPreviewTexture(uint32_t slotIn
         state.previewView = nullptr;
         return nullptr;
     }
-    if (state.previewTexture && state.previewView == displayView.get()) {
+    if (state.previewTexture && state.previewView == displayView.get() &&
+        state.previewImage == frame->image.get()) {
         return state.previewTexture;
     }
     state.previewView     = displayView.get();
+    state.previewImage    = frame->image.get();
     state.previewTexture  = Texture::wrap(frame->image, displayView, slot.label);
     return state.previewTexture;
 }
@@ -287,7 +289,9 @@ void EditorLayer::syncDebugSlotState(const EditorViewportDebugCatalog::Slot& slo
     state.identityView.reset();
     state.previewTexture.reset();
     state.lastBase      = nullptr;
+    state.lastBaseImage = nullptr;
     state.previewView   = nullptr;
+    state.previewImage  = nullptr;
 }
 
 void EditorLayer::updateDebugSlotImageView(uint32_t slotIndex,
@@ -296,12 +300,14 @@ void EditorLayer::updateDebugSlotImageView(uint32_t slotIndex,
                                            bool                                    bForceRefresh)
 {
     const auto* frame      = getDebugSlotFrame(slotIndex);
-    const bool  baseChanged = frame && frame->defaultView != state.lastBase;
+    const bool  baseChanged = frame && (frame->defaultView != state.lastBase ||
+                                        frame->image.get() != state.lastBaseImage);
     if (!bForceRefresh && !baseChanged) {
         return;
     }
 
-    state.lastBase = frame ? frame->defaultView : nullptr;
+    state.lastBase      = frame ? frame->defaultView : nullptr;
+    state.lastBaseImage = frame ? frame->image.get() : nullptr;
     state.identityView.reset();
     state.previewTexture.reset();
     state.previewView = nullptr;
@@ -315,6 +321,17 @@ void EditorLayer::updateDebugSlotImageView(uint32_t slotIndex,
     ci.viewType      = EImageViewType::View2D;
     ci.aspectFlags   = slot.aspectFlags;
     ci.components    = buildRGBAChannelMaskMapping(state.channelEnabled);
+    // The masked view must project the subresource the slot resolved. A bare 2D
+    // view pinned every masked preview to layer 0, so masking a channel on a
+    // per-cascade or per-face slot silently showed a different target than the
+    // unmasked one.
+    if (frame->defaultView) {
+        const ImageSubresourceRange& range = frame->defaultView->getSubresourceRange();
+        ci.baseMipLevel   = range.baseMipLevel;
+        ci.baseArrayLayer = range.baseArrayLayer;
+        ci.levelCount     = 1;
+        ci.layerCount     = 1;
+    }
     auto* const render          = _app ? _app->getRenderServices().getRender() : nullptr;
     auto* const resourceFactory = render ? render->getResourceFactory() : nullptr;
     state.maskedView            = resourceFactory ? resourceFactory->createImageView(frame->image, ci) : nullptr;
