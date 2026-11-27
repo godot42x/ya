@@ -54,6 +54,9 @@ setup-env.fish
 # local-only recovery ledgers (not source, never committed)
 .agent/tracking/
 
+# tool scratch: recorded frame sequences, probes and throwaway configs
+.agent/tmp/
+
 .zcode
 .zcodeignore
 
