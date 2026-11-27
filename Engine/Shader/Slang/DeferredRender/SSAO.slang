@@ -9,6 +9,10 @@ struct VertexOutput
 struct FrameData
 {
     int2     screenResolution;
+    // World units, with no screen-space lower bound: at grazing angles the kernel
+    // projects below a pixel, so a distant surface reports itself unoccluded. That
+    // is a recorded limitation of this kernel (see .agent/plan/ssao-occlusion-quality.md),
+    // not something to tune away by raising the radius.
     float    radius;
     float    bias;
     float    power;
