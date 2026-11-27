@@ -13,6 +13,8 @@
 #include "RHI/Core/OffscreenJob.h"
 #include "RHI/Core/RenderTexture.h"
 #include "RHI/Core/RenderResourceFactory.h"
+#include "GameRuntime/Automation/ImageFileWriter.h"
+
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
 
@@ -271,16 +273,6 @@ bool writePngFromReadback(const AppScreenshotCaptureState& state)
         return false;
     }
 
-    std::filesystem::path outputPath(state.outputPath);
-    if (outputPath.has_parent_path()) {
-        std::error_code ec;
-        std::filesystem::create_directories(outputPath.parent_path(), ec);
-        if (ec) {
-            YA_CORE_ERROR("Failed to create screenshot directory {}: {}", outputPath.parent_path().string(), ec.message());
-            return false;
-        }
-    }
-
     auto* mapped = state.readbackBuffer->map<std::byte>();
     if (!mapped) {
         YA_CORE_ERROR("Failed to map screenshot readback buffer");
@@ -309,15 +301,9 @@ bool writePngFromReadback(const AppScreenshotCaptureState& state)
 
     state.readbackBuffer->unmap();
 
-    const int strideBytes = static_cast<int>(state.width * BYTES_PER_PIXEL_RGBA);
-    const int ret         = stbi_write_png(state.outputPath.c_str(),
-                                   static_cast<int>(state.width),
-                                   static_cast<int>(state.height),
-                                   static_cast<int>(PNG_CHANNELS),
-                                   pngPixels.data(),
-                                   strideBytes);
-    if (ret == 0) {
-        YA_CORE_ERROR("Failed to write screenshot PNG: {}", state.outputPath);
+    std::string error;
+    if (!writePngFile(state.outputPath, state.width, state.height, pngPixels.data(), error)) {
+        YA_CORE_ERROR("Failed to write screenshot PNG {}: {}", state.outputPath, error);
         return false;
     }
 

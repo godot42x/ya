@@ -1,17 +1,16 @@
 #include "GameRuntime/Automation/DebugTargetReadback.h"
 
+#include "GameRuntime/Automation/ImageFileWriter.h"
+
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/CommandBuffer.h"
 #include "RHI/Core/Image.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Render.h"
 
-#include "stb_image_write.h"
-
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-#include <filesystem>
 #include <vector>
 
 namespace ya
@@ -190,17 +189,9 @@ bool writeImageToPng(IRender& render, IImage& image, EImageAspect::T aspect,
     }
     readback->unmap();
 
-    std::error_code ec;
-    const std::filesystem::path path(pngPath);
-    if (path.has_parent_path()) {
-        std::filesystem::create_directories(path.parent_path(), ec);
-    }
-    if (stbi_write_png(pngPath.c_str(), static_cast<int>(width), static_cast<int>(height), 4,
-                       rgba.data(), static_cast<int>(width) * 4) == 0) {
-        error = "could not encode " + pngPath;
-        return false;
-    }
-    return true;
+    // Encoding goes through the one writer that resolves the path through the VFS:
+    // a physical path spelled here would bypass mounts and the package boundary.
+    return writePngFile(pngPath, width, height, rgba.data(), error);
 }
 
 } // namespace ya

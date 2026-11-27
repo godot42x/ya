@@ -65,12 +65,21 @@ def declared_targets() -> dict[str, str]:
 
 
 def aggregate_members() -> set[str]:
+    """The names `target("ya-engine")` depends on.
+
+    That add_deps list is the membership record: the aggregate used to hold it in a
+    `local engine_modules = {` table, and this reader kept looking for the table after
+    the list moved inline, so it reported "not found" instead of "the list is empty".
+    Reading the target's own call keeps the checker tied to what xmake executes.
+    """
     text = AGGREGATE.read_text()
-    start = text.find("local engine_modules = {")
-    if start < 0:
-        sys.exit("check_module_list: engine_modules not found in Engine/YA.xmake.lua")
-    end = text.index("}", start)
-    return set(re.findall(r'"([^"]+)"', text[start:end]))
+    target = text.find('target("ya-engine")')
+    if target < 0:
+        sys.exit('check_module_list: target("ya-engine") not found in Engine/YA.xmake.lua')
+    call = re.search(r"add_deps\s*\(([^)]*)\)", text[target:], re.S)
+    if call is None:
+        sys.exit('check_module_list: target("ya-engine") declares no add_deps in Engine/YA.xmake.lua')
+    return set(re.findall(r'"([^"]+)"', call.group(1)))
 
 
 def graph_members() -> set[str]:
