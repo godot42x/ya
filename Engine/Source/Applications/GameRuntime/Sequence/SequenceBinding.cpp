@@ -220,7 +220,7 @@ bool compileSequence(const FSequence&   sequence,
             }
             binding.bNameFallback = true;
             uint64_t existingId = 0;
-            if (const auto* id = entity->getComponent<IDComponent>()) {
+            if (const auto* id = entity->tryGetComponent<IDComponent>()) {
                 existingId = id->_id.value;
             }
             const std::string note =

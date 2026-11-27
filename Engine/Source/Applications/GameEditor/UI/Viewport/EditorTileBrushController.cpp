@@ -76,7 +76,7 @@ bool EditorTileBrushController::resolveTarget(FStrokeTarget& target) const
     if (!map || !map->isValid() || !transform || map->layers.empty()) {
         return false;
     }
-    const auto* id = entity->getComponent<IDComponent>();
+    const auto* id = entity->tryGetComponent<IDComponent>();
     if (!id) {
         return false;
     }

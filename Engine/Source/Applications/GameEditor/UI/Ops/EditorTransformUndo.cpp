@@ -53,7 +53,7 @@ std::vector<FEditorTransformSnapshot> captureEditorTransformSelection(const std:
         if (!entity || !entity->isValid() || !entity->hasComponent<TransformComponent>()) {
             continue;
         }
-        const auto* id = entity->getComponent<IDComponent>();
+        const auto* id = entity->tryGetComponent<IDComponent>();
         if (!id) {
             continue;
         }

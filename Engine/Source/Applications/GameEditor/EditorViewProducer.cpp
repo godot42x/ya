@@ -144,8 +144,8 @@ void EditorViewProducer::collectSceneViews(const SceneViewCollectContext& contex
     if (!previewCamera) {
         return;
     }
-    auto* cameraComponent    = previewCamera->getComponent<CameraComponent>();
-    auto* transformComponent = previewCamera->getComponent<TransformComponent>();
+    auto* cameraComponent    = previewCamera->tryGetComponent<CameraComponent>();
+    auto* transformComponent = previewCamera->tryGetComponent<TransformComponent>();
     if (!cameraComponent || !transformComponent) {
         return;
     }

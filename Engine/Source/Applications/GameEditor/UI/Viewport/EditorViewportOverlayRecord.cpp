@@ -130,7 +130,7 @@ void recordSelectedCameraFrustum(WorldDrawList& list, EditorLayer& layer)
     if (!selected) {
         return;
     }
-    auto* camera = selected->getComponent<CameraComponent>();
+    auto* camera = selected->tryGetComponent<CameraComponent>();
     if (!camera) {
         return;
     }

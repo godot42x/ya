@@ -210,7 +210,7 @@ std::vector<Entity*> editorSelectionEntities(EditorLayer& layer, const Selection
         uint64_t primaryUuid = 0;
         if (parseEditorHierarchyEntityIdKey(selection->primary(), primaryUuid)) {
             auto it = std::find_if(targets.begin(), targets.end(), [primaryUuid](Entity* entity) {
-                auto* id = entity ? entity->getComponent<IDComponent>() : nullptr;
+                auto* id = entity ? entity->tryGetComponent<IDComponent>() : nullptr;
                 return id && id->_id.value == primaryUuid;
             });
             if (it != targets.end() && it != targets.begin()) {

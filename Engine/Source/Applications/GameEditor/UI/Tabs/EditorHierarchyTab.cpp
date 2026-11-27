@@ -42,18 +42,25 @@ bool parseWidgetEntryKey(const std::string& id, std::string& outEntryId)
     return true;
 }
 
+/// The UUID an entity reports to the hierarchy, or 0 when it carries none.
+/// Cameras and generated companions live without an IDComponent, and asking
+/// getComponent for it asserts for exactly those.
+uint64_t hierarchyEntityUuid(const Entity* entity)
+{
+    if (!entity) {
+        return 0;
+    }
+    const auto* id = entity->tryGetComponent<IDComponent>();
+    return id ? id->_id.value : 0;
+}
+
 UITreeView::FNode buildHierarchyNode(Node* node)
 {
     UITreeView::FNode out;
     if (!node) {
         return out;
     }
-    uint64_t uuid = 0;
-    if (Entity* entity = node->getEntity()) {
-        if (auto* id = entity->getComponent<IDComponent>()) {
-            uuid = id->_id.value;
-        }
-    }
+    const uint64_t uuid = hierarchyEntityUuid(node->getEntity());
     out.id    = editorHierarchyEntityIdKey(uuid);
     out.label = node->getName();
     // Generated companions the author does not own (camera body, light icon)
@@ -246,10 +253,7 @@ void EditorHierarchyTab::pullSelectionFromLayer()
             if (!entity || !entity->isValid()) {
                 continue;
             }
-            uint64_t uuid = 0;
-            if (auto* id = entity->getComponent<IDComponent>()) {
-                uuid = id->_id.value;
-            }
+            const uint64_t uuid = hierarchyEntityUuid(entity);
             if (uuid != 0) {
                 ids.push_back(editorHierarchyEntityIdKey(uuid));
             }
@@ -307,9 +311,7 @@ void EditorHierarchyTab::applyEntitySelectionGesture(Entity* entity, bool bMulti
         std::vector<uint64_t> visible;
         collectVisibleEntityUuids(visible);
         const auto anchorIt = std::find(visible.begin(), visible.end(), _rangeAnchorUuid);
-        const auto clickIt  = std::find(visible.begin(), visible.end(), entity->getComponent<IDComponent>()
-                                                                                 ? entity->getComponent<IDComponent>()->_id.value
-                                                                                 : 0);
+        const auto clickIt  = std::find(visible.begin(), visible.end(), hierarchyEntityUuid(entity));
         if (anchorIt != visible.end() && clickIt != visible.end()) {
             auto [rangeBegin, rangeEnd] = std::minmax(anchorIt, clickIt);
             std::vector<Entity*> range;
@@ -334,12 +336,12 @@ void EditorHierarchyTab::applyEntitySelectionGesture(Entity* entity, bool bMulti
             selection.push_back(entity);
             _layer->setSelections(selection, entity);
         }
-        _rangeAnchorUuid = entity->getComponent<IDComponent>() ? entity->getComponent<IDComponent>()->_id.value : 0;
+        _rangeAnchorUuid = hierarchyEntityUuid(entity);
         return;
     }
 
     _layer->setSelectedEntity(entity);
-    _rangeAnchorUuid = entity->getComponent<IDComponent>() ? entity->getComponent<IDComponent>()->_id.value : 0;
+    _rangeAnchorUuid = hierarchyEntityUuid(entity);
 }
 
 void EditorHierarchyTab::groupSelectionUnderNewFolder()
@@ -363,12 +365,12 @@ void EditorHierarchyTab::groupSelectionUnderNewFolder()
         return;
     }
 
-    const std::string groupId = editorHierarchyEntityIdKey(group->getEntity()->getComponent<IDComponent>()->_id.value);
+    const std::string groupId = editorHierarchyEntityIdKey(hierarchyEntityUuid(group->getEntity()));
     for (Entity* entity : selection) {
         if (!entity || !entity->isValid() || scene->getNodeByEntity(entity) == group) {
             continue;
         }
-        (void)moveEditorHierarchyEntity(*scene, editorHierarchyEntityIdKey(entity->getComponent<IDComponent>()->_id.value), groupId, /*dropMode=*/1);
+        (void)moveEditorHierarchyEntity(*scene, editorHierarchyEntityIdKey(hierarchyEntityUuid(entity)), groupId, /*dropMode=*/1);
     }
     _layer->notifyHierarchyChanged();
     _layer->markSceneDirty();

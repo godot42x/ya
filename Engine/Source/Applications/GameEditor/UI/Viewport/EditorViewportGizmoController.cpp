@@ -343,8 +343,8 @@ std::optional<FViewportGizmoFrame> buildViewportGizmoFrame(Entity*              
         return std::nullopt;
     }
 
-    auto* transform = selectedEntity->getComponent<TransformComponent>();
-    auto* id        = selectedEntity->getComponent<IDComponent>();
+    auto* transform = selectedEntity->tryGetComponent<TransformComponent>();
+    auto* id        = selectedEntity->tryGetComponent<IDComponent>();
     if (!transform || !id) {
         return std::nullopt;
     }
@@ -500,8 +500,7 @@ bool EditorViewportGizmoController::hasViewportGizmoSelection() const
         return false;
     }
     Entity* entity = selectedEntity();
-    return entity && entity->isValid() && entity->hasComponent<TransformComponent>() &&
-           entity->getComponent<IDComponent>() != nullptr;
+    return entity && entity->isValid() && entity->hasComponent<TransformComponent>() && entity->hasComponent<IDComponent>();
 }
 
 void EditorViewportGizmoController::syncHost(const FEditorViewportHostState& host)

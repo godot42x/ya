@@ -89,7 +89,7 @@ std::string projectedFingerprint(const std::vector<Entity*>& entities)
     uuids.reserve(entities.size());
     for (Entity* entity : entities) {
         uint64_t uuid = 0;
-        if (auto* id = entity->getComponent<IDComponent>()) {
+        if (auto* id = entity->tryGetComponent<IDComponent>()) {
             uuid = id->_id.value;
         }
         uuids.push_back(uuid);
@@ -209,7 +209,7 @@ void EditorInspectorTab::construct()
         _layer->markSceneDirty();
         if (!_undo) return;
         uint64_t uuid = 0;
-        if (auto* id = entity->getComponent<IDComponent>()) {
+        if (auto* id = entity->tryGetComponent<IDComponent>()) {
             uuid = id->_id.value;
         }
         if (uuid == 0) return;
@@ -561,7 +561,7 @@ void EditorInspectorTab::rebuildProjected(WidgetTree& tree, const std::vector<En
     std::string identity;
     for (Entity* entity : entities) {
         uint64_t uuid = 0;
-        if (auto* id = entity->getComponent<IDComponent>()) {
+        if (auto* id = entity->tryGetComponent<IDComponent>()) {
             uuid = id->_id.value;
         }
         if (!identity.empty()) {
@@ -654,7 +654,7 @@ void EditorInspectorTab::rebuildProjected(WidgetTree& tree, const std::vector<En
         }
         if (choice == EditorComponentSectionRegistry::EChoice::Custom) {
             uint64_t uuid = 0;
-            if (auto* id = entities.front()->getComponent<IDComponent>()) {
+            if (auto* id = entities.front()->tryGetComponent<IDComponent>()) {
                 uuid = id->_id.value;
             }
             const EditorComponentSectionRegistry::Entry* sectionEntry =
@@ -701,7 +701,7 @@ void EditorInspectorTab::rebuildProjected(WidgetTree& tree, const std::vector<En
             const type_index_t componentType = entry.type;
             uint64_t uuid = 0;
             if (entity) {
-                if (auto* id = entity->getComponent<IDComponent>()) {
+                if (auto* id = entity->tryGetComponent<IDComponent>()) {
                     uuid = id->_id.value;
                 }
             }

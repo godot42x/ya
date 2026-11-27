@@ -26,7 +26,7 @@ struct FComponentSnapshot
 
 uint64_t stableEntityUUID(Entity& entity)
 {
-    const auto* id = entity.getComponent<IDComponent>();
+    const auto* id = entity.tryGetComponent<IDComponent>();
     return id ? id->_id.value : 0;
 }
 
