@@ -31,7 +31,6 @@ JOB_ENV = "YA_BUILD_JOBS"
 LINKJOBS_ENV = "YA_BUILD_LINKJOBS"
 SLOTS_ENV = "YA_BUILD_SLOTS"
 MAX_LOAD_ENV = "YA_BUILD_MAX_LOAD"
-MIN_FREE_GB_ENV = "YA_BUILD_MIN_FREE_GB"
 MAX_WAIT_ENV = "YA_BUILD_MAX_WAIT"
 LOCK = workspace.SCRIPT / "agent" / "ya_lock.py"
 
@@ -77,19 +76,21 @@ def wait_for_headroom() -> None:
 
     With three agents already mid-build the load average can sit above 20; starting one more job
     then just moves the thrash around, so wait for the storm to pass first.
+
+    Only the load average gates the wait. Free memory is printed for reference, never waited on:
+    macOS deliberately keeps just 1-2 GB free and swaps the rest, so a low free count says nothing
+    about whether another compiler can start.
     """
     limit = int(os.environ.get(MAX_LOAD_ENV, "8"))
-    headroom = int(os.environ.get(MIN_FREE_GB_ENV, "2"))
     max_wait = int(os.environ.get(MAX_WAIT_ENV, "1800"))
     waited = 0
     while True:
         load = load_average()
-        gb = free_gb()
-        if load < limit and gb >= headroom:
+        if load < limit:
             return
         if waited % 60 == 0:
             print(f"[ya_build] waiting for headroom: load {load} (limit {limit}), "
-                  f"free {gb} GB (need {headroom})", file=sys.stderr)
+                  f"free {free_gb()} GB (reference only)", file=sys.stderr)
         if waited >= max_wait:
             print(f"[ya_build] giving up waiting for headroom after {waited}s; building anyway",
                   file=sys.stderr)

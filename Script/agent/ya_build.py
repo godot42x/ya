@@ -15,7 +15,6 @@ Environment:
   YA_BUILD_SLOTS        machine-wide slots (default 2)
   YA_BUILD_LINKJOBS     parallel link jobs (default 1: link steps are the memory spike)
   YA_BUILD_MAX_LOAD     wait while the load average is at or above this (default 8)
-  YA_BUILD_MIN_FREE_GB  wait while free memory is below this (default 2)
   YA_BUILD_MAX_WAIT     give up waiting after this many seconds (default 1800)
 """
 

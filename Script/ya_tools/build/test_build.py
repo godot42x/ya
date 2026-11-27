@@ -111,7 +111,6 @@ class TempCheckout(unittest.TestCase):
             "YA_MACHINE_BUILD_DIR": str(self.root / "machine-slots"),
             "YA_MACHINE_BUILD_TIMEOUT": "20",
             "YA_BUILD_MAX_LOAD": "100000",
-            "YA_BUILD_MIN_FREE_GB": "0",
             "YA_CHECKOUT_LEASE_TIMEOUT": "5",
         }
         self.saved = {key: os.environ.get(key) for key in self.environment}
