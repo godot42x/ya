@@ -187,7 +187,7 @@ group 内 target 顺序由 xmake 决定，**遇到第一个红 target 就停下*
 
 - `vscode`：处理任务、launch 配置、compile_commands 与调试链路
 - `profiling`：profile 模式、automation trace、低噪音性能冒烟
-- `render-arch`：改到 shader、RenderDeviceState、后端边界时一起看
+- `render-arch`：改到 shader、RenderRuntime、后端边界时一起看
 - `resource-system`：资源链路改动引起的编译或生成问题时一起看
 - `material-flow`：材质 shader / UBO 变更引起的构建问题时一起看
 - `cpp-style`：修编译错误同时保持风格与最小改动时一起看

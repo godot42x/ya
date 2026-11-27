@@ -1,6 +1,6 @@
 # 命令录制与 flush 粒度（历史实验）
 
-以下策略、符号和数字记录历史版本的实验，不代表当前仍有同名 CommandStream、flush 开关或 GL 后端。使用结论前，从 `RuntimeRenderContext`、`RenderDeviceState`、`RHI/Core/CommandBuffer.h` 和 Vulkan 实现重新追踪；生命周期见 [resource-lifetime](resource-lifetime.md)。
+以下策略、符号和数字记录历史版本的实验，不代表当前仍有同名 CommandStream、flush 开关或 GL 后端。使用结论前，从 `AppRenderCoordinator`、`RenderRuntime`、`RHI/Core/CommandBuffer.h` 和 Vulkan 实现重新追踪；生命周期见 [resource-lifetime](resource-lifetime.md)。
 
 
 渲染命令**只有一种实现**：每条命令以 32 字节步长写进 `CommandStream`，后端在 flush 时按顺序注入。

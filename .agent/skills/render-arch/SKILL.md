@@ -11,22 +11,22 @@ description: YA Engine 当前渲染入口、应用帧编排、Vulkan 后端、sh
 
 | 问题 | 源码入口 |
 | --- | --- |
-| 产品一帧的顺序 | `Engine/Source/Applications/GameRuntime/0_include/GameRuntime/Render/RuntimeRenderContext.h` 与对应 cpp |
-| 长期设备状态与逐步录制机制 | `Engine/Source/Framework/Render/Render3D/0_include/Render3D/RenderDeviceState.h` |
+| 产品一帧的顺序 | `Engine/Source/Applications/GameRuntime/0_include/GameRuntime/Render/AppRenderCoordinator.h` 与对应 cpp（`tick` / `record`） |
+| 长期设备状态与录制步骤 | `Engine/Source/Framework/Render/Render3D/0_include/Render3D/RenderRuntime.h` |
 | RHI 接口 | `Engine/Source/Framework/RHI/0_include/RHI/Render.h`、`RHI/Core/CommandBuffer.h` |
 | 后端是否实际构建 | `Engine/Source/Framework/RHI/Backend/xmake.lua` 与 `Backend/Render.cpp` |
-| GPU 提交与保活 | `Render3D/Common/RenderSubmission.h`、`RecordedFrame.h` |
+| 录制保活与完成交接 | `Render3D/Common/FrameRecording.h`、`RecordedFrame.h` |
 | View 资源与发布 | `Render3D/Common/ViewTargetStore.h` |
 | Graph 编译与执行 | `Engine/Source/Framework/Render/Graph/` |
 | Shader 源和生成规则 | `Engine/Shader/`、`Engine/Shader/Shader.xmake.lua` |
 
-表中的短头路径相对于 Render3D 的公开 include 根。公开头从模块 `include/<Module>/...` 读取，不能根据历史类名猜路径。
+表中的短头路径相对于 Render3D 的公开 include 根（`Render3D/0_include/`）。公开头只在模块 `0_include/<Module>/...`，不能根据历史类名猜路径。
 
-当前只有 Vulkan 后端参与构建。`Backend/OpenGL/` 是历史源码；不存在当前可选的 `Backend/GL/` 目标。旧 `Renderer` / `RenderRuntime` / `AppRenderCoordinator` 名称不能作为当前 owner 定位依据。
+当前只有 Vulkan 后端参与构建。`Backend/OpenGL/` 是历史源码；不存在当前可选的 `Backend/GL/` 目标。`RuntimeRenderContext`、`RenderDeviceState`、`RenderSubmission` 已改名，不能再当当前 owner；旧 `Renderer` 名称同样不能当定位依据。
 
 ## 修改时核查
 
-- 先追踪 `RuntimeRenderContext::tick/record` 的实际顺序，再看 `RenderDeviceState` 提供的机制；跨层改动对照已批准条款与偏差。
+- 先追踪 `AppRenderCoordinator::tick/record` 的实际顺序，再看 `RenderRuntime` 提供的机制；跨层改动对照已批准条款与偏差。
 - 查具体能力、格式、usage、layout 与同步，不用某个后端曾经通过推定另一后端正确。
 - View 的录制尺寸、呈现目标与窗口尺寸是不同输入，沿当前 View 声明追踪；创建期 seed 不代表当前输出大小。
 - Graph 声明 usage 与底层 image/buffer 创建 flags 分别核对。Graph 验证通过不能证明底层 flags 或 GPU 同步正确。

@@ -95,7 +95,7 @@ SYS-DEP-01 至 07 于 2026-11-15 获用户批准。
 - 验证：lint:target-deps（待接入）；review
 - 偏差：
   - target：ya-render-resources、ya-render-2d、ya-render-3d、ya-resource-runtime、ya-gui-compose、ya-gui-host、ya-gui-framework 依赖 ya-rhi-vulkan。
-  - Render/Render3D：Deferred/ViewOverlayStage.cpp、RenderDeviceState.cpp、Services/OffscreenTaskService.cpp、Services/RenderDiagnosticsService.cpp、Forward/ForwardViewStage.cpp、Forward/ForwardRenderPipeline.cpp 包含 VulkanRender.h。
+  - Render/Render3D：Deferred/ViewOverlayStage.cpp、RenderRuntime.cpp、Services/OffscreenTaskService.cpp、Services/RenderDiagnosticsService.cpp、Forward/ForwardViewStage.cpp、Forward/ForwardRenderPipeline.cpp 包含 VulkanRender.h。
   - Resource/Texture/AssetTextureHelpers.cpp 包含 vulkan_core.h。
 
 ### SYS-DEP-04 RES 不依赖世界、渲染管线与界面

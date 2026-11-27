@@ -12,7 +12,7 @@ description: YA Engine 崩溃与 Vulkan 诊断、日志观测和资源生命周�
 ## 崩溃排查优先级
 
 1. `0xC0000005`：先查空指针、悬空指针、失效引用。
-2. 初始化顺序：确认 `RenderDeviceState`、`IRender`、system、component resolve 顺序正确。
+2. 初始化顺序：确认 `RenderRuntime`、`IRender`、system、component resolve 顺序正确。
 3. 资源生命周期：检查 `shared_ptr` / runtime state 持有链与释放时机。
 4. Vulkan 问题：优先检查 frame 内资源重建、layout transition、descriptor / imageView 是否失效。
 5. 若栈落在 `vkQueueSubmit`、MoltenVK encode、dynamic rendering、render pass / attachment 构造：优先怀疑“record 时合法、submit 时失效”的生命周期问题，而不是先怀疑 shader 或业务逻辑。
@@ -54,7 +54,7 @@ description: YA Engine 崩溃与 Vulkan 诊断、日志观测和资源生命周�
 - `ya-build`：先确认构建、测试、shader 生成入口是否正确
 - `profiling`：需要 trace、automation profiling 或低噪音性能冒烟时一起看
 - `vscode`：问题只在 VS Code 调试链路复现时一起看
-- `render-arch`：Vulkan / RenderDeviceState / layout 问题时一起看
+- `render-arch`：Vulkan / RenderRuntime / layout 问题时一起看
 - `resource-system`：资源生命周期、descriptor、resolve 问题时一起看
 - `material-flow`：材质串扰、authoring/runtime 不一致时一起看
 - `cpp-style`：review 时收敛所有权、最小改动和抽象层级时一起看

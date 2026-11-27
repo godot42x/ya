@@ -10,7 +10,7 @@
 4. 查取消、异常、无输出、设备关闭和 deferred deletion；确认不会提前 retire，也不会因持有环永久泄漏。
 5. owning 改 borrowed 时反查所有调用方，补足新 owner 和失效契约，按行为风险验证。
 
-当前源码中的 `RenderSubmission` 持有命令、上传/descriptor 分配和 keepalive；`RenderSubmissionPool` 按 flight 管理复用。判断安全要继续检查获取新 token 前的等待与完成时序，不能只看到容器就认为安全。
+当前源码中的 `FrameRecording` 持有命令、上传/descriptor 分配和 keepalive；`FrameRecordingPool` 按 flight 管理复用。完成的录制交回 `RecordedFrame`，密封不等于已经 submit。判断安全要继续检查获取新 token 前的等待与完成时序，不能只看到容器就认为安全。
 
 ## View 与 Graph
 

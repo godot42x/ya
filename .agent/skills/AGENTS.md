@@ -12,7 +12,7 @@
 - `debug-review`：崩溃、Vulkan 生命周期、日志与诊断证据
 - `resource-system`：AssetManager、resolve、dirty queue、环境光照、GPU 资源保活
 - `material-flow`：ECS → runtime material → render consumer 的数据流
-- `render-arch`：RenderDeviceState、应用帧编排、后端边界、管线与 shader 生成链
+- `render-arch`：AppRenderCoordinator、RenderRuntime、后端边界、管线与 shader 生成链
 - `reflection`：TypeOps / facet / MetaValue、组件 JSON、type_index 不落盘
 - `font-rendering`：字体栈、图集、栅格化
 - `scene-object-boundary`：生成物边界（gizmo/图标/子 mesh）、派生视觉的序列化与可编辑规则

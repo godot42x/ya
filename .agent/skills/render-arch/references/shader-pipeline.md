@@ -1,6 +1,6 @@
 ## Shader 生成流程
 
-Slang 是引擎唯一的 shader 语言（GLSL / shaderc 路径已退役，`Engine/Shader/GLSL` 与 `GLSLProcessor` 都已删除）。当前链路是配置 + Slang 两段：
+Slang 是引擎唯一的 shader 语言（GLSL / shaderc 路径已退役，原 `Engine/Shader/GLSL` 与 `GLSLProcessor` 都已删除）。当前链路是配置 + Slang 两段：
 
 ```text
 Engine/Config/Engine.jsonc

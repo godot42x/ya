@@ -80,7 +80,7 @@
   反过来，有些读**必须**留到调用之后：`UITreeView` 右键分支先跑 `_onSelectionChanged` 再读
   `_onContextMenu`（菜单内容由选择结果决定），左键在选择回调之后才读 `_bReorderable`——这是
   「刻意 live 读」，不是漏拷，改序会改变语义。逐槽位执行证据（每个槽位一条 GREEN + 内嵌 RED 控制，
-  RED 就是旧形态的直接调用）：`Engine/Test/Source/GuiFramework/HandlerSnapshotEvidenceTest.cpp`，
+  RED 就是旧形态的直接调用）：`Engine/Test/Source/GuiWidgets/`（`GuiHandlerLifetimeTest`），
   读序的两条用例是 `SelectableRowActivateHandlerSurvivesItsOwnRewire` /
   `SelectableRowDoubleClickHandlerSurvivesItsOwnRewire`。
 - 通知列表（Dock 会话等）：`FDockContext` 的 listener 列表与 `MulticastDelegate::broadcast` 同一形状——
@@ -90,12 +90,12 @@
   必须显式表态"被移除者本轮是否仍跑"（`broadcast` 每轮按 handle 复查、已移除则跳过，与本快照不同）。
   Dock 的策略钩子（`canAdoptPanel` / `canAdoptOntoLeaf` / `chooseAdoptLeaf` / `realizeNoTargetTearOff` /
   `onTabBarDoubleClick`）是 host 运行期会重设的配置，调用点同样先拷再调。
-  用例：`Engine/Test/Source/GuiFramework/DockListenerContractTest.cpp`。
+  用例在 `Engine/Test/Source/GuiWidgets/DockNodeTest.cpp` 与 `Engine/Test/Source/GuiFramework/WidgetLayoutTest.cpp`（搜 `fireDockUpdated`）。
 - 弹出层退休（retired）两代回收：`UIPopupOverlay::open()` 把"当前 retired 代"推进"更老一代"再销毁更老的
   那一代，所以**被 open() 退休的 overlay 至少活过一个完整 open 周期**（cycle N 退休 → cycle N+2 的 open 才真正释放）。
   不能在 open() 里立刻释放：dismiss 回调里可能紧接着 open 下一个 overlay，正在跑的 close()/回调栈还引用着它；
   64 条上限只清更老一代，不切当前代。派生 overlay 的 per-open 武装（例如 `UIDialog` 每次 open 重新装 `_onDismiss`）
-  走 `open()` 的 override —— 它是 virtual。用例：`Engine/Test/Source/GuiFramework/PopupOverlayLifetimeTest.cpp`。
+  走 `open()` 的 override —— 它是 virtual。用例在 `Engine/Test/Source/GuiWidgets/WidgetTreeTest.cpp`（搜 `UIPopupOverlay`）。
 - 派发安全点（**派发期间只记账，不销毁**）：`WidgetTree::destroy(UIElement&)` / `deferDestroy(ref)`
   在 `dispatchEvent` 进行中只把对象记进 `_deferredDestroy`（per-tree、FIFO、8 轮上限，队列非空时析构先
   WARN 再强制释放）；**结构立刻生效**（detach、parent 边、focus/capture 当场清掉），对象本身留到最外层
@@ -105,8 +105,7 @@
   这是同一条原则的第三个截面：(a) 覆盖层两代退休——被 `open()` 退休的 overlay 至少活过一个完整周期；
   (b) 宿主必须在 route 返回后再重建树（`isDispatching()`）——推迟的是**结构重建**；(c) 本条——推迟的是
   **对象释放**。三者都只回答「什么时候可以做」，不改路由先后；**嵌套 dispatch 仍然直接拒绝**：延迟释放让
-  对象活着，但第二张 route 的相位/trace/pointer state 照样互相踩。用例：
-  `Engine/Test/Source/GuiFramework/WidgetTreeDeferredDestroyTest.cpp`。
+  对象活着，但第二张 route 的相位/trace/pointer state 照样互相踩。用例在 `Engine/Test/Source/GuiWidgets/WidgetTreeTest.cpp`。
 - Popup 内容边（谁定尺寸）：`UIPopupOverlay` 是 canvas host，`using SlotArgs = FCanvasSlotArgs`，
   所以 `ui::attach(tree, overlay, widget, ui::canvasSlot()...)` 这类带槽位的重载对它可用。
   **放置永远归 popup**（anchors / `_contentPos` 偏移 / pivot 每轮由 `resolveContentSlotArgs` 写回），
@@ -117,7 +116,9 @@
   把两个轴无条件改写成 Auto/0，调用方 attach 时声明的 Fixed 尺寸在第一次 layout 就被静默吃掉
   （Workbench 模态框声明的 360x170 就是这么失效的，实际一直取内容 desired size）。
   内容子自己写 anchors/insets 仍不受支持——放置权在 popup 手上。用例：
-  `Engine/Test/Source/GuiFramework/PopupContentSlotContractTest.cpp`。
+  `Engine/Test/Source/GuiWidgets/WidgetTreeTest.cpp` 的 `PopupOverlayUsesACanvasSlotForItsContentChild` /
+  `PopupOverlayContentExtentLivesOnTheCanvasSlot`，以及 `LayoutHostSkipBaselineTest.cpp` 的
+  `PopupContentSlotChangeRearrangesOverlay`。
 - 快照：`buildSnapshot`（layout dirty 时才 layout + paint）→ 不可变 `UIFrameSnapshot`；
   录制只消费快照。命令录制期绝不读 live tree。业务代码不得在 paint/layout
   回调中直接修改 tree 结构；tooltip/drag 等 framework maintenance 只在显式 pass boundary 执行。
