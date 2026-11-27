@@ -36,7 +36,7 @@
 | 前缀 | 域 | 范围 | target | 覆盖 |
 | --- | --- | --- | --- | --- |
 | SYS | 全局 | 跨域规则（本页） | — | 覆盖 |
-| CORE | 基础 | 日志、反射、通用值与文档、资产身份、文件与平台封装 | ya-foundation-core | 未建立 |
+| [CORE](domains/core.md) | 基础 | 日志、反射、通用值与文档、资产身份、文件与平台封装 | ya-foundation-core | 部分 |
 | RHI | 图形接口与后端 | 图形 API 抽象、平台无关后端部分、具体后端、shader 生成链 | ya-rhi、ya-rhi-backend-common、ya-rhi-vulkan | 未建立 |
 | [RES](domains/resource.md) | 资源 | 资产元数据与注册表、CPU 导入、GPU 资源运行时 | ya-resource-core、ya-resource-loader、ya-resource-runtime | 部分 |
 | [WORLD](domains/world.md) | 世界 | ECS、节点层级、场景数据、生命周期与序列化、组件联动 | ya-ecs-core、ya-ecs-systems、ya-component-linkage、ya-hierarchy、ya-scene-core、ya-scene-runtime、ya-scene-serialization、ya-scene-2d、ya-scene-3d | 部分 |
