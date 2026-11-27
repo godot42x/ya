@@ -52,6 +52,7 @@ import sys
 
 from ya_tools.paths import REPO_ROOT  # the one path authority
 from ya_tools import launch  # the one place this tooling records a child process
+from ya_tools.log import log
 
 ROOT = str(REPO_ROOT)
 AGENT = os.path.join(ROOT, ".agent")
@@ -549,9 +550,9 @@ def main() -> int:
 
     if not quiet:
         for w in warnings:
-            print(f"[ya-agent-docs] {w}")
+            log("ya-agent-docs", w)
         for v in violations:
-            print(f"[ya-agent-docs] {v}")
+            log("ya-agent-docs", v)
 
     if violations:
         print(f"ya-agent-docs-lint: {len(violations)} violation(s)")

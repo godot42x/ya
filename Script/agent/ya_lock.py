@@ -59,6 +59,7 @@ import time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # Script/, home of ya_cli.launch
 from ya_tools import launch  # the one place this tooling records a child process
+from ya_tools.log import log
 
 KINDS = ("build", "desktop", "main", "machine")
 
@@ -238,7 +239,7 @@ def _run_command(command: list[str], held_var: str, extra_env: dict[str, str] | 
     except KeyboardInterrupt:
         return EXIT_INTERRUPTED
     except FileNotFoundError as exc:
-        print(f"[ya_lock] cannot run {command[0]!r}: {exc}", file=sys.stderr)
+        log("ya_lock", f"cannot run {command[0]!r}: {exc}", file=sys.stderr)
         return 127
 
 
@@ -281,10 +282,10 @@ def _run_pooled(kind: str, lock: Path, slots: int, timeout: int, owner: str,
     while slot_dir is None:
         if waited // 30 != announced:
             announced = waited // 30
-            print(f"[ya_lock:{kind}] waiting {waited}s (all {slots} slots busy):", file=sys.stderr)
+            log(f"ya_lock:{kind}", f"waiting {waited}s (all {slots} slots busy):", file=sys.stderr)
             _describe_machine(lock, slots)
         if waited >= timeout:
-            print(f"[ya_lock:{kind}] gave up after {waited}s", file=sys.stderr)
+            log(f"ya_lock:{kind}", f"gave up after {waited}s", file=sys.stderr)
             return EXIT_TIMEOUT
         time.sleep(3)
         waited += 3
@@ -293,8 +294,9 @@ def _run_pooled(kind: str, lock: Path, slots: int, timeout: int, owner: str,
     # Set before the command runs, so a failure between here and it still releases.
     _cleanup_path, _cleanup_lock = slot_dir, lock
     if waited > 0:
-        print(f"[ya_lock:{kind}] acquired slot {slot_dir.name.rsplit(chr(45), 1)[-1]} after {waited}s",
-              file=sys.stderr)
+        log(f"ya_lock:{kind}",
+            f"acquired slot {slot_dir.name.rsplit(chr(45), 1)[-1]} after {waited}s",
+            file=sys.stderr)
 
     try:
         return _run_command(command, "YA_MACHINE_BUILD_HELD",
@@ -336,9 +338,9 @@ def _run_single(kind: str, lock: Path, timeout: int, owner: str,
             break
         if waited // 30 != announced:
             announced = waited // 30
-            print(f"[ya_lock:{kind}] waiting {waited}s: {_describe_holder(lock)}", file=sys.stderr)
+            log(f"ya_lock:{kind}", f"waiting {waited}s: {_describe_holder(lock)}", file=sys.stderr)
         if waited >= timeout:
-            print(f"[ya_lock:{kind}] gave up after {waited}s", file=sys.stderr)
+            log(f"ya_lock:{kind}", f"gave up after {waited}s", file=sys.stderr)
             return EXIT_TIMEOUT
         time.sleep(3)
         waited += 3
@@ -346,7 +348,7 @@ def _run_single(kind: str, lock: Path, timeout: int, owner: str,
     _cleanup_path, _cleanup_lock = lock, lock
     try:
         if waited > 0:
-            print(f"[ya_lock:{kind}] acquired after {waited}s", file=sys.stderr)
+            log(f"ya_lock:{kind}", f"acquired after {waited}s", file=sys.stderr)
         held_var = {"build": "YA_BUILD_LOCK_HELD", "main": "YA_MAIN_LOCK_HELD"}.get(
             kind, "YA_DESKTOP_LOCK_HELD")
         return _run_command(command, held_var)

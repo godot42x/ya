@@ -37,6 +37,7 @@ import sys
 from pathlib import Path
 
 from ya_tools.paths import REPO_ROOT  # the one path authority
+from ya_tools.log import log
 
 SHADER_ROOT = REPO_ROOT / "Engine" / "Shader" / "Slang"
 
@@ -195,8 +196,8 @@ def main() -> int:
 
     violations = check(args.root)
     for violation in violations:
-        print(f"[ya-shader-lint] {violation}")
-    print(f"[ya-shader-lint] {len(slangs(args.root))} shader(s) scanned, {len(violations)} violation(s)")
+        log("ya-shader-lint", violation)
+    log("ya-shader-lint", f"{len(slangs(args.root))} shader(s) scanned, {len(violations)} violation(s)")
     return 1 if (violations and args.strict) else 0
 
 

@@ -33,6 +33,7 @@ from pathlib import Path
 
 from ya_tools.paths import REPO_ROOT, SCRIPT_DIR  # noqa: E402  (the one path authority)
 from ya_tools import launch  # the one place this tooling records a child process
+from ya_tools.log import log
 
 PYPROJECT = REPO_ROOT / "pyproject.toml"
 LOCKFILE = REPO_ROOT / "uv.lock"
@@ -388,16 +389,16 @@ def doctor(as_json: bool = False) -> int:
         print(json.dumps({"ready": not broken, "probes": [item.__dict__ for item in probes]}, indent=2))
         return 1 if broken else 0
     for item in probes:
-        print(f"[ya doctor] {item.status:<8} {item.name:<16} {item.detail}")
+        log("ya doctor", f"{item.status:<8} {item.name:<16} {item.detail}")
         if item.fix and item.status != "ok":
-            print(f"[ya doctor] {'':<8} {'':<16} -> {item.fix}")
+            log("ya doctor", f"{'':<8} {'':<16} -> {item.fix}")
     if broken:
-        print("[ya doctor] not ready: " + ", ".join(item.name for item in broken))
+        log("ya doctor", "not ready: " + ", ".join(item.name for item in broken))
     else:
-        print("[ya doctor] ready: this checkout can configure, build and verify")
+        log("ya doctor", "ready: this checkout can configure, build and verify")
         optional = [item.name for item in probes if not item.required and item.status != "ok"]
         if optional:
-            print("[ya doctor] optional, not installed: " + ", ".join(optional))
+            log("ya doctor", "optional, not installed: " + ", ".join(optional))
     return 1 if broken else 0
 
 
@@ -422,5 +423,5 @@ def sync(*, extras: bool = True) -> None:
         command.append("--all-extras")
     if version:
         command += ["--python", version]
-    print("[ya setup] " + " ".join(command))
+    log("ya setup", " ".join(command))
     launch.run(command, cwd=REPO_ROOT, check=True)

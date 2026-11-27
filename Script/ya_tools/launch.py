@@ -1,9 +1,11 @@
 """The one place this checkout's tooling starts a child process, so the one place it is recorded.
 
 Every script under Script/ that runs something else goes through here instead of touching
-subprocess directly, and every launch prints its command line to stderr before it starts:
+subprocess directly, and every launch prints its command line to stderr before it starts. The
+line names the Python source that emitted it (base name only), so a surprising command points at
+its own call site:
 
-    [ya] git submodule update --init Engine/Plugins/log.cc
+    [ya] launch.py:64 git submodule update --init Engine/Plugins/log.cc
 
 Nested launches carry the same marker, which is the point: ./ya cfg runs three setup
 scripts, and their own git/curl steps show up in the same stream, in order, without any of
@@ -31,6 +33,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
+from .log import log
 from .paths import REPO_ROOT
 
 
@@ -58,13 +61,13 @@ def announce(cmd: Sequence[str], cwd: Path | str | None = None) -> str:
     """Say what is about to run, before it runs: a slow step or a hang must name its own command."""
     text = line(cmd, cwd)
     if _ANNOUNCING:
-        print(f"[ya] {text}", file=sys.stderr, flush=True)
+        log("ya", text, file=sys.stderr, flush=True)
     return text
 
 
 def report_exit(text: str, returncode: int) -> None:
     """The last word on a failed command, after the child has already said why."""
-    print(f"[ya] exit {returncode}: {text}", file=sys.stderr, flush=True)
+    log("ya", f"exit {returncode}: {text}", file=sys.stderr, flush=True)
 
 
 def run(cmd: Sequence[str], **options) -> subprocess.CompletedProcess:

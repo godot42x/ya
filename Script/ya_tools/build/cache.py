@@ -38,6 +38,7 @@ import time
 from pathlib import Path
 from typing import NamedTuple
 
+from ..log import log
 from ..paths import REPO_ROOT
 
 BUDGET_ENV = "YA_CACHE_BUDGET"
@@ -202,12 +203,12 @@ def enforce_budget(checkout: Path = REPO_ROOT, stream=sys.stderr) -> Trim | None
     if total <= limit:
         return None
     result = trim(root, limit)
-    print(f"[ya cache] {root}: {human(total)} -> {human(result.kept)} "
-          f"(budget {human(limit)}, removed {result.deleted}/{count} objects, "
-          f"{human(result.freed)} freed)", file=stream)
+    log("ya cache", f"{root}: {human(total)} -> {human(result.kept)} "
+        f"(budget {human(limit)}, removed {result.deleted}/{count} objects, "
+        f"{human(result.freed)} freed)", file=stream)
     if result.kept > limit:
-        print(f"[ya cache] still over budget: {result.fresh_skipped} object(s) are newer than "
-              f"{FRESH_SECONDS // 60} min and were kept; trim again later", file=stream)
+        log("ya cache", f"still over budget: {result.fresh_skipped} object(s) are newer than "
+                        f"{FRESH_SECONDS // 60} min and were kept; trim again later", file=stream)
     return result
 
 

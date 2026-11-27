@@ -26,6 +26,7 @@ from pathlib import Path
 
 from . import cache, lease, proof, vulkan_sdk, workspace
 from ya_tools import launch  # the one place this tooling records a child process
+from ya_tools.log import log
 
 JOB_ENV = "YA_BUILD_JOBS"
 LINKJOBS_ENV = "YA_BUILD_LINKJOBS"
@@ -89,11 +90,11 @@ def wait_for_headroom() -> None:
         if load < limit:
             return
         if waited % 60 == 0:
-            print(f"[ya_build] waiting for headroom: load {load} (limit {limit}), "
-                  f"free {free_gb()} GB (reference only)", file=sys.stderr)
+            log("ya_build", f"waiting for headroom: load {load} (limit {limit}), "
+                            f"free {free_gb()} GB (reference only)", file=sys.stderr)
         if waited >= max_wait:
-            print(f"[ya_build] giving up waiting for headroom after {waited}s; building anyway",
-                  file=sys.stderr)
+            log("ya_build", f"giving up waiting for headroom after {waited}s; building anyway",
+                file=sys.stderr)
             return
         time.sleep(10)
         waited += 10
@@ -144,16 +145,16 @@ def _build_locked(root: Path, argv: list[str], *, env: dict[str, str] | None,
     slots = os.environ.get(SLOTS_ENV, "2")
 
     gb = free_gb()
-    print(f"[ya_build] free {gb} GB -> "
-          + (f"-j{int(budget)} ({JOB_ENV})" if budget else "jobs from xmake.lua's rule")
-          + f" --linkjobs={linkjobs}, {slots} machine slot(s)", file=sys.stderr)
+    log("ya_build", f"free {gb} GB -> "
+        + (f"-j{int(budget)} ({JOB_ENV})" if budget else "jobs from xmake.lua's rule")
+        + f" --linkjobs={linkjobs}, {slots} machine slot(s)", file=sys.stderr)
 
     child = dict(env if env is not None else workspace.child_env())
     child[SLOTS_ENV] = slots
     jobs = [f"-j{int(budget)}"] if budget else []
     command = [sys.executable, str(LOCK), "--kind", "machine", "run", "--",
                "xmake", "-P", str(root), *jobs, f"--linkjobs={linkjobs}", *argv]
-    print(f"[ya_build] project root {root}", file=sys.stderr)
+    log("ya_build", f"project root {root}", file=sys.stderr)
 
     def run_build() -> int:
         # cwd is the project root on purpose: xmake resolves its build/cache directory against the
@@ -165,8 +166,8 @@ def _build_locked(root: Path, argv: list[str], *, env: dict[str, str] | None,
         return run_build()
     graph, active, error = proof.read_graph(root)
     if error:
-        print("[ya_build] build graph unavailable, no proof will be written: " + error,
-              file=sys.stderr)
+        log("ya_build", "build graph unavailable, no proof will be written: " + error,
+            file=sys.stderr)
         return run_build()
     roots = [token for token in argv if token in graph]
     if not roots:
@@ -176,9 +177,9 @@ def _build_locked(root: Path, argv: list[str], *, env: dict[str, str] | None,
     tag = (active.get("plat", "?") + "/" + active.get("arch", "?") + "/"
            + (active.get("mode") or "default"))
     if status == "ok":
-        print("[ya_build] proof written for " + ", ".join(roots) + " (" + tag + ")", file=sys.stderr)
+        log("ya_build", "proof written for " + ", ".join(roots) + " (" + tag + ")", file=sys.stderr)
     else:
-        print("[ya_build] no proof for " + ", ".join(roots) + ": " + status, file=sys.stderr)
+        log("ya_build", "no proof for " + ", ".join(roots) + ": " + status, file=sys.stderr)
     return code
 
 
