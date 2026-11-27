@@ -116,7 +116,7 @@ void appendShadowDebugSlots(ViewportDebugBuilder&     builder,
                                 {
                                     .defaultView = faceView.get(),
                                     .ownedView   = nullptr,
-                                    .image       = shadowMaps->directionalImage,
+                                    .image       = shadowMaps->pointImage,
                                 });
             }
         }
