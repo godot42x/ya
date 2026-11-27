@@ -23,6 +23,14 @@ struct UiWidgetMatch
     float       y       = 0.0f;
     float       width   = 0.0f;
     float       height  = 0.0f;
+    // The part of the rect the screen still shows after every self-clipping
+    // ancestor. clipped = the widget is (partly) scrolled out of view; a caller
+    // that crops must use visibleX/Y/W/H, not x/y/width/height.
+    float       visibleX       = 0.0f;
+    float       visibleY       = 0.0f;
+    float       visibleWidth   = 0.0f;
+    float       visibleHeight  = 0.0f;
+    bool        clipped        = false;
     bool        visible = false;
     bool        enabled = false;
 };

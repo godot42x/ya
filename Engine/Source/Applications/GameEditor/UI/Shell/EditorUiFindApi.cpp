@@ -34,6 +34,9 @@ Json toJson(const UiWidgetMatch& match)
          {{"x", match.x}, {"y", match.y}, {"w", match.width}, {"h", match.height}}},
         {"visible", match.visible},
         {"enabled", match.enabled},
+        {"clipped", match.clipped},
+        {"visibleRect",
+         {{"x", match.visibleX}, {"y", match.visibleY}, {"w", match.visibleWidth}, {"h", match.visibleHeight}}},
     };
 }
 
@@ -53,7 +56,10 @@ void registerEditorUiScriptApis(ScriptApiRegistry& registry, EditorWindowTreeRes
         "{text?, id?, limit?, window?}; text matches a case-insensitive substring of the label a "
         "widget shows, id one of its name, limit caps the matches (default 16), window is the "
         "editor window id (default: the main window; a torn-off window passes its own id). "
-        "Returns {widgets: [{id, type, text, value, rect:{x,y,w,h}, visible, enabled}]}; an empty "
+        "Returns {widgets: [{id, type, text, value, rect:{x,y,w,h}, clipped, visibleRect:{x,y,w,h}, "
+        "visible, enabled}]}; clipped/visibleRect report what every self-clipping ancestor still "
+        "shows, so a caller can tell a control that is scrolled out of view (crop it and you get "
+        "black, not a failure) from one that is on screen. An empty "
         "list means nothing matched. rect is in the tree's logical points -- the same space "
         "input.inject_mouse takes. This domain exists only while the editor runs (game.ui.* is the "
         "game UI domain, a different tree and lifetime), and a window whose chrome tree is not "
@@ -104,8 +110,11 @@ void registerEditorUiScriptApis(ScriptApiRegistry& registry, EditorWindowTreeRes
     registry.registerFunction(
         "editor.ui.drive",
         "Dispatches pointer/wheel events straight into one editor window's chrome tree, at the "
-        "widget you name (or at x/y). Args: {window?, steps:[{kind:'move'|'click'|'wheel', id?|text?, "
-        "anchor?:[fx,fy], x?, y?, button?:'left'|'right', dx?, dy?}]}. A step with id/text resolves "
+        "widget you name (or at x/y). Args: {window?, steps:[{kind:'move'|'click'|'wheel'|'drag', "
+        "id?|text?, anchor?:[fx,fy], x?, y?, button?:'left'|'right', dx?, dy?, to?:{x,y}?, slices?}]}. "
+        "drag presses at the step point, moves in slices (default 8) to the given to point or to "
+        "point + dx,dy, then releases: that is how a splitter is dragged and a panel resized "
+        "without touching the OS pointer. A step with id/text resolves "
         "the widget's laid-out rect at dispatch time and aims at anchor inside it (default the "
         "centre), which is what makes click-after-scroll work in one call. Returns "
         "{steps:[{kind, widget, x, y, route}], dispatched}: route says how far the event travelled "
@@ -199,8 +208,28 @@ void registerEditorUiScriptApis(ScriptApiRegistry& registry, EditorWindowTreeRes
                     (void)send(MouseMoveEvent(point.x, point.y));
                     route = send(MouseScrolledEvent(dx, dy));
                 }
+                else if (kind == "drag") {
+                    glm::vec2 end = point + glm::vec2(dx, dy);
+                    if (const auto to = step.find("to"); to != step.end() && to->is_object()) {
+                        end = {to->value("x", end.x), to->value("y", end.y)};
+                    }
+                    const int slices = std::max(2, step.value("slices", 8));
+                    (void)send(MouseMoveEvent(point.x, point.y));
+                    MouseButtonPressedEvent press(button);
+                    press._clickCount = 1u;
+                    route             = send(press);
+                    for (int slice = 1; slice <= slices; ++slice) {
+                        const float             t      = static_cast<float>(slice) / static_cast<float>(slices);
+                        const glm::vec2         moving = glm::mix(point, end, t);
+                        const WidgetEventContext ctx{.logicalPoint = moving};
+                        route = probe.tree->dispatchEvent(MouseMoveEvent(moving.x, moving.y), ctx);
+                    }
+                    const WidgetEventContext ctxEnd{.logicalPoint = end};
+                    route = probe.tree->dispatchEvent(MouseButtonReleasedEvent(button), ctxEnd);
+                    point = end;
+                }
                 else {
-                    throw Error(std::format("editor.ui.drive: unknown kind '{}' (move|click|wheel)", kind));
+                    throw Error(std::format("editor.ui.drive: unknown kind '{}' (move|click|wheel|drag)", kind));
                 }
 
                 trace.push_back(Json{

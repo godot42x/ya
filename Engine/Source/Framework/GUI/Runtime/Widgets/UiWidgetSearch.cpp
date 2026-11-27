@@ -139,7 +139,10 @@ void collect(const UIElement& element, const UiWidgetQuery& query, std::vector<U
     const bool bTextMatch  = !query.text.empty() && !text.empty() && containsFold(text, query.text);
     const bool bIdMatch    = !query.id.empty() && containsFold(element._name, query.id);
     if (bTextMatch || bIdMatch) {
-        const Rect2D& rect = element.getLayoutRect();
+        const Rect2D& rect    = element.getLayoutRect();
+        const Rect2D  visible = element.visibleRectInTree();
+        const bool    clipped = visible.extent.x < rect.extent.x - 0.5f ||
+                                visible.extent.y < rect.extent.y - 0.5f;
         out.push_back(UiWidgetMatch{
             .name    = element._name,
             .type    = typeTag(element),
@@ -149,8 +152,13 @@ void collect(const UIElement& element, const UiWidgetQuery& query, std::vector<U
             .y       = rect.pos.y,
             .width   = rect.extent.x,
             .height  = rect.extent.y,
-            .visible = isVisibleOnScreen(element),
-            .enabled = isEnabledForInput(element),
+            .visible       = isVisibleOnScreen(element),
+            .enabled       = isEnabledForInput(element),
+            .visibleX      = visible.pos.x,
+            .visibleY      = visible.pos.y,
+            .visibleWidth  = visible.extent.x,
+            .visibleHeight = visible.extent.y,
+            .clipped       = clipped,
         });
         if (out.size() >= query.limit) {
             return;

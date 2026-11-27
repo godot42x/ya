@@ -336,6 +336,29 @@ struct YA_GUI_API UIElement : public std::enable_shared_from_this<UIElement>
         return true;
     }
 
+    /// The part of this widget's layout rect the screen can still show.
+    /// Every self-clipping ancestor (scroll viewports, dock bodies) cuts the
+    /// widget down, exactly as paint does. A widget whose layout rect is
+    /// unchanged can be entirely outside this rect -- that is what "scrolled out
+    /// of view" means, and why a crop of the raw layout rect comes back black.
+    [[nodiscard]] Rect2D visibleRectInTree() const
+    {
+        Rect2D visible = _layoutRect;
+        for (const UIElement* node = getParent(); node; node = node->getParent()) {
+            if (!node->_bSelfClip) {
+                continue;
+            }
+            const Rect2D& clip = node->_layoutRect;
+            const float   x0   = std::max(visible.pos.x, clip.pos.x);
+            const float   y0   = std::max(visible.pos.y, clip.pos.y);
+            const float   x1   = std::min(visible.pos.x + visible.extent.x, clip.pos.x + clip.extent.x);
+            const float   y1   = std::min(visible.pos.y + visible.extent.y, clip.pos.y + clip.extent.y);
+            visible.pos    = {std::max(0.0f, x1 - x0) > 0.0f ? x0 : 0.0f, std::max(0.0f, y1 - y0) > 0.0f ? y0 : 0.0f};
+            visible.extent = {std::max(0.0f, x1 - x0), std::max(0.0f, y1 - y0)};
+        }
+        return visible;
+    }
+
     /// Tooltip text (editor-parity P6). When non-empty, the tree shows a
     /// styled tooltip below this widget after a hover dwell delay.
     std::string _tooltip;
