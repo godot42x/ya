@@ -88,6 +88,7 @@ def apply(prerequisites, key, value):
 
 def render(name, arm, scene):
     out = f'/tmp/sw_{name}_{arm}.png'
+    # launch-ok: an automation harness that prints its own step log; ./ya never reaches it
     result = subprocess.run(
         [str(ROOT / 'ya'), 'shot', 'PerfLab', '--scene', scene,
          '--out', out, '--frame', '60'],

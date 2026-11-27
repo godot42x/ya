@@ -30,6 +30,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from ya_tools import launch
 from ya_tools.paths import REPO_ROOT
 
 SHADER_ROOT = REPO_ROOT / "Engine" / "Shader"
@@ -63,7 +64,7 @@ def run_check(label: str, output_root: Path, meta_root: Path, files: list[Path])
         "--slang-root", str(SLANG_ROOT),
         *(str(path) for path in files),
     ]
-    result = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True, check=False)
+    result = launch.run(command, cwd=REPO_ROOT, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         for line in result.stdout.splitlines():
             if line.startswith("[slang-gen] stale:"):

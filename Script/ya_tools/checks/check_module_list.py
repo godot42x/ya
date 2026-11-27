@@ -116,6 +116,10 @@ def configured_import_choice() -> str | None:
             key, value = token.split("=", 1)
             values[key.strip()] = value.strip()
     choice = values.get("ya_import", "auto")
+    if choice in ("", "nil") or values.get("ya_target_type", "nil") in ("", "nil"):
+        # xmake answered, but this tree has no configuration for these options: guessing
+        # "off" here would report every import target as a violation.
+        return None
     if choice == "on":
         return "on"
     if choice == "off":

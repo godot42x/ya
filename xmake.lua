@@ -171,13 +171,13 @@ else
 end
 
 
-includes("./Xmake/Rule.lua")
-includes("./Xmake/package/xmake.lua")
+includes("./xmake/rule.lua")
+includes("./xmake/package/xmake.lua")
 includes("./Engine/YA.xmake.lua")
 -- Legacy standalone test targets (Test/*.cpp) depend on the full engine
 -- aggregate; they are engine-profile only.
 if get_config("ya_profile") ~= "gui" then
-    includes("./Test/Test.xmake.lua")
+    includes("./test/Test.xmake.lua")
 end
 
 -- add_rules("SourceFiles")

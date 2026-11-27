@@ -52,6 +52,7 @@ def html_rects(page: Path, workdir: Path) -> dict:
     page_copy = workdir / "measure.html"
     page_copy.write_text(page.read_text().replace("</body>", PROBE + "</body>"))
     profile = workdir / "profile"
+    # launch-ok: a headless Chrome probe whose DOM is the measurement, not a build step
     out = subprocess.run(
         [CHROME, "--headless=new", "--disable-gpu", "--window-size=1280,720",
          "--virtual-time-budget=2000", "--dump-dom", "--user-data-dir=" + str(profile),
