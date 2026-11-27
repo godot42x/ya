@@ -52,7 +52,7 @@
 - `./legacy_test_target_break_after_module_move.md` —— **模块迁移后遗留测试 target 会先坏：改 API 或收敛类型时必须同步 grep 测试目录**：全量构建突然报某测试 target 编译失败而错误与当前改动无关（include 失效、符号已删、枚举收紧、字段转 protected）、或要判定该迁移还是该改 API 时读这篇；含六种历史形态与不顺手删测试的约定
 - `./module_split_sed_regression.md` —— **按 sed 行号删代码块会误删函数：编译链接全过，运行却跳到 0x0**：模块拆分或大块删除后运行时 frame #0 落在 0x0、栈损坏、ASan 下却不复现、或要批量删代码时读这篇；含用文本锚点删除、删后核对函数清单、以及用 nm 查意外 undefined 成员函数的手法
 - `./parallel_worker_amend_on_shared_branch.md` —— **共享分支上 amend 会打到别人的提交：先核对 HEAD 仍是自己那笔再动手**：多 worker 共用同一工作区/分支同时提交、准备用 git commit --amend 或 git add 时读这篇；含 2026-10-12 事故形态与「同一时刻只允许一个 worker 提交」的规则
-- `./submodule_worktree_core_worktree_stale.md` —— **子模块 core.worktree 被写成 lane 相对路径 → main 的 git 全挂**：main 里 `git status` 直接 fatal `cannot chdir to '../../../../../../../../<lane>/...'`——写入者是 git 自己（lane 里 `./ya cfg` 的 `submodule update` 先把它清成 unset，下一次 `worktree add` 按 worktree admin dir 的深度补写 8 个 `..`），`<unset>` 无害、8 个 `..` 致命；修法 `ya_worktree.py normalize`（只改 config），坏仓库里连 `git config --file --get` 都会死在同一个 chdir 上（要直接读文件/把 cwd 放仓库外），`selftest` 复现整条链路
+- `./submodule_worktree_core_worktree_stale.md` —— **子模块 core.worktree 被写成 lane 相对路径 → main 的 git 全挂**：旧 lane（共享模块仓 + linked worktree）里 `git status` 直接 fatal `cannot chdir to '../../../../../../../../<lane>/...'`；写入者是 git 自己（lane 里 `./ya cfg` 的 `submodule update` 先把它清成 unset，下一次 `worktree add` 按 worktree admin dir 的深度补写 8 个 `..`），`<unset>` 无害、8 个 `..` 致命；新布局每个 checkout 自带模块仓、不会再出现，遇到旧 lane 用 `repair --path` 换成独立模块仓
 - `./unity_build_duplicate_private_symbol.md` —— **重排 unity 批次会暴露平铺时被掩盖的重复私有符号**：纯文件搬迁或重新分组后 target 直接报重复定义（同一 unity TU 里两个同名私有符号）、或要批量 rename + 重排目录时读这篇；含抽私有头而不是加命名空间糊过去的修法
 
 ## 平台与 ABI

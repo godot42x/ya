@@ -81,7 +81,7 @@ uv run --python 3.12 python Script/agent/ya_worktree.py release <line>  # 结束
 uv run --python 3.12 python Script/agent/ya_worktree.py repair --path <wt>   # 就地修第三方/插件
 ```
 
-bootstrap/repair 的当前子模块布局、SDK 与缓存行为见 [worktree-first](worktree-first.md)：gitlink 路径使用真实 linked worktree，不使用 APFS 拷贝后删除 Git 指针的旧方案。`claim` 也会核对 hook。
+bootstrap/repair 的当前子模块布局、SDK 与缓存行为见 [worktree-first](worktree-first.md)：gitlink 路径是真实检出，每个 checkout 自带模块仓（本地 clone），不使用软链接、skip-worktree 或共享模块仓。`claim` 也会核对 hook。
 
 ## 3. 提交门禁判据
 

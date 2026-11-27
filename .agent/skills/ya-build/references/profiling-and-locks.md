@@ -36,7 +36,7 @@ xmake test-windowed-present
 
 新 clone 走 `./ya setup` → `./ya doctor` → `./ya cfg`。cfg 不安装子模块或 SDK。受管 worktree 的 bootstrap/repair 见 [worktree-first](worktree-first.md)。
 
-- Git 子模块在各 worktree 中保持真实目录，用 linked worktree 固定到该 checkout 的 gitlink；不把 gitlink 路径变成指向主 checkout 的软链接，不用 skip-worktree 掩盖漂移。
+- Git 子模块在各 worktree 中保持真实目录；每个 checkout 自带模块仓（从主 checkout 本地 clone），内容停在 index 的 gitlink。不把 gitlink 路径变成指向主 checkout 的软链接，不用 skip-worktree 掩盖漂移，也不共享模块仓（共享会带来一个被所有 checkout 改写的 `core.worktree`）。
 - Vulkan SDK 可按当前 setup 脚本共享，xmake 包复用其包缓存；不能因此声称所有缓存都位于仓库内。
 - `build/` 和 `.xmake/` 各 checkout 独立；共享对象缓存不保证跨路径命中。空间占用、命中率和耗时需要在当前机器测量。
 - release 释放槽位归属并保留热构建。只有确需释放磁盘、分支已整合且无在飞工作的槽位才回收，不合并即删。

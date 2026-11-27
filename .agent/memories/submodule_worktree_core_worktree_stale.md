@@ -1,6 +1,6 @@
 ---
 title: 子模块 core.worktree 被写成 lane 相对路径 → main 的 git 全挂
-triggers: main 里 `git status` 直接 fatal `cannot chdir to '../../../../../../../../<lane>/...'`——写入者是 git 自己（lane 里 `./ya cfg` 的 `submodule update` 先把它清成 unset，下一次 `worktree add` 按 worktree admin dir 的深度补写 8 个 `..`），`<unset>` 无害、8 个 `..` 致命；修法 `ya_worktree.py normalize`（只改 config），坏仓库里连 `git config --file --get` 都会死在同一个 chdir 上（要直接读文件/把 cwd 放仓库外），`selftest` 复现整条链路
+triggers: 旧 lane（共享模块仓 + linked worktree）里 `git status` 直接 fatal `cannot chdir to '../../../../../../../../<lane>/...'`；写入者是 git 自己（lane 里 `./ya cfg` 的 `submodule update` 先把它清成 unset，下一次 `worktree add` 按 worktree admin dir 的深度补写 8 个 `..`），`<unset>` 无害、8 个 `..` 致命；新布局每个 checkout 自带模块仓、不会再出现，遇到旧 lane 用 `repair --path` 换成独立模块仓
 domain: build-agent
 ---
 
@@ -41,26 +41,19 @@ git 启动时先解析「当前目录属于哪个 checkout」，**再**看参数
 读＝直接解析 config 文件（`[core]` 段的 `worktree`），写＝`git config --file` 但 cwd 放在仓库之外。
 同理 `git --git-dir=<坏 checkout>` 也没用。
 
-## 工具侧现状（task-35 + task-36 之后）
+## 现状：共享模块仓已废弃，故障不可能再发生
 
-规则只有一份，在 `Script/ya_tools/environment/submodule_config.py`：
+2026-11 起每个 checkout **自带一份模块仓**：lane 的四个子模块由
+`git -C <lane> -c submodule.<rel>.url=<主checkout>/<rel> submodule update --init` 本地 clone，
+模块仓落在 `<主>/.git/worktrees/<lane>/modules/<rel>`。index、refs、`core.worktree` 都是这个 lane
+自己的，主 checkout 只被读。于是：
 
-- `value_for(rel)`：唯一算术（`"../" × (2 + 路径段数) + rel`，`Engine/Plugins/log.cc` 是 5 个 `..`）。
-- `read_from_file()`：直接解析 config 的 `[core] worktree`（**不经 git**，见上面的 chdir 陷阱）。
-- `normalize(primary, rel)` / `normalize_all()`：幂等；写用 `git config --file`，cwd 放在仓库之外。
-- `probe(checkout)`：`rev-parse --show-toplevel` 只读探针。
-- `submodule_paths(checkout)`：直接读 `.gitmodules`（同样不依赖坏 checkout 能不能跑 git）。
+- 没有人再写共享 config 的 `core.worktree`，上面第 2、3 步的前提消失；
+- `git worktree remove --force <lane>` 就够，模块仓随 lane 的 admin 目录一起消失，不需要 `worktree prune`；
+- 旧的 `normalize` 子命令与归一化模块已随布局删除（净减约 450 行）；遇到旧 lane 用
+  `ya_worktree.py repair --path <lane>` 换成独立模块仓。
 
-调用方：
-
-- `Script/ya_tools/environment/setup_submodules.py::ensure_small_submodules` 在 `git submodule update --init` **前后各归一化一次**
-  （前：残留坏值会让 update 自己 `cannot chdir`；后：update 就是清空它的那一步）。这是**防患**——
-  selftest 里修好之后，下一次 lane 的 `git worktree add` 返回 0，而不是 128。
-- `Script/agent/ya_worktree.py`：`new`/`repair`/`rm` 的子模块工作前后各规范一次（`repair` 因此能自愈）；
-  `status` 探针 + 单独报「shared checkout 用不了某个子模块」；`normalize` 子命令只改 config、不开 worktree
-  （`repair --path <main>` 不要用：主 checkout 自己的子模块不是它的 linked worktree，会被判成拷贝删掉重建）。
-- `ya_worktree.py selftest`：临时 primary + 真子模块 + lane worktree，27 条断言复现整条链路
-  （含 `ensure_small_submodules` 之后必须是健康形态）。
+保留这条记忆是为了：**再看到 `cannot chdir` 时知道它只可能来自旧 lane**，以及下面那条重构教训。
 
 ## 重构教训：薄包装层必须有断言（这次真漏了）
 
@@ -72,7 +65,7 @@ git 启动时先解析「当前目录属于哪个 checkout」，**再**看参数
 
 - selftest 覆盖三个入口：`materialize_submodules`、`remove_submodule_worktrees`（rm 的步骤）、`cmd_repair`（repair 入口）。
 - 另加静态检查 `undefined_global_names()`：AST 扫「Load 了但全文件没有定义/导入」的名字，对
-  `ya_worktree.py` / `setup_submodules.py` / `ya_submodule_config.py` 各跑一次。构造性验证过——
+  `ya_worktree.py` / `setup_submodules.py` 各跑一次（`selftest` 里执行）。构造性验证过——
   把单数版调用塞回去，它立刻报 `['normalize_submodule_core_worktree']`。
 
 判据：**重构挪动了名字，就要有一条断言真的调用挪动后的路径**；纯名字层面的保护用静态检查（一次 AST 的成本），
@@ -83,4 +76,4 @@ git 启动时先解析「当前目录属于哪个 checkout」，**再**看参数
   `.git/modules/<path>/config` 的 `core.worktree`，不要翻 `worktrees/` 条目（那里通常全是好的）。
 - 正确形态＝相对**共享 git dir** 的层数：`Engine/Plugins/log.cc` 是 5 个 `..`，
   `Engine/ThirdParty/LearnOpenGL` 也是 5 个（2 + 路径段数）。
-- 恢复顺序：`normalize` → `repair --path <lane>`（补回 lane 的子模块 worktree）→ main 跑 `git status` 确认。
+- 恢复顺序：`repair --path <lane>`（把旧布局换成独立模块仓）→ main 跑 `git status` 确认。

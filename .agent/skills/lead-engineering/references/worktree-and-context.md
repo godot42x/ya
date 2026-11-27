@@ -24,7 +24,7 @@ uv run --python 3.12 python Script/agent/ya_worktree.py release <line>   # 车�
 
 1. **对话上下文**：它已经知道这条车道的约束、验收格式、踩过的坑；
 2. **prompt 前缀缓存**：同一成员、同一模型的连续 turn 能命中缓存（`subagent-delegation` 的"缓存与模型回落"）；
-3. **构建热缓存**：同一 worktree 的 `build/` 与 `build_cache/` 不重建。
+3. **构建热缓存**：同一 worktree 的 `build/`（含它的 `.build_cache`）不重建；缓存不跨 worktree 共享。
 
 ### 复用时的 brief 写法
 
