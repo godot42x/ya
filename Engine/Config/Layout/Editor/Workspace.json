@@ -1,0 +1,120 @@
+{
+  "version": 5,
+  "windows": [
+    {
+      "activeRootId": 1,
+      "ownedNested": {
+        "dockSpace": {
+          "3": {
+            "panels": [
+              "inspector",
+              "hierarchy",
+              "debug-images",
+              "runtime-tools",
+              "content-browser",
+              "render-settings",
+              "font-atlases",
+              "animation-set-editor"
+            ],
+            "selected": "debug-images"
+          },
+          "4": {
+            "panels": [
+              "play-toolbar"
+            ],
+            "selected": "play-toolbar"
+          },
+          "6": {
+            "panels": [
+              "viewport"
+            ],
+            "selected": "viewport"
+          },
+          "7": {
+            "panels": [
+              "asset-inspector",
+              "frame-stats"
+            ],
+            "selected": "asset-inspector"
+          }
+        },
+        "floating": [],
+        "tree": {
+          "children": [
+            {
+              "children": [
+                {
+                  "id": "4",
+                  "kind": "leaf"
+                },
+                {
+                  "children": [
+                    {
+                      "id": "6",
+                      "kind": "leaf"
+                    },
+                    {
+                      "id": "7",
+                      "kind": "leaf"
+                    }
+                  ],
+                  "kind": "split",
+                  "minExtent": [
+                    180.0,
+                    10.0
+                  ],
+                  "orientation": "horizontal",
+                  "ratio": 0.7755273580551147
+                }
+              ],
+              "kind": "split",
+              "minExtent": [
+                54.0,
+                180.0
+              ],
+              "orientation": "horizontal",
+              "ratio": 0.09129144996404648
+            },
+            {
+              "id": "3",
+              "kind": "leaf"
+            }
+          ],
+          "kind": "split",
+          "minExtent": [
+            320.0,
+            10.0
+          ],
+          "orientation": "vertical",
+          "ratio": 0.41835343837738037
+        },
+        "version": 2,
+        "windows": []
+      },
+      "ownerEditorId": 1,
+      "role": "main",
+      "windowId": 1,
+      "windowRoot": {
+        "dockSpace": {
+          "1": {
+            "hideTabBar": true,
+            "panels": [
+              "level-editor",
+              "ui-designer",
+              "material-editor"
+            ],
+            "role": "page",
+            "selected": "level-editor"
+          }
+        },
+        "floating": [],
+        "tree": {
+          "id": "1",
+          "kind": "leaf"
+        },
+        "version": 2,
+        "windows": []
+      }
+    }
+  ]
+}

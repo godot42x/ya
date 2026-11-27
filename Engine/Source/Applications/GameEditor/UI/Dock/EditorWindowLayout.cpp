@@ -50,10 +50,19 @@ void hostDockOnTree(WidgetTree& tree,
     return nlohmann::json::array({placement.x, placement.y, placement.w, placement.h});
 }
 
+/// Whether a record says anything about where the window sits on screen. The
+/// shipped default arrangement carries no geometry (it must not pin a size or a
+/// monitor that the machine reading it never chose), so "absent" has to mean
+/// "keep the platform's own placement" rather than "shrink to 0x0".
+[[nodiscard]] bool recordHasGeometry(const nlohmann::json& record)
+{
+    return record.contains("bounds") && record["bounds"].is_array() && record["bounds"].size() == 4;
+}
+
 FWindowScreenPlacement placementFromRecord(const nlohmann::json& record)
 {
     FWindowScreenPlacement placement;
-    if (record.contains("bounds") && record["bounds"].is_array() && record["bounds"].size() == 4) {
+    if (recordHasGeometry(record)) {
         placement.x = record["bounds"][0].get<int>();
         placement.y = record["bounds"][1].get<int>();
         placement.w = record["bounds"][2].get<int>();
@@ -331,20 +340,27 @@ size_t restoreEditorExtraWindows(FEditorNativeTearOff&      env,
             continue;
         }
 
-        const FWindowScreenPlacement placement = placementFromRecord(record);
-        FGUIWindowHostConfig config;
+        // Size and origin are the same fact: a record without bounds carries
+        // no placement, which is what the shipped arrangement looks like. It
+        // must leave the host's own sizing alone -- reading a missing size as
+        // zero would create the window 1x1.
+        const bool                  bHasPlacement = recordHasGeometry(record);
+        const FWindowScreenPlacement placement    = placementFromRecord(record);
+        FGUIWindowHostConfig         config;
         config.title        = "Editor";
         // The editor opts into the transparent title bar on every window it
         // owns, matching the primary window's Hybrid chrome (the framework
         // default stays Native).
         config.chromeMode   = EWindowChromeMode::Hybrid;
-        config.width        = static_cast<uint32_t>(std::max(placement.w, 1));
-        config.height       = static_cast<uint32_t>(std::max(placement.h, 1));
-        config.posX         = placement.x;
-        config.posY         = placement.y;
-        config.monitorIndex = placement.monitorIndex;
-        config.bHasPosition = placement.bHasOrigin;
-        config.bMaximized   = placement.bMaximized;
+        if (bHasPlacement) {
+            config.width        = static_cast<uint32_t>(std::max(placement.w, 1));
+            config.height       = static_cast<uint32_t>(std::max(placement.h, 1));
+            config.posX         = placement.x;
+            config.posY         = placement.y;
+            config.monitorIndex = placement.monitorIndex;
+            config.bHasPosition = placement.bHasOrigin;
+            config.bMaximized   = placement.bMaximized;
+        }
         const GUIWindowId guiId = env.coordinator->createSession(config, content, env.render);
         if (guiId == 0) {
             YA_CORE_WARN("EditorWindowLayout: failed to restore extra native window");
@@ -355,10 +371,12 @@ size_t restoreEditorExtraWindows(FEditorNativeTearOff&      env,
             env.coordinator->destroySession(guiId);
             continue;
         }
-        if (INativeWindow* native = guiSession->nativeWindow()) {
-            const FWindowPlacementApplyResult recovered = recoverWindowScreenPlacement(*native, placement);
-            if (recovered.recovery == EWindowPlacementRecovery::Relocated && stats) {
-                ++stats->relocatedMonitor;
+        if (bHasPlacement) {
+            if (INativeWindow* native = guiSession->nativeWindow()) {
+                const FWindowPlacementApplyResult recovered = recoverWindowScreenPlacement(*native, placement);
+                if (recovered.recovery == EWindowPlacementRecovery::Relocated && stats) {
+                    ++stats->relocatedMonitor;
+                }
             }
         }
 
@@ -451,6 +469,13 @@ size_t restoreEditorExtraWindows(FEditorNativeTearOff&      env,
 
 bool recoverEditorWindowPlacement(INativeWindow& native, const nlohmann::json& windowRecord)
 {
+    // A record with no bounds is the shipped default, not an arrangement: the
+    // window keeps the placement the platform gave it. Applying a zero size
+    // here is what would turn a first run on a clean checkout into a 1x1
+    // window.
+    if (!recordHasGeometry(windowRecord)) {
+        return false;
+    }
     return recoverWindowScreenPlacement(native, placementFromRecord(windowRecord)).bApplied;
 }
 

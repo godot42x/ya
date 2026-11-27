@@ -7,13 +7,18 @@
 
 #include "GameEditor/UI/Dock/EditorDockWorkspace.h"
 #include "GameEditor/UI/Dock/EditorWindowLayout.h"
+#include "GameEditor/UI/Shell/EditorTabSpawnerRegistry.h"
 #include "GameEditor/UI/Shell/EditorWindowRegistry.h"
 
 #include "GUI/Widgets/Controls/DockSpace/DockContext.h"
 
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <gtest/gtest.h>
+#include <string>
+#include <unordered_set>
+#include <vector>
 
 namespace ya
 {
@@ -50,6 +55,23 @@ struct FTempLayoutRoot
         const std::filesystem::path path = root / std::filesystem::path(relative);
         std::filesystem::create_directories(path.parent_path());
         std::ofstream(path) << document.dump(2);
+    }
+};
+
+/// The shipped documents as a clean checkout sees them: the configured defaults
+/// root, and an overrides root that holds nothing. Going through the library
+/// (rather than reading the file) is the point -- this asserts the document the
+/// editor actually opens with, and the live process may well have an arrangement
+/// of its own shadowing the shipped file on this machine.
+struct FShippedLayouts
+{
+    FTempLayoutRoot emptyOverrides{"shipped-overrides"};
+    EditorLayoutLibrary library;
+
+    FShippedLayouts()
+        : library(FEditorLayoutRoots{.defaults  = EditorLayoutLibrary::get().roots().defaults,
+                                     .overrides = emptyOverrides.overridesRoot()})
+    {
     }
 };
 
@@ -153,6 +175,109 @@ TEST(EditorLayoutLibraryTest, AnUnbuiltWindowWritesNoArrangement)
     persistEditorWindowLayout(windows, nullptr, nullptr);
     EXPECT_FALSE(std::filesystem::exists(workspace.root / "overrides" / "Workspace.json"));
     EXPECT_TRUE(EditorLayoutLibrary::get().document(kEditorLayoutWorkspace).empty());
+}
+
+TEST(EditorLayoutLibraryTest, ShippedWorkspaceIsAnEnvelopeOfPanelBearingDockDocuments)
+{
+    // The shipped arrangement is what a clean checkout reads before anything is
+    // arranged, so it has to stand on its own: a v5 envelope whose main record
+    // carries both dock documents, each placing at least one panel.
+    const FShippedLayouts shipped;
+    const nlohmann::json workspace = shipped.library.document(kEditorLayoutWorkspace);
+    ASSERT_TRUE(workspace.is_object()) << "Engine/Config/Layout/Editor/Workspace.json";
+    EXPECT_EQ(workspace.value("version", 0), kEditorWindowLayoutVersion);
+
+    const nlohmann::json* main = findMainEditorWindowRecord(workspace);
+    ASSERT_NE(main, nullptr) << "the shipped arrangement has no window record";
+    EXPECT_EQ(main->value("role", ""), "main");
+
+    for (const char* field : {"windowRoot", "ownedNested"}) {
+        ASSERT_TRUE(main->contains(field) && (*main)[field].is_object()) << field;
+        EXPECT_FALSE(FDockContext::collectLayoutPanelKeys((*main)[field]).empty()) << field;
+    }
+
+    // Machine state is not part of a shipped arrangement. The read side treats a
+    // record without bounds as "keep the platform's placement", so a size or a
+    // monitor written here would pin the first run of every other machine to this
+    // one -- which is the whole point of shipping the file.
+    for (const char* field : {"bounds", "hasOrigin", "monitor", "monitorName", "maximized", "documentKey"}) {
+        EXPECT_FALSE(main->contains(field)) << "shipped arrangement carries machine state: " << field;
+    }
+}
+
+TEST(EditorLayoutLibraryTest, ShippedWorkspaceNamesOnlyRegisteredPanels)
+{
+    // The spawner registry is the only authority for which tab ids exist. The
+    // loader's sanitize step drops a panel nobody registered, so a typo here would
+    // silently shrink the arrangement instead of failing.
+    EditorTabSpawnerRegistry spawners;
+    registerBuiltinEditorTabSpawners(spawners);
+
+    const FShippedLayouts shipped;
+    const nlohmann::json workspace = shipped.library.document(kEditorLayoutWorkspace);
+    const nlohmann::json* main     = findMainEditorWindowRecord(workspace);
+    ASSERT_NE(main, nullptr);
+
+    size_t checked = 0;
+    for (const char* field : {"windowRoot", "ownedNested"}) {
+        if (!main->contains(field) || !(*main)[field].is_object()) {
+            continue;
+        }
+        for (const std::string& key : FDockContext::collectLayoutPanelKeys((*main)[field])) {
+            EXPECT_NE(spawners.find(key), nullptr) << field << " names unregistered tab " << key;
+            ++checked;
+        }
+    }
+    EXPECT_GT(checked, 0u);
+}
+
+TEST(EditorLayoutLibraryTest, ShippedWorkspaceDockSpaceAndTreeAgree)
+{
+    // The dock model imports a tree and then fills its leaves from dockSpace: a
+    // leaf with no record is an empty dock, a record with no leaf is dropped, and
+    // a panel in two places refuses the whole import. All three parse, so only a
+    // consistency check catches them.
+    const FShippedLayouts shipped;
+    const nlohmann::json workspace = shipped.library.document(kEditorLayoutWorkspace);
+    const nlohmann::json* main     = findMainEditorWindowRecord(workspace);
+    ASSERT_NE(main, nullptr);
+
+    for (const char* field : {"windowRoot", "ownedNested"}) {
+        ASSERT_TRUE(main->contains(field) && (*main)[field].is_object()) << field;
+        const nlohmann::json& dock = (*main)[field];
+        ASSERT_TRUE(dock.contains("tree") && dock["tree"].is_object()) << field;
+        ASSERT_TRUE(dock.contains("dockSpace") && dock["dockSpace"].is_object()) << field;
+
+        std::vector<std::string> leaves;
+        std::function<void(const nlohmann::json&)> walk = [&](const nlohmann::json& node) {
+            const std::string kind = node.value("kind", "");
+            if (kind == "leaf" || kind == "stack") {
+                leaves.push_back(node.value("id", ""));
+                return;
+            }
+            ASSERT_EQ(kind, "split") << field;
+            ASSERT_TRUE(node.contains("children") && node["children"].is_array()) << field;
+            for (const nlohmann::json& child : node["children"]) {
+                walk(child);
+            }
+        };
+        walk(dock["tree"]);
+        ASSERT_FALSE(leaves.empty()) << field;
+
+        const std::unordered_set<std::string> leafSet(leaves.begin(), leaves.end());
+        EXPECT_EQ(leafSet.size(), leaves.size()) << field << " repeats a leaf id";
+        for (const std::string& leaf : leaves) {
+            EXPECT_TRUE(dock["dockSpace"].contains(leaf)) << field << " leaf " << leaf << " has no dockSpace record";
+        }
+        for (auto it = dock["dockSpace"].begin(); it != dock["dockSpace"].end(); ++it) {
+            EXPECT_TRUE(leafSet.contains(it.key())) << field << " dockSpace " << it.key() << " has no tree leaf";
+        }
+
+        std::unordered_set<std::string> placed;
+        for (const std::string& key : FDockContext::collectLayoutPanelKeys(dock)) {
+            EXPECT_TRUE(placed.insert(key).second) << field << " places " << key << " twice";
+        }
+    }
 }
 
 } // namespace ya

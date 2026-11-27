@@ -16,7 +16,15 @@
 // One document per concern:
 //   WindowRoot        the window page well
 //   Level/UI/Material/Script   each major editor's own tool dock
-//   Workspace         the user's current arrangement (override only)
+//   Workspace         the whole window arrangement (window envelope)
+//
+// Workspace is shipped AND written: the shipped document is the default
+// arrangement a clean checkout opens with, and the moment the user arranges
+// anything the same name is written under overrides and shadows it. Both are
+// the same document, so a shipped default has to be a complete arrangement --
+// but it carries no machine state (no bounds, monitor or document key). Window
+// geometry belongs to the machine, and a record without it keeps the
+// placement the platform gave the window.
 // ============================================================================
 
 #include "Core/Api.h"

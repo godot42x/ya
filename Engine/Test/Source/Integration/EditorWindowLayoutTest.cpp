@@ -123,6 +123,115 @@ TEST(EditorWindowLayoutTest, RestoreExtraCreatesCoordinatorWindowAndSession)
     EXPECT_EQ(height, 240);
 }
 
+TEST(EditorWindowLayoutTest, GeometrylessMainRecordKeepsTheLiveWindowPlacement)
+{
+    // The shipped default arrangement has no bounds. Recovering a placement from
+    // it must be a no-op: the window keeps what the platform gave it, instead of
+    // being resized to 1x1 by a zero size.
+    GUIWindowManager manager;
+    ASSERT_TRUE(manager.init());
+    EmptyDelegate content;
+    FGUIWindowHostConfig config;
+    config.title  = "Geometryless";
+    config.width  = 320;
+    config.height = 240;
+    const GUIWindowId id = manager.createSession(config, content, nullptr);
+    if (id == 0) {
+        GTEST_SKIP() << "SDL native window create failed";
+    }
+    IGUIWindowSession* session = manager.findSession(id);
+    ASSERT_NE(session, nullptr);
+    ASSERT_NE(session->nativeWindow(), nullptr);
+
+    int beforeWidth = 0;
+    int beforeHeight = 0;
+    session->nativeWindow()->getWindowSize(beforeWidth, beforeHeight);
+
+    const nlohmann::json record = {
+        {"role", "main"},
+        {"windowId", kDefaultEditorWindowId},
+        {"windowRoot", EditorDockWorkspace::factoryLayout()},
+    };
+    EXPECT_FALSE(recoverEditorWindowPlacement(*session->nativeWindow(), record));
+
+    int afterWidth = 0;
+    int afterHeight = 0;
+    session->nativeWindow()->getWindowSize(afterWidth, afterHeight);
+    EXPECT_EQ(afterWidth, beforeWidth);
+    EXPECT_EQ(afterHeight, beforeHeight);
+    EXPECT_GT(afterWidth, 1);
+
+    manager.destroySession(id);
+}
+
+TEST(EditorWindowLayoutTest, RestoreGeometrylessExtraKeepsHostSize)
+{
+    // A record without bounds is the shipped default arrangement, not an
+    // arrangement of this machine. Reading the missing size as zero would create
+    // the window 1x1, which is what a first run on a clean checkout would open.
+    EditorTabSpawnerRegistry spawners;
+    spawners.add({
+        .tabId          = "material-editor",
+        .title          = "Material",
+        .toolsMenuLabel = "Material",
+        .scope          = EEditorTabScope::WindowRootEditor,
+        .ownerEditorId  = kMaterialEditorRootId,
+        .placement      = EEditorTabPlacement::WindowRootDock,
+        .detachPolicy   = EEditorTabDetachPolicy::IndependentWindow,
+        .spawn          = [](FEditorTabSpawnContext&) { return std::make_shared<UICanvasPanel>("M"); },
+    });
+
+    const nlohmann::json extraRoot = {
+        {"version", 2},
+        {"tree", {{"kind", "leaf"}, {"id", "main"}}},
+        {"dockSpace",
+         {{"main", {{"panels", nlohmann::json::array({"material-editor"})}, {"selected", "material-editor"}}}}},
+        {"floating", nlohmann::json::array()},
+    };
+    const nlohmann::json document = {
+        {"version", kEditorWindowLayoutVersion},
+        {"windows",
+         nlohmann::json::array({
+             nlohmann::json{{"role", "main"},
+                            {"windowRoot", EditorDockWorkspace::factoryLayout()},
+                            {"ownedNested", EditorDockWorkspace::factoryOwnedNestedLayout()}},
+             nlohmann::json{{"role", "tornOff"},
+                            {"windowId", 2},
+                            {"ownerEditorId", kMaterialEditorRootId},
+                            {"activeRootId", kMaterialEditorRootId},
+                            {"windowRoot", extraRoot},
+                            {"ownedNested", nlohmann::json::object()}},
+         })},
+    };
+
+    EditorWindowRegistry windows;
+    GUIWindowManager manager;
+    ASSERT_TRUE(manager.init());
+    EmptyDelegate content;
+    FEditorNativeTearOff env{
+        .coordinator = &manager,
+        .content     = &content,
+        .windows     = &windows,
+        .spawners    = &spawners,
+    };
+    const size_t restored = restoreEditorExtraWindows(env, document);
+    if (restored == 0 && manager.extraWindowCount() == 0) {
+        GTEST_SKIP() << "SDL native window create failed";
+    }
+    ASSERT_EQ(restored, 1u);
+
+    EditorWindowSession* extra = windows.find(2);
+    ASSERT_NE(extra, nullptr);
+    IGUIWindowSession* gui = manager.findSession(extra->hostGuiWindowId());
+    ASSERT_NE(gui, nullptr);
+    ASSERT_NE(gui->nativeWindow(), nullptr);
+    int width = 0;
+    int height = 0;
+    gui->nativeWindow()->getWindowSize(width, height);
+    EXPECT_GT(width, 1);
+    EXPECT_GT(height, 1);
+}
+
 TEST(EditorWindowLayoutTest, RestoreDoesNotTreatOverlayFloatingPosAsScreen)
 {
     EditorTabSpawnerRegistry spawners;
