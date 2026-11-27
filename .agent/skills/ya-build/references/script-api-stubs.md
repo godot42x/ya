@@ -10,12 +10,14 @@ Lua 作者面的函数清单与注解由**引擎注册表**生成，不手写、
 - 控制面出口：`script.apiList` 把注册表导出成 `[{module, name, params, types, summary}]`。
   Lua 与 JS 前端投影的是同一份注册表，所以这份清单对两者都成立。
 
-## 产物（都提交进仓库）
+## 产物（生成物，当前工作区里没有这三份文件）
+
+生成脚本仍把它们写到这些路径。目录不在时先确认本工作区是否还把 RPG 当 Lua 作者面，再跑生成，不要按文档把文件补回来。
 
 | 文件 | 谁写 | 用途 |
 | --- | --- | --- |
 | `Example/2DRpgPrototype/Content/LuaStubs/api.json` | `script_api_dump.py` | 引擎报告的原始清单 |
-| `Example/2DRpgPrototype/Content/LuaStubs/ya_api.lua` | `ya_lua_stubs.py` | EmmyLua 注解（`---@meta`） |
+| `Example/2DRpgPrototype/Content/LuaStubs/ya_api.lua` | `script_api_dump.py` | EmmyLua 注解（`---@meta`） |
 | `Example/2DRpgPrototype/.luarc.json` | 手写 | 让 LuaLS 读 stubs，并声明运行时全局 |
 
 ## 用法
