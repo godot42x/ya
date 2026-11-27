@@ -2,6 +2,7 @@
 
 #include "Core/Event.h"
 #include "Core/KeyCode.h"
+#include "Core/Os/OsEvent.h"
 #include "Core/Scripting/ScriptApiRegistry.h"
 #include "GUI/Widgets/UiWidgetSearch.h"
 #include "GUI/Widgets/WidgetTree.h"
@@ -188,25 +189,45 @@ void registerEditorUiScriptApis(ScriptApiRegistry& registry, EditorWindowTreeRes
                 const float dx = step.value("dx", 0.0f);
                 const float dy = step.value("dy", 0.0f);
 
-                const auto send = [&](const Event& event) {
-                    const WidgetEventContext ctx{.logicalPoint = point};
-                    return probe.tree->dispatchEvent(event, ctx);
+                // The gesture itself (which events, in what order, how a drag
+                // interpolates) belongs to the input layer: OsEventPump already
+                // defines it for the physical stream, so this only decides where
+                // the events go. Route is the last event's answer -- the release
+                // of a click, the move that ended a drag -- which is the same
+                // widget the press landed on while it captured.
+                glm::vec2 at           = point;
+                int       routeMove    = 0;
+                int       routePress   = 0;
+                int       routeRelease = 0;
+                int       routeWheel   = 0;
+                const auto send        = [&](const Event& event) {
+                    if (const auto* move = dynamic_cast<const MouseMoveEvent*>(&event)) {
+                        at = {move->getX(), move->getY()};
+                    }
+                    const WidgetEventContext ctx{.logicalPoint = at};
+                    const int handled = static_cast<int>(probe.tree->dispatchEvent(event, ctx));
+                    if (dynamic_cast<const MouseMoveEvent*>(&event) != nullptr) {
+                        routeMove = handled;
+                    }
+                    else if (dynamic_cast<const MouseButtonPressedEvent*>(&event) != nullptr) {
+                        routePress = handled;
+                    }
+                    else if (dynamic_cast<const MouseButtonReleasedEvent*>(&event) != nullptr) {
+                        routeRelease = handled;
+                    }
+                    else if (dynamic_cast<const MouseScrolledEvent*>(&event) != nullptr) {
+                        routeWheel = handled;
+                    }
                 };
 
-                EWidgetRouteResult route = EWidgetRouteResult::NotHandled;
                 if (kind == "move") {
-                    route = send(MouseMoveEvent(point.x, point.y));
+                    OsEventPump::emitMouseMotion(send, point.x, point.y);
                 }
                 else if (kind == "click") {
-                    (void)send(MouseMoveEvent(point.x, point.y));
-                    MouseButtonPressedEvent press(button);
-                    press._clickCount = 1u;
-                    route             = send(press);
-                    (void)send(MouseButtonReleasedEvent(button));
+                    OsEventPump::emitMouseClick(send, point.x, point.y, button);
                 }
                 else if (kind == "wheel") {
-                    (void)send(MouseMoveEvent(point.x, point.y));
-                    route = send(MouseScrolledEvent(dx, dy));
+                    OsEventPump::emitMouseScroll(send, point.x, point.y, dx, dy);
                 }
                 else if (kind == "drag") {
                     glm::vec2 end = point + glm::vec2(dx, dy);
@@ -214,23 +235,28 @@ void registerEditorUiScriptApis(ScriptApiRegistry& registry, EditorWindowTreeRes
                         end = {to->value("x", end.x), to->value("y", end.y)};
                     }
                     const int slices = std::max(2, step.value("slices", 8));
-                    (void)send(MouseMoveEvent(point.x, point.y));
-                    MouseButtonPressedEvent press(button);
-                    press._clickCount = 1u;
-                    route             = send(press);
-                    for (int slice = 1; slice <= slices; ++slice) {
-                        const float             t      = static_cast<float>(slice) / static_cast<float>(slices);
-                        const glm::vec2         moving = glm::mix(point, end, t);
-                        const WidgetEventContext ctx{.logicalPoint = moving};
-                        route = probe.tree->dispatchEvent(MouseMoveEvent(moving.x, moving.y), ctx);
-                    }
-                    const WidgetEventContext ctxEnd{.logicalPoint = end};
-                    route = probe.tree->dispatchEvent(MouseButtonReleasedEvent(button), ctxEnd);
+                    OsEventPump::emitMouseDrag(send, point.x, point.y, end.x, end.y, button,
+                                               static_cast<uint32_t>(slices));
                     point = end;
                 }
                 else {
                     throw Error(std::format("editor.ui.drive: unknown kind '{}' (move|click|wheel|drag)", kind));
                 }
+                // Report the step's own event: the press of a click (a tab that
+                // switched is gone by its release), the wheel, the release that
+                // ends a drag. Falling back keeps a pointless release from
+                // hiding a handled press.
+                int reported = routeMove;
+                if (kind == "click") {
+                    reported = routePress != 0 ? routePress : routeRelease;
+                }
+                else if (kind == "wheel") {
+                    reported = routeWheel;
+                }
+                else if (kind == "drag") {
+                    reported = routeRelease != 0 ? routeRelease : routeMove;
+                }
+                const EWidgetRouteResult route = static_cast<EWidgetRouteResult>(reported);
 
                 trace.push_back(Json{
                     {"kind", kind},

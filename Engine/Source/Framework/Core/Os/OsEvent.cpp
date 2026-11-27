@@ -265,6 +265,27 @@ void OsEventPump::emitMouseScroll(const std::function<void(const Event&)>& emit,
     emit(scroll);
 }
 
+void OsEventPump::emitMouseClick(const std::function<void(const Event&)>& emit, float x, float y, EMouse::T button)
+{
+    emitMouseButton(emit, button, x, y, true);
+    MouseButtonReleasedEvent release(button);
+    emit(release);
+}
+
+void OsEventPump::emitMouseDrag(const std::function<void(const Event&)>& emit, float fromX, float fromY,
+                                float toX, float toY, EMouse::T button, uint32_t slices)
+{
+    slices = std::max<uint32_t>(2u, slices);
+    emitMouseButton(emit, button, fromX, fromY, true);
+    for (uint32_t slice = 1; slice <= slices; ++slice) {
+        const float t = static_cast<float>(slice) / static_cast<float>(slices);
+        MouseMoveEvent move(fromX + (toX - fromX) * t, fromY + (toY - fromY) * t);
+        emit(move);
+    }
+    MouseButtonReleasedEvent release(button);
+    emit(release);
+}
+
 void OsEventPump::enqueueKey(EKey::T key, bool bDown, uint32_t pollsUntilEmit)
 {
     g_injectedKeys.push_back(PendingKey{

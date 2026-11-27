@@ -767,11 +767,13 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
         "action:'down'|'up'} for a button. Coordinates go through the same presentation mapping "
         "as real events. The move also warps the OS pointer (global coords + window offset), so "
         "hover, polling, and the window enter/leave state all agree — a synthetic move without "
-        "the warp fights the platform's leave-marker path.",
+        "the warp fights the platform's leave-marker path. Pass warp:false to send the same "
+        "events without touching the OS pointer, for callers that must leave the desktop alone.",
         Json{{"x", {{"type", "number"}}},
              {"y", {{"type", "number"}}},
              {"button", {{"type", "string"}}},
-             {"action", {{"type", "string"}}}},
+             {"action", {{"type", "string"}}},
+             {"warp", {{"type", "boolean"}}}},
         [](const Json& args) -> Json {
             App& app = []() -> App& {
                 App* current = App::get();
@@ -787,14 +789,16 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
             // enter/leave bookkeeping, and a window the platform thinks the
             // pointer left answers every synthetic position with the
             // -1000000 leave marker (SdlEventSource), poisoning the poll.
-            int winX = 0;
-            int winY = 0;
-            if (NativeWindowManager* nwm = app.getNativeWindowManager()) {
-                if (INativeWindow* window = nwm->getMainWindow()) {
-                    window->getWindowPosition(winX, winY);
+            if (args.value("warp", true)) {
+                int winX = 0;
+                int winY = 0;
+                if (NativeWindowManager* nwm = app.getNativeWindowManager()) {
+                    if (INativeWindow* window = nwm->getMainWindow()) {
+                        window->getWindowPosition(winX, winY);
+                    }
                 }
+                OsEventPump::warpGlobalMouse(static_cast<float>(winX) + x, static_cast<float>(winY) + y);
             }
-            OsEventPump::warpGlobalMouse(static_cast<float>(winX) + x, static_cast<float>(winY) + y);
 
             const auto emitNow = [&app](const Event& event) { app.dispatchEvent(event); };
             OsEventPump::emitMouseMotion(emitNow, x, y);
@@ -867,6 +871,65 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
             const auto emitNow = [&app](const Event& event) { app.dispatchEvent(event); };
             OsEventPump::emitMouseScroll(emitNow, x, y, dx, dy);
             return Json{{"x", x}, {"y", y}, {"dx", dx}, {"dy", dy}};
+        });
+
+    api.registerFunction(
+        "input.inject_drag",
+        "Injects one drag as the events a hand produces: move onto from, press, `slices` moves "
+        "up to to, release — all through the same App::dispatchEvent path the pump uses. "
+        "Args: {from:{x,y}, to:{x,y}, slices?, button?, warp?}. slices defaults to 8 because a "
+        "splitter follows every move and clamps per move. warp (default true) moves the OS "
+        "pointer with the stream like input.inject_mouse; pass false to leave the desktop alone. "
+        "Returns the corner points it emitted.",
+        Json{{"from", {{"type", "object"}}},
+             {"to", {{"type", "object"}}},
+             {"slices", {{"type", "integer"}}},
+             {"button", {{"type", "string"}}},
+             {"warp", {{"type", "boolean"}}}},
+        [](const Json& args) -> Json {
+            App& app = []() -> App& {
+                App* current = App::get();
+                if (!current) {
+                    throw Error("input.inject_drag: app not available");
+                }
+                return *current;
+            }();
+            const Json& from = args.at("from");
+            const Json& to   = args.at("to");
+            const float fromX = from.at("x").get<float>();
+            const float fromY = from.at("y").get<float>();
+            const float toX   = to.at("x").get<float>();
+            const float toY   = to.at("y").get<float>();
+
+            EMouse::T which = EMouse::Left;
+            const std::string button = args.value("button", "left");
+            if (button == "right") {
+                which = EMouse::Right;
+            }
+            else if (button == "middle") {
+                which = EMouse::Middle;
+            }
+            else if (button != "left") {
+                throw Error(std::format("input.inject_drag: unknown button '{}'", button));
+            }
+            const uint32_t slices = args.value("slices", 8u);
+
+            if (args.value("warp", true)) {
+                int winX = 0;
+                int winY = 0;
+                if (NativeWindowManager* nwm = app.getNativeWindowManager()) {
+                    if (INativeWindow* window = nwm->getMainWindow()) {
+                        window->getWindowPosition(winX, winY);
+                    }
+                }
+                OsEventPump::warpGlobalMouse(static_cast<float>(winX) + fromX, static_cast<float>(winY) + fromY);
+            }
+
+            const auto emitNow = [&app](const Event& event) { app.dispatchEvent(event); };
+            OsEventPump::emitMouseDrag(emitNow, fromX, fromY, toX, toY, which, slices);
+            return Json{{"from", {{"x", fromX}, {"y", fromY}}},
+                        {"to", {{"x", toX}, {"y", toY}}},
+                        {"slices", slices}};
         });
 
     api.registerFunction(
