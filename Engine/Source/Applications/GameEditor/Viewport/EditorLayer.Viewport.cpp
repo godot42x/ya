@@ -8,9 +8,13 @@ std::vector<RenderOverlayText2D> EditorLayer::buildViewportCameraOverlayTexts() 
         return {};
     }
 
-    const glm::quat rotQuat  = glm::quat(glm::radians(_camera._rotation));
-    const glm::vec3 forward  = rotQuat * FMath::Vector::WorldForward;
     const glm::vec3 position = _camera.getPosition();
+    // Angles rather than a direction vector: the overlay exists to answer "which
+    // way is the camera facing", and a unit vector makes the reader do the
+    // trigonometry. The camera stores Euler degrees already. ASCII only: the
+    // overlay font is a subset without a degree glyph.
+    const float yaw   = _camera._rotation.y;
+    const float pitch = _camera._rotation.x;
 
     std::vector<RenderOverlayText2D> texts;
     texts.reserve(2);
@@ -22,7 +26,7 @@ std::vector<RenderOverlayText2D> EditorLayer::buildViewportCameraOverlayTexts() 
         .depth       = 0.0f,
     });
     texts.push_back(RenderOverlayText2D{
-        .text        = std::format("Dir {:+.2f} {:+.2f} {:+.2f}", forward.x, forward.y, forward.z),
+        .text        = std::format("Yaw {:+.1f}  Pitch {:+.1f}", yaw, pitch),
         .viewPos = {kViewportCameraOverlayMarginX, kViewportCameraOverlayMarginY + 18.0f + kViewportCameraOverlayLineSpacing},
         .color       = {0.75f, 0.86f, 1.0f, 0.92f},
         .fontSize    = 16,
