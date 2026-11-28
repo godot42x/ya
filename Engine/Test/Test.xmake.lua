@@ -177,6 +177,19 @@ if get_config("ya_profile") ~= "gui" then
         add_packages("gtest")
     end
 
+    -- Script closure: links ONLY the Lua module. The asset type the module owns
+    -- (LuaScriptAssetRef: name, extensions, ref type) has to be declared and
+    -- registered by the module itself -- if .lua only became a type because an
+    -- editor or runtime target pulled it in, this gate would not see it.
+    target("ya-script-lua-test")
+    do
+        set_kind("binary")
+        set_group("test")
+        ya_test_sources("Support", "ScriptLua")
+        add_deps("ya-script-lua")
+        add_packages("gtest")
+    end
+
     -- Vulkan backend build/link closure: proves ya-rhi-vulkan is
     -- independently consumable without GUI/Render3D/Host. There is nothing to
     -- prove when this configure does not compile that backend.
