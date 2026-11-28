@@ -24,11 +24,12 @@ import sys
 import time
 from pathlib import Path
 
-from . import cache, lease, proof, vulkan_sdk, workspace
+from . import cache, jobs as job_budget, lease, proof, vulkan_sdk, workspace
 from ya_tools import launch  # the one place this tooling records a child process
 from ya_tools.log import log
 
 JOB_ENV = "YA_BUILD_JOBS"
+MAX_JOBS_ENV = "YA_BUILD_MAX_JOBS"
 LINKJOBS_ENV = "YA_BUILD_LINKJOBS"
 SLOTS_ENV = "YA_BUILD_SLOTS"
 MAX_LOAD_ENV = "YA_BUILD_MAX_LOAD"
@@ -136,22 +137,22 @@ def build(argv: list[str], *, env: dict[str, str] | None = None, record: bool = 
 def _build_locked(root: Path, argv: list[str], *, env: dict[str, str] | None,
                   record: bool) -> int:
     """The build itself, with the checkout lease already held."""
-    # Job count is NOT this module's call: xmake.lua owns the machine's rule (1 GiB per compile
-    # process plus a swap job on macOS, capped by RAM and ncpu). Passing -j here silently disabled
-    # that rule -- it returns early whenever options.jobs is set -- so a build through this entry
-    # would use a guess instead of the owner's budget. Only an explicit override is forwarded.
-    budget = os.environ.get(JOB_ENV, "")
+    # The job budget is this module's call, from RAM *and* swap headroom (see build/jobs.py).
+    # xmake.lua used to own it and added two jobs past the RAM budget unconditionally, which on a
+    # machine already swapping 8 of 9 GiB turns every build into a page-in storm. The rule is gone
+    # so there is one authority; an explicit YA_BUILD_JOBS still overrides everything.
+    budget = job_budget.plan(job_budget.read_state(), job_budget.cpu_count(),
+                             explicit=os.environ.get(JOB_ENV, ""),
+                             max_jobs=os.environ.get(MAX_JOBS_ENV, ""))
     linkjobs = os.environ.get(LINKJOBS_ENV, "1")
     slots = os.environ.get(SLOTS_ENV, "2")
 
-    gb = free_gb()
-    log("ya_build", f"free {gb} GB -> "
-        + (f"-j{int(budget)} ({JOB_ENV})" if budget else "jobs from xmake.lua's rule")
-        + f" --linkjobs={linkjobs}, {slots} machine slot(s)", file=sys.stderr)
+    log("ya_build", f"{budget.reason} --linkjobs={linkjobs}, {slots} machine slot(s)",
+        file=sys.stderr)
 
     child = dict(env if env is not None else workspace.child_env())
     child[SLOTS_ENV] = slots
-    jobs = [f"-j{int(budget)}"] if budget else []
+    jobs = [f"-j{budget.jobs}"]
     command = [sys.executable, str(LOCK), "--kind", "machine", "run", "--",
                "xmake", "-P", str(root), *jobs, f"--linkjobs={linkjobs}", *argv]
     log("ya_build", f"project root {root}", file=sys.stderr)

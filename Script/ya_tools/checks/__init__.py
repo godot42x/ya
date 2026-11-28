@@ -271,6 +271,10 @@ CHECKS: tuple[Check, ...] = (
     _row("control-adapters", "ya_tools/control/test_adapters.py"),
     _row("control-launch", "ya_tools/control/test_launch.py"),
     _row("build-selftest", "ya_tools/build/test_build.py", needs=("python-env",)),
+    # The -j budget arrives from build/jobs.py on every build, and the branch that matters is the
+    # one for a machine already swapping: it used to ADD two jobs there. Pure arithmetic over
+    # injected numbers, so it costs a second and not a minute of the gate.
+    _row("build-jobs-test", "ya_tools/build/test_jobs.py", needs=("python-env",)),
     # The jitter verdict decides whether a shadow edge hops or merely travels, and a
     # verdict stuck on "smooth" would make a crawling tree look fixed. Its known-good
     # and known-bad pairs are therefore a gate: a steady pan must stay green, an

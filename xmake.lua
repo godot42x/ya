@@ -34,59 +34,10 @@ option("ya_stacktrace")
     set_description("Stack trace model: execinfo (POSIX default), noop (Windows/wasm default), std (C++23), boost (opt-in, fetches the package)")
 option_end()
 
--- Per-job RSS is what decides whether this rule helps or starves the machine.
--- Measured on this tree (10-core / 16 GiB, release, unity builds): one clang
--- frontend peaks at 60-70 MB, so the old 1536 MB guess was ~20x too high and
--- collapsed a 10-core box to 4 compile jobs. 512 MB keeps a 4x margin over the
--- measured peak and still bounds 10 jobs to ~5 GiB of the ~12 GiB budget.
--- Cap from physical RAM (minus a reserve for the OS and editor) and from memory
--- that is reclaimable right now, then allow two extra jobs to spill into swap.
--- An explicit `xmake -j N` is left unchanged.
-rule("ya.macos.compile_jobs")
-    set_kind("project")
-    before_build(function ()
-        if os.host() ~= "macosx" then
-            return
-        end
-        import("core.base.option")
-        local options = option.options()
-        if options.jobs ~= nil then
-            return
-        end
-
-        local per_job_mb = 512
-        local reserve_mb = 3072
-        local total_mb = os.meminfo("totalsize") or 0
-        local avail_mb = os.meminfo("availsize") or total_mb
-        local ncpu = os.cpuinfo("ncpu") or 1
-
-        local function jobs_for(mb)
-            if mb <= 0 then
-                return 1
-            end
-            return math.max(1, math.floor(mb / per_job_mb))
-        end
-
-        local cap = math.min(ncpu, jobs_for(total_mb - reserve_mb), jobs_for(avail_mb))
-        cap = math.max(1, cap)
-        -- Two jobs past the RAM budget; the rest stays on physical memory.
-        local swap_jobs = 2
-        cap = math.min(ncpu, cap + swap_jobs)
-        local default_jobs = os.default_njob()
-        if cap >= default_jobs then
-            return
-        end
-
-        options.jobs = tostring(cap)
-        cprint(
-            "${bright}macos: compile jobs %d (xmake default %d; %.1f GiB free / %.1f GiB)${clear}",
-            cap,
-            default_jobs,
-            avail_mb / 1024,
-            total_mb / 1024)
-    end)
-rule_end()
-add_rules("ya.macos.compile_jobs")
+-- Compile jobs are decided by Script/ya_tools/build/service.py (build/jobs.py), which reads
+-- RAM *and* swap headroom and passes -j explicitly. There is deliberately no rule here: a second
+-- place computing the budget is how the old one kept adding spill jobs on a machine that was
+-- already swapping 8 of its 9 GiB.
 
 -- NOTE (macOS Vulkan SDK): installed by Script/ya_tools/environment/setup_vulkan_sdk_macos.py into
 -- the MAIN project's repo-local dir Engine/ThirdParty/VulkanSDK (real files;

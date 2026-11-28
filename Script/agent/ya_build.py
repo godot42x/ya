@@ -11,7 +11,8 @@ does. What is left here is the command-line shape: agent scripts and verifiers c
     Script/ya_lock.py --kind machine status
 
 Environment:
-  YA_BUILD_JOBS         override the computed -j
+  YA_BUILD_JOBS         override the computed -j (no memory/swap sensing)
+  YA_BUILD_MAX_JOBS     ceiling for the sensed -j, which still senses below it
   YA_BUILD_SLOTS        machine-wide slots (default 2)
   YA_BUILD_LINKJOBS     parallel link jobs (default 1: link steps are the memory spike)
   YA_BUILD_MAX_LOAD     wait while the load average is at or above this (default 8)
