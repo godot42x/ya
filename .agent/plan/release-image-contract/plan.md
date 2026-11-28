@@ -38,3 +38,39 @@ release 配置下，引擎的可执行文件与共享库对“同一份头文件
 - release 全量测试中由这两类机制解释的红转绿；debug 保持 2185 全绿。
 - `nm` 证据：release 产物里不再有被跨镜像引用的 `weak private external` 数据符号。
 - 检查器双向自检通过，并接入 `./ya lint`。
+
+## 为什么 `std::type_index` 在这里失效（ABI 规则，不是标准库缺陷）
+
+arm64 Apple 的 libc++ 走 `NonUniqueARMRTTIBit`（`_LIBCPP_TYPEINFO_COMPARISON_IMPLEMENTATION = 3`），
+其头文件把规则写明了：RTTI 指针的最高位标记“这份 typeinfo 不保证程序内唯一”；比较时
+**两份都唯一才比地址，两份都不唯一才比类型名字符串，一份唯一一份不唯一则必然不等**。
+“跨链接镜像边界时，这类类型被视为不同类型”是设计意图，不是 bug（`typeinfo` 头 142–172 行）。
+
+我们的构建恰好制造了混合态：`mode.release` 让 binary 侧走 hidden（非唯一位），dylib 侧保持默认可见
+（唯一）。于是同一类型在两边的 `operator==`、`std::type_index`、`hash_code()` 全部不等——这正是
+实测到的 `operator_eq=0 type_index_eq=0 hash_eq=0`。debug 是统一的 default/default，所以全绿；
+**不能用 debug 绿来否定这条**。
+
+## 可复用的既有解法
+
+仓库里早有正确键：`refl::type_index_t` 在 2026-07-22 的 `[reflection] stabilize type identity across
+modules` 里，从“运行时自增 uint32”（每个镜像各一份计数器，跨模块必不同）改成**编译期对
+`compilerTypeName<T>()` 做 FNV-1a 的 uint64**，并配 `canonical_type_name` 去掉 struct/class/enum
+前缀，保证 MSVC 与 Clang 得到同一个键。今天它经 `Core/TypeIndex.h` 暴露为 `ya::type_index_v<T>`。
+
+所以问题不是缺解法，而是**解法没覆盖到位**：同一个身份存在两套键。
+
+| 位置 | 现在的键 | 后果 |
+| --- | --- | --- |
+| `GUI/Widgets/Style.h` 的 `UIStyleSet` 桶键 | `std::type_index(typeid(TStyle))`，而同文件 `diagnoseStyleKey`/`lookupStyleKey` 已用 `ya::type_index_v` | 样式找不到，回落默认主题（release 25 条） |
+| `Core/MessageBus.h` 的订阅类型键 | `typeid(T).hash_code()` + `YA_ENSURE(subscriber.type == type)` | 跨镜像订阅者**静默收不到消息**（6 个使用点，无测试） |
+| `Core/Common/RetainedResource.h` | `std::type_index` 运行时类型检查 | 需按“是否跨镜像”分类，跨则同样失效（RHI 3 处 + 编辑器 1 处） |
+
+## 检查器范围（克制）
+
+不新增第三条检查器：规则并进 `check_image_state.py`（它的主题就是跨镜像状态），只加一条
+`[identity-key]`——`0_include` 内禁止把 `std::type_index`、`typeid(T).hash_code()` 当身份键；
+`typeid(...).name()` 仅作显示不算；推荐且唯一允许的键是 `ya::type_index_v`。
+
+首次全量扫一遍当训练集（当前命中 10 处：Style 2、MessageBus 5、RetainedResource 3），逐处修或写
+可被否定的豁免理由；接入 commit hook 后只扫改动文件（`--changed`），`./ya lint` 保留全量。
