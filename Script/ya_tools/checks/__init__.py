@@ -212,6 +212,11 @@ CHECKS: tuple[Check, ...] = (
          verdicts=((2, ENVIRONMENT, "the audit needs a ya-testing built from this source tree"),),
          fix="./ya b ya-testing  # then rerun; a stale binary would judge a field that no longer exists"),
     _row("static-one-image", "ya_tools/checks/ya_agent_static_lint.py", "--strict"),
+    # The exported surface: a mutable inline static or an exception without a key function is one
+    # copy per image in a release build, and the copies do not coalesce. Its selftest is a row of
+    # its own because a checker that cannot go red is not a checker.
+    _row("image-state", "ya_tools/checks/check_image_state.py", "--strict"),
+    _row("image-state-selftest", "ya_tools/checks/check_image_state.py", "--self-test"),
     _row("design-tokens", "../Design/regen.py", "--check", failure="stale",
          fix="uv run --python 3.12 python Design/regen.py"),
     # The probe reports two different non-zero results and this row must not flatten them: 2 is

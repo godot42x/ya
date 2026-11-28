@@ -152,12 +152,21 @@ __attribute__((constructor(65535))) static void __static_init_end() { StaticInit
 
 #elif !defined(_MSC_VER)
   // 标准 C++ 回退方案（使用全局对象构造顺序）
+  //
+  // 这两个标记按 TU 各一份是语义要求，不是遗漏：每个包含本头的 TU 在自身静态
+  // 初始化时调用一次 recordStart/recordEnd，而 recordStart 用 compare_exchange
+  // 只接受第一个调用者——所以“最早的那个静态初始化”才是被记录的时刻。改成一份
+  // out-of-line 共享对象后，只有拥有它的那个镜像会执行构造，记录到的开始时刻会
+  // 晚于其它镜像里真正的首个静态初始化，这个分析器就在量错东西。
+  // 顺带：当前只有既非 GCC/Clang 也非 MSVC 的编译器走到这一支。
+  // image-state-waiver: 每 TU 一份正是它要的语义；共享一份会把首个静态初始化记晚
 namespace ya::profiling::detail
 {
 struct StaticInitStartMarker
 {
     StaticInitStartMarker() { StaticInitProfiler::recordStart(); }
 };
+// image-state-waiver: 每 TU 一份正是它要的语义（理由见上）；共享一份会把首个静态初始化记晚
 inline static StaticInitStartMarker __static_init_start_obj;
 } // namespace ya::profiling::detail
 
@@ -168,6 +177,7 @@ struct StaticInitEndMarker
 {
     ~StaticInitEndMarker() { StaticInitProfiler::recordEnd(); }
 };
+// image-state-waiver: 同上——首个 recordEnd 生效，每 TU 一份才能取到最晚的那次析构
 inline static StaticInitEndMarker __static_init_end_obj;
 } // namespace ya::profiling::detail
 #endif
