@@ -4,6 +4,7 @@
 #include "Core/Common/AssetSlot.h"
 #include "Core/TypeIndex.h"
 
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -51,11 +52,32 @@ class IDocumentAssetStore : public IAssetStore
            path.compare(path.size() - extension.size(), extension.size(), extension) == 0;
 }
 
+/// What a shipped build may do with a file carrying this type's suffixes, as the
+/// type declares it. The default is not a guess the packer makes for the type: a
+/// type that knows its own trade answers here, and the packer reports that answer.
+enum class EAssetPacking : uint8_t
+{
+    /// The type does not decide. The packer falls back to "a document, or a source
+    /// the runtime reads through an importer, ships as authored bytes; everything
+    /// else needs an offline producer". Only for types whose shipping story is
+    /// exactly that default.
+    Auto,
+    /// The runtime reads these authored bytes, and the format's dependency producer
+    /// proves the edge set, so the package closure is complete.
+    Shippable,
+    /// The runtime provider can read the file, but these bytes are import input: the
+    /// shipped bytes are the cooked product, and the offline graph has no producer
+    /// for the input's internal references. A package cannot prove the closure is
+    /// complete, so it must refuse the file by name instead of calling it a leaf.
+    NeedsProducer,
+};
+
 struct YA_CORE_API AssetTypeDesc
 {
     std::string              name;
     std::string              displayName;
     std::vector<std::string> extensions;
+    EAssetPacking            packing       = EAssetPacking::Auto;
     type_index_t             refType       = 0;
     type_index_t             resourceType  = 0;
     IAssetStore*             store         = nullptr;

@@ -25,6 +25,9 @@ struct YA_SCENE_SERIALIZATION_API SceneAssetRef : public AssetRefBase
             .name        = "Scene",
             .displayName = "Select Scene",
             .extensions  = {".scene.json"},
+            // Authored document: the scene dependency producer proves which
+            // entities and assets it names.
+            .packing     = EAssetPacking::Shippable,
             .refType     = type_index_v<SceneAssetRef>,
         };
     }

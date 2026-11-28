@@ -25,6 +25,9 @@ struct YA_GUI_API UIDocumentAssetRef : public AssetRefBase
             .name        = "UIDocument",
             .displayName = "Select UI Document",
             .extensions  = {std::string(UIDocumentStore::kFileExtension)},
+            // Authored document the UI runtime reads at run time; its producer
+            // proves the widget and asset references it names.
+            .packing     = EAssetPacking::Shippable,
             .refType     = type_index_v<UIDocumentAssetRef>,
         };
     }

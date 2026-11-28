@@ -1462,25 +1462,25 @@ FAssetTypeReport AssetOperations::assetTypes()
         if (desc.extensions.empty()) {
             continue;
         }
-        // Packable means "the runtime reads these authored bytes and the graph can
-        // follow their edges". A document or an imported source has that by
-        // construction; a type whose format registers a dependency producer does too
-        // (scene, .yaui, .yaanim, .lua, .prefab, .ya.material, .yatileset). A type with
-        // no producer would ship bytes whose references nobody can prove.
-        bool packable = desc.isDocument || AssetImporterRegistry::get().find(desc.name) != nullptr;
-        if (!packable) {
-            for (const std::string& extension : desc.extensions) {
-                if (hasAssetDependencyProducer(extension)) {
-                    packable = true;
-                    break;
-                }
-            }
+        // Packability is the type's own declaration, not a property the packer infers
+        // from another registry. Authored documents (the runtime reads the bytes, and
+        // the format's dependency producer proves the edge set) and import inputs (the
+        // shipped form is the cooked product, so no producer can prove the input's
+        // nested references) share the same suffix list shape but not the answer.
+        const char* packingState = "needs_producer";
+        switch (desc.packing) {
+            case EAssetPacking::Shippable: packingState = "shippable"; break;
+            case EAssetPacking::NeedsProducer: packingState = "needs_producer"; break;
+            case EAssetPacking::Auto:
+                packingState = desc.isDocument || AssetImporterRegistry::get().find(desc.name) != nullptr
+                                   ? "shippable"
+                                   : "needs_producer";
+                break;
         }
         FAssetTypePacking packing;
         packing.name = desc.name;
         for (const std::string& extension : desc.extensions) {
-            packing.suffixes.push_back(
-                FAssetTypePackingSuffix{extension, packable ? "shippable" : "needs_producer"});
+            packing.suffixes.push_back(FAssetTypePackingSuffix{extension, packingState});
         }
         report.types.push_back(std::move(packing));
     }
