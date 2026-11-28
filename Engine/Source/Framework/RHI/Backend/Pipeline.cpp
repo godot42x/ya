@@ -1,8 +1,10 @@
 #include "RHI/Core/Pipeline.h"
-#include "RHI/Backend/Vulkan/VulkanPipeline.h"
-#include "RHI/Backend/Vulkan/VulkanRender.h"
 #include "RHI/Render.h"
 #include "RHI/Core/RenderPass.h"
+#if YA_HAVE_VULKAN_BACKEND
+#include "RHI/Backend/Vulkan/VulkanPipeline.h"
+#include "RHI/Backend/Vulkan/VulkanRender.h"
+#endif
 
 
 namespace ya
@@ -29,6 +31,7 @@ std::shared_ptr<IPipelineLayout> IPipelineLayout::create(
 
     switch (render->getAPI())
     {
+#if YA_HAVE_VULKAN_BACKEND
     case ERenderAPI::Vulkan:
     {
         try {
@@ -42,6 +45,7 @@ std::shared_ptr<IPipelineLayout> IPipelineLayout::create(
             return nullptr;
         }
     }
+#endif
     default:
         return nullptr;
     }
@@ -54,6 +58,7 @@ std::shared_ptr<IGraphicsPipeline> IGraphicsPipeline::create(IRender *render)
 
     switch (render->getAPI())
     {
+#if YA_HAVE_VULKAN_BACKEND
     case ERenderAPI::Vulkan:
     {
         // Create Vulkan pipeline
@@ -65,6 +70,7 @@ std::shared_ptr<IGraphicsPipeline> IGraphicsPipeline::create(IRender *render)
         YA_CORE_ASSERT(ret != nullptr, "Failed to create VulkanPipeline");
         return ret;
     }
+#endif
     default:
         return nullptr;
     }
@@ -77,6 +83,7 @@ std::shared_ptr<IComputePipeline> IComputePipeline::create(IRender* render)
 
     switch (render->getAPI())
     {
+#if YA_HAVE_VULKAN_BACKEND
     case ERenderAPI::Vulkan:
     {
         auto vkRender = render->as<VulkanRender>();
@@ -84,6 +91,7 @@ std::shared_ptr<IComputePipeline> IComputePipeline::create(IRender* render)
         YA_CORE_ASSERT(ret != nullptr, "Failed to create VulkanComputePipeline");
         return ret;
     }
+#endif
     default:
         return nullptr;
     }
@@ -96,6 +104,7 @@ std::shared_ptr<IMeshPipeline> IMeshPipeline::create(IRender* render)
 
     switch (render->getAPI())
     {
+#if YA_HAVE_VULKAN_BACKEND
     case ERenderAPI::Vulkan:
     {
         auto vkRender = render->as<VulkanRender>();
@@ -103,6 +112,7 @@ std::shared_ptr<IMeshPipeline> IMeshPipeline::create(IRender* render)
         YA_CORE_ASSERT(ret != nullptr, "Failed to create VulkanMeshPipeline");
         return ret;
     }
+#endif
     default:
         return nullptr;
     }

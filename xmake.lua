@@ -34,6 +34,24 @@ option("ya_stacktrace")
     set_description("Stack trace model: execinfo (POSIX default), noop (Windows/wasm default), std (C++23), boost (opt-in, fetches the package)")
 option_end()
 
+-- Render backend is a BUILD axis, not a runtime switch: the backends whose
+-- option is on are the ones whose source trees enter the graph, and the
+-- YA_HAVE_*_BACKEND macros they define are the only thing that tells the RHI
+-- which concrete types exist. "No backend" is a legal configuration (headless
+-- tests and tools), not a fallback to some other API -- a device that is not
+-- compiled in cannot be created at runtime either.
+option("ya_vulkan")
+    set_default(true)
+    set_showmenu(true)
+    set_description("Vulkan backend (the active development backend)")
+option_end()
+
+option("ya_opengl")
+    set_default(false)
+    set_showmenu(true)
+    set_description("OpenGL backend (sources kept for reference; this tree has no GL target)")
+option_end()
+
 -- Compile jobs are decided by Script/ya_tools/build/service.py (build/jobs.py), which reads
 -- RAM *and* swap headroom and passes -j explicitly. There is deliberately no rule here: a second
 -- place computing the budget is how the old one kept adding spill jobs on a machine that was

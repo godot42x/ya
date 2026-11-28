@@ -6,8 +6,9 @@
 #include "Core/Debug/RenderDocCapture.h"
 #include "Core/Os/Os.h"
 
-#include "RHI/Backend/Vulkan/VulkanRender.h"
 #include "RHI/Core/RenderSurfaceContext.h"
+#include "RHI/Core/Swapchain.h"
+#include "RHI/Render.h"
 
 #include <cstdlib>
 #include <filesystem>
@@ -296,14 +297,15 @@ void RenderDiagnosticsService::configureRenderContext()
         return;
     }
 
-    auto* vkRender  = _render->as<VulkanRender>();
     auto* swapchain = _captureSurface ? _captureSurface->getSwapchain() : nullptr;
-    if (!vkRender || !swapchain) {
+    if (!_render || !swapchain) {
         return;
     }
 
+    // RenderDoc takes opaque handles, so the RHI's own device handle is what
+    // this needs: no backend header, no downcast.
     _renderDoc.capture->setRenderContext({
-        .device    = vkRender->getDevice(),
+        .device    = _render->getNativeDeviceHandle(),
         .swapchain = swapchain->getHandle(),
     });
 }

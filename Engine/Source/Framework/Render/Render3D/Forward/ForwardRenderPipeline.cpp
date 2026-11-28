@@ -1,6 +1,6 @@
 #include "Render3D/Forward/ForwardRenderPipeline.h"
 
-#include "RHI/Backend/Vulkan/VulkanRender.h"
+#include "RHI/Render.h"
 #include "RHI/Core/Buffer.h"
 #include "Core/Config/ConfigManager.h"
 #include "Core/Profiling/Profiling.h"
@@ -337,7 +337,7 @@ void ForwardRenderPipeline::initShadowResources()
                                                                     },
                                                                 });
     depthBufferShadowDS = _descriptorPool->allocateDescriptorSets(depthBufferDSL);
-    _render->as<VulkanRender>()->setDebugObjectName(VK_OBJECT_TYPE_DESCRIPTOR_SET, depthBufferShadowDS.ptr, "DepthBuffer_Shadow_DS");
+    _render->setDebugObjectName(ERenderObject::DescriptorSet, depthBufferShadowDS.ptr, "DepthBuffer_Shadow_DS");
     _deleter.push("DepthBufferDSL", [this](void*)
                   { depthBufferDSL.reset(); });
 

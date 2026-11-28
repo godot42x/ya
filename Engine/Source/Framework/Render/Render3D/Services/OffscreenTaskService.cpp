@@ -2,7 +2,9 @@
 
 #include "Render3D/Common/RenderRuntimeHostServices.h"
 
-#include "RHI/Backend/Vulkan/VulkanRender.h"
+#include "Core/Profiling/Instrumentor.h"
+#include "RHI/Core/CommandBuffer.h"
+#include "RHI/Render.h"
 
 namespace ya
 {
@@ -19,27 +21,24 @@ void OffscreenTaskService::init(IRender* render)
     YA_CORE_ASSERT(!cmdBufs.empty(), "Failed to allocate offscreen command buffer");
     _commandBuffer = cmdBufs.back();
 
-    auto*             vkRender = static_cast<VulkanRender*>(_render);
-    VkFenceCreateInfo fenceCI{
-        .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
-        .pNext = nullptr,
-        .flags = 0,
-    };
-    VkFence  fence = VK_NULL_HANDLE;
-    VkResult ret   = vkCreateFence(vkRender->getDevice(), &fenceCI, nullptr, &fence);
-    YA_CORE_ASSERT(ret == VK_SUCCESS, "Failed to create offscreen fence");
-    vkRender->setDebugObjectName(VK_OBJECT_TYPE_FENCE, fence, "OffscreenFence");
-    _fence   = fence;
+    // Completion tracking goes through the RHI's fence seam, so this service
+    // does not need the backend's device handle to observe its own submission.
+    _fence   = _render->createFence("OffscreenFence");
     _pending = false;
+
+    if (!_fence) {
+        // Silently submitting untracked work would leak the submitted jobs
+        // forever; report that this device cannot host offscreen tasks instead.
+        YA_CORE_ERROR("OffscreenTaskService: device provides no fence, offscreen tasks are disabled");
+        _commandBuffer.reset();
+        _render = nullptr;
+    }
 }
 
 void OffscreenTaskService::shutdown()
 {
     if (_pending && _fence && _render) {
-        auto*   vkRender = static_cast<VulkanRender*>(_render);
-        VkFence fence    = static_cast<VkFence>(_fence);
-        vkWaitForFences(vkRender->getDevice(), 1, &fence, VK_TRUE, UINT64_MAX);
-        vkResetFences(vkRender->getDevice(), 1, &fence);
+        _render->waitFence(_fence);
         _pending = false;
     }
 
@@ -48,8 +47,7 @@ void OffscreenTaskService::shutdown()
     }
 
     if (_fence && _render) {
-        auto* vkRender = static_cast<VulkanRender*>(_render);
-        vkDestroyFence(vkRender->getDevice(), static_cast<VkFence>(_fence), nullptr);
+        _render->destroyFence(_fence);
     }
 
     _submittedJobs.clear();
@@ -67,10 +65,7 @@ void OffscreenTaskService::tick(IOffscreenTaskScheduler& scheduler)
     }
 
     if (_pending && _fence) {
-        auto*   vkRender = static_cast<VulkanRender*>(_render);
-        VkFence fence    = static_cast<VkFence>(_fence);
-        vkWaitForFences(vkRender->getDevice(), 1, &fence, VK_TRUE, UINT64_MAX);
-        vkResetFences(vkRender->getDevice(), 1, &fence);
+        _render->waitFence(_fence);
         _pending = false;
         finalizeCompletedJobs();
     }

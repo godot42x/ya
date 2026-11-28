@@ -193,6 +193,10 @@ VkObjectType toVk(ERenderObject type)
     switch (type) {
     case ERenderObject::Image:
         return VK_OBJECT_TYPE_IMAGE;
+    case ERenderObject::ImageView:
+        return VK_OBJECT_TYPE_IMAGE_VIEW;
+    case ERenderObject::DescriptorSet:
+        return VK_OBJECT_TYPE_DESCRIPTOR_SET;
     // Add more cases as needed
     default:
         UNREACHABLE();
@@ -939,6 +943,9 @@ bool VulkanRender::createLogicDevice(uint32_t graphicsQueueCount, uint32_t prese
         _capabilities.storageBuffer            = true;
         _capabilities.drawIndirect             = true;
         _capabilities.drawIndexedIndirect      = true;
+        // vertexOffset in vkCmdDrawIndexed is Vulkan 1.0 core, so every device
+        // this backend can create supports it -- a device fact, not a default.
+        _capabilities.baseVertexDraw           = true;
         _capabilities.drawIndexedIndirectCount = supportedVulkan12Features.drawIndirectCount &&
                                                  supportedFeatures.multiDrawIndirect &&
                                                  supportedFeatures.drawIndirectFirstInstance;
@@ -1802,6 +1809,42 @@ void VulkanRender::destroySemaphore(void* semaphore)
 {
     if (semaphore) {
         vkDestroySemaphore(getDevice(), static_cast<VkSemaphore>(semaphore), getAllocator());
+    }
+}
+
+void* VulkanRender::createFence(const char* debugName)
+{
+    VkFenceCreateInfo fenceInfo{
+        .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
+        .pNext = nullptr,
+        .flags = 0,
+    };
+
+    VkFence  fence = VK_NULL_HANDLE;
+    VkResult ret   = vkCreateFence(getDevice(), &fenceInfo, getAllocator(), &fence);
+    YA_CORE_ASSERT(ret == VK_SUCCESS, "Failed to create fence! Result: {}", ret);
+
+    if (debugName && bSupportDebugUtils) {
+        setDebugObjectName(VK_OBJECT_TYPE_FENCE, fence, std::string(debugName));
+    }
+
+    return fence;
+}
+
+void VulkanRender::waitFence(void* fence)
+{
+    if (!fence) {
+        return;
+    }
+    VkFence vkFence = static_cast<VkFence>(fence);
+    vkWaitForFences(getDevice(), 1, &vkFence, VK_TRUE, UINT64_MAX);
+    vkResetFences(getDevice(), 1, &vkFence);
+}
+
+void VulkanRender::destroyFence(void* fence)
+{
+    if (fence) {
+        vkDestroyFence(getDevice(), static_cast<VkFence>(fence), getAllocator());
     }
 }
 

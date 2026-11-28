@@ -28,6 +28,7 @@ enum class ERenderObject : uint32_t
     DeviceMemory,
     Image,
     ImageView,
+    DescriptorSet,
     // Add more as needed
 };
 
@@ -62,7 +63,20 @@ struct RenderCapabilities
     /// requires the enabled VK_EXT_extended_dynamic_state extension. False
     /// means callers must bake the cull mode into the pipeline statically.
     bool dynamicCullMode     = false;
+    /// An indexed draw may carry a non-zero base vertex (Vulkan's
+    /// `vkCmdDrawIndexed` vertexOffset, GL's glDrawElementsBaseVertex). False is
+    /// the answer of a backend that would ignore the offset -- which draws the
+    /// wrong geometry rather than failing -- so callers gate on it instead of
+    /// assuming, and the default is false because claiming it is a device fact.
+    bool baseVertexDraw      = false;
 };
+
+/// Gate for an indexed draw that carries a non-zero base vertex. See
+/// RenderCapabilities::baseVertexDraw: an unsupported backend would silently
+/// drop the offset, so the draw is refused and reported rather than submitted
+/// against the wrong vertices. Returns true when the draw may be submitted.
+/// Defined in RenderDefines.cpp so this header stays free of the logging chain.
+[[nodiscard]] YA_RHI_API bool requireBaseVertexDraw(const RenderCapabilities& caps, int32_t baseVertex);
 
 struct YA_RHI_API IRender : public plat_base<IRender>
 {
@@ -207,6 +221,23 @@ struct YA_RHI_API IRender : public plat_base<IRender>
     /// print which GPU is running should not have to downcast to a concrete
     /// backend to read its device info.
     [[nodiscard]] virtual RenderDeviceInfo getDeviceInfo() const { return {}; }
+
+    /// The backend's native device object, opaque on purpose: a tool that needs
+    /// it (RenderDoc capture) is not a reason for every renderer above the RHI to
+    /// include a backend header and downcast. Null where the API has no single
+    /// such handle.
+    [[nodiscard]] virtual void* getNativeDeviceHandle() const { return nullptr; }
+
+    /// Optional: give a backend object a name the graphics API's debug layer
+    /// shows. `object` names the kind so the backend maps it to its own object
+    /// type instead of every caller spelling one; a backend without such a
+    /// concept ignores the call, which is why this has a default.
+    virtual void setDebugObjectName(ERenderObject object, void* objectHandle, const char* name)
+    {
+        (void)object;
+        (void)objectHandle;
+        (void)name;
+    }
 
     /// What this device's GPU memory looks like right now: bytes per resource
     /// class plus each memory heap's budget and usage. `bSupported` is false
@@ -365,6 +396,24 @@ struct YA_RHI_API IRender : public plat_base<IRender>
      * @param semaphore Semaphore to destroy
      */
     virtual void destroySemaphore(void* semaphore) = 0;
+
+    /// A fence the app can wait on, the completion-tracking twin of
+    /// createSemaphore: a caller that submits work it must observe finishing
+    /// (an offscreen pass) names its own fence instead of downcasting to a
+    /// backend to create one. Returns null where the backend cannot provide it,
+    /// and the wait/destroy calls are then no-ops -- callers check the handle
+    /// rather than assuming a synchronisation object exists.
+    virtual void* createFence(const char* debugName = nullptr)
+    {
+        (void)debugName;
+        return nullptr;
+    }
+
+    /// Wait until `fence` is signalled, then reset it for reuse. No-op on null.
+    virtual void waitFence(void* fence) { (void)fence; }
+
+    /// Destroy a fence created by createFence. No-op on null.
+    virtual void destroyFence(void* fence) { (void)fence; }
 
     virtual void queueBeginLabel(const char* labelName, const float* colorRGBA = nullptr)
     {

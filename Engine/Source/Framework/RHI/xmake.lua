@@ -7,6 +7,15 @@
 target("ya-rhi")
     set_kind(ya_target_kind())
     ya_std_module("YA_RHI_API")
+    -- Which concrete backends this build contains. Declared once, here, and
+    -- public: every module above the RHI answers "does the concrete type exist?"
+    -- from these macros instead of from its dependency list, so no module can
+    -- disagree with the configure. 0 is stated rather than left undefined so
+    -- `#if YA_HAVE_*_BACKEND` never depends on -Wundef semantics.
+    add_defines(
+        (ya_has_vulkan_backend() and "YA_HAVE_VULKAN_BACKEND=1" or "YA_HAVE_VULKAN_BACKEND=0"),
+        (ya_has_opengl_backend() and "YA_HAVE_GL_BACKEND=1" or "YA_HAVE_GL_BACKEND=0"),
+        { public = true })
     add_includedirs("./0_include", { public = true })
     -- Only the shared shader-common generated headers (Common.*.slang.h) are
     -- public interface of the RHI; they live under Generated/0_include/Common so

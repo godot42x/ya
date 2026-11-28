@@ -3,7 +3,6 @@
 #include "ECS/Component/3D/SkyboxComponent.h"
 #include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "Render3D/EnvironmentLighting/EnvironmentLightingProcessor.h"
-#include "RHI/Backend/Vulkan/VulkanRender.h"
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Core/Swapchain.h"

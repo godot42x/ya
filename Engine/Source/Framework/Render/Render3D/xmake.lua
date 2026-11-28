@@ -25,7 +25,8 @@ target("ya-render-3d")
     -- texture library (GUI resources/compose are already public above: render-3d
     -- public headers expose them). No ya-physics: the physics collision debug
     -- draw is an ECS-to-render bridge and lives in ya-render-ecs-adapters.
-    add_deps("ya-rhi-backend-common", "ya-rhi-vulkan", "ya-scene-3d", "ya-scene-core", "ya-scene-runtime")
+    ya_add_rhi_backend_deps()
+    add_deps("ya-scene-3d", "ya-scene-core", "ya-scene-runtime")
     add_packages("glm", "entt", "nlohmann_json", { public = true })
     add_packages("cxxopts", "vulkan-memory-allocator", "glad", "lua", "quickjs-ng", "vulkansdk", "stb")
     if is_plat("windows") then

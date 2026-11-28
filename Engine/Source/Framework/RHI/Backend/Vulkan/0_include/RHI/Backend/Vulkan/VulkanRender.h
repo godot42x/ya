@@ -480,6 +480,21 @@ struct YA_RHI_BACKEND_API VulkanRender : public IRender
         }
     }
 
+    // IRender: the backend-object name seam, so a renderer above the RHI names a
+    // descriptor set without knowing which API's object type that is.
+    void setDebugObjectName(ERenderObject object, void* objectHandle, const char* name) override
+    {
+        if (getDebugUtils() && objectHandle && name) {
+            getDebugUtils()->setObjectName(toVk(object), (uint64_t)objectHandle, name);
+        }
+    }
+
+    [[nodiscard]] void* getNativeDeviceHandle() const override { return (void*)m_LogicalDevice; }
+
+    void* createFence(const char* debugName = nullptr) override;
+    void  waitFence(void* fence) override;
+    void  destroyFence(void* fence) override;
+
     void setDebugObjectSummary(VkObjectType objectType, void* objectHandle, std::string summary)
     {
         if (getDebugUtils()) {

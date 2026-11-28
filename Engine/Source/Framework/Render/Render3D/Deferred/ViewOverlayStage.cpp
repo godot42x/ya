@@ -10,8 +10,8 @@
 #include "Scene3D/TransformComponent.h"
 #include "Render3D/Material/SimpleMaterial.h"
 #include "Render3D/Services/GameplayResourceBinding.h"
-#include "RHI/Backend/Vulkan/VulkanRender.h"
 #include "RHI/Core/RenderResourceFactory.h"
+#include "RHI/Render.h"
 
 #include "Resource/Mesh/PrimitiveMeshCache.h"
 

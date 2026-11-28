@@ -5,14 +5,12 @@
 #include "Core/Log.h"
 #include "Graph/RenderGraphExecutor.h"
 #include "Graph/RenderGraphImportUtils.h"
-#include "RHI/Backend/Vulkan/VulkanBuffer.h"
-#include "RHI/Backend/Vulkan/VulkanMemoryAllocator.h"
-#include "RHI/Backend/Vulkan/VulkanRender.h"
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/CommandBuffer.h"
 #include "RHI/Core/OffscreenJob.h"
-#include "RHI/Core/RenderTexture.h"
 #include "RHI/Core/RenderResourceFactory.h"
+#include "RHI/Core/RenderTexture.h"
+#include "RHI/Render.h"
 #include "GameRuntime/Automation/ImageFileWriter.h"
 
 #include <cstddef>

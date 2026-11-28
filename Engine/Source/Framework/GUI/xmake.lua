@@ -34,10 +34,9 @@ target("ya-gui-framework")
     add_deps(
         "ya-foundation-core",
         "ya-rhi",
-        "ya-rhi-backend-common",
-        "ya-rhi-vulkan",
         "ya-render-resources",
         "ya-render-2d",
         "ya-gui-widgets",
         "ya-gui-compose",
         { public = true })
+    ya_add_rhi_backend_deps({ public = true })

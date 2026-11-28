@@ -1,6 +1,8 @@
 #include "RHI/Core/Image.h"
 #include "RHI/Core/ResourceStateTracker.h"
+#if YA_HAVE_VULKAN_BACKEND
 #include "RHI/Backend/Vulkan/VulkanUtils.h"
+#endif
 
 #include <gtest/gtest.h>
 #include <unordered_map>
@@ -211,6 +213,10 @@ TEST(ResourceStateTrackerTest, SetStateTracksFullImageResourceStatePerSubresourc
     EXPECT_EQ(mismatches[0].range.baseArrayLayer, 1u);
 }
 
+#if YA_HAVE_VULKAN_BACKEND
+// The only case in this suite that names Vulkan barrier bits: it proves the
+// RHI's stage/access mask translation against the API it was designed for, so
+// it has nothing to assert on in a build that compiles no Vulkan.
 TEST(ResourceStateTrackerTest, AttachmentResourceStatesMapToVulkanAttachmentBits)
 {
     EXPECT_EQ(EPipelineStage::toVk(EPipelineStage::ColorAttachmentOutput), VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
@@ -221,5 +227,6 @@ TEST(ResourceStateTrackerTest, AttachmentResourceStatesMapToVulkanAttachmentBits
     EXPECT_EQ(EResourceAccess::toVk(EResourceAccess::DepthStencilAttachmentRead | EResourceAccess::DepthStencilAttachmentWrite),
               VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
 }
+#endif
 
 } // namespace ya

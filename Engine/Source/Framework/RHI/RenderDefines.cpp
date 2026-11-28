@@ -1,7 +1,19 @@
 #include "RHI/RenderDefines.h"
 
+#include "Core/Log.h"
+#include "RHI/Render.h"
+
 namespace ya
 {
+
+bool requireBaseVertexDraw(const RenderCapabilities& caps, int32_t baseVertex)
+{
+    if (baseVertex == 0 || caps.baseVertexDraw) {
+        return true;
+    }
+    YA_CORE_ERROR("indexed draw with base vertex {} refused: backend does not advertise baseVertexDraw", baseVertex);
+    return false;
+}
 
 namespace EVertexAttributeFormat
 {

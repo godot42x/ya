@@ -1,6 +1,9 @@
 
 #include "RHI/Core/FrameBuffer.h"
+#include "RHI/Render.h"
+#if YA_HAVE_VULKAN_BACKEND
 #include "RHI/Backend/Vulkan/VulkanFrameBuffer.h"
+#endif
 
 #include <format>
 
@@ -39,11 +42,16 @@ stdptr<IFrameBuffer> IFrameBuffer::create(IRender *render, const FrameBufferCrea
     case ERenderAPI::OpenGL:
         break;
     case ERenderAPI::Vulkan:
+#if YA_HAVE_VULKAN_BACKEND
     {
         auto fb = makeShared<VulkanFrameBuffer>(render->as<VulkanRender>());
         fb->recreate(ci);
         return fb;
     }
+#else
+        YA_CORE_ERROR("IFrameBuffer::create: Vulkan requested, but this build compiles no Vulkan backend");
+        return nullptr;
+#endif
     case ERenderAPI::DirectX12:
     case ERenderAPI::Metal:
     case ERenderAPI::ENUM_MAX:

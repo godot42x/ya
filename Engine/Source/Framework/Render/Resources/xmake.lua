@@ -12,6 +12,6 @@ target("ya-render-resources")
     -- TextureSlotBinding resolves through the backend builtin texture library;
     -- the RHI factory entry points (descriptor pools / pipeline layouts) are
     -- implemented by the platform backend.
-    add_deps("ya-rhi-backend-common", "ya-rhi-vulkan")
+    ya_add_rhi_backend_deps()
     add_packages("freetype")
     add_packages("glm", { public = true })

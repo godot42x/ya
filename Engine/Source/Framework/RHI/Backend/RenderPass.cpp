@@ -1,7 +1,9 @@
 #include "RHI/Core/RenderPass.h"
 
-#include "RHI/Backend/Vulkan/VulkanRender.h"
 #include "RHI/Render.h"
+#if YA_HAVE_VULKAN_BACKEND
+#include "RHI/Backend/Vulkan/VulkanRender.h"
+#endif
 
 
 namespace ya
@@ -16,11 +18,16 @@ std::shared_ptr<IRenderPass> IRenderPass::create(IRender *render, ISwapchain &sw
     switch (render->getAPI())
     {
     case ERenderAPI::Vulkan:
+#if YA_HAVE_VULKAN_BACKEND
     {
         auto ret = makeShared<VulkanRenderPass>(render->as<VulkanRender>(), &swapchain);
         ret->recreate(ci);
         return ret;
     }
+#else
+        YA_CORE_ERROR("IRenderPass::create: Vulkan requested, but this build compiles no Vulkan backend");
+        return nullptr;
+#endif
     default:
         return nullptr;
     }

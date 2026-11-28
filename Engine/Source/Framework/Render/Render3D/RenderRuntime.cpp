@@ -11,7 +11,7 @@
 #include "RHI/Core/RenderSurfaceContext.h"
 #include "RHI/Core/Texture.h"
 #include "RHI/Core/Swapchain.h"
-#include "RHI/Backend/Vulkan/VulkanRender.h"
+#include "RHI/Render.h"
 #include "Render3D/Forward/ForwardRenderPipeline.h"
 #include "Render3D/Services/RenderPipelineController.h"
 

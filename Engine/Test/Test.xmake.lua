@@ -81,6 +81,9 @@ if get_config("ya_profile") ~= "gui" then
         -- they run deliberately through the `test-windowed` group, not in the
         -- routine windowless sweep.
         remove_files("./Source/Windowed/*.cpp")
+        -- Backend-specific smoke lives in its own target (ya-rhi-vulkan-smoke),
+        -- which only exists in a configure that compiles that backend.
+        remove_files("./Source/RhiVulkan/*.cpp")
         add_includedirs("./Source/Support")
 
         add_deps("ya-engine", "ya-module-fixture", "ya-game-editor", "ya-resource-import")
@@ -175,14 +178,17 @@ if get_config("ya_profile") ~= "gui" then
     end
 
     -- Vulkan backend build/link closure: proves ya-rhi-vulkan is
-    -- independently consumable without GUI/Render3D/Host.
-    target("ya-rhi-vulkan-smoke")
-    do
-        set_kind("binary")
-        set_group("test")
-        ya_test_sources("Support", "RhiVulkan")
-        add_deps("ya-rhi-vulkan")
-        add_packages("gtest")
+    -- independently consumable without GUI/Render3D/Host. There is nothing to
+    -- prove when this configure does not compile that backend.
+    if ya_has_vulkan_backend() then
+        target("ya-rhi-vulkan-smoke")
+        do
+            set_kind("binary")
+            set_group("test")
+            ya_test_sources("Support", "RhiVulkan")
+            add_deps("ya-rhi-vulkan")
+            add_packages("gtest")
+        end
     end
 
     -- Windowed runner: suites that create real OS windows (dock bounce,
@@ -198,7 +204,7 @@ if get_config("ya_profile") ~= "gui" then
         add_deps("ya-engine", "ya-module-fixture", "ya-game-editor")
         add_deps("ya-game-runtime")
         add_deps("ya-script-lua")
-        add_deps("ya-rhi-vulkan")
+        ya_add_rhi_backend_deps()
         add_defines("YA_TEST_RUNNER_INSTALLS_SCRIPT_BACKENDS")
         add_packages("gtest")
         add_packages("quickjs-ng")

@@ -420,12 +420,17 @@ void ScreenDrawRecorder::flush(ICommandBuffer* cmdBuf, uint32_t width, uint32_t 
     cmdBuf->bindDescriptorSets(_pipelines->layout(), 0, {resources.frameUboDS, resources.activeResourceDS});
     cmdBuf->bindVertexBuffer(0, resources.vertexBuffer.get(), 0);
     cmdBuf->bindIndexBuffer(resources.indexBuffer.get(), 0, false);
-    cmdBuf->drawIndexed(static_cast<uint32_t>(_indexCount), 1, _batchStartIndex, static_cast<int32_t>(_batchStartVertex), 0);
+    // Every flush after the first one rebases into the shared vertex buffer, so
+    // this base vertex is non-zero in practice: a backend that cannot honour it
+    // would draw another batch's vertices, hence the capability gate.
+    if (requireBaseVertexDraw(_render->getCapabilities(), static_cast<int32_t>(_batchStartVertex))) {
+        cmdBuf->drawIndexed(static_cast<uint32_t>(_indexCount), 1, _batchStartIndex, static_cast<int32_t>(_batchStartVertex), 0);
 
-    if (stats) {
-        ++stats->screenFlushCount;
-        stats->screenVertexCount += _vertexCount;
-        stats->screenIndexCount  += _indexCount;
+        if (stats) {
+            ++stats->screenFlushCount;
+            stats->screenVertexCount += _vertexCount;
+            stats->screenIndexCount  += _indexCount;
+        }
     }
     incrementRenderCounterBatch2D();
     _batchStartVertex = static_cast<uint32_t>(_vertexPtr - _vertexPtrHead);

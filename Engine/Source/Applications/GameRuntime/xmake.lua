@@ -27,10 +27,10 @@ target("ya-game-runtime")
     -- 2D physics for the top-down gameplay line (Box2D); the host owns the
     -- system and exposes `physics2D.*` to scripts.
     add_deps("ya-physics-2d")
-    -- Host TUs use the Vulkan backend types directly (screenshot readback,
-    -- frame loop); the include root is exposed by ya-rhi-vulkan
-    -- (backend-common no longer re-exports it).
-    add_deps("ya-rhi-vulkan")
+    -- The executable is what links a concrete backend, so its creation entry
+    -- points (IRender::create) exist in the shipped binary. Only a dependency
+    -- when this configure compiles that backend.
+    ya_add_rhi_backend_deps()
     -- GameplayLua / LuaWidget* use the sol-free Script/Lua entry points
     -- (LuaBackend.h, ScriptInstanceOps.h); sol2/lua stay inside ya-script-lua.
     add_deps("ya-script-lua")

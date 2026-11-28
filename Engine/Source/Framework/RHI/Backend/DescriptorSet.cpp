@@ -1,7 +1,9 @@
 #include "RHI/Core/DescriptorSet.h"
+#include "RHI/Render.h"
+#if YA_HAVE_VULKAN_BACKEND
 #include "RHI/Backend/Vulkan/VulkanDescriptorSet.h"
 #include "RHI/Backend/Vulkan/VulkanRender.h"
-#include "RHI/Render.h"
+#endif
 
 
 namespace ya
@@ -11,8 +13,10 @@ namespace ya
 std::shared_ptr<IDescriptorSetLayout> IDescriptorSetLayout::create(IRender* render, const DescriptorSetLayoutDesc& layout)
 {
     switch (render->getAPI()) {
+#if YA_HAVE_VULKAN_BACKEND
     case ERenderAPI::Vulkan:
         return makeShared<VulkanDescriptorSetLayout>(static_cast<VulkanRender*>(render), layout);
+#endif
     case ERenderAPI::None:
     default:
         YA_CORE_ERROR("Unsupported render API for descriptor set layout creation");
@@ -23,6 +27,7 @@ std::shared_ptr<IDescriptorSetLayout> IDescriptorSetLayout::create(IRender* rend
 std::vector<stdptr<IDescriptorSetLayout>> IDescriptorSetLayout::create(IRender* render, std::vector<DescriptorSetLayoutDesc> descriptorSetLayouts)
 {
     switch (render->getAPI()) {
+#if YA_HAVE_VULKAN_BACKEND
     case ERenderAPI::Vulkan:
     {
         std::vector<stdptr<IDescriptorSetLayout>> vkLayouts;
@@ -32,6 +37,7 @@ std::vector<stdptr<IDescriptorSetLayout>> IDescriptorSetLayout::create(IRender* 
         return vkLayouts;
 
     } break;
+#endif
     case ERenderAPI::None:
     default:
         YA_CORE_ERROR("Unsupported render API for descriptor set layout creation");
@@ -44,8 +50,10 @@ std::vector<stdptr<IDescriptorSetLayout>> IDescriptorSetLayout::create(IRender* 
 std::shared_ptr<IDescriptorPool> IDescriptorPool::create(IRender* render, const DescriptorPoolCreateInfo& ci)
 {
     switch (render->getAPI()) {
+#if YA_HAVE_VULKAN_BACKEND
     case ERenderAPI::Vulkan:
         return makeShared<VulkanDescriptorPool>(static_cast<VulkanRender*>(render), ci);
+#endif
     case ERenderAPI::None:
     default:
         YA_CORE_ERROR("Unsupported render API for descriptor pool creation");
@@ -54,6 +62,6 @@ std::shared_ptr<IDescriptorPool> IDescriptorPool::create(IRender* render, const 
 }
 
 // Implementation file for descriptor set interfaces
-// Concrete implementations are in platform-specific files (e.g., VulkanDescriptorSet.cpp)
+// Concrete implementations are in platform-specific files (e.g. VulkanDescriptorSet.cpp)
 
 } // namespace ya

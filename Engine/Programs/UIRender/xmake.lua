@@ -15,5 +15,6 @@ target("ya-ui-render")
     add_files("Source/*.cpp")
     -- ya-gui-widgets carries WidgetTree, UIDocument, UITypeRegistry and the dump.
     add_deps("ya-foundation-core", "ya-gui-widgets", "ya-gui-compose")
-    add_deps("ya-render-2d", "ya-render-resources", "ya-rhi", "ya-rhi-vulkan")
+    add_deps("ya-render-2d", "ya-render-resources", "ya-rhi")
+    ya_add_rhi_backend_deps()
     add_packages("glm", "nlohmann_json", "cxxopts")

@@ -1,5 +1,48 @@
 local ya_profile = get_config("ya_profile") or "engine"
 
+--- Whether this configure compiles the Vulkan backend. Read through this
+--- function, never by asking whether ya-rhi-vulkan is a dependency: the
+--- dependency list is a CONSEQUENCE of the answer, so reading it back is how a
+--- target ends up agreeing with itself instead of with the configuration.
+function ya_has_vulkan_backend()
+    return has_config("ya_vulkan")
+end
+
+--- Whether this configure compiles the OpenGL backend. This tree keeps the GL
+--- sources for reference but has no GL target, so asking for it fails at
+--- configure time (see Framework/RHI/Backend/xmake.lua) rather than producing a
+--- build whose renderer cannot be created.
+function ya_has_opengl_backend()
+    return has_config("ya_opengl")
+end
+
+--- The RHI backend targets every module that constructs render objects links:
+--- the backend-agnostic glue plus whichever concrete backend this configure
+--- enables. Naming the concrete target directly is how a module kept a hard
+--- dependency on a backend it must build without.
+--- @return string[]
+function ya_rhi_backend_deps()
+    local deps = { "ya-rhi-backend-common" }
+    if ya_has_vulkan_backend() then
+        table.insert(deps, "ya-rhi-vulkan")
+    end
+    return deps
+end
+
+--- Adds ya_rhi_backend_deps() to the current target. Call inside a target block:
+--- add_deps with a bare table is ambiguous with its options table, so the call
+--- is spelled out rather than relying on that overload.
+--- @param opts table|nil add_deps options (e.g. { public = true })
+function ya_add_rhi_backend_deps(opts)
+    for _, dep in ipairs(ya_rhi_backend_deps()) do
+        if opts then
+            add_deps(dep, opts)
+        else
+            add_deps(dep)
+        end
+    end
+end
+
 includes("./Plugins/Plugins.xmake.lua")
 includes("./Shader/Shader.xmake.lua")
 includes("./ThirdParty/ThirdParty.xmake.lua")
@@ -195,8 +238,6 @@ do
         "ya-app-control",
         "ya-module-manager",
         "ya-rhi",
-        "ya-rhi-backend-common",
-        "ya-rhi-vulkan",
         "ya-hierarchy",
         "ya-gui-framework",
         "ya-scene-core",
@@ -215,6 +256,8 @@ do
         "ya-render-3d",
         "ya-physics",
         { public = true })
+    -- The backend is part of "the engine" only when this configure compiles it.
+    ya_add_rhi_backend_deps({ public = true })
     add_deps("utility.cc", "log.cc", "reflects-core", { public = true })
 
     if is_plat("windows") then
