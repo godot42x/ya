@@ -13,6 +13,9 @@
 
 namespace ya::reflection
 {
+
+Meta::ManipulateSpec::~ManipulateSpec() = default;
+
 namespace
 {
 

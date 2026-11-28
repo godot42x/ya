@@ -5,6 +5,8 @@
 namespace ya
 {
 
+ScriptApiRegistry::Error::~Error() = default;
+
 ScriptApiRegistry& ScriptApiRegistry::get()
 {
     static ScriptApiRegistry registry;

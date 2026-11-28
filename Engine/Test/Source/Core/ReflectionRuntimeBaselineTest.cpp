@@ -754,12 +754,7 @@ TEST_F(ReflectionRuntimeBaselineFixture, EditorGraphAndMetadata)
     Class* cls = ClassRegistry::instance().getClass(type_index_v<FBaseline>);
     cls->getProperty("position")->metadata.set(
         reflection::Meta::ManipulateSpec::name,
-        reflection::Meta::ManipulateSpec{
-            .type = reflection::Meta::ManipulateSpec::Slider,
-            .min  = 0.0f,
-            .max  = 1.0f,
-            .step = 0.1f,
-        });
+        reflection::Meta::ManipulateSpec{reflection::Meta::ManipulateSpec::Slider, 0.0f, 1.0f, 0.1f});
     const std::string vectorError = PropertyEditorMetadata::validationError(slotOf("position"), &obj);
     EXPECT_NE(vectorError.find("Component must be between"), std::string::npos);
 

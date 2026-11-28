@@ -44,6 +44,18 @@ struct Meta
             Input
         };
 
+        ManipulateSpec() = default;
+        ManipulateSpec(Type type, float min, float max, float step) : type(type), min(min), max(max), step(step) {}
+
+        /// Defined out of line in Core/Reflection/PropertyAccessor.cpp: the key function, and the
+        /// reason this type has one. A spec travels inside the reflection metadata's std::any, so
+        /// the module that registers a property writes it and the editor reads it. A class with no
+        /// key function gets a private type_info per image (measured: "weak private external" in
+        /// both the test object and the editor's), and std::any_cast compares those, so the read
+        /// throws bad_any_cast -- the editor then shows a property with no range instead of the
+        /// range the registration asked for.
+        virtual ~ManipulateSpec();
+
         Type  type = None;
         float min  = 0.0f;
         float max  = 1.0f;
@@ -75,13 +87,7 @@ struct MetaBuilder
     MetaBuilder& manipulate(float min, float max, float step = 0.1f, Meta::ManipulateSpec::Type type = Meta::ManipulateSpec::Slider)
         requires std::is_arithmetic_v<T>
     {
-        meta.set(Meta::ManipulateSpec::name,
-                 Meta::ManipulateSpec{
-                     .type = type,
-                     .min  = min,
-                     .max  = max,
-                     .step = step,
-                 });
+        meta.set(Meta::ManipulateSpec::name, Meta::ManipulateSpec{type, min, max, step});
         return *this;
     }
 

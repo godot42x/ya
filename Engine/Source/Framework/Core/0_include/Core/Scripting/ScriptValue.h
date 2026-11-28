@@ -96,9 +96,18 @@ template <class T>
 
 /// Anything a script did wrong: unknown member, wrong argument, an object that
 /// no longer exists. Backends turn it into their language's error.
+///
+/// The destructor is declared here and defined in ScriptValue.cpp, which makes
+/// it the class's key function: the type_info is then emitted once, in Core, and
+/// every image that throws or catches a `ScriptError` binds to that one. Without
+/// it clang gives a class with no key function a private type_info per image, so
+/// a caller's `catch (const ScriptError&)` silently misses the backend's own
+/// exception -- it still matches `std::exception`, which reads as "the message
+/// is there but the type is not".
 struct ScriptError : std::runtime_error
 {
     using std::runtime_error::runtime_error;
+    ~ScriptError();
 };
 
 [[nodiscard]] YA_CORE_API const char* scriptValueTypeName(const ScriptValue& value);

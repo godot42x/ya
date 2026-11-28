@@ -7,6 +7,9 @@
 
 namespace ya::script
 {
+
+ScriptError::~ScriptError() = default;
+
 namespace
 {
 

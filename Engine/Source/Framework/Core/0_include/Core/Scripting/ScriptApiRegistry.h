@@ -47,9 +47,17 @@ struct YA_CORE_API ScriptApiRegistry
     };
 
     /// Thrown by registered callables; the registry turns it into an error string.
+    ///
+    /// Registered callables live in other images (the script core is in the game
+    /// runtime, the registry in Core), so the type_info has to be one. The
+    /// out-of-line destructor -- the key function, defined in
+    /// ScriptApiRegistry.cpp -- is what makes it so; without one, `invoke`'s
+    /// `catch (const Error&)` falls through to `std::exception` in a release
+    /// build and the message comes back prefixed instead of as written.
     struct Error : std::runtime_error
     {
         explicit Error(const std::string& message) : std::runtime_error(message) {}
+        ~Error();
     };
 
     void setActiveSceneProvider(ActiveSceneProvider provider) { _activeSceneProvider = std::move(provider); }
