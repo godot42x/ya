@@ -14,6 +14,7 @@
 #include "GUI/Widgets/Controls/Panel.h"
 #include "GUI/Widgets/Controls/ScrollViewport.h"
 #include "GUI/Widgets/Controls/Text.h"
+#include "GUI/Widgets/Controls/WrapPanel.h"
 #include "GUI/Widgets/WidgetTree.h"
 #include "RHI/Core/Texture.h"
 
@@ -41,11 +42,23 @@ std::shared_ptr<UIButton> makeChannelToggle(const std::string& id, const char* l
     return button;
 }
 
+/// The parent is an element, not a container: a card now hangs off a wrap host
+/// as often as off a vertical column. Both expose a box slot for their children,
+/// so the slot is reached by casting rather than through UIContainer::getBoxSlot.
+UIBoxSlot* boxSlotOf(UIElement& parent, const UIElementRef& child)
+{
+    if (!child) {
+        return nullptr;
+    }
+    UISlot* slot = parent.getSlotForChild(*child);
+    return slot ? slot->as<UIBoxSlot>() : nullptr;
+}
+
 /// Mount a child on its parent. Parenting is element-level, so the parent does
 /// not have to be in a tree yet and the order of "build the row" versus "mount
 /// the row" stops mattering. A refused add leaves the child missing, which
 /// reads as an empty row months later, so it fails here instead.
-void attachChild(UIContainer& parent, const UIElementRef& child, glm::vec2 preferred = {})
+void attachChild(UIElement& parent, const UIElementRef& child, glm::vec2 preferred = {})
 {
     parent.addChild(child);
     YA_CORE_ASSERT(child && child->getParent() == &parent,
@@ -53,24 +66,45 @@ void attachChild(UIContainer& parent, const UIElementRef& child, glm::vec2 prefe
                    child ? child->_name : "<null>",
                    parent._name);
     if ((preferred.x > 0.0f || preferred.y > 0.0f) && child) {
-        if (auto* slot = parent.getBoxSlot(*child)) {
+        if (auto* slot = boxSlotOf(parent, child)) {
             slot->setPreferredSize(preferred);
         }
     }
 }
 
-void attachFill(UIContainer& parent, const UIElementRef& child, glm::vec2 preferred = {})
+void attachFill(UIElement& parent, const UIElementRef& child, glm::vec2 preferred = {})
 {
     parent.addChild(child);
     if (!child) {
         return;
     }
-    if (auto* slot = parent.getBoxSlot(*child)) {
+    if (auto* slot = boxSlotOf(parent, child)) {
         slot->setSizeRule(EUIBoxSlotSizeRule::Fill);
         if (preferred.x > 0.0f || preferred.y > 0.0f) {
             slot->setPreferredSize(preferred);
         }
     }
+}
+
+/// The card grid for one section. Two columns, so a card is half the panel wide
+/// and the pair fills the row instead of leaving a card-sized hole beside each
+/// full-width card. Spacing and gaps come from the density tokens the column
+/// above already uses.
+std::shared_ptr<UIWrapPanel> makeCardGrid(const std::string& id)
+{
+    auto grid = std::make_shared<UIWrapPanel>(id);
+    grid->setColumns(2);
+    // Narrowest a card may get before the grid falls back to one column. The ceiling is the
+    // 277.6px card a two-column split already gives in the default 1024-wide editor, so the
+    // layout that was verified there is preserved rather than reflowed; the floor is set by
+    // the control inside a card, which is card - (2 x kPanelInset + kLabelColumn +
+    // kControlSpacing) = card - 162: at 270 it keeps 108px, enough for "Viewer 2" whole and
+    // "Mip 0 (Rough..." abbreviated. 270 = 2 x kLabelColumn - kSectionSpacing, so the number
+    // is spelled through the density tokens instead of being a bare literal.
+    grid->setMinColumnWidth(editor_density::kLabelColumn * 2.0f - editor_density::kSectionSpacing);
+    grid->setSpacing(editor_density::kSectionSpacing);
+    grid->setLineSpacing(editor_density::kSectionSpacing);
+    return grid;
 }
 
 std::shared_ptr<UIContainer> makeLabeledControlRow(UIContainer&        parent,
@@ -93,6 +127,9 @@ std::shared_ptr<UIContainer> makeLabeledControlRow(UIContainer&        parent,
 
 UIElementRef makePreviewWell(const std::string& id, const std::shared_ptr<UIImage>& preview)
 {
+    // Contain, not Stretch: the source is a render target with its own aspect, and
+    // stretching it to the cell is what made a square cascade look wide. The cell height
+    // is still kDebugPreviewHeight, so a non-square RT letterboxes inside it.
     preview->setScaleMode(EImageScaleMode::Contain);
     preview->setOpaqueSample(true);
     return ui::overlay(id)
@@ -234,6 +271,8 @@ void EditorDebugImagesTab::rebuild(WidgetTree& tree)
     }
     _groups.clear();
     _slots.clear();
+    _groupGrid.reset();
+    _slotGrid.reset();
 
     const auto& catalog = _layer->getDebugCatalog();
     const auto  groupIndices = debugGroupIndicesForCategory(catalog, _categoryFilter);
@@ -264,6 +303,8 @@ void EditorDebugImagesTab::rebuild(WidgetTree& tree)
         header->setText("Grouped Views");
         header->setStyleKey("text.eyebrow");
         attachChild(*_contentHost, header);
+        _groupGrid = makeCardGrid("DebugGroupGrid");
+        attachChild(*_contentHost, _groupGrid);
     }
 
     for (int groupIndex : groupIndices) {
@@ -349,7 +390,7 @@ void EditorDebugImagesTab::rebuild(WidgetTree& tree)
                         .setStyleKey("panel.surface")
                         .child(body, ui::contentSlot().fill())
                         .share();
-        attachChild(*_contentHost, card);
+        attachChild(*_groupGrid, card);
         attachChild(*body, label);
         makeLabeledControlRow(
                               *body,
@@ -373,6 +414,8 @@ void EditorDebugImagesTab::rebuild(WidgetTree& tree)
         header->setText("Standalone Views");
         header->setStyleKey("text.eyebrow");
         attachChild(*_contentHost, header);
+        _slotGrid = makeCardGrid("DebugSlotGrid");
+        attachChild(*_contentHost, _slotGrid);
     }
 
     for (int slotIndex : slotIndices) {
@@ -398,7 +441,7 @@ void EditorDebugImagesTab::rebuild(WidgetTree& tree)
                         .setStyleKey("panel.surface")
                         .child(body, ui::contentSlot().fill())
                         .share();
-        attachChild(*_contentHost, card);
+        attachChild(*_slotGrid, card);
         attachChild(*body, label);
         // The row takes its four switches only once it is in the tree; a child
         // attached to a parent that is not in the tree is rejected and missing.

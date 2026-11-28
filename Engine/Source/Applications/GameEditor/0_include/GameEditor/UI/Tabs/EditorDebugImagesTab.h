@@ -17,6 +17,7 @@ struct UIContainer;
 struct UIElement;
 struct UIImage;
 struct UIText;
+struct UIWrapPanel;
 struct WidgetTree;
 struct Texture;
 
@@ -58,6 +59,10 @@ class EditorDebugImagesTab : public UICompoundWidget
     std::shared_ptr<UIComboBox> _categoryCombo;
     std::shared_ptr<UIText> _statusText;
     std::shared_ptr<UIContainer> _contentHost;
+    /// One grid per section, so the section headers keep a full row of their own
+    /// while the cards below them tile by width.
+    std::shared_ptr<UIWrapPanel> _groupGrid;
+    std::shared_ptr<UIWrapPanel> _slotGrid;
     std::vector<FGroupRow> _groups;
     std::vector<FSlotRow> _slots;
     std::string _structureFingerprint;
