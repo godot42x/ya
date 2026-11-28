@@ -5,7 +5,7 @@
 #include "RHI/Core/RenderTexture.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/NativeWindow.h"
-#include "RHI/Backend/Vulkan/VulkanCommandBuffer.h"
+#include "RHI/Backend/Vulkan/VulkanCommandSink.h"
 #include "RHI/Backend/Vulkan/VulkanRender.h"
 #include "RHI/Backend/Vulkan/VulkanQueue.h"
 
@@ -500,12 +500,12 @@ bool VulkanRenderSurfaceContext::begin(int32_t* outImageIndex)
     return acquire(outImageIndex);
 }
 
-ICommandBuffer* VulkanRenderSurfaceContext::presentFallbackCommand(uint32_t imageIndex)
+CommandBuffer* VulkanRenderSurfaceContext::presentFallbackCommand(uint32_t imageIndex)
 {
     // The surface's own command (it knows its swapchain image and the layout
     // present needs); the application submits it like any other command buffer.
     if (!_scratchPresentCmd) {
-        std::vector<std::shared_ptr<ICommandBuffer>> buffers;
+        std::vector<std::shared_ptr<CommandBuffer>> buffers;
         _render->allocateCommandBuffers(1, buffers);
         _scratchPresentCmd = buffers.empty() ? nullptr : buffers.front();
     }

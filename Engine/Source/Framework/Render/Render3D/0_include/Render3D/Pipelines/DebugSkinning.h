@@ -112,7 +112,7 @@ struct DebugSkinning
         _pipeline->updateDesc(std::move(ci));
     }
 
-    void draw(ICommandBuffer*  cmdBuf,
+    void draw(CommandBuffer*  cmdBuf,
               Mesh*            mesh,
               uint32_t         viewWidth,
               uint32_t         viewHeight,

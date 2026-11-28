@@ -12,7 +12,7 @@ namespace ya
 
 {
 
-struct ICommandBuffer;
+class CommandBuffer;
 struct IRender;
 struct IRenderSurfaceContext;
 struct IFrameRecordExtensions;
@@ -66,7 +66,7 @@ struct YA_RENDER_3D_API SurfacePresentation
                               FrameRecording&       submission,
                               float                   deltaTime,
                               IFrameRecordExtensions* extensions,
-                              ICommandBuffer*         cmdBuf,
+                              CommandBuffer*         cmdBuf,
                               int32_t                 imageIndex);
 
     /// This surface's image for the acquired index, or null before acquire.

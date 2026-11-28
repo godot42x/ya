@@ -30,7 +30,7 @@ struct YA_RENDER_3D_API DebugRenderSystem
 
     void beginFrame();
     void refreshPipelineFormats(const RenderAttachmentFormats& formats);
-    void draw(ICommandBuffer* cmdBuf,
+    void draw(CommandBuffer* cmdBuf,
               uint32_t viewWidth,
               uint32_t viewHeight,
               const glm::mat4& projection,

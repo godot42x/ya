@@ -354,7 +354,7 @@ void GUIWindowManager::preparePresentableSurfaces()
     }
 }
 
-ICommandBuffer* GUIWindowManager::recordSurfaceContent(SurfaceId id, int32_t imageIndex)
+CommandBuffer* GUIWindowManager::recordSurfaceContent(SurfaceId id, int32_t imageIndex)
 {
     for (auto& session : _sessions) {
         if (!session || session->surfaceId != id) {

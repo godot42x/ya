@@ -41,7 +41,7 @@ struct EntityIdPass
     void init(IRender* render, EFormat::T colorFormat, EFormat::T depthFormat);
     void destroy();
 
-    void execute(ICommandBuffer*  cmdBuf,
+    void execute(CommandBuffer*  cmdBuf,
                  uint32_t         viewWidth,
                  uint32_t         viewHeight,
                  const glm::mat4& viewProj,
@@ -54,9 +54,9 @@ struct EntityIdPass
     [[nodiscard]] stdptr<IDescriptorSetLayout> getFrameDSL() const { return _frameDSL; }
 
   private:
-    void drawStaticBucket(ICommandBuffer* cmdBuf, DrawCandidateView items);
-    void drawSkinnedBucket(ICommandBuffer* cmdBuf, DrawCandidateView items);
-    void drawBillboards(ICommandBuffer* cmdBuf, const std::vector<EntityIdBillboard>& billboards);
+    void drawStaticBucket(CommandBuffer* cmdBuf, DrawCandidateView items);
+    void drawSkinnedBucket(CommandBuffer* cmdBuf, DrawCandidateView items);
+    void drawBillboards(CommandBuffer* cmdBuf, const std::vector<EntityIdBillboard>& billboards);
 
     IRender* _render = nullptr;
 

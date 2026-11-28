@@ -34,7 +34,7 @@ void EditorUICanvasCompositor::shutdown()
     _target.reset();
 }
 
-void EditorUICanvasCompositor::compose(IRender& render, ICommandBuffer& commandBuffer, EditorUIDesignerSession& designer)
+void EditorUICanvasCompositor::compose(IRender& render, CommandBuffer& commandBuffer, EditorUIDesignerSession& designer)
 {
     EditorUICanvasView& view = designer.canvas();
     view.image.reset();

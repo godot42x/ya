@@ -65,7 +65,7 @@ struct CubeMap2PBRPrefilteredEnv
     };
     struct ExecuteContext
     {
-        ICommandBuffer* cmdBuf     = nullptr;
+        CommandBuffer* cmdBuf     = nullptr;
         ImageResource*  input  = nullptr;
         ImageResource*  output = nullptr;
         ClearValue      clearColor = ClearValue(0.0f, 0.0f, 0.0f, 1.0f);

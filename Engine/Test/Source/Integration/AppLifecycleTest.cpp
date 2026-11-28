@@ -21,45 +21,56 @@ namespace ya
 namespace
 {
 
-class PresentationTestCommandBuffer final : public ICommandBuffer
+class PresentationTestSink : public ICommandSink
 {
   public:
+    void execute(const CommandStream& stream) override { replayCommands(*this, stream); }
+    void flush() override {}
     CommandBufferHandle getHandle() const override { return {}; }
-    CommandBufferHandle getTypedHandle() const override { return {}; }
     bool begin(bool = false) override { return true; }
     bool end() override { return true; }
-    void reset() override { clearRetiredResources(); }
-    void bindPipeline(IGraphicsPipeline*) override {}
-    void bindComputePipeline(IComputePipeline*) override {}
-    void bindVertexBuffer(uint32_t, const IBuffer*, uint64_t = 0) override {}
-    void bindIndexBuffer(IBuffer*, uint64_t = 0, bool = false) override {}
-    void draw(uint32_t, uint32_t = 1, uint32_t = 0, uint32_t = 0) override {}
-    void drawIndexed(uint32_t, uint32_t = 1, uint32_t = 0, int32_t = 0, uint32_t = 0) override {}
-    void setViewport(float, float, float, float, float = 0.0f, float = 1.0f) override {}
-    void setScissor(int32_t, int32_t, uint32_t, uint32_t) override {}
-    void setCullMode(ECullMode::T) override {}
-    void setPolygonMode(EPolygonMode::T) override {}
-    void setDepthBias(float, float, float) override {}
-    void bindDescriptorSets(IPipelineLayout*, uint32_t, const std::vector<DescriptorSetHandle>&, const std::vector<uint32_t>& = {}) override {}
-    void bindComputeDescriptorSets(IPipelineLayout*, uint32_t, const std::vector<DescriptorSetHandle>&, const std::vector<uint32_t>& = {}) override {}
-    void pushConstants(IPipelineLayout*, EShaderStage::T, uint32_t, uint32_t, const void*) override {}
-    void copyBuffer(IBuffer*, IBuffer*, uint64_t, uint64_t = 0, uint64_t = 0) override {}
-    void dispatch(uint32_t, uint32_t, uint32_t) override {}
-    void dispatchIndirect(IBuffer*, uint64_t = 0) override {}
-    void drawIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) override {}
-    void drawIndexedIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) override {}
-    void drawIndexedIndirectCount(IBuffer*, uint64_t, IBuffer*, uint64_t, uint32_t, uint32_t) override {}
-    void fillBuffer(IBuffer*, uint64_t, uint64_t, uint32_t) override {}
-    void bufferMemoryBarrier(IBuffer*, EPipelineStage::T, EPipelineStage::T, EResourceAccess::T, EResourceAccess::T, uint64_t = 0, uint64_t = 0) override {}
-    void copyBufferToImage(IBuffer*, IImage*, EImageLayout::T, const std::vector<BufferImageCopy>&) override {}
-    void copyImageToBuffer(IImage*, EImageLayout::T, IBuffer*, const std::vector<BufferImageCopy>&) override {}
-    void copyImage(IImage*, EImageLayout::T, IImage*, EImageLayout::T, const std::vector<ImageCopy>&) override {}
-    void beginRendering(const RenderingInfo&) override {}
-    void endRendering(const RenderingInfo& = {}) override {}
-    void transitionImageLayout(IImage*, EImageLayout::T, EImageLayout::T, const ImageSubresourceRange* = nullptr) override {}
-    void transitionImageLayoutAuto(IImage*, EImageLayout::T, const ImageSubresourceRange* = nullptr) override {}
-    void debugBeginLabel(const char*, const float* = nullptr) override {}
-    void debugEndLabel() override {}
+    void reset() override {}
+    bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T) override { return true; }
+    void applyBindPipeline(IGraphicsPipeline*) {}
+    void applyBindComputePipeline(IComputePipeline*) {}
+    void applyBindVertexBuffer(uint32_t, const IBuffer*, uint64_t) {}
+    void applyBindIndexBuffer(IBuffer*, uint64_t, bool) {}
+    void applyDraw(uint32_t, uint32_t, uint32_t, uint32_t) {}
+    void applyDrawIndexed(uint32_t, uint32_t, uint32_t, int32_t, uint32_t) {}
+    void applyDrawIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) {}
+    void applyDrawIndexedIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) {}
+    void applyDrawIndexedIndirectCount(const CommandIndirectCount&) {}
+    void applyFillBuffer(const CommandFillBuffer&) {}
+    void applyBufferMemoryBarrier(const CommandBufferBarrier&) {}
+    void applySetViewport(float, float, float, float, float, float) {}
+    void applySetScissor(int32_t, int32_t, uint32_t, uint32_t) {}
+    void applySetCullMode(ECullMode::T) {}
+    void applySetPolygonMode(EPolygonMode::T) {}
+    void applySetDepthBias(float, float, float) {}
+    void applyBindDescriptorSets(const CommandDescriptorBinding&) {}
+    void applyPushConstants(IPipelineLayout*, EShaderStage::T, uint32_t, uint32_t, const void*) {}
+    void applyCopyBuffer(const CommandBufferCopy&) {}
+    void applyDispatch(uint32_t, uint32_t, uint32_t) {}
+    void applyDispatchIndirect(IBuffer*, uint64_t) {}
+    void applyCopyBufferToImage(const CommandBufferImageCopy&) {}
+    void applyCopyImageToBuffer(const CommandImageBufferCopy&) {}
+    void applyCopyImage(const CommandImageCopy&) {}
+    void applyBeginRendering(const RenderingInfo&) {}
+    void applyEndRendering(const RenderingInfo&) {}
+    void applyTransitionImageLayout(const CommandImageTransition&) {}
+    void applyDebugBeginLabel(const char*, const float*) {}
+    void applyDebugEndLabel() {}
+    void applyBeginGpuPass(const char*) {}
+    void applyEndGpuPass() {}
+    void applyUnsupported(const Command&) {}
+};
+
+struct PresentationTestCommandBuffer
+{
+    PresentationTestSink     sink;
+    CommandBuffer buffer{sink};
+
+    PresentationTestCommandBuffer() { buffer.setFlushPolicy(ECommandFlushPolicy::PerCommand); }
 };
 
 struct RecordingAppModule final : IModule, IRuntimeModule
@@ -97,7 +108,7 @@ struct RecordingAppModule final : IModule, IRuntimeModule
     }
     void onLogic(App&, float) override { calls.push_back(name + ".logic"); }
     void onBeforeRender(App&, float) override { calls.push_back(name + ".before-render"); }
-    void onPresentation(App&, ICommandBuffer&, float) override { calls.push_back(name + ".presentation"); }
+    void onPresentation(App&, CommandBuffer&, float) override { calls.push_back(name + ".presentation"); }
 };
 
 struct CountingEventModule final : IModule, IRuntimeModule
@@ -252,7 +263,7 @@ TEST_F(AppLifecycleTest, ModulesDispatchInRegistrationOrderAndDetachInReverseOrd
     AppModuleTestAccess::tick(app, 0.016f);
     AppModuleTestAccess::prepareRender(app, 0.016f);
     PresentationTestCommandBuffer commandBuffer;
-    AppModuleTestAccess::recordPresentation(app, commandBuffer, 0.016f);
+    AppModuleTestAccess::recordPresentation(app, commandBuffer.buffer, 0.016f);
 
     ASSERT_TRUE(sceneManager->activateScene(makeShared<Scene>("Runtime")));
     app.startSimulation();
@@ -285,7 +296,7 @@ TEST_F(AppLifecycleTest, ModuleDispatchIsSafeWithoutModules)
     AppModuleTestAccess::tick(app, 0.016f);
     AppModuleTestAccess::prepareRender(app, 0.016f);
     PresentationTestCommandBuffer commandBuffer;
-    AppModuleTestAccess::recordPresentation(app, commandBuffer, 0.016f);
+    AppModuleTestAccess::recordPresentation(app, commandBuffer.buffer, 0.016f);
     AppModuleTestAccess::detach(app);
 }
 

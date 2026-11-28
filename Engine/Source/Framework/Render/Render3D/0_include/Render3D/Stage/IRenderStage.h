@@ -10,13 +10,13 @@ namespace ya
 {
 
 struct IRender;
-struct ICommandBuffer;
+class CommandBuffer;
 struct Scene;
 
 /// Context passed to every RenderStage each frame.
 struct RenderStageContext
 {
-    ICommandBuffer*        cmdBuf         = nullptr;
+    CommandBuffer*        cmdBuf         = nullptr;
     /// The camera half of the View. A stage that only projects or rebuilds
     /// positions reads this and never touches frameData -- that is what makes
     /// "a stage sees only what it uses" true instead of aspirational.

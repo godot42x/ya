@@ -103,7 +103,7 @@ struct DebugPrimitives
     void addCylinderImmediate(const glm::mat4& model, const glm::vec4& color = glm::vec4(1.0f));
     void addConeImmediate(const glm::mat4& model, const glm::vec4& color = glm::vec4(1.0f));
 
-    void draw(ICommandBuffer*  cmdBuf,
+    void draw(CommandBuffer*  cmdBuf,
               uint32_t         viewWidth,
               uint32_t         viewHeight,
               const glm::mat4& projection,
@@ -130,13 +130,13 @@ struct DebugPrimitives
     void applyPipelineFormats(stdptr<IGraphicsPipeline>& pipeline, const RenderAttachmentFormats& formats);
     void updateDepthState();
     void clearImmediate();
-    void recordViewport(ICommandBuffer* cmdBuf, uint32_t viewWidth, uint32_t viewHeight) const;
-    void drawLines(ICommandBuffer* cmdBuf,
+    void recordViewport(CommandBuffer* cmdBuf, uint32_t viewWidth, uint32_t viewHeight) const;
+    void drawLines(CommandBuffer* cmdBuf,
                    uint32_t viewWidth,
                    uint32_t viewHeight,
                    uint32_t flightSlot,
                    const std::vector<LineVertex>& vertices);
-    void drawShapes(ICommandBuffer* cmdBuf,
+    void drawShapes(CommandBuffer* cmdBuf,
                     uint32_t viewWidth,
                     uint32_t viewHeight,
                     uint32_t flightSlot,

@@ -1,4 +1,4 @@
-#include "RHI/Backend/Vulkan/VulkanCommandBuffer.h"
+#include "RHI/Backend/Vulkan/VulkanCommandSink.h"
 #include "RHI/Backend/Vulkan/VulkanImage.h"
 #include "RHI/Core/FrameBuffer.h"
 #include "RHI/Core/RenderPass.h"
@@ -227,11 +227,11 @@ ImageResourceState inferTrackedImageState(EImageLayout::T layout)
 } // namespace
 
 // Define the static function pointers for VK_KHR_dynamic_rendering and VK_EXT_extended_dynamic_state3
-PFN_vkCmdBeginRenderingKHR       VulkanCommandBuffer::s_vkCmdBeginRenderingKHR       = nullptr;
-PFN_vkCmdEndRenderingKHR         VulkanCommandBuffer::s_vkCmdEndRenderingKHR         = nullptr;
-PFN_vkCmdSetPolygonModeEXT       VulkanCommandBuffer::s_vkCmdSetPolygonModeEXT       = nullptr;
-PFN_vkCmdBeginDebugUtilsLabelEXT VulkanCommandBuffer::s_vkCmdBeginDebugUtilsLabelEXT = nullptr;
-PFN_vkCmdEndDebugUtilsLabelEXT   VulkanCommandBuffer::s_vkCmdEndDebugUtilsLabelEXT   = nullptr;
+PFN_vkCmdBeginRenderingKHR       VulkanCommandSink::s_vkCmdBeginRenderingKHR       = nullptr;
+PFN_vkCmdEndRenderingKHR         VulkanCommandSink::s_vkCmdEndRenderingKHR         = nullptr;
+PFN_vkCmdSetPolygonModeEXT       VulkanCommandSink::s_vkCmdSetPolygonModeEXT       = nullptr;
+PFN_vkCmdBeginDebugUtilsLabelEXT VulkanCommandSink::s_vkCmdBeginDebugUtilsLabelEXT = nullptr;
+PFN_vkCmdEndDebugUtilsLabelEXT   VulkanCommandSink::s_vkCmdEndDebugUtilsLabelEXT   = nullptr;
 
 VulkanCommandPool::VulkanCommandPool(VulkanRender* render, VulkanQueue* queue, VkCommandPoolCreateFlags flags)
 {
@@ -270,12 +270,8 @@ void VulkanCommandPool::cleanup()
     VK_DESTROY(CommandPool, _render->getDevice(), _handle);
 }
 
-bool VulkanCommandBuffer::begin(bool oneTimeSubmit)
+bool VulkanCommandSink::begin(bool oneTimeSubmit)
 {
-    clearRetiredResources();
-#if YA_CMDBUF_RECORD_MODE
-    recordedCommands.clear();
-#endif
     _debugLabelDepth = 0;
     _resourceStateTracker.reset();
     VkCommandBufferBeginInfo beginInfo{
@@ -288,51 +284,54 @@ bool VulkanCommandBuffer::begin(bool oneTimeSubmit)
     VkResult result = vkBeginCommandBuffer(_commandBuffer, &beginInfo);
     if (result == VK_SUCCESS)
     {
-        _isRecording = true;
         return true;
     }
     return false;
 }
 
-bool VulkanCommandBuffer::end()
+bool VulkanCommandSink::end()
 {
     VkResult result = vkEndCommandBuffer(_commandBuffer);
     if (result == VK_SUCCESS)
     {
-        _isRecording = false;
         return true;
     }
     return false;
 }
 
-void VulkanCommandBuffer::reset()
+void VulkanCommandSink::reset()
 {
     vkResetCommandBuffer(_commandBuffer, 0);
-    _isRecording = false;
     _debugLabelDepth = 0;
     _openPassQueryBase = VulkanRender::kInvalidPassQueryIndex;
     _resourceStateTracker.reset();
-    clearRetiredResources();
-#if YA_CMDBUF_RECORD_MODE
-    recordedCommands.clear();
-#endif
 }
 
-// ========== Recording Mode: Internal execute implementations ==========
+void VulkanCommandSink::execute(const CommandStream& stream)
+{
+    replayCommands(*this, stream);
+}
 
-void VulkanCommandBuffer::executeBindPipeline(IGraphicsPipeline* pipeline)
+void VulkanCommandSink::applyUnsupported(const Command& command)
+{
+    YA_CORE_ERROR("VulkanCommandSink: unsupported recorded command op {}", static_cast<uint32_t>(command.op));
+}
+
+// ========== Native command bodies ==========
+
+void VulkanCommandSink::executeBindPipeline(IGraphicsPipeline* pipeline)
 {
     YA_CORE_ASSERT(pipeline && pipeline->getHandle(), "null ppl");
     vkCmdBindPipeline(_commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline->getHandleAs<VkPipeline>());
 }
 
-void VulkanCommandBuffer::executeBindComputePipeline(IComputePipeline* pipeline)
+void VulkanCommandSink::executeBindComputePipeline(IComputePipeline* pipeline)
 {
     YA_CORE_ASSERT(pipeline && pipeline->getHandle(), "null ppl");
     vkCmdBindPipeline(_commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline->getHandleAs<VkPipeline>());
 }
 
-void VulkanCommandBuffer::executeBindVertexBuffer(uint32_t binding, const IBuffer* buffer, uint64_t offset)
+void VulkanCommandSink::executeBindVertexBuffer(uint32_t binding, const IBuffer* buffer, uint64_t offset)
 {
     if (!buffer) return;
 
@@ -341,7 +340,7 @@ void VulkanCommandBuffer::executeBindVertexBuffer(uint32_t binding, const IBuffe
     vkCmdBindVertexBuffers(_commandBuffer, binding, 1, &vkBuffer, &vkOffset);
 }
 
-void VulkanCommandBuffer::executeBindIndexBuffer(IBuffer* buffer, uint64_t offset, bool use16BitIndices)
+void VulkanCommandSink::executeBindIndexBuffer(IBuffer* buffer, uint64_t offset, bool use16BitIndices)
 {
     if (!buffer) return;
 
@@ -350,32 +349,32 @@ void VulkanCommandBuffer::executeBindIndexBuffer(IBuffer* buffer, uint64_t offse
     vkCmdBindIndexBuffer(_commandBuffer, vkBuffer, offset, indexType);
 }
 
-void VulkanCommandBuffer::executeDraw(uint32_t vertexCount, uint32_t instanceCount,
+void VulkanCommandSink::executeDraw(uint32_t vertexCount, uint32_t instanceCount,
                                       uint32_t firstVertex, uint32_t firstInstance)
 {
     vkCmdDraw(_commandBuffer, vertexCount, instanceCount, firstVertex, firstInstance);
 }
 
-void VulkanCommandBuffer::executeDrawIndexed(uint32_t indexCount, uint32_t instanceCount,
+void VulkanCommandSink::executeDrawIndexed(uint32_t indexCount, uint32_t instanceCount,
                                              uint32_t firstIndex, int32_t vertexOffset,
                                              uint32_t firstInstance)
 {
     vkCmdDrawIndexed(_commandBuffer, indexCount, instanceCount, firstIndex, vertexOffset, firstInstance);
 }
 
-void VulkanCommandBuffer::executeDrawIndirect(IBuffer* buffer, uint64_t offset, uint32_t drawCount, uint32_t stride)
+void VulkanCommandSink::executeDrawIndirect(IBuffer* buffer, uint64_t offset, uint32_t drawCount, uint32_t stride)
 {
     if (!buffer || drawCount == 0) return;
     vkCmdDrawIndirect(_commandBuffer, buffer->getHandleAs<VkBuffer>(), offset, drawCount, stride);
 }
 
-void VulkanCommandBuffer::executeDrawIndexedIndirect(IBuffer* buffer, uint64_t offset, uint32_t drawCount, uint32_t stride)
+void VulkanCommandSink::executeDrawIndexedIndirect(IBuffer* buffer, uint64_t offset, uint32_t drawCount, uint32_t stride)
 {
     if (!buffer || drawCount == 0) return;
     vkCmdDrawIndexedIndirect(_commandBuffer, buffer->getHandleAs<VkBuffer>(), offset, drawCount, stride);
 }
 
-void VulkanCommandBuffer::executeDrawIndexedIndirectCount(IBuffer* drawBuffer, uint64_t drawOffset,
+void VulkanCommandSink::executeDrawIndexedIndirectCount(IBuffer* drawBuffer, uint64_t drawOffset,
                                                           IBuffer* countBuffer, uint64_t countOffset,
                                                           uint32_t maxDrawCount, uint32_t stride)
 {
@@ -386,24 +385,24 @@ void VulkanCommandBuffer::executeDrawIndexedIndirectCount(IBuffer* drawBuffer, u
                                   maxDrawCount, stride);
 }
 
-void VulkanCommandBuffer::executeFillBuffer(IBuffer* buffer, uint64_t offset, uint64_t size, uint32_t value)
+void VulkanCommandSink::executeFillBuffer(IBuffer* buffer, uint64_t offset, uint64_t size, uint32_t value)
 {
     if (!buffer || size == 0) return;
     vkCmdFillBuffer(_commandBuffer, buffer->getHandleAs<VkBuffer>(), offset, size, value);
 }
 
-void VulkanCommandBuffer::executeDispatch(uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ)
+void VulkanCommandSink::executeDispatch(uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ)
 {
     vkCmdDispatch(_commandBuffer, groupCountX, groupCountY, groupCountZ);
 }
 
-void VulkanCommandBuffer::executeDispatchIndirect(IBuffer* buffer, uint64_t offset)
+void VulkanCommandSink::executeDispatchIndirect(IBuffer* buffer, uint64_t offset)
 {
     if (!buffer) return;
     vkCmdDispatchIndirect(_commandBuffer, buffer->getHandleAs<VkBuffer>(), offset);
 }
 
-void VulkanCommandBuffer::executeBufferMemoryBarrier(IBuffer* buffer,
+void VulkanCommandSink::executeBufferMemoryBarrier(IBuffer* buffer,
                                                      EPipelineStage::T srcStage,
                                                      EPipelineStage::T dstStage,
                                                      EResourceAccess::T srcAccess,
@@ -435,7 +434,7 @@ void VulkanCommandBuffer::executeBufferMemoryBarrier(IBuffer* buffer,
                          nullptr);
 }
 
-void VulkanCommandBuffer::executeSetViewport(float x, float y, float width, float height,
+void VulkanCommandSink::executeSetViewport(float x, float y, float width, float height,
                                              float minDepth, float maxDepth)
 {
     VkViewport viewport{
@@ -449,7 +448,7 @@ void VulkanCommandBuffer::executeSetViewport(float x, float y, float width, floa
     vkCmdSetViewport(_commandBuffer, 0, 1, &viewport);
 }
 
-void VulkanCommandBuffer::executeSetScissor(int32_t x, int32_t y, uint32_t width, uint32_t height)
+void VulkanCommandSink::executeSetScissor(int32_t x, int32_t y, uint32_t width, uint32_t height)
 {
     VkRect2D scissor{
         .offset = {x, y},
@@ -458,12 +457,12 @@ void VulkanCommandBuffer::executeSetScissor(int32_t x, int32_t y, uint32_t width
     vkCmdSetScissor(_commandBuffer, 0, 1, &scissor);
 }
 
-void VulkanCommandBuffer::executeSetCullMode(ECullMode::T cullMode)
+void VulkanCommandSink::executeSetCullMode(ECullMode::T cullMode)
 {
     vkCmdSetCullMode(_commandBuffer, ECullMode::toVk(cullMode));
 }
 
-void VulkanCommandBuffer::executeSetPolygonMode(EPolygonMode::T polygonMode)
+void VulkanCommandSink::executeSetPolygonMode(EPolygonMode::T polygonMode)
 {
     // Use function pointer if available (requires VK_EXT_extended_dynamic_state3)
     if (s_vkCmdSetPolygonModeEXT != nullptr) {
@@ -474,7 +473,7 @@ void VulkanCommandBuffer::executeSetPolygonMode(EPolygonMode::T polygonMode)
     }
 }
 
-void VulkanCommandBuffer::executeEndRendering(const RenderingInfo& info)
+void VulkanCommandSink::executeEndRendering(const RenderingInfo& info)
 {
     if (_currentRenderingMode == ERenderingMode::DynamicRendering) {
         // End dynamic rendering
@@ -529,7 +528,7 @@ void VulkanCommandBuffer::executeEndRendering(const RenderingInfo& info)
     _currentRenderingMode = ERenderingMode::None;
 }
 
-void VulkanCommandBuffer::executeBindDescriptorSets(IPipelineLayout*                        pipelineLayout,
+void VulkanCommandSink::executeBindDescriptorSets(IPipelineLayout*                        pipelineLayout,
                                                     uint32_t                                firstSet,
                                                     const std::vector<DescriptorSetHandle>& descriptorSets,
                                                     const std::vector<uint32_t>&            dynamicOffsets,
@@ -554,7 +553,7 @@ void VulkanCommandBuffer::executeBindDescriptorSets(IPipelineLayout*            
         dynamicOffsets.empty() ? nullptr : dynamicOffsets.data());
 }
 
-void VulkanCommandBuffer::executePushConstants(IPipelineLayout* pipelineLayout,
+void VulkanCommandSink::executePushConstants(IPipelineLayout* pipelineLayout,
                                                EShaderStage::T  stages,
                                                uint32_t         offset,
                                                uint32_t         size,
@@ -575,7 +574,7 @@ void VulkanCommandBuffer::executePushConstants(IPipelineLayout* pipelineLayout,
         data);
 }
 
-void VulkanCommandBuffer::executeCopyBuffer(IBuffer* src, IBuffer* dst, uint64_t size,
+void VulkanCommandSink::executeCopyBuffer(IBuffer* src, IBuffer* dst, uint64_t size,
                                             uint64_t srcOffset, uint64_t dstOffset)
 {
     if (!src || !dst) return;
@@ -594,7 +593,7 @@ void VulkanCommandBuffer::executeCopyBuffer(IBuffer* src, IBuffer* dst, uint64_t
         &copyRegion);
 }
 
-void VulkanCommandBuffer::copyBufferToImage(IBuffer* srcBuffer,
+void VulkanCommandSink::executeCopyBufferToImage(IBuffer* srcBuffer,
                                             IImage* dstImage, EImageLayout::T dstImageLayout,
                                             const std::vector<BufferImageCopy>& regions)
 {
@@ -637,7 +636,7 @@ void VulkanCommandBuffer::copyBufferToImage(IBuffer* srcBuffer,
         vkRegions.data());
 }
 
-void VulkanCommandBuffer::copyImageToBuffer(IImage* srcImage,
+void VulkanCommandSink::executeCopyImageToBuffer(IImage* srcImage,
                                             EImageLayout::T srcImageLayout,
                                             IBuffer* dstBuffer,
                                             const std::vector<BufferImageCopy>& regions)
@@ -681,7 +680,7 @@ void VulkanCommandBuffer::copyImageToBuffer(IImage* srcImage,
         vkRegions.data());
 }
 
-void VulkanCommandBuffer::copyImage(IImage*                       srcImage,
+void VulkanCommandSink::executeCopyImage(IImage*                       srcImage,
                                     EImageLayout::T               srcImageLayout,
                                     IImage*                       dstImage,
                                     EImageLayout::T               dstImageLayout,
@@ -735,7 +734,7 @@ void VulkanCommandBuffer::copyImage(IImage*                       srcImage,
         vkRegions.data());
 }
 
-bool VulkanCommandBuffer::generateMipmaps(IImage* image,
+bool VulkanCommandSink::generateMipmaps(IImage* image,
                                           EImageLayout::T baseLevelLayout,
                                           EImageLayout::T finalLayout)
 {
@@ -743,7 +742,7 @@ bool VulkanCommandBuffer::generateMipmaps(IImage* image,
         return false;
     }
     if (image->getMipLevels() <= 1) {
-        transitionImageLayout(image, baseLevelLayout, finalLayout, nullptr);
+        issueTransitionImageLayout(image, baseLevelLayout, finalLayout, nullptr);
         return true;
     }
     if (baseLevelLayout != EImageLayout::TransferDst || !_render->supportsMipGeneration(image->getFormat())) {
@@ -763,7 +762,7 @@ bool VulkanCommandBuffer::generateMipmaps(IImage* image,
             .baseArrayLayer = 0,
             .layerCount     = layerCount,
         };
-        transitionImageLayout(image, EImageLayout::TransferDst, EImageLayout::TransferSrc, &srcRange);
+        issueTransitionImageLayout(image, EImageLayout::TransferDst, EImageLayout::TransferSrc, &srcRange);
 
         const int32_t nextWidth  = std::max(1, width / 2);
         const int32_t nextHeight = std::max(1, height / 2);
@@ -792,7 +791,7 @@ bool VulkanCommandBuffer::generateMipmaps(IImage* image,
                        &blit,
                        VK_FILTER_LINEAR);
 
-        transitionImageLayout(image, EImageLayout::TransferSrc, finalLayout, &srcRange);
+        issueTransitionImageLayout(image, EImageLayout::TransferSrc, finalLayout, &srcRange);
         width  = nextWidth;
         height = nextHeight;
     }
@@ -804,11 +803,11 @@ bool VulkanCommandBuffer::generateMipmaps(IImage* image,
         .baseArrayLayer = 0,
         .layerCount     = layerCount,
     };
-    transitionImageLayout(image, EImageLayout::TransferDst, finalLayout, &lastMipRange);
+    issueTransitionImageLayout(image, EImageLayout::TransferDst, finalLayout, &lastMipRange);
     return true;
 }
 
-void VulkanCommandBuffer::executeTransitionImageLayout(IImage* image, EImageLayout::T oldLayout, EImageLayout::T newLayout,
+void VulkanCommandSink::executeTransitionImageLayout(IImage* image, EImageLayout::T oldLayout, EImageLayout::T newLayout,
                                                        const ImageSubresourceRange* subresourceRange)
 {
     VkImageSubresourceRange range;
@@ -827,7 +826,7 @@ void VulkanCommandBuffer::executeTransitionImageLayout(IImage* image, EImageLayo
                                   subresourceRange ? &range : nullptr);
 }
 
-void VulkanCommandBuffer::validateTrackedOldLayout(
+void VulkanCommandSink::validateTrackedOldLayout(
     IImage*                      image,
     EImageLayout::T              oldLayout,
     const ImageSubresourceRange* subresourceRange)
@@ -846,7 +845,7 @@ void VulkanCommandBuffer::validateTrackedOldLayout(
         mismatches.empty() ? std::string{"unknown-range"} : formatSubresourceRange(&mismatches.front().range));
 }
 
-void VulkanCommandBuffer::executeTrackedTransition(IImage* image, EImageLayout::T newLayout,
+void VulkanCommandSink::executeTrackedTransition(IImage* image, EImageLayout::T newLayout,
                                                    const ImageSubresourceRange* subresourceRange)
 {
     if (!image) {
@@ -857,125 +856,40 @@ void VulkanCommandBuffer::executeTrackedTransition(IImage* image, EImageLayout::
     }
 }
 
-#if YA_CMDBUF_RECORD_MODE
-void VulkanCommandBuffer::executeAll()
-{
-    for (const auto& cmd : recordedCommands) {
-        std::visit(
-            [&](auto&& arg) {
-                using T = std::decay_t<decltype(arg)>;
-                if constexpr (std::is_same_v<T, RenderCommand::BindPipeline>) {
-                    executeBindPipeline(arg.pipeline);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::BindVertexBuffer>) {
-                    executeBindVertexBuffer(arg.binding, arg.buffer, arg.offset);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::BindIndexBuffer>) {
-                    executeBindIndexBuffer(arg.buffer, arg.offset, arg.use16BitIndices);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::Draw>) {
-                    executeDraw(arg.vertexCount, arg.instanceCount, arg.firstVertex, arg.firstInstance);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::DrawIndexed>) {
-                    executeDrawIndexed(arg.indexCount, arg.instanceCount, arg.firstIndex, arg.vertexOffset, arg.firstInstance);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::DrawIndirect>) {
-                    executeDrawIndirect(arg.buffer, arg.offset, arg.drawCount, arg.stride);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::DrawIndexedIndirect>) {
-                    executeDrawIndexedIndirect(arg.buffer, arg.offset, arg.drawCount, arg.stride);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::DrawIndexedIndirectCount>) {
-                    executeDrawIndexedIndirectCount(arg.drawBuffer, arg.drawOffset, arg.countBuffer, arg.countOffset, arg.maxDrawCount, arg.stride);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::FillBuffer>) {
-                    executeFillBuffer(arg.buffer, arg.offset, arg.size, arg.value);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::SetViewPort>) {
-                    executeSetViewport(arg.x, arg.y, arg.width, arg.height, arg.minDepth, arg.maxDepth);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::SetScissor>) {
-                    executeSetScissor(arg.x, arg.y, arg.width, arg.height);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::SetCullMode>) {
-                    executeSetCullMode(arg.cullMode);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::SetPolygonMode>) {
-                    executeSetPolygonMode(arg.polygonMode);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::BeginRendering>) {
-                    beginRendering(arg.info);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::EndRendering>) {
-                    endRendering({});
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::BindDescriptorSets>) {
-                    executeBindDescriptorSets(arg.pipelineLayout, arg.firstSet, arg.descriptorSets, arg.dynamicOffsets);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::PushConstants>) {
-                    executePushConstants(arg.pipelineLayout, arg.stages, arg.offset, static_cast<uint32_t>(arg.data.size()), arg.data.data());
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::CopyBuffer>) {
-                    executeCopyBuffer(arg.src, arg.dst, arg.size, arg.srcOffset, arg.dstOffset);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::CopyImageToBuffer>) {
-                    copyImageToBuffer(arg.srcImage, arg.srcImageLayout, arg.dstBuffer, arg.regions);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::TransitionImageLayout>) {
-                    (void)arg; // TODO: implement dynamic layout transitions
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::BindComputePipeline>) {
-                    executeBindComputePipeline(arg.pipeline);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::Dispatch>) {
-                    executeDispatch(arg.groupCountX, arg.groupCountY, arg.groupCountZ);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::DispatchIndirect>) {
-                    executeDispatchIndirect(arg.buffer, arg.offset);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::BufferMemoryBarrier>) {
-                    executeBufferMemoryBarrier(arg.buffer, arg.srcStage, arg.dstStage, arg.srcAccess, arg.dstAccess, arg.offset, arg.size);
-                }
-            },
-            cmd.data);
-    }
-    ICommandBuffer::executeAll();
-}
-#endif
 
 
 // ========== Virtual Mode: Direct vkCmd* implementations ==========
 
-void VulkanCommandBuffer::bindPipeline(IGraphicsPipeline* pipeline)
+void VulkanCommandSink::applyBindPipeline(IGraphicsPipeline* pipeline)
 {
     incrementRenderCounterPipelineBind();
     executeBindPipeline(pipeline);
 }
 
-void VulkanCommandBuffer::bindComputePipeline(IComputePipeline* pipeline)
+void VulkanCommandSink::applyBindComputePipeline(IComputePipeline* pipeline)
 {
     incrementRenderCounterPipelineBind();
     executeBindComputePipeline(pipeline);
 }
 
-void VulkanCommandBuffer::bindVertexBuffer(uint32_t binding, const IBuffer* buffer, uint64_t offset)
+void VulkanCommandSink::applyBindVertexBuffer(uint32_t binding, const IBuffer* buffer, uint64_t offset)
 {
     executeBindVertexBuffer(binding, buffer, offset);
 }
 
-void VulkanCommandBuffer::bindIndexBuffer(IBuffer* buffer, uint64_t offset, bool use16BitIndices)
+void VulkanCommandSink::applyBindIndexBuffer(IBuffer* buffer, uint64_t offset, bool use16BitIndices)
 {
     executeBindIndexBuffer(buffer, offset, use16BitIndices);
 }
 
-void VulkanCommandBuffer::draw(uint32_t vertexCount, uint32_t instanceCount,
+void VulkanCommandSink::applyDraw(uint32_t vertexCount, uint32_t instanceCount,
                                uint32_t firstVertex, uint32_t firstInstance)
 {
     incrementRenderCounterDraw();
     executeDraw(vertexCount, instanceCount, firstVertex, firstInstance);
 }
 
-void VulkanCommandBuffer::drawIndexed(uint32_t indexCount, uint32_t instanceCount,
+void VulkanCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount,
                                uint32_t firstIndex, int32_t vertexOffset,
                                uint32_t firstInstance)
 {
@@ -983,86 +897,80 @@ void VulkanCommandBuffer::drawIndexed(uint32_t indexCount, uint32_t instanceCoun
     executeDrawIndexed(indexCount, instanceCount, firstIndex, vertexOffset, firstInstance);
 }
 
-void VulkanCommandBuffer::drawIndirect(IBuffer* buffer, uint64_t offset, uint32_t drawCount, uint32_t stride)
+void VulkanCommandSink::applyDrawIndirect(IBuffer* buffer, uint64_t offset, uint32_t drawCount, uint32_t stride)
 {
     incrementRenderCounterIndirectDraw(std::max(1u, drawCount));
     executeDrawIndirect(buffer, offset, drawCount, stride);
 }
 
-void VulkanCommandBuffer::drawIndexedIndirect(IBuffer* buffer, uint64_t offset, uint32_t drawCount, uint32_t stride)
+void VulkanCommandSink::applyDrawIndexedIndirect(IBuffer* buffer, uint64_t offset, uint32_t drawCount, uint32_t stride)
 {
     incrementRenderCounterIndirectDraw(std::max(1u, drawCount));
     executeDrawIndexedIndirect(buffer, offset, drawCount, stride);
 }
 
-void VulkanCommandBuffer::drawIndexedIndirectCount(IBuffer* drawBuffer, uint64_t drawOffset,
-                                                    IBuffer* countBuffer, uint64_t countOffset,
-                                                    uint32_t maxDrawCount, uint32_t stride)
+void VulkanCommandSink::applyDrawIndexedIndirectCount(const CommandIndirectCount& info)
 {
-    incrementRenderCounterIndirectDraw(std::max(1u, maxDrawCount));
-    executeDrawIndexedIndirectCount(drawBuffer, drawOffset, countBuffer, countOffset, maxDrawCount, stride);
+    incrementRenderCounterIndirectDraw(std::max(1u, info.maxDrawCount));
+    executeDrawIndexedIndirectCount(info.drawBuffer, info.drawOffset, info.countBuffer, info.countOffset,
+                                    info.maxDrawCount, info.stride);
 }
 
-void VulkanCommandBuffer::fillBuffer(IBuffer* buffer, uint64_t offset, uint64_t size, uint32_t value)
+void VulkanCommandSink::applyFillBuffer(const CommandFillBuffer& info)
 {
-    executeFillBuffer(buffer, offset, size, value);
+    executeFillBuffer(info.buffer, info.offset, info.size, info.value);
 }
 
-void VulkanCommandBuffer::bufferMemoryBarrier(IBuffer* buffer,
-                                              EPipelineStage::T srcStage,
-                                              EPipelineStage::T dstStage,
-                                              EResourceAccess::T srcAccess,
-                                              EResourceAccess::T dstAccess,
-                                              uint64_t offset,
-                                              uint64_t size)
+void VulkanCommandSink::applyBufferMemoryBarrier(const CommandBufferBarrier& info)
 {
-    executeBufferMemoryBarrier(buffer, srcStage, dstStage, srcAccess, dstAccess, offset, size);
+    executeBufferMemoryBarrier(info.buffer, info.srcStage, info.dstStage, info.srcAccess, info.dstAccess,
+                               info.offset, info.size);
 }
 
-void VulkanCommandBuffer::setViewport(float x, float y, float width, float height,
+void VulkanCommandSink::applySetViewport(float x, float y, float width, float height,
                                       float minDepth, float maxDepth)
 {
     YA_CORE_ASSERT(width != 0 && height != 0, "Viewport width and height must be greater than 0");
     executeSetViewport(x, y, width, height, minDepth, maxDepth);
 }
 
-void VulkanCommandBuffer::setScissor(int32_t x, int32_t y, uint32_t width, uint32_t height)
+void VulkanCommandSink::applySetScissor(int32_t x, int32_t y, uint32_t width, uint32_t height)
 {
     executeSetScissor(x, y, width, height);
 }
 
-void VulkanCommandBuffer::setCullMode(ECullMode::T cullMode)
+void VulkanCommandSink::applySetCullMode(ECullMode::T cullMode)
 {
     executeSetCullMode(cullMode);
 }
 
-void VulkanCommandBuffer::setPolygonMode(EPolygonMode::T polygonMode)
+void VulkanCommandSink::applySetPolygonMode(EPolygonMode::T polygonMode)
 {
     executeSetPolygonMode(polygonMode);
 }
 
-void VulkanCommandBuffer::executeSetDepthBias(float constantFactor, float clamp, float slopeFactor)
+void VulkanCommandSink::executeSetDepthBias(float constantFactor, float clamp, float slopeFactor)
 {
     vkCmdSetDepthBias(_commandBuffer, constantFactor, clamp, slopeFactor);
 }
 
-void VulkanCommandBuffer::setDepthBias(float constantFactor, float clamp, float slopeFactor)
+void VulkanCommandSink::applySetDepthBias(float constantFactor, float clamp, float slopeFactor)
 {
     executeSetDepthBias(constantFactor, clamp, slopeFactor);
 }
 
-void VulkanCommandBuffer::beginRendering(const RenderingInfo& info)
+void VulkanCommandSink::applyBeginRendering(const RenderingInfo& info)
 {
     const char* defaultRenderLabel = "Rendering";
     const char* labelName          = defaultRenderLabel;
     if (!info.label.empty() && info.label != "None") {
         labelName = info.label.c_str();
     }
-    debugBeginLabel(labelName);
+    applyDebugBeginLabel(labelName, nullptr);
     beginDynamicRenderingFromManualImages(info);
 }
 
-VkRenderingAttachmentInfo* VulkanCommandBuffer::buildDepthAttachmentInfo(const RenderAttachment*    attachment,
+VkRenderingAttachmentInfo* VulkanCommandSink::buildDepthAttachmentInfo(const RenderAttachment*    attachment,
                                                                          VkRenderingAttachmentInfo& outDepthAttach)
 {
     if (attachment == nullptr) {
@@ -1090,7 +998,7 @@ VkRenderingAttachmentInfo* VulkanCommandBuffer::buildDepthAttachmentInfo(const R
     return &outDepthAttach;
 }
 
-void VulkanCommandBuffer::executeDynamicRendering(std::vector<VkRenderingAttachmentInfo>& colorAttachments,
+void VulkanCommandSink::executeDynamicRendering(std::vector<VkRenderingAttachmentInfo>& colorAttachments,
                                                   VkRenderingAttachmentInfo*              pDepthAttach,
                                                   VkRenderingAttachmentInfo*              pStencilAttach,
                                                   const VkRect2D&                         renderArea,
@@ -1112,7 +1020,7 @@ void VulkanCommandBuffer::executeDynamicRendering(std::vector<VkRenderingAttachm
     s_vkCmdBeginRenderingKHR(_commandBuffer, &vkRenderingInfo);
 }
 
-void VulkanCommandBuffer::beginDynamicRenderingFromManualImages(const RenderingInfo& info)
+void VulkanCommandSink::beginDynamicRenderingFromManualImages(const RenderingInfo& info)
 {
     _currentRenderingMode = ERenderingMode::DynamicRendering;
 
@@ -1223,33 +1131,47 @@ void VulkanCommandBuffer::beginDynamicRenderingFromManualImages(const RenderingI
     executeDynamicRendering(vkColorAttachments, pVkDepthAttach, pVkStencilAttach, renderArea, info.attachments.layerCount);
 }
 
-void VulkanCommandBuffer::endRendering(const RenderingInfo& info)
+void VulkanCommandSink::applyEndRendering(const RenderingInfo& info)
 {
     executeEndRendering(info);
-    debugEndLabel();
+    applyDebugEndLabel();
 }
 
-void VulkanCommandBuffer::bindDescriptorSets(
-    IPipelineLayout*                        pipelineLayout,
-    uint32_t                                firstSet,
-    const std::vector<DescriptorSetHandle>& descriptorSets,
-    const std::vector<uint32_t>&            dynamicOffsets)
+void VulkanCommandSink::applyCopyBufferToImage(const CommandBufferImageCopy& info)
+{
+    executeCopyBufferToImage(info.buffer, info.image, info.layout, info.regions);
+}
+
+void VulkanCommandSink::applyCopyImageToBuffer(const CommandImageBufferCopy& info)
+{
+    executeCopyImageToBuffer(info.image, info.layout, info.buffer, info.regions);
+}
+
+void VulkanCommandSink::applyCopyImage(const CommandImageCopy& info)
+{
+    executeCopyImage(info.src, info.srcLayout, info.dst, info.dstLayout, info.regions);
+}
+
+void VulkanCommandSink::applyTransitionImageLayout(const CommandImageTransition& info)
+{
+    const ImageSubresourceRange* range = info.bHasRange ? &info.range : nullptr;
+    if (info.bAutoResolve) {
+        executeTrackedTransition(info.image, info.newLayout, range);
+        return;
+    }
+    issueTransitionImageLayout(info.image, info.oldLayout, info.newLayout, range);
+}
+
+void VulkanCommandSink::applyBindDescriptorSets(const CommandDescriptorBinding& binding)
 {
     incrementRenderCounterDescriptorBind();
-    executeBindDescriptorSets(pipelineLayout, firstSet, descriptorSets, dynamicOffsets, VK_PIPELINE_BIND_POINT_GRAPHICS);
+    executeBindDescriptorSets(binding.layout, binding.firstSet, binding.sets, binding.offsets,
+                              binding.bindPoint == ECommandBindPoint::Compute ? VK_PIPELINE_BIND_POINT_COMPUTE
+                                                                              : VK_PIPELINE_BIND_POINT_GRAPHICS);
 }
 
-void VulkanCommandBuffer::bindComputeDescriptorSets(
-    IPipelineLayout*                        pipelineLayout,
-    uint32_t                                firstSet,
-    const std::vector<DescriptorSetHandle>& descriptorSets,
-    const std::vector<uint32_t>&            dynamicOffsets)
-{
-    incrementRenderCounterDescriptorBind();
-    executeBindDescriptorSets(pipelineLayout, firstSet, descriptorSets, dynamicOffsets, VK_PIPELINE_BIND_POINT_COMPUTE);
-}
 
-void VulkanCommandBuffer::pushConstants(
+void VulkanCommandSink::applyPushConstants(
     IPipelineLayout* pipelineLayout,
     EShaderStage::T  stages,
     uint32_t         offset,
@@ -1259,24 +1181,24 @@ void VulkanCommandBuffer::pushConstants(
     executePushConstants(pipelineLayout, stages, offset, size, data);
 }
 
-void VulkanCommandBuffer::copyBuffer(IBuffer* src, IBuffer* dst, uint64_t size, uint64_t srcOffset, uint64_t dstOffset)
+void VulkanCommandSink::applyCopyBuffer(const CommandBufferCopy& info)
 {
-    executeCopyBuffer(src, dst, size, srcOffset, dstOffset);
+    executeCopyBuffer(info.src, info.dst, info.size, info.srcOffset, info.dstOffset);
 }
 
-void VulkanCommandBuffer::dispatch(uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ)
+void VulkanCommandSink::applyDispatch(uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ)
 {
     incrementRenderCounterDispatch();
     executeDispatch(groupCountX, groupCountY, groupCountZ);
 }
 
-void VulkanCommandBuffer::dispatchIndirect(IBuffer* buffer, uint64_t offset)
+void VulkanCommandSink::applyDispatchIndirect(IBuffer* buffer, uint64_t offset)
 {
     incrementRenderCounterDispatchIndirect();
     executeDispatchIndirect(buffer, offset);
 }
 
-void VulkanCommandBuffer::transitionImageLayout(
+void VulkanCommandSink::issueTransitionImageLayout(
     IImage*                      image,
     EImageLayout::T              oldLayout,
     EImageLayout::T              newLayout,
@@ -1289,12 +1211,8 @@ void VulkanCommandBuffer::transitionImageLayout(
     }
 }
 
-void VulkanCommandBuffer::transitionImageLayoutAuto(IImage* image, EImageLayout::T newLayout, const ImageSubresourceRange* subresourceRange)
-{
-    executeTrackedTransition(image, newLayout, subresourceRange);
-}
 
-void VulkanCommandBuffer::debugBeginLabel(const char* labelName, const float* colorRGBA)
+void VulkanCommandSink::applyDebugBeginLabel(const char* labelName, const float* colorRGBA)
 {
     if (!s_vkCmdBeginDebugUtilsLabelEXT) {
         return;
@@ -1312,7 +1230,7 @@ void VulkanCommandBuffer::debugBeginLabel(const char* labelName, const float* co
     ++_debugLabelDepth;
 }
 
-void VulkanCommandBuffer::debugEndLabel()
+void VulkanCommandSink::applyDebugEndLabel()
 {
     if (!s_vkCmdEndDebugUtilsLabelEXT) {
         // YA_CORE_WARN("vkCmdEndDebugUtilsLabelEXT not available");
@@ -1328,13 +1246,13 @@ void VulkanCommandBuffer::debugEndLabel()
     --_debugLabelDepth;
 }
 
-void VulkanCommandBuffer::beginGpuPass(const char* passName)
+void VulkanCommandSink::applyBeginGpuPass(const char* passName)
 {
     VulkanRender* render = _render;
     if (!render || !passName || !profiling::isPassGpuTimingEnabled()) {
         return;
     }
-    const uint32_t queryBase = render->beginPassGpuTimingQuery(this, passName);
+    const uint32_t queryBase = render->beginPassGpuTimingQuery(_commandBuffer, passName);
     if (queryBase == VulkanRender::kInvalidPassQueryIndex) {
         _openPassQueryBase = VulkanRender::kInvalidPassQueryIndex;
         return;
@@ -1346,7 +1264,7 @@ void VulkanCommandBuffer::beginGpuPass(const char* passName)
                         queryBase);
 }
 
-void VulkanCommandBuffer::endGpuPass()
+void VulkanCommandSink::applyEndGpuPass()
 {
     VulkanRender* render = _render;
     if (!render || _openPassQueryBase == VulkanRender::kInvalidPassQueryIndex) {

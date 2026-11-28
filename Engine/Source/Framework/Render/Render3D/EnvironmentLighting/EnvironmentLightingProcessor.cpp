@@ -1417,7 +1417,7 @@ void EnvironmentLightingProcessor::resolvePendingSkybox(SceneWork& work)
                                   src       = sourceTexture,
                                   flipV     = sc.cylindricalSource.flipVertical,
                                   jobResult](
-                                     ICommandBuffer* cmdBuf, ImageResource* output) -> bool
+                                     CommandBuffer* cmdBuf, ImageResource* output) -> bool
                 {
                     auto result = pipeline.execute({
                         .cmdBuf        = cmdBuf,
@@ -1817,7 +1817,7 @@ std::shared_ptr<OffscreenJobState> createEnvironmentCubemapJob(EnvironmentLighti
     job->executeFn = [&pipeline = system.getCylindrical2CubePipeline(),
                       src       = sourceTexture,
                       flipV     = component.cylindricalSource.flipVertical,
-                      jobResult](ICommandBuffer* cmdBuf, ImageResource* output) -> bool
+                      jobResult](CommandBuffer* cmdBuf, ImageResource* output) -> bool
     {
         auto result = pipeline.execute({
             .cmdBuf        = cmdBuf,
@@ -1858,7 +1858,7 @@ std::shared_ptr<OffscreenJobState> createEnvironmentIrradianceJob(EnvironmentLig
     auto jobResult = job->result;
 
     // TODO(user): this is the single irradiance job hook. Replace or extend executeFn here.
-    job->executeFn = [srcCubemap = sourceCubemap, &system, jobResult](ICommandBuffer* cmdBuf, ImageResource* output) -> bool
+    job->executeFn = [srcCubemap = sourceCubemap, &system, jobResult](CommandBuffer* cmdBuf, ImageResource* output) -> bool
     {
         auto result =
             system
@@ -1907,7 +1907,7 @@ std::shared_ptr<OffscreenJobState> createEnvironmentPrefilterJob(EnvironmentLigh
     // TODO(user): this is the single prefilter job hook. Replace or extend executeFn here.
     job->executeFn = [&pipeline = system.getCube2PrefilterPipeline(),
                       srcCubemap = sourceCubemap,
-                      jobResult](ICommandBuffer* cmdBuf, ImageResource* output) -> bool
+                      jobResult](CommandBuffer* cmdBuf, ImageResource* output) -> bool
     {
         auto result = pipeline.execute({
             .cmdBuf       = cmdBuf,

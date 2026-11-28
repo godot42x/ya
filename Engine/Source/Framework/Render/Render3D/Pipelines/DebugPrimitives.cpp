@@ -184,7 +184,7 @@ void DebugPrimitives::addConeImmediate(const glm::mat4& model, const glm::vec4& 
     });
 }
 
-void DebugPrimitives::draw(ICommandBuffer*  cmdBuf,
+void DebugPrimitives::draw(CommandBuffer*  cmdBuf,
                            uint32_t         viewWidth,
                            uint32_t         viewHeight,
                            const glm::mat4& projection,
@@ -382,13 +382,13 @@ void DebugPrimitives::clearImmediate()
     _immediateShapeInstances.clear();
 }
 
-void DebugPrimitives::recordViewport(ICommandBuffer* cmdBuf, uint32_t viewWidth, uint32_t viewHeight) const
+void DebugPrimitives::recordViewport(CommandBuffer* cmdBuf, uint32_t viewWidth, uint32_t viewHeight) const
 {
     // Explicit scope: this class has a member of the same name.
     ::ya::setGeometryViewport(*cmdBuf, viewWidth, viewHeight);
 }
 
-void DebugPrimitives::drawLines(ICommandBuffer*                cmdBuf,
+void DebugPrimitives::drawLines(CommandBuffer*                cmdBuf,
                                 uint32_t                       viewWidth,
                                 uint32_t                       viewHeight,
                                 uint32_t                       flightSlot,
@@ -404,7 +404,7 @@ void DebugPrimitives::drawLines(ICommandBuffer*                cmdBuf,
     cmdBuf->draw(static_cast<uint32_t>(vertices.size()));
 }
 
-void DebugPrimitives::drawShapes(ICommandBuffer*  cmdBuf,
+void DebugPrimitives::drawShapes(CommandBuffer*  cmdBuf,
                                  uint32_t         viewWidth,
                                  uint32_t         viewHeight,
                                  uint32_t         flightSlot,

@@ -160,7 +160,7 @@ void FrameRecordingPool::destroy()
 FrameRecording* FrameRecordingPool::acquire(
     uint32_t        flightSlot,
     uint64_t        frameToken,
-    ICommandBuffer* cmdBuf)
+    CommandBuffer* cmdBuf)
 {
     if (!_arena || flightSlot >= MAX_FLIGHTS_IN_FLIGHT || !cmdBuf) {
         return nullptr;

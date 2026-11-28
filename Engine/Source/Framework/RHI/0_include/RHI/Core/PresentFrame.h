@@ -109,7 +109,7 @@ struct FFrameSubmission
         }
 
         if (commands.empty()) {
-            ICommandBuffer* barrier = frame.surface->presentFallbackCommand(static_cast<uint32_t>(imageIndex));
+            CommandBuffer* barrier = frame.surface->presentFallbackCommand(static_cast<uint32_t>(imageIndex));
             if (!barrier) {
                 return false;
             }

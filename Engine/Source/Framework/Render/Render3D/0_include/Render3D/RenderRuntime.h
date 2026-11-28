@@ -122,7 +122,7 @@ struct YA_RENDER_3D_API RenderRuntime
     /// "is" (it has a set, and privileges none of them).
     INativeWindow*                               _startupWindow = nullptr;
     OffscreenTaskService                         _offscreen{};
-    std::vector<std::shared_ptr<ICommandBuffer>> _commandBuffers;
+    std::vector<std::shared_ptr<CommandBuffer>> _commandBuffers;
     FrameRecordingPool                         _submissions;
     ViewTargetStore                              _viewTargets;
     std::vector<RGTopologyDescription>           _frameGraphTopologies;
@@ -398,12 +398,12 @@ struct YA_RENDER_3D_API RenderRuntime
     /// submission and the view-output table on it. False when there is nothing to
     /// record (the plan names no presentable surface / flight, or its flight has
     /// no command buffer), which is a legitimate frame the host submits empty.
-    bool beginFrameCommandBuffer(const RenderPlan& plan, std::shared_ptr<ICommandBuffer>& cmdBuf);
+    bool beginFrameCommandBuffer(const RenderPlan& plan, std::shared_ptr<CommandBuffer>& cmdBuf);
     /// Hands each family of the plan to the active strategy, which records it
     /// into the flight's live submission and publishes its Views' outputs.
     void recordViewFamilies(const RenderPlan& plan);
     /// Close the flight's command buffer and publish the frame's GPU timing.
-    void endFrameCommandBuffer(ICommandBuffer* cmdBuf);
+    void endFrameCommandBuffer(CommandBuffer* cmdBuf);
     /// Publish the just-completed frame's per-pass GPU times into PerfState,
     /// one metric per pass name. The readback is the backend's; this only
     /// copies what it produced.
@@ -412,7 +412,7 @@ struct YA_RENDER_3D_API RenderRuntime
     /// command buffer to submit, the fence slot, and the serial. An invalid
     /// result means the recording must not be submitted -- its resources and
     /// finish state are what the fence slot expects.
-    [[nodiscard]] RecordedFrame sealFrame(uint32_t flightSlot, ICommandBuffer* cmdBuf);
+    [[nodiscard]] RecordedFrame sealFrame(uint32_t flightSlot, CommandBuffer* cmdBuf);
     /// Find or build the present target for the surface `id` names. A safe-point
     /// action: it can construct a pipeline, so it runs before any command is
     /// recorded. Which surface

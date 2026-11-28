@@ -26,10 +26,10 @@ struct NullRender final : IRender
     void                           destroy() override {}
     void                           setShaderStorage(std::shared_ptr<ShaderStorage>) override {}
     std::shared_ptr<ShaderStorage> getShaderStorage() override { return {}; }
-    void allocateCommandBuffers(uint32_t, std::vector<std::shared_ptr<ICommandBuffer>>&) override {}
+    void allocateCommandBuffers(uint32_t, std::vector<std::shared_ptr<CommandBuffer>>&) override {}
     void waitIdle() override {}
-    ICommandBuffer*       beginIsolateCommands(const std::string&) override { return nullptr; }
-    void                  endIsolateCommands(ICommandBuffer*) override {}
+    CommandBuffer*       beginIsolateCommands(const std::string&) override { return nullptr; }
+    void                  endIsolateCommands(CommandBuffer*) override {}
     IDescriptorSetHelper* getDescriptorHelper() override { return nullptr; }
     void  submitToQueue(const std::vector<void*>&, const std::vector<void*>&, const std::vector<void*>&, void*) override {}
     void* createSemaphore(const char*) override { return nullptr; }

@@ -112,7 +112,7 @@ bool RenderGraphExecutor::prepare(
 bool RenderGraphExecutor::executeCompiled(
     const RenderGraph&    graph,
     const RGCompiledGraph& compiled,
-    ICommandBuffer&       cmdBuf)
+    CommandBuffer&       cmdBuf)
 {
     // Barrier and pass-plan emission allocate per pass, per frame. Tagged here
     // rather than in `execute` because the deferred path calls this directly
@@ -210,7 +210,7 @@ bool RenderGraphExecutor::executeCompiled(
     return true;
 }
 
-void RenderGraphExecutor::finalizeImportedBufferStates(const RGCompiledGraph& compiled, ICommandBuffer& cmdBuf)
+void RenderGraphExecutor::finalizeImportedBufferStates(const RGCompiledGraph& compiled, CommandBuffer& cmdBuf)
 {
     for (const auto& finalize : compiled.importedBufferFinalizes) {
         auto* buffer = _registry.resolveBuffer(finalize.buffer);
@@ -250,7 +250,7 @@ void RenderGraphExecutor::finalizeImportedBufferStates(const RGCompiledGraph& co
     }
 }
 
-void RenderGraphExecutor::finalizeImportedTextureStates(const RGCompiledGraph& compiled, ICommandBuffer& cmdBuf)
+void RenderGraphExecutor::finalizeImportedTextureStates(const RGCompiledGraph& compiled, CommandBuffer& cmdBuf)
 {
     for (const auto& finalize : compiled.importedTextureFinalizes) {
         const auto* texture = _registry.resolveTexture(finalize.texture);
@@ -265,7 +265,7 @@ void RenderGraphExecutor::finalizeImportedTextureStates(const RGCompiledGraph& c
 
 bool RenderGraphExecutor::execute(
     const RenderGraph& graph,
-    ICommandBuffer& cmdBuf,
+    CommandBuffer& cmdBuf,
     RGCompiledGraph* outCompiled,
     RenderGraphExecutionResult* outResult)
 {

@@ -31,7 +31,7 @@ inline constexpr bool kColorStreamVerticallyFlipped = true;
 
 /// Records a viewport and its matching scissor. Prefer the three named entries
 /// below: they carry why the direction is what it is.
-inline void setViewportAndScissor(ICommandBuffer& cmdBuf, uint32_t width, uint32_t height, bool bReverseY)
+inline void setViewportAndScissor(CommandBuffer& cmdBuf, uint32_t width, uint32_t height, bool bReverseY)
 {
     float viewportY      = 0.0f;
     float viewportHeight = static_cast<float>(height);
@@ -44,20 +44,20 @@ inline void setViewportAndScissor(ICommandBuffer& cmdBuf, uint32_t width, uint32
 }
 
 /// Scene geometry: vertices carry their own uv, so the colour-stream direction applies.
-inline void setGeometryViewport(ICommandBuffer& cmdBuf, uint32_t width, uint32_t height)
+inline void setGeometryViewport(CommandBuffer& cmdBuf, uint32_t width, uint32_t height)
 {
     setViewportAndScissor(cmdBuf, width, height, kColorStreamVerticallyFlipped);
 }
 
 /// One fullscreen triangle whose uv is derived from the clip position and then used
 /// to sample targets written the same way: no flip, by construction.
-inline void setFullscreenViewport(ICommandBuffer& cmdBuf, uint32_t width, uint32_t height)
+inline void setFullscreenViewport(CommandBuffer& cmdBuf, uint32_t width, uint32_t height)
 {
     setViewportAndScissor(cmdBuf, width, height, false);
 }
 
 /// A target that is not screen-oriented at all: shadow map, cube face, LUT.
-inline void setOffscreenViewport(ICommandBuffer& cmdBuf, uint32_t width, uint32_t height)
+inline void setOffscreenViewport(CommandBuffer& cmdBuf, uint32_t width, uint32_t height)
 {
     setViewportAndScissor(cmdBuf, width, height, false);
 }

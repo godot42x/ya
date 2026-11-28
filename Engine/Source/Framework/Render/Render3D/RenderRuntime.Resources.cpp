@@ -312,7 +312,7 @@ void RenderRuntime::reconcileSurfacePresentations()
 
 void RenderRuntime::initCommandResources()
 {
-    std::vector<stdptr<ICommandBuffer>> cmdBufs;
+    std::vector<stdptr<CommandBuffer>> cmdBufs;
     _render->allocateCommandBuffers(MAX_FLIGHTS_IN_FLIGHT, cmdBufs);
     _commandBuffers.assign(cmdBufs.begin(), cmdBufs.end());
     _deleter.push("CmdBufs", [this](void*)

@@ -8,7 +8,7 @@ namespace ya
 {
 
 struct OpenGLRender;
-struct ICommandBuffer;
+class CommandBuffer;
 
 /**
  * @brief OpenGL render pass implementation
@@ -33,12 +33,12 @@ struct OpenGLRenderPass : public IRenderPass
     bool recreate(const RenderPassCreateInfo &ci) override;
 
     void begin(
-        ICommandBuffer                *commandBuffer,
+        CommandBuffer                *commandBuffer,
         void                          *framebuffer,
         const Extent2D                &extent,
         const std::vector<ClearValue> &clearValues) override;
 
-    void end(ICommandBuffer *commandBuffer) override;
+    void end(CommandBuffer *commandBuffer) override;
 
     void                                     *getHandle() const override { return (void *)(uintptr_t)_currentFramebuffer; }
     EFormat::T                                getDepthFormat() const override;

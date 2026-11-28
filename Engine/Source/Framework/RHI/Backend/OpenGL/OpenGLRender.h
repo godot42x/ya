@@ -50,7 +50,7 @@ struct OpenGLRender : public IRender
     OpenGLDescriptorHelper *_descriptorHelper = nullptr;
 
     // Command buffer pool
-    std::vector<std::shared_ptr<ICommandBuffer>> _commandBuffers;
+    std::vector<std::shared_ptr<CommandBuffer>> _commandBuffers;
 
     // Frame synchronization
     uint32_t currentFrameIdx = 0;
@@ -73,7 +73,7 @@ struct OpenGLRender : public IRender
     uint32_t getSwapchainHeight() const override;
     uint32_t getSwapchainImageCount() const override;
 
-    void allocateCommandBuffers(uint32_t count, std::vector<std::shared_ptr<ICommandBuffer>> &outBuffers) override;
+    void allocateCommandBuffers(uint32_t count, std::vector<std::shared_ptr<CommandBuffer>> &outBuffers) override;
     void waitIdle() override;
     bool supportsMipGeneration(EFormat::T format) const override
     {
@@ -88,8 +88,8 @@ struct OpenGLRender : public IRender
         return caps;
     }
 
-    ICommandBuffer       *beginIsolateCommands() override;
-    void                  endIsolateCommands(ICommandBuffer *commandBuffer) override;
+    CommandBuffer       *beginIsolateCommands() override;
+    void                  endIsolateCommands(CommandBuffer *commandBuffer) override;
     ISwapchain           *getSwapchain() override { return _swapChain; }
     IDescriptorSetHelper *getDescriptorHelper() override;
 

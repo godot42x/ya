@@ -14,7 +14,7 @@
 namespace ya
 {
 
-struct ICommandBuffer;
+class CommandBuffer;
 struct IRenderSurfaceContext;
 struct ViewRenderData;
 class FrameRecording;
@@ -142,7 +142,7 @@ struct RenderPlan
 /// One Scene family to record into a single graph on the live submission.
 struct ViewFamilyRecordContext
 {
-    ICommandBuffer*                                      cmdBuf     = nullptr;
+    CommandBuffer*                                      cmdBuf     = nullptr;
     /// Frame-level facts for this recording. Each View carries its own camera
     /// on its own recording (`PreparedView.task` / `frameData`).
     const FramePacket*                                   frame      = nullptr;
@@ -161,7 +161,7 @@ struct ViewFamilyRecordContext
 /// `frame`. They never query swapchain or NativeWindow.
 struct RenderPipelineFrameContext
 {
-    ICommandBuffer*    cmdBuf = nullptr;
+    CommandBuffer*    cmdBuf = nullptr;
     const FramePacket* frame  = nullptr;
     FrameRecording*          submission = nullptr;
     RenderViewRecordingContext view{};

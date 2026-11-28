@@ -18,7 +18,7 @@ namespace ya
 {
 
 struct IRender;
-struct ICommandBuffer;
+class CommandBuffer;
 struct ViewRenderData;
 struct ViewShadingDrawBuckets;
 struct RenderDrawItem;

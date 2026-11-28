@@ -40,7 +40,7 @@ struct EquidistantCylindrical2CubeMap
     };
     struct ExecuteContext
     {
-        ICommandBuffer* cmdBuf     = nullptr;
+        CommandBuffer* cmdBuf     = nullptr;
         Texture*      input         = nullptr;
         ImageResource* output       = nullptr;
         bool          bFlipVertical = false;

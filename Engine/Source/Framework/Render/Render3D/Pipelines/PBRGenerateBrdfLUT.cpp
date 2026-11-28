@@ -135,7 +135,7 @@ PBRGenerateBrdfLUT::ExecuteResult PBRGenerateBrdfLUT::execute(const ExecuteConte
         return result;
     }
 
-    ICommandBuffer::LabelScope labelScope(ctx.cmdBuf, "PBRGenerateBrdfLUT");
+    CommandBuffer::LabelScope labelScope(ctx.cmdBuf, "PBRGenerateBrdfLUT");
 
     RenderGraph graph;
     const auto  output = graph.importTexture(makeBrdfLutImportedTextureDesc(*ctx.output));

@@ -41,7 +41,7 @@ void queueOffscreenJob(const OffscreenJobQueueService& queueService, IRender* re
     job->phase = EOffscreenJobPhase::Queued;
     queueService.enqueue(
         job,
-        [job, outputImage = std::move(outputImage)](ICommandBuffer* cmdBuf) mutable
+        [job, outputImage = std::move(outputImage)](CommandBuffer* cmdBuf) mutable
         {
             if (!job || job->bCancelled || !cmdBuf || !job->executeFn) {
                 if (outputImage) {

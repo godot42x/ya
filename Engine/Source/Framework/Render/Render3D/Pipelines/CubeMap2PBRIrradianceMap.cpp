@@ -188,7 +188,7 @@ CubeMap2PBRIrradianceMap::ExecuteResult CubeMap2PBRIrradianceMap::execute(const 
     YA_CORE_ASSERT(ctx.output->getImage()->getArrayLayers() >= CubeFace_Count,
                    "CubeMap2PBRIrradianceMap output must be a 6-layer cubemap image");
 
-    ICommandBuffer::LabelScope labelScope(ctx.cmdBuf, "CubeMap2PBRIrradianceMap");
+    CommandBuffer::LabelScope labelScope(ctx.cmdBuf, "CubeMap2PBRIrradianceMap");
 
     if (!ensurePipeline(ctx.output->getFormat())) {
         return result;

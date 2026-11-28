@@ -8,7 +8,7 @@
 namespace ya
 {
 
-struct ICommandBuffer;
+class CommandBuffer;
 struct ViewRenderData;
 struct SceneViewTask;
 

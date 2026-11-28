@@ -1,5 +1,5 @@
 #include "RHI/Backend/Vulkan/VulkanRender.h"
-#include "RHI/Backend/Vulkan/VulkanCommandBuffer.h"
+#include "RHI/Backend/Vulkan/VulkanCommandSink.h"
 #include "RHI/Backend/Vulkan/VulkanDescriptorSet.h"
 #include "RHI/Backend/Vulkan/VulkanSampler.h"
 #include "RHI/Backend/Vulkan/VulkanRenderSurfaceContext.h"
@@ -1067,17 +1067,15 @@ void VulkanRender::initExtensionFunctions()
     }
 
     // Load VK_EXT_extended_dynamic_state3 extension function pointer
-    ASSIGN_VK_FUNCTION(VulkanCommandBuffer::s_vkCmdSetPolygonModeEXT, vkCmdSetPolygonModeEXT);
-    ASSIGN_VK_FUNCTION(VulkanCommandBuffer::s_vkCmdBeginDebugUtilsLabelEXT, vkCmdBeginDebugUtilsLabelEXT);
-    ASSIGN_VK_FUNCTION(VulkanCommandBuffer::s_vkCmdEndDebugUtilsLabelEXT, vkCmdEndDebugUtilsLabelEXT);
+    ASSIGN_VK_FUNCTION(VulkanCommandSink::s_vkCmdSetPolygonModeEXT, vkCmdSetPolygonModeEXT);
+    ASSIGN_VK_FUNCTION(VulkanCommandSink::s_vkCmdBeginDebugUtilsLabelEXT, vkCmdBeginDebugUtilsLabelEXT);
+    ASSIGN_VK_FUNCTION(VulkanCommandSink::s_vkCmdEndDebugUtilsLabelEXT, vkCmdEndDebugUtilsLabelEXT);
     ASSIGN_VK_FUNCTION(_pfnCmdResetQueryPool, vkCmdResetQueryPool);
     ASSIGN_VK_FUNCTION(_pfnQueueBeginDebugUtilsLabelEXT, vkQueueBeginDebugUtilsLabelEXT);
     ASSIGN_VK_FUNCTION(_pfnQueueEndDebugUtilsLabelEXT, vkQueueEndDebugUtilsLabelEXT);
-    // ASSIGN_VK_FUNCTION(VulkanCommandBuffer::s_vkCmdBeginRenderingKHR,  );
-
     // TODO: low vulkan sdk?
-    VulkanCommandBuffer::s_vkCmdBeginRenderingKHR = vkCmdBeginRendering;
-    VulkanCommandBuffer::s_vkCmdEndRenderingKHR   = vkCmdEndRendering;
+    VulkanCommandSink::s_vkCmdBeginRenderingKHR = vkCmdBeginRendering;
+    VulkanCommandSink::s_vkCmdEndRenderingKHR   = vkCmdEndRendering;
 }
 
 void VulkanRender::allocateCommandBuffers(uint32_t size, std::vector<VkCommandBuffer>& outCommandBuffers)
@@ -1100,7 +1098,7 @@ void VulkanRender::allocateCommandBuffers(uint32_t size, std::vector<VkCommandBu
 }
 
 // IRender interface implementation
-void VulkanRender::allocateCommandBuffers(uint32_t count, std::vector<std::shared_ptr<ICommandBuffer>>& outBuffers)
+void VulkanRender::allocateCommandBuffers(uint32_t count, std::vector<std::shared_ptr<CommandBuffer>>& outBuffers)
 {
     std::vector<VkCommandBuffer> vkCommandBuffers;
     allocateCommandBuffers(count, vkCommandBuffers);
@@ -1108,9 +1106,8 @@ void VulkanRender::allocateCommandBuffers(uint32_t count, std::vector<std::share
     outBuffers.clear();
     outBuffers.reserve(count);
     for (uint32_t i = 0; i < count; ++i) {
-        auto wrapper = std::make_shared<VulkanCommandBuffer>(this, vkCommandBuffers[i]);
-        wrapper->setDebugName(std::format("PrimaryCommandBuffer_{}", i));
-        outBuffers.push_back(std::move(wrapper));
+        outBuffers.push_back(std::make_shared<CommandBuffer>(
+            std::make_unique<VulkanCommandSink>(this, vkCommandBuffers[i])));
     }
 }
 
@@ -1431,7 +1428,7 @@ void VulkanRender::releasePassGpuTimingResources()
     }
 }
 
-uint32_t VulkanRender::beginPassGpuTimingQuery(ICommandBuffer* commandBuffer, const char* passName)
+uint32_t VulkanRender::beginPassGpuTimingQuery(VkCommandBuffer commandBuffer, const char* passName)
 {
     if (_passGpuTimestampQueryPool == VK_NULL_HANDLE || !passName || !commandBuffer) {
         return kInvalidPassQueryIndex;
@@ -1452,7 +1449,7 @@ uint32_t VulkanRender::beginPassGpuTimingQuery(ICommandBuffer* commandBuffer, co
         // were read back (or deliberately dropped) by
         // `updateCompletedPassGpuTiming` before this frame records, so the
         // whole pool resets inside the first command buffer that uses it.
-        _pfnCmdResetQueryPool(commandBuffer->getHandleAs<VkCommandBuffer>(),
+        _pfnCmdResetQueryPool(commandBuffer,
                               _passGpuTimestampQueryPool,
                               0,
                               kMaxGpuPassesPerFrame * 2);
@@ -1624,7 +1621,7 @@ bool VulkanRender::submitFrame(const std::vector<void*>& cmdBufs,
     return true;
 }
 
-void VulkanRender::beginFrameGpuTiming(ICommandBuffer* commandBuffer)
+void VulkanRender::beginFrameGpuTiming(CommandBuffer* commandBuffer)
 {
     if (!_bFrameGpuTimingSupported || !commandBuffer || _frameGpuTimestampQueryPool == VK_NULL_HANDLE) {
         return;
@@ -1645,7 +1642,7 @@ void VulkanRender::beginFrameGpuTiming(ICommandBuffer* commandBuffer)
                         queryBase);
 }
 
-void VulkanRender::endFrameGpuTiming(ICommandBuffer* commandBuffer)
+void VulkanRender::endFrameGpuTiming(CommandBuffer* commandBuffer)
 {
     if (!_bFrameGpuTimingSupported || !commandBuffer || _frameGpuTimestampQueryPool == VK_NULL_HANDLE) {
         return;

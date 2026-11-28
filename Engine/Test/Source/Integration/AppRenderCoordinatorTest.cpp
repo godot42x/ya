@@ -66,7 +66,7 @@ concept DeclaresTheWindowsItPresentsThrough =
 template <typename Module>
 concept RecordsContentForAnAcquiredWindow =
     requires(Module& module, App& app, float dt, const FPresentableSurface& surface, int32_t imageIndex) {
-        { module.recordSurfaceContent(app, dt, surface, imageIndex) } -> std::same_as<ICommandBuffer*>;
+        { module.recordSurfaceContent(app, dt, surface, imageIndex) } -> std::same_as<CommandBuffer*>;
     };
 
 /// The windows a frame presents through are declared by the application from what
@@ -111,12 +111,12 @@ TEST(AppRenderCoordinatorTest, TheApplicationsOrderIsWrittenWithTheRenderersOwnS
 
     static_assert(requires(Device& device, const RenderPlan& plan) { device.prepareFrameRecord(plan); });
     static_assert(requires(Device& device, const RenderPlan& plan) {
-        { device.beginFrameCommandBuffer(plan, std::declval<std::shared_ptr<ICommandBuffer>&>()) } -> std::same_as<bool>;
+        { device.beginFrameCommandBuffer(plan, std::declval<std::shared_ptr<CommandBuffer>&>()) } -> std::same_as<bool>;
     });
     static_assert(requires(Device& device, const RenderPlan& plan) { device.recordViewFamilies(plan); });
-    static_assert(requires(Device& device) { device.endFrameCommandBuffer(static_cast<ICommandBuffer*>(nullptr)); });
+    static_assert(requires(Device& device) { device.endFrameCommandBuffer(static_cast<CommandBuffer*>(nullptr)); });
     static_assert(requires(Device& device) {
-        { device.sealFrame(0u, static_cast<ICommandBuffer*>(nullptr)) } -> std::same_as<RecordedFrame>;
+        { device.sealFrame(0u, static_cast<CommandBuffer*>(nullptr)) } -> std::same_as<RecordedFrame>;
     });
     // The surface is named by id: filing this frame's present target under the
     // window's identity (not its address) is what keeps a reopened window out of

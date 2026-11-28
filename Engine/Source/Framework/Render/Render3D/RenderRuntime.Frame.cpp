@@ -14,7 +14,7 @@
 namespace ya
 {
 
-bool RenderRuntime::beginFrameCommandBuffer(const RenderPlan& plan, std::shared_ptr<ICommandBuffer>& cmdBuf)
+bool RenderRuntime::beginFrameCommandBuffer(const RenderPlan& plan, std::shared_ptr<CommandBuffer>& cmdBuf)
 {
     YA_PROFILE_SCOPE("RenderRuntime::beginFrameCommandBuffer");
     YA_PERF_SCOPE(perf::sample::renderPrepareFrame(), perf::metric::cpuTimeMs(), perf::domain::render());
@@ -251,12 +251,15 @@ void RenderRuntime::publishFamilyResult(uint32_t flightSlot, ViewFamilyRenderRes
     }
 }
 
-void RenderRuntime::endFrameCommandBuffer(ICommandBuffer* cmdBuf)
+void RenderRuntime::endFrameCommandBuffer(CommandBuffer* cmdBuf)
 {
     YA_PROFILE_FUNCTION();
 
     if (YA_PERF_IS_ENABLED()) {
         YA_PROFILE_SCOPE("RenderRuntime::endGpuTiming");
+        // The frame's end timestamp is written straight into the native command buffer, so the
+        // recording must be injected first or the timestamp would precede the work it measures.
+        cmdBuf->executeAll();
         _render->endFrameGpuTiming(cmdBuf);
     }
 
@@ -289,7 +292,7 @@ void RenderRuntime::publishPassGpuTimes()
     }
 }
 
-RecordedFrame RenderRuntime::sealFrame(uint32_t flightSlot, ICommandBuffer* cmdBuf)
+RecordedFrame RenderRuntime::sealFrame(uint32_t flightSlot, CommandBuffer* cmdBuf)
 {
     FrameRecording* submission = _submissions.get(flightSlot);
     if (!submission || !submission->finish()) {

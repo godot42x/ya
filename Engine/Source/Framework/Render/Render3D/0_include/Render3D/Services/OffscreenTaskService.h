@@ -12,7 +12,7 @@ namespace ya
 
 struct IOffscreenTaskScheduler;
 struct IRender;
-struct ICommandBuffer;
+class CommandBuffer;
 
 struct YA_RENDER_3D_API OffscreenTaskService
 {
@@ -26,7 +26,7 @@ struct YA_RENDER_3D_API OffscreenTaskService
     void finalizeCompletedJobs();
 
     IRender*                                        _render = nullptr;
-    stdptr<ICommandBuffer>                          _commandBuffer;
+    stdptr<CommandBuffer>                          _commandBuffer;
     void*                                           _fence   = nullptr;
     bool                                            _pending = false;
     std::vector<std::shared_ptr<OffscreenJobState>> _submittedJobs;

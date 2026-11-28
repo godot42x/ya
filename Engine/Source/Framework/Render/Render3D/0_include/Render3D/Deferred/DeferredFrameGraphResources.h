@@ -25,7 +25,7 @@ inline constexpr std::string_view entityId      = "Deferred.View.EntityId";
 
 } // namespace deferred_graph_exports
 
-struct ICommandBuffer;
+class CommandBuffer;
 
 // Frame-local logical resources used by the Deferred graph. Handles are valid
 // only for the graph that produced them; resolved GPU objects must stay inside

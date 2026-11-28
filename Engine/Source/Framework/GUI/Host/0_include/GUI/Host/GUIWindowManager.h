@@ -118,7 +118,7 @@ class YA_GUI_API GUIWindowManager final : public IGUIWindowCoordinator
     /// has nothing to record for that image (unknown surface, hidden window,
     /// not presentable). Acquires nothing and submits nothing: both belong to
     /// the caller.
-    [[nodiscard]] ICommandBuffer* recordSurfaceContent(SurfaceId id, int32_t imageIndex);
+    [[nodiscard]] CommandBuffer* recordSurfaceContent(SurfaceId id, int32_t imageIndex);
 
     [[nodiscard]] GUIWindowId findDraggingWindowId() const;
     [[nodiscard]] GUIWindowId findCapturingWindowId() const;

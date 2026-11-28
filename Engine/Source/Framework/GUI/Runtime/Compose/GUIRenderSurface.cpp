@@ -58,7 +58,7 @@ void GUIRenderSurface::prepare(ScreenDrawRecorder& recorder, EFormat::T depthFor
     }
 }
 
-void GUIRenderSurface::record(ICommandBuffer*              cmdBuf,
+void GUIRenderSurface::record(CommandBuffer*              cmdBuf,
                               const UIFrameSnapshot*       uiFrameSnapshot,
                               FRender2DComposePassDesc     passDesc,
                               ScreenDrawRecorder&          recorder,

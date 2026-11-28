@@ -13,7 +13,7 @@ namespace ya
 {
 
 struct IRender;
-struct ICommandBuffer;
+class CommandBuffer;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // PointShadowCullPass

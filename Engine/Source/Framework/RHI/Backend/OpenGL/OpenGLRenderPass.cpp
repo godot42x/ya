@@ -19,7 +19,7 @@
 // }
 
 // void OpenGLRenderPass::begin(
-//     ICommandBuffer                *commandBuffer,
+//     CommandBuffer                *commandBuffer,
 //     void                          *framebuffer,
 //     const Extent2D                &extent,
 //     const std::vector<ClearValue> &clearValues)
@@ -35,7 +35,7 @@
 //     clearAttachments(clearValues);
 // }
 
-// void OpenGLRenderPass::end(ICommandBuffer *commandBuffer)
+// void OpenGLRenderPass::end(CommandBuffer *commandBuffer)
 // {
 //     // Unbind framebuffer (optional, but good practice)
 //     glBindFramebuffer(GL_FRAMEBUFFER, 0);

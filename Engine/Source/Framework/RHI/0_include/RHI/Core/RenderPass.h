@@ -9,7 +9,7 @@ namespace ya
 {
 
 struct IRender;
-struct ICommandBuffer;
+class CommandBuffer;
 struct IFrameBuffer;
 struct ISwapchain;
 
@@ -44,7 +44,7 @@ struct IRenderPass : public plat_base<IRenderPass>
      * @param clearValues Clear values for attachments
      */
     virtual void begin(
-        ICommandBuffer                *commandBuffer,
+        CommandBuffer                *commandBuffer,
         IFrameBuffer                  *framebuffer,
         const Extent2D                &extent,
         const std::vector<ClearValue> &clearValues) = 0;
@@ -52,7 +52,7 @@ struct IRenderPass : public plat_base<IRenderPass>
     /**
      * @brief End the render pass
      */
-    virtual void end(ICommandBuffer *commandBuffer) = 0;
+    virtual void end(CommandBuffer *commandBuffer) = 0;
 
     /**
      * @brief Get the native handle (backend-specific)

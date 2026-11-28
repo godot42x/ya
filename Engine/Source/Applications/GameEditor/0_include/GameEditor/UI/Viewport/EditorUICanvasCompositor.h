@@ -10,7 +10,7 @@ namespace ya
 {
 
 struct EditorUIDesignerSession;
-struct ICommandBuffer;
+class CommandBuffer;
 struct IRender;
 struct RenderTexture;
 
@@ -31,7 +31,7 @@ class EditorUICanvasCompositor
     void shutdown();
     /// Record this frame's canvas and publish it into `designer.canvas().image`
     /// (null when no canvas is shown or it has no pixels).
-    void compose(IRender& render, ICommandBuffer& commandBuffer, EditorUIDesignerSession& designer);
+    void compose(IRender& render, CommandBuffer& commandBuffer, EditorUIDesignerSession& designer);
 
   private:
     void ensureTarget(IRender& render, const Extent2D& extent);

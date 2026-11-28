@@ -12,7 +12,7 @@ namespace ya
 struct IRender;
 struct IRenderPass;
 struct IDescriptorSetLayout;
-struct ICommandBuffer;
+class CommandBuffer;
 
 // Forward declarations
 struct PushConstantRange;
@@ -133,7 +133,7 @@ struct YA_RHI_API IGraphicsPipeline : public IPipeline
     /**
      * @brief Bind this pipeline to a command buffer
      */
-    [[deprecated("use ICommandBuffer::bindPipeline instead")]]
+    [[deprecated("use CommandBuffer::bindPipeline instead")]]
     virtual void bind(CommandBufferHandle commandBuffer) = 0;
 
 

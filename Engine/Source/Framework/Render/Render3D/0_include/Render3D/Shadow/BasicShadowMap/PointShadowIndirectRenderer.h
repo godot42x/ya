@@ -14,7 +14,7 @@ namespace ya
 {
 
 struct IRender;
-struct ICommandBuffer;
+class CommandBuffer;
 struct IDescriptorSetLayout;
 struct Mesh;
 struct RenderDrawItem;
@@ -37,7 +37,7 @@ class PointShadowIndirectRenderer
     void beginFrame();
     void prepare(const BasicShadowFramePayload& payload);
     void bindGraphVisibleInstances(PointShadowIndirectResources& packet, IBuffer* visibleBuffer);
-    void renderFace(ICommandBuffer*                 cmdBuf,
+    void renderFace(CommandBuffer*                 cmdBuf,
                     const BasicShadowFramePayload&  payload,
                     const PointShadowFacePayload&   facePayload,
                     IBuffer*                        drawCommandBuffer) const;

@@ -45,7 +45,7 @@ enum class EWidgetRouteResult : uint8_t;
 struct SceneManager;
 struct UIDocumentStore;
 struct Entity;
-struct ICommandBuffer;
+class CommandBuffer;
 struct IRenderSurfaceContext;
 struct IWorldScriptRuntime;
 struct JSScriptingSystem;
@@ -411,9 +411,9 @@ struct YA_GAME_RUNTIME_API App : public IRenderRuntimeHostServices,
     /// IFrameRecordExtensions: the host's contribution to the renderer's record
     /// order. Each stage loops the attached runtime modules, which is where the
     /// editor records its chrome and overlays; capture is automation's.
-    void recordViewCompose(ICommandBuffer& cmdBuf, float deltaTime) override;
-    void recordBeforeDisplayExtensions(ICommandBuffer& cmdBuf, float deltaTime) override;
-    void recordDisplayExtensions(ICommandBuffer& cmdBuf, float deltaTime) override;
+    void recordViewCompose(CommandBuffer& cmdBuf, float deltaTime) override;
+    void recordBeforeDisplayExtensions(CommandBuffer& cmdBuf, float deltaTime) override;
+    void recordDisplayExtensions(CommandBuffer& cmdBuf, float deltaTime) override;
     [[nodiscard]] bool appendDisplayCapture(RenderGraph& graph,
                                             RGTextureHandle presentationOutput,
                                             Extent2D presentationExtent) override;
@@ -426,7 +426,7 @@ struct YA_GAME_RUNTIME_API App : public IRenderRuntimeHostServices,
     /// buffer the caller owns and submits. Null when no module has content for
     /// that window -- a window's content has one owner, which is what keeps one
     /// command buffer per window honest.
-    [[nodiscard]] ICommandBuffer* recordModuleSurfaceContent(float dt,
+    [[nodiscard]] CommandBuffer* recordModuleSurfaceContent(float dt,
                                                              const FPresentableSurface& surface,
                                                              int32_t imageIndex);
     [[nodiscard]] bool notifyModulesBeforeAppStateChange(AppState nextState);

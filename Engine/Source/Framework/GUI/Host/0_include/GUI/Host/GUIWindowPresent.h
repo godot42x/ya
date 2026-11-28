@@ -16,7 +16,7 @@ namespace ya
 
 struct IRender;
 struct IRenderSurfaceContext;
-struct ICommandBuffer;
+class CommandBuffer;
 class GUIRenderSurface;
 struct ISwapchain;
 
@@ -26,7 +26,7 @@ struct FGUISurfacePresentResources
 {
     IRender*               render  = nullptr;
     IRenderSurfaceContext* present = nullptr;
-    std::vector<std::shared_ptr<ICommandBuffer>>       commandBuffers;
+    std::vector<std::shared_ptr<CommandBuffer>>       commandBuffers;
     std::vector<std::shared_ptr<GUIPresentationTarget>> presentationTargets;
     void*    cachedSwapchainHandle = nullptr;
     Extent2D cachedSwapchainExtent{};
@@ -41,7 +41,7 @@ void rebuildGuiSurfacePresentation(FGUISurfacePresentResources& resources,
 /// already recorded, and end/submit have not run.
 struct FGUIPresentExtensionContext
 {
-    ICommandBuffer&   cmdBuf;
+    CommandBuffer&   cmdBuf;
     GUIRenderSurface& presentedSurface;
     ISwapchain&       swapchain;
     Extent2D          presentExtent;
@@ -57,7 +57,7 @@ struct FGUIPresentExtensionContext
 ///
 /// Serial Render2D session: one recorder per surface, not shared across windows
 /// -- two windows recording in one frame need two recorders.
-[[nodiscard]] ICommandBuffer* recordGuiSnapshotInto(FGUISurfacePresentResources&  resources,
+[[nodiscard]] CommandBuffer* recordGuiSnapshotInto(FGUISurfacePresentResources&  resources,
                                                     const UIFrameSnapshot&        snapshot,
                                                     Extent2D                      logicalExtent,
                                                     ScreenDrawRecorder&           recorder,

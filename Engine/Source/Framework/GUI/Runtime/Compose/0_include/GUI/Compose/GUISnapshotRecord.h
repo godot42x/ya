@@ -8,7 +8,7 @@ namespace ya
 {
 
 struct IRender;
-struct ICommandBuffer;
+class CommandBuffer;
 class GUIRenderSurface;
 struct ScreenDrawList;
 struct ScreenDrawRecorder;
@@ -25,10 +25,10 @@ struct UIFrameSnapshot;
 ///
 /// Lives in compose, not in the host: depending on the host to record a frame
 /// would put SDL and a window lifecycle behind every screenshot.
-[[nodiscard]] YA_GUI_API ICommandBuffer* recordGuiSnapshotToSurface(
+[[nodiscard]] YA_GUI_API CommandBuffer* recordGuiSnapshotToSurface(
     IRender&                                    render,
     GUIRenderSurface&                           surface,
-    ICommandBuffer&                             cmdBuf,
+    CommandBuffer&                             cmdBuf,
     const UIFrameSnapshot&                      snapshot,
     Extent2D                                    logicalExtent,
     ScreenDrawRecorder&                         recorder,

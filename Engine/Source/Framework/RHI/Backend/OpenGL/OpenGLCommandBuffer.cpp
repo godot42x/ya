@@ -307,7 +307,7 @@ void OpenGLCommandBuffer::executeAll()
             },
             cmd.data);
     }
-    ICommandBuffer::executeAll();
+    CommandBuffer::executeAll();
 }
 
 #else

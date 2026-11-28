@@ -176,7 +176,7 @@ EquidistantCylindrical2CubeMap::ExecuteResult EquidistantCylindrical2CubeMap::ex
                    "EquidistantCylindrical2CubeMap output texture must own a valid image and cube view");
     YA_CORE_ASSERT(ctx.output->getImage()->getArrayLayers() >= CubeFace_Count,
                    "EquidistantCylindrical2CubeMap output must be a 6-layer cubemap image");
-    ICommandBuffer::LabelScope labelScope(ctx.cmdBuf,"EquidistantCylindrical2CubeMap");
+    CommandBuffer::LabelScope labelScope(ctx.cmdBuf,"EquidistantCylindrical2CubeMap");
 
     if (!ensurePipeline(ctx.output->getFormat())) {
         return result;

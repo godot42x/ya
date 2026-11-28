@@ -16,7 +16,7 @@ namespace ya
 {
 
 struct IRender;
-struct ICommandBuffer;
+class CommandBuffer;
 
 /// Draw-time diagnostics. Set before recording; not part of a list.
 struct ScreenDrawDiagnostics
@@ -43,7 +43,7 @@ inline constexpr uint32_t kScreenTextureSetSize = 16;
 /// not have one.
 struct ScreenDrawTarget
 {
-    ICommandBuffer* cmd         = nullptr;
+    CommandBuffer* cmd         = nullptr;
     uint32_t        width       = 0;
     uint32_t        height      = 0;
     EFormat::T      colorFormat = EFormat::Undefined;
@@ -137,7 +137,7 @@ struct YA_RENDER_2D_API ScreenDrawRecorder
 
     void ensureResources();
     void begin(const Extent2D& extent, uint32_t flightSlot);
-    void flush(ICommandBuffer*  cmdBuf,
+    void flush(CommandBuffer*  cmdBuf,
                uint32_t         width,
                uint32_t         height,
                bool             bClipped,

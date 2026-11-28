@@ -595,21 +595,21 @@ bool App::presentsViewDisplayImage(const IRenderSurfaceContext& surface) const
     return true;
 }
 
-void App::recordViewCompose(ICommandBuffer& cmdBuf, float deltaTime)
+void App::recordViewCompose(CommandBuffer& cmdBuf, float deltaTime)
 {
     for (const auto& slot : _modules) {
         getRuntimeModule(slot.module)->onViewportCompose(*this, cmdBuf, deltaTime);
     }
 }
 
-void App::recordBeforeDisplayExtensions(ICommandBuffer& cmdBuf, float deltaTime)
+void App::recordBeforeDisplayExtensions(CommandBuffer& cmdBuf, float deltaTime)
 {
     for (const auto& slot : _modules) {
         getRuntimeModule(slot.module)->onBeforePresentation(*this, cmdBuf, deltaTime);
     }
 }
 
-void App::recordDisplayExtensions(ICommandBuffer& cmdBuf, float deltaTime)
+void App::recordDisplayExtensions(CommandBuffer& cmdBuf, float deltaTime)
 {
     for (const auto& slot : _modules) {
         getRuntimeModule(slot.module)->onPresentation(*this, cmdBuf, deltaTime);
@@ -644,7 +644,7 @@ void App::collectModuleSurfaces(std::vector<FPresentableSurface>& out)
     }
 }
 
-ICommandBuffer* App::recordModuleSurfaceContent(float dt,
+CommandBuffer* App::recordModuleSurfaceContent(float dt,
                                                const FPresentableSurface& surface,
                                                int32_t imageIndex)
 {
@@ -652,7 +652,7 @@ ICommandBuffer* App::recordModuleSurfaceContent(float dt,
     // content recorder, and "which module" is answered by the module itself
     // rather than by the order the frame happens to walk them in.
     for (const auto& slot : _modules) {
-        if (ICommandBuffer* cmdBuf =
+        if (CommandBuffer* cmdBuf =
                 getRuntimeModule(slot.module)->recordSurfaceContent(*this, dt, surface, imageIndex)) {
             return cmdBuf;
         }
@@ -731,7 +731,7 @@ const AppAutomationShadowOverrides* App::getAutomationShadowOverrides() const
 OffscreenJobQueueService App::getOffscreenJobQueueService()
 {
     return OffscreenJobQueueService{
-        .enqueue = [this](const std::shared_ptr<OffscreenJobState>& job, std::function<void(ICommandBuffer*)> task)
+        .enqueue = [this](const std::shared_ptr<OffscreenJobState>& job, std::function<void(CommandBuffer*)> task)
         {
             taskManager.enqueueOffscreenTask(job, std::move(task));
         },

@@ -32,7 +32,7 @@ struct PBRGenerateBrdfLUT
 
     struct ExecuteContext
     {
-        ICommandBuffer* cmdBuf     = nullptr;
+        CommandBuffer* cmdBuf     = nullptr;
         RenderTexture*  output     = nullptr;
         ClearValue      clearColor = ClearValue(0.0f, 0.0f, 0.0f, 1.0f);
     };

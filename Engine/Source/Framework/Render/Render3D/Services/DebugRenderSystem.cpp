@@ -76,7 +76,7 @@ void DebugRenderSystem::refreshPipelineFormats(const RenderAttachmentFormats& fo
     _primitives.refreshPipelineFormats(formats);
 }
 
-void DebugRenderSystem::draw(ICommandBuffer*  cmdBuf,
+void DebugRenderSystem::draw(CommandBuffer*  cmdBuf,
                              uint32_t         viewWidth,
                              uint32_t         viewHeight,
                              const glm::mat4& projection,

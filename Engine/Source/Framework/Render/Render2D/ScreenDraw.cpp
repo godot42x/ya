@@ -35,7 +35,7 @@ bool shouldLogFlush(uint32_t& counter)
     return true;
 }
 
-void setScreenViewportAndScissor(ICommandBuffer& cmdBuf, IRender* render, uint32_t width, uint32_t height)
+void setScreenViewportAndScissor(CommandBuffer& cmdBuf, IRender* render, uint32_t width, uint32_t height)
 {
     setGeometryViewport(cmdBuf, width, height);
 }
@@ -367,7 +367,7 @@ void ScreenDrawRecorder::begin(const Extent2D& extent, uint32_t flightSlot)
     _screenOrthoProj = glm::orthoRH_ZO(0.0f, w, h, 0.0f, -1.0f, 1.0f);
 }
 
-void ScreenDrawRecorder::flush(ICommandBuffer*             cmdBuf,
+void ScreenDrawRecorder::flush(CommandBuffer*             cmdBuf,
                                uint32_t                    width,
                                uint32_t                    height,
                                bool                        bClipped,

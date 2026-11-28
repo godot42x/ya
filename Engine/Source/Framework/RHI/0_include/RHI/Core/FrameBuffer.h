@@ -81,8 +81,8 @@ struct IFrameBuffer
         return onRecreate(ci);
     }
 
-    virtual bool begin(ICommandBuffer* commandBuffer) = 0;
-    virtual bool end(ICommandBuffer* commandBuffer)   = 0;
+    virtual bool begin(CommandBuffer* commandBuffer) = 0;
+    virtual bool end(CommandBuffer* commandBuffer)   = 0;
 
     virtual bool onRecreate(const FrameBufferCreateInfo& ci) = 0;
 

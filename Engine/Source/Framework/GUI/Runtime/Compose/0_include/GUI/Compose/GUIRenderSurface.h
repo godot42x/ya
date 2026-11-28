@@ -10,7 +10,7 @@
 namespace ya
 {
 
-struct ICommandBuffer;
+class CommandBuffer;
 struct IRenderResourceFactory;
 
 /// Description for a GUI-owned offscreen compose target. The surface owns its
@@ -72,7 +72,7 @@ public:
     /// Record the shared 2D compose pass into this surface. The surface owns
     /// the final layout; callers cannot accidentally leave an offscreen
     /// target in PresentSrcKHR or a swapchain target in ShaderReadOnlyOptimal.
-    void record(ICommandBuffer*                 cmdBuf,
+    void record(CommandBuffer*                 cmdBuf,
                 const UIFrameSnapshot*          uiFrameSnapshot,
                 FRender2DComposePassDesc        passDesc,
                 ScreenDrawRecorder&             recorder,

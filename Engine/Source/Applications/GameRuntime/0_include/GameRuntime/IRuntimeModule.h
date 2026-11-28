@@ -12,7 +12,7 @@ struct App;
 struct AppDesc;
 struct IRenderSurfaceContext;
 class Event;
-struct ICommandBuffer;
+class CommandBuffer;
 struct Scene;
 enum class AppState;
 
@@ -80,19 +80,19 @@ struct IRuntimeModule
     /// to record their own viewport composition (e.g. editor overlays) into the
     /// same command buffer. Command recording is already active, so GPU
     /// resources must not be recreated here.
-    virtual void onViewportCompose(App& app, ICommandBuffer& commandBuffer, float dt)
+    virtual void onViewportCompose(App& app, CommandBuffer& commandBuffer, float dt)
     {
         (void)app;
         (void)commandBuffer;
         (void)dt;
     }
-    virtual void onBeforePresentation(App& app, ICommandBuffer& commandBuffer, float dt)
+    virtual void onBeforePresentation(App& app, CommandBuffer& commandBuffer, float dt)
     {
         (void)app;
         (void)commandBuffer;
         (void)dt;
     }
-    virtual void onPresentation(App& app, ICommandBuffer& commandBuffer, float dt)
+    virtual void onPresentation(App& app, CommandBuffer& commandBuffer, float dt)
     {
         (void)app;
         (void)commandBuffer;
@@ -116,7 +116,7 @@ struct IRuntimeModule
     /// The acquire token is an argument rather than a swapchain query: the
     /// application owns the acquire, so the index handed here is the same one
     /// its submission and its present use.
-    [[nodiscard]] virtual ICommandBuffer* recordSurfaceContent(App& app,
+    [[nodiscard]] virtual CommandBuffer* recordSurfaceContent(App& app,
                                                                float dt,
                                                                const FPresentableSurface& surface,
                                                                int32_t imageIndex)

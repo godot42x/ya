@@ -23,7 +23,7 @@ struct BasicPostprocessing
 
     struct RenderDesc
     {
-        ICommandBuffer*            cmdBuf         = nullptr;
+        CommandBuffer*            cmdBuf         = nullptr;
         const FrameContext*        ctx            = nullptr;
         IImageView*                inputImageView = nullptr;
         Extent2D                   renderExtent   = {.width = 0, .height = 0};

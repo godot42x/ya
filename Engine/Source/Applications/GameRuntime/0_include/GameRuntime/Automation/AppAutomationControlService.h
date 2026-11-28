@@ -13,7 +13,7 @@ namespace ya
 {
 
 struct App;
-struct ICommandBuffer;
+class CommandBuffer;
 struct IRender;
 struct RenderTexture;
 

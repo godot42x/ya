@@ -51,7 +51,7 @@ void SurfaceWritePass::shutdown()
     _surfaceFormat = EFormat::Undefined;
 }
 
-void SurfaceWritePass::writeSurfaceBackdrop(ICommandBuffer&   cmdBuf,
+void SurfaceWritePass::writeSurfaceBackdrop(CommandBuffer&   cmdBuf,
                                             FrameRecording& submission,
                                             IImageView&       image,
                                             Extent2D          extent)

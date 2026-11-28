@@ -171,7 +171,7 @@ void prepareRender2DComposePassPipeline(ScreenDrawRecorder& recorder,
     recorder.prepare(colorFormat, depthFormat);
 }
 
-void recordRender2DComposePass(ICommandBuffer*                 cmdBuf,
+void recordRender2DComposePass(CommandBuffer*                 cmdBuf,
                                RenderTexture&                  target,
                                const UIFrameSnapshot*          uiFrameSnapshot,
                                const FRender2DComposePassDesc& passDesc,
@@ -242,7 +242,7 @@ void recordRender2DComposePass(ICommandBuffer*                 cmdBuf,
     cmdBuf->transitionImageLayoutAuto(target.getImage(), passDesc.finalLayout);
 }
 
-void replayUIFrameSnapshot(ICommandBuffer*          cmdBuf,
+void replayUIFrameSnapshot(CommandBuffer*          cmdBuf,
                            const UIFrameSnapshot&   snapshot,
                            Extent2D                 targetExtent,
                            EFormat::T               colorFormat,

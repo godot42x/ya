@@ -45,7 +45,7 @@ class AppModuleTestAccess
     static bool dispatchEvent(App& app, const Event& event) { return app.dispatchModuleEvent(event); }
     static void tick(App& app, float dt) { app.tickModules(dt); }
     static void prepareRender(App& app, float dt) { app.prepareModulesForRender(dt); }
-    static void recordPresentation(App& app, ICommandBuffer& commandBuffer, float dt)
+    static void recordPresentation(App& app, CommandBuffer& commandBuffer, float dt)
     {
         app.recordDisplayExtensions(commandBuffer, dt);
     }
@@ -53,7 +53,7 @@ class AppModuleTestAccess
     {
         app.collectModuleSurfaces(out);
     }
-    static ICommandBuffer* recordModuleSurfaceContent(App& app,
+    static CommandBuffer* recordModuleSurfaceContent(App& app,
                                                       float dt,
                                                       const FPresentableSurface& surface,
                                                       int32_t imageIndex)

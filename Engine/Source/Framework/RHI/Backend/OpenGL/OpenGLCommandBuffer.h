@@ -13,13 +13,13 @@ struct IGraphicsPipeline;
 struct OpenGLPipeline;
 
 /**
- * @brief OpenGL implementation of ICommandBuffer
+ * @brief OpenGL implementation of CommandBuffer
  *
  * In OpenGL, commands are typically executed immediately.
  * This class provides a deferred command recording system
  * to match the Vulkan-like interface.
  */
-class OpenGLCommandBuffer : public ICommandBuffer
+class OpenGLCommandBuffer : public CommandBuffer
 {
   private:
     OpenGLRender *_render      = nullptr;
@@ -69,7 +69,7 @@ class OpenGLCommandBuffer : public ICommandBuffer
     OpenGLCommandBuffer(OpenGLCommandBuffer &&)                 = default;
     OpenGLCommandBuffer &operator=(OpenGLCommandBuffer &&)      = default;
 
-    // ICommandBuffer interface
+    // CommandBuffer interface
     CommandBufferHandle getHandle() const override { return CommandBufferHandle((void *)this); }
 
     CommandBufferHandle getTypedHandle() const override

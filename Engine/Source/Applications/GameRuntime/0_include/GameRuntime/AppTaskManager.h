@@ -12,13 +12,13 @@
 namespace ya
 {
 
-struct ICommandBuffer;
+class CommandBuffer;
 struct OffscreenJobState;
 
 struct TaskManager : public IOffscreenTaskScheduler
 {
     std::deque<std::function<void()>> tasks;
-    std::deque<std::pair<std::shared_ptr<OffscreenJobState>, std::function<void(ICommandBuffer*)>>> offscreenTasks;
+    std::deque<std::pair<std::shared_ptr<OffscreenJobState>, std::function<void(CommandBuffer*)>>> offscreenTasks;
 
     [[nodiscard]] bool hasTickTasks() const { return !tasks.empty(); }
     [[nodiscard]] bool hasOffscreenTasks() const { return !offscreenTasks.empty(); }
@@ -29,7 +29,7 @@ struct TaskManager : public IOffscreenTaskScheduler
     }
 
     void enqueueOffscreenTask(const std::shared_ptr<OffscreenJobState>& job,
-                              std::function<void(ICommandBuffer*)> task)
+                              std::function<void(CommandBuffer*)> task)
     {
         offscreenTasks.emplace_back(job, std::move(task));
     }
@@ -43,7 +43,7 @@ struct TaskManager : public IOffscreenTaskScheduler
         }
     }
 
-    void updateOffscreenTasks(ICommandBuffer* cmdBuf,
+    void updateOffscreenTasks(CommandBuffer* cmdBuf,
                               std::vector<std::shared_ptr<OffscreenJobState>>* submittedJobs = nullptr)
     {
         while (!offscreenTasks.empty()) {

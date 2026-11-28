@@ -51,14 +51,14 @@ struct YA_RESOURCE_API Mesh
     [[nodiscard]] IBuffer*       getIndexBufferMut() const { return _indexBuffer.get(); }
     [[nodiscard]] uint32_t       getIndexBufferOffset() const { return _indexBufferOffset; }
 
-    void drawStatic(ICommandBuffer* cmdBuf) const
+    void drawStatic(CommandBuffer* cmdBuf) const
     {
         cmdBuf->bindVertexBuffer(0, _vertexBuffer.get(), _vertexBufferOffset);
         cmdBuf->bindIndexBuffer(_indexBuffer.get(), _indexBufferOffset, false); // false = use 32-bit indices
         cmdBuf->drawIndexed(_indexCount, 1, 0, 0, 0);
     }
 
-    void drawSkinned(ICommandBuffer* cmdBuf) const
+    void drawSkinned(CommandBuffer* cmdBuf) const
     {
         YA_CORE_ASSERT(!_optVertexBuffers.empty(), "drawSkinned requires a skinning vertex buffer");
         cmdBuf->bindVertexBuffer(0, _vertexBuffer.get(), _vertexBufferOffset);
@@ -67,7 +67,7 @@ struct YA_RESOURCE_API Mesh
         cmdBuf->drawIndexed(_indexCount, 1, 0, 0, 0);
     }
 
-    void draw(ICommandBuffer* cmdBuf) const
+    void draw(CommandBuffer* cmdBuf) const
     {
         if (hasSkinningVertexBuffer()) {
             drawSkinned(cmdBuf);

@@ -207,7 +207,7 @@ CubeMap2PBRPrefilteredEnv::ExecuteResult CubeMap2PBRPrefilteredEnv::execute(cons
     YA_CORE_ASSERT(ctx.output->getImage()->getArrayLayers() >= CubeFace_Count,
                    "CubeMap2PBRPrefilterEnv output must be a 6-layer cubemap image");
 
-    ICommandBuffer::LabelScope labelScope(ctx.cmdBuf, "CubeMap2PBRPrefilterEnv");
+    CommandBuffer::LabelScope labelScope(ctx.cmdBuf, "CubeMap2PBRPrefilterEnv");
 
     if (!ensurePipeline(ctx.output->getFormat())) {
         return result;

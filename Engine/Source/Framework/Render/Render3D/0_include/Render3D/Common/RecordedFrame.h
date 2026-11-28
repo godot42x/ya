@@ -5,7 +5,7 @@
 namespace ya
 {
 
-struct ICommandBuffer;
+class CommandBuffer;
 
 /// What one completed recording produced: the command buffer the host submits,
 /// and the identity of the recording it belongs to.
@@ -22,7 +22,7 @@ struct ICommandBuffer;
 /// resources are bound to.
 struct RecordedFrame
 {
-    ICommandBuffer* commandBuffer = nullptr;
+    CommandBuffer* commandBuffer = nullptr;
     uint32_t        flightSlot    = 0;
     uint64_t        frameToken    = 0;
 

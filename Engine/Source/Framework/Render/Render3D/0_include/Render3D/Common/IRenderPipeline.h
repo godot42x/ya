@@ -17,7 +17,7 @@
 namespace ya
 {
 
-struct ICommandBuffer;
+class CommandBuffer;
 struct ImageResource;
 struct RenderTexture;
 struct ShadowMapResources;

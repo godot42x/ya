@@ -23,7 +23,7 @@
 
 namespace ya
 {
-struct ICommandBuffer;
+class CommandBuffer;
 struct VulkanRender;
 struct VulkanRenderPass;
 

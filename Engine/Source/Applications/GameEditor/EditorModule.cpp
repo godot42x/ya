@@ -611,7 +611,7 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         _toolRecorder.prepare(chromeFormat, EFormat::Undefined);
     }
 
-    void composeAuthoringViewport(App& app, ICommandBuffer& commandBuffer)
+    void composeAuthoringViewport(App& app, CommandBuffer& commandBuffer)
     {
         auto& renderServices = app.getRenderServices();
         auto* render         = renderServices.getRender();
@@ -668,7 +668,7 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
 
     /// The preview View's image as chrome can sample it: wrapped for the GUI and
     /// moved to a readable layout. Null when the tick recorded no preview View.
-    std::shared_ptr<Texture> previewImageForChrome(App& app, ICommandBuffer& commandBuffer)
+    std::shared_ptr<Texture> previewImageForChrome(App& app, CommandBuffer& commandBuffer)
     {
         auto& renderServices = app.getRenderServices();
         if (!renderServices.hasRenderRuntime()) {
@@ -691,7 +691,7 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
                              "EditorCameraPreview");
     }
 
-    void presentDefaultChrome(App& app, ICommandBuffer& commandBuffer, float dt)
+    void presentDefaultChrome(App& app, CommandBuffer& commandBuffer, float dt)
     {
         // Launch phases first: the pending open may block here while the
         // splash overlay's last presented frame is on screen, and the editor
@@ -1257,7 +1257,7 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         _inputNode.editorInput().preUpdate();
     }
 
-    void onViewportCompose(App& app, ICommandBuffer& commandBuffer, float dt) override
+    void onViewportCompose(App& app, CommandBuffer& commandBuffer, float dt) override
     {
         (void)dt;
         if (!_layer) {
@@ -1269,14 +1269,14 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         }
     }
 
-    void onBeforePresentation(App& app, ICommandBuffer& commandBuffer, float dt) override
+    void onBeforePresentation(App& app, CommandBuffer& commandBuffer, float dt) override
     {
         (void)app;
         (void)commandBuffer;
         (void)dt;
     }
 
-    void onPresentation(App& app, ICommandBuffer& commandBuffer, float dt) override
+    void onPresentation(App& app, CommandBuffer& commandBuffer, float dt) override
     {
         if (!_layer) {
             return;
@@ -1305,7 +1305,7 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
     /// One of those windows' chrome, recorded into the command buffer the
     /// application submits. An extra window is a GUI session's own tree, so its
     /// snapshot is what fills it (see GUIWindowManager::recordSurfaceContent).
-    [[nodiscard]] ICommandBuffer* recordSurfaceContent(App& app,
+    [[nodiscard]] CommandBuffer* recordSurfaceContent(App& app,
                                                        float dt,
                                                        const FPresentableSurface& surface,
                                                        int32_t imageIndex) override

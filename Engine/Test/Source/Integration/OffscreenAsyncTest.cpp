@@ -35,45 +35,56 @@ struct PlannedAsyncStep
     int                  delayMs = 0;
 };
 
-class TestCommandBuffer final : public ICommandBuffer
+class TestCommandSink : public ICommandSink
 {
   public:
+    void execute(const CommandStream& stream) override { replayCommands(*this, stream); }
+    void flush() override {}
     CommandBufferHandle getHandle() const override { return {}; }
-    CommandBufferHandle getTypedHandle() const override { return {}; }
     bool begin(bool = false) override { return true; }
     bool end() override { return true; }
-    void reset() override { clearRetiredResources(); }
-    void bindPipeline(IGraphicsPipeline*) override {}
-    void bindComputePipeline(IComputePipeline*) override {}
-    void bindVertexBuffer(uint32_t, const IBuffer*, uint64_t = 0) override {}
-    void bindIndexBuffer(IBuffer*, uint64_t = 0, bool = false) override {}
-    void draw(uint32_t, uint32_t = 1, uint32_t = 0, uint32_t = 0) override {}
-    void drawIndexed(uint32_t, uint32_t = 1, uint32_t = 0, int32_t = 0, uint32_t = 0) override {}
-    void setViewport(float, float, float, float, float = 0.0f, float = 1.0f) override {}
-    void setScissor(int32_t, int32_t, uint32_t, uint32_t) override {}
-    void setCullMode(ECullMode::T) override {}
-    void setPolygonMode(EPolygonMode::T) override {}
-    void setDepthBias(float, float, float) override {}
-    void bindDescriptorSets(IPipelineLayout*, uint32_t, const std::vector<DescriptorSetHandle>&, const std::vector<uint32_t>& = {}) override {}
-    void bindComputeDescriptorSets(IPipelineLayout*, uint32_t, const std::vector<DescriptorSetHandle>&, const std::vector<uint32_t>& = {}) override {}
-    void pushConstants(IPipelineLayout*, EShaderStage::T, uint32_t, uint32_t, const void*) override {}
-    void copyBuffer(IBuffer*, IBuffer*, uint64_t, uint64_t = 0, uint64_t = 0) override {}
-    void dispatch(uint32_t, uint32_t, uint32_t) override {}
-    void dispatchIndirect(IBuffer*, uint64_t = 0) override {}
-    void drawIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) override {}
-    void drawIndexedIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) override {}
-    void drawIndexedIndirectCount(IBuffer*, uint64_t, IBuffer*, uint64_t, uint32_t, uint32_t) override {}
-    void fillBuffer(IBuffer*, uint64_t, uint64_t, uint32_t) override {}
-    void bufferMemoryBarrier(IBuffer*, EPipelineStage::T, EPipelineStage::T, EResourceAccess::T, EResourceAccess::T, uint64_t = 0, uint64_t = 0) override {}
-    void copyBufferToImage(IBuffer*, IImage*, EImageLayout::T, const std::vector<BufferImageCopy>&) override {}
-    void copyImageToBuffer(IImage*, EImageLayout::T, IBuffer*, const std::vector<BufferImageCopy>&) override {}
-    void copyImage(IImage*, EImageLayout::T, IImage*, EImageLayout::T, const std::vector<ImageCopy>&) override {}
-    void beginRendering(const RenderingInfo&) override {}
-    void endRendering(const RenderingInfo& = {}) override {}
-    void transitionImageLayout(IImage*, EImageLayout::T, EImageLayout::T, const ImageSubresourceRange* = nullptr) override {}
-    void transitionImageLayoutAuto(IImage*, EImageLayout::T, const ImageSubresourceRange* = nullptr) override {}
-    void debugBeginLabel(const char*, const float* = nullptr) override {}
-    void debugEndLabel() override {}
+    void reset() override {}
+    bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T) override { return true; }
+    void applyBindPipeline(IGraphicsPipeline*) {}
+    void applyBindComputePipeline(IComputePipeline*) {}
+    void applyBindVertexBuffer(uint32_t, const IBuffer*, uint64_t) {}
+    void applyBindIndexBuffer(IBuffer*, uint64_t, bool) {}
+    void applyDraw(uint32_t, uint32_t, uint32_t, uint32_t) {}
+    void applyDrawIndexed(uint32_t, uint32_t, uint32_t, int32_t, uint32_t) {}
+    void applyDrawIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) {}
+    void applyDrawIndexedIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) {}
+    void applyDrawIndexedIndirectCount(const CommandIndirectCount&) {}
+    void applyFillBuffer(const CommandFillBuffer&) {}
+    void applyBufferMemoryBarrier(const CommandBufferBarrier&) {}
+    void applySetViewport(float, float, float, float, float, float) {}
+    void applySetScissor(int32_t, int32_t, uint32_t, uint32_t) {}
+    void applySetCullMode(ECullMode::T) {}
+    void applySetPolygonMode(EPolygonMode::T) {}
+    void applySetDepthBias(float, float, float) {}
+    void applyBindDescriptorSets(const CommandDescriptorBinding&) {}
+    void applyPushConstants(IPipelineLayout*, EShaderStage::T, uint32_t, uint32_t, const void*) {}
+    void applyCopyBuffer(const CommandBufferCopy&) {}
+    void applyDispatch(uint32_t, uint32_t, uint32_t) {}
+    void applyDispatchIndirect(IBuffer*, uint64_t) {}
+    void applyCopyBufferToImage(const CommandBufferImageCopy&) {}
+    void applyCopyImageToBuffer(const CommandImageBufferCopy&) {}
+    void applyCopyImage(const CommandImageCopy&) {}
+    void applyBeginRendering(const RenderingInfo&) {}
+    void applyEndRendering(const RenderingInfo&) {}
+    void applyTransitionImageLayout(const CommandImageTransition&) {}
+    void applyDebugBeginLabel(const char*, const float*) {}
+    void applyDebugEndLabel() {}
+    void applyBeginGpuPass(const char*) {}
+    void applyEndGpuPass() {}
+    void applyUnsupported(const Command&) {}
+};
+
+struct TestCommandBuffer
+{
+    TestCommandSink     sink;
+    CommandBuffer buffer{sink};
+
+    TestCommandBuffer() { buffer.setFlushPolicy(ECommandFlushPolicy::PerCommand); }
 };
 
 std::shared_ptr<ImageResource> makeFakeImageResource()
@@ -206,7 +217,7 @@ TEST(OffscreenAsyncTest, PhaseHelpersReflectTerminalStates)
 {
     auto pending = makeJob();
     pending->createOutputFn = [](IRender*) -> std::shared_ptr<ImageResource> { return nullptr; };
-    pending->executeFn      = [](ICommandBuffer*, ImageResource*) -> bool { return true; };
+    pending->executeFn      = [](CommandBuffer*, ImageResource*) -> bool { return true; };
 
     EXPECT_TRUE(pending->isReadyToQueue());
     EXPECT_FALSE(pending->isGpuCompleted());
@@ -256,24 +267,24 @@ TEST(OffscreenAsyncTest, TaskManagerPreservesSubmissionOrderAndPromotesResults)
     auto             second = makeJob(EOffscreenJobPhase::Queued);
     auto             third  = makeJob(EOffscreenJobPhase::Queued);
 
-    taskManager.enqueueOffscreenTask(first, [&executionOrder, &orderMutex, first](ICommandBuffer*) {
+    taskManager.enqueueOffscreenTask(first, [&executionOrder, &orderMutex, first](CommandBuffer*) {
         std::lock_guard<std::mutex> lock(orderMutex);
         executionOrder.push_back(1);
         first->phase = EOffscreenJobPhase::Recorded;
     });
-    taskManager.enqueueOffscreenTask(second, [&executionOrder, &orderMutex, second](ICommandBuffer*) {
+    taskManager.enqueueOffscreenTask(second, [&executionOrder, &orderMutex, second](CommandBuffer*) {
         std::lock_guard<std::mutex> lock(orderMutex);
         executionOrder.push_back(2);
         second->phase = EOffscreenJobPhase::Recorded;
     });
-    taskManager.enqueueOffscreenTask(third, [&executionOrder, &orderMutex, third](ICommandBuffer*) {
+    taskManager.enqueueOffscreenTask(third, [&executionOrder, &orderMutex, third](CommandBuffer*) {
         std::lock_guard<std::mutex> lock(orderMutex);
         executionOrder.push_back(3);
         third->phase = EOffscreenJobPhase::Recorded;
     });
 
     std::vector<std::shared_ptr<OffscreenJobState>> submittedJobs;
-    taskManager.updateOffscreenTasks(reinterpret_cast<ICommandBuffer*>(0x1), &submittedJobs);
+    taskManager.updateOffscreenTasks(reinterpret_cast<CommandBuffer*>(0x1), &submittedJobs);
 
     ASSERT_EQ(executionOrder.size(), 3u);
     EXPECT_EQ(executionOrder[0], 1);
@@ -317,7 +328,7 @@ TEST(OffscreenAsyncTest, QueueOffscreenJobRecordsAndPublishesSuccessfulTask)
     auto              job = makeJob();
 
     job->createOutputFn = [](IRender*) -> std::shared_ptr<ImageResource> { return makeFakeImageResource(); };
-    job->executeFn      = [](ICommandBuffer*, ImageResource* output) -> bool { return output != nullptr; };
+    job->executeFn      = [](CommandBuffer*, ImageResource* output) -> bool { return output != nullptr; };
 
     queueOffscreenJob(buildQueueService(app), reinterpret_cast<IRender*>(0x1), job);
 
@@ -325,7 +336,7 @@ TEST(OffscreenAsyncTest, QueueOffscreenJobRecordsAndPublishesSuccessfulTask)
     ASSERT_EQ(app.getTaskManager().offscreenTasks.size(), 1u);
 
     std::vector<std::shared_ptr<OffscreenJobState>> submittedJobs;
-    app.getTaskManager().updateOffscreenTasks(&cmdBuf, &submittedJobs);
+    app.getTaskManager().updateOffscreenTasks(&cmdBuf.buffer, &submittedJobs);
 
     ASSERT_EQ(job->phase, EOffscreenJobPhase::Recorded);
     ASSERT_NE(job->result, nullptr);
@@ -344,7 +355,7 @@ TEST(OffscreenAsyncTest, QueueOffscreenJobPublishesRecordedKeepAliveResources)
     auto              keepAlive = std::make_shared<int>(7);
 
     job->createOutputFn = [](IRender*) -> std::shared_ptr<ImageResource> { return makeFakeImageResource(); };
-    job->executeFn      = [keepAlive](ICommandBuffer* cmdBuf, ImageResource* output) -> bool {
+    job->executeFn      = [keepAlive](CommandBuffer* cmdBuf, ImageResource* output) -> bool {
         if (!cmdBuf || !output) {
             return false;
         }
@@ -357,7 +368,7 @@ TEST(OffscreenAsyncTest, QueueOffscreenJobPublishesRecordedKeepAliveResources)
     ASSERT_EQ(job->phase, EOffscreenJobPhase::Queued);
 
     std::vector<std::shared_ptr<OffscreenJobState>> submittedJobs;
-    app.getTaskManager().updateOffscreenTasks(&cmdBuf, &submittedJobs);
+    app.getTaskManager().updateOffscreenTasks(&cmdBuf.buffer, &submittedJobs);
 
     ASSERT_EQ(job->phase, EOffscreenJobPhase::Recorded);
     ASSERT_NE(job->result, nullptr);
@@ -374,7 +385,7 @@ TEST(OffscreenAsyncTest, QueueOffscreenJobKeepsRecordedResourcesAliveThroughGpuC
     std::weak_ptr<int> keepAliveWeak = keepAlive;
 
     job->createOutputFn = [](IRender*) -> std::shared_ptr<ImageResource> { return makeFakeImageResource(); };
-    job->executeFn      = [keepAlive](ICommandBuffer* cmdBuf, ImageResource* output) -> bool {
+    job->executeFn      = [keepAlive](CommandBuffer* cmdBuf, ImageResource* output) -> bool {
         if (!cmdBuf || !output) {
             return false;
         }
@@ -385,7 +396,7 @@ TEST(OffscreenAsyncTest, QueueOffscreenJobKeepsRecordedResourcesAliveThroughGpuC
     queueOffscreenJob(buildQueueService(app), reinterpret_cast<IRender*>(0x1), job);
 
     std::vector<std::shared_ptr<OffscreenJobState>> submittedJobs;
-    app.getTaskManager().updateOffscreenTasks(&cmdBuf, &submittedJobs);
+    app.getTaskManager().updateOffscreenTasks(&cmdBuf.buffer, &submittedJobs);
 
     ASSERT_EQ(job->phase, EOffscreenJobPhase::Recorded);
     ASSERT_NE(job->result, nullptr);
@@ -405,7 +416,7 @@ TEST(OffscreenAsyncTest, QueueOffscreenJobKeepsRecordedResourcesAliveThroughGpuC
     EXPECT_FALSE(keepAliveWeak.expired());
 
     job->executeFn = {};
-    cmdBuf.clearRetiredResources();
+    cmdBuf.buffer.clearRetiredResources();
     job->result->outputImage.reset();
     EXPECT_TRUE(keepAliveWeak.expired());
 }
@@ -417,12 +428,12 @@ TEST(OffscreenAsyncTest, QueueOffscreenJobMarksExecutionFailure)
     auto              job = makeJob();
 
     job->createOutputFn = [](IRender*) -> std::shared_ptr<ImageResource> { return makeFakeImageResource(); };
-    job->executeFn      = [](ICommandBuffer*, ImageResource*) -> bool { return false; };
+    job->executeFn      = [](CommandBuffer*, ImageResource*) -> bool { return false; };
 
     queueOffscreenJob(buildQueueService(app), reinterpret_cast<IRender*>(0x1), job);
     ASSERT_EQ(job->phase, EOffscreenJobPhase::Queued);
 
-    app.getTaskManager().updateOffscreenTasks(&cmdBuf);
+    app.getTaskManager().updateOffscreenTasks(&cmdBuf.buffer);
 
     EXPECT_EQ(job->phase, EOffscreenJobPhase::Failed);
     ASSERT_NE(job->result, nullptr);
@@ -436,7 +447,7 @@ TEST(OffscreenAsyncTest, CancelledQueuedJobRemainsCancelledWhenQueuedWorkerRuns)
     auto              job = makeJob();
 
     job->createOutputFn = [](IRender*) -> std::shared_ptr<ImageResource> { return makeFakeImageResource(); };
-    job->executeFn      = [](ICommandBuffer*, ImageResource*) -> bool { return true; };
+    job->executeFn      = [](CommandBuffer*, ImageResource*) -> bool { return true; };
 
     queueOffscreenJob(buildQueueService(app), reinterpret_cast<IRender*>(0x1), job);
     ASSERT_EQ(job->phase, EOffscreenJobPhase::Queued);
@@ -449,7 +460,7 @@ TEST(OffscreenAsyncTest, CancelledQueuedJobRemainsCancelledWhenQueuedWorkerRuns)
     EXPECT_TRUE(queuedJob->bCancelled);
     EXPECT_EQ(queuedJob->phase, EOffscreenJobPhase::Cancelled);
 
-    app.getTaskManager().updateOffscreenTasks(&cmdBuf);
+    app.getTaskManager().updateOffscreenTasks(&cmdBuf.buffer);
 
     EXPECT_EQ(queuedJob->phase, EOffscreenJobPhase::Cancelled);
     ASSERT_NE(queuedJob->result, nullptr);

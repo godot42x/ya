@@ -1240,7 +1240,7 @@ bool AppAutomation::appendPresentationCapture(uint64_t hostTick,
 OffscreenJobQueueService AppAutomation::buildOffscreenJobQueueService(App& app)
 {
     OffscreenJobQueueService queueService{};
-    queueService.enqueue = [&app](const std::shared_ptr<OffscreenJobState>& job, std::function<void(ICommandBuffer*)> task)
+    queueService.enqueue = [&app](const std::shared_ptr<OffscreenJobState>& job, std::function<void(CommandBuffer*)> task)
     {
         app.getTaskManager().enqueueOffscreenTask(job, std::move(task));
     };

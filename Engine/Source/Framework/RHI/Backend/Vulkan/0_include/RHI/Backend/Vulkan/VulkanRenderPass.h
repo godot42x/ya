@@ -48,11 +48,11 @@ struct VulkanRenderPass : public ya::IRenderPass
     void cleanup();
 
     // IRenderPass interface
-    void       begin(ya::ICommandBuffer            *commandBuffer,
+    void       begin(ya::CommandBuffer            *commandBuffer,
                      IFrameBuffer                  *framebuffer,
                      const Extent2D                &extent,
                      const std::vector<ClearValue> &clearValues) override;
-    void       end(ya::ICommandBuffer *commandBuffer) override;
+    void       end(ya::CommandBuffer *commandBuffer) override;
     void      *getHandle() const override { return (void *)(uintptr_t)m_renderPass; }
     EFormat::T getDepthFormat() const override;
 

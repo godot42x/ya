@@ -25,7 +25,7 @@ ViewportState worldViewportState()
     };
 }
 
-void setWorldViewport(ICommandBuffer& cmdBuf, IRender* render, uint32_t width, uint32_t height)
+void setWorldViewport(CommandBuffer& cmdBuf, IRender* render, uint32_t width, uint32_t height)
 {
     ya::setGeometryViewport(cmdBuf, width, height);
 }

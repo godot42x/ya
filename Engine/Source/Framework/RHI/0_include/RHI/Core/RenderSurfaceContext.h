@@ -13,7 +13,7 @@ struct INativeWindow;
 struct ISwapchain;
 struct IRenderResourceFactory;
 struct RenderTexture;
-struct ICommandBuffer;
+class CommandBuffer;
 
 /// One OS-window present destination on a shared `IRender` device: native
 /// window, swapchain, acquire/present sync.
@@ -66,7 +66,7 @@ struct YA_RHI_API IRenderSurfaceContext
     /// not a submission: the application submits it with every other surface's
     /// work through `IRender::submitFrame`. Null when the surface cannot provide
     /// one (an inactive or headless surface).
-    [[nodiscard]] virtual ICommandBuffer* presentFallbackCommand(uint32_t imageIndex) = 0;
+    [[nodiscard]] virtual CommandBuffer* presentFallbackCommand(uint32_t imageIndex) = 0;
 
     /// Present the acquired image, after the frame submitted the work that fills
     /// it (`IRender::submitFrame`). This is the only step that advances this

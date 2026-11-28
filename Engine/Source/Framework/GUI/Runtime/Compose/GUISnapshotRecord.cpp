@@ -18,9 +18,9 @@ namespace
 constexpr glm::vec4 kDefaultClear{0.05f, 0.06f, 0.07f, 1.0f};
 } // namespace
 
-ICommandBuffer* recordGuiSnapshotToSurface(IRender&                render,
+CommandBuffer* recordGuiSnapshotToSurface(IRender&                render,
                                            GUIRenderSurface&       surface,
-                                           ICommandBuffer&         cmdBuf,
+                                           CommandBuffer&         cmdBuf,
                                           const UIFrameSnapshot&  snapshot,
                                           Extent2D                logicalExtent,
                                           ScreenDrawRecorder&     recorder,
@@ -89,6 +89,8 @@ ICommandBuffer* recordGuiSnapshotToSurface(IRender&                render,
         preSubmit();
     }
     if (bWriteFrameGpuTiming) {
+        // Same boundary as the 3D frame: the timestamp goes straight into the native buffer.
+        cmdBuf.executeAll();
         render.endFrameGpuTiming(&cmdBuf);
     }
     cmdBuf.end();

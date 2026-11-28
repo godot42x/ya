@@ -20,7 +20,7 @@ namespace ya
 {
 
 struct IRender;
-struct ICommandBuffer;
+class CommandBuffer;
 struct IImage;
 struct ViewRenderData;
 struct ViewShadingDrawBuckets;
@@ -61,7 +61,7 @@ class PointShadowPass
 
   private:
     // ─── Rendering helpers ───────────────────────────────
-    void renderFaceDirect(ICommandBuffer*                 cmdBuf,
+    void renderFaceDirect(CommandBuffer*                 cmdBuf,
                           const BasicShadowFramePayload& payload,
                           const PointShadowFacePayload&  facePayload) const;
 

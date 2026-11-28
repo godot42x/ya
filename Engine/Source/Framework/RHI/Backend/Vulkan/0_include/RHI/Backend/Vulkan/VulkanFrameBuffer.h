@@ -27,8 +27,8 @@ struct VulkanFrameBuffer : public IFrameBuffer
         clean();
     }
 
-    bool begin(ICommandBuffer* commandBuffer) override { return true; }
-    bool end(ICommandBuffer* commandBuffer) override { return true; }
+    bool begin(CommandBuffer* commandBuffer) override { return true; }
+    bool end(CommandBuffer* commandBuffer) override { return true; }
 
     bool onRecreate(const FrameBufferCreateInfo& ci) override;
     void clean();

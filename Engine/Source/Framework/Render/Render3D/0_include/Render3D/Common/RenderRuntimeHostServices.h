@@ -10,7 +10,7 @@
 namespace ya
 {
 
-struct ICommandBuffer;
+class CommandBuffer;
 struct OffscreenJobState;
 
 /// Narrow host-service contract injected into framework modules. The Host
@@ -40,7 +40,7 @@ struct IOffscreenTaskScheduler
 {
     virtual ~IOffscreenTaskScheduler() = default;
     virtual bool hasOffscreenTasks() const = 0;
-    virtual void updateOffscreenTasks(ICommandBuffer* cmdBuf,
+    virtual void updateOffscreenTasks(CommandBuffer* cmdBuf,
                                       std::vector<std::shared_ptr<OffscreenJobState>>* submittedJobs) = 0;
 };
 

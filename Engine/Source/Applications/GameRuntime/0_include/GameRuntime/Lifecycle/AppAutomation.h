@@ -14,7 +14,7 @@ namespace ya
 struct App;
 struct AppDesc;
 struct AppAutomationOptions;
-struct ICommandBuffer;
+class CommandBuffer;
 struct IRender;
 struct OffscreenJobQueueService;
 struct RenderTexture;

@@ -7,7 +7,7 @@
 namespace ya
 {
 
-struct ICommandBuffer;
+class CommandBuffer;
 struct IGraphicsPipeline;
 struct IPipelineLayout;
 struct ViewShadingDrawBuckets;
@@ -34,12 +34,12 @@ namespace ShadowDrawHelper
     };
 
     /// Draw all static-mesh buckets with the given pipeline / frame DS.
-    void drawStaticBuckets(ICommandBuffer* cmdBuf,
+    void drawStaticBuckets(CommandBuffer* cmdBuf,
                            const PassResources& res,
                            const ViewShadingDrawBuckets& buckets);
 
     /// Draw all skinned-mesh buckets. Requires res.skinningDS != nullptr.
-    void drawSkinnedBuckets(ICommandBuffer* cmdBuf,
+    void drawSkinnedBuckets(CommandBuffer* cmdBuf,
                             const PassResources& res,
                             const ViewShadingDrawBuckets& buckets);
 }

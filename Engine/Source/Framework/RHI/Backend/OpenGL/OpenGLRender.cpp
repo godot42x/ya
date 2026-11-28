@@ -107,7 +107,7 @@
 //     return 1;
 // }
 
-// void OpenGLRender::allocateCommandBuffers(uint32_t count, std::vector<std::shared_ptr<ICommandBuffer>> &outBuffers)
+// void OpenGLRender::allocateCommandBuffers(uint32_t count, std::vector<std::shared_ptr<CommandBuffer>> &outBuffers)
 // {
 //     outBuffers.clear();
 //     outBuffers.reserve(count);
@@ -126,7 +126,7 @@
 //     glFinish();
 // }
 
-// ICommandBuffer *OpenGLRender::beginIsolateCommands()
+// CommandBuffer *OpenGLRender::beginIsolateCommands()
 // {
 //     // For immediate mode commands
 //     auto *cmdBuf = new OpenGLCommandBuffer(this);
@@ -134,7 +134,7 @@
 //     return cmdBuf;
 // }
 
-// void OpenGLRender::endIsolateCommands(ICommandBuffer *commandBuffer)
+// void OpenGLRender::endIsolateCommands(CommandBuffer *commandBuffer)
 // {
 //     if (commandBuffer) {
 //         commandBuffer->end();

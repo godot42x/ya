@@ -162,7 +162,7 @@ bool writeImageToPng(IRender& render, IImage& image, EImageAspect::T aspect,
     region.imageExtentDepth            = 1;
 
     render.waitIdle();
-    ICommandBuffer* commandBuffer = render.beginIsolateCommands("debug target readback");
+    CommandBuffer* commandBuffer = render.beginIsolateCommands("debug target readback");
     if (commandBuffer == nullptr) {
         error = "could not record the readback copy";
         return false;

@@ -16,7 +16,7 @@
 namespace ya
 {
 
-struct ICommandBuffer;
+class CommandBuffer;
 struct IRender;
 struct IRenderResourceFactory;
 class FrameRecordingPool;
@@ -38,7 +38,7 @@ class FrameRecording
 
     uint64_t                         _frameToken  = 0;
     uint32_t                         _flightSlot = 0;
-    ICommandBuffer*                  _cmdBuf      = nullptr;
+    CommandBuffer*                  _cmdBuf      = nullptr;
     FrameUploadArena*                _arena       = nullptr;
     FrameRecordingPool*              _pool        = nullptr;
     std::vector<RetainedResource>    _keepalives;
@@ -49,7 +49,7 @@ class FrameRecording
   public:
     [[nodiscard]] uint64_t               frameToken() const { return _frameToken; }
     [[nodiscard]] uint32_t               flightSlot() const { return _flightSlot; }
-    [[nodiscard]] ICommandBuffer*        commandBuffer() const { return _cmdBuf; }
+    [[nodiscard]] CommandBuffer*        commandBuffer() const { return _cmdBuf; }
     [[nodiscard]] IRenderResourceFactory* resourceFactory() const;
     [[nodiscard]] bool                   occupied() const { return _occupied; }
     [[nodiscard]] bool                   isRecording() const { return _occupied && !_finished; }
@@ -107,7 +107,7 @@ class FrameRecordingPool
     FrameRecording* acquire(
         uint32_t        flightSlot,
         uint64_t        frameToken,
-        ICommandBuffer* cmdBuf);
+        CommandBuffer* cmdBuf);
 
     [[nodiscard]] FrameRecording*       get(uint32_t flightSlot);
     [[nodiscard]] const FrameRecording* get(uint32_t flightSlot) const;

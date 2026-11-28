@@ -800,10 +800,10 @@ void replayCommands(Sink& sink, const CommandStream& stream)
                                      command.payload.i[3]);
                 break;
             case ECommandOp::SetCullMode:
-                sink.applySetCullMode(command.payload.i[0]);
+                sink.applySetCullMode(static_cast<ECullMode::T>(command.payload.i[0]));
                 break;
             case ECommandOp::SetPolygonMode:
-                sink.applySetPolygonMode(command.payload.i[0]);
+                sink.applySetPolygonMode(static_cast<EPolygonMode::T>(command.payload.i[0]));
                 break;
             case ECommandOp::SetDepthBias:
                 sink.applySetDepthBias(command.payload.f[0], command.payload.f[1], command.payload.f[2]);
@@ -811,8 +811,8 @@ void replayCommands(Sink& sink, const CommandStream& stream)
             case ECommandOp::PushConstants: {
                 const std::span<const std::byte> data = stream.pushData();
                 sink.applyPushConstants(static_cast<IPipelineLayout*>(const_cast<void*>(command.payload.ref.ptr)),
-                                        command.payload.i[2], command.payload.i[5],
-                                        data.data() + command.payload.i[3], command.payload.i[4]);
+                                        static_cast<EShaderStage::T>(command.payload.i[2]), command.payload.i[5],
+                                        command.payload.i[4], data.data() + command.payload.i[3]);
                 break;
             }
             case ECommandOp::DebugBeginLabel: {

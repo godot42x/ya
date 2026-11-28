@@ -47,7 +47,7 @@ void rebuildGuiSurfacePresentation(FGUISurfacePresentResources& resources,
     resources.cachedSwapchainExtent = swapchain->getExtent();
 }
 
-ICommandBuffer* recordGuiSnapshotInto(FGUISurfacePresentResources&  resources,
+CommandBuffer* recordGuiSnapshotInto(FGUISurfacePresentResources&  resources,
                                       const UIFrameSnapshot&        snapshot,
                                       Extent2D                      logicalExtent,
                                       ScreenDrawRecorder&           recorder,
@@ -101,7 +101,7 @@ ICommandBuffer* recordGuiSnapshotInto(FGUISurfacePresentResources&  resources,
         .swapchain        = *swapchain,
         .presentExtent    = presentExtent,
     };
-    ICommandBuffer* recorded = recordGuiSnapshotToSurface(
+    CommandBuffer* recorded = recordGuiSnapshotToSurface(
         *resources.render,
         *renderSurface,
         *cmdBuf,
@@ -117,6 +117,8 @@ ICommandBuffer* recordGuiSnapshotInto(FGUISurfacePresentResources&  resources,
         preSubmit(extensionContext);
     }
     if (bWriteFrameGpuTiming) {
+        // The timestamp goes straight into the native buffer, so inject the recording first.
+        cmdBuf->executeAll();
         resources.render->endFrameGpuTiming(cmdBuf.get());
     }
     cmdBuf->end();
@@ -157,7 +159,7 @@ void recordGuiSnapshot(FGUISurfacePresentResources&  resources,
         return;
     }
 
-    ICommandBuffer* cmdBuf = recordGuiSnapshotInto(resources,
+    CommandBuffer* cmdBuf = recordGuiSnapshotInto(resources,
                                                    snapshot,
                                                    logicalExtent,
                                                    recorder,

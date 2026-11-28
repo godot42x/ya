@@ -487,7 +487,7 @@ class RGRenderContext
     const RenderGraph&                 _graph;
     const RGPass&                      _pass;
     const RenderGraphResourceRegistry& _registry;
-    ICommandBuffer&                    _cmdBuf;
+    CommandBuffer&                    _cmdBuf;
     const RGCompiledPassPlan*          _compiledPassPlan = nullptr;
     mutable std::optional<RenderingInfo> _activeRenderingInfo;
 
@@ -508,7 +508,7 @@ class RGRenderContext
         const RGPass& pass,
         const RenderGraphResourceRegistry& registry,
         const RGCompiledPassPlan* compiledPassPlan,
-        ICommandBuffer& cmdBuf)
+        CommandBuffer& cmdBuf)
         : _graph(graph), _pass(pass), _registry(registry), _cmdBuf(cmdBuf), _compiledPassPlan(compiledPassPlan)
     {}
 
@@ -525,7 +525,7 @@ class RGRenderContext
       public:
         RGPassBindingContext(const RenderGraphResourceRegistry& registry,
                              const RGPass&                       pass,
-                             ICommandBuffer&                    cmdBuf)
+                             CommandBuffer&                    cmdBuf)
             : _registry(registry), _pass(pass), _cmdBuf(cmdBuf)
         {}
 
@@ -541,11 +541,11 @@ class RGRenderContext
 
         const RenderGraphResourceRegistry& _registry;
         const RGPass&                       _pass;
-        ICommandBuffer&                    _cmdBuf;
+        CommandBuffer&                    _cmdBuf;
     };
 
     [[nodiscard]] const RGPass& getPass() const { return _pass; }
-    [[nodiscard]] ICommandBuffer& getCommandBuffer() const { return _cmdBuf; }
+    [[nodiscard]] CommandBuffer& getCommandBuffer() const { return _cmdBuf; }
     [[nodiscard]] RGPassBindingContext getBindingContext() const
     {
         return RGPassBindingContext(_registry, _pass, _cmdBuf);

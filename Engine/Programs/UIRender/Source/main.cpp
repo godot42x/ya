@@ -264,14 +264,14 @@ int captureGpuShot(const std::string& path, ya::WidgetTree& tree, uint32_t width
         ya::UIFrameBuildContext buildContext;
         const ya::UIFrameSnapshot snapshot = tree.buildSnapshot(buildContext);
 
-        std::vector<std::shared_ptr<ya::ICommandBuffer>> commands;
+        std::vector<std::shared_ptr<ya::CommandBuffer>> commands;
         render.allocateCommandBuffers(1, commands);
         if (commands.size() != 1)
         {
             std::cerr << "ya-ui-render: no command buffer\n";
             return 1;
         }
-        ya::ICommandBuffer* recorded = ya::recordGuiSnapshotToSurface(render, *surface, *commands[0], snapshot,
+        ya::CommandBuffer* recorded = ya::recordGuiSnapshotToSurface(render, *surface, *commands[0], snapshot,
                                                                       {.width = width, .height = height},
                                                                       session.recorderRef(),
                                                                       glm::vec4(0.05f, 0.06f, 0.07f, 1.0f));
@@ -296,7 +296,7 @@ int captureGpuShot(const std::string& path, ya::WidgetTree& tree, uint32_t width
         return 1;
     }
 
-    std::vector<std::shared_ptr<ya::ICommandBuffer>> copyCommands;
+    std::vector<std::shared_ptr<ya::CommandBuffer>> copyCommands;
     render.allocateCommandBuffers(1, copyCommands);
     auto& copy = *copyCommands[0];
     ya::BufferImageCopy region{};

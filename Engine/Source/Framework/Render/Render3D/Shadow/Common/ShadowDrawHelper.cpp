@@ -11,7 +11,7 @@
 namespace ya::ShadowDrawHelper
 {
 
-void drawStaticBuckets(ICommandBuffer* cmdBuf,
+void drawStaticBuckets(CommandBuffer* cmdBuf,
                        const PassResources& res,
                        const ViewShadingDrawBuckets& buckets)
 {
@@ -37,7 +37,7 @@ void drawStaticBuckets(ICommandBuffer* cmdBuf,
     drawItems(buckets.fallbackDrawItems.view());
 }
 
-void drawSkinnedBuckets(ICommandBuffer* cmdBuf,
+void drawSkinnedBuckets(CommandBuffer* cmdBuf,
                         const PassResources& res,
                         const ViewShadingDrawBuckets& buckets)
 {

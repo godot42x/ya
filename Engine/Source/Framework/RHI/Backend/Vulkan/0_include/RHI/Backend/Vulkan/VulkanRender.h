@@ -19,7 +19,7 @@
 #include "RHI/Core/BuiltinTextureSource.h"
 #include "RHI/Core/RenderSurfaceContext.h"
 #include "RHI/Render.h"
-#include "RHI/Backend/Vulkan/VulkanCommandBuffer.h"
+#include "RHI/Backend/Vulkan/VulkanCommandSink.h"
 #include "RHI/Backend/Vulkan/VulkanDescriptorSet.h"
 #include "RHI/Backend/Vulkan/VulkanExt.h"
 #include "RHI/Backend/Vulkan/VulkanPipeline.h"
@@ -77,7 +77,7 @@ struct YA_RHI_BACKEND_API VulkanRender : public IRender
     friend struct VulkanRenderSurfaceContext;
     /// Records the pass-timing query pairs; reads the device's private pool and
     /// cap while doing so.
-    friend class VulkanCommandBuffer;
+    friend class VulkanCommandSink;
 
     const std::vector<ya::DeviceFeature> _instanceLayers           = {};
     const std::vector<ya::DeviceFeature> _instanceValidationLayers = {
@@ -343,7 +343,7 @@ struct YA_RHI_BACKEND_API VulkanRender : public IRender
     }
     bool supportsGeometryShader() const override { return _capabilities.geometryShader; }
 
-    void allocateCommandBuffers(uint32_t count, std::vector<std::shared_ptr<ICommandBuffer>>& outBuffers) override;
+    void allocateCommandBuffers(uint32_t count, std::vector<std::shared_ptr<CommandBuffer>>& outBuffers) override;
 
     void submitToQueue(
         const std::vector<void*>& cmdBufs,
@@ -353,8 +353,8 @@ struct YA_RHI_BACKEND_API VulkanRender : public IRender
 
     float getLastCompletedFrameGpuTimeMs() const override { return _lastCompletedFrameGpuTimeMs; }
 
-    void beginFrameGpuTiming(ICommandBuffer* commandBuffer) override;
-    void endFrameGpuTiming(ICommandBuffer* commandBuffer) override;
+    void beginFrameGpuTiming(CommandBuffer* commandBuffer) override;
+    void endFrameGpuTiming(CommandBuffer* commandBuffer) override;
 
     void getCompletedPassGpuTimesMs(std::unordered_map<std::string, float>& outPassTimesMs) const override
     {
@@ -511,7 +511,7 @@ struct YA_RHI_BACKEND_API VulkanRender : public IRender
     void waitIdle() override { VK_CALL(vkDeviceWaitIdle(m_LogicalDevice)); }
 
     // IRender interface: isolated commands
-    ICommandBuffer* beginIsolateCommands(const std::string& context = "") override
+    CommandBuffer* beginIsolateCommands(const std::string& context = "") override
     {
         VkCommandBuffer vkCmdBuf = VK_NULL_HANDLE;
         _graphicsCommandPool->allocateCommandBuffer(VK_COMMAND_BUFFER_LEVEL_PRIMARY, vkCmdBuf);
@@ -520,24 +520,30 @@ struct YA_RHI_BACKEND_API VulkanRender : public IRender
         setDebugObjectSummary(VK_OBJECT_TYPE_COMMAND_BUFFER,
                               vkCmdBuf,
                               std::format("isolated command buffer context='{}' queue=graphics oneTimeSubmit=true", context));
-        VulkanCommandPool::begin(vkCmdBuf, VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT);
-        // Create a temporary VulkanCommandBuffer wrapper
-        // Note: This is managed manually and will be deleted in endIsolateCommands
-        auto* cmdBuf = new VulkanCommandBuffer(this, vkCmdBuf);
-        cmdBuf->setDebugName(debugName);
+        // The facade owns the sink; the isolate caller records through the facade and the flush
+        // happens in endIsolateCommands before the buffer is submitted.
+        auto* cmdBuf = new CommandBuffer(std::make_unique<VulkanCommandSink>(this, vkCmdBuf));
+        if (!cmdBuf->begin(true)) {
+            delete cmdBuf;
+            return nullptr;
+        }
         return cmdBuf;
     }
 
-    void endIsolateCommands(ICommandBuffer* commandBuffer) override
+    void endIsolateCommands(CommandBuffer* commandBuffer) override
     {
+        if (!commandBuffer) {
+            return;
+        }
         auto vkCmdBuf = commandBuffer->getHandleAs<VkCommandBuffer>();
 
-        VulkanCommandPool::end(vkCmdBuf);
+        // The flush is the visibility boundary: everything recorded into the facade lands here,
+        // before the native buffer is closed and submitted.
+        commandBuffer->end();
         getGraphicsQueues()[0].submit({vkCmdBuf});
         getGraphicsQueues()[0].waitIdle();
         vkFreeCommandBuffers(m_LogicalDevice, _graphicsCommandPool->_handle, 1, &vkCmdBuf);
 
-        // Delete the wrapper
         delete commandBuffer;
     }
 
@@ -611,7 +617,7 @@ struct YA_RHI_BACKEND_API VulkanRender : public IRender
     /// or `kInvalidPassQueryIndex` when the frame's cap is exhausted (the pass
     /// then goes untimed; WARN fires once). The first bracket of a frame also
     /// resets the pool inside the given command buffer.
-    uint32_t beginPassGpuTimingQuery(ICommandBuffer* commandBuffer, const char* passName);
+    uint32_t beginPassGpuTimingQuery(VkCommandBuffer commandBuffer, const char* passName);
 };
 
 

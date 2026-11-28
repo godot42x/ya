@@ -12,7 +12,7 @@
 namespace ya
 {
 
-struct ICommandBuffer;
+class CommandBuffer;
 struct RenderTexture;
 
 /// Shared screen compose pass: runtime UI presentation, offscreen parity, and
@@ -58,7 +58,7 @@ YA_GUI_API void prepareRender2DComposePassPipeline(ScreenDrawRecorder& recorder,
 /// pixels); command recording never touches the live widget tree. May be null
 /// for a canvas that only draws its grid. `extraContent` appends more screen
 /// draws before the list is recorded.
-YA_GUI_API void recordRender2DComposePass(ICommandBuffer*                  cmdBuf,
+YA_GUI_API void recordRender2DComposePass(CommandBuffer*                  cmdBuf,
                                           RenderTexture&                   target,
                                           const UIFrameSnapshot*           uiFrameSnapshot,
                                           const FRender2DComposePassDesc&  passDesc,
@@ -70,7 +70,7 @@ YA_GUI_API void recordRender2DComposePass(ICommandBuffer*                  cmdBu
 /// shell, which draws into the presentation pass the same way ImGui used to.
 /// `extraContent` runs inside the Render2D recording window after product
 /// items (same slot as `recordRender2DComposePass`).
-YA_GUI_API void replayUIFrameSnapshot(ICommandBuffer*                cmdBuf,
+YA_GUI_API void replayUIFrameSnapshot(CommandBuffer*                cmdBuf,
                                       const UIFrameSnapshot&         snapshot,
                                       Extent2D                       targetExtent,
                                       EFormat::T                     colorFormat,

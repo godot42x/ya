@@ -50,7 +50,7 @@ void SurfacePresentation::recordDisplayCompose(const FSurfaceImage&    backdrop,
                                                FrameRecording&       submission,
                                                float                   deltaTime,
                                                IFrameRecordExtensions* extensions,
-                                               ICommandBuffer*         cmdBuf,
+                                               CommandBuffer*         cmdBuf,
                                                int32_t                 imageIndex)
 {
     _graph.recordDisplayCompose(backdrop, submission, deltaTime, extensions, cmdBuf, imageIndex);

@@ -58,7 +58,7 @@ void EditorViewportCompositor::shutdown()
     _publishedOutput.reset();
 }
 
-void EditorViewportCompositor::compose(ICommandBuffer&               commandBuffer,
+void EditorViewportCompositor::compose(CommandBuffer&               commandBuffer,
                                        const RenderViewportSnapshot& snapshot,
                                        EditorLayer&                  layer,
                                        const EditorComposeCamera&    worldCamera)
@@ -82,7 +82,7 @@ void EditorViewportCompositor::compose(ICommandBuffer&               commandBuff
     _publishedOutput = std::move(color);
 }
 
-void EditorViewportCompositor::composeMountedGameUI(ICommandBuffer& commandBuffer,
+void EditorViewportCompositor::composeMountedGameUI(CommandBuffer& commandBuffer,
                                                      RenderTexture&  color,
                                                      EditorLayer&    layer)
 {
@@ -124,7 +124,7 @@ void EditorViewportCompositor::composeMountedGameUI(ICommandBuffer& commandBuffe
                               {});
 }
 
-void EditorViewportCompositor::recordViewOverlay(ICommandBuffer&            commandBuffer,
+void EditorViewportCompositor::recordViewOverlay(CommandBuffer&            commandBuffer,
                                                  RenderTexture&             color,
                                                  RenderTexture&             depth,
                                                  EditorLayer&               layer,

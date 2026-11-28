@@ -15,7 +15,7 @@ namespace ya
 {
 
 struct IRender;
-struct ICommandBuffer;
+class CommandBuffer;
 
 /// One world-space line vertex. Sprite2DLine.slang consumes this layout.
 struct WorldDrawVertex
@@ -60,7 +60,7 @@ struct YA_RENDER_3D_API WorldDrawList
 /// The depth image itself is whatever the open render pass attached.
 struct WorldDrawTarget
 {
-    ICommandBuffer* cmd            = nullptr;
+    CommandBuffer* cmd            = nullptr;
     uint32_t        width          = 0;
     uint32_t        height         = 0;
     EFormat::T      colorFormat    = EFormat::Undefined;

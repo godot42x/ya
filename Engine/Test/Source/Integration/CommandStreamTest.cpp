@@ -42,11 +42,11 @@ struct RecordingSink
         calls.emplace_back("viewport:" + std::to_string(static_cast<int>(height)));
     }
     void applySetScissor(int32_t, int32_t, uint32_t, uint32_t) { calls.emplace_back("scissor"); }
-    void applySetCullMode(uint32_t) { calls.emplace_back("cull"); }
-    void applySetPolygonMode(uint32_t) { calls.emplace_back("polygon"); }
+    void applySetCullMode(ya::ECullMode::T) { calls.emplace_back("cull"); }
+    void applySetPolygonMode(ya::EPolygonMode::T) { calls.emplace_back("polygon"); }
     void applySetDepthBias(float, float, float) { calls.emplace_back("depthBias"); }
-    void applyPushConstants(ya::IPipelineLayout* layout, uint32_t, uint32_t targetOffset, const void* data,
-                            uint32_t size)
+    void applyPushConstants(ya::IPipelineLayout* layout, ya::EShaderStage::T, uint32_t targetOffset, uint32_t size,
+                            const void* data)
     {
         const auto* bytes = static_cast<const std::byte*>(data);
         calls.emplace_back("push:" + std::to_string(size) + "@" + std::to_string(targetOffset) + ":" +

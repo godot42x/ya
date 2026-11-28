@@ -69,9 +69,9 @@ class TestResourceFactory final : public IRenderResourceFactory
     }
 };
 
-ICommandBuffer* dummyCmdBuf(uintptr_t token)
+CommandBuffer* dummyCmdBuf(uintptr_t token)
 {
-    return reinterpret_cast<ICommandBuffer*>(token);
+    return reinterpret_cast<CommandBuffer*>(token);
 }
 
 } // namespace

@@ -11,7 +11,7 @@
 namespace ya
 {
 
-struct ICommandBuffer;
+class CommandBuffer;
 struct VulkanRender;
 
 struct YA_RHI_BACKEND_API VulkanRenderSurfaceContext final : IRenderSurfaceContext
@@ -56,7 +56,7 @@ struct YA_RHI_BACKEND_API VulkanRenderSurfaceContext final : IRenderSurfaceConte
     /// Swapchain the present-semaphore ring was built for. A recreate changes
     /// this handle, which is when the per-image ring is rebuilt.
     VkSwapchainKHR presentSemaphoreSwapchain = VK_NULL_HANDLE;
-    std::shared_ptr<ICommandBuffer> _scratchPresentCmd;
+    std::shared_ptr<CommandBuffer> _scratchPresentCmd;
 
     ~VulkanRenderSurfaceContext() override;
 
@@ -89,7 +89,7 @@ struct YA_RHI_BACKEND_API VulkanRenderSurfaceContext final : IRenderSurfaceConte
 
     bool begin(int32_t* imageIndex) override;
     bool present(int32_t imageIndex) override;
-    [[nodiscard]] ICommandBuffer* presentFallbackCommand(uint32_t imageIndex) override;
+    [[nodiscard]] CommandBuffer* presentFallbackCommand(uint32_t imageIndex) override;
     void requestRecreate() override;
 
     [[nodiscard]] void*    getCurrentImageAvailableSemaphore() override;

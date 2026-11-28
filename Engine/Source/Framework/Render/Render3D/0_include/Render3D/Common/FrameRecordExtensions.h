@@ -7,7 +7,7 @@
 namespace ya
 {
 
-struct ICommandBuffer;
+class CommandBuffer;
 
 /// What the host records into a frame's command buffer, at the points the
 /// renderer defines.
@@ -28,7 +28,7 @@ struct IFrameRecordExtensions
     /// After the world graph and the runtime UI / View compose, before display
     /// compose. Command recording is already active, so GPU resources must not
     /// be recreated here.
-    virtual void recordViewCompose(ICommandBuffer& cmdBuf, float deltaTime)
+    virtual void recordViewCompose(CommandBuffer& cmdBuf, float deltaTime)
     {
         (void)cmdBuf;
         (void)deltaTime;
@@ -36,7 +36,7 @@ struct IFrameRecordExtensions
 
     /// Inside display compose, before the presentation graph is built. Content
     /// recorded here is consumed later by that graph.
-    virtual void recordBeforeDisplayExtensions(ICommandBuffer& cmdBuf, float deltaTime)
+    virtual void recordBeforeDisplayExtensions(CommandBuffer& cmdBuf, float deltaTime)
     {
         (void)cmdBuf;
         (void)deltaTime;
@@ -44,7 +44,7 @@ struct IFrameRecordExtensions
 
     /// The host's own passes inside display compose, recorded into the command
     /// buffer the graph build context owns.
-    virtual void recordDisplayExtensions(ICommandBuffer& cmdBuf, float deltaTime)
+    virtual void recordDisplayExtensions(CommandBuffer& cmdBuf, float deltaTime)
     {
         (void)cmdBuf;
         (void)deltaTime;

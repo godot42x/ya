@@ -286,7 +286,7 @@ void PointShadowIndirectRenderer::bindGraphVisibleInstances(PointShadowIndirectR
     });
 }
 
-void PointShadowIndirectRenderer::renderFace(ICommandBuffer*                cmdBuf,
+void PointShadowIndirectRenderer::renderFace(CommandBuffer*                cmdBuf,
                                              const BasicShadowFramePayload& payload,
                                              const PointShadowFacePayload&  facePayload,
                                              IBuffer*                       drawCommandBuffer) const

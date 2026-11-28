@@ -202,7 +202,7 @@ RGImportedBufferDesc makeImportedReadbackBufferDesc(const std::shared_ptr<IBuffe
 }
 
 bool executeScreenshotCopyGraph(RenderGraphExecutor& executor,
-                                ICommandBuffer&      cmdBuf,
+                                CommandBuffer&      cmdBuf,
                                 const RenderTexture& sourceImage,
                                 EImageLayout::T      initialLayout,
                                 EImageLayout::T      finalLayout,
@@ -388,7 +388,7 @@ bool AppScreenshotCapture::request(IRender*                        render,
     job->debugName = "AutomationScreenshotCapture";
     job->executeFn = [capturedSource = selectedRenderTexture,
                       copyExecutor = state.copyExecutor,
-                      readbackBuffer = state.readbackBuffer](ICommandBuffer* cmdBuf, ImageResource*) -> bool
+                      readbackBuffer = state.readbackBuffer](CommandBuffer* cmdBuf, ImageResource*) -> bool
     {
         if (!cmdBuf || !capturedSource || !copyExecutor || !readbackBuffer) {
             return false;

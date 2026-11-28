@@ -17,7 +17,7 @@ namespace ya
 {
 
 struct IRender;
-struct ICommandBuffer;
+class CommandBuffer;
 
 /// `render.worldProbe` — the GPU half of the world-space voxel probe.
 ///

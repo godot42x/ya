@@ -16,7 +16,7 @@ void OffscreenTaskService::init(IRender* render)
         return;
     }
 
-    std::vector<stdptr<ICommandBuffer>> cmdBufs;
+    std::vector<stdptr<CommandBuffer>> cmdBufs;
     _render->allocateCommandBuffers(1, cmdBufs);
     YA_CORE_ASSERT(!cmdBufs.empty(), "Failed to allocate offscreen command buffer");
     _commandBuffer = cmdBufs.back();

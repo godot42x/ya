@@ -129,7 +129,7 @@ RecordedFrame AppRenderCoordinator::record(const RenderPlan& plan,
         _gameUiRecorder.prepare(_runtime->getPostprocessColorFormat(), EFormat::Undefined);
     }
 
-    std::shared_ptr<ICommandBuffer> cmdBuf;
+    std::shared_ptr<CommandBuffer> cmdBuf;
     if (!_runtime->beginFrameCommandBuffer(plan, cmdBuf)) {
         return {};
     }
@@ -360,7 +360,7 @@ void AppRenderCoordinator::tick(App& app, float dt)
                 continue;
             }
             const int32_t imageIndex = frame.imageIndex;
-            ICommandBuffer* cmdBuf = app.recordModuleSurfaceContent(dt, presentable[index], imageIndex);
+            CommandBuffer* cmdBuf = app.recordModuleSurfaceContent(dt, presentable[index], imageIndex);
             std::vector<void*> commands;
             if (cmdBuf) {
                 commands.push_back(cmdBuf->getHandle());

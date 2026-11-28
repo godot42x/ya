@@ -10,7 +10,7 @@
 namespace ya
 {
 
-struct ICommandBuffer;
+class CommandBuffer;
 struct IImageView;
 struct RenderTexture;
 class FrameRecording;
@@ -90,7 +90,7 @@ struct ISurfaceBackdropWriter
     /// descriptor set this needs comes from `submission`, which is this frame's
     /// live one: a set written here must not be one an earlier flight's command
     /// buffer is still reading.
-    virtual void writeSurfaceBackdrop(ICommandBuffer&   cmdBuf,
+    virtual void writeSurfaceBackdrop(CommandBuffer&   cmdBuf,
                                       FrameRecording& submission,
                                       IImageView&       image,
                                       Extent2D          extent) = 0;

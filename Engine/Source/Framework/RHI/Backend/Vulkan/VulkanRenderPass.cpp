@@ -34,7 +34,7 @@ void VulkanRenderPass::cleanup()
 
 // IRenderPass interface implementation
 void VulkanRenderPass::begin(
-    ya::ICommandBuffer            *commandBuffer,
+    ya::CommandBuffer            *commandBuffer,
     IFrameBuffer                  *framebuffer,
     const Extent2D                &extent,
     const std::vector<ClearValue> &clearValues)
@@ -83,7 +83,7 @@ void VulkanRenderPass::begin(
     vkCmdBeginRenderPass(vkCmdBuf, &renderPassBI, VK_SUBPASS_CONTENTS_INLINE);
 }
 
-void VulkanRenderPass::end(ya::ICommandBuffer *commandBuffer)
+void VulkanRenderPass::end(ya::CommandBuffer *commandBuffer)
 {
     if (!commandBuffer) return;
     vkCmdEndRenderPass(commandBuffer->getHandleAs<VkCommandBuffer>());

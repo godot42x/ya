@@ -315,7 +315,7 @@ std::optional<RGPassHandle> PointShadowPass::appendGraphPasses(
 // Render: Direct draw fallback
 // ═══════════════════════════════════════════════════════════════════════
 
-void PointShadowPass::renderFaceDirect(ICommandBuffer*                 cmdBuf,
+void PointShadowPass::renderFaceDirect(CommandBuffer*                 cmdBuf,
                                         const BasicShadowFramePayload& payload,
                                         const PointShadowFacePayload&  facePayload) const
 {

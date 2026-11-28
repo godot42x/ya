@@ -17,7 +17,7 @@ namespace ya
 
 struct OpenGLRender;
 struct OpenGLRenderPass;
-struct ICommandBuffer;
+class CommandBuffer;
 
 /**
  * @brief OpenGL pipeline layout

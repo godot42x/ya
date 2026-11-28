@@ -63,7 +63,7 @@ class UploadTestImage final : public IImage
     void setDebugName(const std::string& name) override { _desc.label = name; }
 };
 
-class RecordingCommandBuffer final : public ICommandBuffer
+class RecordingCommandSink : public ICommandSink
 {
   public:
     struct TransitionRecord
@@ -78,71 +78,86 @@ class RecordingCommandBuffer final : public ICommandBuffer
     uint32_t                      generateMipmapsCount   = 0;
     bool                          bMipmapsSupported      = true;
 
+    void execute(const CommandStream& stream) override { replayCommands(*this, stream); }
+    void flush() override {}
     CommandBufferHandle getHandle() const override { return {}; }
-    CommandBufferHandle getTypedHandle() const override { return {}; }
     bool begin(bool = false) override { return true; }
     bool end() override { return true; }
     void reset() override {}
-    void bindPipeline(IGraphicsPipeline*) override {}
-    void bindComputePipeline(IComputePipeline*) override {}
-    void bindVertexBuffer(uint32_t, const IBuffer*, uint64_t = 0) override {}
-    void bindIndexBuffer(IBuffer*, uint64_t = 0, bool = false) override {}
-    void draw(uint32_t, uint32_t = 1, uint32_t = 0, uint32_t = 0) override {}
-    void drawIndexed(uint32_t, uint32_t = 1, uint32_t = 0, int32_t = 0, uint32_t = 0) override {}
-    void drawIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) override {}
-    void drawIndexedIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) override {}
-    void drawIndexedIndirectCount(IBuffer*, uint64_t, IBuffer*, uint64_t, uint32_t, uint32_t) override {}
-    void fillBuffer(IBuffer*, uint64_t, uint64_t, uint32_t) override {}
-    void bufferMemoryBarrier(IBuffer*, EPipelineStage::T, EPipelineStage::T, EResourceAccess::T, EResourceAccess::T, uint64_t = 0, uint64_t = 0) override {}
-    void setViewport(float, float, float, float, float = 0.0f, float = 1.0f) override {}
-    void setScissor(int32_t, int32_t, uint32_t, uint32_t) override {}
-    void setCullMode(ECullMode::T) override {}
-    void setPolygonMode(EPolygonMode::T) override {}
-    void setDepthBias(float, float, float) override {}
-    void bindDescriptorSets(IPipelineLayout*, uint32_t, const std::vector<DescriptorSetHandle>&, const std::vector<uint32_t>& = {}) override {}
-    void bindComputeDescriptorSets(IPipelineLayout*, uint32_t, const std::vector<DescriptorSetHandle>&, const std::vector<uint32_t>& = {}) override {}
-    void pushConstants(IPipelineLayout*, EShaderStage::T, uint32_t, uint32_t, const void*) override {}
-    void copyBuffer(IBuffer*, IBuffer*, uint64_t, uint64_t = 0, uint64_t = 0) override {}
-    void dispatch(uint32_t, uint32_t, uint32_t) override {}
-    void dispatchIndirect(IBuffer*, uint64_t = 0) override {}
-    void copyBufferToImage(IBuffer*, IImage*, EImageLayout::T, const std::vector<BufferImageCopy>&) override
-    {
-        ++copyBufferToImageCount;
-    }
-    void copyImageToBuffer(IImage*, EImageLayout::T, IBuffer*, const std::vector<BufferImageCopy>&) override {}
-    void copyImage(IImage*, EImageLayout::T, IImage*, EImageLayout::T, const std::vector<ImageCopy>&) override {}
-    void beginRendering(const RenderingInfo&) override {}
-    void endRendering(const RenderingInfo& = {}) override {}
-    void transitionImageLayout(IImage*, EImageLayout::T oldLayout, EImageLayout::T newLayout, const ImageSubresourceRange* range = nullptr) override
+    void applyTransitionImageLayout(const CommandImageTransition& info)
     {
         transitions.push_back({
-            .oldLayout = oldLayout,
-            .newLayout = newLayout,
-            .hasRange  = range != nullptr,
+            .oldLayout = info.oldLayout,
+            .newLayout = info.newLayout,
+            .hasRange  = info.bHasRange,
         });
     }
-    void transitionImageLayoutAuto(IImage*, EImageLayout::T, const ImageSubresourceRange* = nullptr) override {}
-    void debugBeginLabel(const char*, const float* = nullptr) override {}
-    void debugEndLabel() override {}
     bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T) override
     {
         ++generateMipmapsCount;
         return bMipmapsSupported;
     }
+    void applyCopyBufferToImage(const CommandBufferImageCopy&) { ++copyBufferToImageCount; }
+    void applyBindPipeline(IGraphicsPipeline*) {}
+    void applyBindComputePipeline(IComputePipeline*) {}
+    void applyBindVertexBuffer(uint32_t, const IBuffer*, uint64_t) {}
+    void applyBindIndexBuffer(IBuffer*, uint64_t, bool) {}
+    void applyDraw(uint32_t, uint32_t, uint32_t, uint32_t) {}
+    void applyDrawIndexed(uint32_t, uint32_t, uint32_t, int32_t, uint32_t) {}
+    void applyDrawIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) {}
+    void applyDrawIndexedIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) {}
+    void applyDrawIndexedIndirectCount(const CommandIndirectCount&) {}
+    void applyFillBuffer(const CommandFillBuffer&) {}
+    void applyBufferMemoryBarrier(const CommandBufferBarrier&) {}
+    void applySetViewport(float, float, float, float, float, float) {}
+    void applySetScissor(int32_t, int32_t, uint32_t, uint32_t) {}
+    void applySetCullMode(ECullMode::T) {}
+    void applySetPolygonMode(EPolygonMode::T) {}
+    void applySetDepthBias(float, float, float) {}
+    void applyBindDescriptorSets(const CommandDescriptorBinding&) {}
+    void applyPushConstants(IPipelineLayout*, EShaderStage::T, uint32_t, uint32_t, const void*) {}
+    void applyCopyBuffer(const CommandBufferCopy&) {}
+    void applyDispatch(uint32_t, uint32_t, uint32_t) {}
+    void applyDispatchIndirect(IBuffer*, uint64_t) {}
+    void applyCopyImageToBuffer(const CommandImageBufferCopy&) {}
+    void applyCopyImage(const CommandImageCopy&) {}
+    void applyBeginRendering(const RenderingInfo&) {}
+    void applyEndRendering(const RenderingInfo&) {}
+    void applyDebugBeginLabel(const char*, const float*) {}
+    void applyDebugEndLabel() {}
+    void applyBeginGpuPass(const char*) {}
+    void applyEndGpuPass() {}
+    void applyUnsupported(const Command&) {}
+};
+
+struct RecordingCommandBuffer
+{
+    RecordingCommandSink     sink;
+    CommandBuffer buffer{sink};
+
+    RecordingCommandBuffer() { buffer.setFlushPolicy(ECommandFlushPolicy::PerCommand); }
 };
 
 class UploadTestRender final : public IRender
 {
   public:
-    RecordingCommandBuffer* recorded = nullptr;
+    CommandBuffer* recorded = nullptr;
 
     void destroy() override {}
     void setShaderStorage(std::shared_ptr<ShaderStorage>) override {}
     std::shared_ptr<ShaderStorage> getShaderStorage() override { return nullptr; }
-    void allocateCommandBuffers(uint32_t, std::vector<std::shared_ptr<ICommandBuffer>>&) override {}
+    void allocateCommandBuffers(uint32_t, std::vector<std::shared_ptr<CommandBuffer>>&) override {}
     void waitIdle() override {}
-    ICommandBuffer* beginIsolateCommands(const std::string& = "") override { return recorded; }
-    void endIsolateCommands(ICommandBuffer*) override {}
+    CommandBuffer* beginIsolateCommands(const std::string& = "") override
+    {
+        return recorded && recorded->begin(true) ? recorded : nullptr;
+    }
+    void endIsolateCommands(CommandBuffer* commandBuffer) override
+    {
+        if (commandBuffer) {
+            commandBuffer->end();
+        }
+    }
     IDescriptorSetHelper* getDescriptorHelper() override { return nullptr; }
     IRenderResourceFactory* getResourceFactory() override { return nullptr; }
     void submitToQueue(const std::vector<void*>&, const std::vector<void*>&, const std::vector<void*>&, void* = nullptr) override {}
@@ -190,7 +205,7 @@ TEST(TextureUploadServiceTest, UploadRecordsTransitionsAndCopies)
 {
     RecordingCommandBuffer cmdBuf;
     UploadTestRender render;
-    render.recorded = &cmdBuf;
+    render.recorded = &cmdBuf.buffer;
 
     auto image = makeUploadImage();
     auto staging = std::make_shared<SpecStagingBuffer>();
@@ -209,19 +224,19 @@ TEST(TextureUploadServiceTest, UploadRecordsTransitionsAndCopies)
         &outMipLevels));
 
     EXPECT_EQ(outMipLevels, 1u);
-    ASSERT_EQ(cmdBuf.transitions.size(), 2u);
-    EXPECT_EQ(cmdBuf.transitions[0].oldLayout, EImageLayout::Undefined);
-    EXPECT_EQ(cmdBuf.transitions[0].newLayout, EImageLayout::TransferDst);
-    EXPECT_EQ(cmdBuf.transitions[1].oldLayout, EImageLayout::TransferDst);
-    EXPECT_EQ(cmdBuf.transitions[1].newLayout, EImageLayout::ShaderReadOnlyOptimal);
-    EXPECT_EQ(cmdBuf.copyBufferToImageCount, 1u);
+    ASSERT_EQ(cmdBuf.sink.transitions.size(), 2u);
+    EXPECT_EQ(cmdBuf.sink.transitions[0].oldLayout, EImageLayout::Undefined);
+    EXPECT_EQ(cmdBuf.sink.transitions[0].newLayout, EImageLayout::TransferDst);
+    EXPECT_EQ(cmdBuf.sink.transitions[1].oldLayout, EImageLayout::TransferDst);
+    EXPECT_EQ(cmdBuf.sink.transitions[1].newLayout, EImageLayout::ShaderReadOnlyOptimal);
+    EXPECT_EQ(cmdBuf.sink.copyBufferToImageCount, 1u);
 }
 
 TEST(TextureUploadServiceTest, UploadUsesProvidedSubresourceRanges)
 {
     RecordingCommandBuffer cmdBuf;
     UploadTestRender render;
-    render.recorded = &cmdBuf;
+    render.recorded = &cmdBuf.buffer;
 
     const ImageSubresourceRange cubeRange{
         .aspectMask     = EImageAspect::Color,
@@ -244,16 +259,16 @@ TEST(TextureUploadServiceTest, UploadUsesProvidedSubresourceRanges)
             .label         = "Test.Cube",
         }));
 
-    ASSERT_EQ(cmdBuf.transitions.size(), 2u);
-    EXPECT_TRUE(cmdBuf.transitions[0].hasRange);
-    EXPECT_TRUE(cmdBuf.transitions[1].hasRange);
+    ASSERT_EQ(cmdBuf.sink.transitions.size(), 2u);
+    EXPECT_TRUE(cmdBuf.sink.transitions[0].hasRange);
+    EXPECT_TRUE(cmdBuf.sink.transitions[1].hasRange);
 }
 
 TEST(TextureUploadServiceTest, UploadRejectsInvalidRequests)
 {
     RecordingCommandBuffer cmdBuf;
     UploadTestRender render;
-    render.recorded = &cmdBuf;
+    render.recorded = &cmdBuf.buffer;
 
     TextureUploadService service;
     EXPECT_FALSE(service.upload(render, TextureUploadRequest{
@@ -270,15 +285,15 @@ TEST(TextureUploadServiceTest, UploadRejectsInvalidRequests)
         .image   = makeUploadImage(),
         .staging = std::make_shared<SpecStagingBuffer>(),
     }));
-    EXPECT_EQ(cmdBuf.copyBufferToImageCount, 0u);
+    EXPECT_EQ(cmdBuf.sink.copyBufferToImageCount, 0u);
 }
 
 TEST(TextureUploadServiceTest, UploadMipGenerationFailureKeepsBaseLevel)
 {
     RecordingCommandBuffer cmdBuf;
-    cmdBuf.bMipmapsSupported = false;
+    cmdBuf.sink.bMipmapsSupported = false;
     UploadTestRender render;
-    render.recorded = &cmdBuf;
+    render.recorded = &cmdBuf.buffer;
 
     TextureUploadService service;
     uint32_t outMipLevels = 0;
@@ -295,17 +310,17 @@ TEST(TextureUploadServiceTest, UploadMipGenerationFailureKeepsBaseLevel)
         &outMipLevels));
 
     EXPECT_EQ(outMipLevels, 1u);
-    EXPECT_EQ(cmdBuf.generateMipmapsCount, 1u);
-    ASSERT_EQ(cmdBuf.transitions.size(), 2u);
-    EXPECT_EQ(cmdBuf.transitions[1].oldLayout, EImageLayout::TransferDst);
-    EXPECT_EQ(cmdBuf.transitions[1].newLayout, EImageLayout::ShaderReadOnlyOptimal);
+    EXPECT_EQ(cmdBuf.sink.generateMipmapsCount, 1u);
+    ASSERT_EQ(cmdBuf.sink.transitions.size(), 2u);
+    EXPECT_EQ(cmdBuf.sink.transitions[1].oldLayout, EImageLayout::TransferDst);
+    EXPECT_EQ(cmdBuf.sink.transitions[1].newLayout, EImageLayout::ShaderReadOnlyOptimal);
 }
 
 TEST(TextureUploadServiceTest, UploadMipGenerationSuccessKeepsImageMipCount)
 {
     RecordingCommandBuffer cmdBuf;
     UploadTestRender render;
-    render.recorded = &cmdBuf;
+    render.recorded = &cmdBuf.buffer;
 
     TextureUploadService service;
     uint32_t outMipLevels = 0;
@@ -322,8 +337,8 @@ TEST(TextureUploadServiceTest, UploadMipGenerationSuccessKeepsImageMipCount)
         &outMipLevels));
 
     EXPECT_EQ(outMipLevels, 4u);
-    EXPECT_EQ(cmdBuf.generateMipmapsCount, 1u);
-    EXPECT_EQ(cmdBuf.transitions.size(), 1u);
+    EXPECT_EQ(cmdBuf.sink.generateMipmapsCount, 1u);
+    EXPECT_EQ(cmdBuf.sink.transitions.size(), 1u);
 }
 
 } // namespace ya

@@ -13,7 +13,7 @@ namespace ya
 {
 
 struct EditorLayer;
-struct ICommandBuffer;
+class CommandBuffer;
 struct RenderTexture;
 struct RenderViewportSnapshot;
 
@@ -59,16 +59,16 @@ class EditorViewportCompositor
         return _publishedOutput;
     }
 
-    void compose(ICommandBuffer&               commandBuffer,
+    void compose(CommandBuffer&               commandBuffer,
                  const RenderViewportSnapshot& snapshot,
                  EditorLayer&                  layer,
                  const EditorComposeCamera&    worldCamera);
 
   private:
-    void composeMountedGameUI(ICommandBuffer& commandBuffer,
+    void composeMountedGameUI(CommandBuffer& commandBuffer,
                               RenderTexture&  color,
                               EditorLayer&    layer);
-    void recordViewOverlay(ICommandBuffer&            commandBuffer,
+    void recordViewOverlay(CommandBuffer&            commandBuffer,
                            RenderTexture&             color,
                            RenderTexture&             depth,
                            EditorLayer&               layer,

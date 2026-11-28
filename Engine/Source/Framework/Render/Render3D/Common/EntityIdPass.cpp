@@ -188,7 +188,7 @@ void EntityIdPass::destroy()
     _render = nullptr;
 }
 
-void EntityIdPass::execute(ICommandBuffer*        cmdBuf,
+void EntityIdPass::execute(CommandBuffer*        cmdBuf,
                                    uint32_t               viewWidth,
                                    uint32_t               viewHeight,
                                    const glm::mat4&       viewProj,
@@ -242,7 +242,7 @@ void EntityIdPass::execute(ICommandBuffer*        cmdBuf,
     }
 }
 
-void EntityIdPass::drawStaticBucket(ICommandBuffer* cmdBuf, DrawCandidateView items)
+void EntityIdPass::drawStaticBucket(CommandBuffer* cmdBuf, DrawCandidateView items)
 {
     for (const auto& item : items) {
         if (!item.mesh) {
@@ -257,7 +257,7 @@ void EntityIdPass::drawStaticBucket(ICommandBuffer* cmdBuf, DrawCandidateView it
     }
 }
 
-void EntityIdPass::drawSkinnedBucket(ICommandBuffer* cmdBuf, DrawCandidateView items)
+void EntityIdPass::drawSkinnedBucket(CommandBuffer* cmdBuf, DrawCandidateView items)
 {
     for (const auto& item : items) {
         if (!item.mesh) {
@@ -270,7 +270,7 @@ void EntityIdPass::drawSkinnedBucket(ICommandBuffer* cmdBuf, DrawCandidateView i
     }
 }
 
-void EntityIdPass::drawBillboards(ICommandBuffer* cmdBuf, const std::vector<EntityIdBillboard>& billboards)
+void EntityIdPass::drawBillboards(CommandBuffer* cmdBuf, const std::vector<EntityIdBillboard>& billboards)
 {
     for (const auto& billboard : billboards) {
         if (billboard.entityId == 0) {

@@ -28,8 +28,8 @@ class YA_RENDER_GRAPH_API RenderGraphExecutor
         std::vector<BufferResourceState>& states,
         const BufferResourceState&         state);
 
-    void finalizeImportedBufferStates(const RGCompiledGraph& compiled, ICommandBuffer& cmdBuf);
-    void finalizeImportedTextureStates(const RGCompiledGraph& compiled, ICommandBuffer& cmdBuf);
+    void finalizeImportedBufferStates(const RGCompiledGraph& compiled, CommandBuffer& cmdBuf);
+    void finalizeImportedTextureStates(const RGCompiledGraph& compiled, CommandBuffer& cmdBuf);
     void captureExecutionResult(const RGCompiledGraph& compiled, RenderGraphExecutionResult& outResult) const;
 
   public:
@@ -45,11 +45,11 @@ class YA_RENDER_GRAPH_API RenderGraphExecutor
     [[nodiscard]] bool executeCompiled(
         const RenderGraph&  graph,
         const RGCompiledGraph& compiled,
-        ICommandBuffer&     cmdBuf);
+        CommandBuffer&     cmdBuf);
 
     [[nodiscard]] bool execute(
         const RenderGraph& graph,
-        ICommandBuffer& cmdBuf,
+        CommandBuffer& cmdBuf,
         RGCompiledGraph* outCompiled = nullptr,
         RenderGraphExecutionResult* outResult = nullptr);
 

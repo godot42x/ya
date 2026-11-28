@@ -14,7 +14,7 @@ namespace ya
 {
 
 // Forward declarations
-struct ICommandBuffer;
+class CommandBuffer;
 struct ISwapchain;
 struct IDescriptorSetHelper;
 struct IRenderResourceFactory;
@@ -255,35 +255,35 @@ struct YA_RHI_API IRender : public plat_base<IRender>
     [[nodiscard]] virtual FGpuMemoryStats getGpuMemoryStats() const { return {}; }
 
     /**
-     * @brief Allocate command buffers (returns generic ICommandBuffer interface)
+     * @brief Allocate command buffers (returns generic CommandBuffer interface)
      */
-    virtual void allocateCommandBuffers(uint32_t count, std::vector<std::shared_ptr<ICommandBuffer>>& outBuffers) = 0;
+    virtual void allocateCommandBuffers(uint32_t count, std::vector<std::shared_ptr<CommandBuffer>>& outBuffers) = 0;
 
     /**
      * @brief Wait for the device to become idle
      */
     virtual void waitIdle() = 0;
 
-    struct RAIICommandBuffer
+    struct RACommandBuffer
     {
         IRender*        _render;
-        ICommandBuffer* _cmdBuf;
-        ICommandBuffer* operator->() const { return _cmdBuf; }
+        CommandBuffer* _cmdBuf;
+        CommandBuffer* operator->() const { return _cmdBuf; }
 
-        ~RAIICommandBuffer() { _render->endIsolateCommands(_cmdBuf); }
+        ~RACommandBuffer() { _render->endIsolateCommands(_cmdBuf); }
     };
 
     /**
      * @brief Begin recording commands for isolated/immediate execution
      * @return Command buffer for recording
      */
-    virtual ICommandBuffer* beginIsolateCommands(const std::string& context = "") = 0;
+    virtual CommandBuffer* beginIsolateCommands(const std::string& context = "") = 0;
 
     /**
      * @brief End and submit isolated commands
      * @param commandBuffer The command buffer to submit
      */
-    virtual void endIsolateCommands(ICommandBuffer* commandBuffer) = 0;
+    virtual void endIsolateCommands(CommandBuffer* commandBuffer) = 0;
 
     /**
      * @brief Get the descriptor set helper for updating descriptor sets
@@ -365,12 +365,12 @@ struct YA_RHI_API IRender : public plat_base<IRender>
         const std::vector<void*>& signalSemaphores,
         void*                     fence = nullptr) = 0;
 
-    virtual void beginFrameGpuTiming(ICommandBuffer* commandBuffer)
+    virtual void beginFrameGpuTiming(CommandBuffer* commandBuffer)
     {
         (void)commandBuffer;
     }
 
-    virtual void endFrameGpuTiming(ICommandBuffer* commandBuffer)
+    virtual void endFrameGpuTiming(CommandBuffer* commandBuffer)
     {
         (void)commandBuffer;
     }

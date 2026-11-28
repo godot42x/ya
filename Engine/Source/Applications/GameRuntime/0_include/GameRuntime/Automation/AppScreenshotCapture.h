@@ -14,7 +14,7 @@ namespace ya
 struct IBuffer;
 struct IRender;
 enum class EAutomationScreenshotTarget : uint8_t;
-struct ICommandBuffer;
+class CommandBuffer;
 struct OffscreenJobQueueService;
 struct OffscreenJobState;
 class RenderGraphExecutor;

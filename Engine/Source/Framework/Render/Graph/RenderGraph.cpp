@@ -581,7 +581,7 @@ std::string formatBufferRange(const RGBufferRange& range)
     return std::format("[{}, {})", range.offset, range.offset + range.size);
 }
 
-void retainResolvedRenderTexture(ICommandBuffer& cmdBuf, const RenderTexture& image)
+void retainResolvedRenderTexture(CommandBuffer& cmdBuf, const RenderTexture& image)
 {
     cmdBuf.retireResource(image.getImageShared());
     cmdBuf.retireResource(image.getImageViewShared());

@@ -137,7 +137,7 @@ void DisplayComposer::recordDisplayCompose(const FSurfaceImage&    backdrop,
                                                     FrameRecording&       submission,
                                                     float                   deltaTime,
                                                     IFrameRecordExtensions* extensions,
-                                                    ICommandBuffer*         cmdBuf,
+                                                    CommandBuffer*         cmdBuf,
                                                     int32_t                 imageIndex)
 {
     YA_PROFILE_FUNCTION();

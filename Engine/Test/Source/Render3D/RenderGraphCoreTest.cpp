@@ -288,7 +288,7 @@ RGTextureHandle importOwnedTestTexture(RenderGraph& graph, const std::shared_ptr
     return graph.importTexture(makeImportedTextureDesc(resource, label, EImageLayout::ShaderReadOnlyOptimal));
 }
 
-class TestCommandBuffer final : public ICommandBuffer
+class TestSink : public ICommandSink
 {
   public:
     struct TransitionRecord
@@ -327,70 +327,67 @@ class TestCommandBuffer final : public ICommandBuffer
     EImageLayout::T lastDepthFinalLayout = EImageLayout::Undefined;
     bool lastBeginRenderingHadResolve = false;
     EResolveMode::T lastResolveMode = EResolveMode::None;
-    /// Pass names bracketed by `beginGpuPass`, in execution order, plus the
-    /// number of `endGpuPass` calls (an unbalanced bracket shows up as a
-    /// trailing begin with no end).
+    /// Pass names bracketed by beginGpuPass, in execution order, plus the number of endGpuPass
+    /// calls (an unbalanced bracket shows up as a trailing begin with no end).
     std::vector<std::string> gpuPasses;
     uint32_t                 gpuPassEnds = 0;
 
-  private:
-    ResourceStateTracker _imageStateTracker;
-
-  public:
+    void execute(const CommandStream& stream) override { replayCommands(*this, stream); }
+    void flush() override {}
     CommandBufferHandle getHandle() const override { return {}; }
-    CommandBufferHandle getTypedHandle() const override { return {}; }
     bool begin(bool = false) override { return true; }
     bool end() override { return true; }
     void reset() override {}
-    void bindPipeline(IGraphicsPipeline*) override {}
-    void bindComputePipeline(IComputePipeline*) override {}
-    void bindVertexBuffer(uint32_t, const IBuffer*, uint64_t = 0) override {}
-    void bindIndexBuffer(IBuffer*, uint64_t = 0, bool = false) override {}
-    void draw(uint32_t, uint32_t = 1, uint32_t = 0, uint32_t = 0) override {}
-    void drawIndexed(uint32_t, uint32_t = 1, uint32_t = 0, int32_t = 0, uint32_t = 0) override {}
-    void drawIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) override {}
-    void drawIndexedIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) override {}
-    void drawIndexedIndirectCount(IBuffer*, uint64_t, IBuffer*, uint64_t, uint32_t, uint32_t) override {}
-    void fillBuffer(IBuffer*, uint64_t, uint64_t, uint32_t) override {}
-    void bufferMemoryBarrier(IBuffer*, EPipelineStage::T srcStage, EPipelineStage::T dstStage, EResourceAccess::T srcAccess, EResourceAccess::T dstAccess, uint64_t offset = 0, uint64_t size = 0) override
+    bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T) override { return true; }
+
+    void applyBindPipeline(IGraphicsPipeline*) {}
+    void applyBindComputePipeline(IComputePipeline*) {}
+    void applyBindVertexBuffer(uint32_t, const IBuffer*, uint64_t) {}
+    void applyBindIndexBuffer(IBuffer*, uint64_t, bool) {}
+    void applyDraw(uint32_t, uint32_t, uint32_t, uint32_t) {}
+    void applyDrawIndexed(uint32_t, uint32_t, uint32_t, int32_t, uint32_t) {}
+    void applyDrawIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) {}
+    void applyDrawIndexedIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) {}
+    void applyDrawIndexedIndirectCount(const CommandIndirectCount&) {}
+    void applyFillBuffer(const CommandFillBuffer&) {}
+    void applyBufferMemoryBarrier(const CommandBufferBarrier& info)
     {
         bufferBarriers.push_back({
-            .srcStage  = srcStage,
-            .dstStage  = dstStage,
-            .srcAccess = srcAccess,
-            .dstAccess = dstAccess,
-            .offset    = offset,
-            .size      = size,
+            .srcStage  = info.srcStage,
+            .dstStage  = info.dstStage,
+            .srcAccess = info.srcAccess,
+            .dstAccess = info.dstAccess,
+            .offset    = info.offset,
+            .size      = info.size,
         });
     }
-    void setViewport(float, float, float, float, float = 0.0f, float = 1.0f) override {}
-    void setScissor(int32_t, int32_t, uint32_t, uint32_t) override {}
-    void setCullMode(ECullMode::T) override {}
-    void setPolygonMode(EPolygonMode::T) override {}
-    void setDepthBias(float, float, float) override {}
-    void bindDescriptorSets(IPipelineLayout*, uint32_t, const std::vector<DescriptorSetHandle>&, const std::vector<uint32_t>& = {}) override {}
-    void bindComputeDescriptorSets(IPipelineLayout*, uint32_t, const std::vector<DescriptorSetHandle>&, const std::vector<uint32_t>& = {}) override {}
-    void pushConstants(IPipelineLayout*, EShaderStage::T, uint32_t, uint32_t, const void*) override {}
-    void copyBuffer(IBuffer*, IBuffer*, uint64_t size, uint64_t srcOffset = 0, uint64_t dstOffset = 0) override
+    void applySetViewport(float, float, float, float, float, float) {}
+    void applySetScissor(int32_t, int32_t, uint32_t, uint32_t) {}
+    void applySetCullMode(ECullMode::T) {}
+    void applySetPolygonMode(EPolygonMode::T) {}
+    void applySetDepthBias(float, float, float) {}
+    void applyBindDescriptorSets(const CommandDescriptorBinding&) {}
+    void applyPushConstants(IPipelineLayout*, EShaderStage::T, uint32_t, uint32_t, const void*) {}
+    void applyCopyBuffer(const CommandBufferCopy& info)
     {
         copyBuffers.push_back({
-            .size      = size,
-            .srcOffset = srcOffset,
-            .dstOffset = dstOffset,
+            .size      = info.size,
+            .srcOffset = info.srcOffset,
+            .dstOffset = info.dstOffset,
         });
     }
-    void dispatch(uint32_t, uint32_t, uint32_t) override {}
-    void dispatchIndirect(IBuffer*, uint64_t = 0) override {}
-    void copyBufferToImage(IBuffer*, IImage*, EImageLayout::T, const std::vector<BufferImageCopy>&) override {}
-    void copyImageToBuffer(IImage*, EImageLayout::T srcImageLayout, IBuffer*, const std::vector<BufferImageCopy>& regions) override
+    void applyDispatch(uint32_t, uint32_t, uint32_t) {}
+    void applyDispatchIndirect(IBuffer*, uint64_t) {}
+    void applyCopyBufferToImage(const CommandBufferImageCopy&) {}
+    void applyCopyImageToBuffer(const CommandImageBufferCopy& info)
     {
         copyImageToBuffers.push_back({
-            .srcLayout = srcImageLayout,
-            .regions = regions,
+            .srcLayout = info.layout,
+            .regions   = info.regions,
         });
     }
-    void copyImage(IImage*, EImageLayout::T, IImage*, EImageLayout::T, const std::vector<ImageCopy>&) override {}
-    void beginRendering(const RenderingInfo& info) override
+    void applyCopyImage(const CommandImageCopy&) {}
+    void applyBeginRendering(const RenderingInfo& info)
     {
         ++beginRenderingCount;
         lastBeginRenderingHadDepth = info.attachments.depth.has_value();
@@ -402,27 +399,43 @@ class TestCommandBuffer final : public ICommandBuffer
             ? info.attachments.colors.front().resolveMode
             : EResolveMode::None;
     }
-    void endRendering(const RenderingInfo& = {}) override { ++endRenderingCount; }
-    void transitionImageLayout(IImage*, EImageLayout::T oldLayout, EImageLayout::T newLayout, const ImageSubresourceRange* = nullptr) override
+    void applyEndRendering(const RenderingInfo&) { ++endRenderingCount; }
+    void applyTransitionImageLayout(const CommandImageTransition& info)
     {
-        transitions.push_back({.oldLayout = oldLayout, .newLayout = newLayout});
-    }
-    void transitionImageLayoutAuto(IImage* image, EImageLayout::T newLayout, const ImageSubresourceRange* range = nullptr) override
-    {
-        if (!image) {
+        if (info.bAutoResolve) {
+            if (!info.image) {
+                return;
+            }
+            const ImageSubresourceRange* range = info.bHasRange ? &info.range : nullptr;
+            for (const auto& transition : _imageStateTracker.transition(*info.image, info.newLayout, range)) {
+                transitions.push_back({
+                    .oldLayout = transition.oldState.layout,
+                    .newLayout = transition.newState.layout,
+                });
+            }
             return;
         }
-        for (const auto& transition : _imageStateTracker.transition(*image, newLayout, range)) {
-            transitions.push_back({
-                .oldLayout = transition.oldState.layout,
-                .newLayout = transition.newState.layout,
-            });
-        }
+        transitions.push_back({
+            .oldLayout = info.oldLayout,
+            .newLayout = info.newLayout,
+        });
     }
-    void debugBeginLabel(const char*, const float* = nullptr) override {}
-    void debugEndLabel() override {}
-    void beginGpuPass(const char* passName) override { gpuPasses.emplace_back(passName); }
-    void endGpuPass() override { ++gpuPassEnds; }
+    void applyDebugBeginLabel(const char*, const float*) {}
+    void applyDebugEndLabel() {}
+    void applyBeginGpuPass(const char* passName) { gpuPasses.emplace_back(passName); }
+    void applyEndGpuPass() { ++gpuPassEnds; }
+    void applyUnsupported(const Command&) {}
+
+  private:
+    ResourceStateTracker _imageStateTracker;
+};
+
+struct TestCommandBuffer
+{
+    TestSink     sink;
+    CommandBuffer buffer{sink};
+
+    TestCommandBuffer() { buffer.setFlushPolicy(ECommandFlushPolicy::PerCommand); }
 };
 
 std::vector<RGTextureStatePlan> collectTextureStatePlans(const RGCompiledGraph& compiled)
@@ -1923,12 +1936,12 @@ TEST(RenderGraphCoreTest, ExecutorForcesBarrierAtTransientAliasBoundary)
     TestResourceFactory factory;
     TestCommandBuffer   commandBuffer;
     RenderGraphExecutor executor(factory);
-    ASSERT_TRUE(executor.execute(graph, commandBuffer));
+    ASSERT_TRUE(executor.execute(graph, commandBuffer.buffer));
 
-    ASSERT_EQ(commandBuffer.bufferBarriers.size(), 2u);
-    EXPECT_EQ(commandBuffer.bufferBarriers[0].size, 64u);
-    EXPECT_EQ(commandBuffer.bufferBarriers[1].offset, 0u);
-    EXPECT_EQ(commandBuffer.bufferBarriers[1].size, 128u);
+    ASSERT_EQ(commandBuffer.sink.bufferBarriers.size(), 2u);
+    EXPECT_EQ(commandBuffer.sink.bufferBarriers[0].size, 64u);
+    EXPECT_EQ(commandBuffer.sink.bufferBarriers[1].offset, 0u);
+    EXPECT_EQ(commandBuffer.sink.bufferBarriers[1].size, 128u);
 }
 
 TEST(RenderGraphCoreTest, ResourceRegistryUsesProvidedImportedImageViewAndRetainsOwner)
@@ -2195,7 +2208,7 @@ TEST(RenderGraphCoreTest, ExecutorClearDefersImportedTextureKeepAliveReleaseThro
             [=](RGPassBuilder& pass) { pass.read(imported); },
             [](RGRenderContext&) {});
 
-        ASSERT_TRUE(executor.execute(graph, cmdBuf));
+        ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
         owner.reset();
         EXPECT_FALSE(retainedOwner.expired());
     }
@@ -2949,7 +2962,7 @@ TEST(RenderGraphCoreTest, ExecutorRunsPassesInCompiledOrderAndResolvesResources)
         },
         [&](RGRenderContext& ctx) {
             executionOrder.push_back(ctx.getPass().name);
-            EXPECT_EQ(&ctx.getCommandBuffer(), &cmdBuf);
+            EXPECT_EQ(&ctx.getCommandBuffer(), &cmdBuf.buffer);
             ASSERT_NE(ctx.resolveTexture(texture), nullptr);
             ASSERT_NE(ctx.resolveBuffer(buffer), nullptr);
             EXPECT_EQ(ctx.getTextureDesc(texture).label, "hdr");
@@ -2969,22 +2982,22 @@ TEST(RenderGraphCoreTest, ExecutorRunsPassesInCompiledOrderAndResolvesResources)
         });
 
     RGCompiledGraph compiled;
-    ASSERT_TRUE(executor.execute(graph, cmdBuf, &compiled));
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer, &compiled));
     ASSERT_TRUE(compiled.isValid());
     EXPECT_EQ(executionOrder, (std::vector<std::string>{"writer", "reader"}));
-    ASSERT_EQ(cmdBuf.transitions.size(), 2u);
-    EXPECT_EQ(cmdBuf.transitions[0].oldLayout, EImageLayout::Undefined);
-    EXPECT_EQ(cmdBuf.transitions[0].newLayout, EImageLayout::ColorAttachmentOptimal);
-    EXPECT_EQ(cmdBuf.transitions[1].oldLayout, EImageLayout::ColorAttachmentOptimal);
-    EXPECT_EQ(cmdBuf.transitions[1].newLayout, EImageLayout::ShaderReadOnlyOptimal);
-    ASSERT_EQ(cmdBuf.bufferBarriers.size(), 2u);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].srcStage, EPipelineStage::None);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].dstStage, EPipelineStage::AllCommands);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].srcAccess, EResourceAccess::None);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].dstAccess, EResourceAccess::ShaderWrite);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].size, 512u);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].srcAccess, EResourceAccess::ShaderWrite);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].dstAccess, EResourceAccess::ShaderRead);
+    ASSERT_EQ(cmdBuf.sink.transitions.size(), 2u);
+    EXPECT_EQ(cmdBuf.sink.transitions[0].oldLayout, EImageLayout::Undefined);
+    EXPECT_EQ(cmdBuf.sink.transitions[0].newLayout, EImageLayout::ColorAttachmentOptimal);
+    EXPECT_EQ(cmdBuf.sink.transitions[1].oldLayout, EImageLayout::ColorAttachmentOptimal);
+    EXPECT_EQ(cmdBuf.sink.transitions[1].newLayout, EImageLayout::ShaderReadOnlyOptimal);
+    ASSERT_EQ(cmdBuf.sink.bufferBarriers.size(), 2u);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].srcStage, EPipelineStage::None);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].dstStage, EPipelineStage::AllCommands);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].srcAccess, EResourceAccess::None);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].dstAccess, EResourceAccess::ShaderWrite);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].size, 512u);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].srcAccess, EResourceAccess::ShaderWrite);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].dstAccess, EResourceAccess::ShaderRead);
     EXPECT_EQ(factory.createdImages, 1u);
     EXPECT_EQ(factory.createdViews, 1u);
     EXPECT_EQ(factory.createdBuffers, 1u);
@@ -3055,7 +3068,7 @@ TEST(RenderGraphCoreTest, RenderContextReportsDeclaredTextureAndBufferUsage)
             EXPECT_FALSE(ctx.hasDeclaredBufferAccess(dstBuffer, ERGBufferAccess::StorageWrite));
         });
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
 }
 
 TEST(RenderGraphCoreTest, RenderContextReportsTransferAccessRequirements)
@@ -3105,7 +3118,7 @@ TEST(RenderGraphCoreTest, RenderContextReportsTransferAccessRequirements)
             ctx.copyBuffer(src, dst, 64);
         });
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
 }
 
 TEST(RenderGraphCoreTest, ExecutorCanBeginDeclaredRasterRenderingFromCompiledPassPlan)
@@ -3155,11 +3168,11 @@ TEST(RenderGraphCoreTest, ExecutorCanBeginDeclaredRasterRenderingFromCompiledPas
         });
 
     TestCommandBuffer cmdBuf;
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
-    EXPECT_EQ(cmdBuf.beginRenderingCount, 1u);
-    EXPECT_EQ(cmdBuf.endRenderingCount, 1u);
-    EXPECT_TRUE(cmdBuf.lastBeginRenderingHadDepth);
-    EXPECT_EQ(cmdBuf.lastDepthFinalLayout, EImageLayout::DepthStencilAttachmentOptimal);
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
+    EXPECT_EQ(cmdBuf.sink.beginRenderingCount, 1u);
+    EXPECT_EQ(cmdBuf.sink.endRenderingCount, 1u);
+    EXPECT_TRUE(cmdBuf.sink.lastBeginRenderingHadDepth);
+    EXPECT_EQ(cmdBuf.sink.lastDepthFinalLayout, EImageLayout::DepthStencilAttachmentOptimal);
 }
 
 TEST(RenderGraphCoreTest, ExecutorExposesTypedRasterExecutionParamsFromCompiledPlan)
@@ -3217,7 +3230,7 @@ TEST(RenderGraphCoreTest, ExecutorExposesTypedRasterExecutionParamsFromCompiledP
         });
 
     TestCommandBuffer cmdBuf;
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
     EXPECT_TRUE(seenParams);
 }
 
@@ -3246,7 +3259,7 @@ TEST(RenderGraphCoreTest, ExecutorRejectsInvalidGraphWithoutRunningPasses)
         });
 
     RGCompiledGraph compiled;
-    EXPECT_FALSE(executor.execute(graph, cmdBuf, &compiled));
+    EXPECT_FALSE(executor.execute(graph, cmdBuf.buffer, &compiled));
     EXPECT_FALSE(compiled.isValid());
     EXPECT_FALSE(executed);
     EXPECT_EQ(factory.createdImages, 0u);
@@ -3283,13 +3296,13 @@ TEST(RenderGraphCoreTest, ExecutorSeedsImportedBufferBarrierFromDeclaredInitialS
         [=](RGPassBuilder& pass) { pass.uniformRead(imported); },
         [](RGRenderContext&) {});
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
-    ASSERT_EQ(cmdBuf.bufferBarriers.size(), 1u);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].srcStage, EPipelineStage::Host);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].dstStage, EPipelineStage::AllCommands);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].srcAccess, EResourceAccess::HostWrite);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].dstAccess, EResourceAccess::ShaderRead);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].size, 256u);
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
+    ASSERT_EQ(cmdBuf.sink.bufferBarriers.size(), 1u);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].srcStage, EPipelineStage::Host);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].dstStage, EPipelineStage::AllCommands);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].srcAccess, EResourceAccess::HostWrite);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].dstAccess, EResourceAccess::ShaderRead);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].size, 256u);
 }
 
 TEST(RenderGraphCoreTest, ExecutorTracksInitialStatesForNonOverlappingSharedBufferRanges)
@@ -3341,14 +3354,14 @@ TEST(RenderGraphCoreTest, ExecutorTracksInitialStatesForNonOverlappingSharedBuff
         },
         [](RGRenderContext&) {});
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
-    ASSERT_EQ(cmdBuf.bufferBarriers.size(), 2u);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].srcAccess, EResourceAccess::HostWrite);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].offset, 0u);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].size, 128u);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].srcAccess, EResourceAccess::HostWrite);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].offset, 256u);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].size, 128u);
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
+    ASSERT_EQ(cmdBuf.sink.bufferBarriers.size(), 2u);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].srcAccess, EResourceAccess::HostWrite);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].offset, 0u);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].size, 128u);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].srcAccess, EResourceAccess::HostWrite);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].offset, 256u);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].size, 128u);
 }
 
 TEST(RenderGraphCoreTest, ExecutorRetainsImportedBufferKeepAliveResources)
@@ -3383,9 +3396,9 @@ TEST(RenderGraphCoreTest, ExecutorRetainsImportedBufferKeepAliveResources)
         [=](RGPassBuilder& pass) { pass.storageRead(imported); },
         [](RGRenderContext&) {});
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
-    ASSERT_EQ(cmdBuf.retiredResources.size(), 1u);
-    EXPECT_EQ(cmdBuf.retiredResources[0].get(), owner.get());
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
+    ASSERT_EQ(cmdBuf.buffer.retiredResources.size(), 1u);
+    EXPECT_EQ(cmdBuf.buffer.retiredResources[0].get(), owner.get());
 }
 
 TEST(RenderGraphCoreTest, ExecutorRestoresImportedBufferFinalStateAfterTransferPass)
@@ -3418,15 +3431,15 @@ TEST(RenderGraphCoreTest, ExecutorRestoresImportedBufferFinalStateAfterTransferP
         [=](RGPassBuilder& pass) { pass.transferDst(imported); },
         [](RGRenderContext&) {});
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
-    ASSERT_EQ(cmdBuf.bufferBarriers.size(), 2u);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].dstStage, EPipelineStage::Transfer);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].dstAccess, EResourceAccess::TransferWrite);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].srcStage, EPipelineStage::Transfer);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].dstStage, EPipelineStage::Host);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].srcAccess, EResourceAccess::TransferWrite);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].dstAccess, EResourceAccess::HostRead);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].size, 512u);
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
+    ASSERT_EQ(cmdBuf.sink.bufferBarriers.size(), 2u);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].dstStage, EPipelineStage::Transfer);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].dstAccess, EResourceAccess::TransferWrite);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].srcStage, EPipelineStage::Transfer);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].dstStage, EPipelineStage::Host);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].srcAccess, EResourceAccess::TransferWrite);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].dstAccess, EResourceAccess::HostRead);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].size, 512u);
 }
 
 TEST(RenderGraphCoreTest, ExecuteCompiledRestoresImportedBufferFinalStateAfterTransferPass)
@@ -3462,15 +3475,15 @@ TEST(RenderGraphCoreTest, ExecuteCompiledRestoresImportedBufferFinalStateAfterTr
     RGCompiledGraph compiled;
     ASSERT_TRUE(executor.prepare(graph, compiled));
     ASSERT_TRUE(compiled.isValid());
-    ASSERT_TRUE(executor.executeCompiled(graph, compiled, cmdBuf));
-    ASSERT_EQ(cmdBuf.bufferBarriers.size(), 2u);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].dstStage, EPipelineStage::Transfer);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].dstAccess, EResourceAccess::TransferWrite);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].srcStage, EPipelineStage::Transfer);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].dstStage, EPipelineStage::Host);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].srcAccess, EResourceAccess::TransferWrite);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].dstAccess, EResourceAccess::HostRead);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].size, 512u);
+    ASSERT_TRUE(executor.executeCompiled(graph, compiled, cmdBuf.buffer));
+    ASSERT_EQ(cmdBuf.sink.bufferBarriers.size(), 2u);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].dstStage, EPipelineStage::Transfer);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].dstAccess, EResourceAccess::TransferWrite);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].srcStage, EPipelineStage::Transfer);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].dstStage, EPipelineStage::Host);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].srcAccess, EResourceAccess::TransferWrite);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].dstAccess, EResourceAccess::HostRead);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].size, 512u);
 }
 
 TEST(RenderGraphCoreTest, ResolveTextureRetainsImportedTextureKeepAliveResources)
@@ -3522,11 +3535,11 @@ TEST(RenderGraphCoreTest, ResolveTextureRetainsImportedTextureKeepAliveResources
             ASSERT_EQ(resolved->getImageView(), existingView.get());
         });
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
-    ASSERT_EQ(cmdBuf.retiredResources.size(), 3u);
-    EXPECT_EQ(cmdBuf.retiredResources[0].get(), existingImage.get());
-    EXPECT_EQ(cmdBuf.retiredResources[1].get(), existingView.get());
-    EXPECT_EQ(cmdBuf.retiredResources[2].get(), owner.get());
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
+    ASSERT_EQ(cmdBuf.buffer.retiredResources.size(), 3u);
+    EXPECT_EQ(cmdBuf.buffer.retiredResources[0].get(), existingImage.get());
+    EXPECT_EQ(cmdBuf.buffer.retiredResources[1].get(), existingView.get());
+    EXPECT_EQ(cmdBuf.buffer.retiredResources[2].get(), owner.get());
 }
 
 TEST(RenderGraphCoreTest, PassBindingContextResolvesTextureDescriptorAndRetainsOwners)
@@ -3578,16 +3591,16 @@ TEST(RenderGraphCoreTest, PassBindingContextResolvesTextureDescriptorAndRetainsO
             resolved = ctx.getBindingContext().resolveTextureDescriptor(imported, &sampler);
         });
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
     ASSERT_TRUE(resolved.has_value());
     EXPECT_EQ(resolved->imageView, existingView->getHandle());
     EXPECT_EQ(resolved->sampler, sampler.getHandle());
     EXPECT_EQ(resolved->imageLayout, EImageLayout::ShaderReadOnlyOptimal);
 
-    ASSERT_EQ(cmdBuf.retiredResources.size(), 3u);
-    EXPECT_EQ(cmdBuf.retiredResources[0].get(), existingImage.get());
-    EXPECT_EQ(cmdBuf.retiredResources[1].get(), existingView.get());
-    EXPECT_EQ(cmdBuf.retiredResources[2].get(), owner.get());
+    ASSERT_EQ(cmdBuf.buffer.retiredResources.size(), 3u);
+    EXPECT_EQ(cmdBuf.buffer.retiredResources[0].get(), existingImage.get());
+    EXPECT_EQ(cmdBuf.buffer.retiredResources[1].get(), existingView.get());
+    EXPECT_EQ(cmdBuf.buffer.retiredResources[2].get(), owner.get());
 }
 
 TEST(RenderGraphCoreTest, PassBindingContextResolvesBufferDescriptorWithDeclaredRange)
@@ -3621,13 +3634,13 @@ TEST(RenderGraphCoreTest, PassBindingContextResolvesBufferDescriptorWithDeclared
             resolved = ctx.getBindingContext().resolveBufferDescriptor(imported);
         });
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
     ASSERT_TRUE(resolved.has_value());
     EXPECT_EQ(resolved->buffer, backing.getHandle());
     EXPECT_EQ(resolved->offset, 64u);
     EXPECT_EQ(resolved->range, 128u);
-    ASSERT_EQ(cmdBuf.retiredResources.size(), 1u);
-    EXPECT_EQ(cmdBuf.retiredResources[0].get(), owner.get());
+    ASSERT_EQ(cmdBuf.buffer.retiredResources.size(), 1u);
+    EXPECT_EQ(cmdBuf.buffer.retiredResources[0].get(), owner.get());
 }
 
 TEST(RenderGraphCoreTest, ResourceRegistryRefreshesImportedBufferKeepAliveWithoutReplacingBuffer)
@@ -4020,18 +4033,18 @@ TEST(RenderGraphCoreTest, ExecutorSmokeRunsClearAndCopyCallbacks)
         });
 
     RGCompiledGraph compiled;
-    ASSERT_TRUE(executor.execute(graph, cmdBuf, &compiled));
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer, &compiled));
     ASSERT_TRUE(compiled.isValid());
     EXPECT_EQ(executionOrder, (std::vector<std::string>{"clear", "copy"}));
-    EXPECT_EQ(cmdBuf.beginRenderingCount, 1u);
-    EXPECT_EQ(cmdBuf.endRenderingCount, 1u);
-    ASSERT_EQ(cmdBuf.copyBuffers.size(), 1u);
-    EXPECT_EQ(cmdBuf.copyBuffers[0].size, 256u);
-    ASSERT_EQ(cmdBuf.transitions.size(), 1u);
-    EXPECT_EQ(cmdBuf.transitions[0].newLayout, EImageLayout::ColorAttachmentOptimal);
-    ASSERT_EQ(cmdBuf.bufferBarriers.size(), 2u);
-    EXPECT_EQ(cmdBuf.bufferBarriers[0].dstAccess, EResourceAccess::TransferRead);
-    EXPECT_EQ(cmdBuf.bufferBarriers[1].dstAccess, EResourceAccess::TransferWrite);
+    EXPECT_EQ(cmdBuf.sink.beginRenderingCount, 1u);
+    EXPECT_EQ(cmdBuf.sink.endRenderingCount, 1u);
+    ASSERT_EQ(cmdBuf.sink.copyBuffers.size(), 1u);
+    EXPECT_EQ(cmdBuf.sink.copyBuffers[0].size, 256u);
+    ASSERT_EQ(cmdBuf.sink.transitions.size(), 1u);
+    EXPECT_EQ(cmdBuf.sink.transitions[0].newLayout, EImageLayout::ColorAttachmentOptimal);
+    ASSERT_EQ(cmdBuf.sink.bufferBarriers.size(), 2u);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[0].dstAccess, EResourceAccess::TransferRead);
+    EXPECT_EQ(cmdBuf.sink.bufferBarriers[1].dstAccess, EResourceAccess::TransferWrite);
 }
 
 TEST(RenderGraphCoreTest, BufferCopyHelperDeclaresDependencyRangeAndExecutesCopy)
@@ -4119,14 +4132,14 @@ TEST(RenderGraphCoreTest, BufferCopyHelperDeclaresDependencyRangeAndExecutesCopy
     EXPECT_EQ(copyPass->buffers[3].range.offset, 128u);
     EXPECT_EQ(copyPass->buffers[3].range.size, 16u);
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
-    ASSERT_EQ(cmdBuf.copyBuffers.size(), 2u);
-    EXPECT_EQ(cmdBuf.copyBuffers[0].size, 32u);
-    EXPECT_EQ(cmdBuf.copyBuffers[0].srcOffset, 16u);
-    EXPECT_EQ(cmdBuf.copyBuffers[0].dstOffset, 64u);
-    EXPECT_EQ(cmdBuf.copyBuffers[1].size, 16u);
-    EXPECT_EQ(cmdBuf.copyBuffers[1].srcOffset, 80u);
-    EXPECT_EQ(cmdBuf.copyBuffers[1].dstOffset, 128u);
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
+    ASSERT_EQ(cmdBuf.sink.copyBuffers.size(), 2u);
+    EXPECT_EQ(cmdBuf.sink.copyBuffers[0].size, 32u);
+    EXPECT_EQ(cmdBuf.sink.copyBuffers[0].srcOffset, 16u);
+    EXPECT_EQ(cmdBuf.sink.copyBuffers[0].dstOffset, 64u);
+    EXPECT_EQ(cmdBuf.sink.copyBuffers[1].size, 16u);
+    EXPECT_EQ(cmdBuf.sink.copyBuffers[1].srcOffset, 80u);
+    EXPECT_EQ(cmdBuf.sink.copyBuffers[1].dstOffset, 128u);
 }
 
 TEST(RenderGraphCoreTest, ExecutorRestoresImportedTextureFinalLayoutAfterTransferPass)
@@ -4176,11 +4189,11 @@ TEST(RenderGraphCoreTest, ExecutorRestoresImportedTextureFinalLayoutAfterTransfe
         },
         [](RGRenderContext&) {});
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
-    ASSERT_EQ(cmdBuf.transitions.size(), 2u);
-    EXPECT_EQ(cmdBuf.transitions[0].newLayout, EImageLayout::TransferDst);
-    EXPECT_EQ(cmdBuf.transitions[1].oldLayout, EImageLayout::TransferDst);
-    EXPECT_EQ(cmdBuf.transitions[1].newLayout, EImageLayout::PresentSrcKHR);
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
+    ASSERT_EQ(cmdBuf.sink.transitions.size(), 2u);
+    EXPECT_EQ(cmdBuf.sink.transitions[0].newLayout, EImageLayout::TransferDst);
+    EXPECT_EQ(cmdBuf.sink.transitions[1].oldLayout, EImageLayout::TransferDst);
+    EXPECT_EQ(cmdBuf.sink.transitions[1].newLayout, EImageLayout::PresentSrcKHR);
 }
 
 TEST(RenderGraphCoreTest, DebugDumpIncludesImportedFinalizePlans)
@@ -4295,11 +4308,11 @@ TEST(RenderGraphCoreTest, ExecuteCompiledRestoresImportedTextureFinalLayoutAfter
     RGCompiledGraph compiled;
     ASSERT_TRUE(executor.prepare(graph, compiled));
     ASSERT_TRUE(compiled.isValid());
-    ASSERT_TRUE(executor.executeCompiled(graph, compiled, cmdBuf));
-    ASSERT_EQ(cmdBuf.transitions.size(), 2u);
-    EXPECT_EQ(cmdBuf.transitions[0].newLayout, EImageLayout::TransferDst);
-    EXPECT_EQ(cmdBuf.transitions[1].oldLayout, EImageLayout::TransferDst);
-    EXPECT_EQ(cmdBuf.transitions[1].newLayout, EImageLayout::PresentSrcKHR);
+    ASSERT_TRUE(executor.executeCompiled(graph, compiled, cmdBuf.buffer));
+    ASSERT_EQ(cmdBuf.sink.transitions.size(), 2u);
+    EXPECT_EQ(cmdBuf.sink.transitions[0].newLayout, EImageLayout::TransferDst);
+    EXPECT_EQ(cmdBuf.sink.transitions[1].oldLayout, EImageLayout::TransferDst);
+    EXPECT_EQ(cmdBuf.sink.transitions[1].newLayout, EImageLayout::PresentSrcKHR);
 }
 
 TEST(RenderGraphCoreTest, ExecuteWrapperMatchesPrepareAndExecuteCompiledForImportedFinalizeContract)
@@ -4374,7 +4387,7 @@ TEST(RenderGraphCoreTest, ExecuteWrapperMatchesPrepareAndExecuteCompiledForImpor
     TestCommandBuffer   executeWrapperCmdBuf;
     auto                graphA = buildGraph(factoryA, readbackA);
 
-    ASSERT_TRUE(executeWrapperExecutor.execute(graphA, executeWrapperCmdBuf));
+    ASSERT_TRUE(executeWrapperExecutor.execute(graphA, executeWrapperCmdBuf.buffer));
 
     TestResourceFactory factoryB;
     TestBuffer          readbackB(BufferCreateInfo{
@@ -4389,22 +4402,22 @@ TEST(RenderGraphCoreTest, ExecuteWrapperMatchesPrepareAndExecuteCompiledForImpor
 
     ASSERT_TRUE(compiledExecutor.prepare(graphB, compiled));
     ASSERT_TRUE(compiled.isValid());
-    ASSERT_TRUE(compiledExecutor.executeCompiled(graphB, compiled, compiledCmdBuf));
+    ASSERT_TRUE(compiledExecutor.executeCompiled(graphB, compiled, compiledCmdBuf.buffer));
 
-    ASSERT_EQ(executeWrapperCmdBuf.transitions.size(), compiledCmdBuf.transitions.size());
-    for (size_t i = 0; i < executeWrapperCmdBuf.transitions.size(); ++i) {
-        EXPECT_EQ(executeWrapperCmdBuf.transitions[i].oldLayout, compiledCmdBuf.transitions[i].oldLayout);
-        EXPECT_EQ(executeWrapperCmdBuf.transitions[i].newLayout, compiledCmdBuf.transitions[i].newLayout);
+    ASSERT_EQ(executeWrapperCmdBuf.sink.transitions.size(), compiledCmdBuf.sink.transitions.size());
+    for (size_t i = 0; i < executeWrapperCmdBuf.sink.transitions.size(); ++i) {
+        EXPECT_EQ(executeWrapperCmdBuf.sink.transitions[i].oldLayout, compiledCmdBuf.sink.transitions[i].oldLayout);
+        EXPECT_EQ(executeWrapperCmdBuf.sink.transitions[i].newLayout, compiledCmdBuf.sink.transitions[i].newLayout);
     }
 
-    ASSERT_EQ(executeWrapperCmdBuf.bufferBarriers.size(), compiledCmdBuf.bufferBarriers.size());
-    for (size_t i = 0; i < executeWrapperCmdBuf.bufferBarriers.size(); ++i) {
-        EXPECT_EQ(executeWrapperCmdBuf.bufferBarriers[i].srcStage, compiledCmdBuf.bufferBarriers[i].srcStage);
-        EXPECT_EQ(executeWrapperCmdBuf.bufferBarriers[i].dstStage, compiledCmdBuf.bufferBarriers[i].dstStage);
-        EXPECT_EQ(executeWrapperCmdBuf.bufferBarriers[i].srcAccess, compiledCmdBuf.bufferBarriers[i].srcAccess);
-        EXPECT_EQ(executeWrapperCmdBuf.bufferBarriers[i].dstAccess, compiledCmdBuf.bufferBarriers[i].dstAccess);
-        EXPECT_EQ(executeWrapperCmdBuf.bufferBarriers[i].offset, compiledCmdBuf.bufferBarriers[i].offset);
-        EXPECT_EQ(executeWrapperCmdBuf.bufferBarriers[i].size, compiledCmdBuf.bufferBarriers[i].size);
+    ASSERT_EQ(executeWrapperCmdBuf.sink.bufferBarriers.size(), compiledCmdBuf.sink.bufferBarriers.size());
+    for (size_t i = 0; i < executeWrapperCmdBuf.sink.bufferBarriers.size(); ++i) {
+        EXPECT_EQ(executeWrapperCmdBuf.sink.bufferBarriers[i].srcStage, compiledCmdBuf.sink.bufferBarriers[i].srcStage);
+        EXPECT_EQ(executeWrapperCmdBuf.sink.bufferBarriers[i].dstStage, compiledCmdBuf.sink.bufferBarriers[i].dstStage);
+        EXPECT_EQ(executeWrapperCmdBuf.sink.bufferBarriers[i].srcAccess, compiledCmdBuf.sink.bufferBarriers[i].srcAccess);
+        EXPECT_EQ(executeWrapperCmdBuf.sink.bufferBarriers[i].dstAccess, compiledCmdBuf.sink.bufferBarriers[i].dstAccess);
+        EXPECT_EQ(executeWrapperCmdBuf.sink.bufferBarriers[i].offset, compiledCmdBuf.sink.bufferBarriers[i].offset);
+        EXPECT_EQ(executeWrapperCmdBuf.sink.bufferBarriers[i].size, compiledCmdBuf.sink.bufferBarriers[i].size);
     }
 }
 
@@ -4489,12 +4502,12 @@ TEST(RenderGraphCoreTest, RenderContextCanCopyTextureToBuffer)
                                     }});
         });
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
-    ASSERT_EQ(cmdBuf.copyImageToBuffers.size(), 1u);
-    EXPECT_EQ(cmdBuf.copyImageToBuffers.front().srcLayout, EImageLayout::TransferSrc);
-    ASSERT_EQ(cmdBuf.copyImageToBuffers.front().regions.size(), 1u);
-    EXPECT_EQ(cmdBuf.copyImageToBuffers.front().regions.front().imageExtentWidth, 128u);
-    EXPECT_EQ(cmdBuf.copyImageToBuffers.front().regions.front().imageExtentHeight, 64u);
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
+    ASSERT_EQ(cmdBuf.sink.copyImageToBuffers.size(), 1u);
+    EXPECT_EQ(cmdBuf.sink.copyImageToBuffers.front().srcLayout, EImageLayout::TransferSrc);
+    ASSERT_EQ(cmdBuf.sink.copyImageToBuffers.front().regions.size(), 1u);
+    EXPECT_EQ(cmdBuf.sink.copyImageToBuffers.front().regions.front().imageExtentWidth, 128u);
+    EXPECT_EQ(cmdBuf.sink.copyImageToBuffers.front().regions.front().imageExtentHeight, 64u);
 }
 
 TEST(RenderGraphCoreTest, RenderContextHelpersDriveRenderingAndCopyCommands)
@@ -4548,13 +4561,13 @@ TEST(RenderGraphCoreTest, RenderContextHelpersDriveRenderingAndCopyCommands)
             ctx.copyBuffer(srcBuffer, dstBuffer, 32, 4, 8);
         });
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
-    EXPECT_EQ(cmdBuf.beginRenderingCount, 1u);
-    EXPECT_EQ(cmdBuf.endRenderingCount, 1u);
-    ASSERT_EQ(cmdBuf.copyBuffers.size(), 1u);
-    EXPECT_EQ(cmdBuf.copyBuffers[0].size, 32u);
-    EXPECT_EQ(cmdBuf.copyBuffers[0].srcOffset, 4u);
-    EXPECT_EQ(cmdBuf.copyBuffers[0].dstOffset, 8u);
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
+    EXPECT_EQ(cmdBuf.sink.beginRenderingCount, 1u);
+    EXPECT_EQ(cmdBuf.sink.endRenderingCount, 1u);
+    ASSERT_EQ(cmdBuf.sink.copyBuffers.size(), 1u);
+    EXPECT_EQ(cmdBuf.sink.copyBuffers[0].size, 32u);
+    EXPECT_EQ(cmdBuf.sink.copyBuffers[0].srcOffset, 4u);
+    EXPECT_EQ(cmdBuf.sink.copyBuffers[0].dstOffset, 8u);
 }
 
 TEST(RenderGraphCoreTest, ExecutorBracketsEveryNamedPassThatRuns)
@@ -4594,11 +4607,11 @@ TEST(RenderGraphCoreTest, ExecutorBracketsEveryNamedPassThatRuns)
         "declared-only",
         [&](RGPassBuilder& pass) { pass.useColorAttachment(colorTarget); });
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
 
-    ASSERT_EQ(cmdBuf.gpuPasses.size(), 1u);
-    EXPECT_EQ(cmdBuf.gpuPasses.front(), "shadow-pass");
-    EXPECT_EQ(cmdBuf.gpuPassEnds, cmdBuf.gpuPasses.size());
+    ASSERT_EQ(cmdBuf.sink.gpuPasses.size(), 1u);
+    EXPECT_EQ(cmdBuf.sink.gpuPasses.front(), "shadow-pass");
+    EXPECT_EQ(cmdBuf.sink.gpuPassEnds, cmdBuf.sink.gpuPasses.size());
 }
 
 TEST(RenderGraphCoreTest, RasterRenderingHelperSupportsOptionalDepthAttachment)
@@ -4646,11 +4659,11 @@ TEST(RenderGraphCoreTest, RasterRenderingHelperSupportsOptionalDepthAttachment)
             ctx.endRendering();
         });
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
-    EXPECT_EQ(cmdBuf.beginRenderingCount, 1u);
-    EXPECT_EQ(cmdBuf.endRenderingCount, 1u);
-    EXPECT_TRUE(cmdBuf.lastBeginRenderingHadDepth);
-    EXPECT_EQ(cmdBuf.lastDepthFinalLayout, EImageLayout::ShaderReadOnlyOptimal);
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
+    EXPECT_EQ(cmdBuf.sink.beginRenderingCount, 1u);
+    EXPECT_EQ(cmdBuf.sink.endRenderingCount, 1u);
+    EXPECT_TRUE(cmdBuf.sink.lastBeginRenderingHadDepth);
+    EXPECT_EQ(cmdBuf.sink.lastDepthFinalLayout, EImageLayout::ShaderReadOnlyOptimal);
 }
 
 TEST(RenderGraphCoreTest, RasterRenderingHelperSupportsResolveAttachment)
@@ -4696,11 +4709,11 @@ TEST(RenderGraphCoreTest, RasterRenderingHelperSupportsResolveAttachment)
             ctx.endRendering();
         });
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
-    EXPECT_EQ(cmdBuf.beginRenderingCount, 1u);
-    EXPECT_EQ(cmdBuf.endRenderingCount, 1u);
-    EXPECT_TRUE(cmdBuf.lastBeginRenderingHadResolve);
-    EXPECT_EQ(cmdBuf.lastResolveMode, EResolveMode::Average);
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
+    EXPECT_EQ(cmdBuf.sink.beginRenderingCount, 1u);
+    EXPECT_EQ(cmdBuf.sink.endRenderingCount, 1u);
+    EXPECT_TRUE(cmdBuf.sink.lastBeginRenderingHadResolve);
+    EXPECT_EQ(cmdBuf.sink.lastResolveMode, EResolveMode::Average);
 }
 
 TEST(RenderGraphCoreTest, RasterRenderingHelperSupportsDepthOnlyPass)
@@ -4738,11 +4751,11 @@ TEST(RenderGraphCoreTest, RasterRenderingHelperSupportsDepthOnlyPass)
             ctx.endRendering();
         });
 
-    ASSERT_TRUE(executor.execute(graph, cmdBuf));
-    EXPECT_EQ(cmdBuf.beginRenderingCount, 1u);
-    EXPECT_EQ(cmdBuf.endRenderingCount, 1u);
-    EXPECT_TRUE(cmdBuf.lastBeginRenderingHadDepth);
-    EXPECT_EQ(cmdBuf.lastDepthFinalLayout, EImageLayout::ShaderReadOnlyOptimal);
+    ASSERT_TRUE(executor.execute(graph, cmdBuf.buffer));
+    EXPECT_EQ(cmdBuf.sink.beginRenderingCount, 1u);
+    EXPECT_EQ(cmdBuf.sink.endRenderingCount, 1u);
+    EXPECT_TRUE(cmdBuf.sink.lastBeginRenderingHadDepth);
+    EXPECT_EQ(cmdBuf.sink.lastDepthFinalLayout, EImageLayout::ShaderReadOnlyOptimal);
 }
 
 TEST(RenderGraphCoreTest, FrameUploadArenaSharesAlignedSlicesPerFlight)

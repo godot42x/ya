@@ -11,7 +11,7 @@ namespace ya
 {
 
 struct IRender;
-struct ICommandBuffer;
+class CommandBuffer;
 struct OffscreenJobState;
 
 /// Low-level offscreen render-task contract. The Host implements enqueue
@@ -19,7 +19,7 @@ struct OffscreenJobState;
 /// never on Host types.
 struct OffscreenJobQueueService
 {
-    std::function<void(const std::shared_ptr<OffscreenJobState>&, std::function<void(ICommandBuffer*)>)> enqueue;
+    std::function<void(const std::shared_ptr<OffscreenJobState>&, std::function<void(CommandBuffer*)>)> enqueue;
 };
 
 /// Queue a job through the injected queue service (output-image creation +
@@ -49,7 +49,7 @@ enum class EOffscreenJobPhase : uint8_t
 struct OffscreenJobState
 {
     using CreateOutputFn = std::function<std::shared_ptr<ImageResource>(IRender* render)>;
-    using ExecuteFn      = std::function<bool(ICommandBuffer* cmdBuf, ImageResource* output)>;
+    using ExecuteFn      = std::function<bool(CommandBuffer* cmdBuf, ImageResource* output)>;
 
     std::string    debugName;
     CreateOutputFn createOutputFn;

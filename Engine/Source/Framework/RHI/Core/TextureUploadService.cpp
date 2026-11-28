@@ -26,7 +26,7 @@ bool TextureUploadService::upload(IRender& render, const TextureUploadRequest& r
         return false;
     }
 
-    ICommandBuffer* cmdBuf = render.beginIsolateCommands(
+    CommandBuffer* cmdBuf = render.beginIsolateCommands(
         request.label.empty() ? "TextureUpload" : std::format("TextureUpload:{}", request.label));
     if (!cmdBuf) {
         YA_CORE_ERROR("TextureUploadService: failed to open isolate command scope for '{}'", request.label);
@@ -79,7 +79,7 @@ bool TextureUploadService::updateRegion(IRender& render, const TextureRegionUpda
         return false;
     }
 
-    ICommandBuffer* cmdBuf = render.beginIsolateCommands(
+    CommandBuffer* cmdBuf = render.beginIsolateCommands(
         request.label.empty() ? "TextureUpdateRegion" : std::format("TextureUpdateRegion:{}", request.label));
     if (!cmdBuf) {
         YA_CORE_ERROR("TextureUploadService: failed to open isolate command scope for '{}'", request.label);
@@ -109,7 +109,7 @@ bool TextureUploadService::updateRegions(IRender& render, const TextureRegionUpd
         return false; // nothing to do; not an error
     }
 
-    ICommandBuffer* cmdBuf = render.beginIsolateCommands(
+    CommandBuffer* cmdBuf = render.beginIsolateCommands(
         batch.label.empty() ? "TextureUpdateRegions" : std::format("TextureUpdateRegions:{}", batch.label));
     if (!cmdBuf) {
         YA_CORE_ERROR("TextureUploadService: failed to open isolate command scope for '{}'", batch.label);

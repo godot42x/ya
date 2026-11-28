@@ -15,7 +15,7 @@
 namespace ya
 {
 
-struct ICommandBuffer;
+class CommandBuffer;
 struct IRender;
 struct IRenderSurfaceContext;
 struct ISwapchain;
@@ -91,7 +91,7 @@ struct YA_RENDER_3D_API DisplayComposer
                               FrameRecording&        submission,
                               float                    deltaTime,
                               IFrameRecordExtensions*  extensions,
-                              ICommandBuffer*          cmdBuf,
+                              CommandBuffer*          cmdBuf,
                               int32_t                  imageIndex);
 
     /// Post-frame readback: which image the surface last acquired, answered by

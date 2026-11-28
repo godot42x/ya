@@ -39,7 +39,7 @@ bool hasDebugSkinningDrawItem(DrawCandidateView items)
 }
 
 void drawDebugSkinningItems(DebugSkinning&                     debugSkinning,
-                            ICommandBuffer*                    cmdBuf,
+                            CommandBuffer*                    cmdBuf,
                             DrawCandidateView items,
                             uint32_t                           vpW,
                             uint32_t                           vpH,

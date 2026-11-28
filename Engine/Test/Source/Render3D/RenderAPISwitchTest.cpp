@@ -18,9 +18,9 @@ namespace ya
 namespace
 {
 
-ICommandBuffer* opaqueCommandBuffer(uintptr_t token)
+CommandBuffer* opaqueCommandBuffer(uintptr_t token)
 {
-    return reinterpret_cast<ICommandBuffer*>(token);
+    return reinterpret_cast<CommandBuffer*>(token);
 }
 
 /// Only what FrameRecordingPool::init() needs: it stores the factory and builds
