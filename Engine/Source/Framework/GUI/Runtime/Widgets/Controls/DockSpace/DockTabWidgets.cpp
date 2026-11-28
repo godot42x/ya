@@ -77,6 +77,8 @@ UIDockTabStack::UIDockTabStack(std::string name, UIDockSpace* area, DockNodeId s
     installDockDropTarget(*this);
 }
 
+UIDockTabStack::~UIDockTabStack() = default;
+
 UIDockTabWell::UIDockTabWell(std::string name, UIDockSpace* area, DockNodeId stackId)
     : UITabBar(std::move(name))
     , _area(area)
@@ -84,5 +86,7 @@ UIDockTabWell::UIDockTabWell(std::string name, UIDockSpace* area, DockNodeId sta
 {
     installDockDropTarget(*this);
 }
+
+UIDockTabWell::~UIDockTabWell() = default;
 
 } // namespace ya

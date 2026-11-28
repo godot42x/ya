@@ -25,6 +25,8 @@ struct YA_GUI_API UIDockTabStack : public UIOverlay
                             UIDockSpace* area = nullptr,
                             DockNodeId stackId = kInvalidDockNodeId);
 
+    ~UIDockTabStack() override;
+
     [[nodiscard]] type_index_t getTypeIndex() const override { return ya::type_index_v<UIDockTabStack>; }
     [[nodiscard]] UIDockSpace* area() const { return _area; }
     [[nodiscard]] DockNodeId   stackId() const { return _stackId; }
@@ -41,6 +43,8 @@ struct YA_GUI_API UIDockTabWell : public UITabBar
     explicit UIDockTabWell(std::string name = "DockTabWell",
                            UIDockSpace* area = nullptr,
                            DockNodeId stackId = kInvalidDockNodeId);
+
+    ~UIDockTabWell() override;
 
     [[nodiscard]] type_index_t getTypeIndex() const override { return ya::type_index_v<UIDockTabWell>; }
     [[nodiscard]] UIDockSpace* area() const { return _area; }
