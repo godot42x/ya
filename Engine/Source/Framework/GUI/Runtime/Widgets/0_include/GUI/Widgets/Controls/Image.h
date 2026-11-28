@@ -85,6 +85,14 @@ struct YA_GUI_API UIImage : public UIElement, public UIStyledWidget<UIImage, FIm
     [[nodiscard]] bool isOpaqueSample() const { return _bOpaqueSample; }
     void setScaleMode(EImageScaleMode mode);
     [[nodiscard]] EImageScaleMode getScaleMode() const { return _scaleMode; }
+    /// Report a height from the width handed to this image: h = w * texH / texW, with
+    /// Contain drawing it edge to edge. For hosts whose row height has to follow the
+    /// texture's own aspect (a wrap column) instead of a height they guessed.
+    void setFitWidth(bool fit);
+    [[nodiscard]] bool fitsWidth() const { return _bFitWidth; }
+
+    [[nodiscard]] glm::vec2 computeDesiredSizeForWidth(float availableWidth) const override;
+    [[nodiscard]] glm::vec2 computeIntrinsicSize() const override;
 
     void paintSelf(UIFrameBuilder& builder) override;
     void appendRuntimeDiagnostics(nlohmann::json& node, const WidgetTree&) const override
@@ -94,9 +102,14 @@ struct YA_GUI_API UIImage : public UIElement, public UIStyledWidget<UIImage, FIm
     [[nodiscard]] bool isHoverable() const override { return true; }
 
   private:
+    /// Live texture extent in pixels, {0,0} when there is no texture to ask (fit-width
+    /// then has no ratio and falls back to the plain measure rather than guessing one).
+    [[nodiscard]] glm::vec2 textureExtent() const;
+
     std::shared_ptr<Texture> _texture;
     bool                     _bResourceMissing = false;
     bool                     _bOpaqueSample    = false;
+    bool                     _bFitWidth        = false;
     EImageScaleMode          _scaleMode        = EImageScaleMode::Stretch;
 };
 

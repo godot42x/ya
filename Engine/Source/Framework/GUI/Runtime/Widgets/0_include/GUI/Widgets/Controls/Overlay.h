@@ -33,6 +33,9 @@ struct YA_GUI_API UIOverlay : public UIElement
     }
 
     [[nodiscard]] glm::vec2 computeDesiredSize() const override;
+    /// Stacked children share one rect, so the host's height for a given width is the
+    /// tallest child measured at that width -- the width constraint reaches all of them.
+    [[nodiscard]] glm::vec2 computeDesiredSizeForWidth(float availableWidth) const override;
 
   protected:
     [[nodiscard]] std::unique_ptr<UISlot> createSlotForChild(UIElement& child) override;

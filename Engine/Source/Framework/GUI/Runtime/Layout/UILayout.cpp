@@ -1458,6 +1458,23 @@ glm::vec2 UIOverlayLayout::measure(const UIElement& parent) const
     return glm::max(desired, glm::vec2(0.0f));
 }
 
+glm::vec2 UIOverlayLayout::measureForWidth(const UIElement& parent, float availableWidth) const
+{
+    const float width = std::max(0.0f, availableWidth);
+    glm::vec2   desired{};
+    for (UIElement* child : parent.getChildrenInPaintOrder()) {
+        if (!child->participatesInLayout()) {
+            continue;
+        }
+        glm::vec2 childDesired = resolveDesiredSize(parent, *child, width);
+        if (const UIOverlaySlot* slot = getOverlaySlot(parent, *child)) {
+            childDesired += slot->getPadding().size();
+        }
+        desired = glm::max(desired, childDesired);
+    }
+    return glm::max(glm::vec2(width, desired.y), glm::vec2(0.0f));
+}
+
 void UIOverlayLayout::onArrange(UIElement& parent, const Rect2D& rect) const
 {
     for (UIElement* child : parent.getChildrenInPaintOrder()) {

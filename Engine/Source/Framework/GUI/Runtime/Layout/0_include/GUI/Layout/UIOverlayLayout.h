@@ -64,6 +64,9 @@ class YA_GUI_API UIOverlayLayout final : public UILayout
 public:
     [[nodiscard]] std::unique_ptr<UISlot> createSlot(UIElement& parent, UIElement& child) const override;
     [[nodiscard]] glm::vec2 measure(const UIElement& parent) const override;
+    /// The same stack measured against a width, for a width-driven child (fit-width image):
+    /// every child is told the width it will get, and the tallest answer wins.
+    [[nodiscard]] glm::vec2 measureForWidth(const UIElement& parent, float availableWidth) const;
     void onArrange(UIElement& parent, const Rect2D& rect) const override;
 };
 

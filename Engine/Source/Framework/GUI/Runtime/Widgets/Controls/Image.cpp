@@ -12,8 +12,23 @@ void UIImage::setTexture(std::shared_ptr<Texture> texture)
     if (_texture == texture) {
         return;
     }
-    _texture = std::move(texture);
+    // Reading the extent asks the texture: only a fit-width image needs that answer, and only
+    // such an image is guaranteed a real texture. Callers that stash a asset placeholder (a
+    // non-null stand-in for "something is bound") must not be dereferenced here.
+    const glm::vec2 before = _bFitWidth ? textureExtent() : glm::vec2(0.0f);
+    _texture               = std::move(texture);
     invalidateProperty(EUIPropertyImpact::Paint);
+    if (!_bFitWidth) {
+        return;
+    }
+
+    // A fit-width image is as tall as its texture's ratio, so a texture of another size
+    // (a live RT that was just reallocated) changes the height: the row it sits in has
+    // to be measured again, or the stale height stays until something else dirties it.
+    const glm::vec2 after = textureExtent();
+    if (before.x != after.x || before.y != after.y) {
+        invalidateProperty(EUIPropertyImpact::Layout);
+    }
 }
 
 void UIImage::setResourceMissing(bool missing)
@@ -41,6 +56,46 @@ void UIImage::setScaleMode(EImageScaleMode mode)
     }
     _scaleMode = mode;
     invalidateProperty(EUIPropertyImpact::Paint);
+}
+
+void UIImage::setFitWidth(bool fit)
+{
+    if (_bFitWidth == fit) {
+        return;
+    }
+    _bFitWidth = fit;
+    // The height is now a function of the width this image is given, so a new width has
+    // to reach a re-measure; a paint-only invalidation would keep the old height.
+    invalidateProperty(EUIPropertyImpact::Layout);
+}
+
+glm::vec2 UIImage::textureExtent() const
+{
+    if (!_texture) {
+        return glm::vec2(0.0f);
+    }
+    return {static_cast<float>(_texture->getWidth()), static_cast<float>(_texture->getHeight())};
+}
+
+glm::vec2 UIImage::computeDesiredSizeForWidth(float availableWidth) const
+{
+    const glm::vec2 extent = _bFitWidth ? textureExtent() : glm::vec2(0.0f);
+    if (extent.x <= 0.0f || extent.y <= 0.0f) {
+        return UIElement::computeDesiredSizeForWidth(availableWidth);
+    }
+    const float width = std::max(0.0f, availableWidth);
+    return {width, width * extent.y / extent.x};
+}
+
+glm::vec2 UIImage::computeIntrinsicSize() const
+{
+    const glm::vec2 extent = _bFitWidth ? textureExtent() : glm::vec2(0.0f);
+    if (extent.x <= 0.0f || extent.y <= 0.0f) {
+        return UIElement::computeIntrinsicSize();
+    }
+    // No width to fit yet: one height unit of the texture's own ratio. A pixel size here
+    // would make an unconstrained fit-width image a thousand points tall.
+    return {extent.x / extent.y, 1.0f};
 }
 
 namespace

@@ -48,7 +48,13 @@ struct YA_GUI_API UIBorder : public UIElement, public UIStyledWidget<UIBorder, F
 
     void paintSelf(UIFrameBuilder& builder) override;
     [[nodiscard]] glm::vec2 computeDesiredSize() const override;
-    void                    appendRuntimeLayoutDiagnostics(nlohmann::json& node) const override
+    /// A card is a content host: the child that fills it is as wide as the card, so the
+    /// card's height for a given width is that child's height at the inner width.
+    [[nodiscard]] glm::vec2 computeDesiredSizeForWidth(float availableWidth) const override
+    {
+        return _contentLayout.measureForWidth(*this, availableWidth);
+    }
+    void appendRuntimeLayoutDiagnostics(nlohmann::json& node) const override
     {
         node["type"] = "border";
     }
