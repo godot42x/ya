@@ -127,10 +127,11 @@ std::shared_ptr<UIContainer> makeLabeledControlRow(UIContainer&        parent,
 
 UIElementRef makePreviewWell(const std::string& id, const std::shared_ptr<UIImage>& preview)
 {
-    // Contain, not Stretch: the source is a render target with its own aspect, and
-    // stretching it to the cell is what made a square cascade look wide. The cell height
-    // is still kDebugPreviewHeight, so a non-square RT letterboxes inside it.
+    // The well is as wide as the card, so the image can report the height its own
+    // aspect needs at that width (fit-width) and Contain draws it edge to edge: no
+    // letterbox and no stretch, with the card height following the RT ratio.
     preview->setScaleMode(EImageScaleMode::Contain);
+    preview->setFitWidth(true);
     preview->setOpaqueSample(true);
     return ui::overlay(id)
         .child(ui::border(id + "Fill")
@@ -403,9 +404,9 @@ void EditorDebugImagesTab::rebuild(WidgetTree& tree)
                               itemComboLabel(group.type),
                               itemCombo);
         // Fill, not a preferred size: a preferred width of 0 collapses the well to
-        // zero width in the column, so every preview drew nothing.
-        attachFill(*body, makePreviewWell("DebugGroupPreviewWell_" + std::to_string(groupIndex), preview),
-                   {0.0f, editor_density::kDebugPreviewHeight});
+        // zero width in the column, so every preview drew nothing. No preferred height
+        // either: the well's height is the one its RT ratio asks for at the card width.
+        attachFill(*body, makePreviewWell("DebugGroupPreviewWell_" + std::to_string(groupIndex), preview));
         _groups.push_back(std::move(row));
     }
 
@@ -467,8 +468,7 @@ void EditorDebugImagesTab::rebuild(WidgetTree& tree)
                 slot->setSizeRule(EUIBoxSlotSizeRule::Auto);
             }
         }
-        attachFill(*body, makePreviewWell("DebugSlotPreviewWell_" + std::to_string(slotIndex), preview),
-                   {0.0f, editor_density::kDebugPreviewHeight});
+        attachFill(*body, makePreviewWell("DebugSlotPreviewWell_" + std::to_string(slotIndex), preview));
         _slots.push_back(std::move(row));
     }
 }
