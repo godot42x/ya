@@ -1,5 +1,4 @@
 #include "RHI/Core/Texture.h"
-#include <vulkan/vulkan.h>
 
 #include "RHI/Core/BuiltinTextureSource.h"
 #include "stb/stb_image.h"
@@ -454,7 +453,7 @@ void Texture::initFromData(IRender& render,
     _format    = format;
     _mipLevels = bGenerateMipmaps ? std::bit_width(std::max(texWidth, texHeight)) : mipLevels;
 
-    VkDeviceSize imageSize = 0;
+    uint64_t imageSize = 0;
     if (dataSize > 0) {
         imageSize = dataSize;
     }
@@ -508,7 +507,7 @@ void Texture::initFromData(IRender& render,
     const bool                   isCompressed = EFormat::isBlockCompressed(format);
 
     if (mipLevels > 1 && dataSize > 0) {
-        VkDeviceSize bufferOffset  = 0;
+        uint64_t bufferOffset  = 0;
         uint32_t     currentWidth  = texWidth;
         uint32_t     currentHeight = texHeight;
         const auto   blockExtent   = EFormat::getCompressedBlockExtent(format);
@@ -520,9 +519,9 @@ void Texture::initFromData(IRender& render,
             const uint32_t pixelOrBlockSize = static_cast<uint32_t>(EFormat::getPixelSize(format));
             const uint32_t blocksX = isCompressed ? (currentWidth + blockExtent.width - 1) / blockExtent.width : currentWidth;
             const uint32_t blocksY = isCompressed ? (currentHeight + blockExtent.height - 1) / blockExtent.height : currentHeight;
-            const VkDeviceSize levelSize = static_cast<VkDeviceSize>(blocksX) *
-                                           static_cast<VkDeviceSize>(blocksY) *
-                                           static_cast<VkDeviceSize>(pixelOrBlockSize);
+            const uint64_t levelSize = static_cast<uint64_t>(blocksX) *
+                                           static_cast<uint64_t>(blocksY) *
+                                           static_cast<uint64_t>(pixelOrBlockSize);
 
             if (bufferOffset + levelSize > imageSize) {
                 YA_CORE_ERROR("Mip level {} data exceeds buffer size: {} > {}",
@@ -739,8 +738,8 @@ void Texture::initCubeMapFromMemory(IRender& render, const CubeMapMemoryCreateIn
     _format    = ci.faces[0].format;
     _mipLevels = 1;
 
-    const VkDeviceSize faceSize  = static_cast<VkDeviceSize>(ci.faces[0].baseLevelDataSize());
-    const VkDeviceSize totalSize = faceSize * CubeFace_Count;
+    const uint64_t faceSize  = static_cast<uint64_t>(ci.faces[0].baseLevelDataSize());
+    const uint64_t totalSize = faceSize * CubeFace_Count;
 
     ImageCreateInfo imageCI{
         .label  = std::format("CubeMap_{}", _label),

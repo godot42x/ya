@@ -16,4 +16,8 @@ target("ya-resource-runtime")
     ya_add_rhi_backend_deps()
     add_deps("ya-resource-loader")
     add_packages("glm", "nlohmann_json", { public = true })
-    add_packages("stb", "ktx", "vulkansdk", "cxxopts", "tinygltf")
+    -- AssetTextureHelpers.cpp names the VK_FORMAT numbers a KTX2 file carries.
+    -- That is a header dependency, not a Vulkan link: the headers arrive through
+    -- ya-rhi's public package closure (which links no loader), so a GL-only
+    -- build does not require the Vulkan SDK's libraries here.
+    add_packages("stb", "ktx", "cxxopts", "tinygltf")

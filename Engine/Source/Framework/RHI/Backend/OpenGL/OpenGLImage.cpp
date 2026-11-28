@@ -1,0 +1,256 @@
+#include "OpenGLImage.h"
+
+#include "OpenGLFormat.h"
+
+#include "Core/Log.h"
+
+#include <algorithm>
+#include <cstdint>
+
+namespace ya
+{
+
+namespace
+{
+
+/// The compressed image size of one level. GL wants the byte count of the
+/// storage it is asked to allocate, and the engine's format table already
+/// knows the block extent and block size; deriving it here keeps the two from
+/// disagreeing about what a BC7 level costs.
+GLsizei compressedLevelBytes(EFormat::T format, uint32_t width, uint32_t height)
+{
+    const EFormat::CompressedBlockExtent block = EFormat::getCompressedBlockExtent(format);
+    const uint32_t blocksX = std::max(1u, (width + block.width - 1) / block.width);
+    const uint32_t blocksY = std::max(1u, (height + block.height - 1) / block.height);
+    return static_cast<GLsizei>(blocksX * blocksY * EFormat::getPixelSize(format));
+}
+
+void logGlError(const char* what, const std::string& label)
+{
+    const GLenum error = glGetError();
+    if (error != GL_NO_ERROR) {
+        YA_CORE_ERROR("{}: '{}' failed with GL error 0x{:x}", what, label, error);
+    }
+}
+
+uint32_t levelExtent(uint32_t base, uint32_t level)
+{
+    return std::max(1u, base >> level);
+}
+
+} // namespace
+
+OpenGLImage::OpenGLImage(const ImageCreateInfo& ci)
+    : _format(ci.format)
+    , _usage(ci.usage)
+    , _layout(ci.initialLayout)
+    , _label(ci.label)
+{
+    _width       = ci.extent.width;
+    _height      = ci.extent.height;
+    _depth       = ci.extent.depth == 0 ? 1 : ci.extent.depth;
+    _mipLevels   = ci.mipLevels == 0 ? 1 : ci.mipLevels;
+    _arrayLayers = ci.arrayLayers == 0 ? 1 : ci.arrayLayers;
+
+    createStorage(ci);
+}
+
+OpenGLImage::OpenGLImage(const ImportedImageDesc& desc)
+    : _format(desc.format)
+    , _usage(desc.usage)
+    , _layout(desc.initialLayout)
+    , _label(desc.label)
+{
+    _width       = desc.extent.width;
+    _height      = desc.extent.height;
+    _depth       = desc.extent.depth == 0 ? 1 : desc.extent.depth;
+    _mipLevels   = desc.mipLevels == 0 ? 1 : desc.mipLevels;
+    _arrayLayers = desc.arrayLayers == 0 ? 1 : desc.arrayLayers;
+    _owned       = desc.ownership == EImportedImageOwnership::OwnedNative;
+
+    wrapImported(desc);
+}
+
+OpenGLImage::~OpenGLImage()
+{
+    // A borrowed name belongs to whoever handed it over; deleting it here would
+    // destroy a texture the importer still owns.
+    if (_handle != 0 && _owned) {
+        glDeleteTextures(1, &_handle);
+    }
+    _handle = 0;
+}
+
+ImageHandle OpenGLImage::getHandle() const
+{
+    return ImageHandle(reinterpret_cast<void*>(static_cast<uintptr_t>(_handle)));
+}
+
+void OpenGLImage::createStorage(const ImageCreateInfo& ci)
+{
+    if (_width == 0 || _height == 0) {
+        YA_CORE_ERROR("OpenGLImage: '{}' has an empty extent ({}x{})", _label, _width, _height);
+        return;
+    }
+
+    const bool bCompressed = glFormatIsCompressed(_format);
+    const bool bDepth      = glFormatIsDepth(_format);
+    const bool bCube       = (ci.flags & EImageCreateFlag::CubeCompatible) != 0;
+    const bool bMultisample = ci.samples != ESampleCount::Sample_1;
+
+    GLenum internal = 0;
+    GLenum external = 0;
+    GLenum uploadType = 0;
+    if (!glFormatOf(_format, internal, external, uploadType)) {
+        YA_CORE_ERROR("OpenGLImage: '{}' asks for an unsupported GL format ({})", _label,
+                      static_cast<int>(_format));
+        return;
+    }
+
+    // Validation before allocation: a wrong shape must be refused by name, not
+    // produce a texture object that samples black or renders nothing.
+    if (bCube && _arrayLayers != 6) {
+        YA_CORE_ERROR("OpenGLImage: '{}' is cube-compatible but has {} layers (6 required)",
+                      _label, _arrayLayers);
+        return;
+    }
+    if (bMultisample) {
+        if (_depth != 1 || _arrayLayers != 1 || bCube || _mipLevels != 1) {
+            YA_CORE_ERROR("OpenGLImage: '{}' asks for a multisample shape this backend does not "
+                          "create (depth={}, layers={}, cube={}, mips={})",
+                          _label, _depth, _arrayLayers, bCube, _mipLevels);
+            return;
+        }
+        if (bDepth && glFormatHasStencil(_format)) {
+            YA_CORE_ERROR("OpenGLImage: '{}' asks for a multisample depth-stencil attachment; GL "
+                          "needs the packed depth-stencil imported path here",
+                          _label);
+            return;
+        }
+    }
+
+    if (bCube) {
+        _target = GL_TEXTURE_CUBE_MAP;
+    }
+    else if (_depth > 1) {
+        _target = GL_TEXTURE_3D;
+    }
+    else if (_arrayLayers > 1) {
+        _target = GL_TEXTURE_2D_ARRAY;
+    }
+    else {
+        _target = GL_TEXTURE_2D;
+    }
+
+    // Drain any error a previous caller left behind: the check below has to
+    // report THIS creation, not somebody else's stale error.
+    while (glGetError() != GL_NO_ERROR) {
+    }
+
+    glGenTextures(1, &_handle);
+    if (_handle == 0) {
+        YA_CORE_ERROR("OpenGLImage: glGenTextures failed for '{}'", _label);
+        return;
+    }
+    glBindTexture(_target, _handle);
+
+    if (bMultisample) {
+        glTexImage2DMultisample(_target, static_cast<GLsizei>(ci.samples), internal,
+                                static_cast<GLsizei>(_width), static_cast<GLsizei>(_height), GL_TRUE);
+        logGlError("glTexImage2DMultisample", _label);
+    }
+    else if (bCompressed) {
+        for (uint32_t level = 0; level < _mipLevels && _handle != 0; ++level) {
+            const uint32_t levelWidth  = levelExtent(_width, level);
+            const uint32_t levelHeight = levelExtent(_height, level);
+            const GLsizei  bytes       = compressedLevelBytes(_format, levelWidth, levelHeight);
+            if (_target == GL_TEXTURE_CUBE_MAP) {
+                for (uint32_t face = 0; face < 6; ++face) {
+                    glCompressedTexImage2D(static_cast<GLenum>(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face),
+                                           static_cast<GLint>(level), internal,
+                                           static_cast<GLsizei>(levelWidth),
+                                           static_cast<GLsizei>(levelHeight), 0, bytes, nullptr);
+                }
+            }
+            else if (_target == GL_TEXTURE_3D || _target == GL_TEXTURE_2D_ARRAY) {
+                const uint32_t levelDepth = _target == GL_TEXTURE_3D ? levelExtent(_depth, level)
+                                                                     : _arrayLayers;
+                glCompressedTexImage3D(_target, static_cast<GLint>(level), internal,
+                                       static_cast<GLsizei>(levelWidth),
+                                       static_cast<GLsizei>(levelHeight),
+                                       static_cast<GLsizei>(levelDepth), 0,
+                                       bytes * static_cast<GLsizei>(levelDepth), nullptr);
+            }
+            else {
+                glCompressedTexImage2D(_target, static_cast<GLint>(level), internal,
+                                       static_cast<GLsizei>(levelWidth),
+                                       static_cast<GLsizei>(levelHeight), 0, bytes, nullptr);
+            }
+        }
+        logGlError("glCompressedTexImage2D", _label);
+    }
+    else if (_target == GL_TEXTURE_2D && glTexStorage2D != nullptr) {
+        // GL 4.2 / ARB_texture_storage. macOS tops out at 4.1, where the entry
+        // point is null; the loop below defines the same levels with
+        // glTexImage2D. The RHI treats a resize as "create a new image", so
+        // immutable storage buys nothing here either way.
+        glTexStorage2D(_target, static_cast<GLsizei>(_mipLevels), internal,
+                       static_cast<GLsizei>(_width), static_cast<GLsizei>(_height));
+        logGlError("glTexStorage2D", _label);
+    }
+    else {
+        for (uint32_t level = 0; level < _mipLevels && _handle != 0; ++level) {
+            const uint32_t levelWidth  = levelExtent(_width, level);
+            const uint32_t levelHeight = levelExtent(_height, level);
+            if (_target == GL_TEXTURE_CUBE_MAP) {
+                // A cube's six faces are separate images, each defined on its
+                // own face target; no single call allocates the cube.
+                for (uint32_t face = 0; face < 6; ++face) {
+                    glTexImage2D(static_cast<GLenum>(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face),
+                                 static_cast<GLint>(level), static_cast<GLint>(internal),
+                                 static_cast<GLsizei>(levelWidth),
+                                 static_cast<GLsizei>(levelHeight), 0, external, uploadType, nullptr);
+                }
+            }
+            else if (_target == GL_TEXTURE_3D || _target == GL_TEXTURE_2D_ARRAY) {
+                const uint32_t levelDepth =
+                    _target == GL_TEXTURE_3D ? levelExtent(_depth, level) : _arrayLayers;
+                glTexImage3D(_target, static_cast<GLint>(level), static_cast<GLint>(internal),
+                             static_cast<GLsizei>(levelWidth), static_cast<GLsizei>(levelHeight),
+                             static_cast<GLsizei>(levelDepth), 0, external, uploadType, nullptr);
+            }
+            else {
+                glTexImage2D(_target, static_cast<GLint>(level), static_cast<GLint>(internal),
+                             static_cast<GLsizei>(levelWidth), static_cast<GLsizei>(levelHeight), 0,
+                             external, uploadType, nullptr);
+            }
+        }
+        logGlError("glTexImage2D", _label);
+    }
+
+    if (_handle != 0) {
+        // Sampling state (filter/wrap) lives on the sampler object; the level
+        // range belongs to the texture and is what makes a mipmap sampling mode
+        // complete for a one-level image.
+        glTexParameteri(_target, GL_TEXTURE_BASE_LEVEL, 0);
+        glTexParameteri(_target, GL_TEXTURE_MAX_LEVEL, static_cast<GLint>(_mipLevels - 1));
+    }
+    glBindTexture(_target, 0);
+
+    if (logGlError("OpenGLImage creation", _label); _handle != 0) {
+        YA_CORE_TRACE("OpenGLImage: '{}' {}x{} format={} mips={} layers={} target=0x{:x}", _label,
+                      _width, _height, static_cast<int>(_format), _mipLevels, _arrayLayers, _target);
+    }
+}
+
+void OpenGLImage::wrapImported(const ImportedImageDesc& desc)
+{
+    if (desc.nativeHandle == nullptr) {
+        YA_CORE_ERROR("OpenGLImage: imported '{}' has no native GL texture name", _label);
+        return;
+    }
+    _handle = static_cast<GLuint>(reinterpret_cast<uintptr_t>(desc.nativeHandle));
+    _target = _depth > 1 ? GL_TEXTURE_3D : (_arrayLayers > 1 ? GL_TEXTURE_2D_ARRAY : GL_TEXTURE_2D);
+}
+
+} // namespace ya

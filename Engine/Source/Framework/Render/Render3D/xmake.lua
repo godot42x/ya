@@ -28,7 +28,9 @@ target("ya-render-3d")
     ya_add_rhi_backend_deps()
     add_deps("ya-scene-3d", "ya-scene-core", "ya-scene-runtime")
     add_packages("glm", "entt", "nlohmann_json", { public = true })
-    add_packages("cxxopts", "vulkan-memory-allocator", "glad", "lua", "quickjs-ng", "vulkansdk", "stb")
+    -- No Vulkan packages: this module reaches the GPU through the RHI, and a
+    -- GL-only configure must not carry a loader it cannot use.
+    add_packages("cxxopts", "glad", "lua", "quickjs-ng", "stb")
     if is_plat("windows") then
         add_cxxflags("/bigobj")
     end

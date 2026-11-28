@@ -27,7 +27,19 @@ target("ya-rhi")
     add_files("RenderDefines.cpp", "Shader.cpp", "NativeWindow.cpp")
     add_headerfiles("./0_include/**.h", { public = true })
     add_deps("ya-foundation-core", "utility.cc", { public = true })
-    add_packages("glm", "entt", "vulkansdk", { public = true })
+    add_packages("glm", "entt", { public = true })
+    -- The reflection API is real interface: RHI/Shader.h includes spirv-cross
+    -- headers, so those links stay public. The loader ("vulkan") is not: no
+    -- public RHI header includes vulkan.h, so only the backend that speaks
+    -- Vulkan links it. Without this split every backend, OpenGL included,
+    -- inherited a Vulkan dependency it can never use.
+    add_packages("vulkansdk", {
+        public = true,
+        -- slang stays: RHI/Shader.cpp creates the global session that turns a
+        -- shader source into the module's bytecode. Only the loader is a
+        -- backend's own business.
+        links  = { "slang", "spirv-cross-core", "spirv-cross-util", "spirv-cross-reflect" }
+    })
     add_packages("libsdl3")
     -- Regenerates Engine/Shader/*/Generated when shader sources change.
     add_rules("ya.shader.codegen")

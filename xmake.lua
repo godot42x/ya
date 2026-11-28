@@ -49,7 +49,7 @@ option_end()
 option("ya_opengl")
     set_default(false)
     set_showmenu(true)
-    set_description("OpenGL backend (sources kept for reference; this tree has no GL target)")
+    set_description("OpenGL backend (resource layer builds; the device/context and command sink join in later steps)")
 option_end()
 
 -- Compile jobs are decided by Script/ya_tools/build/service.py (build/jobs.py), which reads

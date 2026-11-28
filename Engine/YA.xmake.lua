@@ -8,10 +8,11 @@ function ya_has_vulkan_backend()
     return has_config("ya_vulkan")
 end
 
---- Whether this configure compiles the OpenGL backend. This tree keeps the GL
---- sources for reference but has no GL target, so asking for it fails at
---- configure time (see Framework/RHI/Backend/xmake.lua) rather than producing a
---- build whose renderer cannot be created.
+--- Whether this configure compiles the OpenGL backend target. The target
+--- carries the RHI resource types; the device/context and the command sink are
+--- brought over in later steps (see .agent/plan/opengl-backend/plan.md), so a
+--- configure that enables it builds and links today, while IRender::create
+--- still reports OpenGL as unavailable until the device exists.
 function ya_has_opengl_backend()
     return has_config("ya_opengl")
 end
@@ -25,6 +26,9 @@ function ya_rhi_backend_deps()
     local deps = { "ya-rhi-backend-common" }
     if ya_has_vulkan_backend() then
         table.insert(deps, "ya-rhi-vulkan")
+    end
+    if ya_has_opengl_backend() then
+        table.insert(deps, "ya-rhi-gl")
     end
     return deps
 end
@@ -69,6 +73,12 @@ add_requires(
     , "ktx"
     , "cxxopts"
     , "asio"
+    -- The GL backend loader is a header plus a small static loader with no
+    -- build cost, and a GUI-class configure can be the one that wants it, so it
+    -- stays out of the profile gate below. Pinned to the 0.1 generation because
+    -- that is the include layout (<glad/glad.h>) the GL sources are written
+    -- against; the 2.x package ships <glad/gl.h> under the same name.
+    , "glad v0.1.36"
 )
 if ya_profile ~= "gui" then
     add_requires(
@@ -76,7 +86,6 @@ if ya_profile ~= "gui" then
         , "tinygltf v2.9.6"
         , "lua v5.4.8"
         , "sol2"
-        , "glad"
         , "joltphysics v5.5.0"
         , "box2d v3.1.1"
         , "quickjs-ng v0.15.1"
@@ -275,8 +284,14 @@ do
     add_packages("glm", { public = true })
     add_packages("ktx")
 
-    add_packages("vulkansdk", { public = true })
-    add_packages("vulkan-memory-allocator", { public = true })
+    -- Vulkan is a backend, not an engine-wide capability: the aggregate carries
+    -- its SDK only when this configure compiles that backend, so a GL-only
+    -- build links no Vulkan loader. The backend target names the package for
+    -- itself either way.
+    if ya_has_vulkan_backend() then
+        add_packages("vulkansdk", { public = true })
+        add_packages("vulkan-memory-allocator", { public = true })
+    end
     add_packages("glad")
     add_packages("cxxopts", { public = true })
     add_packages("entt", { public = true })

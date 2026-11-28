@@ -1,149 +1,199 @@
 #include "OpenGLBuffer.h"
+
 #include "Core/Log.h"
-#include "OpenGLRender.h"
+
+#include <cstring>
 
 namespace ya
 {
 
-GLenum OpenGLBuffer::getGLUsage(EBufferUsage usage, EMemoryUsage memUsage)
+namespace
 {
-    switch (memUsage) {
+
+GLenum glTargetOf(EBufferUsage usage)
+{
+    if (static_cast<uint32_t>(usage & EBufferUsage::IndexBuffer)) {
+        return GL_ELEMENT_ARRAY_BUFFER;
+    }
+    if (static_cast<uint32_t>(usage & EBufferUsage::UniformBuffer)) {
+        return GL_UNIFORM_BUFFER;
+    }
+    if (static_cast<uint32_t>(usage & EBufferUsage::StorageBuffer)) {
+        return GL_SHADER_STORAGE_BUFFER;
+    }
+    if (static_cast<uint32_t>(usage & EBufferUsage::IndirectBuffer)) {
+        return GL_DRAW_INDIRECT_BUFFER;
+    }
+    return GL_ARRAY_BUFFER;
+}
+
+GLenum glUsageOf(EMemoryUsage memoryUsage)
+{
+    switch (memoryUsage) {
     case EMemoryUsage::GpuOnly:
         return GL_STATIC_DRAW;
     case EMemoryUsage::CpuToGpu:
         return GL_DYNAMIC_DRAW;
     case EMemoryUsage::GpuToCpu:
         return GL_STREAM_READ;
-    default:
-        return GL_STATIC_DRAW;
+    case EMemoryUsage::Auto:
+        break;
     }
+    return GL_STATIC_DRAW;
 }
 
-GLenum OpenGLBuffer::getGLTarget(EBufferUsage usage)
+} // namespace
+
+OpenGLBuffer::OpenGLBuffer(const BufferCreateInfo& ci)
+    : _target(glTargetOf(ci.usage))
+    , _size(ci.size)
+    , _usage(ci.usage)
+    , _memory(ci.memoryUsage)
+    , _hostVisible(ci.memoryUsage == EMemoryUsage::CpuToGpu || ci.memoryUsage == EMemoryUsage::GpuToCpu)
+    , _name(ci.label)
 {
-    if (static_cast<uint32_t>(usage & EBufferUsage::VertexBuffer)) {
-        return GL_ARRAY_BUFFER;
-    }
-    else if (static_cast<uint32_t>(usage & EBufferUsage::IndexBuffer)) {
-        return GL_ELEMENT_ARRAY_BUFFER;
-    }
-    else if (static_cast<uint32_t>(usage & EBufferUsage::UniformBuffer)) {
-        return GL_UNIFORM_BUFFER;
-    }
-    else if (static_cast<uint32_t>(usage & EBufferUsage::StorageBuffer)) {
-        return GL_SHADER_STORAGE_BUFFER;
+    while (glGetError() != GL_NO_ERROR) {
     }
 
-    return GL_ARRAY_BUFFER;
-}
-
-OpenGLBuffer::OpenGLBuffer(OpenGLRender *render, const BufferCreateInfo &ci)
-    : _render(render), name(ci.label), _usageFlags(ci.usage), _size(ci.size)
-{
-    YA_CORE_ASSERT(render, "OpenGLRender is null");
-
-    _target      = getGLTarget(ci.usage);
-    bHostVisible = (ci.memoryUsage == EMemoryUsage::CpuToGpu || ci.memoryUsage == EMemoryUsage::GpuToCpu);
-
-    GLenum glUsage = getGLUsage(ci.usage, ci.memoryUsage);
-
-    if (ci.data.has_value()) {
-        createBufferInternal(ci.data.value(), ci.size, glUsage);
-    }
-    else {
-        createBufferInternal(nullptr, ci.size, glUsage);
+    glGenBuffers(1, &_handle);
+    if (_handle == 0) {
+        YA_CORE_ERROR("OpenGLBuffer: glGenBuffers failed for '{}'", _name);
+        return;
     }
 
-    YA_CORE_TRACE("Created OpenGLBuffer [{}]: {} of size: {}", name, _handle, _size);
+    glBindBuffer(_target, _handle);
+    glBufferData(_target, static_cast<GLsizeiptr>(_size), ci.data.has_value() ? ci.data.value() : nullptr,
+                 glUsageOf(ci.memoryUsage));
+    glBindBuffer(_target, 0);
+
+    if (const GLenum error = glGetError(); error != GL_NO_ERROR) {
+        YA_CORE_ERROR("OpenGLBuffer: '{}' ({} bytes) failed with GL error 0x{:x}", _name, _size, error);
+        glDeleteBuffers(1, &_handle);
+        _handle = 0;
+        return;
+    }
+
+    if (_hostVisible) {
+        _mirror.resize(_size);
+        if (ci.data.has_value() && _size != 0) {
+            std::memcpy(_mirror.data(), ci.data.value(), _size);
+        }
+    }
+
+    YA_CORE_TRACE("OpenGLBuffer: '{}' {} bytes target=0x{:x} hostVisible={}", _name, _size, _target,
+                  _hostVisible);
 }
 
 OpenGLBuffer::~OpenGLBuffer()
 {
-    if (_mappedData) {
-        unmap();
-    }
-
     if (_handle != 0) {
         glDeleteBuffers(1, &_handle);
-        _handle = 0;
     }
+    _handle = 0;
 }
 
-void OpenGLBuffer::createBufferInternal(const void *data, GLsizeiptr size, GLenum usage)
+bool OpenGLBuffer::writeData(const void* data, uint32_t size, uint32_t offset)
 {
-    glGenBuffers(1, &_handle);
-    glBindBuffer(_target, _handle);
-    glBufferData(_target, size, data, usage);
-    glBindBuffer(_target, 0);
-}
-
-bool OpenGLBuffer::writeData(const void *data, uint32_t size, uint32_t offset)
-{
-    if (!data) {
-        YA_CORE_ERROR("OpenGLBuffer::writeData - data is null");
+    if (data == nullptr) {
+        YA_CORE_ERROR("OpenGLBuffer::writeData('{}'): data is null", _name);
+        return false;
+    }
+    if (!_hostVisible) {
+        YA_CORE_ERROR("OpenGLBuffer::writeData('{}'): buffer is not host visible", _name);
+        return false;
+    }
+    if (size == 0 && offset != 0) {
+        YA_CORE_ERROR("OpenGLBuffer::writeData('{}'): size==0 requires offset==0", _name);
+        return false;
+    }
+    const uint32_t writeSize = size == 0 ? _size : size;
+    if (static_cast<uint64_t>(offset) + writeSize > _size) {
+        YA_CORE_ERROR("OpenGLBuffer::writeData('{}'): range [{}, {}) exceeds size {}", _name, offset,
+                      static_cast<uint64_t>(offset) + writeSize, _size);
         return false;
     }
 
-    uint32_t writeSize = (size == 0) ? _size : size;
-    if (offset + writeSize > _size) {
-        YA_CORE_ERROR("OpenGLBuffer::writeData - write would exceed buffer size");
-        return false;
+    if (writeSize != 0) {
+        std::memcpy(_mirror.data() + offset, data, writeSize);
+        upload(data, writeSize, offset);
     }
-
-    glBindBuffer(_target, _handle);
-    glBufferSubData(_target, offset, writeSize, data);
-    glBindBuffer(_target, 0);
-
     return true;
 }
 
 bool OpenGLBuffer::flush(uint32_t size, uint32_t offset)
 {
-    // OpenGL doesn't require explicit flushing for coherent memory
-    // This is a no-op for OpenGL
+    if (!_hostVisible) {
+        YA_CORE_ERROR("OpenGLBuffer::flush('{}'): buffer is not host visible", _name);
+        return false;
+    }
+    // Coherent memory: the upload already happened. Say "nothing to flush"
+    // rather than launching a second transfer with Vulkan's non-coherent
+    // meaning.
+    if (size == 0 && offset != 0) {
+        YA_CORE_ERROR("OpenGLBuffer::flush('{}'): size==0 requires offset==0", _name);
+        return false;
+    }
+    if (static_cast<uint64_t>(offset) + (size == 0 ? _size : size) > _size) {
+        YA_CORE_ERROR("OpenGLBuffer::flush('{}'): range exceeds size {}", _name, _size);
+        return false;
+    }
     return true;
 }
 
-void OpenGLBuffer::mapInternal(void **ptr)
+void OpenGLBuffer::mapInternal(void** ptr)
 {
-    if (!bHostVisible) {
-        YA_CORE_ERROR("OpenGLBuffer::map - buffer is not host visible");
+    if (!_hostVisible) {
+        YA_CORE_ERROR("OpenGLBuffer::map('{}'): buffer is not host visible", _name);
+        *ptr = nullptr;
+        return;
+    }
+    if (_mapped) {
+        YA_CORE_ERROR("OpenGLBuffer::map('{}'): buffer is already mapped", _name);
         *ptr = nullptr;
         return;
     }
 
-    if (_mappedData) {
-        *ptr = _mappedData;
-        return;
+    if (_memory == EMemoryUsage::GpuToCpu) {
+        // Readback: the GPU's writes are what the caller wants to see.
+        download();
     }
-
-    glBindBuffer(_target, _handle);
-    _mappedData = glMapBuffer(_target, GL_READ_WRITE);
-    glBindBuffer(_target, 0);
-
-    *ptr = _mappedData;
+    _mapped = true;
+    *ptr    = _mirror.empty() ? nullptr : _mirror.data();
 }
 
 void OpenGLBuffer::unmap()
 {
-    if (!_mappedData) {
+    if (!_mapped) {
         return;
     }
+    if (_memory != EMemoryUsage::GpuToCpu && !_mirror.empty()) {
+        // The RHI's map carries no range, so the whole buffer is the unit of
+        // transfer. Stated here because it is the difference between a
+        // 2.7 MB streamed vertex buffer and a 40-byte uniform.
+        upload(_mirror.data(), static_cast<uint32_t>(_mirror.size()), 0);
+    }
+    _mapped = false;
+}
 
+BufferHandle OpenGLBuffer::getHandle() const
+{
+    return BufferHandle(reinterpret_cast<void*>(static_cast<uintptr_t>(_handle)));
+}
+
+void OpenGLBuffer::upload(const void* data, uint32_t size, uint32_t offset)
+{
     glBindBuffer(_target, _handle);
-    glUnmapBuffer(_target);
+    glBufferSubData(_target, static_cast<GLintptr>(offset), static_cast<GLsizeiptr>(size), data);
     glBindBuffer(_target, 0);
-
-    _mappedData = nullptr;
 }
 
-void OpenGLBuffer::bind() const
+void OpenGLBuffer::download()
 {
+    if (_size == 0) {
+        return;
+    }
     glBindBuffer(_target, _handle);
-}
-
-void OpenGLBuffer::unbind() const
-{
+    glGetBufferSubData(_target, 0, static_cast<GLsizeiptr>(_size), _mirror.data());
     glBindBuffer(_target, 0);
 }
 

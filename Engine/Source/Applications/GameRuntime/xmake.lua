@@ -35,4 +35,6 @@ target("ya-game-runtime")
     -- (LuaBackend.h, ScriptInstanceOps.h); sol2/lua stay inside ya-script-lua.
     add_deps("ya-script-lua")
     add_packages("glm", "nlohmann_json", "cxxopts", { public = true })
-    add_packages("vulkan-memory-allocator", "glad", "quickjs-ng", "vulkansdk", "stb")
+    -- The backend target brings its own SDK package; the runtime names only
+    -- what it uses itself.
+    add_packages("glad", "quickjs-ng", "stb")

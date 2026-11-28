@@ -50,19 +50,16 @@ TEST(RenderAPISwitchTest, BackendNamesArePrintable)
     EXPECT_STREQ(ERenderAPI::getName(ERenderAPI::ENUM_MAX), "Invalid");
 }
 
-/// Availability is the build's answer, so the expectation is the macro that
-/// made the backend's sources part of this build.
+/// Vulkan's availability is macro-derived: the macro is what puts the device
+/// class in the build. GL has no macro answer -- its target is compiled but its
+/// device is a later step -- so its expectation is the tripwire in
+/// AvailabilityAgreesWithConstruction, not a second copy here.
 TEST(RenderAPISwitchTest, AvailabilityMatchesWhatThisBuildCompiles)
 {
 #if YA_HAVE_VULKAN_BACKEND
     EXPECT_TRUE(IRender::isRenderAPIAvailable(ERenderAPI::Vulkan));
 #else
     EXPECT_FALSE(IRender::isRenderAPIAvailable(ERenderAPI::Vulkan));
-#endif
-#if YA_HAVE_GL_BACKEND
-    EXPECT_TRUE(IRender::isRenderAPIAvailable(ERenderAPI::OpenGL));
-#else
-    EXPECT_FALSE(IRender::isRenderAPIAvailable(ERenderAPI::OpenGL));
 #endif
 }
 
@@ -92,6 +89,16 @@ TEST(RenderAPISwitchTest, AvailabilityAgreesWithConstruction)
         EXPECT_EQ(device != nullptr, IRender::isRenderAPIAvailable(api))
             << ERenderAPI::getName(api) << " answered differently to 'available' and 'create'";
     }
+
+#if YA_HAVE_GL_BACKEND
+    // The tripwire for the step that lands the GL device, kept in the test that
+    // guards the invariant instead of in a comment somewhere: as soon as
+    // IRender::create can construct GL, the gate, the factory's case and this
+    // expectation must flip in the same commit. Until then "the target is
+    // compiled in but nothing can be constructed" is a fact the suite asserts.
+    EXPECT_FALSE(IRender::isRenderAPIAvailable(ERenderAPI::OpenGL))
+        << "the GL device has landed: flip the availability gate and this expectation together";
+#endif
 }
 
 TEST(RenderAPISwitchTest, FreshRuntimeNamesNoBackendAndStagesNothing)

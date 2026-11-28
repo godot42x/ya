@@ -1,18 +1,6 @@
 -- A backend is a BUILD choice: the option decides whether its sources and the
--- target that constructs its concrete types are in the graph at all. The
--- OpenGL sources in ./OpenGL are kept for reference and have no target, so
--- asking for that backend is refused here instead of producing a build whose
--- device can never be created.
--- Refused from a target script, not at project load: the load scope does not
--- expose raise(), and a configure that cannot be honoured has to fail instead of
--- quietly building a renderer-less binary.
-if ya_has_opengl_backend() then
-    target("ya-rhi")
-        on_config(function(target)
-            raise("--ya_opengl=on has nothing to compile: Engine/Source/Framework/RHI/Backend/OpenGL "
-                .. "is reference source only, and Vulkan is the only backend target in this tree")
-        end)
-end
+-- target that constructs its concrete types are in the graph at all. Each
+-- backend is its own target and they never mix.
 
 -- Generic backend glue: platform-independent texture decode/upload helpers
 -- (Texture::fromMemory/fromData/createCubeMap/...) driven through the RHI
@@ -31,7 +19,8 @@ target("ya-rhi-backend-common")
     add_files("Texture.cpp", "TextureLibrary.cpp")
     add_files("STB.cpp", { unity_ignored = true })
     add_deps("ya-rhi", { public = true })
-    add_packages("vulkansdk", "stb", "ktx")
+    -- This layer is backend-agnostic glue: it must not require a backend's SDK.
+    add_packages("stb", "ktx")
     if not ya_has_vulkan_backend() then
         -- The platform-dispatching factories (IRender::create,
         -- IRenderPass::create, IDescriptorSetLayout::create, ...) are not a
@@ -69,4 +58,29 @@ if ya_has_vulkan_backend() then
         add_deps("ya-rhi-backend-common")
         add_packages("vulkansdk", "vulkan-memory-allocator", { public = true })
         add_packages("stb")
+end
+
+-- OpenGL backend. The sources under ./OpenGL were written against an older
+-- IRender (begin/end + a renderer-owned swapchain) and an older command model,
+-- so only the resource layer is built here; the device/context/presentation and
+-- the command sink are separate steps of .agent/plan/opengl-backend/plan.md and
+-- join this target when they land. Listing the files explicitly (rather than
+-- OpenGL/**.cpp) is what keeps the reference sources out of the binary.
+if ya_has_opengl_backend() then
+    target("ya-rhi-gl")
+        set_kind(ya_target_kind())
+        ya_std_module("YA_RHI_BACKEND_API")
+        add_includedirs("./OpenGL", { public = true })
+        add_files("OpenGL/OpenGLFormat.cpp", "OpenGL/OpenGLImage.cpp",
+            "OpenGL/OpenGLBuffer.cpp", "OpenGL/OpenGLSampler.cpp",
+            "OpenGL/OpenGLRenderResourceFactory.cpp", "OpenGL/OpenGLContext.cpp")
+        add_headerfiles("OpenGL/OpenGLFormat.h", "OpenGL/OpenGLImage.h",
+            "OpenGL/OpenGLBuffer.h", "OpenGL/OpenGLSampler.h",
+            "OpenGL/OpenGLRenderResourceFactory.h", "OpenGL/OpenGLContext.h")
+        add_deps("ya-rhi", { public = true })
+        add_packages("glad", { public = true })
+        add_packages("libsdl3")
+        -- macOS marks every GL entry point deprecated; the backend targets 4.1
+        -- core on purpose, so the warnings would be pure noise.
+        add_defines("GL_SILENCE_DEPRECATION")
 end

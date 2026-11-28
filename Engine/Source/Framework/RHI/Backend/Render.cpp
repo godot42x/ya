@@ -7,20 +7,18 @@
 namespace ya
 {
 
-SurfaceId IRender::createSurfaceContext(INativeWindow& window, const SwapchainCreateInfo& swapchainCI)
+namespace
 {
-    (void)window;
-    (void)swapchainCI;
-    // A backend that cannot register surfaces reports that as an invalid id
-    // rather than by returning a half-built context the caller then owns.
-    return {};
-}
 
-bool IRender::isRenderAPIAvailable(ERenderAPI::T api)
+/// Whether this build compiles the backend's sources at all.
+///
+/// Deliberately separate from isRenderAPIAvailable(): a target can be in the
+/// graph before its device is (the GL backend is in exactly that state until
+/// the device/context step), and the two failures need different messages. A
+/// reader told "this build compiles no such backend" goes and looks at the
+/// configure; a reader told "compiled in, device not written yet" does not.
+bool backendIsInThisBuild(ERenderAPI::T api)
 {
-    // The macros ARE the answer: they are what makes the concrete backend's
-    // sources (and therefore its class) part of this build. A separate list of
-    // "supported APIs" could disagree with the targets that were compiled.
     switch (api) {
 #if YA_HAVE_VULKAN_BACKEND
     case ERenderAPI::Vulkan: return true;
@@ -37,16 +35,59 @@ bool IRender::isRenderAPIAvailable(ERenderAPI::T api)
     return false;
 }
 
+} // namespace
+
+SurfaceId IRender::createSurfaceContext(INativeWindow& window, const SwapchainCreateInfo& swapchainCI)
+{
+    (void)window;
+    (void)swapchainCI;
+    // A backend that cannot register surfaces reports that as an invalid id
+    // rather than by returning a half-built context the caller then owns.
+    return {};
+}
+
+bool IRender::isRenderAPIAvailable(ERenderAPI::T api)
+{
+    // The answer is "create() can construct this backend", not "the backend's
+    // target is in the graph": a target can be compiled before its device
+    // exists (the GL backend is in that state until the presentation-surface
+    // step), and returning an IRender whose init() can never succeed would move
+    // the failure into frame recording. AvailabilityAgreesWithConstruction is
+    // what keeps this switch and create()'s cases in step.
+    switch (api) {
+#if YA_HAVE_VULKAN_BACKEND
+    case ERenderAPI::Vulkan: return true;
+#endif
+    // The GL target is compiled (YA_HAVE_GL_BACKEND) but has no device yet, so
+    // the case stays out of here until that step lands.
+    case ERenderAPI::OpenGL:
+    case ERenderAPI::None:
+    case ERenderAPI::DirectX12:
+    case ERenderAPI::Metal:
+    case ERenderAPI::ENUM_MAX:
+        break;
+    }
+    return false;
+}
+
 IRender *IRender::create(const RenderCreateInfo &ci)
 {
     // One gate for both questions a caller can ask ("can this build create X?"
     // and "give me X"), so the two can never answer differently.
     if (!isRenderAPIAvailable(ci.renderAPI)) {
-        // Not a fallback: a backend this build did not compile cannot create a
-        // device, and substituting another API would move the failure to
-        // whatever reads the frame.
-        YA_CORE_ERROR("IRender::create: {} was requested, but this build compiles no such backend",
-                      ERenderAPI::getName(ci.renderAPI));
+        // Not a fallback: a backend that cannot produce a device here must say
+        // so, and substituting another API would move the failure to whatever
+        // reads the frame. Which of the two reasons applies is the difference
+        // between "wrong configure" and "work not done yet".
+        if (backendIsInThisBuild(ci.renderAPI)) {
+            YA_CORE_ERROR("IRender::create: {} is compiled into this build but has no device yet; "
+                          "the device/context and command sink are the opengl-backend plan's S4 step",
+                          ERenderAPI::getName(ci.renderAPI));
+        }
+        else {
+            YA_CORE_ERROR("IRender::create: {} was requested, but this build compiles no such backend",
+                          ERenderAPI::getName(ci.renderAPI));
+        }
         return nullptr;
     }
 
