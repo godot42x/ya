@@ -224,4 +224,16 @@ std::string assetTypeNameForRefType(type_index_t type)
     return desc ? desc->name : std::string{};
 }
 
+std::vector<std::string> assetTypeExtensions(type_index_t refType)
+{
+    const std::optional<AssetTypeDesc> desc = AssetTypeRegistry::get().findByRefType(refType);
+    return desc ? desc->extensions : std::vector<std::string>{};
+}
+
+std::string assetTypeExtension(type_index_t refType)
+{
+    const std::vector<std::string> extensions = assetTypeExtensions(refType);
+    return extensions.empty() ? std::string{} : extensions.front();
+}
+
 } // namespace ya

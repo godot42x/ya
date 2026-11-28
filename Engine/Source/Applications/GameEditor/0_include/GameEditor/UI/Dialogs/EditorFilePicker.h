@@ -1,8 +1,12 @@
 #pragma once
 
 #include "Core/Common/AssetTypeRegistry.h"
+#include "GUI/Widgets/UIDocumentAssetRef.h"
 #include "GameEditor/FileExplorer.h"
 #include "GameEditor/UI/Dialogs/EditorAssetPicker.h"
+#include "Resource/Core/Material/MaterialDocument.h"
+#include "Scene/Serialization/SceneAssetRef.h"
+#include "Script/Lua/LuaScriptAssetRef.h"
 
 #include <functional>
 #include <string>
@@ -52,7 +56,7 @@ using EditorFilePickerCallback = std::function<void(FEditorFilePickerRequest req
     FEditorFilePickerRequest request;
     request.title          = "Select Lua Script";
     request.configScope    = "filePicker.script";
-    request.extensions     = {".lua"};
+    request.extensions     = assetTypeExtensions(type_index_v<LuaScriptAssetRef>);
     request.currentPath    = std::move(currentPath);
     request.onPicked       = std::move(onPicked);
     return request;
@@ -64,7 +68,7 @@ using EditorFilePickerCallback = std::function<void(FEditorFilePickerRequest req
     FEditorFilePickerRequest request;
     request.title          = "Select Material";
     request.configScope    = "filePicker.material";
-    request.extensions     = {".mat", ".material"};
+    request.extensions     = assetTypeExtensions(type_index_v<MaterialAssetRef>);
     request.currentPath    = std::move(currentPath);
     request.onPicked       = std::move(onPicked);
     return request;
@@ -89,7 +93,7 @@ using EditorFilePickerCallback = std::function<void(FEditorFilePickerRequest req
     FEditorFilePickerRequest request;
     request.title        = "Open Scene";
     request.configScope  = "filePicker.openScene";
-    request.extensions   = {".scene.json"};
+    request.extensions   = assetTypeExtensions(type_index_v<SceneAssetRef>);
     request.confirmLabel = "Open";
     request.currentPath  = std::move(currentPath);
     request.onPicked     = std::move(onPicked);
@@ -102,7 +106,7 @@ using EditorFilePickerCallback = std::function<void(FEditorFilePickerRequest req
     FEditorFilePickerRequest request;
     request.title          = "Select Default Scene";
     request.configScope    = "filePicker.defaultScene";
-    request.extensions     = {".scene.json"};
+    request.extensions     = assetTypeExtensions(type_index_v<SceneAssetRef>);
     request.currentPath    = std::move(currentPath);
     request.onPicked       = std::move(onPicked);
     return request;
@@ -119,7 +123,7 @@ using EditorFilePickerCallback = std::function<void(FEditorFilePickerRequest req
     request.selectionMode   = FileExplorer::SelectionMode::Directory;
     request.confirmLabel    = "Save";
     request.saveAsName      = std::move(defaultName);
-    request.saveAsExtension = ".scene.json";
+    request.saveAsExtension = assetTypeExtension(type_index_v<SceneAssetRef>);
     request.nameFieldLabel  = "Scene Name";
     request.currentPath     = std::move(currentPath);
     request.onPicked        = std::move(onPicked);
@@ -136,7 +140,7 @@ using EditorFilePickerCallback = std::function<void(FEditorFilePickerRequest req
     request.selectionMode   = FileExplorer::SelectionMode::Directory;
     request.confirmLabel    = "Save";
     request.saveAsName      = std::move(defaultName);
-    request.saveAsExtension = ".yaui.json";
+    request.saveAsExtension = assetTypeExtension(type_index_v<UIDocumentAssetRef>);
     request.nameFieldLabel  = "Document Name";
     request.onPicked        = std::move(onPicked);
     return request;

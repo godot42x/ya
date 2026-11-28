@@ -91,6 +91,7 @@ void EditorLayer::refreshProjectBrowser()
         if (!entry.is_regular_file()) {
             continue;
         }
+        // asset-type-waiver: the project descriptor is a discovered file, not an asset type
         if (entry.path().extension() != ".yaproject") {
             continue;
         }

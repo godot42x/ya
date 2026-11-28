@@ -665,7 +665,8 @@ void EditorSurface::buildEditorChrome(const FEditorSurfaceContext& context)
     }
     if (_layer) {
         if (const std::optional<std::string>& openAsset = app->getDesc().openAsset; openAsset && !openAsset->empty()) {
-            if (const EditorContentOpener* opener = EditorContentOpenerRegistry::get().find(*openAsset)) {
+            if (const EditorContentOpener* opener =
+                    EditorContentOpenerRegistry::get().openerForPath(*openAsset)) {
                 (*opener)(*_layer, *openAsset);
             }
             else {

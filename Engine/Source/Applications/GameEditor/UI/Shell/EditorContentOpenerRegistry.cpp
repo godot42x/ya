@@ -1,55 +1,21 @@
 #include "GameEditor/UI/Shell/EditorContentOpenerRegistry.h"
 
+#include "Core/Common/AssetTypeRegistry.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "GameEditor/Animation/SpriteAnimationSetEditModel.h"
 #include "GameEditor/EditorLayer.h"
 #include "GameEditor/UI/Ops/EditorPrefabOps.h"
+#include "GameRuntime/Sequence/SequenceAssetRef.h"
+#include "GUI/Widgets/UIDocumentAssetRef.h"
+#include "Resource/Core/Material/MaterialDocument.h"
+#include "Scene/Serialization/PrefabDocument.h"
+#include "Scene/Serialization/SceneAssetRef.h"
+#include "Script/Lua/LuaScriptAssetRef.h"
+
+#include <optional>
 
 namespace ya
 {
-
-namespace
-{
-
-[[nodiscard]] char asciiLower(unsigned char ch)
-{
-    if (ch >= 'A' && ch <= 'Z') {
-        return static_cast<char>(ch - 'A' + 'a');
-    }
-    return static_cast<char>(ch);
-}
-
-[[nodiscard]] std::string normalizeExtension(std::string_view extension)
-{
-    std::string normalized;
-    normalized.reserve(extension.size() + 1);
-    if (extension.empty() || extension.front() != '.') {
-        normalized.push_back('.');
-    }
-    for (char ch : extension) {
-        normalized.push_back(asciiLower(static_cast<unsigned char>(ch)));
-    }
-    if (normalized.size() <= 1) {
-        return {};
-    }
-    return normalized;
-}
-
-[[nodiscard]] bool endsWithIgnoreCase(std::string_view path, std::string_view lowerSuffix)
-{
-    if (lowerSuffix.empty() || path.size() < lowerSuffix.size()) {
-        return false;
-    }
-    const std::string_view tail = path.substr(path.size() - lowerSuffix.size());
-    for (size_t i = 0; i < lowerSuffix.size(); ++i) {
-        if (asciiLower(static_cast<unsigned char>(tail[i])) != lowerSuffix[i]) {
-            return false;
-        }
-    }
-    return true;
-}
-
-} // namespace
 
 EditorContentOpenerRegistry& EditorContentOpenerRegistry::get()
 {
@@ -61,56 +27,52 @@ EditorContentOpenerRegistry& EditorContentOpenerRegistry::get()
     return registry;
 }
 
-void EditorContentOpenerRegistry::registerOpener(std::string extension, EditorContentOpener opener)
+void EditorContentOpenerRegistry::registerOpener(type_index_t refType, EditorContentOpener opener)
 {
     if (!opener) {
         return;
     }
-    std::string key = normalizeExtension(extension);
-    if (key.empty()) {
-        return;
-    }
     for (FEditorContentOpener& entry : _openers) {
-        if (entry.extension == key) {
+        if (entry.refType == refType) {
             entry.open = std::move(opener);
             return;
         }
     }
     _openers.push_back(FEditorContentOpener{
-        .extension = std::move(key),
-        .open      = std::move(opener),
+        .refType = refType,
+        .open    = std::move(opener),
     });
 }
 
-const EditorContentOpener* EditorContentOpenerRegistry::find(std::string_view utf8Path) const
+const EditorContentOpener* EditorContentOpenerRegistry::openerForPath(std::string_view utf8Path) const
 {
-    const FEditorContentOpener* best = nullptr;
-    for (const FEditorContentOpener& entry : _openers) {
-        if (!endsWithIgnoreCase(utf8Path, entry.extension)) {
-            continue;
-        }
-        if (best == nullptr || entry.extension.size() > best->extension.size()) {
-            best = &entry;
-        }
-    }
-    if (best == nullptr) {
+    if (utf8Path.empty()) {
         return nullptr;
     }
-    return &best->open;
+    const std::optional<AssetTypeDesc> type = AssetTypeRegistry::get().findByPath(std::string(utf8Path));
+    if (!type) {
+        return nullptr;
+    }
+    for (const FEditorContentOpener& entry : _openers) {
+        if (entry.refType == type->refType) {
+            return &entry.open;
+        }
+    }
+    return nullptr;
 }
 
 void registerBuiltinContentOpeners(EditorContentOpenerRegistry& registry)
 {
-    registry.registerOpener(".scene.json", [](EditorLayer& layer, std::string utf8Path) {
+    registry.registerOpener(type_index_v<SceneAssetRef>, [](EditorLayer& layer, std::string utf8Path) {
         layer.cmdLoadScene(std::move(utf8Path));
     });
-    registry.registerOpener(".prefab.json", [](EditorLayer& layer, std::string utf8Path) {
+    registry.registerOpener(type_index_v<PrefabAssetRef>, [](EditorLayer& layer, std::string utf8Path) {
         (void)instantiatePrefabAsset(layer, std::move(utf8Path));
     });
-    registry.registerOpener(".lua", [](EditorLayer& layer, std::string utf8Path) {
+    registry.registerOpener(type_index_v<LuaScriptAssetRef>, [](EditorLayer& layer, std::string utf8Path) {
         (void)layer.openDocumentEditor(EEditorDocumentKind::Script, std::move(utf8Path));
     });
-    registry.registerOpener(".yaui.json", [](EditorLayer& layer, std::string utf8Path) {
+    registry.registerOpener(type_index_v<UIDocumentAssetRef>, [](EditorLayer& layer, std::string utf8Path) {
         // One funnel for every UI entry (content browser, inspector, hierarchy
         // context menu): it loads the designer session, binds the UI page and
         // raises the tab.
@@ -123,22 +85,19 @@ void registerBuiltinContentOpeners(EditorContentOpenerRegistry& registry)
         }
         (void)layer.openDocumentEditor(EEditorDocumentKind::UI, std::move(assetPath));
     });
-
-    const EditorContentOpener openMaterial = [](EditorLayer& layer, std::string utf8Path) {
+    registry.registerOpener(type_index_v<MaterialAssetRef>, [](EditorLayer& layer, std::string utf8Path) {
         (void)layer.openDocumentEditor(EEditorDocumentKind::Material, std::move(utf8Path));
-    };
-    registry.registerOpener(".mat", openMaterial);
-    registry.registerOpener(".material", openMaterial);
-    registry.registerOpener(".yaanim.json", [](EditorLayer& layer, std::string utf8Path) {
+    });
+    registry.registerOpener(type_index_v<SpriteAnimationSetRef>, [](EditorLayer& layer, std::string utf8Path) {
         std::string assetPath = SpriteAnimationSetEditModel::canonicalAssetPath(utf8Path);
         if (assetPath.empty()) {
             assetPath = std::move(utf8Path);
         }
         layer.requestOpenAnimationSet(std::move(assetPath));
     });
-    // Data, not a new asset kind: the sequence tab is where the document is
+    // Data, not a new editor document: the sequence tab is where the document is
     // played, so the opener only queues the path and raises that tab.
-    registry.registerOpener(".sequence.json", [](EditorLayer& layer, std::string utf8Path) {
+    registry.registerOpener(type_index_v<SequenceAssetRef>, [](EditorLayer& layer, std::string utf8Path) {
         layer.requestOpenSequence(std::move(utf8Path));
     });
 }

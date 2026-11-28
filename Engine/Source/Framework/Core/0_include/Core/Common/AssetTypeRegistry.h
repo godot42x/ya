@@ -151,4 +151,14 @@ class YA_CORE_API AssetTypeRegistry
 /// a ref type into the type name a registry record carries.
 [[nodiscard]] YA_CORE_API std::string assetTypeNameForRefType(type_index_t type);
 
+/// Every extension the type of `refType` declares, or an empty list when the ref
+/// type is not registered. The single place that turns a type into the suffix list
+/// a picker filters on.
+[[nodiscard]] YA_CORE_API std::vector<std::string> assetTypeExtensions(type_index_t refType);
+
+/// The canonical extension of `refType`: the first one the type declares, or an
+/// empty string when the type is unknown or declares none. Writers append this
+/// instead of spelling a suffix of their own; an empty answer is a caller error.
+[[nodiscard]] YA_CORE_API std::string assetTypeExtension(type_index_t refType);
+
 } // namespace ya

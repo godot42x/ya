@@ -457,7 +457,7 @@ void EditorContentBrowserTab::activateItem(const std::filesystem::path& path, bo
     }
     selectItem(path, false);
     std::string utf8Path = path_utils::pathToUtf8String(path);
-    if (const EditorContentOpener* opener = EditorContentOpenerRegistry::get().find(utf8Path)) {
+    if (const EditorContentOpener* opener = EditorContentOpenerRegistry::get().openerForPath(utf8Path)) {
         (*opener)(*_layer, std::move(utf8Path));
     }
 }

@@ -189,10 +189,13 @@ class ScanRun
                     // registry identity is a missing sidecar / document head. This is
                     // exactly how GreedySnake's sprite texture silently disappeared:
                     // the reference was kept as a path node and no one noticed the
-                    // texture was never registered. Path-only formats (lua modules,
-                    // shaders, fonts, scene/UI documents without a head) are not in
-                    // AssetTypeRegistry, so they stay path nodes without a diagnostic.
-                    if (AssetTypeRegistry::get().findByPath(spelled.physicalPath).has_value()) {
+                    // texture was never registered. A path-only type (a lua module, a
+                    // scene or UI document opened by path) declares neither a store
+                    // nor a runtime resource: it owns no identity to be missing, so it
+                    // stays a path node without a diagnostic.
+                    const std::optional<AssetTypeDesc> type =
+                        AssetTypeRegistry::get().findByPath(spelled.physicalPath);
+                    if (type && (type->store != nullptr || type->resourceType != 0)) {
                         diagnose(EAssetDependencyDiagnosticCode::UnresolvedReference, ownerPath, declaration.origin,
                                  "path '" + declaration.path +
                                      "' has no identity: no sidecar or document head owns it; create its .ya-meta.json");

@@ -6,10 +6,13 @@
 #include "GUI/Widgets/UIDocumentStore.h"
 #include "ECS/Component.h"
 #include "ECS/Systems/Components/CameraComponent.h"
+#include "Core/Common/AssetTypeRegistry.h"
 #include "Core/Log.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "Scene/Core/Scene.h"
 #include "Scene/Serialization/PrefabInstance.h"
+#include "Scene/Serialization/SceneAssetRef.h"
+#include "Script/Lua/LuaScriptAssetRef.h"
 
 #include <algorithm>
 #include <cmath>
@@ -433,8 +436,15 @@ bool EditorLayer::createUiScript(std::string vfsDirectory, std::string name)
         YA_CORE_WARN("createUiScript: empty or illegal name");
         return false;
     }
-    if (!name.ends_with(".lua")) {
-        name += ".lua";
+    // The script type owns the suffix; a type that declares none cannot name a
+    // script, so say so instead of inventing one here.
+    const std::string scriptExtension = assetTypeExtension(type_index_v<LuaScriptAssetRef>);
+    if (scriptExtension.empty()) {
+        YA_CORE_ERROR("createUiScript: the Lua script type declares no extension");
+        return false;
+    }
+    if (!name.ends_with(scriptExtension)) {
+        name += scriptExtension;
     }
     const std::string path = joinVfsPath(std::move(vfsDirectory), name);
     VirtualFileSystem* vfs = VirtualFileSystem::get();
@@ -744,7 +754,10 @@ void EditorLayer::cmdOpenScene()
             _filePickerHandler(makeSceneOpenPickerRequest(_currentScenePath, std::move(onPicked)));
             return;
         }
-        _filePicker.open("Open Scene", _currentScenePath, {".scene.json"}, std::move(onPicked));
+        _filePicker.open("Open Scene",
+                         _currentScenePath,
+                         assetTypeExtensions(type_index_v<SceneAssetRef>),
+                         std::move(onPicked));
     });
 }
 

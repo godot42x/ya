@@ -1462,8 +1462,20 @@ FAssetTypeReport AssetOperations::assetTypes()
         if (desc.extensions.empty()) {
             continue;
         }
-        const bool packable =
-            desc.isDocument || AssetImporterRegistry::get().find(desc.name) != nullptr;
+        // Packable means "the runtime reads these authored bytes and the graph can
+        // follow their edges". A document or an imported source has that by
+        // construction; a type whose format registers a dependency producer does too
+        // (scene, .yaui, .yaanim, .lua, .prefab, .ya.material, .yatileset). A type with
+        // no producer would ship bytes whose references nobody can prove.
+        bool packable = desc.isDocument || AssetImporterRegistry::get().find(desc.name) != nullptr;
+        if (!packable) {
+            for (const std::string& extension : desc.extensions) {
+                if (hasAssetDependencyProducer(extension)) {
+                    packable = true;
+                    break;
+                }
+            }
+        }
         FAssetTypePacking packing;
         packing.name = desc.name;
         for (const std::string& extension : desc.extensions) {

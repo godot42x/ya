@@ -91,8 +91,10 @@ std::string resolveCpuProfilePath(const AppDesc& appDesc, std::string_view runId
         outputPath = std::filesystem::path(resolveOutputDir(appDesc)) / std::format("{}.cpu.speedscope.json", runId);
     }
 
-    if (outputPath.extension() != ".json") {
-        outputPath.replace_extension(".json");
+    // asset-type-waiver: speedscope output file suffix, not an asset type decision
+    constexpr const char* kProfileExtension = ".json";
+    if (outputPath.extension() != kProfileExtension) {
+        outputPath.replace_extension(kProfileExtension);
     }
     return outputPath.string();
 }

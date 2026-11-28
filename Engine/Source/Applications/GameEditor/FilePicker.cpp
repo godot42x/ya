@@ -1,6 +1,8 @@
 #include "GameEditor/FilePicker.h"
 #include "Core/Common/AssetRef.h"
 #include "Core/Common/AssetTypeRegistry.h"
+#include "Resource/Core/Material/MaterialDocument.h"
+#include "Script/Lua/LuaScriptAssetRef.h"
 #include "Core/Config/ConfigManager.h"
 #include "Core/Log.h"
 #include "Core/System/PathUtils.h"
@@ -60,12 +62,19 @@ void FilePicker::close()
 
 void FilePicker::openScriptPicker(const std::string &currentPath, Callback onConfirm)
 {
-    open("Select Lua Script", currentPath, {".lua"}, onConfirm);
+    // The script's type owns the suffix; the dialog only needs it as a filter.
+    const std::optional<AssetTypeDesc> script =
+        AssetTypeRegistry::get().findByRefType(type_index_v<LuaScriptAssetRef>);
+    open("Select Lua Script", currentPath, script ? script->extensions : std::vector<std::string>{}, onConfirm);
 }
 
 void FilePicker::openMaterialPicker(const std::string &currentPath, Callback onConfirm)
 {
-    open("Select Material", currentPath, {".mat", ".material"}, onConfirm);
+    // A material document is .ya.material.json; ".mat"/".material" were the dead
+    // spellings the opener table used to accept and no file ever used.
+    const std::optional<AssetTypeDesc> material =
+        AssetTypeRegistry::get().findByRefType(type_index_v<MaterialAssetRef>);
+    open("Select Material", currentPath, material ? material->extensions : std::vector<std::string>{}, onConfirm);
 }
 
 void FilePicker::openTexturePicker(const std::string &currentPath, Callback onConfirm)

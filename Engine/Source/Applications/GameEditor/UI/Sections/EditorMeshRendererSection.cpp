@@ -1,6 +1,7 @@
 #include "GameEditor/UI/Sections/EditorMeshRendererSection.h"
 
 #include "Core/Common/AssetRef.h"
+#include "Core/Common/AssetTypeRegistry.h"
 #include "Core/Reflection/ReflectionSerializer.h"
 #include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "ECS/Entity.h"
@@ -83,14 +84,19 @@ std::string safeMaterialFileName(std::string name)
     if (cleaned.empty()) {
         cleaned = "Material";
     }
-    constexpr std::string_view suffix = ".ya.material.json";
-    if (cleaned.size() < suffix.size() ||
-        cleaned.compare(cleaned.size() - suffix.size(), suffix.size(), suffix) != 0) {
-        if (cleaned.size() >= 5 && cleaned.compare(cleaned.size() - 5, 5, ".json") == 0) {
-            cleaned.erase(cleaned.size() - 5);
-        }
-        cleaned += suffix;
+    const std::string materialExtension = assetTypeExtension(type_index_v<MaterialAssetRef>);
+    if (materialExtension.empty() || cleaned.ends_with(materialExtension)) {
+        // No registered material type: leave the typed name alone rather than
+        // invent a suffix here. With the type known, the name already carries it.
+        return cleaned;
     }
+    // A user-typed .json is dropped only so "Name.json" cannot become
+    // "Name.json.ya.material.json"; it is not a material spelling this code accepts.
+    // asset-type-waiver: drops a typed .json before appending the material type's extension, not a type table
+    if (cleaned.size() >= 5 && cleaned.compare(cleaned.size() - 5, 5, ".json") == 0) {
+        cleaned.erase(cleaned.size() - 5);
+    }
+    cleaned += materialExtension;
     return cleaned;
 }
 

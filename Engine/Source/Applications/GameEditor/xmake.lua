@@ -13,6 +13,12 @@ target("ya-game-editor")
     -- an undeclared dependency that works by accident is one aggregate re-order away from a
     -- build failure in a checkout nobody changed.
     add_deps("ya-audio", { public = true })
+    -- EditorFilePicker.h names the Lua script type in its inline request builders
+    -- (the picker filter is the type's extension list), so the Lua module's public
+    -- include root is part of this target's public surface too. The scene/UI
+    -- document/material roots already reach the editor through ya-gui-tooling and
+    -- ya-engine; the script module was only a runtime dependency until now.
+    add_deps("ya-script-lua", { public = true })
     if get_config("ya_linkage") == "monolith" then
         -- Loaded by the runtime host; engine symbols resolve from the host
         -- exe (single engine instance) instead of embedding static libs.

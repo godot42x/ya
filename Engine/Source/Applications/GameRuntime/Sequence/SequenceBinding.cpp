@@ -1,5 +1,6 @@
 #include "GameRuntime/Sequence/SequenceBinding.h"
 
+#include "Core/Common/AssetTypeRegistry.h"
 #include "Core/Log.h"
 #include "Core/Reflection/PropertyAccessor.h"
 #include "ECS/Component.h"
@@ -10,6 +11,7 @@
 #include <reflects-core/lib.h>
 
 #include <format>
+#include <optional>
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 #include <glm/vec4.hpp>
@@ -75,14 +77,18 @@ std::string baseName(const std::string& path)
 
 /// "Content/Scenes/ShadowCascadeFarther.scene.json" and "ShadowCascadeFarther"
 /// both reduce to "ShadowCascadeFarther", so a scene known by path can still be
-/// compared with a scene known only by name.
+/// compared with a scene known only by name. The suffix stripped is the one the
+/// registry declares for the path's type, so this helper holds no spelling of its own.
 std::string sceneStem(const std::string& path)
 {
     std::string stem = baseName(path);
-    for (const char* suffix : {".scene.json", ".json", ".scene"}) {
-        const std::size_t length = std::char_traits<char>::length(suffix);
-        if (stem.size() > length && stem.compare(stem.size() - length, length, suffix) == 0) {
-            stem.resize(stem.size() - length);
+    const std::optional<AssetTypeDesc> type = AssetTypeRegistry::get().findByPath(stem);
+    if (!type) {
+        return stem;
+    }
+    for (const std::string& extension : type->extensions) {
+        if (stem.size() > extension.size() && assetPathHasExtension(stem, extension)) {
+            stem.resize(stem.size() - extension.size());
             break;
         }
     }

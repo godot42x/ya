@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Api.h"
+#include "Core/TypeIndex.h"
 
 #include <functional>
 #include <string>
@@ -18,14 +19,15 @@ using EditorContentOpener = std::function<void(EditorLayer& layer, std::string u
 
 struct FEditorContentOpener
 {
-    std::string          extension;
-    EditorContentOpener  open;
+    type_index_t        refType = 0;
+    EditorContentOpener open;
 };
 
-/// Extension → content opener. The key is a file suffix such as ".scene.json".
-/// Lookup is the longest case-insensitive match. `get()` is the process-wide
-/// table the content browser queries; it is seeded with the built-in openers,
-/// so another module can append or replace a suffix without editing that tab.
+/// Asset type -> content opener. The key is the ref type whose module declares the
+/// format; path -> type is AssetTypeRegistry's answer (longest declared extension
+/// wins), so this table never compares a file suffix itself. `get()` is the
+/// process-wide table the content browser queries; it is seeded with the built-in
+/// openers, so another module can add or replace an opener for its own type.
 class YA_GAME_EDITOR_API EditorContentOpenerRegistry
 {
     std::vector<FEditorContentOpener> _openers;
@@ -33,19 +35,22 @@ class YA_GAME_EDITOR_API EditorContentOpenerRegistry
   public:
     static EditorContentOpenerRegistry& get();
 
-    /// Replace the opener for this suffix, or append it. An empty suffix or
-    /// an empty opener is ignored. The suffix may omit the leading dot.
-    void registerOpener(std::string extension, EditorContentOpener opener);
+    /// Replace the opener for this asset type, or append it. An empty opener is
+    /// ignored. A type that declares no extension never matches a path, but the
+    /// registration is still accepted: the type, not this table, owns the suffix.
+    void registerOpener(type_index_t refType, EditorContentOpener opener);
 
-    /// Longest registered suffix of `utf8Path`, or nullptr. The pointer is
+    /// Opener of the asset type that owns `utf8Path`, or nullptr when no registered
+    /// type claims the path or the claiming type has no opener. The pointer is
     /// invalidated by the next registerOpener that grows the table.
-    [[nodiscard]] const EditorContentOpener* find(std::string_view utf8Path) const;
+    [[nodiscard]] const EditorContentOpener* openerForPath(std::string_view utf8Path) const;
 
     [[nodiscard]] const std::vector<FEditorContentOpener>& all() const { return _openers; }
 };
 
-/// .scene.json, .lua, .yaui.json, .mat, .material and .yaanim.json. Does not clear openers
-/// already registered for other suffixes.
+/// The built-in content openers: scene, prefab, Lua script, UI document, material,
+/// sprite animation set and sequence. Does not clear openers already registered for
+/// other types.
 YA_GAME_EDITOR_API void registerBuiltinContentOpeners(EditorContentOpenerRegistry& registry);
 
 } // namespace ya
