@@ -76,6 +76,33 @@ xmake ya-shader
 ./ya test --target ya --filter Suite.Test
 ```
 
+### checkout 构建权：owner 记录（不是锁）
+
+同一个 checkout 只允许它的 owner 构建。强制点在 `Script/ya_tools/build/lease.py` 的租约事务：
+在等 kernel flock **之前**先读 `build/.locks/checkout-owner.json`，不是 owner 就直接拒绝，不会等到超时才报。
+
+身份按顺序解析，拒绝信息里会打印这次用的是哪一条：
+
+1. `YA_CHECKOUT_OWNER`（显式，最高优先级）
+2. `dsh:$DSH_SESSION_ID`（每个 agent 会话独立）
+3. `local:$USER`
+
+```bash
+./ya b --claim-owner ya-runtime       # 认领/接管后再构建；test / run / run-editor / cfg 同样接受
+./ya setup                            # 新检出唯一允许默认认领的入口
+YA_CHECKOUT_STEAL=1 ./ya test ...     # 脚本里等价于 --claim-owner
+YA_CHECKOUT_OWNER=alice ./ya b ...    # 换一个身份；已经是记录里的身份时不需要
+```
+
+规则要点：
+
+- **没有记录就拒绝**，不会静默认领；只有 `./ya setup` 会认领无主 checkout，且绝不夺走别人的。
+- 记录**不是锁**：没有 TTL、不探测 owner 是否还活着。`--claim-owner` 无条件成功（唯一例外是并发认领时你是输家，会被告知赢家 id），接管追加到 `build/.locks/checkout-owner.log`（最多保留 50 条）。
+- 记录损坏/不可读时拒绝并提示 `--claim-owner`，不崩、也不静默重写。
+- `reading`（跑已构建的二进制、发布调试环境）同样检查，外人不能在你的树里跑。
+- 这是每个 checkout 的本地状态（`build/` 不入库）：**已有 worktree 升级后第一次构建前，先 `./ya b --claim-owner` 或 `./ya setup` 认领一次**。
+- 拒绝是用户错误：非零退出、无 traceback；消息里有 owner id、认领时间、worktree 路径、本次身份解析来源和两条出路。
+
 ### 跨平台入口：agent 脚本只用 Python
 
 不要把某台机器验证通过泛化成全平台支持；平台能力以当前构建和测试证据为准。**`Script/`、`Example/`、`Engine/` 下不允许

@@ -118,7 +118,11 @@ def build(argv: list[str], *, env: dict[str, str] | None = None, record: bool = 
     if not argv:
         raise ValueError("build() needs at least a target")
     root = (checkout or workspace.CHECKOUT).resolve()
-    # Machine headroom first: it is not this checkout's state, and waiting for the load average
+    # Ownership before anything that can take minutes: an owner mismatch is a user error and must
+    # be reported before the machine queue, not after it. The claim itself still happens under
+    # the kernel lock (see lease._settle_owner), so this step is read-only.
+    lease.check_owner("build " + " ".join(argv), checkout=root)
+    # Machine headroom next: it is not this checkout's state, and waiting for the load average
     # while holding the checkout lock would make a configure queue behind the machine.
     wait_for_headroom()
     with lease.held("build " + " ".join(argv), checkout=root):

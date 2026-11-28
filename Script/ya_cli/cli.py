@@ -11,8 +11,9 @@ import argparse
 import sys
 
 from ya_tools import environment
+from ya_tools.build import lease
 
-from . import PROG, SUBCOMMAND_PARSERS, CommandParser
+from . import PROG, SUBCOMMAND_PARSERS, CommandParser, fail
 from .commands import command_table
 
 DESCRIPTION = "YA workflow launcher. Uses xmake for build/run, Python for orchestration."
@@ -65,6 +66,13 @@ def main() -> int:
     func = getattr(args, "func", None)
     if func is None:
         parser.print_help()
-    else:
+        return 0
+    if getattr(args, "claim_owner", False):
+        lease.request_claim()
+    try:
         func(args)
+    except lease.CheckoutOwnerError as error:
+        # A refusal is a user error: the message names the owner and both ways out, and a
+        # traceback here would bury the one line a reader has to act on.
+        fail(args.command, str(error))
     return 0

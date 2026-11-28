@@ -28,14 +28,19 @@ SCRIPT_DIR = Path(__file__).resolve().parent.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from ya_tools.build import service  # noqa: E402  (after sys.path: a script, not a package)
+from ya_tools.build import lease, service  # noqa: E402  (after sys.path: a script, not a package)
 
 
 def main(argv: list[str]) -> int:
     if not argv:
         print("usage: ya_build.py <xmake build args...>   e.g. ya-render-3d-test", file=sys.stderr)
         return 64
-    return service.build(argv)
+    try:
+        return service.build(argv)
+    except lease.CheckoutOwnerError as error:
+        # Same refusal as ./ya, same shape: the message, no traceback.
+        print(str(error), file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

@@ -200,6 +200,14 @@ def asset(args: argparse.Namespace) -> None:
     raise SystemExit(1 if failed else 0)
 
 
+def add_owner_flags(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--claim-owner", dest="claim_owner", action="store_true",
+        help="Take ownership of this checkout for the current identity before running (the takeover is "
+             "appended to build/.locks/checkout-owner.log). Put it before a positional target.",
+    )
+
+
 def add_common_build_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "project", nargs="?", metavar="PROJECT", help="Project name, or path to a .yaproject file."
@@ -207,6 +215,7 @@ def add_common_build_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--force", action="store_true", help="Clean before build.")
     parser.add_argument("--config-arg", action="append", default=[], help="Extra argument forwarded to `xmake f`.")
     parser.add_argument("--build-arg", action="append", default=[], help="Extra argument forwarded to `xmake b`.")
+    add_owner_flags(parser)
 
 
 def add_run_flags(parser: argparse.ArgumentParser) -> None:
@@ -255,6 +264,7 @@ def cfg_args(parser: argparse.ArgumentParser) -> None:
         help="Same read-only report as --show, as JSON (active plat/arch/mode, cache file, per-option evidence). "
         "Never configures either.",
     )
+    add_owner_flags(parser)
 
 
 def _explicit_options(config_args: list[str]) -> dict[str, str]:
@@ -275,6 +285,8 @@ def cfg(args: argparse.Namespace) -> None:
     if args.show or args.show_json:
         # Read-only report: it answers "what will a build here use, and why", which is the question a
         # failing build asks too late. It never reconfigures, so it is safe to run at any moment.
+        if args.claim_owner:
+            lease.claim_owner(command="cfg --show")
         explicit = _explicit_options(args.config_arg)
         print(config_report.render_json(explicit) if args.show_json else config_report.render(explicit))
         return
@@ -287,6 +299,10 @@ def setup_args(parser: argparse.ArgumentParser) -> None:
 
 
 def setup(args: argparse.Namespace) -> None:
+    # A fresh checkout has nobody to ask: setup is the ONE entry point allowed to claim it by
+    # default. It never takes a checkout from another identity -- that stays an explicit
+    # `--claim-owner` on a build command.
+    lease.ensure_owner(command="setup")
     # Order matters: the Python environment is what the shader generators and the check
     # scripts run in, and it is the step that can FAIL for a reason worth reading first
     # (no uv, a stale lock). Everything after it is submodules, third-party trees and the
@@ -318,6 +334,7 @@ def doctor(args: argparse.Namespace) -> None:
 def b_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("target", help="xmake target, e.g. ya-runtime or GUIWorkbench.")
     parser.add_argument("xmake_args", nargs=argparse.REMAINDER, help="Extra arguments forwarded to `xmake b`.")
+    add_owner_flags(parser)
 
 
 def b(args: argparse.Namespace) -> None:
@@ -657,12 +674,17 @@ def test_args(parser: argparse.ArgumentParser) -> None:
                         help="Run a script suite instead of a test target: scripts, scripts/<check>, or rpg.")
     parser.add_argument("--list-suites", dest="list_suites", action="store_true",
                         help="Print every script suite with what it needs, what it builds and what success means.")
+    add_owner_flags(parser)
 
 
 def test(args: argparse.Namespace) -> None:
     if args.list_suites:
         raise SystemExit(testing.describe())
     if args.suite:
+        # A suite can call back into ./ya (which is a different process, so the in-process claim
+        # request would not reach it): claim first, then the child sees the owner record.
+        if args.claim_owner:
+            lease.claim_owner(command="test --suite")
         raise SystemExit(testing.run(args.suite))
     target = f"{args.target}-testing"
     with lease.held("test " + target):

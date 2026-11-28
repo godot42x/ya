@@ -21,6 +21,7 @@ YA 是 C++20 游戏引擎，使用 XMake、EnTT、Lua/sol2 与自定义反射。
 - Python 脚本使用 uv 和仓库指定的 Python 环境；不要依赖系统解释器。安装用 `./ya setup`，环境检查用 `./ya doctor`，配置用 `./ya cfg`。
 - 引擎截图、输入与实例管理走 `./ya control`。原生方法使用 `control call --method`，例如 `capture_screenshot`；脚本命令不带该开关。只清理本任务拥有的实例。
 - 多 agent 写代码或构建时优先使用各自的持久 worktree。先查看、复用槽位，结束释放归属；机器预算、checkout lease、桌面锁与回收详见构建 skill。共享 checkout 的提交必须有单一 owner。
+- 构建权由 checkout owner 记录强制：同一 checkout 只允许它的 owner 构建，外人会在等锁前被拒；`./ya b --claim-owner` 显式接管（见构建 skill 的「checkout 构建权」）。
 
 ## 查找与路由
 
