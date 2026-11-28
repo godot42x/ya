@@ -36,6 +36,7 @@ struct YA_GUI_API UIWrapPanel : public UIElement
     void setLineAlignment(EWidgetAlignH value) { _wrapLayout.setLineAlignment(value); }
     /// 0 flows each child at its own size; N gives them equal shares of the width.
     void setColumns(uint32_t value) { _wrapLayout.setColumns(value); }
+    void setMinColumnWidth(float value) { _wrapLayout.setMinColumnWidth(value); }
 
 private:
     UIWrapLayout _wrapLayout;

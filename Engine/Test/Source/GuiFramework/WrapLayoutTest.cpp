@@ -1,14 +1,17 @@
 // Wrap layout contract: children flow along the line and start a new one when the line is
 // full, which is what a tile grid needs and a box cannot express.
 
+#include "GUI/Declarative/Build.h"
 #include "GUI/Layout/UILayout.h"
 #include "GUI/Widgets/Controls/Border.h"
 #include "Render/Resources/FontManager.h"
 #include "GUI/Widgets/Controls/Container.h"
 #include "GUI/Widgets/Controls/ScrollViewport.h"
 #include "GUI/Widgets/Controls/WrapPanel.h"
+#include "GUI/Widgets/UITypeIds.h"
 #include "GUI/Widgets/WidgetTree.h"
 
+#include <algorithm>
 #include <gtest/gtest.h>
 
 namespace ya::test
@@ -244,6 +247,232 @@ TEST(WrapLayoutTest, ArrangingAtANewWidthInvalidatesTheMeasuredHeight)
     // reported at width zero and the scroll never learns there is more content.
     EXPECT_FLOAT_EQ(grid->_layoutRect.extent.y, 604.0f);
     EXPECT_GT(scroll->getMaxScrollOffset(), 0.0f) << "the host never re-measured after resizing";
+}
+
+TEST(WrapLayoutTest, DeclarativeWrapHostRepacksWhenTheWidthChanges)
+{
+    // The DSL entry point a panel actually authors: ui::wrap() with fixed-size
+    // children. Five 90-wide tiles need three lines in a 200-wide host and one
+    // line at 600, so the row count is a function of the width, not of a
+    // column count frozen into the tree.
+    WidgetTree tree({.width = 800, .height = 400});
+    auto       wrap = ui::wrap("Grid")
+                          .setSpacing(10.0f)
+                          .setLineSpacing(4.0f)
+                          .children(ui::border("T0"),
+                                    ui::border("T1"),
+                                    ui::border("T2"),
+                                    ui::border("T3"),
+                                    ui::border("T4"))
+                          .release();
+    ASSERT_NE(wrap, nullptr);
+    ASSERT_EQ(wrap->_typeId, kTypeIdWrapPanel);
+
+    auto* panel = dynamic_cast<UIWrapPanel*>(wrap.get());
+    ASSERT_NE(panel, nullptr);
+    EXPECT_EQ(panel->getWrapLayout().getSpacing(), 10.0f);
+    EXPECT_EQ(panel->getWrapLayout().getLineSpacing(), 4.0f);
+
+    for (const auto& child : wrap->getChildren()) {
+        if (auto* box = wrap->getSlotForChild(*child)->as<UIBoxSlot>()) {
+            box->setPreferredSize({90.0f, 30.0f});
+        }
+    }
+
+    FCanvasSlotArgs args;
+    args.fixedSize = {200.0f, 300.0f};
+    ASSERT_TRUE(tree.attachToLayer(WidgetTree::ELayer::Content, wrap, args).valid());
+    tree.layout();
+
+    const auto rowCount = [&wrap] {
+        std::vector<float> tops;
+        for (const auto& child : wrap->getChildren()) {
+            tops.push_back(child->_layoutRect.pos.y);
+        }
+        std::sort(tops.begin(), tops.end());
+        return static_cast<size_t>(std::unique(tops.begin(), tops.end()) - tops.begin());
+    };
+
+    // 90 + 10 + 90 = 190 fits in 200, a third tile does not: two per line, so
+    // five tiles make three lines.
+    EXPECT_EQ(rowCount(), 3u);
+
+    if (auto* slot = wrap->getSlot()->as<UICanvasSlot>()) {
+        slot->setFixedSize({600.0f, 300.0f});
+    }
+    tree.layout();
+
+    // 5 * 90 + 4 * 10 = 490 fits in 600: one line.
+    EXPECT_EQ(rowCount(), 1u) << "the rows did not follow the host width";
+}
+
+TEST(WrapLayoutTest, DeclarativeWrapColumnsSplitTheWidthEvenly)
+{
+    // setColumns(2) is the "tile by width" shape: two equal columns whose share
+    // is recomputed from the host box, so narrowing the host narrows the cards.
+    WidgetTree tree({.width = 800, .height = 400});
+    auto       wrap = ui::wrap("Grid")
+                          .setSpacing(8.0f)
+                          .setLineSpacing(8.0f)
+                          .setColumns(2)
+                          .children(ui::border("C0"), ui::border("C1"), ui::border("C2"), ui::border("C3"))
+                          .release();
+    ASSERT_NE(wrap, nullptr);
+    ASSERT_EQ(dynamic_cast<UIWrapPanel*>(wrap.get())->getWrapLayout().getColumns(), 2u);
+
+    for (const auto& child : wrap->getChildren()) {
+        if (auto* box = wrap->getSlotForChild(*child)->as<UIBoxSlot>()) {
+            box->setPreferredSize({100.0f, 40.0f});
+        }
+    }
+
+    FCanvasSlotArgs args;
+    args.fixedSize = {400.0f, 300.0f};
+    ASSERT_TRUE(tree.attachToLayer(WidgetTree::ELayer::Content, wrap, args).valid());
+    tree.layout();
+
+    const auto& children = wrap->getChildren();
+    ASSERT_EQ(children.size(), 4u);
+    // (400 - 8) / 2 = 196 per column, and the second column starts after the gap.
+    EXPECT_FLOAT_EQ(children[0]->_layoutRect.extent.x, 196.0f);
+    EXPECT_FLOAT_EQ(children[1]->_layoutRect.extent.x, 196.0f);
+    EXPECT_FLOAT_EQ(children[1]->_layoutRect.pos.x, 204.0f);
+    EXPECT_FLOAT_EQ(children[2]->_layoutRect.pos.y, 48.0f);   // two rows of 40 plus the line gap
+
+    if (auto* slot = wrap->getSlot()->as<UICanvasSlot>()) {
+        slot->setFixedSize({300.0f, 300.0f});
+    }
+    tree.layout();
+
+    // (300 - 8) / 2 = 146: the columns are derived from the box, not from a width
+    // captured when the tree was built.
+    EXPECT_FLOAT_EQ(children[0]->_layoutRect.extent.x, 146.0f) << "columns did not follow the width";
+    EXPECT_FLOAT_EQ(children[1]->_layoutRect.pos.x, 154.0f);
+}
+
+TEST(WrapLayoutTest, DeclarativeWrapWithoutColumnsKeepsEachChildsOwnSize)
+{
+    // columns=0 is the flowing mode: each child is as wide as it asked to be.
+    // That is what separates the wrap host from a box -- the line breaks where
+    // the children stop fitting instead of stretching them to a share.
+    WidgetTree tree({.width = 800, .height = 400});
+    auto       wrap = ui::wrap("Flow")
+                          .setSpacing(6.0f)
+                          .children(ui::border("F0"), ui::border("F1"))
+                          .release();
+    ASSERT_NE(wrap, nullptr);
+    EXPECT_EQ(dynamic_cast<UIWrapPanel*>(wrap.get())->getWrapLayout().getColumns(), 0u);
+
+    const auto& children = wrap->getChildren();
+    ASSERT_EQ(children.size(), 2u);
+    if (auto* box = wrap->getSlotForChild(*children[0])->as<UIBoxSlot>()) {
+        box->setPreferredSize({120.0f, 30.0f});
+    }
+    if (auto* box = wrap->getSlotForChild(*children[1])->as<UIBoxSlot>()) {
+        box->setPreferredSize({60.0f, 30.0f});
+    }
+
+    FCanvasSlotArgs args;
+    args.fixedSize = {400.0f, 300.0f};
+    ASSERT_TRUE(tree.attachToLayer(WidgetTree::ELayer::Content, wrap, args).valid());
+    tree.layout();
+
+    EXPECT_FLOAT_EQ(children[0]->_layoutRect.extent.x, 120.0f);
+    EXPECT_FLOAT_EQ(children[1]->_layoutRect.extent.x, 60.0f);
+    EXPECT_FLOAT_EQ(children[1]->_layoutRect.pos.x, 126.0f);
+}
+
+TEST(WrapLayoutTest, MinColumnWidthDropsTheColumnCountAsTheHostNarrows)
+{
+    // A positive minimum is what a panel with a fixed column count needs so that narrowing
+    // the host does not squeeze every tile below a readable width: once two columns of the
+    // minimum no longer fit, the count falls to one and the tile takes the full width.
+    WidgetTree tree({.width = 900, .height = 400});
+    auto       wrap = ui::wrap("Grid")
+                          .setSpacing(10.0f)
+                          .setLineSpacing(10.0f)
+                          .setColumns(2)
+                          .setMinColumnWidth(280.0f)
+                          .children(ui::border("C0"), ui::border("C1"))
+                          .release();
+    ASSERT_NE(wrap, nullptr);
+    auto* panel = dynamic_cast<UIWrapPanel*>(wrap.get());
+    ASSERT_NE(panel, nullptr);
+    EXPECT_EQ(panel->getWrapLayout().getMinColumnWidth(), 280.0f);
+
+    for (const auto& child : wrap->getChildren()) {
+        if (auto* box = wrap->getSlotForChild(*child)->as<UIBoxSlot>()) {
+            box->setPreferredSize({100.0f, 40.0f});
+        }
+    }
+
+    FCanvasSlotArgs args;
+    args.fixedSize = {600.0f, 300.0f};   // (600 + 10) / (280 + 10) = 2.1 -> two columns
+    ASSERT_TRUE(tree.attachToLayer(WidgetTree::ELayer::Content, wrap, args).valid());
+    tree.layout();
+
+    const auto& children = wrap->getChildren();
+    ASSERT_EQ(children.size(), 2u);
+    EXPECT_FLOAT_EQ(children[0]->_layoutRect.extent.x, 295.0f);   // (600 - 10) / 2
+    EXPECT_FLOAT_EQ(children[1]->_layoutRect.pos.x, 305.0f);
+    EXPECT_FLOAT_EQ(children[1]->_layoutRect.pos.y, children[0]->_layoutRect.pos.y)
+        << "two columns belong on one row";
+
+    // 400 wide: (400 + 10) / 290 = 1.41 -> one column, each tile the full width, stacked.
+    if (auto* slot = wrap->getSlot()->as<UICanvasSlot>()) {
+        slot->setFixedSize({400.0f, 300.0f});
+    }
+    tree.layout();
+    EXPECT_FLOAT_EQ(children[0]->_layoutRect.extent.x, 400.0f) << "did not fall back to one column";
+    EXPECT_GT(children[1]->_layoutRect.pos.y, children[0]->_layoutRect.pos.y);
+
+    // A zero minimum is the old behaviour: the count stays fixed, so 400 still splits in two.
+    panel->getWrapLayout().setMinColumnWidth(0.0f);
+    tree.layout();
+    EXPECT_FLOAT_EQ(children[0]->_layoutRect.extent.x, 195.0f) << "a zero minimum must keep the fixed count";
+}
+
+namespace
+{
+
+/// A child whose height is a function of the width it is given -- the shape a fit-width
+/// image has. Proves the wrap hands a column's width down to the children it tiles.
+struct WidthDrivenTile final : UIElement
+{
+    explicit WidthDrivenTile(std::string name) : UIElement(std::move(name), "element") {}
+    [[nodiscard]] glm::vec2 computeDesiredSizeForWidth(float availableWidth) const override
+    {
+        return {availableWidth, availableWidth * 0.5f};
+    }
+};
+
+} // namespace
+
+TEST(WrapLayoutTest, GridColumnsAreMeasuredAtTheirColumnWidth)
+{
+    // A row is as tall as the tallest child, so a grid has to measure its children at the
+    // width it will hand them. Measuring them at their own size plans for a height the
+    // column never gives them.
+    WidgetTree tree({.width = 900, .height = 400});
+    auto       wrap = std::make_shared<UIWrapPanel>("Grid");
+    wrap->setColumns(2);
+    wrap->setSpacing(0.0f);
+    wrap->setLineSpacing(0.0f);
+    FCanvasSlotArgs args;
+    args.fixedSize = {400.0f, 300.0f};
+    ASSERT_TRUE(tree.attachToLayer(WidgetTree::ELayer::Content, wrap, args).valid());
+
+    auto tile0 = std::make_shared<WidthDrivenTile>("T0");
+    auto tile1 = std::make_shared<WidthDrivenTile>("T1");
+    wrap->addDetachedChild(tile0);
+    wrap->addDetachedChild(tile1);
+    tree.layout();
+
+    // 400 / 2 columns = 200 wide, and this child is half as tall as it is wide.
+    EXPECT_FLOAT_EQ(tile0->_layoutRect.extent.x, 200.0f);
+    EXPECT_FLOAT_EQ(tile0->_layoutRect.extent.y, 100.0f);
+    EXPECT_FLOAT_EQ(tile1->_layoutRect.extent.y, 100.0f);
+    EXPECT_FLOAT_EQ(tile1->_layoutRect.pos.y, tile0->_layoutRect.pos.y) << "one row, not two";
 }
 
 } // namespace ya::test

@@ -34,6 +34,7 @@ inline constexpr const char* kTypeIdMenu           = "engine.menu";
 inline constexpr const char* kTypeIdTabBar         = "engine.tab_bar";
 inline constexpr const char* kTypeIdOverlay        = "engine.overlay";
 inline constexpr const char* kTypeIdSizeBox        = "engine.size_box";
+inline constexpr const char* kTypeIdWrapPanel      = "engine.wrap_panel";
 inline constexpr const char* kTypeIdTreeView       = "engine.tree_view";
 inline constexpr const char* kTypeIdExpander       = "engine.expander";
 inline constexpr const char* kTypeIdExpanderHeader = "engine.expander_header";

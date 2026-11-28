@@ -150,6 +150,14 @@ YA_UI_ANONYMOUS_FACTORY(column, UIContainerWidgetBuilder)
 }
 YA_UI_ANONYMOUS_FACTORY(row, UIContainerWidgetBuilder)
 
+/// Wrap host: children flow along the line and start a new one when it is full.
+/// setColumns(N) turns that flow into N equal-width columns.
+[[nodiscard]] inline UIWrapPanelWidgetBuilder wrap(std::string key, std::string displayName = {})
+{
+    return UIWrapPanelWidgetBuilder{std::move(key), std::move(displayName)};
+}
+YA_UI_ANONYMOUS_FACTORY(wrap, UIWrapPanelWidgetBuilder)
+
 [[nodiscard]] inline UITextFieldWidgetBuilder textField(std::string key, std::string displayName = {})
 {
     return UITextFieldWidgetBuilder{std::move(key), std::move(displayName)};

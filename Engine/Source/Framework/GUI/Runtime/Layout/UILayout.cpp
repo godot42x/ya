@@ -6,6 +6,7 @@
 #include "Core/Reflection/EnumText.h"
 
 #include <algorithm>
+#include <cmath>
 #include <vector>
 #include <unordered_set>
 
@@ -2025,6 +2026,30 @@ void UIWrapLayout::setColumns(uint32_t value)
     invalidateArrange();
 }
 
+void UIWrapLayout::setMinColumnWidth(float value)
+{
+    if (_minColumnWidth == value) {
+        return;
+    }
+    _minColumnWidth = value;
+    invalidateArrange();
+}
+
+uint32_t UIWrapLayout::resolveColumnCount(float contentWidth) const
+{
+    if (_columns == 0) {
+        return 0;
+    }
+    const float perColumn = _minColumnWidth + _spacing;
+    if (_minColumnWidth <= 0.0f || perColumn <= 0.0f) {
+        return _columns;
+    }
+    // N columns of _minColumnWidth with (N - 1) gaps fit when N * (min + gap) <= width + gap.
+    // No minimum is a no-op above, so the fixed count is untouched for existing callers.
+    const float fitted = std::floor((std::max(0.0f, contentWidth) + _spacing) / perColumn + 1.0e-4f);
+    return std::clamp(static_cast<uint32_t>(std::max(0.0f, fitted)), 1u, _columns);
+}
+
 std::unique_ptr<UISlot> UIWrapLayout::createSlot(UIElement& parent, UIElement& child) const
 {
     // A box slot: the intent a caller states for a flowed child is the same intent it states
@@ -2070,6 +2095,13 @@ glm::vec2 UIWrapLayout::measureForWidth(const UIElement& parent, float available
         return measure(parent);
     }
 
+    const bool     bGrid       = _columns > 0;
+    const uint32_t columns     = resolveColumnCount(contentWidth);
+    const float    columnWidth = bGrid ? std::max(0.0f,
+                                               (contentWidth - _spacing * static_cast<float>(columns - 1)) /
+                                                   static_cast<float>(columns))
+                                    : 0.0f;
+
     std::vector<float> outerWidths;
     std::vector<float> outerHeights;
     outerWidths.reserve(parent.getChildren().size());
@@ -2079,7 +2111,10 @@ glm::vec2 UIWrapLayout::measureForWidth(const UIElement& parent, float available
         if (!participatesInBox(parent, child)) {
             continue;
         }
-        const glm::vec2 desired = resolveDesiredSize(parent, child);
+        // In a grid the column width is the width this child is handed, so a child whose
+        // height follows its width answers for the column instead of guessing its own.
+        const glm::vec2 desired = bGrid ? resolveDesiredSize(parent, child, columnWidth)
+                                        : resolveDesiredSize(parent, child);
         const FMargin   margin  = slotMargin(parent, child);
         outerWidths.push_back(std::max(0.0f, desired.x) + margin.horizontal());
         outerHeights.push_back(std::max(0.0f, desired.y) + margin.vertical());
@@ -2087,12 +2122,6 @@ glm::vec2 UIWrapLayout::measureForWidth(const UIElement& parent, float available
     if (outerWidths.empty()) {
         return {_padding.x * 2.0f, _padding.y * 2.0f};
     }
-
-    const bool  bGrid       = _columns > 0;
-    const float columnWidth = bGrid ? std::max(0.0f,
-                                               (contentWidth - _spacing * static_cast<float>(_columns - 1)) /
-                                                   static_cast<float>(_columns))
-                                    : 0.0f;
 
     // Replay the packing onArrange performs, so the reported height is the height drawn.
     float  totalHeight = 0.0f;
@@ -2103,7 +2132,7 @@ glm::vec2 UIWrapLayout::measureForWidth(const UIElement& parent, float available
         float        lineWidth  = 0.0f;
         float        lineHeight = 0.0f;
         while (index < outerWidths.size()) {
-            if (bGrid && (index - lineBegin) >= _columns) {
+            if (bGrid && (index - lineBegin) >= columns) {
                 break;
             }
             const float itemWidth   = bGrid ? columnWidth : outerWidths[index];
@@ -2147,6 +2176,17 @@ void UIWrapLayout::onArrange(UIElement& parent, const Rect2D& rect) const
         FMargin    margin{};
     };
 
+    // With a column count every child takes an equal share of the width, so N of them line
+    // up as columns. The share is derived from the box on each arrange, so the tiles follow
+    // the panel instead of a column count frozen into the tree.
+    const bool     bGrid       = _columns > 0;
+    const uint32_t columns     = resolveColumnCount(content.extent.x);
+    const float    columnWidth = bGrid
+                                  ? std::max(0.0f,
+                                             (content.extent.x - _spacing * static_cast<float>(columns - 1)) /
+                                                 static_cast<float>(columns))
+                                  : 0.0f;
+
     std::vector<FItem> items;
     items.reserve(parent.getChildren().size());
     for (const auto& childRef : parent.getChildren()) {
@@ -2154,27 +2194,16 @@ void UIWrapLayout::onArrange(UIElement& parent, const Rect2D& rect) const
         if (!participatesInBox(parent, child)) {
             continue;
         }
-        const glm::vec2 desired = resolveDesiredSize(parent, child);
+        // A column IS the width this child gets arranged to, so it is also the width a
+        // width-driven height has to be measured against; otherwise the row grows for a
+        // height the child will never draw.
+        const glm::vec2 desired = bGrid ? resolveDesiredSize(parent, child, columnWidth)
+                                        : resolveDesiredSize(parent, child);
         const FMargin   margin  = slotMargin(parent, child);
-        items.push_back(FItem{.child = &child,
-                              .width = std::max(0.0f, desired.x),
+        items.push_back(FItem{.child  = &child,
+                              .width  = bGrid ? columnWidth : std::max(0.0f, desired.x),
                               .height = std::max(0.0f, desired.y),
                               .margin = margin});
-    }
-
-    // With a column count every child takes an equal share of the width, so N of them line
-    // up as columns. The share is derived from the box on each arrange, so the tiles follow
-    // the panel instead of a column count frozen into the tree.
-    const bool  bGrid       = _columns > 0;
-    const float columnWidth = bGrid
-                                  ? std::max(0.0f,
-                                             (content.extent.x - _spacing * static_cast<float>(_columns - 1)) /
-                                                 static_cast<float>(_columns))
-                                  : 0.0f;
-    if (bGrid) {
-        for (FItem& item : items) {
-            item.width = columnWidth;
-        }
     }
 
     float  cursorY = content.pos.y;
@@ -2186,7 +2215,7 @@ void UIWrapLayout::onArrange(UIElement& parent, const Rect2D& rect) const
         float        lineWidth = 0.0f;
         float        lineHeight = 0.0f;
         while (index < items.size()) {
-            if (bGrid && (index - lineBegin) >= _columns) {
+            if (bGrid && (index - lineBegin) >= columns) {
                 break;
             }
             const FItem& item      = items[index];

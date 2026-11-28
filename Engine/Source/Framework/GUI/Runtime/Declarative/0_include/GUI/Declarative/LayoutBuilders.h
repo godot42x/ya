@@ -10,6 +10,7 @@
 #include "GUI/Widgets/Controls/ScrollViewport.h"
 #include "GUI/Widgets/Controls/SizeBox.h"
 #include "GUI/Widgets/Controls/SplitPane.h"
+#include "GUI/Widgets/Controls/WrapPanel.h"
 
 namespace ya::ui
 {
@@ -237,6 +238,123 @@ class UIContainerWidgetBuilder final : public TUIWidgetChildrenBuilder<UIContain
 
     template<UIWidgetBuilder TChild>
     UIContainerWidgetBuilder&& child(TChild&& builder, const FBoxSlotArgs& slot) &&
+    {
+        this->applySlotArgs(takeMountRef(std::forward<TChild>(builder)), slot);
+        return std::move(*this);
+    }
+};
+
+class UIWrapPanelWidgetBuilder final : public TUIWidgetChildrenBuilder<UIWrapPanel, UIWrapPanelWidgetBuilder>
+{
+  public:
+    /// A wrap host arranges box slots: each child keeps its own preferred size
+    /// unless the column count overrides it.
+    using SlotArgs = FBoxSlotArgs;
+
+    explicit UIWrapPanelWidgetBuilder(std::string key, std::string displayName = {})
+        : TUIWidgetChildrenBuilder(kTypeIdWrapPanel, std::move(key), std::move(displayName))
+    {
+    }
+
+    [[nodiscard]] UIWrapPanelWidgetBuilder& setSpacing(float value) &
+    {
+        _widget->setSpacing(value);
+        return *this;
+    }
+
+    [[nodiscard]] UIWrapPanelWidgetBuilder&& setSpacing(float value) &&
+    {
+        _widget->setSpacing(value);
+        return std::move(*this);
+    }
+
+    [[nodiscard]] UIWrapPanelWidgetBuilder& setLineSpacing(float value) &
+    {
+        _widget->setLineSpacing(value);
+        return *this;
+    }
+
+    [[nodiscard]] UIWrapPanelWidgetBuilder&& setLineSpacing(float value) &&
+    {
+        _widget->setLineSpacing(value);
+        return std::move(*this);
+    }
+
+    [[nodiscard]] UIWrapPanelWidgetBuilder& setPadding(glm::vec2 value) &
+    {
+        _widget->setPadding(value);
+        return *this;
+    }
+
+    [[nodiscard]] UIWrapPanelWidgetBuilder&& setPadding(glm::vec2 value) &&
+    {
+        _widget->setPadding(value);
+        return std::move(*this);
+    }
+
+    [[nodiscard]] UIWrapPanelWidgetBuilder& setLineAlignment(EWidgetAlignH value) &
+    {
+        _widget->setLineAlignment(value);
+        return *this;
+    }
+
+    [[nodiscard]] UIWrapPanelWidgetBuilder&& setLineAlignment(EWidgetAlignH value) &&
+    {
+        _widget->setLineAlignment(value);
+        return std::move(*this);
+    }
+
+    /// 0 flows each child at its own size; N gives every child an equal share of
+    /// the width, so N of them read as columns that follow the host's width.
+    [[nodiscard]] UIWrapPanelWidgetBuilder& setColumns(uint32_t value) &
+    {
+        _widget->setColumns(value);
+        return *this;
+    }
+
+    [[nodiscard]] UIWrapPanelWidgetBuilder&& setColumns(uint32_t value) &&
+    {
+        _widget->setColumns(value);
+        return std::move(*this);
+    }
+
+    /// Narrowest a column may get before the count falls toward one. 0 keeps the count
+    /// fixed at setColumns; a positive value reflows instead of squeezing the tiles.
+    [[nodiscard]] UIWrapPanelWidgetBuilder& setMinColumnWidth(float value) &
+    {
+        _widget->setMinColumnWidth(value);
+        return *this;
+    }
+
+    [[nodiscard]] UIWrapPanelWidgetBuilder&& setMinColumnWidth(float value) &&
+    {
+        _widget->setMinColumnWidth(value);
+        return std::move(*this);
+    }
+
+    using TUIWidgetChildrenBuilder::child;
+
+    UIWrapPanelWidgetBuilder& child(UIElementRef node, const FBoxSlotArgs& slot) &
+    {
+        this->applySlotArgs(std::move(node), slot);
+        return *this;
+    }
+
+    UIWrapPanelWidgetBuilder&& child(UIElementRef node, const FBoxSlotArgs& slot) &&
+    {
+        this->applySlotArgs(std::move(node), slot);
+        return std::move(*this);
+    }
+
+    template<UIWidgetBuilder TChild>
+    UIWrapPanelWidgetBuilder& child(TChild&& builder, const FBoxSlotArgs& slot) &
+    {
+        this->applySlotArgs(takeMountRef(std::forward<TChild>(builder)), slot);
+        return *this;
+    }
+
+    template<UIWidgetBuilder TChild>
+    UIWrapPanelWidgetBuilder&& child(TChild&& builder, const FBoxSlotArgs& slot) &&
     {
         this->applySlotArgs(takeMountRef(std::forward<TChild>(builder)), slot);
         return std::move(*this);

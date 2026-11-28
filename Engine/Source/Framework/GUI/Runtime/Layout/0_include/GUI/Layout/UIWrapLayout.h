@@ -39,6 +39,13 @@ public:
     void     setColumns(uint32_t value);
     [[nodiscard]] uint32_t getColumns() const { return _columns; }
 
+    /// 0 keeps the count fixed at _columns. A positive value is the narrowest a column may
+    /// get: once the box can no longer hold _columns of it, the effective count falls toward
+    /// one instead of squeezing every tile below a readable width. The share is still taken
+    /// from the box on each arrange, so the tiles keep following the panel.
+    void                 setMinColumnWidth(float value);
+    [[nodiscard]] float  getMinColumnWidth() const { return _minColumnWidth; }
+
     [[nodiscard]] std::unique_ptr<UISlot> createSlot(UIElement& parent, UIElement& child) const override;
     [[nodiscard]] glm::vec2               measure(const UIElement& parent) const override;
     /// Wrapped height at a given width -- the answer a scroll host needs to size its
@@ -52,16 +59,22 @@ public:
         YA_REFLECT_FIELD(_padding, .instanceEditable())
         YA_REFLECT_FIELD(_lineAlignment, .instanceEditable())
         YA_REFLECT_FIELD(_columns, .instanceEditable())
+        YA_REFLECT_FIELD(_minColumnWidth, .instanceEditable())
     YA_REFLECT_END()
 
 private:
+    /// Columns the given content width can hold at _minColumnWidth each. _columns == 0 (flow
+    /// mode) returns 0; a zero minimum keeps the fixed count unchanged.
+    [[nodiscard]] uint32_t resolveColumnCount(float contentWidth) const;
+
     /// Width the last arrange used. A host that does not tell this layout its width still
     /// gets the true wrapped height instead of a single line: measure() falls back to this,
     /// which costs one frame of convergence and removes any dependence on every host in the
     /// chain passing the constraint along.
     mutable float _lastArrangedWidth = 0.0f;
-    uint32_t      _columns       = 0;
-    float         _spacing       = 0.0f;
+    uint32_t      _columns        = 0;
+    float         _minColumnWidth = 0.0f;
+    float         _spacing        = 0.0f;
     float         _lineSpacing   = 0.0f;
     glm::vec2     _padding       = {0.0f, 0.0f};
     EWidgetAlignH _lineAlignment = EWidgetAlignH::Left;

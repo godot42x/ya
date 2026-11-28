@@ -26,6 +26,7 @@
 #include "GUI/Widgets/Controls/TextField.h"
 #include "GUI/Widgets/Controls/Expander.h"
 #include "GUI/Widgets/Controls/TreeView.h"
+#include "GUI/Widgets/Controls/WrapPanel.h"
 
 #include <algorithm>
 
@@ -98,6 +99,8 @@ void UITypeRegistry::ensureBuiltinTypesRegistered()
                  [] { return std::make_shared<UIOverlay>("Overlay"); });
     registerType({.typeId = kTypeIdSizeBox, .displayName = "Size Box", .category = "Layout"},
                  [] { return std::make_shared<UISizeBox>("SizeBox"); });
+    registerType({.typeId = kTypeIdWrapPanel, .displayName = "Wrap Panel", .category = "Layout"},
+                 [] { return std::make_shared<UIWrapPanel>("WrapPanel"); });
     registerType({.typeId = kTypeIdTreeView, .displayName = "Tree View", .category = "Basic"},
                  [] { return std::make_shared<UITreeView>("TreeView"); });
     registerType({.typeId = kTypeIdExpander, .displayName = "Expander", .category = "Layout"},
