@@ -47,8 +47,12 @@ struct DefaultAllocator
     }
 };
 
-// YA_PER_IMAGE_STATIC: stateless default; the allocator holds no state to share
-inline static DefaultAllocator defaultAllocator;
+/// The default allocator for the process, defined in Core/Base.cpp.
+///
+/// A header-local `inline static` would be one copy per image in a release build
+/// (the executable's symbols are hidden), and "which default allocator" is a
+/// property of the process, not of the module that included the header.
+YA_CORE_API extern DefaultAllocator defaultAllocator;
 
 #define CASE_ENUM_TO_STR(x) \
     case x:                 \

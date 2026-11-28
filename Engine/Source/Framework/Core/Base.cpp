@@ -1,6 +1,8 @@
 #include "Core/Base.h"
 
 
+DefaultAllocator defaultAllocator;
+
 namespace ya
 {
 

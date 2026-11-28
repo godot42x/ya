@@ -7,6 +7,18 @@
 namespace ya::memory
 {
 
+namespace detail
+{
+
+/// The one set of allocation counters for the process. Defined here, in Core,
+/// and reached through the exported symbol rather than an `inline static` in the
+/// header: in a release build the executable's symbols are hidden, so an inline
+/// copy would exist once in the binary and once in Core and every reader would
+/// see whichever copy its own image happened to get.
+FAllocatorCounters g_allocatorCounters{};
+
+} // namespace detail
+
 namespace
 {
 
@@ -222,12 +234,12 @@ FAllocatorStats CountingAllocator<Backend>::stats()
     stats.bSupported = true;
     for (uint32_t owner = 0; owner < kMemoryOwnerCount; ++owner) {
         FAllocatorBucketStats& bucket = stats.buckets[owner];
-        bucket.liveBytes       = s_liveBytes[owner].load(std::memory_order_relaxed);
-        bucket.liveAllocations = s_liveAllocations[owner].load(std::memory_order_relaxed);
-        bucket.totalAllocCount = s_totalAllocCount[owner].load(std::memory_order_relaxed);
-        bucket.totalAllocBytes = s_totalAllocBytes[owner].load(std::memory_order_relaxed);
-        bucket.totalFreeCount  = s_totalFreeCount[owner].load(std::memory_order_relaxed);
-        bucket.totalFreeBytes  = s_totalFreeBytes[owner].load(std::memory_order_relaxed);
+        bucket.liveBytes       = detail::g_allocatorCounters.liveBytes[owner].load(std::memory_order_relaxed);
+        bucket.liveAllocations = detail::g_allocatorCounters.liveAllocations[owner].load(std::memory_order_relaxed);
+        bucket.totalAllocCount = detail::g_allocatorCounters.totalAllocCount[owner].load(std::memory_order_relaxed);
+        bucket.totalAllocBytes = detail::g_allocatorCounters.totalAllocBytes[owner].load(std::memory_order_relaxed);
+        bucket.totalFreeCount  = detail::g_allocatorCounters.totalFreeCount[owner].load(std::memory_order_relaxed);
+        bucket.totalFreeBytes  = detail::g_allocatorCounters.totalFreeBytes[owner].load(std::memory_order_relaxed);
     }
     return stats;
 }

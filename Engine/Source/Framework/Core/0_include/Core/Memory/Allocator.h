@@ -61,6 +61,34 @@ struct MallocAllocator
     [[nodiscard]] static FAllocatorStats stats() { return {}; }
 };
 
+namespace detail
+{
+
+/// The process's allocation counters, per owner bucket.
+///
+/// Out of line, defined once in Core/Memory/Allocator.cpp. The key is the owner
+/// bucket, not the allocator type, so the per-instantiation arrays were already
+/// redundant -- and an `inline static` array is worse than redundant in a release
+/// build: xmake hides the executable's symbols, so the copy in the binary and the
+/// copy in Core stop coalescing and every reader gets its own zeros. One
+/// definition here is the single set the whole process updates and reads.
+struct FAllocatorCounters
+{
+    std::atomic<uint64_t> liveBytes[kMemoryOwnerCount]{};
+    std::atomic<uint64_t> liveAllocations[kMemoryOwnerCount]{};
+    std::atomic<uint64_t> totalAllocCount[kMemoryOwnerCount]{};
+    std::atomic<uint64_t> totalAllocBytes[kMemoryOwnerCount]{};
+    std::atomic<uint64_t> totalFreeCount[kMemoryOwnerCount]{};
+    std::atomic<uint64_t> totalFreeBytes[kMemoryOwnerCount]{};
+};
+
+/// Zero-initialized on purpose: the process allocator runs before any dynamic
+/// initialization is guaranteed, so these must not depend on it.
+/// `std::atomic<uint64_t>{}` is constant-initialized in C++20.
+YA_CORE_API extern FAllocatorCounters g_allocatorCounters;
+
+} // namespace detail
+
 /// A backend that counts what passes through it, per owner bucket, and
 /// forwards the memory work to `Backend`.
 ///
@@ -81,10 +109,10 @@ struct CountingAllocator
         const uint32_t owner = static_cast<uint32_t>(currentOwner());
         // Relaxed: these are counters, not synchronization. Nothing waits on
         // them, and each atomic is independent of the others.
-        s_liveBytes[owner].fetch_add(size, std::memory_order_relaxed);
-        s_liveAllocations[owner].fetch_add(1, std::memory_order_relaxed);
-        s_totalAllocCount[owner].fetch_add(1, std::memory_order_relaxed);
-        s_totalAllocBytes[owner].fetch_add(size, std::memory_order_relaxed);
+        detail::g_allocatorCounters.liveBytes[owner].fetch_add(size, std::memory_order_relaxed);
+        detail::g_allocatorCounters.liveAllocations[owner].fetch_add(1, std::memory_order_relaxed);
+        detail::g_allocatorCounters.totalAllocCount[owner].fetch_add(1, std::memory_order_relaxed);
+        detail::g_allocatorCounters.totalAllocBytes[owner].fetch_add(size, std::memory_order_relaxed);
         return pointer;
     }
 
@@ -100,19 +128,21 @@ struct CountingAllocator
         // `liveBytes` reads as "bytes allocated under this tag and not yet
         // freed from it". Clamped rather than wrapping: a pointer allocated
         // before counting started must not turn the report into a huge number.
-        for (uint64_t current = s_liveBytes[owner].load(std::memory_order_relaxed); current != 0;) {
+        std::atomic<uint64_t>& liveBytes       = detail::g_allocatorCounters.liveBytes[owner];
+        std::atomic<uint64_t>& liveAllocations = detail::g_allocatorCounters.liveAllocations[owner];
+        for (uint64_t current = liveBytes.load(std::memory_order_relaxed); current != 0;) {
             const uint64_t next = current > size ? current - size : 0;
-            if (s_liveBytes[owner].compare_exchange_weak(current, next, std::memory_order_relaxed)) {
+            if (liveBytes.compare_exchange_weak(current, next, std::memory_order_relaxed)) {
                 break;
             }
         }
-        for (uint64_t current = s_liveAllocations[owner].load(std::memory_order_relaxed); current != 0;) {
-            if (s_liveAllocations[owner].compare_exchange_weak(current, current - 1, std::memory_order_relaxed)) {
+        for (uint64_t current = liveAllocations.load(std::memory_order_relaxed); current != 0;) {
+            if (liveAllocations.compare_exchange_weak(current, current - 1, std::memory_order_relaxed)) {
                 break;
             }
         }
-        s_totalFreeCount[owner].fetch_add(1, std::memory_order_relaxed);
-        s_totalFreeBytes[owner].fetch_add(size, std::memory_order_relaxed);
+        detail::g_allocatorCounters.totalFreeCount[owner].fetch_add(1, std::memory_order_relaxed);
+        detail::g_allocatorCounters.totalFreeBytes[owner].fetch_add(size, std::memory_order_relaxed);
         Backend::deallocate(pointer, size);
     }
 
@@ -125,16 +155,6 @@ struct CountingAllocator
 
     [[nodiscard]] static FAllocatorStats stats();
 
-  private:
-    /// Zero-initialized on purpose: the process allocator runs before any
-    /// dynamic initialization is guaranteed, so these must not depend on it.
-    /// `std::atomic<uint64_t>{}` is constant-initialized in C++20.
-    inline static std::atomic<uint64_t> s_liveBytes[kMemoryOwnerCount]{};
-    inline static std::atomic<uint64_t> s_liveAllocations[kMemoryOwnerCount]{};
-    inline static std::atomic<uint64_t> s_totalAllocCount[kMemoryOwnerCount]{};
-    inline static std::atomic<uint64_t> s_totalAllocBytes[kMemoryOwnerCount]{};
-    inline static std::atomic<uint64_t> s_totalFreeCount[kMemoryOwnerCount]{};
-    inline static std::atomic<uint64_t> s_totalFreeBytes[kMemoryOwnerCount]{};
 };
 
 /// Which allocator the process's global functions route through.
