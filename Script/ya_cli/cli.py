@@ -13,7 +13,7 @@ import sys
 from ya_tools import environment
 from ya_tools.build import lease
 
-from . import PROG, SUBCOMMAND_PARSERS, CommandParser, fail
+from . import PROG, SUBCOMMAND_PARSERS, CommandParser
 from .commands import command_table
 
 DESCRIPTION = "YA workflow launcher. Uses xmake for build/run, Python for orchestration."
@@ -72,7 +72,8 @@ def main() -> int:
     try:
         func(args)
     except lease.CheckoutOwnerError as error:
-        # A refusal is a user error: the message names the owner and both ways out, and a
-        # traceback here would bury the one line a reader has to act on.
-        fail(args.command, str(error))
+        # A policy refusal is not an argument mistake: the owner message is the whole answer.
+        # Appending the command's usage would push the four useful lines off-screen and suggest
+        # the caller typed something wrong. SystemExit(str) prints exactly this and exits 1.
+        raise SystemExit(str(error))
     return 0

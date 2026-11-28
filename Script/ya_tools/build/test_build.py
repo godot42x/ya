@@ -807,19 +807,55 @@ class CheckoutOwnerTest(TempCheckout):
             parsed = parser.parse_args(argv)
             self.assertTrue(getattr(parsed, "claim_owner", False), argv)
 
-    def test_the_cli_turns_a_refusal_into_an_error_not_a_traceback(self) -> None:
+    def test_a_refusal_prints_only_the_owner_message_and_no_usage(self) -> None:
         from ya_cli import cli
         from ya_cli.commands import Command
 
-        def refuse(_args):
-            raise lease.CheckoutOwnedByOther("checkout is owned by \"alice\"")
+        cases = (
+            (lease.CheckoutOwnedByOther,
+             "checkout /x is owned by \"alice\", claimed 2026-11-29T03:00:27+0800.\n"
+             "  two ways forward:\n    ./ya b --claim-owner"),
+            (lease.CheckoutOwnerUnknown,
+             "checkout /x has no owner record.\n  claim it: ./ya b --claim-owner"),
+        )
+        for command in ("b", "test", "run", "run-editor", "cfg", "setup"):
+            for error_type, message in cases:
+                def refuse(_args, error_type=error_type, message=message):
+                    raise error_type(message)
 
-        table = (Command("b", "build", None, refuse),)
-        with mock.patch.object(cli, "command_table", lambda: table), \
-                mock.patch.object(sys, "argv", ["ya", "b"]):
-            with self.assertRaises(SystemExit) as caught:
-                cli.main()
-        self.assertIn("owned by \"alice\"", str(caught.exception.code))
+                table = (Command(command, "a command", None, refuse),)
+                with self.subTest(command=command, error=error_type.__name__), \
+                        mock.patch.object(cli, "command_table", lambda table=table: table), \
+                        mock.patch.object(sys, "argv", ["ya", command]):
+                    with self.assertRaises(SystemExit) as caught:
+                        cli.main()
+                output = caught.exception.code
+                self.assertIsInstance(output, str, "a refusal is not a usage error (exit 2)")
+                self.assertEqual(output, message)
+                self.assertNotIn("usage:", output)
+                self.assertIn("is owned by" if error_type is lease.CheckoutOwnedByOther
+                              else "has no owner record", output)
+
+    def test_setup_claims_an_unowned_checkout_and_runs_its_normal_steps(self) -> None:
+        from ya_cli import commands
+
+        self.unown()
+        steps: list[str] = []
+
+        class Args:
+            no_extras = False
+
+        with mock.patch.object(lease.workspace, "CHECKOUT", self.checkout), \
+                mock.patch.object(commands.environment, "sync",
+                                  lambda **_kwargs: steps.append("sync")), \
+                mock.patch.object(commands, "_install_commit_hook",
+                                  lambda: steps.append("hook")), \
+                mock.patch.object(commands.xmake, "setup_workspace",
+                                  lambda: steps.append("workspace")):
+            commands.setup(Args())
+
+        self.assertEqual(steps, ["sync", "hook", "workspace"])
+        self.assertEqual(lease.read_owner(self.checkout)["owner"], "test-suite")
 
 
 class CacheGenerationTest(TempCheckout):

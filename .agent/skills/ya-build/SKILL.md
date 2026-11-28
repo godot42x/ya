@@ -101,7 +101,7 @@ YA_CHECKOUT_OWNER=alice ./ya b ...    # 换一个身份；已经是记录里的�
 - 记录损坏/不可读时拒绝并提示 `--claim-owner`，不崩、也不静默重写。
 - `reading`（跑已构建的二进制、发布调试环境）同样检查，外人不能在你的树里跑。
 - 这是每个 checkout 的本地状态（`build/` 不入库）：**已有 worktree 升级后第一次构建前，先 `./ya b --claim-owner` 或 `./ya setup` 认领一次**。
-- 拒绝是用户错误：非零退出、无 traceback；消息里有 owner id、认领时间、worktree 路径、本次身份解析来源和两条出路。
+- 拒绝是用户错误：非零退出、无 traceback、不附 usage/帮助（只打印这条消息）；消息里有 owner id、认领时间、worktree 路径、本次身份解析来源和两条出路。
 
 ### 跨平台入口：agent 脚本只用 Python
 
