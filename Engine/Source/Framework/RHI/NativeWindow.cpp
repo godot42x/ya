@@ -119,8 +119,10 @@ bool SDLNativeWindow::recreate(const WindowCreateInfo &ci)
     int flags = 0;
     switch (ci.renderAPI) {
     case ERenderAPI::Vulkan: flags |= SDL_WINDOW_VULKAN; break;
+    // A GL window is a plain SDL window marked for GL: the context (and the
+    // pixel format it needs) is created afterwards by that backend.
+    case ERenderAPI::OpenGL: flags |= SDL_WINDOW_OPENGL; break;
     case ERenderAPI::None:
-    case ERenderAPI::OpenGL:
     case ERenderAPI::DirectX12:
     case ERenderAPI::Metal:
     case ERenderAPI::ENUM_MAX: UNREACHABLE(); break;
