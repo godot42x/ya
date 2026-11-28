@@ -251,9 +251,14 @@ void App::init(AppDesc ci)
     // browser / splash window leads, and shows this window once a project is
     // open -- the hidden policy lives in getOrCreateMainNativeWindow so every
     // caller agrees.
+    // The backend is one host decision, not two: the window's platform flags
+    // are fixed at creation, so the device this app builds must be created for
+    // exactly the backend it built the window for. Stated here once and used by
+    // both facts below.
+    const ERenderAPI::T hostRenderAPI = ERenderAPI::Vulkan;
     INativeWindow* mainWindow = app.getOrCreateMainNativeWindow(WindowCreateInfo{
         .index      = 0,
-        .renderAPI  = ERenderAPI::Vulkan,
+        .renderAPI  = hostRenderAPI,
         .title      = app._ci.title,
         .width      = static_cast<uint32_t>(app._ci.width),
         .height     = static_cast<uint32_t>(app._ci.height),
@@ -289,6 +294,10 @@ void App::init(AppDesc ci)
             },
         },
         .startupWindow = mainWindow,
+        // The backend the host's window was created for (see hostRenderAPI
+        // above): the renderer binds a device to this pairing, it does not
+        // choose it.
+        .renderAPI = hostRenderAPI,
         .initialViewExtent = Extent2D{
             .width  = static_cast<uint32_t>(app._ci.width),
             .height = static_cast<uint32_t>(app._ci.height),

@@ -89,6 +89,13 @@ struct YA_RENDER_3D_API RenderRuntime
         /// windows the device must present to, so an offscreen-only device is
         /// a capability change the backend does not offer yet.
         INativeWindow*           startupWindow = nullptr;
+        /// The backend the host created `startupWindow` for, and therefore the
+        /// one it can present through: the window's platform flags
+        /// (SDL_WINDOW_VULKAN / SDL_WINDOW_OPENGL) are fixed at creation and
+        /// cannot be retargeted afterwards. Vulkan is the product default; a
+        /// host that builds a GL window has to say so here, because nothing
+        /// downstream can infer it from the window object.
+        ERenderAPI::T            renderAPI = ERenderAPI::Vulkan;
         /// Seed for the first pipeline build, before any View has declared a
         /// size (see _initialViewExtent). A fact the host states, not the
         /// window's size by definition.
@@ -121,7 +128,21 @@ struct YA_RENDER_3D_API RenderRuntime
     std::vector<RGTopologyDescription>           _frameGraphTopologies;
     std::shared_ptr<ShaderStorage>               _shaderStorage = nullptr;
 
+    /// The backend this renderer's frame runs on: the DEVICE's answer (set
+    /// from `IRender::getAPI()` when the device is created), never a literal
+    /// the runtime keeps alongside it.
     ERenderAPI::T  currentRenderAPI      = ERenderAPI::None;
+    /// A backend change staged for the next frame boundary. Nothing reads it
+    /// to decide what to record: it is consumed only by
+    /// `applyPendingAPISwitchNow()`, which the host calls before it takes any
+    /// device-derived pointer for a frame.
+    ERenderAPI::T  _pendingRenderAPI     = ERenderAPI::None;
+    /// The backend the host's startup window was created for (see
+    /// `InitDesc::renderAPI`). Fixed for the window's lifetime.
+    ERenderAPI::T  _windowRenderAPI      = ERenderAPI::None;
+    /// The init description the device was built from, so a switch can rebuild
+    /// the same services with one field changed.
+    InitDesc       _savedInitDesc{};
 
     RenderSharedResourceProvider  _sharedResourceProvider{};
     /// Scene skinning palette buffers, one flight ring per Scene. Resolved per
@@ -185,6 +206,47 @@ struct YA_RENDER_3D_API RenderRuntime
 
     [[nodiscard]] IRender*                       getRender() const { return _render; }
     [[nodiscard]] std::shared_ptr<ShaderStorage> getShaderStorage() const { return _shaderStorage; }
+
+    // === Which backend a frame runs on ===
+    //
+    // The device answers it (the runtime never keeps a second copy of that
+    // fact), and it can only change at a frame boundary: a switch destroys
+    // every surface, swapchain and pipeline the previous device owned, so a
+    // pointer or SurfaceId taken earlier in the same frame would name
+    // something that no longer exists. `requestAPIChange` only stages;
+    // `applyPendingAPISwitchNow` is the single application point.
+
+    [[nodiscard]] ERenderAPI::T getRenderAPI() const { return currentRenderAPI; }
+    [[nodiscard]] ERenderAPI::T getPendingRenderAPI() const { return _pendingRenderAPI; }
+    [[nodiscard]] bool          hasPendingAPIChange() const
+    {
+        return _pendingRenderAPI != ERenderAPI::None && _pendingRenderAPI != currentRenderAPI;
+    }
+    /// The backend the host's window presents. A frame's device and this have
+    /// to agree -- the window's platform flags were fixed when the host built
+    /// it -- so a staged switch to a different backend is refused until the
+    /// host rebuilds the window and says so with `setWindowRenderAPI`.
+    [[nodiscard]] ERenderAPI::T getWindowRenderAPI() const { return _windowRenderAPI; }
+    void                        setWindowRenderAPI(ERenderAPI::T api) { _windowRenderAPI = api; }
+    /// Whether a request for `api` is worth staging: this build must be able
+    /// to create the device AND the host's window must already present it.
+    [[nodiscard]] bool canSwitchRenderAPI(ERenderAPI::T api) const;
+    /// Stage a backend change for the next frame boundary. Never applies it,
+    /// and never costs the caller the running device.
+    void requestAPIChange(ERenderAPI::T api);
+    /// Apply a staged change at the frame boundary and report whether one was
+    /// applied. The host calls this at the very top of a frame, before it
+    /// takes any device-derived pointer. Returns false and keeps the request
+    /// staged while a frame is being recorded: a backend does not change
+    /// inside a frame.
+    [[nodiscard]] bool applyPendingAPISwitchNow();
+    /// Whether any flight holds a recording in progress right now. This is the
+    /// fact that decides whether the frame boundary has been reached.
+    [[nodiscard]] bool hasOpenFrameRecording() const;
+    /// The current device's context for the host's startup window, or null.
+    /// Surface contexts belong to the device -- a switch destroys them with it
+    /// -- so a host that keeps one across frames asks again after a switch.
+    [[nodiscard]] IRenderSurfaceContext* startupSurfaceContext() const;
     [[nodiscard]] IRenderPipeline*               getActivePipeline() const;
     [[nodiscard]] uint64_t                       getHostTick() const;
     [[nodiscard]] double                         getElapsedTimeSeconds() const;
@@ -364,14 +426,30 @@ struct YA_RENDER_3D_API RenderRuntime
     void                   initRuntimeState(const InitDesc& desc);
     void                   initShaderSystems();
     void                   initDiagnostics(const InitDesc& desc);
-    void                   initRenderBackend(const InitDesc& desc);
+    [[nodiscard]] bool     initRenderBackend(const InitDesc& desc);
     void                   initResourceCaches();
     void                   initSharedRenderResources();
     void                   initSurfacePresentations();
     void                   initCommandResources();
     void                   initFrameServices();
+    /// Bring up the device and every service that rides on it, in the one
+    /// order `init()` and a backend switch both use. False when no device
+    /// came back (a backend this build cannot create, or one the driver
+    /// refused).
+    [[nodiscard]] bool     createDeviceServices(const InitDesc& desc);
+    /// Let go of everything that holds a GPU object outside the backend
+    /// itself, in the one order that stops each holder from naming the device
+    /// after it dies. Shared by `shutdown()` and the switch: a switch is a
+    /// teardown plus a rebuild and must not invent a second order. Does not
+    /// touch `_render`; the caller destroys the backend afterwards.
+    void                   releaseDeviceBoundState();
     void                   shutdownRuntimeServices();
     void                   destroyRenderBackend();
+
+    /// Apply the staged backend change: drain, teardown, rebuild for the new
+    /// backend, and restore the old one if that fails. True when the device now
+    /// runs on the requested backend.
+    [[nodiscard]] bool     applyPendingAPIChange();
 
     void                   publishFamilyResult(uint32_t flightSlot, ViewFamilyRenderResult result);
 

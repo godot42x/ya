@@ -43,14 +43,8 @@ void RenderRuntime::init(const InitDesc& desc)
     YA_CORE_ASSERT(desc.hostServices != nullptr, "RenderRuntime init requires host services");
 
     initRuntimeState(desc);
-    initShaderSystems();
-    initRenderBackend(desc);
-    initDiagnostics(desc);
-    initResourceCaches();
-    initSharedRenderResources();
-    initSurfacePresentations();
-    initCommandResources();
-    initFrameServices();
+    const bool bCreated = createDeviceServices(desc);
+    YA_CORE_ASSERT(bCreated, "RenderRuntime init could not create the requested render device");
 }
 
 void RenderRuntime::initRuntimeState(const InitDesc& desc)
@@ -60,10 +54,36 @@ void RenderRuntime::initRuntimeState(const InitDesc& desc)
     _clockState                 = desc.clockState;
     _environmentLightingProvider = desc.environmentLightingProvider;
 
-    currentRenderAPI = ERenderAPI::Vulkan;
+    // The host states the backend it built its window for; the device is
+    // created for that pairing. Both halves are recorded here because a
+    // switch has to know what the window can present (its flags cannot
+    // change), not only what the device is.
+    currentRenderAPI = desc.renderAPI;
+    _windowRenderAPI = desc.renderAPI;
+    // Kept for the switch: rebuilding the device-bound services has to start
+    // from the same description this device was built from.
+    _savedInitDesc = desc;
     // A seed for the first pipeline build only: the first frame's View rect
     // replaces it. Not a "current viewport" -- see the member's declaration.
     _initialViewExtent = desc.initialViewExtent;
+}
+
+bool RenderRuntime::createDeviceServices(const InitDesc& desc)
+{
+    // One sequence for both callers: startup and a backend switch. A switch is
+    // a teardown followed by this rebuild, so an order invented at the switch
+    // site would diverge from the one a first run proves.
+    initShaderSystems();
+    if (!initRenderBackend(desc)) {
+        return false;
+    }
+    initDiagnostics(desc);
+    initResourceCaches();
+    initSharedRenderResources();
+    initSurfacePresentations();
+    initCommandResources();
+    initFrameServices();
+    return _render != nullptr;
 }
 
 void RenderRuntime::initShaderSystems()
@@ -109,7 +129,7 @@ void RenderRuntime::initDiagnostics(const InitDesc& desc)
                   { _diagnostics.shutdown(); });
 }
 
-void RenderRuntime::initRenderBackend(const InitDesc& desc)
+bool RenderRuntime::initRenderBackend(const InitDesc& desc)
 {
     // The host hands its window in; creating one is not a render service. The
     // backend needs the surface before device pick (present support drives the
@@ -150,12 +170,22 @@ void RenderRuntime::initRenderBackend(const InitDesc& desc)
     };
 
     _render = IRender::create(renderCI);
-    YA_CORE_ASSERT(_render, "Failed to create IRender instance");
+    if (!_render) {
+        // A switch reaches here for a backend the driver refused; startup
+        // reports the same thing through init()'s assertion. Neither invents a
+        // fallback device.
+        YA_CORE_ERROR("Failed to create a {} render device", ERenderAPI::getName(renderCI.renderAPI));
+        return false;
+    }
+    // The device is the authority for which backend this renderer runs on: its
+    // getAPI() answers what was actually constructed, so the runtime reads it
+    // back instead of keeping a literal next to it.
+    currentRenderAPI = _render->getAPI();
     // The backend consumes the shader service while building pipelines; the
     // runtime injects it right after backend creation so RHI/backend stay free
     // of host-layer lookups (initShaderSystems runs before this point).
     _render->setShaderStorage(_shaderStorage);
-    _render->init(renderCI);
+    return _render->init(renderCI);
 }
 
 void RenderRuntime::initResourceCaches()
@@ -336,6 +366,12 @@ void RenderRuntime::shutdown(bool bRenderAlreadyIdle)
         _render->waitIdle();
     }
 
+    releaseDeviceBoundState();
+    destroyRenderBackend();
+}
+
+void RenderRuntime::releaseDeviceBoundState()
+{
     _submissions.clear();
     _viewTargets.clear();
     _pipelineCoordinator.shutdown();
@@ -363,7 +399,6 @@ void RenderRuntime::shutdown(bool bRenderAlreadyIdle)
     // shutdown() (the subsystem resets it afterwards), so this is the last point
     // where letting them go still reaches a live backend.
     _viewportDebugCache = {};
-    destroyRenderBackend();
 }
 
 void RenderRuntime::shutdownRuntimeServices()

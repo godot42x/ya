@@ -91,6 +91,16 @@ struct YA_RHI_API IRender : public plat_base<IRender>
 
     static IRender* create(const RenderCreateInfo& ci);
 
+    /// Whether this BUILD can hand back a device for `api`.
+    ///
+    /// The one authority for "is this backend compiled in": `create()` answers
+    /// from it, and a caller that only wants to offer the choice (a settings
+    /// row, a staged backend switch) asks it instead of re-deriving the answer
+    /// from an enum allow-list that would drift from the factory. `None`,
+    /// `DirectX12`, `Metal` and `ENUM_MAX` are not device backends and answer
+    /// false.
+    [[nodiscard]] static bool isRenderAPIAvailable(ERenderAPI::T api);
+
     virtual bool init(const RenderCreateInfo& ci)
     {
         YA_CORE_TRACE("IRender::init()");

@@ -84,6 +84,22 @@ enum T
     Metal,
     ENUM_MAX,
 };
+
+/// The value's name, for a log line or a settings row. Never null: an
+/// out-of-range value still has to be printable, since that is exactly what a
+/// corrupt request looks like.
+inline const char* getName(T api)
+{
+    switch (api) {
+    case None: return "None";
+    case OpenGL: return "OpenGL";
+    case Vulkan: return "Vulkan";
+    case DirectX12: return "DirectX12";
+    case Metal: return "Metal";
+    case ENUM_MAX: break;
+    }
+    return "Invalid";
+}
 }; // namespace ERenderAPI
 
 namespace ERenderingMode
