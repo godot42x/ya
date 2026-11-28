@@ -66,17 +66,12 @@ struct RenderCapabilities
     /// An indexed draw may carry a non-zero base vertex (Vulkan's
     /// `vkCmdDrawIndexed` vertexOffset, GL's glDrawElementsBaseVertex). False is
     /// the answer of a backend that would ignore the offset -- which draws the
-    /// wrong geometry rather than failing -- so callers gate on it instead of
-    /// assuming, and the default is false because claiming it is a device fact.
+    /// wrong geometry rather than failing -- so a batcher that packs several
+    /// batches into one vertex buffer folds the base into the indices it writes
+    /// instead of passing it at the draw. The default is false because claiming
+    /// it is a device fact.
     bool baseVertexDraw      = false;
 };
-
-/// Gate for an indexed draw that carries a non-zero base vertex. See
-/// RenderCapabilities::baseVertexDraw: an unsupported backend would silently
-/// drop the offset, so the draw is refused and reported rather than submitted
-/// against the wrong vertices. Returns true when the draw may be submitted.
-/// Defined in RenderDefines.cpp so this header stays free of the logging chain.
-[[nodiscard]] YA_RHI_API bool requireBaseVertexDraw(const RenderCapabilities& caps, int32_t baseVertex);
 
 struct YA_RHI_API IRender : public plat_base<IRender>
 {

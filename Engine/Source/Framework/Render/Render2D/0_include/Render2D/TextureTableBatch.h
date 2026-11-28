@@ -271,7 +271,8 @@ struct ScreenDrawCommandSpan
 };
 
 /// One GPU batch produced by `planScreenDrawRemap`. Indices in the remap are
-/// batch-local; `drawIndexed` adds the batch's vertex base.
+/// batch-local; `ScreenBatchIndexBase` decides whether the written copy or the
+/// draw carries the batch's vertex base.
 struct ScreenDrawBatchRange
 {
     uint32_t              firstVertex = 0;
@@ -290,6 +291,34 @@ struct ScreenDrawRemap
     std::vector<uint32_t>             indices;
     std::vector<ScreenDrawBatchRange> batches;
 };
+
+/// Where one written batch sits in the shared vertex buffer, and whether the
+/// indices written for it carry that base.
+///
+/// The recorder owns both the index buffer and this answer: a backend with
+/// base-vertex draws gets batch-local indices and names the base at the draw;
+/// a backend without them gets the base folded into the indices on the write
+/// side, so the draw never asks for something the device cannot do. Same
+/// vertices and the same batches either way.
+struct ScreenBatchIndexBase
+{
+    uint32_t vertexBase     = 0;
+    bool     bRebaseIndices = false;
+
+    [[nodiscard]] uint32_t rebase(uint32_t batchLocalIndex) const
+    {
+        return bRebaseIndices ? batchLocalIndex + vertexBase : batchLocalIndex;
+    }
+
+    [[nodiscard]] int32_t drawBaseVertex() const { return bRebaseIndices ? 0 : static_cast<int32_t>(vertexBase); }
+};
+
+/// The write side's single decision about a batch's index addressing. Callers
+/// keep the result and do not ask the device capability again downstream.
+[[nodiscard]] inline ScreenBatchIndexBase screenBatchIndexBase(uint32_t vertexBase, bool bDeviceBaseVertexDraw)
+{
+    return ScreenBatchIndexBase{.vertexBase = vertexBase, .bRebaseIndices = !bDeviceBaseVertexDraw};
+}
 
 /// Replay the screen recorder's batch cuts on the CPU.
 ///

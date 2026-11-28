@@ -367,7 +367,13 @@ void ScreenDrawRecorder::begin(const Extent2D& extent, uint32_t flightSlot)
     _screenOrthoProj = glm::orthoRH_ZO(0.0f, w, h, 0.0f, -1.0f, 1.0f);
 }
 
-void ScreenDrawRecorder::flush(ICommandBuffer* cmdBuf, uint32_t width, uint32_t height, bool bClipped, const Rect2D& clip, ScreenDrawFrameStats* stats)
+void ScreenDrawRecorder::flush(ICommandBuffer*             cmdBuf,
+                               uint32_t                    width,
+                               uint32_t                    height,
+                               bool                        bClipped,
+                               const Rect2D&               clip,
+                               const ScreenBatchIndexBase& indexBase,
+                               ScreenDrawFrameStats*       stats)
 {
     if (!cmdBuf || _vertexCount == 0 || _indexCount == 0) {
         return;
@@ -412,25 +418,25 @@ void ScreenDrawRecorder::flush(ICommandBuffer* cmdBuf, uint32_t width, uint32_t 
     if (gScreenDrawDiagnostics.bLogFlushBatches) {
         uint32_t counter = stats ? stats->screenFlushCount : 0u;
         if (shouldLogFlush(counter)) {
-            YA_CORE_INFO("Screen draw flush: flight={} startVertex={} vertexCount={} textures={}",
-                         _activeFlightIndex, _batchStartVertex, _vertexCount, _textureBindings.size());
+            YA_CORE_INFO("Screen draw flush: flight={} startVertex={} vertexCount={} textures={} drawBaseVertex={} rebaseIndices={}",
+                         _activeFlightIndex,
+                         _batchStartVertex,
+                         _vertexCount,
+                         _textureBindings.size(),
+                         indexBase.drawBaseVertex(),
+                         indexBase.bRebaseIndices);
         }
     }
 
     cmdBuf->bindDescriptorSets(_pipelines->layout(), 0, {resources.frameUboDS, resources.activeResourceDS});
     cmdBuf->bindVertexBuffer(0, resources.vertexBuffer.get(), 0);
     cmdBuf->bindIndexBuffer(resources.indexBuffer.get(), 0, false);
-    // Every flush after the first one rebases into the shared vertex buffer, so
-    // this base vertex is non-zero in practice: a backend that cannot honour it
-    // would draw another batch's vertices, hence the capability gate.
-    if (requireBaseVertexDraw(_render->getCapabilities(), static_cast<int32_t>(_batchStartVertex))) {
-        cmdBuf->drawIndexed(static_cast<uint32_t>(_indexCount), 1, _batchStartIndex, static_cast<int32_t>(_batchStartVertex), 0);
+    cmdBuf->drawIndexed(static_cast<uint32_t>(_indexCount), 1, _batchStartIndex, indexBase.drawBaseVertex(), 0);
 
-        if (stats) {
-            ++stats->screenFlushCount;
-            stats->screenVertexCount += _vertexCount;
-            stats->screenIndexCount  += _indexCount;
-        }
+    if (stats) {
+        ++stats->screenFlushCount;
+        stats->screenVertexCount += _vertexCount;
+        stats->screenIndexCount  += _indexCount;
     }
     incrementRenderCounterBatch2D();
     _batchStartVertex = static_cast<uint32_t>(_vertexPtr - _vertexPtrHead);
@@ -508,6 +514,15 @@ ScreenDrawFrameStats ScreenDrawRecorder::record(ScreenDrawList& list, const Scre
         static_cast<uint32_t>(ScreenDrawPipelines::MaxIndexCount),
         kScreenTextureSetSize);
 
+    // One device fact decides how every batch below is written and drawn. A
+    // backend without base-vertex draws gets the base folded into the indices
+    // here, where this recorder already owns them; a backend with it keeps the
+    // indices batch-local and names the base at the draw. The diagnostic switch
+    // moves a capable device onto the fallback strategy without pretending the
+    // capability is absent.
+    const bool bDeviceBaseVertexDraw =
+        _render->getCapabilities().baseVertexDraw && !screenDrawDiagnostics().bForceIndexRebase;
+
     std::vector<uint32_t> uploadedSlots;
     for (const ScreenDrawBatchRange& batch : remap.batches) {
         YA_CORE_ASSERT(_vertexPtr != nullptr && _indexPtr != nullptr, "Screen draw buffers are not mapped");
@@ -517,9 +532,10 @@ ScreenDrawFrameStats ScreenDrawRecorder::record(ScreenDrawList& list, const Scre
             vertex.textureSlot    = remap.gpuSlots[batch.firstVertex + i];
             *_vertexPtr++         = vertex;
         }
-        uint32_t* dst = _indexPtr + _batchStartIndex;
+        const ScreenBatchIndexBase indexBase = screenBatchIndexBase(_batchStartVertex, bDeviceBaseVertexDraw);
+        uint32_t*                  dst       = _indexPtr + _batchStartIndex;
         for (uint32_t i = 0; i < batch.indexCount; ++i) {
-            dst[i] = remap.indices[batch.firstIndex + i];
+            dst[i] = indexBase.rebase(remap.indices[batch.firstIndex + i]);
         }
         _vertexCount = batch.vertexCount;
         _indexCount  = batch.indexCount;
@@ -547,7 +563,7 @@ ScreenDrawFrameStats ScreenDrawRecorder::record(ScreenDrawList& list, const Scre
             uploadedSlots            = batch.catalogSlots;
             incrementRenderCounterTextureTableSwitch2D();
         }
-        flush(target.cmd, target.width, target.height, batch.bClipped, batch.clip, &stats);
+        flush(target.cmd, target.width, target.height, batch.bClipped, batch.clip, indexBase, &stats);
     }
     return stats;
 }

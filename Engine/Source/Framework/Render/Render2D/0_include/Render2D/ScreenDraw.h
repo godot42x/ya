@@ -27,6 +27,11 @@ struct ScreenDrawDiagnostics
     bool         bLogFlushBatches     = false;
     uint32_t     maxClipLogsPerFrame  = 16;
     uint32_t     maxFlushLogsPerFrame = 16;
+    /// Run the no-base-vertex-draw index strategy on a device that has the
+    /// capability, so the fallback is testable (and pixel-comparable) on the
+    /// hardware we have. It changes how indices are written, not what the
+    /// device is believed to support.
+    bool         bForceIndexRebase    = false;
 };
 
 [[nodiscard]] YA_RENDER_2D_API ScreenDrawDiagnostics& screenDrawDiagnostics();
@@ -132,7 +137,13 @@ struct YA_RENDER_2D_API ScreenDrawRecorder
 
     void ensureResources();
     void begin(const Extent2D& extent, uint32_t flightSlot);
-    void flush(ICommandBuffer* cmdBuf, uint32_t width, uint32_t height, bool bClipped, const Rect2D& clip, ScreenDrawFrameStats* stats);
+    void flush(ICommandBuffer*  cmdBuf,
+               uint32_t         width,
+               uint32_t         height,
+               bool             bClipped,
+               const Rect2D&    clip,
+               const ScreenBatchIndexBase& indexBase,
+               ScreenDrawFrameStats*       stats);
     void updateResources(DescriptorSetHandle dsHandle);
     [[nodiscard]] DescriptorSetHandle acquireResourceDS(Flight& flight);
     [[nodiscard]] Flight& activeFlight() { return _flights[_activeFlightIndex]; }

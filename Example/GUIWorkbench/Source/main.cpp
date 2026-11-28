@@ -156,6 +156,7 @@ int main(int argc, char** argv)
         ("debug-render-overlay", "Inject a host-side render debug overlay into the UI snapshot")
         ("gui-frame-inspector", "Enable GUI Frame Inspector channels: hud,rebuild,overdraw (debug/profile builds)", cxxopts::value<std::string>()->implicit_value("hud,rebuild"))
         ("debug-render2d-log", "Enable Render2D session/clip/flush diagnostics in the log")
+        ("debug-render2d-force-rebase", "Force the screen 2D path onto its no-base-vertex-draw index rebase")
         ("debug-render2d-log-limit", "Maximum Render2D clip/flush logs per frame", cxxopts::value<uint32_t>()->default_value("16"))
         ("perf-telemetry", "Emit per-frame GUI perf telemetry (draw/painted/rebuilt/dirty/notify) for the performance baseline")
         ("benchmark", "Run a windowed benchmark from this JSON config and write bench_summary.json", cxxopts::value<std::string>())
@@ -235,6 +236,9 @@ int main(int argc, char** argv)
             const uint32_t limit = result["debug-render2d-log-limit"].as<uint32_t>();
             debug.maxClipLogsPerFrame  = limit;
             debug.maxFlushLogsPerFrame = limit;
+        }
+        if (result.count("debug-render2d-force-rebase") > 0) {
+            ya::screenDrawDiagnostics().bForceIndexRebase = true;
         }
 
         if (result.count("benchmark") > 0) {
