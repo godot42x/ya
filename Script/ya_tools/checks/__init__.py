@@ -279,7 +279,12 @@ CHECKS: tuple[Check, ...] = (
     # verdict stuck on "smooth" would make a crawling tree look fixed. Its known-good
     # and known-bad pairs are therefore a gate: a steady pan must stay green, an
     # alternating hop must go red, and a missing floor must refuse rather than pass.
-    _row("shadow-jitter-verdict", "ya_tools/diagnostics/shadow/test_jitter_verdict.py", needs=("python-env",)),
+    # numpy comes from the optional visual group, not from the base environment: without it the
+    # row reported a REGRESSION ("FAIL") for a checkout that simply has no screenshot metrics
+    # installed. Declaring the group makes it "could not run here" plus the fix command, which is
+    # the truth; a red that lies is worse than no red at all.
+    _row("shadow-jitter-verdict", "ya_tools/diagnostics/shadow/test_jitter_verdict.py",
+         needs=("python-env", "visual")),
 )
 
 
