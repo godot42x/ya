@@ -5,6 +5,7 @@
 #include "Core/Base.h"
 #include "Core/Event.h"
 #include "Core/FName.h"
+#include "Core/TypeIndex.h"
 #include <algorithm>
 #include <functional>
 #include <optional>
@@ -24,7 +25,7 @@ struct YA_CORE_API MessageBus
 
     struct Subscriber
     {
-        std::size_t           type;
+        type_index_t          type;
         cb_t                  cb;
         std::optional<void *> context; // Optional context pointer for member function binding
     };
@@ -74,7 +75,7 @@ struct YA_CORE_API MessageBus
     void subscribe(const FName &topic, std::function<void(const T &)> callback)
     {
         _subscribers[topic].emplace_back(Subscriber{
-            .type = typeid(T).hash_code(),
+            .type = ya::type_index_v<T>,
             .cb   = [callback](void *msg) {
                 callback(*static_cast<T *>(msg));
             },
@@ -95,7 +96,7 @@ struct YA_CORE_API MessageBus
     void subscribe(const FName &topic, Obj *obj, void (Obj::*member_func)(const T &))
     {
         _subscribers[topic].emplace_back(Subscriber{
-            .type = typeid(T).hash_code(),
+            .type = ya::type_index_v<T>,
             .cb   = [obj, member_func](void *msg) {
                 (obj->*member_func)(*static_cast<T *>(msg));
             },
@@ -107,7 +108,7 @@ struct YA_CORE_API MessageBus
     void subscribe(const FName &topic, Obj *obj, bool (Obj::*member_func)(const T &) const)
     {
         _subscribers[topic].emplace_back(Subscriber{
-            .type = typeid(T).hash_code(),
+            .type = ya::type_index_v<T>,
             .cb   = [obj, member_func](void *msg) {
                 (obj->*member_func)(*static_cast<T *>(msg));
             },
@@ -119,7 +120,7 @@ struct YA_CORE_API MessageBus
     void subscribe(const FName &topic, Obj *obj, bool (Obj::*member_func)(T))
     {
         _subscribers[topic].emplace_back(Subscriber{
-            .type = typeid(T).hash_code(),
+            .type = ya::type_index_v<T>,
             .cb   = [obj, member_func](void *msg) {
                 (obj->*member_func)(*static_cast<T *>(msg));
             },
@@ -141,10 +142,14 @@ struct YA_CORE_API MessageBus
                 }),
                 It->second.end());
 
-            auto type = typeid(T).hash_code();
+            const type_index_t type = ya::type_index_v<T>;
             for (const auto &subscriber : It->second)
             {
-                if (YA_ENSURE(subscriber.type == type, "Type mismatch for event:  {} {}", typeid(Event).name(), typeid(subscriber.type).name()))
+                if (YA_ENSURE(subscriber.type == type,
+                              "Type mismatch for event on topic {}: subscriber {}, published {}",
+                              topic,
+                              subscriber.type,
+                              type))
                 {
                     subscriber.cb((void *)&message);
                 }
