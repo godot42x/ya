@@ -28,35 +28,6 @@ class OpenGLCommandBuffer : public CommandBuffer
     // Current state
     OpenGLPipeline *_currentPipeline = nullptr;
 
-#if YA_CMDBUF_RECORD_MODE
-    // Internal execute methods for recording mode
-    void executeBindPipeline(IGraphicsPipeline *pipeline);
-    void executeBindVertexBuffer(uint32_t binding, const IBuffer *buffer, uint64_t offset);
-    void executeBindIndexBuffer(IBuffer *buffer, uint64_t offset, bool use16BitIndices);
-    void executeDraw(uint32_t vertexCount, uint32_t instanceCount,
-                     uint32_t firstVertex, uint32_t firstInstance);
-    void executeDrawIndexed(uint32_t indexCount, uint32_t instanceCount,
-                            uint32_t firstIndex, int32_t vertexOffset,
-                            uint32_t firstInstance);
-    void executeSetViewport(float x, float y, float width, float height,
-                            float minDepth, float maxDepth);
-    void executeSetScissor(int32_t x, int32_t y, uint32_t width, uint32_t height);
-    void executeSetCullMode(ECullMode::T cullMode);
-    void executeSetPolygonMode(EPolygonMode::T polygonMode);
-    void executeBindDescriptorSets(
-        IPipelineLayout                        *pipelineLayout,
-        uint32_t                                firstSet,
-        const std::vector<DescriptorSetHandle> &descriptorSets,
-        const std::vector<uint32_t>            &dynamicOffsets);
-    void executePushConstants(
-        IPipelineLayout *pipelineLayout,
-        EShaderStage::T  stages,
-        uint32_t         offset,
-        uint32_t         size,
-        const void      *data);
-    void executeCopyBuffer(IBuffer *src, IBuffer *dst, uint64_t size,
-                           uint64_t srcOffset, uint64_t dstOffset);
-#endif
 
   public:
     OpenGLCommandBuffer(OpenGLRender *render)
@@ -84,10 +55,6 @@ class OpenGLCommandBuffer : public CommandBuffer
                          EImageLayout::T baseLevelLayout,
                          EImageLayout::T finalLayout) override;
 
-#if YA_CMDBUF_RECORD_MODE
-    void executeAll() override;
-#else
-    // Virtual mode: direct implementations
     void bindPipeline(IGraphicsPipeline *pipeline) override;
     void bindVertexBuffer(uint32_t binding, const IBuffer *buffer, uint64_t offset = 0) override;
     void bindIndexBuffer(IBuffer *buffer, uint64_t offset = 0, bool use16BitIndices = false) override;

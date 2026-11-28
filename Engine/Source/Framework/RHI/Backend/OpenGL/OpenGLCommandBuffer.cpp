@@ -18,9 +18,6 @@ bool OpenGLCommandBuffer::begin(bool oneTimeSubmit)
 
     clearRetiredResources();
     _isRecording = true;
-#if YA_CMDBUF_RECORD_MODE
-    recordedCommands.clear();
-#endif
     return true;
 }
 
@@ -38,9 +35,6 @@ bool OpenGLCommandBuffer::end()
 void OpenGLCommandBuffer::reset()
 {
     clearRetiredResources();
-#if YA_CMDBUF_RECORD_MODE
-    recordedCommands.clear();
-#endif
     _isRecording     = false;
     _currentPipeline = nullptr;
 }
@@ -62,8 +56,7 @@ bool OpenGLCommandBuffer::generateMipmaps(IImage* image,
     return glGetError() == GL_NO_ERROR;
 }
 
-#if YA_CMDBUF_RECORD_MODE
-// ========== Recording Mode: Internal execute implementations ==========
+// ========== Direct implementations ==========
 
 void OpenGLCommandBuffer::executeBindPipeline(IGraphicsPipeline *pipeline)
 {
@@ -256,62 +249,6 @@ void OpenGLCommandBuffer::executeCopyBuffer(IBuffer *src, IBuffer *dst, uint64_t
     glBindBuffer(GL_COPY_READ_BUFFER, 0);
     glBindBuffer(GL_COPY_WRITE_BUFFER, 0);
 }
-
-void OpenGLCommandBuffer::executeAll()
-{
-    for (const auto &cmd : recordedCommands) {
-        std::visit(
-            [&](auto &&arg) {
-                using T = std::decay_t<decltype(arg)>;
-                if constexpr (std::is_same_v<T, RenderCommand::BindPipeline>) {
-                    executeBindPipeline(arg.pipeline);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::BindVertexBuffer>) {
-                    executeBindVertexBuffer(arg.binding, arg.buffer, arg.offset);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::BindIndexBuffer>) {
-                    executeBindIndexBuffer(arg.buffer, arg.offset, arg.use16BitIndices);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::Draw>) {
-                    executeDraw(arg.vertexCount, arg.instanceCount, arg.firstVertex, arg.firstInstance);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::DrawIndexed>) {
-                    executeDrawIndexed(arg.indexCount, arg.instanceCount, arg.firstIndex, arg.vertexOffset, arg.firstInstance);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::SetViewPort>) {
-                    executeSetViewport(arg.x, arg.y, arg.width, arg.height, arg.minDepth, arg.maxDepth);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::SetScissor>) {
-                    executeSetScissor(arg.x, arg.y, arg.width, arg.height);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::SetCullMode>) {
-                    executeSetCullMode(arg.cullMode);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::SetPolygonMode>) {
-                    executeSetPolygonMode(arg.polygonMode);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::BindDescriptorSets>) {
-                    executeBindDescriptorSets(arg.pipelineLayout, arg.firstSet, arg.descriptorSets, arg.dynamicOffsets);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::PushConstants>) {
-                    executePushConstants(arg.pipelineLayout, arg.stages, arg.offset, static_cast<uint32_t>(arg.data.size()), arg.data.data());
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::CopyBuffer>) {
-                    executeCopyBuffer(arg.src, arg.dst, arg.size, arg.srcOffset, arg.dstOffset);
-                }
-                else if constexpr (std::is_same_v<T, RenderCommand::BeginRendering> ||
-                                   std::is_same_v<T, RenderCommand::EndRendering> ||
-                                   std::is_same_v<T, RenderCommand::TransitionImageLayout>) {
-                    (void)arg; // Not applicable for OpenGL
-                }
-            },
-            cmd.data);
-    }
-    CommandBuffer::executeAll();
-}
-
-#else
-// ========== Virtual Mode: Direct GL implementations ==========
 
 void OpenGLCommandBuffer::bindPipeline(IGraphicsPipeline *pipeline)
 {
@@ -521,7 +458,5 @@ void OpenGLCommandBuffer::transitionImageLayout(
     (void)subresourceRange;
     // OpenGL doesn't need explicit image layout transitions
 }
-
-#endif
 
 } // namespace ya
