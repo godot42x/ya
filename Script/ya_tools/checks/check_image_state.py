@@ -37,6 +37,17 @@ R2  a type deriving from std::exception (directly or through another type in
     type_visibility("default") both leave a keyless class's type_info "weak
     private external"; only the key function changes it.
 
+identity-key  no std::type_index, and no typeid(...).hash_code() or typeid(...) comparison,
+    in a public header: those are compared across images, and under mixed
+    visibility neither the type_info nor its hash_code matches (measured:
+    operator_eq=0, hash_eq=0). The stable key already exists -- refl::type_index_v<T>
+    hashes the compiler type name at compile time (Core/TypeIndex.h re-exports it
+    as ya::type_index_v) and is the same value in every image.
+
+    typeid(T).name() is NOT judged: the mangled name is the same string in every
+    image, so it is data a reader may print or key on. Only equality, hashing and
+    std::type_index turn a type into an identity.
+
 Waiver
 ------
 A declaration that must stay per image says why, on the line above or the same
@@ -55,6 +66,10 @@ Usage
     uv run --python 3.12 python -m ya_tools.checks.check_image_state           # report
     uv run --python 3.12 python -m ya_tools.checks.check_image_state --strict  # exit 1 on findings
     uv run --python 3.12 python -m ya_tools.checks.check_image_state --self-test
+
+    --changed [--base REV] judges only the public headers touched by
+    "git diff --name-only REV -- '*.h'", for a commit hook. The default run still judges
+    every public header, and both paths go through the same rule functions.
 """
 
 from __future__ import annotations
@@ -66,6 +81,7 @@ import tempfile
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from ya_tools import launch
 from ya_tools.paths import REPO_ROOT
 
 DEFAULT_ROOTS = [REPO_ROOT / "Engine" / "Source"]
@@ -82,6 +98,13 @@ COMMENT_OR_STRING = re.compile(
 EXCEPTION_BASE = re.compile(
     r"\bstd::(?:exception|runtime_error|logic_error|bad_alloc|bad_cast|bad_any_cast|"
     r"bad_typeid|bad_function_call|\w+_error)\b")
+#: R3. The argument of typeid may itself carry one level of parentheses.
+TYPEID_CALL = r"\btypeid\s*\([^()]*(?:\([^()]*\)[^()]*)*\)"
+TYPE_IDENTITY = [
+    (re.compile(r"\bstd::type_index\b"), "std::type_index"),
+    (re.compile(TYPEID_CALL + r"\s*\.\s*hash_code\b"), "typeid(...).hash_code()"),
+    (re.compile(TYPEID_CALL + r"\s*(?:==|!=)"), "typeid(...) comparison"),
+]
 TYPE_DEFINITION = re.compile(r"\b(?:class|struct)\s+(?P<name>[A-Za-z_]\w*)\s*(?::(?P<bases>[^{]*))?\{")
 
 
@@ -113,6 +136,21 @@ def public_headers(roots: list[Path]) -> list[Path]:
                 continue
             if "0_include" in path.parts:
                 headers.append(path)
+    return sorted(headers)
+
+
+def changed_public_headers(base: str) -> list[Path] | None:
+    """Public headers touched by the diff against base, or None when git cannot answer."""
+    command = ["git", "-C", str(REPO_ROOT), "diff", "--name-only", base, "--", "*.h"]
+    try:
+        completed = launch.run(command, capture_output=True, text=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    headers: list[Path] = []
+    for line in completed.stdout.splitlines():
+        path = REPO_ROOT / line.strip()
+        if path.suffix == ".h" and "0_include" in path.parts and path.is_file():
+            headers.append(path)
     return sorted(headers)
 
 
@@ -216,6 +254,24 @@ def type_findings(header: Path, code: str, lines: list[str],
     return findings
 
 
+def type_identity_findings(header: Path, code: str, lines: list[str]) -> list[Finding]:
+    """R3: std::type_index and typeid identity do not survive the image boundary."""
+    findings: list[Finding] = []
+    reported: set[int] = set()
+    for pattern, label in TYPE_IDENTITY:
+        for match in pattern.finditer(code):
+            line_index = code.count("\n", 0, match.start())
+            if line_index in reported:
+                continue
+            reported.add(line_index)
+            text = (" ".join(lines[line_index].split())[:120]
+                    if line_index < len(lines) else match.group(0))
+            finding = Finding(path=header, line=line_index + 1, rule="identity-key",
+                              text=label + ": " + text)
+            findings.append(replace(finding, waiver=waiver_at(lines, line_index)))
+    return findings
+
+
 def scan_headers(headers: list[Path]) -> list[Finding]:
     """Two passes: the direct std::exception types first, then their descendants."""
     parsed: list[tuple[Path, str, list[str]]] = []
@@ -247,6 +303,7 @@ def scan_headers(headers: list[Path]) -> list[Finding]:
     for header, code, lines in parsed:
         findings.extend(inline_statics(header, code, lines))
         findings.extend(type_findings(header, code, lines, known))
+        findings.extend(type_identity_findings(header, code, lines))
     return findings
 
 
@@ -282,6 +339,26 @@ def selftest() -> int:
             for finding in findings:
                 print(f"       {finding.rule} waiver={finding.waiver!r} {finding.text}")
 
+    identity_cases = [
+        ("type-index", "struct Holder\n{\n    std::type_index type;\n};\n", 1),
+        ("hash-code", "auto key = typeid(T).hash_code();\n", 1),
+        ("compare", "bool same = typeid(T) == typeid(other);\n", 1),
+        ("type-name", "const char* name = typeid(T).name();\n", 0),
+        ("stable-key", "auto key = ya::type_index_v<T>;\n", 0),
+        ("waived", "// image-state-waiver: the diagnostic map never leaves this image\n"
+                    "std::type_index g_key;\n", 0),
+    ]
+    for label, text, expected in identity_cases:
+        findings = type_identity_findings(Path("selftest/" + label + ".h"),
+                                          strip_comments_and_strings(text), text.splitlines())
+        reported = [finding for finding in findings if not finding.waiver]
+        checked += 1
+        if len(reported) != expected:
+            failed = True
+            print(f"FAIL {label}: expected {expected} reported finding(s), got {len(reported)}")
+            for finding in findings:
+                print(f"       {finding.rule} waiver={finding.waiver!r} {finding.text}")
+
     # R2 needs a module with a source file beside it, so the fixture tree lives in a temp dir. The
     # live tree is not used here: the point is the scanner, not today's source.
     with tempfile.TemporaryDirectory() as tmp:
@@ -302,17 +379,22 @@ def selftest() -> int:
             "struct DeclaredNotDefined : std::runtime_error\n{\n"
             "    using std::runtime_error::runtime_error;\n    ~DeclaredNotDefined();\n};\n",
             encoding="utf-8")
+        (public / "Identity.h").write_text(
+            "#pragma once\n#include <typeindex>\n"
+            "struct Identity\n{\n    std::type_index type;\n};\n",
+            encoding="utf-8")
         (public / "Derived.h").write_text(
             "#pragma once\n#include \"Ep/Keyed.h\"\n"
             "struct Derived : Keyed\n{\n    using Keyed::Keyed;\n};\n", encoding="utf-8")
 
-        paths = [public / name for name in ("Derived.h", "Keyed.h", "Keyless.h", "DeclaredNotDefined.h")]
+        paths = [public / name for name in
+                 ("Derived.h", "Identity.h", "Keyed.h", "Keyless.h", "DeclaredNotDefined.h")]
         findings = scan_headers(paths)
         by_rule: dict[str, int] = {}
         for finding in findings:
             by_rule[finding.rule] = by_rule.get(finding.rule, 0) + 1
         checked += 1
-        expected_rules = {"exception-typeinfo": 3}
+        expected_rules = {"exception-typeinfo": 3, "identity-key": 1}
         if by_rule != expected_rules:
             failed = True
             print(f"FAIL fixture tree: expected {expected_rules}, got {by_rule}")
@@ -346,6 +428,10 @@ def main(argv: list[str]) -> int:
                         help="exit 1 when an unwaived declaration is found")
     parser.add_argument("--self-test", action="store_true",
                         help="judge fixtures instead of the tree")
+    parser.add_argument("--changed", action="store_true",
+                        help="judge only the public headers touched by git diff against --base")
+    parser.add_argument("--base", default="HEAD",
+                        help="revision --changed diffs against (default: HEAD)")
     args = parser.parse_args(argv)
 
     if args.self_test:
@@ -353,7 +439,19 @@ def main(argv: list[str]) -> int:
 
     roots = ([p if p.is_absolute() else (REPO_ROOT / p) for p in args.paths]
              if args.paths else DEFAULT_ROOTS)
-    headers = public_headers(roots)
+    if args.changed:
+        changed = changed_public_headers(args.base)
+        if changed is None:
+            print("FAIL --changed could not read git diff against " + args.base +
+                  ": refusing to report green")
+            return 2
+        headers = changed
+        print(f"changed mode: {len(headers)} public header(s) touched since {args.base}")
+        if not headers:
+            print("image-state: no public header changed, nothing to judge")
+            return 0
+    else:
+        headers = public_headers(roots)
     if not headers:
         print("FAIL no public headers under " + ", ".join(str(root) for root in roots) +
               ": refusing to report green")
@@ -364,7 +462,7 @@ def main(argv: list[str]) -> int:
 
     print(f"public headers scanned: {len(headers)}")
     print(f"image-state findings: {len(findings)} ({len(open_findings)} unwaived, {len(waived)} waived)")
-    for rule in ("inline-static", "exception-typeinfo"):
+    for rule in ("inline-static", "exception-typeinfo", "identity-key"):
         print(f"  {rule:19s} {sum(1 for f in open_findings if f.rule == rule)}")
     if waived:
         print("\nper image on purpose:")
