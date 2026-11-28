@@ -13,13 +13,19 @@ release 配置下，引擎的可执行文件与共享库对“同一份头文件
   `xmake show -t` 打印的 flag 串（不含 visibility）重编译是 `weak external`；再加
   `-fvisibility=hidden` 又变回 private——说明真实构建比打印的 flag 多这一项。
 - 全量测试：debug 2185/2185 全绿；release 同一提交 40 红，清空测试对象重建后**逐名相同**，不是陈旧对象。
+- 坏的条件是**混合可见性**，不是“可见性低”：最小复现（dylib 里 throw、exe 里 catch）里
+  keyless 类的 catch 在 default/default 命中、**default(dylib) + hidden(exe) 不命中**；
+  hidden/hidden 时 keyless 反而命中，但有 key function 的类型会因为 dylib 不导出 typeinfo
+  而链接失败——三种组合各有各的坏法。混合组合下 `type_info::operator==`、
+  `std::type_index` 相等、`hash_code` 一起失效。debug 是 default/default，
+  靠 typeinfo 名字符号在链接期合并成一份才“看起来正常”——所以 debug 全绿不能证明这条不存在。
 
 ## 两条不同性质的缺陷
 
 | 类别 | 机制 | 修法方向 |
 | --- | --- | --- |
 | 跨镜像 inline static | 二进制 hidden 而 dylib 导出，两处状态各走各的 | 这类状态只能有一个 out-of-line 定义（在所属模块的 dylib 里）；模板参数若不参与键，就不该按模板各存一份 |
-| 跨镜像 RTTI | 无 out-of-line key function 的类，clang/Darwin 默认发射 private typeinfo（`-fvisibility=default` 也改不动） | 会被跨镜像 `catch` 的类型必须有单一 typeinfo 权威：out-of-line 虚函数/析构当 key function，或显式 visibility |
+| 跨镜像类型身份 | 无 out-of-line key function 的类，clang/Darwin 默认发射 private typeinfo（`-fvisibility=default` 也改不动），混合可见性下 `catch` / `std::any_cast` / `std::type_index` 三条路径一起失效 | 类型身份要有单一权威：out-of-line 虚函数/析构当 key function。显式 visibility 实测无效，不是替代方案 |
 
 ## 不变量
 

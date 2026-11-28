@@ -4,22 +4,35 @@
 
 ## 现在做到哪
 
-- 机制已钉死（见 plan.md 的证据段）：release 模式下 binary 带 `symbols=hidden`，dylib 导出。
-- 规模已摸清：
-  - 公开头里可变的 `inline static` 数据成员约 9 处：`Core/Memory/Allocator.h` 的 6 个计数数组、
-    `Core/Profiling/StaticInitProfiler.h` 的 2 个标记、`Core/Base.h` 的 `defaultAllocator`。
-  - 会被跨镜像 `catch` 的异常类型 2 处：`Core/Scripting/ScriptValue.h` 的 `ScriptError`、
-    `ScriptApiRegistry.h` 的 `ScriptApiRegistry::Error`。
-- release 全量 40 红中能归到这两类的约 13 条（分配器 3、脚本/反射 10）；主题簇 27 条尚未证明同源，单独排查。
+- 机制钉死，并且量到了边界：坏的是 **dylib default + binary hidden** 这种混合可见性；
+  debug 的 default/default 靠 typeinfo 名字符号链接期合并才“看起来正常”。证据在 plan.md。
+- release 全量从 40 红降到 25 红，转绿的 15 条全部由这两类机制解释，没有新增红：
+  - 分配器计数 3（`Core/Memory/Allocator.h` 的 6 个模板数组收成 `detail::FAllocatorCounters`
+    一份 out-of-line 状态，模板只转发）；
+  - `ScriptError` 跨镜像 catch 9 与 `std::any` 元数据 3（`ScriptError`、
+    `ScriptApiRegistry::Error`、`Meta::ManipulateSpec` 各给一个 out-of-line key function）。
+- `Core/Base.h` 的 `defaultAllocator` 一并 out-of-line（当前无消费者，预防性）。
+- `StaticInitProfiler` 的两个标记：确认按 TU 一份是语义要求（`recordStart` 的
+  `compare_exchange` 只接受第一个调用者），加 `image-state-waiver` 说明，不动代码；
+  而且那一支只有非 GCC/Clang/MSVC 才参与构建，不是任何红的成因。
+- 检查器 `Script/ya_tools/checks/check_image_state.py` 接入 `./ya lint`（两行：
+  `image-state`、`image-state-selftest`）。旧 `ya_agent_static_lint.py` 漏判的形状也已查明：
+  `inline` 在前 + 花括号初始化的成员声明被当成“定义在 .cpp 的声明”，Allocator.h 那 6 个
+  数组正是这个形状，所以那条规则此前从未生效。
+- 剩下的 25 条已定性，是同一族的另一条路径：`GUI/Widgets/Style.h` 的 `UIStyleSet` 用
+  `std::type_index(typeid(TStyle))` 做桶键，混合可见性下类型身份失效，测试镜像 define 的
+  样式在 GUI 侧 find 不到、回落到默认主题。稳定键在仓库里已有：`refl::type_index_v<T>`
+  （编译期对 compilerTypeName 做 FNV），`diagnoseStyleKey` 已经在用。
 
 ## 下一步
 
-1. 分配器计数：6 个按 owner 键的模板数组收成一个非模板的 out-of-line 状态（模板只转发）。
-2. 异常类型：给 `ScriptError` / `ScriptApiRegistry::Error` 一个 out-of-line key function。
-3. 检查器：`0_include` 禁止可变 `inline static`；异常类型必须可跨镜像 catch；两条都要能红。
-4. 主题簇 27 条单独定性（同一个 hidden 机制，还是 NDEBUG/资源差异）。
+1. 主题簇换键（`std::type_index` → `ya::type_index_v`），25 条一起验收；这条车道只定性不改。
+2. `0_include` 之外的镜像边界（插件、示例工程）还没有检查器覆盖，需要时再加 `--paths`。
+3. 检查器只判“静态可知”的用法：`std::any` 里的非异常 payload 没有静态判据，
+   `ManipulateSpec` 这处是人手改的。
 
 ## 未决/风险
 
-- 给 binary 改成 `symbols=public` 是更省事的路，但它依赖链接期合并、保留全部符号，且解决不了 RTTI 那条；不采用。
-- `StaticInitProfiler` 的 2 个标记可能是有意每 TU 一份（用于度量静态初始化），改动前先确认语义。
+- binary 改 `symbols=public` 依旧不采用（理由见 plan.md）：它解决不了类型身份那条。
+- 给 `Meta::ManipulateSpec` 加 key function 的代价是多一个 vptr（8 字节）且不再是指定初始化
+  的聚合类型；替代方案（在编辑器侧比较 type_info 名字再 reinterpret）是拿 UB 换 8 字节，不取。
