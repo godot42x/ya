@@ -725,7 +725,7 @@ public:
     std::shared_ptr<Reactive<TStyle>> define(std::string name, TStyle style)
     {
         diagnoseStyleKey(name, ya::type_index_v<TStyle>);
-        auto& bucket = _styles[std::type_index(typeid(TStyle))];
+        auto& bucket = _styles[ya::type_index_v<TStyle>];
         if (const auto it = bucket.find(name); it != bucket.end()) {
             auto handle = std::static_pointer_cast<Reactive<TStyle>>(it->second);
             handle->set(std::move(style));
@@ -740,7 +740,7 @@ public:
     template <typename TStyle>
     [[nodiscard]] std::shared_ptr<Reactive<TStyle>> find(const std::string& name) const
     {
-        const auto it = _styles.find(std::type_index(typeid(TStyle)));
+        const auto it = _styles.find(ya::type_index_v<TStyle>);
         if (it == _styles.end()) {
             return nullptr;
         }
@@ -749,8 +749,7 @@ public:
     }
 
 private:
-    std::unordered_map<std::type_index,
-                       std::unordered_map<std::string, std::shared_ptr<ReactiveBase>>> _styles;
+    std::unordered_map<type_index_t, std::unordered_map<std::string, std::shared_ptr<ReactiveBase>>> _styles;
 };
 
 } // namespace ya
