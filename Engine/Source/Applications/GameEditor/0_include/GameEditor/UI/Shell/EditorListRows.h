@@ -1,5 +1,8 @@
 #pragma once
 
+#include "Audio/AudioAssetRef.h"
+#include "Core/Common/AssetRef.h"
+#include "Core/Common/AssetTypeRegistry.h"
 #include "Core/Log.h"
 #include "GUI/Declarative/Build.h"
 #include "GUI/Layout/UILayoutTypes.h"
@@ -9,7 +12,9 @@
 #include "GUI/Widgets/KeyedChildReconciler.h"
 #include "GUI/Tooling/EditorTheme.h"
 
+#include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -20,18 +25,49 @@ inline constexpr float kEditorListRowHeight = editor_density::kListRowHeight;
 inline constexpr float kEditorListRowSpacing = 2.0f;
 inline constexpr size_t kEditorListOverscan = 2;
 
-[[nodiscard]] inline bool isEditorTexturePath(std::string_view value)
+/// The asset type the registry has for a content path, or null when no type claims
+/// its extension. Every classification below starts here: the type that owns a format
+/// declares its extensions (TextureRef, AudioAssetRef, ...), so the editor carries no
+/// second list of them that can drift away from the type.
+[[nodiscard]] inline std::optional<AssetTypeDesc> editorAssetTypeForPath(std::string_view value)
 {
-    return value.ends_with(".png") || value.ends_with(".jpg") || value.ends_with(".jpeg") ||
-           value.ends_with(".tga") || value.ends_with(".bmp") || value.ends_with(".hdr");
+    return AssetTypeRegistry::get().findByPath(std::string(value));
 }
 
-/// An audio asset the Asset Inspector can audition. ".ogg" is what the engine
-/// audio backend decodes (stb_vorbis); the browser hands these to the inspector
-/// instead of treating them as unknown files.
+/// Which view the Asset Inspector shows for an asset. The set of views is this tab's
+/// own list; the asset type each one answers for comes from the registry.
+enum class EEditorAssetInspectorView : uint8_t
+{
+    None,
+    Texture,
+    Audio,
+};
+
+[[nodiscard]] inline EEditorAssetInspectorView editorAssetInspectorViewForPath(std::string_view value)
+{
+    const std::optional<AssetTypeDesc> type = editorAssetTypeForPath(value);
+    if (!type) {
+        return EEditorAssetInspectorView::None;
+    }
+    if (type->refType == type_index_v<TextureRef>) {
+        return EEditorAssetInspectorView::Texture;
+    }
+    if (type->refType == type_index_v<AudioAssetRef>) {
+        return EEditorAssetInspectorView::Audio;
+    }
+    return EEditorAssetInspectorView::None;
+}
+
+/// A texture the browser shows its own preview instead of the generic file icon for.
+[[nodiscard]] inline bool isEditorTexturePath(std::string_view value)
+{
+    return editorAssetInspectorViewForPath(value) == EEditorAssetInspectorView::Texture;
+}
+
+/// An audio asset the Asset Inspector can audition.
 [[nodiscard]] inline bool isEditorAudioPath(std::string_view value)
 {
-    return value.ends_with(".ogg");
+    return editorAssetInspectorViewForPath(value) == EEditorAssetInspectorView::Audio;
 }
 
 /// A content-browser file the Asset Inspector has a view for, and therefore the
@@ -40,7 +76,7 @@ inline constexpr size_t kEditorListOverscan = 2;
 /// selection is worth handing over at all.
 [[nodiscard]] inline bool isEditorInspectableAssetPath(std::string_view value)
 {
-    return isEditorTexturePath(value) || isEditorAudioPath(value);
+    return editorAssetInspectorViewForPath(value) != EEditorAssetInspectorView::None;
 }
 
 [[nodiscard]] inline float editorGridRowHeight(float thumbnailSize)

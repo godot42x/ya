@@ -164,9 +164,10 @@ AssetOperations makeOperations()
 
 void EditorAssetInspectorTab::refresh()
 {
-    const std::string& path     = _layer->inspectedAssetPath();
-    const bool         bHasAsset = !path.empty();
-    const bool         bAudio    = isEditorAudioPath(path);
+    const std::string&              path      = _layer->inspectedAssetPath();
+    const bool                      bHasAsset = !path.empty();
+    const EEditorAssetInspectorView view      = editorAssetInspectorViewForPath(path);
+    const bool                      bAudio    = view == EEditorAssetInspectorView::Audio;
 
     _pathText->setText(bHasAsset ? path : "No asset selected");
 

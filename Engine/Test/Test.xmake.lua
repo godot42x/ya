@@ -161,6 +161,19 @@ if get_config("ya_profile") ~= "gui" then
         add_packages("gtest")
     end
 
+    -- Audio closure: links ONLY the audio module. The asset type the module owns
+    -- (AudioAssetRef: name, extensions, resource type) has to be declared and
+    -- registered by the module itself -- if it only appeared because an editor or
+    -- runtime target pulled it in, this gate would not see it.
+    target("ya-audio-test")
+    do
+        set_kind("binary")
+        set_group("test")
+        ya_test_sources("Support", "Audio")
+        add_deps("ya-audio")
+        add_packages("gtest")
+    end
+
     -- Vulkan backend build/link closure: proves ya-rhi-vulkan is
     -- independently consumable without GUI/Render3D/Host.
     target("ya-rhi-vulkan-smoke")

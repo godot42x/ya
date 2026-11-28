@@ -1,8 +1,11 @@
 #include "GameEditor/FilePicker.h"
+#include "Core/Common/AssetRef.h"
+#include "Core/Common/AssetTypeRegistry.h"
 #include "Core/Config/ConfigManager.h"
 #include "Core/Log.h"
 #include "Core/System/PathUtils.h"
 #include <format>
+#include <optional>
 
 namespace ya
 {
@@ -67,7 +70,10 @@ void FilePicker::openMaterialPicker(const std::string &currentPath, Callback onC
 
 void FilePicker::openTexturePicker(const std::string &currentPath, Callback onConfirm)
 {
-    open("Select Texture", currentPath, {".png", ".jpg", ".jpeg", ".tga", ".bmp", ".dds", ".hdr",".ktx", ".ktx2"}, onConfirm);
+    // The type owns its own extension list; the dialog only needs it as a filter.
+    const std::optional<AssetTypeDesc> texture =
+        AssetTypeRegistry::get().findByRefType(type_index_v<TextureRef>);
+    open("Select Texture", currentPath, texture ? texture->extensions : std::vector<std::string>{}, onConfirm);
 }
 
 void FilePicker::openModelPicker(const std::string &currentPath, Callback onConfirm)
