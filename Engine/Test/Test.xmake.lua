@@ -29,8 +29,31 @@ do
         }
     }
     on_run(function()
+        -- Build the group (filtered), then run the gate BY TARGET: "xmake r -g"
+        -- builds every default target first, so a broken scratch prototype under
+        -- ./test/ takes the windowed gate down with it even though it is not part
+        -- of the gate.
         os.exec("xmake b -g test-windowed")
-        os.exec("xmake r -g test-windowed")
+        os.exec("xmake r ya-windowed-test")
+    end)
+end
+
+-- Present gate: it acquires and presents onto real swapchains, so it needs the
+-- compositor to actually scan out. Run directly only when the desktop is yours;
+-- otherwise go through Script/agent/ya_windowed_tests.py --group present, which
+-- takes the global desktop lock and posts the before/after notices.
+task("test-windowed-present")
+do
+    set_menu {
+        usage = "xmake test-windowed-present",
+        options = {
+            { nil, "rule", "v", "debug", "the rule to config build mode " }
+        }
+    }
+    on_run(function()
+        -- Same shape as test-windowed: build the group, run the gate by target.
+        os.exec("xmake b -g test-windowed-present")
+        os.exec("xmake r ya-windowed-present-test")
     end)
 end
 
@@ -49,6 +72,14 @@ end
 --                       compiled only into ya-windowed-test, so the routine
 --                       sweep never opens a window; run it through
 --                       `xmake test-windowed`.
+--   Source/WindowedPresent/
+--                       the subset of windowed suites that PRESENTS: acquire/
+--                       submit/present loops, resize soak, minimize/restore.
+--                       A present on a window the compositor is not servicing
+--                       blocks in vkQueuePresentKHR, so this directory is its
+--                       own gate (`xmake test-windowed-present`, attended
+--                       desktop) and is excluded from both ya-testing and
+--                       ya-windowed-test.
 --
 -- A directory glob selects whole suites, never individual cases. Picking a
 -- single file out of a suite directory again means the file sits in the wrong
@@ -81,6 +112,7 @@ if get_config("ya_profile") ~= "gui" then
         -- they run deliberately through the `test-windowed` group, not in the
         -- routine windowless sweep.
         remove_files("./Source/Windowed/*.cpp")
+        remove_files("./Source/WindowedPresent/*.cpp")
         -- Backend-specific smoke lives in its own target (ya-rhi-vulkan-smoke),
         -- which only exists in a configure that compiles that backend.
         remove_files("./Source/RhiVulkan/*.cpp")
@@ -204,30 +236,47 @@ if get_config("ya_profile") ~= "gui" then
         end
     end
 
-    -- Windowed runner: suites that create real OS windows (dock bounce,
-    -- minimize/restore, focus grabs). Same closure as ya-testing plus the
-    -- Vulkan backend and SDL the surface suites drive. It runs deliberately
-    -- through the `test-windowed` group, so the routine windowless sweep
-    -- never bounces the dock or steals focus.
-    target("ya-windowed-test")
-    do
-        set_kind("binary")
-        set_group("test-windowed")
-        ya_test_sources("Support", "Windowed")
-        add_deps("ya-engine", "ya-module-fixture", "ya-game-editor")
-        add_deps("ya-game-runtime")
-        add_deps("ya-script-lua")
-        ya_add_rhi_backend_deps()
-        add_defines("YA_TEST_RUNNER_INSTALLS_SCRIPT_BACKENDS")
-        add_packages("gtest")
-        add_packages("quickjs-ng")
-        add_packages("asio")
-        add_packages("libsdl3")
+    -- The windowed gates: suites that create real OS windows (dock bounce, focus
+    -- grabs) plus the Vulkan backend and SDL the surface suites drive.
+    --
+    -- They share one closure, declared through one helper, because a gate that
+    -- drifted from its sibling would fail to link for reasons that have nothing
+    -- to do with its suites. The one difference is set_group, and that difference
+    -- is the gate's contract with the desktop:
+    --
+    --   test-windowed          a window must exist. Creating, resizing and
+    --                          destroying it is local; nothing waits for the
+    --                          compositor, so it is safe to run unattended (it
+    --                          still bounces the dock, hence the notice).
+    --   test-windowed-present  the desktop must actually scan out: acquire/
+    --                          submit/present loops, resize soak, minimize/
+    --                          restore. A present nobody services blocks in
+    --                          vkQueuePresentKHR, so this gate never joins the
+    --                          routine sweep or the unattended windowed sweep.
+    function ya_windowed_gate(name, dir, group)
+        target(name)
+        do
+            set_kind("binary")
+            set_group(group)
+            ya_test_sources("Support", dir)
+            add_deps("ya-engine", "ya-module-fixture", "ya-game-editor")
+            add_deps("ya-game-runtime")
+            add_deps("ya-script-lua")
+            ya_add_rhi_backend_deps()
+            add_defines("YA_TEST_RUNNER_INSTALLS_SCRIPT_BACKENDS")
+            add_packages("gtest")
+            add_packages("quickjs-ng")
+            add_packages("asio")
+            add_packages("libsdl3")
 
-        if is_plat("windows") then
-            add_cxxflags("/utf-8")
+            if is_plat("windows") then
+                add_cxxflags("/utf-8")
+            end
         end
     end
+
+    ya_windowed_gate("ya-windowed-test", "Windowed", "test-windowed")
+    ya_windowed_gate("ya-windowed-present-test", "WindowedPresent", "test-windowed-present")
 end
 
 -- GUI closure test: links ONLY the GUI framework closure

@@ -32,13 +32,26 @@ GROUPS = {
         "title": "YA 窗口测试开始",
         "message": "会创建真实窗口并可能抢焦点，但不会移动鼠标；可以继续工作。",
         "done": "YA 窗口测试结束",
+        "xmake_group": "test-windowed",
+        "target": "ya-windowed-test",
     },
     "present": {
         "title": "YA 呈现测试开始",
         "message": "会真的上屏并做最小化/还原转换，需要桌面在场（别锁屏、别切走），大约一分钟。",
         "done": "YA 呈现测试结束",
+        "xmake_group": "test-windowed-present",
+        "target": "ya-windowed-present-test",
     },
 }
+
+
+def commands_for(group: str) -> tuple[list[str], list[str]]:
+    # xmake -g takes the GROUP name declared by set_group in Engine/Test/Test.xmake.lua,
+    # which is "test-windowed" / "test-windowed-present"; the short --group names here
+    # are the runner's own. The run step names the TARGET: "xmake r -g" builds every
+    # default target first, so an unrelated broken target would take the gate down.
+    text = GROUPS[group]
+    return ["xmake", "b", "-g", text["xmake_group"]], ["xmake", "r", text["target"]]
 
 
 def notice(title: str, message: str, subtitle: str = "") -> None:
@@ -48,11 +61,15 @@ def notice(title: str, message: str, subtitle: str = "") -> None:
     launch.run(args, cwd=str(ROOT))
 
 
-def run_group(group: str) -> int:
+def run_group(group: str, dry_run: bool = False) -> int:
     text = GROUPS[group]
+    if dry_run:
+        for command in commands_for(group):
+            print(" ".join(command))
+        return 0
     notice(text["title"], text["message"], "结束会再通知")
     try:
-        for command in (["xmake", "b", "-g", group], ["xmake", "r", "-g", group]):
+        for command in commands_for(group):
             code = launch.run(command, cwd=str(ROOT)).returncode
             if code != 0:
                 notice(text["done"] + "（有失败）", "已经结束，可以继续工作。", f"退出码 {code}")
@@ -67,7 +84,12 @@ def run_group(group: str) -> int:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--group", choices=["windowed", "present", "all"], default="windowed")
+    parser.add_argument("--dry-run", action="store_true", help="print the xmake commands and exit")
     args = parser.parse_args(argv)
+
+    groups = ["windowed", "present"] if args.group == "all" else [args.group]
+    if args.dry_run:
+        return max(run_group(group, dry_run=True) for group in groups)
 
     if os.environ.get("YA_DESKTOP_LOCK_HELD") != "1":
         # These suites grab the real desktop, so they take the GLOBAL desktop lock. The build lock
@@ -79,7 +101,6 @@ def main(argv: list[str]) -> int:
             cwd=str(ROOT),
         ).returncode
 
-    groups = ["windowed", "present"] if args.group == "all" else [args.group]
     for group in groups:
         code = run_group(group)
         if code != 0:

@@ -1,12 +1,6 @@
 #include "GUI/Host/GUIWindowManager.h"
 #include "GUI/Host/GUIWindowPresent.h"
-#include "RHI/Core/PresentFrame.h"
-#include "RHI/Core/RenderSurfaceContext.h"
-#include "RHI/Core/Swapchain.h"
-#include "RHI/NativeWindow.h"
-#include "RHI/Render.h"
-
-#include <SDL3/SDL.h>
+#include "WindowedSurfaceSupport.h"
 
 #include <gtest/gtest.h>
 #include <memory>
@@ -14,39 +8,14 @@
 
 namespace ya
 {
-namespace
-{
+
+using test::createTestWindow;
+using test::testRenderCI;
 
 struct EmptyDelegate final : IGUIAppDelegate
 {
     void buildUI(WidgetTree&) override {}
 };
-
-bool createTestWindow(SDLNativeWindow& window, const char* title, uint32_t width, uint32_t height)
-{
-    if (!window.init()) {
-        return false;
-    }
-    return window.recreate(WindowCreateInfo{
-        .renderAPI = ERenderAPI::Vulkan,
-        .title     = title,
-        .width     = width,
-        .height    = height,
-    });
-}
-
-RenderCreateInfo testRenderCI(INativeWindow& startupWindow, uint32_t width, uint32_t height)
-{
-    return RenderCreateInfo{
-        .renderAPI = ERenderAPI::Vulkan,
-        .startupSurfaces = {
-            StartupSurfaceDesc{
-                .window      = &startupWindow,
-                .swapchainCI = SwapchainCreateInfo{.width = width, .height = height},
-            },
-        },
-    };
-}
 
 /// The windows a manager presents through are declared before the frame acquires
 /// anything, so that the application -- not the window -- owns acquire, submit
@@ -123,5 +92,4 @@ TEST(GUIWindowSurfacePresentTest, TheManagerDeclaresTheWindowsTheApplicationAcqu
     delete render;
 }
 
-} // namespace
 } // namespace ya

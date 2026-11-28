@@ -147,14 +147,20 @@ group 内 target 顺序由 xmake 决定，**遇到第一个红 target 就停下*
 
 ## 窗口化测试与桌面占用
 
-- 窗口化测试按「需要桌面做到什么」分两档，各自一个 group：
+- 窗口化测试按「需要桌面做到什么」分成两个目录、两个 group、两个 target
+  （`Engine/Test/Source/Windowed/` → `ya-windowed-test`，
+  `Engine/Test/Source/WindowedPresent/` → `ya-windowed-present-test`）：
   - `xmake test-windowed`：只需要窗口存在（创建/销毁/尺寸都在本进程内），无人值守可跑。
   - `xmake test-windowed-present`：需要合成器真的上屏、窗口管理器真的投递几何事件
     （acquire/submit/present 循环、minimize/restore、resize soak）。没人看着桌面时
     `vkQueuePresentKHR` 会一直阻塞，所以这档**不进例行 sweep**，只在有人在场时跑。
-  两档都经 `Script/agent/ya_windowed_tests.py` 取 **全局桌面锁**
-  （`ya_lock.py --kind desktop`，跨 worktree 串行），并在开始/结束弹系统通知。
-  不要绕过它直接跑 `ya-windowed-test` / `ya-windowed-present-test`。
+  两个 task 都是「`xmake b -g <group>` 后按 target 名跑」（`xmake r -g` 会先构建全部默认
+  target，任何一个无关的坏 target 都会把门带红），cli 直接跑：`xmake b -g test-windowed`
+  + `xmake r ya-windowed-test`。
+  两个 task **不取桌面锁**：在本机独占桌面时直接用它们；机器上还有别的 worktree 或你不确定
+  桌面是否空闲时，改用 `Script/agent/ya_windowed_tests.py --group windowed|present|all`，
+  它取 **全局桌面锁**（`ya_lock.py --kind desktop`，跨 worktree 串行）并在开始/结束弹通知；
+  `--dry-run` 只打印它将执行的 xmake 命令。
 - `Example/2DRpgPrototype/Tests/Automation/ci_rpg_tests.py` 还会在开始与全部结束时通知。只有移动真实系统指针的用例
   （`settings_locale` / `dialogue_page` / `battle_mouse`）在前后额外提示「请勿操作鼠标/键盘」。
 - `--list` 标出这些用例，`--notify-test` 只发一条通知验证通道。
