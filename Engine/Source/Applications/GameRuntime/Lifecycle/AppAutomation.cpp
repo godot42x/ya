@@ -727,7 +727,7 @@ bool handleRecordAutomation(App& app, const AppAutomationTickContext& tickContex
                 {
                     nlohmann::json entry;
                     entry["frame"]    = runtimeState.pendingFrameIndex;
-                    entry["file"]     = std::format("frame_{:05d}.png", runtimeState.pendingFrameIndex);
+                    entry["file"]     = std::format("frame_{:05d}.png", runtimeState.pendingFrameIndex); // asset-type-waiver: 写进 frames.jsonl 的帧文件名，不是类型判定
                     entry["position"] = {runtimeState.pendingCameraPosition.x,
                                           runtimeState.pendingCameraPosition.y,
                                           runtimeState.pendingCameraPosition.z};
@@ -801,6 +801,7 @@ bool handleRecordAutomation(App& app, const AppAutomationTickContext& tickContex
     }
 
     const std::filesystem::path directory(*automation.recordDirectory);
+    // asset-type-waiver: 截图落盘的帧文件名（frames.jsonl 的 file 字段同名），不是类型判定
     const std::filesystem::path path = directory / std::format("frame_{:05d}.png", runtimeState.recordWritten);
     const bool                  requested =
         AppScreenshotCapture::request(tickContext.render,

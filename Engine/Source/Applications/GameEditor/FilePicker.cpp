@@ -78,6 +78,7 @@ void FilePicker::openTexturePicker(const std::string &currentPath, Callback onCo
 
 void FilePicker::openModelPicker(const std::string &currentPath, Callback onConfirm)
 {
+    // asset-type-waiver: import 来源不是资产类型 -- MeshAssetRef 的 extensions 为空（mesh 是 import 产物），要消掉这张表得先让 Model/Import 类型声明自己的源格式
     open("Select Model", currentPath, {".obj", ".fbx", ".gltf", ".glb", ".dae"}, onConfirm);
 }
 

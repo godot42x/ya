@@ -285,6 +285,12 @@ CHECKS: tuple[Check, ...] = (
     # the truth; a red that lies is worse than no red at all.
     _row("shadow-jitter-verdict", "ya_tools/diagnostics/shadow/test_jitter_verdict.py",
          needs=("python-env", "visual")),
+    # "Which asset type is this file" belongs to the type that owns the format
+    # (AssetTypeDesc::extensions); a call-site copy is what let the editor's texture list
+    # drift from TextureRef (dds/ktx/ktx2 read as unknown files). The selftest row is the
+    # proof the rule can go red: a checker nobody has seen fail is a green light with no bulb.
+    _row("asset-type-extensions", "ya_tools/checks/check_asset_extensions.py"),
+    _row("asset-type-extensions-selftest", "ya_tools/checks/check_asset_extensions.py", "--self-test"),
 )
 
 
