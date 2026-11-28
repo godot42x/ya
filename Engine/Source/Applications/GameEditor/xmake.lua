@@ -7,6 +7,12 @@ target("ya-game-editor")
     add_files("**.cpp")
     add_deps("ya-resource-import")
     add_deps("ya-gui-tooling", { public = true })
+    -- EditorListRows.h includes Audio/AudioAssetRef.h and compares type_index_v<AudioAssetRef>
+    -- in an inline function, so the include path and the type are part of this target's public
+    -- surface. It compiled before without the dep only because ya-game-runtime re-exported them:
+    -- an undeclared dependency that works by accident is one aggregate re-order away from a
+    -- build failure in a checkout nobody changed.
+    add_deps("ya-audio", { public = true })
     if get_config("ya_linkage") == "monolith" then
         -- Loaded by the runtime host; engine symbols resolve from the host
         -- exe (single engine instance) instead of embedding static libs.
