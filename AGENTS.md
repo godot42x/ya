@@ -70,6 +70,7 @@ YA 是 C++20 游戏引擎，使用 XMake、EnTT、Lua/sol2 与自定义反射。
 - 提交只在任务要求或既有授权范围内进行。标题为 `[module] 做了什么`，不超过 72 个字符；正文以markdown形式结构化说明问题、选择与必要验证，不复述 diff。 
 - 一个提交围绕一个可验收目标。实现相关的计划状态通常随实现更新；独立的文档、设计、工具或格式修正可以单独提交，不按扩展名推断虚假进度。
 - GPU 相关改动的 `Verified:` 格式和豁免见构建 skill 的提交门禁说明；它是可复跑的验证声明，门禁不会执行或证明声明里的命令。
+- 分支收敛优先 rebase（`git rebase --onto <base> <old-base> <branch>`），不用 merge 提交：交错的双线历史让每次 review 都要自己对齐时间线。合并前先留 `refs/backup/<主题>`，落地后用 `git diff <合并提交> <rebase 后 tip>` 证明树内容零差异，再用 `update-ref` 带旧值 CAS 移动主分支。
 - 改写历史仅限已确认属于自己、未发布且无人依赖的历史，并保护工作区和索引。共享、已发布或归属不明的提交保留历史，用后续修正或按目标 revert；不要把“历史干净”当作改写他人提交的授权。
 - 独立 worktree 使用显式路径暂存并检查 staged diff。共享 checkout 先明确提交 owner 和已有 staging 归属；归属不清时在独立 worktree 形成提交。不得无条件运行 `git read-tree HEAD` 清掉原索引选择。
 - 不用全仓 restore、reset-hard、clean 或 stash 处理混有他人工作的 checkout。重写历史与共享提交的具体步骤见相应 skill。
