@@ -14,5 +14,7 @@ target("ya-audio")
     add_headerfiles("**.h")
     add_deps("ya-foundation-core", { public = true })
     add_packages("libsdl3")
-    -- stb_vorbis decodes the .ogg clips the game ships; SDL_LoadWAV covers wav.
+    -- stb_vorbis decodes the .ogg clips the game ships. Nothing here decodes wav: there is no
+    -- SDL_LoadWAV call in the tree, so a .wav file is not an audio asset until a decoder lands
+    -- (AudioAssetRef's extension list is the one place that answers which formats are audio).
     add_packages("stb")

@@ -24,7 +24,7 @@
 | 图形接口与 Vulkan / GL 后端 | [RHI](../../Engine/Source/Framework/RHI/) | — |
 | GUI 控件、布局、绑定与宿主 | [GUI](../../Engine/Source/Framework/GUI/) | [GUI 与 2D 合成入口](gui.md) |
 | 应用内核、模块与控制接口 | [App](../../Engine/Source/Framework/App/) | — |
-| 物理、音频与脚本 | [Physics](../../Engine/Source/Framework/Physics/)、[Physics2D](../../Engine/Source/Framework/Physics2D/)、[Audio](../../Engine/Source/Framework/Audio/)、[Script](../../Engine/Source/Framework/Script/) | — |
+| 物理、音频与脚本 | [Physics](../../Engine/Source/Framework/Physics/)、[Physics2D](../../Engine/Source/Framework/Physics2D/)、[Audio](../../Engine/Source/Framework/Audio/)、[Script](../../Engine/Source/Framework/Script/) | [Audio 功能入口](audio.md) |
 | 编辑器和游戏运行形态 | [Applications](../../Engine/Source/Applications/) | — |
 | 可执行程序与 CLI | [Programs](../../Engine/Programs/) | — |
 | Slang 与 shader 生成产物 | [Shader](../../Engine/Shader/) | — |
