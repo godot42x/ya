@@ -12,6 +12,14 @@
 - 呈现面接口已落地（`recover/48`）：`INativePresentationSurface` + `recreateForAPI` + 窗口持有 GL 上下文，
   并修掉窗口重建泄漏与 SDL 视频子系统判定两个真 bug；P3 会把 `GLDevice` 一次性接到这道缝上。
 
+## P2 结论（2026-11-29）
+
+- 资源层**不是超集**：今天的压缩格式上传与桌面真映射是历史那版没有的能力，整文件替换是净损失；
+  差异项全部是 ES/WebGL 可移植性且桌面恒真/恒有，本机无可判红判据，已列为“待激活”（见 plan.md）。
+- P2a 取消，直接进 P2b：`GLRenderPass` + `GLFrameBuffer` + `GLPipeline` + 设备 `glslVersion/glslDialect`，
+  判据是 4x4 FBO clear + 逐字节回读、最小 program 建管线、GLSL 版本不足时的具名失败。
+- 历史 `GLState` 不移植的补充证据：它内部没有任何状态缓存（只有设备字符串与句柄），真正的缓存在今天 92 行版本里。
+
 ## 下一步：改为移植优先
 
 历史 main 的 GL 后端与本轮同源（同一 `ICommandSink` 设计），且完整得多（device/state/proc/enums、资源层、

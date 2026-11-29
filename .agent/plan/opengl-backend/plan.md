@@ -86,12 +86,47 @@ buffer/image/sampler/format/framebuffer/descriptor-set/render-pass/pipeline、si
 - S4 已写的 `GLState`/`GLPipeline`/`GLRender` 等薄实现，凡被移植件取代的**直接删掉**，不并行保留两套。
 - 烘焙必须按排列轴、一个排列一份程序 + `canonicalPermutationKey` 查表；**不采用把所有变体塞进一个程序**的写法。
 
-移植顺序：
+移植顺序（按“今天缺什么”排，不按历史文件清单排）：
 
 | 阶段 | 内容 | 验收 |
 | --- | --- | --- |
-| P1 | `GLProc`/`GLMissingEnums`/`GLErrorCheckpoint`/`GLDevice`/`GLState` | GL-only 构建 + 设备初始化 + 冒烟帧 |
-| P2 | `GLBuffer`/`GLImage`/`GLSampler`/`GLFormat`/`GLFrameBuffer`/`GLDescriptorSet`/`GLRenderPass`/`GLPipeline` | 资源层替换掉现有 `OpenGL*` 薄件，构建 + 冒烟帧 |
-| P3 | `GLCommandSink`/`GLSwapchain`/`GLRenderSurfaceContext` | 同一帧两个配置都过（GL-only / 双后端） |
+| P1（已完成） | `GLProc`/`GLUnimplemented`/`GLErrorCheckpoint` | GL-only 构建 + 冒烟帧（入口装载的变异验证） |
+| P2b | `GLRenderPass`/`GLFrameBuffer`/`GLPipeline` + 设备 `glslVersion`/`glslDialect` | 4×4 FBO clear 后 `glReadPixels` 逐字节断言；最小 program 建管线并绑定；需要更高 GLSL 版本的程序产生具名错误 |
+| P2a（待激活） | 资源层 ES 修正五项（见下） | 仅在 Emscripten/GLES configure 下才可判红 |
+| P3a | `GLDescriptorSet`（含 descriptor helper）+ `GLCommandSink` 替换 | sink 用例扩到覆盖 descriptor 绑定 |
+| P3b | `GLDevice`/`GLSwapchain`/`GLRenderSurfaceContext` 接呈现面缝，同笔删薄件 | 冒烟帧 + present 路径两配置都过 |
 | P4 | 烘焙工具链：排列轴、Slang→GLSL 生成器、预编译、烘焙注册表 | 至少一个声明的入口在 GL 上跑出真实画面；shader 失败必须具名 |
 | P5 | 能力位与门控：push constant 位、SSBO/compute 的 gate | 不支持的 pass 在创建期判红，而不是黑屏 |
+
+P2b 的边界（2026-11-29）：管线的**程序来源只留一个接缝**——今天接原始 GLSL 源码（用例与冒烟帧用），P4 接烘焙注册表。
+排列 key 查表、push constant 打包、无 SSBO 时的 skinning 置换三项依赖烘焙产物，随 P4 落地；P2b 不预留半实现，
+验收口径写“能编译链接真实 GLSL + 按 desc 设置固定功能状态 + 版本不匹配时具名拒绝”，不写“能服务引擎材质”。
+
+删除兜底件的时机：`_framebuffers`（texture→FBO 表）随 P2b 的 `GLFrameBuffer` 一起删，那时它服务的路径有了真实现；
+`_fallbackCommand` 不删——它在 `GLRender` 里，被 `IRenderSurfaceContext::presentFallbackCommand()` 用于 present，
+要等 P3b 的 surface context 被替换时才换新的。两者都不在 sink 里。
+
+### 资源层是互补，不是超集（2026-11-29 更正）
+
+逐项对完两版资源层实现：**“我们写的是薄件、历史是超集”在资源层不成立**，两边各有一半。
+
+- 今天有、历史没有：压缩格式上传（BC1/3/4/5、ASTC 4x4..10x10、sRGB 变体共 15 种）、桌面走真
+  `glMapBufferRange`、half-float 上传修正、现有 `IImage` 契约（`getCompatibilityLayout`，无 `EImageType`）。
+- 历史有、今天没有：ES3 守卫（无 border clamp、无 sampler LOD bias 时具名降级）、设备属性（BGRA external 要
+  `EXT_texture_format_BGRA8888`，cube map array 是 GL 4.0+/ES 3.2）、`GLMissingEnums` 拼写表。
+- 结论：资源层**不整文件替换**，只并入历史中今天确实缺的部分；历史那套 WebGL2 用的 CPU shadow 缓冲映射
+  只作为将来的替代实现记在这里，不进代码（今天没有消费者，且会换掉更快的路径）。
+
+待激活：资源层 ES 修正。激活条件=出现可跑的 Emscripten/GLES configure，且该配置下存在能判红的用例。五项：
+
+1. BGRA external 改走 `EXT_texture_format_BGRA8888` 设备属性（桌面恒真也写成查询结果，单一真源）；
+2. cube map array 的设备属性；
+3. 采样器无 border clamp 的具名降级；
+4. 无 sampler LOD bias 的具名降级；
+5. WebGL2 无缓冲映射时的 CPU shadow 替代实现。
+
+五条的共同点是“桌面恒真/恒有”，判据只能来自 ES 运行时；在没有 ES configure 的机器上落它们，等于给自己发一张
+无法兑现的验收单。
+
+排序原则：**“今天真正缺的能力”优先于“历史里有的能力”**。渲染 pass / 帧缓冲 / 描述符在今天的 GL 后端不存在，
+所以它们排在资源层 ES 修正之前。
