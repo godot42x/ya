@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "Core/Reflection/MetadataSupport.h"
 #include "Core/Reflection/PropertyAccessor.h"
 
@@ -11,7 +12,7 @@ namespace ya
 
 /// Editor-only interpretation of reflected metadata and validation rules.
 /// Core Reflection remains responsible for locating and reading values.
-class PropertyEditorMetadata final
+class YA_GAME_EDITOR_API PropertyEditorMetadata final
 {
   public:
     [[nodiscard]] static bool isColor(const Property& property);

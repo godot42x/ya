@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "GameEditor/UI/Dock/EditorNativeTearOff.h"
 #include "GameEditor/UI/Shell/EditorRootSession.h"
 
@@ -25,15 +26,15 @@ enum class EEditorWindowRole : uint8_t
 /// windows restore only through `IGUIWindowCoordinator`; GameEditor never
 /// creates SDL windows.
 inline constexpr int kEditorWindowLayoutVersion = 5;
-[[nodiscard]] nlohmann::json exportEditorWindowLayout(const EditorWindowRegistry& windows,
+[[nodiscard]] YA_GAME_EDITOR_API nlohmann::json exportEditorWindowLayout(const EditorWindowRegistry& windows,
                                                       INativeWindow*              mainNative,
                                                       IGUIWindowCoordinator*      coordinator);
 
-void persistEditorWindowLayout(const EditorWindowRegistry& windows,
+YA_GAME_EDITOR_API void persistEditorWindowLayout(const EditorWindowRegistry& windows,
                                INativeWindow*              mainNative,
                                IGUIWindowCoordinator*      coordinator);
 
-[[nodiscard]] const nlohmann::json* findMainEditorWindowRecord(const nlohmann::json& document);
+[[nodiscard]] YA_GAME_EDITOR_API const nlohmann::json* findMainEditorWindowRecord(const nlohmann::json& document);
 
 struct FEditorWindowRestoreStats
 {
@@ -49,12 +50,12 @@ struct FEditorWindowRestoreStats
 /// `EditorDockWorkspace::applyWorkspaceLayout`. Missing owner/document skips
 /// that extra (does not rebind to another root). `closing: true` extras are
 /// not revived. Product present/input of extras is still the caller's job.
-[[nodiscard]] size_t restoreEditorExtraWindows(FEditorNativeTearOff&      env,
+[[nodiscard]] YA_GAME_EDITOR_API size_t restoreEditorExtraWindows(FEditorNativeTearOff&      env,
                                                const nlohmann::json&      document,
                                                FEditorWindowRestoreStats* stats = nullptr);
 
 /// Relocate a persisted window record onto a live display. Size always;
 /// missing monitors do not keep overlay-like origins.
-bool recoverEditorWindowPlacement(INativeWindow& native, const nlohmann::json& windowRecord);
+YA_GAME_EDITOR_API bool recoverEditorWindowPlacement(INativeWindow& native, const nlohmann::json& windowRecord);
 
 } // namespace ya

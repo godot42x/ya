@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "Core/Common/Types.h"
 #include "Core/Event.h"
 #include "Core/Localization/LocalizationManager.h"
@@ -64,7 +65,7 @@ enum class EWidgetRouteResult : uint8_t;
 /// tick: rebuild-if-needed -> window metrics -> WidgetTree::tick ->
 /// shell chrome -> pushViewportDisplay -> buildSnapshot -> viewport host bridge.
 /// rebuild: new tree/theme/dock -> shell chrome -> spawn tabs into FDockContext.
-struct EditorSurface : IEditorViewportHostSink
+struct YA_GAME_EDITOR_API EditorSurface : IEditorViewportHostSink
 {
   private:
     EditorLayer* _layer = nullptr;

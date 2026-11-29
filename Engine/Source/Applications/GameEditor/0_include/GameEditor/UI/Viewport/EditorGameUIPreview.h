@@ -25,6 +25,7 @@
 // and re-instantiates every document each frame.
 // ============================================================================
 
+#include "Core/Api.h"
 #include "Core/Common/Types.h"
 
 #include "GUI/Widgets/UIFrameSnapshot.h"
@@ -41,7 +42,7 @@ struct Scene;
 struct UIDocumentStore;
 struct WidgetTree;
 
-struct EditorGameUIPreview
+struct YA_GAME_EDITOR_API EditorGameUIPreview
 {
     EditorGameUIPreview();
     ~EditorGameUIPreview();

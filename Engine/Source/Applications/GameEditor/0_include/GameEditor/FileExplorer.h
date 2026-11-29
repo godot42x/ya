@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include <algorithm>
 #include <filesystem>
 #include <vector>
@@ -22,7 +23,7 @@ namespace ya
  * 可被 FilePicker 数据层与 retained Content Browser 复用。
  * 浏览 UI 走 WidgetTree 行，不再依赖 ImGui。
  */
-class FileExplorer
+class YA_GAME_EDITOR_API FileExplorer
 {
   public:
     enum class FilterMode

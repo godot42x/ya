@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include <functional>
 #include <memory>
 #include <string>
@@ -26,7 +27,7 @@ struct FEditorConfirmRequest
 
 /// Three-choice modal (Save / Don't Save / Cancel). EditorSurface opens it;
 /// the dialog owns the overlay and ticks its own layout.
-class EditorConfirmDialog
+class YA_GAME_EDITOR_API EditorConfirmDialog
 {
     FEditorConfirmRequest           _request;
     std::shared_ptr<UIPopupOverlay> _overlay;

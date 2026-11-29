@@ -61,7 +61,7 @@ enum class EAudioPreviewState
     Failed,    ///< The clip did not decode, or no voice could start.
 };
 
-struct EditorLayer
+struct YA_GAME_EDITOR_API EditorLayer
 {
   private:
     App*                 _app                = nullptr;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "GameEditor/Localization/EditorLocalization.h"
 #include "GameEditor/UI/Dialogs/EditorFilePicker.h"
 #include "GameRuntime/Settings/UiFontSettings.h"
@@ -81,7 +82,7 @@ struct FEditorSettingsScenePathStatus
 /// closes this dialog and nothing more. The per-frame refresh is this dialog's
 /// own, driven by the tree's tick while it is open, so there is no public
 /// "sync me" for a shell to call.
-class EditorSettingsDialog
+class YA_GAME_EDITOR_API EditorSettingsDialog
 {
   public:
     void open(WidgetTree& tree, FEditorSettingsBindings bindings);

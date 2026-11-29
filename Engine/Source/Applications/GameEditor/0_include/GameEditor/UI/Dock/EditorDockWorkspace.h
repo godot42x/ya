@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "GameEditor/UI/Shell/EditorRootSession.h"
 #include "GameEditor/UI/Shell/EditorTabSpawnerRegistry.h"
 #include "GUI/Widgets/Controls/DockSpace/DockNode.h"
@@ -28,7 +29,7 @@ struct IRenderSurfaceContext;
 /// Rebuild-period dock / workspace policy. Surface creates the DockSpace
 /// chrome, then this object materializes tabs, layout documents, persist, and
 /// Window-menu toggle. Tick does not go through here.
-class EditorDockWorkspace
+class YA_GAME_EDITOR_API EditorDockWorkspace
 {
   public:
     struct FHost

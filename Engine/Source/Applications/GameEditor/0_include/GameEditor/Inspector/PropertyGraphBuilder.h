@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "Core/Reflection/PropertyAccessor.h"
 
 #include <string>
@@ -12,7 +13,7 @@ namespace ya
 /// Editor-side projection of reflected properties into graph leaves.
 /// Core Reflection owns slot/address access; the builder owns editor paths,
 /// nested expansion and multi-instance leaf materialization.
-class PropertyGraphBuilder final
+class YA_GAME_EDITOR_API PropertyGraphBuilder final
 {
   public:
     enum class ELeafRole

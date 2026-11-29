@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "Core/Common/Types.h"
 
 namespace ya
@@ -9,7 +10,7 @@ struct App;
 struct Scene;
 enum class AppState;
 
-class EditorPlaySession
+class YA_GAME_EDITOR_API EditorPlaySession
 {
     stdptr<Scene> _authoringScene;
     stdptr<Scene> _playScene;

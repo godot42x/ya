@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "GameEditor/UI/Shell/EditorRootSession.h"
 
 #include <functional>
@@ -95,7 +96,7 @@ struct FEditorTabSpawner
 /// Register-only table of single-instance editor tab spawners.
 /// Invoke/activate lives on EditorSurface; this object does not own widgets
 /// or tree lifecycle.
-class EditorTabSpawnerRegistry
+class YA_GAME_EDITOR_API EditorTabSpawnerRegistry
 {
   public:
     void add(FEditorTabSpawner spawner);
@@ -106,6 +107,6 @@ class EditorTabSpawnerRegistry
     std::vector<FEditorTabSpawner> _spawners;
 };
 
-void registerBuiltinEditorTabSpawners(EditorTabSpawnerRegistry& registry);
+YA_GAME_EDITOR_API void registerBuiltinEditorTabSpawners(EditorTabSpawnerRegistry& registry);
 
 } // namespace ya

@@ -38,7 +38,7 @@ bool readValue(const nlohmann::json& value, FSequenceValue& out, std::string& er
 
 } // namespace
 
-bool loadSequence(const std::string& path, FSequence& out, std::string& error)
+YA_GAME_RUNTIME_API bool loadSequence(const std::string& path, FSequence& out, std::string& error)
 {
     std::string text;
     VirtualFileSystem* vfs = VirtualFileSystem::get();

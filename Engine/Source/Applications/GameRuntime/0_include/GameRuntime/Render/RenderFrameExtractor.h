@@ -15,7 +15,7 @@ struct AnimatorComponent;
 struct Sprite2DComponent;
 struct TilemapComponent;
 
-struct RenderFrameExtractor
+struct YA_GAME_RUNTIME_API RenderFrameExtractor
 {
     struct SceneExtractInput
     {

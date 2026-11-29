@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include <cstdint>
 #include <functional>
 
@@ -44,7 +45,7 @@ using EditorWindowTreeResolver = std::function<FEditorWindowTreeProbe(std::uint3
 ///
 /// A window that exists but whose chrome tree is not built yet is an error, not
 /// an empty list: the caller asked a question this domain cannot answer yet.
-void registerEditorUiScriptApis(ScriptApiRegistry& registry, EditorWindowTreeResolver resolve);
-void unregisterEditorUiScriptApis(ScriptApiRegistry& registry);
+YA_GAME_EDITOR_API void registerEditorUiScriptApis(ScriptApiRegistry& registry, EditorWindowTreeResolver resolve);
+YA_GAME_EDITOR_API void unregisterEditorUiScriptApis(ScriptApiRegistry& registry);
 
 } // namespace ya

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "Core/Common/Types.h"
 #include "Core/Event.h"
 #include "GUI/Widgets/UIFrameSnapshot.h"
@@ -25,7 +26,7 @@ enum class EWidgetRouteResult : uint8_t;
 /// `tick` is the Module-side chrome entry for one window. The default window
 /// is ticked from `EditorModule::onPresentation`; extra windows tick from
 /// `EditorModule::recordExtraSurfaces` via `GUIWindowManager`.
-struct EditorWindowSession
+struct YA_GAME_EDITOR_API EditorWindowSession
 {
 private:
     EditorWindowId      _windowId = kDefaultEditorWindowId;

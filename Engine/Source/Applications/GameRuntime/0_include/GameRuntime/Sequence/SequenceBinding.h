@@ -87,7 +87,7 @@ struct FCompiledSequence
 /// entity of another scene silently. Retargeting is a future capability; for
 /// now a mismatch is always refused. An empty document scene is allowed but
 /// recorded as unverifiable.
-[[nodiscard]] bool compileSequence(const FSequence&   sequence,
+[[nodiscard]] YA_GAME_RUNTIME_API bool compileSequence(const FSequence&   sequence,
                                    Scene&             scene,
                                    FCompiledSequence& out,
                                    std::string&       error,
@@ -115,11 +115,11 @@ struct FSequenceApplyResult
 /// what keeps caches and listeners in step with reflected writes.
 /// Non-const because the per-track scene handle cache is refreshed here; the
 /// document and bindings themselves are never edited.
-[[nodiscard]] FSequenceApplyResult applyCompiledSequence(Scene& scene, FCompiledSequence& compiled, uint64_t frame);
+[[nodiscard]] YA_GAME_RUNTIME_API FSequenceApplyResult applyCompiledSequence(Scene& scene, FCompiledSequence& compiled, uint64_t frame);
 
 /// The entity a binding points at in `scene`, resolving (and re-caching) the
 /// handle when the scene is not the one the binding was last used in. Null
 /// when the entity cannot be found; `reason` then says why.
-[[nodiscard]] Entity* resolveSequenceBindingTarget(Scene& scene, FSequenceBinding& binding, std::string& reason);
+[[nodiscard]] YA_GAME_RUNTIME_API Entity* resolveSequenceBindingTarget(Scene& scene, FSequenceBinding& binding, std::string& reason);
 
 } // namespace ya

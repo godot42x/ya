@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "GUI/Binding/UndoStack.h"
 
 #include <cstdint>
@@ -166,7 +167,7 @@ public:
 
 /// App-owned singleton table. `open` of the same id returns the same session.
 /// Owned by EditorModule, not Surface / WindowSession.
-struct EditorDocumentRegistry
+struct YA_GAME_EDITOR_API EditorDocumentRegistry
 {
 private:
     std::unordered_map<std::string, std::unique_ptr<EditorDocumentSession>> _sessions;

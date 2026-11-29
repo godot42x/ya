@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "GUI/Host/GUIWindowSession.h"
 #include "GUI/Host/GUIWindowChrome.h"
 #include "GUI/Widgets/Controls/DockSpace/DockNode.h"
@@ -69,7 +70,7 @@ struct FEditorRedockResult
 /// Tear a detachable root editor / owned tool / window tool into a new native
 /// window. Retains opaque owner/document identity. Never dual-mounts the live
 /// widget. Locked tabs return an empty result and leave the source unchanged.
-[[nodiscard]] FEditorTearOffResult tearOffEditorPanelToNativeWindow(
+[[nodiscard]] YA_GAME_EDITOR_API FEditorTearOffResult tearOffEditorPanelToNativeWindow(
     FEditorNativeTearOff& env,
     EditorWindowSession& sourceSession,
     FDockContext& sourceDock,
@@ -79,7 +80,7 @@ struct FEditorRedockResult
 /// DockSpace NoTarget entry. Returns true if overlay tear-off must be skipped
 /// (native window created, or Locked/Level rejected). Returns false when the
 /// coordinator is missing so DockSpace can fall back to InProcessOverlay.
-[[nodiscard]] bool handleDockNoTargetTearOff(FEditorNativeTearOff& env,
+[[nodiscard]] YA_GAME_EDITOR_API bool handleDockNoTargetTearOff(FEditorNativeTearOff& env,
                                              EditorWindowSession& sourceSession,
                                              FDockContext& sourceDock,
                                              DockPanelId panelId,
@@ -91,14 +92,14 @@ struct FEditorRedockResult
 /// Move a torn panel back to its owner dock. Owned tools only return to that
 /// owner's nested context. Reclaims an empty extra native window. Locked tabs
 /// and the default window are left unchanged.
-[[nodiscard]] FEditorRedockResult redockEditorPanelToOwner(FEditorNativeTearOff& env,
+[[nodiscard]] YA_GAME_EDITOR_API FEditorRedockResult redockEditorPanelToOwner(FEditorNativeTearOff& env,
                                                            EditorWindowSession& sourceSession,
                                                            FDockContext& sourceDock,
                                                            DockPanelId panelId);
 
 /// Close an extra editor window: redock remaining panels home, then destroy
 /// the coordinator session. The default / Level window is RejectedLocked.
-[[nodiscard]] EEditorWindowCloseResult closeEditorWindow(FEditorNativeTearOff& env,
+[[nodiscard]] YA_GAME_EDITOR_API EEditorWindowCloseResult closeEditorWindow(FEditorNativeTearOff& env,
                                                          EditorWindowId editorWindowId);
 
 [[nodiscard]] bool reclaimEditorWindowIfEmpty(FEditorNativeTearOff& env, EditorWindowId editorWindowId);
@@ -106,7 +107,7 @@ struct FEditorRedockResult
 /// Extra OS windows host a dock on the coordinator tree with the same
 /// client-drawn title tab bar as the main editor. Hybrid traffic lights
 /// occupy the title row only — never apply `contentInsets.left` to the dock body.
-void hostEditorDockOnTree(WidgetTree& tree,
+YA_GAME_EDITOR_API void hostEditorDockOnTree(WidgetTree& tree,
                           const std::shared_ptr<FDockContext>& dock,
                           const FWindowChromeLayout& chrome,
                           INativeWindow* native = nullptr);

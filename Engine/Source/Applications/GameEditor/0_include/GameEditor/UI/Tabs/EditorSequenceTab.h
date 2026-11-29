@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "GUI/Widgets/CompoundWidget.h"
 #include "GameEditor/Sequence/EditorSequencePlayer.h"
 

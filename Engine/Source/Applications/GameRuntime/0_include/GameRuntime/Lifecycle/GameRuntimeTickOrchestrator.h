@@ -5,7 +5,7 @@ namespace ya
 
 struct App;
 
-class GameRuntimeTickOrchestrator
+class YA_GAME_RUNTIME_API GameRuntimeTickOrchestrator
 {
     friend class AppModuleTestAccess;
 

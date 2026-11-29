@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "Core/TypeIndex.h"
 
 #include "Core/Reflection/MetadataSupport.h"
@@ -26,7 +27,7 @@ namespace ya
 
 /// Editor adapter over a reflected slot: multi-select, undo snapshots, and UI hooks.
 /// Typed payload access is `tryGet<T>` / `set<T>` / `copy<T>` / `restore`.
-class PropertyHandle final
+class YA_GAME_EDITOR_API PropertyHandle final
 {
   public:
     PropertyHandle() = default;

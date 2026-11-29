@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "GUI/Widgets/CompoundWidget.h"
 #include "GUI/Binding/UndoStack.h"
 #include "GameEditor/Inspector/PropertyGraph.h"
@@ -32,7 +33,7 @@ struct WidgetTree;
 /// materializes an editor kind also installs that row's `pull`, so adding an
 /// editor kind means one builder function, not parallel switches in
 /// construct() and sync().
-class EditorAutoPropertySection final : public UICompoundWidget
+class YA_GAME_EDITOR_API EditorAutoPropertySection final : public UICompoundWidget
 {
   public:
     /// Who records undo for this section's writes. By default the section

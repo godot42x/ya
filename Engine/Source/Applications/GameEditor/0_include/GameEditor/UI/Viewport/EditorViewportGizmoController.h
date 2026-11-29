@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "GameEditor/UI/Ops/EditorTransformUndo.h"
 #include "GameEditor/UI/Viewport/EditorViewportHost.h"
 
@@ -54,7 +55,7 @@ struct FEditorViewportGizmoSources
 };
 
 /// Native viewport TRS gizmo: hit/drag math, undo capture, and Render2D overlay.
-class EditorViewportGizmoController
+class YA_GAME_EDITOR_API EditorViewportGizmoController
 {
     App*                          _app         = nullptr;
     InputManager*                 _editorInput = nullptr;

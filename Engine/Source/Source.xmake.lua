@@ -82,8 +82,6 @@ end
 --- while an entry remains would silently re-expose that module, so an empty
 --- table is a precondition, not a formality.
 local YA_UNANNOTATED_MODULES = {
-    YA_GAME_EDITOR_API = true,
-    YA_GAME_RUNTIME_API = true,
 }
 
 --- Injects the shared module plumbing into the current target:

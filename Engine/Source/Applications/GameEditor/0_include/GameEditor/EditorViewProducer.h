@@ -25,7 +25,7 @@ struct EditorLayer;
 /// a view or not declaring one, so the editor never asks the runtime to switch
 /// world rendering off, and the runtime never guesses which camera the editor
 /// meant.
-class EditorViewProducer final : public ISceneViewProducer
+class YA_GAME_EDITOR_API EditorViewProducer final : public ISceneViewProducer
 {
   public:
     /// The editor's owner id, and the local ids it mints inside it. The editor

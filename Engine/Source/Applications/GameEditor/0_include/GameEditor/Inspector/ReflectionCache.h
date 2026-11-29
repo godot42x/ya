@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "Core/Reflection/Reflection.h"
 #include <cstdint>
 #include <string>
@@ -94,7 +95,7 @@ struct ReflectionCache
  * @param typeIndex 类型索引
  * @return 反射缓存指针
  */
-ReflectionCache *getOrCreateReflectionCache(type_index_t typeIndex);
+YA_GAME_EDITOR_API ReflectionCache *getOrCreateReflectionCache(type_index_t typeIndex);
 
 
 

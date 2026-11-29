@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "Core/TypeIndex.h"
 
 #include <functional>
@@ -26,7 +27,7 @@ using FEditorComponentStructureChanged = std::function<void()>;
 /// configuration. Multi-select is one command because it is one user action.
 ///
 /// Returns false when no entity was allowed to lose the component.
-bool removeAuthoringComponentUndoable(Scene& scene,
+YA_GAME_EDITOR_API bool removeAuthoringComponentUndoable(Scene& scene,
                                       const std::vector<Entity*>& entities,
                                       type_index_t type,
                                       UndoStack* undo,
@@ -38,7 +39,7 @@ bool removeAuthoringComponentUndoable(Scene& scene,
 /// right after creation (a component may initialise fields on creation, so redo cannot assume the
 /// defaults it would get from a fresh construction). Selection and the Inspector expansion state
 /// are not touched: an undo must not move the user's focus.
-bool addAuthoringComponentUndoable(Scene& scene,
+YA_GAME_EDITOR_API bool addAuthoringComponentUndoable(Scene& scene,
                                    const std::vector<Entity*>& entities,
                                    type_index_t type,
                                    UndoStack* undo,

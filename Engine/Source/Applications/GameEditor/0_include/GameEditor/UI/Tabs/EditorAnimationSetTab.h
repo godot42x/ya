@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "GameEditor/Animation/SpriteAnimationSetEditModel.h"
 #include "GUI/Widgets/CompoundWidget.h"
 #include "GUI/Widgets/Controls/Image.h"

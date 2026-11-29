@@ -85,6 +85,6 @@ class YA_GAME_EDITOR_API EditorComponentSectionRegistry
     std::vector<Entry> _entries;
 };
 
-void registerBuiltinInspectorSections();
+YA_GAME_EDITOR_API void registerBuiltinInspectorSections();
 
 } // namespace ya

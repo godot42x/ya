@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "GUI/Widgets/CompoundWidget.h"
 #include "GameEditor/UI/Viewport/EditorViewportHost.h"
 
@@ -14,7 +15,7 @@ struct UIOverlay;
 
 /// Viewport dock tab. The shell talks to this widget only through
 /// `IEditorViewportHost`; overlay/gizmo stay on EditorSurface.
-class EditorViewportTab : public UICompoundWidget, public IEditorViewportHost
+class YA_GAME_EDITOR_API EditorViewportTab : public UICompoundWidget, public IEditorViewportHost
 {
   public:
     explicit EditorViewportTab(IEditorViewportHostSink* sink);

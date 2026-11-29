@@ -30,6 +30,7 @@
 // widget pointer is invalidated by it; holders compare `previewGeneration()`.
 // ============================================================================
 
+#include "Core/Api.h"
 #include "GUI/Binding/UndoStack.h"
 #include "GUI/Widgets/UIDocument.h"
 #include "GUI/Widgets/UIFrameSnapshot.h"
@@ -56,7 +57,7 @@ struct EditorLayer;
 struct SceneWidgetEntry;
 struct UIDocumentStore;
 
-struct EditorUIDesignerSession
+struct YA_GAME_EDITOR_API EditorUIDesignerSession
 {
     explicit EditorUIDesignerSession(EditorLayer* owner);
     ~EditorUIDesignerSession();

@@ -54,7 +54,7 @@ struct FInputRouteContext
     InputRouter& router;
 };
 
-struct IInputNode
+struct YA_GAME_RUNTIME_API IInputNode
 {
     virtual ~IInputNode() = default;
 

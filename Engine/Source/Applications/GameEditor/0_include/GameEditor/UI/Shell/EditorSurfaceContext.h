@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "Core/Common/Types.h"
 
 #include <glm/glm.hpp>
@@ -50,12 +51,12 @@ struct FEditorSurfaceContext
 /// Derive tree extent and dpi from raw window/framebuffer numbers.
 /// When both logical and framebuffer widths are positive, dpi is
 /// framebuffer/logical (same ratio the old applyWindowMetrics used).
-[[nodiscard]] EditorWindowMetrics makeEditorWindowMetrics(int windowW,
+[[nodiscard]] YA_GAME_EDITOR_API EditorWindowMetrics makeEditorWindowMetrics(int windowW,
                                                           int windowH,
                                                           float windowDpi,
                                                           Extent2D framebufferExtent);
 
-void applyEditorWindowMetrics(WidgetTree& tree, const EditorWindowMetrics& metrics);
+YA_GAME_EDITOR_API void applyEditorWindowMetrics(WidgetTree& tree, const EditorWindowMetrics& metrics);
 
 [[nodiscard]] FEditorSurfaceContext makeEditorSurfaceContext(
     App& app,

@@ -63,7 +63,7 @@ struct FSequence
 };
 
 /// Strict: a malformed sequence is an error, never a silently different path.
-[[nodiscard]] bool loadSequence(const std::string& path, FSequence& out, std::string& error);
+[[nodiscard]] YA_GAME_RUNTIME_API bool loadSequence(const std::string& path, FSequence& out, std::string& error);
 
 /// Value of one track at `frame`; nullopt when the track has no keys.
 [[nodiscard]] std::optional<FSequenceValue> sampleSequenceTrack(const FSequenceTrack& track, uint64_t frame);
@@ -81,7 +81,7 @@ struct FSequence
 /// it; empty falls back to the scene's own name. A caller that knows the path
 /// should pass it, so a scene whose name was never recorded is still checked
 /// against the document's authoring scene instead of skipping the check.
-uint32_t applySequence(Scene&             scene,
+YA_GAME_RUNTIME_API uint32_t applySequence(Scene&             scene,
                        const FSequence&   sequence,
                        uint64_t           frame,
                        const std::string& sceneIdentity = {});

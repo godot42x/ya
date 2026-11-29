@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "Core/Common/Types.h"
 #include "Core/Event.h"
 #include "GUI/Widgets/WidgetTree.h"
@@ -88,7 +89,7 @@ struct IEditorViewportOverlay
 };
 
 /// Owns the single viewport overlay installed by editor tooling.
-class EditorViewportOverlayHost
+class YA_GAME_EDITOR_API EditorViewportOverlayHost
 {
   public:
     void setOverlay(std::shared_ptr<IEditorViewportOverlay> overlay);

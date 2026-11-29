@@ -123,7 +123,7 @@ const char* mutationStatusName(reflection::EPropertyMutationStatus status)
 }
 } // namespace
 
-Entity* resolveSequenceBindingTarget(Scene& scene, FSequenceBinding& binding, std::string& reason)
+YA_GAME_RUNTIME_API Entity* resolveSequenceBindingTarget(Scene& scene, FSequenceBinding& binding, std::string& reason)
 {
     // Same scene as last time: the cached handle is both faster and a check
     // that the entity still exists there. A different scene (a play clone with
@@ -155,7 +155,7 @@ Entity* resolveSequenceBindingTarget(Scene& scene, FSequenceBinding& binding, st
     return entity;
 }
 
-bool compileSequence(const FSequence&   sequence,
+YA_GAME_RUNTIME_API bool compileSequence(const FSequence&   sequence,
                      Scene&             scene,
                      FCompiledSequence& out,
                      std::string&       error,
@@ -338,7 +338,7 @@ bool sameDocument(const FSequence& a, const FSequence& b)
 }
 } // namespace
 
-uint32_t applySequence(Scene& scene, const FSequence& sequence, uint64_t frame,
+YA_GAME_RUNTIME_API uint32_t applySequence(Scene& scene, const FSequence& sequence, uint64_t frame,
                        const std::string& sceneIdentity)
 {
     static thread_local const FSequence* cachedDocument = nullptr;
@@ -396,7 +396,7 @@ bool loadCompiledSequence(const std::string& path,
     return compileSequence(sequence, scene, out, error, sceneIdentity);
 }
 
-FSequenceApplyResult applyCompiledSequence(Scene& scene, FCompiledSequence& compiled, uint64_t frame)
+YA_GAME_RUNTIME_API FSequenceApplyResult applyCompiledSequence(Scene& scene, FCompiledSequence& compiled, uint64_t frame)
 {
     FSequenceApplyResult result;
     if (!compiled.isCompiled()) {

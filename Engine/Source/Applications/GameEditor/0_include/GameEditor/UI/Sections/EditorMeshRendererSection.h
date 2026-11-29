@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "GUI/Widgets/CompoundWidget.h"
 #include "GameEditor/Inspector/EditorComponentSectionRegistry.h"
 
@@ -18,7 +19,7 @@ struct WidgetTree;
 /// Godot-style MeshRenderer section: primitive mesh choice plus one material
 /// row per slot. A slot bound to an asset shows the asset and Make Unique;
 /// an in-place slot edits its reflected family parameters directly.
-class EditorMeshRendererSection final : public UICompoundWidget
+class YA_GAME_EDITOR_API EditorMeshRendererSection final : public UICompoundWidget
 {
   public:
     EditorMeshRendererSection(std::string name, EditorLayer& layer, uint64_t entityUuid,

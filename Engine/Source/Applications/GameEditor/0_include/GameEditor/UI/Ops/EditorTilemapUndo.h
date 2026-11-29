@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -22,7 +23,7 @@ struct FTileLayerSnapshot
 
 // False when there is nothing to record (null scene, empty or identical
 // snapshots); otherwise pushes one undo step restoring whole-layer cells.
-bool pushTileLayerUndo(UndoStack& undo, Scene* scene, FTileLayerSnapshot before, FTileLayerSnapshot after);
+YA_GAME_EDITOR_API bool pushTileLayerUndo(UndoStack& undo, Scene* scene, FTileLayerSnapshot before, FTileLayerSnapshot after);
 
 } // namespace ya
 

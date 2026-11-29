@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "GameEditor/FileExplorer.h"
 #include "GameEditor/UI/Dialogs/EditorFilePicker.h"
 
@@ -24,7 +25,7 @@ struct WidgetTree;
 /// this dialog and nothing more. The per-frame refresh is this dialog's own,
 /// driven by the tree's tick while it is open, so there is no public "sync me"
 /// for a shell to call.
-class EditorFilePickerDialog
+class YA_GAME_EDITOR_API EditorFilePickerDialog
 {
   public:
     void open(WidgetTree& tree, FEditorFilePickerRequest request);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "GameEditor/Inspector/PropertyHandle.h"
 
 #include <string>
@@ -40,13 +41,13 @@ struct FPropertyLabel
 /// Pretty inspector label for a reflected path. Nested paths keep the parent as
 /// a group header and show only the leaf on the row (so "image.uvScale" is
 /// "Image" + "Uv Scale", not "Image / Uv Scale" on every line).
-[[nodiscard]] FPropertyLabel propertyLabelFromPath(std::string_view path);
+[[nodiscard]] YA_GAME_EDITOR_API FPropertyLabel propertyLabelFromPath(std::string_view path);
 
 /// Ordered, metadata-aware editor field model. `project()` is the retained
 /// inspector entry: reflection `build`, default `IComponent::onEdit()` hooks for
 /// registered ECS components, then type-specific projections.
 /// It contains no widget or rendering concerns.
-class PropertyGraph final
+class YA_GAME_EDITOR_API PropertyGraph final
 {
   public:
     static PropertyGraph build(type_index_t ownerType, std::vector<void*> instances);
