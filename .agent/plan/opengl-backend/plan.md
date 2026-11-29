@@ -70,3 +70,28 @@
 - `RenderCapabilities` 需要新增 push constant 能力位，并对 SSBO / compute 的使用做 gate；
   没有 gate 的“不支持”等于静默黑屏。
 - 兼容管线的 shader 需要独立烘焙（去 SSBO/compute、push constant 映射到 UBO），属独立工程，不在 S4。
+## 移植优先（2026-11-29 用户指示）
+
+历史 main 上有一版**完整可用**的 GL 后端，与今天要的形状同源：它的 `ICommandSink` 声明在
+`RHI/Core/CommandBuffer.h`，正是我们今天恢复的那套设计；后端侧有 device/state/proc/enums/error-checkpoint、
+buffer/image/sampler/format/framebuffer/descriptor-set/render-pass/pipeline、sink、swapchain、surface context，
+以及**已落地的 shader 烘焙工具链**（排列轴声明、Slang→GLSL 生成器、预编译程序、烘焙注册表）。
+
+规则（改变默认做法）：
+
+- **先移植，再决定是否重写。** 每个文件组按三问复审：①今天的缺口还在吗（给出今天源码位置）；②它的做法符合
+  今天的所有权/职责模型吗，本仓库有没有等价机制；③它宣称修的和实际修的一致吗。逐组结论写进提交正文。
+- 只有“不合理”才重写，并且必须写明理由；不合理的典型是：与本轮新模型冲突（例如命令面已换成 POD 命令流）、
+  重复了今天更合适的权威实现、或把两件事耦合在一起。
+- S4 已写的 `GLState`/`GLPipeline`/`GLRender` 等薄实现，凡被移植件取代的**直接删掉**，不并行保留两套。
+- 烘焙必须按排列轴、一个排列一份程序 + `canonicalPermutationKey` 查表；**不采用把所有变体塞进一个程序**的写法。
+
+移植顺序：
+
+| 阶段 | 内容 | 验收 |
+| --- | --- | --- |
+| P1 | `GLProc`/`GLMissingEnums`/`GLErrorCheckpoint`/`GLDevice`/`GLState` | GL-only 构建 + 设备初始化 + 冒烟帧 |
+| P2 | `GLBuffer`/`GLImage`/`GLSampler`/`GLFormat`/`GLFrameBuffer`/`GLDescriptorSet`/`GLRenderPass`/`GLPipeline` | 资源层替换掉现有 `OpenGL*` 薄件，构建 + 冒烟帧 |
+| P3 | `GLCommandSink`/`GLSwapchain`/`GLRenderSurfaceContext` | 同一帧两个配置都过（GL-only / 双后端） |
+| P4 | 烘焙工具链：排列轴、Slang→GLSL 生成器、预编译、烘焙注册表 | 至少一个声明的入口在 GL 上跑出真实画面；shader 失败必须具名 |
+| P5 | 能力位与门控：push constant 位、SSBO/compute 的 gate | 不支持的 pass 在创建期判红，而不是黑屏 |

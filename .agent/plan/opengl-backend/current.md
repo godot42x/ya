@@ -4,26 +4,21 @@
 
 ## 现在做到哪
 
-- 命令模型已落地（S1–S3，`recover/46`）：32 字节 POD 命令流 + 边表 + `replayCommands`；`CommandBuffer` 是具体
-  门面、`final`；唯一虚表面 `ICommandSink`；`VulkanCommandSink` 用 `apply*` + replay。
-- GL 设备/呈现面已落地（S4，`recover/47`）：`GLCommandSink`（无上下文状态）、设备归属的 `GLState`、
-  `GLRender`/`GLSwapchain`/`GLRenderSurfaceContext`、FBO 动态渲染；`isRenderAPIAvailable(OpenGL)` 已翻正。
-  一帧真实回读（clear + 三角 → flush → replay → 回读 → swap）在两个配置下都过，判据是像素内容而不是均值。
-- 上一代 GL 模型 14 个文件 2990 行已删除（整文件注释状态，本来就不参与构建）。
-- 能力如实上报：`storageBuffer=false`、`computeShader=false`、无 push constant。
+- 命令模型（S1–S3，`recover/46`）：32 字节 POD 命令流 + 边表 + `replayCommands`；`CommandBuffer` 是具体 `final`
+  门面；唯一虚表面 `ICommandSink`。
+- GL 设备与一帧（`recover/47`）：`GLCommandSink`、设备归属的 `GLState`、`GLRender`/`GLSwapchain`/
+  `GLRenderSurfaceContext`；一帧回读按画面内容判定；`isRenderAPIAvailable(OpenGL)` 已翻正。
+- 上一代 GL 模型 14 个文件 2990 行已删；`Filter`/能力如实上报（无 SSBO、无 compute、无 push constant）。
 
-## 下一步
+## 下一步：改为移植优先
 
-1. **能力门控**（小、先做）：`RenderCapabilities` 补 push constant 位；SSBO/compute 的使用必须能被 gate。
-   今天不支持的设备只会黑屏或 GL 错误，不会报“不支持”。
-2. **S5 后端贯穿**：编辑器/RPC/窗口标题按实际后端显示，避免“以为在跑 GL 其实在跑 Vulkan”。
-3. **兼容管线烘焙**（独立工程，需单独计划）：Slang → GLSL、去 SSBO/compute、push constant 映射 UBO。
-   这是 GL 能跑引擎场景的前提；没有它，GL 只有设备与命令路径，没有引擎 shader。
+历史 main 的 GL 后端与本轮同源（同一 `ICommandSink` 设计），且完整得多（device/state/proc/enums、资源层、
+88 KB 的 sink、swapchain/surface、以及 shader 烘焙工具链）。已按用户指示改成**先移植再判断**，顺序见
+plan.md 的 P1–P5。S4 的薄实现凡被移植件取代即删，不并行保留两套。
 
 ## 未决/风险
 
-- 双后端配置把 GL 源码折进 `ya-rhi-vulkan` 同一镜像（分派工厂与 `IRender` 的 RTTI 必须同镜像，
-  独立 dylib 会形成链接环）。行为可接受，但命名应改成聚合目标。
-- 命令模型：记录期保活是生产者侧契约（`retiredResources` + `DeferredDeletionQueue`），忘记 retire 无断言。
-- `GLState` 多 sink 共用只由结构保证，无并发/多窗口专项用例；GLES3/WebGL2 与其他驱动未测。
-- `.agent/code-index/` 没有渲染页，新公开头只能 `Index: exempt`。
+- 烘焙禁止把所有变体塞进一个程序；按排列轴一个排列一份程序 + canonical key。
+- 双后端把 GL 折进 `ya-rhi-vulkan` 同一镜像（分派工厂与 `IRender` RTTI 必须同镜像），命名应改成聚合目标。
+- 记录期保活仍是生产者侧契约（`retiredResources` + `DeferredDeletionQueue`），忘记 retire 无断言。
+- `recover/28-switch-audit-full` 指向一个不在 main 上的提交，图上多一个点，待整理。
