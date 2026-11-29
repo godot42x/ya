@@ -276,7 +276,7 @@ std::shared_ptr<Texture> EditorLayer::getDebugSlotPreviewTexture(uint32_t slotIn
     }
     state.previewView     = displayView.get();
     state.previewImage    = frame->image.get();
-    state.previewTexture  = Texture::wrap(frame->image, displayView, slot.label);
+    state.previewTexture  = Texture::from(wrapImageResource(frame->image, displayView, slot.label));
     return state.previewTexture;
 }
 

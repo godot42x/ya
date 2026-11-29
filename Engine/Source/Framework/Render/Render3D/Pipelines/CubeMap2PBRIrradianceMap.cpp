@@ -262,10 +262,9 @@ CubeMap2PBRIrradianceMap::ExecuteResult CubeMap2PBRIrradianceMap::execute(const 
             break;
         }
 
-        const auto faceTexture = Texture::wrap(
-            ctx.output->getImageShared(),
-            faceView,
-            std::format("{}_Face_{}", ctx.output->getLabel(), face));
+        const auto faceTexture = Texture::from(
+            wrapImageResource(ctx.output->getImageShared(), faceView,
+                              std::format("{}_Face_{}", ctx.output->getLabel(), face)));
         _transientFaceViews.push_back(faceView);
 
         const auto pushConstant = buildPushConstant(face);

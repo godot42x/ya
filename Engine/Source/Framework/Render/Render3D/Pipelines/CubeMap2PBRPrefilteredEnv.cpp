@@ -287,10 +287,9 @@ CubeMap2PBRPrefilteredEnv::ExecuteResult CubeMap2PBRPrefilteredEnv::execute(cons
                 break;
             }
 
-            const auto faceTexture = Texture::wrap(
-                ctx.output->getImageShared(),
-                faceView,
-                std::format("{}_Mip_{}_Face_{}", ctx.output->getLabel(), mip, face));
+            const auto faceTexture = Texture::from(
+                wrapImageResource(ctx.output->getImageShared(), faceView,
+                                  std::format("{}_Mip_{}_Face_{}", ctx.output->getLabel(), mip, face)));
             _transientFaceViews.push_back(faceView);
             const auto pushConstant = buildPushConstant(face, roughness);
             auto colorAttachment = makeRenderAttachment(

@@ -2,9 +2,9 @@
 -- target that constructs its concrete types are in the graph at all. Each
 -- backend is its own target and they never mix.
 
--- Generic backend glue: platform-independent texture decode/upload helpers
--- (Texture::fromMemory/fromData/createCubeMap/...) driven through the RHI
--- interfaces, plus the STB single-header implementation they use.
+-- Generic backend glue: platform-independent image decode (STB) and the
+-- CPU-side pixel builders the builtin textures need, driven through the RHI
+-- interfaces. Storage creation and upload live in RHI/Core/ImageResource.h.
 target("ya-rhi-backend-common")
     set_kind(ya_target_kind())
     ya_std_module("YA_RHI_BACKEND_API")
@@ -14,8 +14,8 @@ target("ya-rhi-backend-common")
     add_includedirs("./0_include", { public = true })
     add_headerfiles("./0_include/**.h", { public = true })
     -- BuiltinTextureLibrary provides the standard white/black/checkerboard
-    -- textures and samplers; it lives with the backend because it builds
-    -- them through Texture::fromData (resource-factory driven).
+    -- textures and samplers; it lives with the backend because it decodes and
+    -- uploads through the resource factory.
     add_files("Texture.cpp", "TextureLibrary.cpp")
     add_files("STB.cpp", { unity_ignored = true })
     add_deps("ya-rhi", { public = true })
@@ -62,8 +62,9 @@ if ya_has_vulkan_backend() then
         add_files("Vulkan/VulkanMemoryAllocator.cpp", { unity_ignored = true })
         add_headerfiles("Vulkan/**.h")
         add_deps("ya-rhi", { public = true })
-        -- Vulkan glue uses the interface-driven texture helpers (Texture::wrap)
-        -- from the common backend layer; the dependency is one-way.
+        -- Vulkan glue uses the interface-driven image helpers (wrapImageResource
+        -- and Texture::from) from the common backend layer; the dependency is
+        -- one-way.
         add_deps("ya-rhi-backend-common")
         if ya_has_opengl_backend() then
             -- Dual-backend configure: the GL sources live in this image too (see

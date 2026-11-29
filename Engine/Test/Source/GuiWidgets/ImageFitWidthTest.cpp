@@ -42,7 +42,7 @@ struct NullImageView final : IImageView
 
 std::shared_ptr<Texture> makeTexture(uint32_t width, uint32_t height)
 {
-    return Texture::wrap(std::make_shared<SizedImage>(width, height), std::make_shared<NullImageView>(), "fit-width-test");
+    return Texture::from(wrapImageResource(std::make_shared<SizedImage>(width, height), std::make_shared<NullImageView>(), "fit-width-test"));
 }
 
 } // namespace

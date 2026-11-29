@@ -913,9 +913,8 @@ void EditorSurface::pushViewportDisplay()
     else {
         _viewportImageResource = std::move(sourceImage);
         _viewportImageView     = std::move(sourceImageView);
-        _viewportTexture       = Texture::wrap(_viewportImageResource,
-                                         _viewportImageView,
-                                         "EditorSurfaceViewport");
+        _viewportTexture       = Texture::from(
+            wrapImageResource(_viewportImageResource, _viewportImageView, "EditorSurfaceViewport"));
         _viewportHost->setDisplayImage(_viewportTexture, false);
     }
 

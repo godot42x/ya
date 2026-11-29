@@ -85,8 +85,6 @@ OWNERS: dict[str, str] = {
 #: Debt that predates the rule and cannot convert in one change. Keep the reasons
 #: concrete: an entry here is a promise someone converts it, not a licence.
 BASELINE: dict[str, str] = {
-    "Engine/Source/Framework/RHI/Backend/Texture.cpp":
-        "stbi_load on a physical path; converts to a VFS read + decode from memory",
     "Engine/Source/Framework/RHI/Shader.cpp":
         "shader source/includer read; converts to a VFS read",
     "Engine/Source/Framework/GUI/Host/GUIAppHost.cpp":

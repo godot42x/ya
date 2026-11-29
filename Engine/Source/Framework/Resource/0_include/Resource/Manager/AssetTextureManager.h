@@ -30,6 +30,9 @@ class AssetTextureManager
         std::string                      filepath; // Derived payload actually decoded
         std::string                      sourcePath; // authored source spelling used for reload/invalidation
         AssetManager::ETextureColorSpace colorSpace = AssetManager::ETextureColorSpace::SRGB;
+        // Channel count of the decoded payload. The cache memory estimate is
+        // width * height * channels, and the texture no longer carries it.
+        uint32_t channels = 4;
         // Serial of the decode whose completion may fill the slot; bumped by
         // every (re)load so an older in-flight decode is dropped.
         uint64_t                                        loadSerial = 0;

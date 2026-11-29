@@ -404,6 +404,9 @@ std::shared_ptr<Texture> AssetTextureManager::loadTextureSync(const std::string&
         }
         // Supersedes any async decode still in flight for this slot.
         entry.loadSerial = ++_nextLoadSerial;
+        if (decoded.isValid()) {
+            entry.channels = decoded.channels;
+        }
         update           = updateSlotLocked(entry, texture);
         if (!name.empty()) {
             _textureName2Key[FName(name)] = key;
@@ -485,6 +488,9 @@ void AssetTextureManager::completeTextureLoad(const std::string&               k
         if (it == _entries.end() || it->second.loadSerial != serial) {
             return;
         }
+        if (decoded.isValid()) {
+            it->second.channels = decoded.channels;
+        }
         update = updateSlotLocked(it->second, texture);
     }
     dispatchSlotUpdate(std::move(update), texture);
@@ -504,20 +510,17 @@ std::shared_ptr<Texture> AssetTextureManager::uploadTexture(const AssetManager::
 
     std::shared_ptr<Texture> texture;
     try {
-        texture = Texture::fromMemory(*render, TextureMemoryCreateInfo{
-            .filepath = decoded.filepath,
-            .label    = label,
-            .memory   = TextureMemoryView{
-                .width           = decoded.width,
-                .height          = decoded.height,
-                .channels        = decoded.channels,
-                .mipLevels       = decoded.mipLevels,
-                .generateMipmaps = decoded.generateMipmaps,
-                .format          = decoded.format,
-                .data            = decoded.data(),
-                .dataSize        = decoded.dataSize(),
-            },
-        });
+        const TextureMemoryView memory{
+            .width           = decoded.width,
+            .height          = decoded.height,
+            .channels        = decoded.channels,
+            .mipLevels       = decoded.mipLevels,
+            .generateMipmaps = decoded.generateMipmaps,
+            .format          = decoded.format,
+            .data            = decoded.data(),
+            .dataSize        = decoded.dataSize(),
+        };
+        texture = Texture::from(createUploadedImageResource(*render, memory, label), label);
     }
     catch (const std::exception& e) {
         YA_CORE_WARN("GPU upload failed for '{}' with exception: {}", label, e.what());
@@ -811,7 +814,7 @@ void AssetTextureManager::fillStats(AssetManager::CacheStats& stats) const
         ++stats.textureCount;
         stats.textureMemoryEstimate += static_cast<size_t>(texture->getWidth()) *
                                        texture->getHeight() *
-                                       std::max(texture->getChannels(), 1u);
+                                       std::max(entry.channels, 1u);
     }
 }
 

@@ -79,8 +79,17 @@ void SSAOStage::setSettings(float radius, float bias, float power, float intensi
 
 void SSAOStage::initNoiseTexture()
 {
-    auto noisePixels = buildNoisePixels();
-    _noiseTexture = Texture::fromData(*_render, 4, 4, std::vector<ColorRGBA<uint8_t>>(noisePixels.begin(), noisePixels.end()), "ssao-noise");
+    const auto                            noisePixels = buildNoisePixels();
+    const std::vector<ColorRGBA<uint8_t>> pixels(noisePixels.begin(), noisePixels.end());
+    const TextureMemoryView               memory{
+        .width    = 4,
+        .height   = 4,
+        .channels = 4,
+        .format   = EFormat::R8G8B8A8_UNORM,
+        .data     = pixels.data(),
+        .dataSize = pixels.size() * sizeof(ColorRGBA<uint8_t>),
+    };
+    _noiseTexture = Texture::from(createUploadedImageResource(*_render, memory, "ssao-noise"), "ssao-noise");
 }
 
 void SSAOStage::initBlurPipeline()

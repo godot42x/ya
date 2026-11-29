@@ -6,6 +6,27 @@
 namespace ya
 {
 
+namespace
+{
+/// One 8-bit RGBA upload: create the image resource, fill it, view it.
+std::shared_ptr<Texture> createRgba8Texture(IRender&                               render,
+                                            uint32_t                               width,
+                                            uint32_t                               height,
+                                            const std::vector<ColorRGBA<uint8_t>>& pixels,
+                                            const std::string&                     label)
+{
+    const TextureMemoryView memory{
+        .width    = width,
+        .height   = height,
+        .channels = 4,
+        .format   = EFormat::R8G8B8A8_UNORM,
+        .data     = pixels.data(),
+        .dataSize = pixels.size() * sizeof(ColorRGBA<uint8_t>),
+    };
+    return Texture::from(createUploadedImageResource(render, memory, label), label);
+}
+} // namespace
+
 TextureLibrary &TextureLibrary::get()
 {
     static TextureLibrary instance;
@@ -142,13 +163,13 @@ void TextureLibrary::createTextures(IRender* render)
     color_t blue{.r = 0, .g = 0, .b = 255, .a = 255};
 
     // Create 1x1 white texture
-    _whiteTexture = Texture::fromData(*render, 1, 1, std::vector<color_t>{white}, "white");
+    _whiteTexture = createRgba8Texture(*render, 1, 1, std::vector<color_t>{white}, "white");
 
     // Create 1x1 black texture
-    _blackTexture = Texture::fromData(*render, 1, 1, std::vector<color_t>{black}, "black");
+    _blackTexture = createRgba8Texture(*render, 1, 1, std::vector<color_t>{black}, "black");
 
     // Create 2x2 multi-pixel texture with pattern: white, blue, blue, white
-    _multiPixelTexture = Texture::fromData(*render, 2, 2, std::vector<color_t>{
+    _multiPixelTexture = createRgba8Texture(*render, 2, 2, std::vector<color_t>{
                                                        white,
                                                        blue,
                                                        blue,
@@ -165,14 +186,14 @@ void TextureLibrary::createTextures(IRender* render)
                 pixels[y * size + x] = ((x + y) % 2 == 0) ? purple : black;
             }
         }
-        _checkerboardTexture = Texture::fromData(*render, size, size, pixels, "checkerboard");
+        _checkerboardTexture = createRgba8Texture(*render, size, size, pixels, "checkerboard");
     }
 
     // Create 1x1 flat normal (0.5, 0.5, 1): the semantic default a normal-map
     // slot binds while its texture loads, so a half-loaded material shades
     // instead of sampling garbage.
     color_t flatNormal{.r = 128, .g = 128, .b = 255, .a = 255};
-    _flatNormalTexture = Texture::fromData(*render, 1, 1, std::vector<color_t>{flatNormal}, "flat-normal");
+    _flatNormalTexture = createRgba8Texture(*render, 1, 1, std::vector<color_t>{flatNormal}, "flat-normal");
 }
 
 std::shared_ptr<Texture> TextureLibrary::getWhiteTexture()

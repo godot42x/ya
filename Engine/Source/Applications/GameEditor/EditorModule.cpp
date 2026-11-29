@@ -686,9 +686,8 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
             return nullptr;
         }
         commandBuffer.transitionImageLayoutAuto(display->getImage(), EImageLayout::ShaderReadOnlyOptimal);
-        return Texture::wrap(display->getImageShared(),
-                             display->getImageViewShared(),
-                             "EditorCameraPreview");
+        return Texture::from(
+            wrapImageResource(display->getImageShared(), display->getImageViewShared(), "EditorCameraPreview"));
     }
 
     void presentDefaultChrome(App& app, CommandBuffer& commandBuffer, float dt)

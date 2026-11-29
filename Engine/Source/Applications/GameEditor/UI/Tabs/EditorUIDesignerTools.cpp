@@ -745,7 +745,7 @@ void EditorUICanvasTab::pushPicture()
     if (image != _textureImage || view != _textureView) {
         _textureImage = std::move(image);
         _textureView  = std::move(view);
-        _texture      = Texture::wrap(_textureImage, _textureView, "EditorUICanvas");
+        _texture      = Texture::from(wrapImageResource(_textureImage, _textureView, "EditorUICanvas"));
         _image->setTexture(_texture);
     }
     // Live RT contents change every frame even when the wrap does not.

@@ -35,7 +35,7 @@ struct NullImageView final : IImageView
 
 std::shared_ptr<Texture> makeCubemap(const char* label)
 {
-    return Texture::wrap(std::make_shared<NullImage>(), std::make_shared<NullImageView>(), label);
+    return Texture::from(wrapImageResource(std::make_shared<NullImage>(), std::make_shared<NullImageView>(), label));
 }
 
 std::shared_ptr<ImageResource> makeRenderImage(const char* label)

@@ -23,15 +23,7 @@ std::shared_ptr<Texture> makeTextureCompat(const std::shared_ptr<ImageResource>&
         return nullptr;
     }
 
-    auto texture = Texture::wrap(attachment->getImageShared(), attachment->getImageViewShared(), label);
-    if (!texture) {
-        return nullptr;
-    }
-
-    texture->_width  = attachment->getWidth();
-    texture->_height = attachment->getHeight();
-    texture->_format = attachment->getFormat();
-    return texture;
+    return Texture::from(wrapImageResource(attachment->getImageShared(), attachment->getImageViewShared(), label));
 }
 
 } // namespace

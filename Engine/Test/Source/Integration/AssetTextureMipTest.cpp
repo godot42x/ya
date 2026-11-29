@@ -1,4 +1,4 @@
-#include "RHI/Core/Texture.h"
+#include "RHI/Core/ImageResource.h"
 
 #include <gtest/gtest.h>
 

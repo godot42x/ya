@@ -111,7 +111,7 @@ std::shared_ptr<Texture> resolveBuiltinTexture(const std::string& assetPath)
     return nullptr;
 }
 
-/// Standalone GUI host adapter: stbi_load + Texture::fromData complete on the
+/// Standalone GUI host adapter: stbi_load + one image upload complete on the
 /// GUIApp / WidgetTree owner thread before requestLoad returns (Caller).
 struct HostGuiTextureSource final : IGuiTextureSource
 {
@@ -176,11 +176,15 @@ struct HostGuiTextureSource final : IGuiTextureSource
         std::memcpy(pixels.data(), raw, pixels.size() * sizeof(ColorU8_t));
         stbi_image_free(raw);
 
-        auto texture = Texture::fromData(*render,
-                                         static_cast<uint32_t>(width),
-                                         static_cast<uint32_t>(height),
-                                         pixels,
-                                         path);
+        const TextureMemoryView memory{
+            .width    = static_cast<uint32_t>(width),
+            .height   = static_cast<uint32_t>(height),
+            .channels = 4,
+            .format   = EFormat::R8G8B8A8_UNORM,
+            .data     = pixels.data(),
+            .dataSize = pixels.size() * sizeof(ColorU8_t),
+        };
+        auto texture = Texture::from(createUploadedImageResource(*render, memory, path), path);
         if (!texture) {
             ready(path, {nullptr, EGuiTextureState::Failed});
             return;

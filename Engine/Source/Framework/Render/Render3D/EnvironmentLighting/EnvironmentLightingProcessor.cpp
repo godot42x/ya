@@ -1004,31 +1004,20 @@ std::shared_ptr<ImageResource> createRenderableSkyboxResource(IRender*          
         ci.usage     = static_cast<EImageUsage::T>(ci.usage | EImageUsage::TransferDst | EImageUsage::TransferSrc);
     }
 
-    auto image = resourceFactory->createImage(ci);
-    if (!image) {
-        return nullptr;
-    }
-
-    auto cubeView = resourceFactory->createImageView(
-        image,
-        ImageViewCreateInfo{
-            .label       = std::format("{}_CubeView", label),
-            .viewType    = EImageViewType::ViewCube,
-            .aspectFlags = EImageAspect::Color,
-            .baseMipLevel = 0,
-            .levelCount   = ci.mipLevels,
-            .baseArrayLayer = 0,
-            .layerCount     = CubeFace_Count,
+    return createImageResource(
+        *resourceFactory,
+        ImageResourceDesc{
+            .image       = ci,
+            .defaultView = ImageViewCreateInfo{
+                .label          = std::format("{}_CubeView", label),
+                .viewType       = EImageViewType::ViewCube,
+                .aspectFlags    = EImageAspect::Color,
+                .baseMipLevel   = 0,
+                .levelCount     = ci.mipLevels,
+                .baseArrayLayer = 0,
+                .layerCount     = CubeFace_Count,
+            },
         });
-    if (!cubeView) {
-        return nullptr;
-    }
-
-    auto renderImage       = std::make_shared<ImageResource>();
-    renderImage->label     = label;
-    renderImage->image     = std::move(image);
-    renderImage->defaultView = std::move(cubeView);
-    return renderImage;
 }
 
 std::shared_ptr<ImageResource> createRenderableSkyboxCubemap(IRender*           render,
@@ -1356,7 +1345,9 @@ void EnvironmentLightingProcessor::resolvePendingSkybox(SceneWork& work)
                 }
 
                 auto* render = getRender();
-                auto cubemap = render ? Texture::createCubeMapFromMemory(*render, createInfo) : nullptr;
+                auto cubemap = render
+                                   ? Texture::from(createUploadedImageResource(*render, createInfo), createInfo.label)
+                                   : nullptr;
                 if (!cubemap || !cubemap->isValid()) {
                     detail::retireSkyboxResources(pendingState);
                     transition.fail("cubemap creation failed");
@@ -2273,7 +2264,9 @@ void handleEnvironmentSourceResolving(EnvironmentLightingProcessor&           sy
         }
 
         auto* render = system.getRender();
-        auto cubemap = render ? Texture::createCubeMapFromMemory(*render, createInfo) : nullptr;
+        auto cubemap = render
+                           ? Texture::from(createUploadedImageResource(*render, createInfo), createInfo.label)
+                           : nullptr;
         if (!cubemap || !cubemap->isValid()) {
             detail::retireEnvTextures(state);
             transition.fail("cubemap creation failed");

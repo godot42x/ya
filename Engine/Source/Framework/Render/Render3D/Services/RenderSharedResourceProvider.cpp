@@ -31,6 +31,29 @@ const char* getImageResourceLabel(const ImageResource* image)
     return image ? image->getLabel().c_str() : "<null>";
 }
 
+/// 1x1 opaque cube of one colour: the placeholder bound until a real skybox or
+/// environment map resolves.
+std::shared_ptr<Texture> createSolidCubeMapTexture(IRender& render, const ColorU8_t& color, const std::string& label)
+{
+    std::array<ColorU8_t, CubeFace_Count> facePixels{};
+    facePixels.fill(color);
+
+    CubeMapMemoryView memory;
+    memory.label = label;
+    for (size_t i = 0; i < CubeFace_Count; ++i) {
+        memory.faces[i] = TextureMemoryView{
+            .width    = 1,
+            .height   = 1,
+            .channels = 4,
+            .format   = EFormat::R8G8B8A8_UNORM,
+            .data     = &facePixels[i],
+            .dataSize = sizeof(ColorU8_t),
+        };
+    }
+
+    return Texture::from(createUploadedImageResource(render, memory), label);
+}
+
 IImageView* resolveDescriptorImageView(const stdptr<Texture>& texture, const stdptr<ImageResource>& renderImage)
 {
     if (renderImage && renderImage->getImageView()) {
@@ -318,7 +341,7 @@ void RenderSharedResourceProvider::initSkyboxResources()
             },
         });
 
-    _skybox.fallbackTexture = Texture::createSolidCubeMap(*_render, ColorU8_t{0, 0, 0, 255}, "App_FallbackSkybox");
+    _skybox.fallbackTexture = createSolidCubeMapTexture(*_render, ColorU8_t{0, 0, 0, 255}, "App_FallbackSkybox");
     YA_CORE_ASSERT(_skybox.fallbackTexture && _skybox.fallbackTexture->getImageView(),
                    "Failed to create fallback skybox cubemap");
 
@@ -355,10 +378,10 @@ void RenderSharedResourceProvider::initEnvironmentLightingResources()
             },
         });
 
-    _environmentLighting.fallbackIrradianceTexture = Texture::createSolidCubeMap(*_render, ColorU8_t{0, 0, 0, 255}, "App_FallbackIrradiance");
+    _environmentLighting.fallbackIrradianceTexture = createSolidCubeMapTexture(*_render, ColorU8_t{0, 0, 0, 255}, "App_FallbackIrradiance");
     YA_CORE_ASSERT(_environmentLighting.fallbackIrradianceTexture && _environmentLighting.fallbackIrradianceTexture->getImageView(),
                    "Failed to create fallback irradiance cubemap");
-    _environmentLighting.fallbackPrefilterTexture = Texture::createSolidCubeMap(*_render, ColorU8_t{0, 0, 0, 255}, "App_FallbackPrefilter");
+    _environmentLighting.fallbackPrefilterTexture = createSolidCubeMapTexture(*_render, ColorU8_t{0, 0, 0, 255}, "App_FallbackPrefilter");
     YA_CORE_ASSERT(_environmentLighting.fallbackPrefilterTexture && _environmentLighting.fallbackPrefilterTexture->getImageView(),
                    "Failed to create fallback prefilter cubemap");
 

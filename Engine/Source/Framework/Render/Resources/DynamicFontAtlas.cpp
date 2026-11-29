@@ -17,6 +17,25 @@ namespace
 // a stroke edge never falls into a neighboring glyph.
 constexpr uint32_t kGlyphPadding = 1;   // px of transparent border on EACH side of a glyph
 constexpr uint32_t kMaxAtlasSize = 4096; // hard ceiling; a single glyph larger than this cannot be packed
+
+/// Full replacement of the atlas image: create the resource, upload the whole
+/// CPU buffer, and hand back a view the caller swaps in.
+std::shared_ptr<Texture> createAtlasTexture(IRender&                     render,
+                                            uint32_t                     size,
+                                            EFormat::T                   format,
+                                            const std::vector<uint8_t>&  pixels,
+                                            const std::string&           label)
+{
+    const TextureMemoryView memory{
+        .width    = size,
+        .height   = size,
+        .channels = 4,
+        .format   = format,
+        .data     = pixels.data(),
+        .dataSize = pixels.size(),
+    };
+    return Texture::from(createUploadedImageResource(render, memory, label), label);
+}
 } // namespace
 
 DynamicFontAtlas::DynamicFontAtlas(IRender& render, EFormat::T format, uint32_t initialSize,
@@ -215,13 +234,7 @@ void DynamicFontAtlas::upload()
 {
     if (!_uploaded) {
         // First upload: create the texture from the whole CPU buffer.
-        replaceTexture(Texture::fromData(_render,
-                                         _size,
-                                         _size,
-                                         _cpuData.data(),
-                                         _cpuData.size(),
-                                         _format,
-                                         _label));
+        replaceTexture(createAtlasTexture(_render, _size, _format, _cpuData, _label));
         _uploaded = true;
         _dirtyRects.clear();
         return;
@@ -229,13 +242,7 @@ void DynamicFontAtlas::upload()
 
     if (!_texture) {
         // Texture was never created (e.g. grew before first upload) — recreate.
-        replaceTexture(Texture::fromData(_render,
-                                         _size,
-                                         _size,
-                                         _cpuData.data(),
-                                         _cpuData.size(),
-                                         _format,
-                                         _label));
+        replaceTexture(createAtlasTexture(_render, _size, _format, _cpuData, _label));
         _uploaded = true;
         _dirtyRects.clear();
         return;
@@ -248,7 +255,7 @@ void DynamicFontAtlas::upload()
     // offset via bufferOffset. This avoids one staging allocation and one
     // isolate submit per glyph (N glyphs -> 1 submit).
     std::vector<uint8_t>          staging;
-    std::vector<Texture::RegionUpdate> batch;
+    std::vector<ImageRegionWrite> batch;
     batch.reserve(_dirtyRects.size());
     for (const FSlot& slot : _dirtyRects) {
         if (slot.w == 0 || slot.h == 0) {
@@ -256,7 +263,7 @@ void DynamicFontAtlas::upload()
         }
         const size_t offset = staging.size();
         staging.insert(staging.end(), slot.pixels.begin(), slot.pixels.end());
-        batch.push_back(Texture::RegionUpdate{
+        batch.push_back(ImageRegionWrite{
             .x              = slot.x,
             .y              = slot.y,
             .w              = slot.w,
@@ -267,9 +274,10 @@ void DynamicFontAtlas::upload()
         });
     }
     if (!batch.empty()) {
-        if (!_texture->updateRegions(_render, staging.data(), batch)) {
+        auto* resource = _texture->getResourceShared().get();
+        if (!resource || !writeImageRegions(_render, *resource, staging.data(), batch)) {
             YA_CORE_WARN("DynamicFontAtlas: batched updateRegions failed; falling back to full reupload");
-            replaceTexture(Texture::fromData(_render, _size, _size, _cpuData.data(), _cpuData.size(), _format, _label));
+            replaceTexture(createAtlasTexture(_render, _size, _format, _cpuData, _label));
             _uploaded = true;
         }
     }

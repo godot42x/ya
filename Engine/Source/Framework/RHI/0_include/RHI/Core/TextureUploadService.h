@@ -40,8 +40,8 @@ struct TextureUploadRequest
 
 /// Incremental update of a sub-rectangle of an ALREADY-UPLOADED image.
 ///
-/// Reuses the existing VkImage (must have TransferDst usage, which fromData/
-/// initFromData always set). Does NOT recreate the image and does NOT generate
+/// Reuses the existing VkImage (must have TransferDst usage, which the upload
+/// verbs always set). Does NOT recreate the image and does NOT generate
 /// mipmaps — callers that need mip regeneration must re-upload fully. Intended
 /// for append-mostly atlases (font glyphs) where only a few cells changed.
 struct TextureRegionUpdateRequest

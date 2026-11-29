@@ -57,7 +57,7 @@ struct NullImageView final : IImageView
 
 std::shared_ptr<Texture> makeCpuOnlyTexture(const std::string& label)
 {
-    return Texture::wrap(std::make_shared<NullImage>(), std::make_shared<NullImageView>(), label);
+    return Texture::from(wrapImageResource(std::make_shared<NullImage>(), std::make_shared<NullImageView>(), label));
 }
 
 // Paths that never exist, so every async decode fails on the worker.
