@@ -50,7 +50,23 @@ void main()
 }
 )";
 
+/// The tinted pair: the only difference from the smoke program is that the colour comes
+/// from a uniform block instead of a literal, which is what makes the descriptor binding
+/// observable. The block carries no binding qualifier because a GL 4.1 context has none.
+const char* kTintedFragmentGLSL = R"(#version 410 core
+layout(std140) uniform ColorBlock
+{
+    vec4 tint;
+};
+out vec4 fragColor;
+void main()
+{
+    fragColor = tint;
+}
+)";
+
 bool createGLWindow(SDLNativeWindow& window, const char* title)
+
 {
     if (!window.init()) {
         return false;
@@ -325,6 +341,320 @@ TEST(GLSinkFrame, RecordsDrawsReadsBackAndPresentsThroughTheRHI)
 
     render->destroy();
 }
+
+/// The descriptor step: the fragment colour comes out of a uniform buffer that is bound
+/// through a descriptor set, so changing the buffer's contents changes the frame.
+///
+/// A UBO is the case GL cannot express in the source: there is no layout(binding=) below
+/// 4.2, so the backend points the block's GLSL name at a binding point it assigned itself.
+/// The name in the descriptor layout is that join, and this test is what proves the join
+/// reaches the shader -- a wrong point would leave the block at its default value, which is
+/// zero, not the tint.
+TEST(GLSinkFrame, BindsUniformBufferThroughDescriptorSet)
+{
+    SDLNativeWindow window;
+    ASSERT_TRUE(createGLWindow(window, "GLSinkFrameUBOTest"));
+
+    RenderCreateInfo ci;
+    ci.renderAPI = ERenderAPI::OpenGL;
+    ci.startupSurfaces.push_back(StartupSurfaceDesc{
+        .window      = &window,
+        .swapchainCI = SwapchainCreateInfo{.bVsync = false},
+    });
+
+    std::unique_ptr<IRender> render{IRender::create(ci)};
+    ASSERT_NE(render, nullptr);
+    ASSERT_TRUE(render->init(ci));
+
+    IRenderResourceFactory* factory = render->getResourceFactory();
+    ASSERT_NE(factory, nullptr);
+
+    std::shared_ptr<IImage> image = factory->createImage(ImageCreateInfo{
+        .label       = "GLSinkFrameUBOTarget",
+        .format      = EFormat::R8G8B8A8_UNORM,
+        .extent      = {.width = kSize, .height = kSize, .depth = 1},
+        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
+        .mipLevels   = 1,
+        .arrayLayers = 1,
+    });
+    ASSERT_NE(image, nullptr);
+    std::shared_ptr<IImageView> view = factory->createImageView(image, ImageViewCreateInfo{});
+    ASSERT_NE(view, nullptr);
+
+    const float              positions[]  = {-0.8f, -0.8f, 0.8f, -0.8f, 0.0f, 0.8f};
+    std::shared_ptr<IBuffer> vertexBuffer = factory->createBuffer(BufferCreateInfo{
+        .label       = "GLSinkFrameUBOVertices",
+        .size        = sizeof(positions),
+        .usage       = EBufferUsage::VertexBuffer,
+        .memoryUsage = EMemoryUsage::CpuToGpu,
+    });
+    ASSERT_NE(vertexBuffer, nullptr);
+    ASSERT_TRUE(vertexBuffer->writeData(positions, sizeof(positions), 0));
+
+    constexpr uint32_t       kTintBytes = 16;
+    std::shared_ptr<IBuffer> tintBuffer = factory->createBuffer(BufferCreateInfo{
+        .label       = "GLSinkFrameTint",
+        .size        = kTintBytes,
+        .usage       = EBufferUsage::UniformBuffer,
+        .memoryUsage = EMemoryUsage::CpuToGpu,
+    });
+    ASSERT_NE(tintBuffer, nullptr);
+    const float firstTint[4] = {0.0f, 1.0f, 0.0f, 1.0f};
+    ASSERT_TRUE(tintBuffer->writeData(firstTint, sizeof(firstTint), 0));
+
+    // The declaration and the GLSL agree on ONE thing: the name. Everything else (which
+    // binding point, which texture unit) the backend assigns when the program links.
+    const DescriptorSetLayoutDesc tintSetDesc{
+        .label    = "GLSinkFrameTintSet",
+        .set      = 0,
+        .bindings = {DescriptorSetLayoutBinding{
+            .binding         = 0,
+            .descriptorType  = EPipelineDescriptorType::UniformBuffer,
+            .descriptorCount = 1,
+            .stageFlags      = EShaderStage::Fragment,
+            .name            = "ColorBlock",
+        }},
+    };
+    std::shared_ptr<IDescriptorSetLayout> tintSetLayout = IDescriptorSetLayout::create(render.get(), tintSetDesc);
+    ASSERT_NE(tintSetLayout, nullptr);
+    std::shared_ptr<IPipelineLayout> tintPipelineLayout =
+        IPipelineLayout::create(render.get(), "GLSinkFrameTintLayout", {}, {tintSetLayout});
+    ASSERT_NE(tintPipelineLayout, nullptr);
+
+    GraphicsPipelineCreateInfo pipelineCI{};
+    pipelineCI.primitiveType               = EPrimitiveType::TriangleList;
+    pipelineCI.rasterizationState.cullMode = ECullMode::None;
+    pipelineCI.pipelineLayout              = tintPipelineLayout.get();
+    pipelineCI.shaderDesc.vertexAttributes = {
+        VertexAttribute{.bufferSlot = 0, .location = 0, .format = EVertexAttributeFormat::Float32x2, .offset = 0},
+    };
+    pipelineCI.shaderDesc.vertexBufferDescs = {
+        VertexBufferDescription{.slot = 0, .pitch = 2 * sizeof(float), .inputRate = EVertexInputRate::Vertex},
+    };
+    const GLProgramSource tintedSource{
+        .label        = "GLSinkFrameTinted",
+        .vertexGLSL   = kVertexGLSL,
+        .fragmentGLSL = kTintedFragmentGLSL,
+    };
+    std::shared_ptr<GLGraphicsPipeline> pipeline =
+        GLGraphicsPipeline::createFromSource(render.get(), tintedSource, pipelineCI);
+    ASSERT_NE(pipeline, nullptr) << "a program whose block the backend can point is buildable";
+    ASSERT_EQ(pipeline->bufferBindings().size(), 1u) << "the layout declares exactly one uniform block";
+    EXPECT_EQ(pipeline->bufferBindings().front().point, 0u) << "the first (only) block gets point 0";
+    EXPECT_EQ(pipeline->bufferBindings().front().name, "ColorBlock");
+
+    std::shared_ptr<IDescriptorPool> pool = IDescriptorPool::create(render.get(), DescriptorPoolCreateInfo{});
+    ASSERT_NE(pool, nullptr);
+    const DescriptorSetHandle tintSet = pool->allocateDescriptorSets(tintSetLayout);
+    ASSERT_NE(tintSet.ptr, nullptr);
+
+    IDescriptorSetHelper* helper = render->getDescriptorHelper();
+    ASSERT_NE(helper, nullptr) << "the device must answer with the table its sink binds through";
+    helper->updateDescriptorSets({IDescriptorSetHelper::genBufferWrite(
+        tintSet, 0, 0, EPipelineDescriptorType::UniformBuffer,
+        {DescriptorBufferInfo{tintBuffer->getHandle(), 0, kTintBytes}})});
+
+    const auto drawAndReadBack = [&](const char* what)
+    {
+        std::vector<std::shared_ptr<CommandBuffer>> buffers;
+        render->allocateCommandBuffers(1, buffers);
+        EXPECT_EQ(buffers.size(), 1u);
+        CommandBuffer& cmd = *buffers.front();
+
+        render->beginRecordedFrame();
+        EXPECT_TRUE(cmd.begin());
+
+        RenderingInfo rendering;
+        rendering.attachments.renderArea = Rect2D{.pos = glm::vec2(0.0f), .extent = glm::vec2(kSize, kSize)};
+        rendering.attachments.colors.push_back(RenderAttachment{
+            .image      = image.get(),
+            .imageView  = view.get(),
+            .loadOp     = EAttachmentLoadOp::Clear,
+            .storeOp    = EAttachmentStoreOp::Store,
+            .clearValue = ClearValue(0.1f, 0.2f, 0.3f, 1.0f),
+        });
+
+        cmd.beginRendering(rendering);
+        cmd.setViewport(0.0f, 0.0f, static_cast<float>(kSize), static_cast<float>(kSize), 0.0f, 1.0f);
+        cmd.bindPipeline(pipeline.get());
+        cmd.bindVertexBuffer(0, vertexBuffer.get(), 0);
+        cmd.bindDescriptorSets(tintPipelineLayout.get(), 0, {tintSet});
+        cmd.draw(3, 1, 0, 0);
+        cmd.endRendering(rendering);
+        EXPECT_TRUE(cmd.end()) << what;
+        render->waitIdle();
+        return readTextureRGBA(*image, kSize);
+    };
+
+    const auto centreOf = [](const std::vector<unsigned char>& pixels)
+    {
+        const std::size_t index = (static_cast<std::size_t>(kSize / 2) * kSize + kSize / 2) * 4;
+        return std::array<int, 4>{pixels[index], pixels[index + 1], pixels[index + 2], pixels[index + 3]};
+    };
+
+    // Two frames, one framebuffer: a pass borrows the device's cached one instead of
+    // building an FBO per pass.
+    const uint64_t framebuffersBefore = GLFrameBuffer::createdCount();
+
+    const std::vector<unsigned char> tintedFrame  = drawAndReadBack("the tinted frame");
+    const std::array<int, 4>         tintedCentre = centreOf(tintedFrame);
+    EXPECT_EQ(tintedCentre[0], 0) << "the block's red";
+    EXPECT_EQ(tintedCentre[1], 255) << "the block's green -- 255 means the bound UBO reached the shader";
+    EXPECT_EQ(tintedCentre[2], 0) << "the block's blue";
+    EXPECT_EQ(tintedCentre[3], 255) << "the block's alpha";
+
+    // The same frame with different buffer contents: nothing else is re-created, so a
+    // colour that follows the buffer is the descriptor binding, not the pipeline.
+    const float secondTint[4] = {0.0f, 0.0f, 1.0f, 1.0f};
+    ASSERT_TRUE(tintBuffer->writeData(secondTint, sizeof(secondTint), 0));
+    const std::vector<unsigned char> updatedFrame  = drawAndReadBack("the frame after the UBO update");
+    const std::array<int, 4>         updatedCentre = centreOf(updatedFrame);
+    EXPECT_EQ(updatedCentre[0], 0);
+    EXPECT_EQ(updatedCentre[1], 0);
+    EXPECT_EQ(updatedCentre[2], 255) << "the UBO update must reach the shader through the same binding";
+    EXPECT_EQ(updatedCentre[3], 255);
+    EXPECT_NE(tintedFrame, updatedFrame) << "an unreadable UBO would answer the same colour twice";
+    EXPECT_EQ(GLFrameBuffer::createdCount(), framebuffersBefore + 1)
+        << "the second frame's pass must reuse the first frame's framebuffer";
+
+    // The deterministic shape of the frame is unchanged: clear colour outside, one colour
+    // inside, exactly two distinct colours, and the corners are the clear colour.
+    const auto pixelAt = [](const std::vector<unsigned char>& pixels, uint32_t x, uint32_t y)
+    {
+        const std::size_t index = (static_cast<std::size_t>(y) * kSize + x) * 4;
+        return std::array<int, 4>{pixels[index], pixels[index + 1], pixels[index + 2], pixels[index + 3]};
+    };
+    std::set<std::array<int, 3>> distinctColors;
+    std::size_t                  tintedPixels = 0;
+    for (uint32_t y = 0; y < kSize; ++y) {
+        for (uint32_t x = 0; x < kSize; ++x) {
+            const std::array<int, 4> texel = pixelAt(updatedFrame, x, y);
+            distinctColors.insert(std::array<int, 3>{texel[0], texel[1], texel[2]});
+            if (texel[0] == 0 && texel[1] == 0 && texel[2] == 255) {
+                ++tintedPixels;
+            }
+        }
+    }
+    const std::array<int, 4> corner = pixelAt(updatedFrame, 2, 2);
+    EXPECT_EQ(corner[0], 26) << "clear red";
+    EXPECT_EQ(corner[1], 51) << "clear green";
+    EXPECT_EQ(corner[2], 77) << "clear blue";
+    EXPECT_EQ(distinctColors.size(), 2u) << "clear plus tint is the whole frame";
+    EXPECT_NEAR(static_cast<double>(tintedPixels) / (static_cast<double>(kSize) * kSize), 0.32, 0.005)
+        << "the tinted triangle covers the same analytic area as the smoke test";
+
+    render->destroy();
+}
+
+/// The framebuffer cache: a pass with the same attachments must land on the same GL
+/// framebuffer, a destroyed attachment must not stay cached, and every name the device
+/// created must be deleted with it.
+TEST(GLSinkFrame, FrameBufferCacheReusesInvalidatesAndDoesNotLeak)
+{
+    SDLNativeWindow window;
+    ASSERT_TRUE(createGLWindow(window, "GLSinkFrameCacheTest"));
+
+    RenderCreateInfo ci;
+    ci.renderAPI = ERenderAPI::OpenGL;
+    ci.startupSurfaces.push_back(StartupSurfaceDesc{
+        .window      = &window,
+        .swapchainCI = SwapchainCreateInfo{.bVsync = false},
+    });
+
+    std::unique_ptr<IRender> render{IRender::create(ci)};
+    ASSERT_NE(render, nullptr);
+    ASSERT_TRUE(render->init(ci));
+
+    auto* glRender = dynamic_cast<GLRender*>(render.get());
+    ASSERT_NE(glRender, nullptr);
+    GLFrameBufferCache& cache = glRender->frameBufferCache();
+
+    IRenderResourceFactory* factory = render->getResourceFactory();
+    ASSERT_NE(factory, nullptr);
+    const auto makeTarget = [factory](const char* label)
+    {
+        return factory->createImage(ImageCreateInfo{
+            .label       = label,
+            .format      = EFormat::R8G8B8A8_UNORM,
+            .extent      = {.width = 64, .height = 64, .depth = 1},
+            .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
+            .mipLevels   = 1,
+            .arrayLayers = 1,
+        });
+    };
+    // Exactly what the sink builds for a colour-only pass.
+    const auto passDescription = [](const std::shared_ptr<IImage>& target)
+    {
+        FrameBufferCreateInfo info;
+        info.label  = "GLSinkFrameCachePass";
+        info.width  = 64;
+        info.height = 64;
+        info.colorImages.push_back(target);
+        return info;
+    };
+    const auto nameOf = [](GLFrameBuffer* framebuffer)
+    { return static_cast<GLuint>(reinterpret_cast<uintptr_t>(framebuffer->getHandle())); };
+
+    std::shared_ptr<IImage> first = makeTarget("GLSinkFrameCacheTarget0");
+    ASSERT_NE(first, nullptr);
+    const uint64_t createdBefore = GLFrameBuffer::createdCount();
+    const uint64_t deletedBefore = GLFrameBuffer::deletedCount();
+
+    GLFrameBuffer* cached = cache.acquire(passDescription(first));
+    ASSERT_NE(cached, nullptr);
+    const GLuint cachedName = nameOf(cached);
+    ASSERT_NE(cachedName, 0u);
+    ASSERT_TRUE(cached->begin(nullptr));
+    GLint bound = 0;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &bound);
+    EXPECT_EQ(static_cast<GLuint>(bound), cachedName) << "begin() must bind the cached framebuffer itself";
+    EXPECT_TRUE(cached->end(nullptr));
+
+    // The same attachments again: the same object and the same GL name, with no new name
+    // created -- that is what "a pass costs no framebuffer" means.
+    GLFrameBuffer* reused = cache.acquire(passDescription(first));
+    EXPECT_EQ(reused, cached) << "a second pass with the same attachments must reuse the framebuffer";
+    EXPECT_EQ(nameOf(reused), cachedName);
+    EXPECT_EQ(GLFrameBuffer::createdCount(), createdBefore + 1) << "one framebuffer for any number of passes";
+
+    // A different target is a different entry.
+    std::shared_ptr<IImage> other = makeTarget("GLSinkFrameCacheTarget1");
+    ASSERT_NE(other, nullptr);
+    GLFrameBuffer* otherFrame = cache.acquire(passDescription(other));
+    ASSERT_NE(otherFrame, nullptr);
+    EXPECT_NE(otherFrame, cached);
+    const GLuint otherName = nameOf(otherFrame);
+    EXPECT_NE(otherName, cachedName);
+    EXPECT_EQ(cache.size(), 2u);
+
+    // Destroy the second target: its entry must go, not linger over a name that no longer
+    // names that texture.
+    other.reset();
+    cache.purge();
+    EXPECT_EQ(cache.size(), 1u) << "a destroyed attachment must invalidate its entry";
+    while (glGetError() != GL_NO_ERROR) {
+        // Anything already pending belongs to an earlier call, not to the invalidation.
+    }
+    std::shared_ptr<IImage> replacement = makeTarget("GLSinkFrameCacheTarget2");
+    ASSERT_NE(replacement, nullptr);
+    GLFrameBuffer* rebuilt = cache.acquire(passDescription(replacement));
+    ASSERT_NE(rebuilt, nullptr);
+    // A fresh entry, not the invalidated one. Neither the GL name nor the object address is
+    // evidence here -- the driver recycles names and the allocator recycles the object -- so
+    // the create count is what proves a new framebuffer was built for a new attachment.
+    EXPECT_NE(rebuilt, cached) << "the live entry is not the one that was just rebuilt";
+    EXPECT_EQ(GLFrameBuffer::createdCount(), createdBefore + 3) << "three attachment sets, three framebuffers";
+    EXPECT_EQ(glGetError(), GL_NO_ERROR) << "invalidation must not leave a GL error behind";
+
+    // Every name created inside this test must be deleted when the device goes: the cache
+    // owns them, so its destruction is where the count has to balance.
+    render->destroy();
+    EXPECT_EQ(GLFrameBuffer::deletedCount() - deletedBefore, GLFrameBuffer::createdCount() - createdBefore)
+        << "the framebuffer names must not outlive the device";
+
+    render->destroy();
+}
+
 
 #endif // YA_HAVE_GL_BACKEND
 

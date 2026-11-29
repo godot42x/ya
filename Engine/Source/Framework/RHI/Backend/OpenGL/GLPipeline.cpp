@@ -198,6 +198,10 @@ void GLGraphicsPipeline::cleanup()
         glDeleteVertexArrays(1, &_vao);
         _vao = 0;
     }
+    // The tables describe a program that no longer exists, and a stale assignment would
+    // make the sink bind points the next program never declared.
+    _bufferBindings.clear();
+    _textureBindings.clear();
     releaseProgram();
 }
 
@@ -225,6 +229,9 @@ bool GLGraphicsPipeline::build(const GLProgramSource& source)
     // the new descriptor.
     cleanup();
     _label = source.label;
+    if (!declareBindings()) {
+        return false;
+    }
 
     if (_render == nullptr) {
         YA_CORE_ERROR("GL pipeline '{}': no GL device, so the context's GLSL version cannot be checked",
@@ -283,8 +290,160 @@ bool GLGraphicsPipeline::build(const GLProgramSource& source)
         releaseProgram();
         return false;
     }
+    if (!linkBindings()) {
+        cleanup();
+        return false;
+    }
 
     YA_CORE_TRACE("GL pipeline '{}' built: program={} vao={} ({}, {})", source.label, _program, _vao, glslDialectName(dialect), version);
+    return true;
+}
+
+bool GLGraphicsPipeline::declareBindings()
+{
+    struct FDeclared
+    {
+        uint32_t           set     = 0;
+        uint32_t           binding = 0;
+        uint32_t           count   = 1;
+        const std::string* name    = nullptr;
+    };
+
+    std::vector<FDeclared> buffers;
+    std::vector<FDeclared> textures;
+
+    const auto* layout = dynamic_cast<const GLPipelineLayout*>(_ci.pipelineLayout);
+    if (layout != nullptr) {
+        for (const DescriptorSetLayoutDesc& setLayout : layout->descriptorSetLayouts()) {
+            const uint32_t set = static_cast<uint32_t>(std::max(setLayout.set, 0));
+            for (const DescriptorSetLayoutBinding& binding : setLayout.bindings) {
+                if (binding.name.empty()) {
+                    YA_CORE_ERROR("GL pipeline '{}': set {} binding {} declares no name; GL cannot point an "
+                                  "unnamed block or sampler at a binding",
+                                  _label,
+                                  set,
+                                  binding.binding);
+                    return false;
+                }
+                const uint32_t count = std::max(binding.descriptorCount, 1u);
+                switch (binding.descriptorType) {
+                case EPipelineDescriptorType::UniformBuffer:
+                    buffers.push_back(FDeclared{set, binding.binding, count, &binding.name});
+                    break;
+                case EPipelineDescriptorType::CombinedImageSampler:
+                case EPipelineDescriptorType::SampledImage:
+                    textures.push_back(FDeclared{set, binding.binding, count, &binding.name});
+                    break;
+                case EPipelineDescriptorType::StorageBuffer:
+                case EPipelineDescriptorType::StorageImage:
+                case EPipelineDescriptorType::Sampler:
+                default:
+                    // A storage block needs GL 4.3 and a standalone sampler has no GLSL
+                    // symbol to point at. Both are refused here rather than at the
+                    // first draw, so the pipeline that cannot work never reports built.
+                    YA_CORE_ERROR("GL pipeline '{}': set {} binding {} has descriptor type {}, which this "
+                                  "backend has no mapping for",
+                                  _label,
+                                  set,
+                                  binding.binding,
+                                  static_cast<int>(binding.descriptorType));
+                    return false;
+                }
+            }
+        }
+    }
+
+    const auto byAddress = [](const FDeclared& lhs, const FDeclared& rhs) {
+        return lhs.set < rhs.set || (lhs.set == rhs.set && lhs.binding < rhs.binding);
+    };
+    std::ranges::sort(buffers, byAddress);
+    std::ranges::sort(textures, byAddress);
+
+    // Rank, not the declared binding number: the point has to be dense and small because
+    // the device has a limited number of them (GL_MAX_UNIFORM_BUFFER_BINDINGS).
+    uint32_t point = 0;
+    for (const FDeclared& declared : buffers) {
+        _bufferBindings.push_back(GLBufferBinding{.set     = declared.set,
+                                                  .binding = declared.binding,
+                                                  .count   = declared.count,
+                                                  .point   = point,
+                                                  .name     = *declared.name});
+        point += declared.count;
+    }
+    uint32_t unit = 0;
+    for (const FDeclared& declared : textures) {
+        _textureBindings.push_back(GLTextureBinding{.set     = declared.set,
+                                                    .binding = declared.binding,
+                                                    .count   = declared.count,
+                                                    .unit    = unit,
+                                                    .name     = *declared.name});
+        unit += declared.count;
+    }
+    return true;
+}
+
+bool GLGraphicsPipeline::linkBindings()
+{
+    if (_program == 0) {
+        return false;
+    }
+    GLint maxBlocks = 0;
+    GLint maxUnits  = 0;
+    glGetIntegerv(GL_MAX_UNIFORM_BUFFER_BINDINGS, &maxBlocks);
+    glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxUnits);
+
+    for (const GLBufferBinding& binding : _bufferBindings) {
+        const std::string firstName = std::format("{}[0]", binding.name);
+        // An array of blocks is addressed as "name[0]"; a plain one as "name".
+        GLuint index = glGetUniformBlockIndex(_program, binding.name.c_str());
+        if (index == GL_INVALID_INDEX) {
+            index = glGetUniformBlockIndex(_program, firstName.c_str());
+        }
+        if (index == GL_INVALID_INDEX) {
+            YA_CORE_ERROR("GL pipeline '{}': uniform block '{}' (set {} binding {}) is not in the linked "
+                          "program",
+                          _label,
+                          binding.name,
+                          binding.set,
+                          binding.binding);
+            return false;
+        }
+        for (uint32_t element = 0; element < binding.count; ++element) {
+            const GLuint point = binding.point + element;
+            if (point >= static_cast<GLuint>(maxBlocks)) {
+                YA_CORE_ERROR("GL pipeline '{}': uniform block point {} exceeds the device's {}", _label, point,
+                              maxBlocks);
+                return false;
+            }
+            glUniformBlockBinding(_program, index + element, point);
+        }
+    }
+
+    for (const GLTextureBinding& binding : _textureBindings) {
+        const std::string firstName = std::format("{}[0]", binding.name);
+        GLint location = glGetUniformLocation(_program, binding.name.c_str());
+        if (location < 0) {
+            location = glGetUniformLocation(_program, firstName.c_str());
+        }
+        if (location < 0) {
+            YA_CORE_ERROR("GL pipeline '{}': sampler '{}' (set {} binding {}) is not in the linked program",
+                          _label,
+                          binding.name,
+                          binding.set,
+                          binding.binding);
+            return false;
+        }
+        if (binding.unit + binding.count > static_cast<GLuint>(maxUnits)) {
+            YA_CORE_ERROR("GL pipeline '{}': texture units {}..{} exceed the device's {}", _label, binding.unit,
+                          binding.unit + binding.count - 1, maxUnits);
+            return false;
+        }
+        std::vector<GLint> units(binding.count);
+        for (uint32_t element = 0; element < binding.count; ++element) {
+            units[element] = static_cast<GLint>(binding.unit + element);
+        }
+        glUniform1iv(location, static_cast<GLsizei>(binding.count), units.data());
+    }
     return true;
 }
 

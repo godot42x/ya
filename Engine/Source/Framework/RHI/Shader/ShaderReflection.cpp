@@ -356,6 +356,7 @@ MergedResources merge(const std::vector<ShaderResources>& stageResources)
             .descriptorType  = info.type,
             .descriptorCount = info.descriptorCount,
             .stageFlags      = info.stageFlags,
+            .name            = info.name,
         });
     }
 

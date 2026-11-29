@@ -53,7 +53,18 @@ std::shared_ptr<IPipelineLayout> IPipelineLayout::create(
 #endif
 #if YA_HAVE_GL_BACKEND
     case ERenderAPI::OpenGL:
-        return makeShared<GLPipelineLayout>(label);
+    {
+        // The declarations travel with the layout because a GL program needs them: the
+        // binding names are what its blocks and samplers are pointed at when it links.
+        std::vector<DescriptorSetLayoutDesc> layouts;
+        layouts.reserve(descriptorSetLayouts.size());
+        for (const stdptr<IDescriptorSetLayout>& layout : descriptorSetLayouts) {
+            if (layout != nullptr) {
+                layouts.push_back(layout->getLayoutInfo());
+            }
+        }
+        return makeShared<GLPipelineLayout>(label, std::move(layouts));
+    }
 #endif
     default:
         return nullptr;

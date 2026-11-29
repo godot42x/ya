@@ -125,8 +125,12 @@ bool GLRender::init(const RenderCreateInfo& ci)
         return false;
     }
     _state.invalidate();
-    _sink            = std::make_unique<GLCommandSink>(*this);
-    _factory         = std::make_unique<OpenGLRenderResourceFactory>();
+    // The descriptor table and the framebuffer cache first: the sink reaches for both
+    // from its first flush.
+    _descriptorHelper  = std::make_unique<GLDescriptorHelper>(*this);
+    _frameBufferCache  = std::make_unique<GLFrameBufferCache>(*this);
+    _sink             = std::make_unique<GLCommandSink>(*this);
+    _factory          = std::make_unique<OpenGLRenderResourceFactory>();
     _fallbackCommand = std::make_unique<CommandBuffer>(*_sink);
     _fallbackCommand->begin(false);
     _fallbackCommand->end();
@@ -158,6 +162,11 @@ void GLRender::destroy()
     _surfaces.clear();
     _fallbackCommand.reset();
     _sink.reset();
+    // After the sink: nothing may bind through the table or borrow a framebuffer while its
+    // user still exists.
+    _descriptorHelper.reset();
+    // Deleting the cached names needs a current context, which destroy() still has here.
+    _frameBufferCache.reset();
     _factory.reset();
     _context.destroy();
     _initialized = false;
@@ -278,10 +287,10 @@ void GLRender::endIsolateCommands(CommandBuffer* commandBuffer)
 
 IDescriptorSetHelper* GLRender::getDescriptorHelper()
 {
-    // Descriptor sets are not part of this device step (the compatible pipeline
-    // is what will define them). Returning null is the honest answer: a caller
-    // that needs a helper must not see a stub that silently does nothing.
-    return nullptr;
+    // A real table, not a stub: a set written through this helper is what the sink binds
+    // when a draw names it. It answers null only when the device is not initialized,
+    // which is the same moment nothing else here can be called either.
+    return _descriptorHelper.get();
 }
 
 IRenderResourceFactory* GLRender::getResourceFactory()

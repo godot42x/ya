@@ -35,6 +35,12 @@ struct GLFrameBuffer final : public IFrameBuffer
     bool                   onRecreate(const FrameBufferCreateInfo& ci) override;
     [[nodiscard]] void*    getHandle() const override { return reinterpret_cast<void*>(static_cast<uintptr_t>(_fbo)); }
 
+    /// Framebuffer names this backend has created/deleted in this image. A test uses them
+    /// to prove the device's cache reused a framebuffer (created did not move) and that
+    /// nothing leaked (created == deleted once the device is gone). Diagnostics only.
+    [[nodiscard]] static uint64_t createdCount();
+    [[nodiscard]] static uint64_t deletedCount();
+
   private:
     void destroyFramebuffer();
 

@@ -29,16 +29,16 @@ target("ya-rhi-backend-common")
         -- where they report "no backend compiled in" instead of the symbol
         -- being missing. Exactly one definition per configuration, as with the
         -- stack-trace models.
-        -- Swapchain.cpp and DescriptorSet.cpp dispatch through the RHI interfaces and
-        -- name no backend type, so they live here in every configuration.
-        add_files("Swapchain.cpp", "DescriptorSet.cpp")
-        -- FrameBuffer.cpp, RenderPass.cpp, Render.cpp and Pipeline.cpp CONSTRUCT a
-        -- backend's concrete types, so they follow whichever backend has the cases:
-        -- backend-common keeps them only when no backend is compiled in at all. A
-        -- sibling target's headers are not on this target's include path, so keeping
-        -- them here while a backend is on would fail to link on that backend's symbols.
+        -- Swapchain.cpp names no backend type, so it lives here in every configuration.
+        add_files("Swapchain.cpp")
+        -- These five CONSTRUCT a backend's concrete types, so they follow whichever
+        -- backend has the cases: backend-common keeps them only when no backend is
+        -- compiled in at all. A sibling target's headers are not on this target's
+        -- include path, so keeping them here while a backend is on would fail to link
+        -- on that backend's symbols. (Descriptors joined them when the GL backend
+        -- gained a descriptor set: IDescriptorSetLayout::create now names GL types.)
         if not ya_has_opengl_backend() then
-            add_files("FrameBuffer.cpp", "RenderPass.cpp", "Render.cpp", "Pipeline.cpp")
+            add_files("FrameBuffer.cpp", "RenderPass.cpp", "Render.cpp", "Pipeline.cpp", "DescriptorSet.cpp")
         end
     end
 
@@ -75,7 +75,8 @@ if ya_has_vulkan_backend() then
                 "OpenGL/GLProc.cpp", "OpenGL/GLErrorCheckpoint.cpp",
                 "OpenGL/GLState.cpp", "OpenGL/GLPipeline.cpp",
                 "OpenGL/GLFrameBuffer.cpp", "OpenGL/GLRenderPass.cpp",
-                "OpenGL/GLCommandSink.cpp", "OpenGL/GLRender.cpp")
+                "OpenGL/GLCommandSink.cpp", "OpenGL/GLDescriptorSet.cpp",
+                "OpenGL/GLFrameBufferCache.cpp", "OpenGL/GLRender.cpp")
             add_packages("glad", "libsdl3", { public = true })
             add_defines("GL_SILENCE_DEPRECATION")
         end
@@ -99,14 +100,16 @@ if ya_has_opengl_backend() and not ya_has_vulkan_backend() then
             "OpenGL/GLProc.cpp", "OpenGL/GLErrorCheckpoint.cpp",
             "OpenGL/GLState.cpp", "OpenGL/GLPipeline.cpp",
             "OpenGL/GLFrameBuffer.cpp", "OpenGL/GLRenderPass.cpp",
-            "OpenGL/GLCommandSink.cpp", "OpenGL/GLRender.cpp")
+            "OpenGL/GLCommandSink.cpp", "OpenGL/GLDescriptorSet.cpp",
+            "OpenGL/GLFrameBufferCache.cpp", "OpenGL/GLRender.cpp")
         add_headerfiles("OpenGL/OpenGLFormat.h", "OpenGL/OpenGLImage.h",
             "OpenGL/OpenGLBuffer.h", "OpenGL/OpenGLSampler.h",
             "OpenGL/OpenGLRenderResourceFactory.h", "OpenGL/OpenGLContext.h",
             "OpenGL/GLProc.h", "OpenGL/GLUnimplemented.h", "OpenGL/GLErrorCheckpoint.h",
             "OpenGL/GLState.h", "OpenGL/GLPipeline.h", "OpenGL/GLCommandSink.h",
             "OpenGL/GLRender.h", "OpenGL/GLFrameBuffer.h", "OpenGL/GLRenderPass.h",
-            "OpenGL/GLShaderDialect.h")
+            "OpenGL/GLShaderDialect.h", "OpenGL/GLDescriptorSet.h",
+            "OpenGL/GLFrameBufferCache.h")
         add_deps("ya-rhi", { public = true })
         -- The dispatch files compiled here (FrameBuffer.cpp) build the RHI's
         -- texture-compat objects through the interface-driven helpers that live in
@@ -120,6 +123,6 @@ if ya_has_opengl_backend() and not ya_has_vulkan_backend() then
         if not ya_has_vulkan_backend() then
             -- Same rule as ya-rhi-vulkan: the dispatching factories live with the
             -- backend whose cases they contain, so exactly one TU defines each.
-            add_files("FrameBuffer.cpp", "RenderPass.cpp", "Render.cpp", "Pipeline.cpp")
+            add_files("FrameBuffer.cpp", "RenderPass.cpp", "Render.cpp", "Pipeline.cpp", "DescriptorSet.cpp")
         end
 end

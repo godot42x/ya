@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "RHI/Render.h"
 
+#include <atomic>
 #include <vector>
 
 namespace ya
@@ -12,6 +13,11 @@ namespace ya
 
 namespace
 {
+
+/// One counter per image is the right scope: they describe what this backend did, and a
+/// duplicate across images can only make a diagnostic noisier, never wrong.
+std::atomic<uint64_t> g_framebuffersCreated{0};
+std::atomic<uint64_t> g_framebuffersDeleted{0};
 
 /// The texture name an image in this framebuffer stands for, or 0.
 ///
@@ -26,6 +32,16 @@ GLuint textureNameOf(const stdptr<IImage>& image)
 }
 
 } // namespace
+
+uint64_t GLFrameBuffer::createdCount()
+{
+    return g_framebuffersCreated.load();
+}
+
+uint64_t GLFrameBuffer::deletedCount()
+{
+    return g_framebuffersDeleted.load();
+}
 
 GLFrameBuffer::GLFrameBuffer(GLRender& render) : _render(render) {}
 
@@ -45,6 +61,7 @@ void GLFrameBuffer::destroyFramebuffer()
         _render.state().useFramebuffer(0);
     }
     glDeleteFramebuffers(1, &_fbo);
+    g_framebuffersDeleted.fetch_add(1);
     _fbo                  = 0;
     _colorAttachmentCount = 0;
 }
@@ -75,6 +92,7 @@ bool GLFrameBuffer::onRecreate(const FrameBufferCreateInfo& ci)
         YA_CORE_ERROR("GLFrameBuffer: glGenFramebuffers failed for '{}'", _label);
         return false;
     }
+    g_framebuffersCreated.fetch_add(1);
     _render.state().useFramebuffer(_fbo);
 
     std::vector<GLenum> drawBuffers;

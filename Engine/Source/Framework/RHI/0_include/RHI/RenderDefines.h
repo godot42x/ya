@@ -1159,6 +1159,15 @@ struct DescriptorSetLayoutBinding
     EPipelineDescriptorType::T descriptorType  = EPipelineDescriptorType::UniformBuffer;
     uint32_t                   descriptorCount = 1;
     EShaderStage::T            stageFlags      = EShaderStage::Vertex | EShaderStage::Fragment;
+    /// The shader symbol this binding addresses, as the shader author named it (Slang
+    /// reflection fills it; a hand-declared layout may leave it empty).
+    ///
+    /// A backend whose shading language can state the binding index in the source does
+    /// not need it. GL below 4.2 cannot: there is no block-binding qualifier, so a block
+    /// or sampler has to be pointed at a binding the backend assigns itself, and the
+    /// name is the only thing that identifies which one. A layout that reaches GL with
+    /// an empty name is refused there by name rather than guessed at.
+    std::string                name;
 };
 
 struct DescriptorSetLayoutDesc

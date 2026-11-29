@@ -3,6 +3,8 @@
 #include "OpenGLContext.h"
 
 #include "GLCommandSink.h"
+#include "GLDescriptorSet.h"
+#include "GLFrameBufferCache.h"
 #include "GLShaderDialect.h"
 #include "GLState.h"
 // Complete on purpose: a unique_ptr member of an incomplete type only compiles
@@ -119,6 +121,12 @@ struct YA_RHI_BACKEND_API GLRender final : public IRender
     [[nodiscard]] OpenGLContext& context() { return _context; }
     [[nodiscard]] GLState&       state() { return _state; }
     [[nodiscard]] GLCommandSink& sink() { return *_sink; }
+    /// The one descriptor table of this device. The pool allocates sets against it and
+    /// the sink binds through it; there is no second path that binds a descriptor.
+    [[nodiscard]] GLDescriptorHelper& descriptorHelper() { return *_descriptorHelper; }
+    /// The one owner of texture -> framebuffer: a pass borrows a framebuffer from it
+    /// instead of building one, and no sink keeps a cache of its own.
+    [[nodiscard]] GLFrameBufferCache& frameBufferCache() { return *_frameBufferCache; }
     bool                         makeCurrent() { return _context.makeCurrent(); }
 
     /// The GLSL version this context accepts, as the number a source's #version
@@ -148,6 +156,8 @@ struct YA_RHI_BACKEND_API GLRender final : public IRender
     OpenGLContext                                                         _context;
     GLState                                                               _state;
     std::unique_ptr<GLCommandSink>                                        _sink;
+    std::unique_ptr<GLDescriptorHelper>                                   _descriptorHelper;
+    std::unique_ptr<GLFrameBufferCache>                                   _frameBufferCache;
     std::unique_ptr<OpenGLRenderResourceFactory>                          _factory;
     std::shared_ptr<ShaderStorage>                                        _shaderStorage;
     std::unordered_map<uint32_t, std::unique_ptr<GLRenderSurfaceContext>> _surfaces;

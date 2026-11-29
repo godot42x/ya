@@ -50,6 +50,29 @@ struct GLProgramSource
     std::string fragmentGLSL;
 };
 
+/// One uniform block the linked program uses, and the descriptor-set member it comes
+/// from. The point is assigned here, by rank over every buffer binding in (set, binding)
+/// order: GL has no block-binding qualifier below 4.2, so the backend states the point
+/// and the shader must not.
+struct GLBufferBinding
+{
+    uint32_t    set     = 0;
+    uint32_t    binding = 0;
+    uint32_t    count   = 1;
+    uint32_t    point   = 0;
+    std::string name;
+};
+
+/// One sampled image the linked program uses, and the texture unit it was assigned.
+struct GLTextureBinding
+{
+    uint32_t    set     = 0;
+    uint32_t    binding = 0;
+    uint32_t    count   = 1;
+    uint32_t    unit    = 0;
+    std::string name;
+};
+
 /// A GL program plus the fixed-function state its descriptor asks for.
 ///
 /// Bind takes the RHI's CommandBufferHandle and ignores it: GL applies pipeline
@@ -100,6 +123,12 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
     [[nodiscard]] GLuint program() const { return _program; }
     [[nodiscard]] GLuint vertexArray() const { return _vao; }
 
+    /// The descriptor-set members this program addresses, with the GL point/unit each one
+    /// was assigned. The sink's descriptor helper binds through these, so the assignment
+    /// exists once and both sides read it from here.
+    [[nodiscard]] const std::vector<GLBufferBinding>&  bufferBindings() const { return _bufferBindings; }
+    [[nodiscard]] const std::vector<GLTextureBinding>& textureBindings() const { return _textureBindings; }
+
   private:
     explicit GLGraphicsPipeline(IRender* render);
 
@@ -110,9 +139,18 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
     /// implements. Until it exists this reports, by name, that a ShaderDesc cannot
     /// become GLSL here.
     bool sourceFromDesc(const ShaderDesc& desc, GLProgramSource& source) const;
+    /// Turns the pipeline layout's descriptor declarations into the tables above: one
+    /// entry per uniform block and sampled image, addressed by (set, binding). A binding
+    /// GL cannot express is refused here, by name, rather than at the first draw.
+    bool declareBindings();
+    /// Points the linked program's blocks and samplers at the assignments declareBindings
+    /// made. This is the step that replaces a `layout(binding=)` the GLSL cannot state.
+    bool linkBindings();
     void releaseProgram();
     void cleanup();
 
+    std::vector<GLBufferBinding>  _bufferBindings;
+    std::vector<GLTextureBinding> _textureBindings;
     GLRender*                  _render = nullptr;
     std::string                _label;
     GraphicsPipelineCreateInfo _ci{};
@@ -121,20 +159,34 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
     GLuint                     _vao         = 0;
 };
 
-/// GL has no pipeline-layout object: uniforms live in the program, and a GL 3.3/4.1
-/// context has no push-constant stage to describe. The layout therefore only carries
-/// its name; the ranges a caller declares are the RHI's portable budget, and the
-/// compatible-pipeline bake decides what to do with them (P4/P5).
+/// GL has no pipeline-layout object, so this one keeps the two things a program needs
+/// from it: its name, and what each descriptor set declares. It holds no binding points
+/// or texture units of its own -- those belong to a linked program, because they depend
+/// on which blocks and samplers that program actually has. Push constants are the RHI's
+/// portable budget rather than a GL stage, and the compatible-pipeline bake is what
+/// decides whether they become an SSBO or a uniform (P4/P5).
 struct YA_RHI_BACKEND_API GLPipelineLayout final : public IPipelineLayout
 {
   public:
-    explicit GLPipelineLayout(std::string label) : _label(std::move(label)) {}
+    GLPipelineLayout(std::string label, std::vector<DescriptorSetLayoutDesc> descriptorSetLayouts)
+        : _label(std::move(label))
+        , _descriptorSetLayouts(std::move(descriptorSetLayouts))
+    {
+    }
 
     void*              getHandle() const override { return nullptr; }
     const std::string& getLabel() const override { return _label; }
 
+    /// What each set declares. A pipeline reads this to assign binding points; the names
+    /// in it are the join to the GLSL symbols (see DescriptorSetLayoutBinding::name).
+    [[nodiscard]] const std::vector<DescriptorSetLayoutDesc>& descriptorSetLayouts() const
+    {
+        return _descriptorSetLayouts;
+    }
+
   private:
-    std::string _label;
+    std::string                          _label;
+    std::vector<DescriptorSetLayoutDesc> _descriptorSetLayouts;
 };
 
 } // namespace ya

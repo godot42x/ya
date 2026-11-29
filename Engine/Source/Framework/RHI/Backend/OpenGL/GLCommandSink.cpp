@@ -1,15 +1,19 @@
 #include "GLCommandSink.h"
 
+#include "GLDescriptorSet.h"
 #include "GLPipeline.h"
 #include "GLRender.h"
 #include "GLUnimplemented.h"
 #include "OpenGLBuffer.h"
+#include "OpenGLFormat.h"
 #include "OpenGLImage.h"
 #include "OpenGLRenderResourceFactory.h"
 
 #include <Core/Log.h>
 
 #include <algorithm>
+#include <cstring>
+#include <vector>
 
 namespace ya
 {
@@ -82,6 +86,63 @@ GLenum primitiveOf(EPrimitiveType::T primitive)
     }
 }
 
+/// The query that reports which texture is bound to \p target. GL has one per target
+/// rather than one for "the texture unit", so this names the one that belongs to it.
+GLenum bindingQueryOf(GLenum target)
+{
+    switch (target) {
+    case GL_TEXTURE_3D:       return GL_TEXTURE_BINDING_3D;
+    case GL_TEXTURE_CUBE_MAP: return GL_TEXTURE_BINDING_CUBE_MAP;
+    case GL_TEXTURE_2D_ARRAY: return GL_TEXTURE_BINDING_2D_ARRAY;
+    case GL_TEXTURE_2D:       return GL_TEXTURE_BINDING_2D;
+    default:                  return GL_TEXTURE_BINDING_2D;
+    }
+}
+
+/// Attaches one subresource of \p texture to \p attachment of the framebuffer bound to
+/// \p framebufferTarget. A layered texture must go through glFramebufferTextureLayer
+/// (or a cube face through glFramebufferTexture2D): attaching the whole array is not
+/// something a copy region can name.
+void attachSubresource(GLenum framebufferTarget, GLenum attachment, GLenum textureTarget, GLuint texture,
+                       GLint level, GLint layer)
+{
+    if (textureTarget == GL_TEXTURE_CUBE_MAP) {
+        glFramebufferTexture2D(framebufferTarget, attachment, GL_TEXTURE_CUBE_MAP_POSITIVE_X + layer, texture, level);
+        return;
+    }
+    if (textureTarget == GL_TEXTURE_3D || textureTarget == GL_TEXTURE_2D_ARRAY) {
+        glFramebufferTextureLayer(framebufferTarget, attachment, texture, level, layer);
+        return;
+    }
+    glFramebufferTexture2D(framebufferTarget, attachment, textureTarget, texture, level);
+}
+
+/// Whether two images can be blitted into one another: a blit converts colour formats
+/// but cannot move between the colour and depth aspects, and a depth blit requires the
+/// same format (and the same presence of stencil).
+bool blitCompatible(const OpenGLImage& src, const OpenGLImage& dst, GLbitfield& mask, GLenum& attachment)
+{
+    const bool srcDepth = EFormat::isDepthFormat(src.getFormat());
+    const bool dstDepth = EFormat::isDepthFormat(dst.getFormat());
+    if (srcDepth != dstDepth) {
+        YA_CORE_ERROR("GLCommandSink: copyImage cannot blit format {} into {} -- one is colour and the other depth",
+                      static_cast<int>(src.getFormat()), static_cast<int>(dst.getFormat()));
+        return false;
+    }
+    const bool srcStencil = srcDepth && glFormatHasStencil(src.getFormat());
+    const bool dstStencil = dstDepth && glFormatHasStencil(dst.getFormat());
+    if (srcDepth && (src.getFormat() != dst.getFormat() || srcStencil != dstStencil)) {
+        YA_CORE_ERROR("GLCommandSink: copyImage cannot blit depth format {} into {} -- a depth blit requires "
+                      "identical formats and stencil aspects",
+                      static_cast<int>(src.getFormat()), static_cast<int>(dst.getFormat()));
+        return false;
+    }
+    attachment = srcDepth ? (srcStencil ? GL_DEPTH_STENCIL_ATTACHMENT : GL_DEPTH_ATTACHMENT) : GL_COLOR_ATTACHMENT0;
+    mask = srcDepth ? (srcStencil ? (GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT) : GL_DEPTH_BUFFER_BIT)
+                    : GL_COLOR_BUFFER_BIT;
+    return true;
+}
+
 } // namespace
 
 GLCommandSink::GLCommandSink(GLRender& render) : _render(render), _state(render.state()) {}
@@ -112,13 +173,24 @@ bool GLCommandSink::begin(bool oneTimeSubmit)
     _pipeline        = nullptr;
     _layoutDirty     = true;
     _passFramebuffer = nullptr;
+    _descriptorSets.clear();
     return true;
 }
 
 bool GLCommandSink::end()
 {
+    bool complete = true;
+    if (_passFramebuffer != nullptr) {
+        // A pass that never ended would leave its framebuffer bound for the next stream,
+        // which is invisible in the frame and wrong in the next one. Name it, then close it.
+        YA_CORE_ERROR("GLCommandSink: the stream ended inside a rendering pass; the pass framebuffer is closed here");
+        _passFramebuffer->end(nullptr);
+        _passFramebuffer = nullptr;
+        _state.useFramebuffer(0);
+        complete = false;
+    }
     glFlush();
-    return true;
+    return complete;
 }
 
 void GLCommandSink::reset()
@@ -126,27 +198,27 @@ void GLCommandSink::reset()
     _pipeline        = nullptr;
     _layoutDirty     = true;
     _passFramebuffer = nullptr;
+    _descriptorSets.clear();
 }
 
 bool GLCommandSink::generateMipmaps(IImage* image, EImageLayout::T baseLevelLayout, EImageLayout::T finalLayout)
 {
     (void)baseLevelLayout;
     (void)finalLayout;
-    auto* glImage = static_cast<OpenGLImage*>(image);
+    auto* glImage = dynamic_cast<OpenGLImage*>(image);
     if (glImage == nullptr || glImage->glHandle() == 0) {
         return false;
     }
+    GLint previousUnit = GL_TEXTURE0;
+    glGetIntegerv(GL_ACTIVE_TEXTURE, &previousUnit);
+    GLint previousTexture = 0;
+    glGetIntegerv(bindingQueryOf(glImage->glTarget()), &previousTexture);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(glImage->glTarget(), glImage->glHandle());
     glGenerateMipmap(glImage->glTarget());
+    glBindTexture(glImage->glTarget(), static_cast<GLuint>(previousTexture));
+    glActiveTexture(static_cast<GLenum>(previousUnit));
     return true;
-}
-
-void GLCommandSink::reportUnsupported(const char* what)
-{
-    // One mechanism for "this entry point does nothing yet", so the GL backend
-    // names each gap once per process regardless of which layer noticed it.
-    gl::reportUnimplemented(what);
 }
 
 void GLCommandSink::applyBindPipeline(IGraphicsPipeline* pipeline)
@@ -166,7 +238,8 @@ void GLCommandSink::applyBindPipeline(IGraphicsPipeline* pipeline)
 void GLCommandSink::applyBindComputePipeline(IComputePipeline* pipeline)
 {
     (void)pipeline;
-    reportUnsupported("compute pipeline");
+    // A GL 3.3/4.1 context has no compute stage at all, so there is no program to bind.
+    gl::reportUnimplemented("bindComputePipeline");
 }
 
 void GLCommandSink::applyBindVertexBuffer(uint32_t binding, const IBuffer* buffer, uint64_t offset)
@@ -198,7 +271,8 @@ void GLCommandSink::ensureVertexLayout()
         GLenum type       = GL_FLOAT;
         bool   normalized = false;
         if (!attributeFormat(attribute.format, components, type, normalized)) {
-            reportUnsupported("vertex format");
+            YA_CORE_ERROR("GLCommandSink: vertex attribute {} has format {}, which this backend cannot declare",
+                          attribute.location, static_cast<int>(attribute.format));
             continue;
         }
         const GLState::VertexSlot& slot   = _state.vertexSlot(attribute.bufferSlot);
@@ -211,7 +285,9 @@ void GLCommandSink::ensureVertexLayout()
         }
         glBindBuffer(GL_ARRAY_BUFFER, slot.buffer);
         glEnableVertexAttribArray(static_cast<GLuint>(attribute.location));
-        glVertexAttribPointer(static_cast<GLuint>(attribute.location), components, type, normalized ? GL_TRUE : GL_FALSE, static_cast<GLsizei>(stride), reinterpret_cast<const void*>(static_cast<uintptr_t>(slot.offset + attribute.offset)));
+        glVertexAttribPointer(static_cast<GLuint>(attribute.location), components, type, normalized ? GL_TRUE : GL_FALSE,
+                              static_cast<GLsizei>(stride),
+                              reinterpret_cast<const void*>(static_cast<uintptr_t>(slot.offset + attribute.offset)));
     }
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _state.indexBuffer());
     _layoutDirty = false;
@@ -223,17 +299,23 @@ void GLCommandSink::applyDraw(uint32_t vertexCount, uint32_t instanceCount, uint
     if (_pipeline == nullptr) {
         return;
     }
-    ensureVertexLayout();
-    const GLenum mode = primitiveOf(_pipeline->getDesc().primitiveType);
     if (firstInstance != 0) {
-        reportUnsupported("instance draw");
+        // glDrawArraysInstancedBaseInstance is GL 4.2; on the 4.1 ceiling the draw would
+        // start at instance 0 instead, which is a wrong frame rather than a missing one.
+        gl::reportUnimplemented("draw with a base instance (GL 4.2)");
         return;
     }
-    if (instanceCount <= 1) {
+    if (vertexCount == 0 || instanceCount == 0) {
+        return;
+    }
+    ensureVertexLayout();
+    const GLenum mode = primitiveOf(_pipeline->getDesc().primitiveType);
+    if (instanceCount == 1) {
         glDrawArrays(mode, static_cast<GLint>(firstVertex), static_cast<GLsizei>(vertexCount));
     }
     else {
-        glDrawArraysInstanced(mode, static_cast<GLint>(firstVertex), static_cast<GLsizei>(vertexCount), static_cast<GLsizei>(instanceCount));
+        glDrawArraysInstanced(mode, static_cast<GLint>(firstVertex), static_cast<GLsizei>(vertexCount),
+                              static_cast<GLsizei>(instanceCount));
     }
 }
 
@@ -243,30 +325,48 @@ void GLCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount
     if (_pipeline == nullptr) {
         return;
     }
+    if (firstInstance != 0) {
+        gl::reportUnimplemented("indexed draw with a base instance (GL 4.2)");
+        return;
+    }
+    if (indexCount == 0 || instanceCount == 0) {
+        return;
+    }
+    if (_state.indexBuffer() == 0) {
+        YA_CORE_ERROR("GLCommandSink: indexed draw with no index buffer bound");
+        return;
+    }
     ensureVertexLayout();
     const GLenum   mode       = primitiveOf(_pipeline->getDesc().primitiveType);
     const GLenum   indexType  = _state.indexUses16Bit() ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT;
     const uint64_t indexBytes = _state.indexUses16Bit() ? 2 : 4;
     const auto*    offset =
         reinterpret_cast<const void*>(static_cast<uintptr_t>(_state.indexOffset() + indexBytes * firstIndex));
-    if (firstInstance != 0) {
-        reportUnsupported("instance draw");
-        return;
-    }
-    if (instanceCount <= 1) {
+    if (instanceCount == 1) {
         glDrawElementsBaseVertex(mode, static_cast<GLsizei>(indexCount), indexType, offset, vertexOffset);
     }
     else {
-        glDrawElementsInstancedBaseVertex(mode, static_cast<GLsizei>(indexCount), indexType, offset, static_cast<GLsizei>(instanceCount), vertexOffset);
+        glDrawElementsInstancedBaseVertex(mode, static_cast<GLsizei>(indexCount), indexType, offset,
+                                          static_cast<GLsizei>(instanceCount), vertexOffset);
     }
 }
 
-void GLCommandSink::applyDrawIndirect(IBuffer*, uint64_t, uint32_t, uint32_t) { reportUnsupported("indirect draw"); }
+void GLCommandSink::applyDrawIndirect(IBuffer*, uint64_t, uint32_t, uint32_t)
+{
+    // ARB_draw_indirect is GL 4.0, but the portable floor this backend declares is 3.3 and
+    // the RHI's drawIndirect capability is false here, so nothing should reach this.
+    gl::reportUnimplemented("drawIndirect");
+}
+
 void GLCommandSink::applyDrawIndexedIndirect(IBuffer*, uint64_t, uint32_t, uint32_t)
 {
-    reportUnsupported("indirect draw");
+    gl::reportUnimplemented("drawIndexedIndirect");
 }
-void GLCommandSink::applyDrawIndexedIndirectCount(const CommandIndirectCount&) { reportUnsupported("indirect draw"); }
+
+void GLCommandSink::applyDrawIndexedIndirectCount(const CommandIndirectCount&)
+{
+    gl::reportUnimplemented("drawIndexedIndirectCount");
+}
 
 void GLCommandSink::applySetViewport(float x, float y, float width, float height, float minDepth, float maxDepth)
 {
@@ -303,8 +403,8 @@ void GLCommandSink::applySetCullMode(ECullMode::T cullMode)
 void GLCommandSink::applySetPolygonMode(EPolygonMode::T polygonMode)
 {
     switch (polygonMode) {
-    case EPolygonMode::Fill:  glPolygonMode(GL_FRONT_AND_BACK, GL_FILL); break;
-    case EPolygonMode::Line:  glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); break;
+    case EPolygonMode::Fill: glPolygonMode(GL_FRONT_AND_BACK, GL_FILL); break;
+    case EPolygonMode::Line: glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); break;
     case EPolygonMode::Point: glPolygonMode(GL_FRONT_AND_BACK, GL_POINT); break;
     }
 }
@@ -322,12 +422,20 @@ void GLCommandSink::applySetDepthBias(float constantFactor, float clamp, float s
 
 void GLCommandSink::applyPushConstants(IPipelineLayout*, EShaderStage::T, uint32_t, uint32_t, const void*)
 {
-    reportUnsupported("push constants");
+    // GL has no push-constant stage. The bytes would have to become uniform values, and
+    // which uniform holds which member is the reflection the bake produces (P4); writing
+    // them into "some" block here would be the silent substitution this backend refuses.
+    gl::reportUnimplemented("pushConstants");
 }
 
 void GLCommandSink::applyDebugBeginLabel(const char*, const float*) {}
 void GLCommandSink::applyDebugEndLabel() {}
-void GLCommandSink::applyBeginGpuPass(const char*) {}
+
+void GLCommandSink::applyBeginGpuPass(const char* passName)
+{
+    (void)passName;
+}
+
 void GLCommandSink::applyEndGpuPass() {}
 
 void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
@@ -335,10 +443,9 @@ void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
     const float width  = std::max(info.attachments.renderArea.extent.x, 0.0f);
     const float height = std::max(info.attachments.renderArea.extent.y, 0.0f);
 
-    // The pass's attachments ARE a framebuffer, so they become one: GLFrameBuffer is
-    // the only object in this backend that creates FBOs. The device used to keep a
-    // texture -> FBO table of its own, which made the attachment mapping exist twice;
-    // it is gone, and the mapping lives in that object.
+    // The pass's attachments ARE a framebuffer, so they become one: GLFrameBuffer is the
+    // only object in this backend that creates FBOs, which keeps the texture -> attachment
+    // mapping in one place.
     FrameBufferCreateInfo createInfo;
     createInfo.label  = "GL dynamic rendering";
     createInfo.width  = static_cast<uint32_t>(width);
@@ -355,10 +462,10 @@ void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
         }
     }
 
-    _passFramebuffer = std::make_unique<GLFrameBuffer>(_render);
-    if (!_passFramebuffer->recreate(createInfo) || !_passFramebuffer->begin(nullptr)) {
-        // The framebuffer already named why (an incomplete FBO logs its status).
-        // Binding nothing is better than writing into whatever was bound last.
+    _passFramebuffer = _render.frameBufferCache().acquire(createInfo);
+    if (_passFramebuffer == nullptr || !_passFramebuffer->begin(nullptr)) {
+        // The framebuffer already named why (an incomplete FBO logs its status). Binding
+        // nothing is better than writing into whatever was bound last.
         _state.useFramebuffer(0);
     }
 
@@ -385,38 +492,370 @@ void GLCommandSink::applyEndRendering(const RenderingInfo& info)
     (void)info;
     if (_passFramebuffer != nullptr) {
         _passFramebuffer->end(nullptr);
-        _passFramebuffer.reset();
+        // Not deleting it: the cache owns the name and the next pass with the same
+        // attachments reuses it.
+        _passFramebuffer = nullptr;
     }
     _state.useFramebuffer(0);
 }
 
-void GLCommandSink::applyBindDescriptorSets(const CommandDescriptorBinding&) { reportUnsupported("descriptor sets"); }
-void GLCommandSink::applyDispatch(uint32_t, uint32_t, uint32_t) { reportUnsupported("dispatch"); }
-void GLCommandSink::applyDispatchIndirect(IBuffer*, uint64_t) { reportUnsupported("dispatch"); }
-void GLCommandSink::applyCopyBuffer(const CommandBufferCopy&) { reportUnsupported("copy"); }
-void GLCommandSink::applyCopyImage(const CommandImageCopy&) { reportUnsupported("copy"); }
-void GLCommandSink::applyCopyBufferToImage(const CommandBufferImageCopy&) { reportUnsupported("copy"); }
-void GLCommandSink::applyCopyImageToBuffer(const CommandImageBufferCopy&) { reportUnsupported("copy"); }
-
-void GLCommandSink::applyTransitionImageLayout(const CommandImageTransition&)
+void GLCommandSink::applyBindDescriptorSets(const CommandDescriptorBinding& binding)
 {
-    // GL has no layout: the driver orders reads and writes of the same object.
-    // Nothing to record, and nothing is lost -- but it is also not a barrier, so
-    // a future async copy path must not assume otherwise.
+    if (binding.bindPoint != ECommandBindPoint::Graphics) {
+        gl::reportUnimplemented("compute descriptor-set binding");
+        return;
+    }
+    if (_pipeline == nullptr) {
+        YA_CORE_ERROR("GLCommandSink: bindDescriptorSets with no pipeline bound; the sets cannot be addressed");
+        return;
+    }
+    if (!binding.offsets.empty()) {
+        // The RHI declares no dynamic descriptor type, so there is no binding these offsets
+        // could belong to. Applying them positionally would invent an order the caller did
+        // not state.
+        gl::reportUnimplemented("dynamic descriptor offsets");
+        return;
+    }
+    const std::size_t first  = binding.firstSet;
+    const std::size_t needed = first + binding.sets.size();
+    if (_descriptorSets.size() < needed) {
+        _descriptorSets.resize(needed);
+    }
+    for (std::size_t index = 0; index < binding.sets.size(); ++index) {
+        _descriptorSets[first + index] = binding.sets[index];
+    }
+    // One path from a recorded bind to GL state: the pipeline owns which point/unit each
+    // (set, binding) got, and the device's helper installs the descriptors there.
+    _render.descriptorHelper().bindDescriptorSets(*_pipeline, _descriptorSets);
 }
 
-void GLCommandSink::applyFillBuffer(const CommandFillBuffer&) { reportUnsupported("fill"); }
+void GLCommandSink::applyDispatch(uint32_t, uint32_t, uint32_t)
+{
+    gl::reportUnimplemented("dispatch");
+}
+
+void GLCommandSink::applyDispatchIndirect(IBuffer*, uint64_t)
+{
+    gl::reportUnimplemented("dispatchIndirect");
+}
+
+void GLCommandSink::applyCopyBuffer(const CommandBufferCopy& copy)
+{
+    if (copy.src == nullptr || copy.dst == nullptr || copy.size == 0) {
+        return;
+    }
+    auto* src = dynamic_cast<OpenGLBuffer*>(copy.src);
+    auto* dst = dynamic_cast<OpenGLBuffer*>(copy.dst);
+    if (src == nullptr || dst == nullptr || src->glHandle() == 0 || dst->glHandle() == 0) {
+        YA_CORE_ERROR("GLCommandSink: copyBuffer with a buffer that is not a GL resource");
+        return;
+    }
+    if (copy.srcOffset + copy.size > src->getSize() || copy.dstOffset + copy.size > dst->getSize()) {
+        YA_CORE_ERROR("GLCommandSink: copyBuffer [{}, {}) does not fit src {} / dst {} bytes", copy.srcOffset,
+                      copy.srcOffset + copy.size, src->getSize(), dst->getSize());
+        return;
+    }
+    GLint previousRead  = 0;
+    GLint previousWrite = 0;
+    glGetIntegerv(GL_COPY_READ_BUFFER_BINDING, &previousRead);
+    glGetIntegerv(GL_COPY_WRITE_BUFFER_BINDING, &previousWrite);
+    glBindBuffer(GL_COPY_READ_BUFFER, src->glHandle());
+    glBindBuffer(GL_COPY_WRITE_BUFFER, dst->glHandle());
+    glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, static_cast<GLintptr>(copy.srcOffset),
+                        static_cast<GLintptr>(copy.dstOffset), static_cast<GLsizeiptr>(copy.size));
+    glBindBuffer(GL_COPY_READ_BUFFER, static_cast<GLuint>(previousRead));
+    glBindBuffer(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(previousWrite));
+}
+
+void GLCommandSink::applyCopyImage(const CommandImageCopy& copy)
+{
+    auto* src = dynamic_cast<OpenGLImage*>(copy.src);
+    auto* dst = dynamic_cast<OpenGLImage*>(copy.dst);
+    if (src == nullptr || dst == nullptr || src->glHandle() == 0 || dst->glHandle() == 0) {
+        YA_CORE_ERROR("GLCommandSink: copyImage with an image that is not a GL resource");
+        return;
+    }
+    if (src->glTarget() == GL_TEXTURE_3D || dst->glTarget() == GL_TEXTURE_3D) {
+        // A blit names a plane; a volume copy would silently keep one slice of it.
+        gl::reportUnimplemented("copyImage of a 3D image");
+        return;
+    }
+    GLbitfield mask       = 0;
+    GLenum     attachment = GL_COLOR_ATTACHMENT0;
+    if (!blitCompatible(*src, *dst, mask, attachment)) {
+        return;
+    }
+
+    GLint previousRead  = 0;
+    GLint previousDraw  = 0;
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousDraw);
+    GLuint readFbo = 0;
+    GLuint drawFbo = 0;
+    glGenFramebuffers(1, &readFbo);
+    glGenFramebuffers(1, &drawFbo);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, readFbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFbo);
+    for (const ImageCopy& region : copy.regions) {
+        if (region.extentDepth > 1) {
+            gl::reportUnimplemented("copyImage with extentDepth > 1");
+            continue;
+        }
+        const uint32_t layerCount = std::max(1u, region.srcSubresource.layerCount);
+        if (region.dstSubresource.layerCount != 0 && region.dstSubresource.layerCount != layerCount) {
+            YA_CORE_ERROR("GLCommandSink: copyImage region copies {} layers into {}", layerCount,
+                          region.dstSubresource.layerCount);
+            continue;
+        }
+        // A blit moves one plane per call, so a layered region is copied layer by layer.
+        for (uint32_t layer = 0; layer < layerCount; ++layer) {
+            attachSubresource(GL_READ_FRAMEBUFFER, attachment, src->glTarget(), src->glHandle(),
+                              static_cast<GLint>(region.srcSubresource.mipLevel),
+                              static_cast<GLint>(region.srcSubresource.baseArrayLayer + layer));
+            attachSubresource(GL_DRAW_FRAMEBUFFER, attachment, dst->glTarget(), dst->glHandle(),
+                              static_cast<GLint>(region.dstSubresource.mipLevel),
+                              static_cast<GLint>(region.dstSubresource.baseArrayLayer + layer));
+            const GLint x0 = region.srcOffsetX;
+            const GLint y0 = region.srcOffsetY;
+            const GLint x1 = x0 + static_cast<GLint>(region.extentWidth);
+            const GLint y1 = y0 + static_cast<GLint>(region.extentHeight);
+            glBlitFramebuffer(x0, y0, x1, y1, region.dstOffsetX, region.dstOffsetY,
+                              region.dstOffsetX + static_cast<GLint>(region.extentWidth),
+                              region.dstOffsetY + static_cast<GLint>(region.extentHeight), mask, GL_NEAREST);
+        }
+    }
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(previousDraw));
+    glDeleteFramebuffers(1, &readFbo);
+    glDeleteFramebuffers(1, &drawFbo);
+}
+
+void GLCommandSink::applyCopyBufferToImage(const CommandBufferImageCopy& copy)
+{
+    auto* buffer = dynamic_cast<OpenGLBuffer*>(copy.buffer);
+    auto* image  = dynamic_cast<OpenGLImage*>(copy.image);
+    if (buffer == nullptr || image == nullptr || buffer->glHandle() == 0 || image->glHandle() == 0) {
+        YA_CORE_ERROR("GLCommandSink: copyBufferToImage with a resource that is not GL");
+        return;
+    }
+    GLenum internal = 0;
+    GLenum external = 0;
+    GLenum type     = 0;
+    if (!glFormatOf(image->getFormat(), internal, external, type)) {
+        YA_CORE_ERROR("GLCommandSink: copyBufferToImage: format {} has no GL mapping",
+                      static_cast<int>(image->getFormat()));
+        return;
+    }
+    if (glFormatIsCompressed(image->getFormat())) {
+        gl::reportUnimplemented("copyBufferToImage into a compressed texture");
+        return;
+    }
+
+    const GLenum imageTarget = image->glTarget();
+    GLint        previousUnit = GL_TEXTURE0;
+    GLint        previousUnpack = 0;
+    GLint        previousTexture = 0;
+    glGetIntegerv(GL_ACTIVE_TEXTURE, &previousUnit);
+    glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &previousUnpack);
+    glActiveTexture(GL_TEXTURE0);
+    glGetIntegerv(bindingQueryOf(imageTarget), &previousTexture);
+    glBindTexture(imageTarget, image->glHandle());
+    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, buffer->glHandle());
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+    for (const BufferImageCopy& region : copy.regions) {
+        if (region.imageExtentWidth == 0 || region.imageExtentHeight == 0) {
+            continue;
+        }
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, static_cast<GLint>(region.bufferRowLength));
+        glPixelStorei(GL_UNPACK_IMAGE_HEIGHT, static_cast<GLint>(region.bufferImageHeight));
+        // The offset travels as a buffer-object offset: the pixels are not in client memory.
+        const auto* pixels = reinterpret_cast<const void*>(static_cast<uintptr_t>(region.bufferOffset));
+        const GLint level  = static_cast<GLint>(region.imageSubresource.mipLevel);
+        if (imageTarget == GL_TEXTURE_CUBE_MAP) {
+            const uint32_t layerCount = std::max(1u, region.imageSubresource.layerCount);
+            for (uint32_t face = 0; face < layerCount; ++face) {
+                const GLenum faceTarget =
+                    GL_TEXTURE_CUBE_MAP_POSITIVE_X + region.imageSubresource.baseArrayLayer + face;
+                glTexSubImage2D(faceTarget, level, region.imageOffsetX, region.imageOffsetY,
+                                static_cast<GLsizei>(region.imageExtentWidth),
+                                static_cast<GLsizei>(region.imageExtentHeight), external, type, pixels);
+            }
+            continue;
+        }
+        if (imageTarget == GL_TEXTURE_3D || imageTarget == GL_TEXTURE_2D_ARRAY) {
+            const uint32_t depth = imageTarget == GL_TEXTURE_3D ? std::max(1u, region.imageExtentDepth)
+                                                                : std::max(1u, region.imageSubresource.layerCount);
+            const GLint    z     = imageTarget == GL_TEXTURE_3D ? region.imageOffsetZ
+                                                                : static_cast<GLint>(region.imageSubresource.baseArrayLayer);
+            glTexSubImage3D(imageTarget, level, region.imageOffsetX, region.imageOffsetY, z,
+                            static_cast<GLsizei>(region.imageExtentWidth),
+                            static_cast<GLsizei>(region.imageExtentHeight), static_cast<GLsizei>(depth), external, type,
+                            pixels);
+            continue;
+        }
+        if (region.imageSubresource.baseArrayLayer != 0) {
+            YA_CORE_ERROR("GLCommandSink: copyBufferToImage targets layer {} of a 2D texture", region.imageSubresource.baseArrayLayer);
+            continue;
+        }
+        glTexSubImage2D(imageTarget, level, region.imageOffsetX, region.imageOffsetY,
+                        static_cast<GLsizei>(region.imageExtentWidth),
+                        static_cast<GLsizei>(region.imageExtentHeight), external, type, pixels);
+    }
+
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    glPixelStorei(GL_UNPACK_IMAGE_HEIGHT, 0);
+    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, static_cast<GLuint>(previousUnpack));
+    glBindTexture(imageTarget, static_cast<GLuint>(previousTexture));
+    glActiveTexture(static_cast<GLenum>(previousUnit));
+}
+
+void GLCommandSink::applyCopyImageToBuffer(const CommandImageBufferCopy& copy)
+{
+    auto* image  = dynamic_cast<OpenGLImage*>(copy.image);
+    auto* buffer = dynamic_cast<OpenGLBuffer*>(copy.buffer);
+    if (image == nullptr || buffer == nullptr || image->glHandle() == 0 || buffer->glHandle() == 0) {
+        YA_CORE_ERROR("GLCommandSink: copyImageToBuffer with a resource that is not GL");
+        return;
+    }
+    GLenum internal = 0;
+    GLenum external = 0;
+    GLenum type     = 0;
+    if (!glFormatOf(image->getFormat(), internal, external, type)) {
+        YA_CORE_ERROR("GLCommandSink: copyImageToBuffer: format {} has no GL mapping",
+                      static_cast<int>(image->getFormat()));
+        return;
+    }
+    const bool depthRead = EFormat::isDepthFormat(image->getFormat());
+
+    // Core GL has no glGetTexImage: the texture is attached to a read framebuffer and read
+    // with glReadPixels. A host-visible destination is written straight into its CPU copy
+    // (unmap is where that copy reaches the GPU, per FG-802); a GPU-only one is read
+    // through GL_PIXEL_PACK_BUFFER.
+    const bool bCpuTarget = buffer->isHostVisible();
+    std::byte* cpuCopy    = nullptr;
+    if (bCpuTarget) {
+        cpuCopy = buffer->map<std::byte>();
+        if (cpuCopy == nullptr) {
+            YA_CORE_ERROR("GLCommandSink: copyImageToBuffer could not map the {} byte destination '{}'",
+                          buffer->getSize(), buffer->getName());
+            return;
+        }
+    }
+
+    GLint  previousRead = 0;
+    GLint  previousPack = 0;
+    GLuint fbo          = 0;
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
+    glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &previousPack);
+    glGenFramebuffers(1, &fbo);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
+    if (!bCpuTarget) {
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, buffer->glHandle());
+    }
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadBuffer(depthRead ? GL_NONE : GL_COLOR_ATTACHMENT0);
+    const GLenum attachment = depthRead ? GL_DEPTH_ATTACHMENT : GL_COLOR_ATTACHMENT0;
+
+    for (const BufferImageCopy& region : copy.regions) {
+        if (region.imageExtentWidth == 0 || region.imageExtentHeight == 0) {
+            continue;
+        }
+        attachSubresource(GL_READ_FRAMEBUFFER, attachment, image->glTarget(), image->glHandle(),
+                          static_cast<GLint>(region.imageSubresource.mipLevel),
+                          static_cast<GLint>(region.imageSubresource.baseArrayLayer));
+        glPixelStorei(GL_PACK_ROW_LENGTH, static_cast<GLint>(region.bufferRowLength));
+        void* destination = nullptr;
+        if (bCpuTarget) {
+            const uint64_t end = region.bufferOffset + static_cast<uint64_t>(region.imageExtentWidth) * 4u *
+                                                            region.imageExtentHeight;
+            if (end > buffer->getSize()) {
+                YA_CORE_ERROR("GLCommandSink: copyImageToBuffer region [{}..{}) does not fit the {} byte buffer",
+                              region.bufferOffset, end, buffer->getSize());
+                continue;
+            }
+            destination = cpuCopy + region.bufferOffset;
+        }
+        else {
+            destination = reinterpret_cast<void*>(static_cast<uintptr_t>(region.bufferOffset));
+        }
+        glReadPixels(region.imageOffsetX, region.imageOffsetY, static_cast<GLsizei>(region.imageExtentWidth),
+                     static_cast<GLsizei>(region.imageExtentHeight), external, type, destination);
+    }
+
+    glPixelStorei(GL_PACK_ROW_LENGTH, 0);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(previousPack));
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
+    glDeleteFramebuffers(1, &fbo);
+    if (bCpuTarget) {
+        // One transfer for the whole buffer: GL has no per-range unmap.
+        buffer->unmap();
+    }
+}
+
+void GLCommandSink::applyTransitionImageLayout(const CommandImageTransition& transition)
+{
+    // GL has no image layout: the driver orders reads and writes of one object, and the
+    // only state a transition changes is the RHI's own layout mirror. Kept as a registered
+    // no-op so the stream's shape is unchanged and a reader can see the call did nothing
+    // *here*, rather than assuming GL honoured it.
+    gl::reportUnimplemented("transitionImageLayout (GL has no image layout)");
+    if (auto* image = dynamic_cast<OpenGLImage*>(transition.image); image != nullptr) {
+        image->setCompatibilityLayout(transition.newLayout);
+    }
+}
+
+void GLCommandSink::applyFillBuffer(const CommandFillBuffer& fill)
+{
+    auto* target = dynamic_cast<OpenGLBuffer*>(fill.buffer);
+    if (target == nullptr || target->glHandle() == 0) {
+        YA_CORE_ERROR("GLCommandSink: fillBuffer with a buffer that is not a GL resource");
+        return;
+    }
+    // glClearBufferData is GL 4.3. The floor answer is to write the four-byte pattern from
+    // the CPU: a fill is a transfer, not a draw, so keeping it available is worth the copy.
+    const uint64_t bufferSize = target->getSize();
+    const uint64_t end =
+        (fill.size == 0) ? bufferSize : std::min<uint64_t>(bufferSize, fill.offset + fill.size);
+    if (fill.offset >= end) {
+        return;
+    }
+    const uint64_t total = end - fill.offset;
+
+    constexpr uint64_t kChunkBytes = 256 * 1024;
+    std::vector<uint8_t> chunk(static_cast<std::size_t>(std::min(total, kChunkBytes)));
+    for (std::size_t index = 0; index + sizeof(uint32_t) <= chunk.size(); index += sizeof(uint32_t)) {
+        std::memcpy(chunk.data() + index, &fill.value, sizeof(uint32_t));
+    }
+    for (std::size_t index = (chunk.size() / sizeof(uint32_t)) * sizeof(uint32_t); index < chunk.size(); ++index) {
+        chunk[index] = static_cast<uint8_t>(fill.value & 0xFFu);
+    }
+
+    const GLenum targetBinding = target->glTarget();
+    GLint        previous      = 0;
+    glGetIntegerv(targetBinding == GL_ELEMENT_ARRAY_BUFFER ? GL_ELEMENT_ARRAY_BUFFER_BINDING : GL_ARRAY_BUFFER_BINDING,
+                  &previous);
+    glBindBuffer(targetBinding, target->glHandle());
+    uint64_t written = 0;
+    while (written < total) {
+        const auto amount = static_cast<GLsizeiptr>(std::min<uint64_t>(total - written, chunk.size()));
+        glBufferSubData(targetBinding, static_cast<GLintptr>(fill.offset + written), amount, chunk.data());
+        written += static_cast<uint64_t>(amount);
+    }
+    glBindBuffer(targetBinding, static_cast<GLuint>(previous));
+}
 
 void GLCommandSink::applyBufferMemoryBarrier(const CommandBufferBarrier&)
 {
-    // Same as transitions: GL's implicit ordering covers the coherent host-visible
-    // buffers this backend creates (FG-802: the transfer point is unmap).
+    // GL orders reads and writes of an object against each other on its own, and the
+    // buffers this backend creates are coherent at the transfer point (FG-802). Registered
+    // so the absence is a decision with a name, not a silent success.
+    gl::reportUnimplemented("bufferMemoryBarrier (GL orders transfers itself)");
 }
 
 void GLCommandSink::applyUnsupported(const Command& command)
 {
-    reportUnsupported("unsupported");
-    (void)command;
+    YA_CORE_ERROR("GLCommandSink: command op {} has no replay in this backend", static_cast<int>(command.op));
 }
 
 } // namespace ya

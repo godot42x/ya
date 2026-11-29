@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <vector>
 
 namespace ya
 {
@@ -16,11 +17,16 @@ struct GLGraphicsPipeline;
 
 /// GL's ICommandSink.
 ///
-/// It owns no state: the program, VAO, bound buffers, viewport and scissor are
-/// properties of the one GL context, so they live in the device's GLState and
-/// this object only replays a recorded stream into them. Two command buffers
-/// sharing this sink is therefore not a leak of isolation -- it is the truth:
-/// GL has no per-buffer command state to keep.
+/// It owns no GL state: the program, VAO, bound buffers, viewport and scissor are
+/// properties of the one context, so they live in the device's GLState and this object
+/// only replays a recorded stream into them. Two command buffers sharing this sink is
+/// therefore not a gap in isolation -- it is the truth: GL has no per-buffer command
+/// state to keep.
+///
+/// What it does own is the RHI's OWN state for the stream it is replaying: which
+/// pipeline is current, which descriptor sets are bound, and the pass's framebuffer.
+/// Those are command-stream facts (a bind the caller recorded), not GL state, and they
+/// are reset with the stream.
 class YA_RHI_BACKEND_API GLCommandSink final : public ICommandSink
 {
   public:
@@ -81,16 +87,19 @@ class YA_RHI_BACKEND_API GLCommandSink final : public ICommandSink
     /// currently bound vertex buffers. GL 4.1 has no glBindVertexBuffer, so the
     /// binding points are materialised here instead of at bind time.
     void ensureVertexLayout();
-    void reportUnsupported(const char* what);
 
-    GLRender&           _render;
-    GLState&            _state;
-    GLGraphicsPipeline* _pipeline = nullptr;
-    /// The framebuffer of the pass being replayed. A pass IS a framebuffer in GL, so
-    /// one is created per begin/end pair through the only object that creates FBOs.
-    std::unique_ptr<GLFrameBuffer> _passFramebuffer;
-    bool                           _layoutDirty         = true;
-    uint64_t                       _reportedUnsupported = 0;
+    GLRender&                        _render;
+    GLState&                         _state;
+    GLGraphicsPipeline*              _pipeline = nullptr;
+    /// The sets the replay has bound so far, indexed by set number (see firstSet on
+    /// CommandDescriptorBinding). A bind of set 1 must not forget set 0: GL's binding
+    /// points are context state, and the pipeline's table names both.
+    std::vector<DescriptorSetHandle> _descriptorSets;
+    /// The framebuffer of the pass being replayed, borrowed from the device's cache: a
+    /// pass IS a framebuffer in GL, and the same attachments are the same framebuffer
+    /// next frame, so the sink must not create one per pass. Non-owning.
+    GLFrameBuffer*                   _passFramebuffer = nullptr;
+    bool                             _layoutDirty = true;
 };
 
 } // namespace ya
