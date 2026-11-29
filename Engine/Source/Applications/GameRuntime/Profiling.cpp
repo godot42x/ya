@@ -127,6 +127,9 @@ void beginRuntimeSession(const AppDesc& appDesc)
         cpuProfilePath        = paths.cpuProfilePath;
     }
 
+    // Startup cleanup: the run this session adds must fit the retention budget.
+    pruneProfileRuns(std::filesystem::path(cpuProfilePath).parent_path(), kProfileRunsKept, kProfileRunBytesKept);
+
     // The struct default is the policy (on when the trace is compiled in).
     // CLI, automation config, and benchmark cpuTrace have already replaced it
     // when they apply. Compiled-out builds ignore the call.

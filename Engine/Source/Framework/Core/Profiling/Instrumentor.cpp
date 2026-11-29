@@ -126,3 +126,78 @@ void Instrumentor::endSessionInternal()
 
 
 } // namespace ya
+
+namespace ya::profiling
+{
+
+namespace
+{
+
+bool isProfileRunFile(const std::filesystem::path& path)
+{
+    constexpr const char* suffix = ".cpu.speedscope.json";
+    const std::string     name   = path.filename().string();
+    constexpr size_t      length = sizeof(".cpu.speedscope.json") - 1;
+    return name.size() > length && name.compare(name.size() - length, length, suffix) == 0;
+}
+
+} // namespace
+
+size_t pruneProfileRuns(const std::filesystem::path& directory, size_t keepCount, uint64_t keepBytes)
+{
+    std::error_code ec;
+    if (directory.empty() || !std::filesystem::is_directory(directory, ec)) {
+        return 0;
+    }
+
+    struct RunFile
+    {
+        std::filesystem::path           path;
+        uint64_t                        bytes = 0;
+        std::filesystem::file_time_type mtime;
+    };
+
+    std::vector<RunFile> runs;
+    for (const auto& entry : std::filesystem::directory_iterator(directory, ec)) {
+        if (!entry.is_regular_file(ec) || !isProfileRunFile(entry.path())) {
+            continue;
+        }
+        const uint64_t bytes = entry.file_size(ec);
+        if (ec) {
+            continue;
+        }
+        runs.push_back(RunFile{entry.path(), bytes, entry.last_write_time(ec)});
+    }
+
+    std::sort(runs.begin(), runs.end(), [](const RunFile& left, const RunFile& right) {
+        return left.mtime > right.mtime;
+    });
+
+    size_t   keptCount = 0;
+    uint64_t keptBytes = 0;
+    size_t   removed   = 0;
+    for (const RunFile& run : runs) {
+        const bool bNewest  = keptCount == 0;
+        const bool bCountOk = keptCount + 1 <= keepCount;
+        const bool bBytesOk = keptBytes + run.bytes <= keepBytes;
+        if (bNewest || (bCountOk && bBytesOk)) {
+            ++keptCount;
+            keptBytes += run.bytes;
+            continue;
+        }
+
+        std::error_code removeEc;
+        std::filesystem::remove(run.path, removeEc);
+        if (!removeEc) {
+            ++removed;
+        }
+    }
+
+    if (removed != 0) {
+        YA_CORE_INFO("Profile runs in '{}': kept {} of {} ({} bytes), removed {}",
+                     directory.string(), keptCount, runs.size(), keptBytes, removed);
+    }
+    return removed;
+}
+
+} // namespace ya::profiling

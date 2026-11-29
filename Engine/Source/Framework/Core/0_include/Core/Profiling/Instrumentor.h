@@ -845,6 +845,21 @@ struct InstrumentationSession
 #define YA_PROFILE_SCOPE_LOG(name) YA_PROFILE_SCOPE_LOG_IMPL(name)
 #define YA_PROFILE_FUNCTION_LOG() YA_PROFILE_SCOPE_LOG_IMPL(YA_PRETTY_FUNCTION)
 
+namespace ya::profiling
+{
+
+/// How many run files the profiler keeps in one output directory, and how many bytes they may take.
+inline constexpr size_t   kProfileRunsKept     = 20;
+inline constexpr uint64_t kProfileRunBytesKept = 2ull * 1024ull * 1024ull * 1024ull;
+
+/// Startup cleanup for the directory the profiler writes runs into: newest runs survive first,
+/// then by count and by bytes. Only the files this tool names (*.cpu.speedscope.json) are
+/// touched. The newest run always survives, so one oversized run cannot empty the directory.
+/// @return how many files this call removed.
+YA_CORE_API size_t pruneProfileRuns(const std::filesystem::path& directory, size_t keepCount, uint64_t keepBytes);
+
+} // namespace ya::profiling
+
 namespace ya::profile
 {
 using CpuTrace = ::ya::Instrumentor;
