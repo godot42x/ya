@@ -79,6 +79,12 @@ end
 -- Register each shared dependency's artifact (the import library on Windows, which is what the
 -- linker actually reads) so a rebuilt dependency dirties the consumer's link step.
 after_load(function (target)
+    -- Only link steps read a shared dependency's export table. A static archive never embeds a
+    -- shared library, so adding the edge there would re-archive it for nothing (the mistake
+    -- xmake-io/xmake#7797 removed in the other direction).
+    if not (target:is_binary() or target:is_shared()) then
+        return
+    end
     for _, dep in ipairs(target:orderdeps()) do
         if dep:is_shared() then
             local depfile = dep:artifactfile("implib") or dep:targetfile()
