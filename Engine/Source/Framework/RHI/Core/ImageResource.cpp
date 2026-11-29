@@ -113,20 +113,5 @@ std::shared_ptr<ImageResource> wrapImageResource(
     return resource;
 }
 
-std::shared_ptr<ImageResource> adoptImageResource(
-    std::shared_ptr<ImageResource> resource,
-    const std::string& label)
-{
-    if (!resource) {
-        YA_CORE_ERROR("Failed to adopt image resource: resource is null");
-        return nullptr;
-    }
-
-    if (!label.empty() && resource->label.empty()) {
-        resource->label = label;
-    }
-
-    return resource;
-}
 
 } // namespace ya

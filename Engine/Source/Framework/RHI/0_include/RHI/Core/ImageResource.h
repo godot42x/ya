@@ -51,8 +51,5 @@ struct ImageResource
     std::shared_ptr<IImageView> view,
     const std::string& label = "");
 
-[[nodiscard]] YA_RHI_API std::shared_ptr<ImageResource> adoptImageResource(
-    std::shared_ptr<ImageResource> resource,
-    const std::string& label = "");
 
 } // namespace ya
