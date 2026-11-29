@@ -399,6 +399,30 @@ TEST_F(GLRenderPassFrameBufferTest, PushConstantLayoutIsRefusedByName)
         << "the refusal must name the layout, not only say it is unsupported; captured: " << log;
 }
 
+/// 675: the frame path asks the device whether the work was submitted, and GL has an answer.
+///
+/// GL replays a recording at record time, so by the time submitFrame runs the work has landed and
+/// there is nothing left to refuse: the answer is true, and the recording's own close answers for
+/// the stream. The other half of the interface -- a submission that fails, and a frame that is
+/// therefore not presented -- is FrameSubmissionTest, which needs no device.
+TEST_F(GLRenderPassFrameBufferTest, AnswersWhetherTheSubmittedFrameLanded)
+{
+    std::vector<std::shared_ptr<CommandBuffer>> buffers;
+    _render->allocateCommandBuffers(1, buffers);
+    ASSERT_FALSE(buffers.empty());
+    CommandBuffer& command = *buffers.front();
+
+    _render->beginRecordedFrame();
+    ASSERT_TRUE(command.begin());
+    command.setViewport(0.0f, 0.0f, 16.0f, 16.0f, 0.0f, 1.0f);
+    EXPECT_TRUE(command.end()) << "closing the recording answers whether its work landed";
+
+    _render->beginRecordedFrame();
+    EXPECT_TRUE(_render->submitFrame({}, {}, {}))
+        << "GL executes at record time: the submission has nothing left to refuse";
+    _render->waitIdle();
+}
+
 #endif // YA_HAVE_GL_BACKEND
 
 } // namespace ya
