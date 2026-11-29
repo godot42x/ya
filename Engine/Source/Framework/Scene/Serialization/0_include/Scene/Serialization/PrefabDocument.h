@@ -30,7 +30,7 @@ struct FPrefabNode
     nlohmann::json   components = nlohmann::json::object();
 };
 
-struct FPrefabDocument
+struct YA_SCENE_SERIALIZATION_API FPrefabDocument
 {
     AssetDocumentHeader  header;
     std::string          root;
@@ -60,7 +60,7 @@ struct YA_SCENE_SERIALIZATION_API PrefabAssetRef : public AssetRef<FPrefabDocume
     }
 };
 
-struct PrefabDocumentTraits
+struct YA_SCENE_SERIALIZATION_API PrefabDocumentTraits
 {
     static std::shared_ptr<FPrefabDocument> parse(const std::string& text, std::string& error);
     static void logCannotRead(const std::string& path);
