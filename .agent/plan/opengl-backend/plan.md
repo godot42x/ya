@@ -69,7 +69,7 @@
 
 - `RenderCapabilities` 需要新增 push constant 能力位，并对 SSBO / compute 的使用做 gate；
   没有 gate 的“不支持”等于静默黑屏。
-- 兼容管线的 shader 需要独立烘焙（去 SSBO/compute、push constant 映射到 UBO），属独立工程，不在 S4。
+- 兼容管线的 shader 需要独立的 GLSL 方言生成（去 SSBO/compute、push constant 变 uniform），属独立工程，不在 S4。
 ## 档位模型（2026-11-29 定稿）
 
 三个词各有唯一真源，不再引入第四套词汇：
@@ -109,12 +109,28 @@ buffer/image/sampler/format/framebuffer/descriptor-set/render-pass/pipeline、si
 | P2a（待激活） | 资源层 ES 修正五项（见下） | 仅在 Emscripten/GLES configure 下才可判红 |
 | P3a | `GLDescriptorSet`（含 descriptor helper）+ `GLCommandSink` 替换 | sink 用例扩到覆盖 descriptor 绑定 |
 | P3b | `GLDevice`/`GLSwapchain`/`GLRenderSurfaceContext` 接呈现面缝，同笔删薄件 | 冒烟帧 + present 路径两配置都过 |
-| P4 | 烘焙工具链：排列轴、Slang→GLSL 生成器、预编译、烘焙注册表 | 至少一个声明的入口在 GL 上跑出真实画面；shader 失败必须具名 |
+| P4 | 运行时生成：排列轴、`slang → SPIR-V → GLSL` 生成器（唯一实现）、按 key 缓存与热重载；打包烘焙复用同一实现 | 至少一个声明的入口在 GL 上跑出真实画面；改 `.slang` → reload → 画面变；shader 失败必须具名 |
 | P5 | 能力位与门控：push constant 位、SSBO/compute 的 gate | 不支持的 pass 在创建期判红，而不是黑屏 |
 
-P2b 的边界（2026-11-29）：管线的**程序来源只留一个接缝**——今天接原始 GLSL 源码（用例与冒烟帧用），P4 接烘焙注册表。
-排列 key 查表、push constant 打包、无 SSBO 时的 skinning 置换三项依赖烘焙产物，随 P4 落地；P2b 不预留半实现，
+P2b 的边界（2026-11-29）：管线的**程序来源只留一个接缝**——今天接原始 GLSL 源码（用例与冒烟帧用），P4 接运行时生成器（打包时同一实现产出烘焙产物）。
+排列 key 查表、push constant 打包、无 SSBO 时的 skinning 置换三项依赖生成器，随 P4 落地；P2b 不预留半实现，
 验收口径写“能编译链接真实 GLSL + 按 desc 设置固定功能状态 + 版本不匹配时具名拒绝”，不写“能服务引擎材质”。
+
+## P4 修订（2026-11-30）
+
+**编辑器/运行时不是烘焙**：桌面 GL 在编辑器里必须能「改 `.slang` → reload → 画面变」，因此程序来源是**运行时生成**
+（`slang → SPIR-V → GLSL`，`spirv-cross` 已在引擎内常驻），不是生成期固化的注册表。生成期窗口（xmake codegen）
+只保留 SPIR-V 与反射，不产出编辑器消费的 GLSL。
+
+**烘焙只在打包**：打包产物不能依赖开发机工具链，所以在打包期预生成 GLSL；但**必须复用同一份生成实现**，
+否则编辑器与出货会变成两套变换链（本项目反复清的问题）。离线烘焙「逐字节不变」是抽取该实现时的判据。
+
+**热重载**：`cacheKey()` 要含源码哈希（今天只有 name/entry/stage/defines），reload 只重编受影响的 shader，
+不重启、不重链。
+
+**第一片**：一个全屏三角用同一条运行时链在 GL-only 构建里出像素（离屏 FBO 逐字节断言）；随后 2D/GUI
+（前置：`ScreenDraw` 的 defines 要带屏内采样轴、GL buffer map 曾返回 null），最终验收是 **Vulkan 能渲染的
+场景在 GL 上也要完整验收**，不是“能出一帧”。
 
 删除兜底件的时机：`_framebuffers`（texture→FBO 表）随 P2b 的 `GLFrameBuffer` 一起删，那时它服务的路径有了真实现；
 `_fallbackCommand` 不删——它在 `GLRender` 里，被 `IRenderSurfaceContext::presentFallbackCommand()` 用于 present，
