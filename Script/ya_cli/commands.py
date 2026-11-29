@@ -300,7 +300,9 @@ def cfg(args: argparse.Namespace) -> None:
         # tests and the export gate read. Keep the configured mode unless the caller names one.
         declarations = config_report.declared_options()
         facts = config_report.probe_project([declaration.name for declaration in declarations])
-        args.mode = facts.mode or "debug"
+        # A checkout with no config yet: release is what the gates read, and what ships. debug
+        # stays a deliberate choice (`--mode debug`), not something a first `cfg` lands you in.
+        args.mode = facts.mode or "release"
         print(f"[cfg] no --mode given; keeping the configured mode: {args.mode}")
     xmake.apply_config(args.mode, args.force, args.config_arg)
 
