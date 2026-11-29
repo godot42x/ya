@@ -29,7 +29,7 @@ struct FPathParseResult;
 
 /// A mount plus a mount-relative path. Construction validates the invariant;
 /// parsing is only for boundaries (JSON, CLI, saved documents).
-struct FPath
+struct YA_CORE_API FPath
 {
     FName                 mount;
     std::filesystem::path relative;
@@ -49,7 +49,7 @@ struct FPath
     bool operator==(const FPath&) const = default;
 };
 
-struct FPathParseResult
+struct YA_CORE_API FPathParseResult
 {
     EPathIssue issue = EPathIssue::None;
     FPath      path;
@@ -58,7 +58,7 @@ struct FPathParseResult
 
 /// The only place that names the well-known roots. A root has an empty relative
 /// path; callers compose with child() from there.
-struct FPaths
+struct YA_CORE_API FPaths
 {
     [[nodiscard]] static FPath ProjectDir();
     [[nodiscard]] static FPath ProjectContentDir();

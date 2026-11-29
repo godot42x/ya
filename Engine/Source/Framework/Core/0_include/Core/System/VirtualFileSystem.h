@@ -57,7 +57,7 @@ YA_CORE_API std::vector<std::filesystem::path> mountProjectMounts(VirtualFileSys
 }
 
 
-struct VirtualFileSystem
+struct YA_CORE_API VirtualFileSystem
 {
     using stdpath = std::filesystem::path;
 

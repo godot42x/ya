@@ -23,6 +23,16 @@
     #else
         #define YA_API_EXPORT
     #endif
+#elif defined(__GNUC__) || defined(__clang__)
+    // POSIX export attribute: marks the annotated declaration as part of the
+    // module's public ABI. A module is compiled with -fvisibility=hidden, so
+    // only annotated symbols (and, for a class, its typeinfo and vtable) stay
+    // visible to other shared images. The attribute is correct on both sides of
+    // the boundary: on the import side it tells the compiler the symbol is
+    // defined elsewhere with default visibility instead of emitting a private
+    // local copy -- this is what makes cross-image RTTI and type_index keys
+    // resolve to a single definition rather than one per image.
+    #define YA_API_EXPORT __attribute__((visibility("default")))
 #else
     #define YA_API_EXPORT
 #endif

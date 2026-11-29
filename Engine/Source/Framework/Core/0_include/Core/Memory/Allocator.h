@@ -42,7 +42,7 @@ concept AllocatorBackend = requires(std::size_t size, std::size_t alignment, voi
 
 /// `std::malloc` / `std::free`. The default process allocator, and the
 /// backend the counting allocator measures on top of.
-struct MallocAllocator
+struct YA_CORE_API MallocAllocator
 {
     /// `size` may be zero (a distinct, valid, non-null result is required).
     /// `alignment` is zero for the platform default or a power of two.
@@ -98,7 +98,7 @@ YA_CORE_API extern FAllocatorCounters g_allocatorCounters;
 /// instantiation; a module calling `CountingAllocator::allocate` directly
 /// would get its own copy and silently stop counting for the process.
 template <AllocatorBackend Backend>
-struct CountingAllocator
+struct YA_CORE_API CountingAllocator
 {
     [[nodiscard]] static void* allocate(std::size_t size, std::size_t alignment)
     {

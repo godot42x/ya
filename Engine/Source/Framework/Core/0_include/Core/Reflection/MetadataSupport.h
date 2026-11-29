@@ -34,7 +34,7 @@ struct Meta
 
     using EditablePredicate = std::function<bool(const void*)>;
 
-    struct ManipulateSpec
+    struct YA_CORE_API ManipulateSpec
     {
         enum Type
         {

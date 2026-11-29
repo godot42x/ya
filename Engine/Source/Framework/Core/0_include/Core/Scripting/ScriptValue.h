@@ -104,7 +104,7 @@ template <class T>
 /// a caller's `catch (const ScriptError&)` silently misses the backend's own
 /// exception -- it still matches `std::exception`, which reads as "the message
 /// is there but the type is not".
-struct ScriptError : std::runtime_error
+struct YA_CORE_API ScriptError : std::runtime_error
 {
     using std::runtime_error::runtime_error;
     ~ScriptError();
