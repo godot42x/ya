@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <format>
 #include <vector>
 
 namespace ya
@@ -149,8 +150,16 @@ GLCommandSink::GLCommandSink(GLRender& render) : _render(render), _state(render.
 
 void GLCommandSink::execute(const CommandStream& stream)
 {
+    _refusal.clear();
     _render.makeCurrent();
     replayCommands(*this, stream);
+}
+
+void GLCommandSink::refuseCommand(std::string_view commandName)
+{
+    if (_refusal.empty()) {
+        _refusal.assign(commandName);
+    }
 }
 
 void GLCommandSink::flush()
@@ -334,6 +343,7 @@ void GLCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount
     }
     if (_state.indexBuffer() == 0) {
         YA_CORE_ERROR("GLCommandSink: indexed draw with no index buffer bound");
+        refuseCommand("drawIndexed");
         return;
     }
     ensureVertexLayout();
@@ -507,6 +517,7 @@ void GLCommandSink::applyBindDescriptorSets(const CommandDescriptorBinding& bind
     }
     if (_pipeline == nullptr) {
         YA_CORE_ERROR("GLCommandSink: bindDescriptorSets with no pipeline bound; the sets cannot be addressed");
+        refuseCommand("bindDescriptorSets");
         return;
     }
     if (!binding.offsets.empty()) {
@@ -856,6 +867,7 @@ void GLCommandSink::applyBufferMemoryBarrier(const CommandBufferBarrier&)
 void GLCommandSink::applyUnsupported(const Command& command)
 {
     YA_CORE_ERROR("GLCommandSink: command op {} has no replay in this backend", static_cast<int>(command.op));
+    refuseCommand(std::format("command op {}", static_cast<int>(command.op)));
 }
 
 } // namespace ya

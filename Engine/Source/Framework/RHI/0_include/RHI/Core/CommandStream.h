@@ -317,6 +317,14 @@ class CommandStream
     [[nodiscard]] std::span<const Command> commands() const { return {_commands.data(), _commandCount}; }
     [[nodiscard]] std::size_t              size() const { return _commandCount; }
     [[nodiscard]] bool                     empty() const { return _commandCount == 0; }
+
+    /// The backend refused a command while replaying this stream, so this recording is over: nothing
+    /// recorded from here on is replayed either. A frame with a hole is already wrong, and injecting
+    /// the rest of it only moves the break further from its cause. c CommandBuffer owns when a
+    /// stream starts accepting again (begin()); c clear() deliberately does not.
+    void stopAccepting() { _accepting = false; }
+    void startAccepting() { _accepting = true; }
+    [[nodiscard]] bool accepting() const { return _accepting; }
     [[nodiscard]] std::span<const std::byte> pushData() const { return {_pushData.data(), _pushBytes}; }
     [[nodiscard]] std::span<const CommandLabel> labels() const { return _labels.entries(); }
     [[nodiscard]] std::span<const RenderingInfo> renderingInfos() const { return _renderingInfos.entries(); }
@@ -712,6 +720,9 @@ class CommandStream
   private:
     void push(const Command& command)
     {
+        if (!_accepting) {
+            return;
+        }
         if (_commandCount == _commands.size()) {
             _commands.push_back(command);
         }
@@ -743,6 +754,7 @@ class CommandStream
   private:
     std::vector<Command>         _commands;
     std::size_t                  _commandCount = 0;
+    bool                         _accepting    = true;
     std::vector<std::byte>       _pushData;
     std::size_t                  _pushBytes = 0;
     CommandTable<CommandLabel>   _labels;

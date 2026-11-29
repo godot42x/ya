@@ -69,6 +69,10 @@ struct ICommandSink
 
     /// Injects the stream once, in record order.
     virtual void execute(const CommandStream& stream) = 0;
+    /// What c execute() could not replay, by name, or empty when it replayed everything. The
+    /// recording layer reports it once and stops accepting commands for the rest of the recording
+    /// (see c CommandBuffer::refused). A backend whose replay cannot refuse leaves this empty.
+    [[nodiscard]] virtual std::string_view lastRefusal() const { return {}; }
     /// Completes whatever the backend still owes for the injected work (submit, state restore).
     virtual void flush() = 0;
     [[nodiscard]] virtual CommandBufferHandle getHandle() const = 0;
@@ -310,16 +314,39 @@ class CommandBuffer final
     }
 
     /// Injection point. This is the only polymorphic call in the whole command path.
+    ///
+    /// A backend that refused a command ends this recording: the refusal is reported by name once,
+    /// and everything recorded from here on is dropped instead of injected into a frame that is
+    /// already wrong. The answer is false from then on, so a caller that checks its recording learns
+    /// about it instead of reading a picture that silently lost work.
     bool executeAll()
     {
+        if (_refused) {
+            return false;
+        }
         if (_stream.empty()) {
             return true;
         }
         _sink->execute(_stream);
         _sink->flush();
+        const std::string_view refusal = _sink->lastRefusal();
+        if (!refusal.empty()) {
+            _refused   = true;
+            _refusal   = refusal;
+            _stream.clear();
+            _stream.stopAccepting();
+            YA_CORE_ERROR("CommandBuffer: the backend refused '{}'; the rest of this recording is dropped",
+                          _refusal);
+            return false;
+        }
         _stream.clear();
         return true;
     }
+
+    /// Whether a backend refused a command in this recording, and which one. A refused recording
+    /// stays refused until the next begin(): replaying further commands into it cannot repair it.
+    [[nodiscard]] bool             refused() const { return _refused; }
+    [[nodiscard]] std::string_view refusal() const { return _refusal; }
 
     // --- lifecycle -------------------------------------------------------------------------
     bool begin(bool oneTimeSubmit = false)
@@ -330,6 +357,10 @@ class CommandBuffer final
         // The retire list is released at the next begin(), which is always at or after the flush
         // that consumed the previous recording -- the same lifetime the virtual model had.
         _stream.clear();
+        // A refusal belongs to the recording that met it; the next recording starts clean.
+        _stream.startAccepting();
+        _refused = false;
+        _refusal.clear();
         retiredResources.clear();
         _recording = true;
         return true;
@@ -342,12 +373,18 @@ class CommandBuffer final
         // The flush is the visibility boundary: everything recorded is injected before the backend
         // is asked to finish, so whatever the host observes from here sees it.
         const bool executed = executeAll();
+        // The backend still finishes what it already has: a refused stream is a wrong frame, not a
+        // reason to leave its pass state open. Only the answer is withheld.
+        const bool finished = _sink->end();
         _recording          = false;
-        return executed && _sink->end();
+        return executed && finished;
     }
     void reset()
     {
         _stream.clear();
+        _stream.startAccepting();
+        _refused = false;
+        _refusal = {};
         retiredResources.clear();
         _recording = false;
         _sink->reset();
@@ -424,6 +461,10 @@ class CommandBuffer final
     CommandStream                 _stream;
     ECommandFlushPolicy           _flushPolicy = ECommandFlushPolicy::PerFrame;
     bool                          _recording   = false;
+    /// Set when a backend refused a command in this recording: the rest of it is dropped, and the
+    /// name is kept so the report says what the backend could not replay.
+    bool                          _refused   = false;
+    std::string                   _refusal;
 };
 
 } // namespace ya

@@ -7,6 +7,8 @@
 
 #include <cstdint>
 #include <memory>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace ya
@@ -38,6 +40,10 @@ class YA_RHI_BACKEND_API GLCommandSink final : public ICommandSink
 
     // ICommandSink
     void                execute(const CommandStream& stream) override;
+    /// The command this stream could not replay, if any: what the recording layer reports once
+    /// before it stops accepting commands (see CommandBuffer::refused). Left empty when the whole
+    /// stream replayed.
+    [[nodiscard]] std::string_view lastRefusal() const override { return _refusal; }
     void                flush() override;
     CommandBufferHandle getHandle() const override;
     bool                begin(bool oneTimeSubmit) override;
@@ -83,6 +89,9 @@ class YA_RHI_BACKEND_API GLCommandSink final : public ICommandSink
     void applyUnsupported(const Command& command);
 
   private:
+    /// Records, by name, the first command this stream could not replay. The message at the point of
+    /// refusal stays there: this is what the recording layer reports, not a second log line.
+    void refuseCommand(std::string_view commandName);
     /// Applies the attribute pointers that belong to the current program and the
     /// currently bound vertex buffers. GL 4.1 has no glBindVertexBuffer, so the
     /// binding points are materialised here instead of at bind time.
@@ -100,6 +109,9 @@ class YA_RHI_BACKEND_API GLCommandSink final : public ICommandSink
     /// next frame, so the sink must not create one per pass. Non-owning.
     GLFrameBuffer*                   _passFramebuffer = nullptr;
     bool                             _layoutDirty = true;
+    /// The first command of the last execute() this sink could not replay; empty when it replayed
+    /// all of it. Reset per execute(), so one report belongs to one stream.
+    std::string                      _refusal;
 };
 
 } // namespace ya
