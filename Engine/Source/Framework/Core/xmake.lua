@@ -1,16 +1,6 @@
 target("ya-foundation-core")
     set_kind(ya_target_kind())
     ya_std_module("YA_CORE_API")
-    -- Export contract (default hidden, explicit export): compile this shared
-    -- module's own TUs with hidden default visibility, so only declarations
-    -- carrying YA_CORE_API (resolved to YA_API_EXPORT) stay in the export
-    -- table. A consumer that references an unannotated Core symbol fails to
-    -- link with "undefined symbol", which points at the declaration that needs
-    -- the macro. Applied on the compile-flag axis rather than set_symbols()
-    -- because xmake's "symbols" axis is shared with debug info (-g): setting it
-    -- to "hidden" would also drop -g in debug builds.
-    add_cxflags("-fvisibility=hidden")
-    add_cxxflags("-fvisibility-inlines-hidden")
     add_includedirs("./0_include", { public = true })
     add_files("**.cpp")
     -- StackTrace: one interface (Core/StackTrace.h), four models, exactly one compiled. Which one is a build

@@ -72,6 +72,48 @@ function ya_process_allocator()
     add_files(path.join(YA_SOURCE_ROOT, "Framework/Core/Memory/ProcessAllocatorInstall.cpp"))
 end
 
+--- Modules that have not adopted the export contract yet: they keep their
+--- current (everything-exported) visibility until their annotation sweep lands.
+--- Keyed by the api macro passed to ya_std_module().
+---
+--- TRANSITIONAL. This table exists only so the default-hidden flag can live in
+--- one place while the per-module annotations are still missing. A module leaves
+--- it when its sweep lands, and the final change MUST delete it: deleting it
+--- while an entry remains would silently re-expose that module, so an empty
+--- table is a precondition, not a formality.
+local YA_UNANNOTATED_MODULES = {
+    YA_APP_CONTROL_API = true,
+    YA_APP_KERNEL_API = true,
+    YA_AUDIO_API = true,
+    YA_COMPONENT_LINKAGE_API = true,
+    YA_ECS_CORE_API = true,
+    YA_ECS_SYSTEMS_API = true,
+    YA_GAME_EDITOR_API = true,
+    YA_GAME_RUNTIME_API = true,
+    YA_GUI_API = true,
+    YA_HIERARCHY_API = true,
+    YA_MODULE_MANAGER_API = true,
+    YA_PHYSICS_2D_API = true,
+    YA_PHYSICS_API = true,
+    YA_RENDER_2D_API = true,
+    YA_RENDER_3D_API = true,
+    YA_RENDER_ECS_ADAPTERS_API = true,
+    YA_RENDER_GRAPH_API = true,
+    YA_RENDER_RESOURCES_API = true,
+    YA_RESOURCE_API = true,
+    YA_RESOURCE_CORE_API = true,
+    YA_RESOURCE_IMPORT_API = true,
+    YA_RESOURCE_LOADER_API = true,
+    YA_RHI_API = true,
+    YA_RHI_BACKEND_API = true,
+    YA_SCENE_2D_API = true,
+    YA_SCENE_3D_API = true,
+    YA_SCENE_CORE_API = true,
+    YA_SCENE_RUNTIME_API = true,
+    YA_SCENE_SERIALIZATION_API = true,
+    YA_SCRIPT_LUA_API = true,
+}
+
 --- Injects the shared module plumbing into the current target:
 ---   * the module's own export macro (api_macro) as a preprocessor alias to
 ---     YA_API_EXPORT -- no hand-written macros, no central macro table;
@@ -92,6 +134,20 @@ function ya_std_module(api_macro)
         add_defines("YA_SHARED=1", { public = true })
     end
     add_defines(api_macro .. "=YA_API_EXPORT", { public = true })
+    -- Export contract (default hidden, explicit export): a shared module
+    -- compiles with hidden default visibility, so only declarations carrying
+    -- its api macro (resolved to YA_API_EXPORT) stay in the export table. A
+    -- consumer that references an unannotated symbol then fails to link with
+    -- "undefined symbol", which names the declaration that needs the macro.
+    --
+    -- Compile-flag axis, not set_symbols(): xmake's "symbols" axis is shared
+    -- with debug info (-g), so setting it to "hidden" would also drop -g.
+    -- Windows keeps dllexport/dllimport (Api.h already encodes that); monolith
+    -- has no cross-image boundary to protect.
+    if not is_plat("windows") and not monolith and not YA_UNANNOTATED_MODULES[api_macro] then
+        add_cxflags("-fvisibility=hidden")
+        add_cxxflags("-fvisibility-inlines-hidden")
+    end
     if get_config("ya_enable_unity-build") then
         add_rules("c++.unity_build", { batchsize = 6 })
     end
