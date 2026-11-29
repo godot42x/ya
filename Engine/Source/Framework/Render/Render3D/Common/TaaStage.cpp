@@ -1,3 +1,4 @@
+#include "RHI/Core/RenderingInfoUtils.h"
 #include "Render3D/Common/TaaStage.h"
 
 #include "Core/Common/DeferredDeletionQueue.h"

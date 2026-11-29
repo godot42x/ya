@@ -1,3 +1,4 @@
+#include "GameRuntime/AppRenderSubsystem.h"
 #include "GameRuntime/AppRenderServices.h"
 
 #include "GameRuntime/AppRenderState.h"

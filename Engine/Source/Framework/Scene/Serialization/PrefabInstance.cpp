@@ -1,3 +1,4 @@
+#include "Scene3D/TransformComponent.h"
 #include "Scene/Serialization/PrefabInstance.h"
 
 #include "Core/Common/AssetRefJson.h"
