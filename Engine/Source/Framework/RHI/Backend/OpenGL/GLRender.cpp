@@ -277,6 +277,10 @@ void GLRender::deriveCapabilities()
     const bool bComputeFloor     = bEs ? atLeast(3, 1) : atLeast(4, 3);
     _capabilities.computeShader  = bComputeFloor;
     _capabilities.storageBuffer  = bComputeFloor;
+    // GL has no push-constant stage and GL 4.1 will not grow one; the recorder's
+    // applyPushConstants() refuses by name, so a layout that declares ranges here
+    // would be a pass whose parameters never reach the shader.
+    _capabilities.pushConstant   = false;
     // The CONTEXT may offer indirect draws from GL 4.0 on, but this sink still refuses
     // them by name; a caller that reads true here would take a path that fails at replay.
     // The bit answers what can be recorded, and the sink's named refusal is what says the
@@ -294,11 +298,11 @@ void GLRender::deriveCapabilities()
     // One startup audit next to the version string: "this device lacks X" is a fact about
     // the boot, and finding it at frame 12 instead is how a caller draws the wrong thing.
     YA_CORE_INFO("GL device capabilities (from '{}'): geometryShader={} computeShader={} storageBuffer={} "
-                 "drawIndirect={} drawIndexedIndirect={} drawIndexedIndirectCount={} baseVertexDraw={} "
+                 "pushConstant={} drawIndirect={} drawIndexedIndirect={} drawIndexedIndirectCount={} baseVertexDraw={} "
                  "dynamicCullMode={} dynamicRendering={}",
                  info.apiVersion, _capabilities.geometryShader, _capabilities.computeShader,
-                 _capabilities.storageBuffer, _capabilities.drawIndirect, _capabilities.drawIndexedIndirect,
-                 _capabilities.drawIndexedIndirectCount, _capabilities.baseVertexDraw,
+                 _capabilities.storageBuffer, _capabilities.pushConstant, _capabilities.drawIndirect,
+                 _capabilities.drawIndexedIndirect, _capabilities.drawIndexedIndirectCount, _capabilities.baseVertexDraw,
                  _capabilities.dynamicCullMode, _capabilities.dynamicRendering);
 }
 

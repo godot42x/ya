@@ -229,6 +229,14 @@ void VulkanPipeline::cleanup()
 bool VulkanPipeline::recreate(const GraphicsPipelineCreateInfo& ci)
 {
     YA_PROFILE_FUNCTION_LOG();
+    // A layout that failed to create is null here, and the handle below is taken from it. Name
+    // the pipeline that lost its layout instead of dereferencing the absence.
+    if (ci.pipelineLayout == nullptr) {
+        YA_CORE_ERROR("graphics pipeline '{}' has no pipeline layout; creation refused (the layout that failed "
+                      "reports its own reason above)",
+                      ci.pipelineRenderingInfo.label);
+        return false;
+    }
     _ci           = ci;
     _guiNodeLabel = buildGuiNodeLabel();
     // TODO: precreate post create to avoid reentrance?
@@ -843,6 +851,14 @@ void VulkanComputePipeline::cleanup()
 
 bool VulkanComputePipeline::recreate(const ComputePipelineCreateInfo& ci)
 {
+    // Same refusal as the graphics path: a compute layout that never came back cannot be
+    // dereferenced into a VkPipelineLayout.
+    if (ci.pipelineLayout == nullptr) {
+        YA_CORE_ERROR("compute pipeline '{}' has no pipeline layout; creation refused (the layout that failed "
+                      "reports its own reason above)",
+                      ci.shaderDesc.cacheKey());
+        return false;
+    }
     _ci             = ci;
     _pipelineLayout = ci.pipelineLayout->as<VulkanPipelineLayout>();
     try {

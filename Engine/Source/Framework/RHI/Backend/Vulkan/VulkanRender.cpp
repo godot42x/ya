@@ -941,6 +941,9 @@ bool VulkanRender::createLogicDevice(uint32_t graphicsQueueCount, uint32_t prese
         _capabilities.geometryShader           = bSupportsGeometryShader;
         _capabilities.computeShader            = bHasComputeQueue;
         _capabilities.storageBuffer            = true;
+        // vkCmdPushConstants and the push-constant range in a pipeline layout are
+        // Vulkan 1.0 core, so every device this backend can create has the stage.
+        _capabilities.pushConstant             = true;
         _capabilities.drawIndirect             = true;
         _capabilities.drawIndexedIndirect      = true;
         // vertexOffset in vkCmdDrawIndexed is Vulkan 1.0 core, so every device

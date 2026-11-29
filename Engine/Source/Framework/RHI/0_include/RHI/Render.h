@@ -52,6 +52,11 @@ struct RenderCapabilities
     bool geometryShader      = false;
     bool computeShader       = false;
     bool storageBuffer       = false;
+    /// Push constants are a device stage, not a hint: Vulkan has one in 1.0
+    /// core, GL has none in any version this backend can meet. False means a
+    /// pipeline layout that declares ranges cannot exist here -- the backend
+    /// would drop them and the pass would record nothing.
+    bool pushConstant        = false;
     bool drawIndirect             = false;
     bool drawIndexedIndirect      = false;
     bool drawIndexedIndirectCount = false;
@@ -345,6 +350,7 @@ struct YA_RHI_API IRender : public plat_base<IRender>
     virtual uint32_t getUniformBufferOffsetAlignment() const { return 1; }
 
     virtual bool supportsGeometryShader() const { return getCapabilities().geometryShader; }
+    virtual bool supportsPushConstants() const { return getCapabilities().pushConstant; }
     virtual bool supportsMeshShader() const { return getCapabilities().meshShader; }
     virtual bool supportsComputeIndirect() const
     {

@@ -1,5 +1,6 @@
 #include "RHI/Core/CommandBuffer.h"
 #include "RHI/Core/FrameBuffer.h"
+#include "RHI/Core/Pipeline.h"
 #include "RHI/Core/RenderPass.h"
 #include "RHI/NativeWindow.h"
 #include "RHI/Render.h"
@@ -373,6 +374,28 @@ TEST_F(GLRenderPassFrameBufferTest, StateCacheIsTheOnlyFramebufferAuthority)
     _gl->state().useFramebuffer(0);
     EXPECT_EQ(framebufferBinding(), 0u);
     EXPECT_EQ(glGetError(), GLenum(GL_NO_ERROR));
+}
+
+/// GL has no push-constant stage and GL 4.1 will not grow one, so a layout that declares
+/// ranges here would be a pass whose parameters never reach the shader. The device fact is
+/// checked at creation, and the refusal names the layout: "unsupported" alone would leave the
+/// reader grepping every pass to find which one just lost its parameters.
+TEST_F(GLRenderPassFrameBufferTest, PushConstantLayoutIsRefusedByName)
+{
+    EXPECT_FALSE(_render->getCapabilities().pushConstant);
+    EXPECT_FALSE(_render->supportsPushConstants());
+
+    testing::internal::CaptureStdout();
+    const std::shared_ptr<IPipelineLayout> layout = IPipelineLayout::create(
+        _render.get(),
+        "GLPushConstantRefusal_TestLayout",
+        {PushConstantRange{.offset = 0, .size = 16, .stageFlags = EShaderStage::Vertex}},
+        {});
+    const std::string log = testing::internal::GetCapturedStdout();
+
+    EXPECT_EQ(layout, nullptr);
+    EXPECT_NE(log.find("GLPushConstantRefusal_TestLayout"), std::string::npos)
+        << "the refusal must name the layout, not only say it is unsupported; captured: " << log;
 }
 
 #endif // YA_HAVE_GL_BACKEND

@@ -8,6 +8,8 @@
 
 #include "WindowedSurfaceSupport.h"
 
+#include "RHI/Core/Pipeline.h"
+
 #include <gtest/gtest.h>
 
 namespace ya
@@ -61,6 +63,43 @@ TEST(RHISurfaceContext, AReleasedSurfaceIdDoesNotResolveToTheNextTenantOfItsSlot
     EXPECT_NE(secondId.generation, firstId.generation) << "a reused slot is a new tenant";
     EXPECT_EQ(render->findSurface(firstId), nullptr) << "the stale id must not name the new window";
     EXPECT_EQ(render->findSurface(secondId)->getNativeWindow(), &secondWindow);
+
+    render->waitIdle();
+    render->destroy();
+    delete render;
+}
+
+/// The push-constant capability is a device fact: Vulkan has the stage in 1.0 core, so the
+/// bit must be true and a layout that declares ranges must still come back. This is the
+/// other side of the creation gate -- the side that must keep working.
+TEST(RHISurfaceContext, VulkanAcceptsAPushConstantLayout)
+{
+    if (!test::vulkanDeviceAvailable()) {
+        GTEST_SKIP() << "the Vulkan backend is not compiled into this build";
+    }
+    SDLNativeWindow startupWindow;
+    if (!createTestWindow(startupWindow, "P5-PC-1", 64, 64)) {
+        GTEST_SKIP() << "SDL native window create failed";
+    }
+
+    const RenderCreateInfo renderCI = testRenderCI(startupWindow, 64, 64);
+    IRender*               render   = IRender::create(renderCI);
+    ASSERT_NE(render, nullptr);
+    ASSERT_TRUE(render->init(renderCI));
+
+    EXPECT_TRUE(render->getCapabilities().pushConstant);
+    EXPECT_TRUE(render->supportsPushConstants());
+
+    {
+        // The layout wraps a VkPipelineLayout built from the device, so it has to die before
+        // the device does.
+        const std::shared_ptr<IPipelineLayout> layout = IPipelineLayout::create(
+            render,
+            "VulkanPushConstant_TestLayout",
+            {PushConstantRange{.offset = 0, .size = 16, .stageFlags = EShaderStage::Vertex}},
+            {});
+        EXPECT_NE(layout, nullptr) << "Vulkan 1.0 core has the push-constant stage; the layout must exist";
+    }
 
     render->waitIdle();
     render->destroy();
