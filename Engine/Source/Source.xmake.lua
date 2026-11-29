@@ -104,7 +104,6 @@ local YA_UNANNOTATED_MODULES = {
     YA_RESOURCE_CORE_API = true,
     YA_RESOURCE_IMPORT_API = true,
     YA_RESOURCE_LOADER_API = true,
-    YA_RHI_BACKEND_API = true,
     YA_SCENE_2D_API = true,
     YA_SCENE_3D_API = true,
     YA_SCENE_CORE_API = true,
