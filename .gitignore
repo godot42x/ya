@@ -25,7 +25,7 @@ Intermediate
 
 Temp
 __pycache__
-build*
+build*/
 # The build service is source, not a generated build directory.
 !Script/ya_tools/build/
 
