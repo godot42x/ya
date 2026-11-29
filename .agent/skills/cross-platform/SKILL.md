@@ -32,6 +32,13 @@ Windows shared 构建需要导出跨模块使用的定义。宏选所属模块�
 - `LNK2019/LNK2001` 也可能来自缺定义、错误依赖、签名或 ABI 不一致，不能仅凭“源码有定义”断言缺导出。
 - 用 `dumpbin /exports <实际所属 DLL>` 与编译/链接行定位，不假定所有接口来自 ya-engine.dll。
 
+POSIX 侧从 2026-11-29 起同样是“默认隐藏、显式导出”：`ya_std_module()` 给所有 shared 模块加 `-fvisibility=hidden -fvisibility-inlines-hidden`（monolith 与 Windows 不加），`YA_API_EXPORT` 解析成 `visibility("default")`。漏标注不再只是 Windows 问题，macOS/Linux 的消费者会直接链接失败。
+
+- 判据是消费侧链接错误（`Undefined symbols ...`），按错误补标注后重建即过；不要靠人眼扫公开头。
+- 头里的宏不等于符号可见：定义写在 unity 块里、早于头声明时属性落不到符号上，定义行也要写宏。
+- 交付前跑 `./ya lint --only export-contract`：按镜像比对导出表与 allowlist，多导和少导都判红；`--update` 是评审动作（diff 就是 ABI 变化），不要为了让门禁变绿直接跑。
+- 门禁扫 `build/*/*/release` 下所有 `libya-*.dylib`：改名或删除 target 后遗留的旧 dylib 会以 `no table` 判红，先删旧产物再判，不要改表。
+
 ### 3. class/struct 前向声明必须与定义一致
 
 MSVC 对 `class` 与 `struct` 生成**不同的修饰名**。前向声明关键字与定义不一致时，同一
