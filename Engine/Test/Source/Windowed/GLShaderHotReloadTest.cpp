@@ -407,6 +407,35 @@ TEST_F(GLShaderHotReloadTest, KeepsTheLastGoodProgramWhenTheEditCannotBeExpresse
     EXPECT_EQ(pipeline->getHandle(), handleBefore);
 }
 
+/// A description loaded for the first time after its file changed compiles the text as it is now.
+/// That is what makes an edit that lands before the preload reaches a description harmless: nothing
+/// was cached under the description, and the module cache is keyed by the source, not by the name.
+/// Two storages over one cache directory model two runs, the second one loading for the first time.
+TEST_F(GLShaderHotReloadTest, FirstLoadAfterAnEditCompilesTheNewText)
+{
+    writeModule("Prefetched.slang", kOrange);
+
+    // The way an earlier run leaves it: the old text compiled and its module cached on disk.
+    std::shared_ptr<GLGraphicsPipeline> warm = createPipeline("Prefetched.slang");
+    ASSERT_NE(warm, nullptr);
+    EXPECT_EQ(centreOf(drawFrame(*warm)), kOrangePixel);
+
+    // The edit lands before anything loads the description again.
+    writeModule("Prefetched.slang", kBlue);
+
+    auto freshStorage = std::make_shared<ShaderStorage>(ShaderProcessorFactory()
+                                                            .withShaderStoragePath(_root.generic_string())
+                                                            .withCachedStoragePath((_root / "cache").generic_string())
+                                                            .FactoryNew());
+    _render->setShaderStorage(freshStorage);
+
+    std::shared_ptr<GLGraphicsPipeline> cold = createPipeline("Prefetched.slang");
+    ASSERT_NE(cold, nullptr);
+    EXPECT_EQ(centreOf(drawFrame(*cold)), kBluePixel)
+        << "the first load reads the file as it is now, not the module cached under the old text";
+    EXPECT_EQ(freshStorage->generation(), 1u) << "one load, one module stored";
+}
+
 #endif
 
 } // namespace ya

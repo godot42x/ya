@@ -27,6 +27,10 @@ namespace ya
 /// directory between two services would handle every edit twice and let either teardown remove the
 /// other's watches. The service is safe to destroy at any time -- the storage finalises the detach
 /// and waits for a notification already in flight (ShaderStorage::setLoadObserver).
+///
+/// An edit that lands before a description's first load needs no retry here: that load reads the
+/// file as it is now, and the module cache is keyed by the source text, so it compiles the edit.
+/// (GLShaderHotReloadTest.FirstLoadAfterAnEditCompilesTheNewText pins this.)
 struct YA_RHI_API ShaderHotReload
 {
     /// \param storage    the shader service whose modules it recompiles
