@@ -31,7 +31,7 @@
 ## GUI render surface
 
 - `GUIRenderSurface`（`Runtime/Compose`）是 GUI compose target 的唯一资源边界：
-  `createOffscreen()` 创建 Framework-owned `RenderTexture`，`wrapExternal()` 包装
+  `createOffscreen()` 创建 Framework-owned `ImageResource`，`wrapExternal()` 包装
   imported swapchain image；二者都经同一 `prepare()` / `record()` 调用
   `Render2DComposePass`。
 - surface 只拥有/保留目标 image、format 与最终 layout；**不** pump event、acquire
