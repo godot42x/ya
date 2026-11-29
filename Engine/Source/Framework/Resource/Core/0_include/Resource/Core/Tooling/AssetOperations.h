@@ -164,7 +164,7 @@ struct FAssetDepsFile
     std::string workspacePath;
 };
 
-struct FAssetDepsReport
+struct YA_RESOURCE_CORE_API FAssetDepsReport
 {
     std::string                  projectRoot;
     std::string                  engineRoot;

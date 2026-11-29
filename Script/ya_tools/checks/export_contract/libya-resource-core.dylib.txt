@@ -92,6 +92,7 @@ ya::DerivedCache::productPath(ya::AssetId const&, ya::FDerivedCurrent const&, ya
 ya::DerivedCache::publish(ya::AssetId const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::vector<ya::FDerivedInput, std::__1::allocator<ya::FDerivedInput>> const&, std::__1::map<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, ya::FDerivedProduct, std::__1::less<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>, std::__1::allocator<std::__1::pair<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const, ya::FDerivedProduct>>> const&, std::__1::__fs::filesystem::path const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
 ya::FAssetCheckReport::errorCount() const
 ya::FAssetCheckReport::warningCount() const
+ya::FAssetDepsReport::hasErrors() const
 ya::FAssetImportContext::addInput(std::__1::__fs::filesystem::path const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
 ya::FAssetImportContext::addProduct(ya::AssetId const&, ya::FDerivedProduct, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
 ya::FAssetImportContext::claimSubasset(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
