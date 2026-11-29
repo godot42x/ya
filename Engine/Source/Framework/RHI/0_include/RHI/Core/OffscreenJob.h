@@ -5,6 +5,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace ya
@@ -97,5 +98,45 @@ inline void finalizeSubmittedOffscreenJobs(std::vector<std::shared_ptr<Offscreen
     }
 }
 
+
+/// The symmetric exit to finalizeSubmittedOffscreenJobs: a recording that never became a
+/// submission has no fence to wait on, so its jobs fail here instead of staying Recorded
+/// until the next call drops them -- and each caller's onFinished runs exactly once.
+/// A cancelled job keeps its phase: cancellation has its own exit and its caller was
+/// already notified. The reason names the device step that refused the work in the log line.
+inline void failSubmittedOffscreenJobs(std::vector<std::shared_ptr<OffscreenJobState>>& jobs, std::string_view reason)
+{
+    std::string names;
+    size_t      failedCount = 0;
+    for (const auto& job : jobs) {
+        if (!job || job->phase == EOffscreenJobPhase::Cancelled) {
+            continue;
+        }
+        if (!names.empty()) {
+            names += ", ";
+        }
+        names += job->debugName.empty() ? "<unnamed>" : job->debugName;
+        ++failedCount;
+    }
+    if (failedCount != 0) {
+        YA_CORE_ERROR("failed {} submitted offscreen job(s) [{}]: {}", failedCount, names, reason);
+    }
+
+    std::vector<std::function<void()>> finished;
+    finished.reserve(jobs.size());
+    for (auto& job : jobs) {
+        if (!job || job->phase == EOffscreenJobPhase::Cancelled) {
+            continue;
+        }
+        job->phase = EOffscreenJobPhase::Failed;
+        if (job->onFinished) {
+            finished.push_back(job->onFinished);
+        }
+    }
+    jobs.clear();
+    for (auto& callback : finished) {
+        callback();
+    }
+}
 
 } // namespace ya

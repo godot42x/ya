@@ -85,7 +85,10 @@ void OffscreenTaskService::tick(IOffscreenTaskScheduler& scheduler)
     scheduler.updateOffscreenTasks(cmdBuf.get(), &_submittedJobs);
 
     if (!cmdBuf->end()) {
-        YA_CORE_ERROR("Failed to end offscreen command buffer");
+        // The scheduler already filled _submittedJobs, but nothing reached the queue: without
+        // this exit the jobs stay Recorded, their callers are never notified, and the next
+        // tick clears them. The failure exit runs their onFinished instead.
+        failSubmittedOffscreenJobs(_submittedJobs, "offscreen command buffer end() was refused");
         return;
     }
 

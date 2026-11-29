@@ -7,7 +7,7 @@ namespace ya
 
 /// A sink that accepts every recorded command and remembers only that it saw one. Tests that need
 /// a command buffer without a backend (and without caring what it drew) use this.
-struct TestNullCommandSink final : public ICommandSink
+struct TestNullCommandSink : public ICommandSink
 {
     uint32_t executes = 0;
     uint32_t commands = 0;
