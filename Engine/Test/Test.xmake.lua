@@ -116,6 +116,9 @@ if get_config("ya_profile") ~= "gui" then
         -- Backend-specific smoke lives in its own target (ya-rhi-vulkan-smoke),
         -- which only exists in a configure that compiles that backend.
         remove_files("./Source/RhiVulkan/*.cpp")
+        -- The GLSL generator has its own minimal-closure target
+        -- (ya-shader-glslgen-test); it does not belong in the aggregate either.
+        remove_files("./Source/ShaderGlslGen/*.cpp")
         add_includedirs("./Source/Support")
 
         add_deps("ya-engine", "ya-module-fixture", "ya-game-editor", "ya-resource-import")
@@ -219,6 +222,18 @@ if get_config("ya_profile") ~= "gui" then
         set_group("test")
         ya_test_sources("Support", "ScriptLua")
         add_deps("ya-script-lua")
+        add_packages("gtest")
+    end
+
+    -- GLSL generator closure: links ONLY the generator (RHI + spirv-cross' GLSL
+    -- backend). It must not need the GL backend, a device, or Slang -- the
+    -- fixtures are already-compiled SPIR-V, which is exactly the runtime's input.
+    target("ya-shader-glslgen-test")
+    do
+        set_kind("binary")
+        set_group("test")
+        ya_test_sources("Support", "ShaderGlslGen")
+        add_deps("ya-shader-glslgen")
         add_packages("gtest")
     end
 

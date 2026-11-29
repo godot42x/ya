@@ -82,6 +82,12 @@ if ya_has_vulkan_backend() then
             add_packages("glad", "libsdl3", { public = true })
             add_defines("GL_SILENCE_DEPRECATION")
         end
+        if ya_has_opengl_backend() then
+            -- Private: the GL producer is the only caller, and no public header
+            -- names this module, so nothing outside this backend needs it on its
+            -- include path or its link line.
+            add_deps("ya-shader-glslgen")
+        end
         add_packages("vulkansdk", "vulkan-memory-allocator", { public = true })
         add_packages("stb")
 end
@@ -119,6 +125,9 @@ if ya_has_opengl_backend() and not ya_has_vulkan_backend() then
         -- texture-compat objects through the interface-driven helpers that live in
         -- the backend-agnostic glue layer. One-way, exactly as ya-rhi-vulkan has it.
         add_deps("ya-rhi-backend-common")
+        -- SPIR-V -> GLSL is a GL-only capability: it is that backend's dependency,
+        -- not the engine aggregate's, so a Vulkan configure never links it.
+        add_deps("ya-shader-glslgen")
         add_packages("glad", { public = true })
         add_packages("libsdl3")
         -- macOS marks every GL entry point deprecated; the backend targets 4.1

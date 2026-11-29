@@ -148,6 +148,10 @@ add_requires("vulkansdk", {
             "spirv-cross-core",
             "spirv-cross-util",
             "spirv-cross-reflect",
+            -- CompilerGLSL: the GLSL text backend. Vulkan builds never call it,
+            -- but the same SDK must supply it for the GL runtime translator and
+            -- the offline bake, so it is fetched here beside the reflection libs.
+            "spirv-cross-glsl",
         }
     }
 })

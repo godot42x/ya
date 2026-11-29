@@ -728,8 +728,10 @@ CI_CELLS: dict[str, tuple[tuple[str, ...], ...]] = {
         ("b", "ya-resource-runtime-closure-test"),
         ("b", "ya-rhi-vulkan-smoke"),
         ("b", "ya-render-3d-test"),
+        ("b", "ya-shader-glslgen-test"),
         ("b", "ya-gui-workbench-workspace-test"),
         ("r", "ya-testing"),
+        ("r", "ya-shader-glslgen-test"),
         # Every tracked scene / UI / tileset document must load without a dead field. It runs HERE, not in the
         # build-free gates cell, because it judges with the reflection registry compiled into ya-testing: without
         # that binary the honest answer is "environment not ready", which is not what a pre-build gate should
