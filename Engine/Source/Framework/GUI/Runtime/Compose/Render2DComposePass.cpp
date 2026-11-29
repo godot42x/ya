@@ -3,7 +3,7 @@
 
 #include "Render2D/ScreenDraw.h"
 #include "RHI/Core/CommandBuffer.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Backend/TextureLibrary.h"
 
 #include <array>
@@ -172,7 +172,7 @@ void prepareRender2DComposePassPipeline(ScreenDrawRecorder& recorder,
 }
 
 void recordRender2DComposePass(CommandBuffer*                 cmdBuf,
-                               RenderTexture&                  target,
+                               ImageResource&                  target,
                                const UIFrameSnapshot*          uiFrameSnapshot,
                                const FRender2DComposePassDesc& passDesc,
                                ScreenDrawRecorder&             recorder,

@@ -9,7 +9,7 @@
 #include "RHI/Core/DescriptorSet.h"
 #include "Graph/RenderGraphExecutor.h"
 #include "RHI/Core/Pipeline.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Core/RenderTargetCreateInfo.h"
 #include "RHI/Render.h"
 #include "Render3D/ViewRenderData.h"

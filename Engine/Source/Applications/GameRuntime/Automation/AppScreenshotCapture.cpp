@@ -9,7 +9,7 @@
 #include "RHI/Core/CommandBuffer.h"
 #include "RHI/Core/OffscreenJob.h"
 #include "RHI/Core/RenderResourceFactory.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Render.h"
 #include "GameRuntime/Automation/ImageFileWriter.h"
 
@@ -161,7 +161,7 @@ ScreenshotSourceInfo makeScreenshotSourceInfo(Texture* texture)
     };
 }
 
-ScreenshotSourceInfo makeScreenshotSourceInfo(RenderTexture* image)
+ScreenshotSourceInfo makeScreenshotSourceInfo(ImageResource* image)
 {
     if (!image || !image->getImage()) {
         return {};
@@ -203,7 +203,7 @@ RGImportedBufferDesc makeImportedReadbackBufferDesc(const std::shared_ptr<IBuffe
 
 bool executeScreenshotCopyGraph(RenderGraphExecutor& executor,
                                 CommandBuffer&      cmdBuf,
-                                const RenderTexture& sourceImage,
+                                const ImageResource& sourceImage,
                                 EImageLayout::T      initialLayout,
                                 EImageLayout::T      finalLayout,
                                 const std::shared_ptr<IBuffer>& readbackBuffer,
@@ -317,9 +317,9 @@ bool writePngFromReadback(const AppScreenshotCaptureState& state)
 
 bool AppScreenshotCapture::request(IRender*                        render,
                                    const OffscreenJobQueueService& offscreenQueueService,
-                                   std::shared_ptr<RenderTexture>  postprocessSourceImage,
-                                   std::shared_ptr<RenderTexture>  viewportSourceImage,
-                                   std::shared_ptr<RenderTexture>  presentationSourceImage,
+                                   std::shared_ptr<ImageResource>  postprocessSourceImage,
+                                   std::shared_ptr<ImageResource>  viewportSourceImage,
+                                   std::shared_ptr<ImageResource>  presentationSourceImage,
                                    AppScreenshotCaptureState&      state,
                                    const std::string&              outputPath,
                                    EAutomationScreenshotTarget     target)
@@ -335,7 +335,7 @@ bool AppScreenshotCapture::request(IRender*                        render,
         return false;
     }
 
-    const std::shared_ptr<RenderTexture> selectedRenderTexture =
+    const std::shared_ptr<ImageResource> selectedRenderImage =
         target == EAutomationScreenshotTarget::Presentation
             ? presentationSourceImage
             : (postprocessSourceImage ? postprocessSourceImage : viewportSourceImage);
@@ -386,7 +386,7 @@ bool AppScreenshotCapture::request(IRender*                        render,
 
     auto job       = std::make_shared<OffscreenJobState>();
     job->debugName = "AutomationScreenshotCapture";
-    job->executeFn = [capturedSource = selectedRenderTexture,
+    job->executeFn = [capturedSource = selectedRenderImage,
                       copyExecutor = state.copyExecutor,
                       readbackBuffer = state.readbackBuffer](CommandBuffer* cmdBuf, ImageResource*) -> bool
     {
@@ -423,10 +423,10 @@ bool AppScreenshotCapture::appendPresentationCapture(uint64_t hostTick,
         return false;
     }
 
-    const auto& sourceRenderTexture = state.presentationSourceImage;
-    const Extent2D extent = sourceRenderTexture->getExtent();
+    const auto& sourceRenderImage = state.presentationSourceImage;
+    const Extent2D extent = sourceRenderImage->getExtent();
     if (extent.width != state.width || extent.height != state.height ||
-        sourceRenderTexture->getFormat() != state.sourceFormat ||
+        sourceRenderImage->getFormat() != state.sourceFormat ||
         presentationExtent.width != extent.width || presentationExtent.height != extent.height) {
         YA_CORE_ERROR("Presentation screenshot source changed before capture recording");
         state.bFailed                     = true;
@@ -446,7 +446,7 @@ bool AppScreenshotCapture::appendPresentationCapture(uint64_t hostTick,
 
     state.width                       = extent.width;
     state.height                      = extent.height;
-    state.sourceFormat                = sourceRenderTexture->getFormat();
+    state.sourceFormat                = sourceRenderImage->getFormat();
     state.recordedTick          = hostTick + 1;
     state.presentationSourceImage.reset();
     state.bPendingPresentationCapture = false;

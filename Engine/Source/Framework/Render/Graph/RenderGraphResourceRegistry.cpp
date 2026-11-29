@@ -391,7 +391,7 @@ std::shared_ptr<RenderGraphResourceRegistry::TextureEntry> RenderGraphResourceRe
     }
 
     auto entry = std::make_shared<TextureEntry>(TextureEntry{
-        .resource        = RenderTexture::adopt(createImageResource(_factory, makeImageResourceDesc(desc))),
+        .resource        = createImageResource(_factory, makeImageResourceDesc(desc)),
         .desc            = desc,
         .allocationDesc  = desc,
         .pooledTransient = true,
@@ -509,7 +509,7 @@ ImageViewCreateInfo RenderGraphResourceRegistry::makeDefaultViewDesc(const RGTex
     };
 }
 
-std::shared_ptr<RenderTexture> RenderGraphResourceRegistry::wrapImportedTexture(const RGImportedTextureDesc& desc)
+std::shared_ptr<ImageResource> RenderGraphResourceRegistry::wrapImportedTexture(const RGImportedTextureDesc& desc)
 {
     auto image = desc.resource ? desc.resource->getImageShared() : nullptr;
     auto view  = desc.resource ? desc.resource->getImageViewShared() : nullptr;
@@ -537,7 +537,7 @@ std::shared_ptr<RenderTexture> RenderGraphResourceRegistry::wrapImportedTexture(
     resource->image = std::move(image);
     resource->defaultView = std::move(view);
     resource->retainedResources = desc.retainedResources;
-    return RenderTexture::adopt(std::move(resource));
+    return resource;
 }
 
 void RenderGraphResourceRegistry::pruneAbsentImports(const RenderGraph& graph)
@@ -658,8 +658,8 @@ void RenderGraphResourceRegistry::syncImportedTexture(const RGTextureResource& t
         auto& entry             = *existing->second;
         bool  bRetiredKeepAlive = refreshRetainedResources(entry.imported->retainedResources, texture.imported->retainedResources);
         entry.imported          = texture.imported;
-        if (entry.resource && entry.resource->resource) {
-            bRetiredKeepAlive |= refreshRetainedResources(entry.resource->resource->retainedResources, texture.imported->retainedResources);
+        if (entry.resource) {
+            bRetiredKeepAlive |= refreshRetainedResources(entry.resource->retainedResources, texture.imported->retainedResources);
         }
         if (bRetiredKeepAlive) {
             recordEvent(ERGRegistryEvent::RetainedRefreshed, true, texture.handle.index, changes, false, key.scope, key.label);
@@ -869,13 +869,13 @@ void RenderGraphResourceRegistry::clear()
     _importedBufferBindings.clear();
 }
 
-const RenderTexture* RenderGraphResourceRegistry::resolveTexture(RGTextureHandle handle) const
+const ImageResource* RenderGraphResourceRegistry::resolveTexture(RGTextureHandle handle) const
 {
     const auto it = _textures.find(handle);
     return it != _textures.end() && it->second ? it->second->resource.get() : nullptr;
 }
 
-std::shared_ptr<RenderTexture> RenderGraphResourceRegistry::resolveTextureShared(RGTextureHandle handle) const
+std::shared_ptr<ImageResource> RenderGraphResourceRegistry::resolveTextureShared(RGTextureHandle handle) const
 {
     const auto it = _textures.find(handle);
     return it != _textures.end() && it->second ? it->second->resource : nullptr;

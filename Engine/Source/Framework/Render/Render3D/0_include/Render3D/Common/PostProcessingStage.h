@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Core/Base.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Core/Texture.h"
 #include "Render3D/Pipelines/BasicPostprocessing.h"
 #include "Render3D/Pipelines/BloomPostprocessing.h"

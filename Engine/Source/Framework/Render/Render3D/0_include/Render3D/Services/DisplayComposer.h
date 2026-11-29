@@ -20,7 +20,7 @@ struct IRender;
 struct IRenderSurfaceContext;
 struct ISwapchain;
 class FrameRecording;
-struct RenderTexture;
+struct ImageResource;
 struct ISurfaceBackdropWriter;
 
 /**
@@ -98,7 +98,7 @@ struct YA_RENDER_3D_API DisplayComposer
     /// the swapchain itself. Legitimate outside the record window (automation
     /// capture, render-target catalogs); recording paths must pass the acquired
     /// token instead (see `recordDisplayCompose`).
-    [[nodiscard]] std::shared_ptr<RenderTexture> getCurrentPresentationImageShared() const;
+    [[nodiscard]] std::shared_ptr<ImageResource> getCurrentPresentationImageShared() const;
     [[nodiscard]] uint32_t                     getCurrentPresentationImageIndex() const;
     [[nodiscard]] ISwapchain*                  getSwapchain() const;
 
@@ -106,7 +106,7 @@ struct YA_RENDER_3D_API DisplayComposer
     IRender*               _render  = nullptr;
     IRenderSurfaceContext* _present = nullptr;
     std::vector<std::unique_ptr<RenderGraphExecutor>> _presentationGraphExecutors;
-    std::vector<std::shared_ptr<RenderTexture>>       _presentationImages;
+    std::vector<std::shared_ptr<ImageResource>>       _presentationImages;
     ISurfaceBackdropWriter*                           _backdropWriter = nullptr;
 };
 

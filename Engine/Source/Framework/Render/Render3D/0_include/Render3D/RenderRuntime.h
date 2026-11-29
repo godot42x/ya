@@ -47,7 +47,7 @@ struct Scene;
 struct EnvironmentLightingProcessor;
 struct ForwardRenderPipeline;
 struct Texture;
-struct RenderTexture;
+struct ImageResource;
 struct ImageResource;
 struct BasicPostprocessing;
 struct DeferredRenderPipeline;
@@ -262,7 +262,7 @@ struct YA_RENDER_3D_API RenderRuntime
     /// parameter because "the window's image" is only meaningful for a named
     /// window -- with more than one surface, an unnamed getter would have to
     /// pick one and call it the current one.
-    [[nodiscard]] std::shared_ptr<RenderTexture> getPresentationImageShared(
+    [[nodiscard]] std::shared_ptr<ImageResource> getPresentationImageShared(
         IRenderSurfaceContext& surface) const;
     /// The recording in progress for `flightSlot`, or null when that flight is
     /// not recording. The mutable overload exists because recording *into* a

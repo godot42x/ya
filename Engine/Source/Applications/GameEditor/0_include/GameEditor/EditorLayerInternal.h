@@ -15,7 +15,7 @@
 #include "Scene3D/TransformComponent.h"
 #include "ECS/System/RayCastMousePickingSystem.h"
 #include "ECS/Systems/TransformSystem.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "Resource/AssetManager.h"
 #include "RHI/Backend/TextureLibrary.h"

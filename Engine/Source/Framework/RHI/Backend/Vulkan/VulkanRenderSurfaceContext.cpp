@@ -2,7 +2,6 @@
 
 #include "RHI/Core/CommandBuffer.h"
 #include "RHI/Core/ImageResource.h"
-#include "RHI/Core/RenderTexture.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/NativeWindow.h"
 #include "RHI/Backend/Vulkan/VulkanCommandSink.h"
@@ -30,7 +29,7 @@ constexpr uint64_t kFenceTimeout = UINT64_MAX;
 bool VulkanRenderSurfaceContext::buildPresentationImages(
     IRenderResourceFactory& factory,
     const char* labelPrefix,
-    std::vector<std::shared_ptr<RenderTexture>>& outImages)
+    std::vector<std::shared_ptr<ImageResource>>& outImages)
 {
     outImages.clear();
     if (!_swapChain) {
@@ -97,7 +96,7 @@ bool VulkanRenderSurfaceContext::buildPresentationImages(
         };
         resource->image       = std::move(importedImage);
         resource->defaultView = std::move(imageView);
-        outImages.push_back(RenderTexture::adopt(std::move(resource)));
+        outImages.push_back(std::move(resource));
     }
     return !outImages.empty();
 }

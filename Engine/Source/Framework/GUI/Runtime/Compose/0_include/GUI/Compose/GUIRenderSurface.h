@@ -2,7 +2,7 @@
 
 #include "Core/Api.h"
 #include "GUI/Compose/Render2DComposePass.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 
 #include <memory>
 #include <string>
@@ -14,7 +14,7 @@ class CommandBuffer;
 struct IRenderResourceFactory;
 
 /// Description for a GUI-owned offscreen compose target. The surface owns its
-/// RenderTexture; callers must recreate it only at a frame boundary after any
+/// ImageResource; callers must recreate it only at a frame boundary after any
 /// command buffer that retained the old image has completed.
 struct FGUIRenderSurfaceDesc
 {
@@ -33,7 +33,7 @@ struct FGUIRenderSurfaceDesc
 class YA_GUI_API GUIRenderSurface final
 {
 private:
-    std::shared_ptr<RenderTexture> _image;
+    std::shared_ptr<ImageResource> _image;
     EImageLayout::T              _finalLayout = EImageLayout::Undefined;
 
 public:
@@ -46,11 +46,11 @@ public:
     /// Wrap an image whose lifetime is owned by the caller. Used for imported
     /// swapchain images; the surface only retains it while recording.
     [[nodiscard]] static std::shared_ptr<GUIRenderSurface> wrapExternal(
-        std::shared_ptr<RenderTexture> image,
+        std::shared_ptr<ImageResource> image,
         EImageLayout::T              finalLayout);
 
     [[nodiscard]] bool isValid() const;
-    [[nodiscard]] const std::shared_ptr<RenderTexture>& getRenderImage() const { return _image; }
+    [[nodiscard]] const std::shared_ptr<ImageResource>& getRenderImage() const { return _image; }
     [[nodiscard]] EImageLayout::T getFinalLayout() const { return _finalLayout; }
 
     /// Display compose targets finish as PresentSrcKHR (imported swapchain).
@@ -79,7 +79,7 @@ public:
                 const std::function<void(ScreenDrawList&)>& extraContent = {}) const;
 
 private:
-    GUIRenderSurface(std::shared_ptr<RenderTexture> image, EImageLayout::T finalLayout);
+    GUIRenderSurface(std::shared_ptr<ImageResource> image, EImageLayout::T finalLayout);
 };
 
 } // namespace ya

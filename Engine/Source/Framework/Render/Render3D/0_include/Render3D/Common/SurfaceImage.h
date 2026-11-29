@@ -12,7 +12,7 @@ namespace ya
 
 class CommandBuffer;
 struct IImageView;
-struct RenderTexture;
+struct ImageResource;
 class FrameRecording;
 
 /// Which transfer function the numbers in a finished image already carry.
@@ -37,7 +37,7 @@ enum class EImageEncoding : uint8_t
 /// pass that writes it into a surface.
 struct FSurfaceImage
 {
-    std::shared_ptr<RenderTexture> image;
+    std::shared_ptr<ImageResource> image;
     EImageEncoding                 encoding = EImageEncoding::DisplayEncoded;
 
     /// Whether there is an image at all. Not a check of the resource behind it:

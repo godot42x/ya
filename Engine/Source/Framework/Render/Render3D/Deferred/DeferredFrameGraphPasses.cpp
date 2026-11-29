@@ -77,7 +77,7 @@ void createAttachmentTextures(DeferredFrameGraphPassContext& context)
     const auto importTarget = [&](EViewAttachment role, std::string_view label, EImageLayout::T finalLayout, EImageUsage::T usage) {
         auto target = context.targets->find(role);
         YA_CORE_ASSERT(target != nullptr, "Deferred View target is missing role {}", static_cast<uint32_t>(role));
-        return context.graph.importTexture(makeImportedTextureDesc(*target, label, finalLayout, usage));
+        return context.graph.importTexture(makeImportedTextureDesc(target, label, finalLayout, usage));
     };
 
     for (uint32_t attachmentIndex = 0; attachmentIndex < graphResources.textures.gBufferColors.size(); ++attachmentIndex) {
@@ -237,7 +237,7 @@ void appendLight(DeferredFrameGraphPassContext& context)
                                     "DeferredLight.Environment.Prefilter",
                                     EImageLayout::ShaderReadOnlyOptimal));
         graphResources.textures.environmentBrdfLut = graph.importTexture(
-            makeImportedTextureDesc(*context.environmentLighting->brdfLut,
+            makeImportedTextureDesc(context.environmentLighting->brdfLut,
                                     "DeferredLight.Environment.BrdfLut",
                                     EImageLayout::ShaderReadOnlyOptimal));
     }

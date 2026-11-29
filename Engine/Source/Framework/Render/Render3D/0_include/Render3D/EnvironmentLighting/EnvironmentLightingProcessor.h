@@ -18,7 +18,6 @@
 #include "ECS/Systems/Components/TerrainComponent.h"
 #include "RHI/Core/OffscreenJob.h"
 #include "RHI/Core/ImageResource.h"
-#include "RHI/Core/RenderTexture.h"
 #include "Render3D/Common/EnvironmentLightingSceneResources.h"
 #include "Render3D/Pipelines/CubeMap2PBRIrradianceMap.h"
 #include "Render3D/Pipelines/CubeMap2PBRPrefilteredEnv.h"
@@ -48,7 +47,7 @@ struct SkyboxPendingBatchLoadState
 
 struct SkyboxDerivedResource
 {
-    std::shared_ptr<RenderTexture>                 cubemapRenderImage   = nullptr;
+    std::shared_ptr<ImageResource>                 cubemapRenderImage   = nullptr;
     stdptr<Texture>                                cubemapTexture       = nullptr;
     stdptr<Texture>                                sourcePreviewTexture = nullptr;
     std::array<stdptr<IImageView>, CubeFace_Count> cubemapFacePreviewViews{};
@@ -72,7 +71,7 @@ struct SkyboxRuntimeState
     std::string                                    derivedKey;
     ESkyboxResolveState                            resolveState = ESkyboxResolveState::Dirty;
     std::shared_ptr<SkyboxDerivedResource>         boundResource;
-    std::shared_ptr<RenderTexture>                 cubemapRenderImage   = nullptr;
+    std::shared_ptr<ImageResource>                 cubemapRenderImage   = nullptr;
     stdptr<Texture>                                cubemapTexture       = nullptr;
     stdptr<Texture>                                sourcePreviewTexture = nullptr;
     std::array<stdptr<IImageView>, CubeFace_Count> cubemapFacePreviewViews{};
@@ -96,12 +95,12 @@ struct EnvironmentLightingDerivedResource
 {
     static constexpr uint32_t                                 MAX_PREFILTER_PREVIEW_MIPS = 16;
 
-    std::shared_ptr<RenderTexture>                            cubemapRenderImage       = nullptr;
+    std::shared_ptr<ImageResource>                            cubemapRenderImage       = nullptr;
     stdptr<Texture>                                           cubemapTexture           = nullptr;
     std::array<stdptr<IImageView>, CubeFace_Count>            cubemapFacePreviewViews{};
-    std::shared_ptr<RenderTexture>                            irradianceRenderImage    = nullptr;
+    std::shared_ptr<ImageResource>                            irradianceRenderImage    = nullptr;
     std::array<stdptr<IImageView>, CubeFace_Count>            irradianceFacePreviewViews{};
-    std::shared_ptr<RenderTexture>                            prefilterRenderImage     = nullptr;
+    std::shared_ptr<ImageResource>                            prefilterRenderImage     = nullptr;
     std::array<std::array<stdptr<IImageView>, CubeFace_Count>, MAX_PREFILTER_PREVIEW_MIPS> prefilterMipFacePreviewViews{};
     uint32_t                                                  prefilterPreviewMipCount = 0;
     uint64_t                                                  lastUsedTick            = 0;
@@ -143,12 +142,12 @@ struct EnvironmentLightingRuntimeState
     EEnvironmentLightingIrradianceResolveState                 irradianceState = EEnvironmentLightingIrradianceResolveState::Dirty;
     EEnvironmentLightingPrefilterResolveState                  prefilterState = EEnvironmentLightingPrefilterResolveState::Dirty;
     std::shared_ptr<EnvironmentLightingDerivedResource>       boundResource;
-    std::shared_ptr<RenderTexture>                            cubemapRenderImage           = nullptr;
+    std::shared_ptr<ImageResource>                            cubemapRenderImage           = nullptr;
     stdptr<Texture>                                           cubemapTexture               = nullptr;
     std::array<stdptr<IImageView>, CubeFace_Count>            cubemapFacePreviewViews{};
-    std::shared_ptr<RenderTexture>                            irradianceRenderImage        = nullptr;
+    std::shared_ptr<ImageResource>                            irradianceRenderImage        = nullptr;
     std::array<stdptr<IImageView>, CubeFace_Count>            irradianceFacePreviewViews{};
-    std::shared_ptr<RenderTexture>                            prefilterRenderImage         = nullptr;
+    std::shared_ptr<ImageResource>                            prefilterRenderImage         = nullptr;
     std::array<std::array<stdptr<IImageView>, CubeFace_Count>, MAX_PREFILTER_PREVIEW_MIPS> prefilterMipFacePreviewViews{};
     uint32_t                                                  prefilterPreviewMipCount     = 0;
     std::shared_ptr<EnvironmentLightingPendingBatchLoadState> pendingBatchLoad;
@@ -178,7 +177,7 @@ struct EnvironmentLightingRuntimeState
 
 struct SkyboxPreviewInfo
 {
-    std::shared_ptr<RenderTexture>           cubemapRenderImage   = nullptr;
+    std::shared_ptr<ImageResource>           cubemapRenderImage   = nullptr;
     std::shared_ptr<IImage>                  cubemapImage         = nullptr;
     Texture*                                sourcePreviewTexture = nullptr;
     std::array<IImageView*, CubeFace_Count> cubemapFaceViews{};
@@ -187,13 +186,13 @@ struct SkyboxPreviewInfo
 
 struct EnvironmentLightingPreviewInfo
 {
-    std::shared_ptr<RenderTexture>           cubemapRenderImage        = nullptr;
+    std::shared_ptr<ImageResource>           cubemapRenderImage        = nullptr;
     std::shared_ptr<IImage>                  cubemapImage              = nullptr;
     std::array<IImageView*, CubeFace_Count> cubemapFaceViews{};
-    std::shared_ptr<RenderTexture>           irradianceRenderImage     = nullptr;
+    std::shared_ptr<ImageResource>           irradianceRenderImage     = nullptr;
     std::shared_ptr<IImage>                  irradianceImage           = nullptr;
     std::array<IImageView*, CubeFace_Count> irradianceFaceViews{};
-    std::shared_ptr<RenderTexture>           prefilterRenderImage      = nullptr;
+    std::shared_ptr<ImageResource>           prefilterRenderImage      = nullptr;
     std::shared_ptr<IImage>                  prefilterImage            = nullptr;
     std::array<std::array<IImageView*, CubeFace_Count>, EnvironmentLightingRuntimeState::MAX_PREFILTER_PREVIEW_MIPS> prefilterMipFaceViews{};
     uint32_t                                prefilterMipCount     = 0;

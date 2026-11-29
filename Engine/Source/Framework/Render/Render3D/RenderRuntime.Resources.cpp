@@ -3,7 +3,7 @@
 #include "Render3D/Common/RenderRuntimeHostServices.h"
 #include "Render3D/Services/DebugRenderSystem.h"
 #include "Render3D/Services/MaterialRuntimeCache.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Core/Swapchain.h"
 #include "RHI/NativeWindow.h"

@@ -3,7 +3,7 @@
 #include "GLRender.h"
 
 #include "RHI/Core/CommandBuffer.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 // The constructor takes the window by its RHI type and binds the seam base from it, so
 // the derivation has to be complete here.
 #include "RHI/NativeWindow.h"
@@ -43,7 +43,7 @@ bool GLRenderSurfaceContext::init(const SwapchainCreateInfo& ci)
 }
 
 bool GLRenderSurfaceContext::buildPresentationImages(IRenderResourceFactory& factory, const char* labelPrefix,
-                                                     std::vector<std::shared_ptr<RenderTexture>>& outImages)
+                                                     std::vector<std::shared_ptr<ImageResource>>& outImages)
 {
     (void)factory;
     (void)labelPrefix;

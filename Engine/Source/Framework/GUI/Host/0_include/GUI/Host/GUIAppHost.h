@@ -53,7 +53,7 @@ struct IRender; // forward decl: getRender() returns it, no definition needed he
 struct ScreenDrawPipelines;
 struct INativeWindow;
 struct FGUIPresentExtensionContext;
-struct RenderTexture;
+struct ImageResource;
 
 struct FGUIWindowHostConfig
 {
@@ -293,7 +293,7 @@ private:
     /// mirror could not be created, in which case nothing was recorded.
     [[nodiscard]] bool recordOffscreenParityCapture(const FGUIPresentExtensionContext& ctx,
                                                     const UIFrameSnapshot&             snapshot,
-                                                    std::shared_ptr<RenderTexture>&    outImage);
+                                                    std::shared_ptr<ImageResource>&    outImage);
     /// GPU shot: copy the presented image itself into a readback buffer, still
     /// inside the same submission.
     void recordGpuShotCopy(const FGUIPresentExtensionContext& ctx);

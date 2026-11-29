@@ -16,7 +16,7 @@ class CommandBuffer;
 struct IRender;
 struct IRenderSurfaceContext;
 struct IFrameRecordExtensions;
-struct RenderTexture;
+struct ImageResource;
 class FrameRecording;
 struct FSurfaceImage;
 
@@ -70,7 +70,7 @@ struct YA_RENDER_3D_API SurfacePresentation
                               int32_t                 imageIndex);
 
     /// This surface's image for the acquired index, or null before acquire.
-    [[nodiscard]] std::shared_ptr<RenderTexture> currentImageShared() const;
+    [[nodiscard]] std::shared_ptr<ImageResource> currentImageShared() const;
 };
 
 } // namespace ya

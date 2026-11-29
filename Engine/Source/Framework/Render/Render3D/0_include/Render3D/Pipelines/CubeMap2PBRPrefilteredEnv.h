@@ -7,7 +7,6 @@
 #include "RHI/Core/Image.h"
 #include "RHI/Core/Pipeline.h"
 #include "RHI/Core/ImageResource.h"
-#include "RHI/Core/RenderTexture.h"
 #include "RHI/Core/Sampler.h"
 #include "RHI/Core/Texture.h"
 

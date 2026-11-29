@@ -29,7 +29,7 @@ struct StandInSurface final : IRenderSurfaceContext
     [[nodiscard]] ISwapchain*    getSwapchain() const override { return nullptr; }
     bool buildPresentationImages(IRenderResourceFactory&,
                                  const char*,
-                                 std::vector<std::shared_ptr<RenderTexture>>&) override
+                                 std::vector<std::shared_ptr<ImageResource>>&) override
     {
         return false;
     }

@@ -15,7 +15,7 @@ namespace ya
 struct App;
 class CommandBuffer;
 struct IRender;
-struct RenderTexture;
+struct ImageResource;
 
 class YA_GAME_RUNTIME_API AppAutomationControlService
 {
@@ -34,9 +34,9 @@ class YA_GAME_RUNTIME_API AppAutomationControlService
     void update(App& app);
     void onTickCompleted(App& app,
                           IRender* render,
-                          std::shared_ptr<RenderTexture> postprocessImage,
-                          std::shared_ptr<RenderTexture> viewportImage,
-                          std::shared_ptr<RenderTexture> presentationImage,
+                          std::shared_ptr<ImageResource> postprocessImage,
+                          std::shared_ptr<ImageResource> viewportImage,
+                          std::shared_ptr<ImageResource> presentationImage,
                           uint64_t hostTick);
     bool appendPresentationCapture(uint64_t hostTick,
                                    RenderGraph&    graph,

@@ -2,7 +2,7 @@
 #include "GameRuntime/App.h"
 
 #include "RHI/Render.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 
 #include <gtest/gtest.h>
 
@@ -136,7 +136,7 @@ class TestRender final : public IRender
     void destroySemaphore(void*) override {}
 };
 
-std::shared_ptr<RenderTexture> makePresentationImage()
+std::shared_ptr<ImageResource> makePresentationImage()
 {
     auto image = std::make_shared<TestImage>(ImageCreateInfo{
         .label         = "presentation",
@@ -153,7 +153,7 @@ std::shared_ptr<RenderTexture> makePresentationImage()
         .aspectFlags = EImageAspect::Color,
     });
 
-    return RenderTexture::wrap(std::move(image), std::move(view), "presentation");
+    return wrapImageResource(std::move(image), std::move(view), "presentation");
 }
 
 } // namespace
@@ -164,7 +164,7 @@ TEST(AppScreenshotCaptureTest, PresentationRequestRetainsPresentationOwnerUntilR
     AppScreenshotCaptureState state;
 
     auto presentationImage = makePresentationImage();
-    std::weak_ptr<RenderTexture> presentationWeak = presentationImage;
+    std::weak_ptr<ImageResource> presentationWeak = presentationImage;
 
     const bool bRequested = AppScreenshotCapture::request(&render,
                                                           OffscreenJobQueueService{},

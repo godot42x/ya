@@ -10,7 +10,7 @@
 #include "Graph/RenderGraphImportUtils.h"
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Core/RenderSurfaceContext.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Core/Swapchain.h"
 #include "RHI/Render.h"
 
@@ -22,7 +22,7 @@ namespace ya
 namespace
 {
 
-RGImportedTextureDesc makePresentationImportedTextureDesc(const RenderTexture& image,
+RGImportedTextureDesc makePresentationImportedTextureDesc(const std::shared_ptr<ImageResource>& image,
                                                           std::string_view   label,
                                                           EImageLayout::T    finalLayout)
 {
@@ -123,7 +123,7 @@ uint32_t DisplayComposer::getCurrentPresentationImageIndex() const
     return swapchain->getCurImageIndex();
 }
 
-std::shared_ptr<RenderTexture> DisplayComposer::getCurrentPresentationImageShared() const
+std::shared_ptr<ImageResource> DisplayComposer::getCurrentPresentationImageShared() const
 {
     const auto imageIndex = getCurrentPresentationImageIndex();
     if (imageIndex >= _presentationImages.size()) {
@@ -196,7 +196,7 @@ void DisplayComposer::recordDisplayCompose(const FSurfaceImage&    backdrop,
 
     RenderGraph graph;
     const auto  output = graph.importTexture(
-        makePresentationImportedTextureDesc(*presentationImage,
+        makePresentationImportedTextureDesc(presentationImage,
                                             "Presentation.Output",
                                             EImageLayout::PresentSrcKHR));
 

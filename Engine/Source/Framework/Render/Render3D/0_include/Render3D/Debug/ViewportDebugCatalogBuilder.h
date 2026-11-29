@@ -2,7 +2,6 @@
 
 #include "Core/Base.h"
 #include "RHI/Core/ImageResource.h"
-#include "RHI/Core/RenderTexture.h"
 #include "Render3D/EnvironmentLighting/EnvironmentLightingProcessor.h"
 #include "Render3D/Common/RenderViewportSnapshot.h"
 #include "Render3D/Shadow/ShadowTypes.h"
@@ -29,25 +28,25 @@ struct RenderPipelineDebugOutputCatalog
     /// catalog publishes resources; wrapping them into ImageResources per frame
     /// is allocation the panel pays for while nobody is looking.
     const ShadowMapResources* shadowMaps             = nullptr;
-    std::shared_ptr<RenderTexture> viewOutputImageOwner      = nullptr;
-    std::shared_ptr<RenderTexture> viewDepthImageOwner       = nullptr;
-    std::shared_ptr<RenderTexture> postprocessOutputImageOwner   = nullptr;
-    std::shared_ptr<RenderTexture> bloomExtractOwner             = nullptr;
-    std::shared_ptr<RenderTexture> bloomBlurOwner                = nullptr;
-    std::shared_ptr<RenderTexture> bloomCompositeOwner           = nullptr;
-    std::shared_ptr<RenderTexture> ssaoOwner                     = nullptr;
+    std::shared_ptr<ImageResource> viewOutputImageOwner      = nullptr;
+    std::shared_ptr<ImageResource> viewDepthImageOwner       = nullptr;
+    std::shared_ptr<ImageResource> postprocessOutputImageOwner   = nullptr;
+    std::shared_ptr<ImageResource> bloomExtractOwner             = nullptr;
+    std::shared_ptr<ImageResource> bloomBlurOwner                = nullptr;
+    std::shared_ptr<ImageResource> bloomCompositeOwner           = nullptr;
+    std::shared_ptr<ImageResource> ssaoOwner                     = nullptr;
     /// The SSR pass's reflection transient, present only on frames that asked
     /// for it: it is recycled with the graph in every other frame.
-    std::shared_ptr<RenderTexture> ssrReflectionOwner            = nullptr;
+    std::shared_ptr<ImageResource> ssrReflectionOwner            = nullptr;
     /// A forward View's opaque-pass normals, same rule: a graph transient that
     /// is only published on the frames an inspector asked for it.
-    std::shared_ptr<RenderTexture> viewNormalsOwner              = nullptr;
+    std::shared_ptr<ImageResource> viewNormalsOwner              = nullptr;
     /// TAA's history weight and reprojection velocity. Not published yet: the
     /// stage creates both on request but its export path is still unwired, so
     /// these stay null until that path exists.
-    std::shared_ptr<RenderTexture> taaHistoryWeightOwner = nullptr;
-    std::shared_ptr<RenderTexture> taaVelocityOwner      = nullptr;
-    std::array<std::shared_ptr<RenderTexture>, 4> gBufferColorOwners{};
+    std::shared_ptr<ImageResource> taaHistoryWeightOwner = nullptr;
+    std::shared_ptr<ImageResource> taaVelocityOwner      = nullptr;
+    std::array<std::shared_ptr<ImageResource>, 4> gBufferColorOwners{};
 };
 
 /// Everything the debug catalog needs, already resolved to handles.
@@ -62,7 +61,7 @@ struct ViewportDebugCatalogInput
     bool bDeferredPipeline = false;
 
     RenderPipelineDebugOutputCatalog debugOutputs{};
-    std::shared_ptr<RenderTexture>   brdfLut = nullptr;
+    std::shared_ptr<ImageResource>   brdfLut = nullptr;
 
     /// The inspect Scene's environment-lighting resolve state. Scene-bound on
     /// purpose: the entity-scoped lookups below are unambiguous only because

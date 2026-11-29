@@ -2,7 +2,7 @@
 
 #include "Graph/RenderGraph.h"
 #include "Core/Api.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 
 #include <memory>
 #include <string>
@@ -100,7 +100,7 @@ class RenderGraphResourceRegistry
   private:
     struct TextureEntry
     {
-        std::shared_ptr<RenderTexture> resource;
+        std::shared_ptr<ImageResource> resource;
         RGTextureDesc                desc{};
         RGTextureDesc                allocationDesc{};
         std::optional<RGImportedTextureDesc> imported{};
@@ -138,7 +138,7 @@ class RenderGraphResourceRegistry
 
     static ImageResourceDesc makeImageResourceDesc(const RGTextureDesc& desc);
     static ImageViewCreateInfo makeDefaultViewDesc(const RGTextureDesc& desc);
-    static std::shared_ptr<RenderTexture> wrapImportedTexture(const RGImportedTextureDesc& desc);
+    static std::shared_ptr<ImageResource> wrapImportedTexture(const RGImportedTextureDesc& desc);
     void recordEvent(ERGRegistryEvent kind,
                      bool             bTexture,
                      uint32_t         handleIndex,
@@ -178,8 +178,8 @@ class RenderGraphResourceRegistry
     YA_RENDER_GRAPH_API void sync(const RenderGraph& graph, const RGCompiledGraph* compiled = nullptr);
     YA_RENDER_GRAPH_API void clear();
 
-    [[nodiscard]] YA_RENDER_GRAPH_API const RenderTexture* resolveTexture(RGTextureHandle handle) const;
-    [[nodiscard]] YA_RENDER_GRAPH_API std::shared_ptr<RenderTexture> resolveTextureShared(RGTextureHandle handle) const;
+    [[nodiscard]] YA_RENDER_GRAPH_API const ImageResource* resolveTexture(RGTextureHandle handle) const;
+    [[nodiscard]] YA_RENDER_GRAPH_API std::shared_ptr<ImageResource> resolveTextureShared(RGTextureHandle handle) const;
     [[nodiscard]] YA_RENDER_GRAPH_API IBuffer* resolveBuffer(RGBufferHandle handle) const;
     [[nodiscard]] const RGTransientBufferPoolDiagnostics& getTransientBufferPoolDiagnostics() const
     {

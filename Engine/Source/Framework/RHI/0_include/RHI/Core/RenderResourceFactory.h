@@ -25,8 +25,8 @@ namespace ya
 //   Backend resources never resize/mutate in place.
 //
 // Compat adapters with explicit deletion points:
-// * Texture::createRenderTexture / Texture::getResourceFactory — deleted by
-//   FG-803/FG-804 (texture upload service + factory removal).
+// * Texture's create/factory compat adapters — deleted by FG-803/FG-804
+//   (texture upload service + factory removal).
 // * FrameBuffer legacy Texture-backed views — deleted with the texture
 //   attachment path (FG-804).
 // * RenderGraphExecutor::getRegistry() — kept only for graph-internal sync

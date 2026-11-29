@@ -21,7 +21,7 @@
 #include "Render3D/EnvironmentLighting/EnvironmentLightingProcessor.h"
 #include "RHI/Core/Sampler.h"
 #include "Graph/RenderGraphImportUtils.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Core/Swapchain.h"
 #include "RHI/Core/Texture.h"
 #include "Resource/Mesh/PrimitiveMeshCache.h"
@@ -1814,7 +1814,7 @@ void DeferredRenderPipeline::buildCreateAttachmentTexturesPass(RenderGraph& grap
     const auto importTarget = [&](EViewAttachment role, std::string_view label, EImageLayout::T finalLayout, EImageUsage::T usage) {
         auto target = targets.find(role);
         YA_CORE_ASSERT(target != nullptr, "Deferred View target is missing role {}", static_cast<uint32_t>(role));
-        return graph.importTexture(makeImportedTextureDesc(*target, label, finalLayout, usage));
+        return graph.importTexture(makeImportedTextureDesc(target, label, finalLayout, usage));
     };
 
     for (uint32_t attachmentIndex = 0; attachmentIndex < out.textures.gBufferColors.size(); ++attachmentIndex) {
@@ -2065,7 +2065,7 @@ void DeferredRenderPipeline::buildLightPass(RenderGraph& graph,
                                     "DeferredLight.Environment.Prefilter",
                                     EImageLayout::ShaderReadOnlyOptimal));
         graphResources.textures.environmentBrdfLut = graph.importTexture(
-            makeImportedTextureDesc(*environmentLighting->brdfLut,
+            makeImportedTextureDesc(environmentLighting->brdfLut,
                                     "DeferredLight.Environment.BrdfLut",
                                     EImageLayout::ShaderReadOnlyOptimal));
     }

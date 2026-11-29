@@ -14,7 +14,7 @@ namespace ya
 
 struct EditorLayer;
 class CommandBuffer;
-struct RenderTexture;
+struct ImageResource;
 struct RenderViewportSnapshot;
 
 /// Camera matrices for world-space overlay lines. They stay in GameEditor;
@@ -35,7 +35,7 @@ struct EditorComposeCamera
 /// Designer canvas is EditorUICanvasCompositor, not a mode of this one.
 class EditorViewportCompositor
 {
-    std::shared_ptr<RenderTexture> _publishedOutput;
+    std::shared_ptr<ImageResource> _publishedOutput;
     EditorGameUIPreview            _scenePreview;
     ScreenDrawPipelines*           _screenPipelines = nullptr;
     WorldDrawPipelines*            _worldPipelines  = nullptr;
@@ -54,7 +54,7 @@ class EditorViewportCompositor
     /// View depth.
     void prepare(EFormat::T colorFormat, EFormat::T depthFormat);
     void shutdown();
-    [[nodiscard]] std::shared_ptr<RenderTexture> getOutputImage() const
+    [[nodiscard]] std::shared_ptr<ImageResource> getOutputImage() const
     {
         return _publishedOutput;
     }
@@ -66,11 +66,11 @@ class EditorViewportCompositor
 
   private:
     void composeMountedGameUI(CommandBuffer& commandBuffer,
-                              RenderTexture&  color,
+                              ImageResource&  color,
                               EditorLayer&    layer);
     void recordViewOverlay(CommandBuffer&            commandBuffer,
-                           RenderTexture&             color,
-                           RenderTexture&             depth,
+                           ImageResource&             color,
+                           ImageResource&             depth,
                            EditorLayer&               layer,
                            const EditorComposeCamera& worldCamera);
 };

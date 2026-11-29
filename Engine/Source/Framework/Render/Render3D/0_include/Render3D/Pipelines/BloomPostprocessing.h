@@ -4,7 +4,7 @@
 #include "RHI/Core/DescriptorSet.h"
 #include "RHI/Core/Pipeline.h"
 #include "Graph/RenderGraph.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "Render3D/Common/PostProcessingState.h"
 #include "Render3D/Common/ViewPassResources.h"
 

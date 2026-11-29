@@ -64,7 +64,7 @@
 #include "RHI/NativeWindow.h"
 #include "Core/System/PathUtils.h"
 #include "RHI/Core/Texture.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Core/CommandBuffer.h"
 #include "Scene/Core/Scene.h"
 

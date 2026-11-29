@@ -29,7 +29,7 @@
 #include "GameEditor/EditorUIDesignerSession.h"
 #include "GameEditor/EditorUISlotEdit.h"
 #include "GameEditor/UI/Shell/EditorDocumentSession.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Core/Texture.h"
 
 #include <cmath>
@@ -732,7 +732,7 @@ void EditorUICanvasTab::tick(float deltaSeconds)
 
 void EditorUICanvasTab::pushPicture()
 {
-    const std::shared_ptr<RenderTexture>& picture = _designer->canvas().image;
+    const std::shared_ptr<ImageResource>& picture = _designer->canvas().image;
     std::shared_ptr<IImage>     image = picture ? picture->getImageShared() : nullptr;
     std::shared_ptr<IImageView> view  = picture ? picture->getImageViewShared() : nullptr;
     if (!image || !view) {

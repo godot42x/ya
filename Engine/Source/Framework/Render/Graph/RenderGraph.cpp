@@ -10,7 +10,7 @@
 namespace ya
 {
 
-void RenderGraphExecutionResult::bindExportedTexture(std::string name, std::shared_ptr<RenderTexture> texture)
+void RenderGraphExecutionResult::bindExportedTexture(std::string name, std::shared_ptr<ImageResource> texture)
 {
     if (name.empty()) {
         return;
@@ -23,7 +23,7 @@ bool RenderGraphExecutionResult::hasExportedTexture(std::string_view name) const
     return _exportedTextures.contains(std::string(name));
 }
 
-std::shared_ptr<RenderTexture> RenderGraphExecutionResult::getExportedTextureShared(std::string_view name) const
+std::shared_ptr<ImageResource> RenderGraphExecutionResult::getExportedTextureShared(std::string_view name) const
 {
     if (const auto it = _exportedTextures.find(std::string(name)); it != _exportedTextures.end()) {
         return it->second;
@@ -31,7 +31,7 @@ std::shared_ptr<RenderTexture> RenderGraphExecutionResult::getExportedTextureSha
     return nullptr;
 }
 
-RenderTexture* RenderGraphExecutionResult::getExportedTexture(std::string_view name) const
+ImageResource* RenderGraphExecutionResult::getExportedTexture(std::string_view name) const
 {
     if (const auto it = _exportedTextures.find(std::string(name)); it != _exportedTextures.end()) {
         return it->second.get();
@@ -581,7 +581,7 @@ std::string formatBufferRange(const RGBufferRange& range)
     return std::format("[{}, {})", range.offset, range.offset + range.size);
 }
 
-void retainResolvedRenderTexture(CommandBuffer& cmdBuf, const RenderTexture& image)
+void retainResolvedImageResource(CommandBuffer& cmdBuf, const ImageResource& image)
 {
     cmdBuf.retireResource(image.getImageShared());
     cmdBuf.retireResource(image.getImageViewShared());
@@ -736,12 +736,12 @@ void RGRenderContext::assertBufferAccess(RGBufferHandle                         
                    toString(usage->access));
 }
 
-const RenderTexture* RGRenderContext::resolveTexture(RGTextureHandle handle) const
+const ImageResource* RGRenderContext::resolveTexture(RGTextureHandle handle) const
 {
     assertTextureDeclared(handle, "resolveTexture");
     const auto* texture = _registry.resolveTexture(handle);
     if (texture) {
-        retainResolvedRenderTexture(_cmdBuf, *texture);
+        retainResolvedImageResource(_cmdBuf, *texture);
     }
     return texture;
 }
@@ -819,7 +819,7 @@ void RGRenderContext::beginRasterRendering(const RasterRenderingDesc& desc) cons
                        "RGRenderContext pass {} color target {} is missing image/view",
                        _pass.name,
                        colorDesc.color.index);
-        retainResolvedRenderTexture(_cmdBuf, *color);
+        retainResolvedImageResource(_cmdBuf, *color);
         auto attachment = makeRenderAttachment(
             color->getImageView(),
             colorDesc.loadOp,
@@ -837,7 +837,7 @@ void RGRenderContext::beginRasterRendering(const RasterRenderingDesc& desc) cons
                            "RGRenderContext pass {} color-resolve target {} is missing image/view",
                            _pass.name,
                            colorDesc.resolve.index);
-            retainResolvedRenderTexture(_cmdBuf, *resolve);
+            retainResolvedImageResource(_cmdBuf, *resolve);
             attachment.resolveImage     = resolve->getImage();
             attachment.resolveImageView = resolve->getImageView();
             attachment.resolveMode      = colorDesc.resolveMode;
@@ -852,7 +852,7 @@ void RGRenderContext::beginRasterRendering(const RasterRenderingDesc& desc) cons
                        "RGRenderContext pass {} depth target {} is missing image/view",
                        _pass.name,
                        desc.depth->depth.index);
-        retainResolvedRenderTexture(_cmdBuf, *depth);
+        retainResolvedImageResource(_cmdBuf, *depth);
 
         attachments.depth = makeRenderAttachment(
             depth->getImageView(),
@@ -899,7 +899,7 @@ void RGRenderContext::copyTextureToBuffer(
     YA_CORE_ASSERT(srcTexture != nullptr, "RGRenderContext pass {} failed to resolve src texture {}", _pass.name, src.index);
     YA_CORE_ASSERT(dstBuffer != nullptr, "RGRenderContext pass {} failed to resolve dst buffer {}", _pass.name, dst.index);
     YA_CORE_ASSERT(srcTexture->getImage() != nullptr, "RGRenderContext pass {} src texture {} is missing image", _pass.name, src.index);
-    retainResolvedRenderTexture(_cmdBuf, *srcTexture);
+    retainResolvedImageResource(_cmdBuf, *srcTexture);
 
     _cmdBuf.copyImageToBuffer(
         srcTexture->getImage(),
@@ -918,8 +918,8 @@ void RGRenderContext::copyTexture(RGTextureHandle src, RGTextureHandle dst, cons
     YA_CORE_ASSERT(dstTexture != nullptr, "RGRenderContext pass {} failed to resolve dst texture {}", _pass.name, dst.index);
     YA_CORE_ASSERT(srcTexture->getImage() != nullptr, "RGRenderContext pass {} src texture {} is missing image", _pass.name, src.index);
     YA_CORE_ASSERT(dstTexture->getImage() != nullptr, "RGRenderContext pass {} dst texture {} is missing image", _pass.name, dst.index);
-    retainResolvedRenderTexture(_cmdBuf, *srcTexture);
-    retainResolvedRenderTexture(_cmdBuf, *dstTexture);
+    retainResolvedImageResource(_cmdBuf, *srcTexture);
+    retainResolvedImageResource(_cmdBuf, *dstTexture);
 
     _cmdBuf.copyImage(
         srcTexture->getImage(),

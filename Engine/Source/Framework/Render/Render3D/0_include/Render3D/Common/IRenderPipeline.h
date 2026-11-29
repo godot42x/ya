@@ -19,7 +19,7 @@ namespace ya
 
 class CommandBuffer;
 struct ImageResource;
-struct RenderTexture;
+struct ImageResource;
 struct ShadowMapResources;
 struct Texture;
 struct ViewRenderData;

@@ -21,19 +21,9 @@ ImageViewHandle getTextureImageViewHandle(const Texture* texture)
     return texture && texture->getImageView() ? texture->getImageView()->getHandle() : ImageViewHandle{};
 }
 
-ImageViewHandle getRenderTextureViewHandle(const RenderTexture* image)
-{
-    return image && image->getImageView() ? image->getImageView()->getHandle() : ImageViewHandle{};
-}
-
 const char* getTextureLabel(const Texture* texture)
 {
     return texture ? texture->getLabel().c_str() : "<null>";
-}
-
-const char* getRenderTextureLabel(const RenderTexture* image)
-{
-    return image ? image->getLabel().c_str() : "<null>";
 }
 
 const char* getImageResourceLabel(const ImageResource* image)
@@ -41,7 +31,7 @@ const char* getImageResourceLabel(const ImageResource* image)
     return image ? image->getLabel().c_str() : "<null>";
 }
 
-IImageView* resolveDescriptorImageView(const stdptr<Texture>& texture, const stdptr<RenderTexture>& renderImage)
+IImageView* resolveDescriptorImageView(const stdptr<Texture>& texture, const stdptr<ImageResource>& renderImage)
 {
     if (renderImage && renderImage->getImageView()) {
         return renderImage->getImageView();
@@ -177,7 +167,7 @@ DescriptorSetHandle RenderSharedResourceProvider::getSceneEnvironmentLightingDes
                      getImageResourceLabel(resources.cubemap.get()),
                      getImageResourceLabel(resources.irradiance.get()),
                      getImageResourceLabel(resources.prefilter.get()),
-                     getRenderTextureLabel(resources.brdfLut.get()));
+                     getImageResourceLabel(resources.brdfLut.get()));
         return _environmentLighting.fallbackDS;
     }
 
@@ -191,7 +181,7 @@ DescriptorSetHandle RenderSharedResourceProvider::getSceneEnvironmentLightingDes
                      getImageResourceLabel(resources.cubemap.get()),
                      getImageResourceLabel(resources.irradiance.get()),
                      getImageResourceLabel(resources.prefilter.get()),
-                     getRenderTextureLabel(brdfLutTexture.get()));
+                     getImageResourceLabel(brdfLutTexture.get()));
         return _environmentLighting.fallbackDS;
     }
 
@@ -219,7 +209,7 @@ DescriptorSetHandle RenderSharedResourceProvider::getSceneEnvironmentLightingDes
                      getImageResourceLabel(resources.cubemap.get()),
                      getImageResourceLabel(resources.irradiance.get()),
                      getImageResourceLabel(resources.prefilter.get()),
-                     getRenderTextureLabel(brdfLutTexture.get()));
+                     getImageResourceLabel(brdfLutTexture.get()));
     }
 
     return _environmentLighting.sceneDS[flightSlot];
@@ -273,7 +263,7 @@ void RenderSharedResourceProvider::initSharedPipelineResources()
     });
 
     _pbrGenerateBrdfLUT.init(_render);
-    _sharedResources.pbrLUT = RenderTexture::create(
+    _sharedResources.pbrLUT = createImageResource(
         *_render->getResourceFactory(),
         RenderTextureCreateInfo{
             .label      = "App_PBR_BRDF_LUT",

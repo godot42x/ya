@@ -7,7 +7,7 @@
 #include "Render3D/Deferred/DeferredRenderPipeline.h"
 #include "Render3D/Common/RenderOverlay.h"
 #include "RHI/Core/CommandBuffer.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Core/RenderSurfaceContext.h"
 #include "RHI/Core/Texture.h"
 #include "RHI/Core/Swapchain.h"
@@ -93,7 +93,7 @@ bool RenderRuntime::isShadowMappingEnabled() const
     return false;
 }
 
-std::shared_ptr<RenderTexture> RenderRuntime::getPresentationImageShared(
+std::shared_ptr<ImageResource> RenderRuntime::getPresentationImageShared(
     IRenderSurfaceContext& surface) const
 {
     // Non-creating: a reader asks what the window shows, and a surface no frame

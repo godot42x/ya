@@ -342,7 +342,7 @@ ViewGraphResources createViewResources(RenderGraph&                   graph,
     const auto importTarget = [&](EViewAttachment role, std::string_view label, EImageLayout::T finalLayout, EImageUsage::T usage) {
         auto target = targets.find(role);
         YA_CORE_ASSERT(target != nullptr, "Forward View target is missing role {}", static_cast<uint32_t>(role));
-        return graph.importTexture(makeImportedTextureDesc(*target, label, finalLayout, usage));
+        return graph.importTexture(makeImportedTextureDesc(target, label, finalLayout, usage));
     };
     const auto color = importTarget(EViewAttachment::SceneColor, "ForwardView.Color", EImageLayout::ShaderReadOnlyOptimal, colorAttachment.usage);
     const RGTextureHandle resolve{};

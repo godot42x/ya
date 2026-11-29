@@ -1,4 +1,4 @@
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "Render3D/RenderRuntime.h"
 
 namespace ya

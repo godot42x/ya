@@ -34,7 +34,7 @@ const char* attachmentName(EViewAttachment role)
 
 } // namespace
 
-std::shared_ptr<RenderTexture> ViewTargetAllocation::find(EViewAttachment role) const
+std::shared_ptr<ImageResource> ViewTargetAllocation::find(EViewAttachment role) const
 {
     const size_t index = static_cast<size_t>(role);
     return index < attachments.size() ? attachments[index] : nullptr;
@@ -131,7 +131,7 @@ std::shared_ptr<ViewTargetAllocation> ViewTargetStore::createAllocation(const Vi
             YA_CORE_ERROR("Invalid duplicate View attachment role {} for view {}", index, request.viewId);
             return nullptr;
         }
-        auto texture = RenderTexture::create(*_factory, RenderTextureCreateInfo{
+        auto texture = createImageResource(*_factory, RenderTextureCreateInfo{
             .label   = std::format("View{}.{}", request.viewId, attachmentName(attachment.role)),
             .width   = request.extent.width,
             .height  = request.extent.height,

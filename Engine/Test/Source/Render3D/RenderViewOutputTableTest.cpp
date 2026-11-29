@@ -1,5 +1,5 @@
 #include "Render3D/Common/RenderViewOutput.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 
 #include <gtest/gtest.h>
 
@@ -11,8 +11,8 @@ TEST(RenderViewOutputTableTest, PublishedViewsKeepIndependentHandles)
     RenderViewOutputTable table;
     ASSERT_TRUE(table.beginSubmission(0, 4u));
 
-    auto colorA = std::make_shared<RenderTexture>();
-    auto colorB = std::make_shared<RenderTexture>();
+    auto colorA = std::make_shared<ImageResource>();
+    auto colorB = std::make_shared<ImageResource>();
 
     const RenderViewOutput* viewA = table.publish(
         0,
@@ -59,7 +59,7 @@ TEST(RenderViewOutputTableTest, PublishingSecondViewDoesNotRewriteFirst)
     RenderViewOutputTable table;
     ASSERT_TRUE(table.beginSubmission(0, 1u));
 
-    auto colorA = std::make_shared<RenderTexture>();
+    auto colorA = std::make_shared<ImageResource>();
     ASSERT_NE(table.publish(0,
                             RenderViewOutput{
                                 .desc  = {.viewId = 1, .extent = {.width = 64, .height = 32}},
@@ -67,7 +67,7 @@ TEST(RenderViewOutputTableTest, PublishingSecondViewDoesNotRewriteFirst)
                             }),
               nullptr);
 
-    auto colorB = std::make_shared<RenderTexture>();
+    auto colorB = std::make_shared<ImageResource>();
     ASSERT_NE(table.publish(0,
                             RenderViewOutput{
                                 .desc  = {.viewId = 2, .extent = {.width = 8, .height = 8}},
@@ -101,7 +101,7 @@ TEST(RenderViewOutputTableTest, OtherFlightPublishDoesNotDropOutputs)
     ASSERT_TRUE(table.beginSubmission(0, 9u));
     ASSERT_TRUE(table.beginSubmission(1, 9u));
 
-    auto color0 = std::make_shared<RenderTexture>();
+    auto color0 = std::make_shared<ImageResource>();
     ASSERT_NE(table.publish(0, RenderViewOutput{.desc = {.viewId = 21}, .color = color0}), nullptr);
     ASSERT_NE(table.publish(1, RenderViewOutput{.desc = {.viewId = 22}}), nullptr);
 
@@ -127,14 +127,14 @@ TEST(RenderViewOutputTableTest, InspectableAttachmentsStayWithTheirPublishedView
     ASSERT_TRUE(table.beginSubmission(0, 17u));
 
     RenderViewOutput output{.desc = {.viewId = 31, .extent = {.width = 320, .height = 180}}};
-    output.depth          = std::make_shared<RenderTexture>();
-    output.entityId       = std::make_shared<RenderTexture>();
-    output.ssao           = std::make_shared<RenderTexture>();
-    output.bloomExtract   = std::make_shared<RenderTexture>();
-    output.bloomBlur      = std::make_shared<RenderTexture>();
-    output.bloomComposite = std::make_shared<RenderTexture>();
+    output.depth          = std::make_shared<ImageResource>();
+    output.entityId       = std::make_shared<ImageResource>();
+    output.ssao           = std::make_shared<ImageResource>();
+    output.bloomExtract   = std::make_shared<ImageResource>();
+    output.bloomBlur      = std::make_shared<ImageResource>();
+    output.bloomComposite = std::make_shared<ImageResource>();
     for (auto& gBufferColor : output.gBufferColors) {
-        gBufferColor = std::make_shared<RenderTexture>();
+        gBufferColor = std::make_shared<ImageResource>();
     }
 
     const auto expectedDepth    = output.depth;

@@ -9,7 +9,7 @@
 #include "OpenGLRenderResourceFactory.h"
 
 #include "RHI/Core/CommandBuffer.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 
 #include <Core/Log.h>
 

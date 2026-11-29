@@ -12,7 +12,7 @@ namespace ya
 struct INativeWindow;
 struct ISwapchain;
 struct IRenderResourceFactory;
-struct RenderTexture;
+struct ImageResource;
 class CommandBuffer;
 
 /// One OS-window present destination on a shared `IRender` device: native
@@ -20,7 +20,7 @@ class CommandBuffer;
 ///
 /// This is not a viewport. `begin()` chooses which swapchain image this
 /// window will compose onto and present; actual rendering targets a
-/// separate offscreen `RenderTexture`. A device keeps every one of these in
+/// separate offscreen `ImageResource`. A device keeps every one of these in
 /// one registry and privileges none of them: the windows it was created for
 /// are registered while it is created (see `RenderCreateInfo::startupSurfaces`)
 /// and later ones through `IRender::createSurfaceContext`, and both are
@@ -42,7 +42,7 @@ struct YA_RHI_API IRenderSurfaceContext
     virtual bool buildPresentationImages(
         IRenderResourceFactory& factory,
         const char* labelPrefix,
-        std::vector<std::shared_ptr<RenderTexture>>& outImages) = 0;
+        std::vector<std::shared_ptr<ImageResource>>& outImages) = 0;
 
     /// Extent > 0 and the native window is not minimized. Unpresentable is
     /// not a paused process: skip this surface's acquire/present only.

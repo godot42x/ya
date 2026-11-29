@@ -22,7 +22,7 @@ namespace ya
 {
 
 struct ImageResource;
-struct RenderTexture;
+struct ImageResource;
 
 template <typename Tag>
 struct RGHandle
@@ -406,14 +406,14 @@ struct RGTopologyDescription
 class YA_RENDER_GRAPH_API RenderGraphExecutionResult
 {
   private:
-    std::unordered_map<std::string, std::shared_ptr<RenderTexture>> _exportedTextures;
+    std::unordered_map<std::string, std::shared_ptr<ImageResource>> _exportedTextures;
 
   public:
     void clear() { _exportedTextures.clear(); }
-    void bindExportedTexture(std::string name, std::shared_ptr<RenderTexture> texture);
+    void bindExportedTexture(std::string name, std::shared_ptr<ImageResource> texture);
     [[nodiscard]] bool hasExportedTexture(std::string_view name) const;
-    [[nodiscard]] std::shared_ptr<RenderTexture> getExportedTextureShared(std::string_view name) const;
-    [[nodiscard]] RenderTexture* getExportedTexture(std::string_view name) const;
+    [[nodiscard]] std::shared_ptr<ImageResource> getExportedTextureShared(std::string_view name) const;
+    [[nodiscard]] ImageResource* getExportedTexture(std::string_view name) const;
 };
 
 class RenderGraph;
@@ -558,7 +558,7 @@ class RGRenderContext
     [[nodiscard]] YA_RENDER_GRAPH_API bool hasDeclaredBufferUsage(RGBufferHandle handle) const;
     [[nodiscard]] YA_RENDER_GRAPH_API bool hasDeclaredTextureAccess(RGTextureHandle handle, ERGPassResourceAccess access) const;
     [[nodiscard]] YA_RENDER_GRAPH_API bool hasDeclaredBufferAccess(RGBufferHandle handle, ERGBufferAccess access) const;
-    [[nodiscard]] YA_RENDER_GRAPH_API const RenderTexture* resolveTexture(RGTextureHandle handle) const;
+    [[nodiscard]] YA_RENDER_GRAPH_API const ImageResource* resolveTexture(RGTextureHandle handle) const;
     [[nodiscard]] YA_RENDER_GRAPH_API IBuffer* resolveBuffer(RGBufferHandle handle) const;
     [[nodiscard]] YA_RENDER_GRAPH_API const RGRasterPassDesc* getDeclaredRasterPlan() const;
     [[nodiscard]] YA_RENDER_GRAPH_API RasterPassExecutionParams getRasterPassExecutionParams() const;

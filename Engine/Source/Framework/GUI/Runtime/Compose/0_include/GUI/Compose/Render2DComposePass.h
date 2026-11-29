@@ -13,7 +13,7 @@ namespace ya
 {
 
 class CommandBuffer;
-struct RenderTexture;
+struct ImageResource;
 
 /// Shared screen compose pass: runtime UI presentation, offscreen parity, and
 /// the editor 2D canvas preview. View overlays are not recorded here.
@@ -59,7 +59,7 @@ YA_GUI_API void prepareRender2DComposePassPipeline(ScreenDrawRecorder& recorder,
 /// for a canvas that only draws its grid. `extraContent` appends more screen
 /// draws before the list is recorded.
 YA_GUI_API void recordRender2DComposePass(CommandBuffer*                  cmdBuf,
-                                          RenderTexture&                   target,
+                                          ImageResource&                   target,
                                           const UIFrameSnapshot*           uiFrameSnapshot,
                                           const FRender2DComposePassDesc&  passDesc,
                                           ScreenDrawRecorder&              recorder,

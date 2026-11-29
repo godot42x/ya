@@ -8,14 +8,14 @@
 namespace ya
 {
 
-struct RenderTexture;
+struct ImageResource;
 
 struct DeferredGBufferResources
 {
-    std::array<std::shared_ptr<RenderTexture>, 4> colorOwners{};
-    std::shared_ptr<RenderTexture>                depthOwner = nullptr;
-    std::array<RenderTexture*, 4> color{};
-    RenderTexture*                depth = nullptr;
+    std::array<std::shared_ptr<ImageResource>, 4> colorOwners{};
+    std::shared_ptr<ImageResource>                depthOwner = nullptr;
+    std::array<ImageResource*, 4> color{};
+    ImageResource*                depth = nullptr;
     DeferredAttachmentFormats   formats{};
 
     [[nodiscard]] bool isComplete() const
@@ -36,8 +36,8 @@ struct DeferredGBufferResources
         formats = nextFormats;
     }
 
-    void publish(std::array<std::shared_ptr<RenderTexture>, 4> nextColorOwners,
-                 std::shared_ptr<RenderTexture>                nextDepthOwner,
+    void publish(std::array<std::shared_ptr<ImageResource>, 4> nextColorOwners,
+                 std::shared_ptr<ImageResource>                nextDepthOwner,
                  const DeferredAttachmentFormats&            nextFormats)
     {
         colorOwners = std::move(nextColorOwners);

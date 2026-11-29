@@ -56,7 +56,7 @@ void SurfacePresentation::recordDisplayCompose(const FSurfaceImage&    backdrop,
     _graph.recordDisplayCompose(backdrop, submission, deltaTime, extensions, cmdBuf, imageIndex);
 }
 
-std::shared_ptr<RenderTexture> SurfacePresentation::currentImageShared() const
+std::shared_ptr<ImageResource> SurfacePresentation::currentImageShared() const
 {
     return _graph.getCurrentPresentationImageShared();
 }

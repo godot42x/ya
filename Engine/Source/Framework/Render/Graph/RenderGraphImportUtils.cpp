@@ -243,22 +243,6 @@ RGImportedTextureDesc makeImportedTextureDesc(const Texture& texture,
     return desc;
 }
 
-RGImportedTextureDesc makeImportedTextureDesc(const RenderTexture& texture,
-                                              std::string_view label,
-                                              EImageLayout::T finalLayout,
-                                              EImageUsage::T requiredUsage)
-{
-    auto desc = makeImportedTextureDesc(
-        texture.getResourceShared(),
-        texture.getFormat(),
-        Extent3D{texture.getWidth(), texture.getHeight(), 1},
-        label,
-        finalLayout,
-        requiredUsage);
-    desc.retainedResources = texture.getRetainedResources();
-    return desc;
-}
-
 RGImportedTextureDesc makeImportedTextureDesc(const std::shared_ptr<ImageResource>& resource,
                                               std::string_view label,
                                               EImageLayout::T finalLayout,

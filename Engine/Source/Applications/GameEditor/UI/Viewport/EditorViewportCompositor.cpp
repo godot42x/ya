@@ -8,7 +8,7 @@
 #include "GUI/Widgets/UIFrameSnapshot.h"
 #include "GUI/Widgets/WidgetTree.h"
 #include "RHI/Core/CommandBuffer.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Render.h"
 #include "Render3D/Common/RenderViewportSnapshot.h"
 #include "Render3D/WorldDraw.h"
@@ -83,7 +83,7 @@ void EditorViewportCompositor::compose(CommandBuffer&               commandBuffe
 }
 
 void EditorViewportCompositor::composeMountedGameUI(CommandBuffer& commandBuffer,
-                                                     RenderTexture&  color,
+                                                     ImageResource&  color,
                                                      EditorLayer&    layer)
 {
     App* app = App::get();
@@ -125,8 +125,8 @@ void EditorViewportCompositor::composeMountedGameUI(CommandBuffer& commandBuffer
 }
 
 void EditorViewportCompositor::recordViewOverlay(CommandBuffer&            commandBuffer,
-                                                 RenderTexture&             color,
-                                                 RenderTexture&             depth,
+                                                 ImageResource&             color,
+                                                 ImageResource&             depth,
                                                  EditorLayer&               layer,
                                                  const EditorComposeCamera& worldCamera)
 {

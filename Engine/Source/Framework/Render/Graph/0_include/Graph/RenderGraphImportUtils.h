@@ -2,7 +2,6 @@
 
 #include "Graph/RenderGraph.h"
 #include "RHI/Core/ImageResource.h"
-#include "RHI/Core/RenderTexture.h"
 #include "RHI/Core/Texture.h"
 #include "Core/Api.h"
 
@@ -41,11 +40,6 @@ struct RGBufferCopyParams
     EImageLayout::T finalLayout,
     EImageUsage::T requiredUsage = EImageUsage::None);
 
-[[nodiscard]] YA_RENDER_GRAPH_API RGImportedTextureDesc makeImportedTextureDesc(
-    const RenderTexture& texture,
-    std::string_view label,
-    EImageLayout::T finalLayout,
-    EImageUsage::T requiredUsage = EImageUsage::None);
 
 [[nodiscard]] YA_RENDER_GRAPH_API RGImportedTextureDesc makeImportedTextureDesc(
     const std::shared_ptr<ImageResource>& resource,

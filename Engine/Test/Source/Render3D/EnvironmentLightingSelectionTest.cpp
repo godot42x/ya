@@ -1,7 +1,7 @@
 #include "Render3D/EnvironmentLighting/EnvironmentLightingProcessor.h"
 #include "Render3D/ResourceResolveProbe.h"
 #include "RHI/Core/Image.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Core/Texture.h"
 #include "Scene/Core/Scene.h"
 
@@ -38,9 +38,9 @@ std::shared_ptr<Texture> makeCubemap(const char* label)
     return Texture::wrap(std::make_shared<NullImage>(), std::make_shared<NullImageView>(), label);
 }
 
-std::shared_ptr<RenderTexture> makeRenderTexture(const char* label)
+std::shared_ptr<ImageResource> makeRenderImage(const char* label)
 {
-    return RenderTexture::wrap(std::make_shared<NullImage>(), std::make_shared<NullImageView>(), label);
+    return wrapImageResource(std::make_shared<NullImage>(), std::make_shared<NullImageView>(), label);
 }
 
 SkyboxRuntimeState readySkybox(const std::shared_ptr<Texture>& cubemap)
@@ -128,9 +128,9 @@ TEST(EnvironmentLightingSelection, EnvironmentChannelsKeepTheFirstContributor)
 
     const auto firstCubemap  = makeCubemap("env-first");
     const auto secondCubemap = makeCubemap("env-second");
-    const auto firstIrradiance  = makeRenderTexture("irr-first");
-    const auto secondIrradiance = makeRenderTexture("irr-second");
-    const auto secondPrefilter  = makeRenderTexture("pre-second");
+    const auto firstIrradiance  = makeRenderImage("irr-first");
+    const auto secondIrradiance = makeRenderImage("irr-second");
+    const auto secondPrefilter  = makeRenderImage("pre-second");
 
     EnvironmentLightingProcessor::SceneWork work;
     auto firstState = readyEnvironment(firstCubemap);
@@ -149,8 +149,8 @@ TEST(EnvironmentLightingSelection, EnvironmentChannelsKeepTheFirstContributor)
 
     const auto held = work.resolveSelectedResources();
     EXPECT_EQ(held.cubemap, firstCubemap->getResourceShared());
-    EXPECT_EQ(held.irradiance, firstIrradiance->getResourceShared());
-    EXPECT_EQ(held.prefilter, secondPrefilter->getResourceShared());
+    EXPECT_EQ(held.irradiance, firstIrradiance);
+    EXPECT_EQ(held.prefilter, secondPrefilter);
 
     work.environmentStates[first].sourceState = EEnvironmentLightingSourceResolveState::Failed;
     work.environmentStates[first].irradianceState = EEnvironmentLightingIrradianceResolveState::Failed;
@@ -158,8 +158,8 @@ TEST(EnvironmentLightingSelection, EnvironmentChannelsKeepTheFirstContributor)
 
     const auto advanced = work.resolveSelectedResources();
     EXPECT_EQ(advanced.cubemap, secondCubemap->getResourceShared());
-    EXPECT_EQ(advanced.irradiance, secondIrradiance->getResourceShared());
-    EXPECT_EQ(advanced.prefilter, secondPrefilter->getResourceShared());
+    EXPECT_EQ(advanced.irradiance, secondIrradiance);
+    EXPECT_EQ(advanced.prefilter, secondPrefilter);
 
     work.environmentStates.erase(second);
     work.noteEnvironmentContribution(second);

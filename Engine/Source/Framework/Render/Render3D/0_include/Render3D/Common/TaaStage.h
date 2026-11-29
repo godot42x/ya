@@ -19,7 +19,7 @@ namespace ya
 
 class FrameRecording;
 struct IRender;
-struct RenderTexture;
+struct ImageResource;
 struct Scene;
 
 // ── Jitter ────────────────────────────────────────────────────────────
@@ -233,7 +233,7 @@ struct YA_RENDER_3D_API TaaStage : public IRenderStage
     [[nodiscard]] const TaaViewHistory* findHistory(uint64_t viewId) const;
     /// Drop every View's history (shutdown, pipeline switch).
     void resetHistories();
-    [[nodiscard]] std::shared_ptr<RenderTexture> getHistoryImage(uint64_t viewId, uint32_t index) const;
+    [[nodiscard]] std::shared_ptr<ImageResource> getHistoryImage(uint64_t viewId, uint32_t index) const;
 
     /// The frame UBO payload for this View. Explicit values in, struct out: the
     /// decision above already answered which history image and whether it is
@@ -254,7 +254,7 @@ struct YA_RENDER_3D_API TaaStage : public IRenderStage
     /// this stage reads them.
     struct ViewImages
     {
-        std::shared_ptr<RenderTexture> images[2];
+        std::shared_ptr<ImageResource> images[2];
         Extent2D                       extent{};
         EFormat::T                     format = EFormat::Undefined;
     };

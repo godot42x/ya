@@ -6,7 +6,7 @@
 #include "Graph/RenderGraphImportUtils.h"
 #include "RHI/Backend/TextureLibrary.h"
 #include "RHI/Core/RenderResourceFactory.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Render.h"
 #include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/ViewGraphName.h"
@@ -283,7 +283,7 @@ const TaaViewHistory* TaaStage::findHistory(uint64_t viewId) const
     return it != _histories.end() ? &it->second : nullptr;
 }
 
-std::shared_ptr<RenderTexture> TaaStage::getHistoryImage(uint64_t viewId, uint32_t index) const
+std::shared_ptr<ImageResource> TaaStage::getHistoryImage(uint64_t viewId, uint32_t index) const
 {
     const auto it = _images.find(viewId);
     if (it == _images.end() || index >= kHistoryImageCount)
@@ -337,7 +337,7 @@ TaaStage::ViewImages* TaaStage::ensureImages(uint64_t viewId, Extent2D extent, E
 
     for (uint32_t index = 0; index < kHistoryImageCount; ++index)
     {
-        images.images[index] = RenderTexture::create(*factory, RenderTextureCreateInfo{
+        images.images[index] = createImageResource(*factory, RenderTextureCreateInfo{
             .label  = std::format("TAA.History{}.View{}", index, viewId),
             .width  = extent.width,
             .height = extent.height,
@@ -484,13 +484,13 @@ bool TaaStage::appendGraphPass(TaaPassContext& ctx, RGTextureHandle& outColor)
     // this frame; otherwise the colour stand-in keeps the binding valid and
     // FrameData tells the shader not to read it.
     const RGTextureHandle historyRead = decision.bValid
-        ? ctx.graph.importTexture(makeImportedTextureDesc(*images->images[decision.readIndex],
+        ? ctx.graph.importTexture(makeImportedTextureDesc(images->images[decision.readIndex],
                                                           "TAA.History",
                                                           EImageLayout::ShaderReadOnlyOptimal,
                                                           EImageUsage::Sampled))
         : colour;
     const RGTextureHandle resolved = ctx.graph.importTexture(makeImportedTextureDesc(
-        *images->images[decision.writeIndex],
+        images->images[decision.writeIndex],
         "TAA.Resolved",
         EImageLayout::ShaderReadOnlyOptimal,
         static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled)));

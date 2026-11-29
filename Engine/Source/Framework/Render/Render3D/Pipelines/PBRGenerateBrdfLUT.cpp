@@ -12,7 +12,7 @@ namespace ya
 namespace
 {
 
-RGImportedTextureDesc makeBrdfLutImportedTextureDesc(const RenderTexture& image)
+RGImportedTextureDesc makeBrdfLutImportedTextureDesc(const ImageResource& image)
 {
     return makeImportedTextureDesc(image, "PBRGenerateBrdfLUT.Output", EImageLayout::ShaderReadOnlyOptimal);
 }

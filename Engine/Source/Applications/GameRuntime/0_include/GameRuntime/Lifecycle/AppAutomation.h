@@ -17,15 +17,15 @@ struct AppAutomationOptions;
 class CommandBuffer;
 struct IRender;
 struct OffscreenJobQueueService;
-struct RenderTexture;
+struct ImageResource;
 struct Texture;
 
 struct AppAutomationTickContext
 {
     IRender*                                render                            = nullptr;
-    std::shared_ptr<RenderTexture>          postprocessImage                  = nullptr;
-    std::shared_ptr<RenderTexture>          viewportImage                     = nullptr;
-    std::shared_ptr<RenderTexture>          presentationImage                 = nullptr;
+    std::shared_ptr<ImageResource>          postprocessImage                  = nullptr;
+    std::shared_ptr<ImageResource>          viewportImage                     = nullptr;
+    std::shared_ptr<ImageResource>          presentationImage                 = nullptr;
     std::function<bool()>                   requestRenderDocCapture;
     std::function<bool()>                   isRenderDocCapturePending;
     std::function<bool()>                   isRenderDocCaptureTerminal;

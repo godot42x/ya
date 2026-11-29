@@ -462,9 +462,9 @@ void AppAutomationControlService::bindMethods(App& app)
 
 void AppAutomationControlService::onTickCompleted(App&                         app,
                                                    IRender*                     render,
-                                                   std::shared_ptr<RenderTexture> postprocessImage,
-                                                   std::shared_ptr<RenderTexture> viewportImage,
-                                                   std::shared_ptr<RenderTexture> presentationImage,
+                                                   std::shared_ptr<ImageResource> postprocessImage,
+                                                   std::shared_ptr<ImageResource> viewportImage,
+                                                   std::shared_ptr<ImageResource> presentationImage,
                                                    uint64_t                     hostTick)
 {
     // A target capture owns its own waiter and does not touch the screenshot

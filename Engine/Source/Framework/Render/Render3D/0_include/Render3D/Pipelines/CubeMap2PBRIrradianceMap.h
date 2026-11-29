@@ -4,7 +4,6 @@
 #include "RHI/Core/DescriptorSet.h"
 #include "RHI/Core/Pipeline.h"
 #include "RHI/Core/ImageResource.h"
-#include "RHI/Core/RenderTexture.h"
 #include "RHI/Core/Sampler.h"
 #include "RHI/Core/Texture.h"
 
@@ -71,7 +70,7 @@ struct CubeMap2PBRIrradianceMap
     struct ExecuteContext
     {
         CommandBuffer* cmdBuf     = nullptr;
-        ImageResource* input  = nullptr; // owner-first input cubemap (Texture or RenderTexture resource)
+        ImageResource* input  = nullptr; // owner-first input cubemap (Texture or ImageResource resource)
         ImageResource* output = nullptr; // the irradiance map to render to (must be a cubemap with 6 array layers)
         ClearValue     clearColor  = ClearValue(0.0f, 0.0f, 0.0f, 1.0f);
     };

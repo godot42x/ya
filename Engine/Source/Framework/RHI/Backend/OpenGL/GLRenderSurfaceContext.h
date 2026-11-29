@@ -47,7 +47,7 @@ struct YA_RHI_BACKEND_API GLRenderSurfaceContext final : IRenderSurfaceContext
     [[nodiscard]] INativePresentationSurface& surface() const { return _surface; }
 
     bool               buildPresentationImages(IRenderResourceFactory& factory, const char* labelPrefix,
-                                               std::vector<std::shared_ptr<RenderTexture>>& outImages) override;
+                                               std::vector<std::shared_ptr<ImageResource>>& outImages) override;
     [[nodiscard]] bool isPresentable() const override;
     void               requestRecreate() override;
     bool               begin(int32_t* imageIndex) override;

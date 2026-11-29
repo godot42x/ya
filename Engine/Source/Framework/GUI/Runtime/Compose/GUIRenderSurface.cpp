@@ -7,7 +7,7 @@
 namespace ya
 {
 
-GUIRenderSurface::GUIRenderSurface(std::shared_ptr<RenderTexture> image, EImageLayout::T finalLayout)
+GUIRenderSurface::GUIRenderSurface(std::shared_ptr<ImageResource> image, EImageLayout::T finalLayout)
     : _image(std::move(image))
     , _finalLayout(finalLayout)
 {
@@ -22,7 +22,7 @@ std::shared_ptr<GUIRenderSurface> GUIRenderSurface::createOffscreen(
     }
 
     const std::string label = desc.label.empty() ? "GUIRenderSurface" : desc.label;
-    auto image = RenderTexture::create(
+    auto image = createImageResource(
         factory,
         RenderTextureCreateInfo{
             .label   = label,
@@ -37,7 +37,7 @@ std::shared_ptr<GUIRenderSurface> GUIRenderSurface::createOffscreen(
 }
 
 std::shared_ptr<GUIRenderSurface> GUIRenderSurface::wrapExternal(
-    std::shared_ptr<RenderTexture> image,
+    std::shared_ptr<ImageResource> image,
     EImageLayout::T              finalLayout)
 {
     if (!image || !image->isValid()) {

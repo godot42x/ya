@@ -716,14 +716,14 @@ EnvironmentLightingSceneResources EnvironmentLightingProcessor::SceneWork::resol
     if (!readyIrradiance.empty()) {
         const auto* state = findEnvironmentLightingState(readyIrradiance.front());
         if (state && state->irradianceState == EEnvironmentLightingIrradianceResolveState::Ready && state->hasIrradianceMap()) {
-            resources.irradiance = state->irradianceRenderImage ? state->irradianceRenderImage->getResourceShared() : nullptr;
+            resources.irradiance = state->irradianceRenderImage ? state->irradianceRenderImage : nullptr;
         }
     }
 
     if (!readyPrefilter.empty()) {
         const auto* state = findEnvironmentLightingState(readyPrefilter.front());
         if (state && state->prefilterState == EEnvironmentLightingPrefilterResolveState::Ready && state->hasPrefilterMap()) {
-            resources.prefilter = state->prefilterRenderImage ? state->prefilterRenderImage->getResourceShared() : nullptr;
+            resources.prefilter = state->prefilterRenderImage ? state->prefilterRenderImage : nullptr;
         }
     }
 
@@ -869,16 +869,7 @@ void retireTextureNow(stdptr<Texture>& texture)
     texture.reset();
 }
 
-std::shared_ptr<RenderTexture> adoptRenderTexture(const std::shared_ptr<ImageResource>& image)
-{
-    if (!image) {
-        return nullptr;
-    }
-
-    return RenderTexture::adopt(image, image->getLabel());
-}
-
-void retireRenderTexture(std::shared_ptr<RenderTexture>& texture)
+void retireRenderImage(std::shared_ptr<ImageResource>& texture)
 {
     if (!texture) {
         return;
@@ -889,7 +880,7 @@ void retireRenderTexture(std::shared_ptr<RenderTexture>& texture)
     texture = nullptr;
 }
 
-void retireRenderTextureNow(std::shared_ptr<RenderTexture>& texture)
+void retireRenderImageNow(std::shared_ptr<ImageResource>& texture)
 {
     if (!texture) {
         return;
@@ -899,16 +890,16 @@ void retireRenderTextureNow(std::shared_ptr<RenderTexture>& texture)
     texture.reset();
 }
 
-std::shared_ptr<ImageResource> ownerResourceOf(const std::shared_ptr<RenderTexture>& renderImage, const stdptr<Texture>& texture)
+std::shared_ptr<ImageResource> ownerResourceOf(const std::shared_ptr<ImageResource>& renderImage, const stdptr<Texture>& texture)
 {
-    if (renderImage && renderImage->getResourceShared()) {
-        return renderImage->getResourceShared();
+    if (renderImage) {
+        return renderImage;
     }
 
     return texture ? texture->getResourceShared() : nullptr;
 }
 
-std::shared_ptr<IImage> getImageShared(const std::shared_ptr<RenderTexture>& texture, const stdptr<Texture>& fallbackTexture)
+std::shared_ptr<IImage> getImageShared(const std::shared_ptr<ImageResource>& texture, const stdptr<Texture>& fallbackTexture)
 {
     if (texture && texture->getImageShared()) {
         return texture->getImageShared();
@@ -917,7 +908,7 @@ std::shared_ptr<IImage> getImageShared(const std::shared_ptr<RenderTexture>& tex
     return fallbackTexture ? fallbackTexture->getImageShared() : nullptr;
 }
 
-IImageView* getImageView(const std::shared_ptr<RenderTexture>& texture, const stdptr<Texture>& fallbackTexture)
+IImageView* getImageView(const std::shared_ptr<ImageResource>& texture, const stdptr<Texture>& fallbackTexture)
 {
     if (texture && texture->getImageView()) {
         return texture->getImageView();
@@ -926,7 +917,7 @@ IImageView* getImageView(const std::shared_ptr<RenderTexture>& texture, const st
     return fallbackTexture ? fallbackTexture->getImageView() : nullptr;
 }
 
-std::shared_ptr<IImageView> getImageViewShared(const std::shared_ptr<RenderTexture>& texture, const stdptr<Texture>& fallbackTexture)
+std::shared_ptr<IImageView> getImageViewShared(const std::shared_ptr<ImageResource>& texture, const stdptr<Texture>& fallbackTexture)
 {
     if (texture && texture->getImageViewShared()) {
         return texture->getImageViewShared();
@@ -1040,13 +1031,13 @@ std::shared_ptr<ImageResource> createRenderableSkyboxResource(IRender*          
     return renderImage;
 }
 
-std::shared_ptr<RenderTexture> createRenderableSkyboxCubemap(IRender*           render,
+std::shared_ptr<ImageResource> createRenderableSkyboxCubemap(IRender*           render,
                                                              const std::string& label,
                                                              uint32_t           faceSize,
                                                              EFormat::T         format,
                                                              int                mips)
 {
-    return adoptRenderTexture(createRenderableSkyboxResource(render, label, faceSize, format, mips));
+    return (createRenderableSkyboxResource(render, label, faceSize, format, mips));
 }
 
 OffscreenJobState::CreateOutputFn makeCubemapOutputFn(const std::string& label,
@@ -1187,7 +1178,7 @@ void rebuildSkyboxViews(IRender* render, SkyboxRuntimeState& state)
 void retireSkyboxResources(SkyboxRuntimeState& state)
 {
     retireTexture(state.cubemapTexture);
-    retireRenderTexture(state.cubemapRenderImage);
+    retireRenderImage(state.cubemapRenderImage);
     retireTexture(state.sourcePreviewTexture);
     clearSkyboxViews(state);
 }
@@ -1481,7 +1472,7 @@ void EnvironmentLightingProcessor::resolvePendingSkybox(SceneWork& work)
                 break;
             }
 
-            pendingState.cubemapRenderImage = detail::adoptRenderTexture(pendingState.pendingOffscreenProcess->result->outputImage);
+            pendingState.cubemapRenderImage = pendingState.pendingOffscreenProcess->result->outputImage;
             detail::retireTextureNow(pendingState.cubemapTexture);
             pendingState.pendingOffscreenProcess.reset();
             detail::rebuildSkyboxViews(getRender(), pendingState);
@@ -1758,7 +1749,7 @@ void syncEnvironmentDerivedBranchEnablement(IRender*                         ren
 {
     if (!component.bEnableIrradiance) {
         cancelOffscreenJob(state.pendingIrradianceOffscreen);
-        detail::retireRenderTextureNow(state.irradianceRenderImage);
+        detail::retireRenderImageNow(state.irradianceRenderImage);
         detail::rebuildEnvironmentIrradianceViews(render, state);
         if (state.irradianceState != EEnvironmentLightingIrradianceResolveState::Disabled) {
             makeTransition(state.irradianceState, "EnvironmentLighting.Irradiance")
@@ -1772,7 +1763,7 @@ void syncEnvironmentDerivedBranchEnablement(IRender*                         ren
 
     if (!component.bEnablePrefilter) {
         cancelOffscreenJob(state.pendingPrefilterOffscreen);
-        detail::retireRenderTextureNow(state.prefilterRenderImage);
+        detail::retireRenderImageNow(state.prefilterRenderImage);
         detail::rebuildPrefilterViews(render, state);
         if (state.prefilterState != EEnvironmentLightingPrefilterResolveState::Disabled) {
             makeTransition(state.prefilterState, "EnvironmentLighting.Prefilter")
@@ -1952,7 +1943,7 @@ void tryBeginEnvIrradianceJob(EnvironmentLightingProcessor&           system,
         return;
     }
 
-    detail::retireRenderTextureNow(state.irradianceRenderImage);
+    detail::retireRenderImageNow(state.irradianceRenderImage);
 
     auto job = createEnvironmentIrradianceJob(system, entity, component, sourceCubemap);
     if (!job) {
@@ -1983,7 +1974,7 @@ void tryBeginEnvPrefilterJob(EnvironmentLightingProcessor&           system,
         return;
     }
 
-    detail::retireRenderTextureNow(state.prefilterRenderImage);
+    detail::retireRenderImageNow(state.prefilterRenderImage);
 
     auto job = createEnvironmentPrefilterJob(system, entity, component, sourceCubemap);
     if (!job) {
@@ -2067,7 +2058,7 @@ void clearPrefilterViews(EnvironmentLightingRuntimeState& state)
 
 void rebuildCubeFaceViews(IRender*                                         render,
                           const stdptr<Texture>&                          texture,
-                          const std::shared_ptr<RenderTexture>&           renderImage,
+                          const std::shared_ptr<ImageResource>&           renderImage,
                           std::array<stdptr<IImageView>, CubeFace_Count>& outViews,
                           const std::string&                              labelPrefix)
 {
@@ -2148,9 +2139,9 @@ void retireEnvTextures(EnvironmentLightingRuntimeState& state)
     clearCubeFaceViews(state.irradianceFacePreviewViews);
     clearPrefilterViews(state);
     retireTexture(state.cubemapTexture);
-    retireRenderTexture(state.cubemapRenderImage);
-    retireRenderTexture(state.irradianceRenderImage);
-    retireRenderTexture(state.prefilterRenderImage);
+    retireRenderImage(state.cubemapRenderImage);
+    retireRenderImage(state.irradianceRenderImage);
+    retireRenderImage(state.prefilterRenderImage);
 }
 
 void resetEnvPending(EnvironmentLightingRuntimeState& state)
@@ -2380,7 +2371,7 @@ void handleEnvironmentSourceBuildingCubemap(const OffscreenJobQueueService&  que
         return;
     }
 
-    state.cubemapRenderImage = detail::adoptRenderTexture(state.pendingEnvironmentOffscreen->result->outputImage);
+    state.cubemapRenderImage = state.pendingEnvironmentOffscreen->result->outputImage;
     detail::retireTextureNow(state.cubemapTexture);
     state.pendingEnvironmentOffscreen.reset();
     completeEnvironmentSource(render, component, state, "environment cubemap preprocess completed");
@@ -2427,7 +2418,7 @@ void handleEnvironmentIrradianceBuilding(const OffscreenJobQueueService&  queueS
         !state.pendingIrradianceOffscreen->result ||
         !state.pendingIrradianceOffscreen->result->outputImage) {
         state.pendingIrradianceOffscreen.reset();
-        detail::retireRenderTextureNow(state.irradianceRenderImage);
+        detail::retireRenderImageNow(state.irradianceRenderImage);
         makeTransition(state.irradianceState, "EnvironmentLighting.Irradiance").fail("preprocess failed");
         return;
     }
@@ -2437,7 +2428,7 @@ void handleEnvironmentIrradianceBuilding(const OffscreenJobQueueService&  queueS
     }
 
     // ok
-    state.irradianceRenderImage = detail::adoptRenderTexture(state.pendingIrradianceOffscreen->result->outputImage);
+    state.irradianceRenderImage = state.pendingIrradianceOffscreen->result->outputImage;
     detail::rebuildEnvironmentIrradianceViews(render, state);
     state.pendingIrradianceOffscreen.reset();
     ++state.resultVersion;
@@ -2485,7 +2476,7 @@ void handleEnvironmentPrefilterBuilding(const OffscreenJobQueueService&  queueSe
     if (state.pendingPrefilterOffscreen->hasFailed() || !state.pendingPrefilterOffscreen->result ||
         !state.pendingPrefilterOffscreen->result->outputImage) {
         state.pendingPrefilterOffscreen.reset();
-        detail::retireRenderTextureNow(state.prefilterRenderImage);
+        detail::retireRenderImageNow(state.prefilterRenderImage);
         detail::rebuildPrefilterViews(render, state);
         makeTransition(state.prefilterState, "EnvironmentLighting.Prefilter").fail("preprocess failed");
         return;
@@ -2495,7 +2486,7 @@ void handleEnvironmentPrefilterBuilding(const OffscreenJobQueueService&  queueSe
         return;
     }
 
-    state.prefilterRenderImage = detail::adoptRenderTexture(state.pendingPrefilterOffscreen->result->outputImage);
+    state.prefilterRenderImage = state.pendingPrefilterOffscreen->result->outputImage;
     detail::rebuildPrefilterViews(render, state);
     state.pendingPrefilterOffscreen.reset();
     ++state.resultVersion;

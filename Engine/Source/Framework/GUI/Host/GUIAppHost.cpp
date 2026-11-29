@@ -525,7 +525,7 @@ struct GUIWindowHost::FImpl
         std::string                      offscreenPath;
         bool                             bCaptureOffscreen = false;
         Extent2D                         presentedExtent{};
-        std::shared_ptr<RenderTexture>   offscreenImage;
+        std::shared_ptr<ImageResource>   offscreenImage;
     } capture;
     bool    bLoggedFirstSnapshot = false;
     bool    bQuitRequested       = false;
@@ -1538,7 +1538,7 @@ void GUIWindowHost::presentSnapshot()
 
 bool GUIWindowHost::recordOffscreenParityCapture(const FGUIPresentExtensionContext& ctx,
                                                  const UIFrameSnapshot&             snapshot,
-                                                 std::shared_ptr<RenderTexture>&    outImage)
+                                                 std::shared_ptr<ImageResource>&    outImage)
 {
     // The mirror is sized and formatted from the presented image, and the
     // check below is what makes a swapchain rebuild self-heal on the next

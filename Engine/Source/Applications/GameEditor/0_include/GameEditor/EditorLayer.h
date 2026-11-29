@@ -19,7 +19,7 @@
 #include "Scene/Core/SceneWidgetEntry.h"
 #include "GameEditor/UI/Shell/EditorDocumentSession.h"
 #include "RHI/Core/Image.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "Render3D/Common/RenderOverlay.h"
 #include "Render3D/Common/RenderViewportSnapshot.h"
 
@@ -43,7 +43,7 @@ struct EditorDocumentRegistry;
 struct UIDocumentStore;
 struct IImageView;
 struct IImage;
-struct RenderTexture;
+struct ImageResource;
 struct Texture;
 struct AudioClip;
 struct AudioVoice;
@@ -161,9 +161,9 @@ struct EditorLayer
     /// into a leaf, so a hidden panel never latches: the request lapses the tick
     /// after the panel closes.
     bool                           _bDebugImagesRequested = false;
-    std::shared_ptr<RenderTexture> _viewportDisplayImage = nullptr;
+    std::shared_ptr<ImageResource> _viewportDisplayImage = nullptr;
     std::shared_ptr<Texture>       _viewportPreviewImage = nullptr;
-    std::shared_ptr<RenderTexture> _entityIdPickImage    = nullptr;
+    std::shared_ptr<ImageResource> _entityIdPickImage    = nullptr;
     FreeCamera                     _camera;
     /// Live query, not stored camera state: "which entity's camera should the
     /// authoring viewport use right now". The Sequence tab installs it while
@@ -262,14 +262,14 @@ struct EditorLayer
     /// wanted. The app consumes the latch once per tick.
     void requestDebugImages() { _bDebugImagesRequested = true; }
     [[nodiscard]] bool consumeDebugImagesRequest();
-    void                                                setViewportDisplayImage(std::shared_ptr<RenderTexture> image) { _viewportDisplayImage = std::move(image); }
+    void                                                setViewportDisplayImage(std::shared_ptr<ImageResource> image) { _viewportDisplayImage = std::move(image); }
     /// The camera preview's image, published by the viewport compose step from
     /// the preview View's own output. Null when no preview this tick, which is
     /// what collapses the preview panel.
     void                                                setViewportPreviewImage(std::shared_ptr<Texture> image) { _viewportPreviewImage = std::move(image); }
     [[nodiscard]] const std::shared_ptr<Texture>&       getViewportPreviewImage() const { return _viewportPreviewImage; }
-    void                                                setEntityIdPickImage(std::shared_ptr<RenderTexture> image) { _entityIdPickImage = std::move(image); }
-    [[nodiscard]] const std::shared_ptr<RenderTexture>& getEntityIdPickImage() const { return _entityIdPickImage; }
+    void                                                setEntityIdPickImage(std::shared_ptr<ImageResource> image) { _entityIdPickImage = std::move(image); }
+    [[nodiscard]] const std::shared_ptr<ImageResource>& getEntityIdPickImage() const { return _entityIdPickImage; }
     [[nodiscard]] FreeCamera&                           getCamera() { return _camera; }
     [[nodiscard]] const FreeCamera&                     getCamera() const { return _camera; }
     [[nodiscard]] std::vector<RenderOverlayText2D>      buildViewportCameraOverlayTexts() const;
@@ -294,7 +294,7 @@ struct EditorLayer
     void clearUnsavedGuard() { _unsavedGuard = nullptr; }
     void runAfterUnsavedResolved(std::function<void()> proceed);
     [[nodiscard]] bool                                  isProjectLoaded() const { return hasProjectLoaded(); }
-    [[nodiscard]] const std::shared_ptr<RenderTexture>& getViewportDisplayImage() const
+    [[nodiscard]] const std::shared_ptr<ImageResource>& getViewportDisplayImage() const
     {
         return _viewportDisplayImage;
     }

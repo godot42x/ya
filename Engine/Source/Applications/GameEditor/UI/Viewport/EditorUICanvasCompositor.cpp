@@ -3,7 +3,7 @@
 #include "GameEditor/EditorUIDesignerSession.h"
 #include "GameEditor/UI/Viewport/EditorViewportOverlayRecord.h"
 #include "GUI/Widgets/UIFrameSnapshot.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Render.h"
 
 #include <algorithm>
@@ -98,7 +98,7 @@ void EditorUICanvasCompositor::ensureTarget(IRender& render, const Extent2D& ext
     if (_target && _target->getWidth() == extent.width && _target->getHeight() == extent.height) {
         return;
     }
-    _target = RenderTexture::create(*render.getResourceFactory(),
+    _target = createImageResource(*render.getResourceFactory(),
                                     RenderTextureCreateInfo{
                                         .label   = "EditorUICanvas",
                                         .width   = extent.width,

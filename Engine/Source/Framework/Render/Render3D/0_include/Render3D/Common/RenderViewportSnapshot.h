@@ -9,7 +9,7 @@
 namespace ya
 {
 
-struct RenderTexture;
+struct ImageResource;
 
 struct RenderViewportDebugCatalog
 {
@@ -65,13 +65,13 @@ struct RenderViewportSnapshot
 {
     bool bForwardPipeline = false;
 
-    std::shared_ptr<RenderTexture>            viewportImageOwner = nullptr;
+    std::shared_ptr<ImageResource>            viewportImageOwner = nullptr;
     IImageView*                               viewportImageView  = nullptr;
     // Scene depth of the same viewport render, exposed so editor overlays
     // (e.g. collision debug wireframes) can depth-test against the world.
-    std::shared_ptr<RenderTexture>            viewDepthOwner = nullptr;
+    std::shared_ptr<ImageResource>            viewDepthOwner = nullptr;
     // R32 viewport target holding per-pixel entity ids (editor picking).
-    std::shared_ptr<RenderTexture>            entityIdImageOwner = nullptr;
+    std::shared_ptr<ImageResource>            entityIdImageOwner = nullptr;
     std::shared_ptr<const RenderViewportDebugCatalog> debugCatalog = nullptr;
     std::vector<RenderViewportDebugImageSlot>         debugImages;
 };

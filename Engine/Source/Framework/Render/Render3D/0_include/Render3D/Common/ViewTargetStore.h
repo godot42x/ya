@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Render3D/Common/RenderViewOutput.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "Render3D/Common/RenderPipelineSettings.h"
 #include "Render3D/Common/SceneViewDesc.h"
 
@@ -59,9 +59,9 @@ struct ViewTargetAllocation
 {
     ViewTargetRequest desc{};
     uint64_t          generation = 0;
-    std::array<std::shared_ptr<RenderTexture>, static_cast<size_t>(EViewAttachment::Count)> attachments{};
+    std::array<std::shared_ptr<ImageResource>, static_cast<size_t>(EViewAttachment::Count)> attachments{};
 
-    [[nodiscard]] std::shared_ptr<RenderTexture> find(EViewAttachment role) const;
+    [[nodiscard]] std::shared_ptr<ImageResource> find(EViewAttachment role) const;
 };
 
 struct ViewTargetLease
@@ -71,7 +71,7 @@ struct ViewTargetLease
     [[nodiscard]] explicit operator bool() const { return static_cast<bool>(allocation); }
     [[nodiscard]] SceneViewId viewId() const { return allocation ? allocation->desc.viewId : 0; }
     [[nodiscard]] Extent2D extent() const { return allocation ? allocation->desc.extent : Extent2D{}; }
-    [[nodiscard]] std::shared_ptr<RenderTexture> find(EViewAttachment role) const
+    [[nodiscard]] std::shared_ptr<ImageResource> find(EViewAttachment role) const
     {
         return allocation ? allocation->find(role) : nullptr;
     }

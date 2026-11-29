@@ -2,7 +2,7 @@
 
 #include "RHI/Render.h"
 #include "RHI/Core/RenderSurfaceContext.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 
 namespace ya
 {
@@ -19,7 +19,7 @@ bool GUIPresentationTarget::buildAll(
         return false;
     }
 
-    std::vector<std::shared_ptr<RenderTexture>> images;
+    std::vector<std::shared_ptr<ImageResource>> images;
     if (!surface.buildPresentationImages(*factory, labelPrefix, images)) {
         return false;
     }

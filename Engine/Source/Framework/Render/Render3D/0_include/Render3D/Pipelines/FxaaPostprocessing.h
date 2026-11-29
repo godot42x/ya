@@ -5,7 +5,7 @@
 #include "Misc.Fxaa.slang.h"
 #include "RHI/Core/DescriptorSet.h"
 #include "RHI/Core/Pipeline.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "Render3D/Common/PostProcessingState.h"
 #include "Render3D/Common/RenderViewBindingTable.h"
 #include "Render3D/Common/ViewDescriptorSetAllocator.h"

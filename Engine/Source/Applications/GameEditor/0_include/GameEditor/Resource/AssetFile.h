@@ -65,18 +65,4 @@ struct FAssetFile
     }
 };
 
-
-struct FRenderTexture : public FAssetFile
-{
-    FRenderTexture() = default;
-
-    // Texture * _runtimeTexture = nullptr; // Optional: pointer to the actual GPU resource
-
-    explicit FRenderTexture(std::string_view filepath)
-        : FAssetFile(filepath)
-    {
-        fileType = "RenderTexture";
-    }
-};
-
 } // namespace ya

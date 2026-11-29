@@ -13,7 +13,7 @@
 #include "Core/Profiling/Profiling.h"
 #include "RHI/Core/CommandBuffer.h"
 #include "RHI/Core/RenderSurfaceContext.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Core/Texture.h"
 #include "RHI/Render.h"
 #include "GUI/Compose/Render2DComposePass.h"

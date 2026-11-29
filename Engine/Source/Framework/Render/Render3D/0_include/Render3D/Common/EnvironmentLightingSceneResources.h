@@ -1,7 +1,6 @@
 #pragma once
 
 #include "RHI/Core/ImageResource.h"
-#include "RHI/Core/RenderTexture.h"
 
 #include <memory>
 
@@ -19,7 +18,7 @@ struct EnvironmentLightingSceneResources
     std::shared_ptr<ImageResource> cubemap    = nullptr;
     std::shared_ptr<ImageResource> irradiance = nullptr;
     std::shared_ptr<ImageResource> prefilter  = nullptr;
-    std::shared_ptr<RenderTexture> brdfLut    = nullptr;
+    std::shared_ptr<ImageResource> brdfLut    = nullptr;
 
     [[nodiscard]] bool isComplete() const
     {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/RenderDefines.h"
 
 #include <array>
@@ -28,31 +28,31 @@ struct RenderViewOutputDesc
 struct RenderViewOutput
 {
     RenderViewOutputDesc           desc{};
-    std::shared_ptr<RenderTexture> color;
-    std::shared_ptr<RenderTexture> depth;
-    std::shared_ptr<RenderTexture> display;
-    std::shared_ptr<RenderTexture> entityId;
-    std::shared_ptr<RenderTexture> bloomExtract;
-    std::shared_ptr<RenderTexture> bloomBlur;
-    std::shared_ptr<RenderTexture> bloomComposite;
-    std::shared_ptr<RenderTexture> ssao;
+    std::shared_ptr<ImageResource> color;
+    std::shared_ptr<ImageResource> depth;
+    std::shared_ptr<ImageResource> display;
+    std::shared_ptr<ImageResource> entityId;
+    std::shared_ptr<ImageResource> bloomExtract;
+    std::shared_ptr<ImageResource> bloomBlur;
+    std::shared_ptr<ImageResource> bloomComposite;
+    std::shared_ptr<ImageResource> ssao;
     /// The SSR pass's own transient reflection image. Only exported on the
     /// frames an inspector asked for it, so this is null whenever nobody looked.
-    std::shared_ptr<RenderTexture> ssrReflection;
+    std::shared_ptr<ImageResource> ssrReflection;
     /// A forward pipeline's opaque-pass normals. Deferred keeps the same data in
     /// its GBuffer; forward creates it per frame, so it too is exported only on
     /// the frames somebody asked.
-    std::shared_ptr<RenderTexture> viewNormals;
+    std::shared_ptr<ImageResource> viewNormals;
     /// TAA's two inspector views: how much history each pixel kept, and how far
     /// this frame's reprojection moved it. Not published yet: the stage creates
     /// both on request, but its export path is still unwired.
-    std::shared_ptr<RenderTexture> taaHistoryWeight;
-    std::shared_ptr<RenderTexture> taaVelocity;
-    std::array<std::shared_ptr<RenderTexture>, 4> gBufferColors{};
+    std::shared_ptr<ImageResource> taaHistoryWeight;
+    std::shared_ptr<ImageResource> taaVelocity;
+    std::array<std::shared_ptr<ImageResource>, 4> gBufferColors{};
     std::shared_ptr<ViewTargetAllocation> targets;
     uint64_t allocationGeneration = 0;
 
-    [[nodiscard]] std::shared_ptr<RenderTexture> displayImage() const
+    [[nodiscard]] std::shared_ptr<ImageResource> displayImage() const
     {
         return display ? display : color;
     }

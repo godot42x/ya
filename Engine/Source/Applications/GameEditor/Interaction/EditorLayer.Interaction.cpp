@@ -10,7 +10,7 @@
 #include "ECS/Component/Mesh/SkinnedMeshRendererComponent.h"
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/CommandBuffer.h"
-#include "RHI/Core/RenderTexture.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Render.h"
 
 #include <cmath>
@@ -23,7 +23,7 @@ namespace
 /// Pixel-accurate pick: read the entity id written by the viewport graph's
 /// entity-id pass at the cursor position, then map the id back to an entity.
 Entity* pickEntityFromEntityIdImage(IRender*                             render,
-                                    const std::shared_ptr<RenderTexture>& idImage,
+                                    const std::shared_ptr<ImageResource>& idImage,
                                     Scene*                              scene,
                                     float                               viewportX,
                                     float                               viewportY,

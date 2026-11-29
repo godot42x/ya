@@ -18,7 +18,7 @@ class CommandBuffer;
 struct OffscreenJobQueueService;
 struct OffscreenJobState;
 class RenderGraphExecutor;
-struct RenderTexture;
+struct ImageResource;
 struct Texture;
 
 struct AppScreenshotCaptureState
@@ -27,7 +27,7 @@ struct AppScreenshotCaptureState
     std::shared_ptr<IBuffer>           readbackBuffer;
     std::shared_ptr<OffscreenJobState> pendingJob;
     std::shared_ptr<RenderGraphExecutor> copyExecutor;
-    std::shared_ptr<RenderTexture>     presentationSourceImage;
+    std::shared_ptr<ImageResource>     presentationSourceImage;
     uint32_t                           width                         = 0;
     uint32_t                           height                        = 0;
     uint64_t                           recordedTick                  = 0;
@@ -44,9 +44,9 @@ class YA_GAME_RUNTIME_API AppScreenshotCapture
   public:
     static bool request(IRender* render,
                         const OffscreenJobQueueService& offscreenQueueService,
-                        std::shared_ptr<RenderTexture> postprocessSourceImage,
-                        std::shared_ptr<RenderTexture> viewportSourceImage,
-                        std::shared_ptr<RenderTexture> presentationSourceImage,
+                        std::shared_ptr<ImageResource> postprocessSourceImage,
+                        std::shared_ptr<ImageResource> viewportSourceImage,
+                        std::shared_ptr<ImageResource> presentationSourceImage,
                         AppScreenshotCaptureState& state,
                         const std::string& outputPath,
                         EAutomationScreenshotTarget target);

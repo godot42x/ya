@@ -12,7 +12,7 @@ namespace ya
 struct EditorUIDesignerSession;
 class CommandBuffer;
 struct IRender;
-struct RenderTexture;
+struct ImageResource;
 
 /// Pictures the UI Designer's Canvas tab samples: the canvas grid, the open
 /// document's preview tree under the canvas pan/zoom, and the selection
@@ -20,7 +20,7 @@ struct RenderTexture;
 /// canvas tab. Records nothing while no canvas tab is on screen.
 class EditorUICanvasCompositor
 {
-    std::shared_ptr<RenderTexture> _target;
+    std::shared_ptr<ImageResource> _target;
     ScreenDrawRecorder             _screen;
     bool                           _bBound = false;
 

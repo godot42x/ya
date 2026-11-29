@@ -10,7 +10,7 @@
 namespace ya
 {
 
-struct RenderTexture;
+struct ImageResource;
 
 /// The UI Designer's view onto its design surface: pan/zoom navigation, the
 /// canvas tab's on-screen extent and the picture composed for it this frame.
@@ -30,7 +30,7 @@ struct EditorUICanvasView
     glm::vec2                      extent = {0.0f, 0.0f};
     /// The picture the compositor recorded this frame; null while no canvas tab
     /// is shown.
-    std::shared_ptr<RenderTexture> image;
+    std::shared_ptr<ImageResource> image;
     /// How many canvas tabs are on screen. The compositor records only while
     /// this is nonzero; a count because each editor window may host one.
     uint32_t                       shownCount = 0;

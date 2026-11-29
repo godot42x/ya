@@ -35,7 +35,7 @@ enum class EForwardPendingResourceRefresh : uint32_t
     AttachmentFormat = 1 << 2,
 };
 
-struct RenderTexture;
+struct ImageResource;
 
 struct Texture;
 struct Sampler;
