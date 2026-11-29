@@ -76,6 +76,24 @@ xmake ya-shader
 ./ya test --target ya --filter Suite.Test
 ```
 
+### 共享库重建后消费者必须重链
+
+`ya_linkage=shared` 时，模块 dylib 是消费者的链接输入：导出可见性、增删导出符号都会改导出表，消费者必须重链，否则 `./ya test` 跑的是旧二进制，运行期才报 `dyld: Symbol not found`。XMake 的链接任务只把 **static** 依赖列进依赖文件（`private.action.build.target:get_linkdepfiles`），所以根 `xmake.lua` 用 `after_load` 把每个 target 的 shared 依赖产物（Windows 用 implib）注册进 `linkdepfiles`——这是构建图里的真实依赖边，不是“每次全量重建”。
+
+判据：
+
+- 依赖产物更新后，构建输出里必须出现消费者的 `linking` 步骤，消费者产物 mtime 必须变化；
+- 隐藏一个被消费者引用的导出符号后，构建必须在**链接期**失败（`Undefined symbols`），而不是运行期 dyld 报错；
+- 无改动时构建必须零链接（修复不能退化成每次全量重链）。
+
+已配置并构建过的 checkout 里跑探针（会 touch 依赖、构建两次并核对 mtime）：
+
+```bash
+uv run --python 3.12 python -m ya_tools.build.relink_probe --dep ya-rhi --target ya-game-editor
+```
+
+exit 0 = 依赖边生效且无改动零链接；exit 1 = 消费者没有被重链；无改动也重链同样判失败。`--dep`/`--target` 可换更短的依赖链。debug 与 release 两套配置都要跑；探针和普通构建一样持有 checkout lease 并写 `build/`。
+
 ### checkout 构建权：owner 记录（不是锁）
 
 同一个 checkout 只允许它的 owner 构建。强制点在 `Script/ya_tools/build/lease.py` 的租约事务：

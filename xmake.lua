@@ -71,6 +71,24 @@ if is_plat("windows") then
     set_runtimes("MD") -- use dynamic CRT to match VulkanSDK prebuilt libs (slang, spirv-cross)
 end
 
+-- A rebuilt shared dependency must relink its consumers: the export table is link-time input.
+-- XMake's link job only lists STATIC dependencies as dependency files
+-- (private.action.build.target:get_linkdepfiles), so a changed dylib otherwise leaves every
+-- consumer linked against the previous export table until something else relinks it -- a change
+-- in visible symbols then surfaces as a runtime `dyld: Symbol not found`, not a link error.
+-- Register each shared dependency's artifact (the import library on Windows, which is what the
+-- linker actually reads) so a rebuilt dependency dirties the consumer's link step.
+after_load(function (target)
+    for _, dep in ipairs(target:orderdeps()) do
+        if dep:is_shared() then
+            local depfile = dep:artifactfile("implib") or dep:targetfile()
+            if depfile then
+                target:data_add("linkdepfiles", depfile)
+            end
+        end
+    end
+end)
+
 -- Shared xmake packages (SDL3, freetype, ...) are linked via @rpath; copy
 -- them next to the produced binaries so the existing @loader_path rpath
 -- resolves them without manual DYLD setup. New shared engine packages must
