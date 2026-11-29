@@ -217,9 +217,9 @@ do
     set_kind(ya_meta_kind())
     local monolith = (get_config("ya_linkage") or "shared") == "monolith"
     add_defines(monolith and "YA_SHARED=0" or "YA_SHARED=1")
-    -- Every module export macro, so the precompiled header can parse any
-    -- engine header without depending on a central macro table (see Api.h).
-    ya_engine_defines()
+    -- Module export macros reach this aggregate through each module's public
+    -- define (ya_std_module), so its precompiled header parses every engine
+    -- header without a second, hand-maintained macro list here.
     -- Consumers (editor / examples / tests) link the import side.
     add_defines(monolith and "YA_SHARED=0" or "YA_SHARED=1", { public = true })
     before_build(function(target)

@@ -119,23 +119,6 @@ function ya_std_module(api_macro)
     ya_process_allocator()
 end
 
---- Injects every module export macro into the aggregate (ya-engine) so its
---- precompiled header can parse any engine header. Only the aggregate needs
---- this; modules get their single macro via ya_std_module().
-function ya_engine_defines()
-    local macros = {
-        "YA_CORE_API", "YA_RHI_API", "YA_RHI_BACKEND_API", "YA_SHADER_GLSLGEN_API", "YA_RENDER_RESOURCES_API", "YA_RENDER_2D_API", "YA_GUI_API",
-        "YA_APP_KERNEL_API", "YA_APP_CONTROL_API", "YA_MODULE_MANAGER_API",
-        "YA_SCENE_CORE_API", "YA_SCENE_RUNTIME_API", "YA_SCENE_SERIALIZATION_API",
-        "YA_SCENE_3D_API", "YA_SCENE_2D_API", "YA_RESOURCE_API", "YA_RENDER_GRAPH_API",
-        "YA_RENDER_3D_API", "YA_RENDER_ECS_ADAPTERS_API", "YA_ECS_CORE_API", "YA_GAMEPLAY_ECS_API", "YA_ECS_SYSTEMS_API", "YA_COMPONENT_LINKAGE_API", "YA_PHYSICS_API",
-        "YA_GAME_RUNTIME_API", "YA_GAME_EDITOR_API", "YA_RESOURCE_CORE_API", "YA_RESOURCE_LOADER_API",
-    }
-    for _, macro in ipairs(macros) do
-        add_defines(macro .. "=YA_API_EXPORT")
-    end
-end
-
 -- Framework tier (engine-agnostic reusable capability layer), ordered by
 -- dependency: Core + RHI at the bottom, then the windowless App main chain
 -- (kernel + control plane + optional module system), the renderer-independent
