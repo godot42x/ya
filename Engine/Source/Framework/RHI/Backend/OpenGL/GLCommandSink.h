@@ -2,9 +2,11 @@
 
 #include "RHI/Core/CommandBuffer.h"
 
+#include "GLFrameBuffer.h"
 #include "GLState.h"
 
 #include <cstdint>
+#include <memory>
 
 namespace ya
 {
@@ -83,9 +85,12 @@ class YA_RHI_BACKEND_API GLCommandSink final : public ICommandSink
 
     GLRender&           _render;
     GLState&            _state;
-    GLGraphicsPipeline* _pipeline            = nullptr;
-    bool                _layoutDirty         = true;
-    uint64_t            _reportedUnsupported = 0;
+    GLGraphicsPipeline* _pipeline = nullptr;
+    /// The framebuffer of the pass being replayed. A pass IS a framebuffer in GL, so
+    /// one is created per begin/end pair through the only object that creates FBOs.
+    std::unique_ptr<GLFrameBuffer> _passFramebuffer;
+    bool                           _layoutDirty         = true;
+    uint64_t                       _reportedUnsupported = 0;
 };
 
 } // namespace ya

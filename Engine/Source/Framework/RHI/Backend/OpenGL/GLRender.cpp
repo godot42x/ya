@@ -312,46 +312,4 @@ void GLRender::submitToQueue(const std::vector<void*>& cmdBufs, const std::vecto
     glFlush();
 }
 
-GLuint GLRender::framebufferFor(OpenGLImageView* color, IImageView* depth, uint32_t width, uint32_t height)
-{
-    if (color == nullptr || color->image() == nullptr) {
-        return 0;
-    }
-    const GLuint texture = color->image()->glHandle();
-    if (const auto it = _framebuffers.find(texture); it != _framebuffers.end()) {
-        return it->second;
-    }
-
-    GLuint framebuffer = 0;
-    glGenFramebuffers(1, &framebuffer);
-    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, color->image()->glTarget(), texture, 0);
-
-    if (depth != nullptr) {
-        auto* depthView = static_cast<OpenGLImageView*>(depth);
-        if (depthView->image() != nullptr) {
-            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, depthView->image()->glTarget(), depthView->image()->glHandle(), 0);
-        }
-    }
-
-    GLsizei textureWidth  = 0;
-    GLsizei textureHeight = 0;
-    glGetTexLevelParameteriv(color->image()->glTarget(), 0, GL_TEXTURE_WIDTH, &textureWidth);
-    glGetTexLevelParameteriv(color->image()->glTarget(), 0, GL_TEXTURE_HEIGHT, &textureHeight);
-    (void)width;
-    (void)height;
-
-    const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-    if (status != GL_FRAMEBUFFER_COMPLETE) {
-        YA_CORE_ERROR("GL device: framebuffer for texture {} is incomplete (0x{:x}, {}x{})", texture, status, textureWidth, textureHeight);
-        glDeleteFramebuffers(1, &framebuffer);
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        return 0;
-    }
-
-    _framebuffers.emplace(texture, framebuffer);
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    return framebuffer;
-}
-
 } // namespace ya

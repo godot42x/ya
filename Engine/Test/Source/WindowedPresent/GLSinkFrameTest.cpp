@@ -146,8 +146,13 @@ TEST(GLSinkFrame, RecordsDrawsReadsBackAndPresentsThroughTheRHI)
     pipelineCI.shaderDesc.vertexBufferDescs = {
         VertexBufferDescription{.slot = 0, .pitch = 2 * sizeof(float), .inputRate = EVertexInputRate::Vertex},
     };
+    const GLProgramSource pipelineSource{
+        .label        = "GLSinkFrameSmoke",
+        .vertexGLSL   = kVertexGLSL,
+        .fragmentGLSL = kFragmentGLSL,
+    };
     std::shared_ptr<GLGraphicsPipeline> pipeline =
-        GLGraphicsPipeline::createFromSource("GLSinkFrameSmoke", kVertexGLSL, kFragmentGLSL, pipelineCI);
+        GLGraphicsPipeline::createFromSource(render.get(), pipelineSource, pipelineCI);
     ASSERT_NE(pipeline, nullptr);
 
     std::vector<std::shared_ptr<CommandBuffer>> buffers;

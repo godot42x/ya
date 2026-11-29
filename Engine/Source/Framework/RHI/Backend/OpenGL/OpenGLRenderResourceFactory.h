@@ -27,8 +27,9 @@ struct OpenGLImageView final : public IImageView
     [[nodiscard]] EFormat::T      getFormat() const override;
     void                          setDebugName(const std::string& name) override;
 
-    [[nodiscard]] const OpenGLImage*          image() const { return _owner.get(); }
-    [[nodiscard]] const ImageViewCreateInfo&  desc() const { return _desc; }
+    [[nodiscard]] const OpenGLImage*                  image() const { return _owner.get(); }
+    [[nodiscard]] const std::shared_ptr<OpenGLImage>& imageShared() const { return _owner; }
+    [[nodiscard]] const ImageViewCreateInfo&          desc() const { return _desc; }
 
   private:
     std::shared_ptr<OpenGLImage> _owner;
@@ -48,7 +49,7 @@ class OpenGLRenderResourceFactory final : public IRenderResourceFactory
     [[nodiscard]] std::shared_ptr<Sampler>   createSampler(const SamplerDesc& desc) override;
     [[nodiscard]] std::shared_ptr<IImage>    createImage(const ImageCreateInfo& desc) override;
     [[nodiscard]] std::shared_ptr<IImage>    importImage(const ImportedImageDesc& desc) override;
-    [[nodiscard]] std::shared_ptr<IImageView> createImageView(std::shared_ptr<IImage> image,
+    [[nodiscard]] std::shared_ptr<IImageView> createImageView(std::shared_ptr<IImage>    image,
                                                               const ImageViewCreateInfo& desc) override;
 };
 

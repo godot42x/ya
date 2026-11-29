@@ -9,6 +9,8 @@
 
 #include <Core/Log.h>
 
+#include <algorithm>
+
 namespace ya
 {
 
@@ -80,21 +82,6 @@ GLenum primitiveOf(EPrimitiveType::T primitive)
     }
 }
 
-GLenum compareOpOf(ECompareOp::T op)
-{
-    switch (op) {
-    case ECompareOp::Never:          return GL_NEVER;
-    case ECompareOp::Less:           return GL_LESS;
-    case ECompareOp::Equal:          return GL_EQUAL;
-    case ECompareOp::LessOrEqual:    return GL_LEQUAL;
-    case ECompareOp::Greater:        return GL_GREATER;
-    case ECompareOp::NotEqual:       return GL_NOTEQUAL;
-    case ECompareOp::GreaterOrEqual: return GL_GEQUAL;
-    case ECompareOp::Always:         return GL_ALWAYS;
-    default:                         return GL_LESS;
-    }
-}
-
 } // namespace
 
 GLCommandSink::GLCommandSink(GLRender& render) : _render(render), _state(render.state()) {}
@@ -122,8 +109,9 @@ bool GLCommandSink::begin(bool oneTimeSubmit)
         return false;
     }
     _state.invalidate();
-    _pipeline    = nullptr;
-    _layoutDirty = true;
+    _pipeline        = nullptr;
+    _layoutDirty     = true;
+    _passFramebuffer = nullptr;
     return true;
 }
 
@@ -135,8 +123,9 @@ bool GLCommandSink::end()
 
 void GLCommandSink::reset()
 {
-    _pipeline    = nullptr;
-    _layoutDirty = true;
+    _pipeline        = nullptr;
+    _layoutDirty     = true;
+    _passFramebuffer = nullptr;
 }
 
 bool GLCommandSink::generateMipmaps(IImage* image, EImageLayout::T baseLevelLayout, EImageLayout::T finalLayout)
@@ -164,57 +153,13 @@ void GLCommandSink::applyBindPipeline(IGraphicsPipeline* pipeline)
 {
     _pipeline = static_cast<GLGraphicsPipeline*>(pipeline);
     if (_pipeline == nullptr) {
+        _state.useProgram(0);
         return;
     }
-    _state.useProgram(_pipeline->program());
-    _state.useVertexArray(_pipeline->vertexArray());
-
-    const GraphicsPipelineCreateInfo& ci = _pipeline->getDesc();
-
-    switch (ci.rasterizationState.cullMode) {
-    case ECullMode::None: glDisable(GL_CULL_FACE); break;
-    case ECullMode::Front:
-        glEnable(GL_CULL_FACE);
-        glCullFace(GL_FRONT);
-        break;
-    case ECullMode::Back:
-        glEnable(GL_CULL_FACE);
-        glCullFace(GL_BACK);
-        break;
-    case ECullMode::FrontAndBack:
-        glEnable(GL_CULL_FACE);
-        glCullFace(GL_FRONT_AND_BACK);
-        break;
-    }
-    glFrontFace(ci.rasterizationState.frontFace == EFrontFaceType::CounterClockWise ? GL_CCW : GL_CW);
-
-    switch (ci.rasterizationState.polygonMode) {
-    case EPolygonMode::Fill:  glPolygonMode(GL_FRONT_AND_BACK, GL_FILL); break;
-    case EPolygonMode::Line:  glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); break;
-    case EPolygonMode::Point: glPolygonMode(GL_FRONT_AND_BACK, GL_POINT); break;
-    }
-
-    if (ci.depthStencilState.bDepthTestEnable) {
-        glEnable(GL_DEPTH_TEST);
-        glDepthMask(ci.depthStencilState.bDepthWriteEnable ? GL_TRUE : GL_FALSE);
-        glDepthFunc(compareOpOf(ci.depthStencilState.depthCompareOp));
-    }
-    else {
-        glDisable(GL_DEPTH_TEST);
-        glDepthMask(GL_FALSE);
-    }
-
-    const bool blend = !ci.colorBlendState.attachments.empty() && ci.colorBlendState.attachments[0].bBlendEnable;
-    if (blend) {
-        glEnable(GL_BLEND);
-        const ColorBlendAttachmentState& state = ci.colorBlendState.attachments[0];
-        (void)state;
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    }
-    else {
-        glDisable(GL_BLEND);
-    }
-
+    // The pipeline applies its own fixed-function state: the descriptor belongs to it,
+    // and GL has no state object that could apply it later. The sink only has to know
+    // which pipeline is current and that the vertex layout belongs to it.
+    _pipeline->bind(getHandle());
     _layoutDirty = true;
 }
 
@@ -387,29 +332,38 @@ void GLCommandSink::applyEndGpuPass() {}
 
 void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
 {
-    OpenGLImageView* color  = nullptr;
-    IImageView*      depth  = nullptr;
-    uint32_t         width  = 0;
-    uint32_t         height = 0;
+    const float width  = std::max(info.attachments.renderArea.extent.x, 0.0f);
+    const float height = std::max(info.attachments.renderArea.extent.y, 0.0f);
 
-    if (!info.attachments.colors.empty()) {
-        color = static_cast<OpenGLImageView*>(info.attachments.colors.front().imageView);
-        if (color != nullptr) {
-            const ImageViewCreateInfo& desc = color->desc();
-            (void)desc;
+    // The pass's attachments ARE a framebuffer, so they become one: GLFrameBuffer is
+    // the only object in this backend that creates FBOs. The device used to keep a
+    // texture -> FBO table of its own, which made the attachment mapping exist twice;
+    // it is gone, and the mapping lives in that object.
+    FrameBufferCreateInfo createInfo;
+    createInfo.label  = "GL dynamic rendering";
+    createInfo.width  = static_cast<uint32_t>(width);
+    createInfo.height = static_cast<uint32_t>(height);
+    for (const RenderAttachment& attachment : info.attachments.colors) {
+        auto* view = dynamic_cast<OpenGLImageView*>(attachment.imageView);
+        if (view != nullptr && view->imageShared()) {
+            createInfo.colorImages.push_back(view->imageShared());
         }
     }
     if (info.attachments.depth.has_value()) {
-        depth = info.attachments.depth->imageView;
+        if (auto* depthView = dynamic_cast<OpenGLImageView*>(info.attachments.depth->imageView); depthView != nullptr) {
+            createInfo.depthImages = depthView->imageShared();
+        }
     }
-    width  = static_cast<uint32_t>(info.attachments.renderArea.extent.x);
-    height = static_cast<uint32_t>(info.attachments.renderArea.extent.y);
 
-    const GLuint framebuffer = _render.framebufferFor(color, depth, width, height);
-    _state.useFramebuffer(framebuffer);
+    _passFramebuffer = std::make_unique<GLFrameBuffer>(_render);
+    if (!_passFramebuffer->recreate(createInfo) || !_passFramebuffer->begin(nullptr)) {
+        // The framebuffer already named why (an incomplete FBO logs its status).
+        // Binding nothing is better than writing into whatever was bound last.
+        _state.useFramebuffer(0);
+    }
 
-    if (width != 0 && height != 0) {
-        _state.setViewport(0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height));
+    if (width != 0.0f && height != 0.0f) {
+        _state.setViewport(0.0f, 0.0f, width, height);
         _state.setScissorEnabled(false);
     }
 
@@ -429,6 +383,10 @@ void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
 void GLCommandSink::applyEndRendering(const RenderingInfo& info)
 {
     (void)info;
+    if (_passFramebuffer != nullptr) {
+        _passFramebuffer->end(nullptr);
+        _passFramebuffer.reset();
+    }
     _state.useFramebuffer(0);
 }
 

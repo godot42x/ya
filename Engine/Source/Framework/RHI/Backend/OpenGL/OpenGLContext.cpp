@@ -109,6 +109,10 @@ bool OpenGLContext::create(INativePresentationSurface& surface, bool bVSync)
     _version  = glStringOrEmpty(GL_VERSION);
     _renderer = glStringOrEmpty(GL_RENDERER);
     _vendor   = glStringOrEmpty(GL_VENDOR);
+    // "OpenGL ES 3.2 ..." is the only thing that distinguishes an ESSL context from
+    // a desktop one: GL_MAJOR_VERSION answers the same numbers for both, and the
+    // profile is what a shader's version line has to match.
+    _bEsContext = _version.rfind("OpenGL ES", 0) == 0;
     if (_versionMajor == 0 && !parseVersion(_version.c_str(), _versionMajor, _versionMinor)) {
         YA_CORE_ERROR("OpenGLContext::create: could not read the GL version ('{}')", _version);
         destroy();
@@ -156,6 +160,7 @@ void OpenGLContext::destroy()
     _surface      = nullptr;
     _versionMajor = 0;
     _versionMinor = 0;
+    _bEsContext   = false;
     _version.clear();
     _renderer.clear();
     _vendor.clear();

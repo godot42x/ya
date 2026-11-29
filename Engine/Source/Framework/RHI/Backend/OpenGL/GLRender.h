@@ -3,6 +3,7 @@
 #include "OpenGLContext.h"
 
 #include "GLCommandSink.h"
+#include "GLShaderDialect.h"
 #include "GLState.h"
 // Complete on purpose: a unique_ptr member of an incomplete type only compiles
 // while no TU instantiates its deleter, and a unity build picks that TU for us.
@@ -17,8 +18,6 @@
 
 namespace ya
 {
-
-struct OpenGLImageView;
 
 /// The window's default framebuffer, seen as a swapchain.
 ///
@@ -122,10 +121,27 @@ struct YA_RHI_BACKEND_API GLRender final : public IRender
     [[nodiscard]] GLCommandSink& sink() { return *_sink; }
     bool                         makeCurrent() { return _context.makeCurrent(); }
 
-    /// The framebuffer that renders into \p color, created on first use. GL has
-    /// no render-pass object; a RenderingInfo becomes an FBO here, which is why
-    /// the cache lives with the device rather than with a recording.
-    [[nodiscard]] GLuint         framebufferFor(OpenGLImageView* color, IImageView* depth, uint32_t width, uint32_t height);
+    /// The GLSL version this context accepts, as the number a source's #version
+    /// line is compared against: GL 4.1 answers 410, GL 3.3 answers 330, a GLES
+    /// 3.0 / WebGL2 context answers 300.
+    ///
+    /// A device fact, read from the context's own version string. Answering it at
+    /// build time would describe the platform instead of the context that was
+    /// actually created.
+    [[nodiscard]] uint32_t glslVersion() const
+    {
+        if (_context.isEsContext()) {
+            return 300;
+        }
+        return _context.versionMajor() * 100u + _context.versionMinor() * 10u;
+    }
+
+    /// Which GLSL family this context compiles (see gl::EGlslDialect).
+    [[nodiscard]] gl::EGlslDialect glslDialect() const
+    {
+        return _context.isEsContext() ? gl::EGlslDialect::Es : gl::EGlslDialect::Desktop;
+    }
+
     [[nodiscard]] CommandBuffer* fallbackCommand() { return _fallbackCommand.get(); }
 
   private:
@@ -135,7 +151,6 @@ struct YA_RHI_BACKEND_API GLRender final : public IRender
     std::unique_ptr<OpenGLRenderResourceFactory>                          _factory;
     std::shared_ptr<ShaderStorage>                                        _shaderStorage;
     std::unordered_map<uint32_t, std::unique_ptr<GLRenderSurfaceContext>> _surfaces;
-    std::unordered_map<GLuint, GLuint>                                    _framebuffers;
     std::unique_ptr<CommandBuffer>                                        _fallbackCommand;
     RenderCapabilities                                                    _capabilities;
     uint32_t                                                              _nextSurfaceId = 1;

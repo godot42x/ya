@@ -29,12 +29,16 @@ target("ya-rhi-backend-common")
         -- where they report "no backend compiled in" instead of the symbol
         -- being missing. Exactly one definition per configuration, as with the
         -- stack-trace models.
-        add_files("FrameBuffer.cpp", "RenderPass.cpp", "Swapchain.cpp", "DescriptorSet.cpp")
-        -- Render.cpp and Pipeline.cpp construct a backend's concrete types, so
-        -- they follow whichever backend has the cases: backend-common keeps them
-        -- only when no backend is compiled in at all.
+        -- Swapchain.cpp and DescriptorSet.cpp dispatch through the RHI interfaces and
+        -- name no backend type, so they live here in every configuration.
+        add_files("Swapchain.cpp", "DescriptorSet.cpp")
+        -- FrameBuffer.cpp, RenderPass.cpp, Render.cpp and Pipeline.cpp CONSTRUCT a
+        -- backend's concrete types, so they follow whichever backend has the cases:
+        -- backend-common keeps them only when no backend is compiled in at all. A
+        -- sibling target's headers are not on this target's include path, so keeping
+        -- them here while a backend is on would fail to link on that backend's symbols.
         if not ya_has_opengl_backend() then
-            add_files("Render.cpp", "Pipeline.cpp")
+            add_files("FrameBuffer.cpp", "RenderPass.cpp", "Render.cpp", "Pipeline.cpp")
         end
     end
 
@@ -70,6 +74,7 @@ if ya_has_vulkan_backend() then
                 "OpenGL/OpenGLRenderResourceFactory.cpp", "OpenGL/OpenGLContext.cpp",
                 "OpenGL/GLProc.cpp", "OpenGL/GLErrorCheckpoint.cpp",
                 "OpenGL/GLState.cpp", "OpenGL/GLPipeline.cpp",
+                "OpenGL/GLFrameBuffer.cpp", "OpenGL/GLRenderPass.cpp",
                 "OpenGL/GLCommandSink.cpp", "OpenGL/GLRender.cpp")
             add_packages("glad", "libsdl3", { public = true })
             add_defines("GL_SILENCE_DEPRECATION")
@@ -93,22 +98,28 @@ if ya_has_opengl_backend() and not ya_has_vulkan_backend() then
             "OpenGL/OpenGLRenderResourceFactory.cpp", "OpenGL/OpenGLContext.cpp",
             "OpenGL/GLProc.cpp", "OpenGL/GLErrorCheckpoint.cpp",
             "OpenGL/GLState.cpp", "OpenGL/GLPipeline.cpp",
+            "OpenGL/GLFrameBuffer.cpp", "OpenGL/GLRenderPass.cpp",
             "OpenGL/GLCommandSink.cpp", "OpenGL/GLRender.cpp")
         add_headerfiles("OpenGL/OpenGLFormat.h", "OpenGL/OpenGLImage.h",
             "OpenGL/OpenGLBuffer.h", "OpenGL/OpenGLSampler.h",
             "OpenGL/OpenGLRenderResourceFactory.h", "OpenGL/OpenGLContext.h",
             "OpenGL/GLProc.h", "OpenGL/GLUnimplemented.h", "OpenGL/GLErrorCheckpoint.h",
             "OpenGL/GLState.h", "OpenGL/GLPipeline.h", "OpenGL/GLCommandSink.h",
-            "OpenGL/GLRender.h")
+            "OpenGL/GLRender.h", "OpenGL/GLFrameBuffer.h", "OpenGL/GLRenderPass.h",
+            "OpenGL/GLShaderDialect.h")
         add_deps("ya-rhi", { public = true })
+        -- The dispatch files compiled here (FrameBuffer.cpp) build the RHI's
+        -- texture-compat objects through the interface-driven helpers that live in
+        -- the backend-agnostic glue layer. One-way, exactly as ya-rhi-vulkan has it.
+        add_deps("ya-rhi-backend-common")
         add_packages("glad", { public = true })
         add_packages("libsdl3")
         -- macOS marks every GL entry point deprecated; the backend targets 4.1
         -- core on purpose, so the warnings would be pure noise.
         add_defines("GL_SILENCE_DEPRECATION")
         if not ya_has_vulkan_backend() then
-            -- Same rule as ya-rhi-vulkan: the dispatching factory lives with the
-            -- backend whose cases it contains, so exactly one TU defines it.
-            add_files("Render.cpp", "Pipeline.cpp")
+            -- Same rule as ya-rhi-vulkan: the dispatching factories live with the
+            -- backend whose cases they contain, so exactly one TU defines each.
+            add_files("FrameBuffer.cpp", "RenderPass.cpp", "Render.cpp", "Pipeline.cpp")
         end
 end

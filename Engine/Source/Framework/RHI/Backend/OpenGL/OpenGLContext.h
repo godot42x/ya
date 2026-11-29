@@ -62,6 +62,13 @@ struct OpenGLContext
     /// objects, sampler objects and glDrawElementsBaseVertex.
     [[nodiscard]] bool supportsRequiredVersion() const;
 
+    /// True when this is a GLES / WebGL2 context rather than a desktop one.
+    ///
+    /// Read from the context's own GL_VERSION string ("OpenGL ES 3.2 ..."), not
+    /// from a build define: a platform can serve either, and what a program has to
+    /// be written for is the context this process got.
+    [[nodiscard]] bool isEsContext() const { return _bEsContext; }
+
     /// Queries the resource/sink layer asks before it claims a capability.
     [[nodiscard]] bool  hasExtension(const char* name) const;
     [[nodiscard]] void* getProcAddress(const char* name) const;
@@ -71,6 +78,7 @@ struct OpenGLContext
     void*                       _context      = nullptr;
     uint32_t                    _versionMajor = 0;
     uint32_t                    _versionMinor = 0;
+    bool                        _bEsContext   = false;
     std::string                 _version;
     std::string                 _renderer;
     std::string                 _vendor;

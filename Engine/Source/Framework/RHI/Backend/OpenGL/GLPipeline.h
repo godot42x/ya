@@ -1,32 +1,68 @@
 #pragma once
 
+#include "GLShaderDialect.h"
+
 #include "RHI/Core/Pipeline.h"
 
 #include "glad/glad.h"
 
 #include <memory>
 #include <string>
+#include <string_view>
 
 namespace ya
 {
 
-struct IRender;
+struct GLRender;
 
-/// A GL program.
+namespace gl
+{
+
+/// Why \p source cannot be compiled by a context that compiles \p dialect at
+/// \p glslVersion -- or an empty string when it can.
 ///
-/// On GL the shader bytes are GLSL TEXT, not SPIR-V: the engine's Slang path
-/// emits SPIR-V, which GL 3.3/4.1 cannot consume, so a program can only come
-/// from the compatible-pipeline bake (or, during this device step, from source a
-/// caller hands in). \c recreate() therefore refuses a ShaderDesc instead of
-/// compiling something else, and \c createFromSource() is the seam the device
-/// smoke test uses: it verifies the device and the sink, not a renderer.
+/// A core-profile context has no default language version to fall back on, so the
+/// `#version` line is the only statement of what a source needs. Comparing it with
+/// the device's own answer is what turns "GL said syntax error at line 1" into
+/// "needs GLSL 460, this context accepts GLSL 410". A source with no `#version` is
+/// refused for the same reason: GL would compile it as GLSL 110, which cannot
+/// declare the layout qualifiers a program of this backend uses.
+[[nodiscard]] std::string glslSourceRefusal(const char* source, std::string_view label, EGlslDialect dialect,
+                                            uint32_t glslVersion);
+
+} // namespace gl
+
+/// The GLSL a program is built from: the ONE seam where program source enters this
+/// backend.
+///
+/// GL compiles text, so a pipeline needs exactly two strings and nothing else. Two
+/// producers fill this struct:
+///   - today: the caller, through createFromSource (the device smoke test, and any
+///     code that already has GLSL);
+///   - the compatible-pipeline bake (P4): a ShaderDesc plus its permutation key is
+///     looked up in the baked registry and turned into the same two strings.
+/// Nothing below this struct knows which producer it was, which is what keeps P4 a
+/// change of producer rather than a second pipeline implementation.
+struct GLProgramSource
+{
+    std::string label;
+    std::string vertexGLSL;
+    std::string fragmentGLSL;
+};
+
+/// A GL program plus the fixed-function state its descriptor asks for.
+///
+/// Bind takes the RHI's CommandBufferHandle and ignores it: GL applies pipeline
+/// state immediately, at bind time, so there is nothing to record. The state is
+/// applied here rather than in the command sink because it is a property of THIS
+/// pipeline -- the sink only knows which pipeline is current.
 struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
 {
   public:
     static std::shared_ptr<GLGraphicsPipeline> create(IRender* render);
-    static std::shared_ptr<GLGraphicsPipeline> createFromSource(const std::string&                label,
-                                                                const char*                       vertexGLSL,
-                                                                const char*                       fragmentGLSL,
+
+    /// The producer available today: GLSL the caller already holds.
+    static std::shared_ptr<GLGraphicsPipeline> createFromSource(IRender* render, const GLProgramSource& source,
                                                                 const GraphicsPipelineCreateInfo& ci);
 
     ~GLGraphicsPipeline() override;
@@ -36,12 +72,12 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
 
     // IGraphicsPipeline
     bool                              recreate(const GraphicsPipelineCreateInfo& ci) override;
-    void                              beginFrame() override {}
+    void                              beginFrame() override;
     void                              bind(CommandBufferHandle commandBuffer) override;
     void*                             getHandle() const override;
     const std::string&                getName() const override { return _label; }
     const GraphicsPipelineCreateInfo& getDesc() const override { return _ci; }
-    void                              updateDesc(GraphicsPipelineCreateInfo ci) override { _ci = std::move(ci); }
+    void                              updateDesc(GraphicsPipelineCreateInfo ci) override;
     void                              setSampleCount(ESampleCount::T sampleCount) override { _sampleCount = sampleCount; }
     ESampleCount::T                   getSampleCount() const override { return _sampleCount; }
     void                              setCullMode(ECullMode::T cullMode) override { _ci.rasterizationState.cullMode = cullMode; }
@@ -67,10 +103,17 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
   private:
     explicit GLGraphicsPipeline(IRender* render);
 
-    bool build(const char* vertexGLSL, const char* fragmentGLSL);
+    /// Compiles and links \p source into this program: the only place GLSL text
+    /// becomes a program.
+    bool build(const GLProgramSource& source);
+    /// Fills \p source from a shader description -- the producer the bake (P4)
+    /// implements. Until it exists this reports, by name, that a ShaderDesc cannot
+    /// become GLSL here.
+    bool sourceFromDesc(const ShaderDesc& desc, GLProgramSource& source) const;
+    void releaseProgram();
     void cleanup();
 
-    IRender*                   _render = nullptr;
+    GLRender*                  _render = nullptr;
     std::string                _label;
     GraphicsPipelineCreateInfo _ci{};
     ESampleCount::T            _sampleCount = ESampleCount::Sample_1;
@@ -78,10 +121,10 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
     GLuint                     _vao         = 0;
 };
 
-/// GL has no pipeline-layout object: uniforms live in the program. The range
-/// list is kept for callers that ask, but the sink reports push constants as
-/// unsupported -- GL 3.3/4.1 has no push-constant stage, and emulating them is
-/// the compatible-pipeline bake's decision, not this object's.
+/// GL has no pipeline-layout object: uniforms live in the program, and a GL 3.3/4.1
+/// context has no push-constant stage to describe. The layout therefore only carries
+/// its name; the ranges a caller declares are the RHI's portable budget, and the
+/// compatible-pipeline bake decides what to do with them (P4/P5).
 struct YA_RHI_BACKEND_API GLPipelineLayout final : public IPipelineLayout
 {
   public:

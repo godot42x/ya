@@ -1,8 +1,16 @@
 #include "GLPipeline.h"
 
+#include "GLRender.h"
+#include "GLState.h"
+#include "GLUnimplemented.h"
+
 #include "RHI/Render.h"
 
 #include <Core/Log.h>
+
+#include <algorithm>
+#include <format>
+#include <string_view>
 
 namespace ya
 {
@@ -10,10 +18,55 @@ namespace ya
 namespace
 {
 
-GLuint compileStage(GLenum stage, const char* source, const char* label)
+GLenum blendFactor(EBlendFactor::T factor)
+{
+    switch (factor) {
+    case EBlendFactor::Zero:             return GL_ZERO;
+    case EBlendFactor::One:              return GL_ONE;
+    case EBlendFactor::SrcColor:         return GL_SRC_COLOR;
+    case EBlendFactor::OneMinusSrcColor: return GL_ONE_MINUS_SRC_COLOR;
+    case EBlendFactor::DstColor:         return GL_DST_COLOR;
+    case EBlendFactor::OneMinusDstColor: return GL_ONE_MINUS_DST_COLOR;
+    case EBlendFactor::SrcAlpha:         return GL_SRC_ALPHA;
+    case EBlendFactor::OneMinusSrcAlpha: return GL_ONE_MINUS_SRC_ALPHA;
+    case EBlendFactor::DstAlpha:         return GL_DST_ALPHA;
+    case EBlendFactor::OneMinusDstAlpha: return GL_ONE_MINUS_DST_ALPHA;
+    }
+    return GL_ONE;
+}
+
+GLenum blendOperation(EBlendOp::T operation)
+{
+    switch (operation) {
+    case EBlendOp::Add:             return GL_FUNC_ADD;
+    case EBlendOp::Subtract:        return GL_FUNC_SUBTRACT;
+    case EBlendOp::ReverseSubtract: return GL_FUNC_REVERSE_SUBTRACT;
+    case EBlendOp::Min:             return GL_MIN;
+    case EBlendOp::Max:             return GL_MAX;
+    }
+    return GL_FUNC_ADD;
+}
+
+GLenum compareOp(ECompareOp::T op)
+{
+    switch (op) {
+    case ECompareOp::Never:          return GL_NEVER;
+    case ECompareOp::Less:           return GL_LESS;
+    case ECompareOp::Equal:          return GL_EQUAL;
+    case ECompareOp::LessOrEqual:    return GL_LEQUAL;
+    case ECompareOp::Greater:        return GL_GREATER;
+    case ECompareOp::NotEqual:       return GL_NOTEQUAL;
+    case ECompareOp::GreaterOrEqual: return GL_GEQUAL;
+    case ECompareOp::Always:         return GL_ALWAYS;
+    }
+    return GL_LESS;
+}
+
+GLuint compileStage(GLenum stage, const char* source, const char* label, const char* stageName)
 {
     const GLuint shader = glCreateShader(stage);
     if (shader == 0) {
+        YA_CORE_ERROR("GL pipeline '{}': glCreateShader failed for the {} stage", label, stageName);
         return 0;
     }
     glShaderSource(shader, 1, &source, nullptr);
@@ -26,20 +79,117 @@ GLuint compileStage(GLenum stage, const char* source, const char* label)
         glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &length);
         std::string log(static_cast<std::size_t>(length > 1 ? length : 1), '\0');
         glGetShaderInfoLog(shader, static_cast<GLsizei>(log.size()), nullptr, log.data());
-        YA_CORE_ERROR("GL pipeline '{}' failed to compile stage 0x{:x}: {}", label, stage, log.c_str());
+        // The source itself is the only evidence when GL reports nothing useful, so
+        // the caller that handed it in is named here.
+        YA_CORE_ERROR("GL pipeline '{}': the {} stage failed to compile: {}", label, stageName, log.c_str());
         glDeleteShader(shader);
         return 0;
     }
     return shader;
 }
 
+struct FDeclaredVersion
+{
+    uint32_t version = 0;
+    bool     bEs     = false;
+    bool     bFound  = false;
+};
+
+FDeclaredVersion parseDeclaredVersion(std::string_view source)
+{
+    // The directive must precede every other token but comments and whitespace, so
+    // reading the head of the source finds it without pretending to be a GLSL
+    // preprocessor.
+    const std::string_view head = source.substr(0, std::min<std::size_t>(source.size(), 1024));
+    const std::size_t      at   = head.find("#version");
+    if (at == std::string_view::npos) {
+        return {};
+    }
+    std::string_view  rest       = head.substr(at + 8);
+    const std::size_t firstDigit = rest.find_first_of("0123456789");
+    if (firstDigit == std::string_view::npos) {
+        return {};
+    }
+    rest.remove_prefix(firstDigit);
+
+    uint32_t    version = 0;
+    std::size_t digits  = 0;
+    while (digits < rest.size() && rest[digits] >= '0' && rest[digits] <= '9') {
+        version = version * 10u + static_cast<uint32_t>(rest[digits] - '0');
+        ++digits;
+    }
+
+    // The token right after the number names the dialect: "es" is ESSL, a profile
+    // keyword ("core", "compatibility") or nothing at all is desktop.
+    const std::string_view after   = rest.substr(digits);
+    const std::size_t      tokenAt = after.find_first_not_of(" \t");
+    bool                   bEs     = false;
+    if (tokenAt != std::string_view::npos) {
+        const std::size_t tokenEnd = after.find_first_of(" \t\r\n", tokenAt);
+        bEs                        = after.substr(tokenAt, tokenEnd == std::string_view::npos ? std::string_view::npos : tokenEnd - tokenAt) == "es";
+    }
+    return FDeclaredVersion{.version = version, .bEs = bEs, .bFound = true};
+}
+
 } // namespace
 
-GLGraphicsPipeline::GLGraphicsPipeline(IRender* render) : _render(render) {}
+std::string gl::glslSourceRefusal(const char* source, std::string_view label, EGlslDialect dialect,
+                                  uint32_t glslVersion)
+{
+    if (source == nullptr) {
+        return std::format("GL pipeline '{}': the stage source is null", label);
+    }
+    const FDeclaredVersion declared = parseDeclaredVersion(source);
+    if (!declared.bFound) {
+        return std::format("GL pipeline '{}': its source declares no #version, and a core-profile context would "
+                           "compile it as GLSL 110, which cannot declare the layout qualifiers a program here uses; "
+                           "declare the version the source is written in ({} {} or below)",
+                           label,
+                           glslDialectName(dialect),
+                           glslVersion);
+    }
+    const bool bContextEs = dialect == EGlslDialect::Es;
+    if (declared.bEs != bContextEs) {
+        return std::format("GL pipeline '{}' is written for {} {}, but this context compiles {} {}", label, declared.bEs ? "ESSL" : "desktop GLSL", declared.version, glslDialectName(dialect), glslVersion);
+    }
+    if (declared.version > glslVersion) {
+        return std::format("GL pipeline '{}' is written for {} {}, but this context accepts {} {}; lower the "
+                           "source's version or run it on a context that reaches it",
+                           label,
+                           glslDialectName(dialect),
+                           declared.version,
+                           glslDialectName(dialect),
+                           glslVersion);
+    }
+    return {};
+}
+
+GLGraphicsPipeline::GLGraphicsPipeline(IRender* render)
+{
+    // The device is the only thing that can answer "which GLSL does this context
+    // accept", so a pipeline keeps it rather than a cached copy of the answer.
+    _render = dynamic_cast<GLRender*>(render);
+}
 
 GLGraphicsPipeline::~GLGraphicsPipeline()
 {
     cleanup();
+}
+
+void GLGraphicsPipeline::releaseProgram()
+{
+    if (_program == 0) {
+        return;
+    }
+    if (_render != nullptr) {
+        // GL defers deletion until the program stops being current, so leaving it
+        // bound would make the next lookups read a name that is already gone.
+        if (_render->state().program() == _program) {
+            _render->state().useProgram(0);
+        }
+    }
+    glDeleteProgram(_program);
+    _program = 0;
 }
 
 void GLGraphicsPipeline::cleanup()
@@ -48,10 +198,7 @@ void GLGraphicsPipeline::cleanup()
         glDeleteVertexArrays(1, &_vao);
         _vao = 0;
     }
-    if (_program != 0) {
-        glDeleteProgram(_program);
-        _program = 0;
-    }
+    releaseProgram();
 }
 
 std::shared_ptr<GLGraphicsPipeline> GLGraphicsPipeline::create(IRender* render)
@@ -59,78 +206,267 @@ std::shared_ptr<GLGraphicsPipeline> GLGraphicsPipeline::create(IRender* render)
     return std::shared_ptr<GLGraphicsPipeline>(new GLGraphicsPipeline(render));
 }
 
-std::shared_ptr<GLGraphicsPipeline> GLGraphicsPipeline::createFromSource(const std::string&                label,
-                                                                         const char*                       vertexGLSL,
-                                                                         const char*                       fragmentGLSL,
+std::shared_ptr<GLGraphicsPipeline> GLGraphicsPipeline::createFromSource(IRender*                          render,
+                                                                         const GLProgramSource&            source,
                                                                          const GraphicsPipelineCreateInfo& ci)
 {
-    auto pipeline    = std::shared_ptr<GLGraphicsPipeline>(new GLGraphicsPipeline(nullptr));
-    pipeline->_label = label;
-    pipeline->_ci    = ci;
-    if (!pipeline->build(vertexGLSL, fragmentGLSL)) {
+    std::shared_ptr<GLGraphicsPipeline> pipeline(new GLGraphicsPipeline(render));
+    pipeline->_ci = ci;
+    if (!pipeline->build(source)) {
         return nullptr;
     }
     return pipeline;
 }
 
-bool GLGraphicsPipeline::build(const char* vertexGLSL, const char* fragmentGLSL)
+bool GLGraphicsPipeline::build(const GLProgramSource& source)
 {
+    // Fail closed: a rebuild attempt that cannot produce a program must not leave
+    // the previous one reachable, or a draw would silently use the old shader with
+    // the new descriptor.
     cleanup();
+    _label = source.label;
 
-    const GLuint vertexShader = compileStage(GL_VERTEX_SHADER, vertexGLSL, _label.c_str());
+    if (_render == nullptr) {
+        YA_CORE_ERROR("GL pipeline '{}': no GL device, so the context's GLSL version cannot be checked",
+                      source.label);
+        return false;
+    }
+    const gl::EGlslDialect dialect = _render->glslDialect();
+    const uint32_t         version = _render->glslVersion();
+
+    for (const std::string* stageSource : {&source.vertexGLSL, &source.fragmentGLSL}) {
+        const std::string refusal = gl::glslSourceRefusal(stageSource->c_str(), source.label, dialect, version);
+        if (!refusal.empty()) {
+            YA_CORE_ERROR("{}", refusal);
+            return false;
+        }
+    }
+
+    const GLuint vertexShader = compileStage(GL_VERTEX_SHADER, source.vertexGLSL.c_str(), source.label.c_str(), "vertex");
     if (vertexShader == 0) {
         return false;
     }
-    const GLuint fragmentShader = compileStage(GL_FRAGMENT_SHADER, fragmentGLSL, _label.c_str());
+    const GLuint fragmentShader = compileStage(GL_FRAGMENT_SHADER, source.fragmentGLSL.c_str(), source.label.c_str(), "fragment");
     if (fragmentShader == 0) {
         glDeleteShader(vertexShader);
         return false;
     }
 
     _program = glCreateProgram();
+    if (_program == 0) {
+        glDeleteShader(vertexShader);
+        glDeleteShader(fragmentShader);
+        YA_CORE_ERROR("GL pipeline '{}': glCreateProgram failed", source.label);
+        return false;
+    }
     glAttachShader(_program, vertexShader);
     glAttachShader(_program, fragmentShader);
     glLinkProgram(_program);
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
-    GLint ok = GL_FALSE;
-    glGetProgramiv(_program, GL_LINK_STATUS, &ok);
-    if (ok == GL_FALSE) {
+    GLint linked = GL_FALSE;
+    glGetProgramiv(_program, GL_LINK_STATUS, &linked);
+    if (linked == GL_FALSE) {
         GLint length = 0;
         glGetProgramiv(_program, GL_INFO_LOG_LENGTH, &length);
         std::string log(static_cast<std::size_t>(length > 1 ? length : 1), '\0');
         glGetProgramInfoLog(_program, static_cast<GLsizei>(log.size()), nullptr, log.data());
-        YA_CORE_ERROR("GL pipeline '{}' failed to link: {}", _label, log.c_str());
-        cleanup();
+        YA_CORE_ERROR("GL pipeline '{}': linking failed: {}", source.label, log.c_str());
+        releaseProgram();
         return false;
     }
 
     glGenVertexArrays(1, &_vao); // GL 4.1 floor: glCreateVertexArrays is 4.5
-    YA_CORE_TRACE("GL pipeline '{}' built: program={} vao={}", _label, _program, _vao);
+    if (_vao == 0) {
+        YA_CORE_ERROR("GL pipeline '{}': glGenVertexArrays failed", source.label);
+        releaseProgram();
+        return false;
+    }
+
+    YA_CORE_TRACE("GL pipeline '{}' built: program={} vao={} ({}, {})", source.label, _program, _vao, glslDialectName(dialect), version);
     return true;
+}
+
+bool GLGraphicsPipeline::sourceFromDesc(const ShaderDesc& desc, GLProgramSource& source) const
+{
+    // THE SEAM, unfinished half: a ShaderDesc names Slang (SPIR-V), and no GL context
+    // compiles that. The producer that turns it into GLSL is the compatible-pipeline
+    // bake (one program per permutation per dialect), which this build does not
+    // carry. Refusing by name is the honest answer -- compiling the SPIR-V path into
+    // a GL program is impossible, and a pipeline that reported success with no
+    // program would draw nothing for reasons invisible in the frame.
+    source.label = desc.cacheKey();
+    if (source.label.empty()) {
+        source.label = _label.empty() ? std::string("unnamed") : _label;
+    }
+    YA_CORE_ERROR("GL pipeline '{}': a ShaderDesc cannot become a program here -- the engine shaders are Slang "
+                  "and compile to SPIR-V, while GL consumes GLSL from the compatible-pipeline bake, which this "
+                  "build does not carry",
+                  source.label);
+    return false;
 }
 
 bool GLGraphicsPipeline::recreate(const GraphicsPipelineCreateInfo& ci)
 {
+    // One attempt per change: the rebuild is reported once instead of every frame.
+    clearDirty();
     _ci = ci;
-    // ShaderDesc is a Slang source description; GL cannot compile Slang, and the
-    // GLSL it needs comes from the compatible-pipeline bake. Refusing is the
-    // honest answer -- compiling the SPIR-V path into a GL program is impossible.
-    YA_CORE_ERROR("GL pipeline '{}' cannot be built from ShaderDesc: GL consumes GLSL from the "
-                  "compatible-pipeline bake, and that bake does not exist yet",
-                  _label);
-    return false;
+
+    // The interface factory builds a pipeline before any layout exists, so the layout
+    // a program binds uniforms against is the one the create info names.
+    if (ci.pipelineLayout != nullptr && dynamic_cast<GLPipelineLayout*>(ci.pipelineLayout) == nullptr) {
+        YA_CORE_ERROR("GL pipeline '{}': the create info names a non-GL pipeline layout", _label);
+        return false;
+    }
+
+    GLProgramSource source;
+    if (!sourceFromDesc(ci.shaderDesc, source)) {
+        return false;
+    }
+    return build(source);
 }
 
-void GLGraphicsPipeline::bind(CommandBufferHandle commandBuffer)
+void GLGraphicsPipeline::updateDesc(GraphicsPipelineCreateInfo ci)
 {
-    (void)commandBuffer;
+    // GL applies fixed-function state at bind, so only a changed shader needs a new
+    // program. The rebuild is deferred to beginFrame, where a refusal has one place
+    // to be reported.
+    if (_ci.shaderDesc.cacheKey() != ci.shaderDesc.cacheKey() || _ci.pipelineLayout != ci.pipelineLayout) {
+        markDirty();
+    }
+    _ci = std::move(ci);
+}
+
+void GLGraphicsPipeline::beginFrame()
+{
+    if (!isDirty()) {
+        return;
+    }
+    (void)recreate(_ci);
 }
 
 void* GLGraphicsPipeline::getHandle() const
 {
     return reinterpret_cast<void*>(static_cast<uintptr_t>(_program));
+}
+
+void GLGraphicsPipeline::bind(CommandBufferHandle commandBuffer)
+{
+    (void)commandBuffer;
+    if (_render == nullptr) {
+        return;
+    }
+    GLState& state = _render->state();
+    if (_program == 0 || _vao == 0) {
+        // A pipeline that never built has nothing to bind, and leaving the previous
+        // program current would draw with the wrong shader. Unbinding means the
+        // following draws issue nothing, which is what a failed build should look
+        // like.
+        state.useProgram(0);
+        return;
+    }
+    state.useProgram(_program);
+    state.useVertexArray(_vao);
+
+    const RasterizationState& raster = _ci.rasterizationState;
+    // Vulkan's front-face area uses the opposite sign to GL for the same numeric
+    // image rows. This mapping is per-PIPELINE and stays constant: a negative-height
+    // viewport reflects the clip at draw time in both APIs, so nothing here
+    // compensates for the viewport.
+    glFrontFace(raster.frontFace == EFrontFaceType::CounterClockWise ? GL_CW : GL_CCW);
+
+    switch (raster.cullMode) {
+    case ECullMode::None: glDisable(GL_CULL_FACE); break;
+    case ECullMode::Front:
+        glEnable(GL_CULL_FACE);
+        glCullFace(GL_FRONT);
+        break;
+    case ECullMode::Back:
+        glEnable(GL_CULL_FACE);
+        glCullFace(GL_BACK);
+        break;
+    case ECullMode::FrontAndBack:
+        glEnable(GL_CULL_FACE);
+        glCullFace(GL_FRONT_AND_BACK);
+        break;
+    }
+
+    switch (raster.polygonMode) {
+    case EPolygonMode::Fill:  glPolygonMode(GL_FRONT_AND_BACK, GL_FILL); break;
+    case EPolygonMode::Line:  glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); break;
+    case EPolygonMode::Point: glPolygonMode(GL_FRONT_AND_BACK, GL_POINT); break;
+    }
+
+    // Depth bias is polygon offset in GL. The clamp has no GL equivalent and Vulkan
+    // only clamps the fragment depth it produces, which no fixed polygon offset can
+    // express.
+    if (raster.bDepthBiasEnable) {
+        glEnable(GL_POLYGON_OFFSET_FILL);
+        glPolygonOffset(raster.depthBiasSlopeFactor, raster.depthBiasConstantFactor);
+    }
+    else {
+        glDisable(GL_POLYGON_OFFSET_FILL);
+    }
+
+    const DepthStencilState& depth = _ci.depthStencilState;
+    if (depth.bDepthTestEnable) {
+        glEnable(GL_DEPTH_TEST);
+        glDepthFunc(compareOp(depth.depthCompareOp));
+    }
+    else {
+        glDisable(GL_DEPTH_TEST);
+    }
+    glDepthMask(depth.bDepthWriteEnable ? GL_TRUE : GL_FALSE);
+    if (depth.bStencilTestEnable) {
+        // Named, not silent: a stencil-enabled descriptor that renders without
+        // stencil looks like a modelling mistake in whatever used the stencil.
+        gl::reportUnimplemented("GL pipeline: stencil test and stencil operations");
+    }
+
+    // Reset first: the branches below only re-enable what this descriptor asks for,
+    // so leftover blend state cannot leak from the previously bound pipeline.
+    glDisable(GL_BLEND);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+
+    const auto& attachments = _ci.colorBlendState.attachments;
+    if (attachments.empty()) {
+        return;
+    }
+
+    // Does every attachment want the SAME blend state? Asked first because the
+    // non-indexed calls apply to every attachment, and that common case is what
+    // ES 3.0 / WebGL2 can express at all: glEnablei / glBlendFuncSeparatei /
+    // glColorMaski are GL 4.0 / ES 3.2.
+    bool bUniformState = true;
+    for (std::size_t index = 1; index < attachments.size() && bUniformState; ++index) {
+        const ColorBlendAttachmentState& first = attachments[0];
+        const ColorBlendAttachmentState& other = attachments[index];
+        bUniformState                          = first.bBlendEnable == other.bBlendEnable &&
+                                                 (!first.bBlendEnable ||
+                                                  (first.srcColorBlendFactor == other.srcColorBlendFactor &&
+                                                   first.dstColorBlendFactor == other.dstColorBlendFactor &&
+                                                   first.srcAlphaBlendFactor == other.srcAlphaBlendFactor &&
+                                                   first.dstAlphaBlendFactor == other.dstAlphaBlendFactor &&
+                                                   first.colorBlendOp == other.colorBlendOp && first.alphaBlendOp == other.alphaBlendOp)) &&
+                                                 first.colorWriteMask == other.colorWriteMask;
+    }
+    if (!bUniformState) {
+        // Refused with the remedy attached, so the caller can act instead of reading
+        // a bare refusal.
+        gl::reportUnimplemented(
+            "GL pipeline: independent per-attachment blend/color-mask state needs GL 4.0 / ES 3.2; make the "
+            "attachments share blend state, or move the difference into the shader");
+        return;
+    }
+
+    const ColorBlendAttachmentState& shared = attachments[0];
+    if (shared.bBlendEnable) {
+        glEnable(GL_BLEND);
+        glBlendFuncSeparate(blendFactor(shared.srcColorBlendFactor), blendFactor(shared.dstColorBlendFactor), blendFactor(shared.srcAlphaBlendFactor), blendFactor(shared.dstAlphaBlendFactor));
+        glBlendEquationSeparate(blendOperation(shared.colorBlendOp), blendOperation(shared.alphaBlendOp));
+    }
+    glColorMask((shared.colorWriteMask & EColorComponent::R) != 0, (shared.colorWriteMask & EColorComponent::G) != 0, (shared.colorWriteMask & EColorComponent::B) != 0, (shared.colorWriteMask & EColorComponent::A) != 0);
 }
 
 } // namespace ya

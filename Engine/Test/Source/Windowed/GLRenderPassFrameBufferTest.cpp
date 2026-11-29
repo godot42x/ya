@@ -1,0 +1,380 @@
+#include "RHI/Core/CommandBuffer.h"
+#include "RHI/Core/FrameBuffer.h"
+#include "RHI/Core/RenderPass.h"
+#include "RHI/NativeWindow.h"
+#include "RHI/Render.h"
+
+#include <gtest/gtest.h>
+
+#include <array>
+#include <cstdio>
+#include <format>
+#include <memory>
+#include <string>
+#include <vector>
+
+#if YA_HAVE_GL_BACKEND
+    #include "GLPipeline.h"
+    #include "GLRender.h"
+    #include "glad/glad.h"
+#endif
+
+namespace ya
+{
+
+#if YA_HAVE_GL_BACKEND
+
+namespace
+{
+
+/// A hand-written program, deliberately not an engine shader: engine shaders are
+/// Slang and compile to SPIR-V, which no GL context consumes. This one exists to
+/// prove the pipeline builds and binds, not to be the GL renderer.
+const char* kVertexGLSL = R"(#version 410 core
+layout(location = 0) in vec2 aPosition;
+void main()
+{
+    gl_Position = vec4(aPosition, 0.0, 1.0);
+}
+)";
+
+const char* kFragmentGLSL = R"(#version 410 core
+out vec4 fragColor;
+void main()
+{
+    fragColor = vec4(1.0, 0.25, 0.0, 1.0);
+}
+)";
+
+GLuint framebufferBinding()
+{
+    GLint bound = 0;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &bound);
+    return static_cast<GLuint>(bound);
+}
+
+} // namespace
+
+/// The resource layer of this backend: the objects that make a pass a pass.
+///
+/// The #version in the hand-written sources is 410 because that is what this
+/// machine's context accepts; a source above the context version is refused by
+/// name (see NamesTheGLSLVersionItCannotCompile), not compiled into garbage.
+class GLRenderPassFrameBufferTest : public ::testing::Test
+{
+  protected:
+    void SetUp() override
+    {
+        ASSERT_TRUE(_window.init());
+        ASSERT_TRUE(_window.recreate(WindowCreateInfo{
+            .renderAPI = ERenderAPI::OpenGL,
+            .title     = "GLRenderPassFrameBufferTest",
+            .width     = 64,
+            .height    = 64,
+        }));
+
+        RenderCreateInfo ci;
+        ci.renderAPI = ERenderAPI::OpenGL;
+        ci.startupSurfaces.push_back(StartupSurfaceDesc{
+            .window      = &_window,
+            .swapchainCI = SwapchainCreateInfo{.bVsync = false},
+        });
+        _render.reset(IRender::create(ci));
+        ASSERT_NE(_render, nullptr);
+        ASSERT_TRUE(_render->init(ci));
+
+        // The device-level answers this suite reads (the state cache, the GLSL
+        // version) belong to GLRender; IRender deliberately exposes none of them.
+        _gl = dynamic_cast<GLRender*>(_render.get());
+        ASSERT_NE(_gl, nullptr);
+    }
+
+    void TearDown() override
+    {
+        if (_render != nullptr) {
+            // The context goes before the window that owns it.
+            _render->destroy();
+            _render.reset();
+        }
+        _window.destroy();
+    }
+
+    SDLNativeWindow          _window;
+    std::unique_ptr<IRender> _render;
+    GLRender*                _gl = nullptr;
+};
+
+/// Acceptance 1: a 4x4 RGBA8 framebuffer, cleared through a render pass, read back
+/// byte for byte at the four corners and the centre.
+TEST_F(GLRenderPassFrameBufferTest, ClearsAFourByFourTargetByteExact)
+{
+    IRenderResourceFactory* factory = _render->getResourceFactory();
+    ASSERT_NE(factory, nullptr);
+
+    std::shared_ptr<IImage> image = factory->createImage(ImageCreateInfo{
+        .label       = "GLFrameBufferTestTarget",
+        .format      = EFormat::R8G8B8A8_UNORM,
+        .extent      = {.width = 4, .height = 4, .depth = 1},
+        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
+        .mipLevels   = 1,
+        .arrayLayers = 1,
+    });
+    ASSERT_NE(image, nullptr);
+
+    FrameBufferCreateInfo frameBufferCI;
+    frameBufferCI.label  = "GLFrameBufferTest";
+    frameBufferCI.width  = 4;
+    frameBufferCI.height = 4;
+    frameBufferCI.colorImages.push_back(image);
+
+    stdptr<IFrameBuffer> frameBuffer = IFrameBuffer::create(_render.get(), frameBufferCI);
+    ASSERT_NE(frameBuffer, nullptr) << "IFrameBuffer::create(OpenGL) must produce a framebuffer";
+    EXPECT_EQ(frameBuffer->getExtent().width, 4u);
+    EXPECT_EQ(frameBuffer->getExtent().height, 4u);
+
+    const GLuint fbo = static_cast<GLuint>(reinterpret_cast<uintptr_t>(frameBuffer->getHandle()));
+    EXPECT_NE(fbo, 0u) << "the framebuffer handle is the FBO name a pass binds";
+
+    RenderPassCreateInfo passCI;
+    passCI.label = "GLFrameBufferTestPass";
+    passCI.attachments.push_back(AttachmentDescription{
+        .format  = EFormat::R8G8B8A8_UNORM,
+        .loadOp  = EAttachmentLoadOp::Clear,
+        .storeOp = EAttachmentStoreOp::Store,
+    });
+
+    IRenderSurfaceContext* surface = _render->findSurface(_window);
+    ASSERT_NE(surface, nullptr);
+    ASSERT_NE(surface->getSwapchain(), nullptr);
+    std::shared_ptr<IRenderPass> pass = IRenderPass::create(_render.get(), *surface->getSwapchain(), passCI);
+    ASSERT_NE(pass, nullptr) << "IRenderPass::create(OpenGL) must produce a pass";
+    EXPECT_EQ(pass->getAttachmentCount(), 1u);
+    EXPECT_EQ(pass->getDepthFormat(), EFormat::Undefined) << "a colour-only pass has no depth format";
+
+    std::vector<std::shared_ptr<CommandBuffer>> buffers;
+    _render->allocateCommandBuffers(1, buffers);
+    ASSERT_EQ(buffers.size(), 1u);
+    CommandBuffer& cmd = *buffers.front();
+    _render->beginRecordedFrame();
+    ASSERT_TRUE(cmd.begin());
+
+    const Extent2D                extent{.width = 4, .height = 4};
+    const std::vector<ClearValue> clears{ClearValue(0.1f, 0.2f, 0.3f, 1.0f)};
+
+    pass->begin(&cmd, frameBuffer.get(), extent, clears);
+    // The cache and the context must agree: every bind in this backend goes through
+    // GLState, because there is only one context and an out-of-band bind would leave
+    // the next use believing a different framebuffer is current.
+    EXPECT_EQ(_gl->state().framebuffer(), fbo);
+    EXPECT_EQ(framebufferBinding(), fbo);
+    GLint viewport[4] = {0, 0, 0, 0};
+    glGetIntegerv(GL_VIEWPORT, viewport);
+    EXPECT_EQ(viewport[2], 4);
+    EXPECT_EQ(viewport[3], 4);
+
+    // Binding the same pass again is not a no-op for the test: it is the case where a
+    // cache that had drifted would show up as a disagreement.
+    pass->begin(&cmd, frameBuffer.get(), extent, clears);
+    EXPECT_EQ(_gl->state().framebuffer(), fbo);
+    EXPECT_EQ(framebufferBinding(), fbo);
+
+    std::array<unsigned char, 4 * 4 * 4> pixels{};
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, 4, 4, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    EXPECT_EQ(glGetError(), GLenum(GL_NO_ERROR)) << "the readback itself must be a legal call";
+
+    // 0.1 / 0.2 / 0.3 of full scale is 25.5 / 51 / 76.5, which the spec rounds to
+    // 26 / 51 / 77; alpha is exactly 1.0.
+    const auto expectClear = [&pixels](uint32_t x, uint32_t y)
+    {
+        const std::size_t at = (static_cast<std::size_t>(y) * 4 + x) * 4;
+        EXPECT_EQ(pixels[at + 0], 26) << "clear red at " << x << "," << y;
+        EXPECT_EQ(pixels[at + 1], 51) << "clear green at " << x << "," << y;
+        EXPECT_EQ(pixels[at + 2], 77) << "clear blue at " << x << "," << y;
+        EXPECT_EQ(pixels[at + 3], 255) << "clear alpha at " << x << "," << y;
+    };
+
+    // GL's texel origin is bottom-left, so all four corners are checked: a wrong
+    // orientation still fills the middle.
+    expectClear(0, 0);
+    expectClear(3, 0);
+    expectClear(0, 3);
+    expectClear(3, 3);
+    expectClear(2, 2);
+
+    // Every one of the 16 texels, not only the anchors: a 4x4 target that is 15/16
+    // cleared is a bug no anchor would show.
+    for (uint32_t y = 0; y < 4; ++y) {
+        for (uint32_t x = 0; x < 4; ++x) {
+            expectClear(x, y);
+        }
+    }
+
+    pass->end(&cmd);
+    EXPECT_EQ(_gl->state().framebuffer(), 0u) << "a closed pass leaves the window's framebuffer bound";
+    EXPECT_EQ(framebufferBinding(), 0u);
+    ASSERT_TRUE(cmd.end());
+
+    std::printf("GLRenderPassFrameBufferTest: fbo=%u extent=4x4 texel=(%u,%u,%u,%u)\n", fbo, pixels[0], pixels[1], pixels[2], pixels[3]);
+}
+
+/// Acceptance 2: a minimal GLSL program builds a pipeline, and binding it applies the
+/// descriptor's fixed-function state -- not just "bind did not crash".
+TEST_F(GLRenderPassFrameBufferTest, BuildsAndBindsAMinimalProgram)
+{
+    GraphicsPipelineCreateInfo ci{};
+    ci.primitiveType                       = EPrimitiveType::TriangleList;
+    ci.rasterizationState.cullMode         = ECullMode::Front;
+    ci.rasterizationState.frontFace        = EFrontFaceType::ClockWise;
+    ci.depthStencilState.bDepthTestEnable  = true;
+    ci.depthStencilState.bDepthWriteEnable = true;
+    ci.depthStencilState.depthCompareOp    = ECompareOp::GreaterOrEqual;
+    ci.colorBlendState.attachments.push_back(ColorBlendAttachmentState{
+        .bBlendEnable        = true,
+        .srcColorBlendFactor = EBlendFactor::One,
+        .dstColorBlendFactor = EBlendFactor::OneMinusSrcAlpha,
+        .colorBlendOp        = EBlendOp::Add,
+        .srcAlphaBlendFactor = EBlendFactor::One,
+        .dstAlphaBlendFactor = EBlendFactor::OneMinusSrcAlpha,
+        .alphaBlendOp        = EBlendOp::Add,
+    });
+
+    const GLProgramSource source{
+        .label        = "GLPipelineTestMinimal",
+        .vertexGLSL   = kVertexGLSL,
+        .fragmentGLSL = kFragmentGLSL,
+    };
+    std::shared_ptr<GLGraphicsPipeline> pipeline = GLGraphicsPipeline::createFromSource(_render.get(), source, ci);
+    ASSERT_NE(pipeline, nullptr) << "a minimal GLSL program must build a pipeline";
+    EXPECT_NE(pipeline->program(), 0u);
+    EXPECT_NE(pipeline->vertexArray(), 0u);
+    EXPECT_EQ(pipeline->getName(), "GLPipelineTestMinimal");
+
+    // Bind through the RHI's command path, so the sink's delegation to the pipeline
+    // is part of what is verified (the sink used to apply this state itself).
+    std::vector<std::shared_ptr<CommandBuffer>> buffers;
+    _render->allocateCommandBuffers(1, buffers);
+    ASSERT_EQ(buffers.size(), 1u);
+    CommandBuffer& cmd = *buffers.front();
+    _render->beginRecordedFrame();
+    ASSERT_TRUE(cmd.begin());
+    cmd.bindPipeline(pipeline.get());
+    ASSERT_TRUE(cmd.end()) << "the flush must replay the recorded bind";
+
+    GLint currentProgram = 0;
+    glGetIntegerv(GL_CURRENT_PROGRAM, &currentProgram);
+    EXPECT_EQ(static_cast<GLuint>(currentProgram), pipeline->program());
+    EXPECT_EQ(_gl->state().program(), pipeline->program()) << "the device state cache must agree with GL";
+
+    GLint currentVertexArray = 0;
+    glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &currentVertexArray);
+    EXPECT_EQ(static_cast<GLuint>(currentVertexArray), pipeline->vertexArray());
+
+    GLint cullFace = 0;
+    glGetIntegerv(GL_CULL_FACE_MODE, &cullFace);
+    EXPECT_EQ(glIsEnabled(GL_CULL_FACE), GL_TRUE);
+    EXPECT_EQ(static_cast<GLenum>(cullFace), GLenum(GL_FRONT));
+
+    // Vulkan and GL disagree on the winding sign for the same numeric image rows, so a
+    // clockwise front face in the descriptor is GL_CCW. Getting this backwards culls
+    // exactly the geometry the caller wanted to keep.
+    GLint frontFace = 0;
+    glGetIntegerv(GL_FRONT_FACE, &frontFace);
+    EXPECT_EQ(static_cast<GLenum>(frontFace), GLenum(GL_CCW));
+
+    GLint depthFunc = 0;
+    glGetIntegerv(GL_DEPTH_FUNC, &depthFunc);
+    EXPECT_EQ(glIsEnabled(GL_DEPTH_TEST), GL_TRUE);
+    EXPECT_EQ(static_cast<GLenum>(depthFunc), GLenum(GL_GEQUAL));
+
+    EXPECT_EQ(glIsEnabled(GL_BLEND), GL_TRUE) << "the descriptor enables blending";
+    GLint blendSourceRGB = 0;
+    glGetIntegerv(GL_BLEND_SRC_RGB, &blendSourceRGB);
+    EXPECT_EQ(static_cast<GLenum>(blendSourceRGB), GLenum(GL_ONE));
+    GLint blendDestinationRGB = 0;
+    glGetIntegerv(GL_BLEND_DST_RGB, &blendDestinationRGB);
+    EXPECT_EQ(static_cast<GLenum>(blendDestinationRGB), GLenum(GL_ONE_MINUS_SRC_ALPHA));
+
+    EXPECT_EQ(glGetError(), GLenum(GL_NO_ERROR));
+}
+
+/// Acceptance 3: a source that needs a higher language version is refused BY NAME,
+/// with the version it needs and the one this context accepts -- not compiled into a
+/// pipeline that is broken in a way the frame cannot show. (The refusals name both
+/// numbers; run this test with --gtest_print_time to see no GL program was created.)
+TEST_F(GLRenderPassFrameBufferTest, NamesTheGLSLVersionItCannotCompile)
+{
+    const uint32_t         contextVersion = _gl->glslVersion();
+    const gl::EGlslDialect dialect        = _gl->glslDialect();
+    ASSERT_EQ(dialect, gl::EGlslDialect::Desktop) << "this test describes a desktop core context";
+    ASSERT_GE(contextVersion, 330u) << "the backend's floor is GL 3.3 / GLSL 330";
+
+    const uint32_t    required = contextVersion + 50;
+    const std::string newer    = std::format("#version {}\nlayout(location = 0) in vec2 aPosition;\nvoid main() {{ "
+                                             "gl_Position = vec4(aPosition, 0.0, 1.0); }}\n",
+                                             required);
+
+    const std::string refusal = gl::glslSourceRefusal(newer.c_str(), "GLPipelineTestNewer", dialect, contextVersion);
+    ASSERT_FALSE(refusal.empty()) << "a source above the context's version must be refused, not compiled";
+    EXPECT_NE(refusal.find(std::to_string(required)), std::string::npos)
+        << "the refusal must name the version the source needs: " << refusal;
+    EXPECT_NE(refusal.find(std::to_string(contextVersion)), std::string::npos)
+        << "the refusal must name the version this context accepts: " << refusal;
+
+    // And the pipeline path takes the same decision instead of building something.
+    const GLProgramSource source{.label = "GLPipelineTestNewer", .vertexGLSL = newer, .fragmentGLSL = kFragmentGLSL};
+    EXPECT_EQ(GLGraphicsPipeline::createFromSource(_render.get(), source, GraphicsPipelineCreateInfo{}), nullptr)
+        << "a program the context cannot compile must not be reported as a pipeline";
+
+    // The dialect is the other half of the same question, and gets its own wording.
+    const std::string dialectRefusal =
+        gl::glslSourceRefusal("#version 300 es\nvoid main() {}\n", "GLPipelineTestEs", dialect, contextVersion);
+    ASSERT_FALSE(dialectRefusal.empty()) << "an ESSL source cannot be compiled by a desktop context";
+    EXPECT_NE(dialectRefusal.find("ESSL"), std::string::npos) << dialectRefusal;
+    EXPECT_NE(dialectRefusal.find("desktop GLSL"), std::string::npos) << dialectRefusal;
+
+    // A source with no version line at all is refused for the same reason: a core
+    // profile would compile it as GLSL 110.
+    const std::string missingVersion =
+        gl::glslSourceRefusal("void main() {}\n", "GLPipelineTestNoVersion", dialect, contextVersion);
+    ASSERT_FALSE(missingVersion.empty()) << "a source with no #version cannot declare what it needs";
+    EXPECT_NE(missingVersion.find("#version"), std::string::npos) << missingVersion;
+
+    std::printf("GLRenderPassFrameBufferTest: context GLSL %u, refused a source that needs %u: %s\n", contextVersion, required, refusal.c_str());
+}
+
+/// The evidence that framebuffer binding goes through the device's state cache, which
+/// is what keeps "which FBO is current" a single truth.
+///
+/// GL cannot count calls, so a skipped bind is proved through its consequence: binding
+/// a DELETED framebuffer name raises GL_INVALID_OPERATION. Re-using a name the cache
+/// already holds therefore raises nothing exactly when no call was issued.
+TEST_F(GLRenderPassFrameBufferTest, StateCacheIsTheOnlyFramebufferAuthority)
+{
+    GLuint probe = 0;
+    glGenFramebuffers(1, &probe);
+    ASSERT_NE(probe, 0u);
+
+    _gl->state().useFramebuffer(probe);
+    EXPECT_EQ(framebufferBinding(), probe);
+    EXPECT_EQ(_gl->state().framebuffer(), probe);
+
+    // Deleted behind the cache's back: GL drops the binding to 0, and the name becomes
+    // illegal to bind again.
+    glDeleteFramebuffers(1, &probe);
+    EXPECT_EQ(framebufferBinding(), 0u);
+    while (glGetError() != GL_NO_ERROR) {
+    }
+
+    _gl->state().useFramebuffer(probe);
+    EXPECT_EQ(glGetError(), GLenum(GL_NO_ERROR))
+        << "the cache re-bound a deleted name, so framebuffer binding bypassed GLState";
+
+    _gl->state().useFramebuffer(0);
+    EXPECT_EQ(framebufferBinding(), 0u);
+    EXPECT_EQ(glGetError(), GLenum(GL_NO_ERROR));
+}
+
+#endif // YA_HAVE_GL_BACKEND
+
+} // namespace ya
