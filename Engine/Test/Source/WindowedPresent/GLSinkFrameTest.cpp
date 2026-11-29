@@ -30,10 +30,10 @@ namespace
 constexpr uint32_t kSize = 256;
 
 /// A hand-written GLSL pair, deliberately NOT an engine shader: engine shaders
-/// are Slang -> SPIR-V, and GL consumes GLSL from the compatible-pipeline bake,
-/// which does not exist yet. This program exists to prove the device's command
-/// path (record -> flush -> replay -> rasterize -> read back), not to be the
-/// GL renderer. The bake replaces it; nothing in it is a shader model.
+/// are Slang -> SPIR-V, and the GLSL that reaches GL is produced by the runtime
+/// translator (see GLProgramFromDescTest). This hand-written pair exists to prove the
+/// device's command path (record -> flush -> replay -> rasterize -> read back) on its
+/// own: nothing in it is a shader model, and a break here cannot be the translator's.
 const char* kVertexGLSL = R"(#version 410 core
 layout(location = 0) in vec2 aPosition;
 void main()

@@ -2,8 +2,9 @@
 """Regenerate the SPIR-V fixture headers of the GLSL generator tests.
 
 The tests feed the generator already-compiled modules, which is the runtime's own input, so
-they need no Slang toolchain and no device. Run this when one of the .slang sources here (or
-the BloomExtract subject) changes:
+they need no Slang toolchain and no device. Run this when one of these subjects changes: the
+fixture sources beside this script, the engine shader the first windowed slice draws
+(Engine/Shader/Slang/Test/RhiTriangle.slang), or BloomExtract:
 
     uv run --python 3.12 python Engine/Test/Source/ShaderGlslGen/fixtures/regen_spirv.py
 
@@ -26,11 +27,12 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[4]          # Engine/Test/Source/ShaderGlslGen/fixtures -> repo root
 OUT = HERE.parent                # Engine/Test/Source/ShaderGlslGen
 MISC = REPO / "Engine/Shader/Slang/Misc"
+TEST = REPO / "Engine/Shader/Slang/Test"
 SLANG_ROOT = REPO / "Engine/Shader/Slang"
 
 # (header, single source or None for REFUSAL, [(entry, stage, symbol), ...])
 HEADERS = [
-    (OUT / "RhiTriangleSpv.h", HERE / "RhiTriangle.slang", [
+    (OUT / "RhiTriangleSpv.h", TEST / "RhiTriangle.slang", [
         ("vertMain", "vertex", "kRhiTriangleVertSpv"),
         ("fragMain", "fragment", "kRhiTriangleFragSpv"),
     ]),

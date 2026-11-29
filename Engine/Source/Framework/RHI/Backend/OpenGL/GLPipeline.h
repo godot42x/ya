@@ -30,6 +30,31 @@ namespace gl
 [[nodiscard]] YA_RHI_BACKEND_API std::string glslSourceRefusal(const char* source, std::string_view label, EGlslDialect dialect,
                                             uint32_t glslVersion);
 
+/// Why a shader description could not become a GL program. Named because the alternative --
+/// a pipeline that exists and draws nothing -- is invisible in a frame and indistinguishable
+/// from a pass that legitimately drew nothing.
+enum class EProgramFailure
+{
+    None,
+    MissingEntry,      ///< the loaded module has no stage the pipeline needs
+    MissingDialect,    ///< the device cannot state which GLSL dialect and version to target
+    VersionTooLow,     ///< the device's GLSL is below the translator's floor
+    CompileError,      ///< the module could not be produced, or GL rejected the emitted text
+    RefusedCapability, ///< the module asks for what the compatible-pipeline target rules out
+};
+
+[[nodiscard]] YA_RHI_BACKEND_API const char* programFailureName(EProgramFailure failure);
+
+/// One failed translation, in the shape both the log line and the tests read.
+struct FProgramFailure
+{
+    EProgramFailure code = EProgramFailure::None;
+    /// The shader description's cache key: the program's identity in every message.
+    std::string label;
+    /// What concretely went wrong, for a reader who already has the label.
+    std::string detail;
+};
+
 } // namespace gl
 
 /// The GLSL a program is built from: the ONE seam where program source enters this
@@ -37,12 +62,14 @@ namespace gl
 ///
 /// GL compiles text, so a pipeline needs exactly two strings and nothing else. Two
 /// producers fill this struct:
-///   - today: the caller, through createFromSource (the device smoke test, and any
-///     code that already has GLSL);
-///   - the compatible-pipeline bake (P4): a ShaderDesc plus its permutation key is
-///     looked up in the baked registry and turned into the same two strings.
-/// Nothing below this struct knows which producer it was, which is what keeps P4 a
-/// change of producer rather than a second pipeline implementation.
+///   - the caller, through createFromSource (the device smoke test, and any code that
+///     already holds GLSL);
+///   - a ShaderDesc, through createFromDesc: the module is loaded from the shader
+///     service, translated to this device's GLSL by the generator at run time, and
+///     handed here. The packaging bake (P4) produces the same strings ahead of time for
+///     a shipped build, so it replaces the translator's output rather than the seam.
+/// Nothing below this struct knows which producer it was, which is what keeps that
+/// replacement a change of producer rather than a second pipeline implementation.
 struct GLProgramSource
 {
     std::string label;
@@ -88,6 +115,13 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
     static std::shared_ptr<GLGraphicsPipeline> createFromSource(IRender* render, const GLProgramSource& source,
                                                                 const GraphicsPipelineCreateInfo& ci);
 
+    /// The producer a ShaderDesc deserves: its module is translated to this device's GLSL and
+    /// linked in one step. Returns null -- filling \p failure and logging the same text -- when
+    /// that cannot produce a program, because a pipeline that exists without one draws nothing
+    /// for reasons the frame cannot show.
+    static std::shared_ptr<GLGraphicsPipeline> createFromDesc(IRender* render, const GraphicsPipelineCreateInfo& ci,
+                                                             gl::FProgramFailure* failure = nullptr);
+
     ~GLGraphicsPipeline() override;
 
     GLGraphicsPipeline(const GLGraphicsPipeline&)            = delete;
@@ -129,16 +163,26 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
     [[nodiscard]] const std::vector<GLBufferBinding>&  bufferBindings() const { return _bufferBindings; }
     [[nodiscard]] const std::vector<GLTextureBinding>& textureBindings() const { return _textureBindings; }
 
+    /// The identity a program cache keys on: the description's key, the module it materialised,
+    /// this device's GLSL dialect and version, and the translator's version.
+    [[nodiscard]] const std::string& programKey() const { return _programKey; }
+    /// Why the last build attempt failed (None when it succeeded).
+    [[nodiscard]] const gl::FProgramFailure& lastFailure() const { return _lastFailure; }
+
   private:
     explicit GLGraphicsPipeline(IRender* render);
 
     /// Compiles and links \p source into this program: the only place GLSL text
     /// becomes a program.
     bool build(const GLProgramSource& source);
-    /// Fills \p source from a shader description -- the producer the bake (P4)
-    /// implements. Until it exists this reports, by name, that a ShaderDesc cannot
-    /// become GLSL here.
-    bool sourceFromDesc(const ShaderDesc& desc, GLProgramSource& source) const;
+    /// Translates the description's module into this device's GLSL: the one place a
+    /// ShaderDesc stops being SPIR-V. \p programKey receives the identity of the program the
+    /// source will become; it is assigned to this pipeline only once that program exists.
+    bool sourceFromDesc(const ShaderDesc& desc, GLProgramSource& source, std::string& programKey,
+                        gl::FProgramFailure* failure) const;
+    /// Makes \p failure this pipeline's last one and logs it as a single line naming the
+    /// program, the code and the reason.
+    bool reportFailure(const gl::FProgramFailure& failure) const;
     /// Turns the pipeline layout's descriptor declarations into the tables above: one
     /// entry per uniform block and sampled image, addressed by (set, binding). A binding
     /// GL cannot express is refused here, by name, rather than at the first draw.
@@ -157,6 +201,9 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
     ESampleCount::T            _sampleCount = ESampleCount::Sample_1;
     GLuint                     _program     = 0;
     GLuint                     _vao         = 0;
+    std::string         _programKey;
+    // Filled by sourceFromDesc, which is const: it describes the attempt, not the program.
+    mutable gl::FProgramFailure _lastFailure{};
 };
 
 /// GL has no pipeline-layout object, so this one keeps the two things a program needs

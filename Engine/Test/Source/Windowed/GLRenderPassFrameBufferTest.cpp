@@ -28,9 +28,10 @@ namespace ya
 namespace
 {
 
-/// A hand-written program, deliberately not an engine shader: engine shaders are
-/// Slang and compile to SPIR-V, which no GL context consumes. This one exists to
-/// prove the pipeline builds and binds, not to be the GL renderer.
+/// A hand-written program, deliberately not an engine shader: it exercises the
+/// text-to-program step without going through the Slang translator, so a failure here is
+/// attributable to this step. Engine shaders reach the backend through
+/// GLProgramFromDescTest instead.
 const char* kVertexGLSL = R"(#version 410 core
 layout(location = 0) in vec2 aPosition;
 void main()

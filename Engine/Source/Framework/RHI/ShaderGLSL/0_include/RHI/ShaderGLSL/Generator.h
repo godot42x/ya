@@ -126,6 +126,11 @@ struct Result
     bool ok() const { return failures.empty() && !stages.empty(); }
 };
 
+/// The version of this translator itself: bumped when a transform here changes or when the
+/// SPIRV-Cross it links is replaced. A cache key that omitted it would keep serving text a
+/// different toolchain produced.
+inline constexpr uint32_t kToolchainVersion = 1;
+
 /// Translate already-compiled SPIR-V into GLSL for the given dialect/version
 /// window. Every transform a compatible pipeline needs is applied here, once:
 /// draw-parameter zeroing, clip Z/Y, layout(binding) removal (420pack off),

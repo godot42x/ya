@@ -20,12 +20,15 @@ struct ShaderStageSource
     std::string     source;
 };
 
-uint64_t buildShaderSourceHash(const std::vector<ShaderStageSource>& stageSources, const std::vector<std::string>& defines);
-std::string makeCacheFileName(std::string_view cacheKey);
-bool isValidSpirvModule(const std::vector<ShaderStageIr>& spirv);
-bool loadShaderDiskCache(const std::filesystem::path& cachePath, uint64_t expectedHash, ShaderStageSpirvMap& outSpvMap);
-bool saveShaderDiskCache(const std::filesystem::path& cachePath, uint64_t sourceHash, const ShaderStageSpirvMap& spvMap);
-bool shaderPathExists(std::string_view path);
-bool readShaderTextFile(std::string_view path, std::string& output);
+/// Identity of the materialised module: the defines plus every stage's source. Exported because a
+/// program cache above the RHI keys on it as well, and a second hash there would be a second truth.
+YA_RHI_API uint64_t buildShaderSourceHash(const std::vector<ShaderStageSource>& stageSources,
+                                          const std::vector<std::string>&       defines);
+std::string         makeCacheFileName(std::string_view cacheKey);
+bool                isValidSpirvModule(const std::vector<ShaderStageIr>& spirv);
+bool                loadShaderDiskCache(const std::filesystem::path& cachePath, uint64_t expectedHash, ShaderStageSpirvMap& outSpvMap);
+bool                saveShaderDiskCache(const std::filesystem::path& cachePath, uint64_t sourceHash, const ShaderStageSpirvMap& spvMap);
+bool                shaderPathExists(std::string_view path);
+bool                readShaderTextFile(std::string_view path, std::string& output);
 
 } // namespace ya::shader_internal

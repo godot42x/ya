@@ -104,13 +104,15 @@ ya::GLGraphicsPipeline::bind(Handle<ya::CommandBufferHandleTag>)
 ya::GLGraphicsPipeline::build(ya::GLProgramSource const&)
 ya::GLGraphicsPipeline::cleanup()
 ya::GLGraphicsPipeline::create(ya::IRender*)
+ya::GLGraphicsPipeline::createFromDesc(ya::IRender*, ya::GraphicsPipelineCreateInfo const&, ya::gl::FProgramFailure*)
 ya::GLGraphicsPipeline::createFromSource(ya::IRender*, ya::GLProgramSource const&, ya::GraphicsPipelineCreateInfo const&)
 ya::GLGraphicsPipeline::declareBindings()
 ya::GLGraphicsPipeline::getHandle() const
 ya::GLGraphicsPipeline::linkBindings()
 ya::GLGraphicsPipeline::recreate(ya::GraphicsPipelineCreateInfo const&)
 ya::GLGraphicsPipeline::releaseProgram()
-ya::GLGraphicsPipeline::sourceFromDesc(ya::ShaderDesc const&, ya::GLProgramSource&) const
+ya::GLGraphicsPipeline::reportFailure(ya::gl::FProgramFailure const&) const
+ya::GLGraphicsPipeline::sourceFromDesc(ya::ShaderDesc const&, ya::GLProgramSource&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&, ya::gl::FProgramFailure*) const
 ya::GLGraphicsPipeline::updateDesc(ya::GraphicsPipelineCreateInfo)
 ya::GLGraphicsPipeline::~GLGraphicsPipeline()
 ya::GLGraphicsPipeline::~GLGraphicsPipeline()
@@ -193,4 +195,5 @@ ya::OpenGLContext::swapBuffers()
 ya::OpenGLContext::~OpenGLContext()
 ya::OpenGLContext::~OpenGLContext()
 ya::gl::glslSourceRefusal(char const*, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::gl::EGlslDialect, unsigned int)
+ya::gl::programFailureName(ya::gl::EProgramFailure)
 ya::reflection::Meta::ManipulateSpec::name

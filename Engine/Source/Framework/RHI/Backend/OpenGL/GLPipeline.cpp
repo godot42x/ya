@@ -5,12 +5,16 @@
 #include "GLUnimplemented.h"
 
 #include "RHI/Render.h"
+#include "RHI/Shader.h"
+#include "RHI/Shader/ShaderInternal.h"
+#include "RHI/ShaderGLSL/Generator.h"
 
 #include <Core/Log.h>
 
 #include <algorithm>
 #include <format>
 #include <string_view>
+#include <vector>
 
 namespace ya
 {
@@ -133,6 +137,75 @@ FDeclaredVersion parseDeclaredVersion(std::string_view source)
 
 } // namespace
 
+namespace
+{
+
+/// Which named failure a translator refusal is. The split is what tells a caller whether the same
+/// shader will run on a newer context (VersionTooLow) or never (RefusedCapability).
+gl::EProgramFailure failureFor(gl::glslgen::EFailureCode code)
+{
+    switch (code) {
+    case gl::glslgen::EFailureCode::None:                          return gl::EProgramFailure::None;
+    case gl::glslgen::EFailureCode::EmptyModule:                   return gl::EProgramFailure::MissingEntry;
+    case gl::glslgen::EFailureCode::NoAcceptableVersion:           return gl::EProgramFailure::VersionTooLow;
+    case gl::glslgen::EFailureCode::UnsupportedStorageBuffer:
+    case gl::glslgen::EFailureCode::UnsupportedStorageImage:
+    case gl::glslgen::EFailureCode::UnsupportedPushConstantMember:
+    case gl::glslgen::EFailureCode::UnsupportedStage:              return gl::EProgramFailure::RefusedCapability;
+    case gl::glslgen::EFailureCode::BadMagic:
+    case gl::glslgen::EFailureCode::BackendError:                  return gl::EProgramFailure::CompileError;
+    }
+    return gl::EProgramFailure::CompileError;
+}
+
+/// The identity of a program under construction: the description's key, the module it actually
+/// materialised, this device's GLSL dialect and version, and the translator's version.
+///
+/// The module is hashed as SPIR-V words rather than as a file name, so two descriptions that load the
+/// same words share a key and a recompiled shader gets a new one. The device's answers are in the key
+/// because one module becomes different text per dialect and version.
+std::string programKeyOf(const ShaderDesc& desc, const ShaderStorage::stage2spirv_t& stages, gl::EGlslDialect dialect,
+                         uint32_t glslVersion)
+{
+    std::vector<shader_internal::ShaderStageSource> materialised;
+    for (const EShaderStage::T stage : {EShaderStage::Vertex, EShaderStage::Fragment}) {
+        const auto found = stages.find(stage);
+        if (found == stages.end()) {
+            continue;
+        }
+        const std::vector<uint32_t>& words = found->second;
+        // The hash reads its subject as bytes; the empty path keeps it from hashing a file the loader
+        // has already read (and that a missing file would silently skip).
+        materialised.push_back(shader_internal::ShaderStageSource{
+            .stage  = stage,
+            .path   = {},
+            .source = std::string(reinterpret_cast<const char*>(words.data()), words.size() * sizeof(uint32_t)),
+        });
+    }
+    const uint64_t moduleHash = shader_internal::buildShaderSourceHash(materialised, desc.defines);
+    return std::format("{}|module:{:016x}|{}:{}|translator:{}", desc.cacheKey(), moduleHash, dialect == gl::EGlslDialect::Es ? "essl" : "desktop", glslVersion, gl::glslgen::kToolchainVersion);
+}
+
+} // namespace
+
+namespace gl
+{
+
+const char* programFailureName(EProgramFailure failure)
+{
+    switch (failure) {
+    case EProgramFailure::None:              return "None";
+    case EProgramFailure::MissingEntry:      return "MissingEntry";
+    case EProgramFailure::MissingDialect:    return "MissingDialect";
+    case EProgramFailure::VersionTooLow:     return "VersionTooLow";
+    case EProgramFailure::CompileError:      return "CompileError";
+    case EProgramFailure::RefusedCapability: return "RefusedCapability";
+    }
+    return "Unknown";
+}
+
+} // namespace gl
+
 std::string gl::glslSourceRefusal(const char* source, std::string_view label, EGlslDialect dialect,
                                   uint32_t glslVersion)
 {
@@ -202,6 +275,7 @@ void GLGraphicsPipeline::cleanup()
     // make the sink bind points the next program never declared.
     _bufferBindings.clear();
     _textureBindings.clear();
+    _programKey.clear();
     releaseProgram();
 }
 
@@ -353,7 +427,8 @@ bool GLGraphicsPipeline::declareBindings()
         }
     }
 
-    const auto byAddress = [](const FDeclared& lhs, const FDeclared& rhs) {
+    const auto byAddress = [](const FDeclared& lhs, const FDeclared& rhs)
+    {
         return lhs.set < rhs.set || (lhs.set == rhs.set && lhs.binding < rhs.binding);
     };
     std::ranges::sort(buffers, byAddress);
@@ -367,7 +442,7 @@ bool GLGraphicsPipeline::declareBindings()
                                                   .binding = declared.binding,
                                                   .count   = declared.count,
                                                   .point   = point,
-                                                  .name     = *declared.name});
+                                                  .name    = *declared.name});
         point += declared.count;
     }
     uint32_t unit = 0;
@@ -376,7 +451,7 @@ bool GLGraphicsPipeline::declareBindings()
                                                     .binding = declared.binding,
                                                     .count   = declared.count,
                                                     .unit    = unit,
-                                                    .name     = *declared.name});
+                                                    .name    = *declared.name});
         unit += declared.count;
     }
     return true;
@@ -411,8 +486,7 @@ bool GLGraphicsPipeline::linkBindings()
         for (uint32_t element = 0; element < binding.count; ++element) {
             const GLuint point = binding.point + element;
             if (point >= static_cast<GLuint>(maxBlocks)) {
-                YA_CORE_ERROR("GL pipeline '{}': uniform block point {} exceeds the device's {}", _label, point,
-                              maxBlocks);
+                YA_CORE_ERROR("GL pipeline '{}': uniform block point {} exceeds the device's {}", _label, point, maxBlocks);
                 return false;
             }
             glUniformBlockBinding(_program, index + element, point);
@@ -421,7 +495,7 @@ bool GLGraphicsPipeline::linkBindings()
 
     for (const GLTextureBinding& binding : _textureBindings) {
         const std::string firstName = std::format("{}[0]", binding.name);
-        GLint location = glGetUniformLocation(_program, binding.name.c_str());
+        GLint             location  = glGetUniformLocation(_program, binding.name.c_str());
         if (location < 0) {
             location = glGetUniformLocation(_program, firstName.c_str());
         }
@@ -434,8 +508,7 @@ bool GLGraphicsPipeline::linkBindings()
             return false;
         }
         if (binding.unit + binding.count > static_cast<GLuint>(maxUnits)) {
-            YA_CORE_ERROR("GL pipeline '{}': texture units {}..{} exceed the device's {}", _label, binding.unit,
-                          binding.unit + binding.count - 1, maxUnits);
+            YA_CORE_ERROR("GL pipeline '{}': texture units {}..{} exceed the device's {}", _label, binding.unit, binding.unit + binding.count - 1, maxUnits);
             return false;
         }
         std::vector<GLint> units(binding.count);
@@ -447,23 +520,127 @@ bool GLGraphicsPipeline::linkBindings()
     return true;
 }
 
-bool GLGraphicsPipeline::sourceFromDesc(const ShaderDesc& desc, GLProgramSource& source) const
+std::shared_ptr<GLGraphicsPipeline> GLGraphicsPipeline::createFromDesc(IRender*                          render,
+                                                                       const GraphicsPipelineCreateInfo& ci,
+                                                                       gl::FProgramFailure*              failure)
 {
-    // THE SEAM, unfinished half: a ShaderDesc names Slang (SPIR-V), and no GL context
-    // compiles that. The producer that turns it into GLSL is the compatible-pipeline
-    // bake (one program per permutation per dialect), which this build does not
-    // carry. Refusing by name is the honest answer -- compiling the SPIR-V path into
-    // a GL program is impossible, and a pipeline that reported success with no
-    // program would draw nothing for reasons invisible in the frame.
+    std::shared_ptr<GLGraphicsPipeline> pipeline(new GLGraphicsPipeline(render));
+    pipeline->_ci = ci;
+    GLProgramSource source;
+    std::string     programKey;
+    if (!pipeline->sourceFromDesc(ci.shaderDesc, source, programKey, failure)) {
+        return nullptr;
+    }
+    if (!pipeline->build(source)) {
+        // build() has already said what the context objected to; the code is the same for a module
+        // that never loaded and for text GL refused, because to a caller both mean "this description
+        // cannot be a program on this device".
+        const gl::FProgramFailure rejected{
+            .code   = gl::EProgramFailure::CompileError,
+            .label  = source.label,
+            .detail = "the context rejected the translated GLSL (see the compile log above)",
+        };
+        if (failure != nullptr) {
+            *failure = rejected;
+        }
+        pipeline->reportFailure(rejected);
+        return nullptr;
+    }
+    // The key describes a program, so it is published only once that program exists: a failed
+    // build leaves no identity behind for a cache to key a missing program on.
+    pipeline->_programKey = std::move(programKey);
+    return pipeline;
+}
+
+bool GLGraphicsPipeline::reportFailure(const gl::FProgramFailure& failure) const
+{
+    _lastFailure = failure;
+    YA_CORE_ERROR("GL program '{}': {} -- {}", failure.label, gl::programFailureName(failure.code), failure.detail);
+    return false;
+}
+
+bool GLGraphicsPipeline::sourceFromDesc(const ShaderDesc& desc, GLProgramSource& source, std::string& programKey,
+                                        gl::FProgramFailure* failure) const
+{
+    programKey.clear();
+    _lastFailure = {};
+
     source.label = desc.cacheKey();
     if (source.label.empty()) {
         source.label = _label.empty() ? std::string("unnamed") : _label;
     }
-    YA_CORE_ERROR("GL pipeline '{}': a ShaderDesc cannot become a program here -- the engine shaders are Slang "
-                  "and compile to SPIR-V, while GL consumes GLSL from the compatible-pipeline bake, which this "
-                  "build does not carry",
-                  source.label);
-    return false;
+
+    const auto fail = [&](gl::EProgramFailure code, std::string detail)
+    {
+        const gl::FProgramFailure out{.code = code, .label = source.label, .detail = std::move(detail)};
+        if (failure != nullptr) {
+            *failure = out;
+        }
+        return reportFailure(out);
+    };
+
+    // Which GLSL this context compiles is a device fact, so the pipeline asks the device instead of
+    // carrying a copy of the answer.
+    if (_render == nullptr) {
+        return fail(gl::EProgramFailure::MissingDialect,
+                    "no GL device, so which GLSL dialect and version to write for is unknown");
+    }
+    const std::shared_ptr<ShaderStorage> storage = _render->getShaderStorage();
+    if (storage == nullptr) {
+        return fail(gl::EProgramFailure::CompileError,
+                    "no shader storage is injected, so the shader description cannot be loaded");
+    }
+
+    std::shared_ptr<const ShaderStorage::stage2spirv_t> stages;
+    try {
+        stages = storage->getOrLoad(desc);
+    }
+    catch (const std::exception& error) {
+        return fail(gl::EProgramFailure::CompileError, std::format("loading the module failed: {}", error.what()));
+    }
+    if (stages == nullptr) {
+        return fail(gl::EProgramFailure::CompileError, "the module loader returned nothing and no reason");
+    }
+
+    const gl::EGlslDialect dialect = _render->glslDialect();
+    const uint32_t         version = _render->glslVersion();
+
+    gl::glslgen::Request request;
+    request.dialect = dialect == gl::EGlslDialect::Es ? gl::glslgen::EDialect::Es : gl::glslgen::EDialect::Desktop;
+    // The program has to compile for THIS context, not a range of them: pinning the floor and the
+    // ceiling to what the device answers is what turns a request for GLSL 460 on a 410 context into a
+    // refusal naming both numbers, instead of text the driver rejects at line 1.
+    request.minVersion = version;
+    request.maxVersion = version;
+    for (const EShaderStage::T stage : {EShaderStage::Vertex, EShaderStage::Fragment}) {
+        const auto found = stages->find(stage);
+        if (found == stages->end()) {
+            return fail(gl::EProgramFailure::MissingEntry,
+                        std::format("the module carries no {} stage", EShaderStage::toString(stage)));
+        }
+        request.stages.push_back(gl::glslgen::StageInput{.stage = stage, .spirv = found->second});
+    }
+
+    const gl::glslgen::Result generated = gl::glslgen::generate(request);
+    if (!generated.ok()) {
+        const gl::glslgen::Failure& refusal = generated.failures.front();
+        return fail(failureFor(refusal.code), refusal.detail);
+    }
+
+    for (const gl::glslgen::StageResult& translated : generated.stages) {
+        if (translated.stage == EShaderStage::Vertex) {
+            source.vertexGLSL = translated.source;
+        }
+        else if (translated.stage == EShaderStage::Fragment) {
+            source.fragmentGLSL = translated.source;
+        }
+    }
+    if (source.vertexGLSL.empty() || source.fragmentGLSL.empty()) {
+        return fail(gl::EProgramFailure::MissingEntry, "the translator returned no vertex or no fragment source");
+    }
+
+    programKey = programKeyOf(desc, *stages, dialect, version);
+    return true;
 }
 
 bool GLGraphicsPipeline::recreate(const GraphicsPipelineCreateInfo& ci)
@@ -480,10 +657,15 @@ bool GLGraphicsPipeline::recreate(const GraphicsPipelineCreateInfo& ci)
     }
 
     GLProgramSource source;
-    if (!sourceFromDesc(ci.shaderDesc, source)) {
+    std::string     programKey;
+    if (!sourceFromDesc(ci.shaderDesc, source, programKey, nullptr)) {
         return false;
     }
-    return build(source);
+    if (!build(source)) {
+        return false;
+    }
+    _programKey = std::move(programKey);
+    return true;
 }
 
 void GLGraphicsPipeline::updateDesc(GraphicsPipelineCreateInfo ci)
