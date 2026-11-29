@@ -24,7 +24,7 @@ void appendEntry(std::string& path, const std::string& entry)
 
 } // namespace
 
-void appendDefaultModuleSearchPaths(sol::state& lua, VirtualFileSystem* vfs)
+YA_SCRIPT_LUA_API void appendDefaultModuleSearchPaths(sol::state& lua, VirtualFileSystem* vfs)
 {
     if (vfs == nullptr) {
         return;

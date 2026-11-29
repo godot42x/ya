@@ -507,7 +507,7 @@ script::ScriptValue callEntityScript(Entity& entity, const std::string& name, sc
     return {};
 }
 
-void registerEntityScriptCall()
+YA_SCRIPT_LUA_API void registerEntityScriptCall()
 {
     static bool once = false;
     if (once) {
