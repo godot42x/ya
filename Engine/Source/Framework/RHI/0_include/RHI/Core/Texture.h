@@ -35,74 +35,11 @@ struct ITexture
 
 using ColorU8_t = ColorRGBA<uint8_t>;
 
-struct TextureMemoryView
-{
-    uint32_t    width     = 0;
-    uint32_t    height    = 0;
-    uint32_t    channels  = 4;
-    uint32_t    mipLevels = 1;
-    bool        generateMipmaps = false;
-    EFormat::T  format    = EFormat::R8G8B8A8_UNORM;
-    const void* data      = nullptr;
-    size_t      dataSize  = 0;
-
-    [[nodiscard]] size_t baseLevelDataSize() const
-    {
-        const auto blockExtent = EFormat::getCompressedBlockExtent(format);
-        const bool bCompressed = EFormat::isBlockCompressed(format);
-        const size_t blocksX = bCompressed
-                                   ? (static_cast<size_t>(width) + blockExtent.width - 1) / blockExtent.width
-                                   : width;
-        const size_t blocksY = bCompressed
-                                   ? (static_cast<size_t>(height) + blockExtent.height - 1) / blockExtent.height
-                                   : height;
-        return blocksX * blocksY * EFormat::getPixelSize(format);
-    }
-
-    [[nodiscard]] bool isValid() const
-    {
-        return data != nullptr && width > 0 && height > 0 &&
-               dataSize >= baseLevelDataSize();
-    }
-};
-
 struct TextureMemoryCreateInfo
 {
     std::string       filepath;
     std::string       label;
     TextureMemoryView memory;
-};
-
-struct CubeMapMemoryCreateInfo
-{
-    std::string                                   label;
-    std::array<TextureMemoryView, CubeFace_Count> faces{};
-    bool                                          flipVertical = false;
-
-    [[nodiscard]] bool isValid() const
-    {
-        if (!faces[0].isValid()) {
-            return false;
-        }
-
-        const auto width    = faces[0].width;
-        const auto height   = faces[0].height;
-        const auto channels = faces[0].channels;
-        const auto format   = faces[0].format;
-
-        for (const auto& face : faces) {
-            if (!face.isValid()) {
-                return false;
-            }
-
-            if (face.width != width || face.height != height ||
-                face.channels != channels || face.format != format) {
-                return false;
-            }
-        }
-
-        return true;
-    }
 };
 
 /// Declares the default sampler a texture wants to be sampled with, set once
@@ -116,6 +53,9 @@ enum class ESamplerCategory : uint8_t
     ClampNearest,     // bitmap/coverage glyph atlas: snap texels, clamp to edge
 };
 
+/// Sampling view over an ImageResource (RENDER-AUTH-02); the storage itself is
+/// created by createImageResource() and filled by the upload/write verbs in
+/// RHI/Core/ImageResource.h.
 struct YA_RHI_API Texture
 {
     EFormat::T _format    = EFormat::R8G8B8A8_UNORM;
@@ -134,6 +74,12 @@ struct YA_RHI_API Texture
 
   public:
 
+    /// Binds a sampling view to an existing resource. Returns nullptr when the
+    /// resource is null (there is nothing to view).
+    [[nodiscard]] static std::shared_ptr<Texture> from(std::shared_ptr<ImageResource> resource,
+                                                       const std::string& label = {},
+                                                       ESamplerCategory samplerCategory = ESamplerCategory::Default);
+
     static std::shared_ptr<Texture> fromMemory(IRender& render, const TextureMemoryCreateInfo& ci);
 
     static std::shared_ptr<Texture> fromData(IRender&                           render,
@@ -151,48 +97,17 @@ struct YA_RHI_API Texture
                                              const std::string& label = "");
 
     static std::shared_ptr<Texture> createCubeMap(IRender& render, const CubeMapCreateInfo& ci);
-    static std::shared_ptr<Texture> createCubeMapFromMemory(IRender& render, const CubeMapMemoryCreateInfo& ci);
+    static std::shared_ptr<Texture> createCubeMapFromMemory(IRender& render, const CubeMapMemoryView& ci);
     static std::shared_ptr<Texture> createSolidCubeMap(IRender& render, const ColorU8_t&   color,
                                                        const std::string& label = "");
 
     /**
      * @brief Wrap existing IImage/IImageView into a Texture
-     * @param img Existing image
-     * @param view Existing image view
-     * @param label Optional label for debugging
-     * @return Shared pointer to Texture
-     *
-     * Usage (internal): auto tex = Texture::wrap(vkImage, vkImageView, "label");
      */
     static std::shared_ptr<Texture> wrap(std::shared_ptr<IImage>     img,
                                          std::shared_ptr<IImageView> view,
                                          const std::string&          label = "");
 
-  private:
-    // Default constructor for factory use
-    Texture() = default;
-
-    // clang-format off
-  private: struct dummy {};
-  public: Texture(dummy d) {(void)d;}
-    // clang-format on
-
-  private:
-    static std::shared_ptr<Texture> createShared() { return ya::make_shared<Texture>(dummy{}); }
-
-    // Internal initialization methods (called by factory)
-    void initFromData(IRender& render,
-                      const void* pixels,
-                      size_t dataSize,
-                      uint32_t texWidth,
-                      uint32_t texHeight,
-                      EFormat::T format,
-                      uint32_t mipLevels = 1,
-                      bool generateMipmaps = false);
-    void initCubeMapFromMemory(IRender& render, const CubeMapMemoryCreateInfo& ci);
-    void initFallbackTexture(IRender& render, const void* pixels, size_t dataSize, uint32_t texWidth, uint32_t texHeight);
-
-  public:
     virtual ~Texture() = default;
 
     // Disable copy, allow move
@@ -226,21 +141,6 @@ struct YA_RHI_API Texture
 
     bool isValid() const { return resource && resource->isValid() && _width > 0 && _height > 0; }
 
-    /**
-     * @brief Upload a sub-rectangle of pixels into the existing image, in place.
-     *
-     * Does NOT recreate the GPU image (unlike fromData). Pixels must be tightly
-     * packed rows of (w * pixelSize(format)) bytes. Used by append-mostly
-     * atlases (font glyphs) to avoid re-uploading the whole texture on every
-     * added glyph. Returns false if the image lacks TransferDst usage or the
-     * copy cannot be recorded. Mipmaps are NOT regenerated.
-     *
-     * @param baseArrayLayer  Target array layer (0 for single-layer 2D images).
-     * @param layerCount      Number of array layers written by this update (must be 1
-     *                        for non-array textures). Passed through to the RHI copy;
-     *                        never hardcoded, so callers updating array textures hit
-     *                        the correct layer instead of silently writing layer 0.
-     */
     bool updateRegion(IRender&             render,
                       uint32_t             x,
                       uint32_t             y,
@@ -250,24 +150,20 @@ struct YA_RHI_API Texture
                       uint32_t             baseArrayLayer = 0,
                       uint32_t             layerCount     = 1);
 
-    /// Batched variant of @ref updateRegion. Each entry's rect is copied from
-    /// `pixels` (contiguous RGBA8) at `entry.offset` (byte offset of that
-    /// sub-rectangle inside `pixels`). All entries share one staging buffer,
-    /// one layout transition and one submit — call this when appending many
-    /// glyphs per frame instead of looping updateRegion(), which would allocate
-    /// N staging buffers and issue N submits.
-    struct RegionUpdate
-    {
-        uint32_t x               = 0;
-        uint32_t y               = 0;
-        uint32_t w               = 0;
-        uint32_t h               = 0;
-        size_t   offset          = 0; // byte offset of this rect's pixels within `pixels`
-        uint32_t baseArrayLayer  = 0;
-        uint32_t layerCount      = 1;
-    };
+    using RegionUpdate = ImageRegionWrite;
+
     bool updateRegions(IRender& render, const void* pixels, std::span<const RegionUpdate> regions);
 
+  private:
+    Texture() = default;
+
+    // clang-format off
+  private: struct dummy {};
+  public: Texture(dummy d) {(void)d;}
+    // clang-format on
+
+  private:
+    static std::shared_ptr<Texture> createShared() { return ya::make_shared<Texture>(dummy{}); }
 };
 
 /**
@@ -284,17 +180,9 @@ struct YA_RHI_API TextureBinding
 
     [[nodiscard]] bool isValid() const { return texture && sampler; }
 
-    /**
-     * @brief Get the GPU image-view handle, falling back to white texture if unset.
-     */
     [[nodiscard]] ImageViewHandle getImageViewHandle() const;
-
-    /**
-     * @brief Get the GPU sampler handle, falling back to default sampler if unset.
-     */
     [[nodiscard]] SamplerHandle getSamplerHandle() const;
 
-    // Convenience accessors
     Texture* getTexture() const { return texture.get(); }
     Sampler* getSampler() const { return sampler.get(); }
 

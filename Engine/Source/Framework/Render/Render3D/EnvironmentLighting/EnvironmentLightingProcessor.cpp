@@ -1339,7 +1339,7 @@ void EnvironmentLightingProcessor::resolvePendingSkybox(SceneWork& work)
                     break;
                 }
 
-                CubeMapMemoryCreateInfo createInfo;
+                CubeMapMemoryView createInfo;
                 createInfo.label        = "SkyboxCubemap";
                 createInfo.flipVertical = sc.cubemapSource.flipVertical;
 
@@ -2256,7 +2256,7 @@ void handleEnvironmentSourceResolving(EnvironmentLightingProcessor&           sy
             return;
         }
 
-        CubeMapMemoryCreateInfo createInfo;
+        CubeMapMemoryView createInfo;
         createInfo.label        = "EnvironmentLightingCubemap";
         createInfo.flipVertical = component.cubemapSource.flipVertical;
 
