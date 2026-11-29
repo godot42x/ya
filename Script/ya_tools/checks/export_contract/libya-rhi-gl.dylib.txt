@@ -145,7 +145,7 @@ ya::GLRender::~GLRender()
 ya::GLRenderSurfaceContext::GLRenderSurfaceContext(ya::GLRender&, ya::INativeWindow&, ya::SwapchainCreateInfo const&)
 ya::GLRenderSurfaceContext::GLRenderSurfaceContext(ya::GLRender&, ya::INativeWindow&, ya::SwapchainCreateInfo const&)
 ya::GLRenderSurfaceContext::begin(int*)
-ya::GLRenderSurfaceContext::buildPresentationImages(ya::IRenderResourceFactory&, char const*, std::__1::vector<std::__1::shared_ptr<ya::RenderTexture>, std::__1::allocator<std::__1::shared_ptr<ya::RenderTexture>>>&)
+ya::GLRenderSurfaceContext::buildPresentationImages(ya::IRenderResourceFactory&, char const*, std::__1::vector<std::__1::shared_ptr<ya::ImageResource>, std::__1::allocator<std::__1::shared_ptr<ya::ImageResource>>>&)
 ya::GLRenderSurfaceContext::init(ya::SwapchainCreateInfo const&)
 ya::GLRenderSurfaceContext::isPresentable() const
 ya::GLRenderSurfaceContext::present(int)

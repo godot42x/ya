@@ -69,7 +69,7 @@ ya::RenderGraph::getTexture(ya::RGHandle<ya::RGTextureHandleTag>) const
 ya::RenderGraph::hasExportRequest(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
 ya::RenderGraph::importBuffer(ya::RGImportedBufferDesc const&)
 ya::RenderGraph::importTexture(ya::RGImportedTextureDesc const&)
-ya::RenderGraphExecutionResult::bindExportedTexture(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::shared_ptr<ya::RenderTexture>)
+ya::RenderGraphExecutionResult::bindExportedTexture(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::shared_ptr<ya::ImageResource>)
 ya::RenderGraphExecutionResult::getExportedTexture(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
 ya::RenderGraphExecutionResult::getExportedTextureShared(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
 ya::RenderGraphExecutionResult::hasExportedTexture(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
@@ -95,7 +95,6 @@ ya::makeImportedBufferDesc(std::__1::shared_ptr<ya::IBuffer> const&, std::__1::b
 ya::makeImportedTextureDesc(std::__1::shared_ptr<ya::ImageResource> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::EImageLayout::T, ya::EImageUsage::T, std::__1::optional<ya::Extent3D>)
 ya::makeImportedTextureDesc(std::__1::shared_ptr<ya::ImageResource> const&, std::__1::shared_ptr<ya::IImageView> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::EImageLayout::T, ya::EImageUsage::T, std::__1::optional<ya::Extent3D>)
 ya::makeImportedTextureDesc(ya::ImageResource const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::EImageLayout::T, ya::EImageUsage::T)
-ya::makeImportedTextureDesc(ya::RenderTexture const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::EImageLayout::T, ya::EImageUsage::T)
 ya::makeImportedTextureDesc(ya::Texture const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::EImageLayout::T, ya::EImageUsage::T)
 ya::makeReadbackImportedBufferDesc(std::__1::shared_ptr<ya::IBuffer> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::EBufferUsage, unsigned long long, unsigned long long)
 ya::reflection::Meta::ManipulateSpec::name

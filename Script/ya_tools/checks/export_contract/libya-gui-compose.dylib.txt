@@ -10,20 +10,20 @@ guard variable for ya::AssetRefBase::_reflect_helper_instance
 guard variable for ya::TextureRef::_reflect_helper_instance
 guard variable for ya::UIElement::_reflect_helper_instance
 guard variable for ya::reflection::Meta::ManipulateSpec::name
-ya::GUIRenderSurface::GUIRenderSurface(std::__1::shared_ptr<ya::RenderTexture>, ya::EImageLayout::T)
-ya::GUIRenderSurface::GUIRenderSurface(std::__1::shared_ptr<ya::RenderTexture>, ya::EImageLayout::T)
+ya::GUIRenderSurface::GUIRenderSurface(std::__1::shared_ptr<ya::ImageResource>, ya::EImageLayout::T)
+ya::GUIRenderSurface::GUIRenderSurface(std::__1::shared_ptr<ya::ImageResource>, ya::EImageLayout::T)
 ya::GUIRenderSurface::createOffscreen(ya::IRenderResourceFactory&, ya::FGUIRenderSurfaceDesc const&)
 ya::GUIRenderSurface::isValid() const
 ya::GUIRenderSurface::prepare(ya::ScreenDrawRecorder&, ya::EFormat::T) const
 ya::GUIRenderSurface::record(ya::CommandBuffer*, ya::UIFrameSnapshot const*, ya::FRender2DComposePassDesc, ya::ScreenDrawRecorder&, std::__1::function<void (ya::ScreenDrawList&)> const&) const
-ya::GUIRenderSurface::wrapExternal(std::__1::shared_ptr<ya::RenderTexture>, ya::EImageLayout::T)
+ya::GUIRenderSurface::wrapExternal(std::__1::shared_ptr<ya::ImageResource>, ya::EImageLayout::T)
 ya::captureGuiComposeInspector(ya::FGuiFrameInspectorRecord&, ya::UIFrameSnapshot const&, ya::ScreenDrawFrameStats const&)
 ya::captureGuiOverdrawInspector(ya::FGuiFrameInspectorRecord&, ya::UIFrameSnapshot const&, ya::Extent2D)
 ya::emitGuiFrameInspectorOverlay(ya::FGuiFrameInspectorRecord const&, ya::UIFrameSnapshot const&, ya::GuiPerfStats const&, ya::ScreenDrawList&, ya::Extent2D)
 ya::measureUIFrameComposeReplay(ya::UIFrameSnapshot const&)
 ya::prepareRender2DComposePassPipeline(ya::ScreenDrawRecorder&, ya::EFormat::T, ya::EFormat::T)
 ya::recordGuiSnapshotToSurface(ya::IRender&, ya::GUIRenderSurface&, ya::CommandBuffer&, ya::UIFrameSnapshot const&, ya::Extent2D, ya::ScreenDrawRecorder&, glm::vec<4, float, (glm::qualifier)0> const&, std::__1::function<void (ya::ScreenDrawList&)> const&, std::__1::function<void ()> const&, bool)
-ya::recordRender2DComposePass(ya::CommandBuffer*, ya::RenderTexture&, ya::UIFrameSnapshot const*, ya::FRender2DComposePassDesc const&, ya::ScreenDrawRecorder&, std::__1::function<void (ya::ScreenDrawList&)> const&)
+ya::recordRender2DComposePass(ya::CommandBuffer*, ya::ImageResource&, ya::UIFrameSnapshot const*, ya::FRender2DComposePassDesc const&, ya::ScreenDrawRecorder&, std::__1::function<void (ya::ScreenDrawList&)> const&)
 ya::reflection::Meta::ManipulateSpec::name
 ya::replayUIFrameSnapshot(ya::CommandBuffer*, ya::UIFrameSnapshot const&, ya::Extent2D, ya::EFormat::T, ya::ScreenDrawRecorder&, std::__1::function<void (ya::ScreenDrawList&)> const&)
 ya::runGuiFrameInspectorOverlay(ya::WidgetTree&, ya::UIFrameSnapshot const&, ya::ScreenDrawList&, ya::Extent2D)

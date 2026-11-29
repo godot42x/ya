@@ -34,9 +34,6 @@ ya::GpuMemoryBenchSource::onWindowBegin()
 ya::GpuMemoryBenchSource::sampleFrame(ya::profiling::BenchSeriesWriter&)
 ya::GpuMemoryBenchSource::writeFacts(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>&) const
 ya::INativeWindow::windowSizeForDrawablePixels(unsigned int, unsigned int)
-ya::RenderTexture::adopt(std::__1::shared_ptr<ya::ImageResource>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
-ya::RenderTexture::create(ya::IRenderResourceFactory&, ya::RenderTextureCreateInfo const&)
-ya::RenderTexture::wrap(std::__1::shared_ptr<ya::IImage>, std::__1::shared_ptr<ya::IImageView>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::ResourceStateTracker::getState(ya::IImage const&, unsigned int, unsigned int, unsigned int) const
 ya::ResourceStateTracker::makeSeedState(ya::IImage const&, unsigned int, unsigned int, unsigned int)
 ya::ResourceStateTracker::normalizeRange(ya::IImage const&, ya::ImageSubresourceRange const*)
@@ -110,6 +107,7 @@ ya::TextureUploadService::updateRegion(ya::IRender&, ya::TextureRegionUpdateRequ
 ya::TextureUploadService::updateRegions(ya::IRender&, ya::TextureRegionUpdateBatch const&)
 ya::TextureUploadService::upload(ya::IRender&, ya::TextureUploadRequest const&, unsigned int*)
 ya::cancelOffscreenJob(std::__1::shared_ptr<ya::OffscreenJobState>&)
+ya::createImageResource(ya::IRenderResourceFactory&, ya::ImageResourceCreateInfo const&)
 ya::createImageResource(ya::IRenderResourceFactory&, ya::ImageResourceDesc const&)
 ya::getBuiltinTextureSource()
 ya::processWindowIconPath()
@@ -117,3 +115,4 @@ ya::queueOffscreenJob(ya::OffscreenJobQueueService const&, ya::IRender*, std::__
 ya::reflection::Meta::ManipulateSpec::name
 ya::setBuiltinTextureSource(ya::IBuiltinTextureSource*)
 ya::setProcessWindowIconPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::wrapImageResource(std::__1::shared_ptr<ya::IImage>, std::__1::shared_ptr<ya::IImageView>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
