@@ -249,7 +249,12 @@ def apply_build_flags(args: argparse.Namespace) -> None:
 
 
 def cfg_args(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--mode", default="debug", choices=["debug", "releasedbg", "release", "profile"])
+    parser.add_argument(
+        "--mode",
+        default=None,
+        choices=["debug", "releasedbg", "release", "profile"],
+        help="Build mode; defaults to the mode this checkout is already configured with.",
+    )
     parser.add_argument("--force", action="store_true", help="Clean before configure.")
     parser.add_argument("--config-arg", action="append", default=[], help="Extra argument forwarded to `xmake f`.")
     parser.add_argument(
@@ -290,6 +295,13 @@ def cfg(args: argparse.Namespace) -> None:
         explicit = _explicit_options(args.config_arg)
         print(config_report.render_json(explicit) if args.show_json else config_report.render(explicit))
         return
+    if args.mode is None:
+        # Re-running cfg used to reset the tree to debug: a full rebuild that also changes what the
+        # tests and the export gate read. Keep the configured mode unless the caller names one.
+        declarations = config_report.declared_options()
+        facts = config_report.probe_project([declaration.name for declaration in declarations])
+        args.mode = facts.mode or "debug"
+        print(f"[cfg] no --mode given; keeping the configured mode: {args.mode}")
     xmake.apply_config(args.mode, args.force, args.config_arg)
 
 
