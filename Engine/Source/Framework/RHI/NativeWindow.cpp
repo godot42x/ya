@@ -104,10 +104,17 @@ SDLNativeWindow::~SDLNativeWindow()
 bool SDLNativeWindow::init()
 {
     YA_CORE_INFO("SDLNativeWindow::init()");
-    if (SDL_WasInit(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
+    // "Was anything up?" is not "is video up?": SDL_WasInit returns the
+    // intersection of the requested flags with what is initialized, so another
+    // subsystem bringing up events made this answer non-zero while video stayed
+    // down. SDL_GL_SetAttribute then refuses every attribute with "Video
+    // subsystem has not been initialized", silently leaving a legacy context
+    // behind a backend that asked for 4.1 core.
+    const SDL_InitFlags required = SDL_INIT_VIDEO | SDL_INIT_EVENTS;
+    if ((SDL_WasInit(required) & required) == required) {
         return true;
     }
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
+    if (!SDL_Init(required)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "failed to initialize SDL: %s", SDL_GetError());
         return false;
     }
@@ -116,6 +123,11 @@ bool SDLNativeWindow::init()
 
 bool SDLNativeWindow::recreate(const WindowCreateInfo &ci)
 {
+    // Recreating replaces this window, so the previous native window has to go
+    // first. Leaking it also leaked its GL context on a backend switch, and left
+    // two top-level windows on screen.
+    destroy();
+
     int flags = 0;
     switch (ci.renderAPI) {
     case ERenderAPI::Vulkan: flags |= SDL_WINDOW_VULKAN; break;
