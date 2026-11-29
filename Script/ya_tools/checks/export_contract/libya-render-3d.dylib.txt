@@ -540,7 +540,7 @@ ya::RenderRuntime::initFrameServices()
 ya::RenderRuntime::initRenderBackend(ya::RenderRuntime::InitDesc const&)
 ya::RenderRuntime::initResourceCaches()
 ya::RenderRuntime::initRuntimeState(ya::RenderRuntime::InitDesc const&)
-ya::RenderRuntime::initShaderSystems()
+ya::RenderRuntime::initShaderSystems(ya::RenderRuntime::InitDesc const&)
 ya::RenderRuntime::initSharedRenderResources()
 ya::RenderRuntime::initSurfacePresentations()
 ya::RenderRuntime::isGradingEnabled() const
