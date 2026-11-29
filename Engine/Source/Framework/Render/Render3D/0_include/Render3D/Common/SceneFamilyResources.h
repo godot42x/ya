@@ -68,7 +68,7 @@ class SceneFamilyResources
     }
 };
 
-[[nodiscard]] std::optional<uint32_t> calculateSceneFamilySkinningCapacity(
+[[nodiscard]] YA_RENDER_3D_API std::optional<uint32_t> calculateSceneFamilySkinningCapacity(
     uint32_t currentCapacity,
     uint32_t paletteCount);
 
@@ -83,7 +83,7 @@ class SceneFamilyResources
  * graph is built; the family only owns the per-layout descriptor set wrapping
  * it (allocated from the recording submission, like all submission-owned sets).
  */
-bool prepareSceneFamilySkinning(
+YA_RENDER_3D_API bool prepareSceneFamilySkinning(
     FrameRecording&                   submission,
     SceneFamilyResources&               family,
     const stdptr<IBuffer>&              skinningBuffer,

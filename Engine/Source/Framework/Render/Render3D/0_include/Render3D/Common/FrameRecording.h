@@ -32,7 +32,7 @@ class FrameRecordingPool;
 ///
 /// Persistent pipeline objects do not belong here. A recorded View contributes
 /// one allocation keepalive; descriptor and upload slots stay with the recording.
-class FrameRecording
+class YA_RENDER_3D_API FrameRecording
 {
     friend class FrameRecordingPool;
 
@@ -85,7 +85,7 @@ class FrameRecording
 /// fence axis, so a flight's recording is recycled only after the fence that
 /// covers it retires. A new token on a flight drops the previous keepalives; the
 /// same token is idempotent until finish().
-class FrameRecordingPool
+class YA_RENDER_3D_API FrameRecordingPool
 {
     struct DescriptorLane
     {

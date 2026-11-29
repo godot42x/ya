@@ -17,7 +17,7 @@
 namespace ya
 {
 
-struct BloomPostprocessing
+struct YA_RENDER_3D_API BloomPostprocessing
 {
     static constexpr EFormat::T BLOOM_FORMAT = EFormat::R16G16B16A16_SFLOAT;
     static constexpr std::string_view kOutputExportName   = "Bloom.Output";

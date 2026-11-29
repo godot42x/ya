@@ -30,7 +30,7 @@ class FrameRecording;
  * are allocated from `FrameRecording` so a second View cannot overwrite the
  * first. Skinning palettes belong to the Scene family on `FrameRecording`.
  */
-class ShadowFrameResources : public PerFlightFrameResourceSetBase
+class YA_RENDER_3D_API ShadowFrameResources : public PerFlightFrameResourceSetBase
 {
   public:
     using DirectionalFrameData = slang_types::CombineShadowMappingGenerate::FrameData;

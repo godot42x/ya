@@ -45,14 +45,14 @@ struct TaaJitter
 /// Deterministic on purpose: the frame's own tick is the index, so a capture
 /// pinned with `--screenshot-frame` reproduces the same jitter pattern, and two
 /// runs of the same scene resolve the same image.
-[[nodiscard]] TaaJitter makeTaaJitter(uint64_t frameIndex, Extent2D extent);
+[[nodiscard]] YA_RENDER_3D_API TaaJitter makeTaaJitter(uint64_t frameIndex, Extent2D extent);
 
 /// Shift a projection so every clip position gains `ndcOffset` in NDC.
 ///
 /// Derived from clip = P * v: adding `ndc * clip.w` to clip.x/clip.y shifts the
 /// perspective divide's result by exactly `ndc`, for any projection whose
 /// clip.w comes from column 2/3 (perspective and orthographic both do).
-[[nodiscard]] glm::mat4 applyTaaJitter(const glm::mat4& projection, glm::vec2 ndcOffset);
+[[nodiscard]] YA_RENDER_3D_API glm::mat4 applyTaaJitter(const glm::mat4& projection, glm::vec2 ndcOffset);
 
 // ── History policy ────────────────────────────────────────────────────
 //
@@ -113,7 +113,7 @@ struct TaaViewDecision
 ///
 /// Free function, no device: the rules decide whether an image is reused, and a
 /// rule that cannot be tested without a GPU is a rule nobody tests.
-[[nodiscard]] TaaViewDecision decideTaaHistory(const TaaViewHistory& history,
+[[nodiscard]] YA_RENDER_3D_API TaaViewDecision decideTaaHistory(const TaaViewHistory& history,
                                                uint64_t              generation,
                                                const Scene*          scene,
                                                Extent2D              extent,

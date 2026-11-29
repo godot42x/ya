@@ -26,7 +26,7 @@ namespace ya
  *
  * Memory: ~48 bytes (only texture views cache, no duplicate params)
  */
-struct PhongMaterial : public Material
+struct YA_RENDER_3D_API PhongMaterial : public Material
 {
     // ========================================
     // Nested Types

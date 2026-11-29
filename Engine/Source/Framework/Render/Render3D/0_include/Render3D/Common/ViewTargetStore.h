@@ -55,7 +55,7 @@ struct ViewTargetRequest
     bool operator==(const ViewTargetRequest&) const = default;
 };
 
-struct ViewTargetAllocation
+struct YA_RENDER_3D_API ViewTargetAllocation
 {
     ViewTargetRequest desc{};
     uint64_t          generation = 0;

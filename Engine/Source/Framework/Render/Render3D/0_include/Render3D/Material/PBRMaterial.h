@@ -25,7 +25,7 @@ struct FPBRFamilyParams;
  *
  * ParamUBO uses the slang-generated type as single source of truth.
  */
-struct PBRMaterial : public Material
+struct YA_RENDER_3D_API PBRMaterial : public Material
 {
     // ========================================
     // Nested Types

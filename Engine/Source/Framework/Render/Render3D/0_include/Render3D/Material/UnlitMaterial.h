@@ -25,7 +25,7 @@ namespace ya
  *
  * Memory: ~48 bytes (only texture views cache, no duplicate params)
  */
-struct UnlitMaterial : public Material
+struct YA_RENDER_3D_API UnlitMaterial : public Material
 {
     // ========================================
     // Nested Types

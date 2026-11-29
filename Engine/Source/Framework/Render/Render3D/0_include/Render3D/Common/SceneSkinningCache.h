@@ -39,7 +39,7 @@ struct SceneSkinningCacheKeyHash
     }
 };
 
-class SceneSkinningCache
+class YA_RENDER_3D_API SceneSkinningCache
 {
     struct FlightSlot
     {

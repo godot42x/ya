@@ -85,7 +85,7 @@ struct ViewportDebugCatalogInput
 /// unchanged frame reuses it. Owned by whoever builds the snapshot the panel
 /// reads -- the cache is part of this presentation concern, not of the renderer
 /// that happens to hold the resources.
-class ViewportDebugCatalogCache
+class YA_RENDER_3D_API ViewportDebugCatalogCache
 {
   public:
     /// One frame's worth of presentation data: the labels the panel lays out and

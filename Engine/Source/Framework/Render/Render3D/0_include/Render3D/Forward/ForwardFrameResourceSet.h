@@ -30,7 +30,7 @@ class FrameRecording;
  * cannot overwrite the first. Skinning palettes belong to the Scene family
  * on `FrameRecording`, shared by Views of the same Scene.
  */
-class ForwardFrameResourceSet : public PerFlightFrameResourceSetBase
+class YA_RENDER_3D_API ForwardFrameResourceSet : public PerFlightFrameResourceSetBase
 {
   public:
     using SkyboxFrameUBO = slang_types::Skybox::FrameUBO;

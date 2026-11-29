@@ -332,7 +332,7 @@ class ExtractedSceneRender
 /// not record GPU commands; the application's recording order consumes the sealed immutable plan.
 /// Its two phases are separate: `seal()` groups declarations, and extraction
 /// is the caller's explicit `buildSceneSnapshots()` step.
-class SceneRenderScheduler
+class YA_RENDER_3D_API SceneRenderScheduler
 {
   public:
     void beginTick(uint64_t hostTick);

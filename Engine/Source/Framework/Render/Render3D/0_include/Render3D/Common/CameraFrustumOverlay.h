@@ -15,7 +15,7 @@ inline constexpr float kCameraFrustumGizmoDepth = 1.25f;
 /// Append a compact camera frustum gizmo (near/far rects, sides, eye to near).
 /// Far plane is `visualDepth` from the eye along the FOV rays, not the
 /// CameraComponent far clip. `view` / `projection` supply pose and FOV.
-void appendCameraFrustumOverlayLines(std::vector<RenderOverlayLine3D>& lines,
+YA_RENDER_3D_API void appendCameraFrustumOverlayLines(std::vector<RenderOverlayLine3D>& lines,
                                      const glm::mat4&                  view,
                                      const glm::mat4&                  projection,
                                      const glm::vec4&                  color,

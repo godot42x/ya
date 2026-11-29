@@ -96,7 +96,7 @@ struct PostprocessPassBindings
     ToneMapPassBindings toneMap;
 };
 
-bool writeUniformPassBinding(
+YA_RENDER_3D_API bool writeUniformPassBinding(
     FrameRecording&                   submission,
     IRender*                            render,
     const stdptr<IDescriptorSetLayout>& layout,

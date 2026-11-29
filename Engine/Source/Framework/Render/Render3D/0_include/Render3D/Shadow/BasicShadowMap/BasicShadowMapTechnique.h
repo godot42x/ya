@@ -23,7 +23,7 @@ namespace ya
 // for point lights. Supports GPU frustum culling + indirect draw.
 // ═══════════════════════════════════════════════════════════════════════════
 
-class BasicShadowMapTechnique : public IShadowTechnique
+class YA_RENDER_3D_API BasicShadowMapTechnique : public IShadowTechnique
 {
   public:
     using FrameUBO = slang_types::CombineShadowMappingGenerate::FrameData;

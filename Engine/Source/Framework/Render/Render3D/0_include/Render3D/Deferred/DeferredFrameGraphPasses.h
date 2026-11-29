@@ -183,7 +183,7 @@ void appendPostprocess(DeferredFrameGraphPassContext& context);
 /// They are imported (resident) view targets, so this saves no memory -- it saves
 /// the per-frame cost of naming and looking up targets nobody asked for, and
 /// keeps the published set equal to the consumed set.
-void exportGraphOutputs(RenderGraph&                       graph,
+YA_RENDER_3D_API void exportGraphOutputs(RenderGraph&                       graph,
                         const DeferredFrameGraphResources& resources,
                         uint64_t                           viewId,
                         bool                               bExportDebugTargets = false);
