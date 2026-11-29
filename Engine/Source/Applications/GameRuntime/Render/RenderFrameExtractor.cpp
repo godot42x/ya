@@ -66,7 +66,7 @@ std::vector<RenderDrawItem>* drawItemsFor(EMaterialBucket bucket, RenderShadingD
     return nullptr;
 }
 
-glm::vec3 resolveDirectionalVector(TransformComponent* transform, const glm::vec3& fallbackDirection)
+glm::vec3 resolveDirectionalVector(TransformComponent* transform)
 {
     if (transform) {
         TransformSystem::computeWorldMatrix(transform);
@@ -74,10 +74,6 @@ glm::vec3 resolveDirectionalVector(TransformComponent* transform, const glm::vec
         if (glm::length2(forward) > std::numeric_limits<float>::epsilon()) {
             return glm::normalize(forward);
         }
-    }
-
-    if (glm::length2(fallbackDirection) > std::numeric_limits<float>::epsilon()) {
-        return glm::normalize(fallbackDirection);
     }
 
     return glm::vec3(0.0f, 0.0f, -1.0f);
@@ -503,27 +499,15 @@ void RenderFrameExtractor::extractCamera(const ViewPrepareInput& input, ViewRend
 
 void RenderFrameExtractor::extractSceneLights(entt::registry& reg, SceneSnapshot& out)
 {
-    // Directional light (take the first one with a transform)
+    // Directional light: the transform's forward axis is the only direction source.
     out.bHasDirectionalLight = false;
     for (const auto& [e, dlc, tc] : reg.view<DirectionalLightComponent, TransformComponent>().each()) {
         auto& dl                 = out.directionalLightSource;
-        dl.direction             = resolveDirectionalVector(&tc, dlc._direction);
+        dl.direction             = resolveDirectionalVector(&tc);
         dl.color                 = dlc._color;
         dl.intensity             = dlc.intensity;
         out.bHasDirectionalLight = true;
         break;
-    }
-
-    // Fallback: directional light without transform
-    if (!out.bHasDirectionalLight) {
-        for (const auto& [e, dlc] : reg.view<DirectionalLightComponent>().each()) {
-            auto& dl                 = out.directionalLightSource;
-            dl.direction             = resolveDirectionalVector(nullptr, dlc._direction);
-            dl.color                 = dlc._color;
-            dl.intensity             = dlc.intensity;
-            out.bHasDirectionalLight = true;
-            break;
-        }
     }
 
     // Point lights: every light the scene has -- the deferred path uploads

@@ -61,8 +61,8 @@ void applyBillboardDefaults(BillboardComponent& billboard, const LightBillboardC
     }
 }
 
-/// Host orientation, falling back to the component's authored direction.
-glm::vec3 resolveHostForward(entt::registry& reg, entt::entity entity, const glm::vec3& fallback)
+/// Host orientation: the transform's forward axis, or the world axis when it has none.
+glm::vec3 resolveHostForward(entt::registry& reg, entt::entity entity)
 {
     if (auto* transform = reg.try_get<TransformComponent>(entity)) {
         TransformSystem::computeWorldMatrix(transform);
@@ -72,9 +72,6 @@ glm::vec3 resolveHostForward(entt::registry& reg, entt::entity entity, const glm
         }
     }
 
-    if (glm::length2(fallback) > std::numeric_limits<float>::epsilon()) {
-        return glm::normalize(fallback);
-    }
     return glm::vec3(0.0f, 0.0f, -1.0f);
 }
 
@@ -134,7 +131,7 @@ CompanionSpec makeLightCompanionSpec(const LightBillboardConfig& config, bool bD
                 return;
             }
             billboard->tint           = glm::vec4(light->_color * std::max(light->intensity, 0.2f), 1.0f);
-            billboard->worldDirection = resolveHostForward(reg, handle, light->_direction);
+            billboard->worldDirection = resolveHostForward(reg, handle);
         }
         else if (const auto* light = reg.try_get<PointLightComponent>(handle)) {
             billboard->tint           = glm::vec4(light->color * std::max(light->intensity, 0.2f), 1.0f);

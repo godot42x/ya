@@ -113,18 +113,18 @@ constexpr SceneBaseline kScenes[] = {
     {"Example/2DRpgPrototype/Content/Scenes/Town.scene.json", "6319fd5e5b9a2ff5"},
     {"Example/2DRpgPrototype/Content/Scenes/TownLarge.scene.json", "6fba3b9467d63445"},
     {"Example/GreedySnake/Content/Scenes/GreedySnake.scene.json", "4d565b7df18298b3"},
-    {"Example/HelloMaterial/Content/Scenes/HelloMaterial.scene.json", "9e580cc8ceb72c6a"},
-    {"Example/PerfLab/Content/Scenes/Lights_50.scene.json", "90cd62185398ba5e"},
-    {"Example/PerfLab/Content/Scenes/Lights_200.scene.json", "8693d5ac15593b2c"},
-    {"Example/PerfLab/Content/Scenes/Lights_500.scene.json", "9870d49f6701372e"},
-    {"Example/PerfLab/Content/Scenes/Meshes_1000.scene.json", "46fd0f873ebce0be"},
-    {"Example/PerfLab/Content/Scenes/Sponza.scene.json", "b72c3b74e98329a2"},
+    {"Example/HelloMaterial/Content/Scenes/HelloMaterial.scene.json", "f8d5ab15e5262069"},
+    {"Example/PerfLab/Content/Scenes/Lights_50.scene.json", "3d0c3ef80d8e4f70"},
+    {"Example/PerfLab/Content/Scenes/Lights_200.scene.json", "c5a41b8d963283b4"},
+    {"Example/PerfLab/Content/Scenes/Lights_500.scene.json", "a6f614620e857b94"},
+    {"Example/PerfLab/Content/Scenes/Meshes_1000.scene.json", "7a872c671d7a78fa"},
+    {"Example/PerfLab/Content/Scenes/Sponza.scene.json", "e601b8f1f6e240b8"},
     {"Example/PerfLab/Content/Scenes/Sprites_500.scene.json", "0bc0497ca213af12"},
 };
 
 constexpr SceneBaseline kHeavyScenes[] = {
-    {"Example/PerfLab/Content/Scenes/Meshes_5000.scene.json", "bd5078766d1e40ba"},
-    {"Example/PerfLab/Content/Scenes/Meshes_10000.scene.json", "0f6be35feba095c4"},
+    {"Example/PerfLab/Content/Scenes/Meshes_5000.scene.json", "f94881a6c8ec3b6a"},
+    {"Example/PerfLab/Content/Scenes/Meshes_10000.scene.json", "f08247fa082d8852"},
     {"Example/PerfLab/Content/Scenes/Sprites_2000.scene.json", "ded3b6db92bb0712"},
     {"Example/PerfLab/Content/Scenes/Sprites_5000.scene.json", "f8bddd20270ad37d"},
 };

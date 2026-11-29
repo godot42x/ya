@@ -2,7 +2,7 @@
   "name": "Meshes_10000",
   "entities": [
     {"id":1001,"name":"Camera","components":{"TransformComponent":{"_position":[-84.15,34.65,115.0],"_rotation":[-28.0,0.0,0.0]},"CameraComponent":{"bPrimary":true,"_farClip":2000.0}}},
-    {"id":1002,"name":"DirectionalLight","components":{"TransformComponent":{"_rotation":[-55.0,30.0,0.0]},"DirectionalLightComponent":{"_direction":[-0.3,-0.9,-0.2],"_color":[1.0,0.96,0.9],"intensity":1.0,"bEnable":true}}},
+    {"id":1002,"name":"DirectionalLight","components":{"TransformComponent":{"_rotation":[-55.0,30.0,0.0]},"DirectionalLightComponent":{"_color":[1.0,0.96,0.9],"intensity":1.0,"bEnable":true}}},
     {"id":2000,"name":"Mesh_0","components":{"TransformComponent":{"_position":[-99.0,0.5,-99.0]},"RenderComponent":{"RenderingLayer":"Opaque"},"MeshRendererComponent":{"mesh":{"uuid":"551b4010-1b12-415f-9ed1-7aef3a15b1d1","hint":"Builtin://Mesh/Cube"},"materials":[]}}},
     {"id":2001,"name":"Mesh_1","components":{"TransformComponent":{"_position":[-97.0,0.5,-99.0]},"RenderComponent":{"RenderingLayer":"Opaque"},"MeshRendererComponent":{"mesh":{"uuid":"551b4010-1b12-415f-9ed1-7aef3a15b1d1","hint":"Builtin://Mesh/Cube"},"materials":[]}}},
     {"id":2002,"name":"Mesh_2","components":{"TransformComponent":{"_position":[-95.0,0.5,-99.0]},"RenderComponent":{"RenderingLayer":"Opaque"},"MeshRendererComponent":{"mesh":{"uuid":"551b4010-1b12-415f-9ed1-7aef3a15b1d1","hint":"Builtin://Mesh/Cube"},"materials":[]}}},

@@ -184,7 +184,7 @@ std::optional<DirectionalLightInfo> findFirstDirectionalLightInfo(Scene* scene)
         TransformSystem::computeWorldMatrix(&transform);
         glm::vec3 direction = transform.getForward();
         if (glm::length2(direction) <= std::numeric_limits<float>::epsilon()) {
-            direction = light._direction;
+            direction = glm::vec3(0.0f, 0.0f, -1.0f);
         }
 
         return DirectionalLightInfo{
@@ -195,19 +195,6 @@ std::optional<DirectionalLightInfo> findFirstDirectionalLightInfo(Scene* scene)
         };
     }
 
-    auto view = scene->getRegistry().view<DirectionalLightComponent>();
-    for (const auto& [entity, light] : view.each()) {
-        (void)entity;
-        if (!light.bEnable || light.intensity <= 0.0f) {
-            continue;
-        }
-
-        return DirectionalLightInfo{
-            .direction = glm::normalize(light._direction),
-            .color     = light._color,
-            .intensity = light.intensity,
-        };
-    }
 
     return std::nullopt;
 }

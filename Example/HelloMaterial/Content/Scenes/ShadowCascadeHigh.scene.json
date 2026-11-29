@@ -166,11 +166,6 @@
       1.0,
       1.0
      ],
-     "_direction": [
-      -0.3,
-      -0.85,
-      -0.44
-     ],
      "_farPlane": 100.0,
      "_lightDistance": 20.0,
      "_nearPlane": 0.1,

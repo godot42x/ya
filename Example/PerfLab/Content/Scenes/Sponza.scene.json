@@ -2,7 +2,7 @@
   "name": "Sponza",
   "entities": [
     {"id":1001,"name":"Camera","components":{"TransformComponent":{"_position":[11.0,1.8,0.0],"_rotation":[-6.0,90.0,0.0]},"CameraComponent":{"bPrimary":true,"_farClip":2000.0}}},
-    {"id":1002,"name":"DirectionalLight","components":{"TransformComponent":{"_rotation":[-55.0,30.0,0.0]},"DirectionalLightComponent":{"_direction":[-0.3,-0.9,-0.2],"_color":[1.0,0.96,0.9],"intensity":1.0,"bEnable":true}}},
+    {"id":1002,"name":"DirectionalLight","components":{"TransformComponent":{"_rotation":[-55.0,30.0,0.0]},"DirectionalLightComponent":{"_color":[1.0,0.96,0.9],"intensity":1.0,"bEnable":true}}},
     {"id":1003,"name":"Sponza","components":{},"prefab":{"uuid":"8d41c7b2-6e35-4f90-a2c8-1b7d5e93c4a6","hint":"Engine://Saved/PerfAssets/Sponza/Sponza.gltf#Prefab"},"overrides":{}}
   ],
   "nodeTree": {

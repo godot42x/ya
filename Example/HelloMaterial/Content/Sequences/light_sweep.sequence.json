@@ -4,17 +4,6 @@
  "scene": "Scenes/ShadowCascadeHigh.scene.json",
  "tracks": [
   {
-   "entityId": 1003,
-   "entity": "Directional Light",
-   "component": "DirectionalLightComponent",
-   "property": "_direction",
-   "keys": [
-    {"frame": 0, "value": [-0.30, -0.85, -0.44]},
-    {"frame": 20, "value": [-0.30, -0.85, 0.44]},
-    {"frame": 40, "value": [-0.30, -0.85, -0.44]}
-   ]
-  },
-  {
    "entityId": 1000,
    "entity": "Camera",
    "component": "TransformComponent",

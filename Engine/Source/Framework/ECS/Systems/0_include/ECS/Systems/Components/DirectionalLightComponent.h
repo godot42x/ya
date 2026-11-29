@@ -9,7 +9,6 @@ namespace ya
 struct DirectionalLightComponent : public IComponent
 {
     YA_REFLECT_BEGIN(DirectionalLightComponent)
-    YA_REFLECT_FIELD(_direction)
     YA_REFLECT_FIELD(bEnable)
     YA_REFLECT_FIELD(_color, .color())
     YA_REFLECT_FIELD(intensity)
@@ -20,9 +19,6 @@ struct DirectionalLightComponent : public IComponent
     YA_REFLECT_FIELD(_farPlane)
     YA_REFLECT_FIELD(_lightDistance)
     YA_REFLECT_END()
-
-    // optional: use the TransformComponent's rotation to determine direction first
-    glm::vec3 _direction = glm::normalize(glm::vec3(-0.5f, -1.0f, -0.3f));
 
     bool      bEnable   = true;
     glm::vec3 _color    = glm::vec3(1.0f);
