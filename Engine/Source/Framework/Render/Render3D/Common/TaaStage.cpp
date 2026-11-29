@@ -337,7 +337,7 @@ TaaStage::ViewImages* TaaStage::ensureImages(uint64_t viewId, Extent2D extent, E
 
     for (uint32_t index = 0; index < kHistoryImageCount; ++index)
     {
-        images.images[index] = createImageResource(*factory, RenderTextureCreateInfo{
+        images.images[index] = createImageResource(*factory, ImageResourceCreateInfo{
             .label  = std::format("TAA.History{}.View{}", index, viewId),
             .width  = extent.width,
             .height = extent.height,

@@ -6,12 +6,12 @@ namespace ya
 namespace
 {
 
-EImageAspect::T resolveAspectFlags(const RenderTextureCreateInfo& ci)
+EImageAspect::T resolveAspectFlags(const ImageResourceCreateInfo& ci)
 {
     return ci.isDepth ? EImageAspect::Depth : EImageAspect::Color;
 }
 
-EImageViewType::T resolveViewType(const RenderTextureCreateInfo& ci)
+EImageViewType::T resolveViewType(const ImageResourceCreateInfo& ci)
 {
     if (ci.layerCount == 6 && !ci.isDepth) {
         return EImageViewType::ViewCube;
@@ -24,7 +24,7 @@ EImageViewType::T resolveViewType(const RenderTextureCreateInfo& ci)
     return EImageViewType::View2D;
 }
 
-ImageResourceDesc makeImageResourceDesc(const RenderTextureCreateInfo& ci)
+ImageResourceDesc makeImageResourceDesc(const ImageResourceCreateInfo& ci)
 {
     return ImageResourceDesc{
         .image = ImageCreateInfo{
@@ -84,7 +84,7 @@ std::shared_ptr<ImageResource> createImageResource(
 
 std::shared_ptr<ImageResource> createImageResource(
     IRenderResourceFactory& factory,
-    const RenderTextureCreateInfo& ci)
+    const ImageResourceCreateInfo& ci)
 {
     YA_CORE_ASSERT(ci.width > 0, "createImageResource requires width > 0");
     YA_CORE_ASSERT(ci.height > 0, "createImageResource requires height > 0");

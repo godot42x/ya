@@ -44,7 +44,7 @@ struct ImageResource
 
 [[nodiscard]] YA_RHI_API std::shared_ptr<ImageResource> createImageResource(
     IRenderResourceFactory& factory,
-    const RenderTextureCreateInfo& ci);
+    const ImageResourceCreateInfo& ci);
 
 [[nodiscard]] YA_RHI_API std::shared_ptr<ImageResource> wrapImageResource(
     std::shared_ptr<IImage> image,

@@ -99,7 +99,7 @@ void EditorUICanvasCompositor::ensureTarget(IRender& render, const Extent2D& ext
         return;
     }
     _target = createImageResource(*render.getResourceFactory(),
-                                    RenderTextureCreateInfo{
+                                    ImageResourceCreateInfo{
                                         .label   = "EditorUICanvas",
                                         .width   = extent.width,
                                         .height  = extent.height,

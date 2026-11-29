@@ -131,7 +131,7 @@ std::shared_ptr<ViewTargetAllocation> ViewTargetStore::createAllocation(const Vi
             YA_CORE_ERROR("Invalid duplicate View attachment role {} for view {}", index, request.viewId);
             return nullptr;
         }
-        auto texture = createImageResource(*_factory, RenderTextureCreateInfo{
+        auto texture = createImageResource(*_factory, ImageResourceCreateInfo{
             .label   = std::format("View{}.{}", request.viewId, attachmentName(attachment.role)),
             .width   = request.extent.width,
             .height  = request.extent.height,

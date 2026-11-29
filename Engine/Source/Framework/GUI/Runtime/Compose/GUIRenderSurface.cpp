@@ -24,7 +24,7 @@ std::shared_ptr<GUIRenderSurface> GUIRenderSurface::createOffscreen(
     const std::string label = desc.label.empty() ? "GUIRenderSurface" : desc.label;
     auto image = createImageResource(
         factory,
-        RenderTextureCreateInfo{
+        ImageResourceCreateInfo{
             .label   = label,
             .width   = desc.extent.width,
             .height  = desc.extent.height,

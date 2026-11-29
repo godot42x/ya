@@ -20,7 +20,7 @@ struct TextureDataCreateInfo
     uint32_t    mipLevels = 1;
 };
 
-struct RenderTextureCreateInfo
+struct ImageResourceCreateInfo
 {
     std::string     label;
     uint32_t        width      = 0;

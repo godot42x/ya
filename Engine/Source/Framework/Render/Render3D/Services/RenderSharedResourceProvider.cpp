@@ -1,6 +1,6 @@
 #include "Render3D/Services/RenderSharedResourceProvider.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Core/RenderResourceFactory.h"
-#include "RHI/Core/RenderTexture.h"
 
 #include "Render3D/EnvironmentLighting/EnvironmentLightingProcessor.h"
 #include "RHI/Core/Sampler.h"
@@ -265,7 +265,7 @@ void RenderSharedResourceProvider::initSharedPipelineResources()
     _pbrGenerateBrdfLUT.init(_render);
     _sharedResources.pbrLUT = createImageResource(
         *_render->getResourceFactory(),
-        RenderTextureCreateInfo{
+        ImageResourceCreateInfo{
             .label      = "App_PBR_BRDF_LUT",
             .width      = 512,
             .height     = 512,
