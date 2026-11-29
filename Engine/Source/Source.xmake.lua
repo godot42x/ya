@@ -72,18 +72,6 @@ function ya_process_allocator()
     add_files(path.join(YA_SOURCE_ROOT, "Framework/Core/Memory/ProcessAllocatorInstall.cpp"))
 end
 
---- Modules that have not adopted the export contract yet: they keep their
---- current (everything-exported) visibility until their annotation sweep lands.
---- Keyed by the api macro passed to ya_std_module().
----
---- TRANSITIONAL. This table exists only so the default-hidden flag can live in
---- one place while the per-module annotations are still missing. A module leaves
---- it when its sweep lands, and the final change MUST delete it: deleting it
---- while an entry remains would silently re-expose that module, so an empty
---- table is a precondition, not a formality.
-local YA_UNANNOTATED_MODULES = {
-}
-
 --- Injects the shared module plumbing into the current target:
 ---   * the module's own export macro (api_macro) as a preprocessor alias to
 ---     YA_API_EXPORT -- no hand-written macros, no central macro table;
@@ -114,7 +102,7 @@ function ya_std_module(api_macro)
     -- with debug info (-g), so setting it to "hidden" would also drop -g.
     -- Windows keeps dllexport/dllimport (Api.h already encodes that); monolith
     -- has no cross-image boundary to protect.
-    if not is_plat("windows") and not monolith and not YA_UNANNOTATED_MODULES[api_macro] then
+    if not is_plat("windows") and not monolith then
         add_cxflags("-fvisibility=hidden")
         add_cxxflags("-fvisibility-inlines-hidden")
     end
