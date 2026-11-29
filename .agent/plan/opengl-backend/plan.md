@@ -33,7 +33,7 @@
 | S1 | 移植 `CommandStream`（POD Command + 边表 + 重放模板）与 `CommandBuffer` 门面 | 单测：32 字节、边表容量跨 clear 保留、稳态零分配；记录开销 < 5 ns/draw |
 | S2 | `VulkanCommandSink`：把今天 `VulkanCommandBuffer` 的 41 个虚函数体搬成重放 switch | 全量测试绿；真实编辑器 exit 0 且同帧像素与迁移前一致 |
 | S3 | 删掉宏与第二套类（`RenderCommand`、`#if` 两支） | `grep YA_CMDBUF_RECORD_MODE` = 0；命令路径无虚函数（除 sink 边界） |
-| S4 | `GLCommandSink` + GL 设备/上下文/呈现面 | `--ya_vulkan=no --ya_opengl=on` 下真实出一帧；不能创建上下文时如实报 |
+| S4 | `GLCommandSink` + GL 设备/上下文/呈现面 | `--ya_vulkan=no --ya_opengl=on` 下经 RHI 命令路径真实出一帧（clear + 2D/GUI 兼容路径，取回像素数值）；不能创建上下文时如实报 |
 | S5 | 后端选择贯穿（编辑器/RPC/窗口标题）、parity 截图对比 | 同一帧两后端差异可解释 |
 
 ## 不变量
@@ -44,3 +44,29 @@
 - 参考实现：本仓库历史上一版 GL 后端按同一套设计实现过（`CommandStream.h` 813 行、
   `ICommandSink` 在 `CommandBuffer.h` 内）。**参考不是规范**：按今天 RHI 的类型名与所有权重写，
   逐条说明差异。
+## GL 的能力目标（2026-11-29 决定）
+
+**事实**
+
+- macOS 的 GL 上限是 4.1（本机实测 4.1），且 Apple 不再提供更高版本。
+- 今天的 deferred 管线依赖 SSBO 与 push constant：`Engine/Shader/Slang/DeferredRender/LightPass.slang` 的
+  `StructuredBuffer<LightInstance>` 是 sett 0 binding 2 的图形 pass（非可选 compute）；
+  `DeferredFrameGraphPasses.cpp` / `DeferredRenderPipeline.cpp` 都建 `EBufferUsage::StorageBuffer`；
+  `Engine/Shader/Slang` 下另有 3 个 compute 与 6 个 SSBO shader。GL 4.1 两样都没有。
+- `RenderCapabilities` 只有 `storageBuffer` 这类布尔位，没有 push constant 位，也没有任何
+  `if (caps.storageBuffer)` 分支能绕开 LightPass 的 SSBO 绑定——即“能力不支持”今天无法被判红，
+  只会表现成黑屏或 GL 错误。
+
+**决定**
+
+- GL 后端的目标是**兼容管线**：UBO、无 SSBO、无 compute，面向桌面 GL 3.3+ / GLES3 / WebGL2；
+  frontier deferred 只由 Vulkan 承载。GL 不是“Vulkan 的等价替代”，而是可移植的那一条。
+- 因此 GL 在 macOS 上的验收范围是：设备/上下文/呈现面 + 不依赖 SSBO/compute 的路径（clear、2D、GUI）。
+  **HelloMaterial 全场景不在 GL 4.1 的验收范围**，不拿它当 S4 判据。
+- 桌面 GL 4.3+ 能否跑 frontier 管线是独立课题，需要 Linux/Windows 机器验证，不作为 GL 后端存在的前提。
+
+**由此产生的必补工作**
+
+- `RenderCapabilities` 需要新增 push constant 能力位，并对 SSBO / compute 的使用做 gate；
+  没有 gate 的“不支持”等于静默黑屏。
+- 兼容管线的 shader 需要独立烘焙（去 SSBO/compute、push constant 映射到 UBO），属独立工程，不在 S4。
