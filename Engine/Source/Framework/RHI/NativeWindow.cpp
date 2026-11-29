@@ -131,9 +131,43 @@ bool SDLNativeWindow::recreate(const WindowCreateInfo &ci)
     int flags = 0;
     switch (ci.renderAPI) {
     case ERenderAPI::Vulkan: flags |= SDL_WINDOW_VULKAN; break;
-    // A GL window is a plain SDL window marked for GL: the context (and the
-    // pixel format it needs) is created afterwards by that backend.
-    case ERenderAPI::OpenGL: flags |= SDL_WINDOW_OPENGL; break;
+    case ERenderAPI::OpenGL: {
+        // SDL fixes the backend flags when the window is created, so a GL window
+        // must be built as one from the start: SDL reads these attributes here,
+        // and SDL_GL_CreateContext refuses a window created for Vulkan. A
+        // rejected attribute is not a detail -- the window still gets built, but
+        // as a different profile, and the backend's entry points then never
+        // resolve. Reported rather than ignored, because that failure used to
+        // surface much later as a jump to a null function pointer.
+        //
+        // The version is the PLATFORM's, not a preference: desktop asks for 4.1
+        // core (the newest macOS offers) and Emscripten asks for ES 3.0 /
+        // WebGL2. Asking a browser for a desktop profile is not a smaller
+        // request but a different one, and SDL answers it with a WebGL1 context
+        // that no ES3 entry point works against.
+#if defined(__EMSCRIPTEN__)
+        const bool bProfile = SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3) &&
+                              SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0) &&
+                              SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+        SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
+        if (!bProfile) {
+            YA_CORE_ERROR("native window: could not request an ES 3.0 context: {}", SDL_GetError());
+        }
+#else
+        const bool bProfile = SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4) &&
+                              SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1) &&
+                              SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+        SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
+        if (!bProfile) {
+            YA_CORE_ERROR("native window: could not request a 4.1 core GL profile: {}", SDL_GetError());
+        }
+#endif
+        flags |= SDL_WINDOW_OPENGL;
+        break;
+    }
     case ERenderAPI::None:
     case ERenderAPI::DirectX12:
     case ERenderAPI::Metal:
@@ -194,7 +228,26 @@ bool SDLNativeWindow::recreate(const WindowCreateInfo &ci)
     }
     const std::string& iconPath = ci.iconPath.empty() ? processWindowIconPath() : ci.iconPath;
     (void)applyWindowIcon(window, iconPath);
+    _createInfo = ci;
     return true;
+}
+
+bool SDLNativeWindow::recreateForAPI(ERenderAPI::T api)
+{
+    if (nativeWindowHandle == nullptr) {
+        YA_CORE_ERROR("SDLNativeWindow::recreateForAPI: no window to rebuild; call recreate() first");
+        return false;
+    }
+    if (api == _createInfo.renderAPI) {
+        return true;
+    }
+    // The surface type is fixed at SDL_CreateWindow, so hosting another API
+    // means another window. Visibility is carried over: a launch that hid the
+    // window until its content was ready must not flash an empty one here.
+    WindowCreateInfo ci = _createInfo;
+    ci.renderAPI        = api;
+    ci.bHidden          = isHidden();
+    return recreate(ci);
 }
 
 void SDLNativeWindow::destroy()
@@ -638,4 +691,69 @@ std::vector<const char *> SDLNativeWindow::onGetVkInstanceExtensions()
     return std::vector<const char *>(extensions, extensions + count);
 }
 #endif
+
+// ---------------------------------------------------------------------------
+// GL context lifecycle
+//
+// The window owns the drawable, so the window creates the context: SDL ties
+// SDL_GL_CreateContext to the window it was asked to create for GL, and the
+// attributes that decide the profile are read at SDL_CreateWindow. Keeping this
+// here is what lets a GL backend live without a second window abstraction.
+// ---------------------------------------------------------------------------
+
+bool SDLNativeWindow::onCreateGLContext(GLContext *context)
+{
+    if (nativeWindowHandle == nullptr || context == nullptr) {
+        return false;
+    }
+    SDL_GLContext created = SDL_GL_CreateContext(static_cast<SDL_Window *>(nativeWindowHandle));
+    if (created == nullptr) {
+        YA_CORE_ERROR("SDLNativeWindow::onCreateGLContext: {}", SDL_GetError());
+        return false;
+    }
+    *context = static_cast<GLContext>(created);
+    return true;
+}
+
+void SDLNativeWindow::onDestroyGLContext(GLContext context)
+{
+    if (context == nullptr) {
+        return;
+    }
+    (void)SDL_GL_DestroyContext(static_cast<SDL_GLContext>(context));
+}
+
+bool SDLNativeWindow::onMakeCurrentGLContext(GLContext context)
+{
+    if (nativeWindowHandle == nullptr) {
+        return false;
+    }
+    // A null context is a legal request: it unbinds whatever is current on this
+    // thread, which is what a destroy has to do before the handle goes away.
+    if (!SDL_GL_MakeCurrent(static_cast<SDL_Window *>(nativeWindowHandle), static_cast<SDL_GLContext>(context))) {
+        YA_CORE_ERROR("SDLNativeWindow::onMakeCurrentGLContext: {}", SDL_GetError());
+        return false;
+    }
+    return true;
+}
+
+bool SDLNativeWindow::onSwapGLBuffers(GLContext context)
+{
+    if (nativeWindowHandle == nullptr || context == nullptr) {
+        return false;
+    }
+    if (!SDL_GL_SwapWindow(static_cast<SDL_Window *>(nativeWindowHandle))) {
+        YA_CORE_ERROR("SDLNativeWindow::onSwapGLBuffers: {}", SDL_GetError());
+        return false;
+    }
+    return true;
+}
+
+void *SDLNativeWindow::onGetGLProcAddress(const char *name)
+{
+    if (name == nullptr) {
+        return nullptr;
+    }
+    return reinterpret_cast<void *>(SDL_GL_GetProcAddress(name));
+}
 } // namespace ya

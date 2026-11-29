@@ -1,7 +1,5 @@
 #include "OpenGLContext.h"
 
-#include "RHI/NativeWindow.h"
-
 #include "Core/Log.h"
 
 #include <SDL3/SDL.h>
@@ -49,6 +47,17 @@ std::string glStringOrEmpty(GLenum name)
     return value != nullptr ? std::string(reinterpret_cast<const char*>(value)) : std::string{};
 }
 
+/// Entry loading runs through the surface's hook, so this has to be a plain
+/// function pointer: glad takes no userdata. Only one context is created or
+/// destroyed at a time per thread, and the pointer is cleared right after the
+/// load, so a stray call cannot outlive it.
+INativePresentationSurface* g_procSurface = nullptr;
+
+void* glProcFromSurface(const char* name)
+{
+    return g_procSurface != nullptr ? g_procSurface->onGetGLProcAddress(name) : nullptr;
+}
+
 } // namespace
 
 OpenGLContext::~OpenGLContext()
@@ -56,44 +65,34 @@ OpenGLContext::~OpenGLContext()
     destroy();
 }
 
-bool OpenGLContext::create(INativeWindow& window, bool bVSync)
+bool OpenGLContext::create(INativePresentationSurface& surface, bool bVSync)
 {
     if (_context != nullptr) {
         YA_CORE_ERROR("OpenGLContext::create: a context is already created; destroy it first");
         return false;
     }
-    _window = window.getNativeWindowHandle();
-    if (_window == nullptr) {
-        YA_CORE_ERROR("OpenGLContext::create: window has no native handle");
-        return false;
-    }
-    _owner = &window;
+    _surface = &surface;
 
-    // Attributes must be set before the context is created. The window itself is
-    // created by the host with SDL_WINDOW_OPENGL (WindowCreateInfo::renderAPI);
-    // depth/stencil defaults are the platform's, which is why the render-target
-    // formats of a frame are explicit rather than inherited.
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
-    SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
-
-    SDL_Window* sdlWindow = static_cast<SDL_Window*>(_window);
-    _context = SDL_GL_CreateContext(sdlWindow);
-    if (_context == nullptr) {
-        YA_CORE_ERROR("OpenGLContext::create: SDL_GL_CreateContext failed: {}", SDL_GetError());
+    // The attributes that decide the profile belong to the window that will own
+    // the drawable, so they are set where the window is created
+    // (SDLNativeWindow::recreate), not here: SDL reads them at SDL_CreateWindow
+    // and SDL_GL_CreateContext refuses a window built for another API.
+    if (!surface.onCreateGLContext(&_context) || _context == nullptr) {
+        YA_CORE_ERROR("OpenGLContext::create: the surface could not create a GL context");
+        _surface = nullptr;
         return false;
     }
 
     if (!makeCurrent()) {
-        YA_CORE_ERROR("OpenGLContext::create: SDL_GL_MakeCurrent failed: {}", SDL_GetError());
+        YA_CORE_ERROR("OpenGLContext::create: the surface could not make the context current");
         destroy();
         return false;
     }
 
-    if (gladLoadGLLoader(reinterpret_cast<GLADloadproc>(SDL_GL_GetProcAddress)) == 0) {
+    g_procSurface = &surface;
+    const int loaded = gladLoadGLLoader(reinterpret_cast<GLADloadproc>(&glProcFromSurface));
+    g_procSurface = nullptr;
+    if (loaded == 0) {
         YA_CORE_ERROR("OpenGLContext::create: loading the GL entry points failed");
         destroy();
         return false;
@@ -138,19 +137,21 @@ bool OpenGLContext::create(INativeWindow& window, bool bVSync)
 void OpenGLContext::destroy()
 {
     if (_context == nullptr) {
+        _surface = nullptr;
         return;
     }
     // Deleting a current context is undefined: release the current binding first.
     if (g_currentContext == this) {
-        if (_window != nullptr) {
-            SDL_GL_MakeCurrent(static_cast<SDL_Window*>(_window), nullptr);
+        if (_surface != nullptr) {
+            (void)_surface->onMakeCurrentGLContext(nullptr);
         }
         g_currentContext = nullptr;
     }
-    SDL_GL_DestroyContext(static_cast<SDL_GLContext>(_context));
+    if (_surface != nullptr) {
+        _surface->onDestroyGLContext(_context);
+    }
     _context      = nullptr;
-    _window       = nullptr;
-    _owner        = nullptr;
+    _surface      = nullptr;
     _versionMajor = 0;
     _versionMinor = 0;
     _version.clear();
@@ -160,10 +161,10 @@ void OpenGLContext::destroy()
 
 bool OpenGLContext::makeCurrent()
 {
-    if (_context == nullptr || _window == nullptr) {
+    if (_context == nullptr || _surface == nullptr) {
         return false;
     }
-    if (!SDL_GL_MakeCurrent(static_cast<SDL_Window*>(_window), static_cast<SDL_GLContext>(_context))) {
+    if (!_surface->onMakeCurrentGLContext(_context)) {
         return false;
     }
     g_currentContext = this;
@@ -172,13 +173,13 @@ bool OpenGLContext::makeCurrent()
 
 bool OpenGLContext::swapBuffers()
 {
-    if (_window == nullptr) {
+    if (_surface == nullptr) {
         return false;
     }
     if (g_currentContext != this && !makeCurrent()) {
         return false;
     }
-    return SDL_GL_SwapWindow(static_cast<SDL_Window*>(_window));
+    return _surface->onSwapGLBuffers(_context);
 }
 
 RenderDeviceInfo OpenGLContext::getDeviceInfo() const
@@ -216,7 +217,10 @@ bool OpenGLContext::hasExtension(const char* name) const
 
 void* OpenGLContext::getProcAddress(const char* name) const
 {
-    return name != nullptr ? reinterpret_cast<void*>(SDL_GL_GetProcAddress(name)) : nullptr;
+    if (name == nullptr || _surface == nullptr) {
+        return nullptr;
+    }
+    return _surface->onGetGLProcAddress(name);
 }
 
 } // namespace ya
