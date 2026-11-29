@@ -7,6 +7,7 @@
 #include "Graph/RenderGraphExecutor.h"
 #include "RHI/Render.h"
 #include "RHI/Shader.h"
+#include "RHI/Shader/ShaderHotReload.h"
 #include "Render3D/Common/IRenderPipeline.h"
 #include "Render3D/Common/RenderFrameInputs.h"
 #include "Render3D/Common/RecordedFrame.h"
@@ -103,6 +104,11 @@ struct YA_RENDER_3D_API RenderRuntime
         bool        bEnableRenderDoc      = false;
         std::string renderDocDllPath;
         std::string renderDocCaptureOutputDir;
+        /// Recompiles a shader module whose file was edited, and lets the pipeline that drew with
+        /// it rebuild on its next frame. A development tool like bEnableRenderDoc, and off by
+        /// default for the same reason: it watches the shader tree on every frame, which shipping
+        /// code has no edits to justify.
+        bool        bEnableShaderHotReload = false;
     };
 
     IRenderRuntimeHostServices* _hostServices = nullptr;
@@ -127,6 +133,10 @@ struct YA_RENDER_3D_API RenderRuntime
     ViewTargetStore                              _viewTargets;
     std::vector<RGTopologyDescription>           _frameGraphTopologies;
     std::shared_ptr<ShaderStorage>               _shaderStorage = nullptr;
+    /// Owns the shader tree while bEnableShaderHotReload is on. Declared after the storage so that
+    /// member teardown also releases it first; the _deleter pushes in initShaderSystems say the same
+    /// thing for the device-rebuild path.
+    std::unique_ptr<ShaderHotReload>             _shaderHotReload = nullptr;
 
     /// The backend this renderer's frame runs on: the DEVICE's answer (set
     /// from `IRender::getAPI()` when the device is created), never a literal
@@ -424,7 +434,7 @@ struct YA_RENDER_3D_API RenderRuntime
 
   private:
     void                   initRuntimeState(const InitDesc& desc);
-    void                   initShaderSystems();
+    void                   initShaderSystems(const InitDesc& desc);
     void                   initDiagnostics(const InitDesc& desc);
     [[nodiscard]] bool     initRenderBackend(const InitDesc& desc);
     void                   initResourceCaches();

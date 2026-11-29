@@ -305,6 +305,9 @@ void App::init(AppDesc ci)
         .bEnableRenderDoc = app._ci.bEnableRenderDoc,
         .renderDocDllPath = app._ci.renderDocDllPath,
         .renderDocCaptureOutputDir = app._ci.renderDocCaptureOutputDir,
+        // Editing a shader is an editor activity; a shipped run has no source tree to watch. The
+        // switch is the same kind of development tool as a RenderDoc capture.
+        .bEnableShaderHotReload = app._ci.bEditor,
     });
     // The coordinator records through that device, so it exists exactly while
     // the device does; the subsystem clears it before the device.

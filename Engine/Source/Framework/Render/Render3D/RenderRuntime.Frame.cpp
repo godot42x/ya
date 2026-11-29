@@ -115,6 +115,11 @@ void RenderRuntime::recordViewFamilies(const RenderPlan& plan)
 
 void RenderRuntime::prepareFrameRecord(const RenderPlan& plan)
 {
+    // One frame of hot-reload work, at the frame's safe point and before a command is recorded: a
+    // module edited on disk becomes a new program when its pipeline next runs beginFrame().
+    if (_shaderHotReload != nullptr) {
+        _shaderHotReload->poll();
+    }
     const std::vector<Scene*> scenes = renderedScenes(plan.sceneRender.plan());
     prepareDerivedState(scenes, plan.frame.deltaTime);
     // Safe point, before any command is recorded: drop the present targets of

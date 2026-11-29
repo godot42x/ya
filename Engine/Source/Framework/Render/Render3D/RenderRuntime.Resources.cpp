@@ -22,6 +22,19 @@
 namespace ya
 {
 
+namespace
+{
+
+/// Where shader names resolve from, and therefore the one place both the loader and the watcher
+/// point at: a second copy of this string would be a second shader tree.
+constexpr std::string_view kShaderRoot = "Engine/Shader/Slang";
+
+/// Where a compiled module is cached between runs. Neither a second truth nor a second tree: it is
+/// derived from the root, and no one watches it.
+constexpr std::string_view kShaderCacheRoot = "Engine/Intermediate/Shader/Slang";
+
+} // namespace
+
 DescriptorSetHandle RenderRuntime::getSceneSkyboxDescriptorSet(Scene* scene)
 {
     return _sharedResourceProvider.getSceneSkyboxDescriptorSet(scene);
@@ -73,7 +86,7 @@ bool RenderRuntime::createDeviceServices(const InitDesc& desc)
     // One sequence for both callers: startup and a backend switch. A switch is
     // a teardown followed by this rebuild, so an order invented at the switch
     // site would diverge from the one a first run proves.
-    initShaderSystems();
+    initShaderSystems(desc);
     if (!initRenderBackend(desc)) {
         return false;
     }
@@ -86,13 +99,22 @@ bool RenderRuntime::createDeviceServices(const InitDesc& desc)
     return _render != nullptr;
 }
 
-void RenderRuntime::initShaderSystems()
+void RenderRuntime::initShaderSystems(const InitDesc& desc)
 {
-    _shaderStorage = std::make_shared<ShaderStorage>(
-        ShaderProcessorFactory()
-            .withShaderStoragePath("Engine/Shader/Slang")
-            .withCachedStoragePath("Engine/Intermediate/Shader/Slang")
-            .FactoryNew());
+    // A device rebuild re-enters here (createDeviceServices is the one sequence for startup and a
+    // backend switch). The service names a storage, so the old one goes before the new storage.
+    _shaderHotReload.reset();
+
+    _shaderStorage = std::make_shared<ShaderStorage>(ShaderProcessorFactory()
+                                                         .withShaderStoragePath(kShaderRoot)
+                                                         .withCachedStoragePath(kShaderCacheRoot)
+                                                         .FactoryNew());
+
+    // Before preloadAsync, not after: a description is registered by being loaded, so a service
+    // created afterwards would not know about anything the preload loaded.
+    if (desc.bEnableShaderHotReload) {
+        _shaderHotReload = std::make_unique<ShaderHotReload>(_shaderStorage, std::string(kShaderRoot));
+    }
 
     _shaderStorage->preloadAsync({
         ShaderDesc{.shaderName = "Unlit.slang"},
@@ -115,6 +137,13 @@ void RenderRuntime::initShaderSystems()
     });
     _deleter.push("ShaderStorage", [this](void*)
                   { _shaderStorage.reset(); });
+    if (_shaderHotReload != nullptr) {
+        // Pushed after the storage, so LIFO teardown releases the service first: its destructor
+        // detaches from the storage, and the storage's own teardown must not have removed the
+        // observer it is detaching from.
+        _deleter.push("ShaderHotReload", [this](void*)
+                      { _shaderHotReload.reset(); });
+    }
 }
 
 void RenderRuntime::initDiagnostics(const InitDesc& desc)
