@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <string_view>
 
 #include "Core/Base.h"
@@ -200,6 +201,8 @@ struct YA_RHI_BACKEND_API VulkanRender : public IRender
     std::unique_ptr<VulkanCommandPool> _graphicsCommandPool = nullptr;
     std::unique_ptr<VulkanCommandPool> _presentCommandPool  = nullptr;
     VkPipelineCache                    _pipelineCache       = VK_NULL_HANDLE;
+    /// Where this device's blob lives: read in createPipelineCache, written on shutdown.
+    std::filesystem::path              _pipelineCachePath;
     VkDescriptorPool                   _descriptorPool      = VK_NULL_HANDLE;
 
     std::unique_ptr<VulkanDebugUtils>     _debugUtils       = nullptr;
@@ -575,6 +578,7 @@ struct YA_RHI_BACKEND_API VulkanRender : public IRender
     bool createFrameFences();
 
     void createPipelineCache();
+    void savePipelineCacheData();
     // void createDepthResources();
 
     bool isDeviceSuitable(const std::set<ya::DeviceFeature>& extensions,

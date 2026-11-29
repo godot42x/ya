@@ -73,6 +73,7 @@ OWNERS: dict[str, str] = {
     "Engine/Source/Framework/Core/Os/OsMemory.cpp": "reads /proc, not engine IO",
     "Engine/Source/Framework/Core/Log.cpp": "log sink",
     "Engine/Source/Framework/Core/Profiling/Instrumentor.cpp": "trace output sink",
+    "Engine/Source/Framework/RHI/Backend/Vulkan/0_include/RHI/Backend/Vulkan/PipelineCacheStore.h": "pipeline cache blob sink: driver-derived bytes keyed by the driver UUID",
     "Engine/Source/Framework/Core/0_include/Core/Profiling/Instrumentor.h": "trace output sink",
     "Engine/Source/Framework/Core/Profiling/BenchSummary.cpp": "bench artifact sink",
     "Engine/Source/Framework/Core/Profiling/BenchmarkConfig.cpp": "bench config read",

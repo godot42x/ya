@@ -170,6 +170,7 @@ ya::VulkanRender::registerSurface(std::__1::unique_ptr<ya::VulkanRenderSurfaceCo
 ya::VulkanRender::releaseFrameGpuTimingResources()
 ya::VulkanRender::releasePassGpuTimingResources()
 ya::VulkanRender::releaseTrackedSamplers()
+ya::VulkanRender::savePipelineCacheData()
 ya::VulkanRender::submitFrame(std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&)
 ya::VulkanRender::submitToQueue(std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&, void*)
 ya::VulkanRender::supportsMipGeneration(ya::EFormat::T) const

@@ -3,6 +3,7 @@
 #include "RHI/Backend/Vulkan/VulkanDescriptorSet.h"
 #include "RHI/Backend/Vulkan/VulkanSampler.h"
 #include "RHI/Backend/Vulkan/VulkanRenderSurfaceContext.h"
+#include "RHI/Backend/Vulkan/PipelineCacheStore.h"
 #include "RHI/NativeWindow.h"
 
 #include <Core/Base.h>
@@ -244,6 +245,11 @@ void VulkanRender::destroyInternal()
     else {
         std::this_thread::sleep_for(std::chrono::milliseconds(2000));
     }
+
+    // The cache is saved with the device idle and the cache object still alive:
+    // this is the shutdown path every run takes (IRender::destroy), so it is the
+    // one reproducible place to write it.
+    savePipelineCacheData();
 
     // Destroy every surface context (each waits its own fences and releases its
     // swapchain + sync) before the device goes away. There is no privileged one
@@ -1038,19 +1044,71 @@ bool VulkanRender::createCommandPool()
 
 void VulkanRender::createPipelineCache()
 {
+    // Warm start: hand the driver the blob it wrote on a previous run of this GPU
+    // and driver version. A cache is an accelerator, so every failure below ends
+    // with an empty cache and a named warning -- never with a failed startup.
+    std::vector<uint8_t> initial;
+    if (_physicalDeviceProperties.pipelineCacheUUID[0] != 0) {
+        const std::span<const uint8_t> uuid(_physicalDeviceProperties.pipelineCacheUUID, VK_UUID_SIZE);
+        _pipelineCachePath = rhi::pipeline_cache::cacheDirectory() / rhi::pipeline_cache::blobFileName(uuid);
+        initial            = rhi::pipeline_cache::readBlob(_pipelineCachePath.parent_path(),
+                                                       _pipelineCachePath.filename().string());
+        if (initial.empty()) {
+            YA_CORE_INFO("pipeline cache: cold start, will write '{}'", _pipelineCachePath.string());
+        }
+        else {
+            YA_CORE_INFO("pipeline cache: warm start with {} bytes from '{}'", initial.size(),
+                         _pipelineCachePath.string());
+        }
+    }
+
     VkPipelineCacheCreateInfo ci{
         .sType           = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,
         .pNext           = nullptr,
         .flags           = 0,
-        .initialDataSize = 0,
-        .pInitialData    = nullptr,
-
+        .initialDataSize = initial.size(),
+        .pInitialData    = initial.empty() ? nullptr : initial.data(),
     };
 
-    vkCreatePipelineCache(getDevice(), &ci, nullptr, &_pipelineCache);
+    _pipelineCache   = VK_NULL_HANDLE;
+    VkResult created = vkCreatePipelineCache(getDevice(), &ci, nullptr, &_pipelineCache);
+    if (created != VK_SUCCESS && !initial.empty()) {
+        YA_CORE_WARN("pipeline cache: the driver rejected the {} byte blob from '{}' (VkResult {}); starting cold",
+                     initial.size(), _pipelineCachePath.string(), created);
+        initial.clear();
+        ci.initialDataSize = 0;
+        ci.pInitialData    = nullptr;
+        created            = vkCreatePipelineCache(getDevice(), &ci, nullptr, &_pipelineCache);
+    }
+    if (created != VK_SUCCESS) {
+        _pipelineCache = VK_NULL_HANDLE;
+        YA_CORE_WARN("pipeline cache: vkCreatePipelineCache failed (VkResult {}); pipelines are created without a cache",
+                     created);
+    }
 
     // Initialize descriptor helper (using new since we use raw pointer)
     _descriptorHelper = new VulkanDescriptorHelper(this);
+}
+
+void VulkanRender::savePipelineCacheData()
+{
+    if (_pipelineCache == VK_NULL_HANDLE || _pipelineCachePath.empty()) {
+        return;
+    }
+    const std::vector<uint8_t> data = rhi::pipeline_cache::collectData(
+        [this](size_t& size, void* bytes) {
+            return vkGetPipelineCacheData(getDevice(), _pipelineCache, &size, bytes) == VK_SUCCESS;
+        });
+    if (data.empty()) {
+        return;
+    }
+    if (rhi::pipeline_cache::writeBlob(_pipelineCachePath.parent_path(), _pipelineCachePath.filename().string(), data)) {
+        YA_CORE_INFO("pipeline cache: saved {} bytes to '{}'", data.size(), _pipelineCachePath.string());
+    }
+    else {
+        YA_CORE_WARN("pipeline cache: could not write '{}' ({} bytes); the next launch starts cold",
+                     _pipelineCachePath.string(), data.size());
+    }
 }
 
 IDescriptorSetHelper* VulkanRender::getDescriptorHelper()
