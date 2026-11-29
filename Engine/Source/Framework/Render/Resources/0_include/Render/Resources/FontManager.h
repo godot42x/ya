@@ -116,15 +116,15 @@ struct FUiFontFace
 /// Selectable UI faces, in preference order (index 0 is the engine default).
 /// Small on purpose: every entry is a face someone has to look at, and a long
 /// list of near-identical sans faces is not a choice.
-[[nodiscard]] std::span<const FUiFontFace> uiFontFaces();
+[[nodiscard]] YA_RENDER_RESOURCES_API std::span<const FUiFontFace> uiFontFaces();
 /// The face used when nothing is configured.
-[[nodiscard]] const FUiFontFace& defaultUiFontFace();
+[[nodiscard]] YA_RENDER_RESOURCES_API const FUiFontFace& defaultUiFontFace();
 /// Face for `id`, or nullptr when the id is unknown (a stale config must not
 /// silently fall back to a different look without the caller knowing).
-[[nodiscard]] const FUiFontFace* findUiFontFace(std::string_view id);
+[[nodiscard]] YA_RENDER_RESOURCES_API const FUiFontFace* findUiFontFace(std::string_view id);
 /// Existing file path for `face`, or empty when neither its bundled nor its
 /// system face is on this machine.
-[[nodiscard]] std::string resolveUiFontFacePath(const FUiFontFace& face);
+[[nodiscard]] YA_RENDER_RESOURCES_API std::string resolveUiFontFacePath(const FUiFontFace& face);
 
 namespace utf8
 {
