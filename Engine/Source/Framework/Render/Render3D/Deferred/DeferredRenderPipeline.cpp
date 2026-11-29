@@ -446,11 +446,12 @@ ShadowRuntimeState DeferredRenderPipeline::buildShadowState() const
     shadowState.bias                    = shadowSettings.bias;
     shadowState.normalBiasTexels              = shadowSettings.normalBiasTexels;
 
-    if (shadowState.bEnableShadowMapping && _resourceContext.shadowMaps().directionalDepthIV && _resourceContext.shadowMaps().sampler) {
-        shadowState.directionalDepthIV = _resourceContext.shadowMaps().directionalDepthIV.get();
-        shadowState.sampler            = _resourceContext.shadowMaps().sampler.get();
-        shadowState.pointCubeArrayIV = _resourceContext.shadowMaps().pointCubeArrayIV.get();
-        shadowState.spotDepthIV = _resourceContext.shadowMaps().spotDepthIV.get();
+    const ShadowMapResources& shadowMaps = _resourceContext.shadowMaps();
+    if (shadowState.bEnableShadowMapping && shadowMaps.directionalResource && shadowMaps.directionalResource->getImageView() && shadowMaps.sampler) {
+        shadowState.directionalDepthIV = shadowMaps.directionalResource->getImageView();
+        shadowState.sampler            = shadowMaps.sampler.get();
+        shadowState.pointCubeArrayIV   = shadowMaps.pointResource ? shadowMaps.pointResource->getImageView() : nullptr;
+        shadowState.spotDepthIV        = shadowMaps.spotResource ? shadowMaps.spotResource->getImageView() : nullptr;
         shadowState.spotShadowTexelSize = _resourceContext.shadowMaps().spotExtent.width > 0
             ? 1.0f / static_cast<float>(_resourceContext.shadowMaps().spotExtent.width)
             : 0.0f;
@@ -622,7 +623,7 @@ void DeferredRenderPipeline::appendRenderTargetEntries(RenderTargetCatalog& cata
         .label               = "Deferred Shadow",
         .owner               = RenderTargetCatalog::Entry::EOwner::DeferredShadow,
         .depthFormat         = _resourceContext.shadowMaps().depthFormat,
-        .depthAttachmentView = _resourceContext.shadowMaps().directionalDepthIV,
+        .depthAttachmentView = _resourceContext.shadowMaps().directionalResource ? _resourceContext.shadowMaps().directionalResource->getImageViewShared() : nullptr,
         .extent              = _resourceContext.shadowMaps().directionalExtent,
         .frameBufferCount    = 1,
     });
@@ -768,9 +769,9 @@ void DeferredRenderPipeline::applyPendingResourceRefreshes()
                 _shadowStage->init(_render);
             }
             if (_shadowStage && _resourceContext.shadowMaps().isValid()) {
-                _shadowStage->refreshShadowResources(_resourceContext.shadowMaps().directionalImage,
-                                                    _resourceContext.shadowMaps().pointImage,
-                                                    _resourceContext.shadowMaps().spotImage,
+                _shadowStage->refreshShadowResources(_resourceContext.shadowMaps().directionalResource,
+                                                    _resourceContext.shadowMaps().pointResource,
+                                                    _resourceContext.shadowMaps().spotResource,
                                                     _resourceContext.shadowMaps().depthFormat,
                                                     _resourceContext.shadowMaps().directionalExtent,
                                                     _resourceContext.shadowMaps().pointExtent,
@@ -855,9 +856,9 @@ void DeferredRenderPipeline::initStages()
         _shadowStage = ya::makeShared<ShadowStage>();
         _shadowStage->init(_render);
         if (_resourceContext.shadowMaps().isValid()) {
-                _shadowStage->refreshShadowResources(_resourceContext.shadowMaps().directionalImage,
-                                                    _resourceContext.shadowMaps().pointImage,
-                                                    _resourceContext.shadowMaps().spotImage,
+                _shadowStage->refreshShadowResources(_resourceContext.shadowMaps().directionalResource,
+                                                    _resourceContext.shadowMaps().pointResource,
+                                                    _resourceContext.shadowMaps().spotResource,
                                                     _resourceContext.shadowMaps().depthFormat,
                                                     _resourceContext.shadowMaps().directionalExtent,
                                                     _resourceContext.shadowMaps().pointExtent,

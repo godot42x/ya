@@ -16,6 +16,7 @@ struct IRender;
 class FrameRecording;
 struct ViewRenderData;
 struct IImage;
+struct ImageResource;
 
 /// What one View's shadow preparation produced: the View slot its frame
 /// resources were prepared into, and the point-light count the passes must
@@ -60,14 +61,14 @@ struct IShadowTechnique
     /// May trigger resource recreation if resolution changed.
     virtual void applySettings(const ShadowSettings& settings) = 0;
 
-    /// Rebuild technique-side resources/views derived from the current shadow image.
-    virtual void refreshShadowResources(const std::shared_ptr<IImage>& directionalImage,
-                                        const std::shared_ptr<IImage>& pointImage,
-                                        const std::shared_ptr<IImage>& spotImage,
-                                        EFormat::T                     depthFormat,
-                                        Extent2D                       directionalExtent,
-                                        Extent2D                       pointExtent,
-                                        Extent2D                       spotExtent) = 0;
+    /// Rebuild technique-side views derived from the current shadow images.
+    virtual void refreshShadowResources(const std::shared_ptr<ImageResource>& directionalResource,
+                                        const std::shared_ptr<ImageResource>& pointResource,
+                                        const std::shared_ptr<ImageResource>& spotResource,
+                                        EFormat::T                           depthFormat,
+                                        Extent2D                             directionalExtent,
+                                        Extent2D                             pointExtent,
+                                        Extent2D                             spotExtent) = 0;
 
     /// Per-frame data upload (UBOs, instance buffers, frustum data) for one View.
     /// Returns the token the graph-append step must pass back; an invalid token

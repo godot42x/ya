@@ -81,18 +81,18 @@ void ShadowStage::applySettings(const ShadowSettings& settings)
 // Render target management
 // ═══════════════════════════════════════════════════════════════════════════
 
-void ShadowStage::refreshShadowResources(const std::shared_ptr<IImage>& directionalImage,
-                                        const std::shared_ptr<IImage>& pointImage,
-                                        const std::shared_ptr<IImage>& spotImage,
-                                        EFormat::T                     depthFormat,
-                                        Extent2D                       directionalExtent,
-                                        Extent2D                       pointExtent,
-                                        Extent2D                       spotExtent)
+void ShadowStage::refreshShadowResources(const std::shared_ptr<ImageResource>& directionalResource,
+                                        const std::shared_ptr<ImageResource>& pointResource,
+                                        const std::shared_ptr<ImageResource>& spotResource,
+                                        EFormat::T                           depthFormat,
+                                        Extent2D                             directionalExtent,
+                                        Extent2D                             pointExtent,
+                                        Extent2D                             spotExtent)
 {
     YA_PROFILE_FUNCTION();
     auto* basicShadowMapTechnique = dynamic_cast<BasicShadowMapTechnique*>(_technique.get());
     if (basicShadowMapTechnique) {
-        basicShadowMapTechnique->refreshShadowResources(directionalImage, pointImage, spotImage, depthFormat, directionalExtent, pointExtent, spotExtent);
+        basicShadowMapTechnique->refreshShadowResources(directionalResource, pointResource, spotResource, depthFormat, directionalExtent, pointExtent, spotExtent);
     }
 }
 

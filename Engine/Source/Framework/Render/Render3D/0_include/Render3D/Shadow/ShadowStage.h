@@ -39,13 +39,13 @@ struct ShadowStage : public IRenderStage
     [[nodiscard]] IShadowTechnique* getTechnique() const { return _technique.get(); }
 
     // ─── Public API ──────────────────────────────────────────────────
-    void refreshShadowResources(const std::shared_ptr<IImage>& directionalImage,
-                                const std::shared_ptr<IImage>& pointImage,
-                                const std::shared_ptr<IImage>& spotImage,
-                                EFormat::T                     depthFormat,
-                                Extent2D                       directionalExtent,
-                                Extent2D                       pointExtent,
-                                Extent2D                       spotExtent);
+    void refreshShadowResources(const std::shared_ptr<ImageResource>& directionalResource,
+                                const std::shared_ptr<ImageResource>& pointResource,
+                                const std::shared_ptr<ImageResource>& spotResource,
+                                EFormat::T                           depthFormat,
+                                Extent2D                             directionalExtent,
+                                Extent2D                             pointExtent,
+                                Extent2D                             spotExtent);
     [[nodiscard]] ShadowGraphOutputs appendGraphPasses(
         RenderGraph& graph,
         const RenderStageContext& ctx,

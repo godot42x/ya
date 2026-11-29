@@ -3,6 +3,7 @@
 #include "Render3D/Common/RenderViewportSnapshot.h"
 
 #include "RHI/Core/Image.h"
+#include "RHI/Core/ImageResource.h"
 
 #include <gtest/gtest.h>
 
@@ -51,10 +52,9 @@ struct ShadowFixture
 
     ShadowFixture(uint32_t shadowedLights, uint32_t facesPerLight)
     {
-        resources.directionalImage   = directionalImage;
-        resources.pointImage         = pointImage;
-        resources.spotImage          = spotImage;
-        resources.directionalDepthIV = directional;
+        resources.directionalResource = wrapImageResource(directionalImage, directional, "ShadowFixture.Directional");
+        resources.pointResource       = wrapImageResource(pointImage, std::make_shared<StubImageView>(), "ShadowFixture.Point");
+        resources.spotResource        = wrapImageResource(spotImage, std::make_shared<StubImageView>(), "ShadowFixture.Spot");
         for (uint32_t lightIndex = 0; lightIndex < shadowedLights && lightIndex < MAX_POINT_LIGHTS; ++lightIndex) {
             for (uint32_t faceIndex = 0; faceIndex < facesPerLight && faceIndex < 6; ++faceIndex) {
                 faces[lightIndex][faceIndex]                  = std::make_shared<StubImageView>();

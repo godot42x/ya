@@ -67,12 +67,9 @@ STORAGE_AUTHORITY: tuple[str, ...] = (
 )
 
 #: 3b. Known callers that still allocate a raw IImage before ImageResource
-#: covered their role (shadow-map cascades own separate per-cascade views).
-#: Listed one file at a time so an entry is a visible edit, never a widened
-#: glob; making this list shorter is the intended direction.
-STORAGE_LEGACY: tuple[str, ...] = (
-    "Framework/Render/Render3D/Shadow/Common/ShadowMapResources.cpp",
-)
+#: covered their role. Listed one file at a time so an entry is a visible edit,
+#: never a widened glob: an entry is a debt, and an empty list is the end state.
+STORAGE_LEGACY: tuple[str, ...] = ()
 
 
 def is_authority(relative: str) -> bool:

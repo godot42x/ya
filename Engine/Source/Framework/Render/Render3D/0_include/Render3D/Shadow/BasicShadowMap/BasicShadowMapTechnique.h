@@ -39,13 +39,13 @@ class YA_RENDER_3D_API BasicShadowMapTechnique : public IShadowTechnique
     [[nodiscard]] const PointShadowPass&       getPointPass() const { return _pointPass; }
     [[nodiscard]] const ShadowSettings&        getSettings() const { return _settings; }
 
-    void refreshShadowResources(const std::shared_ptr<IImage>& directionalImage,
-                                const std::shared_ptr<IImage>& pointImage,
-                                const std::shared_ptr<IImage>& spotImage,
-                                EFormat::T                     depthFormat,
-                                Extent2D                       directionalExtent,
-                                Extent2D                       pointExtent,
-                                Extent2D                       spotExtent) override;
+    void refreshShadowResources(const std::shared_ptr<ImageResource>& directionalResource,
+                                const std::shared_ptr<ImageResource>& pointResource,
+                                const std::shared_ptr<ImageResource>& spotResource,
+                                EFormat::T                           depthFormat,
+                                Extent2D                             directionalExtent,
+                                Extent2D                             pointExtent,
+                                Extent2D                             spotExtent) override;
     /// Append this technique's graph passes for the View a prepare() produced.
     [[nodiscard]] ShadowGraphOutputs appendGraphPasses(
         RenderGraph& graph,
@@ -55,9 +55,9 @@ class YA_RENDER_3D_API BasicShadowMapTechnique : public IShadowTechnique
         std::optional<RGPassHandle> dependency = std::nullopt);
 
   private:
-    void                    rebuildLayerTextures(const std::shared_ptr<IImage>& directionalImage,
-                                                 const std::shared_ptr<IImage>& pointImage,
-                                                 const std::shared_ptr<IImage>& spotImage);
+    void                    rebuildLayerTextures(const std::shared_ptr<ImageResource>& directionalResource,
+                                                 const std::shared_ptr<ImageResource>& pointResource,
+                                                 const std::shared_ptr<ImageResource>& spotResource);
     BasicShadowFramePayload buildFramePayload(uint32_t flightSlot, const ViewRenderData& frameData) const;
     void                    populateLightInstanceShadowMatrices(const ViewRenderData& frameData, FrameUBO& ubo, uint32_t count) const;
 
@@ -65,6 +65,8 @@ class YA_RENDER_3D_API BasicShadowMapTechnique : public IShadowTechnique
     Extent2D _directionalExtent = {.width = 1024, .height = 1024};
     Extent2D _pointExtent       = {.width = SHADOW_POINT_RESOLUTION, .height = SHADOW_POINT_RESOLUTION};
     Extent2D _spotExtent        = {.width = 1024, .height = 1024};
+    /// The pipeline owns the shadow images; the technique only keeps the views
+    /// it imports into the graph.
     stdptr<ImageResource> _directionalResource;
     stdptr<ImageResource> _pointResource;
     stdptr<ImageResource> _spotResource;

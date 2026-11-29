@@ -38,8 +38,10 @@ void BasicShadowMapTechnique::destroy()
     _frameResources.destroy();
     _directionalResource.reset();
     _pointResource.reset();
+    _spotResource.reset();
     _shadowDepthArrayView.reset();
     _pointCubeArrayView.reset();
+    _spotDepthArrayView.reset();
     _render      = nullptr;
 }
 
@@ -158,15 +160,15 @@ ShadowGraphOutputs BasicShadowMapTechnique::appendGraphPasses(
 // Render target / texture management
 // ═══════════════════════════════════════════════════════════════════════════
 
-void BasicShadowMapTechnique::refreshShadowResources(const std::shared_ptr<IImage>& directionalImage,
-                                                    const std::shared_ptr<IImage>& pointImage,
-                                                    const std::shared_ptr<IImage>& spotImage,
-                                                    EFormat::T                     depthFormat,
-                                                    Extent2D                       directionalExtent,
-                                                    Extent2D                       pointExtent,
-                                                    Extent2D                       spotExtent)
+void BasicShadowMapTechnique::refreshShadowResources(const std::shared_ptr<ImageResource>& directionalResource,
+                                                    const std::shared_ptr<ImageResource>& pointResource,
+                                                    const std::shared_ptr<ImageResource>& spotResource,
+                                                    EFormat::T                           depthFormat,
+                                                    Extent2D                             directionalExtent,
+                                                    Extent2D                             pointExtent,
+                                                    Extent2D                             spotExtent)
 {
-    if (!_render || !directionalImage || !pointImage || !spotImage) return;
+    if (!_render || !directionalResource || !pointResource || !spotResource) return;
 
     _directionalExtent = directionalExtent;
     _pointExtent       = pointExtent;
@@ -175,18 +177,27 @@ void BasicShadowMapTechnique::refreshShadowResources(const std::shared_ptr<IImag
     _directionalPass.setSpotShadowExtent(_spotExtent);
     _pointPass.setShadowExtent(_pointExtent);
 
-    rebuildLayerTextures(directionalImage, pointImage, spotImage);
+    rebuildLayerTextures(directionalResource, pointResource, spotResource);
     _directionalPass.refreshPipeline(depthFormat);
     _pointPass.refreshPipeline(depthFormat);
 }
 
-void BasicShadowMapTechnique::rebuildLayerTextures(const std::shared_ptr<IImage>& directionalImage,
-                                                   const std::shared_ptr<IImage>& pointImage,
-                                                   const std::shared_ptr<IImage>& spotImage)
+void BasicShadowMapTechnique::rebuildLayerTextures(const std::shared_ptr<ImageResource>& directionalResource,
+                                                   const std::shared_ptr<ImageResource>& pointResource,
+                                                   const std::shared_ptr<ImageResource>& spotResource)
 {
-    if (!_render || !directionalImage || !pointImage || !spotImage) return;
+    if (!_render || !directionalResource || !pointResource || !spotResource) return;
 
-    auto* resourceFactory = _render->getResourceFactory();
+    auto*      resourceFactory  = _render->getResourceFactory();
+    const auto directionalImage = directionalResource->getImageShared();
+    const auto pointImage       = pointResource->getImageShared();
+    const auto spotImage        = spotResource->getImageShared();
+
+    // The technique views the arrays the pipeline owns; it does not own storage.
+    _directionalResource = directionalResource;
+    _pointResource       = pointResource;
+    _spotResource        = spotResource;
+
     _shadowDepthArrayView = resourceFactory->createImageView(
         directionalImage,
         ImageViewCreateInfo{
@@ -209,18 +220,6 @@ void BasicShadowMapTechnique::rebuildLayerTextures(const std::shared_ptr<IImage>
             .baseArrayLayer = 0,
             .layerCount     = MAX_POINT_LIGHTS * SHADOW_POINT_LIGHT_LAYER_STRIDE,
         });
-
-    _directionalResource = std::make_shared<ImageResource>();
-    _directionalResource->label             = "BasicShadowMap.Directional";
-    _directionalResource->image             = directionalImage;
-    _directionalResource->defaultView       = _shadowDepthArrayView;
-    _directionalResource->retainedResources = {RetainedResource{directionalImage}, RetainedResource{_shadowDepthArrayView}};
-
-    _pointResource = std::make_shared<ImageResource>();
-    _pointResource->label             = "BasicShadowMap.Point";
-    _pointResource->image             = pointImage;
-    _pointResource->defaultView       = _pointCubeArrayView;
-    _pointResource->retainedResources = {RetainedResource{pointImage}, RetainedResource{_pointCubeArrayView}};
 
     std::array<stdptr<IImageView>, MAX_DIRECTIONAL_CASCADES> directionalViews{};
     for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
@@ -249,12 +248,6 @@ void BasicShadowMapTechnique::rebuildLayerTextures(const std::shared_ptr<IImage>
             .baseArrayLayer = 0,
             .layerCount     = MAX_SPOT_LIGHT_SHADOWS,
         });
-
-    _spotResource = std::make_shared<ImageResource>();
-    _spotResource->label             = "BasicShadowMap.Spot";
-    _spotResource->image             = spotImage;
-    _spotResource->defaultView       = _spotDepthArrayView;
-    _spotResource->retainedResources = {RetainedResource{spotImage}, RetainedResource{_spotDepthArrayView}};
 
     std::array<stdptr<IImageView>, MAX_SPOT_LIGHT_SHADOWS> spotViews{};
     for (uint32_t slot = 0; slot < MAX_SPOT_LIGHT_SHADOWS; ++slot) {

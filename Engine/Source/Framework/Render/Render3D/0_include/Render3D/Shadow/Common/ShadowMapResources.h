@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RHI/Core/Image.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Render.h"
 #include "RHI/Core/Sampler.h"
 
@@ -35,28 +36,33 @@ struct ShadowMapResourceDesc
 
 /// Directional cascades and point cubes are separate images: they disagree on
 /// resolution and on layer budget, and one atlas forced both on each other.
+///
+/// Each array is one ImageResource: its default view is the whole array (what the
+/// pipelines bind) and the per-layer views are retained by that resource, so one
+/// image has one owner for both its storage and its views.
 struct ShadowMapResources
 {
-    stdptr<Sampler>                                                 sampler;
-    stdptr<IImage>                                                  directionalImage;
-    stdptr<IImage>                                                  pointImage;
-    stdptr<IImage>                                                  spotImage;
-    Extent2D                                                        directionalExtent{};
-    Extent2D                                                        pointExtent{};
-    Extent2D                                                        spotExtent{};
-    EFormat::T                                                      depthFormat = EFormat::Undefined;
-    stdptr<IImageView>                                              directionalDepthIV;
-    stdptr<IImageView>                                              pointCubeArrayIV;
-    stdptr<IImageView>                                              spotDepthIV;
-    std::array<stdptr<IImageView>, MAX_DIRECTIONAL_CASCADES>         directionalCascadeIVs{};
-    std::array<stdptr<IImageView>, MAX_SPOT_LIGHT_SHADOWS>           spotLayerIVs{};
+    stdptr<Sampler>       sampler;
+    stdptr<ImageResource> directionalResource;
+    stdptr<ImageResource> pointResource;
+    stdptr<ImageResource> spotResource;
+    Extent2D              directionalExtent{};
+    Extent2D              pointExtent{};
+    Extent2D              spotExtent{};
+    EFormat::T            depthFormat = EFormat::Undefined;
+    std::array<stdptr<IImageView>, MAX_DIRECTIONAL_CASCADES>        directionalCascadeIVs{};
+    std::array<stdptr<IImageView>, MAX_SPOT_LIGHT_SHADOWS>          spotLayerIVs{};
     std::array<std::array<stdptr<IImageView>, 6>, MAX_POINT_LIGHTS> pointFaceIVs{};
 
     void init(IRender* render, const ShadowMapResourceDesc& desc);
     void destroy();
     void rebuildViews(IRender* render, std::string_view viewLabelPrefix);
 
-    [[nodiscard]] bool isValid() const { return directionalImage && pointImage && spotImage; }
+    [[nodiscard]] bool isValid() const
+    {
+        return directionalResource && directionalResource->isValid() && pointResource && pointResource->isValid()
+            && spotResource && spotResource->isValid();
+    }
 };
 
 } // namespace ya

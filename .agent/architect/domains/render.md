@@ -30,8 +30,8 @@
   - 后端对象（GL FBO、`VkFramebuffer`、dynamic rendering 的附件描述）是派生实现，不进入跨层词汇；其缓存的键是附件 `ImageResource` 身份与 extent。
   - 禁止与 `ImageResource` 等价的平行包装类型：不得新增只转发 getter 的资源类型；`RenderTexture` 在迁移完成后删除，并由 lint 拦截其再次出现。
 - 理由：同一张可渲染图像在统一前有 `ImageResource`、`RenderTexture`、`Texture`、`RenderTarget` 四个名字，读者要沿三层转发才能确认“这到底是什么”，每多一层包装就多一处寿命与失效的歧义，后端缓存键也失去唯一来源。统一后上层只回答三件事：资源是什么、视图怎么读、声明怎么组合。
-- 验证：review；lint:render-resource-vocabulary（`Engine/Source` 内出现 `RenderTexture` 即红）；test:ImageResource*
-- 偏差：`ShadowMapResources` 仍直接 `createImage` 建每级联阴影深度图，是 lint `STORAGE_LEGACY` 里唯一一条例外；迁移成 `ImageResource` 后删除该例外。`RenderTexture` 已删除，`RenderTargetCreateInfo` 已改名 `RenderTargetSpec`，两者由 lint:render-resource-vocabulary 与 grep 判定。
+- 验证：review；lint:render-resource-vocabulary（`Engine/Source` 内出现 `RenderTexture` 即红，`Texture` 的存储创建与 `createImage` 只允许创建主人，`STORAGE_LEGACY` 已清空）；test:ImageResource*
+- 偏差：无。
 - 关联：RENDER-EXT-01
 ### RENDER-EXT-01 材质类型由着色器声明，C++ 只消费生成链的投影
 

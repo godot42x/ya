@@ -176,7 +176,7 @@ void ForwardRenderPipeline::appendRenderTargetEntries(RenderTargetCatalog& catal
         .label               = "Forward Shadow",
         .owner               = RenderTargetCatalog::Entry::EOwner::ForwardShadow,
         .depthFormat         = _shadowResources.depthFormat,
-        .depthAttachmentView = _shadowResources.directionalDepthIV,
+        .depthAttachmentView = _shadowResources.directionalResource ? _shadowResources.directionalResource->getImageViewShared() : nullptr,
         .extent              = _shadowResources.directionalExtent,
         .frameBufferCount    = 1,
     });
@@ -218,7 +218,7 @@ void ForwardRenderPipeline::rebuildShadowViews()
     // One cube array, one descriptor for both forward lit paths: the shader
     // picks the cube with the sample coordinate's w.
     _render->getDescriptorHelper()->updateDescriptorSets({
-        IDescriptorSetHelper::writeOneImage(depthBufferShadowDS, 0, _shadowResources.directionalDepthIV.get(), _shadowResources.sampler.get()),
+        IDescriptorSetHelper::writeOneImage(depthBufferShadowDS, 0, _shadowResources.directionalResource ? _shadowResources.directionalResource->getImageView() : nullptr, _shadowResources.sampler.get()),
         WriteDescriptorSet{
             .dstSet          = depthBufferShadowDS,
             .dstBinding      = 1,
@@ -226,7 +226,7 @@ void ForwardRenderPipeline::rebuildShadowViews()
             .descriptorType  = EPipelineDescriptorType::CombinedImageSampler,
             .descriptorCount = 1,
             .imageInfos      = {DescriptorImageInfo{
-                .imageView   = _shadowResources.pointCubeArrayIV ? _shadowResources.pointCubeArrayIV->getHandle() : ImageViewHandle{},
+                .imageView   = _shadowResources.pointResource && _shadowResources.pointResource->getImageView() ? _shadowResources.pointResource->getImageView()->getHandle() : ImageViewHandle{},
                 .sampler     = _shadowResources.sampler ? _shadowResources.sampler->getHandle() : SamplerHandle{},
                 .imageLayout = EImageLayout::ShaderReadOnlyOptimal,
             }},
@@ -238,7 +238,7 @@ void ForwardRenderPipeline::rebuildShadowViews()
             .descriptorType  = EPipelineDescriptorType::CombinedImageSampler,
             .descriptorCount = 1,
             .imageInfos      = {DescriptorImageInfo{
-                .imageView   = _shadowResources.spotDepthIV ? _shadowResources.spotDepthIV->getHandle() : ImageViewHandle{},
+                .imageView   = _shadowResources.spotResource && _shadowResources.spotResource->getImageView() ? _shadowResources.spotResource->getImageView()->getHandle() : ImageViewHandle{},
                 .sampler     = _shadowResources.sampler ? _shadowResources.sampler->getHandle() : SamplerHandle{},
                 .imageLayout = EImageLayout::ShaderReadOnlyOptimal,
             }},
@@ -247,9 +247,9 @@ void ForwardRenderPipeline::rebuildShadowViews()
 
     if (_shadowStage && _shadowResources.isValid()) {
         _shadowStage->refreshShadowResources(
-            _shadowResources.directionalImage,
-            _shadowResources.pointImage,
-            _shadowResources.spotImage,
+            _shadowResources.directionalResource,
+            _shadowResources.pointResource,
+            _shadowResources.spotResource,
             _shadowResources.depthFormat,
             _shadowResources.directionalExtent,
             _shadowResources.pointExtent,
@@ -359,9 +359,9 @@ void ForwardRenderPipeline::initStageResources()
     _shadowStage->init(_render);
     if (_shadowResources.isValid()) {
         _shadowStage->refreshShadowResources(
-            _shadowResources.directionalImage,
-            _shadowResources.pointImage,
-            _shadowResources.spotImage,
+            _shadowResources.directionalResource,
+            _shadowResources.pointResource,
+            _shadowResources.spotResource,
             _shadowResources.depthFormat,
             _shadowResources.directionalExtent,
             _shadowResources.pointExtent,
@@ -964,10 +964,10 @@ ShadowRuntimeState ForwardRenderPipeline::buildShadowState() const
         ? _shadowResources.directionalExtent.width
         : std::max(shadowSettings.resolution, 1u);
 
-    if (shadowState.bEnableShadowMapping && _shadowResources.directionalDepthIV && _shadowResources.sampler) {
-        shadowState.directionalDepthIV = _shadowResources.directionalDepthIV.get();
+    if (shadowState.bEnableShadowMapping && _shadowResources.directionalResource && _shadowResources.directionalResource->getImageView() && _shadowResources.sampler) {
+        shadowState.directionalDepthIV = _shadowResources.directionalResource->getImageView();
         shadowState.sampler            = _shadowResources.sampler.get();
-        shadowState.spotDepthIV        = _shadowResources.spotDepthIV.get();
+        shadowState.spotDepthIV        = _shadowResources.spotResource ? _shadowResources.spotResource->getImageView() : nullptr;
         shadowState.spotShadowTexelSize = _shadowResources.spotExtent.width > 0
             ? 1.0f / static_cast<float>(_shadowResources.spotExtent.width)
             : 0.0f;

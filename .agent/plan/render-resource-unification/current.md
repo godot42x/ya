@@ -9,10 +9,11 @@
 - `Texture` 已收敛为采样视图（已落地 `recover/56`）：只剩 `_label` / `_samplerCategory` / `resource` / `retainedResources`，尺寸与格式派生自 `ImageResource`；创建与上传拆成 RHI 动词 `createUploadedImageResource` / `uploadImageResource` / `uploadCubeMapImageResource` / `writeImageRegion(s)`，`makeTextureImageResourceDesc` / `makeCubeMapImageResourceDesc` 是 usage 与 mip 级数的唯一出处；16 处创建点与 11 处包装点迁完，`Texture::wrap` 删除。
 - lint 行 `render-resource-vocabulary` 现在判三条（旧名 `RenderTexture`、`Texture` 的存储创建工厂、`createImage` 的创建主人），自检逐条验证“造引用必红、删除必绿”。
 - 两套配置全量、windowed、present 全绿；present 帧断言逐字节不变（corner `(26,51,77,255)`、centre `(255,64,0,255)`、coverage `0.3175`、uniqueColors `2`）。
+- 阴影三张深度图（方向光级联、点光立方体数组、聚光数组）由 `createImageResource` 建出，整数组视图是资源的默认视图，逐级联 / 逐面 / 逐槽视图挂在各自 `ImageResource::retainedResources`；`ShadowMapResources` 只持有资源与借用视图，`createImage` 的创建例外清零。
 
 ## 还剩什么
 
-- `ShadowMapResources.cpp` 仍直接用 `createImage` 建每级联阴影贴图（lint 的 `STORAGE_LEGACY` 里唯一一条），迁到 `createImageResource` 后可整条删掉。
+- 无。`STORAGE_LEGACY` 已清空，`createImage` 只剩创建主人（RHI 工厂与后端实现）自己调用。
 
 ## 限制
 

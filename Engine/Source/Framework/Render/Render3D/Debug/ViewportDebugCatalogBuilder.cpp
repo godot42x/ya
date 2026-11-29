@@ -61,7 +61,7 @@ void appendShadowDebugSlots(ViewportDebugBuilder&     builder,
                             const ShadowMapResources* shadowMaps,
                             uint32_t                  categoryIndex)
 {
-    if (!shadowMaps || !shadowMaps->isValid() || !shadowMaps->directionalDepthIV) {
+    if (!shadowMaps || !shadowMaps->isValid()) {
         return;
     }
 
@@ -71,9 +71,9 @@ void appendShadowDebugSlots(ViewportDebugBuilder&     builder,
                         .aspectFlags   = EImageAspect::Depth,
                     },
                     {
-                        .defaultView = shadowMaps->directionalDepthIV.get(),
+                        .defaultView = shadowMaps->directionalResource->getImageView(),
                         .ownedView   = nullptr,
-                        .image       = shadowMaps->directionalImage,
+                        .image       = shadowMaps->directionalResource->getImageShared(),
                     });
 
     // One slot per cascade rather than a group: the panel should answer how the
@@ -92,7 +92,7 @@ void appendShadowDebugSlots(ViewportDebugBuilder&     builder,
                         {
                             .defaultView = cascadeView.get(),
                             .ownedView   = nullptr,
-                            .image       = shadowMaps->directionalImage,
+                            .image       = shadowMaps->directionalResource->getImageShared(),
                         });
     }
 
@@ -118,7 +118,7 @@ void appendShadowDebugSlots(ViewportDebugBuilder&     builder,
                                 {
                                     .defaultView = faceView.get(),
                                     .ownedView   = nullptr,
-                                    .image       = shadowMaps->pointImage,
+                                    .image       = shadowMaps->pointResource->getImageShared(),
                                 });
             }
         }
@@ -560,9 +560,9 @@ size_t viewportDebugCatalogSignature(const ViewportDebugCatalogInput& input)
         hashCombineValue(seed, reinterpret_cast<uintptr_t>(pointer));
     };
 
-    hashHandle(shadowMaps ? shadowMaps->directionalImage.get() : nullptr);
-    hashHandle(shadowMaps ? shadowMaps->pointImage.get() : nullptr);
-    hashHandle(shadowMaps ? shadowMaps->directionalDepthIV.get() : nullptr);
+    hashHandle(shadowMaps && shadowMaps->directionalResource ? shadowMaps->directionalResource->getImage() : nullptr);
+    hashHandle(shadowMaps && shadowMaps->pointResource ? shadowMaps->pointResource->getImage() : nullptr);
+    hashHandle(shadowMaps && shadowMaps->directionalResource ? shadowMaps->directionalResource->getImageView() : nullptr);
     for (uint32_t cascadeIndex = 0; cascadeIndex < MAX_DIRECTIONAL_CASCADES; ++cascadeIndex) {
         hashHandle(shadowMaps ? shadowMaps->directionalCascadeIVs[cascadeIndex].get() : nullptr);
     }
