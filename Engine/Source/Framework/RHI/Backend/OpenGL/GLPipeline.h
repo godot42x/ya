@@ -27,7 +27,7 @@ namespace gl
 /// "needs GLSL 460, this context accepts GLSL 410". A source with no `#version` is
 /// refused for the same reason: GL would compile it as GLSL 110, which cannot
 /// declare the layout qualifiers a program of this backend uses.
-[[nodiscard]] std::string glslSourceRefusal(const char* source, std::string_view label, EGlslDialect dialect,
+[[nodiscard]] YA_RHI_BACKEND_API std::string glslSourceRefusal(const char* source, std::string_view label, EGlslDialect dialect,
                                             uint32_t glslVersion);
 
 } // namespace gl

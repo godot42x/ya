@@ -23,7 +23,7 @@ namespace ya
 /// context; this type only holds the handle and answers questions about it.
 /// Keeping the two apart is what lets the same backend run on an SDL window and
 /// on a surface that is not a window at all.
-struct OpenGLContext
+struct YA_RHI_BACKEND_API OpenGLContext
 {
   public:
     OpenGLContext() = default;

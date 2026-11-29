@@ -19,7 +19,7 @@ struct GLRender;
 /// Binding goes through the device's GLState rather than glBindFramebuffer: GL has
 /// exactly one context, so an FBO bound behind the state's back leaves every later
 /// bind believing a different one is current.
-struct GLFrameBuffer final : public IFrameBuffer
+struct YA_RHI_BACKEND_API GLFrameBuffer final : public IFrameBuffer
 {
   public:
     explicit GLFrameBuffer(GLRender& render);

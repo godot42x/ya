@@ -73,7 +73,7 @@ struct IFrameBuffer
     uint32_t         getWidth() const { return getExtent().width; }
     uint32_t         getHeight() const { return getExtent().height; }
 
-    static stdptr<IFrameBuffer> create(IRender* render, const FrameBufferCreateInfo& createInfo);
+    static YA_RHI_API stdptr<IFrameBuffer> create(IRender* render, const FrameBufferCreateInfo& createInfo);
     bool                        recreate(const FrameBufferCreateInfo& ci)
     {
         _label      = ci.label;
