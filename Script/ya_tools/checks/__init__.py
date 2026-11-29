@@ -177,6 +177,13 @@ CHECKS: tuple[Check, ...] = (
     _row("no-shell-scripts", "ya_tools/checks/check_no_shell_scripts.py"),
     _row("python-syntax", "ya_tools/checks/ya_python_syntax_lint.py"),
     _row("launch-record", "ya_tools/checks/check_launch_record.py"),
+    # A renderable image has one name (RENDER-AUTH-02). The deleted parallel wrapper is not
+    # coming back: any `RenderTexture` mention under Engine/Source fails, exemptions are empty,
+    # and the checker's red half is a row of its own because a vocabulary gate that cannot go
+    # red would pass a tree that still names the type it exists to keep deleted.
+    _row("render-resource-vocabulary", "ya_tools/checks/check_render_resource_vocabulary.py"),
+    _row("render-resource-vocabulary-selftest", "ya_tools/checks/check_render_resource_vocabulary.py",
+         "--self-test"),
     _row("empty-guards", "ya_tools/checks/check_empty_guards.py"),
     # Paths here are not strings: a mount spelling, a working-root relative path and a
     # packaged path all resolve differently. A raw stream or create_directories skips
