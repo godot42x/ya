@@ -29,7 +29,7 @@ CommandBuffer* opaqueCommandBuffer(uintptr_t token)
 class NullResourceFactory final : public IRenderResourceFactory
 {
   public:
-    std::shared_ptr<IBuffer> createBuffer(const BufferCreateInfo&) override { return nullptr; }
+    std::shared_ptr<IBuffer>    createBuffer(const BufferCreateInfo&) override { return nullptr; }
     std::shared_ptr<Sampler>    createSampler(const SamplerDesc&) override { return nullptr; }
     std::shared_ptr<IImage>     createImage(const ImageCreateInfo&) override { return nullptr; }
     std::shared_ptr<IImage>     importImage(const ImportedImageDesc&) override { return nullptr; }
@@ -91,13 +91,13 @@ TEST(RenderAPISwitchTest, AvailabilityAgreesWithConstruction)
     }
 
 #if YA_HAVE_GL_BACKEND
-    // The tripwire for the step that lands the GL device, kept in the test that
-    // guards the invariant instead of in a comment somewhere: as soon as
-    // IRender::create can construct GL, the gate, the factory's case and this
-    // expectation must flip in the same commit. Until then "the target is
-    // compiled in but nothing can be constructed" is a fact the suite asserts.
-    EXPECT_FALSE(IRender::isRenderAPIAvailable(ERenderAPI::OpenGL))
-        << "the GL device has landed: flip the availability gate and this expectation together";
+    // The GL device landed (S4), so "compiled in" now means "available": the
+    // gate, the factory's case and this expectation flipped together, which is
+    // the tripwire this test was holding. The loop above already proves the two
+    // answers agree with create().
+    EXPECT_TRUE(IRender::isRenderAPIAvailable(ERenderAPI::OpenGL));
+#else
+    EXPECT_FALSE(IRender::isRenderAPIAvailable(ERenderAPI::OpenGL));
 #endif
 }
 

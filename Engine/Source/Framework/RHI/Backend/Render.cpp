@@ -1,7 +1,10 @@
 
 #include "RHI/Render.h"
 #if YA_HAVE_VULKAN_BACKEND
-#include "RHI/Backend/Vulkan/VulkanRender.h"
+    #include "RHI/Backend/Vulkan/VulkanRender.h"
+#endif
+#if YA_HAVE_GL_BACKEND
+    #include "OpenGL/GLRender.h"
 #endif
 
 namespace ya
@@ -50,17 +53,21 @@ bool IRender::isRenderAPIAvailable(ERenderAPI::T api)
 {
     // The answer is "create() can construct this backend", not "the backend's
     // target is in the graph": a target can be compiled before its device
-    // exists (the GL backend is in that state until the presentation-surface
-    // step), and returning an IRender whose init() can never succeed would move
+    // exists, and returning an IRender whose init() can never succeed would move
     // the failure into frame recording. AvailabilityAgreesWithConstruction is
     // what keeps this switch and create()'s cases in step.
     switch (api) {
 #if YA_HAVE_VULKAN_BACKEND
     case ERenderAPI::Vulkan: return true;
 #endif
-    // The GL target is compiled (YA_HAVE_GL_BACKEND) but has no device yet, so
-    // the case stays out of here until that step lands.
-    case ERenderAPI::OpenGL:
+#if YA_HAVE_GL_BACKEND
+    // The device exists: it creates a real context on the startup window and
+    // presents through the default framebuffer. Note what "available" does NOT
+    // mean here -- this device draws recorded commands, but the compatible
+    // pipeline bake is what will give it engine shaders. A caller that needs
+    // SSBO-based passes still has to ask getCapabilities().
+    case ERenderAPI::OpenGL: return true;
+#endif
     case ERenderAPI::None:
     case ERenderAPI::DirectX12:
     case ERenderAPI::Metal:
@@ -70,7 +77,7 @@ bool IRender::isRenderAPIAvailable(ERenderAPI::T api)
     return false;
 }
 
-IRender *IRender::create(const RenderCreateInfo &ci)
+IRender* IRender::create(const RenderCreateInfo& ci)
 {
     // One gate for both questions a caller can ask ("can this build create X?"
     // and "give me X"), so the two can never answer differently.
@@ -91,18 +98,25 @@ IRender *IRender::create(const RenderCreateInfo &ci)
         return nullptr;
     }
 
-    IRender *render = nullptr;
+    IRender* render = nullptr;
     switch (ci.renderAPI) {
 #if YA_HAVE_VULKAN_BACKEND
     case ERenderAPI::Vulkan:
         render = new VulkanRender();
         break;
 #endif
+#if YA_HAVE_GL_BACKEND
+    case ERenderAPI::OpenGL:
+        render = new GLRender();
+        break;
+#endif
 #if !YA_HAVE_VULKAN_BACKEND
     case ERenderAPI::Vulkan:
 #endif
-    case ERenderAPI::None:
+#if !YA_HAVE_GL_BACKEND
     case ERenderAPI::OpenGL:
+#endif
+    case ERenderAPI::None:
     case ERenderAPI::DirectX12:
     case ERenderAPI::Metal:
     case ERenderAPI::ENUM_MAX:

@@ -1,9 +1,12 @@
 #include "RHI/Core/Pipeline.h"
-#include "RHI/Render.h"
 #include "RHI/Core/RenderPass.h"
+#include "RHI/Render.h"
 #if YA_HAVE_VULKAN_BACKEND
-#include "RHI/Backend/Vulkan/VulkanPipeline.h"
-#include "RHI/Backend/Vulkan/VulkanRender.h"
+    #include "RHI/Backend/Vulkan/VulkanPipeline.h"
+    #include "RHI/Backend/Vulkan/VulkanRender.h"
+#endif
+#if YA_HAVE_GL_BACKEND
+    #include "OpenGL/GLPipeline.h"
 #endif
 
 
@@ -11,10 +14,10 @@ namespace ya
 {
 
 std::shared_ptr<IPipelineLayout> IPipelineLayout::create(
-    IRender                                         *render,
-    const std::string                               &label,
-    const std::vector<PushConstantRange>            &pushConstants,
-    const std::vector<stdptr<IDescriptorSetLayout>> &descriptorSetLayouts)
+    IRender*                                         render,
+    const std::string&                               label,
+    const std::vector<PushConstantRange>&            pushConstants,
+    const std::vector<stdptr<IDescriptorSetLayout>>& descriptorSetLayouts)
 {
     if (!render)
         return nullptr;
@@ -25,12 +28,14 @@ std::shared_ptr<IPipelineLayout> IPipelineLayout::create(
     for (const PushConstantRange& range : pushConstants) {
         if (static_cast<std::size_t>(range.offset) + range.size > kPushConstantCapacity) {
             YA_CORE_ERROR("pipeline layout '{}' declares push constants [{}, {}) but the portable budget is {} bytes",
-                          label, range.offset, range.offset + range.size, kPushConstantCapacity);
+                          label,
+                          range.offset,
+                          range.offset + range.size,
+                          kPushConstantCapacity);
         }
     }
 
-    switch (render->getAPI())
-    {
+    switch (render->getAPI()) {
 #if YA_HAVE_VULKAN_BACKEND
     case ERenderAPI::Vulkan:
     {
@@ -46,18 +51,21 @@ std::shared_ptr<IPipelineLayout> IPipelineLayout::create(
         }
     }
 #endif
+#if YA_HAVE_GL_BACKEND
+    case ERenderAPI::OpenGL:
+        return makeShared<GLPipelineLayout>(label);
+#endif
     default:
         return nullptr;
     }
 }
 
-std::shared_ptr<IGraphicsPipeline> IGraphicsPipeline::create(IRender *render)
+std::shared_ptr<IGraphicsPipeline> IGraphicsPipeline::create(IRender* render)
 {
     if (!render)
         return nullptr;
 
-    switch (render->getAPI())
-    {
+    switch (render->getAPI()) {
 #if YA_HAVE_VULKAN_BACKEND
     case ERenderAPI::Vulkan:
     {
@@ -71,6 +79,12 @@ std::shared_ptr<IGraphicsPipeline> IGraphicsPipeline::create(IRender *render)
         return ret;
     }
 #endif
+#if YA_HAVE_GL_BACKEND
+    case ERenderAPI::OpenGL:
+        // The object exists; recreate() is the step that stays closed until the
+        // compatible-pipeline bake gives it GLSL to compile.
+        return GLGraphicsPipeline::create(render);
+#endif
     default:
         return nullptr;
     }
@@ -81,8 +95,7 @@ std::shared_ptr<IComputePipeline> IComputePipeline::create(IRender* render)
     if (!render)
         return nullptr;
 
-    switch (render->getAPI())
-    {
+    switch (render->getAPI()) {
 #if YA_HAVE_VULKAN_BACKEND
     case ERenderAPI::Vulkan:
     {
@@ -102,8 +115,7 @@ std::shared_ptr<IMeshPipeline> IMeshPipeline::create(IRender* render)
     if (!render)
         return nullptr;
 
-    switch (render->getAPI())
-    {
+    switch (render->getAPI()) {
 #if YA_HAVE_VULKAN_BACKEND
     case ERenderAPI::Vulkan:
     {

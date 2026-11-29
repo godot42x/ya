@@ -87,8 +87,6 @@ OWNERS: dict[str, str] = {
 BASELINE: dict[str, str] = {
     "Engine/Source/Framework/RHI/Backend/Texture.cpp":
         "stbi_load on a physical path; converts to a VFS read + decode from memory",
-    "Engine/Source/Framework/RHI/Backend/OpenGL/OpenGLState.cpp":
-        "legacy backend, not built; converts when GL returns",
     "Engine/Source/Framework/RHI/Shader.cpp":
         "shader source/includer read; converts to a VFS read",
     "Engine/Source/Framework/GUI/Host/GUIAppHost.cpp":

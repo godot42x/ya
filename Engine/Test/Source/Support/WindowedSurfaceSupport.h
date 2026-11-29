@@ -121,4 +121,13 @@ inline bool waitForMinimized(const SDLNativeWindow& window, bool minimized)
     return true;
 }
 
+/// Whether this build can construct a Vulkan device at all. Both windowed gates
+/// are compiled in every configuration, so a case that needs a backend this
+/// build does not have must skip: a GL-only configure reporting the Vulkan
+/// cases red for being absent is a false signal about the gate.
+inline bool vulkanDeviceAvailable()
+{
+    return IRender::isRenderAPIAvailable(ERenderAPI::Vulkan);
+}
+
 } // namespace ya::test

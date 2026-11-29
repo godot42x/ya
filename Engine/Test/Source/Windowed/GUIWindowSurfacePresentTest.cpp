@@ -27,6 +27,9 @@ struct EmptyDelegate final : IGUIAppDelegate
 /// with draw pipelines exists; a manager-level test has no PSOs to record with.
 TEST(GUIWindowSurfacePresentTest, TheManagerDeclaresTheWindowsTheApplicationAcquiresFor)
 {
+    if (!test::vulkanDeviceAvailable()) {
+        GTEST_SKIP() << "the Vulkan backend is not compiled into this build";
+    }
     // One window here on purpose: the startup surface belongs to the device, and
     // the windows this manager presents through are the ones IT opens (it owns
     // their native windows), which is exactly the set the application collects.

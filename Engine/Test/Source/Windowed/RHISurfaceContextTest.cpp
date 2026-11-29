@@ -26,6 +26,9 @@ using test::testSurfaceDesc;
 /// across a tear-off window closing and reopening depends on.
 TEST(RHISurfaceContext, AReleasedSurfaceIdDoesNotResolveToTheNextTenantOfItsSlot)
 {
+    if (!test::vulkanDeviceAvailable()) {
+        GTEST_SKIP() << "the Vulkan backend is not compiled into this build";
+    }
     SDLNativeWindow startupWindow;
     SDLNativeWindow firstWindow;
     SDLNativeWindow secondWindow;

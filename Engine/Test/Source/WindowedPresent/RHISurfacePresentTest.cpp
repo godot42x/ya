@@ -23,6 +23,7 @@ using test::createTestWindow;
 using test::presentOneFrame;
 using test::testRenderCI;
 using test::testSurfaceDesc;
+using test::vulkanDeviceAvailable;
 using test::waitForMinimized;
 
 /// The device's frame generation is a fact about a FRAME, not about a window.
@@ -35,6 +36,9 @@ using test::waitForMinimized;
 /// presents no window retire nothing.
 TEST(RHISurfaceContext, FrameBookkeepingBelongsToTheFrameNotAWindow)
 {
+    if (!vulkanDeviceAvailable()) {
+        GTEST_SKIP() << "the Vulkan backend is not compiled into this build";
+    }
     SDLNativeWindow window;
     if (!createTestWindow(window, "MW-210-FrameBookkeeping", 160, 120)) {
         GTEST_SKIP() << "SDL native window create failed";
@@ -89,6 +93,9 @@ TEST(RHISurfaceContext, FrameBookkeepingBelongsToTheFrameNotAWindow)
 /// make "how many frames ran" depend on how many windows are open.
 TEST(RHISurfaceContext, OneFrameCanPresentSeveralWindows)
 {
+    if (!vulkanDeviceAvailable()) {
+        GTEST_SKIP() << "the Vulkan backend is not compiled into this build";
+    }
     SDLNativeWindow startupWindow;
     SDLNativeWindow extraWindow;
     if (!createTestWindow(startupWindow, "MW-213-A", 160, 120) ||
@@ -126,6 +133,9 @@ TEST(RHISurfaceContext, OneFrameCanPresentSeveralWindows)
 
 TEST(RHISurfaceContext, ExtraWindowAcquireSubmitPresentIndependentOfStartupWindow)
 {
+    if (!vulkanDeviceAvailable()) {
+        GTEST_SKIP() << "the Vulkan backend is not compiled into this build";
+    }
     SDLNativeWindow startupWindow;
     SDLNativeWindow extraWindow;
     if (!createTestWindow(startupWindow, "MW-201-A", 160, 120) ||
@@ -180,6 +190,9 @@ TEST(RHISurfaceContext, ExtraWindowAcquireSubmitPresentIndependentOfStartupWindo
 /// are not privileged over the ones registered afterwards.
 TEST(RHISurfaceContext, StartupWindowsAndLaterWindowsAreRegisteredAlike)
 {
+    if (!vulkanDeviceAvailable()) {
+        GTEST_SKIP() << "the Vulkan backend is not compiled into this build";
+    }
     SDLNativeWindow firstStartup;
     SDLNativeWindow secondStartup;
     if (!createTestWindow(firstStartup, "MW-212-A", 160, 120) ||
@@ -218,6 +231,9 @@ TEST(RHISurfaceContext, StartupWindowsAndLaterWindowsAreRegisteredAlike)
 
 TEST(RHISurfaceContext, ExtraWindowResizeAndCloseDoesNotDeviceWaitIdleStartupWindow)
 {
+    if (!vulkanDeviceAvailable()) {
+        GTEST_SKIP() << "the Vulkan backend is not compiled into this build";
+    }
     SDLNativeWindow startupWindow;
     SDLNativeWindow extraWindow;
     if (!createTestWindow(startupWindow, "MW-202-A", 160, 120) ||
@@ -258,6 +274,9 @@ TEST(RHISurfaceContext, ExtraWindowResizeAndCloseDoesNotDeviceWaitIdleStartupWin
 
 TEST(RHISurfaceContext, ExtraWindowPresentResizeCloseSoak)
 {
+    if (!vulkanDeviceAvailable()) {
+        GTEST_SKIP() << "the Vulkan backend is not compiled into this build";
+    }
     SDLNativeWindow startupWindow;
     SDLNativeWindow extraWindow;
     if (!createTestWindow(startupWindow, "C9-soak-A", 160, 120) ||
@@ -304,6 +323,9 @@ TEST(RHISurfaceContext, ExtraWindowPresentResizeCloseSoak)
 
 TEST(RHISurfaceContext, ExtraWindowUnpresentableDoesNotBlockStartupWindowPresent)
 {
+    if (!vulkanDeviceAvailable()) {
+        GTEST_SKIP() << "the Vulkan backend is not compiled into this build";
+    }
     SDLNativeWindow startupWindow;
     SDLNativeWindow extraWindow;
     if (!createTestWindow(startupWindow, "MW-206-A", 160, 120) ||

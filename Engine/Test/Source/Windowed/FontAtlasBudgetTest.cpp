@@ -1,6 +1,8 @@
-#include "Render/Resources/FontManager.h"
 #include "RHI/NativeWindow.h"
 #include "RHI/Render.h"
+#include "Render/Resources/FontManager.h"
+
+#include "WindowedSurfaceSupport.h"
 
 #include <gtest/gtest.h>
 
@@ -81,13 +83,16 @@ void requestSize(IRender& render, uint32_t rasterPx, std::string_view text)
 // below is the post-change contract (shared pages, live-size window).
 TEST(FontAtlasBudget, Sizes9To48WithCjkStayWithinLiveText)
 {
+    if (!test::vulkanDeviceAvailable()) {
+        GTEST_SKIP() << "the Vulkan backend is not compiled into this build";
+    }
     SDLNativeWindow window;
     if (!createProbeWindow(window)) {
         GTEST_SKIP() << "SDL native window create failed";
     }
 
     const RenderCreateInfo renderCI{
-        .renderAPI = ERenderAPI::Vulkan,
+        .renderAPI       = ERenderAPI::Vulkan,
         .startupSurfaces = {
             StartupSurfaceDesc{
                 .window      = &window,
@@ -106,8 +111,8 @@ TEST(FontAtlasBudget, Sizes9To48WithCjkStayWithinLiveText)
         requestSize(*render, size, "Ag中");
     }
 
-    const FAtlasBudget sequence = measureBudget();
-    uint64_t sequenceCpu = 0;
+    const FAtlasBudget sequence    = measureBudget();
+    uint64_t           sequenceCpu = 0;
     for (const FontManager::FFontAtlasDebugPage& page : FontManager::get()->collectFontAtlasDebugPages()) {
         sequenceCpu += page.cpuBytes;
         EXPECT_LE(page.rasterSizes.size(), static_cast<size_t>(kMaxLiveRasterSizes));
@@ -116,13 +121,13 @@ TEST(FontAtlasBudget, Sizes9To48WithCjkStayWithinLiveText)
     std::cout << "FONT_ATLAS_BUDGET sequence pages=" << sequence.pages
               << " gpuBytes=" << sequence.gpuBytes << " cpuBytes=" << sequenceCpu << "\n";
 
-    std::mt19937 rng(1);
+    std::mt19937                            rng(1);
     std::uniform_int_distribution<uint32_t> sizeDist(9, 48);
     for (int i = 0; i < 500; ++i) {
         requestSize(*render, sizeDist(rng), "Ag中");
     }
-    const FAtlasBudget stress = measureBudget();
-    uint64_t stressCpu = 0;
+    const FAtlasBudget stress    = measureBudget();
+    uint64_t           stressCpu = 0;
     for (const FontManager::FFontAtlasDebugPage& page : FontManager::get()->collectFontAtlasDebugPages()) {
         stressCpu += page.cpuBytes;
         EXPECT_LE(page.rasterSizes.size(), static_cast<size_t>(kMaxLiveRasterSizes));
@@ -164,12 +169,15 @@ TEST(FontAtlasBudget, Sizes9To48WithCjkStayWithinLiveText)
 // valid, and the texture captured before the repack is not destroyed.
 TEST(FontAtlasBudget, HeldFontAndInflightTextureSurviveEviction)
 {
+    if (!test::vulkanDeviceAvailable()) {
+        GTEST_SKIP() << "the Vulkan backend is not compiled into this build";
+    }
     SDLNativeWindow window;
     if (!createProbeWindow(window)) {
         GTEST_SKIP() << "SDL native window create failed";
     }
     const RenderCreateInfo renderCI{
-        .renderAPI = ERenderAPI::Vulkan,
+        .renderAPI       = ERenderAPI::Vulkan,
         .startupSurfaces = {
             StartupSurfaceDesc{
                 .window      = &window,
@@ -190,7 +198,7 @@ TEST(FontAtlasBudget, HeldFontAndInflightTextureSurviveEviction)
     ASSERT_TRUE(held->hasCharacter(static_cast<uint32_t>('A')));
     ASSERT_TRUE(held->hasCharacter(static_cast<uint32_t>(U'中')));
 
-    const Character& beforeA = held->getCharacter(static_cast<uint32_t>('A'));
+    const Character&         beforeA  = held->getCharacter(static_cast<uint32_t>('A'));
     std::shared_ptr<Texture> inflight = held->atlasTextureFor(beforeA);
     ASSERT_NE(inflight, nullptr);
     const glm::vec4 uvBefore = beforeA.uvRect;
@@ -202,7 +210,7 @@ TEST(FontAtlasBudget, HeldFontAndInflightTextureSurviveEviction)
         requestSize(*render, size, "Ag中");
     }
 
-    const Character& afterA = held->getCharacter(static_cast<uint32_t>('A'));
+    const Character& afterA   = held->getCharacter(static_cast<uint32_t>('A'));
     const Character& afterCjk = held->getCharacter(static_cast<uint32_t>(U'中'));
     EXPECT_NE(afterA.atlasSlot, ~0u);
     EXPECT_NE(afterCjk.atlasSlot, ~0u);
@@ -218,8 +226,7 @@ TEST(FontAtlasBudget, HeldFontAndInflightTextureSurviveEviction)
     for (const FontManager::FFontAtlasDebugPage& page : FontManager::get()->collectFontAtlasDebugPages()) {
         EXPECT_LE(page.rasterSizes.size(), static_cast<size_t>(kMaxLiveRasterSizes));
         for (uint32_t rasterPx : page.rasterSizes) {
-            if (rasterPx == 16 && page.label.find("primary") != std::string::npos
-                && page.label.find("Inter") != std::string::npos) {
+            if (rasterPx == 16 && page.label.find("primary") != std::string::npos && page.label.find("Inter") != std::string::npos) {
                 bHeldSizeListed = true;
             }
         }
@@ -237,12 +244,15 @@ TEST(FontAtlasBudget, HeldFontAndInflightTextureSurviveEviction)
 // from cache: no revision bump, no rebuild, however many frames pass.
 TEST(FontAtlasBudget, PerFrameWorkingSetIsBuiltOnce)
 {
+    if (!test::vulkanDeviceAvailable()) {
+        GTEST_SKIP() << "the Vulkan backend is not compiled into this build";
+    }
     SDLNativeWindow window;
     if (!createProbeWindow(window)) {
         GTEST_SKIP() << "SDL native window create failed";
     }
     const RenderCreateInfo renderCI{
-        .renderAPI = ERenderAPI::Vulkan,
+        .renderAPI       = ERenderAPI::Vulkan,
         .startupSurfaces = {
             StartupSurfaceDesc{
                 .window      = &window,
@@ -281,12 +291,15 @@ TEST(FontAtlasBudget, PerFrameWorkingSetIsBuiltOnce)
 // Sizes a sweep passed through once leave when they have idled out.
 TEST(FontAtlasBudget, IdleSizesAreDroppedAfterTheIdleWindow)
 {
+    if (!test::vulkanDeviceAvailable()) {
+        GTEST_SKIP() << "the Vulkan backend is not compiled into this build";
+    }
     SDLNativeWindow window;
     if (!createProbeWindow(window)) {
         GTEST_SKIP() << "SDL native window create failed";
     }
     const RenderCreateInfo renderCI{
-        .renderAPI = ERenderAPI::Vulkan,
+        .renderAPI       = ERenderAPI::Vulkan,
         .startupSurfaces = {
             StartupSurfaceDesc{
                 .window      = &window,
@@ -324,12 +337,15 @@ TEST(FontAtlasBudget, IdleSizesAreDroppedAfterTheIdleWindow)
 // rounded per size: 22px was 5% off 2x the 11px run).
 TEST(FontAtlasBudget, AdvanceScalesLinearlyWithRasterSize)
 {
+    if (!test::vulkanDeviceAvailable()) {
+        GTEST_SKIP() << "the Vulkan backend is not compiled into this build";
+    }
     SDLNativeWindow window;
     if (!createProbeWindow(window)) {
         GTEST_SKIP() << "SDL native window create failed";
     }
     const RenderCreateInfo renderCI{
-        .renderAPI = ERenderAPI::Vulkan,
+        .renderAPI       = ERenderAPI::Vulkan,
         .startupSurfaces = {
             StartupSurfaceDesc{
                 .window      = &window,

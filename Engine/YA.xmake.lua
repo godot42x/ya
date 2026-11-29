@@ -27,7 +27,12 @@ function ya_rhi_backend_deps()
     if ya_has_vulkan_backend() then
         table.insert(deps, "ya-rhi-vulkan")
     end
-    if ya_has_opengl_backend() then
+    -- With both backends on, the GL sources compile INTO ya-rhi-vulkan instead
+    -- of their own dylib: the dispatching factory and the abstract IRender's
+    -- RTTI have to sit in one image, and a GL dylib that also needed the Vulkan
+    -- one for them would be a link cycle. GL is its own target exactly when it
+    -- is the only backend.
+    if ya_has_opengl_backend() and not ya_has_vulkan_backend() then
         table.insert(deps, "ya-rhi-gl")
     end
     return deps
