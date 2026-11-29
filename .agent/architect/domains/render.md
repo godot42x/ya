@@ -20,6 +20,21 @@
   - P7 完成模型与地形迁移前，`ModelComponent` 与 `TerrainComponent` 暂留旧材质组件路径。
 - 关联：RES-AUTH-02、WORLD-AUTH-02
 
+### RENDER-AUTH-02 渲染资源只有 ImageResource 一种对象
+
+- 状态：目标（批准 2026-11-29）
+- 规则：
+  - 任何可采样、可作为渲染目标或被回读的图像，在渲染域与 RHI 的公开词汇里只有一个对象类型：`ImageResource`（`image` + `defaultView` + 保留视图 + `label`，由 `createImageResource` 创建）。
+  - `RenderTarget` 只是**声明**（`RenderTargetSpec`：一组附件、extent、samples、swapchain 标记、在飞帧数），不持有句柄、没有生命周期。“作为渲染目标”是用途与 pass 附件关系，不是另一种资源类型。
+  - `Texture` 只是**采样视图**（在 `ImageResource` 之上绑定采样方式），不拥有存储。
+  - 后端对象（GL FBO、`VkFramebuffer`、dynamic rendering 的附件描述）是派生实现，不进入跨层词汇；其缓存的键是附件 `ImageResource` 身份与 extent。
+  - 禁止与 `ImageResource` 等价的平行包装类型：不得新增只转发 getter 的资源类型；`RenderTexture` 在迁移完成后删除，并由 lint 拦截其再次出现。
+- 理由：同一张可渲染图像今天有 `ImageResource`、`RenderTexture`、`Texture`、`RenderTarget` 四个名字，读者要沿三层转发才能确认“这到底是什么”，每多一层包装就多一处寿命与失效的歧义，后端缓存键也失去唯一来源。统一后上层只回答三件事：资源是什么、视图怎么读、声明怎么组合。
+- 验证：review；lint:render-resource-vocabulary（`Engine/Source` 内出现 `RenderTexture` 即红）；test:ImageResource*
+- 偏差：
+  - `RenderTexture` 仍被 76 个文件使用，是本条款的迁移对象。
+  - `RenderTargetCreateInfo` 尚未改名，迁移中改为 `RenderTargetSpec`。
+- 关联：RENDER-EXT-01
 ### RENDER-EXT-01 材质类型由着色器声明，C++ 只消费生成链的投影
 
 - 状态：提议

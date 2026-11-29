@@ -79,6 +79,7 @@ completion_and_make_the_final_plan(this_plan);
 | `gui-editor-structure/` | GameEditor 结构收敛 |
 | `font-framework-convergence/` | 字体栈收敛 |
 | `editor-undo-redo/` | 编辑器 undo/redo |
+| `render-resource-unification/` | 渲染资源口径统一：`ImageResource` 是唯一资源对象，`RenderTargetSpec` 只是声明、`Texture` 只是采样视图；删除平行包装 `RenderTexture` 并加 lint 拦截（契约 RENDER-AUTH-02） |
 | `source-layout-subtraction/` | 目录/头文件布局减法（S1 已落地，S2–S5 进行中） |
 | `editor-ui-grouping/` | GameEditor/UI 关切分组（G1 已落地） |
 | `display-compose-encoding/` | display compose 只搬运不改色，且 surface 层不再持管线（F1–F3 已落地；仅剩 gamma 开关语义待定） |
