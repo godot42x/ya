@@ -90,10 +90,6 @@ local YA_UNANNOTATED_MODULES = {
     YA_MODULE_MANAGER_API = true,
     YA_PHYSICS_2D_API = true,
     YA_PHYSICS_API = true,
-    YA_RESOURCE_API = true,
-    YA_RESOURCE_CORE_API = true,
-    YA_RESOURCE_IMPORT_API = true,
-    YA_RESOURCE_LOADER_API = true,
     YA_SCRIPT_LUA_API = true,
 }
 

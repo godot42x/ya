@@ -24,7 +24,7 @@ struct AssetRecord;
 
 /// Work area handed to an importer. The importer records every input it read,
 /// registers products, and may write generation-local files into stagingDir.
-struct FAssetImportContext
+struct YA_RESOURCE_CORE_API FAssetImportContext
 {
     const AssetRecord&   asset;
     std::filesystem::path stagingDir;

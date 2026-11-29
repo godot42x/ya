@@ -18,7 +18,7 @@ namespace ya
 // non-asset path (Lua module, shader, font, glTF .bin). Assets are keyed by
 // identity; non-assets only ever appear as path literals. Two spellings of the
 // same file must be canonically equal before reaching the index.
-class AssetNodeKey
+class YA_RESOURCE_CORE_API AssetNodeKey
 {
   public:
     static AssetNodeKey ofAsset(const AssetId& id);

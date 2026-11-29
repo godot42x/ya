@@ -56,7 +56,7 @@ struct FAssetNodeDescription
     bool        bOwnsEdges = false;
 };
 
-struct FAssetCheckReport
+struct YA_RESOURCE_CORE_API FAssetCheckReport
 {
     std::string                contentRoot;
     /// The scanned roots: the content root plus the engine mounts the runtime

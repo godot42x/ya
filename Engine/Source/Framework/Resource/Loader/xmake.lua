@@ -8,7 +8,13 @@ target("ya-resource-loader")
     add_includedirs("./0_include", { public = true })
     -- The glb decoder is the only translation unit left here; the single-header
     -- implementation stays out of the unity build.
-    add_files("Model/TinyGLTF.cpp", { unity_ignored = true })
+    -- Same as Resource/STB.cpp: one implementation shared across the DLL
+    -- boundary with ya-resource-runtime and ya-resource-import, so this TU keeps
+    -- default visibility while the rest of the module hides.
+    add_files("Model/TinyGLTF.cpp", {
+        unity_ignored = true,
+        cxflags = (not is_plat("windows")) and "-fvisibility=default" or nil,
+    })
     add_headerfiles("./0_include/**.h", { public = true })
     add_headerfiles("**.h")
     add_deps("ya-foundation-core", "ya-resource-core", { public = true })

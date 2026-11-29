@@ -9,7 +9,13 @@ target("ya-resource-runtime")
     -- stb_image implementation lives here (not in the RHI backend) so the
     -- asset-import path can use stbi_* across the DLL boundary. Compiled
     -- separately because the single-header implementation is large.
-    add_files("STB.cpp", { unity_ignored = true })
+    -- This TU is the one shared stb implementation the asset-import path links
+    -- against across the DLL boundary, so it keeps default visibility while the
+    -- rest of the module hides.
+    add_files("STB.cpp", {
+        unity_ignored = true,
+        cxflags = (not is_plat("windows")) and "-fvisibility=default" or nil,
+    })
     add_headerfiles("./0_include/**.h", { public = true })
     add_headerfiles("**.h|Core/**.h|Loader/**.h|Import/**.h")
     add_deps("ya-foundation-core", "ya-rhi", "ya-resource-core", { public = true })

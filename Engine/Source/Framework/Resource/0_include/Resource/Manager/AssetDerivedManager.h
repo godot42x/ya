@@ -32,7 +32,7 @@ struct AssetRecord;
 /// refs still bound to the old generation keep reading their slot. freshness
 /// is a dirty mark -- refreshOwner() forces the next acquire to re-read
 /// current.json.
-class AssetDerivedManager
+class YA_RESOURCE_API AssetDerivedManager
 {
   public:
     explicit AssetDerivedManager(std::filesystem::path derivedRoot = {});

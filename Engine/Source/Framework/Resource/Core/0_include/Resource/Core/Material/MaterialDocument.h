@@ -206,7 +206,7 @@ YA_RESOURCE_CORE_API void deserializeMaterialSlotJson(FMaterialSlot& slot, const
     const FMaterialDocument& document, std::string_view vfsPath,
     const FnResolveMaterialDocument& resolveParent, std::string& error);
 
-struct MaterialDocumentTraits
+struct YA_RESOURCE_CORE_API MaterialDocumentTraits
 {
     static std::shared_ptr<FMaterialDocument> parse(const std::string& text, std::string& error);
     static void logCannotRead(const std::string& path);
