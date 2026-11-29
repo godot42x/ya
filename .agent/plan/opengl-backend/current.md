@@ -8,7 +8,9 @@
   门面；唯一虚表面 `ICommandSink`。
 - GL 设备与一帧（`recover/47`）：`GLCommandSink`、设备归属的 `GLState`、`GLRender`/`GLSwapchain`/
   `GLRenderSurfaceContext`；一帧回读按画面内容判定；`isRenderAPIAvailable(OpenGL)` 已翻正。
-- 上一代 GL 模型 14 个文件 2990 行已删；`Filter`/能力如实上报（无 SSBO、无 compute、无 push constant）。
+- 上一代 GL 模型 14 个文件 2990 行已删；能力如实上报（无 SSBO、无 compute、无 push constant）。
+- 呈现面接口已落地（`recover/48`）：`INativePresentationSurface` + `recreateForAPI` + 窗口持有 GL 上下文，
+  并修掉窗口重建泄漏与 SDL 视频子系统判定两个真 bug；P3 会把 `GLDevice` 一次性接到这道缝上。
 
 ## 下一步：改为移植优先
 
