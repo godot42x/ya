@@ -70,6 +70,20 @@
 - `RenderCapabilities` 需要新增 push constant 能力位，并对 SSBO / compute 的使用做 gate；
   没有 gate 的“不支持”等于静默黑屏。
 - 兼容管线的 shader 需要独立烘焙（去 SSBO/compute、push constant 映射到 UBO），属独立工程，不在 S4。
+## 档位模型（2026-11-29 定稿）
+
+三个词各有唯一真源，不再引入第四套词汇：
+
+| 词 | 是什么 | 真源 |
+| --- | --- | --- |
+| `RenderCapabilities` | 设备事实，构造期查询一次 | `RHI/Render.h`，后端如实上报（DEP-01 的唯一判据） |
+| Tier | 一份**具名 capability 组合** + 对应的 pass/变体集合；烘焙期选择，可多档烘焙后运行期选 | 一行 profile；`frontier` = compute + storageBuffer + drawIndirect + …，`compatible` = 其余设备能跑的集合 |
+| Technique | Tier 内用户可选的实现（Deferred / Forward+ / Forward） | 同一张 profile 的实现名，不是第二种能力判断 |
+
+- 没有「每材质 shading model」：材质只声明它需要的 capability 谓词（例如「需要 SSBO 光照列表」），由 Tier 的 capability 组合决定可用 / 降级 / 拒绝。UE 的 SM1/SM3/SM5 只是"按 feature 分级"的参考，不引入自己的等级名字。
+- 新增能力只有一条路径：加 `RenderCapabilities` 字段 + 后端如实上报；新增档位只有一条路径：加一行 profile，不改共享 pass（EXT-02）。
+- P4 的烘焙表按 `Tier × Technique` 组织；共享层不出现 tier 宏或按档位分支的运行时 `if`（DEP-01）。
+
 ## 移植优先（2026-11-29 用户指示）
 
 历史 main 上有一版**完整可用**的 GL 后端，与今天要的形状同源：它的 `ICommandSink` 声明在

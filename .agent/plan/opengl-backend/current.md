@@ -12,6 +12,10 @@
 - 呈现面接口已落地（`recover/48`）：`INativePresentationSurface` + `recreateForAPI` + 窗口持有 GL 上下文，
   并修掉窗口重建泄漏与 SDL 视频子系统判定两个真 bug；P3 会把 `GLDevice` 一次性接到这道缝上。
 
+## 档位模型（2026-11-29）
+
+- Tier = 具名 `RenderCapabilities` 组合（frontier / compatible），Technique = 档内实现（Deferred / Forward+ / Forward）；没有每材质 shading model，能力只走 capability 查询。P4 烘焙表按 Tier × Technique 组织。详见 plan.md。
+
 ## P2 结论（2026-11-29）
 
 - 资源层**不是超集**：今天的压缩格式上传与桌面真映射是历史那版没有的能力，整文件替换是净损失；
