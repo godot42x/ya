@@ -1,0 +1,105 @@
+# export-contract: libya-render-graph.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 20 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+ya::RGPassBuilder::declareCompute()
+ya::RGPassBuilder::declareCopy()
+ya::RGPassBuilder::declareRaster(ya::RGRasterPassDesc const&)
+ya::RGPassBuilder::dependsOn(ya::RGHandle<ya::RGPassHandleTag>)
+ya::RGPassBuilder::indirectRead(ya::RGHandle<ya::RGBufferHandleTag>, ya::RGBufferRange)
+ya::RGPassBuilder::read(ya::RGHandle<ya::RGTextureHandleTag>)
+ya::RGPassBuilder::storageRead(ya::RGHandle<ya::RGBufferHandleTag>, ya::RGBufferRange)
+ya::RGPassBuilder::storageReadWrite(ya::RGHandle<ya::RGBufferHandleTag>, ya::RGBufferRange)
+ya::RGPassBuilder::storageWrite(ya::RGHandle<ya::RGBufferHandleTag>, ya::RGBufferRange)
+ya::RGPassBuilder::transferDst(ya::RGHandle<ya::RGBufferHandleTag>, ya::RGBufferRange)
+ya::RGPassBuilder::transferDst(ya::RGHandle<ya::RGTextureHandleTag>)
+ya::RGPassBuilder::transferSrc(ya::RGHandle<ya::RGBufferHandleTag>, ya::RGBufferRange)
+ya::RGPassBuilder::transferSrc(ya::RGHandle<ya::RGTextureHandleTag>)
+ya::RGPassBuilder::uniformRead(ya::RGHandle<ya::RGBufferHandleTag>, ya::RGBufferRange)
+ya::RGPassBuilder::useColorAttachment(ya::RGHandle<ya::RGTextureHandleTag>)
+ya::RGPassBuilder::useDepthAttachment(ya::RGHandle<ya::RGTextureHandleTag>)
+ya::RGPassBuilder::write(ya::RGHandle<ya::RGTextureHandleTag>)
+ya::RGPassContext::getBuffer(ya::RGHandle<ya::RGBufferHandleTag>) const
+ya::RGPassContext::getBufferDesc(ya::RGHandle<ya::RGBufferHandleTag>) const
+ya::RGPassContext::getTexture(ya::RGHandle<ya::RGTextureHandleTag>) const
+ya::RGPassContext::getTextureDesc(ya::RGHandle<ya::RGTextureHandleTag>) const
+ya::RGRenderContext::RGPassBindingContext::resolveBufferDescriptor(ya::RGHandle<ya::RGBufferHandleTag>) const
+ya::RGRenderContext::RGPassBindingContext::resolveTextureDescriptor(ya::RGHandle<ya::RGTextureHandleTag>, ya::Sampler*) const
+ya::RGRenderContext::assertBufferAccess(ya::RGHandle<ya::RGBufferHandleTag>, std::initializer_list<ya::ERGBufferAccess>, char const*) const
+ya::RGRenderContext::assertBufferDeclared(ya::RGHandle<ya::RGBufferHandleTag>, char const*) const
+ya::RGRenderContext::assertTextureAccess(ya::RGHandle<ya::RGTextureHandleTag>, std::initializer_list<ya::ERGPassResourceAccess>, char const*) const
+ya::RGRenderContext::assertTextureDeclared(ya::RGHandle<ya::RGTextureHandleTag>, char const*) const
+ya::RGRenderContext::beginColorRendering(ya::RGRenderContext::ColorRenderingDesc const&) const
+ya::RGRenderContext::beginDeclaredRasterRendering() const
+ya::RGRenderContext::beginRasterRendering(ya::RGRasterPassDesc const&) const
+ya::RGRenderContext::copyBuffer(ya::RGHandle<ya::RGBufferHandleTag>, ya::RGHandle<ya::RGBufferHandleTag>, unsigned long long, unsigned long long, unsigned long long) const
+ya::RGRenderContext::copyTexture(ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>, ya::ImageCopy const&) const
+ya::RGRenderContext::copyTextureToBuffer(ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGBufferHandleTag>, std::__1::vector<ya::BufferImageCopy, std::__1::allocator<ya::BufferImageCopy>> const&) const
+ya::RGRenderContext::endRendering() const
+ya::RGRenderContext::findDeclaredBufferUsage(ya::RGHandle<ya::RGBufferHandleTag>) const
+ya::RGRenderContext::findDeclaredTextureUsage(ya::RGHandle<ya::RGTextureHandleTag>) const
+ya::RGRenderContext::getBuffer(ya::RGHandle<ya::RGBufferHandleTag>) const
+ya::RGRenderContext::getBufferDesc(ya::RGHandle<ya::RGBufferHandleTag>) const
+ya::RGRenderContext::getDeclaredRasterPlan() const
+ya::RGRenderContext::getRasterPassExecutionParams() const
+ya::RGRenderContext::getTexture(ya::RGHandle<ya::RGTextureHandleTag>) const
+ya::RGRenderContext::getTextureDesc(ya::RGHandle<ya::RGTextureHandleTag>) const
+ya::RGRenderContext::hasDeclaredBufferAccess(ya::RGHandle<ya::RGBufferHandleTag>, ya::ERGBufferAccess) const
+ya::RGRenderContext::hasDeclaredBufferUsage(ya::RGHandle<ya::RGBufferHandleTag>) const
+ya::RGRenderContext::hasDeclaredTextureAccess(ya::RGHandle<ya::RGTextureHandleTag>, ya::ERGPassResourceAccess) const
+ya::RGRenderContext::hasDeclaredTextureUsage(ya::RGHandle<ya::RGTextureHandleTag>) const
+ya::RGRenderContext::resolveBuffer(ya::RGHandle<ya::RGBufferHandleTag>) const
+ya::RGRenderContext::resolveTexture(ya::RGHandle<ya::RGTextureHandleTag>) const
+ya::RenderGraph::addPass(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::function<void (ya::RGPassBuilder&)> const&, std::__1::function<void (ya::RGRenderContext&)> const&)
+ya::RenderGraph::compile() const
+ya::RenderGraph::createBuffer(ya::RGBufferDesc const&)
+ya::RenderGraph::createPassContext(ya::RGHandle<ya::RGPassHandleTag>) const
+ya::RenderGraph::createTexture(ya::RGTextureDesc const&)
+ya::RenderGraph::debugDump(ya::RGCompiledGraph const&) const
+ya::RenderGraph::describeCompiledTopology(ya::RGCompiledGraph const&) const
+ya::RenderGraph::exportTexture(ya::RGHandle<ya::RGTextureHandleTag>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::RenderGraph::getBuffer(ya::RGHandle<ya::RGBufferHandleTag>) const
+ya::RenderGraph::getPass(ya::RGHandle<ya::RGPassHandleTag>) const
+ya::RenderGraph::getTexture(ya::RGHandle<ya::RGTextureHandleTag>) const
+ya::RenderGraph::hasExportRequest(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::RenderGraph::importBuffer(ya::RGImportedBufferDesc const&)
+ya::RenderGraph::importTexture(ya::RGImportedTextureDesc const&)
+ya::RenderGraphExecutionResult::bindExportedTexture(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::shared_ptr<ya::RenderTexture>)
+ya::RenderGraphExecutionResult::getExportedTexture(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::RenderGraphExecutionResult::getExportedTextureShared(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::RenderGraphExecutionResult::hasExportedTexture(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::RenderGraphExecutor::captureExecutionResult(ya::RGCompiledGraph const&, ya::RenderGraphExecutionResult&) const
+ya::RenderGraphExecutor::clear()
+ya::RenderGraphExecutor::execute(ya::RenderGraph const&, ya::CommandBuffer&, ya::RGCompiledGraph*, ya::RenderGraphExecutionResult*)
+ya::RenderGraphExecutor::executeCompiled(ya::RenderGraph const&, ya::RGCompiledGraph const&, ya::CommandBuffer&)
+ya::RenderGraphExecutor::finalizeImportedBufferStates(ya::RGCompiledGraph const&, ya::CommandBuffer&)
+ya::RenderGraphExecutor::finalizeImportedTextureStates(ya::RGCompiledGraph const&, ya::CommandBuffer&)
+ya::RenderGraphExecutor::findBufferState(std::__1::vector<ya::BufferResourceState, std::__1::allocator<ya::BufferResourceState>> const&, ya::BufferResourceState const&)
+ya::RenderGraphExecutor::prepare(ya::RenderGraph const&, ya::RGCompiledGraph&, ya::RenderGraphExecutionResult*)
+ya::RenderGraphExecutor::setBufferState(std::__1::vector<ya::BufferResourceState, std::__1::allocator<ya::BufferResourceState>>&, ya::BufferResourceState const&)
+ya::RenderGraphResourceRegistry::clear()
+ya::RenderGraphResourceRegistry::resolveBuffer(ya::RGHandle<ya::RGBufferHandleTag>) const
+ya::RenderGraphResourceRegistry::resolveTexture(ya::RGHandle<ya::RGTextureHandleTag>) const
+ya::RenderGraphResourceRegistry::resolveTextureShared(ya::RGHandle<ya::RGTextureHandleTag>) const
+ya::RenderGraphResourceRegistry::sync(ya::RenderGraph const&, ya::RGCompiledGraph const*)
+ya::RenderGraphResourceRegistry::~RenderGraphResourceRegistry()
+ya::RenderGraphResourceRegistry::~RenderGraphResourceRegistry()
+ya::addBufferCopyPass(ya::RenderGraph&, ya::RGBufferCopyParams const&)
+ya::makeHostWrittenImportedBufferDesc(std::__1::shared_ptr<ya::IBuffer> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::EBufferUsage, unsigned long long, unsigned long long, std::__1::optional<ya::BufferResourceState>)
+ya::makeImportedBufferDesc(std::__1::shared_ptr<ya::IBuffer> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::BufferResourceState, ya::EBufferUsage, std::__1::optional<ya::BufferResourceState>)
+ya::makeImportedTextureDesc(std::__1::shared_ptr<ya::ImageResource> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::EImageLayout::T, ya::EImageUsage::T, std::__1::optional<ya::Extent3D>)
+ya::makeImportedTextureDesc(std::__1::shared_ptr<ya::ImageResource> const&, std::__1::shared_ptr<ya::IImageView> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::EImageLayout::T, ya::EImageUsage::T, std::__1::optional<ya::Extent3D>)
+ya::makeImportedTextureDesc(ya::ImageResource const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::EImageLayout::T, ya::EImageUsage::T)
+ya::makeImportedTextureDesc(ya::RenderTexture const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::EImageLayout::T, ya::EImageUsage::T)
+ya::makeImportedTextureDesc(ya::Texture const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::EImageLayout::T, ya::EImageUsage::T)
+ya::makeReadbackImportedBufferDesc(std::__1::shared_ptr<ya::IBuffer> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::EBufferUsage, unsigned long long, unsigned long long)
+ya::reflection::Meta::ManipulateSpec::name
+ya::render_graph_trace::describeChanges(unsigned int)
+ya::render_graph_trace::isEnabled()
+ya::render_graph_trace::setEnabled(bool)
+ya::render_graph_trace::toString(ya::ERGRegistryEvent)

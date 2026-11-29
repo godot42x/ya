@@ -1,0 +1,41 @@
+# export-contract: libya-physics-2d.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 20 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::Collider2DComponent::_reflect_helper_instance
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::RigidBody2DComponent::_reflect_helper_instance
+guard variable for ya::Scene::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+typeinfo for ya::Physics2DSystem
+typeinfo name for ya::Physics2DSystem
+vtable for ya::Physics2DSystem
+ya::Physics2DSystem::Physics2DSystem()
+ya::Physics2DSystem::Physics2DSystem()
+ya::Physics2DSystem::adoptActiveScene()
+ya::Physics2DSystem::applyImpulse(unsigned int, glm::vec<2, float, (glm::qualifier)0>)
+ya::Physics2DSystem::bodyVelocity(unsigned int) const
+ya::Physics2DSystem::clearAllBodies()
+ya::Physics2DSystem::collectContacts()
+ya::Physics2DSystem::contacts() const
+ya::Physics2DSystem::init()
+ya::Physics2DSystem::onAppStateChanged(ya::AppState)
+ya::Physics2DSystem::onSceneActivated(ya::Scene*)
+ya::Physics2DSystem::onSceneDestroyed(ya::Scene*)
+ya::Physics2DSystem::onUpdate(float)
+ya::Physics2DSystem::reconcileBodies(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&)
+ya::Physics2DSystem::setBodyPosition(unsigned int, glm::vec<2, float, (glm::qualifier)0>)
+ya::Physics2DSystem::setBodyVelocity(unsigned int, glm::vec<2, float, (glm::qualifier)0>)
+ya::Physics2DSystem::shutdown()
+ya::Physics2DSystem::syncSceneState()
+ya::Physics2DSystem::writebackTransforms(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&)
+ya::Physics2DSystem::~Physics2DSystem()
+ya::Physics2DSystem::~Physics2DSystem()
+ya::Physics2DSystem::~Physics2DSystem()
+ya::reflection::Meta::ManipulateSpec::name

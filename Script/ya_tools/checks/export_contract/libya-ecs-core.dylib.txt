@@ -1,0 +1,23 @@
+# export-contract: libya-ecs-core.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 20 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+ya::ECSRegistry::get()
+ya::Entity::addComponentByName(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::Entity::operator bool() const
+ya::Entity::removeComponentByName(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::Entity::setName(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::SceneBus::get()
+ya::assembleComponentJson(void const*, unsigned long long, std::__1::basic_string_view<char, std::__1::char_traits<char>>, void (*)(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>&, unsigned long long, std::__1::basic_string_view<char, std::__1::char_traits<char>>))
+ya::componentUsesReflection(unsigned long long)
+ya::detail::entityIsSceneValid(ya::Entity const&)
+ya::detail::entityRenameViaScene(ya::Entity&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::detail::setEntitySceneBridge(void (*)(ya::Entity&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&), bool (*)(ya::Entity const&))
+ya::readComponentJson(void*, unsigned long long, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::reflection::Meta::ManipulateSpec::name

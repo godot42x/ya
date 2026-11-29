@@ -1,0 +1,94 @@
+# export-contract: libya-script-lua.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 20 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::CameraComponent::_reflect_helper_instance
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::LuaScriptAssetRef::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::Scene::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+typeinfo for ya::LuaScriptingSystem
+typeinfo name for ya::LuaScriptingSystem
+vtable for ya::LuaScriptingSystem
+ya::LuaScriptingSystem::LuaScriptingSystem()
+ya::LuaScriptingSystem::LuaScriptingSystem()
+ya::LuaScriptingSystem::bindChunk(ya::ScriptInstance&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::LuaScriptingSystem::call(ya::ScriptInstance&, ya::ELuaScriptCallback, float)
+ya::LuaScriptingSystem::callEachLoaded(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::span<refl::MetaValue const, 18446744073709551615ul>)
+ya::LuaScriptingSystem::callNamed(ya::ScriptInstance&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::span<refl::MetaValue const, 18446744073709551615ul>, ya::ENamedCallError)
+ya::LuaScriptingSystem::destroy(ya::ScriptInstance&)
+ya::LuaScriptingSystem::destroyAll()
+ya::LuaScriptingSystem::disableHotReload()
+ya::LuaScriptingSystem::dropInstance(unsigned long long)
+ya::LuaScriptingSystem::enableHotReload()
+ya::LuaScriptingSystem::eraseLive(unsigned long long)
+ya::LuaScriptingSystem::exportPersistentState()
+ya::LuaScriptingSystem::findLive(unsigned long long)
+ya::LuaScriptingSystem::findLive(unsigned long long) const
+ya::LuaScriptingSystem::flushPersistentScripts()
+ya::LuaScriptingSystem::holdFunction(lua_State*, int)
+ya::LuaScriptingSystem::hostOf(ya::ScriptInstance const&) const
+ya::LuaScriptingSystem::importPersistentState(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::LuaScriptingSystem::init()
+ya::LuaScriptingSystem::invokeFunction(unsigned long long, unsigned long long, std::__1::span<refl::MetaValue const, 18446744073709551615ul>)
+ya::LuaScriptingSystem::liveCount()
+ya::LuaScriptingSystem::liveIds() const
+ya::LuaScriptingSystem::load(ya::ScriptInstance&, std::__1::unique_ptr<ya::IScriptInstanceHost, std::__1::default_delete<ya::IScriptInstanceHost>>)
+ya::LuaScriptingSystem::markSaveRestored()
+ya::LuaScriptingSystem::onEntityDestroying(ya::Entity&)
+ya::LuaScriptingSystem::onStop()
+ya::LuaScriptingSystem::onUpdate(float)
+ya::LuaScriptingSystem::persistentState()
+ya::LuaScriptingSystem::pushHeldFunction(lua_State*, unsigned long long)
+ya::LuaScriptingSystem::pushLiveSelf(lua_State*, unsigned long long)
+ya::LuaScriptingSystem::readSource(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
+ya::LuaScriptingSystem::releaseFunction(unsigned long long)
+ya::LuaScriptingSystem::reloadInstance(ya::IScriptInstanceHost*, unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::LuaScriptingSystem::reloadScript(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::LuaScriptingSystem::resetPersistentState()
+ya::LuaScriptingSystem::retainFunction(unsigned long long)
+ya::LuaScriptingSystem::runtimeIdOfSelf(lua_State*, int) const
+ya::LuaScriptingSystem::saveRestored() const
+ya::LuaScriptingSystem::selfOf(unsigned long long) const
+ya::LuaScriptingSystem::setRuntimeServices(ya::WorldScriptServices)
+ya::LuaScriptingSystem::setServices(ya::WorldScriptServices)
+ya::LuaScriptingSystem::shutdown()
+ya::LuaScriptingSystem::systemForState(lua_State*)
+ya::LuaScriptingSystem::treeRanks(ya::Scene&)
+ya::LuaScriptingSystem::~LuaScriptingSystem()
+ya::LuaScriptingSystem::~LuaScriptingSystem()
+ya::LuaScriptingSystem::~LuaScriptingSystem()
+ya::appendDefaultModuleSearchPaths(sol::state&, VirtualFileSystem*)
+ya::applyScriptPropertyOverrides(ya::ScriptInstance const&, sol::basic_table_core<false, sol::basic_reference<false>>, sol::state&)
+ya::callEntityScript(ya::Entity&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::span<refl::MetaValue const, 18446744073709551615ul>)
+ya::callLoadedWorldScripts(ya::IWorldScriptRuntime&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::span<refl::MetaValue const, 18446744073709551615ul>)
+ya::callScriptInstance(ya::IWorldScriptRuntime&, ya::ScriptInstance&, ya::EScriptCallback, float)
+ya::callScriptInstanceNamed(ya::IWorldScriptRuntime&, ya::ScriptInstance&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::span<refl::MetaValue const, 18446744073709551615ul>, bool)
+ya::captureScriptProperties(ya::ScriptInstance&, sol::basic_table_core<false, sol::basic_reference<false>>)
+ya::createScriptPropertyPreview()
+ya::destroyScriptInstance(ya::IWorldScriptRuntime&, ya::ScriptInstance&)
+ya::destroyScriptPropertyPreview(ya::IScriptPropertyPreview*)
+ya::dropLuaScriptLive(unsigned long long)
+ya::entityScriptSelf(ya::IWorldScriptRuntime&, ya::Entity&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::installLuaScriptBackend()
+ya::isLuaScriptObject(lua_State*, int)
+ya::loadScriptInstance(ya::IWorldScriptRuntime&, ya::ScriptInstance&, std::__1::unique_ptr<ya::IScriptInstanceHost, std::__1::default_delete<ya::IScriptInstanceHost>>)
+ya::pushLuaValue(lua_State*, refl::MetaValue const&)
+ya::reflection::Meta::ManipulateSpec::name
+ya::registerEntityScriptCall()
+ya::registerLuaScriptBindings(sol::state_view)
+ya::retainInstanceFunction(unsigned long long, ya::script::ScriptFnHandle)
+ya::scriptFunctionAlive(ya::script::ScriptFnHandle)
+ya::scriptInstanceListenerOwner(unsigned long long)
+ya::sol_lua_get(sol::types<ya::LuaScriptObject>, lua_State*, int, sol::stack::record&)
+ya::sol_lua_push(lua_State*, ya::LuaScriptObject const&)
+ya::toScriptValue(lua_State*, int, unsigned long long)
+ya::uninstallLuaScriptBackend()

@@ -1,0 +1,76 @@
+# export-contract: libya-ecs-systems.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 280 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::CameraComponent::_reflect_helper_instance
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::MaterialAssetRef::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::Scene::_reflect_helper_instance
+guard variable for ya::TerrainComponent::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+typeinfo for ya::JSScriptingSystem
+typeinfo for ya::SkeletonAnimationSystem
+typeinfo for ya::TerrainComponent
+typeinfo for ya::TransformSystem
+typeinfo name for ya::JSScriptingSystem
+typeinfo name for ya::SkeletonAnimationSystem
+typeinfo name for ya::TerrainComponent
+typeinfo name for ya::TransformSystem
+vtable for ya::JSScriptingSystem
+vtable for ya::SkeletonAnimationSystem
+vtable for ya::TerrainComponent
+vtable for ya::TransformSystem
+ya::CameraComponent::getProjection(float) const
+ya::CameraComponent::getProjection(glm::vec<2, float, (glm::qualifier)0>) const
+ya::FreeCameraController::handleKeyboardInput(glm::vec<3, float, (glm::qualifier)0>&, glm::vec<3, float, (glm::qualifier)0> const&, ya::InputManager const&, float)
+ya::FreeCameraController::handleMouseRotation(glm::vec<3, float, (glm::qualifier)0>&, ya::InputManager const&, float)
+ya::FreeCameraController::update(ya::FreeCamera&, ya::InputManager const&, float)
+ya::FreeCameraController::update(ya::TransformComponent&, ya::CameraComponent&, ya::InputManager const&, float)
+ya::JSScriptingSystem::JSScriptingSystem()
+ya::JSScriptingSystem::JSScriptingSystem()
+ya::JSScriptingSystem::evalJS(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::JSScriptingSystem::init()
+ya::JSScriptingSystem::invoke(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::JSScriptingSystem::shutdown()
+ya::JSScriptingSystem::~JSScriptingSystem()
+ya::JSScriptingSystem::~JSScriptingSystem()
+ya::JSScriptingSystem::~JSScriptingSystem()
+ya::LuaScriptComponent::releaseLuaHandles()
+ya::ScriptInstance::normalizeScriptPath(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::SkeletonAnimationSystem::onUpdate(float)
+ya::SkeletonAnimationSystem::setSceneProvider(std::__1::function<ya::Scene* ()>)
+ya::SkeletonAnimationSystem::setTickPolicy(std::__1::function<bool ()>)
+ya::TerrainComponent::invalidate(unsigned long long)
+ya::TerrainComponent::onPostSerialize()
+ya::TransformSystem::computeLocalMatrix(ya::TransformComponent*)
+ya::TransformSystem::computeWorldMatrix(ya::TransformComponent*)
+ya::TransformSystem::onUpdate(float)
+ya::TransformSystem::setSceneProvider(std::__1::function<ya::Scene* ()>)
+ya::TransformSystem::setWorldPosition(ya::TransformComponent*, glm::vec<3, float, (glm::qualifier)0> const&)
+ya::TransformSystem::setWorldTransform(ya::TransformComponent*, glm::mat<4, 4, float, (glm::qualifier)0> const&)
+ya::TransformSystem::updateFlatTransforms(ya::Scene*)
+ya::TransformSystem::updateNode3D(ya::Node3D*, glm::mat<4, 4, float, (glm::qualifier)0> const*)
+ya::TransformSystem::updateNodeTree(ya::Node*, glm::mat<4, 4, float, (glm::qualifier)0> const*)
+ya::buildCameraRenderMatrices(ya::CameraComponent const&, ya::Entity*, glm::vec<2, float, (glm::qualifier)0>)
+ya::cameraViewFromOwner(ya::Entity*)
+ya::createWorldScriptRuntime()
+ya::dropScriptInstance(unsigned long long)
+ya::reflection::Meta::ManipulateSpec::name
+ya::resolveCameraViewFraming(ya::CameraComponent const&, float, glm::vec<2, float, (glm::qualifier)0>)
+ya::scriptPropertyPreview()
+ya::scriptViewAspect(ya::CameraComponent const*, glm::vec<2, float, (glm::qualifier)0>)
+ya::scriptViewSize(ya::CameraComponent const*, glm::vec<2, float, (glm::qualifier)0>)
+ya::setDropScriptInstance(void (*)(unsigned long long))
+ya::setScriptPropertyPreview(ya::IScriptPropertyPreview*)
+ya::setUILogicAuthoring(ya::IUILogicAuthoring*)
+ya::setWorldScriptRuntimeFactory(ya::IWorldScriptRuntime* (*)())
+ya::snapWorldXY(glm::vec<3, float, (glm::qualifier)0>, float, float, float)
+ya::uiLogicAuthoring()

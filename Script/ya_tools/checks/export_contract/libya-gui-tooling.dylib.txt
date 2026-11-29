@@ -1,0 +1,41 @@
+# export-contract: libya-gui-tooling.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 72 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::UIBorder::_reflect_helper_instance
+guard variable for ya::UIBoxLayout::_reflect_helper_instance
+guard variable for ya::UIButton::_reflect_helper_instance
+guard variable for ya::UICanvasPanel::_reflect_helper_instance
+guard variable for ya::UICheckBox::_reflect_helper_instance
+guard variable for ya::UIComboBox::_reflect_helper_instance
+guard variable for ya::UIContainer::_reflect_helper_instance
+guard variable for ya::UIElement::_reflect_helper_instance
+guard variable for ya::UIExpander::_reflect_helper_instance
+guard variable for ya::UIExpanderHeader::_reflect_helper_instance
+guard variable for ya::UIImage::_reflect_helper_instance
+guard variable for ya::UIMenu::_reflect_helper_instance
+guard variable for ya::UIMenuBarItem::_reflect_helper_instance
+guard variable for ya::UIMenuItem::_reflect_helper_instance
+guard variable for ya::UIOverlay::_reflect_helper_instance
+guard variable for ya::UIPopupOverlay::_reflect_helper_instance
+guard variable for ya::UIScrollLayout::_reflect_helper_instance
+guard variable for ya::UIScrollViewport::_reflect_helper_instance
+guard variable for ya::UISelectableRow::_reflect_helper_instance
+guard variable for ya::UISingleChildLayout::_reflect_helper_instance
+guard variable for ya::UISizeBox::_reflect_helper_instance
+guard variable for ya::UISlider::_reflect_helper_instance
+guard variable for ya::UISplitLayout::_reflect_helper_instance
+guard variable for ya::UISplitPane::_reflect_helper_instance
+guard variable for ya::UISwitch::_reflect_helper_instance
+guard variable for ya::UIText::_reflect_helper_instance
+guard variable for ya::UITextField::_reflect_helper_instance
+guard variable for ya::UIWrapLayout::_reflect_helper_instance
+guard variable for ya::UIWrapPanel::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+ya::reflection::Meta::ManipulateSpec::name

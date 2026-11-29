@@ -224,6 +224,12 @@ CHECKS: tuple[Check, ...] = (
     # its own because a checker that cannot go red is not a checker.
     _row("image-state", "ya_tools/checks/check_image_state.py", "--strict"),
     _row("image-state-selftest", "ya_tools/checks/check_image_state.py", "--self-test"),
+    # Hiding is the default, so every visible symbol is a deliberate annotation. This row
+    # compares each image's own symbols with a committed table in BOTH directions, and counts
+    # (never judges) the third-party symbols the static packages drag in. Its selftest is a row
+    # of its own: a gate that can only show green has not been shown to work.
+    _row("export-contract", "ya_tools/checks/check_export_contract.py"),
+    _row("export-contract-selftest", "ya_tools/checks/check_export_contract.py", "--self-test"),
     _row("design-tokens", "../Design/regen.py", "--check", failure="stale",
          fix="uv run --python 3.12 python Design/regen.py"),
     # The probe reports two different non-zero results and this row must not flatten them: 2 is

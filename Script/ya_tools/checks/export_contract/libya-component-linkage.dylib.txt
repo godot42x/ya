@@ -1,0 +1,33 @@
+# export-contract: libya-component-linkage.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 20 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::Scene::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+typeinfo for ya::LinkageFramework
+typeinfo name for ya::LinkageFramework
+vtable for ya::LinkageFramework
+ya::LinkageFramework::LinkageFramework()
+ya::LinkageFramework::LinkageFramework()
+ya::LinkageFramework::addRule(std::__1::shared_ptr<ya::ILinkageRule>)
+ya::LinkageFramework::clearRules()
+ya::LinkageFramework::findScene(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&)
+ya::LinkageFramework::init()
+ya::LinkageFramework::onComponentRemoved(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
+ya::LinkageFramework::onSceneDestroy(ya::Scene*)
+ya::LinkageFramework::onSceneInit(ya::Scene*)
+ya::LinkageFramework::scheduleDeferred(ya::Scene*, std::__1::function<void ()>)
+ya::LinkageFramework::setFrameTaskSink(std::__1::function<void (std::__1::function<void ()>)>)
+ya::LinkageFramework::setSceneManager(ya::SceneManager*)
+ya::LinkageFramework::shutdown()
+ya::LinkageFramework::~LinkageFramework()
+ya::LinkageFramework::~LinkageFramework()
+ya::LinkageFramework::~LinkageFramework()
+ya::reflection::Meta::ManipulateSpec::name

@@ -1,0 +1,50 @@
+# export-contract: libya-app-control.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 52 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+ya::AppAutomationControlServer::AppAutomationControlServer()
+ya::AppAutomationControlServer::AppAutomationControlServer()
+ya::AppAutomationControlServer::completeRequest(std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>)
+ya::AppAutomationControlServer::consumePendingRequests()
+ya::AppAutomationControlServer::enqueueRequest(std::__1::shared_ptr<ya::AppAutomationControlServer::Request>)
+ya::AppAutomationControlServer::init(unsigned short)
+ya::AppAutomationControlServer::listenerMain()
+ya::AppAutomationControlServer::processRpcLine(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AppAutomationControlServer::shutdown()
+ya::AppAutomationControlServer::~AppAutomationControlServer()
+ya::AppAutomationControlServer::~AppAutomationControlServer()
+ya::AppAutomationRunController::AppAutomationRunController(ya::AppAutomationRunOptions const&)
+ya::AppAutomationRunController::AppAutomationRunController(ya::AppAutomationRunOptions const&)
+ya::AppAutomationRunController::getCompletedFrameCount() const
+ya::AppAutomationRunController::getElapsedSeconds() const
+ya::AppAutomationRunController::getExitReason() const
+ya::AppAutomationRunController::getOptions() const
+ya::AppAutomationRunController::markTickCompleted()
+ya::AppAutomationRunController::requestAppClose()
+ya::AppAutomationRunController::requestRemoteQuit()
+ya::AppAutomationRunController::reset(ya::AppAutomationRunOptions const&)
+ya::AppAutomationRunController::shouldExit() const
+ya::AutomationMethodRegistry::add(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<void (std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)>)
+ya::AutomationMethodRegistry::dispatch(std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&, ya::AppAutomationControlServer&) const
+ya::GuiScenarioExecutor::GuiScenarioExecutor(ya::IGuiEventSink&, std::__1::function<void (unsigned int)>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)>, std::__1::function<bool (std::__1::basic_string_view<char, std::__1::char_traits<char>>)>, std::__1::function<bool (ya::GuiScenarioStep const&, glm::vec<2, float, (glm::qualifier)0>&, glm::vec<2, float, (glm::qualifier)0>&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)>)
+ya::GuiScenarioExecutor::GuiScenarioExecutor(ya::IGuiEventSink&, std::__1::function<void (unsigned int)>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)>, std::__1::function<bool (std::__1::basic_string_view<char, std::__1::char_traits<char>>)>, std::__1::function<bool (ya::GuiScenarioStep const&, glm::vec<2, float, (glm::qualifier)0>&, glm::vec<2, float, (glm::qualifier)0>&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)>)
+ya::GuiScenarioExecutor::run(std::__1::vector<ya::GuiScenarioStep, std::__1::allocator<ya::GuiScenarioStep>> const&)
+ya::GuiScenarioExecutor::runJsonl(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::applyAutomationRunArgs(int, char**, ya::AppAutomationRunOptions&)
+ya::diffBmpFiles(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, unsigned char, float)
+ya::emitGuiScenarioStep(ya::IGuiEventSink&, ya::GuiScenarioStep const&)
+ya::evaluateAutomationExitReason(unsigned long long, ya::AppAutomationRunOptions const&)
+ya::getAutomationExitReasonName(ya::EAppAutomationExitReason)
+ya::keyFromName(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::loadGuiScenarioFile(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>*)
+ya::makeAutomationError(ya::AppAutomationControlServer::Request const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::makeAutomationSuccess(ya::AppAutomationControlServer::Request const&, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>)
+ya::parseGuiScenario(std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>*)
+ya::reflection::Meta::ManipulateSpec::name
+ya::shouldAutomationExitAfterLifetime(double, double)
+ya::shouldAutomationExitAfterTick(unsigned long long, unsigned long long)

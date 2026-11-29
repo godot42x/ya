@@ -1,0 +1,47 @@
+# export-contract: libya-scene-serialization.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 22 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::PrefabAssetRef::_reflect_helper_instance
+guard variable for ya::PrefabInstanceComponent::_reflect_helper_instance
+guard variable for ya::Scene::_reflect_helper_instance
+guard variable for ya::SceneAssetRef::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+ya::FPrefabDocument::findNode(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::PrefabDocumentTraits::logCannotRead(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::PrefabDocumentTraits::logInvalid(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::PrefabDocumentTraits::parse(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::PrefabInstanceComponent::findOverride(std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::PrefabInstanceComponent::hasOverride(std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::PrefabInstanceComponent::revertOverride(std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::PrefabInstanceComponent::setOverride(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>)
+ya::PrefabInstanceComponent::unresolvedOverrides(ya::FPrefabDocument const&) const
+ya::SceneSerializer::deserialize(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&)
+ya::SceneSerializer::deserializeComponents(ya::Entity*, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&)
+ya::SceneSerializer::deserializeEntity(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&)
+ya::SceneSerializer::deserializeNodeTree(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, ya::Node*, std::__1::unordered_map<unsigned long long, ya::Entity*, std::__1::hash<unsigned long long>, std::__1::equal_to<unsigned long long>, std::__1::allocator<std::__1::pair<unsigned long long const, ya::Entity*>>> const&)
+ya::SceneSerializer::loadFromFile(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::SceneSerializer::normalizePaths(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>&)
+ya::SceneSerializer::saveToFile(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::SceneSerializer::serialize()
+ya::SceneSerializer::serializeComponents(ya::Entity*)
+ya::SceneSerializer::serializeEntity(ya::Entity*)
+ya::SceneSerializer::serializeNodeTree(ya::Node*)
+ya::capturePrefabDocument(ya::Scene&, ya::Node*, ya::FPrefabDocument&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::deserializePrefabInstanceChildren(ya::Scene&, ya::Entity&, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, ya::FPrefabDocument const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::deserializePrefabInstanceFields(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, ya::PrefabInstanceComponent&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::expandPrefabInstance(ya::Scene&, ya::Entity&, ya::PrefabInstanceComponent&, ya::FPrefabDocument const&)
+ya::parsePrefabDocumentJson(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, ya::FPrefabDocument&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::reflection::Meta::ManipulateSpec::name
+ya::refreshPrefabInstances(ya::Scene&)
+ya::serializePrefabDocumentJson(ya::FPrefabDocument const&)
+ya::serializePrefabInstanceEntity(ya::Entity&, ya::PrefabInstanceComponent&)

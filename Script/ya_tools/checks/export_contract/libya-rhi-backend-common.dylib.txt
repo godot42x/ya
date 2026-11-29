@@ -1,0 +1,48 @@
+# export-contract: libya-rhi-backend-common.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 310 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+non-virtual thunk to ya::TextureLibrary::getDefaultSampler()
+non-virtual thunk to ya::TextureLibrary::getWhiteTexture()
+non-virtual thunk to ya::TextureLibrary::shutdown()
+typeinfo for ya::TextureLibrary
+typeinfo name for ya::TextureLibrary
+vtable for ya::TextureLibrary
+ya::Texture::createCubeMap(ya::IRender&, ya::CubeMapCreateInfo const&)
+ya::Texture::createCubeMapFromMemory(ya::IRender&, ya::CubeMapMemoryCreateInfo const&)
+ya::Texture::createSolidCubeMap(ya::IRender&, ya::ColorRGBA<unsigned char> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::Texture::fromData(ya::IRender&, unsigned int, unsigned int, std::__1::vector<ya::ColorRGBA<unsigned char>, std::__1::allocator<ya::ColorRGBA<unsigned char>>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::Texture::fromData(ya::IRender&, unsigned int, unsigned int, void const*, unsigned long, ya::EFormat::T, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::Texture::fromMemory(ya::IRender&, ya::TextureMemoryCreateInfo const&)
+ya::Texture::initCubeMapFromMemory(ya::IRender&, ya::CubeMapMemoryCreateInfo const&)
+ya::Texture::initFallbackTexture(ya::IRender&, void const*, unsigned long, unsigned int, unsigned int)
+ya::Texture::initFromData(ya::IRender&, void const*, unsigned long, unsigned int, unsigned int, ya::EFormat::T, unsigned int, bool)
+ya::Texture::setLabel(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::Texture::updateRegion(ya::IRender&, unsigned int, unsigned int, unsigned int, unsigned int, void const*, unsigned int, unsigned int)
+ya::Texture::updateRegions(ya::IRender&, void const*, std::__1::span<ya::Texture::RegionUpdate const, 18446744073709551615ul>)
+ya::Texture::wrap(std::__1::shared_ptr<ya::IImage>, std::__1::shared_ptr<ya::IImageView>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::TextureBinding::getImageViewHandle() const
+ya::TextureBinding::getSamplerHandle() const
+ya::TextureLibrary::clearCache()
+ya::TextureLibrary::createSamplers(ya::IRender*)
+ya::TextureLibrary::createTextures(ya::IRender*)
+ya::TextureLibrary::get()
+ya::TextureLibrary::getBlackTexture()
+ya::TextureLibrary::getCheckerboardTexture()
+ya::TextureLibrary::getClampLinearSampler()
+ya::TextureLibrary::getClampNearestSampler()
+ya::TextureLibrary::getDefaultSampler()
+ya::TextureLibrary::getFlatNormalTexture()
+ya::TextureLibrary::getLinearSampler()
+ya::TextureLibrary::getMultiPixelTexture()
+ya::TextureLibrary::getNearestSampler()
+ya::TextureLibrary::getSampler(ya::EFilter::T, ya::ESamplerAddressMode::T)
+ya::TextureLibrary::getWhiteTexture()
+ya::TextureLibrary::init(ya::IRender*)
+ya::TextureLibrary::shutdown()
+ya::reflection::Meta::ManipulateSpec::name

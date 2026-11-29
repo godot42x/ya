@@ -1,0 +1,77 @@
+# export-contract: libya-render-ecs-adapters.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 20 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::BillboardComponent::_reflect_helper_instance
+guard variable for ya::CameraComponent::_reflect_helper_instance
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::FPBRFamilyParams::_reflect_helper_instance
+guard variable for ya::FPhongFamilyParams::_reflect_helper_instance
+guard variable for ya::FUnlitFamilyParams::_reflect_helper_instance
+guard variable for ya::MaterialAssetRef::_reflect_helper_instance
+guard variable for ya::MeshAssetRef::_reflect_helper_instance
+guard variable for ya::MeshRendererComponent::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::Scene::_reflect_helper_instance
+guard variable for ya::SkinnedMeshRendererComponent::_reflect_helper_instance
+guard variable for ya::Sprite2DComponent::_reflect_helper_instance
+guard variable for ya::TerrainComponent::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+typeinfo for ya::CompanionManager
+typeinfo for ya::MaterialRenderLinkageRule
+typeinfo name for ya::CompanionManager
+typeinfo name for ya::MaterialRenderLinkageRule
+vtable for ya::CompanionManager
+vtable for ya::MaterialRenderLinkageRule
+ya::CompanionManager::CompanionManager(ya::LinkageFramework*)
+ya::CompanionManager::CompanionManager(ya::LinkageFramework*)
+ya::CompanionManager::activeSpec(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const&, entt::entity)
+ya::CompanionManager::activeSpecs(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const&, entt::entity)
+ya::CompanionManager::disconnectScene(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&)
+ya::CompanionManager::eachCompanion(ya::Scene&, std::__1::function<void (ya::Entity&, ya::EAssetPackClass)> const&)
+ya::CompanionManager::featureMaskOf(ya::Entity const&)
+ya::CompanionManager::findCompanion(ya::Scene&, ya::Entity&)
+ya::CompanionManager::hostEntityIdOf(ya::Entity const&)
+ya::CompanionManager::hostOf(ya::Entity const&)
+ya::CompanionManager::isAuthorEditable(ya::Entity const&)
+ya::CompanionManager::isGeneratedCompanion(ya::Entity const&)
+ya::CompanionManager::kindOf(ya::Entity const&)
+ya::CompanionManager::onComponentRemoved(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
+ya::CompanionManager::onHostSignal(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity)
+ya::CompanionManager::onSceneInit(ya::Scene*)
+ya::CompanionManager::onSceneUnload(ya::Scene*)
+ya::CompanionManager::onTransformSignal(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity)
+ya::CompanionManager::packClassOf(ya::Entity const&)
+ya::CompanionManager::reconcileNow(ya::Scene&, entt::entity)
+ya::CompanionManager::reconcileScene(ya::Scene&, entt::entity)
+ya::CompanionManager::scheduleReconcile(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity)
+ya::CompanionManager::~CompanionManager()
+ya::CompanionManager::~CompanionManager()
+ya::CompanionManager::~CompanionManager()
+ya::MaterialRenderLinkageRule::MaterialRenderLinkageRule(ya::LinkageFramework*)
+ya::MaterialRenderLinkageRule::MaterialRenderLinkageRule(ya::LinkageFramework*)
+ya::MaterialRenderLinkageRule::disconnectScene(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&)
+ya::MaterialRenderLinkageRule::onComponentRemoved(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
+ya::MaterialRenderLinkageRule::onMaterialEvent(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity)
+ya::MaterialRenderLinkageRule::onSceneInit(ya::Scene*)
+ya::MaterialRenderLinkageRule::onSceneUnload(ya::Scene*)
+ya::MaterialRenderLinkageRule::~MaterialRenderLinkageRule()
+ya::MaterialRenderLinkageRule::~MaterialRenderLinkageRule()
+ya::MaterialRenderLinkageRule::~MaterialRenderLinkageRule()
+ya::RayCastMousePickingSystem::pickEntity(ya::Scene*, float, float, float, float, glm::mat<4, 4, float, (glm::qualifier)0>, glm::mat<4, 4, float, (glm::qualifier)0>)
+ya::RayCastMousePickingSystem::raycast(ya::Scene*, ya::Ray const&)
+ya::RayCastMousePickingSystem::raycastBillboards(ya::Scene*, ya::Ray const&, glm::mat<4, 4, float, (glm::qualifier)0> const&, glm::vec<3, float, (glm::qualifier)0> const&, float, ya::AppState)
+ya::RayCastMousePickingSystem::setAppStateProvider(std::__1::function<ya::AppState ()>)
+ya::drawPhysicsCollisionDebug(ya::Scene&, ya::PhysicsDebugLineCollector const&)
+ya::makeCameraCompanionSpec(ya::CameraCompanionPolicy const&)
+ya::makeDirectionalLightCompanionSpec(ya::LightBillboardConfig const&)
+ya::makePointLightCompanionSpec(ya::LightBillboardConfig const&)
+ya::makeSpotLightCompanionSpec(ya::LightBillboardConfig const&)
+ya::reflection::Meta::ManipulateSpec::name

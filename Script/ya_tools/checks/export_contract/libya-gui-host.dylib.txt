@@ -1,0 +1,299 @@
+# export-contract: libya-gui-host.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 24 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::UIBorder::_reflect_helper_instance
+guard variable for ya::UIBoxLayout::_reflect_helper_instance
+guard variable for ya::UIElement::_reflect_helper_instance
+guard variable for ya::UIScrollLayout::_reflect_helper_instance
+guard variable for ya::UISingleChildLayout::_reflect_helper_instance
+guard variable for ya::UISplitLayout::_reflect_helper_instance
+guard variable for ya::UIText::_reflect_helper_instance
+guard variable for ya::UIWrapLayout::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+non-virtual thunk to ya::GUIWindowHost::closeRequested() const
+non-virtual thunk to ya::GUIWindowHost::isMinimized() const
+non-virtual thunk to ya::GUIWindowHost::nativeWindow() const
+non-virtual thunk to ya::GUIWindowHost::surfaceContext() const
+non-virtual thunk to ya::GUIWindowHost::tree() const
+non-virtual thunk to ya::GUIWindowHost::~GUIWindowHost()
+non-virtual thunk to ya::GUIWindowHost::~GUIWindowHost()
+typeinfo for ya::GUIApp
+typeinfo for ya::GUIHeadlessHost
+typeinfo for ya::GUIWindowHost
+typeinfo for ya::GUIWindowManager
+typeinfo for ya::GuiBenchmarkRun
+typeinfo name for ya::GUIApp
+typeinfo name for ya::GUIHeadlessHost
+typeinfo name for ya::GUIWindowHost
+typeinfo name for ya::GUIWindowManager
+typeinfo name for ya::GuiBenchmarkRun
+vtable for ya::GUIApp
+vtable for ya::GUIHeadlessHost
+vtable for ya::GUIWindowHost
+vtable for ya::GUIWindowManager
+vtable for ya::GuiBenchmarkRun
+ya::AppBootstrap::configureBundledGraphicsRuntimeEnv()
+ya::AppBootstrap::initializeProcessCore()
+ya::AppBootstrap::initializeVirtualFileSystem()
+ya::AppBootstrap::isEngineTree(std::__1::__fs::filesystem::path const&)
+ya::AppBootstrap::isPackagedRuntimeRoot(std::__1::__fs::filesystem::path const&)
+ya::GUIApp::GUIApp(ya::FGUIWindowHostConfig const&, ya::IGUIAppDelegate&)
+ya::GUIApp::GUIApp(ya::FGUIWindowHostConfig const&, ya::IGUIAppDelegate&)
+ya::GUIApp::adoptDragSource()
+ya::GUIApp::applyDeferredCloses()
+ya::GUIApp::applyPointerUniverse()
+ya::GUIApp::bindDragRouter()
+ya::GUIApp::cancelCrossWindowDrag()
+ya::GUIApp::closeWindow(unsigned int)
+ya::GUIApp::crossWindowDragEnterCount() const
+ya::GUIApp::crossWindowDragHoverId() const
+ya::GUIApp::crossWindowDragLeaveCount() const
+ya::GUIApp::crossWindowDragSourceId() const
+ya::GUIApp::extraWindowCount() const
+ya::GUIApp::findSession(unsigned int)
+ya::GUIApp::findTree(unsigned int)
+ya::GUIApp::finishCrossWindowDrag(ya::EDragFinishResult)
+ya::GUIApp::forEachSession(std::__1::function<void (ya::IGUIWindowSession&)> const&) const
+ya::GUIApp::init()
+ya::GUIApp::isCrossWindowDragActive() const
+ya::GUIApp::onEvent(ya::Event const&)
+ya::GUIApp::onInit()
+ya::GUIApp::onShutdown()
+ya::GUIApp::onTick(float)
+ya::GUIApp::openWindow(ya::FGUIWindowHostConfig const&, ya::IGUIAppDelegate&)
+ya::GUIApp::routeCrossWindowDrag(ya::Event const&)
+ya::GUIApp::run()
+ya::GUIApp::runAfterDrag(std::__1::function<void ()>)
+ya::GUIApp::sessions() const
+ya::GUIApp::setBenchmark(ya::FGuiBenchmarkConfig const&)
+ya::GUIApp::shouldClose() const
+ya::GUIApp::shutdown()
+ya::GUIApp::syncCrossWindowDrag()
+ya::GUIApp::windowCoordinator()
+ya::GUIApp::windowCount() const
+ya::GUIApp::~GUIApp()
+ya::GUIApp::~GUIApp()
+ya::GUIApp::~GUIApp()
+ya::GUIDragRouter::adoptCapture()
+ya::GUIDragRouter::adoptSource()
+ya::GUIDragRouter::applyDeferredCloses()
+ya::GUIDragRouter::bindExtras(ya::GUIWindowManager*)
+ya::GUIDragRouter::bindPrimary(unsigned int, ya::WidgetTree*, ya::INativeWindow*)
+ya::GUIDragRouter::bindRender(ya::IRender*)
+ya::GUIDragRouter::bindWindow(unsigned int, ya::WidgetTree*)
+ya::GUIDragRouter::cancel()
+ya::GUIDragRouter::captureId() const
+ya::GUIDragRouter::clearDesktopOverlayState()
+ya::GUIDragRouter::cursor() const
+ya::GUIDragRouter::destroyOverlay()
+ya::GUIDragRouter::dragScreenPoint(unsigned int, glm::vec<2, float, (glm::qualifier)0>) const
+ya::GUIDragRouter::findCapturingWindowId() const
+ya::GUIDragRouter::findDraggingWindowId() const
+ya::GUIDragRouter::findModalWindowId() const
+ya::GUIDragRouter::findNative(unsigned int) const
+ya::GUIDragRouter::findTree(unsigned int) const
+ya::GUIDragRouter::finish(ya::EDragFinishResult)
+ya::GUIDragRouter::forEachBoundWindow(std::__1::function<void (unsigned int, ya::WidgetTree*, ya::INativeWindow*)> const&) const
+ya::GUIDragRouter::forgetTree(ya::WidgetTree*)
+ya::GUIDragRouter::hitTestScreen(glm::vec<2, float, (glm::qualifier)0>) const
+ya::GUIDragRouter::hitTestWindow(unsigned int, glm::vec<2, float, (glm::qualifier)0>) const
+ya::GUIDragRouter::hoverId() const
+ya::GUIDragRouter::isActive() const
+ya::GUIDragRouter::isCaptureActive() const
+ya::GUIDragRouter::isOverlayId(unsigned int) const
+ya::GUIDragRouter::modalWindowId() const
+ya::GUIDragRouter::pointerForEvent(ya::Event const&) const
+ya::GUIDragRouter::rememberPointer(ya::Event const&)
+ya::GUIDragRouter::restoreHiddenSourceWindow()
+ya::GUIDragRouter::route(ya::Event const&)
+ya::GUIDragRouter::routeCapture(ya::Event const&)
+ya::GUIDragRouter::routeDrag(ya::Event const&)
+ya::GUIDragRouter::routeModal(ya::Event const&)
+ya::GUIDragRouter::runAfterDrag(std::__1::function<void ()>)
+ya::GUIDragRouter::runQueuedAfterDrag()
+ya::GUIDragRouter::screenToLocal(unsigned int, glm::vec<2, float, (glm::qualifier)0>) const
+ya::GUIDragRouter::setHoverWindow(unsigned int, ya::WidgetTree*, glm::vec<2, float, (glm::qualifier)0>)
+ya::GUIDragRouter::setMouseCapture(bool)
+ya::GUIDragRouter::sourceId() const
+ya::GUIDragRouter::sync()
+ya::GUIDragRouter::syncDesktopOverlay(glm::vec<2, float, (glm::qualifier)0>)
+ya::GUIDragRouter::syncHiddenSourceWindow(unsigned int)
+ya::GUIDragRouter::syncTextInput()
+ya::GUIDragRouter::textInputWindowId() const
+ya::GUIDragRouter::toScreen(unsigned int, glm::vec<2, float, (glm::qualifier)0>) const
+ya::GUIDragRouter::toWindowLocal(unsigned int, glm::vec<2, float, (glm::qualifier)0>, unsigned int) const
+ya::GUIDragRouter::unbind()
+ya::GUIDragRouter::watchTree(ya::WidgetTree*)
+ya::GUIDragRouter::~GUIDragRouter()
+ya::GUIDragRouter::~GUIDragRouter()
+ya::GUIHeadlessHost::GUIHeadlessHost(ya::FGUIHeadlessHostConfig const&, ya::IGUIAppDelegate&)
+ya::GUIHeadlessHost::GUIHeadlessHost(ya::FGUIHeadlessHostConfig const&, ya::IGUIAppDelegate&)
+ya::GUIHeadlessHost::dispatchToTree(ya::Event const&, glm::vec<2, float, (glm::qualifier)0> const&)
+ya::GUIHeadlessHost::getLastSnapshot() const
+ya::GUIHeadlessHost::getTree()
+ya::GUIHeadlessHost::init()
+ya::GUIHeadlessHost::injectEvent(ya::Event const&, glm::vec<2, float, (glm::qualifier)0> const&)
+ya::GUIHeadlessHost::onEvent(ya::Event const&)
+ya::GUIHeadlessHost::onInit()
+ya::GUIHeadlessHost::onShutdown()
+ya::GUIHeadlessHost::onTick(float)
+ya::GUIHeadlessHost::requestQuit()
+ya::GUIHeadlessHost::run()
+ya::GUIHeadlessHost::shouldClose() const
+ya::GUIHeadlessHost::shutdown()
+ya::GUIHeadlessHost::~GUIHeadlessHost()
+ya::GUIHeadlessHost::~GUIHeadlessHost()
+ya::GUIHeadlessHost::~GUIHeadlessHost()
+ya::GUIWindowHost::GUIWindowHost(ya::FGUIWindowHostConfig const&, ya::IGUIAppDelegate&)
+ya::GUIWindowHost::GUIWindowHost(ya::FGUIWindowHostConfig const&, ya::IGUIAppDelegate&)
+ya::GUIWindowHost::closeRequested() const
+ya::GUIWindowHost::completeCaptures()
+ya::GUIWindowHost::dispatchAutomationRequests()
+ya::GUIWindowHost::dispatchToTree(ya::Event const&, float, float)
+ya::GUIWindowHost::dumpScenarioCheckpoint(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::GUIWindowHost::finishRun(int)
+ya::GUIWindowHost::getConfig() const
+ya::GUIWindowHost::getEventSource()
+ya::GUIWindowHost::getNativeWindow()
+ya::GUIWindowHost::getNativeWindow() const
+ya::GUIWindowHost::getRender() const
+ya::GUIWindowHost::getSnapshot() const
+ya::GUIWindowHost::getTree()
+ya::GUIWindowHost::getWindowID() const
+ya::GUIWindowHost::init()
+ya::GUIWindowHost::injectEvent(ya::Event const&, glm::vec<2, float, (glm::qualifier)0> const&)
+ya::GUIWindowHost::isInitialized() const
+ya::GUIWindowHost::isMinimized() const
+ya::GUIWindowHost::matchDrawablePixelSize(unsigned int, unsigned int)
+ya::GUIWindowHost::nativeWindow() const
+ya::GUIWindowHost::onAutomationCaptureScreenshot(std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::GUIWindowHost::onAutomationDumpTree(std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::GUIWindowHost::onAutomationMouseMove(std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::GUIWindowHost::onAutomationMousePress(std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::GUIWindowHost::onAutomationMouseRelease(std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::GUIWindowHost::onAutomationPing(std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::GUIWindowHost::onAutomationQuit(std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::GUIWindowHost::onAutomationSetWindowSize(std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::GUIWindowHost::onEvent(ya::Event const&)
+ya::GUIWindowHost::onInit()
+ya::GUIWindowHost::onShutdown()
+ya::GUIWindowHost::onTick(float)
+ya::GUIWindowHost::presentSnapshot()
+ya::GUIWindowHost::recordGpuShotCopy(ya::FGUIPresentExtensionContext const&)
+ya::GUIWindowHost::recordOffscreenParityCapture(ya::FGUIPresentExtensionContext const&, ya::UIFrameSnapshot const&, std::__1::shared_ptr<ya::RenderTexture>&)
+ya::GUIWindowHost::recordSnapshot(ya::FFrameSubmission&, bool)
+ya::GUIWindowHost::refreshDevicePixelRatio()
+ya::GUIWindowHost::registerAutomationMethods()
+ya::GUIWindowHost::requestQuit()
+ya::GUIWindowHost::requestWindowSize(unsigned int, unsigned int, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::GUIWindowHost::run()
+ya::GUIWindowHost::screenDrawPipelines()
+ya::GUIWindowHost::setAcceptAllWindowEvents(bool)
+ya::GUIWindowHost::shouldClose() const
+ya::GUIWindowHost::shutdown()
+ya::GUIWindowHost::surfaceContext() const
+ya::GUIWindowHost::tickContent(float)
+ya::GUIWindowHost::tree() const
+ya::GUIWindowHost::updateCursor()
+ya::GUIWindowHost::windowChrome() const
+ya::GUIWindowHost::~GUIWindowHost()
+ya::GUIWindowHost::~GUIWindowHost()
+ya::GUIWindowHost::~GUIWindowHost()
+ya::GUIWindowManager::adoptTree(unsigned int, std::__1::unique_ptr<ya::WidgetTree, std::__1::default_delete<ya::WidgetTree>>)
+ya::GUIWindowManager::collectPresentableSurfaces(std::__1::vector<ya::FPresentableSurface, std::__1::allocator<ya::FPresentableSurface>>&) const
+ya::GUIWindowManager::createSession(ya::FGUIWindowHostConfig const&, ya::IGUIAppDelegate&, ya::IRender*)
+ya::GUIWindowManager::destroyOwnedSession(ya::GUIWindowSession&)
+ya::GUIWindowManager::destroySession(unsigned int)
+ya::GUIWindowManager::dispatchEvent(ya::Event const&)
+ya::GUIWindowManager::dispatchToSession(ya::GUIWindowSession&, ya::Event const&)
+ya::GUIWindowManager::findCapturingWindowId() const
+ya::GUIWindowManager::findDraggingWindowId() const
+ya::GUIWindowManager::findModalWindowId() const
+ya::GUIWindowManager::findNative(unsigned int) const
+ya::GUIWindowManager::findOwnedSession(unsigned int)
+ya::GUIWindowManager::findOwnedSession(unsigned int) const
+ya::GUIWindowManager::findSession(unsigned int)
+ya::GUIWindowManager::findSession(unsigned int) const
+ya::GUIWindowManager::findSnapshot(unsigned int) const
+ya::GUIWindowManager::findTree(unsigned int) const
+ya::GUIWindowManager::flushPendingCloses()
+ya::GUIWindowManager::forEachSession(std::__1::function<void (ya::IGUIWindowSession&)> const&) const
+ya::GUIWindowManager::forEachWindow(std::__1::function<void (unsigned int, ya::WidgetTree*, ya::INativeWindow*)> const&) const
+ya::GUIWindowManager::init()
+ya::GUIWindowManager::isHostOverlay(unsigned int) const
+ya::GUIWindowManager::preparePresentableSurfaces()
+ya::GUIWindowManager::recordAll(ya::FFrameSubmission&)
+ya::GUIWindowManager::recordSurfaceContent(ya::SurfaceId, int)
+ya::GUIWindowManager::renderAll()
+ya::GUIWindowManager::requestClose(unsigned int)
+ya::GUIWindowManager::setDeferredCloseWindows(unsigned int, unsigned int)
+ya::GUIWindowManager::setFocusedWindow(unsigned int)
+ya::GUIWindowManager::shutdown()
+ya::GUIWindowManager::takeTree(unsigned int)
+ya::GUIWindowManager::tickAll(float)
+ya::GUIWindowManager::tickTrees(float)
+ya::GUIWindowManager::~GUIWindowManager()
+ya::GUIWindowManager::~GUIWindowManager()
+ya::GUIWindowManager::~GUIWindowManager()
+ya::GuiBenchmarkRun::GuiBenchmarkRun(ya::FGuiBenchmarkConfig)
+ya::GuiBenchmarkRun::GuiBenchmarkRun(ya::FGuiBenchmarkConfig)
+ya::GuiBenchmarkRun::begin(ya::GUIWindowHost&)
+ya::GuiBenchmarkRun::completedPassGpuTimes(std::__1::unordered_map<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, float, std::__1::hash<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>, std::__1::equal_to<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>, std::__1::allocator<std::__1::pair<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const, float>>>&)
+ya::GuiBenchmarkRun::fillDeviceMeta(ya::profiling::FBenchmarkDeviceMeta&)
+ya::GuiBenchmarkRun::matchResolution(unsigned int, unsigned int)
+ya::GuiBenchmarkRun::onFrameEnd(ya::GUIWindowHost&)
+ya::GuiBenchmarkRun::requestQuit()
+ya::GuiBenchmarkRun::selectPresentMode(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::NativeWindowManager::addWindow(std::__1::unique_ptr<ya::INativeWindow, std::__1::default_delete<ya::INativeWindow>>, bool)
+ya::NativeWindowManager::clear()
+ya::NativeWindowManager::createMainWindow(ya::WindowCreateInfo const&)
+ya::NativeWindowManager::createWindow(ya::WindowCreateInfo const&)
+ya::NativeWindowManager::destroyWindow(unsigned int)
+ya::NativeWindowManager::getMainWindow() const
+ya::NativeWindowManager::getWindow(unsigned int) const
+ya::NativeWindowManager::getWindows() const
+ya::NativeWindowManager::init()
+ya::NativeWindowManager::shutdown()
+ya::NativeWindowManager::~NativeWindowManager()
+ya::NativeWindowManager::~NativeWindowManager()
+ya::applyMacOsClickThrough(void*, bool)
+ya::applyMacOsHybridChrome(void*)
+ya::applyMacOsNativeChrome(void*)
+ya::applyNativeClickThrough(ya::INativeWindow&, bool)
+ya::applyWindowChrome(ya::INativeWindow&, ya::EWindowChromeMode, bool)
+ya::applyWindowScreenPlacement(ya::INativeWindow&, ya::FWindowScreenPlacement const&)
+ya::bindSdlClipboard(ya::WidgetTree&)
+ya::classifyWindowChromeHit(ya::FWindowChromeLayout const&, float, float)
+ya::clearWindowChrome(ya::INativeWindow&)
+ya::defaultWindowChromeMode()
+ya::handleWindowChromeTitleDoubleClick(ya::INativeWindow&, float, float)
+ya::installApplicationMenu(std::__1::function<std::__1::vector<ya::FNativeMenuDesc, std::__1::allocator<ya::FNativeMenuDesc>> ()>)
+ya::installMacOsTitleDoubleClickMonitor(void*)
+ya::loadGuiBenchmarkConfig(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::FGuiBenchmarkConfig&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::makeHostWindowSurfaceDesc(ya::FGUIWindowHostConfig const&)
+ya::makeWindowChromeLayout(ya::EWindowChromeMode, ya::FWindowChromeCapabilities const&, ya::Extent2D, ya::FWindowChromeInsets, bool)
+ya::nativeDisplayCount()
+ya::parseGuiBenchmarkJson(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, ya::FGuiBenchmarkConfig&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::performMacOsTitlebarDoubleClick(void*)
+ya::queryNativeDisplayBounds(ya::INativeWindow&, int&, int&, int&, int&)
+ya::queryStoredWindowChromeHit(ya::INativeWindow&, float, float)
+ya::queryWindowChromeCapabilities()
+ya::queryWindowChromeInsets(ya::INativeWindow&)
+ya::queryWindowChromeLayout(ya::INativeWindow&, ya::EWindowChromeMode, bool)
+ya::queryWindowScreenPlacement(ya::INativeWindow&)
+ya::realizeNativeDockPlacement(ya::IGUIWindowCoordinator&, ya::FDockContext&, unsigned long long, ya::IGUIAppDelegate&, ya::IRender*, ya::EWindowChromeMode)
+ya::recoverWindowScreenPlacement(ya::INativeWindow&, ya::FWindowScreenPlacement const&)
+ya::reflection::Meta::ManipulateSpec::name
+ya::refreshApplicationMenu()
+ya::removeApplicationMenu()
+ya::removeMacOsTitleDoubleClickMonitor(void*)
+ya::resolveWindowChromeMode(ya::EWindowChromeMode)
+ya::toggleWindowChromeTitleZoom(ya::INativeWindow&)
+ya::updateWindowChromeTitleClientHits(ya::INativeWindow&, std::__1::vector<ya::FWindowChromeRect, std::__1::allocator<ya::FWindowChromeRect>> const&)

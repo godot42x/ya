@@ -1,0 +1,140 @@
+# export-contract: libya-resource-core.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 20 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::FPBRFamilyParams::_reflect_helper_instance
+guard variable for ya::FPhongFamilyParams::_reflect_helper_instance
+guard variable for ya::FTextureImportSettings::_reflect_helper_instance
+guard variable for ya::FUnlitFamilyParams::_reflect_helper_instance
+guard variable for ya::MaterialAssetRef::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+ya::AssetDecoderRegistry::decode(ya::AssetRecord const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, bool, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
+ya::AssetDecoderRegistry::get()
+ya::AssetDecoderRegistry::registerFormatDecoder(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<std::__1::shared_ptr<ya::AssetSlotBase const> (ya::FAssetDecodeRequest const&)>)
+ya::AssetDecoderRegistry::registerTypeDecoder(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<std::__1::shared_ptr<ya::AssetSlotBase const> (ya::FAssetDecodeRequest const&)>)
+ya::AssetImportService::importAsset(ya::AssetRecord const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, ya::DerivedCache const&, bool, ya::AssetRegistry const*)
+ya::AssetImporterRegistry::find(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::AssetImporterRegistry::get()
+ya::AssetImporterRegistry::registerImporter(std::__1::unique_ptr<ya::IAssetImporter, std::__1::default_delete<ya::IAssetImporter>>)
+ya::AssetIndex::assetCount() const
+ya::AssetIndex::clear()
+ya::AssetIndex::closureOf(std::__1::vector<ya::AssetNodeKey, std::__1::allocator<ya::AssetNodeKey>> const&) const
+ya::AssetIndex::dependenciesOf(ya::AssetNodeKey const&) const
+ya::AssetIndex::dropReverse(ya::AssetNodeKey const&)
+ya::AssetIndex::edgeCount() const
+ya::AssetIndex::nodes() const
+ya::AssetIndex::referencersOf(ya::AssetNodeKey const&) const
+ya::AssetIndex::remove(ya::AssetNodeKey const&)
+ya::AssetIndex::setDependencies(ya::AssetNodeKey const&, std::__1::vector<ya::AssetNodeKey, std::__1::allocator<ya::AssetNodeKey>>)
+ya::AssetIndex::unreferencedAssets() const
+ya::AssetMeta::decode(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, ya::AssetMeta&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::AssetMeta::loadFromFile(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetMeta::metaFileExists(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetMeta::metaPathFor(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetMeta::operator==(ya::AssetMeta const&) const
+ya::AssetMeta::parse(std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::AssetMeta&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::AssetMeta::saveToFile(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
+ya::AssetMeta::settingsHash() const
+ya::AssetMeta::stableHash(ya::AssetMeta const&)
+ya::AssetMeta::toJson() const
+ya::AssetNodeKey::ofAsset(ya::AssetId const&)
+ya::AssetNodeKey::ofPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::AssetNodeKey::operator<(ya::AssetNodeKey const&) const
+ya::AssetOperations::AssetOperations(ya::AssetOperations::FOptions)
+ya::AssetOperations::AssetOperations(ya::AssetOperations::FOptions)
+ya::AssetOperations::assetTypes()
+ya::AssetOperations::check()
+ya::AssetOperations::dependencies()
+ya::AssetOperations::describeNodeKey(ya::AssetNodeKey const&)
+ya::AssetOperations::extract(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetOperations::importAll(bool)
+ya::AssetOperations::importAsset(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, bool)
+ya::AssetOperations::importSettings(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetOperations::move(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, bool)
+ya::AssetOperations::relink(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetOperations::remove(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, bool)
+ya::AssetOperations::updateImportSettings(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&)
+ya::AssetOperations::where(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetRegistry::addDiagnostic(ya::EAssetDiagnosticCode, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, ya::AssetId const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::AssetRegistry::appendBuiltinMeshes()
+ya::AssetRegistry::canonicalSpellingForPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
+ya::AssetRegistry::clear()
+ya::AssetRegistry::ensureSidecarFor(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::AssetRegistry::externalMetaPathFor(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
+ya::AssetRegistry::findByPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
+ya::AssetRegistry::findByUuid(ya::AssetId const&) const
+ya::AssetRegistry::ingestDocument(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::AssetTypeDesc const&)
+ya::AssetRegistry::ingestExternalSidecar(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, VirtualFileSystem const&)
+ya::AssetRegistry::ingestSidecar(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, bool)
+ya::AssetRegistry::loadFromManifest(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::AssetRegistry::pathForUuid(ya::AssetId const&) const
+ya::AssetRegistry::registerSubassets(ya::AssetRecord const&)
+ya::AssetRegistry::resolveDeclaredSpelling(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
+ya::AssetRegistry::scanProject(VirtualFileSystem const&)
+ya::AssetRegistry::scanRoots(std::__1::vector<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::allocator<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>> const&)
+ya::AssetRegistry::setMountTable(VirtualFileSystem const*)
+ya::AssetRegistry::uuidForPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
+ya::DerivedCache::DerivedCache(std::__1::__fs::filesystem::path)
+ya::DerivedCache::DerivedCache(std::__1::__fs::filesystem::path)
+ya::DerivedCache::computeBuildKey(std::__1::basic_string_view<char, std::__1::char_traits<char>>, unsigned int, ya::AssetMeta const&, std::__1::vector<ya::FDerivedInput, std::__1::allocator<ya::FDerivedInput>>, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&)
+ya::DerivedCache::createStaging(ya::AssetId const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
+ya::DerivedCache::defaultRoot()
+ya::DerivedCache::generationFor(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::DerivedCache::loadCurrent(ya::AssetId const&, ya::FDerivedCurrent&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
+ya::DerivedCache::loadManifest(ya::AssetId const&, ya::FDerivedCurrent&, ya::FDerivedManifest&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
+ya::DerivedCache::productPath(ya::AssetId const&, ya::FDerivedCurrent const&, ya::FDerivedProduct const&, std::__1::__fs::filesystem::path&, bool&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
+ya::DerivedCache::publish(ya::AssetId const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::vector<ya::FDerivedInput, std::__1::allocator<ya::FDerivedInput>> const&, std::__1::map<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, ya::FDerivedProduct, std::__1::less<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>, std::__1::allocator<std::__1::pair<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const, ya::FDerivedProduct>>> const&, std::__1::__fs::filesystem::path const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
+ya::FAssetCheckReport::errorCount() const
+ya::FAssetCheckReport::warningCount() const
+ya::FAssetImportContext::addInput(std::__1::__fs::filesystem::path const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::FAssetImportContext::addProduct(ya::AssetId const&, ya::FDerivedProduct, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::FAssetImportContext::claimSubasset(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::FAssetImportContext::effectiveMaterialUuid(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::FAssetImportContext::productPath(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::FAssetImportContext::writeProduct(std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
+ya::FInPlaceMaterial::FInPlaceMaterial(ya::FInPlaceMaterial const&)
+ya::FInPlaceMaterial::FInPlaceMaterial(ya::FInPlaceMaterial const&)
+ya::FInPlaceMaterial::adopt(ya::FMaterialFamilyDesc const&, void*)
+ya::FInPlaceMaterial::operator=(ya::FInPlaceMaterial const&)
+ya::FInPlaceMaterial::reset()
+ya::FInPlaceMaterial::setFamily(std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::FMaterialFamilyRegistry::families() const
+ya::FMaterialFamilyRegistry::find(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::FMaterialFamilyRegistry::instance()
+ya::FMaterialFamilyRegistry::registerFamilyTyped(std::__1::basic_string_view<char, std::__1::char_traits<char>>, unsigned long long, unsigned long, std::__1::function<void* ()>, std::__1::function<void* (void const*)>, std::__1::function<void (void*)>, std::__1::function<bool (void const*, void const*)>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::FMaterialFamilyRegistry::serializeParams(void const*, unsigned long long)
+ya::MaterialDocumentTraits::logCannotRead(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::MaterialDocumentTraits::logInvalid(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::MaterialDocumentTraits::parse(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::PrimitiveGeometryFactory::createEngineMeshData(ya::EPrimitiveGeometry)
+ya::SkeletonAnimationSampler::sampleChannel(ya::SkeletonAnimationChannel const&, double, ya::SkeletonNodeInfo const*)
+ya::SkeletonAnimationSampler::samplePose(ya::Skeleton const&, ya::SkeletonAnimationClip const&, double, bool)
+ya::SkeletonAnimationSampler::samplePose(ya::Skeleton const&, ya::SkeletonAnimationClip const&, double, bool, ya::SkeletonPose&)
+ya::SkeletonAnimationSampler::sampleQuatTrack(std::__1::vector<ya::SkeletonQuatKeyframe, std::__1::allocator<ya::SkeletonQuatKeyframe>> const&, double, glm::qua<float, (glm::qualifier)0> const&)
+ya::SkeletonAnimationSampler::sampleVectorTrack(std::__1::vector<ya::SkeletonVectorKeyframe, std::__1::allocator<ya::SkeletonVectorKeyframe>> const&, double, glm::vec<3, float, (glm::qualifier)0> const&)
+ya::SkeletonAnimationSampler::wrapTime(double, double)
+ya::builtinMeshGeometry(ya::AssetId const&)
+ya::builtinMeshHint(ya::EPrimitiveGeometry)
+ya::builtinMeshIds()
+ya::composeMaterialEffectiveParams(ya::FInPlaceMaterial const&, std::__1::function<ya::FMaterialDocument const* (ya::AssetId const&)> const&, ya::FComposedMaterialParams&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::createSkeleton(ya::ImportedSkeletonData const&)
+ya::deserializeInPlaceMaterialJson(ya::FInPlaceMaterial&, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::deserializeMaterialSlotJson(ya::FMaterialSlot&, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&)
+ya::normalizeAssetPathKey(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::normalizeImportSettings(unsigned long long, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::parseMaterialDocumentJson(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, ya::FMaterialDocument&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::reflection::Meta::ManipulateSpec::name
+ya::registerBuiltinMaterialFamilies()
+ya::scanAssetDependencies(ya::AssetRegistry const&, ya::AssetIndex&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::scanRegisteredAssetDependencies(ya::AssetRegistry const&, ya::AssetIndex&, std::__1::vector<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::allocator<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>> const&, ya::DerivedCache const*)
+ya::serializeInPlaceMaterialJson(ya::FInPlaceMaterial const&, std::__1::function<ya::FMaterialDocument const* (ya::AssetId const&)> const&)
+ya::serializeMaterialDocumentJson(ya::FMaterialDocument const&, std::__1::function<ya::FMaterialDocument const* (ya::AssetId const&)> const&)
+ya::serializeMaterialSlotJson(ya::FMaterialSlot const&)
+ya::walkMaterialSlotReferences(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::AssetReferenceWalkResult&)
+ya::writeMaterialDocumentFile(ya::FMaterialDocument const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::function<ya::FMaterialDocument const* (ya::AssetId const&)> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)

@@ -1,0 +1,66 @@
+# export-contract: libya-scene-core.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 20 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::Scene::_reflect_helper_instance
+guard variable for ya::UIElement::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+ya::Scene::Scene(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::Scene::Scene(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::Scene::addWidgetEntry(ya::SceneWidgetEntry)
+ya::Scene::clear()
+ya::Scene::clearWidgetEntries()
+ya::Scene::clone()
+ya::Scene::cloneSceneByReflection(ya::Scene const*)
+ya::Scene::createEntity(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::Scene::createEntityWithUUID(unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::Scene::createNode(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::Node*, ya::Entity*)
+ya::Scene::createNode3D(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::Node*, ya::Entity*)
+ya::Scene::createRootNode()
+ya::Scene::destroyEntity(ya::Entity*)
+ya::Scene::destroyNode(ya::Node*)
+ya::Scene::duplicateNode(ya::Node*, ya::Node*)
+ya::Scene::findByInstanceId(unsigned long long)
+ya::Scene::findEntitiesByTag(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::Scene::findEntityByName(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::Scene::findNodeByPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::Scene::flushQueuedDestroys(std::__1::function<void (ya::Entity&)> const&)
+ya::Scene::getEntityByEnttID(entt::entity)
+ya::Scene::getEntityByEnttID(entt::entity) const
+ya::Scene::getEntityByName(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::Scene::getEntityByUUID(unsigned long long)
+ya::Scene::getLifecycleHost()
+ya::Scene::getNodeByEntity(entt::entity)
+ya::Scene::getNodeByEntity(ya::Entity*)
+ya::Scene::getNodePath(ya::Node const*) const
+ya::Scene::isValid() const
+ya::Scene::isValidEntity(ya::Entity const*) const
+ya::Scene::moveNode(ya::Node*, ya::Node*, unsigned long)
+ya::Scene::notifyComponentEdited(entt::entity, unsigned long long)
+ya::Scene::onNodeCreated(std::__1::shared_ptr<ya::Node>, ya::Node*)
+ya::Scene::onRenderRuntime()
+ya::Scene::onUpdateRuntime(float)
+ya::Scene::queueDestroyNode(ya::Node*)
+ya::Scene::removeWidgetEntry(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::Scene::setLifecycleHost(ya::ISceneLifecycleHost*)
+ya::Scene::~Scene()
+ya::Scene::~Scene()
+ya::SceneWidgetEntry::fromJson(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&)
+ya::SceneWidgetEntry::toJson() const
+ya::UIInstanceOverrideSet::applyTo(ya::UIElement&) const
+ya::UIInstanceOverrideSet::fromJson(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&)
+ya::UIInstanceOverrideSet::toJson() const
+ya::reflection::Meta::ManipulateSpec::name
+ya::script::componentRef(ya::Entity const*, unsigned long long)
+ya::script::ensureSceneScriptBindings()
+ya::script::entityOf(ya::script::ScriptRef const&)
+ya::script::entityRef(ya::Entity const*)
+ya::script::sceneOf(ya::script::ScriptRef const&)
+ya::script::sceneRef(ya::Scene const*)

@@ -1,0 +1,444 @@
+# export-contract: libya-game-runtime.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 22 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::BillboardComponent::_reflect_helper_instance
+guard variable for ya::CameraComponent::_reflect_helper_instance
+guard variable for ya::Collider2DComponent::_reflect_helper_instance
+guard variable for ya::CubemapSource::_reflect_helper_instance
+guard variable for ya::CylindricalSource::_reflect_helper_instance
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::EnvironmentLightingComponent::_reflect_helper_instance
+guard variable for ya::FPBRFamilyParams::_reflect_helper_instance
+guard variable for ya::FPhongFamilyParams::_reflect_helper_instance
+guard variable for ya::FUnlitFamilyParams::_reflect_helper_instance
+guard variable for ya::MaterialAssetRef::_reflect_helper_instance
+guard variable for ya::MeshAssetRef::_reflect_helper_instance
+guard variable for ya::MeshRendererComponent::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::PBRMaterial::_reflect_helper_instance
+guard variable for ya::ParticleEmitterComponent::_reflect_helper_instance
+guard variable for ya::PhongMaterial::_reflect_helper_instance
+guard variable for ya::PrefabAssetRef::_reflect_helper_instance
+guard variable for ya::PrefabInstanceComponent::_reflect_helper_instance
+guard variable for ya::RigidBody2DComponent::_reflect_helper_instance
+guard variable for ya::Scene::_reflect_helper_instance
+guard variable for ya::SequenceAssetRef::_reflect_helper_instance
+guard variable for ya::SkinnedMeshRendererComponent::_reflect_helper_instance
+guard variable for ya::SkyboxComponent::_reflect_helper_instance
+guard variable for ya::Sprite2DComponent::_reflect_helper_instance
+guard variable for ya::TerrainComponent::_reflect_helper_instance
+guard variable for ya::Text2DComponent::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::TilemapComponent::_reflect_helper_instance
+guard variable for ya::TilemapLayer::_reflect_helper_instance
+guard variable for ya::TilesetRef::_reflect_helper_instance
+guard variable for ya::UIBorder::_reflect_helper_instance
+guard variable for ya::UIBoxLayout::_reflect_helper_instance
+guard variable for ya::UIButton::_reflect_helper_instance
+guard variable for ya::UIElement::_reflect_helper_instance
+guard variable for ya::UIImage::_reflect_helper_instance
+guard variable for ya::UIMenu::_reflect_helper_instance
+guard variable for ya::UIMenuItem::_reflect_helper_instance
+guard variable for ya::UIPopupOverlay::_reflect_helper_instance
+guard variable for ya::UIScrollLayout::_reflect_helper_instance
+guard variable for ya::UISingleChildLayout::_reflect_helper_instance
+guard variable for ya::UISplitLayout::_reflect_helper_instance
+guard variable for ya::UIText::_reflect_helper_instance
+guard variable for ya::UIWrapLayout::_reflect_helper_instance
+guard variable for ya::UnlitMaterial::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+non-virtual thunk to ya::App::appendDisplayCapture(ya::RenderGraph&, ya::RGHandle<ya::RGTextureHandleTag>, ya::Extent2D)
+non-virtual thunk to ya::App::recordBeforeDisplayExtensions(ya::CommandBuffer&, float)
+non-virtual thunk to ya::App::recordDisplayExtensions(ya::CommandBuffer&, float)
+non-virtual thunk to ya::App::recordViewCompose(ya::CommandBuffer&, float)
+non-virtual thunk to ya::App::~App()
+non-virtual thunk to ya::App::~App()
+typeinfo for ya::App
+typeinfo for ya::BenchmarkRun
+typeinfo for ya::GameInputNode
+typeinfo for ya::IInputNode
+typeinfo for ya::RuntimeGameViewProducer
+typeinfo name for ya::App
+typeinfo name for ya::BenchmarkRun
+typeinfo name for ya::GameInputNode
+typeinfo name for ya::IInputNode
+typeinfo name for ya::RuntimeGameViewProducer
+vtable for ya::App
+vtable for ya::BenchmarkRun
+vtable for ya::GameInputNode
+vtable for ya::IInputNode
+vtable for ya::RuntimeGameViewProducer
+ya::App::App()
+ya::App::App()
+ya::App::_hostTick
+ya::App::_instance
+ya::App::addModule(std::__1::unique_ptr<ya::IModule, std::__1::default_delete<ya::IModule>>)
+ya::App::addModule(ya::IModule&)
+ya::App::addSceneViewProducer(ya::ISceneViewProducer&)
+ya::App::adoptMainWindowDrawable()
+ya::App::appendDisplayCapture(ya::RenderGraph&, ya::RGHandle<ya::RGTextureHandleTag>, ya::Extent2D)
+ya::App::applyProjectDescriptor(ya::FProjectDescriptor const&)
+ya::App::attachModules()
+ya::App::bindGameUIPause(ya::GameUIHost&)
+ya::App::blocksGameplayInput(ya::Event const&)
+ya::App::collectModuleSurfaces(std::__1::vector<ya::FPresentableSurface, std::__1::allocator<ya::FPresentableSurface>>&)
+ya::App::configureModules()
+ya::App::currentHostTick()
+ya::App::detachModules()
+ya::App::dispatchInputFallbackEvent(ya::Event const&)
+ya::App::dispatchModuleEvent(ya::Event const&)
+ya::App::dispatchUIInputEvent(ya::Event const&)
+ya::App::dispatchWorldKey(ya::Event const&)
+ya::App::get()
+ya::App::getAutomationShadowOverrides() const
+ya::App::getElapsedTimeMS() const
+ya::App::getEnvironmentLightingProcessor() const
+ya::App::getHostTick() const
+ya::App::getOffscreenJobQueueService()
+ya::App::getOrCreateMainNativeWindow(ya::WindowCreateInfo)
+ya::App::getShadowSettings()
+ya::App::getTerrainProcessor() const
+ya::App::handleMouseMoved(ya::MouseMoveEvent const&)
+ya::App::handleSceneActivated(ya::Scene*)
+ya::App::handleSceneDestroy(ya::Scene*)
+ya::App::handleSceneInit(ya::Scene*)
+ya::App::handleSystemSignals()
+ya::App::handleWindowResized(ya::WindowResizeEvent const&)
+ya::App::init(ya::AppDesc)
+ya::App::loadSceneInternal(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::App::loadSceneKeepingRunMode(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::App::notifyModulesAfterAppStateChange(ya::AppState)
+ya::App::notifyModulesBeforeAppStateChange(ya::AppState)
+ya::App::notifyModulesSceneActivated(ya::Scene*)
+ya::App::notifyModulesSceneDestroyed(ya::Scene*)
+ya::App::onEnterRuntime()
+ya::App::onEvent(ya::Event const&)
+ya::App::onInit(ya::AppDesc const&)
+ya::App::onPostInit()
+ya::App::openProject(ya::FProjectDescriptor const&)
+ya::App::popGamePause()
+ya::App::popInputMode()
+ya::App::prepareModulesForRender(float)
+ya::App::presentsViewDisplayImage(ya::IRenderSurfaceContext const&) const
+ya::App::pushGamePause()
+ya::App::pushInputMode(ya::EInputMode)
+ya::App::queryModuleInterface(unsigned long long) const
+ya::App::quit()
+ya::App::recordBeforeDisplayExtensions(ya::CommandBuffer&, float)
+ya::App::recordDisplayExtensions(ya::CommandBuffer&, float)
+ya::App::recordModuleSurfaceContent(float, ya::FPresentableSurface const&, int)
+ya::App::recordViewCompose(ya::CommandBuffer&, float)
+ya::App::removeSceneViewProducer(ya::ISceneViewProducer&)
+ya::App::renderState()
+ya::App::renderState() const
+ya::App::resolveStartupScenePath(ya::AppDesc const&)
+ya::App::run()
+ya::App::setInputMode(ya::EInputMode)
+ya::App::startRuntime()
+ya::App::startSimulation()
+ya::App::stopRuntime()
+ya::App::stopSimulation()
+ya::App::tickModules(float)
+ya::App::unloadSceneInternal()
+ya::App::writeGameplayInput(ya::Event const&)
+ya::App::~App()
+ya::App::~App()
+ya::App::~App()
+ya::AppAutomation::appendPresentationCapture(unsigned long long, ya::RenderGraph&, ya::RGHandle<ya::RGTextureHandleTag>, ya::Extent2D)
+ya::AppAutomation::applyCameraPose(ya::App&)
+ya::AppAutomation::applyLogOverrides(ya::AppDesc const&)
+ya::AppAutomation::applyRuntimeOverrides(ya::App&)
+ya::AppAutomation::applyStartupOverrides(ya::AppDesc&)
+ya::AppAutomation::buildOffscreenJobQueueService(ya::App&)
+ya::AppAutomation::isTickAutomationEnabled(ya::App const&)
+ya::AppAutomation::loadConfig(ya::AppDesc&)
+ya::AppAutomation::onTickCompleted(ya::App&, ya::AppAutomationTickContext const&)
+ya::AppAutomation::shouldDeferQuit(ya::App const&)
+ya::AppAutomationControlService::AppAutomationControlService()
+ya::AppAutomationControlService::AppAutomationControlService()
+ya::AppAutomationControlService::appendPresentationCapture(unsigned long long, ya::RenderGraph&, ya::RGHandle<ya::RGTextureHandleTag>, ya::Extent2D)
+ya::AppAutomationControlService::bindMethods(ya::App&)
+ya::AppAutomationControlService::completeCall(std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>)
+ya::AppAutomationControlService::finishTargetCapture(ya::App&, ya::IRender*)
+ya::AppAutomationControlService::handleCaptureRenderTarget(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleCaptureScreenshot(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleCreateBillboardRegressionScene(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleCreateSprite2DRegressionScene(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleEntityRemoveComponent(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleEntitySetMeshVisible(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleEvalJS(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleFindEntitiesNear(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleGetDirectionalLightInfo(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleGetEntityInfo(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleGetPointLightPos(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleGetWorldViewState(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleInvoke(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleListBillboardComponents(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleListCommands(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleListOverlaySprites(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleListSceneEntities(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handlePing(std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleQuit(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleSelectEntity(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleSetAppState(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleSetEditorCamera(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleSetEditorConfigValue(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleSetEditorGizmosVisible(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleSetRenderPipeline(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleSetRenderSetting(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleSetShadowSettings(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::init(unsigned short)
+ya::AppAutomationControlService::makeError(ya::AppAutomationControlServer::Request const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::AppAutomationControlService::makeSuccess(ya::AppAutomationControlServer::Request const&, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>) const
+ya::AppAutomationControlService::onTickCompleted(ya::App&, ya::IRender*, std::__1::shared_ptr<ya::RenderTexture>, std::__1::shared_ptr<ya::RenderTexture>, std::__1::shared_ptr<ya::RenderTexture>, unsigned long long)
+ya::AppAutomationControlService::shutdown()
+ya::AppAutomationControlService::update(ya::App&)
+ya::AppAutomationControlService::~AppAutomationControlService()
+ya::AppAutomationControlService::~AppAutomationControlService()
+ya::AppDesc::init(int, char**)
+ya::AppRenderCoordinator::adoptDisplayedView(ya::App&, ya::SceneViewTask const*, unsigned int)
+ya::AppRenderCoordinator::buildGameRenderFrame(ya::App&, float, unsigned int, ya::SceneViewTask const*)
+ya::AppRenderCoordinator::declareViews(ya::App&, float, ya::SceneRenderScheduler&)
+ya::AppRenderCoordinator::ensureGameUiRecorder()
+ya::AppRenderCoordinator::extractScenes(ya::App&, ya::SceneRenderScheduler&)
+ya::AppRenderCoordinator::prepareViews(ya::App&, ya::ExtractedSceneRender&)
+ya::AppRenderCoordinator::pumpOffscreenTasks(ya::App&)
+ya::AppRenderCoordinator::record(ya::RenderPlan const&, ya::IFrameRecordExtensions*, ya::UIFrameSnapshot const*)
+ya::AppRenderCoordinator::recordFrame(ya::App&, float, ya::ExtractedSceneRender, ya::AppRenderCoordinator::TickFrame&, ya::FPresentFrame const&, ya::SceneViewTask const*)
+ya::AppRenderCoordinator::resolveFlightIndex(ya::App&) const
+ya::AppRenderCoordinator::resolveHostSurfaceView(ya::ExtractedSceneRender const&)
+ya::AppRenderCoordinator::tick(ya::App&, float)
+ya::AppRenderCoordinator::~AppRenderCoordinator()
+ya::AppRenderCoordinator::~AppRenderCoordinator()
+ya::AppRenderServices::adoptWindowClientSize(ya::Extent2D)
+ya::AppRenderServices::buildRenderTargetCatalog() const
+ya::AppRenderServices::buildViewportSnapshot(ya::Scene*) const
+ya::AppRenderServices::getDebugRenderSettings() const
+ya::AppRenderServices::getDisplayedView() const
+ya::AppRenderServices::getDisplayedViewId() const
+ya::AppRenderServices::getDisplayedViewOutput() const
+ya::AppRenderServices::getFrameGraphTopologies() const
+ya::AppRenderServices::getHostRenderSettings() const
+ya::AppRenderServices::getHostSurface() const
+ya::AppRenderServices::getHostSurfaceId() const
+ya::AppRenderServices::getLogicalViewport() const
+ya::AppRenderServices::getPendingRenderPipelineKind() const
+ya::AppRenderServices::getPixelDensity() const
+ya::AppRenderServices::getPostprocessColorFormat() const
+ya::AppRenderServices::getRender() const
+ya::AppRenderServices::getRenderDocPanelState() const
+ya::AppRenderServices::getRenderPipelineKind() const
+ya::AppRenderServices::getRenderPipelineSettings() const
+ya::AppRenderServices::getRenderResolution() const
+ya::AppRenderServices::getRenderRuntime() const
+ya::AppRenderServices::getRenderScale() const
+ya::AppRenderServices::getScreenDrawPipelines() const
+ya::AppRenderServices::getShaderStorage() const
+ya::AppRenderServices::getShadowSettings()
+ya::AppRenderServices::getShadowSettings() const
+ya::AppRenderServices::getViewDepthFormat() const
+ya::AppRenderServices::getViewOutput(unsigned long long) const
+ya::AppRenderServices::getWorldDrawPipelines() const
+ya::AppRenderServices::hasRenderRuntime() const
+ya::AppRenderServices::holdRenderResolution()
+ya::AppRenderServices::isGradingEnabled() const
+ya::AppRenderServices::isRenderDocCaptureTerminal() const
+ya::AppRenderServices::isShadowMappingEnabled() const
+ya::AppRenderServices::requestDebugExports(unsigned long long, bool)
+ya::AppRenderServices::requestDebugRenderSettings(ya::DebugPrimitives::SettingsSnapshot const&)
+ya::AppRenderServices::requestRenderDocCaptureAfterFrames(unsigned int)
+ya::AppRenderServices::requestRenderDocCaptureEnabled(bool)
+ya::AppRenderServices::requestRenderDocCaptureNextFrame()
+ya::AppRenderServices::requestRenderDocHUDVisible(bool)
+ya::AppRenderServices::requestRenderPipelineReload()
+ya::AppRenderServices::requestRenderTargetFormat(ya::RenderTargetFormatCommand const&)
+ya::AppRenderServices::seedRenderResolution(ya::Extent2D)
+ya::AppRenderServices::setGradingEnabled(bool)
+ya::AppRenderServices::setLogicalViewport(ya::Rect2D const&)
+ya::AppRenderServices::setPendingRenderPipelineKind(ya::ERenderPipelineKind)
+ya::AppRenderServices::setPixelDensity(float)
+ya::AppRenderServices::setRenderPipelineSettings(ya::RenderPipelineSettings const&)
+ya::AppRenderServices::setRenderResolution(ya::Extent2D)
+ya::AppRenderServices::setRenderScale(float)
+ya::AppRenderServices::state() const
+ya::AppRenderServices::wasSceneRenderedLastTick(ya::Scene const*) const
+ya::AppRenderSubsystem::AppRenderSubsystem()
+ya::AppRenderSubsystem::AppRenderSubsystem()
+ya::AppRenderSubsystem::coordinator()
+ya::AppRenderSubsystem::coordinator() const
+ya::AppRenderSubsystem::createCoordinator()
+ya::AppRenderSubsystem::createRuntime()
+ya::AppRenderSubsystem::runtime()
+ya::AppRenderSubsystem::runtime() const
+ya::AppRenderSubsystem::shutdown(bool)
+ya::AppRenderSubsystem::state()
+ya::AppRenderSubsystem::state() const
+ya::AppRenderSubsystem::~AppRenderSubsystem()
+ya::AppRenderSubsystem::~AppRenderSubsystem()
+ya::AppSceneServices::getActiveScene() const
+ya::AppSceneServices::getPrimaryCamera() const
+ya::AppSceneServices::getSceneManager() const
+ya::AppSceneServices::hasScene() const
+ya::AppSceneServices::loadScene(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AppSceneServices::refreshActiveSceneDerivedState()
+ya::AppSceneServices::refreshSceneDerivedState(ya::Scene*)
+ya::AppSceneServices::requestSceneTransfer(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AppSceneServices::requestWorldLoad(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AppSceneServices::runPendingSceneTransfer()
+ya::AppSceneServices::runPendingWorldLoad()
+ya::AppSceneServices::saveScene(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AppSceneServices::saveWorld(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AppSceneServices::unloadScene()
+ya::AppScreenshotCapture::appendPresentationCapture(unsigned long long, ya::AppScreenshotCaptureState&, ya::RenderGraph&, ya::RGHandle<ya::RGTextureHandleTag>, ya::Extent2D)
+ya::AppScreenshotCapture::request(ya::IRender*, ya::OffscreenJobQueueService const&, std::__1::shared_ptr<ya::RenderTexture>, std::__1::shared_ptr<ya::RenderTexture>, std::__1::shared_ptr<ya::RenderTexture>, ya::AppScreenshotCaptureState&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::EAutomationScreenshotTarget)
+ya::AppScreenshotCapture::reset(ya::AppScreenshotCaptureState&)
+ya::AppScreenshotCapture::tryFinalize(unsigned long long, ya::AppScreenshotCaptureState&)
+ya::BenchmarkRun::BenchmarkRun(ya::BenchmarkConfig)
+ya::BenchmarkRun::BenchmarkRun(ya::BenchmarkConfig)
+ya::BenchmarkRun::applyCameraPath(ya::App&) const
+ya::BenchmarkRun::begin(ya::App&, ya::FBenchmarkRunContext)
+ya::BenchmarkRun::completedPassGpuTimes(std::__1::unordered_map<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, float, std::__1::hash<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>, std::__1::equal_to<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>, std::__1::allocator<std::__1::pair<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const, float>>>&)
+ya::BenchmarkRun::currentFacts() const
+ya::BenchmarkRun::fillDeviceMeta(ya::profiling::FBenchmarkDeviceMeta&)
+ya::BenchmarkRun::frameDelta(float) const
+ya::BenchmarkRun::matchResolution(unsigned int, unsigned int)
+ya::BenchmarkRun::onFrameEnd(ya::App&)
+ya::BenchmarkRun::requestQuit()
+ya::BenchmarkRun::selectPresentMode(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::FPSControl::get()
+ya::GameInputNode::cancelInput(ya::FInputRouteContext&, ya::EInputCancelReason)
+ya::GameInputNode::route(ya::FInputRouteContext&, ya::Event const&)
+ya::GameInputNode::write(ya::Event const&)
+ya::GameRuntimeTickOrchestrator::flushStructuralChanges(ya::App&)
+ya::GameRuntimeTickOrchestrator::iterate(ya::App&, float)
+ya::GameRuntimeTickOrchestrator::prepareHostViewState(ya::App&, float)
+ya::GameRuntimeTickOrchestrator::reportTickToAutomation(ya::App&)
+ya::GameRuntimeTickOrchestrator::tickLogic(ya::App&, float)
+ya::GameRuntimeTickOrchestrator::tickRender(ya::App&, float)
+ya::GameRuntimeTickOrchestrator::tickUILogic(ya::App&, float)
+ya::GameUIHost::GameUIHost()
+ya::GameUIHost::GameUIHost()
+ya::GameUIHost::addEntry(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::shared_ptr<ya::UIElement> const&)
+ya::GameUIHost::addTimer(void const*, float, float, std::__1::function<bool ()>, ya::EUIUpdateClock)
+ya::GameUIHost::addToWorld(ya::Scene&, std::__1::shared_ptr<ya::UIElement> const&)
+ya::GameUIHost::addToWorld(ya::Scene&, std::__1::shared_ptr<ya::UIElement> const&, ya::FCanvasSlotArgs const&)
+ya::GameUIHost::advanceClock(ya::EUIUpdateClock, float)
+ya::GameUIHost::advanceTimers(ya::FUIFrameClock const&)
+ya::GameUIHost::blocksWorldInput() const
+ya::GameUIHost::buildSnapshot()
+ya::GameUIHost::cancelTimer(unsigned long long)
+ya::GameUIHost::cancelTimersOf(void const*)
+ya::GameUIHost::clearMountedRoots()
+ya::GameUIHost::clockForEntry(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::GameUIHost::clockIndex(ya::EUIUpdateClock)
+ya::GameUIHost::clockOf(ya::UIElement const&) const
+ya::GameUIHost::compactTimerQueue()
+ya::GameUIHost::dispatchEntryCancel()
+ya::GameUIHost::dispatchEvent(ya::Event const&, glm::vec<2, float, (glm::qualifier)0> const&)
+ya::GameUIHost::entryFor(ya::UIElement const&)
+ya::GameUIHost::entryRootOf(ya::UIElement const&) const
+ya::GameUIHost::entryVisible(ya::GameUIHost::FMountedEntry const&) const
+ya::GameUIHost::findEntryRoot(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::GameUIHost::findInEntry(ya::UIElement const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::GameUIHost::flushStructuralChanges()
+ya::GameUIHost::isPendingSpawn(ya::UIElement const&) const
+ya::GameUIHost::layoutNow()
+ya::GameUIHost::mountWorldWidget(std::__1::shared_ptr<ya::UIElement> const&)
+ya::GameUIHost::onSceneActivated(ya::Scene&)
+ya::GameUIHost::onSceneDeactivated(ya::Scene&)
+ya::GameUIHost::presentationToLogical(glm::vec<2, float, (glm::qualifier)0> const&) const
+ya::GameUIHost::queueDestroy(ya::UIElement&)
+ya::GameUIHost::queueSpawn(std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::UIElement&)
+ya::GameUIHost::reloadMountedSceneUI()
+ya::GameUIHost::scheduleTimer(unsigned long long, double, ya::EUIUpdateClock)
+ya::GameUIHost::setBehaviorRuntime(std::__1::unique_ptr<ya::IGameUIBehaviorRuntime, std::__1::default_delete<ya::IGameUIBehaviorRuntime>>)
+ya::GameUIHost::setController(std::__1::unique_ptr<ya::IGameUIController, std::__1::default_delete<ya::IGameUIController>>)
+ya::GameUIHost::setMountedRoots(std::__1::vector<std::__1::pair<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::weak_ptr<ya::UIElement>>, std::__1::allocator<std::__1::pair<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::weak_ptr<ya::UIElement>>>>)
+ya::GameUIHost::setPresentation(ya::Rect2D const&, glm::vec<2, float, (glm::qualifier)0> const&)
+ya::GameUIHost::setReferenceResolution(glm::vec<2, unsigned int, (glm::qualifier)0>)
+ya::GameUIHost::syncGamePause()
+ya::GameUIHost::topmostVisibleEntry() const
+ya::GameUIHost::update(ya::FUIFrameClock const&)
+ya::GameUIHost::~GameUIHost()
+ya::GameUIHost::~GameUIHost()
+ya::IInputNode::getCursor() const
+ya::InputRouter::FNodeRegistration::FNodeRegistration(ya::InputRouter::FNodeRegistration&&)
+ya::InputRouter::FNodeRegistration::FNodeRegistration(ya::InputRouter::FNodeRegistration&&)
+ya::InputRouter::FNodeRegistration::operator=(ya::InputRouter::FNodeRegistration&&)
+ya::InputRouter::FNodeRegistration::reset()
+ya::InputRouter::FNodeRegistration::~FNodeRegistration()
+ya::InputRouter::FNodeRegistration::~FNodeRegistration()
+ya::InputRouter::applyInputMode(ya::EInputMode)
+ya::InputRouter::applyPointerCapture(ya::FPointerCaptureRequest const&)
+ya::InputRouter::applyReply(ya::FInputReply const&)
+ya::InputRouter::cancelInput(ya::EInputCancelReason)
+ya::InputRouter::getActiveNode() const
+ya::InputRouter::handleNodeTransition(ya::IInputNode*, ya::IInputNode*)
+ya::InputRouter::makeRouteContext()
+ya::InputRouter::registerNode(ya::IInputNode&)
+ya::InputRouter::routeEvent(ya::Event const&)
+ya::InputRouter::routeUnhandledInput(ya::Event const&)
+ya::InputRouter::setDefaultNode(ya::IInputNode&)
+ya::InputRouter::unregisterNode(unsigned long long)
+ya::InputRouter::updateCursor()
+ya::RenderFrameExtractor::buildSpriteCandidate(glm::mat<4, 4, float, (glm::qualifier)0> const&, ya::Sprite2DComponent const&, unsigned int)
+ya::RenderFrameExtractor::extractCamera(ya::RenderFrameExtractor::ViewPrepareInput const&, ya::ViewRenderData&)
+ya::RenderFrameExtractor::extractDrawItems(ya::RenderFrameExtractor::DrawItemExtractionContext&)
+ya::RenderFrameExtractor::extractParticles(ya::Scene*, entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, ya::SceneSnapshot&)
+ya::RenderFrameExtractor::extractSceneLights(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, ya::SceneSnapshot&)
+ya::RenderFrameExtractor::extractSceneSnapshot(ya::RenderFrameExtractor::SceneExtractInput const&, ya::SceneSnapshot&)
+ya::RenderFrameExtractor::extractSprites(ya::Scene*, entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, ya::SceneSnapshot&)
+ya::RenderFrameExtractor::extractText2D(ya::Scene*, entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, ya::SceneSnapshot&)
+ya::RenderFrameExtractor::extractTilemaps(ya::Scene*, entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, ya::SceneSnapshot&)
+ya::RenderFrameExtractor::prepareView(ya::RenderFrameExtractor::ViewPrepareInput const&, std::__1::shared_ptr<ya::SceneSnapshot const>, ya::ViewRenderData&)
+ya::RenderFrameExtractor::prepareViewLights(ya::RenderFrameExtractor::ViewPrepareInput const&, ya::ViewRenderData&)
+ya::RenderFrameExtractor::registerSkinningPalette(ya::RenderFrameExtractor::DrawItemExtractionContext&, entt::entity, ya::Mesh*)
+ya::RenderFrameExtractor::snapSpriteCandidatesToTexelGrid(std::__1::vector<ya::WorldSpriteCandidate, std::__1::allocator<ya::WorldSpriteCandidate>>&, float)
+ya::RenderFrameExtractor::sortViewBuckets(glm::vec<3, float, (glm::qualifier)0> const&, ya::ViewRenderData&)
+ya::RuntimeGameViewProducer::collectSceneViews(ya::SceneViewCollectContext const&, ya::SceneViewCollector&)
+ya::RuntimeGameViewProducer::kOwnedLocalIds
+ya::applyCompiledSequence(ya::Scene&, ya::FCompiledSequence&, unsigned long long)
+ya::applySequence(ya::Scene&, ya::FSequence const&, unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::bindGameplayLua(ya::IWorldScriptRuntime&, ya::GameUIHost&, ya::GameplayScriptContext)
+ya::cameraView(ya::Entity&)
+ya::captureWorldSave(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::compileSequence(ya::FSequence const&, ya::Scene&, ya::FCompiledSequence&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::extractHostSceneSnapshots(ya::SceneRenderPlan, ya::TerrainProcessor*)
+ya::findPrimaryCamera(ya::Scene&)
+ya::findSecondaryCamera(ya::Scene&, ya::Entity*)
+ya::gameUITextureSource()
+ya::gameplayPresentedView(ya::GameplayScriptContext const&)
+ya::getColorClearValue()
+ya::getDepthClearValue()
+ya::loadBenchmarkConfig(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::BenchmarkConfig&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::loadSequence(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::FSequence&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::mountSceneAutoMountEntries(ya::Scene&, ya::WidgetTree&, ya::UIDocumentStore*, ya::IUIBehaviorActivator*, std::__1::function<void (std::__1::basic_string_view<char, std::__1::char_traits<char>>)> const&)
+ya::parseBenchmarkConfig(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, ya::BenchmarkConfig&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::placePlayerAtSpawn(ya::Scene&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::profiling::beginRuntimeSession(ya::AppDesc const&)
+ya::profiling::endRuntimeSession()
+ya::profiling::getCompileModeLabel()
+ya::profiling::getRuntimeSessionPaths()
+ya::readWorldSave(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::reflection::Meta::ManipulateSpec::name
+ya::registerAssetScriptApis(ya::ScriptApiRegistry&)
+ya::registerCoreScriptApis(ya::ScriptApiRegistry&)
+ya::registerGameplayScriptFunctions(ya::GameplayScriptContext)
+ya::registerRuntimeScriptNatives()
+ya::resolveGameUITexture(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::resolveProjectScenePath(ya::App const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::resolveSequenceBindingTarget(ya::Scene&, ya::FSequenceBinding&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::sampleBenchmarkCameraPath(ya::FBenchmarkCameraPath const&, unsigned long long)
+ya::ui_font_settings::apply(ya::IRender&)
+ya::ui_font_settings::applyAndStore(ya::IRender&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::ui_font_settings::availableFaces()
+ya::ui_font_settings::faceId()
+ya::ui_font_settings::setFaceId(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::writeWorldSave(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::FWorldSave const&)

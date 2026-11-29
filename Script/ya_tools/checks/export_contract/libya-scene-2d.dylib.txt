@@ -1,0 +1,74 @@
+# export-contract: libya-scene-2d.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 20 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::ParticleEmitterComponent::_reflect_helper_instance
+guard variable for ya::Scene::_reflect_helper_instance
+guard variable for ya::Sprite2DComponent::_reflect_helper_instance
+guard variable for ya::SpriteAnimationClip::_reflect_helper_instance
+guard variable for ya::SpriteAnimationComponent::_reflect_helper_instance
+guard variable for ya::SpriteAnimationSet::_reflect_helper_instance
+guard variable for ya::SpriteAnimationSetRef::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::TilemapComponent::_reflect_helper_instance
+guard variable for ya::TilemapLayer::_reflect_helper_instance
+guard variable for ya::TilesetRef::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+typeinfo for ya::ParticleSystem
+typeinfo for ya::Sprite2DComponent
+typeinfo for ya::SpriteAnimationComponent
+typeinfo for ya::SpriteAnimationSystem
+typeinfo for ya::TilemapComponent
+typeinfo name for ya::ParticleSystem
+typeinfo name for ya::Sprite2DComponent
+typeinfo name for ya::SpriteAnimationComponent
+typeinfo name for ya::SpriteAnimationSystem
+typeinfo name for ya::TilemapComponent
+vtable for ya::ParticleSystem
+vtable for ya::Sprite2DComponent
+vtable for ya::SpriteAnimationComponent
+vtable for ya::SpriteAnimationSystem
+vtable for ya::TilemapComponent
+ya::ParticleEmitterComponent::spawnBurst(int, float)
+ya::ParticleEmitterComponent::update(float)
+ya::ParticleSystem::onUpdate(float)
+ya::Sprite2DComponent::onPostSerialize()
+ya::SpriteAnimationComponent::advance(float)
+ya::SpriteAnimationComponent::applyDisplayedFrame()
+ya::SpriteAnimationComponent::currentClip() const
+ya::SpriteAnimationComponent::frameRect(int) const
+ya::SpriteAnimationComponent::onEdit()
+ya::SpriteAnimationComponent::onPostSerialize()
+ya::SpriteAnimationComponent::play(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::SpriteAnimationComponent::refreshDisplayedFrame()
+ya::SpriteAnimationComponent::resetRuntime()
+ya::SpriteAnimationComponent::resolvePlayingClip()
+ya::SpriteAnimationComponent::setFrame(int)
+ya::SpriteAnimationComponent::showClipFrame()
+ya::SpriteAnimationComponent::showFrame(int)
+ya::SpriteAnimationComponent::shownFrame() const
+ya::SpriteAnimationComponent::stop()
+ya::SpriteAnimationComponent::syncAtlasImage(ya::SpriteAnimationSet const&, ya::Sprite2DComponent&)
+ya::SpriteAnimationComponent::warnUnloadedOnce()
+ya::SpriteAnimationSystem::onUpdate(float)
+ya::TilemapComponent::bounds() const
+ya::TilemapComponent::cellAt(int, int, unsigned long) const
+ya::TilemapComponent::cellToWorld(int, int) const
+ya::TilemapComponent::fillRect(int, int, int, int, unsigned long, int)
+ya::TilemapComponent::isSolid(int, int) const
+ya::TilemapComponent::onEdit()
+ya::TilemapComponent::onPostSerialize()
+ya::TilemapComponent::resize(int, int)
+ya::TilemapComponent::serializeCustom(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>&) const
+ya::TilemapComponent::setCell(int, int, unsigned long, int)
+ya::TilemapComponent::worldToCell(glm::vec<2, float, (glm::qualifier)0> const&) const
+ya::reflection::Meta::ManipulateSpec::name
+ya::spriteIsDrawable(ya::Sprite2DComponent const&)

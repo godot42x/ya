@@ -1,0 +1,119 @@
+# export-contract: libya-rhi.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 395 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+typeinfo for ya::GpuMemoryBenchSource
+typeinfo for ya::SDLNativeWindow
+typeinfo for ya::SlangProcessor
+typeinfo name for ya::GpuMemoryBenchSource
+typeinfo name for ya::SDLNativeWindow
+typeinfo name for ya::SlangProcessor
+vtable for ya::GpuMemoryBenchSource
+vtable for ya::SDLNativeWindow
+vtable for ya::SlangProcessor
+ya::FrameUploadArena::Allocation::write(void const*, unsigned int) const
+ya::FrameUploadArena::FrameUploadArena(ya::IRenderResourceFactory&, unsigned int, unsigned int, ya::EBufferUsage, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::FrameUploadArena::FrameUploadArena(ya::IRenderResourceFactory&, unsigned int, unsigned int, ya::EBufferUsage, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::FrameUploadArena::allocate(unsigned int, unsigned int, unsigned int)
+ya::FrameUploadArena::backingBuffer(unsigned int) const
+ya::FrameUploadArena::beginFlight(unsigned int, unsigned long long)
+ya::FrameUploadArena::bytesUsed(unsigned int) const
+ya::FrameUploadArena::capacity(unsigned int) const
+ya::FrameUploadArena::createBacking(unsigned int, unsigned int) const
+ya::FrameUploadArena::ensureCapacity(unsigned int, unsigned long long)
+ya::FrameUploadArena::~FrameUploadArena()
+ya::FrameUploadArena::~FrameUploadArena()
+ya::GpuMemoryBenchSource::GpuMemoryBenchSource(std::__1::function<ya::FGpuMemoryStats ()>)
+ya::GpuMemoryBenchSource::GpuMemoryBenchSource(std::__1::function<ya::FGpuMemoryStats ()>)
+ya::GpuMemoryBenchSource::onWindowBegin()
+ya::GpuMemoryBenchSource::sampleFrame(ya::profiling::BenchSeriesWriter&)
+ya::GpuMemoryBenchSource::writeFacts(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>&) const
+ya::INativeWindow::windowSizeForDrawablePixels(unsigned int, unsigned int)
+ya::RenderTexture::adopt(std::__1::shared_ptr<ya::ImageResource>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::RenderTexture::create(ya::IRenderResourceFactory&, ya::RenderTextureCreateInfo const&)
+ya::RenderTexture::wrap(std::__1::shared_ptr<ya::IImage>, std::__1::shared_ptr<ya::IImageView>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::ResourceStateTracker::getState(ya::IImage const&, unsigned int, unsigned int, unsigned int) const
+ya::ResourceStateTracker::makeSeedState(ya::IImage const&, unsigned int, unsigned int, unsigned int)
+ya::ResourceStateTracker::normalizeRange(ya::IImage const&, ya::ImageSubresourceRange const*)
+ya::ResourceStateTracker::reset()
+ya::ResourceStateTracker::seedImage(ya::IImage const&)
+ya::ResourceStateTracker::setLayout(ya::IImage&, ya::EImageLayout::T, ya::ImageSubresourceRange const*)
+ya::ResourceStateTracker::setState(ya::IImage&, ya::ImageResourceState const&, ya::ImageSubresourceRange const*)
+ya::ResourceStateTracker::transition(ya::IImage&, ya::EImageLayout::T, ya::ImageSubresourceRange const*)
+ya::ResourceStateTracker::transition(ya::IImage&, ya::ImageResourceState const&, ya::ImageSubresourceRange const*)
+ya::ResourceStateTracker::validateLayout(ya::IImage&, ya::EImageLayout::T, ya::ImageSubresourceRange const*)
+ya::SDLNativeWindow::destroy()
+ya::SDLNativeWindow::getBordersSize(int&, int&, int&, int&) const
+ya::SDLNativeWindow::getDisplayIndex() const
+ya::SDLNativeWindow::getDisplayName() const
+ya::SDLNativeWindow::getDrawableSize(int&, int&)
+ya::SDLNativeWindow::getSafeArea() const
+ya::SDLNativeWindow::getWindowID() const
+ya::SDLNativeWindow::getWindowPosition(int&, int&) const
+ya::SDLNativeWindow::getWindowSize(int&, int&)
+ya::SDLNativeWindow::hide()
+ya::SDLNativeWindow::init()
+ya::SDLNativeWindow::invokeHitTest(float, float) const
+ya::SDLNativeWindow::isHidden() const
+ya::SDLNativeWindow::isMaximized() const
+ya::SDLNativeWindow::isMinimized() const
+ya::SDLNativeWindow::maximize()
+ya::SDLNativeWindow::minimize()
+ya::SDLNativeWindow::onCreateGLContext(void**)
+ya::SDLNativeWindow::onCreateVkSurface(VkInstance_T*, VkSurfaceKHR_T**)
+ya::SDLNativeWindow::onDestroyGLContext(void*)
+ya::SDLNativeWindow::onDestroyVkSurface(VkInstance_T*, VkSurfaceKHR_T**)
+ya::SDLNativeWindow::onGetGLProcAddress(char const*)
+ya::SDLNativeWindow::onGetVkInstanceExtensions()
+ya::SDLNativeWindow::onMakeCurrentGLContext(void*)
+ya::SDLNativeWindow::onSwapGLBuffers(void*)
+ya::SDLNativeWindow::recreate(ya::WindowCreateInfo const&)
+ya::SDLNativeWindow::recreateForAPI(ya::ERenderAPI::T)
+ya::SDLNativeWindow::refreshDpiScale()
+ya::SDLNativeWindow::restoreFromMaximize()
+ya::SDLNativeWindow::restoreFromMinimize()
+ya::SDLNativeWindow::setBordered(bool)
+ya::SDLNativeWindow::setGlobalMouseCapture(bool)
+ya::SDLNativeWindow::setHitTest(ya::ENativeWindowHitResult (*)(void*, float, float), void*)
+ya::SDLNativeWindow::setIcon(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::SDLNativeWindow::setMinimumSize(int, int)
+ya::SDLNativeWindow::setMouseConfineRect(ya::Rect2D const*)
+ya::SDLNativeWindow::setMouseGrab(bool)
+ya::SDLNativeWindow::setMousePassthrough(bool)
+ya::SDLNativeWindow::setRelativeMouseMode(bool)
+ya::SDLNativeWindow::setTitle(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::SDLNativeWindow::setWindowPosition(int, int)
+ya::SDLNativeWindow::setWindowSize(int, int)
+ya::SDLNativeWindow::show()
+ya::SDLNativeWindow::startTextInput()
+ya::SDLNativeWindow::stopTextInput()
+ya::SDLNativeWindow::~SDLNativeWindow()
+ya::SDLNativeWindow::~SDLNativeWindow()
+ya::SDLNativeWindow::~SDLNativeWindow()
+ya::SPIRVHelper::getSpirvTypeSize(spirv_cross::SPIRType const&)
+ya::SPIRVHelper::getVertexAlignedOffset(unsigned int, spirv_cross::SPIRType const&)
+ya::ShaderReflection::SpirType2DataType(spirv_cross::SPIRType const&)
+ya::ShaderReflection::getDataTypeSize(ya::ShaderReflection::DataType)
+ya::ShaderReflection::merge(std::__1::vector<ya::ShaderReflection::ShaderResources, std::__1::allocator<ya::ShaderReflection::ShaderResources>> const&)
+ya::ShaderReflection::reflectSpirvCross(ya::EShaderStage::T, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::ShaderStorage::preloadAsync(std::__1::vector<ya::ShaderDesc, std::__1::allocator<ya::ShaderDesc>>)
+ya::ShaderStorage::waitForPreload()
+ya::SlangProcessor::compileToSpv(std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::EShaderStage::T, std::__1::vector<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::allocator<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>> const&, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>>&)
+ya::SlangProcessor::process(ya::ShaderDesc const&, ya::EShaderProcessMode)
+ya::SlangProcessor::reflect(ya::EShaderStage::T, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>> const&)
+ya::TextureUploadService::updateRegion(ya::IRender&, ya::TextureRegionUpdateRequest const&)
+ya::TextureUploadService::updateRegions(ya::IRender&, ya::TextureRegionUpdateBatch const&)
+ya::TextureUploadService::upload(ya::IRender&, ya::TextureUploadRequest const&, unsigned int*)
+ya::cancelOffscreenJob(std::__1::shared_ptr<ya::OffscreenJobState>&)
+ya::createImageResource(ya::IRenderResourceFactory&, ya::ImageResourceDesc const&)
+ya::getBuiltinTextureSource()
+ya::processWindowIconPath()
+ya::queueOffscreenJob(ya::OffscreenJobQueueService const&, ya::IRender*, std::__1::shared_ptr<ya::OffscreenJobState> const&)
+ya::reflection::Meta::ManipulateSpec::name
+ya::setBuiltinTextureSource(ya::IBuiltinTextureSource*)
+ya::setProcessWindowIconPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)

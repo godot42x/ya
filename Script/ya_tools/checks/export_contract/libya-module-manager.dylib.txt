@@ -1,0 +1,30 @@
+# export-contract: libya-module-manager.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 20 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+ya::FModuleManifest::load(std::__1::__fs::filesystem::path const&)
+ya::FPluginDescriptor::load(std::__1::__fs::filesystem::path const&)
+ya::FProjectDescriptor::load(std::__1::__fs::filesystem::path const&)
+ya::FProjectDescriptor::resolvePath(std::__1::__fs::filesystem::path const&) const
+ya::ModuleManager::ModuleManager()
+ya::ModuleManager::ModuleManager()
+ya::ModuleManager::addManifest(std::__1::__fs::filesystem::path const&)
+ya::ModuleManager::addManifest(ya::FModuleManifest)
+ya::ModuleManager::getLoadedModules() const
+ya::ModuleManager::loadAll()
+ya::ModuleManager::queryInterface(std::__1::basic_string_view<char, std::__1::char_traits<char>>, unsigned long long) const
+ya::ModuleManager::queryInterfaces(unsigned long long) const
+ya::ModuleManager::resolve(std::__1::vector<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::allocator<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>> const&)
+ya::ModuleManager::setReflectionBridge(ya::FReflectionModuleBridge)
+ya::ModuleManager::startAll(ya::FEngineContext const&)
+ya::ModuleManager::stopAll()
+ya::ModuleManager::unloadAll()
+ya::ModuleManager::~ModuleManager()
+ya::ModuleManager::~ModuleManager()
+ya::moduleKindName(ya::EModuleKind)
+ya::reflection::Meta::ManipulateSpec::name

@@ -1,0 +1,36 @@
+# export-contract: libya-scene-runtime.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 20 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::Scene::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+typeinfo for ya::SceneManager
+typeinfo name for ya::SceneManager
+vtable for ya::SceneManager
+ya::SceneManager::activateScene(std::__1::shared_ptr<ya::Scene>)
+ya::SceneManager::announceSceneDestroy(ya::Scene*, bool)
+ya::SceneManager::cloneScene(ya::Scene*) const
+ya::SceneManager::deserializeFromFile(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::Scene*)
+ya::SceneManager::destroyScene(std::__1::shared_ptr<ya::Scene>&)
+ya::SceneManager::destroySceneIfNeeded(std::__1::shared_ptr<ya::Scene>&)
+ya::SceneManager::getSceneByRegistry(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>*)
+ya::SceneManager::initSceneIfNeeded(std::__1::shared_ptr<ya::Scene> const&)
+ya::SceneManager::isSceneValid(ya::Scene const*) const
+ya::SceneManager::loadScene(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::SceneManager::notifySceneDestructing(ya::Scene*)
+ya::SceneManager::registerScenePointer(ya::Scene const*)
+ya::SceneManager::serializeToFile(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::Scene*) const
+ya::SceneManager::setActiveScene(std::__1::shared_ptr<ya::Scene>)
+ya::SceneManager::unloadScene()
+ya::SceneManager::unregisterScenePointer(ya::Scene const*)
+ya::SceneManager::~SceneManager()
+ya::SceneManager::~SceneManager()
+ya::SceneManager::~SceneManager()
+ya::reflection::Meta::ManipulateSpec::name

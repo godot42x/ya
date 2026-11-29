@@ -1,0 +1,102 @@
+# export-contract: libya-render-resources.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 20 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+typeinfo for ya::BitmapFontRasterizer
+typeinfo for ya::ColorFontRasterizer
+typeinfo for ya::FontManager
+typeinfo for ya::SDFFontRasterizer
+typeinfo name for ya::BitmapFontRasterizer
+typeinfo name for ya::ColorFontRasterizer
+typeinfo name for ya::FontManager
+typeinfo name for ya::SDFFontRasterizer
+vtable for ya::BitmapFontRasterizer
+vtable for ya::ColorFontRasterizer
+vtable for ya::FontManager
+vtable for ya::SDFFontRasterizer
+ya::BitmapFontRasterizer::rasterize(FT_FaceRec_*, unsigned int, unsigned int)
+ya::ColorFontRasterizer::rasterize(FT_FaceRec_*, unsigned int, unsigned int)
+ya::DynamicFontAtlas::DynamicFontAtlas(ya::IRender&, ya::EFormat::T, unsigned int, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::DynamicFontAtlas::DynamicFontAtlas(ya::IRender&, ya::EFormat::T, unsigned int, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::DynamicFontAtlas::addGlyph(unsigned int, unsigned int, unsigned char const*, unsigned int, unsigned int)
+ya::DynamicFontAtlas::compactLive()
+ya::DynamicFontAtlas::findGlyph(unsigned int, unsigned int, unsigned int&) const
+ya::DynamicFontAtlas::getUv(unsigned int) const
+ya::DynamicFontAtlas::grow()
+ya::DynamicFontAtlas::liveGlyphCount() const
+ya::DynamicFontAtlas::rasterSizes() const
+ya::DynamicFontAtlas::releaseRasterSize(unsigned int)
+ya::DynamicFontAtlas::replaceTexture(std::__1::shared_ptr<ya::Texture>)
+ya::DynamicFontAtlas::retire()
+ya::DynamicFontAtlas::tryPack(unsigned int, unsigned int, unsigned int&, unsigned int&)
+ya::DynamicFontAtlas::tryPack(unsigned int, unsigned int, unsigned int&, unsigned int&, unsigned int)
+ya::DynamicFontAtlas::upload()
+ya::DynamicFontAtlas::~DynamicFontAtlas()
+ya::DynamicFontAtlas::~DynamicFontAtlas()
+ya::FontAtlasBank::FontAtlasBank(ya::IRender&, ya::EFormat::T, unsigned int, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool)
+ya::FontAtlasBank::FontAtlasBank(ya::IRender&, ya::EFormat::T, unsigned int, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool)
+ya::FontAtlasBank::addGlyph(unsigned int, unsigned int, unsigned char const*, unsigned int, unsigned int)
+ya::FontAtlasBank::allocatedBytes() const
+ya::FontAtlasBank::appendPage()
+ya::FontAtlasBank::findGlyph(unsigned int, unsigned int, unsigned int&, glm::vec<4, float, (glm::qualifier)0>&) const
+ya::FontAtlasBank::getUv(unsigned int) const
+ya::FontAtlasBank::liveGlyphCount() const
+ya::FontAtlasBank::pageTexture(unsigned long) const
+ya::FontAtlasBank::releaseRasterSize(unsigned int)
+ya::FontAtlasBank::retirePage(unsigned long)
+ya::FontAtlasBank::textureForSlot(unsigned int) const
+ya::FontAtlasBank::upload()
+ya::FontAtlasBank::~FontAtlasBank()
+ya::FontAtlasBank::~FontAtlasBank()
+ya::FontManager::addDefaultUiFallbacks(ya::IRender&, ya::FName const&)
+ya::FontManager::addFontFallback(ya::IRender&, ya::FName const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::EFontRenderMode, unsigned int)
+ya::FontManager::attachFallbackToBase(ya::IRender&, ya::Font&, ya::FontManager::FFallbackDef const&)
+ya::FontManager::clearCache()
+ya::FontManager::collectFontAtlasDebugPages() const
+ya::FontManager::consumeNewGlyphCapture()
+ya::FontManager::dropUnreferencedSharedFaces()
+ya::FontManager::evictRasterSize(ya::FontManager::FSharedFaceAtlas&, unsigned int)
+ya::FontManager::findBestBase(ya::FName const&, unsigned int) const
+ya::FontManager::findCjkFontCandidates()
+ya::FontManager::findDefaultUiFontPath()
+ya::FontManager::findEmojiFontPath()
+ya::FontManager::findSharedFace(ya::FontAtlasBank const*)
+ya::FontManager::flushPendingGlyphs(ya::IRender&)
+ya::FontManager::get()
+ya::FontManager::getAdaptiveFont(ya::IRender&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::FName const&, unsigned int, unsigned int, unsigned int)
+ya::FontManager::getFont(ya::FName const&, unsigned int, std::__1::optional<float>)
+ya::FontManager::loadFont(ya::IRender&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::FName const&, unsigned int, std::__1::optional<ya::EFontRenderMode>, std::__1::optional<float>)
+ya::FontManager::loadUiFontStack(ya::IRender&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, unsigned int)
+ya::FontManager::noteLiveRasterSize(std::__1::shared_ptr<ya::FontAtlasBank> const&, unsigned int)
+ya::FontManager::rasterSizeStillNeeded(ya::FontAtlasBank const*, unsigned int) const
+ya::FontManager::refreshUvsForBank(ya::FontAtlasBank const*)
+ya::FontManager::registerFont(ya::FName const&, unsigned int, std::__1::shared_ptr<ya::Font>)
+ya::FontManager::rememberSdfView(ya::FName const&, unsigned int)
+ya::FontManager::requestGlyphs(ya::Font&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::FontManager::setFontAtlasTextureSink(std::__1::function<void (ya::FName const&, unsigned int, std::__1::shared_ptr<ya::Texture> const&)>)
+ya::FontManager::sharedFace(ya::IRender&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::EFontRenderMode, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::FontManager::unloadFont(ya::FName const&, unsigned int)
+ya::SDFFontRasterizer::SDFFontRasterizer()
+ya::SDFFontRasterizer::SDFFontRasterizer()
+ya::SDFFontRasterizer::rasterize(FT_FaceRec_*, unsigned int, unsigned int)
+ya::defaultUiFontFace()
+ya::failedSlotFallback()
+ya::findUiFontFace(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::isGlyphDrawable(ya::Font const&, ya::Character const&)
+ya::layoutText(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::Font const&, glm::vec<2, float, (glm::qualifier)0>, glm::vec<2, float, (glm::qualifier)0>)
+ya::layoutText(ya::TextLayoutRequest const&)
+ya::loadingSlotFallback(bool)
+ya::measureLayout(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::Font const&, float)
+ya::reflection::Meta::ManipulateSpec::name
+ya::resolveSlotSampler(ya::TextureSlot const&)
+ya::resolveSlotTexture(ya::TextureSlot const&)
+ya::resolveUiFontFacePath(ya::FUiFontFace const&)
+ya::slotToTextureBinding(ya::TextureSlot const&)
+ya::uiFontFaces()

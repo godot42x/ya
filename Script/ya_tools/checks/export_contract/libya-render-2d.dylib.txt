@@ -1,0 +1,47 @@
+# export-contract: libya-render-2d.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 20 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+ya::ScreenDrawList::appendQuad(ya::ScreenAffine const&, unsigned int, unsigned int, std::__1::array<glm::vec<4, float, (glm::qualifier)0>, 4ul> const&, glm::vec<2, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&, glm::vec<3, float, (glm::qualifier)0> const&)
+ya::ScreenDrawList::appendQuadIndices(unsigned int, unsigned int, unsigned int, unsigned int)
+ya::ScreenDrawList::appendSubTexture(glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&, ya::Ptr<ya::Texture> const&, glm::vec<4, float, (glm::qualifier)0> const&, glm::vec<4, float, (glm::qualifier)0> const&, unsigned int)
+ya::ScreenDrawList::appendTriangle(unsigned int, unsigned int, unsigned int)
+ya::ScreenDrawList::appendVertex(ya::ScreenVertex const&)
+ya::ScreenDrawList::closePendingCommand()
+ya::ScreenDrawList::drawRoundedRect(glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&, glm::vec<4, float, (glm::qualifier)0> const&, float)
+ya::ScreenDrawList::ensurePending()
+ya::ScreenDrawList::fillConvexPoly(std::__1::span<glm::vec<2, float, (glm::qualifier)0> const, 18446744073709551615ul>, glm::vec<4, float, (glm::qualifier)0> const&, float, float)
+ya::ScreenDrawList::findOrAddTexture(ya::Ptr<ya::Texture> const&)
+ya::ScreenDrawList::makeRectFilledMultiColor(glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&, std::__1::array<glm::vec<4, float, (glm::qualifier)0>, 4ul> const&, ya::Ptr<ya::Texture>)
+ya::ScreenDrawList::makeSprite(glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&, ya::Ptr<ya::Texture>, glm::vec<4, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&, bool)
+ya::ScreenDrawList::makeSprite(ya::ScreenAffine const&, ya::Ptr<ya::Texture>, glm::vec<4, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&, bool)
+ya::ScreenDrawList::makeText(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<4, float, (glm::qualifier)0> const&, ya::Font*, glm::vec<2, float, (glm::qualifier)0> const&)
+ya::ScreenDrawList::popClipRect()
+ya::ScreenDrawList::pushClipRect(ya::Rect2D const&)
+ya::ScreenDrawList::seal()
+ya::ScreenDrawList::strokeArc(glm::vec<2, float, (glm::qualifier)0> const&, float, float, float, unsigned int, glm::vec<4, float, (glm::qualifier)0> const&, float, float, float)
+ya::ScreenDrawList::strokeBezierCubic(glm::vec<2, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&, unsigned int, glm::vec<4, float, (glm::qualifier)0> const&, float, float, float)
+ya::ScreenDrawList::strokeLine(glm::vec<2, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&, glm::vec<4, float, (glm::qualifier)0> const&, float, float, float)
+ya::ScreenDrawList::strokePolyline(std::__1::span<glm::vec<2, float, (glm::qualifier)0> const, 18446744073709551615ul>, bool, glm::vec<4, float, (glm::qualifier)0> const&, float, float, float)
+ya::ScreenDrawList::strokeRect(ya::Rect2D const&, glm::vec<4, float, (glm::qualifier)0> const&, float, float, float)
+ya::ScreenDrawPipelines::destroy()
+ya::ScreenDrawPipelines::init(ya::IRender*)
+ya::ScreenDrawPipelines::prepare(ya::EFormat::T, ya::EFormat::T)
+ya::ScreenDrawRecorder::acquireResourceDS(ya::ScreenDrawRecorder::Flight&)
+ya::ScreenDrawRecorder::begin(ya::Extent2D const&, unsigned int)
+ya::ScreenDrawRecorder::destroy()
+ya::ScreenDrawRecorder::ensureResources()
+ya::ScreenDrawRecorder::flush(ya::CommandBuffer*, unsigned int, unsigned int, bool, ya::Rect2D const&, ya::ScreenBatchIndexBase const&, ya::ScreenDrawFrameStats*)
+ya::ScreenDrawRecorder::init(ya::ScreenDrawPipelines&)
+ya::ScreenDrawRecorder::prepare(ya::EFormat::T, ya::EFormat::T)
+ya::ScreenDrawRecorder::record(ya::ScreenDrawList&, ya::ScreenDrawTarget const&)
+ya::ScreenDrawRecorder::updateResources(Handle<ya::DescriptorSetHandleTag>)
+ya::ScreenDrawSession::destroy()
+ya::ScreenDrawSession::prepare(ya::IRender&, ya::EFormat::T, ya::EFormat::T)
+ya::reflection::Meta::ManipulateSpec::name
+ya::screenDrawDiagnostics()

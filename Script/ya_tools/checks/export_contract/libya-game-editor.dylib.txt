@@ -1,0 +1,668 @@
+# export-contract: libya-game-editor.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 25 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::AudioAssetRef::_reflect_helper_instance
+guard variable for ya::CameraComponent::_reflect_helper_instance
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::FPBRFamilyParams::_reflect_helper_instance
+guard variable for ya::FPhongFamilyParams::_reflect_helper_instance
+guard variable for ya::FTextureImportSettings::_reflect_helper_instance
+guard variable for ya::FUnlitFamilyParams::_reflect_helper_instance
+guard variable for ya::LuaScriptAssetRef::_reflect_helper_instance
+guard variable for ya::MaterialAssetRef::_reflect_helper_instance
+guard variable for ya::MeshAssetRef::_reflect_helper_instance
+guard variable for ya::MeshRendererComponent::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::PBRMaterial::_reflect_helper_instance
+guard variable for ya::PhongMaterial::_reflect_helper_instance
+guard variable for ya::PrefabAssetRef::_reflect_helper_instance
+guard variable for ya::PrefabInstanceComponent::_reflect_helper_instance
+guard variable for ya::Scene::_reflect_helper_instance
+guard variable for ya::SceneAssetRef::_reflect_helper_instance
+guard variable for ya::SequenceAssetRef::_reflect_helper_instance
+guard variable for ya::SkinnedMeshRendererComponent::_reflect_helper_instance
+guard variable for ya::Sprite2DComponent::_reflect_helper_instance
+guard variable for ya::SpriteAnimationClip::_reflect_helper_instance
+guard variable for ya::SpriteAnimationComponent::_reflect_helper_instance
+guard variable for ya::SpriteAnimationSet::_reflect_helper_instance
+guard variable for ya::SpriteAnimationSetRef::_reflect_helper_instance
+guard variable for ya::TerrainComponent::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::TilemapComponent::_reflect_helper_instance
+guard variable for ya::TilemapLayer::_reflect_helper_instance
+guard variable for ya::TilesetRef::_reflect_helper_instance
+guard variable for ya::UIBorder::_reflect_helper_instance
+guard variable for ya::UIBoxLayout::_reflect_helper_instance
+guard variable for ya::UIButton::_reflect_helper_instance
+guard variable for ya::UICanvasPanel::_reflect_helper_instance
+guard variable for ya::UICheckBox::_reflect_helper_instance
+guard variable for ya::UIColorEdit::_reflect_helper_instance
+guard variable for ya::UIComboBox::_reflect_helper_instance
+guard variable for ya::UIContainer::_reflect_helper_instance
+guard variable for ya::UIDocumentAssetRef::_reflect_helper_instance
+guard variable for ya::UIDragFloat::_reflect_helper_instance
+guard variable for ya::UIElement::_reflect_helper_instance
+guard variable for ya::UIExpander::_reflect_helper_instance
+guard variable for ya::UIExpanderHeader::_reflect_helper_instance
+guard variable for ya::UIImage::_reflect_helper_instance
+guard variable for ya::UIMenu::_reflect_helper_instance
+guard variable for ya::UIMenuBarItem::_reflect_helper_instance
+guard variable for ya::UIMenuItem::_reflect_helper_instance
+guard variable for ya::UIOverlay::_reflect_helper_instance
+guard variable for ya::UIPopupOverlay::_reflect_helper_instance
+guard variable for ya::UIRadioButton::_reflect_helper_instance
+guard variable for ya::UIScrollLayout::_reflect_helper_instance
+guard variable for ya::UIScrollViewport::_reflect_helper_instance
+guard variable for ya::UISelectableRow::_reflect_helper_instance
+guard variable for ya::UISingleChildLayout::_reflect_helper_instance
+guard variable for ya::UISizeBox::_reflect_helper_instance
+guard variable for ya::UISlider::_reflect_helper_instance
+guard variable for ya::UISpinBox::_reflect_helper_instance
+guard variable for ya::UISplitLayout::_reflect_helper_instance
+guard variable for ya::UISplitPane::_reflect_helper_instance
+guard variable for ya::UISwitch::_reflect_helper_instance
+guard variable for ya::UITabButton::_reflect_helper_instance
+guard variable for ya::UIText::_reflect_helper_instance
+guard variable for ya::UITextField::_reflect_helper_instance
+guard variable for ya::UIWrapLayout::_reflect_helper_instance
+guard variable for ya::UIWrapPanel::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+non-virtual thunk to ya::EditorViewportTab::imageRect() const
+non-virtual thunk to ya::EditorViewportTab::isFocused() const
+non-virtual thunk to ya::EditorViewportTab::isHovered() const
+non-virtual thunk to ya::EditorViewportTab::isWorldPoint(glm::vec<2, float, (glm::qualifier)0> const&) const
+non-virtual thunk to ya::EditorViewportTab::setDisplayImage(std::__1::shared_ptr<ya::Texture> const&, bool)
+non-virtual thunk to ya::EditorViewportTab::setPreviewImage(std::__1::shared_ptr<ya::Texture> const&, ya::Rect2D const&)
+non-virtual thunk to ya::EditorViewportTab::takeKeyboardFocus()
+non-virtual thunk to ya::EditorViewportTab::~EditorViewportTab()
+non-virtual thunk to ya::EditorViewportTab::~EditorViewportTab()
+typeinfo for ya::EditorAnimationSetTab
+typeinfo for ya::EditorAutoPropertySection
+typeinfo for ya::EditorMeshRendererSection
+typeinfo for ya::EditorSequenceTab
+typeinfo for ya::EditorSpriteAnimationSection
+typeinfo for ya::EditorSurface
+typeinfo for ya::EditorViewProducer
+typeinfo for ya::EditorViewportTab
+typeinfo for ya::UISpriteAnimAtlasGrid
+typeinfo for ya::UISpriteAnimPreview
+typeinfo name for ya::EditorAnimationSetTab
+typeinfo name for ya::EditorAutoPropertySection
+typeinfo name for ya::EditorMeshRendererSection
+typeinfo name for ya::EditorSequenceTab
+typeinfo name for ya::EditorSpriteAnimationSection
+typeinfo name for ya::EditorSurface
+typeinfo name for ya::EditorViewProducer
+typeinfo name for ya::EditorViewportTab
+typeinfo name for ya::UISpriteAnimAtlasGrid
+typeinfo name for ya::UISpriteAnimPreview
+vtable for ya::EditorAnimationSetTab
+vtable for ya::EditorAutoPropertySection
+vtable for ya::EditorMeshRendererSection
+vtable for ya::EditorSequenceTab
+vtable for ya::EditorSpriteAnimationSection
+vtable for ya::EditorSurface
+vtable for ya::EditorViewProducer
+vtable for ya::EditorViewportTab
+vtable for ya::UISpriteAnimAtlasGrid
+vtable for ya::UISpriteAnimPreview
+ya::EditorAnimationSetTab::EditorAnimationSetTab(ya::EditorLayer&)
+ya::EditorAnimationSetTab::EditorAnimationSetTab(ya::EditorLayer&)
+ya::EditorAnimationSetTab::advancePlayback(float)
+ya::EditorAnimationSetTab::applyPendingOpen()
+ya::EditorAnimationSetTab::construct()
+ya::EditorAnimationSetTab::onAttached()
+ya::EditorAnimationSetTab::rebuildClipList(ya::WidgetTree&)
+ya::EditorAnimationSetTab::rebuildFrameList(ya::WidgetTree&)
+ya::EditorAnimationSetTab::refresh()
+ya::EditorAnimationSetTab::resetPlayback()
+ya::EditorAnimationSetTab::syncField(ya::UITextField&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EditorAnimationSetTab::tick(float)
+ya::EditorAutoPropertySection::EditorAutoPropertySection(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, ya::PropertyGraph, ya::UndoStack*, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<void (unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>)>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>)
+ya::EditorAutoPropertySection::EditorAutoPropertySection(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, ya::PropertyGraph, ya::UndoStack*, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<void (unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>)>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>)
+ya::EditorAutoPropertySection::appendRemoveButton(ya::PropertyNode const&, ya::ui::UIContainerWidgetBuilder&, unsigned long)
+ya::EditorAutoPropertySection::bindDragMerge(ya::UIDragFloat&)
+ya::EditorAutoPropertySection::buildAssetEditor(ya::PropertyNode const&, ya::ui::UIContainerWidgetBuilder&, ya::EditorAutoPropertySection::EditorSlot&, unsigned long)
+ya::EditorAutoPropertySection::buildBoolEditor(ya::PropertyNode const&, ya::ui::UIContainerWidgetBuilder&, ya::EditorAutoPropertySection::EditorSlot&, unsigned long)
+ya::EditorAutoPropertySection::buildColorEditor(ya::PropertyNode const&, ya::ui::UIContainerWidgetBuilder&, ya::EditorAutoPropertySection::EditorSlot&, unsigned long)
+ya::EditorAutoPropertySection::buildContainerEditor(ya::PropertyNode const&, ya::ui::UIContainerWidgetBuilder&, unsigned long)
+ya::EditorAutoPropertySection::buildEditor(ya::PropertyNode const&, ya::ui::UIContainerWidgetBuilder&, ya::EditorAutoPropertySection::EditorSlot&)
+ya::EditorAutoPropertySection::buildEnumEditor(ya::PropertyNode const&, ya::ui::UIContainerWidgetBuilder&, ya::EditorAutoPropertySection::EditorSlot&, unsigned long)
+ya::EditorAutoPropertySection::buildIntegerEditor(ya::PropertyNode const&, ya::ui::UIContainerWidgetBuilder&, ya::EditorAutoPropertySection::EditorSlot&, unsigned long)
+ya::EditorAutoPropertySection::buildScalarEditor(ya::PropertyNode const&, ya::ui::UIContainerWidgetBuilder&, ya::EditorAutoPropertySection::EditorSlot&, unsigned long)
+ya::EditorAutoPropertySection::buildStringEditor(ya::PropertyNode const&, ya::ui::UIContainerWidgetBuilder&, ya::EditorAutoPropertySection::EditorSlot&, unsigned long)
+ya::EditorAutoPropertySection::commitAssetPath(unsigned long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EditorAutoPropertySection::commitColor(unsigned long, glm::vec<4, float, (glm::qualifier)0> const&)
+ya::EditorAutoPropertySection::commitEnumIndex(unsigned long, int)
+ya::EditorAutoPropertySection::construct()
+ya::EditorAutoPropertySection::mergeKey(ya::PropertyNode const&, int) const
+ya::EditorAutoPropertySection::pushUndo(ya::FUndoCommand)
+ya::EditorAutoPropertySection::rebuildRows()
+ya::EditorAutoPropertySection::structureFingerprint() const
+ya::EditorAutoPropertySection::sync(ya::WidgetTree&)
+ya::EditorComponentSectionRegistry::add(unsigned long long, ya::EditorComponentSectionRegistry::EMultiInstance, std::__1::function<ya::EditorInspectorSectionHost (ya::EditorInspectorSectionRequest const&)>)
+ya::EditorComponentSectionRegistry::choose(unsigned long long, unsigned long) const
+ya::EditorComponentSectionRegistry::find(unsigned long long) const
+ya::EditorComponentSectionRegistry::instance()
+ya::EditorConfirmDialog::chooseCancel()
+ya::EditorConfirmDialog::choosePrimary()
+ya::EditorConfirmDialog::chooseSecondary()
+ya::EditorConfirmDialog::close()
+ya::EditorConfirmDialog::isOpen() const
+ya::EditorConfirmDialog::open(ya::WidgetTree&, ya::FEditorConfirmRequest)
+ya::EditorConfirmDialog::reset()
+ya::EditorConfirmDialog::resolve(std::__1::function<void ()>)
+ya::EditorContentOpenerRegistry::get()
+ya::EditorContentOpenerRegistry::openerForPath(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::EditorContentOpenerRegistry::registerOpener(unsigned long long, std::__1::function<void (ya::EditorLayer&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>)
+ya::EditorDockWorkspace::applyAdoptPolicy()
+ya::EditorDockWorkspace::applyLayoutDocument(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, bool)
+ya::EditorDockWorkspace::applyWorkspaceLayout()
+ya::EditorDockWorkspace::bind(ya::EditorDockWorkspace::FHost)
+ya::EditorDockWorkspace::buildWindowMenu()
+ya::EditorDockWorkspace::closeTab(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::EditorDockWorkspace::factoryLayout()
+ya::EditorDockWorkspace::factoryOwnedNestedLayout()
+ya::EditorDockWorkspace::factoryOwnedNestedLayoutFor(unsigned int)
+ya::EditorDockWorkspace::hasTab(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::EditorDockWorkspace::invokeTab(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::EditorDockWorkspace::layoutDocumentForPlacement(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, ya::EEditorTabPlacement)
+ya::EditorDockWorkspace::makeSpawnContext(ya::FEditorTabSpawner const&) const
+ya::EditorDockWorkspace::materializeTab(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::EditorDockWorkspace::nestedLayoutDocumentName(unsigned int)
+ya::EditorDockWorkspace::nestedWorkspaceFor(unsigned int) const
+ya::EditorDockWorkspace::persistLayout()
+ya::EditorDockWorkspace::repairPlacement()
+ya::EditorDockWorkspace::resetLayout()
+ya::EditorDockWorkspace::workspaceHoldingTab(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::EditorDocumentRegistry::claimPreview(ya::FEditorDocumentId const&)
+ya::EditorDocumentRegistry::close(ya::FEditorDocumentId const&, ya::EEditorDocumentCloseMode)
+ya::EditorDocumentRegistry::find(ya::FEditorDocumentId const&)
+ya::EditorDocumentRegistry::find(ya::FEditorDocumentId const&) const
+ya::EditorDocumentRegistry::makeUntitledKey()
+ya::EditorDocumentRegistry::open(ya::FEditorDocumentId, ya::EEditorDocumentClosePolicy)
+ya::EditorDocumentRegistry::releasePreview(ya::FEditorDocumentId const&)
+ya::EditorFilePickerDialog::activateItem(std::__1::__fs::filesystem::path const&, bool)
+ya::EditorFilePickerDialog::canConfirm() const
+ya::EditorFilePickerDialog::close()
+ya::EditorFilePickerDialog::composePickedPath() const
+ya::EditorFilePickerDialog::confirm()
+ya::EditorFilePickerDialog::isOpen() const
+ya::EditorFilePickerDialog::open(ya::WidgetTree&, ya::FEditorFilePickerRequest)
+ya::EditorFilePickerDialog::rebuildRows(ya::WidgetTree&)
+ya::EditorFilePickerDialog::reset()
+ya::EditorFilePickerDialog::selectItem(std::__1::__fs::filesystem::path const&)
+ya::EditorFilePickerDialog::selectMount(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EditorFilePickerDialog::selectPath(std::__1::__fs::filesystem::path const&)
+ya::EditorFilePickerDialog::setSaveAsName(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::EditorFilePickerDialog::sync(ya::WidgetTree&)
+ya::EditorFilePickerDialog::targetDirectory() const
+ya::EditorGameUIPreview::EditorGameUIPreview()
+ya::EditorGameUIPreview::EditorGameUIPreview()
+ya::EditorGameUIPreview::buildSnapshot(ya::Scene&, ya::UIDocumentStore*, ya::Extent2D const&, glm::vec<2, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&)
+ya::EditorGameUIPreview::computeMountSignature(ya::Scene const&, ya::UIDocumentStore*) const
+ya::EditorGameUIPreview::detachMountedTree()
+ya::EditorGameUIPreview::shutdown()
+ya::EditorGameUIPreview::~EditorGameUIPreview()
+ya::EditorGameUIPreview::~EditorGameUIPreview()
+ya::EditorLayer::EditorLayer(ya::App*)
+ya::EditorLayer::EditorLayer(ya::App*)
+ya::EditorLayer::addViewportShown()
+ya::EditorLayer::applyDefaultScenePathDraft()
+ya::EditorLayer::bindDocumentServices(ya::EditorDocumentRegistry*, ya::UIDocumentStore*)
+ya::EditorLayer::bindEditorInput(ya::InputManager&)
+ya::EditorLayer::buildViewportCameraOverlayTexts() const
+ya::EditorLayer::canMountOpenGameUI() const
+ya::EditorLayer::canViewportAuthor() const
+ya::EditorLayer::clearSequenceCameraProvider(unsigned long long)
+ya::EditorLayer::cmdCreateEmptyNode(ya::Node*)
+ya::EditorLayer::cmdCreateNodePreset(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::Node*)
+ya::EditorLayer::cmdDeleteSelection()
+ya::EditorLayer::cmdDuplicateSelection()
+ya::EditorLayer::cmdLoadScene(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::EditorLayer::cmdNewScene()
+ya::EditorLayer::cmdOpenScene()
+ya::EditorLayer::cmdRequestQuit()
+ya::EditorLayer::cmdSaveScene()
+ya::EditorLayer::cmdSaveSceneAs()
+ya::EditorLayer::consumeDebugImagesRequest()
+ya::EditorLayer::createAndMountGameUI()
+ya::EditorLayer::createAndMountGameUIAt(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::EditorLayer::createUiScript(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::EditorLayer::defaultScenePathExists() const
+ya::EditorLayer::ensureDebugViewerState()
+ya::EditorLayer::focusCameraOnSelection()
+ya::EditorLayer::getCameraPreviewEntity() const
+ya::EditorLayer::getDebugCatalog() const
+ya::EditorLayer::getDebugChannelMask(unsigned int)
+ya::EditorLayer::getDebugGroupItemSlot(int, unsigned int)
+ya::EditorLayer::getDebugGroupSelectedIndex(int)
+ya::EditorLayer::getDebugSlotFrame(unsigned int) const
+ya::EditorLayer::getDebugSlotPreviewTexture(unsigned int)
+ya::EditorLayer::getEditableScene() const
+ya::EditorLayer::getSceneHierarchyContext() const
+ya::EditorLayer::getSelectedWidgetEntry()
+ya::EditorLayer::getViewportInteractionScene() const
+ya::EditorLayer::hasProjectLoaded() const
+ya::EditorLayer::importLoadedProjectContent()
+ya::EditorLayer::importProjectContent(ya::FProjectDescriptor const&)
+ya::EditorLayer::inspectAsset(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EditorLayer::loadDebugGroupState(int)
+ya::EditorLayer::mountOpenGameUI()
+ya::EditorLayer::notifyViewportWidgetRect(ya::Rect2D const&, ya::Rect2D const&)
+ya::EditorLayer::onAttach()
+ya::EditorLayer::onDetach()
+ya::EditorLayer::onEvent(ya::Event const&)
+ya::EditorLayer::onUpdate(float)
+ya::EditorLayer::openGameUIEntry(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EditorLayer::openProjectInPlace(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EditorLayer::persistDebugGroupState(int)
+ya::EditorLayer::pickEntity(float, float)
+ya::EditorLayer::playAudioPreview(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EditorLayer::refreshProjectBrowser()
+ya::EditorLayer::removeViewportShown()
+ya::EditorLayer::requestName(ya::FEditorNamePrompt)
+ya::EditorLayer::resetDefaultScenePathDraft()
+ya::EditorLayer::runAfterUnsavedResolved(std::__1::function<void ()>)
+ya::EditorLayer::screenToViewport(float, float, float&, float&) const
+ya::EditorLayer::screenToViewport(glm::vec<2, float, (glm::qualifier)0>, glm::vec<2, float, (glm::qualifier)0>&) const
+ya::EditorLayer::sequenceCameraEntity(ya::Scene&) const
+ya::EditorLayer::setCurrentScenePath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::EditorLayer::setDebugChannelMask(unsigned int, std::__1::array<bool, 4ul>)
+ya::EditorLayer::setDebugGroupItemSlot(int, unsigned int, int)
+ya::EditorLayer::setDebugGroupSelectedIndex(int, int)
+ya::EditorLayer::setDefaultScenePathDraft(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::EditorLayer::setEditableScene(ya::Scene*)
+ya::EditorLayer::setEditorOrthoXY(bool)
+ya::EditorLayer::setRuntimeInputDetached(bool)
+ya::EditorLayer::setSelectedWidgetEntryClock(ya::ESceneWidgetClock)
+ya::EditorLayer::setSelectedWidgetEntryModal(bool)
+ya::EditorLayer::setSelectedWidgetEntryPausesGame(bool)
+ya::EditorLayer::setSelectedWidgetEntryZOrder(int)
+ya::EditorLayer::setSequenceCameraProvider(unsigned long long, std::__1::function<ya::Entity* (ya::Scene&)>)
+ya::EditorLayer::setShowViewportCameraOverlay(bool)
+ya::EditorLayer::setViewportHoverFocus(bool, bool)
+ya::EditorLayer::setViewportSamplerType(int)
+ya::EditorLayer::shouldCaptureInput() const
+ya::EditorLayer::stopAudioPreview()
+ya::EditorLayer::syncDebugSlotState(ya::RenderViewportDebugCatalog::Slot const&, ya::EditorLayer::ImageSlotState&)
+ya::EditorLayer::syncDesignResolutionFromProject()
+ya::EditorLayer::syncEditorSettingsFromConfig()
+ya::EditorLayer::uiScriptTemplate()
+ya::EditorLayer::unmountGameUIEntry(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EditorLayer::updateDebugSlotImageView(unsigned int, ya::RenderViewportDebugCatalog::Slot const&, ya::EditorLayer::ImageSlotState&, bool)
+ya::EditorLayoutLibrary::bindRoots(ya::FEditorLayoutRoots)
+ya::EditorLayoutLibrary::document(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::EditorLayoutLibrary::get()
+ya::EditorLayoutLibrary::readFrom(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::EditorLayoutLibrary::saveOverride(std::__1::basic_string_view<char, std::__1::char_traits<char>>, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&) const
+ya::EditorMeshRendererSection::EditorMeshRendererSection(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, ya::EditorLayer&, unsigned long long, std::__1::function<void ()>, std::__1::function<void (unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>)>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>)>)
+ya::EditorMeshRendererSection::EditorMeshRendererSection(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, ya::EditorLayer&, unsigned long long, std::__1::function<void ()>, std::__1::function<void (unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>)>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>)>)
+ya::EditorMeshRendererSection::construct()
+ya::EditorMeshRendererSection::fingerprint() const
+ya::EditorMeshRendererSection::makeUnique(unsigned long)
+ya::EditorMeshRendererSection::noteMutated()
+ya::EditorMeshRendererSection::rebuild(ya::WidgetTree&)
+ya::EditorMeshRendererSection::saveInPlaceAsAsset(unsigned long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EditorMeshRendererSection::sync(ya::WidgetTree&)
+ya::EditorPlaySession::begin(ya::App&, ya::AppState)
+ya::EditorPlaySession::end(ya::App&)
+ya::EditorPlaySession::onSceneActivated(ya::App&, ya::Scene*)
+ya::EditorPlaySession::onSceneDestroyed(ya::Scene*)
+ya::EditorPlaySession::shutdown(ya::App&)
+ya::EditorSequencePlayer::EditorSequencePlayer(std::__1::function<ya::Scene* ()>)
+ya::EditorSequencePlayer::EditorSequencePlayer(std::__1::function<ya::Scene* ()>)
+ya::EditorSequencePlayer::advance(double)
+ya::EditorSequencePlayer::applyCurrentFrame()
+ya::EditorSequencePlayer::boundCameraEntity(ya::Scene&)
+ya::EditorSequencePlayer::compileAgainst(ya::Scene&)
+ya::EditorSequencePlayer::load(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::Scene*, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::EditorSequencePlayer::pause()
+ya::EditorSequencePlayer::play()
+ya::EditorSequencePlayer::setFrame(unsigned long long)
+ya::EditorSequencePlayer::setLoop(bool)
+ya::EditorSequencePlayer::setSceneResolver(std::__1::function<ya::Scene* ()>)
+ya::EditorSequencePlayer::stop()
+ya::EditorSequencePlayer::timeSeconds() const
+ya::EditorSequenceTab::EditorSequenceTab(ya::EditorLayer&, ya::App*)
+ya::EditorSequenceTab::EditorSequenceTab(ya::EditorLayer&, ya::App*)
+ya::EditorSequenceTab::applyPendingOpen()
+ya::EditorSequenceTab::construct()
+ya::EditorSequenceTab::isPlayMode() const
+ya::EditorSequenceTab::markPreviewWrite(unsigned int)
+ya::EditorSequenceTab::onAttached()
+ya::EditorSequenceTab::onDetached()
+ya::EditorSequenceTab::refresh()
+ya::EditorSequenceTab::tick(float)
+ya::EditorSequenceTab::viewportSequenceCamera(ya::Scene&)
+ya::EditorSequenceTab::~EditorSequenceTab()
+ya::EditorSequenceTab::~EditorSequenceTab()
+ya::EditorSequenceTab::~EditorSequenceTab()
+ya::EditorSettingsDialog::browseStartupScene()
+ya::EditorSettingsDialog::close()
+ya::EditorSettingsDialog::isApplyEnabled() const
+ya::EditorSettingsDialog::isOpen() const
+ya::EditorSettingsDialog::open(ya::WidgetTree&, ya::FEditorSettingsBindings)
+ya::EditorSettingsDialog::relocalize()
+ya::EditorSettingsDialog::reset()
+ya::EditorSettingsDialog::sync(ya::WidgetTree&)
+ya::EditorSpriteAnimationSection::EditorSpriteAnimationSection(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<ya::SpriteAnimationComponent* ()>, ya::UndoStack*, std::__1::function<void ()>, std::__1::function<void (unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>)>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>, bool)
+ya::EditorSpriteAnimationSection::EditorSpriteAnimationSection(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<ya::SpriteAnimationComponent* ()>, ya::UndoStack*, std::__1::function<void ()>, std::__1::function<void (unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>)>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>, bool)
+ya::EditorSpriteAnimationSection::beginPreview()
+ya::EditorSpriteAnimationSection::commitAssetPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EditorSpriteAnimationSection::commitClip(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EditorSpriteAnimationSection::construct()
+ya::EditorSpriteAnimationSection::endPreview()
+ya::EditorSpriteAnimationSection::noteMutated()
+ya::EditorSpriteAnimationSection::restorePreview()
+ya::EditorSpriteAnimationSection::sync(ya::WidgetTree&)
+ya::EditorSpriteAnimationSection::tickSection(float)
+ya::EditorSpriteAnimationSection::~EditorSpriteAnimationSection()
+ya::EditorSpriteAnimationSection::~EditorSpriteAnimationSection()
+ya::EditorSpriteAnimationSection::~EditorSpriteAnimationSection()
+ya::EditorSurface::EditorSurface()
+ya::EditorSurface::EditorSurface()
+ya::EditorSurface::acceptPageTabDrop(ya::UIDragDropOperation const&, glm::vec<2, float, (glm::qualifier)0> const&)
+ya::EditorSurface::activePageRoot() const
+ya::EditorSurface::applyWindowMetrics(ya::EditorWindowMetrics const&)
+ya::EditorSurface::beginPageTabDrag(int)
+ya::EditorSurface::buildEditorChrome(ya::FEditorSurfaceContext const&)
+ya::EditorSurface::closeViewportContextMenu()
+ya::EditorSurface::dispatchEvent(ya::Event const&, glm::vec<2, float, (glm::qualifier)0> const&)
+ya::EditorSurface::dropOntoPageTabs(ya::UIDragDropOperation const&)
+ya::EditorSurface::installDockNoTargetTearOff()
+ya::EditorSurface::installEmptyTabBarZoom()
+ya::EditorSurface::invokeTab(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::EditorSurface::isPointInViewport(glm::vec<2, float, (glm::qualifier)0> const&) const
+ya::EditorSurface::isViewportFocused() const
+ya::EditorSurface::isViewportHovered() const
+ya::EditorSurface::openAssetPickerDialog(unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<void (std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)>)
+ya::EditorSurface::openDocumentEditor(ya::EEditorDocumentKind, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::EditorSurface::openEditorSettingsDialog()
+ya::EditorSurface::openFilePickerDialog(ya::FEditorFilePickerRequest)
+ya::EditorSurface::openNamePrompt(ya::FEditorNamePrompt)
+ya::EditorSurface::openSceneSaveDialog(std::__1::function<void ()>)
+ya::EditorSurface::openViewportContextMenu(glm::vec<2, float, (glm::qualifier)0> const&)
+ya::EditorSurface::persistDockLayouts()
+ya::EditorSurface::previewPanelLocalRect() const
+ya::EditorSurface::promptUnsavedChanges(std::__1::function<void ()>)
+ya::EditorSurface::publishTitleClientHits()
+ya::EditorSurface::publishViewportRect()
+ya::EditorSurface::pushViewportDisplay()
+ya::EditorSurface::rebuild(ya::FEditorSurfaceContext const&)
+ya::EditorSurface::saveThenContinue(std::__1::function<void ()>)
+ya::EditorSurface::setOnDockNoTargetTearOff(std::__1::function<bool (ya::FDockContext&, unsigned long long, glm::vec<2, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&)>)
+ya::EditorSurface::setViewportHost(ya::IEditorViewportHost*)
+ya::EditorSurface::showContentBrowser()
+ya::EditorSurface::shutdown()
+ya::EditorSurface::syncChromeTopInset()
+ya::EditorSurface::syncPageTabs()
+ya::EditorSurface::syncViewportHostState(ya::FEditorSurfaceContext const&)
+ya::EditorSurface::syncWindowTitle()
+ya::EditorSurface::tick(ya::FEditorSurfaceContext const&, float)
+ya::EditorSurface::unbind()
+ya::EditorSurface::wantsTextInput() const
+ya::EditorSurface::~EditorSurface()
+ya::EditorSurface::~EditorSurface()
+ya::EditorSurface::~EditorSurface()
+ya::EditorTabSpawnerRegistry::add(ya::FEditorTabSpawner)
+ya::EditorTabSpawnerRegistry::find(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::EditorUIDesignerSession::EditorUIDesignerSession(ya::EditorLayer*)
+ya::EditorUIDesignerSession::EditorUIDesignerSession(ya::EditorLayer*)
+ya::EditorUIDesignerSession::abandonDocument()
+ya::EditorUIDesignerSession::addPaletteWidget(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EditorUIDesignerSession::adoptSession(ya::FEditorDocumentId const&)
+ya::EditorUIDesignerSession::applyCanvasAnchorPreset(ya::UIElement*, ya::ECanvasAnchorPreset)
+ya::EditorUIDesignerSession::applyDragDelta(glm::vec<2, float, (glm::qualifier)0> const&)
+ya::EditorUIDesignerSession::applyWidgetDrop(ya::UIElement*, ya::UIElement&, ya::EditorUIDesignerSession::EDropPos)
+ya::EditorUIDesignerSession::authoringPresentation() const
+ya::EditorUIDesignerSession::beginMove(ya::UIElement*, glm::vec<2, float, (glm::qualifier)0> const&)
+ya::EditorUIDesignerSession::beginResize(ya::UIElement*, glm::vec<2, float, (glm::qualifier)0> const&, unsigned char)
+ya::EditorUIDesignerSession::beginSaveAs()
+ya::EditorUIDesignerSession::buildPreviewSnapshot(glm::vec<2, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&)
+ya::EditorUIDesignerSession::cancelDrag()
+ya::EditorUIDesignerSession::childPathOf(ya::UIElement const*) const
+ya::EditorUIDesignerSession::clearDocument()
+ya::EditorUIDesignerSession::clearDocumentLogic(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::EditorUIDesignerSession::closeDocument()
+ya::EditorUIDesignerSession::closeSession(ya::EEditorDocumentCloseMode)
+ya::EditorUIDesignerSession::commitEdit(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::EditorUIDesignerSession::computeDropPos(float, float, float)
+ya::EditorUIDesignerSession::deleteWidget(ya::UIElement*)
+ya::EditorUIDesignerSession::documentStore() const
+ya::EditorUIDesignerSession::documents() const
+ya::EditorUIDesignerSession::dropLocalDocument()
+ya::EditorUIDesignerSession::duplicateWidget(ya::UIElement*)
+ya::EditorUIDesignerSession::editSlot(ya::UIElement*) const
+ya::EditorUIDesignerSession::endDrag()
+ya::EditorUIDesignerSession::findByChildPath(std::__1::vector<unsigned long, std::__1::allocator<unsigned long>> const&) const
+ya::EditorUIDesignerSession::getSelectedLayoutRect() const
+ya::EditorUIDesignerSession::hitTestResizeHandles(glm::vec<2, float, (glm::qualifier)0> const&) const
+ya::EditorUIDesignerSession::installPreview(std::__1::shared_ptr<ya::UIDocument> const&)
+ya::EditorUIDesignerSession::invalidatePreview()
+ya::EditorUIDesignerSession::markDirty()
+ya::EditorUIDesignerSession::newDocument(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EditorUIDesignerSession::nudgeSelection(glm::vec<2, float, (glm::qualifier)0> const&)
+ya::EditorUIDesignerSession::openDocument(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::EditorUIDesignerSession::openSceneEntry(ya::SceneWidgetEntry const&)
+ya::EditorUIDesignerSession::openUntitled(std::__1::shared_ptr<ya::UIDocument> const&)
+ya::EditorUIDesignerSession::paletteDisplayName(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EditorUIDesignerSession::pickAt(glm::vec<2, float, (glm::qualifier)0> const&)
+ya::EditorUIDesignerSession::publishDocument()
+ya::EditorUIDesignerSession::rebuildDocumentFromPreview()
+ya::EditorUIDesignerSession::restoreSnapshot(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, std::__1::optional<std::__1::vector<unsigned long, std::__1::allocator<unsigned long>>> const&)
+ya::EditorUIDesignerSession::saveDocument()
+ya::EditorUIDesignerSession::select(ya::UIElement*)
+ya::EditorUIDesignerSession::selectByChildPath(std::__1::vector<unsigned long, std::__1::allocator<unsigned long>> const&)
+ya::EditorUIDesignerSession::setDesignResolution(glm::vec<2, unsigned int, (glm::qualifier)0>)
+ya::EditorUIDesignerSession::setDocumentLogic(ya::FUIBehaviorSpec)
+ya::EditorUIDesignerSession::setSnapToGrid(bool)
+ya::EditorUIDesignerSession::toggleDesignerHidden(std::__1::vector<unsigned long, std::__1::allocator<unsigned long>> const&)
+ya::EditorUIDesignerSession::undoStack()
+ya::EditorUIDesignerSession::~EditorUIDesignerSession()
+ya::EditorUIDesignerSession::~EditorUIDesignerSession()
+ya::EditorViewProducer::collectSceneViews(ya::SceneViewCollectContext const&, ya::SceneViewCollector&)
+ya::EditorViewProducer::kOwnedLocalIds
+ya::EditorViewProducer::previewRect(ya::Rect2D const&)
+ya::EditorViewportGizmoController::beginDrag(glm::vec<2, float, (glm::qualifier)0> const&)
+ya::EditorViewportGizmoController::bind(ya::App*, ya::FEditorViewportGizmoSources)
+ya::EditorViewportGizmoController::cancelDrag()
+ya::EditorViewportGizmoController::consumeReleasePick()
+ya::EditorViewportGizmoController::endDrag()
+ya::EditorViewportGizmoController::hasSelectedEntities() const
+ya::EditorViewportGizmoController::hasViewportGizmoSelection() const
+ya::EditorViewportGizmoController::recordOverlay(ya::ScreenDrawList&) const
+ya::EditorViewportGizmoController::selectedEntity() const
+ya::EditorViewportGizmoController::selections() const
+ya::EditorViewportGizmoController::setOperation(ya::EEditorViewportGizmoOperation)
+ya::EditorViewportGizmoController::setPointer(glm::vec<2, float, (glm::qualifier)0> const&, bool)
+ya::EditorViewportGizmoController::setRuntimeActive(bool)
+ya::EditorViewportGizmoController::syncHost(ya::FEditorViewportHostState const&)
+ya::EditorViewportGizmoController::updateDrag(glm::vec<2, float, (glm::qualifier)0> const&)
+ya::EditorViewportGizmoController::viewportScene() const
+ya::EditorViewportOverlayHost::clearOverlay()
+ya::EditorViewportOverlayHost::dispatchEvent(ya::Event const&, glm::vec<2, float, (glm::qualifier)0> const&)
+ya::EditorViewportOverlayHost::isActive() const
+ya::EditorViewportOverlayHost::setOverlay(std::__1::shared_ptr<ya::IEditorViewportOverlay>)
+ya::EditorViewportOverlayHost::syncHost(ya::FEditorViewportHostState const&)
+ya::EditorViewportOverlayHost::wantsPointerCapture() const
+ya::EditorViewportTab::EditorViewportTab(ya::IEditorViewportHostSink*)
+ya::EditorViewportTab::EditorViewportTab(ya::IEditorViewportHostSink*)
+ya::EditorViewportTab::clearHostRegistration()
+ya::EditorViewportTab::construct()
+ya::EditorViewportTab::containsTreeNode(ya::UIElement const*) const
+ya::EditorViewportTab::imageRect() const
+ya::EditorViewportTab::isFocused() const
+ya::EditorViewportTab::isHovered() const
+ya::EditorViewportTab::isWorldPoint(glm::vec<2, float, (glm::qualifier)0> const&) const
+ya::EditorViewportTab::onAttached()
+ya::EditorViewportTab::onDetached()
+ya::EditorViewportTab::placePreviewPanel(ya::Rect2D const&)
+ya::EditorViewportTab::setDisplayImage(std::__1::shared_ptr<ya::Texture> const&, bool)
+ya::EditorViewportTab::setPreviewImage(std::__1::shared_ptr<ya::Texture> const&, ya::Rect2D const&)
+ya::EditorViewportTab::takeKeyboardFocus()
+ya::EditorViewportTab::~EditorViewportTab()
+ya::EditorViewportTab::~EditorViewportTab()
+ya::EditorViewportTab::~EditorViewportTab()
+ya::EditorWindowSession::bind(ya::EditorLayer&, ya::EditorTabSpawnerRegistry*, ya::EditorDocumentRegistry*)
+ya::EditorWindowSession::bindSceneDocument(ya::EditorDocumentRegistry&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::EditorWindowSession::tick(ya::FEditorSurfaceContext const&, float)
+ya::FileExplorer::applySelectionGesture(std::__1::__fs::filesystem::path const&, bool, bool)
+ya::FileExplorer::collectEntries(std::__1::vector<ya::FileExplorer::FEntry, std::__1::allocator<ya::FileExplorer::FEntry>>&) const
+ya::FileExplorer::flushConfig() const
+ya::FileExplorer::getSearchText() const
+ya::FileExplorer::init(std::__1::vector<ya::FileExplorer::MountPoint, std::__1::allocator<ya::FileExplorer::MountPoint>> const&, std::__1::vector<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::allocator<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>> const&, ya::FileExplorer::FilterMode, ya::FileExplorer::SelectionMode)
+ya::FileExplorer::initFromVFS()
+ya::FileExplorer::isPathWithinActiveMountPoint(std::__1::__fs::filesystem::path const&) const
+ya::FileExplorer::loadConfig()
+ya::FileExplorer::makeConfigKey(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::FileExplorer::matchesExtension(std::__1::__fs::filesystem::path const&) const
+ya::FileExplorer::matchesSearch(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
+ya::FileExplorer::navigateBack()
+ya::FileExplorer::navigateInto(std::__1::__fs::filesystem::path const&)
+ya::FileExplorer::saveConfig() const
+ya::FileExplorer::selectMountPoint(ya::FileExplorer::MountPoint const&)
+ya::FileExplorer::setSearchText(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::FileExplorer::setSelectedPath(std::__1::__fs::filesystem::path const&)
+ya::FileExplorer::switchToMountPoint(ya::FileExplorer::MountPoint*)
+ya::FileExplorer::~FileExplorer()
+ya::FileExplorer::~FileExplorer()
+ya::PropertyEditorMetadata::isColor(Property const&)
+ya::PropertyEditorMetadata::tryGetManipulateSpec(Property const&, ya::reflection::Meta::ManipulateSpec&)
+ya::PropertyEditorMetadata::validationError(ya::reflection::FPropertySlot const&, void const*)
+ya::PropertyGraph::build(unsigned long long, std::__1::vector<void*, std::__1::allocator<void*>>)
+ya::PropertyGraph::find(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::PropertyGraph::find(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::PropertyGraph::hasRetainedEditors() const
+ya::PropertyGraph::markAllReadOnly()
+ya::PropertyGraph::project(unsigned long long, std::__1::vector<void*, std::__1::allocator<void*>>)
+ya::PropertyGraphBuilder::collectLeaves(unsigned long long, std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<ya::PropertyGraphBuilder::FLeaf, std::__1::allocator<ya::PropertyGraphBuilder::FLeaf>>&)
+ya::PropertyHandle::PropertyHandle(std::__1::vector<void*, std::__1::allocator<void*>>, ya::reflection::FPropertySlot)
+ya::PropertyHandle::PropertyHandle(std::__1::vector<void*, std::__1::allocator<void*>>, ya::reflection::FPropertySlot)
+ya::PropertyHandle::appendEmpty() const
+ya::PropertyHandle::assetTypeDesc() const
+ya::PropertyHandle::canAccessAllMutable() const
+ya::PropertyHandle::canInsertAtIndexIntoAll(int) const
+ya::PropertyHandle::canInsertMapKeyIntoAll(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::PropertyHandle::canMutateContainer() const
+ya::PropertyHandle::canRemoveAtIndexFromAll(int) const
+ya::PropertyHandle::canRemoveMapKeyFromAll() const
+ya::PropertyHandle::clearContainer() const
+ya::PropertyHandle::containerSize() const
+ya::PropertyHandle::copyAssetPath() const
+ya::PropertyHandle::copyBool() const
+ya::PropertyHandle::copyColor() const
+ya::PropertyHandle::copyEnum() const
+ya::PropertyHandle::copyInteger() const
+ya::PropertyHandle::enumLabels(std::__1::vector<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::allocator<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>>&) const
+ya::PropertyHandle::getName() const
+ya::PropertyHandle::hasAssetResolveError() const
+ya::PropertyHandle::insertEmptyAt(int) const
+ya::PropertyHandle::insertMapKey(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
+ya::PropertyHandle::isAssetRef() const
+ya::PropertyHandle::isColor() const
+ya::PropertyHandle::isEditable() const
+ya::PropertyHandle::isEnum() const
+ya::PropertyHandle::isMixed() const
+ya::PropertyHandle::isMixedVec3Axis(int) const
+ya::PropertyHandle::isMixedVecAxis(int, int) const
+ya::PropertyHandle::isValid() const
+ya::PropertyHandle::refreshInstances() const
+ya::PropertyHandle::removeAt() const
+ya::PropertyHandle::removeAtIndex(int) const
+ya::PropertyHandle::removeMapKey() const
+ya::PropertyHandle::restoreAssetPath(std::__1::vector<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::allocator<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>> const&) const
+ya::PropertyHandle::restoreBool(std::__1::vector<unsigned char, std::__1::allocator<unsigned char>> const&) const
+ya::PropertyHandle::restoreColor(std::__1::vector<glm::vec<4, float, (glm::qualifier)0>, std::__1::allocator<glm::vec<4, float, (glm::qualifier)0>>> const&) const
+ya::PropertyHandle::restoreEnum(std::__1::vector<long long, std::__1::allocator<long long>> const&) const
+ya::PropertyHandle::restoreInteger(std::__1::vector<long long, std::__1::allocator<long long>> const&) const
+ya::PropertyHandle::setAssetPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
+ya::PropertyHandle::setColor(glm::vec<4, float, (glm::qualifier)0> const&) const
+ya::PropertyHandle::setEnumByIndex(int) const
+ya::PropertyHandle::setInteger(long long) const
+ya::PropertyHandle::tryGetAssetPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
+ya::PropertyHandle::tryGetColor(glm::vec<4, float, (glm::qualifier)0>&) const
+ya::PropertyHandle::tryGetEnumIndex(int&) const
+ya::PropertyHandle::tryGetInteger(long long&) const
+ya::PropertyHandle::tryGetManipulateSpec(ya::reflection::Meta::ManipulateSpec&) const
+ya::PropertyHandle::validationError() const
+ya::SpriteAnimationSetEditModel::addClip()
+ya::SpriteAnimationSetEditModel::appendFrame(int, int)
+ya::SpriteAnimationSetEditModel::canonicalAssetPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::SpriteAnimationSetEditModel::frameToCell(int, int, int, int&, int&)
+ya::SpriteAnimationSetEditModel::loadFromPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::SpriteAnimationSetEditModel::loadFromText(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::SpriteAnimationSetEditModel::moveFrame(int, int, int)
+ya::SpriteAnimationSetEditModel::removeClip(int)
+ya::SpriteAnimationSetEditModel::removeFrame(int, int)
+ya::SpriteAnimationSetEditModel::renameClip(int, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::SpriteAnimationSetEditModel::revert()
+ya::SpriteAnimationSetEditModel::save()
+ya::SpriteAnimationSetEditModel::selectClip(int)
+ya::SpriteAnimationSetEditModel::serialize() const
+ya::SpriteAnimationSetEditModel::setAtlas(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::SpriteAnimationSetEditModel::setColumns(int)
+ya::SpriteAnimationSetEditModel::setFps(int, float)
+ya::SpriteAnimationSetEditModel::setLoop(int, bool)
+ya::SpriteAnimationSetEditModel::setRows(int)
+ya::SpriteAnimationSetEditModel::validate()
+ya::UISpriteAnimAtlasGrid::UISpriteAnimAtlasGrid()
+ya::UISpriteAnimAtlasGrid::UISpriteAnimAtlasGrid()
+ya::UISpriteAnimAtlasGrid::handleInputEvent(ya::Event const&, ya::WidgetEventContext const&)
+ya::UISpriteAnimAtlasGrid::paintSelf(ya::UIFrameBuilder&)
+ya::UISpriteAnimAtlasGrid::pointToCell(glm::vec<2, float, (glm::qualifier)0> const&, int&, int&) const
+ya::UISpriteAnimAtlasGrid::setGrid(int, int)
+ya::UISpriteAnimAtlasGrid::setHighlighted(std::__1::vector<int, std::__1::allocator<int>>)
+ya::UISpriteAnimPreview::UISpriteAnimPreview()
+ya::UISpriteAnimPreview::UISpriteAnimPreview()
+ya::UISpriteAnimPreview::paintSelf(ya::UIFrameBuilder&)
+ya::UISpriteAnimPreview::setAssetPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::UISpriteAnimPreview::setFrameRect(glm::vec<4, float, (glm::qualifier)0> const&)
+ya::addAuthoringComponent(std::__1::vector<ya::Entity*, std::__1::allocator<ya::Entity*>> const&, unsigned long long)
+ya::addAuthoringComponentUndoable(ya::Scene&, std::__1::vector<ya::Entity*, std::__1::allocator<ya::Entity*>> const&, unsigned long long, ya::UndoStack*, std::__1::function<void ()>)
+ya::applyEditorWindowMetrics(ya::WidgetTree&, ya::EditorWindowMetrics const&)
+ya::authoringComponentTypes()
+ya::canAddAuthoringComponent(ya::Entity const&, unsigned long long)
+ya::canMutateAuthoringComponents(ya::Entity const&)
+ya::canRemoveAuthoringComponent(ya::Entity const&, unsigned long long)
+ya::captureEditorTransformSelection(std::__1::vector<ya::Entity*, std::__1::allocator<ya::Entity*>> const&)
+ya::closeEditorWindow(ya::FEditorNativeTearOff&, unsigned int)
+ya::editorHierarchyEntityIdKey(unsigned long long)
+ya::editorInstanceNotice(ya::Scene&, ya::Entity*)
+ya::editorIsInstanceChild(ya::Entity const*)
+ya::editorResolveInstanceRoot(ya::Scene&, ya::Entity*)
+ya::exportEditorWindowLayout(ya::EditorWindowRegistry const&, ya::INativeWindow*, ya::IGUIWindowCoordinator*)
+ya::findMainEditorWindowRecord(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&)
+ya::getOrCreateReflectionCache(unsigned long long)
+ya::handleDockNoTargetTearOff(ya::FEditorNativeTearOff&, ya::EditorWindowSession&, ya::FDockContext&, unsigned long long, glm::vec<2, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0> const&, ya::INativeWindow*, ya::FEditorTearOffResult*)
+ya::hostEditorDockOnTree(ya::WidgetTree&, std::__1::shared_ptr<ya::FDockContext> const&, ya::FWindowChromeLayout const&, ya::INativeWindow*)
+ya::instantiatePrefabAsset(ya::EditorLayer&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::isIdentityAuthoringComponent(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::makeEditorWindowMetrics(int, int, float, ya::Extent2D)
+ya::moveEditorHierarchyEntity(ya::Scene&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, int)
+ya::persistEditorWindowLayout(ya::EditorWindowRegistry const&, ya::INativeWindow*, ya::IGUIWindowCoordinator*)
+ya::propertyLabelFromPath(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::pushEditorTransformUndo(ya::UndoStack&, ya::Scene*, std::__1::vector<ya::FEditorTransformSnapshot, std::__1::allocator<ya::FEditorTransformSnapshot>>, std::__1::vector<ya::FEditorTransformSnapshot, std::__1::allocator<ya::FEditorTransformSnapshot>>)
+ya::pushTileLayerUndo(ya::UndoStack&, ya::Scene*, ya::FTileLayerSnapshot, ya::FTileLayerSnapshot)
+ya::recordPrefabOverride(ya::Entity&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::recoverEditorWindowPlacement(ya::INativeWindow&, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&)
+ya::redockEditorPanelToOwner(ya::FEditorNativeTearOff&, ya::EditorWindowSession&, ya::FDockContext&, unsigned long long)
+ya::reflection::Meta::ManipulateSpec::name
+ya::registerBuiltinContentOpeners(ya::EditorContentOpenerRegistry&)
+ya::registerBuiltinEditorTabSpawners(ya::EditorTabSpawnerRegistry&)
+ya::registerBuiltinInspectorSections()
+ya::registerEditorUiScriptApis(ya::ScriptApiRegistry&, std::__1::function<ya::FEditorWindowTreeProbe (unsigned int)>)
+ya::removeAuthoringComponent(std::__1::vector<ya::Entity*, std::__1::allocator<ya::Entity*>> const&, unsigned long long)
+ya::removeAuthoringComponentUndoable(ya::Scene&, std::__1::vector<ya::Entity*, std::__1::allocator<ya::Entity*>> const&, unsigned long long, ya::UndoStack*, std::__1::function<void ()>)
+ya::restoreEditorExtraWindows(ya::FEditorNativeTearOff&, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, ya::FEditorWindowRestoreStats*)
+ya::revertPrefabOverride(ya::EditorLayer&, ya::Entity&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::saveEntitySubtreeAsPrefab(ya::Entity&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::tearOffEditorPanelToNativeWindow(ya::FEditorNativeTearOff&, ya::EditorWindowSession&, ya::FDockContext&, unsigned long long, ya::FEditorTearOffGeometry const&)
+ya::unregisterEditorUiScriptApis(ya::ScriptApiRegistry&)

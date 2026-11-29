@@ -1,0 +1,100 @@
+# export-contract: libya-resource-runtime.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 1201 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::FAssetPath::_reflect_helper_instance
+guard variable for ya::FSoftObjectReference::_reflect_helper_instance
+guard variable for ya::FTextureImportSettings::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::reflection::Meta::Category
+guard variable for ya::reflection::Meta::Color
+guard variable for ya::reflection::Meta::DisabledHint
+guard variable for ya::reflection::Meta::DisplayName
+guard variable for ya::reflection::Meta::EditableIf
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+guard variable for ya::reflection::Meta::Tooltip
+guard variable for ya::reflection::detail::ExternalReflect<glm::vec<2, float, (glm::qualifier)0>>::_reflect_helper_instance
+guard variable for ya::reflection::detail::ExternalReflect<glm::vec<3, float, (glm::qualifier)0>>::_reflect_helper_instance
+guard variable for ya::reflection::detail::ExternalReflect<glm::vec<4, float, (glm::qualifier)0>>::_reflect_helper_instance
+typeinfo for ya::AssetManager
+typeinfo for ya::PrimitiveMeshCache
+typeinfo name for ya::AssetManager
+typeinfo name for ya::PrimitiveMeshCache
+vtable for ya::AssetManager
+vtable for ya::PrimitiveMeshCache
+ya::AssetDerivedManager::AssetDerivedManager(std::__1::__fs::filesystem::path)
+ya::AssetDerivedManager::AssetDerivedManager(std::__1::__fs::filesystem::path)
+ya::AssetDerivedManager::acquire(ya::AssetRecord const&, unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, bool, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::AssetDerivedManager::clear()
+ya::AssetDerivedManager::collectUnused()
+ya::AssetDerivedManager::forgetOwner(ya::AssetId const&)
+ya::AssetDerivedManager::ownerGeneration(ya::AssetId const&)
+ya::AssetDerivedManager::refreshOwner(ya::AssetId const&)
+ya::AssetDerivedManager::size() const
+ya::AssetManager::AssetManager()
+ya::AssetManager::AssetManager()
+ya::AssetManager::acquireDerivedAssetSlot(ya::AssetRecord const&, unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, bool, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::AssetManager::acquireTextureAsset(ya::AssetRecord const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, bool, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::AssetManager::canonicalizeAssetPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::AssetManager::clearCache()
+ya::AssetManager::clearDerivedAssetSlots()
+ya::AssetManager::clearTextures()
+ya::AssetManager::collectUnused()
+ya::AssetManager::consumeTextureBatchMemory(unsigned long long, ya::AssetTextureBatchMemory&)
+ya::AssetManager::dispatchToGameThread(std::__1::function<void ()>)
+ya::AssetManager::effectiveTextureSettingsHash(ya::AssetMeta const&)
+ya::AssetManager::get()
+ya::AssetManager::getFormatTraits(ya::EFormat::T)
+ya::AssetManager::getOrLoadMeta(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetManager::getStats() const
+ya::AssetManager::getTextureByName(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
+ya::AssetManager::getTextureByPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
+ya::AssetManager::inspectTextureSource(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetManager::invalidate(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetManager::isTextureLoadFailed(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
+ya::AssetManager::isTextureLoaded(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
+ya::AssetManager::isTextureLoadedByName(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
+ya::AssetManager::loadTexture(ya::AssetTextureLoadRequest const&)
+ya::AssetManager::loadTextureBatch(ya::AssetTextureBatchLoadRequest const&)
+ya::AssetManager::loadTextureBatchIntoMemory(ya::AssetTextureBatchMemoryLoadRequest const&)
+ya::AssetManager::loadTextureSync(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::AssetTextureColorSpace)
+ya::AssetManager::normalizeAssetPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::AssetManager::normalizeScriptAssetPath(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::AssetManager::noteAssetEpoch()
+ya::AssetManager::onAssetFileChanged(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetManager::onMetaFileChanged(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetManager::parseTextureFormatOverride(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetManager::registerTexture(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::shared_ptr<ya::Texture> const&)
+ya::AssetManager::reloadMeta(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetManager::resolveTextureImportSettings(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::AssetTextureColorSpace)
+ya::AssetManager::setFrameTaskSink(std::__1::function<void (std::__1::function<void ()>)>)
+ya::AssetManager::textureColorSpaceName(ya::AssetTextureColorSpace)
+ya::AssetManager::textureManager()
+ya::AssetManager::textureManager() const
+ya::AssetManager::texturePayloadTypeName(ya::AssetTexturePayloadType)
+ya::AssetManager::textureSourceKindName(ya::AssetTextureSourceKind)
+ya::AssetManager::unload(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetManager::~AssetManager()
+ya::AssetManager::~AssetManager()
+ya::AssetManager::~AssetManager()
+ya::Mesh::Mesh(ya::IRender&, ya::EngineMeshData const&)
+ya::Mesh::Mesh(ya::IRender&, ya::EngineMeshData const&)
+ya::Mesh::create(ya::IRender&, ya::EngineMeshData const&)
+ya::PrimitiveMeshCache::clearCache()
+ya::PrimitiveMeshCache::createMesh(ya::EPrimitiveGeometry)
+ya::PrimitiveMeshCache::get()
+ya::PrimitiveMeshCache::getMesh(ya::EPrimitiveGeometry)
+ya::PrimitiveMeshCache::getMeshShared(ya::EPrimitiveGeometry)
+ya::PrimitiveMeshCache::hasMesh(ya::EPrimitiveGeometry) const
+ya::reflection::Meta::Category
+ya::reflection::Meta::Color
+ya::reflection::Meta::DisabledHint
+ya::reflection::Meta::DisplayName
+ya::reflection::Meta::EditableIf
+ya::reflection::Meta::ManipulateSpec::name
+ya::reflection::Meta::Tooltip

@@ -1,0 +1,789 @@
+# export-contract: libya-render-3d.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 20 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::BillboardComponent::_reflect_helper_instance
+guard variable for ya::CubemapSource::_reflect_helper_instance
+guard variable for ya::CylindricalSource::_reflect_helper_instance
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::EnvironmentLightingComponent::_reflect_helper_instance
+guard variable for ya::FPBRFamilyParams::_reflect_helper_instance
+guard variable for ya::FPhongFamilyParams::_reflect_helper_instance
+guard variable for ya::FUnlitFamilyParams::_reflect_helper_instance
+guard variable for ya::MaterialAssetRef::_reflect_helper_instance
+guard variable for ya::MeshAssetRef::_reflect_helper_instance
+guard variable for ya::MeshRendererComponent::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::PBRMaterial::_reflect_helper_instance
+guard variable for ya::ParticleEmitterComponent::_reflect_helper_instance
+guard variable for ya::PhongMaterial::_reflect_helper_instance
+guard variable for ya::Scene::_reflect_helper_instance
+guard variable for ya::SkinnedMeshRendererComponent::_reflect_helper_instance
+guard variable for ya::SkyboxComponent::_reflect_helper_instance
+guard variable for ya::TerrainComponent::_reflect_helper_instance
+guard variable for ya::Text2DComponent::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::TilemapComponent::_reflect_helper_instance
+guard variable for ya::TilemapLayer::_reflect_helper_instance
+guard variable for ya::TilesetRef::_reflect_helper_instance
+guard variable for ya::UnlitMaterial::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+non-virtual thunk to ya::DeferredRenderPipeline::appendRenderTargetEntries(ya::RenderTargetCatalog&) const
+non-virtual thunk to ya::DeferredRenderPipeline::getShadowMapResources() const
+non-virtual thunk to ya::DeferredRenderPipeline::isShadowMappingEnabled() const
+non-virtual thunk to ya::DeferredRenderPipeline::requestSettings(ya::RenderPipelineSettings const&)
+non-virtual thunk to ya::DeferredRenderPipeline::resolveSettings() const
+non-virtual thunk to ya::DeferredRenderPipeline::setRenderTargetColorFormat(ya::RenderTargetCatalog::Entry::EOwner, unsigned int, ya::EFormat::T)
+non-virtual thunk to ya::DeferredRenderPipeline::setRenderTargetDepthFormat(ya::RenderTargetCatalog::Entry::EOwner, ya::EFormat::T)
+non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
+non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
+non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
+non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
+non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
+non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
+non-virtual thunk to ya::FogStage::appendGraphPasses(ya::ScreenSpaceEffectContext&)
+non-virtual thunk to ya::ForwardRenderPipeline::appendRenderTargetEntries(ya::RenderTargetCatalog&) const
+non-virtual thunk to ya::ForwardRenderPipeline::getShadowMapResources() const
+non-virtual thunk to ya::ForwardRenderPipeline::isShadowMappingEnabled() const
+non-virtual thunk to ya::ForwardRenderPipeline::requestSettings(ya::RenderPipelineSettings const&)
+non-virtual thunk to ya::ForwardRenderPipeline::resolveSettings() const
+non-virtual thunk to ya::ForwardRenderPipeline::setRenderTargetColorFormat(ya::RenderTargetCatalog::Entry::EOwner, unsigned int, ya::EFormat::T)
+non-virtual thunk to ya::ForwardRenderPipeline::setRenderTargetDepthFormat(ya::RenderTargetCatalog::Entry::EOwner, ya::EFormat::T)
+non-virtual thunk to ya::SSRStage::appendGraphPasses(ya::ScreenSpaceEffectContext&)
+typeinfo for ya::BasicShadowMapTechnique
+typeinfo for ya::BillboardComponent
+typeinfo for ya::DeferredRenderPipeline
+typeinfo for ya::EnvironmentLightingComponent
+typeinfo for ya::EnvironmentLightingProcessor
+typeinfo for ya::FogStage
+typeinfo for ya::ForwardRenderPipeline
+typeinfo for ya::GameplayResourceBinding
+typeinfo for ya::LightStage
+typeinfo for ya::MeshRendererComponent
+typeinfo for ya::PBRMaterial
+typeinfo for ya::PhongMaterial
+typeinfo for ya::SSAOStage
+typeinfo for ya::SSRStage
+typeinfo for ya::SkinnedMeshRendererComponent
+typeinfo for ya::SkyboxComponent
+typeinfo for ya::Sprite2DStage
+typeinfo for ya::TaaStage
+typeinfo for ya::TerrainProcessor
+typeinfo for ya::UnlitMaterial
+typeinfo for ya::ViewOverlayStage
+typeinfo name for ya::BasicShadowMapTechnique
+typeinfo name for ya::BillboardComponent
+typeinfo name for ya::DeferredRenderPipeline
+typeinfo name for ya::EnvironmentLightingComponent
+typeinfo name for ya::EnvironmentLightingProcessor
+typeinfo name for ya::FogStage
+typeinfo name for ya::ForwardRenderPipeline
+typeinfo name for ya::GameplayResourceBinding
+typeinfo name for ya::LightStage
+typeinfo name for ya::MeshRendererComponent
+typeinfo name for ya::PBRMaterial
+typeinfo name for ya::PhongMaterial
+typeinfo name for ya::SSAOStage
+typeinfo name for ya::SSRStage
+typeinfo name for ya::SkinnedMeshRendererComponent
+typeinfo name for ya::SkyboxComponent
+typeinfo name for ya::Sprite2DStage
+typeinfo name for ya::TaaStage
+typeinfo name for ya::TerrainProcessor
+typeinfo name for ya::UnlitMaterial
+typeinfo name for ya::ViewOverlayStage
+vtable for ya::BasicShadowMapTechnique
+vtable for ya::BillboardComponent
+vtable for ya::DeferredRenderPipeline
+vtable for ya::EnvironmentLightingComponent
+vtable for ya::EnvironmentLightingProcessor
+vtable for ya::FogStage
+vtable for ya::ForwardRenderPipeline
+vtable for ya::GameplayResourceBinding
+vtable for ya::LightStage
+vtable for ya::MeshRendererComponent
+vtable for ya::PBRMaterial
+vtable for ya::PhongMaterial
+vtable for ya::SSAOStage
+vtable for ya::SSRStage
+vtable for ya::SkinnedMeshRendererComponent
+vtable for ya::SkyboxComponent
+vtable for ya::Sprite2DStage
+vtable for ya::TaaStage
+vtable for ya::TerrainProcessor
+vtable for ya::UnlitMaterial
+vtable for ya::ViewOverlayStage
+ya::BasicShadowMapTechnique::appendGraphPasses(ya::RenderGraph&, unsigned int, ya::ViewRenderData const&, ya::ShadowPreparedView const&, std::__1::optional<ya::RGHandle<ya::RGPassHandleTag>>)
+ya::BasicShadowMapTechnique::applySettings(ya::ShadowSettings const&)
+ya::BasicShadowMapTechnique::buildFramePayload(unsigned int, ya::ViewRenderData const&) const
+ya::BasicShadowMapTechnique::destroy()
+ya::BasicShadowMapTechnique::init(ya::IRender*, ya::ShadowSettings const&)
+ya::BasicShadowMapTechnique::populateLightInstanceShadowMatrices(ya::ViewRenderData const&, ya::slang_types::CombineShadowMappingGenerate::FrameData&, unsigned int) const
+ya::BasicShadowMapTechnique::prepare(ya::FrameRecording&, ya::RenderViewRecordingContext&)
+ya::BasicShadowMapTechnique::rebuildLayerTextures(std::__1::shared_ptr<ya::IImage> const&, std::__1::shared_ptr<ya::IImage> const&, std::__1::shared_ptr<ya::IImage> const&)
+ya::BasicShadowMapTechnique::refreshShadowResources(std::__1::shared_ptr<ya::IImage> const&, std::__1::shared_ptr<ya::IImage> const&, std::__1::shared_ptr<ya::IImage> const&, ya::EFormat::T, ya::Extent2D, ya::Extent2D, ya::Extent2D)
+ya::BillboardComponent::resolve()
+ya::BillboardComponent::~BillboardComponent()
+ya::BillboardComponent::~BillboardComponent()
+ya::BillboardComponent::~BillboardComponent()
+ya::BloomPostprocessing::appendDebugExports(ya::RenderGraph&, ya::BloomPostprocessing::RenderDesc const&, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>)
+ya::BloomPostprocessing::appendGraphPasses(ya::RenderGraph&, ya::BloomPostprocessing::RenderDesc const&)
+ya::BloomPostprocessing::beginFrame()
+ya::BloomPostprocessing::init(ya::BloomPostprocessing::InitDesc const&)
+ya::BloomPostprocessing::initBlurPipeline()
+ya::BloomPostprocessing::initCompositePipeline()
+ya::BloomPostprocessing::initExtractPipeline()
+ya::BloomPostprocessing::shutdown()
+ya::BloomPostprocessing::writeComposite(Handle<ya::DescriptorSetHandleTag>, ya::IImageView*, ya::IImageView*)
+ya::BloomPostprocessing::writeSampler(Handle<ya::DescriptorSetHandleTag>, ya::IImageView*)
+ya::CubemapSource::hasAllFaces() const
+ya::CylindricalSource::hasFile() const
+ya::DebugRenderSystem::addCone(glm::mat<4, 4, float, (glm::qualifier)0> const&, glm::vec<4, float, (glm::qualifier)0> const&)
+ya::DebugRenderSystem::addConeImmediate(glm::mat<4, 4, float, (glm::qualifier)0> const&, glm::vec<4, float, (glm::qualifier)0> const&)
+ya::DebugRenderSystem::addCylinder(glm::mat<4, 4, float, (glm::qualifier)0> const&, glm::vec<4, float, (glm::qualifier)0> const&)
+ya::DebugRenderSystem::addCylinderImmediate(glm::mat<4, 4, float, (glm::qualifier)0> const&, glm::vec<4, float, (glm::qualifier)0> const&)
+ya::DebugRenderSystem::addLine(glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<4, float, (glm::qualifier)0> const&)
+ya::DebugRenderSystem::addLineImmediate(glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<4, float, (glm::qualifier)0> const&)
+ya::DebugRenderSystem::addSphere(glm::vec<3, float, (glm::qualifier)0> const&, float, glm::vec<4, float, (glm::qualifier)0> const&)
+ya::DebugRenderSystem::addSphereImmediate(glm::vec<3, float, (glm::qualifier)0> const&, float, glm::vec<4, float, (glm::qualifier)0> const&)
+ya::DebugRenderSystem::beginFrame()
+ya::DebugRenderSystem::buildSettingsSnapshot() const
+ya::DebugRenderSystem::destroy()
+ya::DebugRenderSystem::draw(ya::CommandBuffer*, unsigned int, unsigned int, glm::mat<4, 4, float, (glm::qualifier)0> const&, glm::mat<4, 4, float, (glm::qualifier)0> const&, unsigned int)
+ya::DebugRenderSystem::get()
+ya::DebugRenderSystem::init(ya::IRender*)
+ya::DebugRenderSystem::refreshPipelineFormats(ya::RenderAttachmentFormats const&)
+ya::DebugRenderSystem::requestSettings(ya::DebugPrimitives::SettingsSnapshot const&)
+ya::DeferredFrameResourceSet::beginView(ya::FrameRecording&, ya::RenderViewRecordingContext&, ya::slang_types::DeferredRender::SSAO::FrameData const*, ya::slang_types::Skybox::FrameUBO const*, ya::ViewCameraData const&, ya::ForwardFramePayloads const*)
+ya::DeferredFrameResourceSet::buildDirectionalLightState(ya::ViewRenderData const&) const
+ya::DeferredFrameResourceSet::buildLightInstanceBuffer(ya::ViewRenderData const&, ya::LightShadowSelection<6u> const&, ya::ShadowRuntimeState const&, unsigned int*)
+ya::DeferredFrameResourceSet::destroy()
+ya::DeferredFrameResourceSet::ensureViewDescriptors(ya::FrameRecording&, ya::DeferredFrameResourceSet::Binding&)
+ya::DeferredFrameResourceSet::getViewBinding(unsigned int, unsigned int) const
+ya::DeferredFrameResourceSet::getViewResources(unsigned int, unsigned int) const
+ya::DeferredFrameResourceSet::init(ya::IRender*)
+ya::DeferredFrameResourceSet::liveViewCount(unsigned int) const
+ya::DeferredFrameResourceSet::mutableViewResources(unsigned int, unsigned int)
+ya::DeferredFrameResourceSet::prepareSkinning(ya::FrameRecording&, ya::RenderViewRecordingContext const&)
+ya::DeferredFrameResourceSet::updateFrameAndLightDescriptorSet(ya::DeferredFrameResourceSet::Binding const&)
+ya::DeferredFrameResourceSet::updateLitPBRDescriptorSet(ya::DeferredFrameResourceSet::Binding const&)
+ya::DeferredFrameResourceSet::updateLitPhongDescriptorSet(ya::DeferredFrameResourceSet::Binding const&)
+ya::DeferredFrameResourceSet::updateLitUnlitDescriptorSet(ya::DeferredFrameResourceSet::Binding const&)
+ya::DeferredFrameResourceSet::updateSSAODescriptorSet(ya::DeferredFrameResourceSet::Binding const&)
+ya::DeferredFrameResourceSet::updateSkyboxDescriptorSet(ya::DeferredFrameResourceSet::Binding const&)
+ya::DeferredFrameResourceSet::writeLitPayloads(ya::FrameRecording&, unsigned int, ya::ForwardFramePayloads const&, ya::DeferredFrameResourceSet::Binding&)
+ya::DeferredFrameResourceSet::writeViewPayloads(ya::FrameRecording&, unsigned int, ya::DeferredFrameResourceSet::ViewPayloads const&, ya::DeferredFrameResourceSet::Binding&)
+ya::DeferredFrameResourceSet::writeViewPayloads(ya::FrameUploadArena&, unsigned int, unsigned int, ya::DeferredFrameResourceSet::ViewPayloads const&, ya::DeferredFrameResourceSet::Binding&)
+ya::DeferredRenderPipeline::appendRenderTargetEntries(ya::RenderTargetCatalog&) const
+ya::DeferredRenderPipeline::appendTargetRequests(ya::SceneRenderPlan const&, std::__1::vector<ya::ViewTargetRequest, std::__1::allocator<ya::ViewTargetRequest>>&) const
+ya::DeferredRenderPipeline::applyAfterLightingScreenSpaceEffects(ya::RenderGraph&, ya::RenderStageContext const&, ya::FrameRecording*, ya::DeferredFrameGraphResources const&, unsigned long long, ya::Extent2D, bool)
+ya::DeferredRenderPipeline::applyAntiAliasing()
+ya::DeferredRenderPipeline::applyBeforeBloomScreenSpaceEffects(ya::RenderGraph&, ya::RenderStageContext const&, ya::FrameRecording*, ya::DeferredFrameGraphResources const&, ya::RGHandle<ya::RGTextureHandleTag>, unsigned long long, ya::Extent2D)
+ya::DeferredRenderPipeline::applyPendingResourceRefreshes()
+ya::DeferredRenderPipeline::applyPendingSettings()
+ya::DeferredRenderPipeline::applyShadowSettings(ya::ShadowSettings const&)
+ya::DeferredRenderPipeline::beginSubmission()
+ya::DeferredRenderPipeline::beginViewRecording(ya::RenderPipelineFrameContext const&, ya::ViewTargetLease const&, ya::RenderStageContext&, unsigned int&, unsigned int&)
+ya::DeferredRenderPipeline::buildBloomPass(ya::RenderGraph&, ya::ViewTargetLease const&, ya::DeferredFrameResourceSet::ViewResources const*, ya::FrameContext*, ya::Extent2D, unsigned long long, bool, ya::DeferredFrameGraphResources&)
+ya::DeferredRenderPipeline::buildCreateAttachmentTexturesPass(ya::RenderGraph&, ya::ViewTargetLease const&, unsigned long long, ya::DeferredFrameGraphResources&)
+ya::DeferredRenderPipeline::buildEntityIdPass(ya::RenderGraph&, ya::RenderStageContext const&, ya::DeferredFrameResourceSet::Binding const&, ya::DeferredFrameResourceSet::ViewResources const*, ya::ViewOverlayStage::FrameInputs const*, ya::Extent2D, unsigned long long, ya::DeferredFrameGraphResources&)
+ya::DeferredRenderPipeline::buildForwardOpaquePass(ya::RenderGraph&, ya::Extent2D, unsigned long long, ya::DeferredFrameGraphResources&)
+ya::DeferredRenderPipeline::buildForwardTransparentPass(ya::RenderGraph&, ya::RenderStageContext const&, ya::ViewOverlayStage::FrameInputs const*, ya::DeferredFrameResourceSet::ViewResources const*, ya::Extent2D, unsigned long long, ya::DeferredFrameGraphResources&)
+ya::DeferredRenderPipeline::buildGBufferPass(ya::DeferredPassCommonInputs const&, ya::DeferredPassResourceInputs const&)
+ya::DeferredRenderPipeline::buildGBufferSnapshotFormats() const
+ya::DeferredRenderPipeline::buildImportFrameBuffersPass(ya::RenderGraph&, ya::DeferredFrameResourceSet::Binding const&, bool, ya::DeferredFrameGraphResources&)
+ya::DeferredRenderPipeline::buildLightPass(ya::RenderGraph&, ya::RenderStageContext const&, ya::DeferredFrameResourceSet::Binding const&, ya::DeferredFrameResourceSet::ViewResources const*, ya::EnvironmentLightingSceneResources const*, Handle<ya::DescriptorSetHandleTag>, ya::Extent2D, unsigned long long, ya::DeferredFrameGraphResources&)
+ya::DeferredRenderPipeline::buildOverlayFrameInputs(ya::RenderPipelineFrameContext const&, ya::EnvironmentLightingSceneResources&, Handle<ya::DescriptorSetHandleTag>&) const
+ya::DeferredRenderPipeline::buildPostprocessPass(ya::RenderGraph&, ya::DeferredFrameResourceSet::ViewResources const*, ya::FrameContext*, ya::Extent2D, bool, unsigned long long, ya::DeferredFrameGraphResources&)
+ya::DeferredRenderPipeline::buildSSAOPass(ya::RenderGraph&, ya::RenderStageContext const&, ya::DeferredFrameResourceSet::Binding const&, ya::ViewTargetLease const&, ya::DeferredFrameResourceSet::ViewResources const*, unsigned long long, bool, ya::DeferredFrameGraphResources&)
+ya::DeferredRenderPipeline::buildSettingsSnapshot() const
+ya::DeferredRenderPipeline::buildShadowPass(ya::RenderGraph&, ya::RenderStageContext const&, ya::ShadowPreparedView const&, unsigned long long, ya::DeferredFrameGraphResources&, std::__1::optional<ya::RGHandle<ya::RGPassHandleTag>>)
+ya::DeferredRenderPipeline::buildShadowState() const
+ya::DeferredRenderPipeline::buildSkyboxPass(ya::RenderGraph&, ya::RenderStageContext const&, ya::DeferredFrameResourceSet::Binding const&, ya::ViewOverlayStage::FrameInputs const*, ya::Extent2D, unsigned long long, ya::DeferredFrameGraphResources&)
+ya::DeferredRenderPipeline::buildSprite2DPass(ya::RenderGraph&, ya::RenderStageContext const&, ya::DeferredFrameResourceSet::ViewResources const*, ya::Extent2D, unsigned long long, ya::DeferredFrameGraphResources&)
+ya::DeferredRenderPipeline::buildTaaPass(ya::RenderGraph&, ya::RenderStageContext const&, ya::FrameRecording*, ya::ViewTargetLease const&, ya::Scene const*, ya::Extent2D, unsigned long long, bool, ya::DeferredFrameGraphResources&)
+ya::DeferredRenderPipeline::buildTransparentLitPass(ya::RenderGraph&, ya::RenderStageContext const&, ya::DeferredFrameResourceSet::Binding const&, ya::DeferredFrameResourceSet::ViewResources const*, Handle<ya::DescriptorSetHandleTag>, ya::Extent2D, unsigned long long, ya::DeferredFrameGraphResources&)
+ya::DeferredRenderPipeline::buildViewGraph(ya::RenderGraph&, ya::RenderPipelineFrameContext const&, ya::RenderStageContext&, ya::ShadowPreparedView const&, unsigned int, unsigned int, ya::ViewOverlayStage::FrameInputs&, ya::EnvironmentLightingSceneResources&, Handle<ya::DescriptorSetHandleTag>, ya::FrameContext&, ya::DeferredFrameGraphResources&, ya::ViewTargetLease const&, std::__1::optional<ya::RGHandle<ya::RGPassHandleTag>>)
+ya::DeferredRenderPipeline::buildViewSnapshotFormats() const
+ya::DeferredRenderPipeline::buildWorldProbePass(ya::RenderGraph&, ya::RenderStageContext const&, ya::Extent2D, unsigned long long, bool, ya::DeferredFrameGraphResources&)
+ya::DeferredRenderPipeline::captureShadowSettings(ya::RenderPipelineFrameContext const&)
+ya::DeferredRenderPipeline::clearPendingResourceRefresh(ya::EDeferredPendingResourceRefresh)
+ya::DeferredRenderPipeline::collectViewOutput(ya::RenderGraphExecutionResult const&, ya::DeferredFrameGraphResources const&, ya::SceneViewTask const*, unsigned long long, bool) const
+ya::DeferredRenderPipeline::currentShadowSettings() const
+ya::DeferredRenderPipeline::destroyShadowResources()
+ya::DeferredRenderPipeline::getShadowMapResources() const
+ya::DeferredRenderPipeline::getViewColorFormat() const
+ya::DeferredRenderPipeline::getViewDepthFormat() const
+ya::DeferredRenderPipeline::hasPendingResourceRefresh(ya::EDeferredPendingResourceRefresh) const
+ya::DeferredRenderPipeline::init(ya::DeferredRenderInitDesc const&)
+ya::DeferredRenderPipeline::initPipelineState(ya::DeferredRenderInitDesc const&)
+ya::DeferredRenderPipeline::initRenderTargetSpecs(ya::Extent2D)
+ya::DeferredRenderPipeline::initShadowResources()
+ya::DeferredRenderPipeline::initStages()
+ya::DeferredRenderPipeline::isSSREnabled() const
+ya::DeferredRenderPipeline::isShadowMappingEnabled() const
+ya::DeferredRenderPipeline::loadPersistentSettings()
+ya::DeferredRenderPipeline::markPendingResourceRefresh(ya::EDeferredPendingResourceRefresh)
+ya::DeferredRenderPipeline::prepareShadowPass(ya::RenderPipelineFrameContext const&, ya::RenderStageContext&)
+ya::DeferredRenderPipeline::recordFamily(ya::ViewFamilyRecordContext const&)
+ya::DeferredRenderPipeline::refreshGBufferStageState()
+ya::DeferredRenderPipeline::refreshViewStageState()
+ya::DeferredRenderPipeline::requestSettings(ya::RenderPipelineSettings const&)
+ya::DeferredRenderPipeline::requestShadowResourceRefresh()
+ya::DeferredRenderPipeline::resolveRuntimeFormats()
+ya::DeferredRenderPipeline::resolveSettings() const
+ya::DeferredRenderPipeline::setDeferredSharedDepthFormat(ya::EFormat::T)
+ya::DeferredRenderPipeline::setRenderTargetColorFormat(ya::RenderTargetCatalog::Entry::EOwner, unsigned int, ya::EFormat::T)
+ya::DeferredRenderPipeline::setRenderTargetDepthFormat(ya::RenderTargetCatalog::Entry::EOwner, ya::EFormat::T)
+ya::DeferredRenderPipeline::setSSREnabled(bool)
+ya::DeferredRenderPipeline::shouldSkipView(ya::RenderPipelineFrameContext const&) const
+ya::DeferredRenderPipeline::shutdown()
+ya::DeferredRenderPipeline::syncFrameSettings(ya::RenderPipelineFrameContext const&)
+ya::DeferredRenderPipeline::syncShadowSettings()
+ya::DeferredRenderPipeline::~DeferredRenderPipeline()
+ya::DeferredRenderPipeline::~DeferredRenderPipeline()
+ya::DeferredRenderPipeline::~DeferredRenderPipeline()
+ya::DeferredResourceContext::init(ya::IRender*)
+ya::DeferredResourceContext::rebuildShadowMaps(ya::ShadowSettings const&)
+ya::DeferredResourceContext::shutdown()
+ya::DeferredResourceContext::~DeferredResourceContext()
+ya::DeferredResourceContext::~DeferredResourceContext()
+ya::DirectionalShadowMath::buildCascades(glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<3, float, (glm::qualifier)0> const&, glm::mat<4, 4, float, (glm::qualifier)0> const&, float, unsigned int, unsigned int, bool, std::__1::array<float, 3ul> const&, ya::DirectionalShadowMath::LightAxisExtent const&)
+ya::DirectionalShadowMath::fitCascade(glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<3, float, (glm::qualifier)0> const&, float, float, float, float, unsigned int, bool)
+ya::DirectionalShadowMath::fitSingleCascade(glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<3, float, (glm::qualifier)0> const&, float, unsigned int, bool)
+ya::DisplayComposer::getCurrentPresentationImageIndex() const
+ya::DisplayComposer::getCurrentPresentationImageShared() const
+ya::DisplayComposer::getSwapchain() const
+ya::DisplayComposer::init(ya::DisplayComposer::InitDesc const&)
+ya::DisplayComposer::rebuildImages()
+ya::DisplayComposer::recordDisplayCompose(ya::FSurfaceImage const&, ya::FrameRecording&, float, ya::IFrameRecordExtensions*, ya::CommandBuffer*, int)
+ya::DisplayComposer::shutdown()
+ya::EnvironmentLightingComponent::getResolvedIrradianceFaceSize() const
+ya::EnvironmentLightingComponent::hasCylindricalSource() const
+ya::EnvironmentLightingComponent::invalidate()
+ya::EnvironmentLightingComponent::onPostSerialize()
+ya::EnvironmentLightingComponent::setCubemapSource(ya::CubeMapCreateInfo const&)
+ya::EnvironmentLightingComponent::setCylindricalSource(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EnvironmentLightingComponent::setFace(ya::ECubeFace, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EnvironmentLightingComponent::usesSceneSkybox() const
+ya::EnvironmentLightingProcessor::SceneWork::clearSelectedSources()
+ya::EnvironmentLightingProcessor::SceneWork::findEnvironmentLightingState(entt::entity) const
+ya::EnvironmentLightingProcessor::SceneWork::findFirstReadyEnvironmentLightingState() const
+ya::EnvironmentLightingProcessor::SceneWork::findFirstReadySkyboxState() const
+ya::EnvironmentLightingProcessor::SceneWork::findSkyboxState(entt::entity) const
+ya::EnvironmentLightingProcessor::SceneWork::getEnvironmentIrradianceState(entt::entity) const
+ya::EnvironmentLightingProcessor::SceneWork::getEnvironmentLightingPreview(entt::entity) const
+ya::EnvironmentLightingProcessor::SceneWork::getEnvironmentPrefilterState(entt::entity) const
+ya::EnvironmentLightingProcessor::SceneWork::getEnvironmentSourceState(entt::entity) const
+ya::EnvironmentLightingProcessor::SceneWork::getSkyboxPreview(entt::entity) const
+ya::EnvironmentLightingProcessor::SceneWork::getSkyboxResolveState(entt::entity) const
+ya::EnvironmentLightingProcessor::SceneWork::isEnvironmentLightingLoading(entt::entity) const
+ya::EnvironmentLightingProcessor::SceneWork::isSkyboxLoading(entt::entity) const
+ya::EnvironmentLightingProcessor::SceneWork::noteEnvironmentContribution(entt::entity)
+ya::EnvironmentLightingProcessor::SceneWork::noteSkyboxContribution(entt::entity)
+ya::EnvironmentLightingProcessor::SceneWork::resolveSelectedResources() const
+ya::EnvironmentLightingProcessor::cleanupEnvironmentLightingState(ya::EnvironmentLightingProcessor::SceneWork&, entt::entity)
+ya::EnvironmentLightingProcessor::cleanupSkyboxState(ya::EnvironmentLightingProcessor::SceneWork&, entt::entity)
+ya::EnvironmentLightingProcessor::clearAllResolveState()
+ya::EnvironmentLightingProcessor::clearPendingResolveStates()
+ya::EnvironmentLightingProcessor::dropScenesAbsentFrom(std::__1::span<ya::Scene* const, 18446744073709551615ul>)
+ya::EnvironmentLightingProcessor::dropWork(ya::EnvironmentLightingProcessor::SceneWork&)
+ya::EnvironmentLightingProcessor::enqueueEnvironment(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*, entt::entity)
+ya::EnvironmentLightingProcessor::enqueueSkybox(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*, entt::entity)
+ya::EnvironmentLightingProcessor::ensureWork(ya::Scene&)
+ya::EnvironmentLightingProcessor::findFirstSceneEnvironmentLightingState(ya::Scene*) const
+ya::EnvironmentLightingProcessor::findFirstSceneSkyboxState(ya::Scene*) const
+ya::EnvironmentLightingProcessor::findSceneWork(ya::Scene const&) const
+ya::EnvironmentLightingProcessor::findWork(ya::Scene const&) const
+ya::EnvironmentLightingProcessor::findWorkByRegistry(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*)
+ya::EnvironmentLightingProcessor::gcDerivedResources(unsigned long long)
+ya::EnvironmentLightingProcessor::init()
+ya::EnvironmentLightingProcessor::isEnvironmentLightingLoading(ya::Scene const&, entt::entity) const
+ya::EnvironmentLightingProcessor::isSkyboxLoading(ya::Scene const&, entt::entity) const
+ya::EnvironmentLightingProcessor::markAllSceneSkyboxEnvironmentDependentsDirty(ya::EnvironmentLightingProcessor::SceneWork&, char const*)
+ya::EnvironmentLightingProcessor::markEnvironmentLightingDirty(ya::EnvironmentLightingProcessor::SceneWork&, entt::entity, char const*)
+ya::EnvironmentLightingProcessor::markEnvironmentLightingDirty(ya::Scene&, entt::entity, char const*)
+ya::EnvironmentLightingProcessor::markSkyboxDirty(ya::EnvironmentLightingProcessor::SceneWork&, entt::entity, char const*)
+ya::EnvironmentLightingProcessor::markSkyboxDirty(ya::Scene&, entt::entity, char const*)
+ya::EnvironmentLightingProcessor::onComponentAdded(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
+ya::EnvironmentLightingProcessor::onComponentEdited(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
+ya::EnvironmentLightingProcessor::onComponentRemoved(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
+ya::EnvironmentLightingProcessor::onEnvironmentBatch(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*, entt::entity, unsigned long long)
+ya::EnvironmentLightingProcessor::onSkyboxBatch(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*, entt::entity, unsigned long long)
+ya::EnvironmentLightingProcessor::prepareScenes(std::__1::span<ya::Scene* const, 18446744073709551615ul>, float)
+ya::EnvironmentLightingProcessor::resolvePendingEnvironmentLighting(ya::EnvironmentLightingProcessor::SceneWork&)
+ya::EnvironmentLightingProcessor::resolvePendingSkybox(ya::EnvironmentLightingProcessor::SceneWork&)
+ya::EnvironmentLightingProcessor::resolveSceneEnvironmentLightingResources(ya::Scene*) const
+ya::EnvironmentLightingProcessor::resolveSceneSkyboxResource(ya::Scene*) const
+ya::EnvironmentLightingProcessor::seedSceneResolveWork(ya::EnvironmentLightingProcessor::SceneWork&)
+ya::EnvironmentLightingProcessor::shutdown()
+ya::EnvironmentLightingProcessor::touchDerivedResourceUsage(ya::EnvironmentLightingProcessor::SceneWork&)
+ya::FMaterialSlotRuntimeState::clearRuntimeMaterials()
+ya::FogStage::appendGraphPass(ya::ScreenSpaceEffectContext&, ya::RGHandle<ya::RGTextureHandleTag>&)
+ya::FogStage::appendGraphPasses(ya::ScreenSpaceEffectContext&)
+ya::FogStage::beginFrame()
+ya::FogStage::buildFrameData(ya::RenderStageContext const&) const
+ya::FogStage::destroy()
+ya::FogStage::execute(ya::RenderStageContext const&)
+ya::FogStage::init(ya::IRender*)
+ya::FogStage::refreshPipelineFormat(ya::EFormat::T)
+ya::ForwardFrameResourceSet::beginView(ya::FrameRecording&, ya::RenderViewRecordingContext&, ya::ForwardFrameResourceSet::FramePayloads const&)
+ya::ForwardFrameResourceSet::destroy()
+ya::ForwardFrameResourceSet::ensureViewDescriptors(ya::FrameRecording&, ya::ForwardFrameResourceSet::Binding&)
+ya::ForwardFrameResourceSet::getViewBinding(unsigned int, unsigned int) const
+ya::ForwardFrameResourceSet::getViewResources(unsigned int, unsigned int) const
+ya::ForwardFrameResourceSet::init(ya::IRender*)
+ya::ForwardFrameResourceSet::liveViewCount(unsigned int) const
+ya::ForwardFrameResourceSet::mutableViewResources(unsigned int, unsigned int)
+ya::ForwardFrameResourceSet::prepareSkinning(ya::FrameRecording&, ya::RenderViewRecordingContext const&)
+ya::ForwardFrameResourceSet::updatePBRFrameDescriptorSet(ya::ForwardFrameResourceSet::Binding const&)
+ya::ForwardFrameResourceSet::updatePhongFrameDescriptorSet(ya::ForwardFrameResourceSet::Binding const&)
+ya::ForwardFrameResourceSet::updateSkyboxFrameDescriptorSet(ya::ForwardFrameResourceSet::Binding const&)
+ya::ForwardFrameResourceSet::updateUnlitFrameDescriptorSet(ya::ForwardFrameResourceSet::Binding const&)
+ya::ForwardFrameResourceSet::writeViewPayloads(ya::FrameRecording&, unsigned int, ya::ForwardFrameResourceSet::FramePayloads const&, ya::ForwardFrameResourceSet::Binding&)
+ya::ForwardFrameResourceSet::writeViewPayloads(ya::FrameUploadArena&, unsigned int, unsigned int, ya::ForwardFrameResourceSet::FramePayloads const&, ya::ForwardFrameResourceSet::Binding&)
+ya::ForwardRenderPipeline::appendRenderTargetEntries(ya::RenderTargetCatalog&) const
+ya::ForwardRenderPipeline::appendTargetRequests(ya::SceneRenderPlan const&, std::__1::vector<ya::ViewTargetRequest, std::__1::allocator<ya::ViewTargetRequest>>&) const
+ya::ForwardRenderPipeline::appendViewportPassGraph(ya::RenderGraph&, ya::RenderPipelineFrameContext const&, ya::RenderStageContext&, ya::ShadowPreparedView const&, ya::FrameContext&, ya::ForwardViewStage::PassContext&, ya::ForwardFrameResourceSet::Binding const&, ya::ForwardFrameResourceSet::ViewResources*, ya::ViewTargetLease const&, std::__1::optional<ya::RGHandle<ya::RGPassHandleTag>>)
+ya::ForwardRenderPipeline::applyAntiAliasing(ya::EAntiAliasing)
+ya::ForwardRenderPipeline::applyPendingPostProcessSettings()
+ya::ForwardRenderPipeline::applyPendingResourceRefreshes()
+ya::ForwardRenderPipeline::applyShadowSettings(ya::ShadowSettings const&)
+ya::ForwardRenderPipeline::beginSubmission()
+ya::ForwardRenderPipeline::beginViewRecording(ya::RenderPipelineFrameContext const&, ya::ViewTargetLease const&, ya::RenderStageContext&)
+ya::ForwardRenderPipeline::buildShadowState() const
+ya::ForwardRenderPipeline::captureShadowSettings(ya::RenderPipelineFrameContext const&)
+ya::ForwardRenderPipeline::clearPendingResourceRefresh(ya::EForwardPendingResourceRefresh)
+ya::ForwardRenderPipeline::collectViewOutput(ya::RenderGraphExecutionResult const&, ya::SceneViewTask const*, unsigned long long, ya::Extent2D, bool) const
+ya::ForwardRenderPipeline::currentShadowSettings() const
+ya::ForwardRenderPipeline::executeShadowPass(ya::RenderPipelineFrameContext const&, ya::RenderStageContext&)
+ya::ForwardRenderPipeline::getCurrentShadowSettings() const
+ya::ForwardRenderPipeline::getPostProcessSettings() const
+ya::ForwardRenderPipeline::getShadowMapResources() const
+ya::ForwardRenderPipeline::getViewColorFormat() const
+ya::ForwardRenderPipeline::getViewDepthFormat() const
+ya::ForwardRenderPipeline::hasPendingResourceRefresh(ya::EForwardPendingResourceRefresh) const
+ya::ForwardRenderPipeline::init(ya::ForwardRenderPipeline::InitDesc const&)
+ya::ForwardRenderPipeline::initPostProcessResources(ya::ForwardRenderPipeline::InitDesc const&)
+ya::ForwardRenderPipeline::initShadowResources()
+ya::ForwardRenderPipeline::initStageResources()
+ya::ForwardRenderPipeline::initViewResources(ya::ForwardRenderPipeline::InitDesc const&)
+ya::ForwardRenderPipeline::isShadowMappingEnabled() const
+ya::ForwardRenderPipeline::markPendingResourceRefresh(ya::EForwardPendingResourceRefresh)
+ya::ForwardRenderPipeline::rebuildShadowViews()
+ya::ForwardRenderPipeline::recordFamily(ya::ViewFamilyRecordContext const&)
+ya::ForwardRenderPipeline::refreshShadowStageState()
+ya::ForwardRenderPipeline::refreshViewSnapshot()
+ya::ForwardRenderPipeline::refreshViewStageState()
+ya::ForwardRenderPipeline::requestPostProcessSettings(ya::PostProcessingState const&)
+ya::ForwardRenderPipeline::requestSettings(ya::RenderPipelineSettings const&)
+ya::ForwardRenderPipeline::requestShadowResourceRefresh()
+ya::ForwardRenderPipeline::requestShadowSettings(ya::ShadowSettings const&)
+ya::ForwardRenderPipeline::resolvePostProcessSettings() const
+ya::ForwardRenderPipeline::resolveSettings() const
+ya::ForwardRenderPipeline::setRenderTargetColorFormat(ya::RenderTargetCatalog::Entry::EOwner, unsigned int, ya::EFormat::T)
+ya::ForwardRenderPipeline::setRenderTargetDepthFormat(ya::RenderTargetCatalog::Entry::EOwner, ya::EFormat::T)
+ya::ForwardRenderPipeline::shouldSkipView(ya::RenderPipelineFrameContext const&) const
+ya::ForwardRenderPipeline::shutdown()
+ya::ForwardRenderPipeline::syncFrameSettings(ya::RenderPipelineFrameContext const&)
+ya::ForwardRenderPipeline::syncShadowSettings()
+ya::ForwardViewAuxPasses::beginFrame()
+ya::ForwardViewAuxPasses::destroy()
+ya::ForwardViewAuxPasses::drawDebug(ya::ForwardViewAuxPasses::DrawContext const&)
+ya::ForwardViewAuxPasses::drawDirectionOverlay(ya::ForwardViewAuxPasses::DrawContext const&)
+ya::ForwardViewAuxPasses::drawSimple(ya::ForwardViewAuxPasses::DrawContext const&)
+ya::ForwardViewAuxPasses::drawSkybox(ya::ForwardViewAuxPasses::DrawContext const&)
+ya::ForwardViewAuxPasses::init(ya::ForwardViewAuxPasses::InitDesc const&)
+ya::ForwardViewAuxPasses::initDebug(ya::ForwardViewAuxPasses::InitDesc const&)
+ya::ForwardViewAuxPasses::initSimple(ya::ForwardViewAuxPasses::InitDesc const&)
+ya::ForwardViewAuxPasses::initSkybox(ya::ForwardViewAuxPasses::InitDesc const&)
+ya::ForwardViewAuxPasses::prepare(ya::RenderStageContext const&, ya::slang_types::Skybox::FrameUBO&)
+ya::ForwardViewAuxPasses::refreshPipelineFormats(ya::RenderAttachmentFormats const&, ya::EFormat::T)
+ya::ForwardViewAuxPasses::setDebugMode(ya::ForwardViewAuxPasses::EDebugMode)
+ya::FrameRecording::allocateDescriptorSet(std::__1::shared_ptr<ya::IDescriptorSetLayout> const&, unsigned int, ya::EPipelineDescriptorType::T)
+ya::FrameRecording::allocateDescriptorSetMultiType(std::__1::shared_ptr<ya::IDescriptorSetLayout> const&, std::__1::vector<ya::DescriptorPoolSize, std::__1::allocator<ya::DescriptorPoolSize>>)
+ya::FrameRecording::allocateSceneFamily(ya::SceneViewFamilyKey const&)
+ya::FrameRecording::allocateUpload(unsigned int, unsigned int)
+ya::FrameRecording::findSceneFamily(ya::SceneViewFamilyKey const&)
+ya::FrameRecording::findSceneFamily(ya::SceneViewFamilyKey const&) const
+ya::FrameRecording::finish()
+ya::FrameRecording::resourceFactory() const
+ya::FrameRecording::retain(ya::RetainedResource)
+ya::FrameRecording::sceneFamilyAt(unsigned int)
+ya::FrameRecording::sceneFamilyAt(unsigned int) const
+ya::FrameRecordingPool::acquire(unsigned int, unsigned long long, ya::CommandBuffer*)
+ya::FrameRecordingPool::allocateDescriptorSet(ya::FrameRecording&, std::__1::shared_ptr<ya::IDescriptorSetLayout> const&, unsigned int, ya::EPipelineDescriptorType::T)
+ya::FrameRecordingPool::allocateDescriptorSetMultiType(ya::FrameRecording&, std::__1::shared_ptr<ya::IDescriptorSetLayout> const&, std::__1::vector<ya::DescriptorPoolSize, std::__1::allocator<ya::DescriptorPoolSize>>)
+ya::FrameRecordingPool::destroy()
+ya::FrameRecordingPool::get(unsigned int)
+ya::FrameRecordingPool::get(unsigned int) const
+ya::FrameRecordingPool::init(ya::IRender*)
+ya::FrameRecordingPool::init(ya::IRenderResourceFactory&, ya::IRender*)
+ya::GameplayResourceBinding::dropAllWork()
+ya::GameplayResourceBinding::dropEntityWork(ya::GameplayResourceBinding::SceneWork&, entt::entity)
+ya::GameplayResourceBinding::dropScenesAbsentFrom(std::__1::span<ya::Scene* const, 18446744073709551615ul>)
+ya::GameplayResourceBinding::dropWork(ya::GameplayResourceBinding::SceneWork&)
+ya::GameplayResourceBinding::enqueueBillboard(ya::GameplayResourceBinding::SceneWork&, entt::entity)
+ya::GameplayResourceBinding::enqueueFromSlotUpdate(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*, entt::entity, ya::GameplayResourceBinding::EDirtyWork)
+ya::GameplayResourceBinding::ensureWork(ya::Scene&)
+ya::GameplayResourceBinding::findWork(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*)
+ya::GameplayResourceBinding::init()
+ya::GameplayResourceBinding::onComponentAdded(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
+ya::GameplayResourceBinding::onComponentEdited(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
+ya::GameplayResourceBinding::onComponentRemoved(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
+ya::GameplayResourceBinding::prepareScenes(std::__1::span<ya::Scene* const, 18446744073709551615ul>, float)
+ya::GameplayResourceBinding::resolvePendingBillboards(ya::GameplayResourceBinding::SceneWork&)
+ya::GameplayResourceBinding::seedSceneResolveWork(ya::GameplayResourceBinding::SceneWork&)
+ya::GameplayResourceBinding::shutdown()
+ya::LightStage::applyShadowState(ya::ShadowRuntimeState const&)
+ya::LightStage::beginFrame()
+ya::LightStage::destroy()
+ya::LightStage::execute(ya::RenderStageContext const&)
+ya::LightStage::execute(ya::RenderStageContext const&, Handle<ya::DescriptorSetHandleTag>, Handle<ya::DescriptorSetHandleTag>, Handle<ya::DescriptorSetHandleTag>, Handle<ya::DescriptorSetHandleTag>)
+ya::LightStage::init(ya::IRender*)
+ya::LightStage::refreshPipelineFormats(ya::RenderAttachmentFormats const&)
+ya::LightStage::setEnvironmentLightingInput(ya::LightStage::EnvironmentLightingInput)
+ya::LightStage::setIBLSettings(bool, bool)
+ya::LightStage::setup(ya::LightStage::SharedInputs)
+ya::LightStage::writeGBufferTextureDescriptors(Handle<ya::DescriptorSetHandleTag>, ya::RGRenderContext::RGPassBindingContext const&, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>, std::__1::optional<ya::RGHandle<ya::RGTextureHandleTag>>) const
+ya::LightStage::writeShadowDescriptors(Handle<ya::DescriptorSetHandleTag>) const
+ya::MaterialRuntimeCache::bind(ya::MeshRendererComponent&)
+ya::MaterialRuntimeCache::bind(ya::SkinnedMeshRendererComponent&)
+ya::MaterialRuntimeCache::bindTerrain(ya::Scene&, entt::entity, ya::FMaterialSlot const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::MaterialRuntimeCache::clearShared()
+ya::MaterialRuntimeCache::releaseSceneTerrains(ya::Scene&)
+ya::MaterialRuntimeCache::releaseTerrain(ya::Scene&, entt::entity)
+ya::MaterialRuntimeCache::retirePrivate(ya::Material*)
+ya::MeshRendererComponent::MeshRendererComponent(ya::MeshRendererComponent const&)
+ya::MeshRendererComponent::MeshRendererComponent(ya::MeshRendererComponent const&)
+ya::MeshRendererComponent::operator=(ya::MeshRendererComponent const&)
+ya::MeshRendererComponent::~MeshRendererComponent()
+ya::MeshRendererComponent::~MeshRendererComponent()
+ya::MeshRendererComponent::~MeshRendererComponent()
+ya::OffscreenTaskService::finalizeCompletedJobs()
+ya::OffscreenTaskService::init(ya::IRender*)
+ya::OffscreenTaskService::shutdown()
+ya::OffscreenTaskService::tick(ya::IOffscreenTaskScheduler&)
+ya::PBRMaterial::applyFamilyParams(void const*, unsigned long long)
+ya::PBRMaterial::applyReflectedParams(ya::slang_types::DeferredRender::PBRParams::PBRParamsData&, ya::FPBRFamilyParams const&)
+ya::PhongMaterial::applyFamilyParams(void const*, unsigned long long)
+ya::PhongMaterial::applyReflectedParams(ya::slang_types::DeferredRender::PhongParams::PhongParamsData&, ya::FPhongFamilyParams const&)
+ya::PostProcessingStage::appendBloomGraphPasses(ya::RenderGraph&, ya::RGHandle<ya::RGTextureHandleTag>, ya::Extent2D, ya::FrameContext*, unsigned long long, ya::BloomPassBindings const&, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>, bool)
+ya::PostProcessingStage::appendFinalizeGraphPasses(ya::RenderGraph&, ya::PostProcessingStage::FinalizePassParams const&)
+ya::PostProcessingStage::beginFrame()
+ya::PostProcessingStage::init(ya::PostProcessingStage::InitDesc const&)
+ya::PostProcessingStage::shutdown()
+ya::RenderDiagnosticsService::buildRenderDocPanelState() const
+ya::RenderDiagnosticsService::configureRenderContext()
+ya::RenderDiagnosticsService::getAutomationRenderDocCapturePath() const
+ya::RenderDiagnosticsService::getAutomationRenderDocPassSummaryPath() const
+ya::RenderDiagnosticsService::handleCaptureFinished(ya::RenderDocCapture::CaptureResult const&)
+ya::RenderDiagnosticsService::init(ya::IRender*, ya::IRenderSurfaceContext*, bool, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::RenderDiagnosticsService::isAutomationRenderDocCapturePending() const
+ya::RenderDiagnosticsService::isAutomationRenderDocCaptureTerminal() const
+ya::RenderDiagnosticsService::onFrameBegin()
+ya::RenderDiagnosticsService::onFrameEnd()
+ya::RenderDiagnosticsService::requestAutomationRenderDocCapture()
+ya::RenderDiagnosticsService::requestRenderDocCaptureAfterFrames(unsigned int)
+ya::RenderDiagnosticsService::requestRenderDocCaptureEnabled(bool)
+ya::RenderDiagnosticsService::requestRenderDocCaptureNextFrame()
+ya::RenderDiagnosticsService::requestRenderDocHUDVisible(bool)
+ya::RenderDiagnosticsService::shutdown()
+ya::RenderPipelineController::applyPendingChanges()
+ya::RenderPipelineController::applyPendingRenderPipelineSwitch()
+ya::RenderPipelineController::applyPendingRenderTargetFormatCommands()
+ya::RenderPipelineController::getActivePipeline() const
+ya::RenderPipelineController::getSelectedDeferredPipeline() const
+ya::RenderPipelineController::getSelectedForwardPipeline() const
+ya::RenderPipelineController::init(ya::RenderPipelineController::InitDesc const&)
+ya::RenderPipelineController::initActivePipeline()
+ya::RenderPipelineController::initDeferredPipeline(int, int)
+ya::RenderPipelineController::initForwardPipeline(int, int)
+ya::RenderPipelineController::requestRenderTargetFormat(ya::RenderTargetFormatCommand const&)
+ya::RenderPipelineController::shutdown()
+ya::RenderPipelineController::shutdownActivePipeline()
+ya::RenderRuntime::acquireSurfacePresentation(ya::SurfaceId, ya::IRenderSurfaceContext&)
+ya::RenderRuntime::appendRenderTargetEntries(ya::RenderTargetCatalog&) const
+ya::RenderRuntime::applyPendingAPIChange()
+ya::RenderRuntime::applyPendingAPISwitchNow()
+ya::RenderRuntime::beginFrameCommandBuffer(ya::RenderPlan const&, std::__1::shared_ptr<ya::CommandBuffer>&)
+ya::RenderRuntime::buildPipelineDebugOutputCatalog(unsigned int, unsigned long long) const
+ya::RenderRuntime::buildViewportSnapshot(unsigned int, unsigned long long, ya::Scene*) const
+ya::RenderRuntime::canSwitchRenderAPI(ya::ERenderAPI::T) const
+ya::RenderRuntime::createDeviceServices(ya::RenderRuntime::InitDesc const&)
+ya::RenderRuntime::destroyRenderBackend()
+ya::RenderRuntime::endFrameCommandBuffer(ya::CommandBuffer*)
+ya::RenderRuntime::findSurfacePresentation(ya::SurfaceId) const
+ya::RenderRuntime::getActivePipeline() const
+ya::RenderRuntime::getDebugRenderSystem() const
+ya::RenderRuntime::getElapsedTimeSeconds() const
+ya::RenderRuntime::getEnvironmentLightingProcessor() const
+ya::RenderRuntime::getFrameGraphTopologies() const
+ya::RenderRuntime::getHostTick() const
+ya::RenderRuntime::getPostprocessColorFormat() const
+ya::RenderRuntime::getPresentationImageShared(ya::IRenderSurfaceContext&) const
+ya::RenderRuntime::getSceneEnvironmentLightingDescriptorSet(ya::Scene*)
+ya::RenderRuntime::getSceneSkyboxDescriptorSet(ya::Scene*)
+ya::RenderRuntime::getViewDepthFormat() const
+ya::RenderRuntime::getViewOutput(unsigned int, unsigned long long) const
+ya::RenderRuntime::hasOpenFrameRecording() const
+ya::RenderRuntime::init(ya::RenderRuntime::InitDesc const&)
+ya::RenderRuntime::initCommandResources()
+ya::RenderRuntime::initDiagnostics(ya::RenderRuntime::InitDesc const&)
+ya::RenderRuntime::initFrameServices()
+ya::RenderRuntime::initRenderBackend(ya::RenderRuntime::InitDesc const&)
+ya::RenderRuntime::initResourceCaches()
+ya::RenderRuntime::initRuntimeState(ya::RenderRuntime::InitDesc const&)
+ya::RenderRuntime::initShaderSystems()
+ya::RenderRuntime::initSharedRenderResources()
+ya::RenderRuntime::initSurfacePresentations()
+ya::RenderRuntime::isGradingEnabled() const
+ya::RenderRuntime::isShadowMappingEnabled() const
+ya::RenderRuntime::makeViewportDebugCatalogInput(unsigned int, unsigned long long, ya::Scene*) const
+ya::RenderRuntime::prepareDerivedState(std::__1::span<ya::Scene* const, 18446744073709551615ul>, float)
+ya::RenderRuntime::prepareFrameRecord(ya::RenderPlan const&)
+ya::RenderRuntime::publishFamilyResult(unsigned int, ya::ViewFamilyRenderResult)
+ya::RenderRuntime::publishPassGpuTimes()
+ya::RenderRuntime::reconcileSurfacePresentations()
+ya::RenderRuntime::recordViewFamilies(ya::RenderPlan const&)
+ya::RenderRuntime::registerSceneView(ya::SceneViewKey)
+ya::RenderRuntime::releaseDeviceBoundState()
+ya::RenderRuntime::requestAPIChange(ya::ERenderAPI::T)
+ya::RenderRuntime::requestActivePipelineSettings(ya::RenderPipelineSettings const&)
+ya::RenderRuntime::requestDebugExports(unsigned long long, bool)
+ya::RenderRuntime::requestRenderTargetFormat(ya::RenderTargetFormatCommand const&)
+ya::RenderRuntime::resetEnvironmentLightingPool()
+ya::RenderRuntime::resetSkyboxPool()
+ya::RenderRuntime::resolveActivePipelineKind() const
+ya::RenderRuntime::resolveActivePipelineSettings() const
+ya::RenderRuntime::resolveSceneEnvironmentLightingResources(ya::Scene*) const
+ya::RenderRuntime::resolveViewSceneResources(ya::SceneViewTask const*, std::__1::shared_ptr<ya::SceneSnapshot const> const&, ya::RenderViewSceneResources&, unsigned int)
+ya::RenderRuntime::sealFrame(unsigned int, ya::CommandBuffer*)
+ya::RenderRuntime::setGradingEnabled(bool)
+ya::RenderRuntime::shutdown(bool)
+ya::RenderRuntime::shutdownRuntimeServices()
+ya::RenderRuntime::startupSurfaceContext() const
+ya::RenderRuntime::surfaceIdOf(ya::IRenderSurfaceContext&) const
+ya::RenderRuntime::surfaceImageFor(ya::RenderViewOutput const*) const
+ya::RenderRuntime::unregisterSceneView(ya::SceneViewKey)
+ya::SSAOStage::appendBlurPass(ya::RenderGraph&, ya::RenderStageContext const&, ya::DeferredSSAOPassParams const&, ya::RGHandle<ya::RGTextureHandleTag>)
+ya::SSAOStage::appendGraphPass(ya::RenderGraph&, ya::RenderStageContext const&, ya::DeferredSSAOPassParams const&, ya::RGHandle<ya::RGTextureHandleTag>)
+ya::SSAOStage::appendSamplingPass(ya::RenderGraph&, ya::RenderStageContext const&, ya::DeferredSSAOPassParams const&, ya::RGHandle<ya::RGTextureHandleTag>)
+ya::SSAOStage::beginFrame()
+ya::SSAOStage::buildFrameData(ya::RenderStageContext const&) const
+ya::SSAOStage::destroy()
+ya::SSAOStage::execute(ya::RenderStageContext const&)
+ya::SSAOStage::init(ya::IRender*, std::__1::shared_ptr<ya::IDescriptorSetLayout>)
+ya::SSAOStage::initBlurPipeline()
+ya::SSAOStage::initNoiseTexture()
+ya::SSAOStage::refreshPipelineFormat()
+ya::SSAOStage::setSettings(float, float, float, float)
+ya::SSAOStage::writeBlurInputDescriptor(Handle<ya::DescriptorSetHandleTag>, ya::IImageView*) const
+ya::SSAOStage::writeInputDescriptors(Handle<ya::DescriptorSetHandleTag>, ya::RGRenderContext::RGPassBindingContext const&, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>) const
+ya::SSRStage::appendGraphPass(ya::ScreenSpaceEffectContext&, ya::RGHandle<ya::RGTextureHandleTag>&)
+ya::SSRStage::appendGraphPasses(ya::ScreenSpaceEffectContext&)
+ya::SSRStage::beginFrame()
+ya::SSRStage::buildFrameData(ya::RenderStageContext const&) const
+ya::SSRStage::destroy()
+ya::SSRStage::execute(ya::RenderStageContext const&)
+ya::SSRStage::init(ya::IRender*)
+ya::SSRStage::refreshPipelineFormat(ya::EFormat::T)
+ya::SSRStage::setSettings(float, float, float, float, unsigned int, float, bool)
+ya::SSRStage::writeInputDescriptors(Handle<ya::DescriptorSetHandleTag>, ya::RGRenderContext::RGPassBindingContext const&, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>) const
+ya::SceneRenderScheduler::beginTick(unsigned long long)
+ya::SceneRenderScheduler::clearTick()
+ya::SceneRenderScheduler::seal()
+ya::SceneRenderScheduler::submit(ya::SceneViewDesc)
+ya::SceneSkinningCache::clear()
+ya::SceneSkinningCache::dropScenesAbsentFrom(std::__1::span<ya::Scene* const, 18446744073709551615ul>)
+ya::SceneSkinningCache::resolve(ya::Scene*, unsigned long long, ya::RenderSkinningPalette const*, unsigned int, unsigned int, ya::IRenderResourceFactory&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::SceneSkinningCache::~SceneSkinningCache()
+ya::SceneSkinningCache::~SceneSkinningCache()
+ya::ScreenSpaceEffectRegistry::add(ya::IScreenSpaceEffect*)
+ya::ScreenSpaceEffectRegistry::apply(ya::EScreenSpacePoint, ya::ScreenSpaceEffectContext&, ya::RGHandle<ya::RGTextureHandleTag>)
+ya::ScreenSpaceEffectRegistry::applyAfterLighting(ya::ScreenSpaceEffectContext&, ya::RGHandle<ya::RGTextureHandleTag>)
+ya::ScreenSpaceEffectRegistry::applyBeforeBloom(ya::ScreenSpaceEffectContext&, ya::RGHandle<ya::RGTextureHandleTag>)
+ya::ScreenSpaceEffectRegistry::clear()
+ya::ShadowFrameResources::beginView(ya::FrameRecording&, ya::RenderViewRecordingContext&, ya::BasicShadowFramePayload const&)
+ya::ShadowFrameResources::buildViewPayloads(ya::BasicShadowFramePayload const&)
+ya::ShadowFrameResources::destroy()
+ya::ShadowFrameResources::ensureViewDescriptors(ya::FrameRecording&, ya::ShadowFrameResources::Binding&, unsigned int, unsigned int, unsigned int)
+ya::ShadowFrameResources::getViewBinding(unsigned int, unsigned int) const
+ya::ShadowFrameResources::init(ya::IRender*)
+ya::ShadowFrameResources::liveViewCount(unsigned int) const
+ya::ShadowFrameResources::mutableViewBinding(unsigned int, unsigned int)
+ya::ShadowFrameResources::prepareSkinning(ya::FrameRecording&, ya::RenderViewRecordingContext const&)
+ya::ShadowFrameResources::updateViewDescriptors(ya::ShadowFrameResources::Binding const&, unsigned int, unsigned int, unsigned int)
+ya::ShadowFrameResources::writeViewPayloads(ya::FrameRecording&, unsigned int, ya::ShadowFrameResources::ViewPayloads const&, ya::ShadowFrameResources::Binding&)
+ya::ShadowFrameResources::writeViewPayloads(ya::FrameUploadArena&, unsigned int, unsigned int, ya::ShadowFrameResources::ViewPayloads const&, ya::ShadowFrameResources::Binding&)
+ya::SkinnedMeshRendererComponent::SkinnedMeshRendererComponent(ya::SkinnedMeshRendererComponent const&)
+ya::SkinnedMeshRendererComponent::SkinnedMeshRendererComponent(ya::SkinnedMeshRendererComponent const&)
+ya::SkinnedMeshRendererComponent::operator=(ya::SkinnedMeshRendererComponent const&)
+ya::SkinnedMeshRendererComponent::~SkinnedMeshRendererComponent()
+ya::SkinnedMeshRendererComponent::~SkinnedMeshRendererComponent()
+ya::SkinnedMeshRendererComponent::~SkinnedMeshRendererComponent()
+ya::SkyboxComponent::hasCubemapSource() const
+ya::SkyboxComponent::hasCylindricalSource() const
+ya::SkyboxComponent::hasSource() const
+ya::SkyboxComponent::invalidate()
+ya::SkyboxComponent::onPostSerialize()
+ya::SkyboxComponent::setCubemapSource(ya::CubeMapCreateInfo const&)
+ya::SkyboxComponent::setCylindricalSource(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::SkyboxComponent::setFace(ya::ECubeFace, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::SpotShadowMath::buildView(glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<3, float, (glm::qualifier)0> const&, float, float, float)
+ya::Sprite2DStage::acquireTextureSet(ya::FrameRecording&)
+ya::Sprite2DStage::buildFrameData(ya::RenderStageContext const&)
+ya::Sprite2DStage::destroy()
+ya::Sprite2DStage::drawSprites(ya::RenderStageContext const&, ya::Sprite2DPassBindings const&)
+ya::Sprite2DStage::execute(ya::RenderStageContext const&)
+ya::Sprite2DStage::executeSprites(ya::RenderStageContext const&, ya::Sprite2DPassBindings const&)
+ya::Sprite2DStage::init(ya::IRender*)
+ya::Sprite2DStage::makePipelineCreateInfo() const
+ya::Sprite2DStage::refreshPipelineFormats(ya::EFormat::T, ya::EFormat::T)
+ya::Sprite2DStage::updateTextures(ya::FrameRecording&, ya::ViewRenderData const&, ya::Sprite2DPassBindings&)
+ya::SurfacePresentation::currentImageShared() const
+ya::SurfacePresentation::init(ya::SurfacePresentation::InitDesc const&)
+ya::SurfacePresentation::recordDisplayCompose(ya::FSurfaceImage const&, ya::FrameRecording&, float, ya::IFrameRecordExtensions*, ya::CommandBuffer*, int)
+ya::SurfacePresentation::shutdown()
+ya::TaaStage::appendGraphPass(ya::TaaPassContext&, ya::RGHandle<ya::RGTextureHandleTag>&)
+ya::TaaStage::beginFrame()
+ya::TaaStage::buildFrameData(ya::TaaViewDecision const&, ya::TaaViewHistory const&, ya::RenderStageContext const&) const
+ya::TaaStage::destroy()
+ya::TaaStage::ensureImages(unsigned long long, ya::Extent2D, ya::EFormat::T)
+ya::TaaStage::execute(ya::RenderStageContext const&)
+ya::TaaStage::findHistory(unsigned long long) const
+ya::TaaStage::getHistoryImage(unsigned long long, unsigned int) const
+ya::TaaStage::init(ya::IRender*)
+ya::TaaStage::refreshPipelineFormat(ya::EFormat::T)
+ya::TaaStage::resetHistories()
+ya::TaaStage::retireImages(ya::TaaStage::ViewImages&)
+ya::TaaStage::writeInputDescriptors(Handle<ya::DescriptorSetHandleTag>, ya::RGRenderContext::RGPassBindingContext const&, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>) const
+ya::TerrainProcessor::cancelInflightBatch(ya::TerrainProcessor::SceneWork&, entt::entity)
+ya::TerrainProcessor::cleanupTerrainState(ya::TerrainProcessor::SceneWork&, entt::entity)
+ya::TerrainProcessor::clearPendingResolveStates()
+ya::TerrainProcessor::dropScenesAbsentFrom(std::__1::span<ya::Scene* const, 18446744073709551615ul>)
+ya::TerrainProcessor::dropWork(ya::TerrainProcessor::SceneWork&)
+ya::TerrainProcessor::enqueueFromHeightMapSlot(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*, entt::entity)
+ya::TerrainProcessor::enqueueTerrain(ya::TerrainProcessor::SceneWork&, entt::entity)
+ya::TerrainProcessor::ensureWork(ya::Scene&)
+ya::TerrainProcessor::findTerrainState(ya::Scene const&, entt::entity) const
+ya::TerrainProcessor::findWork(ya::Scene const&) const
+ya::TerrainProcessor::findWorkByRegistry(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*)
+ya::TerrainProcessor::gcDerivedResources(unsigned long long)
+ya::TerrainProcessor::getTerrainMesh(ya::Scene const&, entt::entity) const
+ya::TerrainProcessor::holdHeightMapSlot(ya::TerrainProcessor::SceneWork&, entt::entity, std::__1::shared_ptr<ya::AssetSlot<ya::Texture> const> const&)
+ya::TerrainProcessor::init()
+ya::TerrainProcessor::onComponentAdded(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
+ya::TerrainProcessor::onComponentEdited(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
+ya::TerrainProcessor::onComponentRemoved(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
+ya::TerrainProcessor::onHeightMapBatch(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*, entt::entity, unsigned long long, unsigned long long)
+ya::TerrainProcessor::prepareScenes(std::__1::span<ya::Scene* const, 18446744073709551615ul>, float)
+ya::TerrainProcessor::promoteDueRebuilds(ya::TerrainProcessor::SceneWork&)
+ya::TerrainProcessor::resolvePendingTerrain(ya::TerrainProcessor::SceneWork&)
+ya::TerrainProcessor::scheduleRebuild(ya::TerrainProcessor::SceneWork&, entt::entity, unsigned long long, char const*)
+ya::TerrainProcessor::seedSceneResolveWork(ya::TerrainProcessor::SceneWork&)
+ya::TerrainProcessor::shutdown()
+ya::UnlitMaterial::applyFamilyParams(void const*, unsigned long long)
+ya::UnlitMaterial::applyReflectedParams(ya::slang_types::DeferredRender::UnlitParams::UnlitParamsData&, ya::FUnlitFamilyParams const&)
+ya::ViewOverlayStage::beginFrame()
+ya::ViewOverlayStage::buildSkyboxFrameData(ya::RenderStageContext const&) const
+ya::ViewOverlayStage::destroy()
+ya::ViewOverlayStage::drawBillboards(ya::RenderStageContext const&, ya::ViewOverlayStage::FrameInputs const&, ya::OverlayPassBindings const&)
+ya::ViewOverlayStage::drawOverlay(ya::RenderStageContext const&, ya::ViewOverlayStage::FrameInputs const&)
+ya::ViewOverlayStage::drawSkybox(ya::RenderStageContext const&, ya::ViewOverlayStage::FrameInputs::SkyboxInput const&)
+ya::ViewOverlayStage::drawWorldGrid(ya::RenderStageContext const&)
+ya::ViewOverlayStage::execute(ya::RenderStageContext const&)
+ya::ViewOverlayStage::executeOverlay(ya::RenderStageContext const&, ya::ViewOverlayStage::FrameInputs const&, ya::OverlayPassBindings const&)
+ya::ViewOverlayStage::executeSkybox(ya::RenderStageContext const&, ya::ViewOverlayStage::FrameInputs::SkyboxInput const&)
+ya::ViewOverlayStage::init(ya::IRender*, std::__1::shared_ptr<ya::IDescriptorSetLayout>)
+ya::ViewOverlayStage::initBillboards()
+ya::ViewOverlayStage::initOverlay()
+ya::ViewOverlayStage::initSkybox(std::__1::shared_ptr<ya::IDescriptorSetLayout>)
+ya::ViewOverlayStage::initWorldGrid()
+ya::ViewOverlayStage::refreshPipelineFormats(ya::RenderAttachmentFormats const&)
+ya::ViewOverlayStage::resolveBillboardTextureIndex(std::__1::vector<ya::TextureBinding, std::__1::allocator<ya::TextureBinding>>&, ya::TextureBinding const&)
+ya::ViewOverlayStage::setDebugRenderSystem(ya::DebugRenderSystem*)
+ya::ViewOverlayStage::updateBillboardTextures(ya::ViewOverlayStage::FrameInputs&, ya::OverlayPassBindings&)
+ya::ViewTargetAllocation::find(ya::EViewAttachment) const
+ya::ViewTargetStore::clear()
+ya::ViewTargetStore::createAllocation(ya::ViewTargetRequest const&)
+ya::ViewTargetStore::init(ya::IRenderResourceFactory&)
+ya::ViewTargetStore::lease(unsigned long long) const
+ya::ViewTargetStore::prepare(std::__1::span<ya::ViewTargetRequest const, 18446744073709551615ul>)
+ya::ViewTargetStore::registerView(ya::SceneViewKey)
+ya::ViewTargetStore::unregisterView(ya::SceneViewKey)
+ya::ViewportDebugCatalogCache::get(ya::ViewportDebugCatalogInput const&)
+ya::WorldDrawList::appendSegment(glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<4, float, (glm::qualifier)0> const&)
+ya::WorldDrawList::makeLine(glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<4, float, (glm::qualifier)0> const&)
+ya::WorldDrawList::makeWireBox(glm::mat<4, 4, float, (glm::qualifier)0> const&, glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<4, float, (glm::qualifier)0> const&)
+ya::WorldDrawList::makeWireSphere(glm::vec<3, float, (glm::qualifier)0> const&, float, glm::vec<4, float, (glm::qualifier)0> const&)
+ya::WorldDrawList::seal()
+ya::WorldDrawPipelines::destroy()
+ya::WorldDrawPipelines::init(ya::IRender*)
+ya::WorldDrawPipelines::prepare(ya::EFormat::T, ya::EFormat::T)
+ya::WorldDrawRecorder::destroy()
+ya::WorldDrawRecorder::ensureResources()
+ya::WorldDrawRecorder::init(ya::WorldDrawPipelines&)
+ya::WorldDrawRecorder::prepare(ya::EFormat::T, ya::EFormat::T)
+ya::WorldDrawRecorder::record(ya::WorldDrawList&, ya::WorldDrawTarget const&)
+ya::WorldProbePass::appendGraphPass(ya::RenderGraph&, glm::mat<4, 4, float, (glm::qualifier)0> const&, glm::mat<4, 4, float, (glm::qualifier)0> const&, bool, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>, ya::Extent2D, unsigned long long)
+ya::WorldProbePass::collectCompletedCapture()
+ya::WorldProbePass::destroy()
+ya::WorldProbePass::ensurePipelines()
+ya::WorldProbePass::ensureResources()
+ya::WorldProbePass::init(ya::IRender*)
+ya::WorldProbePass::releaseResources()
+ya::WorldProbePass::writeStaticDescriptors()
+ya::WorldProbeRecorder::beginRecording(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, unsigned int)
+ya::WorldProbeRecorder::clearDrainSink()
+ya::WorldProbeRecorder::finishRecording()
+ya::WorldProbeRecorder::get()
+ya::WorldProbeRecorder::observeFrame(unsigned int, ya::WorldProbeFrameObservation)
+ya::WorldProbeRecorder::observeUnlitFrame(unsigned int)
+ya::WorldProbeRecorder::requestFrame(unsigned int)
+ya::WorldProbeRecorder::resetState()
+ya::WorldProbeRecorder::setDrainSink(std::__1::function<void ()>)
+ya::WorldProbeRecorder::takeRequestedFrame()
+ya::WorldProbeRecorder::writeJson(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::aa_settings::loadRuntimeSetting(ya::EAntiAliasing)
+ya::aa_settings::saveRuntimeSetting(ya::EAntiAliasing)
+ya::appendCameraFrustumOverlayLines(std::__1::vector<ya::RenderOverlayLine3D, std::__1::allocator<ya::RenderOverlayLine3D>>&, glm::mat<4, 4, float, (glm::qualifier)0> const&, glm::mat<4, 4, float, (glm::qualifier)0> const&, glm::vec<4, float, (glm::qualifier)0> const&, float)
+ya::appendParticleCandidates(ya::ParticleExtractionInput const&, std::__1::vector<ya::WorldSpriteCandidate, std::__1::allocator<ya::WorldSpriteCandidate>>&)
+ya::appendText2DCandidates(ya::Text2DExtractionInput const&, std::__1::vector<ya::WorldSpriteCandidate, std::__1::allocator<ya::WorldSpriteCandidate>>&)
+ya::appendTilemapCandidates(ya::TilemapExtractionInput const&, std::__1::vector<ya::WorldSpriteCandidate, std::__1::allocator<ya::WorldSpriteCandidate>>&)
+ya::applyTaaJitter(glm::mat<4, 4, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0>)
+ya::buildSceneSnapshots(ya::SceneRenderPlan, std::__1::function<std::__1::shared_ptr<ya::SceneSnapshot const> (ya::Scene&)> const&)
+ya::buildTerrainMeshData(ya::TerrainMeshBuildDesc const&)
+ya::buildViewportDebugCatalog(ya::ViewportDebugCatalogInput const&)
+ya::calculateSceneFamilySkinningCapacity(unsigned int, unsigned int)
+ya::clampTerrainGridResolution(unsigned int)
+ya::decideTaaHistory(ya::TaaViewHistory const&, unsigned long long, ya::Scene const*, ya::Extent2D, ya::EFormat::T, glm::vec<3, float, (glm::qualifier)0>, float)
+ya::deferred_frame_graph_passes::exportGraphOutputs(ya::RenderGraph&, ya::DeferredFrameGraphResources const&, unsigned long long, bool)
+ya::detail::MaterialFactoryInternal<ya::TypeIndex>::destroy()
+ya::detail::MaterialFactoryInternal<ya::TypeIndex>::get()
+ya::detail::MaterialFactoryInternal<ya::TypeIndex>::init()
+ya::detail::materialFamilyCreators()
+ya::detail::registerMaterialFamilyCreator(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<ya::Material* (ya::detail::MaterialFactoryInternal<ya::TypeIndex>&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)>)
+ya::fog_settings::loadRuntimeSettings(ya::FogSettings const&)
+ya::fog_settings::saveRuntimeSettings(ya::FogSettings const&)
+ya::fontHasAnyGlyph(ya::Font const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::makeTaaJitter(unsigned long long, ya::Extent2D)
+ya::postprocess_settings::loadRuntimeSettings(ya::PostProcessingState const&)
+ya::postprocess_settings::saveRuntimeSettings(ya::PostProcessingState const&)
+ya::prepareSceneFamilySkinning(ya::FrameRecording&, ya::SceneFamilyResources&, std::__1::shared_ptr<ya::IBuffer> const&, ya::IRender*, std::__1::shared_ptr<ya::IDescriptorSetLayout> const&)
+ya::reflection::Meta::ManipulateSpec::name
+ya::registerBuiltinMaterials()
+ya::resourceResolveComponentTouches()
+ya::shadow_settings::applyAutomationOverrides(ya::AppAutomationShadowOverrides const&, ya::ShadowSettings&)
+ya::shadow_settings::hasRuntimeSettings()
+ya::shadow_settings::loadRuntimeSettings(ya::ShadowSettings const&)
+ya::shadow_settings::loadSettingsFromDocument(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::ShadowSettings const&)
+ya::shadow_settings::saveRuntimeSettings(ya::ShadowSettings const&)
+ya::viewportDebugCatalogSignature(ya::ViewportDebugCatalogInput const&)
+ya::writeUniformPassBinding(ya::FrameRecording&, ya::IRender*, std::__1::shared_ptr<ya::IDescriptorSetLayout> const&, unsigned int, void const*, unsigned int, ya::UniformBufferPassBinding&)

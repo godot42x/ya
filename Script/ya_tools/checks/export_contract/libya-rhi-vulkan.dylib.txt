@@ -1,0 +1,229 @@
+# export-contract: libya-rhi-vulkan.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 20 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+typeinfo for ya::IRender
+typeinfo for ya::VulkanCommandSink
+typeinfo for ya::VulkanRender
+typeinfo for ya::VulkanRenderResourceFactory
+typeinfo for ya::VulkanRenderSurfaceContext
+typeinfo for ya::VulkanSwapChain
+typeinfo name for ya::IRender
+typeinfo name for ya::VulkanCommandSink
+typeinfo name for ya::VulkanRender
+typeinfo name for ya::VulkanRenderResourceFactory
+typeinfo name for ya::VulkanRenderSurfaceContext
+typeinfo name for ya::VulkanSwapChain
+vtable for ya::IRender
+vtable for ya::VulkanCommandSink
+vtable for ya::VulkanRender
+vtable for ya::VulkanRenderResourceFactory
+vtable for ya::VulkanRenderSurfaceContext
+vtable for ya::VulkanSwapChain
+ya::IComputePipeline::create(ya::IRender*)
+ya::IDescriptorPool::create(ya::IRender*, ya::DescriptorPoolCreateInfo const&)
+ya::IDescriptorSetLayout::create(ya::IRender*, std::__1::vector<ya::DescriptorSetLayoutDesc, std::__1::allocator<ya::DescriptorSetLayoutDesc>>)
+ya::IDescriptorSetLayout::create(ya::IRender*, ya::DescriptorSetLayoutDesc const&)
+ya::IGraphicsPipeline::create(ya::IRender*)
+ya::IPipelineLayout::create(ya::IRender*, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::vector<ya::PushConstantRange, std::__1::allocator<ya::PushConstantRange>> const&, std::__1::vector<std::__1::shared_ptr<ya::IDescriptorSetLayout>, std::__1::allocator<std::__1::shared_ptr<ya::IDescriptorSetLayout>>> const&)
+ya::IRender::create(ya::RenderCreateInfo const&)
+ya::IRender::createSurfaceContext(ya::INativeWindow&, ya::SwapchainCreateInfo const&)
+ya::IRender::isRenderAPIAvailable(ya::ERenderAPI::T)
+ya::VulkanCommandPool::VulkanCommandPool(ya::VulkanRender*, ya::VulkanQueue*, unsigned int)
+ya::VulkanCommandPool::VulkanCommandPool(ya::VulkanRender*, ya::VulkanQueue*, unsigned int)
+ya::VulkanCommandPool::allocateCommandBuffer(VkCommandBufferLevel, VkCommandBuffer_T*&)
+ya::VulkanCommandPool::cleanup()
+ya::VulkanCommandSink::applyBeginGpuPass(char const*)
+ya::VulkanCommandSink::applyBeginRendering(ya::RenderingInfo const&)
+ya::VulkanCommandSink::applyBindComputePipeline(ya::IComputePipeline*)
+ya::VulkanCommandSink::applyBindDescriptorSets(ya::CommandDescriptorBinding const&)
+ya::VulkanCommandSink::applyBindIndexBuffer(ya::IBuffer*, unsigned long long, bool)
+ya::VulkanCommandSink::applyBindPipeline(ya::IGraphicsPipeline*)
+ya::VulkanCommandSink::applyBindVertexBuffer(unsigned int, ya::IBuffer const*, unsigned long long)
+ya::VulkanCommandSink::applyBufferMemoryBarrier(ya::CommandBufferBarrier const&)
+ya::VulkanCommandSink::applyCopyBuffer(ya::CommandBufferCopy const&)
+ya::VulkanCommandSink::applyCopyBufferToImage(ya::CommandBufferImageCopy const&)
+ya::VulkanCommandSink::applyCopyImage(ya::CommandImageCopy const&)
+ya::VulkanCommandSink::applyCopyImageToBuffer(ya::CommandImageBufferCopy const&)
+ya::VulkanCommandSink::applyDebugBeginLabel(char const*, float const*)
+ya::VulkanCommandSink::applyDebugEndLabel()
+ya::VulkanCommandSink::applyDispatch(unsigned int, unsigned int, unsigned int)
+ya::VulkanCommandSink::applyDispatchIndirect(ya::IBuffer*, unsigned long long)
+ya::VulkanCommandSink::applyDraw(unsigned int, unsigned int, unsigned int, unsigned int)
+ya::VulkanCommandSink::applyDrawIndexed(unsigned int, unsigned int, unsigned int, int, unsigned int)
+ya::VulkanCommandSink::applyDrawIndexedIndirect(ya::IBuffer*, unsigned long long, unsigned int, unsigned int)
+ya::VulkanCommandSink::applyDrawIndexedIndirectCount(ya::CommandIndirectCount const&)
+ya::VulkanCommandSink::applyDrawIndirect(ya::IBuffer*, unsigned long long, unsigned int, unsigned int)
+ya::VulkanCommandSink::applyEndGpuPass()
+ya::VulkanCommandSink::applyEndRendering(ya::RenderingInfo const&)
+ya::VulkanCommandSink::applyFillBuffer(ya::CommandFillBuffer const&)
+ya::VulkanCommandSink::applyPushConstants(ya::IPipelineLayout*, ya::EShaderStage::T, unsigned int, unsigned int, void const*)
+ya::VulkanCommandSink::applySetCullMode(ya::ECullMode::T)
+ya::VulkanCommandSink::applySetDepthBias(float, float, float)
+ya::VulkanCommandSink::applySetPolygonMode(ya::EPolygonMode::T)
+ya::VulkanCommandSink::applySetScissor(int, int, unsigned int, unsigned int)
+ya::VulkanCommandSink::applySetViewport(float, float, float, float, float, float)
+ya::VulkanCommandSink::applyTransitionImageLayout(ya::CommandImageTransition const&)
+ya::VulkanCommandSink::applyUnsupported(ya::Command const&)
+ya::VulkanCommandSink::begin(bool)
+ya::VulkanCommandSink::beginDynamicRenderingFromManualImages(ya::RenderingInfo const&)
+ya::VulkanCommandSink::buildDepthAttachmentInfo(ya::RenderAttachment const*, VkRenderingAttachmentInfo&)
+ya::VulkanCommandSink::end()
+ya::VulkanCommandSink::execute(ya::CommandStream const&)
+ya::VulkanCommandSink::executeBindComputePipeline(ya::IComputePipeline*)
+ya::VulkanCommandSink::executeBindDescriptorSets(ya::IPipelineLayout*, unsigned int, std::__1::vector<Handle<ya::DescriptorSetHandleTag>, std::__1::allocator<Handle<ya::DescriptorSetHandleTag>>> const&, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>> const&, VkPipelineBindPoint)
+ya::VulkanCommandSink::executeBindIndexBuffer(ya::IBuffer*, unsigned long long, bool)
+ya::VulkanCommandSink::executeBindPipeline(ya::IGraphicsPipeline*)
+ya::VulkanCommandSink::executeBindVertexBuffer(unsigned int, ya::IBuffer const*, unsigned long long)
+ya::VulkanCommandSink::executeBufferMemoryBarrier(ya::IBuffer*, ya::EPipelineStage::T, ya::EPipelineStage::T, ya::EResourceAccess::T, ya::EResourceAccess::T, unsigned long long, unsigned long long)
+ya::VulkanCommandSink::executeCopyBuffer(ya::IBuffer*, ya::IBuffer*, unsigned long long, unsigned long long, unsigned long long)
+ya::VulkanCommandSink::executeCopyBufferToImage(ya::IBuffer*, ya::IImage*, ya::EImageLayout::T, std::__1::vector<ya::BufferImageCopy, std::__1::allocator<ya::BufferImageCopy>> const&)
+ya::VulkanCommandSink::executeCopyImage(ya::IImage*, ya::EImageLayout::T, ya::IImage*, ya::EImageLayout::T, std::__1::vector<ya::ImageCopy, std::__1::allocator<ya::ImageCopy>> const&)
+ya::VulkanCommandSink::executeCopyImageToBuffer(ya::IImage*, ya::EImageLayout::T, ya::IBuffer*, std::__1::vector<ya::BufferImageCopy, std::__1::allocator<ya::BufferImageCopy>> const&)
+ya::VulkanCommandSink::executeDispatch(unsigned int, unsigned int, unsigned int)
+ya::VulkanCommandSink::executeDispatchIndirect(ya::IBuffer*, unsigned long long)
+ya::VulkanCommandSink::executeDraw(unsigned int, unsigned int, unsigned int, unsigned int)
+ya::VulkanCommandSink::executeDrawIndexed(unsigned int, unsigned int, unsigned int, int, unsigned int)
+ya::VulkanCommandSink::executeDrawIndexedIndirect(ya::IBuffer*, unsigned long long, unsigned int, unsigned int)
+ya::VulkanCommandSink::executeDrawIndexedIndirectCount(ya::IBuffer*, unsigned long long, ya::IBuffer*, unsigned long long, unsigned int, unsigned int)
+ya::VulkanCommandSink::executeDrawIndirect(ya::IBuffer*, unsigned long long, unsigned int, unsigned int)
+ya::VulkanCommandSink::executeDynamicRendering(std::__1::vector<VkRenderingAttachmentInfo, std::__1::allocator<VkRenderingAttachmentInfo>>&, VkRenderingAttachmentInfo*, VkRenderingAttachmentInfo*, VkRect2D const&, unsigned int)
+ya::VulkanCommandSink::executeEndRendering(ya::RenderingInfo const&)
+ya::VulkanCommandSink::executeFillBuffer(ya::IBuffer*, unsigned long long, unsigned long long, unsigned int)
+ya::VulkanCommandSink::executePushConstants(ya::IPipelineLayout*, ya::EShaderStage::T, unsigned int, unsigned int, void const*)
+ya::VulkanCommandSink::executeSetCullMode(ya::ECullMode::T)
+ya::VulkanCommandSink::executeSetDepthBias(float, float, float)
+ya::VulkanCommandSink::executeSetPolygonMode(ya::EPolygonMode::T)
+ya::VulkanCommandSink::executeSetScissor(int, int, unsigned int, unsigned int)
+ya::VulkanCommandSink::executeSetViewport(float, float, float, float, float, float)
+ya::VulkanCommandSink::executeTrackedTransition(ya::IImage*, ya::EImageLayout::T, ya::ImageSubresourceRange const*)
+ya::VulkanCommandSink::executeTransitionImageLayout(ya::IImage*, ya::EImageLayout::T, ya::EImageLayout::T, ya::ImageSubresourceRange const*)
+ya::VulkanCommandSink::generateMipmaps(ya::IImage*, ya::EImageLayout::T, ya::EImageLayout::T)
+ya::VulkanCommandSink::issueTransitionImageLayout(ya::IImage*, ya::EImageLayout::T, ya::EImageLayout::T, ya::ImageSubresourceRange const*)
+ya::VulkanCommandSink::reset()
+ya::VulkanCommandSink::s_vkCmdBeginDebugUtilsLabelEXT
+ya::VulkanCommandSink::s_vkCmdBeginRenderingKHR
+ya::VulkanCommandSink::s_vkCmdEndDebugUtilsLabelEXT
+ya::VulkanCommandSink::s_vkCmdEndRenderingKHR
+ya::VulkanCommandSink::s_vkCmdSetPolygonModeEXT
+ya::VulkanCommandSink::validateTrackedOldLayout(ya::IImage*, ya::EImageLayout::T, ya::ImageSubresourceRange const*)
+ya::VulkanDebugUtils::destroy()
+ya::VulkanDebugUtils::getDebugMessengerCreateInfoExt()
+ya::VulkanDebugUtils::getObjectName(VkObjectType, unsigned long long) const
+ya::VulkanDebugUtils::getObjectSummary(VkObjectType, unsigned long long) const
+ya::VulkanDebugUtils::initDeviceLevel()
+ya::VulkanDebugUtils::initInstanceLevel()
+ya::VulkanDebugUtils::rewriteDebugUtils()
+ya::VulkanDebugUtils::setObjectName(VkObjectType, unsigned long long, char const*)
+ya::VulkanDebugUtils::setObjectSummary(VkObjectType, unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::VulkanRender::VulkanRender()
+ya::VulkanRender::VulkanRender()
+ya::VulkanRender::allocateCommandBuffers(unsigned int, std::__1::vector<VkCommandBuffer_T*, std::__1::allocator<VkCommandBuffer_T*>>&)
+ya::VulkanRender::allocateCommandBuffers(unsigned int, std::__1::vector<std::__1::shared_ptr<ya::CommandBuffer>, std::__1::allocator<std::__1::shared_ptr<ya::CommandBuffer>>>&)
+ya::VulkanRender::beginFrameGpuTiming(ya::CommandBuffer*)
+ya::VulkanRender::beginPassGpuTimingQuery(VkCommandBuffer_T*, char const*)
+ya::VulkanRender::beginRecordedFrame()
+ya::VulkanRender::captureSelectedDeviceInfo()
+ya::VulkanRender::createCommandPool()
+ya::VulkanRender::createFence(char const*)
+ya::VulkanRender::createFrameFences()
+ya::VulkanRender::createFrameGpuTimingResources()
+ya::VulkanRender::createGpuMemoryBenchProbe()
+ya::VulkanRender::createInstance()
+ya::VulkanRender::createLogicDevice(unsigned int, unsigned int)
+ya::VulkanRender::createPassGpuTimingResources()
+ya::VulkanRender::createPipelineCache()
+ya::VulkanRender::createSemaphore(char const*)
+ya::VulkanRender::createStartupSurfaceHandles()
+ya::VulkanRender::createStartupSurfaces()
+ya::VulkanRender::createSurfaceContext(ya::INativeWindow&, ya::SwapchainCreateInfo const&)
+ya::VulkanRender::destroyFence(void*)
+ya::VulkanRender::destroyInternal()
+ya::VulkanRender::destroySemaphore(void*)
+ya::VulkanRender::destroySurfaceContext(ya::SurfaceId)
+ya::VulkanRender::endFrameGpuTiming(ya::CommandBuffer*)
+ya::VulkanRender::findPhysicalDevice()
+ya::VulkanRender::findSurface(ya::INativeWindow&) const
+ya::VulkanRender::findSurface(ya::SurfaceId) const
+ya::VulkanRender::findSurfaceId(ya::INativeWindow&) const
+ya::VulkanRender::findSurfaceId(ya::IRenderSurfaceContext const&) const
+ya::VulkanRender::getAllocator()
+ya::VulkanRender::getDescriptorHelper()
+ya::VulkanRender::getGpuMemoryStats() const
+ya::VulkanRender::getMemoryIndex(unsigned int, unsigned int) const
+ya::VulkanRender::initExtensionFunctions()
+ya::VulkanRender::initStartupSurfaces(ya::RenderCreateInfo const&)
+ya::VulkanRender::isFeatureSupported(std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::vector<VkExtensionProperties, std::__1::allocator<VkExtensionProperties>> const&, std::__1::vector<VkLayerProperties, std::__1::allocator<VkLayerProperties>> const&, std::__1::vector<ya::DeviceFeature, std::__1::allocator<ya::DeviceFeature>> const&, std::__1::vector<ya::DeviceFeature, std::__1::allocator<ya::DeviceFeature>> const&, std::__1::vector<char const*, std::__1::allocator<char const*>>&, std::__1::vector<char const*, std::__1::allocator<char const*>>&, bool)
+ya::VulkanRender::isImageFormatSupported(ya::EFormat::T, ya::EImageUsage::T, ya::EImageCreateFlag::T, ya::ESampleCount::T) const
+ya::VulkanRender::isTextureFormatSupported(ya::EFormat::T, ya::EImageUsage::T) const
+ya::VulkanRender::queryTextureFormatSupport(ya::EFormat::T) const
+ya::VulkanRender::queueBeginLabel(char const*, float const*)
+ya::VulkanRender::queueEndLabel()
+ya::VulkanRender::registerSurface(std::__1::unique_ptr<ya::VulkanRenderSurfaceContext, std::__1::default_delete<ya::VulkanRenderSurfaceContext>>)
+ya::VulkanRender::releaseFrameGpuTimingResources()
+ya::VulkanRender::releasePassGpuTimingResources()
+ya::VulkanRender::releaseTrackedSamplers()
+ya::VulkanRender::submitFrame(std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&)
+ya::VulkanRender::submitToQueue(std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&, void*)
+ya::VulkanRender::supportsMipGeneration(ya::EFormat::T) const
+ya::VulkanRender::updateCompletedFrameGpuTiming()
+ya::VulkanRender::updateCompletedPassGpuTiming()
+ya::VulkanRender::waitFence(void*)
+ya::VulkanRender::~VulkanRender()
+ya::VulkanRender::~VulkanRender()
+ya::VulkanRender::~VulkanRender()
+ya::VulkanRenderResourceFactory::createBuffer(ya::BufferCreateInfo const&)
+ya::VulkanRenderResourceFactory::createImage(ya::ImageCreateInfo const&)
+ya::VulkanRenderResourceFactory::createImageView(std::__1::shared_ptr<ya::IImage>, ya::ImageViewCreateInfo const&)
+ya::VulkanRenderResourceFactory::createSampler(ya::SamplerDesc const&)
+ya::VulkanRenderResourceFactory::importImage(ya::ImportedImageDesc const&)
+ya::VulkanRenderSurfaceContext::acquire(int*)
+ya::VulkanRenderSurfaceContext::adoptStartupSurface(ya::VulkanRender*, ya::INativeWindow&, VkSurfaceKHR_T*, ya::SwapchainCreateInfo const&)
+ya::VulkanRenderSurfaceContext::begin(int*)
+ya::VulkanRenderSurfaceContext::buildPresentationImages(ya::IRenderResourceFactory&, char const*, std::__1::vector<std::__1::shared_ptr<ya::RenderTexture>, std::__1::allocator<std::__1::shared_ptr<ya::RenderTexture>>>&)
+ya::VulkanRenderSurfaceContext::createSwapchainAndSync(ya::SwapchainCreateInfo const&, bool)
+ya::VulkanRenderSurfaceContext::createSyncResources()
+ya::VulkanRenderSurfaceContext::ensurePresentSemaphores()
+ya::VulkanRenderSurfaceContext::getCurrentImageAvailableSemaphore()
+ya::VulkanRenderSurfaceContext::getRenderFinishedSemaphore()
+ya::VulkanRenderSurfaceContext::init(ya::VulkanRender*, ya::INativeWindow&, ya::SwapchainCreateInfo const&)
+ya::VulkanRenderSurfaceContext::isPresentable() const
+ya::VulkanRenderSurfaceContext::prepareSwapchainForAcquire()
+ya::VulkanRenderSurfaceContext::present(int)
+ya::VulkanRenderSurfaceContext::presentFallbackCommand(unsigned int)
+ya::VulkanRenderSurfaceContext::queryPresentSupport() const
+ya::VulkanRenderSurfaceContext::recordPresentBarrier(VkCommandBuffer_T*, unsigned int) const
+ya::VulkanRenderSurfaceContext::releaseSyncResources()
+ya::VulkanRenderSurfaceContext::requestRecreate()
+ya::VulkanRenderSurfaceContext::signalPresentComplete()
+ya::VulkanRenderSurfaceContext::waitAllPresentCompleteFences()
+ya::VulkanRenderSurfaceContext::waitInFlight()
+ya::VulkanRenderSurfaceContext::~VulkanRenderSurfaceContext()
+ya::VulkanRenderSurfaceContext::~VulkanRenderSurfaceContext()
+ya::VulkanRenderSurfaceContext::~VulkanRenderSurfaceContext()
+ya::VulkanSwapChain::acquireNextImage(VkSemaphore_T*, unsigned int&)
+ya::VulkanSwapChain::calculateImageCount(ya::SwapchainCreateInfo const&)
+ya::VulkanSwapChain::cleanup()
+ya::VulkanSwapChain::createSwapchainAndImages(VkSwapchainCreateInfoKHR const&, bool&)
+ya::VulkanSwapChain::flushDirtyRecreateAtFrameBegin()
+ya::VulkanSwapChain::getAvailablePresentModes() const
+ya::VulkanSwapChain::getPresentMode() const
+ya::VulkanSwapChain::handleCIChanged(ya::SwapchainCreateInfo const&, bool)
+ya::VulkanSwapChain::isSurfacePresentable() const
+ya::VulkanSwapChain::markRecreateDirty(ya::SwapchainCreateInfo const&)
+ya::VulkanSwapChain::presentImage(unsigned int, std::__1::vector<VkSemaphore_T*, std::__1::allocator<VkSemaphore_T*>>)
+ya::VulkanSwapChain::recreate(ya::SwapchainCreateInfo const&)
+ya::VulkanSwapChain::selectCompositeAlpha() const
+ya::VulkanSwapChain::selectPresentMode(ya::SwapchainCreateInfo const&)
+ya::VulkanSwapChain::selectSurfaceFormat(ya::SwapchainCreateInfo const&)
+ya::VulkanSwapChain::setupQueueFamilySharing(VkSharingMode&, unsigned int&, unsigned int*) const
+ya::VulkanSwapChain::validateExtent(VkExtent2D const&) const
+ya::VulkanSwapChain::~VulkanSwapChain()
+ya::VulkanSwapChain::~VulkanSwapChain()
+ya::VulkanSwapChain::~VulkanSwapChain()
+ya::reflection::Meta::ManipulateSpec::name
