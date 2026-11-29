@@ -28,7 +28,7 @@ namespace gl
 /// refused for the same reason: GL would compile it as GLSL 110, which cannot
 /// declare the layout qualifiers a program of this backend uses.
 [[nodiscard]] YA_RHI_BACKEND_API std::string glslSourceRefusal(const char* source, std::string_view label, EGlslDialect dialect,
-                                            uint32_t glslVersion);
+                                                               uint32_t glslVersion);
 
 /// Why a shader description could not become a GL program. Named because the alternative --
 /// a pipeline that exists and draws nothing -- is invisible in a frame and indistinguishable
@@ -120,7 +120,7 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
     /// that cannot produce a program, because a pipeline that exists without one draws nothing
     /// for reasons the frame cannot show.
     static std::shared_ptr<GLGraphicsPipeline> createFromDesc(IRender* render, const GraphicsPipelineCreateInfo& ci,
-                                                             gl::FProgramFailure* failure = nullptr);
+                                                              gl::FProgramFailure* failure = nullptr);
 
     ~GLGraphicsPipeline() override;
 
@@ -172,14 +172,26 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
   private:
     explicit GLGraphicsPipeline(IRender* render);
 
+    /// What a description became: the two stage sources, the identity of the program they will
+    /// join, and the storage generation the module was read under. All three are published to this
+    /// pipeline only once the program exists, together, because they describe one program.
+    struct FTranslated
+    {
+        GLProgramSource source;
+        std::string     programKey;
+        uint64_t        moduleGeneration = 0;
+    };
+
     /// Compiles and links \p source into this program: the only place GLSL text
     /// becomes a program.
     bool build(const GLProgramSource& source);
     /// Translates the description's module into this device's GLSL: the one place a
-    /// ShaderDesc stops being SPIR-V. \p programKey receives the identity of the program the
-    /// source will become; it is assigned to this pipeline only once that program exists.
-    bool sourceFromDesc(const ShaderDesc& desc, GLProgramSource& source, std::string& programKey,
-                        gl::FProgramFailure* failure) const;
+    /// ShaderDesc stops being SPIR-V.
+    bool sourceFromDesc(const ShaderDesc& desc, FTranslated& translated, gl::FProgramFailure* failure) const;
+    /// Whether the module this program was built from is no longer the one the description loads
+    /// to. Costs one atomic read while nothing changes, which is every frame but the one after an
+    /// edit.
+    bool moduleChanged();
     /// Makes \p failure this pipeline's last one and logs it as a single line naming the
     /// program, the code and the reason.
     bool reportFailure(const gl::FProgramFailure& failure) const;
@@ -195,13 +207,16 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
 
     std::vector<GLBufferBinding>  _bufferBindings;
     std::vector<GLTextureBinding> _textureBindings;
-    GLRender*                  _render = nullptr;
-    std::string                _label;
-    GraphicsPipelineCreateInfo _ci{};
-    ESampleCount::T            _sampleCount = ESampleCount::Sample_1;
-    GLuint                     _program     = 0;
-    GLuint                     _vao         = 0;
-    std::string         _programKey;
+    GLRender*                     _render = nullptr;
+    std::string                   _label;
+    GraphicsPipelineCreateInfo    _ci{};
+    ESampleCount::T               _sampleCount = ESampleCount::Sample_1;
+    GLuint                        _program     = 0;
+    GLuint                        _vao         = 0;
+    std::string                   _programKey;
+    // The storage generation the current program's module was read under. A program built from a
+    // caller-supplied source has none, and is never rebuilt for a shader edit.
+    uint64_t _moduleGeneration = 0;
     // Filled by sourceFromDesc, which is const: it describes the attempt, not the program.
     mutable gl::FProgramFailure _lastFailure{};
 };
@@ -216,8 +231,7 @@ struct YA_RHI_BACKEND_API GLPipelineLayout final : public IPipelineLayout
 {
   public:
     GLPipelineLayout(std::string label, std::vector<DescriptorSetLayoutDesc> descriptorSetLayouts)
-        : _label(std::move(label))
-        , _descriptorSetLayouts(std::move(descriptorSetLayouts))
+        : _label(std::move(label)), _descriptorSetLayouts(std::move(descriptorSetLayouts))
     {
     }
 

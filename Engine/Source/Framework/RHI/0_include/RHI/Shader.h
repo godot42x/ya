@@ -1,6 +1,8 @@
 #pragma once
+#include <atomic>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -257,11 +259,19 @@ struct YA_RHI_API ShaderStorage
 {
     using stage2spirv_t = IShaderProcessor::stage2spirv_t;
     using cache_value_t = std::shared_ptr<stage2spirv_t>;
+    /// Called once per successfully loaded description, on the thread that loaded it. It is how a
+    /// hot-reload service learns which descriptions exist -- from the one door a description becomes
+    /// SPIR-V -- instead of re-deriving them from the pipelines it cannot see.
+    using load_observer_t = std::function<void(const ShaderDesc&)>;
 
     std::shared_ptr<IShaderProcessor>               _processor;
     std::unordered_map<std::string, cache_value_t>  _shaderCache;
     mutable std::mutex                              _cacheMutex;
     std::unique_ptr<std::thread>                    _preloadThread;
+    load_observer_t                                 _loadObserver;
+    // Bumped whenever a module is stored, replaced or removed, so a consumer that built something
+    // from a module can ask "is what I built from still what is here?" for one atomic load.
+    std::atomic<uint64_t>                           _generation{0};
 
     ShaderStorage(std::shared_ptr<IShaderProcessor> processor)
         : _processor(std::move(processor)) {}
@@ -288,8 +298,21 @@ struct YA_RHI_API ShaderStorage
         auto it = _shaderCache.find(key);
         if (it != _shaderCache.end()) {
             _shaderCache.erase(it);
+            _generation.fetch_add(1, std::memory_order_relaxed);
             YA_CORE_INFO("Removed shader from cache: {}", key);
         }
+    }
+
+    /// The number of times a module in this cache was stored, replaced or removed. A cheap staleness
+    /// probe: equal to the number a consumer built under means nothing it built from has moved.
+    [[nodiscard]] uint64_t generation() const { return _generation.load(std::memory_order_relaxed); }
+
+    /// Registers the observer notified once per successfully loaded description. Passing an empty
+    /// function detaches it.
+    void setLoadObserver(load_observer_t observer)
+    {
+        std::lock_guard lock(_cacheMutex);
+        _loadObserver = std::move(observer);
     }
 
     [[nodiscard]] std::shared_ptr<const stage2spirv_t> load(const ShaderDesc& ci, EShaderProcessMode mode = EShaderProcessMode::UseCache)
@@ -298,10 +321,20 @@ struct YA_RHI_API ShaderStorage
         YA_CORE_ASSERT(!cacheKey.empty(), "Shader cache key is empty");
 
         if (mode == EShaderProcessMode::UseCache) {
-            std::lock_guard lock(_cacheMutex);
-            auto it = _shaderCache.find(cacheKey);
-            if (it != _shaderCache.end()) {
-                return it->second;
+            cache_value_t cached;
+            {
+                std::lock_guard lock(_cacheMutex);
+                auto it = _shaderCache.find(cacheKey);
+                if (it != _shaderCache.end()) {
+                    cached = it->second;
+                }
+            }
+            if (cached != nullptr) {
+                // A second caller for a description that is already loaded still has to be
+                // registered with the observer: it may be the first one that builds a pipeline
+                // from it.
+                notifyLoaded(ci);
+                return cached;
             }
         }
 
@@ -315,7 +348,9 @@ struct YA_RHI_API ShaderStorage
         {
             std::lock_guard lock(_cacheMutex);
             _shaderCache[cacheKey] = compiled;
+            _generation.fetch_add(1, std::memory_order_relaxed);
         }
+        notifyLoaded(ci);
         return compiled;
     }
 
@@ -349,6 +384,22 @@ struct YA_RHI_API ShaderStorage
 
     /// Block until the background preload thread completes.
     void waitForPreload();
+
+  private:
+    /// Hands a description to the observer outside the cache lock: the observer may do anything
+    /// (compile, log, touch files), and none of that belongs under a lock this storage's other
+    /// threads wait on.
+    void notifyLoaded(const ShaderDesc& ci) const
+    {
+        load_observer_t observer;
+        {
+            std::lock_guard lock(_cacheMutex);
+            observer = _loadObserver;
+        }
+        if (observer) {
+            observer(ci);
+        }
+    }
 };
 
 

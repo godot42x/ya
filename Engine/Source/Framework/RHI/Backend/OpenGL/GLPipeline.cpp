@@ -526,18 +526,17 @@ std::shared_ptr<GLGraphicsPipeline> GLGraphicsPipeline::createFromDesc(IRender* 
 {
     std::shared_ptr<GLGraphicsPipeline> pipeline(new GLGraphicsPipeline(render));
     pipeline->_ci = ci;
-    GLProgramSource source;
-    std::string     programKey;
-    if (!pipeline->sourceFromDesc(ci.shaderDesc, source, programKey, failure)) {
+    FTranslated translated;
+    if (!pipeline->sourceFromDesc(ci.shaderDesc, translated, failure)) {
         return nullptr;
     }
-    if (!pipeline->build(source)) {
+    if (!pipeline->build(translated.source)) {
         // build() has already said what the context objected to; the code is the same for a module
         // that never loaded and for text GL refused, because to a caller both mean "this description
         // cannot be a program on this device".
         const gl::FProgramFailure rejected{
             .code   = gl::EProgramFailure::CompileError,
-            .label  = source.label,
+            .label  = translated.source.label,
             .detail = "the context rejected the translated GLSL (see the compile log above)",
         };
         if (failure != nullptr) {
@@ -548,7 +547,8 @@ std::shared_ptr<GLGraphicsPipeline> GLGraphicsPipeline::createFromDesc(IRender* 
     }
     // The key describes a program, so it is published only once that program exists: a failed
     // build leaves no identity behind for a cache to key a missing program on.
-    pipeline->_programKey = std::move(programKey);
+    pipeline->_programKey       = std::move(translated.programKey);
+    pipeline->_moduleGeneration = translated.moduleGeneration;
     return pipeline;
 }
 
@@ -559,13 +559,14 @@ bool GLGraphicsPipeline::reportFailure(const gl::FProgramFailure& failure) const
     return false;
 }
 
-bool GLGraphicsPipeline::sourceFromDesc(const ShaderDesc& desc, GLProgramSource& source, std::string& programKey,
+bool GLGraphicsPipeline::sourceFromDesc(const ShaderDesc& desc, FTranslated& translated,
                                         gl::FProgramFailure* failure) const
 {
-    programKey.clear();
+    translated   = {};
     _lastFailure = {};
 
-    source.label = desc.cacheKey();
+    GLProgramSource& source = translated.source;
+    source.label            = desc.cacheKey();
     if (source.label.empty()) {
         source.label = _label.empty() ? std::string("unnamed") : _label;
     }
@@ -590,6 +591,12 @@ bool GLGraphicsPipeline::sourceFromDesc(const ShaderDesc& desc, GLProgramSource&
         return fail(gl::EProgramFailure::CompileError,
                     "no shader storage is injected, so the shader description cannot be loaded");
     }
+
+    // Read before the load: a generation read afterwards would claim the program was built from a
+    // module that replaced this one while it was loading. Kept on the way out even when the
+    // translation fails, so a failed attempt is still one attempt per change.
+    const uint64_t generation   = storage->generation();
+    translated.moduleGeneration = generation;
 
     std::shared_ptr<const ShaderStorage::stage2spirv_t> stages;
     try {
@@ -639,7 +646,7 @@ bool GLGraphicsPipeline::sourceFromDesc(const ShaderDesc& desc, GLProgramSource&
         return fail(gl::EProgramFailure::MissingEntry, "the translator returned no vertex or no fragment source");
     }
 
-    programKey = programKeyOf(desc, *stages, dialect, version);
+    translated.programKey = programKeyOf(desc, *stages, dialect, version);
     return true;
 }
 
@@ -656,15 +663,22 @@ bool GLGraphicsPipeline::recreate(const GraphicsPipelineCreateInfo& ci)
         return false;
     }
 
-    GLProgramSource source;
-    std::string     programKey;
-    if (!sourceFromDesc(ci.shaderDesc, source, programKey, nullptr)) {
+    FTranslated translated;
+    if (!sourceFromDesc(ci.shaderDesc, translated, nullptr)) {
+        // The generation moves even though the program does not: the rebuild of an edit the target
+        // refuses is reported once, not every frame the file stays that way. The last program that
+        // did link is still the one drawing.
+        _moduleGeneration = translated.moduleGeneration;
         return false;
     }
-    if (!build(source)) {
+    if (!build(translated.source)) {
+        _moduleGeneration = translated.moduleGeneration;
+        // build() released the program before the link failed, so nothing is left to name.
+        _programKey.clear();
         return false;
     }
-    _programKey = std::move(programKey);
+    _programKey       = std::move(translated.programKey);
+    _moduleGeneration = translated.moduleGeneration;
     return true;
 }
 
@@ -681,10 +695,49 @@ void GLGraphicsPipeline::updateDesc(GraphicsPipelineCreateInfo ci)
 
 void GLGraphicsPipeline::beginFrame()
 {
+    // An edited shader arrives without a callback: the storage replaces the module, and the
+    // program that was built from the old one has to be rebuilt here, on the frame that owns the
+    // GL context, not on whatever thread edited the file.
+    if (moduleChanged()) {
+        markDirty();
+    }
     if (!isDirty()) {
         return;
     }
     (void)recreate(_ci);
+}
+
+bool GLGraphicsPipeline::moduleChanged()
+{
+    // Only a program built from a description has a module behind it: a caller-supplied source is
+    // text that no file edit can reach.
+    if (_render == nullptr || _ci.shaderDesc.cacheKey().empty()) {
+        return false;
+    }
+    const std::shared_ptr<ShaderStorage> storage = _render->getShaderStorage();
+    if (storage == nullptr) {
+        return false;
+    }
+    const uint64_t generation = storage->generation();
+    if (generation == _moduleGeneration) {
+        return false;
+    }
+
+    // Something in the storage was recompiled. Often it was another description, and this program
+    // is already right: compare the module it was built from with the one this description loads to
+    // now -- identical SPIR-V means an identical program, so only the generation moves.
+    const std::shared_ptr<const ShaderStorage::stage2spirv_t> module = storage->getCache(_ci.shaderDesc.cacheKey());
+    if (module == nullptr) {
+        // The entry is gone, not replaced; the program built from it stays valid.
+        _moduleGeneration = generation;
+        return false;
+    }
+    const std::string key = programKeyOf(_ci.shaderDesc, *module, _render->glslDialect(), _render->glslVersion());
+    if (key == _programKey) {
+        _moduleGeneration = generation;
+        return false;
+    }
+    return true;
 }
 
 void* GLGraphicsPipeline::getHandle() const
