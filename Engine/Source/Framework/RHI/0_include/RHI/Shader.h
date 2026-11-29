@@ -308,7 +308,11 @@ struct YA_RHI_API ShaderStorage
     [[nodiscard]] uint64_t generation() const { return _generation.load(std::memory_order_relaxed); }
 
     /// Registers the observer notified once per successfully loaded description. Passing an empty
-    /// function detaches it.
+    /// function detaches it, and that detach is final: the notification runs under the cache lock
+    /// and clearing the observer takes the same lock, so a description is never handed to an
+    /// observer after setLoadObserver({}) returns -- an in-flight notification finishes first. That
+    /// is what lets a consumer (a hot-reload service) be destroyed while a preload thread is still
+    /// loading.
     void setLoadObserver(load_observer_t observer)
     {
         std::lock_guard lock(_cacheMutex);
@@ -386,18 +390,15 @@ struct YA_RHI_API ShaderStorage
     void waitForPreload();
 
   private:
-    /// Hands a description to the observer outside the cache lock: the observer may do anything
-    /// (compile, log, touch files), and none of that belongs under a lock this storage's other
-    /// threads wait on.
+    /// Hands a description to the observer under the cache lock, which is what makes detaching
+    /// memory-safe: setLoadObserver({}) waits for a notification already running and no later one
+    /// can start. An observer therefore must not call back into this storage -- none does: the
+    /// notification body only records what was loaded.
     void notifyLoaded(const ShaderDesc& ci) const
     {
-        load_observer_t observer;
-        {
-            std::lock_guard lock(_cacheMutex);
-            observer = _loadObserver;
-        }
-        if (observer) {
-            observer(ci);
+        std::lock_guard lock(_cacheMutex);
+        if (_loadObserver) {
+            _loadObserver(ci);
         }
     }
 };

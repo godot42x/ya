@@ -22,6 +22,11 @@ namespace ya
 ///
 /// One poll() is one frame of work, and belongs to the thread that owns the device: recompiling is
 /// CPU work, but the rebuild it causes touches GL.
+///
+/// One service owns its directory: the watcher has no notion of who registered a file, so sharing a
+/// directory between two services would handle every edit twice and let either teardown remove the
+/// other's watches. The service is safe to destroy at any time -- the storage finalises the detach
+/// and waits for a notification already in flight (ShaderStorage::setLoadObserver).
 struct YA_RHI_API ShaderHotReload
 {
     /// \param storage    the shader service whose modules it recompiles
