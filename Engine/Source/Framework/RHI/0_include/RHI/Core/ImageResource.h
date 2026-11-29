@@ -2,6 +2,7 @@
 
 #include "Core/Common/RetainedResource.h"
 #include "RHI/Core/RenderResourceFactory.h"
+#include "RHI/Core/TextureCreateInfo.h"
 
 namespace ya
 {
@@ -40,5 +41,18 @@ struct ImageResource
 [[nodiscard]] YA_RHI_API std::shared_ptr<ImageResource> createImageResource(
     IRenderResourceFactory& factory,
     const ImageResourceDesc& desc);
+
+[[nodiscard]] YA_RHI_API std::shared_ptr<ImageResource> createImageResource(
+    IRenderResourceFactory& factory,
+    const RenderTextureCreateInfo& ci);
+
+[[nodiscard]] YA_RHI_API std::shared_ptr<ImageResource> wrapImageResource(
+    std::shared_ptr<IImage> image,
+    std::shared_ptr<IImageView> view,
+    const std::string& label = "");
+
+[[nodiscard]] YA_RHI_API std::shared_ptr<ImageResource> adoptImageResource(
+    std::shared_ptr<ImageResource> resource,
+    const std::string& label = "");
 
 } // namespace ya
