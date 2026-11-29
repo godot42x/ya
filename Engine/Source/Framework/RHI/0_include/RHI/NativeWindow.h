@@ -207,7 +207,7 @@ struct INativeWindow : public INativePresentationSurface
         int  width    = 1;
         int  height   = 1;
     };
-    [[nodiscard]] FDrawableWindowSize windowSizeForDrawablePixels(uint32_t pixelWidth, uint32_t pixelHeight);
+    [[nodiscard]] YA_RHI_API FDrawableWindowSize windowSizeForDrawablePixels(uint32_t pixelWidth, uint32_t pixelHeight);
     /// Smallest logical client size the user can drag the window to. Same
     /// space as `setWindowSize`. Default is a no-op (no minimum).
     virtual bool setMinimumSize(int width, int height)
