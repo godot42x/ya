@@ -12,10 +12,13 @@ namespace ya
 struct IRenderPass;
 
 /**
- * @brief Configuration for creating a RenderTarget
- * Supports multiple color attachments and both RenderPass/Dynamic Rendering modes
+ * @brief Declaration of a render target: its attachments, extent and pass binding.
+ *
+ * A render target is a use of images, not a resource: this spec holds no handles and has no
+ * lifetime of its own. The attachments are ImageResource identities; the backend framebuffer is
+ * a cache keyed by them.
  */
-struct RenderTargetCreateInfo
+struct RenderTargetSpec
 {
     std::string       label                         = "RenderTarget";
     ERenderingMode::T renderingMode                 = ERenderingMode::DynamicRendering;

@@ -10,7 +10,7 @@
 #include "Graph/RenderGraphExecutor.h"
 #include "RHI/Core/Pipeline.h"
 #include "RHI/Core/ImageResource.h"
-#include "RHI/Core/RenderTargetCreateInfo.h"
+#include "RHI/Core/RenderTargetSpec.h"
 #include "RHI/Render.h"
 #include "Render3D/ViewRenderData.h"
 #include "Render3D/Common/IRenderPipeline.h"
@@ -96,8 +96,8 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     DebugRenderSystem* _debugRenderSystem = nullptr;
 
     // ── Render targets ────────────────────────────────────────────────
-    RenderTargetCreateInfo _gBufferRTSpec;
-    RenderTargetCreateInfo _viewRTSpec;
+    RenderTargetSpec _gBufferRTSpec;
+    RenderTargetSpec _viewRTSpec;
 
     static constexpr EFormat::T LINEAR_FORMAT            = EFormat::R8G8B8A8_UNORM;
     static constexpr EFormat::T SIGNED_LINEAR_FORMAT     = EFormat::R16G16B16A16_SFLOAT;

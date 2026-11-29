@@ -47,7 +47,7 @@ ForwardDirectionGizmoInput buildForwardDirectionGizmoInput(const TransformCompon
     };
 }
 
-RenderAttachmentFormats buildForwardViewFormats(const RenderTargetCreateInfo& spec)
+RenderAttachmentFormats buildForwardViewFormats(const RenderTargetSpec& spec)
 {
     RenderAttachmentFormats formats{};
     formats.colorFormats.reserve(spec.attachments.colorAttach.size());
@@ -62,9 +62,9 @@ RenderAttachmentFormats buildForwardViewFormats(const RenderTargetCreateInfo& sp
     return formats;
 }
 
-RenderTargetCreateInfo buildForwardViewRenderTargetSpec(Extent2D extent, EFormat::T colorFormat, EFormat::T depthFormat)
+RenderTargetSpec buildForwardViewRenderTargetSpec(Extent2D extent, EFormat::T colorFormat, EFormat::T depthFormat)
 {
-    return RenderTargetCreateInfo{
+    return RenderTargetSpec{
         .label            = "Viewport RenderTarget",
         .renderingMode    = ERenderingMode::DynamicRendering,
         .bSwapChainTarget = false,
@@ -1053,7 +1053,7 @@ bool ForwardRenderPipeline::appendViewportPassGraph(RenderGraph& graph,
         }
     }
 
-    RenderTargetCreateInfo viewRTSpec = _viewRTSpec;
+    RenderTargetSpec viewRTSpec = _viewRTSpec;
     if (stageCtx.viewExtent.width > 0 && stageCtx.viewExtent.height > 0) {
         viewRTSpec.extent = stageCtx.viewExtent;
     }

@@ -1,7 +1,7 @@
 #include "Render3D/Forward/ForwardFrameGraphPasses.h"
 
 #include "Graph/RenderGraphImportUtils.h"
-#include "RHI/Core/RenderTargetCreateInfo.h"
+#include "RHI/Core/RenderTargetSpec.h"
 #include "Render3D/Common/EntityIdPass.h"
 #include "Render3D/Common/PostProcessingStage.h"
 #include "Render3D/Common/ViewGraphName.h"
@@ -330,7 +330,7 @@ void appendEntityIdPass(RenderGraph& graph,
 } // namespace
 
 ViewGraphResources createViewResources(RenderGraph&                   graph,
-                                               const RenderTargetCreateInfo& viewRTSpec,
+                                               const RenderTargetSpec& viewRTSpec,
                                                std::optional<RGTextureHandle> shadowDepth,
                                                std::optional<RGTextureHandle> pointShadow,
                                                std::optional<RGTextureHandle> spotShadow,

@@ -6,7 +6,7 @@
 #include "Render3D/Forward/ForwardFrameResourceSet.h"
 #include "Graph/RenderGraphExecutor.h"
 #include "RHI/Core/RenderAttachmentFormats.h"
-#include "RHI/Core/RenderTargetCreateInfo.h"
+#include "RHI/Core/RenderTargetSpec.h"
 #include "RHI/Render.h"
 #include "Render3D/ViewRenderData.h"
 #include "Render3D/Common/IRenderPipeline.h"
@@ -94,7 +94,7 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     /// View pipelines with, plus the extent a pipeline is seeded at before any
     /// View has declared one. A View's own extent is not here -- it is part of
     /// that View's resource key.
-    RenderTargetCreateInfo _viewRTSpec{};
+    RenderTargetSpec _viewRTSpec{};
     RenderAttachmentFormats _viewFormats{};
     EntityIdPass     _entityIdPass{};
     ShadowSettings _frameShadowSettings = ShadowSettings::fromQuality(EShadowQuality::Off);

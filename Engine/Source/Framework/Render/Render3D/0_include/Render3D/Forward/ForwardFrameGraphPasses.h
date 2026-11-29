@@ -17,7 +17,7 @@ struct EntityIdPass;
 struct FrameContext;
 class FrameRecording;
 struct PostProcessingStage;
-struct RenderTargetCreateInfo;
+struct RenderTargetSpec;
 struct ViewTargetLease;
 class ScreenSpaceEffectRegistry;
 
@@ -53,7 +53,7 @@ struct BuildInputs
     RenderGraph*                                     graph               = nullptr;
     RenderStageContext*                              stageCtx            = nullptr;
     ForwardFrameResourceSet::Binding                 frameBinding        = {};
-    const RenderTargetCreateInfo*                    viewRTSpec      = nullptr;
+    const RenderTargetSpec*                    viewRTSpec      = nullptr;
     std::vector<ForwardDirectionGizmoInput>          directionGizmos     = {};
     ForwardViewStage::PassContext*               viewPassContext = nullptr;
     FrameContext*                                    postContext         = nullptr;
@@ -88,7 +88,7 @@ struct Dependencies
 
 [[nodiscard]] ViewGraphResources createViewResources(
     RenderGraph& graph,
-    const RenderTargetCreateInfo& viewRTSpec,
+    const RenderTargetSpec& viewRTSpec,
     std::optional<RGTextureHandle> shadowDepth,
     std::optional<RGTextureHandle> pointShadow,
     std::optional<RGTextureHandle> spotShadow,

@@ -83,21 +83,21 @@ ViewOverlayStage::FrameInputs::DirectionGizmoInput buildDirectionGizmoInput(cons
     };
 }
 
-RenderTargetCreateInfo buildDeferredGBufferRenderTargetSpec(Extent2D extent,
+RenderTargetSpec buildDeferredGBufferRenderTargetSpec(Extent2D extent,
                                                             EFormat::T signedLinearFormat,
                                                             EFormat::T linearFormat,
                                                             EFormat::T shadingModelFormat,
                                                             EFormat::T depthFormat);
-RenderTargetCreateInfo buildDeferredViewRenderTargetSpec(Extent2D extent, EFormat::T colorFormat);
-DeferredAttachmentFormats buildDeferredFormatsFromSpec(const RenderTargetCreateInfo& spec);
+RenderTargetSpec buildDeferredViewRenderTargetSpec(Extent2D extent, EFormat::T colorFormat);
+DeferredAttachmentFormats buildDeferredFormatsFromSpec(const RenderTargetSpec& spec);
 
-RenderTargetCreateInfo buildDeferredGBufferRenderTargetSpec(Extent2D extent,
+RenderTargetSpec buildDeferredGBufferRenderTargetSpec(Extent2D extent,
                                                             EFormat::T signedLinearFormat,
                                                             EFormat::T linearFormat,
                                                             EFormat::T shadingModelFormat,
                                                             EFormat::T depthFormat)
 {
-    return RenderTargetCreateInfo{
+    return RenderTargetSpec{
         .label            = "GBuffer RenderTarget",
         .renderingMode    = ERenderingMode::DynamicRendering,
         .bSwapChainTarget = false,
@@ -149,9 +149,9 @@ RenderTargetCreateInfo buildDeferredGBufferRenderTargetSpec(Extent2D extent,
     };
 }
 
-RenderTargetCreateInfo buildDeferredViewRenderTargetSpec(Extent2D extent, EFormat::T colorFormat)
+RenderTargetSpec buildDeferredViewRenderTargetSpec(Extent2D extent, EFormat::T colorFormat)
 {
-    return RenderTargetCreateInfo{
+    return RenderTargetSpec{
         .label            = "Deferred View RT",
         .bSwapChainTarget = false,
         .extent           = extent,
@@ -174,7 +174,7 @@ RenderTargetCreateInfo buildDeferredViewRenderTargetSpec(Extent2D extent, EForma
     };
 }
 
-DeferredAttachmentFormats buildDeferredFormatsFromSpec(const RenderTargetCreateInfo& spec)
+DeferredAttachmentFormats buildDeferredFormatsFromSpec(const RenderTargetSpec& spec)
 {
     DeferredAttachmentFormats formats{};
     formats.colorFormats.reserve(spec.attachments.colorAttach.size());
@@ -1676,8 +1676,8 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
         .extent         = {.width = vpW, .height = vpH},
     };
     graphResources = {};
-    RenderTargetCreateInfo viewViewportSpec = _viewRTSpec;
-    RenderTargetCreateInfo viewGBufferSpec  = _gBufferRTSpec;
+    RenderTargetSpec viewViewportSpec = _viewRTSpec;
+    RenderTargetSpec viewGBufferSpec  = _gBufferRTSpec;
     const Extent2D viewExtent{vpW, vpH};
     if (viewExtent.width > 0 && viewExtent.height > 0) {
         viewViewportSpec.extent = viewExtent;

@@ -3,7 +3,7 @@
 #include "Render3D/Deferred/DeferredFrameGraphResources.h"
 #include "Render3D/Deferred/DeferredFrameResourceSet.h"
 #include "Render3D/EnvironmentLighting/EnvironmentLightingProcessor.h"
-#include "RHI/Core/RenderTargetCreateInfo.h"
+#include "RHI/Core/RenderTargetSpec.h"
 #include "Render3D/Common/EntityIdPass.h"
 #include "Render3D/Common/IRenderPipeline.h"
 #include "Render3D/Common/Sprite2DStage.h"
@@ -30,8 +30,8 @@ struct DeferredFrameGraphPassContext
     DeferredFrameGraphResources&             graphResources;
     const RenderStageContext&                stageCtx;
     const DeferredFrameResourceSet::Binding& frameBinding;
-    const RenderTargetCreateInfo&            gBufferRTSpec;
-    const RenderTargetCreateInfo&            viewRTSpec;
+    const RenderTargetSpec&            gBufferRTSpec;
+    const RenderTargetSpec&            viewRTSpec;
     const ViewOverlayStage::FrameInputs* overlayInputs = nullptr;
     const DeferredFrameResourceSet::ViewResources* viewResources = nullptr;
     const ViewTargetLease*                  targets = nullptr;

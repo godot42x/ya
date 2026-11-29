@@ -18,7 +18,7 @@ class CommandBuffer;
 struct ISwapchain;
 struct IDescriptorSetHelper;
 struct IRenderResourceFactory;
-struct RenderTargetCreateInfo;
+struct RenderTargetSpec;
 struct INativeWindow;
 struct ShaderStorage;
 
