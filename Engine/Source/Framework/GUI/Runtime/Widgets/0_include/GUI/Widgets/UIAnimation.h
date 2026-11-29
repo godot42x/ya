@@ -65,7 +65,7 @@ enum class EUIAnimValueType : uint8_t
 /// Type-erased animatable value. The type is part of the property declaration;
 /// a writer whose value type does not match the declaration is rejected
 /// instead of being reinterpreted.
-struct FUIAnimValue
+struct YA_GUI_API FUIAnimValue
 {
     EUIAnimValueType type = EUIAnimValueType::Float;
     glm::vec4        data = {0.0f, 0.0f, 0.0f, 0.0f};

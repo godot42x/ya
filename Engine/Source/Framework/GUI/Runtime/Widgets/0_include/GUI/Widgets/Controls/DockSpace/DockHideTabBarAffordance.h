@@ -19,7 +19,7 @@ inline constexpr float kDockContentInset = 1.0f;
 /// content's top-left. It is only mounted while the tab strip is hidden;
 /// click restores the strip. Shared by docked stacks and floating windows
 /// so unity builds of those two TUs do not collide on file-local copies.
-struct FDockHideTabBarAffordance final : UIElement
+struct YA_GUI_API FDockHideTabBarAffordance final : UIElement
 {
     ~FDockHideTabBarAffordance() override;
     std::function<void()> _onReveal;

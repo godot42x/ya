@@ -22,7 +22,7 @@ enum class EActionResult : uint8_t
 
 /// Keyboard chord for an action. `bPrimary` is Ctrl on Windows/Linux and
 /// Meta/Cmd on macOS so File-menu accelerators share one registration.
-struct FActionChord
+struct YA_GUI_API FActionChord
 {
     EKey::T key      = EKey::NONE;
     bool    bPrimary = false;

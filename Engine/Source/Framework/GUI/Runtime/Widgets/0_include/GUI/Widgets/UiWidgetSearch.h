@@ -53,6 +53,6 @@ struct UiWidgetQuery
 /// `enabled` follows the widget's effective enabled state, including the menu
 /// item's own flag -- a disabled menu row keeps its label and rect but refuses
 /// selection, and callers assert on exactly that.
-[[nodiscard]] std::vector<UiWidgetMatch> findWidgets(const UIElement& root, const UiWidgetQuery& query);
+[[nodiscard]] YA_GUI_API std::vector<UiWidgetMatch> findWidgets(const UIElement& root, const UiWidgetQuery& query);
 
 } // namespace ya
