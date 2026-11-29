@@ -4,6 +4,7 @@
 
 #include "GLPipeline.h"
 #include "OpenGLBuffer.h"
+#include "OpenGLFormat.h"
 #include "OpenGLImage.h"
 #include "OpenGLRenderResourceFactory.h"
 
@@ -13,95 +14,10 @@
 #include <Core/Log.h>
 
 #include <algorithm>
+#include <cstdlib>
 
 namespace ya
 {
-
-GLSwapchain::GLSwapchain(INativeWindow& window, const SwapchainCreateInfo& ci) : _window(window)
-{
-    (void)ci;
-}
-
-Extent2D GLSwapchain::getExtent() const
-{
-    int width  = 0;
-    int height = 0;
-    const_cast<INativeWindow&>(_window).getDrawableSize(width, height);
-    return Extent2D{.width  = static_cast<uint32_t>(std::max(width, 0)),
-                    .height = static_cast<uint32_t>(std::max(height, 0))};
-}
-
-bool GLSwapchain::recreate(const SwapchainCreateInfo& ci)
-{
-    (void)ci;
-    return true;
-}
-
-std::vector<EPresentMode::T> GLSwapchain::getAvailablePresentModes() const
-{
-    return {EPresentMode::FIFO};
-}
-
-GLRenderSurfaceContext::GLRenderSurfaceContext(GLRender& render, INativeWindow& window,
-                                               const SwapchainCreateInfo& ci)
-    : _render(render), _swapchain(std::make_unique<GLSwapchain>(window, ci))
-{
-}
-
-bool GLRenderSurfaceContext::buildPresentationImages(IRenderResourceFactory& factory, const char* labelPrefix,
-                                                     std::vector<std::shared_ptr<RenderTexture>>& outImages)
-{
-    (void)factory;
-    (void)labelPrefix;
-    (void)outImages;
-    // GL has no image object for the window: the default framebuffer is the
-    // presentable image, and it cannot be wrapped as a texture to be sampled or
-    // attached. A pass that targets the window therefore renders into
-    // framebuffer 0 (a RenderingInfo with no attachments), not into a
-    // presentation image.
-    YA_CORE_TRACE("GL surface: buildPresentationImages is not meaningful -- the default framebuffer is the image");
-    return false;
-}
-
-bool GLRenderSurfaceContext::isPresentable() const
-{
-    int width  = 0;
-    int height = 0;
-    _swapchain->window().getDrawableSize(width, height);
-    return width > 0 && height > 0 && !_swapchain->window().isMinimized();
-}
-
-void GLRenderSurfaceContext::requestRecreate() {}
-
-bool GLRenderSurfaceContext::begin(int32_t* imageIndex)
-{
-    if (imageIndex == nullptr) {
-        return false;
-    }
-    if (!isPresentable()) {
-        *imageIndex = -1;
-        return true;
-    }
-    *imageIndex = 0;
-    return true;
-}
-
-CommandBuffer* GLRenderSurfaceContext::presentFallbackCommand(uint32_t imageIndex)
-{
-    (void)imageIndex;
-    return _render.fallbackCommand();
-}
-
-bool GLRenderSurfaceContext::present(int32_t imageIndex)
-{
-    if (imageIndex < 0) {
-        return true;
-    }
-    if (!_render.makeCurrent()) {
-        return false;
-    }
-    return _render.context().swapBuffers();
-}
 
 GLRender::~GLRender()
 {
@@ -131,22 +47,24 @@ bool GLRender::init(const RenderCreateInfo& ci)
     _frameBufferCache  = std::make_unique<GLFrameBufferCache>(*this);
     _sink             = std::make_unique<GLCommandSink>(*this);
     _factory          = std::make_unique<OpenGLRenderResourceFactory>();
-    _fallbackCommand = std::make_unique<CommandBuffer>(*_sink);
-    _fallbackCommand->begin(false);
-    _fallbackCommand->end();
 
-    _capabilities.geometryShader      = true;
-    _capabilities.computeShader       = false;
-    _capabilities.storageBuffer       = false;
-    _capabilities.drawIndirect        = true;
-    _capabilities.drawIndexedIndirect = true;
-    _capabilities.baseVertexDraw      = true;
-    _capabilities.dynamicCullMode     = true;
-    _capabilities.dynamicRendering    = true;
+    // Device facts, read from the context that was actually created rather than from the
+    // platform this build targets: the same build serves a 4.1 desktop context and a
+    // WebGL2 one, and a caller that branches on these has to be told which one it got.
+    deriveCapabilities();
+    GLint alignment = 0;
+    glGetIntegerv(GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, &alignment);
+    _uniformBufferOffsetAlignment = alignment > 0 ? static_cast<uint32_t>(alignment) : 1u;
 
     for (const StartupSurfaceDesc& startup : ci.startupSurfaces) {
-        if (startup.window != nullptr) {
-            (void)createSurfaceContext(*startup.window, startup.swapchainCI);
+        if (startup.window == nullptr) {
+            continue;
+        }
+        if (!createSurfaceContext(*startup.window, startup.swapchainCI).valid()) {
+            // The device was created for this window: a surface it cannot present through
+            // is a boot failure, not a window that happens to be closed this tick.
+            YA_CORE_ERROR("GL device: the startup surface could not be created (the window's GL context is gone)");
+            return false;
         }
     }
     _initialized = true;
@@ -159,8 +77,16 @@ void GLRender::destroy()
     if (!_initialized && _sink == nullptr) {
         return;
     }
+    // The surfaces own the swapchains: releasing them while the context is alive is the
+    // surface -> swapchain -> device order this backend documents, and the swap below is
+    // only legal on a live context.
     _surfaces.clear();
-    _fallbackCommand.reset();
+    // Nothing may still be in flight when the objects go: a swap is synchronous for a
+    // window, a texture upload may not be. A device whose context creation failed has no
+    // context to finish, and an entry point without one is a jump into nothing.
+    if (_context.isValid()) {
+        glFinish();
+    }
     _sink.reset();
     // After the sink: nothing may bind through the table or borrow a framebuffer while its
     // user still exists.
@@ -200,8 +126,12 @@ SurfaceId GLRender::createSurfaceContext(INativeWindow& window, const SwapchainC
     if (_sink == nullptr) {
         return {};
     }
+    auto surface = std::make_unique<GLRenderSurfaceContext>(*this, window, swapchainCI);
+    if (!surface->init(swapchainCI)) {
+        return {};
+    }
     const uint32_t index = _nextSurfaceId++;
-    _surfaces.emplace(index, std::make_unique<GLRenderSurfaceContext>(*this, window, swapchainCI));
+    _surfaces.emplace(index, std::move(surface));
     return SurfaceId{.index = index, .generation = 1};
 }
 
@@ -281,7 +211,14 @@ void GLRender::endIsolateCommands(CommandBuffer* commandBuffer)
     if (commandBuffer == nullptr) {
         return;
     }
-    commandBuffer->end();
+    if (!commandBuffer->end()) {
+        // The recording could not be committed. Returning normally would tell the caller
+        // its upload landed while the stream may already have been issued part way, so a
+        // refused isolated recording stops by name instead of pretending.
+        YA_CORE_ERROR("GLRender::endIsolateCommands: the isolated recording was refused; stopping by name instead of "
+                      "reporting an upload that never committed");
+        std::terminate();
+    }
     delete commandBuffer;
 }
 
@@ -301,9 +238,11 @@ IRenderResourceFactory* GLRender::getResourceFactory()
 void* GLRender::createSemaphore(const char* debugName)
 {
     (void)debugName;
-    // GL's present is the swap, which is synchronous with the driver's own
-    // throttling; there is no semaphore object to hand out.
-    return nullptr;
+    // GL presents synchronously through the windowing system and orders its own work, so
+    // a caller that waits on a present semaphore has nothing to wait for. Non-null so a
+    // caller that reads null as failure keeps working; the pointer is never dereferenced.
+    static int kDummySemaphore = 0;
+    return &kDummySemaphore;
 }
 
 void GLRender::destroySemaphore(void* semaphore)
@@ -319,6 +258,114 @@ void GLRender::submitToQueue(const std::vector<void*>& cmdBufs, const std::vecto
     (void)signalSemaphores;
     (void)fence;
     glFlush();
+}
+
+
+void GLRender::deriveCapabilities()
+{
+    const uint32_t major   = _context.versionMajor();
+    const uint32_t minor   = _context.versionMinor();
+    const bool     bEs     = _context.isEsContext();
+    const auto     atLeast = [major, minor](uint32_t reqMajor, uint32_t reqMinor)
+    { return major > reqMajor || (major == reqMajor && minor >= reqMinor); };
+
+    _capabilities = RenderCapabilities{};
+    // API floors, not guesses: geometry shaders are GL 3.2 / ES 3.2, compute and shader
+    // storage buffers GL 4.3 / ES 3.1, indirect draws GL 4.0 / ES 3.1 and the counted form
+    // GL 4.6 / ES 3.2. Mesh and task shaders exist in no GL version this backend can meet.
+    _capabilities.geometryShader = atLeast(3, 2);
+    const bool bComputeFloor     = bEs ? atLeast(3, 1) : atLeast(4, 3);
+    _capabilities.computeShader  = bComputeFloor;
+    _capabilities.storageBuffer  = bComputeFloor;
+    // The CONTEXT may offer indirect draws from GL 4.0 on, but this sink still refuses
+    // them by name; a caller that reads true here would take a path that fails at replay.
+    // The bit answers what can be recorded, and the sink's named refusal is what says the
+    // context could do more -- promotion belongs to the batch that implements the drawing.
+    _capabilities.drawIndirect             = false;
+    _capabilities.drawIndexedIndirect      = false;
+    _capabilities.drawIndexedIndirectCount = false;
+    _capabilities.baseVertexDraw           = atLeast(3, 2);
+    _capabilities.dynamicCullMode          = true;
+    _capabilities.dynamicRendering         = true;
+    _capabilities.meshShader               = false;
+    _capabilities.taskShader               = false;
+
+    const RenderDeviceInfo info = _context.getDeviceInfo();
+    // One startup audit next to the version string: "this device lacks X" is a fact about
+    // the boot, and finding it at frame 12 instead is how a caller draws the wrong thing.
+    YA_CORE_INFO("GL device capabilities (from '{}'): geometryShader={} computeShader={} storageBuffer={} "
+                 "drawIndirect={} drawIndexedIndirect={} drawIndexedIndirectCount={} baseVertexDraw={} "
+                 "dynamicCullMode={} dynamicRendering={}",
+                 info.apiVersion, _capabilities.geometryShader, _capabilities.computeShader,
+                 _capabilities.storageBuffer, _capabilities.drawIndirect, _capabilities.drawIndexedIndirect,
+                 _capabilities.drawIndexedIndirectCount, _capabilities.baseVertexDraw,
+                 _capabilities.dynamicCullMode, _capabilities.dynamicRendering);
+}
+
+TextureFormatSupportInfo GLRender::queryTextureFormatSupport(EFormat::T format) const
+{
+    GLenum internalFormat = 0;
+    GLenum externalFormat = 0;
+    GLenum uploadType     = 0;
+    const bool supported  = glFormatOf(format, internalFormat, externalFormat, uploadType);
+    // A format the table cannot name is not silently substituted: the caller is told and
+    // decides, which is what keeps a channel swap from becoming a "white texture" bug.
+    return TextureFormatSupportInfo{
+        .sampled            = supported,
+        .sampledTransferDst = supported,
+        .linearSampled      = supported && format != EFormat::R32_UINT,
+    };
+}
+
+bool GLRender::isImageFormatSupported(EFormat::T format, EImageUsage::T usage, EImageCreateFlag::T flags,
+                                      ESampleCount::T samples) const
+{
+    // Allocation compatibility does not imply arbitrary sampled-view support: a multisample
+    // or sparse image is not something this backend can hand out.
+    if ((flags & ~static_cast<uint32_t>(EImageCreateFlag::CubeCompatible)) != 0) {
+        return false;
+    }
+    if (samples != ESampleCount::Sample_1) {
+        return false;
+    }
+    GLenum internalFormat = 0;
+    GLenum externalFormat = 0;
+    GLenum uploadType     = 0;
+    if (!glFormatOf(format, internalFormat, externalFormat, uploadType)) {
+        return false;
+    }
+    constexpr uint32_t supportedUsage = EImageUsage::TransferSrc | EImageUsage::TransferDst | EImageUsage::Sampled |
+                                        EImageUsage::ColorAttachment | EImageUsage::DepthStencilAttachment |
+                                        EImageUsage::TransientAttachment;
+    if (usage == EImageUsage::None || (static_cast<uint32_t>(usage) & ~supportedUsage) != 0) {
+        return false;
+    }
+    const bool depth = EFormat::isDepthFormat(format);
+    if ((static_cast<uint32_t>(usage) & EImageUsage::ColorAttachment) != 0 && depth) {
+        return false;
+    }
+    if ((static_cast<uint32_t>(usage) & EImageUsage::DepthStencilAttachment) != 0 && !depth) {
+        return false;
+    }
+    return true;
+}
+
+bool GLRender::supportsMipGeneration(EFormat::T format) const
+{
+    GLenum internalFormat = 0;
+    GLenum externalFormat = 0;
+    GLenum uploadType     = 0;
+    if (!glFormatOf(format, internalFormat, externalFormat, uploadType)) {
+        return false;
+    }
+    // glGenerateMipmap needs a filtered reduction: depth formats have none, compressed
+    // contents cannot be filtered by GL, and an integer format has no filtered sampling
+    // at all.
+    if (EFormat::isDepthFormat(format) || glFormatIsCompressed(format)) {
+        return false;
+    }
+    return externalFormat != GL_RED_INTEGER && externalFormat != GL_RG_INTEGER &&
+           externalFormat != GL_RGB_INTEGER && externalFormat != GL_RGBA_INTEGER;
 }
 
 } // namespace ya

@@ -90,6 +90,126 @@ std::vector<unsigned char> readTextureRGBA(const IImage& image, uint32_t size)
     return pixels;
 }
 
+/// The smoke frame, built once so the resize and teardown cases record exactly the frame
+/// the first test asserts on. A second copy of the recording would let one of them drift
+/// while both keep passing.
+struct FSmokeFrame
+{
+    std::shared_ptr<IImage>             image;
+    std::shared_ptr<IImageView>         view;
+    std::shared_ptr<IBuffer>            vertices;
+    std::shared_ptr<GLGraphicsPipeline> pipeline;
+    std::shared_ptr<CommandBuffer>      command;
+
+    static bool build(IRender& render, IRenderResourceFactory& factory, const char* label, FSmokeFrame& out)
+    {
+        out.image = factory.createImage(ImageCreateInfo{
+            .label       = label,
+            .format      = EFormat::R8G8B8A8_UNORM,
+            .extent      = {.width = kSize, .height = kSize, .depth = 1},
+            .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
+            .mipLevels   = 1,
+            .arrayLayers = 1,
+        });
+        if (out.image == nullptr) {
+            return false;
+        }
+        out.view = factory.createImageView(out.image, ImageViewCreateInfo{});
+        if (out.view == nullptr) {
+            return false;
+        }
+        const float positions[] = {-0.8f, -0.8f, 0.8f, -0.8f, 0.0f, 0.8f};
+        out.vertices            = factory.createBuffer(BufferCreateInfo{
+            .label       = "GLSinkFrameResizeVertices",
+            .size        = sizeof(positions),
+            .usage       = EBufferUsage::VertexBuffer,
+            .memoryUsage = EMemoryUsage::CpuToGpu,
+        });
+        if (out.vertices == nullptr || !out.vertices->writeData(positions, sizeof(positions), 0)) {
+            return false;
+        }
+        GraphicsPipelineCreateInfo pipelineCI{};
+        pipelineCI.primitiveType               = EPrimitiveType::TriangleList;
+        pipelineCI.rasterizationState.cullMode = ECullMode::None;
+        pipelineCI.shaderDesc.vertexAttributes = {
+            VertexAttribute{.bufferSlot = 0, .location = 0, .format = EVertexAttributeFormat::Float32x2, .offset = 0},
+        };
+        pipelineCI.shaderDesc.vertexBufferDescs = {
+            VertexBufferDescription{.slot = 0, .pitch = 2 * sizeof(float), .inputRate = EVertexInputRate::Vertex},
+        };
+        out.pipeline = GLGraphicsPipeline::createFromSource(
+            &render, GLProgramSource{.label = label, .vertexGLSL = kVertexGLSL, .fragmentGLSL = kFragmentGLSL}, pipelineCI);
+        if (out.pipeline == nullptr) {
+            return false;
+        }
+        std::vector<std::shared_ptr<CommandBuffer>> buffers;
+        render.allocateCommandBuffers(1, buffers);
+        if (buffers.empty()) {
+            return false;
+        }
+        out.command = buffers.front();
+        return true;
+    }
+
+    /// Records the frame, flushes it through the sink and reads the target back.
+    std::vector<unsigned char> draw(IRender& render, const ClearValue& clear) const
+    {
+        render.beginRecordedFrame();
+        if (!command->begin()) {
+            return {};
+        }
+        RenderingInfo rendering;
+        rendering.attachments.renderArea = Rect2D{.pos = glm::vec2(0.0f), .extent = glm::vec2(kSize, kSize)};
+        rendering.attachments.colors.push_back(RenderAttachment{
+            .image      = image.get(),
+            .imageView  = view.get(),
+            .loadOp     = EAttachmentLoadOp::Clear,
+            .storeOp    = EAttachmentStoreOp::Store,
+            .clearValue = clear,
+        });
+        command->beginRendering(rendering);
+        command->setViewport(0.0f, 0.0f, static_cast<float>(kSize), static_cast<float>(kSize), 0.0f, 1.0f);
+        command->bindPipeline(pipeline.get());
+        command->bindVertexBuffer(0, vertices.get(), 0);
+        command->draw(3, 1, 0, 0);
+        command->endRendering(rendering);
+        if (!command->end()) {
+            return {};
+        }
+        render.waitIdle();
+        return readTextureRGBA(*image, kSize);
+    }
+};
+
+/// corner / centre / coverage / unique-colour assertions, in one place so the resize case
+/// and the smoke case cannot disagree about what "the same frame" means.
+void expectSmokeFrame(const std::vector<unsigned char>& pixels, const char* context)
+{
+    ASSERT_EQ(pixels.size(), static_cast<std::size_t>(kSize) * kSize * 4) << context;
+    const auto pixelAt = [&pixels](uint32_t x, uint32_t y)
+    {
+        const std::size_t index = (static_cast<std::size_t>(y) * kSize + x) * 4;
+        return std::array<int, 4>{pixels[index], pixels[index + 1], pixels[index + 2], pixels[index + 3]};
+    };
+    EXPECT_EQ(pixelAt(0, 0), (std::array<int, 4>{26, 51, 77, 255})) << context;
+    EXPECT_EQ(pixelAt(kSize / 2, kSize / 2), (std::array<int, 4>{255, 64, 0, 255})) << context;
+    std::set<std::array<int, 3>> distinct;
+    std::size_t                  trianglePixels = 0;
+    for (uint32_t y = 0; y < kSize; ++y) {
+        for (uint32_t x = 0; x < kSize; ++x) {
+            const std::array<int, 4> texel = pixelAt(x, y);
+            distinct.insert(std::array<int, 3>{texel[0], texel[1], texel[2]});
+            if (texel[0] == 255 && texel[1] == 64 && texel[2] == 0) {
+                ++trianglePixels;
+            }
+        }
+    }
+    EXPECT_EQ(distinct.size(), 2u) << context;
+    const double coverage = static_cast<double>(trianglePixels) / (static_cast<double>(kSize) * kSize);
+    EXPECT_NEAR(coverage, 0.3175, 0.0005) << context;
+}
+
+
 } // namespace
 
 /// The device step's real frame: a window with a GL context, a target image, a
@@ -653,6 +773,169 @@ TEST(GLSinkFrame, FrameBufferCacheReusesInvalidatesAndDoesNotLeak)
         << "the framebuffer names must not outlive the device";
 
     render->destroy();
+}
+
+
+/// The capability bits are read from the context that was created, and the format answers
+/// from the one table the image path uses. The version string is printed because "GL 4.1
+/// has no SSBO" is a claim about THIS context, not about the platform.
+TEST(GLSinkFrame, CapabilitiesFollowTheContextVersion)
+{
+    SDLNativeWindow window;
+    ASSERT_TRUE(createGLWindow(window, "GLSinkFrameCapabilities"));
+
+    RenderCreateInfo ci;
+    ci.renderAPI = ERenderAPI::OpenGL;
+    ci.startupSurfaces.push_back(StartupSurfaceDesc{
+        .window      = &window,
+        .swapchainCI = SwapchainCreateInfo{.bVsync = false},
+    });
+    std::unique_ptr<IRender> render{IRender::create(ci)};
+    ASSERT_NE(render, nullptr);
+    ASSERT_TRUE(render->init(ci));
+
+    auto* glRender = dynamic_cast<GLRender*>(render.get());
+    ASSERT_NE(glRender, nullptr);
+    const RenderDeviceInfo info = render->getDeviceInfo();
+    std::printf("GLSinkFrame: capability evidence: GL_VERSION='%s' glslVersion=%u esContext=%d\n",
+                info.apiVersion.c_str(), glRender->glslVersion(), glRender->context().isEsContext() ? 1 : 0);
+
+    // Apple's ceiling is 4.1, which is the floor this test needs to say anything about
+    // compute and storage buffers.
+    EXPECT_EQ(glRender->context().versionMajor(), 4u) << info.apiVersion;
+    EXPECT_EQ(glRender->context().versionMinor(), 1u) << info.apiVersion;
+    EXPECT_EQ(glRender->glslVersion(), 410u) << "the #version line a source has to carry";
+    EXPECT_FALSE(glRender->context().isEsContext());
+
+    const RenderCapabilities& caps = render->getCapabilities();
+    EXPECT_FALSE(caps.computeShader) << "GL 4.1 has no compute stage";
+    EXPECT_FALSE(caps.storageBuffer) << "shader storage buffers are GL 4.3";
+    EXPECT_TRUE(caps.geometryShader) << "geometry shaders are GL 3.2";
+    EXPECT_TRUE(caps.baseVertexDraw) << "glDrawElementsBaseVertex is GL 3.2";
+    EXPECT_TRUE(caps.dynamicCullMode);
+    EXPECT_FALSE(caps.meshShader);
+    EXPECT_FALSE(caps.taskShader);
+    // Indirect draws are refused by the sink until they are implemented: the bit answers
+    // what can be recorded, so it must not claim one the replay would refuse.
+    EXPECT_FALSE(caps.drawIndirect);
+    EXPECT_FALSE(caps.drawIndexedIndirect);
+
+    // Format answers come from the same table the image path uses; a format it cannot name
+    // is refused rather than substituted.
+    EXPECT_TRUE(render->queryTextureFormatSupport(EFormat::R8G8B8A8_UNORM).sampled);
+    EXPECT_TRUE(render->isTextureFormatSupported(EFormat::R8G8B8A8_UNORM, EImageUsage::TransferDst));
+    EXPECT_TRUE(render->supportsMipGeneration(EFormat::R8G8B8A8_UNORM));
+    EXPECT_FALSE(render->supportsMipGeneration(EFormat::D32_SFLOAT)) << "a depth target has no filtered reduction";
+    EXPECT_GT(render->getUniformBufferOffsetAlignment(), 0u);
+
+    render->destroy();
+}
+
+/// The swapchain is a live view of the surface's drawable, so a resize changes the extent
+/// without a rebuilt object -- and the frame the same recording produces must not change.
+/// This is the case a per-pass or per-resize object cache gets wrong.
+TEST(GLSinkFrame, SurfaceResizeKeepsTheFrameAndFollowsTheDrawable)
+{
+    SDLNativeWindow window;
+    ASSERT_TRUE(createGLWindow(window, "GLSinkFrameResize"));
+
+    RenderCreateInfo ci;
+    ci.renderAPI = ERenderAPI::OpenGL;
+    ci.startupSurfaces.push_back(StartupSurfaceDesc{
+        .window      = &window,
+        .swapchainCI = SwapchainCreateInfo{.bVsync = false},
+    });
+    std::unique_ptr<IRender> render{IRender::create(ci)};
+    ASSERT_NE(render, nullptr);
+    ASSERT_TRUE(render->init(ci));
+
+    const SurfaceId        id      = render->findSurfaceId(window);
+    IRenderSurfaceContext* surface = render->findSurface(id);
+    ASSERT_NE(surface, nullptr);
+    ASSERT_NE(surface->getSwapchain(), nullptr);
+
+    int width  = 0;
+    int height = 0;
+    window.getDrawableSize(width, height);
+    const Extent2D before = surface->getSwapchain()->getExtent();
+    EXPECT_EQ(before.width, static_cast<uint32_t>(std::max(width, 0)));
+    EXPECT_EQ(before.height, static_cast<uint32_t>(std::max(height, 0)));
+
+    FSmokeFrame frame;
+    ASSERT_TRUE(FSmokeFrame::build(*render, *render->getResourceFactory(), "GLSinkFrameResizeTarget", frame));
+    const ClearValue                  clear(0.1f, 0.2f, 0.3f, 1.0f);
+    const std::vector<unsigned char> before_frame = frame.draw(*render, clear);
+    expectSmokeFrame(before_frame, "before the resize");
+
+    // Present once through the surface, then resize the window and present again: a
+    // recreate is what a real window does, and the swapchain must follow it.
+    int32_t imageIndex = -1;
+    ASSERT_TRUE(surface->begin(&imageIndex));
+    ASSERT_EQ(imageIndex, 0);
+    // A frame that recorded nothing still has to legalize the image it acquired. GL has no
+    // layout to transition, so the recording is empty -- but it is this surface's own
+    // recording, not a device-wide singleton the present path borrows.
+    ASSERT_NE(surface->presentFallbackCommand(static_cast<uint32_t>(imageIndex)), nullptr);
+    ASSERT_TRUE(surface->present(imageIndex));
+
+    ASSERT_TRUE(window.setWindowSize(420, 320));
+    surface->requestRecreate();
+    imageIndex = -1;
+    ASSERT_TRUE(surface->begin(&imageIndex));
+    EXPECT_EQ(imageIndex, 0) << "a presentable resized surface still acquires";
+    ASSERT_TRUE(surface->present(imageIndex));
+
+    window.getDrawableSize(width, height);
+    const Extent2D after = surface->getSwapchain()->getExtent();
+    EXPECT_EQ(after.width, static_cast<uint32_t>(std::max(width, 0)));
+    EXPECT_EQ(after.height, static_cast<uint32_t>(std::max(height, 0)));
+    EXPECT_NE(after.width, before.width) << "the swapchain must follow the resized drawable";
+
+    const std::vector<unsigned char> afterFrame = frame.draw(*render, clear);
+    EXPECT_EQ(afterFrame, before_frame) << "a resize must not change the frame the same recording produces";
+    expectSmokeFrame(afterFrame, "after the resize");
+
+    render->waitIdle();
+    render->destroy();
+}
+
+/// The documented teardown order is surface -> swapchain -> device, and it is the order
+/// that hid a use-after-destroy in the descriptor pool. Walking it explicitly is what keeps
+/// the next owner from discovering it as a crash.
+TEST(GLSinkFrame, SurfaceContextDiesBeforeItsDevice)
+{
+    SDLNativeWindow window;
+    ASSERT_TRUE(createGLWindow(window, "GLSinkFrameTeardown"));
+
+    RenderCreateInfo ci;
+    ci.renderAPI = ERenderAPI::OpenGL;
+    ci.startupSurfaces.push_back(StartupSurfaceDesc{
+        .window      = &window,
+        .swapchainCI = SwapchainCreateInfo{.bVsync = false},
+    });
+    std::unique_ptr<IRender> render{IRender::create(ci)};
+    ASSERT_NE(render, nullptr);
+    ASSERT_TRUE(render->init(ci));
+
+    const SurfaceId id = render->findSurfaceId(window);
+    ASSERT_TRUE(id.valid());
+    IRenderSurfaceContext* surface = render->findSurface(id);
+    ASSERT_NE(surface, nullptr);
+
+    // The surface owns the swapchain: releasing the surface first is the order a window
+    // close takes, and the device must survive it.
+    EXPECT_TRUE(render->destroySurfaceContext(id));
+    EXPECT_EQ(render->findSurface(id), nullptr);
+    EXPECT_FALSE(render->destroySurfaceContext(id)) << "releasing the same surface twice is a caller error, not a crash";
+
+    // A frame with no surface left still retires and tears down cleanly.
+    render->beginRecordedFrame();
+    render->waitIdle();
+    while (glGetError() != GL_NO_ERROR) {
+        // Anything already pending belongs to an earlier call.
+    }
+    render->destroy();
+    EXPECT_EQ(glGetError(), GL_NO_ERROR) << "surface -> swapchain -> device must leave no GL error";
 }
 
 

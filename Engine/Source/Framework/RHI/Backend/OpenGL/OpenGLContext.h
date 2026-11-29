@@ -54,6 +54,12 @@ struct OpenGLContext
     /// be swapped (minimized, destroyed).
     [[nodiscard]] bool swapBuffers();
 
+    /// Applies a swap interval to this context. The interval is a property of the
+    /// context that is current on the calling thread, so a caller that presents
+    /// through a surface asks here instead of owning a second copy of the request.
+    /// A driver that refuses it still presents; the refusal is reported.
+    [[nodiscard]] bool setSwapInterval(bool bVSync);
+
     /// GL_VERSION / GL_RENDERER / GL_VENDOR, read once at creation.
     [[nodiscard]] RenderDeviceInfo getDeviceInfo() const;
     [[nodiscard]] uint32_t         versionMajor() const { return _versionMajor; }

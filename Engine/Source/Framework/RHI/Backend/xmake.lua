@@ -76,7 +76,8 @@ if ya_has_vulkan_backend() then
                 "OpenGL/GLState.cpp", "OpenGL/GLPipeline.cpp",
                 "OpenGL/GLFrameBuffer.cpp", "OpenGL/GLRenderPass.cpp",
                 "OpenGL/GLCommandSink.cpp", "OpenGL/GLDescriptorSet.cpp",
-                "OpenGL/GLFrameBufferCache.cpp", "OpenGL/GLRender.cpp")
+                "OpenGL/GLFrameBufferCache.cpp", "OpenGL/GLSwapchain.cpp",
+                "OpenGL/GLRenderSurfaceContext.cpp", "OpenGL/GLRender.cpp")
             add_packages("glad", "libsdl3", { public = true })
             add_defines("GL_SILENCE_DEPRECATION")
         end
@@ -101,7 +102,8 @@ if ya_has_opengl_backend() and not ya_has_vulkan_backend() then
             "OpenGL/GLState.cpp", "OpenGL/GLPipeline.cpp",
             "OpenGL/GLFrameBuffer.cpp", "OpenGL/GLRenderPass.cpp",
             "OpenGL/GLCommandSink.cpp", "OpenGL/GLDescriptorSet.cpp",
-            "OpenGL/GLFrameBufferCache.cpp", "OpenGL/GLRender.cpp")
+            "OpenGL/GLFrameBufferCache.cpp", "OpenGL/GLSwapchain.cpp",
+            "OpenGL/GLRenderSurfaceContext.cpp", "OpenGL/GLRender.cpp")
         add_headerfiles("OpenGL/OpenGLFormat.h", "OpenGL/OpenGLImage.h",
             "OpenGL/OpenGLBuffer.h", "OpenGL/OpenGLSampler.h",
             "OpenGL/OpenGLRenderResourceFactory.h", "OpenGL/OpenGLContext.h",
@@ -109,7 +111,8 @@ if ya_has_opengl_backend() and not ya_has_vulkan_backend() then
             "OpenGL/GLState.h", "OpenGL/GLPipeline.h", "OpenGL/GLCommandSink.h",
             "OpenGL/GLRender.h", "OpenGL/GLFrameBuffer.h", "OpenGL/GLRenderPass.h",
             "OpenGL/GLShaderDialect.h", "OpenGL/GLDescriptorSet.h",
-            "OpenGL/GLFrameBufferCache.h")
+            "OpenGL/GLFrameBufferCache.h", "OpenGL/GLSwapchain.h",
+            "OpenGL/GLRenderSurfaceContext.h")
         add_deps("ya-rhi", { public = true })
         -- The dispatch files compiled here (FrameBuffer.cpp) build the RHI's
         -- texture-compat objects through the interface-driven helpers that live in

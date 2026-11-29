@@ -166,6 +166,18 @@ void OpenGLContext::destroy()
     _vendor.clear();
 }
 
+bool OpenGLContext::setSwapInterval(bool bVSync)
+{
+    if (!makeCurrent()) {
+        return false;
+    }
+    if (!SDL_GL_SetSwapInterval(bVSync ? 1 : 0)) {
+        YA_CORE_WARN("OpenGLContext::setSwapInterval({}): {}", bVSync ? 1 : 0, SDL_GetError());
+        return false;
+    }
+    return true;
+}
+
 bool OpenGLContext::makeCurrent()
 {
     if (_context == nullptr || _surface == nullptr) {

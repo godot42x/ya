@@ -11,8 +11,8 @@
 // while no TU instantiates its deleter, and a unity build picks that TU for us.
 #include "OpenGLRenderResourceFactory.h"
 
-#include "RHI/Core/RenderSurfaceContext.h"
-#include "RHI/Core/Swapchain.h"
+#include "GLRenderSurfaceContext.h"
+
 #include "RHI/Render.h"
 
 #include <memory>
@@ -20,61 +20,6 @@
 
 namespace ya
 {
-
-/// The window's default framebuffer, seen as a swapchain.
-///
-/// GL has no swapchain object: the default framebuffer IS the presentable
-/// image, and the swap is the present. The two "images" are the front/back pair
-/// the driver manages, so an image index buys nothing but a token the RHI's
-/// acquire/present pair can carry.
-class GLSwapchain final : public ISwapchain
-{
-  public:
-    GLSwapchain(INativeWindow& window, const SwapchainCreateInfo& ci);
-
-    void*                                      getHandle() const override { return nullptr; }
-    Extent2D                                   getExtent() const override;
-    EFormat::T                                 getFormat() const override { return EFormat::R8G8B8A8_UNORM; }
-    uint32_t                                   getImageCount() const override { return 2; }
-    uint32_t                                   getCurImageIndex() const override { return 0; }
-    bool                                       recreate(const SwapchainCreateInfo& ci) override;
-    bool                                       getVsync() const override { return _vsync; }
-    void                                       setVsync(bool enabled) override { _vsync = enabled; }
-    void                                       setPresentMode(EPresentMode::T presentMode) override { _presentMode = presentMode; }
-    [[nodiscard]] EPresentMode::T              getPresentMode() const override { return _presentMode; }
-    [[nodiscard]] std::vector<EPresentMode::T> getAvailablePresentModes() const override;
-
-    [[nodiscard]] INativeWindow& window() const { return _window; }
-
-  private:
-    INativeWindow&  _window;
-    bool            _vsync       = true;
-    EPresentMode::T _presentMode = EPresentMode::FIFO;
-};
-
-class YA_RHI_BACKEND_API GLRenderSurfaceContext final : public IRenderSurfaceContext
-{
-  public:
-    GLRenderSurfaceContext(GLRender& render, INativeWindow& window, const SwapchainCreateInfo& ci);
-    ~GLRenderSurfaceContext() override = default;
-
-    [[nodiscard]] INativeWindow* getNativeWindow() const override { return &_swapchain->window(); }
-    [[nodiscard]] ISwapchain*    getSwapchain() const override { return _swapchain.get(); }
-    bool                         buildPresentationImages(IRenderResourceFactory& factory, const char* labelPrefix,
-                                                         std::vector<std::shared_ptr<RenderTexture>>& outImages) override;
-    [[nodiscard]] bool           isPresentable() const override;
-    void                         requestRecreate() override;
-    bool                         begin(int32_t* imageIndex) override;
-    [[nodiscard]] CommandBuffer* presentFallbackCommand(uint32_t imageIndex) override;
-    bool                         present(int32_t imageIndex) override;
-    void                         waitInFlight() override {}
-    [[nodiscard]] void*          getCurrentImageAvailableSemaphore() override { return nullptr; }
-    [[nodiscard]] void*          getRenderFinishedSemaphore() override { return nullptr; }
-
-  private:
-    GLRender&                    _render;
-    std::unique_ptr<GLSwapchain> _swapchain;
-};
 
 /// The GL device: one context, one state, one sink.
 struct YA_RHI_BACKEND_API GLRender final : public IRender
@@ -91,6 +36,10 @@ struct YA_RHI_BACKEND_API GLRender final : public IRender
 
     void                   beginRecordedFrame() override;
     [[nodiscard]] uint64_t recordedFrameIndex() const override { return _frameIndex; }
+    /// GL executes at record time: the store lands when the recorder closes and the swap is
+    /// synchronous, so one frame is in flight. Returning the shared default would make a
+    /// per-frame ring allocate slots that can never hold different work.
+    [[nodiscard]] uint32_t framesInFlight() const override { return 1; }
     bool                   submitFrame(const std::vector<void*>& cmdBufs, const std::vector<void*>& waitSemaphores,
                                        const std::vector<void*>& signalSemaphores) override;
 
@@ -117,6 +66,22 @@ struct YA_RHI_BACKEND_API GLRender final : public IRender
                                                           const std::vector<void*>& signalSemaphores,
                                                           void*                     fence = nullptr) override;
     [[nodiscard]] const RenderCapabilities& getCapabilities() const override { return _capabilities; }
+
+    /// What this backend can store and transfer per format, from the one table that
+    /// maps a format to its GL triple. A format it cannot name answers false instead of
+    /// silently getting a substitute.
+    [[nodiscard]] TextureFormatSupportInfo queryTextureFormatSupport(EFormat::T format) const override;
+    [[nodiscard]] bool isImageFormatSupported(EFormat::T format, EImageUsage::T usage,
+                                              EImageCreateFlag::T flags = EImageCreateFlag::None,
+                                              ESampleCount::T samples = ESampleCount::Sample_1) const override;
+    /// glGenerateMipmap works on a filtered colour texture. Depth formats, compressed
+    /// formats and integer external formats have no filtered reduction, so the answer is
+    /// no and a caller states that instead of asking the driver to fail.
+    [[nodiscard]] bool supportsMipGeneration(EFormat::T format) const override;
+
+    /// GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT: the device's answer, not a constant. Frame
+    /// upload arenas slice one buffer and the slice stride has to satisfy it.
+    [[nodiscard]] uint32_t getUniformBufferOffsetAlignment() const override { return _uniformBufferOffsetAlignment; }
 
     [[nodiscard]] OpenGLContext& context() { return _context; }
     [[nodiscard]] GLState&       state() { return _state; }
@@ -150,9 +115,13 @@ struct YA_RHI_BACKEND_API GLRender final : public IRender
         return _context.isEsContext() ? gl::EGlslDialect::Es : gl::EGlslDialect::Desktop;
     }
 
-    [[nodiscard]] CommandBuffer* fallbackCommand() { return _fallbackCommand.get(); }
-
   private:
+    /// Fills _capabilities from the context's own version string. One pass over the API
+    /// floors (compute/storage buffers are 4.3, geometry shaders 3.2, indirect draws 4.0)
+    /// plus what this backend actually implements, because a capability a caller may read
+    /// true has to be one the sink can record.
+    void deriveCapabilities();
+
     OpenGLContext                                                         _context;
     GLState                                                               _state;
     std::unique_ptr<GLCommandSink>                                        _sink;
@@ -161,9 +130,9 @@ struct YA_RHI_BACKEND_API GLRender final : public IRender
     std::unique_ptr<OpenGLRenderResourceFactory>                          _factory;
     std::shared_ptr<ShaderStorage>                                        _shaderStorage;
     std::unordered_map<uint32_t, std::unique_ptr<GLRenderSurfaceContext>> _surfaces;
-    std::unique_ptr<CommandBuffer>                                        _fallbackCommand;
     RenderCapabilities                                                    _capabilities;
-    uint32_t                                                              _nextSurfaceId = 1;
+    uint32_t                                                              _uniformBufferOffsetAlignment = 1;
+    uint32_t                                                              _nextSurfaceId                = 1;
     uint64_t                                                              _frameIndex    = 0;
     bool                                                                  _initialized   = false;
 };
