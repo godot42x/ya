@@ -68,6 +68,7 @@ if ya_has_vulkan_backend() then
             add_files("OpenGL/OpenGLFormat.cpp", "OpenGL/OpenGLImage.cpp",
                 "OpenGL/OpenGLBuffer.cpp", "OpenGL/OpenGLSampler.cpp",
                 "OpenGL/OpenGLRenderResourceFactory.cpp", "OpenGL/OpenGLContext.cpp",
+                "OpenGL/GLProc.cpp", "OpenGL/GLErrorCheckpoint.cpp",
                 "OpenGL/GLState.cpp", "OpenGL/GLPipeline.cpp",
                 "OpenGL/GLCommandSink.cpp", "OpenGL/GLRender.cpp")
             add_packages("glad", "libsdl3", { public = true })
@@ -90,11 +91,13 @@ if ya_has_opengl_backend() and not ya_has_vulkan_backend() then
         add_files("OpenGL/OpenGLFormat.cpp", "OpenGL/OpenGLImage.cpp",
             "OpenGL/OpenGLBuffer.cpp", "OpenGL/OpenGLSampler.cpp",
             "OpenGL/OpenGLRenderResourceFactory.cpp", "OpenGL/OpenGLContext.cpp",
+            "OpenGL/GLProc.cpp", "OpenGL/GLErrorCheckpoint.cpp",
             "OpenGL/GLState.cpp", "OpenGL/GLPipeline.cpp",
             "OpenGL/GLCommandSink.cpp", "OpenGL/GLRender.cpp")
         add_headerfiles("OpenGL/OpenGLFormat.h", "OpenGL/OpenGLImage.h",
             "OpenGL/OpenGLBuffer.h", "OpenGL/OpenGLSampler.h",
             "OpenGL/OpenGLRenderResourceFactory.h", "OpenGL/OpenGLContext.h",
+            "OpenGL/GLProc.h", "OpenGL/GLUnimplemented.h", "OpenGL/GLErrorCheckpoint.h",
             "OpenGL/GLState.h", "OpenGL/GLPipeline.h", "OpenGL/GLCommandSink.h",
             "OpenGL/GLRender.h")
         add_deps("ya-rhi", { public = true })

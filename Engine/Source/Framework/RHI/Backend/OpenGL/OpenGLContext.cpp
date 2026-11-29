@@ -1,5 +1,7 @@
 #include "OpenGLContext.h"
 
+#include "GLProc.h"
+
 #include "Core/Log.h"
 
 #include <SDL3/SDL.h>
@@ -90,9 +92,9 @@ bool OpenGLContext::create(INativePresentationSurface& surface, bool bVSync)
     }
 
     g_procSurface = &surface;
-    const int loaded = gladLoadGLLoader(reinterpret_cast<GLADloadproc>(&glProcFromSurface));
+    const bool loaded = gl::loadEntries(&glProcFromSurface);
     g_procSurface = nullptr;
-    if (loaded == 0) {
+    if (!loaded) {
         YA_CORE_ERROR("OpenGLContext::create: loading the GL entry points failed");
         destroy();
         return false;

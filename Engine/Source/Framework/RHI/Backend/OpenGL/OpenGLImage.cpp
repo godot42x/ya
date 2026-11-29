@@ -1,5 +1,6 @@
 #include "OpenGLImage.h"
 
+#include "GLErrorCheckpoint.h"
 #include "OpenGLFormat.h"
 
 #include "Core/Log.h"
@@ -27,10 +28,9 @@ GLsizei compressedLevelBytes(EFormat::T format, uint32_t width, uint32_t height)
 
 void logGlError(const char* what, const std::string& label)
 {
-    const GLenum error = glGetError();
-    if (error != GL_NO_ERROR) {
-        YA_CORE_ERROR("{}: '{}' failed with GL error 0x{:x}", what, label, error);
-    }
+    // GL hands the error to whoever asks next, so the drain happens here, at the
+    // call that owned the work, instead of at whatever unrelated call asks first.
+    gl::checkpointGLErrors("OpenGLImage", what, label, "the GL call failed");
 }
 
 uint32_t levelExtent(uint32_t base, uint32_t level)
@@ -142,10 +142,11 @@ void OpenGLImage::createStorage(const ImageCreateInfo& ci)
         _target = GL_TEXTURE_2D;
     }
 
-    // Drain any error a previous caller left behind: the check below has to
-    // report THIS creation, not somebody else's stale error.
-    while (glGetError() != GL_NO_ERROR) {
-    }
+    // What a previous caller left pending is reported as pending, so this
+    // creation can never inherit stale blame, and a stale error is not silently
+    // discarded either.
+    gl::checkpointGLErrors("OpenGLImage", "pending before creation", _label,
+                           "a previous call left an error in the queue");
 
     glGenTextures(1, &_handle);
     if (_handle == 0) {

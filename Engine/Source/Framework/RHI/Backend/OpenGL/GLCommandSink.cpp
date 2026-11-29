@@ -2,6 +2,7 @@
 
 #include "GLPipeline.h"
 #include "GLRender.h"
+#include "GLUnimplemented.h"
 #include "OpenGLBuffer.h"
 #include "OpenGLImage.h"
 #include "OpenGLRenderResourceFactory.h"
@@ -154,21 +155,9 @@ bool GLCommandSink::generateMipmaps(IImage* image, EImageLayout::T baseLevelLayo
 
 void GLCommandSink::reportUnsupported(const char* what)
 {
-    static constexpr const char* kNames[] = {
-        "compute pipeline",
-        "descriptor sets",
-        "push constants",
-        "indirect draw",
-        "copy",
-        "fill",
-        "dispatch",
-        "unsupported",
-        "blend state",
-        "vertex format",
-        "instance draw",
-    };
-    (void)kNames;
-    YA_CORE_WARN("GL sink: '{}' is not implemented by this backend yet; the recorded command was skipped", what);
+    // One mechanism for "this entry point does nothing yet", so the GL backend
+    // names each gap once per process regardless of which layer noticed it.
+    gl::reportUnimplemented(what);
 }
 
 void GLCommandSink::applyBindPipeline(IGraphicsPipeline* pipeline)
