@@ -384,7 +384,15 @@ void GLCommandSink::applySetViewport(float x, float y, float width, float height
 {
     (void)minDepth;
     (void)maxDepth;
-    _state.setViewport(x, y, width, height);
+    std::string refusal;
+    const std::optional<GLViewportRect> rect = glViewportForGL(x, y, width, height, &refusal);
+    if (!rect.has_value()) {
+        // Named, not clamped: a rectangle GL has no legal equivalent for is the caller's mistake, and
+        // an adjusted one would draw where the pass did not ask.
+        YA_CORE_ERROR("GLCommandSink: viewport ({}, {}, {}, {}) has no GL equivalent: {}", x, y, width, height, refusal);
+        return;
+    }
+    _state.setViewport(rect->x, rect->y, rect->width, rect->height);
 }
 
 void GLCommandSink::applySetScissor(int32_t x, int32_t y, uint32_t width, uint32_t height)

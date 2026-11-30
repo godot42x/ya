@@ -139,6 +139,23 @@ struct GLLinkPlan
 /// Resolve \p sets -- read in pipeline-layout order, so a set's index is its position -- against the
 /// module's reflected names. A binding whose name neither states nor reflects is skipped: a layout is
 /// a superset of what one program reads. A descriptor type this backend cannot map is refused by name.
+struct GLViewportRect
+{
+    float x      = 0.0f;
+    float y      = 0.0f;
+    float width  = 1.0f;
+    float height = 1.0f;
+    float ySign  = 1.0f;
+};
+
+/// The GL rectangle for an RHI viewport, or nothing with the reason when GL has no legal rectangle
+/// for it (zero or negative width, zero height). The caller refuses by name rather than clamping.
+[[nodiscard]] YA_RHI_BACKEND_API std::optional<GLViewportRect> glViewportForGL(float x,
+                                                                              float y,
+                                                                              float width,
+                                                                              float height,
+                                                                              std::string* refusal);
+
 [[nodiscard]] YA_RHI_BACKEND_API GLLinkPlan glPlanBindings(
     const std::vector<DescriptorSetLayoutDesc>&                  sets,
     const std::map<std::pair<uint32_t, uint32_t>, std::string>& reflectedNames);

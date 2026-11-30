@@ -400,6 +400,30 @@ bool GLGraphicsPipeline::build(const GLProgramSource& source)
     return true;
 }
 
+std::optional<GLViewportRect> glViewportForGL(float x, float y, float width, float height, std::string* refusal)
+{
+    const auto refuse = [refusal](std::string reason)
+    {
+        if (refusal != nullptr) {
+            *refusal = std::move(reason);
+        }
+        return std::optional<GLViewportRect>{};
+    };
+    if (!(width > 0.0f)) {
+        return refuse(std::format("viewport width {} is not positive", width));
+    }
+    if (height == 0.0f) {
+        return refuse("viewport height is zero");
+    }
+    GLViewportRect rect{.x = x, .y = y, .width = width, .height = height};
+    if (height < 0.0f) {
+        rect.y      = y + height;
+        rect.height = -height;
+        rect.ySign  = -1.0f;
+    }
+    return rect;
+}
+
 GLLinkPlan glPlanBindings(const std::vector<DescriptorSetLayoutDesc>&                  sets,
                           const std::map<std::pair<uint32_t, uint32_t>, std::string>& reflectedNames)
 {
