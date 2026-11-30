@@ -111,6 +111,8 @@ class YA_RHI_BACKEND_API GLCommandSink final : public ICommandSink
     /// Height of the pass target: RHI scissors have a top-left origin, GL's glScissor a bottom-left one.
     int32_t                          _passHeight = 0;
     bool                             _layoutDirty = true;
+    float                            _viewportSign = 1.0f;
+    bool                             _viewportSignDirty = true;
     /// The first command of the last execute() this sink could not replay; empty when it replayed
     /// all of it. Reset per execute(), so one report belongs to one stream.
     std::string                      _refusal;

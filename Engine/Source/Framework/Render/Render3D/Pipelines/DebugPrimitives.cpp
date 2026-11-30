@@ -384,7 +384,7 @@ void DebugPrimitives::clearImmediate()
 void DebugPrimitives::recordViewport(CommandBuffer* cmdBuf, uint32_t viewWidth, uint32_t viewHeight) const
 {
     // Explicit scope: this class has a member of the same name.
-    ::ya::setGeometryViewport(*cmdBuf, viewWidth, viewHeight);
+    ::ya::setSceneViewport(*cmdBuf, viewWidth, viewHeight);
 }
 
 void DebugPrimitives::drawLines(CommandBuffer*                cmdBuf,

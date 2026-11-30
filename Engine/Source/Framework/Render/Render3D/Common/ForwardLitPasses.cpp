@@ -611,7 +611,7 @@ void ForwardLitPasses::drawPBRImpl(const DrawContext& drawCtx, bool bTransparent
     }
 
     cmdBuf->debugBeginLabel(bTransparent ? "ForwardPBRTransparent" : "ForwardPBR");
-    setGeometryViewport(*cmdBuf, ctx.viewExtent.width, ctx.viewExtent.height);
+    setSceneViewport(*cmdBuf, ctx.viewExtent.width, ctx.viewExtent.height);
 
     auto drawBucket = [&](DrawCandidateView items, bool bSkinned)
     {
@@ -699,7 +699,7 @@ void ForwardLitPasses::drawPhongImpl(const DrawContext& drawCtx, bool bTranspare
     }
 
     cmdBuf->debugBeginLabel(bTransparent ? "ForwardPhongTransparent" : "ForwardPhong");
-    setGeometryViewport(*cmdBuf, ctx.viewExtent.width, ctx.viewExtent.height);
+    setSceneViewport(*cmdBuf, ctx.viewExtent.width, ctx.viewExtent.height);
 
     auto drawBucket = [&](DrawCandidateView items, bool bSkinned)
     {

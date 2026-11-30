@@ -43,7 +43,15 @@ inline void setViewportAndScissor(CommandBuffer& cmdBuf, uint32_t width, uint32_
     cmdBuf.setScissor(0, 0, width, height);
 }
 
-/// Scene geometry: vertices carry their own uv, so the colour-stream direction applies.
+/// 3D scene geometry: the camera projection already states GL's Y-up clip space, so this
+/// viewport must not reverse it. The colour-stream direction is for screen-space content.
+inline void setSceneViewport(CommandBuffer& cmdBuf, uint32_t width, uint32_t height)
+{
+    setViewportAndScissor(cmdBuf, width, height, false);
+}
+
+/// Screen-space geometry: its projection is authored bottom-up, so the colour-stream
+/// direction applies here.
 inline void setGeometryViewport(CommandBuffer& cmdBuf, uint32_t width, uint32_t height)
 {
     setViewportAndScissor(cmdBuf, width, height, kColorStreamVerticallyFlipped);

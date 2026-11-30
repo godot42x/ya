@@ -798,10 +798,10 @@ ShaderDesc GLGraphicsPipeline::effectiveShaderDesc() const
     if (_render != nullptr && !_render->getCapabilities().storageBuffer) {
         desc.defines.push_back("YA_SKINNING_TEXTURE 1");
     }
-    // The translator flips gl_Position.y for GL. Fullscreen shaders derive their uv from the
-    // unflipped vertex position (see Common/ScreenSpace.slang), so they need the one screen-space
-    // helper to cross the same axis; the define is part of the cache key with every other define.
-    desc.defines.push_back("YA_GL 1");
+    // A GL-only module. The value is a cache ABI tag, not a number the shader reads: bump it when
+    // the translator changes how it writes clip space, so a disk-cached SPIR-V module cannot keep
+    // the previous convention.
+    desc.defines.push_back("YA_GL 2");
     return desc;
 }
 
@@ -890,6 +890,7 @@ bool GLGraphicsPipeline::sourceFromDesc(const ShaderDesc& desc, FTranslated& tra
         request.stages.push_back(gl::glslgen::StageInput{.stage = stage, .spirv = found->second});
     }
 
+    request.emitViewportSign = true;
     const gl::glslgen::Result generated = gl::glslgen::generate(request);
     if (!generated.ok()) {
         const gl::glslgen::Failure& refusal = generated.failures.front();
@@ -1057,11 +1058,11 @@ void GLGraphicsPipeline::bind(CommandBufferHandle commandBuffer)
     state.useVertexArray(_vao);
 
     const RasterizationState& raster = _ci.rasterizationState;
-    // Vulkan's front-face area uses the opposite sign to GL for the same numeric
-    // image rows. This mapping is per-PIPELINE and stays constant: a negative-height
-    // viewport reflects the clip at draw time in both APIs, so nothing here
-    // compensates for the viewport.
-    glFrontFace(raster.frontFace == EFrontFaceType::CounterClockWise ? GL_CW : GL_CCW);
+    // The descriptor's winding is stated for the 3D scene viewport, which is not flipped.
+    // A screen-space viewport that does flip is handled by the sink after this bind (see
+    // applyFrontFaceForViewport); keeping the natural mapping here is what makes the two
+    // cases separable.
+    glFrontFace(raster.frontFace == EFrontFaceType::CounterClockWise ? GL_CCW : GL_CW);
 
     switch (raster.cullMode) {
     case ECullMode::None: glDisable(GL_CULL_FACE); break;

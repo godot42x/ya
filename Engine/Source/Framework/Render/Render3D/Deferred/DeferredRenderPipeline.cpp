@@ -1929,7 +1929,7 @@ DeferredPassOutputs DeferredRenderPipeline::buildGBufferPass(
             const auto gbufferExtent = rasterParams.getRenderExtent();
             const auto vpW           = gbufferExtent.width;
             const auto vpH           = gbufferExtent.height;
-            setGeometryViewport(rgCtx.getCommandBuffer(), vpW, vpH);
+            setSceneViewport(rgCtx.getCommandBuffer(), vpW, vpH);
 
             gBufferStage->execute(stageCtx, GBufferStage::FrameInputs{
                 .frameAndLightDescriptorSet = params.frameAndLightDescriptorSet,

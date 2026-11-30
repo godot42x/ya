@@ -120,6 +120,34 @@ void attachSubresource(GLenum framebufferTarget, GLenum attachment, GLenum textu
     glFramebufferTexture2D(framebufferTarget, attachment, textureTarget, texture, level);
 }
 
+/// The translator emits one uniform whose sign says whether the pass's viewport was
+/// negative-height (screen space) or positive (3D scene / fullscreen). It is not a
+/// push-constant member, so the sink writes it directly through the program it bound.
+void uploadViewportSign(const GLGraphicsPipeline* pipeline, float sign)
+{
+    if (pipeline == nullptr) {
+        return;
+    }
+    const GLint location = glGetUniformLocation(pipeline->program(), "ya_rhi_viewportYSign");
+    if (location >= 0) {
+        glUniform1f(location, sign);
+    }
+}
+
+/// A negative-height viewport reflects the clip and therefore reverses the apparent winding.
+/// The pipeline's descriptor states the winding of the 3D scene (positive viewport); screen-space
+/// passes that ask for the reflection need the other face to keep culling the same geometry.
+void applyFrontFaceForViewport(const GLGraphicsPipeline* pipeline, float sign)
+{
+    if (pipeline == nullptr) {
+        return;
+    }
+    const EFrontFaceType::T stated = pipeline->getDesc().rasterizationState.frontFace;
+    const bool              reverse = sign < 0.0f;
+    const bool              ccw     = stated == EFrontFaceType::CounterClockWise;
+    glFrontFace((ccw != reverse) ? GL_CCW : GL_CW);
+}
+
 /// GL's framebuffer origin is bottom-left while an RHI image's first row is its top one.
 /// A readback that leaves GL's row order in place produces an upside-down result for every
 /// caller that treats the buffer as an image, so the copy flips it here, once, at the seam.
@@ -197,6 +225,8 @@ bool GLCommandSink::begin(bool oneTimeSubmit)
     _layoutDirty     = true;
     _passFramebuffer = nullptr;
     _passHeight      = 0;
+    _viewportSign      = 1.0f;
+    _viewportSignDirty = true;
     _descriptorSets.clear();
     return true;
 }
@@ -222,6 +252,8 @@ void GLCommandSink::reset()
     _pipeline        = nullptr;
     _layoutDirty     = true;
     _passFramebuffer = nullptr;
+    _viewportSign      = 1.0f;
+    _viewportSignDirty = true;
     _descriptorSets.clear();
 }
 
@@ -256,7 +288,13 @@ void GLCommandSink::applyBindPipeline(IGraphicsPipeline* pipeline)
     // and GL has no state object that could apply it later. The sink only has to know
     // which pipeline is current and that the vertex layout belongs to it.
     _pipeline->bind(getHandle());
-    _layoutDirty = true;
+    _layoutDirty       = true;
+    _viewportSignDirty = true;
+    if (_viewportSignDirty) {
+        uploadViewportSign(_pipeline, _viewportSign);
+        applyFrontFaceForViewport(_pipeline, _viewportSign);
+        _viewportSignDirty = false;
+    }
 }
 
 void GLCommandSink::applyBindComputePipeline(IComputePipeline* pipeline)
@@ -341,6 +379,10 @@ void GLCommandSink::applyDraw(uint32_t vertexCount, uint32_t instanceCount, uint
     if (vertexCount == 0 || instanceCount == 0) {
         return;
     }
+    if (_viewportSignDirty) {
+        uploadViewportSign(_pipeline, _viewportSign);
+        _viewportSignDirty = false;
+    }
     ensureVertexLayout();
     const GLenum mode = primitiveOf(_pipeline->getDesc().primitiveType);
     if (instanceCount == 1) {
@@ -364,6 +406,10 @@ void GLCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount
     }
     if (indexCount == 0 || instanceCount == 0) {
         return;
+    }
+    if (_viewportSignDirty) {
+        uploadViewportSign(_pipeline, _viewportSign);
+        _viewportSignDirty = false;
     }
     if (_state.indexBuffer() == 0) {
         YA_CORE_ERROR("GLCommandSink: indexed draw with no index buffer bound");
@@ -415,6 +461,9 @@ void GLCommandSink::applySetViewport(float x, float y, float width, float height
         return;
     }
     _state.setViewport(rect->x, rect->y, rect->width, rect->height);
+    _viewportSign      = rect->ySign;
+    _viewportSignDirty = true;
+    applyFrontFaceForViewport(_pipeline, _viewportSign);
 }
 
 void GLCommandSink::applySetScissor(int32_t x, int32_t y, uint32_t width, uint32_t height)

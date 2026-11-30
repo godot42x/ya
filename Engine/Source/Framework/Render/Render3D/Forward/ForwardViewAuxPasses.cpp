@@ -260,7 +260,7 @@ void ForwardViewAuxPasses::drawSkybox(const DrawContext& drawCtx)
 
     cmdBuf->debugBeginLabel("ForwardSkybox");
     cmdBuf->bindPipeline(_skyboxPipeline.get());
-    setGeometryViewport(*cmdBuf, vpW, vpH);
+    setSceneViewport(*cmdBuf, vpW, vpH);
     cmdBuf->bindDescriptorSets(_skyboxPPL.get(), 0, {drawCtx.skyboxFrameDescriptorSet, drawCtx.skybox.descriptorSet});
     drawCtx.skybox.mesh->draw(cmdBuf);
     cmdBuf->debugEndLabel();
@@ -278,7 +278,7 @@ void ForwardViewAuxPasses::drawSimple(const DrawContext& drawCtx)
 
     cmdBuf->debugBeginLabel("ForwardSimple");
     cmdBuf->bindPipeline(_simplePipeline.get());
-    setGeometryViewport(*cmdBuf, ctx.viewExtent.width, ctx.viewExtent.height);
+    setSceneViewport(*cmdBuf, ctx.viewExtent.width, ctx.viewExtent.height);
 
     SimplePC pc{};
     const glm::mat4 simpleViewProj = fd.projection * fd.view;
@@ -313,7 +313,7 @@ void ForwardViewAuxPasses::drawDirectionOverlay(const DrawContext& drawCtx)
     auto* cmdBuf = ctx.cmdBuf;
     cmdBuf->debugBeginLabel("ForwardDirectionOverlay");
     cmdBuf->bindPipeline(_simplePipeline.get());
-    setGeometryViewport(*cmdBuf, ctx.viewExtent.width, ctx.viewExtent.height);
+    setSceneViewport(*cmdBuf, ctx.viewExtent.width, ctx.viewExtent.height);
 
     SimplePC pc{};
     const glm::mat4 simpleViewProj = ctx.frameData->projection * ctx.frameData->view;
@@ -347,7 +347,7 @@ void ForwardViewAuxPasses::drawDebug(const DrawContext& drawCtx)
 
     cmdBuf->debugBeginLabel("ForwardDebug");
     cmdBuf->bindPipeline(_debugPipeline.get());
-    setGeometryViewport(*cmdBuf, vpW, vpH);
+    setSceneViewport(*cmdBuf, vpW, vpH);
 
     auto drawItems = [&](DrawCandidateView items, bool bSkinned)
     {

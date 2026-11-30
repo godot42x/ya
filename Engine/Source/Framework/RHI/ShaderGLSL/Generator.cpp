@@ -463,7 +463,11 @@ Result generate(const Request& request)
                 options.separate_shader_objects              = !options.es;
                 options.enable_420pack_extension             = false; // no layout(binding): GL assigns the point by name
                 options.vertex.fixup_clipspace               = true;
-                options.vertex.flip_vert_y                   = true;
+                // Orientation is per pass: setGeometryViewport asks for the flip, a
+                // fullscreen or offscreen viewport does not. A fixed flip here also turns
+                // every fullscreen compose upside down, so the sign travels from the
+                // viewport the recorder set (see applyViewportSign).
+                options.vertex.flip_vert_y                   = false;
                 options.vertex.support_nonzero_base_instance = false;
                 compiler.set_common_options(options);
 

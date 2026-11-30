@@ -277,12 +277,12 @@ TEST_F(GLRenderPassFrameBufferTest, BuildsAndBindsAMinimalProgram)
     EXPECT_EQ(glIsEnabled(GL_CULL_FACE), GL_TRUE);
     EXPECT_EQ(static_cast<GLenum>(cullFace), GLenum(GL_FRONT));
 
-    // Vulkan and GL disagree on the winding sign for the same numeric image rows, so a
-    // clockwise front face in the descriptor is GL_CCW. Getting this backwards culls
-    // exactly the geometry the caller wanted to keep.
+    // Scene geometry is not flipped (see setSceneViewport), so the descriptor's winding
+    // sign is the one GL applies directly. Getting this backwards culls exactly the
+    // geometry the caller wanted to keep.
     GLint frontFace = 0;
     glGetIntegerv(GL_FRONT_FACE, &frontFace);
-    EXPECT_EQ(static_cast<GLenum>(frontFace), GLenum(GL_CCW));
+    EXPECT_EQ(static_cast<GLenum>(frontFace), GLenum(GL_CW));
 
     GLint depthFunc = 0;
     glGetIntegerv(GL_DEPTH_FUNC, &depthFunc);

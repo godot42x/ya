@@ -47,12 +47,16 @@
   缓存的 FBO 把这张图 blit 到默认帧缓冲。`--screenshot-target presentation` 从失败/挂起变成 exit 0、
   2560x1440、HUD 在左上；`GLPresentation` windowed 用例把 offscreen 图清成绿色、present 后读 front
   buffer，断言绿色，覆盖 blit 这一段。
-- **全屏 compose 的 Y 方向已修**：GL 的 translator 翻转 `gl_Position.y`，而 `screenUVFromClipPos` 仍用
-  未翻转的 clip，finalize 会把整屏上下颠倒。GL pipeline 给所有 shader 加 `YA_GL 1`，
-  `Common/ScreenSpace.slang` 在 helper 内翻一次 uv；presentation 截图与 viewport 的差异只剩 GreedySnake
-  随机苹果位置，HUD/边框方向一致。
-- 3D `HelloMaterial` 的 GL/Vulkan 同机位差异仍很大（约 97.7% 像素），且先把尺寸请求统一到 1280x720
-  （实际两边都是 2560x1440）后才能比较；这是 2D/GUI 之后的第二层问题，不先混修。
+- **3D 场景上下颠倒已定位并修复**：GLSL translator 原来把所有 pass 的 `gl_Position.y` 静态翻转，连
+  fullscreen compose 也翻；窗口里 HUD 正常而 3D 场景翻转，说明不是相机而是 pass 方向。现在
+  `flip_vert_y=false`，生成器发 `ya_rhi_viewportYSign`，`GLCommandSink` 按
+  `GLViewportRect::ySign` 在 bind/viewport 时上传 sign；`setSceneViewport` 给 3D 场景正高度（不翻），
+  `setGeometryViewport` 给屏幕/2D 负高度（翻）。front face 也按 sign 选取；`YA_GL 2` 作为 cache ABI
+  tag，防止旧 SPIR-V 缓存继续使用旧方向。
+- **方向验收**：`HelloMaterial` 的 presentation 与 viewport 截图现在方向一致、都是 2560x1440，
+  天空在上、雪地在下的同机位画面；`GreedySnake` 的 HUD 在左上、边框/蛇/苹果方向正确。
+- 3D `HelloMaterial` 的 GL/Vulkan 同机位仍有约 93.5% 像素差异（天空亮度、云、阴影/光照），
+  但方向和构图已一致；这是 2D/GUI 之后的下一层，不混修。
 
 下一步顺序：处理 `HelloMaterial` 的光照/天空/阴影差异；最后扩到全部 Example 场景矩阵。
 

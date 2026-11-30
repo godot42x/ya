@@ -126,7 +126,7 @@ struct DebugSkinning
 
         cmdBuf->bindPipeline(_pipeline.get());
 
-        setGeometryViewport(*cmdBuf, viewWidth, viewHeight);
+        setSceneViewport(*cmdBuf, viewWidth, viewHeight);
 
         // One matrix: three matrices and the bone index are 208 bytes, over the 128-byte range every device
         // guarantees.

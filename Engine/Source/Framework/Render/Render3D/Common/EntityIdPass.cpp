@@ -212,7 +212,7 @@ void EntityIdPass::execute(CommandBuffer*        cmdBuf,
     // Match the viewport passes' reverse-Y convention.
     const auto applyViewport = [&](IPipelineLayout* layout)
     {
-        setGeometryViewport(*cmdBuf, viewWidth, viewHeight);
+        setSceneViewport(*cmdBuf, viewWidth, viewHeight);
         (void)layout;
     };
 
