@@ -1,3 +1,49 @@
+
+/// The same shape the real DebugRender has: the vertex stage's interface at location 0 is a float3
+/// and the geometry stage's is a float4, so the outer two stages do not describe one another.
+const char* kGeometryShader = R"(
+struct VSOut
+{
+    float4 position : SV_Position;
+    [[vk::location(0)]] float3 worldPos : WORLD_POS;
+};
+
+struct GSOut
+{
+    float4 position : SV_Position;
+    [[vk::location(0)]] float4 color : COLOR;
+};
+
+[shader("vertex")]
+VSOut vertMain(uint vertexId : SV_VertexID)
+{
+    VSOut output;
+    output.position = float4(float(vertexId) - 1.0, float(vertexId) - 1.0, 0.0, 1.0);
+    output.worldPos = float3(0.0, 0.0, 0.0);
+    return output;
+}
+
+[shader("geometry")]
+[maxvertexcount(3)]
+void geomMain(triangle VSOut input[3], inout TriangleStream<GSOut> stream)
+{
+    for (uint index = 0; index < 3; ++index)
+    {
+        GSOut output;
+        output.position = input[index].position;
+        output.color    = float4(input[index].worldPos, 1.0);
+        stream.Append(output);
+    }
+    stream.RestartStrip();
+}
+
+[shader("fragment")]
+float4 fragMain(GSOut input) : SV_Target
+{
+    return input.color;
+}
+)";
+
 #include "RHI/Core/CommandBuffer.h"
 #include "RHI/Core/Pipeline.h"
 #include "RHI/Core/RenderPass.h"
@@ -545,6 +591,34 @@ TEST_F(GLProgramFromDescTest, PointsEverySamplerAtItsOwnUnit)
     std::ranges::sort(units);
     EXPECT_EQ(units[0], 0);
     EXPECT_EQ(units[1], 1) << "two samplers on one unit read the same texture";
+}
+
+
+/// A module with a geometry stage cannot be built by the compatible pipeline: it links a vertex and a
+/// fragment stage only, and the stages in between are what make the two outer interfaces agree. The
+/// refusal has to name the stage -- the alternative is a driver link error about ya_varying_l2,
+/// which names a variable and nothing a pass author can act on.
+TEST_F(GLProgramFromDescTest, RefusesAModuleWithAGeometryStageByName)
+{
+    const std::filesystem::path root = std::filesystem::path("Engine/Intermediate/Shader/GLProgramFromDescTest");
+    std::filesystem::create_directories(root);
+    {
+        std::ofstream shader(root / "GeometryStage.slang", std::ios::binary | std::ios::trunc);
+        ASSERT_TRUE(shader.good());
+        shader << kGeometryShader;
+    }
+    _render->setShaderStorage(makeStorage(root.generic_string()));
+
+    GraphicsPipelineCreateInfo ci{};
+    ci.shaderDesc.shaderName = "GeometryStage.slang";
+
+    gl::FProgramFailure failure;
+    EXPECT_EQ(GLGraphicsPipeline::createFromDesc(_render.get(), ci, &failure), nullptr)
+        << "a geometry stage is not something the compatible pipeline can link around";
+    EXPECT_EQ(failure.code, gl::EProgramFailure::RefusedCapability);
+    EXPECT_NE(failure.detail.find("Geometry stage"), std::string::npos) << failure.detail;
+    EXPECT_EQ(failure.detail.find("ya_varying"), std::string::npos)
+        << "the refusal is about the stage, not about a varying that has no single answer here";
 }
 
 #endif // YA_HAVE_GL_BACKEND

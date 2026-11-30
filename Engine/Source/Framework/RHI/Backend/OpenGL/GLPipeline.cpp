@@ -823,6 +823,22 @@ bool GLGraphicsPipeline::sourceFromDesc(const ShaderDesc& desc, FTranslated& tra
         return fail(gl::EProgramFailure::CompileError, "the module loader returned nothing and no reason");
     }
 
+    // The compatible pipeline links a vertex and a fragment stage, and nothing else. A module that
+    // also carries a geometry stage has two interfaces at one location (vertex->geometry, and
+    // geometry->fragment), so building the outer two alone is not a smaller version of it: it is a
+    // program whose varyings disagree wherever the two interfaces spell the location differently.
+    // Named here, while the module's stages are in hand, instead of surfacing as a link error about
+    // 'ya_varying_l2' -- which names a variable and nothing that could be done about it.
+    for (const auto& [stage, spirv] : *stages) {
+        (void)spirv;
+        if (stage != EShaderStage::Vertex && stage != EShaderStage::Fragment) {
+            return fail(gl::EProgramFailure::RefusedCapability,
+                        std::format("the module carries a {} stage; the compatible pipeline links a vertex and a "
+                                    "fragment stage only, and the stages in between are what spell the varyings",
+                                    EShaderStage::toString(stage)));
+        }
+    }
+
     const gl::EGlslDialect dialect = _render->glslDialect();
     const uint32_t         version = _render->glslVersion();
 
