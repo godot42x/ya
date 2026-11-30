@@ -2,6 +2,8 @@
 
 #include "GLErrorCheckpoint.h"
 
+#include "RHI/Core/RenderingInfoUtils.h"
+
 #include "GLDescriptorSet.h"
 #include "GLPipeline.h"
 #include "GLRender.h"
@@ -566,36 +568,66 @@ void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
         _state.setScissorEnabled(false);
     }
 
-    // glClear is filtered by the scissor box and by the write masks. A pipeline
-    // with those disabled leaves them behind for the next pass, whose clear then
-    // silently writes only part of the target. The cache is per sink while the GL
-    // context is shared, so the scissor needs a forced resync rather than a
-    // conditional disable.
+    // Load-op clears are not ordinary draws: they must ignore whatever write masks and
+    // scissor the previous pipeline left behind, and a colour clear must name its own
+    // draw-buffer index so an MRT pass does not clear every attachment to the last
+    // colour. glClearBuffer* also lets a depth/stencil view clear only its aspect.
     glDisable(GL_SCISSOR_TEST);
     _state.setScissorEnabled(false);
 
     GLboolean colorWrite[4] = {GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE};
     glGetBooleanv(GL_COLOR_WRITEMASK, colorWrite);
+    GLboolean depthWrite = GL_TRUE;
+    glGetBooleanv(GL_DEPTH_WRITEMASK, &depthWrite);
+    GLint stencilWrite = 0;
+    glGetIntegerv(GL_STENCIL_WRITEMASK, &stencilWrite);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-    for (const RenderAttachment& attachment : info.attachments.colors) {
-        if (attachment.loadOp == EAttachmentLoadOp::Clear) {
-            const ClearColorValue& clear = attachment.clearValue.color;
-            glClearColor(clear.r, clear.g, clear.b, clear.a);
-            glClear(GL_COLOR_BUFFER_BIT);
+    glDepthMask(GL_TRUE);
+    glStencilMask(0xFFu);
+
+    for (size_t index = 0; index < info.attachments.colors.size(); ++index) {
+        const RenderAttachment& attachment = info.attachments.colors[index];
+        if (attachment.loadOp != EAttachmentLoadOp::Clear) {
+            continue;
+        }
+        const ClearColorValue& clear = attachment.clearValue.color;
+        const GLfloat          value[4] = {clear.r, clear.g, clear.b, clear.a};
+        const IImage* image = attachment.image != nullptr
+                                  ? attachment.image
+                                  : (attachment.imageView != nullptr ? attachment.imageView->getImage() : nullptr);
+        if (image != nullptr && image->getFormat() == EFormat::R32_UINT) {
+            const GLuint integerValue[4] = {static_cast<GLuint>(value[0]), static_cast<GLuint>(value[1]),
+                                            static_cast<GLuint>(value[2]), static_cast<GLuint>(value[3])};
+            glClearBufferuiv(GL_COLOR, static_cast<GLint>(index), integerValue);
+        }
+        else {
+            glClearBufferfv(GL_COLOR, static_cast<GLint>(index), value);
         }
     }
-    glColorMask(colorWrite[0], colorWrite[1], colorWrite[2], colorWrite[3]);
+
     if (info.attachments.depth.has_value() && info.attachments.depth->loadOp == EAttachmentLoadOp::Clear) {
-        // glClear is filtered by the depth write mask. A pipeline with depth
-        // writes off (skybox, transparent, sprites) leaves the mask false, so
-        // without forcing it the next pass's depth clear is a no-op.
-        GLboolean depthWrite = GL_TRUE;
-        glGetBooleanv(GL_DEPTH_WRITEMASK, &depthWrite);
-        glDepthMask(GL_TRUE);
-        glClearDepth(static_cast<GLdouble>(info.attachments.depth->clearValue.depthStencil.depth));
-        glClear(GL_DEPTH_BUFFER_BIT);
-        glDepthMask(depthWrite);
+        const ClearValue& clear = info.attachments.depth->clearValue;
+        const GLfloat     depth = clear.isDepthStencil ? clear.depthStencil.depth : 1.0f;
+        const GLint       stencil = clear.isDepthStencil ? static_cast<GLint>(clear.depthStencil.stencil) : 0;
+        ImageSubresourceRange range{};
+        const EImageAspect::T aspect = tryResolveRenderAttachmentSubresourceRange(*info.attachments.depth, range)
+                                           ? static_cast<EImageAspect::T>(range.aspectMask)
+                                           : EImageAspect::Depth;
+        if (aspect == EImageAspect::DepthStencil) {
+            glClearBufferfi(GL_DEPTH_STENCIL, 0, depth, stencil);
+        }
+        else if (aspect == EImageAspect::Stencil) {
+            const GLint value[4] = {stencil, 0, 0, 0};
+            glClearBufferiv(GL_STENCIL, 0, value);
+        }
+        else {
+            glClearBufferfv(GL_DEPTH, 0, &depth);
+        }
     }
+
+    glColorMask(colorWrite[0], colorWrite[1], colorWrite[2], colorWrite[3]);
+    glDepthMask(depthWrite);
+    glStencilMask(static_cast<GLuint>(stencilWrite));
 }
 
 void GLCommandSink::applyEndRendering(const RenderingInfo& info)

@@ -17,6 +17,7 @@
 #if YA_HAVE_GL_BACKEND
     #include "GLPipeline.h"
     #include "GLRender.h"
+    #include "OpenGLImage.h"
     #include "glad/glad.h"
 #endif
 
@@ -218,6 +219,84 @@ TEST_F(GLRenderPassFrameBufferTest, ClearsAFourByFourTargetByteExact)
     ASSERT_TRUE(cmd.end());
 
     std::printf("GLRenderPassFrameBufferTest: fbo=%u extent=4x4 texel=(%u,%u,%u,%u)\n", fbo, pixels[0], pixels[1], pixels[2], pixels[3]);
+}
+
+/// A load-op clear belongs to one draw-buffer index. Clearing twice with glClear would
+/// paint every attachment with the last colour, which is invisible in the single-target
+/// scenes and wrong the first time a pass writes two outputs.
+TEST_F(GLRenderPassFrameBufferTest, ClearsEachColorAttachmentToItsOwnValue)
+{
+    IRenderResourceFactory* factory = _render->getResourceFactory();
+    ASSERT_NE(factory, nullptr);
+
+    const auto makeTarget = [factory](const char* label)
+    {
+        return factory->createImage(ImageCreateInfo{
+            .label       = label,
+            .format      = EFormat::R8G8B8A8_UNORM,
+            .extent      = {.width = 4, .height = 4, .depth = 1},
+            .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
+            .mipLevels   = 1,
+            .arrayLayers = 1,
+        });
+    };
+    std::shared_ptr<IImage> color0 = makeTarget("GLMRTColor0");
+    std::shared_ptr<IImage> color1 = makeTarget("GLMRTColor1");
+    ASSERT_NE(color0, nullptr);
+    ASSERT_NE(color1, nullptr);
+    std::shared_ptr<IImageView> view0 = factory->createImageView(color0, ImageViewCreateInfo{});
+    std::shared_ptr<IImageView> view1 = factory->createImageView(color1, ImageViewCreateInfo{});
+    ASSERT_NE(view0, nullptr);
+    ASSERT_NE(view1, nullptr);
+
+    std::vector<std::shared_ptr<CommandBuffer>> buffers;
+    _render->allocateCommandBuffers(1, buffers);
+    ASSERT_EQ(buffers.size(), 1u);
+    CommandBuffer& cmd = *buffers.front();
+    _render->beginRecordedFrame();
+    ASSERT_TRUE(cmd.begin());
+
+    RenderingInfo rendering;
+    rendering.attachments.renderArea = Rect2D{.pos = glm::vec2(0.0f), .extent = glm::vec2(4.0f)};
+    rendering.attachments.colors.push_back(RenderAttachment{
+        .image      = color0.get(),
+        .imageView  = view0.get(),
+        .loadOp     = EAttachmentLoadOp::Clear,
+        .storeOp    = EAttachmentStoreOp::Store,
+        .clearValue = ClearValue(0.1f, 0.2f, 0.3f, 1.0f),
+    });
+    rendering.attachments.colors.push_back(RenderAttachment{
+        .image      = color1.get(),
+        .imageView  = view1.get(),
+        .loadOp     = EAttachmentLoadOp::Clear,
+        .storeOp    = EAttachmentStoreOp::Store,
+        .clearValue = ClearValue(0.4f, 0.5f, 0.6f, 1.0f),
+    });
+    cmd.beginRendering(rendering);
+    cmd.endRendering(rendering);
+    ASSERT_TRUE(cmd.end());
+    _render->waitIdle();
+
+    const auto readTexture = [](const IImage* image, uint32_t x, uint32_t y)
+    {
+        const auto* glImage = static_cast<const OpenGLImage*>(image);
+        std::array<unsigned char, 4 * 4 * 4> pixels{};
+        if (glImage == nullptr)
+        {
+            return std::array<int, 4>{0, 0, 0, 0};
+        }
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(glImage->glTarget(), glImage->glHandle());
+        glPixelStorei(GL_PACK_ALIGNMENT, 1);
+        glGetTexImage(glImage->glTarget(), 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+        const std::size_t at = (static_cast<std::size_t>(y) * 4 + x) * 4;
+        return std::array<int, 4>{pixels[at + 0], pixels[at + 1], pixels[at + 2], pixels[at + 3]};
+    };
+
+    const auto first  = readTexture(color0.get(), 1, 1);
+    const auto second = readTexture(color1.get(), 1, 1);
+    EXPECT_EQ(first, (std::array<int, 4>{26, 51, 77, 255}));
+    EXPECT_EQ(second, (std::array<int, 4>{102, 128, 153, 255}));
 }
 
 /// Acceptance 2: a minimal GLSL program builds a pipeline, and binding it applies the

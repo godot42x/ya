@@ -52,34 +52,47 @@ EFormat::T GLRenderPass::getDepthFormat() const
 
 void GLRenderPass::clearAttachments(const std::vector<ClearValue>& clearValues)
 {
-    // The attachment's FORMAT decides which clear a slot takes, because it is what
-    // the attachment point actually is; the clear value is positional and carries
-    // no type of its own that GL would check.
-    GLbitfield clearMask = 0;
+    // A clear names its attachment; glClear would clear every draw buffer with the
+    // last colour and has no way to leave one aspect of a depth/stencil view alone.
+    GLboolean colorWrite[4] = {GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE};
+    glGetBooleanv(GL_COLOR_WRITEMASK, colorWrite);
+    GLboolean depthWrite = GL_TRUE;
+    glGetBooleanv(GL_DEPTH_WRITEMASK, &depthWrite);
+    GLint stencilWrite = 0;
+    glGetIntegerv(GL_STENCIL_WRITEMASK, &stencilWrite);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glDepthMask(GL_TRUE);
+    glStencilMask(0xFFu);
 
     const size_t attachments = std::min(clearValues.size(), _ci.attachments.size());
     for (size_t index = 0; index < attachments; ++index) {
         const EFormat::T  format = _ci.attachments[index].format;
         const ClearValue& clear  = clearValues[index];
-
         if (EFormat::isDepthFormat(format)) {
-            clearMask |= GL_DEPTH_BUFFER_BIT;
-            // glClearDepth is the 3.3-core spelling; glClearDepthf is 4.1/ES only.
-            glClearDepth(static_cast<GLdouble>(clear.depthStencil.depth));
+            const GLfloat depth = clear.isDepthStencil ? clear.depthStencil.depth : 1.0f;
+            const GLint   stencil = clear.isDepthStencil ? static_cast<GLint>(clear.depthStencil.stencil) : 0;
             if (EFormat::isDepthStencilFormat(format)) {
-                clearMask |= GL_STENCIL_BUFFER_BIT;
-                glClearStencil(static_cast<GLint>(clear.depthStencil.stencil));
+                glClearBufferfi(GL_DEPTH_STENCIL, 0, depth, stencil);
             }
+            else {
+                glClearBufferfv(GL_DEPTH, 0, &depth);
+            }
+            continue;
+        }
+        const GLfloat value[4] = {clear.color.r, clear.color.g, clear.color.b, clear.color.a};
+        if (format == EFormat::R32_UINT) {
+            const GLuint integerValue[4] = {static_cast<GLuint>(value[0]), static_cast<GLuint>(value[1]),
+                                            static_cast<GLuint>(value[2]), static_cast<GLuint>(value[3])};
+            glClearBufferuiv(GL_COLOR, static_cast<GLint>(index), integerValue);
         }
         else {
-            clearMask |= GL_COLOR_BUFFER_BIT;
-            glClearColor(clear.color.r, clear.color.g, clear.color.b, clear.color.a);
+            glClearBufferfv(GL_COLOR, static_cast<GLint>(index), value);
         }
     }
 
-    if (clearMask != 0) {
-        glClear(clearMask);
-    }
+    glColorMask(colorWrite[0], colorWrite[1], colorWrite[2], colorWrite[3]);
+    glDepthMask(depthWrite);
+    glStencilMask(static_cast<GLuint>(stencilWrite));
 }
 
 } // namespace ya

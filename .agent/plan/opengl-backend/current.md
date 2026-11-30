@@ -35,7 +35,8 @@
   红。
 - **世界 2D sprite 已接通**：forward 图此前没有 `Sprite2DStage` pass，补上 skybox/透明之后、entity id
   之前的 pass；GL 的实例属性 divisor 未在 VAO 里设置，补成每个 attribute 都声明；动态渲染的 clear
-  还会被上一管线留下的 scissor/写掩码裁剪，`applyBeginRendering` 现在在 clear 前强制 resync。
+  还会被上一管线留下的 scissor/写掩码裁剪，`applyBeginRendering` 在 clear 前强制 resync，并按
+  color draw-buffer index / depth-stencil aspect 用 `glClearBuffer*` 清，避免 MRT 被最后一个颜色覆盖。
   GreedySnake GL viewport 现在有完整紫色边框、蛇、苹果（不再只有 HUD），中心像素为蛇身紫色。
 - **HUD 方向已修**：同一帧里 `Score: 0` 原在 GL 左下角且上下翻转，Vulkan 是左上角正向。根因有两处：
   ScreenDraw 的 top-left 投影需要按后端 framebuffer 原点选择，GL 从 bottom-left 读回；同时 RHI scissor
