@@ -109,6 +109,25 @@ after_build(function(target)
             os.cp(libfile, target:targetdir())
         end
     end
+    -- The vendored Vulkan SDK is not an xmake package install: it is linked from its own
+    -- install dir and the images name @rpath/libslang* and @rpath/libvulkan*, so those two
+    -- families need to sit beside the binaries for the same reason. No rule did that, so a
+    -- fresh configure produced a runtime that only started after someone copied them by hand.
+    -- Kept in place once copied: a matching size means the SDK has not moved since.
+    local vulkan = target:pkg("vulkansdk")
+    if not vulkan then
+        return
+    end
+    for _, linkdir in ipairs(vulkan:get("linkdirs") or {}) do
+        for _, pattern in ipairs({ "libslang*.dylib", "libvulkan*.dylib" }) do
+            for _, libfile in ipairs(os.files(path.join(linkdir, pattern))) do
+                local dest = path.join(target:targetdir(), path.filename(libfile))
+                if not os.isfile(dest) or os.filesize(dest) ~= os.filesize(libfile) then
+                    os.cp(libfile, target:targetdir())
+                end
+            end
+        end
+    end
 end)
 
 
