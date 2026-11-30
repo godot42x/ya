@@ -149,11 +149,16 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendGraphPasses(
     YA_CORE_ASSERT(_frameResources != nullptr, "Directional shadow graph requires frame resources");
     const auto* binding = _frameResources->getViewBinding(payload.flightSlot, payload.viewSlot);
     YA_CORE_ASSERT(binding != nullptr, "Directional shadow graph requires a View binding");
-    YA_CORE_ASSERT(binding->skinningBuffer, "Directional shadow graph requires a skinning buffer");
-    // One import for the whole shadow graph: every cascade reads the same
-    // skinning buffer, and a second import with the same label is a graph error.
-    const auto skinningBuffer = graph.importBuffer(makeHostWrittenImportedBufferDesc(
-        binding->skinningBuffer, "DirectionalShadow.SkinningSSBO", EBufferUsage::StorageBuffer));
+    YA_CORE_ASSERT(binding->skinningDS != nullptr, "Directional shadow graph requires the skinning set");
+    // One import for the whole shadow graph: every cascade reads the same skinning buffer, and a
+    // second import with the same label is a graph error. A device without storage buffers has no
+    // buffer to import: the palettes arrive as a texture the frame resources uploaded before
+    // recording, so there is nothing for these passes to wait on beyond the depth image.
+    const RGBufferHandle skinningBuffer =
+        binding->skinningBuffer != nullptr
+            ? graph.importBuffer(makeHostWrittenImportedBufferDesc(
+                  binding->skinningBuffer, "DirectionalShadow.SkinningSSBO", EBufferUsage::StorageBuffer))
+            : RGBufferHandle{};
 
     std::optional<RGPassHandle> lastPass = dependency;
     for (uint32_t cascadeIndex = 0;
@@ -175,11 +180,14 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendSpotPasses(
     YA_CORE_ASSERT(_frameResources != nullptr, "Spot shadow graph requires frame resources");
     const auto* binding = _frameResources->getViewBinding(payload.flightSlot, payload.viewSlot);
     YA_CORE_ASSERT(binding != nullptr, "Spot shadow graph requires a View binding");
-    YA_CORE_ASSERT(binding->skinningBuffer, "Spot shadow graph requires a skinning buffer");
+    YA_CORE_ASSERT(binding->skinningDS != nullptr, "Spot shadow graph requires the skinning set");
     // Its own import label: the cascade pass imports the same buffer when it
     // runs, and two imports under one label is a graph error.
-    const auto skinningBuffer = graph.importBuffer(makeHostWrittenImportedBufferDesc(
-        binding->skinningBuffer, "SpotShadow.SkinningSSBO", EBufferUsage::StorageBuffer));
+    const RGBufferHandle skinningBuffer =
+        binding->skinningBuffer != nullptr
+            ? graph.importBuffer(makeHostWrittenImportedBufferDesc(
+                  binding->skinningBuffer, "SpotShadow.SkinningSSBO", EBufferUsage::StorageBuffer))
+            : RGBufferHandle{};
 
     std::optional<RGPassHandle> lastPass = dependency;
     for (uint32_t spotSlot = 0; spotSlot < payload.spotCount(); ++spotSlot) {
@@ -230,7 +238,7 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendCascadePass(
         [frameBuffer, frameRange, skinningBuffer, depth, dependency](RGPassBuilder& pass) {
             if (dependency.has_value()) pass.dependsOn(*dependency);
             pass.uniformRead(frameBuffer, frameRange);
-            pass.storageRead(skinningBuffer);
+            if (skinningBuffer.isValid()) pass.storageRead(skinningBuffer);
             pass.useDepthAttachment(depth);
         },
         [this, payload, depth, frameDS, skinningDS](RGRenderContext& ctx) {
@@ -315,7 +323,7 @@ std::optional<RGPassHandle> DirectionalShadowPass::appendSpotPass(
         [frameBuffer, frameRange, skinningBuffer, depth, dependency](RGPassBuilder& pass) {
             if (dependency.has_value()) pass.dependsOn(*dependency);
             pass.uniformRead(frameBuffer, frameRange);
-            pass.storageRead(skinningBuffer);
+            if (skinningBuffer.isValid()) pass.storageRead(skinningBuffer);
             pass.useDepthAttachment(depth);
         },
         [this, payload, depth, frameDS, skinningDS](RGRenderContext& ctx) {

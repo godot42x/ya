@@ -171,10 +171,15 @@ std::optional<RGPassHandle> PointShadowPass::appendGraphPasses(
     YA_CORE_ASSERT(_frameResources != nullptr, "Point shadow graph requires frame resources");
     const auto* binding = _frameResources->getViewBinding(payload.flightSlot, payload.viewSlot);
     YA_CORE_ASSERT(binding != nullptr, "Point shadow graph requires a View binding");
-    YA_CORE_ASSERT(binding->skinningBuffer, "Point shadow graph requires a skinning buffer");
+    YA_CORE_ASSERT(binding->skinningDS != nullptr, "Point shadow graph requires the skinning set");
 
-    const auto skinningBuffer = graph.importBuffer(makeHostWrittenImportedBufferDesc(
-        binding->skinningBuffer, "PointShadow.SkinningSSBO", EBufferUsage::StorageBuffer));
+    // No storage buffers, no buffer to import: the palettes reach the draw as a texture that the
+    // frame resources uploaded before recording.
+    const RGBufferHandle skinningBuffer =
+        binding->skinningBuffer != nullptr
+            ? graph.importBuffer(makeHostWrittenImportedBufferDesc(
+                  binding->skinningBuffer, "PointShadow.SkinningSSBO", EBufferUsage::StorageBuffer))
+            : RGBufferHandle{};
 
     std::optional<RGBufferHandle> drawCommands;
     std::optional<RGBufferHandle> visibleInstances;
@@ -252,7 +257,7 @@ std::optional<RGPassHandle> PointShadowPass::appendGraphPasses(
         std::format("Point Shadow Faces.view{}", payload.viewSlot),
         [graphFaces, skinningBuffer, instanceData, drawCommands, visibleInstances, rasterDependency](RGPassBuilder& pass) {
             if (rasterDependency.has_value()) pass.dependsOn(*rasterDependency);
-            pass.storageRead(skinningBuffer);
+            if (skinningBuffer.isValid()) pass.storageRead(skinningBuffer);
             if (instanceData.has_value()) pass.storageRead(*instanceData);
             if (drawCommands.has_value()) pass.indirectRead(*drawCommands);
             if (visibleInstances.has_value()) pass.storageRead(*visibleInstances);

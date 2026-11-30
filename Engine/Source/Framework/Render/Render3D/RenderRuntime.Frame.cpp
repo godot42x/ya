@@ -187,17 +187,19 @@ void RenderRuntime::resolveViewSceneResources(const SceneViewTask*              
         palettes     = snapshot->skinningPalettes.data();
         paletteCount = static_cast<uint32_t>(snapshot->skinningPalettes.size());
     }
-    out.skinningBuffer = _skinningCache.resolve(scene,
-                                                task ? task->desc.sceneRevision : 0,
-                                                palettes,
-                                                paletteCount,
-                                                flightSlot,
-                                                *factory,
-                                                "SceneSkinning");
-    // A compatible device (GL: no SSBO) reads the same palettes as texels. The buffer stays resolved
-    // because the frame graph imports it; only the binding a pass writes differs, and it is the
-    // device that says which one that is.
-    if (!_render->getCapabilities().storageBuffer) {
+    // One source, chosen by the device: a compatible device (GL) has no storage-buffer target at
+    // all, so the buffer is not a smaller version of the same thing -- creating it fails at
+    // glBufferData and leaves the shadow graph holding a null buffer it then asserts on.
+    if (_render->getCapabilities().storageBuffer) {
+        out.skinningBuffer = _skinningCache.resolve(scene,
+                                                    task ? task->desc.sceneRevision : 0,
+                                                    palettes,
+                                                    paletteCount,
+                                                    flightSlot,
+                                                    *factory,
+                                                    "SceneSkinning");
+    }
+    else {
         out.skinningTexels = _skinningCache.resolveTexels(scene,
                                                           task ? task->desc.sceneRevision : 0,
                                                           palettes,

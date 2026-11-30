@@ -58,9 +58,11 @@ class YA_RENDER_3D_API ShadowFrameResources : public PerFlightFrameResourceSetBa
         DescriptorSetHandle    skinningDS{};
         PointShadowIndirectResources pointShadow{};
 
+        /// The set is what a draw binds. The buffer is only the graph's sync source, and a device
+        /// without storage buffers has none to import -- the palettes reach the draw as a texture.
         [[nodiscard]] bool isValid() const
         {
-            return skinningDS && skinningBuffer;
+            return skinningDS != nullptr;
         }
     };
 
