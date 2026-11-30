@@ -38,7 +38,13 @@ struct EntityIdPass
     using FrameUBO      = slang_types::EntityId::FrameData;
     using PushConstants = slang_types::EntityId::PushConstants;
 
-    void init(IRender* render, EFormat::T colorFormat, EFormat::T depthFormat);
+    /// param skinningDSL the frame resources' skinning layout: the pass binds what that set declares
+    ///                    instead of declaring a second one. Its set index comes from the layout, so
+    ///                    the module's `SKINNING_SET_INDEX` follows the owner rather than a constant.
+    void init(IRender*    render,
+              EFormat::T  colorFormat,
+              EFormat::T  depthFormat,
+              stdptr<IDescriptorSetLayout> skinningDSL);
     void destroy();
 
     void execute(CommandBuffer*  cmdBuf,

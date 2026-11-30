@@ -284,7 +284,11 @@ void ForwardRenderPipeline::initViewResources(const InitDesc& desc)
         {.width = static_cast<uint32_t>(desc.viewWidth), .height = static_cast<uint32_t>(desc.viewHeight)},
         VIEWPORT_COLOR_FORMAT,
         DEPTH_FORMAT);
-    _entityIdPass.init(_render, EFormat::R32_UINT, DEPTH_FORMAT);
+    // The EntityId pass binds the skinning layout the frame resources own, so those resources exist
+    // first: one layout for the pass and the materials, declared where the set is owned.
+    _frameResources = ya::makeShared<ForwardFrameResourceSet>();
+    _frameResources->init(_render);
+    _entityIdPass.init(_render, EFormat::R32_UINT, DEPTH_FORMAT, _frameResources->getSkinningDSL());
     refreshViewSnapshot();
 }
 
@@ -352,9 +356,6 @@ void ForwardRenderPipeline::initShadowResources()
 
 void ForwardRenderPipeline::initStageResources()
 {
-    _frameResources = ya::makeShared<ForwardFrameResourceSet>();
-    _frameResources->init(_render);
-
     _shadowStage = ya::makeShared<ShadowStage>();
     _shadowStage->init(_render);
     if (_shadowResources.isValid()) {

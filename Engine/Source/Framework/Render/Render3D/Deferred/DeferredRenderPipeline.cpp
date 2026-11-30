@@ -837,7 +837,10 @@ void DeferredRenderPipeline::initPipelineState(const InitDesc& desc)
     };
 
     initRenderTargetSpecs(extent);
-    _entityIdPass.init(_render, EFormat::R32_UINT, _sharedDepthFormat);
+    _entityIdPass.init(_render,
+                       EFormat::R32_UINT,
+                       _sharedDepthFormat,
+                       _resourceContext.frameResources()->getSkinningDSL());
     if (currentShadowSettings().isEnabled()) {
         initShadowResources();
     }
