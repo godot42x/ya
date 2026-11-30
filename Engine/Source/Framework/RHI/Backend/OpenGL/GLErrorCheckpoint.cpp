@@ -7,6 +7,8 @@
 
 #include "Core/Log.h"
 
+#include <array>
+#include <cstdlib>
 #include <format>
 #include <mutex>
 #include <set>
@@ -85,6 +87,55 @@ void checkpointGLErrors(const char* site,
                       imageLabel,
                       site,
                       detail);
+    }
+}
+
+bool errorProbeEnabled()
+{
+    // Read once: a per-call getenv would put a string compare on every upload, and the
+    // probe is meant to be cheap enough to leave compiled in.
+    static const bool enabled = []() -> bool
+    {
+        const char* value = std::getenv("YA_GL_ERROR_PROBE");
+        return value != nullptr && value[0] != '\0' && value[0] != '0';
+    }();
+    return enabled;
+}
+
+void probeGLErrors(const char* site)
+{
+    if (!errorProbeEnabled()) {
+        return;
+    }
+
+    // The trail matters as much as the site: an error is seen by the probe *after*
+    // the call that raised it, so the sites recorded since the last clean probe are
+    // the suspects, in order. Only the last few are kept, and only for the first
+    // error, which is the one that explains the rest.
+    constexpr std::size_t               kTrailLength = 32;
+    static std::array<const char*, kTrailLength> trail{};
+    static std::size_t                  trailCount = 0;
+    static bool                         reportedFirst = false;
+
+    for (GLenum error; (error = glGetError()) != GL_NO_ERROR;) {
+        if (!reportedFirst) {
+            reportedFirst = true;
+            YA_CORE_ERROR("[GL] probe: first error {} (0x{:x}) left by '{}'", static_cast<int>(error),
+                          static_cast<unsigned>(error), site);
+            const std::size_t begin = trailCount > kTrailLength ? trailCount - kTrailLength : 0;
+            for (std::size_t index = begin; index < trailCount; ++index) {
+                YA_CORE_ERROR("[GL] probe:   trail[{}] = '{}'", index - begin, trail[index % kTrailLength]);
+            }
+        }
+        else {
+            YA_CORE_WARN("[GL] probe: error {} (0x{:x}) still in the queue at '{}'", static_cast<int>(error),
+                         static_cast<unsigned>(error), site);
+        }
+    }
+
+    if (!reportedFirst) {
+        trail[trailCount % kTrailLength] = site;
+        ++trailCount;
     }
 }
 

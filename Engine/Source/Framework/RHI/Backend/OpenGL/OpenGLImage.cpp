@@ -109,8 +109,10 @@ void OpenGLImage::createStorage(const ImageCreateInfo& ci)
 
     // Validation before allocation: a wrong shape must be refused by name, not
     // produce a texture object that samples black or renders nothing.
-    if (bCube && _arrayLayers != 6) {
-        YA_CORE_ERROR("OpenGLImage: '{}' is cube-compatible but has {} layers (6 required)",
+    if (bCube && (_arrayLayers == 0 || _arrayLayers % 6 != 0)) {
+        // Six faces is one cube; a multiple of six is a cube array, one cube per six layers -- the
+        // shape a point shadow's faces take (six faces per light). Anything else has no GL target.
+        YA_CORE_ERROR("OpenGLImage: '{}' is cube-compatible but has {} layers (a multiple of 6)",
                       _label, _arrayLayers);
         return;
     }
@@ -130,7 +132,8 @@ void OpenGLImage::createStorage(const ImageCreateInfo& ci)
     }
 
     if (bCube) {
-        _target = GL_TEXTURE_CUBE_MAP;
+        // Layer indices are faces: layer 0..5 is the first cube, 6..11 the next one.
+        _target = _arrayLayers == 6 ? GL_TEXTURE_CUBE_MAP : GL_TEXTURE_CUBE_MAP_ARRAY;
     }
     else if (_depth > 1) {
         _target = GL_TEXTURE_3D;
@@ -148,12 +151,14 @@ void OpenGLImage::createStorage(const ImageCreateInfo& ci)
     gl::checkpointGLErrors("OpenGLImage", "pending before creation", _label,
                            "a previous call left an error in the queue");
 
+    YA_GL_PROBE("OpenGLImage.pending");
     glGenTextures(1, &_handle);
     if (_handle == 0) {
         YA_CORE_ERROR("OpenGLImage: glGenTextures failed for '{}'", _label);
         return;
     }
     glBindTexture(_target, _handle);
+    YA_GL_PROBE("OpenGLImage.bind");
 
     if (bMultisample) {
         glTexImage2DMultisample(_target, static_cast<GLsizei>(ci.samples), internal,
@@ -173,7 +178,7 @@ void OpenGLImage::createStorage(const ImageCreateInfo& ci)
                                            static_cast<GLsizei>(levelHeight), 0, bytes, nullptr);
                 }
             }
-            else if (_target == GL_TEXTURE_3D || _target == GL_TEXTURE_2D_ARRAY) {
+            else if (_target == GL_TEXTURE_3D || _target == GL_TEXTURE_2D_ARRAY || _target == GL_TEXTURE_CUBE_MAP_ARRAY) {
                 const uint32_t levelDepth = _target == GL_TEXTURE_3D ? levelExtent(_depth, level)
                                                                      : _arrayLayers;
                 glCompressedTexImage3D(_target, static_cast<GLint>(level), internal,
@@ -213,7 +218,7 @@ void OpenGLImage::createStorage(const ImageCreateInfo& ci)
                                  static_cast<GLsizei>(levelHeight), 0, external, uploadType, nullptr);
                 }
             }
-            else if (_target == GL_TEXTURE_3D || _target == GL_TEXTURE_2D_ARRAY) {
+            else if (_target == GL_TEXTURE_3D || _target == GL_TEXTURE_2D_ARRAY || _target == GL_TEXTURE_CUBE_MAP_ARRAY) {
                 const uint32_t levelDepth =
                     _target == GL_TEXTURE_3D ? levelExtent(_depth, level) : _arrayLayers;
                 glTexImage3D(_target, static_cast<GLint>(level), static_cast<GLint>(internal),
@@ -229,6 +234,8 @@ void OpenGLImage::createStorage(const ImageCreateInfo& ci)
         logGlError("glTexImage2D", _label);
     }
 
+    YA_GL_PROBE("OpenGLImage.allocate");
+
     if (_handle != 0) {
         // Sampling state (filter/wrap) lives on the sampler object; the level
         // range belongs to the texture and is what makes a mipmap sampling mode
@@ -237,6 +244,7 @@ void OpenGLImage::createStorage(const ImageCreateInfo& ci)
         glTexParameteri(_target, GL_TEXTURE_MAX_LEVEL, static_cast<GLint>(_mipLevels - 1));
     }
     glBindTexture(_target, 0);
+    YA_GL_PROBE("OpenGLImage.params");
 
     if (logGlError("OpenGLImage creation", _label); _handle != 0) {
         YA_CORE_TRACE("OpenGLImage: '{}' {}x{} format={} mips={} layers={} target=0x{:x}", _label,

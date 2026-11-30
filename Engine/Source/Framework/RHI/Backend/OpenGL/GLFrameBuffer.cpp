@@ -1,5 +1,7 @@
 #include "GLFrameBuffer.h"
 
+#include "GLErrorCheckpoint.h"
+
 #include "GLRender.h"
 
 #include "Core/Log.h"
@@ -87,6 +89,7 @@ bool GLFrameBuffer::onRecreate(const FrameBufferCreateInfo& ci)
         }
     }
 
+    YA_GL_PROBE("GLFrameBuffer.pending");
     glGenFramebuffers(1, &_fbo);
     if (_fbo == 0) {
         YA_CORE_ERROR("GLFrameBuffer: glGenFramebuffers failed for '{}'", _label);
@@ -123,6 +126,8 @@ bool GLFrameBuffer::onRecreate(const FrameBufferCreateInfo& ci)
         const bool combined = EFormat::isDepthStencilFormat(ci.depthImages->getFormat());
         glFramebufferTexture2D(GL_FRAMEBUFFER, combined ? GL_DEPTH_STENCIL_ATTACHMENT : GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depth, 0);
     }
+
+    YA_GL_PROBE("GLFrameBuffer.attachments");
 
     const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
     // Leave the context as it was found: the name it had is gone when that name

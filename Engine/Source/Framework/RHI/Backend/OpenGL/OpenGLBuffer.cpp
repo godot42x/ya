@@ -1,5 +1,7 @@
 #include "OpenGLBuffer.h"
 
+#include "GLErrorCheckpoint.h"
+
 #include "Core/Log.h"
 
 #include <cstring>
@@ -52,6 +54,9 @@ OpenGLBuffer::OpenGLBuffer(const BufferCreateInfo& ci)
     , _hostVisible(ci.memoryUsage == EMemoryUsage::CpuToGpu || ci.memoryUsage == EMemoryUsage::GpuToCpu)
     , _name(ci.label)
 {
+    // Reported before the drain below, not swallowed by it: a buffer that starts by
+    // clearing the queue is exactly where a pending error goes to lose its origin.
+    YA_GL_PROBE("OpenGLBuffer.pending");
     while (glGetError() != GL_NO_ERROR) {
     }
 
@@ -79,6 +84,8 @@ OpenGLBuffer::OpenGLBuffer(const BufferCreateInfo& ci)
             std::memcpy(_mirror.data(), ci.data.value(), _size);
         }
     }
+
+    YA_GL_PROBE("OpenGLBuffer.create");
 
     YA_CORE_TRACE("OpenGLBuffer: '{}' {} bytes target=0x{:x} hostVisible={}", _name, _size, _target,
                   _hostVisible);

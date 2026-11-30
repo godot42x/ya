@@ -30,4 +30,20 @@ void checkpointGLErrors(const char* site,
                         std::string_view imageLabel,
                         std::string_view detail);
 
+/// Whether the per-call-site error probe is on. Off by default; `YA_GL_ERROR_PROBE=1`
+/// turns it on for a run where the question is "which call left this error".
+bool errorProbeEnabled();
+
+/// Drains the queue and names the site when the probe is on, saying nothing otherwise.
+///
+/// The checkpoint above can only report that an error was *already* pending when some
+/// later call looked at the queue; this says where it happened, which is the part that
+/// stops a pending report from becoming a hunt. Place it after the calls whose failure
+/// would otherwise be inherited by the next checkpoint, and before anything that
+/// deliberately drains the queue (a silent drain hides its source just as well).
+void probeGLErrors(const char* site);
+
 } // namespace ya::gl
+
+/// Opt-in: a no-op unless YA_GL_ERROR_PROBE is set, so it can sit on hot paths.
+#define YA_GL_PROBE(site) ::ya::gl::probeGLErrors(site)

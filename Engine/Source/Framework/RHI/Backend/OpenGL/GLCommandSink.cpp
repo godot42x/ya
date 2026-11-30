@@ -1,5 +1,7 @@
 #include "GLCommandSink.h"
 
+#include "GLErrorCheckpoint.h"
+
 #include "GLDescriptorSet.h"
 #include "GLPipeline.h"
 #include "GLRender.h"
@@ -702,7 +704,8 @@ void GLCommandSink::applyCopyBufferToImage(const CommandBufferImageCopy& copy)
             }
             continue;
         }
-        if (imageTarget == GL_TEXTURE_3D || imageTarget == GL_TEXTURE_2D_ARRAY) {
+        if (imageTarget == GL_TEXTURE_3D || imageTarget == GL_TEXTURE_2D_ARRAY || imageTarget == GL_TEXTURE_CUBE_MAP_ARRAY) {
+            // A cube array's layer index is its face: 0..5 the first cube, 6..11 the next.
             const uint32_t depth = imageTarget == GL_TEXTURE_3D ? std::max(1u, region.imageExtentDepth)
                                                                 : std::max(1u, region.imageSubresource.layerCount);
             const GLint    z     = imageTarget == GL_TEXTURE_3D ? region.imageOffsetZ
@@ -723,6 +726,7 @@ void GLCommandSink::applyCopyBufferToImage(const CommandBufferImageCopy& copy)
     }
 
     glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    YA_GL_PROBE("GLCommandSink.copyBufferToImage");
     glPixelStorei(GL_UNPACK_IMAGE_HEIGHT, 0);
     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, static_cast<GLuint>(previousUnpack));
     glBindTexture(imageTarget, static_cast<GLuint>(previousTexture));

@@ -1,5 +1,7 @@
 #include "GLPipeline.h"
 
+#include "GLErrorCheckpoint.h"
+
 #include "GLRender.h"
 #include "GLState.h"
 #include "GLUnimplemented.h"
@@ -316,6 +318,7 @@ bool GLGraphicsPipeline::build(const GLProgramSource& source)
     // Fail closed: a rebuild attempt that cannot produce a program must not leave
     // the previous one reachable, or a draw would silently use the old shader with
     // the new descriptor.
+    YA_GL_PROBE("GLPipeline.buildStart");
     cleanup();
     _label       = source.label;
     _lastFailure = {};
@@ -330,6 +333,7 @@ bool GLGraphicsPipeline::build(const GLProgramSource& source)
         return failBuild(gl::EProgramFailure::MissingDialect,
                          "no GL device, so the context's GLSL version cannot be checked");
     }
+    YA_GL_PROBE("GLPipeline.declareBindings");
     const gl::EGlslDialect dialect = _render->glslDialect();
     const uint32_t         version = _render->glslVersion();
 
@@ -352,6 +356,7 @@ bool GLGraphicsPipeline::build(const GLProgramSource& source)
                          "the fragment stage did not compile (see the compile log above)");
     }
 
+    YA_GL_PROBE("GLPipeline.compileStages");
     _program = glCreateProgram();
     if (_program == 0) {
         glDeleteShader(vertexShader);
@@ -362,6 +367,7 @@ bool GLGraphicsPipeline::build(const GLProgramSource& source)
     glAttachShader(_program, vertexShader);
     glAttachShader(_program, fragmentShader);
     glLinkProgram(_program);
+    YA_GL_PROBE("GLPipeline.link");
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
@@ -664,10 +670,28 @@ bool GLGraphicsPipeline::linkBindings()
             location = glGetUniformLocation(_program, firstName.c_str());
         }
         if (location < 0) {
-            return refuseBuild(std::format("sampler '{}' (set {} binding {}) is not in the linked program",
+            // The program's own sampler names travel with the refusal: a name the layout invented
+            // and a name the module spells differently are one line apart, and only the module's
+            // names say which of the two is wrong.
+            std::string declared;
+            GLint       uniformCount = 0;
+            glGetProgramiv(_program, GL_ACTIVE_UNIFORMS, &uniformCount);
+            for (GLint uniform = 0; uniform < uniformCount; ++uniform) {
+                GLchar name[128] = {};
+                GLenum type      = 0;
+                GLint  size      = 0;
+                glGetActiveUniform(_program, static_cast<GLuint>(uniform), sizeof(name), nullptr, &size, &type, name);
+                if (type != GL_SAMPLER_2D && type != GL_SAMPLER_2D_ARRAY && type != GL_SAMPLER_CUBE && type != GL_SAMPLER_CUBE_MAP_ARRAY) {
+                    continue;
+                }
+                declared += declared.empty() ? name : std::format(", {}", name);
+            }
+            return refuseBuild(std::format("sampler '{}' (set {} binding {}) is not in the linked program (its "
+                                           "samplers are: {})",
                                            binding.name,
                                            binding.set,
-                                           binding.binding));
+                                           binding.binding,
+                                           declared.empty() ? std::string("<none>") : declared));
         }
         if (binding.unit + binding.count > static_cast<GLuint>(maxUnits)) {
             YA_CORE_ERROR("GL pipeline '{}': texture units {}..{} exceed the device's {}", _label, binding.unit, binding.unit + binding.count - 1, maxUnits);
@@ -677,7 +701,16 @@ bool GLGraphicsPipeline::linkBindings()
         for (uint32_t element = 0; element < binding.count; ++element) {
             units[element] = static_cast<GLint>(binding.unit + element);
         }
+        // glUniform* writes into whichever program is current, and at this point this one is not: the
+        // call raised GL_INVALID_OPERATION and left every sampler at its default unit, so the units
+        // were never assigned. Make it current for the write and put the previous program back through
+        // the state cache, which is what every later call believes is current.
+        GLState&     state    = _render->state();
+        const GLuint previous = state.program();
+        state.useProgram(_program);
         glUniform1iv(location, static_cast<GLsizei>(binding.count), units.data());
+        YA_GL_PROBE("GLPipeline.samplerUnits");
+        state.useProgram(previous);
     }
     // The push-constant members join the same step: their locations exist only once the program has
     // linked, and a member the program does not expose has to fail the link rather than a draw.

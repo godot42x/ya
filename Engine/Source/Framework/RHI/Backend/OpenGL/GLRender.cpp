@@ -1,5 +1,7 @@
 #include "GLRender.h"
 
+#include "GLErrorCheckpoint.h"
+
 #include "RHI/NativeWindow.h"
 
 #include "GLPipeline.h"
@@ -40,6 +42,7 @@ bool GLRender::init(const RenderCreateInfo& ci)
         YA_CORE_ERROR("GL device: could not create a GL context on the startup window");
         return false;
     }
+    YA_GL_PROBE("GLRender.contextCreate");
     _state.invalidate();
     // The descriptor table and the framebuffer cache first: the sink reaches for both
     // from its first flush.
@@ -68,6 +71,8 @@ bool GLRender::init(const RenderCreateInfo& ci)
         }
     }
     _initialized = true;
+    YA_GL_PROBE("GLRender.surfaceContexts");
+    YA_GL_PROBE("GLRender.init");
     YA_CORE_INFO("GL device up: {}", _context.getDeviceInfo().name);
     return true;
 }

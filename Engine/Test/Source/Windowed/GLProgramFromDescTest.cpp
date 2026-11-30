@@ -51,6 +51,35 @@ std::string deviceLabel(std::string_view shaderName, std::vector<std::string> de
 
 /// A module the compatible-pipeline target cannot express: it only reads an SSBO, which the GL
 /// compatible target (UBO only) has no way to bind.
+/// Two combined samplers in one program: the shape whose units `glUniform1iv` has to write.
+const char* kTwoSamplerShader = R"(
+struct VSOutput
+{
+    float4 position : SV_Position;
+    float2 uv : TEXCOORD0;
+};
+
+[[vk::binding(0, 0)]] Texture2D<float4> uTextureA;
+[[vk::binding(0, 0)]] SamplerState uSamplerA;
+[[vk::binding(1, 0)]] Texture2D<float4> uTextureB;
+[[vk::binding(1, 0)]] SamplerState uSamplerB;
+
+[shader("vertex")]
+VSOutput vertMain(uint vertexId : SV_VertexID)
+{
+    float2 uv = float2((vertexId << 1) & 2, vertexId & 2);
+    VSOutput output;
+    output.position = float4(uv * 2.0 - 1.0, 0.0, 1.0);
+    output.uv       = uv;
+    return output;
+}
+
+[shader("fragment")]
+float4 fragMain(VSOutput input) : SV_Target
+{
+    return float4(uTextureA.Sample(uSamplerA, input.uv).rgb + uTextureB.Sample(uSamplerB, input.uv).rgb, 1.0);
+}
+)";
 const char* kStorageBufferShader = R"(
 RWStructuredBuffer<float> outBuffer;
 
@@ -448,6 +477,78 @@ TEST_F(GLProgramFromDescTest, ANameTheProgramDoesNotDeclareIsRefused)
     EXPECT_EQ(GLGraphicsPipeline::createFromDesc(_render.get(), ci, &failure), nullptr);
     EXPECT_EQ(failure.code, gl::EProgramFailure::RefusedCapability) << failure.detail;
     EXPECT_NE(failure.detail.find("NotInTheProgram"), std::string::npos) << failure.detail;
+}
+
+/// glUniform* writes into the program that is current. The sampler units are written during pipeline
+/// creation, when this program is not: the call raises GL_INVALID_OPERATION and every sampler keeps
+/// its default unit, so a program that declares two textures reads one of them twice -- and the error
+/// surfaces later, against whatever call next looks at the queue (an image creation, in the runtime).
+/// The units live in the linked program, so they are read back from it; the queue is asserted too,
+/// because a pipeline that builds by raising an error hands that error to the next call.
+TEST_F(GLProgramFromDescTest, PointsEverySamplerAtItsOwnUnit)
+{
+    const std::filesystem::path root = std::filesystem::path("Engine/Intermediate/Shader/GLProgramFromDescTest");
+    std::filesystem::create_directories(root);
+    {
+        std::ofstream shader(root / "TwoSamplers.slang", std::ios::binary | std::ios::trunc);
+        ASSERT_TRUE(shader.good());
+        shader << kTwoSamplerShader;
+    }
+    _render->setShaderStorage(makeStorage(root.generic_string()));
+
+    const std::shared_ptr<IDescriptorSetLayout> textures = IDescriptorSetLayout::create(
+        _render.get(),
+        DescriptorSetLayoutDesc{
+            .label    = "TwoSamplers_Textures",
+            .set      = 0,
+            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .stageFlags = EShaderStage::Fragment},
+                         {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .stageFlags = EShaderStage::Fragment}},
+        });
+    ASSERT_NE(textures, nullptr);
+    const std::shared_ptr<IPipelineLayout> layout =
+        IPipelineLayout::create(_render.get(), "TwoSamplers_Layout", {}, {textures});
+    ASSERT_NE(layout, nullptr);
+
+    GraphicsPipelineCreateInfo ci{};
+    ci.primitiveType               = EPrimitiveType::TriangleList;
+    ci.rasterizationState.cullMode = ECullMode::None;
+    ci.shaderDesc.shaderName       = "TwoSamplers.slang";
+    ci.pipelineLayout              = layout.get();
+
+    gl::FProgramFailure                 failure;
+    std::shared_ptr<GLGraphicsPipeline> pipeline = GLGraphicsPipeline::createFromDesc(_render.get(), ci, &failure);
+    ASSERT_NE(pipeline, nullptr) << "GL program '" << failure.label << "': " << gl::programFailureName(failure.code)
+                                << " -- " << failure.detail;
+
+    EXPECT_EQ(static_cast<int>(glGetError()), static_cast<int>(GL_NO_ERROR))
+        << "pipeline creation left a GL error pending for the next call to inherit";
+
+    const GLuint program = pipeline->program();
+    ASSERT_NE(program, 0u);
+    glUseProgram(program);
+    GLint uniformCount = 0;
+    glGetProgramiv(program, GL_ACTIVE_UNIFORMS, &uniformCount);
+    std::vector<GLint> units;
+    for (GLint uniform = 0; uniform < uniformCount; ++uniform) {
+        GLchar name[128] = {};
+        GLenum type      = 0;
+        GLint  size      = 0;
+        glGetActiveUniform(program, static_cast<GLuint>(uniform), sizeof(name), nullptr, &size, &type, name);
+        if (type != GL_SAMPLER_2D) {
+            continue;
+        }
+        GLint unit = -1;
+        glGetUniformiv(program, glGetUniformLocation(program, name), &unit);
+        units.push_back(unit);
+    }
+    glUseProgram(0);
+    while (glGetError() != GL_NO_ERROR) {
+    }
+
+    ASSERT_EQ(units.size(), 2u) << "both samplers have to be active for their units to be readable";
+    std::ranges::sort(units);
+    EXPECT_EQ(units[0], 0);
+    EXPECT_EQ(units[1], 1) << "two samplers on one unit read the same texture";
 }
 
 #endif // YA_HAVE_GL_BACKEND

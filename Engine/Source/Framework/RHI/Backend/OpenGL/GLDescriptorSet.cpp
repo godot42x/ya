@@ -1,5 +1,7 @@
 #include "GLDescriptorSet.h"
 
+#include "GLErrorCheckpoint.h"
+
 #include "GLPipeline.h"
 #include "GLRender.h"
 #include "OpenGLImage.h"
@@ -302,6 +304,7 @@ bool GLDescriptorHelper::bindDescriptorSets(const GLGraphicsPipeline& pipeline,
             glBindBufferRange(GL_UNIFORM_BUFFER, point, descriptor->buffer,
                               static_cast<GLintptr>(descriptor->offset),
                               static_cast<GLsizeiptr>(descriptor->range));
+            YA_GL_PROBE("GLDescriptorSet.bindUniformRange");
         }
     }
 
@@ -327,6 +330,7 @@ bool GLDescriptorHelper::bindDescriptorSets(const GLGraphicsPipeline& pipeline,
         }
     }
     glActiveTexture(static_cast<GLenum>(previousUnit));
+    YA_GL_PROBE("GLDescriptorSet.bind");
     return bound;
 }
 

@@ -1,5 +1,7 @@
 #include "OpenGLSampler.h"
 
+#include "GLErrorCheckpoint.h"
+
 #include "Core/Log.h"
 
 namespace ya
@@ -60,6 +62,7 @@ OpenGLSampler::OpenGLSampler(const SamplerDesc& desc)
     // The RHI's desc is the spec; a field GL cannot express (anisotropy on a
     // driver without the extension, unnormalized coordinates) is reported
     // instead of silently sampled differently.
+    YA_GL_PROBE("OpenGLSampler.pending");
     glGenSamplers(1, &_handle);
     if (_handle == 0) {
         YA_CORE_ERROR("OpenGLSampler: glGenSamplers failed for '{}'", _label);
@@ -110,6 +113,8 @@ OpenGLSampler::OpenGLSampler(const SamplerDesc& desc)
         glSamplerParameterfv(_handle, GL_TEXTURE_BORDER_COLOR, &desc.borderColor.color.x);
         break;
     }
+
+    YA_GL_PROBE("OpenGLSampler.create");
 
     if (const GLenum error = glGetError(); error != GL_NO_ERROR) {
         YA_CORE_ERROR("OpenGLSampler: '{}' failed with GL error 0x{:x}", _label, error);

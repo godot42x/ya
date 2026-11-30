@@ -1,5 +1,7 @@
 #include "GLState.h"
 
+#include "GLErrorCheckpoint.h"
+
 #include <cstring>
 
 namespace ya
@@ -14,6 +16,7 @@ bool GLState::useProgram(GLuint program)
 {
     _program = program;
     glUseProgram(program);
+    YA_GL_PROBE("GLState.useProgram");
     return true;
 }
 
