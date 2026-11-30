@@ -61,8 +61,10 @@
 
 - GL 后端的目标是**兼容管线**：UBO、无 SSBO、无 compute，面向桌面 GL 3.3+ / GLES3 / WebGL2；
   frontier deferred 只由 Vulkan 承载。GL 不是“Vulkan 的等价替代”，而是可移植的那一条。
-- 因此 GL 在 macOS 上的验收范围是：设备/上下文/呈现面 + 不依赖 SSBO/compute 的路径（clear、2D、GUI）。
-  **HelloMaterial 全场景不在 GL 4.1 的验收范围**，不拿它当 S4 判据。
+- 因此 GL 在 macOS 上的验收范围是：设备/上下文/呈现面 + 不依赖 SSBO/compute 的路径（clear、2D、GUI），
+  以及兼容管线的 3D 场景；最终验收口径见 P4 修订——Vulkan 能渲染的场景在 GL 上也要完整验收。
+- 2026-11-30 更正：上一版“HelloMaterial 全场景不在 GL 4.1 验收范围”已被用户指示推翻。GL 默认走 forward
+  （compatible tier），不要求 deferred 在 GL 上等价。
 - 桌面 GL 4.3+ 能否跑 frontier 管线是独立课题，需要 Linux/Windows 机器验证，不作为 GL 后端存在的前提。
 
 **由此产生的必补工作**
@@ -131,6 +133,15 @@ P2b 的边界（2026-11-29）：管线的**程序来源只留一个接缝**—�
 **第一片**：一个全屏三角用同一条运行时链在 GL-only 构建里出像素（离屏 FBO 逐字节断言）；随后 2D/GUI
 （前置：`ScreenDraw` 的 defines 要带屏内采样轴、GL buffer map 曾返回 null），最终验收是 **Vulkan 能渲染的
 场景在 GL 上也要完整验收**，不是“能出一帧”。
+
+### 2026-11-30 执行口径
+
+- **GL 默认 forward**：`--pipeline` 在建管线前决定首帧；GL → Forward、其余 → Deferred，显式参数覆盖。
+- **push constant**：Vulkan 保留；GL 由后端翻译成程序 uniform（`emulatesPushConstants()`），上层 pass 不按能力位分支。
+- **蒙皮**：GL 用 RGBA32F 纹理调色板（同一 set/binding 换类型），Vulkan 保留 SSBO。
+- **set 索引**：只由 pipeline layout 的有序数组决定；`DescriptorSetLayoutDesc::set` 已删除。
+- **点光阴影**：GL 支持 cube-array 图像；compute/indirect culling 不仿真，遇阻时具名拒绝或另定回退。
+- **调试图元**：兼容档无几何阶段，按阶段名拒绝；替代画法待定。
 
 删除兜底件的时机：`_framebuffers`（texture→FBO 表）随 P2b 的 `GLFrameBuffer` 一起删，那时它服务的路径有了真实现；
 `_fallbackCommand` 不删——它在 `GLRender` 里，被 `IRenderSurfaceContext::presentFallbackCommand()` 用于 present，
