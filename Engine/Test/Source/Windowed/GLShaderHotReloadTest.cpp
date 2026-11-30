@@ -97,6 +97,36 @@ float4 fragMain(VSOutput input) : SV_Target
 }
 )";
 
+/// A module whose colour arrives through a push constant: the only thing a rebuild can break at link
+/// time is the layout that has to carry the member, so it is what a refused rebuild is made of.
+const char* kPushTriangleModule = R"(struct PushValues
+{
+    float4 tint;
+};
+
+[[vk::push_constant]] PushValues pc;
+
+struct VSOutput
+{
+    float4 position : SV_Position;
+};
+
+[shader("vertex")]
+VSOutput vertMain(uint vertexId : SV_VertexID)
+{
+    float2 corner = vertexId == 0 ? float2(-0.8, -0.8) : (vertexId == 1 ? float2(0.8, -0.8) : float2(0.0, 0.8));
+    VSOutput output;
+    output.position = float4(corner, 0.0, 1.0);
+    return output;
+}
+
+[shader("fragment")]
+float4 fragMain(VSOutput input) : SV_Target
+{
+    return pc.tint;
+}
+)";
+
 bool createGLWindow(SDLNativeWindow& window, const char* title)
 {
     if (!window.init()) {
@@ -246,7 +276,22 @@ class GLShaderHotReloadTest : public ::testing::Test
 
     /// One recorded frame through the RHI, read back. The stages call beginFrame() before they
     /// record, and so does this: that is the hook a lazily rebuilt program appears on.
-    std::vector<unsigned char> drawFrame(IGraphicsPipeline& pipeline)
+    std::vector<unsigned char> drawFrame(IGraphicsPipeline& pipeline) { return drawFrameImpl(pipeline, nullptr, nullptr, 0); }
+
+    /// The same frame with push constants written after the pipeline is bound, which is the order the
+    /// sink requires: the program it writes into is the bound one.
+    std::vector<unsigned char> drawFrameWithPush(IGraphicsPipeline&   pipeline,
+                                                 IPipelineLayout&     layout,
+                                                 const void*          data,
+                                                 uint32_t             size)
+    {
+        return drawFrameImpl(pipeline, &layout, data, size);
+    }
+
+    std::vector<unsigned char> drawFrameImpl(IGraphicsPipeline& pipeline,
+                                             IPipelineLayout*   pushLayout,
+                                             const void*        pushData,
+                                             uint32_t           pushSize)
     {
         std::vector<std::shared_ptr<CommandBuffer>> buffers;
         _render->allocateCommandBuffers(1, buffers);
@@ -272,6 +317,9 @@ class GLShaderHotReloadTest : public ::testing::Test
         command.beginRendering(rendering);
         command.setViewport(0.0f, 0.0f, static_cast<float>(kSize), static_cast<float>(kSize), 0.0f, 1.0f);
         command.bindPipeline(&pipeline);
+        if (pushLayout != nullptr) {
+            command.pushConstants(pushLayout, EShaderStage::Vertex | EShaderStage::Fragment, 0, pushSize, pushData);
+        }
         command.draw(3, 1, 0, 0);
         command.endRendering(rendering);
         if (!command.end()) {
@@ -398,13 +446,79 @@ TEST_F(GLShaderHotReloadTest, KeepsTheLastGoodProgramWhenTheEditCannotBeExpresse
     writeText("Triangle.slang", kStorageBufferModule);
     ASSERT_TRUE(waitForReload(1)) << "the edit has to reach the storage before the pipeline can judge it";
 
-    const std::vector<unsigned char> after = drawFrame(*pipeline);
+    // The refusal is a fact in the log as well as a field on the object: one line, carrying the
+    // description's key and the verdict, so a reader who was not in the debugger can see why the
+    // frame did not change.
+    testing::internal::CaptureStdout();
+    const std::vector<unsigned char> after  = drawFrame(*pipeline);
+    const std::string                logged = testing::internal::GetCapturedStdout();
     ASSERT_EQ(after.size(), static_cast<std::size_t>(kSize) * kSize * 4);
     EXPECT_EQ(pipeline->lastFailure().code, gl::EProgramFailure::RefusedCapability)
         << gl::programFailureName(pipeline->lastFailure().code) << " -- " << pipeline->lastFailure().detail;
     EXPECT_EQ(centreOf(after), kOrangePixel) << "the last program that linked is still the one drawing";
     EXPECT_EQ(pipeline->programKey(), keyBefore) << "a refused edit does not become this program's identity";
     EXPECT_EQ(pipeline->getHandle(), handleBefore);
+
+    const std::string label = "GL program '" + pipeline->programKey() + "'";
+    EXPECT_NE(logged.find("GL program '"), std::string::npos) << "a refused edit is logged, not only stored: " << logged;
+    EXPECT_NE(logged.find(gl::programFailureName(pipeline->lastFailure().code)), std::string::npos) << logged;
+    EXPECT_EQ(logged.find("GL program '"), logged.rfind("GL program '")) << "reported once, not every frame";
+}
+
+/// A rebuild that cannot become a program is named and the pipeline stops drawing it: build() fails
+/// closed on purpose, because drawing with the previous program against the new descriptor would
+/// silently pair an old shader with state it was not built for. What was missing is the name -- the
+/// caller saw a pipeline that stopped drawing and no reason anywhere.
+TEST_F(GLShaderHotReloadTest, NamesARefusedRebuildInsteadOfGoingQuiet)
+{
+    writeText("Push.slang", kPushTriangleModule);
+
+    std::shared_ptr<IPipelineLayout> wide = IPipelineLayout::create(
+        _render.get(),
+        "PushWide",
+        {PushConstantRange{.offset = 0, .size = 16, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment}},
+        {});
+    ASSERT_NE(wide, nullptr);
+
+    GraphicsPipelineCreateInfo ci{};
+    ci.primitiveType               = EPrimitiveType::TriangleList;
+    ci.rasterizationState.cullMode = ECullMode::None;
+    ci.shaderDesc.shaderName       = "Push.slang";
+    ci.pipelineLayout              = wide.get();
+
+    gl::FProgramFailure                 failure;
+    std::shared_ptr<GLGraphicsPipeline> pipeline = GLGraphicsPipeline::createFromDesc(_render.get(), ci, &failure);
+    ASSERT_NE(pipeline, nullptr) << "GL program '" << failure.label << "': " << gl::programFailureName(failure.code)
+                                << " -- " << failure.detail;
+
+    const float                      orange[4] = {1.0f, 0.25f, 0.0f, 1.0f};
+    const std::vector<unsigned char> before    = drawFrameWithPush(*pipeline, *wide, orange, sizeof(orange));
+    ASSERT_EQ(before.size(), static_cast<std::size_t>(kSize) * kSize * 4);
+    EXPECT_EQ(centreOf(before), kOrangePixel) << "the push member reaches the uniform it was resolved to";
+    EXPECT_EQ(pipeline->lastFailure().code, gl::EProgramFailure::None);
+
+    // The descriptor now declares a range the module's member does not fit in, so the rebuild cannot
+    // resolve it against the layout it is handed.
+    std::shared_ptr<IPipelineLayout> narrow = IPipelineLayout::create(
+        _render.get(),
+        "PushNarrow",
+        {PushConstantRange{.offset = 0, .size = 8, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment}},
+        {});
+    ASSERT_NE(narrow, nullptr);
+    ci.pipelineLayout = narrow.get();
+    pipeline->updateDesc(ci);
+
+    testing::internal::CaptureStdout();
+    const std::vector<unsigned char> after  = drawFrame(*pipeline);
+    const std::string                logged = testing::internal::GetCapturedStdout();
+    ASSERT_EQ(after.size(), static_cast<std::size_t>(kSize) * kSize * 4);
+    EXPECT_EQ(pipeline->lastFailure().code, gl::EProgramFailure::RefusedCapability) << logged;
+    EXPECT_NE(pipeline->lastFailure().detail.find("tint"), std::string::npos)
+        << "the reason names the member, not just the pass: " << pipeline->lastFailure().detail;
+    EXPECT_EQ(centreOf(after), kClear) << "a failed rebuild fails closed: the frame is the clear value";
+    EXPECT_EQ(pipeline->getHandle(), nullptr) << "the program that could not be rebuilt is not left reachable";
+    EXPECT_TRUE(pipeline->programKey().empty()) << "a program that does not exist has no identity";
+    EXPECT_NE(logged.find("GL program '"), std::string::npos) << "and the caller is told why: " << logged;
 }
 
 /// A description loaded for the first time after its file changed compiles the text as it is now.

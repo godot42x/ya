@@ -296,21 +296,39 @@ std::shared_ptr<GLGraphicsPipeline> GLGraphicsPipeline::createFromSource(IRender
     return pipeline;
 }
 
+bool GLGraphicsPipeline::failBuild(gl::EProgramFailure code, std::string detail)
+{
+    if (_lastFailure.detail.empty()) {
+        _lastFailure = gl::FProgramFailure{.code = code, .label = _label, .detail = std::move(detail)};
+    }
+    return false;
+}
+
+bool GLGraphicsPipeline::refuseBuild(std::string reason)
+{
+    YA_CORE_ERROR("GL pipeline '{}': {}", _label, reason);
+    _lastFailure = gl::FProgramFailure{.code = gl::EProgramFailure::RefusedCapability, .label = _label, .detail = std::move(reason)};
+    return false;
+}
+
 bool GLGraphicsPipeline::build(const GLProgramSource& source)
 {
     // Fail closed: a rebuild attempt that cannot produce a program must not leave
     // the previous one reachable, or a draw would silently use the old shader with
     // the new descriptor.
     cleanup();
-    _label = source.label;
+    _label       = source.label;
+    _lastFailure = {};
     if (!declareBindings()) {
-        return false;
+        return failBuild(gl::EProgramFailure::RefusedCapability,
+                         "a descriptor-set binding this program needs has no GL mapping (see the log line above)");
     }
 
     if (_render == nullptr) {
         YA_CORE_ERROR("GL pipeline '{}': no GL device, so the context's GLSL version cannot be checked",
                       source.label);
-        return false;
+        return failBuild(gl::EProgramFailure::MissingDialect,
+                         "no GL device, so the context's GLSL version cannot be checked");
     }
     const gl::EGlslDialect dialect = _render->glslDialect();
     const uint32_t         version = _render->glslVersion();
@@ -319,18 +337,19 @@ bool GLGraphicsPipeline::build(const GLProgramSource& source)
         const std::string refusal = gl::glslSourceRefusal(stageSource->c_str(), source.label, dialect, version);
         if (!refusal.empty()) {
             YA_CORE_ERROR("{}", refusal);
-            return false;
+            return failBuild(gl::EProgramFailure::RefusedCapability, refusal);
         }
     }
 
     const GLuint vertexShader = compileStage(GL_VERTEX_SHADER, source.vertexGLSL.c_str(), source.label.c_str(), "vertex");
     if (vertexShader == 0) {
-        return false;
+        return failBuild(gl::EProgramFailure::CompileError, "the vertex stage did not compile (see the compile log above)");
     }
     const GLuint fragmentShader = compileStage(GL_FRAGMENT_SHADER, source.fragmentGLSL.c_str(), source.label.c_str(), "fragment");
     if (fragmentShader == 0) {
         glDeleteShader(vertexShader);
-        return false;
+        return failBuild(gl::EProgramFailure::CompileError,
+                         "the fragment stage did not compile (see the compile log above)");
     }
 
     _program = glCreateProgram();
@@ -338,7 +357,7 @@ bool GLGraphicsPipeline::build(const GLProgramSource& source)
         glDeleteShader(vertexShader);
         glDeleteShader(fragmentShader);
         YA_CORE_ERROR("GL pipeline '{}': glCreateProgram failed", source.label);
-        return false;
+        return failBuild(gl::EProgramFailure::CompileError, "glCreateProgram failed");
     }
     glAttachShader(_program, vertexShader);
     glAttachShader(_program, fragmentShader);
@@ -355,18 +374,20 @@ bool GLGraphicsPipeline::build(const GLProgramSource& source)
         glGetProgramInfoLog(_program, static_cast<GLsizei>(log.size()), nullptr, log.data());
         YA_CORE_ERROR("GL pipeline '{}': linking failed: {}", source.label, log.c_str());
         releaseProgram();
-        return false;
+        return failBuild(gl::EProgramFailure::CompileError, std::format("linking failed: {}", log));
     }
 
     glGenVertexArrays(1, &_vao); // GL 4.1 floor: glCreateVertexArrays is 4.5
     if (_vao == 0) {
         YA_CORE_ERROR("GL pipeline '{}': glGenVertexArrays failed", source.label);
         releaseProgram();
-        return false;
+        return failBuild(gl::EProgramFailure::CompileError, "glGenVertexArrays failed");
     }
     if (!linkBindings()) {
         cleanup();
-        return false;
+        return failBuild(gl::EProgramFailure::RefusedCapability,
+                         "a block, sampler or push-constant member the program declares could not be pointed at in "
+                         "the linked program (see the log line above)");
     }
 
     YA_CORE_TRACE("GL pipeline '{}' built: program={} vao={} ({}, {})", source.label, _program, _vao, glslDialectName(dialect), version);
@@ -522,20 +543,16 @@ bool GLGraphicsPipeline::resolvePushMembers()
         if (member.columns > 1 && member.columns != member.components) {
             // The square setters are the only ones this backend can pick without a second shape
             // table; a 2x3 says so by name instead of uploading the wrong nine floats.
-            YA_CORE_ERROR("GL pipeline '{}': push-constant member '{}' is a {}x{} matrix; only square matrices have a "
-                          "uniform this backend maps",
-                          _label,
-                          member.name,
-                          member.columns,
-                          member.components);
-            return false;
+            return refuseBuild(std::format("push-constant member '{}' is a {}x{} matrix; only square matrices have "
+                                           "a uniform this backend maps",
+                                           member.name,
+                                           member.columns,
+                                           member.components));
         }
         if (layout == nullptr) {
-            YA_CORE_ERROR("GL pipeline '{}': the program declares push-constant member '{}' but its create info names "
-                          "no GL pipeline layout",
-                          _label,
-                          member.name);
-            return false;
+            return refuseBuild(std::format("the program declares push-constant member '{}' but its create info names "
+                                           "no GL pipeline layout",
+                                           member.name));
         }
         bool declared = false;
         for (const PushConstantRange& range : layout->pushConstants()) {
@@ -548,21 +565,17 @@ bool GLGraphicsPipeline::resolvePushMembers()
             }
         }
         if (!declared) {
-            YA_CORE_ERROR("GL pipeline '{}': push-constant member '{}' [{}, {}) is not inside any range the pipeline "
-                          "layout declares for its stage",
-                          _label,
-                          member.name,
-                          member.offset,
-                          member.offset + member.bytes);
-            return false;
+            return refuseBuild(std::format("push-constant member '{}' [{}, {}) is not inside any range the pipeline "
+                                           "layout declares for its stage",
+                                           member.name,
+                                           member.offset,
+                                           member.offset + member.bytes));
         }
         target.location = glGetUniformLocation(_program, member.uniform.c_str());
         if (target.location < 0) {
-            YA_CORE_ERROR("GL pipeline '{}': push-constant member '{}' is not the uniform '{}' in the linked program",
-                          _label,
-                          member.name,
-                          member.uniform);
-            return false;
+            return refuseBuild(std::format("push-constant member '{}' is not the uniform '{}' in the linked program",
+                                           member.name,
+                                           member.uniform));
         }
     }
     return true;
@@ -682,14 +695,13 @@ std::shared_ptr<GLGraphicsPipeline> GLGraphicsPipeline::createFromDesc(IRender* 
         return nullptr;
     }
     if (!pipeline->build(translated.source)) {
-        // build() has already said what the context objected to; the code is the same for a module
-        // that never loaded and for text GL refused, because to a caller both mean "this description
-        // cannot be a program on this device".
-        const gl::FProgramFailure rejected{
-            .code   = gl::EProgramFailure::CompileError,
-            .label  = translated.source.label,
-            .detail = "the context rejected the translated GLSL (see the compile log above)",
-        };
+        // build() recorded the site's own verdict -- a compile the driver rejected and a binding this
+        // target has no mapping for are different facts -- so it is the one reported, not a summary.
+        const gl::FProgramFailure rejected = pipeline->_lastFailure.code == gl::EProgramFailure::None
+                                                 ? gl::FProgramFailure{.code   = gl::EProgramFailure::CompileError,
+                                                                       .label  = translated.source.label,
+                                                                       .detail = "the context rejected the translated GLSL (see the compile log above)"}
+                                                 : pipeline->_lastFailure;
         if (failure != nullptr) {
             *failure = rejected;
         }
@@ -844,7 +856,10 @@ bool GLGraphicsPipeline::recreate(const GraphicsPipelineCreateInfo& ci)
     }
     if (!build(translated.source)) {
         _moduleGeneration = translated.moduleGeneration;
-        // build() released the program before the link failed, so nothing is left to name.
+        // build() released the program before the link failed, so nothing is left to name -- but the
+        // reason is: a rebuild that stops drawing without saying why is the one failure a caller
+        // cannot act on.
+        reportFailure(_lastFailure);
         _programKey.clear();
         return false;
     }

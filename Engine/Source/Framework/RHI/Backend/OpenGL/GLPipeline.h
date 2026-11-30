@@ -216,6 +216,16 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
     /// Points every push-constant member at its uniform location in the linked program. Runs with
     /// linkBindings: the location exists only after the program links.
     bool resolvePushMembers();
+
+    /// Records why this build attempt cannot be a program. The code is the site's own verdict -- a
+    /// compile the driver rejected is not the same fact as a binding this target has no mapping for
+    /// -- and the detail names what a reader would otherwise have to grep the log for. A reason a
+    /// deeper site already recorded is kept: the site knows the member, the caller only the pass.
+    bool failBuild(gl::EProgramFailure code, std::string detail);
+
+    /// Logs a refusal and keeps the same words as this build's reason, so `lastFailure()` and the
+    /// log cannot disagree about what was refused.
+    bool refuseBuild(std::string reason);
     /// Whether the module this program was built from is no longer the one the description loads
     /// to. Costs one atomic read while nothing changes, which is every frame but the one after an
     /// edit.

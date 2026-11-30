@@ -109,10 +109,12 @@ ya::GLGraphicsPipeline::create(ya::IRender*)
 ya::GLGraphicsPipeline::createFromDesc(ya::IRender*, ya::GraphicsPipelineCreateInfo const&, ya::gl::FProgramFailure*)
 ya::GLGraphicsPipeline::createFromSource(ya::IRender*, ya::GLProgramSource const&, ya::GraphicsPipelineCreateInfo const&)
 ya::GLGraphicsPipeline::declareBindings()
+ya::GLGraphicsPipeline::failBuild(ya::gl::EProgramFailure, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::GLGraphicsPipeline::getHandle() const
 ya::GLGraphicsPipeline::linkBindings()
 ya::GLGraphicsPipeline::moduleChanged()
 ya::GLGraphicsPipeline::recreate(ya::GraphicsPipelineCreateInfo const&)
+ya::GLGraphicsPipeline::refuseBuild(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::GLGraphicsPipeline::releaseProgram()
 ya::GLGraphicsPipeline::reportFailure(ya::gl::FProgramFailure const&) const
 ya::GLGraphicsPipeline::resolvePushMembers()
