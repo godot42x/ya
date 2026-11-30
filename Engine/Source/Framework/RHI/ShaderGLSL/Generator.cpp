@@ -228,11 +228,20 @@ std::string textureGlslType(spirv_cross::CompilerGLSL& compiler, spirv_cross::Ty
 
 void buildCombinedSamplers(spirv_cross::CompilerGLSL& compiler)
 {
+    // An image the module only Loads (a palette, a lookup table) names no sampler, and the texelFetch
+    // it becomes still has to name one. SPIRV-Cross folds a dummy sampler into the combined name for
+    // exactly that case; with every image carrying a real sampler this creates nothing.
+    const spirv_cross::VariableID dummy = compiler.build_dummy_sampler_for_combined_images();
     compiler.build_combined_image_samplers();
     spirv_cross_util::inherit_combined_sampler_bindings(compiler);
-    for (const auto& combined : compiler.get_combined_image_samplers())
+    for (const auto& combined : compiler.get_combined_image_samplers()) {
+        std::string samplerName = compiler.get_name(combined.sampler_id);
+        if (samplerName.empty() && dummy != spirv_cross::VariableID{}) {
+            samplerName = compiler.get_name(dummy);
+        }
         compiler.set_name(combined.combined_id,
-                          std::string(kCombinedPrefix) + compiler.get_name(combined.image_id) + compiler.get_name(combined.sampler_id));
+                          std::string(kCombinedPrefix) + compiler.get_name(combined.image_id) + samplerName);
+    }
 }
 
 void renameVaryings(spirv_cross::CompilerGLSL& compiler, EShaderStage::T stage)

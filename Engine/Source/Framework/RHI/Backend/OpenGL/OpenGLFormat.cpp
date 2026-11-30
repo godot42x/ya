@@ -58,6 +58,9 @@ bool lookup(EFormat::T format, GLFormatTriple& out)
     case EFormat::R32_SFLOAT:          out = {GL_R32F, GL_RED, GL_FLOAT}; return true;
     case EFormat::R32_UINT:            out = {GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT}; return true;
     case EFormat::R16G16B16A16_SFLOAT: out = {GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT}; return true;
+    // float32 x4 is what a skinning palette needs: half floats would round the matrices' translation
+    // columns, and the palette is a matrix, not a colour.
+    case EFormat::R32G32B32A32_SFLOAT: out = {GL_RGBA32F, GL_RGBA, GL_FLOAT}; return true;
 
     case EFormat::D16_UNORM:           out = {GL_DEPTH_COMPONENT16, GL_DEPTH_COMPONENT, GL_UNSIGNED_SHORT}; return true;
     case EFormat::D32_SFLOAT:          out = {GL_DEPTH_COMPONENT32F, GL_DEPTH_COMPONENT, GL_FLOAT}; return true;

@@ -490,6 +490,9 @@ enum T
     R32_SFLOAT,
     R32_UINT,
     R16G16B16A16_SFLOAT,
+    /// Four float32 channels. A skinning palette packs a 4x4 matrix as four of these texels, so the
+    /// format's precision is the matrix's precision.
+    R32G32B32A32_SFLOAT,
     D16_UNORM,
     D32_SFLOAT,
     D32_SFLOAT_S8_UINT,
@@ -590,6 +593,8 @@ inline constexpr size_t getPixelSize(T format)
         return 4;
     case R16G16B16A16_SFLOAT:
         return 8;
+    case R32G32B32A32_SFLOAT:
+        return 16;
     case R8G8B8A8_UNORM:
     case R8G8B8A8_SRGB:
     case B8G8R8A8_UNORM:
