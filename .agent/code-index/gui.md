@@ -5,6 +5,7 @@
 | 功能与职责 | 源码入口 | 回归验证 |
 | --- | --- | --- |
 | 一帧 UI 快照的共享录制：清屏、compose pass、宿主扩展内容与提交前回调（窗口与离屏共用） | [GUISnapshotRecord.h](../../Engine/Source/Framework/GUI/Runtime/Compose/0_include/GUI/Compose/GUISnapshotRecord.h) | [UIRender main](../../Engine/Programs/UIRender/Source/main.cpp)、GUIWorkbench Document 页 |
+| GUI host 进程核心与可执行文件目录：不初始化文件系统，VFS 挂载由 game runtime 组合 | [AppBootstrap.h](../../Engine/Source/Framework/GUI/Host/0_include/GUI/Host/AppBootstrap.h) | [AppBootstrap.cpp](../../Engine/Source/Framework/GUI/Host/Bootstrap/AppBootstrap.cpp) |
 | 一个渲染目标的 2D 管线与录制器会话：PSO 缓存、上传环与描述符生命周期 | [ScreenDraw.h](../../Engine/Source/Framework/Render/Render2D/0_include/Render2D/ScreenDraw.h) | `./ya test --target ya` |
 | 2D 分批的索引寻址策略：设备没有 base-vertex draw 时在写侧把批起点折进索引，draw 的 base 为 0 | [TextureTableBatch.h](../../Engine/Source/Framework/Render/Render2D/0_include/Render2D/TextureTableBatch.h) | [ScreenBatchIndexBaseTest.cpp](../../Engine/Test/Source/Render2D/ScreenBatchIndexBaseTest.cpp) |
 | 把 ScreenDrawPipelines / ScreenDrawRecorder 的初始化与销毁收进一个设备级对象 | [ScreenDrawSession.h](../../Engine/Source/Framework/Render/Render2D/0_include/Render2D/ScreenDrawSession.h) | [UIRender main](../../Engine/Programs/UIRender/Source/main.cpp) |
