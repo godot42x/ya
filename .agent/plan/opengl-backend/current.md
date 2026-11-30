@@ -55,10 +55,14 @@
   tag，防止旧 SPIR-V 缓存继续使用旧方向。
 - **方向验收**：`HelloMaterial` 的 presentation 与 viewport 截图现在方向一致、都是 2560x1440，
   天空在上、雪地在下的同机位画面；`GreedySnake` 的 HUD 在左上、边框/蛇/苹果方向正确。
-- 3D `HelloMaterial` 的 GL/Vulkan 同机位仍有约 93.5% 像素差异（天空亮度、云、阴影/光照），
-  但方向和构图已一致；这是 2D/GUI 之后的下一层，不混修。
+- **天空盒 cubemap 上传按面拆分**：`CubeMapMemoryView` 的六面在 staging buffer 里连续存放，
+  但 `uploadCubeMapImageResource` 只发一个 `layerCount=6` 的 copy region；GL 侧每面都从同一个
+  buffer offset 取数据，等于把 face 0 复制到六面，天空盒因此是重复面而不是完整天空。现在发六个
+  region，每个带自己的 face offset 和 `baseArrayLayer`；`GLCubeArrayTest` 新增逐面读回用例
+  （修复前六面同色、修复后每面颜色不同）。HelloMaterial 的天空从重复面变为完整天空，构图与
+  Vulkan 一致；剩余亮度/太阳光晕/阴影差异仍明显，不把这次上传修复当色彩闭环。
 
-下一步顺序：处理 `HelloMaterial` 的光照/天空/阴影差异；最后扩到全部 Example 场景矩阵。
+下一步顺序：处理 `HelloMaterial` 的天空亮度/太阳光晕与阴影差异；最后扩到全部 Example 场景矩阵。
 
 ## 历史决策：移植优先
 

@@ -349,6 +349,52 @@ TEST_F(GLCubeArrayTest, AllocatesAndSamplesOneCubePerSixLayers)
     EXPECT_NEAR(centre[1], static_cast<int>(cubeColour(1)), 2) << "cube 1 through the layer coordinate";
 }
 
+/// A CubeMapMemoryView carries six separate faces, but the upload request may describe them as one
+/// multi-layer copy. A backend that treats the six layers as one copy repeats the first face on
+/// every side. The readback names the face, so a location that lands on another side is red.
+TEST_F(GLCubeArrayTest, UploadsEachCubeFaceFromItsOwnRegion)
+{
+    std::array<std::vector<unsigned char>, CubeFace_Count> faceBytes;
+    std::array<TextureMemoryView, CubeFace_Count>          faceViews{};
+    for (uint32_t face = 0; face < CubeFace_Count; ++face) {
+        faceBytes[face].resize(static_cast<std::size_t>(kFace) * kFace * 4);
+        for (std::size_t pixel = 0; pixel < faceBytes[face].size(); pixel += 4) {
+            faceBytes[face][pixel]     = static_cast<unsigned char>(20 + face * 30);
+            faceBytes[face][pixel + 1] = static_cast<unsigned char>(90 + face * 20);
+            faceBytes[face][pixel + 2] = static_cast<unsigned char>(200 - face * 20);
+            faceBytes[face][pixel + 3] = 255;
+        }
+        faceViews[face] = TextureMemoryView{
+            .width    = kFace,
+            .height   = kFace,
+            .channels = 4,
+            .format   = EFormat::R8G8B8A8_UNORM,
+            .data     = faceBytes[face].data(),
+            .dataSize = faceBytes[face].size(),
+        };
+    }
+
+    CubeMapMemoryView memory;
+    memory.label  = "GLCubeFaceUpload";
+    memory.faces  = faceViews;
+    const std::shared_ptr<ImageResource> uploaded = createUploadedImageResource(*_render, memory);
+    ASSERT_NE(uploaded, nullptr);
+    ASSERT_TRUE(uploaded->isValid());
+
+    const auto* glImage = static_cast<const OpenGLImage*>(uploaded->getImage());
+    ASSERT_NE(glImage, nullptr);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, glImage->glHandle());
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    for (uint32_t face = 0; face < CubeFace_Count; ++face) {
+        std::vector<unsigned char> pixels(static_cast<std::size_t>(kFace) * kFace * 4, 0);
+        glGetTexImage(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+        EXPECT_EQ(static_cast<int>(pixels[0]), static_cast<int>(20 + face * 30)) << "face " << face;
+        EXPECT_EQ(static_cast<int>(pixels[1]), static_cast<int>(90 + face * 20)) << "face " << face;
+        EXPECT_EQ(static_cast<int>(pixels[2]), static_cast<int>(200 - face * 20)) << "face " << face;
+    }
+}
+
 #endif
 
 } // namespace ya
