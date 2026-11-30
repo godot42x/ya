@@ -245,6 +245,7 @@ TEST(ShaderGlslGen, PushConstantBecomesAnOrdinaryUniform)
     ASSERT_EQ(fragment->reflection.push.size(), 2u);
     const PushUniform& tint = fragment->reflection.push[0];
     EXPECT_EQ(tint.name, "tint");
+    EXPECT_EQ(tint.uniform, "pc.tint") << "the sink queries glGetUniformLocation with this";
     EXPECT_EQ(tint.stage, EShaderStage::Fragment);
     EXPECT_EQ(tint.offset, 0u);
     EXPECT_EQ(tint.kind, EScalarKind::Float);
@@ -299,6 +300,7 @@ TEST(ShaderGlslGen, PushConstantMembersCarryTheirUniformType)
     EXPECT_EQ(scale.bytes, 12u);
 
     const PushUniform& basis = byName("basis");
+    EXPECT_EQ(basis.uniform, "pc.basis") << "the block instance is the shader's own name, not a fixed 'pc'";
     EXPECT_EQ(basis.kind, EScalarKind::Float);
     EXPECT_EQ(basis.components, 3u) << "a mat3 has three rows";
     EXPECT_EQ(basis.columns, 3u);

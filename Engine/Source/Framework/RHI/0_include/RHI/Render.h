@@ -355,6 +355,12 @@ struct YA_RHI_API IRender : public plat_base<IRender>
 
     virtual bool supportsGeometryShader() const { return getCapabilities().geometryShader; }
     virtual bool supportsPushConstants() const { return getCapabilities().pushConstant; }
+    /// Whether a layout's push-constant ranges are still carried, without a push-constant stage --
+    /// GL writes each member as a uniform value. Asked separately from \c supportsPushConstants
+    /// because the two answer different things: the device fact is that this backend has no such
+    /// stage, and this is what the recorder does instead. A backend that answers neither refuses
+    /// the layout by name rather than dropping bytes.
+    virtual bool emulatesPushConstants() const { return false; }
     virtual bool supportsMeshShader() const { return getCapabilities().meshShader; }
     virtual bool supportsComputeIndirect() const
     {

@@ -295,6 +295,7 @@ Reflection reflectStage(spirv_cross::CompilerGLSL& compiler, EShaderStage::T sta
             const bool        rowMajor      = compiler.has_member_decoration(block.base_type_id, memberIndex, spv::DecorationRowMajor);
             reflection.push.push_back(PushUniform{
                 compiler.get_member_name(block.base_type_id, memberIndex),
+                std::format("{}.{}", compiler.get_name(block.id), compiler.get_member_name(block.base_type_id, memberIndex)),
                 stage,
                 compiler.get_member_decoration(block.base_type_id, memberIndex, spv::DecorationOffset),
                 scalarKind(member.basetype),

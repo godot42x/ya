@@ -457,6 +457,155 @@ bool GLGraphicsPipeline::declareBindings()
     return true;
 }
 
+namespace
+{
+
+/// Writes one push-constant member's bytes into its uniform. The setter follows the TRANSLATOR's
+/// description (kind, component count, and whether the matrix is row-major), not the GLSL struct:
+/// a member's bytes are laid out by the SPIR-V push layout, and the two layouts have nothing in
+/// common beyond the values. False for a shape without a setter -- resolvePushMembers() refuses
+/// those at link, so this is the last line rather than the first.
+bool uploadPushMember(GLint location, const gl::glslgen::PushUniform& member, const void* source)
+{
+    const auto* floats = static_cast<const float*>(source);
+    const auto* ints   = static_cast<const GLint*>(source);
+    const auto* uints  = static_cast<const GLuint*>(source);
+    if (member.columns > 1) {
+        const GLboolean transpose = member.rowMajor ? GL_TRUE : GL_FALSE;
+        switch (member.columns) {
+        case 2: glUniformMatrix2fv(location, 1, transpose, floats); return true;
+        case 3: glUniformMatrix3fv(location, 1, transpose, floats); return true;
+        case 4: glUniformMatrix4fv(location, 1, transpose, floats); return true;
+        default: return false;
+        }
+    }
+    switch (member.kind) {
+    case gl::glslgen::EScalarKind::Float:
+        switch (member.components) {
+        case 1: glUniform1fv(location, 1, floats); return true;
+        case 2: glUniform2fv(location, 1, floats); return true;
+        case 3: glUniform3fv(location, 1, floats); return true;
+        case 4: glUniform4fv(location, 1, floats); return true;
+        default: return false;
+        }
+    case gl::glslgen::EScalarKind::Int:
+    case gl::glslgen::EScalarKind::Bool: // a bool uniform takes an int; the bytes are a 0/1 word
+        switch (member.components) {
+        case 1: glUniform1iv(location, 1, ints); return true;
+        case 2: glUniform2iv(location, 1, ints); return true;
+        case 3: glUniform3iv(location, 1, ints); return true;
+        case 4: glUniform4iv(location, 1, ints); return true;
+        default: return false;
+        }
+    case gl::glslgen::EScalarKind::Uint:
+        switch (member.components) {
+        case 1: glUniform1uiv(location, 1, uints); return true;
+        case 2: glUniform2uiv(location, 1, uints); return true;
+        case 3: glUniform3uiv(location, 1, uints); return true;
+        case 4: glUniform4uiv(location, 1, uints); return true;
+        default: return false;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+bool GLGraphicsPipeline::resolvePushMembers()
+{
+    if (_pushMembers.empty()) {
+        return true;
+    }
+    const auto* layout = dynamic_cast<const GLPipelineLayout*>(_ci.pipelineLayout);
+    for (GLPushMember& target : _pushMembers) {
+        const gl::glslgen::PushUniform& member = target.member;
+        if (member.columns > 1 && member.columns != member.components) {
+            // The square setters are the only ones this backend can pick without a second shape
+            // table; a 2x3 says so by name instead of uploading the wrong nine floats.
+            YA_CORE_ERROR("GL pipeline '{}': push-constant member '{}' is a {}x{} matrix; only square matrices have a "
+                          "uniform this backend maps",
+                          _label,
+                          member.name,
+                          member.columns,
+                          member.components);
+            return false;
+        }
+        if (layout == nullptr) {
+            YA_CORE_ERROR("GL pipeline '{}': the program declares push-constant member '{}' but its create info names "
+                          "no GL pipeline layout",
+                          _label,
+                          member.name);
+            return false;
+        }
+        bool declared = false;
+        for (const PushConstantRange& range : layout->pushConstants()) {
+            if ((static_cast<uint32_t>(range.stageFlags) & target.stageMask) == 0) {
+                continue;
+            }
+            if (member.offset >= range.offset && member.offset + member.bytes <= range.offset + range.size) {
+                declared = true;
+                break;
+            }
+        }
+        if (!declared) {
+            YA_CORE_ERROR("GL pipeline '{}': push-constant member '{}' [{}, {}) is not inside any range the pipeline "
+                          "layout declares for its stage",
+                          _label,
+                          member.name,
+                          member.offset,
+                          member.offset + member.bytes);
+            return false;
+        }
+        target.location = glGetUniformLocation(_program, member.uniform.c_str());
+        if (target.location < 0) {
+            YA_CORE_ERROR("GL pipeline '{}': push-constant member '{}' is not the uniform '{}' in the linked program",
+                          _label,
+                          member.name,
+                          member.uniform);
+            return false;
+        }
+    }
+    return true;
+}
+
+bool GLGraphicsPipeline::applyPushConstants(EShaderStage::T stages, uint32_t offset, uint32_t size, const void* data)
+{
+    if (_program == 0 || data == nullptr || size == 0) {
+        return _program != 0;
+    }
+    const auto* bytes = static_cast<const uint8_t*>(data);
+    const uint32_t end = offset + size;
+    for (const GLPushMember& target : _pushMembers) {
+        if ((target.stageMask & stages) == 0) {
+            continue;
+        }
+        const gl::glslgen::PushUniform& member     = target.member;
+        const uint32_t                  memberEnd  = member.offset + member.bytes;
+        if (memberEnd <= offset || member.offset >= end) {
+            continue; // this call does not name it; it keeps the value it had
+        }
+        if (member.offset < offset || memberEnd > end) {
+            // A range that starts or ends inside a member has no setter: half a value would leave
+            // the other half stale, which is exactly the silent substitution this backend refuses.
+            YA_CORE_ERROR("GL pipeline '{}': push-constant range [{}, {}) splits member '{}' [{}, {})",
+                          _label,
+                          offset,
+                          end,
+                          member.name,
+                          member.offset,
+                          memberEnd);
+            return false;
+        }
+        if (!uploadPushMember(target.location, member, bytes + (member.offset - offset))) {
+            YA_CORE_ERROR("GL pipeline '{}': push-constant member '{}' has no uniform setter for its shape",
+                          _label,
+                          member.name);
+            return false;
+        }
+    }
+    return true;
+}
+
 bool GLGraphicsPipeline::linkBindings()
 {
     if (_program == 0) {
@@ -517,7 +666,9 @@ bool GLGraphicsPipeline::linkBindings()
         }
         glUniform1iv(location, static_cast<GLsizei>(binding.count), units.data());
     }
-    return true;
+    // The push-constant members join the same step: their locations exist only once the program has
+    // linked, and a member the program does not expose has to fail the link rather than a draw.
+    return resolvePushMembers();
 }
 
 std::shared_ptr<GLGraphicsPipeline> GLGraphicsPipeline::createFromDesc(IRender*                          render,
@@ -560,7 +711,7 @@ bool GLGraphicsPipeline::reportFailure(const gl::FProgramFailure& failure) const
 }
 
 bool GLGraphicsPipeline::sourceFromDesc(const ShaderDesc& desc, FTranslated& translated,
-                                        gl::FProgramFailure* failure) const
+                                        gl::FProgramFailure* failure)
 {
     translated   = {};
     _lastFailure = {};
@@ -644,6 +795,26 @@ bool GLGraphicsPipeline::sourceFromDesc(const ShaderDesc& desc, FTranslated& tra
     }
     if (source.vertexGLSL.empty() || source.fragmentGLSL.empty()) {
         return fail(gl::EProgramFailure::MissingEntry, "the translator returned no vertex or no fragment source");
+    }
+
+    // The translator's reflection is what names the uniforms the sink has to write, so it travels
+    // with the source: a program that failed to link publishes no members, and the next successful
+    // one replaces the table wholesale (sourceFromDesc clears it first).
+    _pushMembers.clear();
+    for (const gl::glslgen::StageResult& stageResult : generated.stages) {
+        for (const gl::glslgen::PushUniform& member : stageResult.reflection.push) {
+            const auto existing = std::ranges::find_if(
+                _pushMembers, [&member](const GLPushMember& known) { return known.member.name == member.name; });
+            if (existing != _pushMembers.end()) {
+                // The same uniform in both stages is one location after linking; the mask is what
+                // keeps a vertex-only recorder call from writing a fragment-only member.
+                existing->stageMask |= static_cast<uint8_t>(member.stage);
+                continue;
+            }
+            _pushMembers.push_back(GLPushMember{.member     = member,
+                                                .location   = -1,
+                                                .stageMask  = static_cast<uint8_t>(member.stage)});
+        }
     }
 
     translated.programKey = programKeyOf(desc, *stages, dialect, version);

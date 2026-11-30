@@ -26,7 +26,7 @@ std::shared_ptr<IPipelineLayout> IPipelineLayout::create(
     // pass that owns this layout would record stale bytes and look like a black frame. The
     // device fact is a creation gate, not a hint: refuse the layout here, by name, at the one
     // place that sees both the ranges and who asked for them.
-    if (!pushConstants.empty() && !render->supportsPushConstants()) {
+    if (!pushConstants.empty() && !render->supportsPushConstants() && !render->emulatesPushConstants()) {
         YA_CORE_ERROR("pipeline layout '{}' declares {} push-constant range(s), but the {} backend has no "
                       "push-constant stage; the pass that owns this layout cannot run on this device",
                       label,
@@ -76,7 +76,7 @@ std::shared_ptr<IPipelineLayout> IPipelineLayout::create(
                 layouts.push_back(layout->getLayoutInfo());
             }
         }
-        return makeShared<GLPipelineLayout>(label, std::move(layouts));
+        return makeShared<GLPipelineLayout>(label, std::move(layouts), pushConstants);
     }
 #endif
     default:

@@ -277,9 +277,9 @@ void GLRender::deriveCapabilities()
     const bool bComputeFloor     = bEs ? atLeast(3, 1) : atLeast(4, 3);
     _capabilities.computeShader  = bComputeFloor;
     _capabilities.storageBuffer  = bComputeFloor;
-    // GL has no push-constant stage and GL 4.1 will not grow one; the recorder's
-    // applyPushConstants() refuses by name, so a layout that declares ranges here
-    // would be a pass whose parameters never reach the shader.
+    // GL has no push-constant stage and GL 4.1 will not grow one. This stays false because it is a
+    // device fact, not a choice: the bytes reach the shader through emulatesPushConstants() (each
+    // member as a uniform value), which is a property of this backend, not of the device.
     _capabilities.pushConstant   = false;
     // The CONTEXT may offer indirect draws from GL 4.0 on, but this sink still refuses
     // them by name; a caller that reads true here would take a path that fails at replay.

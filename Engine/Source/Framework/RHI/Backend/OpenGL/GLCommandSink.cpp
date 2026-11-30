@@ -430,12 +430,20 @@ void GLCommandSink::applySetDepthBias(float constantFactor, float clamp, float s
     (void)clamp;
 }
 
-void GLCommandSink::applyPushConstants(IPipelineLayout*, EShaderStage::T, uint32_t, uint32_t, const void*)
+void GLCommandSink::applyPushConstants(IPipelineLayout* pipelineLayout, EShaderStage::T stages, uint32_t offset, uint32_t size,
+                                        const void* data)
 {
-    // GL has no push-constant stage. The bytes would have to become uniform values, and
-    // which uniform holds which member is the reflection the bake produces (P4); writing
-    // them into "some" block here would be the silent substitution this backend refuses.
-    gl::reportUnimplemented("pushConstants");
+    // GL has no push-constant stage: the bytes become uniform values of the bound program, one
+    // member at a time. Without that program there is no member table to write into, and writing
+    // into whatever program is current would be the silent substitution this backend refuses.
+    if (_pipeline == nullptr || _pipeline->program() == 0) {
+        refuseCommand("push constants without a bound program");
+        return;
+    }
+    (void)pipelineLayout; // the program resolved its members against this layout at link time
+    if (!_pipeline->applyPushConstants(stages, offset, size, data)) {
+        refuseCommand("push constants the linked program cannot take");
+    }
 }
 
 void GLCommandSink::applyDebugBeginLabel(const char*, const float*) {}

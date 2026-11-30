@@ -110,7 +110,8 @@ enum class EScalarKind
 /// offset, never what a setter reads.
 struct PushUniform
 {
-    std::string     name;
+    std::string     name;    ///< the member's own name in the block
+    std::string     uniform; ///< the emitted GLSL name to query: <block instance>.<member>, e.g. pc.tint
     EShaderStage::T stage        = EShaderStage::Vertex; ///< the stage whose program reads it
     uint32_t        offset       = 0;
     EScalarKind     kind         = EScalarKind::Float;

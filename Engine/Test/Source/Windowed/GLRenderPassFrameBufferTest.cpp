@@ -377,26 +377,29 @@ TEST_F(GLRenderPassFrameBufferTest, StateCacheIsTheOnlyFramebufferAuthority)
     EXPECT_EQ(glGetError(), GLenum(GL_NO_ERROR));
 }
 
-/// GL has no push-constant stage and GL 4.1 will not grow one, so a layout that declares
-/// ranges here would be a pass whose parameters never reach the shader. The device fact is
-/// checked at creation, and the refusal names the layout: "unsupported" alone would leave the
-/// reader grepping every pass to find which one just lost its parameters.
-TEST_F(GLRenderPassFrameBufferTest, PushConstantLayoutIsRefusedByName)
+/// GL has no push-constant stage and GL 4.1 will not grow one: that is what the device capability
+/// answers, and it stays false. The layout still exists, because this backend carries the ranges
+/// another way -- the program writes each member as a uniform value -- and the query that says so
+/// is separate. A caller that read only the device fact would skip the pass's parameters, which is
+/// why the two questions are asked in that order (GLPushConstantTest draws what it produces).
+TEST_F(GLRenderPassFrameBufferTest, PushConstantLayoutIsCarriedByTheProgram)
 {
     EXPECT_FALSE(_render->getCapabilities().pushConstant);
     EXPECT_FALSE(_render->supportsPushConstants());
+    EXPECT_TRUE(_render->emulatesPushConstants());
 
-    testing::internal::CaptureStdout();
     const std::shared_ptr<IPipelineLayout> layout = IPipelineLayout::create(
         _render.get(),
-        "GLPushConstantRefusal_TestLayout",
+        "GLPushConstant_TestLayout",
         {PushConstantRange{.offset = 0, .size = 16, .stageFlags = EShaderStage::Vertex}},
         {});
-    const std::string log = testing::internal::GetCapturedStdout();
-
-    EXPECT_EQ(layout, nullptr);
-    EXPECT_NE(log.find("GLPushConstantRefusal_TestLayout"), std::string::npos)
-        << "the refusal must name the layout, not only say it is unsupported; captured: " << log;
+    ASSERT_NE(layout, nullptr)
+        << "the emulation is what turns the range into uniforms; refusing here would make it unreachable";
+    const auto* glLayout = dynamic_cast<const GLPipelineLayout*>(layout.get());
+    ASSERT_NE(glLayout, nullptr);
+    ASSERT_EQ(glLayout->pushConstants().size(), 1u);
+    EXPECT_EQ(glLayout->pushConstants().front().size, 16u);
+    EXPECT_EQ(glLayout->pushConstants().front().stageFlags, EShaderStage::Vertex);
 }
 
 /// 675: the frame path asks the device whether the work was submitted, and GL has an answer.

@@ -67,6 +67,11 @@ struct YA_RHI_BACKEND_API GLRender final : public IRender
                                                           void*                     fence = nullptr) override;
     [[nodiscard]] const RenderCapabilities& getCapabilities() const override { return _capabilities; }
 
+    /// The device has no push-constant stage (\c getCapabilities().pushConstant stays false); the
+    /// sink writes the recorder's bytes as uniform values instead, so a layout's ranges are still
+    /// honoured and must not be refused at creation.
+    bool emulatesPushConstants() const override { return true; }
+
     /// What this backend can store and transfer per format, from the one table that
     /// maps a format to its GL triple. A format it cannot name answers false instead of
     /// silently getting a substitute.

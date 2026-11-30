@@ -3,6 +3,7 @@
 #include "GLShaderDialect.h"
 
 #include "RHI/Core/Pipeline.h"
+#include "RHI/ShaderGLSL/Generator.h"
 
 #include "glad/glad.h"
 
@@ -90,6 +91,17 @@ struct GLBufferBinding
     std::string name;
 };
 
+/// One push-constant member of the linked program: the translator's description of it (where the
+/// recorder's bytes place it, and what GL call writes it) plus the uniform location pc.<name> as
+/// this program linked. The location is the join to the emitted GLSL; the offset is the join to
+/// the recorder's bytes, and the two layouts have nothing to do with each other.
+struct GLPushMember
+{
+    gl::glslgen::PushUniform member;
+    GLint                     location  = -1;
+    uint8_t                   stageMask = 0; ///< EShaderStage::T bits of every stage that declares it
+};
+
 /// One sampled image the linked program uses, and the texture unit it was assigned.
 struct GLTextureBinding
 {
@@ -162,6 +174,17 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
     /// exists once and both sides read it from here.
     [[nodiscard]] const std::vector<GLBufferBinding>&  bufferBindings() const { return _bufferBindings; }
     [[nodiscard]] const std::vector<GLTextureBinding>& textureBindings() const { return _textureBindings; }
+    /// The push-constant members this program resolved, with their uniform locations. The sink
+    /// writes their values; a member the linked program does not expose is refused at link, so an
+    /// empty table means the shader declared none (or the layout refused it).
+    [[nodiscard]] const std::vector<GLPushMember>& pushMembers() const { return _pushMembers; }
+
+    /// Writes the recorder's push-constant bytes in [offset, offset + size) into this program's
+    /// uniforms. Only the members the recorder's call targets -- stage in \p stages, and fully
+    /// inside that window -- are written; every other member keeps the value it had. False when a
+    /// range splits a member or names a member the layout never declared, because no uniform setter
+    /// writes half a value and guessing the other half would be a silent substitution.
+    bool applyPushConstants(EShaderStage::T stages, uint32_t offset, uint32_t size, const void* data);
 
     /// The identity a program cache keys on: the description's key, the module it materialised,
     /// this device's GLSL dialect and version, and the translator's version.
@@ -186,8 +209,13 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
     /// becomes a program.
     bool build(const GLProgramSource& source);
     /// Translates the description's module into this device's GLSL: the one place a
-    /// ShaderDesc stops being SPIR-V.
-    bool sourceFromDesc(const ShaderDesc& desc, FTranslated& translated, gl::FProgramFailure* failure) const;
+    /// ShaderDesc stops being SPIR-V. Also takes the translator's push-constant reflection into
+    /// \c _pushMembers, because that is what names the uniforms the sink has to write.
+    bool sourceFromDesc(const ShaderDesc& desc, FTranslated& translated, gl::FProgramFailure* failure);
+
+    /// Points every push-constant member at its uniform location in the linked program. Runs with
+    /// linkBindings: the location exists only after the program links.
+    bool resolvePushMembers();
     /// Whether the module this program was built from is no longer the one the description loads
     /// to. Costs one atomic read while nothing changes, which is every frame but the one after an
     /// edit.
@@ -207,6 +235,7 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
 
     std::vector<GLBufferBinding>  _bufferBindings;
     std::vector<GLTextureBinding> _textureBindings;
+    std::vector<GLPushMember>     _pushMembers;
     GLRender*                     _render = nullptr;
     std::string                   _label;
     GraphicsPipelineCreateInfo    _ci{};
@@ -221,17 +250,20 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
     mutable gl::FProgramFailure _lastFailure{};
 };
 
-/// GL has no pipeline-layout object, so this one keeps the two things a program needs
-/// from it: its name, and what each descriptor set declares. It holds no binding points
-/// or texture units of its own -- those belong to a linked program, because they depend
-/// on which blocks and samplers that program actually has. Push constants are the RHI's
-/// portable budget rather than a GL stage, and the compatible-pipeline bake is what
-/// decides whether they become an SSBO or a uniform (P4/P5).
+/// GL has no pipeline-layout object, so this one keeps the three things a program needs
+/// from it: its name, what each descriptor set declares, and the push-constant ranges the
+/// recorder fills. It holds no binding points or texture units of its own -- those belong to
+/// a linked program, because they depend on which blocks and samplers that program actually
+/// has. The ranges are kept because the emulation is per member: a program resolves each one's
+/// uniform location, and the ranges are what says which of them a recorder call may write.
 struct YA_RHI_BACKEND_API GLPipelineLayout final : public IPipelineLayout
 {
   public:
-    GLPipelineLayout(std::string label, std::vector<DescriptorSetLayoutDesc> descriptorSetLayouts)
-        : _label(std::move(label)), _descriptorSetLayouts(std::move(descriptorSetLayouts))
+    GLPipelineLayout(std::string label, std::vector<DescriptorSetLayoutDesc> descriptorSetLayouts,
+                     std::vector<PushConstantRange> pushConstants)
+        : _label(std::move(label))
+        , _descriptorSetLayouts(std::move(descriptorSetLayouts))
+        , _pushConstants(std::move(pushConstants))
     {
     }
 
@@ -245,9 +277,13 @@ struct YA_RHI_BACKEND_API GLPipelineLayout final : public IPipelineLayout
         return _descriptorSetLayouts;
     }
 
+    /// The ranges the recorder fills, for the program to resolve its members against.
+    [[nodiscard]] const std::vector<PushConstantRange>& pushConstants() const { return _pushConstants; }
+
   private:
     std::string                          _label;
     std::vector<DescriptorSetLayoutDesc> _descriptorSetLayouts;
+    std::vector<PushConstantRange>       _pushConstants;
 };
 
 } // namespace ya
