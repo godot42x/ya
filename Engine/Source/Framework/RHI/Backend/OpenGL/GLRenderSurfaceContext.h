@@ -5,11 +5,13 @@
 #include "RHI/Core/RenderSurfaceContext.h"
 
 #include <memory>
+#include <vector>
 
 namespace ya
 {
 
 struct GLRender;
+struct ImageResource;
 class CommandBuffer;
 
 /// One window's presentation on the GL device: the default framebuffer and the swap.
@@ -70,6 +72,13 @@ struct YA_RHI_BACKEND_API GLRenderSurfaceContext final : IRenderSurfaceContext
     /// path, and the frame's own submission still carries it -- there is no second way
     /// to present.
     std::unique_ptr<CommandBuffer> _presentCommand;
+    /// The offscreen image the compose graph writes. GL cannot attach the default
+    /// framebuffer to a render graph, so this is the image `present()` blits to it.
+    std::vector<std::shared_ptr<ImageResource>> _presentationImages;
+    /// Last state a compose listener was told about. The drawable size changes without a
+    /// swapchain object being rebuilt, so begin() is where that change becomes an event.
+    Extent2D        _lastExtent{};
+    EPresentMode::T _lastPresentMode = EPresentMode::FIFO;
 };
 
 } // namespace ya

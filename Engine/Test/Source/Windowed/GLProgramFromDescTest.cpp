@@ -92,6 +92,7 @@ std::string deviceLabel(std::string_view shaderName, std::vector<std::string> de
     desc.shaderName = std::string(shaderName);
     desc.defines    = std::move(defines);
     desc.defines.push_back("YA_SKINNING_TEXTURE 1");
+    desc.defines.push_back("YA_GL 1");
     return desc.cacheKey();
 }
 

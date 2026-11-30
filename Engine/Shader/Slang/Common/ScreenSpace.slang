@@ -18,7 +18,13 @@
 /// Clip position of a fullscreen triangle vertex -> the uv this pass samples.
 inline float2 screenUVFromClipPos(float2 clipXY)
 {
-    return clipXY * 0.5 + 0.5;
+    float2 uv = clipXY * 0.5 + 0.5;
+#if defined(YA_GL)
+    // The GL translator flips gl_Position.y; the vertex position this uv came from did not
+    // move, so the sample has to cross the same axis to land on the texel it covers.
+    uv.y = 1.0 - uv.y;
+#endif
+    return uv;
 }
 
 /// Storage uv of a flipped target -> clip position, for the projection matrices.

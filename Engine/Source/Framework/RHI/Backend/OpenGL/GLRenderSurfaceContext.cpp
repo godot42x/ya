@@ -2,8 +2,11 @@
 
 #include "GLRender.h"
 
+#include "GLFrameBuffer.h"
 #include "RHI/Core/CommandBuffer.h"
+#include "RHI/Core/FrameBuffer.h"
 #include "RHI/Core/ImageResource.h"
+#include "RHI/Core/RenderResourceFactory.h"
 // The constructor takes the window by its RHI type and binds the seam base from it, so
 // the derivation has to be complete here.
 #include "RHI/NativeWindow.h"
@@ -12,8 +15,43 @@
 
 #include "glad/glad.h"
 
+#include <format>
+
 namespace ya
 {
+
+namespace
+{
+
+/// GL's default framebuffer cannot be sampled or attached to the display graph. The
+/// composer therefore writes one ordinary image, and this is the one seam that copies
+/// it to the drawable: a same-size, same-format blit, with the FBO borrowed from the
+/// device cache. The state cache is synced through GLFrameBuffer so no later pass sees
+/// a framebuffer it did not bind.
+void blitPresentationImage(GLRender& render, const std::shared_ptr<ImageResource>& resource)
+{
+    if (!resource || !resource->isValid()) {
+        return;
+    }
+    FrameBufferCreateInfo ci;
+    ci.label  = "GL presentation read";
+    ci.width  = resource->getWidth();
+    ci.height = resource->getHeight();
+    ci.colorImages.push_back(resource->getImageShared());
+
+    auto* framebuffer = render.frameBufferCache().acquire(ci);
+    if (framebuffer == nullptr || !framebuffer->begin(nullptr)) {
+        return;
+    }
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glReadBuffer(GL_COLOR_ATTACHMENT0);
+    glBlitFramebuffer(0, 0, static_cast<GLint>(ci.width), static_cast<GLint>(ci.height),
+                      0, 0, static_cast<GLint>(ci.width), static_cast<GLint>(ci.height),
+                      GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    framebuffer->end(nullptr);
+}
+
+} // namespace
 
 GLRenderSurfaceContext::GLRenderSurfaceContext(GLRender& render, INativeWindow& window,
                                                const SwapchainCreateInfo& ci)
@@ -32,6 +70,8 @@ GLRenderSurfaceContext::~GLRenderSurfaceContext()
 bool GLRenderSurfaceContext::init(const SwapchainCreateInfo& ci)
 {
     _swapchain.recreate(ci);
+    _lastExtent      = _swapchain.getExtent();
+    _lastPresentMode = _swapchain.getPresentMode();
     if (!_render.makeCurrent()) {
         YA_CORE_ERROR("GL surface: no current context to apply the swap interval on");
         return false;
@@ -45,15 +85,34 @@ bool GLRenderSurfaceContext::init(const SwapchainCreateInfo& ci)
 bool GLRenderSurfaceContext::buildPresentationImages(IRenderResourceFactory& factory, const char* labelPrefix,
                                                      std::vector<std::shared_ptr<ImageResource>>& outImages)
 {
-    (void)factory;
-    (void)labelPrefix;
-    (void)outImages;
-    // GL has no image object for the window: the default framebuffer is the presentable
-    // image and it cannot be wrapped as a texture to be sampled or attached. A pass that
-    // targets the window therefore renders into framebuffer 0 (a RenderingInfo with no
-    // attachments), not into a presentation image.
-    YA_CORE_TRACE("GL surface: buildPresentationImages is not meaningful -- the default framebuffer is the image");
-    return false;
+    outImages.clear();
+    _presentationImages.clear();
+
+    const Extent2D extent = _swapchain.getExtent();
+    if (extent.width == 0 || extent.height == 0) {
+        return false;
+    }
+
+    const char* prefix = labelPrefix ? labelPrefix : "Presentation";
+    auto image = createImageResource(
+        factory,
+        ImageResourceCreateInfo{
+            .label     = std::format("{}_Presentation", prefix),
+            .width     = extent.width,
+            .height    = extent.height,
+            .format    = _swapchain.getFormat(),
+            .usage     = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled |
+                                                     EImageUsage::TransferSrc),
+            .mipLevels = 1,
+            .layerCount = 1,
+        });
+    if (!image) {
+        return false;
+    }
+
+    outImages.push_back(std::move(image));
+    _presentationImages = outImages;
+    return true;
 }
 
 bool GLRenderSurfaceContext::isPresentable() const
@@ -90,6 +149,16 @@ bool GLRenderSurfaceContext::begin(int32_t* imageIndex)
     if (!_render.makeCurrent()) {
         return false;
     }
+    const Extent2D        extent      = _swapchain.getExtent();
+    const EPresentMode::T presentMode = _swapchain.getPresentMode();
+    if (extent.width != _lastExtent.width || extent.height != _lastExtent.height ||
+        presentMode != _lastPresentMode) {
+        const ISwapchain::DiffInfo oldState{.extent = _lastExtent, .presentMode = _lastPresentMode};
+        const ISwapchain::DiffInfo newState{.extent = extent, .presentMode = presentMode};
+        _lastExtent      = extent;
+        _lastPresentMode = presentMode;
+        _swapchain.onRecreate.broadcast(oldState, newState, true);
+    }
     // The default framebuffer has no acquire: the driver's back buffer IS the image, and
     // its index is the constant this backend presents.
     *imageIndex = 0;
@@ -122,6 +191,9 @@ bool GLRenderSurfaceContext::present(int32_t imageIndex)
     }
     if (!_render.makeCurrent()) {
         return false;
+    }
+    if (!_presentationImages.empty()) {
+        blitPresentationImage(_render, _presentationImages.front());
     }
     return _render.context().swapBuffers();
 }

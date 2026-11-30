@@ -798,6 +798,10 @@ ShaderDesc GLGraphicsPipeline::effectiveShaderDesc() const
     if (_render != nullptr && !_render->getCapabilities().storageBuffer) {
         desc.defines.push_back("YA_SKINNING_TEXTURE 1");
     }
+    // The translator flips gl_Position.y for GL. Fullscreen shaders derive their uv from the
+    // unflipped vertex position (see Common/ScreenSpace.slang), so they need the one screen-space
+    // helper to cross the same axis; the define is part of the cache key with every other define.
+    desc.defines.push_back("YA_GL 1");
     return desc;
 }
 
