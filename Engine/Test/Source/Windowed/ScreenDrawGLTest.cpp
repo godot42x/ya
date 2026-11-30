@@ -1,0 +1,144 @@
+#include "Render2D/ScreenDraw.h"
+#include "Render2D/ScreenDrawList.h"
+#include "RHI/Core/CommandBuffer.h"
+#include "RHI/Core/Image.h"
+#include "RHI/Backend/TextureLibrary.h"
+#include "RHI/Core/RenderResourceFactory.h"
+#include "RHI/NativeWindow.h"
+#include "RHI/Render.h"
+#include "RHI/Shader.h"
+
+#include <gtest/gtest.h>
+#include <array>
+#include <vector>
+
+#if YA_HAVE_GL_BACKEND
+    #include "OpenGLImage.h"
+    #include "glad/glad.h"
+#endif
+
+namespace ya
+{
+#if YA_HAVE_GL_BACKEND
+
+namespace
+{
+constexpr uint32_t kSize = 64;
+
+bool createGLWindow(SDLNativeWindow& window)
+{
+    if (!window.init()) {
+        return false;
+    }
+    return window.recreate(WindowCreateInfo{
+        .renderAPI = ERenderAPI::OpenGL,
+        .title     = "ScreenDrawGLTest",
+        .width     = 320,
+        .height    = 240,
+    });
+}
+
+std::vector<unsigned char> readRGBA(const IImage& image)
+{
+    std::vector<unsigned char> pixels(kSize * kSize * 4, 0);
+    const auto* glImage = static_cast<const OpenGLImage*>(&image);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(glImage->glTarget(), glImage->glHandle());
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glGetTexImage(glImage->glTarget(), 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    return pixels;
+}
+} // namespace
+
+TEST(ScreenDrawGL, RedQuadReachesOffscreenTarget)
+{
+    SDLNativeWindow window;
+    ASSERT_TRUE(createGLWindow(window));
+
+    RenderCreateInfo ci;
+    ci.renderAPI = ERenderAPI::OpenGL;
+    ci.startupSurfaces.push_back(StartupSurfaceDesc{
+        .window      = &window,
+        .swapchainCI = SwapchainCreateInfo{.bVsync = false},
+    });
+    std::unique_ptr<IRender> render{IRender::create(ci)};
+    ASSERT_NE(render, nullptr);
+    ASSERT_TRUE(render->init(ci));
+    auto storage = std::make_shared<ShaderStorage>(ShaderProcessorFactory()
+                                                       .withShaderStoragePath("Engine/Shader/Slang")
+                                                       .withCachedStoragePath("Engine/Intermediate/Shader/Slang")
+                                                       .FactoryNew());
+    render->setShaderStorage(storage);
+    auto* factory = render->getResourceFactory();
+    ASSERT_NE(factory, nullptr);
+    TextureLibrary::get().init(render.get());
+
+    auto image = factory->createImage(ImageCreateInfo{
+        .label       = "ScreenDrawGLTarget",
+        .format      = EFormat::R8G8B8A8_UNORM,
+        .extent      = {.width = kSize, .height = kSize, .depth = 1},
+        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
+        .mipLevels   = 1,
+        .arrayLayers = 1,
+    });
+    ASSERT_NE(image, nullptr);
+    auto view = factory->createImageView(image, ImageViewCreateInfo{});
+    ASSERT_NE(view, nullptr);
+
+    ScreenDrawPipelines pipelines;
+    pipelines.init(render.get());
+    ScreenDrawRecorder recorder;
+    recorder.init(pipelines);
+    recorder.prepare(EFormat::R8G8B8A8_UNORM, EFormat::Undefined);
+
+    std::vector<std::shared_ptr<CommandBuffer>> buffers;
+    render->allocateCommandBuffers(1, buffers);
+    ASSERT_EQ(buffers.size(), 1u);
+    CommandBuffer& cmd = *buffers.front();
+    render->beginRecordedFrame();
+    ASSERT_TRUE(cmd.begin());
+
+    RenderingInfo rendering;
+    rendering.attachments.renderArea = Rect2D{.pos = glm::vec2(0.0f), .extent = glm::vec2(kSize, kSize)};
+    rendering.attachments.colors.push_back(RenderAttachment{
+        .image      = image.get(),
+        .imageView  = view.get(),
+        .loadOp     = EAttachmentLoadOp::Clear,
+        .storeOp    = EAttachmentStoreOp::Store,
+        .clearValue = ClearValue(0.0f, 0.0f, 0.0f, 1.0f),
+    });
+    cmd.beginRendering(rendering);
+
+    ScreenDrawList list;
+    list.makeSprite(glm::vec3(0.0f), glm::vec2(static_cast<float>(kSize)), nullptr, glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
+    const auto stats = recorder.record(list, ScreenDrawTarget{
+        .cmd         = &cmd,
+        .width       = kSize,
+        .height      = kSize,
+        .colorFormat = EFormat::R8G8B8A8_UNORM,
+    });
+    EXPECT_GT(stats.screenIndexCount, 0u);
+
+    cmd.endRendering(rendering);
+    ASSERT_TRUE(cmd.end());
+    render->waitIdle();
+
+    const auto pixels = readRGBA(*image);
+    const auto pixelAt = [&pixels](uint32_t x, uint32_t y) {
+        const size_t i = (static_cast<size_t>(y) * kSize + x) * 4;
+        return std::array<int, 4>{pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]};
+    };
+    const auto center = pixelAt(kSize / 2, kSize / 2);
+    EXPECT_EQ(center[0], 255);
+    EXPECT_EQ(center[1], 0);
+    EXPECT_EQ(center[2], 0);
+    EXPECT_EQ(center[3], 255);
+
+    recorder.destroy();
+    pipelines.destroy();
+    TextureLibrary::get().shutdown();
+    render->destroy();
+}
+
+#endif
+} // namespace ya

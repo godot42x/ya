@@ -144,6 +144,16 @@ bool OpenGLBuffer::flush(uint32_t size, uint32_t offset)
         YA_CORE_ERROR("OpenGLBuffer::flush('{}'): range exceeds size {}", _name, _size);
         return false;
     }
+    // GL's map() is the CPU mirror, not a persistent device mapping: callers
+    // that write between map() and flush() have changed the mirror only. A
+    // coherent-memory no-op here would leave those writes off the device --
+    // exactly what the per-frame screen/world draw rings do.
+    if (_mapped && _memory != EMemoryUsage::GpuToCpu && !_mirror.empty()) {
+        const uint32_t flushSize = size == 0 ? _size : size;
+        if (flushSize != 0) {
+            upload(_mirror.data() + offset, flushSize, offset);
+        }
+    }
     return true;
 }
 
