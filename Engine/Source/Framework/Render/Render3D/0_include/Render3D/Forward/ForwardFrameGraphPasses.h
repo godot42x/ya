@@ -14,6 +14,7 @@ namespace ya
 {
 
 struct EntityIdPass;
+struct Sprite2DStage;
 struct FrameContext;
 class FrameRecording;
 struct PostProcessingStage;
@@ -78,6 +79,7 @@ struct BuildInputs
 struct Dependencies
 {
     ForwardViewStage* viewStage = nullptr;
+    Sprite2DStage*    spriteStage = nullptr;
     EntityIdPass* entityIdPass  = nullptr;
     PostProcessingStage*  postProcessStage = nullptr;
     /// The pipeline's AfterLighting seam, or null for a pipeline that runs no

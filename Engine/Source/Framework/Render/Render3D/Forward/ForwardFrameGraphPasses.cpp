@@ -4,6 +4,7 @@
 #include "RHI/Core/RenderTargetSpec.h"
 #include "Render3D/Common/EntityIdPass.h"
 #include "Render3D/Common/PostProcessingStage.h"
+#include "Render3D/Common/Sprite2DStage.h"
 #include "Render3D/Common/ViewGraphName.h"
 #include "Render3D/Debug/DebugExport.h"
 #include "Render3D/Common/ViewPassResources.h"
@@ -61,6 +62,14 @@ struct TransparentPassParams
     Rect2D          renderArea{};
     uint32_t        layerCount = 1;
     EImageLayout::T finalLayout = EImageLayout::ColorAttachmentOptimal;
+};
+
+struct SpritePassParams
+{
+    RGTextureHandle        viewColor{};
+    RGTextureHandle        viewDepth{};
+    Rect2D                 renderArea{};
+    Sprite2DPassBindings   bindings{};
 };
 
 struct ViewPassParams
@@ -383,6 +392,40 @@ ViewGraphResources createViewResources(RenderGraph&                   graph,
     };
 }
 
+void appendSpritePass(RenderGraph& graph,
+                      const Dependencies& deps,
+                      const BuildInputs& inputs,
+                      SpritePassParams params)
+{
+    (void)graph.addPass(
+        makeViewGraphName("Forward Sprites", inputs.viewId),
+        [&params](RGPassBuilder& passBuilder) {
+            passBuilder.declareRaster({
+                .renderArea = params.renderArea,
+                .layerCount = 1,
+                .colors = {{
+                    .color       = params.viewColor,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                }},
+                .depth = RGDepthAttachmentDesc{
+                    .depth       = params.viewDepth,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                    .bReadOnly   = true,
+                },
+            });
+        },
+        [stageCtx = inputs.stageCtx, params, spriteStage = deps.spriteStage](RGRenderContext& rgCtx) {
+            [[maybe_unused]] const auto rasterParams = rgCtx.getRasterPassExecutionParams();
+            rgCtx.beginDeclaredRasterRendering();
+            spriteStage->executeSprites(*stageCtx, params.bindings);
+            rgCtx.endRendering();
+        });
+}
+
 void appendViewPasses(RenderGraph& graph,
                       const Dependencies& deps,
                       const BuildInputs& inputs,
@@ -421,6 +464,16 @@ void appendViewPasses(RenderGraph& graph,
 
     appendSkyboxPass(graph, deps, inputs, resources, params.skybox);
     appendTransparentPass(graph, deps, inputs, resources, params.transparent);
+    if (deps.spriteStage && inputs.stageCtx && inputs.stageCtx->frameData &&
+        !inputs.stageCtx->frameData->worldSprites.empty() && inputs.viewResources &&
+        !inputs.viewResources->sprite.batches.empty()) {
+        appendSpritePass(graph, deps, inputs, SpritePassParams{
+            .viewColor  = colorStream,
+            .viewDepth  = resources.depth,
+            .renderArea = resources.renderArea,
+            .bindings   = inputs.viewResources->sprite,
+        });
+    }
     appendEntityIdPass(graph, deps, inputs, resources, params.entityId);
 }
 

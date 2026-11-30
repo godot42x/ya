@@ -112,6 +112,7 @@ void allocateForwardViewPassResources(
     uint32_t                                 alignment,
     const RenderStageContext&                stageCtx,
     EntityIdPass*                    entityIdPass,
+    Sprite2DStage*                   spriteStage,
     ForwardViewAuxPasses&                auxPasses,
     PostProcessingStage*                     postStage,
     ForwardFrameResourceSet::ViewResources&  resources)
@@ -129,6 +130,19 @@ void allocateForwardViewPassResources(
             &ubo,
             sizeof(ubo),
             resources.entityId.frame);
+    }
+
+    if (spriteStage && frameData) {
+        const Sprite2DStage::FrameData frame = Sprite2DStage::buildFrameData(stageCtx);
+        writeUniformPassBinding(
+            submission,
+            render,
+            spriteStage->getFrameDSL(),
+            alignment,
+            &frame,
+            sizeof(frame),
+            resources.sprite.frame);
+        spriteStage->updateTextures(submission, *frameData, resources.sprite);
     }
 
     if (auxPasses.getDebugDSL() && frameData) {
@@ -384,6 +398,9 @@ void ForwardRenderPipeline::initStageResources()
     _ssrStage->init(_render);
     _ssrStage->refreshPipelineFormat(VIEWPORT_COLOR_FORMAT);
 
+    _spriteStage = ya::makeShared<Sprite2DStage>();
+    _spriteStage->init(_render);
+
     // SSR is off by default (it rewrites the View colour), so the persisted
     // runtime settings are what turn it on. Same keys the deferred strategy
     // reads: one editor panel drives both strategies.
@@ -443,6 +460,7 @@ void ForwardRenderPipeline::initStageResources()
     _deleter.push("Stages", [this](void*)
                   {
         if (_viewStage) { _viewStage->destroy(); _viewStage.reset(); }
+        if (_spriteStage) { _spriteStage->destroy(); _spriteStage.reset(); }
         if (_shadowStage) { _shadowStage->destroy(); _shadowStage.reset(); }
         if (_taaStage) { _taaStage->destroy(); _taaStage.reset(); } });
 }
@@ -566,6 +584,7 @@ ViewFamilyRenderResult ForwardRenderPipeline::recordFamily(const ViewFamilyRecor
                     alignment,
                     branch.stageCtx,
                     &_entityIdPass,
+                    _spriteStage.get(),
                     _viewStage->getAuxPasses(),
                     &_postProcessStage,
                     *branch.viewResources);
@@ -803,6 +822,10 @@ void ForwardRenderPipeline::refreshViewStageState()
 {
     if (_viewStage) {
         _viewStage->refreshPipelineFormats(_viewFormats, VIEWPORT_NORMAL_FORMAT);
+    }
+    if (_spriteStage && !_viewFormats.colorFormats.empty()) {
+        _spriteStage->refreshPipelineFormats(_viewFormats.colorFormats.front(),
+                                             _viewFormats.depthFormat.value_or(EFormat::Undefined));
     }
 }
 
@@ -1064,6 +1087,7 @@ bool ForwardRenderPipeline::appendViewportPassGraph(RenderGraph& graph,
     _frameGraphOrchestrator.build(
         ForwardFrameGraphOrchestrator::BuildDependencies{
             .viewStage          = _viewStage.get(),
+            .spriteStage        = _spriteStage.get(),
             .entityIdPass       = &_entityIdPass,
             .shadowStage        = _shadowStage.get(),
             .postProcessStage   = &_postProcessStage,

@@ -26,6 +26,7 @@ struct ForwardFrameGraphOrchestrator
     struct BuildDependencies
     {
         ForwardViewStage* viewStage    = nullptr;
+        Sprite2DStage*    spriteStage  = nullptr;
         EntityIdPass* entityIdPass     = nullptr;
         ShadowStage*          shadowStage      = nullptr;
         PostProcessingStage*  postProcessStage = nullptr;

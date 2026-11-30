@@ -32,16 +32,23 @@
   flush 执行（28 顶点、2 张纹理）但无像素。原因是 `OpenGLBuffer::flush()` 把 mapped buffer 当作
   coherent memory 直接返回，而 GL 的 `map()` 只是 CPU mirror，`ScreenDraw`/`WorldDraw` 的顶点和索引
   从未上传。现在 mapped 时按 range 上传；新增 `ScreenDrawGL` windowed 用例，修复前中心像素黑、修复后
-  红。HUD 文本已在 GreedySnake GL viewport 出现；2D 场地/蛇仍黑，是下一层问题。
+  红。
+- **世界 2D sprite 已接通**：forward 图此前没有 `Sprite2DStage` pass，补上 skybox/透明之后、entity id
+  之前的 pass；GL 的实例属性 divisor 未在 VAO 里设置，补成每个 attribute 都声明；动态渲染的 clear
+  还会被上一管线留下的 scissor/写掩码裁剪，`applyBeginRendering` 现在在 clear 前强制 resync。
+  GreedySnake GL viewport 现在有完整紫色边框、蛇、苹果（不再只有 HUD），中心像素为蛇身紫色。
+- **HUD 方向仍红**：同一帧里 `Score: 0` 在 GL 是左下角且上下翻转，Vulkan 是左上角正向。世界 sprite
+  位置正确，所以这不是整个目标翻转，而是 ScreenDraw 的屏幕投影/负高度 viewport 约定在 GL 少了
+  一次补偿。下一步先修这一处，再谈整屏 presentation。
 - **呈现面也是红**：`DisplayComposer` 调 `GLRenderSurfaceContext::buildPresentationImages` 得到 false，
   日志 `DisplayComposer: failed to import presentation images` 后不再建 presentation graph。GL 今天
   默认帧缓冲没有可导入的 ImageResource；2D/GUI 的整屏 compose 不能只靠 `ScreenDraw` 自己落窗口。
 - 3D `HelloMaterial` 的 GL/Vulkan 同机位差异仍很大（约 97.7% 像素），且先把尺寸请求统一到 1280x720
   （实际两边都是 2560x1440）后才能比较；这是 2D/GUI 之后的第二层问题，不先混修。
 
-下一步顺序：先查 2D 场地/蛇为何仍黑（`Sprite2DStage`/世界 draw 的 GL 路径，HUD 已绿）；再给 GL 定
-“默认帧缓冲 presentation”的合法形态（直接 compose 还是离屏 image + blit）；然后处理 `HelloMaterial`
-的光照/天空/阴影差异；最后扩到全部 Example 场景矩阵。
+下一步顺序：先修 ScreenDraw 在 GL 的屏幕方向（HUD 左下/翻转）；再给 GL 定“默认帧缓冲 presentation”
+的合法形态（直接 compose 还是离屏 image + blit）；然后处理 `HelloMaterial` 的光照/天空/阴影差异；
+最后扩到全部 Example 场景矩阵。
 
 ## 历史决策：移植优先
 

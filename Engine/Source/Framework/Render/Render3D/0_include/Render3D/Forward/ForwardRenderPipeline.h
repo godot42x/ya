@@ -12,6 +12,7 @@
 #include "Render3D/Common/IRenderPipeline.h"
 #include "Render3D/Common/PostProcessingStage.h"
 #include "Render3D/Common/EntityIdPass.h"
+#include "Render3D/Common/Sprite2DStage.h"
 #include "Render3D/Shadow/Common/ShadowMapResources.h"
 #include "Render3D/Shadow/Common/ShadowRuntimeState.h"
 #include "Render3D/ScreenSpace/ScreenSpaceEffect.h"
@@ -75,6 +76,7 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     // ── Render stages ─────────────────────────────────────────────
     stdptr<ShadowStage>          _shadowStage;
     stdptr<ForwardViewStage> _viewStage;
+    stdptr<Sprite2DStage>    _spriteStage;
     PostProcessingStage          _postProcessStage;
     /// The AfterLighting effect that this pipeline can actually run: SSR needs
     /// only colour, depth and a normal (rebuilt from depth here), which is

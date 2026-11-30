@@ -298,11 +298,13 @@ void GLCommandSink::ensureVertexLayout()
                           attribute.location, static_cast<int>(attribute.format));
             continue;
         }
-        const GLState::VertexSlot& slot   = _state.vertexSlot(attribute.bufferSlot);
-        uint32_t                   stride = 0;
+        const GLState::VertexSlot& slot      = _state.vertexSlot(attribute.bufferSlot);
+        uint32_t                   stride    = 0;
+        EVertexInputRate           inputRate = EVertexInputRate::Vertex;
         for (const VertexBufferDescription& desc : ci.shaderDesc.vertexBufferDescs) {
             if (desc.slot == attribute.bufferSlot) {
-                stride = desc.pitch;
+                stride    = desc.pitch;
+                inputRate = desc.inputRate;
                 break;
             }
         }
@@ -311,6 +313,13 @@ void GLCommandSink::ensureVertexLayout()
         glVertexAttribPointer(static_cast<GLuint>(attribute.location), components, type, normalized ? GL_TRUE : GL_FALSE,
                               static_cast<GLsizei>(stride),
                               reinterpret_cast<const void*>(static_cast<uintptr_t>(slot.offset + attribute.offset)));
+        // The divisor is vertex-array state, exactly like the pointer above: the
+        // VAO keeps it, so it must be stated for every attribute, not only the
+        // instanced ones. A pipeline with a slot-1 instance stream read one
+        // instance per vertex without this and every instance after the first
+        // landed at whatever the next vertices described.
+        glVertexAttribDivisor(static_cast<GLuint>(attribute.location),
+                              inputRate == EVertexInputRate::Instance ? 1u : 0u);
     }
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _state.indexBuffer());
     _layoutDirty = false;
@@ -518,6 +527,17 @@ void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
         _state.setScissorEnabled(false);
     }
 
+    // glClear is filtered by the scissor box and by the write masks. A pipeline
+    // with those disabled leaves them behind for the next pass, whose clear then
+    // silently writes only part of the target. The cache is per sink while the GL
+    // context is shared, so the scissor needs a forced resync rather than a
+    // conditional disable.
+    glDisable(GL_SCISSOR_TEST);
+    _state.setScissorEnabled(false);
+
+    GLboolean colorWrite[4] = {GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE};
+    glGetBooleanv(GL_COLOR_WRITEMASK, colorWrite);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     for (const RenderAttachment& attachment : info.attachments.colors) {
         if (attachment.loadOp == EAttachmentLoadOp::Clear) {
             const ClearColorValue& clear = attachment.clearValue.color;
@@ -525,9 +545,17 @@ void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
             glClear(GL_COLOR_BUFFER_BIT);
         }
     }
+    glColorMask(colorWrite[0], colorWrite[1], colorWrite[2], colorWrite[3]);
     if (info.attachments.depth.has_value() && info.attachments.depth->loadOp == EAttachmentLoadOp::Clear) {
+        // glClear is filtered by the depth write mask. A pipeline with depth
+        // writes off (skybox, transparent, sprites) leaves the mask false, so
+        // without forcing it the next pass's depth clear is a no-op.
+        GLboolean depthWrite = GL_TRUE;
+        glGetBooleanv(GL_DEPTH_WRITEMASK, &depthWrite);
+        glDepthMask(GL_TRUE);
         glClearDepth(static_cast<GLdouble>(info.attachments.depth->clearValue.depthStencil.depth));
         glClear(GL_DEPTH_BUFFER_BIT);
+        glDepthMask(depthWrite);
     }
 }
 
