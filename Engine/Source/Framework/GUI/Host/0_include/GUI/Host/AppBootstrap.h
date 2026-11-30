@@ -7,11 +7,17 @@
 namespace ya
 {
 
+/// Process-local bootstrap for a GUI host. It deliberately chooses no file
+/// system: VFS mounts are composed by the game/editor runtime, so a standalone
+/// GUI application links ya-gui-host without an asset-provider dependency.
 class YA_GUI_API AppBootstrap
 {
   public:
     static void initializeProcessCore();
-    static void initializeVirtualFileSystem();
+
+    /// Directory that contains the running executable. Empty when the platform
+    /// cannot report it; callers that mount paths choose their own fallback.
+    [[nodiscard]] static std::filesystem::path executableDir();
 
     /// Packaged mode exists only when Assets/manifest.json sits beside the
     /// executable. An Engine/ tree alone is a development fallback root, never

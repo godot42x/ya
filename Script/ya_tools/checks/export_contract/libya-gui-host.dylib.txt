@@ -40,8 +40,8 @@ vtable for ya::GUIWindowHost
 vtable for ya::GUIWindowManager
 vtable for ya::GuiBenchmarkRun
 ya::AppBootstrap::configureBundledGraphicsRuntimeEnv()
+ya::AppBootstrap::executableDir()
 ya::AppBootstrap::initializeProcessCore()
-ya::AppBootstrap::initializeVirtualFileSystem()
 ya::AppBootstrap::isEngineTree(std::__1::__fs::filesystem::path const&)
 ya::AppBootstrap::isPackagedRuntimeRoot(std::__1::__fs::filesystem::path const&)
 ya::GUIApp::GUIApp(ya::FGUIWindowHostConfig const&, ya::IGUIAppDelegate&)

@@ -3,6 +3,7 @@
 #include "GameRuntime/Script/GameplayScriptFunctions.h"
 #include "GameRuntime/AppRenderState.h"
 #include "GameRuntime/AppSceneServices.h"
+#include "GameRuntime/Bootstrap/GameRuntimeBootstrap.h"
 #include "GameRuntime/Lifecycle/AppAutomation.h"
 #include "GameRuntime/Automation/AppAutomationControlService.h"
 #include "GameRuntime/Lifecycle/FPSCtrl.h"
@@ -175,7 +176,7 @@ void App::init(AppDesc ci)
         {
             YA_PROFILE_SCOPE_LOG("Process Bootstrap");
             AppBootstrap::initializeProcessCore();
-            AppBootstrap::initializeVirtualFileSystem();
+            GameRuntimeBootstrap::initializeVirtualFileSystem();
         }
         if (app._ci.projectPath) {
             const auto descriptor = FProjectDescriptor::load(*app._ci.projectPath);
