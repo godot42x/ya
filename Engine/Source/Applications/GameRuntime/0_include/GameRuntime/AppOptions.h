@@ -8,6 +8,7 @@
 #include "App/Control/AutomationRun.h"
 #include "Render3D/Common/AntiAliasingMode.h"
 #include "Render3D/Common/PostProcessingState.h"
+#include "Render3D/Common/RenderPipelineSettings.h"
 #include "GameRuntime/Benchmark/BenchmarkConfig.h"
 #include "RHI/RenderDefines.h"
 
@@ -167,6 +168,12 @@ struct YA_GAME_RUNTIME_API AppDesc
     /// an existing command line is unchanged; a backend this build cannot create is refused at
     /// startup by name rather than replaced by another.
     ERenderAPI::T renderAPI = ERenderAPI::Vulkan;
+
+    /// The pipeline the first frame runs (`--pipeline deferred|forward`). It is applied before the
+    /// first build, which is the only moment a backend that cannot run one of them can still start:
+    /// a switch staged for a later frame lands after that frame's pipeline already refused.
+    /// Unset keeps the backend's tier -- GL on forward, Vulkan on deferred.
+    std::optional<ERenderPipelineKind> pipeline;
 
     bool                     bEnableRenderDoc           = false;
     bool                     bRenderDocOutputOverridden = false;

@@ -591,8 +591,9 @@ def shot_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--render-api", choices=shot.RENDER_APIS, default=shot.RENDER_APIS[0],
                         help="Backend the run renders with. A baseline must have been taken on the same one; "
                              "the engine refuses a backend this build does not compile instead of falling back.")
-    parser.add_argument("--pipeline", choices=shot.PIPELINES, default=shot.PIPELINES[0],
-                        help="Render pipeline to run; anything but the host default is passed as a config document.")
+    parser.add_argument("--pipeline", choices=shot.PIPELINES, default=None,
+                        help="Render pipeline for the first frame; passed to the runtime as --pipeline. "
+                             "Omitted keeps the backend's tier: opengl starts on forward, vulkan on deferred.")
     parser.add_argument("--width", type=int, help="Window width; the shot's own size may not match it.")
     parser.add_argument("--height", type=int, help="Window height; the shot's own size may not match it.")
     parser.add_argument("--frame", type=int, default=60, help="Frame index that is allowed to take the shot.")
@@ -609,7 +610,8 @@ def shot_run(args: argparse.Namespace) -> None:
     with lease.held("shot " + (project.stem if project else "host")):
         xmake.build_targets(xmake.build_targets_for(project, False), args.build_arg)
     recipe = shot.Recipe(project=project, scene=Path(args.scene).expanduser(), output=Path(args.out).expanduser(),
-                         pipeline=args.pipeline, width=args.width, height=args.height, frame=args.frame,
+                         pipeline=shot.pipeline_for(args.render_api, args.pipeline), width=args.width,
+                         height=args.height, frame=args.frame,
                          settle=args.settle, render_api=args.render_api)
     image = shot.take(recipe, lambda engine_args: xmake.run_runtime(project, False, [], engine_args))
     shot.report(recipe, image)

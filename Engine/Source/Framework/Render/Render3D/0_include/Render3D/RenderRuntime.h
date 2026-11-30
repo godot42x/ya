@@ -101,6 +101,11 @@ struct YA_RENDER_3D_API RenderRuntime
         /// size (see _initialViewExtent). A fact the host states, not the
         /// window's size by definition.
         Extent2D                 initialViewExtent{};
+        /// The pipeline the first build makes. Unset keeps the backend's tier: a compatible backend
+        /// (GL: no SSBO, no compute, no push-constant stage) starts on forward, everything else on
+        /// deferred. Stating it at init is the point -- a switch staged for a later frame cannot
+        /// reach a pipeline that already refused to build.
+        std::optional<ERenderPipelineKind> renderPipeline;
         bool        bEnableRenderDoc      = false;
         std::string renderDocDllPath;
         std::string renderDocCaptureOutputDir;

@@ -298,6 +298,8 @@ void App::init(AppDesc ci)
         // above): the renderer binds a device to this pairing, it does not
         // choose it.
         .renderAPI = hostRenderAPI,
+        // The pipeline the first frame runs, decided before anything builds.
+        .renderPipeline = app._ci.pipeline,
         .initialViewExtent = Extent2D{
             .width  = static_cast<uint32_t>(app._ci.width),
             .height = static_cast<uint32_t>(app._ci.height),

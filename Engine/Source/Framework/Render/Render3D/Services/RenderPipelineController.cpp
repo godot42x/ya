@@ -23,6 +23,8 @@ void RenderPipelineController::init(const InitDesc& desc)
     _debugRenderSystem     = desc.debugRenderSystem;
     _initialViewWidth      = desc.initialViewWidth;
     _initialViewHeight     = desc.initialViewHeight;
+    _renderPipeline        = desc.initialPipeline;
+    _pendingRenderPipeline = desc.initialPipeline;
 
     initActivePipeline();
 }

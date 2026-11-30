@@ -13,13 +13,16 @@ from __future__ import annotations
 
 import json
 import sys
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
 from . import image_diff
 
 PIPELINES = ("deferred", "forward")
+# The runtime's tier default, mirrored here only to name it in the recipe: a compatible backend
+# (no SSBO, no compute, no push-constant stage) starts on forward, everything else on deferred. The
+# run always receives --pipeline, so what the report prints is what ran.
+DEFAULT_PIPELINE = {"opengl": "forward", "vulkan": "deferred"}
 # The backends a shot can ask for. The engine's own default is the first one, so a recipe that does
 # not name a backend is the run that existed before the flag did.
 RENDER_APIS = ("vulkan", "opengl")
@@ -38,20 +41,21 @@ class Recipe:
     render_api: str = RENDER_APIS[0]
 
 
-def _automation_config(recipe: Recipe) -> Path | None:
-    """Only a pipeline that is not the host default needs a config document."""
-    if recipe.pipeline == PIPELINES[0]:
-        return None
-    document = {"smoke": {"renderPipeline": {"target": recipe.pipeline, "frame": 1}}}
-    handle = tempfile.NamedTemporaryFile("w", suffix=".json", prefix="ya-shot-", delete=False)
-    with handle:
-        json.dump(document, handle)
-    return Path(handle.name)
+def pipeline_for(render_api: str, requested: str | None) -> str:
+    """The pipeline a recipe means: what was asked for, else the backend's tier default.
+
+    The pipeline has to be decided before the first build, so it is a command-line fact of the run,
+    not a switch staged for a later frame: on a backend that cannot build one of them, that frame
+    never arrives.
+    """
+    if requested is not None:
+        return requested
+    return DEFAULT_PIPELINE[render_api]
 
 
 def engine_args(recipe: Recipe) -> list[str]:
     """The full runtime command line, in one place so a printed recipe is the recipe."""
-    arguments: list[str] = ["--render-api", recipe.render_api]
+    arguments: list[str] = ["--render-api", recipe.render_api, "--pipeline", recipe.pipeline]
     scene = resolve_scene(recipe)
     if scene is not None:
         arguments += ["--scene", str(scene)]
@@ -65,9 +69,6 @@ def engine_args(recipe: Recipe) -> list[str]:
         "--exit-after-frame", str(recipe.frame + recipe.settle),
         "--log-level", "warn",
     ]
-    config = _automation_config(recipe)
-    if config is not None:
-        arguments += ["--automation-config", str(config)]
     return arguments
 
 
@@ -103,12 +104,7 @@ def take(recipe: Recipe, run) -> image_diff.Image:
     recipe.output.parent.mkdir(parents=True, exist_ok=True)
     if recipe.output.exists():
         recipe.output.unlink()
-    config = _automation_config(recipe)
-    try:
-        result = run(engine_args(recipe))
-    finally:
-        if config is not None:
-            config.unlink(missing_ok=True)
+    result = run(engine_args(recipe))
     if result is not None and result.returncode != 0:
         raise SystemExit(f"shot: the runtime exited {result.returncode} ({recipe.output} not trusted)")
     if not recipe.output.exists():

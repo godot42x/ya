@@ -4,6 +4,7 @@
 #include "Render3D/Common/PostProcessingState.h"
 #include "Render3D/Common/ShadowSettings.h"
 #include "Render3D/Common/FogSettings.h"
+#include "RHI/RenderDefines.h"
 
 #include <cstdint>
 
@@ -22,6 +23,14 @@ enum class ERenderPipelineKind : uint8_t
 [[nodiscard]] inline const char* toString(ERenderPipelineKind kind)
 {
     return kind == ERenderPipelineKind::Forward ? "Forward" : "Deferred";
+}
+
+/// The pipeline a backend's tier can start on when the host names none. A compatible backend -- no
+/// SSBO, no compute, no push-constant stage -- can only run the forward path, and deciding it here
+/// keeps the rule next to the identity it produces: one place, testable without a device.
+[[nodiscard]] inline ERenderPipelineKind defaultRenderPipelineFor(ERenderAPI::T api)
+{
+    return api == ERenderAPI::OpenGL ? ERenderPipelineKind::Forward : ERenderPipelineKind::Deferred;
 }
 
 /// The settings surface of a render strategy, as one value.

@@ -241,6 +241,11 @@ void RenderRuntime::initSharedRenderResources()
     // broken shader surfaces during init instead of at first pipeline build.
     _shaderStorage->validate(ShaderDesc{.shaderName = "PhongLit.slang"});
 
+    // The tier decides the first pipeline, and it is a device fact: a backend without SSBO, compute
+    // or a push-constant stage can only run the forward path. A host that named one has already
+    // been asked to, so this only fills the unset case.
+    const ERenderPipelineKind initialPipeline =
+        _savedInitDesc.renderPipeline.value_or(defaultRenderPipelineFor(_render->getAPI()));
     _pipelineCoordinator.init(RenderPipelineController::InitDesc{
         .render                = _render,
         .hostServices          = _hostServices,
@@ -248,6 +253,7 @@ void RenderRuntime::initSharedRenderResources()
         .debugRenderSystem     = &DebugRenderSystem::get(),
         .initialViewWidth      = static_cast<int>(_initialViewExtent.width),
         .initialViewHeight     = static_cast<int>(_initialViewExtent.height),
+        .initialPipeline       = initialPipeline,
     });
 
     _screenDrawPipelines.init(_render);

@@ -46,6 +46,11 @@ struct YA_RENDER_3D_API RenderPipelineController
         /// with before any View has declared one", not a viewport fact.
         int                           initialViewWidth      = 0;
         int                           initialViewHeight     = 0;
+        /// Which pipeline the first build makes. It has to be stated here, before the build: a
+        /// switch staged later lands on a frame that already recorded deferred work, and on a GL
+        /// device that frame may not exist at all. See RenderRuntime::InitDesc::renderPipeline for
+        /// how the host's choice reaches this.
+        ERenderPipelineKind           initialPipeline       = ERenderPipelineKind::Deferred;
     };
 
     void init(const InitDesc& desc);

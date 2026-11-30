@@ -21,6 +21,21 @@ std::string lowerCopy(std::string value)
     return value;
 }
 
+/// The one place `--pipeline` names a pipeline. An unknown name is a command-line error for the same
+/// reason `--render-api`'s is: a run that quietly ran a different pipeline would answer a question
+/// nobody asked.
+ERenderPipelineKind parseRenderPipeline(const std::string& text)
+{
+    const std::string normalized = lowerCopy(text);
+    if (normalized == "deferred") {
+        return ERenderPipelineKind::Deferred;
+    }
+    if (normalized == "forward") {
+        return ERenderPipelineKind::Forward;
+    }
+    throw std::runtime_error("--pipeline: '" + text + "' is not a pipeline; expected deferred or forward");
+}
+
 /// The one place `--render-api` names a backend. An unknown name is a command-line error, so it
 /// throws rather than leaving the default in place: a run that silently fell back to Vulkan would
 /// answer a question nobody asked.
@@ -211,6 +226,7 @@ void AppDesc::init(int argc, char** argv)
         .opt<uint16_t>("", {"automation-control-port"}, "Automation control TCP port; 0 disables the server", "0")
         .opt<double>("", {"max-lifetime-seconds"}, "Quit gracefully after this many seconds of wall clock; 0 = unlimited", "0")
         .opt<std::string>("", {"render-api"}, "Render backend: vulkan (default) or opengl", "vulkan")
+        .opt<std::string>("", {"pipeline"}, "Render pipeline: deferred or forward (default: the backend's tier)")
         .opt<std::string>("", {"benchmark"}, "Run the benchmark described by this config JSON, write bench_summary.json and quit")
         .opt<std::string>("", {"benchmark-output"}, "Benchmark output directory (overrides the config's outputDir)")
         .parse(argc, argv);
@@ -221,6 +237,9 @@ void AppDesc::init(int argc, char** argv)
     params.tryGet<bool>("fullscreen", fullscreen);
     if (std::string renderAPIText; params.tryGet<std::string>("render-api", renderAPIText)) {
         renderAPI = parseRenderAPI(renderAPIText);
+    }
+    if (std::string pipelineText; params.tryGet<std::string>("pipeline", pipelineText)) {
+        pipeline = parseRenderPipeline(pipelineText);
     }
     // Automation options are parsed by the same cxxopts-backed CliParams as
     // every other engine option (no separate hand-written argv scan).
