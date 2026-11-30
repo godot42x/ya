@@ -313,6 +313,76 @@ TEST_F(GLProgramFromDescTest, RefusesAModuleTheTargetCannotExpress)
     EXPECT_NE(failure.detail.find("no SSBO"), std::string::npos) << failure.detail;
 }
 
+/// The layout names no symbol and the module does: the block is pointed at by the name the shader's
+/// own reflection reports. A layout that had to repeat the name would be a second place for the two
+/// to disagree, and the copy that drifts is always the hand-written one.
+///
+/// The module is the one the deferred runtime actually failed on: `EntityId.slang` declares
+/// `[[vk::binding(0, 0)]] ConstantBuffer<FrameData> uFrame` and the pass's layout used to leave the
+/// name empty, so GL refused the program and the whole 3D pipeline stopped here.
+TEST_F(GLProgramFromDescTest, ABindingTheModuleNamesNeedsNoNameInItsLayout)
+{
+    const std::shared_ptr<IDescriptorSetLayout> frame = IDescriptorSetLayout::create(
+        _render.get(),
+        DescriptorSetLayoutDesc{
+            .label    = "EntityIdLike_Frame",
+            .set      = 0,
+            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .stageFlags = EShaderStage::Vertex}},
+        });
+    ASSERT_NE(frame, nullptr);
+    const std::shared_ptr<IPipelineLayout> layout = IPipelineLayout::create(
+        _render.get(),
+        "EntityIdLike_Layout",
+        {PushConstantRange{.offset = 0, .size = 128, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment}},
+        {frame});
+    ASSERT_NE(layout, nullptr);
+
+    GraphicsPipelineCreateInfo ci{};
+    ci.primitiveType               = EPrimitiveType::TriangleList;
+    ci.rasterizationState.cullMode = ECullMode::None;
+    ci.shaderDesc.shaderName       = "EntityId.slang";
+    ci.pipelineLayout              = layout.get();
+
+    gl::FProgramFailure                 failure;
+    std::shared_ptr<GLGraphicsPipeline> pipeline = GLGraphicsPipeline::createFromDesc(_render.get(), ci, &failure);
+    ASSERT_NE(pipeline, nullptr) << "GL program '" << failure.label << "': " << gl::programFailureName(failure.code)
+                                << " -- " << failure.detail;
+    EXPECT_FALSE(pipeline->programKey().empty());
+}
+
+/// A binding no stage of the module names has nothing to point at. Refused by name -- which set and
+/// which binding -- so the pass author reads the one fact they need instead of a program that links
+/// with the block left on whatever binding the ranking happened to give it.
+TEST_F(GLProgramFromDescTest, ABindingNoStageNamesIsRefusedByName)
+{
+    const std::shared_ptr<IDescriptorSetLayout> frame = IDescriptorSetLayout::create(
+        _render.get(),
+        DescriptorSetLayoutDesc{
+            .label    = "UnnamedBinding_Frame",
+            .set      = 0,
+            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .stageFlags = EShaderStage::Vertex},
+                         {.binding = 3, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .stageFlags = EShaderStage::Fragment}},
+        });
+    ASSERT_NE(frame, nullptr);
+    const std::shared_ptr<IPipelineLayout> layout = IPipelineLayout::create(
+        _render.get(),
+        "UnnamedBinding_Layout",
+        {PushConstantRange{.offset = 0, .size = 128, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment}},
+        {frame});
+    ASSERT_NE(layout, nullptr);
+
+    GraphicsPipelineCreateInfo ci{};
+    ci.primitiveType               = EPrimitiveType::TriangleList;
+    ci.rasterizationState.cullMode = ECullMode::None;
+    ci.shaderDesc.shaderName       = "EntityId.slang";
+    ci.pipelineLayout              = layout.get();
+
+    gl::FProgramFailure failure;
+    EXPECT_EQ(GLGraphicsPipeline::createFromDesc(_render.get(), ci, &failure), nullptr);
+    EXPECT_EQ(failure.code, gl::EProgramFailure::RefusedCapability) << failure.detail;
+    EXPECT_NE(failure.detail.find("set 0 binding 3"), std::string::npos) << failure.detail;
+}
+
 #endif // YA_HAVE_GL_BACKEND
 
 } // namespace ya

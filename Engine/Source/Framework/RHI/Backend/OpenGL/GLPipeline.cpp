@@ -412,22 +412,28 @@ bool GLGraphicsPipeline::declareBindings()
         for (const DescriptorSetLayoutDesc& setLayout : layout->descriptorSetLayouts()) {
             const uint32_t set = static_cast<uint32_t>(std::max(setLayout.set, 0));
             for (const DescriptorSetLayoutBinding& binding : setLayout.bindings) {
-                if (binding.name.empty()) {
-                    YA_CORE_ERROR("GL pipeline '{}': set {} binding {} declares no name; GL cannot point an "
-                                  "unnamed block or sampler at a binding",
-                                  _label,
-                                  set,
-                                  binding.binding);
-                    return false;
+                // The name GL points a block or sampler at is the shader's own symbol: the layout may
+                // repeat it, but the module's reflection is what cannot drift from the module.
+                const std::string* name = &binding.name;
+                if (name->empty()) {
+                    const auto reflected = _reflectedNames.find({set, binding.binding});
+                    if (reflected == _reflectedNames.end()) {
+                        return refuseBuild(std::format(
+                            "set {} binding {} declares no name and no stage of the module names a symbol for it; GL "
+                            "cannot point an unnamed block or sampler at a binding",
+                            set,
+                            binding.binding));
+                    }
+                    name = &reflected->second;
                 }
                 const uint32_t count = std::max(binding.descriptorCount, 1u);
                 switch (binding.descriptorType) {
                 case EPipelineDescriptorType::UniformBuffer:
-                    buffers.push_back(FDeclared{set, binding.binding, count, &binding.name});
+                    buffers.push_back(FDeclared{set, binding.binding, count, name});
                     break;
                 case EPipelineDescriptorType::CombinedImageSampler:
                 case EPipelineDescriptorType::SampledImage:
-                    textures.push_back(FDeclared{set, binding.binding, count, &binding.name});
+                    textures.push_back(FDeclared{set, binding.binding, count, name});
                     break;
                 case EPipelineDescriptorType::StorageBuffer:
                 case EPipelineDescriptorType::StorageImage:
@@ -813,7 +819,14 @@ bool GLGraphicsPipeline::sourceFromDesc(const ShaderDesc& desc, FTranslated& tra
     // with the source: a program that failed to link publishes no members, and the next successful
     // one replaces the table wholesale (sourceFromDesc clears it first).
     _pushMembers.clear();
+    _reflectedNames.clear();
     for (const gl::glslgen::StageResult& stageResult : generated.stages) {
+        for (const gl::glslgen::BufferBinding& buffer : stageResult.reflection.buffers) {
+            _reflectedNames.try_emplace({buffer.set, buffer.binding}, buffer.name);
+        }
+        for (const gl::glslgen::TextureBinding& texture : stageResult.reflection.textures) {
+            _reflectedNames.try_emplace({texture.set, texture.binding}, texture.name);
+        }
         for (const gl::glslgen::PushUniform& member : stageResult.reflection.push) {
             const auto existing = std::ranges::find_if(
                 _pushMembers, [&member](const GLPushMember& known) { return known.member.name == member.name; });

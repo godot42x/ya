@@ -7,9 +7,11 @@
 
 #include "glad/glad.h"
 
+#include <map>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace ya
 {
@@ -246,6 +248,10 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
     std::vector<GLBufferBinding>  _bufferBindings;
     std::vector<GLTextureBinding> _textureBindings;
     std::vector<GLPushMember>     _pushMembers;
+    /// The symbol each (set, binding) addresses, as the module's own reflection reports it. A layout
+    /// may say it too, but the shader cannot disagree with itself: this is the name GL points the
+    /// block or sampler at when the declaration leaves it empty.
+    std::map<std::pair<uint32_t, uint32_t>, std::string> _reflectedNames;
     GLRender*                     _render = nullptr;
     std::string                   _label;
     GraphicsPipelineCreateInfo    _ci{};
