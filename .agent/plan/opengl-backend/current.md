@@ -38,6 +38,10 @@
   还会被上一管线留下的 scissor/写掩码裁剪，`applyBeginRendering` 在 clear 前强制 resync，并按
   color draw-buffer index / depth-stencil aspect 用 `glClearBuffer*` 清，避免 MRT 被最后一个颜色覆盖。
   GreedySnake GL viewport 现在有完整紫色边框、蛇、苹果（不再只有 HUD），中心像素为蛇身紫色。
+- **世界文字 V 方向**：`Text2DExtraction` 把 `GlyphPlacement::uvCorners` 直接交给
+  `Sprite2DWorld`，而该 shader 的 quad-space V 翻转把 `uvRect.w` 放到四边形顶部；屏幕路径的
+  字体 UV 是 v0=top，所以世界文字逐字倒置。提取时交换 V 角，HUD 不受影响；BattleRuins1
+  截图名字恢复正立。
 - **HUD 方向已修**：同一帧里 `Score: 0` 原在 GL 左下角且上下翻转，Vulkan 是左上角正向。根因有两处：
   ScreenDraw 的 top-left 投影需要按后端 framebuffer 原点选择，GL 从 bottom-left 读回；同时 RHI scissor
   是 top-left 坐标，`glScissor` 是 bottom-left，ScreenDraw 的 clip 矩形因此没有跟着投影走。现在

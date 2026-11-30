@@ -120,7 +120,11 @@ void appendText2DCandidates(const Text2DExtractionInput& in, std::vector<WorldSp
             candidate.worldCenter = at;
             candidate.axisX       = right * (glyph.size.x * worldPerPixel);
             candidate.axisY       = up * (glyph.size.y * worldPerPixel);
-            candidate.uvRect      = glyph.uvCorners;
+            // Sprite2DWorld expects uvRect with v0 at the bottom (its quad-space V
+            // flip puts uvRect.w at the top). GlyphPlacement orders uvCorners for the
+            // screen path's top-left origin (v0 = atlas top), so swap the V corners.
+            candidate.uvRect      = glm::vec4(glyph.uvCorners.x, glyph.uvCorners.w,
+                                              glyph.uvCorners.z, glyph.uvCorners.y);
             candidate.tint        = tintColor;
             candidate.texture.setTexture(page);
             if (in.resolveSampler) {
