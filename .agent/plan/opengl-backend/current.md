@@ -1,6 +1,6 @@
 # opengl-backend 当前状态
 
-更新：2026-11-29
+更新：2026-11-30
 
 ## 现在做到哪
 
@@ -24,11 +24,26 @@
   判据是 4x4 FBO clear + 逐字节回读、最小 program 建管线、GLSL 版本不足时的具名失败。
 - 历史 `GLState` 不移植的补充证据：它内部没有任何状态缓存（只有设备字符串与句柄），真正的缓存在今天 92 行版本里。
 
-## 下一步：改为移植优先
+## P4 运行时（2026-11-30）
 
-历史 main 的 GL 后端与本轮同源（同一 `ICommandSink` 设计），且完整得多（device/state/proc/enums、资源层、
-88 KB 的 sink、swapchain/surface、以及 shader 烘焙工具链）。已按用户指示改成**先移植再判断**，顺序见
-plan.md 的 P1–P5。S4 的薄实现凡被移植件取代即删，不并行保留两套。
+- 首张 PNG 已落地：`--render-api opengl --pipeline forward` 跑 `HelloMaterial`，
+  2560x1440、exit 0，证明 GLSL 生成、forward 兼容管线、运行时截图链一起工作。
+- **2D/GUI 首次探测是红**：`GreedySnake` 的 GL viewport/presentation 截图全黑；`ScreenDraw` 的
+  flush 确实执行（28 顶点、2 张纹理），但没有像素落到目标。把 `Sprite2DScreen` 的 fragment 临时改成
+  纯红后截图仍全黑，已排除纹理采样；问题在 draw 是否落到截取目标/GL 命令状态。临时改动已回退。
+- **呈现面也是红**：`DisplayComposer` 调 `GLRenderSurfaceContext::buildPresentationImages` 得到 false，
+  日志 `DisplayComposer: failed to import presentation images` 后不再建 presentation graph。GL 今天
+  默认帧缓冲没有可导入的 ImageResource；2D/GUI 的整屏 compose 不能只靠 `ScreenDraw` 自己落窗口。
+- 3D `HelloMaterial` 的 GL/Vulkan 同机位差异仍很大（约 97.7% 像素），且先把尺寸请求统一到 1280x720
+  （实际两边都是 2560x1440）后才能比较；这是 2D/GUI 之后的第二层问题，不先混修。
+
+下一步顺序：先给 GL 定“默认帧缓冲 presentation”的合法形态（直接 compose 还是离屏 image + blit），
+用 `GreedySnake` 的分数文本和场地做红绿判据；再处理 `HelloMaterial` 的光照/天空/阴影差异；最后扩到
+全部 Example 场景矩阵。
+
+## 历史决策：移植优先
+
+GL 的第一版按当前 RHI 类型名重写；历史同源实现只作参考，不整文件替换，也不并行保留两套。
 
 ## 未决/风险
 

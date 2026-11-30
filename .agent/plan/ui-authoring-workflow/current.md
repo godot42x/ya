@@ -30,9 +30,9 @@
 
 恢复过程与逐行对账是**本地记录**，不在本仓库：它们在仓库外的记录库（`.agent/tracking/` 是指向它的符号链接）。这样删 worktree、切分支都不会丢，也不会把不会推送的来源写进会推送的文档。
 
-## 恢复线现状（2026-11-28 晚）
+## 恢复线现状（2026-11-30）
 
-- 台账 844 行：done 80 / covered 72 / skip 137 / dropped 71 / example 72 / **pending 400** / processed 12。
+- 台账 844 行：done 91 / covered 132 / skip 137 / dropped 86 / example 72 / **pending 314** / processed 12。
 - 已关闭：阴影线；编辑器线（debug 面板卡片平铺与按 RT 比例定高、dock 默认布局、音频试听、资源类型判定去后缀化）；
   后端门（渲染文件自带 RHI include、后端成为构建选择、`baseVertexDraw` 能力位）。
 - 待办分布：RHI/后端 114、工具链/元数据 85、托盘应用 61、GUI 基底 50、脚本 26、核心运行时 23、
