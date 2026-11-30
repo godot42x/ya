@@ -44,6 +44,11 @@ struct OpenGLBuffer final : public IBuffer
     [[nodiscard]] GLenum glTarget() const { return _target; }
     [[nodiscard]] bool   isValid() const { return _handle != 0; }
 
+    /// Upload the CPU mirror after a readback wrote into it. A GpuToCpu unmap deliberately
+    /// does not upload (the GPU's writes are authoritative), so a copy that produced pixels on
+    /// the CPU side must say so explicitly or the next map() downloads the stale buffer back.
+    void commitCpuCopy();
+
   protected:
     void mapInternal(void** ptr) override;
 

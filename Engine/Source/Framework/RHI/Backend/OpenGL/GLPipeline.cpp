@@ -532,11 +532,15 @@ bool uploadPushMember(GLint location, const gl::glslgen::PushUniform& member, co
     const auto* ints   = static_cast<const GLint*>(source);
     const auto* uints  = static_cast<const GLuint*>(source);
     if (member.columns > 1) {
-        const GLboolean transpose = member.rowMajor ? GL_TRUE : GL_FALSE;
+        // The recorder's push-constant bytes are column-major: every mirror on this path is a
+        // glm::mat4. SPIR-V's RowMajor decoration describes the shader's declared block layout,
+        // not those bytes, so asking GL to transpose them applies the layout a second time and
+        // transposes every model matrix -- panels scale across the screen and terrain loses its
+        // lighting. The uniform is a plain mat4, whose storage is column-major as well.
         switch (member.columns) {
-        case 2: glUniformMatrix2fv(location, 1, transpose, floats); return true;
-        case 3: glUniformMatrix3fv(location, 1, transpose, floats); return true;
-        case 4: glUniformMatrix4fv(location, 1, transpose, floats); return true;
+        case 2: glUniformMatrix2fv(location, 1, GL_FALSE, floats); return true;
+        case 3: glUniformMatrix3fv(location, 1, GL_FALSE, floats); return true;
+        case 4: glUniformMatrix4fv(location, 1, GL_FALSE, floats); return true;
         default: return false;
         }
     }

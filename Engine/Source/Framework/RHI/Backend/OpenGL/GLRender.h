@@ -60,6 +60,9 @@ struct YA_RHI_BACKEND_API GLRender final : public IRender
     IDescriptorSetHelper*                   getDescriptorHelper() override;
     IRenderResourceFactory*                 getResourceFactory() override;
     void*                                   createSemaphore(const char* debugName = nullptr) override;
+    void*                                   createFence(const char* debugName = nullptr) override;
+    void                                    waitFence(void* fence) override;
+    void                                    destroyFence(void* fence) override;
     void                                    destroySemaphore(void* semaphore) override;
     void                                    submitToQueue(const std::vector<void*>& cmdBufs,
                                                           const std::vector<void*>& waitSemaphores,

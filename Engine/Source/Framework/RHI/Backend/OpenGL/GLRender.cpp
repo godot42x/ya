@@ -255,14 +255,88 @@ void GLRender::destroySemaphore(void* semaphore)
     (void)semaphore;
 }
 
+namespace
+{
+
+/// A fence is one GLsync: GL's own completion token for the command stream, replaced every submit.
+struct GLFence
+{
+    GLsync sync = nullptr;
+};
+
+} // namespace
+
+void* GLRender::createFence(const char* debugName)
+{
+    (void)debugName;
+    return new GLFence{};
+}
+
+void GLRender::waitFence(void* fence)
+{
+    if (fence == nullptr) {
+        return;
+    }
+    auto* glFence = static_cast<GLFence*>(fence);
+    if (glFence->sync == nullptr) {
+        return;
+    }
+    makeCurrent();
+    for (;;) {
+        // A timeout is the wait's own budget, not the GPU's answer: the caller asked to wait until the
+        // work is done, so GL_TIMEOUT_EXPIRED means ask again rather than report completion.
+        const GLenum status = glClientWaitSync(glFence->sync, GL_SYNC_FLUSH_COMMANDS_BIT, 1000000000ull);
+        if (status == GL_ALREADY_SIGNALED || status == GL_CONDITION_SATISFIED) {
+            break;
+        }
+        if (status == GL_WAIT_FAILED) {
+            YA_CORE_ERROR("GL fence: glClientWaitSync failed ({:#x}); the fence is dropped rather than "
+                          "reported as signalled",
+                          glGetError());
+            break;
+        }
+    }
+    glDeleteSync(glFence->sync);
+    glFence->sync = nullptr;
+}
+
+void GLRender::destroyFence(void* fence)
+{
+    if (fence == nullptr) {
+        return;
+    }
+    auto* glFence = static_cast<GLFence*>(fence);
+    if (glFence->sync != nullptr) {
+        makeCurrent();
+        glDeleteSync(glFence->sync);
+        glFence->sync = nullptr;
+    }
+    delete glFence;
+}
+
 void GLRender::submitToQueue(const std::vector<void*>& cmdBufs, const std::vector<void*>& waitSemaphores,
                              const std::vector<void*>& signalSemaphores, void* fence)
 {
     (void)cmdBufs;
     (void)waitSemaphores;
     (void)signalSemaphores;
-    (void)fence;
+    // The flush and the fence belong to the context the commands were executed on; making
+    // it current after glFlush would insert the fence on a context that never ran them.
+    if (!makeCurrent()) {
+        YA_CORE_ERROR("GL fence: submitToQueue has no current context; the fence would never signal");
+        return;
+    }
     glFlush();
+    if (fence == nullptr) {
+        return;
+    }
+    auto* glFence = static_cast<GLFence*>(fence);
+    if (glFence->sync != nullptr) {
+        // A submit before the previous wait leaves a token nothing points at any more.
+        glDeleteSync(glFence->sync);
+        glFence->sync = nullptr;
+    }
+    glFence->sync = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
 }
 
 

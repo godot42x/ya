@@ -182,6 +182,14 @@ void OpenGLBuffer::unmap()
     _mapped = false;
 }
 
+void OpenGLBuffer::commitCpuCopy()
+{
+    if (_mapped || _mirror.empty()) {
+        return;
+    }
+    upload(_mirror.data(), static_cast<uint32_t>(_mirror.size()), 0);
+}
+
 BufferHandle OpenGLBuffer::getHandle() const
 {
     return BufferHandle(reinterpret_cast<void*>(static_cast<uintptr_t>(_handle)));

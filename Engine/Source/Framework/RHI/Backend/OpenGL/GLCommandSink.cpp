@@ -120,6 +120,18 @@ void attachSubresource(GLenum framebufferTarget, GLenum attachment, GLenum textu
     glFramebufferTexture2D(framebufferTarget, attachment, textureTarget, texture, level);
 }
 
+/// GL's framebuffer origin is bottom-left while an RHI image's first row is its top one.
+/// A readback that leaves GL's row order in place produces an upside-down result for every
+/// caller that treats the buffer as an image, so the copy flips it here, once, at the seam.
+void flipRowsInPlace(std::byte* rows, uint32_t rowBytes, uint32_t rowCount)
+{
+    for (uint32_t row = 0; row < rowCount / 2; ++row) {
+        std::swap_ranges(rows + static_cast<std::size_t>(row) * rowBytes,
+                         rows + static_cast<std::size_t>(row + 1) * rowBytes,
+                         rows + static_cast<std::size_t>(rowCount - 1 - row) * rowBytes);
+    }
+}
+
 /// Whether two images can be blitted into one another: a blit converts colour formats
 /// but cannot move between the colour and depth aspects, and a depth blit requires the
 /// same format (and the same presence of stencil).
@@ -801,9 +813,10 @@ void GLCommandSink::applyCopyImageToBuffer(const CommandImageBufferCopy& copy)
                           static_cast<GLint>(region.imageSubresource.baseArrayLayer));
         glPixelStorei(GL_PACK_ROW_LENGTH, static_cast<GLint>(region.bufferRowLength));
         void* destination = nullptr;
+        const uint32_t pixelSize = static_cast<uint32_t>(EFormat::getPixelSize(image->getFormat()));
         if (bCpuTarget) {
-            const uint64_t end = region.bufferOffset + static_cast<uint64_t>(region.imageExtentWidth) * 4u *
-                                                            region.imageExtentHeight;
+            const uint64_t end = region.bufferOffset +
+                                 static_cast<uint64_t>(region.imageExtentWidth) * pixelSize * region.imageExtentHeight;
             if (end > buffer->getSize()) {
                 YA_CORE_ERROR("GLCommandSink: copyImageToBuffer region [{}..{}) does not fit the {} byte buffer",
                               region.bufferOffset, end, buffer->getSize());
@@ -816,6 +829,10 @@ void GLCommandSink::applyCopyImageToBuffer(const CommandImageBufferCopy& copy)
         }
         glReadPixels(region.imageOffsetX, region.imageOffsetY, static_cast<GLsizei>(region.imageExtentWidth),
                      static_cast<GLsizei>(region.imageExtentHeight), external, type, destination);
+        if (bCpuTarget) {
+            const uint32_t rowPixels = region.bufferRowLength != 0 ? region.bufferRowLength : region.imageExtentWidth;
+            flipRowsInPlace(static_cast<std::byte*>(destination), rowPixels * pixelSize, region.imageExtentHeight);
+        }
     }
 
     glPixelStorei(GL_PACK_ROW_LENGTH, 0);
@@ -823,8 +840,12 @@ void GLCommandSink::applyCopyImageToBuffer(const CommandImageBufferCopy& copy)
     glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
     glDeleteFramebuffers(1, &fbo);
     if (bCpuTarget) {
-        // One transfer for the whole buffer: GL has no per-range unmap.
+        // One transfer for the whole buffer: GL has no per-range unmap. The pixels were
+        // written into the CPU mirror, and a GpuToCpu map() downloads the GPU copy; leaving
+        // them only in the mirror would make the next map() overwrite this readback with the
+        // stale buffer contents. Upload so the buffer, not the map call, owns the result.
         buffer->unmap();
+        buffer->commitCpuCopy();
     }
 }
 

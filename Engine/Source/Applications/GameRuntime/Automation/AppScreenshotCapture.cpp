@@ -327,10 +327,6 @@ bool AppScreenshotCapture::request(IRender*                        render,
     if (!render || outputPath.empty()) {
         return false;
     }
-    if (render->getAPI() != ERenderAPI::Vulkan) {
-        YA_CORE_WARN("Screenshot automation currently supports Vulkan only");
-        return false;
-    }
     if (state.pendingJob || state.bCompleted || state.bPendingPresentationCapture || state.bPresentationCopyRecorded) {
         return false;
     }
