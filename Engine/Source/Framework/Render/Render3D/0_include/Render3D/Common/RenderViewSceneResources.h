@@ -3,6 +3,7 @@
 #include "Core/Common/Types.h"
 #include "RHI/Core/DescriptorSet.h"
 #include "Render3D/Common/EnvironmentLightingSceneResources.h"
+#include "Render3D/Common/SceneSkinningCache.h"
 
 namespace ya
 {
@@ -31,6 +32,8 @@ struct RenderViewSceneResources
     /// shared by every pass of the View. Stable across frames while the Scene
     /// content is unchanged, so graph imports of it never churn.
     stdptr<IBuffer>                   skinningBuffer;
+    /// The same palettes as float32x4 texels, for a device with no storage buffer.
+    SceneSkinningTexels               skinningTexels;
 
     [[nodiscard]] bool hasEnvironmentLighting() const { return environmentLighting != nullptr; }
     [[nodiscard]] bool hasSkybox() const { return static_cast<bool>(skyboxDescriptorSet); }
@@ -42,6 +45,7 @@ struct RenderViewSceneResources
         skyboxDescriptorSet = {};
         environmentLightingDescriptorSet = {};
         skinningBuffer.reset();
+        skinningTexels = {};
     }
 };
 

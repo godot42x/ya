@@ -691,7 +691,7 @@ std::shared_ptr<GLGraphicsPipeline> GLGraphicsPipeline::createFromDesc(IRender* 
     std::shared_ptr<GLGraphicsPipeline> pipeline(new GLGraphicsPipeline(render));
     pipeline->_ci = ci;
     FTranslated translated;
-    if (!pipeline->sourceFromDesc(ci.shaderDesc, translated, failure)) {
+    if (!pipeline->sourceFromDesc(pipeline->effectiveShaderDesc(), translated, failure)) {
         return nullptr;
     }
     if (!pipeline->build(translated.source)) {
@@ -720,6 +720,19 @@ bool GLGraphicsPipeline::reportFailure(const gl::FProgramFailure& failure) const
     _lastFailure = failure;
     YA_CORE_ERROR("GL program '{}': {} -- {}", failure.label, gl::programFailureName(failure.code), failure.detail);
     return false;
+}
+
+ShaderDesc GLGraphicsPipeline::effectiveShaderDesc() const
+{
+    // What this context builds may differ from what the description names: a compatible device has no
+    // storage buffers, so a skinned module reads its palette as texels instead. Every key this
+    // pipeline derives -- module, cache, program -- has to be the effective description's, or a hot
+    // reload would look up a key nothing was stored under.
+    ShaderDesc desc = _ci.shaderDesc;
+    if (_render != nullptr && !_render->getCapabilities().storageBuffer) {
+        desc.defines.push_back("YA_SKINNING_TEXTURE 1");
+    }
+    return desc;
 }
 
 bool GLGraphicsPipeline::sourceFromDesc(const ShaderDesc& desc, FTranslated& translated,
@@ -854,7 +867,7 @@ bool GLGraphicsPipeline::recreate(const GraphicsPipelineCreateInfo& ci)
     }
 
     FTranslated translated;
-    if (!sourceFromDesc(ci.shaderDesc, translated, nullptr)) {
+    if (!sourceFromDesc(effectiveShaderDesc(), translated, nullptr)) {
         // The generation moves even though the program does not: the rebuild of an edit the target
         // refuses is reported once, not every frame the file stays that way. The last program that
         // did link is still the one drawing.
@@ -907,6 +920,7 @@ bool GLGraphicsPipeline::moduleChanged()
     if (_render == nullptr || _ci.shaderDesc.cacheKey().empty()) {
         return false;
     }
+    const ShaderDesc desc = effectiveShaderDesc();
     const std::shared_ptr<ShaderStorage> storage = _render->getShaderStorage();
     if (storage == nullptr) {
         return false;
@@ -919,13 +933,13 @@ bool GLGraphicsPipeline::moduleChanged()
     // Something in the storage was recompiled. Often it was another description, and this program
     // is already right: compare the module it was built from with the one this description loads to
     // now -- identical SPIR-V means an identical program, so only the generation moves.
-    const std::shared_ptr<const ShaderStorage::stage2spirv_t> module = storage->getCache(_ci.shaderDesc.cacheKey());
+    const std::shared_ptr<const ShaderStorage::stage2spirv_t> module = storage->getCache(desc.cacheKey());
     if (module == nullptr) {
         // The entry is gone, not replaced; the program built from it stays valid.
         _moduleGeneration = generation;
         return false;
     }
-    const std::string key = programKeyOf(_ci.shaderDesc, *module, _render->glslDialect(), _render->glslVersion());
+    const std::string key = programKeyOf(desc, *module, _render->glslDialect(), _render->glslVersion());
     if (key == _programKey) {
         _moduleGeneration = generation;
         return false;

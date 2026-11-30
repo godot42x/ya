@@ -109,6 +109,7 @@ ya::GLGraphicsPipeline::create(ya::IRender*)
 ya::GLGraphicsPipeline::createFromDesc(ya::IRender*, ya::GraphicsPipelineCreateInfo const&, ya::gl::FProgramFailure*)
 ya::GLGraphicsPipeline::createFromSource(ya::IRender*, ya::GLProgramSource const&, ya::GraphicsPipelineCreateInfo const&)
 ya::GLGraphicsPipeline::declareBindings()
+ya::GLGraphicsPipeline::effectiveShaderDesc() const
 ya::GLGraphicsPipeline::failBuild(ya::gl::EProgramFailure, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::GLGraphicsPipeline::getHandle() const
 ya::GLGraphicsPipeline::linkBindings()

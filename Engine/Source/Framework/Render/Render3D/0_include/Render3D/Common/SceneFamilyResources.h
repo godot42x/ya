@@ -4,6 +4,7 @@
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/DescriptorSet.h"
 #include "Render3D/Common/SceneRenderScheduler.h"
+#include "Render3D/Common/SceneSkinningCache.h"
 
 #include <cstdint>
 #include <limits>
@@ -84,9 +85,10 @@ class SceneFamilyResources
  * it (allocated from the recording submission, like all submission-owned sets).
  */
 YA_RENDER_3D_API bool prepareSceneFamilySkinning(
-    FrameRecording&                   submission,
+    FrameRecording&                     submission,
     SceneFamilyResources&               family,
     const stdptr<IBuffer>&              skinningBuffer,
+    const SceneSkinningTexels&          skinningTexels,
     IRender*                            render,
     const stdptr<IDescriptorSetLayout>& layout);
 

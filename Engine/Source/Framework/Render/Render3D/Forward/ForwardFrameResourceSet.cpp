@@ -132,8 +132,12 @@ bool ForwardFrameResourceSet::prepareSkinning(
     if (!family || !view.frameData) {
         return false;
     }
-    return prepareSceneFamilySkinning(
-        submission, *family, view.frameData->sceneResources.skinningBuffer, _render, _skinningDSL);
+    return prepareSceneFamilySkinning(submission,
+                                      *family,
+                                      view.frameData->sceneResources.skinningBuffer,
+                                      view.frameData->sceneResources.skinningTexels,
+                                      _render,
+                                      _skinningDSL);
 }
 
 const ForwardFrameResourceSet::Binding* ForwardFrameResourceSet::beginView(

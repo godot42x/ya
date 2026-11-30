@@ -10,6 +10,14 @@
     #define SKINNING_SET_INDEX 3
 #endif
 
+// 1 means the palette arrives as texels instead of a storage buffer. GL 4.1 has no SSBO, so the GL
+// backend appends this when its device answers no storage buffer; Vulkan leaves it unset. It is a
+// bake axis, not a runtime switch: it changes what the module's binding is, so the module has to be
+// built for the backend that will use it.
+#ifndef YA_SKINNING_TEXTURE
+    #define YA_SKINNING_TEXTURE 0
+#endif
+
 #if ENABLE_SKINNING
     #define YA_SKINNING_VERTEX_FIELDS \
         [[vk::location(4)]] vector<int32_t, MAX_BONE_WEIGHT_PER_VERTEX> boneIDs : BONE_IDS; \
@@ -24,7 +32,29 @@ struct SkinningPalette
 };
 
 #if ENABLE_SKINNING
+    #if YA_SKINNING_TEXTURE
+[[vk::binding(0, SKINNING_SET_INDEX)]] Texture2D<float4> uSkinningTexels;
+    #else
 [[vk::binding(0, SKINNING_SET_INDEX)]] StructuredBuffer<SkinningPalette> uSkinningPalettes;
+    #endif
+
+inline mat4 loadSkinningBoneMatrix(int paletteIndex, int boneID)
+{
+    #if YA_SKINNING_TEXTURE
+    // One matrix is four texels, packed column by column: x = boneID * 4 + column, y = palette
+    // index. Both indices are constants of the palette format, so no GetDimensions is needed --
+    // the texture's width is fixed by the packing, not asked of the driver.
+    const int    x  = boneID * 4;
+    const float4 c0 = uSkinningTexels.Load(int3(x + 0, paletteIndex, 0));
+    const float4 c1 = uSkinningTexels.Load(int3(x + 1, paletteIndex, 0));
+    const float4 c2 = uSkinningTexels.Load(int3(x + 2, paletteIndex, 0));
+    const float4 c3 = uSkinningTexels.Load(int3(x + 3, paletteIndex, 0));
+    // The texels are the matrix's columns in memory order; the constructor fills rows.
+    return transpose(mat4(c0, c1, c2, c3));
+    #else
+    return uSkinningPalettes[paletteIndex].boneMatrices[boneID];
+    #endif
+}
 #endif
 
 struct SkinningResult
@@ -68,7 +98,7 @@ inline SkinningResult applySkinning(float3 pos,
             continue;
         }
 
-        mat4 boneMat = uSkinningPalettes[paletteIndex].boneMatrices[boneID];
+        mat4 boneMat = loadSkinningBoneMatrix(paletteIndex, boneID);
         mat3 boneMat3 = float3x3(boneMat[0].xyz, boneMat[1].xyz, boneMat[2].xyz);
 
         blendedSkinMat += boneMat * weight;

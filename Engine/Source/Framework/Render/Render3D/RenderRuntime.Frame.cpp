@@ -194,6 +194,19 @@ void RenderRuntime::resolveViewSceneResources(const SceneViewTask*              
                                                 flightSlot,
                                                 *factory,
                                                 "SceneSkinning");
+    // A compatible device (GL: no SSBO) reads the same palettes as texels. The buffer stays resolved
+    // because the frame graph imports it; only the binding a pass writes differs, and it is the
+    // device that says which one that is.
+    if (!_render->getCapabilities().storageBuffer) {
+        out.skinningTexels = _skinningCache.resolveTexels(scene,
+                                                          task ? task->desc.sceneRevision : 0,
+                                                          palettes,
+                                                          paletteCount,
+                                                          flightSlot,
+                                                          *factory,
+                                                          *_render,
+                                                          "SceneSkinning");
+    }
 }
 
 FSurfaceImage RenderRuntime::surfaceImageFor(const RenderViewOutput* output) const

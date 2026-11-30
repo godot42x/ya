@@ -49,13 +49,21 @@ SceneFamilyResources* allocateSceneFamilyForView(
 }
 
 bool prepareSceneFamilySkinning(
-    FrameRecording&                   submission,
+    FrameRecording&                     submission,
     SceneFamilyResources&               family,
     const stdptr<IBuffer>&              skinningBuffer,
+    const SceneSkinningTexels&          skinningTexels,
     IRender*                            render,
     const stdptr<IDescriptorSetLayout>& layout)
 {
-    if (!submission.isRecording() || !skinningBuffer) {
+    if (!submission.isRecording()) {
+        return false;
+    }
+
+    // The device decides which of the two the palettes arrive as: the buffer everywhere it exists,
+    // texels where it does not. Both are resolved before recording, so only one of them is set.
+    const bool asTexels = render != nullptr && !render->getCapabilities().storageBuffer;
+    if (asTexels ? !skinningTexels.isValid() : !skinningBuffer) {
         return false;
     }
 
@@ -63,9 +71,12 @@ bool prepareSceneFamilySkinning(
         return true;
     }
 
+    const EPipelineDescriptorType::T type =
+        asTexels ? EPipelineDescriptorType::CombinedImageSampler : EPipelineDescriptorType::StorageBuffer;
+
     DescriptorSetHandle set = family.skinningDescriptorSet(layout.get());
     if (!set) {
-        set = submission.allocateDescriptorSet(layout, 1, EPipelineDescriptorType::StorageBuffer);
+        set = submission.allocateDescriptorSet(layout, 1, type);
         if (!set) {
             YA_CORE_ERROR("Failed to allocate scene-family skinning descriptor set");
             return false;
@@ -73,13 +84,21 @@ bool prepareSceneFamilySkinning(
         family.storeSkinningDescriptorSet(layout.get(), set);
     }
 
-    render->getDescriptorHelper()->updateDescriptorSets(
-        {IDescriptorSetHelper::genSingleBufferWrite(
-            set,
-            0,
-            EPipelineDescriptorType::StorageBuffer,
-            skinningBuffer.get())},
-        {});
+    if (asTexels) {
+        render->getDescriptorHelper()->updateDescriptorSets(
+            {IDescriptorSetHelper::writeOneImage(
+                set, 0, skinningTexels.image->getImageView(), skinningTexels.sampler.get())},
+            {});
+    }
+    else {
+        render->getDescriptorHelper()->updateDescriptorSets(
+            {IDescriptorSetHelper::genSingleBufferWrite(
+                set,
+                0,
+                EPipelineDescriptorType::StorageBuffer,
+                skinningBuffer.get())},
+            {});
+    }
     return true;
 }
 

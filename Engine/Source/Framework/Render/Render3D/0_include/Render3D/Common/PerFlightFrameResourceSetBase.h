@@ -55,13 +55,18 @@ inline void PerFlightFrameResourceSetBase::initSkinningLayout(
     _render      = render;
     _resourceTag = std::string(pipelineName);
 
+    // A device with no storage buffers reads the palettes as texels (see Skinning.slang), so the
+    // binding's type follows the same capability the shader's bake axis follows.
+    const EPipelineDescriptorType::T skinningType = _render->getCapabilities().storageBuffer
+                                                       ? EPipelineDescriptorType::StorageBuffer
+                                                       : EPipelineDescriptorType::CombinedImageSampler;
     _skinningDSL = IDescriptorSetLayout::create(
         _render,
         DescriptorSetLayoutDesc{
             .label    = std::string(skinningDSLLabel),
             .set      = skinningDSLSet,
             .bindings = {{.binding        = 0,
-                          .descriptorType = EPipelineDescriptorType::StorageBuffer,
+                          .descriptorType = skinningType,
                           .descriptorCount = 1,
                           .stageFlags     = EShaderStage::Vertex}},
         });

@@ -159,9 +159,9 @@ TEST(SceneFamilyResourcesTest, DualSceneSkinningBuffersStayIndependent)
         .size  = 64,
         .memoryUsage = EMemoryUsage::CpuToGpu,
     });
-    ASSERT_TRUE(prepareSceneFamilySkinning(*live, *familyA, bufferA, nullptr, {}));
-    ASSERT_TRUE(prepareSceneFamilySkinning(*live, *familyB, bufferB, nullptr, {}));
-    EXPECT_FALSE(prepareSceneFamilySkinning(*live, *familyA, nullptr, nullptr, {}));
+    ASSERT_TRUE(prepareSceneFamilySkinning(*live, *familyA, bufferA, {}, nullptr, {}));
+    ASSERT_TRUE(prepareSceneFamilySkinning(*live, *familyB, bufferB, {}, nullptr, {}));
+    EXPECT_FALSE(prepareSceneFamilySkinning(*live, *familyA, nullptr, {}, nullptr, {}));
 }
 
 TEST(SceneFamilyResourcesTest, FinishRejectsLaterFamilyAllocation)

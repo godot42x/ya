@@ -37,6 +37,18 @@ constexpr uint32_t kSize = 256;
 /// are that known-good frame's, not numbers invented here.
 const char* kShaderName = "Test/RhiTriangle.slang";
 
+/// The label a program or a refusal reports is the description's cache key -- and the description this
+/// device builds is not the bare one: a compatible tier appends its skinning axis to every module
+/// (see GLGraphicsPipeline::effectiveShaderDesc), so the key carries it too.
+std::string deviceLabel(std::string_view shaderName, std::vector<std::string> defines = {})
+{
+    ShaderDesc desc;
+    desc.shaderName = std::string(shaderName);
+    desc.defines    = std::move(defines);
+    desc.defines.push_back("YA_SKINNING_TEXTURE 1");
+    return desc.cacheKey();
+}
+
 /// A module the compatible-pipeline target cannot express: it only reads an SSBO, which the GL
 /// compatible target (UBO only) has no way to bind.
 const char* kStorageBufferShader = R"(
@@ -211,7 +223,8 @@ TEST_F(GLProgramFromDescTest, DrawsASlangModuleIntoTheKnownFrame)
     ASSERT_NE(pipeline, nullptr) << "GL program '" << failure.label << "': " << gl::programFailureName(failure.code)
                                  << " -- " << failure.detail;
     EXPECT_EQ(failure.code, gl::EProgramFailure::None);
-    EXPECT_EQ(pipeline->getName(), kShaderName) << "the program is named after the description's cache key";
+    EXPECT_EQ(pipeline->getName(), deviceLabel(kShaderName))
+        << "the program is named after the description's cache key";
     EXPECT_NE(pipeline->getHandle(), nullptr) << "a pipeline that exists must have a program";
 
     // The key names the module, the dialect and the translator, so a cache can tell two programs
@@ -284,7 +297,7 @@ TEST_F(GLProgramFromDescTest, NamesWhyADescriptionCannotBecomeAProgram)
     gl::FProgramFailure failure;
     EXPECT_EQ(GLGraphicsPipeline::createFromDesc(_render.get(), ci, &failure), nullptr);
     EXPECT_EQ(failure.code, gl::EProgramFailure::CompileError);
-    EXPECT_EQ(failure.label, "Test/NoSuchShader.slang") << "the label is the description's cache key";
+    EXPECT_EQ(failure.label, deviceLabel("Test/NoSuchShader.slang")) << "the label is the description's cache key";
     EXPECT_FALSE(failure.detail.empty()) << "the log line carries this reason next to the label";
 }
 
@@ -309,7 +322,7 @@ TEST_F(GLProgramFromDescTest, RefusesAModuleTheTargetCannotExpress)
     gl::FProgramFailure failure;
     EXPECT_EQ(GLGraphicsPipeline::createFromDesc(_render.get(), ci, &failure), nullptr);
     EXPECT_EQ(failure.code, gl::EProgramFailure::RefusedCapability);
-    EXPECT_EQ(failure.label, "StorageBuffer.slang");
+    EXPECT_EQ(failure.label, deviceLabel("StorageBuffer.slang"));
     EXPECT_NE(failure.detail.find("no SSBO"), std::string::npos) << failure.detail;
 }
 

@@ -214,6 +214,9 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
     /// ShaderDesc stops being SPIR-V. Also takes the translator's push-constant reflection into
     /// \c _pushMembers, because that is what names the uniforms the sink has to write.
     bool sourceFromDesc(const ShaderDesc& desc, FTranslated& translated, gl::FProgramFailure* failure);
+    /// The description this context builds: the caller's, plus whatever the device's capabilities add
+    /// to every module. All of this pipeline's keys come from it, so a lookup and a store agree.
+    [[nodiscard]] ShaderDesc effectiveShaderDesc() const;
 
     /// Points every push-constant member at its uniform location in the linked program. Runs with
     /// linkBindings: the location exists only after the program links.
