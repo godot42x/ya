@@ -35,6 +35,9 @@ bool GLFrameBufferCache::matches(const Entry& entry, const FrameBufferCreateInfo
     if (entry.depth.lock().get() != ci.depthImages.get()) {
         return false;
     }
+    if (entry.depthLayer != ci.depthLayer || entry.colorLayers != ci.colorLayers) {
+        return false;
+    }
     return entry.resolve.lock().get() == ci.resolveImage.get();
 }
 
@@ -75,6 +78,8 @@ GLFrameBuffer* GLFrameBufferCache::acquire(const FrameBufferCreateInfo& ci)
     for (const std::shared_ptr<IImage>& image : ci.colorImages) {
         entry->colors.emplace_back(image);
     }
+    entry->colorLayers = ci.colorLayers;
+    entry->depthLayer  = ci.depthLayer;
     entry->bHasDepth   = ci.depthImages != nullptr;
     entry->bHasResolve = ci.resolveImage != nullptr;
     entry->depth       = ci.depthImages;

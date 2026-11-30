@@ -43,6 +43,12 @@ struct FrameBufferCreateInfo
     stdptr<IImage>              depthImages;
     stdptr<IImage>              resolveImage;
 
+    /// Which layer of each attachment this framebuffer binds. An array or cube-array image is never
+    /// attached as a whole -- the layer is part of the attachment, not of the image -- so an
+    /// attachment written through a view has to carry that view's layer here.
+    std::vector<uint32_t> colorLayers;
+    uint32_t              depthLayer = 0;
+
     // render pass api spec
     IRenderPass* renderPass = nullptr;
 };

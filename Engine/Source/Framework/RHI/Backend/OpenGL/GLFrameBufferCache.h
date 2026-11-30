@@ -54,6 +54,8 @@ class YA_RHI_BACKEND_API GLFrameBufferCache final
     {
         std::vector<std::weak_ptr<IImage>> colors;
         std::weak_ptr<IImage>              depth;
+        std::vector<uint32_t>              colorLayers;
+        uint32_t                           depthLayer = 0;
         std::weak_ptr<IImage>              resolve;
         /// An empty weak_ptr is "expired" too, so whether an attachment was stated has to
         /// be recorded rather than inferred from the reference.

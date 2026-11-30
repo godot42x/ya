@@ -474,11 +474,15 @@ void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
         auto* view = dynamic_cast<OpenGLImageView*>(attachment.imageView);
         if (view != nullptr && view->imageShared()) {
             createInfo.colorImages.push_back(view->imageShared());
+            // The layer belongs to the view: an array or cube-array image is attached one layer at
+            // a time, and dropping this here is what made the depth-only shadow FBOs incomplete.
+            createInfo.colorLayers.push_back(view->desc().baseArrayLayer);
         }
     }
     if (info.attachments.depth.has_value()) {
         if (auto* depthView = dynamic_cast<OpenGLImageView*>(info.attachments.depth->imageView); depthView != nullptr) {
             createInfo.depthImages = depthView->imageShared();
+            createInfo.depthLayer  = depthView->desc().baseArrayLayer;
         }
     }
 

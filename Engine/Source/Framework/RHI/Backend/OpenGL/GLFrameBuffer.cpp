@@ -25,12 +25,49 @@ std::atomic<uint64_t> g_framebuffersDeleted{0};
 ///
 /// In this backend an image handle IS the texture name (see OpenGLImage::getHandle),
 /// not a pointer to the wrapper.
-GLuint textureNameOf(const stdptr<IImage>& image)
+GLuint textureNameOf(const IImage* image)
 {
-    if (!image) {
+    if (image == nullptr) {
         return 0;
     }
     return static_cast<GLuint>(reinterpret_cast<uintptr_t>(image->getHandle().ptr));
+}
+
+GLuint textureNameOf(const stdptr<IImage>& image)
+{
+    return textureNameOf(image.get());
+}
+
+/// Attach one layer of an image to the bound framebuffer.
+///
+/// An array, cube-array or 3D image is never attached as a whole: the layer is an argument of the
+/// attachment call, and attaching the name with glFramebufferTexture2D leaves GL_INVALID_OPERATION
+/// behind and the framebuffer incomplete. A plain cube is attached by face, everything else as 2D.
+void attachImage(GLenum attachment, IImage* image, uint32_t layer)
+{
+    const GLuint texture = textureNameOf(image);
+    if (texture == 0) {
+        return;
+    }
+    const auto* glImage = dynamic_cast<const OpenGLImage*>(image);
+    const GLenum target = glImage != nullptr ? glImage->glTarget() : GL_TEXTURE_2D;
+    switch (target) {
+    case GL_TEXTURE_2D_ARRAY:
+    case GL_TEXTURE_CUBE_MAP_ARRAY:
+    case GL_TEXTURE_3D:
+        glFramebufferTextureLayer(GL_FRAMEBUFFER, attachment, texture, 0, static_cast<GLint>(layer));
+        break;
+    case GL_TEXTURE_CUBE_MAP:
+        glFramebufferTexture2D(GL_FRAMEBUFFER,
+                               attachment,
+                               GL_TEXTURE_CUBE_MAP_POSITIVE_X + static_cast<GLenum>(layer),
+                               texture,
+                               0);
+        break;
+    default:
+        glFramebufferTexture2D(GL_FRAMEBUFFER, attachment, GL_TEXTURE_2D, texture, 0);
+        break;
+    }
 }
 
 } // namespace
@@ -105,7 +142,8 @@ bool GLFrameBuffer::onRecreate(const FrameBufferCreateInfo& ci)
             continue;
         }
         const GLenum attachment = GL_COLOR_ATTACHMENT0 + static_cast<GLenum>(drawBuffers.size());
-        glFramebufferTexture2D(GL_FRAMEBUFFER, attachment, GL_TEXTURE_2D, texture, 0);
+        const uint32_t layer    = index < ci.colorLayers.size() ? ci.colorLayers[index] : 0;
+        attachImage(attachment, ci.colorImages[index].get(), layer);
         drawBuffers.push_back(attachment);
     }
 
@@ -120,11 +158,11 @@ bool GLFrameBuffer::onRecreate(const FrameBufferCreateInfo& ci)
         glDrawBuffers(static_cast<GLsizei>(drawBuffers.size()), drawBuffers.data());
     }
 
-    if (const GLuint depth = textureNameOf(ci.depthImages); depth != 0) {
+    if (ci.depthImages != nullptr) {
         // A combined depth/stencil format has to be attached as DEPTH_STENCIL: on
         // GL_DEPTH_ATTACHMENT the stencil half silently does not exist.
         const bool combined = EFormat::isDepthStencilFormat(ci.depthImages->getFormat());
-        glFramebufferTexture2D(GL_FRAMEBUFFER, combined ? GL_DEPTH_STENCIL_ATTACHMENT : GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depth, 0);
+        attachImage(combined ? GL_DEPTH_STENCIL_ATTACHMENT : GL_DEPTH_ATTACHMENT, ci.depthImages.get(), ci.depthLayer);
     }
 
     YA_GL_PROBE("GLFrameBuffer.attachments");
