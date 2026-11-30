@@ -196,6 +196,7 @@ bool GLCommandSink::begin(bool oneTimeSubmit)
     _pipeline        = nullptr;
     _layoutDirty     = true;
     _passFramebuffer = nullptr;
+    _passHeight      = 0;
     _descriptorSets.clear();
     return true;
 }
@@ -419,7 +420,11 @@ void GLCommandSink::applySetViewport(float x, float y, float width, float height
 void GLCommandSink::applySetScissor(int32_t x, int32_t y, uint32_t width, uint32_t height)
 {
     _state.setScissorEnabled(width != 0 && height != 0);
-    _state.setScissor(x, y, width, height);
+    // RHI scissor rectangles are top-left origin, like the framebuffer an RHI image describes;
+    // glScissor measures from GL's bottom-left. Flip the row here, once, rather than making
+    // every screen-space producer carry two coordinate systems.
+    const int32_t scissorY = _passHeight > 0 ? _passHeight - y - static_cast<int32_t>(height) : y;
+    _state.setScissor(x, scissorY, width, height);
 }
 
 void GLCommandSink::applySetCullMode(ECullMode::T cullMode)
@@ -491,6 +496,7 @@ void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
 {
     const float width  = std::max(info.attachments.renderArea.extent.x, 0.0f);
     const float height = std::max(info.attachments.renderArea.extent.y, 0.0f);
+    _passHeight        = static_cast<int32_t>(height);
 
     // The pass's attachments ARE a framebuffer, so they become one: GLFrameBuffer is the
     // only object in this backend that creates FBOs, which keeps the texture -> attachment
@@ -568,6 +574,7 @@ void GLCommandSink::applyEndRendering(const RenderingInfo& info)
         // attachments reuses it.
         _passFramebuffer = nullptr;
     }
+    _passHeight = 0;
     _state.useFramebuffer(0);
 }
 

@@ -111,6 +111,9 @@ TEST(ScreenDrawGL, RedQuadReachesOffscreenTarget)
 
     ScreenDrawList list;
     list.makeSprite(glm::vec3(0.0f), glm::vec2(static_cast<float>(kSize)), nullptr, glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
+    list.pushClipRect(Rect2D{.pos = glm::vec2(0.0f), .extent = glm::vec2(8.0f)});
+    list.makeSprite(glm::vec3(0.0f), glm::vec2(static_cast<float>(kSize)), nullptr, glm::vec4(0.0f, 1.0f, 0.0f, 1.0f));
+    list.popClipRect();
     const auto stats = recorder.record(list, ScreenDrawTarget{
         .cmd         = &cmd,
         .width       = kSize,
@@ -133,6 +136,20 @@ TEST(ScreenDrawGL, RedQuadReachesOffscreenTarget)
     EXPECT_EQ(center[1], 0);
     EXPECT_EQ(center[2], 0);
     EXPECT_EQ(center[3], 255);
+
+    // ScreenDraw's input space is top-left origin. The clipped green pass must land
+    // there; a pass that treats the readback's bottom row as the top is the regression
+    // this test exists for. GL readback row 0 is the bottom of the texture.
+    const auto topLeft = pixelAt(4, kSize - 4);
+    EXPECT_EQ(topLeft[0], 0);
+    EXPECT_EQ(topLeft[1], 255);
+    EXPECT_EQ(topLeft[2], 0);
+    EXPECT_EQ(topLeft[3], 255);
+    const auto bottomLeft = pixelAt(4, 4);
+    EXPECT_EQ(bottomLeft[0], 255);
+    EXPECT_EQ(bottomLeft[1], 0);
+    EXPECT_EQ(bottomLeft[2], 0);
+    EXPECT_EQ(bottomLeft[3], 255);
 
     recorder.destroy();
     pipelines.destroy();

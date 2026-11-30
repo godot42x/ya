@@ -370,6 +370,7 @@ void GLRender::deriveCapabilities()
     _capabilities.baseVertexDraw           = atLeast(3, 2);
     _capabilities.dynamicCullMode          = true;
     _capabilities.dynamicRendering         = true;
+    _capabilities.framebufferOriginBottomLeft = true;
     _capabilities.meshShader               = false;
     _capabilities.taskShader               = false;
 

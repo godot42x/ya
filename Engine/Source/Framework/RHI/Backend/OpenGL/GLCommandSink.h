@@ -108,6 +108,8 @@ class YA_RHI_BACKEND_API GLCommandSink final : public ICommandSink
     /// pass IS a framebuffer in GL, and the same attachments are the same framebuffer
     /// next frame, so the sink must not create one per pass. Non-owning.
     GLFrameBuffer*                   _passFramebuffer = nullptr;
+    /// Height of the pass target: RHI scissors have a top-left origin, GL's glScissor a bottom-left one.
+    int32_t                          _passHeight = 0;
     bool                             _layoutDirty = true;
     /// The first command of the last execute() this sink could not replay; empty when it replayed
     /// all of it. Reset per execute(), so one report belongs to one stream.

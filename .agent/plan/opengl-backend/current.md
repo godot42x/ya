@@ -37,18 +37,19 @@
   之前的 pass；GL 的实例属性 divisor 未在 VAO 里设置，补成每个 attribute 都声明；动态渲染的 clear
   还会被上一管线留下的 scissor/写掩码裁剪，`applyBeginRendering` 现在在 clear 前强制 resync。
   GreedySnake GL viewport 现在有完整紫色边框、蛇、苹果（不再只有 HUD），中心像素为蛇身紫色。
-- **HUD 方向仍红**：同一帧里 `Score: 0` 在 GL 是左下角且上下翻转，Vulkan 是左上角正向。世界 sprite
-  位置正确，所以这不是整个目标翻转，而是 ScreenDraw 的屏幕投影/负高度 viewport 约定在 GL 少了
-  一次补偿。下一步先修这一处，再谈整屏 presentation。
-- **呈现面也是红**：`DisplayComposer` 调 `GLRenderSurfaceContext::buildPresentationImages` 得到 false，
+- **HUD 方向已修**：同一帧里 `Score: 0` 原在 GL 左下角且上下翻转，Vulkan 是左上角正向。根因有两处：
+  ScreenDraw 的 top-left 投影需要按后端 framebuffer 原点选择，GL 从 bottom-left 读回；同时 RHI scissor
+  是 top-left 坐标，`glScissor` 是 bottom-left，ScreenDraw 的 clip 矩形因此没有跟着投影走。现在
+  `RenderCapabilities` 多了 `framebufferOriginBottomLeft`（GL=true），`GLCommandSink` 在 pass 内按目标
+  高度翻转 scissor Y；`ScreenDrawGL` 用例同时断言左上绿色 clip、左下仍是红色，修复前红、修复后绿。
+- **呈现面仍是红**：`DisplayComposer` 调 `GLRenderSurfaceContext::buildPresentationImages` 得到 false，
   日志 `DisplayComposer: failed to import presentation images` 后不再建 presentation graph。GL 今天
   默认帧缓冲没有可导入的 ImageResource；2D/GUI 的整屏 compose 不能只靠 `ScreenDraw` 自己落窗口。
 - 3D `HelloMaterial` 的 GL/Vulkan 同机位差异仍很大（约 97.7% 像素），且先把尺寸请求统一到 1280x720
   （实际两边都是 2560x1440）后才能比较；这是 2D/GUI 之后的第二层问题，不先混修。
 
-下一步顺序：先修 ScreenDraw 在 GL 的屏幕方向（HUD 左下/翻转）；再给 GL 定“默认帧缓冲 presentation”
-的合法形态（直接 compose 还是离屏 image + blit）；然后处理 `HelloMaterial` 的光照/天空/阴影差异；
-最后扩到全部 Example 场景矩阵。
+下一步顺序：先给 GL 定“默认帧缓冲 presentation”的合法形态（直接 compose 还是离屏 image + blit）；
+然后处理 `HelloMaterial` 的光照/天空/阴影差异；最后扩到全部 Example 场景矩阵。
 
 ## 历史决策：移植优先
 
