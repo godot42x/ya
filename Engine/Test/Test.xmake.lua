@@ -226,13 +226,32 @@ if get_config("ya_profile") ~= "gui" then
     end
 
     -- GLSL generator closure: links ONLY the generator (RHI + spirv-cross' GLSL
-    -- backend). It must not need the GL backend, a device, or Slang -- the
-    -- fixtures are already-compiled SPIR-V, which is exactly the runtime's input.
+    -- backend). It must not need the GL backend, a device, or Slang at run time
+    -- -- the fixtures are already-compiled SPIR-V, which is exactly the runtime's
+    -- input. They are generated before this target compiles, not committed.
+    rule("ya.test.spirv_fixtures")
+        on_prepare(function(target)
+            import("lib.detect.find_tool")
+            local uv = find_tool("uv")
+            if not uv then
+                raise("uv not found for SPIR-V fixture generation; install uv and run ./ya setup")
+            end
+            local project = os.projectdir()
+            local script = path.join(project, "Engine/Test/Source/ShaderGlslGen/fixtures/regen_spirv.py")
+            local out = path.join(project, "build/generated/ShaderGlslGen")
+            os.vrunv(uv.program, {
+                "run", "--frozen", "--offline", "--no-python-downloads",
+                "--project", project, "python", script, "--out", out,
+            })
+        end)
+
     target("ya-shader-glslgen-test")
     do
         set_kind("binary")
         set_group("test")
         ya_test_sources("Support", "ShaderGlslGen")
+        add_includedirs(path.join(os.projectdir(), "build/generated/ShaderGlslGen"))
+        add_rules("ya.test.spirv_fixtures")
         add_deps("ya-shader-glslgen")
         add_packages("gtest")
     end

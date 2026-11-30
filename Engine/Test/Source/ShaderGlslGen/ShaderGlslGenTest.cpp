@@ -2,7 +2,9 @@
 //
 // The fixtures are real SPIR-V produced by slangc from the engine's own Slang
 // sources (RhiTriangle, BloomExtract), so these cases exercise the transforms on
-// the same modules the runtime will hand the generator.
+// the same modules the runtime will hand the generator. They are generated into
+// Generated/ before this target compiles; the target itself still needs no
+// Slang compiler at run time and no device.
 //
 // The gate is NOT byte equality with the historical Python baker: that baker ran
 // a different SPIRV-Cross build and pinning text to it would make the module a
