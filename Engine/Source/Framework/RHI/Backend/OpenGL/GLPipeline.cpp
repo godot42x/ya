@@ -414,15 +414,16 @@ bool GLGraphicsPipeline::declareBindings()
             for (const DescriptorSetLayoutBinding& binding : setLayout.bindings) {
                 // The name GL points a block or sampler at is the shader's own symbol: the layout may
                 // repeat it, but the module's reflection is what cannot drift from the module.
+                //
+                // Neither means this program does not use the binding. A layout is a superset of what
+                // any one program reads -- a material set carries bindings another pass consumes -- so
+                // an unused one is skipped, not refused. A name the program does not have is refused
+                // in linkBindings, which is the step that can tell.
                 const std::string* name = &binding.name;
                 if (name->empty()) {
                     const auto reflected = _reflectedNames.find({set, binding.binding});
                     if (reflected == _reflectedNames.end()) {
-                        return refuseBuild(std::format(
-                            "set {} binding {} declares no name and no stage of the module names a symbol for it; GL "
-                            "cannot point an unnamed block or sampler at a binding",
-                            set,
-                            binding.binding));
+                        continue;
                     }
                     name = &reflected->second;
                 }
@@ -442,13 +443,11 @@ bool GLGraphicsPipeline::declareBindings()
                     // A storage block needs GL 4.3 and a standalone sampler has no GLSL
                     // symbol to point at. Both are refused here rather than at the
                     // first draw, so the pipeline that cannot work never reports built.
-                    YA_CORE_ERROR("GL pipeline '{}': set {} binding {} has descriptor type {}, which this "
-                                  "backend has no mapping for",
-                                  _label,
-                                  set,
-                                  binding.binding,
-                                  static_cast<int>(binding.descriptorType));
-                    return false;
+                    return refuseBuild(std::format("set {} binding {} has descriptor type {}, which this backend "
+                                                   "has no mapping for",
+                                                   set,
+                                                   binding.binding,
+                                                   static_cast<int>(binding.descriptorType)));
                 }
             }
         }
@@ -643,13 +642,10 @@ bool GLGraphicsPipeline::linkBindings()
             index = glGetUniformBlockIndex(_program, firstName.c_str());
         }
         if (index == GL_INVALID_INDEX) {
-            YA_CORE_ERROR("GL pipeline '{}': uniform block '{}' (set {} binding {}) is not in the linked "
-                          "program",
-                          _label,
-                          binding.name,
-                          binding.set,
-                          binding.binding);
-            return false;
+            return refuseBuild(std::format("uniform block '{}' (set {} binding {}) is not in the linked program",
+                                           binding.name,
+                                           binding.set,
+                                           binding.binding));
         }
         for (uint32_t element = 0; element < binding.count; ++element) {
             const GLuint point = binding.point + element;
@@ -668,12 +664,10 @@ bool GLGraphicsPipeline::linkBindings()
             location = glGetUniformLocation(_program, firstName.c_str());
         }
         if (location < 0) {
-            YA_CORE_ERROR("GL pipeline '{}': sampler '{}' (set {} binding {}) is not in the linked program",
-                          _label,
-                          binding.name,
-                          binding.set,
-                          binding.binding);
-            return false;
+            return refuseBuild(std::format("sampler '{}' (set {} binding {}) is not in the linked program",
+                                           binding.name,
+                                           binding.set,
+                                           binding.binding));
         }
         if (binding.unit + binding.count > static_cast<GLuint>(maxUnits)) {
             YA_CORE_ERROR("GL pipeline '{}': texture units {}..{} exceed the device's {}", _label, binding.unit, binding.unit + binding.count - 1, maxUnits);

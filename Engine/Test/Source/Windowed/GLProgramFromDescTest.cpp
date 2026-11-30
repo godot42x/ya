@@ -353,34 +353,88 @@ TEST_F(GLProgramFromDescTest, ABindingTheModuleNamesNeedsNoNameInItsLayout)
 /// A binding no stage of the module names has nothing to point at. Refused by name -- which set and
 /// which binding -- so the pass author reads the one fact they need instead of a program that links
 /// with the block left on whatever binding the ranking happened to give it.
-TEST_F(GLProgramFromDescTest, ABindingNoStageNamesIsRefusedByName)
+/// A layout is a superset of what any one program reads: a set carries bindings that other passes,
+/// other materials or other defines consume. A binding neither the declaration nor the module names
+/// is therefore one THIS program does not use -- skipping it keeps a legal program legal, and the
+/// frame proves nothing else changed.
+TEST_F(GLProgramFromDescTest, ALayoutBindingTheProgramDoesNotUseIsSkipped)
 {
     const std::shared_ptr<IDescriptorSetLayout> frame = IDescriptorSetLayout::create(
         _render.get(),
         DescriptorSetLayoutDesc{
-            .label    = "UnnamedBinding_Frame",
+            .label    = "Superset_Frame",
             .set      = 0,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .stageFlags = EShaderStage::Vertex},
                          {.binding = 3, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .stageFlags = EShaderStage::Fragment}},
         });
     ASSERT_NE(frame, nullptr);
-    const std::shared_ptr<IPipelineLayout> layout = IPipelineLayout::create(
-        _render.get(),
-        "UnnamedBinding_Layout",
-        {PushConstantRange{.offset = 0, .size = 128, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment}},
-        {frame});
+    const std::shared_ptr<IPipelineLayout> layout =
+        IPipelineLayout::create(_render.get(), "Superset_Layout", {}, {frame});
     ASSERT_NE(layout, nullptr);
 
     GraphicsPipelineCreateInfo ci{};
     ci.primitiveType               = EPrimitiveType::TriangleList;
     ci.rasterizationState.cullMode = ECullMode::None;
-    ci.shaderDesc.shaderName       = "EntityId.slang";
+    ci.shaderDesc.shaderName       = kShaderName;
+    ci.pipelineLayout              = layout.get();
+
+    gl::FProgramFailure                 failure;
+    std::shared_ptr<GLGraphicsPipeline> pipeline = GLGraphicsPipeline::createFromDesc(_render.get(), ci, &failure);
+    ASSERT_NE(pipeline, nullptr) << "GL program '" << failure.label << "': " << gl::programFailureName(failure.code)
+                                << " -- " << failure.detail;
+    EXPECT_FALSE(pipeline->programKey().empty());
+
+    IRenderResourceFactory* factory = _render->getResourceFactory();
+    ASSERT_NE(factory, nullptr);
+    _image = factory->createImage(ImageCreateInfo{
+        .label       = "GLProgramFromDescSupersetTarget",
+        .format      = EFormat::R8G8B8A8_UNORM,
+        .extent      = {.width = kSize, .height = kSize, .depth = 1},
+        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
+        .mipLevels   = 1,
+        .arrayLayers = 1,
+    });
+    ASSERT_NE(_image, nullptr);
+    _view = factory->createImageView(_image, ImageViewCreateInfo{});
+    ASSERT_NE(_view, nullptr);
+
+    const std::vector<unsigned char> pixels = drawTriangle(*_image, *_view, *pipeline);
+    ASSERT_EQ(pixels.size(), static_cast<std::size_t>(kSize) * kSize * 4);
+    const std::size_t centre = (static_cast<std::size_t>(kSize / 2) * kSize + kSize / 2) * 4;
+    EXPECT_EQ((std::array<int, 4>{pixels[centre], pixels[centre + 1], pixels[centre + 2], pixels[centre + 3]}),
+              (std::array<int, 4>{255, 64, 0, 255}))
+        << "the same frame the module draws without that layout";
+}
+
+/// The other direction: a name the declaration states and the program does not have is a real
+/// mistake -- the pass asked for a symbol that is not there -- and it is refused by that name.
+TEST_F(GLProgramFromDescTest, ANameTheProgramDoesNotDeclareIsRefused)
+{
+    const std::shared_ptr<IDescriptorSetLayout> frame = IDescriptorSetLayout::create(
+        _render.get(),
+        DescriptorSetLayoutDesc{
+            .label    = "WrongName_Frame",
+            .set      = 0,
+            .bindings = {{.binding  = 0,
+                          .descriptorType = EPipelineDescriptorType::UniformBuffer,
+                          .stageFlags = EShaderStage::Vertex,
+                          .name       = "NotInTheProgram"}},
+        });
+    ASSERT_NE(frame, nullptr);
+    const std::shared_ptr<IPipelineLayout> layout =
+        IPipelineLayout::create(_render.get(), "WrongName_Layout", {}, {frame});
+    ASSERT_NE(layout, nullptr);
+
+    GraphicsPipelineCreateInfo ci{};
+    ci.primitiveType               = EPrimitiveType::TriangleList;
+    ci.rasterizationState.cullMode = ECullMode::None;
+    ci.shaderDesc.shaderName       = kShaderName;
     ci.pipelineLayout              = layout.get();
 
     gl::FProgramFailure failure;
     EXPECT_EQ(GLGraphicsPipeline::createFromDesc(_render.get(), ci, &failure), nullptr);
     EXPECT_EQ(failure.code, gl::EProgramFailure::RefusedCapability) << failure.detail;
-    EXPECT_NE(failure.detail.find("set 0 binding 3"), std::string::npos) << failure.detail;
+    EXPECT_NE(failure.detail.find("NotInTheProgram"), std::string::npos) << failure.detail;
 }
 
 #endif // YA_HAVE_GL_BACKEND
