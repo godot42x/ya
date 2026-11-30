@@ -4,7 +4,7 @@
 
 ## 项目与入口
 
-YA 是 C++20 游戏引擎，使用 XMake、EnTT、Lua/sol2 与自定义反射。当前构建后端为 Vulkan；`RHI/Backend/OpenGL/` 保留历史源码，不参与当前构建，也不代表 GL/GLES/WebGL 已可用。能力以当前构建目标和实现为准。
+YA 是 C++20 游戏引擎，使用 XMake、EnTT、Lua/sol2 与自定义反射。当前默认构建后端为 Vulkan，同时有独立的 GL-only 构建目标（`--ya_vulkan=no --ya_opengl=on`）；`RHI/Backend/OpenGL/` 是活跃的 compatible 后端，不是历史残留，但能力仍以当前构建目标与设备事实为准，不代表 GL/GLES/WebGL 已全面可用。
 
 ```bash
 ./ya setup
