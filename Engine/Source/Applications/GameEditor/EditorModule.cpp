@@ -19,6 +19,7 @@
 #include "GameEditor/EditorViewProducer.h"
 #include "GameEditor/EditorLayer.h"
 #include "GameEditor/EditorPlaySession.h"
+#include "GameRuntime/Script/CommandScene.h"
 #include "GameEditor/Localization/EditorLocalization.h"
 #include "GameEditor/EditorProfilingSettings.h"
 #include "GameEditor/EditorRuntimeSettings.h"
@@ -488,16 +489,14 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
 
         api.registerFunction(
             "scene.create_preset",
-            "Creates a node from the editor create registry. Args: {preset, name?, parent_path?}. "
+            "Creates a node from the editor create registry. Args: {preset, name?, parent_path?, scene?}. "
             "Presets: Sprite, Cube, Sphere, Plane, Terrain, Point Light, Directional Light, Camera.",
             Json{{"preset", {{"type", "string"}}},
                  {"name", {{"type", "string"}}},
                  {"parent_path", {{"type", "string"}}}},
             [](const Json& args) -> Json {
-                Scene* scene = ScriptApiRegistry::get().getActiveScene();
-                if (!scene) {
-                    throw ScriptApiRegistry::Error("no active scene");
-                }
+                Scene&            sceneRef = resolveCommandScene(args);
+                Scene*            scene    = &sceneRef;
                 const std::string preset = args.at("preset").get<std::string>();
                 const std::string name   = args.value("name", preset);
 
@@ -808,10 +807,15 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
     bool onStart(const FEngineContext&) override { return true; }
     void onStop() override
     {
+        ScriptApiRegistry::get().removeSceneSource("editor");
         unregisterEditorUiScriptApis(ScriptApiRegistry::get());
         persistLayout();
     }
-    void onUnload() override { unregisterEditorUiScriptApis(ScriptApiRegistry::get()); }
+    void onUnload() override
+    {
+        ScriptApiRegistry::get().removeSceneSource("editor");
+        unregisterEditorUiScriptApis(ScriptApiRegistry::get());
+    }
 
     /// The editor's chrome fills every window it hosts: each shell root paints
     /// an opaque fill over the whole of its own surface and shows the world
@@ -1014,6 +1018,16 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         app.addSceneViewProducer(_viewProducer);
         registerEditorPresets();
         registerEditorScriptApis();
+        ScriptApiRegistry::get().setSceneSource("editor", [this]() {
+            std::vector<ScriptApiRegistry::ExposedScene> scenes;
+            if (Scene* authoring = _playSession.getAuthoringScene()) {
+                scenes.push_back({.scene = authoring, .role = "authoring"});
+            }
+            if (Scene* play = _playSession.getPlayScene()) {
+                scenes.push_back({.scene = play, .role = "play"});
+            }
+            return scenes;
+        });
         registerEditorUiScriptApis(ScriptApiRegistry::get(),
                                    [this](std::uint32_t window) -> FEditorWindowTreeProbe {
             EditorWindowSession* session = _windows.find(static_cast<EditorWindowId>(window));

@@ -71,12 +71,9 @@ class YA_GAME_RUNTIME_API AppAutomationControlService
     /// stable for the process lifetime).
     void bindMethods(App& app);
     void handlePing(const AppAutomationControlServer::RequestPtr& call);
-    void handleGetPointLightPos(App& app, const AppAutomationControlServer::RequestPtr& call);
-    void handleGetDirectionalLightInfo(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetRenderPipeline(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetShadowSettings(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetRenderSetting(App& app, const AppAutomationControlServer::RequestPtr& call);
-    void handleSetAppState(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetEditorCamera(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSelectEntity(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleCaptureScreenshot(App& app, const AppAutomationControlServer::RequestPtr& call);
@@ -84,16 +81,10 @@ class YA_GAME_RUNTIME_API AppAutomationControlService
     void finishTargetCapture(App& app, IRender* render);
     void handleQuit(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleGetWorldViewState(App& app, const AppAutomationControlServer::RequestPtr& call);
-    void handleListOverlaySprites(App& app, const AppAutomationControlServer::RequestPtr& call);
-    void handleListBillboardComponents(App& app, const AppAutomationControlServer::RequestPtr& call);
-    void handleListSceneEntities(App& app, const AppAutomationControlServer::RequestPtr& call);
-    void handleGetEntityInfo(App& app, const AppAutomationControlServer::RequestPtr& call);
-    void handleFindEntitiesNear(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleCreateBillboardRegressionScene(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleCreateSprite2DRegressionScene(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetEditorConfigValue(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetEditorGizmosVisible(App& app, const AppAutomationControlServer::RequestPtr& call);
-    void handleEntityRemoveComponent(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleEntitySetMeshVisible(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleEvalJS(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleInvoke(App& app, const AppAutomationControlServer::RequestPtr& call);

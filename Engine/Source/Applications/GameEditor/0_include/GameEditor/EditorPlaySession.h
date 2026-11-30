@@ -23,6 +23,7 @@ class YA_GAME_EDITOR_API EditorPlaySession
     void onSceneDestroyed(Scene* scene);
 
     [[nodiscard]] Scene* getAuthoringScene() const { return _authoringScene.get(); }
+    [[nodiscard]] Scene* getPlayScene() const { return _playScene.get(); }
 };
 
 } // namespace ya

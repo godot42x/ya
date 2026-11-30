@@ -3,9 +3,11 @@
 #include "Core/Api.h"
 
 #include <functional>
+#include <map>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -38,6 +40,15 @@ struct YA_CORE_API ScriptApiRegistry
     using SaveSceneFn         = std::function<bool(const std::string& path, Scene& scene)>;
     using LoadSceneFn         = std::function<bool(const std::string& path)>;
 
+    /// A scene an owner lets commands address, and what it is to that owner
+    /// ("authoring", "play", a preview panel's name).
+    struct ExposedScene
+    {
+        Scene*      scene = nullptr;
+        std::string role;
+    };
+    using SceneSource = std::function<std::vector<ExposedScene>()>;
+
     struct FunctionInfo
     {
         std::string name;
@@ -61,6 +72,8 @@ struct YA_CORE_API ScriptApiRegistry
     };
 
     void setActiveSceneProvider(ActiveSceneProvider provider) { _activeSceneProvider = std::move(provider); }
+    void setSceneSource(const std::string& owner, SceneSource source) { _sceneSources[owner] = std::move(source); }
+    void removeSceneSource(const std::string& owner) { _sceneSources.erase(owner); }
     void setSaveSceneFn(SaveSceneFn fn) { _saveSceneFn = std::move(fn); }
     void setLoadSceneFn(LoadSceneFn fn) { _loadSceneFn = std::move(fn); }
 
@@ -80,6 +93,8 @@ struct YA_CORE_API ScriptApiRegistry
     [[nodiscard]] const std::unordered_map<std::string, FunctionInfo>& functions() const { return _functions; }
 
     [[nodiscard]] Scene* getActiveScene() const { return _activeSceneProvider ? _activeSceneProvider() : nullptr; }
+    [[nodiscard]] const std::map<std::string, SceneSource>& sceneSources() const { return _sceneSources; }
+
     [[nodiscard]] bool   saveScene(const std::string& path, Scene& scene) const
     {
         return _saveSceneFn && _saveSceneFn(path, scene);
@@ -91,6 +106,7 @@ struct YA_CORE_API ScriptApiRegistry
   private:
     std::unordered_map<std::string, FunctionInfo> _functions;
     ActiveSceneProvider                           _activeSceneProvider;
+    std::map<std::string, SceneSource>            _sceneSources;
     SaveSceneFn                                   _saveSceneFn;
     LoadSceneFn                                   _loadSceneFn;
 };

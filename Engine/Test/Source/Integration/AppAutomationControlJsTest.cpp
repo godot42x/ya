@@ -583,17 +583,19 @@ TEST_F(AppAutomationControlJsTest, RpcSceneQueriesSeeJsCreatedEntities)
                                 )"}}}});
     ASSERT_TRUE(create["ok"].get<bool>()) << create.dump();
 
-    const auto listed = rpc(_app, client, {{"method", "list_scene_entities"}, {"id", 41}});
+    const auto listed = rpc(_app, client,
+                            {{"method", "invoke"}, {"id", 41}, {"params", {{"name", "entity.list"}}}});
     ASSERT_TRUE(listed["ok"].get<bool>()) << listed.dump();
-    EXPECT_GE(listed["result"]["count"].get<size_t>(), 2);
+    EXPECT_GE(listed["result"]["result"].size(), 2);
 
     const auto info = rpc(_app, client,
-                          {{"method", "get_entity_info"},
+                          {{"method", "invoke"},
                            {"id", 42},
-                           {"params", {{"name", "Alpha"}}}});
+                           {"params", {{"name", "entity.get"}, {"args", {{"name", "Alpha"}}}}}});
     ASSERT_TRUE(info["ok"].get<bool>()) << info.dump();
-    EXPECT_EQ(info["result"]["name"], "Alpha");
-    EXPECT_TRUE(info["result"]["components"].is_array());
+    EXPECT_EQ(info["result"]["result"]["name"], "Alpha");
+    EXPECT_TRUE(info["result"]["result"]["components"].is_object());
+    EXPECT_NE(info["result"]["result"]["uuid"].get<uint64_t>(), 0u);
 }
 
 // ============================================================================

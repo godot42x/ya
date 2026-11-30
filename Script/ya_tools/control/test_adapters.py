@@ -184,6 +184,65 @@ class McpServerTest(unittest.TestCase):
         self.assertIn("result", responses[-1])
 
 
+class LargeCatalogTest(unittest.TestCase):
+    """Past the direct-tool limit the bridge offers find / describe / run instead."""
+
+    def converse(self, port: int, messages: list[dict]) -> list[dict]:
+        payload = "\n".join(json.dumps(message) for message in messages) + "\n"
+        environment = dict(os.environ, YA_MCP_DIRECT_TOOL_LIMIT="0")
+        done = subprocess.run([sys.executable, str(BRIDGE), "--port", str(port)],
+                              cwd=str(SCRIPT_DIR.parent), input=payload, text=True,
+                              capture_output=True, timeout=60, env=environment)
+        return [json.loads(line) for line in done.stdout.splitlines() if line.strip()]
+
+    def test_the_catalog_is_three_meta_tools_plus_eval_js(self):
+        with Engine() as engine:
+            responses = self.converse(engine.port, [{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}])
+        names = [tool["name"] for tool in responses[-1]["result"]["tools"]]
+        self.assertEqual(names, ["find_commands", "describe_command", "run_command", "eval_js"])
+
+    def test_find_describe_run_reach_the_same_invoke(self):
+        with Engine() as engine:
+            responses = self.converse(engine.port, [
+                {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                 "params": {"name": "find_commands", "arguments": {"query": "game ui"}}},
+                {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                 "params": {"name": "describe_command", "arguments": {"name": "game.ui.query"}}},
+                {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+                 "params": {"name": "run_command",
+                            "arguments": {"name": "game.ui.query", "args": {"entry": "TitleMenu"}}}},
+            ])
+            calls = [request for request in engine.requests if request["method"] == "invoke"]
+        found = json.loads(responses[1]["result"]["content"][0]["text"])
+        self.assertEqual([hit["name"] for hit in found], ["game.ui.query"])
+        described = json.loads(responses[2]["result"]["content"][0]["text"])
+        self.assertEqual(described["args"], {"entry": {"type": "string"}})
+        self.assertEqual(calls[0]["params"], {"name": "game.ui.query", "args": {"entry": "TitleMenu"}})
+        self.assertEqual(json.loads(responses[3]["result"]["content"][0]["text"]),
+                         {"name": "TitleMenu", "visible": True})
+
+    def test_an_empty_query_lists_namespaces(self):
+        with Engine() as engine:
+            responses = self.converse(engine.port, [
+                {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                 "params": {"name": "find_commands", "arguments": {}}},
+            ])
+        self.assertEqual(json.loads(responses[-1]["result"]["content"][0]["text"]),
+                         [{"namespace": "game.ui", "commands": 1}])
+
+    def test_describing_an_unknown_command_is_an_error_result(self):
+        with Engine() as engine:
+            responses = self.converse(engine.port, [
+                {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                 "params": {"name": "describe_command", "arguments": {"name": "no.such"}}},
+            ])
+        self.assertTrue(responses[-1]["result"]["isError"])
+        self.assertIn("find_commands", responses[-1]["result"]["content"][0]["text"])
+
+
 class CliCallTest(unittest.TestCase):
     """The CLI adapter, driven at the function it wires, against the same engine."""
 

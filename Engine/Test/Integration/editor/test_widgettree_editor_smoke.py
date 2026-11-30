@@ -130,11 +130,11 @@ def main() -> int:
                              args.max_steady_font_builds, args.engine_log)
         if args.pie:
             print("4c. steady-state perf gate (play in editor)")
-            require_ok(client.request("set_app_state", {"state": "runtime"}), "set_app_state(runtime)")
+            require_ok(client.request("invoke", {"name": "runtime.play", "args": {}}), "runtime.play")
             time.sleep(6.0)
             measure_steady_state(client, "play", args.perf_window, args.min_fps,
                                  args.max_steady_font_builds, args.engine_log)
-            require_ok(client.request("set_app_state", {"state": "stopped"}), "set_app_state(stopped)")
+            require_ok(client.request("invoke", {"name": "runtime.stop", "args": {}}), "runtime.stop")
             time.sleep(1.0)
         for mark in FAILURE_MARKS:
             hits = count_log(args.engine_log, mark)

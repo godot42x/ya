@@ -20,6 +20,11 @@ from ya_tools.control import RpcClient  # noqa: E402
 PROBE_TEXTURE = "Engine://Content/TestTextures/icons8-light-64.png"
 
 
+def texture_hint(entry: dict) -> str | None:
+    texture_ref = entry["components"]["BillboardComponent"].get("image", {}).get("textureRef", {})
+    return texture_ref.get("hint") if isinstance(texture_ref, dict) else None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Billboard isolated regression")
     parser.add_argument("--port", type=int, required=True)
@@ -38,29 +43,27 @@ def main() -> int:
     scene = client.method("create_billboard_regression_scene")
     print(f"   scene={scene.get('scene_name')} entities={scene.get('entity_count')}")
 
-    print("2. list billboard components")
-    billboards = client.method("list_billboard_components")
-    entries = [entry for entry in billboards.get("billboards", []) if isinstance(entry, dict)]
-    print(f"   count={billboards.get('count')}")
+    print("2. query billboard components")
+    billboards = client.command("entity.query", {"with": ["BillboardComponent"]})
+    print(f"   count={len(billboards)}")
 
-    # A light-managed billboard is a generated companion of its light: is_companion
-    # says what it is, host_entity_id says which light owns it. Both lights are
-    # configured to PROBE_TEXTURE above, so every companion must carry that texture --
-    # one assertion over the set, not the same literal checked twice.
-    managed = [entry for entry in entries if entry.get("is_companion")]
+    # A light-managed billboard is a generated companion of its light: companionOf
+    # names the light that owns it. Both lights are configured to PROBE_TEXTURE above,
+    # so every companion must carry that texture -- one assertion over the set, not
+    # the same literal checked twice.
+    managed = [entry for entry in billboards if entry.get("companionOf")]
     if len(managed) < 2:
         raise RuntimeError(f"expected at least two light-managed billboards, got {len(managed)}")
-    hosts = [entry.get("host_entity_id") for entry in managed]
-    if not all(hosts):
-        raise RuntimeError(f"a managed billboard does not name its host light: {managed}")
-    texture_paths = {entry.get("texture_path") for entry in managed}
+    texture_paths = {texture_hint(entry) for entry in managed}
     if texture_paths != {PROBE_TEXTURE}:
         raise RuntimeError(
-            f"light billboards do not use the configured texture: {sorted(texture_paths)}")
+            f"light billboards do not use the configured texture: {sorted(map(str, texture_paths))}")
 
     print("3. focus camera on point light")
-    point = client.method("get_point_light_pos")
-    client.method("set_editor_camera", {"look_at": point["position"], "distance": 4.0,
+    lights = client.command("entity.query", {"with": ["PointLightComponent"]})
+    if not lights:
+        raise RuntimeError("the regression scene has no point light")
+    client.method("set_editor_camera", {"look_at": lights[0]["worldPosition"], "distance": 4.0,
                                         "height_offset": 0.5})
 
     print("4. wait for linkage and render warmup")

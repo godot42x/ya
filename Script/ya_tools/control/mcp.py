@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from ya_tools.control import RpcClient, RpcError
@@ -60,11 +61,25 @@ def _mcp_response(request_id, result=None, error=None) -> dict:
     return response
 
 
-def command_tools(client: RpcClient) -> tuple[list[dict], dict[str, str]]:
+# Above this many commands one MCP tool per command stops helping: the client has to
+# read every descriptor before it can pick one. The catalog then becomes three tools
+# that find, describe and run a command by name.
+DIRECT_TOOL_LIMIT = int(os.environ.get("YA_MCP_DIRECT_TOOL_LIMIT", "64"))
+FIND_COMMANDS = "find_commands"
+DESCRIBE_COMMAND = "describe_command"
+RUN_COMMAND = "run_command"
+
+
+def command_tools(client: RpcClient,
+                  direct_limit: int = DIRECT_TOOL_LIMIT) -> tuple[list[dict], dict[str, str]]:
     """MCP tool descriptors for the engine's script commands, plus the name map."""
+    commands = [command for command in client.list_commands() if command.get("name")]
+    if len(commands) > direct_limit:
+        return catalog_tools(len(commands))
+
     tools: list[dict] = []
     mcp_name_to_command: dict[str, str] = {}
-    for command in client.list_commands():
+    for command in commands:
         name = command.get("name", "")
         if not name:
             continue
@@ -83,8 +98,13 @@ def command_tools(client: RpcClient) -> tuple[list[dict], dict[str, str]]:
             "inputSchema": {"type": "object", "properties": properties, "required": []},
         })
 
+    tools.append(eval_js_tool())
     mcp_name_to_command[EVAL_JS] = EVAL_JS
-    tools.append({
+    return tools, mcp_name_to_command
+
+
+def eval_js_tool() -> dict:
+    return {
         "name": EVAL_JS,
         "description": (
             "Evaluates a JavaScript snippet inside the engine's embedded quickjs runtime "
@@ -98,8 +118,75 @@ def command_tools(client: RpcClient) -> tuple[list[dict], dict[str, str]]:
         "inputSchema": {"type": "object",
                         "properties": {"source": {"type": "string"}},
                         "required": ["source"]},
-    })
-    return tools, mcp_name_to_command
+    }
+
+
+def catalog_tools(command_count: int) -> tuple[list[dict], dict[str, str]]:
+    """The large-catalog form: search, describe and run, instead of one tool each."""
+    tools = [
+        {
+            "name": FIND_COMMANDS,
+            "description": (f"Searches the engine's {command_count} script commands. Returns "
+                            "[{name, doc}] whose name or doc contains every word of `query`; "
+                            "an empty query lists the namespaces with their command counts."),
+            "inputSchema": {"type": "object",
+                            "properties": {"query": {"type": "string"}},
+                            "required": []},
+        },
+        {
+            "name": DESCRIBE_COMMAND,
+            "description": "Returns one script command's {name, doc, args} argument schema.",
+            "inputSchema": {"type": "object",
+                            "properties": {"name": {"type": "string"}},
+                            "required": ["name"]},
+        },
+        {
+            "name": RUN_COMMAND,
+            "description": ("Runs a script command by its dotted name (from find_commands) "
+                            f"with `args` as its JSON arguments.\n{SCOPE_NOTE}"),
+            "inputSchema": {"type": "object",
+                            "properties": {"name": {"type": "string"},
+                                           "args": {"type": "object"}},
+                            "required": ["name"]},
+        },
+        eval_js_tool(),
+    ]
+    return tools, {tool["name"]: tool["name"] for tool in tools}
+
+
+def find_commands(commands: list[dict], query: str) -> list[dict]:
+    words = [word.lower() for word in query.split()]
+    if not words:
+        namespaces: dict[str, int] = {}
+        for command in commands:
+            namespace = command["name"].rsplit(".", 1)[0] if "." in command["name"] else command["name"]
+            namespaces[namespace] = namespaces.get(namespace, 0) + 1
+        return [{"namespace": name, "commands": count} for name, count in sorted(namespaces.items())]
+    hits = []
+    for command in commands:
+        text = (command["name"] + " " + command.get("doc", "")).lower()
+        if all(word in text for word in words):
+            hits.append({"name": command["name"], "doc": command.get("doc", "")})
+    return sorted(hits, key=lambda hit: hit["name"])
+
+
+def describe_command(commands: list[dict], name: str) -> dict:
+    for command in commands:
+        if command["name"] == name:
+            return {"name": name, "doc": command.get("doc", ""), "args": command.get("args") or {}}
+    raise RuntimeError(f"unknown script command: {name} (use {FIND_COMMANDS})")
+
+
+def call_tool(client: RpcClient, command_name: str, arguments: dict):
+    if command_name == EVAL_JS:
+        return client.eval_js(arguments.get("source", ""))
+    if command_name == FIND_COMMANDS:
+        return find_commands(client.list_commands(), arguments.get("query", ""))
+    if command_name == DESCRIBE_COMMAND:
+        return describe_command(client.list_commands(), arguments.get("name", ""))
+    if command_name == RUN_COMMAND:
+        return client.command(arguments.get("name", ""), arguments.get("args") or {})
+    return client.command(command_name, arguments)
 
 
 def run_mcp_server(client: RpcClient) -> None:
@@ -143,11 +230,7 @@ def run_mcp_server(client: RpcClient) -> None:
                     command_name = mcp_name_to_command.get(requested)
                     if command_name is None:
                         raise RuntimeError(f"unknown tool: {requested}. {SCOPE_NOTE}")
-                    arguments = params.get("arguments") or {}
-                    if command_name == EVAL_JS:
-                        result = client.eval_js(arguments.get("source", ""))
-                    else:
-                        result = client.command(command_name, arguments)
+                    result = call_tool(client, command_name, params.get("arguments") or {})
                     response = _mcp_response(request_id, _text_result(result))
                 except (RpcError, OSError, json.JSONDecodeError, RuntimeError) as exc:
                     response = _mcp_response(request_id, _error_result(str(exc)))

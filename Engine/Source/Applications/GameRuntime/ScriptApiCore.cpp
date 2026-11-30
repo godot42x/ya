@@ -16,11 +16,18 @@
 #include "Scene/Core/SceneWidgetEntry.h"
 #include "GUI/Widgets/UITypeRegistry.h"
 #include "GUI/Widgets/WidgetTree.h"
+#include "GameRuntime/Script/CommandScene.h"
+#include "Render/Adapters/Companion/CompanionManager.h"
 #include "Scene3D/Node3D.h"
+#include "Scene3D/TransformComponent.h"
 #include "Scene/Core/Scene.h"
+
+#include <glm/gtx/norm.hpp>
 
 #include <algorithm>
 #include <format>
+#include <limits>
+#include <optional>
 #include <unordered_map>
 
 namespace ya
@@ -32,23 +39,30 @@ namespace
 using Json = ScriptApiRegistry::Json;
 using Error = ScriptApiRegistry::Error;
 
-Scene& requireActiveScene()
-{
-    Scene* scene = ScriptApiRegistry::get().getActiveScene();
-    if (scene == nullptr) {
-        throw Error("no active scene");
-    }
-    return *scene;
-}
-
+/// `uuid` is the stable address (it survives the play copy and a reload); `id` is
+/// the scene-local handle and only means something inside the scene it came from.
 entt::entity requireEntityId(const Json& args, Scene& scene)
 {
-    const uint32_t id = args.value("id", 0u);
+    if (args.contains("uuid")) {
+        const uint64_t uuid   = args.at("uuid").get<uint64_t>();
+        Entity*        entity = scene.getEntityByUUID(uuid);
+        if (entity == nullptr) {
+            throw Error(std::format("entity uuid {} not found in scene {}", uuid, scene.getInstanceId()));
+        }
+        return entity->getHandle();
+    }
+    const uint32_t id     = args.value("id", 0u);
     Entity*        entity = scene.getEntityByEnttID(entt::entity{id});
     if (entity == nullptr) {
         throw Error(std::format("entity {} not found", id));
     }
     return entity->getHandle();
+}
+
+uint64_t entityUuid(const Entity& entity)
+{
+    const auto* idComponent = const_cast<Entity&>(entity).getComponent<IDComponent>();
+    return idComponent ? idComponent->_id.value : 0;
 }
 
 // Script widget handles: widgets created via ui.create are retained by the
@@ -103,19 +117,42 @@ Json serializeComponent(const Scene& scene, entt::entity entity, const std::stri
     return assembleComponentJson(ptr, *typeIndex, typeName);
 }
 
-Json entityToJson(const Scene& scene, const Entity& entity)
+/// `components` null = every component the entity has; an empty list = none.
+Json entityToJson(const Scene& scene, const Entity& entity, const std::vector<std::string>* components = nullptr)
 {
-    Json components = Json::object();
-    for (const std::string& typeName : listRegisteredComponentTypes()) {
+    Json bodies = Json::object();
+    for (const std::string& typeName : components ? *components : listRegisteredComponentTypes()) {
         if (ECSRegistry::get().hasComponent(FName(typeName), scene.getRegistry(), entity.getHandle())) {
-            components[typeName] = serializeComponent(scene, entity.getHandle(), typeName);
+            bodies[typeName] = serializeComponent(scene, entity.getHandle(), typeName);
         }
     }
-    return Json{
+    Json result{
         {"id", static_cast<uint32_t>(entity.getHandle())},
+        {"uuid", entityUuid(entity)},
         {"name", entity.getName()},
-        {"components", std::move(components)},
+        {"components", std::move(bodies)},
     };
+    if (const auto* transform = const_cast<Entity&>(entity).getComponent<TransformComponent>()) {
+        const glm::vec3 world = transform->getWorldPosition();
+        result["worldPosition"] = Json::array({world.x, world.y, world.z});
+    }
+    if (const Entity* host = CompanionManager::hostOf(entity)) {
+        result["companionOf"] = entityUuid(*host);
+    }
+    return result;
+}
+
+std::optional<glm::vec3> parseVec3(const Json& value)
+{
+    if (!value.is_array() || value.size() != 3) {
+        return std::nullopt;
+    }
+    for (const auto& component : value) {
+        if (!component.is_number()) {
+            return std::nullopt;
+        }
+    }
+    return glm::vec3(value[0].get<float>(), value[1].get<float>(), value[2].get<float>());
 }
 
 Json nodeToJson(const Scene& scene, const Node* node)
@@ -176,9 +213,24 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
                 return Json(nullptr);
             }
             return Json{
+                {"scene", scene->getInstanceId()},
                 {"name", scene->getName()},
                 {"entityCount", scene->_entityMap.size()},
             };
+        });
+
+    registry.registerFunction(
+        "scene.list",
+        "Lists every scene a command can address: [{scene, name, active, roles, entityCount}]. "
+        "`active` is the scene the main viewport shows and the default for every command that "
+        "takes {scene?}; roles name what an owner uses the scene for (authoring, play).",
+        Json::object(),
+        [](const Json&) -> Json {
+            Json scenes = Json::array();
+            for (const CommandSceneEntry& entry : listCommandScenes()) {
+                scenes.push_back(describeCommandScene(entry));
+            }
+            return scenes;
         });
 
     registry.registerFunction(
@@ -186,7 +238,7 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
         "Serializes the active scene to the given path.",
         Json{{"path", {{"type", "string"}}}},
         [](const Json& args) -> Json {
-            Scene&    scene = requireActiveScene();
+            Scene&    scene = resolveCommandScene(args);
             const auto path = args.at("path").get<std::string>();
             if (!ScriptApiRegistry::get().saveScene(path, scene)) {
                 throw Error("scene.save failed");
@@ -216,7 +268,7 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
         "Creates an entity in the active scene. Args: {name}. Returns {id, name}.",
         Json{{"name", {{"type", "string"}}}},
         [](const Json& args) -> Json {
-            Scene&    scene = requireActiveScene();
+            Scene&    scene = resolveCommandScene(args);
             const auto name = args.value("name", "Entity");
             // createEntity is private to internal systems; scripts create a
             // node-backed entity through the public API instead.
@@ -232,7 +284,7 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
         "Destroys the entity with the given id. Args: {id}.",
         Json{{"id", {{"type", "integer"}}}},
         [](const Json& args) -> Json {
-            Scene&  scene = requireActiveScene();
+            Scene&  scene = resolveCommandScene(args);
             Entity* entity = scene.getEntityByEnttID(entt::entity{args.at("id").get<uint32_t>()});
             if (entity == nullptr) {
                 throw Error("entity not found");
@@ -243,10 +295,11 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
 
     registry.registerFunction(
         "entity.list",
-        "Lists all entities in the active scene: [{id, name, components:{TypeName: fields}}].",
-        Json::object(),
-        [](const Json&) -> Json {
-            Scene& scene = requireActiveScene();
+        "Lists every entity: [{id, uuid, name, worldPosition?, companionOf?, components:{TypeName: fields}}]. "
+        "Args: {scene?}.",
+        Json{{"scene", {{"type", "integer"}}}},
+        [](const Json& args) -> Json {
+            Scene& scene = resolveCommandScene(args);
             Json   entities = Json::array();
             for (const auto& [handle, entity] : scene._entityMap) {
                 (void)handle;
@@ -256,17 +309,93 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
         });
 
     registry.registerFunction(
-        "entity.get",
-        "Returns one entity by id: {id, name, components:{TypeName: fields}}.",
-        Json{{"id", {{"type", "integer"}}}},
+        "entity.query",
+        "Entities that have every listed component, optionally within `radius` of `near` (world space), "
+        "nearest first when `near` is given. Only the listed components are serialized. "
+        "Args: {with:[TypeName], near?:[x,y,z], radius?, name?, scene?}.",
+        Json{{"with", {{"type", "array"}}},
+             {"near", {{"type", "array"}}},
+             {"radius", {{"type", "number"}}},
+             {"name", {{"type", "string"}}},
+             {"scene", {{"type", "integer"}}}},
         [](const Json& args) -> Json {
-            Scene& scene = requireActiveScene();
-            const entt::entity handle{args.at("id").get<uint32_t>()};
-            Entity* const      entity = scene.getEntityByEnttID(handle);
-            if (entity == nullptr) {
-                throw Error("entity not found");
+            Scene& scene = resolveCommandScene(args);
+            auto&  ecs   = ECSRegistry::get();
+
+            std::vector<std::string> with;
+            if (args.contains("with")) {
+                for (const auto& type : args.at("with")) {
+                    const std::string typeName = type.get<std::string>();
+                    if (!ecs.getTypeIndex(FName(typeName))) {
+                        throw Error("unknown component type: " + typeName);
+                    }
+                    with.push_back(typeName);
+                }
             }
-            return entityToJson(scene, *entity);
+            const std::optional<glm::vec3> near = args.contains("near") ? parseVec3(args.at("near")) : std::nullopt;
+            if (args.contains("near") && !near) {
+                throw Error("entity.query: near must be [x, y, z]");
+            }
+            const float       radius = args.value("radius", std::numeric_limits<float>::infinity());
+            const std::string name   = args.value("name", std::string{});
+
+            std::vector<std::pair<float, const Entity*>> hits;
+            for (const auto& [handle, entity] : scene._entityMap) {
+                if (!name.empty() && entity.getName() != name) {
+                    continue;
+                }
+                const bool hasAll = std::all_of(with.begin(), with.end(), [&](const std::string& typeName) {
+                    return ecs.hasComponent(FName(typeName), scene.getRegistry(), handle);
+                });
+                if (!hasAll) {
+                    continue;
+                }
+                float distance = 0.0f;
+                if (near) {
+                    const auto* transform = const_cast<Entity&>(entity).getComponent<TransformComponent>();
+                    if (transform == nullptr) {
+                        continue;
+                    }
+                    distance = glm::length(transform->getWorldPosition() - *near);
+                    if (distance > radius) {
+                        continue;
+                    }
+                }
+                hits.emplace_back(distance, &entity);
+            }
+            if (near) {
+                std::stable_sort(hits.begin(), hits.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+            }
+
+            Json entities = Json::array();
+            for (const auto& [distance, entity] : hits) {
+                Json entry = entityToJson(scene, *entity, &with);
+                if (near) {
+                    entry["distance"] = distance;
+                }
+                entities.push_back(std::move(entry));
+            }
+            return entities;
+        });
+
+    registry.registerFunction(
+        "entity.get",
+        "Returns one entity: {id, uuid, name, worldPosition?, companionOf?, components:{TypeName: fields}}. "
+        "Args: {uuid | id | name, scene?}.",
+        Json{{"uuid", {{"type", "integer"}}},
+             {"id", {{"type", "integer"}}},
+             {"name", {{"type", "string"}}},
+             {"scene", {{"type", "integer"}}}},
+        [](const Json& args) -> Json {
+            Scene& scene = resolveCommandScene(args);
+            if (args.contains("name") && !args.contains("uuid") && !args.contains("id")) {
+                Entity* const entity = scene.getEntityByName(args.at("name").get<std::string>());
+                if (entity == nullptr) {
+                    throw Error(std::format("entity named '{}' not found", args.at("name").get<std::string>()));
+                }
+                return entityToJson(scene, *entity);
+            }
+            return entityToJson(scene, *scene.getEntityByEnttID(requireEntityId(args, scene)));
         });
 
     // ========================================================================
@@ -289,7 +418,7 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
         "Adds a component to an entity. Args: {id, type}. Returns reflected fields (when the type uses reflection) and custom data.",
         Json{{"id", {{"type", "integer"}}}, {"type", {{"type", "string"}}}},
         [](const Json& args) -> Json {
-            Scene& scene = requireActiveScene();
+            Scene& scene = resolveCommandScene(args);
             const entt::entity handle = requireEntityId(args, scene);
             const std::string  typeName = args.at("type").get<std::string>();
             auto&              ecs      = ECSRegistry::get();
@@ -315,7 +444,7 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
         "Removes a component from an entity. Args: {id, type}. Returns {removed}.",
         Json{{"id", {{"type", "integer"}}}, {"type", {{"type", "string"}}}},
         [](const Json& args) -> Json {
-            Scene& scene = requireActiveScene();
+            Scene& scene = resolveCommandScene(args);
             const entt::entity handle = requireEntityId(args, scene);
             const std::string  typeName = args.at("type").get<std::string>();
             const bool removed = ECSRegistry::get().removeComponent(FName(typeName), scene.getRegistry(), handle);
@@ -327,7 +456,7 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
         "Returns reflected fields (when the type uses reflection) and custom data. Args: {id, type}.",
         Json{{"id", {{"type", "integer"}}}, {"type", {{"type", "string"}}}},
         [](const Json& args) -> Json {
-            Scene& scene = requireActiveScene();
+            Scene& scene = resolveCommandScene(args);
             const entt::entity handle = requireEntityId(args, scene);
             return serializeComponent(scene, handle, args.at("type").get<std::string>());
         });
@@ -337,7 +466,7 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
         "Merges fields into the component document (reflected fields when the type uses reflection, plus custom data) and writes it back. Args: {id, type, fields:{name: value}}.",
         Json{{"id", {{"type", "integer"}}}, {"type", {{"type", "string"}}}, {"fields", {{"type", "object"}}}},
         [](const Json& args) -> Json {
-            Scene& scene = requireActiveScene();
+            Scene& scene = resolveCommandScene(args);
             const entt::entity handle = requireEntityId(args, scene);
             const std::string  typeName = args.at("type").get<std::string>();
 
@@ -375,8 +504,8 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
         "node.list",
         "Lists the world scene tree: [{path, name, type, entity_id?, children?}].",
         Json::object(),
-        [](const Json&) -> Json {
-            Scene& scene = requireActiveScene();
+        [](const Json& args) -> Json {
+            Scene& scene = resolveCommandScene(args);
             Json   tree  = Json::array();
             for (Node* child : scene.getRootNode()->getChildren()) {
                 tree.push_back(nodeToJson(scene, child));
@@ -389,7 +518,7 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
         "Returns one scene-tree node by slash path, e.g. /Root/Cube.",
         Json{{"path", {{"type", "string"}}}},
         [](const Json& args) -> Json {
-            Scene& scene = requireActiveScene();
+            Scene& scene = resolveCommandScene(args);
             return nodeToJson(scene, requireNodeByPath(scene, args));
         });
 
@@ -403,7 +532,7 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
              {"before_path", {{"type", "string"}}},
              {"after_path", {{"type", "string"}}}},
         [](const Json& args) -> Json {
-            Scene& scene = requireActiveScene();
+            Scene& scene = resolveCommandScene(args);
             Node*  node  = requireNodeByPath(scene, args);
 
             // Relative placement against a sibling (same parent).
@@ -449,7 +578,7 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
         "Destroys a scene-tree node by path (entity-backed).",
         Json{{"path", {{"type", "string"}}}},
         [](const Json& args) -> Json {
-            Scene& scene = requireActiveScene();
+            Scene& scene = resolveCommandScene(args);
             Node*  node  = requireNodeByPath(scene, args);
             scene.destroyNode(node);
             return Json{{"destroyed", true}};
@@ -558,7 +687,7 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
              {"name", {{"type", "string"}}},
              {"zOrder", {{"type", "integer"}}}},
         [](const Json& args) -> Json {
-            Scene&            scene = requireActiveScene();
+            Scene&            scene = resolveCommandScene(args);
             const std::string path  = args.at("path").get<std::string>();
             if (path.empty()) {
                 throw Error("ui.mount_document: empty document path");

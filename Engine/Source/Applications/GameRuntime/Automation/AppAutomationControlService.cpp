@@ -9,6 +9,8 @@
 #include "GameRuntime/AppSceneServices.h"
 #include "GameRuntime/Automation/EditorAutomationControl.h"
 #include "GameRuntime/Lifecycle/AppAutomation.h"
+#include "GameRuntime/Script/CommandScene.h"
+#include "Core/Scripting/ScriptApiRegistry.h"
 
 #include "Core/Config/ConfigManager.h"
 
@@ -23,12 +25,9 @@
 #include "ECS/Component/Mesh/MeshRendererComponent.h"
 #include "Resource/Core/Mesh/BuiltinMeshAssets.h"
 #include "ECS/Systems/Components/PointLightComponent.h"
-#include "ECS/Systems/Components/SpotLightComponent.h"
-#include "ECS/Component/RenderComponent.h"
 #include "Scene3D/TransformComponent.h"
 #include "ECS/Systems/Components/CameraComponent.h"
 #include "Render/Adapters/Companion/CompanionManager.h"
-#include "ECS/Systems/TransformSystem.h"
 
 #include "Render3D/RenderRuntime.h"
 #include "Scene/Core/Scene.h"
@@ -69,14 +68,6 @@ bool addPhongSlot(MeshRendererComponent& renderer)
     return true;
 }
 
-struct DirectionalLightInfo
-{
-    glm::vec3                direction = glm::vec3(0.0f, -1.0f, 0.0f);
-    glm::vec3                color     = glm::vec3(1.0f);
-    float                    intensity = 1.0f;
-    std::optional<glm::vec3> position;
-};
-
 std::optional<glm::vec3> parseVec3Param(const nlohmann::json& value)
 {
     if (value.is_array() && value.size() == 3) {
@@ -105,98 +96,6 @@ std::optional<EAutomationScreenshotTarget> parseScreenshotTarget(const nlohmann:
 IEditorAutomationControl* getEditorAutomationControl(App& app)
 {
     return app.queryModuleInterface<IEditorAutomationControl>(YA_EDITOR_AUTOMATION_CONTROL_INTERFACE);
-}
-
-Scene* resolveControlScene(App& app)
-{
-    if (auto* editorControl = getEditorAutomationControl(app)) {
-        if (Scene* authoringScene = editorControl->getAuthoringScene()) {
-            return authoringScene;
-        }
-    }
-    return app.getSceneServices().getActiveScene();
-}
-
-std::vector<std::string> enumerateComponentNames(const entt::registry& registry, entt::entity entity)
-{
-    std::vector<std::string> names;
-    const auto& cache = ECSRegistry::get().getTypeIndexCache();
-    for (const auto& [fname, typeIndex] : cache) {
-        if (ECSRegistry::get().hasComponent(typeIndex, registry, entity)) {
-            names.push_back(fname.c_str());
-        }
-    }
-    return names;
-}
-
-nlohmann::json enumerateComponentDetails(const entt::registry& registry, entt::entity entity)
-{
-    nlohmann::json components = nlohmann::json::array();
-    const auto& cache = ECSRegistry::get().getTypeIndexCache();
-    for (const auto& [fname, typeIndex] : cache) {
-        if (ECSRegistry::get().hasComponent(typeIndex, registry, entity)) {
-            components.push_back(fname.c_str());
-        }
-    }
-    return components;
-}
-
-std::optional<glm::vec3> findFirstPointLightPosition(Scene* scene)
-{
-    if (!scene) {
-        return std::nullopt;
-    }
-
-    for (const auto& [entity, light, transform] :
-         scene->getRegistry().view<PointLightComponent, TransformComponent>().each()) {
-        (void)entity;
-        if (light.intensity <= 0.0f) {
-            continue;
-        }
-        return transform.getWorldPosition();
-    }
-
-    for (const auto& [entity, light, transform] :
-         scene->getRegistry().view<SpotLightComponent, TransformComponent>().each()) {
-        (void)entity;
-        if (light.intensity <= 0.0f) {
-            continue;
-        }
-        return transform.getWorldPosition();
-    }
-
-    return std::nullopt;
-}
-
-std::optional<DirectionalLightInfo> findFirstDirectionalLightInfo(Scene* scene)
-{
-    if (!scene) {
-        return std::nullopt;
-    }
-
-    auto transformedView = scene->getRegistry().view<DirectionalLightComponent, TransformComponent>();
-    for (const auto& [entity, light, transform] : transformedView.each()) {
-        (void)entity;
-        if (!light.bEnable || light.intensity <= 0.0f) {
-            continue;
-        }
-
-        TransformSystem::computeWorldMatrix(&transform);
-        glm::vec3 direction = transform.getForward();
-        if (glm::length2(direction) <= std::numeric_limits<float>::epsilon()) {
-            direction = glm::vec3(0.0f, 0.0f, -1.0f);
-        }
-
-        return DirectionalLightInfo{
-            .direction = glm::normalize(direction),
-            .color     = light._color,
-            .intensity = light.intensity,
-            .position  = transform.getWorldPosition(),
-        };
-    }
-
-
-    return std::nullopt;
 }
 
 Scene* createBillboardRegressionScene(App& app)
@@ -419,28 +318,19 @@ void AppAutomationControlService::bindMethods(App& app)
 {
     using RequestPtr = AppAutomationControlServer::RequestPtr;
     _methods.add("ping", [this](const RequestPtr& call) { handlePing(call); });
-    _methods.add("get_point_light_pos", [this, &app](const RequestPtr& call) { handleGetPointLightPos(app, call); });
-    _methods.add("get_directional_light_info", [this, &app](const RequestPtr& call) { handleGetDirectionalLightInfo(app, call); });
     _methods.add("set_render_pipeline", [this, &app](const RequestPtr& call) { handleSetRenderPipeline(app, call); });
     _methods.add("set_shadow_settings", [this, &app](const RequestPtr& call) { handleSetShadowSettings(app, call); });
     _methods.add("set_render_setting", [this, &app](const RequestPtr& call) { handleSetRenderSetting(app, call); });
-    _methods.add("set_app_state", [this, &app](const RequestPtr& call) { handleSetAppState(app, call); });
     _methods.add("set_editor_camera", [this, &app](const RequestPtr& call) { handleSetEditorCamera(app, call); });
     _methods.add("select_entity", [this, &app](const RequestPtr& call) { handleSelectEntity(app, call); });
     _methods.add("capture_screenshot", [this, &app](const RequestPtr& call) { handleCaptureScreenshot(app, call); });
     _methods.add("capture_render_target", [this, &app](const RequestPtr& call) { handleCaptureRenderTarget(app, call); });
     _methods.add("quit", [this, &app](const RequestPtr& call) { handleQuit(app, call); });
     _methods.add("get_world_view_state", [this, &app](const RequestPtr& call) { handleGetWorldViewState(app, call); });
-    _methods.add("list_overlay_sprites", [this, &app](const RequestPtr& call) { handleListOverlaySprites(app, call); });
-    _methods.add("list_billboard_components", [this, &app](const RequestPtr& call) { handleListBillboardComponents(app, call); });
-    _methods.add("list_scene_entities", [this, &app](const RequestPtr& call) { handleListSceneEntities(app, call); });
-    _methods.add("get_entity_info", [this, &app](const RequestPtr& call) { handleGetEntityInfo(app, call); });
-    _methods.add("find_entities_near", [this, &app](const RequestPtr& call) { handleFindEntitiesNear(app, call); });
     _methods.add("create_billboard_regression_scene", [this, &app](const RequestPtr& call) { handleCreateBillboardRegressionScene(app, call); });
     _methods.add("create_sprite2d_regression_scene", [this, &app](const RequestPtr& call) { handleCreateSprite2DRegressionScene(app, call); });
     _methods.add("set_editor_config_value", [this, &app](const RequestPtr& call) { handleSetEditorConfigValue(app, call); });
     _methods.add("set_editor_gizmos_visible", [this, &app](const RequestPtr& call) { handleSetEditorGizmosVisible(app, call); });
-    _methods.add("entity_remove_component", [this, &app](const RequestPtr& call) { handleEntityRemoveComponent(app, call); });
     _methods.add("entity_set_mesh_visible", [this, &app](const RequestPtr& call) { handleEntitySetMeshVisible(app, call); });
     _methods.add("eval_js", [this, &app](const RequestPtr& call) { handleEvalJS(app, call); });
     _methods.add("invoke", [this, &app](const RequestPtr& call) { handleInvoke(app, call); });
@@ -688,56 +578,6 @@ void AppAutomationControlService::handlePing(const AppAutomationControlServer::R
                              }));
 }
 
-void AppAutomationControlService::handleGetPointLightPos(App& app, const AppAutomationControlServer::RequestPtr& call)
-{
-    Scene* scene = resolveControlScene(app);
-    if (!scene) {
-        completeCall(call, makeError(*call, "no active scene available"));
-        return;
-    }
-
-    const auto position = findFirstPointLightPosition(scene);
-    if (!position) {
-        completeCall(call, makeError(*call, "no point light found"));
-        return;
-    }
-
-    completeCall(call,
-                 makeSuccess(*call,
-                             {
-                                 {"position", {position->x, position->y, position->z}},
-                             }));
-}
-
-void AppAutomationControlService::handleGetDirectionalLightInfo(App& app, const AppAutomationControlServer::RequestPtr& call)
-{
-    Scene* scene = resolveControlScene(app);
-    if (!scene) {
-        completeCall(call, makeError(*call, "no active scene available"));
-        return;
-    }
-
-    const auto info = findFirstDirectionalLightInfo(scene);
-    if (!info) {
-        completeCall(call, makeError(*call, "no directional light found"));
-        return;
-    }
-
-    nlohmann::json result = {
-        {"direction", {info->direction.x, info->direction.y, info->direction.z}},
-        {"color", {info->color.x, info->color.y, info->color.z}},
-        {"intensity", info->intensity},
-    };
-    if (info->position) {
-        result["position"] = {info->position->x, info->position->y, info->position->z};
-    }
-    else {
-        result["position"] = nullptr;
-    }
-
-    completeCall(call, makeSuccess(*call, std::move(result)));
-}
-
 void AppAutomationControlService::handleSetRenderPipeline(App& app, const AppAutomationControlServer::RequestPtr& call)
 {
     auto* device = app.getRenderServices().getRenderRuntime();
@@ -795,34 +635,6 @@ void AppAutomationControlService::handleSetShadowSettings(App& app, const AppAut
                                  {"pointLightIndirectCullEnabled", settings.pointLightIndirectCullEnabled},
                                  {"directionalEnabled", settings.directionalEnabled},
                              }));
-}
-
-void AppAutomationControlService::handleSetAppState(App& app, const AppAutomationControlServer::RequestPtr& call)
-{
-    const std::string state = call->params.value("state", std::string{});
-    if (state != "runtime" && state != "simulation" && state != "stopped") {
-        completeCall(call, makeError(*call, "set_app_state requires state 'runtime', 'simulation' or 'stopped'"));
-        return;
-    }
-
-    app.getTaskManager().registerTickTask([&app, state]() {
-        if (state == "runtime" && app.isStopped()) {
-            app.startRuntime();
-        }
-        else if (state == "simulation" && app.isStopped()) {
-            app.startSimulation();
-        }
-        else if (state == "stopped") {
-            if (app.isRuntimeMode()) {
-                app.stopRuntime();
-            }
-            else if (app.isSimulationMode()) {
-                app.stopSimulation();
-            }
-        }
-    });
-
-    completeCall(call, makeSuccess(*call, {{"state", state}}));
 }
 
 void AppAutomationControlService::handleSetEditorCamera(App& app, const AppAutomationControlServer::RequestPtr& call)
@@ -967,236 +779,6 @@ void AppAutomationControlService::handleGetWorldViewState(App& app, const AppAut
     completeCall(call, makeSuccess(*call, std::move(result)));
 }
 
-void AppAutomationControlService::handleListOverlaySprites(App& app, const AppAutomationControlServer::RequestPtr& call)
-{
-    Scene* scene = resolveControlScene(app);
-    if (!scene) {
-        completeCall(call, makeError(*call, "no active scene available"));
-        return;
-    }
-
-    nlohmann::json spritesArray = nlohmann::json::array();
-    for (const auto& [entity, billboard, transform] : scene->getRegistry().view<BillboardComponent, TransformComponent>().each()) {
-        // A light icon lives on its own generated companion entity, so the
-        // sprite entity and the light it belongs to are two different ids.
-        Entity* companion = scene->getEntityByEnttID(entity);
-        Entity* host      = companion ? CompanionManager::hostOf(*companion) : nullptr;
-
-        nlohmann::json entry = {
-            {"world_center", {transform.getWorldPosition().x, transform.getWorldPosition().y, transform.getWorldPosition().z}},
-            {"world_direction", {billboard.worldDirection.x, billboard.worldDirection.y, billboard.worldDirection.z}},
-            {"screen_size_pixels", billboard.screenSizePixels},
-            {"min_world_scale", billboard.minWorldScale},
-            {"is_companion", CompanionManager::isGeneratedCompanion(*companion)},
-            {"entity_id", static_cast<uint32_t>(entity)},
-            {"host_entity_id", host ? static_cast<uint32_t>(host->getHandle()) : 0u},
-        };
-        spritesArray.push_back(std::move(entry));
-    }
-
-    completeCall(call,
-                 makeSuccess(*call,
-                             {
-                                 {"count", spritesArray.size()},
-                                 {"sprites", std::move(spritesArray)},
-                             }));
-}
-
-void AppAutomationControlService::handleListBillboardComponents(App& app, const AppAutomationControlServer::RequestPtr& call)
-{
-    Scene* scene = resolveControlScene(app);
-    if (!scene) {
-        completeCall(call, makeError(*call, "no active scene available"));
-        return;
-    }
-
-    nlohmann::json billboards = nlohmann::json::array();
-    for (const auto& [entity, billboard] : scene->getRegistry().view<BillboardComponent>().each()) {
-        Entity* companion = scene->getEntityByEnttID(entity);
-        Entity* host      = companion ? CompanionManager::hostOf(*companion) : nullptr;
-
-        nlohmann::json entry = {
-            {"entity_id", static_cast<uint32_t>(entity)},
-            {"visible", billboard.bVisible},
-            {"is_companion", CompanionManager::isGeneratedCompanion(*companion)},
-            {"host_entity_id", host ? static_cast<uint32_t>(host->getHandle()) : 0u},
-            {"screen_size_pixels", billboard.screenSizePixels},
-            {"min_world_scale", billboard.minWorldScale},
-            {"world_direction", {billboard.worldDirection.x, billboard.worldDirection.y, billboard.worldDirection.z}},
-            {"texture_path", billboard.image.textureRef.getPath()},
-        };
-        billboards.push_back(std::move(entry));
-    }
-
-    completeCall(call,
-                 makeSuccess(*call,
-                             {
-                                 {"count", billboards.size()},
-                                 {"billboards", std::move(billboards)},
-                             }));
-}
-
-void AppAutomationControlService::handleListSceneEntities(App& app, const AppAutomationControlServer::RequestPtr& call)
-{
-    Scene* scene = resolveControlScene(app);
-    if (!scene) {
-        completeCall(call, makeError(*call, "no active scene available"));
-        return;
-    }
-
-    nlohmann::json entities = nlohmann::json::array();
-    for (const auto& [handle, entity] : scene->_entityMap) {
-        entities.push_back({
-            {"id", static_cast<uint32_t>(handle)},
-            {"name", entity.name},
-            {"components", enumerateComponentDetails(scene->_registry, handle)},
-        });
-    }
-
-    completeCall(call,
-                 makeSuccess(*call,
-                             {
-                                 {"count", entities.size()},
-                                 {"entities", std::move(entities)},
-                             }));
-}
-
-void AppAutomationControlService::handleGetEntityInfo(App& app, const AppAutomationControlServer::RequestPtr& call)
-{
-    Scene* scene = resolveControlScene(app);
-    if (!scene) {
-        completeCall(call, makeError(*call, "no active scene available"));
-        return;
-    }
-
-    const uint32_t entityId = call->params.value("id", 0u);
-    if (entityId == 0 && !call->params.contains("name")) {
-        completeCall(call, makeError(*call, "get_entity_info requires params.id (uint) or params.name (string)"));
-        return;
-    }
-
-    // Find entity by id or name
-    const Entity* target = nullptr;
-    if (entityId != 0) {
-        auto it = scene->_entityMap.find(entt::entity{entityId});
-        if (it != scene->_entityMap.end()) {
-            target = &it->second;
-        }
-    }
-    else if (call->params.contains("name")) {
-        const std::string name = call->params["name"].get<std::string>();
-        for (const auto& [handle, entity] : scene->_entityMap) {
-            if (entity.name == name) {
-                target = &entity;
-                break;
-            }
-        }
-    }
-
-    if (!target) {
-        completeCall(call, makeError(*call, "entity not found"));
-        return;
-    }
-
-    nlohmann::json result = {
-        {"id", target->getId()},
-        {"name", target->name},
-        {"components", enumerateComponentDetails(scene->_registry, target->getHandle())},
-    };
-
-    // Detail fields for commonly-queried component types
-    if (auto* transform = scene->_registry.try_get<TransformComponent>(target->getHandle())) {
-        const glm::vec3 pos = transform->getWorldPosition();
-        result["transform"] = {
-            {"position", {pos.x, pos.y, pos.z}},
-        };
-    }
-
-    // If has PointLightComponent, include light details
-    if (auto* light = scene->_registry.try_get<PointLightComponent>(target->getHandle())) {
-        result["point_light"] = {
-            {"color", {light->color.x, light->color.y, light->color.z}},
-            {"intensity", light->intensity},
-        };
-    }
-    if (auto* spot = scene->_registry.try_get<SpotLightComponent>(target->getHandle())) {
-        result["spot_light"] = {
-            {"color", {spot->color.x, spot->color.y, spot->color.z}},
-            {"intensity", spot->intensity},
-            {"innerConeAngle", spot->_innerConeAngle},
-            {"outerConeAngle", spot->_outerConeAngle},
-        };
-    }
-
-    // If has DirectionalLightComponent, include light details
-    if (auto* dlight = scene->_registry.try_get<DirectionalLightComponent>(target->getHandle())) {
-        result["directional_light"] = {
-            {"color", {dlight->_color.x, dlight->_color.y, dlight->_color.z}},
-            {"intensity", dlight->intensity},
-            {"enabled", dlight->bEnable},
-        };
-    }
-
-    // If has RenderComponent, include layer info
-    if (auto* renderComp = scene->_registry.try_get<RenderComponent>(target->getHandle())) {
-        result["render"] = {
-            {"layer", static_cast<int>(renderComp->RenderingLayer)},
-        };
-    }
-
-    completeCall(call, makeSuccess(*call, std::move(result)));
-}
-
-void AppAutomationControlService::handleFindEntitiesNear(App& app, const AppAutomationControlServer::RequestPtr& call)
-{
-    Scene* scene = resolveControlScene(app);
-    if (!scene) {
-        completeCall(call, makeError(*call, "no active scene available"));
-        return;
-    }
-
-    const auto pos = parseVec3Param(call->params.value("position", nlohmann::json()));
-    if (!pos) {
-        completeCall(call, makeError(*call, "find_entities_near requires params.position as vec3"));
-        return;
-    }
-
-    const float radius = call->params.value("radius", 5.0f);
-    const float radiusSq = radius * radius;
-
-    nlohmann::json entities = nlohmann::json::array();
-    for (const auto& [handle, entity] : scene->_entityMap) {
-        auto* transform = scene->_registry.try_get<TransformComponent>(handle);
-        if (!transform) {
-            continue;
-        }
-
-        const glm::vec3 entityPos = transform->getWorldPosition();
-        const glm::vec3 delta = entityPos - *pos;
-        const float distSq = glm::length2(delta);
-        if (distSq > radiusSq) {
-            continue;
-        }
-
-        entities.push_back({
-            {"id", static_cast<uint32_t>(handle)},
-            {"name", entity.name},
-            {"position", {entityPos.x, entityPos.y, entityPos.z}},
-            {"distance", std::sqrt(distSq)},
-            {"components", enumerateComponentDetails(scene->_registry, handle)},
-        });
-    }
-
-    completeCall(call,
-                 makeSuccess(*call,
-                             {
-                                 {"center", {pos->x, pos->y, pos->z}},
-                                 {"radius", radius},
-                                 {"count", entities.size()},
-                                 {"entities", std::move(entities)},
-                             }));
-}
-
 void AppAutomationControlService::handleCreateBillboardRegressionScene(App& app, const AppAutomationControlServer::RequestPtr& call)
 {
     Scene* scene = createBillboardRegressionScene(app);
@@ -1322,48 +904,14 @@ void AppAutomationControlService::handleSetEditorGizmosVisible(App& app, const A
                              }));
 }
 
-void AppAutomationControlService::handleEntityRemoveComponent(App& app, const AppAutomationControlServer::RequestPtr& call)
-{
-    Scene* scene = resolveControlScene(app);
-    if (!scene) {
-        completeCall(call, makeError(*call, "no active scene available"));
-        return;
-    }
-
-    const uint32_t entityId = call->params.value("id", 0u);
-    if (entityId == 0) {
-        completeCall(call, makeError(*call, "entity_remove_component requires params.id (uint)"));
-        return;
-    }
-
-    if (!call->params.contains("component") || !call->params["component"].is_string()) {
-        completeCall(call, makeError(*call, "entity_remove_component requires params.component (string)"));
-        return;
-    }
-
-    entt::entity handle{entityId};
-    if (!scene->_registry.valid(handle)) {
-        completeCall(call, makeError(*call, "entity not valid"));
-        return;
-    }
-
-    const FName componentName(call->params["component"].get<std::string>());
-    const bool ok = ECSRegistry::get().removeComponent(componentName, scene->getRegistry(), handle);
-
-    completeCall(call,
-                 makeSuccess(*call,
-                             {
-                                 {"removed", ok},
-                                 {"component", componentName.c_str()},
-                                 {"entity_id", entityId},
-                             }));
-}
-
 void AppAutomationControlService::handleEntitySetMeshVisible(App& app, const AppAutomationControlServer::RequestPtr& call)
 {
-    Scene* scene = resolveControlScene(app);
-    if (!scene) {
-        completeCall(call, makeError(*call, "no active scene available"));
+    Scene* scene = nullptr;
+    try {
+        scene = &resolveCommandScene(call->params);
+    }
+    catch (const ScriptApiRegistry::Error& error) {
+        completeCall(call, makeError(*call, error.what()));
         return;
     }
 

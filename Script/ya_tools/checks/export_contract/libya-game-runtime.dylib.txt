@@ -2,7 +2,7 @@
 # Every line below is a symbol this module deliberately exports. The gate
 # fails when the built image has one that is not listed (+) or the table
 # lists one the image no longer exports (-).
-# third-party (not judged): 22 symbols from statically linked
+# third-party (not judged): 365 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
@@ -171,23 +171,14 @@ ya::AppAutomationControlService::handleCaptureRenderTarget(ya::App&, std::__1::s
 ya::AppAutomationControlService::handleCaptureScreenshot(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleCreateBillboardRegressionScene(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleCreateSprite2DRegressionScene(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
-ya::AppAutomationControlService::handleEntityRemoveComponent(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleEntitySetMeshVisible(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleEvalJS(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
-ya::AppAutomationControlService::handleFindEntitiesNear(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
-ya::AppAutomationControlService::handleGetDirectionalLightInfo(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
-ya::AppAutomationControlService::handleGetEntityInfo(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
-ya::AppAutomationControlService::handleGetPointLightPos(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleGetWorldViewState(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleInvoke(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
-ya::AppAutomationControlService::handleListBillboardComponents(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleListCommands(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
-ya::AppAutomationControlService::handleListOverlaySprites(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
-ya::AppAutomationControlService::handleListSceneEntities(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handlePing(std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleQuit(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSelectEntity(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
-ya::AppAutomationControlService::handleSetAppState(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetEditorCamera(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetEditorConfigValue(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetEditorGizmosVisible(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
@@ -411,6 +402,7 @@ ya::bindGameplayLua(ya::IWorldScriptRuntime&, ya::GameUIHost&, ya::GameplayScrip
 ya::cameraView(ya::Entity&)
 ya::captureWorldSave(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::compileSequence(ya::FSequence const&, ya::Scene&, ya::FCompiledSequence&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::describeCommandScene(ya::CommandSceneEntry const&)
 ya::extractHostSceneSnapshots(ya::SceneRenderPlan, ya::TerrainProcessor*)
 ya::findPrimaryCamera(ya::Scene&)
 ya::findSecondaryCamera(ya::Scene&, ya::Entity*)
@@ -418,6 +410,7 @@ ya::gameUITextureSource()
 ya::gameplayPresentedView(ya::GameplayScriptContext const&)
 ya::getColorClearValue()
 ya::getDepthClearValue()
+ya::listCommandScenes()
 ya::loadBenchmarkConfig(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::BenchmarkConfig&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
 ya::loadSequence(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::FSequence&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
 ya::mountSceneAutoMountEntries(ya::Scene&, ya::WidgetTree&, ya::UIDocumentStore*, ya::IUIBehaviorActivator*, std::__1::function<void (std::__1::basic_string_view<char, std::__1::char_traits<char>>)> const&)
@@ -433,6 +426,7 @@ ya::registerAssetScriptApis(ya::ScriptApiRegistry&)
 ya::registerCoreScriptApis(ya::ScriptApiRegistry&)
 ya::registerGameplayScriptFunctions(ya::GameplayScriptContext)
 ya::registerRuntimeScriptNatives()
+ya::resolveCommandScene(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&)
 ya::resolveGameUITexture(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::resolveProjectScenePath(ya::App const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::resolveSequenceBindingTarget(ya::Scene&, ya::FSequenceBinding&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
