@@ -352,7 +352,7 @@ TEST_F(GLCubeArrayTest, AllocatesAndSamplesOneCubePerSixLayers)
 /// A CubeMapMemoryView carries six separate faces, but the upload request may describe them as one
 /// multi-layer copy. A backend that treats the six layers as one copy repeats the first face on
 /// every side. The readback names the face, so a location that lands on another side is red.
-TEST_F(GLCubeArrayTest, UploadsEachCubeFaceFromItsOwnRegion)
+TEST_F(GLCubeArrayTest, UploadsEachCubeFaceFromItsOwnSlice)
 {
     std::array<std::vector<unsigned char>, CubeFace_Count> faceBytes;
     std::array<TextureMemoryView, CubeFace_Count>          faceViews{};

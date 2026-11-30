@@ -468,31 +468,25 @@ bool uploadCubeMapImageResource(IRender& render, ImageResource& resource, const 
         .layerCount     = CubeFace_Count,
     };
 
-    // One region per face: the staging buffer holds the six faces back to back. A backend
-    // that copies a multi-layer region layer by layer must advance the source offset by
-    // the face size; stating that offset in the request keeps the fact at the upload
-    // contract instead of leaving each backend to infer it.
-    std::vector<BufferImageCopy> regions;
-    regions.reserve(CubeFace_Count);
-    for (uint32_t face = 0; face < CubeFace_Count; ++face) {
-        regions.push_back(BufferImageCopy{
-            .bufferOffset      = face * faceSize,
-            .bufferRowLength   = 0,
-            .bufferImageHeight = 0,
-            .imageSubresource  = {
-                 .aspectMask     = EImageAspect::Color,
-                 .mipLevel       = 0,
-                 .baseArrayLayer = face,
-                 .layerCount     = 1,
-            },
-            .imageOffsetX      = 0,
-            .imageOffsetY      = 0,
-            .imageOffsetZ      = 0,
-            .imageExtentWidth  = faces.faces[0].width,
-            .imageExtentHeight = faces.faces[0].height,
-            .imageExtentDepth  = 1,
-        });
-    }
+    // The staging buffer holds the six faces back to back. A multi-layer copy is one
+    // region: the backend layer walk owns the per-layer source stride.
+    std::vector<BufferImageCopy> regions{BufferImageCopy{
+        .bufferOffset      = 0,
+        .bufferRowLength   = 0,
+        .bufferImageHeight = 0,
+        .imageSubresource  = {
+             .aspectMask     = EImageAspect::Color,
+             .mipLevel       = 0,
+             .baseArrayLayer = 0,
+             .layerCount     = CubeFace_Count,
+        },
+        .imageOffsetX      = 0,
+        .imageOffsetY      = 0,
+        .imageOffsetZ      = 0,
+        .imageExtentWidth  = faces.faces[0].width,
+        .imageExtentHeight = faces.faces[0].height,
+        .imageExtentDepth  = 1,
+    }};
 
     TextureUploadService uploadService;
     if (!uploadService.upload(

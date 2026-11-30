@@ -818,13 +818,36 @@ void GLCommandSink::applyCopyBufferToImage(const CommandBufferImageCopy& copy)
         const auto* pixels = reinterpret_cast<const void*>(static_cast<uintptr_t>(region.bufferOffset));
         const GLint level  = static_cast<GLint>(region.imageSubresource.mipLevel);
         if (imageTarget == GL_TEXTURE_CUBE_MAP) {
+            // Each face is its own texture target. The staging buffer puts the faces back
+            // to back, so the face's source pointer must advance by its pitched row size;
+            // using the region offset for every face uploads face 0 six times.
             const uint32_t layerCount = std::max(1u, region.imageSubresource.layerCount);
+            const uint32_t width = region.imageExtentWidth;
+            const uint32_t height = region.imageExtentHeight;
+            const uint32_t pixelSize = static_cast<uint32_t>(EFormat::getPixelSize(image->getFormat()));
+            const uint64_t rowPixels = region.bufferRowLength != 0 ? region.bufferRowLength : width;
+            const uint64_t rowBytes = rowPixels * pixelSize;
+            const uint64_t faceBytes = rowBytes * height;
+            const auto* base = reinterpret_cast<const std::byte*>(pixels);
             for (uint32_t face = 0; face < layerCount; ++face) {
                 const GLenum faceTarget =
                     GL_TEXTURE_CUBE_MAP_POSITIVE_X + region.imageSubresource.baseArrayLayer + face;
-                glTexSubImage2D(faceTarget, level, region.imageOffsetX, region.imageOffsetY,
-                                static_cast<GLsizei>(region.imageExtentWidth),
-                                static_cast<GLsizei>(region.imageExtentHeight), external, type, pixels);
+                const auto* facePixels = base + static_cast<std::size_t>(faceBytes) * face;
+                if (rowPixels == width) {
+                    glTexSubImage2D(faceTarget, level, region.imageOffsetX, region.imageOffsetY,
+                                    static_cast<GLsizei>(width), static_cast<GLsizei>(height), external, type,
+                                    facePixels);
+                    continue;
+                }
+                // A pitched source cannot be described by one PBO offset and row length
+                // when the destination is a face target; normalize it to rows.
+                glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+                for (uint32_t row = 0; row < height; ++row) {
+                    glTexSubImage2D(faceTarget, level, region.imageOffsetX, region.imageOffsetY + row,
+                                    static_cast<GLsizei>(width), 1, external, type,
+                                    facePixels + static_cast<std::size_t>(rowBytes) * row);
+                }
+                glPixelStorei(GL_UNPACK_ROW_LENGTH, static_cast<GLint>(region.bufferRowLength));
             }
             continue;
         }
