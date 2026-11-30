@@ -332,8 +332,12 @@ void ForwardRenderPipeline::initShadowResources()
     _deleter.push("OwnedDescriptorPool", [this](void*)
                   { _descriptorPool.reset(); });
 
+    // Set 4 is what PBRForward.slang compiles its shadow samplers into; the lit passes take this
+    // layout as their shadow set. Left at the default 0 it collides with the frame UBO set, and GL
+    // (which places sets by this field, unlike Vulkan's positional layouts) refused the program.
     depthBufferDSL      = IDescriptorSetLayout::create(_render, DescriptorSetLayoutDesc{
                                                                     .label    = "DepthBuffer_DSL",
+                                                                    .set      = 4,
                                                                     .bindings = {
                                                                         {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                                                                         {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
