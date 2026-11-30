@@ -9,6 +9,7 @@
 #include "Render3D/Common/AntiAliasingMode.h"
 #include "Render3D/Common/PostProcessingState.h"
 #include "GameRuntime/Benchmark/BenchmarkConfig.h"
+#include "RHI/RenderDefines.h"
 
 #include <array>
 #include <cstdint>
@@ -161,6 +162,11 @@ struct YA_GAME_RUNTIME_API AppDesc
     /// editor's own tree, so the standalone GUI app is the one that overrides.
     std::optional<std::string> layoutDefaultsRoot;
     std::optional<std::string> layoutOverridesRoot;
+
+    /// The backend this run renders with (`--render-api vulkan|opengl`). Vulkan stays the default so
+    /// an existing command line is unchanged; a backend this build cannot create is refused at
+    /// startup by name rather than replaced by another.
+    ERenderAPI::T renderAPI = ERenderAPI::Vulkan;
 
     bool                     bEnableRenderDoc           = false;
     bool                     bRenderDocOutputOverridden = false;

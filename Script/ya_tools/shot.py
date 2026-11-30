@@ -20,6 +20,9 @@ from pathlib import Path
 from . import image_diff
 
 PIPELINES = ("deferred", "forward")
+# The backends a shot can ask for. The engine's own default is the first one, so a recipe that does
+# not name a backend is the run that existed before the flag did.
+RENDER_APIS = ("vulkan", "opengl")
 
 
 @dataclass(frozen=True)
@@ -32,6 +35,7 @@ class Recipe:
     height: int | None
     frame: int
     settle: int
+    render_api: str = RENDER_APIS[0]
 
 
 def _automation_config(recipe: Recipe) -> Path | None:
@@ -47,7 +51,7 @@ def _automation_config(recipe: Recipe) -> Path | None:
 
 def engine_args(recipe: Recipe) -> list[str]:
     """The full runtime command line, in one place so a printed recipe is the recipe."""
-    arguments: list[str] = []
+    arguments: list[str] = ["--render-api", recipe.render_api]
     scene = resolve_scene(recipe)
     if scene is not None:
         arguments += ["--scene", str(scene)]
@@ -115,7 +119,7 @@ def take(recipe: Recipe, run) -> image_diff.Image:
 def report(recipe: Recipe, shot: image_diff.Image) -> None:
     stats = image_diff.stats(shot)
     print(f"shot: {recipe.output} {shot.width}x{shot.height} mean={stats.mean:.2f} max={stats.maximum:.0f}"
-          f" pipeline={recipe.pipeline} frame={recipe.frame}")
+          f" backend={recipe.render_api} pipeline={recipe.pipeline} frame={recipe.frame}")
     if stats.maximum == 0:
         print("shot: the shot is entirely black; nothing was rendered into it, so it is not evidence "
               "of anything (check the scene, the camera, and the pipeline switch)", file=sys.stderr)
@@ -136,6 +140,7 @@ def compare(recipe: Recipe, shot: image_diff.Image, baseline: Path, max_ratio: f
         print(json.dumps({
             "baseline": str(baseline),
             "shot": str(recipe.output),
+            "renderAPI": recipe.render_api,
             "width": result.width,
             "height": result.height,
             "changed": result.changed,

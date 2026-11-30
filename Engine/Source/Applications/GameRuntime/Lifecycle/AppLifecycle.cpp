@@ -255,7 +255,7 @@ void App::init(AppDesc ci)
     // are fixed at creation, so the device this app builds must be created for
     // exactly the backend it built the window for. Stated here once and used by
     // both facts below.
-    const ERenderAPI::T hostRenderAPI = ERenderAPI::Vulkan;
+    const ERenderAPI::T hostRenderAPI = app._ci.renderAPI;
     INativeWindow* mainWindow = app.getOrCreateMainNativeWindow(WindowCreateInfo{
         .index      = 0,
         .renderAPI  = hostRenderAPI,

@@ -2,6 +2,7 @@
 #include "App/Module/PluginDescriptor.h"
 #include "App/Module/ProjectDescriptor.h"
 #include "GameRuntime/App.h"
+#include "RHI/Render.h"
 #include "Script/Lua/LuaBackend.h"
 
 #include <reflects-core/lib.h>
@@ -77,6 +78,20 @@ int main(int argc, char** argv)
     ya::AppDesc appDesc;
     try {
         appDesc.init(argc, argv);
+
+        // The window is created for this backend and the device is bound to it, so the answer is
+        // needed before either exists. A build that cannot create it refuses by name here; starting
+        // anyway would fail at device creation, a null much later that reports the run, not the ask.
+        if (!ya::IRender::isRenderAPIAvailable(appDesc.renderAPI)) {
+            const char* api = ya::ERenderAPI::getName(appDesc.renderAPI);
+            if (!ya::IRender::isRenderAPICompiledIn(appDesc.renderAPI)) {
+                std::fprintf(stderr, "%s is not compiled into this build\n", api);
+            }
+            else {
+                std::fprintf(stderr, "%s is compiled into this build but has no device yet\n", api);
+            }
+            return 2;
+        }
 
         ya::ModuleManager          moduleManager;
         std::vector<std::string>   roots;

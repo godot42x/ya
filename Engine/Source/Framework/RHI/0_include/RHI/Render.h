@@ -105,6 +105,10 @@ struct YA_RHI_API IRender : public plat_base<IRender>
     /// `DirectX12`, `Metal` and `ENUM_MAX` are not device backends and answer
     /// false.
     [[nodiscard]] static bool isRenderAPIAvailable(ERenderAPI::T api);
+    /// Whether this build compiles the backend's sources at all. The difference it draws is the one
+    /// a caller needs when c isRenderAPIAvailable answers no: "this configure has no such backend"
+    /// and "the backend has no device yet" are two different things to go and fix.
+    [[nodiscard]] static bool isRenderAPICompiledIn(ERenderAPI::T api);
 
     virtual bool init(const RenderCreateInfo& ci)
     {

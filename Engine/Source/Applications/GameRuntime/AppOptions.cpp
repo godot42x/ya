@@ -21,6 +21,21 @@ std::string lowerCopy(std::string value)
     return value;
 }
 
+/// The one place `--render-api` names a backend. An unknown name is a command-line error, so it
+/// throws rather than leaving the default in place: a run that silently fell back to Vulkan would
+/// answer a question nobody asked.
+ERenderAPI::T parseRenderAPI(const std::string& text)
+{
+    const std::string normalized = lowerCopy(text);
+    if (normalized == "vulkan") {
+        return ERenderAPI::Vulkan;
+    }
+    if (normalized == "opengl" || normalized == "gl") {
+        return ERenderAPI::OpenGL;
+    }
+    throw std::runtime_error("--render-api: '" + text + "' is not a backend; expected vulkan or opengl");
+}
+
 void applyBenchmarkConfig(AppDesc& desc, const std::string& configPath)
 {
     BenchmarkConfig config;
@@ -195,6 +210,7 @@ void AppDesc::init(int argc, char** argv)
         .opt<std::string>("", {"renderdoc-output"}, "RenderDoc capture output directory", renderDocCaptureOutputDir)
         .opt<uint16_t>("", {"automation-control-port"}, "Automation control TCP port; 0 disables the server", "0")
         .opt<double>("", {"max-lifetime-seconds"}, "Quit gracefully after this many seconds of wall clock; 0 = unlimited", "0")
+        .opt<std::string>("", {"render-api"}, "Render backend: vulkan (default) or opengl", "vulkan")
         .opt<std::string>("", {"benchmark"}, "Run the benchmark described by this config JSON, write bench_summary.json and quit")
         .opt<std::string>("", {"benchmark-output"}, "Benchmark output directory (overrides the config's outputDir)")
         .parse(argc, argv);
@@ -203,6 +219,9 @@ void AppDesc::init(int argc, char** argv)
     params.tryGet<int>("width", width);
     params.tryGet<int>("height", height);
     params.tryGet<bool>("fullscreen", fullscreen);
+    if (std::string renderAPIText; params.tryGet<std::string>("render-api", renderAPIText)) {
+        renderAPI = parseRenderAPI(renderAPIText);
+    }
     // Automation options are parsed by the same cxxopts-backed CliParams as
     // every other engine option (no separate hand-written argv scan).
     params.tryGet<uint64_t>("exit-after-frame", automation.exitAfterTick);

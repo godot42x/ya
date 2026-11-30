@@ -49,6 +49,11 @@ SurfaceId IRender::createSurfaceContext(INativeWindow& window, const SwapchainCr
     return {};
 }
 
+bool IRender::isRenderAPICompiledIn(ERenderAPI::T api)
+{
+    return backendIsInThisBuild(api);
+}
+
 bool IRender::isRenderAPIAvailable(ERenderAPI::T api)
 {
     // The answer is "create() can construct this backend", not "the backend's

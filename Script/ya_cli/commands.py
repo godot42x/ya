@@ -588,6 +588,9 @@ def shot_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("project", help="Project name or path to a .yaproject file.")
     parser.add_argument("--scene", required=True, help="Scene to load, as a file path or engine path.")
     parser.add_argument("--out", required=True, help="Where the screenshot lands.")
+    parser.add_argument("--render-api", choices=shot.RENDER_APIS, default=shot.RENDER_APIS[0],
+                        help="Backend the run renders with. A baseline must have been taken on the same one; "
+                             "the engine refuses a backend this build does not compile instead of falling back.")
     parser.add_argument("--pipeline", choices=shot.PIPELINES, default=shot.PIPELINES[0],
                         help="Render pipeline to run; anything but the host default is passed as a config document.")
     parser.add_argument("--width", type=int, help="Window width; the shot's own size may not match it.")
@@ -607,7 +610,7 @@ def shot_run(args: argparse.Namespace) -> None:
         xmake.build_targets(xmake.build_targets_for(project, False), args.build_arg)
     recipe = shot.Recipe(project=project, scene=Path(args.scene).expanduser(), output=Path(args.out).expanduser(),
                          pipeline=args.pipeline, width=args.width, height=args.height, frame=args.frame,
-                         settle=args.settle)
+                         settle=args.settle, render_api=args.render_api)
     image = shot.take(recipe, lambda engine_args: xmake.run_runtime(project, False, [], engine_args))
     shot.report(recipe, image)
     if args.baseline:

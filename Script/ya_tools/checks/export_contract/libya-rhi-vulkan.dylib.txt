@@ -35,6 +35,7 @@ ya::IPipelineLayout::create(ya::IRender*, std::__1::basic_string<char, std::__1:
 ya::IRender::create(ya::RenderCreateInfo const&)
 ya::IRender::createSurfaceContext(ya::INativeWindow&, ya::SwapchainCreateInfo const&)
 ya::IRender::isRenderAPIAvailable(ya::ERenderAPI::T)
+ya::IRender::isRenderAPICompiledIn(ya::ERenderAPI::T)
 ya::IRenderPass::create(ya::IRender*, ya::ISwapchain&, ya::RenderPassCreateInfo const&)
 ya::VulkanCommandPool::VulkanCommandPool(ya::VulkanRender*, ya::VulkanQueue*, unsigned int)
 ya::VulkanCommandPool::VulkanCommandPool(ya::VulkanRender*, ya::VulkanQueue*, unsigned int)

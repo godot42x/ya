@@ -184,6 +184,7 @@ ya::IPipelineLayout::create(ya::IRender*, std::__1::basic_string<char, std::__1:
 ya::IRender::create(ya::RenderCreateInfo const&)
 ya::IRender::createSurfaceContext(ya::INativeWindow&, ya::SwapchainCreateInfo const&)
 ya::IRender::isRenderAPIAvailable(ya::ERenderAPI::T)
+ya::IRender::isRenderAPICompiledIn(ya::ERenderAPI::T)
 ya::IRenderPass::create(ya::IRender*, ya::ISwapchain&, ya::RenderPassCreateInfo const&)
 ya::OpenGLContext::create(ya::INativePresentationSurface&, bool)
 ya::OpenGLContext::destroy()
