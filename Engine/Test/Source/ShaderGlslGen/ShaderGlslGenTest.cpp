@@ -17,6 +17,7 @@
 
 #include "BloomExtractSpv.h"
 #include "PushConstantSpv.h"
+#include "PushMixedSpv.h"
 #include "RefusalSpv.h"
 #include "RhiTriangleSpv.h"
 #include "TexturedTriangleSpv.h"
@@ -73,6 +74,12 @@ std::vector<uint32_t> bloomExtractFrag()
 {
     return std::vector<uint32_t>(ya_shadergen_fixtures::kBloomExtractFragSpv,
                                  ya_shadergen_fixtures::kBloomExtractFragSpv + ya_shadergen_fixtures::kBloomExtractFragSpv_size);
+}
+
+std::vector<uint32_t> pushMixedFrag()
+{
+    return std::vector<uint32_t>(ya_shadergen_fixtures::kPushMixedFragSpv,
+                                 ya_shadergen_fixtures::kPushMixedFragSpv + ya_shadergen_fixtures::kPushMixedFragSpv_size);
 }
 
 std::vector<uint32_t> pushConstantFrag()
@@ -208,11 +215,16 @@ TEST(ShaderGlslGen, VaryingsAreRenamedByLocation)
 
 TEST(ShaderGlslGen, PushConstantBecomesAnOrdinaryUniform)
 {
-    // GL has no push constants. A block whose members are all scalars or vectors is
-    // emitted as an ordinary uniform block -- which is why the reflection has to report
-    // the member offsets: the caller fills them through the same path as any other
-    // uniform. A member that cannot take that shape is refused by name instead
-    // (PushConstantArrayMemberIsRefusedByName).
+    // GL has no push constants. A block whose members can all be plain uniforms is emitted as a
+    // plain uniform struct -- which is why the reflection has to report each member's place and
+    // type: the sink writes them one by one. A member that cannot take that shape is refused by
+    // name instead (PushConstantArrayMemberIsRefusedByName).
+    //
+    // This is also why the case is not held to byte equality with the SDK's spirv-cross CLI: the
+    // emitted text IS that CLI's text for the same module (spirv-cross --version 330
+    // --separate-shader-objects --no-420pack-extension is identical here), while the other cases
+    // differ from it only by this backend's transforms (separate-shader-objects prologue and
+    // location-renamed varyings), so structure is what the gate has to read.
     Request request;
     request.stages.push_back({EShaderStage::Fragment, pushConstantFrag()});
 
@@ -221,16 +233,80 @@ TEST(ShaderGlslGen, PushConstantBecomesAnOrdinaryUniform)
     const StageResult* fragment = findStage(result, EShaderStage::Fragment);
     ASSERT_NE(fragment, nullptr);
 
+    // A plain uniform struct, not a uniform block: a block needs a binding point (GL 4.2) and a
+    // fill path that knows the block's layout, while pc.<member> keeps the shader's own access
+    // path and lets each member be written by name.
     EXPECT_TRUE(contains(fragment->source, "uniform ")) << fragment->source;
+    EXPECT_TRUE(contains(fragment->source, " pc;")) << fragment->source << "the struct has to stay addressable as pc";
+    EXPECT_TRUE(contains(fragment->source, "pc.tint")) << fragment->source << "the member access path has to survive";
     EXPECT_FALSE(contains(fragment->source, "push_constant")) << fragment->source;
+    EXPECT_FALSE(contains(fragment->source, "layout(std140)")) << fragment->source;
 
     ASSERT_EQ(fragment->reflection.push.size(), 2u);
-    EXPECT_EQ(fragment->reflection.push[0].name, "tint");
-    EXPECT_EQ(fragment->reflection.push[0].offset, 0u);
-    EXPECT_EQ(fragment->reflection.push[0].components, 4u);
-    EXPECT_EQ(fragment->reflection.push[1].name, "scale");
-    EXPECT_EQ(fragment->reflection.push[1].offset, 16u);
-    EXPECT_EQ(fragment->reflection.push[1].components, 1u);
+    const PushUniform& tint = fragment->reflection.push[0];
+    EXPECT_EQ(tint.name, "tint");
+    EXPECT_EQ(tint.stage, EShaderStage::Fragment);
+    EXPECT_EQ(tint.offset, 0u);
+    EXPECT_EQ(tint.kind, EScalarKind::Float);
+    EXPECT_EQ(tint.components, 4u);
+    EXPECT_EQ(tint.columns, 1u);
+    EXPECT_EQ(tint.bytes, 16u);
+    const PushUniform& scale = fragment->reflection.push[1];
+    EXPECT_EQ(scale.name, "scale");
+    EXPECT_EQ(scale.stage, EShaderStage::Fragment);
+    EXPECT_EQ(scale.offset, 16u);
+    EXPECT_EQ(scale.kind, EScalarKind::Float);
+    EXPECT_EQ(scale.components, 1u);
+    EXPECT_EQ(scale.bytes, 4u);
+}
+
+TEST(ShaderGlslGen, PushConstantMembersCarryTheirUniformType)
+{
+    // The sink picks its GL call from this table, so the table has to say more than "a float at
+    // byte 16": an int vector is uploaded with glUniform2iv, a matrix with glUniformMatrix3fv.
+    // The byte offsets are the push-constant layout's, which is why they need not match where the
+    // emitted struct puts the member.
+    Request request;
+    request.stages.push_back({EShaderStage::Fragment, pushMixedFrag()});
+
+    const Result result = generate(request);
+    ASSERT_TRUE(result.ok()) << (result.failures.empty() ? "" : result.failures.front().detail);
+    const StageResult* fragment = findStage(result, EShaderStage::Fragment);
+    ASSERT_NE(fragment, nullptr);
+    ASSERT_EQ(fragment->reflection.push.size(), 4u);
+
+    const auto byName = [&](const std::string& name) -> const PushUniform& {
+        for (const PushUniform& member : fragment->reflection.push)
+            if (member.name == name)
+                return member;
+        return fragment->reflection.push.front();
+    };
+
+    const PushUniform& tint = byName("tint");
+    EXPECT_EQ(tint.kind, EScalarKind::Float);
+    EXPECT_EQ(tint.components, 4u);
+    EXPECT_EQ(tint.columns, 1u);
+    EXPECT_EQ(tint.bytes, 16u);
+
+    const PushUniform& mode = byName("mode");
+    EXPECT_EQ(mode.kind, EScalarKind::Int);
+    EXPECT_EQ(mode.components, 2u);
+    EXPECT_EQ(mode.bytes, 8u);
+
+    const PushUniform& scale = byName("scale");
+    EXPECT_EQ(scale.kind, EScalarKind::Float);
+    EXPECT_EQ(scale.components, 3u);
+    EXPECT_EQ(scale.bytes, 12u);
+
+    const PushUniform& basis = byName("basis");
+    EXPECT_EQ(basis.kind, EScalarKind::Float);
+    EXPECT_EQ(basis.components, 3u) << "a mat3 has three rows";
+    EXPECT_EQ(basis.columns, 3u);
+    EXPECT_EQ(basis.bytes, 36u);
+    EXPECT_EQ(basis.matrixStride, 16u) << "std430 pads each row of a row-major mat3 to 16 bytes";
+    // Slang lays matrices in push constants out row-major, so the sink has to hand the bytes to
+    // glUniformMatrix3fv with transpose = GL_TRUE: same numbers, otherwise a silently mirrored basis.
+    EXPECT_TRUE(basis.rowMajor);
 }
 
 TEST(ShaderGlslGen, EsDialectDeclares300Es)

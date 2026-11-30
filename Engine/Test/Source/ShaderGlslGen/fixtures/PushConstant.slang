@@ -1,8 +1,8 @@
 // Positive subject for the one push-constant shape the compatible pipeline CAN carry:
 // scalar and vector members only. Slang/Vulkan keeps them in a push-constant block, which
-// GL has no concept of, so the generator emits them as an ordinary uniform block and
-// reports their offsets through reflection; an array or struct member is refused by name
-// instead (see RefusalPushArray.slang).
+// GL has no concept of, so the generator emits them as one plain uniform struct addressed as
+// pc.<member> and reports each member's offset and type through reflection; an array, struct
+// or 64-bit member is refused by name instead (see RefusalPushArray.slang).
 
 struct PC
 {

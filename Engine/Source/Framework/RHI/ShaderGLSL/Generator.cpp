@@ -170,6 +170,30 @@ bool zeroDrawParameters(std::vector<uint32_t>& words)
     return true;
 }
 
+/// Whether a member's scalar can be carried by a GL uniform at all. A 64-bit or floating-point-64
+/// member has no setter to call, so it joins the array/struct members in the refusal list rather
+/// than being narrowed to 32 bits behind the caller's back.
+bool scalarIsUniformCarriable(const spirv_cross::SPIRType& type)
+{
+    switch (type.basetype) {
+    case spirv_cross::SPIRType::Float:
+    case spirv_cross::SPIRType::Int:
+    case spirv_cross::SPIRType::UInt:
+    case spirv_cross::SPIRType::Boolean: return true;
+    default: return false;
+    }
+}
+
+EScalarKind scalarKind(spirv_cross::SPIRType::BaseType base)
+{
+    switch (base) {
+    case spirv_cross::SPIRType::Int: return EScalarKind::Int;
+    case spirv_cross::SPIRType::UInt: return EScalarKind::Uint;
+    case spirv_cross::SPIRType::Boolean: return EScalarKind::Bool;
+    default: return EScalarKind::Float;
+    }
+}
+
 std::string scalarName(spirv_cross::SPIRType::BaseType base)
 {
     switch (base) {
@@ -223,7 +247,7 @@ void renameVaryings(spirv_cross::CompilerGLSL& compiler, EShaderStage::T stage)
     }
 }
 
-Reflection reflectStage(spirv_cross::CompilerGLSL& compiler)
+Reflection reflectStage(spirv_cross::CompilerGLSL& compiler, EShaderStage::T stage)
 {
     Reflection                         reflection;
     const spirv_cross::ShaderResources resources = compiler.get_shader_resources();
@@ -264,18 +288,23 @@ Reflection reflectStage(spirv_cross::CompilerGLSL& compiler)
         const spirv_cross::SPIRType& type = compiler.get_type(block.base_type_id);
         for (size_t index = 0; index < type.member_types.size(); ++index) {
             const spirv_cross::SPIRType& member = compiler.get_type(type.member_types[index]);
-            if (!member.array.empty() || member.basetype == spirv_cross::SPIRType::Struct)
+            if (!member.array.empty() || member.basetype == spirv_cross::SPIRType::Struct || !scalarIsUniformCarriable(member))
                 continue; // reported as unsupported by the caller
+            const uint32_t    memberIndex   = static_cast<uint32_t>(index);
+            const uint32_t    columns       = std::max(member.columns, 1u);
+            const bool        rowMajor      = compiler.has_member_decoration(block.base_type_id, memberIndex, spv::DecorationRowMajor);
             reflection.push.push_back(PushUniform{
-                compiler.get_member_name(block.base_type_id, static_cast<uint32_t>(index)),
-                compiler.get_member_decoration(block.base_type_id, static_cast<uint32_t>(index), spv::DecorationOffset),
+                compiler.get_member_name(block.base_type_id, memberIndex),
+                stage,
+                compiler.get_member_decoration(block.base_type_id, memberIndex, spv::DecorationOffset),
+                scalarKind(member.basetype),
                 member.vecsize,
-                std::max(member.columns, 1u),
+                columns,
+                member.vecsize * columns * 4u,
                 member.columns > 1
-                    ? compiler.get_member_decoration(block.base_type_id, static_cast<uint32_t>(index), spv::DecorationMatrixStride)
+                    ? compiler.get_member_decoration(block.base_type_id, memberIndex, spv::DecorationMatrixStride)
                     : 0,
-                compiler.has_member_decoration(block.base_type_id, static_cast<uint32_t>(index), spv::DecorationRowMajor),
-                scalarName(member.basetype),
+                rowMajor,
             });
         }
     }
@@ -291,7 +320,7 @@ std::vector<std::string> unsupportedPushMembers(spirv_cross::CompilerGLSL&      
         const spirv_cross::SPIRType& type = compiler.get_type(block.base_type_id);
         for (size_t index = 0; index < type.member_types.size(); ++index) {
             const spirv_cross::SPIRType& member = compiler.get_type(type.member_types[index]);
-            if (!member.array.empty() || member.basetype == spirv_cross::SPIRType::Struct)
+            if (!member.array.empty() || member.basetype == spirv_cross::SPIRType::Struct || !scalarIsUniformCarriable(member))
                 unsupported.push_back(compiler.get_member_name(block.base_type_id, static_cast<uint32_t>(index)));
         }
     }
@@ -437,7 +466,7 @@ Result generate(const Request& request)
                 stageResult.source  = compiler.compile();
                 if (request.emitViewportSign)
                     stageResult.source = applyViewportSign(std::move(stageResult.source), stage);
-                stageResult.reflection = reflectStage(compiler);
+                stageResult.reflection = reflectStage(compiler, stage);
 
                 if (request.validator) {
                     const std::string problem = request.validator(stage, version, stageResult.source);

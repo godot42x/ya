@@ -88,18 +88,37 @@ struct TextureBinding
     bool        combined = false;
 };
 
-/// One push-constant member flattened to a plain uniform, addressed as
-/// pc.<member> at offset. Scalar/vector/matrix members only; GL has no push
-/// constants, so this IS their form. scalar is "float" | "int" | "uint".
+/// The scalar a push-constant member is built from: the distinction the GL uniform setters
+/// actually make (glUniform4fv / glUniform4iv / glUniform4uiv, and the matrix variants). Kept
+/// apart from the bit width because GL has no 64-bit uniform: such a member is refused instead
+/// of being narrowed silently.
+enum class EScalarKind
+{
+    Float,
+    Int,
+    Uint,
+    Bool,
+};
+
+/// One push-constant member flattened to a plain uniform, addressed as pc.<member>. Scalar,
+/// vector and matrix members only; GL has no push constants, so this IS their form.
+///
+/// offset is the member's place in the SPIR-V push-constant layout -- where the recorder's bytes
+/// are sliced from -- and says nothing about the GLSL struct's own layout: the sink writes each
+/// member by name and type, never by reinterpreting a block. bytes is the dense size of the
+/// member's value (components x columns x 4); a padded matrix stride only moves the next member's
+/// offset, never what a setter reads.
 struct PushUniform
 {
-    std::string name;
-    uint32_t    offset       = 0;
-    uint32_t    components   = 1;
-    uint32_t    columns      = 1;
-    uint32_t    matrixStride = 0;
-    bool        rowMajor     = false;
-    std::string scalar;
+    std::string     name;
+    EShaderStage::T stage        = EShaderStage::Vertex; ///< the stage whose program reads it
+    uint32_t        offset       = 0;
+    EScalarKind     kind         = EScalarKind::Float;
+    uint32_t        components   = 1; ///< vector width; a matrix's row count
+    uint32_t        columns      = 1; ///< 1 for scalars and vectors
+    uint32_t        bytes        = 0;
+    uint32_t        matrixStride = 0;
+    bool            rowMajor     = false;
 };
 
 struct Reflection

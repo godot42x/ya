@@ -43,6 +43,9 @@ HEADERS = [
     (OUT / "PushConstantSpv.h", HERE / "PushConstant.slang", [
         ("fragMain", "fragment", "kPushConstantFragSpv"),
     ]),
+    (OUT / "PushMixedSpv.h", HERE / "PushMixed.slang", [
+        ("fragMain", "fragment", "kPushMixedFragSpv"),
+    ]),
     (OUT / "RefusalSpv.h", None, [
         ("fragMain", "fragment", "kSsboFragSpv"),
         ("fragMain", "fragment", "kPushArrayFragSpv"),
