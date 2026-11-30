@@ -34,7 +34,6 @@ struct CubeMap2PBRPrefilteredEnv
         .descriptorSetLayouts = {
             DescriptorSetLayoutDesc{
                 .label    = "CubeMap2PBRPrefilterEnv_DSL",
-                .set      = 0,
                 .bindings = {
                     DescriptorSetLayoutBinding{
                         .binding         = 0,

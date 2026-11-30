@@ -54,23 +54,18 @@ void EntityIdPass::init(IRender*    render,
 
     _frameDSL = IDescriptorSetLayout::create(render, DescriptorSetLayoutDesc{
                                                          .label    = "EntityId_Frame_DSL",
-                                                         .set      = 0,
                                                          .bindings = {{.binding         = 0,
                                                                        .descriptorType  = EPipelineDescriptorType::UniformBuffer,
                                                                        .descriptorCount = 1,
                                                                        .stageFlags      = EShaderStage::Vertex}},
                                                      });
-    // Not this pass's to decide: the frame resources own the skinning layout, and whether its binding
-    // is a storage buffer or a palette texture is the device's answer, given once. What is this
-    // pass's own is where the set sits: a pipeline layout's sets are contiguous from zero, so the
-    // pass places the owner's description at its own index instead of at the materials' (a Vulkan
-    // pipeline cannot reference set 5 with only two layouts, and it says so as a creation failure).
-    DescriptorSetLayoutDesc skinningDesc = skinningDSL->getLayoutInfo();
-    skinningDesc.label                   = "EntityId_Skinning_DSL";
-    skinningDesc.set                     = 1;
-    _skinningDSL                         = IDescriptorSetLayout::create(render, skinningDesc);
-    YA_CORE_ASSERT(_skinningDSL != nullptr, "EntityIdPass failed to place the skinning layout");
-    const int32_t skinningSet = skinningDesc.set;
+    // Not this pass's to own: the frame resources create the skinning layout once (whether its
+    // binding is a storage buffer or a palette texture is the device's answer). A pipeline layout's
+    // sets are their positions, so this pass puts it in the second slot and tells the module that
+    // index -- the number is read from the list that is actually handed to the layout.
+    _skinningDSL              = skinningDSL;
+    const auto skinnedLayouts = std::vector<stdptr<IDescriptorSetLayout>>{_frameDSL, _skinningDSL};
+    const int32_t skinningSet = static_cast<int32_t>(skinnedLayouts.size() - 1);
 
     const auto pushConstantRange = PushConstantRange{
         .offset     = 0,
@@ -83,7 +78,7 @@ void EntityIdPass::init(IRender*    render,
         render,
         "EntityId_Skinned_PipelineLayout",
         {pushConstantRange},
-        {_frameDSL, _skinningDSL});
+        skinnedLayouts);
 
     const auto buildPipelineCI = [&](const std::string& label,
                                      const std::vector<std::string>& defines,
@@ -172,8 +167,8 @@ void EntityIdPass::init(IRender*    render,
     _skinnedPipeline = IGraphicsPipeline::create(render);
     YA_CORE_ASSERT(_skinnedPipeline->recreate(buildPipelineCI(
                                                    "EntityIdSkinnedPipeline",
-                                                   // The frame UBO is set 0 by this pass; the skinning set is wherever
-                                                   // the frame resources put it, and the module is told that index.
+                                                   // The frame UBO is this layout's position 0; the frame
+                                                   // resources' skinning layout is position 1, and the module is told it.
                                                    {"ENABLE_SKINNING 1", std::format("SKINNING_SET_INDEX {}", skinningSet)},
                                                    {
                                                        VertexBufferDescription{.slot = 0, .pitch = sizeof(ya::Vertex)},

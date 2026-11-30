@@ -75,7 +75,6 @@ void GBufferStage::initPBR()
         {
             DescriptorSetLayoutDesc{
                 .label    = "Deferred_PBR_MatRes_DSL",
-                .set      = 1,
                 .bindings = {
                     {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::All},
                     {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::All},
@@ -88,7 +87,6 @@ void GBufferStage::initPBR()
             },
             DescriptorSetLayoutDesc{
                 .label    = "Deferred_PBR_Params_DSL",
-                .set      = 2,
                 .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
             },
         });
@@ -174,7 +172,6 @@ void GBufferStage::initPhong()
         {
             DescriptorSetLayoutDesc{
                 .label    = "Deferred_Phong_MatRes_DSL",
-                .set      = 1,
                 .bindings = {
                     {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::All},
                     {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::All},
@@ -184,7 +181,6 @@ void GBufferStage::initPhong()
             },
             DescriptorSetLayoutDesc{
                 .label    = "Deferred_Phong_Params_DSL",
-                .set      = 2,
                 .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
             },
         });
@@ -269,7 +265,6 @@ void GBufferStage::initUnlit()
         {
             DescriptorSetLayoutDesc{
                 .label    = "Deferred_Unlit_MatRes_DSL",
-                .set      = 1,
                 .bindings = {
                     {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::All},
                     {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::All},
@@ -277,7 +272,6 @@ void GBufferStage::initUnlit()
             },
             DescriptorSetLayoutDesc{
                 .label    = "Deferred_Unlit_Params_DSL",
-                .set      = 2,
                 .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
             },
         });

@@ -18,13 +18,12 @@ void DeferredFrameResourceSet::init(IRender* render)
     YA_CORE_ASSERT(render != nullptr, "DeferredFrameResourceSet requires a render backend");
     YA_CORE_ASSERT(render->getResourceFactory() != nullptr, "DeferredFrameResourceSet requires a resource factory");
 
-    initSkinningLayout(render, "Deferred", "Deferred_Skinning_DSL", 3);
+    initSkinningLayout(render, "Deferred", "Deferred_Skinning_DSL");
 
     _frameAndLightDSL = IDescriptorSetLayout::create(
         _render,
         {DescriptorSetLayoutDesc{
             .label    = "Deferred_Frame_And_Light_DSL",
-            .set      = 0,
             .bindings = {
                 {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::All},
                 {.binding = 1, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::All},
@@ -36,7 +35,6 @@ void DeferredFrameResourceSet::init(IRender* render)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "Deferred_SSAO_Frame_DSL",
-            .set      = 0,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
         });
 
@@ -44,7 +42,6 @@ void DeferredFrameResourceSet::init(IRender* render)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "Deferred_Skybox_Frame_DSL",
-            .set      = 0,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex}},
         });
 }

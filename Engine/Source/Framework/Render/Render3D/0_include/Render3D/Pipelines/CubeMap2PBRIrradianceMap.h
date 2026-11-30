@@ -31,7 +31,6 @@ struct CubeMap2PBRIrradianceMap
         .descriptorSetLayouts = {
             DescriptorSetLayoutDesc{
                 .label    = "CubeMap2PBRIrradianceMap_DSL",
-                .set      = 0,
                 .bindings = {
                     DescriptorSetLayoutBinding{
                         .binding         = 0,

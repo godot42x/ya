@@ -28,8 +28,7 @@ class PerFlightFrameResourceSetBase
 
     void initSkinningLayout(IRender*         render,
                             std::string_view pipelineName,
-                            std::string_view skinningDSLLabel,
-                            int32_t          skinningDSLSet);
+                            std::string_view skinningDSLLabel);
     void destroySkinningLayout();
 
     IRender*                     _render = nullptr;
@@ -43,8 +42,7 @@ class PerFlightFrameResourceSetBase
 inline void PerFlightFrameResourceSetBase::initSkinningLayout(
     IRender*         render,
     std::string_view pipelineName,
-    std::string_view skinningDSLLabel,
-    int32_t          skinningDSLSet)
+    std::string_view skinningDSLLabel)
 {
     YA_CORE_ASSERT(render != nullptr, "PerFlightFrameResourceSetBase requires a render backend");
     if (render->getResourceFactory() == nullptr) {
@@ -64,7 +62,6 @@ inline void PerFlightFrameResourceSetBase::initSkinningLayout(
         _render,
         DescriptorSetLayoutDesc{
             .label    = std::string(skinningDSLLabel),
-            .set      = skinningDSLSet,
             .bindings = {{.binding        = 0,
                           .descriptorType = skinningType,
                           .descriptorCount = 1,

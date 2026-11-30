@@ -400,90 +400,95 @@ bool GLGraphicsPipeline::build(const GLProgramSource& source)
     return true;
 }
 
-bool GLGraphicsPipeline::declareBindings()
+GLLinkPlan glPlanBindings(const std::vector<DescriptorSetLayoutDesc>&                  sets,
+                          const std::map<std::pair<uint32_t, uint32_t>, std::string>& reflectedNames)
 {
-    struct FDeclared
-    {
-        uint32_t           set     = 0;
-        uint32_t           binding = 0;
-        uint32_t           count   = 1;
-        const std::string* name    = nullptr;
-    };
+    GLLinkPlan plan;
+    // The set index is the position in the pipeline layout. A number carried on the desc would be a
+    // second answer to the same question, and the one a caller can forget to write.
+    for (std::size_t setIndex = 0; setIndex < sets.size(); ++setIndex) {
+        const uint32_t                 set       = static_cast<uint32_t>(setIndex);
+        const DescriptorSetLayoutDesc& setLayout = sets[setIndex];
+        for (const DescriptorSetLayoutBinding& binding : setLayout.bindings) {
+            // A storage block needs GL 4.3 and a standalone sampler has no GLSL symbol to point at.
+            // Both are refused here rather than at the first draw, so a pipeline that cannot work
+            // never reports built -- and the type is checked before the name, because an unmapped
+            // type is a fact about the layout, not about what this program happens to read.
+            const bool isBuffer = binding.descriptorType == EPipelineDescriptorType::UniformBuffer;
+            const bool isTexture = binding.descriptorType == EPipelineDescriptorType::CombinedImageSampler ||
+                                   binding.descriptorType == EPipelineDescriptorType::SampledImage;
+            if (!isBuffer && !isTexture) {
+                plan.refusal = std::format("set {} binding {} has descriptor type {}, which this backend "
+                                           "has no mapping for",
+                                           set,
+                                           binding.binding,
+                                           static_cast<int>(binding.descriptorType));
+                return plan;
+            }
 
-    std::vector<FDeclared> buffers;
-    std::vector<FDeclared> textures;
+            // The name GL points a block or sampler at is the shader's own symbol: the layout may
+            // repeat it, but the module's reflection is what cannot drift from the module.
+            //
+            // Neither means this program does not use the binding. A layout is a superset of what
+            // any one program reads -- a material set carries bindings another pass consumes -- so
+            // an unused one is skipped, not refused. A name the program does not have is refused
+            // in linkBindings, which is the step that can tell.
+            const std::string* name = &binding.name;
+            if (name->empty()) {
+                const auto reflected = reflectedNames.find({set, binding.binding});
+                if (reflected == reflectedNames.end()) {
+                    continue;
+                }
+                name = &reflected->second;
+            }
 
-    const auto* layout = dynamic_cast<const GLPipelineLayout*>(_ci.pipelineLayout);
-    if (layout != nullptr) {
-        for (const DescriptorSetLayoutDesc& setLayout : layout->descriptorSetLayouts()) {
-            const uint32_t set = static_cast<uint32_t>(std::max(setLayout.set, 0));
-            for (const DescriptorSetLayoutBinding& binding : setLayout.bindings) {
-                // The name GL points a block or sampler at is the shader's own symbol: the layout may
-                // repeat it, but the module's reflection is what cannot drift from the module.
-                //
-                // Neither means this program does not use the binding. A layout is a superset of what
-                // any one program reads -- a material set carries bindings another pass consumes -- so
-                // an unused one is skipped, not refused. A name the program does not have is refused
-                // in linkBindings, which is the step that can tell.
-                const std::string* name = &binding.name;
-                if (name->empty()) {
-                    const auto reflected = _reflectedNames.find({set, binding.binding});
-                    if (reflected == _reflectedNames.end()) {
-                        continue;
-                    }
-                    name = &reflected->second;
-                }
-                const uint32_t count = std::max(binding.descriptorCount, 1u);
-                switch (binding.descriptorType) {
-                case EPipelineDescriptorType::UniformBuffer:
-                    buffers.push_back(FDeclared{set, binding.binding, count, name});
-                    break;
-                case EPipelineDescriptorType::CombinedImageSampler:
-                case EPipelineDescriptorType::SampledImage:
-                    textures.push_back(FDeclared{set, binding.binding, count, name});
-                    break;
-                case EPipelineDescriptorType::StorageBuffer:
-                case EPipelineDescriptorType::StorageImage:
-                case EPipelineDescriptorType::Sampler:
-                default:
-                    // A storage block needs GL 4.3 and a standalone sampler has no GLSL
-                    // symbol to point at. Both are refused here rather than at the
-                    // first draw, so the pipeline that cannot work never reports built.
-                    return refuseBuild(std::format("set {} binding {} has descriptor type {}, which this backend "
-                                                   "has no mapping for",
-                                                   set,
-                                                   binding.binding,
-                                                   static_cast<int>(binding.descriptorType)));
-                }
+            const uint32_t count = std::max(binding.descriptorCount, 1u);
+            if (isBuffer) {
+                plan.buffers.push_back(GLLinkBinding{set, binding.binding, count, *name});
+            }
+            else {
+                plan.textures.push_back(GLLinkBinding{set, binding.binding, count, *name});
             }
         }
     }
+    return plan;
+}
 
-    const auto byAddress = [](const FDeclared& lhs, const FDeclared& rhs)
+bool GLGraphicsPipeline::declareBindings()
+{
+    GLLinkPlan plan;
+    if (const auto* layout = dynamic_cast<const GLPipelineLayout*>(_ci.pipelineLayout); layout != nullptr) {
+        plan = glPlanBindings(layout->descriptorSetLayouts(), _reflectedNames);
+    }
+    if (!plan.refusal.empty()) {
+        return refuseBuild(plan.refusal);
+    }
+
+    const auto byAddress = [](const GLLinkBinding& lhs, const GLLinkBinding& rhs)
     {
         return lhs.set < rhs.set || (lhs.set == rhs.set && lhs.binding < rhs.binding);
     };
-    std::ranges::sort(buffers, byAddress);
-    std::ranges::sort(textures, byAddress);
+    std::ranges::sort(plan.buffers, byAddress);
+    std::ranges::sort(plan.textures, byAddress);
 
     // Rank, not the declared binding number: the point has to be dense and small because
     // the device has a limited number of them (GL_MAX_UNIFORM_BUFFER_BINDINGS).
     uint32_t point = 0;
-    for (const FDeclared& declared : buffers) {
+    for (const GLLinkBinding& declared : plan.buffers) {
         _bufferBindings.push_back(GLBufferBinding{.set     = declared.set,
                                                   .binding = declared.binding,
                                                   .count   = declared.count,
                                                   .point   = point,
-                                                  .name    = *declared.name});
+                                                  .name    = declared.name});
         point += declared.count;
     }
     uint32_t unit = 0;
-    for (const FDeclared& declared : textures) {
+    for (const GLLinkBinding& declared : plan.textures) {
         _textureBindings.push_back(GLTextureBinding{.set     = declared.set,
                                                     .binding = declared.binding,
                                                     .count   = declared.count,
                                                     .unit    = unit,
-                                                    .name    = *declared.name});
+                                                    .name    = declared.name});
         unit += declared.count;
     }
     return true;

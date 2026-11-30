@@ -30,7 +30,6 @@ PipelineLayoutDesc makeFxaaPipelineLayoutDesc()
         .descriptorSetLayouts = {
             DescriptorSetLayoutDesc{
                 .label    = "FXAA_DSL",
-                .set      = 0,
                 .bindings = {
                     DescriptorSetLayoutBinding{
                         .binding         = 0,

@@ -17,13 +17,12 @@ void ShadowFrameResources::init(IRender* render)
     destroy();
     YA_CORE_ASSERT(render != nullptr, "ShadowFrameResources requires a render backend");
 
-    initSkinningLayout(render, "Shadow", "Shadow_Skinning_DSL", 1);
+    initSkinningLayout(render, "Shadow", "Shadow_Skinning_DSL");
 
     _frameDSL = IDescriptorSetLayout::create(
         _render,
         DescriptorSetLayoutDesc{
             .label    = "Shadow_Frame_DSL",
-            .set      = 0,
             .bindings = {{.binding = 0,
                           .descriptorType = EPipelineDescriptorType::UniformBuffer,
                           .descriptorCount = 1,

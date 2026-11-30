@@ -204,4 +204,5 @@ ya::OpenGLContext::~OpenGLContext()
 ya::OpenGLContext::~OpenGLContext()
 ya::gl::glslSourceRefusal(char const*, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::gl::EGlslDialect, unsigned int)
 ya::gl::programFailureName(ya::gl::EProgramFailure)
+ya::glPlanBindings(std::__1::vector<ya::DescriptorSetLayoutDesc, std::__1::allocator<ya::DescriptorSetLayoutDesc>> const&, std::__1::map<std::__1::pair<unsigned int, unsigned int>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::less<std::__1::pair<unsigned int, unsigned int>>, std::__1::allocator<std::__1::pair<std::__1::pair<unsigned int, unsigned int> const, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>>> const&)
 ya::reflection::Meta::ManipulateSpec::name

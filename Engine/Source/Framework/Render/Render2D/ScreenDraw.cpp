@@ -164,7 +164,6 @@ PipelineLayoutDesc screenPipelineLayoutDesc()
         .descriptorSetLayouts = {
             DescriptorSetLayoutDesc{
                 .label    = "Frame_UBO",
-                .set      = 0,
                 .bindings = {DescriptorSetLayoutBinding{
                     .binding         = 0,
                     .descriptorType  = EPipelineDescriptorType::UniformBuffer,
@@ -174,7 +173,6 @@ PipelineLayoutDesc screenPipelineLayoutDesc()
             },
             DescriptorSetLayoutDesc{
                 .label    = "CombinedImageSampler",
-                .set      = 0,
                 .bindings = {DescriptorSetLayoutBinding{
                     .binding         = 0,
                     .descriptorType  = EPipelineDescriptorType::CombinedImageSampler,

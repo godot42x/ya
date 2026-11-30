@@ -136,7 +136,6 @@ void ViewOverlayStage::initSkybox(stdptr<IDescriptorSetLayout> skyboxFrameDSL)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "SkyboxOverlay_Resource_DSL",
-            .set      = 1,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
         });
 
@@ -178,7 +177,6 @@ void ViewOverlayStage::initBillboards()
         _render,
         DescriptorSetLayoutDesc{
             .label    = "BillboardOverlay_Frame_DSL",
-            .set      = 0,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex}},
         });
 
@@ -186,7 +184,6 @@ void ViewOverlayStage::initBillboards()
         _render,
         DescriptorSetLayoutDesc{
             .label    = "BillboardOverlay_Texture_DSL",
-            .set      = 1,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = BILLBOARD_TEXTURE_SET_SIZE, .stageFlags = EShaderStage::Fragment}},
         });
 

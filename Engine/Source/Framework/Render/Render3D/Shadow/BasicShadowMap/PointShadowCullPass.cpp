@@ -25,7 +25,6 @@ void PointShadowCullPass::init(IRender* render)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "PointShadowCull_DSL",
-            .set      = 0,
             .bindings = {
                 {.binding = 0, .descriptorType = EPipelineDescriptorType::StorageBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Compute},
                 {.binding = 1, .descriptorType = EPipelineDescriptorType::StorageBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Compute},

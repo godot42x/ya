@@ -349,7 +349,6 @@ MergedResources merge(const std::vector<ShaderResources>& stageResources)
     std::map<uint32_t, DescriptorSetLayoutDesc> setMap;
     for (const auto& [key, info] : bindingMap) {
         auto& dsl = setMap[key.set];
-        dsl.set   = static_cast<int32_t>(key.set);
         dsl.label = std::format("AutoDSL_Set{}", key.set);
         dsl.bindings.push_back(DescriptorSetLayoutBinding{
             .binding         = key.binding,
@@ -358,6 +357,16 @@ MergedResources merge(const std::vector<ShaderResources>& stageResources)
             .stageFlags      = info.stageFlags,
             .name            = info.name,
         });
+    }
+
+    // The layout's positions are the set indices, so the reflected sets have to be dense from
+    // zero: a module that declares set 3 and nothing below it cannot be expressed by a layout whose
+    // third entry would be that set. Named here, where the module is the producer, not at a draw.
+    if (!setMap.empty() && setMap.size() != static_cast<std::size_t>(setMap.rbegin()->first) + 1) {
+        YA_CORE_ERROR("ShaderReflection::merge: the module's descriptor sets are not contiguous from 0 "
+                      "(highest set {}, {} set(s)); a pipeline layout is its positions",
+                      setMap.rbegin()->first,
+                      setMap.size());
     }
 
     for (auto& [setIndex, dsl] : setMap) {

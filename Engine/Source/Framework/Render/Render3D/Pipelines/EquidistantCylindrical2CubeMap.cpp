@@ -24,7 +24,6 @@ PipelineLayoutDesc makeCubemapPipelineLayoutDesc()
         .descriptorSetLayouts = {
             DescriptorSetLayoutDesc{
                 .label    = "EquidistantCylindrical2CubeMap_DSL",
-                .set      = 0,
                 .bindings = {
                     DescriptorSetLayoutBinding{
                         .binding         = 0,

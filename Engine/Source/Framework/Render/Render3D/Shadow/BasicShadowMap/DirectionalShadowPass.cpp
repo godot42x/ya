@@ -19,6 +19,19 @@
 
 namespace ya
 {
+namespace
+{
+
+/// The set list of a skinned shadow draw: the frame UBO at position 0 and the frame resources'
+/// skinning layout at position 1. The layout creation and the module's SKINNING_SET_INDEX both read
+/// it, so the index the shader is told cannot drift from where the set actually is.
+std::vector<stdptr<IDescriptorSetLayout>> directionalSkinnedLayouts(const stdptr<IDescriptorSetLayout>& frame,
+                                                               const stdptr<IDescriptorSetLayout>& skinning)
+{
+    return {frame, skinning};
+}
+
+} // namespace
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Init / Destroy
@@ -74,7 +87,7 @@ void DirectionalShadowPass::init(IRender* render,
     _skinnedVariant.pipelineLayout = IPipelineLayout::create(
         _render, "DirectionalShadow_Skinned_PPL",
         {PushConstantRange{.offset = 0, .size = sizeof(ModelPushConstant), .stageFlags = EShaderStage::Vertex}},
-        {_frameDSL, _skinningDSL});
+        directionalSkinnedLayouts(_frameDSL, _skinningDSL));
 
     auto skinnedCI                    = _pipelineCI;
     skinnedCI.pipelineLayout          = _skinnedVariant.pipelineLayout.get();
@@ -87,7 +100,7 @@ void DirectionalShadowPass::init(IRender* render,
         {.bufferSlot = 1, .location = 4, .format = EVertexAttributeFormat::Int4,   .offset = offsetof(ya::SkeletonMeshVertex, boneIDs)},
         {.bufferSlot = 1, .location = 5, .format = EVertexAttributeFormat::Float4, .offset = offsetof(ya::SkeletonMeshVertex, weights)},
     };
-    skinnedCI.shaderDesc.defines = {"ENABLE_SKINNING 1", "SKINNING_SET_INDEX 1"};
+    skinnedCI.shaderDesc.defines = {"ENABLE_SKINNING 1", std::format("SKINNING_SET_INDEX {}", directionalSkinnedLayouts(_frameDSL, _skinningDSL).size() - 1)};
     _skinnedVariant.pipeline = IGraphicsPipeline::create(_render);
     YA_CORE_ASSERT(_skinnedVariant.pipeline && _skinnedVariant.pipeline->recreate(skinnedCI),
                    "Failed to create directional shadow skinned pipeline");
@@ -381,7 +394,7 @@ void DirectionalShadowPass::refreshPipeline(EFormat::T depthFormat)
             {.bufferSlot = 1, .location = 4, .format = EVertexAttributeFormat::Int4,   .offset = offsetof(ya::SkeletonMeshVertex, boneIDs)},
             {.bufferSlot = 1, .location = 5, .format = EVertexAttributeFormat::Float4, .offset = offsetof(ya::SkeletonMeshVertex, weights)},
         };
-        ci.shaderDesc.defines = {"ENABLE_SKINNING 1", "SKINNING_SET_INDEX 1"};
+        ci.shaderDesc.defines = {"ENABLE_SKINNING 1", std::format("SKINNING_SET_INDEX {}", directionalSkinnedLayouts(_frameDSL, _skinningDSL).size() - 1)};
         _skinnedVariant.pipeline->updateDesc(ci);
     }
 }

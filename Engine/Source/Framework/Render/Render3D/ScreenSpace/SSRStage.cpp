@@ -43,7 +43,6 @@ void SSRStage::init(IRender* render)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "ScreenSpace_SSR_Frame_DSL",
-            .set      = 0,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
         });
     YA_CORE_ASSERT(_frameDSL != nullptr, "SSRStage requires a frame descriptor layout");
@@ -52,7 +51,6 @@ void SSRStage::init(IRender* render)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "ScreenSpace_SSR_Input_DSL",
-            .set      = 1,
             .bindings = {
                 {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},

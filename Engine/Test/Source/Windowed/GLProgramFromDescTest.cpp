@@ -368,7 +368,6 @@ TEST_F(GLProgramFromDescTest, ABindingTheModuleNamesNeedsNoNameInItsLayout)
         _render.get(),
         DescriptorSetLayoutDesc{
             .label    = "EntityIdLike_Frame",
-            .set      = 0,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .stageFlags = EShaderStage::Vertex}},
         });
     ASSERT_NE(frame, nullptr);
@@ -405,7 +404,6 @@ TEST_F(GLProgramFromDescTest, ALayoutBindingTheProgramDoesNotUseIsSkipped)
         _render.get(),
         DescriptorSetLayoutDesc{
             .label    = "Superset_Frame",
-            .set      = 0,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .stageFlags = EShaderStage::Vertex},
                          {.binding = 3, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .stageFlags = EShaderStage::Fragment}},
         });
@@ -456,7 +454,6 @@ TEST_F(GLProgramFromDescTest, ANameTheProgramDoesNotDeclareIsRefused)
         _render.get(),
         DescriptorSetLayoutDesc{
             .label    = "WrongName_Frame",
-            .set      = 0,
             .bindings = {{.binding  = 0,
                           .descriptorType = EPipelineDescriptorType::UniformBuffer,
                           .stageFlags = EShaderStage::Vertex,
@@ -500,7 +497,6 @@ TEST_F(GLProgramFromDescTest, PointsEverySamplerAtItsOwnUnit)
         _render.get(),
         DescriptorSetLayoutDesc{
             .label    = "TwoSamplers_Textures",
-            .set      = 0,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .stageFlags = EShaderStage::Fragment},
                          {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .stageFlags = EShaderStage::Fragment}},
         });

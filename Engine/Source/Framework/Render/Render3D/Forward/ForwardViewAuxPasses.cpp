@@ -172,7 +172,6 @@ void ForwardViewAuxPasses::initSkybox(const InitDesc& desc)
     auto dsls = IDescriptorSetLayout::create(_render, std::vector<DescriptorSetLayoutDesc>{
         DescriptorSetLayoutDesc{
             .label    = "FwdSkybox_Resource_DSL",
-            .set      = 1,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
         },
     });
@@ -213,7 +212,6 @@ void ForwardViewAuxPasses::initDebug(const InitDesc& desc)
     _debugDSL = IDescriptorSetLayout::create(_render,
                                              DescriptorSetLayoutDesc{
                                                  .label    = "FwdDebug_DSL",
-                                                 .set      = 0,
                                                  .bindings = {
                                                      {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
                                                  },

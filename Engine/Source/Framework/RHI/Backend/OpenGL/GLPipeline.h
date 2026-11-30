@@ -12,6 +12,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace ya
 {
@@ -113,6 +114,34 @@ struct GLTextureBinding
     uint32_t    unit    = 0;
     std::string name;
 };
+
+/// One block or sampler a program has to point at, with the key a draw resolves it by. The set is
+/// the position in the pipeline layout: the layout carries no set number of its own, so this is the
+/// one place a position becomes a key.
+struct GLLinkBinding
+{
+    uint32_t    set     = 0;
+    uint32_t    binding = 0;
+    uint32_t    count   = 1;
+    std::string name;
+};
+
+/// What a layout and a module's reflection resolve to before any GL program object exists: the
+/// blocks and samplers it must point at, or the one refusal that stops it being built. The plan is
+/// pure data, which is what lets a test check the keys without a device.
+struct GLLinkPlan
+{
+    std::vector<GLLinkBinding> buffers;
+    std::vector<GLLinkBinding> textures;
+    std::string                refusal;
+};
+
+/// Resolve \p sets -- read in pipeline-layout order, so a set's index is its position -- against the
+/// module's reflected names. A binding whose name neither states nor reflects is skipped: a layout is
+/// a superset of what one program reads. A descriptor type this backend cannot map is refused by name.
+[[nodiscard]] YA_RHI_BACKEND_API GLLinkPlan glPlanBindings(
+    const std::vector<DescriptorSetLayoutDesc>&                  sets,
+    const std::map<std::pair<uint32_t, uint32_t>, std::string>& reflectedNames);
 
 /// A GL program plus the fixed-function state its descriptor asks for.
 ///

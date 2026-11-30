@@ -34,7 +34,6 @@ PipelineLayoutDesc makePipelineLayoutDesc(const char* label, uint32_t descriptor
     desc.descriptorSetLayouts = {
         DescriptorSetLayoutDesc{
             .label    = std::string(label) + "_DSL",
-            .set      = 0,
             .bindings = {},
         },
     };

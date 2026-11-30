@@ -193,7 +193,6 @@ class GLCubeArrayTest : public ::testing::Test
 
         _dsl = IDescriptorSetLayout::create(_render.get(), DescriptorSetLayoutDesc{
                                                                 .label    = "GLCubeArray_DSL",
-                                                                .set      = 0,
                                                                 .bindings = {{.binding        = 0,
                                                                               .descriptorType = EPipelineDescriptorType::CombinedImageSampler,
                                                                               .descriptorCount = 1,

@@ -21,6 +21,19 @@
 
 namespace ya
 {
+namespace
+{
+
+/// The set list of a skinned shadow draw: the frame UBO at position 0 and the frame resources'
+/// skinning layout at position 1. The layout creation and the module's SKINNING_SET_INDEX both read
+/// it, so the index the shader is told cannot drift from where the set actually is.
+std::vector<stdptr<IDescriptorSetLayout>> pointSkinnedLayouts(const stdptr<IDescriptorSetLayout>& frame,
+                                                               const stdptr<IDescriptorSetLayout>& skinning)
+{
+    return {frame, skinning};
+}
+
+} // namespace
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Init / Destroy
@@ -75,7 +88,7 @@ void PointShadowPass::init(IRender* render,
     _directSkinnedVariant.pipelineLayout = IPipelineLayout::create(
         _render, "PointShadow_Direct_Skinned_PPL",
         {PushConstantRange{.offset = 0, .size = sizeof(ModelPushConstant), .stageFlags = EShaderStage::Vertex}},
-        {_frameDSL, _skinningDSL});
+        pointSkinnedLayouts(_frameDSL, _skinningDSL));
 
 
     auto directSkinnedCI = _directPipelineCI;
@@ -89,7 +102,8 @@ void PointShadowPass::init(IRender* render,
         {.bufferSlot = 1, .location = 4, .format = EVertexAttributeFormat::Int4,   .offset = offsetof(SkeletonMeshVertex, boneIDs)},
         {.bufferSlot = 1, .location = 5, .format = EVertexAttributeFormat::Float4, .offset = offsetof(SkeletonMeshVertex, weights)},
     };
-    directSkinnedCI.shaderDesc.defines = {"POINT_SHADOW_FACE_DATA 1", "ENABLE_SKINNING 1", "SKINNING_SET_INDEX 1"};
+    directSkinnedCI.shaderDesc.defines = {"POINT_SHADOW_FACE_DATA 1", "ENABLE_SKINNING 1",
+                                        std::format("SKINNING_SET_INDEX {}", pointSkinnedLayouts(_frameDSL, _skinningDSL).size() - 1)};
     _directSkinnedVariant.pipeline = IGraphicsPipeline::create(_render);
     YA_CORE_ASSERT(_directSkinnedVariant.pipeline && _directSkinnedVariant.pipeline->recreate(directSkinnedCI),
                    "Failed to create point shadow direct skinned pipeline");
@@ -360,7 +374,8 @@ void PointShadowPass::refreshPipeline(EFormat::T depthFormat)
             {.bufferSlot = 1, .location = 4, .format = EVertexAttributeFormat::Int4,   .offset = offsetof(SkeletonMeshVertex, boneIDs)},
             {.bufferSlot = 1, .location = 5, .format = EVertexAttributeFormat::Float4, .offset = offsetof(SkeletonMeshVertex, weights)},
         };
-        ci.shaderDesc.defines = {"POINT_SHADOW_FACE_DATA 1", "ENABLE_SKINNING 1", "SKINNING_SET_INDEX 1"};
+        ci.shaderDesc.defines = {"POINT_SHADOW_FACE_DATA 1", "ENABLE_SKINNING 1",
+                                std::format("SKINNING_SET_INDEX {}", pointSkinnedLayouts(_frameDSL, _skinningDSL).size() - 1)};
         _directSkinnedVariant.pipeline->updateDesc(ci);
     }
     _indirectRenderer.refreshPipeline(depthFormat);

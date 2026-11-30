@@ -127,7 +127,6 @@ void LightStage::init(IRender* render)
         _render,
         {DescriptorSetLayoutDesc{
             .label    = "Deferred_LightPass_GBuffer_DSL",
-            .set      = 1,
             .bindings = {
                 {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
@@ -141,7 +140,6 @@ void LightStage::init(IRender* render)
         _render,
         {DescriptorSetLayoutDesc{
             .label    = "Deferred_LightPass_Shadow_DSL",
-            .set      = 3,
             .bindings = {
                 {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},

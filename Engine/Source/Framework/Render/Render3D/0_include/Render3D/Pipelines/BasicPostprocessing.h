@@ -54,7 +54,6 @@ struct BasicPostprocessing
         .descriptorSetLayouts = {
             DescriptorSetLayoutDesc{
                 .label    = "BasicPostprocessing_DSL",
-                .set      = 0,
                 .bindings = {
                     DescriptorSetLayoutBinding{
                         .binding         = 0,

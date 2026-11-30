@@ -100,7 +100,6 @@ void WorldDrawPipelines::init(IRender* render)
     _render = render;
     DescriptorSetLayoutDesc frameLayout{
         .label    = "Frame_UBO",
-        .set      = 0,
         .bindings = {DescriptorSetLayoutBinding{
             .binding         = 0,
             .descriptorType  = EPipelineDescriptorType::UniformBuffer,

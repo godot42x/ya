@@ -77,7 +77,6 @@ void Sprite2DStage::init(IRender* render)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "SceneSprite_Frame_DSL",
-            .set      = 0,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex}},
         });
 
@@ -85,7 +84,6 @@ void Sprite2DStage::init(IRender* render)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "SceneSprite_Texture_DSL",
-            .set      = 1,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = kTextureTableSize, .stageFlags = EShaderStage::Fragment}},
         });
 

@@ -526,7 +526,6 @@ TEST(GLSinkFrame, BindsUniformBufferThroughDescriptorSet)
     // binding point, which texture unit) the backend assigns when the program links.
     const DescriptorSetLayoutDesc tintSetDesc{
         .label    = "GLSinkFrameTintSet",
-        .set      = 0,
         .bindings = {DescriptorSetLayoutBinding{
             .binding         = 0,
             .descriptorType  = EPipelineDescriptorType::UniformBuffer,

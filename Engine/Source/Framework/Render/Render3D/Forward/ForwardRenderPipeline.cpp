@@ -337,7 +337,6 @@ void ForwardRenderPipeline::initShadowResources()
     // (which places sets by this field, unlike Vulkan's positional layouts) refused the program.
     depthBufferDSL      = IDescriptorSetLayout::create(_render, DescriptorSetLayoutDesc{
                                                                     .label    = "DepthBuffer_DSL",
-                                                                    .set      = 4,
                                                                     .bindings = {
                                                                         {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                                                                         {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},

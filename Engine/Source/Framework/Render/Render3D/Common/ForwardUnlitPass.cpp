@@ -75,7 +75,6 @@ void ForwardUnlitPass::init(const InitDesc& desc)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "FwdUnlit_Frame_DSL",
-            .set      = 0,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment}},
         });
 
@@ -160,12 +159,10 @@ void ForwardUnlitPass::initUnlit(const InitDesc& desc)
     auto dsls = IDescriptorSetLayout::create(_render, {
         DescriptorSetLayoutDesc{
             .label    = "FwdUnlit_Param_DSL",
-            .set      = 1,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
         },
         DescriptorSetLayoutDesc{
             .label    = "FwdUnlit_Resource_DSL",
-            .set      = 2,
             .bindings = {
                 {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
@@ -227,7 +224,8 @@ void ForwardUnlitPass::initUnlit(const InitDesc& desc)
     };
     _unlitSkinned.pipelineCI.shaderDesc.vertexAttributes = kUnlitVertexAttributes3;
     _unlitSkinned.pipelineCI.shaderDesc.vertexAttributes.insert(_unlitSkinned.pipelineCI.shaderDesc.vertexAttributes.end(), kUnlitSkinningVertexAttributes.begin(), kUnlitSkinningVertexAttributes.end());
-    _unlitSkinned.pipelineCI.shaderDesc.defines = {"ENABLE_SKINNING 1", "SKINNING_SET_INDEX 3"};
+    _unlitSkinned.pipelineCI.shaderDesc.defines = {
+        "ENABLE_SKINNING 1", std::format("SKINNING_SET_INDEX {}", skinnedDsls.size() - 1)};
     _unlitSkinned.pipeline = IGraphicsPipeline::create(_render);
     _unlitSkinned.pipeline->recreate(_unlitSkinned.pipelineCI);
     _unlitSkinnedDoubleSided = createDoubleSidedVariant(_unlitSkinned);

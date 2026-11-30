@@ -35,7 +35,6 @@ void PointShadowIndirectRenderer::init(IRender* render,
     _indirectDSL = IDescriptorSetLayout::create(
         _render, DescriptorSetLayoutDesc{
                      .label    = "PointShadow_Indirect_DSL",
-                     .set      = 1,
                      .bindings = {
                          {.binding = 0, .descriptorType = EPipelineDescriptorType::StorageBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex},
                          {.binding = 1, .descriptorType = EPipelineDescriptorType::StorageBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex},

@@ -145,7 +145,6 @@ void SSAOStage::init(IRender* render, stdptr<IDescriptorSetLayout> frameDSL)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "Deferred_SSAO_Input_DSL",
-            .set      = 1,
             .bindings = {
                 {.binding = BLUR_INPUT_BINDING, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},

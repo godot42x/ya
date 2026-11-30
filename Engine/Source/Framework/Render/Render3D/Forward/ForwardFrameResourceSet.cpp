@@ -16,13 +16,12 @@ void ForwardFrameResourceSet::init(IRender* render)
     destroy();
     YA_CORE_ASSERT(render != nullptr, "ForwardFrameResourceSet requires a render backend");
 
-    initSkinningLayout(render, "Forward", "Forward_Skinning_DSL", 5);
+    initSkinningLayout(render, "Forward", "Forward_Skinning_DSL");
 
     _skyboxFrameDSL = IDescriptorSetLayout::create(
         _render,
         DescriptorSetLayoutDesc{
             .label    = "FwdSkybox_PerFrame_DSL",
-            .set      = 0,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex}},
         });
 

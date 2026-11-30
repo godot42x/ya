@@ -223,7 +223,6 @@ void DebugPrimitives::initFrameResources()
 {
     _frameDSL = IDescriptorSetLayout::create(_render, DescriptorSetLayoutDesc{
                                                           .label    = "DebugPrimitive_Frame_DSL",
-                                                          .set      = 0,
                                                           .bindings = {{.binding = 0,
                                                                         .descriptorType = EPipelineDescriptorType::UniformBuffer,
                                                                         .descriptorCount = 1,

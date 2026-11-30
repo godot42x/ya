@@ -1175,10 +1175,12 @@ struct DescriptorSetLayoutBinding
     std::string                name;
 };
 
+/// One set of a pipeline layout. The index of a set is its position in the layout that
+/// IPipelineLayout::create receives -- there is no index stored here, because a stored one
+/// is a second answer to the same question as soon as a caller forgets to write it.
 struct DescriptorSetLayoutDesc
 {
     std::string                             label = "None";
-    int32_t                                 set   = -1; // indicate pos only, no ref usage
     std::vector<DescriptorSetLayoutBinding> bindings;
 };
 

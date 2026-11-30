@@ -95,7 +95,6 @@ void ForwardLitPasses::init(const InitDesc& desc)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "FwdPBR_Frame_DSL",
-            .set      = 0,
             .bindings = {
                 {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
                 {.binding = 1, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
@@ -106,7 +105,6 @@ void ForwardLitPasses::init(const InitDesc& desc)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "FwdPhong_Frame_DSL",
-            .set      = 0,
             .bindings = {
                 {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
                 {.binding = 1, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
@@ -234,7 +232,6 @@ void ForwardLitPasses::initPBR(const InitDesc& desc)
         {
             DescriptorSetLayoutDesc{
                 .label    = "FwdPBR_Resource_DSL",
-                .set      = 1,
                 .bindings = {
                     {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                     {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
@@ -247,14 +244,12 @@ void ForwardLitPasses::initPBR(const InitDesc& desc)
             },
             DescriptorSetLayoutDesc{
                 .label    = "FwdPBR_Param_DSL",
-                .set      = 2,
                 .bindings = {
                     {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 },
             },
             DescriptorSetLayoutDesc{
                 .label    = "FwdPBR_Environment_DSL",
-                .set      = 3,
                 .bindings = {
                     {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                     {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
@@ -331,7 +326,7 @@ void ForwardLitPasses::initPBR(const InitDesc& desc)
     _pbrSkinned.pipelineCI.shaderDesc.vertexAttributes = kLitVertexAttributes4;
     _pbrSkinned.pipelineCI.shaderDesc.vertexAttributes.insert(_pbrSkinned.pipelineCI.shaderDesc.vertexAttributes.end(), kLitSkinningVertexAttributes.begin(), kLitSkinningVertexAttributes.end());
     _pbrSkinned.pipelineCI.shaderDesc.defines.push_back("ENABLE_SKINNING 1");
-    _pbrSkinned.pipelineCI.shaderDesc.defines.push_back("SKINNING_SET_INDEX 5");
+    _pbrSkinned.pipelineCI.shaderDesc.defines.push_back(std::format("SKINNING_SET_INDEX {}", skinnedDsls.size() - 1));
     _pbrSkinned.pipeline = IGraphicsPipeline::create(_render);
     _pbrSkinned.pipeline->recreate(_pbrSkinned.pipelineCI);
     _pbrSkinnedDoubleSided = createDoubleSidedVariant(_pbrSkinned);
@@ -356,7 +351,6 @@ void ForwardLitPasses::initPhong(const InitDesc& desc)
         {
             DescriptorSetLayoutDesc{
                 .label    = "FwdPhong_Resource_DSL",
-                .set      = 1,
                 .bindings = {
                     {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                     {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
@@ -366,14 +360,12 @@ void ForwardLitPasses::initPhong(const InitDesc& desc)
             },
             DescriptorSetLayoutDesc{
                 .label    = "FwdPhong_Param_DSL",
-                .set      = 2,
                 .bindings = {
                     {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
                 },
             },
             DescriptorSetLayoutDesc{
                 .label    = "FwdPhong_Skybox_DSL",
-                .set      = 3,
                 .bindings = {
                     {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 },
@@ -438,7 +430,7 @@ void ForwardLitPasses::initPhong(const InitDesc& desc)
     _phongSkinned.pipelineCI.shaderDesc.vertexAttributes = kLitVertexAttributes4;
     _phongSkinned.pipelineCI.shaderDesc.vertexAttributes.insert(_phongSkinned.pipelineCI.shaderDesc.vertexAttributes.end(), kLitSkinningVertexAttributes.begin(), kLitSkinningVertexAttributes.end());
     _phongSkinned.pipelineCI.shaderDesc.defines.push_back("ENABLE_SKINNING 1");
-    _phongSkinned.pipelineCI.shaderDesc.defines.push_back("SKINNING_SET_INDEX 5");
+    _phongSkinned.pipelineCI.shaderDesc.defines.push_back(std::format("SKINNING_SET_INDEX {}", skinnedDsls.size() - 1));
     _phongSkinned.pipeline = IGraphicsPipeline::create(_render);
     _phongSkinned.pipeline->recreate(_phongSkinned.pipelineCI);
     _phongSkinnedDoubleSided = createDoubleSidedVariant(_phongSkinned);

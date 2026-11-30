@@ -23,7 +23,6 @@ void FogStage::init(IRender* render)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "ScreenSpace_Fog_Frame_DSL",
-            .set      = 0,
             .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
         });
     YA_CORE_ASSERT(_frameDSL != nullptr, "FogStage requires a frame descriptor layout");
@@ -32,7 +31,6 @@ void FogStage::init(IRender* render)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "ScreenSpace_Fog_Input_DSL",
-            .set      = 1,
             .bindings = {
                 {.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 {.binding = 1, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},

@@ -160,7 +160,6 @@ class GLFloatImageTest : public ::testing::Test
 
         _dsl = IDescriptorSetLayout::create(_render.get(), DescriptorSetLayoutDesc{
                                                                 .label    = "GLFloatImage_DSL",
-                                                                .set      = 0,
                                                                 .bindings = {{.binding        = 0,
                                                                               .descriptorType = EPipelineDescriptorType::CombinedImageSampler,
                                                                               .descriptorCount = 1,

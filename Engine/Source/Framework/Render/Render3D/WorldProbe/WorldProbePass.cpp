@@ -102,7 +102,6 @@ void WorldProbePass::ensurePipelines()
 
     _probeDSL = IDescriptorSetLayout::create(_render, DescriptorSetLayoutDesc{
                                                  .label = "WorldProbe_DSL",
-                                                 .set   = 0,
                                                  .bindings = {
                                                      {.binding         = ProbeBindingDepth,
                                                       .descriptorType  = EPipelineDescriptorType::CombinedImageSampler,
