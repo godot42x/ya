@@ -134,20 +134,6 @@ void uploadViewportSign(const GLGraphicsPipeline* pipeline, float sign)
     }
 }
 
-/// A negative-height viewport reflects the clip and therefore reverses the apparent winding.
-/// The pipeline's descriptor states the winding of the 3D scene (positive viewport); screen-space
-/// passes that ask for the reflection need the other face to keep culling the same geometry.
-void applyFrontFaceForViewport(const GLGraphicsPipeline* pipeline, float sign)
-{
-    if (pipeline == nullptr) {
-        return;
-    }
-    const EFrontFaceType::T stated = pipeline->getDesc().rasterizationState.frontFace;
-    const bool              reverse = sign < 0.0f;
-    const bool              ccw     = stated == EFrontFaceType::CounterClockWise;
-    glFrontFace((ccw != reverse) ? GL_CCW : GL_CW);
-}
-
 /// GL's framebuffer origin is bottom-left while an RHI image's first row is its top one.
 /// A readback that leaves GL's row order in place produces an upside-down result for every
 /// caller that treats the buffer as an image, so the copy flips it here, once, at the seam.
@@ -292,7 +278,6 @@ void GLCommandSink::applyBindPipeline(IGraphicsPipeline* pipeline)
     _viewportSignDirty = true;
     if (_viewportSignDirty) {
         uploadViewportSign(_pipeline, _viewportSign);
-        applyFrontFaceForViewport(_pipeline, _viewportSign);
         _viewportSignDirty = false;
     }
 }
@@ -463,7 +448,6 @@ void GLCommandSink::applySetViewport(float x, float y, float width, float height
     _state.setViewport(rect->x, rect->y, rect->width, rect->height);
     _viewportSign      = rect->ySign;
     _viewportSignDirty = true;
-    applyFrontFaceForViewport(_pipeline, _viewportSign);
 }
 
 void GLCommandSink::applySetScissor(int32_t x, int32_t y, uint32_t width, uint32_t height)

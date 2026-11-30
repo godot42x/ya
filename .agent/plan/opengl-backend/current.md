@@ -64,6 +64,18 @@
 
 下一步顺序：处理 `HelloMaterial` 的天空亮度/太阳光晕与阴影差异；最后扩到全部 Example 场景矩阵。
 
+## viewport 取舍（2026-12-01）
+
+- 保留 `setSceneViewport` / `setGeometryViewport` 两个入口，但它们表达的是内容契约，不是后端开关：
+  3D 相机投影已是 GL 的 Y-up，屏幕/2D 投影按 top-left 行序写；单一实现仍是
+  `setViewportAndScissor`，pass 不得直接传负高度或 bool。`setGeometryViewport` 名字应改成
+  `setScreenSpaceViewport`，避免被读成“所有几何”。
+- 不恢复全局 shader Y 翻转，也不推翻动态 `ya_rhi_viewportYSign`：它保留给显式负高度的
+  shadow/cube 等 offscreen pass。推翻会重新破坏 3D 场景方向。
+- front face 映射改为常量；负高度 viewport 的反射由后端自身承担，不再按 sign 二次翻
+  `glFrontFace`。scissor 的 GL Y 翻译是窗口坐标转换，不是 viewport Y 约定，单独保留。
+- HUD 验收不能再用 screen-only 用例代替：必须加同一帧 3D + HUD 的像素断言，并跑真实窗口。
+
 ## 历史决策：移植优先
 
 GL 的第一版按当前 RHI 类型名重写；历史同源实现只作参考，不整文件替换，也不并行保留两套。
