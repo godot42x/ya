@@ -9,6 +9,7 @@ child-process environment and the .yaproject lookup live here. The build itself 
 from __future__ import annotations
 
 import platform
+import re
 import subprocess
 import sys
 from difflib import get_close_matches
@@ -158,9 +159,27 @@ def build_targets(targets: list[str], build_args: list[str]) -> None:
             raise SystemExit(code)
 
 
+def runtime_binary() -> Path:
+    """The built ya-runtime, resolved from the target rather than from a run command.
+
+    `xmake r` on this fork hands the program and its arguments to execv as one string, so every
+    run that passes an argument dies with `execv(<path> <args>) failed(2)` before the process
+    starts -- the path exists and execs fine on its own. Resolving the target file and spawning
+    it directly keeps the same binary and the same arguments, and drops only the broken step.
+    """
+    text = re.sub(r"\x1b\[[0-9;]*m", "", capture(["xmake", "show", "-t", "ya-runtime"]))
+    match = re.search(r"targetfile:\s+([^\n]+)", text)
+    if not match:
+        fail("run", "cannot resolve the ya-runtime binary from `xmake show -t ya-runtime`")
+    binary = (WORKSPACE_ROOT / match.group(1).strip()).resolve()
+    if not binary.is_file():
+        fail("run", f"ya-runtime is not built at {binary}; run `./ya build` first")
+    return binary
+
+
 def run_runtime(project_path: Path | None, include_editor: bool, run_args: list[str], engine_args: list[str]):
     """Run ya-runtime and hand back the child process, so a caller can judge its exit code."""
-    cmd = ["xmake", "r", *run_args, "ya-runtime"]
+    cmd = [str(runtime_binary()), *run_args]
     if project_path:
         cmd.append(f"--ya-project={project_path}")
     if include_editor:
