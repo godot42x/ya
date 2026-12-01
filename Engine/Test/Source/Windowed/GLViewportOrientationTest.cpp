@@ -197,7 +197,7 @@ class GLViewportOrientationTest : public ::testing::Test
 
     /// One recorded frame over the whole target. `bUseSceneCategory` asks for the viewport the
     /// renderer gives 3D scene content, so a case can assert the convention that content gets.
-    std::vector<unsigned char> drawFrame(bool bReverseY, bool bUseSceneCategory = false)
+    std::vector<unsigned char> drawFrame(bool bReverseY, bool bUseSceneCategory = false, bool bClipTopHalf = false)
     {
         std::vector<std::shared_ptr<CommandBuffer>> buffers;
         _render->allocateCommandBuffers(1, buffers);
@@ -224,6 +224,11 @@ class GLViewportOrientationTest : public ::testing::Test
         }
         else {
             viewport_detail::apply(command, kSize, kSize, bReverseY);
+        }
+        if (bClipTopHalf) {
+            // RHI scissor coordinates start at the picture's top-left corner, like the images
+            // this API describes.
+            command.setScissor(0, 0, kSize, kSize / 2);
         }
         command.bindPipeline(_pipeline.get());
         command.draw(3, 1, 0, 0);
@@ -282,6 +287,41 @@ TEST_F(GLViewportOrientationTest, ReversedViewportDoesNotCullFrontFacingGeometry
     EXPECT_EQ(reversed, upright)
         << "a reversed viewport culled the same triangle the unflipped one kept: the sink is not "
            "compensating the front face for the clip-space Y flip";
+}
+
+/// Acceptance: a scissor rectangle is read in the RHI's top-left frame, and the row flip that
+/// makes that true exists only for the viewports that need it.
+///
+/// Two cases, and the pair is the point: a reversed viewport already leaves the picture top in
+/// GL's bottom row, so flipping the clip by the target height there lands it in the other half of
+/// the target -- a screen-space HUD clipped to the top lost every fragment that way. The upright
+/// case is the control: it still needs the flip, so removing it instead of conditioning it fails
+/// here.
+TEST_F(GLViewportOrientationTest, ScissorFollowsTheViewportDirection)
+{
+    ASSERT_EQ(_gl->glslDialect(), gl::EGlslDialect::Desktop) << "this test describes a desktop core context";
+    _pipeline = makePipeline(ECullMode::None, EFrontFaceType::CounterClockWise);
+    ASSERT_NE(_pipeline, nullptr);
+
+    const auto brightHalves = [](const std::vector<unsigned char>& pixels) {
+        std::pair<uint32_t, uint32_t> halves{0, 0};
+        for (uint32_t y = 0; y < kSize; ++y) {
+            for (uint32_t x = 0; x < kSize; ++x) {
+                if (redAt(pixels, x, y) > 100) {
+                    ++(y < kSize / 2 ? halves.first : halves.second);
+                }
+            }
+        }
+        return halves;
+    };
+
+    const auto reversed = brightHalves(drawFrame(/*bReverseY=*/true, /*bUseSceneCategory=*/false, /*bClipTopHalf=*/true));
+    EXPECT_GT(reversed.first, 0u) << "a reversed viewport flipped the clip into the bottom half: the top half is empty";
+    EXPECT_EQ(reversed.second, 0u) << "a reversed viewport must not move the clip out of the requested half";
+
+    const auto upright = brightHalves(drawFrame(/*bReverseY=*/false, /*bUseSceneCategory=*/false, /*bClipTopHalf=*/true));
+    EXPECT_EQ(upright.first, 0u) << "an upright viewport needs the row flip: without it the clip stays in the wrong half";
+    EXPECT_GT(upright.second, 0u);
 }
 
 #endif

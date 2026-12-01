@@ -480,8 +480,13 @@ void GLCommandSink::applySetScissor(int32_t x, int32_t y, uint32_t width, uint32
     _state.setScissorEnabled(width != 0 && height != 0);
     // RHI scissor rectangles are top-left origin, like the framebuffer an RHI image describes;
     // glScissor measures from GL's bottom-left. Flip the row here, once, rather than making
-    // every screen-space producer carry two coordinate systems.
-    const int32_t scissorY = _passHeight > 0 ? _passHeight - y - static_cast<int32_t>(height) : y;
+    // every screen-space producer carry two coordinate systems -- but only when this pass's
+    // viewport leaves storage row 0 at GL's bottom, which is what the flip undoes. A reversed
+    // viewport already puts row 0 at GL's bottom, so flipping there lands the clip in the other
+    // half of the target: a screen-space HUD clipped to the top would lose every fragment.
+    const bool    bFlipRow = _passHeight > 0 && _viewportSign > 0.0f;
+    const int32_t scissorY =
+        bFlipRow ? _passHeight - y - static_cast<int32_t>(height) : y;
     _state.setScissor(x, scissorY, width, height);
 }
 

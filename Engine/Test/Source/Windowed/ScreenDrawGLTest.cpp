@@ -137,15 +137,17 @@ TEST(ScreenDrawGL, RedQuadReachesOffscreenTarget)
     EXPECT_EQ(center[2], 0);
     EXPECT_EQ(center[3], 255);
 
-    // ScreenDraw's input space is top-left origin. The clipped green pass must land
-    // there; a pass that treats the readback's bottom row as the top is the regression
-    // this test exists for. GL readback row 0 is the bottom of the texture.
-    const auto topLeft = pixelAt(4, kSize - 4);
+    // ScreenDraw's input space is top-left origin and so is the target image's, so the clipped
+    // green pass belongs in the image's first rows. glGetTexImage returns row 0 first, and that
+    // row is the image's row 0: the pass's viewport is the reversed one, which is what leaves the
+    // picture top at GL's bottom. A scissor that flipped the row anyway would clip the other half
+    // of the target -- every fragment of a top-anchored HUD would land outside it.
+    const auto topLeft = pixelAt(4, 4);
     EXPECT_EQ(topLeft[0], 0);
     EXPECT_EQ(topLeft[1], 255);
     EXPECT_EQ(topLeft[2], 0);
     EXPECT_EQ(topLeft[3], 255);
-    const auto bottomLeft = pixelAt(4, 4);
+    const auto bottomLeft = pixelAt(4, kSize - 4);
     EXPECT_EQ(bottomLeft[0], 255);
     EXPECT_EQ(bottomLeft[1], 0);
     EXPECT_EQ(bottomLeft[2], 0);
