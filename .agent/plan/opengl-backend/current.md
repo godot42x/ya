@@ -47,6 +47,9 @@
   是 top-left 坐标，`glScissor` 是 bottom-left，ScreenDraw 的 clip 矩形因此没有跟着投影走。现在
   `RenderCapabilities` 多了 `framebufferOriginBottomLeft`（GL=true），`GLCommandSink` 在 pass 内按目标
   高度翻转 scissor Y；`ScreenDrawGL` 用例同时断言左上绿色 clip、左下仍是红色，修复前红、修复后绿。
+  同一帧 3D + HUD 的断言已由 `SceneHudCompositionGL` 覆盖：真实 GL 窗口里先走
+  `setSceneViewport` 画三角形、同 target 再让 `ScreenDraw` 画 HUD，读回断言三角形顶窄底宽且
+  HUD 在左上；把 `setSceneViewport` 改成负高度或把 ScreenDraw 的 ortho 反过来，用例都会变红。
 - **呈现面已接通**：`GLRenderSurfaceContext::buildPresentationImages` 现在创建一张与 swapchain 同尺寸、
   同格式的 offscreen `ImageResource`，`DisplayComposer` 正常建 presentation graph；`present()` 用设备
   缓存的 FBO 把这张图 blit 到默认帧缓冲。`--screenshot-target presentation` 从失败/挂起变成 exit 0、
@@ -64,9 +67,18 @@
   upload 仍只发一个 `layerCount=6` 的 copy region；GL 侧每一面必须把源指针推进一个 face 的
   pitched 大小，否则会把 face 0 复制到六面。现在 GL copy 按 face 推进 offset，并支持
   `bufferRowLength` 非紧凑源；`GLCubeArrayTest` 逐面读回用例覆盖。HelloMaterial 的天空从重复面
-  变为完整天空，构图与 Vulkan 一致；剩余亮度/太阳光晕/阴影差异仍明显，不把这次上传修复当色彩闭环。
+  变为完整天空，构图与 Vulkan 一致。
+- **整帧亮度差是配置口径，不是 GL 着色**：跨 worktree 比对时，GL 侧 `Runtime.json` 只有场景
+  阴影设置，使用默认 `exposure=0.6`、bloom 关闭；Vulkan 侧主 checkout 保存了
+  `exposure=0.8`、bloom 开、strength 0.5、blur 1、threshold 0.98 的完整 postprocess 配置。
+  先只对齐 exposure 后整帧仍差 3.1；把 postprocess 整块对齐后，同一 `HelloMaterial` 同机位
+  的 GL/Vulkan 为 mean 130.84 vs 130.74、MAE 0.240、p99 2、exact 87.17%，只剩局部亮斑
+  （p99.9 39、max 77，点光阴影/太阳边缘量级）。shader 内读 push block 也确认后端实际拿到的
+  exposure 一致。像素对比必须固定同一 checkout 与 `Runtime.json`；不再把配置差当作天空盒或
+  tonemap 的缺陷。
 
-下一步顺序：处理 `HelloMaterial` 的天空亮度/太阳光晕与阴影差异；最后扩到全部 Example 场景矩阵。
+下一步顺序：同一 checkout 固定 `Runtime.json` 复测 tone-mapped 3D 的其余场景，局部亮斑按
+点光阴影处理；HUD 同帧断言已落地，继续扩到全部 Example 场景矩阵。
 
 ## viewport 取舍（2026-12-01）
 
@@ -78,7 +90,8 @@
   shadow/cube 等 offscreen pass。推翻会重新破坏 3D 场景方向。
 - front face 映射改为常量；负高度 viewport 的反射由后端自身承担，不再按 sign 二次翻
   `glFrontFace`。scissor 的 GL Y 翻译是窗口坐标转换，不是 viewport Y 约定，单独保留。
-- HUD 验收不能再用 screen-only 用例代替：必须加同一帧 3D + HUD 的像素断言，并跑真实窗口。
+- HUD 验收不能再用 screen-only 用例代替：`SceneHudCompositionGL` 已在真实窗口的同一 target 上
+  同时断言 3D 行方向与 HUD 左上原点，并做过两侧变异自检；后续真实场景矩阵仍按同一帧截图复核。
 
 ## 历史决策：移植优先
 
