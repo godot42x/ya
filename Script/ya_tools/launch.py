@@ -27,6 +27,7 @@ converting a call site cannot change its behaviour by accident -- only add the r
 
 from __future__ import annotations
 
+import os
 import shlex
 import subprocess
 import sys
@@ -70,9 +71,27 @@ def report_exit(text: str, returncode: int) -> None:
     log("ya", f"exit {returncode}: {text}", file=sys.stderr, flush=True)
 
 
+def _desktop_environment(options: dict) -> dict:
+    """Hand the child the platform's own video driver.
+
+    On macOS a shell that exported XQuartz's DISPLAY makes SDL choose the X11 driver, which
+    cannot create a window on this machine: the binary then dies in createMainWindow before it
+    renders anything. Only the launcher can fix this for every entry point, because the driver
+    is chosen inside SDL's own load-time initialisation, before any engine code runs.
+    """
+    if sys.platform != "darwin":
+        return options
+    environment = dict(options.get("env") or os.environ)
+    environment["SDL_VIDEODRIVER"] = "cocoa"
+    environment.pop("DISPLAY", None)
+    options["env"] = environment
+    return options
+
+
 def run(cmd: Sequence[str], **options) -> subprocess.CompletedProcess:
     """subprocess.run, with the command recorded first."""
     argv = [str(part) for part in cmd]
+    options = _desktop_environment(options)
     text = announce(argv, options.get("cwd"))
     try:
         return subprocess.run(argv, **options)
@@ -84,6 +103,7 @@ def run(cmd: Sequence[str], **options) -> subprocess.CompletedProcess:
 def spawn(cmd: Sequence[str], **options) -> subprocess.Popen:
     """subprocess.Popen, with the command recorded first (a child that outlives this call)."""
     argv = [str(part) for part in cmd]
+    options = _desktop_environment(options)
     announce(argv, options.get("cwd"))
     return subprocess.Popen(argv, **options)
 
@@ -96,6 +116,7 @@ def sample(cmd: Sequence[str], **options) -> subprocess.CompletedProcess:
     sample would bury the record it belongs to. Anything that CHANGES something, or whose
     failure a person has to act on, belongs in run()/capture() instead.
     """
+    options = _desktop_environment(options)
     return subprocess.run([str(part) for part in cmd], **options)
 
 
