@@ -38,6 +38,10 @@ struct YA_RHI_BACKEND_API GLState
     void useIndexBuffer(GLuint buffer, uint64_t offset, bool use16BitIndices);
     void useFramebuffer(GLuint framebuffer);
     void setViewport(float x, float y, float width, float height);
+    /// The window-depth window a clip-space z is mapped into. GL applies this to every draw, so
+    /// a backend that drops it silently tests against the default range instead of the range the
+    /// RHI viewport declared.
+    void setDepthRange(float minDepth, float maxDepth);
     void setScissor(int32_t x, int32_t y, uint32_t width, uint32_t height);
     void setScissorEnabled(bool enabled);
 
@@ -58,6 +62,7 @@ struct YA_RHI_BACKEND_API GLState
     bool                                    _index16     = false;
     std::array<VertexSlot, kMaxVertexSlots> _vertexSlots{};
     float                                   _viewport[4]    = {0.0f, 0.0f, 0.0f, 0.0f};
+    float                                   _depthRange[2]  = {0.0f, 1.0f};
     int32_t                                 _scissor[4]     = {0, 0, 0, 0};
     bool                                    _scissorEnabled = false;
 };

@@ -55,6 +55,17 @@ void GLState::useFramebuffer(GLuint framebuffer)
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
 }
 
+void GLState::setDepthRange(float minDepth, float maxDepth)
+{
+    const float range[2] = {minDepth, maxDepth};
+    if (std::memcmp(_depthRange, range, sizeof(_depthRange)) == 0) {
+        return;
+    }
+    _depthRange[0] = minDepth;
+    _depthRange[1] = maxDepth;
+    glDepthRange(static_cast<GLdouble>(minDepth), static_cast<GLdouble>(maxDepth));
+}
+
 void GLState::setViewport(float x, float y, float width, float height)
 {
     const float rect[4] = {x, y, width, height};

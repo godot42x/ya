@@ -69,7 +69,16 @@ FORBIDDEN_SYMBOLS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("a direction capability flag", re.compile(r"\b(?:scene|screenSpace|fullscreen|offscreen)ReverseY\b")),
     ("a global readback row flip", re.compile(r"\bflipRowsInPlace\b")),
     ("a framebuffer row-order capability", re.compile(r"\bframebufferOriginBottomLeft\b")),
+    # glClipControl is the honest way to make GL's NDC zero-to-one, and it is exactly why it must
+    # stay out: it exists only in GL 4.5 (macOS stops at 4.1, GLES3/WebGL2 never had it), so a call
+    # to it is a backend-specific path that cannot run where this backend claims to.
+    ("a clip-control call", re.compile(r"\bglClipControl\b")),
 )
+
+#: The window depth range is applied in exactly one place. A second glDepthRange would be a second
+#: opinion about what a clip-space z means -- the same failure shape as a second viewport.
+DEPTH_RANGE_PATTERN = re.compile(r"\bglDepthRange\b")
+DEPTH_RANGE_ALLOWED = ("Engine/Source/Framework/RHI/Backend/OpenGL/GLState.cpp",)
 
 #: The GL vertex-stage flip is the one place a backend may change clip-space Y. Its uniform
 #: may only be named by the generator that emits it and the sink that uploads it: a third
@@ -225,6 +234,11 @@ def main() -> int:
         relative = path.relative_to(root).as_posix()
         text     = path.read_text(encoding="utf-8", errors="ignore")
         findings = scan_forbidden_text(text)
+        if relative not in DEPTH_RANGE_ALLOWED:
+            for number, line in enumerate(text.splitlines(), start=1):
+                if DEPTH_RANGE_PATTERN.search(line.split("//", 1)[0]):
+                    findings.append((number, "a window depth range outside GLState", line.strip()))
+                    break
         if relative not in VIEWPORT_SIGN_ALLOWED:
             for number, line in enumerate(text.splitlines(), start=1):
                 if VIEWPORT_SIGN_UNIFORM.search(line.split("//", 1)[0]):

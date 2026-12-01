@@ -451,8 +451,16 @@ void GLCommandSink::applyDrawIndexedIndirectCount(const CommandIndirectCount&)
 
 void GLCommandSink::applySetViewport(float x, float y, float width, float height, float minDepth, float maxDepth)
 {
-    (void)minDepth;
-    (void)maxDepth;
+    // The RHI viewport carries a depth window and Vulkan applies it in vkCmdSetViewport. Dropping
+    // it here made the two backends test against different ranges while both reported success --
+    // a declared contract with one backend honouring it. Refused rather than clamped, for the same
+    // reason as the rectangle: GL would silently use a different value than the pass asked for.
+    if (minDepth > maxDepth || minDepth < 0.0f || maxDepth > 1.0f) {
+        YA_CORE_ERROR("GLCommandSink: viewport depth range [{}, {}] has no GL equivalent: window depth is "
+                      "clamped to [0, 1], so the pass would test against a range it did not ask for",
+                      minDepth, maxDepth);
+        return;
+    }
     std::string refusal;
     const std::optional<GLViewportRect> rect = glViewportForGL(x, y, width, height, &refusal);
     if (!rect.has_value()) {
@@ -462,6 +470,7 @@ void GLCommandSink::applySetViewport(float x, float y, float width, float height
         return;
     }
     _state.setViewport(rect->x, rect->y, rect->width, rect->height);
+    _state.setDepthRange(minDepth, maxDepth);
     _viewportSign      = rect->ySign;
     _viewportSignDirty = true;
 }
