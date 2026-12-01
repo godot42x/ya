@@ -76,9 +76,17 @@
   （p99.9 39、max 77，点光阴影/太阳边缘量级）。shader 内读 push block 也确认后端实际拿到的
   exposure 一致。像素对比必须固定同一 checkout 与 `Runtime.json`；不再把配置差当作天空盒或
   tonemap 的缺陷。
+- **SSR/Fog/TAA 的 UBO 切片对齐是后端契约**：三处曾按 `alignof(FrameData)` 打包上传，Vulkan
+  能接受，桌面 GL 要求 `GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT`（本机 256）；主配置打开 SSR 后，
+  `SurfaceState` 400 帧出现 GL error 1281 和 GPU hang。改为全项目唯一的
+  `uniformUploadAlignment(render)`（`FrameResourceSubmission.h`）后，同一主配置下 GL 正常退出，
+  且与 Vulkan 同机位 mean 156.711、MAE 0.0001、exact 99.974%、max 1。
 
-下一步顺序：同一 checkout 固定 `Runtime.json` 复测 tone-mapped 3D 的其余场景，局部亮斑按
-点光阴影处理；HUD 同帧断言已落地，继续扩到全部 Example 场景矩阵。
+下一步顺序：主配置 16 个 3D 场景的同机位矩阵已跑完，GL/Vulkan 全部 exit 0；11/16 的 exact
+≥97%、10/16 的 MAE ≤1，`SurfaceState`/`SurfaceSidedness`/`SpotLights` 基本逐像素一致。仍要
+收口的是 `ShadowCornerProbe`（MAE 3.62）、`ShadowSnap`（3.08）、`ShadowCascadeProbeFar`
+（1.43）、`AssetClosure`（1.26）的阴影边缘带；下一步只看这条采样链，不再整场景重跑。HUD
+同帧断言已落地，最后扩到全部 Example 场景矩阵。
 
 ## viewport 取舍（2026-12-01）
 

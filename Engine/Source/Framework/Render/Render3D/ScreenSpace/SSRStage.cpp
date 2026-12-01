@@ -10,6 +10,7 @@
 #include "Core/Config/ConfigManager.h"
 #include "RHI/Core/FrameUploadArena.h"
 #include "RHI/Render.h"
+#include "Render3D/Common/FrameResourceSubmission.h"
 #include "RHI/Backend/TextureLibrary.h"
 #include "Render3D/Common/RenderViewportUtils.h"
 
@@ -198,7 +199,7 @@ bool SSRStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
     // Same rule for the normal: with no normal attachment the shader rebuilds
     // the reflection axis from the depth buffer.
     frameData.hasNormal = ctx.normals.isValid() ? 1u : 0u;
-    auto frameSlice = ctx.submission->allocateUpload(sizeof(FrameData), alignof(FrameData));
+    auto frameSlice = ctx.submission->allocateUpload(sizeof(FrameData), uniformUploadAlignment(_render));
     if (!frameSlice.has_value() || !frameSlice->write(&frameData, sizeof(FrameData))) {
         return false;
     }

@@ -8,6 +8,7 @@
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Core/ImageResource.h"
 #include "RHI/Render.h"
+#include "Render3D/Common/FrameResourceSubmission.h"
 #include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/ViewGraphName.h"
 
@@ -451,7 +452,7 @@ bool TaaStage::appendGraphPass(TaaPassContext& ctx, RGTextureHandle& outColor)
     }
 
     const FrameData frameData = buildFrameData(decision, history, ctx.stageCtx);
-    auto frameSlice = ctx.submission->allocateUpload(sizeof(FrameData), alignof(FrameData));
+    auto frameSlice = ctx.submission->allocateUpload(sizeof(FrameData), uniformUploadAlignment(_render));
     if (!frameSlice.has_value() || !frameSlice->write(&frameData, sizeof(FrameData)))
     {
         return false;

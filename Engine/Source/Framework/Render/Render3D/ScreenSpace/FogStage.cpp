@@ -7,6 +7,7 @@
 
 #include "RHI/Core/FrameUploadArena.h"
 #include "RHI/Render.h"
+#include "Render3D/Common/FrameResourceSubmission.h"
 #include "RHI/Backend/TextureLibrary.h"
 
 #include <glm/gtc/matrix_inverse.hpp>
@@ -136,7 +137,7 @@ bool FogStage::appendGraphPass(ScreenSpaceEffectContext& ctx, RGTextureHandle& o
     }
 
     const FrameData frameData = buildFrameData(ctx.stageCtx);
-    auto            frameSlice = ctx.submission->allocateUpload(sizeof(FrameData), alignof(FrameData));
+    auto            frameSlice = ctx.submission->allocateUpload(sizeof(FrameData), uniformUploadAlignment(_render));
     if (!frameSlice.has_value() || !frameSlice->write(&frameData, sizeof(FrameData))) {
         return false;
     }

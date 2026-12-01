@@ -1,13 +1,25 @@
 #pragma once
 
 #include "RHI/Core/FrameUploadArena.h"
+#include "RHI/Render.h"
 #include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/RenderViewBindingTable.h"
 
+#include <algorithm>
 #include <optional>
 
 namespace ya
 {
+
+/// The alignment a uniform-block upload must use: the backend uniform-buffer
+/// offset alignment, never alignof(T). Vulkan requires
+/// minUniformBufferOffsetAlignment and desktop GL requires
+/// GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT (256 on Apple GL); alignof is a C++ layout
+/// fact and satisfies neither. One function so a stage cannot pick its own.
+[[nodiscard]] inline uint32_t uniformUploadAlignment(const IRender* render)
+{
+    return render != nullptr ? std::max(render->getUniformBufferOffsetAlignment(), 1u) : 1u;
+}
 
 /// Open this resource set's View slot table for the live submission token.
 /// Same token is idempotent; a new token rewinds live View count.
