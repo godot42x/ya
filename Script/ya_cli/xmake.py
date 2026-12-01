@@ -198,9 +198,42 @@ def refuse_unsupported_pipeline(argv: list[str]) -> None:
         fail("run", "the OpenGL backend is forward-only (it has no storage buffers); pass --pipeline forward")
 
 
+def imported_products_root() -> Path:
+    """Where the import step writes its products: one tree at the workspace root, untracked."""
+    return WORKSPACE_ROOT / "Derived"
+
+
+def ensure_project_imported(project_path: Path | None, include_editor: bool) -> None:
+    """Import once when this checkout has never been imported.
+
+    The editor imports its project content on startup; the runtime has no import path at all, so a
+    fresh checkout -- every new worktree, because Derived is not tracked -- launches into a frame
+    with no textures and no prefabs. It still exits 0 and still writes a screenshot, so the black
+    picture reads as a renderer fault: this cost two wrong attributions today.
+
+    The check is one directory listing when the checkout is warm. Nothing here repairs a *stale*
+    generation: a changed source still reports what it is missing and what to run.
+    """
+    if include_editor or project_path is None:
+        return
+    derived = imported_products_root()
+    if derived.is_dir() and any(derived.iterdir()):
+        return
+    content = project_path.parent / "Content"
+    if not content.is_dir() or not any(content.iterdir()):
+        return
+    print(
+        f"{project_path.parent.name}: no imported products in this checkout; importing once "
+        "(the editor does this on startup, the runtime has no import path)",
+        flush=True,
+    )
+    run([sys.executable, "-m", "ya_cli", "asset", "import", "--all", "--project", str(project_path)])
+
+
 def run_runtime(project_path: Path | None, include_editor: bool, run_args: list[str], engine_args: list[str]):
     """Run ya-runtime and hand back the child process, so a caller can judge its exit code."""
     refuse_unsupported_pipeline(engine_args)
+    ensure_project_imported(project_path, include_editor)
     cmd = [str(runtime_binary()), *run_args]
     if project_path:
         cmd.append(f"--ya-project={project_path}")
