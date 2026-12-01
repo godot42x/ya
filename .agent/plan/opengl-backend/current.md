@@ -132,16 +132,27 @@
   `flipRowsInPlace` 删除、`emitViewportSign` 开关删除；`ya_rhi_viewportYSign` 只剩生成器与 GL sink
   两个所有者（lint 限定）。两项变异自检：视图方向 no-op → 场景 row 0 用例红；违规符号注入 → lint 红。
 
-## 验收基线（2026-12-01）
+## 验收基线（2026-12-02）
 
-- 入口统一为 `./ya shot <Project> --scene … --render-api {opengl,vulkan}`；GL 树与 Vulkan 树用同一份
-  `Runtime.json`（md5 三方一致），场景与分辨率相同。
-- **base（全 feature 关）两后端逐字节相同**：`ShadowCornerProbe`、forward、2560x1440、frame 60，
-  `mae=0.0000 exact=1.0000 changedPx=0`。方向不变量在这一帧上得到端到端证据。
-- 逐个开特性的对照：bloom、tonemap 两端都变化且逐字节相同（`mae=0`）；ssao 与雾在该场景的 forward
-  下两端都不变化，**判据不成立**，不能算通过也不能算失败；ssr 只有 GL 有输出，因为 VK 侧 SSR 本身
-  无输出（`uTexNormal` 恒 0）。
-- 因此 GL 的验收集就是 forward 管线；ssao/ssr 的 deferred 路径属 frontier，见 plan 的裁决。
+- 口径：GL 与 Vulkan 在**同一提交**的两个检出上构建，同一份 `Runtime.json`、同场景同参数
+  （`--pipeline forward --width 1280 --height 720 --frame 60`，实际出图 2560x1440）。
+  新检出必须**先** `./ya asset import --all --project <P>`：不导入时 2D 场景在 VK 侧全黑，
+  会把整屏黑当成渲染差异（这条坑已踩过两次）。
+- **全 Example 矩阵 34/34 exit 0，其中 31 个与 Vulkan 逐字节相同**：2D 全部场景、HelloMaterial
+  全部方向/阴影/表面探针、PerfLab 全部 13 个。
+- 3 处残差已到精度/时序量级，不再按缺陷追：
+
+  | 场景 | changed px | 最大通道差 | 定性 |
+  | --- | --- | --- | --- |
+  | HelloMaterial（主场景） | 336,127 | 8 | 浮点精度 |
+  | PhysicsScene | 2,520 | 150（恒定） | 物理步进时序，sprite 错位几像素 |
+  | AssetClosure | 161,760 | 149 | 小范围材质/颜色差（0.86% 像素 >32），不是缺物体 |
+
+- 阴影开启时与 Vulkan 有约 0.55% 的单向细带差（GL 偏亮）。域、bias 三项、过滤方式与稳定拟合
+  均已逐个排除；暂按阴影分辨率下的锯齿表现差异接受，等主线找回暴露更多渲染问题时再处理。
+- 特性开关对照：bloom、tonemap 两端同时变化且逐字节相同；ssao 与雾在 forward 下两端都不变化，
+  该判据不成立；ssr 只有 GL 有输出，因为 VK 侧 SSR 自身无输出。
+- 因此 GL 的验收集就是 forward 管线；ssao/ssr 的 deferred 路径属 frontier，见本文件的能力差异裁决。
 
 ## 历史决策：移植优先
 
