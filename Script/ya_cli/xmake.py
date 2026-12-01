@@ -177,8 +177,30 @@ def runtime_binary() -> Path:
     return binary
 
 
+def _option(argv: list[str], name: str) -> str | None:
+    """The value of --name, written either as --name=value or --name value."""
+    for index, part in enumerate(argv):
+        if part.startswith(f"{name}="):
+            return part.split("=", 1)[1]
+        if part == name and index + 1 < len(argv):
+            return argv[index + 1]
+    return None
+
+
+def refuse_unsupported_pipeline(argv: list[str]) -> None:
+    """Name the one pipeline the compatible GL backend cannot build, instead of asserting later.
+
+    Deferred layouts carry storage buffers; the OpenGL backend reports none, refuses the GBuffer
+    pipeline and the frame resource set then dies on an assert. The refusal is correct, the crash
+    is not: say so here, where the caller can still choose --pipeline forward.
+    """
+    if _option(argv, "--render-api") == "opengl" and _option(argv, "--pipeline") == "deferred":
+        fail("run", "the OpenGL backend is forward-only (it has no storage buffers); pass --pipeline forward")
+
+
 def run_runtime(project_path: Path | None, include_editor: bool, run_args: list[str], engine_args: list[str]):
     """Run ya-runtime and hand back the child process, so a caller can judge its exit code."""
+    refuse_unsupported_pipeline(engine_args)
     cmd = [str(runtime_binary()), *run_args]
     if project_path:
         cmd.append(f"--ya-project={project_path}")
