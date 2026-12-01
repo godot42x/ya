@@ -112,6 +112,7 @@ AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::str
                             "' has no product; run ./ya asset import --all";
                     return {};
                 }
+
             }
             else {
                 request.product = &product->second;
@@ -163,7 +164,11 @@ AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::str
         else if (!bHasImporter) {
             found = findDecoder(_typeDecoders, record.type);
             if (found == nullptr) {
-                error = "no decoder registered for type '" + record.type + "'";
+                // Reaching here means the record produced no Derived generation or product and no
+                // importer claimed its type. Naming the decoder registry for that sent today's
+                // search to the loader while the missing step was the import.
+                error = "asset '" + record.uuid.toString() + "' (type '" + record.type +
+                        "') has no Derived product and no type decoder; run ./ya asset import --all";
                 return {};
             }
         }
