@@ -121,9 +121,20 @@ def report(recipe: Recipe, shot: image_diff.Image) -> None:
               "of anything (check the scene, the camera, and the pipeline switch)", file=sys.stderr)
     if recipe.width is not None and recipe.height is not None:
         if (shot.width, shot.height) != (recipe.width, recipe.height):
-            print(f"shot: asked for a {recipe.width}x{recipe.height} window and got a "
-                  f"{shot.width}x{shot.height} shot; a baseline must be taken at the size you compare "
-                  "against (pass the same --width/--height on both sides)", file=sys.stderr)
+            # The window is created at the requested logical size with HIGH_PIXEL_DENSITY, so the
+            # shot is the drawable: on a 2x display a 1280x720 request comes back as 2560x1440.
+            # That is the machine, not the renderer, and both backends get it -- so it is stated
+            # with its factor rather than raised as a mismatch. A non-uniform factor still warns:
+            # it means the window was clamped or the surface does not follow the drawable.
+            scale_x = shot.width / recipe.width
+            scale_y = shot.height / recipe.height
+            if abs(scale_x - scale_y) <= 0.01 and scale_x >= 1.0:
+                print(f"shot: requested {recipe.width}x{recipe.height}, produced {shot.width}x{shot.height} "
+                      f"(display scale {scale_x:.2f})")
+            else:
+                print(f"shot: asked for a {recipe.width}x{recipe.height} window and got a "
+                      f"{shot.width}x{shot.height} shot; a baseline must be taken at the size you compare "
+                      "against (pass the same --width/--height on both sides)", file=sys.stderr)
 
 
 def compare(recipe: Recipe, shot: image_diff.Image, baseline: Path, max_ratio: float | None,
