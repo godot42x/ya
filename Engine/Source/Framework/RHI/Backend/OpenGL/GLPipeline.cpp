@@ -890,7 +890,6 @@ bool GLGraphicsPipeline::sourceFromDesc(const ShaderDesc& desc, FTranslated& tra
         request.stages.push_back(gl::glslgen::StageInput{.stage = stage, .spirv = found->second});
     }
 
-    request.emitViewportSign = true;
     const gl::glslgen::Result generated = gl::glslgen::generate(request);
     if (!generated.ok()) {
         const gl::glslgen::Failure& refusal = generated.failures.front();

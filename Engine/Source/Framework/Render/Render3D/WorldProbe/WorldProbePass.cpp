@@ -457,7 +457,7 @@ void WorldProbePass::appendGraphPass(RenderGraph&     graph,
     pushConstants.originVoxelSize =
         glm::vec4(settings.originX, 0.0f, settings.originZ, settings.voxelSizeMeters());
     pushConstants.params = glm::uvec4(_slotCount - 1,
-                                      kColorStreamVerticallyFlipped ? 1u : 0u,
+                                      1u,
                                       *requested,
                                       (viewExtent.width & 0xFFFFu) | ((viewExtent.height & 0xFFFFu) << 16u));
     pushConstants.cellBounds =

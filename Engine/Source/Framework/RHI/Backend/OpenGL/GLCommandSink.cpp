@@ -136,16 +136,30 @@ void uploadViewportSign(const GLGraphicsPipeline* pipeline, float sign)
     }
 }
 
-/// GL's framebuffer origin is bottom-left while an RHI image's first row is its top one.
-/// A readback that leaves GL's row order in place produces an upside-down result for every
-/// caller that treats the buffer as an image, so the copy flips it here, once, at the seam.
-void flipRowsInPlace(std::byte* rows, uint32_t rowBytes, uint32_t rowCount)
+/// A reversed viewport is emulated by flipping the vertex's clip-space Y, which mirrors the
+/// winding the rasteriser sees: a counter-clockwise triangle arrives clockwise. The pipeline
+/// states the winding for the unflipped case, so the sink has to invert it here -- otherwise a
+/// reversed pass with culling enabled culls the faces it meant to keep.
+void applyFrontFaceForViewport(const GLGraphicsPipeline* pipeline, float sign)
 {
-    for (uint32_t row = 0; row < rowCount / 2; ++row) {
-        std::swap_ranges(rows + static_cast<std::size_t>(row) * rowBytes,
-                         rows + static_cast<std::size_t>(row + 1) * rowBytes,
-                         rows + static_cast<std::size_t>(rowCount - 1 - row) * rowBytes);
+    if (pipeline == nullptr) {
+        return;
     }
+    EFrontFaceType::T frontFace = pipeline->getDesc().rasterizationState.frontFace;
+    if (sign < 0.0f) {
+        frontFace = frontFace == EFrontFaceType::CounterClockWise ? EFrontFaceType::ClockWise
+                                                                  : EFrontFaceType::CounterClockWise;
+    }
+    glFrontFace(frontFace == EFrontFaceType::CounterClockWise ? GL_CCW : GL_CW);
+}
+
+/// Both halves of "what the viewport did to the program": the clip-Y sign the vertex stage
+/// multiplies in, and the winding that flip inverted. They change together, so they are pushed
+/// together -- before every draw, not only at bind, because a viewport may change in between.
+void uploadViewportState(const GLGraphicsPipeline* pipeline, float sign)
+{
+    uploadViewportSign(pipeline, sign);
+    applyFrontFaceForViewport(pipeline, sign);
 }
 
 /// Whether two images can be blitted into one another: a blit converts colour formats
@@ -279,7 +293,7 @@ void GLCommandSink::applyBindPipeline(IGraphicsPipeline* pipeline)
     _layoutDirty       = true;
     _viewportSignDirty = true;
     if (_viewportSignDirty) {
-        uploadViewportSign(_pipeline, _viewportSign);
+        uploadViewportState(_pipeline, _viewportSign);
         _viewportSignDirty = false;
     }
 }
@@ -367,7 +381,7 @@ void GLCommandSink::applyDraw(uint32_t vertexCount, uint32_t instanceCount, uint
         return;
     }
     if (_viewportSignDirty) {
-        uploadViewportSign(_pipeline, _viewportSign);
+        uploadViewportState(_pipeline, _viewportSign);
         _viewportSignDirty = false;
     }
     ensureVertexLayout();
@@ -395,7 +409,7 @@ void GLCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount
         return;
     }
     if (_viewportSignDirty) {
-        uploadViewportSign(_pipeline, _viewportSign);
+        uploadViewportState(_pipeline, _viewportSign);
         _viewportSignDirty = false;
     }
     if (_state.indexBuffer() == 0) {
@@ -952,10 +966,6 @@ void GLCommandSink::applyCopyImageToBuffer(const CommandImageBufferCopy& copy)
         }
         glReadPixels(region.imageOffsetX, region.imageOffsetY, static_cast<GLsizei>(region.imageExtentWidth),
                      static_cast<GLsizei>(region.imageExtentHeight), external, type, destination);
-        if (bCpuTarget) {
-            const uint32_t rowPixels = region.bufferRowLength != 0 ? region.bufferRowLength : region.imageExtentWidth;
-            flipRowsInPlace(static_cast<std::byte*>(destination), rowPixels * pixelSize, region.imageExtentHeight);
-        }
     }
 
     glPixelStorei(GL_PACK_ROW_LENGTH, 0);

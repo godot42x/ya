@@ -38,11 +38,6 @@ struct Request
     uint32_t                maxVersion = 410; ///< desktop ladder cap
     VersionValidator        validator;        ///< optional; see VersionValidator
 
-    /// Emit the negative-height viewport flip (uniform ya_rhi_viewportYSign). Off
-    /// by default: it is only meaningful once the GL backend uploads the uniform
-    /// every draw, which it does not do yet. Enabling it before then multiplies
-    /// every gl_Position.y by an unwritten uniform (= 0) and draws nothing.
-    bool emitViewportSign = false;
 };
 
 enum class EFailureCode

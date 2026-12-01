@@ -478,8 +478,7 @@ Result generate(const Request& request)
                 stageResult.stage   = stage;
                 stageResult.version = version;
                 stageResult.source  = compiler.compile();
-                if (request.emitViewportSign)
-                    stageResult.source = applyViewportSign(std::move(stageResult.source), stage);
+                stageResult.source = applyViewportSign(std::move(stageResult.source), stage);
                 stageResult.reflection = reflectStage(compiler, stage);
 
                 if (request.validator) {

@@ -178,30 +178,31 @@ TEST(SceneHudCompositionGL, SceneAndHudAgreeInOneFrame)
         return count;
     };
 
-    // GL readback row 0 is the bottom. The triangle's apex is at image top-centre and its base at
+    // The 3D image stores row 0 at the top of the picture; the screen-space HUD is drawn
+    // top-down into the same target. The triangle's apex is at image top-centre and its base at
     // the bottom; the HUD sprite is at the top-left corner. If either path mirrors rows, the row
     // widths invert or the sprite moves to the bottom-left.
-    const auto apex = pixelAt(kSize / 2, kSize - 20);
+    const auto apex = pixelAt(kSize / 2, 20);
     EXPECT_GT(apex[0], 200) << "the 3D apex must be near the top of the image";
     EXPECT_LT(apex[1], 120);
     EXPECT_LT(apex[2], 40);
 
-    const uint32_t topRowOrange    = orangeCountInRow(kSize - 20);
-    const uint32_t bottomRowOrange = orangeCountInRow(20);
+    const uint32_t topRowOrange    = orangeCountInRow(20);
+    const uint32_t bottomRowOrange = orangeCountInRow(kSize - 20);
     EXPECT_GT(topRowOrange, 0u);
     EXPECT_GT(bottomRowOrange, topRowOrange * 2u)
         << "the triangle must be narrow at the top and wide at the bottom; a mirrored scene viewport inverts this";
 
-    const auto bottomCentre = pixelAt(kSize / 2, 8);
+    const auto bottomCentre = pixelAt(kSize / 2, kSize - 8);
     EXPECT_LT(bottomCentre[0], 40) << "the 3D triangle must not put its apex at the bottom";
     EXPECT_LT(bottomCentre[1], 40);
 
-    const auto hudTopLeft = pixelAt(24, kSize - 24);
+    const auto hudTopLeft = pixelAt(24, 24);
     EXPECT_LT(hudTopLeft[0], 40) << "the HUD sprite must be at the top-left, not the bottom-left";
     EXPECT_GT(hudTopLeft[1], 200);
     EXPECT_LT(hudTopLeft[2], 40);
 
-    const auto hudBottomLeft = pixelAt(24, 12);
+    const auto hudBottomLeft = pixelAt(24, kSize - 12);
     EXPECT_FALSE(hudBottomLeft[1] > 200) << "the HUD sprite must not also appear at the bottom-left";
 
     recorder.destroy();

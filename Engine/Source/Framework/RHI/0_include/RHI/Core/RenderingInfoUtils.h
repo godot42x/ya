@@ -7,31 +7,19 @@
 namespace ya
 {
 
-// ── The one screen-space convention ───────────────────────────────────────
+// ── One viewport convention for every backend ────────────────────────────
 //
-// Two different questions used to travel as one bool, and the same value answered
-// them wrongly for one of the groups:
-//
-//  * a scene pass rasterizes vertices that carry their own uv, into a target the
-//    backend stores top-row-first -- whether that needs a flipped viewport is a
-//    property of the backend's framebuffer origin;
-//  * a fullscreen pass derives its uv from the clip position and then samples
-//    targets written the same way -- it must NOT flip, or the uv and the write
-//    land on rows one apart and every sample reads its mirror.
-//
-// So the flip is not a setting, not a per-pass argument and not a per-stage flag.
-// The call says which of the two a pass is, and this header owns the answer.
+// Image row 0 is the top of the picture and the viewport Y axis points down, on both
+// backends. A pass says only which category it belongs to; the direction is a property
+// of that category, fixed here as a literal, never read from the device.
 
-/// The colour stream is rasterized bottom-up on this backend.
-///
-/// Vulkan's framebuffer origin is the top-left while NDC +y points up, so a
-/// screen-oriented target needs a negative-height viewport. This is the only place
-/// that states it; a backend with a bottom-left origin would say false here.
-inline constexpr bool kColorStreamVerticallyFlipped = true;
-
-/// Records a viewport and its matching scissor. Prefer the three named entries
-/// below: they carry why the direction is what it is.
-inline void setViewportAndScissor(CommandBuffer& cmdBuf, uint32_t width, uint32_t height, bool bReverseY)
+namespace viewport_detail
+{
+/// Records a viewport and its matching scissor. A negative height anchors the rectangle at
+/// its top edge, which is how "NDC +1 is the top of the picture" is expressed where the
+/// window origin is bottom-left; a positive height says the same on a backend whose origin
+/// is top-left. Every caller passes a literal.
+inline void apply(CommandBuffer& cmdBuf, uint32_t width, uint32_t height, bool bReverseY)
 {
     float viewportY      = 0.0f;
     float viewportHeight = static_cast<float>(height);
@@ -42,32 +30,30 @@ inline void setViewportAndScissor(CommandBuffer& cmdBuf, uint32_t width, uint32_
     cmdBuf.setViewport(0.0f, viewportY, static_cast<float>(width), viewportHeight, 0.0f, 1.0f);
     cmdBuf.setScissor(0, 0, width, height);
 }
+} // namespace viewport_detail
 
-/// 3D scene geometry: the camera projection already states GL's Y-up clip space, so this
-/// viewport must not reverse it. The colour-stream direction is for screen-space content.
+/// 3D scene geometry: the camera projection stays Y-up on both backends.
 inline void setSceneViewport(CommandBuffer& cmdBuf, uint32_t width, uint32_t height)
 {
-    setViewportAndScissor(cmdBuf, width, height, false);
+    viewport_detail::apply(cmdBuf, width, height, /*bReverseY=*/true);
 }
 
-/// Screen-space geometry: its projection is authored bottom-up, so the colour-stream
-/// direction applies here.
+/// Screen-space geometry: its projection is authored bottom-up.
 inline void setGeometryViewport(CommandBuffer& cmdBuf, uint32_t width, uint32_t height)
 {
-    setViewportAndScissor(cmdBuf, width, height, kColorStreamVerticallyFlipped);
+    viewport_detail::apply(cmdBuf, width, height, /*bReverseY=*/true);
 }
 
-/// One fullscreen triangle whose uv is derived from the clip position and then used
-/// to sample targets written the same way: no flip, by construction.
+/// One fullscreen triangle whose uv is derived from the clip position.
 inline void setFullscreenViewport(CommandBuffer& cmdBuf, uint32_t width, uint32_t height)
 {
-    setViewportAndScissor(cmdBuf, width, height, false);
+    viewport_detail::apply(cmdBuf, width, height, /*bReverseY=*/false);
 }
 
 /// A target that is not screen-oriented at all: shadow map, cube face, LUT.
 inline void setOffscreenViewport(CommandBuffer& cmdBuf, uint32_t width, uint32_t height)
 {
-    setViewportAndScissor(cmdBuf, width, height, false);
+    viewport_detail::apply(cmdBuf, width, height, /*bReverseY=*/false);
 }
 
 inline bool tryResolveRenderAttachmentSubresourceRange(const RenderAttachment& attachment, ImageSubresourceRange& outRange)

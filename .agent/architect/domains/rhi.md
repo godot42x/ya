@@ -1,0 +1,87 @@
+# 图形接口域（RHI）
+
+范围：图形 API 抽象、平台无关后端部分、具体后端、shader 生成链中的平台接口。
+对应 target：`ya-rhi`、`ya-rhi-backend-common`、`ya-rhi-vulkan`、`ya-rhi-gl`。
+遵循规则与权限见 [README](../README.md)；依赖上界见 [system.md](../system.md) `SYS-DEP-03`。
+
+---
+
+## 条款
+
+### RHI-INV-01 图像 row 0 是画面顶行，视口 Y 轴向下
+
+- 状态：目标（批准 2026-12-01）
+- 规则：
+  - 每个后端交给 RHI 的图像，存储第 0 行是画面顶行、第 0 列是画面左列。适用于场景色/深度/法线、全屏链的中间目标、呈现图，以及 `copyImageToBuffer` 的输出字节。
+  - 视口与 scissor 矩形用左上角 `x/y` 加正宽高表达，Y 轴向下。上层只给矩形，不给方向。
+  - shader 从存储 UV 还原位置只有一套无条件公式：`clipPosFromStorageUV(uv) = float2(uv.x * 2 - 1, 1 - uv.y * 2)`。不存在按后端的第二套。
+- 理由：D3D11/12、Metal、WebGPU、Vulkan 原生都是该约定，GL 是唯一左下原点的异类；选多数约定，适配成本只落在 GL 一家，且与引擎 2D 已有的左上原点一致。反过来选 GL 的约定，就要在两类 2D 内容、所有屏幕空间 shader 与全部回读上各加一层补偿。
+- 验证：test:`GLViewportOrientationTest`（四类内容各一条 row 0 探针）；lint:`rhi-viewport-direction`；review
+- 偏差：
+  - GL 后端的 `ViewportConventions::sceneReverseY` 为 false，场景链存储方向与 VK 相反。
+  - `GLCommandSink::copyImageToBuffer` 的 `flipRowsInPlace` 承担了"GL 渲染结果一律上下颠倒"的全局假设。
+  - shader 生成链注入 `ya_rhi_viewportYSign`，把方向带进了每个顶点程序。
+
+### RHI-RESP-01 方向换算只发生在后端的视口矩形，一个后端一个位置
+
+- 状态：目标（批准 2026-12-01）
+- 规则：
+  - GL 后端的唯一换算点是 `glViewportForGL` 与它产出的视口符号：矩形按 RHI 给定值下发，翻转由顶点阶段乘上该符号完成——桌面 GL 的 `glViewport` 不接受负高度，不能靠视口本身翻。`glViewport` 在整个 GL 后端只允许在这里被调用。
+  - 适用面是视口链：场景色/深度/法线、全屏链、呈现图。离屏数据目标（阴影、LUT、cube face）不属于画面，按矩形原样下发正高度——cube face 的内部朝向是硬件约定，翻转会破坏按方向采样；阴影与 LUT 的采样由同一投影推导，本就会抵消。因此这里的分界是「画面 / 数据」，不是「方向」，且只有一个 bool 表达它。
+  - 负高度视口会镜像光栅器看到的绕序，因此 `glFrontFace` 是这条换算的组成部分，由 `GLCommandSink` 依据同一个视口符号推出；它是实现细节，不接受 pipeline 描述之外的第二处输入，也不出现在公开词汇里。`glFrontFace` 只允许在 `GLCommandSink` 里被调用。
+  - Vulkan 后端按矩形原样下发正高度视口（其 framebuffer 原点在左上，NDC +1 已落在 row 0），不做补偿。
+  - 投影矩阵由上层按右手系 Y-up 构造；后端不得改写它，`FMath::perspective` 内不得出现后端分支。
+  - 顶点阶段那次 `gl_Position.y` 乘法就是 GL 的换算本体（桌面 GL 不接受负高度视口），不是 policy：
+    该 uniform 只允许由 `ShaderGLSL` 生成器产出、由 `GLCommandSink` 上传，生成器不接受开关；
+    其他 shader 不得读任何方向量，也不得出现 `#if defined(YA_GL)` 分支。
+- 理由：换算点一旦多于一个，就出现"某处翻、某处不翻"的混态；混态里不存在能同时正确的全局补偿，只能靠逐点重新表态，成本随消费者数量增长。把换算压到一个矩形函数上，后端内部就没有第二种说法。
+- 验证：lint:`rhi-viewport-direction`；test:`GLViewportOrientationTest`（同一 pipeline 描述在两个后端看到同一组可见面）；review
+- 偏差：生成器注入 `ya_rhi_viewportYSign`；`RenderingInfoUtils` 的四个 `set*Viewport` 仍按 `ViewportConventions` 的 bool 决定传不传负高度。
+
+### RHI-RESP-02 回读返回图像行序，后端不替画面"扶正"
+
+- 状态：目标（批准 2026-12-01）
+- 规则：
+  - `copyImageToBuffer` 的输出字节按图像行序，row 0 在前，与图像在 GPU 上的存储顺序一致。后端不得为了"让图看起来是正的"再翻一次，上层也不得假定回读结果与画面方向相反。
+  - 因此 `flipRowsInPlace` 这类全局行翻转删除，不迁到第二个位置。
+  - 唯一允许的、与显示绑定的翻转是 `blitPresentationImage`：呈现图 row 0 是画面顶，GL 默认帧缓冲 row 0 是窗口底，用负源高度一次性落位。它属于"送到窗口"这一步，不属于回读。
+- 理由：回读是数据搬运，不是显示。让回读顺手改方向，等于在 RHI 里埋一条"读出来的图和存进去的图不一样"的隐式规则；一旦某些图像不再颠倒，这条规则就只对一半图正确。
+- 验证：test:`GLViewportOrientationTest` 的回读探针（写入已知渐变，读回断言 row 0 是顶）；review
+- 偏差：`copyImageToBuffer` 当前对全部 CPU 回读调用 `flipRowsInPlace`。
+
+### RHI-INV-02 方向不是能力位，公开词汇里不存在"按内容类别翻不翻"
+
+- 状态：目标（批准 2026-12-01）
+- 规则：
+  - `RenderCapabilities` 不含视口方向字段；`ViewportConventions` 及其四个 bool、`setViewportAndScissor` 的方向参数、四个 `set*Viewport` 之间的方向差异全部删除。
+  - 四个 `set*Viewport` 入口只表达内容契约（这是场景 / 屏幕空间 / 全屏 / 离屏），交给后端的是同一件事：一个左上原点的正矩形。它们之间的区别只剩下"哪类内容"的语义，不允许再携带方向。
+  - 公开头里不得出现 `ReverseY`、`viewportYSign`、`bFlipY`、`flipRows` 这类名字。
+- 理由：一个不变量如果需要四个 bool 来描述，它就不是不变量。四个 bool 让混态在类型上合法，而混态正是这轮反复的根源。
+- 验证：lint:`rhi-viewport-direction`（符号与调用点）；review
+- 偏差：`RenderDefines.h` 的 `ViewportConventions`、`RenderCapabilities::viewport`、`RenderingInfoUtils.h` 的 `setViewportAndScissor(..., bReverseY)`。
+
+---
+
+## 各层职责
+
+| 层 | 该做 | 不该做 |
+| --- | --- | --- |
+| RHI 公开词汇 | 只定义左上原点、正宽高的矩形；图像行序即画面方向 | 不出现方向参数、方向能力位、按内容类别的方向开关 |
+| OpenGL 后端 | 在 `glViewportForGL` 一处转负高度；在同一符号上推 `glFrontFace`；`blitPresentationImage` 负源高度落窗口 | 不改投影矩阵、不在回读里翻内容、不在别处调 `glViewport`/`glFrontFace` |
+| Vulkan 后端 | 按矩形原样下发正高度视口；回读与呈现直通 | 不为对齐 GL 做二次翻转、不读 GL 的方向标志 |
+| shader 生成链 | 只翻译语义；产出 GL 换算所需的那一次 `gl_Position.y` 乘法 | 不接受方向开关、不出现后端宏分支、不读第二份方向状态 |
+| RENDER 层 | 按内容类型调四个 `set*Viewport`，传左上原点矩形 | 不查后端、不传 bool、不给 shader 传方向、不为某个 pass 单独翻 |
+| 2D / GUI | 继续用左上原点屏幕投影 | 不因为 3D 改约定而反向补偿；2D 本来就是该约定的原生用户 |
+| 截图 / 调试回读 / 编辑器 | 按返回的行序直接使用 | 不在消费侧翻行、不假设"GL 的图是倒的" |
+
+## 门禁
+
+| 编号 | 形式 | 判据 | 红的样子 |
+| --- | --- | --- | --- |
+| G1 | lint `rhi-viewport-direction` | `ViewportConventions`、`ReverseY`、`viewportYSign`、`flipRowsInPlace` 出现在 `Engine/Source` 或 `Engine/Shader` | 任一符号再次出现 |
+| G2 | lint `rhi-viewport-direction` | `glViewport(` 只允许在 `GLPipeline.cpp` 的 `glViewportForGL`；`glFrontFace(` 只允许在 `GLCommandSink.cpp` | 第二个调用点 |
+| G3 | test `GLViewportOrientationTest` | 四类内容（场景色、深度、全屏中间目标、呈现图）各一条 row 0 探针；同一 pipeline 描述在两后端的可见面一致 | 任一类 row 0 不是画面顶 |
+| G4 | test 回读探针 | 写入已知竖直渐变，`copyImageToBuffer` 后 row 0 是渐变顶端 | 行序反向 |
+| G5 | 像素门禁 | 同一场景、同一配置，两后端的 viewport 与 presentation 截图逐字节一致 | 任一张不一致 |
+
+G1/G2 是新增检查，随本条款落地实现；G3/G4 落在 `Engine/Test/Source/Windowed/GLViewportOrientationTest.cpp`；G5 沿用现有截图对比流程。

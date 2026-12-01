@@ -550,8 +550,8 @@ void DeferredRenderPipeline::loadPersistentSettings()
 
     auto& config = ConfigManager::get();
     // The colour-stream row order is the backend convention, stated once in
-    // RHI/Core/RenderingInfoUtils.h (kColorStreamVerticallyFlipped). There is no
-    // config key for it: a pass asks which kind it is, not what value to use.
+    // RenderCapabilities::viewport. There is no config key for it: a pass asks
+    // which kind it is, not what value to use.
     _bShowWorldGrid    = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.worldGrid", _bShowWorldGrid);
     _bEnableSSAO       = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssaoEnabled", _bEnableSSAO);
     _bEnableSSR        = config.getOr<bool>(RUNTIME_CONFIG_DOCUMENT, "render.deferred.ssrEnabled", _bEnableSSR);

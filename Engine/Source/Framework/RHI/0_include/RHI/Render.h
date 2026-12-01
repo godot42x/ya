@@ -76,10 +76,6 @@ struct RenderCapabilities
     /// instead of passing it at the draw. The default is false because claiming
     /// it is a device fact.
     bool baseVertexDraw      = false;
-    /// The framebuffer's row 0 is its bottom row (GL) instead of its top row
-    /// (Vulkan). Screen-space callers build their projection from this fact;
-    /// the backend converts scissor rectangles at the same seam.
-    bool framebufferOriginBottomLeft = false;
 };
 
 struct YA_RHI_API IRender : public plat_base<IRender>

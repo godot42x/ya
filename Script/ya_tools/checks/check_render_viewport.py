@@ -41,13 +41,13 @@ EXEMPT_MARKER = "viewport-exempt:"
 
 #: The one place a viewport may be recorded, and the named entries that say why.
 HELPER_HEADER = "RHI/Core/RenderingInfoUtils.h"
-ALLOWED_ENTRIES = ("setGeometryViewport", "setFullscreenViewport", "setOffscreenViewport")
+ALLOWED_ENTRIES = ("setSceneViewport", "setGeometryViewport", "setFullscreenViewport", "setOffscreenViewport")
 
 #: Raw viewport recording, in the shapes the RHI offers.
 PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("raw setViewport", re.compile(r"\bsetViewport\s*\(")),
     ("raw setScissor", re.compile(r"\bsetScissor\s*\(")),
-    ("bool-carrying viewport", re.compile(r"\bsetViewportAndScissor\s*\(")),
+    ("the primitive viewport builder", re.compile(r"\bviewport_detail\s*::\s*apply\s*\(")),
 )
 
 #: Where the shader rule applies, and the single file allowed to flip an axis.
@@ -62,9 +62,49 @@ FLIP_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("a repeated storage-to-clip flip", re.compile(r"1\.0\s*-\s*\w*uv\w*\.y\s*\*\s*2\.0", re.IGNORECASE)),
 )
 
+#: Names that carried the old per-backend direction. They must not come back: a second
+#: statement of the convention is how a mixed state becomes legal again.
+FORBIDDEN_SYMBOLS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("a per-backend viewport convention", re.compile(r"\bViewportConventions\b")),
+    ("a direction capability flag", re.compile(r"\b(?:scene|screenSpace|fullscreen|offscreen)ReverseY\b")),
+    ("a global readback row flip", re.compile(r"\bflipRowsInPlace\b")),
+    ("a framebuffer row-order capability", re.compile(r"\bframebufferOriginBottomLeft\b")),
+)
+
+#: The GL vertex-stage flip is the one place a backend may change clip-space Y. Its uniform
+#: may only be named by the generator that emits it and the sink that uploads it: a third
+#: reader would be a second place that knows about the direction.
+VIEWPORT_SIGN_UNIFORM = re.compile(r"\bya_rhi_viewportYSign\b")
+VIEWPORT_SIGN_ALLOWED = (
+    "Engine/Source/Framework/RHI/ShaderGLSL/Generator.cpp",
+    "Engine/Source/Framework/RHI/ShaderGLSL/0_include/RHI/ShaderGLSL/Generator.h",
+    "Engine/Source/Framework/RHI/Backend/OpenGL/GLCommandSink.cpp",
+)
+
 #: Files that predate the rule. An entry is a promise, not a licence: it is
 #: reported as stale once the file stops needing it.
 BASELINE: dict[str, str] = {}
+
+
+def scan_forbidden_text(text: str):
+    findings: list[tuple[int, str, str]] = []
+    for number, line in enumerate(text.splitlines(), start=1):
+        code = line.split("//", 1)[0]
+        for what, pattern in FORBIDDEN_SYMBOLS:
+            if pattern.search(code):
+                findings.append((number, what, line.strip()))
+                break
+    return findings
+
+
+def iter_convention_sources(root: Path):
+    for base in ("Engine/Source", "Engine/Shader"):
+        directory = root / base
+        if not directory.is_dir():
+            continue
+        for path in sorted(directory.rglob("*")):
+            if path.suffix in {".h", ".hpp", ".cpp", ".cc", ".inl", ".slang", ".py"}:
+                yield path
 
 
 def iter_sources(root: Path):
@@ -125,7 +165,7 @@ def selftest() -> int:
     raw = "    cmdBuf.setViewport(0.0f, 0.0f, w, h);"
     raw_scissor = "    cmdBuf.setScissor(0, 0, w, h);"
     exempted = "// viewport-exempt: shadow map is not screen oriented\n    cmdBuf.setViewport(0, 0, w, h);"
-    via_bool = "    setViewportAndScissor(*cmdBuf, w, h, bReverseViewportY);"
+    via_bool = "    viewport_detail::apply(*cmdBuf, w, h, true);"
     via_named = "    setGeometryViewport(*cmdBuf, w, h);"
     commented = "    // cmdBuf.setViewport(0.0f, 0.0f, w, h);"
     shader_derivation = "    OUT.uv = pos * 0.5 + 0.5;"
@@ -180,9 +220,22 @@ def main() -> int:
         if findings:
             shader_offenders[relative] = findings
 
+    convention_offenders: dict[str, list[tuple[int, str, str]]] = {}
+    for path in iter_convention_sources(root):
+        relative = path.relative_to(root).as_posix()
+        text     = path.read_text(encoding="utf-8", errors="ignore")
+        findings = scan_forbidden_text(text)
+        if relative not in VIEWPORT_SIGN_ALLOWED:
+            for number, line in enumerate(text.splitlines(), start=1):
+                if VIEWPORT_SIGN_UNIFORM.search(line.split("//", 1)[0]):
+                    findings.append((number, "the GL clip-Y uniform outside its two owners", line.strip()))
+                    break
+        if findings:
+            convention_offenders[relative] = findings
+
     stale = [name for name in BASELINE if not (root / name).exists()]
 
-    if not offenders and not shader_offenders and not stale:
+    if not offenders and not shader_offenders and not convention_offenders and not stale:
         print(f"render viewport convention OK ({len(BASELINE)} baseline entries)")
         return 0
 
@@ -193,6 +246,10 @@ def main() -> int:
     for relative, findings in sorted(shader_offenders.items()):
         for line, what, text in findings:
             print(f"{relative}:{line}: {what} outside {SHADER_SINGLE_SOURCE}")
+            print(f"    {text}")
+    for relative, findings in sorted(convention_offenders.items()):
+        for line, what, text in findings:
+            print(f"{relative}:{line}: {what} -- the RHI states this once, not per backend")
             print(f"    {text}")
     for name in stale:
         print(f"{name}: stale BASELINE entry (file is gone or clean) -- remove it")

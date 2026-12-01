@@ -1,6 +1,6 @@
 # opengl-backend 当前状态
 
-更新：2026-11-30
+更新：2026-12-01
 
 ## 现在做到哪
 
@@ -50,6 +50,7 @@
   同一帧 3D + HUD 的断言已由 `SceneHudCompositionGL` 覆盖：真实 GL 窗口里先走
   `setSceneViewport` 画三角形、同 target 再让 `ScreenDraw` 画 HUD，读回断言三角形顶窄底宽且
   HUD 在左上；把 `setSceneViewport` 改成负高度或把 ScreenDraw 的 ortho 反过来，用例都会变红。
+  （**这一条已被 2026-12-01 的方向不变量取代**：`framebufferOriginBottomLeft` 已删除，见文末。）
 - **呈现面已接通**：`GLRenderSurfaceContext::buildPresentationImages` 现在创建一张与 swapchain 同尺寸、
   同格式的 offscreen `ImageResource`，`DisplayComposer` 正常建 presentation graph；`present()` 用设备
   缓存的 FBO 把这张图 blit 到默认帧缓冲。`--screenshot-target presentation` 从失败/挂起变成 exit 0、
@@ -82,24 +83,54 @@
   `uniformUploadAlignment(render)`（`FrameResourceSubmission.h`）后，同一主配置下 GL 正常退出，
   且与 Vulkan 同机位 mean 156.711、MAE 0.0001、exact 99.974%、max 1。
 
-下一步顺序：主配置 16 个 3D 场景的同机位矩阵已跑完，GL/Vulkan 全部 exit 0；11/16 的 exact
-≥97%、10/16 的 MAE ≤1，`SurfaceState`/`SurfaceSidedness`/`SpotLights` 基本逐像素一致。仍要
-收口的是 `ShadowCornerProbe`（MAE 3.62）、`ShadowSnap`（3.08）、`ShadowCascadeProbeFar`
-（1.43）、`AssetClosure`（1.26）的阴影边缘带；下一步只看这条采样链，不再整场景重跑。HUD
-同帧断言已落地，最后扩到全部 Example 场景矩阵。
+下一步顺序：GL 兼容档只走 forward；deferred / SSAO / SSR 属于 frontier(Vulkan) 范围，plan 早已
+定稿，不再作为 GL 的阻塞反复讨论。GL 侧只验收 forward 场景、2D/GUI 与 HUD。同一 commit 的
+`SurfaceState` 全 feature 关基线已到 GL/VK exact 99.982%、MAE 0.00006；`HelloMaterial` 的 base
+仍有地形局部差，不拿它做 feature 结论。forward 上 bloom/tonemap 可观测，SSAO/Fog 在这些场景
+没有可观测差异。阴影四个异常在基线收口前不再判断；HUD 同帧断言已落地。
 
 ## viewport 取舍（2026-12-01）
 
-- 保留 `setSceneViewport` / `setGeometryViewport` 两个入口，但它们表达的是内容契约，不是后端开关：
-  3D 相机投影已是 GL 的 Y-up，屏幕/2D 投影按 top-left 行序写；单一实现仍是
-  `setViewportAndScissor`，pass 不得直接传负高度或 bool。`setGeometryViewport` 名字应改成
-  `setScreenSpaceViewport`，避免被读成“所有几何”。
+- 视口方向不是虚函数，也不是 pass 参数：`RenderCapabilities::viewport` 在初始化时一次写明
+  scene / screen-space / fullscreen / offscreen 四类方向，后端构造命令缓冲时复制这份
+  `ViewportConventions`；上层只按内容类型调用 `setSceneViewport` / `setGeometryViewport` /
+  `setFullscreenViewport` / `setOffscreenViewport`，底层按结构体转换。
+- 保留 `setSceneViewport` / `setGeometryViewport` 两个入口，它们表达的是内容契约；pass 不得直接
+  传负高度或 bool。`setGeometryViewport` 名字应改成 `setScreenSpaceViewport`，避免被读成“所有几何”。
 - 不恢复全局 shader Y 翻转，也不推翻动态 `ya_rhi_viewportYSign`：它保留给显式负高度的
   shadow/cube 等 offscreen pass。推翻会重新破坏 3D 场景方向。
 - front face 映射改为常量；负高度 viewport 的反射由后端自身承担，不再按 sign 二次翻
   `glFrontFace`。scissor 的 GL Y 翻译是窗口坐标转换，不是 viewport Y 约定，单独保留。
 - HUD 验收不能再用 screen-only 用例代替：`SceneHudCompositionGL` 已在真实窗口的同一 target 上
   同时断言 3D 行方向与 HUD 左上原点，并做过两侧变异自检；后续真实场景矩阵仍按同一帧截图复核。
+- **修正：front face 不能是常量**。负高度视口靠顶点阶段乘 `ya_rhi_viewportYSign` 模拟，
+  几何镜像会同时反转绕序；常量映射下 `GLViewportOrientationTest.
+  ReversedViewportDoesNotCullFrontFacingGeometry` 量到翻转视口只剩 0 像素（未翻转 3968）。
+  现在 `uploadViewportState()` 在 sign 变化时同时推 `glFrontFace`，用例红→绿。
+
+## 方向不变量（2026-12-01 定）
+
+- 不变量覆盖视口链（scene color/depth/normals + 全屏链 + present + readback）。
+  offscreen/shadow/LUT/cube 按「数据目标」处理，不参与——分界是画面/数据，不是方向。
+- 实测 GL 场景视口：着色器写 `uv.y` 后按存储行读回得到 `2 34 … 225`，即 row 0 是
+  `clip y = −1`（画面底部），与不变量相反；VK 已符合。
+- **定案（2026-12-01）**：不变量是全局的，不是按图像、按 pass 也不是能力位。条款见
+  [architect/domains/rhi.md](../../architect/domains/rhi.md) 的 RHI-INV-01 / RHI-RESP-01 /
+  RHI-RESP-02 / RHI-INV-02。
+- GL 的唯一换算点是 `glViewportForGL` 产出的视口符号 + 顶点阶段那次 `gl_Position.y` 乘法：
+  桌面 GL 的 `glViewport` 不接受负高度，翻转只能落在顶点阶段。`glFrontFace` 由同一符号推出。
+  Vulkan 按矩形原样下发。投影矩阵与 2D ortho 都不带方向。
+- `RenderCapabilities::framebufferOriginBottomLeft` 已删除（它让 `ScreenDraw` 按后端二选一投影，
+  GL 的 2D 因此被画到画面底部，而旧用例把底部当左上，一直绿）；现在只有一份
+  `orthoRH_ZO(0, w, h, 0, -1, 1)`，`SceneHudCompositionGL` 按图像行序断言 HUD 在左上。
+- `flipRowsInPlace` 删除，回读返回图像行序；唯一与显示绑定的翻转在 `blitPresentationImage`。
+- 四个 bool（`ViewportConventions`）删除——混态在类型上不再合法，这是本轮的根因。
+- 代价证据：单翻场景视口会让 presentation 图整体镜像（`ShadowCornerProbe` base 配置
+  mae 0.0880、519500 px），说明"只改一处"必然落在混态；门禁 G3/G4 的 row 0 探针按四类内容
+  分别判定，不拿整帧截图代替。
+- 落地状态：上述条款已全部进代码——四个 bool 删除、`framebufferOriginBottomLeft` 删除、
+  `flipRowsInPlace` 删除、`emitViewportSign` 开关删除；`ya_rhi_viewportYSign` 只剩生成器与 GL sink
+  两个所有者（lint 限定）。两项变异自检：视图方向 no-op → 场景 row 0 用例红；违规符号注入 → lint 红。
 
 ## 历史决策：移植优先
 

@@ -362,9 +362,9 @@ void ScreenDrawRecorder::begin(const Extent2D& extent, uint32_t flightSlot)
 
     const float w = static_cast<float>(extent.width);
     const float h = static_cast<float>(extent.height);
-    const bool  bBottomLeftOrigin = _render != nullptr && _render->getCapabilities().framebufferOriginBottomLeft;
-    _screenOrthoProj = bBottomLeftOrigin ? glm::orthoRH_ZO(0.0f, w, 0.0f, h, -1.0f, 1.0f)
-                                         : glm::orthoRH_ZO(0.0f, w, h, 0.0f, -1.0f, 1.0f);
+    // 2D is authored top-down and the RHI puts clip y = +1 at image row 0, so this mapping is
+    // the same on every backend; the backend has already converted its own NDC convention.
+    _screenOrthoProj = glm::orthoRH_ZO(0.0f, w, h, 0.0f, -1.0f, 1.0f);
 }
 
 void ScreenDrawRecorder::flush(CommandBuffer*             cmdBuf,

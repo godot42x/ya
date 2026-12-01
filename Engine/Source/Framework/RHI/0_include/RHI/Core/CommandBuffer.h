@@ -116,7 +116,7 @@ class CommandBuffer final
     CommandBuffer& operator=(CommandBuffer&&)      = delete;
 
     void                              setFlushPolicy(ECommandFlushPolicy policy) { _flushPolicy = policy; }
-    [[nodiscard]] ECommandFlushPolicy flushPolicy() const { return _flushPolicy; }
+    [[nodiscard]] ECommandFlushPolicy        flushPolicy() const { return _flushPolicy; }
 
     // --- hot commands: inline push ---------------------------------------------------------
     void bindPipeline(IGraphicsPipeline* pipeline)
