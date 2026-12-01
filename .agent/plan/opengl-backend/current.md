@@ -132,6 +132,17 @@
   `flipRowsInPlace` 删除、`emitViewportSign` 开关删除；`ya_rhi_viewportYSign` 只剩生成器与 GL sink
   两个所有者（lint 限定）。两项变异自检：视图方向 no-op → 场景 row 0 用例红；违规符号注入 → lint 红。
 
+## 验收基线（2026-12-01）
+
+- 入口统一为 `./ya shot <Project> --scene … --render-api {opengl,vulkan}`；GL 树与 Vulkan 树用同一份
+  `Runtime.json`（md5 三方一致），场景与分辨率相同。
+- **base（全 feature 关）两后端逐字节相同**：`ShadowCornerProbe`、forward、2560x1440、frame 60，
+  `mae=0.0000 exact=1.0000 changedPx=0`。方向不变量在这一帧上得到端到端证据。
+- 逐个开特性的对照：bloom、tonemap 两端都变化且逐字节相同（`mae=0`）；ssao 与雾在该场景的 forward
+  下两端都不变化，**判据不成立**，不能算通过也不能算失败；ssr 只有 GL 有输出，因为 VK 侧 SSR 本身
+  无输出（`uTexNormal` 恒 0）。
+- 因此 GL 的验收集就是 forward 管线；ssao/ssr 的 deferred 路径属 frontier，见 plan 的裁决。
+
 ## 历史决策：移植优先
 
 GL 的第一版按当前 RHI 类型名重写；历史同源实现只作参考，不整文件替换，也不并行保留两套。

@@ -86,6 +86,32 @@
 - 新增能力只有一条路径：加 `RenderCapabilities` 字段 + 后端如实上报；新增档位只有一条路径：加一行 profile，不改共享 pass（EXT-02）。
 - P4 的烘焙表按 `Tier × Technique` 组织；共享层不出现 tier 宏或按档位分支的运行时 `if`（DEP-01）。
 
+### 能力差异的表达方式（2026-12-01 定）
+
+同一件事在 capability 不同的设备上落到「一份源、多份烘焙产物」，而不是「在共享层抹平」。
+
+- **允许**：绑定种类变体轴（先例 `YA_SKINNING_TEXTURE` 与 `Skinning.slang` 的
+  `loadSkinningBoneMatrix`）、具名降级（先例 `PointShadowIndirectRenderer::_bSupported`）。
+  两者都在烘焙期展开，运行期没有分支。
+- **禁止**：为了让 compatible 档跑通共享 pass，把 frontier 的传输方式改成 compatible 上限所允许的那种
+  （例如把光照实例表从 SSBO 换成定长 UBO）。它让 frontier 承担 compatible 的代价，而且换不掉 compute：
+  macOS 的 GL 4.1 永远没有 compute，点光阴影剔除仍只能走具名降级，结果是「看起来完整、实际仍残」。
+- **不采用**「每后端一份 shader 源」：本仓的结构性保证是同一份定义被多处引用、按构造一致
+  （`LightInstance.slang` 的注释即为此而写）。双写会把这条保证换成若干手工同步点。
+
+### GL 上是否实现 deferred（2026-12-01 裁决）
+
+- 现状：compatible GL 无 SSBO、无 compute、无 indirect。deferred 自身的 SSBO 面只有一处灯实例表
+  （`DeferredFrameResourceSet` 的 `set 0 binding 2` / `LightPass.slang` 的 `uLightInstances`，
+  它自述长度，即无界）；WorldProbe 与 PointShadow 的 SSBO 已被 `isSupported()` 具名降级覆盖。
+- **裁决：维持 forward-only，不实现 GL deferred。** compatible 档的 Technique 只有 Forward；
+  `--render-api opengl --pipeline deferred` 在启动前给出可执行提示并退出，不再走到断言。
+- 重开条件（满足其一，且只按绑定种类变体轴做：新增 `YA_LIGHT_TEXTURE` 轴 + texel 上传路径 +
+  前缀上限常量，frontier 产物逐字节不变）：
+  1. 有内容只在 deferred 下正确、且必须在 macOS GL 上跑；
+  2. 需要 GLES3/WebGL2 出货 deferred；
+  3. 在 Linux/Windows 桌面 GL 4.3+ 上验证 frontier 管线（独立课题，见上）。
+
 ## 移植优先（2026-11-29 用户指示）
 
 历史 main 上有一版**完整可用**的 GL 后端，与今天要的形状同源：它的 `ICommandSink` 声明在
