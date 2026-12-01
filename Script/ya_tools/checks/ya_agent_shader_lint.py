@@ -55,6 +55,13 @@ SPOT_SEQUENCE_MARKER = "lightSpace.w <= 0.0"
 LOCAL_CONSTANT_MARKERS = ("NORMAL_OFFSET_TEXELS", "kNormalOffsetTexels")
 BIAS_LITERAL = re.compile(r"bias\s*=\s*[0-9]")
 REMOVED_CLAMP = re.compile(r"0\.001\s*,\s*0\.02")
+# The Blinn-Phong specular term: deferred (model 2 in LightPass) and forward (PhongLit) both shade a
+# highlight with it, and two spellings disagree exactly where the highlight lands -- a screenshot shows
+# "lighting looks different" and cannot say which side is wrong. Same shape as the PCF loop above.
+BLINN_PHONG_OWNER = "Common/BlinnPhong.slang"
+BLINN_PHONG_CALLERS = ("DeferredRender/LightPass.slang", "PhongLit.slang")
+BLINN_PHONG_ENTRY = "blinnPhongSpecular("
+HALFWAY_VECTOR = re.compile(r"halfwayDir\w*\s*=\s*normalize")
 
 
 def slangs(root: Path) -> list[Path]:
@@ -101,6 +108,13 @@ def check(root: Path) -> list[str]:
         source = path.read_text(encoding="utf-8")
         if relative != SPOT_OWNER and SPOT_SEQUENCE_MARKER in source:
             violations.append(f"{relative}: the spot slice projection is written here; only {SPOT_OWNER} owns it")
+        if relative != BLINN_PHONG_OWNER:
+            for number, line in enumerate(source.splitlines(), start=1):
+                if is_comment(line):
+                    continue
+                if HALFWAY_VECTOR.search(line):
+                    violations.append(
+                        f"{relative}:{number}: a Blinn-Phong halfway vector is written here; only {BLINN_PHONG_OWNER} owns it")
         if relative != FILTER_OWNER:
             for marker in TAP_LOOP_MARKERS:
                 if marker in source:
@@ -125,6 +139,14 @@ def check(root: Path) -> list[str]:
         if "spotShadowTerm(" not in source:
             violations.append(f"{relative}: does not use the shared spot slice sampler (spotShadowTerm()")
 
+    for relative in BLINN_PHONG_CALLERS:
+        path = root / relative
+        if not path.is_file():
+            violations.append(f"{relative}: missing (the guard names a path, so a rename has to update it)")
+            continue
+        if BLINN_PHONG_ENTRY not in path.read_text(encoding="utf-8"):
+            violations.append(f"{relative}: does not use the shared Blinn-Phong term ({BLINN_PHONG_ENTRY})")
+
     return violations
 
 
@@ -134,12 +156,16 @@ def self_test() -> int:
 
     def write_tree(root: Path, patch: dict[str, str] | None = None) -> None:
         for relative, symbol in DIRECTIONAL_PATHS.items():
-            body = f"float f() {{ return directionalDepthSlackWorld({symbol}) + directionalNormalOffsetWorld(); }}\n"
-            body += "float g() { return shadowPcf(0) + spotShadowTerm(0); }\n"
+            body = f"float f() {{ return directionalSlackDepth({symbol}) + directionalNormalOffsetWorld(); }}\n"
+            body += "float g() { return shadowPcf(0) + spotShadowTerm(0) + blinnPhongSpecular(0, 0, 0, 0); }\n"
             (root / relative).parent.mkdir(parents=True, exist_ok=True)
             (root / relative).write_text(body, encoding="utf-8")
         (root / FILTER_OWNER).parent.mkdir(parents=True, exist_ok=True)
         (root / FILTER_OWNER).write_text("float pcf() { int radius = 1; }\n", encoding="utf-8")
+        (root / BLINN_PHONG_OWNER).parent.mkdir(parents=True, exist_ok=True)
+        (root / BLINN_PHONG_OWNER).write_text(
+            "float blinnPhongSpecular(float3 n, float3 l, float3 v, float s) { float3 halfwayDir = normalize(l + v); return 0.0; }\n",
+            encoding="utf-8")
         (root / SPOT_OWNER).parent.mkdir(parents=True, exist_ok=True)
         (root / SPOT_OWNER).write_text("float spot() { if (lightSpace.w <= 0.0) { return 0.0; } }\n",
                                        encoding="utf-8")
@@ -158,6 +184,9 @@ def self_test() -> int:
         ("the removed clamp", {"Filler1.slang": "float x() { return clamp(b, 0.001, 0.02); }\n"}, 1),
         ("a comment quoting the old form", {"Filler2.slang": "// clamp(bias * farPlane, 0.001, 0.02) is gone\n"}, 0),
         ("a second spot projection", {"Filler3.slang": "float s() { return lightSpace.w <= 0.0; }\n"}, 1),
+        ("a second halfway vector", {"Filler4.slang": "float x() { float3 halfwayDir = normalize(a + b); }\n"}, 1),
+        ("a path skips the Blinn-Phong term",
+         {"PhongLit.slang": "float f() { return shadowPcf(0) + spotShadowTerm(0); }\n"}, 1),
         ("an empty shader root", {"Filler0.slang": ""}, 0),
     ]
     failures = 0

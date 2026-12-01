@@ -16,6 +16,7 @@
 #include "Common/DirectionalShadow.slang"
 #include "Common/SpotShadowSampling.slang"
 #include "Common/PointShadow.slang"
+#include "Common/BlinnPhong.slang"
 #include "DeferredRender/PhongParams.slang"
 
 // Shadow permutations. The host always emits both macros with an explicit value;
@@ -189,13 +190,7 @@ VSOutput vertMain(VSInput input)
 // MARK: Fragment Shader helpers
 // ============================================================
 
-float calculateSpec(float3 norm, float3 lightDir, float3 viewDir, float shininess)
-{
-    // Blinn-Phong halfway vector
-    float3 halfwayDir = normalize(lightDir + viewDir);
-    float spec = pow(max(dot(norm, halfwayDir), 0.0), shininess);
-    return spec;
-}
+
 
 float sampleDirectionalCascade(vec3 worldPos, vec3 norm, vec3 lightDir, uint cascadeIndex)
 {
@@ -266,7 +261,7 @@ float3 calculateDirLight(
     const float ambientFactor = 0.03;
     float3 lightDir = normalize(-dirLight.direction);
     float diff = max(dot(norm, lightDir), 0.0);
-    float spec = calculateSpec(norm, lightDir, viewDir, uParams.shininess);
+    float spec = blinnPhongSpecular(norm, lightDir, viewDir, uParams.shininess);
     float3 radiance = dirLight.color * dirLight.intensity;
 
     float3 ambient  = ambientFactor * radiance * diffuseTexColor  * uParams.ambient;
@@ -290,7 +285,7 @@ float3 calculateLightInstance(
     float3 lightDir = normalize(lightInstance.position - fragPos);
 
     float diff = max(dot(norm, lightDir), 0.0);
-    float spec = calculateSpec(norm, lightDir, viewDir, uParams.shininess);
+    float spec = blinnPhongSpecular(norm, lightDir, viewDir, uParams.shininess);
 
     float3 radiance = lightInstance.color * lightInstance.intensity;
     float3 ambient  = ambientFactor * radiance * diffuseTexColor  * uParams.ambient;

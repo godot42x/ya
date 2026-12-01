@@ -5,6 +5,7 @@
 #include "Common/SpotShadowSampling.slang"
 #include "Common/PointShadow.slang"
 #include "Common/Helper.slang"
+#include "Common/BlinnPhong.slang"
 
 // Unified Light Pass — single pass with switch/case on Shading Model ID
 // Reads from unified GBuffer:
@@ -370,8 +371,8 @@ vec3 shadePhong(vec3 worldPos, vec3 N, vec3 V, vec3 albedo, float specIntensity,
     if(uDirectionalLight.hasDirLight){
         vec3 lightDir   = normalize(-uDirectionalLight.dirLight.dir);
         float diff      = max(dot(lightDir, N), 0.0);
-        vec3 halfwayDir = normalize(lightDir + V);
-        float spec      = pow(max(dot(N, halfwayDir), 0.0),shininess);
+        // halfway vector lives in blinnPhongSpecular
+        float spec      = blinnPhongSpecular(N, lightDir, V, shininess);
         float shadow    = calculateDirectionalShadow(worldPos, N, lightDir);
 
         vec3 radiance = uDirectionalLight.dirLight.color * uDirectionalLight.dirLight.intensity;
@@ -385,8 +386,7 @@ vec3 shadePhong(vec3 worldPos, vec3 N, vec3 V, vec3 albedo, float specIntensity,
     {
         vec3  lightDir   = normalize(uLightInstances[i].position - worldPos);
         float diff      = max(dot(lightDir, N), 0.0);
-        vec3  halfwayDir = normalize(lightDir + V);
-        float spec      = pow(max(dot(N, halfwayDir), 0.0),shininess);
+        float spec      = blinnPhongSpecular(N, lightDir, V, shininess);
         float shadow    = calculateLightInstanceShadow(i, worldPos);
 
         float dist = length(uLightInstances[i].position - worldPos);

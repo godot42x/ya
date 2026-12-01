@@ -249,6 +249,10 @@ CHECKS: tuple[Check, ...] = (
     _row("compile-probe-stale", "../Engine/Test/Integration/wasm/test_compile_probe_stale.py"),
     _row("capability-gate-selftest", "../Engine/Test/Integration/capability_gate.py", "--self-test"),
     _row("shader-source", "ya_tools/checks/ya_agent_shader_lint.py", "--strict"),
+    # The scan alone cannot tell a rule that still matches the sources from one that stopped
+    # matching them: this checker's own fixture kept asserting a symbol four renames out of date and
+    # stayed red without anyone seeing it. The self-test is the row that would have caught that.
+    _row("shader-source-selftest", "ya_tools/checks/ya_agent_shader_lint.py", "--self-test"),
     # Generated headers are build products, so a stale one is a state to repair, not a
     # code defect: the row replays the file lists the build itself recorded, so it
     # cannot disagree with the build about membership (a glob did, and reported files
