@@ -116,7 +116,7 @@ struct AppAutomationOptions : AppAutomationRunOptions
     bool                         bRenderGraphTrace = false;
     /// A run driven from code (screenshot / automation config) has nobody in
     /// front of it; taking focus would interrupt the machine user. --no-focus
-    /// forces it on; --focus is the explicit opt-out for a watched run.
+    /// keeps the window hidden; --focus is the explicit opt-out for a watched run.
     bool                         bNoFocus = false;
     AppAutomationShadowOverrides shadow;
     AppAutomationDeferredOverrides deferred;
