@@ -66,11 +66,17 @@ void ShadowMapResources::init(IRender* render, const ShadowMapResourceDesc& desc
                                 std::format("{} Spot Depth IV", desc.viewLabelPrefix));
     YA_CORE_ASSERT(spotResource, "Failed to create spot shadow image");
 
+    // Nearest on purpose: the shadow shaders compare depths themselves (PCF with
+    // explicit texel offsets). Filtering a depth map interpolates depth values
+    // rather than comparison results, which no shader can compensate for, and
+    // whether a depth format filters at all is a device fact -- GL interpolates,
+    // MoltenVK's depth32float silently falls back to nearest, so the same
+    // settings produced soft shadows on one backend and hard ones on the other.
     sampler = resourceFactory->createSampler(SamplerDesc{
         .label        = std::string(desc.samplerLabel),
-        .minFilter    = EFilter::Linear,
-        .magFilter    = EFilter::Linear,
-        .mipmapMode   = ESamplerMipmapMode::Linear,
+        .minFilter    = EFilter::Nearest,
+        .magFilter    = EFilter::Nearest,
+        .mipmapMode   = ESamplerMipmapMode::Nearest,
         .addressModeU = ESamplerAddressMode::ClampToBorder,
         .addressModeV = ESamplerAddressMode::ClampToBorder,
         .addressModeW = ESamplerAddressMode::ClampToBorder,

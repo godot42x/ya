@@ -9,6 +9,7 @@
 #include "ECS/Systems/Components/DirectionComponent.h"
 #include "Scene3D/TransformComponent.h"
 #include "Render3D/Common/PostProcessingStateConfig.h"
+#include "Render3D/Shadow/Common/ShadowSettingsConfig.h"
 #include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/ViewPassResources.h"
 #include "Render3D/Common/ViewTargetStore.h"
@@ -278,6 +279,13 @@ void ForwardRenderPipeline::init(const InitDesc& desc)
     _shadowSettings         = desc.shadowSettings;
     if (_shadowSettings) {
         _frameShadowSettings = *_shadowSettings;
+    }
+    // The persisted shadow settings are one document shared with the deferred
+    // pipeline. Forward used to read only the host's in-memory value, so a
+    // project's saved shadow configuration never reached this tier.
+    _frameShadowSettings = shadow_settings::loadRuntimeSettings(_frameShadowSettings);
+    if (_shadowSettings) {
+        *_shadowSettings = _frameShadowSettings;
     }
 
     initViewResources(desc);
