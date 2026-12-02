@@ -196,6 +196,36 @@ TEST(SceneSerializerDefaultsTest, ChangedFieldsAndNestedSamplerOnly)
     EXPECT_EQ((*propJson)["image"]["samplerConfig"]["filterMode"], "Nearest");
 }
 
+TEST(SceneSerializerDefaultsTest, UnknownComponentFailsTheLoadInsteadOfThinningTheEntity)
+{
+    ensureReflectionReady();
+
+    Scene scene("UnknownComponent");
+    Node* node = scene.createNode3D("Marker", scene.getRootNode());
+    ASSERT_NE(node, nullptr);
+
+    SceneSerializer    serializer(&scene);
+    nlohmann::json document = serializer.serialize();
+    ASSERT_TRUE(document.contains("entities"));
+    ASSERT_FALSE(document["entities"].empty());
+    document["entities"][0]["components"]["ThisComponentDoesNotExist"] = nlohmann::json::object();
+
+    // Loading a scene that names a component this build does not register used to drop the field
+    // and hand back an entity thinner than the one that was authored: it rendered wrong, and saving
+    // wrote the thinner entity back -- the component was gone after one round trip.
+    Scene           target("UnknownComponentTarget");
+    SceneSerializer loader(&target);
+    try {
+        loader.deserialize(document);
+        FAIL() << "an unknown component must fail the load, not thin the entity";
+    }
+    catch (const std::runtime_error& error) {
+        const std::string message = error.what();
+        EXPECT_NE(message.find("ThisComponentDoesNotExist"), std::string::npos) << message;
+        EXPECT_NE(message.find("thinner"), std::string::npos) << message;
+    }
+}
+
 TEST(SceneSerializerDefaultsTest, RoundTripKeepsEditedAndDefaultFields)
 {
     ensureReflectionReady();

@@ -2125,7 +2125,6 @@
             "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1"
           }
         },
-        "MirrorComponent": null,
         "RenderComponent": {
           "RenderingLayer": "Opaque"
         },

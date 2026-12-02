@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <format>
 #include <unordered_map>
 #include <vector>
 
@@ -586,6 +587,7 @@ void SceneSerializer::deserializeComponents(Entity* entity, const nlohmann::json
     };
 
     auto& reg = ECSRegistry::get();
+    std::vector<std::string> unknownTypes;
     for (auto& [typeName, componentJ] : components.items()) {
         if (ignoredComponents.contains(FName(typeName))) {
             continue;
@@ -640,6 +642,30 @@ void SceneSerializer::deserializeComponents(Entity* entity, const nlohmann::json
                 }
             }
         }
+        else {
+            // Not "ignore what this build does not know": the entity would come back thinner than
+            // it was authored, render wrong, and -- because saving writes what is loaded -- lose the
+            // component permanently the first time anyone re-saves the scene.
+            unknownTypes.emplace_back(typeName);
+        }
+    }
+
+    if (!unknownTypes.empty()) {
+        std::string joined;
+        for (const std::string& typeName : unknownTypes) {
+            if (!joined.empty()) {
+                joined += ", ";
+            }
+            joined += typeName;
+        }
+        uint64_t uuid = 0;
+        if (const auto* id = entity->tryGetComponent<IDComponent>()) {
+            uuid = id->_id.value;
+        }
+        throw std::runtime_error(std::format(
+            "entity {} carries component type(s) this build does not register: {}; loading it would "
+            "produce an entity thinner than the one that was authored",
+            uuid, joined));
     }
 }
 
