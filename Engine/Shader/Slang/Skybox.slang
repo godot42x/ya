@@ -22,12 +22,12 @@ struct FrameUBO
 [[vk::binding(0, 0)]] ConstantBuffer<FrameUBO, Std140DataLayout> uFrame;
 [[vk::binding(0, 1)]] SamplerCube                               uSkyBox;
 
-// A View that has no perspective divide sees one parallel direction for every pixel, so
-// it has no field of view to read. Show it the same 60 degree reference a 60 degree
-// perspective View would see: the sky then keeps its scale when the orthographic size
-// changes, and looks like it does in perspective. Deriving it from the View's extents
+// A View that has no perspective divide sees one parallel direction for every pixel, so it
+// has no field of view to read. Show it the 45 degree reference the editor camera is set to,
+// which is what a perspective View of the same scene would see: the sky keeps its scale, and
+// switching the projection does not rescale it. Deriving the reference from the View extents
 // instead smears the whole panorama across the frustum (a fisheye).
-static const float kOrthoReferenceTanHalfFovY = 0.57735026;
+static const float kOrthoReferenceTanHalfFovY = 0.41421356;  // tan(45 / 2)
 
 struct VertexInput
 {

@@ -573,11 +573,23 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
             const float aspect = static_cast<float>(viewExtent.width) / static_cast<float>(viewExtent.height);
             if (_layer->isEditorOrthoXY()) {
                 editorCamera.setRotation({0.0f, 0.0f, 0.0f});
-                constexpr float kHalfHeight = 12.0f;
-                editorCamera.setOrthographic(-kHalfHeight * aspect,
-                                             kHalfHeight * aspect,
-                                             -kHalfHeight,
-                                             kHalfHeight,
+                // The authoring canvas is 24 world units tall, and both projections have to
+                // show it: the orthographic View maps it onto the viewport directly, while the
+                // perspective one has to stand back at the distance where 45 degrees covers the
+                // same box. Pinning that distance is what keeps switching the projection from
+                // rescaling the scene: a fixed camera height next to a fixed canvas made it jump
+                // by 5.8x. Deriving the canvas from the camera height instead was worse in
+                // practice - it shrank the authoring view to 4 units.
+                constexpr float kCanvasHalfHeight = 12.0f;
+                const float framingDistance = kCanvasHalfHeight /
+                                              std::tan(glm::radians(editorCamera._fov) * 0.5f);
+                const glm::vec3& position = editorCamera.getPosition();
+                editorCamera.setPositionAndRotation({position.x, position.y, framingDistance},
+                                                    {0.0f, 0.0f, 0.0f});
+                editorCamera.setOrthographic(-kCanvasHalfHeight * aspect,
+                                             kCanvasHalfHeight * aspect,
+                                             -kCanvasHalfHeight,
+                                             kCanvasHalfHeight,
                                              editorCamera._nearClip,
                                              editorCamera._farClip);
             }
