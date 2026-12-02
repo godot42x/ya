@@ -35,6 +35,10 @@ struct YA_GUI_API FDockHideTabBarAffordance final : UIElement
         _visibility  = EWidgetVisibility::Collapsed;
     }
 
+    /// Its own identity, not "some UIElement": the reveal control has no panel semantics, so a
+    /// tree walk (and a test) that matches on the base index cannot tell it apart from one.
+    [[nodiscard]] type_index_t getTypeIndex() const override { return ya::type_index_v<FDockHideTabBarAffordance>; }
+
     [[nodiscard]] bool containsRevealTriangle(const glm::vec2& logicalPoint) const
     {
         const glm::vec2 local = logicalPoint - _layoutRect.pos;

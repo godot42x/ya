@@ -2628,6 +2628,10 @@ TEST(WidgetLayoutTest, DockHiddenTabBarRevealTriangleShowsStrip)
     hide = findNamedDescendant(*dock, "DockHideTabBar");
     ASSERT_NE(hide, nullptr);
     EXPECT_EQ(hide->getVisibility(), EWidgetVisibility::Visible);
+    // Judge by the type index, not by a name string or dynamic_cast: the affordance lives in a
+    // separate image from some of its users, where RTTI is not a reliable identity.
+    EXPECT_EQ(hide->getTypeIndex(), ya::type_index_v<FDockHideTabBarAffordance>);
+    EXPECT_NE(hide->getTypeIndex(), ya::type_index_v<UIElement>);
     auto* reveal = dynamic_cast<FDockHideTabBarAffordance*>(hide);
     ASSERT_NE(reveal, nullptr);
     EXPECT_TRUE(reveal->containsRevealTriangle(hide->_layoutRect.pos));
