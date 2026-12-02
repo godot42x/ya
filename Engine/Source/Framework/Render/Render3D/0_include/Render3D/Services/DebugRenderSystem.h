@@ -2,6 +2,7 @@
 
 #include "Core/Api.h"
 #include "RHI/Core/RenderAttachmentFormats.h"
+#include "Render3D/Common/DebugNormalSettings.h"
 #include "Render3D/Pipelines/DebugPrimitives.h"
 
 namespace ya
@@ -37,6 +38,9 @@ struct YA_RENDER_3D_API DebugRenderSystem
               const glm::mat4& view,
               uint32_t flightSlot);
     [[nodiscard]] DebugPrimitives::SettingsSnapshot buildSettingsSnapshot() const;
+    /// The debug-normal pass's own view of the snapshot. Values only: the render pipeline decides
+    /// whether anything is drawn at all from bEnabled.
+    [[nodiscard]] DebugNormalSettings buildNormalSettings() const;
     [[nodiscard]] DebugPrimitives&       getPrimitives() { return _primitives; }
     [[nodiscard]] const DebugPrimitives& getPrimitives() const { return _primitives; }
     void requestSettings(const DebugPrimitives::SettingsSnapshot& settings);

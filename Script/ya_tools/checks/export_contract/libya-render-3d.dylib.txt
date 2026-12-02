@@ -153,6 +153,7 @@ ya::DebugRenderSystem::addLineImmediate(glm::vec<3, float, (glm::qualifier)0> co
 ya::DebugRenderSystem::addSphere(glm::vec<3, float, (glm::qualifier)0> const&, float, glm::vec<4, float, (glm::qualifier)0> const&)
 ya::DebugRenderSystem::addSphereImmediate(glm::vec<3, float, (glm::qualifier)0> const&, float, glm::vec<4, float, (glm::qualifier)0> const&)
 ya::DebugRenderSystem::beginFrame()
+ya::DebugRenderSystem::buildNormalSettings() const
 ya::DebugRenderSystem::buildSettingsSnapshot() const
 ya::DebugRenderSystem::destroy()
 ya::DebugRenderSystem::draw(ya::CommandBuffer*, unsigned int, unsigned int, glm::mat<4, 4, float, (glm::qualifier)0> const&, glm::mat<4, 4, float, (glm::qualifier)0> const&, unsigned int)
@@ -192,6 +193,7 @@ ya::DeferredRenderPipeline::beginSubmission()
 ya::DeferredRenderPipeline::beginViewRecording(ya::RenderPipelineFrameContext const&, ya::ViewTargetLease const&, ya::RenderStageContext&, unsigned int&, unsigned int&)
 ya::DeferredRenderPipeline::buildBloomPass(ya::RenderGraph&, ya::ViewTargetLease const&, ya::DeferredFrameResourceSet::ViewResources const*, ya::FrameContext*, ya::Extent2D, unsigned long long, bool, ya::DeferredFrameGraphResources&)
 ya::DeferredRenderPipeline::buildCreateAttachmentTexturesPass(ya::RenderGraph&, ya::ViewTargetLease const&, unsigned long long, ya::DeferredFrameGraphResources&)
+ya::DeferredRenderPipeline::buildDebugNormalsPass(ya::RenderGraph&, ya::RenderStageContext const&, ya::DeferredFrameResourceSet::Binding const&, ya::DeferredFrameResourceSet::ViewResources const*, ya::Extent2D, unsigned long long, ya::DeferredFrameGraphResources&)
 ya::DeferredRenderPipeline::buildEntityIdPass(ya::RenderGraph&, ya::RenderStageContext const&, ya::DeferredFrameResourceSet::Binding const&, ya::DeferredFrameResourceSet::ViewResources const*, ya::ViewOverlayStage::FrameInputs const*, ya::Extent2D, unsigned long long, ya::DeferredFrameGraphResources&)
 ya::DeferredRenderPipeline::buildForwardOpaquePass(ya::RenderGraph&, ya::Extent2D, unsigned long long, ya::DeferredFrameGraphResources&)
 ya::DeferredRenderPipeline::buildForwardTransparentPass(ya::RenderGraph&, ya::RenderStageContext const&, ya::ViewOverlayStage::FrameInputs const*, ya::DeferredFrameResourceSet::ViewResources const*, ya::Extent2D, unsigned long long, ya::DeferredFrameGraphResources&)
@@ -760,6 +762,7 @@ ya::appendParticleCandidates(ya::ParticleExtractionInput const&, std::__1::vecto
 ya::appendText2DCandidates(ya::Text2DExtractionInput const&, std::__1::vector<ya::WorldSpriteCandidate, std::__1::allocator<ya::WorldSpriteCandidate>>&)
 ya::appendTilemapCandidates(ya::TilemapExtractionInput const&, std::__1::vector<ya::WorldSpriteCandidate, std::__1::allocator<ya::WorldSpriteCandidate>>&)
 ya::applyTaaJitter(glm::mat<4, 4, float, (glm::qualifier)0> const&, glm::vec<2, float, (glm::qualifier)0>)
+ya::areAllInstanceRate(std::__1::span<ya::VertexBufferDescription const, 18446744073709551615ul>)
 ya::buildSceneSnapshots(ya::SceneRenderPlan, std::__1::function<std::__1::shared_ptr<ya::SceneSnapshot const> (ya::Scene&)> const&)
 ya::buildTerrainMeshData(ya::TerrainMeshBuildDesc const&)
 ya::buildViewportDebugCatalog(ya::ViewportDebugCatalogInput const&)

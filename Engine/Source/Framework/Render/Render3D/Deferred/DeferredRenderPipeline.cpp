@@ -195,6 +195,7 @@ void allocateDeferredViewPassResources(
     SSAOStage*                                ssaoStage,
     LightStage*                               lightStage,
     EntityIdPass*                     entityIdPass,
+    DebugNormalPass*                  debugNormalPass,
     ViewOverlayStage*                     overlayStage,
     Sprite2DStage*                        spriteStage,
     PostProcessingStage*                      postStage,
@@ -225,6 +226,17 @@ void allocateDeferredViewPassResources(
             &ubo,
             sizeof(ubo),
             resources.entityId.frame);
+    }
+    if (debugNormalPass && frameData) {
+        DebugNormalPass::FrameUBO ubo{};
+        ubo.viewProj = frameData->viewProjection;
+        writeUniformPassBinding(submission,
+                                render,
+                                debugNormalPass->getFrameDSL(),
+                                alignment,
+                                &ubo,
+                                sizeof(ubo),
+                                resources.debugNormals.frame);
     }
     if (overlayStage && frameData) {
         ViewOverlayStage::BillboardFrameUBO ubo{
@@ -841,6 +853,10 @@ void DeferredRenderPipeline::initPipelineState(const InitDesc& desc)
                        EFormat::R32_UINT,
                        _sharedDepthFormat,
                        _resourceContext.frameResources()->getSkinningDSL());
+    _debugNormalPass.init(_render,
+                          _viewColorFormat,
+                          _sharedDepthFormat,
+                          _resourceContext.frameResources()->getSkinningDSL());
     if (currentShadowSettings().isEnabled()) {
         initShadowResources();
     }
@@ -966,6 +982,7 @@ void DeferredRenderPipeline::shutdown()
         _worldProbe.reset();
     }
     _entityIdPass.destroy();
+    _debugNormalPass.destroy();
     _postProcessStage.shutdown();
 
     _pendingResourceRefreshMask      = 0;
@@ -1663,6 +1680,7 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
         _ssaoStage.get(),
         _lightStage.get(),
         &_entityIdPass,
+        &_debugNormalPass,
         _overlayStage.get(),
         _spriteStage.get(),
         &_postProcessStage,
@@ -1756,6 +1774,7 @@ bool DeferredRenderPipeline::buildViewGraph(RenderGraph& graph,
     buildBloomPass(graph, targets, viewResources, &postContext, viewExtent, viewId,
                    frame.bDebugExportsRequested, graphResources);
     buildForwardTransparentPass(graph, stageCtx, &overlayInputs, viewResources, viewExtent, viewId, graphResources);
+    buildDebugNormalsPass(graph, stageCtx, *viewBinding, viewResources, viewExtent, viewId, graphResources);
     buildEntityIdPass(graph, stageCtx, *viewBinding, viewResources, &overlayInputs, viewExtent, viewId, graphResources);
     buildPostprocessPass(graph, viewResources, &postContext, viewExtent, bPostprocessOutputIsSRGB, viewId, graphResources);
 
@@ -2576,6 +2595,67 @@ void DeferredRenderPipeline::buildTransparentLitPass(RenderGraph& graph,
                 .unlitFrameDescriptorSet = frameBinding.unlitFrameDescriptorSet,
             };
             unlitPass->drawTransparent(unlitContext);
+            rgCtx.endRendering();
+        });
+}
+
+void DeferredRenderPipeline::buildDebugNormalsPass(RenderGraph& graph,
+                                                   const RenderStageContext& stageCtx,
+                                                   const DeferredFrameResourceSet::Binding& frameBinding,
+                                                   const DeferredFrameResourceSet::ViewResources* viewResources,
+                                                   Extent2D viewExtent,
+                                                   uint64_t viewId,
+                                                   DeferredFrameGraphResources& graphResources)
+{
+    // Off means no pass at all: the frame's recording stays identical to a build without this
+    // feature, which a pass that draws nothing would not guarantee.
+    const DebugNormalSettings settings =
+        _debugRenderSystem ? _debugRenderSystem->buildNormalSettings() : DebugNormalSettings{};
+    if (!settings.bEnabled) {
+        return;
+    }
+
+    const auto color = graphResources.textures.overlayInput;
+    const auto depth = graphResources.textures.gBufferDepth;
+
+    (void)graph.addPass(
+        makeViewGraphName("Deferred DebugNormals", viewId),
+        [color, depth, viewExtent](RGPassBuilder& passBuilder) {
+            passBuilder.declareRaster({
+                .renderArea = {.pos = {0, 0}, .extent = viewExtent.toVec2()},
+                .layerCount = 1,
+                .colors = {{
+                    .color       = color,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                }},
+                .depth = RGDepthAttachmentDesc{
+                    .depth       = depth,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
+                },
+            });
+        },
+        [stageCtx,
+         debugNormalPass = &_debugNormalPass,
+         settings,
+         skinningDescriptorSet = frameBinding.skinningDescriptorSet,
+         bindings = viewResources ? viewResources->debugNormals : DebugNormalPassBindings{}](
+            RGRenderContext& rgCtx) {
+            const auto viewExtent = rgCtx.getRasterPassExecutionParams().getRenderExtent();
+            rgCtx.beginDeclaredRasterRendering();
+            if (stageCtx.frameData) {
+                debugNormalPass->execute(&rgCtx.getCommandBuffer(),
+                                         viewExtent.width,
+                                         viewExtent.height,
+                                         stageCtx.frameData->viewProjection,
+                                         *stageCtx.frameData,
+                                         skinningDescriptorSet,
+                                         bindings,
+                                         settings);
+            }
             rgCtx.endRendering();
         });
 }

@@ -1,3 +1,4 @@
+#include "Core/Config/ConfigManager.h"
 #include "Core/Input/InputManager.h"
 #include "Audio/AudioSystem.h"
 #include "GameEditor/EditorLayerInternal.h"
@@ -133,6 +134,65 @@ void EditorLayer::onUpdate(float dt)
     if (Scene* scene = getHierarchyScene()) {
         refreshPrefabInstances(*scene);
     }
+    pushDebugNormalSelection();
+}
+
+namespace
+{
+
+bool loadPersistedOption(const char* key, bool fallback)
+{
+    return ConfigManager::get().getOr<bool>("editor", key, fallback);
+}
+
+} // namespace
+
+void EditorLayer::pushDebugNormalSelection()
+{
+    auto* app = App::get();
+    if (app == nullptr) {
+        return;
+    }
+    auto& renderServices = app->getRenderServices();
+    if (!renderServices.hasRenderRuntime()) {
+        return;
+    }
+
+    auto settings = renderServices.getDebugRenderSettings();
+    if (!_bDebugViewOptionsLoaded) {
+        _bDebugViewOptionsLoaded      = true;
+        settings.bEnabled             = loadPersistedOption("debug.primitives.enabled", settings.bEnabled);
+        settings.bDepthTest           = loadPersistedOption("debug.primitives.depthTest", settings.bDepthTest);
+        settings.bDrawLines           = loadPersistedOption("debug.primitives.drawLines", settings.bDrawLines);
+        settings.bDrawShapes          = loadPersistedOption("debug.primitives.drawShapes", settings.bDrawShapes);
+        settings.bDrawMeshNormals     = loadPersistedOption("debug.normals.enabled", false);
+        settings.bNormalLinesStatic   = loadPersistedOption("debug.normals.static", true);
+        settings.bNormalLinesSkinned  = loadPersistedOption("debug.normals.skinned", true);
+        settings.bNormalLinesOnlySelected =
+            loadPersistedOption("debug.normals.onlySelected", true);
+        settings.bNormalLinesColorByNormal =
+            loadPersistedOption("debug.normals.colorByDirection", true);
+        renderServices.requestDebugRenderSettings(settings);
+    }
+
+    if (!settings.bDrawMeshNormals) {
+        // Forgetting the id while the view is off keeps a later enable from filtering to an entity
+        // that has been deselected (or deleted) in the meantime.
+        _normalSelectionEntity = 0;
+        return;
+    }
+
+    const Entity* selected = getSelectedEntity();
+    const auto    handle   = (selected != nullptr && selected->isValid())
+                                 ? static_cast<uint32_t>(selected->getHandle())
+                                 : 0u;
+    if (handle == _normalSelectionEntity) {
+        return;
+    }
+    _normalSelectionEntity                  = handle;
+    settings.normalLinesSelectedEntityCount = handle == 0u ? 0u : 1u;
+    settings.normalLinesSelectedEntities[0] = handle;
+    renderServices.requestDebugRenderSettings(settings);
 }
 
 void EditorLayer::setSequenceCameraProvider(uint64_t providerId, SequenceCameraProvider provider)

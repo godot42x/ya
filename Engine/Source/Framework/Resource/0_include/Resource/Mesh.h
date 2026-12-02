@@ -67,6 +67,16 @@ struct YA_RESOURCE_API Mesh
         cmdBuf->drawIndexed(_indexCount, 1, 0, 0, 0);
     }
 
+    /// Bind the vertex streams only: no index buffer, no draw. A pass that expands one
+    /// instance per vertex issues its own vertex count and must not bind an index buffer.
+    void bindVertexStreams(CommandBuffer* cmdBuf) const
+    {
+        cmdBuf->bindVertexBuffer(0, _vertexBuffer.get(), _vertexBufferOffset);
+        if (!_optVertexBuffers.empty()) {
+            cmdBuf->bindVertexBuffer(1, _optVertexBuffers[0].get(), _optVertexBufferOffsets[0]);
+        }
+    }
+
     void draw(CommandBuffer* cmdBuf) const
     {
         if (hasSkinningVertexBuffer()) {

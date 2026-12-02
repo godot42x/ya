@@ -69,18 +69,16 @@ void DebugPrimitives::beginFrame()
 
 DebugPrimitives::SettingsSnapshot DebugPrimitives::buildSettingsSnapshot() const
 {
-    return {
-        .bEnabled            = _bEnabled,
-        .bDepthTest          = _bDepthTest,
-        .bDrawLines          = _bDrawLines,
-        .bDrawShapes         = _bDrawShapes,
-        .pendingLineCount    = _queuedLineVertices.size() / 2,
-        .pendingShapeCount   = _queuedShapeInstances.size(),
-        .frameLineCount      = _frameLineVertices.size() / 2,
-        .frameShapeCount     = _frameShapeInstances.size(),
-        .immediateLineCount  = _immediateLineVertices.size() / 2,
-        .immediateShapeCount = _immediateShapeInstances.size(),
-    };
+    // Start from the settings in force and fill in only the counters: any field the snapshot
+    // gains must flow through here without being listed again.
+    SettingsSnapshot snapshot = _settings;
+    snapshot.pendingLineCount    = _queuedLineVertices.size() / 2;
+    snapshot.pendingShapeCount   = _queuedShapeInstances.size();
+    snapshot.frameLineCount      = _frameLineVertices.size() / 2;
+    snapshot.frameShapeCount     = _frameShapeInstances.size();
+    snapshot.immediateLineCount  = _immediateLineVertices.size() / 2;
+    snapshot.immediateShapeCount = _immediateShapeInstances.size();
+    return snapshot;
 }
 
 void DebugPrimitives::requestSettings(const SettingsSnapshot& settings)
@@ -95,10 +93,7 @@ void DebugPrimitives::applyPendingSettings()
         return;
     }
 
-    _bEnabled         = _pendingSettings.bEnabled;
-    _bDepthTest       = _pendingSettings.bDepthTest;
-    _bDrawLines       = _pendingSettings.bDrawLines;
-    _bDrawShapes      = _pendingSettings.bDrawShapes;
+    _settings         = _pendingSettings;
     _bSettingsPending = false;
 }
 
@@ -191,7 +186,7 @@ void DebugPrimitives::draw(CommandBuffer*  cmdBuf,
                            const glm::mat4& view,
                            uint32_t         flightSlot)
 {
-    if (!_bEnabled || !cmdBuf || viewWidth == 0 || viewHeight == 0) {
+    if (!_settings.bEnabled || !cmdBuf || viewWidth == 0 || viewHeight == 0) {
         return;
     }
 
@@ -201,7 +196,7 @@ void DebugPrimitives::draw(CommandBuffer*  cmdBuf,
     updateFrameUBO(flightSlot);
     const uint32_t recordingFlight = flightSlot % MAX_FLIGHTS_IN_FLIGHT;
 
-    if (_bDrawLines) {
+    if (_settings.bDrawLines) {
         if (!_frameLineVertices.empty()) {
             drawLines(cmdBuf, viewWidth, viewHeight, recordingFlight, _frameLineVertices);
         }
@@ -209,7 +204,7 @@ void DebugPrimitives::draw(CommandBuffer*  cmdBuf,
             drawLines(cmdBuf, viewWidth, viewHeight, recordingFlight, _immediateLineVertices);
         }
     }
-    if (_bDrawShapes) {
+    if (_settings.bDrawShapes) {
         if (!_frameShapeInstances.empty()) {
             drawShapes(cmdBuf, viewWidth, viewHeight, recordingFlight, _frameShapeInstances);
         }
@@ -365,7 +360,7 @@ void DebugPrimitives::updateDepthState()
         }
 
         auto ci                                   = pipeline->getDesc();
-        ci.depthStencilState.bDepthTestEnable     = _bDepthTest;
+        ci.depthStencilState.bDepthTestEnable     = _settings.bDepthTest;
         ci.depthStencilState.bDepthWriteEnable    = false;
         ci.depthStencilState.depthCompareOp       = ECompareOp::LessOrEqual;
         pipeline->updateDesc(std::move(ci));

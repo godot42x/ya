@@ -45,6 +45,11 @@ struct EntityIdPassBindings
     UniformBufferPassBinding frame;
 };
 
+struct DebugNormalPassBindings
+{
+    UniformBufferPassBinding frame;
+};
+
 struct OverlayPassBindings
 {
     UniformBufferPassBinding        billboardFrame;

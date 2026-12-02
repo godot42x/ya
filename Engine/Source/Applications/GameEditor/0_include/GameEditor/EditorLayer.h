@@ -141,6 +141,13 @@ struct YA_GAME_EDITOR_API EditorLayer
     /// requests them outside authoring. One switch by design -- a per-object
     /// flag would scatter gizmo state through scene data.
     bool      _bShowEditorGizmos           = false;
+    /// Entity the normal view is currently filtered to. Cached so the settings are only rewritten
+    /// when the selection actually moves; 0 means "nothing selected".
+    uint32_t  _normalSelectionEntity       = 0;
+    /// The persisted debug-view options are pushed once, on the first tick that has a render
+    /// runtime: the panel is built lazily, so a session that never opens it must still start with
+    /// the options the last session left behind.
+    bool      _bDebugViewOptionsLoaded     = false;
     /// Play keeps simulating, but viewport clicks and keys stay with the
     /// editor so a sprite can be picked. Cleared when the session stops.
     bool      _bRuntimeInputDetached       = false;
@@ -534,6 +541,9 @@ struct YA_GAME_EDITOR_API EditorLayer
 
     Entity*  getSelectedEntity() const { return _selections.empty() ? nullptr : _selections.front(); }
     uint64_t getSelectedEntityUUID() const { return _selectedEntityUUID; }
+    /// Push the current selection into the debug-normal settings. The pass filters to the entities
+    /// it is handed, so "selected" is decided here, not in the renderer.
+    void pushDebugNormalSelection();
     /// The camera the camera-preview inset shows: the selected entity when it
     /// holds a camera, otherwise nothing.
     [[nodiscard]] Entity* getCameraPreviewEntity() const;

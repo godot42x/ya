@@ -1,5 +1,7 @@
 #include "Render3D/Services/DebugRenderSystem.h"
 
+#include <algorithm>
+
 namespace ya
 {
 
@@ -84,6 +86,25 @@ void DebugRenderSystem::draw(CommandBuffer*  cmdBuf,
                              uint32_t         flightSlot)
 {
     _primitives.draw(cmdBuf, viewWidth, viewHeight, projection, view, flightSlot);
+}
+
+DebugNormalSettings DebugRenderSystem::buildNormalSettings() const
+{
+    const auto snapshot = buildSettingsSnapshot();
+
+    DebugNormalSettings settings{};
+    settings.bEnabled            = snapshot.bDrawMeshNormals;
+    settings.bDrawStatic         = snapshot.bNormalLinesStatic;
+    settings.bDrawSkinned        = snapshot.bNormalLinesSkinned;
+    settings.bDepthTest          = snapshot.bDepthTest;
+    settings.bOnlySelected       = snapshot.bNormalLinesOnlySelected;
+    settings.selectedEntities    = snapshot.normalLinesSelectedEntities;
+    settings.selectedEntityCount = std::min(snapshot.normalLinesSelectedEntityCount,
+                                            kMaxDebugNormalSelectedEntities);
+    settings.maxMeshes           = snapshot.normalLinesMaxMeshes;
+    settings.lineLengthScale     = snapshot.normalLinesLengthScale;
+    settings.bColorByNormal      = snapshot.bNormalLinesColorByNormal;
+    return settings;
 }
 
 DebugPrimitives::SettingsSnapshot DebugRenderSystem::buildSettingsSnapshot() const

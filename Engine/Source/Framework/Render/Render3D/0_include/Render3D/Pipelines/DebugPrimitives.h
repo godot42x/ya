@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Render3D/Common/DebugNormalSettings.h"
 #include "Core/Math/Geometry.h"
 #include "RHI/Core/RenderAttachmentFormats.h"
 #include "RHI/Core/Buffer.h"
@@ -24,6 +25,18 @@ struct DebugPrimitives
         bool bDepthTest = true;
         bool bDrawLines = true;
         bool bDrawShapes = true;
+
+        // Mesh-normal view. The editor resolves the selection to mesh entity ids and pushes
+        // them here; the render side expands the lines on the GPU from the frame's draw buckets.
+        bool     bDrawMeshNormals          = false;
+        bool     bNormalLinesStatic        = true;
+        bool     bNormalLinesSkinned       = true;
+        bool     bNormalLinesOnlySelected  = true;
+        bool     bNormalLinesColorByNormal = true;
+        std::array<uint32_t, kMaxDebugNormalSelectedEntities> normalLinesSelectedEntities{};
+        uint32_t normalLinesSelectedEntityCount = 0;
+        uint32_t normalLinesMaxMeshes           = 64;
+        float    normalLinesLengthScale         = 0.05f;
 
         size_t pendingLineCount   = 0;
         size_t pendingShapeCount  = 0;
@@ -114,10 +127,10 @@ struct DebugPrimitives
     void requestSettings(const SettingsSnapshot& settings);
 
   private:
-    bool _bEnabled          = true;
-    bool _bDepthTest        = true;
-    bool _bDrawLines        = true;
-    bool _bDrawShapes       = true;
+    /// The settings in force. Held as the snapshot itself, not as one member per field: a field
+    /// added to SettingsSnapshot must survive requestSettings -> buildSettingsSnapshot without a
+    /// second list here that silently drops it. The counters are outputs, rewritten on rebuild.
+    SettingsSnapshot _settings{};
     bool _bSettingsPending  = false;
     SettingsSnapshot _pendingSettings{};
 

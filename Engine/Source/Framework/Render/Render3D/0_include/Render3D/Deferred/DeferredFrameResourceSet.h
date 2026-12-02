@@ -101,6 +101,7 @@ class YA_RENDER_3D_API DeferredFrameResourceSet : public PerFlightFrameResourceS
         SSAOPassBindings            ssao{};
         DeferredLightingPassBindings lighting{};
         EntityIdPassBindings        entityId{};
+        DebugNormalPassBindings     debugNormals{};
         OverlayPassBindings         overlay{};
         Sprite2DPassBindings        sprite{};
         PostprocessPassBindings     post{};

@@ -14,6 +14,7 @@
 #include "RHI/Render.h"
 #include "Render3D/ViewRenderData.h"
 #include "Render3D/Common/IRenderPipeline.h"
+#include "Render3D/Common/DebugNormalPass.h"
 #include "Render3D/Common/EntityIdPass.h"
 #include "Render3D/Common/PostProcessingStage.h"
 #include "Render3D/Common/PostProcessingState.h"
@@ -184,6 +185,7 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
     uint32_t           _pendingResourceRefreshMask = 0;
     // ── Frame state ───────────────────────────────────────────────────
     EntityIdPass       _entityIdPass{};
+    DebugNormalPass    _debugNormalPass{};
     ShadowSettings             _frameShadowSettings = ShadowSettings::fromQuality(EShadowQuality::Off);
     std::unique_ptr<RenderGraphExecutor> _graphExecutor;
 
@@ -404,6 +406,14 @@ struct YA_RENDER_3D_API DeferredRenderPipeline : public IRenderPipeline
                                      Extent2D viewExtent,
                                      uint64_t viewId,
                                      DeferredFrameGraphResources& graphResources);
+    void buildDebugNormalsPass(RenderGraph& graph,
+                               const RenderStageContext& stageCtx,
+                               const DeferredFrameResourceSet::Binding& frameBinding,
+                               const DeferredFrameResourceSet::ViewResources* viewResources,
+                               Extent2D viewExtent,
+                               uint64_t viewId,
+                               DeferredFrameGraphResources& graphResources);
+
     void buildEntityIdPass(RenderGraph& graph,
                            const RenderStageContext& stageCtx,
                            const DeferredFrameResourceSet::Binding& frameBinding,

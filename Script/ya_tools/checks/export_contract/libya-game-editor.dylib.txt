@@ -266,6 +266,7 @@ ya::EditorLayer::openProjectInPlace(std::__1::basic_string<char, std::__1::char_
 ya::EditorLayer::persistDebugGroupState(int)
 ya::EditorLayer::pickEntity(float, float)
 ya::EditorLayer::playAudioPreview(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::EditorLayer::pushDebugNormalSelection()
 ya::EditorLayer::refreshProjectBrowser()
 ya::EditorLayer::removeViewportShown()
 ya::EditorLayer::requestName(ya::FEditorNamePrompt)
