@@ -1,6 +1,6 @@
 # RHI 后端的 dispatcher 归属
 
-状态：**待实现**。目标是把「能看见所有后端的 dispatcher」收进一个聚合 target，让每个后端 target 只带自己的实现。
+状态：**已实现**。目标是把「能看见所有后端的 dispatcher」收进一个聚合 target，让每个后端 target 只带自己的实现。
 
 ## 问题
 
@@ -40,3 +40,18 @@ target，唯一需要认识所有后端的 dispatcher 放在聚合 target 里，
 
 - 不搬参考实现里的 GL 代码本体，这次只调整归属。
 - 不动 `Backend/OpenGL/` 与 `Backend/Vulkan/` 里的实现文件。
+## 结果
+
+| target | 内容 |
+| --- | --- |
+| `ya-rhi-backends`（新） | `Render`/`Pipeline`/`DescriptorSet`/`RenderPass`/`FrameBuffer`/`Swapchain` 这六个 dispatcher |
+| `ya-rhi-vulkan` / `ya-rhi-gl` | 只有各自的具体类型 |
+| `ya-rhi-backend-common` | `Texture`/`TextureLibrary`/`STB`/`FrameBufferCompat` |
+| `ya-rhi` | 接口层 + `IRender.cpp` |
+
+双后端配置下 `libya-rhi-vulkan` 的 GL 符号从 167 个降到 **0**（`nm -gU` 实测），双后端产物与拆分前逐像素相同，
+全量 2259 通过、0 失败。三种配置（双后端 / Vulkan-only / GL-only）都构建通过，后两种各跑过一次真实出图。
+
+一个容易误判的点：`GUIWindowManagerTest.DragOverlaySessionIsExemptFromFocusAndInput` 单独用 `--gtest_filter` 跑会失败
+（SDL 要 Vulkan surface，这台机器的 portability 库不提供），但在全量里通过——它依赖前面用例初始化过的 SDL 状态，
+不是回归。
