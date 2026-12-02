@@ -79,6 +79,20 @@ VERIFIED_LINE = re.compile(
 )
 
 
+# Code that only one backend compiles. A default build does not compile these files at all, so a
+# break in them passes every build and every gate run there -- it surfaces the next time someone
+# builds that lane, which is how a shader-hash signature change broke the GL build for a day.
+GL_ONLY_PREFIXES = (
+    "Engine/Source/Framework/RHI/Backend/OpenGL/",
+    "Engine/Source/Framework/RHI/ShaderGLSL/",
+)
+# Either attestation shape is fine: on its own, or appended to the Vulkan one. `exempt` is not --
+# the GL build is a thing the author can run, and the whole point of this rule is that nothing else
+# in the loop would notice.
+GL_VERIFIED_LINE = re.compile(r"^Verified:[^\r\n]*?[; \t]gl=\S[^\r\n]*?[ \t]+exit=0",
+                               re.IGNORECASE | re.MULTILINE)
+
+
 def git(*args: str) -> str:
     out = launch.probe(["git", *args], cwd=ROOT, capture_output=True, text=True)
     if out.returncode != 0:
@@ -142,9 +156,23 @@ def touches_capability_surface(paths: list[str]) -> bool:
     return any(p.startswith(CAPABILITY_PREFIXES) and not p.endswith(".md") for p in paths)
 
 
+def capability_paths(paths: list[str]) -> list[str]:
+    return [p for p in paths if p.startswith(CAPABILITY_PREFIXES) and not p.endswith(".md")]
+
+
+def only_gl(paths: list[str]) -> bool:
+    """True when every capability file in the commit is compiled by the GL backend alone."""
+    files = capability_paths(paths)
+    return bool(files) and all(p.startswith(GL_ONLY_PREFIXES) for p in files)
+
+
 def check_capability_verification(paths: list[str], message: str) -> list[str]:
     """Check the shape of a Vulkan attestation; commands are not executed here."""
-    if not touches_capability_surface(paths):
+    if not capability_paths(paths):
+        return []
+    # A commit that only touches GL-only code has no Vulkan side to attest: demanding one would
+    # train authors to write `exempt`, which is the habit this gate exists to prevent.
+    if only_gl(paths):
         return []
     if EXEMPT_LINE.search(message):
         return []
@@ -156,6 +184,26 @@ def check_capability_verification(paths: list[str], message: str) -> list[str]:
         "    Verified: vulkan=<command> exit=0",
         "or an explicit exemption: `Verified: exempt <reason>`.",
         "The gate checks message syntax only. Run the command and retain its evidence.",
+    ]
+
+
+def check_gl_verification(paths: list[str], message: str) -> list[str]:
+    """GL-only code needs evidence from the GL build, which nothing else in this loop checks.
+
+    A Vulkan attestation says the other lane is fine; it cannot say this file compiles, because the
+    default build never compiles it. \`Verified: exempt\` is refused on purpose: the GL build is
+    runnable, and accepting an exemption here would restore the blind spot this rule closes.
+    """
+    if not any(p.startswith(GL_ONLY_PREFIXES) and not p.endswith(".md") for p in paths):
+        return []
+    if GL_VERIFIED_LINE.search(message):
+        return []
+    return [
+        "GL-only backend code needs a GL-build verification attestation:",
+        "    Verified: gl=<command built and run in a GL-only tree> exit=0",
+        "    (a combined `Verified: vulkan=... exit=0; gl=... exit=0` satisfies both)",
+        "The default build does not compile these files, so no other gate can see a break in them,",
+        "and `Verified: exempt` does not apply: the GL build is runnable.",
     ]
 
 
@@ -583,7 +631,8 @@ def run_staged() -> int:
     message = read_commit_message() if message_given else ""
     issues: list[Issue] = []
     if message_given:
-        issues += gate_issues(check_message(message), check_capability_verification(paths, message))
+        issues += gate_issues(check_message(message), check_capability_verification(paths, message),
+                              check_gl_verification(paths, message))
     issues += gate_issues(lint_docs(paths))
     issues += check_staged_sources(paths, message)
     blocking, warnings = split_issues(issues)
@@ -605,7 +654,8 @@ def run_range(span: str) -> int:
         subjects.append(subject)
         paths = [p for p in git("show", "--name-only", "--format=", sha).splitlines() if p]
         message = git("log", "-1", "--format=%B", sha)
-        issues = (gate_issues(check_message(subject), check_capability_verification(paths, message))
+        issues = (gate_issues(check_message(subject), check_capability_verification(paths, message),
+                              check_gl_verification(paths, message))
                   + check_commit_sources(sha, message))
         blocking, warnings = split_issues(issues)
         print_warnings(warnings)
@@ -632,6 +682,8 @@ def run_range(span: str) -> int:
 def run_self_test() -> int:
     """Exercise every rule in both directions, and prove the warn valve cannot deadlock."""
     gpu = ["Engine/Source/Framework/RHI/Core/TextureUploadService.cpp"]
+    gl = ["Engine/Source/Framework/RHI/Backend/OpenGL/GLPipeline.cpp"]
+    gl_run = "Verified: gl=./ya b ya-runtime (GL-only tree) exit=0"
     docs = [".agent/skills/ya-build/SKILL.md"]
     real = ("Verified: vulkan=uv run --python 3.12 python "
             "Engine/Test/Integration/capability_gate.py --backend vulkan --strict exit=0")
@@ -639,6 +691,11 @@ def run_self_test() -> int:
         ("GPU path without a verification line is rejected", gpu, "[rhi] x\n", True),
         ("GPU path with a Vulkan attestation passes", gpu, "[rhi] x\n\n" + real + "\n", False),
         ("a bare claim (Verified: tested) is rejected", gpu, "[rhi] x\n\nVerified: tested\n", True),
+        ("GL-only path with only a Vulkan attestation is rejected", gl, "[gl] x\n\n" + real + "\n", True),
+        ("GL-only path with its own GL attestation passes", gl, "[gl] x\n\n" + gl_run + "\n", False),
+        ("GL-only path cannot be exempted", gl, "[gl] x\n\nVerified: exempt comment reflow\n", True),
+        ("a mixed commit still needs both attestations", gl + gpu,
+         "[rhi] x\n\n" + real + "\n", True),
         ("explicit exemption passes", gpu, "[rhi] x\n\nVerified: exempt comments only\n", False),
         ("a docs-only commit is not asked", docs, "[docs] x\n", False),
     ]
@@ -646,7 +703,7 @@ def run_self_test() -> int:
     total = 0
     for name, paths, message, expect_problem in cases:
         total += 1
-        problems = check_capability_verification(paths, message)
+        problems = check_capability_verification(paths, message) + check_gl_verification(paths, message)
         ok = bool(problems) == expect_problem
         print(f"self-test {'PASS' if ok else 'FAIL'}: {name}")
         if not ok:
