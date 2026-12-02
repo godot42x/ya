@@ -352,7 +352,10 @@ void GLRender::deriveCapabilities()
     // API floors, not guesses: geometry shaders are GL 3.2 / ES 3.2, compute and shader
     // storage buffers GL 4.3 / ES 3.1, indirect draws GL 4.0 / ES 3.1 and the counted form
     // GL 4.6 / ES 3.2. Mesh and task shaders exist in no GL version this backend can meet.
-    _capabilities.geometryShader = atLeast(3, 2);
+    // Same rule as the indirect draws below: the CONTEXT has geometry stages from GL 3.2 on, but
+    // this backend's program builder refuses any module that carries one, so the honest bit is
+    // false -- a caller that read true here would build a program and get it refused at replay.
+    _capabilities.geometryShader = false;
     const bool bComputeFloor     = bEs ? atLeast(3, 1) : atLeast(4, 3);
     _capabilities.computeShader  = bComputeFloor;
     _capabilities.storageBuffer  = bComputeFloor;

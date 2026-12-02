@@ -116,7 +116,7 @@ void RenderRuntime::initShaderSystems(const InitDesc& desc)
         _shaderHotReload = std::make_unique<ShaderHotReload>(_shaderStorage, std::string(kShaderRoot));
     }
 
-    _shaderStorage->preloadAsync({
+    std::vector<ShaderDesc> preload{
         ShaderDesc{.shaderName = "Unlit.slang"},
         ShaderDesc{.shaderName = "SimpleMaterial.slang"},
         ShaderDesc{
@@ -126,7 +126,6 @@ void RenderRuntime::initShaderSystems(const InitDesc& desc)
                 ShaderDesc::StageFile{.stage = EShaderStage::Fragment, .file = "Sprite2DScreen.slang"},
             },
         },
-        ShaderDesc{.shaderName = "DebugRender.slang"},
         ShaderDesc{.shaderName = "DebugPrimitiveLine.slang"},
         ShaderDesc{.shaderName = "DebugPrimitiveShape.slang"},
         ShaderDesc{.shaderName = "Skybox.slang"},
@@ -134,7 +133,14 @@ void RenderRuntime::initShaderSystems(const InitDesc& desc)
         ShaderDesc{.shaderName = "Shadow/PointShadowCull.comp.slang"},
         ShaderDesc{.shaderName = "Shadow/PointShadowIndirect.slang"},
         ShaderDesc{.shaderName = "Misc/pbr_generate_brdf_lut.slang"},
-    });
+    };
+    // DebugRender is the one shader here that carries a geometry stage. A backend without one (the
+    // GL compatible target) refuses the module by name, so preloading it asks for a failure on
+    // every run: the capability bit decides whether the shader is requested at all.
+    if (_render && _render->supportsGeometryShader()) {
+        preload.push_back(ShaderDesc{.shaderName = "DebugRender.slang"});
+    }
+    _shaderStorage->preloadAsync(preload);
     _deleter.push("ShaderStorage", [this](void*)
                   { _shaderStorage.reset(); });
     if (_shaderHotReload != nullptr) {
