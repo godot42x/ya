@@ -6,6 +6,7 @@
 #include "Core/Log.h"
 #include "RHI/Core/DescriptorSet.h"
 #include "RHI/RenderDefines.h"
+#include "RHI/Backend/Vulkan/VulkanDescriptorSet.h"
 #include "RHI/Backend/Vulkan/VulkanPipeline.h"
 #include "RHI/Backend/Vulkan/VulkanRender.h"
 #include "RHI/Backend/Vulkan/VulkanUtils.h"
@@ -541,16 +542,14 @@ bool VulkanPipeline::createPipelineInternal()
         if (reflectPipelineLayout) {
             std::vector<stdptr<IDescriptorSetLayout>> dslPtrs;
             for (const auto& dslDesc : merged.descriptorSetLayouts) {
-                auto dsl = IDescriptorSetLayout::create(reinterpret_cast<IRender*>(_render), dslDesc);
+                auto dsl = makeShared<VulkanDescriptorSetLayout>(_render, dslDesc);
                 _derivedDSLs.push_back(dsl);
                 dslPtrs.push_back(dsl);
             }
 
-            _derivedPipelineLayout = IPipelineLayout::create(
-                reinterpret_cast<IRender*>(_render),
-                std::format("Derived_PipelineLayout_{}", shaderCacheKey),
-                merged.pushConstants,
-                dslPtrs);
+            auto pipLayout = makeShared<VulkanPipelineLayout>(_render, std::format("Derived_PipelineLayout_{}", shaderCacheKey));
+            pipLayout->create(merged.pushConstants, dslPtrs);
+            _derivedPipelineLayout = pipLayout;
 
             _pipelineLayout = _derivedPipelineLayout->as<VulkanPipelineLayout>();
         }
@@ -930,16 +929,14 @@ bool VulkanComputePipeline::createPipelineInternal()
 
         std::vector<stdptr<IDescriptorSetLayout>> dslPtrs;
         for (const auto& dslDesc : merged.descriptorSetLayouts) {
-            auto dsl = IDescriptorSetLayout::create(reinterpret_cast<IRender*>(_render), dslDesc);
+            auto dsl = makeShared<VulkanDescriptorSetLayout>(_render, dslDesc);
             _derivedDSLs.push_back(dsl);
             dslPtrs.push_back(dsl);
         }
 
-        _derivedPipelineLayout = IPipelineLayout::create(
-            reinterpret_cast<IRender*>(_render),
-            std::format("Derived_PipelineLayout_{}", shaderCacheKey),
-            merged.pushConstants,
-            dslPtrs);
+        auto pipLayout = makeShared<VulkanPipelineLayout>(_render, std::format("Derived_PipelineLayout_{}", shaderCacheKey));
+        pipLayout->create(merged.pushConstants, dslPtrs);
+        _derivedPipelineLayout = pipLayout;
 
         _pipelineLayout = _derivedPipelineLayout->as<VulkanPipelineLayout>();
     }

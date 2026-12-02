@@ -9,28 +9,31 @@
 guard variable for ya::reflection::Meta::ManipulateSpec::name
 typeinfo for ya::GLCommandSink
 typeinfo for ya::GLDescriptorHelper
+typeinfo for ya::GLDescriptorPool
 typeinfo for ya::GLFrameBuffer
 typeinfo for ya::GLGraphicsPipeline
 typeinfo for ya::GLRender
+typeinfo for ya::GLRenderPass
 typeinfo for ya::GLRenderSurfaceContext
 typeinfo for ya::GLSwapchain
-typeinfo for ya::IRender
 typeinfo name for ya::GLCommandSink
 typeinfo name for ya::GLDescriptorHelper
+typeinfo name for ya::GLDescriptorPool
 typeinfo name for ya::GLFrameBuffer
 typeinfo name for ya::GLGraphicsPipeline
 typeinfo name for ya::GLRender
+typeinfo name for ya::GLRenderPass
 typeinfo name for ya::GLRenderSurfaceContext
 typeinfo name for ya::GLSwapchain
-typeinfo name for ya::IRender
 vtable for ya::GLCommandSink
 vtable for ya::GLDescriptorHelper
+vtable for ya::GLDescriptorPool
 vtable for ya::GLFrameBuffer
 vtable for ya::GLGraphicsPipeline
 vtable for ya::GLRender
+vtable for ya::GLRenderPass
 vtable for ya::GLRenderSurfaceContext
 vtable for ya::GLSwapchain
-vtable for ya::IRender
 ya::GLCommandSink::GLCommandSink(ya::GLRender&)
 ya::GLCommandSink::GLCommandSink(ya::GLRender&)
 ya::GLCommandSink::applyBeginGpuPass(char const*)
@@ -80,6 +83,15 @@ ya::GLDescriptorHelper::registerDescriptorSet(Handle<ya::DescriptorSetHandleTag>
 ya::GLDescriptorHelper::reportBindingError(char const*, unsigned int, unsigned int, unsigned int) const
 ya::GLDescriptorHelper::resolve(std::__1::vector<Handle<ya::DescriptorSetHandleTag>, std::__1::allocator<Handle<ya::DescriptorSetHandleTag>>> const&, unsigned int, unsigned int, unsigned int) const
 ya::GLDescriptorHelper::updateDescriptorSets(std::__1::vector<ya::WriteDescriptorSet, std::__1::allocator<ya::WriteDescriptorSet>> const&, std::__1::vector<ya::CopyDescriptorSet, std::__1::allocator<ya::CopyDescriptorSet>> const&)
+ya::GLDescriptorPool::GLDescriptorPool(ya::GLRender&)
+ya::GLDescriptorPool::GLDescriptorPool(ya::GLRender&)
+ya::GLDescriptorPool::allocateDescriptorSets(std::__1::shared_ptr<ya::IDescriptorSetLayout> const&)
+ya::GLDescriptorPool::allocateDescriptorSets(std::__1::shared_ptr<ya::IDescriptorSetLayout> const&, unsigned int, std::__1::vector<Handle<ya::DescriptorSetHandleTag>, std::__1::allocator<Handle<ya::DescriptorSetHandleTag>>>&)
+ya::GLDescriptorPool::helper() const
+ya::GLDescriptorPool::resetPool()
+ya::GLDescriptorPool::~GLDescriptorPool()
+ya::GLDescriptorPool::~GLDescriptorPool()
+ya::GLDescriptorPool::~GLDescriptorPool()
 ya::GLFrameBuffer::GLFrameBuffer(ya::GLRender&)
 ya::GLFrameBuffer::GLFrameBuffer(ya::GLRender&)
 ya::GLFrameBuffer::begin(ya::CommandBuffer*)
@@ -154,6 +166,13 @@ ya::GLRender::waitIdle()
 ya::GLRender::~GLRender()
 ya::GLRender::~GLRender()
 ya::GLRender::~GLRender()
+ya::GLRenderPass::GLRenderPass(ya::GLRender&)
+ya::GLRenderPass::GLRenderPass(ya::GLRender&)
+ya::GLRenderPass::begin(ya::CommandBuffer*, ya::IFrameBuffer*, ya::Extent2D const&, std::__1::vector<ya::ClearValue, std::__1::allocator<ya::ClearValue>> const&)
+ya::GLRenderPass::clearAttachments(std::__1::vector<ya::ClearValue, std::__1::allocator<ya::ClearValue>> const&)
+ya::GLRenderPass::end(ya::CommandBuffer*)
+ya::GLRenderPass::getDepthFormat() const
+ya::GLRenderPass::recreate(ya::RenderPassCreateInfo const&)
 ya::GLRenderSurfaceContext::GLRenderSurfaceContext(ya::GLRender&, ya::INativeWindow&, ya::SwapchainCreateInfo const&)
 ya::GLRenderSurfaceContext::GLRenderSurfaceContext(ya::GLRender&, ya::INativeWindow&, ya::SwapchainCreateInfo const&)
 ya::GLRenderSurfaceContext::begin(int*)
@@ -183,18 +202,6 @@ ya::GLSwapchain::getAvailablePresentModes() const
 ya::GLSwapchain::getExtent() const
 ya::GLSwapchain::recreate(ya::SwapchainCreateInfo const&)
 ya::GLSwapchain::setPresentMode(ya::EPresentMode::T)
-ya::IComputePipeline::create(ya::IRender*)
-ya::IDescriptorPool::create(ya::IRender*, ya::DescriptorPoolCreateInfo const&)
-ya::IDescriptorSetLayout::create(ya::IRender*, std::__1::vector<ya::DescriptorSetLayoutDesc, std::__1::allocator<ya::DescriptorSetLayoutDesc>>)
-ya::IDescriptorSetLayout::create(ya::IRender*, ya::DescriptorSetLayoutDesc const&)
-ya::IFrameBuffer::create(ya::IRender*, ya::FrameBufferCreateInfo const&)
-ya::IGraphicsPipeline::create(ya::IRender*)
-ya::IPipelineLayout::create(ya::IRender*, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::vector<ya::PushConstantRange, std::__1::allocator<ya::PushConstantRange>> const&, std::__1::vector<std::__1::shared_ptr<ya::IDescriptorSetLayout>, std::__1::allocator<std::__1::shared_ptr<ya::IDescriptorSetLayout>>> const&)
-ya::IRender::create(ya::RenderCreateInfo const&)
-ya::IRender::createSurfaceContext(ya::INativeWindow&, ya::SwapchainCreateInfo const&)
-ya::IRender::isRenderAPIAvailable(ya::ERenderAPI::T)
-ya::IRender::isRenderAPICompiledIn(ya::ERenderAPI::T)
-ya::IRenderPass::create(ya::IRender*, ya::ISwapchain&, ya::RenderPassCreateInfo const&)
 ya::OpenGLContext::create(ya::INativePresentationSurface&, bool)
 ya::OpenGLContext::destroy()
 ya::OpenGLContext::getDeviceInfo() const

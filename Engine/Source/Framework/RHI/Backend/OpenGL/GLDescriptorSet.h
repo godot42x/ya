@@ -23,7 +23,7 @@ struct YA_RHI_BACKEND_API GLDescriptorHelper;
 /// texture UNITS the pipeline assigns when it links a program, so a layout only has to
 /// remember what was declared. The names in it are the join -- see
 /// DescriptorSetLayoutBinding::name.
-struct GLDescriptorSetLayout final : public IDescriptorSetLayout
+struct YA_RHI_BACKEND_API GLDescriptorSetLayout final : public IDescriptorSetLayout
 {
   public:
     explicit GLDescriptorSetLayout(DescriptorSetLayoutDesc layout) : _layout(std::move(layout)) {}
@@ -39,7 +39,7 @@ struct GLDescriptorSetLayout final : public IDescriptorSetLayout
 /// whose contents live in the device's helper (there is one context, so one table).
 /// The pool hands those identities out and forgets them on reset. A token is allocated
 /// as a stable address so a handle can never be confused with a reused one.
-struct GLDescriptorPool final : public IDescriptorPool
+struct YA_RHI_BACKEND_API GLDescriptorPool final : public IDescriptorPool
 {
   public:
     explicit GLDescriptorPool(GLRender& render);

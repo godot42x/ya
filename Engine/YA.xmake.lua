@@ -17,25 +17,14 @@ function ya_has_opengl_backend()
     return has_config("ya_opengl")
 end
 
---- The RHI backend targets every module that constructs render objects links:
---- the backend-agnostic glue plus whichever concrete backend this configure
---- enables. Naming the concrete target directly is how a module kept a hard
---- dependency on a backend it must build without.
+--- The RHI backend aggregate every module that constructs render objects links.
+--- Concrete backends are reached through ya-rhi-backends; naming a concrete
+--- target directly is how a module kept a hard dependency on a backend it
+--- must build without. The aggregate public-depends on the glue and on each
+--- enabled backend, so one name is the whole closure.
 --- @return string[]
 function ya_rhi_backend_deps()
-    local deps = { "ya-rhi-backend-common" }
-    if ya_has_vulkan_backend() then
-        table.insert(deps, "ya-rhi-vulkan")
-    end
-    -- With both backends on, the GL sources compile INTO ya-rhi-vulkan instead
-    -- of their own dylib: the dispatching factory and the abstract IRender's
-    -- RTTI have to sit in one image, and a GL dylib that also needed the Vulkan
-    -- one for them would be a link cycle. GL is its own target exactly when it
-    -- is the only backend.
-    if ya_has_opengl_backend() and not ya_has_vulkan_backend() then
-        table.insert(deps, "ya-rhi-gl")
-    end
-    return deps
+    return { "ya-rhi-backends" }
 end
 
 --- Adds ya_rhi_backend_deps() to the current target. Call inside a target block:

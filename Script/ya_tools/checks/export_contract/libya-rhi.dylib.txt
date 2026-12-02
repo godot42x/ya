@@ -8,12 +8,15 @@
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 guard variable for ya::reflection::Meta::ManipulateSpec::name
 typeinfo for ya::GpuMemoryBenchSource
+typeinfo for ya::IRender
 typeinfo for ya::SDLNativeWindow
 typeinfo for ya::SlangProcessor
 typeinfo name for ya::GpuMemoryBenchSource
+typeinfo name for ya::IRender
 typeinfo name for ya::SDLNativeWindow
 typeinfo name for ya::SlangProcessor
 vtable for ya::GpuMemoryBenchSource
+vtable for ya::IRender
 vtable for ya::SDLNativeWindow
 vtable for ya::SlangProcessor
 ya::FrameUploadArena::Allocation::write(void const*, unsigned int) const
@@ -34,6 +37,7 @@ ya::GpuMemoryBenchSource::onWindowBegin()
 ya::GpuMemoryBenchSource::sampleFrame(ya::profiling::BenchSeriesWriter&)
 ya::GpuMemoryBenchSource::writeFacts(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>&) const
 ya::INativeWindow::windowSizeForDrawablePixels(unsigned int, unsigned int)
+ya::IRender::createSurfaceContext(ya::INativeWindow&, ya::SwapchainCreateInfo const&)
 ya::ResourceStateTracker::getState(ya::IImage const&, unsigned int, unsigned int, unsigned int) const
 ya::ResourceStateTracker::makeSeedState(ya::IImage const&, unsigned int, unsigned int, unsigned int)
 ya::ResourceStateTracker::normalizeRange(ya::IImage const&, ya::ImageSubresourceRange const*)

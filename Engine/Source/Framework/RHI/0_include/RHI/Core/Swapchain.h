@@ -89,7 +89,7 @@ struct ISwapchain : public ya::plat_base<ISwapchain>
     /**
      * @brief Create a swapchain for the given API
      */
-    static stdptr<ISwapchain> create(IRender *render, const SwapchainCreateInfo &createInfo);
+    static YA_RHI_BACKEND_API stdptr<ISwapchain> create(IRender *render, const SwapchainCreateInfo &createInfo);
 
 
     struct DiffInfo

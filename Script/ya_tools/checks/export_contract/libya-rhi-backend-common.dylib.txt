@@ -10,9 +10,22 @@ guard variable for ya::reflection::Meta::ManipulateSpec::name
 non-virtual thunk to ya::TextureLibrary::getDefaultSampler()
 non-virtual thunk to ya::TextureLibrary::getWhiteTexture()
 non-virtual thunk to ya::TextureLibrary::shutdown()
+typeinfo for ya::IFrameBuffer
 typeinfo for ya::TextureLibrary
+typeinfo name for ya::IFrameBuffer
 typeinfo name for ya::TextureLibrary
+vtable for ya::IFrameBuffer
 vtable for ya::TextureLibrary
+ya::IFrameBuffer::clearAttachments()
+ya::IFrameBuffer::getColorAttachment(unsigned int) const
+ya::IFrameBuffer::getColorAttachmentShared(unsigned int) const
+ya::IFrameBuffer::getColorTexture(unsigned int) const
+ya::IFrameBuffer::getDepthTexture() const
+ya::IFrameBuffer::getResolveTexture() const
+ya::IFrameBuffer::rebuildTextureCompatCache() const
+ya::IFrameBuffer::~IFrameBuffer()
+ya::IFrameBuffer::~IFrameBuffer()
+ya::IFrameBuffer::~IFrameBuffer()
 ya::Texture::from(std::__1::shared_ptr<ya::ImageResource>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::ESamplerCategory)
 ya::Texture::setLabel(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::TextureBinding::getImageViewHandle() const

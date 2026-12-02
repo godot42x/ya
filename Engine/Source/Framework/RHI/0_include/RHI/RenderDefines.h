@@ -19,6 +19,10 @@
 // ya::slang_types::Common::Limits::MAX_POINT_LIGHTS via Engine/Shader/Slang/Common/Limits.slang.
 #include "Common.Limits.slang.h"
 
+#ifndef YA_RHI_BACKEND_API
+#define YA_RHI_BACKEND_API
+#endif
+
 namespace ya
 {
 

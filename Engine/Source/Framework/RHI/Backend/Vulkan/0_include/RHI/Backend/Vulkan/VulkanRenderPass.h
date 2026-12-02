@@ -20,7 +20,7 @@ struct ISwapchain;
 Render Pass主导资源声明
 Pipeline 需要兼容/依赖 Render Pass 的资源声明
 */
-struct VulkanRenderPass : public ya::IRenderPass
+struct YA_RHI_BACKEND_API VulkanRenderPass : public ya::IRenderPass
 {
   private:
     VulkanRender *_render      = nullptr;

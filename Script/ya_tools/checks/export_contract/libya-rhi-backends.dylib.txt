@@ -1,0 +1,24 @@
+# export-contract: libya-rhi-backends.dylib
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 363 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+ya::IComputePipeline::create(ya::IRender*)
+ya::IDescriptorPool::create(ya::IRender*, ya::DescriptorPoolCreateInfo const&)
+ya::IDescriptorSetLayout::create(ya::IRender*, std::__1::vector<ya::DescriptorSetLayoutDesc, std::__1::allocator<ya::DescriptorSetLayoutDesc>>)
+ya::IDescriptorSetLayout::create(ya::IRender*, ya::DescriptorSetLayoutDesc const&)
+ya::IFrameBuffer::create(ya::IRender*, ya::FrameBufferCreateInfo const&)
+ya::IGraphicsPipeline::create(ya::IRender*)
+ya::IMeshPipeline::create(ya::IRender*)
+ya::IPipelineLayout::create(ya::IRender*, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::vector<ya::PushConstantRange, std::__1::allocator<ya::PushConstantRange>> const&, std::__1::vector<std::__1::shared_ptr<ya::IDescriptorSetLayout>, std::__1::allocator<std::__1::shared_ptr<ya::IDescriptorSetLayout>>> const&)
+ya::IRender::create(ya::RenderCreateInfo const&)
+ya::IRender::defaultRenderAPI()
+ya::IRender::isRenderAPIAvailable(ya::ERenderAPI::T)
+ya::IRender::isRenderAPICompiledIn(ya::ERenderAPI::T)
+ya::IRenderPass::create(ya::IRender*, ya::ISwapchain&, ya::RenderPassCreateInfo const&)
+ya::ISwapchain::create(ya::IRender*, ya::SwapchainCreateInfo const&)
+ya::reflection::Meta::ManipulateSpec::name

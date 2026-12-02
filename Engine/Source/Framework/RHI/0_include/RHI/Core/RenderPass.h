@@ -131,7 +131,7 @@ struct IRenderPass : public plat_base<IRenderPass>
     /// parameter because swapchains belong to surfaces (one per OS window), so
     /// there is no device-level "the" swapchain a pass could default to -- a
     /// pass built for a surface's format has to be told which surface.
-    static YA_RHI_API std::shared_ptr<IRenderPass> create(IRender *render, ISwapchain &swapchain, const RenderPassCreateInfo &ci);
+    static YA_RHI_BACKEND_API std::shared_ptr<IRenderPass> create(IRender *render, ISwapchain &swapchain, const RenderPassCreateInfo &ci);
 };
 
 } // namespace ya

@@ -53,7 +53,7 @@ struct YA_RHI_API IPipelineLayout : public plat_base<IPipelineLayout>
     /**
      * @brief Factory method to create pipeline layout
      */
-    static std::shared_ptr<IPipelineLayout> create(
+    static YA_RHI_BACKEND_API std::shared_ptr<IPipelineLayout> create(
         IRender*                                                  render,
         const std::string&                                        label,
         const std::vector<PushConstantRange>&                     pushConstants,
@@ -77,7 +77,7 @@ struct YA_RHI_API IComputePipeline : public IPipeline
     IComputePipeline(IComputePipeline&&)                 = default;
     IComputePipeline& operator=(IComputePipeline&&)      = default;
 
-    static std::shared_ptr<IComputePipeline> create(IRender* render);
+    static YA_RHI_BACKEND_API std::shared_ptr<IComputePipeline> create(IRender* render);
 
     virtual bool               recreate(const ComputePipelineCreateInfo& ci) = 0;
     virtual void*              getHandle() const                             = 0;
@@ -99,7 +99,7 @@ struct IMeshPipeline : public IPipeline
     IMeshPipeline(IMeshPipeline&&)                 = default;
     IMeshPipeline& operator=(IMeshPipeline&&)      = default;
 
-    static std::shared_ptr<IMeshPipeline> create(IRender* render);
+    static YA_RHI_BACKEND_API std::shared_ptr<IMeshPipeline> create(IRender* render);
 
     virtual bool               recreate(const MeshPipelineCreateInfo& ci) = 0;
     virtual void*              getHandle() const                          = 0;
@@ -125,7 +125,7 @@ struct YA_RHI_API IGraphicsPipeline : public IPipeline
     /**
      * @brief Factory method to create graphics pipeline
      */
-    static std::shared_ptr<IGraphicsPipeline> create(IRender* render);
+    static YA_RHI_BACKEND_API std::shared_ptr<IGraphicsPipeline> create(IRender* render);
 
     virtual bool recreate(const GraphicsPipelineCreateInfo& ci) = 0;
     virtual void beginFrame()                                   = 0;

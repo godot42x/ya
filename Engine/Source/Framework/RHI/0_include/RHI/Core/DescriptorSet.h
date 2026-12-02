@@ -96,9 +96,9 @@ struct YA_RHI_API IDescriptorSetLayout
      * @param layout The descriptor set layout description
      * @return Shared pointer to the created descriptor set layout
      */
-    static std::shared_ptr<IDescriptorSetLayout> create(IRender* render, const DescriptorSetLayoutDesc& layout);
+    static YA_RHI_BACKEND_API std::shared_ptr<IDescriptorSetLayout> create(IRender* render, const DescriptorSetLayoutDesc& layout);
 
-    static std::vector<stdptr<IDescriptorSetLayout>> create(IRender* render, std::vector<DescriptorSetLayoutDesc> descriptorSetLayouts);
+    static YA_RHI_BACKEND_API std::vector<stdptr<IDescriptorSetLayout>> create(IRender* render, std::vector<DescriptorSetLayoutDesc> descriptorSetLayouts);
 
     /**
      * @brief Get the layout information
@@ -146,7 +146,7 @@ struct YA_RHI_API IDescriptorPool
      * @param ci Pool creation info
      * @return Shared pointer to the created descriptor pool
      */
-    static std::shared_ptr<IDescriptorPool> create(IRender* render, const DescriptorPoolCreateInfo& ci);
+    static YA_RHI_BACKEND_API std::shared_ptr<IDescriptorPool> create(IRender* render, const DescriptorPoolCreateInfo& ci);
 
     /**
      * @brief Allocate N descriptor sets of the same layout

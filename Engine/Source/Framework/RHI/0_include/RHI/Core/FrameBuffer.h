@@ -57,7 +57,7 @@ struct FrameBufferCreateInfo
  * @brief Abstract interface for frame buffers
  * Frame buffers represent render targets with attachments
  */
-struct IFrameBuffer
+struct YA_RHI_API IFrameBuffer
 {
     std::string _label = "None";
 
@@ -73,13 +73,13 @@ struct IFrameBuffer
 
     IRenderPass* _renderPass = nullptr;
 
-    virtual ~IFrameBuffer() = default;
+    virtual ~IFrameBuffer();
 
     virtual Extent2D getExtent() const = 0;
     uint32_t         getWidth() const { return getExtent().width; }
     uint32_t         getHeight() const { return getExtent().height; }
 
-    static YA_RHI_API stdptr<IFrameBuffer> create(IRender* render, const FrameBufferCreateInfo& createInfo);
+    static YA_RHI_BACKEND_API stdptr<IFrameBuffer> create(IRender* render, const FrameBufferCreateInfo& createInfo);
     bool                        recreate(const FrameBufferCreateInfo& ci)
     {
         _label      = ci.label;
