@@ -131,7 +131,7 @@ ya::queueOffscreenJob(ya::OffscreenJobQueueService const&, ya::IRender*, std::__
 ya::reflection::Meta::ManipulateSpec::name
 ya::setBuiltinTextureSource(ya::IBuiltinTextureSource*)
 ya::setProcessWindowIconPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
-ya::shader_internal::buildShaderSourceHash(std::__1::vector<ya::shader_internal::ShaderStageSource, std::__1::allocator<ya::shader_internal::ShaderStageSource>> const&, std::__1::vector<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::allocator<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>> const&)
+ya::shader_internal::buildShaderSourceHash(std::__1::vector<ya::shader_internal::ShaderStageSource, std::__1::allocator<ya::shader_internal::ShaderStageSource>> const&, std::__1::vector<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::allocator<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
 ya::uploadCubeMapImageResource(ya::IRender&, ya::ImageResource&, ya::CubeMapMemoryView const&)
 ya::uploadImageResource(ya::IRender&, ya::ImageResource&, ya::TextureMemoryView const&)
 ya::wrapImageResource(std::__1::shared_ptr<ya::IImage>, std::__1::shared_ptr<ya::IImageView>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)

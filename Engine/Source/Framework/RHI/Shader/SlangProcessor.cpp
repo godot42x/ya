@@ -19,6 +19,15 @@ namespace ya
 namespace
 {
 
+/// The identity of the compiler that materialises a module, as the disk cache needs it: a Slang
+/// build emits different SPIR-V for the same sources, so a payload cached before an upgrade is a
+/// module this compiler never saw. Taken from the library itself rather than a number we maintain,
+/// because a hand-written version drifts the first time someone forgets to bump it.
+std::string_view compilerTag()
+{
+    return spGetBuildTagString();
+}
+
 struct SlangStringBlob final : public ISlangBlob
 {
     std::string           data;
@@ -336,7 +345,7 @@ std::optional<SlangProcessor::stage2spirv_t> SlangProcessor::process(const Shade
         curFileName = cacheKey;
         curFilePath = stdpath(shaderStoragePath) / cacheKey;
 
-        const uint64_t sourceHash = shader_internal::buildShaderSourceHash(stageSources, ci.defines);
+        const uint64_t sourceHash = shader_internal::buildShaderSourceHash(stageSources, ci.defines, compilerTag());
         const auto     cachePath  = getCachePath();
         if (mode == EShaderProcessMode::UseCache && shader_internal::loadShaderDiskCache(cachePath, sourceHash, ret)) {
             YA_CORE_INFO("[Slang] Loaded shader disk cache for {}", cacheKey);
@@ -391,7 +400,7 @@ std::optional<SlangProcessor::stage2spirv_t> SlangProcessor::process(const Shade
                 .path   = curFilePath.generic_string(),
                 .source = source,
             }},
-            ci.defines);
+            ci.defines, compilerTag());
         const auto cachePath = getCachePath();
         if (mode == EShaderProcessMode::UseCache && shader_internal::loadShaderDiskCache(cachePath, sourceHash, ret)) {
             YA_CORE_INFO("[Slang] Loaded shader disk cache for {}", shaderName);

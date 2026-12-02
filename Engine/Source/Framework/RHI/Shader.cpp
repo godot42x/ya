@@ -209,7 +209,8 @@ bool appendShaderDependencyHash(const std::string& filePath, std::unordered_set<
     return true;
 }
 
-uint64_t buildShaderSourceHash(const std::vector<ShaderStageSource>& stageSources, const std::vector<std::string>& defines)
+uint64_t buildShaderSourceHash(const std::vector<ShaderStageSource>& stageSources, const std::vector<std::string>& defines,
+                                std::string_view compilerTag)
 {
     auto sortedStages = stageSources;
     std::sort(sortedStages.begin(), sortedStages.end(), [](const ShaderStageSource& lhs, const ShaderStageSource& rhs)
@@ -220,6 +221,7 @@ uint64_t buildShaderSourceHash(const std::vector<ShaderStageSource>& stageSource
         return lhs.path < rhs.path; });
 
     auto hash = SHADER_HASH_OFFSET;
+    hashAppendString(hash, compilerTag);
     for (const auto& define : defines) {
         hashAppendString(hash, define);
     }
