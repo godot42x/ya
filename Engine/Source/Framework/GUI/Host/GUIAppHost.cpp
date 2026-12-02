@@ -582,6 +582,22 @@ bool GUIWindowHost::init()
         (void)applyGuiFrameInspectorSpec(config.guiFrameInspector);
     }
 
+    // The window's platform surface is fixed when it is created, so the backend is decided here,
+    // once: None means "whatever this build carries", a named one must exist in this build.
+    ERenderAPI::T renderAPI = config.renderAPI;
+    if (renderAPI == ERenderAPI::None) {
+        renderAPI = IRender::defaultRenderAPI();
+    }
+    if (renderAPI == ERenderAPI::None) {
+        YA_CORE_ERROR("GUIAppHost: this build has no render backend to start");
+        return false;
+    }
+    if (!IRender::isRenderAPICompiledIn(renderAPI)) {
+        YA_CORE_ERROR("GUIAppHost: this build has no {} backend; pass a backend it carries",
+                      ERenderAPI::getName(renderAPI));
+        return false;
+    }
+
     // 1. Window provider (SDL3 + Vulkan surface).
     SDLNativeWindow& window = _impl->window;
     if (!window.init()) {
@@ -589,7 +605,7 @@ bool GUIWindowHost::init()
     }
     if (!window.recreate(WindowCreateInfo{
             .index       = 0,
-            .renderAPI   = config.renderAPI,
+            .renderAPI   = renderAPI,
             .title       = config.title,
             .width       = config.width != 0 ? config.width : DEFAULT_WINDOW_WIDTH,
             .height      = config.height != 0 ? config.height : DEFAULT_WINDOW_HEIGHT,
@@ -620,7 +636,7 @@ bool GUIWindowHost::init()
     //    device does, so the device creates its surface while it is being
     //    created and the window asks for the id back below.
     RenderCreateInfo renderCI{
-        .renderAPI = config.renderAPI,
+        .renderAPI = renderAPI,
         .startupSurfaces = {
             StartupSurfaceDesc{
                 .window      = &window,

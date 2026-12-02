@@ -164,10 +164,11 @@ struct YA_GAME_RUNTIME_API AppDesc
     std::optional<std::string> layoutDefaultsRoot;
     std::optional<std::string> layoutOverridesRoot;
 
-    /// The backend this run renders with (`--render-api vulkan|opengl`). Vulkan stays the default so
-    /// an existing command line is unchanged; a backend this build cannot create is refused at
-    /// startup by name rather than replaced by another.
-    ERenderAPI::T renderAPI = ERenderAPI::Vulkan;
+    /// The backend this run renders with (`--render-api vulkan|opengl`). None asks for the backend
+    /// this build carries (IRender::defaultRenderAPI) -- Vulkan when it is compiled in, otherwise
+    /// the compatible one. Naming a backend is a request: one this build cannot create is refused
+    /// at startup by name rather than replaced by another.
+    ERenderAPI::T renderAPI = ERenderAPI::None;
 
     /// The pipeline the first frame runs (`--pipeline deferred|forward`). It is applied before the
     /// first build, which is the only moment a backend that cannot run one of them can still start:

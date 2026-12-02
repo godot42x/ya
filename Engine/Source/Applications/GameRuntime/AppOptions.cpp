@@ -1,6 +1,7 @@
 #include "GameRuntime/AppOptions.h"
 
 #include "Core/Log.h"
+#include "RHI/Render.h"
 
 #include <algorithm>
 #include <cctype>
@@ -380,6 +381,12 @@ void AppDesc::init(int argc, char** argv)
     if (automation.renderDocCapture) {
         bEnableRenderDoc = true;
     }
+    // Ask for nothing in particular and get the backend this build carries: the entry point refuses
+    // a backend the build does not compile, and that refusal is only correct for a *request*.
+    if (renderAPI == ERenderAPI::None) {
+        renderAPI = IRender::defaultRenderAPI();
+    }
+
     if (std::string benchmarkPath; params.tryGet<std::string>("benchmark", benchmarkPath)) {
         // Window size, scene and CPU trace are part of the config. Applying
         // them and then refusing to run would still leave the editor session

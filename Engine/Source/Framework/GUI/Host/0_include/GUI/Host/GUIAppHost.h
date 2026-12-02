@@ -73,7 +73,10 @@ struct FGUIWindowHostConfig
     bool        bVsync     = true;
     /// Native window + IRender backend. Extra windows follow the live
     /// `IRender::getAPI()` when a device already exists; otherwise this value.
-    ERenderAPI::T            renderAPI = ERenderAPI::Vulkan;
+    /// None asks for the backend this build carries (IRender::defaultRenderAPI). Naming a backend
+    /// is a request: init() refuses one this build does not compile instead of quietly using
+    /// another, because a silent substitution changes the picture without changing the log.
+    ERenderAPI::T            renderAPI = ERenderAPI::None;
     /// Which UI face the host loads under DEFAULT_RUNTIME_FONT_NAME, by catalog
     /// id (FontManager::uiFontFaces). Empty skips font loading entirely.
     ///

@@ -88,7 +88,11 @@ GUIWindowId GUIWindowManager::createSession(const FGUIWindowHostConfig& config,
     const bool bOverlay = config.bDragOverlay;
 
     INativeWindow* native = _nativeWindows.createWindow(WindowCreateInfo{
-        .renderAPI          = render ? render->getAPI() : config.renderAPI,
+        // A live device answers for itself; without one, None means "this build's backend", which
+        // must be resolved here or the window is created for no API at all.
+        .renderAPI          = render ? render->getAPI()
+                                       : (config.renderAPI == ERenderAPI::None ? IRender::defaultRenderAPI()
+                                                                              : config.renderAPI),
         .title              = config.title,
         .width              = config.width,
         .height             = config.height,

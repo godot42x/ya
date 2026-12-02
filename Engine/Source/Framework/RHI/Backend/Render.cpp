@@ -54,6 +54,17 @@ bool IRender::isRenderAPICompiledIn(ERenderAPI::T api)
     return backendIsInThisBuild(api);
 }
 
+ERenderAPI::T IRender::defaultRenderAPI()
+{
+#if YA_HAVE_VULKAN_BACKEND
+    return ERenderAPI::Vulkan;
+#elif YA_HAVE_GL_BACKEND
+    return ERenderAPI::OpenGL;
+#else
+    return ERenderAPI::None;
+#endif
+}
+
 bool IRender::isRenderAPIAvailable(ERenderAPI::T api)
 {
     // The answer is "create() can construct this backend", not "the backend's

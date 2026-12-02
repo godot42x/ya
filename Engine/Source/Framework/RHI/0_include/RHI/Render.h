@@ -110,6 +110,14 @@ struct YA_RHI_API IRender : public plat_base<IRender>
     /// and "the backend has no device yet" are two different things to go and fix.
     [[nodiscard]] static bool isRenderAPICompiledIn(ERenderAPI::T api);
 
+    /// The backend a caller gets when it asks for nothing in particular.
+    ///
+    /// "Nothing in particular" used to mean Vulkan, which is a request: a compatible build then
+    /// refuses to start because the default names a backend it does not carry. The default belongs
+    /// to the build, and the order is stated once here -- Vulkan when it is compiled in, otherwise
+    /// the compatible backend.
+    [[nodiscard]] static ERenderAPI::T defaultRenderAPI();
+
     virtual bool init(const RenderCreateInfo& ci)
     {
         YA_CORE_TRACE("IRender::init()");
