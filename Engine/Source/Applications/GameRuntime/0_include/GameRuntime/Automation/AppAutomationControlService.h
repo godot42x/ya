@@ -82,6 +82,7 @@ class YA_GAME_RUNTIME_API AppAutomationControlService
     void handleQuit(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleGetWorldViewState(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleCreateBillboardRegressionScene(App& app, const AppAutomationControlServer::RequestPtr& call);
+    void handleCreateDebugNormalsRegressionScene(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleCreateSprite2DRegressionScene(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetEditorConfigValue(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetDebugViewOption(App& app, const AppAutomationControlServer::RequestPtr& call);

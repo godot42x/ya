@@ -62,6 +62,8 @@ struct DebugNormalPass
     void drawBucket(CommandBuffer*             cmdBuf,
                     const ViewDrawBucket&      items,
                     bool                       bSkinned,
+                    const glm::mat4&           viewProj,
+                    float                      projectionY,
                     const DebugNormalSettings& settings,
                     const glm::vec4&           monoColor,
                     uint32_t&                  remainingMeshes);

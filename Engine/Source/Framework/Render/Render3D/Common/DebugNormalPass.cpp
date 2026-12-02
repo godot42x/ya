@@ -238,7 +238,8 @@ void DebugNormalPass::execute(CommandBuffer*                  cmdBuf,
     if (!settings.bEnabled) {
         return;
     }
-    (void)viewProj;  // the projection travels in the frame UBO
+    // The projection travels in the frame UBO; it is also read here for the depth the
+    // normal lines scale by, so the line holds its size on screen at any zoom.
 
     // The depth state is baked into the pipeline; the switch is a debug toggle,
     // so the pair is rebuilt when it flips instead of keeping four pipelines.
@@ -261,32 +262,40 @@ void DebugNormalPass::execute(CommandBuffer*                  cmdBuf,
     }
 
     const auto& buckets = frameData.drawBuckets;
+    // The vertical term of the projection: with it the normal line is a fixed
+    // fraction of the viewport height, in a perspective view and an orthographic
+    // one alike (in the latter w carries no depth).
+    const float projectionY = frameData.projection[1][1];
+    /// The normal line is scaled by how big the mesh looks, not by how big it is:
+    /// an absolute world length would make a terrain's normals cross the viewport.
     if (settings.bDrawStatic && remainingMeshes > 0) {
         cmdBuf->bindPipeline(_pipeline.get());
         applyViewport(_pipelineLayout.get());
         cmdBuf->bindDescriptorSets(_pipelineLayout.get(), 0, {bindings.frame.set});
-        drawBucket(cmdBuf, buckets.staticMeshes.pbrDrawItems, false, settings, kMonochromeNormalColor, remainingMeshes);
-        drawBucket(cmdBuf, buckets.staticMeshes.phongDrawItems, false, settings, kMonochromeNormalColor, remainingMeshes);
-        drawBucket(cmdBuf, buckets.staticMeshes.unlitDrawItems, false, settings, kMonochromeNormalColor, remainingMeshes);
-        drawBucket(cmdBuf, buckets.staticMeshes.simpleDrawItems, false, settings, kMonochromeNormalColor, remainingMeshes);
-        drawBucket(cmdBuf, buckets.staticMeshes.fallbackDrawItems, false, settings, kMonochromeNormalColor, remainingMeshes);
+        drawBucket(cmdBuf, buckets.staticMeshes.pbrDrawItems, false, viewProj, projectionY, settings, kMonochromeNormalColor, remainingMeshes);
+        drawBucket(cmdBuf, buckets.staticMeshes.phongDrawItems, false, viewProj, projectionY, settings, kMonochromeNormalColor, remainingMeshes);
+        drawBucket(cmdBuf, buckets.staticMeshes.unlitDrawItems, false, viewProj, projectionY, settings, kMonochromeNormalColor, remainingMeshes);
+        drawBucket(cmdBuf, buckets.staticMeshes.simpleDrawItems, false, viewProj, projectionY, settings, kMonochromeNormalColor, remainingMeshes);
+        drawBucket(cmdBuf, buckets.staticMeshes.fallbackDrawItems, false, viewProj, projectionY, settings, kMonochromeNormalColor, remainingMeshes);
     }
 
     if (settings.bDrawSkinned && remainingMeshes > 0 && skinningDescriptorSet) {
         cmdBuf->bindPipeline(_skinnedPipeline.get());
         applyViewport(_skinnedPipelineLayout.get());
         cmdBuf->bindDescriptorSets(_skinnedPipelineLayout.get(), 0, {bindings.frame.set, skinningDescriptorSet});
-        drawBucket(cmdBuf, buckets.skinnedMeshes.pbrDrawItems, true, settings, kMonochromeNormalColor, remainingMeshes);
-        drawBucket(cmdBuf, buckets.skinnedMeshes.phongDrawItems, true, settings, kMonochromeNormalColor, remainingMeshes);
-        drawBucket(cmdBuf, buckets.skinnedMeshes.unlitDrawItems, true, settings, kMonochromeNormalColor, remainingMeshes);
-        drawBucket(cmdBuf, buckets.skinnedMeshes.simpleDrawItems, true, settings, kMonochromeNormalColor, remainingMeshes);
-        drawBucket(cmdBuf, buckets.skinnedMeshes.fallbackDrawItems, true, settings, kMonochromeNormalColor, remainingMeshes);
+        drawBucket(cmdBuf, buckets.skinnedMeshes.pbrDrawItems, true, viewProj, projectionY, settings, kMonochromeNormalColor, remainingMeshes);
+        drawBucket(cmdBuf, buckets.skinnedMeshes.phongDrawItems, true, viewProj, projectionY, settings, kMonochromeNormalColor, remainingMeshes);
+        drawBucket(cmdBuf, buckets.skinnedMeshes.unlitDrawItems, true, viewProj, projectionY, settings, kMonochromeNormalColor, remainingMeshes);
+        drawBucket(cmdBuf, buckets.skinnedMeshes.simpleDrawItems, true, viewProj, projectionY, settings, kMonochromeNormalColor, remainingMeshes);
+        drawBucket(cmdBuf, buckets.skinnedMeshes.fallbackDrawItems, true, viewProj, projectionY, settings, kMonochromeNormalColor, remainingMeshes);
     }
 }
 
 void DebugNormalPass::drawBucket(CommandBuffer*             cmdBuf,
                                  const ViewDrawBucket&      items,
                                  bool                       bSkinned,
+                                 const glm::mat4&           viewProj,
+                                 float                      projectionY,
                                  const DebugNormalSettings& settings,
                                  const glm::vec4&           monoColor,
                                  uint32_t&                  remainingMeshes)
@@ -313,11 +322,12 @@ void DebugNormalPass::drawBucket(CommandBuffer*             cmdBuf,
         --remainingMeshes;
 
 
-        // Line length from the mesh's own world bounds: the CPU bounding box is
-        // already there -- no vertex is walked to derive it.
-        const float worldScale  = glm::length(glm::vec3(item.worldMatrix[0]));
-        const float worldRadius = item.mesh->boundingBox.getRadius() * worldScale;
-        const float lineLength  = std::max(worldRadius * settings.lineLengthScale, 1.0e-3f);
+        // Line length from the view depth of the mesh, not from its own radius: a
+        // terrain scaled by its world size draws lines clean across the viewport.
+        // The depth keeps the line the same size on screen at any zoom.
+        const glm::vec3 worldCenter = glm::vec3(item.worldMatrix * glm::vec4(item.mesh->boundingBox.getCenter(), 1.0f));
+        const float     clipW       = (viewProj * glm::vec4(worldCenter, 1.0f)).w;
+        const float     lineLength  = normalLineLength(clipW, projectionY, settings.lineLengthScale);
 
         PushConstants pc{};
         pc.modelMat             = item.worldMatrix;

@@ -45,16 +45,21 @@ namespace
 
 /// Debug geometry is authored the same way the editor preset builds it: a
 /// built-in mesh id plus one in-place Phong slot.
-bool assignBuiltinCube(MeshRendererComponent& renderer)
+bool assignBuiltinGeometry(MeshRendererComponent& renderer, EPrimitiveGeometry geometry)
 {
     for (std::size_t i = 0; i < kBuiltinMeshAssets.size(); ++i) {
-        if (kBuiltinMeshAssets[i].geometry != EPrimitiveGeometry::Cube) {
+        if (kBuiltinMeshAssets[i].geometry != geometry) {
             continue;
         }
-        renderer.mesh.setAssetId(builtinMeshIds()[i], builtinMeshHint(EPrimitiveGeometry::Cube));
+        renderer.mesh.setAssetId(builtinMeshIds()[i], builtinMeshHint(geometry));
         return true;
     }
     return false;
+}
+
+bool assignBuiltinCube(MeshRendererComponent& renderer)
+{
+    return assignBuiltinGeometry(renderer, EPrimitiveGeometry::Cube);
 }
 
 bool addPhongSlot(MeshRendererComponent& renderer)
@@ -159,6 +164,84 @@ Scene* createBillboardRegressionScene(App& app)
             light->bEnable = true;
         }
         CompanionManager::reconcileNow(*rawScene, entity->getHandle());
+    }
+
+    app.getSceneServices().refreshSceneDerivedState(rawScene);
+    return rawScene;
+}
+
+
+/// Debug-normals regression scene: one primitive under one directional light and
+/// nothing else in the View.
+///
+/// A normal line has a length, and a length is only readable against something of
+/// known size. The default HelloMaterial viewport holds a terrain, a skybox, a
+/// dozen spheres and a window frame in front of the camera; a changed line length
+/// there moves a few thousand scattered pixels and says nothing about whether the
+/// rule is right. Here the primitive is the only geometry, so "the line spans 5% of
+/// the viewport height" can be measured against the subject's own screen size.
+///
+/// The camera sits on +Z looking down -Z, and cameraDistance is a parameter
+/// because the claim under test is that the line's screen length does not depend
+/// on it.
+Scene* createDebugNormalsRegressionScene(App& app, EPrimitiveGeometry geometry)
+{
+    auto* sceneManager = app.getSceneServices().getSceneManager();
+    if (!sceneManager) {
+        return nullptr;
+    }
+
+    auto   scene    = makeShared<Scene>("DebugNormalsRegression");
+    Scene* rawScene = scene.get();
+    if (!sceneManager->activateScene(scene)) {
+        return nullptr;
+    }
+
+    auto* cameraNode = rawScene->createNode3D("RegressionCamera");
+    if (cameraNode) {
+        auto* entity    = cameraNode->getEntity();
+        auto* transform = entity->getComponent<TransformComponent>();
+        auto* camera    = entity->addComponent<CameraComponent>();
+        if (transform) {
+            // WorldForward is (0, 0, -1): from +Z, looking down -Z is yaw 0.
+            transform->setPosition(glm::vec3(0.0f, 400.0f, 0.0f));
+            transform->setRotation(glm::vec3(0.0f, 0.0f, 0.0f));
+        }
+        if (camera) {
+            camera->bPrimary  = true;
+            camera->_nearClip = 0.1f;
+            camera->_farClip  = 200.0f;
+        }
+    }
+
+    auto* lightNode = rawScene->createNode3D("RegressionDirectionalLight");
+    if (lightNode) {
+        auto* entity    = lightNode->getEntity();
+        auto* transform = entity->getComponent<TransformComponent>();
+        auto* light     = entity->addComponent<DirectionalLightComponent>();
+        if (transform) {
+            transform->setPosition(glm::vec3(400.0f, 400.0f, 400.0f));
+            transform->setRotation(glm::vec3(-35.0f, 45.0f, 0.0f));
+        }
+        if (light) {
+            light->_color    = glm::vec3(1.0f, 0.97f, 0.8f);
+            light->intensity = 1.1f;
+            light->bEnable   = true;
+        }
+        CompanionManager::reconcileNow(*rawScene, entity->getHandle());
+    }
+
+    auto* subjectNode = rawScene->createNode3D("RegressionSubject");
+    if (subjectNode) {
+        auto* entity    = subjectNode->getEntity();
+        auto* transform = entity->getComponent<TransformComponent>();
+        auto* renderer  = entity->addComponent<MeshRendererComponent>();
+        if (transform) {
+            transform->setPosition(glm::vec3(0.0f));
+        }
+        if (renderer && assignBuiltinGeometry(*renderer, geometry)) {
+            addPhongSlot(*renderer);
+        }
     }
 
     app.getSceneServices().refreshSceneDerivedState(rawScene);
@@ -330,6 +413,7 @@ void AppAutomationControlService::bindMethods(App& app)
     _methods.add("get_world_view_state", [this, &app](const RequestPtr& call) { handleGetWorldViewState(app, call); });
     _methods.add("create_billboard_regression_scene", [this, &app](const RequestPtr& call) { handleCreateBillboardRegressionScene(app, call); });
     _methods.add("create_sprite2d_regression_scene", [this, &app](const RequestPtr& call) { handleCreateSprite2DRegressionScene(app, call); });
+    _methods.add("create_debug_normals_regression_scene", [this, &app](const RequestPtr& call) { handleCreateDebugNormalsRegressionScene(app, call); });
     _methods.add("set_editor_config_value", [this, &app](const RequestPtr& call) { handleSetEditorConfigValue(app, call); });
     _methods.add("set_debug_view_option", [this, &app](const RequestPtr& call) { handleSetDebugViewOption(app, call); });
     _methods.add("set_editor_gizmos_visible", [this, &app](const RequestPtr& call) { handleSetEditorGizmosVisible(app, call); });
@@ -794,6 +878,44 @@ void AppAutomationControlService::handleCreateBillboardRegressionScene(App& app,
                              {
                                  {"scene_name", scene->getName()},
                                  {"entity_count", scene->_entityMap.size()},
+                             }));
+}
+
+void AppAutomationControlService::handleCreateDebugNormalsRegressionScene(App& app, const AppAutomationControlServer::RequestPtr& call)
+{
+    const std::string geometryName   = call->params.value("geometry", std::string{"sphere"});
+
+    EPrimitiveGeometry geometry = EPrimitiveGeometry::Sphere;
+    if (geometryName == "cube") {
+        geometry = EPrimitiveGeometry::Cube;
+    } else if (geometryName == "cylinder") {
+        geometry = EPrimitiveGeometry::Cylinder;
+    } else if (geometryName == "cone") {
+        geometry = EPrimitiveGeometry::Cone;
+    } else if (geometryName == "plane") {
+        geometry = EPrimitiveGeometry::Plane;
+    }
+
+    Scene* scene = createDebugNormalsRegressionScene(app, geometry);
+    if (!scene) {
+        completeCall(call, makeError(*call, "failed to create debug normals regression scene"));
+        return;
+    }
+
+    uint32_t subjectEntityId = 0;
+    if (Node* subject = scene->findNodeByPath("/RegressionSubject")) {
+        if (Entity* entity = subject->getEntity()) {
+            subjectEntityId = static_cast<uint32_t>(entity->getHandle());
+        }
+    }
+
+    completeCall(call,
+                 makeSuccess(*call,
+                             {
+                                 {"scene_name", scene->getName()},
+                                 {"entity_count", scene->_entityMap.size()},
+                                 {"subject_entity_id", subjectEntityId},
+                                 {"geometry", geometryName},
                              }));
 }
 

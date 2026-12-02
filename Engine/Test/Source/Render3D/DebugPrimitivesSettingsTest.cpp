@@ -99,4 +99,30 @@ TEST(DebugPrimitivesSettings, NormalSettingsReportTheViewOptionAsItIs)
     EXPECT_FALSE(system.buildNormalSettings().bEnabled);
 }
 
+/// The line is scaled by the distance to it, so it holds its size on screen. Scaled by the mesh's
+/// own radius instead, a terrain's normals become lines across the viewport while a pebble's are
+/// invisible -- which is exactly what the view looked like before this.
+TEST(DebugPrimitivesSettings, NormalLineLengthIsAFractionOfTheViewportHeight)
+{
+    // projection[1][1] = 2 for a 90-degree vertical fov: NDC y = viewY / depth, so
+    // at depth 10 the visible half-height is 10 world units and 5% is 0.5.
+    constexpr float kProjY = 2.0f;
+    EXPECT_FLOAT_EQ(ya::normalLineLength(10.0f, kProjY, 0.05f), 0.5f);
+    EXPECT_FLOAT_EQ(ya::normalLineLength(20.0f, kProjY, 0.05f), 1.0f);
+
+    // Linear in the scale, so the panel's drag is a straight zoom.
+    EXPECT_FLOAT_EQ(ya::normalLineLength(10.0f, kProjY, 0.1f), 1.0f);
+
+    // A wider projection term means fewer world units per NDC unit: the same
+    // fraction of the screen is less world.
+    EXPECT_FLOAT_EQ(ya::normalLineLength(10.0f, 4.0f, 0.05f), 0.25f);
+
+    // An orthographic view has w == 1 and its height in the projection; the same
+    // formula still yields the same fraction of the viewport.
+    EXPECT_FLOAT_EQ(ya::normalLineLength(1.0f, 0.1f, 0.05f), 1.0f);
+
+    // A line on the near plane still has a drawable length.
+    EXPECT_GT(ya::normalLineLength(0.0f, kProjY, 0.05f), 0.0f);
+}
+
 } // namespace

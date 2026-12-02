@@ -74,11 +74,11 @@ void RuntimeDebugPrimitivesSection::construct()
     _normalsSkinned = makeDebugSwitch("RuntimeDebugNormalsSkinned", "Normals: Skinned Meshes");
     _normalsOnlySelected = makeDebugSwitch("RuntimeDebugNormalsOnlySelected", "Normals: Selected Only");
     _normalsColorByNormal = makeDebugSwitch("RuntimeDebugNormalsColorByNormal", "Normals: Colour By Direction");
-    // The range is what the pass can honour: below one mesh the view is empty, and a line longer
-    // than a fifth of the mesh radius stops reading as a normal.
+    // The range is what the pass can honour: the line is a fraction of the distance to it, so
+    // 0.05 already spans about 4% of the viewport height and 0.2 is a long spike.
     _normalsMaxMeshes = makeDebugDrag("RuntimeDebugNormalsMaxMeshes", "Normals: Max Meshes", 1.0f, 512.0f, 1.0f);
     _normalsLengthScale =
-        makeDebugDrag("RuntimeDebugNormalsLengthScale", "Normals: Length", 0.005f, 0.5f, 0.002f);
+        makeDebugDrag("RuntimeDebugNormalsLengthScale", "Normals: Length", 0.005f, 0.2f, 0.002f);
 
     auto rows = ui::column("RuntimeDebugRows")
                     .setSpacing(3.0f)

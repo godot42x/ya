@@ -27,7 +27,8 @@ struct PushConstants
 {
     float4x4 modelMat;
     int      skinningPaletteIndex;
-    /// World-space line length, already scaled from the mesh's world bounds.
+    /// World-space line length, already scaled so the line holds a fixed fraction
+    /// of the viewport height at any distance.
     float    lineLength;
     /// bit0: colour by normal direction (RGB encode); clear = monochrome.
     uint     flags;
