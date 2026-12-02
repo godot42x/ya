@@ -165,6 +165,11 @@ CHECKS: tuple[Check, ...] = (
     _row("lint-registry", "ya_tools/checks/check_lint_registry.py"),
     _row("docs-index", "ya_tools/checks/ya_agent_docs_lint.py"),
     _row("docs-index-selftest", "ya_tools/checks/test_agent_docs_lint.py"),
+    # The automation-method catalog mirrors AppAutomationControlService.cpp. Nothing else reads that
+    # table, so a rename lands in the document unnoticed and a reader follows a name the engine does
+    # not register -- or never learns a method exists. Both directions fail here.
+    _row("agent-symbol-refs", "ya_tools/checks/check_agent_symbol_refs.py"),
+    _row("agent-symbol-refs-selftest", "ya_tools/checks/check_agent_symbol_refs.py", "--self-test"),
     # The repository is published; the recovery branch is not. A tracked document that cites
     # it has to be deleted before the push, and deleting records is how the last round was
     # lost -- so new citations fail here and records live outside the repository instead.
