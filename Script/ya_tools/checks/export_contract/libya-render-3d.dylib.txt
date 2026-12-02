@@ -2,7 +2,7 @@
 # Every line below is a symbol this module deliberately exports. The gate
 # fails when the built image has one that is not listed (+) or the table
 # lists one the image no longer exports (-).
-# third-party (not judged): 20 symbols from statically linked
+# third-party (not judged): 363 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
@@ -768,6 +768,9 @@ ya::buildTerrainMeshData(ya::TerrainMeshBuildDesc const&)
 ya::buildViewportDebugCatalog(ya::ViewportDebugCatalogInput const&)
 ya::calculateSceneFamilySkinningCapacity(unsigned int, unsigned int)
 ya::clampTerrainGridResolution(unsigned int)
+ya::debug_view_options::load(ya::DebugPrimitives::SettingsSnapshot)
+ya::debug_view_options::store(char const*, bool)
+ya::debug_view_options::store(char const*, float)
 ya::decideTaaHistory(ya::TaaViewHistory const&, unsigned long long, ya::Scene const*, ya::Extent2D, ya::EFormat::T, glm::vec<3, float, (glm::qualifier)0>, float)
 ya::deferred_frame_graph_passes::exportGraphOutputs(ya::RenderGraph&, ya::DeferredFrameGraphResources const&, unsigned long long, bool)
 ya::detail::MaterialFactoryInternal<ya::TypeIndex>::destroy()

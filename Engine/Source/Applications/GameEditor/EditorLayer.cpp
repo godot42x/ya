@@ -1,5 +1,5 @@
 #include "Core/Config/ConfigManager.h"
-#include "GameEditor/DebugViewOptions.h"
+#include "Render3D/Common/DebugViewOptions.h"
 #include "Core/Input/InputManager.h"
 #include "Audio/AudioSystem.h"
 #include "GameEditor/EditorLayerInternal.h"

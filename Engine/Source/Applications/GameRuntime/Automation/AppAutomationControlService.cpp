@@ -8,6 +8,7 @@
 #include "ECS/Systems/JSScriptingSystem.h"
 #include "GameRuntime/AppSceneServices.h"
 #include "GameRuntime/Automation/EditorAutomationControl.h"
+#include "Render3D/Common/DebugViewOptions.h"
 #include "GameRuntime/Lifecycle/AppAutomation.h"
 #include "GameRuntime/Script/CommandScene.h"
 #include "Core/Scripting/ScriptApiRegistry.h"
@@ -330,6 +331,7 @@ void AppAutomationControlService::bindMethods(App& app)
     _methods.add("create_billboard_regression_scene", [this, &app](const RequestPtr& call) { handleCreateBillboardRegressionScene(app, call); });
     _methods.add("create_sprite2d_regression_scene", [this, &app](const RequestPtr& call) { handleCreateSprite2DRegressionScene(app, call); });
     _methods.add("set_editor_config_value", [this, &app](const RequestPtr& call) { handleSetEditorConfigValue(app, call); });
+    _methods.add("set_debug_view_option", [this, &app](const RequestPtr& call) { handleSetDebugViewOption(app, call); });
     _methods.add("set_editor_gizmos_visible", [this, &app](const RequestPtr& call) { handleSetEditorGizmosVisible(app, call); });
     _methods.add("entity_set_mesh_visible", [this, &app](const RequestPtr& call) { handleEntitySetMeshVisible(app, call); });
     _methods.add("eval_js", [this, &app](const RequestPtr& call) { handleEvalJS(app, call); });
@@ -877,6 +879,49 @@ void AppAutomationControlService::handleSetEditorConfigValue(App& app, const App
                              {
                                  {"key", key},
                                  {"flushed", flushed},
+                             }));
+}
+
+void AppAutomationControlService::handleSetDebugViewOption(App& app,
+                                                           const AppAutomationControlServer::RequestPtr& call)
+{
+    const std::string key = call->params.value("key", std::string{});
+    if (key.empty()) {
+        completeCall(call, makeError(*call, "set_debug_view_option requires params.key"));
+        return;
+    }
+    if (!call->params.contains("value")) {
+        completeCall(call, makeError(*call, "set_debug_view_option requires params.value"));
+        return;
+    }
+
+    auto& services = app.getRenderServices();
+    if (!services.hasRenderRuntime()) {
+        completeCall(call, makeError(*call, "set_debug_view_option requires a render runtime"));
+        return;
+    }
+
+    // The value goes in force in this frame AND into the document the next start reads from.
+    // A document write alone changes nothing on screen -- the editor loads the document once at
+    // startup -- so calling it here and there would be two different meanings for one key.
+    auto snapshot = services.getDebugRenderSettings();
+    const bool   bStored =
+        call->params["value"].is_boolean()
+            ? debug_view_options::store(key.c_str(), call->params["value"].get<bool>())
+            : debug_view_options::store(key.c_str(), call->params["value"].get<float>());
+    if (!bStored) {
+        completeCall(call, makeError(*call, "set_debug_view_option got an unknown key: " + key));
+        return;
+    }
+    snapshot = debug_view_options::load(snapshot);
+    services.requestDebugRenderSettings(snapshot);
+
+    completeCall(call,
+                 makeSuccess(*call,
+                             {
+                                 {"key", key},
+                                 {"normals_enabled", snapshot.bDrawMeshNormals},
+                                 {"length_scale", snapshot.normalLinesLengthScale},
                              }));
 }
 

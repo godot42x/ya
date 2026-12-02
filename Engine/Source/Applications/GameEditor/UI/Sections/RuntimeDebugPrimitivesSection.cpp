@@ -1,5 +1,5 @@
 #include "GameEditor/UI/Sections/RuntimeDebugPrimitivesSection.h"
-#include "GameEditor/DebugViewOptions.h"
+#include "Render3D/Common/DebugViewOptions.h"
 
 #include "Core/Config/ConfigManager.h"
 #include "GameRuntime/App.h"
