@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <limits>
 #include <string>
@@ -439,6 +440,7 @@ TEST(ViewOverlayStageTest, BuildsSkyboxFrameDataWithoutCameraTranslation)
     camera.projection = glm::mat4(2.0f);
     camera.view       = glm::mat4(1.0f);
     camera.view[3]    = glm::vec4(5.0f, 6.0f, 7.0f, 1.0f);
+    camera.fovYRadians = 0.7853981634f;
     camera.viewExtent = {.width = 1, .height = 1};
     RenderStageContext ctx{
         .camera = camera,
@@ -450,6 +452,22 @@ TEST(ViewOverlayStageTest, BuildsSkyboxFrameDataWithoutCameraTranslation)
     EXPECT_FLOAT_EQ(payload.view[3][1], 0.0f);
     EXPECT_FLOAT_EQ(payload.view[3][2], 0.0f);
     EXPECT_FLOAT_EQ(payload.view[3][3], 1.0f);
+    EXPECT_FLOAT_EQ(payload.tanHalfFovY, std::tan(0.7853981634f * 0.5f));
+}
+
+TEST(ViewOverlayStageTest, BuildsSkyboxFrameDataTanHalfFovFromCamera)
+{
+    ViewOverlayStage stage;
+
+    ViewCameraData camera{};
+    camera.fovYRadians = 0.5235987756f; // 30 degrees
+    camera.viewExtent  = {.width = 1, .height = 1};
+    RenderStageContext ctx{
+        .camera = camera,
+    };
+
+    const auto payload = stage.buildSkyboxFrameData(ctx);
+    EXPECT_FLOAT_EQ(payload.tanHalfFovY, std::tan(0.5235987756f * 0.5f));
 }
 
 TEST_F(DeferredRenderPipelineSettingsTest, PersistentShadowSettingsSeedFirstFrameState)

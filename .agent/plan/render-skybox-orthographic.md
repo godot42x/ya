@@ -7,7 +7,8 @@
 
 业界一致（Filament `vertexDomain: device`、Godot 全屏三角形、Unity 内置为正交单独投影；three.js
 仍用 1 单位盒所以仅靠透视巧合成立）。落点 `Engine/Shader/Slang/Skybox.slang`：顶点写 clip space，
-片元按投影重建方向；正交没有 FOV，用 45° 参考（= 编辑器相机 fov），所以两种投影下天空同尺度。
+片元按投影重建方向。正交矩阵不编码 FOV，所以相机的垂直 FOV 经 `ViewRenderData::fovYRadians`
+写进 skybox UBO 的 `tanHalfFovY`，正交天空跟着相机走，不再用写死的 45° 参考。
 正交判定要同时看 `proj[2][3]` 与 `proj[3][2]`：这个 UBO 的矩阵到达 shader 时是转置的。
 
 ## 编辑器：切投影不改取景

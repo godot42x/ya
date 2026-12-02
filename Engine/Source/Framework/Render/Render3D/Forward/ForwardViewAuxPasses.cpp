@@ -10,6 +10,7 @@
 #include "Render3D/Stage/IRenderStage.h"
 
 #include "glm/gtc/type_ptr.hpp"
+#include <cmath>
 #include <glm/gtc/matrix_transform.hpp>
 
 namespace ya
@@ -126,8 +127,9 @@ void ForwardViewAuxPasses::prepare(const RenderStageContext& ctx,
     }
 
     outFrame = SkyboxFrameUBO{
-        .proj = ctx.camera.projection,
-        .view = FMath::dropTranslation(ctx.camera.view),
+        .proj        = ctx.camera.projection,
+        .view        = FMath::dropTranslation(ctx.camera.view),
+        .tanHalfFovY = std::tan(ctx.camera.fovYRadians * 0.5f),
     };
 }
 

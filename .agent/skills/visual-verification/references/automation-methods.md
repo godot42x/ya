@@ -17,7 +17,7 @@
 
 | 方法 | 参数 | 说明 |
 | --- | --- | --- |
-| `set_editor_camera` | `{"look_at":[x,y,z],"distance":fn,"height_offset":fn}` 或 `{"position":[..],"rotation":[..]}` | 编辑器自由相机。**夹具截图必须用它定机位**，不要靠手拖 |
+| `set_editor_camera` | `{"look_at":[x,y,z],"distance":fn,"height_offset":fn}` 或 `{"position":[..],"rotation":[..]}`，可选 `"fov":deg`；也可只传 `{"fov":deg}` | 编辑器自由相机。**夹具截图必须用它定机位**，不要靠手拖。正交投影下 fov 仍是天空盒参考角 |
 | `set_editor_projection` | `{"mode":"orthographic"\|"perspective"}`，可选 `"near_clip": 米` | 编辑器正交/透视；`near_clip` 是正交视图从相机往前多少米开始画，用来裁掉挡在画布和相机之间的几何 |
 | `set_editor_gizmos_visible` | `{"visible":bool}` | 关掉选择框/坐标轴；对比图里不该有 gizmo |
 | `get_world_view_state` | 无 | `is_stopped/is_runtime/is_paused`、`camera_pos`、`render_resolution`、`rendered_viewport_extent`、`frame_index`、`ortho_near_clip`、`camera_projection_z` |

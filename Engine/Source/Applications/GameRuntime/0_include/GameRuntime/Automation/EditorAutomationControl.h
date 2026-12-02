@@ -21,6 +21,9 @@ struct IEditorAutomationControl
 
     [[nodiscard]] virtual Scene* getAuthoringScene() const = 0;
     virtual bool setEditorCameraTransform(const glm::vec3& position, const glm::vec3& rotation) = 0;
+    /// Degrees. The authoring camera keeps this FOV even under an orthographic
+    /// projection, because an ortho matrix has no field of view of its own.
+    virtual bool setEditorCameraFov(float fovDegrees) = 0;
     /// The editor view option `View > Show Editor Gizmos`: the same switch the
     /// editor's own menu drives. Returns false when there is no editor to set it on.
     virtual bool setEditorGizmosVisible(bool bVisible) = 0;

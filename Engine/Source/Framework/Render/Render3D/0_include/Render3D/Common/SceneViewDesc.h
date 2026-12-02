@@ -79,6 +79,8 @@ struct SceneViewDesc
     glm::mat4 view       = glm::mat4(1.0f);
     glm::mat4 projection = glm::mat4(1.0f);
     glm::vec3 cameraPos  = glm::vec3(0.0f);
+    /// Vertical FOV in radians. Orthographic matrices do not carry one.
+    float     fovYRadians = 0.7853981634f;
     /// This View's render target, in device pixels (origin at the RT top-left).
     /// Not the chrome widget's logical rect and not the window.
     Rect2D    outputRect{};

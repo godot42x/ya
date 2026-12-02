@@ -17,17 +17,14 @@ struct FrameUBO
 {
     float4x4 proj;
     float4x4 view;
+    // Orthographic projections do not encode a field of view. The camera that
+    // owns this View still has one, so it is written here instead of being
+    // inferred from the matrix.
+    float tanHalfFovY;
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<FrameUBO, Std140DataLayout> uFrame;
 [[vk::binding(0, 1)]] SamplerCube                               uSkyBox;
-
-// A View that has no perspective divide sees one parallel direction for every pixel, so it
-// has no field of view to read. Show it the 45 degree reference the editor camera is set to,
-// which is what a perspective View of the same scene would see: the sky keeps its scale, and
-// switching the projection does not rescale it. Deriving the reference from the View extents
-// instead smears the whole panorama across the frustum (a fisheye).
-static const float kOrthoReferenceTanHalfFovY = 0.41421356;  // tan(45 / 2)
 
 struct VertexInput
 {
@@ -63,7 +60,7 @@ float4 fragMain(VertexOutput input) : SV_Target
     // proj[0][0] is NDC x per view x and proj[1][1] is NDC y per view y, i.e. the
     // cotangents of the View's half angles. Their ratio is the View's aspect.
     const float2 tanHalfView = float2(1.0 / uFrame.proj[0][0], 1.0 / uFrame.proj[1][1]);
-    const float  tanHalfY    = bPerspective ? tanHalfView.y : kOrthoReferenceTanHalfFovY;
+    const float  tanHalfY    = bPerspective ? tanHalfView.y : uFrame.tanHalfFovY;
     const float  tanHalfX    = bPerspective ? tanHalfView.x : tanHalfY * (tanHalfView.x / tanHalfView.y);
 
     const float3 viewDirection = float3(input.ndc.x * tanHalfX, input.ndc.y * tanHalfY, -1.0);

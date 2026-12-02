@@ -1080,6 +1080,22 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         return true;
     }
 
+    bool setEditorCameraFov(float fovDegrees) override
+    {
+        if (!_layer) {
+            return false;
+        }
+        auto& camera = _layer->getCamera();
+        if (fovDegrees < 1.0f) {
+            return false;
+        }
+        camera._fov = fovDegrees;
+        if (camera.projectionType == FreeCamera::EProjectionType::Perspective) {
+            camera.setPerspective(camera._fov, camera._aspectRatio, camera._nearClip, camera._farClip);
+        }
+        return true;
+    }
+
     bool focusEditorCameraOnWorldPoint(const glm::vec3& target,
                                        float            distance,
                                        float            heightOffset) override

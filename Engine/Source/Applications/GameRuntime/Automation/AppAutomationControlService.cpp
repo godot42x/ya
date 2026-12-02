@@ -732,6 +732,7 @@ void AppAutomationControlService::handleSetEditorCamera(App& app, const AppAutom
         return;
     }
 
+    bool bUpdated = false;
     if (call->params.contains("look_at") && !call->params["look_at"].is_null()) {
         const auto target = parseVec3Param(call->params["look_at"]);
         if (!target) {
@@ -745,20 +746,38 @@ void AppAutomationControlService::handleSetEditorCamera(App& app, const AppAutom
             completeCall(call, makeError(*call, "failed to focus editor camera"));
             return;
         }
+        bUpdated = true;
+    }
+    else if (call->params.contains("position") || call->params.contains("rotation")) {
+        const auto position = parseVec3Param(call->params.value("position", nlohmann::json()));
+        const auto rotation = parseVec3Param(call->params.value("rotation", nlohmann::json()));
+        if (!position || !rotation) {
+            completeCall(call, makeError(*call, "set_editor_camera requires params.position and params.rotation vec3, or params.look_at vec3"));
+            return;
+        }
 
-        completeCall(call, makeSuccess(*call));
-        return;
+        if (!editorControl->setEditorCameraTransform(*position, *rotation)) {
+            completeCall(call, makeError(*call, "failed to update editor camera"));
+            return;
+        }
+        bUpdated = true;
     }
 
-    const auto position = parseVec3Param(call->params.value("position", nlohmann::json()));
-    const auto rotation = parseVec3Param(call->params.value("rotation", nlohmann::json()));
-    if (!position || !rotation) {
-        completeCall(call, makeError(*call, "set_editor_camera requires params.position and params.rotation vec3, or params.look_at vec3"));
-        return;
+    if (call->params.contains("fov")) {
+        if (!call->params["fov"].is_number()) {
+            completeCall(call, makeError(*call, "set_editor_camera params.fov must be a number"));
+            return;
+        }
+        const float fovDegrees = call->params["fov"].get<float>();
+        if (!editorControl->setEditorCameraFov(fovDegrees)) {
+            completeCall(call, makeError(*call, "failed to update editor camera fov"));
+            return;
+        }
+        bUpdated = true;
     }
 
-    if (!editorControl->setEditorCameraTransform(*position, *rotation)) {
-        completeCall(call, makeError(*call, "failed to update editor camera"));
+    if (!bUpdated) {
+        completeCall(call, makeError(*call, "set_editor_camera requires params.position and params.rotation vec3, params.look_at vec3, or params.fov"));
         return;
     }
 

@@ -493,6 +493,7 @@ void RenderFrameExtractor::extractCamera(const ViewPrepareInput& input, ViewRend
     out.projection     = input.projection;
     out.viewProjection = input.viewProjection;
     out.cameraPos      = input.cameraPos;
+    out.fovYRadians    = input.fovYRadians;
     out.viewExtent = input.viewExtent;
     out.viewOwner      = input.viewOwner;
 }

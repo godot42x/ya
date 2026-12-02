@@ -19,6 +19,7 @@
 
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 #include <glm/gtc/matrix_inverse.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -359,8 +360,9 @@ ViewOverlayStage::SkyboxFrameUBO ViewOverlayStage::buildSkyboxFrameData(const Re
 {
     YA_CORE_ASSERT(ctx.camera.viewExtent.width != 0, "ViewOverlayStage requires view camera data for skybox parameters");
     return SkyboxFrameUBO{
-        .proj = ctx.camera.projection,
-        .view = FMath::dropTranslation(ctx.camera.view),
+        .proj        = ctx.camera.projection,
+        .view        = FMath::dropTranslation(ctx.camera.view),
+        .tanHalfFovY = std::tan(ctx.camera.fovYRadians * 0.5f),
     };
 }
 

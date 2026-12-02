@@ -109,6 +109,7 @@ void EditorViewProducer::collectSceneViews(const SceneViewCollectContext& contex
         glm::mat4   view       = editorCamera.getViewMatrix();
         glm::mat4   projection = editorCamera.getProjectionMatrix();
         glm::vec3   cameraPos  = editorCamera.getPosition();
+        float       fovYRadians = glm::radians(editorCamera.getFov());
         entt::entity viewOwner = entt::null;
         if (Entity* sequenceCamera = _layer->sequenceCameraEntity(*context.activeScene)) {
             auto* sequenceCameraComponent = sequenceCamera->tryGetComponent<CameraComponent>();
@@ -119,6 +120,7 @@ void EditorViewProducer::collectSceneViews(const SceneViewCollectContext& contex
                 view      = frame.view;
                 projection = frame.projection;
                 cameraPos = frame.cameraPos;
+                fovYRadians = glm::radians(sequenceCameraComponent->_fov);
                 // The view is rendered from this entity: its own companion
                 // geometry stays out, exactly like the camera preview.
                 viewOwner = sequenceCamera->getHandle();
@@ -131,6 +133,7 @@ void EditorViewProducer::collectSceneViews(const SceneViewCollectContext& contex
             .view         = view,
             .projection   = projection,
             .cameraPos    = cameraPos,
+            .fovYRadians  = fovYRadians,
             .outputRect   = Rect2D{.pos = outputPos, .extent = deviceExtent},
             .pixelDensity = density > 0.0f ? density : 1.0f,
             .features     = baseFeatures | (bEditorGizmos ? gizmoFeature : 0u),
@@ -166,6 +169,7 @@ void EditorViewProducer::collectSceneViews(const SceneViewCollectContext& contex
         .view              = frame.view,
         .projection        = frame.projection,
         .cameraPos         = frame.cameraPos,
+        .fovYRadians       = glm::radians(cameraComponent->_fov),
         .outputRect      = previewOutput,
         .pixelDensity    = density > 0.0f ? density : 1.0f,
         // The preview is material, not the display: it renders into its own
