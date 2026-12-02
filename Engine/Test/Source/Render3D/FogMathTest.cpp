@@ -133,7 +133,7 @@ TEST(FogMath, SettingsMapOntoTheShaderFrameData)
 
     RenderStageContext ctx{};
     ctx.viewExtent          = Extent2D{640, 480};
-    ctx.camera.projection   = glm::perspectiveRH_ZO(glm::radians(60.0f), 640.0f / 480.0f, 0.1f, 1000.0f);
+    ctx.camera.projection   = FMath::perspective(glm::radians(60.0f), 640.0f / 480.0f, 0.1f, 1000.0f);
 
     const FogStage::FrameData data = stage.buildFrameData(ctx);
     EXPECT_EQ(data.screenResolution.x, 640);

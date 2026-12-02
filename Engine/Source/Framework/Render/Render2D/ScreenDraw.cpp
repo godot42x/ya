@@ -364,7 +364,7 @@ void ScreenDrawRecorder::begin(const Extent2D& extent, uint32_t flightSlot)
     const float h = static_cast<float>(extent.height);
     // 2D is authored top-down and the RHI puts clip y = +1 at image row 0, so this mapping is
     // the same on every backend; the backend has already converted its own NDC convention.
-    _screenOrthoProj = glm::orthoRH_ZO(0.0f, w, h, 0.0f, -1.0f, 1.0f);
+    _screenOrthoProj = FMath::orthographic(0.0f, w, h, 0.0f, -1.0f, 1.0f);
 }
 
 void ScreenDrawRecorder::flush(CommandBuffer*             cmdBuf,

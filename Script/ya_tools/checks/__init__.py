@@ -204,6 +204,11 @@ CHECKS: tuple[Check, ...] = (
     # failure is a state to repair, not a code defect to fix.
     _row("worktree-state", "agent/ya_worktree.py", "check", failure="stale",
          fix="uv run --python 3.12 python Script/agent/ya_worktree.py check  # then repair --path <wt>"),
+    # A projection matrix carries handedness and depth range. GLM defaults to the OpenGL-era
+    # -1..1 while the pipelines are built for 0..1, so a direct glm::ortho compiles and silently
+    # disagrees with the rest of the tree (the editor Ortho XY screen was black for exactly this).
+    _row("clip-space", "ya_tools/checks/check_clip_space.py"),
+    _row("clip-space-selftest", "ya_tools/checks/check_clip_space.py", "--self-test"),
     _row("include-case", "ya_tools/checks/check_include_case.py"),
     _row("module-list", "ya_tools/checks/check_module_list.py", needs=("xmake-config",)),
     _row("capture-scenes", "ya_tools/checks/check_capture_scenes.py"),

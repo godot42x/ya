@@ -55,7 +55,7 @@ std::shared_ptr<const SceneSnapshot> snapshotWith(std::vector<WorldSpriteCandida
 RenderFrameExtractor::ViewPrepareInput viewAt(const glm::vec3& cameraPos)
 {
     RenderFrameExtractor::ViewPrepareInput input{};
-    input.view       = glm::lookAt(cameraPos, glm::vec3(0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+    input.view       = FMath::lookAt(cameraPos, glm::vec3(0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
     input.cameraPos  = cameraPos;
     input.viewExtent = Extent2D{.width = 1280, .height = 720};
     return input;

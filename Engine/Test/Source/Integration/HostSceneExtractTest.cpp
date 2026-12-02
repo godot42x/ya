@@ -23,7 +23,7 @@ namespace
 SceneViewDesc makeViewDesc(Scene& scene, SceneViewId viewId, const glm::vec3& cameraPos)
 {
     const glm::mat4 view       = glm::translate(glm::mat4(1.0f), -cameraPos);
-    const glm::mat4 projection = glm::perspective(1.0f, 1.5f, 0.1f, 100.0f);
+    const glm::mat4 projection = FMath::perspective(1.0f, 1.5f, 0.1f, 100.0f);
     return SceneViewDesc{
         .scene        = &scene,
         .viewId       = viewId,

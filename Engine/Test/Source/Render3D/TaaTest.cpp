@@ -88,7 +88,7 @@ TEST(TaaJitterTest, IgnoresAnEmptyView)
 /// and the one the resolve inverts when it unprojects the depth buffer.
 TEST(TaaJitterTest, ShiftsThePerspectiveDivideByTheRequestedNdc)
 {
-    const glm::mat4 projection = glm::perspective(glm::radians(60.0f), 1.5f, 0.1f, 100.0f);
+    const glm::mat4 projection = FMath::perspective(glm::radians(60.0f), 1.5f, 0.1f, 100.0f);
     const glm::vec3 viewPoints[] = {
         glm::vec3(0.0f, 0.0f, -1.0f),
         glm::vec3(0.5f, -0.25f, -4.0f),
@@ -119,7 +119,7 @@ TEST(TaaJitterTest, ShiftsThePerspectiveDivideByTheRequestedNdc)
 /// silently gets wrong.
 TEST(TaaJitterTest, ShiftsAnOrthographicProjectionToo)
 {
-    const glm::mat4 projection = glm::ortho(-2.0f, 2.0f, -1.0f, 1.0f, 0.1f, 50.0f);
+    const glm::mat4 projection = FMath::orthographic(-2.0f, 2.0f, -1.0f, 1.0f, 0.1f, 50.0f);
     const glm::vec2 offset     = glm::vec2(0.125f, -0.375f);
     const glm::mat4 jittered   = applyTaaJitter(projection, offset);
 

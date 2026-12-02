@@ -71,7 +71,6 @@ struct FreeCamera : public Camera
             nearClip,
             farClip);
 
-        // projectionMatrix = glm::perspective(glm::radians(fov), aspectRatio, nearClip, farClip);
 
         recalculateViewProjectionMatrix();
     }
@@ -145,11 +144,9 @@ struct FreeCamera : public Camera
     {
         this->_aspectRatio = aspectRatio;
         if (projectionType == EProjectionType::Perspective) {
-            // projectionMatrix = glm::perspectiveRH_ZO(glm::radians(_fov), aspectRatio, _nearClip, _farClip);
             projectionMatrix = FMath::perspective(glm::radians(_fov), aspectRatio, _nearClip, _farClip);
         }
         else {
-            // projectionMatrix = glm::orthoRH_ZO(-aspectRatio, aspectRatio, -1.0f, 1.0f, _nearClip, _farClip);
             projectionMatrix = FMath::orthographic(-aspectRatio, aspectRatio, -1.0f, 1.0f, _nearClip, _farClip);
         }
         recalculateViewProjectionMatrix();
