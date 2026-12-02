@@ -1,0 +1,79 @@
+# 原生自动化方法目录
+
+`./ya control call --method <名> '<json>'` 能直接调的**原生方法**清单。写这份目录的理由很直接：
+引擎不发布原生方法清单（MCP 的 `tools/list` 只有脚本命令），过去只能读
+`Engine/Source/Applications/GameRuntime/Automation/AppAutomationControlService.cpp` 才知道有什么，
+一次验证任务里同一个文件被读四遍。
+
+两个命名空间的区别（`--method` 与默认脚本命令）见
+[launch-modes](../../ya-build/references/launch-modes.md)，这里只列方法本身。
+
+## 相机与视图
+
+| 方法 | 参数 | 说明 |
+| --- | --- | --- |
+| `set_editor_camera` | `{"look_at":[x,y,z],"distance":fn,"height_offset":fn}` 或 `{"position":[..],"rotation":[..]}` | 编辑器自由相机。**夹具截图必须用它定机位**，不要靠手拖 |
+| `set_editor_projection` | `{"mode":"orthographic"\|"perspective"}` | 编辑器正交/透视（断言正交规则时用） |
+| `set_editor_gizmos_visible` | `{"visible":bool}` | 关掉选择框/坐标轴；对比图里不该有 gizmo |
+| `get_world_view_state` | 无 | `is_stopped/is_runtime/is_paused`、`camera_pos`、`render_resolution`、`rendered_viewport_extent`、`frame_index` |
+
+## 截图
+
+| 方法 | 参数 | 说明 |
+| --- | --- | --- |
+| `capture_screenshot` | `{"path":"/tmp/a.png","target":"viewport"\|"presentation","warmup_frames":N}` | 默认 60 帧预热；IBL/TAA 场景要调大。**同一状态连拍两次必须逐像素相同** |
+| `capture_render_target` | `{"name":"<target>","path":"/tmp/a.png"}` | 直接拷中间目标，绕开合成/色调映射/UI。判"这个 pass 输出了什么"用它 |
+
+## 场景内对象
+
+| 方法 | 参数 | 说明 |
+| --- | --- | --- |
+| `select_entity` | `{"name":"<entity>"}` 或 `{"uuid":N}` | 返回 `uuid`；配合 `debug.normals.onlySelected` 做单对象对照 |
+| `entity_set_mesh_visible` | `{"id":N,"visible":bool}` | 只隐藏某个 mesh，不删实体 |
+
+## 渲染与调试开关
+
+| 方法 | 参数 | 说明 |
+| --- | --- | --- |
+| `set_debug_view_option` | `{"key":"debug.normals.lengthScale","value":0.05}` | **进程内立即生效**（落文档 + 重载快照 + 请求应用），调试视图 A/B 的唯一正确通道 |
+| `set_editor_config_value` | `{"key":"<runtime 键>","value":...}` | **只写存档文件**，编辑器只在启动时读一次。用它做"进程内 A/B"会得到两张 md5 相同的图 |
+| `set_render_setting` | `{"key":...,"value":...}` | 普通渲染设置，走"重载管线"，代价是管线重建 |
+| `set_shadow_settings` | `{"pointLightEnabled":bool}`、`.pointLightUseIndirect`、`.pointLightIndirectCullEnabled`、`.directionalEnabled` | 只需给要改的那个键 |
+| `set_render_pipeline` | `{"target":"forward"\|"deferred"}` | 返回 `applied`；换管线后必须重新预热再截图 |
+
+`debug.*` 的键（来自 `RuntimeDebugPrimitivesSection.cpp` 的注册）：
+
+- `debug.primitives.enabled` / `.drawShapes` / `.drawLines` / `.depthTest`
+- `debug.normals.enabled` / `.onlySelected` / `.maxMeshes` / `.lengthScale` / `.colorByDirection` / `.skinned` / `.static`
+
+## 夹具（regression scene）
+
+三个现成夹具，参数都是 `{"geometry":"sphere|cube|cylinder|cone|plane"}` 一类：
+
+- `create_billboard_regression_scene`
+- `create_sprite2d_regression_scene`（另有 `camera_distance`/`occluder_visible`/`projection`/`ortho_half_height`）
+- `create_debug_normals_regression_scene`
+
+**自己加夹具时的模板**：`AppAutomationControlService.cpp` 顶部匿名 namespace 里的一组
+`create<X>RegressionScene`，模式固定为 `makeShared<Scene>(name)` → `sceneManager->activateScene` →
+`createNode3D` 加 `CameraComponent`/`DirectionalLightComponent`/`MeshRendererComponent` →
+`CompanionManager::reconcileNow` → `refreshSceneDerivedState`。
+
+两条硬约束：
+
+1. **夹具自己的相机与灯光要挪出视锥**（例如放到 `(0,400,0)`）。它们的 companion 图标也是几何，
+   压在测物上正是夹具要消除的干扰；视线由 `set_editor_camera` 给。
+2. 场景里只留被测物。能一句话说清差异区里每样东西为什么在那里，才算夹具合格
+   （见 [visual-regression](visual-regression.md) 的场景选择一节）。
+
+## 通用
+
+| 方法 | 参数 | 说明 |
+| --- | --- | --- |
+| `ping` | 无 | 探活 |
+| `list_commands` | 无 | 脚本命令名册（不是原生方法名册） |
+| `invoke` | `{"name":"<脚本命令>","args":{...}}` | 清点脚本命令的原生入口 |
+| `eval_js` | `{"source":"..."}` | 在引擎侧跑一段脚本 |
+| `quit` | 无 | 退出（`./ya control stop` 会替你调） |
+
+新增方法时同步这张表；判据是表里每一行都能在 `bindMethods` 里找到同名注册。

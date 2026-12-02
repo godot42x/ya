@@ -95,6 +95,11 @@ uv run --python 3.12 python -m ya_tools.visual_regression prune --keep-days 14
 （实测 md5 相同）。这不是"功能没生效"，而是值根本没进渲染侧。看到 0 差异先怀疑这一点，
 别急着宣布功能坏或者功能好。
 
+第二嫌疑是**二进制不新**：改了 `Engine/Source/Framework/Render/**` 却只建了 `ya-game-editor`
+（库），`ya-runtime`（exe）还是旧的。判据很好记——**同状态连拍两次必须相同**（噪声地板 0），
+**不同状态也相同**就不是功能问题。排查顺序见
+[ya-build 的 troubleshooting](../../ya-build/references/troubleshooting.md)第 6 条。
+
 判断流程固定为：`set_debug_view_option` 改一个量 → 同进程内截图 → 再改回来截一张，
 两张同状态图必须逐像素相同（噪声地板 0），否则先修夹具。实测：
 关→开 50184 px（4.3%），线长 0.02→0.5 同量级，同状态连拍两次完全相同。

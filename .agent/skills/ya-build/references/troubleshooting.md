@@ -35,3 +35,14 @@
    枚举收紧），那是模块迁移没同步测试，见
    `../../../memories/legacy_test_target_break_after_module_move.md`。
 4. 构建没问题时再转去具体模块 skill。
+
+### 6. 截图/回归里所有档位的图完全一样
+
+先怀疑二进制不新，不要分析功能。
+
+1. 对照时间戳：`ls -l build/macosx/arm64/release/ya-runtime build/macosx/arm64/release/libya-render-3d.dylib`。
+   编辑器可执行文件比它链接的库更旧，就是它。
+2. `ya-game-editor` 是库，`ya-runtime` 才是 exe；只建前者不会更新 exe。
+3. 修法：`./ya b ya-render-3d ya-render-3d-test ya-game-editor ya-game-runtime ya-runtime`
+   或 `./ya control start --build`。
+4. 判据：同状态连拍两次**必须**相同（噪声地板 0）；不同状态也相同，是二进制问题不是功能问题。

@@ -30,6 +30,11 @@ description: YA Engine 的 XMake 构建、项目运行、shader 生成与测试�
 4. 测试使用 GoogleTest 目标；脚本侧回归是 `./ya test --suite` 下的具名套件，两者都走 `./ya test`，不另造框架。
 5. 不要再为 project build/run/package 使用 legacy `--target` 语义。
 6. `./ya package` 的定位是最小收集器，不默认承诺完整跨平台可分发包。
+7. **`ya-game-editor` 是库，编辑器可执行文件是 `ya-runtime`。** 改了 `Engine/Source/Framework/Render/**`
+   之后只建 `ya-game-editor` 不会更新 exe：`control start` 会以 `<target> is out of date with this
+   build` 拒绝，绕过它则截到的是旧二进制的画面。一次建完正确集合
+   （`./ya b ya-render-3d ya-render-3d-test ya-game-editor ya-game-runtime ya-runtime`），
+   或让 `./ya control start --build` 先建再起；不要一个目标一次往返。
 
 
 ## 常用命令

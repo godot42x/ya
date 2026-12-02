@@ -59,6 +59,9 @@ description: 把"画面对不对"变成可复现、可量化的证据：automati
 
 需要新增可调参数时，走 automation feature 注册，不要在代码里临时写死。
 
+**要调哪个方法、它吃什么参数**：名册在 [automation-methods](references/automation-methods.md)
+（相机、截图、调试开关的键名、现成的 regression scene 夹具，以及自己加夹具的两条硬约束）。
+
 ## 通道二：录像 / gif 抽帧
 
 用户给的 `.mp4` / `.gif` 不能直接看，先抽成 PNG 序列：
