@@ -2,29 +2,202 @@
 # Every line below is a symbol this module deliberately exports. The gate
 # fails when the built image has one that is not listed (+) or the table
 # lists one the image no longer exports (-).
-# third-party (not judged): 20 symbols from statically linked
+# third-party (not judged): 1433 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 guard variable for ya::reflection::Meta::ManipulateSpec::name
+typeinfo for ya::GLCommandSink
+typeinfo for ya::GLDescriptorHelper
+typeinfo for ya::GLFrameBuffer
+typeinfo for ya::GLGraphicsPipeline
+typeinfo for ya::GLRender
+typeinfo for ya::GLRenderSurfaceContext
+typeinfo for ya::GLSwapchain
 typeinfo for ya::IRender
 typeinfo for ya::VulkanCommandSink
 typeinfo for ya::VulkanRender
 typeinfo for ya::VulkanRenderResourceFactory
 typeinfo for ya::VulkanRenderSurfaceContext
 typeinfo for ya::VulkanSwapChain
+typeinfo name for ya::GLCommandSink
+typeinfo name for ya::GLDescriptorHelper
+typeinfo name for ya::GLFrameBuffer
+typeinfo name for ya::GLGraphicsPipeline
+typeinfo name for ya::GLRender
+typeinfo name for ya::GLRenderSurfaceContext
+typeinfo name for ya::GLSwapchain
 typeinfo name for ya::IRender
 typeinfo name for ya::VulkanCommandSink
 typeinfo name for ya::VulkanRender
 typeinfo name for ya::VulkanRenderResourceFactory
 typeinfo name for ya::VulkanRenderSurfaceContext
 typeinfo name for ya::VulkanSwapChain
+vtable for ya::GLCommandSink
+vtable for ya::GLDescriptorHelper
+vtable for ya::GLFrameBuffer
+vtable for ya::GLGraphicsPipeline
+vtable for ya::GLRender
+vtable for ya::GLRenderSurfaceContext
+vtable for ya::GLSwapchain
 vtable for ya::IRender
 vtable for ya::VulkanCommandSink
 vtable for ya::VulkanRender
 vtable for ya::VulkanRenderResourceFactory
 vtable for ya::VulkanRenderSurfaceContext
 vtable for ya::VulkanSwapChain
+ya::GLCommandSink::GLCommandSink(ya::GLRender&)
+ya::GLCommandSink::GLCommandSink(ya::GLRender&)
+ya::GLCommandSink::applyBeginGpuPass(char const*)
+ya::GLCommandSink::applyBeginRendering(ya::RenderingInfo const&)
+ya::GLCommandSink::applyBindComputePipeline(ya::IComputePipeline*)
+ya::GLCommandSink::applyBindDescriptorSets(ya::CommandDescriptorBinding const&)
+ya::GLCommandSink::applyBindIndexBuffer(ya::IBuffer*, unsigned long long, bool)
+ya::GLCommandSink::applyBindPipeline(ya::IGraphicsPipeline*)
+ya::GLCommandSink::applyBindVertexBuffer(unsigned int, ya::IBuffer const*, unsigned long long)
+ya::GLCommandSink::applyBufferMemoryBarrier(ya::CommandBufferBarrier const&)
+ya::GLCommandSink::applyCopyBuffer(ya::CommandBufferCopy const&)
+ya::GLCommandSink::applyCopyBufferToImage(ya::CommandBufferImageCopy const&)
+ya::GLCommandSink::applyCopyImage(ya::CommandImageCopy const&)
+ya::GLCommandSink::applyCopyImageToBuffer(ya::CommandImageBufferCopy const&)
+ya::GLCommandSink::applyDebugBeginLabel(char const*, float const*)
+ya::GLCommandSink::applyDebugEndLabel()
+ya::GLCommandSink::applyDispatch(unsigned int, unsigned int, unsigned int)
+ya::GLCommandSink::applyDispatchIndirect(ya::IBuffer*, unsigned long long)
+ya::GLCommandSink::applyDraw(unsigned int, unsigned int, unsigned int, unsigned int)
+ya::GLCommandSink::applyDrawIndexed(unsigned int, unsigned int, unsigned int, int, unsigned int)
+ya::GLCommandSink::applyDrawIndexedIndirect(ya::IBuffer*, unsigned long long, unsigned int, unsigned int)
+ya::GLCommandSink::applyDrawIndexedIndirectCount(ya::CommandIndirectCount const&)
+ya::GLCommandSink::applyDrawIndirect(ya::IBuffer*, unsigned long long, unsigned int, unsigned int)
+ya::GLCommandSink::applyEndGpuPass()
+ya::GLCommandSink::applyEndRendering(ya::RenderingInfo const&)
+ya::GLCommandSink::applyFillBuffer(ya::CommandFillBuffer const&)
+ya::GLCommandSink::applyPushConstants(ya::IPipelineLayout*, ya::EShaderStage::T, unsigned int, unsigned int, void const*)
+ya::GLCommandSink::applySetCullMode(ya::ECullMode::T)
+ya::GLCommandSink::applySetDepthBias(float, float, float)
+ya::GLCommandSink::applySetPolygonMode(ya::EPolygonMode::T)
+ya::GLCommandSink::applySetScissor(int, int, unsigned int, unsigned int)
+ya::GLCommandSink::applySetViewport(float, float, float, float, float, float)
+ya::GLCommandSink::applyTransitionImageLayout(ya::CommandImageTransition const&)
+ya::GLCommandSink::applyUnsupported(ya::Command const&)
+ya::GLCommandSink::begin(bool)
+ya::GLCommandSink::end()
+ya::GLCommandSink::ensureVertexLayout()
+ya::GLCommandSink::execute(ya::CommandStream const&)
+ya::GLCommandSink::flush()
+ya::GLCommandSink::generateMipmaps(ya::IImage*, ya::EImageLayout::T, ya::EImageLayout::T)
+ya::GLCommandSink::getHandle() const
+ya::GLCommandSink::refuseCommand(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::GLCommandSink::reset()
+ya::GLDescriptorHelper::bindDescriptorSets(ya::GLGraphicsPipeline const&, std::__1::vector<Handle<ya::DescriptorSetHandleTag>, std::__1::allocator<Handle<ya::DescriptorSetHandleTag>>> const&)
+ya::GLDescriptorHelper::forgetDescriptorSet(Handle<ya::DescriptorSetHandleTag>)
+ya::GLDescriptorHelper::registerDescriptorSet(Handle<ya::DescriptorSetHandleTag>, ya::DescriptorSetLayoutDesc const&)
+ya::GLDescriptorHelper::reportBindingError(char const*, unsigned int, unsigned int, unsigned int) const
+ya::GLDescriptorHelper::resolve(std::__1::vector<Handle<ya::DescriptorSetHandleTag>, std::__1::allocator<Handle<ya::DescriptorSetHandleTag>>> const&, unsigned int, unsigned int, unsigned int) const
+ya::GLDescriptorHelper::updateDescriptorSets(std::__1::vector<ya::WriteDescriptorSet, std::__1::allocator<ya::WriteDescriptorSet>> const&, std::__1::vector<ya::CopyDescriptorSet, std::__1::allocator<ya::CopyDescriptorSet>> const&)
+ya::GLFrameBuffer::GLFrameBuffer(ya::GLRender&)
+ya::GLFrameBuffer::GLFrameBuffer(ya::GLRender&)
+ya::GLFrameBuffer::begin(ya::CommandBuffer*)
+ya::GLFrameBuffer::createdCount()
+ya::GLFrameBuffer::deletedCount()
+ya::GLFrameBuffer::destroyFramebuffer()
+ya::GLFrameBuffer::end(ya::CommandBuffer*)
+ya::GLFrameBuffer::onRecreate(ya::FrameBufferCreateInfo const&)
+ya::GLFrameBuffer::~GLFrameBuffer()
+ya::GLFrameBuffer::~GLFrameBuffer()
+ya::GLFrameBuffer::~GLFrameBuffer()
+ya::GLFrameBufferCache::GLFrameBufferCache(ya::GLRender&)
+ya::GLFrameBufferCache::GLFrameBufferCache(ya::GLRender&)
+ya::GLFrameBufferCache::acquire(ya::FrameBufferCreateInfo const&)
+ya::GLFrameBufferCache::matches(ya::GLFrameBufferCache::Entry const&, ya::FrameBufferCreateInfo const&) const
+ya::GLFrameBufferCache::purge()
+ya::GLFrameBufferCache::~GLFrameBufferCache()
+ya::GLFrameBufferCache::~GLFrameBufferCache()
+ya::GLGraphicsPipeline::GLGraphicsPipeline(ya::IRender*)
+ya::GLGraphicsPipeline::GLGraphicsPipeline(ya::IRender*)
+ya::GLGraphicsPipeline::applyPushConstants(ya::EShaderStage::T, unsigned int, unsigned int, void const*)
+ya::GLGraphicsPipeline::beginFrame()
+ya::GLGraphicsPipeline::bind(Handle<ya::CommandBufferHandleTag>)
+ya::GLGraphicsPipeline::build(ya::GLProgramSource const&)
+ya::GLGraphicsPipeline::cleanup()
+ya::GLGraphicsPipeline::create(ya::IRender*)
+ya::GLGraphicsPipeline::createFromDesc(ya::IRender*, ya::GraphicsPipelineCreateInfo const&, ya::gl::FProgramFailure*)
+ya::GLGraphicsPipeline::createFromSource(ya::IRender*, ya::GLProgramSource const&, ya::GraphicsPipelineCreateInfo const&)
+ya::GLGraphicsPipeline::declareBindings()
+ya::GLGraphicsPipeline::effectiveShaderDesc() const
+ya::GLGraphicsPipeline::failBuild(ya::gl::EProgramFailure, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::GLGraphicsPipeline::getHandle() const
+ya::GLGraphicsPipeline::linkBindings()
+ya::GLGraphicsPipeline::moduleChanged()
+ya::GLGraphicsPipeline::recreate(ya::GraphicsPipelineCreateInfo const&)
+ya::GLGraphicsPipeline::refuseBuild(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
+ya::GLGraphicsPipeline::releaseProgram()
+ya::GLGraphicsPipeline::reportFailure(ya::gl::FProgramFailure const&) const
+ya::GLGraphicsPipeline::resolvePushMembers()
+ya::GLGraphicsPipeline::sourceFromDesc(ya::ShaderDesc const&, ya::GLGraphicsPipeline::FTranslated&, ya::gl::FProgramFailure*)
+ya::GLGraphicsPipeline::updateDesc(ya::GraphicsPipelineCreateInfo)
+ya::GLGraphicsPipeline::~GLGraphicsPipeline()
+ya::GLGraphicsPipeline::~GLGraphicsPipeline()
+ya::GLGraphicsPipeline::~GLGraphicsPipeline()
+ya::GLRender::allocateCommandBuffers(unsigned int, std::__1::vector<std::__1::shared_ptr<ya::CommandBuffer>, std::__1::allocator<std::__1::shared_ptr<ya::CommandBuffer>>>&)
+ya::GLRender::beginIsolateCommands(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::GLRender::beginRecordedFrame()
+ya::GLRender::createFence(char const*)
+ya::GLRender::createSemaphore(char const*)
+ya::GLRender::createSurfaceContext(ya::INativeWindow&, ya::SwapchainCreateInfo const&)
+ya::GLRender::deriveCapabilities()
+ya::GLRender::destroy()
+ya::GLRender::destroyFence(void*)
+ya::GLRender::destroySemaphore(void*)
+ya::GLRender::destroySurfaceContext(ya::SurfaceId)
+ya::GLRender::endIsolateCommands(ya::CommandBuffer*)
+ya::GLRender::findSurface(ya::INativeWindow&) const
+ya::GLRender::findSurface(ya::SurfaceId) const
+ya::GLRender::findSurfaceId(ya::INativeWindow&) const
+ya::GLRender::findSurfaceId(ya::IRenderSurfaceContext const&) const
+ya::GLRender::getDescriptorHelper()
+ya::GLRender::getResourceFactory()
+ya::GLRender::init(ya::RenderCreateInfo const&)
+ya::GLRender::isImageFormatSupported(ya::EFormat::T, ya::EImageUsage::T, ya::EImageCreateFlag::T, ya::ESampleCount::T) const
+ya::GLRender::queryTextureFormatSupport(ya::EFormat::T) const
+ya::GLRender::setShaderStorage(std::__1::shared_ptr<ya::ShaderStorage>)
+ya::GLRender::submitFrame(std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&)
+ya::GLRender::submitToQueue(std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&, void*)
+ya::GLRender::supportsMipGeneration(ya::EFormat::T) const
+ya::GLRender::waitFence(void*)
+ya::GLRender::waitIdle()
+ya::GLRender::~GLRender()
+ya::GLRender::~GLRender()
+ya::GLRender::~GLRender()
+ya::GLRenderSurfaceContext::GLRenderSurfaceContext(ya::GLRender&, ya::INativeWindow&, ya::SwapchainCreateInfo const&)
+ya::GLRenderSurfaceContext::GLRenderSurfaceContext(ya::GLRender&, ya::INativeWindow&, ya::SwapchainCreateInfo const&)
+ya::GLRenderSurfaceContext::begin(int*)
+ya::GLRenderSurfaceContext::buildPresentationImages(ya::IRenderResourceFactory&, char const*, std::__1::vector<std::__1::shared_ptr<ya::ImageResource>, std::__1::allocator<std::__1::shared_ptr<ya::ImageResource>>>&)
+ya::GLRenderSurfaceContext::init(ya::SwapchainCreateInfo const&)
+ya::GLRenderSurfaceContext::isPresentable() const
+ya::GLRenderSurfaceContext::present(int)
+ya::GLRenderSurfaceContext::presentFallbackCommand(unsigned int)
+ya::GLRenderSurfaceContext::requestRecreate()
+ya::GLRenderSurfaceContext::waitInFlight()
+ya::GLRenderSurfaceContext::~GLRenderSurfaceContext()
+ya::GLRenderSurfaceContext::~GLRenderSurfaceContext()
+ya::GLRenderSurfaceContext::~GLRenderSurfaceContext()
+ya::GLState::invalidate()
+ya::GLState::setDepthRange(float, float)
+ya::GLState::setScissor(int, int, unsigned int, unsigned int)
+ya::GLState::setScissorEnabled(bool)
+ya::GLState::setViewport(float, float, float, float)
+ya::GLState::useFramebuffer(unsigned int)
+ya::GLState::useIndexBuffer(unsigned int, unsigned long long, bool)
+ya::GLState::useProgram(unsigned int)
+ya::GLState::useVertexArray(unsigned int)
+ya::GLState::useVertexBuffer(unsigned int, unsigned int, unsigned long long)
+ya::GLSwapchain::GLSwapchain(ya::INativePresentationSurface&, ya::SwapchainCreateInfo const&)
+ya::GLSwapchain::GLSwapchain(ya::INativePresentationSurface&, ya::SwapchainCreateInfo const&)
+ya::GLSwapchain::getAvailablePresentModes() const
+ya::GLSwapchain::getExtent() const
+ya::GLSwapchain::recreate(ya::SwapchainCreateInfo const&)
+ya::GLSwapchain::setPresentMode(ya::EPresentMode::T)
 ya::IComputePipeline::create(ya::IRender*)
 ya::IDescriptorPool::create(ya::IRender*, ya::DescriptorPoolCreateInfo const&)
 ya::IDescriptorSetLayout::create(ya::IRender*, std::__1::vector<ya::DescriptorSetLayoutDesc, std::__1::allocator<ya::DescriptorSetLayoutDesc>>)
@@ -38,6 +211,17 @@ ya::IRender::defaultRenderAPI()
 ya::IRender::isRenderAPIAvailable(ya::ERenderAPI::T)
 ya::IRender::isRenderAPICompiledIn(ya::ERenderAPI::T)
 ya::IRenderPass::create(ya::IRender*, ya::ISwapchain&, ya::RenderPassCreateInfo const&)
+ya::OpenGLContext::create(ya::INativePresentationSurface&, bool)
+ya::OpenGLContext::destroy()
+ya::OpenGLContext::getDeviceInfo() const
+ya::OpenGLContext::getProcAddress(char const*) const
+ya::OpenGLContext::hasExtension(char const*) const
+ya::OpenGLContext::makeCurrent()
+ya::OpenGLContext::setSwapInterval(bool)
+ya::OpenGLContext::supportsRequiredVersion() const
+ya::OpenGLContext::swapBuffers()
+ya::OpenGLContext::~OpenGLContext()
+ya::OpenGLContext::~OpenGLContext()
 ya::VulkanCommandPool::VulkanCommandPool(ya::VulkanRender*, ya::VulkanQueue*, unsigned int)
 ya::VulkanCommandPool::VulkanCommandPool(ya::VulkanRender*, ya::VulkanQueue*, unsigned int)
 ya::VulkanCommandPool::allocateCommandBuffer(VkCommandBufferLevel, VkCommandBuffer_T*&)
@@ -231,4 +415,8 @@ ya::VulkanSwapChain::validateExtent(VkExtent2D const&) const
 ya::VulkanSwapChain::~VulkanSwapChain()
 ya::VulkanSwapChain::~VulkanSwapChain()
 ya::VulkanSwapChain::~VulkanSwapChain()
+ya::gl::glslSourceRefusal(char const*, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::gl::EGlslDialect, unsigned int)
+ya::gl::programFailureName(ya::gl::EProgramFailure)
+ya::glPlanBindings(std::__1::vector<ya::DescriptorSetLayoutDesc, std::__1::allocator<ya::DescriptorSetLayoutDesc>> const&, std::__1::map<std::__1::pair<unsigned int, unsigned int>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::less<std::__1::pair<unsigned int, unsigned int>>, std::__1::allocator<std::__1::pair<std::__1::pair<unsigned int, unsigned int> const, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>>> const&)
+ya::glViewportForGL(float, float, float, float, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>*)
 ya::reflection::Meta::ManipulateSpec::name
