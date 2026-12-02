@@ -34,22 +34,25 @@ option("ya_stacktrace")
     set_description("Stack trace model: execinfo (POSIX default), noop (Windows/wasm default), std (C++23), boost (opt-in, fetches the package)")
 option_end()
 
--- Render backend is a BUILD axis, not a runtime switch: the backends whose
--- option is on are the ones whose source trees enter the graph, and the
--- YA_HAVE_*_BACKEND macros they define are the only thing that tells the RHI
--- which concrete types exist. "No backend" is a legal configuration (headless
--- tests and tools), not a fallback to some other API -- a device that is not
--- compiled in cannot be created at runtime either.
+-- Which backends exist is a BUILD axis: the backends whose option is on are the
+-- ones whose source trees enter the graph, and the YA_HAVE_*_BACKEND macros they
+-- define are the only thing that tells the RHI which concrete types exist. Which
+-- of them a run uses is a LAUNCH parameter (--render-api), never a rebuild. Every backend is compiled in by default and the
+-- run picks one; turning an option OFF is the exception, for a build that must
+-- not carry a backend at all (a shipped bundle, or a tool that tests one of
+-- them in isolation). "No backend" is also legal (headless tests), not a
+-- fallback to some other API -- a device that is not compiled in cannot be
+-- created at runtime either.
 option("ya_vulkan")
     set_default(true)
     set_showmenu(true)
-    set_description("Vulkan backend (the active development backend)")
+    set_description("Vulkan backend (compiled in by default, chosen at run time)")
 option_end()
 
 option("ya_opengl")
-    set_default(false)
+    set_default(true)
     set_showmenu(true)
-    set_description("OpenGL backend (resource layer builds; the device/context and command sink join in later steps)")
+    set_description("OpenGL backend (compiled in by default, chosen at run time)")
 option_end()
 
 -- Compile jobs are decided by Script/ya_tools/build/service.py (build/jobs.py), which reads
