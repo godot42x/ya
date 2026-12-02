@@ -27,6 +27,12 @@ struct IEditorAutomationControl
     /// The editor view option `View > Viewport Ortho XY`: the same switch the
     /// editor's own menu drives. Returns false when there is no editor to set it on.
     virtual bool setEditorOrthoXY(bool bEnabled) = 0;
+    /// Where the orthographic authoring View starts drawing, in metres in front of the
+    /// camera. Setting it hides the geometry that sits between the camera and the canvas
+    /// plane, which an orthographic View would otherwise show.
+    virtual bool setEditorOrthoNearClip(float metres) = 0;
+    [[nodiscard]] virtual float editorOrthoNearClip() const = 0;
+
     /// The projection matrix the authoring view renders with this frame. Depth in
     /// it is a contract, not a detail: row 2 says which range the pipelines were
     /// built for, so the caller can assert it instead of inferring it from pixels.

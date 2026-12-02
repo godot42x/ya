@@ -128,6 +128,10 @@ struct YA_GAME_EDITOR_API EditorLayer
     /// down local +Z onto the XY plane. The UI Designer canvas is not a mode of
     /// this viewport; it is the UI Designer's own Canvas tab.
     bool          _bEditorOrthoXY     = false;
+    /// Metres in front of the camera where the orthographic authoring View starts
+    /// drawing. Everything nearer is clipped, which is how geometry sitting between the
+    /// camera and the canvas plane is kept out of the picture.
+    float         _editorOrthoNearClip = 0.1f;
 
     // Editor settings
     glm::vec4 _clearColor                  = {0.1f, 0.1f, 0.1f, 1.0f};
@@ -408,6 +412,8 @@ struct YA_GAME_EDITOR_API EditorLayer
 
     // === World-2D authoring and Game UI mounts ===
     [[nodiscard]] bool             isEditorOrthoXY() const { return _bEditorOrthoXY; }
+    [[nodiscard]] float            editorOrthoNearClip() const { return _editorOrthoNearClip; }
+    void                           setEditorOrthoNearClip(float metres);
     /// Snap the editor camera onto the XY plane when enabling. Sprites face
     /// local +Z, so this is the view that shows them.
     void                           setEditorOrthoXY(bool enabled);

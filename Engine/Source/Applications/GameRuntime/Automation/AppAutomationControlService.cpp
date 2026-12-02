@@ -865,6 +865,12 @@ void AppAutomationControlService::handleGetWorldViewState(App& app, const AppAut
         // pipelines are built around, -1..1 is the OpenGL-era mapping and clips the near
         // half of an orthographic view. Reported as a value so an acceptance can assert
         // it instead of inferring it from pixels.
+        // Where an orthographic authoring View starts drawing. Reported next to the
+        // projection because the two together decide what a capture can contain.
+        {"ortho_near_clip", [&]() -> nlohmann::json {
+             IEditorAutomationControl* editorControl = getEditorAutomationControl(app);
+             return editorControl ? nlohmann::json(editorControl->editorOrthoNearClip()) : nlohmann::json(nullptr);
+         }()},
         {"camera_projection_z", [&]() -> nlohmann::json {
              IEditorAutomationControl* editorControl = getEditorAutomationControl(app);
              if (!editorControl) {
@@ -1106,7 +1112,20 @@ void AppAutomationControlService::handleSetEditorProjection(App& app, const AppA
         return;
     }
 
-    completeCall(call, makeSuccess(*call, {{"mode", mode}}));
+    // An orthographic View keeps everything between the camera and the canvas in the
+    // picture at full size, so a capture that wants the canvas alone has to say where
+    // drawing starts.
+    float nearClip = editorControl->editorOrthoNearClip();
+    if (const auto requested = call->params.find("near_clip"); requested != call->params.end()) {
+        if (!requested->is_number()) {
+            completeCall(call, makeError(*call, "set_editor_projection expects params.near_clip to be a number of metres"));
+            return;
+        }
+        editorControl->setEditorOrthoNearClip(requested->get<float>());
+        nearClip = editorControl->editorOrthoNearClip();
+    }
+
+    completeCall(call, makeSuccess(*call, {{"mode", mode}, {"near_clip", nearClip}}));
 }
 void AppAutomationControlService::handleEntitySetMeshVisible(App& app, const AppAutomationControlServer::RequestPtr& call)
 {

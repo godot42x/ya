@@ -590,7 +590,7 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
                                              kCanvasHalfHeight * aspect,
                                              -kCanvasHalfHeight,
                                              kCanvasHalfHeight,
-                                             editorCamera._nearClip,
+                                             _layer->editorOrthoNearClip(),
                                              editorCamera._farClip);
             }
             else {
@@ -1129,6 +1129,20 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         }
         _layer->setEditorOrthoXY(bEnabled);
         return true;
+    }
+
+    bool setEditorOrthoNearClip(float metres) override
+    {
+        if (!_layer) {
+            return false;
+        }
+        _layer->setEditorOrthoNearClip(metres);
+        return true;
+    }
+
+    float editorOrthoNearClip() const override
+    {
+        return _layer ? _layer->editorOrthoNearClip() : 0.0f;
     }
 
     bool selectEntity(uint64_t uuid, std::string_view name) override

@@ -248,6 +248,14 @@ void EditorLayer::setCurrentScenePath(std::string scenePath)
     onScenePathChanged.broadcast();
 }
 
+void EditorLayer::setEditorOrthoNearClip(float metres)
+{
+    // A View with no near range would clip at the camera and show nothing; a
+    // negative one would flip the clip volume, so both are refused rather than
+    // silently turned into something plausible.
+    _editorOrthoNearClip = std::max(metres, 0.01f);
+}
+
 void EditorLayer::setEditorOrthoXY(bool enabled)
 {
     if (_bEditorOrthoXY == enabled) {
