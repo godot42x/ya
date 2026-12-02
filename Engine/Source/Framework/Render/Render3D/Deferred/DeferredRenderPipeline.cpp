@@ -1,4 +1,5 @@
 #include "Render3D/Deferred/DeferredRenderPipeline.h"
+#include "Render3D/Common/DebugNormalsGraphPass.h"
 
 #include "Core/Profiling/PerfKeys.h"
 #include "Core/Profiling/PerfState.h"
@@ -2607,57 +2608,25 @@ void DeferredRenderPipeline::buildDebugNormalsPass(RenderGraph& graph,
                                                    uint64_t viewId,
                                                    DeferredFrameGraphResources& graphResources)
 {
-    // Off means no pass at all: the frame's recording stays identical to a build without this
-    // feature, which a pass that draws nothing would not guarantee.
     const DebugNormalSettings settings =
         _debugRenderSystem ? _debugRenderSystem->buildNormalSettings() : DebugNormalSettings{};
-    if (!settings.bEnabled) {
-        return;
-    }
-
-    const auto color = graphResources.textures.overlayInput;
-    const auto depth = graphResources.textures.gBufferDepth;
-
-    (void)graph.addPass(
-        makeViewGraphName("Deferred DebugNormals", viewId),
-        [color, depth, viewExtent](RGPassBuilder& passBuilder) {
-            passBuilder.declareRaster({
-                .renderArea = {.pos = {0, 0}, .extent = viewExtent.toVec2()},
-                .layerCount = 1,
-                .colors = {{
-                    .color       = color,
-                    .loadOp      = EAttachmentLoadOp::Load,
-                    .storeOp     = EAttachmentStoreOp::Store,
-                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
-                }},
-                .depth = RGDepthAttachmentDesc{
-                    .depth       = depth,
-                    .loadOp      = EAttachmentLoadOp::Load,
-                    .storeOp     = EAttachmentStoreOp::Store,
-                    .finalLayout = EImageLayout::ShaderReadOnlyOptimal,
-                },
-            });
+    appendDebugNormalsGraphPass(
+        graph,
+        DebugNormalsGraphPassDesc{
+            .label                 = "Deferred DebugNormals",
+            .viewId                = viewId,
+            .color                 = graphResources.textures.overlayInput,
+            .depth                 = graphResources.textures.gBufferDepth,
+            .renderArea            = {.pos = {0, 0}, .extent = viewExtent.toVec2()},
+            .layerCount            = 1,
+            .colorFinalLayout      = EImageLayout::ShaderReadOnlyOptimal,
+            .depthFinalLayout      = EImageLayout::ShaderReadOnlyOptimal,
+            .pass                  = &_debugNormalPass,
+            .frameData             = stageCtx.frameData,
+            .skinningDescriptorSet = frameBinding.skinningDescriptorSet,
+            .bindings = viewResources ? viewResources->debugNormals : DebugNormalPassBindings{},
         },
-        [stageCtx,
-         debugNormalPass = &_debugNormalPass,
-         settings,
-         skinningDescriptorSet = frameBinding.skinningDescriptorSet,
-         bindings = viewResources ? viewResources->debugNormals : DebugNormalPassBindings{}](
-            RGRenderContext& rgCtx) {
-            const auto viewExtent = rgCtx.getRasterPassExecutionParams().getRenderExtent();
-            rgCtx.beginDeclaredRasterRendering();
-            if (stageCtx.frameData) {
-                debugNormalPass->execute(&rgCtx.getCommandBuffer(),
-                                         viewExtent.width,
-                                         viewExtent.height,
-                                         stageCtx.frameData->viewProjection,
-                                         *stageCtx.frameData,
-                                         skinningDescriptorSet,
-                                         bindings,
-                                         settings);
-            }
-            rgCtx.endRendering();
-        });
+        settings);
 }
 
 void DeferredRenderPipeline::buildEntityIdPass(RenderGraph& graph,

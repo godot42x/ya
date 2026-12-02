@@ -1,4 +1,5 @@
 #include "Render3D/Forward/ForwardFrameGraphPasses.h"
+#include "Render3D/Common/DebugNormalsGraphPass.h"
 
 #include "Graph/RenderGraphImportUtils.h"
 #include "RHI/Core/RenderTargetSpec.h"
@@ -311,53 +312,28 @@ void appendDebugNormalsPass(RenderGraph& graph,
                             const ViewGraphResources& resources,
                             DebugNormalsPassParams params)
 {
-    // Off means no pass at all: the frame stays identical to one recorded without this feature,
-    // which a pass that draws nothing would not guarantee.
-    if (deps.debugNormalPass == nullptr || !deps.debugNormalSettings.bEnabled || !params.viewColor.isValid()) {
+    if (deps.debugNormalPass == nullptr) {
         return;
     }
 
-    [[maybe_unused]] const auto pass = graph.addPass(
-        makeViewGraphName("Forward DebugNormals", inputs.viewId),
-        [&params, &resources](RGPassBuilder& passBuilder) {
-            passBuilder.declareRaster({
-                .renderArea = params.renderArea,
-                .layerCount = params.layerCount,
-                .colors = {{
-                    .color       = params.viewColor,
-                    .loadOp      = EAttachmentLoadOp::Load,
-                    .storeOp     = EAttachmentStoreOp::Store,
-                    .finalLayout = params.finalLayout,
-                }},
-                .depth = RGDepthAttachmentDesc{
-                    .depth       = params.viewDepth,
-                    .loadOp      = EAttachmentLoadOp::Load,
-                    .storeOp     = EAttachmentStoreOp::Store,
-                    .finalLayout = resources.depthAttachment.finalLayout,
-                },
-            });
+    appendDebugNormalsGraphPass(
+        graph,
+        DebugNormalsGraphPassDesc{
+            .label                 = "Forward DebugNormals",
+            .viewId                = inputs.viewId,
+            .color                 = params.viewColor,
+            .depth                 = params.viewDepth,
+            .renderArea            = params.renderArea,
+            .layerCount            = params.layerCount,
+            .colorFinalLayout      = params.finalLayout,
+            .depthFinalLayout      = resources.depthAttachment.finalLayout,
+            .pass                  = deps.debugNormalPass,
+            .frameData             = inputs.stageCtx->frameData,
+            .outViewExtent         = &inputs.stageCtx->viewExtent,
+            .skinningDescriptorSet = inputs.frameBinding.skinningDescriptorSet,
+            .bindings = inputs.viewResources ? inputs.viewResources->debugNormals : DebugNormalPassBindings{},
         },
-        [debugNormalPass = deps.debugNormalPass,
-         settings = deps.debugNormalSettings,
-         stageCtx = inputs.stageCtx,
-         frameBinding = inputs.frameBinding,
-         bindings = inputs.viewResources ? inputs.viewResources->debugNormals : DebugNormalPassBindings{}](
-            RGRenderContext& rgCtx) {
-            const auto viewExtent = rgCtx.getRasterPassExecutionParams().getRenderExtent();
-            rgCtx.beginDeclaredRasterRendering();
-            stageCtx->viewExtent = viewExtent;
-            if (stageCtx->frameData) {
-                debugNormalPass->execute(&rgCtx.getCommandBuffer(),
-                                         viewExtent.width,
-                                         viewExtent.height,
-                                         stageCtx->frameData->viewProjection,
-                                         *stageCtx->frameData,
-                                         frameBinding.skinningDescriptorSet,
-                                         bindings,
-                                         settings);
-            }
-            rgCtx.endRendering();
-        });
+        deps.debugNormalSettings);
 }
 
 void appendEntityIdPass(RenderGraph& graph,
