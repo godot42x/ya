@@ -375,6 +375,23 @@ struct TestDragProbe
 
 // === WidgetTreeDump ===
 
+TEST(WidgetTreeTest, LayoutSettledMeansNoElementIsStillAsking)
+{
+    WidgetTree tree({.width = 800, .height = 600});
+    auto       button = makeButton("B", {100.0f, 80.0f}, {80.0f, 32.0f});
+    (void)tree.attach(*tree.getLayer(WidgetTree::ELayer::Content), button, makeButtonSlot({100.0f, 80.0f}, {80.0f, 32.0f}));
+    tree.layout();
+    EXPECT_TRUE(tree.isLayoutSettled())
+        << "a laid-out tree still reports pending layout, so a capture that waits for settle never fires";
+
+    button->markLayoutDirty();
+    EXPECT_FALSE(tree.isLayoutSettled())
+        << "a widget that asked for layout must leave the tree unsettled: that is the frame a capture must not photograph";
+
+    tree.layout();
+    EXPECT_TRUE(tree.isLayoutSettled());
+}
+
 TEST(WidgetTreeTest, DumpTreeCapturesRectAndTransientState)
 {
     WidgetTree tree({.width = 800, .height = 600});

@@ -469,6 +469,13 @@ struct PendingGuiCapture
     std::string offscreenPath; // non-empty = capture the offscreen surface
     std::string diffPath;      // non-empty = gpu vs offscreen zero-tolerance diff
     uint64_t    earliestFrame = 0;
+    /// A frame count is not a readiness condition: the editor builds and sizes its dock over the
+    /// first frames, so a fixed warmup can land between two layout passes and photograph an empty
+    /// shell. Wait for a settled tree instead -- and when it never settles, refuse by name instead
+    /// of handing back a picture of a half-built frame.
+    uint64_t    settleFrames  = 2;
+    uint64_t    settledFrames = 0;
+    uint64_t    deadlineFrame = 0;
 };
 
 struct GUIWindowHost::FImpl
@@ -1011,6 +1018,9 @@ void GUIWindowHost::onAutomationCaptureScreenshot(const AppAutomationControlServ
         capture.diffPath      = basePath + ".diff.bmp";
     }
     capture.earliestFrame = _impl->frameCount + warmupFrames;
+    // Roughly ten seconds at 60 Hz: long enough for a cold editor to build its dock, short enough
+    // that a genuinely stuck tree fails the request instead of hanging the caller.
+    capture.deadlineFrame = _impl->frameCount + warmupFrames + 600;
     _impl->pendingCapture = std::move(capture);
 }
 
@@ -1417,8 +1427,21 @@ void GUIWindowHost::recordSnapshot(FFrameSubmission& submission, bool bWriteFram
         // Consumed here -- the point where the old inline sequence decided it --
         // so a skipped frame (minimized / acquire refused) keeps the request.
         if (_impl->pendingCapture && _impl->frameCount >= _impl->pendingCapture->earliestFrame) {
-            capture.captured = std::move(_impl->pendingCapture);
-            _impl->pendingCapture.reset();
+            const bool bSettled = _impl->tree && _impl->tree->isLayoutSettled();
+            _impl->pendingCapture->settledFrames = bSettled ? _impl->pendingCapture->settledFrames + 1 : 0;
+            if (_impl->pendingCapture->settledFrames >= _impl->pendingCapture->settleFrames) {
+                capture.captured = std::move(_impl->pendingCapture);
+                _impl->pendingCapture.reset();
+            }
+            else if (_impl->pendingCapture->deadlineFrame != 0 &&
+                     _impl->frameCount >= _impl->pendingCapture->deadlineFrame) {
+                _impl->automationServer.completeRequest(
+                    _impl->pendingCapture->waiter,
+                    makeAutomationError(*_impl->pendingCapture->waiter,
+                                        "capture_screenshot: the widget tree never settled after the warmup "
+                                        "frame, so a capture now would show a half-built chrome"));
+                _impl->pendingCapture.reset();
+            }
         }
         capture.offscreenPath = capture.captured && !capture.captured->offscreenPath.empty()
                                     ? capture.captured->offscreenPath

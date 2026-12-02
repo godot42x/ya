@@ -239,6 +239,14 @@ struct YA_GUI_API WidgetTree final
     // === Structure ===
     /// Internal root (owns the layers). Not a business object.
     [[nodiscard]] UIElement* getRoot() const { return _root.get(); }
+
+    /// The tree has stopped asking for layout: what the last pass arranged is what a frame drawn
+    /// now would show. A capture taken mid-pass records a half-built chrome, which looks exactly
+    /// like a bug in the UI rather than a bug in the capture.
+    [[nodiscard]] bool isLayoutSettled() const
+    {
+        return _root != nullptr && !_root->hasLayoutDirtyInSubtree();
+    }
     /// Stable system layer. `layer == Content` is the "join the world's Game
     /// UI" mount point.
     [[nodiscard]] UICanvasRoot* getLayer(ELayer layer) const;
