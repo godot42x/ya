@@ -602,6 +602,10 @@ def shot_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--max-ratio", type=float, help="Fail when more than this share of pixels differs.")
     parser.add_argument("--heatmap", help="Write the delta against the baseline as a grayscale PNG here.")
     parser.add_argument("--json", action="store_true", help="Print the comparison as one JSON document.")
+    parser.add_argument("--strict-logs", action="store_true",
+                        help="Fail when a log line repeats more than --log-repeat-threshold times in this run.")
+    parser.add_argument("--log-repeat-threshold", type=int, default=shot.REPEAT_THRESHOLD,
+                        help="How often one normalised line may repeat before it counts as a loop.")
 
 
 def shot_run(args: argparse.Namespace) -> None:
@@ -613,8 +617,19 @@ def shot_run(args: argparse.Namespace) -> None:
                          pipeline=shot.pipeline_for(args.render_api, args.pipeline), width=args.width,
                          height=args.height, frame=args.frame,
                          settle=args.settle, render_api=args.render_api)
-    image = shot.take(recipe, lambda engine_args: xmake.run_runtime(project, False, [], engine_args))
+    run_output: list[str] = []
+
+    def run_and_keep(engine_args: list[str]):
+        result = xmake.run_runtime(project, False, [], engine_args, capture=True)
+        run_output.append((getattr(result, "stdout", "") or "") + (getattr(result, "stderr", "") or ""))
+        sys.stdout.write(run_output[-1])
+        return result
+
+    image = shot.take(recipe, run_and_keep)
     shot.report(recipe, image)
+    offenders = shot.report_log(run_output[-1] if run_output else "", args.log_repeat_threshold)
+    if args.strict_logs and offenders:
+        raise SystemExit("shot: --strict-logs: the run repeated a log line past the threshold")
     if args.baseline:
         raise SystemExit(shot.compare(recipe, image, Path(args.baseline).expanduser(), args.max_ratio,
                                       Path(args.heatmap).expanduser() if args.heatmap else None, args.json))

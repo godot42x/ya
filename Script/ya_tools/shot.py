@@ -11,7 +11,9 @@ being comparable to a shot taken at the other.
 
 from __future__ import annotations
 
+import collections
 import json
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -110,6 +112,47 @@ def take(recipe: Recipe, run) -> image_diff.Image:
     if not recipe.output.exists():
         raise SystemExit(f"shot: the runtime exited without writing {recipe.output}")
     return image_diff.read_png(recipe.output)
+
+
+
+
+#: A line that repeats more often than this in one shot is not an event, it is a loop: the log file
+#: stops being readable and the message that mattered is lost inside it. Eight is above every
+#: legitimate repeat this tree produces in a 60-frame run (the startup warnings top out at six).
+REPEAT_THRESHOLD = 8
+
+
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+_DIGITS = re.compile(r"\b\d+\b")
+
+
+def _normalise(line: str) -> str:
+    return _DIGITS.sub("N", _ANSI.sub("", line)).strip()[:160]
+
+
+def log_census(text: str, threshold: int = REPEAT_THRESHOLD) -> list[tuple[int, str]]:
+    """Lines that repeat more than `threshold` times, worst first.
+
+    Normalised before counting: the frame number and the byte count differ on every line, so a
+    literal comparison would find every per-frame log unique and call the run clean.
+    """
+    counts = collections.Counter(_normalise(line) for line in text.splitlines() if line.strip())
+    return [(count, line) for line, count in counts.most_common() if count > threshold]
+
+
+def report_log(text: str, threshold: int = REPEAT_THRESHOLD) -> list[tuple[int, str]]:
+    """Print the census and hand the offenders back, so the caller decides whether they are fatal."""
+    offenders = log_census(text, threshold)
+    if not offenders:
+        print(f"shot: log census: no line repeats more than {threshold} times in this run")
+        return []
+    print(f"shot: log census: {len(offenders)} line(s) repeat more than {threshold} times in this run",
+          file=sys.stderr)
+    for count, line in offenders[:5]:
+        print(f"shot:   {count}x  {line}", file=sys.stderr)
+    print("shot: a line that repeats every frame belongs behind a gate or out of the loop; "
+          "`--strict-logs` makes this fatal", file=sys.stderr)
+    return offenders
 
 
 def report(recipe: Recipe, shot: image_diff.Image) -> None:

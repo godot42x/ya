@@ -171,6 +171,11 @@ CHECKS: tuple[Check, ...] = (
     _row("record-provenance", "ya_tools/checks/check_record_provenance.py"),
     _row("record-provenance-selftest", "ya_tools/checks/check_record_provenance.py", "self-test"),
     _row("commit-gate-selftest", "ya_tools/checks/test_agent_commit_gate.py"),
+    # `./ya shot` counts repeating log lines on every run; the normalising is what makes
+    # "60 identical messages" and "one message with 60 frame numbers" the same finding.
+    # Explicitly a static row: it touches no build tree and finishes in milliseconds, so it
+    # belongs in the stage a commit runs rather than the one someone remembers to run.
+    _row("shot-log-census-selftest", "ya_tools/checks/test_shot_log_census.py", kind="tree"),
     _row("editor-locale", "ya_tools/checks/editor_locale_lint.py"),
     _row("paths-windows-safe", "ya_tools/checks/path_lint.py"),
     _row("ignored-source", "ya_tools/checks/ignored_source_lint.py"),

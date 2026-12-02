@@ -230,8 +230,14 @@ def ensure_project_imported(project_path: Path | None, include_editor: bool) -> 
     run([sys.executable, "-m", "ya_cli", "asset", "import", "--all", "--project", str(project_path)])
 
 
-def run_runtime(project_path: Path | None, include_editor: bool, run_args: list[str], engine_args: list[str]):
-    """Run ya-runtime and hand back the child process, so a caller can judge its exit code."""
+def run_runtime(project_path: Path | None, include_editor: bool, run_args: list[str], engine_args: list[str],
+                capture: bool = False):
+    """Run ya-runtime and hand back the child process, so a caller can judge its exit code.
+
+    `capture` keeps the run's output for the caller instead of streaming it: a screenshot asks what
+    the run logged, and a caller that only wants the picture should not have to scrape a file the
+    runtime happened to write.
+    """
     refuse_unsupported_pipeline(engine_args)
     ensure_project_imported(project_path, include_editor)
     cmd = [str(runtime_binary()), *run_args]
@@ -239,6 +245,10 @@ def run_runtime(project_path: Path | None, include_editor: bool, run_args: list[
         cmd.append(f"--ya-project={project_path}")
     if include_editor:
         cmd.append("--editor")
+    if capture:
+        # `capture_result` keeps the output without judging the exit code: the caller decides
+        # what a failed run means (a shot refuses to read a picture from it).
+        return probe([*cmd, *engine_args])
     return run([*cmd, *engine_args])
 
 
