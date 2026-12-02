@@ -1,4 +1,5 @@
 #include "GameRuntime/AppOptions.h"
+#include "RHI/Render.h"
 
 #include <gtest/gtest.h>
 
@@ -24,13 +25,31 @@ void initDesc(AppDesc& desc, std::vector<std::string> args)
 
 /// The backend is one host decision taken from the command line: a run that names nothing keeps the
 /// backend it always had, and a run that names one gets exactly it.
-TEST(AppRenderAPIOptionTest, VulkanIsTheDefault)
+/// Unset is a state, not a missing value: the command line says nothing about a backend, and the
+/// default is chosen once, where the device is created (`IRender::defaultRenderAPI`). Filling it
+/// in at parse time would put the same decision in two places and let them disagree.
+TEST(AppRenderAPIOptionTest, StaysUnsetUntilTheDeviceResolvesIt)
 {
     AppDesc desc;
-    EXPECT_EQ(desc.renderAPI, ERenderAPI::Vulkan);
+    EXPECT_EQ(desc.renderAPI, ERenderAPI::None);
 
     initDesc(desc, {"ya-runtime"});
-    EXPECT_EQ(desc.renderAPI, ERenderAPI::Vulkan) << "an existing command line must not change backend";
+    EXPECT_EQ(desc.renderAPI, IRender::defaultRenderAPI())
+        << "no --render-api resolves to the backend this build carries";
+}
+
+/// Which backend a build carries decides the default, in that order of preference: Vulkan when it
+/// is compiled in, otherwise the compatible one. A run that names nothing still has to say which
+/// backend it used, so the answer cannot be "whatever the first enum value is".
+TEST(AppRenderAPIOptionTest, TheDefaultFollowsWhatTheBuildCarries)
+{
+#if YA_HAVE_VULKAN_BACKEND
+    EXPECT_EQ(IRender::defaultRenderAPI(), ERenderAPI::Vulkan);
+#elif YA_HAVE_GL_BACKEND
+    EXPECT_EQ(IRender::defaultRenderAPI(), ERenderAPI::OpenGL);
+#else
+    EXPECT_EQ(IRender::defaultRenderAPI(), ERenderAPI::None);
+#endif
 }
 
 TEST(AppRenderAPIOptionTest, NamesTheBackendItWasAsked)
@@ -59,7 +78,7 @@ TEST(AppRenderAPIOptionTest, RefusesAnUnknownBackendByName)
         EXPECT_NE(message.find("vulkan"), std::string::npos) << "the refusal names what is accepted: " << message;
         EXPECT_NE(message.find("opengl"), std::string::npos) << message;
     }
-    EXPECT_EQ(desc.renderAPI, ERenderAPI::Vulkan) << "a refused name leaves the default alone";
+    EXPECT_EQ(desc.renderAPI, ERenderAPI::None) << "a refused name leaves the field unset, not defaulted";
 }
 
 } // namespace
