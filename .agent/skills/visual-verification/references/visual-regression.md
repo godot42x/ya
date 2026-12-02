@@ -88,6 +88,16 @@ uv run --python 3.12 python -m ya_tools.visual_regression prune --keep-days 14
 用户验收的是画面。恢复/修复类任务收尾时必须给出**两张图的并排对照**（`side-by-side.png`），
 必要时附 `crop-*.png`；只在正文里写"差异 3.2%，符合预期"不算交付。
 
+**图要内嵌在回复里，不是给路径。** 写一句"图在 `Engine/Saved/VisualRegression/.../side-by-side.png`"
+等于让用户自己去文件浏览器翻，那不是交付。用 markdown 图片语法把图直接放进正文：
+
+```markdown
+![法线视图 关/开 对照](Engine/Saved/VisualRegression/2026-12-02/live-normals-195155/side-by-side.png)
+```
+
+路径相对仓库根；指向被忽略的 `Engine/Saved/` 也可以，渲染端只按路径读文件，不看是否入库。
+一次对照给一张并排图加一张必要的原生裁剪即可，不要把所有中间产物都贴上来。
+
 阈值型结论（"差异小于 X 就算通过"）在噪声地板没测出来之前不要写。
 
 ## 留存与清理
