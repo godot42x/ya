@@ -1,4 +1,5 @@
 #include "Render3D/Deferred/DeferredRenderPipeline.h"
+#include "DeferredRenderPipelineTestAccess.h"
 #include "Render3D/Deferred/DeferredFrameGraphPasses.h"
 #include "Render3D/Common/SceneFamilyResources.h"
 
@@ -14,28 +15,6 @@
 
 namespace ya
 {
-
-class DeferredRenderPipelineTestAccess
-{
-  public:
-    static void applyPendingSettings(DeferredRenderPipeline& pipeline)
-    {
-        pipeline.applyPendingSettings();
-    }
-
-    static void loadPersistentSettings(DeferredRenderPipeline& pipeline)
-    {
-        pipeline.loadPersistentSettings();
-    }
-
-    /// Attach a bare stage so a test can watch a settings round-trip land on it
-    /// without a render backend behind the pipeline.
-    static void attachSSAOStage(DeferredRenderPipeline& pipeline, stdptr<SSAOStage> stage)
-    {
-        pipeline._ssaoStage = std::move(stage);
-    }
-
-};
 
 class DeferredFrameResourceSetTestAccess
 {

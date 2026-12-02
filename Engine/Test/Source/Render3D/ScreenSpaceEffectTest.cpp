@@ -1,3 +1,4 @@
+#include "DeferredRenderPipelineTestAccess.h"
 #include "Graph/RenderGraphImportUtils.h"
 #include "Render3D/Common/FrameRecording.h"
 #include "Render3D/ScreenSpace/ScreenSpaceEffect.h"
@@ -73,30 +74,7 @@ RGTextureHandle importBackedTestTexture(RenderGraph& graph, std::string label, E
 /// The pipeline's own View-setup hook is where the fixed point runs, so the
 /// enable gate is asserted by calling it with a graph and counting the passes
 /// around the call.
-class DeferredRenderPipelineTestAccess
-{
-  public:
-    /// The pipeline's own registry -- the same list the view build walks, so
-    /// the test registers where the pipeline would and does not build a second
-    /// one that nothing reads.
-    static ScreenSpaceEffectRegistry& screenSpaceEffects(DeferredRenderPipeline& pipeline)
-    {
-        return pipeline._screenSpaceEffects;
-    }
 
-    static RGTextureHandle applyAfterLightingScreenSpaceEffects(DeferredRenderPipeline& pipeline,
-                                                               RenderGraph& graph,
-                                                               const RenderStageContext& stageCtx,
-                                                               FrameRecording* submission,
-                                                               const DeferredFrameGraphResources& graphResources,
-                                                               uint64_t viewId,
-                                                               Extent2D viewExtent,
-                                                               bool bExportDebugTargets = false)
-    {
-        return pipeline.applyAfterLightingScreenSpaceEffects(graph, stageCtx, submission, graphResources, viewId, viewExtent,
-                                                              bExportDebugTargets);
-    }
-};
 
 namespace
 {
