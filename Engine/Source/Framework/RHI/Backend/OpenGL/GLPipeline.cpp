@@ -184,7 +184,11 @@ std::string programKeyOf(const ShaderDesc& desc, const ShaderStorage::stage2spir
             .source = std::string(reinterpret_cast<const char*>(words.data()), words.size() * sizeof(uint32_t)),
         });
     }
-    const uint64_t moduleHash = shader_internal::buildShaderSourceHash(materialised, desc.defines);
+    // The tag is the generator's identity, the same fact the returned key already carries as
+    // `translator:`: a module produced by another generator generation is a module this one has
+    // never seen, and reusing it is how a stale shader survives a toolchain bump.
+    const uint64_t moduleHash = shader_internal::buildShaderSourceHash(
+        materialised, desc.defines, std::to_string(gl::glslgen::kToolchainVersion));
     return std::format("{}|module:{:016x}|{}:{}|translator:{}", desc.cacheKey(), moduleHash, dialect == gl::EGlslDialect::Es ? "essl" : "desktop", glslVersion, gl::glslgen::kToolchainVersion);
 }
 
