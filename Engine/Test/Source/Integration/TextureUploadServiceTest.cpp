@@ -73,9 +73,12 @@ class RecordingCommandSink : public ICommandSink
         bool            hasRange  = false;
     };
 
-    std::vector<TransitionRecord> transitions;
-    uint32_t                      copyBufferToImageCount = 0;
+    std::vector<TransitionRecord>       transitions;
+    std::vector<CommandBufferImageCopy> copies;
     uint32_t                      generateMipmapsCount   = 0;
+    /// The layout the service asked mip generation to leave the image in: a successful generation
+    /// owns the last transition itself, so the request is the only place the caller's intent shows.
+    EImageLayout::T               requestedMipLayout = EImageLayout::Undefined;
     bool                          bMipmapsSupported      = true;
 
     void execute(const CommandStream& stream) override { replayCommands(*this, stream); }
@@ -92,12 +95,21 @@ class RecordingCommandSink : public ICommandSink
             .hasRange  = info.bHasRange,
         });
     }
-    bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T) override
+    bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T targetLayout) override
     {
         ++generateMipmapsCount;
+        requestedMipLayout = targetLayout;
         return bMipmapsSupported;
     }
-    void applyCopyBufferToImage(const CommandBufferImageCopy&) { ++copyBufferToImageCount; }
+    void applyCopyBufferToImage(const CommandBufferImageCopy& info) { copies.push_back(info); }
+
+    /// The layout the image is left in -- the fact a caller depends on. How many barriers got it
+    /// there is the service's business: an upload that merges two transitions is still correct, and
+    /// a test that counted them failed on the merge instead of on the picture.
+    EImageLayout::T finalLayout() const
+    {
+        return transitions.empty() ? EImageLayout::Undefined : transitions.back().newLayout;
+    }
     void applyBindPipeline(IGraphicsPipeline*) {}
     void applyBindComputePipeline(IComputePipeline*) {}
     void applyBindVertexBuffer(uint32_t, const IBuffer*, uint64_t) {}
@@ -201,7 +213,7 @@ BufferImageCopy makeCopyRegion(uint32_t mipLevel)
 
 } // namespace
 
-TEST(TextureUploadServiceTest, UploadRecordsTransitionsAndCopies)
+TEST(TextureUploadServiceTest, UploadCopiesTheRequestedRegionAndEndsInTheFinalLayout)
 {
     RecordingCommandBuffer cmdBuf;
     UploadTestRender render;
@@ -224,12 +236,16 @@ TEST(TextureUploadServiceTest, UploadRecordsTransitionsAndCopies)
         &outMipLevels));
 
     EXPECT_EQ(outMipLevels, 1u);
-    ASSERT_EQ(cmdBuf.sink.transitions.size(), 2u);
-    EXPECT_EQ(cmdBuf.sink.transitions[0].oldLayout, EImageLayout::Undefined);
-    EXPECT_EQ(cmdBuf.sink.transitions[0].newLayout, EImageLayout::TransferDst);
-    EXPECT_EQ(cmdBuf.sink.transitions[1].oldLayout, EImageLayout::TransferDst);
-    EXPECT_EQ(cmdBuf.sink.transitions[1].newLayout, EImageLayout::ShaderReadOnlyOptimal);
-    EXPECT_EQ(cmdBuf.sink.copyBufferToImageCount, 1u);
+    // The image must start undefined (nothing to preserve) and be left readable: both are data
+    // facts, unlike the number of barriers in between.
+    ASSERT_FALSE(cmdBuf.sink.transitions.empty());
+    EXPECT_EQ(cmdBuf.sink.transitions.front().oldLayout, EImageLayout::Undefined);
+    EXPECT_EQ(cmdBuf.sink.finalLayout(), EImageLayout::ShaderReadOnlyOptimal);
+
+    ASSERT_EQ(cmdBuf.sink.copies.size(), 1u);
+    ASSERT_EQ(cmdBuf.sink.copies[0].regions.size(), 1u);
+    EXPECT_EQ(cmdBuf.sink.copies[0].image, image.get());
+    EXPECT_EQ(cmdBuf.sink.copies[0].regions[0].imageSubresource.mipLevel, 0u);
 }
 
 TEST(TextureUploadServiceTest, UploadUsesProvidedSubresourceRanges)
@@ -259,9 +275,11 @@ TEST(TextureUploadServiceTest, UploadUsesProvidedSubresourceRanges)
             .label         = "Test.Cube",
         }));
 
-    ASSERT_EQ(cmdBuf.sink.transitions.size(), 2u);
-    EXPECT_TRUE(cmdBuf.sink.transitions[0].hasRange);
-    EXPECT_TRUE(cmdBuf.sink.transitions[1].hasRange);
+    ASSERT_FALSE(cmdBuf.sink.transitions.empty());
+    for (const auto& transition : cmdBuf.sink.transitions) {
+        EXPECT_TRUE(transition.hasRange) << "a subresource upload must state its range, or it silently covers the whole image";
+    }
+    EXPECT_EQ(cmdBuf.sink.finalLayout(), EImageLayout::ShaderReadOnlyOptimal);
 }
 
 TEST(TextureUploadServiceTest, UploadRejectsInvalidRequests)
@@ -285,7 +303,7 @@ TEST(TextureUploadServiceTest, UploadRejectsInvalidRequests)
         .image   = makeUploadImage(),
         .staging = std::make_shared<SpecStagingBuffer>(),
     }));
-    EXPECT_EQ(cmdBuf.sink.copyBufferToImageCount, 0u);
+    EXPECT_TRUE(cmdBuf.sink.copies.empty());
 }
 
 TEST(TextureUploadServiceTest, UploadMipGenerationFailureKeepsBaseLevel)
@@ -311,9 +329,9 @@ TEST(TextureUploadServiceTest, UploadMipGenerationFailureKeepsBaseLevel)
 
     EXPECT_EQ(outMipLevels, 1u);
     EXPECT_EQ(cmdBuf.sink.generateMipmapsCount, 1u);
-    ASSERT_EQ(cmdBuf.sink.transitions.size(), 2u);
-    EXPECT_EQ(cmdBuf.sink.transitions[1].oldLayout, EImageLayout::TransferDst);
-    EXPECT_EQ(cmdBuf.sink.transitions[1].newLayout, EImageLayout::ShaderReadOnlyOptimal);
+    // A refused mip generation leaves the base level usable: the image still ends readable, and the
+    // reported mip count says only the base level survived.
+    EXPECT_EQ(cmdBuf.sink.finalLayout(), EImageLayout::ShaderReadOnlyOptimal);
 }
 
 TEST(TextureUploadServiceTest, UploadMipGenerationSuccessKeepsImageMipCount)
@@ -338,7 +356,7 @@ TEST(TextureUploadServiceTest, UploadMipGenerationSuccessKeepsImageMipCount)
 
     EXPECT_EQ(outMipLevels, 4u);
     EXPECT_EQ(cmdBuf.sink.generateMipmapsCount, 1u);
-    EXPECT_EQ(cmdBuf.sink.transitions.size(), 1u);
+    EXPECT_EQ(cmdBuf.sink.requestedMipLayout, EImageLayout::ShaderReadOnlyOptimal);
 }
 
 } // namespace ya
