@@ -8,6 +8,11 @@
 两个命名空间的区别（`--method` 与默认脚本命令）见
 [launch-modes](../../ya-build/references/launch-modes.md)，这里只列方法本身。
 
+**这份目录是源码的镜像，会被机械校验**：`./ya lint --only agent-symbol-refs` 把这里的方法名、
+`debug.*` 键与 `AppAutomationControlService.cpp` 的实际注册逐条比对，改名、删除或不写全名都会判红。
+所以移动方法表的那一次改动就要同步这里；反过来，读到一条已经对不上的条目（引擎已经改了而这里没跟），
+当轮同步，不要留着过期的指向——被信任的错目录比没有目录更坏。
+
 ## 相机与视图
 
 | 方法 | 参数 | 说明 |
@@ -41,10 +46,15 @@
 | `set_shadow_settings` | `{"pointLightEnabled":bool}`、`.pointLightUseIndirect`、`.pointLightIndirectCullEnabled`、`.directionalEnabled` | 只需给要改的那个键 |
 | `set_render_pipeline` | `{"target":"forward"\|"deferred"}` | 返回 `applied`；换管线后必须重新预热再截图 |
 
-`debug.*` 的键（来自 `RuntimeDebugPrimitivesSection.cpp` 的注册）：
+`debug.*` 的键（来自 `RuntimeDebugPrimitivesSection.cpp` 的注册）。每个键写全名：缩写形式让
+[agent-symbol-refs](../../../../Script/ya_tools/checks/check_agent_symbol_refs.py) 检查不到尾部的键，
+改名时就会静默漂移。
 
-- `debug.primitives.enabled` / `.drawShapes` / `.drawLines` / `.depthTest`
-- `debug.normals.enabled` / `.onlySelected` / `.maxMeshes` / `.lengthScale` / `.colorByDirection` / `.skinned` / `.static`
+- primitives：`debug.primitives.enabled`、`debug.primitives.drawShapes`、`debug.primitives.drawLines`、
+  `debug.primitives.depthTest`
+- normals：`debug.normals.enabled`、`debug.normals.onlySelected`、`debug.normals.maxMeshes`、
+  `debug.normals.lengthScale`、`debug.normals.colorByDirection`、`debug.normals.skinned`、
+  `debug.normals.static`
 
 ## 夹具（regression scene）
 

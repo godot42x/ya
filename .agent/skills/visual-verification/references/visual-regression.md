@@ -97,8 +97,8 @@ uv run --python 3.12 python -m ya_tools.visual_regression prune --keep-days 14
 
 第二嫌疑是**二进制不新**：改了 `Engine/Source/Framework/Render/**` 却只建了 `ya-game-editor`
 （库），`ya-runtime`（exe）还是旧的。判据很好记——**同状态连拍两次必须相同**（噪声地板 0），
-**不同状态也相同**就不是功能问题。排查顺序见
-[ya-build 的 troubleshooting](../../ya-build/references/troubleshooting.md)第 6 条。
+**不同状态也相同**就不是功能问题。排查顺序见 [ya-build 的 troubleshooting](
+../../ya-build/references/troubleshooting.md) 的「截图/回归里所有档位的图完全一样」。
 
 判断流程固定为：`set_debug_view_option` 改一个量 → 同进程内截图 → 再改回来截一张，
 两张同状态图必须逐像素相同（噪声地板 0），否则先修夹具。实测：

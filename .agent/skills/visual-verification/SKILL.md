@@ -61,6 +61,8 @@ description: 把"画面对不对"变成可复现、可量化的证据：automati
 
 **要调哪个方法、它吃什么参数**：名册在 [automation-methods](references/automation-methods.md)
 （相机、截图、调试开关的键名、现成的 regression scene 夹具，以及自己加夹具的两条硬约束）。
+名册是源码的镜像，`./ya lint --only agent-symbol-refs` 会逐条比对方法名与 `debug.*` 键；
+改方法表时同一次改动里同步它，读到对不上的条目当轮修正。
 
 ## 通道二：录像 / gif 抽帧
 
