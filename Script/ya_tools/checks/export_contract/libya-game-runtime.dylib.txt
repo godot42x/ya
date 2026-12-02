@@ -185,6 +185,7 @@ ya::AppAutomationControlService::handleSetDebugViewOption(ya::App&, std::__1::sh
 ya::AppAutomationControlService::handleSetEditorCamera(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetEditorConfigValue(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetEditorGizmosVisible(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleSetEditorProjection(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetRenderPipeline(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetRenderSetting(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetShadowSettings(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)

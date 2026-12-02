@@ -81,7 +81,15 @@ struct FreeCamera : public Camera
         this->projectionType = EProjectionType::Orthographic;
         this->_nearClip      = nearClip;
         this->_farClip       = farClip;
-        projectionMatrix     = glm::ortho(left, right, bottom, top, nearClip, farClip);
+        // Depth runs 0 at the near plane to 1 at the far plane: that is the contract the
+        // pipelines build their depth state around. glm::ortho without
+        // GLM_FORCE_DEPTH_ZERO_TO_ONE maps it to -1..1 instead, and the near half of the
+        // view then falls outside the clip volume and vanishes.
+        // Depth runs 0 at the near plane to 1 at the far plane: that is the contract the
+        // pipelines build their depth state around. glm::ortho without
+        // GLM_FORCE_DEPTH_ZERO_TO_ONE maps it to -1..1 instead, and the near half of the
+        // view then falls outside the clip volume and vanishes.
+        projectionMatrix = FMath::orthographic(left, right, bottom, top, nearClip, farClip);
 
         recalculateViewProjectionMatrix();
     }

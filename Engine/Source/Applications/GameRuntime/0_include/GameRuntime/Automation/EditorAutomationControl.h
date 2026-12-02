@@ -24,6 +24,13 @@ struct IEditorAutomationControl
     /// The editor view option `View > Show Editor Gizmos`: the same switch the
     /// editor's own menu drives. Returns false when there is no editor to set it on.
     virtual bool setEditorGizmosVisible(bool bVisible) = 0;
+    /// The editor view option `View > Viewport Ortho XY`: the same switch the
+    /// editor's own menu drives. Returns false when there is no editor to set it on.
+    virtual bool setEditorOrthoXY(bool bEnabled) = 0;
+    /// The projection matrix the authoring view renders with this frame. Depth in
+    /// it is a contract, not a detail: row 2 says which range the pipelines were
+    /// built for, so the caller can assert it instead of inferring it from pixels.
+    [[nodiscard]] virtual glm::mat4 getEditorCameraProjection() const = 0;
     virtual bool focusEditorCameraOnWorldPoint(const glm::vec3& target,
                                                float             distance,
                                                float             heightOffset) = 0;

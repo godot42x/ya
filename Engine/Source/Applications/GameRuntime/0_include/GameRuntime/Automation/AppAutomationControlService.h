@@ -87,6 +87,7 @@ class YA_GAME_RUNTIME_API AppAutomationControlService
     void handleSetEditorConfigValue(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetDebugViewOption(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetEditorGizmosVisible(App& app, const AppAutomationControlServer::RequestPtr& call);
+    void handleSetEditorProjection(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleEntitySetMeshVisible(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleEvalJS(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleInvoke(App& app, const AppAutomationControlServer::RequestPtr& call);

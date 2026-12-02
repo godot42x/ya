@@ -417,6 +417,7 @@ void AppAutomationControlService::bindMethods(App& app)
     _methods.add("set_editor_config_value", [this, &app](const RequestPtr& call) { handleSetEditorConfigValue(app, call); });
     _methods.add("set_debug_view_option", [this, &app](const RequestPtr& call) { handleSetDebugViewOption(app, call); });
     _methods.add("set_editor_gizmos_visible", [this, &app](const RequestPtr& call) { handleSetEditorGizmosVisible(app, call); });
+    _methods.add("set_editor_projection", [this, &app](const RequestPtr& call) { handleSetEditorProjection(app, call); });
     _methods.add("entity_set_mesh_visible", [this, &app](const RequestPtr& call) { handleEntitySetMeshVisible(app, call); });
     _methods.add("eval_js", [this, &app](const RequestPtr& call) { handleEvalJS(app, call); });
     _methods.add("invoke", [this, &app](const RequestPtr& call) { handleInvoke(app, call); });
@@ -860,6 +861,24 @@ void AppAutomationControlService::handleGetWorldViewState(App& app, const AppAut
             {"height", renderedExtent.height},
         }},
         {"frame_index", App::currentHostTick()},
+        // How this frame maps view depth into the clip volume: 0..1 is the contract the
+        // pipelines are built around, -1..1 is the OpenGL-era mapping and clips the near
+        // half of an orthographic view. Reported as a value so an acceptance can assert
+        // it instead of inferring it from pixels.
+        {"camera_projection_z", [&]() -> nlohmann::json {
+             IEditorAutomationControl* editorControl = getEditorAutomationControl(app);
+             if (!editorControl) {
+                 return nullptr;
+             }
+             const glm::mat4 projection = editorControl->getEditorCameraProjection();
+             return nlohmann::json{
+                 {"z_scale", projection[2][2]},
+                 {"z_bias", projection[3][2]},
+                 {"w_scale", projection[2][3]},
+                 {"w_bias", projection[3][3]},
+                 {"ndc_y_per_view_y", projection[1][1]},
+             };
+         }()},
     };
 
     completeCall(call, makeSuccess(*call, std::move(result)));
@@ -1071,6 +1090,24 @@ void AppAutomationControlService::handleSetEditorGizmosVisible(App& app, const A
                              }));
 }
 
+void AppAutomationControlService::handleSetEditorProjection(App& app, const AppAutomationControlServer::RequestPtr& call)
+{
+    const std::string mode = call->params.value("mode", std::string{});
+    if (mode != "orthographic" && mode != "perspective") {
+        completeCall(call, makeError(*call, "set_editor_projection requires params.mode to be orthographic or perspective"));
+        return;
+    }
+
+    // Ortho XY is an editor view option, so the call goes through the editor that
+    // owns it instead of through app-wide render state.
+    IEditorAutomationControl* editorControl = getEditorAutomationControl(app);
+    if (!editorControl || !editorControl->setEditorOrthoXY(mode == "orthographic")) {
+        completeCall(call, makeError(*call, "set_editor_projection requires a loaded editor"));
+        return;
+    }
+
+    completeCall(call, makeSuccess(*call, {{"mode", mode}}));
+}
 void AppAutomationControlService::handleEntitySetMeshVisible(App& app, const AppAutomationControlServer::RequestPtr& call)
 {
     Scene* scene = nullptr;

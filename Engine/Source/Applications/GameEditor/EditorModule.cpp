@@ -1102,6 +1102,23 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         return true;
     }
 
+    glm::mat4 getEditorCameraProjection() const override
+    {
+        if (!_layer) {
+            return glm::mat4(1.0f);
+        }
+        return _layer->getCamera().getProjectionMatrix();
+    }
+
+    bool setEditorOrthoXY(bool bEnabled) override
+{
+        if (!_layer) {
+            return false;
+        }
+        _layer->setEditorOrthoXY(bEnabled);
+        return true;
+    }
+
     bool selectEntity(uint64_t uuid, std::string_view name) override
     {
         if (!_layer) {

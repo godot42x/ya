@@ -1,6 +1,7 @@
 #include "ECS/Systems/Components/CameraComponent.h"
 #include "ECS/Systems/TransformSystem.h"
 #include "GameRuntime/Render/SceneCameraQuery.h"
+#include "Core/Camera/Camera.h"
 #include "Core/Reflection/DeferredInitializer.h"
 #include "Scene/Core/Scene.h"
 #include "Scene/Serialization/SceneSerializer.h"
@@ -57,6 +58,22 @@ TEST(CameraProjection, OrthographicHeightIsIndependentOfAspect)
     const glm::mat4 expectedNarrow = FMath::orthographic(-2.5f, 2.5f, -5.0f, 5.0f, camera._nearClip, camera._farClip);
     EXPECT_TRUE(matricesNear(wide, expectedWide));
     EXPECT_TRUE(matricesNear(narrow, expectedNarrow));
+}
+
+TEST(CameraProjection, OrthographicDepthRunsZeroToOne)
+{
+    FreeCamera camera;
+    camera.setOrthographic(-8.0f, 8.0f, -4.0f, 4.0f, 0.1f, 100.0f);
+
+    EXPECT_TRUE(matricesNear(camera.projectionMatrix, FMath::orthographic(-8.0f, 8.0f, -4.0f, 4.0f, 0.1f, 100.0f)));
+
+    // Depth is 0 at the near plane and 1 at the far plane. A -1..1 mapping puts the
+    // near half of the view outside the clip volume the rasterizer honours, so it
+    // disappears instead of depth-testing.
+    const glm::vec4 nearPlane = camera.projectionMatrix * glm::vec4(0.0f, 0.0f, -0.1f, 1.0f);
+    const glm::vec4 farPlane  = camera.projectionMatrix * glm::vec4(0.0f, 0.0f, -100.0f, 1.0f);
+    EXPECT_NEAR(nearPlane.z / nearPlane.w, 0.0f, 1e-4f);
+    EXPECT_NEAR(farPlane.z / farPlane.w, 1.0f, 1e-4f);
 }
 
 TEST(CameraProjection, ProjectionDoesNotReadOrWriteTheOwner)
