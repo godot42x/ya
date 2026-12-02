@@ -49,6 +49,17 @@ DEBUG_DOCUMENTED = re.compile(r"`(debug\.[A-Za-z0-9_.]+)`")
 
 #: A bullet names a method only in a section about the fixtures; elsewhere bullets are prose.
 NAME_BEARING_SECTION = ("夹具",)
+#: Strings the documents quote verbatim from a source file. A reworded refusal is worse than a missing
+#: one: an agent greps for the phrase, does not find it, and concludes the refusal never happens.
+PINNED_PHRASES = {
+    "is out of date with this build": "Script/ya_cli/control.py",
+}
+
+#: The documents that quote them. Scanned for the phrase; the phrase itself is judged against source.
+PINNED_DOCUMENTS = (
+    ".agent/skills/ya-build/references/troubleshooting.md",
+    ".agent/skills/ya-build/SKILL.md",
+)
 
 
 def registered_methods(sources: dict[str, str]) -> set[str]:
@@ -101,6 +112,24 @@ def debug_literals() -> set[str]:
             continue
         keys.update(DEBUG_LITERAL.findall(path.read_text(errors="ignore")))
     return keys
+
+
+def pinned_findings(documents: dict[str, str], files: dict[str, str]) -> list[str]:
+    """A quoted phrase must still be in the file it claims to quote."""
+    findings: list[str] = []
+    for phrase, origin in PINNED_PHRASES.items():
+        # Prose wraps: a quoted message can be split across two lines by an editor, and a
+        # phrase check that only works on one physical line reports "not quoted" for a
+        # document that quotes it. Compare flattened text on both sides.
+        quoting = [path for path, text in documents.items() if phrase in " ".join(text.split())]
+        if not quoting:
+            continue
+        if phrase in " ".join(files.get(origin, "").split()):
+            continue
+        findings.append(
+            "AGENT-REF " + ", ".join(quoting) + ": quotes \"" + phrase + "\" but " + origin
+            + " no longer contains it -- write the message the tool prints now")
+    return findings
 
 
 def compare(document: str, catalog_text: str, sources: dict[str, str], keys: set[str]) -> list[str]:
@@ -160,8 +189,20 @@ def _self_test() -> int:
         print("self-test: a documented debug key the source lacks did not go red")
         return 1
 
+    origin = PINNED_PHRASES["is out of date with this build"]
+    reworded = pinned_findings({"doc.md": "control: x is out of date with this build"},
+                                {origin: "control: x is behind the build"})
+    if not any("is out of date with this build" in finding for finding in reworded):
+        print("self-test: a quoted phrase the source reworded did not go red")
+        return 1
+    kept = pinned_findings({"doc.md": "control: x is out of date with this build"},
+                           {origin: "control: x is out of date with this build (a, b)"})
+    if kept:
+        print("self-test: a phrase the source still contains was reported " + repr(kept))
+        return 1
+
     print("self-test: ok (green on a matching pair, red on a renamed method, an omitted method, "
-          "and a dropped debug key)")
+          "a dropped debug key, and a reworded refusal)")
     return 0
 
 
@@ -177,16 +218,22 @@ def main() -> int:
     sources = {path: (REPO / path).read_text(errors="ignore") for path in METHOD_SOURCE}
     findings = compare(CATALOG, catalog_path.read_text(), sources, debug_literals())
 
+    documents = {path: (REPO / path).read_text(errors="ignore") for path in PINNED_DOCUMENTS
+                 if (REPO / path).is_file()}
+    origins = {path for path in PINNED_PHRASES.values()}
+    findings += pinned_findings(documents, {path: (REPO / path).read_text(errors="ignore")
+                                             for path in origins if (REPO / path).is_file()})
+
     for finding in findings:
         print(finding)
     if findings:
-        print(f"\n{len(findings)} catalog reference(s) disagree with the source; "
-              f"update {CATALOG} in the same change that moves the code")
+        print(f"\n{len(findings)} documented reference(s) disagree with the source; "
+              "fix them in the same change that moves the code")
         return 1
 
     documented, order = documented_methods(catalog_path.read_text())
     print(f"agent symbol refs: ok ({len(order)} methods, {len(documented_debug_keys(catalog_path.read_text()))} "
-          f"debug keys, all present in source)")
+          f"debug keys, {len(PINNED_PHRASES)} quoted phrase(s), all present in source)")
     return 0
 
 
