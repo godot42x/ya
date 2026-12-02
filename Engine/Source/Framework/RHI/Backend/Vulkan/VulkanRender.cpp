@@ -288,6 +288,20 @@ void VulkanRender::destroyInternal()
     releaseTrackedSamplers();
 
     if (_vmaAllocator) {
+        // Anything still allocated here is freed by the allocator teardown, so the owner never
+        // learns it leaked -- the process just exits a little lighter. Name it instead: the two
+        // counts are the judgement a shutdown test can assert, and they say which side (a service
+        // that outlived the device, or a resource nobody released) without a memory profiler.
+        // A block that is still reserved with nothing allocated in it is VMA's own block cache, not
+        // a leak: the allocator frees it either way. Only outstanding allocations mean an owner
+        // above is still holding device memory.
+        VmaTotalStatistics statistics{};
+        vmaCalculateStatistics(_vmaAllocator, &statistics);
+        const VmaStatistics& live = statistics.total.statistics;
+        if (live.allocationCount > 0) {
+            YA_CORE_WARN("Vulkan teardown: {} allocation(s) over {} bytes are still owned when the allocator is destroyed",
+                         live.allocationCount, live.blockBytes);
+        }
         vmaDestroyAllocator(_vmaAllocator);
         _vmaAllocator = VK_NULL_HANDLE;
     }
