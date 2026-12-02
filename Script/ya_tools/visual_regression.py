@@ -151,7 +151,10 @@ def cmd_pair(args) -> int:
         f"- baseline: {args.baseline} ({left.width}x{left.height})",
         f"- candidate: {args.candidate} ({right.width}x{right.height})",
         f"- changed: {count} / {total} pixels ({ratio:.3f}%), peak delta {peak:.1f}",
-        f"- bbox: {bbox if bbox else 'none'}",
+        ("- **the two frames are byte-identical**: same state twice is expected; two different"
+         " states identical means a stale binary or a switch that never applied.")
+        if count == 0
+        else f"- bbox: {bbox if bbox else 'none'}",
         "",
         "## Look at these, do not just quote the numbers",
         "",
@@ -173,7 +176,15 @@ def cmd_pair(args) -> int:
     ]
     (out / "report.md").write_text("\n".join(lines), encoding="utf-8")
 
-    print(f"visual_regression: {count}/{total} pixels changed ({ratio:.3f}%), peak {peak:.1f}")
+    if count == 0:
+        # Two DIFFERENT states that render byte-identically are the signature of a
+        # stale binary or a switch that never reached the renderer -- not of a feature
+        # that works. Say so here, because the number alone reads as success.
+        print(f"visual_regression: IDENTICAL frames ({total} pixels)")
+        print("  Same state twice is expected. Two different states identical means the")
+        print("  binary or the switch is stale -- rebuild, then re-capture before reading it.")
+    else:
+        print(f"visual_regression: {count}/{total} pixels changed ({ratio:.3f}%), peak {peak:.1f}")
     print(f"  bbox: {bbox if bbox else 'none'}")
     print(f"  artifacts: {out}")
     for name in ("side-by-side.png", "diff.png", "report.md"):
