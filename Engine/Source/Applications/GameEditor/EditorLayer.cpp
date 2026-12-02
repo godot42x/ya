@@ -1,4 +1,5 @@
 #include "Core/Config/ConfigManager.h"
+#include "GameEditor/DebugViewOptions.h"
 #include "Core/Input/InputManager.h"
 #include "Audio/AudioSystem.h"
 #include "GameEditor/EditorLayerInternal.h"
@@ -164,28 +165,10 @@ void EditorLayer::pushDebugNormalSelection()
 
     auto settings = renderServices.getDebugRenderSettings();
     if (!_bDebugViewOptionsLoaded) {
-        _bDebugViewOptionsLoaded      = true;
-        settings.bEnabled             = loadPersistedOption("debug.primitives.enabled", settings.bEnabled);
-        settings.bDepthTest           = loadPersistedOption("debug.primitives.depthTest", settings.bDepthTest);
-        settings.bDrawLines           = loadPersistedOption("debug.primitives.drawLines", settings.bDrawLines);
-        settings.bDrawShapes          = loadPersistedOption("debug.primitives.drawShapes", settings.bDrawShapes);
-        settings.bDrawMeshNormals     = loadPersistedOption("debug.normals.enabled", false);
-        settings.bNormalLinesStatic   = loadPersistedOption("debug.normals.static", true);
-        settings.bNormalLinesSkinned  = loadPersistedOption("debug.normals.skinned", true);
-        settings.bNormalLinesOnlySelected =
-            loadPersistedOption("debug.normals.onlySelected", true);
-        settings.bNormalLinesColorByNormal =
-            loadPersistedOption("debug.normals.colorByDirection", true);
-        // The snapshot this pushes replaces the panel state, so it has to carry every field the
-        // panel writes. Leaving the two numbers out reset them to the struct defaults and a
-        // session that never opened the panel drew normal lines one tenth their configured length.
-        settings.normalLinesLengthScale =
-            loadPersistedFloat("debug.normals.lengthScale", settings.normalLinesLengthScale);
-        settings.normalLinesMaxMeshes = static_cast<uint32_t>(std::lround(
-            loadPersistedFloat("debug.normals.maxMeshes", static_cast<float>(settings.normalLinesMaxMeshes))));
+        _bDebugViewOptionsLoaded = true;
+        settings = debug_view_options::load(settings);
         renderServices.requestDebugRenderSettings(settings);
     }
-
     if (!settings.bDrawMeshNormals) {
         // Forgetting the id while the view is off keeps a later enable from filtering to an entity
         // that has been deselected (or deleted) in the meantime.

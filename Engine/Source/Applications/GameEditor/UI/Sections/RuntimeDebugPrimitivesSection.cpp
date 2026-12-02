@@ -1,4 +1,5 @@
 #include "GameEditor/UI/Sections/RuntimeDebugPrimitivesSection.h"
+#include "GameEditor/DebugViewOptions.h"
 
 #include "Core/Config/ConfigManager.h"
 #include "GameRuntime/App.h"
@@ -30,7 +31,7 @@ T loadSetting(const char* key, const T& fallback)
 template <typename T>
 void persistSetting(const char* key, const T& value)
 {
-    ConfigManager::Editor(kConfigDocument).set(key, value).flush();
+    debug_view_options::store(key, value);
 }
 
 std::shared_ptr<UIDragFloat> makeDebugDrag(const char* key, const char* label, float minValue, float maxValue, float speed)
@@ -127,17 +128,17 @@ void RuntimeDebugPrimitivesSection::construct()
         };
     };
 
-    bindSwitch(_enabled, "debug.primitives.enabled", [](auto& settings, bool value) { settings.bEnabled = value; });
-    bindSwitch(_depth, "debug.primitives.depthTest", [](auto& settings, bool value) { settings.bDepthTest = value; });
-    bindSwitch(_lines, "debug.primitives.drawLines", [](auto& settings, bool value) { settings.bDrawLines = value; });
-    bindSwitch(_shapes, "debug.primitives.drawShapes", [](auto& settings, bool value) { settings.bDrawShapes = value; });
+    bindSwitch(_enabled, debug_view_options::kPrimitivesEnabled, [](auto& settings, bool value) { settings.bEnabled = value; });
+    bindSwitch(_depth, debug_view_options::kPrimitivesDepthTest, [](auto& settings, bool value) { settings.bDepthTest = value; });
+    bindSwitch(_lines, debug_view_options::kPrimitivesDrawLines, [](auto& settings, bool value) { settings.bDrawLines = value; });
+    bindSwitch(_shapes, debug_view_options::kPrimitivesDrawShapes, [](auto& settings, bool value) { settings.bDrawShapes = value; });
     // The normal view is a render option, not a primitive: the pass draws the frame's meshes on the
     // GPU, and these five switches only decide which of them it visits.
-    bindSwitch(_normals, "debug.normals.enabled", [](auto& settings, bool value) { settings.bDrawMeshNormals = value; });
-    bindSwitch(_normalsStatic, "debug.normals.static", [](auto& settings, bool value) { settings.bNormalLinesStatic = value; });
-    bindSwitch(_normalsSkinned, "debug.normals.skinned", [](auto& settings, bool value) { settings.bNormalLinesSkinned = value; });
-    bindSwitch(_normalsOnlySelected, "debug.normals.onlySelected", [](auto& settings, bool value) { settings.bNormalLinesOnlySelected = value; });
-    bindSwitch(_normalsColorByNormal, "debug.normals.colorByDirection", [](auto& settings, bool value) { settings.bNormalLinesColorByNormal = value; });
+    bindSwitch(_normals, debug_view_options::kNormalsEnabled, [](auto& settings, bool value) { settings.bDrawMeshNormals = value; });
+    bindSwitch(_normalsStatic, debug_view_options::kNormalsStatic, [](auto& settings, bool value) { settings.bNormalLinesStatic = value; });
+    bindSwitch(_normalsSkinned, debug_view_options::kNormalsSkinned, [](auto& settings, bool value) { settings.bNormalLinesSkinned = value; });
+    bindSwitch(_normalsOnlySelected, debug_view_options::kNormalsOnlySelected, [](auto& settings, bool value) { settings.bNormalLinesOnlySelected = value; });
+    bindSwitch(_normalsColorByNormal, debug_view_options::kNormalsColorByNormal, [](auto& settings, bool value) { settings.bNormalLinesColorByNormal = value; });
     const auto bindDrag = [](const std::shared_ptr<UIDragFloat>& control, const char* key, auto&& apply)
     {
         control->_onValueChanged = [apply = std::forward<decltype(apply)>(apply), key](float value)
@@ -157,54 +158,35 @@ void RuntimeDebugPrimitivesSection::construct()
         };
     };
 
-    bindDrag(_normalsMaxMeshes, "debug.normals.maxMeshes", [](auto& settings, float value) {
+    bindDrag(_normalsMaxMeshes, debug_view_options::kNormalsMaxMeshes, [](auto& settings, float value) {
         const auto meshes = static_cast<uint32_t>(std::lround(value));
         settings.normalLinesMaxMeshes = meshes == 0u ? 1u : meshes;
     });
-    bindDrag(_normalsLengthScale, "debug.normals.lengthScale", [](auto& settings, float value) {
+    bindDrag(_normalsLengthScale, debug_view_options::kNormalsLengthScale, [](auto& settings, float value) {
         settings.normalLinesLengthScale = value;
     });
 
     // The persisted values are the starting state, not just a memory of the last click: a session
-    // that restarts with the normal view on must draw it without anyone opening this panel.
-    const bool bEnabled = loadSetting("debug.primitives.enabled", true);
-    const bool bDepthTest = loadSetting("debug.primitives.depthTest", true);
-    const bool bDrawLines = loadSetting("debug.primitives.drawLines", true);
-    const bool bDrawShapes = loadSetting("debug.primitives.drawShapes", true);
-    const bool bNormals = loadSetting("debug.normals.enabled", false);
-    const bool bNormalsStatic = loadSetting("debug.normals.static", true);
-    const bool bNormalsSkinned = loadSetting("debug.normals.skinned", true);
-    const bool bNormalsOnlySelected = loadSetting("debug.normals.onlySelected", true);
-    const bool bNormalsColorByNormal = loadSetting("debug.normals.colorByDirection", true);    const float normalsMaxMeshes = loadSetting("debug.normals.maxMeshes", 64.0f);
-    const float normalsLengthScale = loadSetting("debug.normals.lengthScale", 0.05f);
+    // that restarts with the normal view on must draw it without anyone opening this panel. They
+    // come from one loader, so the panel and the editor startup push cannot drift apart.
+    const DebugPrimitives::SettingsSnapshot persisted = debug_view_options::load();
 
-    _enabled->setChecked(bEnabled);
-    _depth->setChecked(bDepthTest);
-    _lines->setChecked(bDrawLines);
-    _shapes->setChecked(bDrawShapes);
-    _normals->setChecked(bNormals);
-    _normalsStatic->setChecked(bNormalsStatic);
-    _normalsSkinned->setChecked(bNormalsSkinned);
-    _normalsOnlySelected->setChecked(bNormalsOnlySelected);
-    _normalsColorByNormal->setChecked(bNormalsColorByNormal);    _normalsMaxMeshes->setValue(normalsMaxMeshes, false);
-    _normalsLengthScale->setValue(normalsLengthScale, false);
-
+    _enabled->setChecked(persisted.bEnabled);
+    _depth->setChecked(persisted.bDepthTest);
+    _lines->setChecked(persisted.bDrawLines);
+    _shapes->setChecked(persisted.bDrawShapes);
+    _normals->setChecked(persisted.bDrawMeshNormals);
+    _normalsStatic->setChecked(persisted.bNormalLinesStatic);
+    _normalsSkinned->setChecked(persisted.bNormalLinesSkinned);
+    _normalsOnlySelected->setChecked(persisted.bNormalLinesOnlySelected);
+    _normalsColorByNormal->setChecked(persisted.bNormalLinesColorByNormal);
+    _normalsMaxMeshes->setValue(static_cast<float>(persisted.normalLinesMaxMeshes), false);
+    _normalsLengthScale->setValue(persisted.normalLinesLengthScale, false);
     if (auto* app = App::get()) {
         auto& renderServices = app->getRenderServices();
         if (renderServices.hasRenderRuntime()) {
-            auto settings = renderServices.getDebugRenderSettings();
-            settings.bEnabled = bEnabled;
-            settings.bDepthTest = bDepthTest;
-            settings.bDrawLines = bDrawLines;
-            settings.bDrawShapes = bDrawShapes;
-            settings.bDrawMeshNormals = bNormals;
-            settings.bNormalLinesStatic = bNormalsStatic;
-            settings.bNormalLinesSkinned = bNormalsSkinned;
-            settings.bNormalLinesOnlySelected = bNormalsOnlySelected;
-            settings.bNormalLinesColorByNormal = bNormalsColorByNormal;            settings.normalLinesMaxMeshes =
-                normalsMaxMeshes < 1.0f ? 1u : static_cast<uint32_t>(std::lround(normalsMaxMeshes));
-            settings.normalLinesLengthScale = normalsLengthScale;
-            renderServices.requestDebugRenderSettings(settings);
+            renderServices.requestDebugRenderSettings(
+                debug_view_options::load(renderServices.getDebugRenderSettings()));
         }
     }
 }
