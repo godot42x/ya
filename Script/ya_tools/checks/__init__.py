@@ -272,6 +272,12 @@ CHECKS: tuple[Check, ...] = (
     # known-good/known-bad pairs are a gate too: a diff that cannot see a patch it should see is
     # worse than none, because nobody questions a green.
     _row("image-diff-selftest", "ya_tools/image_diff.py", "--self-test"),
+    # The regression pair tool produces the artifacts acceptance is judged on: a side-by-side a
+    # person can read, an amplified diff, native-resolution crops, and retention. Its self-test is
+    # the known-good/known-bad pair -- identical images must stay green and a patch must go red at
+    # the right box -- plus the retention direction (fresh survives, stale goes).
+    _row("visual-regression-selftest", "ya_tools/visual_regression.py", "self-test",
+         needs=("python-env", "visual")),
     _row("bundle-tool-selftest", "ya_tools/package/bundle.py", "--self-test"),
     # The package tool's own regressions are a unittest module that ran NOWHERE before: not in
     # the CI matrix, not in a test target. It imports the Script-root module next to it, so it
