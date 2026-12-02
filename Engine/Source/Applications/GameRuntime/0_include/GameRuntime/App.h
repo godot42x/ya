@@ -147,6 +147,8 @@ struct YA_GAME_RUNTIME_API App : public IRenderRuntimeHostServices,
 
     AppDesc   _ci;
     AppState  _appState   = AppState::Stopped;
+    /// Non-zero once a startup step refused to continue; run() hands it to the process.
+    int _startupExitCode = 0;
     /// Play is still running, but the editor has taken the viewport back.
     /// The game view then declares nothing; the editor camera is the picture.
     bool      _bGameplayViewportYielded = false;
@@ -191,6 +193,8 @@ struct YA_GAME_RUNTIME_API App : public IRenderRuntimeHostServices,
 
     void init(AppDesc ci);
     int  run();
+
+    [[nodiscard]] int startupExitCode() const { return _startupExitCode; }
     void quit();
 
     template <typename T>
@@ -220,6 +224,10 @@ struct YA_GAME_RUNTIME_API App : public IRenderRuntimeHostServices,
     /// the App only keeps the list it collects from each tick.
     void addSceneViewProducer(ISceneViewProducer& producer);
     void removeSceneViewProducer(ISceneViewProducer& producer);
+
+    /// The run cannot start: record why, so the process exit code carries the failure instead of the
+    /// run continuing on a scene nobody asked for.
+    void failStartup(std::string_view reason);
 
     void requestQuit()
     {

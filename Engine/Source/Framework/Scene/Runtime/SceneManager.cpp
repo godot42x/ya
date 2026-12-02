@@ -78,9 +78,11 @@ bool SceneManager::loadScene(const std::string& path)
     auto nextScene = makeShared<Scene>();
     SceneSerializer serializer(nextScene.get());
     if (!serializer.loadFromFile(path)) {
-        YA_CORE_ERROR("Failed to load scene: {}, falling back to an empty scene", path);
-        nextScene->setName("Untitled Scene");
-        return activateScene(nextScene);
+        // Not "fall back to an empty scene": an empty scene renders, ticks and saves, so the caller
+        // cannot tell a broken path from a scene that really is empty -- and its exit code becomes a
+        // coin flip between 0 and 1 depending on whether the automation happened to finish first.
+        YA_CORE_ERROR("Failed to load scene: {}; nothing was activated", path);
+        return false;
     }
 
     _activeScenePath = path;

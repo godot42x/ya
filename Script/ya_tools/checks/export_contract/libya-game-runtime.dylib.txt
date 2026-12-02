@@ -96,6 +96,7 @@ ya::App::dispatchInputFallbackEvent(ya::Event const&)
 ya::App::dispatchModuleEvent(ya::Event const&)
 ya::App::dispatchUIInputEvent(ya::Event const&)
 ya::App::dispatchWorldKey(ya::Event const&)
+ya::App::failStartup(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
 ya::App::get()
 ya::App::getAutomationShadowOverrides() const
 ya::App::getElapsedTimeMS() const

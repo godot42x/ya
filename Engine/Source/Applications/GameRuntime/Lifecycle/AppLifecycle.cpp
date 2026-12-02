@@ -620,7 +620,11 @@ void App::init(AppDesc ci)
     const std::string startupScenePath = resolveStartupScenePath(app._ci);
     if (!startupScenePath.empty()) {
         const bool bLoadedStartupScene = app.loadSceneInternal(startupScenePath);
-        if (bLoadedStartupScene && !app._ci.bEditor && app._appState == AppState::Stopped) {
+        if (!bLoadedStartupScene) {
+            app.failStartup(std::format("startup scene '{}' did not load; refusing to run an empty scene",
+                                        startupScenePath));
+        }
+        else if (!app._ci.bEditor && app._appState == AppState::Stopped) {
             app.startRuntime();
         }
     }

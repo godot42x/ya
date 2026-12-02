@@ -188,8 +188,18 @@ App::~App()
     }
 }
 
+void App::failStartup(std::string_view reason)
+{
+    YA_CORE_ERROR("{}", reason);
+    _startupExitCode = 2;
+    bRunning         = false;
+}
+
 int App::run()
 {
+    if (_startupExitCode != 0) {
+        return _startupExitCode;
+    }
     // AppKernel is the only native while-loop. The product automation layer
     // still owns scene-stability / screenshot / RenderDoc completion and
     // therefore requests App::requestQuit() itself; do not arm the kernel's
@@ -230,7 +240,7 @@ int App::run()
     if (_benchmark && _benchmark->didSummaryWriteFail()) {
         return 1;
     }
-    return 0;
+    return _startupExitCode;
 }
 
 void App::addModule(std::unique_ptr<IModule> module)
