@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Render3D/Forward/ForwardFrameGraphResources.h"
+#include "Render3D/Common/DebugNormalSettings.h"
 #include "Render3D/Forward/ForwardFrameResourceSet.h"
 #include "Render3D/Forward/ForwardViewStage.h"
 #include "Render3D/Shadow/IShadowTechnique.h"
@@ -14,6 +15,7 @@ namespace ya
 {
 
 struct EntityIdPass;
+struct DebugNormalPass;
 struct Sprite2DStage;
 struct FrameContext;
 class FrameRecording;
@@ -80,7 +82,9 @@ struct Dependencies
 {
     ForwardViewStage* viewStage = nullptr;
     Sprite2DStage*    spriteStage = nullptr;
-    EntityIdPass* entityIdPass  = nullptr;
+    EntityIdPass* entityIdPass  = nullptr;    /// The normal-line pass and the settings it draws with. Off means the pass is not appended.
+    DebugNormalPass*      debugNormalPass = nullptr;
+    DebugNormalSettings   debugNormalSettings{};
     PostProcessingStage*  postProcessStage = nullptr;
     /// The pipeline's AfterLighting seam, or null for a pipeline that runs no
     /// screen-space effects. The effects run once per View between the opaque

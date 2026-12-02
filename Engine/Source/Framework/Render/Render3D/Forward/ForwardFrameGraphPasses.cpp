@@ -2,6 +2,7 @@
 
 #include "Graph/RenderGraphImportUtils.h"
 #include "RHI/Core/RenderTargetSpec.h"
+#include "Render3D/Common/DebugNormalPass.h"
 #include "Render3D/Common/EntityIdPass.h"
 #include "Render3D/Common/PostProcessingStage.h"
 #include "Render3D/Common/Sprite2DStage.h"
@@ -54,6 +55,16 @@ struct EntityIdPassParams
     uint32_t        layerCount = 1;
     EImageLayout::T finalLayout = EImageLayout::ColorAttachmentOptimal;
 };
+/// Where the normal lines land: the frame colour and depth, loaded rather than cleared, because
+/// the lines are drawn over the lit image instead of replacing it.
+struct DebugNormalsPassParams
+{
+    RGTextureHandle viewColor{};
+    RGTextureHandle viewDepth{};
+    Rect2D          renderArea{};
+    uint32_t        layerCount = 1;
+    EImageLayout::T finalLayout = EImageLayout::ColorAttachmentOptimal;
+};
 
 struct TransparentPassParams
 {
@@ -78,6 +89,7 @@ struct ViewPassParams
     SkyboxPassParams      skybox{};
     TransparentPassParams transparent{};
     EntityIdPassParams    entityId{};
+    DebugNormalsPassParams debugNormals{};
 };
 
 AttachmentDescription makeEntityIdAttachmentDesc()
@@ -133,6 +145,12 @@ ViewPassParams buildViewPassParams(const BuildInputs& inputs,
         },
         .entityId = {
             .viewColor = resources.entityId,
+            .viewDepth = resources.depth,
+            .renderArea    = resources.renderArea,
+            .layerCount    = 1,
+            .finalLayout   = EImageLayout::ColorAttachmentOptimal,
+        },        .debugNormals = {
+            .viewColor = resources.color,
             .viewDepth = resources.depth,
             .renderArea    = resources.renderArea,
             .layerCount    = 1,
@@ -283,6 +301,61 @@ void appendTransparentPass(RenderGraph& graph,
             rgCtx.beginDeclaredRasterRendering();
             stageCtx->viewExtent = viewExtent;
             stage->executeTransparent(*stageCtx, frameBinding, passContext);
+            rgCtx.endRendering();
+        });
+}
+
+void appendDebugNormalsPass(RenderGraph& graph,
+                            const Dependencies& deps,
+                            const BuildInputs& inputs,
+                            const ViewGraphResources& resources,
+                            DebugNormalsPassParams params)
+{
+    // Off means no pass at all: the frame stays identical to one recorded without this feature,
+    // which a pass that draws nothing would not guarantee.
+    if (deps.debugNormalPass == nullptr || !deps.debugNormalSettings.bEnabled || !params.viewColor.isValid()) {
+        return;
+    }
+
+    [[maybe_unused]] const auto pass = graph.addPass(
+        makeViewGraphName("Forward DebugNormals", inputs.viewId),
+        [&params, &resources](RGPassBuilder& passBuilder) {
+            passBuilder.declareRaster({
+                .renderArea = params.renderArea,
+                .layerCount = params.layerCount,
+                .colors = {{
+                    .color       = params.viewColor,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = params.finalLayout,
+                }},
+                .depth = RGDepthAttachmentDesc{
+                    .depth       = params.viewDepth,
+                    .loadOp      = EAttachmentLoadOp::Load,
+                    .storeOp     = EAttachmentStoreOp::Store,
+                    .finalLayout = resources.depthAttachment.finalLayout,
+                },
+            });
+        },
+        [debugNormalPass = deps.debugNormalPass,
+         settings = deps.debugNormalSettings,
+         stageCtx = inputs.stageCtx,
+         frameBinding = inputs.frameBinding,
+         bindings = inputs.viewResources ? inputs.viewResources->debugNormals : DebugNormalPassBindings{}](
+            RGRenderContext& rgCtx) {
+            const auto viewExtent = rgCtx.getRasterPassExecutionParams().getRenderExtent();
+            rgCtx.beginDeclaredRasterRendering();
+            stageCtx->viewExtent = viewExtent;
+            if (stageCtx->frameData) {
+                debugNormalPass->execute(&rgCtx.getCommandBuffer(),
+                                         viewExtent.width,
+                                         viewExtent.height,
+                                         stageCtx->frameData->viewProjection,
+                                         *stageCtx->frameData,
+                                         frameBinding.skinningDescriptorSet,
+                                         bindings,
+                                         settings);
+            }
             rgCtx.endRendering();
         });
 }
@@ -464,6 +537,7 @@ void appendViewPasses(RenderGraph& graph,
 
     appendSkyboxPass(graph, deps, inputs, resources, params.skybox);
     appendTransparentPass(graph, deps, inputs, resources, params.transparent);
+    appendDebugNormalsPass(graph, deps, inputs, resources, params.debugNormals);
     if (deps.spriteStage && inputs.stageCtx && inputs.stageCtx->frameData &&
         !inputs.stageCtx->frameData->worldSprites.empty() && inputs.viewResources &&
         !inputs.viewResources->sprite.batches.empty()) {

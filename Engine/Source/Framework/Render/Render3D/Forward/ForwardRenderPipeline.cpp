@@ -12,6 +12,7 @@
 #include "Render3D/Shadow/Common/ShadowSettingsConfig.h"
 #include "Render3D/Common/FrameRecording.h"
 #include "Render3D/Common/ViewPassResources.h"
+#include "Render3D/Services/DebugRenderSystem.h"
 #include "Render3D/Common/ViewTargetStore.h"
 #include "Render3D/Common/ViewGraphName.h"
 #include "Render3D/Common/SceneRenderScheduler.h"
@@ -113,12 +114,24 @@ void allocateForwardViewPassResources(
     uint32_t                                 alignment,
     const RenderStageContext&                stageCtx,
     EntityIdPass*                    entityIdPass,
+    DebugNormalPass*                 debugNormalPass,
     Sprite2DStage*                   spriteStage,
     ForwardViewAuxPasses&                auxPasses,
     PostProcessingStage*                     postStage,
     ForwardFrameResourceSet::ViewResources&  resources)
 {
-    const ViewRenderData* frameData = stageCtx.frameData;
+    const ViewRenderData* frameData = stageCtx.frameData;    if (debugNormalPass && frameData) {
+        DebugNormalPass::FrameUBO ubo{};
+        ubo.viewProj = frameData->viewProjection;
+        writeUniformPassBinding(
+            submission,
+            render,
+            debugNormalPass->getFrameDSL(),
+            alignment,
+            &ubo,
+            sizeof(ubo),
+            resources.debugNormals.frame);
+    }
     if (entityIdPass && frameData) {
         EntityIdPass::FrameUBO ubo{};
         ubo.viewProj = frameData->viewProjection;
@@ -310,6 +323,7 @@ void ForwardRenderPipeline::initViewResources(const InitDesc& desc)
     // first: one layout for the pass and the materials, declared where the set is owned.
     _frameResources = ya::makeShared<ForwardFrameResourceSet>();
     _frameResources->init(_render);
+    _debugRenderSystem = desc.debugRenderSystem;
     _entityIdPass.init(_render, EFormat::R32_UINT, DEPTH_FORMAT, _frameResources->getSkinningDSL());
     refreshViewSnapshot();
 }
@@ -476,6 +490,7 @@ void ForwardRenderPipeline::initStageResources()
 void ForwardRenderPipeline::beginSubmission()
 {
     applyPendingPostProcessSettings();
+
     _postProcessStage.beginFrame();
     if (_taaStage) {
         // Submission-scoped warmup, then the mode: a settings change takes effect
@@ -592,6 +607,7 @@ ViewFamilyRenderResult ForwardRenderPipeline::recordFamily(const ViewFamilyRecor
                     alignment,
                     branch.stageCtx,
                     &_entityIdPass,
+                &_debugNormalPass,
                     _spriteStage.get(),
                     _viewStage->getAuxPasses(),
                     &_postProcessStage,
@@ -820,6 +836,16 @@ void ForwardRenderPipeline::syncFrameSettings(const RenderPipelineFrameContext& 
 void ForwardRenderPipeline::refreshViewSnapshot()
 {
     _viewFormats = buildForwardViewFormats(_viewRTSpec);
+    const EFormat::T colorFormat =
+        _viewFormats.colorFormats.empty() ? VIEWPORT_COLOR_FORMAT : _viewFormats.colorFormats.front();
+    const EFormat::T depthFormat = _viewFormats.depthFormat.value_or(DEPTH_FORMAT);
+    if (_debugNormalPass.getFrameDSL() == nullptr || colorFormat != _debugNormalColorFormat
+        || depthFormat != _debugNormalDepthFormat) {
+        _debugNormalPass.destroy();
+        _debugNormalPass.init(_render, colorFormat, depthFormat, _frameResources->getSkinningDSL());
+        _debugNormalColorFormat = colorFormat;
+        _debugNormalDepthFormat = depthFormat;
+    }
     if (_taaStage) {
         _taaStage->refreshPipelineFormat(_viewFormats.colorFormats.empty() ? VIEWPORT_COLOR_FORMAT
                                                                           : _viewFormats.colorFormats.front());
@@ -1055,6 +1081,8 @@ void ForwardRenderPipeline::shutdown()
         _taaStage.reset();
     }
     _entityIdPass.destroy();
+    _debugNormalPass.destroy();
+    _debugRenderSystem = nullptr;
     if (_frameResources) {
         _frameResources->destroy();
         _frameResources.reset();
@@ -1096,7 +1124,9 @@ bool ForwardRenderPipeline::appendViewportPassGraph(RenderGraph& graph,
         ForwardFrameGraphOrchestrator::BuildDependencies{
             .viewStage          = _viewStage.get(),
             .spriteStage        = _spriteStage.get(),
-            .entityIdPass       = &_entityIdPass,
+            .entityIdPass       = &_entityIdPass,            .debugNormalPass    = &_debugNormalPass,
+            .debugNormalSettings =
+                _debugRenderSystem ? _debugRenderSystem->buildNormalSettings() : DebugNormalSettings{},
             .shadowStage        = _shadowStage.get(),
             .postProcessStage   = &_postProcessStage,
             .screenSpaceEffects = &_screenSpaceEffects,

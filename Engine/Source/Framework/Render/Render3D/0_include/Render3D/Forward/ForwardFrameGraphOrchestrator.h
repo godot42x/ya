@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Render3D/Forward/ForwardFrameGraphPasses.h"
+#include "Render3D/Common/DebugNormalSettings.h"
 #include "Render3D/Forward/ForwardFrameResourceSet.h"
 #include "Render3D/Forward/ForwardViewStage.h"
 #include "Render3D/Common/IRenderPipeline.h"
@@ -28,6 +29,9 @@ struct ForwardFrameGraphOrchestrator
         ForwardViewStage* viewStage    = nullptr;
         Sprite2DStage*    spriteStage  = nullptr;
         EntityIdPass* entityIdPass     = nullptr;
+        /// The normal-line pass and the settings it draws with; off means the pass is not appended.
+        DebugNormalPass*    debugNormalPass    = nullptr;
+        DebugNormalSettings debugNormalSettings{};
         ShadowStage*          shadowStage      = nullptr;
         PostProcessingStage*  postProcessStage = nullptr;
         /// Runs at EScreenSpacePoint::AfterLighting; null means this pipeline

@@ -101,10 +101,11 @@ void RenderPipelineController::initForwardPipeline(int viewWidth, int viewHeight
 {
     _forwardPipeline = ya::makeShared<ForwardRenderPipeline>();
     _forwardPipeline->init(ForwardRenderPipeline::InitDesc{
-        .render          = _render,
+        .render            = _render,
         .viewWidth         = viewWidth,
-        .viewHeight         = viewHeight,
-        .shadowSettings  = _hostServices ? _hostServices->getShadowSettings() : nullptr,
+        .viewHeight        = viewHeight,
+        .shadowSettings    = _hostServices ? _hostServices->getShadowSettings() : nullptr,
+        .debugRenderSystem = _debugRenderSystem,
     });
 }
 

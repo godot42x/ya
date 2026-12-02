@@ -39,7 +39,8 @@ void ForwardFrameGraphOrchestrator::build(const BuildDependencies& deps, const B
     const forward_frame_graph::Dependencies passDeps{
         .viewStage         = deps.viewStage,
         .spriteStage       = deps.spriteStage,
-        .entityIdPass      = deps.entityIdPass,
+        .entityIdPass      = deps.entityIdPass,        .debugNormalPass   = deps.debugNormalPass,
+        .debugNormalSettings = deps.debugNormalSettings,
         .postProcessStage  = deps.postProcessStage,
         .screenSpaceEffects = deps.screenSpaceEffects,
     };

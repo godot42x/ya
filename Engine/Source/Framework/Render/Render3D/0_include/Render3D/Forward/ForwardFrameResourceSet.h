@@ -73,6 +73,7 @@ class YA_RENDER_3D_API ForwardFrameResourceSet : public PerFlightFrameResourceSe
     {
         Binding                  frame{};
         EntityIdPassBindings     entityId{};
+        DebugNormalPassBindings  debugNormals{};
         Sprite2DPassBindings     sprite{};
         ForwardDebugPassBindings debug{};
         PostprocessPassBindings  post{};

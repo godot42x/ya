@@ -1,4 +1,5 @@
 #include "Render3D/RenderRuntime.h"
+#include "Render3D/Services/DebugRenderSystem.h"
 
 #include "Core/Log.h"
 #include "Core/Profiling/PerfKeys.h"
@@ -65,6 +66,10 @@ void RenderRuntime::recordViewFamilies(const RenderPlan& plan)
 
     // Submission-scoped warmup runs once here; stages must not repeat it per
     // View or per family.
+    // The panel writes a settings snapshot; the renderer applies it once per frame. One call
+    // site here means a pipeline cannot forget it, which is how the forward tier silently ran
+    // on default debug settings.
+    DebugRenderSystem::get().beginFrame();
     pipeline->beginSubmission();
 
     const auto recordOneFamily = [&](const SceneViewFamilyPlan* family, std::vector<PreparedView> views) {

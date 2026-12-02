@@ -144,6 +144,10 @@ bool loadPersistedOption(const char* key, bool fallback)
 {
     return ConfigManager::get().getOr<bool>("editor", key, fallback);
 }
+float loadPersistedFloat(const char* key, float fallback)
+{
+    return ConfigManager::get().getOr<float>("editor", key, fallback);
+}
 
 } // namespace
 
@@ -172,6 +176,13 @@ void EditorLayer::pushDebugNormalSelection()
             loadPersistedOption("debug.normals.onlySelected", true);
         settings.bNormalLinesColorByNormal =
             loadPersistedOption("debug.normals.colorByDirection", true);
+        // The snapshot this pushes replaces the panel state, so it has to carry every field the
+        // panel writes. Leaving the two numbers out reset them to the struct defaults and a
+        // session that never opened the panel drew normal lines one tenth their configured length.
+        settings.normalLinesLengthScale =
+            loadPersistedFloat("debug.normals.lengthScale", settings.normalLinesLengthScale);
+        settings.normalLinesMaxMeshes = static_cast<uint32_t>(std::lround(
+            loadPersistedFloat("debug.normals.maxMeshes", static_cast<float>(settings.normalLinesMaxMeshes))));
         renderServices.requestDebugRenderSettings(settings);
     }
 

@@ -11,6 +11,7 @@
 #include "Render3D/ViewRenderData.h"
 #include "Render3D/Common/IRenderPipeline.h"
 #include "Render3D/Common/PostProcessingStage.h"
+#include "Render3D/Common/DebugNormalPass.h"
 #include "Render3D/Common/EntityIdPass.h"
 #include "Render3D/Common/Sprite2DStage.h"
 #include "Render3D/Shadow/Common/ShadowMapResources.h"
@@ -37,6 +38,7 @@ enum class EForwardPendingResourceRefresh : uint32_t
 };
 
 struct ImageResource;
+struct DebugRenderSystem;
 
 struct Texture;
 struct Sampler;
@@ -58,11 +60,15 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
         int      viewWidth = 0;
         int      viewHeight = 0;
         ShadowSettings* shadowSettings = nullptr;
+        /// The frame-wide debug states. The normal-line pass reads the same snapshot the debug
+        /// panel writes, so both pipelines take it from the same place instead of a second copy.
+        DebugRenderSystem* debugRenderSystem = nullptr;
     };
 
     Deleter _deleter;
 
     IRender*                 _render          = nullptr;
+    DebugRenderSystem*       _debugRenderSystem = nullptr;
     ShadowSettings*          _shadowSettings  = nullptr;
 
     stdptr<IDescriptorPool> _descriptorPool = nullptr;
@@ -99,6 +105,11 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     RenderTargetSpec _viewRTSpec{};
     RenderAttachmentFormats _viewFormats{};
     EntityIdPass     _entityIdPass{};
+    DebugNormalPass  _debugNormalPass{};    /// The formats the normal-line pipeline was built for: a View can swap its render
+    /// target spec after init, and a pipeline built for another format is incompatible
+    /// with the pass it is recorded into.
+    EFormat::T       _debugNormalColorFormat{};
+    EFormat::T       _debugNormalDepthFormat{};
     ShadowSettings _frameShadowSettings = ShadowSettings::fromQuality(EShadowQuality::Off);
     std::optional<PostProcessingState> _pendingPostProcessSettings;
 

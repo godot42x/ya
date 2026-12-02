@@ -351,7 +351,6 @@ void ViewOverlayStage::beginFrame()
         _worldGridPipeline->beginFrame();
     }
     if (_debugRenderSystem) {
-        _debugRenderSystem->beginFrame();
     }
     _debugSkinning.beginFrame();
 }
