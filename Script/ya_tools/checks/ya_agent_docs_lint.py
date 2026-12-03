@@ -165,7 +165,12 @@ def check_skill_index(violations: list[str]) -> None:
         if os.path.isdir(os.path.join(SKILLS, d)) and not d.startswith(".")
     }
     text = read(SKILLS_INDEX)
+    # Two shapes are legitimate and both are parsed here: a bullet puts the name first
+    # (`- `name`: ...`), a table puts the situation first and the name in the last cell.
+    # The table is the preferred one -- a reader who does not already know the name can
+    # only find a skill by what they are doing -- so the parser must not require the bullet.
     listed = set(re.findall(r"^- `([a-z0-9-]+)`", text, re.M))
+    listed |= set(re.findall(r"^\|\s*[^|]+?\|\s*`([a-z0-9-]+)`\s*\|\s*$", text, re.M))
 
     for name in sorted(disk - listed):
         violations.append(f"index: skill `{name}` on disk but not in skills/AGENTS.md")
