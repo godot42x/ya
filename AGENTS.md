@@ -26,11 +26,18 @@ YA 是 C++20 游戏引擎，使用 XMake、EnTT、Lua/sol2 与自定义反射。
 ## 查找与路由
 
 - 先查 [代码索引](.agent/code-index/README.md)，再搜索相关源码、公开类型与调用方；索引未收录不代表能力不存在。新增、迁移、重命名或删除能力时同步所属模块页。
-- skill 选择只维护在 [skills 索引](.agent/skills/AGENTS.md)
+- 不确定用哪个 skill 时，读 [skills 索引](.agent/skills/AGENTS.md)：按“我正在做什么、看到了什么”选，不按模块名。一个任务默认只进一个主 skill，所以**跨 skill 的结论必须在本文件给全**，不要指望在 skill 里翻到。
 - 设计规则见 [架构契约](.agent/architect/README.md)。区分已批准规则、目标状态与源码偏差；不把现状自动追认为设计。已批准条款的规则正文和状态变更遵守该目录的批准约定。
 - 计划工作先读 [plan/AGENTS.md](.agent/plan/AGENTS.md)。历史故障按需查 memories，历史记录不自动代表当前能力。
-- 其他 agent files "./.agent/AGENTS.md"
+- 结果不对但没有报错时（截图全同、开关打开了画面没变、构建成功却还是旧画面、门禁拦提交），先查 [症状 → 规则](.agent/AGENTS.md) 那张表，再开始排查。
 
+## 会静默错的三件事
+
+这三条不用点开任何文档就该知道。写在这里的理由只有一个：错了不报错，只是结果错。
+
+- **编辑器可执行文件是 `ya-runtime`，`ya-game-editor` 是库。** 改了 `Engine/Source/Framework/Render/**` 之后只建库不建 exe，`control start` 会以 `<target> is out of date with this build` 拒绝，绕过它则截到的是旧二进制的画面。最小构建集与 `--build` 见 [ya-build](.agent/skills/ya-build/SKILL.md) 核心规则第 7 条。
+- **两张图完全相同时，先怀疑二进制或开关没进渲染侧，不要读成“没有回归”。** 同状态连拍两次本来就该相同；两个**不同**状态也相同，才是问题。
+- **提交门禁对 `Engine/Shader/**`、RHI、`Render/Render2D` 的改动要求正文里有一行可复跑的验证**：`Verified: vulkan=<命令> exit=0`（或 `Verified: exempt <理由>`）。格式与豁免见 [project-init](.agent/skills/ya-build/references/project-init.md)。
 
 ## 文档维护
 

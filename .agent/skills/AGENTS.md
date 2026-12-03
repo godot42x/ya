@@ -1,39 +1,44 @@
 # Skills Index
 
-按需读取单个 skill，不要全量加载。这里**只维护这一份**路由：其他入口只留指针，不重复清单与优先级。
+按需读取单个 skill，不要全量加载。这里**只维护这一份**清单：其他入口只留指针，不重复清单与优先级。
 
-## 索引
+## 索引（按症状选，不按模块名）
 
-- `ya-build`：XMake 构建、目标、shader 生成、测试、worktree 与构建锁
-- `cross-platform`：Windows/MSVC 与 macOS/Clang 差异、DLL 导出、平台相关编译链接报错
-- `profiling`：profile 模式、automation trace、低噪音性能冒烟
-- `speedscope-analysis`：speedscope trace 抽样转文本、热点定位
-- `vscode`：VS Code 任务、调试、clangd、compile_commands
-- `debug-review`：崩溃、Vulkan 生命周期、日志与诊断证据
-- `resource-system`：AssetManager、resolve、dirty queue、环境光照、GPU 资源保活
-- `material-flow`：ECS → runtime material → render consumer 的数据流
-- `render-arch`：AppRenderCoordinator、RenderRuntime、后端边界、管线与 shader 生成链
-- `reflection`：TypeOps / facet / MetaValue、组件 JSON、type_index 不落盘
-- `font-rendering`：字体栈、图集、栅格化
-- `scene-object-boundary`：生成物边界（gizmo/图标/子 mesh）、派生视觉的序列化与可编辑规则
-- `2d-gameplay`：2D 世界线、Tilemap、通行查询、2D 渲染与合批
-- `gui-framework`：WidgetTree、控件、布局契约、Render2D pass slot、GUI host 诊断与 teardown
-- `gui-gallery-design`：GUI 画廊与视觉规范
-- `game-editor`：GameEditor 窗口/工作区/chrome/编辑会话/Inspector/Content Browser/UI Designer
-- `localization`：本地化资源与运行时
-- `visual-verification`：截图、像素指标与图像验收
-- `cpp-style`：C++ 命名、排版、所有权、借用失效与热路径建议
-- `code-review`：通用审查入口，先看正确性、失败、生命周期与回归，再看设计和风格
-- `code-index`：[查找与维护](./code-index/SKILL.md)：开工排查已有能力，改动同步模块索引
-- `code-reorganize`：文件拆分、目录重组、include 修复
-- `lead-engineering`：组长/主程序：拆解、派发、review、整合、落地政策
-- `subagent-delegation`：派发成员：启动方式、交接 prompt、并行归属、断线恢复、结果核对
-- `history-rewrite`：自己的未发布历史整理、隔离候选与共享提交保护
-- `soul`：需求不清晰、方向未收敛时先做澄清
+左列写“我正在做什么 / 我看到了什么”，右列才是 skill。知道答案的人才会按模块名选；不知道的人只能按症状选。
+
+| 何时进入 | skill |
+| --- | --- |
+| 构建或链接失败、目标找不到、编译参数不对、shader 生成、测试跑不起来、worktree 与构建锁 | `ya-build` |
+| Windows/MSVC 与 macOS/Clang 的差异，DLL 导出，只在某个平台报的编译链接错 | `cross-platform` |
+| 要看 profile 数据、automation trace，或做低噪音性能冒烟 | `profiling` |
+| 拿到了 speedscope trace，要找热点 | `speedscope-analysis` |
+| VS Code 任务/调试配置/clangd/`compile_commands.json` 不对 | `vscode` |
+| 崩溃、Vulkan 生命周期问题，要从日志与证据定位 | `debug-review` |
+| AssetManager、resolve、dirty queue、环境光照、GPU 资源保活 | `resource-system` |
+| ECS → runtime material → render consumer 这条数据流断了 | `material-flow` |
+| AppRenderCoordinator、RenderRuntime、后端边界、管线与 shader 生成链 | `render-arch` |
+| TypeOps / facet / MetaValue、组件 JSON、`type_index` 不落盘 | `reflection` |
+| 字体栈、图集、栅格化 | `font-rendering` |
+| gizmo/图标/子 mesh 这类生成物的边界，派生视觉的序列化与可编辑规则 | `scene-object-boundary` |
+| 2D 世界线、Tilemap、通行查询、2D 渲染与合批 | `2d-gameplay` |
+| WidgetTree、控件、布局契约、Render2D pass slot、GUI host 诊断与 teardown | `gui-framework` |
+| GUI 画廊与视觉规范 | `gui-gallery-design` |
+| 编辑器窗口/工作区/chrome/编辑会话/Inspector/Content Browser/UI Designer | `game-editor` |
+| 本地化资源与运行时 | `localization` |
+| 要截图、量像素、做图像验收、判断两张图的差异 | `visual-verification` |
+| C++ 命名、排版、所有权、借用失效、热路径建议 | `cpp-style` |
+| 要审一段代码：先正确性/失败/生命周期/回归，再看设计和风格 | `code-review` |
+| 开工排查已有能力，或改完要同步模块索引 | `code-index` |
+| 文件拆分、目录重组、include 修复 | `code-reorganize` |
+| 当组长/主程序：拆解、派发、review、整合、落地政策 | `lead-engineering` |
+| 被派发做成员：启动、交接 prompt、并行归属、断线恢复、结果核对 | `subagent-delegation` |
+| 整理自己未发布的历史、隔离候选、保护共享提交 | `history-rewrite` |
+| 需求不清晰、方向还没收敛 | `soul` |
 
 ## 维护规则
 
 - 一个任务默认只进入一个主 skill。
-- 通用稳定规则继续往 skill 收敛，不要回流到顶层 `AGENTS.md`。
-- 已不再是默认路径的内容，不要继续堆在 skill 开头；历史细节下沉到该 skill 的 `references/`。
-- 新增或改名 skill 时只改这张清单，不在其他入口补第二份。
+- **跨 ≥2 个 skill 的结论必须在根 `AGENTS.md` 给全，不能只放在某个 skill 里**：单 skill 默认意味着，需要两边上下文才想得起来的规则，一定在其中一个场景被漏掉。判断标准见根文件「会静默错的三件事」。
+- 进入条件写在这张表里，**不要写进 skill 正文**：那时读者已经在里面了，写“什么时候该读我”没有意义。
+- 通用稳定规则往 skill 收敛；已不再是默认路径的内容不要堆在 skill 开头，历史细节下沉到该 skill 的 `references/`。
+- 新增或改名 skill 时只改这张清单，不在其他入口补第二份；根文件若点名了某个 skill，`docs-index` 会检查它仍然存在。

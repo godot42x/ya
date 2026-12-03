@@ -10,6 +10,24 @@
 - `review/` 存放一次性审查报告，不属于默认上下文。
 - `misc/` 只有一份异步加载调研报告，不是规范来源。
 
+## 症状 → 规则（结果不对但没报错时，先查这里）
+
+这里不放规则本身，只放“这条症状该去哪读”。列的判断依据是同一条：**会报错的错会自己浮出水面，静默的不会**。
+
+| 症状 | 去哪读 |
+| --- | --- |
+| 截图/回归里所有档位的图完全一样 | [ya-build 排障](./skills/ya-build/references/troubleshooting.md) 的「截图/回归里所有档位的图完全一样」 |
+| 开关确实打开了、值也写进去了，画面 0 差异 | [visual-regression](./skills/visual-verification/references/visual-regression.md)：`set_editor_config_value` 是 doc-only |
+| 改完 Render 代码、构建也成功，截图还是旧画面 | [ya-build](./skills/ya-build/SKILL.md) 核心规则第 7 条：编辑器 exe 是 `ya-runtime`，不是那个库 |
+| `control start` 报 `<target> is out of date with this build` | 同上；正解是 `./ya control start --build` |
+| 提交被门禁拦（缺 `Verified:`、export 契约变动） | [project-init](./skills/ya-build/references/project-init.md) 的提交门禁一节 |
+| 截出来的图里有面板或文字，换机器就不可比 | [visual-verification](./skills/visual-verification/SKILL.md)：截图场景不得带 Game UI |
+| 测试 XML 全绿，但进程退出码不是 0 | 窗口/设备类用例必须同时核对 exit code 与 XML，见 `./memories/` 里对应条目 |
+| 改了公共头或签名，编译过、运行才炸 | [cross-platform](./skills/cross-platform/SKILL.md) 与构建 skill 的「强制重链」 |
+| 配置里明明加了 flag，行为却没变 | [ya-build](./skills/ya-build/SKILL.md) 开头：唯一可信证据是它实际执行的那行命令行 |
+| 文档引用了源码里的名字，担心已经过期 | 下面「维护规则」加 `./ya lint --only agent-symbol-refs` |
+
+
 ## 目录
 
 - [代码索引](./code-index/README.md)：按功能定位所属模块、公共声明与实现入口
