@@ -108,7 +108,7 @@ exit 0 = 依赖边生效且无改动零链接；exit 1 = 消费者没有被重�
 
 1. `YA_CHECKOUT_OWNER`（显式，最高优先级）
 2. `dsh:$DSH_SESSION_ID`（每个 agent 会话独立）
-3. `local:$USER`
+3. `local:$USER`（身份相同，但只有交互终端且无 `DSH_SESSION_ID` 时才算「人」；脚本/定时任务解析成同一 id，来源标为「非交互终端」，不享受豁免）
 
 ```bash
 ./ya b --claim-owner ya-runtime       # 认领/接管后再构建；test / run / run-editor / cfg 同样接受
@@ -123,6 +123,8 @@ YA_CHECKOUT_OWNER=alice ./ya b ...    # 换一个身份；已经是记录里的�
 - 记录**不是锁**：没有 TTL、不探测 owner 是否还活着。`--claim-owner` 无条件成功（唯一例外是并发认领时你是输家，会被告知赢家 id），接管追加到 `build/.locks/checkout-owner.log`（最多保留 50 条）。
 - 记录损坏/不可读时拒绝并提示 `--claim-owner`，不崩、也不静默重写。
 - `reading`（跑已构建的二进制、发布调试环境）同样检查，外人不能在你的树里跑。
+- **main 不检查 owner 记录**：owner 机制只用来隔离并行 agent 车道，main 是串行且已被 kernel lock 排他，记录在那里只会把人挡在自己的树上（例如一个早已结束的会话留下的 `dsh:*`）。判定点是 `lease.is_canonical()`，只对 worktree 生效。
+- **交互终端里的人是根 owner**：`is_human()` = 无 `DSH_SESSION_ID` 且 **stdin** 是 tty（stdout 被重定向成日志不影响）。这是必要的判据——只认 `local:$USER` 会让一个忘了注入 `DSH_SESSION_ID` 的 agent 启动器冒充人类绕过车道隔离。
 - 这是每个 checkout 的本地状态（`build/` 不入库）：**已有 worktree 升级后第一次构建前，先 `./ya b --claim-owner` 或 `./ya setup` 认领一次**。
 - 拒绝是用户错误：非零退出、无 traceback、不附 usage/帮助（只打印这条消息）；消息里有 owner id、认领时间、worktree 路径、本次身份解析来源和两条出路。
 
@@ -179,6 +181,10 @@ xmake r -g test  # 只运行（构建已就绪时）
 ./ya test --suite scripts/rpg-validation    # 单条（RPG 静态 validation：文档/locale/stub/driver）
 ./ya test --suite rpg                       # RPG 窗口 e2e（占桌面锁、需 GPU，不进矩阵）
 ```
+
+**宏归属**：`add_defines()` 的名字必须带归属前缀（引擎 `YA_*`，插件用自己的前缀如 `LOG_CC_*`／
+`UTILITY_CC_*`）。define 是全局命名空间，撞名不会报错——先被包含的那个赢，输的一方整段分支被编掉。
+判据：`./ya lint --only macro-prefix`（同时查「发射」与「消费」两侧；只改一侧的改名会被它抓住）。
 
 表在 `Script/ya_tools/checks/__init__.py`，行是数据：脚本、参数、机器前提、**失败含义**、修复命令。汇总分三类，
 不要压成一种红：
