@@ -165,3 +165,20 @@ uv run --python 3.12 python -m ya_tools.visual_regression prune --keep-days 14
 - 需要逐帧/抖动判据时走 `../SKILL.md` 的帧间差与暗度加权质心。
 - 像素统计不能证明语义正确：错乱的画面同样有非零的差异像素。能给语义锚点（bbox、面积、已知目标的位置）
   就不要只给计数。
+
+## 两个前置：专用场景与不变基线
+
+**专用场景**：每个要验收的能力有自己的场景——只含被测对象、无 HUD、无别的动态物体，一次只差一个变量。拿示例场景（`AssetClosure`、`ShadowCascade*`）当验收标不成立：它们的其它物体与纹理会把差异摊进判据。
+
+**不变基线**：同一份产物、同一个后端、**同一个帧号**连跑两次，必须逐像素相同。做不到就说明状态还在动（时间源、抖动种子、异步上传），此时任何像素判据都是无效判据——差异里分不清「改动的影响」与「自己前后不一致」。
+
+```bash
+./ya shot P --scene S --out /tmp/a.png --render-api vulkan --pipeline forward --frame 20
+./ya shot P --scene S --out /tmp/b.png --render-api vulkan --pipeline forward --frame 20
+uv run --python 3.12 python -m ya_tools.visual_regression noise --a /tmp/a.png --b /tmp/b.png
+# 必须是 identical；不是 identical 就先修状态，不要拿它当噪声基底去给跨后端差异打折扣
+```
+
+**不要把同后端差异叫「噪声基底」**：噪声基底意味着「这个量级无法避免」，而不确定性是缺陷。静态场景出现差异时，正确的读法是「有东西还在动」，不是「场景本来就闪」。
+
+2026-12-03 的反例：`AssetClosure` 同后端同帧两次差 2–4 万像素，差异掩膜只落在棋盘格网格线与三角轮廓上（填充色稳定）——即几何发生了亚像素位移，属确定性缺陷；当时被误标为「水面闪光噪声」，据此把跨后端 5.970% 判成「结构级」，结论不可用。
