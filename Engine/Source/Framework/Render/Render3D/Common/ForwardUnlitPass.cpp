@@ -248,9 +248,9 @@ void ForwardUnlitPass::prepareUnlit(const RenderStageContext& ctx,
 {
     const auto& fd = *ctx.frameData;
     uint32_t materialCount = MaterialFactory::get()->getMaterialSize<UnlitMaterial>();
-    if (_unlitMatPool.ensureCapacity(materialCount)) {
-        _unlitPoolRecreated = true;
-    }
+    const FPoolCapacityDecision unlitPool = _unlitMatPool.ensureCapacity(materialCount);
+    _unlitPoolRefused   = unlitPool.bRefused;
+    _unlitPoolRecreated = unlitPool.bGrow;
 
     outFrame.projMat    = ctx.frameData->projection;
     outFrame.viewMat    = ctx.frameData->view;

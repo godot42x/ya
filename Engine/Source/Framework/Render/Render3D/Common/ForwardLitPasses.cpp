@@ -456,9 +456,9 @@ void ForwardLitPasses::preparePBR(const RenderStageContext& ctx,
     const auto& fd = *ctx.frameData;
 
     uint32_t materialCount = MaterialFactory::get()->getMaterialSize<PBRMaterial>();
-    if (_pbrMatPool.ensureCapacity(materialCount)) {
-        _pbrPoolRecreated = true;
-    }
+    const FPoolCapacityDecision pbrPool = _pbrMatPool.ensureCapacity(materialCount);
+    _pbrPoolRefused           = pbrPool.bRefused;
+    _pbrPoolRecreated         = pbrPool.bGrow;
 
     outFrame.projMat   = fd.projection;
     outFrame.viewMat   = fd.view;
@@ -478,9 +478,9 @@ void ForwardLitPasses::preparePhong(const RenderStageContext& ctx,
     const auto& fd = *ctx.frameData;
 
     uint32_t materialCount = MaterialFactory::get()->getMaterialSize<PhongMaterial>();
-    if (_phongMatPool.ensureCapacity(materialCount)) {
-        _phongPoolRecreated = true;
-    }
+    const FPoolCapacityDecision phongPool = _phongMatPool.ensureCapacity(materialCount);
+    _phongPoolRefused           = phongPool.bRefused;
+    _phongPoolRecreated         = phongPool.bGrow;
 
     outFrame.projMat    = fd.projection;
     outFrame.viewMat    = fd.view;
@@ -598,6 +598,10 @@ void ForwardLitPasses::drawTransparentPBR(const DrawContext& drawCtx)
 
 void ForwardLitPasses::drawPBRImpl(const DrawContext& drawCtx, bool bTransparent)
 {
+    if (_pbrPoolRefused) {
+        // prepare refused the PBR pool this frame; binding it would read past its end.
+        return;
+    }
     const auto& ctx           = drawCtx.stageCtx;
     const auto& fd            = *ctx.frameData;
     const auto& staticBucket  = fd.drawBuckets.staticMeshes.pbrDrawItems;
@@ -686,6 +690,10 @@ void ForwardLitPasses::drawTransparentPhong(const DrawContext& drawCtx)
 
 void ForwardLitPasses::drawPhongImpl(const DrawContext& drawCtx, bool bTransparent)
 {
+    if (_phongPoolRefused) {
+        // prepare refused the Phong pool this frame; binding it would read past its end.
+        return;
+    }
     const auto& ctx           = drawCtx.stageCtx;
     const auto& fd            = *ctx.frameData;
     const auto& staticBucket  = fd.drawBuckets.staticMeshes.phongDrawItems;

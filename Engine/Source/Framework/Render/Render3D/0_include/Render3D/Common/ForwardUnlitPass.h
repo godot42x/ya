@@ -93,6 +93,8 @@ class ForwardUnlitPass
 
     MaterialDescPool<UnlitMaterial, UnlitMaterial::ParamUBO> _unlitMatPool;
     bool         _unlitPoolRecreated    = false;
+    /// Set in prepare when the pool refused its material set; execute must not bind it.
+    bool         _unlitPoolRefused      = false;
     bool         _bTransparentFormatsSet = false;
     EFormat::T   _transparentColorFormat = EFormat::Undefined;
     EFormat::T   _transparentDepthFormat = EFormat::Undefined;

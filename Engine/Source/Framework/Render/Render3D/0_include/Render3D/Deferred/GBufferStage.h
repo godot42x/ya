@@ -78,6 +78,10 @@ struct GBufferStage : public IRenderStage
     MaterialDescPool<PBRMaterial, PBRMaterial::ParamUBO> _pbrMatPool;
     MaterialDescPool<PhongMaterial, PhongParamUBO> _phongMatPool;
     MaterialDescPool<UnlitMaterial, UnlitParamUBO> _unlitMatPool;
+    /// Set in prepare when a pool refused its material set; execute must not bind it.
+    bool _pbrPoolRefused   = false;
+    bool _phongPoolRefused = false;
+    bool _unlitPoolRefused = false;
     UnlitMaterial*                                 _fallbackMaterial = nullptr;
 
     // Kept alive for graphics pipeline layouts; buffers, descriptor sets and

@@ -22,6 +22,39 @@ namespace ya
  * @tparam TMaterial  Material type (must expose getIndex(), getParamVersion(), getResourceVersion(), isParamDirty/setParamDirty, isResourceDirty/setResourceDirty)
  * @tparam TParamUBO  UBO struct stored per material
  */
+/// The capacity decision a caller makes in prepare and then obeys in execute. A pool that
+/// cannot hold every material index refuses by name; it never clamps and lets the caller
+/// index past its end.
+struct FPoolCapacityDecision
+{
+    uint32_t capacity = 0;  ///< Capacity in effect after the decision.
+    uint32_t required = 0;  ///< What the caller asked for.
+    bool     bGrow    = false;  ///< The pool grew: every material has to be re-uploaded.
+    bool     bRefused = false;  ///< required > cap: the caller must not bind this pool.
+};
+
+/// The doubling rule on its own, so the decision can be tested without a device: grow to the
+/// next power of two, and refuse (leaving the capacity untouched) when the request exceeds
+/// the cap.
+[[nodiscard]] inline FPoolCapacityDecision planPoolCapacity(uint32_t current, uint32_t required, uint32_t maxCap)
+{
+    FPoolCapacityDecision decision{.capacity = current, .required = required};
+    if (required <= current) {
+        return decision;
+    }
+    if (required > maxCap) {
+        decision.bRefused = true;
+        return decision;
+    }
+    uint32_t next = std::max<uint32_t>(1, current);
+    while (next < required) {
+        next *= 2;
+    }
+    decision.capacity = std::min(next, maxCap);
+    decision.bGrow    = true;
+    return decision;
+}
+
 template <typename TMaterial, typename TParamUBO>
 struct MaterialDescPool
 {
@@ -54,27 +87,28 @@ struct MaterialDescPool
         rebuild(initialCapacity);
     }
 
-    // Returns true if the pool was rebuilt (caller should force-update all materials)
-    bool ensureCapacity(uint32_t materialCount)
+    /// Decides the capacity for this frame. The answer has to be obeyed by the caller: with
+    /// `bRefused` set, no descriptor set of this pool may be bound, because the indices that
+    /// did not fit are exactly the ones that would read past the end.
+    FPoolCapacityDecision ensureCapacity(uint32_t materialCount)
     {
-        if (materialCount <= _capacity)
-            return false;
-
-        uint32_t newCap = std::max<uint32_t>(1, _capacity);
-        while (newCap < materialCount)
-            newCap *= 2;
-
-        YA_CORE_ASSERT(newCap <= MAX_CAP, "Too many materials, exceed max limit ({})", MAX_CAP);
-        if (newCap > MAX_CAP)
-            return false;
-
-        rebuild(newCap);
-        return true;
+        const FPoolCapacityDecision decision = planPoolCapacity(_capacity, materialCount, MAX_CAP);
+        if (decision.bRefused) {
+            YA_CORE_ERROR("material pool refuses {} materials, above its cap of {}", materialCount, MAX_CAP);
+            return decision;
+        }
+        if (decision.bGrow) {
+            rebuild(decision.capacity);
+        }
+        return decision;
     }
 
-    DescriptorSetHandle paramDS(uint32_t i) const { return _paramDSs[i]; }
-    DescriptorSetHandle resourceDS(uint32_t i) const { return _resourceDSs[i]; }
-    IBuffer*            paramUBO(uint32_t i) const { return _paramUBOs[i].get(); }
+    [[nodiscard]] bool owns(uint32_t index) const { return index < _capacity; }
+    [[nodiscard]] uint32_t capacity() const { return _capacity; }
+
+    DescriptorSetHandle paramDS(uint32_t i) const { return checkedSlot(i, _paramDSs, "param"); }
+    DescriptorSetHandle resourceDS(uint32_t i) const { return checkedSlot(i, _resourceDSs, "resource"); }
+    IBuffer*            paramUBO(uint32_t i) const { return owns(i) ? _paramUBOs[i].get() : nullptr; }
 
     /**
      * @brief Flush upload state for one material for this consumer.
@@ -83,9 +117,14 @@ struct MaterialDescPool
      * @param onResource   void(DescriptorSetHandle ds, TMaterial* mat) — write texture DS
      */
     template <typename FOnParam, typename FOnResource>
-    void flushDirty(TMaterial* mat, bool forceUpdate, FOnParam onParam, FOnResource onResource)
+    bool flushDirty(TMaterial* mat, bool forceUpdate, FOnParam onParam, FOnResource onResource)
     {
         uint32_t idx             = static_cast<uint32_t>(mat->getIndex());
+        if (!owns(idx)) {
+            // The pool refused this material's index; touching it here would be the read past
+            // the end the refresh decision exists to prevent.
+            return false;
+        }
         uint64_t paramVersion    = mat->getParamVersion();
         uint64_t resourceVersion = mat->getResourceVersion();
 
@@ -99,9 +138,20 @@ struct MaterialDescPool
             _uploadedResourceVersions[idx] = resourceVersion;
             mat->setResourceDirty(false);
         }
+        return true;
     }
 
   private:
+    template <typename THandle>
+    THandle checkedSlot(uint32_t i, const std::vector<THandle>& slots, const char* which) const
+    {
+        if (!owns(i)) {
+            YA_CORE_ERROR("material pool {} slot {} is outside its capacity {}", which, i, _capacity);
+            return {};
+        }
+        return slots[i];
+    }
+
     void rebuild(uint32_t capacity)
     {
         _paramDSs.clear();

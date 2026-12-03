@@ -133,6 +133,8 @@ class ForwardLitPasses
     ShadingPipelineVariant       _pbrSkinned;
     MaterialDescPool<PBRMaterial, PBRMaterial::ParamUBO> _pbrMatPool;
     bool                                                   _pbrPoolRecreated = false;
+    /// Set in prepare when the pool refused its material set; execute must not bind it.
+    bool                                                   _pbrPoolRefused   = false;
     bool                                                   _bEnablePBRDiffuseIBL = true;
     bool                                                   _bEnablePBRSpecularIBL = true;
 
@@ -160,6 +162,7 @@ class ForwardLitPasses
     stdptr<IGraphicsPipeline> _phongSkinnedTransparentDoubleSided;
     MaterialDescPool<PhongMaterial, PhongMaterial::ParamUBO> _phongMatPool;
     bool                                                     _phongPoolRecreated = false;
+    bool                                                     _phongPoolRefused   = false;
     PhongDebugUBO                                            _phongDebug{};
 
     ShadowRuntimeState      _shadowState{};

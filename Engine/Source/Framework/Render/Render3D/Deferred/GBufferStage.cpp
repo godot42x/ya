@@ -425,7 +425,9 @@ void GBufferStage::preparePBR(const ViewMeshClassDrawBuckets& buckets)
 {
     YA_PROFILE_FUNCTION();
     uint32_t         matCount = static_cast<uint32_t>(MaterialFactory::get()->getMaterialSize<PBRMaterial>());
-    bool             force    = _pbrMatPool.ensureCapacity(matCount);
+    const FPoolCapacityDecision pbrPool = _pbrMatPool.ensureCapacity(matCount);
+    _pbrPoolRefused = pbrPool.bRefused;
+    const bool       force    = pbrPool.bGrow;
     std::vector<int> prepared(matCount, 0);
 
     auto prepareBucket = [&](DrawCandidateView items)
@@ -469,7 +471,9 @@ void GBufferStage::preparePhong(const ViewMeshClassDrawBuckets& buckets)
 {
     YA_PROFILE_FUNCTION();
     uint32_t         matCount = static_cast<uint32_t>(MaterialFactory::get()->getMaterialSize<PhongMaterial>());
-    bool             force    = _phongMatPool.ensureCapacity(matCount);
+    const FPoolCapacityDecision phongPool = _phongMatPool.ensureCapacity(matCount);
+    _phongPoolRefused = phongPool.bRefused;
+    const bool       force    = phongPool.bGrow;
     std::vector<int> prepared(matCount, 0);
 
     auto prepareBucket = [&](DrawCandidateView items)
@@ -514,7 +518,9 @@ void GBufferStage::prepareUnlit(const ViewMeshClassDrawBuckets& buckets)
 {
     YA_PROFILE_FUNCTION();
     uint32_t         matCount = static_cast<uint32_t>(MaterialFactory::get()->getMaterialSize<UnlitMaterial>());
-    bool             force    = _unlitMatPool.ensureCapacity(matCount);
+    const FPoolCapacityDecision unlitPool = _unlitMatPool.ensureCapacity(matCount);
+    _unlitPoolRefused = unlitPool.bRefused;
+    const bool       force    = unlitPool.bGrow;
     std::vector<int> prepared(matCount, 0);
 
     auto flushOne = [&](UnlitMaterial* mat)
@@ -582,6 +588,10 @@ void GBufferStage::execute(const RenderStageContext& ctx)
 
 void GBufferStage::drawPBR(const RenderStageContext& ctx, const FrameInputs& inputs)
 {
+    if (_pbrPoolRefused) {
+        // prepare refused the PBR pool this frame; binding it would read past its end.
+        return;
+    }
     YA_PROFILE_FUNCTION();
     auto* cmdBuf = ctx.cmdBuf;
     auto  ds0    = inputs.frameAndLightDescriptorSet;
@@ -627,6 +637,10 @@ void GBufferStage::drawPBR(const RenderStageContext& ctx, const FrameInputs& inp
 
 void GBufferStage::drawPhong(const RenderStageContext& ctx, const FrameInputs& inputs)
 {
+    if (_phongPoolRefused) {
+        // prepare refused the Phong pool this frame; binding it would read past its end.
+        return;
+    }
     YA_PROFILE_FUNCTION();
     auto* cmdBuf     = ctx.cmdBuf;
     auto  ds0        = inputs.frameAndLightDescriptorSet;
@@ -669,6 +683,10 @@ void GBufferStage::drawPhong(const RenderStageContext& ctx, const FrameInputs& i
 
 void GBufferStage::drawUnlit(const RenderStageContext& ctx, const FrameInputs& inputs)
 {
+    if (_unlitPoolRefused) {
+        // prepare refused the Unlit pool this frame; binding it would read past its end.
+        return;
+    }
     YA_PROFILE_FUNCTION();
     auto* cmdBuf = ctx.cmdBuf;
     auto  ds0    = inputs.frameAndLightDescriptorSet;
