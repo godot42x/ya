@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | **A 主线找回** | 台账 845 行：covered 224 / pending 191 / skip 156 / done 98 / dropped 91 / example 72 / processed 12。本轮 +5 covered（法线、截图 341/539/540/548、slang 注册 186） | 按批次推进，不逐条开提交 |
 | **B 支持面对账** | 93 条判完：lost 48 / moved 41 / 不适用 4。4 个整栈今天完全不存在且没有「决定不做」记录：托盘 9、网络 7、HTTP 3、能力位 1 | 按能力 join 台账，再给 4 个整栈定性 |
-| **C 双端验收证据** | 基线机制已收口（稳定后再起算帧），矩阵重拍：identical **3** / 数值级 5（peak ≤ 8、差异像素 0）/ 单像素离群 2（peak 186 但 1–2 像素）/ 结构级 **1**（`AssetClosure`，mean 0.226%、peak 51、13.8 万像素，仍是两个诊断三角形的填充色差）。旧截图因帧语义改变全部作废 | 结构级那 1 条定性处理；其余按批重跑 |
+| **C 双端验收证据** | 基线机制已收口，矩阵重拍后 **0 个结构级**：identical **3**（ShadowCornerProbe / SurfaceSidedness / SurfaceState）/ numeric **6**（peak ≤ 1、px>8 = 0，含 `AssetClosure` 与 `HelloMaterial`）/ 单像素离群 **2**（ShadowCascadeHigh/Farther，peak 186 但 1–2 px，既有项）。`AssetClosure` 从 137584 像素降到 `px>8=0 peak=1`，真因是 GL 渲染目标丢 mip 层级 | 保持；新截图判据按新配方 |
 
 ## 排期（按依赖分批，每批 1–2 天量级）
 
@@ -35,7 +35,7 @@
 | 双后端同编 | 默认已开 | 两个后端默认 true，`--render-api` 运行时选；双后端产物与单后端产物逐像素相同（各 3145728 px） | 无 |
 | RHI 符号归属 | 已修 | dispatcher 收进 `ya-rhi-backends`，`libya-rhi-vulkan` 的 GL 符号 167→0，全量 2259 通过 0 失败 | 无 |
 | 截图与自动化真值 | 已落地 | copy 真执行且 `waitIdle` 后才写 PNG；没拍到 `exit 1` 并报出缺哪一环；**基线可复现**：`--fixed-dt` 钉时间 + `--screenshot-strict-tick` 先等 5 项稳定（含纹理 decode）再起算帧、稳定点归零动画时钟；两端各 3/3 同一哈希 | 保持；新的截图类判据都走这条 |
-| 双端验收债 | 基线上线 | 矩阵 3 identical / 5 数值级 / 2 单像素 / 1 结构级；双后端与单后端产物逐像素相同 | `--frame` 语义已变，任何比对前先按新配方重拍 |
+| 双端验收债 | 基线上线，已无结构级 | 矩阵 3 identical / 6 数值级 / 2 单像素 / **0 结构级**；`AssetClosure` 修好后两端 `px>8=0`；双后端与单后端产物逐像素相同 | `--frame` 语义已变，任何比对前先按新配方重拍；改渲染后重拍矩阵 |
 | 索引采样契约 | 设计已定 | 一份契约 + 两种编码（非均匀索引 / 常量 switch），容量由能力位与设备上限选；GL 侧 profile 必须是生成期轴 | 第 3 批开工 |
 
 ## 双端配方
