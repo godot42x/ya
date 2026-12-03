@@ -66,7 +66,7 @@ struct YA_RENDER_2D_API ScreenDrawPipelines
     static constexpr size_t   MaxIndexCount  = MaxVertexCount * 3;
     static constexpr uint32_t kFrameFlushSlots = 4;
 
-    void init(IRender* render);
+    void init(IRender* render, EScreenIndexStrategy strategy = EScreenIndexStrategy::DeviceDefault);
     void destroy();
 
     /// Lazily create the PSO for this attachment pair. Must not run while a
@@ -74,11 +74,25 @@ struct YA_RENDER_2D_API ScreenDrawPipelines
     [[nodiscard]] IGraphicsPipeline* prepare(EFormat::T colorFormat, EFormat::T depthFormat);
 
     [[nodiscard]] IRender* render() const { return _render; }
+    /// The device fact every batch's index addressing depends on, read once at init. A recorder
+    /// asks this instead of the capabilities every frame: the device cannot change under a live
+    /// pipeline, and a per-record query is where a second opinion about it creeps in.
+    [[nodiscard]] bool deviceBaseVertexDraw() const { return _bDeviceBaseVertexDraw; }
+    [[nodiscard]] EScreenIndexStrategy indexStrategy() const { return _indexStrategy; }
+    /// Whether a batch keeps batch-local indices. The strategy and the device both have to agree:
+    /// a strategy that asks for base-vertex draws on a device without them is a refusal, not a
+    /// silent fallback to the other encoding.
+    [[nodiscard]] bool bBatchLocalIndices() const
+    {
+        return _indexStrategy == EScreenIndexStrategy::DeviceDefault && _bDeviceBaseVertexDraw;
+    }
     [[nodiscard]] IPipelineLayout* layout() const { return _pipelineLayout.get(); }
     [[nodiscard]] IDescriptorSetLayout* frameLayout() const { return _frameUboDSL.get(); }
     [[nodiscard]] IDescriptorSetLayout* resourceLayout() const { return _resourceDSL.get(); }
 
-    IRender* _render = nullptr;
+    IRender*             _render = nullptr;
+    bool                 _bDeviceBaseVertexDraw = false;
+    EScreenIndexStrategy _indexStrategy = EScreenIndexStrategy::DeviceDefault;
 
     std::shared_ptr<IDescriptorSetLayout> _frameUboDSL;
     std::shared_ptr<IDescriptorSetLayout> _resourceDSL;

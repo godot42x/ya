@@ -4,40 +4,33 @@
 #include <cstdint>
 #include <string_view>
 
+#include "Render2D/TextureTableBatch.h"
+
 namespace ya
 {
 
-/// A named capability bundle plus the pass/variant set it implies. Tiers are baked together: one
-/// binary carries every row below and the runtime picks one by name, so switching a tier never
-/// asks for a second build (Godot picks its renderer the same way).
+/// A named capability bundle. Tiers are baked together: one binary carries every row below and
+/// the runtime picks one by name, so switching a tier never asks for a second build.
 enum class ERenderTier : uint8_t
 {
     Frontier   = 0,
     Compatible = 1,
 };
 
-/// How a batch hands its vertex base to the device: `Uniform32` writes indices that already
-/// include the base, `RebaseOffset` relies on the draw's base-vertex argument.
-enum class EIndexEncoding : uint8_t
-{
-    Uniform32    = 0,
-    RebaseOffset = 1,
-};
-
 struct RenderProfile
 {
-    ERenderTier    tier           = ERenderTier::Frontier;
-    const char*    name           = "frontier";
-    EIndexEncoding indexEncoding  = EIndexEncoding::Uniform32;
-    /// Width of one index. The batch ceiling is not a separate number to maintain: it is what
-    /// this width can address, so a tier cannot claim more vertices than its encoding can name.
-    uint8_t        indexWidthBits = 32;
+    ERenderTier tier = ERenderTier::Frontier;
+    const char* name = "frontier";
+    /// A requirement, not a choice: this tier's passes are built on base-vertex draws. Selecting
+    /// it on a device without them is refused at startup by name -- silently folding the base into
+    /// every index instead would be a different pipeline wearing this tier's name.
+    bool requiresBaseVertexDraw = false;
 
-    [[nodiscard]] constexpr uint32_t maxBatchVertices() const
+    [[nodiscard]] constexpr EScreenIndexStrategy screenIndexStrategy() const
     {
-        return indexWidthBits >= 32 ? 0xFFFFFFFFu : ((1u << indexWidthBits) - 1u);
+        return requiresBaseVertexDraw ? EScreenIndexStrategy::DeviceDefault
+                                      : EScreenIndexStrategy::FoldBaseIntoIndices;
     }
-    [[nodiscard]] constexpr uint32_t maxBatchQuads() const { return maxBatchVertices() / 4u; }
 };
 
 /// Every baked tier, in table order.
@@ -45,11 +38,15 @@ struct RenderProfile
 [[nodiscard]] YA_RENDER_3D_API size_t renderProfileCount();
 
 /// Picks the row this process runs. Unknown names are refused by name; nothing silently falls
-/// back, because a typo would otherwise look like a tier that behaves like the default.
+/// back, because a typo would then look like a tier that behaves like the default.
 [[nodiscard]] YA_RENDER_3D_API bool selectRenderTier(std::string_view name);
 
-/// The selected row, and the name it was selected with.
 [[nodiscard]] YA_RENDER_3D_API const RenderProfile& currentRenderProfile();
 [[nodiscard]] YA_RENDER_3D_API std::string_view currentRenderTierName();
+
+/// Checks the selected tier against the device it is about to run on. Returns an empty string when
+/// it holds, else the refusal to print: a tier names what it needs, so a device that cannot back it
+/// is a startup error rather than a slower path.
+[[nodiscard]] YA_RENDER_3D_API std::string_view renderTierRefusal(bool bDeviceBaseVertexDraw);
 
 } // namespace ya

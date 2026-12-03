@@ -8,8 +8,6 @@
 namespace ya
 {
 
-/// Tiers are baked together: picking one is a run-time choice, so the table has to answer for every
-/// name without a rebuild.
 TEST(RenderProfileTest, EveryTierIsBakedInAndSelectableByItsName)
 {
     ASSERT_GE(renderProfileCount(), 2u);
@@ -23,7 +21,6 @@ TEST(RenderProfileTest, EveryTierIsBakedInAndSelectableByItsName)
     }
 }
 
-/// A typo must be a refusal, not a silent fall-through to the default row.
 TEST(RenderProfileTest, AnUnknownTierIsRefusedAndKeepsTheCurrentSelection)
 {
     ASSERT_TRUE(selectRenderTier("frontier"));
@@ -33,32 +30,42 @@ TEST(RenderProfileTest, AnUnknownTierIsRefusedAndKeepsTheCurrentSelection)
     EXPECT_EQ(currentRenderProfile().tier, before.tier);
 }
 
-/// The batch ceiling is derived from the index width, not typed twice: a tier cannot claim more
-/// vertices than its encoding can name.
-TEST(RenderProfileTest, TheBatchCeilingFollowsTheIndexWidth)
+TEST(RenderProfileTest, ATierThatNeedsBaseVertexDrawIsRefusedWithoutIt)
 {
-    for (size_t i = 0; i < renderProfileCount(); ++i) {
-        const RenderProfile& profile = renderProfiles()[i];
-        if (profile.indexWidthBits >= 32) {
-            EXPECT_EQ(profile.maxBatchVertices(), 0xFFFFFFFFu) << profile.name;
-        }
-        else {
-            EXPECT_EQ(profile.maxBatchVertices(), (1u << profile.indexWidthBits) - 1u) << profile.name;
-        }
-        EXPECT_EQ(profile.maxBatchQuads(), profile.maxBatchVertices() / 4u) << profile.name;
-    }
+    ASSERT_TRUE(selectRenderTier("frontier"));
+    ASSERT_TRUE(currentRenderProfile().requiresBaseVertexDraw);
+    EXPECT_FALSE(renderTierRefusal(/*bDeviceBaseVertexDraw=*/false).empty());
+    EXPECT_TRUE(renderTierRefusal(/*bDeviceBaseVertexDraw=*/true).empty());
 }
 
-/// The encoding decides the width: a tier that rebases at the draw can keep 16-bit indices, one
-/// that writes the base into the indices cannot.
-TEST(RenderProfileTest, TheEncodingAgreesWithTheWidthItNeeds)
+TEST(RenderProfileTest, ThePortableTierRunsWithoutBaseVertexDraw)
 {
-    for (size_t i = 0; i < renderProfileCount(); ++i) {
-        const RenderProfile& profile = renderProfiles()[i];
-        if (profile.indexEncoding == EIndexEncoding::Uniform32) {
-            EXPECT_EQ(profile.indexWidthBits, 32) << profile.name << " writes 32-bit indices";
-        }
-    }
+    ASSERT_TRUE(selectRenderTier("compatible"));
+    EXPECT_FALSE(currentRenderProfile().requiresBaseVertexDraw);
+    EXPECT_TRUE(renderTierRefusal(/*bDeviceBaseVertexDraw=*/false).empty());
+}
+
+/// The mapping is the whole point of the tier: a tier that needs base-vertex draws must ask the
+/// batcher for batch-local indices, and the portable one must not -- otherwise both tiers buy the
+/// same encoding and the switch is cosmetic.
+TEST(RenderProfileTest, EachTierAsksTheBatcherForItsOwnIndexEncoding)
+{
+    ASSERT_TRUE(selectRenderTier("frontier"));
+    EXPECT_EQ(currentRenderProfile().screenIndexStrategy(), EScreenIndexStrategy::DeviceDefault);
+    ASSERT_TRUE(selectRenderTier("compatible"));
+    EXPECT_EQ(currentRenderProfile().screenIndexStrategy(), EScreenIndexStrategy::FoldBaseIntoIndices);
+}
+
+/// Control: the two strategies really do write different indices. If this ever fails, the mapping
+/// above is decorative and the tier switch changes nothing.
+TEST(RenderProfileTest, TheTwoEncodingsProduceDifferentIndexBuffers)
+{
+    const ScreenBatchIndexBase deviceLocal = screenBatchIndexBase(/*vertexBase=*/6, /*bDeviceBaseVertexDraw=*/true);
+    const ScreenBatchIndexBase folded      = screenBatchIndexBase(/*vertexBase=*/6, /*bDeviceBaseVertexDraw=*/false);
+    EXPECT_EQ(deviceLocal.rebase(0), 0u);
+    EXPECT_EQ(folded.rebase(0), 6u);
+    EXPECT_EQ(deviceLocal.drawBaseVertex(), 6);
+    EXPECT_EQ(folded.drawBaseVertex(), 0);
 }
 
 } // namespace ya

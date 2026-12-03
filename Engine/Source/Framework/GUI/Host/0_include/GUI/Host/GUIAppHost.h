@@ -35,6 +35,7 @@
 #include "GUI/Host/GUIWindowChrome.h"
 #include "GUI/Host/IGUIWindowSession.h"
 #include "RHI/Core/PresentFrame.h"
+#include "Render2D/ScreenDraw.h"
 #include "RHI/RenderDefines.h"
 
 #include <cstdint>
@@ -77,6 +78,10 @@ struct FGUIWindowHostConfig
     /// is a request: init() refuses one this build does not compile instead of quietly using
     /// another, because a silent substitution changes the picture without changing the log.
     ERenderAPI::T            renderAPI = ERenderAPI::None;
+    /// How this host's 2D batches write indices. The tier is settled upstream (RenderProfile), and
+    /// it is passed down because this layer may not name a tier: a host that encoded indices one
+    /// way while the scene encoded them another would draw the same geometry twice over.
+    EScreenIndexStrategy     screenIndexStrategy = EScreenIndexStrategy::DeviceDefault;
     /// Which UI face the host loads under DEFAULT_RUNTIME_FONT_NAME, by catalog
     /// id (FontManager::uiFontFaces). Empty skips font loading entirely.
     ///

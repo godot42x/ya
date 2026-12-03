@@ -6,17 +6,12 @@ namespace ya
 namespace
 {
 
-/// One row per tier, all of them baked into every build. A field here decides what that tier
-/// exists as; nothing downstream re-decides it.
+/// One row per tier, all of them baked into every build.
 constexpr RenderProfile kProfiles[] = {
-    RenderProfile{.tier = ERenderTier::Frontier,
-                  .name = "frontier",
-                  .indexEncoding = EIndexEncoding::Uniform32,
-                  .indexWidthBits = 32},
-    RenderProfile{.tier = ERenderTier::Compatible,
-                  .name = "compatible",
-                  .indexEncoding = EIndexEncoding::RebaseOffset,
-                  .indexWidthBits = 16},
+    // The Vulkan pipeline: deferred shading, compute light lists, base-vertex draws.
+    RenderProfile{.tier = ERenderTier::Frontier, .name = "frontier", .requiresBaseVertexDraw = true},
+    // The portable pipeline: the subset a GL 3.2-class device can actually run.
+    RenderProfile{.tier = ERenderTier::Compatible, .name = "compatible", .requiresBaseVertexDraw = false},
 };
 
 const RenderProfile* g_selected = &kProfiles[0];
@@ -52,6 +47,14 @@ const RenderProfile& currentRenderProfile()
 std::string_view currentRenderTierName()
 {
     return g_selected->name;
+}
+
+std::string_view renderTierRefusal(bool bDeviceBaseVertexDraw)
+{
+    if (g_selected->requiresBaseVertexDraw && !bDeviceBaseVertexDraw) {
+        return "this device cannot draw with a base vertex, which the selected tier is built on";
+    }
+    return {};
 }
 
 } // namespace ya

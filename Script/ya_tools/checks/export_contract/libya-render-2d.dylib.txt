@@ -2,7 +2,7 @@
 # Every line below is a symbol this module deliberately exports. The gate
 # fails when the built image has one that is not listed (+) or the table
 # lists one the image no longer exports (-).
-# third-party (not judged): 20 symbols from statically linked
+# third-party (not judged): 363 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
@@ -30,7 +30,7 @@ ya::ScreenDrawList::strokeLine(glm::vec<2, float, (glm::qualifier)0> const&, glm
 ya::ScreenDrawList::strokePolyline(std::__1::span<glm::vec<2, float, (glm::qualifier)0> const, 18446744073709551615ul>, bool, glm::vec<4, float, (glm::qualifier)0> const&, float, float, float)
 ya::ScreenDrawList::strokeRect(ya::Rect2D const&, glm::vec<4, float, (glm::qualifier)0> const&, float, float, float)
 ya::ScreenDrawPipelines::destroy()
-ya::ScreenDrawPipelines::init(ya::IRender*)
+ya::ScreenDrawPipelines::init(ya::IRender*, ya::EScreenIndexStrategy)
 ya::ScreenDrawPipelines::prepare(ya::EFormat::T, ya::EFormat::T)
 ya::ScreenDrawRecorder::acquireResourceDS(ya::ScreenDrawRecorder::Flight&)
 ya::ScreenDrawRecorder::begin(ya::Extent2D const&, unsigned int)

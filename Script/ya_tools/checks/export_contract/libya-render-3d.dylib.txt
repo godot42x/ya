@@ -791,6 +791,7 @@ ya::reflection::Meta::ManipulateSpec::name
 ya::registerBuiltinMaterials()
 ya::renderProfileCount()
 ya::renderProfiles()
+ya::renderTierRefusal(bool)
 ya::resourceResolveComponentTouches()
 ya::selectRenderTier(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
 ya::shadow_settings::applyAutomationOverrides(ya::AppAutomationShadowOverrides const&, ya::ShadowSettings&)

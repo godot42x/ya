@@ -191,9 +191,15 @@ ScreenDrawDiagnostics& screenDrawDiagnostics()
     return gScreenDrawDiagnostics;
 }
 
-void ScreenDrawPipelines::init(IRender* render)
+void ScreenDrawPipelines::init(IRender* render, EScreenIndexStrategy strategy)
 {
-    _render = render;
+    _render                = render;
+    _bDeviceBaseVertexDraw = render != nullptr && render->getCapabilities().baseVertexDraw;
+    _indexStrategy         = strategy;
+    // Asking for base-vertex draws on a device that has none is a request the device cannot meet.
+    // Saying so here keeps the other encoding from being chosen silently under this one's name.
+    YA_CORE_ASSERT(strategy != EScreenIndexStrategy::DeviceDefault || _bDeviceBaseVertexDraw || render == nullptr,
+                   "this tier draws with a base vertex, which this device cannot do");
     const PipelineLayoutDesc layoutDesc = screenPipelineLayoutDesc();
     _frameUboDSL = IDescriptorSetLayout::create(render, layoutDesc.descriptorSetLayouts[0]);
     _resourceDSL = IDescriptorSetLayout::create(render, layoutDesc.descriptorSetLayouts[1]);
@@ -514,14 +520,13 @@ ScreenDrawFrameStats ScreenDrawRecorder::record(ScreenDrawList& list, const Scre
         static_cast<uint32_t>(ScreenDrawPipelines::MaxIndexCount),
         kScreenTextureSetSize);
 
-    // One device fact decides how every batch below is written and drawn. A
-    // backend without base-vertex draws gets the base folded into the indices
-    // here, where this recorder already owns them; a backend with it keeps the
-    // indices batch-local and names the base at the draw. The diagnostic switch
-    // moves a capable device onto the fallback strategy without pretending the
-    // capability is absent.
+    // One device fact decides how every batch below is written and drawn, and the pipeline group
+    // read it once when it was built. A backend without base-vertex draws gets the base folded
+    // into the indices here, where this recorder already owns them; a backend with it keeps the
+    // indices batch-local and names the base at the draw. The diagnostic switch moves a capable
+    // device onto the fallback strategy without pretending the capability is absent.
     const bool bDeviceBaseVertexDraw =
-        _render->getCapabilities().baseVertexDraw && !screenDrawDiagnostics().bForceIndexRebase;
+        _pipelines->bBatchLocalIndices() && !screenDrawDiagnostics().bForceIndexRebase;
 
     std::vector<uint32_t> uploadedSlots;
     for (const ScreenDrawBatchRange& batch : remap.batches) {

@@ -300,6 +300,18 @@ struct ScreenDrawRemap
 /// a backend without them gets the base folded into the indices on the write
 /// side, so the draw never asks for something the device cannot do. Same
 /// vertices and the same batches either way.
+/// How written indices address a batch's vertices. The device has one answer and the selected
+/// render tier has another; the owner of the index buffers settles it once, at init, because a
+/// per-frame re-decision is how the two drift apart. It lives beside `ScreenBatchIndexBase`
+/// because it is that decision's name: anything that needs one almost always needs the other.
+enum class EScreenIndexStrategy : uint8_t
+{
+    /// Keep indices batch-local and name the base at the draw, when the device can.
+    DeviceDefault = 0,
+    /// Fold the base into every written index and draw with a zero base.
+    FoldBaseIntoIndices = 1,
+};
+
 struct ScreenBatchIndexBase
 {
     uint32_t vertexBase     = 0;

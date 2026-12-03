@@ -700,7 +700,10 @@ bool GUIWindowHost::init()
     //    matching the swapchain's real surface format.
     ISwapchain* swapchain = _impl->present->getSwapchain();
     YA_CORE_ASSERT(swapchain != nullptr, "GUIAppHost requires a present swapchain");
-    _impl->screenPipelines.init(render);
+    // The GUI host owns its own 2D pipeline group and cannot see the render tier (it sits above
+    // render-2d and below nothing that names a tier), so the answer arrives in the config. It is
+    // one value for the whole process: the host must encode indices the way the scene does.
+    _impl->screenPipelines.init(render, config.screenIndexStrategy);
     _impl->presentRecorder.init(_impl->screenPipelines);
     _impl->offscreenRecorder.init(_impl->screenPipelines);
 

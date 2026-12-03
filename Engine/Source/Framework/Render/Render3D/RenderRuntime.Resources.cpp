@@ -1,6 +1,7 @@
 #include "Render3D/RenderRuntime.h"
 
 #include "Render3D/Common/RenderRuntimeHostServices.h"
+#include "Render3D/Profile/RenderProfile.h"
 #include "Render3D/Services/DebugRenderSystem.h"
 #include "Render3D/Services/MaterialRuntimeCache.h"
 #include "RHI/Core/ImageResource.h"
@@ -262,7 +263,9 @@ void RenderRuntime::initSharedRenderResources()
         .initialPipeline       = initialPipeline,
     });
 
-    _screenDrawPipelines.init(_render);
+    // The 2D batcher cannot see the tier table (render-2d sits below render-3d), so the tier's index
+    // strategy is handed to it here, once, where both are visible.
+    _screenDrawPipelines.init(_render, currentRenderProfile().screenIndexStrategy());
     _worldDrawPipelines.init(_render);
 }
 
