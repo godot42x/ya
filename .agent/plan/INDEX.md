@@ -1,0 +1,86 @@
+# Plan Index
+
+`plan/` 里每条线的状态只有这一份。进入某个 `plan/<topic>/` 之前先看这里：不在活跃表里的线不要接着追加进度。
+
+状态变化（收口、被别的线接手、暂停）只改这张表里那一行，不要在每个目录里再写一份。
+
+## 活跃线（现在还有代码要改）
+
+活跃表之外只有两种：下面「暂停」表里的，以及 `./archive/` 里的。
+
+| 目录 | 主题 |
+| --- | --- |
+| `ui-authoring-workflow/` | 设计稿 → `.yaui` → 离线出图的工具链与组件词汇（编辑器整体重构前置）。本次只移植工具、离屏渲染与 UIRender；主题 token 未移植，见目录内 README.md |
+| `asset-material-pipeline/` | 资产与材质闭环：从 main 干净基线重建 128 位 UUID 身份、侧车、UUID 引用、Derived 导入、材质文档、预制体与实例、glTF、按 UUID 闭包打包；规则见 contracts.md，顺序见 plan.md |
+| `script-architecture/` | 脚本架构整理：测试写区隔离、初始化/控制/构建公共能力与按所有者归类；实施分支 refactor/script-architecture，验收与并行归属见 plan.md / progress.md |
+| `showcase-roadmap/` | 项目级伞形计划（2026-10-07）：渲染半成品与缺口收口、测量与压测（显存与进程内存分列）、2D / 3D 两个可玩 demo、音频、GUI 活跃线排序、架构文档与吸收；只定优先级（P0–P2）与依赖，细节在各子计划 / 已有线。2026-10-11 方向审查后不直接改代码；纯 GUI app 线已迁 `gui-app/` |
+| `gui-app/` | 纯 GUI app 线（2026-10-11 自 showcase-roadmap §3 GA 迁出）：gui profile + GUIWorkbench / GUIFrameworkSmoke 独立产品线。GA1 已落地（`2ee635a1`）；GA2 门禁已收口（GA2r 场景按控件定位）；GA3 已收口（与游戏运行时共用 `BenchmarkSession`，profile Dock 数字在 `gui-app/progress.md`）；gui profile 构建只在独立 worktree 做 |
+| `perf-baseline/` | 测量、压测与内存统计（`showcase-roadmap` M 组）：基准模式、`bench_summary.json`、pass 级 GPU 计时、GPU 显存与进程内存分列、压测场景、前后对比报告 |
+| `render-view-family/` | view/frame 语义拆分、`PreparedView`、RenderRuntime 状态与逻辑分离（开放项最多） |
+| `render-application-boundary/` | Framework/Render 只放可复用管线，本帧的排布与状态归应用（AB1/AB2 已落地） |
+| `gui-framework-editor-readiness/` | retained GUI 承载完整编辑器的能力补齐，含 Phase 8 移除 ImGui 双栈 |
+| `gui-framework-editor-runtime-refactor/` | 编辑器向 GUI framework 收敛的运行期契约 |
+| `gui-kernel-ux-parity/` | 独立 GUI app 与引擎内 GUI 的 UX 对齐 |
+| `gui-invalidation-architecture/` | invalidate / dirty / 增量绘制与动画集成 |
+| `gui-style-system-convergence/` | style / theme 收敛 |
+| `gui-anchor-to-slot/` | slot-first layout 迁移尾巴 |
+| `gui-editor-structure/` | GameEditor 结构收敛 |
+| `font-framework-convergence/` | 字体栈收敛 |
+| `editor-undo-redo/` | 编辑器 undo/redo |
+| `render-resource-unification/` | 渲染资源口径统一：`ImageResource` 是唯一资源对象，`RenderTargetSpec` 只是声明、`Texture` 只是采样视图；删除平行包装 `RenderTexture` 并加 lint 拦截（契约 RENDER-AUTH-02） |
+| `source-layout-subtraction/` | 目录/头文件布局减法（S1 已落地，S2–S5 进行中） |
+| `editor-ui-grouping/` | GameEditor/UI 关切分组（G1 已落地） |
+| `display-compose-encoding/` | display compose 只搬运不改色，且 surface 层不再持管线（F1–F3 已落地；仅剩 gamma 开关语义待定） |
+| `game-ui-script-framework/` | 界面自带脚本（与宿主无关的 Lua 运行时 + GUI 不透明行为描述）、帧顺序/暂停/结构变更时机成为契约、条目模态与取消路由；验收用例 GreedSnake（S7 已落地，H9 仍 blocked_on_D7） |
+| `ui-behavior-capabilities/` | `UIBehavior` 按能力登记、树 tick 注册表、Lua `call()` 热路径（C1–C3 完成；归档等结论进 skill） |
+| `reflection-runtime/` | 反射层与脚本层整体规范化（2026-10-08 立项，P1）。稳定规则已进 `skills/reflection`。RR0–RR9 除 RR4 外已落地；RR4 等 GUI 10F-1~5，RR5b / RR8 的 Windows 验证待跑。吸收 `script-native-registry/`（S5.1 已入库，余下并入 RR8，原目录暂停） |
+| `shadow-and-light-line/` | 点光源/聚光灯/阴影（R2/R3/R15）：R15a deferred 点光 SSBO 无上限已落地；R15b 聚光灯、R2 阴影 GPU 剔除、R3 CSM 待做；后续演进 UE 逐灯 draw / Forward+ cluster |
+| `rdg-cache-dx/` | RenderGraph import 替换决策诊断与 owner 身份收敛、Bloom 切片、Forward/Deferred/Shadow 资源容器按生命周期拆分（接手自 render-view-family）、Slang 生成 descriptor layout（P0 skinning、P1 registry 诊断、P2 import 按 owner key 匹配已落地；下一步 P3 Bloom 切片） |
+| `rpg-prototype/` | 2D 世界线（2026-10-02 合并 `scene-2d-world-and-game-ui`）：RPG Maker 式俯视 2D 示例驱动引擎，脚本中立绑定层（B2 收口归本线）、Tilemap、通行查询、交互 / 对话、切场景，以及 2D 渲染（P0 契约、合批核心与 y-sort、纯 2D View 家族）。B1 / R0–R4 已落地；评审后待办按 7 步排，见目录内 `todo.md` / `review-2026-09-30.md`；步骤 1–3 已完成（P0 契约已冻结），下一步骤 4 2D 模块 |
+| `3d-demo/` | 3D demo 线（2026-10-12 自 `showcase-roadmap` §3 G3 立项，G3.0 问答已收口）：第三人称探索解谜（庭院 → 地下室）驱动引擎玩法层——物理组件（Kinematic / 传感器 / glTF 网格与 convex 碰撞 / 接触事件进 ECS）、物理 Lua API、`JPH::CharacterVirtual` 角色控制器、glTF skin / animation / 节点层级导入、动画交叉淡入、第三人称弹簧臂相机与鼠标轴、`world.spawn` 与世界计时器；三区光照依赖 `shadow-and-light-line/`（R15b + 新增聚光灯阴影 + R2 / R3）。工作项、波次、冲突面、素材调研见目录内 `plan.md`；待用户确认：示例目录名、素材选型 |
+| `export-contract/` | 符号导出契约：导出表的生成与门禁（`./ya lint` 的 export-contract 行）。当前状态见 current.md（2026-11-29） |
+| `game-ui-authoring/` | Game UI 的文档资产 + 场景挂载 + 视口预览链路，不把 UI 塞进代码。工作项见 plan.md，进度见 progress.md，能力矩阵见 feature_matrix.json |
+| `opengl-backend/` | GL 后端能力补齐与验收；当前做到哪见 current.md（2026-12-01），wasm 环境相关见 wasm-environment.md |
+| `release-image-contract/` | 出货镜像契约；结论见 current.md（2026-11-29） |
+
+## 暂停（目录还在，已被别的线接手，不要再单独推进）
+
+| 目录 | 现状 |
+| --- | --- |
+| `script-native-registry/` | S5.1 已入库，余下并入 `reflection-runtime/` 的 RR8；原目录只留历史 |
+
+## 已收口（achieved）
+
+收口判据见 [AGENTS.md](AGENTS.md) 的「归档判据」，理由后面的编号就是那三条判据的序号。
+
+### 2026-09-18 归档
+
+| 目录 | 理由 |
+| --- | --- |
+| `dockspace-node-tree/` | 已交由 `gui-editor-dock-layout` / `gui-editor-tab-lifecycle` 落地，两者均已收口（3） |
+| `gui-editor-dock-layout/` | 2/2 完成（1） |
+| `gui-editor-tab-lifecycle/` | 5/5 完成，结论已进 `skills/gui-framework`（1） |
+| `gui-framework-architecture-hardening/` | 9/9 完成（1） |
+| `gui-gallery-ux-pass/` | 18/18 完成（1） |
+| `gui-perf-observability/` | 5/5 完成（1） |
+| `gui-god-class-peel/` | 3/3 完成（1） |
+| `gui-multi-os-window-editor/` | 50/50 完成，多窗口能力已进代码（1） |
+| `model-instance-authoring/` | 自述"已实现（本轮）"（1） |
+| `editor-camera-body/` | 代码已落地；仅剩人工目视确认，不构成待规划项（1） |
+| `gui-animation/` | 框架层已落地并写进 skill；Game UI 轨道层显式延后，留在 `gui-invalidation-architecture/animation-integration.md`（1、3） |
+| `gui-capability-gap/` | 方向被 `gui-framework-editor-readiness`（Phase 8 移除 ImGui 双栈）接手（2） |
+| `render-pipeline-dedup-runtime-split/` | 被 `render-view-family` §4.0.2 明确接手（2） |
+
+### 2026-09-23 归档
+
+| 目录 | 理由 |
+| --- | --- |
+| `render-view-resource-ownership/` | 5/5 checkpoint 全绿，结论已沉淀进 `skills/render-arch` 第 18 条「View target 资源只有一套所有权」（1） |
+
+### 2026-10-02 归档
+
+| 目录 | 理由 |
+| --- | --- |
+| `resource-handle-events/` | H1–H5 全绿。槽状态、编辑漏斗、三类事件、审计只按间隔且只断言、环境光照选中来源契约已沉淀进 `skills/resource-system`（1） |
+| `scene-2d-world-and-game-ui/` | 剩余 P0 契约、混合场景视觉契约、Render2D 上传/提交生命周期、旧管线删除并入 `rpg-prototype` 评审步骤 3 / 5，`P0-contract-matrix.md` 移到该目录；其余条目已 verified（2） |
+
