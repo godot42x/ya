@@ -598,6 +598,10 @@ def shot_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--height", type=int, help="Window height; the shot's own size may not match it.")
     parser.add_argument("--frame", type=int, default=60, help="Frame index that is allowed to take the shot.")
     parser.add_argument("--settle", type=int, default=10, help="Frames to keep running after the shot.")
+    parser.add_argument("--fixed-dt", type=float, default=shot.DEFAULT_FIXED_DT,
+                        help="Tick delta the runtime advances by, in seconds. A pinned frame number only"
+                             " pins the image if the time it renders is pinned too; 0 keeps the wall clock"
+                             " and makes two runs incomparable.")
     parser.add_argument("--baseline", help="Screenshot to diff the new one against.")
     parser.add_argument("--max-ratio", type=float, help="Fail when more than this share of pixels differs.")
     parser.add_argument("--heatmap", help="Write the delta against the baseline as a grayscale PNG here.")
@@ -616,7 +620,7 @@ def shot_run(args: argparse.Namespace) -> None:
     recipe = shot.Recipe(project=project, scene=Path(args.scene).expanduser(), output=Path(args.out).expanduser(),
                          pipeline=shot.pipeline_for(args.render_api, args.pipeline), width=args.width,
                          height=args.height, frame=args.frame,
-                         settle=args.settle, render_api=args.render_api)
+                         settle=args.settle, render_api=args.render_api, fixed_dt=args.fixed_dt)
     run_output: list[str] = []
 
     def run_and_keep(engine_args: list[str]):

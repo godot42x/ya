@@ -29,6 +29,11 @@ DEFAULT_PIPELINE = {"opengl": "forward", "vulkan": "deferred"}
 # not name a backend is the run that existed before the flag did.
 RENDER_APIS = ("vulkan", "opengl")
 
+#: Tick delta every shot advances by, in seconds. A pinned frame number only means the same
+#: image if the time it renders is pinned too: the runtime otherwise takes its delta from the
+#: wall clock, so two processes reach the same frame with different animation phases.
+DEFAULT_FIXED_DT = 1.0 / 60.0
+
 
 @dataclass(frozen=True)
 class Recipe:
@@ -41,6 +46,7 @@ class Recipe:
     frame: int
     settle: int
     render_api: str = RENDER_APIS[0]
+    fixed_dt: float = DEFAULT_FIXED_DT
 
 
 def pipeline_for(render_api: str, requested: str | None) -> str:
@@ -65,6 +71,8 @@ def engine_args(recipe: Recipe) -> list[str]:
         arguments += ["--width", str(recipe.width)]
     if recipe.height is not None:
         arguments += ["--height", str(recipe.height)]
+    if recipe.fixed_dt > 0:
+        arguments += ["--fixed-dt", f"{recipe.fixed_dt:.6f}"]
     arguments += [
         "--screenshot", str(recipe.output),
         "--screenshot-frame", str(recipe.frame),

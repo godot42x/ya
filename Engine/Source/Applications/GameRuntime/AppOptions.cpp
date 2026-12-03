@@ -214,6 +214,10 @@ void AppDesc::init(int argc, char** argv)
         .opt<std::string>("", {"profile-session"}, "Runtime profile session name")
         .opt<uint64_t>("", {"screenshot-warmup-frames"}, "Frames to wait before checking screenshot stability", "30")
         .opt<uint64_t>("", {"screenshot-settle-frames"}, "Consecutive stable frames required before screenshot", "5")
+        .opt<double>("",
+                     {"fixed-dt"},
+                     "Fixed tick delta in seconds for deterministic captures; 0 keeps the wall clock",
+                     "0")
         .opt<bool>("", {"renderdoc-capture"}, "Automation trigger one RenderDoc frame capture after warmup and settle", "false")
         .opt<std::string>("", {"editor-camera-pos"}, "Editor camera position override as x,y,z")
         .opt<std::string>("", {"editor-camera-rot"}, "Editor camera rotation override as pitch,yaw,roll")
@@ -253,6 +257,9 @@ void AppDesc::init(int argc, char** argv)
     params.tryGet<uint64_t>("screenshot-frame", automation.screenshotTick);
     params.tryGet<uint64_t>("screenshot-warmup-frames", automation.screenshotWarmupTicks);
     params.tryGet<uint64_t>("screenshot-settle-frames", automation.screenshotSettleTicks);
+    if (double fixedDt = 0.0; params.tryGet<double>("fixed-dt", fixedDt) && fixedDt > 0.0) {
+        automation.fixedDeltaSeconds = static_cast<float>(fixedDt);
+    }
     if (bool noFocus; params.tryGet<bool>("no-focus", noFocus) && noFocus) {
         automation.bNoFocus = true;
     }

@@ -97,6 +97,10 @@ struct AppAutomationOptions : AppAutomationRunOptions
     uint64_t                     screenshotTick         = 0;
     uint64_t                     screenshotWarmupTicks       = 30;
     uint64_t                     screenshotSettleTicks       = 5;
+    /// Fixed tick delta for deterministic captures: every frame advances by this many seconds
+    /// instead of the measured wall-clock delta, so a pinned frame number also pins animation
+    /// time. 0 keeps the wall clock, which is what a real run wants.
+    float                        fixedDeltaSeconds          = 0.0f;
     bool                         renderDocCapture             = false;
     bool                         bRenderDocCaptureOverridden  = false;
     bool                         bScreenshotTargetOverridden  = false;

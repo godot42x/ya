@@ -78,6 +78,12 @@ int GameRuntimeTickOrchestrator::iterate(App& app, float dt)
     if (benchmark) {
         dt = benchmark->frameDelta(dt);
     }
+    // Pinned last: the frame limiter above adds its own correction to dt, and a pinned frame
+    // number has to pin animation time too. Two processes reach the same frame at different
+    // wall-clock phases, and a screenshot comparison would otherwise see their poses.
+    if (const float fixedDt = app.getDesc().automation.fixedDeltaSeconds; fixedDt > 0.0f) {
+        dt = fixedDt;
+    }
     {
         YA_PROFILE_SCOPE("Tick/Logic");
         YA_PERF_SCOPE(perf::sample::tickLogic(), perf::metric::cpuTimeMs(), perf::domain::game());
