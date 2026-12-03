@@ -5,7 +5,7 @@
 
 ## 主线：功能找回
 
-台账 `feature-lines.tsv` 844 行：covered 219 / pending 196 / skip 156 / done 98 / dropped 91 /
+台账 `feature-lines.tsv` 845 行：covered 222 / pending 193 / skip 156 / done 98 / dropped 91 /
 example 72 / processed 12。本轮 done 只 +1（法线长度那条），**pending 队列本轮没有推进**。
 
 ## 支线状态
@@ -18,6 +18,7 @@ example 72 / processed 12。本轮 done 只 +1（法线长度那条），**pendi
 | GL 后端 | **代码已在 main** | 23 条 `recovery/*` 全是 main 的祖先，唯一没合的是 `recovery/opengl` 上一条计划文档改动 | 缺的是 GL 构建 + 双端出图的验收窗口，不是合并 |
 | 双后端同编 | **默认已开** | `xmake.lua` 两个后端默认 true，`--render-api` 运行时选；双后端产物与单后端产物逐像素相同（两端各 3145728 px）；全量 2259 通过 | 见下一行 |
 | RHI 符号归属 | **已修** | 跨后端 dispatcher 收进 `ya-rhi-backends`，各后端 target 只带自己的实现：`libya-rhi-vulkan` 的 GL 符号 167→0（`nm -gU` 实测），双后端产物逐像素不变，全量 2259 通过 0 失败，三配置构建均通过 | 无 |
+| 截图与自动化的真值 | **已落地** | 截图只在 copy 真的执行且 GPU 空闲后才写 PNG（未执行则具名拒绝、不写文件）；没拍到的截图运行 `exit 1` 并在日志里给出 target/frame/tick/chrome 帧数；GL 运行下控制服务与截图可用 | 编辑器截图依赖 painter 声明 chrome，未做跨模块验收 |
 | 双端验收债 | **首次兑现** | 两个后端同一份产物（`--render-api` 选），双后端产出的 Vulkan/GL 图与各自单后端产物逐像素相同；同一场景同一 forward 管道 Vulkan vs GL 差 9.273% 像素、峰值 8/255 | 后续每笔 GPU 改动按同一配方各出一张 |
 | 支持面对账 | 待核 | 支持面对账表 189 行，62 行 today 列为「—」、29 行为「同上」 | 判定前不算缺失 |
 
