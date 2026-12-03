@@ -505,6 +505,77 @@ TEST_F(GLRenderPassFrameBufferTest, AnswersWhetherTheSubmittedFrameLanded)
     _render->waitIdle();
 }
 
+
+/// A mip-per-pass chain (the IBL prefilter writes one level per pass) needs every pass to land
+/// in the level its view names. This backend attached level 0 for all of them, so seven passes
+/// wrote level 0 and the rest stayed undefined; nothing here rendered above mip 0, so a
+/// cross-backend image compare was the only thing that ever saw it.
+TEST_F(GLRenderPassFrameBufferTest, RendersIntoTheMipTheViewNames)
+{
+    IRenderResourceFactory* factory = _render->getResourceFactory();
+    ASSERT_NE(factory, nullptr);
+
+    constexpr uint32_t kMips = 3;
+    std::shared_ptr<IImage> image = factory->createImage(ImageCreateInfo{
+        .label       = "GLMipTarget",
+        .format      = EFormat::R8G8B8A8_UNORM,
+        .extent      = {.width = 4, .height = 4, .depth = 1},
+        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
+        .mipLevels   = kMips,
+        .arrayLayers = 1,
+    });
+    ASSERT_NE(image, nullptr);
+
+    constexpr uint32_t kMip = 2;
+    std::shared_ptr<IImageView> mipView = factory->createImageView(
+        image,
+        ImageViewCreateInfo{.baseMipLevel = kMip, .levelCount = 1});
+    ASSERT_NE(mipView, nullptr);
+
+    std::vector<std::shared_ptr<CommandBuffer>> buffers;
+    _render->allocateCommandBuffers(1, buffers);
+    ASSERT_EQ(buffers.size(), 1u);
+    CommandBuffer& cmd = *buffers.front();
+    _render->beginRecordedFrame();
+    ASSERT_TRUE(cmd.begin());
+
+    RenderingInfo rendering;
+    rendering.attachments.renderArea = Rect2D{.pos = glm::vec2(0.0f), .extent = glm::vec2(4.0f)};
+    rendering.attachments.colors.push_back(RenderAttachment{
+        .image      = image.get(),
+        .imageView  = mipView.get(),
+        .loadOp     = EAttachmentLoadOp::Clear,
+        .storeOp    = EAttachmentStoreOp::Store,
+        .clearValue = ClearValue(0.25f, 0.5f, 0.75f, 1.0f),
+    });
+    cmd.beginRendering(rendering);
+    cmd.endRendering(rendering);
+    ASSERT_TRUE(cmd.end());
+    _render->waitIdle();
+
+    const auto* glImage = static_cast<const OpenGLImage*>(image.get());
+    ASSERT_NE(glImage, nullptr);
+    const auto readMip = [glImage](uint32_t mip)
+    {
+        std::array<unsigned char, 4> pixel{};
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(glImage->glTarget(), glImage->glHandle());
+        glPixelStorei(GL_PACK_ALIGNMENT, 1);
+        glGetTexImage(glImage->glTarget(), static_cast<GLint>(mip), GL_RGBA, GL_UNSIGNED_BYTE, pixel.data());
+        return std::array<int, 4>{pixel[0], pixel[1], pixel[2], pixel[3]};
+    };
+
+    const std::array<int, 4> named = readMip(kMip);
+    EXPECT_EQ(named[3], 255) << "the pass must write the level its view names";
+    EXPECT_NEAR(named[0], 64, 2);
+    EXPECT_NEAR(named[1], 128, 2);
+    EXPECT_NEAR(named[2], 191, 2);
+
+    const std::array<int, 4> level0 = readMip(0);
+    const bool landedInLevelZero = level0[3] == 255 && std::abs(level0[0] - 64) <= 2 &&
+                                   std::abs(level0[1] - 128) <= 2 && std::abs(level0[2] - 191) <= 2;
+    EXPECT_FALSE(landedInLevelZero) << "a pass bound to mip 2 must not write level 0";
+}
 #endif // YA_HAVE_GL_BACKEND
 
 } // namespace ya
