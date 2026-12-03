@@ -1,39 +1,45 @@
 # 当前状态（直接改写，不追加历史）
 
-更新于 2026-12-03。主线是能力找回（旧实现线 → main）；其余都是支线。逐行对账与提交号在
-记录库的 `tracking/`，本文件只写能力级结论。
+更新于 2026-12-03。主线是能力找回（旧实现线 → main）；其余都是支线。逐行对账与提交号在记录库的 `tracking/`，本文件只写能力级结论。
 
-## 主线：功能找回
+## 三条并行线
 
-台账 `feature-lines.tsv` 845 行：covered 223 / pending 192 / skip 156 / done 98 / dropped 91 /
-example 72 / processed 12。本轮 done 只 +1（法线长度那条），**pending 队列本轮没有推进**。
+| 线 | 现在到哪 | 卡点 / 下一步 |
+| --- | --- | --- |
+| **A 主线找回** | 台账 845 行：covered 224 / pending 191 / skip 156 / done 98 / dropped 91 / example 72 / processed 12。本轮 +5 covered（法线、截图 341/539/540/548、slang 注册 186） | 按批次推进，不逐条开提交 |
+| **B 支持面对账** | 93 条判完：lost 48 / moved 41 / 不适用 4。4 个整栈今天完全不存在且没有「决定不做」记录：托盘 9、网络 7、HTTP 3、能力位 1 | 按能力 join 台账，再给 4 个整栈定性 |
+| **C 双端验收证据** | 10 场景矩阵：identical 3 / 数值级 4（peak≤8）/ 结构级 3。`AssetClosure` 是唯一真差异（5.970%、peak 146） | 亲眼看图定性它，再把配方变成 GPU 提交的固定动作 |
+
+## 排期（按依赖分批，每批 1–2 天量级）
+
+| 批次 | 内容 | 为什么在这个位置 |
+| --- | --- | --- |
+| 第 0 批 | B 收口（能力级 join + 4 整栈定性）+ 亲验 `AssetClosure` | 它决定 A 的候选池，先做才不会排错队 |
+| 第 1 批 | 测试族批量（`631`/`636`/`641`/`642`/`646`/`647`/`648`…） | 低风险、先修验收口径，让后面所有判据可信 |
+| 第 2 批 | `800` 材质池：prepare 里拒绝，execute 服从该决定 | 真行为缺陷，不依赖别的线 |
+| 第 3 批 | `626` 索引采样第 1 步：只加生成器与契约 include，双端出图逐像素不变 | 影响全部 2D/GUI，必须单独一步证明零变化 |
+| 第 4 批 | `433`/`543`/`568` 工具链 | 不占 GPU，可以塞在别人的构建间隙里 |
+
+第 0 批里 4 个整栈的定性只有两种出口：开新行排队找回，或写进 `dropped`（连同理由）。不允许留在「没有记录」的状态。
 
 ## 支线状态
 
 | 支线 | 状态 | 证据（能力，不是提交号） | 下一步 |
 | --- | --- | --- | --- |
-| 相机与几何正确性 | 已落地 | 正交深度按 0..1 取、法线长短按视口高度比例、天空盒改全屏 pass、切正交/透视不改取景、正交近裁面可设（`near_clip`）、天空盒参考 FOV 跟随相机 | 无 |
-| 数学/门禁收口 | 已落地 | 投影调用只经 `FMath`，新增 `clip-space` 检查器进门禁 | `indexed-texture-cache`、`shader-headers` 两条 stale |
-| 验证基础设施 | 已落地 | A/B 必须同脚本、自动化方法名册及其检查、逐像素相同不再读成通过 | 每次新增 `control call` 方法要同步名册 |
-| GL 后端 | **代码已在 main** | 23 条 `recovery/*` 全是 main 的祖先，唯一没合的是 `recovery/opengl` 上一条计划文档改动 | 缺的是 GL 构建 + 双端出图的验收窗口，不是合并 |
-| 双后端同编 | **默认已开** | `xmake.lua` 两个后端默认 true，`--render-api` 运行时选；双后端产物与单后端产物逐像素相同（两端各 3145728 px）；全量 2259 通过 | 见下一行 |
-| RHI 符号归属 | **已修** | 跨后端 dispatcher 收进 `ya-rhi-backends`，各后端 target 只带自己的实现：`libya-rhi-vulkan` 的 GL 符号 167→0（`nm -gU` 实测），双后端产物逐像素不变，全量 2259 通过 0 失败，三配置构建均通过 | 无 |
-| 截图与自动化的真值 | **已落地** | 截图只在 copy 真的执行且 GPU 空闲后才写 PNG（未执行则具名拒绝、不写文件）；没拍到的截图运行 `exit 1` 并在日志里给出 target/frame/tick/chrome 帧数；编辑器截图先等 chrome 声明再拍、等待有 600 tick 上限；GL 运行下控制服务与截图可用 | 编辑器截图依赖 painter 声明 chrome，未做跨模块验收 |
-| 双端验收债 | **首次兑现** | 两个后端同一份产物（`--render-api` 选），双后端产出的 Vulkan/GL 图与各自单后端产物逐像素相同；同一场景同一 forward 管道 Vulkan vs GL 差 9.273% 像素、峰值 8/255 | 后续每笔 GPU 改动按同一配方各出一张 |
-| 支持面对账 | 待核 | 支持面对账表 189 行，62 行 today 列为「—」、29 行为「同上」 | 判定前不算缺失 |
+| 相机与几何正确性 | 已落地 | 正交深度按 0..1、法线按视口比例、天空盒全屏 pass、切投影不改取景、`near_clip`、天空盒参考 FOV 跟随相机 | 无 |
+| 双后端同编 | 默认已开 | 两个后端默认 true，`--render-api` 运行时选；双后端产物与单后端产物逐像素相同（各 3145728 px） | 无 |
+| RHI 符号归属 | 已修 | dispatcher 收进 `ya-rhi-backends`，`libya-rhi-vulkan` 的 GL 符号 167→0，全量 2259 通过 0 失败 | 无 |
+| 截图与自动化真值 | 已落地 | copy 真执行且 `waitIdle` 后才写 PNG；没拍到 `exit 1` 并报出缺哪一环；chrome 等待有 600 tick 上限 | 编辑器截图依赖 painter 声明 chrome |
+| 双端验收债 | 已建基线 | 10 场景矩阵给出 3/4/3 分档；双后端与单后端产物逐像素相同 | 每笔 GPU 改动按同配方各出一张 |
+| 索引采样契约 | 设计已定 | 一份契约 + 两种编码（非均匀索引 / 常量 switch），容量由能力位与设备上限选；GL 侧 profile 必须是生成期轴 | 第 3 批开工 |
 
-## 接下来（按依赖排序）
-
-1. 双端对照常态化：配方已跑通（见下），把「同一改动两端各一张图」变成每个 GPU 提交的固定动作。
+## 双端配方
 
 ```bash
-# 默认就已经是两个后端同时编进来；只有要瘦身时才写 --ya_opengl=no
+# 默认就是两个后端同编；只有要瘦身时才写 --ya_opengl=no
 ./ya b ya-game-runtime
 ./ya shot HelloMaterial --scene Example/HelloMaterial/Content/Scenes/HelloMaterial.scene.json \
   --out /tmp/vk.png --render-api vulkan --pipeline forward
 ./ya shot HelloMaterial --scene Example/HelloMaterial/Content/Scenes/HelloMaterial.scene.json \
   --out /tmp/gl.png --render-api opengl --pipeline forward
 ```
-2. `pending` 验收前置：自动化 control server 在 GL 下存活、截图必须真的跑过 GPU 才返回。
-3. 主线批量找回：从 196 条 pending 里按主题挑 5 条一起做，不要一条一条开提交。
-4. 支持面对账收口：62 条「—」逐条判成「已丢失」或「改由某符号承担」，写进 `tracking/`。
