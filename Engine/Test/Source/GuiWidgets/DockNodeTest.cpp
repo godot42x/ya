@@ -43,6 +43,20 @@ UIElement* findNamedDescendant(UIElement& root, std::string_view name)
     }
     return nullptr;
 }
+
+/// Resolves a widget by name and establishes its kind by type index, not by RTTI: dock
+/// affordances live in a separate image from some of their users, where a dynamic_cast can
+/// succeed on the wrong class. The index is the authoritative answer; the cast only follows it.
+template <typename T>
+T* findNamedDescendantOfType(UIElement& root, std::string_view name)
+    requires std::is_base_of_v<UIElement, T>
+{
+    UIElement* found = findNamedDescendant(root, name);
+    if (found == nullptr || found->getTypeIndex() != ya::type_index_v<T>) {
+        return nullptr;
+    }
+    return static_cast<T*>(found);
+}
 }
 
 TEST(DockNodeTest, RegistersPanelsAndRejectsDuplicateIdentity)
@@ -819,8 +833,7 @@ TEST(DockNodeTest, AddPanelAfterProjectionSyncsFocusedStackWithoutRematerialize)
 
     const FDockNode* inspectorLeaf = context->dockModel().findLeafForPanel(inspectorId);
     ASSERT_NE(inspectorLeaf, nullptr);
-    auto* inspectorBar = dynamic_cast<UIDockTabWell*>(
-        findNamedDescendant(*dock, std::format("DockTabBar{}", inspectorLeaf->id)));
+    auto* inspectorBar = findNamedDescendantOfType<UIDockTabWell>(*dock, std::format("DockTabBar{}", inspectorLeaf->id));
     ASSERT_NE(inspectorBar, nullptr);
     EXPECT_EQ(inspectorBar->getChildren().size(), 2u);
     EXPECT_NE(findNamedDescendant(*dock, "Tab_Stats"), nullptr);
@@ -1329,12 +1342,9 @@ TEST(DockNodeTest, DropTargetKindDistinguishesWellStackSplitAndNoTarget)
     ASSERT_NE(inspectorLeaf, nullptr);
     ASSERT_NE(sceneLeaf->id, inspectorLeaf->id);
 
-    auto* sceneBar = dynamic_cast<UIDockTabWell*>(
-        findNamedDescendant(*dock, std::format("DockTabBar{}", sceneLeaf->id)));
-    auto* inspectorBar = dynamic_cast<UIDockTabWell*>(
-        findNamedDescendant(*dock, std::format("DockTabBar{}", inspectorLeaf->id)));
-    auto* inspectorLeafRoot = dynamic_cast<UIDockTabStack*>(
-        findNamedDescendant(*dock, std::format("DockStack{}", inspectorLeaf->id)));
+    auto* sceneBar = findNamedDescendantOfType<UIDockTabWell>(*dock, std::format("DockTabBar{}", sceneLeaf->id));
+    auto* inspectorBar = findNamedDescendantOfType<UIDockTabWell>(*dock, std::format("DockTabBar{}", inspectorLeaf->id));
+    auto* inspectorLeafRoot = findNamedDescendantOfType<UIDockTabStack>(*dock, std::format("DockStack{}", inspectorLeaf->id));
     ASSERT_NE(sceneBar, nullptr);
     ASSERT_NE(inspectorBar, nullptr);
     ASSERT_NE(inspectorLeafRoot, nullptr);
@@ -1359,8 +1369,7 @@ TEST(DockNodeTest, DropTargetKindDistinguishesWellStackSplitAndNoTarget)
     EXPECT_TRUE(sameLeaf->target.kind == EDockDropTargetKind::TabStackChooser ||
                 sameLeaf->target.kind == EDockDropTargetKind::TabStackSplit ||
                 sameLeaf->target.kind == EDockDropTargetKind::TabStackCenter);
-    auto* sceneStack = dynamic_cast<UIDockTabStack*>(
-        findNamedDescendant(*dock, std::format("DockStack{}", sceneLeaf->id)));
+    auto* sceneStack = findNamedDescendantOfType<UIDockTabStack>(*dock, std::format("DockStack{}", sceneLeaf->id));
     ASSERT_NE(sceneStack, nullptr);
     if (sameLeaf->target.commitsDrop()) {
         EXPECT_TRUE(acceptsDrop(*sceneStack, *operation, sameLeafPoint));
@@ -1550,8 +1559,7 @@ TEST(DockNodeTest, SameStackContentShowsChooserNotSilentCenter)
     const FDockNode* stack = context->dockModel().findStackForPanel(sceneId);
     ASSERT_NE(stack, nullptr);
     EXPECT_EQ(stack->panelIds.size(), 2u);
-    auto* stackRoot = dynamic_cast<UIDockTabStack*>(
-        findNamedDescendant(*dock, std::format("DockStack{}", stack->id)));
+    auto* stackRoot = findNamedDescendantOfType<UIDockTabStack>(*dock, std::format("DockStack{}", stack->id));
     ASSERT_NE(stackRoot, nullptr);
 
     const UIDragDropOperationRef operation =
@@ -1606,8 +1614,7 @@ TEST(DockNodeTest, FloatingWindowProducesDropTargetWithoutDockSpace)
     host->syncFromContext();
    (void)tree.buildSnapshot(UIFrameBuildContext{});
 
-    auto* floating = dynamic_cast<UIDockFloatingWindow*>(
-        findNamedDescendant(*host, std::format("FloatingWindow{}", floatingId)));
+    auto* floating = findNamedDescendantOfType<UIDockFloatingWindow>(*host, std::format("FloatingWindow{}", floatingId));
     ASSERT_NE(floating, nullptr);
 
     const glm::vec2 overWindow = floating->_layoutRect.pos + floating->_layoutRect.extent * 0.5f;
@@ -1655,10 +1662,8 @@ TEST(DockNodeTest, NestedDockChooserWinsOverHostPageLeaf)
     ASSERT_TRUE(tree.attach(*tree.getLayer(WidgetTree::ELayer::Content), outerDock, fill).valid());
    (void)tree.buildSnapshot(UIFrameBuildContext{});
 
-    auto* nestedStack = dynamic_cast<UIDockTabStack*>(
-        findNamedDescendant(*nestedDock, std::format("DockStack{}", nested->layout().getRootNode()->id)));
-    auto* pageStack = dynamic_cast<UIDockTabStack*>(
-        findNamedDescendant(*outerDock, std::format("DockStack{}", outer->layout().findStackForPanel(pageId)->id)));
+    auto* nestedStack = findNamedDescendantOfType<UIDockTabStack>(*nestedDock, std::format("DockStack{}", nested->layout().getRootNode()->id));
+    auto* pageStack = findNamedDescendantOfType<UIDockTabStack>(*outerDock, std::format("DockStack{}", outer->layout().findStackForPanel(pageId)->id));
     ASSERT_NE(nestedStack, nullptr);
     ASSERT_NE(pageStack, nullptr);
     EXPECT_GT(nestedStack->_layoutRect.extent.x, 80.0f);

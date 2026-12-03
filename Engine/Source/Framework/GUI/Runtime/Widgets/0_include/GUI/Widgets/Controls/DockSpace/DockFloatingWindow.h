@@ -36,6 +36,8 @@ struct YA_GUI_API UIDockFloatingWindow : public UIElement, public UIStyledWidget
     explicit UIDockFloatingWindow(std::string name, FDockFloatingWindowId floatingId,
                                   std::shared_ptr<FDockContext> context);
 
+    [[nodiscard]] type_index_t getTypeIndex() const override { return ya::type_index_v<UIDockFloatingWindow>; }
+
     [[nodiscard]] DockPanelId getActivePanelId() const { return _panelId; }
     [[nodiscard]] FDockFloatingWindowId getFloatingId() const { return _floatingId; }
     [[nodiscard]] const Rect2D& getWindowRect() const { return _windowRect; }
