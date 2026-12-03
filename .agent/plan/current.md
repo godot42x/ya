@@ -6,7 +6,7 @@
 
 | 线 | 现在到哪 | 卡点 / 下一步 |
 | --- | --- | --- |
-| **A 主线找回** | 台账 845 行：covered 224 / pending 191 / skip 156 / done 98 / dropped 91 / example 72 / processed 12。本轮 +5 covered（法线、截图 341/539/540/548、slang 注册 186） | 按批次推进，不逐条开提交 |
+| **A 主线找回** | 台账 845 行：covered 228 / pending 187 / skip 156 / done 98 / dropped 91 / example 72 / processed 12。第 1 批测试族：631 / 641 / 642 / 646 写回 covered；636 / 647 / 648 有阻塞理由（见记录库 reconcile/2026-12-03-batch1-tests.md） | 下一批：800 材质池（prepare 决定、execute 服从） |
 | **B 支持面对账** | 93 条判完：lost 48 / moved 41 / 不适用 4。4 个整栈今天完全不存在且没有「决定不做」记录：托盘 9、网络 7、HTTP 3、能力位 1 | 按能力 join 台账，再给 4 个整栈定性 |
 | **C 双端验收证据** | 基线机制已收口，矩阵重拍后 **0 个结构级**：identical **3**（ShadowCornerProbe / SurfaceSidedness / SurfaceState）/ numeric **6**（peak ≤ 1、px>8 = 0，含 `AssetClosure` 与 `HelloMaterial`）/ 单像素离群 **2**（ShadowCascadeHigh/Farther，peak 186 但 1–2 px，既有项）。`AssetClosure` 从 137584 像素降到 `px>8=0 peak=1`，真因是 GL 渲染目标丢 mip 层级 | 保持；新截图判据按新配方 |
 
