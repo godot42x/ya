@@ -31,6 +31,13 @@
 而「一个批次一个 set、混装不同纹理」是我们自己的批次模型逼出来的。把这两件事混在一起，就是第一代「页」的由来：
 它用数组纹理切片解决索引，代价是强制同 extent/同格式，于是需要白页哨兵与格式分组。
 
+### 与既有档位模型的关系（2026-12-03 补充）
+
+`plan/opengl-backend/plan.md` 已经有 Tier × Technique 模型：Tier 是具名 capability 组合（frontier / compatible），
+**烘焙期选择**，共享层不出现 tier 宏。索引采样的 profile 正是这个模型的一个轴，不该另立一份事实；
+今天真正缺的只有两件：tier → capability 的权威组合表，以及「谁在构建期选档」的入口（`--render-api` 只选后端，不选档）。
+这两件与采样 profile 一起落，工作量是一张表加一个入口。
+
 ### 落地约束（与旧实现最大的不同）
 
 旧实现的 profile 是**运行时 shader define**。今天的 GL shader 由 `ya-shader-glslgen` 离线生成（CompilerGLSL），
