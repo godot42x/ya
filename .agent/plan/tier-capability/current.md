@@ -1,0 +1,50 @@
+# 渲染网关线：进度对齐（2026-12-04）
+
+## 本轮已落地
+
+| 提交 | 能力 | 状态 |
+| --- | --- | --- |
+| `92b1e8773` | 材质池拒绝语义：`planPoolCapacity` 返回决策，prepare 决定、execute 服从，越界访问变具名拒绝 | 完成 |
+| `9b5752b8c` | 第 3 批方案落盘 | 完成 |
+| `1bf990c58` | `RenderProfile` 表 + 运行期按名选档（一个二进制烘焙所有档） | 完成 |
+| `d6ccf09e7` | 删掉编译期档位开关（我曾做错，已回退干净） | 完成 |
+| `0e248ab03` | 档位驱动索引寻址策略；能力位挪到构造期读一次 | 完成 |
+
+配套文档提交：`a4b9de404`（宏归属规则进构建 skill）、`9b5752b8c`（方案）。
+
+## 关键事实（判据留在提交正文与 `.agent/plan/tier-capability/plan.md`）
+
+- 同一二进制切两档，`ya-runtime` 哈希不变（`3a9524c1df33bd9d`）。
+- 启动行证明选中的是哪档：`tier='compatible' requiresBaseVertexDraw=false deviceBaseVertexDraw=true`。
+- 拼错档名具名拒绝：`not a tier; expected frontier, compatible`。
+- `RenderProfileTest` 6 例 + `ScreenBatchIndexBaseTest` 5 例通过。
+- AssetClosure 帧 20 两档哈希相同（`8c56ebb1a01a`）：该场景纯 3D 不经过 ScreenDraw，相同是正确答案。
+
+## 未做 / 被推到后面的
+
+| 项 | 为什么没做 |
+| --- | --- |
+| 档位表补 pass 集合字段 | 没有前置阻塞，可以直接从 GL 的实际行为读出 compatible 侧答案 |
+| 档位表补 shader 变体字段 | `compatible` 采样原语变体写了也无法验证：本机没有 GLES/WebGL2 上下文，GL 只在 `EGlslDialect::Es` 下走 ESSL 发射，也没有把 lit 着色器编成 ESSL 3.00 的离线烘焙。先要一条能证明「产物里不再有 `samplerCubeArray`」的 ESSL 通道 |
+| web 档位接入这张表 | `--ya_capability=gles3` 目前只是 configure 参数，C++ 无人读取；等 wasm 档位真正落地时作为一行加入 |
+| 材质池方案 B（`MAX_CAP` 变能力位）、C（frame-local 紧凑槽位）、D（全局材质表） | 评估已写，B/C 与档位表一并设计更合适 |
+| `ya-render-2d` 改名（`render-ui` 等） | 用户 2026-12-04 决定：只作 proposal，收益不大，等空闲再做 |
+| `TextureTableBatch` 下沉共享层 | 与改名同源，一起等 |
+
+## 下一步候选（按建议顺序）
+
+1. **档位表的 pass 集合字段**：把 `frontier` / `compatible` 各跑哪些 pass 写成表。这件事与采样变体无关，
+   compatible 侧的答案今天就能从 GL 的实际行为读出（forward only、无 deferred、无 compute 光）。
+2. **台账剩余 183 行 pending 的下一批**：上一批（第 4 批工具链）三行全结案，可以再挑一批低耦合的。
+3. **636 / 647 / 648** 三条留 pending 的：分别卡在“改布局要配截图”、“落点类型定义”、“音频 loop 定性”。
+
+## 命名 proposal（归档，不排期）
+
+`ya-render-2d` 与 `ya-render-3d` 的名字按维度描述，而两层的真实区别是「坐标由谁决定」：
+屏幕像素（布局定位、不参与深度）与世界坐标（场景/相机定位、参与深度）。
+
+- 首选：`ya-render-2d` → `ya-render-ui`，`ya-render-3d` 不动（19 个文件 vs 60 个）。
+- 对称方案：`render-ui` / `render-world`（多改 60 个文件、约 300 处 include，不推荐）。
+- 批处理层：`TextureTableBatch` 下沉为独立 `render-batch`。
+
+判据：两个名字要能直接回答「这段几何该进哪个」，而不是让人先想它是 2D 还是 3D。
