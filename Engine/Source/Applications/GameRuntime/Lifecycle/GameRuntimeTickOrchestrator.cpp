@@ -6,6 +6,7 @@
 #include "GameRuntime/Automation/AppAutomationControlService.h"
 #include "GameRuntime/Benchmark/BenchmarkRun.h"
 #include "GameRuntime/Lifecycle/AppAutomation.h"
+#include "GameRuntime/Lifecycle/TickDelta.h"
 #include "GameRuntime/Lifecycle/FPSCtrl.h"
 #include "Render3D/Services/RenderDiagnosticsService.h"
 
@@ -78,12 +79,10 @@ int GameRuntimeTickOrchestrator::iterate(App& app, float dt)
     if (benchmark) {
         dt = benchmark->frameDelta(dt);
     }
-    // Pinned last: the frame limiter above adds its own correction to dt, and a pinned frame
-    // number has to pin animation time too. Two processes reach the same frame at different
-    // wall-clock phases, and a screenshot comparison would otherwise see their poses.
-    if (const float fixedDt = app.getDesc().automation.fixedDeltaSeconds; fixedDt > 0.0f) {
-        dt = fixedDt;
-    }
+    // One writer: the pacing above and the benchmark may measure or sample, but only this
+    // decides what the tick advances by. A pinned step wins over both, so two processes at the
+    // same frame number simulate the same time instead of their own wall-clock phases.
+    dt = resolveTickDelta(dt, app.getDesc().automation.fixedDeltaSeconds);
     {
         YA_PROFILE_SCOPE("Tick/Logic");
         YA_PERF_SCOPE(perf::sample::tickLogic(), perf::metric::cpuTimeMs(), perf::domain::game());
