@@ -17,19 +17,43 @@
 
 所以 626 = 搬基础设施 + 切两条路径，影响 2D/GUI 全部绘制，属于要单独排期的一笔，不该顺手做。
 
-## 拆法（建议顺序）
+## 结论：局部调整（重写机制的落点，沿用它的契约思想）
 
-1. 生成器 + 两个 Slang include 先落地，保持现有行为不变（新增文件，不动调用方），用一次双后端出图证明「零变化」。
-2. 世界 sprite 切到索引表（与参考实现的顺序一致：先世界后屏幕）。
-3. 屏幕批次切到索引表，并让非 2D 纹理具名拒绝；白页已经只对显式白槽生效（今天 `kScreenDrawWhiteCatalog` 就是这样），不需要再改。
+不复活第一代的「纹理数组页」设计，也不停在今天朴素的 `uTextures[i]`。要的是**一份采样契约、两种编码、按能力位选**：
 
-## 与待办 `54bcfffa`（ScreenDraw 页表解析）的关系
+- 契约：`sampleIndexedTexture(Sampler2D textures[CAP], uint index, uv, dx, dy)`，容量 `CAP` 是程序布局常量；
+- 编码 A（frontier）：设备支持非均匀索引时 `textures[NonUniformResourceIndex(index)]`；
+- 编码 B（comparable）：生成常量索引 switch，`CAP` 取设备上限允许的最大档；
+- 档位与容量是**一个事实**（profile 表），由管线构建期按 `RenderCapabilities` + 反射出的其余占用选一次，
+  不允许在绘制期切换（旧实现的 `indexed_texture::Capabilities::select()` 就是这个思路，可沿用）。
 
-今天核查结论：那条待办里说的**缺陷已经不存在**——`ScreenDraw.cpp` 写入侧只对 `kScreenDrawWhiteCatalog` 用白页，其余从真实纹理解析 sampler
-（`resolveSamplerForTexture`），全目录也没有 `const_cast`。剩下的只是「把规划期 identity 与写入期 view+sampler 拆成两个类型」这一层重构，
-目前没有观察到它对应的缺陷，所以**不单独做**；等第 2、3 步真的把表接进世界与屏幕时，这个拆分自然成为前提，再一起做。
+原因（约束归属）：动态索引采样器数组的限制只在 GLES 3.0 / WebGL2 成立，桌面 GL 4.1 与 Vulkan 都能直接索引；
+而「一个批次一个 set、混装不同纹理」是我们自己的批次模型逼出来的。把这两件事混在一起，就是第一代「页」的由来：
+它用数组纹理切片解决索引，代价是强制同 extent/同格式，于是需要白页哨兵与格式分组。
 
-## 验收
+### 落地约束（与旧实现最大的不同）
 
-- 第一步：双后端同一场景出图与改动前逐像素相同（证明只是新增基础设施）。
-- 第二、三步：世界/屏幕各选一个能独占画面的场景，两端各一张图；GL 必须真跑到（它的 sample 索引受限，正是这条能力存在的理由）。
+旧实现的 profile 是**运行时 shader define**。今天的 GL shader 由 `ya-shader-glslgen` 离线生成（CompilerGLSL），
+离线烘焙无法兑现「运行时 define 只挪数字」，所以对 GL 侧 profile 必须是**生成期轴**（按档位生成变体），
+Vulkan 侧才可以继续用运行期 define。这一条决定生成器要先产出变体，而不是先产出可切换的宏。
+
+### 落点
+
+| 层 | 落点 |
+| --- | --- |
+| 事实 | `RenderCapabilities` 增 `nonUniformIndex`（现成的能力位聚合点，与 `baseVertexDraw` 同类） |
+| 生成 | `Engine/Shader/` 下新增生成器 + profile 表，产出 Slang include 与 C++ 头（与 `slang_gen_header.py` 同一类工具） |
+| 采样 | `Sprite2DWorld.slang`、`Sprite2DScreen.slang` 的 `uTextures[slot]` 换成契约调用 |
+| 容量 | 今天的 `TEXTURE_SET_SIZE` define 已经是钩子（`ScreenDraw.cpp` 构造程序时传入），改为由 profile 决定 |
+| 拒答 | 屏幕批次拿到非 2D 纹理、或索引超容量时具名拒绝（不要白页兜底） |
+
+### 双端一致性怎么保证
+
+「GL 与 Vulkan 出图对比」会混入别的差异，判据要更窄：**在同一后端上强制两种编码**（Vulkan 上强制走常量 switch、
+GL 上强制走非均匀索引），两次出图逐像素相同；再叠一条同场景同管道的双端对比。前者证明编码等价，后者证明后端没别的漂移。
+
+### 顺序
+
+1. 生成器 + profile + 契约 include，**不动调用方**，用一次双后端出图证明零变化；
+2. 世界 sprite 切到契约（先世界：它的索引来自顶点，语义最直）；
+3. 屏幕/GUI 切到契约，容量由 profile 决定，非 2D 纹理具名拒绝。
