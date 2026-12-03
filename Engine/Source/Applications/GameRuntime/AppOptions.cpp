@@ -224,6 +224,10 @@ void AppDesc::init(int argc, char** argv)
         .opt<std::string>("", {"log-level"}, "Runtime log level: debug/trace/info/warn/error/fatal")
         .opt<std::string>("", {"log-detail-level"}, "Runtime source-detail log level: debug/trace/info/warn/error/fatal")
         .opt<bool>("", {"render-graph-trace"}, "Log render graph registry sync events and per-executor graph dumps", "false")
+        .opt<bool>("",
+                     {"screenshot-strict-tick"},
+                     "Capture exactly on --screenshot-frame instead of the first stable frame after it",
+                     "false")
         .opt<bool>("", {"no-focus"}, "Run with a hidden window so a scripted run does not interrupt the desktop", "false")
         .opt<bool>("", {"focus"}, "Force the window to take focus even for a scripted run", "false")
         .opt<std::string>("", {"renderdoc-dll"}, "RenderDoc dll path", renderDocDllPath)
@@ -257,6 +261,7 @@ void AppDesc::init(int argc, char** argv)
     params.tryGet<uint64_t>("screenshot-frame", automation.screenshotTick);
     params.tryGet<uint64_t>("screenshot-warmup-frames", automation.screenshotWarmupTicks);
     params.tryGet<uint64_t>("screenshot-settle-frames", automation.screenshotSettleTicks);
+    params.tryGet<bool>("screenshot-strict-tick", automation.bScreenshotStrictTick);
     if (double fixedDt = 0.0; params.tryGet<double>("fixed-dt", fixedDt) && fixedDt > 0.0) {
         automation.fixedDeltaSeconds = static_cast<float>(fixedDt);
     }

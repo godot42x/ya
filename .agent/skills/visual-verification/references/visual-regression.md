@@ -182,3 +182,16 @@ uv run --python 3.12 python -m ya_tools.visual_regression noise --a /tmp/a.png -
 **不要把同后端差异叫「噪声基底」**：噪声基底意味着「这个量级无法避免」，而不确定性是缺陷。静态场景出现差异时，正确的读法是「有东西还在动」，不是「场景本来就闪」。
 
 2026-12-03 的反例：`AssetClosure` 同后端同帧两次差 2–4 万像素，差异掩膜只落在棋盘格网格线与三角轮廓上（填充色稳定）——即几何发生了亚像素位移，属确定性缺陷；当时被误标为「水面闪光噪声」，据此把跨后端 5.970% 判成「结构级」，结论不可用。
+
+### 两个已落地的开关
+
+`ya shot` 现在默认同时传 `--fixed-dt 1/60` 与 `--screenshot-strict-tick`：前者让帧号决定动画时间，后者让截图真的落在第 N 帧，
+而不是落在「N 帧之后第一个看起来稳定的帧」。两者都缺时，同帧两次会出现几万像素的差异，且**只在带动画的场景**上（静态场景看起来正常，会让人误判为已验证）。
+
+自查命令（同一场景同帧跑两次，比 sha256）：
+
+```bash
+./ya shot HelloMaterial --scene <scene> --out /tmp/a.png --frame 20
+./ya shot HelloMaterial --scene <scene> --out /tmp/b.png --frame 20
+shasum -a 256 /tmp/a.png /tmp/b.png   # 两行哈希必须相同
+```

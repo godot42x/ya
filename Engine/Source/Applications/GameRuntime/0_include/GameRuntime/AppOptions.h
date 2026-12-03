@@ -107,6 +107,10 @@ struct AppAutomationOptions : AppAutomationRunOptions
     /// Screenshot runs may drop the editor camera overlay: it is editor chrome
     /// on top of the image being compared, not part of the frame under test.
     bool                         hideViewportOverlay          = false;
+    /// Capture exactly on `screenshotTick` instead of on the first tick that looks stable after it.
+    /// A pinned frame has to be pinned: the stability wait is a heuristic for "grab a good frame",
+    /// and it shifts the captured tick by however long the scene takes to settle.
+    bool                         bScreenshotStrictTick        = false;
     EAutomationScreenshotTarget  screenshotTarget             = EAutomationScreenshotTarget::Viewport;
     std::optional<std::string>   configPath;
     std::optional<std::string>   scenePath;

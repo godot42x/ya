@@ -76,6 +76,7 @@ def engine_args(recipe: Recipe) -> list[str]:
     arguments += [
         "--screenshot", str(recipe.output),
         "--screenshot-frame", str(recipe.frame),
+        "--screenshot-strict-tick",
         "--exit-after-frame", str(recipe.frame + recipe.settle),
         "--log-level", "warn",
     ]

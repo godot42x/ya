@@ -635,15 +635,21 @@ bool isAutomationStableTickReady(App& app)
         }
     }
 
-    if (!isSceneStableForAutomation(*activeScene)) {
-        runtimeState.stableTicks = 0;
-        return false;
-    }
+    // A pinned tick means this tick, not the first one that happens to look stable: the wait
+    // below shifts the capture by however long the scene takes to settle, which differs between
+    // backends and between runs, and an animated scene is never twice the same frame.
+    if (!(automation.bScreenshotStrictTick && automation.screenshotTick > 0)) {
+        if (!isSceneStableForAutomation(*activeScene)) {
+            runtimeState.stableTicks = 0;
+            return false;
+        }
 
-    ++runtimeState.stableTicks;
-    const uint64_t settleTicks = automation.screenshotSettleTicks > 0 ? automation.screenshotSettleTicks : 1;
-    if (runtimeState.stableTicks < settleTicks) {
-        return false;
+        ++runtimeState.stableTicks;
+        const uint64_t settleTicks =
+            automation.screenshotSettleTicks > 0 ? automation.screenshotSettleTicks : 1;
+        if (runtimeState.stableTicks < settleTicks) {
+            return false;
+        }
     }
 
     if (app.getDesc().bEditor && runtimeState.presentedUiFrames == 0) {
