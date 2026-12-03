@@ -177,6 +177,9 @@ struct YA_GAME_RUNTIME_API AppDesc
     /// the compatible one. Naming a backend is a request: one this build cannot create is refused
     /// at startup by name rather than replaced by another.
     ERenderAPI::T renderAPI = ERenderAPI::None;
+    /// The render tier this run uses (`--render-tier frontier|compatible`). Every tier is baked
+    /// into the binary, so this is a choice, not a build variant; empty keeps the table default.
+    std::string   renderTier;
 
     /// The pipeline the first frame runs (`--pipeline deferred|forward`). It is applied before the
     /// first build, which is the only moment a backend that cannot run one of them can still start:

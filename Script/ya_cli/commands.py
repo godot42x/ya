@@ -588,6 +588,9 @@ def shot_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("project", help="Project name or path to a .yaproject file.")
     parser.add_argument("--scene", required=True, help="Scene to load, as a file path or engine path.")
     parser.add_argument("--out", required=True, help="Where the screenshot lands.")
+    parser.add_argument("--render-tier", default="", metavar="NAME",
+                        help="Render tier this run uses (a row in RenderProfile.cpp); "
+                             "every tier is baked in, so this needs no rebuild")
     parser.add_argument("--render-api", choices=shot.RENDER_APIS, default=shot.RENDER_APIS[0],
                         help="Backend the run renders with. A baseline must have been taken on the same one; "
                              "the engine refuses a backend this build does not compile instead of falling back.")
@@ -623,7 +626,8 @@ def shot_run(args: argparse.Namespace) -> None:
     recipe = shot.Recipe(project=project, scene=Path(args.scene).expanduser(), output=Path(args.out).expanduser(),
                          pipeline=shot.pipeline_for(args.render_api, args.pipeline), width=args.width,
                          height=args.height, frame=args.frame,
-                         settle=args.settle, render_api=args.render_api, fixed_dt=args.fixed_dt)
+                         settle=args.settle, render_api=args.render_api, fixed_dt=args.fixed_dt,
+                         render_tier=args.render_tier)
     run_output: list[str] = []
 
     def run_and_keep(engine_args: list[str]):

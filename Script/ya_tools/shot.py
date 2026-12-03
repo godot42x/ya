@@ -46,6 +46,7 @@ class Recipe:
     frame: int
     settle: int
     render_api: str = RENDER_APIS[0]
+    render_tier: str = ""
     fixed_dt: float = DEFAULT_FIXED_DT
 
 
@@ -64,6 +65,8 @@ def pipeline_for(render_api: str, requested: str | None) -> str:
 def engine_args(recipe: Recipe) -> list[str]:
     """The full runtime command line, in one place so a printed recipe is the recipe."""
     arguments: list[str] = ["--render-api", recipe.render_api, "--pipeline", recipe.pipeline]
+    if recipe.render_tier:
+        arguments += ["--render-tier", recipe.render_tier]
     scene = resolve_scene(recipe)
     if scene is not None:
         arguments += ["--scene", str(scene)]

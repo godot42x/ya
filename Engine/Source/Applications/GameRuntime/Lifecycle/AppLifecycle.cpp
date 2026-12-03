@@ -1,4 +1,5 @@
 #include "GameRuntime/App.h"
+#include "Render3D/Profile/RenderProfile.h"
 #include "GameRuntime/Script/GameplayLua.h"
 #include "GameRuntime/Script/GameplayScriptFunctions.h"
 #include "GameRuntime/AppRenderState.h"
@@ -294,6 +295,12 @@ void App::init(AppDesc ci)
     // collects from each tick (the editor registers its own on attach).
     app._gameViewProducer.bind(app);
     app.addSceneViewProducer(app._gameViewProducer);
+    // A run states the tier it actually selected: the table has more than one row, so "this build
+    // runs frontier" is an assumption unless the run says so. One line, once, at startup.
+    YA_CORE_INFO("[render] tier='{}' indexEncoding={} indexBits={}",
+                  currentRenderTierName(),
+                  static_cast<int>(currentRenderProfile().indexEncoding),
+                  static_cast<int>(currentRenderProfile().indexWidthBits));
     if (ConfigManager::get().hasDocument("automation")) {
         AppAutomation::applyRuntimeOverrides(app);
     }

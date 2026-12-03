@@ -55,6 +55,7 @@ option("ya_opengl")
     set_description("OpenGL backend (compiled in by default, chosen at run time)")
 option_end()
 
+
 -- Compile jobs are decided by Script/ya_tools/build/service.py (build/jobs.py), which reads
 -- RAM *and* swap headroom and passes -j explicitly. There is deliberately no rule here: a second
 -- place computing the budget is how the old one kept adding spill jobs on a machine that was

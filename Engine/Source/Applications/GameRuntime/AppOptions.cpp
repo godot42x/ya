@@ -2,6 +2,7 @@
 
 #include "Core/Log.h"
 #include "RHI/Render.h"
+#include "Render3D/Profile/RenderProfile.h"
 
 #include <algorithm>
 #include <cctype>
@@ -235,6 +236,7 @@ void AppDesc::init(int argc, char** argv)
         .opt<uint16_t>("", {"automation-control-port"}, "Automation control TCP port; 0 disables the server", "0")
         .opt<double>("", {"max-lifetime-seconds"}, "Quit gracefully after this many seconds of wall clock; 0 = unlimited", "0")
         .opt<std::string>("", {"render-api"}, "Render backend: vulkan (default) or opengl", "vulkan")
+        .opt<std::string>("", {"render-tier"}, "Render tier this run uses (a row in RenderProfile; every tier is baked in, so this needs no rebuild)")
         .opt<std::string>("", {"pipeline"}, "Render pipeline: deferred or forward (default: the backend's tier)")
         .opt<std::string>("", {"benchmark"}, "Run the benchmark described by this config JSON, write bench_summary.json and quit")
         .opt<std::string>("", {"benchmark-output"}, "Benchmark output directory (overrides the config's outputDir)")
@@ -246,6 +248,19 @@ void AppDesc::init(int argc, char** argv)
     params.tryGet<bool>("fullscreen", fullscreen);
     if (std::string renderAPIText; params.tryGet<std::string>("render-api", renderAPIText)) {
         renderAPI = parseRenderAPI(renderAPIText);
+    }
+    if (std::string renderTierText; params.tryGet<std::string>("render-tier", renderTierText)) {
+        // Every tier is baked in, so an unknown name is a naming error, not a missing build: say
+        // which names exist instead of running as the default and looking like a typo that worked.
+        if (!selectRenderTier(renderTierText)) {
+            std::string known;
+            for (size_t i = 0; i < renderProfileCount(); ++i) {
+                known += (i ? ", " : "");
+                known += renderProfiles()[i].name;
+            }
+            throw std::runtime_error("--render-tier: '" + renderTierText + "' is not a tier; expected " + known);
+        }
+        renderTier = renderTierText;
     }
     if (std::string pipelineText; params.tryGet<std::string>("pipeline", pipelineText)) {
         pipeline = parseRenderPipeline(pipelineText);
