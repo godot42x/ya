@@ -211,4 +211,58 @@ TEST(AppScreenshotCaptureTest, ViewportRequestRetainsSourceImageAfterCallerDrops
     EXPECT_TRUE(viewportImageWeak.expired());
 }
 
+TEST(AppScreenshotCaptureTest, RequestRefusalNamesTheMissingLink)
+{
+    AppScreenshotCaptureState state;
+    std::string reason;
+
+    EXPECT_FALSE(AppScreenshotCapture::request(nullptr,
+                                              OffscreenJobQueueService{},
+                                              nullptr,
+                                              nullptr,
+                                              nullptr,
+                                              state,
+                                              "Engine/Saved/Screenshot/x.png",
+                                              EAutomationScreenshotTarget::Presentation,
+                                              &reason));
+    EXPECT_EQ(reason, "no render backend");
+
+    TestRender render;
+    reason.clear();
+    EXPECT_FALSE(AppScreenshotCapture::request(&render,
+                                              OffscreenJobQueueService{},
+                                              nullptr,
+                                              nullptr,
+                                              nullptr,
+                                              state,
+                                              "",
+                                              EAutomationScreenshotTarget::Presentation,
+                                              &reason));
+    EXPECT_EQ(reason, "empty output path");
+
+    reason.clear();
+    EXPECT_FALSE(AppScreenshotCapture::request(&render,
+                                              OffscreenJobQueueService{},
+                                              nullptr,
+                                              nullptr,
+                                              nullptr,
+                                              state,
+                                              "Engine/Saved/Screenshot/x.png",
+                                              EAutomationScreenshotTarget::Presentation,
+                                              &reason));
+    EXPECT_EQ(reason, "no presentation image");
+
+    reason.clear();
+    EXPECT_FALSE(AppScreenshotCapture::request(&render,
+                                              OffscreenJobQueueService{},
+                                              nullptr,
+                                              nullptr,
+                                              nullptr,
+                                              state,
+                                              "Engine/Saved/Screenshot/x.png",
+                                              EAutomationScreenshotTarget::Viewport,
+                                              &reason));
+    EXPECT_EQ(reason, "no viewport image");
+}
+
 } // namespace ya

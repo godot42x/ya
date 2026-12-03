@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstring>
 #include <filesystem>
+#include <string_view>
 #include <vector>
 
 namespace ya
@@ -322,13 +323,26 @@ bool AppScreenshotCapture::request(IRender*                        render,
                                    std::shared_ptr<ImageResource>  presentationSourceImage,
                                    AppScreenshotCaptureState&      state,
                                    const std::string&              outputPath,
-                                   EAutomationScreenshotTarget     target)
+                                   EAutomationScreenshotTarget     target,
+                                   std::string*                    outReason)
 {
-    if (!render || outputPath.empty()) {
+    auto refuse = [&](std::string_view why) -> bool {
+        if (outReason) {
+            *outReason = std::string(why);
+        }
         return false;
+    };
+
+    if (!render) {
+        state.bFailed = true;
+        return refuse("no render backend");
+    }
+    if (outputPath.empty()) {
+        state.bFailed = true;
+        return refuse("empty output path");
     }
     if (state.pendingJob || state.bCompleted || state.bPendingPresentationCapture || state.bPresentationCopyRecorded) {
-        return false;
+        return refuse("capture already in flight");
     }
 
     const std::shared_ptr<ImageResource> selectedRenderImage =
@@ -340,24 +354,26 @@ bool AppScreenshotCapture::request(IRender*                        render,
         : (postprocessSourceImage ? makeScreenshotSourceInfo(postprocessSourceImage.get())
                                   : makeScreenshotSourceInfo(viewportSourceImage.get()));
     if (!source.isValid()) {
-        return false;
+        return refuse(target == EAutomationScreenshotTarget::Presentation
+                          ? "no presentation image"
+                          : "no viewport image");
     }
 
     const Extent2D extent = source.extent;
     if (extent.width == 0 || extent.height == 0) {
-        return false;
+        return refuse("source extent is empty");
     }
     if (!isSupportedScreenshotFormat(source.format)) {
         YA_CORE_WARN("Unsupported screenshot source format {}", static_cast<int>(source.format));
         state.bFailed = true;
-        return false;
+        return refuse("unsupported source format");
     }
 
     auto readbackBuffer = createReadbackBuffer(render, extent.width, extent.height, source.format);
     if (!readbackBuffer) {
         YA_CORE_ERROR("Failed to create screenshot readback buffer");
         state.bFailed = true;
-        return false;
+        return refuse("failed to create readback buffer");
     }
 
     state.outputPath                   = outputPath;

@@ -42,6 +42,8 @@ struct AppScreenshotCaptureState
 class YA_GAME_RUNTIME_API AppScreenshotCapture
 {
   public:
+    /// `outReason` receives why when the request is refused. "failed to enqueue"
+    /// alone cannot tell a missing presentation image from an unsupported format.
     static bool request(IRender* render,
                         const OffscreenJobQueueService& offscreenQueueService,
                         std::shared_ptr<ImageResource> postprocessSourceImage,
@@ -49,7 +51,8 @@ class YA_GAME_RUNTIME_API AppScreenshotCapture
                         std::shared_ptr<ImageResource> presentationSourceImage,
                         AppScreenshotCaptureState& state,
                         const std::string& outputPath,
-                        EAutomationScreenshotTarget target);
+                        EAutomationScreenshotTarget target,
+                        std::string* outReason = nullptr);
     /// Append a presentation readback copy pass to the live presentation
     /// graph, instead of recording a standalone copy outside the graph.
     static bool appendPresentationCapture(uint64_t                   hostTick,

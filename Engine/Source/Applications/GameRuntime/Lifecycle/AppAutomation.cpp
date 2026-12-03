@@ -845,6 +845,7 @@ bool handleScreenshotAutomation(App& app, const AppAutomationTickContext& tickCo
         return false;
     }
 
+    std::string reason;
     runtimeState.bScreenshotRequested = AppScreenshotCapture::request(tickContext.render,
                                                                       AppAutomation::buildOffscreenJobQueueService(app),
                                                                       tickContext.postprocessImage,
@@ -852,7 +853,8 @@ bool handleScreenshotAutomation(App& app, const AppAutomationTickContext& tickCo
                                                                       tickContext.presentationImage,
                                                                       runtimeState.screenshot,
                                                                       *automation.screenshotPath,
-                                                                      automation.screenshotTarget);
+                                                                      automation.screenshotTarget,
+                                                                      &reason);
     if (runtimeState.bScreenshotRequested) {
         const uint64_t settleTicks = automation.screenshotSettleTicks > 0 ? automation.screenshotSettleTicks : 1;
         YA_CORE_INFO("Automation requested screenshot at frame {} after {} warmup frames and {} stable frames: {}",
@@ -860,6 +862,9 @@ bool handleScreenshotAutomation(App& app, const AppAutomationTickContext& tickCo
                      automation.screenshotWarmupTicks,
                      settleTicks,
                      *automation.screenshotPath);
+    }
+    else if (runtimeState.screenshot.bFailed && !reason.empty()) {
+        YA_CORE_ERROR("Automation screenshot request refused: {}", reason);
     }
 
     return !isScreenshotTerminal(runtimeState);

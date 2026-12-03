@@ -292,7 +292,7 @@ ya::AppSceneServices::saveScene(std::__1::basic_string<char, std::__1::char_trai
 ya::AppSceneServices::saveWorld(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::AppSceneServices::unloadScene()
 ya::AppScreenshotCapture::appendPresentationCapture(unsigned long long, ya::AppScreenshotCaptureState&, ya::RenderGraph&, ya::RGHandle<ya::RGTextureHandleTag>, ya::Extent2D)
-ya::AppScreenshotCapture::request(ya::IRender*, ya::OffscreenJobQueueService const&, std::__1::shared_ptr<ya::ImageResource>, std::__1::shared_ptr<ya::ImageResource>, std::__1::shared_ptr<ya::ImageResource>, ya::AppScreenshotCaptureState&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::EAutomationScreenshotTarget)
+ya::AppScreenshotCapture::request(ya::IRender*, ya::OffscreenJobQueueService const&, std::__1::shared_ptr<ya::ImageResource>, std::__1::shared_ptr<ya::ImageResource>, std::__1::shared_ptr<ya::ImageResource>, ya::AppScreenshotCaptureState&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::EAutomationScreenshotTarget, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>*)
 ya::AppScreenshotCapture::reset(ya::AppScreenshotCaptureState&)
 ya::AppScreenshotCapture::tryFinalize(unsigned long long, ya::AppScreenshotCaptureState&)
 ya::BenchmarkRun::BenchmarkRun(ya::BenchmarkConfig)

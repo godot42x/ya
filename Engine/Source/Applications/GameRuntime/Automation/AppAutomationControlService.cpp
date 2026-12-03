@@ -3,6 +3,7 @@
 #include "GameRuntime/Automation/DebugTargetReadback.h"
 
 #include <cctype>
+#include <format>
 
 #include "GameRuntime/App.h"
 #include "ECS/Systems/JSScriptingSystem.h"
@@ -466,6 +467,10 @@ void AppAutomationControlService::onTickCompleted(App&                         a
         return;
     }
 
+    std::string reason;
+    const auto& displayedView = app.getRenderServices().getDisplayedView();
+    const RenderViewOutput* displayedViewOutput = app.getRenderServices().getDisplayedViewOutput();
+    const bool bHadPresentationImage = static_cast<bool>(presentationImage);
     if (!AppScreenshotCapture::request(render,
                                        AppAutomation::buildOffscreenJobQueueService(app),
                                        std::move(postprocessImage),
@@ -473,9 +478,16 @@ void AppAutomationControlService::onTickCompleted(App&                         a
                                        std::move(presentationImage),
                                        screenshot.state,
                                        screenshot.outputPath,
-                                       screenshot.target)) {
+                                       screenshot.target,
+                                       &reason)) {
         completeCall(screenshot.waiter,
-                     makeError(*screenshot.waiter, "failed to enqueue screenshot request"));
+                     makeError(*screenshot.waiter,
+                               std::format("failed to enqueue screenshot request: {} (displayed view {} flight {} output {} presentation image {})",
+                                           reason,
+                                           displayedView.viewId,
+                                           displayedView.flightSlot,
+                                           displayedViewOutput ? "yes" : "none",
+                                           bHadPresentationImage ? "yes" : "none")));
         _pendingScreenshot.reset();
     }
 }
