@@ -38,7 +38,7 @@ struct TestNullCommandSink : public ICommandSink
         began = false;
         ended = false;
     }
-    bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T) override
+    bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T, EMipGenerationMode) override
     {
         mipMaps = true;
         return true;

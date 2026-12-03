@@ -4,6 +4,7 @@
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/CommandBuffer.h"
 #include "RHI/Core/Image.h"
+#include "RHI/Core/MipGeneration.h"
 #include "RHI/Render.h"
 
 #include <format>
@@ -42,7 +43,10 @@ bool TextureUploadService::upload(IRender& render, const TextureUploadRequest& r
 
     uint32_t uploadedMipLevels = request.image->getMipLevels();
     if (request.bGenerateMipmaps) {
-        if (!cmdBuf->generateMipmaps(request.image.get(), EImageLayout::TransferDst, request.finalLayout)) {
+        // The upload path names its reduction here instead of leaving the sink a default: this is the
+        // one mode both backends implement identically, and the sink refuses anything else by name.
+        if (!cmdBuf->generateMipmaps(request.image.get(), EImageLayout::TransferDst, request.finalLayout,
+                                      EMipGenerationMode::LinearBlit)) {
             YA_CORE_ERROR("TextureUploadService: GPU mip generation failed for '{}'; keeping base level only", request.label);
             const ImageSubresourceRange baseLevelRange{
                 .aspectMask     = EImageAspect::Color,

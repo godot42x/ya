@@ -112,7 +112,7 @@ ya::VulkanCommandSink::executeSetScissor(int, int, unsigned int, unsigned int)
 ya::VulkanCommandSink::executeSetViewport(float, float, float, float, float, float)
 ya::VulkanCommandSink::executeTrackedTransition(ya::IImage*, ya::EImageLayout::T, ya::ImageSubresourceRange const*)
 ya::VulkanCommandSink::executeTransitionImageLayout(ya::IImage*, ya::EImageLayout::T, ya::EImageLayout::T, ya::ImageSubresourceRange const*)
-ya::VulkanCommandSink::generateMipmaps(ya::IImage*, ya::EImageLayout::T, ya::EImageLayout::T)
+ya::VulkanCommandSink::generateMipmaps(ya::IImage*, ya::EImageLayout::T, ya::EImageLayout::T, ya::EMipGenerationMode)
 ya::VulkanCommandSink::issueTransitionImageLayout(ya::IImage*, ya::EImageLayout::T, ya::EImageLayout::T, ya::ImageSubresourceRange const*)
 ya::VulkanCommandSink::reset()
 ya::VulkanCommandSink::s_vkCmdBeginDebugUtilsLabelEXT

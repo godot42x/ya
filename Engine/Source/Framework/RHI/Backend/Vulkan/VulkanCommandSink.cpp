@@ -734,18 +734,50 @@ void VulkanCommandSink::executeCopyImage(IImage*                       srcImage,
         vkRegions.data());
 }
 
+namespace
+{
+std::string mipImageLabel(IImage* image)
+{
+    if (image == nullptr) {
+        return "<null>";
+    }
+    const auto* vkImage = dynamic_cast<VulkanImage*>(image);
+    if (vkImage != nullptr && !vkImage->_ci.label.empty()) {
+        return vkImage->_ci.label;
+    }
+    return "<unnamed>";
+}
+} // namespace
+
 bool VulkanCommandSink::generateMipmaps(IImage* image,
                                           EImageLayout::T baseLevelLayout,
-                                          EImageLayout::T finalLayout)
+                                          EImageLayout::T finalLayout,
+                                          EMipGenerationMode mode)
 {
     if (!image) {
+        return false;
+    }
+    // The mode is a contract: an unnamed or unimplemented one is a caller error, reported with
+    // the mode name and the image so the failing upload is identifiable, never replaced by a
+    // driver default.
+    if (mode != EMipGenerationMode::LinearBlit) {
+        const std::string label = mipImageLabel(image);
+        YA_CORE_ERROR("VulkanCommandSink::generateMipmaps: mip generation mode '{}' is not supported for image '{}' (format {}); refusing",
+                      mipGenerationModeName(mode), label, static_cast<int>(image->getFormat()));
+        YA_CORE_ASSERT(false, "VulkanCommandSink::generateMipmaps: unsupported mip generation mode '{}'",
+                       mipGenerationModeName(mode));
         return false;
     }
     if (image->getMipLevels() <= 1) {
         issueTransitionImageLayout(image, baseLevelLayout, finalLayout, nullptr);
         return true;
     }
-    if (baseLevelLayout != EImageLayout::TransferDst || !_render->supportsMipGeneration(image->getFormat())) {
+    if (baseLevelLayout != EImageLayout::TransferDst ||
+        !_render->supportsMipGeneration(image->getFormat(), mode)) {
+        const std::string label = mipImageLabel(image);
+        YA_CORE_ERROR("VulkanCommandSink::generateMipmaps: LinearBlit mip generation is not supported for image '{}' (format {}); refusing",
+                      label, static_cast<int>(image->getFormat()));
+        YA_CORE_ASSERT(false, "VulkanCommandSink::generateMipmaps: LinearBlit unsupported for image '{}'", label);
         return false;
     }
 

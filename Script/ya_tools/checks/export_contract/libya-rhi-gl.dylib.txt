@@ -73,7 +73,7 @@ ya::GLCommandSink::end()
 ya::GLCommandSink::ensureVertexLayout()
 ya::GLCommandSink::execute(ya::CommandStream const&)
 ya::GLCommandSink::flush()
-ya::GLCommandSink::generateMipmaps(ya::IImage*, ya::EImageLayout::T, ya::EImageLayout::T)
+ya::GLCommandSink::generateMipmaps(ya::IImage*, ya::EImageLayout::T, ya::EImageLayout::T, ya::EMipGenerationMode)
 ya::GLCommandSink::getHandle() const
 ya::GLCommandSink::refuseCommand(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
 ya::GLCommandSink::reset()

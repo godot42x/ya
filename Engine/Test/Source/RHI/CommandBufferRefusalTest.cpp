@@ -50,7 +50,7 @@ struct RefusingSink final : ICommandSink
         return true;
     }
     void reset() override { ended = false; }
-    bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T) override { return true; }
+    bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T, EMipGenerationMode) override { return true; }
 
   private:
     std::string _refusal;

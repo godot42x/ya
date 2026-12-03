@@ -82,9 +82,11 @@ struct YA_RHI_BACKEND_API GLRender final : public IRender
     [[nodiscard]] bool isImageFormatSupported(EFormat::T format, EImageUsage::T usage,
                                               EImageCreateFlag::T flags = EImageCreateFlag::None,
                                               ESampleCount::T samples = ESampleCount::Sample_1) const override;
-    /// glGenerateMipmap works on a filtered colour texture. Depth formats, compressed
-    /// formats and integer external formats have no filtered reduction, so the answer is
-    /// no and a caller states that instead of asking the driver to fail.
+    /// Whether a filtered reduction is available for `format`: the LinearBlit path needs a
+    /// colour format that glBlitFramebuffer can filter. Depth formats, compressed formats and
+    /// integer external formats have no filtered reduction, so the answer is no and a caller
+    /// states that instead of asking the driver to fail.
+    using IRender::supportsMipGeneration;
     [[nodiscard]] bool supportsMipGeneration(EFormat::T format) const override;
 
     /// GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT: the device's answer, not a constant. Frame

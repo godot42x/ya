@@ -986,6 +986,14 @@ bool VulkanRender::createLogicDevice(uint32_t graphicsQueueCount, uint32_t prese
         _capabilities.taskShader          = meshShaderFeatures.taskShader == VK_TRUE;
         _capabilities.meshShader          = meshShaderFeatures.meshShader == VK_TRUE;
 #endif
+        // The one mip reduction this backend implements is a linear blit chain. Claiming it here and
+        // refusing anything else in the sink keeps a single truth; the check below warns if the
+        // reference colour format cannot actually be blitted, so "claims support but cannot" surfaces
+        // at boot instead of as a wrong image.
+        _capabilities.mipGenerationModes = mipGenerationModeBit(EMipGenerationMode::LinearBlit);
+        if (!supportsMipGeneration(EFormat::R8G8B8A8_UNORM, EMipGenerationMode::LinearBlit)) {
+            YA_CORE_WARN("Vulkan: capabilities claim LinearBlit mip generation but R8G8B8A8_UNORM reports it unsupported");
+        }
 
         for (uint32_t i = 0; i < graphicsQueueCount; i++) {
             VkQueue queue = VK_NULL_HANDLE;

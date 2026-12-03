@@ -41,7 +41,7 @@ class ObservationSink final : public ICommandSink
         return true;
     }
     void reset() override { boundaries.emplace_back("reset"); }
-    bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T) override
+    bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T, EMipGenerationMode) override
     {
         commands.emplace_back("generateMipmaps");
         return true;
@@ -191,7 +191,8 @@ TEST(CommandBufferTest, GenerateMipmapsFlushesTheRecordingFirst)
     buffer.transitionImageLayout(nullptr, EImageLayout::TransferDst, EImageLayout::TransferDst);
 
     EXPECT_TRUE(sink.commands.empty());
-    EXPECT_TRUE(buffer.generateMipmaps(nullptr, EImageLayout::TransferDst, EImageLayout::ShaderReadOnlyOptimal));
+    EXPECT_TRUE(buffer.generateMipmaps(nullptr, EImageLayout::TransferDst, EImageLayout::ShaderReadOnlyOptimal,
+                                        EMipGenerationMode::LinearBlit));
     ASSERT_EQ(sink.commands.size(), 2u);
     EXPECT_EQ(sink.commands[0], "transition");
     EXPECT_EQ(sink.commands[1], "generateMipmaps");

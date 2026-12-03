@@ -34,6 +34,7 @@ struct TextureUploadRequest
     /// transition; absent means the full image.
     std::optional<ImageSubresourceRange> finalizeRange{};
     bool                           bGenerateMipmaps = false;
+
     EImageLayout::T                finalLayout = EImageLayout::ShaderReadOnlyOptimal;
     std::string                    label;
 };

@@ -3,6 +3,7 @@
 #include "Core/Common/RetainedResource.h"
 #include "RHI/Core/CommandStream.h"
 #include "RHI/Core/DescriptorSet.h"
+#include "RHI/Core/MipGeneration.h"
 #include "RHI/Core/Pipeline.h"
 
 #include <cstdlib>
@@ -83,8 +84,11 @@ struct ICommandSink
     virtual bool end()                    = 0;
     virtual void reset()                  = 0;
 
-    /// Reads the base level, so CommandBuffer flushes before calling this.
-    virtual bool generateMipmaps(IImage* image, EImageLayout::T baseLevelLayout, EImageLayout::T finalLayout) = 0;
+    /// Reads the base level, so CommandBuffer flushes before calling this. `mode` names the exact
+    /// reduction (see MipGeneration.h); a mode the backend cannot produce is refused by name, never
+    /// silently replaced by a driver default.
+    virtual bool generateMipmaps(IImage* image, EImageLayout::T baseLevelLayout, EImageLayout::T finalLayout,
+                                 EMipGenerationMode mode) = 0;
 };
 
 /**
@@ -305,12 +309,15 @@ class CommandBuffer final
     }
 
     /// The one immediate operation: it reads the base level, so what was recorded must land first.
-    bool generateMipmaps(IImage* image, EImageLayout::T baseLevelLayout, EImageLayout::T finalLayout)
+    /// `mode` is required: there is no default reduction, because a default here is exactly how the
+    /// two backends came to disagree.
+    bool generateMipmaps(IImage* image, EImageLayout::T baseLevelLayout, EImageLayout::T finalLayout,
+                         EMipGenerationMode mode)
     {
         if (!executeAll()) {
             return false;
         }
-        return _sink->generateMipmaps(image, baseLevelLayout, finalLayout);
+        return _sink->generateMipmaps(image, baseLevelLayout, finalLayout, mode);
     }
 
     /// Injection point. This is the only polymorphic call in the whole command path.

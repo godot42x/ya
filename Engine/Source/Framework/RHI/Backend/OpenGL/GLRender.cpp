@@ -376,6 +376,15 @@ void GLRender::deriveCapabilities()
     _capabilities.meshShader               = false;
     _capabilities.taskShader               = false;
 
+    // The one mip reduction this backend implements is a linear blit chain (glBlitFramebuffer with
+    // GL_LINEAR), not the built-in helper's unspecified filter. Claim it here; the check below warns if
+    // the reference colour format cannot actually be reduced, so the claim is verified at boot rather
+    // than discovered on the first texture that silently loses its chain.
+    _capabilities.mipGenerationModes = mipGenerationModeBit(EMipGenerationMode::LinearBlit);
+    if (!supportsMipGeneration(EFormat::R8G8B8A8_UNORM, EMipGenerationMode::LinearBlit)) {
+        YA_CORE_WARN("GL: capabilities claim LinearBlit mip generation but R8G8B8A8_UNORM reports it unsupported");
+    }
+
     const RenderDeviceInfo info = _context.getDeviceInfo();
     // One startup audit next to the version string: "this device lacks X" is a fact about
     // the boot, and finding it at frame 12 instead is how a caller draws the wrong thing.
@@ -444,9 +453,8 @@ bool GLRender::supportsMipGeneration(EFormat::T format) const
     if (!glFormatOf(format, internalFormat, externalFormat, uploadType)) {
         return false;
     }
-    // glGenerateMipmap needs a filtered reduction: depth formats have none, compressed
-    // contents cannot be filtered by GL, and an integer format has no filtered sampling
-    // at all.
+    // A linear blit needs a filtered reduction: depth formats have none, compressed contents
+    // cannot be filtered by GL, and an integer format has no filtered sampling at all.
     if (EFormat::isDepthFormat(format) || glFormatIsCompressed(format)) {
         return false;
     }

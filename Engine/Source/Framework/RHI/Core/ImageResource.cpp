@@ -81,13 +81,14 @@ struct TextureImageLayout
     bool     generateMipmaps = false;
 };
 
-/// The one place that decides how many levels an uploaded 2D texture declares:
-/// a caller-supplied chain stays as given, an explicit generate request asks for
-/// the full chain only when the device can build it.
+/// The one place that decides how many levels an uploaded 2D texture declares, and with which
+/// reduction: a caller-supplied chain stays as given, an explicit generate request asks for the
+/// full chain only when the device can build it. The automatic path picks LinearBlit because it is
+/// the one mode both backends implement identically -- asking for Box here would only be refused.
 TextureImageLayout resolveTextureImageLayout(const IRender& render, const TextureMemoryView& memory)
 {
-    const bool generateMipmaps =
-        memory.generateMipmaps && memory.mipLevels == 1 && render.supportsMipGeneration(memory.format);
+    const bool generateMipmaps = memory.generateMipmaps && memory.mipLevels == 1 &&
+                                 render.supportsMipGeneration(memory.format, EMipGenerationMode::LinearBlit);
     return TextureImageLayout{
         .mipLevels       = generateMipmaps
                                ? static_cast<uint32_t>(std::bit_width(std::max(memory.width, memory.height)))
@@ -287,7 +288,7 @@ bool uploadImageResource(IRender& render, ImageResource& resource, const Texture
     const uint32_t   texWidth   = memory.width;
     const uint32_t   texHeight  = memory.height;
     const uint32_t   mipLevels  = memory.mipLevels;
-    const bool       bGenerateMipmaps = resolveTextureImageLayout(render, memory).generateMipmaps;
+    const bool bGenerateMipmaps = resolveTextureImageLayout(render, memory).generateMipmaps;
 
     uint64_t imageSize = 0;
     if (memory.dataSize > 0) {

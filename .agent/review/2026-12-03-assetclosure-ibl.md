@@ -62,3 +62,74 @@
 
 改完后重跑矩阵，`AssetClosure` 应从「结构级 137584 px」降到数值级；判据就是本文的三种对照：
 原始 vs 关 prefilter（应仍为 0 差异的单变量对照）、roughness 扫描、有无 mip。
+## 契约化改造（2026-12-03 同轮）
+
+### 实现
+
+- 新增 `RHI/Core/MipGeneration.h`：`EMipGenerationMode { Undefined = 0, LinearBlit, Box, Count }`，
+  配 `mipGenerationModeName()` 与 `mipGenerationModeBit()`（一位一模式，0..Count-1 互不重叠）。
+- `ICommandSink::generateMipmaps` 与 `CommandBuffer::generateMipmaps` 增加必填 `mode`，**无默认值**。
+- Vulkan：`LinearBlit` 保留逐级 `vkCmdBlitImage(..., VK_FILTER_LINEAR)`；`Box`/`Undefined` 立即
+  `YA_CORE_ASSERT` + 具名 `YA_CORE_ERROR`（含模式名、image label、format），返回 false。
+- OpenGL：删除 `glGenerateMipmap`，改为逐级 `glBlitFramebuffer(..., GL_LINEAR)`，按 cube face /
+  array layer 附加子资源（复用 `attachSubresource`）；`Box`/`Undefined` 同样具名拒绝。全仓
+  `glGenerateMipmap` 出现次数为 0。
+- 能力位：`RenderCapabilities::mipGenerationModes` 一位一模式；两端初始化都只声明 `LinearBlit`，
+  并用参考格式回查一次，声明了却查不到就告警。新增 `IRender::supportsMipGeneration(format, mode)`
+  （默认按能力位 + 旧 format 查询），使「格式 + 模式」可判定；两端加 `using` 避免隐藏重载。
+- 上传路径：`TextureUploadService` 显式传 `LinearBlit`；
+  `ImageResource::resolveTextureImageLayout` 只在 `supportsMipGeneration(format, LinearBlit)` 为真时
+  请求生成，不再有第二份实现可回落。
+- 测试：`TextureUploadServiceTest` 记录 `requestedMipMode` 并断言服务传的是 `LinearBlit`（非
+  `Undefined`），保留 `requestedMipLayout`；所有 mock 与调用点改为 4 参数，无测试后门。
+
+### 机制更正（本文原「机制」一节不成立）
+
+原「机制」把差异归到 `generateMipmaps` 的两种降采样。给两端 `generateMipmaps` 加临时探针后跑
+`AssetClosure`，**两端一次都没有进入该函数**——本场景根本没有走 GPU mip 生成。真正的差异链是
+**预过滤 cubemap**，它按 mip 逐个 render pass 写入：
+
+- `GLCommandSink::applyBeginRendering` 只把 view 的 `baseArrayLayer` 传进 `FrameBufferCreateInfo`，
+  丢了 `baseMipLevel`；`GLFrameBuffer::attachImage` 又以 level 0 附加。于是 7 级预过滤全部写进
+  level 0，1..6 保持未定义；PBR 按粗糙度 `SampleLevel` 这些 mip，镜面 IBL 全部不同色。
+- Vulkan 用 image view 建 attachment，mip 由 view 携带，所以只有 GL 错。
+- 修法：`FrameBufferCreateInfo` 增加 `colorMips` / `depthMip`，GL 按 view 的 `baseMipLevel` 附加，
+  `GLFrameBufferCache` 的 key 一并加入 mip。
+
+结论：契约改造本身是必要收口（去掉两份生成实现、把模式变成参数），但**这次 0 差异来自 GL 渲染
+目标补齐 mip 层级**，不是 `generateMipmaps` 的替换。
+
+### 验收（原样命令）
+
+| 项 | 结果 |
+| --- | --- |
+| `./ya b ya-game-runtime ya-runtime` | exit 0 |
+| AssetClosure `--frame 20` 两端 | px>8 **137584 → 0**，peak **51 → 1**，mean 0.226% → 0.0007% |
+| Vulkan 基线哈希 | `8c56ebb1a0…` 未变（与 pre-change 一致） |
+| 同端重跑两次 | Vulkan / GL 各自逐字节相同 |
+
+10 场景 × 2 端矩阵（`--frame 20`，Vulkan vs OpenGL）：
+
+| 场景 | identical | peak | px>8 | mean% |
+| --- | --- | --- | --- | --- |
+| AssetClosure | no | 1 | 0 | 0.0007 |
+| HelloMaterial | no | 1 | 0 | 0.0000 |
+| ShadowCascadeFarther | no | 186 | 2 | 0.0000 |
+| ShadowCascadeHigh | no | 186 | 1 | 0.0000 |
+| ShadowCascadeProbe | no | 1 | 0 | 0.0000 |
+| ShadowCascadeProbeFar | no | 1 | 0 | 0.0000 |
+| ShadowCornerProbe | yes | 0 | 0 | 0.0000 |
+| ShadowSnap | no | 1 | 0 | 0.0000 |
+| SurfaceSidedness | yes | 0 | 0 | 0.0000 |
+| SurfaceState | yes | 0 | 0 | 0.0000 |
+
+`ShadowCornerProbe` / `SurfaceSidedness` / `SurfaceState` 仍是逐像素 identical；
+`ShadowCascadeFarther` / `ShadowCascadeHigh` 保留原有的单像素离群（2 / 1 px），不是本次引入。
+
+| 门禁 | 结果 |
+| --- | --- |
+| `./ya test --target ya --filter '*Mip*'` | 4 PASSED |
+| `./ya test --target ya --filter '*CommandBuffer*'` | 9 PASSED |
+| `./ya test --target ya --filter '*TextureUpload*'` | 5 PASSED |
+| `./ya lint --only export-contract` | PASS（只更新 rhi-gl / rhi-vulkan 两张表） |
+| `./ya lint --only docs-index` | PASS |

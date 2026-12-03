@@ -49,6 +49,13 @@ struct FrameBufferCreateInfo
     std::vector<uint32_t> colorLayers;
     uint32_t              depthLayer = 0;
 
+    /// Which mip level of each attachment this framebuffer binds. A pass that renders into one level
+    /// of a chain (an environment cubemap's prefilter/irradiance mips) names it here; a backend that
+    /// dropped it would write every level into 0 and leave the rest undefined -- the two backends then
+    /// produce different chains while every recorded command looks identical.
+    std::vector<uint32_t> colorMips;
+    uint32_t              depthMip = 0;
+
     // render pass api spec
     IRenderPass* renderPass = nullptr;
 };

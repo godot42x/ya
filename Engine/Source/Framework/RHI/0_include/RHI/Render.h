@@ -3,6 +3,7 @@
 #include "Core/Base.h"
 #include "RHI/RenderDefines.h"
 #include "RHI/Core/GpuMemoryStats.h"
+#include "RHI/Core/MipGeneration.h"
 #include "RHI/Core/RenderSurfaceContext.h"
 #include "RHI/Core/SurfaceId.h"
 
@@ -76,6 +77,11 @@ struct RenderCapabilities
     /// instead of passing it at the draw. The default is false because claiming
     /// it is a device fact.
     bool baseVertexDraw      = false;
+    /// Which mip-generation modes this device can execute for at least one format, one bit per
+    /// EMipGenerationMode (see mipGenerationModeBit). This is the device-wide summary a capability
+    /// audit prints; the per-format answer is supportsMipGeneration(format, mode). A device that
+    /// sets a bit here but cannot back it for its reference colour format warns at init.
+    uint32_t mipGenerationModes = 0;
 };
 
 struct YA_RHI_API IRender : public plat_base<IRender>
@@ -344,6 +350,22 @@ struct YA_RHI_API IRender : public plat_base<IRender>
     {
         (void)format;
         return false;
+    }
+
+    /// Format + mode: the authority for "can this device generate mips of `format` using exactly
+    /// `mode`". The default reads the capability bitmask and, for LinearBlit, the format-level query
+    /// a backend already answers; a backend overrides only where it can do more. Undefined and modes
+    /// the device does not implement answer false, so a caller can decide before recording.
+    virtual bool supportsMipGeneration(EFormat::T format, EMipGenerationMode mode) const
+    {
+        if ((getCapabilities().mipGenerationModes & mipGenerationModeBit(mode)) == 0) {
+            return false;
+        }
+        switch (mode)
+        {
+        case EMipGenerationMode::LinearBlit: return supportsMipGeneration(format);
+        default:                             return false;
+        }
     }
 
     virtual const RenderCapabilities& getCapabilities() const

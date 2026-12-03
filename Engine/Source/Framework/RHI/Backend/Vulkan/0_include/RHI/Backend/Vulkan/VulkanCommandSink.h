@@ -42,7 +42,7 @@ class YA_RHI_BACKEND_API VulkanCommandSink final : public ICommandSink
     bool                end() override;
     void                reset() override;
     bool                generateMipmaps(IImage* image, EImageLayout::T baseLevelLayout,
-                                       EImageLayout::T finalLayout) override;
+                                       EImageLayout::T finalLayout, EMipGenerationMode mode) override;
 
     VkCommandBuffer getVkHandle() const { return _commandBuffer; }
 

@@ -376,6 +376,7 @@ struct YA_RHI_BACKEND_API VulkanRender : public IRender
                                                     EImageUsage::T usage,
                                                     EImageCreateFlag::T flags = EImageCreateFlag::None,
                                                     ESampleCount::T samples = ESampleCount::Sample_1) const override;
+    using IRender::supportsMipGeneration;
     bool                     supportsMipGeneration(EFormat::T format) const override;
 
   private:

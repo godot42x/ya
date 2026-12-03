@@ -30,7 +30,7 @@ class PresentationTestSink : public ICommandSink
     bool begin(bool = false) override { return true; }
     bool end() override { return true; }
     void reset() override {}
-    bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T) override { return true; }
+    bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T, EMipGenerationMode) override { return true; }
     void applyBindPipeline(IGraphicsPipeline*) {}
     void applyBindComputePipeline(IComputePipeline*) {}
     void applyBindVertexBuffer(uint32_t, const IBuffer*, uint64_t) {}

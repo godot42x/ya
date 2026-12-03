@@ -259,24 +259,93 @@ void GLCommandSink::reset()
     _descriptorSets.clear();
 }
 
-bool GLCommandSink::generateMipmaps(IImage* image, EImageLayout::T baseLevelLayout, EImageLayout::T finalLayout)
+bool GLCommandSink::generateMipmaps(IImage* image, EImageLayout::T baseLevelLayout, EImageLayout::T finalLayout,
+                                    EMipGenerationMode mode)
 {
+    // GL has no image layouts to move through; the RHI names them and this backend ignores them.
     (void)baseLevelLayout;
     (void)finalLayout;
     auto* glImage = dynamic_cast<OpenGLImage*>(image);
     if (glImage == nullptr || glImage->glHandle() == 0) {
+        YA_CORE_ERROR("GLCommandSink::generateMipmaps: image is not a GL texture");
         return false;
     }
-    GLint previousUnit = GL_TEXTURE0;
-    glGetIntegerv(GL_ACTIVE_TEXTURE, &previousUnit);
-    GLint previousTexture = 0;
-    glGetIntegerv(bindingQueryOf(glImage->glTarget()), &previousTexture);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(glImage->glTarget(), glImage->glHandle());
-    glGenerateMipmap(glImage->glTarget());
-    glBindTexture(glImage->glTarget(), static_cast<GLuint>(previousTexture));
-    glActiveTexture(static_cast<GLenum>(previousUnit));
-    return true;
+    // The mode is a contract (see MipGeneration.h): name an unsupported one and refuse, rather than
+    // hand it to the built-in mip-chain helper, whose reduction filter GL does not specify.
+    if (mode != EMipGenerationMode::LinearBlit) {
+        YA_CORE_ERROR("GLCommandSink::generateMipmaps: mip generation mode '{}' is not supported for image '{}' (format {}); refusing",
+                      mipGenerationModeName(mode), glImage->label(), static_cast<int>(glImage->getFormat()));
+        YA_CORE_ASSERT(false, "GLCommandSink::generateMipmaps: unsupported mip generation mode '{}'",
+                       mipGenerationModeName(mode));
+        return false;
+    }
+    if (!_render.supportsMipGeneration(glImage->getFormat(), mode)) {
+        YA_CORE_ERROR("GLCommandSink::generateMipmaps: LinearBlit mip generation is not supported for image '{}' (format {}); refusing",
+                      glImage->label(), static_cast<int>(glImage->getFormat()));
+        YA_CORE_ASSERT(false, "GLCommandSink::generateMipmaps: LinearBlit unsupported for image '{}'",
+                       glImage->label());
+        return false;
+    }
+    const uint32_t mipLevels = glImage->getMipLevels();
+    if (mipLevels <= 1) {
+        return true;
+    }
+    const GLenum target = glImage->glTarget();
+    if (target != GL_TEXTURE_2D && target != GL_TEXTURE_2D_ARRAY && target != GL_TEXTURE_CUBE_MAP) {
+        // A 2D blit reduces W and H only: a 3D/cube-array chain also halves depth, which this path
+        // cannot express, so it is refused by name instead of producing a wrong chain.
+        YA_CORE_ERROR("GLCommandSink::generateMipmaps: image '{}' target 0x{:x} has no LinearBlit path",
+                      glImage->label(), target);
+        gl::reportUnimplemented("generateMipmaps of a 3D or cube-array texture");
+        return false;
+    }
+    const uint32_t layerCount = std::max(1u, glImage->getArrayLayers());
+
+    GLint previousRead = 0;
+    GLint previousDraw = 0;
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousDraw);
+    GLuint readFbo = 0;
+    GLuint drawFbo = 0;
+    glGenFramebuffers(1, &readFbo);
+    glGenFramebuffers(1, &drawFbo);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, readFbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFbo);
+    glReadBuffer(GL_COLOR_ATTACHMENT0);
+    glDrawBuffer(GL_COLOR_ATTACHMENT0);
+
+    // One linear blit per level, per face/layer -- the same reduction Vulkan performs with
+    // vkCmdBlitImage(VK_FILTER_LINEAR), so both backends build the identical chain.
+    GLint    width    = static_cast<GLint>(glImage->getWidth());
+    GLint    height   = static_cast<GLint>(glImage->getHeight());
+    bool     complete = true;
+    for (uint32_t level = 1; level < mipLevels && complete; ++level) {
+        const GLint nextWidth  = std::max(1, width / 2);
+        const GLint nextHeight = std::max(1, height / 2);
+        for (uint32_t layer = 0; layer < layerCount; ++layer) {
+            attachSubresource(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, target, glImage->glHandle(),
+                              static_cast<GLint>(level - 1), static_cast<GLint>(layer));
+            attachSubresource(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, target, glImage->glHandle(),
+                              static_cast<GLint>(level), static_cast<GLint>(layer));
+            const GLenum readStatus = glCheckFramebufferStatus(GL_READ_FRAMEBUFFER);
+            const GLenum drawStatus = glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER);
+            if (readStatus != GL_FRAMEBUFFER_COMPLETE || drawStatus != GL_FRAMEBUFFER_COMPLETE) {
+                YA_CORE_ERROR("GLCommandSink: mip {} of '{}' cannot be attached for a blit (read 0x{:x}, draw 0x{:x})",
+                              level, glImage->label(), readStatus, drawStatus);
+                complete = false;
+                break;
+            }
+            glBlitFramebuffer(0, 0, width, height, 0, 0, nextWidth, nextHeight, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+        }
+        width  = nextWidth;
+        height = nextHeight;
+    }
+
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(previousDraw));
+    glDeleteFramebuffers(1, &readFbo);
+    glDeleteFramebuffers(1, &drawFbo);
+    return complete;
 }
 
 void GLCommandSink::applyBindPipeline(IGraphicsPipeline* pipeline)
@@ -572,15 +641,19 @@ void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
         auto* view = dynamic_cast<OpenGLImageView*>(attachment.imageView);
         if (view != nullptr && view->imageShared()) {
             createInfo.colorImages.push_back(view->imageShared());
-            // The layer belongs to the view: an array or cube-array image is attached one layer at
-            // a time, and dropping this here is what made the depth-only shadow FBOs incomplete.
+            // The layer and the mip both belong to the view: an array or cube-array image is attached
+            // one layer at a time, and a pass that renders into one mip level must attach that level or
+            // it silently writes level 0. Dropping the layer is what made the depth-only shadow FBOs
+            // incomplete; dropping the mip is what made the IBL prefilter mips disagree with Vulkan's.
             createInfo.colorLayers.push_back(view->desc().baseArrayLayer);
+            createInfo.colorMips.push_back(view->desc().baseMipLevel);
         }
     }
     if (info.attachments.depth.has_value()) {
         if (auto* depthView = dynamic_cast<OpenGLImageView*>(info.attachments.depth->imageView); depthView != nullptr) {
             createInfo.depthImages = depthView->imageShared();
             createInfo.depthLayer  = depthView->desc().baseArrayLayer;
+            createInfo.depthMip    = depthView->desc().baseMipLevel;
         }
     }
 

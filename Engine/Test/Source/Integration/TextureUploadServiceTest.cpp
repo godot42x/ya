@@ -79,6 +79,9 @@ class RecordingCommandSink : public ICommandSink
     /// The layout the service asked mip generation to leave the image in: a successful generation
     /// owns the last transition itself, so the request is the only place the caller's intent shows.
     EImageLayout::T               requestedMipLayout = EImageLayout::Undefined;
+    /// The reduction the service asked for: the mode is the contract, so a test must be able to see
+    /// that the service passed an explicit LinearBlit rather than the Undefined sentinel.
+    EMipGenerationMode            requestedMipMode   = EMipGenerationMode::Undefined;
     bool                          bMipmapsSupported      = true;
 
     void execute(const CommandStream& stream) override { replayCommands(*this, stream); }
@@ -95,10 +98,11 @@ class RecordingCommandSink : public ICommandSink
             .hasRange  = info.bHasRange,
         });
     }
-    bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T targetLayout) override
+    bool generateMipmaps(IImage*, EImageLayout::T, EImageLayout::T targetLayout, EMipGenerationMode mode) override
     {
         ++generateMipmapsCount;
         requestedMipLayout = targetLayout;
+        requestedMipMode   = mode;
         return bMipmapsSupported;
     }
     void applyCopyBufferToImage(const CommandBufferImageCopy& info) { copies.push_back(info); }
@@ -329,6 +333,9 @@ TEST(TextureUploadServiceTest, UploadMipGenerationFailureKeepsBaseLevel)
 
     EXPECT_EQ(outMipLevels, 1u);
     EXPECT_EQ(cmdBuf.sink.generateMipmapsCount, 1u);
+    // The service passes an explicit reduction, never the Undefined sentinel: that explicitness is
+    // the whole point of carrying the mode, so a regression to a silent default fails here.
+    EXPECT_EQ(cmdBuf.sink.requestedMipMode, EMipGenerationMode::LinearBlit);
     // A refused mip generation leaves the base level usable: the image still ends readable, and the
     // reported mip count says only the base level survived.
     EXPECT_EQ(cmdBuf.sink.finalLayout(), EImageLayout::ShaderReadOnlyOptimal);
@@ -356,6 +363,7 @@ TEST(TextureUploadServiceTest, UploadMipGenerationSuccessKeepsImageMipCount)
 
     EXPECT_EQ(outMipLevels, 4u);
     EXPECT_EQ(cmdBuf.sink.generateMipmapsCount, 1u);
+    EXPECT_EQ(cmdBuf.sink.requestedMipMode, EMipGenerationMode::LinearBlit);
     EXPECT_EQ(cmdBuf.sink.requestedMipLayout, EImageLayout::ShaderReadOnlyOptimal);
 }
 
