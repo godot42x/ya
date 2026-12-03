@@ -628,7 +628,8 @@ void App::recordDisplayExtensions(CommandBuffer& cmdBuf, float deltaTime)
 
 bool App::appendDisplayCapture(RenderGraph&    graph,
                                RGTextureHandle presentationOutput,
-                               Extent2D        presentationExtent)
+                               Extent2D        presentationExtent,
+                               uint32_t        presentationImageIndex)
 {
     // Automation's screenshot pass. Both the config-driven capture and the
     // control-service request append one; the graph reads its output when
@@ -636,12 +637,14 @@ bool App::appendDisplayCapture(RenderGraph&    graph,
     bool bAppended = AppAutomation::appendPresentationCapture(getHostTick(),
                                                               graph,
                                                               presentationOutput,
-                                                              presentationExtent);
+                                                              presentationExtent,
+                                                              presentationImageIndex);
     if (auto* automationControl = getAutomationControlService()) {
         bAppended = automationControl->appendPresentationCapture(getHostTick(),
                                                                 graph,
                                                                 presentationOutput,
-                                                                presentationExtent) ||
+                                                                presentationExtent,
+                                                                presentationImageIndex) ||
                     bAppended;
     }
     return bAppended;

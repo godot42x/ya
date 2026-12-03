@@ -54,7 +54,8 @@ struct IFrameRecordExtensions
     /// was appended, which is the graph's cue to read its output.
     [[nodiscard]] virtual bool appendDisplayCapture([[maybe_unused]] RenderGraph& graph,
                                                     [[maybe_unused]] RGTextureHandle presentationOutput,
-                                                    [[maybe_unused]] Extent2D        presentationExtent)
+                                                    [[maybe_unused]] Extent2D        presentationExtent,
+                                                    [[maybe_unused]] uint32_t        presentationImageIndex)
     {
         return false;
     }

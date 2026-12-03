@@ -13,6 +13,7 @@
 #include "RHI/Render.h"
 #include "GameRuntime/Automation/ImageFileWriter.h"
 
+#include <atomic>
 #include <cstddef>
 #include <cstring>
 #include <filesystem>
@@ -243,7 +244,8 @@ bool appendScreenshotCopyPass(RenderGraph&        graph,
                               RGTextureHandle     src,
                               const std::shared_ptr<IBuffer>& readbackBuffer,
                               Extent2D            extent,
-                              std::string_view    passLabel)
+                              std::string_view    passLabel,
+                              std::shared_ptr<std::atomic<bool>> executed)
 {
     if (!src.isValid() || !readbackBuffer) {
         return false;
@@ -257,8 +259,11 @@ bool appendScreenshotCopyPass(RenderGraph&        graph,
             passBuilder.transferSrc(src);
             passBuilder.transferDst(dst);
         },
-        [src, dst, extent](RGRenderContext& ctx) {
+        [src, dst, extent, executed](RGRenderContext& ctx) {
             ctx.copyTextureToBuffer(src, dst, {makeScreenshotReadbackRegion(extent)});
+            if (executed) {
+                executed->store(true, std::memory_order_release);
+            }
         });
     return true;
 }
@@ -384,7 +389,9 @@ bool AppScreenshotCapture::request(IRender*                        render,
     state.height                       = extent.height;
     state.sourceFormat                 = source.format;
     state.target                       = target;
-    state.recordedTick           = 0;
+    state.recordedTick                 = 0;
+    state.presentationImageIndex       = kUnknownPresentationImageIndex;
+    state.presentationCopyExecuted.reset();
     state.bCompleted                   = false;
     state.bFailed                      = false;
     state.bPendingPresentationCapture  = false;
@@ -423,7 +430,8 @@ bool AppScreenshotCapture::appendPresentationCapture(uint64_t hostTick,
                                                      AppScreenshotCaptureState& state,
                                                      RenderGraph&               graph,
                                                      RGTextureHandle            presentationOutput,
-                                                     Extent2D                   presentationExtent)
+                                                     Extent2D                   presentationExtent,
+                                                     uint32_t                   presentationImageIndex)
 {
     if (!state.bPendingPresentationCapture || state.target != EAutomationScreenshotTarget::Presentation || !state.readbackBuffer) {
         return false;
@@ -446,11 +454,13 @@ bool AppScreenshotCapture::appendPresentationCapture(uint64_t hostTick,
         return false;
     }
 
+    auto executed = std::make_shared<std::atomic<bool>>(false);
     if (!appendScreenshotCopyPass(graph,
                                   presentationOutput,
                                   state.readbackBuffer,
                                   extent,
-                                  "AutomationScreenshot.PresentationCopy")) {
+                                  "AutomationScreenshot.PresentationCopy",
+                                  executed)) {
         state.bFailed                     = true;
         state.bPendingPresentationCapture = false;
         return false;
@@ -459,29 +469,61 @@ bool AppScreenshotCapture::appendPresentationCapture(uint64_t hostTick,
     state.width                       = extent.width;
     state.height                      = extent.height;
     state.sourceFormat                = sourceRenderImage->getFormat();
-    state.recordedTick          = hostTick + 1;
+    state.recordedTick                = hostTick + 1;
+    state.presentationImageIndex      = presentationImageIndex;
+    state.presentationCopyExecuted    = std::move(executed);
     state.presentationSourceImage.reset();
     state.bPendingPresentationCapture = false;
     state.bPresentationCopyRecorded   = true;
     return true;
 }
 
-bool AppScreenshotCapture::tryFinalize(uint64_t currentHostTick, AppScreenshotCaptureState& state)
+bool AppScreenshotCapture::tryFinalize(uint64_t currentTick, IRender* render, AppScreenshotCaptureState& state)
 {
     if (state.bPresentationCopyRecorded) {
-        if (currentHostTick <= state.recordedTick) {
+        if (currentTick <= state.recordedTick) {
             return false;
         }
 
-        // No explicit VMA invalidate needed here: VulkanBuffer::mapInternal
-        // already invalidates non-coherent readback memory on map (FG-802
-        // readback contract), and writePngFromReadback maps before reading.
-
-        state.bCompleted = writePngFromReadback(state);
-        state.bFailed    = !state.bCompleted;
+        const bool bCopyExecuted =
+            state.presentationCopyExecuted && state.presentationCopyExecuted->load(std::memory_order_acquire);
+        if (!bCopyExecuted) {
+            YA_CORE_ERROR("Screenshot refused, no PNG written: the presentation copy was recorded but never "
+                          "executed (tick={}, recordedTick={}, target={}, presentationImageIndex={}, "
+                          "extent={}x{}, format={}, recorded=true, executed=false, path={})",
+                          currentTick,
+                          state.recordedTick,
+                          state.target == EAutomationScreenshotTarget::Presentation ? "presentation" : "viewport",
+                          state.presentationImageIndex,
+                          state.width,
+                          state.height,
+                          static_cast<int>(state.sourceFormat),
+                          state.outputPath);
+            state.bCompleted = false;
+        }
+        else {
+            if (render) {
+                render->waitIdle();
+            }
+            state.bCompleted = writePngFromReadback(state);
+        }
+        state.bFailed = !state.bCompleted;
+        if (!state.bCompleted) {
+            YA_CORE_ERROR("Screenshot failed at tick {} (target={}, presentationImageIndex={}, recorded={}x{}, "
+                          "executed={}, path={}); no image was produced",
+                          currentTick,
+                          state.target == EAutomationScreenshotTarget::Presentation ? "presentation" : "viewport",
+                          state.presentationImageIndex,
+                          state.width,
+                          state.height,
+                          bCopyExecuted ? "true" : "false",
+                          state.outputPath);
+        }
         state.readbackBuffer.reset();
         state.copyExecutor.reset();
         state.presentationSourceImage.reset();
+        state.presentationCopyExecuted.reset();
+        state.presentationImageIndex    = kUnknownPresentationImageIndex;
         state.bPresentationCopyRecorded = false;
         return true;
     }
@@ -509,9 +551,9 @@ bool AppScreenshotCapture::tryFinalize(uint64_t currentHostTick, AppScreenshotCa
         return true;
     }
 
-    // No explicit VMA invalidate needed here: VulkanBuffer::mapInternal
-    // invalidates non-coherent readback memory on map (FG-802 readback
-    // contract), and writePngFromReadback maps before reading.
+    if (render) {
+        render->waitIdle();
+    }
     state.bCompleted = writePngFromReadback(state);
     state.bFailed    = !state.bCompleted;
     if (state.pendingJob->result) {

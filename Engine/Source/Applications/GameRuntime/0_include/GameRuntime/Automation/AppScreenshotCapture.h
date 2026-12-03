@@ -4,6 +4,7 @@
 #include "RHI/RenderDefines.h"
 #include "Core/Api.h"
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -21,6 +22,8 @@ class RenderGraphExecutor;
 struct ImageResource;
 struct Texture;
 
+constexpr uint32_t kUnknownPresentationImageIndex = ~uint32_t{0};
+
 struct AppScreenshotCaptureState
 {
     std::string                        outputPath;
@@ -28,9 +31,11 @@ struct AppScreenshotCaptureState
     std::shared_ptr<OffscreenJobState> pendingJob;
     std::shared_ptr<RenderGraphExecutor> copyExecutor;
     std::shared_ptr<ImageResource>     presentationSourceImage;
+    std::shared_ptr<std::atomic<bool>> presentationCopyExecuted;
     uint32_t                           width                         = 0;
     uint32_t                           height                        = 0;
     uint64_t                           recordedTick                  = 0;
+    uint32_t                           presentationImageIndex        = kUnknownPresentationImageIndex;
     EFormat::T                         sourceFormat                  = EFormat::Undefined;
     EAutomationScreenshotTarget        target                        = static_cast<EAutomationScreenshotTarget>(0);
     bool                               bCompleted                    = false;
@@ -59,8 +64,9 @@ class YA_GAME_RUNTIME_API AppScreenshotCapture
                                           AppScreenshotCaptureState& state,
                                           RenderGraph&               graph,
                                           RGTextureHandle            presentationOutput,
-                                          Extent2D                   presentationExtent);
-    static bool tryFinalize(uint64_t currentHostTick, AppScreenshotCaptureState& state);
+                                          Extent2D                   presentationExtent,
+                                          uint32_t                   presentationImageIndex = kUnknownPresentationImageIndex);
+    static bool tryFinalize(uint64_t currentTick, IRender* render, AppScreenshotCaptureState& state);
     static void reset(AppScreenshotCaptureState& state);
 };
 

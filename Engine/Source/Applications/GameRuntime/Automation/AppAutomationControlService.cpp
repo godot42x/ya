@@ -441,7 +441,7 @@ void AppAutomationControlService::onTickCompleted(App&                         a
     }
 
     auto& screenshot = *_pendingScreenshot;
-    AppScreenshotCapture::tryFinalize(hostTick, screenshot.state);
+    AppScreenshotCapture::tryFinalize(hostTick, render, screenshot.state);
     if (screenshot.state.bCompleted) {
         completeCall(screenshot.waiter,
                      makeSuccess(*screenshot.waiter,
@@ -606,7 +606,8 @@ void AppAutomationControlService::finishTargetCapture(App& app, IRender* render)
 bool AppAutomationControlService::appendPresentationCapture(uint64_t hostTick,
                                                             RenderGraph&    graph,
                                                             RGTextureHandle presentationOutput,
-                                                            Extent2D        presentationExtent)
+                                                            Extent2D        presentationExtent,
+                                                            uint32_t        presentationImageIndex)
 {
     if (!_pendingScreenshot) {
         return false;
@@ -617,7 +618,8 @@ bool AppAutomationControlService::appendPresentationCapture(uint64_t hostTick,
         _pendingScreenshot->state,
         graph,
         presentationOutput,
-        presentationExtent);
+        presentationExtent,
+        presentationImageIndex);
 }
 
 void AppAutomationControlService::handleEvalJS(App& app, const AppAutomationControlServer::RequestPtr& call)

@@ -710,7 +710,7 @@ bool handleRecordAutomation(App& app, const AppAutomationTickContext& tickContex
     const uint64_t tick         = tickContext.hostTick;
 
     if (runtimeState.bRecordRequested) {
-        AppScreenshotCapture::tryFinalize(tick, runtimeState.recordCapture);
+        AppScreenshotCapture::tryFinalize(tick, tickContext.render, runtimeState.recordCapture);
         if (runtimeState.recordCapture.bCompleted) {
             // The sidecar is what makes a recording reproducible off-line: it
             // pins the camera each image was rendered from, so a later analysis
@@ -832,7 +832,7 @@ bool handleScreenshotAutomation(App& app, const AppAutomationTickContext& tickCo
         return false;
     }
 
-    AppScreenshotCapture::tryFinalize(tickContext.hostTick, runtimeState.screenshot);
+    AppScreenshotCapture::tryFinalize(tickContext.hostTick, tickContext.render, runtimeState.screenshot);
     if (runtimeState.bScreenshotRequested || isScreenshotTerminal(runtimeState)) {
         return !isScreenshotTerminal(runtimeState);
     }
@@ -1228,18 +1228,19 @@ void AppAutomation::applyRuntimeOverrides(App& app)
 bool AppAutomation::appendPresentationCapture(uint64_t hostTick,
                                               RenderGraph&    graph,
                                               RGTextureHandle presentationOutput,
-                                              Extent2D        presentationExtent)
+                                              Extent2D        presentationExtent,
+                                              uint32_t        presentationImageIndex)
 {
     auto& runtimeState = getAutomationRuntimeState();
     if (AppScreenshotCapture::appendPresentationCapture(
-            hostTick, runtimeState.screenshot, graph, presentationOutput, presentationExtent)) {
+            hostTick, runtimeState.screenshot, graph, presentationOutput, presentationExtent, presentationImageIndex)) {
         return true;
     }
     if (!runtimeState.bRecordRequested) {
         return false;
     }
     return AppScreenshotCapture::appendPresentationCapture(
-        hostTick, runtimeState.recordCapture, graph, presentationOutput, presentationExtent);
+        hostTick, runtimeState.recordCapture, graph, presentationOutput, presentationExtent, presentationImageIndex);
 }
 
 OffscreenJobQueueService AppAutomation::buildOffscreenJobQueueService(App& app)

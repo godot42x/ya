@@ -45,7 +45,8 @@ class YA_GAME_RUNTIME_API AppAutomation
     static bool appendPresentationCapture(uint64_t        hostTick,
                                           RenderGraph&    graph,
                                           RGTextureHandle presentationOutput,
-                                          Extent2D        presentationExtent);
+                                          Extent2D        presentationExtent,
+                                          uint32_t        presentationImageIndex);
     /// Camera pose for the frame about to render, keyed on the recorded frame index.
     static void applyCameraPose(App& app);
     static void onTickCompleted(App& app, const AppAutomationTickContext& tickContext);

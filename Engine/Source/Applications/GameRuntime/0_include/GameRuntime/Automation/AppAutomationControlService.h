@@ -41,7 +41,8 @@ class YA_GAME_RUNTIME_API AppAutomationControlService
     bool appendPresentationCapture(uint64_t hostTick,
                                    RenderGraph&    graph,
                                    RGTextureHandle presentationOutput,
-                                   Extent2D        presentationExtent);
+                                   Extent2D        presentationExtent,
+                                   uint32_t        presentationImageIndex);
 
   private:
     /// One named render target asked for over the automation port. Deferred by

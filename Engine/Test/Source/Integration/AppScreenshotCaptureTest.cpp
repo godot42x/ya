@@ -4,6 +4,8 @@
 #include "RHI/Render.h"
 #include "RHI/Core/ImageResource.h"
 
+#include <atomic>
+#include <filesystem>
 #include <gtest/gtest.h>
 
 namespace ya
@@ -263,6 +265,37 @@ TEST(AppScreenshotCaptureTest, RequestRefusalNamesTheMissingLink)
                                               EAutomationScreenshotTarget::Viewport,
                                               &reason));
     EXPECT_EQ(reason, "no viewport image");
+}
+
+TEST(AppScreenshotCaptureTest, PresentationCopyRecordedWithoutExecutionWritesNoPng)
+{
+    TestRender render;
+    AppScreenshotCaptureState state;
+    auto presentationImage = makePresentationImage();
+    const std::string path = "Engine/Saved/Screenshot/test_skip_copy.png";
+    std::filesystem::remove(path);
+
+    ASSERT_TRUE(AppScreenshotCapture::request(&render,
+                                              OffscreenJobQueueService{},
+                                              nullptr,
+                                              nullptr,
+                                              presentationImage,
+                                              state,
+                                              path,
+                                              EAutomationScreenshotTarget::Presentation));
+
+    // Graph builder recorded a copy; the frame never ran it.
+    state.bPendingPresentationCapture = false;
+    state.bPresentationCopyRecorded   = true;
+    state.recordedTick                = 1;
+    state.presentationImageIndex      = 0;
+    state.presentationCopyExecuted    = std::make_shared<std::atomic<bool>>(false);
+
+    const bool bFinalized = AppScreenshotCapture::tryFinalize(3, &render, state);
+    ASSERT_TRUE(bFinalized);
+    EXPECT_FALSE(state.bCompleted);
+    EXPECT_TRUE(state.bFailed);
+    EXPECT_FALSE(std::filesystem::exists(path));
 }
 
 } // namespace ya

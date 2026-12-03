@@ -236,7 +236,7 @@ void DisplayComposer::recordDisplayCompose(const FSurfaceImage&    backdrop,
         });
 
     if (extensions) {
-        extensions->appendDisplayCapture(graph, output, presentationExtent);
+        extensions->appendDisplayCapture(graph, output, presentationExtent, static_cast<uint32_t>(imageIndex));
     }
 
     [[maybe_unused]] const bool bExecuted = presentationExecutor->execute(graph, *cmdBuf);

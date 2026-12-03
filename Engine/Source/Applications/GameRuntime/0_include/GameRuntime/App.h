@@ -424,7 +424,8 @@ struct YA_GAME_RUNTIME_API App : public IRenderRuntimeHostServices,
     void recordDisplayExtensions(CommandBuffer& cmdBuf, float deltaTime) override;
     [[nodiscard]] bool appendDisplayCapture(RenderGraph& graph,
                                             RGTextureHandle presentationOutput,
-                                            Extent2D presentationExtent) override;
+                                            Extent2D presentationExtent,
+                                            uint32_t presentationImageIndex) override;
     /// The windows this frame presents through, declared before the frame
     /// acquires anything: whatever the modules present, appended to the caller's
     /// list (which already holds the host surface). The application then
