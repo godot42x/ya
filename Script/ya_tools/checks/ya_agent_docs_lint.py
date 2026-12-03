@@ -68,6 +68,8 @@ ARCHITECT = os.path.join(AGENT, "architect")
 PROPOSALS = os.path.join(AGENT, "proposal")
 SKILLS_INDEX = os.path.join(SKILLS, "AGENTS.md")
 MEMORIES_INDEX = os.path.join(MEMORIES, "AGENTS.md")
+PLANS = os.path.join(AGENT, "plan")
+PLANS_INDEX = os.path.join(PLANS, "INDEX.md")
 
 # Size budget (plan.md §A2). Lines are the real measure of read burden;
 # the byte ceiling only catches degenerate blobs (a single enormous line).
@@ -176,6 +178,24 @@ def check_skill_index(violations: list[str]) -> None:
         violations.append(f"index: skill `{name}` on disk but not in skills/AGENTS.md")
     for name in sorted(listed - disk):
         violations.append(f"index: skills/AGENTS.md lists `{name}` but no such directory")
+
+
+def check_plan_index(violations: list[str]) -> None:
+    """A plan directory the index never names is one nobody will maintain."""
+    disk = {
+        d for d in os.listdir(PLANS)
+        if os.path.isdir(os.path.join(PLANS, d)) and d != "archive" and not d.startswith(".")
+    }
+    text = read(PLANS_INDEX)
+    # Only the live tables count. The archived section lists directories that are gone by
+    # design, so parsing it here would report every completed line as a missing directory.
+    live = text.split("## 已收口")[0]
+    listed = set(re.findall(r"^\|\s*`?([\w.-]+)/`?\s*\|", live, re.M))
+
+    for name in sorted(disk - listed):
+        violations.append(f"index: plan `{name}` on disk but not in plan/INDEX.md")
+    for name in sorted(listed - disk):
+        violations.append(f"index: plan/INDEX.md lists `{name}` but no such directory")
 
 
 def check_memory_index(violations: list[str]) -> None:
@@ -539,6 +559,7 @@ def main() -> int:
     warnings: list[str] = []
 
     check_skill_index(violations)
+    check_plan_index(violations)
     check_memory_index(violations)
     check_skill_frontmatter(violations)
     check_memory_reachability(violations)
