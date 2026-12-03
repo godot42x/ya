@@ -37,6 +37,7 @@
 #include "GameEditor/UI/Shell/EditorUiFindApi.h"
 #include "GameEditor/UI/Shell/EditorLaunchFlow.h"
 #include "GameRuntime/App.h"
+#include "GameRuntime/Lifecycle/AppAutomation.h"
 #include "Render3D/Common/SceneViewDesc.h"
 #include "Render3D/Material/PBRMaterial.h"
 #include "Render3D/Material/PhongMaterial.h"
@@ -747,6 +748,7 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
                                       runGuiFrameInspectorOverlay(*tree, snapshot, composeList, targetExtent);
                                   }
                               });
+        AppAutomation::notePresentedUiFrame(app);
     }
 
     /// This tick's extra windows, brought to the state the recording below reads:

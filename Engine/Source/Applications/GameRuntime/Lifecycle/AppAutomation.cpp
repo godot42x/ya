@@ -41,6 +41,7 @@
 #include <nlohmann/json.hpp>
 #include <filesystem>
 #include <array>
+#include <format>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -49,12 +50,22 @@ namespace ya
 {
 namespace
 {
+constexpr uint64_t kChromeWaitCeilingTicks = 600;
+
 struct AppAutomationRuntimeState
 {
     AppScreenshotCaptureState screenshot;
     AppScreenshotCaptureState recordCapture;
     uint64_t                  recordWritten    = 0;
     bool                      bRecordRequested = false;
+    uint64_t                  presentedUiFrames   = 0;
+    uint64_t                  lastPresentedUiTick = 0;
+    bool                      bReportedWaitingForUi = false;
+    uint64_t                  uiWaitTicks         = 0;
+    bool                      bCaptureFailed      = false;
+    std::string               captureFailureDetail;
+    bool                      bHadPresentationImage = false;
+    bool                      bHadViewportImage     = false;
     FSequence                 sequence;
     bool                      bSequenceLoaded = false;
     /// Camera state of the frame being captured. Written when the capture is
@@ -497,7 +508,7 @@ bool hasRenderDocAutomation(const AppAutomationOptions& automation)
 
 bool isScreenshotTerminal(const AppAutomationRuntimeState& runtimeState)
 {
-    return runtimeState.screenshot.bCompleted || runtimeState.screenshot.bFailed;
+    return runtimeState.screenshot.bCompleted || runtimeState.screenshot.bFailed || runtimeState.bCaptureFailed;
 }
 
 bool shouldRequestQuitAfterTick(const App& app)
@@ -631,7 +642,31 @@ bool isAutomationStableTickReady(App& app)
 
     ++runtimeState.stableTicks;
     const uint64_t settleTicks = automation.screenshotSettleTicks > 0 ? automation.screenshotSettleTicks : 1;
-    return runtimeState.stableTicks >= settleTicks;
+    if (runtimeState.stableTicks < settleTicks) {
+        return false;
+    }
+
+    if (app.getDesc().bEditor && runtimeState.presentedUiFrames == 0) {
+        ++runtimeState.uiWaitTicks;
+        if (hasScreenshotAutomation(automation) && runtimeState.uiWaitTicks >= kChromeWaitCeilingTicks) {
+            runtimeState.bCaptureFailed = true;
+            runtimeState.captureFailureDetail = std::format(
+                "editor chrome never presented (waited {} ticks, hostTick={}, path={})",
+                runtimeState.uiWaitTicks,
+                app.getHostTick(),
+                automation.screenshotPath.value_or(""));
+            YA_CORE_ERROR("Screenshot was requested but never taken: {}", runtimeState.captureFailureDetail);
+            return false;
+        }
+        if (!runtimeState.bReportedWaitingForUi) {
+            runtimeState.bReportedWaitingForUi = true;
+            YA_CORE_INFO("Automation is waiting for the editor to present its chrome before capturing");
+        }
+        return false;
+    }
+    runtimeState.uiWaitTicks = 0;
+    runtimeState.bReportedWaitingForUi = false;
+    return true;
 }
 
 const char* shadowFilterName(EShadowFilter::T filter)
@@ -832,9 +867,15 @@ bool handleScreenshotAutomation(App& app, const AppAutomationTickContext& tickCo
         return false;
     }
 
+    runtimeState.bHadPresentationImage = tickContext.presentationImage != nullptr;
+    runtimeState.bHadViewportImage     = tickContext.viewportImage != nullptr;
+
     AppScreenshotCapture::tryFinalize(tickContext.hostTick, tickContext.render, runtimeState.screenshot);
     if (runtimeState.bScreenshotRequested || isScreenshotTerminal(runtimeState)) {
         return !isScreenshotTerminal(runtimeState);
+    }
+    if (runtimeState.bCaptureFailed) {
+        return false;
     }
 
     if (!bStableTickReady) {
@@ -1023,6 +1064,54 @@ void applyScheduledSmokeActions(App& app, uint64_t hostTick)
 bool AppAutomation::isTickAutomationEnabled(const App& app)
 {
     return hasTickAutomationConfig(app.getDesc().automation);
+}
+
+void AppAutomation::notePresentedUiFrame(App& app)
+{
+    auto& runtimeState = getAutomationRuntimeState();
+    ++runtimeState.presentedUiFrames;
+    runtimeState.lastPresentedUiTick = app.getHostTick();
+}
+
+bool AppAutomation::reportCaptureOutcome(App& app)
+{
+    auto&                       runtimeState = getAutomationRuntimeState();
+    const AppAutomationOptions& automation   = app.getDesc().automation;
+
+    const char* targetName = automation.screenshotTarget == EAutomationScreenshotTarget::Viewport
+                                 ? "viewport"
+                                 : "presentation";
+
+    if (runtimeState.bCaptureFailed) {
+        YA_CORE_ERROR("Screenshot was requested but never taken: {}", runtimeState.captureFailureDetail);
+        return false;
+    }
+
+    if (!hasScreenshotAutomation(automation)) {
+        return true;
+    }
+
+    if (!isScreenshotTerminal(runtimeState) || !runtimeState.screenshot.bCompleted) {
+        YA_CORE_ERROR("Screenshot was requested but never taken: target={} requestedFrame={} "
+                      "warmupFrames={} settleFrames={} hostTick={} completed={} failed={} "
+                      "chromeFrames={} lastChromeTick={} presentationImageLastSeen={} "
+                      "viewportImageLastSeen={} focusable={} path={}",
+                      targetName,
+                      automation.screenshotTick,
+                      automation.screenshotWarmupTicks,
+                      automation.screenshotSettleTicks,
+                      app.getHostTick(),
+                      runtimeState.screenshot.bCompleted,
+                      runtimeState.screenshot.bFailed,
+                      runtimeState.presentedUiFrames,
+                      runtimeState.lastPresentedUiTick,
+                      runtimeState.bHadPresentationImage,
+                      runtimeState.bHadViewportImage,
+                      !automation.bNoFocus,
+                      automation.screenshotPath.value_or(""));
+        return false;
+    }
+    return true;
 }
 
 bool AppAutomation::shouldDeferQuit(const App& app)

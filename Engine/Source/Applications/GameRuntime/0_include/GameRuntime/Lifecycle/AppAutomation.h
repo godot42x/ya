@@ -50,6 +50,12 @@ class YA_GAME_RUNTIME_API AppAutomation
     /// Camera pose for the frame about to render, keyed on the recorded frame index.
     static void applyCameraPose(App& app);
     static void onTickCompleted(App& app, const AppAutomationTickContext& tickContext);
+    /// The painter states that this tick actually presented chrome. The gate
+    /// does not know what chrome is; it only needs to know something reached the window.
+    static void notePresentedUiFrame(App& app);
+    /// The run asked for a PNG and is about to exit: did it get one? False means
+    /// it did not; the error is logged here and the caller must exit non-zero.
+    static bool reportCaptureOutcome(App& app);
 };
 
 } // namespace ya

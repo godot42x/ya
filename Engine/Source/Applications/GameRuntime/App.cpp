@@ -240,6 +240,9 @@ int App::run()
     if (_benchmark && _benchmark->didSummaryWriteFail()) {
         return 1;
     }
+    if (!AppAutomation::reportCaptureOutcome(*this)) {
+        return 1;
+    }
     return _startupExitCode;
 }
 
