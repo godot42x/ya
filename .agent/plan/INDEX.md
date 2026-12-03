@@ -18,6 +18,7 @@
 | `perf-baseline/` | 测量、压测与内存统计（`showcase-roadmap` M 组）：基准模式、`bench_summary.json`、pass 级 GPU 计时、GPU 显存与进程内存分列、压测场景、前后对比报告 |
 | `render-view-family/` | view/frame 语义拆分、`PreparedView`、RenderRuntime 状态与逻辑分离（开放项最多） |
 | `render-application-boundary/` | Framework/Render 只放可复用管线，本帧的排布与状态归应用（AB1/AB2 已落地） |
+| `tier-capability/` | 档位 profile 表与索引采样选档（把台账 `626` 与能力位合成一张表）：一档一行决定 pass 集合/变体/格式与索引编码，构建期选档、运行期只读常量 |
 | `gui-framework-editor-readiness/` | retained GUI 承载完整编辑器的能力补齐，含 Phase 8 移除 ImGui 双栈 |
 | `gui-framework-editor-runtime-refactor/` | 编辑器向 GUI framework 收敛的运行期契约 |
 | `gui-kernel-ux-parity/` | 独立 GUI app 与引擎内 GUI 的 UX 对齐 |
