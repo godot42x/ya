@@ -1,45 +1,35 @@
 # 截图不确定性：根因与处置
 
-2026-12-03。触发：全场景矩阵里同后端同帧两次不一致。收口结论：**姿态本身是确定的，漂的是截图落在哪一帧**。
+2026-12-03。触发：全场景矩阵里同后端同帧两次不一致。最终形态：**先等场景全稳定，再从稳定点起算 N 帧**。
 
-## 两个叠加的原因
+## 三个叠加的原因（按发现顺序）
 
-### 1. 动画时间取自墙钟（已修）
+1. **动画时间取自墙钟**：`App::run` 用 `steady_clock` 算 dt，而 `Skinned.gltf` 带自动播放的 `Animation/Wave`，
+   于是「帧 20」的相位取决于启动到该帧经过的真实时间。
+2. **截图门控在等「场景稳定」**：先等 `hostTick >= frame`，再等连续 5 帧稳定，实际截图落在 N+5 之后，漂多少看当时稳不稳。
+3. **稳定判据本身缺项**：移植前的版本有 5 项（skybox / envLighting / mesh / terrain / **texture resolve**），
+   main 只剩 4 项——纹理 decode 那一条在移植时丢了。而 decode 走 `TaskQueue`，窗口真实存在：
+   模型先于材质纹理 resolve，落在中间的截图会记录一个不会回来的状态（该实现注释里实测单个道具 ~8/255 整帧差）。
 
-`App::run` 用 `std::chrono::steady_clock` 算每帧 dt，而 `Skinned.gltf` 带自动播放的动画子资产 `Animation/Wave`（驱动组件 `AnimatorComponent`），
-于是「帧 20」的动画相位取决于进程启动到该帧实际过了多久。`--fixed-dt` 把每帧 dt 钉成定值后，帧号才真正决定时间。
+## 修法
 
-钉的位置要在帧限流与 bench 修正之后——`FPSControl::update(dt)` 会把睡眠修正加回 dt，钉在入口会被它覆盖。
-
-### 2. 截图门控在等「场景稳定」（已修）
-
-`AppAutomation` 的门控是：先等 `hostTick >= screenshotTick`，**再等场景连续 5 帧稳定**（`screenshotSettleTicks`，默认 5）。
-「稳定」是启发式（含异步加载状态），所以实际截图落在 25 帧之后，漂多少取决于当时稳不稳——GL 慢、稳得晚，漂得更多。
-对定帧截图的工具来说，这个等待是第二份真相：调用方已经说了要看第 20 帧。
-
-## 证据
-
-| 实验 | 结果 |
+| 项 | 做法 |
 | --- | --- |
-| 临时 trace 同时记录动画 `_time` 与喂给渲染的 palette 校验和，GL 跑两次 | **前 108 行逐字节相同**，只有一次多跑一帧（t=0.45 vs 0.4667） |
-| 同上，Vulkan 三次 | 完全相同 |
-| GL 同帧 20 连跑 6 次（修前） | 4 种不同内容；逐物体哈希显示两物体永远同相位 |
-| GL 帧扫描 17/18/19/20/21/22（修前） | 同一帧号可给出多个相位，帧号→姿态不是函数 |
+| 时钟 | `--fixed-dt`：每帧 dt 钉成定值（钉在帧限流与 bench 修正之后） |
+| 门禁 | 补回 `hasPendingTextureResolve()` → `AssetManager::pendingTextureLoadCount()`（`AssetTextureManager` 的在途 batch 计数） |
+| 相位 | `--screenshot-strict-tick`：先等全稳定（连续 `settleTicks` 帧 5 项全真），记下 `settledTick`，再从这里起算 N 帧 |
+| 动画 | 稳定那一刻 `resetClocks` 把每个 animator 的 `_time` 归零（载入期 `holdAdvance(true)` 冻结），于是 `pose = N × dt` |
 
-trace 的两条结论把「姿态竞争」「按物体竞争」两条都排除了：pose 序列一致，差异只能来自「哪一帧被截」。
-
-## 修法与验收
-
-运行时新增 `--screenshot-strict-tick`：`screenshotTick > 0` 时跳过稳定/结算等待，到点即截。`ya shot` 默认传它，并默认传 `--fixed-dt 1/60`。
+## 验收
 
 | 判据 | 结果 |
 | --- | --- |
-| GL 同帧 6 次 | 6/6 同一内容哈希 |
-| Vulkan 同帧 2 次 | identical |
-| GL 同帧 2 次（清掉 trace 后） | identical |
+| Vulkan 同帧 3 次 | 3/3 同一内容哈希 |
+| OpenGL 同帧 3 次 | 3/3 同一内容哈希 |
+| 门禁自检（未稳定时不截） | GL 第 20 帧曾因 `environmentLighting=true` 具名失败——证明旧做法会截到半成品 |
+| Vulkan 在 GL 失败的那一轮 | 无该报错（它先稳） |
 
 ## 遗留
 
-时间权威仍待收口（见 `plan/time-authority.md`）：dt 有三处写入者且无上限夹紧。**这不再是截图判据的阻塞**，是运行期动画跳帧的问题。
-
-旧基线作废：截图现在落在严格第 N 帧（此前落在 N+5 之后），任何先前的截图基线都应重拍。
+时间权威仍待收口（`plan/time-authority.md`）：dt 有三处写入者且无上限夹紧——运行期动画跳帧问题，不是截图判据的阻塞。
+旧截图基线作废（截图的帧语义已变），矩阵需重拍。

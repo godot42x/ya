@@ -596,7 +596,10 @@ def shot_args(parser: argparse.ArgumentParser) -> None:
                              "Omitted keeps the backend's tier: opengl starts on forward, vulkan on deferred.")
     parser.add_argument("--width", type=int, help="Window width; the shot's own size may not match it.")
     parser.add_argument("--height", type=int, help="Window height; the shot's own size may not match it.")
-    parser.add_argument("--frame", type=int, default=60, help="Frame index that is allowed to take the shot.")
+    parser.add_argument("--frame", type=int, default=60,
+                        help="Frames to run after the scene settles, then capture. The count starts at the"
+                             " tick the scene becomes settled (assets resolved, no decode in flight), so"
+                             " loading time cannot change what the frame shows.")
     parser.add_argument("--settle", type=int, default=10, help="Frames to keep running after the shot.")
     parser.add_argument("--fixed-dt", type=float, default=shot.DEFAULT_FIXED_DT,
                         help="Tick delta the runtime advances by, in seconds. A pinned frame number only"

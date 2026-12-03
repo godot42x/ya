@@ -818,4 +818,10 @@ void AssetTextureManager::fillStats(AssetManager::CacheStats& stats) const
     }
 }
 
+size_t AssetTextureManager::pendingLoadCount() const
+{
+    std::lock_guard lock(_mutex);
+    return _pendingTextureBatchMemoryLoads.size();
+}
+
 } // namespace ya

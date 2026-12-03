@@ -82,6 +82,11 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
     AssetManager();
     ~AssetManager();
 
+    /// Textures still decoding. Automation waits on this before capturing: a model resolves
+    /// before its material's textures do, and a capture in that window records a state that
+    /// never comes back.
+    [[nodiscard]] size_t pendingTextureLoadCount() const;
+
     void    setRender(IRender* render) { _render = render; }
     IRender* getRender() const { return _render; }
 

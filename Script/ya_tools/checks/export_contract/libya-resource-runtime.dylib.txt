@@ -69,6 +69,7 @@ ya::AssetManager::noteAssetEpoch()
 ya::AssetManager::onAssetFileChanged(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::AssetManager::onMetaFileChanged(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::AssetManager::parseTextureFormatOverride(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetManager::pendingTextureLoadCount() const
 ya::AssetManager::registerTexture(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::shared_ptr<ya::Texture> const&)
 ya::AssetManager::reloadMeta(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::AssetManager::resolveTextureImportSettings(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::AssetTextureColorSpace)

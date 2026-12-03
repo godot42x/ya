@@ -10,6 +10,7 @@
 #include "GameRuntime/Automation/AppScreenshotCapture.h"
 #include "GameRuntime/Sequence/Sequence.h"
 #include "GameRuntime/Render/SceneCameraQuery.h"
+#include "ECS/Systems/AnimationSystem.h"
 #include "ECS/Systems/Components/CameraComponent.h"
 
 #include "Core/Config/ConfigManager.h"
@@ -85,6 +86,8 @@ struct AppAutomationRuntimeState
     const Scene*              stableScene          = nullptr;
     uint64_t                  warmupTicks         = 0;
     uint64_t                  stableTicks         = 0;
+    /// Tick at which the scene first became settled; a pinned frame counts from here. 0 = not yet.
+    uint64_t                  settledTick         = 0;
     bool                      bScreenshotRequested = false;
     bool                      bQuitDeferred        = false;
     bool                      bRenderResolutionApplied = false;
@@ -441,6 +444,11 @@ void applyScreenshotOverrides(AppDesc& appDesc, const FAutomationConfigScreensho
     }
     if (screenshot.frame) {
         appDesc.automation.screenshotTick = *screenshot.frame;
+        if (appDesc.automation.bScreenshotStrictTick) {
+            // Hold the animation clock from the start: loading must not be counted as animation
+            // time, or the pinned frame would show a pose that depends on how long the load took.
+            SkeletonAnimationSystem::holdAdvance(true);
+        }
     }
 }
 
@@ -601,12 +609,23 @@ bool hasPendingTerrainResolve(const Scene& scene)
     return false;
 }
 
+bool hasPendingTextureResolve()
+{
+    // The decode worker is the last thing a scene waits on that no component reports: a model
+    // resolves before its material's textures do, so between the two the mesh is drawn with
+    // whatever the material held at that moment. A capture in that window records a scene state
+    // that never comes back.
+    const AssetManager* assets = AssetManager::get();
+    return assets != nullptr && assets->pendingTextureLoadCount() > 0;
+}
+
 bool isSceneStableForAutomation(const Scene& scene)
 {
     return !hasLoadingSkybox(scene) &&
            !hasLoadingEnvironmentLighting(scene) &&
            !hasPendingMeshResolve(scene) &&
-           !hasPendingTerrainResolve(scene);
+           !hasPendingTerrainResolve(scene) &&
+           !hasPendingTextureResolve();
 }
 
 bool isAutomationStableTickReady(App& app)
@@ -623,7 +642,8 @@ bool isAutomationStableTickReady(App& app)
     }
 
     const AppAutomationOptions& automation = app.getDesc().automation;
-    if (automation.screenshotTick > 0 && app.getHostTick() < automation.screenshotTick) {
+    if (!automation.bScreenshotStrictTick && automation.screenshotTick > 0 &&
+        app.getHostTick() < automation.screenshotTick) {
         runtimeState.stableTicks = 0;
         return false;
     }
@@ -635,10 +655,35 @@ bool isAutomationStableTickReady(App& app)
         }
     }
 
-    // A pinned tick means this tick, not the first one that happens to look stable: the wait
-    // below shifts the capture by however long the scene takes to settle, which differs between
-    // backends and between runs, and an animated scene is never twice the same frame.
-    if (!(automation.bScreenshotStrictTick && automation.screenshotTick > 0)) {
+    // A pinned frame counts from the tick the scene became settled, not from process start:
+    // loading decides when the scene is ready, and that must not decide what the frame shows.
+    // The animation clock is held until then, so the pose is the frame's, not the load's.
+    if (automation.bScreenshotStrictTick) {
+        if (runtimeState.settledTick == 0) {
+            if (!isSceneStableForAutomation(*activeScene)) {
+                runtimeState.stableTicks = 0;
+                return false;
+            }
+
+            ++runtimeState.stableTicks;
+            const uint64_t settleTicks =
+                automation.screenshotSettleTicks > 0 ? automation.screenshotSettleTicks : 1;
+            if (runtimeState.stableTicks < settleTicks) {
+                return false;
+            }
+
+            runtimeState.settledTick = app.getHostTick();
+            SkeletonAnimationSystem::resetClocks(*activeScene);
+            SkeletonAnimationSystem::holdAdvance(false);
+            YA_CORE_INFO("Automation: scene settled at tick {}, capturing frame {} frames later",
+                         runtimeState.settledTick, automation.screenshotTick);
+            return false;
+        }
+        if (app.getHostTick() < runtimeState.settledTick + automation.screenshotTick) {
+            return false;
+        }
+    }
+    else {
         if (!isSceneStableForAutomation(*activeScene)) {
             runtimeState.stableTicks = 0;
             return false;

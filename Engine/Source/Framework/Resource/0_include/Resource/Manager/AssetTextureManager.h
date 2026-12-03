@@ -60,6 +60,10 @@ class AssetTextureManager
     mutable std::mutex                     _mutex;
 
   public:
+    /// Textures whose decode is still in flight. A capture that lands while this is non-zero
+    /// records a scene state that never comes back: a model resolves before its material's
+    /// textures do, so the mesh is drawn with whatever the material held at that moment.
+    [[nodiscard]] size_t pendingLoadCount() const;
     explicit AssetTextureManager(AssetManager& owner);
 
     void clear();

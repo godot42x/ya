@@ -1,5 +1,7 @@
 #include "ECS/Systems/AnimationSystem.h"
 
+#include <atomic>
+
 #include "ECS/Systems/AnimatorComponent.h"
 #include "Resource/Core/SkeletonAnimationSampler.h"
 #include "Scene/Core/Scene.h"
@@ -14,8 +16,31 @@ double resolveTicksPerSecond(const SkeletonAnimationClip& clip)
 }
 } // namespace
 
+namespace
+{
+std::atomic<bool> g_advanceHeld{false};
+} // namespace
+
+void SkeletonAnimationSystem::holdAdvance(bool held)
+{
+    g_advanceHeld.store(held, std::memory_order_relaxed);
+}
+
+void SkeletonAnimationSystem::resetClocks(Scene& scene)
+{
+    scene.getRegistry().view<AnimatorComponent>().each(
+        [](AnimatorComponent& animator)
+        {
+            animator._time = 0.0;
+            animator.invalidatePose();
+        });
+}
+
 void SkeletonAnimationSystem::onUpdate(float deltaTime)
 {
+    if (g_advanceHeld.load(std::memory_order_relaxed)) {
+        return;
+    }
     if (!_sceneProvider) {
         return;
     }

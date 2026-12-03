@@ -49,6 +49,11 @@ AssetManager::AssetManager()
 {
 }
 
+size_t AssetManager::pendingTextureLoadCount() const
+{
+    return _textureManager ? _textureManager->pendingLoadCount() : 0;
+}
+
 AssetManager::~AssetManager()
 {
     YA_CORE_INFO("AssetManager destructor");
