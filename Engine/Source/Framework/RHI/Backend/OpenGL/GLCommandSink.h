@@ -54,8 +54,24 @@ class YA_RHI_GL_API GLCommandSink final : public ICommandSink
         uint32_t issued   = 0;
         uint32_t refused  = 0;
     };
-    [[nodiscard]] const DrawCensus& drawCensus() const { return _census; }
-    [[nodiscard]] std::string_view  drawCensusRefusals() const { return _censusRefusals; }
+    /// Everything the census needs in one place: the helpers that move it live in the .cpp as free
+    /// functions, so they stay out of this class's exported surface.
+    struct CensusState
+    {
+        DrawCensus       counters;
+        std::string      refusalNames;
+        std::string_view passLabel;
+        bool             passDrawLogged   = false;
+        uint32_t         unlabelledDraws  = 0;
+        bool             unlabelledWarned = false;
+    };
+    [[nodiscard]] const DrawCensus& drawCensus() const { return _census.counters; }
+    [[nodiscard]] std::string_view  drawCensusRefusals() const { return _census.refusalNames; }
+    /// The instance that printed a census line: two sinks recording one frame must not be confused.
+    [[nodiscard]] uint32_t sinkInstance() const { return _instance; }
+    /// Draws this stream recorded with no pass label: counted and warned about, never attributed to
+    /// whichever pass happened to precede them.
+    [[nodiscard]] uint32_t unlabelledDraws() const { return _census.unlabelledDraws; }
     void                flush() override;
     CommandBufferHandle getHandle() const override;
     bool                begin(bool oneTimeSubmit) override;
@@ -128,9 +144,9 @@ class YA_RHI_GL_API GLCommandSink final : public ICommandSink
     /// The first command of the last execute() this sink could not replay; empty when it replayed
     /// all of it. Reset per execute(), so one report belongs to one stream.
     std::string                      _refusal;
+    const uint32_t   _instance;
     /// Per-stream draw census; begin() resets it so one buffer reports one stream.
-    DrawCensus  _census;
-    std::string _censusRefusals;
+    CensusState _census;
 };
 
 } // namespace ya

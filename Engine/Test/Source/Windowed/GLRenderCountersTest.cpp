@@ -76,6 +76,10 @@ TEST(GLRenderCounters, CountsWhatTheFrameRecordsAndResetsAtTheBoundary)
     EXPECT_EQ(census.recorded, 3u);
     EXPECT_EQ(census.issued, 0u);
     EXPECT_EQ(census.refused, 3u);
+    // Recorded outside any pass: the census counts them as unattributed instead of blaming the
+    // pass that happened to precede them, and the line carries the instance that printed it.
+    EXPECT_EQ(glRender->sink().unlabelledDraws(), 3u);
+    EXPECT_NE(glRender->sink().sinkInstance(), 0u);
 
     render->beginRecordedFrame();
     const RenderCounters reset = renderCountersSnapshot();

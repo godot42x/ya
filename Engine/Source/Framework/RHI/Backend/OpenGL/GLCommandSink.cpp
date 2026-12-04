@@ -18,7 +18,10 @@
 #include <Core/Log.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstdlib>
+#include <functional>
+#include <thread>
 #include <cstring>
 #include <format>
 #include <vector>
@@ -193,7 +196,33 @@ bool blitCompatible(const OpenGLImage& src, const OpenGLImage& dst, GLbitfield& 
 
 } // namespace
 
-GLCommandSink::GLCommandSink(GLRender& render) : _render(render), _state(render.state()) {}
+namespace
+{
+
+std::atomic<uint32_t> gSinkInstances{0};
+
+/// The census is a diagnostic, not a frame log: opt-in through the environment.
+bool censusEnabled()
+{
+    static const bool enabled = std::getenv("YA_GL_CENSUS") != nullptr;
+    return enabled;
+}
+
+/// Threads are named in the line the way a reader can compare them: a stable number per thread.
+uint64_t currentThreadNumber()
+{
+    return static_cast<uint64_t>(std::hash<std::thread::id>{}(std::this_thread::get_id()));
+}
+
+void noteRecordedDraw(GLCommandSink::CensusState& state, uint32_t instance);
+void noteIssuedDraw(GLCommandSink::CensusState& state, uint32_t instance);
+void logFirstDrawOfPass(GLCommandSink::CensusState& state, uint32_t instance);
+
+} // namespace
+
+GLCommandSink::GLCommandSink(GLRender& render) : _render(render), _state(render.state()), _instance(++gSinkInstances)
+{
+}
 
 void GLCommandSink::execute(const CommandStream& stream)
 {
@@ -254,8 +283,7 @@ bool GLCommandSink::begin(bool oneTimeSubmit)
     _viewportSign      = 1.0f;
     _viewportSignDirty = true;
     _descriptorSets.clear();
-    _census = DrawCensus{};
-    _censusRefusals.clear();
+    _census = CensusState{};
     return true;
 }
 
@@ -273,17 +301,16 @@ bool GLCommandSink::end()
     }
     glFlush();
 
-    if (_census.recorded > 0 || _census.refused > 0)
+    if (_census.counters.recorded > 0 || _census.counters.refused > 0)
     {
         // Opt-in: a line per command buffer would otherwise be a line per frame, and the numbers
         // only mean something while someone is asking the question.
-        static const bool logCensus = std::getenv("YA_GL_CENSUS") != nullptr;
-        if (logCensus)
+        if (censusEnabled())
         {
             const std::string refusals =
-                _censusRefusals.empty() ? std::string{} : " (" + _censusRefusals + ")";
-            YA_CORE_INFO("[OpenGL] draw census: recorded {} issued {} refused {}{}", _census.recorded,
-                         _census.issued, _census.refused, refusals);
+                _census.refusalNames.empty() ? std::string{} : " (" + _census.refusalNames + ")";
+            YA_CORE_INFO("[OpenGL] draw census (sink {}, thread {}): recorded {} issued {} refused {}{}", _instance,
+                         currentThreadNumber(), _census.counters.recorded, _census.counters.issued, _census.counters.refused, refusals);
         }
     }
     return complete;
@@ -480,16 +507,17 @@ void GLCommandSink::applyDraw(uint32_t vertexCount, uint32_t instanceCount, uint
                               uint32_t firstInstance)
 {
     incrementRenderCounterDraw();
-    _census.recorded += 1;
+    _census.counters.recorded += 1;
+    noteRecordedDraw(_census, _instance);
     if (_pipeline == nullptr) {
-        countRefusedDraw(_census, _censusRefusals, "draw with no pipeline bound");
+        countRefusedDraw(_census.counters, _census.refusalNames, "draw with no pipeline bound");
         return;
     }
     if (firstInstance != 0) {
         // glDrawArraysInstancedBaseInstance is GL 4.2; on the 4.1 ceiling the draw would
         // start at instance 0 instead, which is a wrong frame rather than a missing one.
         gl::reportUnimplemented("draw with a base instance (GL 4.2)");
-        countRefusedDraw(_census, _censusRefusals, "draw with a base instance (GL 4.2)");
+        countRefusedDraw(_census.counters, _census.refusalNames, "draw with a base instance (GL 4.2)");
         return;
     }
     if (vertexCount == 0 || instanceCount == 0) {
@@ -501,7 +529,8 @@ void GLCommandSink::applyDraw(uint32_t vertexCount, uint32_t instanceCount, uint
     }
     ensureVertexLayout();
     const GLenum mode = primitiveOf(_pipeline->getDesc().primitiveType);
-    _census.issued += 1;
+    _census.counters.issued += 1;
+    noteIssuedDraw(_census, _instance);
     if (instanceCount == 1) {
         glDrawArrays(mode, static_cast<GLint>(firstVertex), static_cast<GLsizei>(vertexCount));
     }
@@ -515,14 +544,15 @@ void GLCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount
                                      int32_t vertexOffset, uint32_t firstInstance)
 {
     incrementRenderCounterDrawIndexed();
-    _census.recorded += 1;
+    _census.counters.recorded += 1;
+    noteRecordedDraw(_census, _instance);
     if (_pipeline == nullptr) {
-        countRefusedDraw(_census, _censusRefusals, "indexed draw with no pipeline bound");
+        countRefusedDraw(_census.counters, _census.refusalNames, "indexed draw with no pipeline bound");
         return;
     }
     if (firstInstance != 0) {
         gl::reportUnimplemented("indexed draw with a base instance (GL 4.2)");
-        countRefusedDraw(_census, _censusRefusals, "indexed draw with a base instance (GL 4.2)");
+        countRefusedDraw(_census.counters, _census.refusalNames, "indexed draw with a base instance (GL 4.2)");
         return;
     }
     if (indexCount == 0 || instanceCount == 0) {
@@ -535,7 +565,7 @@ void GLCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount
     if (_state.indexBuffer() == 0) {
         YA_CORE_ERROR("GLCommandSink: indexed draw with no index buffer bound");
         refuseCommand("drawIndexed");
-        countRefusedDraw(_census, _censusRefusals, "indexed draw with no index buffer");
+        countRefusedDraw(_census.counters, _census.refusalNames, "indexed draw with no index buffer");
         return;
     }
     ensureVertexLayout();
@@ -544,7 +574,8 @@ void GLCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount
     const uint64_t indexBytes = _state.indexUses16Bit() ? 2 : 4;
     const auto*    offset =
         reinterpret_cast<const void*>(static_cast<uintptr_t>(_state.indexOffset() + indexBytes * firstIndex));
-    _census.issued += 1;
+    _census.counters.issued += 1;
+    noteIssuedDraw(_census, _instance);
     if (instanceCount == 1) {
         glDrawElementsBaseVertex(mode, static_cast<GLsizei>(indexCount), indexType, offset, vertexOffset);
     }
@@ -557,8 +588,9 @@ void GLCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount
 void GLCommandSink::applyDrawIndirect(IBuffer*, uint64_t, uint32_t drawCount, uint32_t)
 {
     incrementRenderCounterIndirectDraw(std::max(1u, drawCount));
-    _census.recorded += 1;
-    countRefusedDraw(_census, _censusRefusals, "drawIndirect");
+    _census.counters.recorded += 1;
+    noteRecordedDraw(_census, _instance);
+    countRefusedDraw(_census.counters, _census.refusalNames, "drawIndirect");
     // ARB_draw_indirect is GL 4.0, but the portable floor this backend declares is 3.3 and
     // the RHI's drawIndirect capability is false here, so nothing should reach this.
     gl::reportUnimplemented("drawIndirect");
@@ -567,16 +599,18 @@ void GLCommandSink::applyDrawIndirect(IBuffer*, uint64_t, uint32_t drawCount, ui
 void GLCommandSink::applyDrawIndexedIndirect(IBuffer*, uint64_t, uint32_t drawCount, uint32_t)
 {
     incrementRenderCounterIndirectDraw(std::max(1u, drawCount));
-    _census.recorded += 1;
-    countRefusedDraw(_census, _censusRefusals, "drawIndexedIndirect");
+    _census.counters.recorded += 1;
+    noteRecordedDraw(_census, _instance);
+    countRefusedDraw(_census.counters, _census.refusalNames, "drawIndexedIndirect");
     gl::reportUnimplemented("drawIndexedIndirect");
 }
 
 void GLCommandSink::applyDrawIndexedIndirectCount(const CommandIndirectCount& info)
 {
     incrementRenderCounterIndirectDraw(std::max(1u, info.maxDrawCount));
-    _census.recorded += 1;
-    countRefusedDraw(_census, _censusRefusals, "drawIndexedIndirectCount");
+    _census.counters.recorded += 1;
+    noteRecordedDraw(_census, _instance);
+    countRefusedDraw(_census.counters, _census.refusalNames, "drawIndexedIndirectCount");
     gl::reportUnimplemented("drawIndexedIndirectCount");
 }
 
@@ -681,10 +715,59 @@ void GLCommandSink::applyDebugEndLabel() {}
 
 void GLCommandSink::applyBeginGpuPass(const char* passName)
 {
-    (void)passName;
+    _census.passLabel      = passName != nullptr ? std::string_view(passName) : std::string_view{};
+    _census.passDrawLogged = false;
 }
 
-void GLCommandSink::applyEndGpuPass() {}
+void GLCommandSink::applyEndGpuPass()
+{
+    _census.passLabel      = {};
+    _census.passDrawLogged = false;
+}
+
+namespace
+{
+
+void noteRecordedDraw(GLCommandSink::CensusState& state, uint32_t instance)
+{
+    if (!state.passLabel.empty())
+    {
+        return;
+    }
+    state.unlabelledDraws += 1;
+    if (censusEnabled() && !state.unlabelledWarned)
+    {
+        state.unlabelledWarned = true;
+        YA_CORE_WARN("[OpenGL] draw with no pass label (sink {}); it cannot be attributed to a pass", instance);
+    }
+}
+
+void noteIssuedDraw(GLCommandSink::CensusState& state, uint32_t instance)
+{
+    if (state.passLabel.empty() || state.passDrawLogged || !censusEnabled())
+    {
+        return;
+    }
+    state.passDrawLogged = true;
+    logFirstDrawOfPass(state, instance);
+}
+
+void logFirstDrawOfPass(GLCommandSink::CensusState& state, uint32_t instance)
+{
+    GLint viewport[4]{};
+    GLint scissor[4]{};
+    GLint drawFramebuffer = 0;
+    glGetIntegerv(GL_VIEWPORT, viewport);
+    glGetIntegerv(GL_SCISSOR_BOX, scissor);
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFramebuffer);
+    YA_CORE_INFO("[OpenGL] first draw in pass '{}' (sink {}, thread {}): viewport {}x{}@{},{} scissor {}x{}@{},{} "
+                 "blend {} depthTest {} fbo {}",
+                 state.passLabel, instance, currentThreadNumber(), viewport[2], viewport[3], viewport[0], viewport[1],
+                 scissor[2], scissor[3], scissor[0], scissor[1], glIsEnabled(GL_BLEND) ? "on" : "off",
+                 glIsEnabled(GL_DEPTH_TEST) ? "on" : "off", drawFramebuffer);
+}
+
+} // namespace
 
 void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
 {
