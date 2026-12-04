@@ -73,14 +73,16 @@ function ya_process_allocator()
 end
 
 --- Injects the shared module plumbing into the current target:
----   * the module's own export macro (api_macro) as a preprocessor alias to
----     YA_API_EXPORT -- no hand-written macros, no central macro table;
----   * build/import side switches (YA_SHARED / YA_MODULE_BUILD);
----   * the unity-build rule (module sources still need add_files("**.cpp")).
---- The switches follow ya_linkage: in monolith mode modules are static and
---- nothing imports/exports across DLL boundaries, so YA_SHARED=0 makes
---- YA_API_EXPORT resolve to empty on every platform (Windows static libs
---- must not see dllexport/dllimport on their own declarations).
+---   * the module's own export macro (api_macro), in two halves: this target gets
+---     the build side and every dependent gets the import side, so the same macro
+---     resolves correctly on both sides of the boundary -- no hand-written macros,
+---     no central macro table;
+---   * the shared/static switch (YA_SHARED) and the unity-build rule (module
+---     sources still need add_files("**.cpp")).
+--- The switch follows ya_linkage: in monolith mode modules are static and nothing
+--- imports/exports across DLL boundaries, so YA_SHARED=0 makes both halves resolve
+--- to empty on every platform (Windows static libs must not see dllexport/dllimport
+--- on their own declarations).
 --- @param api_macro string e.g. "YA_CORE_API"
 function ya_std_module(api_macro)
     local monolith = (get_config("ya_linkage") or "shared") == "monolith"
@@ -88,10 +90,14 @@ function ya_std_module(api_macro)
         add_defines("YA_SHARED=0", { public = true })
     else
         add_defines("YA_SHARED=1")
-        add_defines("YA_MODULE_BUILD=1")
         add_defines("YA_SHARED=1", { public = true })
     end
-    add_defines(api_macro .. "=YA_API_EXPORT", { public = true })
+    -- Two halves, because one TU is the build side of exactly one module and the import side
+    -- of every module it depends on: a per-TU flag can only describe one of those, and it made
+    -- every module import read as 'export' (see Core/Api.h). `interface` reaches dependents
+    -- only, so the owning target keeps the build value and consumers get the import value.
+    add_defines(api_macro .. "=YA_API_EXPORT_BUILD")
+    add_defines(api_macro .. "=YA_API_EXPORT_IMPORT", { interface = true })
     -- Export contract (default hidden, explicit export): a shared module
     -- compiles with hidden default visibility, so only declarations carrying
     -- its api macro (resolved to YA_API_EXPORT) stay in the export table. A
