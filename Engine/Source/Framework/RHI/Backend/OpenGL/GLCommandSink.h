@@ -62,6 +62,11 @@ class YA_RHI_GL_API GLCommandSink final : public ICommandSink
         std::string                   refusalNames;
         std::vector<std::string_view> labels;
         bool             passDrawLogged   = false;
+        /// The pass being replayed, as one line: what it declares and how much it issues. A
+        /// command-buffer total cannot say which pass writes the image a capture reads.
+        std::string      passLabel;
+        std::string      passLine;
+        uint32_t         passDraws = 0;
         uint32_t         unlabelledDraws  = 0;
         bool             unlabelledWarned = false;
     };

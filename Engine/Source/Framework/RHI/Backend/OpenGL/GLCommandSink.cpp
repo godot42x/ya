@@ -759,7 +759,12 @@ void noteRecordedDraw(GLCommandSink::CensusState& state, uint32_t instance)
 
 void noteIssuedDraw(GLCommandSink::CensusState& state, uint32_t instance)
 {
-    if (currentPassLabel(state).empty() || state.passDrawLogged || !censusEnabled())
+    if (!censusEnabled() || currentPassLabel(state).empty())
+    {
+        return;
+    }
+    state.passDraws += 1;
+    if (state.passDrawLogged)
     {
         return;
     }
@@ -767,9 +772,56 @@ void noteIssuedDraw(GLCommandSink::CensusState& state, uint32_t instance)
     logFirstDrawOfPass(state, instance);
 }
 
-void logFirstDrawOfPass(GLCommandSink::CensusState& state, uint32_t instance)
+/// What a pass declares: the attachments it renders into, at the size it renders them. This is the
+/// part a command-buffer total cannot answer -- which pass writes the image a capture reads.
+std::string describeAttachments(const RenderingInfo& info)
 {
-    GLint viewport[4]{};
+    const int   width  = static_cast<int>(info.attachments.renderArea.extent.x);
+    const int   height = static_cast<int>(info.attachments.renderArea.extent.y);
+    std::string line;
+
+    auto        appendOne = [&line](const RenderAttachment& attachment, const char* kind, int w, int h, bool named)
+    {
+        if (!line.empty())
+        {
+            line += ", ";
+        }
+        line += kind;
+        const auto* image = dynamic_cast<OpenGLImage*>(attachment.image);
+        line += image != nullptr ? std::to_string(image->glHandle()) : std::string("?");
+        if (named)
+        {
+            line += " (" + std::to_string(w) + "x" + std::to_string(h);
+            if (image != nullptr)
+            {
+                line += ", format " + std::to_string(static_cast<int>(image->getFormat()));
+            }
+            line += attachment.loadOp == EAttachmentLoadOp::Clear ? ", clear)" : ", load)";
+        }
+    };
+    for (const RenderAttachment& attachment : info.attachments.colors)
+    {
+        appendOne(attachment, "colour ", width, height, true);
+    }
+    if (info.attachments.depth.has_value())
+    {
+        appendOne(*info.attachments.depth, "depth ", width, height, true);
+    }
+    return line;
+}
+
+void logPassLine(const GLCommandSink::CensusState& state)
+{
+    if (state.passLine.empty())
+    {
+        return;
+    }
+    YA_CORE_INFO("[OpenGL] pass '{}': {} draw{} -> {}", state.passLabel, state.passDraws,
+                 state.passDraws == 1 ? "" : "s", state.passLine);
+}
+
+void logFirstDrawOfPass(GLCommandSink::CensusState& state, uint32_t instance)
+{    GLint viewport[4]{};
     GLint scissor[4]{};
     GLint drawFramebuffer = 0;
     glGetIntegerv(GL_VIEWPORT, viewport);
@@ -789,8 +841,16 @@ void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
     // A raster rendering is this engine's pass boundary: the graph labels it, and so does the
     // compose chain. Its label is the pass name the census reports, more specific than the
     // enclosing GPU pass (a graph pass may open several raster renderings).
-    _census.labels.push_back(info.label);
-    _census.passDrawLogged = false;
+    _census.labels.push_back(info.label);    _census.passDrawLogged = false;
+    _census.passDraws      = 0;
+    _census.passLine.clear();
+    // The label is the begin's, not the end's: a caller may end with a default-constructed
+    // RenderingInfo, and a line that says "None" for a pass that named itself is worse than none.
+    _census.passLabel = info.label;
+    if (censusEnabled())
+    {
+        _census.passLine = describeAttachments(info);
+    }
     const float width  = std::max(info.attachments.renderArea.extent.x, 0.0f);
     const float height = std::max(info.attachments.renderArea.extent.y, 0.0f);
     _passHeight        = static_cast<int32_t>(height);
@@ -898,6 +958,10 @@ void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
 
 void GLCommandSink::applyEndRendering(const RenderingInfo& info)
 {
+    if (censusEnabled())
+    {
+        logPassLine(_census);
+    }
     (void)info;
     if (!_census.labels.empty())
     {
