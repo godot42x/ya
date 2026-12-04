@@ -14,6 +14,7 @@
 #include "RHI/Core/Swapchain.h"
 #include "RHI/Render.h"
 
+#include <cstdlib>
 #include <limits>
 
 namespace ya
@@ -163,6 +164,18 @@ void DisplayComposer::recordDisplayCompose(const FSurfaceImage&    backdrop,
     if (!presentationImage) {
         return;
     }
+    // One line per hop, opt-in. The compose chain is where "the frame is blank" is decided, and the
+    // answer is usually which image arrived and in what encoding -- including "no image at all".
+    static const bool traceCompose = std::getenv("YA_COMPOSE_TRACE") != nullptr;
+    if (traceCompose)
+    {
+        YA_CORE_INFO("[Surface] compose: backdrop {}, presentation image {}, surface format {}, encoding {}",
+                     backdrop.hasImage() ? "present" : "absent",
+                     presentationImage ? "present" : "absent",
+                     static_cast<int>(getSwapchain() ? getSwapchain()->getFormat() : EFormat::Undefined),
+                     static_cast<int>(backdrop.encoding));
+    }
+
     if (extensions) {
         // Contract: this hook runs before the presentation graph is built and
         // recorded, inside the already-open frame command buffer. Content
