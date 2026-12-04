@@ -204,7 +204,7 @@ void AppDesc::init(int argc, char** argv)
         .opt<std::string>("", {"screenshot"}, "Automation screenshot output PNG path")
         .opt<std::string>("", {"screenshot-target"}, "Automation screenshot target: viewport or presentation")
         .opt<bool>("", {"screenshot-hide-viewport-overlay"}, "Hide the editor viewport camera overlay in automation screenshots", "false")
-        .opt<uint64_t>("", {"screenshot-frame"}, "Earliest frame index allowed to request automation screenshot", "0")
+        .opt<uint64_t>("", {"screenshot-frame"}, "Automation screenshot frame: counted from the settle point with --screenshot-strict-tick, otherwise a floor on the frame index", "0")
         .opt<std::string>("", {"record-dir"}, "Automation: write every recorded frame into this directory")
         .opt<uint64_t>("", {"record-start"}, "Automation: first frame index to record", "0")
         .opt<uint64_t>("", {"record-count"}, "Automation: how many frames to record", "0")
@@ -227,7 +227,7 @@ void AppDesc::init(int argc, char** argv)
         .opt<bool>("", {"render-graph-trace"}, "Log render graph registry sync events and per-executor graph dumps", "false")
         .opt<bool>("",
                      {"screenshot-strict-tick"},
-                     "Capture exactly on --screenshot-frame instead of the first stable frame after it",
+                     "Wait for the scene to settle, then capture exactly --screenshot-frame frames later",
                      "false")
         .opt<bool>("", {"no-focus"}, "Run with a hidden window so a scripted run does not interrupt the desktop", "false")
         .opt<bool>("", {"focus"}, "Force the window to take focus even for a scripted run", "false")
