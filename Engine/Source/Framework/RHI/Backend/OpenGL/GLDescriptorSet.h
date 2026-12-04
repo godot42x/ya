@@ -15,7 +15,7 @@ namespace ya
 
 struct GLRender;
 struct GLGraphicsPipeline;
-struct YA_RHI_BACKEND_API GLDescriptorHelper;
+struct YA_RHI_GL_API GLDescriptorHelper;
 
 /// The RHI's descriptor-set declaration, kept as data.
 ///
@@ -23,7 +23,7 @@ struct YA_RHI_BACKEND_API GLDescriptorHelper;
 /// texture UNITS the pipeline assigns when it links a program, so a layout only has to
 /// remember what was declared. The names in it are the join -- see
 /// DescriptorSetLayoutBinding::name.
-struct YA_RHI_BACKEND_API GLDescriptorSetLayout final : public IDescriptorSetLayout
+struct YA_RHI_GL_API GLDescriptorSetLayout final : public IDescriptorSetLayout
 {
   public:
     explicit GLDescriptorSetLayout(DescriptorSetLayoutDesc layout) : _layout(std::move(layout)) {}
@@ -39,7 +39,7 @@ struct YA_RHI_BACKEND_API GLDescriptorSetLayout final : public IDescriptorSetLay
 /// whose contents live in the device's helper (there is one context, so one table).
 /// The pool hands those identities out and forgets them on reset. A token is allocated
 /// as a stable address so a handle can never be confused with a reused one.
-struct YA_RHI_BACKEND_API GLDescriptorPool final : public IDescriptorPool
+struct YA_RHI_GL_API GLDescriptorPool final : public IDescriptorPool
 {
   public:
     explicit GLDescriptorPool(GLRender& render);
@@ -68,7 +68,7 @@ struct YA_RHI_BACKEND_API GLDescriptorPool final : public IDescriptorPool
 /// this resolves the descriptor data and installs it there. Nothing here guesses at an
 /// index: a binding the pipeline did not declare, or a descriptor that was never
 /// written, is a named refusal and the draw keeps its previous GL binding.
-struct YA_RHI_BACKEND_API GLDescriptorHelper final : public IDescriptorSetHelper
+struct YA_RHI_GL_API GLDescriptorHelper final : public IDescriptorSetHelper
 {
   public:
     explicit GLDescriptorHelper(GLRender& render) : _render(render) {}

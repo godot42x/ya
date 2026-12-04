@@ -25,7 +25,7 @@ class CommandBuffer;
 /// surface that is not a window (a tray popup, an offscreen drawable) has nothing here
 /// that assumes one. The INativeWindow pointer is the RHI's own accessor, taken by
 /// upcast at construction -- no RTTI, no concrete platform type.
-struct YA_RHI_BACKEND_API GLRenderSurfaceContext final : IRenderSurfaceContext
+struct YA_RHI_GL_API GLRenderSurfaceContext final : IRenderSurfaceContext
 {
   public:
     GLRenderSurfaceContext(GLRender& render, INativeWindow& window, const SwapchainCreateInfo& ci);

@@ -12,7 +12,7 @@ namespace ya
 {
 struct VulkanRender;
 
-struct YA_RHI_BACKEND_API VulkanDescriptorSetLayout : public ya::IDescriptorSetLayout
+struct YA_RHI_VULKAN_API VulkanDescriptorSetLayout : public ya::IDescriptorSetLayout
 {
     VulkanRender*               _render = nullptr;
     VkDescriptorSetLayout       _handle = VK_NULL_HANDLE;
@@ -29,7 +29,7 @@ struct YA_RHI_BACKEND_API VulkanDescriptorSetLayout : public ya::IDescriptorSetL
     VkDescriptorSetLayout getVkHandle() const { return _handle; }
 };
 
-struct YA_RHI_BACKEND_API VulkanDescriptorPool : public IDescriptorPool
+struct YA_RHI_VULKAN_API VulkanDescriptorPool : public IDescriptorPool
 {
     VulkanRender*    _render = nullptr;
     VkDescriptorPool _handle = VK_NULL_HANDLE;

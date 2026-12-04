@@ -26,7 +26,7 @@ struct GLRender;
 /// An entry is dropped as soon as one of its attachments is gone: the images are held as
 /// weak references, so a destroyed render target invalidates the entry on the next
 /// acquire instead of leaving a framebuffer that points at a deleted texture name.
-class YA_RHI_BACKEND_API GLFrameBufferCache final
+class YA_RHI_GL_API GLFrameBufferCache final
 {
   public:
     explicit GLFrameBufferCache(GLRender& render);

@@ -18,7 +18,7 @@ namespace ya
 /// about the same state. So these caches belong to the DEVICE (one per
 /// context), and the sink reads and writes them instead of carrying members of
 /// its own.
-struct YA_RHI_BACKEND_API GLState
+struct YA_RHI_GL_API GLState
 {
     static constexpr uint32_t kMaxVertexSlots = 8;
 

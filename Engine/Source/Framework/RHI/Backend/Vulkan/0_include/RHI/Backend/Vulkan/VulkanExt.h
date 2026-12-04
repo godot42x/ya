@@ -16,7 +16,7 @@ namespace ya
 
 struct VulkanRender;
 
-struct YA_RHI_BACKEND_API VulkanDebugUtils
+struct YA_RHI_VULKAN_API VulkanDebugUtils
 {
     struct ObjectKey
     {

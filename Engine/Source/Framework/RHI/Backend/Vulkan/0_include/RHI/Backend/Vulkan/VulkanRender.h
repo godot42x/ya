@@ -71,7 +71,7 @@ struct PhysicalDeviceCandidate
     int                        score            = 0;
 };
 
-struct YA_RHI_BACKEND_API VulkanRender : public IRender
+struct YA_RHI_VULKAN_API VulkanRender : public IRender
 {
     friend struct VulkanUtils;
     friend struct VulkanRenderPass;

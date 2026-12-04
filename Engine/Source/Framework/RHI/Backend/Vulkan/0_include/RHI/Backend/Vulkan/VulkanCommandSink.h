@@ -20,7 +20,7 @@ struct VulkanQueue;
  * virtual command buffer called directly. Nothing here is reachable per command from outside -- the
  * facade owns the recording and the sink only sees a completed stream.
  */
-class YA_RHI_BACKEND_API VulkanCommandSink final : public ICommandSink
+class YA_RHI_VULKAN_API VulkanCommandSink final : public ICommandSink
 {
   public:
     VulkanCommandSink(VulkanRender* render, VkCommandBuffer commandBuffer)
@@ -160,7 +160,7 @@ class YA_RHI_BACKEND_API VulkanCommandSink final : public ICommandSink
     friend struct VulkanRender;
 };
 
-struct YA_RHI_BACKEND_API VulkanCommandPool : disable_copy
+struct YA_RHI_VULKAN_API VulkanCommandPool : disable_copy
 {
     VkCommandPool _handle = VK_NULL_HANDLE;
 

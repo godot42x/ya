@@ -29,7 +29,7 @@ struct VulkanSwapChainSupportDetails
 
 struct VulkanRender;
 
-struct YA_RHI_BACKEND_API VulkanSwapChain : public ISwapchain
+struct YA_RHI_VULKAN_API VulkanSwapChain : public ISwapchain
 {
     VulkanRender *_render = nullptr;
     VkSurfaceKHR  _surface = VK_NULL_HANDLE;

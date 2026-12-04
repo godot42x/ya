@@ -27,7 +27,7 @@ class CommandBuffer;
 struct VulkanRender;
 struct VulkanRenderPass;
 
-struct YA_RHI_BACKEND_API VulkanPipelineLayout : public IPipelineLayout
+struct YA_RHI_VULKAN_API VulkanPipelineLayout : public IPipelineLayout
 {
     std::string        _label;
     VulkanRender*      _render         = nullptr;
@@ -62,7 +62,7 @@ struct YA_RHI_BACKEND_API VulkanPipelineLayout : public IPipelineLayout
 
 
 
-struct YA_RHI_BACKEND_API VulkanPipeline : public ya::IGraphicsPipeline
+struct YA_RHI_VULKAN_API VulkanPipeline : public ya::IGraphicsPipeline
 {
   public:
     FName _name;
@@ -163,7 +163,7 @@ struct YA_RHI_BACKEND_API VulkanPipeline : public ya::IGraphicsPipeline
     static VkShaderModule createShaderModule(VkDevice device, const std::vector<uint32_t>& spv_binary);
 };
 
-struct YA_RHI_BACKEND_API VulkanMeshPipeline : public ya::IMeshPipeline
+struct YA_RHI_VULKAN_API VulkanMeshPipeline : public ya::IMeshPipeline
 {
     VkPipeline    _pipeline = VK_NULL_HANDLE;
     VulkanRender* _render   = nullptr;
@@ -189,7 +189,7 @@ struct YA_RHI_BACKEND_API VulkanMeshPipeline : public ya::IMeshPipeline
     void cleanup();
 };
 
-struct YA_RHI_BACKEND_API VulkanComputePipeline : public ya::IComputePipeline
+struct YA_RHI_VULKAN_API VulkanComputePipeline : public ya::IComputePipeline
 {
     VkPipeline            _pipeline       = VK_NULL_HANDLE;
     VulkanRender*         _render         = nullptr;

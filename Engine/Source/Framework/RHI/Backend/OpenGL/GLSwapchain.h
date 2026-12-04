@@ -17,7 +17,7 @@ namespace ya
 /// asked, so no object holds a stale one. The format is the one the window was
 /// created with (SDL's 8-bit RGBA colour buffer); GL negotiates nothing with a
 /// drawable, so re-reading it every frame would only invent a second answer.
-struct YA_RHI_BACKEND_API GLSwapchain final : ISwapchain
+struct YA_RHI_GL_API GLSwapchain final : ISwapchain
 {
   public:
     GLSwapchain(INativePresentationSurface& surface, const SwapchainCreateInfo& ci);

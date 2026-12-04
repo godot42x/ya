@@ -22,7 +22,7 @@ namespace ya
 {
 
 /// The GL device: one context, one state, one sink.
-struct YA_RHI_BACKEND_API GLRender final : public IRender
+struct YA_RHI_GL_API GLRender final : public IRender
 {
   public:
     GLRender() = default;

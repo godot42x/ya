@@ -10,7 +10,7 @@
 namespace ya
 {
 
-struct YA_RHI_BACKEND_API VulkanFrameBuffer : public IFrameBuffer
+struct YA_RHI_VULKAN_API VulkanFrameBuffer : public IFrameBuffer
 {
     // TODO: replace render with logicalDevice if without other sub access
     VulkanRender* render{};

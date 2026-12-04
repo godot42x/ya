@@ -14,7 +14,7 @@ namespace ya
 class CommandBuffer;
 struct VulkanRender;
 
-struct YA_RHI_BACKEND_API VulkanRenderSurfaceContext final : IRenderSurfaceContext
+struct YA_RHI_VULKAN_API VulkanRenderSurfaceContext final : IRenderSurfaceContext
 {
     VulkanRender*  _render       = nullptr;
     INativeWindow* _window       = nullptr;

@@ -29,7 +29,7 @@ struct GLGraphicsPipeline;
 /// pipeline is current, which descriptor sets are bound, and the pass's framebuffer.
 /// Those are command-stream facts (a bind the caller recorded), not GL state, and they
 /// are reset with the stream.
-class YA_RHI_BACKEND_API GLCommandSink final : public ICommandSink
+class YA_RHI_GL_API GLCommandSink final : public ICommandSink
 {
   public:
     explicit GLCommandSink(GLRender& render);

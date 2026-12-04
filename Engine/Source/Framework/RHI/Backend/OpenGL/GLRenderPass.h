@@ -23,7 +23,7 @@ struct IFrameBuffer;
 /// Every GL call goes through the device's GLState: the framebuffer and the
 /// viewport are single pieces of context state, and writing them behind the cache
 /// would leave the next bind believing it is already current.
-struct YA_RHI_BACKEND_API GLRenderPass final : public IRenderPass
+struct YA_RHI_GL_API GLRenderPass final : public IRenderPass
 {
   public:
     explicit GLRenderPass(GLRender& render);

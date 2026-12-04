@@ -1,6 +1,11 @@
 -- A backend is a BUILD choice: the option decides whether its sources and the
 -- target that constructs its concrete types are in the graph at all. Each
 -- backend is its own target and they never mix.
+--
+-- Each target carries its OWN export macro, because the macro has to resolve per
+-- module, not per target graph: its own TUs must see dllexport, and a sibling that
+-- includes its headers (ya-rhi-backends does) must see dllimport. Sharing one macro
+-- would make every consumer's TU claim to export the other backend's symbols.
 
 -- Generic backend glue: platform-independent image decode (STB) and the
 -- CPU-side pixel builders the builtin textures need, driven through the RHI
@@ -8,7 +13,7 @@
 -- Dispatcher TUs that switch on ERenderAPI live in ya-rhi-backends, not here.
 target("ya-rhi-backend-common")
     set_kind(ya_target_kind())
-    ya_std_module("YA_RHI_BACKEND_API")
+    ya_std_module("YA_RHI_BACKEND_COMMON_API")
     -- The common glue layer's own public root: RHI/Backend/TextureLibrary.h
     -- (BuiltinTextureLibrary) belongs here, not to a concrete backend that
     -- shares this directory.
@@ -29,7 +34,7 @@ target("ya-rhi-backend-common")
 if ya_has_vulkan_backend() then
     target("ya-rhi-vulkan")
         set_kind(ya_target_kind())
-        ya_std_module("YA_RHI_BACKEND_API")
+        ya_std_module("YA_RHI_VULKAN_API")
         -- The Vulkan backend's public headers (RHI/Backend/Vulkan/*) belong to
         -- this target, not to the platform-independent backend-common layer.
         add_includedirs("./Vulkan/0_include", { public = true })
@@ -54,7 +59,7 @@ end
 if ya_has_opengl_backend() then
     target("ya-rhi-gl")
         set_kind(ya_target_kind())
-        ya_std_module("YA_RHI_BACKEND_API")
+        ya_std_module("YA_RHI_GL_API")
         add_includedirs("./OpenGL", { public = true })
         add_files("OpenGL/OpenGLFormat.cpp", "OpenGL/OpenGLImage.cpp",
             "OpenGL/OpenGLBuffer.cpp", "OpenGL/OpenGLSampler.cpp",

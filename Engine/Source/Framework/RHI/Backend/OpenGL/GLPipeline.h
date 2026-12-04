@@ -31,7 +31,7 @@ namespace gl
 /// "needs GLSL 460, this context accepts GLSL 410". A source with no `#version` is
 /// refused for the same reason: GL would compile it as GLSL 110, which cannot
 /// declare the layout qualifiers a program of this backend uses.
-[[nodiscard]] YA_RHI_BACKEND_API std::string glslSourceRefusal(const char* source, std::string_view label, EGlslDialect dialect,
+[[nodiscard]] YA_RHI_GL_API std::string glslSourceRefusal(const char* source, std::string_view label, EGlslDialect dialect,
                                                                uint32_t glslVersion);
 
 /// Why a shader description could not become a GL program. Named because the alternative --
@@ -47,7 +47,7 @@ enum class EProgramFailure
     RefusedCapability, ///< the module asks for what the compatible-pipeline target rules out
 };
 
-[[nodiscard]] YA_RHI_BACKEND_API const char* programFailureName(EProgramFailure failure);
+[[nodiscard]] YA_RHI_GL_API const char* programFailureName(EProgramFailure failure);
 
 /// One failed translation, in the shape both the log line and the tests read.
 struct FProgramFailure
@@ -150,13 +150,13 @@ struct GLViewportRect
 
 /// The GL rectangle for an RHI viewport, or nothing with the reason when GL has no legal rectangle
 /// for it (zero or negative width, zero height). The caller refuses by name rather than clamping.
-[[nodiscard]] YA_RHI_BACKEND_API std::optional<GLViewportRect> glViewportForGL(float x,
+[[nodiscard]] YA_RHI_GL_API std::optional<GLViewportRect> glViewportForGL(float x,
                                                                               float y,
                                                                               float width,
                                                                               float height,
                                                                               std::string* refusal);
 
-[[nodiscard]] YA_RHI_BACKEND_API GLLinkPlan glPlanBindings(
+[[nodiscard]] YA_RHI_GL_API GLLinkPlan glPlanBindings(
     const std::vector<DescriptorSetLayoutDesc>&                  sets,
     const std::map<std::pair<uint32_t, uint32_t>, std::string>& reflectedNames);
 
@@ -166,7 +166,7 @@ struct GLViewportRect
 /// state immediately, at bind time, so there is nothing to record. The state is
 /// applied here rather than in the command sink because it is a property of THIS
 /// pipeline -- the sink only knows which pipeline is current.
-struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
+struct YA_RHI_GL_API GLGraphicsPipeline final : public IGraphicsPipeline
 {
   public:
     static std::shared_ptr<GLGraphicsPipeline> create(IRender* render);
@@ -321,7 +321,7 @@ struct YA_RHI_BACKEND_API GLGraphicsPipeline final : public IGraphicsPipeline
 /// a linked program, because they depend on which blocks and samplers that program actually
 /// has. The ranges are kept because the emulation is per member: a program resolves each one's
 /// uniform location, and the ranges are what says which of them a recorder call may write.
-struct YA_RHI_BACKEND_API GLPipelineLayout final : public IPipelineLayout
+struct YA_RHI_GL_API GLPipelineLayout final : public IPipelineLayout
 {
   public:
     GLPipelineLayout(std::string label, std::vector<DescriptorSetLayoutDesc> descriptorSetLayouts,
