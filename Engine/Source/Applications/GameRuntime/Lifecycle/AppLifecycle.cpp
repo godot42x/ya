@@ -780,6 +780,11 @@ void App::quit()
     // device is still alive so refs outliving teardown see no dangling device.
     AssetManager::get()->clearDerivedAssetSlots();
 
+    // Queued offscreen jobs capture their render targets. Draining the queue here releases those
+    // resources while the device is alive; the queue's own destructor would run after it and free
+    // them against a destroyed backend, which aborts inside the driver.
+    app.getTaskManager().cancelPending();
+
     if (app._renderSubsystem->runtime()) {
         // The owner destroys the coordinator before the runtime it records through.
         app._renderSubsystem->shutdown(/*bRenderAlreadyIdle=*/true);
