@@ -11,6 +11,10 @@ process tree's resident memory every 15 s, and then reports:
 
 The growth verdict is deliberately crude -- end above start by 25% and 64 MiB fails -- because a soak
 that tries to be clever about leak detection lies more than it helps.
+
+On OpenGL the run also carries the backend's own census (YA_GL_CENSUS): a per-class line every 15 s,
+judged class by class with the same 25% + 16 MiB rule. RSS says the process is flat; the census says
+which kind of resource is flat, which is the question an allocator-less backend has to answer itself.
 """
 import argparse
 import json
@@ -22,8 +26,10 @@ import subprocess
 import sys
 import time
 
-BANNERS = {"Vulkan": "Vulkan instance created successfully", "OpenGL": "OpenGLRender: "}
+BANNERS = {"Vulkan": "Vulkan instance created successfully", "OpenGL": "GL device up:"}
 ERROR_MARKERS = ("[Error]", "[ERROR]", "GL_INVALID", "VUID-", "GLD_")
+CENSUS_SAMPLE = re.compile(r"\[OpenGL\] gpu memory sample:(.*?)total=([\d.]+)")
+CENSUS_CLASS = re.compile(r"(\w+)=([\d.]+)")
 # The editor spends its first seconds loading the project; judging growth from t=0 measures that.
 SETTLE_SECONDS = 60
 SAMPLE_SECONDS = 15
@@ -60,12 +66,16 @@ def main():
     command = [
         "xmake", "run", "ya-runtime",
         f"--ya-project={args.project}",
+        f"--render-api={args.backend.lower()}",
         "--editor",
         f"--max-lifetime-seconds={args.seconds}",
         "--log-level=info",
     ]
     env = os.environ.copy()
     env["YA_RHI"] = args.backend
+    if args.backend == "OpenGL":
+        # The census is opt-in in the backend; a soak is exactly the run that wants it.
+        env["YA_GL_CENSUS"] = "1"
     samples = []
     started = time.monotonic()
     with log_path.open("w", encoding="utf-8") as log:
@@ -91,6 +101,24 @@ def main():
     last = settled[-1]["rssMiB"] if settled else 0.0
     peak = max((entry["rssMiB"] for entry in usable), default=0.0)
 
+    census_samples = []
+    for line in body.splitlines():
+        match = CENSUS_SAMPLE.search(line)
+        if match is None:
+            continue
+        entry = {name: float(value) for name, value in CENSUS_CLASS.findall(match.group(1))}
+        entry["total"] = float(match.group(2))
+        census_samples.append(entry)
+    # The first samples are still loading, exactly as the RSS window is: judge from the settle point.
+    settled_census = census_samples[SETTLE_SECONDS // SAMPLE_SECONDS:] or census_samples
+    census_growth = {}
+    for name in sorted({key for entry in settled_census for key in entry}):
+        first = next((entry[name] for entry in settled_census if name in entry), None)
+        last = next((entry[name] for entry in reversed(settled_census) if name in entry), None)
+        if first is None or last is None:
+            continue
+        census_growth[name] = {"firstMiB": round(first, 1), "lastMiB": round(last, 1)}
+
     problems = []
     if process.returncode != 0:
         problems.append(f"exit={process.returncode}")
@@ -102,6 +130,13 @@ def main():
     # the settled footprint running away -- 25% plus 64 MiB is the line this gate draws.
     if settled and last > first * 1.25 + 64.0:
         problems.append(f"RSS grew from {first:.0f} to {last:.0f} MiB after the {SETTLE_SECONDS} s settle window")
+    # One row per resource class, stricter than the RSS rule: the census counts bytes this backend
+    # handed out, so it does not have to absorb allocator slack. A class that grows by 10% and 16 MiB
+    # in the settled window is accumulating, however flat the process looks.
+    for name, growth in census_growth.items():
+        if growth["lastMiB"] > growth["firstMiB"] * 1.10 + 16.0:
+            problems.append(f"gpu memory class '{name}' grew from {growth['firstMiB']:.1f} to "
+                            f"{growth['lastMiB']:.1f} MiB after the {SETTLE_SECONDS} s settle window")
 
     report = {
         "backend": args.backend,
@@ -112,6 +147,7 @@ def main():
         "errorLines": len(errors),
         "rss": {"settledMiB": first, "lastMiB": last, "peakMiB": peak, "settleSeconds": SETTLE_SECONDS,
                 "samples": samples},
+        "gpuMemory": {"samples": census_samples, "growth": census_growth},
         "problems": problems,
     }
     (out / f"soak-{args.backend}.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
@@ -119,8 +155,13 @@ def main():
     if problems:
         print(f"editor soak on {args.backend}: FAILED -- " + "; ".join(problems))
         return 1
+    census_note = ""
+    if census_growth:
+        rows = ", ".join(f"{name} {growth['firstMiB']:.0f}->{growth['lastMiB']:.0f}"
+                         for name, growth in census_growth.items())
+        census_note = f", gpu memory {rows} MiB"
     print(f"editor soak on {args.backend}: {elapsed:.0f} s, {len(usable)} samples, RSS after the "
-          f"{SETTLE_SECONDS} s settle {first:.0f} -> {last:.0f} MiB (peak {peak:.0f}), no errors")
+          f"{SETTLE_SECONDS} s settle {first:.0f} -> {last:.0f} MiB (peak {peak:.0f}){census_note}, no errors")
     return 0
 
 
