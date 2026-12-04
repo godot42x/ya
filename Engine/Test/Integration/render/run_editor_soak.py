@@ -113,11 +113,11 @@ def main():
     settled_census = census_samples[SETTLE_SECONDS // SAMPLE_SECONDS:] or census_samples
     census_growth = {}
     for name in sorted({key for entry in settled_census for key in entry}):
-        first = next((entry[name] for entry in settled_census if name in entry), None)
-        last = next((entry[name] for entry in reversed(settled_census) if name in entry), None)
-        if first is None or last is None:
+        first_mib = next((entry[name] for entry in settled_census if name in entry), None)
+        last_mib = next((entry[name] for entry in reversed(settled_census) if name in entry), None)
+        if first_mib is None or last_mib is None:
             continue
-        census_growth[name] = {"firstMiB": round(first, 1), "lastMiB": round(last, 1)}
+        census_growth[name] = {"firstMiB": round(first_mib, 1), "lastMiB": round(last_mib, 1)}
 
     problems = []
     if process.returncode != 0:
