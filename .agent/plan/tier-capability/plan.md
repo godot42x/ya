@@ -50,9 +50,6 @@
 
 ## 下一步（未做）
 
-1. **GUI-only 应用的档位输入**：只链 `ya-gui-host` 的应用看不到档位表，
-   `FGUIWindowHostConfig::screenIndexStrategy` 只能留默认；无 base-vertex 的设备上现在是
-   `GUIAppHost::init` 具名拒绝。真要接的话得让这类应用也能拿到能力位（传能力位而不是档位名）。
-2. 表里补 pass 集合与着色器变体字段（现在只有编码与位宽）。
-3. web 档位落地时**成为这张表的一行**，不另起选择器（`--ya_capability=gles3` 现在只是 configure 参数、
+1. 表里补 pass 集合与着色器变体字段（现在只有编码与位宽）。
+2. web 档位落地时**成为这张表的一行**，不另起选择器（`--ya_capability=gles3` 现在只是 configure 参数、
    C++ 无人读取）。

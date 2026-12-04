@@ -79,9 +79,8 @@ struct YA_RENDER_2D_API ScreenDrawPipelines
     /// pipeline, and a per-record query is where a second opinion about it creeps in.
     [[nodiscard]] bool deviceBaseVertexDraw() const { return _bDeviceBaseVertexDraw; }
     [[nodiscard]] EScreenIndexStrategy indexStrategy() const { return _indexStrategy; }
-    /// Whether a batch keeps batch-local indices. The strategy and the device both have to agree:
-    /// a strategy that asks for base-vertex draws on a device without them is a refusal, not a
-    /// silent fallback to the other encoding.
+    /// Whether a batch keeps batch-local indices: the caller's preference AND what the device can
+    /// do. DeviceDefault on a device without base-vertex draws is not a refusal; it is the fold.
     [[nodiscard]] bool bBatchLocalIndices() const
     {
         return _indexStrategy == EScreenIndexStrategy::DeviceDefault && _bDeviceBaseVertexDraw;

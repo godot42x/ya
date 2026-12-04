@@ -196,10 +196,10 @@ void ScreenDrawPipelines::init(IRender* render, EScreenIndexStrategy strategy)
     _render                = render;
     _bDeviceBaseVertexDraw = render != nullptr && render->getCapabilities().baseVertexDraw;
     _indexStrategy         = strategy;
-    // Asking for base-vertex draws on a device that has none is a request the device cannot meet.
-    // Saying so here keeps the other encoding from being chosen silently under this one's name.
-    YA_CORE_ASSERT(strategy != EScreenIndexStrategy::DeviceDefault || _bDeviceBaseVertexDraw || render == nullptr,
-                   "this tier draws with a base vertex, which this device cannot do");
+    // DeviceDefault is a preference, not a demand: a device without base-vertex draws folds the base
+    // into the written indices instead, and bBatchLocalIndices() is the one place that answers both
+    // halves. A tier that cannot run on this device is refused where the tier table lives
+    // (RenderRuntime), before anything reaches the batcher.
     const PipelineLayoutDesc layoutDesc = screenPipelineLayoutDesc();
     _frameUboDSL = IDescriptorSetLayout::create(render, layoutDesc.descriptorSetLayouts[0]);
     _resourceDSL = IDescriptorSetLayout::create(render, layoutDesc.descriptorSetLayouts[1]);
