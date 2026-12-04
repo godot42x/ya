@@ -65,6 +65,7 @@ void AssetTextureManager::clear()
         _sourcePathToKeys.clear();
         _textureName2Key.clear();
         _pendingTextureBatchMemoryLoads.clear();
+        _pendingDecodeLoads.clear();
         _readyTextureBatchMemory.clear();
         _nextTextureBatchMemoryHandle = 1;
     }
@@ -436,6 +437,7 @@ void AssetTextureManager::submitTextureLoad(const std::string&               key
         }
         serial                = ++_nextLoadSerial;
         it->second.loadSerial = serial;
+        _pendingDecodeLoads.insert(key);
     }
 
     TaskQueue::get().submitWithCallback(
@@ -467,7 +469,13 @@ void AssetTextureManager::completeTextureLoad(const std::string&               k
     {
         std::lock_guard lock(_mutex);
         auto            it = _entries.find(key);
-        if (it == _entries.end() || it->second.loadSerial != serial) {
+        if (it == _entries.end()) {
+            // The entry is gone (unload/unregister), so nothing is in flight for it any more.
+            _pendingDecodeLoads.erase(key);
+            return;
+        }
+        if (it->second.loadSerial != serial) {
+            // A newer load bumped the serial and re-registered the key: that one is still in flight.
             return;
         }
         label = it->second.filepath;
@@ -492,6 +500,7 @@ void AssetTextureManager::completeTextureLoad(const std::string&               k
             it->second.channels = decoded.channels;
         }
         update = updateSlotLocked(it->second, texture);
+        _pendingDecodeLoads.erase(key);
     }
     dispatchSlotUpdate(std::move(update), texture);
 
@@ -821,7 +830,7 @@ void AssetTextureManager::fillStats(AssetManager::CacheStats& stats) const
 size_t AssetTextureManager::pendingLoadCount() const
 {
     std::lock_guard lock(_mutex);
-    return _pendingTextureBatchMemoryLoads.size();
+    return _pendingDecodeLoads.size() + _pendingTextureBatchMemoryLoads.size();
 }
 
 } // namespace ya
