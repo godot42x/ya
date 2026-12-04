@@ -44,6 +44,18 @@ class YA_RHI_GL_API GLCommandSink final : public ICommandSink
     /// before it stops accepting commands (see CommandBuffer::refused). Left empty when the whole
     /// stream replayed.
     [[nodiscard]] std::string_view lastRefusal() const override { return _refusal; }
+
+    /// What the replay did with the draws of the stream it just finished. `recorded` is the side
+    /// RenderCounters also counts, `issued` means a GL draw call actually happened, and `refused`
+    /// means the draw was dropped for a named reason: a blank frame cannot tell the three apart.
+    struct DrawCensus
+    {
+        uint32_t recorded = 0;
+        uint32_t issued   = 0;
+        uint32_t refused  = 0;
+    };
+    [[nodiscard]] const DrawCensus& drawCensus() const { return _census; }
+    [[nodiscard]] std::string_view  drawCensusRefusals() const { return _censusRefusals; }
     void                flush() override;
     CommandBufferHandle getHandle() const override;
     bool                begin(bool oneTimeSubmit) override;
@@ -116,6 +128,9 @@ class YA_RHI_GL_API GLCommandSink final : public ICommandSink
     /// The first command of the last execute() this sink could not replay; empty when it replayed
     /// all of it. Reset per execute(), so one report belongs to one stream.
     std::string                      _refusal;
+    /// Per-stream draw census; begin() resets it so one buffer reports one stream.
+    DrawCensus  _census;
+    std::string _censusRefusals;
 };
 
 } // namespace ya

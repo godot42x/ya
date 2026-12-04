@@ -10,6 +10,7 @@
 #include <vector>
 
 #if YA_HAVE_GL_BACKEND
+    #include "GLRender.h"
 
 namespace ya
 {
@@ -66,6 +67,15 @@ TEST(GLRenderCounters, CountsWhatTheFrameRecordsAndResetsAtTheBoundary)
     const RenderCounters recorded = renderCountersSnapshot();
     EXPECT_EQ(recorded.drawCount, 2u);
     EXPECT_EQ(recorded.drawIndexedCount, 1u);
+
+    auto* glRender = dynamic_cast<GLRender*>(render.get());
+    ASSERT_NE(glRender, nullptr);
+    const GLCommandSink::DrawCensus& census = glRender->sink().drawCensus();
+    // The three counters answer what a blank frame cannot: these draws were recorded, none of
+    // them was issued (no pipeline is bound), and each was refused under a named reason.
+    EXPECT_EQ(census.recorded, 3u);
+    EXPECT_EQ(census.issued, 0u);
+    EXPECT_EQ(census.refused, 3u);
 
     render->beginRecordedFrame();
     const RenderCounters reset = renderCountersSnapshot();

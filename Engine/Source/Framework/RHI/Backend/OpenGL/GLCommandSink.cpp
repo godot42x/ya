@@ -18,6 +18,7 @@
 #include <Core/Log.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <format>
 #include <vector>
@@ -201,6 +202,27 @@ void GLCommandSink::execute(const CommandStream& stream)
     replayCommands(*this, stream);
 }
 
+namespace
+{
+
+/// A draw this stream recorded but could not issue, under the name the refusal is reported by:
+/// a line that says only "refused 3" would leave the reader exactly where the blank frame did.
+void countRefusedDraw(GLCommandSink::DrawCensus& census, std::string& refusalNames, std::string_view reason)
+{
+    census.refused += 1;
+    // One name per distinct reason: the line is for reading, not for counting duplicates.
+    if (refusalNames.find(reason) == std::string::npos)
+    {
+        if (!refusalNames.empty())
+        {
+            refusalNames += ", ";
+        }
+        refusalNames += reason;
+    }
+}
+
+} // namespace
+
 void GLCommandSink::refuseCommand(std::string_view commandName)
 {
     if (_refusal.empty()) {
@@ -232,6 +254,8 @@ bool GLCommandSink::begin(bool oneTimeSubmit)
     _viewportSign      = 1.0f;
     _viewportSignDirty = true;
     _descriptorSets.clear();
+    _census = DrawCensus{};
+    _censusRefusals.clear();
     return true;
 }
 
@@ -248,6 +272,20 @@ bool GLCommandSink::end()
         complete = false;
     }
     glFlush();
+
+    if (_census.recorded > 0 || _census.refused > 0)
+    {
+        // Opt-in: a line per command buffer would otherwise be a line per frame, and the numbers
+        // only mean something while someone is asking the question.
+        static const bool logCensus = std::getenv("YA_GL_CENSUS") != nullptr;
+        if (logCensus)
+        {
+            const std::string refusals =
+                _censusRefusals.empty() ? std::string{} : " (" + _censusRefusals + ")";
+            YA_CORE_INFO("[OpenGL] draw census: recorded {} issued {} refused {}{}", _census.recorded,
+                         _census.issued, _census.refused, refusals);
+        }
+    }
     return complete;
 }
 
@@ -442,13 +480,16 @@ void GLCommandSink::applyDraw(uint32_t vertexCount, uint32_t instanceCount, uint
                               uint32_t firstInstance)
 {
     incrementRenderCounterDraw();
+    _census.recorded += 1;
     if (_pipeline == nullptr) {
+        countRefusedDraw(_census, _censusRefusals, "draw with no pipeline bound");
         return;
     }
     if (firstInstance != 0) {
         // glDrawArraysInstancedBaseInstance is GL 4.2; on the 4.1 ceiling the draw would
         // start at instance 0 instead, which is a wrong frame rather than a missing one.
         gl::reportUnimplemented("draw with a base instance (GL 4.2)");
+        countRefusedDraw(_census, _censusRefusals, "draw with a base instance (GL 4.2)");
         return;
     }
     if (vertexCount == 0 || instanceCount == 0) {
@@ -460,6 +501,7 @@ void GLCommandSink::applyDraw(uint32_t vertexCount, uint32_t instanceCount, uint
     }
     ensureVertexLayout();
     const GLenum mode = primitiveOf(_pipeline->getDesc().primitiveType);
+    _census.issued += 1;
     if (instanceCount == 1) {
         glDrawArrays(mode, static_cast<GLint>(firstVertex), static_cast<GLsizei>(vertexCount));
     }
@@ -473,11 +515,14 @@ void GLCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount
                                      int32_t vertexOffset, uint32_t firstInstance)
 {
     incrementRenderCounterDrawIndexed();
+    _census.recorded += 1;
     if (_pipeline == nullptr) {
+        countRefusedDraw(_census, _censusRefusals, "indexed draw with no pipeline bound");
         return;
     }
     if (firstInstance != 0) {
         gl::reportUnimplemented("indexed draw with a base instance (GL 4.2)");
+        countRefusedDraw(_census, _censusRefusals, "indexed draw with a base instance (GL 4.2)");
         return;
     }
     if (indexCount == 0 || instanceCount == 0) {
@@ -490,6 +535,7 @@ void GLCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount
     if (_state.indexBuffer() == 0) {
         YA_CORE_ERROR("GLCommandSink: indexed draw with no index buffer bound");
         refuseCommand("drawIndexed");
+        countRefusedDraw(_census, _censusRefusals, "indexed draw with no index buffer");
         return;
     }
     ensureVertexLayout();
@@ -498,6 +544,7 @@ void GLCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount
     const uint64_t indexBytes = _state.indexUses16Bit() ? 2 : 4;
     const auto*    offset =
         reinterpret_cast<const void*>(static_cast<uintptr_t>(_state.indexOffset() + indexBytes * firstIndex));
+    _census.issued += 1;
     if (instanceCount == 1) {
         glDrawElementsBaseVertex(mode, static_cast<GLsizei>(indexCount), indexType, offset, vertexOffset);
     }
@@ -510,6 +557,8 @@ void GLCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount
 void GLCommandSink::applyDrawIndirect(IBuffer*, uint64_t, uint32_t drawCount, uint32_t)
 {
     incrementRenderCounterIndirectDraw(std::max(1u, drawCount));
+    _census.recorded += 1;
+    countRefusedDraw(_census, _censusRefusals, "drawIndirect");
     // ARB_draw_indirect is GL 4.0, but the portable floor this backend declares is 3.3 and
     // the RHI's drawIndirect capability is false here, so nothing should reach this.
     gl::reportUnimplemented("drawIndirect");
@@ -518,12 +567,16 @@ void GLCommandSink::applyDrawIndirect(IBuffer*, uint64_t, uint32_t drawCount, ui
 void GLCommandSink::applyDrawIndexedIndirect(IBuffer*, uint64_t, uint32_t drawCount, uint32_t)
 {
     incrementRenderCounterIndirectDraw(std::max(1u, drawCount));
+    _census.recorded += 1;
+    countRefusedDraw(_census, _censusRefusals, "drawIndexedIndirect");
     gl::reportUnimplemented("drawIndexedIndirect");
 }
 
 void GLCommandSink::applyDrawIndexedIndirectCount(const CommandIndirectCount& info)
 {
     incrementRenderCounterIndirectDraw(std::max(1u, info.maxDrawCount));
+    _census.recorded += 1;
+    countRefusedDraw(_census, _censusRefusals, "drawIndexedIndirectCount");
     gl::reportUnimplemented("drawIndexedIndirectCount");
 }
 
