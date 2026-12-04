@@ -35,7 +35,8 @@ struct FPoolCapacityDecision
 
 /// The doubling rule on its own, so the decision can be tested without a device: grow to the
 /// next power of two, and refuse (leaving the capacity untouched) when the request exceeds
-/// the cap.
+/// the cap. The refusal check comes first on purpose: it is what keeps `next *= 2` away from the
+/// uint32 wraparound, so any future cap has to stay well below 2^31.
 [[nodiscard]] inline FPoolCapacityDecision planPoolCapacity(uint32_t current, uint32_t required, uint32_t maxCap)
 {
     FPoolCapacityDecision decision{.capacity = current, .required = required};
@@ -73,6 +74,8 @@ struct MaterialDescPool
     std::vector<uint64_t>            _uploadedParamVersions;
     std::vector<uint64_t>            _uploadedResourceVersions;
     uint32_t                         _capacity = 0;
+    // The last refusal this frame path printed, so an unchanged overflow does not print every frame.
+    uint32_t                         _refusedMaterialCount = 0;
 
     void init(IRender*                                                 render,
               stdptr<IDescriptorSetLayout>                             paramDSL,
@@ -94,9 +97,14 @@ struct MaterialDescPool
     {
         const FPoolCapacityDecision decision = planPoolCapacity(_capacity, materialCount, MAX_CAP);
         if (decision.bRefused) {
-            YA_CORE_ERROR("material pool refuses {} materials, above its cap of {}", materialCount, MAX_CAP);
+            // This runs from the draw path: one line per distinct overflow, not one per frame.
+            if (materialCount != _refusedMaterialCount) {
+                _refusedMaterialCount = materialCount;
+                YA_CORE_ERROR("material pool refuses {} materials, above its cap of {}", materialCount, MAX_CAP);
+            }
             return decision;
         }
+        _refusedMaterialCount = 0;
         if (decision.bGrow) {
             rebuild(decision.capacity);
         }
