@@ -334,6 +334,13 @@ CHECKS: tuple[Check, ...] = (
     # proof the rule can go red: a checker nobody has seen fail is a green light with no bulb.
     _row("asset-type-extensions", "ya_tools/checks/check_asset_extensions.py"),
     _row("asset-type-extensions-selftest", "ya_tools/checks/check_asset_extensions.py", "--self-test"),
+    # Shutdown order is only observable with a device: every frame can be right while the exit
+    # aborts, and which backend ran decides whether it is seen at all. Needs a built runtime, so
+    # it is an audit row (./ya ci) and never a per-commit one.
+    _row("runtime-teardown", "ya_tools/checks/check_runtime_teardown.py",
+         needs=("compile-db",), kind="audit",
+         fix="./ya b ya-runtime, then fix the teardown order the report names"),
+    _row("runtime-teardown-selftest", "ya_tools/checks/check_runtime_teardown.py", "--self-test"),
 )
 
 
