@@ -18,6 +18,7 @@
 - 拼错档名具名拒绝：`not a tier; expected frontier, compatible`。
 - `RenderProfileTest` 6 例 + `ScreenBatchIndexBaseTest` 5 例通过。
 - AssetClosure 帧 20 两档哈希相同（`8c56ebb1a01a`）：该场景纯 3D 不经过 ScreenDraw，相同是正确答案。
+- 12-03 review 的 6 条已逐条复核结案（2 条前提不成立），结论与落点见 `.agent/review/2026-12-04-review-followups-verification.md`。
 - 档位概念止于游戏引擎：`ScreenDrawPipelines` 只收「索引怎么寻址」这一个偏好，`bBatchLocalIndices()` 是「偏好 && 设备能力」的唯一答案；设备没有 base-vertex 绘制就折进索引，不报错。GUI 应用没有档位，定不下档位时由设备决定。档位本身跑不跑得起来由 `RenderRuntime` 在档位表所在的层拒绝。
 
 ## 未做 / 被推到后面的
