@@ -785,6 +785,12 @@ void App::quit()
     // them against a destroyed backend, which aborts inside the driver.
     app.getTaskManager().cancelPending();
 
+    // The game UI host owns the widget tree, whose texture catalog keeps a strong reference to
+    // every texture a widget painted with. It belongs to the same release-before-the-backend
+    // group as the asset caches above: released after it, the last owner calls into a backend
+    // that no longer exists (the packaged web run reported `deleteTexture` on a dead context).
+    app._gameUIHost.reset();
+
     if (app._renderSubsystem->runtime()) {
         // The owner destroys the coordinator before the runtime it records through.
         app._renderSubsystem->shutdown(/*bRenderAlreadyIdle=*/true);
