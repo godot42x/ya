@@ -91,6 +91,9 @@ struct GLBufferBinding
     uint32_t    binding = 0;
     uint32_t    count   = 1;
     uint32_t    point   = 0;
+    /// First element of this binding in the set's flat descriptor array, baked at build time
+    /// (see glFlatBindingBase): a draw indexes the array with it instead of searching.
+    uint32_t    flatBase = 0;
     std::string name;
 };
 
@@ -112,6 +115,7 @@ struct GLTextureBinding
     uint32_t    binding = 0;
     uint32_t    count   = 1;
     uint32_t    unit    = 0;
+    uint32_t    flatBase = 0; ///< as GLBufferBinding::flatBase, for the sampled-image arrays
     std::string name;
 };
 

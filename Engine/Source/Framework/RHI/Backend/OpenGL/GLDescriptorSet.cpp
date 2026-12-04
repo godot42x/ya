@@ -109,11 +109,34 @@ void GLDescriptorPool::resetPool()
     _tokens.clear();
 }
 
+uint32_t glFlatBindingBase(const DescriptorSetLayoutDesc& layout, uint32_t binding)
+{
+    uint32_t base = 0;
+    for (const DescriptorSetLayoutBinding& declared : layout.bindings) {
+        if (declared.binding == binding) {
+            return base;
+        }
+        base += declared.descriptorCount;
+    }
+    return kAbsentBinding;
+}
+
 void GLDescriptorHelper::registerDescriptorSet(DescriptorSetHandle set, const DescriptorSetLayoutDesc& layout)
 {
-    FSet& data   = _sets[set.ptr];
-    data.layout  = layout;
-    data.bindings.clear();
+    FSet& data     = _sets[set.ptr];
+    data.layout    = layout;
+
+    uint32_t total = 0;
+    for (const DescriptorSetLayoutBinding& declared : layout.bindings) {
+        total += declared.descriptorCount;
+    }
+    data.elements.assign(total, FElement{});
+    for (const DescriptorSetLayoutBinding& declared : layout.bindings) {
+        const uint32_t base = glFlatBindingBase(layout, declared.binding);
+        for (uint32_t element = 0; element < declared.descriptorCount; ++element) {
+            data.elements[base + element].type = declared.descriptorType;
+        }
+    }
 }
 
 void GLDescriptorHelper::forgetDescriptorSet(DescriptorSetHandle set)
@@ -124,7 +147,9 @@ void GLDescriptorHelper::forgetDescriptorSet(DescriptorSetHandle set)
 void GLDescriptorHelper::updateDescriptorSets(const std::vector<WriteDescriptorSet>& writes,
                                               const std::vector<CopyDescriptorSet>&  copies)
 {
-    auto elementsOf = [this](DescriptorSetHandle set, uint32_t binding, uint32_t count) -> std::vector<FElement>* {
+    auto elementsOf = [this](DescriptorSetHandle set, uint32_t binding, uint32_t count,
+                             uint32_t& outSlots) -> FElement* {
+        outSlots = 0;
         auto setIt = _sets.find(set.ptr);
         if (setIt == _sets.end()) {
             YA_CORE_ERROR("GLDescriptorHelper::updateDescriptorSets: set {} was never allocated by this device",
@@ -149,31 +174,35 @@ void GLDescriptorHelper::updateDescriptorSets(const std::vector<WriteDescriptorS
                           declared->descriptorCount);
             return nullptr;
         }
-        std::vector<FElement>& elements = data.bindings[binding];
-        elements.resize(declared->descriptorCount);
-        for (FElement& element : elements) {
-            element.type = declared->descriptorType;
+        const uint32_t base = glFlatBindingBase(data.layout, binding);
+        if (base == kAbsentBinding || base + declared->descriptorCount > data.elements.size()) {
+            YA_CORE_ERROR("GLDescriptorHelper::updateDescriptorSets: set '{}' binding {} has no flat range",
+                          data.layout.label,
+                          binding);
+            return nullptr;
         }
-        return &elements;
+        outSlots = declared->descriptorCount;
+        return data.elements.data() + base;
     };
 
     for (const WriteDescriptorSet& write : writes) {
         const uint32_t count = write.descriptorCount != 0
                                    ? write.descriptorCount
                                    : static_cast<uint32_t>(std::max(write.bufferInfos.size(), write.imageInfos.size()));
-        std::vector<FElement>* elements = elementsOf(write.dstSet, write.dstBinding, write.dstArrayElement + count);
+        uint32_t  slots    = 0;
+        FElement* elements = elementsOf(write.dstSet, write.dstBinding, write.dstArrayElement + count, slots);
         if (elements == nullptr) {
             continue;
         }
         for (uint32_t index = 0; index < count; ++index) {
             const uint32_t slot = write.dstArrayElement + index;
-            if (slot >= elements->size()) {
+            if (slot >= slots) {
                 YA_CORE_ERROR("GLDescriptorHelper::updateDescriptorSets: element {} is outside binding {}",
                               slot,
                               write.dstBinding);
                 break;
             }
-            FElement& element = (*elements)[slot];
+            FElement& element = elements[slot];
             switch (write.descriptorType) {
             case EPipelineDescriptorType::UniformBuffer:
             {
@@ -225,40 +254,27 @@ void GLDescriptorHelper::updateDescriptorSets(const std::vector<WriteDescriptorS
     }
 
     for (const CopyDescriptorSet& copy : copies) {
-        std::vector<FElement>* source = elementsOf(copy.srcSet, copy.srcBinding, copy.srcArrayElement + copy.descriptorCount);
-        std::vector<FElement>* target = elementsOf(copy.dstSet, copy.dstBinding, copy.dstArrayElement + copy.descriptorCount);
+        uint32_t  sourceSlots = 0;
+        uint32_t  targetSlots = 0;
+        FElement* source = elementsOf(copy.srcSet, copy.srcBinding, copy.srcArrayElement + copy.descriptorCount,
+                                      sourceSlots);
+        FElement* target = elementsOf(copy.dstSet, copy.dstBinding, copy.dstArrayElement + copy.descriptorCount,
+                                      targetSlots);
         if (source == nullptr || target == nullptr) {
             continue;
         }
         for (uint32_t index = 0; index < copy.descriptorCount; ++index) {
             const uint32_t srcSlot = copy.srcArrayElement + index;
             const uint32_t dstSlot = copy.dstArrayElement + index;
-            if (srcSlot >= source->size() || dstSlot >= target->size()) {
+            if (srcSlot >= sourceSlots || dstSlot >= targetSlots) {
                 YA_CORE_ERROR("GLDescriptorHelper::updateDescriptorSets: copy of element {} -> {} is outside its binding",
                               srcSlot,
                               dstSlot);
                 break;
             }
-            (*target)[dstSlot] = (*source)[srcSlot];
+            target[dstSlot] = source[srcSlot];
         }
     }
-}
-
-const GLDescriptorHelper::FElement* GLDescriptorHelper::resolve(const std::vector<DescriptorSetHandle>& sets, uint32_t set,
-                                                                uint32_t binding, uint32_t element) const
-{
-    if (set >= sets.size() || sets[set].ptr == nullptr) {
-        return nullptr;
-    }
-    auto setIt = _sets.find(sets[set].ptr);
-    if (setIt == _sets.end()) {
-        return nullptr;
-    }
-    auto bindingIt = setIt->second.bindings.find(binding);
-    if (bindingIt == setIt->second.bindings.end() || element >= bindingIt->second.size()) {
-        return nullptr;
-    }
-    return &bindingIt->second[element];
 }
 
 bool GLDescriptorHelper::reportBindingError(const char* what, uint32_t set, uint32_t binding, uint32_t element) const
@@ -285,11 +301,38 @@ bool GLDescriptorHelper::bindDescriptorSets(const GLGraphicsPipeline& pipeline,
     glGetIntegerv(GL_MAX_UNIFORM_BUFFER_BINDINGS, &maxBlocks);
     glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxUnits);
 
+    // One hash per set per bind, never per binding: the pipeline's baked table names the flat
+    // element each point installs, so what is left to resolve is which set data owns this token,
+    // and consecutive bindings of one set share that answer.
+    void*       cachedToken = nullptr;
+    const FSet* cachedSet   = nullptr;
+    const auto  setFor      = [&](uint32_t setNumber) -> const FSet* {
+        if (setNumber >= sets.size() || sets[setNumber].ptr == nullptr) {
+            return nullptr;
+        }
+        if (cachedToken != sets[setNumber].ptr) {
+            const auto found = _sets.find(sets[setNumber].ptr);
+            cachedToken      = sets[setNumber].ptr;
+            cachedSet        = found == _sets.end() ? nullptr : &found->second;
+        }
+        return cachedSet;
+    };
+
     bool bound = true;
     for (const GLBufferBinding& binding : pipeline.bufferBindings()) {
+        const FSet* set = setFor(binding.set);
+        if (set == nullptr || binding.flatBase == kAbsentBinding) {
+            bound = reportBindingError("uniform buffer", binding.set, binding.binding, 0);
+            continue;
+        }
         for (uint32_t element = 0; element < binding.count; ++element) {
-            const FElement* descriptor = resolve(sets, binding.set, binding.binding, element);
-            if (descriptor == nullptr || !descriptor->bWritten) {
+            const uint32_t slot = binding.flatBase + element;
+            if (slot >= set->elements.size()) {
+                bound = reportBindingError("uniform buffer", binding.set, binding.binding, element);
+                continue;
+            }
+            const FElement& descriptor = set->elements[slot];
+            if (!descriptor.bWritten) {
                 bound = reportBindingError("uniform buffer", binding.set, binding.binding, element);
                 continue;
             }
@@ -301,9 +344,9 @@ bool GLDescriptorHelper::bindDescriptorSets(const GLGraphicsPipeline& pipeline,
                 bound = false;
                 continue;
             }
-            glBindBufferRange(GL_UNIFORM_BUFFER, point, descriptor->buffer,
-                              static_cast<GLintptr>(descriptor->offset),
-                              static_cast<GLsizeiptr>(descriptor->range));
+            glBindBufferRange(GL_UNIFORM_BUFFER, point, descriptor.buffer,
+                              static_cast<GLintptr>(descriptor.offset),
+                              static_cast<GLsizeiptr>(descriptor.range));
             YA_GL_PROBE("GLDescriptorSet.bindUniformRange");
         }
     }
@@ -311,22 +354,33 @@ bool GLDescriptorHelper::bindDescriptorSets(const GLGraphicsPipeline& pipeline,
     GLint previousUnit = GL_TEXTURE0;
     glGetIntegerv(GL_ACTIVE_TEXTURE, &previousUnit);
     for (const GLTextureBinding& binding : pipeline.textureBindings()) {
+        const FSet* set = setFor(binding.set);
+        if (set == nullptr || binding.flatBase == kAbsentBinding) {
+            bound = reportBindingError("sampled image", binding.set, binding.binding, 0);
+            continue;
+        }
         for (uint32_t element = 0; element < binding.count; ++element) {
-            const FElement* descriptor = resolve(sets, binding.set, binding.binding, element);
-            if (descriptor == nullptr || !descriptor->bWritten) {
+            const uint32_t slot = binding.flatBase + element;
+            if (slot >= set->elements.size()) {
+                bound = reportBindingError("sampled image", binding.set, binding.binding, element);
+                continue;
+            }
+            const FElement& descriptor = set->elements[slot];
+            if (!descriptor.bWritten) {
                 bound = reportBindingError("sampled image", binding.set, binding.binding, element);
                 continue;
             }
             const GLuint unit = binding.unit + element;
             if (unit >= static_cast<GLuint>(maxUnits)) {
-                YA_CORE_ERROR("GLDescriptorHelper::bindDescriptorSets: texture unit {} exceeds the device's {}", unit,
+                YA_CORE_ERROR("GLDescriptorHelper::bindDescriptorSets: texture unit {} exceeds the device's {}",
+                              unit,
                               maxUnits);
                 bound = false;
                 continue;
             }
             glActiveTexture(GL_TEXTURE0 + unit);
-            glBindTexture(descriptor->target, descriptor->texture);
-            glBindSampler(unit, descriptor->sampler);
+            glBindTexture(descriptor.target, descriptor.texture);
+            glBindSampler(unit, descriptor.sampler);
         }
     }
     glActiveTexture(static_cast<GLenum>(previousUnit));

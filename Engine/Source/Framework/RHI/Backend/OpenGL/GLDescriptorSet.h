@@ -62,6 +62,16 @@ struct YA_RHI_GL_API GLDescriptorPool final : public IDescriptorPool
     std::vector<std::unique_ptr<uint8_t[]>> _tokens;
 };
 
+/// No element answers to this binding: the set's flat array has no range for it.
+inline constexpr uint32_t kAbsentBinding = ~0u;
+
+/// The index of \p binding's first element in the set's flat descriptor array.
+///
+/// The array is the layout's declaration order, so this is a pure function of the layout: the
+/// pipeline bakes the answer per binding point, and a write resolves it the same way. One
+/// authority for where a descriptor lives, so the two sides cannot disagree about it.
+[[nodiscard]] YA_RHI_GL_API uint32_t glFlatBindingBase(const DescriptorSetLayoutDesc& layout, uint32_t binding);
+
 /// The device's descriptor data, and the one place a descriptor set becomes GL state.
 ///
 /// The pipeline owns the mapping (set, binding) -> (uniform block point | texture unit);
@@ -105,14 +115,14 @@ struct YA_RHI_GL_API GLDescriptorHelper final : public IDescriptorSetHelper
         GLuint      sampler = 0;
         std::string label;
     };
+    /// One set's descriptors in the layout's declaration order: the flat array a pipeline's baked
+    /// point table indexes. A write finds its slice through glFlatBindingBase, a bind indexes it
+    /// directly -- so a draw never searches for a binding.
     struct FSet
     {
-        DescriptorSetLayoutDesc                             layout;
-        std::unordered_map<uint32_t, std::vector<FElement>> bindings;
+        DescriptorSetLayoutDesc layout;
+        std::vector<FElement>   elements;
     };
-
-    const FElement* resolve(const std::vector<DescriptorSetHandle>& sets, uint32_t set, uint32_t binding,
-                            uint32_t element) const;
     bool            reportBindingError(const char* what, uint32_t set, uint32_t binding, uint32_t element) const;
 
     GLRender&                       _render;

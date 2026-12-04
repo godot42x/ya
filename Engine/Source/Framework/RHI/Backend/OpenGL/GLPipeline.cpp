@@ -1,5 +1,6 @@
 #include "GLPipeline.h"
 
+#include "GLDescriptorSet.h"
 #include "GLErrorCheckpoint.h"
 
 #include "GLRender.h"
@@ -484,9 +485,11 @@ GLLinkPlan glPlanBindings(const std::vector<DescriptorSetLayoutDesc>&           
 
 bool GLGraphicsPipeline::declareBindings()
 {
-    GLLinkPlan plan;
+    GLLinkPlan                                 plan;
+    const std::vector<DescriptorSetLayoutDesc>* layouts = nullptr;
     if (const auto* layout = dynamic_cast<const GLPipelineLayout*>(_ci.pipelineLayout); layout != nullptr) {
-        plan = glPlanBindings(layout->descriptorSetLayouts(), _reflectedNames);
+        plan    = glPlanBindings(layout->descriptorSetLayouts(), _reflectedNames);
+        layouts = &layout->descriptorSetLayouts();
     }
     if (!plan.refusal.empty()) {
         return refuseBuild(plan.refusal);
@@ -499,24 +502,49 @@ bool GLGraphicsPipeline::declareBindings()
     std::ranges::sort(plan.buffers, byAddress);
     std::ranges::sort(plan.textures, byAddress);
 
+    // Where each binding's elements live in its set's flat descriptor array. Baked here, once:
+    // a draw indexes that array with the answer instead of searching for the binding.
+    const auto flatBaseOf = [layouts](uint32_t set, uint32_t binding) -> uint32_t {
+        if (layouts == nullptr || set >= layouts->size()) {
+            return kAbsentBinding;
+        }
+        return glFlatBindingBase((*layouts)[set], binding);
+    };
+
     // Rank, not the declared binding number: the point has to be dense and small because
     // the device has a limited number of them (GL_MAX_UNIFORM_BUFFER_BINDINGS).
     uint32_t point = 0;
     for (const GLLinkBinding& declared : plan.buffers) {
-        _bufferBindings.push_back(GLBufferBinding{.set     = declared.set,
-                                                  .binding = declared.binding,
-                                                  .count   = declared.count,
-                                                  .point   = point,
-                                                  .name    = declared.name});
+        const uint32_t flatBase = flatBaseOf(declared.set, declared.binding);
+        if (flatBase == kAbsentBinding) {
+            return refuseBuild(std::format("binding '{}' (set {} binding {}) is not declared by the pipeline layout",
+                                           declared.name,
+                                           declared.set,
+                                           declared.binding));
+        }
+        _bufferBindings.push_back(GLBufferBinding{.set      = declared.set,
+                                                  .binding  = declared.binding,
+                                                  .count    = declared.count,
+                                                  .point    = point,
+                                                  .flatBase = flatBase,
+                                                  .name     = declared.name});
         point += declared.count;
     }
     uint32_t unit = 0;
     for (const GLLinkBinding& declared : plan.textures) {
-        _textureBindings.push_back(GLTextureBinding{.set     = declared.set,
-                                                    .binding = declared.binding,
-                                                    .count   = declared.count,
-                                                    .unit    = unit,
-                                                    .name    = declared.name});
+        const uint32_t flatBase = flatBaseOf(declared.set, declared.binding);
+        if (flatBase == kAbsentBinding) {
+            return refuseBuild(std::format("binding '{}' (set {} binding {}) is not declared by the pipeline layout",
+                                           declared.name,
+                                           declared.set,
+                                           declared.binding));
+        }
+        _textureBindings.push_back(GLTextureBinding{.set      = declared.set,
+                                                    .binding  = declared.binding,
+                                                    .count    = declared.count,
+                                                    .unit     = unit,
+                                                    .flatBase = flatBase,
+                                                    .name     = declared.name});
         unit += declared.count;
     }
     return true;
