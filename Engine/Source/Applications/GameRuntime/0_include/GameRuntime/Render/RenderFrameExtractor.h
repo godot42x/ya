@@ -38,7 +38,8 @@ struct YA_GAME_RUNTIME_API RenderFrameExtractor
         glm::mat4      projection     = glm::mat4(1.0f);
         glm::mat4      viewProjection = glm::mat4(1.0f);
         glm::vec3      cameraPos      = glm::vec3(0.0f);
-        float          fovYRadians    = 0.7853981634f;
+        float          fovYRadians    = FMath::CameraDefaults::FovYRadians;
+        bool           bOrthographic  = false;
         Extent2D       viewExtent = {};
         entt::entity   viewOwner  = entt::null;
         /// Features this view draws; the bucket binding filters the immutable

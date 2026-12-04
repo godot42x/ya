@@ -105,6 +105,9 @@ struct YA_ECS_SYSTEMS_API CameraRenderMatrices
     glm::mat4         projection = glm::mat4(1.0f);
     glm::vec3         cameraPos  = glm::vec3(0.0f);
     CameraViewFraming framing{};
+    /// Which projection `projection` is. Reported by the same function that built it, so a
+    /// consumer never has to recover the answer from the matrix.
+    ECameraProjection projectionKind = ECameraProjection::Perspective;
 };
 
 [[nodiscard]] YA_ECS_SYSTEMS_API CameraRenderMatrices buildCameraRenderMatrices(const CameraComponent& camera,

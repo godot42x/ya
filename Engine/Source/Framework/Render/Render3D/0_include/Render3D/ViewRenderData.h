@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Math/Math.h"
 #include "Render3D/Material/Material.h"
 #include "Scene2D/SpriteDrawOrder.h"
 #include "Render3D/Common/RenderFeatures.h"
@@ -307,7 +308,9 @@ struct ViewCameraData
     glm::mat4 viewProjection = glm::mat4(1.0f);
     glm::vec3 cameraPos      = glm::vec3(0.0f);
     /// Vertical FOV in radians. Orthographic projections do not encode this.
-    float     fovYRadians    = 0.7853981634f;
+    float     fovYRadians    = FMath::CameraDefaults::FovYRadians;
+    /// The projection kind the camera declared. Passed through, never recovered from `projection`.
+    bool      bOrthographic  = false;
     Extent2D  viewExtent     = {};
 };
 
@@ -363,7 +366,8 @@ struct ViewRenderData
     glm::mat4    projection     = glm::mat4(1.0f);
     glm::mat4    viewProjection = glm::mat4(1.0f);
     glm::vec3    cameraPos      = glm::vec3(0.0f);
-    float        fovYRadians    = 0.7853981634f;
+    float        fovYRadians    = FMath::CameraDefaults::FovYRadians;
+    bool         bOrthographic  = false;
     Extent2D     viewExtent = {};
     entt::entity viewOwner      = entt::null;
     /// Features this view draws (see RenderFeatures.h); the extraction bucket
@@ -412,6 +416,7 @@ struct ViewRenderData
         .viewProjection = view.viewProjection,
         .cameraPos      = view.cameraPos,
         .fovYRadians    = view.fovYRadians,
+        .bOrthographic  = view.bOrthographic,
         .viewExtent     = viewExtent,
     };
 }

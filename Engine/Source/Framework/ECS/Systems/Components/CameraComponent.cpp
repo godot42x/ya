@@ -169,8 +169,9 @@ CameraRenderMatrices buildCameraRenderMatrices(const CameraComponent& camera, En
                                    ? outputExtentPx.x / outputExtentPx.y
                                    : camera._aspectRatio;
     CameraRenderMatrices matrices;
-    matrices.framing    = resolveCameraViewFraming(camera, outputAspect, outputExtentPx);
-    matrices.projection = projectionFromFraming(camera, matrices.framing);
+    matrices.framing        = resolveCameraViewFraming(camera, outputAspect, outputExtentPx);
+    matrices.projection     = projectionFromFraming(camera, matrices.framing);
+    matrices.projectionKind = camera._projection;
     if (FOwnerWorldPose pose; resolveOwnerWorldPose(owner, pose)) {
         if (matrices.framing.snapStep > 0.0f) {
             pose.position = snapWorldXY(pose.position,

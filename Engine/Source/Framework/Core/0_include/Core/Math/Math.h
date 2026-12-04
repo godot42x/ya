@@ -3,6 +3,8 @@
 
 #include "Core/Math/GLM.h"
 
+#include <numbers>
+
 
 
 namespace ya
@@ -11,6 +13,16 @@ namespace ya
 
 struct FMath
 {
+    // The engine's default camera framing, in both units the codebase speaks. One definition,
+    // because the skybox reference and the camera's own default have to agree: they were two
+    // hand-maintained literals in different units, and keeping them equal by hand is how the
+    // 60 -> 45 degree tune happened (48ed1f46b) instead of a fix.
+    struct CameraDefaults
+    {
+        static constexpr float FovYDegrees = 45.0f;
+        static constexpr float FovYRadians = FovYDegrees * (std::numbers::pi_v<float> / 180.0f);
+    };
+
     struct Vector
     {
         // right-hand coordinate system conventions

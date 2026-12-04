@@ -521,6 +521,7 @@ void AppRenderCoordinator::prepareViews(App& app, ExtractedSceneRender& sceneRen
                 .viewProjection = desc.viewProjection(),
                 .cameraPos = desc.cameraPos,
                 .fovYRadians = desc.fovYRadians,
+                .bOrthographic = desc.bOrthographic,
                 .viewExtent = Extent2D::fromVec2(desc.outputRect.extent),
                 .viewOwner = desc.viewOwner,
                 .viewFeatures = desc.features,

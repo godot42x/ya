@@ -130,6 +130,7 @@ void ForwardViewAuxPasses::prepare(const RenderStageContext& ctx,
         .proj        = ctx.camera.projection,
         .view        = FMath::dropTranslation(ctx.camera.view),
         .tanHalfFovY = std::tan(ctx.camera.fovYRadians * 0.5f),
+        .bOrthographic = ctx.camera.bOrthographic,
     };
 }
 

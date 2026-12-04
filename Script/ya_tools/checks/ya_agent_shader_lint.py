@@ -25,6 +25,11 @@ WHAT IT CHECKS
 3. no bias literal outside Common/, no shader assigns a literal to a bias and the removed
                    clamp(bias * farPlane, 0.001, 0.02) never comes back. Comment lines are exempt:
                    they are allowed to quote what was removed.
+4. no projection guess
+                   no shader recovers the camera's projection kind from matrix elements
+                   (proj[2][3] / proj[3][2]) or names a local bPerspective. The kind arrives as a
+                   FrameUBO field the camera fills. Skybox.slang guessed instead, and a legitimate
+                   orthographic volume with far < 3*near read as perspective (fisheye skybox).
 
 LIMITS: it reads text. A rename inside the shaders has to be reflected here; a hand-rolled PCF variant
 with different identifier names is not caught (numeric agreement is what path_parity_probe.py covers).
@@ -62,6 +67,14 @@ BLINN_PHONG_OWNER = "Common/BlinnPhong.slang"
 BLINN_PHONG_CALLERS = ("DeferredRender/LightPass.slang", "PhongLit.slang")
 BLINN_PHONG_ENTRY = "blinnPhongSpecular("
 HALFWAY_VECTOR = re.compile(r"halfwayDir\w*\s*=\s*normalize")
+# The camera declared its projection kind; a shader that recovers it from matrix elements is
+# guessing. proj[2][3] is -1 for a perspective matrix while an orthographic one puts
+# -near/(far-near) in proj[3][2], so a legitimate orthographic volume with far < 3*near reads as
+# perspective and the skybox renders a fisheye. Skybox.slang carried that probe until the
+# FrameUBO grew bOrthographic; this keeps the guess from returning under any name.
+PROJECTION_PROBE = re.compile(r"proj\s*\[\s*(?:2\s*\]\s*\[\s*3|3\s*\]\s*\[\s*2)\s*\]")
+PROJECTION_GUESS_NAMES = ("bPerspective",)
+PROJECTION_KIND_FIELD = "bOrthographic"
 
 
 def slangs(root: Path) -> list[Path]:
@@ -106,6 +119,19 @@ def check(root: Path) -> list[str]:
     for path in files:
         relative = path.relative_to(root).as_posix()
         source = path.read_text(encoding="utf-8")
+        for number, line in enumerate(source.splitlines(), start=1):
+            if is_comment(line):
+                continue
+            if PROJECTION_PROBE.search(line):
+                violations.append(
+                    f"{relative}:{number}: the projection kind is recovered from matrix elements; "
+                    f"read the FrameUBO field ({PROJECTION_KIND_FIELD}) the camera fills")
+                continue
+            for guess in PROJECTION_GUESS_NAMES:
+                if guess in line:
+                    violations.append(
+                        f"{relative}:{number}: '{guess}' is the guess this rule removed; "
+                        f"read the FrameUBO field ({PROJECTION_KIND_FIELD})")
         if relative != SPOT_OWNER and SPOT_SEQUENCE_MARKER in source:
             violations.append(f"{relative}: the spot slice projection is written here; only {SPOT_OWNER} owns it")
         if relative != BLINN_PHONG_OWNER:
@@ -169,6 +195,9 @@ def self_test() -> int:
         (root / SPOT_OWNER).parent.mkdir(parents=True, exist_ok=True)
         (root / SPOT_OWNER).write_text("float spot() { if (lightSpace.w <= 0.0) { return 0.0; } }\n",
                                        encoding="utf-8")
+        # The allowed form: the kind arrives as a field, so this must stay green.
+        (root / "Compliant.slang").write_text(
+            "float k() { return uFrame.bOrthographic ? 1.0 : 0.0; }\n", encoding="utf-8")
         for index in range(10):  # the root-sanity floor
             filler = root / f"Filler{index}.slang"
             if not filler.exists():
@@ -187,6 +216,14 @@ def self_test() -> int:
         ("a second halfway vector", {"Filler4.slang": "float x() { float3 halfwayDir = normalize(a + b); }\n"}, 1),
         ("a path skips the Blinn-Phong term",
          {"PhongLit.slang": "float f() { return shadowPcf(0) + spotShadowTerm(0); }\n"}, 1),
+        ("a projection probe",
+         {"Filler5.slang": "float x() { return abs(uFrame.proj[2][3]) > 0.5 ? 1.0 : 0.0; }\n"}, 1),
+        ("the other probe slot",
+         {"Filler6.slang": "float x() { return abs(uFrame.proj[3][2]) > 0.5 ? 1.0 : 0.0; }\n"}, 1),
+        ("the guess under its name",
+         {"Filler7.slang": "float x() { bool bPerspective = true; }\n"}, 1),
+        ("a comment quoting the probe",
+         {"Filler8.slang": "// proj[2][3] used to decide this\n"}, 0),
         ("an empty shader root", {"Filler0.slang": ""}, 0),
     ]
     failures = 0

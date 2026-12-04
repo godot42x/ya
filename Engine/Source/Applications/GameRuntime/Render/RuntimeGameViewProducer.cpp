@@ -42,6 +42,7 @@ void RuntimeGameViewProducer::collectSceneViews(const SceneViewCollectContext& c
         primary.projection = frame.projection;
         primary.cameraPos  = frame.cameraPos;
         primary.fovYRadians = glm::radians(cameraComponent->_fov);
+        primary.bOrthographic = frame.projectionKind == ECameraProjection::Orthographic;
         // The view is rendered from that camera, so that camera's own generated
         // body is not part of what it sees.
         primary.viewOwner = camera->getHandle();

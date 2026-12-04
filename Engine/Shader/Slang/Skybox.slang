@@ -21,6 +21,11 @@ struct FrameUBO
     // owns this View still has one, so it is written here instead of being
     // inferred from the matrix.
     float tanHalfFovY;
+    // Which projection the matrices above are. The camera declares it; this
+    // shader does not try to recover it from matrix elements, because an
+    // orthographic volume with zFar under 3 * zNear puts a value in the same
+    // slot a perspective matrix uses for -1.
+    bool bOrthographic;
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<FrameUBO, Std140DataLayout> uFrame;
@@ -52,16 +57,12 @@ VertexOutput vertMain(VertexInput input)
 [shader("fragment")]
 float4 fragMain(VertexOutput input) : SV_Target
 {
-    // A perspective matrix carries -1 in the element that makes w depend on z, an
-    // orthographic one carries -n/(f-n) there, about -0.001. Which of the two symmetric
-    // positions holds it depends on the matrix layout convention, so test both.
-    const bool bPerspective = abs(uFrame.proj[2][3]) > 0.5 || abs(uFrame.proj[3][2]) > 0.5;
-
     // proj[0][0] is NDC x per view x and proj[1][1] is NDC y per view y, i.e. the
     // cotangents of the View's half angles. Their ratio is the View's aspect.
     const float2 tanHalfView = float2(1.0 / uFrame.proj[0][0], 1.0 / uFrame.proj[1][1]);
-    const float  tanHalfY    = bPerspective ? tanHalfView.y : uFrame.tanHalfFovY;
-    const float  tanHalfX    = bPerspective ? tanHalfView.x : tanHalfY * (tanHalfView.x / tanHalfView.y);
+    const float  tanHalfY    = uFrame.bOrthographic ? uFrame.tanHalfFovY : tanHalfView.y;
+    const float  tanHalfX    = uFrame.bOrthographic ? tanHalfY * (tanHalfView.x / tanHalfView.y)
+                                                    : tanHalfView.x;
 
     const float3 viewDirection = float3(input.ndc.x * tanHalfX, input.ndc.y * tanHalfY, -1.0);
     // The frame UBO carries the view rotation with its translation dropped, so multiplying

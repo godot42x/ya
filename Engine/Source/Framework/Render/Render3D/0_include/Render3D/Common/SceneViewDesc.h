@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Common/Types.h"
+#include "Core/Math/Math.h"
 #include "Render3D/Common/RenderFeatures.h"
 
 #include <cmath>
@@ -80,7 +81,11 @@ struct SceneViewDesc
     glm::mat4 projection = glm::mat4(1.0f);
     glm::vec3 cameraPos  = glm::vec3(0.0f);
     /// Vertical FOV in radians. Orthographic matrices do not carry one.
-    float     fovYRadians = 0.7853981634f;
+    float     fovYRadians = FMath::CameraDefaults::FovYRadians;
+    /// What kind of projection `projection` is. Declared by the camera that built the matrix,
+    /// never inferred from it: a reader that probes matrix elements to guess this gets it wrong
+    /// for a legitimate orthographic volume whose zFar is under 3 * zNear.
+    bool      bOrthographic = false;
     /// This View's render target, in device pixels (origin at the RT top-left).
     /// Not the chrome widget's logical rect and not the window.
     Rect2D    outputRect{};

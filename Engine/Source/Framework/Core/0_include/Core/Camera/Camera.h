@@ -32,7 +32,7 @@ struct Camera
 
 struct FreeCamera : public Camera
 {
-    float _fov         = 45.0f;
+    float _fov         = FMath::CameraDefaults::FovYDegrees;
     float _aspectRatio = 1.6f / 0.9f;
     float _nearClip    = 0.1f;
     float _farClip     = 1000.0f;

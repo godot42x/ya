@@ -110,6 +110,7 @@ void EditorViewProducer::collectSceneViews(const SceneViewCollectContext& contex
         glm::mat4   projection = editorCamera.getProjectionMatrix();
         glm::vec3   cameraPos  = editorCamera.getPosition();
         float       fovYRadians = glm::radians(editorCamera.getFov());
+        bool        bOrthographic = editorCamera.projectionType == FreeCamera::EProjectionType::Orthographic;
         entt::entity viewOwner = entt::null;
         if (Entity* sequenceCamera = _layer->sequenceCameraEntity(*context.activeScene)) {
             auto* sequenceCameraComponent = sequenceCamera->tryGetComponent<CameraComponent>();
@@ -121,6 +122,7 @@ void EditorViewProducer::collectSceneViews(const SceneViewCollectContext& contex
                 projection = frame.projection;
                 cameraPos = frame.cameraPos;
                 fovYRadians = glm::radians(sequenceCameraComponent->_fov);
+                bOrthographic = frame.projectionKind == ECameraProjection::Orthographic;
                 // The view is rendered from this entity: its own companion
                 // geometry stays out, exactly like the camera preview.
                 viewOwner = sequenceCamera->getHandle();
@@ -134,6 +136,7 @@ void EditorViewProducer::collectSceneViews(const SceneViewCollectContext& contex
             .projection   = projection,
             .cameraPos    = cameraPos,
             .fovYRadians  = fovYRadians,
+            .bOrthographic = bOrthographic,
             .outputRect   = Rect2D{.pos = outputPos, .extent = deviceExtent},
             .pixelDensity = density > 0.0f ? density : 1.0f,
             .features     = baseFeatures | (bEditorGizmos ? gizmoFeature : 0u),
