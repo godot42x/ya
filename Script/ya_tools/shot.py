@@ -48,6 +48,9 @@ class Recipe:
     render_api: str = RENDER_APIS[0]
     render_tier: str = ""
     fixed_dt: float = DEFAULT_FIXED_DT
+    # True when --pipeline was passed. A recipe that named a tier instead lets the runtime's tier
+    # decide, so the shot exercises the tier rather than overriding it with a backend default.
+    pipeline_explicit: bool = True
 
 
 def pipeline_for(render_api: str, requested: str | None) -> str:
@@ -64,7 +67,11 @@ def pipeline_for(render_api: str, requested: str | None) -> str:
 
 def engine_args(recipe: Recipe) -> list[str]:
     """The full runtime command line, in one place so a printed recipe is the recipe."""
-    arguments: list[str] = ["--render-api", recipe.render_api, "--pipeline", recipe.pipeline]
+    arguments: list[str] = ["--render-api", recipe.render_api]
+    # A recipe that named a tier has said which pipeline it expects; filling in the backend default
+    # here would overwrite the thing under test and make the tier look like it changes nothing.
+    if recipe.pipeline_explicit or not recipe.render_tier:
+        arguments += ["--pipeline", recipe.pipeline or pipeline_for(recipe.render_api, None)]
     if recipe.render_tier:
         arguments += ["--render-tier", recipe.render_tier]
     scene = resolve_scene(recipe)

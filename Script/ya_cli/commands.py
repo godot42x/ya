@@ -627,7 +627,7 @@ def shot_run(args: argparse.Namespace) -> None:
                          pipeline=shot.pipeline_for(args.render_api, args.pipeline), width=args.width,
                          height=args.height, frame=args.frame,
                          settle=args.settle, render_api=args.render_api, fixed_dt=args.fixed_dt,
-                         render_tier=args.render_tier)
+                         render_tier=args.render_tier, pipeline_explicit=args.pipeline is not None)
     run_output: list[str] = []
 
     def run_and_keep(engine_args: list[str]):
