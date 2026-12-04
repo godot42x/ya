@@ -1,11 +1,11 @@
-# export-contract: libya-rhi-vulkan.dylib
+#   compared: suppressing them would need a hand-kept symbol list.
+#   packages keep the visibility they were compiled with. Recorded, never
 # Every line below is a symbol this module deliberately exports. The gate
+# export-contract: libya-rhi-vulkan.dylib
 # fails when the built image has one that is not listed (+) or the table
 # lists one the image no longer exports (-).
-# third-party (not judged): 363 symbols from statically linked
-#   packages keep the visibility they were compiled with. Recorded, never
-#   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+# third-party (not judged): 363 symbols from statically linked
 guard variable for ya::reflection::Meta::ManipulateSpec::name
 typeinfo for ya::VulkanCommandSink
 typeinfo for ya::VulkanComputePipeline
@@ -43,7 +43,6 @@ vtable for ya::VulkanRenderPass
 vtable for ya::VulkanRenderResourceFactory
 vtable for ya::VulkanRenderSurfaceContext
 vtable for ya::VulkanSwapChain
-ya::VulkanCommandPool::VulkanCommandPool(ya::VulkanRender*, ya::VulkanQueue*, unsigned int)
 ya::VulkanCommandPool::VulkanCommandPool(ya::VulkanRender*, ya::VulkanQueue*, unsigned int)
 ya::VulkanCommandPool::allocateCommandBuffer(VkCommandBufferLevel, VkCommandBuffer_T*&)
 ya::VulkanCommandPool::cleanup()
@@ -134,19 +133,13 @@ ya::VulkanDebugUtils::rewriteDebugUtils()
 ya::VulkanDebugUtils::setObjectName(VkObjectType, unsigned long long, char const*)
 ya::VulkanDebugUtils::setObjectSummary(VkObjectType, unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::VulkanDescriptorPool::VulkanDescriptorPool(ya::VulkanRender*, ya::DescriptorPoolCreateInfo const&)
-ya::VulkanDescriptorPool::VulkanDescriptorPool(ya::VulkanRender*, ya::DescriptorPoolCreateInfo const&)
 ya::VulkanDescriptorPool::allocateDescriptorSets(std::__1::shared_ptr<ya::IDescriptorSetLayout> const&, unsigned int, std::__1::vector<Handle<ya::DescriptorSetHandleTag>, std::__1::allocator<Handle<ya::DescriptorSetHandleTag>>>&)
 ya::VulkanDescriptorPool::cleanup()
 ya::VulkanDescriptorPool::createInternal(ya::DescriptorPoolCreateInfo const&)
 ya::VulkanDescriptorPool::resetPool()
 ya::VulkanDescriptorPool::setDebugName(char const*)
 ya::VulkanDescriptorPool::~VulkanDescriptorPool()
-ya::VulkanDescriptorPool::~VulkanDescriptorPool()
-ya::VulkanDescriptorPool::~VulkanDescriptorPool()
 ya::VulkanDescriptorSetLayout::VulkanDescriptorSetLayout(ya::VulkanRender*, ya::DescriptorSetLayoutDesc)
-ya::VulkanDescriptorSetLayout::VulkanDescriptorSetLayout(ya::VulkanRender*, ya::DescriptorSetLayoutDesc)
-ya::VulkanDescriptorSetLayout::~VulkanDescriptorSetLayout()
-ya::VulkanDescriptorSetLayout::~VulkanDescriptorSetLayout()
 ya::VulkanDescriptorSetLayout::~VulkanDescriptorSetLayout()
 ya::VulkanFrameBuffer::clean()
 ya::VulkanFrameBuffer::createAttachmentResource(std::__1::shared_ptr<ya::IImage> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, unsigned int)
@@ -169,7 +162,6 @@ ya::VulkanPipeline::setSampleCount(ya::ESampleCount::T)
 ya::VulkanPipeline::updateDesc(ya::GraphicsPipelineCreateInfo)
 ya::VulkanPipelineLayout::cleanup()
 ya::VulkanPipelineLayout::create(std::__1::vector<ya::PushConstantRange, std::__1::allocator<ya::PushConstantRange>>, std::__1::vector<std::__1::shared_ptr<ya::IDescriptorSetLayout>, std::__1::allocator<std::__1::shared_ptr<ya::IDescriptorSetLayout>>> const&)
-ya::VulkanRender::VulkanRender()
 ya::VulkanRender::VulkanRender()
 ya::VulkanRender::allocateCommandBuffers(unsigned int, std::__1::vector<VkCommandBuffer_T*, std::__1::allocator<VkCommandBuffer_T*>>&)
 ya::VulkanRender::allocateCommandBuffers(unsigned int, std::__1::vector<std::__1::shared_ptr<ya::CommandBuffer>, std::__1::allocator<std::__1::shared_ptr<ya::CommandBuffer>>>&)
@@ -214,19 +206,19 @@ ya::VulkanRender::queueBeginLabel(char const*, float const*)
 ya::VulkanRender::queueEndLabel()
 ya::VulkanRender::registerSurface(std::__1::unique_ptr<ya::VulkanRenderSurfaceContext, std::__1::default_delete<ya::VulkanRenderSurfaceContext>>)
 ya::VulkanRender::releaseFrameGpuTimingResources()
+ya::VulkanRender::releaseLiveImagesAtTeardown()
 ya::VulkanRender::releasePassGpuTimingResources()
 ya::VulkanRender::releaseTrackedSamplers()
 ya::VulkanRender::savePipelineCacheData()
 ya::VulkanRender::submitFrame(std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&)
 ya::VulkanRender::submitToQueue(std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&, std::__1::vector<void*, std::__1::allocator<void*>> const&, void*)
 ya::VulkanRender::supportsMipGeneration(ya::EFormat::T) const
+ya::VulkanRender::trackLiveImage(ya::VulkanImage*)
+ya::VulkanRender::untrackLiveImage(ya::VulkanImage*)
 ya::VulkanRender::updateCompletedFrameGpuTiming()
 ya::VulkanRender::updateCompletedPassGpuTiming()
 ya::VulkanRender::waitFence(void*)
 ya::VulkanRender::~VulkanRender()
-ya::VulkanRender::~VulkanRender()
-ya::VulkanRender::~VulkanRender()
-ya::VulkanRenderPass::VulkanRenderPass(ya::VulkanRender*, ya::ISwapchain*)
 ya::VulkanRenderPass::VulkanRenderPass(ya::VulkanRender*, ya::ISwapchain*)
 ya::VulkanRenderPass::begin(ya::CommandBuffer*, ya::IFrameBuffer*, ya::Extent2D const&, std::__1::vector<ya::ClearValue, std::__1::allocator<ya::ClearValue>> const&)
 ya::VulkanRenderPass::cleanup()
@@ -261,8 +253,6 @@ ya::VulkanRenderSurfaceContext::signalPresentComplete()
 ya::VulkanRenderSurfaceContext::waitAllPresentCompleteFences()
 ya::VulkanRenderSurfaceContext::waitInFlight()
 ya::VulkanRenderSurfaceContext::~VulkanRenderSurfaceContext()
-ya::VulkanRenderSurfaceContext::~VulkanRenderSurfaceContext()
-ya::VulkanRenderSurfaceContext::~VulkanRenderSurfaceContext()
 ya::VulkanSwapChain::acquireNextImage(VkSemaphore_T*, unsigned int&)
 ya::VulkanSwapChain::calculateImageCount(ya::SwapchainCreateInfo const&)
 ya::VulkanSwapChain::cleanup()
@@ -280,7 +270,5 @@ ya::VulkanSwapChain::selectPresentMode(ya::SwapchainCreateInfo const&)
 ya::VulkanSwapChain::selectSurfaceFormat(ya::SwapchainCreateInfo const&)
 ya::VulkanSwapChain::setupQueueFamilySharing(VkSharingMode&, unsigned int&, unsigned int*) const
 ya::VulkanSwapChain::validateExtent(VkExtent2D const&) const
-ya::VulkanSwapChain::~VulkanSwapChain()
-ya::VulkanSwapChain::~VulkanSwapChain()
 ya::VulkanSwapChain::~VulkanSwapChain()
 ya::reflection::Meta::ManipulateSpec::name

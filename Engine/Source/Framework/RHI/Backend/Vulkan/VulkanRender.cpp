@@ -1,4 +1,6 @@
 #include "RHI/Backend/Vulkan/VulkanRender.h"
+
+#include "RHI/Backend/Vulkan/VulkanImage.h"
 #include "RHI/Backend/Vulkan/VulkanCommandSink.h"
 #include "RHI/Backend/Vulkan/VulkanDescriptorSet.h"
 #include "RHI/Backend/Vulkan/VulkanSampler.h"
@@ -286,6 +288,10 @@ void VulkanRender::destroyInternal()
 
     // Force-release every factory-created sampler before the device dies.
     releaseTrackedSamplers();
+
+    // Whatever owner outlived the frame gets its images released here, by name, while the device
+    // and the allocator are still alive. Their destructors later find the handles cleared.
+    releaseLiveImagesAtTeardown();
 
     if (_vmaAllocator) {
         // Anything still allocated here is freed by the allocator teardown, so the owner never
@@ -1989,6 +1995,46 @@ void VulkanRender::initStartupSurfaces(const RenderCreateInfo& ci)
             }
         }
         return extensions; });
+}
+
+void VulkanRender::trackLiveImage(VulkanImage* image)
+{
+    if (image == nullptr) {
+        return;
+    }
+    std::lock_guard lock(_liveImagesMutex);
+    _liveImages.insert(image);
+}
+
+void VulkanRender::untrackLiveImage(VulkanImage* image)
+{
+    std::lock_guard lock(_liveImagesMutex);
+    _liveImages.erase(image);
+}
+
+void VulkanRender::releaseLiveImagesAtTeardown()
+{
+    std::vector<VulkanImage*> live;
+    {
+        std::lock_guard lock(_liveImagesMutex);
+        live.assign(_liveImages.begin(), _liveImages.end());
+        _liveImages.clear();
+    }
+
+    if (live.empty()) {
+        return;
+    }
+
+    // One line, not one per resource: this is a teardown report, and the names are the point.
+    std::string names;
+    for (VulkanImage* image : live) {
+        if (!names.empty()) {
+            names += ", ";
+        }
+        names += image->describeForTeardown();
+        image->releaseDeviceHandles();
+    }
+    YA_CORE_WARN("[Vulkan] teardown released {} image(s) that outlived the frame: {}", live.size(), names);
 }
 
 } // namespace ya

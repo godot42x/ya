@@ -1,6 +1,8 @@
 #include "RHI/Backend/Vulkan/VulkanImageView.h"
 #include "RHI/Backend/Vulkan/VulkanImage.h"
 #include "RHI/Backend/Vulkan/VulkanRender.h"
+
+#include "Core/StackTrace.h"
 namespace ya
 {
 
@@ -58,6 +60,18 @@ VulkanImageView::~VulkanImageView()
 {
     // The underlying image is owned elsewhere; this object only releases the
     // native view handle.
+    if (_render == nullptr || _render->getVmaAllocator() == VK_NULL_HANDLE)
+    {
+        // The backend is already torn down. Calling vkDestroyImageView with that device aborts
+        // inside the loader, so name the object and the release path instead of crashing there.
+        if (_handle != VK_NULL_HANDLE)
+        {
+            YA_CORE_ERROR("[Vulkan] image view destroyed after the device");
+            YA_CORE_ERROR("{}", StackTrace::capture(2, 24).toString());
+        }
+        _handle = VK_NULL_HANDLE;
+        return;
+    }
     VK_DESTROY(ImageView, _render->getDevice(), _handle);
 }
 

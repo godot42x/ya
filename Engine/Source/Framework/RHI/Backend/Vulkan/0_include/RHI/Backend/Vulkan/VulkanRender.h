@@ -10,7 +10,9 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <mutex>
 #include <unordered_map>
+#include <unordered_set>
 
 #include <vulkan/vulkan.h>
 
@@ -42,6 +44,8 @@
 
 namespace ya
 {
+
+struct VulkanImage;
 
 struct VulkanSampler;
 
@@ -178,6 +182,12 @@ struct YA_RHI_VULKAN_API VulkanRender : public IRender
 
     VkDevice     m_LogicalDevice = VK_NULL_HANDLE;
     VmaAllocator _vmaAllocator   = VK_NULL_HANDLE;
+
+    /// Owned images register here for as long as their VkImage exists. The teardown drains this
+    /// set and releases what is left, by name, while the device can still take the call: an owner
+    /// outliving the frame would otherwise free device memory through a destroyed device.
+    std::mutex                       _liveImagesMutex;
+    std::unordered_set<VulkanImage*> _liveImages;
 
     /// Running per-class totals of every allocation the allocator handed out
     /// and has not taken back. Lives next to the allocator because that is the
@@ -465,6 +475,12 @@ struct YA_RHI_VULKAN_API VulkanRender : public IRender
     [[nodiscard]] VkDevice         getDevice() const { return m_LogicalDevice; }
     [[nodiscard]] VkPhysicalDevice getPhysicalDevice() const { return m_PhysicalDevice; }
     [[nodiscard]] VmaAllocator     getVmaAllocator() const { return _vmaAllocator; }
+
+    void trackLiveImage(VulkanImage* image);
+    void untrackLiveImage(VulkanImage* image);
+    /// Releases every image still registered and names what outlived the frame. Runs before the
+    /// allocator and device go away; the late owner then finds the handles already cleared.
+    void releaseLiveImagesAtTeardown();
 
     [[nodiscard]] VkPipelineCache getPipelineCache() const { return _pipelineCache; }
 

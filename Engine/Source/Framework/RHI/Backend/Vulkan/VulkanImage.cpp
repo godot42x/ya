@@ -1,4 +1,6 @@
 #include "RHI/Backend/Vulkan/VulkanImage.h"
+
+#include "Core/StackTrace.h"
 #include "RHI/Backend/Vulkan/VulkanBuffer.h"
 #include "RHI/Backend/Vulkan/VulkanRender.h"
 #include "RHI/Backend/Vulkan/VulkanUtils.h"
@@ -164,17 +166,52 @@ void VulkanImage::setCompatibilityLayout(EImageLayout::T layout, const ImageSubr
 
 VulkanImage::~VulkanImage()
 {
-    if (bOwned) {
-        if (_handle != VK_NULL_HANDLE && _allocation != VK_NULL_HANDLE) {
-            if (_memoryBytes != 0) {
-                _render->releaseGpuMemory(_memoryClass, _memoryBytes);
-                _memoryBytes = 0;
-            }
-            vmaDestroyImage(_render->getVmaAllocator(), _handle, _allocation);
-            _handle     = VK_NULL_HANDLE;
-            _allocation = VK_NULL_HANDLE;
-        }
+    if (_render != nullptr)
+    {
+        _render->untrackLiveImage(this);
     }
+    // The device is gone when this still runs: the owner outlived the render backend. Name it and
+    // show who is releasing it, because the alternative is an abort inside the loader's
+    // vkDestroyImageView with nothing to point at.
+    if (bOwned && _handle != VK_NULL_HANDLE && _render != nullptr && _render->getVmaAllocator() == VK_NULL_HANDLE)
+    {
+        YA_CORE_ERROR("[Vulkan] image '{}' ({}x{}, bytes {}) destroyed after the device",
+                      _ci.label, _ci.extent.width, _ci.extent.height, _memoryBytes);
+        YA_CORE_ERROR("{}", StackTrace::capture(2, 24).toString());
+        // The allocator that owns this image is gone; calling into it would fault. The device is
+        // already destroyed, so nothing is left to free here but the bookkeeping.
+        if (_memoryBytes != 0) {
+            _render->releaseGpuMemory(_memoryClass, _memoryBytes);
+            _memoryBytes = 0;
+        }
+        _handle     = VK_NULL_HANDLE;
+        _allocation = VK_NULL_HANDLE;
+        return;
+    }
+    if (bOwned) {
+        releaseDeviceHandles();
+    }
+}
+
+std::string VulkanImage::describeForTeardown() const
+{
+    return std::format("{} ({}x{}, {} bytes)", _ci.label, _ci.extent.width, _ci.extent.height, _memoryBytes);
+}
+
+void VulkanImage::releaseDeviceHandles()
+{
+    if (_handle == VK_NULL_HANDLE || _allocation == VK_NULL_HANDLE || _render == nullptr) {
+        return;
+    }
+    if (_memoryBytes != 0) {
+        _render->releaseGpuMemory(_memoryClass, _memoryBytes);
+        _memoryBytes = 0;
+    }
+    if (_render->getVmaAllocator() != VK_NULL_HANDLE) {
+        vmaDestroyImage(_render->getVmaAllocator(), _handle, _allocation);
+    }
+    _handle     = VK_NULL_HANDLE;
+    _allocation = VK_NULL_HANDLE;
 }
 
 void VulkanImage::setDebugName(const std::string& name)
@@ -516,6 +553,10 @@ bool VulkanImage::allocate()
     // physical Vulkan image is still created in UNDEFINED and transitions are
     // recorded by the command-buffer state tracker at first use.
     bOwned = true;
+    if (_render != nullptr)
+    {
+        _render->trackLiveImage(this);
+    }
 
     VmaAllocationInfo allocationInfo{};
     vmaGetAllocationInfo(_render->getVmaAllocator(), _allocation, &allocationInfo);

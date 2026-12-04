@@ -159,6 +159,14 @@ struct VulkanImage : public IImage
 
     static bool transitionLayouts(VkCommandBuffer cmdBuf, const std::vector<LayoutTransition> &transitions);
 
+    /// Frees the VkImage and the memory it holds while the device can still take the call.
+    /// The teardown calls this for resources whose owner outlived the frame; the destructor calls
+    /// it too, and the second call is a no-op because the handles are cleared.
+    void releaseDeviceHandles();
+
+    /// `label (WxH, N bytes)` for the teardown report.
+    [[nodiscard]] std::string describeForTeardown() const;
+
     bool isValid() const { return _handle != VK_NULL_HANDLE && _allocation != VK_NULL_HANDLE; }
 
 
