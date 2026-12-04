@@ -103,6 +103,7 @@ ya::ShaderHotReload::ShaderHotReload(std::__1::shared_ptr<ya::ShaderStorage>, st
 ya::ShaderHotReload::filesOf(ya::ShaderDesc const&) const
 ya::ShaderHotReload::onFileChanged(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::ShaderHotReload::poll()
+ya::ShaderHotReload::shutdown()
 ya::ShaderHotReload::track(ya::ShaderDesc const&)
 ya::ShaderHotReload::trackedCount() const
 ya::ShaderHotReload::~ShaderHotReload()

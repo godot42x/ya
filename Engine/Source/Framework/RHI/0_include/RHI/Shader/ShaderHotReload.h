@@ -52,6 +52,11 @@ struct YA_RHI_API ShaderHotReload
     /// How many times a module was successfully recompiled.
     [[nodiscard]] uint64_t reloadCount() const { return _reloadCount.load(std::memory_order_relaxed); }
 
+    /// Stops serving before the device this service feeds goes away. Idempotent; the destructor
+    /// calls it. A host that tears the render backend down must call this first: a callback that
+    /// lands afterwards would recompile against a dead device (see RenderRuntime::shutdown).
+    void shutdown();
+
   private:
     struct FTracked
     {
@@ -70,6 +75,7 @@ struct YA_RHI_API ShaderHotReload
     mutable std::mutex                        _mutex;
     std::unordered_map<std::string, FTracked> _tracked;
     std::atomic<uint64_t>                     _reloadCount{0};
+    std::atomic<bool>                         _shutdown{false};
 };
 
 } // namespace ya

@@ -440,6 +440,12 @@ void RenderRuntime::shutdown(bool bRenderAlreadyIdle)
         _render->waitIdle();
     }
 
+    // Before the device goes away: a file that changes during teardown (the pipeline cache is
+    // written there) must not start a recompile that would touch a destroyed device.
+    if (_shaderHotReload) {
+        _shaderHotReload->shutdown();
+    }
+
     releaseDeviceBoundState();
     destroyRenderBackend();
 }

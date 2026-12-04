@@ -43,6 +43,14 @@ ShaderHotReload::ShaderHotReload(std::shared_ptr<ShaderStorage> storage, std::st
 
 ShaderHotReload::~ShaderHotReload()
 {
+    shutdown();
+}
+
+void ShaderHotReload::shutdown()
+{
+    if (_shutdown.exchange(true)) {
+        return;
+    }
     if (_storage != nullptr) {
         // Detaching is final and waits for a notification that is already running, so a preload
         // thread on the far side of this call cannot reach a destroyed service (see
@@ -62,10 +70,17 @@ ShaderHotReload::~ShaderHotReload()
         // watcher to count owners.
         watcher->unwatchDirectory(_root);
     }
+    {
+        std::lock_guard lock(_mutex);
+        _tracked.clear();
+    }
 }
 
 void ShaderHotReload::poll()
 {
+    if (_shutdown.load(std::memory_order_relaxed)) {
+        return;
+    }
     if (FileWatcher* watcher = FileWatcher::get(); watcher != nullptr) {
         // Polling here is what makes this service work on a host that does not poll the watcher
         // itself (a test, a tool). A host that does poll it as well costs one extra stat per
@@ -141,6 +156,10 @@ void ShaderHotReload::track(const ShaderDesc& desc)
 
 void ShaderHotReload::onFileChanged(const std::string& path)
 {
+    if (_shutdown.load(std::memory_order_relaxed))
+    {
+        return;
+    }
     std::vector<ShaderDesc> descriptions;
     {
         std::lock_guard lock(_mutex);

@@ -345,9 +345,31 @@ class GLShaderHotReloadTest : public ::testing::Test
     std::shared_ptr<IImageView>      _view;
 };
 
+/// Teardown order: after shutdown, an edit that lands later must not reach the storage. A recompile
+/// against a destroyed device is an abort, not a stale frame -- the host stops the service before
+/// it stops the device (see RenderRuntime::shutdown).
+TEST_F(GLShaderHotReloadTest, ShutdownStopsReloading)
+{
+    writeModule("Triangle.slang", kOrange);
+    startWatching();
+    std::shared_ptr<GLGraphicsPipeline> pipeline = createPipeline("Triangle.slang");
+    ASSERT_NE(pipeline, nullptr);
+    ASSERT_EQ(_hotReload->trackedCount(), 1u);
+
+    _hotReload->shutdown();
+    EXPECT_EQ(_hotReload->trackedCount(), 0u) << "the tracks go with the shutdown";
+
+    settle();
+    writeModule("Triangle.slang", kBlue);
+    settle();
+    _hotReload->poll();
+    EXPECT_EQ(_hotReload->reloadCount(), 0u) << "a shut-down service must not recompile";
+}
+
 /// Acceptance: the frame is drawn from a file, the file is edited, and the next frame is drawn from
 /// the edit -- on the same pipeline object, because that is what a stage holds.
 TEST_F(GLShaderHotReloadTest, RedrawsTheFrameWhenItsModuleIsEdited)
+
 {
     writeModule("Triangle.slang", kOrange);
     startWatching();
