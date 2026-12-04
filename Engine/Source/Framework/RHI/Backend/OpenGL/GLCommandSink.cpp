@@ -2,6 +2,8 @@
 
 #include "GLErrorCheckpoint.h"
 
+#include "Core/Profiling/RenderCounters.h"
+
 #include "RHI/Core/RenderingInfoUtils.h"
 
 #include "GLDescriptorSet.h"
@@ -350,6 +352,7 @@ bool GLCommandSink::generateMipmaps(IImage* image, EImageLayout::T baseLevelLayo
 
 void GLCommandSink::applyBindPipeline(IGraphicsPipeline* pipeline)
 {
+    incrementRenderCounterPipelineBind();
     _pipeline = static_cast<GLGraphicsPipeline*>(pipeline);
     if (_pipeline == nullptr) {
         _state.useProgram(0);
@@ -369,6 +372,7 @@ void GLCommandSink::applyBindPipeline(IGraphicsPipeline* pipeline)
 
 void GLCommandSink::applyBindComputePipeline(IComputePipeline* pipeline)
 {
+    incrementRenderCounterPipelineBind();
     (void)pipeline;
     // A GL 3.3/4.1 context has no compute stage at all, so there is no program to bind.
     gl::reportUnimplemented("bindComputePipeline");
@@ -437,6 +441,7 @@ void GLCommandSink::ensureVertexLayout()
 void GLCommandSink::applyDraw(uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex,
                               uint32_t firstInstance)
 {
+    incrementRenderCounterDraw();
     if (_pipeline == nullptr) {
         return;
     }
@@ -467,6 +472,7 @@ void GLCommandSink::applyDraw(uint32_t vertexCount, uint32_t instanceCount, uint
 void GLCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount, uint32_t firstIndex,
                                      int32_t vertexOffset, uint32_t firstInstance)
 {
+    incrementRenderCounterDrawIndexed();
     if (_pipeline == nullptr) {
         return;
     }
@@ -501,20 +507,23 @@ void GLCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount
     }
 }
 
-void GLCommandSink::applyDrawIndirect(IBuffer*, uint64_t, uint32_t, uint32_t)
+void GLCommandSink::applyDrawIndirect(IBuffer*, uint64_t, uint32_t drawCount, uint32_t)
 {
+    incrementRenderCounterIndirectDraw(std::max(1u, drawCount));
     // ARB_draw_indirect is GL 4.0, but the portable floor this backend declares is 3.3 and
     // the RHI's drawIndirect capability is false here, so nothing should reach this.
     gl::reportUnimplemented("drawIndirect");
 }
 
-void GLCommandSink::applyDrawIndexedIndirect(IBuffer*, uint64_t, uint32_t, uint32_t)
+void GLCommandSink::applyDrawIndexedIndirect(IBuffer*, uint64_t, uint32_t drawCount, uint32_t)
 {
+    incrementRenderCounterIndirectDraw(std::max(1u, drawCount));
     gl::reportUnimplemented("drawIndexedIndirect");
 }
 
-void GLCommandSink::applyDrawIndexedIndirectCount(const CommandIndirectCount&)
+void GLCommandSink::applyDrawIndexedIndirectCount(const CommandIndirectCount& info)
 {
+    incrementRenderCounterIndirectDraw(std::max(1u, info.maxDrawCount));
     gl::reportUnimplemented("drawIndexedIndirectCount");
 }
 
@@ -746,6 +755,7 @@ void GLCommandSink::applyEndRendering(const RenderingInfo& info)
 
 void GLCommandSink::applyBindDescriptorSets(const CommandDescriptorBinding& binding)
 {
+    incrementRenderCounterDescriptorBind();
     if (binding.bindPoint != ECommandBindPoint::Graphics) {
         gl::reportUnimplemented("compute descriptor-set binding");
         return;
@@ -777,11 +787,13 @@ void GLCommandSink::applyBindDescriptorSets(const CommandDescriptorBinding& bind
 
 void GLCommandSink::applyDispatch(uint32_t, uint32_t, uint32_t)
 {
+    incrementRenderCounterDispatch();
     gl::reportUnimplemented("dispatch");
 }
 
 void GLCommandSink::applyDispatchIndirect(IBuffer*, uint64_t)
 {
+    incrementRenderCounterDispatchIndirect();
     gl::reportUnimplemented("dispatchIndirect");
 }
 

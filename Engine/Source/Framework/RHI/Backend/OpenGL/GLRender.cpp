@@ -2,6 +2,8 @@
 
 #include "GLErrorCheckpoint.h"
 
+#include "Core/Profiling/RenderCounters.h"
+
 #include "RHI/NativeWindow.h"
 
 #include "GLPipeline.h"
@@ -111,6 +113,11 @@ void GLRender::setShaderStorage(std::shared_ptr<ShaderStorage> shaderStorage)
 void GLRender::beginRecordedFrame()
 {
     ++_frameIndex;
+
+    // Same boundary as Vulkan: the counters describe the frame that was just
+    // recorded, so they start from zero here rather than in the sampler.
+    resetRenderCounters();
+
     makeCurrent();
 }
 
