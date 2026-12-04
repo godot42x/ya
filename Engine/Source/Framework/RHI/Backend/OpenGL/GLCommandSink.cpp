@@ -841,12 +841,16 @@ void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
     // A raster rendering is this engine's pass boundary: the graph labels it, and so does the
     // compose chain. Its label is the pass name the census reports, more specific than the
     // enclosing GPU pass (a graph pass may open several raster renderings).
-    if (censusEnabled() && _census.inPass)
+    if (_census.inPass)
     {
-        // The inner pass takes the record over; say so, with both names and what is discarded.
+        // The inner pass takes the record over. The count is a correctness fact and stays on; the
+        // message is diagnostic and follows the same switch as the rest of the census output.
         _census.overlaps += 1;
-        YA_CORE_WARN("[OpenGL] pass '{}' begins while '{}' is still open (sink {}); discarding its {} draws",
-                     info.label, _census.passLabel, _instance, _census.passDraws);
+        if (censusEnabled())
+        {
+            YA_CORE_WARN("[OpenGL] pass '{}' begins while '{}' is still open (sink {}); discarding its {} draws",
+                         info.label, _census.passLabel, _instance, _census.passDraws);
+        }
     }
     _census.labels.push_back(info.label);
     _census.passDrawLogged = false;
