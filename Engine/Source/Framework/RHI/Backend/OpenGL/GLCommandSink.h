@@ -59,8 +59,8 @@ class YA_RHI_GL_API GLCommandSink final : public ICommandSink
     struct CensusState
     {
         DrawCensus       counters;
-        std::string      refusalNames;
-        std::string_view passLabel;
+        std::string                   refusalNames;
+        std::vector<std::string_view> labels;
         bool             passDrawLogged   = false;
         uint32_t         unlabelledDraws  = 0;
         bool             unlabelledWarned = false;

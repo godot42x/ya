@@ -715,22 +715,37 @@ void GLCommandSink::applyDebugEndLabel() {}
 
 void GLCommandSink::applyBeginGpuPass(const char* passName)
 {
-    _census.passLabel      = passName != nullptr ? std::string_view(passName) : std::string_view{};
+    _census.labels.push_back(passName != nullptr ? std::string_view(passName) : std::string_view{});
     _census.passDrawLogged = false;
 }
 
 void GLCommandSink::applyEndGpuPass()
 {
-    _census.passLabel      = {};
+    if (!_census.labels.empty())
+    {
+        _census.labels.pop_back();
+    }
     _census.passDrawLogged = false;
 }
 
 namespace
 {
 
+std::string_view currentPassLabel(const GLCommandSink::CensusState& state)
+{
+    for (auto it = state.labels.rbegin(); it != state.labels.rend(); ++it)
+    {
+        if (!it->empty() && *it != "None")
+        {
+            return *it;
+        }
+    }
+    return {};
+}
+
 void noteRecordedDraw(GLCommandSink::CensusState& state, uint32_t instance)
 {
-    if (!state.passLabel.empty())
+    if (!currentPassLabel(state).empty())
     {
         return;
     }
@@ -744,7 +759,7 @@ void noteRecordedDraw(GLCommandSink::CensusState& state, uint32_t instance)
 
 void noteIssuedDraw(GLCommandSink::CensusState& state, uint32_t instance)
 {
-    if (state.passLabel.empty() || state.passDrawLogged || !censusEnabled())
+    if (currentPassLabel(state).empty() || state.passDrawLogged || !censusEnabled())
     {
         return;
     }
@@ -762,7 +777,7 @@ void logFirstDrawOfPass(GLCommandSink::CensusState& state, uint32_t instance)
     glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFramebuffer);
     YA_CORE_INFO("[OpenGL] first draw in pass '{}' (sink {}, thread {}): viewport {}x{}@{},{} scissor {}x{}@{},{} "
                  "blend {} depthTest {} fbo {}",
-                 state.passLabel, instance, currentThreadNumber(), viewport[2], viewport[3], viewport[0], viewport[1],
+                 currentPassLabel(state), instance, currentThreadNumber(), viewport[2], viewport[3], viewport[0], viewport[1],
                  scissor[2], scissor[3], scissor[0], scissor[1], glIsEnabled(GL_BLEND) ? "on" : "off",
                  glIsEnabled(GL_DEPTH_TEST) ? "on" : "off", drawFramebuffer);
 }
@@ -771,6 +786,11 @@ void logFirstDrawOfPass(GLCommandSink::CensusState& state, uint32_t instance)
 
 void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
 {
+    // A raster rendering is this engine's pass boundary: the graph labels it, and so does the
+    // compose chain. Its label is the pass name the census reports, more specific than the
+    // enclosing GPU pass (a graph pass may open several raster renderings).
+    _census.labels.push_back(info.label);
+    _census.passDrawLogged = false;
     const float width  = std::max(info.attachments.renderArea.extent.x, 0.0f);
     const float height = std::max(info.attachments.renderArea.extent.y, 0.0f);
     _passHeight        = static_cast<int32_t>(height);
@@ -879,6 +899,11 @@ void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
 void GLCommandSink::applyEndRendering(const RenderingInfo& info)
 {
     (void)info;
+    if (!_census.labels.empty())
+    {
+        _census.labels.pop_back();
+    }
+    _census.passDrawLogged = false;
     if (_passFramebuffer != nullptr) {
         _passFramebuffer->end(nullptr);
         // Not deleting it: the cache owns the name and the next pass with the same
