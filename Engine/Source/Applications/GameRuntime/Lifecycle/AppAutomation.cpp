@@ -444,11 +444,6 @@ void applyScreenshotOverrides(AppDesc& appDesc, const FAutomationConfigScreensho
     }
     if (screenshot.frame) {
         appDesc.automation.screenshotTick = *screenshot.frame;
-        if (appDesc.automation.bScreenshotStrictTick) {
-            // Hold the animation clock from the start: loading must not be counted as animation
-            // time, or the pinned frame would show a pose that depends on how long the load took.
-            SkeletonAnimationSystem::holdAdvance(true);
-        }
     }
 }
 

@@ -197,6 +197,14 @@ void App::init(AppDesc ci)
         app._ci.disabledGraphicsCards = configManager.getOr<std::vector<std::string>>("engine", "disableGraphicsCards", app._ci.disabledGraphicsCards);
         AppAutomation::applyStartupOverrides(app._ci);
         AppAutomation::applyLogOverrides(app._ci);
+        // Strict tick means the same thing from every entry point. `--screenshot-frame` on the
+        // command line and a screenshot document both only set the fields; freezing the clock
+        // belongs to neither parser, so it is armed once here from the settled state. Loading must
+        // not count as animation time. (The pinned frame's pose comes from the settle-time clock
+        // reset plus the fixed tick delta; this keeps the load out of the clock before that.)
+        if (app._ci.automation.bScreenshotStrictTick && app._ci.automation.screenshotTick > 0) {
+            SkeletonAnimationSystem::holdAdvance(true);
+        }
     }
 
     {
