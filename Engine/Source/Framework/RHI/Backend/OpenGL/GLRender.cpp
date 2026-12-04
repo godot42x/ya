@@ -126,6 +126,8 @@ void GLRender::beginRecordedFrame()
     // Same boundary as Vulkan: the counters describe the frame that was just
     // recorded, so they start from zero here rather than in the sampler.
     resetRenderCounters();
+    // Opt-in and rate-limited inside: the per-class series a soak compares, not a frame log.
+    gl::GLMemoryLedger::get().sampleIfDue();
 
     makeCurrent();
 }

@@ -3,6 +3,7 @@
 #include "Core/Log.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <format>
 
 namespace ya
@@ -10,6 +11,19 @@ namespace ya
 namespace gl
 {
 
+
+namespace
+{
+
+constexpr auto kSampleInterval = std::chrono::seconds(15);
+
+} // namespace
+
+bool glCensusEnabled()
+{
+    static const bool enabled = std::getenv("YA_GL_CENSUS") != nullptr;
+    return enabled;
+}
 
 GLMemoryLedger& GLMemoryLedger::get()
 {
@@ -47,9 +61,16 @@ void GLMemoryLedger::add(EGpuMemoryClass::T memoryClass, uint64_t bytes, int32_t
     usage.bytes -= std::min(usage.bytes, bytes);
 }
 
-void GLMemoryLedger::addImage(EGpuMemoryClass::T requested, EImageUsage::T usage, uint64_t bytes)
+void GLMemoryLedger::addImage(EGpuMemoryClass::T requested, EImageUsage::T usage, uint64_t bytes,
+                              std::string_view label)
 {
     add(resolveGpuMemoryClass(requested, usage), bytes, +1);
+    // A large allocation is the one worth naming while a soak is running: the class totals say a
+    // class grows, this line says which image grew it.
+    if (glCensusEnabled() && bytes >= 8u * 1024u * 1024u) {
+        YA_CORE_INFO("[OpenGL] gpu memory: +{:.1f} MiB image '{}'",
+                     static_cast<double>(bytes) / (1024.0 * 1024.0), label);
+    }
 }
 
 void GLMemoryLedger::releaseImage(EGpuMemoryClass::T requested, EImageUsage::T usage, uint64_t bytes)
@@ -73,6 +94,35 @@ FGpuMemoryStats GLMemoryLedger::snapshot() const
     stats.bSupported = true;
     stats.byClass    = _byClass;
     return stats;
+}
+
+void GLMemoryLedger::sampleIfDue()
+{
+    if (!glCensusEnabled()) {
+        return;
+    }
+    const auto now = std::chrono::steady_clock::now();
+    if (_lastSample.time_since_epoch().count() != 0 && now - _lastSample < kSampleInterval) {
+        return;
+    }
+    _lastSample = now;
+    logSample();
+}
+
+void GLMemoryLedger::logSample() const
+{
+    std::string line;
+    double      totalMiB = 0.0;
+    for (const EGpuMemoryClass::T memoryClass : kGpuMemoryClasses) {
+        const FGpuMemoryClassUsage& usage = _byClass[gpuMemoryClassIndex(memoryClass)];
+        totalMiB += static_cast<double>(usage.bytes) / (1024.0 * 1024.0);
+        if (usage.allocationCount == 0) {
+            continue;
+        }
+        line += std::format(" {}={:.1f}({})", toGpuMemoryClassLabel(memoryClass),
+                            static_cast<double>(usage.bytes) / (1024.0 * 1024.0), usage.allocationCount);
+    }
+    YA_CORE_INFO("[OpenGL] gpu memory sample:{} total={:.1f}", line, totalMiB);
 }
 
 void GLMemoryLedger::logSummary() const

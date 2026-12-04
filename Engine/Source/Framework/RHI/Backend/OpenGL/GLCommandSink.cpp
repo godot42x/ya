@@ -7,6 +7,7 @@
 #include "RHI/Core/RenderingInfoUtils.h"
 
 #include "GLDescriptorSet.h"
+#include "GLMemoryLedger.h"
 #include "GLPipeline.h"
 #include "GLRender.h"
 #include "GLUnimplemented.h"
@@ -204,8 +205,7 @@ std::atomic<uint32_t> gSinkInstances{0};
 /// The census is a diagnostic, not a frame log: opt-in through the environment.
 bool censusEnabled()
 {
-    static const bool enabled = std::getenv("YA_GL_CENSUS") != nullptr;
-    return enabled;
+    return gl::glCensusEnabled();
 }
 
 /// Threads are named in the line the way a reader can compare them: a stable number per thread.
