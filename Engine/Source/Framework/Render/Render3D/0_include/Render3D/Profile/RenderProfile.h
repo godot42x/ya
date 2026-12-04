@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "Render2D/TextureTableBatch.h"
+#include "Render3D/Common/RenderPipelineSettings.h"
 
 namespace ya
 {
@@ -25,6 +26,17 @@ struct RenderProfile
     /// it on a device without them is refused at startup by name -- silently folding the base into
     /// every index instead would be a different pipeline wearing this tier's name.
     bool requiresBaseVertexDraw = false;
+    /// The pipeline this tier starts on: the pass set it runs is the one this kind builds, so the
+    /// table names the kind instead of keeping a second copy of the pass list. The device still gets
+    /// the last word -- see deviceCanRunPipeline.
+    ERenderPipelineKind pipeline = ERenderPipelineKind::Forward;
+
+    /// The device half of the question. A backend without compute lists or SSBOs cannot run the
+    /// deferred path; the forward path needs neither.
+    [[nodiscard]] constexpr bool deviceCanRunPipeline(bool bComputeShader, bool bStorageBuffer) const
+    {
+        return pipeline == ERenderPipelineKind::Forward || (bComputeShader && bStorageBuffer);
+    }
 
     [[nodiscard]] constexpr EScreenIndexStrategy screenIndexStrategy() const
     {

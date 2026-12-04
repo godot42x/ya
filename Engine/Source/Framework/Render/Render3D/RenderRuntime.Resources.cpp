@@ -254,8 +254,18 @@ bool RenderRuntime::initSharedRenderResources()
     // The tier decides the first pipeline, and it is a device fact: a backend without SSBO, compute
     // or a push-constant stage can only run the forward path. A host that named one has already
     // been asked to, so this only fills the unset case.
-    const ERenderPipelineKind initialPipeline =
-        _savedInitDesc.renderPipeline.value_or(defaultRenderPipelineFor(_render->getAPI()));
+    // The host may name one outright; otherwise the tier names it and the device confirms it. A
+    // backend without compute/SSBO keeps the forward path, and says so once instead of drawing a
+    // pipeline it cannot record.
+    const RenderProfile&   profile        = currentRenderProfile();
+    const RenderCapabilities& capabilities = _render->getCapabilities();
+    ERenderPipelineKind    initialPipeline = _savedInitDesc.renderPipeline.value_or(profile.pipeline);
+    if (!profile.deviceCanRunPipeline(capabilities.computeShader, capabilities.storageBuffer)) {
+        YA_CORE_WARN("[render] tier '{}' asks for {}; this device has no compute/SSBO, running Forward",
+                     profile.name,
+                     toString(profile.pipeline));
+        initialPipeline = ERenderPipelineKind::Forward;
+    }
     _pipelineCoordinator.init(RenderPipelineController::InitDesc{
         .render                = _render,
         .hostServices          = _hostServices,
@@ -268,12 +278,12 @@ bool RenderRuntime::initSharedRenderResources()
 
     // A run states the tier it selected and whether the device can back it: the table has more than
     // one row, so "this build runs frontier" is an assumption unless the run says so.
-    const RenderProfile& profile         = currentRenderProfile();
-    const bool           bBaseVertexDraw = _render != nullptr && _render->getCapabilities().baseVertexDraw;
-    YA_CORE_INFO("[render] tier='{}' requiresBaseVertexDraw={} deviceBaseVertexDraw={}",
+    const bool bBaseVertexDraw = _render != nullptr && _render->getCapabilities().baseVertexDraw;
+    YA_CORE_INFO("[render] tier='{}' requiresBaseVertexDraw={} deviceBaseVertexDraw={} pipeline={}",
                   profile.name,
                   profile.requiresBaseVertexDraw,
-                  bBaseVertexDraw);
+                  bBaseVertexDraw,
+                  toString(initialPipeline));
     // A tier the device cannot back cannot run: the index encoding it asks for addresses a base
     // vertex the device does not have, which draws garbage rather than failing. Refuse here, where
     // the reason is a device fact, instead of letting ScreenDrawPipelines::init assert further down.

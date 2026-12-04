@@ -9,9 +9,15 @@ namespace
 /// One row per tier, all of them baked into every build.
 constexpr RenderProfile kProfiles[] = {
     // The Vulkan pipeline: deferred shading, compute light lists, base-vertex draws.
-    RenderProfile{.tier = ERenderTier::Frontier, .name = "frontier", .requiresBaseVertexDraw = true},
+    RenderProfile{.tier              = ERenderTier::Frontier,
+                  .name              = "frontier",
+                  .requiresBaseVertexDraw = true,
+                  .pipeline          = ERenderPipelineKind::Deferred},
     // The portable pipeline: the subset a GL 3.2-class device can actually run.
-    RenderProfile{.tier = ERenderTier::Compatible, .name = "compatible", .requiresBaseVertexDraw = false},
+    RenderProfile{.tier              = ERenderTier::Compatible,
+                  .name              = "compatible",
+                  .requiresBaseVertexDraw = false,
+                  .pipeline          = ERenderPipelineKind::Forward},
 };
 
 const RenderProfile* g_selected = &kProfiles[0];

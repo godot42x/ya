@@ -73,6 +73,29 @@ TEST_F(RenderProfileTest, EachTierAsksTheBatcherForItsOwnIndexEncoding)
     EXPECT_EQ(currentRenderProfile().screenIndexStrategy(), EScreenIndexStrategy::FoldBaseIntoIndices);
 }
 
+/// The tier names the pipeline it runs, so "which pass set does this tier get" is a table
+/// question rather than a branch somewhere. Control: the two rows must not name the same one.
+TEST_F(RenderProfileTest, EachTierNamesItsPipeline)
+{
+    ASSERT_TRUE(selectRenderTier("frontier"));
+    EXPECT_EQ(currentRenderProfile().pipeline, ERenderPipelineKind::Deferred);
+    ASSERT_TRUE(selectRenderTier("compatible"));
+    EXPECT_EQ(currentRenderProfile().pipeline, ERenderPipelineKind::Forward);
+}
+
+/// The device half of the same question: deferred needs compute lists and SSBOs, forward needs
+/// neither, and naming a tier is not a promise the device has to keep.
+TEST_F(RenderProfileTest, ADeviceWithoutComputeOrSsboCannotRunTheDeferredTier)
+{
+    ASSERT_TRUE(selectRenderTier("frontier"));
+    EXPECT_TRUE(currentRenderProfile().deviceCanRunPipeline(/*bComputeShader=*/true, /*bStorageBuffer=*/true));
+    EXPECT_FALSE(currentRenderProfile().deviceCanRunPipeline(/*bComputeShader=*/false, /*bStorageBuffer=*/true));
+    EXPECT_FALSE(currentRenderProfile().deviceCanRunPipeline(/*bComputeShader=*/false, /*bStorageBuffer=*/false));
+
+    ASSERT_TRUE(selectRenderTier("compatible"));
+    EXPECT_TRUE(currentRenderProfile().deviceCanRunPipeline(/*bComputeShader=*/false, /*bStorageBuffer=*/false));
+}
+
 /// Control: the two strategies really do write different indices. If this ever fails, the mapping
 /// above is decorative and the tier switch changes nothing.
 TEST_F(RenderProfileTest, TheTwoEncodingsProduceDifferentIndexBuffers)

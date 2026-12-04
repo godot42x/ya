@@ -17,7 +17,8 @@
 - 启动行证明选中的是哪档：`tier='compatible' requiresBaseVertexDraw=false deviceBaseVertexDraw=true`。
 - 拼错档名具名拒绝：`not a tier; expected frontier, compatible`。
 - `RenderProfileTest` 6 例 + `ScreenBatchIndexBaseTest` 5 例通过。
-- AssetClosure 帧 20 两档哈希相同（`8c56ebb1a01a`）：该场景纯 3D 不经过 ScreenDraw，相同是正确答案。
+- 档位决定管线：`RenderProfile::pipeline` 一行一值（`frontier` → `Deferred`、`compatible` → `Forward`）。AssetClosure 帧 20（固定 dt）`frontier` 得 `471033140cfa`、`compatible` 得 `8c56ebb1a01a`，与显式 `--pipeline deferred|forward` 的基线逐一相同 —— 档位不再只影响索引编码。
+- 设备比档位更有发言权：`frontier` 在无 compute/SSBO 的 `opengl` 上退回 `Forward`，启动打一行 WARN（`opengl + frontier` 实测）。档位拒绝仍只针对 `requiresBaseVertexDraw`。
 - 12-03 review 的 6 条已逐条复核结案（2 条前提不成立），结论与落点见 `.agent/review/2026-12-04-review-followups-verification.md`。
 - 档位概念止于游戏引擎：`ScreenDrawPipelines` 只收「索引怎么寻址」这一个偏好，`bBatchLocalIndices()` 是「偏好 && 设备能力」的唯一答案；设备没有 base-vertex 绘制就折进索引，不报错。GUI 应用没有档位，定不下档位时由设备决定。档位本身跑不跑得起来由 `RenderRuntime` 在档位表所在的层拒绝。
 
