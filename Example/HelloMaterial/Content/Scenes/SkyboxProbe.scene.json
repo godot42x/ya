@@ -1,0 +1,84 @@
+{
+  "entities": [
+    {
+      "components": {
+        "SkyboxComponent": {
+          "cubemapSource": {
+            "files": [
+              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/right.jpg",
+              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/left.jpg",
+              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/top.jpg",
+              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/bottom.jpg",
+              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/front.jpg",
+              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/back.jpg"
+            ],
+            "flipVertical": false
+          },
+          "cylindricalSource": {
+            "filepath": "Engine://ThirdParty/LearnOpenGL/resources/textures/hdr/newport_loft.hdr",
+            "flipVertical": true
+          },
+          "sourceType": "CubeFaces"
+        },
+        "TransformComponent": {
+          "_position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "_rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "_scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "id": 2216115674986966606,
+      "name": "Skybox"
+    },
+    {
+      "components": {
+        "CameraComponent": {
+          "_aspectRatio": 1.398633,
+          "_distance": 40.0,
+          "_farClip": 1000.0,
+          "_fixedAspectRatio": false,
+          "_focusPoint": [
+            0.0,
+            2.0,
+            0.0
+          ],
+          "_fov": 45.0,
+          "_nearClip": 0.1,
+          "bPrimary": true
+        },
+        "TransformComponent": {
+          "_position": [
+            3.698937,
+            4.999097,
+            12.489553
+          ],
+          "_rotation": [
+            -9.747074,
+            260.859375,
+            0.0
+          ],
+          "_scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "id": 12002726299992098586,
+      "name": "Camera"
+    }
+  ],
+  "name": "TerrainProbe",
+  "version": 1.0
+}
