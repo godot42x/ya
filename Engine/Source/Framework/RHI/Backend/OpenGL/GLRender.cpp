@@ -3,6 +3,7 @@
 #include "GLErrorCheckpoint.h"
 #include "GLMemoryLedger.h"
 
+#include "Core/Common/DeferredDeletionQueue.h"
 #include "Core/Profiling/RenderCounters.h"
 
 #include "RHI/NativeWindow.h"
@@ -102,6 +103,9 @@ void GLRender::destroy()
     // context to finish, and an entry point without one is a jump into nothing.
     if (_context.isValid()) {
         glFinish();
+        // Deleting a queued texture calls into GL, so the queue has to be drained while the
+        // context is still current -- after this line nothing can delete them any more.
+        DeferredDeletionQueue::get().flushAll();
     }
     _sink.reset();
     // After the sink: nothing may bind through the table or borrow a framebuffer while its
@@ -141,6 +145,11 @@ bool GLRender::submitFrame(const std::vector<void*>& cmdBufs, const std::vector<
     // The command path is immediate: CommandBuffer::end() already replayed the
     // stream into the context, so the submission only has to make it visible.
     glFlush();
+    // Frame boundary for the deferred queue, as Vulkan's fence wait is: everything retired
+    // more than the in-flight window ago is now safe to delete. Without this the queue only
+    // drained at shutdown, so a font-atlas repack leaked its previous page for the session
+    // (4 MiB per repack, one class growing while the process looked flat).
+    DeferredDeletionQueue::get().flush(_frameIndex);
     return true;
 }
 
