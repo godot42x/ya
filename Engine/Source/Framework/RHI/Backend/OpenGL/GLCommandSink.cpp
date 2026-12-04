@@ -841,9 +841,18 @@ void GLCommandSink::applyBeginRendering(const RenderingInfo& info)
     // A raster rendering is this engine's pass boundary: the graph labels it, and so does the
     // compose chain. Its label is the pass name the census reports, more specific than the
     // enclosing GPU pass (a graph pass may open several raster renderings).
-    _census.labels.push_back(info.label);    _census.passDrawLogged = false;
+    if (censusEnabled() && _census.inPass)
+    {
+        // The inner pass takes the record over; say so, with both names and what is discarded.
+        _census.overlaps += 1;
+        YA_CORE_WARN("[OpenGL] pass '{}' begins while '{}' is still open (sink {}); discarding its {} draws",
+                     info.label, _census.passLabel, _instance, _census.passDraws);
+    }
+    _census.labels.push_back(info.label);
+    _census.passDrawLogged = false;
     _census.passDraws      = 0;
     _census.passLine.clear();
+    _census.inPass    = true;
     // The label is the begin's, not the end's: a caller may end with a default-constructed
     // RenderingInfo, and a line that says "None" for a pass that named itself is worse than none.
     _census.passLabel = info.label;
@@ -960,8 +969,22 @@ void GLCommandSink::applyEndRendering(const RenderingInfo& info)
 {
     if (censusEnabled())
     {
-        logPassLine(_census);
+        if (_census.inPass)
+        {
+            logPassLine(_census);
+        }
+        else
+        {
+            // No begin on this sink: printing numbers here would hand them to a pass that did not
+            // record them, which is exactly how a phantom draw survives a review.
+            YA_CORE_WARN("[OpenGL] pass '{}' ends without a begin on sink {}; its count belongs to another pass",
+                         info.label, _instance);
+        }
     }
+    _census.inPass = false;
+    _census.passLine.clear();
+    _census.passLabel.clear();
+    _census.passDraws = 0;
     (void)info;
     if (!_census.labels.empty())
     {

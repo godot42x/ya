@@ -67,6 +67,10 @@ class YA_RHI_GL_API GLCommandSink final : public ICommandSink
         std::string      passLabel;
         std::string      passLine;
         uint32_t         passDraws = 0;
+        bool             inPass    = false;
+        /// Overlapping passes seen by this sink: a stream that starts one inside another would
+        /// otherwise print the inner pass's numbers under the outer pass's name.
+        uint32_t overlaps = 0;
         uint32_t         unlabelledDraws  = 0;
         bool             unlabelledWarned = false;
     };
@@ -77,6 +81,7 @@ class YA_RHI_GL_API GLCommandSink final : public ICommandSink
     /// Draws this stream recorded with no pass label: counted and warned about, never attributed to
     /// whichever pass happened to precede them.
     [[nodiscard]] uint32_t unlabelledDraws() const { return _census.unlabelledDraws; }
+    [[nodiscard]] uint32_t overlappingPasses() const { return _census.overlaps; }
     void                flush() override;
     CommandBufferHandle getHandle() const override;
     bool                begin(bool oneTimeSubmit) override;

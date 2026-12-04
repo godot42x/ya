@@ -1,5 +1,6 @@
 #include "Core/Profiling/RenderCounters.h"
 #include "RHI/Core/CommandBuffer.h"
+#include "RHI/Core/ImageResource.h"
 #include "RHI/Core/Swapchain.h"
 #include "RHI/NativeWindow.h"
 #include "RHI/Render.h"
@@ -85,6 +86,67 @@ TEST(GLRenderCounters, CountsWhatTheFrameRecordsAndResetsAtTheBoundary)
     const RenderCounters reset = renderCountersSnapshot();
     EXPECT_EQ(reset.drawCount, 0u);
     EXPECT_EQ(reset.drawIndexedCount, 0u);
+
+    render->destroy();
+}
+
+/// A pass that begins while another is open must be reported, not silently merged: the draw
+/// numbers belong to one pass, and printing the inner one under the outer pass's name is how a
+/// phantom pass survives a review.
+TEST(GLRenderCounters, AnOverlappingPassIsCountedAndReported)
+{
+    SDLNativeWindow window;
+    ASSERT_TRUE(createGLWindow(window));
+
+    RenderCreateInfo ci;
+    ci.renderAPI = ERenderAPI::OpenGL;
+    ci.startupSurfaces.push_back(StartupSurfaceDesc{
+        .window      = &window,
+        .swapchainCI = SwapchainCreateInfo{.bVsync = false},
+    });
+    std::unique_ptr<IRender> render{IRender::create(ci)};
+    ASSERT_NE(render, nullptr);
+    ASSERT_TRUE(render->init(ci));
+
+    auto target = createImageResource(*render, ImageResourceCreateInfo{
+                                                    .label  = "GLPassGuardTarget",
+                                                    .width  = 64,
+                                                    .height = 64,
+                                                    .format = EFormat::R8G8B8A8_UNORM,
+                                                    .usage  = static_cast<EImageUsage::T>(
+                                                        EImageUsage::ColorAttachment | EImageUsage::Sampled),
+                                                });
+    ASSERT_NE(target, nullptr);
+
+    std::vector<std::shared_ptr<CommandBuffer>> buffers;
+    render->allocateCommandBuffers(1, buffers);
+    ASSERT_EQ(buffers.size(), 1u);
+    CommandBuffer& cmd = *buffers.front();
+
+    RenderingInfo outer;
+    outer.label                    = "Outer";
+    outer.attachments.renderArea   = Rect2D{.pos = glm::vec2(0.0f), .extent = glm::vec2(64.0f, 64.0f)};
+    outer.attachments.colors.push_back(RenderAttachment{
+        .image      = target->getImage(),
+        .imageView  = target->getImageView(),
+        .loadOp     = EAttachmentLoadOp::Clear,
+        .storeOp    = EAttachmentStoreOp::Store,
+        .clearValue = ClearValue(0.0f, 0.0f, 0.0f, 1.0f),
+    });
+    RenderingInfo inner = outer;
+    inner.label         = "Inner";
+
+    render->beginRecordedFrame();
+    ASSERT_TRUE(cmd.begin());
+    cmd.beginRendering(outer);
+    cmd.beginRendering(inner);
+    cmd.endRendering(inner);
+    cmd.endRendering(outer);
+    ASSERT_TRUE(cmd.end());
+
+    auto* glRender = dynamic_cast<GLRender*>(render.get());
+    ASSERT_NE(glRender, nullptr);
+    EXPECT_EQ(glRender->sink().overlappingPasses(), 1u);
 
     render->destroy();
 }
