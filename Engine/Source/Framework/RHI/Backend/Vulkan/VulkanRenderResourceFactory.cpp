@@ -1,5 +1,7 @@
 #include "RHI/Backend/Vulkan/VulkanRenderResourceFactory.h"
 
+#include "Core/StackTrace.h"
+
 #include "RHI/Backend/Vulkan/VulkanBuffer.h"
 #include "RHI/Backend/Vulkan/VulkanImage.h"
 #include "RHI/Backend/Vulkan/VulkanImageView.h"
@@ -52,6 +54,14 @@ std::shared_ptr<IImageView> VulkanRenderResourceFactory::createImageView(
     std::shared_ptr<IImage> image,
     const ImageViewCreateInfo& desc)
 {
+    if (_render == nullptr || _render->getVmaAllocator() == VK_NULL_HANDLE)
+    {
+        // The backend is gone; creating the view would call into a destroyed device and throw out of
+        // teardown. Name the caller instead: something still holding this resource outlived the frame.
+        YA_CORE_ERROR("[Vulkan] image view '{}' requested after the device is gone", desc.label);
+        YA_CORE_ERROR("{}", StackTrace::capture(2, 20).toString());
+        return nullptr;
+    }
     auto vkImage = std::dynamic_pointer_cast<VulkanImage>(std::move(image));
     YA_CORE_ASSERT(vkImage, "Cannot create a Vulkan image view from a non-Vulkan image");
 
