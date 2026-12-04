@@ -113,6 +113,11 @@ void GameplayResourceBinding::onComponentRemoved(entt::registry& registry, entt:
     }
 }
 
+const GameplayResourceBinding::SceneWork* GameplayResourceBinding::findSceneWork(const Scene& scene) const
+{
+    return _works.find(scene);
+}
+
 void GameplayResourceBinding::prepareScenes(std::span<Scene* const> scenes, float dt)
 {
     YA_PROFILE_FUNCTION();
@@ -148,9 +153,11 @@ void GameplayResourceBinding::prepareScenes(std::span<Scene* const> scenes, floa
 
 void GameplayResourceBinding::dropWork(SceneWork& work)
 {
-    // A Scene leaving the tick releases the materials resolved for it.
+    // A Scene leaving the tick releases the materials resolved for it. The
+    // Scene may already be destroyed by the unload that took it out of the
+    // tick, so this releases by address and never reaches through the pointer.
     if (work.scene != nullptr) {
-        MaterialRuntimeCache::releaseSceneTerrains(*work.scene);
+        MaterialRuntimeCache::releaseSceneTerrains(work.scene);
     }
     work.dirtyBillboards.clear();
     work.entityWork.clear();

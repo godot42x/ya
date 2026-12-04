@@ -256,6 +256,14 @@ ya::DeferredResourceContext::rebuildShadowMaps(ya::ShadowSettings const&)
 ya::DeferredResourceContext::shutdown()
 ya::DeferredResourceContext::~DeferredResourceContext()
 ya::DeferredResourceContext::~DeferredResourceContext()
+ya::DerivedDirtyQueue::clear()
+ya::DerivedDirtyQueue::contains(entt::entity) const
+ya::DerivedDirtyQueue::empty() const
+ya::DerivedDirtyQueue::enqueue(entt::entity)
+ya::DerivedDirtyQueue::erase(entt::entity)
+ya::DerivedDirtyQueue::front() const
+ya::DerivedDirtyQueue::popFront()
+ya::DerivedDirtyQueue::size() const
 ya::DirectionalShadowMath::buildCascades(glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<3, float, (glm::qualifier)0> const&, glm::mat<4, 4, float, (glm::qualifier)0> const&, float, unsigned int, unsigned int, bool, std::__1::array<float, 3ul> const&, ya::DirectionalShadowMath::LightAxisExtent const&)
 ya::DirectionalShadowMath::fitCascade(glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<3, float, (glm::qualifier)0> const&, float, float, float, float, unsigned int, bool)
 ya::DirectionalShadowMath::fitSingleCascade(glm::vec<3, float, (glm::qualifier)0> const&, glm::vec<3, float, (glm::qualifier)0> const&, float, unsigned int, bool)
@@ -428,6 +436,7 @@ ya::GameplayResourceBinding::dropEntityWork(ya::GameplayResourceBinding::SceneWo
 ya::GameplayResourceBinding::dropWork(ya::GameplayResourceBinding::SceneWork&)
 ya::GameplayResourceBinding::enqueueBillboard(ya::GameplayResourceBinding::SceneWork&, entt::entity)
 ya::GameplayResourceBinding::enqueueFromSlotUpdate(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*, entt::entity, ya::GameplayResourceBinding::EDirtyWork)
+ya::GameplayResourceBinding::findSceneWork(ya::Scene const&) const
 ya::GameplayResourceBinding::init()
 ya::GameplayResourceBinding::onComponentAdded(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
 ya::GameplayResourceBinding::onComponentEdited(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
@@ -452,7 +461,7 @@ ya::MaterialRuntimeCache::bind(ya::MeshRendererComponent&)
 ya::MaterialRuntimeCache::bind(ya::SkinnedMeshRendererComponent&)
 ya::MaterialRuntimeCache::bindTerrain(ya::Scene&, entt::entity, ya::FMaterialSlot const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
 ya::MaterialRuntimeCache::clearShared()
-ya::MaterialRuntimeCache::releaseSceneTerrains(ya::Scene&)
+ya::MaterialRuntimeCache::releaseSceneTerrains(ya::Scene const*)
 ya::MaterialRuntimeCache::releaseTerrain(ya::Scene&, entt::entity)
 ya::MaterialRuntimeCache::retirePrivate(ya::Material*)
 ya::MeshRendererComponent::MeshRendererComponent(ya::MeshRendererComponent const&)

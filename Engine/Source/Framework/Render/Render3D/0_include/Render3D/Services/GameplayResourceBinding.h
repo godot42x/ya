@@ -90,6 +90,10 @@ struct YA_RENDER_3D_API GameplayResourceBinding : public ISystem
      */
     void prepareScenes(std::span<Scene* const> scenes, float dt);
 
+    /// The work of the Scene named here; nullptr when that Scene is not one
+    /// this tick prepares. Read-only: the queues are the processor's.
+    [[nodiscard]] const SceneWork* findSceneWork(const Scene& scene) const;
+
     void init() override;
     void shutdown() override;
 

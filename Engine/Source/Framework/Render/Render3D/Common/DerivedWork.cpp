@@ -12,7 +12,7 @@ std::vector<uint64_t> instanceIds(std::span<Scene* const> scenes)
     ids.reserve(scenes.size());
     for (const Scene* scene : scenes) {
         if (scene) {
-            ids.push_back(scene->getInstanceId());
+            ids.push_back(instanceId(*scene));
         }
     }
     return ids;

@@ -36,7 +36,9 @@ struct YA_RENDER_3D_API MaterialRuntimeCache
     /// Retire the private terrain Material* for one entity (component removed).
     static void releaseTerrain(Scene& scene, entt::entity entity);
     /// Retire every private terrain Material* belonging to a scene (scene unload).
-    static void releaseSceneTerrains(Scene& scene);
+    /// Keyed by the Scene's address, so a Scene that is already destroyed is
+    /// still answerable: a drop pass runs after the unload, never before it.
+    static void releaseSceneTerrains(const Scene* scene);
 
     /// Queue a private (in-place) Material* for frame-safe destruction. Shared
     /// asset materials are owned by the cache and are never retired here.

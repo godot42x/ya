@@ -564,11 +564,11 @@ void MaterialRuntimeCache::releaseTerrain(Scene& scene, entt::entity entity)
     states.erase(it);
 }
 
-void MaterialRuntimeCache::releaseSceneTerrains(Scene& scene)
+void MaterialRuntimeCache::releaseSceneTerrains(const Scene* scene)
 {
     auto& states = terrainStates();
     for (auto it = states.begin(); it != states.end();) {
-        if (it->first.scene != &scene) {
+        if (it->first.scene != scene) {
             ++it;
             continue;
         }

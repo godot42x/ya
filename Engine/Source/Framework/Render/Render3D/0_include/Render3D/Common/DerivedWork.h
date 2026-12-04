@@ -10,6 +10,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "Core/Api.h"
 #include "entt/entt.hpp"
 
 namespace ya
@@ -44,7 +45,7 @@ bool isLive(uint64_t instanceId, const Scene* scene);
 
 /// One channel's dirty entities: one entry per entity, in the order each
 /// became dirty. Every channel used to keep this pair by hand.
-class DerivedDirtyQueue
+class YA_RENDER_3D_API DerivedDirtyQueue
 {
   public:
     /// Adds the entity unless it is already queued; returns whether it was.

@@ -1,6 +1,12 @@
+#include "ECS/Component/2D/BillboardComponent.h"
+#include "ECS/Component/3D/EnvironmentLightingComponent.h"
 #include "ECS/Component/3D/SkyboxComponent.h"
 #include "ECS/Systems/Components/TerrainComponent.h"
+#include "Core/Reflection/Reflection.h"
 #include "Render3D/EnvironmentLighting/EnvironmentLightingProcessor.h"
+#include "Render3D/Material/MaterialFactory.h"
+#include "Render3D/Material/MaterialRegistration.h"
+#include "Render3D/Services/GameplayResourceBinding.h"
 #include "Render3D/Terrain/TerrainProcessor.h"
 #include "Scene/Core/Scene.h"
 
@@ -160,6 +166,101 @@ TEST(SceneDerivedStateTest, ASceneReusingItsPredecessorsAddressSeedsItsOwnSkybox
     }
     // The dead Scene's entity is not resurrected by the work that moved here.
     EXPECT_EQ(work->findSkyboxState(firstEntity), nullptr);
+
+    second->~Scene();
+}
+
+/// The environment-lighting channel resolves irradiance and prefilter maps per
+/// Scene as well, and it seeds through the same pass. A Scene landing on a dead
+/// address must rebuild those states from its own components instead of
+/// inheriting a DependencyState that was already settled by the dead Scene.
+TEST(SceneDerivedStateTest, ASceneReusingItsPredecessorsAddressSeedsItsOwnEnvironmentLighting)
+{
+    alignas(Scene) unsigned char storage[sizeof(Scene)];
+
+    auto* first = ::new (static_cast<void*>(storage)) Scene("first");
+    (void)first->getRegistry().create();
+    const auto firstEntity = first->getRegistry().create();
+    first->getRegistry().emplace<EnvironmentLightingComponent>(firstEntity);
+
+    EnvironmentLightingProcessor lighting;
+    lighting.prepareScenes(std::vector<Scene*>{first}, 0.0f);
+    const auto* firstWork = lighting.findSceneWork(*first);
+    ASSERT_NE(firstWork, nullptr);
+    ASSERT_NE(firstWork->findEnvironmentLightingState(firstEntity), nullptr);
+    first->~Scene();
+
+    auto* second = ::new (static_cast<void*>(storage)) Scene("second");
+    EXPECT_EQ(static_cast<const void*>(first), static_cast<const void*>(second));
+    const auto secondEntity = second->getRegistry().create();
+    second->getRegistry().emplace<EnvironmentLightingComponent>(secondEntity);
+
+    lighting.prepareScenes(std::vector<Scene*>{second}, 0.0f);
+
+    const auto* work = lighting.findSceneWork(*second);
+    ASSERT_NE(work, nullptr);
+    const auto* environment = work->findEnvironmentLightingState(secondEntity);
+    EXPECT_NE(environment, nullptr);
+    if (environment) {
+        EXPECT_EQ(environment->lastDirtyReason, "scene seed");
+    }
+    // Nothing of the dead Scene answers through this one.
+    EXPECT_EQ(work->findEnvironmentLightingState(firstEntity), nullptr);
+
+    second->~Scene();
+}
+
+/// Resolving a billboard builds its runtime material, so this channel needs the
+/// factory the rest of the renderer gets from startup.
+class SceneDerivedStateBindingTest : public ::testing::Test
+{
+  protected:
+    static void SetUpTestSuite()
+    {
+        reflection::ensureRegistryReady();
+        MaterialFactory::init();
+        registerBuiltinMaterials();
+    }
+
+    static void TearDownTestSuite()
+    {
+        if (auto* factory = MaterialFactory::get()) {
+            factory->destroy();
+        }
+    }
+};
+
+/// Gameplay resource binding keys its queues the same way, so the address-reuse
+/// trap applies to the billboard queue too. This channel had no guard at all:
+/// the shared set is what makes the fix reach it.
+TEST_F(SceneDerivedStateBindingTest, ASceneReusingItsPredecessorsAddressSeedsItsOwnBillboardWork)
+{
+    alignas(Scene) unsigned char storage[sizeof(Scene)];
+
+    auto* first = ::new (static_cast<void*>(storage)) Scene("first");
+    (void)first->getRegistry().create();
+    const auto firstEntity = first->getRegistry().create();
+    first->getRegistry().emplace<BillboardComponent>(firstEntity);
+
+    GameplayResourceBinding binding;
+    binding.prepareScenes(std::vector<Scene*>{first}, 0.0f);
+    ASSERT_NE(binding.findSceneWork(*first), nullptr);
+    first->~Scene();
+
+    auto* second = ::new (static_cast<void*>(storage)) Scene("second");
+    EXPECT_EQ(static_cast<const void*>(first), static_cast<const void*>(second));
+    const auto secondEntity = second->getRegistry().create();
+    second->getRegistry().emplace<BillboardComponent>(secondEntity);
+
+    binding.prepareScenes(std::vector<Scene*>{second}, 0.0f);
+
+    const auto* work = binding.findSceneWork(*second);
+    ASSERT_NE(work, nullptr);
+    // The seed queues this Scene's billboard and the same prepare resolves it,
+    // which is what leaves the per-entity work behind. A Scene that inherited
+    // the dead Scene's work would seed nothing and resolve nothing.
+    EXPECT_TRUE(work->entityWork.contains(secondEntity));
+    EXPECT_FALSE(work->entityWork.contains(firstEntity));
 
     second->~Scene();
 }

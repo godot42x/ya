@@ -58,13 +58,24 @@ seed/drop 回调（构造时 `bindWorkPasses()` 绑定，因此没走到 `init` 
 
 ## 护栏
 
-`SceneDerivedStateTest` 里两条同形用例，分别钉 terrain 与 skybox 通道：
-`alignas(Scene) unsigned char storage[sizeof(Scene)]` + placement new 连造两代 Scene
+`SceneDerivedStateTest` 里四条同形用例，覆盖全部四个通道：terrain、skybox、environment
+lighting、billboard（`GameplayResourceBinding`——这个通道此前一条用例都没有）。
+每条用 `alignas(Scene) unsigned char storage[sizeof(Scene)]` + placement new 连造两代 Scene
 （`EXPECT_EQ` 断言两者同地址），断言新 Scene 的状态来自自己的 seed
-（`lastDirtyReason == "scene seed"`）且旧 Scene 的实体状态不可达。
+（`lastDirtyReason == "scene seed"`）、旧 Scene 的实体状态不可达。
 
-把 `derived_work::instanceId` 换成地址（并让 `instanceIds`/`isLive` 同步）时两条用例都红，
-换回 `getInstanceId()` 全绿——这是判据，不是推测。
+判据做的是**变异自检**，不是推测：把 `derived_work::instanceId` 换成 `reinterpret_cast<uint64_t>(&scene)`，
+四条地址复用用例同时红；换回 `getInstanceId()` 全绿。
+
+变异自检顺带查出一个真实缺陷：`instanceIds`（`prepare` 的「本 tick 点名的 Scene」列表）原来直接调
+`scene->getInstanceId()`，绕过了 `instanceId()`。同一个身份两处来源，于是 key 与点名表可以不一致——
+第一次做地址变异时四条用例居然还是绿的，因为 drop 路径用的是真 instanceId、只有 map key 退化了。
+现在 `instanceIds` 走 `instanceId(*scene)`，单一判定点。
+
+billboard 通道的 seed 会立刻在同一趟 `prepareScenes` 里被 `resolvePendingBillboards` 排空，所以断言
+不能看 `dirtyBillboards.contains`（永远为假），要看解析后留下的 `entityWork`。这条用例需要
+`MaterialFactory::init()` + `registerBuiltinMaterials()`，否则 `BillboardComponent::resolve()`
+对空工厂解引用直接段错误。
 
 编辑器侧可复现配方（**必须换进程，一次只跑一趟**）：`./ya control start --project
 HelloMaterial --editor --build` → `capture_screenshot` → `scene.load` 到
@@ -82,10 +93,44 @@ HelloMaterial --editor --build` → `capture_screenshot` → `scene.load` 到
 
 丢掉的 terrain 不会自己回来：往返后 t+1s / t+4s / t+10s 三张图逐像素相同，是死状态而非加载延迟。
 
-专有场景（`Example/HelloMaterial/Content/Scenes/TerrainProbe.scene.json`，只有 Skybox +
-Terrain + Camera + Environment Lighting + Directional Light 五个实体、无 HUD）在这条配方下
-4/4 都不复现——它的光照与相机让 terrain 停在画面下半部且帧更小，地址复用没有落在需要的位置。
-**专有场景用来当基线，不用来当复现器**；复现器必须带上足够多的实体把地址搅动起来。
+### 专有场景也能复现，中间场景必须小
+
+专有场景 `TerrainProbe.scene.json`（Skybox + Terrain + Camera + Environment Lighting +
+Directional Light 五个实体、无 HUD）可以当复现器，但**中间那个场景必须小**：
+
+| 中间场景 | TerrainProbe 单趟往返丢 terrain（`8fb5d625d`） |
+| --- | --- |
+| `ShadowCornerProbe`（小） | 3 / 6 |
+| `HelloMaterial`（94 实体） | 0 / 8 |
+
+原因是命中取决于「新 Scene 有没有落在刚释放的地址」：新 Scene 是在**中间场景加载完**
+之后才构造的，中间场景带的分配越多，刚释放的地址越可能被别的对象占走，于是不再复用。
+早先「专有场景 4/4 不复现」的结论是在 94 实体的中间场景下量的，错在配方不在场景。
+
+同一配方下候选机 0/6（含最终修复后的复测）。丢 terrain 的那一帧 bbox 只覆盖 y[688..984]，
+天空 y[0..687] 两张图完全相同——天空盒通道在同一个坏帧里没有丢。
+
+### 另外三个通道：基线，不是复现器
+
+`SkyboxProbe` / `EnvProbe` / `BindingProbe`（各自只留被测对象 + 相机）在 base 上同样是
+0/4、0/4、0/4。这不是「探针看不见」，是这些通道**本来就不会可见地坏掉**：它们的状态在
+base 里也有从已就绪资源重新绑定的回退，缺陷只停在状态层，没有落到画面上。
+
+探针的敏感性单独验证过（关掉被测通道后图必变）：skybox 100%、environment lighting 8.6%（仅
+irradiance）/ 17.2%（仅 prefilter）、billboard 9.0%。所以三个探针的定位是**静态基线**，
+扩展像素基线矩阵用，不能拿来当回归判据。
+
+这三条通道的红绿只能由上面的单测变异自检给出。
+
+## 顺带修掉的两个真实缺陷
+
+- `GameplayResourceBinding::dropWork` 会 `releaseSceneTerrains(*work.scene)`。drop 跑在场景卸载
+  **之后**，那时 `work.scene` 已经悬垂，这是 base 上就有的 UB（`dropScenesAbsentFrom` 里一样）。
+  `releaseSceneTerrains` 内部本就用指针比较、从不解引用，所以签名改成 `const Scene*`，
+  调用方不再穿过悬垂指针。
+- `DerivedDirtyQueue` 是公开头里的非模板类型却带 out-of-line 定义、没有导出宏，树内目标能链上，
+  跨 DSO 的测试二进制链不上（`Undefined symbols: DerivedDirtyQueue::contains`）。已加
+  `YA_RENDER_3D_API` 并把 `Core/Api.h` 显式包含进来（这个头没有别的东西能传递带入宏）。
 
 ## 顺带留下的洞
 
