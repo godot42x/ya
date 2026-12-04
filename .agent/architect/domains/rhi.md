@@ -60,6 +60,15 @@
 - 验证：lint:`rhi-viewport-direction`（符号与调用点）；review
 - 偏差：`RenderDefines.h` 的 `ViewportConventions`、`RenderCapabilities::viewport`、`RenderingInfoUtils.h` 的 `setViewportAndScissor(..., bReverseY)`。
 
+### RHI-DEP-01 导出标注与定义必须同属一个模块
+
+- 状态：提议（2026-12-04）
+- 规则：一个公开头里出现的模块导出宏，只能是提供该头所属模块自己的那个宏。被 `_API` 标注的声明，其定义必须在同一模块内。引用别的模块的类型不受限，但如果某个成员函数的定义在别的模块，该声明不能留在本模块的头里。
+- 理由：导入/导出方向按模块解析（构建侧私有、消费侧仅依赖方可见）。声明若留在非拥有模块，该模块自己的 TU 拿不到这个宏，只能靠空值兜底编译，于是「不知道方向」成为合法状态，方向错误不再报错。
+- 验证：lint:`rhi-module-api-macro`（一个公开头只允许一种模块 API 宏）；review
+- 偏差：`RHI/0_include/RHI/Render.h`、`Core/Pipeline.h`、`Core/DescriptorSet.h`、`Core/RenderPass.h`、`Core/Swapchain.h`、`Core/FrameBuffer.h` 共 14 处工厂声明由 `ya-rhi-backends` 定义却标注 `YA_RHI_BACKEND_API`；`RenderDefines.h` 的空值兜底让不调用它们的 TU 静默通过。评估与两条整改方案见 [review/rhi-factory-ownership-2026-12-04.md](../../review/rhi-factory-ownership-2026-12-04.md)。
+- 关联：RHI-RESP-01
+
 ---
 
 ## 各层职责
