@@ -4,7 +4,7 @@
 
 ## 项目与入口
 
-YA 是 C++20 游戏引擎，使用 XMake、EnTT、Lua/sol2 与自定义反射。两个渲染后端（Vulkan、OpenGL）**默认同时编进同一份产物**，运行时由启动参数选择（`--render-api`，引擎默认 Vulkan），换后端不需要重新构建；只有确实要把某个后端从产物里去掉时才显式关掉（`--ya_opengl=no`）；`RHI/Backend/OpenGL/` 是活跃的 compatible 后端，不是历史残留，但能力仍以当前构建目标与设备事实为准，不代表 GL/GLES/WebGL 已全面可用。
+YA 是 C++20 游戏引擎，使用 XMake、EnTT、Lua/sol2 与自定义反射。当前默认构建后端为 Vulkan，同时有独立的 GL-only 构建目标（`--ya_vulkan=no --ya_opengl=on`）；`RHI/Backend/OpenGL/` 是活跃的 compatible 后端，不是历史残留，但能力仍以当前构建目标与设备事实为准，不代表 GL/GLES/WebGL 已全面可用。
 
 ```bash
 ./ya setup
@@ -21,7 +21,7 @@ YA 是 C++20 游戏引擎，使用 XMake、EnTT、Lua/sol2 与自定义反射。
 - Python 脚本使用 uv 和仓库指定的 Python 环境；不要依赖系统解释器。安装用 `./ya setup`，环境检查用 `./ya doctor`，配置用 `./ya cfg`。
 - 引擎截图、输入与实例管理走 `./ya control`。原生方法使用 `control call --method`，例如 `capture_screenshot`；脚本命令不带该开关。只清理本任务拥有的实例。
 - 多 agent 写代码或构建时优先使用各自的持久 worktree。先查看、复用槽位，结束释放归属；机器预算、checkout lease、桌面锁与回收详见构建 skill。共享 checkout 的提交必须有单一 owner。
-- 构建权由 checkout owner 记录强制：同一 checkout 只允许它的 owner 构建，外人会在等锁前被拒；`./ya b --claim-owner` 显式接管（见构建 skill 的「checkout 构建权」）。
+- 构建权由 checkout owner 记录强制，但只在**车道（linked worktree）**里生效：main 是串行且已被 kernel flock 排他，不检查 owner 记录；交互终端里的人是根 owner。外人会在等锁前被拒；`./ya b --claim-owner` 显式接管（见构建 skill 的「checkout 构建权」）。
 
 ## 查找与路由
 
@@ -70,8 +70,9 @@ YA 是 C++20 游戏引擎，使用 XMake、EnTT、Lua/sol2 与自定义反射。
 - 自我迭代: 项目的 agent files 需要不断维护与自我迭代。能够复用的工具、方法、流程、文档、约定等都应该被提炼出来，形成可复用的技能和约定。避免重复造轮子。
 - 禁止在tick中打印日志，这样会让log无法查看。仅允许临时debug用日志，用完需立即移除
 - 所有修复都应该有完整可复现的方法。验证一个bug修复或者探索修复方式应该： 先实现能够观测到这个问题的场景/工具链接 -> 能够复现的场景。既然问题能 100% 能被复现和感知，那就是 100% 可处理的。
-
-
+- 描述并引用某一个 commit, hash, tag, plan 方案 或者 todo 项等，不要只说代号，用户会忘记上下文，需要补充简介.
+- 用户反复纠正、提及的东西，正确的应该记录下来让本项目的agent files 保持自主进化。这样可以减少用户的反复反馈以及防止agent 上下文切换产生的遗忘。
+- 用户反馈的负面代码风格， 负面项目行为，负面架构设计，需要及时在项目中加lint。用lint来防止注意力涣散的Agent或人的行为。
 
 ## Git
 

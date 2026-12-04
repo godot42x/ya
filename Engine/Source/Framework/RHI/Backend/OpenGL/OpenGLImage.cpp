@@ -59,7 +59,7 @@ OpenGLImage::OpenGLImage(const ImageCreateInfo& ci)
 
     if (_handle != 0) {
         _byteSize = EFormat::getImageByteSize(_format, _width, _height, _depth, _mipLevels, _arrayLayers, _samples);
-        gl::GLMemoryLedger::get().addImage(_memoryClass, _usage, _byteSize);
+        gl::GLMemoryLedger::get().addImage(_memoryClass, _usage, _byteSize, _label);
     }
 }
 

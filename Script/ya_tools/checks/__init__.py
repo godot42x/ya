@@ -380,6 +380,13 @@ CHECKS: tuple[Check, ...] = (
          needs=("compile-db",), kind="audit",
          fix="./ya b ya-runtime, then fix the teardown order the report names"),
     _row("runtime-teardown-selftest", "ya_tools/checks/check_runtime_teardown.py", "--self-test"),
+    # A frame nobody measured is the failure mode this row exists for: the GL lane's four-corner
+    # sample called a blank capture "drawn". The capture is real and the assertion measures the
+    # frame's own regions, so it is an audit row -- it needs a built GL runtime and a display.
+    _row("gl-frame-pixels", "ya_tools/checks/check_gl_frame_pixels.py",
+         needs=("compile-db",), kind="audit",
+         fix="./ya b ya-runtime with GL enabled, then look at the frame the report keeps"),
+    _row("gl-frame-pixels-selftest", "ya_tools/checks/check_gl_frame_pixels.py", "--self-test"),
 )
 
 
