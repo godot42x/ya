@@ -252,7 +252,7 @@ void App::init(AppDesc ci)
     }
 
     RenderRuntime* runtime = app._renderSubsystem->createRuntime();
-    runtime->init(RenderRuntime::InitDesc{
+    const bool bRenderStarted = runtime->init(RenderRuntime::InitDesc{
         .hostServices = &app,
         .offscreenScheduler = &app.getTaskManager(),
         .clockState = &app.renderState().hostSettings.clock,
@@ -288,6 +288,12 @@ void App::init(AppDesc ci)
         // switch is the same kind of development tool as a RenderDoc capture.
         .bEnableShaderHotReload = app._ci.bEditor,
     });
+    if (!bRenderStarted) {
+        // The runtime named the reason (refused tier, or a device that could not be created). A
+        // tier the device cannot encode must not reach a frame: that draws garbage, it does not fail.
+        app.failStartup("render runtime could not start; see the error above");
+        return;
+    }
     // The coordinator records through that device, so it exists exactly while
     // the device does; the subsystem clears it before the device.
     app._renderSubsystem->createCoordinator();
@@ -295,23 +301,6 @@ void App::init(AppDesc ci)
     // collects from each tick (the editor registers its own on attach).
     app._gameViewProducer.bind(app);
     app.addSceneViewProducer(app._gameViewProducer);
-    // A run states the tier it actually selected, and whether the device can back it: the table has
-    // more than one row, so "this build runs frontier" is an assumption unless the run says so.
-    // One line, once, at startup.
-    {
-        const RenderProfile& profile = currentRenderProfile();
-        const auto* renderer          = app.getRenderServices().getRender();
-        const bool  bBaseVertexDraw   = renderer != nullptr && renderer->getCapabilities().baseVertexDraw;
-        YA_CORE_INFO("[render] tier='{}' requiresBaseVertexDraw={} deviceBaseVertexDraw={}",
-                      profile.name,
-                      profile.requiresBaseVertexDraw,
-                      bBaseVertexDraw);
-        const std::string_view refusal = renderTierRefusal(bBaseVertexDraw);
-        YA_CORE_ASSERT(refusal.empty(), "tier '{}' cannot run here: {}", profile.name, refusal);
-        if (!refusal.empty()) {
-            YA_CORE_ERROR("tier '{}' cannot run here: {}", profile.name, refusal);
-        }
-    }
     if (ConfigManager::get().hasDocument("automation")) {
         AppAutomation::applyRuntimeOverrides(app);
     }

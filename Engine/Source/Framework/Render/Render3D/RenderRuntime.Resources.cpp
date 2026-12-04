@@ -51,14 +51,15 @@ EnvironmentLightingSceneResources RenderRuntime::resolveSceneEnvironmentLighting
     return _sharedResourceProvider.resolveSceneEnvironmentLightingResources(scene);
 }
 
-void RenderRuntime::init(const InitDesc& desc)
+bool RenderRuntime::init(const InitDesc& desc)
 {
     YA_PROFILE_FUNCTION_LOG();
     YA_CORE_ASSERT(desc.hostServices != nullptr, "RenderRuntime init requires host services");
 
     initRuntimeState(desc);
-    const bool bCreated = createDeviceServices(desc);
-    YA_CORE_ASSERT(bCreated, "RenderRuntime init could not create the requested render device");
+    // The reason is already named by whoever refused (device creation or the tier check); a trap
+    // here would print it and then die in the same place, which reads as a crash, not a refusal.
+    return createDeviceServices(desc);
 }
 
 void RenderRuntime::initRuntimeState(const InitDesc& desc)
@@ -93,7 +94,9 @@ bool RenderRuntime::createDeviceServices(const InitDesc& desc)
     }
     initDiagnostics(desc);
     initResourceCaches();
-    initSharedRenderResources();
+    if (!initSharedRenderResources()) {
+        return false;
+    }
     initSurfacePresentations();
     initCommandResources();
     initFrameServices();
@@ -236,7 +239,7 @@ void RenderRuntime::initResourceCaches()
     ResourceRegistry::get().registerCache(AssetManager::get(), 70);
 }
 
-void RenderRuntime::initSharedRenderResources()
+bool RenderRuntime::initSharedRenderResources()
 {
     _sharedResourceProvider.init(_render, _environmentLightingProvider);
 
@@ -263,10 +266,27 @@ void RenderRuntime::initSharedRenderResources()
         .initialPipeline       = initialPipeline,
     });
 
+    // A run states the tier it selected and whether the device can back it: the table has more than
+    // one row, so "this build runs frontier" is an assumption unless the run says so.
+    const RenderProfile& profile         = currentRenderProfile();
+    const bool           bBaseVertexDraw = _render != nullptr && _render->getCapabilities().baseVertexDraw;
+    YA_CORE_INFO("[render] tier='{}' requiresBaseVertexDraw={} deviceBaseVertexDraw={}",
+                  profile.name,
+                  profile.requiresBaseVertexDraw,
+                  bBaseVertexDraw);
+    // A tier the device cannot back cannot run: the index encoding it asks for addresses a base
+    // vertex the device does not have, which draws garbage rather than failing. Refuse here, where
+    // the reason is a device fact, instead of letting ScreenDrawPipelines::init assert further down.
+    if (const std::string_view refusal = renderTierRefusal(bBaseVertexDraw); !refusal.empty()) {
+        YA_CORE_ERROR("tier '{}' cannot run here: {}", profile.name, refusal);
+        return false;
+    }
+
     // The 2D batcher cannot see the tier table (render-2d sits below render-3d), so the tier's index
     // strategy is handed to it here, once, where both are visible.
-    _screenDrawPipelines.init(_render, currentRenderProfile().screenIndexStrategy());
+    _screenDrawPipelines.init(_render, profile.screenIndexStrategy());
     _worldDrawPipelines.init(_render);
+    return true;
 }
 
 void RenderRuntime::initSurfacePresentations()

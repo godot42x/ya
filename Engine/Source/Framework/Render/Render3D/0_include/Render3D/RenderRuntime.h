@@ -196,7 +196,9 @@ struct YA_RENDER_3D_API RenderRuntime
     /// re-log every tick the panel stays open.
     std::optional<SceneViewId>        _reportedUnmatchedDebugExport{};
 
-    void init(const InitDesc& desc);
+    /// False when the device cannot back the selected tier (or could not be created): the run
+    /// states its tier at startup, and a tier the device cannot encode must not reach a frame.
+    [[nodiscard]] bool init(const InitDesc& desc);
     void shutdown(bool bRenderAlreadyIdle = false);
 
     /// Resolve the Scene-keyed GPU bindings one View's passes bind (skybox /
@@ -443,7 +445,7 @@ struct YA_RENDER_3D_API RenderRuntime
     void                   initDiagnostics(const InitDesc& desc);
     [[nodiscard]] bool     initRenderBackend(const InitDesc& desc);
     void                   initResourceCaches();
-    void                   initSharedRenderResources();
+    [[nodiscard]] bool     initSharedRenderResources();
     void                   initSurfacePresentations();
     void                   initCommandResources();
     void                   initFrameServices();
