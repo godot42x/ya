@@ -1,6 +1,6 @@
 ---
 title: 派生资源处理器的 work 按 Scene 地址记：切一次场景后 terrain 静默消失
-triggers: 编辑器切换或重载场景后 terrain 不渲染而 skybox 正常、组件还在但 getTerrainMesh 返回 null、反序列化时 onComponentAdded 先于字段写入触发、或要给 TerrainProcessor/EnvironmentLightingProcessor/GameplayResourceBinding 增删按 Scene 维护的 work 时读这篇；含「work 身份必须是 Scene 实例 id，不是地址」、地址复用的确定性复现配方，以及三个处理器共用的 DerivedSceneWorkSet/DerivedCache
+triggers: 编辑器切换或重载场景后 terrain 不渲染而 skybox 正常、组件还在但 getTerrainMesh 返回 null、反序列化时 onComponentAdded 先于字段写入触发、或要给 TerrainProcessor/EnvironmentLightingProcessor/GameplayResourceBinding 增删按 Scene 维护的 work 时读这篇；含「work 身份必须是 Scene 实例 id，不是地址」、地址复用的概率性复现配方（一组独立进程的命中率，不是单次截图）、静态路径的像素基线，以及三个处理器共用的 DerivedSceneWorkSet/DerivedCache
 domain: render
 ---
 
@@ -66,9 +66,26 @@ seed/drop 回调（构造时 `bindWorkPasses()` 绑定，因此没走到 `init` 
 把 `derived_work::instanceId` 换成地址（并让 `instanceIds`/`isLive` 同步）时两条用例都红，
 换回 `getInstanceId()` 全绿——这是判据，不是推测。
 
-编辑器侧可复现配方：`./ya control start --project HelloMaterial --editor --build` →
-`capture_screenshot` → `scene.load` 到另一个场景 → 再 load 回来 → `capture_screenshot`。
-修复前两张图差 ~24%（terrain 区域），修复后 0 像素差（同机位，基线可当判据）。
+编辑器侧可复现配方（**必须换进程，一次只跑一趟**）：`./ya control start --project
+HelloMaterial --editor --build` → `capture_screenshot` → `scene.load` 到
+`ShadowCornerProbe` → 再 load 回 `HelloMaterial` → `capture_screenshot`。
+
+这个配置下的命中率是 **5/8**，不是 100%，因为命中取决于「新 Scene 有没有恰好落在
+刚释放的那个地址」：同一个进程里第一趟几乎必中，第二趟起就再也复现不出来（连跑 12 趟
+全是 0 像素差）。所以判据必须写成一组独立进程的命中率，而不是单次截图——写成单次会得到
+一个「有时修好了、有时没修好」的假象。
+
+| 二进制 | 单趟往返丢 terrain |
+| --- | --- |
+| 修复前 `8fb5d625d` | 5 / 8 个新进程（每次差 227755 像素 / 27.4%，bbox y[688..984] 正好是 terrain） |
+| 修复后 `8e38d6e36` | 0 / 8 个新进程（全部 0 像素差） |
+
+丢掉的 terrain 不会自己回来：往返后 t+1s / t+4s / t+10s 三张图逐像素相同，是死状态而非加载延迟。
+
+专有场景（`Example/HelloMaterial/Content/Scenes/TerrainProbe.scene.json`，只有 Skybox +
+Terrain + Camera + Environment Lighting + Directional Light 五个实体、无 HUD）在这条配方下
+4/4 都不复现——它的光照与相机让 terrain 停在画面下半部且帧更小，地址复用没有落在需要的位置。
+**专有场景用来当基线，不用来当复现器**；复现器必须带上足够多的实体把地址搅动起来。
 
 ## 顺带留下的洞
 
