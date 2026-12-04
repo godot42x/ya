@@ -48,6 +48,7 @@
 ## 构建与 agent 工具链
 
 - `./control_instance_lifecycle.md` —— **驱动引擎的入口不拥有实例生命周期，实例就会堆积：发现、停止、deadline 必须归同一个入口**：agent 要自动化/MCP/截图时各自起 ya-runtime、同 project 出现多个实例抢端口、control status 里出现不认识的 pid、或新增「启动引擎的脚本」之前读这篇；含 InstanceRegistry/ProcessLock 的职责划分与「记录用普通文件、锁文件才独占」的平台约束
+- `./define_change_does_invalidate_dependents.md` —— **改 add_defines（含 interface）会正确触发重编，不需要 xmake c；此前「不触发」的结论是误读**：怀疑改了宏注入但 object 没重编；看到 `.o.d` 里还是旧 `-D` 值就断定构建系统没失效；想靠 `xmake c`、删 build 目录或写版本宏来解决「构建成功还是旧二进制」；要验证某次 define 改动是否真的进了编译命令
 - `./ignore_rule_swallows_source_files.md` —— **未锚定的 `.gitignore` 规则会静默吞掉源码文件**：`.gitignore` 的裸前缀目录规则（`build*`）在大小写不敏感文件系统（macOS `core.ignorecase`）上把 `BuildFoo.cpp`、`BuilderBase.h` 一起忽略——文件在盘上、构建能编到、`git status` 却看不见，提交静默漏掉；含 `git check-ignore -v` 探针矩阵与「目录规则要锚定或带尾斜杠」的约定
 - `./legacy_test_target_break_after_module_move.md` —— **模块迁移后遗留测试 target 会先坏：改 API 或收敛类型时必须同步 grep 测试目录**：全量构建突然报某测试 target 编译失败而错误与当前改动无关（include 失效、符号已删、枚举收紧、字段转 protected）、或要判定该迁移还是该改 API 时读这篇；含六种历史形态与不顺手删测试的约定
 - `./module_split_sed_regression.md` —— **按 sed 行号删代码块会误删函数：编译链接全过，运行却跳到 0x0**：模块拆分或大块删除后运行时 frame #0 落在 0x0、栈损坏、ASan 下却不复现、或要批量删代码时读这篇；含用文本锚点删除、删后核对函数清单、以及用 nm 查意外 undefined 成员函数的手法

@@ -22,6 +22,11 @@ description: YA Engine 的 XMake 构建、项目运行、shader 生成与测试�
 
 两者是同一句话的两个面：**构建系统的状态和你以为的不同，唯一可信的证据是它实际执行的那行命令。**
 
+同一条判据也适用于宏注入：`add_defines`（含 `{interface = true}`）变更会正确让拥有方或依赖方重编，
+不需要 `xmake c` 或删 build 目录。但「某个 `.o.d` 里还是旧 `-D`」只有在**构建过那个 target 之后**
+才有意义——拿另一条构建命令的产物会得到假 stale（见
+`.agent/memories/define_change_does_invalidate_dependents.md`）。
+
 ## 核心规则
 
 1. 只使用 XMake；不要引入 CMake。
