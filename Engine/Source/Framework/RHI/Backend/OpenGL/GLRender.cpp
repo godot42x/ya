@@ -1,6 +1,7 @@
 #include "GLRender.h"
 
 #include "GLErrorCheckpoint.h"
+#include "GLMemoryLedger.h"
 
 #include "Core/Profiling/RenderCounters.h"
 
@@ -26,6 +27,14 @@ namespace ya
 GLRender::~GLRender()
 {
     destroy();
+    // What the device held when it went away, per class: the line a soak run diffs against the
+    // one from its own middle, so "flat" can be said about every resource class and not just RSS.
+    gl::GLMemoryLedger::get().logSummary();
+}
+
+FGpuMemoryStats GLRender::getGpuMemoryStats() const
+{
+    return gl::GLMemoryLedger::get().snapshot();
 }
 
 bool GLRender::init(const RenderCreateInfo& ci)

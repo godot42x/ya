@@ -704,6 +704,38 @@ inline constexpr CompressedBlockExtent getCompressedBlockExtent(T format)
     }
 }
 
+/// Bytes of storage an image of this shape occupies on the device.
+///
+/// A mip chain is summed level by level, a block-compressed level is counted in whole blocks, and
+/// array layers and samples multiply the result. Zero for an undefined format, which is a caller
+/// that skipped the format. Header-inline: it is a property of the format and the shape, not of a
+/// backend, and every backend that has no allocator to ask needs the same answer.
+[[nodiscard]] inline uint64_t getImageByteSize(T format, uint32_t width, uint32_t height, uint32_t depth,
+                                              uint32_t mipLevels, uint32_t arrayLayers, uint32_t samples)
+{
+    if (format == Undefined || format == ENUM_MAX) {
+        return 0;
+    }
+    const CompressedBlockExtent block  = getCompressedBlockExtent(format);
+    const uint64_t              texel  = getPixelSize(format);
+    const uint32_t              levels = mipLevels == 0 ? 1 : mipLevels;
+    uint64_t                    total  = 0;
+    for (uint32_t level = 0; level < levels; ++level) {
+        const uint64_t levelWidth  = std::max(1u, width >> level);
+        const uint64_t levelHeight = std::max(1u, height >> level);
+        uint64_t       levelBytes  = 0;
+        if (isBlockCompressed(format)) {
+            const uint64_t blocksX = (levelWidth + block.width - 1) / block.width;
+            const uint64_t blocksY = (levelHeight + block.height - 1) / block.height;
+            levelBytes             = blocksX * blocksY * texel;
+        } else {
+            levelBytes = levelWidth * levelHeight * texel;
+        }
+        total += levelBytes * std::max(1u, depth) * std::max(1u, arrayLayers);
+    }
+    return total * std::max(1u, samples);
+}
+
 }; // namespace EFormat
 
 namespace EImageLayout

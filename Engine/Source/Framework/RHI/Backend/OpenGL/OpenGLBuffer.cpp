@@ -1,6 +1,7 @@
 #include "OpenGLBuffer.h"
 
 #include "GLErrorCheckpoint.h"
+#include "GLMemoryLedger.h"
 
 #include "Core/Log.h"
 
@@ -85,6 +86,10 @@ OpenGLBuffer::OpenGLBuffer(const BufferCreateInfo& ci)
         }
     }
 
+    _memoryClass = ci.memoryClass;
+    gl::GLMemoryLedger::get().addBuffer(_memoryClass, ci.memoryUsage, _size);
+    _bTracked = true;
+
     YA_GL_PROBE("OpenGLBuffer.create");
 
     YA_CORE_TRACE("OpenGLBuffer: '{}' {} bytes target=0x{:x} hostVisible={}", _name, _size, _target,
@@ -93,6 +98,10 @@ OpenGLBuffer::OpenGLBuffer(const BufferCreateInfo& ci)
 
 OpenGLBuffer::~OpenGLBuffer()
 {
+    if (_bTracked) {
+        gl::GLMemoryLedger::get().releaseBuffer(_memoryClass, _memory, _size);
+        _bTracked = false;
+    }
     if (_handle != 0) {
         glDeleteBuffers(1, &_handle);
     }

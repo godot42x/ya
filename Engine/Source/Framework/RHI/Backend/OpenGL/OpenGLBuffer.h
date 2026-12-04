@@ -61,8 +61,10 @@ struct OpenGLBuffer final : public IBuffer
     uint32_t              _size      = 0;
     EBufferUsage          _usage     = EBufferUsage::None;
     EMemoryUsage          _memory    = EMemoryUsage::Auto;
-    bool                  _hostVisible = false;
-    bool                  _mapped      = false;
+    EGpuMemoryClass::T    _memoryClass = EGpuMemoryClass::Auto;
+    /// True once the census was charged for this buffer; a failed create never charges it.
+    bool                  _bTracked  = false;
+    bool                  _hostVisible = false;    bool                  _mapped      = false;
     /// CPU side of a host-visible buffer. Sized at creation so map() can hand
     /// out a stable address without reallocating under the caller.
     std::vector<std::byte> _mirror;

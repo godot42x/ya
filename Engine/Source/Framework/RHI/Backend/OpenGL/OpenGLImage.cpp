@@ -1,6 +1,7 @@
 #include "OpenGLImage.h"
 
 #include "GLErrorCheckpoint.h"
+#include "GLMemoryLedger.h"
 #include "OpenGLFormat.h"
 
 #include "Core/Log.h"
@@ -51,8 +52,15 @@ OpenGLImage::OpenGLImage(const ImageCreateInfo& ci)
     _depth       = ci.extent.depth == 0 ? 1 : ci.extent.depth;
     _mipLevels   = ci.mipLevels == 0 ? 1 : ci.mipLevels;
     _arrayLayers = ci.arrayLayers == 0 ? 1 : ci.arrayLayers;
+    _memoryClass = ci.memoryClass;
+    _samples     = static_cast<uint32_t>(ci.samples);
 
     createStorage(ci);
+
+    if (_handle != 0) {
+        _byteSize = EFormat::getImageByteSize(_format, _width, _height, _depth, _mipLevels, _arrayLayers, _samples);
+        gl::GLMemoryLedger::get().addImage(_memoryClass, _usage, _byteSize);
+    }
 }
 
 OpenGLImage::OpenGLImage(const ImportedImageDesc& desc)
@@ -73,6 +81,10 @@ OpenGLImage::OpenGLImage(const ImportedImageDesc& desc)
 
 OpenGLImage::~OpenGLImage()
 {
+    if (_byteSize != 0) {
+        gl::GLMemoryLedger::get().releaseImage(_memoryClass, _usage, _byteSize);
+        _byteSize = 0;
+    }
     // A borrowed name belongs to whoever handed it over; deleting it here would
     // destroy a texture the importer still owns.
     if (_handle != 0 && _owned) {

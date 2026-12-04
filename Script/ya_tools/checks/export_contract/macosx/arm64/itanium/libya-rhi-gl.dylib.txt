@@ -129,6 +129,7 @@ ya::GLRender::findSurface(ya::SurfaceId) const
 ya::GLRender::findSurfaceId(ya::INativeWindow&) const
 ya::GLRender::findSurfaceId(ya::IRenderSurfaceContext const&) const
 ya::GLRender::getDescriptorHelper()
+ya::GLRender::getGpuMemoryStats() const
 ya::GLRender::getResourceFactory()
 ya::GLRender::init(ya::RenderCreateInfo const&)
 ya::GLRender::isImageFormatSupported(ya::EFormat::T, ya::EImageUsage::T, ya::EImageCreateFlag::T, ya::ESampleCount::T) const

@@ -68,7 +68,11 @@ struct OpenGLImage final : public IImage
     uint32_t           _arrayLayers = 1;
     EFormat::T         _format      = EFormat::Undefined;
     EImageUsage::T     _usage       = EImageUsage::None;
-    EImageLayout::T    _layout      = EImageLayout::Undefined;
+    EGpuMemoryClass::T _memoryClass = EGpuMemoryClass::Auto;
+    uint32_t           _samples     = 1;
+    /// Storage this image registered in the backend's census; zero when it registered nothing
+    /// (a wrapped import), so the destructor knows whether it has something to release.
+    uint64_t           _byteSize    = 0;    EImageLayout::T    _layout      = EImageLayout::Undefined;
     bool               _owned       = true;
     std::string        _label;
 };

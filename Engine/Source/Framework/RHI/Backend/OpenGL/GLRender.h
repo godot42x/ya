@@ -28,6 +28,9 @@ struct YA_RHI_GL_API GLRender final : public IRender
     GLRender() = default;
     ~GLRender() override;
 
+    /// The backend's own census (see GLMemoryLedger): GL has no allocator to ask, so this is the
+    /// sum of what the resources registered. Heaps stay empty -- the API reports no budget.
+    [[nodiscard]] FGpuMemoryStats getGpuMemoryStats() const override;
     bool init(const RenderCreateInfo& ci) override;
     void destroy() override;
 

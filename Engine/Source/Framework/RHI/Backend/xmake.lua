@@ -69,7 +69,8 @@ if ya_has_opengl_backend() then
             "OpenGL/GLFrameBuffer.cpp", "OpenGL/GLRenderPass.cpp",
             "OpenGL/GLCommandSink.cpp", "OpenGL/GLDescriptorSet.cpp",
             "OpenGL/GLFrameBufferCache.cpp", "OpenGL/GLSwapchain.cpp",
-            "OpenGL/GLRenderSurfaceContext.cpp", "OpenGL/GLRender.cpp")
+            "OpenGL/GLRenderSurfaceContext.cpp", "OpenGL/GLRender.cpp",
+            "OpenGL/GLMemoryLedger.cpp")
         add_headerfiles("OpenGL/OpenGLFormat.h", "OpenGL/OpenGLImage.h",
             "OpenGL/OpenGLBuffer.h", "OpenGL/OpenGLSampler.h",
             "OpenGL/OpenGLRenderResourceFactory.h", "OpenGL/OpenGLContext.h",
@@ -78,7 +79,7 @@ if ya_has_opengl_backend() then
             "OpenGL/GLRender.h", "OpenGL/GLFrameBuffer.h", "OpenGL/GLRenderPass.h",
             "OpenGL/GLShaderDialect.h", "OpenGL/GLDescriptorSet.h",
             "OpenGL/GLFrameBufferCache.h", "OpenGL/GLSwapchain.h",
-            "OpenGL/GLRenderSurfaceContext.h")
+            "OpenGL/GLRenderSurfaceContext.h", "OpenGL/GLMemoryLedger.h")
         add_deps("ya-rhi", { public = true })
         -- GL framebuffer construction uses the interface-driven helpers that
         -- live in the backend-agnostic glue layer. One-way, exactly as
