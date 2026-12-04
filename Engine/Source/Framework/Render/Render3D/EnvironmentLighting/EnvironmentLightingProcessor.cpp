@@ -131,35 +131,28 @@ void EnvironmentLightingProcessor::init()
     _cubeMap2PrefilterPipeline.init(_render);
 }
 
-void EnvironmentLightingProcessor::clearAllResolveState()
+void EnvironmentLightingProcessor::bindWorkPasses()
 {
-    for (auto& [scene, work] : _sceneWork) {
-        (void)scene;
-        dropWork(work);
-    }
-    _sceneWork.clear();
-
-    for (auto& [key, resource] : _skyboxDerivedResources) {
-        (void)key;
-        if (!resource) {
-            continue;
-        }
+    _works.setSeedPass([this](SceneWork& work) { seedSceneResolveWork(work); });
+    _works.setDropPass([this](SceneWork& work) { dropWork(work); });
+    _skyboxResources.setEvictPass([this](const std::shared_ptr<SkyboxDerivedResource>& resource) {
         SkyboxRuntimeState temp{};
         copySkyboxResourceToRuntime(resource, temp);
         detail::resetSkyboxState(temp);
-    }
-    _skyboxDerivedResources.clear();
+    });
+    _environmentResources.setEvictPass(
+        [this](const std::shared_ptr<EnvironmentLightingDerivedResource>& resource) {
+            EnvironmentLightingRuntimeState temp{};
+            copyEnvironmentResourceToRuntime(resource, temp);
+            detail::resetEnvState(temp);
+        });
+}
 
-    for (auto& [key, resource] : _environmentDerivedResources) {
-        (void)key;
-        if (!resource) {
-            continue;
-        }
-        EnvironmentLightingRuntimeState temp{};
-        copyEnvironmentResourceToRuntime(resource, temp);
-        detail::resetEnvState(temp);
-    }
-    _environmentDerivedResources.clear();
+void EnvironmentLightingProcessor::clearAllResolveState()
+{
+    _works.clear();
+    _skyboxResources.clear();
+    _environmentResources.clear();
 }
 
 void EnvironmentLightingProcessor::clearPendingResolveStates()
@@ -174,22 +167,23 @@ void EnvironmentLightingProcessor::prepareScenes(std::span<Scene* const> scenes,
     (void)dt;
 
     // A Scene this tick does not prepare is not one of the Scenes the last
-    // tick left behind, so its work goes here. Preparing one Scene can
+    // tick left behind, so its work goes with it. Preparing one Scene can
     // therefore never take another Scene's work with it.
-    dropScenesAbsentFrom(scenes);
+    _works.prepare(scenes);
+
+    const uint64_t currentTick = _getHostTick ? _getHostTick() : 0;
+    _skyboxResources.gc(currentTick, DERIVED_RESOURCE_GC_DELAY_TICKS);
+    _environmentResources.gc(currentTick, DERIVED_RESOURCE_GC_DELAY_TICKS);
 
     for (Scene* scene : scenes) {
         if (!scene) {
             continue;
         }
-
-        SceneWork& work = ensureWork(*scene);
-        if (!work.bSeeded) {
-            work.bSeeded = true;
-            seedSceneResolveWork(work);
+        SceneWork* found = _works.find(*scene);
+        if (!found) {
+            continue;
         }
-
-        gcDerivedResources(_getHostTick ? _getHostTick() : 0);
+        SceneWork& work = *found;
 
         {
             YA_PROFILE_SCOPE("ResourceResolve/Skybox");
@@ -203,46 +197,21 @@ void EnvironmentLightingProcessor::prepareScenes(std::span<Scene* const> scenes,
     }
 }
 
-EnvironmentLightingProcessor::SceneWork& EnvironmentLightingProcessor::ensureWork(Scene& scene)
-{
-    SceneWork& work = _sceneWork[&scene];
-    work.scene      = &scene;
-    return work;
-}
-
-const EnvironmentLightingProcessor::SceneWork* EnvironmentLightingProcessor::findWork(const Scene& scene) const
-{
-    const auto it = _sceneWork.find(&scene);
-    return it == _sceneWork.end() ? nullptr : &it->second;
-}
-
 const EnvironmentLightingProcessor::SceneWork* EnvironmentLightingProcessor::findSceneWork(const Scene& scene) const
 {
-    return findWork(scene);
+    return _works.find(scene);
 }
 
 bool EnvironmentLightingProcessor::isSkyboxLoading(const Scene& scene, entt::entity entity) const
 {
-    const SceneWork* work = findWork(scene);
+    const SceneWork* work = _works.find(scene);
     return work && work->isSkyboxLoading(entity);
 }
 
 bool EnvironmentLightingProcessor::isEnvironmentLightingLoading(const Scene& scene, entt::entity entity) const
 {
-    const SceneWork* work = findWork(scene);
+    const SceneWork* work = _works.find(scene);
     return work && work->isEnvironmentLightingLoading(entity);
-}
-
-void EnvironmentLightingProcessor::dropScenesAbsentFrom(std::span<Scene* const> scenes)
-{
-    for (auto it = _sceneWork.begin(); it != _sceneWork.end();) {
-        if (std::ranges::find(scenes, it->second.scene) != scenes.end()) {
-            ++it;
-            continue;
-        }
-        dropWork(it->second);
-        it = _sceneWork.erase(it);
-    }
 }
 
 void EnvironmentLightingProcessor::dropWork(SceneWork& work)
@@ -258,10 +227,8 @@ void EnvironmentLightingProcessor::dropWork(SceneWork& work)
 
     work.skyboxStates.clear();
     work.environmentStates.clear();
-    work.dirtySkyboxQueue.clear();
-    work.dirtyEnvironmentQueue.clear();
-    work.dirtySkyboxSet.clear();
-    work.dirtyEnvironmentSet.clear();
+    work.dirtySkyboxes.clear();
+    work.dirtyEnvironments.clear();
     work.sceneSkyboxEnvironmentDependents.clear();
     work.clearSelectedSources();
 }
@@ -283,44 +250,27 @@ void EnvironmentLightingProcessor::seedSceneResolveWork(SceneWork& work)
     }
 }
 
-EnvironmentLightingProcessor::SceneWork* EnvironmentLightingProcessor::findWorkByRegistry(const entt::registry* registry)
-{
-    if (!registry) {
-        return nullptr;
-    }
-    for (auto& [scene, work] : _sceneWork) {
-        if (scene && &scene->getRegistry() == registry) {
-            return &work;
-        }
-    }
-    return nullptr;
-}
-
 void EnvironmentLightingProcessor::enqueueSkybox(const entt::registry* registry, entt::entity entity)
 {
-    SceneWork* work = findWorkByRegistry(registry);
+    SceneWork* work = _works.findByRegistry(registry);
     if (!work) {
         return;
     }
-    if (work->dirtySkyboxSet.insert(entity).second) {
-        work->dirtySkyboxQueue.push_back(entity);
-    }
+    work->dirtySkyboxes.enqueue(entity);
 }
 
 void EnvironmentLightingProcessor::enqueueEnvironment(const entt::registry* registry, entt::entity entity)
 {
-    SceneWork* work = findWorkByRegistry(registry);
+    SceneWork* work = _works.findByRegistry(registry);
     if (!work) {
         return;
     }
-    if (work->dirtyEnvironmentSet.insert(entity).second) {
-        work->dirtyEnvironmentQueue.push_back(entity);
-    }
+    work->dirtyEnvironments.enqueue(entity);
 }
 
 void EnvironmentLightingProcessor::onSkyboxBatch(const entt::registry* registry, entt::entity entity, uint64_t handle)
 {
-    SceneWork* work = findWorkByRegistry(registry);
+    SceneWork* work = _works.findByRegistry(registry);
     const auto matches = work && [&] {
         const auto it = work->skyboxStates.find(entity);
         return it != work->skyboxStates.end() && it->second.pendingBatchLoadState &&
@@ -338,7 +288,7 @@ void EnvironmentLightingProcessor::onSkyboxBatch(const entt::registry* registry,
 
 void EnvironmentLightingProcessor::onEnvironmentBatch(const entt::registry* registry, entt::entity entity, uint64_t handle)
 {
-    SceneWork* work = findWorkByRegistry(registry);
+    SceneWork* work = _works.findByRegistry(registry);
     const auto matches = work && [&] {
         const auto it = work->environmentStates.find(entity);
         return it != work->environmentStates.end() && it->second.pendingBatchLoad &&
@@ -356,7 +306,7 @@ void EnvironmentLightingProcessor::onEnvironmentBatch(const entt::registry* regi
 
 void EnvironmentLightingProcessor::onComponentAdded(entt::registry& registry, entt::entity entity, ya::type_index_t typeIndex)
 {
-    SceneWork* work = findWorkByRegistry(&registry);
+    SceneWork* work = _works.findByRegistry(&registry);
     if (!work || !registry.valid(entity)) {
         return;
     }
@@ -376,7 +326,7 @@ void EnvironmentLightingProcessor::onComponentEdited(entt::registry& registry, e
 
 void EnvironmentLightingProcessor::onComponentRemoved(entt::registry& registry, entt::entity entity, ya::type_index_t typeIndex)
 {
-    SceneWork* work = findWorkByRegistry(&registry);
+    SceneWork* work = _works.findByRegistry(&registry);
     if (!work) {
         return;
     }
@@ -414,45 +364,13 @@ void EnvironmentLightingProcessor::touchDerivedResourceUsage(SceneWork& work)
     }
 }
 
-void EnvironmentLightingProcessor::gcDerivedResources(uint64_t currentTick)
-{
-    const auto shouldKeep = [currentTick](uint64_t lastUsedTick) {
-        return lastUsedTick + DERIVED_RESOURCE_GC_DELAY_TICKS > currentTick;
-    };
-
-    for (auto it = _skyboxDerivedResources.begin(); it != _skyboxDerivedResources.end();) {
-        if (!it->second || shouldKeep(it->second->lastUsedTick)) {
-            ++it;
-            continue;
-        }
-
-        SkyboxRuntimeState temp{};
-        copySkyboxResourceToRuntime(it->second, temp);
-        detail::resetSkyboxState(temp);
-        it = _skyboxDerivedResources.erase(it);
-    }
-
-    for (auto it = _environmentDerivedResources.begin(); it != _environmentDerivedResources.end();) {
-        if (!it->second || shouldKeep(it->second->lastUsedTick)) {
-            ++it;
-            continue;
-        }
-
-        EnvironmentLightingRuntimeState temp{};
-        copyEnvironmentResourceToRuntime(it->second, temp);
-        detail::resetEnvState(temp);
-        it = _environmentDerivedResources.erase(it);
-    }
-}
-
 void EnvironmentLightingProcessor::cleanupSkyboxState(SceneWork& work, entt::entity entity)
 {
     if (auto it = work.skyboxStates.find(entity); it != work.skyboxStates.end()) {
         detail::resetSkyboxState(it->second);
         work.skyboxStates.erase(it);
     }
-    work.dirtySkyboxSet.erase(entity);
-    std::erase(work.dirtySkyboxQueue, entity);
+    work.dirtySkyboxes.erase(entity);
     work.noteSkyboxContribution(entity);
 }
 
@@ -462,9 +380,8 @@ void EnvironmentLightingProcessor::cleanupEnvironmentLightingState(SceneWork& wo
         detail::resetEnvState(it->second);
         work.environmentStates.erase(it);
     }
-    work.dirtyEnvironmentSet.erase(entity);
+    work.dirtyEnvironments.erase(entity);
     work.sceneSkyboxEnvironmentDependents.erase(entity);
-    std::erase(work.dirtyEnvironmentQueue, entity);
     work.noteEnvironmentContribution(entity);
 }
 
@@ -472,12 +389,12 @@ void EnvironmentLightingProcessor::markSkyboxDirty(Scene& scene, entt::entity en
 {
     // The Scene names which resolve work the invalidation belongs to; the
     // entity alone would be an entity of an unknown Scene.
-    markSkyboxDirty(ensureWork(scene), entity, reason);
+    markSkyboxDirty(_works.ensure(scene), entity, reason);
 }
 
 void EnvironmentLightingProcessor::markEnvironmentLightingDirty(Scene& scene, entt::entity entity, const char* reason)
 {
-    markEnvironmentLightingDirty(ensureWork(scene), entity, reason);
+    markEnvironmentLightingDirty(_works.ensure(scene), entity, reason);
 }
 
 void EnvironmentLightingProcessor::markSkyboxDirty(SceneWork& work, entt::entity entity, const char* reason)
@@ -494,9 +411,7 @@ void EnvironmentLightingProcessor::markSkyboxDirty(SceneWork& work, entt::entity
                                                           : ESkyboxResolveState::Empty;
     state.lastQueuedAuthoringVersion = skybox.authoringVersion;
     state.lastDirtyReason            = reason ? reason : "dirty";
-    if (work.dirtySkyboxSet.insert(entity).second) {
-        work.dirtySkyboxQueue.push_back(entity);
-    }
+    work.dirtySkyboxes.enqueue(entity);
     work.noteSkyboxContribution(entity);
 }
 
@@ -529,9 +444,7 @@ void EnvironmentLightingProcessor::markEnvironmentLightingDirty(SceneWork& work,
                                            : EEnvironmentLightingPrefilterResolveState::Disabled;
     state.lastQueuedAuthoringVersion = environment.authoringVersion;
     state.lastDirtyReason            = reason ? reason : "dirty";
-    if (work.dirtyEnvironmentSet.insert(entity).second) {
-        work.dirtyEnvironmentQueue.push_back(entity);
-    }
+    work.dirtyEnvironments.enqueue(entity);
     work.noteEnvironmentContribution(entity);
 }
 
@@ -653,7 +566,7 @@ const SkyboxRuntimeState* EnvironmentLightingProcessor::SceneWork::findFirstRead
 
 const SkyboxRuntimeState* EnvironmentLightingProcessor::findFirstSceneSkyboxState(Scene* scene) const
 {
-    const SceneWork* work = scene ? findWork(*scene) : nullptr;
+    const SceneWork* work = scene ? _works.find(*scene) : nullptr;
     return work ? work->findFirstReadySkyboxState() : nullptr;
 }
 
@@ -732,7 +645,7 @@ EnvironmentLightingSceneResources EnvironmentLightingProcessor::SceneWork::resol
 
 const EnvironmentLightingRuntimeState* EnvironmentLightingProcessor::findFirstSceneEnvironmentLightingState(Scene* scene) const
 {
-    const SceneWork* work = scene ? findWork(*scene) : nullptr;
+    const SceneWork* work = scene ? _works.find(*scene) : nullptr;
     return work ? work->findFirstReadyEnvironmentLightingState() : nullptr;
 }
 
@@ -753,7 +666,7 @@ EnvironmentLightingSceneResources EnvironmentLightingProcessor::resolveSceneEnvi
         return resources;
     }
 
-    const SceneWork* work = findWork(*scene);
+    const SceneWork* work = _works.find(*scene);
     return work ? work->resolveSelectedResources() : resources;
 }
 
@@ -1245,14 +1158,13 @@ void EnvironmentLightingProcessor::resolvePendingSkybox(SceneWork& work)
         }
 
         if (!derivedKey.empty()) {
-            if (auto it = _skyboxDerivedResources.find(derivedKey); it != _skyboxDerivedResources.end() &&
-                it->second && it->second->hasRenderableCubemap()) {
+            if (const auto cached = _skyboxResources.find(derivedKey); cached && cached->hasRenderableCubemap()) {
                 const bool bCacheRebound = pendingState.resultVersion == 0 ||
                                            pendingState.derivedKey != derivedKey ||
-                                           pendingState.boundResource.get() != it->second.get() ||
+                                           pendingState.boundResource.get() != cached.get() ||
                                            pendingState.resolveState != ESkyboxResolveState::Ready;
-                it->second->lastUsedTick = _getHostTick ? _getHostTick() : 0;
-                applySkyboxResource(it->second, pendingState);
+                _skyboxResources.touch(derivedKey, _getHostTick ? _getHostTick() : 0);
+                applySkyboxResource(cached, pendingState);
                 pendingState.derivedKey = derivedKey;
                 if (bCacheRebound) {
                     makeTransition(pendingState.resolveState, "Skybox")
@@ -1360,7 +1272,7 @@ void EnvironmentLightingProcessor::resolvePendingSkybox(SceneWork& work)
                 pendingState.derivedKey = derivedKey;
                 ++pendingState.resultVersion;
                 auto resource = snapshotSkyboxResource(pendingState, _getHostTick ? _getHostTick() : 0);
-                _skyboxDerivedResources[derivedKey] = resource;
+                _skyboxResources.put(derivedKey, resource, _getHostTick ? _getHostTick() : 0);
                 pendingState.boundResource = resource;
                 transition.to(ESkyboxResolveState::Ready, "cubemap source resolved");
                 break;
@@ -1470,7 +1382,7 @@ void EnvironmentLightingProcessor::resolvePendingSkybox(SceneWork& work)
             pendingState.derivedKey = derivedKey;
             ++pendingState.resultVersion;
             auto resource = snapshotSkyboxResource(pendingState, _getHostTick ? _getHostTick() : 0);
-            _skyboxDerivedResources[derivedKey] = resource;
+            _skyboxResources.put(derivedKey, resource, _getHostTick ? _getHostTick() : 0);
             pendingState.boundResource = resource;
             makeTransition(pendingState.resolveState, "Skybox")
                 .to(ESkyboxResolveState::Ready, "preprocess completed");
@@ -1507,10 +1419,9 @@ void EnvironmentLightingProcessor::resolvePendingSkybox(SceneWork& work)
         }
     };
 
-    while (!work.dirtySkyboxQueue.empty()) {
-        const auto entity = work.dirtySkyboxQueue.front();
-        work.dirtySkyboxQueue.pop_front();
-        work.dirtySkyboxSet.erase(entity);
+    while (!work.dirtySkyboxes.empty()) {
+        const auto entity = work.dirtySkyboxes.front();
+        work.dirtySkyboxes.popFront();
         pumpOne(entity);
     }
 }
@@ -2624,16 +2535,16 @@ void EnvironmentLightingProcessor::resolvePendingEnvironmentLighting(SceneWork& 
         }
 
         if (!derivedKey.empty()) {
-            if (auto it = _environmentDerivedResources.find(derivedKey); it != _environmentDerivedResources.end() &&
-                it->second && canUseEnvironmentDerivedResource(elc, *it->second)) {
+            if (const auto cached = _environmentResources.find(derivedKey);
+                cached && canUseEnvironmentDerivedResource(elc, *cached)) {
                 const bool bCacheRebound = pendingState.resultVersion == 0 ||
                                            pendingState.derivedKey != derivedKey ||
-                                           pendingState.boundResource.get() != it->second.get() ||
+                                           pendingState.boundResource.get() != cached.get() ||
                                            pendingState.sourceState != EEnvironmentLightingSourceResolveState::Ready ||
                                            (elc.bEnableIrradiance && pendingState.irradianceState != EEnvironmentLightingIrradianceResolveState::Ready) ||
                                            (elc.bEnablePrefilter && pendingState.prefilterState != EEnvironmentLightingPrefilterResolveState::Ready);
-                it->second->lastUsedTick = _getHostTick ? _getHostTick() : 0;
-                applyEnvironmentResource(it->second, pendingState);
+                _environmentResources.touch(derivedKey, _getHostTick ? _getHostTick() : 0);
+                applyEnvironmentResource(cached, pendingState);
                 pendingState.derivedKey = derivedKey;
                 if (bCacheRebound) {
                     makeTransition(pendingState.sourceState, "EnvironmentLighting.Source")
@@ -2683,7 +2594,7 @@ void EnvironmentLightingProcessor::resolvePendingEnvironmentLighting(SceneWork& 
         if (!derivedKey.empty() && isEnvironmentResolveComplete(elc, pendingState)) {
             pendingState.derivedKey = derivedKey;
             auto resource = snapshotEnvironmentResource(pendingState, _getHostTick ? _getHostTick() : 0);
-            _environmentDerivedResources[derivedKey] = resource;
+            _environmentResources.put(derivedKey, resource, _getHostTick ? _getHostTick() : 0);
             pendingState.boundResource = resource;
         }
 
@@ -2720,10 +2631,9 @@ void EnvironmentLightingProcessor::resolvePendingEnvironmentLighting(SceneWork& 
         }
     };
 
-    while (!work.dirtyEnvironmentQueue.empty()) {
-        const auto entity = work.dirtyEnvironmentQueue.front();
-        work.dirtyEnvironmentQueue.pop_front();
-        work.dirtyEnvironmentSet.erase(entity);
+    while (!work.dirtyEnvironments.empty()) {
+        const auto entity = work.dirtyEnvironments.front();
+        work.dirtyEnvironments.popFront();
         pumpOne(entity);
     }
 }

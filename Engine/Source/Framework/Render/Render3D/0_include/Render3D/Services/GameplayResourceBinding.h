@@ -6,6 +6,7 @@
 #include "Core/Common/Types.h"
 #include "Core/Delegate.h"
 #include "Core/System/System.h"
+#include "Render3D/Common/DerivedWork.h"
 
 #include <deque>
 #include <functional>
@@ -40,6 +41,8 @@ struct Model;
 struct YA_RENDER_3D_API GameplayResourceBinding : public ISystem
 {
   public:
+    GameplayResourceBinding() { bindWorkPasses(); }
+
     /// A slot update subscription held for one entity (texture or model
     /// slot). The handle keeps the observed slot alive until after the token
     /// dies, so token teardown can never touch a destroyed observers list
@@ -58,13 +61,9 @@ struct YA_RENDER_3D_API GameplayResourceBinding : public ISystem
     };
 
     /// One Scene's material / billboard / mesh work.
-    struct SceneWork
+    struct SceneWork : DerivedSceneWork
     {
-        entt::registry*    registry = nullptr;
-        Scene*             scene    = nullptr;
-        bool               bSeeded  = false;
-        std::deque<entt::entity>         dirtyBillboardQueue;
-        std::unordered_set<entt::entity> dirtyBillboardSet;
+        DerivedDirtyQueue                            dirtyBillboards;
         std::unordered_map<entt::entity, EntityWork> entityWork;
 
 #ifdef YA_BUILD_DEBUG
@@ -102,12 +101,13 @@ struct YA_RENDER_3D_API GameplayResourceBinding : public ISystem
     void onComponentEdited(entt::registry& registry, entt::entity entity, ya::type_index_t typeIndex);
     void onComponentRemoved(entt::registry& registry, entt::entity entity, ya::type_index_t typeIndex);
 
-    SceneWork* findWork(const entt::registry* registry);
-    SceneWork& ensureWork(Scene& scene);
-    void       dropScenesAbsentFrom(std::span<Scene* const> scenes);
-    void       dropWork(SceneWork& work);
-    void       dropEntityWork(SceneWork& work, entt::entity entity);
-    void       dropAllWork();
+    /// The seed and drop passes are this processor's, but the shared set
+    /// owns the moment they run. Bound at construction so a processor that
+    /// never reaches init still seeds and still releases.
+    void bindWorkPasses();
+
+    void dropWork(SceneWork& work);
+    void dropEntityWork(SceneWork& work, entt::entity entity);
 
     void seedSceneResolveWork(SceneWork& work);
 
@@ -126,7 +126,7 @@ struct YA_RENDER_3D_API GameplayResourceBinding : public ISystem
 #endif
 
     std::function<uint64_t()> _getHostTick;
-    std::unordered_map<const entt::registry*, SceneWork> _sceneWork;
+    DerivedSceneWorkSet<SceneWork> _works;
     DelegateHandle _componentAddedHandle   = INVALID_HANDLE;
     DelegateHandle _componentEditedHandle  = INVALID_HANDLE;
     DelegateHandle _componentRemovedHandle = INVALID_HANDLE;

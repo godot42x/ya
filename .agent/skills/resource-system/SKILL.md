@@ -173,6 +173,7 @@ scene-level environment binding 和材质纹理上传不是同一条链。环境
 - `../../memories/vulkan_submit_lifecycle_debug.md`
 - `../../memories/rendergraph_import_reuse_wrapper_identity_regression.md`
 - `../../memories/terrain_processor_active_pump_regression.md`：地形与环境光照都不再用 active 重泵。
+- `../../memories/scene_derived_work_keyed_by_address.md`：按 Scene 维护的 work 以实例 id 为身份，不用地址；切场景后 terrain 消失就是地址被复用。
 
 ## 高风险模式
 

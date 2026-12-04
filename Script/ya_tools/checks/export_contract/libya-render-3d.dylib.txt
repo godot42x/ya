@@ -290,21 +290,17 @@ ya::EnvironmentLightingProcessor::SceneWork::isSkyboxLoading(entt::entity) const
 ya::EnvironmentLightingProcessor::SceneWork::noteEnvironmentContribution(entt::entity)
 ya::EnvironmentLightingProcessor::SceneWork::noteSkyboxContribution(entt::entity)
 ya::EnvironmentLightingProcessor::SceneWork::resolveSelectedResources() const
+ya::EnvironmentLightingProcessor::bindWorkPasses()
 ya::EnvironmentLightingProcessor::cleanupEnvironmentLightingState(ya::EnvironmentLightingProcessor::SceneWork&, entt::entity)
 ya::EnvironmentLightingProcessor::cleanupSkyboxState(ya::EnvironmentLightingProcessor::SceneWork&, entt::entity)
 ya::EnvironmentLightingProcessor::clearAllResolveState()
 ya::EnvironmentLightingProcessor::clearPendingResolveStates()
-ya::EnvironmentLightingProcessor::dropScenesAbsentFrom(std::__1::span<ya::Scene* const, 18446744073709551615ul>)
 ya::EnvironmentLightingProcessor::dropWork(ya::EnvironmentLightingProcessor::SceneWork&)
 ya::EnvironmentLightingProcessor::enqueueEnvironment(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*, entt::entity)
 ya::EnvironmentLightingProcessor::enqueueSkybox(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*, entt::entity)
-ya::EnvironmentLightingProcessor::ensureWork(ya::Scene&)
 ya::EnvironmentLightingProcessor::findFirstSceneEnvironmentLightingState(ya::Scene*) const
 ya::EnvironmentLightingProcessor::findFirstSceneSkyboxState(ya::Scene*) const
 ya::EnvironmentLightingProcessor::findSceneWork(ya::Scene const&) const
-ya::EnvironmentLightingProcessor::findWork(ya::Scene const&) const
-ya::EnvironmentLightingProcessor::findWorkByRegistry(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*)
-ya::EnvironmentLightingProcessor::gcDerivedResources(unsigned long long)
 ya::EnvironmentLightingProcessor::init()
 ya::EnvironmentLightingProcessor::isEnvironmentLightingLoading(ya::Scene const&, entt::entity) const
 ya::EnvironmentLightingProcessor::isSkyboxLoading(ya::Scene const&, entt::entity) const
@@ -427,14 +423,11 @@ ya::FrameRecordingPool::get(unsigned int)
 ya::FrameRecordingPool::get(unsigned int) const
 ya::FrameRecordingPool::init(ya::IRender*)
 ya::FrameRecordingPool::init(ya::IRenderResourceFactory&, ya::IRender*)
-ya::GameplayResourceBinding::dropAllWork()
+ya::GameplayResourceBinding::bindWorkPasses()
 ya::GameplayResourceBinding::dropEntityWork(ya::GameplayResourceBinding::SceneWork&, entt::entity)
-ya::GameplayResourceBinding::dropScenesAbsentFrom(std::__1::span<ya::Scene* const, 18446744073709551615ul>)
 ya::GameplayResourceBinding::dropWork(ya::GameplayResourceBinding::SceneWork&)
 ya::GameplayResourceBinding::enqueueBillboard(ya::GameplayResourceBinding::SceneWork&, entt::entity)
 ya::GameplayResourceBinding::enqueueFromSlotUpdate(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*, entt::entity, ya::GameplayResourceBinding::EDirtyWork)
-ya::GameplayResourceBinding::ensureWork(ya::Scene&)
-ya::GameplayResourceBinding::findWork(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*)
 ya::GameplayResourceBinding::init()
 ya::GameplayResourceBinding::onComponentAdded(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
 ya::GameplayResourceBinding::onComponentEdited(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, entt::entity, unsigned long long)
@@ -668,18 +661,14 @@ ya::TaaStage::refreshPipelineFormat(ya::EFormat::T)
 ya::TaaStage::resetHistories()
 ya::TaaStage::retireImages(ya::TaaStage::ViewImages&)
 ya::TaaStage::writeInputDescriptors(Handle<ya::DescriptorSetHandleTag>, ya::RGRenderContext::RGPassBindingContext const&, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>, ya::RGHandle<ya::RGTextureHandleTag>) const
+ya::TerrainProcessor::bindWorkPasses()
 ya::TerrainProcessor::cancelInflightBatch(ya::TerrainProcessor::SceneWork&, entt::entity)
 ya::TerrainProcessor::cleanupTerrainState(ya::TerrainProcessor::SceneWork&, entt::entity)
 ya::TerrainProcessor::clearPendingResolveStates()
-ya::TerrainProcessor::dropScenesAbsentFrom(std::__1::span<ya::Scene* const, 18446744073709551615ul>)
 ya::TerrainProcessor::dropWork(ya::TerrainProcessor::SceneWork&)
 ya::TerrainProcessor::enqueueFromHeightMapSlot(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*, entt::entity)
 ya::TerrainProcessor::enqueueTerrain(ya::TerrainProcessor::SceneWork&, entt::entity)
-ya::TerrainProcessor::ensureWork(ya::Scene&)
 ya::TerrainProcessor::findTerrainState(ya::Scene const&, entt::entity) const
-ya::TerrainProcessor::findWork(ya::Scene const&) const
-ya::TerrainProcessor::findWorkByRegistry(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const*)
-ya::TerrainProcessor::gcDerivedResources(unsigned long long)
 ya::TerrainProcessor::getTerrainMesh(ya::Scene const&, entt::entity) const
 ya::TerrainProcessor::holdHeightMapSlot(ya::TerrainProcessor::SceneWork&, entt::entity, std::__1::shared_ptr<ya::AssetSlot<ya::Texture> const> const&)
 ya::TerrainProcessor::init()

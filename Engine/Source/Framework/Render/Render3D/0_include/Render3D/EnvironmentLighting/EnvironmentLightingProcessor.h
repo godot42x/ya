@@ -18,6 +18,8 @@
 #include "ECS/Systems/Components/TerrainComponent.h"
 #include "RHI/Core/OffscreenJob.h"
 #include "RHI/Core/ImageResource.h"
+#include "Render3D/Common/DerivedCache.h"
+#include "Render3D/Common/DerivedWork.h"
 #include "Render3D/Common/EnvironmentLightingSceneResources.h"
 #include "Render3D/Pipelines/CubeMap2PBRIrradianceMap.h"
 #include "Render3D/Pipelines/CubeMap2PBRPrefilteredEnv.h"
@@ -204,21 +206,19 @@ struct EnvironmentLightingPreviewInfo
 struct YA_RENDER_3D_API EnvironmentLightingProcessor : public ISystem
 {
   public:
+    EnvironmentLightingProcessor() { bindWorkPasses(); }
+
     /// One Scene's skybox / environment-lighting resolve work.
     ///
     /// A SceneWork *is* one Scene's state, so the entity-scoped queries below
     /// are unambiguous without asking which Scene is current.
-    struct SceneWork
+    struct SceneWork : DerivedSceneWork
     {
-        Scene*                                                            scene = nullptr;
         std::unordered_map<entt::entity, SkyboxRuntimeState>              skyboxStates;
         std::unordered_map<entt::entity, EnvironmentLightingRuntimeState> environmentStates;
-        std::deque<entt::entity>                                          dirtySkyboxQueue;
-        std::deque<entt::entity>                                          dirtyEnvironmentQueue;
-        std::unordered_set<entt::entity>                                  dirtySkyboxSet;
-        std::unordered_set<entt::entity>                                  dirtyEnvironmentSet;
+        DerivedDirtyQueue                                                 dirtySkyboxes;
+        DerivedDirtyQueue                                                 dirtyEnvironments;
         std::unordered_set<entt::entity>                                  sceneSkyboxEnvironmentDependents;
-        bool                                                              bSeeded = false;
         // Each channel keeps contributors in the order they became ready.
         // The front holds the channel until it stops contributing; the next
         // entry then takes over. Consumers read the front.
@@ -259,23 +259,24 @@ struct YA_RENDER_3D_API EnvironmentLightingProcessor : public ISystem
     EquidistantCylindrical2CubeMap                                    _equidistantCylindrical2CubeMap;
     CubeMap2PBRIrradianceMap                                          _cubeMap2IrradianceMap;
     CubeMap2PBRPrefilteredEnv                                         _cubeMap2PrefilterPipeline;
-    /// Shared by every Scene: the cache is keyed by what the resource was
+    /// Shared by every Scene: each cache is keyed by what the resource was
     /// built from, not by which Scene asked for it.
-    std::unordered_map<std::string, std::shared_ptr<SkyboxDerivedResource>> _skyboxDerivedResources;
-    std::unordered_map<std::string, std::shared_ptr<EnvironmentLightingDerivedResource>> _environmentDerivedResources;
+    DerivedCache<SkyboxDerivedResource>             _skyboxResources;
+    DerivedCache<EnvironmentLightingDerivedResource> _environmentResources;
 
     /// One entry per Scene the tick renders; a Scene that leaves the tick
-    /// leaves this map.
-    std::unordered_map<const Scene*, SceneWork>                       _sceneWork;
+    /// leaves the set.
+    DerivedSceneWorkSet<SceneWork>                   _works;
 
-    SceneWork&                     ensureWork(Scene& scene);
-    [[nodiscard]] const SceneWork* findWork(const Scene& scene) const;
-    void                           dropScenesAbsentFrom(std::span<Scene* const> scenes);
-    void                           dropWork(SceneWork& work);
+    /// The seed, drop and evict passes are this processor's, but the shared
+    /// set and caches own the moment they run. Bound at construction so a
+    /// processor that never reaches init still seeds and still releases.
+    void bindWorkPasses();
+
+    void dropWork(SceneWork& work);
 
     void seedSceneResolveWork(SceneWork& work);
     void touchDerivedResourceUsage(SceneWork& work);
-    void gcDerivedResources(uint64_t currentFrame);
     void markAllSceneSkyboxEnvironmentDependentsDirty(SceneWork& work, const char* reason);
     void markSkyboxDirty(SceneWork& work, entt::entity entity, const char* reason);
     void markEnvironmentLightingDirty(SceneWork& work, entt::entity entity, const char* reason);
@@ -284,7 +285,6 @@ struct YA_RENDER_3D_API EnvironmentLightingProcessor : public ISystem
     void clearAllResolveState();
     void cleanupSkyboxState(SceneWork& work, entt::entity entity);
     void cleanupEnvironmentLightingState(SceneWork& work, entt::entity entity);
-    [[nodiscard]] SceneWork* findWorkByRegistry(const entt::registry* registry);
     void onComponentAdded(entt::registry& registry, entt::entity entity, ya::type_index_t typeIndex);
     void onComponentEdited(entt::registry& registry, entt::entity entity, ya::type_index_t typeIndex);
     void onComponentRemoved(entt::registry& registry, entt::entity entity, ya::type_index_t typeIndex);

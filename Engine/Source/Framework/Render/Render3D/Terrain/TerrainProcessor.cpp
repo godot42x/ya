@@ -119,6 +119,12 @@ void TerrainProcessor::init()
     bBusSubscribed = true;
 }
 
+void TerrainProcessor::bindWorkPasses()
+{
+    _works.setSeedPass([this](SceneWork& work) { seedSceneResolveWork(work); });
+    _works.setDropPass([this](SceneWork& work) { dropWork(work); });
+}
+
 void TerrainProcessor::shutdown()
 {
     if (bBusSubscribed) {
@@ -134,12 +140,8 @@ void TerrainProcessor::shutdown()
 
 void TerrainProcessor::clearPendingResolveStates()
 {
-    for (auto& [scene, work] : _sceneWork) {
-        (void)scene;
-        dropWork(work);
-    }
-    _sceneWork.clear();
-    _terrainDerivedResources.clear();
+    _works.clear();
+    _derivedResources.clear();
 }
 
 void TerrainProcessor::prepareScenes(std::span<Scene* const> scenes, float dt)
@@ -149,62 +151,20 @@ void TerrainProcessor::prepareScenes(std::span<Scene* const> scenes, float dt)
     (void)dt;
 
     // A Scene this tick does not prepare is not one of the Scenes the last
-    // tick left behind, so its work goes here. Preparing one Scene can
+    // tick left behind, so its work goes with it. Preparing one Scene can
     // therefore never take another Scene's work with it.
-    dropScenesAbsentFrom(scenes);
+    _works.prepare(scenes);
+
+    _derivedResources.gc(currentHostTick(), DERIVED_RESOURCE_GC_DELAY_TICKS);
 
     for (Scene* scene : scenes) {
         if (!scene) {
             continue;
         }
-
-        SceneWork& work = ensureWork(*scene);
-        if (!work.bSeeded) {
-            work.bSeeded = true;
-            seedSceneResolveWork(work);
+        if (SceneWork* work = _works.find(*scene)) {
+            promoteDueRebuilds(*work);
+            resolvePendingTerrain(*work);
         }
-
-        promoteDueRebuilds(work);
-        gcDerivedResources(currentHostTick());
-        resolvePendingTerrain(work);
-    }
-}
-
-TerrainProcessor::SceneWork& TerrainProcessor::ensureWork(Scene& scene)
-{
-    SceneWork& work = _sceneWork[&scene];
-    work.scene      = &scene;
-    return work;
-}
-
-const TerrainProcessor::SceneWork* TerrainProcessor::findWork(const Scene& scene) const
-{
-    const auto it = _sceneWork.find(&scene);
-    return it == _sceneWork.end() ? nullptr : &it->second;
-}
-
-TerrainProcessor::SceneWork* TerrainProcessor::findWorkByRegistry(const entt::registry* registry)
-{
-    if (!registry) {
-        return nullptr;
-    }
-    for (auto& [scene, work] : _sceneWork) {
-        if (scene && &scene->getRegistry() == registry) {
-            return &work;
-        }
-    }
-    return nullptr;
-}
-
-void TerrainProcessor::dropScenesAbsentFrom(std::span<Scene* const> scenes)
-{
-    for (auto it = _sceneWork.begin(); it != _sceneWork.end();) {
-        if (std::ranges::find(scenes, it->second.scene) != scenes.end()) {
-            ++it;
-            continue;
-        }
-        dropWork(it->second);
-        it = _sceneWork.erase(it);
     }
 }
 
@@ -226,8 +186,7 @@ void TerrainProcessor::dropWork(SceneWork& work)
     }
     work.states.clear();
     work.tracks.clear();
-    work.dirtyQueue.clear();
-    work.dirtySet.clear();
+    work.dirty.clear();
     work.debounce = {};
 }
 
@@ -260,21 +219,6 @@ void TerrainProcessor::promoteDueRebuilds(SceneWork& work)
     }
 }
 
-void TerrainProcessor::gcDerivedResources(uint64_t currentTick)
-{
-    const auto shouldKeep = [currentTick](uint64_t lastUsedTick) {
-        return lastUsedTick + DERIVED_RESOURCE_GC_DELAY_TICKS > currentTick;
-    };
-
-    for (auto it = _terrainDerivedResources.begin(); it != _terrainDerivedResources.end();) {
-        if (!it->second || shouldKeep(it->second->lastUsedTick)) {
-            ++it;
-            continue;
-        }
-        it = _terrainDerivedResources.erase(it);
-    }
-}
-
 void TerrainProcessor::cleanupTerrainState(SceneWork& work, entt::entity entity)
 {
     if (const auto track = work.tracks.find(entity); track != work.tracks.end()) {
@@ -287,8 +231,7 @@ void TerrainProcessor::cleanupTerrainState(SceneWork& work, entt::entity entity)
         work.tracks.erase(track);
     }
     work.states.erase(entity);
-    work.dirtySet.erase(entity);
-    std::erase(work.dirtyQueue, entity);
+    work.dirty.erase(entity);
 }
 
 void TerrainProcessor::cancelInflightBatch(SceneWork& work, entt::entity entity)
@@ -335,8 +278,7 @@ void TerrainProcessor::scheduleRebuild(SceneWork&            work,
     state.lastQueuedAuthoringVersion = terrain.getAuthoringVersion();
     state.lastDirtyReason            = reason ? reason : "dirty";
 
-    work.dirtySet.erase(entity);
-    std::erase(work.dirtyQueue, entity);
+    work.dirty.erase(entity);
 
     ++track.scheduleSerial;
     const uint64_t now = currentHostTick();
@@ -375,14 +317,12 @@ void TerrainProcessor::holdHeightMapSlot(SceneWork& work, entt::entity entity, c
 
 void TerrainProcessor::enqueueTerrain(SceneWork& work, entt::entity entity)
 {
-    if (work.dirtySet.insert(entity).second) {
-        work.dirtyQueue.push_back(entity);
-    }
+    work.dirty.enqueue(entity);
 }
 
 void TerrainProcessor::enqueueFromHeightMapSlot(const entt::registry* registry, entt::entity entity)
 {
-    SceneWork* work = findWorkByRegistry(registry);
+    SceneWork* work = _works.findByRegistry(registry);
     if (!work) {
         return;
     }
@@ -408,7 +348,7 @@ void TerrainProcessor::onHeightMapBatch(const entt::registry* registry,
         }
     };
 
-    SceneWork* work = findWorkByRegistry(registry);
+    SceneWork* work = _works.findByRegistry(registry);
     if (!work) {
         discard();
         return;
@@ -426,7 +366,7 @@ void TerrainProcessor::onComponentAdded(entt::registry& registry, entt::entity e
     if (typeIndex != type_index_v<TerrainComponent>) {
         return;
     }
-    SceneWork* work = findWorkByRegistry(&registry);
+    SceneWork* work = _works.findByRegistry(&registry);
     if (!work || !registry.valid(entity) || !registry.all_of<TerrainComponent>(entity)) {
         return;
     }
@@ -439,7 +379,7 @@ void TerrainProcessor::onComponentEdited(entt::registry& registry, entt::entity 
     if (typeIndex != type_index_v<TerrainComponent>) {
         return;
     }
-    SceneWork* work = findWorkByRegistry(&registry);
+    SceneWork* work = _works.findByRegistry(&registry);
     if (!work || !registry.valid(entity) || !registry.all_of<TerrainComponent>(entity)) {
         return;
     }
@@ -452,14 +392,14 @@ void TerrainProcessor::onComponentRemoved(entt::registry& registry, entt::entity
     if (typeIndex != type_index_v<TerrainComponent>) {
         return;
     }
-    if (SceneWork* work = findWorkByRegistry(&registry)) {
+    if (SceneWork* work = _works.findByRegistry(&registry)) {
         cleanupTerrainState(*work, entity);
     }
 }
 
 Mesh* TerrainProcessor::getTerrainMesh(const Scene& scene, entt::entity entity) const
 {
-    const SceneWork* work = findWork(scene);
+    const SceneWork* work = _works.find(scene);
     if (!work) {
         return nullptr;
     }
@@ -472,7 +412,7 @@ Mesh* TerrainProcessor::getTerrainMesh(const Scene& scene, entt::entity entity) 
 
 const TerrainRuntimeState* TerrainProcessor::findTerrainState(const Scene& scene, entt::entity entity) const
 {
-    const SceneWork* work = findWork(scene);
+    const SceneWork* work = _works.find(scene);
     if (!work) {
         return nullptr;
     }
@@ -523,12 +463,11 @@ void TerrainProcessor::resolvePendingTerrain(SceneWork& work)
             state.state = TerrainRuntimeState::EResolveState::Dirty;
         }
 
-        if (auto it = _terrainDerivedResources.find(derivedKey); it != _terrainDerivedResources.end() &&
-            it->second && it->second->mesh) {
-            it->second->lastUsedTick            = currentTick;
+        if (const auto cached = _derivedResources.find(derivedKey); cached && cached->mesh) {
+            _derivedResources.touch(derivedKey, currentTick);
             state.currentDerivedKey             = derivedKey;
-            state.boundResource                 = it->second;
-            state.lastBuiltHeightMapVersion     = it->second->heightMapVersion;
+            state.boundResource                 = cached;
+            state.lastBuiltHeightMapVersion     = cached->heightMapVersion;
             state.pendingHeightMapHandle        = 0;
             track.inflightBatchHandle           = 0;
             state.state                         = TerrainRuntimeState::EResolveState::Ready;
@@ -610,10 +549,9 @@ void TerrainProcessor::resolvePendingTerrain(SceneWork& work)
         auto  resource = std::make_shared<TerrainDerivedResource>();
         auto* render   = getRender();
         YA_CORE_ASSERT(render, "TerrainProcessor mesh creation requires render backend");
-        resource->mesh                          = Mesh::create(*render, meshData);
-        resource->heightMapVersion              = heightMapVersion;
-        resource->lastUsedTick                  = currentTick;
-        _terrainDerivedResources[derivedKey]    = resource;
+        resource->mesh             = Mesh::create(*render, meshData);
+        resource->heightMapVersion = heightMapVersion;
+        _derivedResources.put(derivedKey, resource, currentTick);
 
         state.currentDerivedKey             = derivedKey;
         state.boundResource                 = resource;
@@ -623,10 +561,9 @@ void TerrainProcessor::resolvePendingTerrain(SceneWork& work)
         state.lastCompletedAuthoringVersion = terrain.getAuthoringVersion();
     };
 
-    while (!work.dirtyQueue.empty()) {
-        const auto entity = work.dirtyQueue.front();
-        work.dirtyQueue.pop_front();
-        work.dirtySet.erase(entity);
+    while (!work.dirty.empty()) {
+        const auto entity = work.dirty.front();
+        work.dirty.popFront();
         pumpOne(entity);
     }
 }

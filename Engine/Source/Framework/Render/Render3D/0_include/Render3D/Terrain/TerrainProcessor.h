@@ -2,6 +2,8 @@
 
 #include "Core/Api.h"
 #include "Core/Common/AssetSlot.h"
+#include "Render3D/Common/DerivedCache.h"
+#include "Render3D/Common/DerivedWork.h"
 #include "Core/Delegate.h"
 #include "Core/System/System.h"
 #include "Core/TypeIndex.h"
@@ -32,7 +34,6 @@ struct TerrainDerivedResource
 {
     std::shared_ptr<Mesh> mesh             = nullptr;
     uint64_t              heightMapVersion = 0;
-    uint64_t              lastUsedTick     = 0;
 };
 
 /// Per-entity terrain resolve state (height-map load + mesh rebuild).
@@ -78,8 +79,10 @@ struct TerrainRuntimeState
 class YA_RENDER_3D_API TerrainProcessor : public ISystem
 {
   public:
+    TerrainProcessor() { bindWorkPasses(); }
+
     /// One Scene's terrain resolve work.
-    struct SceneWork
+    struct SceneWork : DerivedSceneWork
     {
         /// Slot subscription and in-flight batch identity for one entity.
         /// The handle keeps the observed slot alive until the token dies.
@@ -108,16 +111,13 @@ class YA_RENDER_3D_API TerrainProcessor : public ISystem
             [[nodiscard]] bool operator>(const DeferredRebuild& rhs) const { return tick > rhs.tick; }
         };
 
-        Scene*                                                scene = nullptr;
         std::unordered_map<entt::entity, TerrainRuntimeState> states;
         std::unordered_map<entt::entity, EntityTrack>         tracks;
-        std::deque<entt::entity>                              dirtyQueue;
-        std::unordered_set<entt::entity>                      dirtySet;
+        DerivedDirtyQueue                                     dirty;
         std::priority_queue<DeferredRebuild,
                             std::vector<DeferredRebuild>,
                             std::greater<DeferredRebuild>>
             debounce;
-        bool                                                  bSeeded = false;
     };
 
     void setRender(IRender* render) { _render = render; }
@@ -141,15 +141,15 @@ class YA_RENDER_3D_API TerrainProcessor : public ISystem
     [[nodiscard]] const TerrainRuntimeState* findTerrainState(const Scene& scene, entt::entity entity) const;
 
   private:
-    SceneWork&                     ensureWork(Scene& scene);
-    [[nodiscard]] const SceneWork* findWork(const Scene& scene) const;
-    [[nodiscard]] SceneWork*       findWorkByRegistry(const entt::registry* registry);
-    void                           dropScenesAbsentFrom(std::span<Scene* const> scenes);
-    void                           dropWork(SceneWork& work);
+    /// The seed and drop passes are this processor's, but the shared set owns
+    /// the moment they run. Bound at construction so a processor that never
+    /// reaches init still seeds and still releases what it holds.
+    void bindWorkPasses();
+
+    void dropWork(SceneWork& work);
 
     void seedSceneResolveWork(SceneWork& work);
     void promoteDueRebuilds(SceneWork& work);
-    void gcDerivedResources(uint64_t currentTick);
     void cleanupTerrainState(SceneWork& work, entt::entity entity);
     void cancelInflightBatch(SceneWork& work, entt::entity entity);
     void scheduleRebuild(SceneWork& work, entt::entity entity, uint64_t rebuildNotBeforeTick, const char* reason);
@@ -167,9 +167,10 @@ class YA_RENDER_3D_API TerrainProcessor : public ISystem
     IRender*                  _render = nullptr;
     std::function<uint64_t()> _getHostTick;
     /// One entry per Scene the tick renders; a Scene that leaves the tick
-    /// leaves this map.
-    std::unordered_map<const Scene*, SceneWork> _sceneWork;
-    std::unordered_map<std::string, std::shared_ptr<TerrainDerivedResource>> _terrainDerivedResources;
+    /// leaves the set. Scene identity, the seed pass and the derived cache are
+    /// shared with the other derived processors.
+    DerivedSceneWorkSet<SceneWork>       _works;
+    DerivedCache<TerrainDerivedResource> _derivedResources;
 
     DelegateHandle _componentAddedHandle   = INVALID_HANDLE;
     DelegateHandle _componentEditedHandle  = INVALID_HANDLE;

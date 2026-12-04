@@ -65,9 +65,15 @@ void GameplayResourceBinding::init()
     bBusSubscribed = true;
 }
 
+void GameplayResourceBinding::bindWorkPasses()
+{
+    _works.setSeedPass([this](SceneWork& work) { seedSceneResolveWork(work); });
+    _works.setDropPass([this](SceneWork& work) { dropWork(work); });
+}
+
 void GameplayResourceBinding::shutdown()
 {
-    dropAllWork();
+    _works.clear();
     if (bBusSubscribed) {
         SceneBus& bus = SceneBus::get();
         bus.onComponentAdded.remove(_componentAddedHandle);
@@ -80,7 +86,7 @@ void GameplayResourceBinding::shutdown()
 
 void GameplayResourceBinding::onComponentAdded(entt::registry& registry, entt::entity entity, ya::type_index_t typeIndex)
 {
-    SceneWork* work = findWork(&registry);
+    SceneWork* work = _works.findByRegistry(&registry);
     if (!work) {
         return;
     }
@@ -99,18 +105,12 @@ void GameplayResourceBinding::onComponentRemoved(entt::registry& registry, entt:
     if (!isWatchedType(typeIndex)) {
         return;
     }
-    if (SceneWork* work = findWork(&registry)) {
+    if (SceneWork* work = _works.findByRegistry(&registry)) {
         if (typeIndex == type_index_v<TerrainComponent> && work->scene != nullptr) {
             MaterialRuntimeCache::releaseTerrain(*work->scene, entity);
         }
         dropEntityWork(*work, entity);
     }
-}
-
-GameplayResourceBinding::SceneWork* GameplayResourceBinding::findWork(const entt::registry* registry)
-{
-    auto it = _sceneWork.find(registry);
-    return it != _sceneWork.end() ? &it->second : nullptr;
 }
 
 void GameplayResourceBinding::prepareScenes(std::span<Scene* const> scenes, float dt)
@@ -120,20 +120,19 @@ void GameplayResourceBinding::prepareScenes(std::span<Scene* const> scenes, floa
     (void)dt;
 
     // A Scene this tick does not prepare is not one of the Scenes the last
-    // tick left behind, so its work goes here. Preparing one Scene can
+    // tick left behind, so its work goes with it. Preparing one Scene can
     // therefore never take another Scene's work with it.
-    dropScenesAbsentFrom(scenes);
+    _works.prepare(scenes);
 
     for (Scene* scene : scenes) {
         if (!scene) {
             continue;
         }
-
-        SceneWork& work = ensureWork(*scene);
-        if (!work.bSeeded) {
-            work.bSeeded = true;
-            seedSceneResolveWork(work);
+        SceneWork* found = _works.find(*scene);
+        if (!found) {
+            continue;
         }
+        SceneWork& work = *found;
 
         {
             YA_PROFILE_SCOPE("ResourceResolve/Billboards");
@@ -147,53 +146,20 @@ void GameplayResourceBinding::prepareScenes(std::span<Scene* const> scenes, floa
     }
 }
 
-GameplayResourceBinding::SceneWork& GameplayResourceBinding::ensureWork(Scene& scene)
-{
-    SceneWork& work = _sceneWork[&scene.getRegistry()];
-    work.registry   = &scene.getRegistry();
-    work.scene      = &scene;
-    return work;
-}
-
-void GameplayResourceBinding::dropScenesAbsentFrom(std::span<Scene* const> scenes)
-{
-    for (auto it = _sceneWork.begin(); it != _sceneWork.end();) {
-        if (std::ranges::find(scenes, it->second.scene) != scenes.end()) {
-            ++it;
-            continue;
-        }
-        if (it->second.scene != nullptr) {
-            MaterialRuntimeCache::releaseSceneTerrains(*it->second.scene);
-        }
-        dropWork(it->second);
-        it = _sceneWork.erase(it);
-    }
-}
-
 void GameplayResourceBinding::dropWork(SceneWork& work)
 {
-    work.dirtyBillboardQueue.clear();
-    work.dirtyBillboardSet.clear();
+    // A Scene leaving the tick releases the materials resolved for it.
+    if (work.scene != nullptr) {
+        MaterialRuntimeCache::releaseSceneTerrains(*work.scene);
+    }
+    work.dirtyBillboards.clear();
     work.entityWork.clear();
 }
 
 void GameplayResourceBinding::dropEntityWork(SceneWork& work, entt::entity entity)
 {
-    work.dirtyBillboardSet.erase(entity);
-    std::erase(work.dirtyBillboardQueue, entity);
+    work.dirtyBillboards.erase(entity);
     work.entityWork.erase(entity);
-}
-
-void GameplayResourceBinding::dropAllWork()
-{
-    for (auto& [registry, work] : _sceneWork) {
-        (void)registry;
-        if (work.scene != nullptr) {
-            MaterialRuntimeCache::releaseSceneTerrains(*work.scene);
-        }
-        dropWork(work);
-    }
-    _sceneWork.clear();
 }
 
 void GameplayResourceBinding::seedSceneResolveWork(SceneWork& work)
@@ -212,9 +178,7 @@ void GameplayResourceBinding::enqueueBillboard(SceneWork& work, entt::entity ent
     if (!registry.valid(entity) || !registry.all_of<BillboardComponent>(entity)) {
         return;
     }
-    if (work.dirtyBillboardSet.insert(entity).second) {
-        work.dirtyBillboardQueue.push_back(entity);
-    }
+    work.dirtyBillboards.enqueue(entity);
 }
 
 void GameplayResourceBinding::enqueueFromSlotUpdate(const entt::registry* registry, entt::entity entity, EDirtyWork kind)
@@ -222,14 +186,12 @@ void GameplayResourceBinding::enqueueFromSlotUpdate(const entt::registry* regist
     // The scene may already be destroyed: look the work up by pointer value
     // and touch nothing else when it is gone. The caller's next prepare drops
     // absent scenes before it pumps, so a surviving entry is a live registry.
-    SceneWork* work = findWork(registry);
+    SceneWork* work = _works.findByRegistry(registry);
     if (!work) {
         return;
     }
     (void)kind;
-    if (work->dirtyBillboardSet.insert(entity).second) {
-        work->dirtyBillboardQueue.push_back(entity);
-    }
+    work->dirtyBillboards.enqueue(entity);
 }
 
 template <typename Component>
@@ -257,10 +219,9 @@ void GameplayResourceBinding::resolvePendingBillboards(SceneWork& work)
 {
     auto& registry = *work.registry;
 
-    while (!work.dirtyBillboardQueue.empty()) {
-        const auto entity = work.dirtyBillboardQueue.front();
-        work.dirtyBillboardQueue.pop_front();
-        work.dirtyBillboardSet.erase(entity);
+    while (!work.dirtyBillboards.empty()) {
+        const auto entity = work.dirtyBillboards.front();
+        work.dirtyBillboards.popFront();
         if (!registry.valid(entity)) {
             work.entityWork.erase(entity);
             continue;
@@ -296,7 +257,7 @@ void GameplayResourceBinding::auditSlotSubscriptions(SceneWork& work)
             }
             // A loading slot must be queued or covered by a held subscription.
             // The assert is the report. Re-queueing would hide the miss.
-            if (!work.entityWork.contains(entity) && !work.dirtyBillboardSet.contains(entity)) {
+            if (!work.entityWork.contains(entity) && !work.dirtyBillboards.contains(entity)) {
                 YA_CORE_ASSERT(false, "ResourceResolve audit: loading asset slot is neither queued nor subscribed");
             }
         }
