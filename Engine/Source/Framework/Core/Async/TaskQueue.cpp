@@ -8,15 +8,17 @@ namespace ya
 
 TaskQueue& TaskQueue::get()
 {
-    static TaskQueue instance;
-    return instance;
+    // Process-lifetime facility, deliberately never destroyed: as a function-local object its
+    // destructor ran during static teardown, and a later static that submitted work then locked
+    // this object's dead mutex -- an exception out of a destructor, which is terminate. An
+    // explicit stop() still joins the workers; without one they end with the process.
+    static TaskQueue* instance = new TaskQueue();
+    return *instance;
 }
 
-TaskQueue::~TaskQueue()
-{
-    stop();
-}
-
+// Empty on purpose: the instance is never deleted, so nothing has to stop the workers here. The
+// definition stays out of line so the symbol exists where callers already expect it.
+TaskQueue::~TaskQueue() {}
 void TaskQueue::start(uint32_t numThreads)
 {
     if (_running) return;

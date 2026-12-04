@@ -231,8 +231,8 @@ class YA_CORE_API TaskQueue
     [[nodiscard]] bool isRunning() const { return _running; }
 
   private:
-    TaskQueue() = default;
-    ~TaskQueue();
+    TaskQueue()  = default;
+    ~TaskQueue(); // never runs in practice: get() owns the one instance for the process lifetime
 
     TaskQueue(const TaskQueue&)            = delete;
     TaskQueue& operator=(const TaskQueue&) = delete;
