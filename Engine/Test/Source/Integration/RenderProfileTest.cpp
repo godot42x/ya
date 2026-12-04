@@ -8,7 +8,24 @@
 namespace ya
 {
 
-TEST(RenderProfileTest, EveryTierIsBakedInAndSelectableByItsName)
+namespace
+{
+
+/// The selection is process-wide, and every case here changes it. Restoring it keeps a suite that
+/// runs later from inheriting whichever tier happened to run last.
+class RenderProfileTest : public ::testing::Test
+{
+  protected:
+    void SetUp() override { _previous = currentRenderTierName(); }
+    void TearDown() override { EXPECT_TRUE(selectRenderTier(_previous)); }
+
+  private:
+    std::string _previous;
+};
+
+} // namespace
+
+TEST_F(RenderProfileTest, EveryTierIsBakedInAndSelectableByItsName)
 {
     ASSERT_GE(renderProfileCount(), 2u);
     std::set<std::string> names;
@@ -21,7 +38,7 @@ TEST(RenderProfileTest, EveryTierIsBakedInAndSelectableByItsName)
     }
 }
 
-TEST(RenderProfileTest, AnUnknownTierIsRefusedAndKeepsTheCurrentSelection)
+TEST_F(RenderProfileTest, AnUnknownTierIsRefusedAndKeepsTheCurrentSelection)
 {
     ASSERT_TRUE(selectRenderTier("frontier"));
     const RenderProfile before = currentRenderProfile();
@@ -30,7 +47,7 @@ TEST(RenderProfileTest, AnUnknownTierIsRefusedAndKeepsTheCurrentSelection)
     EXPECT_EQ(currentRenderProfile().tier, before.tier);
 }
 
-TEST(RenderProfileTest, ATierThatNeedsBaseVertexDrawIsRefusedWithoutIt)
+TEST_F(RenderProfileTest, ATierThatNeedsBaseVertexDrawIsRefusedWithoutIt)
 {
     ASSERT_TRUE(selectRenderTier("frontier"));
     ASSERT_TRUE(currentRenderProfile().requiresBaseVertexDraw);
@@ -38,7 +55,7 @@ TEST(RenderProfileTest, ATierThatNeedsBaseVertexDrawIsRefusedWithoutIt)
     EXPECT_TRUE(renderTierRefusal(/*bDeviceBaseVertexDraw=*/true).empty());
 }
 
-TEST(RenderProfileTest, ThePortableTierRunsWithoutBaseVertexDraw)
+TEST_F(RenderProfileTest, ThePortableTierRunsWithoutBaseVertexDraw)
 {
     ASSERT_TRUE(selectRenderTier("compatible"));
     EXPECT_FALSE(currentRenderProfile().requiresBaseVertexDraw);
@@ -48,7 +65,7 @@ TEST(RenderProfileTest, ThePortableTierRunsWithoutBaseVertexDraw)
 /// The mapping is the whole point of the tier: a tier that needs base-vertex draws must ask the
 /// batcher for batch-local indices, and the portable one must not -- otherwise both tiers buy the
 /// same encoding and the switch is cosmetic.
-TEST(RenderProfileTest, EachTierAsksTheBatcherForItsOwnIndexEncoding)
+TEST_F(RenderProfileTest, EachTierAsksTheBatcherForItsOwnIndexEncoding)
 {
     ASSERT_TRUE(selectRenderTier("frontier"));
     EXPECT_EQ(currentRenderProfile().screenIndexStrategy(), EScreenIndexStrategy::DeviceDefault);
@@ -58,7 +75,7 @@ TEST(RenderProfileTest, EachTierAsksTheBatcherForItsOwnIndexEncoding)
 
 /// Control: the two strategies really do write different indices. If this ever fails, the mapping
 /// above is decorative and the tier switch changes nothing.
-TEST(RenderProfileTest, TheTwoEncodingsProduceDifferentIndexBuffers)
+TEST_F(RenderProfileTest, TheTwoEncodingsProduceDifferentIndexBuffers)
 {
     const ScreenBatchIndexBase deviceLocal = screenBatchIndexBase(/*vertexBase=*/6, /*bDeviceBaseVertexDraw=*/true);
     const ScreenBatchIndexBase folded      = screenBatchIndexBase(/*vertexBase=*/6, /*bDeviceBaseVertexDraw=*/false);
