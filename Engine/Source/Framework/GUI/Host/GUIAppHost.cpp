@@ -703,6 +703,21 @@ bool GUIWindowHost::init()
     // The GUI host owns its own 2D pipeline group and cannot see the render tier (it sits above
     // render-2d and below nothing that names a tier), so the answer arrives in the config. It is
     // one value for the whole process: the host must encode indices the way the scene does.
+    //
+    // A GUI-only app links no render-3d, so nobody derives this for it: DeviceDefault on a device
+    // without base-vertex draws would reach ScreenDrawPipelines::init and stop there, naming the
+    // batcher instead of the config that is wrong. Refuse here, where the fix is.
+    if (config.screenIndexStrategy == EScreenIndexStrategy::DeviceDefault &&
+        !render->getCapabilities().baseVertexDraw) {
+        YA_CORE_ERROR("GUIAppHost: this device has no base-vertex draws; the host config must pass "
+                      "EScreenIndexStrategy::FoldBaseIntoIndices instead of leaving DeviceDefault");
+        render->destroy();
+        delete render;
+        _impl->render  = nullptr;
+        _impl->present = nullptr;
+        window.destroy();
+        return false;
+    }
     _impl->screenPipelines.init(render, config.screenIndexStrategy);
     _impl->presentRecorder.init(_impl->screenPipelines);
     _impl->offscreenRecorder.init(_impl->screenPipelines);

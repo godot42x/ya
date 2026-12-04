@@ -23,7 +23,7 @@
 
 | 项 | 为什么没做 |
 | --- | --- |
-| 档位没接到 GUI host | `FGUIWindowHostConfig::screenIndexStrategy` 仍是 `EScreenIndexStrategy::DeviceDefault`，只有 `RenderRuntime` 把档位交给了 `ScreenDrawPipelines`；编辑器与所有 GUI 窗口因此仍按 base-vertex 路径编码，`--render-tier compatible` 对 2D 绘制等于没选档 |
+| GUI-only 应用的档位输入没有生产者 | 编辑器与它的所有窗口共享 `RenderRuntime` 初始化过的那套 `ScreenDrawPipelines`，档位已经生效；没接的是只链 `ya-gui-host` 的应用（`Example/GUIFrameworkSmoke`、`GUIWorkbench`）——它们看不到档位表，`FGUIWindowHostConfig::screenIndexStrategy` 只能留默认。现在无 base-vertex 的设备上由 `GUIAppHost::init` 具名拒绝，不再是下游断言 |
 | 档位表补 pass 集合字段 | 没有前置阻塞，可以直接从 GL 的实际行为读出 compatible 侧答案 |
 | 档位表补 shader 变体字段 | `compatible` 采样原语变体写了也无法验证：本机没有 GLES/WebGL2 上下文，GL 只在 `EGlslDialect::Es` 下走 ESSL 发射，也没有把 lit 着色器编成 ESSL 3.00 的离线烘焙。先要一条能证明「产物里不再有 `samplerCubeArray`」的 ESSL 通道 |
 | web 档位接入这张表 | `--ya_capability=gles3` 目前只是 configure 参数，C++ 无人读取；等 wasm 档位真正落地时作为一行加入 |
