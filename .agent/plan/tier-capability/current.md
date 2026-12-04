@@ -6,9 +6,8 @@
 | --- | --- | --- |
 | `92b1e8773` | 材质池拒绝语义：`planPoolCapacity` 返回决策，prepare 决定、execute 服从，越界访问变具名拒绝 | 完成 |
 | `9b5752b8c` | 第 3 批方案落盘 | 完成 |
-| `1bf990c58` | `RenderProfile` 表 + 运行期按名选档（一个二进制烘焙所有档） | 完成 |
-| `d6ccf09e7` | 删掉编译期档位开关（我曾做错，已回退干净） | 完成 |
-| `0e248ab03` | 档位驱动索引寻址策略；能力位挪到构造期读一次 | 完成 |
+| `501dab1bb` | `RenderProfile` 表 + 运行期按名选档（一个二进制烘焙所有档） | 完成 |
+| `7aae375c3` | 档位驱动索引寻址策略；能力位挪到构造期读一次 | 完成 |
 
 配套文档提交：`a4b9de404`（宏归属规则进构建 skill）、`9b5752b8c`（方案）。
 
@@ -24,6 +23,7 @@
 
 | 项 | 为什么没做 |
 | --- | --- |
+| 档位没接到 GUI host | `FGUIWindowHostConfig::screenIndexStrategy` 仍是 `EScreenIndexStrategy::DeviceDefault`，只有 `RenderRuntime` 把档位交给了 `ScreenDrawPipelines`；编辑器与所有 GUI 窗口因此仍按 base-vertex 路径编码，`--render-tier compatible` 对 2D 绘制等于没选档 |
 | 档位表补 pass 集合字段 | 没有前置阻塞，可以直接从 GL 的实际行为读出 compatible 侧答案 |
 | 档位表补 shader 变体字段 | `compatible` 采样原语变体写了也无法验证：本机没有 GLES/WebGL2 上下文，GL 只在 `EGlslDialect::Es` 下走 ESSL 发射，也没有把 lit 着色器编成 ESSL 3.00 的离线烘焙。先要一条能证明「产物里不再有 `samplerCubeArray`」的 ESSL 通道 |
 | web 档位接入这张表 | `--ya_capability=gles3` 目前只是 configure 参数，C++ 无人读取；等 wasm 档位真正落地时作为一行加入 |

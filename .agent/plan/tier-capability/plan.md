@@ -45,13 +45,14 @@
 | 批容量由位宽推导 | `TheBatchCeilingFollowsTheIndexWidth` |
 | 行为未变（本步不含行为改动） | 三张图（frontier / compatible / 不带 flag）哈希都是 `8c56ebb1a01a` |
 
-**关于「三张图相同」**：这是设计内结果，不是开关没生效——`indexEncoding` 还没接到批处理。
-档位确实被选中的独立证据是那行启动日志，不是图片。下一步把它接到批处理时，两档才应该产生差异。
+**关于「三张图相同」**：这是当时的设计内结果，不是开关没生效——`indexEncoding` 那时还没接到批处理。
+档位确实被选中的独立证据是那行启动日志，不是图片。`7aae375c3` 之后 `indexEncoding` 已进批处理，两档才会产生差异。
 
 ## 下一步（未做）
 
-1. 把 `indexEncoding` 接到 `ScreenBatchIndexBase`，替换 `screenBatchIndexBase()` 里的运行时能力分支
-   （`Render2D/TextureTableBatch.h:303,318` 的 `bRebaseIndices = !bDeviceBaseVertexDraw`）。这一步会改行为。
+1. **档位接到 GUI host**：`FGUIWindowHostConfig::screenIndexStrategy` 仍取默认值，只有 `RenderRuntime`
+   把档位交给了 `ScreenDrawPipelines`。编辑器与所有 GUI 窗口因此仍走 base-vertex 路径，
+   `--render-tier compatible` 对 2D 绘制等于没选档。
 2. 表里补 pass 集合与着色器变体字段（现在只有编码与位宽）。
 3. web 档位落地时**成为这张表的一行**，不另起选择器（`--ya_capability=gles3` 现在只是 configure 参数、
    C++ 无人读取）。
