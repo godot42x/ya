@@ -47,7 +47,7 @@ struct PBRParamsData
     float      alphaCutoff = 0.5;
     EAlphaMode alphaMode = EAlphaMode::OPAQUE;
     float      opacity = 1.0;
-    TextureParams textures[ETextureSlot::Count];
+    TextureParams textures[(int)ETextureSlot::Count];
 };
 
 // Render-state fields live in the document schema but not in the GPU UBO.

@@ -115,8 +115,8 @@ void fragMain(in VertexOutput IN, bool isFrontFace : SV_IsFrontFace, out Fragmen
     float4 albedoSpec;
     albedoSpec.rgb = uParams.diffuse;
     float diffuseAlpha = 1.0;
-    if(uParams.textures[ETextureSlot::Diffuse].bEnable){
-        vec2 uv = mul(uParams.textures[ETextureSlot::Diffuse].uvTransform , vec3(IN.uv, 0)).xy;
+    if(uParams.textures[(int)ETextureSlot::Diffuse].bEnable){
+        vec2 uv = mul(uParams.textures[(int)ETextureSlot::Diffuse].uvTransform , vec3(IN.uv, 0)).xy;
         float4 diffuseSample = uTexDiffuse.Sample(uv);
         albedoSpec.rgb *= diffuseSample.rgb;
         diffuseAlpha = diffuseSample.a;
@@ -128,8 +128,8 @@ void fragMain(in VertexOutput IN, bool isFrontFace : SV_IsFrontFace, out Fragmen
     // specular
     float specularMatIntensity = dot(uParams.specular, vec3(0.299, 0.587, 0.114));
     albedoSpec.a = specularMatIntensity;
-    if(uParams.textures[ETextureSlot::Specular].bEnable){
-        vec2 uv = mul(uParams.textures[ETextureSlot::Specular].uvTransform , vec3(IN.uv, 0)).xy;
+    if(uParams.textures[(int)ETextureSlot::Specular].bEnable){
+        vec2 uv = mul(uParams.textures[(int)ETextureSlot::Specular].uvTransform , vec3(IN.uv, 0)).xy;
         albedoSpec.a *= uTexSpecular.Sample(uv).r;
     }
     OUT.albedoSpecular = albedoSpec;
@@ -137,8 +137,8 @@ void fragMain(in VertexOutput IN, bool isFrontFace : SV_IsFrontFace, out Fragmen
     // Normal — ao unused in Phong, fill 1.0 (no darkening)
     vec3 N = normalize(IN.normal);
     OUT.normalReflect.xyz = N;
-    if(uParams.textures[ETextureSlot::Normal].bEnable){
-        vec2 uv = mul(uParams.textures[ETextureSlot::Normal].uvTransform , vec3(IN.uv, 0)).xy;
+    if(uParams.textures[(int)ETextureSlot::Normal].bEnable){
+        vec2 uv = mul(uParams.textures[(int)ETextureSlot::Normal].uvTransform , vec3(IN.uv, 0)).xy;
         vec3 T = normalize(IN.tangent);
         T = normalize(T - dot(T, N) * N);
         mat3 TBN = mat3(T,cross(N,T),N);
@@ -157,7 +157,7 @@ void fragMain(in VertexOutput IN, bool isFrontFace : SV_IsFrontFace, out Fragmen
     }
 
     OUT.normalReflect.a =  0.0f;
-    if(uParams.textures[ETextureSlot::Reflection].bEnable){
+    if(uParams.textures[(int)ETextureSlot::Reflection].bEnable){
         float reflectionRatio = uTexReflection.Sample(IN.uv).a;
         OUT.normalReflect.a =  reflectionRatio;
     }

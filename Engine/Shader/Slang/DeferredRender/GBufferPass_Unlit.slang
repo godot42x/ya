@@ -106,14 +106,14 @@ void fragMain(in VertexOutput IN, bool isFrontFace : SV_IsFrontFace, out Fragmen
     vec3 color1 = uParams.baseColor1;
     float alpha = 1.0;
 
-    if (uParams.textures[ETextureSlot::BaseColor0].bEnable) {
-        vec2 uv0 = mul(uParams.textures[ETextureSlot::BaseColor0].uvTransform, vec3(IN.uv, 1.0)).xy;
+    if (uParams.textures[(int)ETextureSlot::BaseColor0].bEnable) {
+        vec2 uv0 = mul(uParams.textures[(int)ETextureSlot::BaseColor0].uvTransform, vec3(IN.uv, 1.0)).xy;
         float4 sample0 = uTexBaseColor0.Sample(uv0);
         color0 = sample0.rgb;
         alpha = sample0.a;
     }
-    if (uParams.textures[ETextureSlot::BaseColor1].bEnable) {
-        vec2 uv1 = mul(uParams.textures[ETextureSlot::BaseColor1].uvTransform, vec3(IN.uv, 1.0)).xy;
+    if (uParams.textures[(int)ETextureSlot::BaseColor1].bEnable) {
+        vec2 uv1 = mul(uParams.textures[(int)ETextureSlot::BaseColor1].uvTransform, vec3(IN.uv, 1.0)).xy;
         color1 = uTexBaseColor1.Sample(uv1).rgb;
     }
 

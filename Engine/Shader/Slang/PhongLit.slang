@@ -384,9 +384,9 @@ FragmentOutput fragMain(VSOutput input, bool isFrontFace : SV_IsFrontFace)
     }
 
     // UV transforms
-    float2 uv0 = mul(uParams.textures[ETextureSlot::Diffuse].uvTransform, float3(input.texcoord, 1.0)).xy;
-    float2 uv1 = mul(uParams.textures[ETextureSlot::Specular].uvTransform, float3(input.texcoord, 1.0)).xy;
-    float2 uv2 = mul(uParams.textures[ETextureSlot::Reflection].uvTransform, float3(input.texcoord, 1.0)).xy;
+    float2 uv0 = mul(uParams.textures[(int)ETextureSlot::Diffuse].uvTransform, float3(input.texcoord, 1.0)).xy;
+    float2 uv1 = mul(uParams.textures[(int)ETextureSlot::Specular].uvTransform, float3(input.texcoord, 1.0)).xy;
+    float2 uv2 = mul(uParams.textures[(int)ETextureSlot::Reflection].uvTransform, float3(input.texcoord, 1.0)).xy;
 
     // Debug: UV
     if (uDebug.bDebugUV != 0)
@@ -399,10 +399,10 @@ FragmentOutput fragMain(VSOutput input, bool isFrontFace : SV_IsFrontFace)
     float4 diffuseTexColor  = float4(1.0, 1.0, 1.0, 1.0);
     float4 specularTexColor = float4(1.0, 1.0, 1.0, 1.0);
 
-    if (uParams.textures[ETextureSlot::Diffuse].bEnable != 0)
+    if (uParams.textures[(int)ETextureSlot::Diffuse].bEnable != 0)
         diffuseTexColor = uTexDiffuse.Sample( uv0);
 
-    if (uParams.textures[ETextureSlot::Specular].bEnable != 0)
+    if (uParams.textures[(int)ETextureSlot::Specular].bEnable != 0)
         specularTexColor = uTexSpecular.Sample(uv1);
 
     if (uParams.alphaMode == EAlphaMode::MASK && diffuseTexColor.a * uParams.opacity < uParams.alphaCutoff)
@@ -435,7 +435,7 @@ FragmentOutput fragMain(VSOutput input, bool isFrontFace : SV_IsFrontFace)
     }
 
     // Reflection (environment map)
-    if (uParams.textures[ETextureSlot::Reflection].bEnable != 0)
+    if (uParams.textures[(int)ETextureSlot::Reflection].bEnable != 0)
     {
         float3 I = normalize(-viewDir);
         float3 R = reflect(I, norm);

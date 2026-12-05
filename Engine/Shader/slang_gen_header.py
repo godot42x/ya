@@ -52,10 +52,15 @@ def find_slangc() -> str:
     if discovered := shutil.which("slangc"):
         return discovered
 
+    # The repo-bundled SDK is laid out per host platform: macOS ships slangc under
+    # <version>/macOS/bin, the Windows and Linux SDKs under <version>/bin. Globbing only
+    # the macOS layout made a bundled SDK invisible on every other host, so the script
+    # fell back to PATH and silently used whichever slangc happened to be installed.
     vulkan_sdk_root = Path(__file__).resolve().parents[1] / "ThirdParty" / "VulkanSDK"
-    bundled = sorted(vulkan_sdk_root.glob("*/macOS/bin/slangc"), reverse=True)
-    if bundled:
-        return str(bundled[0])
+    for pattern in ("*/bin/slangc", "*/bin/slangc.exe", "*/macOS/bin/slangc"):
+        bundled = sorted(vulkan_sdk_root.glob(pattern), reverse=True)
+        if bundled:
+            return str(bundled[0])
     raise FileNotFoundError("slangc was not found in PATH or Engine/ThirdParty/VulkanSDK")
 
 # ---------------------------------------------------------------------------

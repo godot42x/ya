@@ -87,15 +87,15 @@ float4 fragMain(VertexOutput input) : SV_Target
     float3 color1 = uMaterial.baseColor1;
     float alpha = 1.0;
 
-    if (uMaterial.textures[ETextureSlot::BaseColor0].bEnable)
+    if (uMaterial.textures[(int)ETextureSlot::BaseColor0].bEnable)
     {
-        float4 sample0 = uTexture0.Sample(applyTextureUV(uMaterial.textures[ETextureSlot::BaseColor0], input.texcoord));
+        float4 sample0 = uTexture0.Sample(applyTextureUV(uMaterial.textures[(int)ETextureSlot::BaseColor0], input.texcoord));
         color0 = sample0.rgb;
         alpha = sample0.a;
     }
-    if (uMaterial.textures[ETextureSlot::BaseColor1].bEnable)
+    if (uMaterial.textures[(int)ETextureSlot::BaseColor1].bEnable)
     {
-        color1 = uTexture1.Sample(applyTextureUV(uMaterial.textures[ETextureSlot::BaseColor1], input.texcoord)).rgb;
+        color1 = uTexture1.Sample(applyTextureUV(uMaterial.textures[(int)ETextureSlot::BaseColor1], input.texcoord)).rgb;
     }
 
     if (uMaterial.alphaMode == EAlphaMode::MASK && alpha * uMaterial.opacity < uMaterial.alphaCutoff)

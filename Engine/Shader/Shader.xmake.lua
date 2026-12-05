@@ -100,7 +100,8 @@ end
 
 local function _make_shader_codegen_runner(run_command, uv)
     if not uv then
-        raise("uv not found for shader codegen; install uv and run ./ya setup")
+        -- xmake 3 has no global raise(); a plain error() is the localized form.
+        error("uv not found for shader codegen; install uv and run ./ya setup")
     end
     return function(script, args)
         local uvArgs = {
