@@ -42,7 +42,7 @@ struct YA_CORE_API LocalizationManager
     using LanguageChangedDelegate = MulticastDelegate<void(std::string_view)>;
     using LanguageChangedHandle   = DelegateHandle;
 
-    static YA_CORE_API LocalizationManager& get();
+    static LocalizationManager& get();
 
     LocalizationManager(const LocalizationManager&)            = delete;
     LocalizationManager& operator=(const LocalizationManager&) = delete;

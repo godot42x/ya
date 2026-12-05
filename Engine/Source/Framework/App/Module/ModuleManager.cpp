@@ -168,7 +168,7 @@ std::filesystem::path ModuleManager::resolveBinaryPath(const FModuleManifest& ma
             return legacyBinariesPath;
         }
         if (auto relativeManifest = std::filesystem::relative(manifest.sourcePath.parent_path(), executableRoot);
-            !relativeManifest.empty() && relativeManifest.native().front() != '.') {
+            !relativeManifest.empty() && relativeManifest.generic_string().front() != '.') {
             const auto topLevel = *relativeManifest.begin();
             const auto packagedProjectBinary = executableRoot / topLevel / "Binaries" / binary.filename();
             if (std::filesystem::exists(packagedProjectBinary)) {

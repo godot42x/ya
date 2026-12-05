@@ -39,6 +39,13 @@ struct YA_SCENE_2D_API Text2DComponent : public IComponent
     YA_REFLECT_FIELD(bYSort)
     YA_REFLECT_END()
 
+    // Explicitly declared and defined in this module: an implicit one is emitted
+    // in every TU that needs it, so a consumer in another DLL (ya-game-runtime
+    // spawns these through entt) references a dllimport symbol this DLL never
+    // exported.
+    Text2DComponent();
+    ~Text2DComponent() override;
+
     bool      bVisible = true;
     std::string text;
     /// Font family name (FontManager). Empty uses the runtime default face.

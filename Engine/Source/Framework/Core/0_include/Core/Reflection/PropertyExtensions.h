@@ -22,6 +22,15 @@ namespace ya::reflection
  */
 struct ContainerPropertyExtension
 {
+    // Move-only: the accessor is a unique_ptr. Stating the move keeps the struct
+    // usable as a return value, and deleting the copy stops MSVC from instantiating
+    // a copy that could never compile.
+    ContainerPropertyExtension() = default;
+    ContainerPropertyExtension(ContainerPropertyExtension&&) noexcept = default;
+    ContainerPropertyExtension& operator=(ContainerPropertyExtension&&) noexcept = default;
+    ContainerPropertyExtension(const ContainerPropertyExtension&) = delete;
+    ContainerPropertyExtension& operator=(const ContainerPropertyExtension&) = delete;
+
     bool                                isContainer = false;
     EContainer                          containerType;
     std::unique_ptr<IContainerProperty> containerAccessor; // 类型擦除的容器访问器
@@ -45,6 +54,12 @@ YA_CORE_API const ContainerPropertyExtension *findContainerExtension(::refl::typ
 /// Presence-aware field extension, mirroring ContainerPropertyExtension.
 struct OptionalPropertyExtension
 {
+    OptionalPropertyExtension() = default;
+    OptionalPropertyExtension(OptionalPropertyExtension&&) noexcept = default;
+    OptionalPropertyExtension& operator=(OptionalPropertyExtension&&) noexcept = default;
+    OptionalPropertyExtension(const OptionalPropertyExtension&) = delete;
+    OptionalPropertyExtension& operator=(const OptionalPropertyExtension&) = delete;
+
     bool                               isOptional = false;
     std::unique_ptr<IOptionalProperty> optionalAccessor;
 

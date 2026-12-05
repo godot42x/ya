@@ -17,6 +17,58 @@ namespace detail
 /// see whichever copy its own image happened to get.
 FAllocatorCounters g_allocatorCounters{};
 
+/// Pointers produced by _aligned_malloc, the only blocks that must be released
+/// with _aligned_free.
+///
+/// A std::unordered_set would be a static object that allocates while it is
+/// being constructed -- and it would allocate through this very allocator,
+/// before the allocator is usable. These slots are plain data with a static
+/// initializer, so they exist before any dynamic initialization runs.
+struct FAlignedBlocks
+{
+    static constexpr std::size_t kCapacity = 4096;
+
+    std::atomic_flag         lock = ATOMIC_FLAG_INIT;
+    std::atomic<std::size_t> count{0};
+    void*                    slots[kCapacity] = {};
+};
+
+FAlignedBlocks g_alignedBlocks{};
+
+/// Over-aligned blocks are rare and short-lived relative to ordinary ones; a
+/// fixed table is enough in practice. Running out only costs the recorded
+/// address being released with free(), which is the pre-existing hazard this
+/// table exists to avoid -- so the caller keeps working either way.
+void recordAlignedBlock(void* pointer)
+{
+    while (g_alignedBlocks.lock.test_and_set(std::memory_order_acquire)) {
+    }
+    const std::size_t index = g_alignedBlocks.count.load(std::memory_order_relaxed);
+    if (index < FAlignedBlocks::kCapacity) {
+        g_alignedBlocks.slots[index] = pointer;
+        g_alignedBlocks.count.store(index + 1, std::memory_order_relaxed);
+    }
+    g_alignedBlocks.lock.clear(std::memory_order_release);
+}
+
+[[nodiscard]] bool forgetAlignedBlock(void* pointer)
+{
+    bool found = false;
+    while (g_alignedBlocks.lock.test_and_set(std::memory_order_acquire)) {
+    }
+    const std::size_t count = g_alignedBlocks.count.load(std::memory_order_relaxed);
+    for (std::size_t i = 0; i < count; ++i) {
+        if (g_alignedBlocks.slots[i] == pointer) {
+            g_alignedBlocks.slots[i] = g_alignedBlocks.slots[count - 1];
+            g_alignedBlocks.count.store(count - 1, std::memory_order_relaxed);
+            found = true;
+            break;
+        }
+    }
+    g_alignedBlocks.lock.clear(std::memory_order_release);
+    return found;
+}
+
 } // namespace detail
 
 namespace
@@ -177,22 +229,52 @@ void* MallocAllocator::allocate(std::size_t size, std::size_t alignment)
     // The standard requires a distinct, non-null pointer for a zero-size
     // request, so zero is rounded to one byte rather than handed to malloc.
     const std::size_t bytes = size == 0 ? 1 : size;
-    // Only genuinely over-aligned requests go to aligned_alloc. malloc already
-    // satisfies alignof(max_align_t), and the platform's aligned_alloc rejects
-    // any alignment below sizeof(void*) -- returning null, not rounding. An
-    // alignof(T) of 1, 2 or 4 is perfectly ordinary (glm::mat4 is one), so a
-    // caller asking for `operator new(size, align_val_t(4))` must not be handed
-    // a failure the platform allocator would have satisfied.
+
+    // Only genuinely over-aligned requests are special. malloc already satisfies
+    // alignof(max_align_t), and both CRTs reject an alignment below sizeof(void*)
+    // (MSVC has no std::aligned_alloc at all), so an alignof(T) of 1, 2 or 4 --
+    // glm::mat4 asks for one -- must still land on plain malloc.
+    //
+    // The common path must return a pointer the platform's own free() accepts: this
+    // layer is installed process-wide and third-party images (assimp, SDL, freetype)
+    // free what we hand them, so an ordinary block may never come from
+    // _aligned_malloc -- the two heaps are not interchangeable.
     if (alignment <= alignof(std::max_align_t)) {
         return std::malloc(bytes);
     }
+#if defined(_WIN32)
+    // _aligned_malloc is the only over-aligned allocator MSVC offers. It is paired
+    // with _aligned_free in deallocate(), never with free(), so the address is
+    // recorded: deallocate() has no other way to tell the two apart.
+    void* pointer = _aligned_malloc(bytes, alignment);
+    if (pointer != nullptr) {
+        detail::recordAlignedBlock(pointer);
+    }
+    return pointer;
+#else
     // aligned_alloc also demands a size that is a multiple of the alignment.
     return std::aligned_alloc(alignment, alignUp(bytes, alignment));
+#endif
 }
 
 void MallocAllocator::deallocate(void* pointer, std::size_t) noexcept
 {
+    if (pointer == nullptr) {
+        return;
+    }
+    // Matches allocate(): plain blocks came from std::malloc (std::free handles them),
+    // and only over-aligned Windows blocks came from _aligned_malloc, which pairs
+    // solely with _aligned_free. Everything else -- the overwhelming majority --
+    // must reach the platform free() so a block can cross an image boundary.
+#if defined(_WIN32)
+    if (detail::forgetAlignedBlock(pointer)) {
+        _aligned_free(pointer);
+    } else {
+        std::free(pointer);
+    }
+#else
     std::free(pointer);
+#endif
 }
 
 std::string_view toMemoryOwnerLabel(EMemoryOwner owner)

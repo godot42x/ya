@@ -89,8 +89,8 @@ struct YA_CORE_API VirtualFileSystem
     MulticastDelegate<void()> onMountPointChanged;
 
   public:
-    static YA_CORE_API void              init();
-    static YA_CORE_API VirtualFileSystem* get();
+    static void              init();
+    static VirtualFileSystem* get();
 
     VirtualFileSystem()
     {
@@ -227,10 +227,10 @@ struct YA_CORE_API VirtualFileSystem
         return std::filesystem::relative(p, to);
     }
 
-    YA_CORE_API stdpath translatePath(const ya::FPath& virtualPath) const;
+    stdpath translatePath(const ya::FPath& virtualPath) const;
     /// Boundary overload for disk paths and legacy serialized spellings.
-    YA_CORE_API stdpath translatePath(std::string_view virtualPath) const;
-    YA_CORE_API std::string toVfsPath(std::string_view path) const;
+    stdpath translatePath(std::string_view virtualPath) const;
+    std::string toVfsPath(std::string_view path) const;
 
     /// Read one declared spelling against this table: `<mount>://<relative>`, one form only.
     /// The canonical form is the deepest mount, so `Project://Content/x` reads as
@@ -240,11 +240,11 @@ struct YA_CORE_API VirtualFileSystem
     /// This reads spellings, not disk paths: `C:/Work/x.png` is a path, so it answers
     /// `MissingMount` instead of reading `C` as a mount. Disk paths go through `toVfsPath`.
     /// A spelling that climbs out of every mount root is `OutsideMount`, not a success.
-    YA_CORE_API ya::FSpellingResolution resolveSpelling(std::string_view spelling) const;
+    ya::FSpellingResolution resolveSpelling(std::string_view spelling) const;
 
 
-    YA_CORE_API std::vector<uint8_t> loadFileToMemory(const ya::FPath& filepath) const;
-    YA_CORE_API bool                 readFileToString(const ya::FPath& filepath, std::string& output) const;
+    std::vector<uint8_t> loadFileToMemory(const ya::FPath& filepath) const;
+    bool                 readFileToString(const ya::FPath& filepath, std::string& output) const;
 
     /// What a caller may learn about one path. Names only: the wrapper never hands
     /// out a physical path, so callers cannot reopen, list or move files behind its
@@ -262,12 +262,12 @@ struct YA_CORE_API VirtualFileSystem
         bool        isDirectory = false;
     };
 
-    YA_CORE_API bool                        statPath(std::string_view virtualPath, FEntryInfo& out) const;
-    YA_CORE_API bool                        createDirectory(std::string_view virtualPath) const;
-    YA_CORE_API bool                        removeFile(std::string_view virtualPath) const;
-    YA_CORE_API bool                        renameFile(std::string_view from, std::string_view to) const;
+    bool                        statPath(std::string_view virtualPath, FEntryInfo& out) const;
+    bool                        createDirectory(std::string_view virtualPath) const;
+    bool                        removeFile(std::string_view virtualPath) const;
+    bool                        renameFile(std::string_view from, std::string_view to) const;
     /// Sorted by name; empty when the path is not a readable directory.
-    YA_CORE_API std::vector<FDirectoryEntry> listDirectory(std::string_view virtualPath) const;
+    std::vector<FDirectoryEntry> listDirectory(std::string_view virtualPath) const;
 
     bool isFileExists(const ya::FPath& filepath) const
     {
@@ -296,5 +296,5 @@ struct YA_CORE_API VirtualFileSystem
 
     /// Bytes at a virtual path, already resolved. The one place a write reaches the
     /// filesystem, so every write in the engine shares its failure reporting.
-    YA_CORE_API bool saveBytes(const stdpath& physicalPath, std::string_view spelling, std::string_view data) const;
+    bool saveBytes(const stdpath& physicalPath, std::string_view spelling, std::string_view data) const;
 };
