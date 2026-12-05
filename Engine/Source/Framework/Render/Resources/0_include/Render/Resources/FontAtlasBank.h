@@ -37,6 +37,15 @@ public:
                   bool allowPageGrow = true);
     ~FontAtlasBank();
 
+    // Not copyable: the pages are unique_ptrs, and a bank owns GPU textures whose
+    // lifetime is tracked by the deletion queue. Naming the deletion explicitly also
+    // stops the compiler from instantiating the vector copy constructor, which cannot
+    // work for a move-only element type.
+    FontAtlasBank(const FontAtlasBank&) = delete;
+    FontAtlasBank& operator=(const FontAtlasBank&) = delete;
+    FontAtlasBank(FontAtlasBank&&) = delete;
+    FontAtlasBank& operator=(FontAtlasBank&&) = delete;
+
     /// Add a glyph; returns an encoded slot, or ~0u if it cannot be placed
     /// (single glyph larger than a page even after that page grows).
     /// The first call creates the first page (banks start empty).

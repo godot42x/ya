@@ -84,10 +84,27 @@ class YA_RENDER_3D_API TerrainProcessor : public ISystem
     /// One Scene's terrain resolve work.
     struct SceneWork : DerivedSceneWork
     {
+        // Movable, not copyable: tracks holds EntityTrack values, whose observer token
+        // is move-only. Declaring the move makes the map relocatable; deleting the copy
+        // keeps a half-subscribed work set from being duplicated.
+        SceneWork() = default;
+        SceneWork(SceneWork&&) noexcept = default;
+        SceneWork& operator=(SceneWork&&) noexcept = default;
+        SceneWork(const SceneWork&) = delete;
+        SceneWork& operator=(const SceneWork&) = delete;
+
         /// Slot subscription and in-flight batch identity for one entity.
         /// The handle keeps the observed slot alive until the token dies.
         struct EntityTrack
         {
+            // Movable, not copyable: the observer token is move-only, so the implicit
+            // copy assignment is deleted and an unordered_map value could not be updated.
+            EntityTrack() = default;
+            EntityTrack(EntityTrack&&) noexcept = default;
+            EntityTrack& operator=(EntityTrack&&) noexcept = default;
+            EntityTrack(const EntityTrack&) = delete;
+            EntityTrack& operator=(const EntityTrack&) = delete;
+
             AssetHandle<Texture>  heightMapHandle;
             AssetObservers::Token heightMapToken;
             uint64_t              scheduleSerial         = 0;

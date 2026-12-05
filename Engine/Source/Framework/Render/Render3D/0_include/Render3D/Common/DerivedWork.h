@@ -118,7 +118,10 @@ class DerivedSceneWorkSet
 
     Work& ensure(Scene& scene)
     {
-        Work& work = _work[derived_work::instanceId(scene)];
+        // try_emplace, not operator[]: Work may be move-only (a TerrainProcessor::SceneWork
+        // owns an observer token), and operator[] has to be able to copy-assign a value on
+        // some container implementations. try_emplace constructs in place either way.
+        Work& work = _work.try_emplace(derived_work::instanceId(scene)).first->second;
         if (!work.scene) {
             derived_work::bind(work, scene, derived_work::instanceId(scene));
         }
@@ -177,6 +180,14 @@ class DerivedSceneWorkSet
     [[nodiscard]] std::size_t size() const { return _work.size(); }
 
     [[nodiscard]] std::unordered_map<uint64_t, Work>& work() { return _work; }
+
+    // Movable, not copyable: _work holds Work values, which may be move-only, and the
+    // seed/drop passes are bound to this instance's processor.
+    DerivedSceneWorkSet() = default;
+    DerivedSceneWorkSet(DerivedSceneWorkSet&&) noexcept = default;
+    DerivedSceneWorkSet& operator=(DerivedSceneWorkSet&&) noexcept = default;
+    DerivedSceneWorkSet(const DerivedSceneWorkSet&) = delete;
+    DerivedSceneWorkSet& operator=(const DerivedSceneWorkSet&) = delete;
 
   private:
     std::unordered_map<uint64_t, Work> _work;

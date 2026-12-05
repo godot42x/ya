@@ -497,8 +497,8 @@ void appendViewPasses(RenderGraph& graph,
             .viewId     = inputs.viewId,
             .viewExtent = resources.viewExtent,
             .color      = colorStream,
-            .normals    = resources.normals,
             .depth      = resources.depth,
+            .normals    = resources.normals,
             // Every forward pass rasterizes through setViewportAndScissor(..,
             // bReverseViewportY), so the colour stream is "y up".
         };

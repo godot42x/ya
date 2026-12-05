@@ -45,6 +45,17 @@ public:
     DynamicFontAtlas(const DynamicFontAtlas&) = delete;
     DynamicFontAtlas& operator=(const DynamicFontAtlas&) = delete;
 
+    // Movable, not copyable. The user-declared destructor above suppresses the implicit
+    // move constructor, and FontAtlasBank stores these by unique_ptr in a vector whose
+    // reallocation then falls back to copying a deleted-copy type -- which MSVC reports
+    // as "std::construct_at: no matching overloaded function found". Declaring the move
+    // explicitly restores what every standard container expects.
+    DynamicFontAtlas(DynamicFontAtlas&&) noexcept;
+    // Move-assignment stays deleted: IRender& is a reference member, and assigning one
+    // would have to rebind the reference, which is not a thing C++ can do. Containers
+    // only need the move constructor to relocate elements.
+    DynamicFontAtlas& operator=(DynamicFontAtlas&&) = delete;
+
     /// Append a glyph bitmap (atlas format, tightly packed rows). When
     /// allowGrow() is true (default), the atlas doubles + repacks on overflow
     /// (single-atlas mode). When false (paged mode, used by FontAtlasBank),

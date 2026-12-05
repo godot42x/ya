@@ -42,7 +42,7 @@ void DeferredFrameResourceSet::init(IRender* render)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "Deferred_Skybox_Frame_DSL",
-            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex}},
+            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment}},
         });
 }
 

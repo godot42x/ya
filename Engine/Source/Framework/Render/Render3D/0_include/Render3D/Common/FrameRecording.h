@@ -47,6 +47,13 @@ class YA_RENDER_3D_API FrameRecording
     bool                             _finished = false;
 
   public:
+    // Movable, not copyable: _families holds unique_ptrs.
+    FrameRecording() = default;
+    FrameRecording(FrameRecording&&) noexcept = default;
+    FrameRecording& operator=(FrameRecording&&) noexcept = default;
+    FrameRecording(const FrameRecording&) = delete;
+    FrameRecording& operator=(const FrameRecording&) = delete;
+
     [[nodiscard]] uint64_t               frameToken() const { return _frameToken; }
     [[nodiscard]] uint32_t               flightSlot() const { return _flightSlot; }
     [[nodiscard]] CommandBuffer*        commandBuffer() const { return _cmdBuf; }

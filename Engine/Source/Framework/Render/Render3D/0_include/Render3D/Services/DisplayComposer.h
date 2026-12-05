@@ -57,6 +57,16 @@ struct YA_RENDER_3D_API DisplayComposer
         ISurfaceBackdropWriter* backdropWriter = nullptr;
     };
 
+    // Movable, not copyable: the presentation executors are unique_ptrs. Naming both
+    // sides stops the compiler from instantiating the vector copy, which cannot work
+    // for a move-only element type.
+    DisplayComposer() = default;
+    ~DisplayComposer() = default;
+    DisplayComposer(DisplayComposer&&) noexcept = default;
+    DisplayComposer& operator=(DisplayComposer&&) noexcept = default;
+    DisplayComposer(const DisplayComposer&) = delete;
+    DisplayComposer& operator=(const DisplayComposer&) = delete;
+
     void init(const InitDesc& desc);
     void shutdown();
 

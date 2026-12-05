@@ -307,8 +307,8 @@ void DeferredRenderPipeline::initShadowResources()
         .samplerLabel      = "deferred-shadow",
         .viewLabelPrefix   = "Deferred Shadow",
         .directionalExtent = {.width = shadowResolution, .height = shadowResolution},
-        .spotExtent        = {.width = std::min<uint32_t>(shadowResolution, 1024u), .height = std::min<uint32_t>(shadowResolution, 1024u)},
         .pointExtent       = {.width = SHADOW_POINT_RESOLUTION, .height = SHADOW_POINT_RESOLUTION},
+        .spotExtent        = {.width = std::min<uint32_t>(shadowResolution, 1024u), .height = std::min<uint32_t>(shadowResolution, 1024u)},
         .depthFormat       = _shadowDepthFormat,
     });
 }
@@ -389,14 +389,14 @@ RenderPipelineSettings DeferredRenderPipeline::buildSettingsSnapshot() const
         .kind              = ERenderPipelineKind::Deferred,
         .shadow            = currentShadowSettings(),
         .postProcessing    = _postProcessStage.getState(),
-        // Publish what the stage is running, not what was requested last.
         .fog               = _fogStage ? _fogStage->getSettings() : _fog,
         .bShowWorldGrid    = _bShowWorldGrid,
         .bSSAOEnabled      = _bEnableSSAO,
-        .antiAliasing      = _antiAliasing,
-        .taaHistoryBlend   = _taaStage ? _taaStage->getHistoryBlend() : _taaHistoryBlend,
-        .taaVarianceClipGamma = _taaStage ? _taaStage->getVarianceClipGamma() : _taaVarianceClipGamma,
         .bSSAOBlurEnabled  = _ssaoStage ? _ssaoStage->isBlurEnabled() : _bSSAOBlurEnabled,
+        .ssaoRadius        = _ssaoStage ? _ssaoStage->getRadius() : _ssaoRadius,
+        .ssaoBias          = _ssaoStage ? _ssaoStage->getBias() : _ssaoBias,
+        .ssaoPower         = _ssaoStage ? _ssaoStage->getPower() : _ssaoPower,
+        .ssaoIntensity     = _ssaoStage ? _ssaoStage->getIntensity() : _ssaoIntensity,
         .bSSREnabled       = isSSREnabled(),
         .ssrMaxDistance       = _ssrStage ? _ssrStage->getMaxDistance() : _ssrMaxDistance,
         .ssrThickness         = _ssrStage ? _ssrStage->getThickness() : _ssrThickness,
@@ -405,12 +405,11 @@ RenderPipelineSettings DeferredRenderPipeline::buildSettingsSnapshot() const
         .ssrStepCount         = _ssrStage ? static_cast<float>(_ssrStage->getStepCount()) : _ssrStepCount,
         .ssrMinStartOffset    = _ssrStage ? _ssrStage->getMinStartOffset() : _ssrMinStartOffset,
         .ssrAllowOffscreenRays = _ssrStage ? _ssrStage->isAllowOffscreenRays() : _ssrAllowOffscreenRays,
-        .ssaoRadius        = _ssaoStage ? _ssaoStage->getRadius() : _ssaoRadius,
-        .ssaoBias          = _ssaoStage ? _ssaoStage->getBias() : _ssaoBias,
-        .ssaoPower         = _ssaoStage ? _ssaoStage->getPower() : _ssaoPower,
-        .ssaoIntensity     = _ssaoStage ? _ssaoStage->getIntensity() : _ssaoIntensity,
         .bPBRDiffuseIBL    = _lightStage ? _lightStage->isPBRDiffuseIBLEnabled() : _bEnablePBRDiffuseIBL,
         .bPBRSpecularIBL   = _lightStage ? _lightStage->isPBRSpecularIBLEnabled() : _bEnablePBRSpecularIBL,
+        .antiAliasing      = _antiAliasing,
+        .taaHistoryBlend   = _taaStage ? _taaStage->getHistoryBlend() : _taaHistoryBlend,
+        .taaVarianceClipGamma = _taaStage ? _taaStage->getVarianceClipGamma() : _taaVarianceClipGamma,
     };
 }
 

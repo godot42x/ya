@@ -303,7 +303,11 @@ class ExtractedSceneRender
     }
 
   private:
-    friend ExtractedSceneRender buildSceneSnapshots(SceneRenderPlan plan, const SceneSnapshotExtractor& extract);
+    // Same export attribute as the namespace-scope declaration below: MSVC diagnoses a
+    // friend declaration that omits it as a different linkage (C2375), because the first
+    // declaration the TU sees is this one.
+    friend YA_RENDER_3D_API ExtractedSceneRender buildSceneSnapshots(SceneRenderPlan plan,
+                                                                    const SceneSnapshotExtractor& extract);
 
     void rebindRecordings()
     {

@@ -65,6 +65,7 @@ struct RenderViewOutput
 /// flight rewinds live count; the same token keeps already published Views.
 class RenderViewOutputTable
 {
+
     struct Flight
     {
         uint64_t                                   token         = 0;
@@ -76,6 +77,12 @@ class RenderViewOutputTable
     std::array<Flight, MAX_FLIGHTS_IN_FLIGHT> _flights{};
 
   public:
+    // Movable, not copyable: it owns unique_ptrs.
+    RenderViewOutputTable() = default;
+    RenderViewOutputTable(RenderViewOutputTable&&) noexcept = default;
+    RenderViewOutputTable& operator=(RenderViewOutputTable&&) noexcept = default;
+    RenderViewOutputTable(const RenderViewOutputTable&) = delete;
+    RenderViewOutputTable& operator=(const RenderViewOutputTable&) = delete;
     bool beginSubmission(uint32_t flightSlot, uint64_t frameToken)
     {
         if (flightSlot >= _flights.size()) {

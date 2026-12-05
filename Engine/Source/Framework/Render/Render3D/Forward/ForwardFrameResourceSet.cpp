@@ -22,7 +22,7 @@ void ForwardFrameResourceSet::init(IRender* render)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "FwdSkybox_PerFrame_DSL",
-            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex}},
+            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment}},
         });
 
     YA_CORE_ASSERT(_skyboxFrameDSL != nullptr, "ForwardFrameResourceSet failed to create skybox frame layout");

@@ -54,6 +54,8 @@ DynamicFontAtlas::DynamicFontAtlas(IRender& render, EFormat::T format, uint32_t 
 
 DynamicFontAtlas::~DynamicFontAtlas() = default;
 
+DynamicFontAtlas::DynamicFontAtlas(DynamicFontAtlas&&) noexcept = default;
+
 bool DynamicFontAtlas::tryPack(uint32_t width, uint32_t height, uint32_t& outX, uint32_t& outY)
 {
     return tryPack(width, height, outX, outY, _size);

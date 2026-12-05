@@ -355,8 +355,8 @@ void ForwardRenderPipeline::initShadowResources()
         .samplerLabel    = "shadow",
         .viewLabelPrefix = "Shadow Map",
         .directionalExtent = {.width = shadowResolution, .height = shadowResolution},
-        .spotExtent        = {.width = std::min<uint32_t>(shadowResolution, 1024u), .height = std::min<uint32_t>(shadowResolution, 1024u)},
         .pointExtent       = {.width = SHADOW_POINT_RESOLUTION, .height = SHADOW_POINT_RESOLUTION},
+        .spotExtent        = {.width = std::min<uint32_t>(shadowResolution, 1024u), .height = std::min<uint32_t>(shadowResolution, 1024u)},
         .depthFormat     = _shadowDepthFormat,
     });
 
@@ -930,7 +930,6 @@ RenderPipelineSettings ForwardRenderPipeline::resolveSettings() const
 {
     return {
         .kind                  = ERenderPipelineKind::Forward,
-        .antiAliasing          = _antiAliasing,
         .shadow                = currentShadowSettings(),
         .postProcessing        = resolvePostProcessSettings(),
         .bSSREnabled           = _ssrStage ? _ssrStage->isEnabled() : _bEnableSSR,
@@ -941,6 +940,7 @@ RenderPipelineSettings ForwardRenderPipeline::resolveSettings() const
         .ssrStepCount          = _ssrStage ? static_cast<float>(_ssrStage->getStepCount()) : _ssrStepCount,
         .ssrMinStartOffset     = _ssrStage ? _ssrStage->getMinStartOffset() : _ssrMinStartOffset,
         .ssrAllowOffscreenRays = _ssrStage ? _ssrStage->isAllowOffscreenRays() : _ssrAllowOffscreenRays,
+        .antiAliasing          = _antiAliasing,
         .taaHistoryBlend       = _taaStage ? _taaStage->getHistoryBlend() : _taaHistoryBlend,
         .taaVarianceClipGamma  = _taaStage ? _taaStage->getVarianceClipGamma() : _taaVarianceClipGamma,
     };
@@ -1142,13 +1142,13 @@ bool ForwardRenderPipeline::appendViewportPassGraph(RenderGraph& graph,
             .postContext              = &postContext,
             .bEnableShadow            = _shadowStage && currentShadowSettings().isEnabled(),
             .bExportDebugTargets      = frame.bDebugExportsRequested,
-            .submission               = frame.submission,
             .shadowPrepared           = shadowPrepared,
             .bPostprocessOutputIsSRGB = EFormat::isSRGB(POSTPROCESS_COLOR_FORMAT),
             .viewId                   = frame.view.task ? frame.view.task->desc.viewId : 0,
             .viewResources            = viewResources,
             .targets                  = &targets,
             .familyPredecessor        = familyPredecessor,
+            .submission               = frame.submission,
         });
     return true;
 }

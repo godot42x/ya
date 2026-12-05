@@ -236,7 +236,7 @@ void TerrainProcessor::cleanupTerrainState(SceneWork& work, entt::entity entity)
 
 void TerrainProcessor::cancelInflightBatch(SceneWork& work, entt::entity entity)
 {
-    auto&      track  = work.tracks[entity];
+    auto&      track  = work.tracks.try_emplace(entity).first->second;
     const auto handle = track.inflightBatchHandle;
     ++track.batchSerial;
     track.inflightBatchHandle = 0;
@@ -271,7 +271,7 @@ void TerrainProcessor::scheduleRebuild(SceneWork&            work,
     cancelInflightBatch(work, entity);
 
     auto& state = work.states[entity];
-    auto& track = work.tracks[entity];
+    auto& track = work.tracks.try_emplace(entity).first->second;
     state.state = terrain.hasHeightMap() ? TerrainRuntimeState::EResolveState::Dirty
                                           : TerrainRuntimeState::EResolveState::Empty;
     state.pendingHeightMapHandle     = 0;
@@ -299,7 +299,7 @@ void TerrainProcessor::scheduleRebuild(SceneWork&            work,
 
 void TerrainProcessor::holdHeightMapSlot(SceneWork& work, entt::entity entity, const AssetHandle<Texture>& handle)
 {
-    auto& track = work.tracks[entity];
+    auto& track = work.tracks.try_emplace(entity).first->second;
     if (track.heightMapHandle == handle && track.heightMapToken.valid()) {
         return;
     }
@@ -436,7 +436,7 @@ void TerrainProcessor::resolvePendingTerrain(SceneWork& work)
 
         auto& terrain = registry.get<TerrainComponent>(entity);
         auto& state   = work.states[entity];
-        auto& track   = work.tracks[entity];
+        auto& track   = work.tracks.try_emplace(entity).first->second;
         const uint64_t currentTick = this->currentHostTick();
 
         if (!terrain.hasHeightMap()) {
