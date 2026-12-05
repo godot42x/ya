@@ -316,25 +316,68 @@ def _probe_environment() -> Probe:
                  f"{VENV.relative_to(REPO_ROOT)} has {detail}; ya_tools from this checkout")
 
 
+VSWHere = Path(r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe")
+
+
+def _windows_compiler() -> str | None:
+    """The C++ toolchain xmake will actually use, which is not the same as what is on PATH.
+
+    The MSVC environment (cl, link, the Windows SDK variables) only exists inside a Developer
+    Prompt; outside one, cl is invisible even on a machine where xmake builds fine, because
+    xmake locates the toolset through vswhere itself. Probing PATH alone therefore reported a
+    ready checkout as un-buildable.
+    """
+    for name in ("cl", "clang-cl", "clang++", "g++"):
+        found = shutil.which(name)
+        if found:
+            return found
+    if not VSWHere.is_file():
+        return None
+    try:
+        result = launch.sample([str(VSWHere), "-latest", "-products", "*",
+                                "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+                                "-property", "installationPath"],
+                               capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    installation = result.stdout.strip()
+    if result.returncode != 0 or not installation:
+        return None
+    msvc = sorted((Path(installation) / "VC" / "Tools" / "MSVC").glob("*"))
+    if not msvc:
+        return None
+    return f"MSVC {msvc[-1].name} via {Path(installation).name}"
+
+
 def _probe_targets() -> list[Probe]:
     """xmake and a C++ compiler: the build itself, not a Python question."""
     probes: list[Probe] = []
     xmake = shutil.which("xmake")
     probes.append(Probe("xmake", "ok", xmake) if xmake else
                   Probe("xmake", "missing", "not on PATH", "install XMake (https://xmake.io/)"))
-    candidates = ("cl",) if platform.system() == "Windows" else ("c++", "clang++", "g++")
-    compiler = next((shutil.which(name) for name in candidates if shutil.which(name)), None)
-    probes.append(Probe("compiler", "ok", compiler) if compiler else
-                  Probe("compiler", "missing", f"none of {', '.join(candidates)} on PATH",
-                        "install the platform C++ toolchain (MSVC / clang / gcc)"))
+    if platform.system() == "Windows":
+        compiler = _windows_compiler()
+        probes.append(Probe("compiler", "ok", compiler) if compiler else
+                      Probe("compiler", "missing", "no Visual Studio C++ toolset and no clang/gcc",
+                            "install Visual Studio Build Tools with the C++ workload"))
+    else:
+        candidates = ("c++", "clang++", "g++")
+        compiler = next((shutil.which(name) for name in candidates if shutil.which(name)), None)
+        probes.append(Probe("compiler", "ok", compiler) if compiler else
+                      Probe("compiler", "missing", f"none of {', '.join(candidates)} on PATH",
+                            "install the platform C++ toolchain (MSVC / clang / gcc)"))
     return probes
 
 
 def _probe_vulkan_sdk() -> Probe:
-    if platform.system() == "Darwin":
-        roots = sorted(path for path in (REPO_ROOT / "Engine" / "ThirdParty" / "VulkanSDK").glob("*") if path.is_dir())
-        if not roots:
-            return Probe("vulkan", "missing", "no repo-local Vulkan SDK", "./ya vulkan-sdk-macos", required=False)
+    # A repo-local SDK is what the build links against, so it is the authoritative
+    # answer wherever the installer can put one; VULKAN_SDK is only the fallback for a
+    # host without a repo-local install (Windows machines usually ship the LunarG one).
+    roots = sorted(
+        path for path in (REPO_ROOT / "Engine" / "ThirdParty" / "VulkanSDK").glob("*")
+        if path.is_dir() and not path.name.startswith(".")
+    )
+    if roots:
         detail = "repo-local " + ", ".join(path.name for path in roots)
         if len(roots) > 1:
             # Two versions side by side is how the linker and the debugger end up on
@@ -342,8 +385,11 @@ def _probe_vulkan_sdk() -> Probe:
             detail += " (several installed: the build picks the highest, .vscode names one)"
         return Probe("vulkan", "ok", detail, required=False)
     sdk = os.environ.get("VULKAN_SDK")
-    return (Probe("vulkan", "ok", sdk, required=False) if sdk else
-            Probe("vulkan", "missing", "VULKAN_SDK is unset", "install the Vulkan SDK", required=False))
+    if sdk:
+        return Probe("vulkan", "ok", sdk, required=False)
+    installer = "./ya vulkan-sdk" if sys.platform in ("darwin", "win32") else None
+    return Probe("vulkan", "missing", "no repo-local Vulkan SDK and VULKAN_SDK is unset",
+                 installer or "install the Vulkan SDK", required=False)
 
 
 def _probe_hook() -> Probe:

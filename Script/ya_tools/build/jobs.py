@@ -17,6 +17,7 @@ that happens to run.
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -110,8 +111,51 @@ def _linux_state() -> MemoryState | None:
                        swap_total_mb=kb("SwapTotal"), swap_used_mb=kb("SwapTotal") - kb("SwapFree"))
 
 
+#: The page file is what "swap" means here. Win32_PageFileUsage reports it in MiB already,
+#: so unlike the /proc numbers it needs no unit conversion.
+_WINDOWS_SCRIPT = (
+    "$ErrorActionPreference = 'Stop';"
+    "$os = Get-CimInstance Win32_OperatingSystem;"
+    "$pages = @(Get-CimInstance Win32_PageFileUsage);"
+    "[pscustomobject]@{"
+    " total_mb = [int]($os.TotalVisibleMemorySize / 1024);"
+    " avail_mb = [int]($os.FreePhysicalMemory / 1024);"
+    " swap_total_mb = [int](($pages | Measure-Object AllocatedBaseSize -Sum).Sum);"
+    " swap_used_mb = [int](($pages | Measure-Object CurrentUsage -Sum).Sum)"
+    "} | ConvertTo-Json -Compress"
+)
+
+
+def _windows_state() -> MemoryState | None:
+    """Memory and page file on Windows, through the CIM view of the same facts.
+
+    There is no /proc here, but the numbers the budget needs are the same ones: physical
+    total, what is available now, and how much of the page file is in use. Without this the
+    health line reported 0.0 GiB of everything, which the plan reads as "one job, always".
+    """
+    try:
+        out = _run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                    _WINDOWS_SCRIPT]).strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if not out:
+        return None
+    try:
+        fields = json.loads(out)
+        return MemoryState(total_mb=int(fields["total_mb"]), avail_mb=int(fields["avail_mb"]),
+                           swap_total_mb=int(fields["swap_total_mb"]),
+                           swap_used_mb=int(fields["swap_used_mb"]))
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
 def read_state() -> MemoryState:
-    state = _darwin_state() if sys.platform == "darwin" else _linux_state()
+    if sys.platform == "darwin":
+        state = _darwin_state()
+    elif sys.platform == "win32":
+        state = _windows_state()
+    else:
+        state = _linux_state()
     return state or MemoryState(total_mb=0, avail_mb=0, swap_total_mb=0, swap_used_mb=0)
 
 

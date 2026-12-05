@@ -55,6 +55,7 @@ import os
 import shutil
 import signal
 import sys
+import tempfile
 import time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # Script/, home of ya_cli.launch
@@ -377,9 +378,63 @@ def _lock_path(kind: str, checkout: Path) -> Path:
     if kind == "main":
         common = _git(["rev-parse", "--path-format=absolute", "--git-common-dir"], checkout)
         return Path(os.environ.get("YA_MAIN_LOCK_DIR") or f"{common}/ya-main.lock.d")
+    # The desktop and machine locks are machine-wide, so they want to live outside the
+    # checkout; "/tmp" is not a real path on Windows and tempfile is not authoritative
+    # either, so the destination is chosen by writing to a candidate first.
     if kind == "desktop":
-        return Path(os.environ.get("YA_DESKTOP_LOCK_DIR") or "/tmp/ya-desktop.lock.d")
-    return Path(os.environ.get("YA_MACHINE_BUILD_DIR") or "/tmp/ya-machine-build.slots")
+        return Path(os.environ.get("YA_DESKTOP_LOCK_DIR") or _shared_dir()) / "ya-desktop.lock.d"
+    return Path(os.environ.get("YA_MACHINE_BUILD_DIR") or _shared_dir()) / "ya-machine-build.slots"
+
+
+def _shared_dir() -> Path:
+    """A directory the lock can really be created in.
+
+    Three failure modes this has to survive, all observed on Windows. "/tmp" does not exist
+    as a path there: it becomes a drive-relative one an ordinary user may not create, so the
+    build died before compiling anything. tempfile.gettempdir() is not authoritative -- when
+    no TMPDIR/TEMP/TMP candidate survives its isdir check it falls back to the CURRENT
+    DIRECTORY, so the checkout itself shows up as a "temp" candidate. And a confined process
+    may be refused writes anywhere outside the checkout.
+
+    So candidates are the real temp variables only, each accepted only after a probe
+    directory is actually created in it. When none works the fallback is the clone-wide
+    build tree: still inside the checkout (writable) but one directory per clone, so
+    worktrees of the same clone keep sharing one lock instead of one each.
+    """
+    candidates = [Path(raw) for raw in (os.environ.get("TMPDIR"), os.environ.get("TEMP"),
+                                       os.environ.get("TMP")) if raw]
+    for candidate in candidates:
+        if _is_writable_dir(candidate):
+            return candidate
+    shared = _shared_build_root()
+    shared.mkdir(parents=True, exist_ok=True)
+    return shared
+
+
+def _shared_build_root() -> Path:
+    """The clone-wide build directory: shared by every worktree of this clone."""
+    common = _git(["rev-parse", "--path-format=absolute", "--git-common-dir"], Path.cwd())
+    if common:
+        # <clone>/.git -> <clone>; a worktree resolves here through git-common-dir too, so
+        # every worktree of one clone lands on the same directory.
+        return Path(common).parent / "build" / ".locks"
+    return _checkout_root() / "build" / ".locks"
+
+
+def _is_writable_dir(path: Path) -> bool:
+    """Whether a lock directory can be created under `path` right now."""
+    if not path.is_dir():
+        return False
+    probe = path / f".ya-lock-probe-{os.getpid()}"
+    try:
+        probe.mkdir()
+    except OSError:
+        return False
+    try:
+        probe.rmdir()
+    except OSError:
+        pass
+    return True
 
 
 def _timeout(kind: str) -> int:

@@ -26,6 +26,14 @@ def is_darwin() -> bool:
     return platform.system() == "Darwin"
 
 
+# Which module installs the shared Vulkan SDK on each host. One mapping so `./ya setup`,
+# `./ya vulkan-sdk` and their aliases cannot disagree about which installer runs.
+VULKAN_SDK_MODULES = {
+    "darwin": "ya_tools.environment.setup_vulkan_sdk_macos",
+    "win32": "ya_tools.environment.setup_vulkan_sdk_windows",
+}
+
+
 def build_subprocess_env() -> dict[str, str]:
     """The ambient environment plus the repo-local Vulkan SDK this checkout links.
 
@@ -68,8 +76,8 @@ def setup_workspace() -> None:
     """
     run([sys.executable, "-m", "ya_tools.environment.setup_submodules"])
     run([sys.executable, "-m", "ya_tools.environment.setup_3rd_party"])
-    if is_darwin():
-        run([sys.executable, "-m", "ya_tools.environment.setup_vulkan_sdk_macos"])
+    if sys.platform in ("darwin", "win32"):
+        run([sys.executable, "-m", VULKAN_SDK_MODULES[sys.platform]])
 
 
 def _is_builddir_arg(arg: str) -> bool:

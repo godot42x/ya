@@ -12,10 +12,20 @@ do
     add_configs("shared", { description = "Build shared library.", default = true, type = "boolean", readonly = true })
     add_configs("utils", { description = "Enabled vulkan utilities.", default = {}, type = "table" })
 
-    local function _repo_local_sdkdir()
-        if not is_host("macosx") then
-            return nil
+    -- Per-host layout of the LunarG SDK: the payload directory name, the include root
+    -- and the loader library all differ, and only macOS ships MoltenVK.
+    local function _sdk_layout()
+        if is_host("windows") then
+            return { platform = "windows", include = "Include", lib = "Lib", bin = "Bin", loader = "vulkan-1.lib" }
         end
+        if is_host("macosx") then
+            return { platform = "macOS", include = "include", lib = "lib", bin = "bin", loader = "libvulkan.dylib" }
+        end
+        return { platform = "linux", include = "include", lib = "lib", bin = "bin", loader = "libvulkan.so" }
+    end
+
+    local function _repo_local_sdkdir()
+        local layout = _sdk_layout()
 
         local sdkroot = path.join(os.projectdir(), "Engine", "ThirdParty", "VulkanSDK")
         local versiondirs = os.dirs(path.join(sdkroot, "*"))
@@ -25,10 +35,10 @@ do
 
         table.sort(versiondirs)
         for index = #versiondirs, 1, -1 do
-            local sdkdir = path.join(versiondirs[index], "macOS")
-            local header = path.join(sdkdir, "include", "vulkan", "vulkan.h")
-            local dylib = path.join(sdkdir, "lib", "libvulkan.dylib")
-            if os.isfile(header) and os.isfile(dylib) then
+            local sdkdir = path.join(versiondirs[index], layout.platform)
+            local header = path.join(sdkdir, layout.include, "vulkan", "vulkan.h")
+            local loader = path.join(sdkdir, layout.lib, layout.loader)
+            if os.isfile(header) and os.isfile(loader) then
                 return sdkdir
             end
         end
@@ -39,11 +49,12 @@ do
         if not sdkdir then
             return nil
         end
+        local layout = _sdk_layout()
         return {
             sdkdir = sdkdir,
-            bindir = path.join(sdkdir, "bin"),
-            includedirs = { path.join(sdkdir, "include") },
-            linkdirs = { path.join(sdkdir, "lib") },
+            bindir = path.join(sdkdir, layout.bin),
+            includedirs = { path.join(sdkdir, layout.include) },
+            linkdirs = { path.join(sdkdir, layout.lib) },
             icd = path.join(sdkdir, "share", "vulkan", "icd.d", "MoltenVK_icd.json"),
             layerdir = path.join(sdkdir, "share", "vulkan", "explicit_layer.d")
         }

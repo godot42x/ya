@@ -64,6 +64,16 @@ def _path(text: str, checkout: Path) -> Path:
     return (candidate if candidate.is_absolute() else checkout / candidate).resolve()
 
 
+def _from_text(text: str) -> dict | None:
+    """The text report XMake prints for `show -t`, reduced to the fields query() uses."""
+    found: dict[str, str] = {}
+    for line in text.splitlines():
+        match = re.match(r"^\s*(kind|targetfile|name):\s*(.+?)\s*$", line)
+        if match:
+            found.setdefault(match.group(1), match.group(2))
+    return found or None
+
+
 def query(name: str, *, checkout: Path | None = None) -> TargetInfo:
     """The target as the ACTIVE configuration describes it. Raises TargetQueryError."""
     root = (checkout or workspace.CHECKOUT).resolve()
@@ -88,13 +98,21 @@ def query(name: str, *, checkout: Path | None = None) -> TargetInfo:
         _FAILED[(root, name, lease.generation(root))] = failure
         raise TargetQueryError(failure)
     start, end = text.find("{"), text.rfind("}")
-    if start < 0 or end <= start:
-        raise TargetQueryError(f"xmake show -t {name} --json printed no JSON document: "
-                               + text.strip()[:200])
-    try:
-        payload = json.loads(text[start:end + 1])
-    except ValueError as error:
-        raise TargetQueryError(f"xmake show -t {name} --json is not decodable: {error}") from error
+    payload = None
+    if 0 <= start < end:
+        try:
+            payload = json.loads(text[start:end + 1])
+        except ValueError:
+            payload = None
+    if payload is None:
+        # XMake only emits JSON for `-l`, not for `-t`: 3.0.2 prints the same
+        # text report it always did. The two fields this module actually needs
+        # (kind, targetfile) are single `key: value` lines there, so read those
+        # instead of failing the build over a formatting difference.
+        payload = _from_text(text)
+        if payload is None:
+            raise TargetQueryError(f"xmake show -t {name} printed no recognisable report: "
+                                   + text.strip()[:200])
     targetfile = payload.get("targetfile") or ""
     info = TargetInfo(
         name=payload.get("name") or name,
