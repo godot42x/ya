@@ -14,6 +14,9 @@ target("ya-foundation-core")
     if stacktrace == "boost" then
         add_packages("boost")
     end
+        -- Tests assert only what the compiled model promises; naming it here keeps them off a
+        -- runtime branch while still telling a Noop build that it has no frames to show.
+        add_defines("YA_STACKTRACE_MODEL_" .. stacktrace:upper(), { public = true })
     add_headerfiles("./0_include/**.h", { public = true })
     add_headerfiles("**.h")
     add_deps("utility.cc", "log.cc", "reflects-core", { public = true })

@@ -28,7 +28,11 @@ option_end()
 --   std       C++23 <stacktrace>, opt-in
 --   boost     Boost.Stacktrace, opt-in ONLY: asking for it is what makes the configure fetch the package
 option("ya_stacktrace")
-    set_default((is_plat("windows") or is_plat("wasm")) and "noop" or "execinfo")
+    -- A constant, not a platform expression: set_default is evaluated before the platform is
+    -- known, so an is_plat() expression here always sees false and picks execinfo even on
+    -- Windows, where <execinfo.h> does not exist. ya_stacktrace_model() applies the platform
+    -- rule instead, where is_plat() is authoritative.
+    set_default("execinfo")
     set_showmenu(true)
     set_values("std", "boost", "execinfo", "noop")
     set_description("Stack trace model: execinfo (POSIX default), noop (Windows/wasm default), std (C++23), boost (opt-in, fetches the package)")
