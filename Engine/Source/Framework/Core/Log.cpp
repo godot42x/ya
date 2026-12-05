@@ -1,5 +1,7 @@
 #include "Core/Log.h"
 
+#include "Core/LogCensus.h"
+
 #include "Core/System/VirtualFileSystem.h"
 
 #include <algorithm>
@@ -187,6 +189,9 @@ void Logger::init()
         YA_CORE_WARN("Logger::init - Failed to open session log file {}", logFilePathText);
         return;
     }
+
+    // The census writes its sidecar beside this file when the run ends.
+    ya::LogCensus::get().setLogPath(logFilePathText);
 
     YA_CORE_INFO("Logger::init - Session log file: {}", logFilePathText);
 }

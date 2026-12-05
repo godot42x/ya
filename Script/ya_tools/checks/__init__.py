@@ -181,6 +181,7 @@ CHECKS: tuple[Check, ...] = (
     # Explicitly a static row: it touches no build tree and finishes in milliseconds, so it
     # belongs in the stage a commit runs rather than the one someone remembers to run.
     _row("shot-log-census-selftest", "ya_tools/checks/test_shot_log_census.py", kind="tree"),
+    _row("run-log", "ya_tools/checks/check_run_log.py"),
     _row("editor-locale", "ya_tools/checks/editor_locale_lint.py"),
     _row("paths-windows-safe", "ya_tools/checks/path_lint.py"),
     _row("ignored-source", "ya_tools/checks/ignored_source_lint.py"),

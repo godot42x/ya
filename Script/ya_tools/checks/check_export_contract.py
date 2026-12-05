@@ -129,7 +129,7 @@ def read_table(dylib: Path) -> list[str] | None:
     path = table_path(dylib)
     if not path.is_file():
         return None
-    return [line for line in path.read_text().splitlines() if line and not line.startswith("#")]
+    return [line for line in path.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
 
 
 def diff(expected: list[str], actual: list[str]) -> tuple[list[str], list[str]]:
@@ -156,6 +156,11 @@ def main(argv: list[str]) -> int:
     if args.self_test:
         return selftest()
 
+    # The tables are read out of Mach-O images with nm; Windows ships PE images and has
+    # no equivalent here, so there is nothing to judge and nothing to fail.
+    if sys.platform == "win32":
+        print("export-contract: not judged on Windows (Mach-O only)")
+        return EXIT_OK
     where = build_dir()
     if where is None:
         print("export-contract: no release build with libya-*.dylib in this checkout")

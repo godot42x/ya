@@ -84,6 +84,7 @@
 | `list_commands` | 无 | 脚本命令名册（不是原生方法名册） |
 | `invoke` | `{"name":"<脚本命令>","args":{...}}` | 清点脚本命令的原生入口 |
 | `eval_js` | `{"source":"..."}` | 在引擎侧跑一段脚本 |
+| `get_log_census` | `{"min_level":300,"cursor":0,"limit":40}`，都可省 | 本次运行的日志签名统计：`frame`、`total_lines`、`cursor`、`entries`（`count`/`level`/`source`/`sample`/`signature`）、`tick_spam`。`level` 是 `Debug 100 / Trace 200 / Info 300 / Warn 400 / Error 500`；`tick_spam` 列出在多数帧里都出现的签名，用来抓 tick 里刷日志 |
 | `quit` | 无 | 退出（`./ya control stop` 会替你调） |
 
 新增方法时同步这张表；判据是表里每一行都能在 `bindMethods` 里找到同名注册。

@@ -1,3 +1,4 @@
+#include "Core/LogCensus.h"
 #include "GameRuntime/Lifecycle/GameRuntimeTickOrchestrator.h"
 
 #include "GameRuntime/App.h"
@@ -106,6 +107,7 @@ int GameRuntimeTickOrchestrator::iterate(App& app, float dt)
         TaskQueue::get().processMainThreadCallbacks();
     }
     ++App::_hostTick;
+    LogCensus::get().setFrame(App::_hostTick);
     reportTickToAutomation(app);
 
     return 0;

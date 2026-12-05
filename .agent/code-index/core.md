@@ -20,3 +20,4 @@
 | 资产身份与引用 | [AssetId.h](../../Engine/Source/Framework/Core/0_include/Core/Common/AssetId.h)、[AssetRef.h](../../Engine/Source/Framework/Core/0_include/Core/Common/AssetRef.h)、[AssetRefTemplate.h](../../Engine/Source/Framework/Core/0_include/Core/Common/AssetRefTemplate.h) | — |
 | 文档资产的类型化持久引用 | [AssetRefTemplate.h](../../Engine/Source/Framework/Core/0_include/Core/Common/AssetRefTemplate.h) | 模板实现位于公共头 |
 | 栈回溯：调用栈捕获（名字+偏移）、断言栈打印、致命信号处理器；execinfo/std/boost/noop 四模型在构建期选一个 | [StackTrace.h](../../Engine/Source/Framework/Core/0_include/Core/StackTrace.h) | [StackTrace.Execinfo.cpp](../../Engine/Source/Framework/Core/StackTrace.Execinfo.cpp)、[FatalSignalHandler.cpp](../../Engine/Source/Framework/Core/FatalSignalHandler.cpp) |
+| 日志签名统计：每行按签名折叠计数（数字/指针/长地址归一）、记录 level 与来源、首末帧，判 tick 内刷屏；进程退出写旁路文件，供 lint 与 RPC 读取 | [LogCensus.h](../../Engine/Source/Framework/Core/0_include/Core/LogCensus.h) | [LogCensus.cpp](../../Engine/Source/Framework/Core/LogCensus.cpp) |

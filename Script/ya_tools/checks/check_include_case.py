@@ -31,14 +31,17 @@ def tracked_paths() -> set[str]:
 def lua_scripts() -> list[Path]:
     out = launch.run(["git", "ls-files", "*.lua"], cwd=REPO, capture_output=True, text=True,
                          check=True).stdout
-    return [REPO / p for p in out.splitlines()]
+    # A path in the index is not a path on disk: an uncommitted deletion still
+    # lists here, and reading it would fail the check with a traceback instead of
+    # reporting what it found.
+    return [REPO / p for p in out.splitlines() if (REPO / p).is_file()]
 
 
 def main() -> int:
     tracked = tracked_paths()
     missing: list[tuple[str, str, str]] = []
     for script in lua_scripts():
-        for target in INCLUDE.findall(script.read_text()):
+        for target in INCLUDE.findall(script.read_text(encoding="utf-8")):
             resolved = (script.parent / target).resolve()
             try:
                 relative = resolved.relative_to(REPO).as_posix()

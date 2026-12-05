@@ -2,6 +2,7 @@
 
 #include "Core/Api.h"
 #include "Core/Base.h" // PLATFORM_BREAK() used by YA_CORE_ASSERT/YA_ASSERT/YA_ENSURE
+#include "Core/LogCensus.h"
 #include "Core/StackTrace.h" // printAssertStackTrace() for the assert path
 
 #include "log.cc/helper.h"
@@ -127,6 +128,10 @@ struct YaFormatterV2
                              category,
                              fileDetail,
                              msg);
+
+        // Every line the macros emit passes here, so recording here is what makes
+        // the in-process census cover all of them rather than a chosen subset.
+        ya::LogCensus::get().record(static_cast<int>(level), output);
 
         return true;
     }

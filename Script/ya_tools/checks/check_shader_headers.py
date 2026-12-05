@@ -92,7 +92,12 @@ def self_test() -> int:
 
     def case(name: str, setup: str, expected: int) -> None:
         nonlocal failures
-        with tempfile.TemporaryDirectory() as temp:
+        # The generator keys its record by a path relative to the repository, so a temp
+        # root outside it cannot be keyed at all (Windows puts it on another drive).
+        # The self-test therefore runs inside the tree and cleans up after itself.
+        scratch = REPO_ROOT / "build" / "shader-headers-selftest"
+        scratch.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=scratch) as temp:
             root = Path(temp)
             source = root / "Fake.slang"
             source.write_text("// fake shader\n", encoding="utf-8")
@@ -101,11 +106,19 @@ def self_test() -> int:
             record = root / f"{name}.outputs"
             generated_at = time.time() + 10  # a record is always newer than what it wrote
             # The generator records resolved paths (a temp dir sits behind a symlink on macOS).
-            outputs = {str(source.resolve()): [str(header.resolve())]}
+            # The generator keys the record with repo-relative posix paths; a resolved
+            # Windows path is neither, so the entry would never be found again.
+            def key(p: Path) -> str:
+                try:
+                    return p.resolve().relative_to(REPO_ROOT).as_posix()
+                except ValueError:
+                    return p.resolve().as_posix()
+
+            outputs = {key(source): [key(header)]}
             if setup == "missing_output":
                 header.unlink()
             elif setup == "no_header_owed":
-                outputs = {str(source.resolve()): []}
+                outputs = {key(source): []}
             elif setup == "source_newer":
                 import os
                 os.utime(source, (generated_at + 10, generated_at + 10))

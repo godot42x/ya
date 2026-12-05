@@ -19,7 +19,7 @@ from ya_tools.build import cache as object_cache
 from . import SCRIPT_DIR, SUBCOMMAND_PARSERS, WORKSPACE_ROOT, fail
 from . import config_report, control, xmake
 from ya_tools import checks, environment, testing
-from ya_tools import image_diff, shot
+from ya_tools import image_diff, logscan, shot
 from ya_tools import launch  # the one place this tooling records a child process
 
 
@@ -54,7 +54,14 @@ def command_table() -> tuple[Command, ...]:
         Command("shadow", "Measure the stability of a recorded frame sequence.", shadow_args, shadow_run),
         Command("ci", "Run the profile x linkage module-boundary matrix.", ci_args, ci),
         Command("lint", "Run the build-free checks; the same table ci gates with.", lint_args, lint),
-        Command("vulkan-sdk-macos", "Install or refresh the shared macOS Vulkan SDK.", vulkan_sdk_args, vulkan_sdk),
+        Command("log", "Reduce a run to the signatures a reader must act on.", log_args, log_run),
+        Command(
+            "vulkan-sdk",
+            "Install or refresh the shared Vulkan SDK (macOS, Windows).",
+            vulkan_sdk_args,
+            vulkan_sdk,
+            ("vulkan-sdk-macos", "vulkan-sdk-windows"),
+        ),
         Command("cache", "Inspect, trim or clear this checkout's object cache.", cache_args, cache_cmd),
         Command("asset", "Inspect, check, move or remove an asset through the dependency graph.", asset_args, asset),
         Command("control", "Drive a live engine instance (status/start/stop/call/mcp).", control.control_args, control.show_control_help),
@@ -453,7 +460,25 @@ def _run(args: argparse.Namespace, *, editor: bool) -> None:
     apply_build_flags(args)
     with lease.held("run " + (project.stem if project else "host")):
         xmake.build_targets(xmake.build_targets_for(project, editor), args.build_arg)
+        previous = logscan.newest_log()
         xmake.run_runtime(project, editor, args.run_arg, xmake.normalize_engine_args(args.engine_args))
+        # A run is over, and what it said is the only part a reader cannot re-observe.
+        # Report it here so nobody has to remember to look, and so a warning that
+        # fired once at startup cannot scroll away unnoticed.
+        _report_run_log(previous)
+
+
+def _report_run_log(previous: Path | None) -> None:
+    """Summarise the log this run produced, when it produced a new one."""
+    current = logscan.newest_log()
+    if current is None or current == previous:
+        return
+    try:
+        report = logscan.scan(current)
+    except OSError:
+        return
+    print("")
+    print("[run] " + logscan.render(report, show_noise=False))
 
 
 def package_args(parser: argparse.ArgumentParser) -> None:
@@ -668,6 +693,23 @@ def image_diff_run(args: argparse.Namespace) -> None:
     raise SystemExit(image_diff.compare_paths(args.left, args.right, threshold=args.threshold,
                                               max_ratio=args.max_ratio, max_delta=args.max_delta,
                                               heatmap=args.heatmap, as_json=args.json))
+
+
+def log_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("path", nargs="?", help="A log file; defaults to the newest under Engine/Saved/Logs.")
+    parser.add_argument("--noise", action="store_true", help="Also show known-benign signatures.")
+    parser.add_argument("--json", action="store_true", help="Print one JSON document.")
+    parser.add_argument("--fail-on", choices=("fatal", "warn", "never"), default="never",
+                        help="Exit 1 when the run reached this level (default: never).")
+
+
+def log_run(args: argparse.Namespace) -> None:
+    raise SystemExit(logscan.main([
+        *([args.path] if args.path else []),
+        *(["--noise"] if args.noise else []),
+        *(["--json"] if args.json else []),
+        "--fail-on", args.fail_on,
+    ]))
 
 
 def sequence_args(parser: argparse.ArgumentParser) -> None:
@@ -982,7 +1024,13 @@ def vulkan_sdk_args(parser: argparse.ArgumentParser) -> None:
 
 
 def vulkan_sdk(args: argparse.Namespace) -> None:
-    cmd = [sys.executable, "-m", "ya_tools.environment.setup_vulkan_sdk_macos"]
+    module = xmake.VULKAN_SDK_MODULES.get(sys.platform)
+    if module is None:
+        raise SystemExit(
+            f"No Vulkan SDK installer for {sys.platform}. Install the LunarG SDK from"
+            " https://vulkan.lunarg.com/sdk/home and set VULKAN_SDK."
+        )
+    cmd = [sys.executable, "-m", module]
     cmd += ["--version", args.version] if args.version else ["--latest"]
     if args.force:
         cmd.append("--force")

@@ -93,6 +93,7 @@ class YA_GAME_RUNTIME_API AppAutomationControlService
     void handleEvalJS(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleInvoke(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleListCommands(App& app, const AppAutomationControlServer::RequestPtr& call);
+    void handleGetLogCensus(App& app, const AppAutomationControlServer::RequestPtr& call);
 
     void completeCall(const AppAutomationControlServer::RequestPtr& call, nlohmann::json response);
     [[nodiscard]] nlohmann::json makeSuccess(const AppAutomationControlServer::Request& call,

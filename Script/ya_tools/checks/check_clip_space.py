@@ -57,7 +57,11 @@ REPLACEMENTS = {
 def sources() -> list[Path]:
     out = launch.run(["git", "ls-files", *SCAN_ROOTS],
                      cwd=REPO, capture_output=True, text=True, check=True).stdout
-    return [REPO / p for p in out.splitlines() if p.endswith(SOURCE_SUFFIXES)]
+    # A path in the index is not a path on disk: a deletion that has not been
+    # committed yet still lists here. Reading it would fail the check with a
+    # traceback, which reads as "this tree is broken" rather than "this file is gone".
+    return [REPO / p for p in out.splitlines()
+            if p.endswith(SOURCE_SUFFIXES) and (REPO / p).is_file()]
 
 
 def find(text: str) -> list[str]:

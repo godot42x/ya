@@ -1,3 +1,4 @@
+#include "Core/LogCensus.h"
 #include "GameRuntime/Automation/AppAutomationControlService.h"
 
 #include "GameRuntime/Automation/DebugTargetReadback.h"
@@ -423,6 +424,7 @@ void AppAutomationControlService::bindMethods(App& app)
     _methods.add("eval_js", [this, &app](const RequestPtr& call) { handleEvalJS(app, call); });
     _methods.add("invoke", [this, &app](const RequestPtr& call) { handleInvoke(app, call); });
     _methods.add("list_commands", [this, &app](const RequestPtr& call) { handleListCommands(app, call); });
+        _methods.add("get_log_census", [this, &app](const RequestPtr& call) { handleGetLogCensus(app, call); });
 }
 
 void AppAutomationControlService::onTickCompleted(App&                         app,
@@ -855,6 +857,50 @@ void AppAutomationControlService::handleQuit(App& app, const AppAutomationContro
 {
     app.requestQuit();
     completeCall(call, makeSuccess(*call));
+}
+
+void AppAutomationControlService::handleGetLogCensus(App& app, const AppAutomationControlServer::RequestPtr& call)
+{
+    (void)app;
+    const int      minLevel = call->params.value("min_level", 300);
+    const uint64_t cursor   = call->params.value("cursor", static_cast<uint64_t>(0));
+    const size_t   limit    = call->params.value("limit", static_cast<size_t>(40));
+
+    auto&      census   = LogCensus::get();
+    const auto snapshot = census.snapshot(minLevel, cursor, limit);
+
+    nlohmann::json entries = nlohmann::json::array();
+    for (const auto& entry : snapshot.entries) {
+        entries.push_back({
+            {"count", entry.count},
+            {"level", entry.level},
+            {"source", entry.source},
+            {"sample", entry.sample},
+            {"signature", entry.signature},
+            {"first_frame", entry.firstFrame},
+            {"last_frame", entry.lastFrame},
+        });
+    }
+
+    // A line that repeats near every frame is a defect in the logging itself: it
+    // costs a lock, a normalisation and an order-of-magnitude more log volume, and
+    // it buries the warnings this call exists to surface.
+    nlohmann::json spam = nlohmann::json::array();
+    for (const auto& entry : census.tickSpam(120, 0.5, 10)) {
+        spam.push_back({
+            {"count", entry.count},
+            {"source", entry.source},
+            {"sample", entry.sample},
+        });
+    }
+
+    completeCall(call, makeSuccess(*call, {
+        {"frame", snapshot.currentFrame},
+        {"total_lines", snapshot.totalLines},
+        {"cursor", snapshot.cursor},
+        {"entries", entries},
+        {"tick_spam", spam},
+    }));
 }
 
 void AppAutomationControlService::handleGetWorldViewState(App& app, const AppAutomationControlServer::RequestPtr& call)

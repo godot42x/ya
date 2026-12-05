@@ -1,3 +1,4 @@
+#include "Core/LogCensus.h"
 #include "GameRuntime/App.h"
 #include "GameRuntime/AppRenderState.h"
 #include "GameRuntime/HostRenderSettings.h"
@@ -243,6 +244,16 @@ int App::run()
     if (!AppAutomation::reportCaptureOutcome(*this)) {
         return 1;
     }
+    // A run that produced errors is a failed run, whether or not a human read the
+    // log. Judging it here is what makes the verdict automatic: the exit code is
+    // the one signal every caller already reads and nothing has to remember to ask.
+    if (LogCensus::get().hasAtLeast(logcc::LogLevel::Error)) {
+        return 1;
+    }
+
+    // Leave the census where the log is, so a reader that starts after this process
+    // exited still sees what the run said. `./ya log` reads it when present.
+    LogCensus::get().writeSidecar();
     return _startupExitCode;
 }
 

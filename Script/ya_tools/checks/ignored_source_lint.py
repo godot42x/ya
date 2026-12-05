@@ -85,6 +85,14 @@ WHITELIST: tuple[tuple[str, str], ...] = (
     # throwaway configs", and probes are written in Python. A .py here is the artifact the rule
     # intends, not source the repo is losing; the same reasoning as Engine/Saved/*.
     (".agent/tmp/*", "tool scratch: recorded probes and throwaway configs"),
+    # generator-test writes its .h output under intermediate/, which .gitignore hides by
+    # design; the generated headers are the product of that run, not source it hides.
+    ("Engine/Plugins/reflects/generator-test/intermediate/*", "generated headers from the generator test"),
+    # Temp/ is the repository's scratch directory. A .py there is a throwaway probe, and the
+    # .gitignore rule is doing exactly what it says.
+    ("Temp/*", "scratch directory: throwaway probe scripts and exports"),
+    # The editor extension bundles its own node_modules; those .py files ship with the dep.
+    ("*node_modules/*", "files shipped inside a third-party dependency"),
 )
 
 def git(root: Path, *args: str, stdin: bytes | None = None) -> bytes:
