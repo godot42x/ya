@@ -100,7 +100,7 @@ struct YA_RHI_API IRender : public plat_base<IRender>
     IRender(IRender&&)            = default;
     IRender& operator=(IRender&&) = default;
 
-    static YA_RHI_BACKEND_API IRender* create(const RenderCreateInfo& ci);
+    static IRender* create(const RenderCreateInfo& ci);
 
     /// Whether this BUILD can hand back a device for `api`.
     ///
@@ -110,11 +110,11 @@ struct YA_RHI_API IRender : public plat_base<IRender>
     /// from an enum allow-list that would drift from the factory. `None`,
     /// `DirectX12`, `Metal` and `ENUM_MAX` are not device backends and answer
     /// false.
-    [[nodiscard]] static YA_RHI_BACKEND_API bool isRenderAPIAvailable(ERenderAPI::T api);
+    [[nodiscard]] static bool isRenderAPIAvailable(ERenderAPI::T api);
     /// Whether this build compiles the backend's sources at all. The difference it draws is the one
     /// a caller needs when c isRenderAPIAvailable answers no: "this configure has no such backend"
     /// and "the backend has no device yet" are two different things to go and fix.
-    [[nodiscard]] static YA_RHI_BACKEND_API bool isRenderAPICompiledIn(ERenderAPI::T api);
+    [[nodiscard]] static bool isRenderAPICompiledIn(ERenderAPI::T api);
 
     /// The backend a caller gets when it asks for nothing in particular.
     ///
@@ -122,7 +122,7 @@ struct YA_RHI_API IRender : public plat_base<IRender>
     /// refuses to start because the default names a backend it does not carry. The default belongs
     /// to the build, and the order is stated once here -- Vulkan when it is compiled in, otherwise
     /// the compatible backend.
-    [[nodiscard]] static YA_RHI_BACKEND_API ERenderAPI::T defaultRenderAPI();
+    [[nodiscard]] static ERenderAPI::T defaultRenderAPI();
 
     virtual bool init(const RenderCreateInfo& ci)
     {

@@ -22,7 +22,7 @@ target("ya-rhi-backend-common")
     -- BuiltinTextureLibrary provides the standard white/black/checkerboard
     -- textures and samplers; it lives with the backend because it decodes and
     -- uploads through the resource factory.
-    add_files("Texture.cpp", "TextureLibrary.cpp", "FrameBufferCompat.cpp")
+    add_files("TextureLibrary.cpp")
     add_files("STB.cpp", { unity_ignored = true })
     add_deps("ya-rhi", { public = true })
     -- This layer is backend-agnostic glue: it must not require a backend's SDK.

@@ -257,6 +257,11 @@ struct YA_RHI_API SlangProcessor : public IShaderProcessor
 
 struct YA_RHI_API ShaderStorage
 {
+    // Not copyable: the preload thread and shader cache are not shareable. Naming the
+    // deletion stops MSVC from instantiating a copy that could never compile.
+    ShaderStorage(const ShaderStorage&) = delete;
+    ShaderStorage& operator=(const ShaderStorage&) = delete;
+
     using stage2spirv_t = IShaderProcessor::stage2spirv_t;
     using cache_value_t = std::shared_ptr<stage2spirv_t>;
     /// Called once per successfully loaded description, on the thread that loaded it. It is how a
