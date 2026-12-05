@@ -1,0 +1,516 @@
+# export-contract: ya-game-runtime.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0App@ya@@QEAA@XZ  # public: __cdecl ya::App::App(void) __ptr64
+??0AppAutomationControlService@ya@@QEAA@XZ  # public: __cdecl ya::AppAutomationControlService::AppAutomationControlService(voi
+??0AppDesc@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::AppDesc::AppDesc(struct ya::AppDesc && __ptr64) __ptr64
+??0AppDesc@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::AppDesc::AppDesc(struct ya::AppDesc const & __ptr64) __ptr64
+??0AppDesc@ya@@QEAA@XZ  # public: __cdecl ya::AppDesc::AppDesc(void) __ptr64
+??0AppRenderCoordinator@ya@@QEAA@AEAURenderRuntime@1@@Z  # public: __cdecl ya::AppRenderCoordinator::AppRenderCoordinator(struct ya::Render
+??0AppRenderCoordinator@ya@@QEAA@XZ  # public: __cdecl ya::AppRenderCoordinator::AppRenderCoordinator(void) __ptr64
+??0AppRenderServices@ya@@QEAA@PEAVAppRenderSubsystem@1@@Z  # public: __cdecl ya::AppRenderServices::AppRenderServices(class ya::AppRenderSubs
+??0AppRenderServices@ya@@QEAA@XZ  # public: __cdecl ya::AppRenderServices::AppRenderServices(void) __ptr64
+??0AppRenderSubsystem@ya@@QEAA@XZ  # public: __cdecl ya::AppRenderSubsystem::AppRenderSubsystem(void) __ptr64
+??0AppSceneServices@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::AppSceneServices::AppSceneServices(class ya::AppSceneService
+??0AppSceneServices@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::AppSceneServices::AppSceneServices(class ya::AppSceneService
+??0AppSceneServices@ya@@QEAA@PEAUApp@1@@Z  # public: __cdecl ya::AppSceneServices::AppSceneServices(struct ya::App * __ptr64)
+??0AppSceneServices@ya@@QEAA@XZ  # public: __cdecl ya::AppSceneServices::AppSceneServices(void) __ptr64
+??0BenchmarkRun@ya@@QEAA@UBenchmarkConfig@1@@Z  # public: __cdecl ya::BenchmarkRun::BenchmarkRun(struct ya::BenchmarkConfig) __ptr
+??0FNodeRegistration@InputRouter@ya@@QEAA@$$QEAV012@@Z  # public: __cdecl ya::InputRouter::FNodeRegistration::FNodeRegistration(class ya::
+??0FPSControl@ya@@QEAA@XZ  # public: __cdecl ya::FPSControl::FPSControl(void) __ptr64
+??0FSceneUIMount@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FSceneUIMount::FSceneUIMount(struct ya::FSceneUIMount && __p
+??0FSceneUIMount@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FSceneUIMount::FSceneUIMount(struct ya::FSceneUIMount const 
+??0FSceneUIMount@ya@@QEAA@XZ  # public: __cdecl ya::FSceneUIMount::FSceneUIMount(void) __ptr64
+??0FWorldSave@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FWorldSave::FWorldSave(struct ya::FWorldSave && __ptr64) __p
+??0FWorldSave@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FWorldSave::FWorldSave(struct ya::FWorldSave const & __ptr64
+??0FWorldSave@ya@@QEAA@XZ  # public: __cdecl ya::FWorldSave::FWorldSave(void) __ptr64
+??0GameInputNode@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::GameInputNode::GameInputNode(class ya::GameInputNode && __pt
+??0GameInputNode@ya@@QEAA@AEAUInputManager@1@@Z  # public: __cdecl ya::GameInputNode::GameInputNode(struct ya::InputManager & __ptr
+??0GameInputNode@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::GameInputNode::GameInputNode(class ya::GameInputNode const &
+??0GameUIHost@ya@@QEAA@XZ  # public: __cdecl ya::GameUIHost::GameUIHost(void) __ptr64
+??0IInputNode@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::IInputNode::IInputNode(struct ya::IInputNode const & __ptr64
+??0IInputNode@ya@@QEAA@XZ  # public: __cdecl ya::IInputNode::IInputNode(void) __ptr64
+??0InputRouter@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::InputRouter::InputRouter(class ya::InputRouter const & __ptr
+??0InputRouter@ya@@QEAA@XZ  # public: __cdecl ya::InputRouter::InputRouter(void) __ptr64
+??0RuntimeGameViewProducer@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::RuntimeGameViewProducer::RuntimeGameViewProducer(class ya::R
+??0RuntimeGameViewProducer@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::RuntimeGameViewProducer::RuntimeGameViewProducer(class ya::R
+??0RuntimeGameViewProducer@ya@@QEAA@XZ  # public: __cdecl ya::RuntimeGameViewProducer::RuntimeGameViewProducer(void) __ptr
+??0SequenceAssetRef@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::SequenceAssetRef::SequenceAssetRef(struct ya::SequenceAssetR
+??0SequenceAssetRef@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::SequenceAssetRef::SequenceAssetRef(struct ya::SequenceAssetR
+??0SequenceAssetRef@ya@@QEAA@XZ  # public: __cdecl ya::SequenceAssetRef::SequenceAssetRef(void) __ptr64
+??1App@ya@@UEAA@XZ  # public: virtual __cdecl ya::App::~App(void) __ptr64
+??1AppAutomationControlService@ya@@QEAA@XZ  # public: __cdecl ya::AppAutomationControlService::~AppAutomationControlService(vo
+??1AppDesc@ya@@QEAA@XZ  # public: __cdecl ya::AppDesc::~AppDesc(void) __ptr64
+??1AppRenderCoordinator@ya@@QEAA@XZ  # public: __cdecl ya::AppRenderCoordinator::~AppRenderCoordinator(void) __ptr64
+??1AppRenderSubsystem@ya@@QEAA@XZ  # public: __cdecl ya::AppRenderSubsystem::~AppRenderSubsystem(void) __ptr64
+??1AppSceneServices@ya@@QEAA@XZ  # public: __cdecl ya::AppSceneServices::~AppSceneServices(void) __ptr64
+??1BenchmarkRun@ya@@UEAA@XZ  # public: virtual __cdecl ya::BenchmarkRun::~BenchmarkRun(void) __ptr64
+??1FNodeRegistration@InputRouter@ya@@QEAA@XZ  # public: __cdecl ya::InputRouter::FNodeRegistration::~FNodeRegistration(void) __p
+??1FSceneUIMount@ya@@QEAA@XZ  # public: __cdecl ya::FSceneUIMount::~FSceneUIMount(void) __ptr64
+??1FWorldSave@ya@@QEAA@XZ  # public: __cdecl ya::FWorldSave::~FWorldSave(void) __ptr64
+??1GameInputNode@ya@@UEAA@XZ  # public: virtual __cdecl ya::GameInputNode::~GameInputNode(void) __ptr64
+??1GameUIHost@ya@@QEAA@XZ  # public: __cdecl ya::GameUIHost::~GameUIHost(void) __ptr64
+??1IInputNode@ya@@UEAA@XZ  # public: virtual __cdecl ya::IInputNode::~IInputNode(void) __ptr64
+??1InputRouter@ya@@QEAA@XZ  # public: __cdecl ya::InputRouter::~InputRouter(void) __ptr64
+??1RuntimeGameViewProducer@ya@@UEAA@XZ  # public: virtual __cdecl ya::RuntimeGameViewProducer::~RuntimeGameViewProducer(vo
+??1SequenceAssetRef@ya@@UEAA@XZ  # public: virtual __cdecl ya::SequenceAssetRef::~SequenceAssetRef(void) __ptr64
+??4AppAutomation@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::AppAutomation & __ptr64 __cdecl ya::AppAutomation::operator=(c
+??4AppAutomation@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::AppAutomation & __ptr64 __cdecl ya::AppAutomation::operator=(c
+??4AppDesc@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::AppDesc & __ptr64 __cdecl ya::AppDesc::operator=(struct ya::A
+??4AppDesc@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::AppDesc & __ptr64 __cdecl ya::AppDesc::operator=(struct ya::A
+??4AppRenderServices@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::AppRenderServices & __ptr64 __cdecl ya::AppRenderServices::ope
+??4AppRenderServices@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::AppRenderServices & __ptr64 __cdecl ya::AppRenderServices::ope
+??4AppSceneServices@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::AppSceneServices & __ptr64 __cdecl ya::AppSceneServices::opera
+??4AppSceneServices@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::AppSceneServices & __ptr64 __cdecl ya::AppSceneServices::opera
+??4AppScreenshotCapture@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::AppScreenshotCapture & __ptr64 __cdecl ya::AppScreenshotCaptur
+??4AppScreenshotCapture@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::AppScreenshotCapture & __ptr64 __cdecl ya::AppScreenshotCaptur
+??4FNodeRegistration@InputRouter@ya@@QEAAAEAV012@$$QEAV012@@Z  # public: class ya::InputRouter::FNodeRegistration & __ptr64 __cdecl ya::InputRout
+??4FPSControl@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FPSControl & __ptr64 __cdecl ya::FPSControl::operator=(struct
+??4FPSControl@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FPSControl & __ptr64 __cdecl ya::FPSControl::operator=(struct
+??4FSceneUIMount@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FSceneUIMount & __ptr64 __cdecl ya::FSceneUIMount::operator=(
+??4FSceneUIMount@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FSceneUIMount & __ptr64 __cdecl ya::FSceneUIMount::operator=(
+??4FWorldSave@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FWorldSave & __ptr64 __cdecl ya::FWorldSave::operator=(struct
+??4FWorldSave@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FWorldSave & __ptr64 __cdecl ya::FWorldSave::operator=(struct
+??4GameInputNode@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::GameInputNode & __ptr64 __cdecl ya::GameInputNode::operator=(c
+??4GameInputNode@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::GameInputNode & __ptr64 __cdecl ya::GameInputNode::operator=(c
+??4GameRuntimeBootstrap@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::GameRuntimeBootstrap & __ptr64 __cdecl ya::GameRuntimeBootstra
+??4GameRuntimeBootstrap@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::GameRuntimeBootstrap & __ptr64 __cdecl ya::GameRuntimeBootstra
+??4GameRuntimeTickOrchestrator@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::GameRuntimeTickOrchestrator & __ptr64 __cdecl ya::GameRuntimeT
+??4GameRuntimeTickOrchestrator@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::GameRuntimeTickOrchestrator & __ptr64 __cdecl ya::GameRuntimeT
+??4IInputNode@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::IInputNode & __ptr64 __cdecl ya::IInputNode::operator=(struct
+??4InputRouter@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::InputRouter & __ptr64 __cdecl ya::InputRouter::operator=(class
+??4RenderFrameExtractor@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::RenderFrameExtractor & __ptr64 __cdecl ya::RenderFrameExtract
+??4RenderFrameExtractor@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::RenderFrameExtractor & __ptr64 __cdecl ya::RenderFrameExtract
+??4RuntimeGameViewProducer@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::RuntimeGameViewProducer & __ptr64 __cdecl ya::RuntimeGameViewP
+??4RuntimeGameViewProducer@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::RuntimeGameViewProducer & __ptr64 __cdecl ya::RuntimeGameViewP
+??4SequenceAssetRef@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SequenceAssetRef & __ptr64 __cdecl ya::SequenceAssetRef::oper
+??4SequenceAssetRef@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SequenceAssetRef & __ptr64 __cdecl ya::SequenceAssetRef::oper
+??_7App@ya@@6BIFrameRecordExtensions@1@@  # const ya::App::`vftable'{for `ya::IFrameRecordExtensions'}
+??_7App@ya@@6BIRenderRuntimeHostServices@1@@  # const ya::App::`vftable'{for `ya::IRenderRuntimeHostServices'}
+??_7BenchmarkRun@ya@@6B@  # const ya::BenchmarkRun::`vftable'
+??_7GameInputNode@ya@@6B@  # const ya::GameInputNode::`vftable'
+??_7IInputNode@ya@@6B@  # const ya::IInputNode::`vftable'
+??_7RuntimeGameViewProducer@ya@@6B@  # const ya::RuntimeGameViewProducer::`vftable'
+??_7SequenceAssetRef@ya@@6B@  # const ya::SequenceAssetRef::`vftable'
+?__ensure_reflection_registered@SequenceAssetRef@ya@@SAXXZ  # public: static void __cdecl ya::SequenceAssetRef::__ensure_reflection_registered
+?_hostTick@App@ya@@0IA  # private: static unsigned int ya::App::_hostTick
+?_instance@App@ya@@0PEAU12@EA  # private: static struct ya::App * __ptr64 __ptr64 ya::App::_instance
+?_reflect_helper_instance@SequenceAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::SequenceAssetRef::reflection_detail ya::SequenceAsset
+?addEntry@GameUIHost@ya@@AEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV?$shared_ptr@UUIElement@ya@@@4@@Z  # private: void __cdecl ya::GameUIHost::addEntry(class std::basic_string<char,stru
+?addModule@App@ya@@QEAAXAEAUIModule@2@@Z  # public: void __cdecl ya::App::addModule(struct ya::IModule & __ptr64) __ptr64
+?addModule@App@ya@@QEAAXV?$unique_ptr@UIModule@ya@@U?$default_delete@UIModule@ya@@@std@@@std@@@Z  # public: void __cdecl ya::App::addModule(class std::unique_ptr<struct ya::IModule
+?addSceneViewProducer@App@ya@@QEAAXAEAVISceneViewProducer@2@@Z  # public: void __cdecl ya::App::addSceneViewProducer(class ya::ISceneViewProducer 
+?addTimer@GameUIHost@ya@@QEAA_KPEBXMMV?$function@$$A6A_NXZ@std@@W4EUIUpdateClock@2@@Z  # public: unsigned __int64 __cdecl ya::GameUIHost::addTimer(void const * __ptr64,f
+?addToWorld@GameUIHost@ya@@QEAA?AUWidgetAttachment@2@AEAUScene@2@AEBV?$shared_ptr@UUIElement@ya@@@std@@@Z  # public: struct ya::WidgetAttachment __cdecl ya::GameUIHost::addToWorld(struct ya
+?addToWorld@GameUIHost@ya@@QEAA?AUWidgetAttachment@2@AEAUScene@2@AEBV?$shared_ptr@UUIElement@ya@@@std@@AEBUFCanvasSlotArgs@2@@Z  # public: struct ya::WidgetAttachment __cdecl ya::GameUIHost::addToWorld(struct ya
+?adoptDisplayedView@AppRenderCoordinator@ya@@AEAAXAEAUApp@2@PEBUSceneViewTask@2@I@Z  # private: void __cdecl ya::AppRenderCoordinator::adoptDisplayedView(struct ya::Ap
+?adoptMainWindowDrawable@App@ya@@QEAAXXZ  # public: void __cdecl ya::App::adoptMainWindowDrawable(void) __ptr64
+?adoptWindowClientSize@AppRenderServices@ya@@QEAAXUExtent2D@2@@Z  # public: void __cdecl ya::AppRenderServices::adoptWindowClientSize(struct ya::Ext
+?advanceClock@GameUIHost@ya@@AEAAXW4EUIUpdateClock@2@M@Z  # private: void __cdecl ya::GameUIHost::advanceClock(enum ya::EUIUpdateClock,float
+?advanceTimers@GameUIHost@ya@@AEAAXAEBUFUIFrameClock@2@@Z  # private: void __cdecl ya::GameUIHost::advanceTimers(struct ya::FUIFrameClock con
+?appendDisplayCapture@App@ya@@EEAA_NAEAVRenderGraph@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@UExtent2D@2@I@Z  # private: virtual bool __cdecl ya::App::appendDisplayCapture(class ya::RenderGrap
+?appendPresentationCapture@AppAutomation@ya@@SA_N_KAEAVRenderGraph@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@UExtent2D@2@I@Z  # public: static bool __cdecl ya::AppAutomation::appendPresentationCapture(unsigne
+?appendPresentationCapture@AppAutomationControlService@ya@@QEAA_N_KAEAVRenderGraph@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@UExtent2D@2@I@Z  # public: bool __cdecl ya::AppAutomationControlService::appendPresentationCapture(
+?appendPresentationCapture@AppScreenshotCapture@ya@@SA_N_KAEAUAppScreenshotCaptureState@2@AEAVRenderGraph@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@UExtent2D@2@I@Z  # public: static bool __cdecl ya::AppScreenshotCapture::appendPresentationCapture(
+?apply@ui_font_settings@ya@@YA_NAEAUIRender@2@@Z  # bool __cdecl ya::ui_font_settings::apply(struct ya::IRender & __ptr64)
+?applyAndStore@ui_font_settings@ya@@YA_NAEAUIRender@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # bool __cdecl ya::ui_font_settings::applyAndStore(struct ya::IRender & __ptr64,cl
+?applyCameraPath@BenchmarkRun@ya@@QEBAXAEAUApp@2@@Z  # public: void __cdecl ya::BenchmarkRun::applyCameraPath(struct ya::App & __ptr64)
+?applyCameraPose@AppAutomation@ya@@SAXAEAUApp@2@@Z  # public: static void __cdecl ya::AppAutomation::applyCameraPose(struct ya::App & 
+?applyCompiledSequence@ya@@YA?AUFSequenceApplyResult@1@AEAUScene@1@AEAUFCompiledSequence@1@_K@Z  # struct ya::FSequenceApplyResult __cdecl ya::applyCompiledSequence(struct ya::Sce
+?applyInputMode@InputRouter@ya@@QEAAXW4EInputMode@2@@Z  # public: void __cdecl ya::InputRouter::applyInputMode(enum ya::EInputMode) __ptr6
+?applyLogOverrides@AppAutomation@ya@@SAXAEBUAppDesc@2@@Z  # public: static void __cdecl ya::AppAutomation::applyLogOverrides(struct ya::AppD
+?applyPointerCapture@InputRouter@ya@@AEAAXAEBUFPointerCaptureRequest@2@@Z  # private: void __cdecl ya::InputRouter::applyPointerCapture(struct ya::FPointerCa
+?applyProjectDescriptor@App@ya@@AEAAXAEBUFProjectDescriptor@2@@Z  # private: void __cdecl ya::App::applyProjectDescriptor(struct ya::FProjectDescrip
+?applyReply@InputRouter@ya@@AEAAXAEBUFInputReply@2@@Z  # private: void __cdecl ya::InputRouter::applyReply(struct ya::FInputReply const &
+?applyRuntimeOverrides@AppAutomation@ya@@SAXAEAUApp@2@@Z  # public: static void __cdecl ya::AppAutomation::applyRuntimeOverrides(struct ya::
+?applySequence@ya@@YAIAEAUScene@1@AEBUFSequence@1@_KAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # unsigned int __cdecl ya::applySequence(struct ya::Scene & __ptr64,struct ya::FSe
+?applyStartupOverrides@AppAutomation@ya@@SAXAEAUAppDesc@2@@Z  # public: static void __cdecl ya::AppAutomation::applyStartupOverrides(struct ya::
+?assetTypeDesc@SequenceAssetRef@ya@@UEBA?AUAssetTypeDesc@2@XZ  # public: virtual struct ya::AssetTypeDesc __cdecl ya::SequenceAssetRef::assetType
+?attachModules@App@ya@@AEAAXXZ  # private: void __cdecl ya::App::attachModules(void) __ptr64
+?availableFaces@ui_font_settings@ya@@YA?AV?$vector@UFOption@ui_font_settings@ya@@V?$allocator@UFOption@ui_font_settings@ya@@@std@@@std@@XZ  # class std::vector<struct ya::ui_font_settings::FOption,class std::allocator<stru
+?begin@BenchmarkRun@ya@@QEAAXAEAUApp@2@UFBenchmarkRunContext@2@@Z  # public: void __cdecl ya::BenchmarkRun::begin(struct ya::App & __ptr64,struct ya:
+?beginRuntimeSession@profiling@ya@@YAXAEBUAppDesc@2@@Z  # void __cdecl ya::profiling::beginRuntimeSession(struct ya::AppDesc const & __ptr
+?bind@AppRenderCoordinator@ya@@QEAAXAEAURenderRuntime@2@@Z  # public: void __cdecl ya::AppRenderCoordinator::bind(struct ya::RenderRuntime & _
+?bind@AppRenderServices@ya@@QEAAXPEAVAppRenderSubsystem@2@@Z  # public: void __cdecl ya::AppRenderServices::bind(class ya::AppRenderSubsystem * 
+?bind@AppSceneServices@ya@@QEAAXAEAUApp@2@@Z  # public: void __cdecl ya::AppSceneServices::bind(struct ya::App & __ptr64) __ptr6
+?bind@RuntimeGameViewProducer@ya@@QEAAXAEAUApp@2@@Z  # public: void __cdecl ya::RuntimeGameViewProducer::bind(struct ya::App & __ptr64)
+?bindGameUIPause@App@ya@@AEAAXAEAUGameUIHost@2@@Z  # private: void __cdecl ya::App::bindGameUIPause(struct ya::GameUIHost & __ptr64) 
+?bindGameplayLua@ya@@YAXAEAUIWorldScriptRuntime@1@AEAUGameUIHost@1@UGameplayScriptContext@1@@Z  # void __cdecl ya::bindGameplayLua(struct ya::IWorldScriptRuntime & __ptr64,struct
+?bindMethods@AppAutomationControlService@ya@@AEAAXAEAUApp@2@@Z  # private: void __cdecl ya::AppAutomationControlService::bindMethods(struct ya::Ap
+?blocksGameplayInput@App@ya@@QEAA_NAEBVEvent@2@@Z  # public: bool __cdecl ya::App::blocksGameplayInput(class ya::Event const & __ptr6
+?blocksWorldInput@GameUIHost@ya@@QEBA_NXZ  # public: bool __cdecl ya::GameUIHost::blocksWorldInput(void)const __ptr64
+?buildGameRenderFrame@AppRenderCoordinator@ya@@AEAA?AUTickFrame@12@AEAUApp@2@MIPEBUSceneViewTask@2@@Z  # private: struct ya::AppRenderCoordinator::TickFrame __cdecl ya::AppRenderCoordin
+?buildOffscreenJobQueueService@AppAutomation@ya@@SA?AUOffscreenJobQueueService@2@AEAUApp@2@@Z  # public: static struct ya::OffscreenJobQueueService __cdecl ya::AppAutomation::bu
+?buildRenderTargetCatalog@AppRenderServices@ya@@QEBA?AURenderTargetCatalog@2@XZ  # public: struct ya::RenderTargetCatalog __cdecl ya::AppRenderServices::buildRende
+?buildSnapshot@GameUIHost@ya@@QEAA?AUUIFrameSnapshot@2@XZ  # public: struct ya::UIFrameSnapshot __cdecl ya::GameUIHost::buildSnapshot(void) _
+?buildSpriteCandidate@RenderFrameExtractor@ya@@SA?AUWorldSpriteCandidate@2@AEBU?$mat@$03$03M$0A@@glm@@AEBUSprite2DComponent@2@I@Z  # public: static struct ya::WorldSpriteCandidate __cdecl ya::RenderFrameExtractor:
+?buildViewportSnapshot@AppRenderServices@ya@@QEBA?AURenderViewportSnapshot@2@PEAUScene@2@@Z  # public: struct ya::RenderViewportSnapshot __cdecl ya::AppRenderServices::buildVi
+?cameraView@ya@@YA?AU?$mat@$03$03M$0A@@glm@@AEAUEntity@1@@Z  # struct glm::mat<4,4,float,0> __cdecl ya::cameraView(struct ya::Entity & __ptr64)
+?cancelInput@GameInputNode@ya@@UEAAXAEAUFInputRouteContext@2@W4EInputCancelReason@2@@Z  # public: virtual void __cdecl ya::GameInputNode::cancelInput(struct ya::FInputRou
+?cancelInput@InputRouter@ya@@QEAAXW4EInputCancelReason@2@@Z  # public: void __cdecl ya::InputRouter::cancelInput(enum ya::EInputCancelReason) _
+?cancelTimer@GameUIHost@ya@@QEAAX_K@Z  # public: void __cdecl ya::GameUIHost::cancelTimer(unsigned __int64) __ptr64
+?cancelTimersOf@GameUIHost@ya@@QEAAXPEBX@Z  # public: void __cdecl ya::GameUIHost::cancelTimersOf(void const * __ptr64) __ptr6
+?captureWorldSave@ya@@YA?AUFWorldSave@1@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0@Z  # struct ya::FWorldSave __cdecl ya::captureWorldSave(class std::basic_string<char,
+?clearMountedRoots@GameUIHost@ya@@QEAAXXZ  # public: void __cdecl ya::GameUIHost::clearMountedRoots(void) __ptr64
+?clockForEntry@GameUIHost@ya@@QEBA?AW4EUIUpdateClock@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: enum ya::EUIUpdateClock __cdecl ya::GameUIHost::clockForEntry(class std:
+?clockIndex@GameUIHost@ya@@CAHW4EUIUpdateClock@2@@Z  # private: static int __cdecl ya::GameUIHost::clockIndex(enum ya::EUIUpdateClock)
+?clockOf@GameUIHost@ya@@AEBA?AW4EUIUpdateClock@2@AEBUUIElement@2@@Z  # private: enum ya::EUIUpdateClock __cdecl ya::GameUIHost::clockOf(struct ya::UIEl
+?collectModuleSurfaces@App@ya@@AEAAXAEAV?$vector@UFPresentableSurface@ya@@V?$allocator@UFPresentableSurface@ya@@@std@@@std@@@Z  # private: void __cdecl ya::App::collectModuleSurfaces(class std::vector<struct ya
+?collectSceneViews@RuntimeGameViewProducer@ya@@UEAAXAEBUSceneViewCollectContext@2@AEAVSceneViewCollector@2@@Z  # public: virtual void __cdecl ya::RuntimeGameViewProducer::collectSceneViews(stru
+?compactTimerQueue@GameUIHost@ya@@AEAAXXZ  # private: void __cdecl ya::GameUIHost::compactTimerQueue(void) __ptr64
+?compileSequence@ya@@YA_NAEBUFSequence@1@AEAUScene@1@AEAUFCompiledSequence@1@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV56@@Z  # bool __cdecl ya::compileSequence(struct ya::FSequence const & __ptr64,struct ya:
+?completeCall@AppAutomationControlService@ya@@AEAAXAEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@V?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # private: void __cdecl ya::AppAutomationControlService::completeCall(class std::s
+?completedPassGpuTimes@BenchmarkRun@ya@@EEAAXAEAV?$unordered_map@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@MU?$hash@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@U?$equal_to@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@M@std@@@2@@std@@@Z  # private: virtual void __cdecl ya::BenchmarkRun::completedPassGpuTimes(class std:
+?configureModules@App@ya@@AEAAXXZ  # private: void __cdecl ya::App::configureModules(void) __ptr64
+?coordinator@AppRenderSubsystem@ya@@QEAAPEAVAppRenderCoordinator@2@XZ  # public: class ya::AppRenderCoordinator * __ptr64 __cdecl ya::AppRenderSubsystem:
+?coordinator@AppRenderSubsystem@ya@@QEBAPEBVAppRenderCoordinator@2@XZ  # public: class ya::AppRenderCoordinator const * __ptr64 __cdecl ya::AppRenderSubs
+?createCoordinator@AppRenderSubsystem@ya@@QEAAPEAVAppRenderCoordinator@2@XZ  # public: class ya::AppRenderCoordinator * __ptr64 __cdecl ya::AppRenderSubsystem:
+?createRuntime@AppRenderSubsystem@ya@@QEAAPEAURenderRuntime@2@XZ  # public: struct ya::RenderRuntime * __ptr64 __cdecl ya::AppRenderSubsystem::creat
+?currentFacts@BenchmarkRun@ya@@AEBA?AUFBenchmarkRunFacts@profiling@2@XZ  # private: struct ya::profiling::FBenchmarkRunFacts __cdecl ya::BenchmarkRun::curr
+?currentHostTick@App@ya@@SAIXZ  # public: static unsigned int __cdecl ya::App::currentHostTick(void)
+?declareViews@AppRenderCoordinator@ya@@AEAAXAEAUApp@2@MAEAVSceneRenderScheduler@2@@Z  # private: void __cdecl ya::AppRenderCoordinator::declareViews(struct ya::App & __
+?defaultFps@FPSControl@ya@@2MB  # public: static float const ya::FPSControl::defaultFps
+?describeCommandScene@ya@@YA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBUCommandSceneEntry@1@@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
+?detachModules@App@ya@@AEAAXXZ  # private: void __cdecl ya::App::detachModules(void) __ptr64
+?didSummaryWriteFail@BenchmarkRun@ya@@QEBA_NXZ  # public: bool __cdecl ya::BenchmarkRun::didSummaryWriteFail(void)const __ptr64
+?dispatchEntryCancel@GameUIHost@ya@@QEAA_NXZ  # public: bool __cdecl ya::GameUIHost::dispatchEntryCancel(void) __ptr64
+?dispatchEvent@App@ya@@QEAAHAEBVEvent@2@@Z  # public: int __cdecl ya::App::dispatchEvent(class ya::Event const & __ptr64) __pt
+?dispatchEvent@GameUIHost@ya@@QEAA?AW4EWidgetRouteResult@2@AEBVEvent@2@AEBU?$vec@$01M$0A@@glm@@@Z  # public: enum ya::EWidgetRouteResult __cdecl ya::GameUIHost::dispatchEvent(class 
+?dispatchInputFallbackEvent@App@ya@@AEAA_NAEBVEvent@2@@Z  # private: bool __cdecl ya::App::dispatchInputFallbackEvent(class ya::Event const 
+?dispatchModuleEvent@App@ya@@AEAA_NAEBVEvent@2@@Z  # private: bool __cdecl ya::App::dispatchModuleEvent(class ya::Event const & __ptr
+?dispatchUIInputEvent@App@ya@@QEAA?AW4EWidgetRouteResult@2@AEBVEvent@2@@Z  # public: enum ya::EWidgetRouteResult __cdecl ya::App::dispatchUIInputEvent(class 
+?dispatchWorldKey@App@ya@@QEAA_NAEBVEvent@2@@Z  # public: bool __cdecl ya::App::dispatchWorldKey(class ya::Event const & __ptr64) 
+?displayRootKey@RuntimeGameViewProducer@ya@@QEBA?AUSceneViewKey@2@XZ  # public: struct ya::SceneViewKey __cdecl ya::RuntimeGameViewProducer::displayRoot
+?endRuntimeSession@profiling@ya@@YAXXZ  # void __cdecl ya::profiling::endRuntimeSession(void)
+?ensureGameUiRecorder@AppRenderCoordinator@ya@@AEAA_NXZ  # private: bool __cdecl ya::AppRenderCoordinator::ensureGameUiRecorder(void) __ptr
+?entryFor@GameUIHost@ya@@AEAAPEAUFMountedEntry@12@AEBUUIElement@2@@Z  # private: struct ya::GameUIHost::FMountedEntry * __ptr64 __cdecl ya::GameUIHost::
+?entryRootOf@GameUIHost@ya@@QEBAPEAUUIElement@2@AEBU32@@Z  # public: struct ya::UIElement * __ptr64 __cdecl ya::GameUIHost::entryRootOf(struc
+?entryVisible@GameUIHost@ya@@AEBA_NAEBUFMountedEntry@12@@Z  # private: bool __cdecl ya::GameUIHost::entryVisible(struct ya::GameUIHost::FMount
+?extractCamera@RenderFrameExtractor@ya@@CAXAEBUViewPrepareInput@12@AEAUViewRenderData@2@@Z  # private: static void __cdecl ya::RenderFrameExtractor::extractCamera(struct ya::
+?extractDrawItems@RenderFrameExtractor@ya@@CAXAEAUDrawItemExtractionContext@12@@Z  # private: static void __cdecl ya::RenderFrameExtractor::extractDrawItems(struct y
+?extractHostSceneSnapshots@ya@@YA?AVExtractedSceneRender@1@USceneRenderPlan@1@PEAVTerrainProcessor@1@@Z  # class ya::ExtractedSceneRender __cdecl ya::extractHostSceneSnapshots(struct ya::
+?extractParticles@RenderFrameExtractor@ya@@CAXPEAUScene@2@AEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@AEAUSceneSnapshot@2@@Z  # private: static void __cdecl ya::RenderFrameExtractor::extractParticles(struct y
+?extractSceneLights@RenderFrameExtractor@ya@@CAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@AEAUSceneSnapshot@2@@Z  # private: static void __cdecl ya::RenderFrameExtractor::extractSceneLights(class 
+?extractSceneSnapshot@RenderFrameExtractor@ya@@SAXAEBUSceneExtractInput@12@AEAUSceneSnapshot@2@@Z  # public: static void __cdecl ya::RenderFrameExtractor::extractSceneSnapshot(struc
+?extractScenes@AppRenderCoordinator@ya@@AEAA?AVExtractedSceneRender@2@AEAUApp@2@AEAVSceneRenderScheduler@2@@Z  # private: class ya::ExtractedSceneRender __cdecl ya::AppRenderCoordinator::extrac
+?extractSprites@RenderFrameExtractor@ya@@CAXPEAUScene@2@AEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@AEAUSceneSnapshot@2@@Z  # private: static void __cdecl ya::RenderFrameExtractor::extractSprites(struct ya:
+?extractText2D@RenderFrameExtractor@ya@@CAXPEAUScene@2@AEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@AEAUSceneSnapshot@2@@Z  # private: static void __cdecl ya::RenderFrameExtractor::extractText2D(struct ya::
+?extractTilemaps@RenderFrameExtractor@ya@@CAXPEAUScene@2@AEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@AEAUSceneSnapshot@2@@Z  # private: static void __cdecl ya::RenderFrameExtractor::extractTilemaps(struct ya
+?faceId@ui_font_settings@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?failStartup@App@ya@@QEAAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: void __cdecl ya::App::failStartup(class std::basic_string_view<char,stru
+?fillDeviceMeta@BenchmarkRun@ya@@EEAAXAEAUFBenchmarkDeviceMeta@profiling@2@@Z  # private: virtual void __cdecl ya::BenchmarkRun::fillDeviceMeta(struct ya::profil
+?findEntryRoot@GameUIHost@ya@@QEBA?AV?$shared_ptr@UUIElement@ya@@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # public: class std::shared_ptr<struct ya::UIElement> __cdecl ya::GameUIHost::find
+?findInEntry@GameUIHost@ya@@QEAA?AV?$shared_ptr@UUIElement@ya@@@std@@AEBUUIElement@2@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # public: class std::shared_ptr<struct ya::UIElement> __cdecl ya::GameUIHost::find
+?findPrimaryCamera@ya@@YAPEAUEntity@1@AEAUScene@1@@Z  # struct ya::Entity * __ptr64 __cdecl ya::findPrimaryCamera(struct ya::Scene & __p
+?findSecondaryCamera@ya@@YAPEAUEntity@1@AEAUScene@1@PEAU21@@Z  # struct ya::Entity * __ptr64 __cdecl ya::findSecondaryCamera(struct ya::Scene & _
+?finishTargetCapture@AppAutomationControlService@ya@@AEAAXAEAUApp@2@PEAUIRender@2@@Z  # private: void __cdecl ya::AppAutomationControlService::finishTargetCapture(struc
+?flushStructuralChanges@GameRuntimeTickOrchestrator@ya@@CAXAEAUApp@2@@Z  # private: static void __cdecl ya::GameRuntimeTickOrchestrator::flushStructuralCha
+?flushStructuralChanges@GameUIHost@ya@@QEAAXXZ  # public: void __cdecl ya::GameUIHost::flushStructuralChanges(void) __ptr64
+?frameDelta@BenchmarkRun@ya@@QEBAMM@Z  # public: float __cdecl ya::BenchmarkRun::frameDelta(float)const __ptr64
+?frameIndex@BenchmarkRun@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::BenchmarkRun::frameIndex(void)const __ptr64
+?framebufferScale@GameUIHost@ya@@QEBAAEBU?$vec@$01M$0A@@glm@@XZ  # public: struct glm::vec<2,float,0> const & __ptr64 __cdecl ya::GameUIHost::frame
+?gameUITextureSource@ya@@YAAEAUIGuiTextureSource@1@XZ  # struct ya::IGuiTextureSource & __ptr64 __cdecl ya::gameUITextureSource(void)
+?gameplayPresentedView@ya@@YA?AUGameplayPresentedView@1@AEBUGameplayScriptContext@1@@Z  # struct ya::GameplayPresentedView __cdecl ya::gameplayPresentedView(struct ya::Ga
+?get@App@ya@@SAPEAU12@XZ  # public: static struct ya::App * __ptr64 __cdecl ya::App::get(void)
+?get@FPSControl@ya@@SAPEAU12@XZ  # public: static struct ya::FPSControl * __ptr64 __cdecl ya::FPSControl::get(void)
+?getActiveNode@InputRouter@ya@@AEBAPEAUIInputNode@2@XZ  # private: struct ya::IInputNode * __ptr64 __cdecl ya::InputRouter::getActiveNode(
+?getActiveScene@AppSceneServices@ya@@QEBAPEAUScene@2@XZ  # public: struct ya::Scene * __ptr64 __cdecl ya::AppSceneServices::getActiveScene(
+?getAppState@App@ya@@QEBA?AW4AppState@2@XZ  # public: enum ya::AppState __cdecl ya::App::getAppState(void)const __ptr64
+?getAutomationControlService@App@ya@@AEAAPEAVAppAutomationControlService@2@XZ  # private: class ya::AppAutomationControlService * __ptr64 __cdecl ya::App::getAut
+?getAutomationControlService@App@ya@@AEBAPEBVAppAutomationControlService@2@XZ  # private: class ya::AppAutomationControlService const * __ptr64 __cdecl ya::App::
+?getAutomationShadowOverrides@App@ya@@UEBAPEBUAppAutomationShadowOverrides@2@XZ  # public: virtual struct ya::AppAutomationShadowOverrides const * __ptr64 __cdecl 
+?getBehaviorRuntime@GameUIHost@ya@@QEBAPEAUIGameUIBehaviorRuntime@2@XZ  # public: struct ya::IGameUIBehaviorRuntime * __ptr64 __cdecl ya::GameUIHost::getB
+?getBenchmarkRun@App@ya@@QEBAPEAVBenchmarkRun@2@XZ  # public: class ya::BenchmarkRun * __ptr64 __cdecl ya::App::getBenchmarkRun(void)c
+?getColorClearValue@ya@@YAAEAUClearValue@1@XZ  # struct ya::ClearValue & __ptr64 __cdecl ya::getColorClearValue(void)
+?getCompileModeLabel@profiling@ya@@YAPEBDXZ  # char const * __ptr64 __cdecl ya::profiling::getCompileModeLabel(void)
+?getController@GameUIHost@ya@@QEBAPEAUIGameUIController@2@XZ  # public: struct ya::IGameUIController * __ptr64 __cdecl ya::GameUIHost::getContro
+?getCursor@IInputNode@ya@@UEBA?AV?$optional@W4ECursorType@ya@@@std@@XZ  # public: virtual class std::optional<enum ya::ECursorType> __cdecl ya::IInputNode
+?getDebugRenderSettings@AppRenderServices@ya@@QEBA?AUSettingsSnapshot@DebugPrimitives@2@XZ  # public: struct ya::DebugPrimitives::SettingsSnapshot __cdecl ya::AppRenderServic
+?getDepthClearValue@ya@@YAAEAUClearValue@1@XZ  # struct ya::ClearValue & __ptr64 __cdecl ya::getDepthClearValue(void)
+?getDesc@App@ya@@QEBAAEBUAppDesc@2@XZ  # public: struct ya::AppDesc const & __ptr64 __cdecl ya::App::getDesc(void)const _
+?getDisplayedView@AppRenderServices@ya@@QEBAAEBUDisplayedView@2@XZ  # public: struct ya::DisplayedView const & __ptr64 __cdecl ya::AppRenderServices::
+?getDisplayedViewId@AppRenderServices@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::AppRenderServices::getDisplayedViewId(void)
+?getDisplayedViewOutput@AppRenderServices@ya@@QEBAPEBURenderViewOutput@2@XZ  # public: struct ya::RenderViewOutput const * __ptr64 __cdecl ya::AppRenderService
+?getDocumentStore@GameUIHost@ya@@QEBAPEAUUIDocumentStore@2@XZ  # public: struct ya::UIDocumentStore * __ptr64 __cdecl ya::GameUIHost::getDocument
+?getElapsedTimeMS@App@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::App::getElapsedTimeMS(void)const __ptr64
+?getEnvironmentLightingProcessor@App@ya@@QEBAPEAUEnvironmentLightingProcessor@2@XZ  # public: struct ya::EnvironmentLightingProcessor * __ptr64 __cdecl ya::App::getEn
+?getFrameGraphTopologies@AppRenderServices@ya@@QEBAPEBV?$vector@URGTopologyDescription@ya@@V?$allocator@URGTopologyDescription@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::RGTopologyDescription,class std::allocator<
+?getGameUIHost@App@ya@@QEAAPEAUGameUIHost@2@XZ  # public: struct ya::GameUIHost * __ptr64 __cdecl ya::App::getGameUIHost(void) __p
+?getHostRenderSettings@AppRenderServices@ya@@QEBAAEBUHostRenderSettings@2@XZ  # public: struct ya::HostRenderSettings const & __ptr64 __cdecl ya::AppRenderServi
+?getHostSurface@AppRenderServices@ya@@QEBAPEAUIRenderSurfaceContext@2@XZ  # public: struct ya::IRenderSurfaceContext * __ptr64 __cdecl ya::AppRenderServices
+?getHostSurfaceId@AppRenderServices@ya@@QEBA?AUSurfaceId@2@XZ  # public: struct ya::SurfaceId __cdecl ya::AppRenderServices::getHostSurfaceId(voi
+?getHostTick@App@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::App::getHostTick(void)const __ptr64
+?getInputManager@App@ya@@QEAAAEAUInputManager@2@XZ  # public: struct ya::InputManager & __ptr64 __cdecl ya::App::getInputManager(void)
+?getInputManager@App@ya@@QEBAAEBUInputManager@2@XZ  # public: struct ya::InputManager const & __ptr64 __cdecl ya::App::getInputManager
+?getInputMode@App@ya@@QEBA?AW4EInputMode@2@XZ  # public: enum ya::EInputMode __cdecl ya::App::getInputMode(void)const __ptr64
+?getInputRouter@App@ya@@QEAAAEAVInputRouter@2@XZ  # public: class ya::InputRouter & __ptr64 __cdecl ya::App::getInputRouter(void) __
+?getInputRouter@App@ya@@QEBAAEBVInputRouter@2@XZ  # public: class ya::InputRouter const & __ptr64 __cdecl ya::App::getInputRouter(vo
+?getJSScriptingSystem@App@ya@@QEBAPEAUJSScriptingSystem@2@XZ  # public: struct ya::JSScriptingSystem * __ptr64 __cdecl ya::App::getJSScriptingSy
+?getLastMousePos@App@ya@@QEBA?AU?$vec@$01M$0A@@glm@@XZ  # public: struct glm::vec<2,float,0> __cdecl ya::App::getLastMousePos(void)const _
+?getLogicalViewport@AppRenderServices@ya@@QEBAAEBURect2D@2@XZ  # public: struct ya::Rect2D const & __ptr64 __cdecl ya::AppRenderServices::getLogi
+?getMountedScene@GameUIHost@ya@@QEBAPEAUScene@2@XZ  # public: struct ya::Scene * __ptr64 __cdecl ya::GameUIHost::getMountedScene(void)
+?getNativeWindowManager@App@ya@@QEAAPEAVNativeWindowManager@2@XZ  # public: class ya::NativeWindowManager * __ptr64 __cdecl ya::App::getNativeWindow
+?getNativeWindowManager@App@ya@@QEBAPEBVNativeWindowManager@2@XZ  # public: class ya::NativeWindowManager const * __ptr64 __cdecl ya::App::getNative
+?getOffscreenJobQueueService@App@ya@@UEAA?AUOffscreenJobQueueService@2@XZ  # public: virtual struct ya::OffscreenJobQueueService __cdecl ya::App::getOffscree
+?getOrCreateMainNativeWindow@App@ya@@QEAAPEAUINativeWindow@2@UWindowCreateInfo@2@@Z  # public: struct ya::INativeWindow * __ptr64 __cdecl ya::App::getOrCreateMainNativ
+?getPendingRenderPipelineKind@AppRenderServices@ya@@QEBA?AW4ERenderPipelineKind@2@XZ  # public: enum ya::ERenderPipelineKind __cdecl ya::AppRenderServices::getPendingRe
+?getPixelDensity@AppRenderServices@ya@@QEBAMXZ  # public: float __cdecl ya::AppRenderServices::getPixelDensity(void)const __ptr64
+?getPort@AppAutomationControlService@ya@@QEBAGXZ  # public: unsigned short __cdecl ya::AppAutomationControlService::getPort(void)con
+?getPostprocessColorFormat@AppRenderServices@ya@@QEBA?AW4T@EFormat@2@XZ  # public: enum ya::EFormat::T __cdecl ya::AppRenderServices::getPostprocessColorFo
+?getPrimaryCamera@AppSceneServices@ya@@QEBAPEAUEntity@2@XZ  # public: struct ya::Entity * __ptr64 __cdecl ya::AppSceneServices::getPrimaryCame
+?getRender@AppRenderServices@ya@@QEBAPEAUIRender@2@XZ  # public: struct ya::IRender * __ptr64 __cdecl ya::AppRenderServices::getRender(vo
+?getRenderDocPanelState@AppRenderServices@ya@@QEBA?AURenderDocPanelState@RenderDiagnosticsService@2@XZ  # public: struct ya::RenderDiagnosticsService::RenderDocPanelState __cdecl ya::App
+?getRenderPipelineKind@AppRenderServices@ya@@QEBA?AW4ERenderPipelineKind@2@XZ  # public: enum ya::ERenderPipelineKind __cdecl ya::AppRenderServices::getRenderPip
+?getRenderPipelineSettings@AppRenderServices@ya@@QEBA?AURenderPipelineSettings@2@XZ  # public: struct ya::RenderPipelineSettings __cdecl ya::AppRenderServices::getRend
+?getRenderResolution@AppRenderServices@ya@@QEBA?AUExtent2D@2@XZ  # public: struct ya::Extent2D __cdecl ya::AppRenderServices::getRenderResolution(v
+?getRenderRuntime@AppRenderServices@ya@@QEBAPEAURenderRuntime@2@XZ  # public: struct ya::RenderRuntime * __ptr64 __cdecl ya::AppRenderServices::getRen
+?getRenderScale@AppRenderServices@ya@@QEBAMXZ  # public: float __cdecl ya::AppRenderServices::getRenderScale(void)const __ptr64
+?getRenderServices@App@ya@@QEAAAEAVAppRenderServices@2@XZ  # public: class ya::AppRenderServices & __ptr64 __cdecl ya::App::getRenderServices
+?getRenderServices@App@ya@@QEBAAEBVAppRenderServices@2@XZ  # public: class ya::AppRenderServices const & __ptr64 __cdecl ya::App::getRenderSe
+?getRuntimeSessionPaths@profiling@ya@@YA?AURuntimeSessionPaths@12@XZ  # struct ya::profiling::RuntimeSessionPaths __cdecl ya::profiling::getRuntimeSessi
+?getSceneManager@AppSceneServices@ya@@QEBAPEAUSceneManager@2@XZ  # public: struct ya::SceneManager * __ptr64 __cdecl ya::AppSceneServices::getScene
+?getSceneServices@App@ya@@QEAAAEAVAppSceneServices@2@XZ  # public: class ya::AppSceneServices & __ptr64 __cdecl ya::App::getSceneServices(v
+?getSceneServices@App@ya@@QEBAAEBVAppSceneServices@2@XZ  # public: class ya::AppSceneServices const & __ptr64 __cdecl ya::App::getSceneServ
+?getScreenDrawPipelines@AppRenderServices@ya@@QEBAPEAUScreenDrawPipelines@2@XZ  # public: struct ya::ScreenDrawPipelines * __ptr64 __cdecl ya::AppRenderServices::
+?getShaderStorage@AppRenderServices@ya@@QEBA?AV?$shared_ptr@UShaderStorage@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::ShaderStorage> __cdecl ya::AppRenderSer
+?getShadowSettings@App@ya@@UEAAPEAUShadowSettings@2@XZ  # public: virtual struct ya::ShadowSettings * __ptr64 __cdecl ya::App::getShadowSe
+?getShadowSettings@AppRenderServices@ya@@QEAAAEAUShadowSettings@2@XZ  # public: struct ya::ShadowSettings & __ptr64 __cdecl ya::AppRenderServices::getSh
+?getShadowSettings@AppRenderServices@ya@@QEBAAEBUShadowSettings@2@XZ  # public: struct ya::ShadowSettings const & __ptr64 __cdecl ya::AppRenderServices:
+?getTaskManager@App@ya@@QEAAAEAUTaskManager@2@XZ  # public: struct ya::TaskManager & __ptr64 __cdecl ya::App::getTaskManager(void) _
+?getTaskManager@App@ya@@QEBAAEBUTaskManager@2@XZ  # public: struct ya::TaskManager const & __ptr64 __cdecl ya::App::getTaskManager(v
+?getTerrainProcessor@App@ya@@QEBAPEAVTerrainProcessor@2@XZ  # public: class ya::TerrainProcessor * __ptr64 __cdecl ya::App::getTerrainProcesso
+?getTree@GameUIHost@ya@@QEAAAEAUWidgetTree@2@XZ  # public: struct ya::WidgetTree & __ptr64 __cdecl ya::GameUIHost::getTree(void) __
+?getTree@GameUIHost@ya@@QEBAAEBUWidgetTree@2@XZ  # public: struct ya::WidgetTree const & __ptr64 __cdecl ya::GameUIHost::getTree(vo
+?getUIDocumentStore@App@ya@@QEAAPEAUUIDocumentStore@2@XZ  # public: struct ya::UIDocumentStore * __ptr64 __cdecl ya::App::getUIDocumentStore
+?getViewDepthFormat@AppRenderServices@ya@@QEBA?AW4T@EFormat@2@XZ  # public: enum ya::EFormat::T __cdecl ya::AppRenderServices::getViewDepthFormat(vo
+?getViewOutput@AppRenderServices@ya@@QEBAPEBURenderViewOutput@2@_K@Z  # public: struct ya::RenderViewOutput const * __ptr64 __cdecl ya::AppRenderService
+?getWindow@InputRouter@ya@@QEBAPEAUINativeWindow@2@XZ  # public: struct ya::INativeWindow * __ptr64 __cdecl ya::InputRouter::getWindow(vo
+?getWorldDrawPipelines@AppRenderServices@ya@@QEBAPEAUWorldDrawPipelines@2@XZ  # public: struct ya::WorldDrawPipelines * __ptr64 __cdecl ya::AppRenderServices::g
+?handleCaptureRenderTarget@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleCaptureRenderTarget
+?handleCaptureScreenshot@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleCaptureScreenshot(s
+?handleCreateBillboardRegressionScene@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleCreateBillboardRegr
+?handleCreateDebugNormalsRegressionScene@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleCreateDebugNormalsR
+?handleCreateSprite2DRegressionScene@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleCreateSprite2DRegre
+?handleEntitySetMeshVisible@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleEntitySetMeshVisibl
+?handleEvalJS@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleEvalJS(struct ya::A
+?handleGetLogCensus@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleGetLogCensus(struct
+?handleGetWorldViewState@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleGetWorldViewState(s
+?handleInvoke@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleInvoke(struct ya::A
+?handleListCommands@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleListCommands(struct
+?handleMouseMoved@App@ya@@AEAAXAEBVMouseMoveEvent@2@@Z  # private: void __cdecl ya::App::handleMouseMoved(class ya::MouseMoveEvent const &
+?handleNodeTransition@InputRouter@ya@@AEAAXPEAUIInputNode@2@0@Z  # private: void __cdecl ya::InputRouter::handleNodeTransition(struct ya::IInputNod
+?handlePing@AppAutomationControlService@ya@@AEAAXAEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handlePing(class std::sha
+?handleQuit@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleQuit(struct ya::App
+?handleSceneActivated@App@ya@@AEAAXPEAUScene@2@@Z  # private: void __cdecl ya::App::handleSceneActivated(struct ya::Scene * __ptr64) 
+?handleSceneDestroy@App@ya@@AEAAXPEAUScene@2@@Z  # private: void __cdecl ya::App::handleSceneDestroy(struct ya::Scene * __ptr64) __
+?handleSceneInit@App@ya@@AEAAXPEAUScene@2@@Z  # private: void __cdecl ya::App::handleSceneInit(struct ya::Scene * __ptr64) __ptr
+?handleSelectEntity@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleSelectEntity(struct
+?handleSetDebugViewOption@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleSetDebugViewOption(
+?handleSetEditorCamera@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleSetEditorCamera(str
+?handleSetEditorConfigValue@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleSetEditorConfigValu
+?handleSetEditorGizmosVisible@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleSetEditorGizmosVisi
+?handleSetEditorProjection@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleSetEditorProjection
+?handleSetRenderPipeline@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleSetRenderPipeline(s
+?handleSetRenderSetting@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleSetRenderSetting(st
+?handleSetShadowSettings@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleSetShadowSettings(s
+?handleSystemSignals@App@ya@@AEAAXXZ  # private: void __cdecl ya::App::handleSystemSignals(void) __ptr64
+?handleWindowResized@App@ya@@AEAA_NAEBVWindowResizeEvent@2@@Z  # private: bool __cdecl ya::App::handleWindowResized(class ya::WindowResizeEvent c
+?hasRenderRuntime@AppRenderServices@ya@@QEBA_NXZ  # public: bool __cdecl ya::AppRenderServices::hasRenderRuntime(void)const __ptr64
+?hasScene@AppSceneServices@ya@@QEBA_NXZ  # public: bool __cdecl ya::AppSceneServices::hasScene(void)const __ptr64
+?holdRenderResolution@AppRenderServices@ya@@QEAAXXZ  # public: void __cdecl ya::AppRenderServices::holdRenderResolution(void) __ptr64
+?init@App@ya@@QEAAXUAppDesc@2@@Z  # public: void __cdecl ya::App::init(struct ya::AppDesc) __ptr64
+?init@AppAutomationControlService@ya@@QEAA_NG@Z  # public: bool __cdecl ya::AppAutomationControlService::init(unsigned short) __ptr
+?init@AppDesc@ya@@QEAAXHPEAPEAD@Z  # public: void __cdecl ya::AppDesc::init(int,char * __ptr64 * __ptr64) __ptr64
+?initializeVirtualFileSystem@GameRuntimeBootstrap@ya@@SAXXZ  # public: static void __cdecl ya::GameRuntimeBootstrap::initializeVirtualFileSyste
+?isEnabled@AppAutomationControlService@ya@@QEBA_NXZ  # public: bool __cdecl ya::AppAutomationControlService::isEnabled(void)const __ptr
+?isGameplayViewportYielded@App@ya@@QEBA_NXZ  # public: bool __cdecl ya::App::isGameplayViewportYielded(void)const __ptr64
+?isGradingEnabled@AppRenderServices@ya@@QEBA_NXZ  # public: bool __cdecl ya::AppRenderServices::isGradingEnabled(void)const __ptr64
+?isMouseCaptured@InputRouter@ya@@QEBA_NXZ  # public: bool __cdecl ya::InputRouter::isMouseCaptured(void)const __ptr64
+?isPaused@App@ya@@QEBA_NXZ  # public: bool __cdecl ya::App::isPaused(void)const __ptr64
+?isPendingSpawn@GameUIHost@ya@@QEBA_NAEBUUIElement@2@@Z  # public: bool __cdecl ya::GameUIHost::isPendingSpawn(struct ya::UIElement const &
+?isRenderDocCaptureTerminal@AppRenderServices@ya@@QEBA_NXZ  # public: bool __cdecl ya::AppRenderServices::isRenderDocCaptureTerminal(void)cons
+?isRunning@App@ya@@QEBA_NXZ  # public: bool __cdecl ya::App::isRunning(void)const __ptr64
+?isRuntimeMode@App@ya@@QEBA_NXZ  # public: bool __cdecl ya::App::isRuntimeMode(void)const __ptr64
+?isShadowMappingEnabled@AppRenderServices@ya@@QEBA_NXZ  # public: bool __cdecl ya::AppRenderServices::isShadowMappingEnabled(void)const __
+?isSimulationMode@App@ya@@QEBA_NXZ  # public: bool __cdecl ya::App::isSimulationMode(void)const __ptr64
+?isStopped@App@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::App::isStopped(void)const __ptr64
+?isTickAutomationEnabled@AppAutomation@ya@@SA_NAEBUApp@2@@Z  # public: static bool __cdecl ya::AppAutomation::isTickAutomationEnabled(struct ya
+?iterate@GameRuntimeTickOrchestrator@ya@@SAHAEAUApp@2@M@Z  # public: static int __cdecl ya::GameRuntimeTickOrchestrator::iterate(struct ya::A
+?kDisplayRootLocalId@RuntimeGameViewProducer@ya@@2IB  # public: static unsigned int const ya::RuntimeGameViewProducer::kDisplayRootLocal
+?kOwnedLocalIds@RuntimeGameViewProducer@ya@@2QBIB  # public: static unsigned int const * const ya::RuntimeGameViewProducer::kOwnedLoc
+?kViewOwner@RuntimeGameViewProducer@ya@@2IB  # public: static unsigned int const ya::RuntimeGameViewProducer::kViewOwner
+?layoutNow@GameUIHost@ya@@QEAAXXZ  # public: void __cdecl ya::GameUIHost::layoutNow(void) __ptr64
+?listCommandScenes@ya@@YA?AV?$vector@UCommandSceneEntry@ya@@V?$allocator@UCommandSceneEntry@ya@@@std@@@std@@XZ  # class std::vector<struct ya::CommandSceneEntry,class std::allocator<struct ya::C
+?loadBenchmarkConfig@ya@@YA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAUBenchmarkConfig@1@AEAV23@@Z  # bool __cdecl ya::loadBenchmarkConfig(class std::basic_string<char,struct std::ch
+?loadConfig@AppAutomation@ya@@SAXAEAUAppDesc@2@@Z  # public: static void __cdecl ya::AppAutomation::loadConfig(struct ya::AppDesc & _
+?loadScene@AppSceneServices@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::AppSceneServices::loadScene(class std::basic_string<cha
+?loadSceneInternal@App@ya@@AEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: bool __cdecl ya::App::loadSceneInternal(class std::basic_string<char,st
+?loadSceneKeepingRunMode@App@ya@@AEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: bool __cdecl ya::App::loadSceneKeepingRunMode(class std::basic_string<c
+?loadSequence@ya@@YA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAUFSequence@1@AEAV23@@Z  # bool __cdecl ya::loadSequence(class std::basic_string<char,struct std::char_trai
+?mainWindowChromeMode@App@ya@@QEBA?AW4EWindowChromeMode@2@XZ  # public: enum ya::EWindowChromeMode __cdecl ya::App::mainWindowChromeMode(void)co
+?makeError@AppAutomationControlService@ya@@AEBA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBURequest@AppAutomationControlServer@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # private: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::
+?makeRouteContext@InputRouter@ya@@AEAA?AUFInputRouteContext@2@XZ  # private: struct ya::FInputRouteContext __cdecl ya::InputRouter::makeRouteContext
+?makeSuccess@AppAutomationControlService@ya@@AEBA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBURequest@AppAutomationControlServer@2@V345@@Z  # private: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::
+?matchResolution@BenchmarkRun@ya@@EEAAXII@Z  # private: virtual void __cdecl ya::BenchmarkRun::matchResolution(unsigned int,uns
+?mountSceneAutoMountEntries@ya@@YA?AV?$vector@UFSceneUIMount@ya@@V?$allocator@UFSceneUIMount@ya@@@std@@@std@@AEAUScene@1@AEAUWidgetTree@1@PEAUUIDocumentStore@1@PEAUIUIBehaviorActivator@1@AEBV?$function@$$A6AXV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z@3@@Z  # class std::vector<struct ya::FSceneUIMount,class std::allocator<struct ya::FScen
+?mountWorldWidget@GameUIHost@ya@@AEAAXAEBV?$shared_ptr@UUIElement@ya@@@std@@@Z  # private: void __cdecl ya::GameUIHost::mountWorldWidget(class std::shared_ptr<str
+?notePresentedUiFrame@AppAutomation@ya@@SAXAEAUApp@2@@Z  # public: static void __cdecl ya::AppAutomation::notePresentedUiFrame(struct ya::A
+?notifyModulesAfterAppStateChange@App@ya@@AEAAXW4AppState@2@@Z  # private: void __cdecl ya::App::notifyModulesAfterAppStateChange(enum ya::AppStat
+?notifyModulesBeforeAppStateChange@App@ya@@AEAA_NW4AppState@2@@Z  # private: bool __cdecl ya::App::notifyModulesBeforeAppStateChange(enum ya::AppSta
+?notifyModulesSceneActivated@App@ya@@AEAAXPEAUScene@2@@Z  # private: void __cdecl ya::App::notifyModulesSceneActivated(struct ya::Scene * __
+?notifyModulesSceneDestroyed@App@ya@@AEAAXPEAUScene@2@@Z  # private: void __cdecl ya::App::notifyModulesSceneDestroyed(struct ya::Scene * __
+?onEnterRuntime@App@ya@@MEAAXXZ  # protected: virtual void __cdecl ya::App::onEnterRuntime(void) __ptr64
+?onEnterSimulation@App@ya@@MEAAXXZ  # protected: virtual void __cdecl ya::App::onEnterSimulation(void) __ptr64
+?onEvent@App@ya@@UEAAHAEBVEvent@2@@Z  # public: virtual int __cdecl ya::App::onEvent(class ya::Event const & __ptr64) __
+?onExitSimulation@App@ya@@MEAAXXZ  # protected: virtual void __cdecl ya::App::onExitSimulation(void) __ptr64
+?onFrameEnd@BenchmarkRun@ya@@QEAAXAEAUApp@2@@Z  # public: void __cdecl ya::BenchmarkRun::onFrameEnd(struct ya::App & __ptr64) __pt
+?onInit@App@ya@@UEAAXAEBUAppDesc@2@@Z  # public: virtual void __cdecl ya::App::onInit(struct ya::AppDesc const & __ptr64)
+?onPostInit@App@ya@@UEAAXXZ  # public: virtual void __cdecl ya::App::onPostInit(void) __ptr64
+?onQuit@App@ya@@UEAAXXZ  # public: virtual void __cdecl ya::App::onQuit(void) __ptr64
+?onSceneActivated@GameUIHost@ya@@QEAAXAEAUScene@2@@Z  # public: void __cdecl ya::GameUIHost::onSceneActivated(struct ya::Scene & __ptr64
+?onSceneDeactivated@GameUIHost@ya@@QEAAXAEAUScene@2@@Z  # public: void __cdecl ya::GameUIHost::onSceneDeactivated(struct ya::Scene & __ptr
+?onSimulationPaused@App@ya@@MEAAXXZ  # protected: virtual void __cdecl ya::App::onSimulationPaused(void) __ptr64
+?onSimulationResumed@App@ya@@MEAAXXZ  # protected: virtual void __cdecl ya::App::onSimulationResumed(void) __ptr64
+?onTickCompleted@AppAutomation@ya@@SAXAEAUApp@2@AEBUAppAutomationTickContext@2@@Z  # public: static void __cdecl ya::AppAutomation::onTickCompleted(struct ya::App & 
+?onTickCompleted@AppAutomationControlService@ya@@QEAAXAEAUApp@2@PEAUIRender@2@V?$shared_ptr@UImageResource@ya@@@std@@22_K@Z  # public: void __cdecl ya::AppAutomationControlService::onTickCompleted(struct ya:
+?openProject@App@ya@@QEAA_NAEBUFProjectDescriptor@2@@Z  # public: bool __cdecl ya::App::openProject(struct ya::FProjectDescriptor const & 
+?ownedViewLocalIds@RuntimeGameViewProducer@ya@@UEBA?AV?$span@$$CBI$0?0@std@@XZ  # public: virtual class std::span<unsigned int const ,-1> __cdecl ya::RuntimeGameV
+?parseBenchmarkConfig@ya@@YA_NAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAUBenchmarkConfig@1@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # bool __cdecl ya::parseBenchmarkConfig(class nlohmann::json_abi_v3_12_0::basic_js
+?phase@BenchmarkRun@ya@@QEBA?AW4EPhase@BenchmarkSession@profiling@2@XZ  # public: enum ya::profiling::BenchmarkSession::EPhase __cdecl ya::BenchmarkRun::p
+?placePlayerAtSpawn@ya@@YAXAEAUScene@1@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@1@Z  # void __cdecl ya::placePlayerAtSpawn(struct ya::Scene & __ptr64,class std::basic_
+?popGamePause@App@ya@@QEAAXXZ  # public: void __cdecl ya::App::popGamePause(void) __ptr64
+?popInputMode@App@ya@@QEAAXXZ  # public: void __cdecl ya::App::popInputMode(void) __ptr64
+?prepareHostViewState@GameRuntimeTickOrchestrator@ya@@CAXAEAUApp@2@M@Z  # private: static void __cdecl ya::GameRuntimeTickOrchestrator::prepareHostViewSta
+?prepareModulesForRender@App@ya@@AEAAXM@Z  # private: void __cdecl ya::App::prepareModulesForRender(float) __ptr64
+?prepareView@RenderFrameExtractor@ya@@SAXAEBUViewPrepareInput@12@V?$shared_ptr@$$CBUSceneSnapshot@ya@@@std@@AEAUViewRenderData@2@@Z  # public: static void __cdecl ya::RenderFrameExtractor::prepareView(struct ya::Ren
+?prepareViewLights@RenderFrameExtractor@ya@@CAXAEBUViewPrepareInput@12@AEAUViewRenderData@2@@Z  # private: static void __cdecl ya::RenderFrameExtractor::prepareViewLights(struct 
+?prepareViews@AppRenderCoordinator@ya@@AEAAXAEAUApp@2@AEAVExtractedSceneRender@2@@Z  # private: void __cdecl ya::AppRenderCoordinator::prepareViews(struct ya::App & __
+?presentationToLogical@GameUIHost@ya@@QEBA?AU?$vec@$01M$0A@@glm@@AEBU34@@Z  # public: struct glm::vec<2,float,0> __cdecl ya::GameUIHost::presentationToLogical
+?presentsViewDisplayImage@App@ya@@QEBA_NAEBUIRenderSurfaceContext@2@@Z  # public: bool __cdecl ya::App::presentsViewDisplayImage(struct ya::IRenderSurface
+?pumpOffscreenTasks@AppRenderCoordinator@ya@@AEAAXAEAUApp@2@@Z  # private: void __cdecl ya::AppRenderCoordinator::pumpOffscreenTasks(struct ya::Ap
+?pushGamePause@App@ya@@QEAAXXZ  # public: void __cdecl ya::App::pushGamePause(void) __ptr64
+?pushInputMode@App@ya@@QEAAXW4EInputMode@2@@Z  # public: void __cdecl ya::App::pushInputMode(enum ya::EInputMode) __ptr64
+?queryModuleInterface@App@ya@@QEBAPEAX_K@Z  # public: void * __ptr64 __cdecl ya::App::queryModuleInterface(unsigned __int64)co
+?queueDestroy@GameUIHost@ya@@QEAAXAEAUUIElement@2@@Z  # public: void __cdecl ya::GameUIHost::queueDestroy(struct ya::UIElement & __ptr64
+?queueSpawn@GameUIHost@ya@@QEAA?AV?$shared_ptr@UUIElement@ya@@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@AEAUUIElement@2@@Z  # public: class std::shared_ptr<struct ya::UIElement> __cdecl ya::GameUIHost::queu
+?quit@App@ya@@QEAAXXZ  # public: void __cdecl ya::App::quit(void) __ptr64
+?readWorldSave@ya@@YA?AV?$optional@UFWorldSave@ya@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@@Z  # class std::optional<struct ya::FWorldSave> __cdecl ya::readWorldSave(class std::
+?rebind@SequenceAssetRef@ya@@UEAAXXZ  # public: virtual void __cdecl ya::SequenceAssetRef::rebind(void) __ptr64
+?record@AppRenderCoordinator@ya@@QEAA?AURecordedFrame@2@AEBURenderPlan@2@PEAUIFrameRecordExtensions@2@PEBUUIFrameSnapshot@2@@Z  # public: struct ya::RecordedFrame __cdecl ya::AppRenderCoordinator::record(struct
+?recordBeforeDisplayExtensions@App@ya@@EEAAXAEAVCommandBuffer@2@M@Z  # private: virtual void __cdecl ya::App::recordBeforeDisplayExtensions(class ya::C
+?recordDisplayExtensions@App@ya@@EEAAXAEAVCommandBuffer@2@M@Z  # private: virtual void __cdecl ya::App::recordDisplayExtensions(class ya::Command
+?recordFrame@AppRenderCoordinator@ya@@AEAA?AURecordedFrame@2@AEAUApp@2@MVExtractedSceneRender@2@AEAUTickFrame@12@AEBUFPresentFrame@2@PEBUSceneViewTask@2@@Z  # private: struct ya::RecordedFrame __cdecl ya::AppRenderCoordinator::recordFrame(
+?recordModuleSurfaceContent@App@ya@@AEAAPEAVCommandBuffer@2@MAEBUFPresentableSurface@2@H@Z  # private: class ya::CommandBuffer * __ptr64 __cdecl ya::App::recordModuleSurfaceC
+?recordViewCompose@App@ya@@EEAAXAEAVCommandBuffer@2@M@Z  # private: virtual void __cdecl ya::App::recordViewCompose(class ya::CommandBuffer
+?referenceResolution@GameUIHost@ya@@QEBA?AU?$vec@$01I$0A@@glm@@XZ  # public: struct glm::vec<2,unsigned int,0> __cdecl ya::GameUIHost::referenceResol
+?referenceScale@GameUIHost@ya@@QEBAMXZ  # public: float __cdecl ya::GameUIHost::referenceScale(void)const __ptr64
+?refreshActiveSceneDerivedState@AppSceneServices@ya@@QEAAXXZ  # public: void __cdecl ya::AppSceneServices::refreshActiveSceneDerivedState(void) 
+?refreshSceneDerivedState@AppSceneServices@ya@@QEAAXPEAUScene@2@@Z  # public: void __cdecl ya::AppSceneServices::refreshSceneDerivedState(struct ya::S
+?registerAssetScriptApis@ya@@YAXAEAUScriptApiRegistry@1@@Z  # void __cdecl ya::registerAssetScriptApis(struct ya::ScriptApiRegistry & __ptr64)
+?registerCoreScriptApis@ya@@YAXAEAUScriptApiRegistry@1@@Z  # void __cdecl ya::registerCoreScriptApis(struct ya::ScriptApiRegistry & __ptr64)
+?registerGameplayScriptFunctions@ya@@YAXUGameplayScriptContext@1@@Z  # void __cdecl ya::registerGameplayScriptFunctions(struct ya::GameplayScriptContex
+?registerNode@InputRouter@ya@@QEAA?AVFNodeRegistration@12@AEAUIInputNode@2@@Z  # public: class ya::InputRouter::FNodeRegistration __cdecl ya::InputRouter::regist
+?registerRuntimeScriptNatives@ya@@YAXXZ  # void __cdecl ya::registerRuntimeScriptNatives(void)
+?registerSkinningPalette@RenderFrameExtractor@ya@@CAHAEAUDrawItemExtractionContext@12@W4entity@entt@@PEAUMesh@2@@Z  # private: static int __cdecl ya::RenderFrameExtractor::registerSkinningPalette(st
+?reloadMountedSceneUI@GameUIHost@ya@@QEAAXXZ  # public: void __cdecl ya::GameUIHost::reloadMountedSceneUI(void) __ptr64
+?removeSceneViewProducer@App@ya@@QEAAXAEAVISceneViewProducer@2@@Z  # public: void __cdecl ya::App::removeSceneViewProducer(class ya::ISceneViewProduc
+?renderState@App@ya@@QEAAAEAUAppRenderState@2@XZ  # public: struct ya::AppRenderState & __ptr64 __cdecl ya::App::renderState(void) _
+?renderState@App@ya@@QEBAAEBUAppRenderState@2@XZ  # public: struct ya::AppRenderState const & __ptr64 __cdecl ya::App::renderState(v
+?reportCaptureOutcome@AppAutomation@ya@@SA_NAEAUApp@2@@Z  # public: static bool __cdecl ya::AppAutomation::reportCaptureOutcome(struct ya::A
+?reportTickToAutomation@GameRuntimeTickOrchestrator@ya@@CAXAEAUApp@2@@Z  # private: static void __cdecl ya::GameRuntimeTickOrchestrator::reportTickToAutoma
+?request@AppScreenshotCapture@ya@@SA_NPEAUIRender@2@AEBUOffscreenJobQueueService@2@V?$shared_ptr@UImageResource@ya@@@std@@22AEAUAppScreenshotCaptureState@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@6@W4EAutomationScreenshotTarget@2@PEAV86@@Z  # public: static bool __cdecl ya::AppScreenshotCapture::request(struct ya::IRender
+?requestDebugExports@AppRenderServices@ya@@QEAAX_K_N@Z  # public: void __cdecl ya::AppRenderServices::requestDebugExports(unsigned __int64
+?requestDebugRenderSettings@AppRenderServices@ya@@QEAAXAEBUSettingsSnapshot@DebugPrimitives@2@@Z  # public: void __cdecl ya::AppRenderServices::requestDebugRenderSettings(struct ya
+?requestQuit@App@ya@@QEAAXXZ  # public: void __cdecl ya::App::requestQuit(void) __ptr64
+?requestQuit@BenchmarkRun@ya@@EEAAXXZ  # private: virtual void __cdecl ya::BenchmarkRun::requestQuit(void) __ptr64
+?requestRenderDocCaptureAfterFrames@AppRenderServices@ya@@QEAAXI@Z  # public: void __cdecl ya::AppRenderServices::requestRenderDocCaptureAfterFrames(u
+?requestRenderDocCaptureEnabled@AppRenderServices@ya@@QEAAX_N@Z  # public: void __cdecl ya::AppRenderServices::requestRenderDocCaptureEnabled(bool)
+?requestRenderDocCaptureNextFrame@AppRenderServices@ya@@QEAAXXZ  # public: void __cdecl ya::AppRenderServices::requestRenderDocCaptureNextFrame(voi
+?requestRenderDocHUDVisible@AppRenderServices@ya@@QEAAX_N@Z  # public: void __cdecl ya::AppRenderServices::requestRenderDocHUDVisible(bool) __p
+?requestRenderPipelineReload@AppRenderServices@ya@@QEAAXXZ  # public: void __cdecl ya::AppRenderServices::requestRenderPipelineReload(void) __
+?requestRenderTargetFormat@AppRenderServices@ya@@QEAAXAEBURenderTargetFormatCommand@2@@Z  # public: void __cdecl ya::AppRenderServices::requestRenderTargetFormat(struct ya:
+?requestSceneTransfer@AppSceneServices@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@00@Z  # public: void __cdecl ya::AppSceneServices::requestSceneTransfer(class std::basic
+?requestWorldLoad@AppSceneServices@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::AppSceneServices::requestWorldLoad(class std::basic_str
+?reset@AppScreenshotCapture@ya@@SAXAEAUAppScreenshotCaptureState@2@@Z  # public: static void __cdecl ya::AppScreenshotCapture::reset(struct ya::AppScreen
+?reset@FNodeRegistration@InputRouter@ya@@QEAAXXZ  # public: void __cdecl ya::InputRouter::FNodeRegistration::reset(void) __ptr64
+?resolveCommandScene@ya@@YAAEAUScene@1@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # struct ya::Scene & __ptr64 __cdecl ya::resolveCommandScene(class nlohmann::json_
+?resolveFlightIndex@AppRenderCoordinator@ya@@AEBAIAEAUApp@2@@Z  # private: unsigned int __cdecl ya::AppRenderCoordinator::resolveFlightIndex(struc
+?resolveGameUITexture@ya@@YA?AV?$shared_ptr@UTexture@ya@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@@Z  # class std::shared_ptr<struct ya::Texture> __cdecl ya::resolveGameUITexture(class
+?resolveHostSurfaceView@AppRenderCoordinator@ya@@CAPEBUSceneViewTask@2@AEBVExtractedSceneRender@2@@Z  # private: static struct ya::SceneViewTask const * __ptr64 __cdecl ya::AppRenderCo
+?resolveProjectScenePath@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUApp@1@AEBV23@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?resolveSequenceBindingTarget@ya@@YAPEAUEntity@1@AEAUScene@1@AEAUFSequenceBinding@1@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # struct ya::Entity * __ptr64 __cdecl ya::resolveSequenceBindingTarget(struct ya::
+?resolveStartupScenePath@App@ya@@CA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUAppDesc@2@@Z  # private: static class std::basic_string<char,struct std::char_traits<char>,class
+?route@GameInputNode@ya@@UEAA?AUFInputReply@2@AEAUFInputRouteContext@2@AEBVEvent@2@@Z  # public: virtual struct ya::FInputReply __cdecl ya::GameInputNode::route(struct y
+?routeEvent@InputRouter@ya@@QEAA_NAEBVEvent@2@@Z  # public: bool __cdecl ya::InputRouter::routeEvent(class ya::Event const & __ptr64
+?routeUnhandledInput@InputRouter@ya@@QEAA_NAEBVEvent@2@@Z  # public: bool __cdecl ya::InputRouter::routeUnhandledInput(class ya::Event const 
+?run@App@ya@@QEAAHXZ  # public: int __cdecl ya::App::run(void) __ptr64
+?runPendingSceneTransfer@AppSceneServices@ya@@QEAAXXZ  # public: void __cdecl ya::AppSceneServices::runPendingSceneTransfer(void) __ptr64
+?runPendingWorldLoad@AppSceneServices@ya@@QEAA_NXZ  # public: bool __cdecl ya::AppSceneServices::runPendingWorldLoad(void) __ptr64
+?runtime@AppRenderSubsystem@ya@@QEAAPEAURenderRuntime@2@XZ  # public: struct ya::RenderRuntime * __ptr64 __cdecl ya::AppRenderSubsystem::runti
+?runtime@AppRenderSubsystem@ya@@QEBAPEBURenderRuntime@2@XZ  # public: struct ya::RenderRuntime const * __ptr64 __cdecl ya::AppRenderSubsystem:
+?sampleBenchmarkCameraPath@ya@@YA?AV?$optional@UFBenchmarkCameraPose@ya@@@std@@AEBUFBenchmarkCameraPath@1@_K@Z  # class std::optional<struct ya::FBenchmarkCameraPose> __cdecl ya::sampleBenchmark
+?saveScene@AppSceneServices@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::AppSceneServices::saveScene(class std::basic_string<cha
+?saveWorld@AppSceneServices@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::AppSceneServices::saveWorld(class std::basic_string<cha
+?scheduleTimer@GameUIHost@ya@@AEAAX_KNW4EUIUpdateClock@2@@Z  # private: void __cdecl ya::GameUIHost::scheduleTimer(unsigned __int64,double,enum
+?seedRenderResolution@AppRenderServices@ya@@QEAAXUExtent2D@2@@Z  # public: void __cdecl ya::AppRenderServices::seedRenderResolution(struct ya::Exte
+?selectPresentMode@BenchmarkRun@ya@@EEAA?AUFBenchmarkPresentModeSelection@profiling@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # private: virtual struct ya::profiling::FBenchmarkPresentModeSelection __cdecl ya
+?setApp@InputRouter@ya@@QEAAXAEAUApp@2@@Z  # public: void __cdecl ya::InputRouter::setApp(struct ya::App & __ptr64) __ptr64
+?setBehaviorRuntime@GameUIHost@ya@@QEAAXV?$unique_ptr@UIGameUIBehaviorRuntime@ya@@U?$default_delete@UIGameUIBehaviorRuntime@ya@@@std@@@std@@@Z  # public: void __cdecl ya::GameUIHost::setBehaviorRuntime(class std::unique_ptr<st
+?setController@GameUIHost@ya@@QEAAXV?$unique_ptr@UIGameUIController@ya@@U?$default_delete@UIGameUIController@ya@@@std@@@std@@@Z  # public: void __cdecl ya::GameUIHost::setController(class std::unique_ptr<struct 
+?setDefaultNode@InputRouter@ya@@QEAAXAEAUIInputNode@2@@Z  # public: void __cdecl ya::InputRouter::setDefaultNode(struct ya::IInputNode & __p
+?setDocumentStore@GameUIHost@ya@@QEAAXPEAUUIDocumentStore@2@@Z  # public: void __cdecl ya::GameUIHost::setDocumentStore(struct ya::UIDocumentStore
+?setFPSLimit@FPSControl@ya@@QEAAXM@Z  # public: void __cdecl ya::FPSControl::setFPSLimit(float) __ptr64
+?setFaceId@ui_font_settings@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?setGameplayViewportYielded@App@ya@@QEAAX_N@Z  # public: void __cdecl ya::App::setGameplayViewportYielded(bool) __ptr64
+?setGradingEnabled@AppRenderServices@ya@@QEAAX_N@Z  # public: void __cdecl ya::AppRenderServices::setGradingEnabled(bool) __ptr64
+?setInputMode@App@ya@@QEAAXW4EInputMode@2@@Z  # public: void __cdecl ya::App::setInputMode(enum ya::EInputMode) __ptr64
+?setLogicalViewport@AppRenderServices@ya@@QEAAXAEBURect2D@2@@Z  # public: void __cdecl ya::AppRenderServices::setLogicalViewport(struct ya::Rect2D
+?setMountedRoots@GameUIHost@ya@@QEAAXV?$vector@U?$pair@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$weak_ptr@UUIElement@ya@@@2@@std@@V?$allocator@U?$pair@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$weak_ptr@UUIElement@ya@@@2@@std@@@2@@std@@@Z  # public: void __cdecl ya::GameUIHost::setMountedRoots(class std::vector<struct st
+?setPauseHook@GameUIHost@ya@@QEAAXV?$function@$$A6AXH@Z@std@@@Z  # public: void __cdecl ya::GameUIHost::setPauseHook(class std::function<void __cde
+?setPendingRenderPipelineKind@AppRenderServices@ya@@QEAAXW4ERenderPipelineKind@2@@Z  # public: void __cdecl ya::AppRenderServices::setPendingRenderPipelineKind(enum ya
+?setPixelDensity@AppRenderServices@ya@@QEAAXM@Z  # public: void __cdecl ya::AppRenderServices::setPixelDensity(float) __ptr64
+?setPresentation@GameUIHost@ya@@QEAAXAEBURect2D@2@AEBU?$vec@$01M$0A@@glm@@@Z  # public: void __cdecl ya::GameUIHost::setPresentation(struct ya::Rect2D const & _
+?setReferenceResolution@GameUIHost@ya@@QEAAXU?$vec@$01I$0A@@glm@@@Z  # public: void __cdecl ya::GameUIHost::setReferenceResolution(struct glm::vec<2,un
+?setRenderPipelineSettings@AppRenderServices@ya@@QEAAXAEBURenderPipelineSettings@2@@Z  # public: void __cdecl ya::AppRenderServices::setRenderPipelineSettings(struct ya:
+?setRenderResolution@AppRenderServices@ya@@QEAAXUExtent2D@2@@Z  # public: void __cdecl ya::AppRenderServices::setRenderResolution(struct ya::Exten
+?setRenderScale@AppRenderServices@ya@@QEAAXM@Z  # public: void __cdecl ya::AppRenderServices::setRenderScale(float) __ptr64
+?setWindow@InputRouter@ya@@QEAAXPEAUINativeWindow@2@@Z  # public: void __cdecl ya::InputRouter::setWindow(struct ya::INativeWindow * __ptr
+?shouldDeferQuit@AppAutomation@ya@@SA_NAEBUApp@2@@Z  # public: static bool __cdecl ya::AppAutomation::shouldDeferQuit(struct ya::App co
+?shutdown@AppAutomationControlService@ya@@QEAAXXZ  # public: void __cdecl ya::AppAutomationControlService::shutdown(void) __ptr64
+?shutdown@AppRenderSubsystem@ya@@QEAAX_N@Z  # public: void __cdecl ya::AppRenderSubsystem::shutdown(bool) __ptr64
+?snapSpriteCandidatesToTexelGrid@RenderFrameExtractor@ya@@SAXAEAV?$vector@UWorldSpriteCandidate@ya@@V?$allocator@UWorldSpriteCandidate@ya@@@std@@@std@@M@Z  # public: static void __cdecl ya::RenderFrameExtractor::snapSpriteCandidatesToTexe
+?sortViewBuckets@RenderFrameExtractor@ya@@CAXAEBU?$vec@$02M$0A@@glm@@AEAUViewRenderData@2@@Z  # private: static void __cdecl ya::RenderFrameExtractor::sortViewBuckets(struct gl
+?startRuntime@App@ya@@QEAAXXZ  # public: void __cdecl ya::App::startRuntime(void) __ptr64
+?startSimulation@App@ya@@QEAAXXZ  # public: void __cdecl ya::App::startSimulation(void) __ptr64
+?startupExitCode@App@ya@@QEBAHXZ  # public: int __cdecl ya::App::startupExitCode(void)const __ptr64
+?state@AppRenderServices@ya@@AEBAAEAUAppRenderState@2@XZ  # private: struct ya::AppRenderState & __ptr64 __cdecl ya::AppRenderServices::stat
+?state@AppRenderSubsystem@ya@@QEAAAEAUAppRenderState@2@XZ  # public: struct ya::AppRenderState & __ptr64 __cdecl ya::AppRenderSubsystem::stat
+?state@AppRenderSubsystem@ya@@QEBAAEBUAppRenderState@2@XZ  # public: struct ya::AppRenderState const & __ptr64 __cdecl ya::AppRenderSubsystem
+?stopRuntime@App@ya@@QEAAXXZ  # public: void __cdecl ya::App::stopRuntime(void) __ptr64
+?stopSimulation@App@ya@@QEAAXXZ  # public: void __cdecl ya::App::stopSimulation(void) __ptr64
+?summaryPath@BenchmarkRun@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?syncGamePause@GameUIHost@ya@@QEAAXXZ  # public: void __cdecl ya::GameUIHost::syncGamePause(void) __ptr64
+?tick@AppRenderCoordinator@ya@@QEAAXAEAUApp@2@M@Z  # public: void __cdecl ya::AppRenderCoordinator::tick(struct ya::App & __ptr64,flo
+?tickLogic@GameRuntimeTickOrchestrator@ya@@CAXAEAUApp@2@M@Z  # private: static void __cdecl ya::GameRuntimeTickOrchestrator::tickLogic(struct y
+?tickModules@App@ya@@AEAAXM@Z  # private: void __cdecl ya::App::tickModules(float) __ptr64
+?tickRender@GameRuntimeTickOrchestrator@ya@@CAXAEAUApp@2@M@Z  # private: static void __cdecl ya::GameRuntimeTickOrchestrator::tickRender(struct 
+?tickUILogic@GameRuntimeTickOrchestrator@ya@@CAXAEAUApp@2@M@Z  # private: static void __cdecl ya::GameRuntimeTickOrchestrator::tickUILogic(struct
+?topmostVisibleEntry@GameUIHost@ya@@AEBAPEBUFMountedEntry@12@XZ  # private: struct ya::GameUIHost::FMountedEntry const * __ptr64 __cdecl ya::GameUI
+?tryFinalize@AppScreenshotCapture@ya@@SA_N_KPEAUIRender@2@AEAUAppScreenshotCaptureState@2@@Z  # public: static bool __cdecl ya::AppScreenshotCapture::tryFinalize(unsigned __int
+?unloadScene@AppSceneServices@ya@@QEAA_NXZ  # public: bool __cdecl ya::AppSceneServices::unloadScene(void) __ptr64
+?unloadSceneInternal@App@ya@@AEAA_NXZ  # private: bool __cdecl ya::App::unloadSceneInternal(void) __ptr64
+?unregisterNode@InputRouter@ya@@AEAAX_K@Z  # private: void __cdecl ya::InputRouter::unregisterNode(unsigned __int64) __ptr64
+?update@AppAutomationControlService@ya@@QEAAXAEAUApp@2@@Z  # public: void __cdecl ya::AppAutomationControlService::update(struct ya::App & __
+?update@FPSControl@ya@@QEAAMAEAM@Z  # public: float __cdecl ya::FPSControl::update(float & __ptr64) __ptr64
+?update@GameUIHost@ya@@QEAAXAEBUFUIFrameClock@2@@Z  # public: void __cdecl ya::GameUIHost::update(struct ya::FUIFrameClock const & __p
+?updateCursor@InputRouter@ya@@AEAAXXZ  # private: void __cdecl ya::InputRouter::updateCursor(void) __ptr64
+?viewOwner@RuntimeGameViewProducer@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::RuntimeGameViewProducer::viewOwner(void
+?wasSceneRenderedLastTick@AppRenderServices@ya@@QEBA_NPEBUScene@2@@Z  # public: bool __cdecl ya::AppRenderServices::wasSceneRenderedLastTick(struct ya::
+?write@GameInputNode@ya@@QEAAXAEBVEvent@2@@Z  # public: void __cdecl ya::GameInputNode::write(class ya::Event const & __ptr64) _
+?writeGameplayInput@App@ya@@QEAAXAEBVEvent@2@@Z  # public: void __cdecl ya::App::writeGameplayInput(class ya::Event const & __ptr64
+?writeWorldSave@ya@@YA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUFWorldSave@1@@Z  # bool __cdecl ya::writeWorldSave(class std::basic_string<char,struct std::char_tr

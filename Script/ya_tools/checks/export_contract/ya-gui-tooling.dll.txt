@@ -1,0 +1,26 @@
+# export-contract: ya-gui-tooling.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 53 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+?addPage@FWorkbenchSurface@guiworkbench@@QEAAHAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0V?$function@$$A6AXAEAUWidgetTree@ya@@AEAUUICanvasPanel@2@AEBV?$function@$$A6AXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@std@@@Z@4@@Z  # public: int __cdecl guiworkbench::FWorkbenchSurface::addPage(class std::basic_st
+?addPage@FWorkbenchSurface@guiworkbench@@QEAAHAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6AXAEAUWidgetTree@ya@@AEAUUICanvasPanel@2@AEBV?$function@$$A6AXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@std@@@Z@4@@Z  # public: int __cdecl guiworkbench::FWorkbenchSurface::addPage(class std::basic_st
+?assembleChrome@FWorkbenchSurface@guiworkbench@@AEAAXAEAUWidgetTree@ya@@AEAUUICanvasPanel@4@@Z  # private: void __cdecl guiworkbench::FWorkbenchSurface::assembleChrome(struct ya:
+?buildDemoHost@FWorkbenchSurface@guiworkbench@@AEAAXAEAUWidgetTree@ya@@AEAUUISplitPane@4@@Z  # private: void __cdecl guiworkbench::FWorkbenchSurface::buildDemoHost(struct ya::
+?buildEditorDemo@FWorkbenchSurface@guiworkbench@@AEAAXAEAUWidgetTree@ya@@AEAUUICanvasPanel@4@@Z  # private: void __cdecl guiworkbench::FWorkbenchSurface::buildEditorDemo(struct ya
+?buildMenuBar@FWorkbenchSurface@guiworkbench@@AEAAXAEAUWidgetTree@ya@@AEAUUIContainer@4@@Z  # private: void __cdecl guiworkbench::FWorkbenchSurface::buildMenuBar(struct ya::W
+?buildPageList@FWorkbenchSurface@guiworkbench@@AEAAXAEAUWidgetTree@ya@@AEAUUIBorder@4@@Z  # private: void __cdecl guiworkbench::FWorkbenchSurface::buildPageList(struct ya::
+?buildPageRail@FWorkbenchSurface@guiworkbench@@AEAAXAEAUWidgetTree@ya@@AEAUUISplitPane@4@@Z  # private: void __cdecl guiworkbench::FWorkbenchSurface::buildPageRail(struct ya::
+?buildStatusBar@FWorkbenchSurface@guiworkbench@@AEAAXAEAUWidgetTree@ya@@AEAUUIContainer@4@@Z  # private: void __cdecl guiworkbench::FWorkbenchSurface::buildStatusBar(struct ya:
+?buildUI@FWorkbenchSurface@guiworkbench@@QEAAXAEAUWidgetTree@ya@@@Z  # public: void __cdecl guiworkbench::FWorkbenchSurface::buildUI(struct ya::WidgetT
+?buildWorkspaceShell@FWorkbenchSurface@guiworkbench@@AEAAXAEAUWidgetTree@ya@@AEAUUIContainer@4@@Z  # private: void __cdecl guiworkbench::FWorkbenchSurface::buildWorkspaceShell(struc
+?dispatchKey@FWorkbenchSurface@guiworkbench@@AEAAXAEBVEvent@ya@@@Z  # private: void __cdecl guiworkbench::FWorkbenchSurface::dispatchKey(class ya::Eve
+?dispatchPointer@FWorkbenchSurface@guiworkbench@@AEAAXAEBVEvent@ya@@AEBU?$vec@$01M$0A@@glm@@@Z  # private: void __cdecl guiworkbench::FWorkbenchSurface::dispatchPointer(class ya:
+?getMenuBar@FWorkbenchSurface@guiworkbench@@QEBAPEAUUIMenuBar@ya@@XZ  # public: struct ya::UIMenuBar * __ptr64 __cdecl guiworkbench::FWorkbenchSurface::
+?getPageRow@FWorkbenchSurface@guiworkbench@@QEBAPEAUUISelectableRow@ya@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::UISelectableRow * __ptr64 __cdecl guiworkbench::FWorkbenchSur
+?handleUnhandledKey@FWorkbenchSurface@guiworkbench@@AEAAXAEBUKeyPressedEvent@ya@@@Z  # private: void __cdecl guiworkbench::FWorkbenchSurface::handleUnhandledKey(struct
+?onRoutedEvent@FWorkbenchSurface@guiworkbench@@QEAAXAEBVEvent@ya@@W4EWidgetRouteResult@4@@Z  # public: void __cdecl guiworkbench::FWorkbenchSurface::onRoutedEvent(class ya::Ev
+?setPageLeave@FWorkbenchSurface@guiworkbench@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6AXAEAUWidgetTree@ya@@@Z@4@@Z  # public: void __cdecl guiworkbench::FWorkbenchSurface::setPageLeave(class std::ba

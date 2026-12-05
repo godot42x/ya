@@ -1,0 +1,20 @@
+# export-contract: ya-rhi-backends.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+?create@IComputePipeline@ya@@SA?AV?$shared_ptr@UIComputePipeline@ya@@@std@@PEAUIRender@2@@Z  # public: static class std::shared_ptr<struct ya::IComputePipeline> __cdecl ya::IC
+?create@IDescriptorPool@ya@@SA?AV?$shared_ptr@UIDescriptorPool@ya@@@std@@PEAUIRender@2@AEBUDescriptorPoolCreateInfo@2@@Z  # public: static class std::shared_ptr<struct ya::IDescriptorPool> __cdecl ya::IDe
+?create@IDescriptorSetLayout@ya@@SA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@PEAUIRender@2@AEBUDescriptorSetLayoutDesc@2@@Z  # public: static class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya
+?create@IDescriptorSetLayout@ya@@SA?AV?$vector@V?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@V?$allocator@V?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@@2@@std@@PEAUIRender@2@V?$vector@UDescriptorSetLayoutDesc@ya@@V?$allocator@UDescriptorSetLayoutDesc@ya@@@std@@@4@@Z  # public: static class std::vector<class std::shared_ptr<struct ya::IDescriptorSet
+?create@IFrameBuffer@ya@@SA?AV?$shared_ptr@UIFrameBuffer@ya@@@std@@PEAUIRender@2@AEBUFrameBufferCreateInfo@2@@Z  # public: static class std::shared_ptr<struct ya::IFrameBuffer> __cdecl ya::IFrame
+?create@IGraphicsPipeline@ya@@SA?AV?$shared_ptr@UIGraphicsPipeline@ya@@@std@@PEAUIRender@2@@Z  # public: static class std::shared_ptr<struct ya::IGraphicsPipeline> __cdecl ya::I
+?create@IPipelineLayout@ya@@SA?AV?$shared_ptr@UIPipelineLayout@ya@@@std@@PEAUIRender@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@AEBV?$vector@UPushConstantRange@ya@@V?$allocator@UPushConstantRange@ya@@@std@@@4@AEBV?$vector@V?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@V?$allocator@V?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@@2@@4@@Z  # public: static class std::shared_ptr<struct ya::IPipelineLayout> __cdecl ya::IPi
+?create@IRender@ya@@SAPEAU12@AEBURenderCreateInfo@2@@Z  # public: static struct ya::IRender * __ptr64 __cdecl ya::IRender::create(struct y
+?create@ISwapchain@ya@@SA?AV?$shared_ptr@UISwapchain@ya@@@std@@PEAUIRender@2@AEBUSwapchainCreateInfo@2@@Z  # public: static class std::shared_ptr<struct ya::ISwapchain> __cdecl ya::ISwapcha
+?defaultRenderAPI@IRender@ya@@SA?AW4T@ERenderAPI@2@XZ  # public: static enum ya::ERenderAPI::T __cdecl ya::IRender::defaultRenderAPI(void
+?isRenderAPIAvailable@IRender@ya@@SA_NW4T@ERenderAPI@2@@Z  # public: static bool __cdecl ya::IRender::isRenderAPIAvailable(enum ya::ERenderAP
+?isRenderAPICompiledIn@IRender@ya@@SA_NW4T@ERenderAPI@2@@Z  # public: static bool __cdecl ya::IRender::isRenderAPICompiledIn(enum ya::ERenderA

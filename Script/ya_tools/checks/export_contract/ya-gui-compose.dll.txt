@@ -1,0 +1,32 @@
+# export-contract: ya-gui-compose.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0GUIRenderSurface@ya@@AEAA@V?$shared_ptr@UImageResource@ya@@@std@@W4T@EImageLayout@1@@Z  # private: __cdecl ya::GUIRenderSurface::GUIRenderSurface(class std::shared_ptr<st
+??0GUIRenderSurface@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::GUIRenderSurface::GUIRenderSurface(class ya::GUIRenderSurfac
+??0GUIRenderSurface@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::GUIRenderSurface::GUIRenderSurface(class ya::GUIRenderSurfac
+??1GUIRenderSurface@ya@@QEAA@XZ  # public: __cdecl ya::GUIRenderSurface::~GUIRenderSurface(void) __ptr64
+??4GUIRenderSurface@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::GUIRenderSurface & __ptr64 __cdecl ya::GUIRenderSurface::opera
+??4GUIRenderSurface@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::GUIRenderSurface & __ptr64 __cdecl ya::GUIRenderSurface::opera
+?captureGuiComposeInspector@ya@@YAXAEAUFGuiFrameInspectorRecord@1@AEBUUIFrameSnapshot@1@AEBUScreenDrawFrameStats@1@@Z  # void __cdecl ya::captureGuiComposeInspector(struct ya::FGuiFrameInspectorRecord 
+?captureGuiOverdrawInspector@ya@@YAXAEAUFGuiFrameInspectorRecord@1@AEBUUIFrameSnapshot@1@UExtent2D@1@@Z  # void __cdecl ya::captureGuiOverdrawInspector(struct ya::FGuiFrameInspectorRecord
+?createOffscreen@GUIRenderSurface@ya@@SA?AV?$shared_ptr@VGUIRenderSurface@ya@@@std@@AEAUIRenderResourceFactory@2@AEBUFGUIRenderSurfaceDesc@2@@Z  # public: static class std::shared_ptr<class ya::GUIRenderSurface> __cdecl ya::GUI
+?emitGuiFrameInspectorOverlay@ya@@YAXAEBUFGuiFrameInspectorRecord@1@AEBUUIFrameSnapshot@1@AEBUGuiPerfStats@1@AEAUScreenDrawList@1@UExtent2D@1@@Z  # void __cdecl ya::emitGuiFrameInspectorOverlay(struct ya::FGuiFrameInspectorRecor
+?getFinalLayout@GUIRenderSurface@ya@@QEBA?AW4T@EImageLayout@2@XZ  # public: enum ya::EImageLayout::T __cdecl ya::GUIRenderSurface::getFinalLayout(vo
+?getRenderImage@GUIRenderSurface@ya@@QEBAAEBV?$shared_ptr@UImageResource@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::ImageResource> const & __ptr64 __cdecl 
+?isDisplayComposeFinalLayout@GUIRenderSurface@ya@@SA_NW4T@EImageLayout@2@@Z  # public: static bool __cdecl ya::GUIRenderSurface::isDisplayComposeFinalLayout(en
+?isDisplayComposeTarget@GUIRenderSurface@ya@@QEBA_NXZ  # public: bool __cdecl ya::GUIRenderSurface::isDisplayComposeTarget(void)const __p
+?isValid@GUIRenderSurface@ya@@QEBA_NXZ  # public: bool __cdecl ya::GUIRenderSurface::isValid(void)const __ptr64
+?measureUIFrameComposeReplay@ya@@YA?AUFUIFrameComposeReplayStats@1@AEBUUIFrameSnapshot@1@@Z  # struct ya::FUIFrameComposeReplayStats __cdecl ya::measureUIFrameComposeReplay(st
+?prepare@GUIRenderSurface@ya@@QEBAXAEAUScreenDrawRecorder@2@W4T@EFormat@2@@Z  # public: void __cdecl ya::GUIRenderSurface::prepare(struct ya::ScreenDrawRecorder
+?prepareRender2DComposePassPipeline@ya@@YAXAEAUScreenDrawRecorder@1@W4T@EFormat@1@1@Z  # void __cdecl ya::prepareRender2DComposePassPipeline(struct ya::ScreenDrawRecorde
+?record@GUIRenderSurface@ya@@QEBAXPEAVCommandBuffer@2@PEBUUIFrameSnapshot@2@UFRender2DComposePassDesc@2@AEAUScreenDrawRecorder@2@AEBV?$function@$$A6AXAEAUScreenDrawList@ya@@@Z@std@@@Z  # public: void __cdecl ya::GUIRenderSurface::record(class ya::CommandBuffer * __pt
+?recordGuiSnapshotToSurface@ya@@YAPEAVCommandBuffer@1@AEAUIRender@1@AEAVGUIRenderSurface@1@AEAV21@AEBUUIFrameSnapshot@1@UExtent2D@1@AEAUScreenDrawRecorder@1@AEBU?$vec@$03M$0A@@glm@@AEBV?$function@$$A6AXAEAUScreenDrawList@ya@@@Z@std@@AEBV?$function@$$A6AXXZ@std@@_N@Z  # class ya::CommandBuffer * __ptr64 __cdecl ya::recordGuiSnapshotToSurface(struct 
+?recordRender2DComposePass@ya@@YAXPEAVCommandBuffer@1@AEAUImageResource@1@PEBUUIFrameSnapshot@1@AEBUFRender2DComposePassDesc@1@AEAUScreenDrawRecorder@1@AEBV?$function@$$A6AXAEAUScreenDrawList@ya@@@Z@std@@@Z  # void __cdecl ya::recordRender2DComposePass(class ya::CommandBuffer * __ptr64,str
+?replayUIFrameSnapshot@ya@@YAXPEAVCommandBuffer@1@AEBUUIFrameSnapshot@1@UExtent2D@1@W4T@EFormat@1@AEAUScreenDrawRecorder@1@AEBV?$function@$$A6AXAEAUScreenDrawList@ya@@@Z@std@@@Z  # void __cdecl ya::replayUIFrameSnapshot(class ya::CommandBuffer * __ptr64,struct 
+?runGuiFrameInspectorOverlay@ya@@YAXAEAUWidgetTree@1@AEBUUIFrameSnapshot@1@AEAUScreenDrawList@1@UExtent2D@1@@Z  # void __cdecl ya::runGuiFrameInspectorOverlay(struct ya::WidgetTree & __ptr64,str
+?wrapExternal@GUIRenderSurface@ya@@SA?AV?$shared_ptr@VGUIRenderSurface@ya@@@std@@V?$shared_ptr@UImageResource@ya@@@4@W4T@EImageLayout@2@@Z  # public: static class std::shared_ptr<class ya::GUIRenderSurface> __cdecl ya::GUI

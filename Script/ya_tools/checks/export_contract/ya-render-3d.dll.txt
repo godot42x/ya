@@ -1,0 +1,1264 @@
+# export-contract: ya-render-3d.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0BasicShadowMapTechnique@ya@@QEAA@XZ  # public: __cdecl ya::BasicShadowMapTechnique::BasicShadowMapTechnique(void) __ptr
+??0BillboardComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::BillboardComponent::BillboardComponent(struct ya::BillboardC
+??0BillboardComponent@ya@@QEAA@XZ  # public: __cdecl ya::BillboardComponent::BillboardComponent(void) __ptr64
+??0BloomPostprocessing@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::BloomPostprocessing::BloomPostprocessing(struct ya::BloomPos
+??0BloomPostprocessing@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::BloomPostprocessing::BloomPostprocessing(struct ya::BloomPos
+??0BloomPostprocessing@ya@@QEAA@XZ  # public: __cdecl ya::BloomPostprocessing::BloomPostprocessing(void) __ptr64
+??0CubemapSource@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::CubemapSource::CubemapSource(struct ya::CubemapSource && __p
+??0CubemapSource@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::CubemapSource::CubemapSource(struct ya::CubemapSource const 
+??0CubemapSource@ya@@QEAA@XZ  # public: __cdecl ya::CubemapSource::CubemapSource(void) __ptr64
+??0CylindricalSource@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::CylindricalSource::CylindricalSource(struct ya::CylindricalS
+??0CylindricalSource@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::CylindricalSource::CylindricalSource(struct ya::CylindricalS
+??0CylindricalSource@ya@@QEAA@XZ  # public: __cdecl ya::CylindricalSource::CylindricalSource(void) __ptr64
+??0DebugRenderSystem@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::DebugRenderSystem::DebugRenderSystem(struct ya::DebugRenderS
+??0DebugRenderSystem@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::DebugRenderSystem::DebugRenderSystem(struct ya::DebugRenderS
+??0DebugRenderSystem@ya@@QEAA@XZ  # public: __cdecl ya::DebugRenderSystem::DebugRenderSystem(void) __ptr64
+??0DeferredFrameResourceSet@ya@@QEAA@XZ  # public: __cdecl ya::DeferredFrameResourceSet::DeferredFrameResourceSet(void) __p
+??0DeferredRenderPipeline@ya@@QEAA@XZ  # public: __cdecl ya::DeferredRenderPipeline::DeferredRenderPipeline(void) __ptr64
+??0DeferredResourceContext@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::DeferredResourceContext::DeferredResourceContext(struct ya::
+??0DeferredResourceContext@ya@@QEAA@XZ  # public: __cdecl ya::DeferredResourceContext::DeferredResourceContext(void) __ptr
+??0DerivedDirtyQueue@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::DerivedDirtyQueue::DerivedDirtyQueue(class ya::DerivedDirtyQ
+??0DerivedDirtyQueue@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::DerivedDirtyQueue::DerivedDirtyQueue(class ya::DerivedDirtyQ
+??0DerivedDirtyQueue@ya@@QEAA@XZ  # public: __cdecl ya::DerivedDirtyQueue::DerivedDirtyQueue(void) __ptr64
+??0DisplayComposer@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::DisplayComposer::DisplayComposer(struct ya::DisplayComposer 
+??0DisplayComposer@ya@@QEAA@XZ  # public: __cdecl ya::DisplayComposer::DisplayComposer(void) __ptr64
+??0EnvironmentLightingComponent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::EnvironmentLightingComponent::EnvironmentLightingComponent(s
+??0EnvironmentLightingComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::EnvironmentLightingComponent::EnvironmentLightingComponent(s
+??0EnvironmentLightingComponent@ya@@QEAA@XZ  # public: __cdecl ya::EnvironmentLightingComponent::EnvironmentLightingComponent(v
+??0EnvironmentLightingProcessor@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::EnvironmentLightingProcessor::EnvironmentLightingProcessor(s
+??0EnvironmentLightingProcessor@ya@@QEAA@XZ  # public: __cdecl ya::EnvironmentLightingProcessor::EnvironmentLightingProcessor(v
+??0FMaterialSlotRuntimeState@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FMaterialSlotRuntimeState::FMaterialSlotRuntimeState(struct 
+??0FMaterialSlotRuntimeState@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FMaterialSlotRuntimeState::FMaterialSlotRuntimeState(struct 
+??0FMaterialSlotRuntimeState@ya@@QEAA@XZ  # public: __cdecl ya::FMaterialSlotRuntimeState::FMaterialSlotRuntimeState(void) _
+??0FogSettings@ya@@QEAA@XZ  # public: __cdecl ya::FogSettings::FogSettings(void) __ptr64
+??0FogStage@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FogStage::FogStage(struct ya::FogStage && __ptr64) __ptr64
+??0FogStage@ya@@QEAA@XZ  # public: __cdecl ya::FogStage::FogStage(void) __ptr64
+??0ForwardFrameResourceSet@ya@@QEAA@XZ  # public: __cdecl ya::ForwardFrameResourceSet::ForwardFrameResourceSet(void) __ptr
+??0ForwardRenderPipeline@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::ForwardRenderPipeline::ForwardRenderPipeline(struct ya::Forw
+??0ForwardRenderPipeline@ya@@QEAA@XZ  # public: __cdecl ya::ForwardRenderPipeline::ForwardRenderPipeline(void) __ptr64
+??0ForwardViewAuxPasses@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::ForwardViewAuxPasses::ForwardViewAuxPasses(class ya::Forward
+??0ForwardViewAuxPasses@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::ForwardViewAuxPasses::ForwardViewAuxPasses(class ya::Forward
+??0ForwardViewAuxPasses@ya@@QEAA@XZ  # public: __cdecl ya::ForwardViewAuxPasses::ForwardViewAuxPasses(void) __ptr64
+??0FrameRecording@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::FrameRecording::FrameRecording(class ya::FrameRecording && _
+??0FrameRecording@ya@@QEAA@XZ  # public: __cdecl ya::FrameRecording::FrameRecording(void) __ptr64
+??0FrameRecordingPool@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::FrameRecordingPool::FrameRecordingPool(class ya::FrameRecord
+??0FrameRecordingPool@ya@@QEAA@XZ  # public: __cdecl ya::FrameRecordingPool::FrameRecordingPool(void) __ptr64
+??0GameplayResourceBinding@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::GameplayResourceBinding::GameplayResourceBinding(struct ya::
+??0GameplayResourceBinding@ya@@QEAA@XZ  # public: __cdecl ya::GameplayResourceBinding::GameplayResourceBinding(void) __ptr
+??0LightStage@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::LightStage::LightStage(struct ya::LightStage && __ptr64) __p
+??0LightStage@ya@@QEAA@XZ  # public: __cdecl ya::LightStage::LightStage(void) __ptr64
+??0MeshRendererComponent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::MeshRendererComponent::MeshRendererComponent(struct ya::Mesh
+??0MeshRendererComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::MeshRendererComponent::MeshRendererComponent(struct ya::Mesh
+??0MeshRendererComponent@ya@@QEAA@XZ  # public: __cdecl ya::MeshRendererComponent::MeshRendererComponent(void) __ptr64
+??0OffscreenTaskService@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::OffscreenTaskService::OffscreenTaskService(struct ya::Offscr
+??0OffscreenTaskService@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::OffscreenTaskService::OffscreenTaskService(struct ya::Offscr
+??0OffscreenTaskService@ya@@QEAA@XZ  # public: __cdecl ya::OffscreenTaskService::OffscreenTaskService(void) __ptr64
+??0PBRMaterial@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::PBRMaterial::PBRMaterial(struct ya::PBRMaterial && __ptr64) 
+??0PBRMaterial@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::PBRMaterial::PBRMaterial(struct ya::PBRMaterial const & __pt
+??0PBRMaterial@ya@@QEAA@XZ  # public: __cdecl ya::PBRMaterial::PBRMaterial(void) __ptr64
+??0PhongMaterial@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::PhongMaterial::PhongMaterial(struct ya::PhongMaterial && __p
+??0PhongMaterial@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::PhongMaterial::PhongMaterial(struct ya::PhongMaterial const 
+??0PhongMaterial@ya@@QEAA@XZ  # public: __cdecl ya::PhongMaterial::PhongMaterial(void) __ptr64
+??0PostProcessingStage@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::PostProcessingStage::PostProcessingStage(struct ya::PostProc
+??0PostProcessingStage@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::PostProcessingStage::PostProcessingStage(struct ya::PostProc
+??0PostProcessingStage@ya@@QEAA@XZ  # public: __cdecl ya::PostProcessingStage::PostProcessingStage(void) __ptr64
+??0RenderDiagnosticsService@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::RenderDiagnosticsService::RenderDiagnosticsService(struct ya
+??0RenderDiagnosticsService@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::RenderDiagnosticsService::RenderDiagnosticsService(struct ya
+??0RenderDiagnosticsService@ya@@QEAA@XZ  # public: __cdecl ya::RenderDiagnosticsService::RenderDiagnosticsService(void) __p
+??0RenderPipelineController@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::RenderPipelineController::RenderPipelineController(struct ya
+??0RenderPipelineController@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::RenderPipelineController::RenderPipelineController(struct ya
+??0RenderPipelineController@ya@@QEAA@XZ  # public: __cdecl ya::RenderPipelineController::RenderPipelineController(void) __p
+??0RenderRuntime@ya@@QEAA@XZ  # public: __cdecl ya::RenderRuntime::RenderRuntime(void) __ptr64
+??0SSAOStage@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::SSAOStage::SSAOStage(struct ya::SSAOStage && __ptr64) __ptr6
+??0SSAOStage@ya@@QEAA@XZ  # public: __cdecl ya::SSAOStage::SSAOStage(void) __ptr64
+??0SSRStage@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::SSRStage::SSRStage(struct ya::SSRStage && __ptr64) __ptr64
+??0SSRStage@ya@@QEAA@XZ  # public: __cdecl ya::SSRStage::SSRStage(void) __ptr64
+??0SceneRenderScheduler@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::SceneRenderScheduler::SceneRenderScheduler(class ya::SceneRe
+??0SceneRenderScheduler@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::SceneRenderScheduler::SceneRenderScheduler(class ya::SceneRe
+??0SceneRenderScheduler@ya@@QEAA@XZ  # public: __cdecl ya::SceneRenderScheduler::SceneRenderScheduler(void) __ptr64
+??0SceneSkinningCache@ya@@QEAA@XZ  # public: __cdecl ya::SceneSkinningCache::SceneSkinningCache(void) __ptr64
+??0SceneWork@EnvironmentLightingProcessor@ya@@QEAA@$$QEAU012@@Z  # public: __cdecl ya::EnvironmentLightingProcessor::SceneWork::SceneWork(struct ya
+??0SceneWork@EnvironmentLightingProcessor@ya@@QEAA@AEBU012@@Z  # public: __cdecl ya::EnvironmentLightingProcessor::SceneWork::SceneWork(struct ya
+??0SceneWork@EnvironmentLightingProcessor@ya@@QEAA@XZ  # public: __cdecl ya::EnvironmentLightingProcessor::SceneWork::SceneWork(void) __p
+??0ScreenSpaceEffectRegistry@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::ScreenSpaceEffectRegistry::ScreenSpaceEffectRegistry(class y
+??0ScreenSpaceEffectRegistry@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::ScreenSpaceEffectRegistry::ScreenSpaceEffectRegistry(class y
+??0ScreenSpaceEffectRegistry@ya@@QEAA@XZ  # public: __cdecl ya::ScreenSpaceEffectRegistry::ScreenSpaceEffectRegistry(void) _
+??0ShadowFrameResources@ya@@QEAA@XZ  # public: __cdecl ya::ShadowFrameResources::ShadowFrameResources(void) __ptr64
+??0SkinnedMeshRendererComponent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::SkinnedMeshRendererComponent::SkinnedMeshRendererComponent(s
+??0SkinnedMeshRendererComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::SkinnedMeshRendererComponent::SkinnedMeshRendererComponent(s
+??0SkinnedMeshRendererComponent@ya@@QEAA@XZ  # public: __cdecl ya::SkinnedMeshRendererComponent::SkinnedMeshRendererComponent(v
+??0SkyboxComponent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::SkyboxComponent::SkyboxComponent(struct ya::SkyboxComponent 
+??0SkyboxComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::SkyboxComponent::SkyboxComponent(struct ya::SkyboxComponent 
+??0SkyboxComponent@ya@@QEAA@XZ  # public: __cdecl ya::SkyboxComponent::SkyboxComponent(void) __ptr64
+??0Sprite2DStage@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::Sprite2DStage::Sprite2DStage(struct ya::Sprite2DStage && __p
+??0Sprite2DStage@ya@@QEAA@XZ  # public: __cdecl ya::Sprite2DStage::Sprite2DStage(void) __ptr64
+??0SurfacePresentation@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::SurfacePresentation::SurfacePresentation(struct ya::SurfaceP
+??0SurfacePresentation@ya@@QEAA@XZ  # public: __cdecl ya::SurfacePresentation::SurfacePresentation(void) __ptr64
+??0TaaStage@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::TaaStage::TaaStage(struct ya::TaaStage && __ptr64) __ptr64
+??0TaaStage@ya@@QEAA@XZ  # public: __cdecl ya::TaaStage::TaaStage(void) __ptr64
+??0TerrainProcessor@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::TerrainProcessor::TerrainProcessor(class ya::TerrainProcesso
+??0TerrainProcessor@ya@@QEAA@XZ  # public: __cdecl ya::TerrainProcessor::TerrainProcessor(void) __ptr64
+??0UnlitMaterial@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::UnlitMaterial::UnlitMaterial(struct ya::UnlitMaterial && __p
+??0UnlitMaterial@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::UnlitMaterial::UnlitMaterial(struct ya::UnlitMaterial const 
+??0UnlitMaterial@ya@@QEAA@XZ  # public: __cdecl ya::UnlitMaterial::UnlitMaterial(void) __ptr64
+??0ViewOverlayStage@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::ViewOverlayStage::ViewOverlayStage(struct ya::ViewOverlaySta
+??0ViewOverlayStage@ya@@QEAA@XZ  # public: __cdecl ya::ViewOverlayStage::ViewOverlayStage(void) __ptr64
+??0ViewTargetAllocation@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::ViewTargetAllocation::ViewTargetAllocation(struct ya::ViewTa
+??0ViewTargetAllocation@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::ViewTargetAllocation::ViewTargetAllocation(struct ya::ViewTa
+??0ViewTargetAllocation@ya@@QEAA@XZ  # public: __cdecl ya::ViewTargetAllocation::ViewTargetAllocation(void) __ptr64
+??0ViewTargetStore@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::ViewTargetStore::ViewTargetStore(class ya::ViewTargetStore &
+??0ViewTargetStore@ya@@QEAA@XZ  # public: __cdecl ya::ViewTargetStore::ViewTargetStore(void) __ptr64
+??0ViewportDebugCatalogCache@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::ViewportDebugCatalogCache::ViewportDebugCatalogCache(class y
+??0ViewportDebugCatalogCache@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::ViewportDebugCatalogCache::ViewportDebugCatalogCache(class y
+??0ViewportDebugCatalogCache@ya@@QEAA@XZ  # public: __cdecl ya::ViewportDebugCatalogCache::ViewportDebugCatalogCache(void) _
+??0WorldDrawList@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::WorldDrawList::WorldDrawList(struct ya::WorldDrawList && __p
+??0WorldDrawList@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::WorldDrawList::WorldDrawList(struct ya::WorldDrawList const 
+??0WorldDrawList@ya@@QEAA@XZ  # public: __cdecl ya::WorldDrawList::WorldDrawList(void) __ptr64
+??0WorldDrawPipelines@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::WorldDrawPipelines::WorldDrawPipelines(struct ya::WorldDrawP
+??0WorldDrawPipelines@ya@@QEAA@XZ  # public: __cdecl ya::WorldDrawPipelines::WorldDrawPipelines(void) __ptr64
+??0WorldDrawRecorder@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::WorldDrawRecorder::WorldDrawRecorder(struct ya::WorldDrawRec
+??0WorldDrawRecorder@ya@@QEAA@XZ  # public: __cdecl ya::WorldDrawRecorder::WorldDrawRecorder(void) __ptr64
+??0WorldProbePass@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::WorldProbePass::WorldProbePass(class ya::WorldProbePass && _
+??0WorldProbePass@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::WorldProbePass::WorldProbePass(class ya::WorldProbePass cons
+??0WorldProbePass@ya@@QEAA@XZ  # public: __cdecl ya::WorldProbePass::WorldProbePass(void) __ptr64
+??0WorldProbeRecorder@ya@@QEAA@XZ  # public: __cdecl ya::WorldProbeRecorder::WorldProbeRecorder(void) __ptr64
+??1BasicShadowMapTechnique@ya@@UEAA@XZ  # public: virtual __cdecl ya::BasicShadowMapTechnique::~BasicShadowMapTechnique(vo
+??1BillboardComponent@ya@@UEAA@XZ  # public: virtual __cdecl ya::BillboardComponent::~BillboardComponent(void) __ptr6
+??1BloomPostprocessing@ya@@QEAA@XZ  # public: __cdecl ya::BloomPostprocessing::~BloomPostprocessing(void) __ptr64
+??1CubemapSource@ya@@QEAA@XZ  # public: __cdecl ya::CubemapSource::~CubemapSource(void) __ptr64
+??1CylindricalSource@ya@@QEAA@XZ  # public: __cdecl ya::CylindricalSource::~CylindricalSource(void) __ptr64
+??1DebugRenderSystem@ya@@QEAA@XZ  # public: __cdecl ya::DebugRenderSystem::~DebugRenderSystem(void) __ptr64
+??1DeferredFrameResourceSet@ya@@QEAA@XZ  # public: __cdecl ya::DeferredFrameResourceSet::~DeferredFrameResourceSet(void) __
+??1DeferredRenderPipeline@ya@@UEAA@XZ  # public: virtual __cdecl ya::DeferredRenderPipeline::~DeferredRenderPipeline(void
+??1DeferredResourceContext@ya@@QEAA@XZ  # public: __cdecl ya::DeferredResourceContext::~DeferredResourceContext(void) __pt
+??1DerivedDirtyQueue@ya@@QEAA@XZ  # public: __cdecl ya::DerivedDirtyQueue::~DerivedDirtyQueue(void) __ptr64
+??1DisplayComposer@ya@@QEAA@XZ  # public: __cdecl ya::DisplayComposer::~DisplayComposer(void) __ptr64
+??1EnvironmentLightingComponent@ya@@UEAA@XZ  # public: virtual __cdecl ya::EnvironmentLightingComponent::~EnvironmentLightingCo
+??1EnvironmentLightingProcessor@ya@@UEAA@XZ  # public: virtual __cdecl ya::EnvironmentLightingProcessor::~EnvironmentLightingPr
+??1FMaterialSlotRuntimeState@ya@@QEAA@XZ  # public: __cdecl ya::FMaterialSlotRuntimeState::~FMaterialSlotRuntimeState(void) 
+??1FogStage@ya@@UEAA@XZ  # public: virtual __cdecl ya::FogStage::~FogStage(void) __ptr64
+??1ForwardFrameResourceSet@ya@@QEAA@XZ  # public: __cdecl ya::ForwardFrameResourceSet::~ForwardFrameResourceSet(void) __pt
+??1ForwardRenderPipeline@ya@@UEAA@XZ  # public: virtual __cdecl ya::ForwardRenderPipeline::~ForwardRenderPipeline(void) 
+??1ForwardViewAuxPasses@ya@@QEAA@XZ  # public: __cdecl ya::ForwardViewAuxPasses::~ForwardViewAuxPasses(void) __ptr64
+??1FrameRecording@ya@@QEAA@XZ  # public: __cdecl ya::FrameRecording::~FrameRecording(void) __ptr64
+??1FrameRecordingPool@ya@@QEAA@XZ  # public: __cdecl ya::FrameRecordingPool::~FrameRecordingPool(void) __ptr64
+??1GameplayResourceBinding@ya@@UEAA@XZ  # public: virtual __cdecl ya::GameplayResourceBinding::~GameplayResourceBinding(vo
+??1LightStage@ya@@UEAA@XZ  # public: virtual __cdecl ya::LightStage::~LightStage(void) __ptr64
+??1MeshRendererComponent@ya@@UEAA@XZ  # public: virtual __cdecl ya::MeshRendererComponent::~MeshRendererComponent(void) 
+??1OffscreenTaskService@ya@@QEAA@XZ  # public: __cdecl ya::OffscreenTaskService::~OffscreenTaskService(void) __ptr64
+??1PBRMaterial@ya@@UEAA@XZ  # public: virtual __cdecl ya::PBRMaterial::~PBRMaterial(void) __ptr64
+??1PhongMaterial@ya@@UEAA@XZ  # public: virtual __cdecl ya::PhongMaterial::~PhongMaterial(void) __ptr64
+??1PostProcessingStage@ya@@QEAA@XZ  # public: __cdecl ya::PostProcessingStage::~PostProcessingStage(void) __ptr64
+??1RenderDiagnosticsService@ya@@QEAA@XZ  # public: __cdecl ya::RenderDiagnosticsService::~RenderDiagnosticsService(void) __
+??1RenderPipelineController@ya@@QEAA@XZ  # public: __cdecl ya::RenderPipelineController::~RenderPipelineController(void) __
+??1RenderRuntime@ya@@QEAA@XZ  # public: __cdecl ya::RenderRuntime::~RenderRuntime(void) __ptr64
+??1SSAOStage@ya@@UEAA@XZ  # public: virtual __cdecl ya::SSAOStage::~SSAOStage(void) __ptr64
+??1SSRStage@ya@@UEAA@XZ  # public: virtual __cdecl ya::SSRStage::~SSRStage(void) __ptr64
+??1SceneRenderScheduler@ya@@QEAA@XZ  # public: __cdecl ya::SceneRenderScheduler::~SceneRenderScheduler(void) __ptr64
+??1SceneSkinningCache@ya@@QEAA@XZ  # public: __cdecl ya::SceneSkinningCache::~SceneSkinningCache(void) __ptr64
+??1SceneWork@EnvironmentLightingProcessor@ya@@QEAA@XZ  # public: __cdecl ya::EnvironmentLightingProcessor::SceneWork::~SceneWork(void) __
+??1ScreenSpaceEffectRegistry@ya@@QEAA@XZ  # public: __cdecl ya::ScreenSpaceEffectRegistry::~ScreenSpaceEffectRegistry(void) 
+??1ShadowFrameResources@ya@@QEAA@XZ  # public: __cdecl ya::ShadowFrameResources::~ShadowFrameResources(void) __ptr64
+??1SkinnedMeshRendererComponent@ya@@UEAA@XZ  # public: virtual __cdecl ya::SkinnedMeshRendererComponent::~SkinnedMeshRendererCo
+??1SkyboxComponent@ya@@UEAA@XZ  # public: virtual __cdecl ya::SkyboxComponent::~SkyboxComponent(void) __ptr64
+??1Sprite2DStage@ya@@UEAA@XZ  # public: virtual __cdecl ya::Sprite2DStage::~Sprite2DStage(void) __ptr64
+??1SurfacePresentation@ya@@QEAA@XZ  # public: __cdecl ya::SurfacePresentation::~SurfacePresentation(void) __ptr64
+??1TaaStage@ya@@UEAA@XZ  # public: virtual __cdecl ya::TaaStage::~TaaStage(void) __ptr64
+??1TerrainProcessor@ya@@UEAA@XZ  # public: virtual __cdecl ya::TerrainProcessor::~TerrainProcessor(void) __ptr64
+??1UnlitMaterial@ya@@UEAA@XZ  # public: virtual __cdecl ya::UnlitMaterial::~UnlitMaterial(void) __ptr64
+??1ViewOverlayStage@ya@@UEAA@XZ  # public: virtual __cdecl ya::ViewOverlayStage::~ViewOverlayStage(void) __ptr64
+??1ViewTargetAllocation@ya@@QEAA@XZ  # public: __cdecl ya::ViewTargetAllocation::~ViewTargetAllocation(void) __ptr64
+??1ViewTargetStore@ya@@QEAA@XZ  # public: __cdecl ya::ViewTargetStore::~ViewTargetStore(void) __ptr64
+??1ViewportDebugCatalogCache@ya@@QEAA@XZ  # public: __cdecl ya::ViewportDebugCatalogCache::~ViewportDebugCatalogCache(void) 
+??1WorldDrawList@ya@@QEAA@XZ  # public: __cdecl ya::WorldDrawList::~WorldDrawList(void) __ptr64
+??1WorldDrawPipelines@ya@@QEAA@XZ  # public: __cdecl ya::WorldDrawPipelines::~WorldDrawPipelines(void) __ptr64
+??1WorldDrawRecorder@ya@@QEAA@XZ  # public: __cdecl ya::WorldDrawRecorder::~WorldDrawRecorder(void) __ptr64
+??1WorldProbePass@ya@@QEAA@XZ  # public: __cdecl ya::WorldProbePass::~WorldProbePass(void) __ptr64
+??1WorldProbeRecorder@ya@@QEAA@XZ  # public: __cdecl ya::WorldProbeRecorder::~WorldProbeRecorder(void) __ptr64
+??4BillboardComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::BillboardComponent & __ptr64 __cdecl ya::BillboardComponent::
+??4BloomPostprocessing@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::BloomPostprocessing & __ptr64 __cdecl ya::BloomPostprocessing
+??4BloomPostprocessing@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::BloomPostprocessing & __ptr64 __cdecl ya::BloomPostprocessing
+??4CubemapSource@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::CubemapSource & __ptr64 __cdecl ya::CubemapSource::operator=(
+??4CubemapSource@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::CubemapSource & __ptr64 __cdecl ya::CubemapSource::operator=(
+??4CylindricalSource@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::CylindricalSource & __ptr64 __cdecl ya::CylindricalSource::op
+??4CylindricalSource@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::CylindricalSource & __ptr64 __cdecl ya::CylindricalSource::op
+??4DebugRenderSystem@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::DebugRenderSystem & __ptr64 __cdecl ya::DebugRenderSystem::op
+??4DebugRenderSystem@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::DebugRenderSystem & __ptr64 __cdecl ya::DebugRenderSystem::op
+??4DeferredResourceContext@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::DeferredResourceContext & __ptr64 __cdecl ya::DeferredResourc
+??4DerivedDirtyQueue@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::DerivedDirtyQueue & __ptr64 __cdecl ya::DerivedDirtyQueue::ope
+??4DerivedDirtyQueue@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::DerivedDirtyQueue & __ptr64 __cdecl ya::DerivedDirtyQueue::ope
+??4DisplayComposer@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::DisplayComposer & __ptr64 __cdecl ya::DisplayComposer::operat
+??4EnvironmentLightingComponent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::EnvironmentLightingComponent & __ptr64 __cdecl ya::Environmen
+??4EnvironmentLightingComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::EnvironmentLightingComponent & __ptr64 __cdecl ya::Environmen
+??4EnvironmentLightingProcessor@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::EnvironmentLightingProcessor & __ptr64 __cdecl ya::Environmen
+??4FMaterialSlotRuntimeState@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FMaterialSlotRuntimeState & __ptr64 __cdecl ya::FMaterialSlot
+??4FMaterialSlotRuntimeState@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FMaterialSlotRuntimeState & __ptr64 __cdecl ya::FMaterialSlot
+??4FogSettings@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FogSettings & __ptr64 __cdecl ya::FogSettings::operator=(stru
+??4FogSettings@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FogSettings & __ptr64 __cdecl ya::FogSettings::operator=(stru
+??4FogStage@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FogStage & __ptr64 __cdecl ya::FogStage::operator=(struct ya:
+??4ForwardRenderPipeline@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::ForwardRenderPipeline & __ptr64 __cdecl ya::ForwardRenderPipe
+??4ForwardViewAuxPasses@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::ForwardViewAuxPasses & __ptr64 __cdecl ya::ForwardViewAuxPasse
+??4ForwardViewAuxPasses@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::ForwardViewAuxPasses & __ptr64 __cdecl ya::ForwardViewAuxPasse
+??4FrameRecording@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::FrameRecording & __ptr64 __cdecl ya::FrameRecording::operator=
+??4FrameRecordingPool@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::FrameRecordingPool & __ptr64 __cdecl ya::FrameRecordingPool::o
+??4GameplayResourceBinding@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::GameplayResourceBinding & __ptr64 __cdecl ya::GameplayResourc
+??4LightStage@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::LightStage & __ptr64 __cdecl ya::LightStage::operator=(struct
+??4MaterialRuntimeCache@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::MaterialRuntimeCache & __ptr64 __cdecl ya::MaterialRuntimeCac
+??4MaterialRuntimeCache@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::MaterialRuntimeCache & __ptr64 __cdecl ya::MaterialRuntimeCac
+??4MeshRendererComponent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::MeshRendererComponent & __ptr64 __cdecl ya::MeshRendererCompo
+??4MeshRendererComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::MeshRendererComponent & __ptr64 __cdecl ya::MeshRendererCompo
+??4OffscreenTaskService@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::OffscreenTaskService & __ptr64 __cdecl ya::OffscreenTaskServi
+??4OffscreenTaskService@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::OffscreenTaskService & __ptr64 __cdecl ya::OffscreenTaskServi
+??4PBRMaterial@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::PBRMaterial & __ptr64 __cdecl ya::PBRMaterial::operator=(stru
+??4PBRMaterial@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::PBRMaterial & __ptr64 __cdecl ya::PBRMaterial::operator=(stru
+??4PhongMaterial@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::PhongMaterial & __ptr64 __cdecl ya::PhongMaterial::operator=(
+??4PhongMaterial@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::PhongMaterial & __ptr64 __cdecl ya::PhongMaterial::operator=(
+??4PostProcessingStage@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::PostProcessingStage & __ptr64 __cdecl ya::PostProcessingStage
+??4PostProcessingStage@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::PostProcessingStage & __ptr64 __cdecl ya::PostProcessingStage
+??4RenderDiagnosticsService@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::RenderDiagnosticsService & __ptr64 __cdecl ya::RenderDiagnost
+??4RenderDiagnosticsService@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::RenderDiagnosticsService & __ptr64 __cdecl ya::RenderDiagnost
+??4RenderPipelineController@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::RenderPipelineController & __ptr64 __cdecl ya::RenderPipeline
+??4RenderPipelineController@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::RenderPipelineController & __ptr64 __cdecl ya::RenderPipeline
+??4SSAOStage@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SSAOStage & __ptr64 __cdecl ya::SSAOStage::operator=(struct y
+??4SSRStage@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SSRStage & __ptr64 __cdecl ya::SSRStage::operator=(struct ya:
+??4SceneRenderScheduler@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::SceneRenderScheduler & __ptr64 __cdecl ya::SceneRenderSchedule
+??4SceneRenderScheduler@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::SceneRenderScheduler & __ptr64 __cdecl ya::SceneRenderSchedule
+??4SceneWork@EnvironmentLightingProcessor@ya@@QEAAAEAU012@$$QEAU012@@Z  # public: struct ya::EnvironmentLightingProcessor::SceneWork & __ptr64 __cdecl ya:
+??4SceneWork@EnvironmentLightingProcessor@ya@@QEAAAEAU012@AEBU012@@Z  # public: struct ya::EnvironmentLightingProcessor::SceneWork & __ptr64 __cdecl ya:
+??4ScreenSpaceEffectRegistry@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::ScreenSpaceEffectRegistry & __ptr64 __cdecl ya::ScreenSpaceEff
+??4ScreenSpaceEffectRegistry@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::ScreenSpaceEffectRegistry & __ptr64 __cdecl ya::ScreenSpaceEff
+??4SkinnedMeshRendererComponent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SkinnedMeshRendererComponent & __ptr64 __cdecl ya::SkinnedMes
+??4SkinnedMeshRendererComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SkinnedMeshRendererComponent & __ptr64 __cdecl ya::SkinnedMes
+??4SkyboxComponent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SkyboxComponent & __ptr64 __cdecl ya::SkyboxComponent::operat
+??4SkyboxComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SkyboxComponent & __ptr64 __cdecl ya::SkyboxComponent::operat
+??4Sprite2DStage@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::Sprite2DStage & __ptr64 __cdecl ya::Sprite2DStage::operator=(
+??4SurfacePresentation@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SurfacePresentation & __ptr64 __cdecl ya::SurfacePresentation
+??4TaaStage@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::TaaStage & __ptr64 __cdecl ya::TaaStage::operator=(struct ya:
+??4TerrainProcessor@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::TerrainProcessor & __ptr64 __cdecl ya::TerrainProcessor::opera
+??4UnlitMaterial@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::UnlitMaterial & __ptr64 __cdecl ya::UnlitMaterial::operator=(
+??4UnlitMaterial@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::UnlitMaterial & __ptr64 __cdecl ya::UnlitMaterial::operator=(
+??4ViewOverlayStage@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::ViewOverlayStage & __ptr64 __cdecl ya::ViewOverlayStage::oper
+??4ViewTargetAllocation@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::ViewTargetAllocation & __ptr64 __cdecl ya::ViewTargetAllocati
+??4ViewTargetAllocation@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::ViewTargetAllocation & __ptr64 __cdecl ya::ViewTargetAllocati
+??4ViewTargetStore@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::ViewTargetStore & __ptr64 __cdecl ya::ViewTargetStore::operato
+??4ViewportDebugCatalogCache@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::ViewportDebugCatalogCache & __ptr64 __cdecl ya::ViewportDebugC
+??4ViewportDebugCatalogCache@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::ViewportDebugCatalogCache & __ptr64 __cdecl ya::ViewportDebugC
+??4WorldDrawList@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::WorldDrawList & __ptr64 __cdecl ya::WorldDrawList::operator=(
+??4WorldDrawList@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::WorldDrawList & __ptr64 __cdecl ya::WorldDrawList::operator=(
+??4WorldDrawPipelines@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::WorldDrawPipelines & __ptr64 __cdecl ya::WorldDrawPipelines::
+??4WorldDrawRecorder@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::WorldDrawRecorder & __ptr64 __cdecl ya::WorldDrawRecorder::op
+??4WorldProbePass@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::WorldProbePass & __ptr64 __cdecl ya::WorldProbePass::operator=
+??4WorldProbePass@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::WorldProbePass & __ptr64 __cdecl ya::WorldProbePass::operator=
+??_7BasicShadowMapTechnique@ya@@6B@  # const ya::BasicShadowMapTechnique::`vftable'
+??_7BillboardComponent@ya@@6B@  # const ya::BillboardComponent::`vftable'
+??_7DeferredRenderPipeline@ya@@6BIRenderPipelineDebugOutputs@1@@  # const ya::DeferredRenderPipeline::`vftable'{for `ya::IRenderPipelineDebugOutputs
+??_7DeferredRenderPipeline@ya@@6BIRenderPipelineExecution@1@@  # const ya::DeferredRenderPipeline::`vftable'{for `ya::IRenderPipelineExecution'}
+??_7DeferredRenderPipeline@ya@@6BIRenderPipelineRenderTargets@1@@  # const ya::DeferredRenderPipeline::`vftable'{for `ya::IRenderPipelineRenderTarget
+??_7DeferredRenderPipeline@ya@@6BIRenderPipelineSettings@1@@  # const ya::DeferredRenderPipeline::`vftable'{for `ya::IRenderPipelineSettings'}
+??_7EnvironmentLightingComponent@ya@@6B@  # const ya::EnvironmentLightingComponent::`vftable'
+??_7EnvironmentLightingProcessor@ya@@6B@  # const ya::EnvironmentLightingProcessor::`vftable'
+??_7FogStage@ya@@6BIRenderStage@1@@  # const ya::FogStage::`vftable'{for `ya::IRenderStage'}
+??_7FogStage@ya@@6BIScreenSpaceEffect@1@@  # const ya::FogStage::`vftable'{for `ya::IScreenSpaceEffect'}
+??_7ForwardRenderPipeline@ya@@6BIRenderPipelineDebugOutputs@1@@  # const ya::ForwardRenderPipeline::`vftable'{for `ya::IRenderPipelineDebugOutputs'
+??_7ForwardRenderPipeline@ya@@6BIRenderPipelineExecution@1@@  # const ya::ForwardRenderPipeline::`vftable'{for `ya::IRenderPipelineExecution'}
+??_7ForwardRenderPipeline@ya@@6BIRenderPipelineRenderTargets@1@@  # const ya::ForwardRenderPipeline::`vftable'{for `ya::IRenderPipelineRenderTargets
+??_7ForwardRenderPipeline@ya@@6BIRenderPipelineSettings@1@@  # const ya::ForwardRenderPipeline::`vftable'{for `ya::IRenderPipelineSettings'}
+??_7GameplayResourceBinding@ya@@6B@  # const ya::GameplayResourceBinding::`vftable'
+??_7LightStage@ya@@6B@  # const ya::LightStage::`vftable'
+??_7MeshRendererComponent@ya@@6B@  # const ya::MeshRendererComponent::`vftable'
+??_7PBRMaterial@ya@@6B@  # const ya::PBRMaterial::`vftable'
+??_7PhongMaterial@ya@@6B@  # const ya::PhongMaterial::`vftable'
+??_7SSAOStage@ya@@6B@  # const ya::SSAOStage::`vftable'
+??_7SSRStage@ya@@6BIRenderStage@1@@  # const ya::SSRStage::`vftable'{for `ya::IRenderStage'}
+??_7SSRStage@ya@@6BIScreenSpaceEffect@1@@  # const ya::SSRStage::`vftable'{for `ya::IScreenSpaceEffect'}
+??_7SkinnedMeshRendererComponent@ya@@6B@  # const ya::SkinnedMeshRendererComponent::`vftable'
+??_7SkyboxComponent@ya@@6B@  # const ya::SkyboxComponent::`vftable'
+??_7Sprite2DStage@ya@@6B@  # const ya::Sprite2DStage::`vftable'
+??_7TaaStage@ya@@6B@  # const ya::TaaStage::`vftable'
+??_7TerrainProcessor@ya@@6B@  # const ya::TerrainProcessor::`vftable'
+??_7UnlitMaterial@ya@@6B@  # const ya::UnlitMaterial::`vftable'
+??_7ViewOverlayStage@ya@@6B@  # const ya::ViewOverlayStage::`vftable'
+?AO_FORMAT@SSAOStage@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::SSAOStage::AO_FORMAT
+?BLOOM_FORMAT@BloomPostprocessing@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::BloomPostprocessing::BLOOM_FORMAT
+?BLUR_INPUT_BINDING@SSAOStage@ya@@2IB  # public: static unsigned int const ya::SSAOStage::BLUR_INPUT_BINDING
+?DEPTH_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::DEPTH_FORMA
+?DEPTH_FORMAT@ForwardRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ForwardRenderPipeline::DEPTH_FORMAT
+?DEPTH_FORMAT@LightStage@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::LightStage::DEPTH_FORMAT
+?DEPTH_FORMAT@ViewOverlayStage@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ViewOverlayStage::DEPTH_FORMAT
+?DERIVED_RESOURCE_GC_DELAY_TICKS@EnvironmentLightingProcessor@ya@@2_KB  # public: static unsigned __int64 const ya::EnvironmentLightingProcessor::DERIVED_
+?DERIVED_RESOURCE_GC_DELAY_TICKS@TerrainProcessor@ya@@2_KB  # public: static unsigned __int64 const ya::TerrainProcessor::DERIVED_RESOURCE_GC_
+?LINEAR_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::LINEAR_FORM
+?LINEAR_FORMAT@LightStage@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::LightStage::LINEAR_FORMAT
+?LINEAR_FORMAT@ViewOverlayStage@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ViewOverlayStage::LINEAR_FORMAT
+?MaxVertexCount@WorldDrawPipelines@ya@@2_KB  # public: static unsigned __int64 const ya::WorldDrawPipelines::MaxVertexCount
+?POSTPROCESS_COLOR_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::POSTPROCESS
+?POSTPROCESS_COLOR_FORMAT@ForwardRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ForwardRenderPipeline::POSTPROCESS_
+?SHADING_MODEL_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::SHADING_MOD
+?SHADOW_DEPTH_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::SHADOW_DEPT
+?SHADOW_MAPPING_DEPTH_BUFFER_FORMAT@ForwardRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ForwardRenderPipeline::SHADOW_MAPPI
+?SIGNED_LINEAR_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::SIGNED_LINE
+?VIEWPORT_COLOR_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::VIEWPORT_CO
+?VIEWPORT_COLOR_FORMAT@ForwardRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ForwardRenderPipeline::VIEWPORT_COL
+?VIEWPORT_NORMAL_FORMAT@ForwardRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ForwardRenderPipeline::VIEWPORT_NOR
+?__ensure_reflection_registered@BillboardComponent@ya@@SAXXZ  # public: static void __cdecl ya::BillboardComponent::__ensure_reflection_register
+?__ensure_reflection_registered@CubemapSource@ya@@SAXXZ  # public: static void __cdecl ya::CubemapSource::__ensure_reflection_registered(vo
+?__ensure_reflection_registered@CylindricalSource@ya@@SAXXZ  # public: static void __cdecl ya::CylindricalSource::__ensure_reflection_registere
+?__ensure_reflection_registered@EnvironmentLightingComponent@ya@@SAXXZ  # public: static void __cdecl ya::EnvironmentLightingComponent::__ensure_reflectio
+?__ensure_reflection_registered@MeshRendererComponent@ya@@SAXXZ  # public: static void __cdecl ya::MeshRendererComponent::__ensure_reflection_regis
+?__ensure_reflection_registered@PBRMaterial@ya@@SAXXZ  # public: static void __cdecl ya::PBRMaterial::__ensure_reflection_registered(void
+?__ensure_reflection_registered@PhongMaterial@ya@@SAXXZ  # public: static void __cdecl ya::PhongMaterial::__ensure_reflection_registered(vo
+?__ensure_reflection_registered@SkinnedMeshRendererComponent@ya@@SAXXZ  # public: static void __cdecl ya::SkinnedMeshRendererComponent::__ensure_reflectio
+?__ensure_reflection_registered@SkyboxComponent@ya@@SAXXZ  # public: static void __cdecl ya::SkyboxComponent::__ensure_reflection_registered(
+?__ensure_reflection_registered@UnlitMaterial@ya@@SAXXZ  # public: static void __cdecl ya::UnlitMaterial::__ensure_reflection_registered(vo
+?_reflect_helper_instance@BillboardComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::BillboardComponent::reflection_detail ya::BillboardCo
+?_reflect_helper_instance@CubemapSource@ya@@0Ureflection_detail@12@A  # private: static struct ya::CubemapSource::reflection_detail ya::CubemapSource::_
+?_reflect_helper_instance@CylindricalSource@ya@@0Ureflection_detail@12@A  # private: static struct ya::CylindricalSource::reflection_detail ya::CylindricalS
+?_reflect_helper_instance@EnvironmentLightingComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::EnvironmentLightingComponent::reflection_detail ya::E
+?_reflect_helper_instance@MeshRendererComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::MeshRendererComponent::reflection_detail ya::MeshRend
+?_reflect_helper_instance@PBRMaterial@ya@@0Ureflection_detail@12@A  # private: static struct ya::PBRMaterial::reflection_detail ya::PBRMaterial::_refl
+?_reflect_helper_instance@PhongMaterial@ya@@0Ureflection_detail@12@A  # private: static struct ya::PhongMaterial::reflection_detail ya::PhongMaterial::_
+?_reflect_helper_instance@SkinnedMeshRendererComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::SkinnedMeshRendererComponent::reflection_detail ya::S
+?_reflect_helper_instance@SkyboxComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::SkyboxComponent::reflection_detail ya::SkyboxComponen
+?_reflect_helper_instance@UnlitMaterial@ya@@0Ureflection_detail@12@A  # private: static struct ya::UnlitMaterial::reflection_detail ya::UnlitMaterial::_
+?acquire@FrameRecordingPool@ya@@QEAAPEAVFrameRecording@2@I_KPEAVCommandBuffer@2@@Z  # public: class ya::FrameRecording * __ptr64 __cdecl ya::FrameRecordingPool::acqui
+?acquireSurfacePresentation@RenderRuntime@ya@@QEAAAEAUSurfacePresentation@2@USurfaceId@2@AEAUIRenderSurfaceContext@2@@Z  # public: struct ya::SurfacePresentation & __ptr64 __cdecl ya::RenderRuntime::acqu
+?acquireTextureSet@Sprite2DStage@ya@@AEAA?AU?$Handle@UDescriptorSetHandleTag@ya@@@@AEAVFrameRecording@2@@Z  # private: struct Handle<struct ya::DescriptorSetHandleTag> __cdecl ya::Sprite2DSt
+?add@ScreenSpaceEffectRegistry@ya@@QEAAXPEAUIScreenSpaceEffect@2@@Z  # public: void __cdecl ya::ScreenSpaceEffectRegistry::add(struct ya::IScreenSpaceE
+?addCone@DebugRenderSystem@ya@@QEAAXAEBU?$mat@$03$03M$0A@@glm@@AEBU?$vec@$03M$0A@@4@@Z  # public: void __cdecl ya::DebugRenderSystem::addCone(struct glm::mat<4,4,float,0>
+?addConeImmediate@DebugRenderSystem@ya@@QEAAXAEBU?$mat@$03$03M$0A@@glm@@AEBU?$vec@$03M$0A@@4@@Z  # public: void __cdecl ya::DebugRenderSystem::addConeImmediate(struct glm::mat<4,4
+?addCylinder@DebugRenderSystem@ya@@QEAAXAEBU?$mat@$03$03M$0A@@glm@@AEBU?$vec@$03M$0A@@4@@Z  # public: void __cdecl ya::DebugRenderSystem::addCylinder(struct glm::mat<4,4,floa
+?addCylinderImmediate@DebugRenderSystem@ya@@QEAAXAEBU?$mat@$03$03M$0A@@glm@@AEBU?$vec@$03M$0A@@4@@Z  # public: void __cdecl ya::DebugRenderSystem::addCylinderImmediate(struct glm::mat
+?addLine@DebugRenderSystem@ya@@QEAAXAEBU?$vec@$02M$0A@@glm@@0AEBU?$vec@$03M$0A@@4@@Z  # public: void __cdecl ya::DebugRenderSystem::addLine(struct glm::vec<3,float,0> c
+?addLineImmediate@DebugRenderSystem@ya@@QEAAXAEBU?$vec@$02M$0A@@glm@@0AEBU?$vec@$03M$0A@@4@@Z  # public: void __cdecl ya::DebugRenderSystem::addLineImmediate(struct glm::vec<3,f
+?addSphere@DebugRenderSystem@ya@@QEAAXAEBU?$vec@$02M$0A@@glm@@MAEBU?$vec@$03M$0A@@4@@Z  # public: void __cdecl ya::DebugRenderSystem::addSphere(struct glm::vec<3,float,0>
+?addSphereImmediate@DebugRenderSystem@ya@@QEAAXAEBU?$vec@$02M$0A@@glm@@MAEBU?$vec@$03M$0A@@4@@Z  # public: void __cdecl ya::DebugRenderSystem::addSphereImmediate(struct glm::vec<3
+?allocateDescriptorSet@FrameRecording@ya@@QEAA?AU?$Handle@UDescriptorSetHandleTag@ya@@@@AEBV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@IW4T@EPipelineDescriptorType@2@@Z  # public: struct Handle<struct ya::DescriptorSetHandleTag> __cdecl ya::FrameRecord
+?allocateDescriptorSet@FrameRecordingPool@ya@@QEAA?AU?$Handle@UDescriptorSetHandleTag@ya@@@@AEAVFrameRecording@2@AEBV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@IW4T@EPipelineDescriptorType@2@@Z  # public: struct Handle<struct ya::DescriptorSetHandleTag> __cdecl ya::FrameRecord
+?allocateDescriptorSetMultiType@FrameRecording@ya@@QEAA?AU?$Handle@UDescriptorSetHandleTag@ya@@@@AEBV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@V?$vector@UDescriptorPoolSize@ya@@V?$allocator@UDescriptorPoolSize@ya@@@std@@@5@@Z  # public: struct Handle<struct ya::DescriptorSetHandleTag> __cdecl ya::FrameRecord
+?allocateDescriptorSetMultiType@FrameRecordingPool@ya@@QEAA?AU?$Handle@UDescriptorSetHandleTag@ya@@@@AEAVFrameRecording@2@AEBV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@V?$vector@UDescriptorPoolSize@ya@@V?$allocator@UDescriptorPoolSize@ya@@@std@@@6@@Z  # public: struct Handle<struct ya::DescriptorSetHandleTag> __cdecl ya::FrameRecord
+?allocateSceneFamily@FrameRecording@ya@@QEAAPEAVSceneFamilyResources@2@AEBUSceneViewFamilyKey@2@@Z  # public: class ya::SceneFamilyResources * __ptr64 __cdecl ya::FrameRecording::all
+?allocateUpload@FrameRecording@ya@@QEAA?AV?$optional@UAllocation@FrameUploadArena@ya@@@std@@II@Z  # public: class std::optional<struct ya::FrameUploadArena::Allocation> __cdecl ya:
+?appendBloomGraphPasses@PostProcessingStage@ya@@QEAA?AU?$RGHandle@URGTextureHandleTag@ya@@@2@AEAVRenderGraph@2@U32@UExtent2D@2@PEAUFrameContext@2@_KAEBUBloomPassBindings@2@111_N@Z  # public: struct ya::RGHandle<struct ya::RGTextureHandleTag> __cdecl ya::PostProce
+?appendBlurPass@SSAOStage@ya@@AEAA?AU?$RGHandle@URGTextureHandleTag@ya@@@2@AEAVRenderGraph@2@AEBURenderStageContext@2@AEBUDeferredSSAOPassParams@2@U32@@Z  # private: struct ya::RGHandle<struct ya::RGTextureHandleTag> __cdecl ya::SSAOStag
+?appendCameraFrustumOverlayLines@ya@@YAXAEAV?$vector@URenderOverlayLine3D@ya@@V?$allocator@URenderOverlayLine3D@ya@@@std@@@std@@AEBU?$mat@$03$03M$0A@@glm@@1AEBU?$vec@$03M$0A@@5@M@Z  # void __cdecl ya::appendCameraFrustumOverlayLines(class std::vector<struct ya::Re
+?appendDebugExports@BloomPostprocessing@ya@@SAXAEAVRenderGraph@2@AEBURenderDesc@12@U?$RGHandle@URGTextureHandleTag@ya@@@2@222@Z  # public: static void __cdecl ya::BloomPostprocessing::appendDebugExports(class ya
+?appendFinalizeGraphPasses@PostProcessingStage@ya@@QEAA?AU?$RGHandle@URGTextureHandleTag@ya@@@2@AEAVRenderGraph@2@AEBUFinalizePassParams@12@@Z  # public: struct ya::RGHandle<struct ya::RGTextureHandleTag> __cdecl ya::PostProce
+?appendGraphPass@FogStage@ya@@QEAA_NAEAUScreenSpaceEffectContext@2@AEAU?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: bool __cdecl ya::FogStage::appendGraphPass(struct ya::ScreenSpaceEffectC
+?appendGraphPass@SSAOStage@ya@@QEAA?AU?$RGHandle@URGTextureHandleTag@ya@@@2@AEAVRenderGraph@2@AEBURenderStageContext@2@AEBUDeferredSSAOPassParams@2@U32@@Z  # public: struct ya::RGHandle<struct ya::RGTextureHandleTag> __cdecl ya::SSAOStage
+?appendGraphPass@SSRStage@ya@@QEAA_NAEAUScreenSpaceEffectContext@2@AEAU?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: bool __cdecl ya::SSRStage::appendGraphPass(struct ya::ScreenSpaceEffectC
+?appendGraphPass@TaaStage@ya@@QEAA_NAEAUTaaPassContext@2@AEAU?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: bool __cdecl ya::TaaStage::appendGraphPass(struct ya::TaaPassContext & _
+?appendGraphPass@WorldProbePass@ya@@QEAAXAEAVRenderGraph@2@AEBU?$mat@$03$03M$0A@@glm@@1_NU?$RGHandle@URGTextureHandleTag@ya@@@2@3UExtent2D@2@_K@Z  # public: void __cdecl ya::WorldProbePass::appendGraphPass(class ya::RenderGraph &
+?appendGraphPasses@BasicShadowMapTechnique@ya@@QEAA?AUShadowGraphOutputs@2@AEAVRenderGraph@2@IAEBUViewRenderData@2@AEBUShadowPreparedView@2@V?$optional@U?$RGHandle@URGPassHandleTag@ya@@@ya@@@std@@@Z  # public: struct ya::ShadowGraphOutputs __cdecl ya::BasicShadowMapTechnique::appen
+?appendGraphPasses@BloomPostprocessing@ya@@QEAA?AU?$RGHandle@URGTextureHandleTag@ya@@@2@AEAVRenderGraph@2@AEBURenderDesc@12@@Z  # public: struct ya::RGHandle<struct ya::RGTextureHandleTag> __cdecl ya::BloomPost
+?appendGraphPasses@FogStage@ya@@UEAA?AV?$optional@U?$RGHandle@URGTextureHandleTag@ya@@@ya@@@std@@AEAUScreenSpaceEffectContext@2@@Z  # public: virtual class std::optional<struct ya::RGHandle<struct ya::RGTextureHand
+?appendGraphPasses@SSRStage@ya@@UEAA?AV?$optional@U?$RGHandle@URGTextureHandleTag@ya@@@ya@@@std@@AEAUScreenSpaceEffectContext@2@@Z  # public: virtual class std::optional<struct ya::RGHandle<struct ya::RGTextureHand
+?appendParticleCandidates@ya@@YAXAEBUParticleExtractionInput@1@AEAV?$vector@UWorldSpriteCandidate@ya@@V?$allocator@UWorldSpriteCandidate@ya@@@std@@@std@@@Z  # void __cdecl ya::appendParticleCandidates(struct ya::ParticleExtractionInput con
+?appendRenderTargetEntries@DeferredRenderPipeline@ya@@UEBAXAEAURenderTargetCatalog@2@@Z  # public: virtual void __cdecl ya::DeferredRenderPipeline::appendRenderTargetEntri
+?appendRenderTargetEntries@ForwardRenderPipeline@ya@@UEBAXAEAURenderTargetCatalog@2@@Z  # public: virtual void __cdecl ya::ForwardRenderPipeline::appendRenderTargetEntrie
+?appendRenderTargetEntries@RenderRuntime@ya@@QEBAXAEAURenderTargetCatalog@2@@Z  # public: void __cdecl ya::RenderRuntime::appendRenderTargetEntries(struct ya::Ren
+?appendSamplingPass@SSAOStage@ya@@AEAA?AU?$RGHandle@URGTextureHandleTag@ya@@@2@AEAVRenderGraph@2@AEBURenderStageContext@2@AEBUDeferredSSAOPassParams@2@U32@@Z  # private: struct ya::RGHandle<struct ya::RGTextureHandleTag> __cdecl ya::SSAOStag
+?appendSegment@WorldDrawList@ya@@AEAAXAEBU?$vec@$02M$0A@@glm@@0AEBU?$vec@$03M$0A@@4@@Z  # private: void __cdecl ya::WorldDrawList::appendSegment(struct glm::vec<3,float,0
+?appendTargetRequests@DeferredRenderPipeline@ya@@UEBAXAEBUSceneRenderPlan@2@AEAV?$vector@UViewTargetRequest@ya@@V?$allocator@UViewTargetRequest@ya@@@std@@@std@@@Z  # public: virtual void __cdecl ya::DeferredRenderPipeline::appendTargetRequests(st
+?appendTargetRequests@ForwardRenderPipeline@ya@@UEBAXAEBUSceneRenderPlan@2@AEAV?$vector@UViewTargetRequest@ya@@V?$allocator@UViewTargetRequest@ya@@@std@@@std@@@Z  # public: virtual void __cdecl ya::ForwardRenderPipeline::appendTargetRequests(str
+?appendText2DCandidates@ya@@YAXAEBUText2DExtractionInput@1@AEAV?$vector@UWorldSpriteCandidate@ya@@V?$allocator@UWorldSpriteCandidate@ya@@@std@@@std@@@Z  # void __cdecl ya::appendText2DCandidates(struct ya::Text2DExtractionInput const &
+?appendTilemapCandidates@ya@@YAXAEBUTilemapExtractionInput@1@AEAV?$vector@UWorldSpriteCandidate@ya@@V?$allocator@UWorldSpriteCandidate@ya@@@std@@@std@@@Z  # void __cdecl ya::appendTilemapCandidates(struct ya::TilemapExtractionInput const
+?appendViewportPassGraph@ForwardRenderPipeline@ya@@AEAA_NAEAVRenderGraph@2@AEBURenderPipelineFrameContext@2@AEAURenderStageContext@2@AEBUShadowPreparedView@2@AEAUFrameContext@2@AEAUPassContext@ForwardViewStage@2@AEBUBinding@ForwardFrameResourceSet@2@PEAUViewResources@ForwardFrameResourceSet@2@AEBUViewTargetLease@2@V?$optional@U?$RGHandle@URGPassHandleTag@ya@@@ya@@@std@@@Z  # private: bool __cdecl ya::ForwardRenderPipeline::appendViewportPassGraph(class y
+?apply@ScreenSpaceEffectRegistry@ya@@AEAA?AU?$RGHandle@URGTextureHandleTag@ya@@@2@W4EScreenSpacePoint@2@AEAUScreenSpaceEffectContext@2@U32@@Z  # private: struct ya::RGHandle<struct ya::RGTextureHandleTag> __cdecl ya::ScreenSp
+?applyAfterLighting@ScreenSpaceEffectRegistry@ya@@QEAA?AU?$RGHandle@URGTextureHandleTag@ya@@@2@AEAUScreenSpaceEffectContext@2@U32@@Z  # public: struct ya::RGHandle<struct ya::RGTextureHandleTag> __cdecl ya::ScreenSpa
+?applyAfterLightingScreenSpaceEffects@DeferredRenderPipeline@ya@@AEAA?AU?$RGHandle@URGTextureHandleTag@ya@@@2@AEAVRenderGraph@2@AEBURenderStageContext@2@PEAVFrameRecording@2@AEBUDeferredFrameGraphResources@2@_KUExtent2D@2@_N@Z  # private: struct ya::RGHandle<struct ya::RGTextureHandleTag> __cdecl ya::Deferred
+?applyAntiAliasing@DeferredRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::DeferredRenderPipeline::applyAntiAliasing(void) __ptr6
+?applyAntiAliasing@ForwardRenderPipeline@ya@@QEAAXW4EAntiAliasing@2@@Z  # public: void __cdecl ya::ForwardRenderPipeline::applyAntiAliasing(enum ya::EAnti
+?applyAutomationOverrides@shadow_settings@ya@@YAXAEBUAppAutomationShadowOverrides@2@AEAUShadowSettings@2@@Z  # void __cdecl ya::shadow_settings::applyAutomationOverrides(struct ya::AppAutomat
+?applyBeforeBloom@ScreenSpaceEffectRegistry@ya@@QEAA?AU?$RGHandle@URGTextureHandleTag@ya@@@2@AEAUScreenSpaceEffectContext@2@U32@@Z  # public: struct ya::RGHandle<struct ya::RGTextureHandleTag> __cdecl ya::ScreenSpa
+?applyBeforeBloomScreenSpaceEffects@DeferredRenderPipeline@ya@@AEAA?AU?$RGHandle@URGTextureHandleTag@ya@@@2@AEAVRenderGraph@2@AEBURenderStageContext@2@PEAVFrameRecording@2@AEBUDeferredFrameGraphResources@2@U32@_KUExtent2D@2@@Z  # private: struct ya::RGHandle<struct ya::RGTextureHandleTag> __cdecl ya::Deferred
+?applyFamilyParams@PBRMaterial@ya@@UEAA_NPEBX_K@Z  # public: virtual bool __cdecl ya::PBRMaterial::applyFamilyParams(void const * __p
+?applyFamilyParams@PhongMaterial@ya@@UEAA_NPEBX_K@Z  # public: virtual bool __cdecl ya::PhongMaterial::applyFamilyParams(void const * _
+?applyFamilyParams@UnlitMaterial@ya@@UEAA_NPEBX_K@Z  # public: virtual bool __cdecl ya::UnlitMaterial::applyFamilyParams(void const * _
+?applyPendingAPIChange@RenderRuntime@ya@@AEAA_NXZ  # private: bool __cdecl ya::RenderRuntime::applyPendingAPIChange(void) __ptr64
+?applyPendingAPISwitchNow@RenderRuntime@ya@@QEAA_NXZ  # public: bool __cdecl ya::RenderRuntime::applyPendingAPISwitchNow(void) __ptr64
+?applyPendingChanges@RenderPipelineController@ya@@QEAA_NXZ  # public: bool __cdecl ya::RenderPipelineController::applyPendingChanges(void) __p
+?applyPendingPostProcessSettings@ForwardRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::ForwardRenderPipeline::applyPendingPostProcessSettings
+?applyPendingRenderPipelineSwitch@RenderPipelineController@ya@@AEAA_NXZ  # private: bool __cdecl ya::RenderPipelineController::applyPendingRenderPipelineSw
+?applyPendingRenderTargetFormatCommands@RenderPipelineController@ya@@AEAAXXZ  # private: void __cdecl ya::RenderPipelineController::applyPendingRenderTargetForm
+?applyPendingResourceRefreshes@DeferredRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::DeferredRenderPipeline::applyPendingResourceRefreshes(
+?applyPendingResourceRefreshes@ForwardRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::ForwardRenderPipeline::applyPendingResourceRefreshes(v
+?applyPendingSettings@DeferredRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::DeferredRenderPipeline::applyPendingSettings(void) __p
+?applyReflectedParams@PBRMaterial@ya@@SA_NAEAUPBRParamsData@PBRParams@DeferredRender@slang_types@2@AEBUFPBRFamilyParams@2@@Z  # public: static bool __cdecl ya::PBRMaterial::applyReflectedParams(struct ya::sla
+?applyReflectedParams@PhongMaterial@ya@@SA_NAEAUPhongParamsData@PhongParams@DeferredRender@slang_types@2@AEBUFPhongFamilyParams@2@@Z  # public: static bool __cdecl ya::PhongMaterial::applyReflectedParams(struct ya::s
+?applyReflectedParams@UnlitMaterial@ya@@SA_NAEAUUnlitParamsData@UnlitParams@DeferredRender@slang_types@2@AEBUFUnlitFamilyParams@2@@Z  # public: static bool __cdecl ya::UnlitMaterial::applyReflectedParams(struct ya::s
+?applySettings@BasicShadowMapTechnique@ya@@UEAAXAEBUShadowSettings@2@@Z  # public: virtual void __cdecl ya::BasicShadowMapTechnique::applySettings(struct y
+?applyShadowSettings@DeferredRenderPipeline@ya@@AEAAXAEBUShadowSettings@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::applyShadowSettings(struct ya:
+?applyShadowSettings@ForwardRenderPipeline@ya@@AEAAXAEBUShadowSettings@2@@Z  # private: void __cdecl ya::ForwardRenderPipeline::applyShadowSettings(struct ya::
+?applyShadowState@DeferredFrameResourceSet@ya@@QEAAXAEBUShadowRuntimeState@2@@Z  # public: void __cdecl ya::DeferredFrameResourceSet::applyShadowState(struct ya::S
+?applyShadowState@LightStage@ya@@QEAAXAEBUShadowRuntimeState@2@@Z  # public: void __cdecl ya::LightStage::applyShadowState(struct ya::ShadowRuntimeSt
+?applyTaaJitter@ya@@YA?AU?$mat@$03$03M$0A@@glm@@AEBU23@U?$vec@$01M$0A@@3@@Z  # struct glm::mat<4,4,float,0> __cdecl ya::applyTaaJitter(struct glm::mat<4,4,floa
+?areAllInstanceRate@ya@@YA_NV?$span@$$CBUVertexBufferDescription@ya@@$0?0@std@@@Z  # bool __cdecl ya::areAllInstanceRate(class std::span<struct ya::VertexBufferDescr
+?beginFrame@BloomPostprocessing@ya@@QEAAXXZ  # public: void __cdecl ya::BloomPostprocessing::beginFrame(void) __ptr64
+?beginFrame@DebugRenderSystem@ya@@QEAAXXZ  # public: void __cdecl ya::DebugRenderSystem::beginFrame(void) __ptr64
+?beginFrame@FogStage@ya@@QEAAXXZ  # public: void __cdecl ya::FogStage::beginFrame(void) __ptr64
+?beginFrame@ForwardViewAuxPasses@ya@@QEAAXXZ  # public: void __cdecl ya::ForwardViewAuxPasses::beginFrame(void) __ptr64
+?beginFrame@LightStage@ya@@QEAAXXZ  # public: void __cdecl ya::LightStage::beginFrame(void) __ptr64
+?beginFrame@PostProcessingStage@ya@@QEAAXXZ  # public: void __cdecl ya::PostProcessingStage::beginFrame(void) __ptr64
+?beginFrame@SSAOStage@ya@@QEAAXXZ  # public: void __cdecl ya::SSAOStage::beginFrame(void) __ptr64
+?beginFrame@SSRStage@ya@@QEAAXXZ  # public: void __cdecl ya::SSRStage::beginFrame(void) __ptr64
+?beginFrame@TaaStage@ya@@QEAAXXZ  # public: void __cdecl ya::TaaStage::beginFrame(void) __ptr64
+?beginFrame@ViewOverlayStage@ya@@QEAAXXZ  # public: void __cdecl ya::ViewOverlayStage::beginFrame(void) __ptr64
+?beginFrameCommandBuffer@RenderRuntime@ya@@QEAA_NAEBURenderPlan@2@AEAV?$shared_ptr@VCommandBuffer@ya@@@std@@@Z  # public: bool __cdecl ya::RenderRuntime::beginFrameCommandBuffer(struct ya::Rende
+?beginPublication@ViewTargetStore@ya@@QEAA_NI_K@Z  # public: bool __cdecl ya::ViewTargetStore::beginPublication(unsigned int,unsigned
+?beginRecording@WorldProbeRecorder@ya@@QEAA_NV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@I@Z  # public: bool __cdecl ya::WorldProbeRecorder::beginRecording(class std::basic_str
+?beginSubmission@DeferredRenderPipeline@ya@@UEAAXXZ  # public: virtual void __cdecl ya::DeferredRenderPipeline::beginSubmission(void) _
+?beginSubmission@ForwardRenderPipeline@ya@@UEAAXXZ  # public: virtual void __cdecl ya::ForwardRenderPipeline::beginSubmission(void) __
+?beginTick@SceneRenderScheduler@ya@@QEAAX_K@Z  # public: void __cdecl ya::SceneRenderScheduler::beginTick(unsigned __int64) __ptr
+?beginView@DeferredFrameResourceSet@ya@@QEAAPEBUBinding@12@AEAVFrameRecording@2@AEAURenderViewRecordingContext@2@PEBUFrameData@SSAO@DeferredRender@slang_types@2@PEBUFrameUBO@Skybox@92@AEBUViewCameraData@2@PEBUForwardFramePayloads@2@@Z  # public: struct ya::DeferredFrameResourceSet::Binding const * __ptr64 __cdecl ya:
+?beginView@ForwardFrameResourceSet@ya@@QEAAPEBUBinding@12@AEAVFrameRecording@2@AEAURenderViewRecordingContext@2@AEBUFramePayloads@12@@Z  # public: struct ya::ForwardFrameResourceSet::Binding const * __ptr64 __cdecl ya::
+?beginView@ShadowFrameResources@ya@@QEAAPEBUBinding@12@AEAVFrameRecording@2@AEAURenderViewRecordingContext@2@AEBUBasicShadowFramePayload@2@@Z  # public: struct ya::ShadowFrameResources::Binding const * __ptr64 __cdecl ya::Sha
+?beginViewRecording@DeferredRenderPipeline@ya@@AEAAXAEBURenderPipelineFrameContext@2@AEBUViewTargetLease@2@AEAURenderStageContext@2@AEAI3@Z  # private: void __cdecl ya::DeferredRenderPipeline::beginViewRecording(struct ya::
+?beginViewRecording@ForwardRenderPipeline@ya@@AEAAXAEBURenderPipelineFrameContext@2@AEBUViewTargetLease@2@AEAURenderStageContext@2@@Z  # private: void __cdecl ya::ForwardRenderPipeline::beginViewRecording(struct ya::R
+?bind@MaterialRuntimeCache@ya@@SA_NAEAUMeshRendererComponent@2@@Z  # public: static bool __cdecl ya::MaterialRuntimeCache::bind(struct ya::MeshRender
+?bind@MaterialRuntimeCache@ya@@SA_NAEAUSkinnedMeshRendererComponent@2@@Z  # public: static bool __cdecl ya::MaterialRuntimeCache::bind(struct ya::SkinnedMes
+?bindTerrain@MaterialRuntimeCache@ya@@SAPEAUMaterial@2@AEAUScene@2@W4entity@entt@@AEBUFMaterialSlot@2@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: static struct ya::Material * __ptr64 __cdecl ya::MaterialRuntimeCache::b
+?bindWorkPasses@EnvironmentLightingProcessor@ya@@AEAAXXZ  # private: void __cdecl ya::EnvironmentLightingProcessor::bindWorkPasses(void) __p
+?bindWorkPasses@GameplayResourceBinding@ya@@AEAAXXZ  # private: void __cdecl ya::GameplayResourceBinding::bindWorkPasses(void) __ptr64
+?bindWorkPasses@TerrainProcessor@ya@@AEAAXXZ  # private: void __cdecl ya::TerrainProcessor::bindWorkPasses(void) __ptr64
+?buildBloomPass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@AEBUViewTargetLease@2@PEBUViewResources@DeferredFrameResourceSet@2@PEAUFrameContext@2@UExtent2D@2@_K_NAEAUDeferredFrameGraphResources@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildBloomPass(class ya::Rende
+?buildCascades@DirectionalShadowMath@ya@@YA?AUCascadeData@12@AEBU?$vec@$02M$0A@@glm@@0AEBU?$mat@$03$03M$0A@@5@MII_NAEBV?$array@M$02@std@@AEBULightAxisExtent@12@@Z  # struct ya::DirectionalShadowMath::CascadeData __cdecl ya::DirectionalShadowMath:
+?buildCreateAttachmentTexturesPass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@AEBUViewTargetLease@2@_KAEAUDeferredFrameGraphResources@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildCreateAttachmentTexturesP
+?buildDebugNormalsPass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@AEBURenderStageContext@2@AEBUBinding@DeferredFrameResourceSet@2@PEBUViewResources@62@UExtent2D@2@_KAEAUDeferredFrameGraphResources@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildDebugNormalsPass(class ya
+?buildDirectionalLightState@DeferredFrameResourceSet@ya@@QEBA?AUDirectionalLightState@LightPass@DeferredRender@slang_types@2@AEBUViewRenderData@2@@Z  # public: struct ya::slang_types::DeferredRender::LightPass::DirectionalLightState
+?buildEntityIdPass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@AEBURenderStageContext@2@AEBUBinding@DeferredFrameResourceSet@2@PEBUViewResources@62@PEBUFrameInputs@ViewOverlayStage@2@UExtent2D@2@_KAEAUDeferredFrameGraphResources@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildEntityIdPass(class ya::Re
+?buildForwardOpaquePass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@UExtent2D@2@_KAEAUDeferredFrameGraphResources@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildForwardOpaquePass(class y
+?buildForwardTransparentPass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@AEBURenderStageContext@2@PEBUFrameInputs@ViewOverlayStage@2@PEBUViewResources@DeferredFrameResourceSet@2@UExtent2D@2@_KAEAUDeferredFrameGraphResources@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildForwardTransparentPass(cl
+?buildFrameData@FogStage@ya@@QEBA?AUFrameData@Fog@ScreenSpace@slang_types@2@AEBURenderStageContext@2@@Z  # public: struct ya::slang_types::ScreenSpace::Fog::FrameData __cdecl ya::FogStage
+?buildFrameData@SSAOStage@ya@@QEBA?AUFrameData@SSAO@DeferredRender@slang_types@2@AEBURenderStageContext@2@@Z  # public: struct ya::slang_types::DeferredRender::SSAO::FrameData __cdecl ya::SSAO
+?buildFrameData@SSRStage@ya@@QEBA?AUFrameData@SSR@ScreenSpace@slang_types@2@AEBURenderStageContext@2@@Z  # public: struct ya::slang_types::ScreenSpace::SSR::FrameData __cdecl ya::SSRStage
+?buildFrameData@Sprite2DStage@ya@@SA?AUFrameData@Sprite2DWorld@slang_types@2@AEBURenderStageContext@2@@Z  # public: static struct ya::slang_types::Sprite2DWorld::FrameData __cdecl ya::Spri
+?buildFrameData@TaaStage@ya@@QEBA?AUFrameData@TAA@ScreenSpace@slang_types@2@AEBUTaaViewDecision@2@AEBUTaaViewHistory@2@AEBURenderStageContext@2@@Z  # public: struct ya::slang_types::ScreenSpace::TAA::FrameData __cdecl ya::TaaStage
+?buildFramePayload@BasicShadowMapTechnique@ya@@AEBA?AUBasicShadowFramePayload@2@IAEBUViewRenderData@2@@Z  # private: struct ya::BasicShadowFramePayload __cdecl ya::BasicShadowMapTechnique:
+?buildGBufferPass@DeferredRenderPipeline@ya@@AEAA?AUDeferredPassOutputs@2@AEBUDeferredPassCommonInputs@2@AEBUDeferredPassResourceInputs@2@@Z  # private: struct ya::DeferredPassOutputs __cdecl ya::DeferredRenderPipeline::buil
+?buildGBufferSnapshotFormats@DeferredRenderPipeline@ya@@AEBA?AURenderAttachmentFormats@2@XZ  # private: struct ya::RenderAttachmentFormats __cdecl ya::DeferredRenderPipeline::
+?buildImportFrameBuffersPass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@AEBUBinding@DeferredFrameResourceSet@2@_NAEAUDeferredFrameGraphResources@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildImportFrameBuffersPass(cl
+?buildLightInstanceBuffer@DeferredFrameResourceSet@ya@@SA?AV?$vector@ULightInstance@LightPass@DeferredRender@slang_types@ya@@V?$allocator@ULightInstance@LightPass@DeferredRender@slang_types@ya@@@std@@@std@@AEBUViewRenderData@2@AEBU?$LightShadowSelection@$05@2@AEBUShadowRuntimeState@2@PEAI@Z  # public: static class std::vector<struct ya::slang_types::DeferredRender::LightPa
+?buildLightPass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@AEBURenderStageContext@2@AEBUBinding@DeferredFrameResourceSet@2@PEBUViewResources@62@PEBUEnvironmentLightingSceneResources@2@U?$Handle@UDescriptorSetHandleTag@ya@@@@UExtent2D@2@_KAEAUDeferredFrameGraphResources@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildLightPass(class ya::Rende
+?buildNormalSettings@DebugRenderSystem@ya@@QEBA?AUDebugNormalSettings@2@XZ  # public: struct ya::DebugNormalSettings __cdecl ya::DebugRenderSystem::buildNorma
+?buildOverlayFrameInputs@DeferredRenderPipeline@ya@@AEBA?AUFrameInputs@ViewOverlayStage@2@AEBURenderPipelineFrameContext@2@AEAUEnvironmentLightingSceneResources@2@AEAU?$Handle@UDescriptorSetHandleTag@ya@@@@@Z  # private: struct ya::ViewOverlayStage::FrameInputs __cdecl ya::DeferredRenderPipe
+?buildPipelineDebugOutputCatalog@RenderRuntime@ya@@AEBA?AURenderPipelineDebugOutputCatalog@2@I_K@Z  # private: struct ya::RenderPipelineDebugOutputCatalog __cdecl ya::RenderRuntime::
+?buildPostprocessPass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@PEBUViewResources@DeferredFrameResourceSet@2@PEAUFrameContext@2@UExtent2D@2@_N_KAEAUDeferredFrameGraphResources@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildPostprocessPass(class ya:
+?buildRenderDocPanelState@RenderDiagnosticsService@ya@@QEBA?AURenderDocPanelState@12@XZ  # public: struct ya::RenderDiagnosticsService::RenderDocPanelState __cdecl ya::Ren
+?buildSSAOPass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@AEBURenderStageContext@2@AEBUBinding@DeferredFrameResourceSet@2@AEBUViewTargetLease@2@PEBUViewResources@62@_K_NAEAUDeferredFrameGraphResources@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildSSAOPass(class ya::Render
+?buildSceneSnapshots@ya@@YA?AVExtractedSceneRender@1@USceneRenderPlan@1@AEBV?$function@$$A6A?AV?$shared_ptr@$$CBUSceneSnapshot@ya@@@std@@AEAUScene@ya@@@Z@std@@@Z  # class ya::ExtractedSceneRender __cdecl ya::buildSceneSnapshots(struct ya::SceneR
+?buildSettingsSnapshot@DebugRenderSystem@ya@@QEBA?AUSettingsSnapshot@DebugPrimitives@2@XZ  # public: struct ya::DebugPrimitives::SettingsSnapshot __cdecl ya::DebugRenderSyst
+?buildSettingsSnapshot@DeferredRenderPipeline@ya@@QEBA?AURenderPipelineSettings@2@XZ  # public: struct ya::RenderPipelineSettings __cdecl ya::DeferredRenderPipeline::bu
+?buildShadowPass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@AEBURenderStageContext@2@AEBUShadowPreparedView@2@_KAEAUDeferredFrameGraphResources@2@V?$optional@U?$RGHandle@URGPassHandleTag@ya@@@ya@@@std@@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildShadowPass(class ya::Rend
+?buildShadowState@DeferredRenderPipeline@ya@@AEBA?AUShadowRuntimeState@2@XZ  # private: struct ya::ShadowRuntimeState __cdecl ya::DeferredRenderPipeline::build
+?buildShadowState@ForwardRenderPipeline@ya@@AEBA?AUShadowRuntimeState@2@XZ  # private: struct ya::ShadowRuntimeState __cdecl ya::ForwardRenderPipeline::buildS
+?buildSkyboxFrameData@ViewOverlayStage@ya@@QEBA?AUFrameUBO@Skybox@slang_types@2@AEBURenderStageContext@2@@Z  # public: struct ya::slang_types::Skybox::FrameUBO __cdecl ya::ViewOverlayStage::b
+?buildSkyboxPass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@AEBURenderStageContext@2@AEBUBinding@DeferredFrameResourceSet@2@PEBUFrameInputs@ViewOverlayStage@2@UExtent2D@2@_KAEAUDeferredFrameGraphResources@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildSkyboxPass(class ya::Rend
+?buildSprite2DPass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@AEBURenderStageContext@2@PEBUViewResources@DeferredFrameResourceSet@2@UExtent2D@2@_KAEAUDeferredFrameGraphResources@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildSprite2DPass(class ya::Re
+?buildTaaPass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@AEBURenderStageContext@2@PEAVFrameRecording@2@AEBUViewTargetLease@2@PEBUScene@2@UExtent2D@2@_K_NAEAUDeferredFrameGraphResources@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildTaaPass(class ya::RenderG
+?buildTerrainMeshData@ya@@YA?AUEngineMeshData@1@AEBUTerrainMeshBuildDesc@1@@Z  # struct ya::EngineMeshData __cdecl ya::buildTerrainMeshData(struct ya::TerrainMes
+?buildTransparentLitPass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@AEBURenderStageContext@2@AEBUBinding@DeferredFrameResourceSet@2@PEBUViewResources@62@U?$Handle@UDescriptorSetHandleTag@ya@@@@UExtent2D@2@_KAEAUDeferredFrameGraphResources@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildTransparentLitPass(class 
+?buildView@SpotShadowMath@ya@@YA?AUSpotShadowView@12@AEBU?$vec@$02M$0A@@glm@@0MMM@Z  # struct ya::SpotShadowMath::SpotShadowView __cdecl ya::SpotShadowMath::buildView(
+?buildViewGraph@DeferredRenderPipeline@ya@@AEAA_NAEAVRenderGraph@2@AEBURenderPipelineFrameContext@2@AEAURenderStageContext@2@AEBUShadowPreparedView@2@IIAEAUFrameInputs@ViewOverlayStage@2@AEAUEnvironmentLightingSceneResources@2@U?$Handle@UDescriptorSetHandleTag@ya@@@@AEAUFrameContext@2@AEAUDeferredFrameGraphResources@2@AEBUViewTargetLease@2@V?$optional@U?$RGHandle@URGPassHandleTag@ya@@@ya@@@std@@@Z  # private: bool __cdecl ya::DeferredRenderPipeline::buildViewGraph(class ya::Rende
+?buildViewPayloads@ShadowFrameResources@ya@@CA?AUViewPayloads@12@AEBUBasicShadowFramePayload@2@@Z  # private: static struct ya::ShadowFrameResources::ViewPayloads __cdecl ya::Shadow
+?buildViewSnapshotFormats@DeferredRenderPipeline@ya@@AEBA?AURenderAttachmentFormats@2@XZ  # private: struct ya::RenderAttachmentFormats __cdecl ya::DeferredRenderPipeline::
+?buildViewportDebugCatalog@ya@@YA?AURenderViewportDebugCatalog@1@AEBUViewportDebugCatalogInput@1@@Z  # struct ya::RenderViewportDebugCatalog __cdecl ya::buildViewportDebugCatalog(stru
+?buildViewportSnapshot@RenderRuntime@ya@@QEBA?AURenderViewportSnapshot@2@I_KPEAUScene@2@@Z  # public: struct ya::RenderViewportSnapshot __cdecl ya::RenderRuntime::buildViewpo
+?buildWorldProbePass@DeferredRenderPipeline@ya@@AEAAXAEAVRenderGraph@2@AEBURenderStageContext@2@UExtent2D@2@_K_NAEAUDeferredFrameGraphResources@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::buildWorldProbePass(class ya::
+?calculateSceneFamilySkinningCapacity@ya@@YA?AV?$optional@I@std@@II@Z  # class std::optional<unsigned int> __cdecl ya::calculateSceneFamilySkinningCapaci
+?canSwitchRenderAPI@RenderRuntime@ya@@QEBA_NW4T@ERenderAPI@2@@Z  # public: bool __cdecl ya::RenderRuntime::canSwitchRenderAPI(enum ya::ERenderAPI::
+?cancelInflightBatch@TerrainProcessor@ya@@AEAAXAEAUSceneWork@12@W4entity@entt@@@Z  # private: void __cdecl ya::TerrainProcessor::cancelInflightBatch(struct ya::Terra
+?captureShadowSettings@DeferredRenderPipeline@ya@@AEAAXAEBURenderPipelineFrameContext@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::captureShadowSettings(struct y
+?captureShadowSettings@ForwardRenderPipeline@ya@@AEAAXAEBURenderPipelineFrameContext@2@@Z  # private: void __cdecl ya::ForwardRenderPipeline::captureShadowSettings(struct ya
+?clampTerrainGridResolution@ya@@YAII@Z  # unsigned int __cdecl ya::clampTerrainGridResolution(unsigned int)
+?cleanupEnvironmentLightingState@EnvironmentLightingProcessor@ya@@AEAAXAEAUSceneWork@12@W4entity@entt@@@Z  # private: void __cdecl ya::EnvironmentLightingProcessor::cleanupEnvironmentLighti
+?cleanupSkyboxState@EnvironmentLightingProcessor@ya@@AEAAXAEAUSceneWork@12@W4entity@entt@@@Z  # private: void __cdecl ya::EnvironmentLightingProcessor::cleanupSkyboxState(struc
+?cleanupTerrainState@TerrainProcessor@ya@@AEAAXAEAUSceneWork@12@W4entity@entt@@@Z  # private: void __cdecl ya::TerrainProcessor::cleanupTerrainState(struct ya::Terra
+?clear@DerivedDirtyQueue@ya@@QEAAXXZ  # public: void __cdecl ya::DerivedDirtyQueue::clear(void) __ptr64
+?clear@FrameRecordingPool@ya@@QEAAXXZ  # public: void __cdecl ya::FrameRecordingPool::clear(void) __ptr64
+?clear@SceneSkinningCache@ya@@QEAAXXZ  # public: void __cdecl ya::SceneSkinningCache::clear(void) __ptr64
+?clear@ScreenSpaceEffectRegistry@ya@@QEAAXXZ  # public: void __cdecl ya::ScreenSpaceEffectRegistry::clear(void) __ptr64
+?clear@ViewTargetStore@ya@@QEAAXXZ  # public: void __cdecl ya::ViewTargetStore::clear(void) __ptr64
+?clearAllResolveState@EnvironmentLightingProcessor@ya@@AEAAXXZ  # private: void __cdecl ya::EnvironmentLightingProcessor::clearAllResolveState(voi
+?clearDrainSink@WorldProbeRecorder@ya@@QEAAXXZ  # public: void __cdecl ya::WorldProbeRecorder::clearDrainSink(void) __ptr64
+?clearPendingResolveStates@EnvironmentLightingProcessor@ya@@QEAAXXZ  # public: void __cdecl ya::EnvironmentLightingProcessor::clearPendingResolveStates
+?clearPendingResolveStates@TerrainProcessor@ya@@QEAAXXZ  # public: void __cdecl ya::TerrainProcessor::clearPendingResolveStates(void) __ptr
+?clearPendingResourceRefresh@DeferredRenderPipeline@ya@@AEAAXW4EDeferredPendingResourceRefresh@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::clearPendingResourceRefresh(en
+?clearPendingResourceRefresh@ForwardRenderPipeline@ya@@AEAAXW4EForwardPendingResourceRefresh@2@@Z  # private: void __cdecl ya::ForwardRenderPipeline::clearPendingResourceRefresh(enu
+?clearRuntimeMaterials@FMaterialSlotRuntimeState@ya@@QEAAXXZ  # public: void __cdecl ya::FMaterialSlotRuntimeState::clearRuntimeMaterials(void) 
+?clearSelectedSources@SceneWork@EnvironmentLightingProcessor@ya@@QEAAXXZ  # public: void __cdecl ya::EnvironmentLightingProcessor::SceneWork::clearSelectedS
+?clearShared@MaterialRuntimeCache@ya@@SAXXZ  # public: static void __cdecl ya::MaterialRuntimeCache::clearShared(void)
+?clearTextureBinding@PBRMaterial@ya@@QEAAXW4EResource@12@@Z  # public: void __cdecl ya::PBRMaterial::clearTextureBinding(enum ya::PBRMaterial::
+?clearTextureBinding@PhongMaterial@ya@@QEAAXW4EResource@12@@Z  # public: void __cdecl ya::PhongMaterial::clearTextureBinding(enum ya::PhongMateri
+?clearTextureBinding@UnlitMaterial@ya@@QEAAXW4EResource@12@@Z  # public: void __cdecl ya::UnlitMaterial::clearTextureBinding(enum ya::UnlitMateri
+?clearTextureBindings@PBRMaterial@ya@@QEAAXXZ  # public: void __cdecl ya::PBRMaterial::clearTextureBindings(void) __ptr64
+?clearTextureBindings@PhongMaterial@ya@@QEAAXXZ  # public: void __cdecl ya::PhongMaterial::clearTextureBindings(void) __ptr64
+?clearTextureBindings@UnlitMaterial@ya@@QEAAXXZ  # public: void __cdecl ya::UnlitMaterial::clearTextureBindings(void) __ptr64
+?clearTick@SceneRenderScheduler@ya@@QEAAXXZ  # public: void __cdecl ya::SceneRenderScheduler::clearTick(void) __ptr64
+?collectCompletedCapture@WorldProbePass@ya@@QEAAXXZ  # public: void __cdecl ya::WorldProbePass::collectCompletedCapture(void) __ptr64
+?collectViewOutput@DeferredRenderPipeline@ya@@AEBA?AURenderViewOutput@2@AEBVRenderGraphExecutionResult@2@AEBUDeferredFrameGraphResources@2@PEBUSceneViewTask@2@_K_N@Z  # private: struct ya::RenderViewOutput __cdecl ya::DeferredRenderPipeline::collect
+?collectViewOutput@ForwardRenderPipeline@ya@@AEBA?AURenderViewOutput@2@AEBVRenderGraphExecutionResult@2@PEBUSceneViewTask@2@_KUExtent2D@2@_N@Z  # private: struct ya::RenderViewOutput __cdecl ya::ForwardRenderPipeline::collectV
+?commandBuffer@FrameRecording@ya@@QEBAPEAVCommandBuffer@2@XZ  # public: class ya::CommandBuffer * __ptr64 __cdecl ya::FrameRecording::commandBuf
+?configureRenderContext@RenderDiagnosticsService@ya@@AEAAXXZ  # private: void __cdecl ya::RenderDiagnosticsService::configureRenderContext(void)
+?contains@DerivedDirtyQueue@ya@@QEBA_NW4entity@entt@@@Z  # public: bool __cdecl ya::DerivedDirtyQueue::contains(enum entt::entity)const __p
+?createAllocation@ViewTargetStore@ya@@AEAA?AV?$shared_ptr@UViewTargetAllocation@ya@@@std@@AEBUViewTargetRequest@2@@Z  # private: class std::shared_ptr<struct ya::ViewTargetAllocation> __cdecl ya::View
+?createDeviceServices@RenderRuntime@ya@@AEAA_NAEBUInitDesc@12@@Z  # private: bool __cdecl ya::RenderRuntime::createDeviceServices(struct ya::RenderR
+?currentHostTick@TerrainProcessor@ya@@AEBA_KXZ  # private: unsigned __int64 __cdecl ya::TerrainProcessor::currentHostTick(void)con
+?currentImageShared@SurfacePresentation@ya@@QEBA?AV?$shared_ptr@UImageResource@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::ImageResource> __cdecl ya::SurfacePrese
+?currentRenderProfile@ya@@YAAEBURenderProfile@1@XZ  # struct ya::RenderProfile const & __ptr64 __cdecl ya::currentRenderProfile(void)
+?currentRenderTierName@ya@@YA?AV?$basic_string_view@DU?$char_traits@D@std@@@std@@XZ  # class std::basic_string_view<char,struct std::char_traits<char> > __cdecl ya::cu
+?currentShadowSettings@DeferredRenderPipeline@ya@@AEBA?AUShadowSettings@2@XZ  # private: struct ya::ShadowSettings __cdecl ya::DeferredRenderPipeline::currentSh
+?currentShadowSettings@ForwardRenderPipeline@ya@@AEBA?AUShadowSettings@2@XZ  # private: struct ya::ShadowSettings __cdecl ya::ForwardRenderPipeline::currentSha
+?decideTaaHistory@ya@@YA?AUTaaViewDecision@1@AEBUTaaViewHistory@1@_KPEBUScene@1@UExtent2D@1@W4T@EFormat@1@U?$vec@$02M$0A@@glm@@M@Z  # struct ya::TaaViewDecision __cdecl ya::decideTaaHistory(struct ya::TaaViewHistor
+?declaredViewCount@SceneRenderScheduler@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::SceneRenderScheduler::declaredViewCount(voi
+?destroy@?$MaterialFactoryInternal@UTypeIndex@ya@@@detail@ya@@QEAAXXZ  # public: void __cdecl ya::detail::MaterialFactoryInternal<struct ya::TypeIndex>::
+?destroy@BasicShadowMapTechnique@ya@@UEAAXXZ  # public: virtual void __cdecl ya::BasicShadowMapTechnique::destroy(void) __ptr64
+?destroy@DebugRenderSystem@ya@@QEAAXXZ  # public: void __cdecl ya::DebugRenderSystem::destroy(void) __ptr64
+?destroy@DeferredFrameResourceSet@ya@@QEAAXXZ  # public: void __cdecl ya::DeferredFrameResourceSet::destroy(void) __ptr64
+?destroy@FogStage@ya@@UEAAXXZ  # public: virtual void __cdecl ya::FogStage::destroy(void) __ptr64
+?destroy@ForwardFrameResourceSet@ya@@QEAAXXZ  # public: void __cdecl ya::ForwardFrameResourceSet::destroy(void) __ptr64
+?destroy@ForwardViewAuxPasses@ya@@QEAAXXZ  # public: void __cdecl ya::ForwardViewAuxPasses::destroy(void) __ptr64
+?destroy@FrameRecordingPool@ya@@QEAAXXZ  # public: void __cdecl ya::FrameRecordingPool::destroy(void) __ptr64
+?destroy@LightStage@ya@@UEAAXXZ  # public: virtual void __cdecl ya::LightStage::destroy(void) __ptr64
+?destroy@SSAOStage@ya@@UEAAXXZ  # public: virtual void __cdecl ya::SSAOStage::destroy(void) __ptr64
+?destroy@SSRStage@ya@@UEAAXXZ  # public: virtual void __cdecl ya::SSRStage::destroy(void) __ptr64
+?destroy@ShadowFrameResources@ya@@QEAAXXZ  # public: void __cdecl ya::ShadowFrameResources::destroy(void) __ptr64
+?destroy@Sprite2DStage@ya@@UEAAXXZ  # public: virtual void __cdecl ya::Sprite2DStage::destroy(void) __ptr64
+?destroy@TaaStage@ya@@UEAAXXZ  # public: virtual void __cdecl ya::TaaStage::destroy(void) __ptr64
+?destroy@ViewOverlayStage@ya@@UEAAXXZ  # public: virtual void __cdecl ya::ViewOverlayStage::destroy(void) __ptr64
+?destroy@WorldDrawPipelines@ya@@QEAAXXZ  # public: void __cdecl ya::WorldDrawPipelines::destroy(void) __ptr64
+?destroy@WorldDrawRecorder@ya@@QEAAXXZ  # public: void __cdecl ya::WorldDrawRecorder::destroy(void) __ptr64
+?destroy@WorldProbePass@ya@@QEAAXXZ  # public: void __cdecl ya::WorldProbePass::destroy(void) __ptr64
+?destroyRenderBackend@RenderRuntime@ya@@AEAAXXZ  # private: void __cdecl ya::RenderRuntime::destroyRenderBackend(void) __ptr64
+?destroyShadowResources@DeferredRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::DeferredRenderPipeline::destroyShadowResources(void) _
+?disableTextureParam@PhongMaterial@ya@@QEAAXW4EResource@12@@Z  # public: void __cdecl ya::PhongMaterial::disableTextureParam(enum ya::PhongMateri
+?disableTextureParam@UnlitMaterial@ya@@QEAAXW4EResource@12@@Z  # public: void __cdecl ya::UnlitMaterial::disableTextureParam(enum ya::UnlitMateri
+?disableTextureParams@PBRMaterial@ya@@QEAAXW4EResource@12@@Z  # public: void __cdecl ya::PBRMaterial::disableTextureParams(enum ya::PBRMaterial:
+?draw@DebugRenderSystem@ya@@QEAAXPEAVCommandBuffer@2@IIAEBU?$mat@$03$03M$0A@@glm@@1I@Z  # public: void __cdecl ya::DebugRenderSystem::draw(class ya::CommandBuffer * __ptr
+?drawBillboards@ViewOverlayStage@ya@@AEAAXAEBURenderStageContext@2@AEBUFrameInputs@12@AEBUOverlayPassBindings@2@@Z  # private: void __cdecl ya::ViewOverlayStage::drawBillboards(struct ya::RenderStag
+?drawDebug@ForwardViewAuxPasses@ya@@QEAAXAEBUDrawContext@12@@Z  # public: void __cdecl ya::ForwardViewAuxPasses::drawDebug(struct ya::ForwardViewA
+?drawDirectionOverlay@ForwardViewAuxPasses@ya@@QEAAXAEBUDrawContext@12@@Z  # public: void __cdecl ya::ForwardViewAuxPasses::drawDirectionOverlay(struct ya::F
+?drawOverlay@ViewOverlayStage@ya@@AEAAXAEBURenderStageContext@2@AEBUFrameInputs@12@@Z  # private: void __cdecl ya::ViewOverlayStage::drawOverlay(struct ya::RenderStageCo
+?drawSimple@ForwardViewAuxPasses@ya@@QEAAXAEBUDrawContext@12@@Z  # public: void __cdecl ya::ForwardViewAuxPasses::drawSimple(struct ya::ForwardView
+?drawSkybox@ForwardViewAuxPasses@ya@@QEAAXAEBUDrawContext@12@@Z  # public: void __cdecl ya::ForwardViewAuxPasses::drawSkybox(struct ya::ForwardView
+?drawSkybox@ViewOverlayStage@ya@@AEAAXAEBURenderStageContext@2@AEBUSkyboxInput@FrameInputs@12@@Z  # private: void __cdecl ya::ViewOverlayStage::drawSkybox(struct ya::RenderStageCon
+?drawSprites@Sprite2DStage@ya@@AEAAXAEBURenderStageContext@2@AEBUSprite2DPassBindings@2@@Z  # private: void __cdecl ya::Sprite2DStage::drawSprites(struct ya::RenderStageConte
+?drawWorldGrid@ViewOverlayStage@ya@@AEAAXAEBURenderStageContext@2@@Z  # private: void __cdecl ya::ViewOverlayStage::drawWorldGrid(struct ya::RenderStage
+?dropEntityWork@GameplayResourceBinding@ya@@AEAAXAEAUSceneWork@12@W4entity@entt@@@Z  # private: void __cdecl ya::GameplayResourceBinding::dropEntityWork(struct ya::Gam
+?dropScenesAbsentFrom@SceneSkinningCache@ya@@QEAAXV?$span@QEAUScene@ya@@$0?0@std@@@Z  # public: void __cdecl ya::SceneSkinningCache::dropScenesAbsentFrom(class std::spa
+?dropWork@EnvironmentLightingProcessor@ya@@AEAAXAEAUSceneWork@12@@Z  # private: void __cdecl ya::EnvironmentLightingProcessor::dropWork(struct ya::Envi
+?dropWork@GameplayResourceBinding@ya@@AEAAXAEAUSceneWork@12@@Z  # private: void __cdecl ya::GameplayResourceBinding::dropWork(struct ya::GameplayR
+?dropWork@TerrainProcessor@ya@@AEAAXAEAUSceneWork@12@@Z  # private: void __cdecl ya::TerrainProcessor::dropWork(struct ya::TerrainProcessor
+?empty@DerivedDirtyQueue@ya@@QEBA_NXZ  # public: bool __cdecl ya::DerivedDirtyQueue::empty(void)const __ptr64
+?empty@ScreenSpaceEffectRegistry@ya@@QEBA_NXZ  # public: bool __cdecl ya::ScreenSpaceEffectRegistry::empty(void)const __ptr64
+?endFrameCommandBuffer@RenderRuntime@ya@@QEAAXPEAVCommandBuffer@2@@Z  # public: void __cdecl ya::RenderRuntime::endFrameCommandBuffer(class ya::CommandB
+?enqueue@DerivedDirtyQueue@ya@@QEAA_NW4entity@entt@@@Z  # public: bool __cdecl ya::DerivedDirtyQueue::enqueue(enum entt::entity) __ptr64
+?enqueueBillboard@GameplayResourceBinding@ya@@AEAAXAEAUSceneWork@12@W4entity@entt@@@Z  # private: void __cdecl ya::GameplayResourceBinding::enqueueBillboard(struct ya::G
+?enqueueEnvironment@EnvironmentLightingProcessor@ya@@QEAAXPEBV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@@Z  # public: void __cdecl ya::EnvironmentLightingProcessor::enqueueEnvironment(class 
+?enqueueFromHeightMapSlot@TerrainProcessor@ya@@AEAAXPEBV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@@Z  # private: void __cdecl ya::TerrainProcessor::enqueueFromHeightMapSlot(class entt:
+?enqueueFromSlotUpdate@GameplayResourceBinding@ya@@AEAAXPEBV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@W4EDirtyWork@12@@Z  # private: void __cdecl ya::GameplayResourceBinding::enqueueFromSlotUpdate(class e
+?enqueueSkybox@EnvironmentLightingProcessor@ya@@QEAAXPEBV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@@Z  # public: void __cdecl ya::EnvironmentLightingProcessor::enqueueSkybox(class entt:
+?enqueueTerrain@TerrainProcessor@ya@@AEAAXAEAUSceneWork@12@W4entity@entt@@@Z  # private: void __cdecl ya::TerrainProcessor::enqueueTerrain(struct ya::TerrainPro
+?ensureImages@TaaStage@ya@@AEAAPEAUViewImages@12@_KUExtent2D@2@W4T@EFormat@2@@Z  # private: struct ya::TaaStage::ViewImages * __ptr64 __cdecl ya::TaaStage::ensureI
+?ensurePipelines@WorldProbePass@ya@@AEAAXXZ  # private: void __cdecl ya::WorldProbePass::ensurePipelines(void) __ptr64
+?ensureResources@WorldDrawRecorder@ya@@AEAAXXZ  # private: void __cdecl ya::WorldDrawRecorder::ensureResources(void) __ptr64
+?ensureResources@WorldProbePass@ya@@AEAAXXZ  # private: void __cdecl ya::WorldProbePass::ensureResources(void) __ptr64
+?ensureViewDescriptors@DeferredFrameResourceSet@ya@@AEAA_NAEAVFrameRecording@2@AEAUBinding@12@@Z  # private: bool __cdecl ya::DeferredFrameResourceSet::ensureViewDescriptors(class 
+?ensureViewDescriptors@ForwardFrameResourceSet@ya@@AEAA_NAEAVFrameRecording@2@AEAUBinding@12@@Z  # private: bool __cdecl ya::ForwardFrameResourceSet::ensureViewDescriptors(class y
+?ensureViewDescriptors@ShadowFrameResources@ya@@AEAA_NAEAVFrameRecording@2@AEAUBinding@12@III@Z  # private: bool __cdecl ya::ShadowFrameResources::ensureViewDescriptors(class ya::
+?entryCount@SceneSkinningCache@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::SceneSkinningCache::entryCount(void)const _
+?entryFor@SceneSkinningCache@ya@@AEAAAEAUEntry@12@PEAUScene@2@_K@Z  # private: struct ya::SceneSkinningCache::Entry & __ptr64 __cdecl ya::SceneSkinnin
+?erase@DerivedDirtyQueue@ya@@QEAAXW4entity@entt@@@Z  # public: void __cdecl ya::DerivedDirtyQueue::erase(enum entt::entity) __ptr64
+?execute@FogStage@ya@@UEAAXAEBURenderStageContext@2@@Z  # public: virtual void __cdecl ya::FogStage::execute(struct ya::RenderStageContext
+?execute@LightStage@ya@@QEAAXAEBURenderStageContext@2@U?$Handle@UDescriptorSetHandleTag@ya@@@@111@Z  # public: void __cdecl ya::LightStage::execute(struct ya::RenderStageContext const
+?execute@LightStage@ya@@UEAAXAEBURenderStageContext@2@@Z  # public: virtual void __cdecl ya::LightStage::execute(struct ya::RenderStageConte
+?execute@SSAOStage@ya@@UEAAXAEBURenderStageContext@2@@Z  # public: virtual void __cdecl ya::SSAOStage::execute(struct ya::RenderStageContex
+?execute@SSRStage@ya@@UEAAXAEBURenderStageContext@2@@Z  # public: virtual void __cdecl ya::SSRStage::execute(struct ya::RenderStageContext
+?execute@Sprite2DStage@ya@@UEAAXAEBURenderStageContext@2@@Z  # public: virtual void __cdecl ya::Sprite2DStage::execute(struct ya::RenderStageCo
+?execute@TaaStage@ya@@UEAAXAEBURenderStageContext@2@@Z  # public: virtual void __cdecl ya::TaaStage::execute(struct ya::RenderStageContext
+?execute@ViewOverlayStage@ya@@UEAAXAEBURenderStageContext@2@@Z  # public: virtual void __cdecl ya::ViewOverlayStage::execute(struct ya::RenderStag
+?executeOverlay@ViewOverlayStage@ya@@QEAAXAEBURenderStageContext@2@AEBUFrameInputs@12@AEBUOverlayPassBindings@2@@Z  # public: void __cdecl ya::ViewOverlayStage::executeOverlay(struct ya::RenderStage
+?executeShadowPass@ForwardRenderPipeline@ya@@AEAA?AUShadowPreparedView@2@AEBURenderPipelineFrameContext@2@AEAURenderStageContext@2@@Z  # private: struct ya::ShadowPreparedView __cdecl ya::ForwardRenderPipeline::execut
+?executeSkybox@ViewOverlayStage@ya@@QEAAXAEBURenderStageContext@2@AEBUSkyboxInput@FrameInputs@12@@Z  # public: void __cdecl ya::ViewOverlayStage::executeSkybox(struct ya::RenderStageC
+?executeSprites@Sprite2DStage@ya@@QEAAXAEBURenderStageContext@2@AEBUSprite2DPassBindings@2@@Z  # public: void __cdecl ya::Sprite2DStage::executeSprites(struct ya::RenderStageCon
+?exportGraphOutputs@deferred_frame_graph_passes@ya@@YAXAEAVRenderGraph@2@AEBUDeferredFrameGraphResources@2@_K_N@Z  # void __cdecl ya::deferred_frame_graph_passes::exportGraphOutputs(class ya::Rende
+?finalizeCompletedJobs@OffscreenTaskService@ya@@AEAAXXZ  # private: void __cdecl ya::OffscreenTaskService::finalizeCompletedJobs(void) __pt
+?find@ViewTargetAllocation@ya@@QEBA?AV?$shared_ptr@UImageResource@ya@@@std@@W4EViewAttachment@2@@Z  # public: class std::shared_ptr<struct ya::ImageResource> __cdecl ya::ViewTargetAl
+?findEnvironmentLightingState@SceneWork@EnvironmentLightingProcessor@ya@@QEBAPEBUEnvironmentLightingRuntimeState@3@W4entity@entt@@@Z  # public: struct ya::EnvironmentLightingRuntimeState const * __ptr64 __cdecl ya::E
+?findFirstReadyEnvironmentLightingState@SceneWork@EnvironmentLightingProcessor@ya@@QEBAPEBUEnvironmentLightingRuntimeState@3@XZ  # public: struct ya::EnvironmentLightingRuntimeState const * __ptr64 __cdecl ya::E
+?findFirstReadySkyboxState@SceneWork@EnvironmentLightingProcessor@ya@@QEBAPEBUSkyboxRuntimeState@3@XZ  # public: struct ya::SkyboxRuntimeState const * __ptr64 __cdecl ya::EnvironmentLig
+?findFirstSceneEnvironmentLightingState@EnvironmentLightingProcessor@ya@@QEBAPEBUEnvironmentLightingRuntimeState@2@PEAUScene@2@@Z  # public: struct ya::EnvironmentLightingRuntimeState const * __ptr64 __cdecl ya::E
+?findFirstSceneSkyboxState@EnvironmentLightingProcessor@ya@@QEBAPEBUSkyboxRuntimeState@2@PEAUScene@2@@Z  # public: struct ya::SkyboxRuntimeState const * __ptr64 __cdecl ya::EnvironmentLig
+?findHistory@TaaStage@ya@@QEBAPEBUTaaViewHistory@2@_K@Z  # public: struct ya::TaaViewHistory const * __ptr64 __cdecl ya::TaaStage::findHist
+?findPublication@ViewTargetStore@ya@@QEBAPEBURenderViewOutput@2@I_K@Z  # public: struct ya::RenderViewOutput const * __ptr64 __cdecl ya::ViewTargetStore:
+?findSceneFamily@FrameRecording@ya@@QEAAPEAVSceneFamilyResources@2@AEBUSceneViewFamilyKey@2@@Z  # public: class ya::SceneFamilyResources * __ptr64 __cdecl ya::FrameRecording::fin
+?findSceneFamily@FrameRecording@ya@@QEBAPEBVSceneFamilyResources@2@AEBUSceneViewFamilyKey@2@@Z  # public: class ya::SceneFamilyResources const * __ptr64 __cdecl ya::FrameRecordin
+?findSceneWork@EnvironmentLightingProcessor@ya@@QEBAPEBUSceneWork@12@AEBUScene@2@@Z  # public: struct ya::EnvironmentLightingProcessor::SceneWork const * __ptr64 __cde
+?findSceneWork@GameplayResourceBinding@ya@@QEBAPEBUSceneWork@12@AEBUScene@2@@Z  # public: struct ya::GameplayResourceBinding::SceneWork const * __ptr64 __cdecl ya
+?findSkyboxState@SceneWork@EnvironmentLightingProcessor@ya@@QEBAPEBUSkyboxRuntimeState@3@W4entity@entt@@@Z  # public: struct ya::SkyboxRuntimeState const * __ptr64 __cdecl ya::EnvironmentLig
+?findSurfacePresentation@RenderRuntime@ya@@AEBAPEAUSurfacePresentation@2@USurfaceId@2@@Z  # private: struct ya::SurfacePresentation * __ptr64 __cdecl ya::RenderRuntime::fin
+?findTerrainState@TerrainProcessor@ya@@QEBAPEBUTerrainRuntimeState@2@AEBUScene@2@W4entity@entt@@@Z  # public: struct ya::TerrainRuntimeState const * __ptr64 __cdecl ya::TerrainProces
+?finish@FrameRecording@ya@@QEAA_NXZ  # public: bool __cdecl ya::FrameRecording::finish(void) __ptr64
+?finishRecording@WorldProbeRecorder@ya@@QEAA_NXZ  # public: bool __cdecl ya::WorldProbeRecorder::finishRecording(void) __ptr64
+?fitCascade@DirectionalShadowMath@ya@@YA?AU?$mat@$03$03M$0A@@glm@@AEBU?$vec@$02M$0A@@4@0MMMMI_N@Z  # struct glm::mat<4,4,float,0> __cdecl ya::DirectionalShadowMath::fitCascade(struc
+?fitSingleCascade@DirectionalShadowMath@ya@@YA?AUCascadeData@12@AEBU?$vec@$02M$0A@@glm@@0MI_N@Z  # struct ya::DirectionalShadowMath::CascadeData __cdecl ya::DirectionalShadowMath:
+?flightSlot@FrameRecording@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::FrameRecording::flightSlot(void)const __ptr64
+?fontHasAnyGlyph@ya@@YA_NAEBUFont@1@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # bool __cdecl ya::fontHasAnyGlyph(struct ya::Font const & __ptr64,class std::basi
+?frameCount@WorldProbeRecorder@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::WorldProbeRecorder::frameCount(void)const __ptr
+?frameLayout@WorldDrawPipelines@ya@@QEBAPEAUIDescriptorSetLayout@2@XZ  # public: struct ya::IDescriptorSetLayout * __ptr64 __cdecl ya::WorldDrawPipelines
+?frameResources@DeferredResourceContext@ya@@QEAAPEAVDeferredFrameResourceSet@2@XZ  # public: class ya::DeferredFrameResourceSet * __ptr64 __cdecl ya::DeferredResourc
+?frameResources@DeferredResourceContext@ya@@QEBAPEBVDeferredFrameResourceSet@2@XZ  # public: class ya::DeferredFrameResourceSet const * __ptr64 __cdecl ya::DeferredR
+?frameToken@FrameRecording@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::FrameRecording::frameToken(void)const __ptr
+?front@DerivedDirtyQueue@ya@@QEBA?AW4entity@entt@@XZ  # public: enum entt::entity __cdecl ya::DerivedDirtyQueue::front(void)const __ptr6
+?get@?$MaterialFactoryInternal@UTypeIndex@ya@@@detail@ya@@SAPEAU123@XZ  # public: static struct ya::detail::MaterialFactoryInternal<struct ya::TypeIndex> 
+?get@DebugRenderSystem@ya@@SAAEAU12@XZ  # public: static struct ya::DebugRenderSystem & __ptr64 __cdecl ya::DebugRenderSys
+?get@FrameRecordingPool@ya@@QEAAPEAVFrameRecording@2@I@Z  # public: class ya::FrameRecording * __ptr64 __cdecl ya::FrameRecordingPool::get(u
+?get@FrameRecordingPool@ya@@QEBAPEBVFrameRecording@2@I@Z  # public: class ya::FrameRecording const * __ptr64 __cdecl ya::FrameRecordingPool:
+?get@ViewportDebugCatalogCache@ya@@QEAAAEBUEntry@12@AEBUViewportDebugCatalogInput@2@@Z  # public: struct ya::ViewportDebugCatalogCache::Entry const & __ptr64 __cdecl ya::
+?get@WorldProbeRecorder@ya@@SAAEAV12@XZ  # public: static class ya::WorldProbeRecorder & __ptr64 __cdecl ya::WorldProbeReco
+?getActivePipeline@RenderPipelineController@ya@@QEBAPEAUIRenderPipeline@2@XZ  # public: struct ya::IRenderPipeline * __ptr64 __cdecl ya::RenderPipelineControlle
+?getActivePipeline@RenderRuntime@ya@@QEBAPEAUIRenderPipeline@2@XZ  # public: struct ya::IRenderPipeline * __ptr64 __cdecl ya::RenderRuntime::getActiv
+?getAppendedPassCount@FogStage@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::FogStage::getAppendedPassCount(void)const __ptr
+?getAppendedPassCount@SSRStage@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::SSRStage::getAppendedPassCount(void)const __ptr
+?getAppendedPassCount@TaaStage@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::TaaStage::getAppendedPassCount(void)const __ptr
+?getAutomationRenderDocCapturePath@RenderDiagnosticsService@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getAutomationRenderDocPassSummaryPath@RenderDiagnosticsService@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getBias@SSAOStage@ya@@QEBAMXZ  # public: float __cdecl ya::SSAOStage::getBias(void)const __ptr64
+?getBillboardFrameDSL@ViewOverlayStage@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::ViewO
+?getBillboardTextureDSL@ViewOverlayStage@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::ViewO
+?getBloomBlurDSL@PostProcessingStage@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::PostP
+?getBloomCompositeDSL@PostProcessingStage@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::PostP
+?getBloomExtractDSL@PostProcessingStage@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::PostP
+?getBlurDSL@BloomPostprocessing@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Bloom
+?getBlurPipeline@SSAOStage@ya@@QEBAPEAUIGraphicsPipeline@2@XZ  # public: struct ya::IGraphicsPipeline * __ptr64 __cdecl ya::SSAOStage::getBlurPip
+?getCompositeDSL@BloomPostprocessing@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Bloom
+?getCube2IrradiancePipeline@EnvironmentLightingProcessor@ya@@QEAAAEAUCubeMap2PBRIrradianceMap@2@XZ  # public: struct ya::CubeMap2PBRIrradianceMap & __ptr64 __cdecl ya::EnvironmentLig
+?getCube2PrefilterPipeline@EnvironmentLightingProcessor@ya@@QEAAAEAUCubeMap2PBRPrefilteredEnv@2@XZ  # public: struct ya::CubeMap2PBRPrefilteredEnv & __ptr64 __cdecl ya::EnvironmentLi
+?getCurrentPresentationImageIndex@DisplayComposer@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::DisplayComposer::getCurrentPresentationImageInd
+?getCurrentPresentationImageShared@DisplayComposer@ya@@QEBA?AV?$shared_ptr@UImageResource@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::ImageResource> __cdecl ya::DisplayCompo
+?getCurrentShadowSettings@ForwardRenderPipeline@ya@@QEBA?AUShadowSettings@2@XZ  # public: struct ya::ShadowSettings __cdecl ya::ForwardRenderPipeline::getCurrentS
+?getCylindrical2CubePipeline@EnvironmentLightingProcessor@ya@@QEAAAEAUEquidistantCylindrical2CubeMap@2@XZ  # public: struct ya::EquidistantCylindrical2CubeMap & __ptr64 __cdecl ya::Environm
+?getDebugDSL@ForwardViewAuxPasses@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Forwa
+?getDebugMode@ForwardViewAuxPasses@ya@@QEBA?AW4EDebugMode@12@XZ  # public: enum ya::ForwardViewAuxPasses::EDebugMode __cdecl ya::ForwardViewAuxPass
+?getDebugPipeline@ForwardViewAuxPasses@ya@@QEBAPEAUIGraphicsPipeline@2@XZ  # public: struct ya::IGraphicsPipeline * __ptr64 __cdecl ya::ForwardViewAuxPasses:
+?getDebugRenderSystem@RenderRuntime@ya@@QEBAAEAUDebugRenderSystem@2@XZ  # public: struct ya::DebugRenderSystem & __ptr64 __cdecl ya::RenderRuntime::getDeb
+?getDebugRenderSystem@ViewOverlayStage@ya@@QEBAPEAUDebugRenderSystem@2@XZ  # public: struct ya::DebugRenderSystem * __ptr64 __cdecl ya::ViewOverlayStage::get
+?getDebugSkinning@ViewOverlayStage@ya@@QEAAAEAUDebugSkinning@2@XZ  # public: struct ya::DebugSkinning & __ptr64 __cdecl ya::ViewOverlayStage::getDebu
+?getDebugSkinning@ViewOverlayStage@ya@@QEBAAEBUDebugSkinning@2@XZ  # public: struct ya::DebugSkinning const & __ptr64 __cdecl ya::ViewOverlayStage::g
+?getDebugUBO@ForwardViewAuxPasses@ya@@QEAAAEAUDebugUBO@12@XZ  # public: struct ya::ForwardViewAuxPasses::DebugUBO & __ptr64 __cdecl ya::ForwardV
+?getDebugUBO@ForwardViewAuxPasses@ya@@QEBAAEBUDebugUBO@12@XZ  # public: struct ya::ForwardViewAuxPasses::DebugUBO const & __ptr64 __cdecl ya::Fo
+?getDiagnosticsService@RenderRuntime@ya@@QEAAAEAURenderDiagnosticsService@2@XZ  # public: struct ya::RenderDiagnosticsService & __ptr64 __cdecl ya::RenderRuntime:
+?getDiagnosticsService@RenderRuntime@ya@@QEBAAEBURenderDiagnosticsService@2@XZ  # public: struct ya::RenderDiagnosticsService const & __ptr64 __cdecl ya::RenderRu
+?getDirectionalPass@BasicShadowMapTechnique@ya@@QEAAAEAVDirectionalShadowPass@2@XZ  # public: class ya::DirectionalShadowPass & __ptr64 __cdecl ya::BasicShadowMapTech
+?getDirectionalPass@BasicShadowMapTechnique@ya@@QEBAAEBVDirectionalShadowPass@2@XZ  # public: class ya::DirectionalShadowPass const & __ptr64 __cdecl ya::BasicShadowM
+?getDisplayImageEncoding@DeferredRenderPipeline@ya@@UEBA?AW4EImageEncoding@2@XZ  # public: virtual enum ya::EImageEncoding __cdecl ya::DeferredRenderPipeline::getD
+?getDisplayImageEncoding@ForwardRenderPipeline@ya@@UEBA?AW4EImageEncoding@2@XZ  # public: virtual enum ya::EImageEncoding __cdecl ya::ForwardRenderPipeline::getDi
+?getElapsedTimeSeconds@RenderRuntime@ya@@QEBANXZ  # public: double __cdecl ya::RenderRuntime::getElapsedTimeSeconds(void)const __ptr
+?getEnvironmentIrradianceState@SceneWork@EnvironmentLightingProcessor@ya@@QEBA?AW4EEnvironmentLightingIrradianceResolveState@3@W4entity@entt@@@Z  # public: enum ya::EEnvironmentLightingIrradianceResolveState __cdecl ya::Environm
+?getEnvironmentLightingDescriptorSetLayout@RenderRuntime@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Rende
+?getEnvironmentLightingPreview@SceneWork@EnvironmentLightingProcessor@ya@@QEBA?AUEnvironmentLightingPreviewInfo@3@W4entity@entt@@@Z  # public: struct ya::EnvironmentLightingPreviewInfo __cdecl ya::EnvironmentLightin
+?getEnvironmentLightingProcessor@RenderRuntime@ya@@QEBAPEAUEnvironmentLightingProcessor@2@XZ  # public: struct ya::EnvironmentLightingProcessor * __ptr64 __cdecl ya::RenderRunt
+?getEnvironmentPrefilterState@SceneWork@EnvironmentLightingProcessor@ya@@QEBA?AW4EEnvironmentLightingPrefilterResolveState@3@W4entity@entt@@@Z  # public: enum ya::EEnvironmentLightingPrefilterResolveState __cdecl ya::Environme
+?getEnvironmentSourceState@SceneWork@EnvironmentLightingProcessor@ya@@QEBA?AW4EEnvironmentLightingSourceResolveState@3@W4entity@entt@@@Z  # public: enum ya::EEnvironmentLightingSourceResolveState __cdecl ya::EnvironmentL
+?getExtractDSL@BloomPostprocessing@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Bloom
+?getFadeEdge@SSRStage@ya@@QEBAMXZ  # public: float __cdecl ya::SSRStage::getFadeEdge(void)const __ptr64
+?getFallbackSkyboxDescriptorSet@RenderRuntime@ya@@QEBA?AU?$Handle@UDescriptorSetHandleTag@ya@@@@XZ  # public: struct Handle<struct ya::DescriptorSetHandleTag> __cdecl ya::RenderRunti
+?getFrameAndLightDSL@DeferredFrameResourceSet@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Defer
+?getFrameDSL@SSRStage@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::SSRSt
+?getFrameDSL@ShadowFrameResources@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Shado
+?getFrameDSL@Sprite2DStage@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Sprit
+?getFrameGraphTopologies@RenderRuntime@ya@@QEBAAEBV?$vector@URGTopologyDescription@ya@@V?$allocator@URGTopologyDescription@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::RGTopologyDescription,class std::allocator<
+?getGBufferTextureDSL@LightStage@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Light
+?getHistoryBlend@TaaStage@ya@@QEBAMXZ  # public: float __cdecl ya::TaaStage::getHistoryBlend(void)const __ptr64
+?getHistoryImage@TaaStage@ya@@QEBA?AV?$shared_ptr@UImageResource@ya@@@std@@_KI@Z  # public: class std::shared_ptr<struct ya::ImageResource> __cdecl ya::TaaStage::ge
+?getHostTick@RenderRuntime@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::RenderRuntime::getHostTick(void)const __ptr
+?getImageViewHandle@PBRMaterial@ya@@QEBA?AU?$Handle@UImageViewHandleTag@ya@@@@W4EResource@12@@Z  # public: struct Handle<struct ya::ImageViewHandleTag> __cdecl ya::PBRMaterial::ge
+?getImageViewHandle@PhongMaterial@ya@@QEBA?AU?$Handle@UImageViewHandleTag@ya@@@@W4EResource@12@@Z  # public: struct Handle<struct ya::ImageViewHandleTag> __cdecl ya::PhongMaterial::
+?getImageViewHandle@UnlitMaterial@ya@@QEBA?AU?$Handle@UImageViewHandleTag@ya@@@@W4EResource@12@@Z  # public: struct Handle<struct ya::ImageViewHandleTag> __cdecl ya::UnlitMaterial::
+?getInputDSL@SSAOStage@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::SSAOS
+?getInputDSL@SSRStage@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::SSRSt
+?getIntensity@SSAOStage@ya@@QEBAMXZ  # public: float __cdecl ya::SSAOStage::getIntensity(void)const __ptr64
+?getIntensity@SSRStage@ya@@QEBAMXZ  # public: float __cdecl ya::SSRStage::getIntensity(void)const __ptr64
+?getLastShadowedPointLights@DeferredFrameResourceSet@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::DeferredFrameResourceSet::getLastShadowedPointL
+?getLiveSubmission@RenderRuntime@ya@@QEAAPEAVFrameRecording@2@I@Z  # public: class ya::FrameRecording * __ptr64 __cdecl ya::RenderRuntime::getLiveSub
+?getLiveSubmission@RenderRuntime@ya@@QEBAPEBVFrameRecording@2@I@Z  # public: class ya::FrameRecording const * __ptr64 __cdecl ya::RenderRuntime::getL
+?getMaterial@BillboardComponent@ya@@QEBAPEAUUnlitMaterial@2@XZ  # public: struct ya::UnlitMaterial * __ptr64 __cdecl ya::BillboardComponent::getMa
+?getMaterial@MeshRendererComponent@ya@@QEBAPEAUMaterial@2@_K@Z  # public: struct ya::Material * __ptr64 __cdecl ya::MeshRendererComponent::getMate
+?getMaterial@SkinnedMeshRendererComponent@ya@@QEBAPEAUMaterial@2@_K@Z  # public: struct ya::Material * __ptr64 __cdecl ya::SkinnedMeshRendererComponent::
+?getMaterialType@PBRMaterial@ya@@UEBAAEBUMaterialType@2@XZ  # public: virtual struct ya::MaterialType const & __ptr64 __cdecl ya::PBRMaterial:
+?getMaterialType@PhongMaterial@ya@@UEBAAEBUMaterialType@2@XZ  # public: virtual struct ya::MaterialType const & __ptr64 __cdecl ya::PhongMateria
+?getMaterialType@UnlitMaterial@ya@@UEBAAEBUMaterialType@2@XZ  # public: virtual struct ya::MaterialType const & __ptr64 __cdecl ya::UnlitMateria
+?getMaxCameraJump@TaaStage@ya@@QEBAMXZ  # public: float __cdecl ya::TaaStage::getMaxCameraJump(void)const __ptr64
+?getMaxDistance@SSRStage@ya@@QEBAMXZ  # public: float __cdecl ya::SSRStage::getMaxDistance(void)const __ptr64
+?getMaxShadowedPointLights@DeferredFrameResourceSet@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::DeferredFrameResourceSet::getMaxShadowedPointLi
+?getMesh@MeshRendererComponent@ya@@QEBAPEAUMesh@2@XZ  # public: struct ya::Mesh * __ptr64 __cdecl ya::MeshRendererComponent::getMesh(voi
+?getMesh@SkinnedMeshRendererComponent@ya@@QEBAPEAUMesh@2@XZ  # public: struct ya::Mesh * __ptr64 __cdecl ya::SkinnedMeshRendererComponent::getM
+?getMinStartOffset@SSRStage@ya@@QEBAMXZ  # public: float __cdecl ya::SSRStage::getMinStartOffset(void)const __ptr64
+?getOffscreenJobQueueService@EnvironmentLightingProcessor@ya@@QEBAAEBUOffscreenJobQueueService@2@XZ  # public: struct ya::OffscreenJobQueueService const & __ptr64 __cdecl ya::Environm
+?getOffscreenTaskService@RenderRuntime@ya@@QEAAAEAUOffscreenTaskService@2@XZ  # public: struct ya::OffscreenTaskService & __ptr64 __cdecl ya::RenderRuntime::get
+?getOffscreenTaskService@RenderRuntime@ya@@QEBAAEBUOffscreenTaskService@2@XZ  # public: struct ya::OffscreenTaskService const & __ptr64 __cdecl ya::RenderRuntim
+?getOverlayPipeline@ViewOverlayStage@ya@@QEBAPEAUIGraphicsPipeline@2@XZ  # public: struct ya::IGraphicsPipeline * __ptr64 __cdecl ya::ViewOverlayStage::get
+?getPBRFrameDSL@ForwardFrameResourceSet@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Forwa
+?getParams@PBRMaterial@ya@@QEBAAEBUPBRParamsData@PBRParams@DeferredRender@slang_types@2@XZ  # public: struct ya::slang_types::DeferredRender::PBRParams::PBRParamsData const &
+?getParams@PhongMaterial@ya@@QEBAAEBUPhongParamsData@PhongParams@DeferredRender@slang_types@2@XZ  # public: struct ya::slang_types::DeferredRender::PhongParams::PhongParamsData con
+?getParams@UnlitMaterial@ya@@QEBAAEBUUnlitParamsData@UnlitParams@DeferredRender@slang_types@2@XZ  # public: struct ya::slang_types::DeferredRender::UnlitParams::UnlitParamsData con
+?getParamsMut@PBRMaterial@ya@@QEAAAEAUPBRParamsData@PBRParams@DeferredRender@slang_types@2@XZ  # public: struct ya::slang_types::DeferredRender::PBRParams::PBRParamsData & __ptr
+?getParamsMut@PhongMaterial@ya@@QEAAAEAUPhongParamsData@PhongParams@DeferredRender@slang_types@2@XZ  # public: struct ya::slang_types::DeferredRender::PhongParams::PhongParamsData & _
+?getParamsMut@UnlitMaterial@ya@@QEAAAEAUUnlitParamsData@UnlitParams@DeferredRender@slang_types@2@XZ  # public: struct ya::slang_types::DeferredRender::UnlitParams::UnlitParamsData & _
+?getPendingRenderAPI@RenderRuntime@ya@@QEBA?AW4T@ERenderAPI@2@XZ  # public: enum ya::ERenderAPI::T __cdecl ya::RenderRuntime::getPendingRenderAPI(vo
+?getPendingRenderPipeline@RenderPipelineController@ya@@QEBA?AW4ERenderPipelineKind@2@XZ  # public: enum ya::ERenderPipelineKind __cdecl ya::RenderPipelineController::getPe
+?getPendingRenderPipeline@RenderRuntime@ya@@QEBA?AW4ERenderPipelineKind@2@XZ  # public: enum ya::ERenderPipelineKind __cdecl ya::RenderRuntime::getPendingRender
+?getPhongFrameDSL@ForwardFrameResourceSet@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Forwa
+?getPipeline@LightStage@ya@@QEBAPEAUIGraphicsPipeline@2@XZ  # public: struct ya::IGraphicsPipeline * __ptr64 __cdecl ya::LightStage::getPipeli
+?getPipeline@SSAOStage@ya@@QEBAPEAUIGraphicsPipeline@2@XZ  # public: struct ya::IGraphicsPipeline * __ptr64 __cdecl ya::SSAOStage::getPipelin
+?getPipeline@SSRStage@ya@@QEBAPEAUIGraphicsPipeline@2@XZ  # public: struct ya::IGraphicsPipeline * __ptr64 __cdecl ya::SSRStage::getPipeline
+?getPipelineLayout@SSRStage@ya@@QEBA?AV?$shared_ptr@UIPipelineLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IPipelineLayout> __cdecl ya::SSRStage::
+?getPointPass@BasicShadowMapTechnique@ya@@QEAAAEAVPointShadowPass@2@XZ  # public: class ya::PointShadowPass & __ptr64 __cdecl ya::BasicShadowMapTechnique:
+?getPointPass@BasicShadowMapTechnique@ya@@QEBAAEBVPointShadowPass@2@XZ  # public: class ya::PointShadowPass const & __ptr64 __cdecl ya::BasicShadowMapTech
+?getPostProcessSettings@ForwardRenderPipeline@ya@@QEBA?AUPostProcessingState@2@XZ  # public: struct ya::PostProcessingState __cdecl ya::ForwardRenderPipeline::getPos
+?getPostprocessColorFormat@DeferredRenderPipeline@ya@@UEBA?AW4T@EFormat@2@XZ  # public: virtual enum ya::EFormat::T __cdecl ya::DeferredRenderPipeline::getPostp
+?getPostprocessColorFormat@ForwardRenderPipeline@ya@@UEBA?AW4T@EFormat@2@XZ  # public: virtual enum ya::EFormat::T __cdecl ya::ForwardRenderPipeline::getPostpr
+?getPostprocessColorFormat@RenderRuntime@ya@@QEBA?AW4T@EFormat@2@XZ  # public: enum ya::EFormat::T __cdecl ya::RenderRuntime::getPostprocessColorFormat
+?getPower@SSAOStage@ya@@QEBAMXZ  # public: float __cdecl ya::SSAOStage::getPower(void)const __ptr64
+?getPresentationImageShared@RenderRuntime@ya@@QEBA?AV?$shared_ptr@UImageResource@ya@@@std@@AEAUIRenderSurfaceContext@2@@Z  # public: class std::shared_ptr<struct ya::ImageResource> __cdecl ya::RenderRuntim
+?getPrimitives@DebugRenderSystem@ya@@QEAAAEAUDebugPrimitives@2@XZ  # public: struct ya::DebugPrimitives & __ptr64 __cdecl ya::DebugRenderSystem::getP
+?getPrimitives@DebugRenderSystem@ya@@QEBAAEBUDebugPrimitives@2@XZ  # public: struct ya::DebugPrimitives const & __ptr64 __cdecl ya::DebugRenderSystem
+?getRadius@SSAOStage@ya@@QEBAMXZ  # public: float __cdecl ya::SSAOStage::getRadius(void)const __ptr64
+?getRender@EnvironmentLightingProcessor@ya@@QEBAPEAUIRender@2@XZ  # public: struct ya::IRender * __ptr64 __cdecl ya::EnvironmentLightingProcessor::g
+?getRender@RenderRuntime@ya@@QEBAPEAUIRender@2@XZ  # public: struct ya::IRender * __ptr64 __cdecl ya::RenderRuntime::getRender(void)c
+?getRender@TerrainProcessor@ya@@QEBAPEAUIRender@2@XZ  # public: struct ya::IRender * __ptr64 __cdecl ya::TerrainProcessor::getRender(voi
+?getRenderAPI@RenderRuntime@ya@@QEBA?AW4T@ERenderAPI@2@XZ  # public: enum ya::ERenderAPI::T __cdecl ya::RenderRuntime::getRenderAPI(void)cons
+?getRenderPipeline@RenderPipelineController@ya@@QEBA?AW4ERenderPipelineKind@2@XZ  # public: enum ya::ERenderPipelineKind __cdecl ya::RenderPipelineController::getRe
+?getRenderPipeline@RenderRuntime@ya@@QEBA?AW4ERenderPipelineKind@2@XZ  # public: enum ya::ERenderPipelineKind __cdecl ya::RenderRuntime::getRenderPipelin
+?getResolvedIrradianceFaceSize@EnvironmentLightingComponent@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::EnvironmentLightingComponent::getResolvedIrradi
+?getSSAOFrameDSL@DeferredFrameResourceSet@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Defer
+?getSamplerHandle@PBRMaterial@ya@@QEBA?AU?$Handle@USamplerHandleTag@ya@@@@W4EResource@12@@Z  # public: struct Handle<struct ya::SamplerHandleTag> __cdecl ya::PBRMaterial::getS
+?getSamplerHandle@PhongMaterial@ya@@QEBA?AU?$Handle@USamplerHandleTag@ya@@@@W4EResource@12@@Z  # public: struct Handle<struct ya::SamplerHandleTag> __cdecl ya::PhongMaterial::ge
+?getSamplerHandle@UnlitMaterial@ya@@QEBA?AU?$Handle@USamplerHandleTag@ya@@@@W4EResource@12@@Z  # public: struct Handle<struct ya::SamplerHandleTag> __cdecl ya::UnlitMaterial::ge
+?getSceneEnvironmentLightingDescriptorSet@RenderRuntime@ya@@QEAA?AU?$Handle@UDescriptorSetHandleTag@ya@@@@PEAUScene@2@@Z  # public: struct Handle<struct ya::DescriptorSetHandleTag> __cdecl ya::RenderRunti
+?getSceneSkyboxDescriptorSet@RenderRuntime@ya@@QEAA?AU?$Handle@UDescriptorSetHandleTag@ya@@@@PEAUScene@2@@Z  # public: struct Handle<struct ya::DescriptorSetHandleTag> __cdecl ya::RenderRunti
+?getScreenSpaceEffectCount@DeferredRenderPipeline@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::DeferredRenderPipeline::getScreenSpaceEffec
+?getSelectedDeferredPipeline@RenderPipelineController@ya@@QEBAPEAUDeferredRenderPipeline@2@XZ  # public: struct ya::DeferredRenderPipeline * __ptr64 __cdecl ya::RenderPipelineCo
+?getSelectedForwardPipeline@RenderPipelineController@ya@@QEBAPEAUForwardRenderPipeline@2@XZ  # public: struct ya::ForwardRenderPipeline * __ptr64 __cdecl ya::RenderPipelineCon
+?getSettings@BasicShadowMapTechnique@ya@@QEBAAEBUShadowSettings@2@XZ  # public: struct ya::ShadowSettings const & __ptr64 __cdecl ya::BasicShadowMapTech
+?getSettings@FogStage@ya@@QEBAAEBUFogSettings@2@XZ  # public: struct ya::FogSettings const & __ptr64 __cdecl ya::FogStage::getSettings
+?getShaderStorage@RenderRuntime@ya@@QEBA?AV?$shared_ptr@UShaderStorage@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::ShaderStorage> __cdecl ya::RenderRuntim
+?getShadowDSL@LightStage@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Light
+?getShadowMapResources@DeferredRenderPipeline@ya@@UEBAPEBUShadowMapResources@2@XZ  # public: virtual struct ya::ShadowMapResources const * __ptr64 __cdecl ya::Deferr
+?getShadowMapResources@ForwardRenderPipeline@ya@@UEBAPEBUShadowMapResources@2@XZ  # public: virtual struct ya::ShadowMapResources const * __ptr64 __cdecl ya::Forwar
+?getSimpleDefaultColorType@ForwardViewAuxPasses@ya@@QEBAHXZ  # public: int __cdecl ya::ForwardViewAuxPasses::getSimpleDefaultColorType(void)con
+?getSimplePipeline@ForwardViewAuxPasses@ya@@QEBAPEAUIGraphicsPipeline@2@XZ  # public: struct ya::IGraphicsPipeline * __ptr64 __cdecl ya::ForwardViewAuxPasses:
+?getSkyboxDescriptorPool@RenderRuntime@ya@@QEBA?AV?$shared_ptr@UIDescriptorPool@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorPool> __cdecl ya::RenderRunt
+?getSkyboxDescriptorSetLayout@RenderRuntime@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Rende
+?getSkyboxFrameDSL@DeferredFrameResourceSet@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Defer
+?getSkyboxFrameDSL@ForwardFrameResourceSet@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Forwa
+?getSkyboxPipeline@ForwardViewAuxPasses@ya@@QEBAPEAUIGraphicsPipeline@2@XZ  # public: struct ya::IGraphicsPipeline * __ptr64 __cdecl ya::ForwardViewAuxPasses:
+?getSkyboxPipeline@ViewOverlayStage@ya@@QEBAPEAUIGraphicsPipeline@2@XZ  # public: struct ya::IGraphicsPipeline * __ptr64 __cdecl ya::ViewOverlayStage::get
+?getSkyboxPreview@SceneWork@EnvironmentLightingProcessor@ya@@QEBA?AUSkyboxPreviewInfo@3@W4entity@entt@@@Z  # public: struct ya::SkyboxPreviewInfo __cdecl ya::EnvironmentLightingProcessor::S
+?getSkyboxResolveState@SceneWork@EnvironmentLightingProcessor@ya@@QEBA?AW4ESkyboxResolveState@3@W4entity@entt@@@Z  # public: enum ya::ESkyboxResolveState __cdecl ya::EnvironmentLightingProcessor::S
+?getSkyboxSampler@RenderRuntime@ya@@QEBAPEAUSampler@2@XZ  # public: struct ya::Sampler * __ptr64 __cdecl ya::RenderRuntime::getSkyboxSampler
+?getState@PostProcessingStage@ya@@QEAAAEAUPostProcessingState@2@XZ  # public: struct ya::PostProcessingState & __ptr64 __cdecl ya::PostProcessingStage
+?getState@PostProcessingStage@ya@@QEBAAEBUPostProcessingState@2@XZ  # public: struct ya::PostProcessingState const & __ptr64 __cdecl ya::PostProcessin
+?getStats@TaaStage@ya@@QEBAAEBUTaaStats@2@XZ  # public: struct ya::TaaStats const & __ptr64 __cdecl ya::TaaStage::getStats(void)
+?getStepCount@SSRStage@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::SSRStage::getStepCount(void)const __ptr64
+?getSwapchain@DisplayComposer@ya@@QEBAPEAUISwapchain@2@XZ  # public: struct ya::ISwapchain * __ptr64 __cdecl ya::DisplayComposer::getSwapchai
+?getTerrainMesh@TerrainProcessor@ya@@QEBAPEAUMesh@2@AEBUScene@2@W4entity@entt@@@Z  # public: struct ya::Mesh * __ptr64 __cdecl ya::TerrainProcessor::getTerrainMesh(s
+?getTerrainProcessor@RenderRuntime@ya@@QEBAPEAVTerrainProcessor@2@XZ  # public: class ya::TerrainProcessor * __ptr64 __cdecl ya::RenderRuntime::getTerra
+?getTextureBinding@PBRMaterial@ya@@QEBAAEBUTextureBinding@2@W4EResource@12@@Z  # public: struct ya::TextureBinding const & __ptr64 __cdecl ya::PBRMaterial::getTe
+?getTextureBinding@PhongMaterial@ya@@QEBAAEBUTextureBinding@2@W4EResource@12@@Z  # public: struct ya::TextureBinding const & __ptr64 __cdecl ya::PhongMaterial::get
+?getTextureBinding@UnlitMaterial@ya@@QEBAAEBUTextureBinding@2@W4EResource@12@@Z  # public: struct ya::TextureBinding const & __ptr64 __cdecl ya::UnlitMaterial::get
+?getTextureBindingMut@PBRMaterial@ya@@QEAAAEAUTextureBinding@2@W4EResource@12@@Z  # public: struct ya::TextureBinding & __ptr64 __cdecl ya::PBRMaterial::getTextureB
+?getTextureBindingMut@PhongMaterial@ya@@QEAAAEAUTextureBinding@2@W4EResource@12@@Z  # public: struct ya::TextureBinding & __ptr64 __cdecl ya::PhongMaterial::getTextur
+?getTextureBindingMut@UnlitMaterial@ya@@QEAAAEAUTextureBinding@2@W4EResource@12@@Z  # public: struct ya::TextureBinding & __ptr64 __cdecl ya::UnlitMaterial::getTextur
+?getTextureDSL@Sprite2DStage@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Sprit
+?getTextureSlotEnum@PBRMaterial@ya@@UEBAHAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: virtual int __cdecl ya::PBRMaterial::getTextureSlotEnum(class std::basic
+?getTextureSlotEnum@PhongMaterial@ya@@UEBAHAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: virtual int __cdecl ya::PhongMaterial::getTextureSlotEnum(class std::bas
+?getTextureSlotEnum@UnlitMaterial@ya@@UEBAHAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: virtual int __cdecl ya::UnlitMaterial::getTextureSlotEnum(class std::bas
+?getThickness@SSRStage@ya@@QEBAMXZ  # public: float __cdecl ya::SSRStage::getThickness(void)const __ptr64
+?getToneMapInputDSL@PostProcessingStage@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::PostP
+?getUnlitFrameDSL@ForwardFrameResourceSet@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Forwa
+?getVarianceClipGamma@TaaStage@ya@@QEBAMXZ  # public: float __cdecl ya::TaaStage::getVarianceClipGamma(void)const __ptr64
+?getViewBinding@DeferredFrameResourceSet@ya@@QEBAPEBUBinding@12@II@Z  # public: struct ya::DeferredFrameResourceSet::Binding const * __ptr64 __cdecl ya:
+?getViewBinding@ForwardFrameResourceSet@ya@@QEBAPEBUBinding@12@II@Z  # public: struct ya::ForwardFrameResourceSet::Binding const * __ptr64 __cdecl ya::
+?getViewBinding@ShadowFrameResources@ya@@QEBAPEBUBinding@12@II@Z  # public: struct ya::ShadowFrameResources::Binding const * __ptr64 __cdecl ya::Sha
+?getViewColorFormat@DeferredRenderPipeline@ya@@UEBA?AW4T@EFormat@2@XZ  # public: virtual enum ya::EFormat::T __cdecl ya::DeferredRenderPipeline::getViewC
+?getViewColorFormat@ForwardRenderPipeline@ya@@UEBA?AW4T@EFormat@2@XZ  # public: virtual enum ya::EFormat::T __cdecl ya::ForwardRenderPipeline::getViewCo
+?getViewDepthFormat@DeferredRenderPipeline@ya@@UEBA?AW4T@EFormat@2@XZ  # public: virtual enum ya::EFormat::T __cdecl ya::DeferredRenderPipeline::getViewD
+?getViewDepthFormat@ForwardRenderPipeline@ya@@UEBA?AW4T@EFormat@2@XZ  # public: virtual enum ya::EFormat::T __cdecl ya::ForwardRenderPipeline::getViewDe
+?getViewDepthFormat@RenderRuntime@ya@@QEBA?AW4T@EFormat@2@XZ  # public: enum ya::EFormat::T __cdecl ya::RenderRuntime::getViewDepthFormat(void)c
+?getViewOutput@RenderRuntime@ya@@QEBAPEBURenderViewOutput@2@I_K@Z  # public: struct ya::RenderViewOutput const * __ptr64 __cdecl ya::RenderRuntime::g
+?getViewResources@DeferredFrameResourceSet@ya@@QEBAPEBUViewResources@12@II@Z  # public: struct ya::DeferredFrameResourceSet::ViewResources const * __ptr64 __cde
+?getViewResources@ForwardFrameResourceSet@ya@@QEBAPEBUViewResources@12@II@Z  # public: struct ya::ForwardFrameResourceSet::ViewResources const * __ptr64 __cdec
+?getWindowRenderAPI@RenderRuntime@ya@@QEBA?AW4T@ERenderAPI@2@XZ  # public: enum ya::ERenderAPI::T __cdecl ya::RenderRuntime::getWindowRenderAPI(voi
+?handleCaptureFinished@RenderDiagnosticsService@ya@@AEAAXAEBUCaptureResult@RenderDocCapture@2@@Z  # private: void __cdecl ya::RenderDiagnosticsService::handleCaptureFinished(struct
+?hasAllFaces@CubemapSource@ya@@QEBA_NXZ  # public: bool __cdecl ya::CubemapSource::hasAllFaces(void)const __ptr64
+?hasAnyPipeline@RenderPipelineController@ya@@QEBA_NXZ  # public: bool __cdecl ya::RenderPipelineController::hasAnyPipeline(void)const __p
+?hasCubemapSource@EnvironmentLightingComponent@ya@@QEBA_NXZ  # public: bool __cdecl ya::EnvironmentLightingComponent::hasCubemapSource(void)con
+?hasCubemapSource@SkyboxComponent@ya@@QEBA_NXZ  # public: bool __cdecl ya::SkyboxComponent::hasCubemapSource(void)const __ptr64
+?hasCylindricalSource@EnvironmentLightingComponent@ya@@QEBA_NXZ  # public: bool __cdecl ya::EnvironmentLightingComponent::hasCylindricalSource(void
+?hasCylindricalSource@SkyboxComponent@ya@@QEBA_NXZ  # public: bool __cdecl ya::SkyboxComponent::hasCylindricalSource(void)const __ptr6
+?hasDeferredPipeline@RenderPipelineController@ya@@QEBA_NXZ  # public: bool __cdecl ya::RenderPipelineController::hasDeferredPipeline(void)cons
+?hasFile@CylindricalSource@ya@@QEBA_NXZ  # public: bool __cdecl ya::CylindricalSource::hasFile(void)const __ptr64
+?hasForwardPipeline@RenderPipelineController@ya@@QEBA_NXZ  # public: bool __cdecl ya::RenderPipelineController::hasForwardPipeline(void)const
+?hasMaterials@MeshRendererComponent@ya@@QEBA_NXZ  # public: bool __cdecl ya::MeshRendererComponent::hasMaterials(void)const __ptr64
+?hasOpenFrameRecording@RenderRuntime@ya@@QEBA_NXZ  # public: bool __cdecl ya::RenderRuntime::hasOpenFrameRecording(void)const __ptr64
+?hasPendingAPIChange@RenderRuntime@ya@@QEBA_NXZ  # public: bool __cdecl ya::RenderRuntime::hasPendingAPIChange(void)const __ptr64
+?hasPendingCapture@WorldProbePass@ya@@QEBA_NXZ  # public: bool __cdecl ya::WorldProbePass::hasPendingCapture(void)const __ptr64
+?hasPendingResourceRefresh@DeferredRenderPipeline@ya@@AEBA_NW4EDeferredPendingResourceRefresh@2@@Z  # private: bool __cdecl ya::DeferredRenderPipeline::hasPendingResourceRefresh(enum
+?hasPendingResourceRefresh@ForwardRenderPipeline@ya@@AEBA_NW4EForwardPendingResourceRefresh@2@@Z  # private: bool __cdecl ya::ForwardRenderPipeline::hasPendingResourceRefresh(enum 
+?hasRuntimeSettings@shadow_settings@ya@@YA_NXZ  # bool __cdecl ya::shadow_settings::hasRuntimeSettings(void)
+?hasSource@EnvironmentLightingComponent@ya@@QEBA_NXZ  # public: bool __cdecl ya::EnvironmentLightingComponent::hasSource(void)const __pt
+?hasSource@SkyboxComponent@ya@@QEBA_NXZ  # public: bool __cdecl ya::SkyboxComponent::hasSource(void)const __ptr64
+?holdHeightMapSlot@TerrainProcessor@ya@@AEAAXAEAUSceneWork@12@W4entity@entt@@AEBV?$shared_ptr@$$CBU?$AssetSlot@UTexture@ya@@@ya@@@std@@@Z  # private: void __cdecl ya::TerrainProcessor::holdHeightMapSlot(struct ya::Terrain
+?hostTick@SceneRenderScheduler@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::SceneRenderScheduler::hostTick(void)const _
+?id@SurfacePresentation@ya@@QEBA?AUSurfaceId@2@XZ  # public: struct ya::SurfaceId __cdecl ya::SurfacePresentation::id(void)const __pt
+?init@?$MaterialFactoryInternal@UTypeIndex@ya@@@detail@ya@@SAXXZ  # public: static void __cdecl ya::detail::MaterialFactoryInternal<struct ya::TypeI
+?init@BasicShadowMapTechnique@ya@@UEAAXPEAUIRender@2@AEBUShadowSettings@2@@Z  # public: virtual void __cdecl ya::BasicShadowMapTechnique::init(struct ya::IRende
+?init@BloomPostprocessing@ya@@QEAAXAEBUInitDesc@12@@Z  # public: void __cdecl ya::BloomPostprocessing::init(struct ya::BloomPostprocessin
+?init@DebugRenderSystem@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::DebugRenderSystem::init(struct ya::IRender * __ptr64) _
+?init@DeferredFrameResourceSet@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::DeferredFrameResourceSet::init(struct ya::IRender * __p
+?init@DeferredRenderPipeline@ya@@QEAAXAEBUDeferredRenderInitDesc@2@@Z  # public: void __cdecl ya::DeferredRenderPipeline::init(struct ya::DeferredRenderI
+?init@DeferredResourceContext@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::DeferredResourceContext::init(struct ya::IRender * __pt
+?init@DisplayComposer@ya@@QEAAXAEBUInitDesc@12@@Z  # public: void __cdecl ya::DisplayComposer::init(struct ya::DisplayComposer::InitD
+?init@EnvironmentLightingProcessor@ya@@UEAAXXZ  # public: virtual void __cdecl ya::EnvironmentLightingProcessor::init(void) __ptr6
+?init@FogStage@ya@@UEAAXPEAUIRender@2@@Z  # public: virtual void __cdecl ya::FogStage::init(struct ya::IRender * __ptr64) __
+?init@ForwardFrameResourceSet@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::ForwardFrameResourceSet::init(struct ya::IRender * __pt
+?init@ForwardRenderPipeline@ya@@QEAAXAEBUInitDesc@12@@Z  # public: void __cdecl ya::ForwardRenderPipeline::init(struct ya::ForwardRenderPip
+?init@ForwardViewAuxPasses@ya@@QEAAXAEBUInitDesc@12@@Z  # public: void __cdecl ya::ForwardViewAuxPasses::init(struct ya::ForwardViewAuxPas
+?init@FrameRecordingPool@ya@@QEAA_NAEAUIRenderResourceFactory@2@PEAUIRender@2@@Z  # public: bool __cdecl ya::FrameRecordingPool::init(struct ya::IRenderResourceFact
+?init@FrameRecordingPool@ya@@QEAA_NPEAUIRender@2@@Z  # public: bool __cdecl ya::FrameRecordingPool::init(struct ya::IRender * __ptr64) 
+?init@GameplayResourceBinding@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GameplayResourceBinding::init(void) __ptr64
+?init@LightStage@ya@@UEAAXPEAUIRender@2@@Z  # public: virtual void __cdecl ya::LightStage::init(struct ya::IRender * __ptr64) 
+?init@OffscreenTaskService@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::OffscreenTaskService::init(struct ya::IRender * __ptr64
+?init@PostProcessingStage@ya@@QEAAXAEBUInitDesc@12@@Z  # public: void __cdecl ya::PostProcessingStage::init(struct ya::PostProcessingStag
+?init@RenderDiagnosticsService@ya@@QEAAXPEAUIRender@2@PEAUIRenderSurfaceContext@2@_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@3@Z  # public: void __cdecl ya::RenderDiagnosticsService::init(struct ya::IRender * __p
+?init@RenderPipelineController@ya@@QEAAXAEBUInitDesc@12@@Z  # public: void __cdecl ya::RenderPipelineController::init(struct ya::RenderPipelin
+?init@RenderRuntime@ya@@QEAA_NAEBUInitDesc@12@@Z  # public: bool __cdecl ya::RenderRuntime::init(struct ya::RenderRuntime::InitDesc 
+?init@SSAOStage@ya@@QEAAXPEAUIRender@2@V?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@@Z  # public: void __cdecl ya::SSAOStage::init(struct ya::IRender * __ptr64,class std:
+?init@SSAOStage@ya@@UEAAXPEAUIRender@2@@Z  # public: virtual void __cdecl ya::SSAOStage::init(struct ya::IRender * __ptr64) _
+?init@SSRStage@ya@@UEAAXPEAUIRender@2@@Z  # public: virtual void __cdecl ya::SSRStage::init(struct ya::IRender * __ptr64) __
+?init@ShadowFrameResources@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::ShadowFrameResources::init(struct ya::IRender * __ptr64
+?init@Sprite2DStage@ya@@UEAAXPEAUIRender@2@@Z  # public: virtual void __cdecl ya::Sprite2DStage::init(struct ya::IRender * __ptr6
+?init@SurfacePresentation@ya@@QEAAXAEBUInitDesc@12@@Z  # public: void __cdecl ya::SurfacePresentation::init(struct ya::SurfacePresentatio
+?init@TaaStage@ya@@UEAAXPEAUIRender@2@@Z  # public: virtual void __cdecl ya::TaaStage::init(struct ya::IRender * __ptr64) __
+?init@TerrainProcessor@ya@@UEAAXXZ  # public: virtual void __cdecl ya::TerrainProcessor::init(void) __ptr64
+?init@ViewOverlayStage@ya@@QEAAXPEAUIRender@2@V?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@@Z  # public: void __cdecl ya::ViewOverlayStage::init(struct ya::IRender * __ptr64,cla
+?init@ViewOverlayStage@ya@@UEAAXPEAUIRender@2@@Z  # public: virtual void __cdecl ya::ViewOverlayStage::init(struct ya::IRender * __p
+?init@ViewTargetStore@ya@@QEAAXAEAUIRenderResourceFactory@2@@Z  # public: void __cdecl ya::ViewTargetStore::init(struct ya::IRenderResourceFactory
+?init@WorldDrawPipelines@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::WorldDrawPipelines::init(struct ya::IRender * __ptr64) 
+?init@WorldDrawRecorder@ya@@QEAAXAEAUWorldDrawPipelines@2@@Z  # public: void __cdecl ya::WorldDrawRecorder::init(struct ya::WorldDrawPipelines &
+?init@WorldProbePass@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::WorldProbePass::init(struct ya::IRender * __ptr64) __pt
+?initActivePipeline@RenderPipelineController@ya@@AEAAXXZ  # private: void __cdecl ya::RenderPipelineController::initActivePipeline(void) __p
+?initBillboards@ViewOverlayStage@ya@@AEAAXXZ  # private: void __cdecl ya::ViewOverlayStage::initBillboards(void) __ptr64
+?initBlurPipeline@BloomPostprocessing@ya@@AEAAXXZ  # private: void __cdecl ya::BloomPostprocessing::initBlurPipeline(void) __ptr64
+?initBlurPipeline@SSAOStage@ya@@AEAAXXZ  # private: void __cdecl ya::SSAOStage::initBlurPipeline(void) __ptr64
+?initCommandResources@RenderRuntime@ya@@AEAAXXZ  # private: void __cdecl ya::RenderRuntime::initCommandResources(void) __ptr64
+?initCompositePipeline@BloomPostprocessing@ya@@AEAAXXZ  # private: void __cdecl ya::BloomPostprocessing::initCompositePipeline(void) __ptr
+?initDebug@ForwardViewAuxPasses@ya@@AEAAXAEBUInitDesc@12@@Z  # private: void __cdecl ya::ForwardViewAuxPasses::initDebug(struct ya::ForwardView
+?initDeferredPipeline@RenderPipelineController@ya@@AEAAXHH@Z  # private: void __cdecl ya::RenderPipelineController::initDeferredPipeline(int,int
+?initDiagnostics@RenderRuntime@ya@@AEAAXAEBUInitDesc@12@@Z  # private: void __cdecl ya::RenderRuntime::initDiagnostics(struct ya::RenderRuntim
+?initExtractPipeline@BloomPostprocessing@ya@@AEAAXXZ  # private: void __cdecl ya::BloomPostprocessing::initExtractPipeline(void) __ptr64
+?initForwardPipeline@RenderPipelineController@ya@@AEAAXHH@Z  # private: void __cdecl ya::RenderPipelineController::initForwardPipeline(int,int)
+?initFrameServices@RenderRuntime@ya@@AEAAXXZ  # private: void __cdecl ya::RenderRuntime::initFrameServices(void) __ptr64
+?initNoiseTexture@SSAOStage@ya@@AEAAXXZ  # private: void __cdecl ya::SSAOStage::initNoiseTexture(void) __ptr64
+?initOverlay@ViewOverlayStage@ya@@AEAAXXZ  # private: void __cdecl ya::ViewOverlayStage::initOverlay(void) __ptr64
+?initPipelineState@DeferredRenderPipeline@ya@@AEAAXAEBUDeferredRenderInitDesc@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::initPipelineState(struct ya::D
+?initPostProcessResources@ForwardRenderPipeline@ya@@AEAAXAEBUInitDesc@12@@Z  # private: void __cdecl ya::ForwardRenderPipeline::initPostProcessResources(struct
+?initRenderBackend@RenderRuntime@ya@@AEAA_NAEBUInitDesc@12@@Z  # private: bool __cdecl ya::RenderRuntime::initRenderBackend(struct ya::RenderRunt
+?initRenderTargetSpecs@DeferredRenderPipeline@ya@@AEAAXUExtent2D@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::initRenderTargetSpecs(struct y
+?initResourceCaches@RenderRuntime@ya@@AEAAXXZ  # private: void __cdecl ya::RenderRuntime::initResourceCaches(void) __ptr64
+?initRuntimeState@RenderRuntime@ya@@AEAAXAEBUInitDesc@12@@Z  # private: void __cdecl ya::RenderRuntime::initRuntimeState(struct ya::RenderRunti
+?initShaderSystems@RenderRuntime@ya@@AEAAXAEBUInitDesc@12@@Z  # private: void __cdecl ya::RenderRuntime::initShaderSystems(struct ya::RenderRunt
+?initShadowResources@DeferredRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::DeferredRenderPipeline::initShadowResources(void) __pt
+?initShadowResources@ForwardRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::ForwardRenderPipeline::initShadowResources(void) __ptr
+?initSharedRenderResources@RenderRuntime@ya@@AEAA_NXZ  # private: bool __cdecl ya::RenderRuntime::initSharedRenderResources(void) __ptr64
+?initSimple@ForwardViewAuxPasses@ya@@AEAAXAEBUInitDesc@12@@Z  # private: void __cdecl ya::ForwardViewAuxPasses::initSimple(struct ya::ForwardVie
+?initSkybox@ForwardViewAuxPasses@ya@@AEAAXAEBUInitDesc@12@@Z  # private: void __cdecl ya::ForwardViewAuxPasses::initSkybox(struct ya::ForwardVie
+?initSkybox@ViewOverlayStage@ya@@AEAAXV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@@Z  # private: void __cdecl ya::ViewOverlayStage::initSkybox(class std::shared_ptr<str
+?initStageResources@ForwardRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::ForwardRenderPipeline::initStageResources(void) __ptr6
+?initStages@DeferredRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::DeferredRenderPipeline::initStages(void) __ptr64
+?initSurfacePresentations@RenderRuntime@ya@@AEAAXXZ  # private: void __cdecl ya::RenderRuntime::initSurfacePresentations(void) __ptr64
+?initViewResources@ForwardRenderPipeline@ya@@AEAAXAEBUInitDesc@12@@Z  # private: void __cdecl ya::ForwardRenderPipeline::initViewResources(struct ya::Fo
+?initWorldGrid@ViewOverlayStage@ya@@AEAAXXZ  # private: void __cdecl ya::ViewOverlayStage::initWorldGrid(void) __ptr64
+?invalidate@EnvironmentLightingComponent@ya@@QEAAXXZ  # public: void __cdecl ya::EnvironmentLightingComponent::invalidate(void) __ptr64
+?invalidate@SkyboxComponent@ya@@QEAAXXZ  # public: void __cdecl ya::SkyboxComponent::invalidate(void) __ptr64
+?isActive@FogSettings@ya@@QEBA_NXZ  # public: bool __cdecl ya::FogSettings::isActive(void)const __ptr64
+?isAllowOffscreenRays@SSRStage@ya@@QEBA_NXZ  # public: bool __cdecl ya::SSRStage::isAllowOffscreenRays(void)const __ptr64
+?isAutomationRenderDocCapturePending@RenderDiagnosticsService@ya@@QEBA_NXZ  # public: bool __cdecl ya::RenderDiagnosticsService::isAutomationRenderDocCaptureP
+?isAutomationRenderDocCaptureTerminal@RenderDiagnosticsService@ya@@QEBA_NXZ  # public: bool __cdecl ya::RenderDiagnosticsService::isAutomationRenderDocCaptureT
+?isBlurEnabled@SSAOStage@ya@@QEBA_NXZ  # public: bool __cdecl ya::SSAOStage::isBlurEnabled(void)const __ptr64
+?isDebugExportRequestedFor@RenderRuntime@ya@@QEBA_N_K@Z  # public: bool __cdecl ya::RenderRuntime::isDebugExportRequestedFor(unsigned __int
+?isDeferredPipelineActive@RenderPipelineController@ya@@QEBA_NXZ  # public: bool __cdecl ya::RenderPipelineController::isDeferredPipelineActive(void
+?isDeferredPipelineActive@RenderRuntime@ya@@QEBA_NXZ  # public: bool __cdecl ya::RenderRuntime::isDeferredPipelineActive(void)const __pt
+?isEnabled@FogStage@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::FogStage::isEnabled(void)const __ptr64
+?isEnabled@SSRStage@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::SSRStage::isEnabled(void)const __ptr64
+?isEnabled@TaaStage@ya@@QEBA_NXZ  # public: bool __cdecl ya::TaaStage::isEnabled(void)const __ptr64
+?isEnvironmentLightingLoading@EnvironmentLightingProcessor@ya@@QEBA_NAEBUScene@2@W4entity@entt@@@Z  # public: bool __cdecl ya::EnvironmentLightingProcessor::isEnvironmentLightingLoad
+?isEnvironmentLightingLoading@SceneWork@EnvironmentLightingProcessor@ya@@QEBA_NW4entity@entt@@@Z  # public: bool __cdecl ya::EnvironmentLightingProcessor::SceneWork::isEnvironmentL
+?isFinished@FrameRecording@ya@@QEBA_NXZ  # public: bool __cdecl ya::FrameRecording::isFinished(void)const __ptr64
+?isFxaaEnabled@PostProcessingStage@ya@@QEBA_NXZ  # public: bool __cdecl ya::PostProcessingStage::isFxaaEnabled(void)const __ptr64
+?isGradingEnabled@DeferredRenderPipeline@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::DeferredRenderPipeline::isGradingEnabled(void)c
+?isGradingEnabled@ForwardRenderPipeline@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::ForwardRenderPipeline::isGradingEnabled(void)co
+?isGradingEnabled@PostProcessingStage@ya@@QEBA_NXZ  # public: bool __cdecl ya::PostProcessingStage::isGradingEnabled(void)const __ptr6
+?isGradingEnabled@RenderRuntime@ya@@QEBA_NXZ  # public: bool __cdecl ya::RenderRuntime::isGradingEnabled(void)const __ptr64
+?isMeshResolved@MeshRendererComponent@ya@@QEBA_NXZ  # public: bool __cdecl ya::MeshRendererComponent::isMeshResolved(void)const __ptr6
+?isPBRDiffuseIBLEnabled@LightStage@ya@@QEBA_NXZ  # public: bool __cdecl ya::LightStage::isPBRDiffuseIBLEnabled(void)const __ptr64
+?isPBRSpecularIBLEnabled@LightStage@ya@@QEBA_NXZ  # public: bool __cdecl ya::LightStage::isPBRSpecularIBLEnabled(void)const __ptr64
+?isPending@OffscreenTaskService@ya@@QEBA_NXZ  # public: bool __cdecl ya::OffscreenTaskService::isPending(void)const __ptr64
+?isRecording@FrameRecording@ya@@QEBA_NXZ  # public: bool __cdecl ya::FrameRecording::isRecording(void)const __ptr64
+?isRecording@WorldProbeRecorder@ya@@QEBA_NXZ  # public: bool __cdecl ya::WorldProbeRecorder::isRecording(void)const __ptr64
+?isSSREnabled@DeferredRenderPipeline@ya@@QEBA_NXZ  # public: bool __cdecl ya::DeferredRenderPipeline::isSSREnabled(void)const __ptr64
+?isShadowMappingEnabled@DeferredRenderPipeline@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::DeferredRenderPipeline::isShadowMappingEnabled(
+?isShadowMappingEnabled@ForwardRenderPipeline@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::ForwardRenderPipeline::isShadowMappingEnabled(v
+?isShadowMappingEnabled@RenderRuntime@ya@@QEBA_NXZ  # public: bool __cdecl ya::RenderRuntime::isShadowMappingEnabled(void)const __ptr6
+?isSkyboxLoading@EnvironmentLightingProcessor@ya@@QEBA_NAEBUScene@2@W4entity@entt@@@Z  # public: bool __cdecl ya::EnvironmentLightingProcessor::isSkyboxLoading(struct ya
+?isSkyboxLoading@SceneWork@EnvironmentLightingProcessor@ya@@QEBA_NW4entity@entt@@@Z  # public: bool __cdecl ya::EnvironmentLightingProcessor::SceneWork::isSkyboxLoadin
+?isTickOpen@SceneRenderScheduler@ya@@QEBA_NXZ  # public: bool __cdecl ya::SceneRenderScheduler::isTickOpen(void)const __ptr64
+?kBillboardTextureCount@ViewOverlayStage@ya@@2IB  # public: static unsigned int const ya::ViewOverlayStage::kBillboardTextureCount
+?kBlurPingExportName@BloomPostprocessing@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?kBlurPongExportName@BloomPostprocessing@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?kDefaultMaxCameraJump@TaaStage@ya@@2MB  # public: static float const ya::TaaStage::kDefaultMaxCameraJump
+?kExtractExportName@BloomPostprocessing@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?kFrameFlushSlots@WorldDrawPipelines@ya@@2IB  # public: static unsigned int const ya::WorldDrawPipelines::kFrameFlushSlots
+?kHistoryWeightExportName@TaaStage@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?kOutputExportName@BloomPostprocessing@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?kOutputExportName@PostProcessingStage@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?kReflectionExportName@SSRStage@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?kTextureTableSize@Sprite2DStage@ya@@2IB  # public: static unsigned int const ya::Sprite2DStage::kTextureTableSize
+?kVelocityDebugScale@TaaStage@ya@@2MB  # public: static float const ya::TaaStage::kVelocityDebugScale
+?kVelocityExportName@TaaStage@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?keepalives@FrameRecording@ya@@QEBAAEBV?$vector@URetainedResource@ya@@V?$allocator@URetainedResource@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::RetainedResource,class std::allocator<struc
+?kind@DeferredRenderPipeline@ya@@UEBA?AW4ERenderPipelineKind@2@XZ  # public: virtual enum ya::ERenderPipelineKind __cdecl ya::DeferredRenderPipeline:
+?kind@ForwardRenderPipeline@ya@@UEBA?AW4ERenderPipelineKind@2@XZ  # public: virtual enum ya::ERenderPipelineKind __cdecl ya::ForwardRenderPipeline::
+?layout@WorldDrawPipelines@ya@@QEBAPEAUIPipelineLayout@2@XZ  # public: struct ya::IPipelineLayout * __ptr64 __cdecl ya::WorldDrawPipelines::lay
+?lease@ViewTargetStore@ya@@QEBA?AUViewTargetLease@2@_K@Z  # public: struct ya::ViewTargetLease __cdecl ya::ViewTargetStore::lease(unsigned _
+?liveViewCount@DeferredFrameResourceSet@ya@@QEBAII@Z  # public: unsigned int __cdecl ya::DeferredFrameResourceSet::liveViewCount(unsigne
+?liveViewCount@ForwardFrameResourceSet@ya@@QEBAII@Z  # public: unsigned int __cdecl ya::ForwardFrameResourceSet::liveViewCount(unsigned
+?liveViewCount@ShadowFrameResources@ya@@QEBAII@Z  # public: unsigned int __cdecl ya::ShadowFrameResources::liveViewCount(unsigned in
+?load@debug_view_options@ya@@YA?AUSettingsSnapshot@DebugPrimitives@2@U342@@Z  # struct ya::DebugPrimitives::SettingsSnapshot __cdecl ya::debug_view_options::loa
+?loadPersistentSettings@DeferredRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::DeferredRenderPipeline::loadPersistentSettings(void) _
+?loadRuntimeSetting@aa_settings@ya@@YA?AW4EAntiAliasing@2@W432@@Z  # enum ya::EAntiAliasing __cdecl ya::aa_settings::loadRuntimeSetting(enum ya::EAnt
+?loadRuntimeSettings@fog_settings@ya@@YA?AUFogSettings@2@AEBU32@@Z  # struct ya::FogSettings __cdecl ya::fog_settings::loadRuntimeSettings(struct ya::
+?loadRuntimeSettings@postprocess_settings@ya@@YA?AUPostProcessingState@2@AEBU32@@Z  # struct ya::PostProcessingState __cdecl ya::postprocess_settings::loadRuntimeSett
+?loadRuntimeSettings@shadow_settings@ya@@YA?AUShadowSettings@2@AEBU32@@Z  # struct ya::ShadowSettings __cdecl ya::shadow_settings::loadRuntimeSettings(struc
+?loadSettingsFromDocument@shadow_settings@ya@@YA?AUShadowSettings@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBU32@@Z  # struct ya::ShadowSettings __cdecl ya::shadow_settings::loadSettingsFromDocument(
+?makeLine@WorldDrawList@ya@@QEAAXAEBU?$vec@$02M$0A@@glm@@0AEBU?$vec@$03M$0A@@4@@Z  # public: void __cdecl ya::WorldDrawList::makeLine(struct glm::vec<3,float,0> cons
+?makePipelineCreateInfo@Sprite2DStage@ya@@AEBA?AUGraphicsPipelineCreateInfo@2@XZ  # private: struct ya::GraphicsPipelineCreateInfo __cdecl ya::Sprite2DStage::makePi
+?makeTaaJitter@ya@@YA?AUTaaJitter@1@_KUExtent2D@1@@Z  # struct ya::TaaJitter __cdecl ya::makeTaaJitter(unsigned __int64,struct ya::Exten
+?makeViewportDebugCatalogInput@RenderRuntime@ya@@AEBA?AUViewportDebugCatalogInput@2@I_KPEAUScene@2@@Z  # private: struct ya::ViewportDebugCatalogInput __cdecl ya::RenderRuntime::makeVie
+?makeWireBox@WorldDrawList@ya@@QEAAXAEBU?$mat@$03$03M$0A@@glm@@AEBU?$vec@$02M$0A@@4@AEBU?$vec@$03M$0A@@4@@Z  # public: void __cdecl ya::WorldDrawList::makeWireBox(struct glm::mat<4,4,float,0>
+?makeWireSphere@WorldDrawList@ya@@QEAAXAEBU?$vec@$02M$0A@@glm@@MAEBU?$vec@$03M$0A@@4@@Z  # public: void __cdecl ya::WorldDrawList::makeWireSphere(struct glm::vec<3,float,0
+?markAllSceneSkyboxEnvironmentDependentsDirty@EnvironmentLightingProcessor@ya@@AEAAXAEAUSceneWork@12@PEBD@Z  # private: void __cdecl ya::EnvironmentLightingProcessor::markAllSceneSkyboxEnviro
+?markEnvironmentLightingDirty@EnvironmentLightingProcessor@ya@@AEAAXAEAUSceneWork@12@W4entity@entt@@PEBD@Z  # private: void __cdecl ya::EnvironmentLightingProcessor::markEnvironmentLightingD
+?markEnvironmentLightingDirty@EnvironmentLightingProcessor@ya@@QEAAXAEAUScene@2@W4entity@entt@@PEBD@Z  # public: void __cdecl ya::EnvironmentLightingProcessor::markEnvironmentLightingDi
+?markPendingResourceRefresh@DeferredRenderPipeline@ya@@AEAAXW4EDeferredPendingResourceRefresh@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::markPendingResourceRefresh(enu
+?markPendingResourceRefresh@ForwardRenderPipeline@ya@@AEAAXW4EForwardPendingResourceRefresh@2@@Z  # private: void __cdecl ya::ForwardRenderPipeline::markPendingResourceRefresh(enum
+?markSkyboxDirty@EnvironmentLightingProcessor@ya@@AEAAXAEAUSceneWork@12@W4entity@entt@@PEBD@Z  # private: void __cdecl ya::EnvironmentLightingProcessor::markSkyboxDirty(struct y
+?markSkyboxDirty@EnvironmentLightingProcessor@ya@@QEAAXAEAUScene@2@W4entity@entt@@PEBD@Z  # public: void __cdecl ya::EnvironmentLightingProcessor::markSkyboxDirty(struct ya
+?materialFamilyCreators@detail@ya@@YAAEAV?$unordered_map@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6APEAUMaterial@ya@@AEAU?$MaterialFactoryInternal@UTypeIndex@ya@@@detail@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@2@U?$hash@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@U?$equal_to@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6APEAUMaterial@ya@@AEAU?$MaterialFactoryInternal@UTypeIndex@ya@@@detail@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@2@@std@@@2@@std@@XZ  # class std::unordered_map<class std::basic_string<char,struct std::char_traits<ch
+?mutableViewBinding@ShadowFrameResources@ya@@QEAAPEAUBinding@12@II@Z  # public: struct ya::ShadowFrameResources::Binding * __ptr64 __cdecl ya::ShadowFra
+?mutableViewResources@DeferredFrameResourceSet@ya@@QEAAPEAUViewResources@12@II@Z  # public: struct ya::DeferredFrameResourceSet::ViewResources * __ptr64 __cdecl ya:
+?mutableViewResources@ForwardFrameResourceSet@ya@@QEAAPEAUViewResources@12@II@Z  # public: struct ya::ForwardFrameResourceSet::ViewResources * __ptr64 __cdecl ya::
+?noteEnvironmentContribution@SceneWork@EnvironmentLightingProcessor@ya@@QEAAXW4entity@entt@@@Z  # public: void __cdecl ya::EnvironmentLightingProcessor::SceneWork::noteEnvironmen
+?noteSkyboxContribution@SceneWork@EnvironmentLightingProcessor@ya@@QEAAXW4entity@entt@@@Z  # public: void __cdecl ya::EnvironmentLightingProcessor::SceneWork::noteSkyboxCont
+?observeFrame@WorldProbeRecorder@ya@@QEAAXIUWorldProbeFrameObservation@2@@Z  # public: void __cdecl ya::WorldProbeRecorder::observeFrame(unsigned int,struct ya
+?observeUnlitFrame@WorldProbeRecorder@ya@@QEAAXI@Z  # public: void __cdecl ya::WorldProbeRecorder::observeUnlitFrame(unsigned int) __p
+?occupied@FrameRecording@ya@@QEBA_NXZ  # public: bool __cdecl ya::FrameRecording::occupied(void)const __ptr64
+?onComponentAdded@EnvironmentLightingProcessor@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@_K@Z  # private: void __cdecl ya::EnvironmentLightingProcessor::onComponentAdded(class e
+?onComponentAdded@GameplayResourceBinding@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@_K@Z  # private: void __cdecl ya::GameplayResourceBinding::onComponentAdded(class entt::
+?onComponentAdded@TerrainProcessor@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@_K@Z  # private: void __cdecl ya::TerrainProcessor::onComponentAdded(class entt::basic_r
+?onComponentEdited@EnvironmentLightingProcessor@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@_K@Z  # private: void __cdecl ya::EnvironmentLightingProcessor::onComponentEdited(class 
+?onComponentEdited@GameplayResourceBinding@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@_K@Z  # private: void __cdecl ya::GameplayResourceBinding::onComponentEdited(class entt:
+?onComponentEdited@TerrainProcessor@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@_K@Z  # private: void __cdecl ya::TerrainProcessor::onComponentEdited(class entt::basic_
+?onComponentRemoved@EnvironmentLightingProcessor@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@_K@Z  # private: void __cdecl ya::EnvironmentLightingProcessor::onComponentRemoved(class
+?onComponentRemoved@GameplayResourceBinding@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@_K@Z  # private: void __cdecl ya::GameplayResourceBinding::onComponentRemoved(class entt
+?onComponentRemoved@TerrainProcessor@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@_K@Z  # private: void __cdecl ya::TerrainProcessor::onComponentRemoved(class entt::basic
+?onEdit@EnvironmentLightingComponent@ya@@UEAAXXZ  # public: virtual void __cdecl ya::EnvironmentLightingComponent::onEdit(void) __pt
+?onEdit@SkyboxComponent@ya@@UEAAXXZ  # public: virtual void __cdecl ya::SkyboxComponent::onEdit(void) __ptr64
+?onEnvironmentBatch@EnvironmentLightingProcessor@ya@@QEAAXPEBV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@_K@Z  # public: void __cdecl ya::EnvironmentLightingProcessor::onEnvironmentBatch(class 
+?onFrameBegin@RenderDiagnosticsService@ya@@QEAAXXZ  # public: void __cdecl ya::RenderDiagnosticsService::onFrameBegin(void) __ptr64
+?onFrameEnd@RenderDiagnosticsService@ya@@QEAAXXZ  # public: void __cdecl ya::RenderDiagnosticsService::onFrameEnd(void) __ptr64
+?onHeightMapBatch@TerrainProcessor@ya@@AEAAXPEBV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@_K2@Z  # private: void __cdecl ya::TerrainProcessor::onHeightMapBatch(class entt::basic_r
+?onPostSerialize@EnvironmentLightingComponent@ya@@UEAAXXZ  # public: virtual void __cdecl ya::EnvironmentLightingComponent::onPostSerialize(v
+?onPostSerialize@SkyboxComponent@ya@@UEAAXXZ  # public: virtual void __cdecl ya::SkyboxComponent::onPostSerialize(void) __ptr64
+?onSkyboxBatch@EnvironmentLightingProcessor@ya@@QEAAXPEBV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@_K@Z  # public: void __cdecl ya::EnvironmentLightingProcessor::onSkyboxBatch(class entt:
+?point@FogStage@ya@@UEBA?AW4EScreenSpacePoint@2@XZ  # public: virtual enum ya::EScreenSpacePoint __cdecl ya::FogStage::point(void)cons
+?point@SSRStage@ya@@UEBA?AW4EScreenSpacePoint@2@XZ  # public: virtual enum ya::EScreenSpacePoint __cdecl ya::SSRStage::point(void)cons
+?popFront@DerivedDirtyQueue@ya@@QEAAXXZ  # public: void __cdecl ya::DerivedDirtyQueue::popFront(void) __ptr64
+?populateLightInstanceShadowMatrices@BasicShadowMapTechnique@ya@@AEBAXAEBUViewRenderData@2@AEAUFrameData@CombineShadowMappingGenerate@slang_types@2@I@Z  # private: void __cdecl ya::BasicShadowMapTechnique::populateLightInstanceShadowMa
+?prepare@BasicShadowMapTechnique@ya@@UEAA?AUShadowPreparedView@2@AEAVFrameRecording@2@AEAURenderViewRecordingContext@2@@Z  # public: virtual struct ya::ShadowPreparedView __cdecl ya::BasicShadowMapTechniqu
+?prepare@ForwardViewAuxPasses@ya@@QEAAXAEBURenderStageContext@2@AEAUFrameUBO@Skybox@slang_types@2@@Z  # public: void __cdecl ya::ForwardViewAuxPasses::prepare(struct ya::RenderStageCon
+?prepare@ViewTargetStore@ya@@QEAA_NV?$span@$$CBUViewTargetRequest@ya@@$0?0@std@@@Z  # public: bool __cdecl ya::ViewTargetStore::prepare(class std::span<struct ya::Vie
+?prepare@WorldDrawPipelines@ya@@QEAAPEAUIGraphicsPipeline@2@W4T@EFormat@2@0@Z  # public: struct ya::IGraphicsPipeline * __ptr64 __cdecl ya::WorldDrawPipelines::p
+?prepare@WorldDrawRecorder@ya@@QEAAXW4T@EFormat@2@0@Z  # public: void __cdecl ya::WorldDrawRecorder::prepare(enum ya::EFormat::T,enum ya:
+?prepareDerivedState@RenderRuntime@ya@@QEAAXV?$span@QEAUScene@ya@@$0?0@std@@M@Z  # public: void __cdecl ya::RenderRuntime::prepareDerivedState(class std::span<stru
+?prepareFrameRecord@RenderRuntime@ya@@QEAAXAEBURenderPlan@2@@Z  # public: void __cdecl ya::RenderRuntime::prepareFrameRecord(struct ya::RenderPlan
+?prepareSceneFamilySkinning@ya@@YA_NAEAVFrameRecording@1@AEAVSceneFamilyResources@1@AEBV?$shared_ptr@UIBuffer@ya@@@std@@AEBUSceneSkinningTexels@1@PEAUIRender@1@AEBV?$shared_ptr@UIDescriptorSetLayout@ya@@@5@@Z  # bool __cdecl ya::prepareSceneFamilySkinning(class ya::FrameRecording & __ptr64,c
+?prepareScenes@EnvironmentLightingProcessor@ya@@QEAAXV?$span@QEAUScene@ya@@$0?0@std@@M@Z  # public: void __cdecl ya::EnvironmentLightingProcessor::prepareScenes(class std::
+?prepareScenes@GameplayResourceBinding@ya@@QEAAXV?$span@QEAUScene@ya@@$0?0@std@@M@Z  # public: void __cdecl ya::GameplayResourceBinding::prepareScenes(class std::span<
+?prepareScenes@TerrainProcessor@ya@@QEAAXV?$span@QEAUScene@ya@@$0?0@std@@M@Z  # public: void __cdecl ya::TerrainProcessor::prepareScenes(class std::span<struct 
+?prepareShadowPass@DeferredRenderPipeline@ya@@AEAA?AUShadowPreparedView@2@AEBURenderPipelineFrameContext@2@AEAURenderStageContext@2@@Z  # private: struct ya::ShadowPreparedView __cdecl ya::DeferredRenderPipeline::prepa
+?prepareSkinning@DeferredFrameResourceSet@ya@@QEAA_NAEAVFrameRecording@2@AEBURenderViewRecordingContext@2@@Z  # public: bool __cdecl ya::DeferredFrameResourceSet::prepareSkinning(class ya::Fra
+?prepareSkinning@ForwardFrameResourceSet@ya@@QEAA_NAEAVFrameRecording@2@AEBURenderViewRecordingContext@2@@Z  # public: bool __cdecl ya::ForwardFrameResourceSet::prepareSkinning(class ya::Fram
+?prepareSkinning@ShadowFrameResources@ya@@QEAA_NAEAVFrameRecording@2@AEBURenderViewRecordingContext@2@@Z  # public: bool __cdecl ya::ShadowFrameResources::prepareSkinning(class ya::FrameRe
+?promoteDueRebuilds@TerrainProcessor@ya@@AEAAXAEAUSceneWork@12@@Z  # private: void __cdecl ya::TerrainProcessor::promoteDueRebuilds(struct ya::Terrai
+?publishFamilyResult@RenderRuntime@ya@@AEAAXIUViewFamilyRenderResult@2@@Z  # private: void __cdecl ya::RenderRuntime::publishFamilyResult(unsigned int,struct
+?publishPassGpuTimes@RenderRuntime@ya@@QEAAXXZ  # public: void __cdecl ya::RenderRuntime::publishPassGpuTimes(void) __ptr64
+?publishView@ViewTargetStore@ya@@QEAAPEBURenderViewOutput@2@IU32@@Z  # public: struct ya::RenderViewOutput const * __ptr64 __cdecl ya::ViewTargetStore:
+?rebuildImages@DisplayComposer@ya@@QEAAXXZ  # public: void __cdecl ya::DisplayComposer::rebuildImages(void) __ptr64
+?rebuildLayerTextures@BasicShadowMapTechnique@ya@@AEAAXAEBV?$shared_ptr@UImageResource@ya@@@std@@00@Z  # private: void __cdecl ya::BasicShadowMapTechnique::rebuildLayerTextures(class st
+?rebuildShadowMaps@DeferredResourceContext@ya@@QEAAXAEBUShadowSettings@2@@Z  # public: void __cdecl ya::DeferredResourceContext::rebuildShadowMaps(struct ya::S
+?rebuildShadowViews@ForwardRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::ForwardRenderPipeline::rebuildShadowViews(void) __ptr6
+?reconcileSurfacePresentations@RenderRuntime@ya@@AEAAXXZ  # private: void __cdecl ya::RenderRuntime::reconcileSurfacePresentations(void) __p
+?record@WorldDrawRecorder@ya@@QEAAXAEAUWorldDrawList@2@AEBUWorldDrawTarget@2@@Z  # public: void __cdecl ya::WorldDrawRecorder::record(struct ya::WorldDrawList & __
+?recordDisplayCompose@DisplayComposer@ya@@QEAAXAEBUFSurfaceImage@2@AEAVFrameRecording@2@MPEAUIFrameRecordExtensions@2@PEAVCommandBuffer@2@H@Z  # public: void __cdecl ya::DisplayComposer::recordDisplayCompose(struct ya::FSurfa
+?recordDisplayCompose@SurfacePresentation@ya@@QEAAXAEBUFSurfaceImage@2@AEAVFrameRecording@2@MPEAUIFrameRecordExtensions@2@PEAVCommandBuffer@2@H@Z  # public: void __cdecl ya::SurfacePresentation::recordDisplayCompose(struct ya::FS
+?recordFamily@DeferredRenderPipeline@ya@@UEAA?AUViewFamilyRenderResult@2@AEBUViewFamilyRecordContext@2@@Z  # public: virtual struct ya::ViewFamilyRenderResult __cdecl ya::DeferredRenderPipe
+?recordFamily@ForwardRenderPipeline@ya@@UEAA?AUViewFamilyRenderResult@2@AEBUViewFamilyRecordContext@2@@Z  # public: virtual struct ya::ViewFamilyRenderResult __cdecl ya::ForwardRenderPipel
+?recordViewFamilies@RenderRuntime@ya@@QEAAXAEBURenderPlan@2@@Z  # public: void __cdecl ya::RenderRuntime::recordViewFamilies(struct ya::RenderPlan
+?refreshGBufferStageState@DeferredRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::DeferredRenderPipeline::refreshGBufferStageState(void)
+?refreshPipelineFormat@FogStage@ya@@QEAAXW4T@EFormat@2@@Z  # public: void __cdecl ya::FogStage::refreshPipelineFormat(enum ya::EFormat::T) __
+?refreshPipelineFormat@SSAOStage@ya@@QEAAXXZ  # public: void __cdecl ya::SSAOStage::refreshPipelineFormat(void) __ptr64
+?refreshPipelineFormat@SSRStage@ya@@QEAAXW4T@EFormat@2@@Z  # public: void __cdecl ya::SSRStage::refreshPipelineFormat(enum ya::EFormat::T) __
+?refreshPipelineFormat@TaaStage@ya@@QEAAXW4T@EFormat@2@@Z  # public: void __cdecl ya::TaaStage::refreshPipelineFormat(enum ya::EFormat::T) __
+?refreshPipelineFormats@DebugRenderSystem@ya@@QEAAXAEBURenderAttachmentFormats@2@@Z  # public: void __cdecl ya::DebugRenderSystem::refreshPipelineFormats(struct ya::Re
+?refreshPipelineFormats@ForwardViewAuxPasses@ya@@QEAAXAEBURenderAttachmentFormats@2@W4T@EFormat@2@@Z  # public: void __cdecl ya::ForwardViewAuxPasses::refreshPipelineFormats(struct ya:
+?refreshPipelineFormats@LightStage@ya@@QEAAXAEBURenderAttachmentFormats@2@@Z  # public: void __cdecl ya::LightStage::refreshPipelineFormats(struct ya::RenderAtt
+?refreshPipelineFormats@Sprite2DStage@ya@@QEAAXW4T@EFormat@2@0@Z  # public: void __cdecl ya::Sprite2DStage::refreshPipelineFormats(enum ya::EFormat:
+?refreshPipelineFormats@ViewOverlayStage@ya@@QEAAXAEBURenderAttachmentFormats@2@@Z  # public: void __cdecl ya::ViewOverlayStage::refreshPipelineFormats(struct ya::Ren
+?refreshShadowResources@BasicShadowMapTechnique@ya@@UEAAXAEBV?$shared_ptr@UImageResource@ya@@@std@@00W4T@EFormat@2@UExtent2D@2@22@Z  # public: virtual void __cdecl ya::BasicShadowMapTechnique::refreshShadowResources
+?refreshShadowStageState@ForwardRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::ForwardRenderPipeline::refreshShadowStageState(void) _
+?refreshViewSnapshot@ForwardRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::ForwardRenderPipeline::refreshViewSnapshot(void) __ptr
+?refreshViewStageState@DeferredRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::DeferredRenderPipeline::refreshViewStageState(void) __
+?refreshViewStageState@ForwardRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::ForwardRenderPipeline::refreshViewStageState(void) __p
+?registerBuiltinMaterials@ya@@YAXXZ  # void __cdecl ya::registerBuiltinMaterials(void)
+?registerMaterialFamilyCreator@detail@ya@@YAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6APEAUMaterial@ya@@AEAU?$MaterialFactoryInternal@UTypeIndex@ya@@@detail@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@4@@Z  # void __cdecl ya::detail::registerMaterialFamilyCreator(class std::basic_string<c
+?registerSceneView@RenderRuntime@ya@@QEAAXUSceneViewKey@2@@Z  # public: void __cdecl ya::RenderRuntime::registerSceneView(struct ya::SceneViewKe
+?registerView@ViewTargetStore@ya@@QEAAXUSceneViewKey@2@@Z  # public: void __cdecl ya::ViewTargetStore::registerView(struct ya::SceneViewKey) 
+?releaseDeviceBoundState@RenderRuntime@ya@@AEAAXXZ  # private: void __cdecl ya::RenderRuntime::releaseDeviceBoundState(void) __ptr64
+?releaseResources@WorldProbePass@ya@@AEAAXXZ  # private: void __cdecl ya::WorldProbePass::releaseResources(void) __ptr64
+?releaseSceneTerrains@MaterialRuntimeCache@ya@@SAXPEBUScene@2@@Z  # public: static void __cdecl ya::MaterialRuntimeCache::releaseSceneTerrains(struc
+?releaseTerrain@MaterialRuntimeCache@ya@@SAXAEAUScene@2@W4entity@entt@@@Z  # public: static void __cdecl ya::MaterialRuntimeCache::releaseTerrain(struct ya::
+?render@WorldDrawPipelines@ya@@QEBAPEAUIRender@2@XZ  # public: struct ya::IRender * __ptr64 __cdecl ya::WorldDrawPipelines::render(void
+?renderProfileCount@ya@@YA_KXZ  # unsigned __int64 __cdecl ya::renderProfileCount(void)
+?renderProfiles@ya@@YAPEBURenderProfile@1@XZ  # struct ya::RenderProfile const * __ptr64 __cdecl ya::renderProfiles(void)
+?renderTierRefusal@ya@@YA?AV?$basic_string_view@DU?$char_traits@D@std@@@std@@_N@Z  # class std::basic_string_view<char,struct std::char_traits<char> > __cdecl ya::re
+?requestAPIChange@RenderRuntime@ya@@QEAAXW4T@ERenderAPI@2@@Z  # public: void __cdecl ya::RenderRuntime::requestAPIChange(enum ya::ERenderAPI::T)
+?requestActivePipelineReload@RenderPipelineController@ya@@QEAAXXZ  # public: void __cdecl ya::RenderPipelineController::requestActivePipelineReload(v
+?requestActivePipelineReload@RenderRuntime@ya@@QEAAXXZ  # public: void __cdecl ya::RenderRuntime::requestActivePipelineReload(void) __ptr6
+?requestActivePipelineSettings@RenderRuntime@ya@@QEAAXAEBURenderPipelineSettings@2@@Z  # public: void __cdecl ya::RenderRuntime::requestActivePipelineSettings(struct ya:
+?requestAutomationRenderDocCapture@RenderDiagnosticsService@ya@@QEAA_NXZ  # public: bool __cdecl ya::RenderDiagnosticsService::requestAutomationRenderDocCap
+?requestDebugExports@RenderRuntime@ya@@QEAAX_K_N@Z  # public: void __cdecl ya::RenderRuntime::requestDebugExports(unsigned __int64,boo
+?requestFrame@WorldProbeRecorder@ya@@QEAAXI@Z  # public: void __cdecl ya::WorldProbeRecorder::requestFrame(unsigned int) __ptr64
+?requestPostProcessSettings@ForwardRenderPipeline@ya@@QEAAXAEBUPostProcessingState@2@@Z  # public: void __cdecl ya::ForwardRenderPipeline::requestPostProcessSettings(struc
+?requestRenderDocCaptureAfterFrames@RenderDiagnosticsService@ya@@QEAAXI@Z  # public: void __cdecl ya::RenderDiagnosticsService::requestRenderDocCaptureAfterF
+?requestRenderDocCaptureEnabled@RenderDiagnosticsService@ya@@QEAAX_N@Z  # public: void __cdecl ya::RenderDiagnosticsService::requestRenderDocCaptureEnable
+?requestRenderDocCaptureNextFrame@RenderDiagnosticsService@ya@@QEAAXXZ  # public: void __cdecl ya::RenderDiagnosticsService::requestRenderDocCaptureNextFr
+?requestRenderDocHUDVisible@RenderDiagnosticsService@ya@@QEAAX_N@Z  # public: void __cdecl ya::RenderDiagnosticsService::requestRenderDocHUDVisible(bo
+?requestRenderTargetFormat@RenderPipelineController@ya@@QEAAXAEBURenderTargetFormatCommand@2@@Z  # public: void __cdecl ya::RenderPipelineController::requestRenderTargetFormat(str
+?requestRenderTargetFormat@RenderRuntime@ya@@QEAAXAEBURenderTargetFormatCommand@2@@Z  # public: void __cdecl ya::RenderRuntime::requestRenderTargetFormat(struct ya::Ren
+?requestSettings@DebugRenderSystem@ya@@QEAAXAEBUSettingsSnapshot@DebugPrimitives@2@@Z  # public: void __cdecl ya::DebugRenderSystem::requestSettings(struct ya::DebugPrim
+?requestSettings@DeferredRenderPipeline@ya@@UEAAXAEBURenderPipelineSettings@2@@Z  # public: virtual void __cdecl ya::DeferredRenderPipeline::requestSettings(struct 
+?requestSettings@ForwardRenderPipeline@ya@@UEAAXAEBURenderPipelineSettings@2@@Z  # public: virtual void __cdecl ya::ForwardRenderPipeline::requestSettings(struct y
+?requestShadowResourceRefresh@DeferredRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::DeferredRenderPipeline::requestShadowResourceRefresh(v
+?requestShadowResourceRefresh@ForwardRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::ForwardRenderPipeline::requestShadowResourceRefresh(vo
+?requestShadowSettings@ForwardRenderPipeline@ya@@QEAAXAEBUShadowSettings@2@@Z  # public: void __cdecl ya::ForwardRenderPipeline::requestShadowSettings(struct ya:
+?resetEnvironmentLightingPool@RenderRuntime@ya@@QEAAXXZ  # public: void __cdecl ya::RenderRuntime::resetEnvironmentLightingPool(void) __ptr
+?resetHistories@TaaStage@ya@@QEAAXXZ  # public: void __cdecl ya::TaaStage::resetHistories(void) __ptr64
+?resetSkyboxPool@RenderRuntime@ya@@QEAAXXZ  # public: void __cdecl ya::RenderRuntime::resetSkyboxPool(void) __ptr64
+?resetState@WorldProbeRecorder@ya@@AEAAXXZ  # private: void __cdecl ya::WorldProbeRecorder::resetState(void) __ptr64
+?residentAllocationCount@ViewTargetStore@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::ViewTargetStore::residentAllocationCount(void)c
+?resolve@BillboardComponent@ya@@QEAA_NXZ  # public: bool __cdecl ya::BillboardComponent::resolve(void) __ptr64
+?resolve@SceneSkinningCache@ya@@QEAA?AV?$shared_ptr@UIBuffer@ya@@@std@@PEAUScene@2@_KPEBURenderSkinningPalette@2@IIAEAUIRenderResourceFactory@2@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # public: class std::shared_ptr<struct ya::IBuffer> __cdecl ya::SceneSkinningCache
+?resolveActivePipelineKind@RenderRuntime@ya@@QEBA?AW4ERenderPipelineKind@2@XZ  # public: enum ya::ERenderPipelineKind __cdecl ya::RenderRuntime::resolveActivePip
+?resolveActivePipelineSettings@RenderRuntime@ya@@QEBA?AURenderPipelineSettings@2@XZ  # public: struct ya::RenderPipelineSettings __cdecl ya::RenderRuntime::resolveActi
+?resolveBillboardTextureIndex@ViewOverlayStage@ya@@AEAAIAEAV?$vector@UTextureBinding@ya@@V?$allocator@UTextureBinding@ya@@@std@@@std@@AEBUTextureBinding@2@@Z  # private: unsigned int __cdecl ya::ViewOverlayStage::resolveBillboardTextureIndex
+?resolveMesh@MeshRendererComponent@ya@@QEAA_NXZ  # public: bool __cdecl ya::MeshRendererComponent::resolveMesh(void) __ptr64
+?resolveMesh@SkinnedMeshRendererComponent@ya@@QEAA_NXZ  # public: bool __cdecl ya::SkinnedMeshRendererComponent::resolveMesh(void) __ptr64
+?resolvePendingBillboards@GameplayResourceBinding@ya@@AEAAXAEAUSceneWork@12@@Z  # private: void __cdecl ya::GameplayResourceBinding::resolvePendingBillboards(stru
+?resolvePendingEnvironmentLighting@EnvironmentLightingProcessor@ya@@AEAAXAEAUSceneWork@12@@Z  # private: void __cdecl ya::EnvironmentLightingProcessor::resolvePendingEnvironmen
+?resolvePendingSkybox@EnvironmentLightingProcessor@ya@@AEAAXAEAUSceneWork@12@@Z  # private: void __cdecl ya::EnvironmentLightingProcessor::resolvePendingSkybox(str
+?resolvePendingTerrain@TerrainProcessor@ya@@AEAAXAEAUSceneWork@12@@Z  # private: void __cdecl ya::TerrainProcessor::resolvePendingTerrain(struct ya::Ter
+?resolvePostProcessSettings@ForwardRenderPipeline@ya@@QEBA?AUPostProcessingState@2@XZ  # public: struct ya::PostProcessingState __cdecl ya::ForwardRenderPipeline::resolv
+?resolveRuntimeFormats@DeferredRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::DeferredRenderPipeline::resolveRuntimeFormats(void) __
+?resolveSceneEnvironmentLightingResources@EnvironmentLightingProcessor@ya@@QEBA?AUEnvironmentLightingSceneResources@2@PEAUScene@2@@Z  # public: struct ya::EnvironmentLightingSceneResources __cdecl ya::EnvironmentLigh
+?resolveSceneEnvironmentLightingResources@RenderRuntime@ya@@QEBA?AUEnvironmentLightingSceneResources@2@PEAUScene@2@@Z  # public: struct ya::EnvironmentLightingSceneResources __cdecl ya::RenderRuntime::
+?resolveSceneSkyboxResource@EnvironmentLightingProcessor@ya@@QEBA?AV?$shared_ptr@UImageResource@ya@@@std@@PEAUScene@2@@Z  # public: class std::shared_ptr<struct ya::ImageResource> __cdecl ya::EnvironmentL
+?resolveSelectedResources@SceneWork@EnvironmentLightingProcessor@ya@@QEBA?AUEnvironmentLightingSceneResources@3@XZ  # public: struct ya::EnvironmentLightingSceneResources __cdecl ya::EnvironmentLigh
+?resolveSettings@DeferredRenderPipeline@ya@@UEBA?AURenderPipelineSettings@2@XZ  # public: virtual struct ya::RenderPipelineSettings __cdecl ya::DeferredRenderPipe
+?resolveSettings@ForwardRenderPipeline@ya@@UEBA?AURenderPipelineSettings@2@XZ  # public: virtual struct ya::RenderPipelineSettings __cdecl ya::ForwardRenderPipel
+?resolveTexels@SceneSkinningCache@ya@@QEAA?AUSceneSkinningTexels@2@PEAUScene@2@_KPEBURenderSkinningPalette@2@IIAEAUIRenderResourceFactory@2@AEAUIRender@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: struct ya::SceneSkinningTexels __cdecl ya::SceneSkinningCache::resolveTe
+?resolveTextures@PBRMaterial@ya@@UEAA_NXZ  # public: virtual bool __cdecl ya::PBRMaterial::resolveTextures(void) __ptr64
+?resolveTextures@PhongMaterial@ya@@UEAA_NXZ  # public: virtual bool __cdecl ya::PhongMaterial::resolveTextures(void) __ptr64
+?resolveTextures@UnlitMaterial@ya@@UEAA_NXZ  # public: virtual bool __cdecl ya::UnlitMaterial::resolveTextures(void) __ptr64
+?resolveViewSceneResources@RenderRuntime@ya@@QEAAXPEBUSceneViewTask@2@AEBV?$shared_ptr@$$CBUSceneSnapshot@ya@@@std@@AEAURenderViewSceneResources@2@I@Z  # public: void __cdecl ya::RenderRuntime::resolveViewSceneResources(struct ya::Sce
+?resourceFactory@FrameRecording@ya@@QEBAPEAUIRenderResourceFactory@2@XZ  # public: struct ya::IRenderResourceFactory * __ptr64 __cdecl ya::FrameRecording::
+?resourceFactory@FrameRecordingPool@ya@@QEBAPEAUIRenderResourceFactory@2@XZ  # public: struct ya::IRenderResourceFactory * __ptr64 __cdecl ya::FrameRecordingPo
+?resourceResolveComponentTouches@ya@@YAAEA_KXZ  # unsigned __int64 & __ptr64 __cdecl ya::resourceResolveComponentTouches(void)
+?retain@FrameRecording@ya@@QEAA_NURetainedResource@2@@Z  # public: bool __cdecl ya::FrameRecording::retain(struct ya::RetainedResource) __p
+?retireImages@TaaStage@ya@@AEAAXAEAUViewImages@12@@Z  # private: void __cdecl ya::TaaStage::retireImages(struct ya::TaaStage::ViewImages
+?retirePrivate@MaterialRuntimeCache@ya@@SAXPEAUMaterial@2@@Z  # public: static void __cdecl ya::MaterialRuntimeCache::retirePrivate(struct ya::M
+?saveRuntimeSetting@aa_settings@ya@@YAXW4EAntiAliasing@2@@Z  # void __cdecl ya::aa_settings::saveRuntimeSetting(enum ya::EAntiAliasing)
+?saveRuntimeSettings@fog_settings@ya@@YAXAEBUFogSettings@2@@Z  # void __cdecl ya::fog_settings::saveRuntimeSettings(struct ya::FogSettings const 
+?saveRuntimeSettings@postprocess_settings@ya@@YAXAEBUPostProcessingState@2@@Z  # void __cdecl ya::postprocess_settings::saveRuntimeSettings(struct ya::PostProces
+?saveRuntimeSettings@shadow_settings@ya@@YAXAEBUShadowSettings@2@@Z  # void __cdecl ya::shadow_settings::saveRuntimeSettings(struct ya::ShadowSettings 
+?sceneFamilyAt@FrameRecording@ya@@QEAAPEAVSceneFamilyResources@2@I@Z  # public: class ya::SceneFamilyResources * __ptr64 __cdecl ya::FrameRecording::sce
+?sceneFamilyAt@FrameRecording@ya@@QEBAPEBVSceneFamilyResources@2@I@Z  # public: class ya::SceneFamilyResources const * __ptr64 __cdecl ya::FrameRecordin
+?sceneFamilyCount@FrameRecording@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::FrameRecording::sceneFamilyCount(void)const __p
+?scheduleRebuild@TerrainProcessor@ya@@AEAAXAEAUSceneWork@12@W4entity@entt@@_KPEBD@Z  # private: void __cdecl ya::TerrainProcessor::scheduleRebuild(struct ya::TerrainPr
+?screenDrawPipelines@RenderRuntime@ya@@QEAAAEAUScreenDrawPipelines@2@XZ  # public: struct ya::ScreenDrawPipelines & __ptr64 __cdecl ya::RenderRuntime::scre
+?seal@SceneRenderScheduler@ya@@QEAA?AUSceneRenderPlan@2@XZ  # public: struct ya::SceneRenderPlan __cdecl ya::SceneRenderScheduler::seal(void) 
+?seal@WorldDrawList@ya@@QEAAXXZ  # public: void __cdecl ya::WorldDrawList::seal(void) __ptr64
+?sealFrame@RenderRuntime@ya@@QEAA?AURecordedFrame@2@IPEAVCommandBuffer@2@@Z  # public: struct ya::RecordedFrame __cdecl ya::RenderRuntime::sealFrame(unsigned i
+?seedSceneResolveWork@EnvironmentLightingProcessor@ya@@AEAAXAEAUSceneWork@12@@Z  # private: void __cdecl ya::EnvironmentLightingProcessor::seedSceneResolveWork(str
+?seedSceneResolveWork@GameplayResourceBinding@ya@@AEAAXAEAUSceneWork@12@@Z  # private: void __cdecl ya::GameplayResourceBinding::seedSceneResolveWork(struct y
+?seedSceneResolveWork@TerrainProcessor@ya@@AEAAXAEAUSceneWork@12@@Z  # private: void __cdecl ya::TerrainProcessor::seedSceneResolveWork(struct ya::Terr
+?selectRenderTier@ya@@YA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # bool __cdecl ya::selectRenderTier(class std::basic_string_view<char,struct std::
+?setAO@PBRMaterial@ya@@QEAAXM@Z  # public: void __cdecl ya::PBRMaterial::setAO(float) __ptr64
+?setAlbedo@PBRMaterial@ya@@QEAAXAEBU?$vec@$02M$0A@@glm@@@Z  # public: void __cdecl ya::PBRMaterial::setAlbedo(struct glm::vec<3,float,0> const
+?setAntiAliasing@PostProcessingStage@ya@@QEAAXW4EAntiAliasing@2@@Z  # public: void __cdecl ya::PostProcessingStage::setAntiAliasing(enum ya::EAntiAlia
+?setBloomEnabled@PostProcessingStage@ya@@QEAAX_N@Z  # public: void __cdecl ya::PostProcessingStage::setBloomEnabled(bool) __ptr64
+?setBlurEnabled@SSAOStage@ya@@QEAAX_N@Z  # public: void __cdecl ya::SSAOStage::setBlurEnabled(bool) __ptr64
+?setCubemapSource@EnvironmentLightingComponent@ya@@QEAAXAEBUCubeMapCreateInfo@2@@Z  # public: void __cdecl ya::EnvironmentLightingComponent::setCubemapSource(struct y
+?setCubemapSource@SkyboxComponent@ya@@QEAAXAEBUCubeMapCreateInfo@2@@Z  # public: void __cdecl ya::SkyboxComponent::setCubemapSource(struct ya::CubeMapCre
+?setCylindricalSource@EnvironmentLightingComponent@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EnvironmentLightingComponent::setCylindricalSource(clas
+?setCylindricalSource@SkyboxComponent@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::SkyboxComponent::setCylindricalSource(class std::basic_
+?setDebugMode@ForwardViewAuxPasses@ya@@QEAAXW4EDebugMode@12@@Z  # public: void __cdecl ya::ForwardViewAuxPasses::setDebugMode(enum ya::ForwardView
+?setDebugRenderSystem@ViewOverlayStage@ya@@QEAAXPEAUDebugRenderSystem@2@@Z  # public: void __cdecl ya::ViewOverlayStage::setDebugRenderSystem(struct ya::Debug
+?setDeferredSharedDepthFormat@DeferredRenderPipeline@ya@@AEAAXW4T@EFormat@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::setDeferredSharedDepthFormat(e
+?setDiffuseParam@PhongMaterial@ya@@QEAAXAEBU?$vec@$02M$0A@@glm@@@Z  # public: void __cdecl ya::PhongMaterial::setDiffuseParam(struct glm::vec<3,float,
+?setDrainSink@WorldProbeRecorder@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::WorldProbeRecorder::setDrainSink(class std::function<vo
+?setEnabled@SSRStage@ya@@QEAAX_N@Z  # public: void __cdecl ya::SSRStage::setEnabled(bool) __ptr64
+?setEnabled@TaaStage@ya@@QEAAX_N@Z  # public: void __cdecl ya::TaaStage::setEnabled(bool) __ptr64
+?setEnvironmentLightingInput@LightStage@ya@@QEAAXUEnvironmentLightingInput@12@@Z  # public: void __cdecl ya::LightStage::setEnvironmentLightingInput(struct ya::Ligh
+?setFace@EnvironmentLightingComponent@ya@@QEAAXW4ECubeFace@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EnvironmentLightingComponent::setFace(enum ya::ECubeFac
+?setFace@SkyboxComponent@ya@@QEAAXW4ECubeFace@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::SkyboxComponent::setFace(enum ya::ECubeFace,class std::
+?setFrameLayouts@ForwardFrameResourceSet@ya@@QEAAXAEBUForwardFrameLayouts@2@@Z  # public: void __cdecl ya::ForwardFrameResourceSet::setFrameLayouts(struct ya::For
+?setGradingEnabled@DeferredRenderPipeline@ya@@UEAAX_N@Z  # public: virtual void __cdecl ya::DeferredRenderPipeline::setGradingEnabled(bool)
+?setGradingEnabled@ForwardRenderPipeline@ya@@UEAAX_N@Z  # public: virtual void __cdecl ya::ForwardRenderPipeline::setGradingEnabled(bool) 
+?setGradingEnabled@PostProcessingStage@ya@@QEAAX_N@Z  # public: void __cdecl ya::PostProcessingStage::setGradingEnabled(bool) __ptr64
+?setGradingEnabled@RenderRuntime@ya@@QEAAX_N@Z  # public: void __cdecl ya::RenderRuntime::setGradingEnabled(bool) __ptr64
+?setHistoryBlend@TaaStage@ya@@QEAAXM@Z  # public: void __cdecl ya::TaaStage::setHistoryBlend(float) __ptr64
+?setHostTickProvider@EnvironmentLightingProcessor@ya@@QEAAXV?$function@$$A6A_KXZ@std@@@Z  # public: void __cdecl ya::EnvironmentLightingProcessor::setHostTickProvider(class
+?setHostTickProvider@GameplayResourceBinding@ya@@QEAAXV?$function@$$A6A_KXZ@std@@@Z  # public: void __cdecl ya::GameplayResourceBinding::setHostTickProvider(class std:
+?setHostTickProvider@TerrainProcessor@ya@@QEAAXV?$function@$$A6A_KXZ@std@@@Z  # public: void __cdecl ya::TerrainProcessor::setHostTickProvider(class std::functi
+?setIBLSettings@LightStage@ya@@QEAAX_N0@Z  # public: void __cdecl ya::LightStage::setIBLSettings(bool,bool) __ptr64
+?setLitFrameLayouts@DeferredFrameResourceSet@ya@@QEAAXAEBUForwardFrameLayouts@2@@Z  # public: void __cdecl ya::DeferredFrameResourceSet::setLitFrameLayouts(struct ya:
+?setMaxCameraJump@TaaStage@ya@@QEAAXM@Z  # public: void __cdecl ya::TaaStage::setMaxCameraJump(float) __ptr64
+?setMetallic@PBRMaterial@ya@@QEAAXM@Z  # public: void __cdecl ya::PBRMaterial::setMetallic(float) __ptr64
+?setOffscreenJobQueueService@EnvironmentLightingProcessor@ya@@QEAAXUOffscreenJobQueueService@2@@Z  # public: void __cdecl ya::EnvironmentLightingProcessor::setOffscreenJobQueueServi
+?setPBRParams@PBRMaterial@ya@@QEAAXAEBU?$vec@$02M$0A@@glm@@MMM@Z  # public: void __cdecl ya::PBRMaterial::setPBRParams(struct glm::vec<3,float,0> co
+?setPendingRenderPipeline@RenderPipelineController@ya@@QEAAXW4ERenderPipelineKind@2@@Z  # public: void __cdecl ya::RenderPipelineController::setPendingRenderPipeline(enum
+?setPendingRenderPipeline@RenderRuntime@ya@@QEAAXW4ERenderPipelineKind@2@@Z  # public: void __cdecl ya::RenderRuntime::setPendingRenderPipeline(enum ya::ERende
+?setPhongParam@PhongMaterial@ya@@QEAAXU?$vec@$02M$0A@@glm@@00M@Z  # public: void __cdecl ya::PhongMaterial::setPhongParam(struct glm::vec<3,float,0>
+?setRender@EnvironmentLightingProcessor@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::EnvironmentLightingProcessor::setRender(struct ya::IRen
+?setRender@TerrainProcessor@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::TerrainProcessor::setRender(struct ya::IRender * __ptr6
+?setRenderTargetColorFormat@DeferredRenderPipeline@ya@@UEAA_NW4EOwner@Entry@RenderTargetCatalog@2@IW4T@EFormat@2@@Z  # public: virtual bool __cdecl ya::DeferredRenderPipeline::setRenderTargetColorFor
+?setRenderTargetColorFormat@ForwardRenderPipeline@ya@@UEAA_NW4EOwner@Entry@RenderTargetCatalog@2@IW4T@EFormat@2@@Z  # public: virtual bool __cdecl ya::ForwardRenderPipeline::setRenderTargetColorForm
+?setRenderTargetDepthFormat@DeferredRenderPipeline@ya@@UEAA_NW4EOwner@Entry@RenderTargetCatalog@2@W4T@EFormat@2@@Z  # public: virtual bool __cdecl ya::DeferredRenderPipeline::setRenderTargetDepthFor
+?setRenderTargetDepthFormat@ForwardRenderPipeline@ya@@UEAA_NW4EOwner@Entry@RenderTargetCatalog@2@W4T@EFormat@2@@Z  # public: virtual bool __cdecl ya::ForwardRenderPipeline::setRenderTargetDepthForm
+?setRoughness@PBRMaterial@ya@@QEAAXM@Z  # public: void __cdecl ya::PBRMaterial::setRoughness(float) __ptr64
+?setSSAOEnabled@DeferredRenderPipeline@ya@@QEAAX_N@Z  # public: void __cdecl ya::DeferredRenderPipeline::setSSAOEnabled(bool) __ptr64
+?setSSREnabled@DeferredRenderPipeline@ya@@QEAAX_N@Z  # public: void __cdecl ya::DeferredRenderPipeline::setSSREnabled(bool) __ptr64
+?setSettings@FogStage@ya@@QEAAXAEBUFogSettings@2@@Z  # public: void __cdecl ya::FogStage::setSettings(struct ya::FogSettings const & __
+?setSettings@SSAOStage@ya@@QEAAXMMMM@Z  # public: void __cdecl ya::SSAOStage::setSettings(float,float,float,float) __ptr64
+?setSettings@SSRStage@ya@@QEAAXMMMMIM_N@Z  # public: void __cdecl ya::SSRStage::setSettings(float,float,float,float,unsigned 
+?setShininess@PhongMaterial@ya@@QEAAXM@Z  # public: void __cdecl ya::PhongMaterial::setShininess(float) __ptr64
+?setShowWorldGrid@ViewOverlayStage@ya@@QEAAX_N@Z  # public: void __cdecl ya::ViewOverlayStage::setShowWorldGrid(bool) __ptr64
+?setSimpleDefaultColorType@ForwardViewAuxPasses@ya@@QEAAXH@Z  # public: void __cdecl ya::ForwardViewAuxPasses::setSimpleDefaultColorType(int) __
+?setSpecularParam@PhongMaterial@ya@@QEAAXAEBU?$vec@$02M$0A@@glm@@@Z  # public: void __cdecl ya::PhongMaterial::setSpecularParam(struct glm::vec<3,float
+?setTextureBinding@PBRMaterial@ya@@QEAAXW4EResource@12@AEBUTextureBinding@2@@Z  # public: void __cdecl ya::PBRMaterial::setTextureBinding(enum ya::PBRMaterial::ER
+?setTextureBinding@PhongMaterial@ya@@QEAAXW4EResource@12@AEBUTextureBinding@2@@Z  # public: void __cdecl ya::PhongMaterial::setTextureBinding(enum ya::PhongMaterial
+?setTextureBinding@UnlitMaterial@ya@@QEAAXW4EResource@12@AEBUTextureBinding@2@@Z  # public: void __cdecl ya::UnlitMaterial::setTextureBinding(enum ya::UnlitMaterial
+?setTextureParam@PBRMaterial@ya@@QEAAXW4EResource@12@AEBUTextureSlot@2@@Z  # public: void __cdecl ya::PBRMaterial::setTextureParam(enum ya::PBRMaterial::ERes
+?setTextureParam@PhongMaterial@ya@@QEAAXW4EResource@12@_NAEBU?$mat@$02$02M$0A@@glm@@@Z  # public: void __cdecl ya::PhongMaterial::setTextureParam(enum ya::PhongMaterial::
+?setTextureParam@UnlitMaterial@ya@@QEAAXW4EResource@12@_NAEBU?$mat@$02$02M$0A@@glm@@@Z  # public: void __cdecl ya::UnlitMaterial::setTextureParam(enum ya::UnlitMaterial::
+?setToneMappingCurve@PostProcessingStage@ya@@QEAAXW4EToneMappingCurve@PostProcessingState@2@@Z  # public: void __cdecl ya::PostProcessingStage::setToneMappingCurve(enum ya::PostP
+?setToneMappingEnabled@PostProcessingStage@ya@@QEAAX_N@Z  # public: void __cdecl ya::PostProcessingStage::setToneMappingEnabled(bool) __ptr6
+?setVarianceClipGamma@TaaStage@ya@@QEAAXM@Z  # public: void __cdecl ya::TaaStage::setVarianceClipGamma(float) __ptr64
+?setWindowRenderAPI@RenderRuntime@ya@@QEAAXW4T@ERenderAPI@2@@Z  # public: void __cdecl ya::RenderRuntime::setWindowRenderAPI(enum ya::ERenderAPI::
+?settings@WorldProbeRecorder@ya@@QEBAAEBUWorldProbeSettings@2@XZ  # public: struct ya::WorldProbeSettings const & __ptr64 __cdecl ya::WorldProbeReco
+?setup@LightStage@ya@@QEAAXUSharedInputs@12@@Z  # public: void __cdecl ya::LightStage::setup(struct ya::LightStage::SharedInputs) 
+?shadowMaps@DeferredResourceContext@ya@@QEAAAEAUShadowMapResources@2@XZ  # public: struct ya::ShadowMapResources & __ptr64 __cdecl ya::DeferredResourceCont
+?shadowMaps@DeferredResourceContext@ya@@QEBAAEBUShadowMapResources@2@XZ  # public: struct ya::ShadowMapResources const & __ptr64 __cdecl ya::DeferredResour
+?shouldSkipView@DeferredRenderPipeline@ya@@AEBA_NAEBURenderPipelineFrameContext@2@@Z  # private: bool __cdecl ya::DeferredRenderPipeline::shouldSkipView(struct ya::Rend
+?shouldSkipView@ForwardRenderPipeline@ya@@AEBA_NAEBURenderPipelineFrameContext@2@@Z  # private: bool __cdecl ya::ForwardRenderPipeline::shouldSkipView(struct ya::Rende
+?shutdown@BloomPostprocessing@ya@@QEAAXXZ  # public: void __cdecl ya::BloomPostprocessing::shutdown(void) __ptr64
+?shutdown@DeferredRenderPipeline@ya@@QEAAXXZ  # public: void __cdecl ya::DeferredRenderPipeline::shutdown(void) __ptr64
+?shutdown@DeferredResourceContext@ya@@QEAAXXZ  # public: void __cdecl ya::DeferredResourceContext::shutdown(void) __ptr64
+?shutdown@DisplayComposer@ya@@QEAAXXZ  # public: void __cdecl ya::DisplayComposer::shutdown(void) __ptr64
+?shutdown@EnvironmentLightingProcessor@ya@@UEAAXXZ  # public: virtual void __cdecl ya::EnvironmentLightingProcessor::shutdown(void) __
+?shutdown@ForwardRenderPipeline@ya@@QEAAXXZ  # public: void __cdecl ya::ForwardRenderPipeline::shutdown(void) __ptr64
+?shutdown@GameplayResourceBinding@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GameplayResourceBinding::shutdown(void) __ptr64
+?shutdown@OffscreenTaskService@ya@@QEAAXXZ  # public: void __cdecl ya::OffscreenTaskService::shutdown(void) __ptr64
+?shutdown@PostProcessingStage@ya@@QEAAXXZ  # public: void __cdecl ya::PostProcessingStage::shutdown(void) __ptr64
+?shutdown@RenderDiagnosticsService@ya@@QEAAXXZ  # public: void __cdecl ya::RenderDiagnosticsService::shutdown(void) __ptr64
+?shutdown@RenderPipelineController@ya@@QEAAXXZ  # public: void __cdecl ya::RenderPipelineController::shutdown(void) __ptr64
+?shutdown@RenderRuntime@ya@@QEAAX_N@Z  # public: void __cdecl ya::RenderRuntime::shutdown(bool) __ptr64
+?shutdown@SurfacePresentation@ya@@QEAAXXZ  # public: void __cdecl ya::SurfacePresentation::shutdown(void) __ptr64
+?shutdown@TerrainProcessor@ya@@UEAAXXZ  # public: virtual void __cdecl ya::TerrainProcessor::shutdown(void) __ptr64
+?shutdownActivePipeline@RenderPipelineController@ya@@AEAAXXZ  # private: void __cdecl ya::RenderPipelineController::shutdownActivePipeline(void)
+?shutdownRuntimeServices@RenderRuntime@ya@@AEAAXXZ  # private: void __cdecl ya::RenderRuntime::shutdownRuntimeServices(void) __ptr64
+?size@DerivedDirtyQueue@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::DerivedDirtyQueue::size(void)const __ptr64
+?size@ScreenSpaceEffectRegistry@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::ScreenSpaceEffectRegistry::size(void)const 
+?startupSurfaceContext@RenderRuntime@ya@@QEBAPEAUIRenderSurfaceContext@2@XZ  # public: struct ya::IRenderSurfaceContext * __ptr64 __cdecl ya::RenderRuntime::st
+?store@debug_view_options@ya@@YA_NPEBDM@Z  # bool __cdecl ya::debug_view_options::store(char const * __ptr64,float)
+?store@debug_view_options@ya@@YA_NPEBD_N@Z  # bool __cdecl ya::debug_view_options::store(char const * __ptr64,bool)
+?submit@SceneRenderScheduler@ya@@QEAA_NUSceneViewDesc@2@@Z  # public: bool __cdecl ya::SceneRenderScheduler::submit(struct ya::SceneViewDesc) 
+?surface@SurfacePresentation@ya@@QEBAPEAUIRenderSurfaceContext@2@XZ  # public: struct ya::IRenderSurfaceContext * __ptr64 __cdecl ya::SurfacePresentati
+?surfaceIdOf@RenderRuntime@ya@@AEBA?AUSurfaceId@2@AEAUIRenderSurfaceContext@2@@Z  # private: struct ya::SurfaceId __cdecl ya::RenderRuntime::surfaceIdOf(struct ya::
+?surfaceImageFor@RenderRuntime@ya@@QEBA?AUFSurfaceImage@2@PEBURenderViewOutput@2@@Z  # public: struct ya::FSurfaceImage __cdecl ya::RenderRuntime::surfaceImageFor(stru
+?swapchain@SurfacePresentation@ya@@QEBAPEAUISwapchain@2@XZ  # public: struct ya::ISwapchain * __ptr64 __cdecl ya::SurfacePresentation::swapcha
+?syncFrameSettings@DeferredRenderPipeline@ya@@AEAAXAEBURenderPipelineFrameContext@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::syncFrameSettings(struct ya::R
+?syncFrameSettings@ForwardRenderPipeline@ya@@AEAAXAEBURenderPipelineFrameContext@2@@Z  # private: void __cdecl ya::ForwardRenderPipeline::syncFrameSettings(struct ya::Re
+?syncShadowSettings@DeferredRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::DeferredRenderPipeline::syncShadowSettings(void) __ptr
+?syncShadowSettings@ForwardRenderPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::ForwardRenderPipeline::syncShadowSettings(void) __ptr6
+?takeRequestedFrame@WorldProbeRecorder@ya@@QEAA?AV?$optional@I@std@@XZ  # public: class std::optional<unsigned int> __cdecl ya::WorldProbeRecorder::takeRe
+?tick@OffscreenTaskService@ya@@QEAAXAEAUIOffscreenTaskScheduler@2@@Z  # public: void __cdecl ya::OffscreenTaskService::tick(struct ya::IOffscreenTaskSch
+?touchDerivedResourceUsage@EnvironmentLightingProcessor@ya@@AEAAXAEAUSceneWork@12@@Z  # private: void __cdecl ya::EnvironmentLightingProcessor::touchDerivedResourceUsag
+?type@?1??getMaterialType@PBRMaterial@ya@@UEBAAEBUMaterialType@3@XZ@4U43@B  # struct ya::MaterialType const `public: virtual struct ya::MaterialType const & _
+?type@?1??getMaterialType@PhongMaterial@ya@@UEBAAEBUMaterialType@3@XZ@4U43@B  # struct ya::MaterialType const `public: virtual struct ya::MaterialType const & _
+?type@?1??getMaterialType@UnlitMaterial@ya@@UEBAAEBUMaterialType@3@XZ@4U43@B  # struct ya::MaterialType const `public: virtual struct ya::MaterialType const & _
+?unregisterSceneView@RenderRuntime@ya@@QEAAXUSceneViewKey@2@@Z  # public: void __cdecl ya::RenderRuntime::unregisterSceneView(struct ya::SceneView
+?unregisterView@ViewTargetStore@ya@@QEAAXUSceneViewKey@2@@Z  # public: void __cdecl ya::ViewTargetStore::unregisterView(struct ya::SceneViewKey
+?updateBillboardTextures@ViewOverlayStage@ya@@QEAAXAEAUFrameInputs@12@AEAUOverlayPassBindings@2@@Z  # public: void __cdecl ya::ViewOverlayStage::updateBillboardTextures(struct ya::Vi
+?updateFrameAndLightDescriptorSet@DeferredFrameResourceSet@ya@@AEAAXAEBUBinding@12@@Z  # private: void __cdecl ya::DeferredFrameResourceSet::updateFrameAndLightDescripto
+?updateLitPBRDescriptorSet@DeferredFrameResourceSet@ya@@AEAAXAEBUBinding@12@@Z  # private: void __cdecl ya::DeferredFrameResourceSet::updateLitPBRDescriptorSet(st
+?updateLitPhongDescriptorSet@DeferredFrameResourceSet@ya@@AEAAXAEBUBinding@12@@Z  # private: void __cdecl ya::DeferredFrameResourceSet::updateLitPhongDescriptorSet(
+?updateLitUnlitDescriptorSet@DeferredFrameResourceSet@ya@@AEAAXAEBUBinding@12@@Z  # private: void __cdecl ya::DeferredFrameResourceSet::updateLitUnlitDescriptorSet(
+?updatePBRFrameDescriptorSet@ForwardFrameResourceSet@ya@@AEAAXAEBUBinding@12@@Z  # private: void __cdecl ya::ForwardFrameResourceSet::updatePBRFrameDescriptorSet(s
+?updatePhongFrameDescriptorSet@ForwardFrameResourceSet@ya@@AEAAXAEBUBinding@12@@Z  # private: void __cdecl ya::ForwardFrameResourceSet::updatePhongFrameDescriptorSet
+?updateSSAODescriptorSet@DeferredFrameResourceSet@ya@@AEAAXAEBUBinding@12@@Z  # private: void __cdecl ya::DeferredFrameResourceSet::updateSSAODescriptorSet(stru
+?updateSkyboxDescriptorSet@DeferredFrameResourceSet@ya@@AEAAXAEBUBinding@12@@Z  # private: void __cdecl ya::DeferredFrameResourceSet::updateSkyboxDescriptorSet(st
+?updateSkyboxFrameDescriptorSet@ForwardFrameResourceSet@ya@@AEAAXAEBUBinding@12@@Z  # private: void __cdecl ya::ForwardFrameResourceSet::updateSkyboxFrameDescriptorSe
+?updateTextures@Sprite2DStage@ya@@QEAAXAEAVFrameRecording@2@AEBUViewRenderData@2@AEAUSprite2DPassBindings@2@@Z  # public: void __cdecl ya::Sprite2DStage::updateTextures(class ya::FrameRecording 
+?updateUnlitFrameDescriptorSet@ForwardFrameResourceSet@ya@@AEAAXAEBUBinding@12@@Z  # private: void __cdecl ya::ForwardFrameResourceSet::updateUnlitFrameDescriptorSet
+?updateViewDescriptors@ShadowFrameResources@ya@@AEAAXAEBUBinding@12@III@Z  # private: void __cdecl ya::ShadowFrameResources::updateViewDescriptors(struct ya:
+?usesSceneSkybox@EnvironmentLightingComponent@ya@@QEBA_NXZ  # public: bool __cdecl ya::EnvironmentLightingComponent::usesSceneSkybox(void)cons
+?viewportDebugCatalogSignature@ya@@YA_KAEBUViewportDebugCatalogInput@1@@Z  # unsigned __int64 __cdecl ya::viewportDebugCatalogSignature(struct ya::ViewportDe
+?worldDrawPipelines@RenderRuntime@ya@@QEAAAEAUWorldDrawPipelines@2@XZ  # public: struct ya::WorldDrawPipelines & __ptr64 __cdecl ya::RenderRuntime::world
+?writeBlurInputDescriptor@SSAOStage@ya@@AEBAXU?$Handle@UDescriptorSetHandleTag@ya@@@@PEAUIImageView@2@@Z  # private: void __cdecl ya::SSAOStage::writeBlurInputDescriptor(struct Handle<stru
+?writeComposite@BloomPostprocessing@ya@@AEAAXU?$Handle@UDescriptorSetHandleTag@ya@@@@PEAUIImageView@2@1@Z  # private: void __cdecl ya::BloomPostprocessing::writeComposite(struct Handle<stru
+?writeGBufferTextureDescriptors@LightStage@ya@@QEBAXU?$Handle@UDescriptorSetHandleTag@ya@@@@AEBVRGPassBindingContext@RGRenderContext@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@2222V?$optional@U?$RGHandle@URGTextureHandleTag@ya@@@ya@@@std@@@Z  # public: void __cdecl ya::LightStage::writeGBufferTextureDescriptors(struct Handl
+?writeInputDescriptors@SSAOStage@ya@@QEBAXU?$Handle@UDescriptorSetHandleTag@ya@@@@AEBVRGPassBindingContext@RGRenderContext@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@22@Z  # public: void __cdecl ya::SSAOStage::writeInputDescriptors(struct Handle<struct y
+?writeInputDescriptors@SSRStage@ya@@QEBAXU?$Handle@UDescriptorSetHandleTag@ya@@@@AEBVRGPassBindingContext@RGRenderContext@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@222@Z  # public: void __cdecl ya::SSRStage::writeInputDescriptors(struct Handle<struct ya
+?writeInputDescriptors@TaaStage@ya@@AEBAXU?$Handle@UDescriptorSetHandleTag@ya@@@@AEBVRGPassBindingContext@RGRenderContext@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@22@Z  # private: void __cdecl ya::TaaStage::writeInputDescriptors(struct Handle<struct y
+?writeJson@WorldProbeRecorder@ya@@AEAA_NAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: bool __cdecl ya::WorldProbeRecorder::writeJson(class std::basic_string<
+?writeLitPayloads@DeferredFrameResourceSet@ya@@AEAA_NAEAVFrameRecording@2@IAEBUForwardFramePayloads@2@AEAUBinding@12@@Z  # private: bool __cdecl ya::DeferredFrameResourceSet::writeLitPayloads(class ya::F
+?writeSampler@BloomPostprocessing@ya@@AEAAXU?$Handle@UDescriptorSetHandleTag@ya@@@@PEAUIImageView@2@@Z  # private: void __cdecl ya::BloomPostprocessing::writeSampler(struct Handle<struct
+?writeShadowDescriptors@LightStage@ya@@QEBAXU?$Handle@UDescriptorSetHandleTag@ya@@@@@Z  # public: void __cdecl ya::LightStage::writeShadowDescriptors(struct Handle<struct
+?writeStaticDescriptors@WorldProbePass@ya@@AEAAXXZ  # private: void __cdecl ya::WorldProbePass::writeStaticDescriptors(void) __ptr64
+?writeUniformPassBinding@ya@@YA_NAEAVFrameRecording@1@PEAUIRender@1@AEBV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@IPEBXIAEAUUniformBufferPassBinding@1@@Z  # bool __cdecl ya::writeUniformPassBinding(class ya::FrameRecording & __ptr64,stru
+?writeViewPayloads@DeferredFrameResourceSet@ya@@SA_NAEAVFrameRecording@2@IAEBUViewPayloads@12@AEAUBinding@12@@Z  # public: static bool __cdecl ya::DeferredFrameResourceSet::writeViewPayloads(clas
+?writeViewPayloads@DeferredFrameResourceSet@ya@@SA_NAEAVFrameUploadArena@2@IIAEBUViewPayloads@12@AEAUBinding@12@@Z  # public: static bool __cdecl ya::DeferredFrameResourceSet::writeViewPayloads(clas
+?writeViewPayloads@ForwardFrameResourceSet@ya@@SA_NAEAVFrameRecording@2@IAEBUFramePayloads@12@AEAUBinding@12@@Z  # public: static bool __cdecl ya::ForwardFrameResourceSet::writeViewPayloads(class
+?writeViewPayloads@ForwardFrameResourceSet@ya@@SA_NAEAVFrameUploadArena@2@IIAEBUFramePayloads@12@AEAUBinding@12@@Z  # public: static bool __cdecl ya::ForwardFrameResourceSet::writeViewPayloads(class
+?writeViewPayloads@ShadowFrameResources@ya@@SA_NAEAVFrameRecording@2@IAEBUViewPayloads@12@AEAUBinding@12@@Z  # public: static bool __cdecl ya::ShadowFrameResources::writeViewPayloads(class ya
+?writeViewPayloads@ShadowFrameResources@ya@@SA_NAEAVFrameUploadArena@2@IIAEBUViewPayloads@12@AEAUBinding@12@@Z  # public: static bool __cdecl ya::ShadowFrameResources::writeViewPayloads(class ya

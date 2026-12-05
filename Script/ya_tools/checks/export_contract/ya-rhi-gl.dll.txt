@@ -1,0 +1,285 @@
+# export-contract: ya-rhi-gl.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0GLCommandSink@ya@@QEAA@AEAUGLRender@1@@Z  # public: __cdecl ya::GLCommandSink::GLCommandSink(struct ya::GLRender & __ptr64) 
+??0GLDescriptorHelper@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::GLDescriptorHelper::GLDescriptorHelper(struct ya::GLDescript
+??0GLDescriptorHelper@ya@@QEAA@AEAUGLRender@1@@Z  # public: __cdecl ya::GLDescriptorHelper::GLDescriptorHelper(struct ya::GLRender &
+??0GLDescriptorPool@ya@@QEAA@AEAUGLRender@1@@Z  # public: __cdecl ya::GLDescriptorPool::GLDescriptorPool(struct ya::GLRender & __p
+??0GLDescriptorSetLayout@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::GLDescriptorSetLayout::GLDescriptorSetLayout(struct ya::GLDe
+??0GLDescriptorSetLayout@ya@@QEAA@UDescriptorSetLayoutDesc@1@@Z  # public: __cdecl ya::GLDescriptorSetLayout::GLDescriptorSetLayout(struct ya::Desc
+??0GLFrameBuffer@ya@@QEAA@AEAUGLRender@1@@Z  # public: __cdecl ya::GLFrameBuffer::GLFrameBuffer(struct ya::GLRender & __ptr64) 
+??0GLFrameBufferCache@ya@@QEAA@AEAUGLRender@1@@Z  # public: __cdecl ya::GLFrameBufferCache::GLFrameBufferCache(struct ya::GLRender &
+??0GLGraphicsPipeline@ya@@AEAA@PEAUIRender@1@@Z  # private: __cdecl ya::GLGraphicsPipeline::GLGraphicsPipeline(struct ya::IRender *
+??0GLPipelineLayout@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::GLPipelineLayout::GLPipelineLayout(struct ya::GLPipelineLayo
+??0GLPipelineLayout@ya@@QEAA@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$vector@UDescriptorSetLayoutDesc@ya@@V?$allocator@UDescriptorSetLayoutDesc@ya@@@std@@@3@V?$vector@UPushConstantRange@ya@@V?$allocator@UPushConstantRange@ya@@@std@@@3@@Z  # public: __cdecl ya::GLPipelineLayout::GLPipelineLayout(class std::basic_string<c
+??0GLRender@ya@@QEAA@XZ  # public: __cdecl ya::GLRender::GLRender(void) __ptr64
+??0GLRenderPass@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::GLRenderPass::GLRenderPass(struct ya::GLRenderPass && __ptr6
+??0GLRenderPass@ya@@QEAA@AEAUGLRender@1@@Z  # public: __cdecl ya::GLRenderPass::GLRenderPass(struct ya::GLRender & __ptr64) __
+??0GLRenderSurfaceContext@ya@@QEAA@AEAUGLRender@1@AEAUINativeWindow@1@AEBUSwapchainCreateInfo@1@@Z  # public: __cdecl ya::GLRenderSurfaceContext::GLRenderSurfaceContext(struct ya::GL
+??0GLState@ya@@QEAA@XZ  # public: __cdecl ya::GLState::GLState(void) __ptr64
+??0GLSwapchain@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::GLSwapchain::GLSwapchain(struct ya::GLSwapchain && __ptr64) 
+??0GLSwapchain@ya@@QEAA@AEAUINativePresentationSurface@1@AEBUSwapchainCreateInfo@1@@Z  # public: __cdecl ya::GLSwapchain::GLSwapchain(struct ya::INativePresentationSurfa
+??0OpenGLContext@ya@@QEAA@XZ  # public: __cdecl ya::OpenGLContext::OpenGLContext(void) __ptr64
+??1GLCommandSink@ya@@UEAA@XZ  # public: virtual __cdecl ya::GLCommandSink::~GLCommandSink(void) __ptr64
+??1GLDescriptorHelper@ya@@UEAA@XZ  # public: virtual __cdecl ya::GLDescriptorHelper::~GLDescriptorHelper(void) __ptr6
+??1GLDescriptorPool@ya@@UEAA@XZ  # public: virtual __cdecl ya::GLDescriptorPool::~GLDescriptorPool(void) __ptr64
+??1GLDescriptorSetLayout@ya@@UEAA@XZ  # public: virtual __cdecl ya::GLDescriptorSetLayout::~GLDescriptorSetLayout(void) 
+??1GLFrameBuffer@ya@@UEAA@XZ  # public: virtual __cdecl ya::GLFrameBuffer::~GLFrameBuffer(void) __ptr64
+??1GLFrameBufferCache@ya@@QEAA@XZ  # public: __cdecl ya::GLFrameBufferCache::~GLFrameBufferCache(void) __ptr64
+??1GLGraphicsPipeline@ya@@UEAA@XZ  # public: virtual __cdecl ya::GLGraphicsPipeline::~GLGraphicsPipeline(void) __ptr6
+??1GLPipelineLayout@ya@@UEAA@XZ  # public: virtual __cdecl ya::GLPipelineLayout::~GLPipelineLayout(void) __ptr64
+??1GLRender@ya@@UEAA@XZ  # public: virtual __cdecl ya::GLRender::~GLRender(void) __ptr64
+??1GLRenderPass@ya@@UEAA@XZ  # public: virtual __cdecl ya::GLRenderPass::~GLRenderPass(void) __ptr64
+??1GLRenderSurfaceContext@ya@@UEAA@XZ  # public: virtual __cdecl ya::GLRenderSurfaceContext::~GLRenderSurfaceContext(void
+??1GLSwapchain@ya@@UEAA@XZ  # public: virtual __cdecl ya::GLSwapchain::~GLSwapchain(void) __ptr64
+??1OpenGLContext@ya@@QEAA@XZ  # public: __cdecl ya::OpenGLContext::~OpenGLContext(void) __ptr64
+??4GLDescriptorSetLayout@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::GLDescriptorSetLayout & __ptr64 __cdecl ya::GLDescriptorSetLa
+??4GLPipelineLayout@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::GLPipelineLayout & __ptr64 __cdecl ya::GLPipelineLayout::oper
+??4GLState@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::GLState & __ptr64 __cdecl ya::GLState::operator=(struct ya::G
+??4GLState@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::GLState & __ptr64 __cdecl ya::GLState::operator=(struct ya::G
+??_7GLCommandSink@ya@@6B@  # const ya::GLCommandSink::`vftable'
+??_7GLDescriptorHelper@ya@@6B@  # const ya::GLDescriptorHelper::`vftable'
+??_7GLDescriptorPool@ya@@6B@  # const ya::GLDescriptorPool::`vftable'
+??_7GLDescriptorSetLayout@ya@@6B@  # const ya::GLDescriptorSetLayout::`vftable'
+??_7GLFrameBuffer@ya@@6B@  # const ya::GLFrameBuffer::`vftable'
+??_7GLGraphicsPipeline@ya@@6B@  # const ya::GLGraphicsPipeline::`vftable'
+??_7GLPipelineLayout@ya@@6B@  # const ya::GLPipelineLayout::`vftable'
+??_7GLRender@ya@@6B@  # const ya::GLRender::`vftable'
+??_7GLRenderPass@ya@@6B@  # const ya::GLRenderPass::`vftable'
+??_7GLRenderSurfaceContext@ya@@6B@  # const ya::GLRenderSurfaceContext::`vftable'
+??_7GLSwapchain@ya@@6B@  # const ya::GLSwapchain::`vftable'
+?acquire@GLFrameBufferCache@ya@@QEAAPEAUGLFrameBuffer@2@AEBUFrameBufferCreateInfo@2@@Z  # public: struct ya::GLFrameBuffer * __ptr64 __cdecl ya::GLFrameBufferCache::acqui
+?allocateCommandBuffers@GLRender@ya@@UEAAXIAEAV?$vector@V?$shared_ptr@VCommandBuffer@ya@@@std@@V?$allocator@V?$shared_ptr@VCommandBuffer@ya@@@std@@@2@@std@@@Z  # public: virtual void __cdecl ya::GLRender::allocateCommandBuffers(unsigned int,c
+?allocateDescriptorSets@GLDescriptorPool@ya@@UEAA?AU?$Handle@UDescriptorSetHandleTag@ya@@@@AEBV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@@Z  # public: virtual struct Handle<struct ya::DescriptorSetHandleTag> __cdecl ya::GLD
+?allocateDescriptorSets@GLDescriptorPool@ya@@UEAA_NAEBV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@IAEAV?$vector@U?$Handle@UDescriptorSetHandleTag@ya@@@@V?$allocator@U?$Handle@UDescriptorSetHandleTag@ya@@@@@std@@@4@@Z  # public: virtual bool __cdecl ya::GLDescriptorPool::allocateDescriptorSets(class 
+?applyBeginGpuPass@GLCommandSink@ya@@QEAAXPEBD@Z  # public: void __cdecl ya::GLCommandSink::applyBeginGpuPass(char const * __ptr64) 
+?applyBeginRendering@GLCommandSink@ya@@QEAAXAEBURenderingInfo@2@@Z  # public: void __cdecl ya::GLCommandSink::applyBeginRendering(struct ya::Rendering
+?applyBindComputePipeline@GLCommandSink@ya@@QEAAXPEAUIComputePipeline@2@@Z  # public: void __cdecl ya::GLCommandSink::applyBindComputePipeline(struct ya::ICom
+?applyBindDescriptorSets@GLCommandSink@ya@@QEAAXAEBUCommandDescriptorBinding@2@@Z  # public: void __cdecl ya::GLCommandSink::applyBindDescriptorSets(struct ya::Comma
+?applyBindIndexBuffer@GLCommandSink@ya@@QEAAXPEAUIBuffer@2@_K_N@Z  # public: void __cdecl ya::GLCommandSink::applyBindIndexBuffer(struct ya::IBuffer 
+?applyBindPipeline@GLCommandSink@ya@@QEAAXPEAUIGraphicsPipeline@2@@Z  # public: void __cdecl ya::GLCommandSink::applyBindPipeline(struct ya::IGraphicsPi
+?applyBindVertexBuffer@GLCommandSink@ya@@QEAAXIPEBUIBuffer@2@_K@Z  # public: void __cdecl ya::GLCommandSink::applyBindVertexBuffer(unsigned int,struc
+?applyBufferMemoryBarrier@GLCommandSink@ya@@QEAAXAEBUCommandBufferBarrier@2@@Z  # public: void __cdecl ya::GLCommandSink::applyBufferMemoryBarrier(struct ya::Comm
+?applyCopyBuffer@GLCommandSink@ya@@QEAAXAEBUCommandBufferCopy@2@@Z  # public: void __cdecl ya::GLCommandSink::applyCopyBuffer(struct ya::CommandBuffer
+?applyCopyBufferToImage@GLCommandSink@ya@@QEAAXAEBUCommandBufferImageCopy@2@@Z  # public: void __cdecl ya::GLCommandSink::applyCopyBufferToImage(struct ya::Comman
+?applyCopyImage@GLCommandSink@ya@@QEAAXAEBUCommandImageCopy@2@@Z  # public: void __cdecl ya::GLCommandSink::applyCopyImage(struct ya::CommandImageCo
+?applyCopyImageToBuffer@GLCommandSink@ya@@QEAAXAEBUCommandImageBufferCopy@2@@Z  # public: void __cdecl ya::GLCommandSink::applyCopyImageToBuffer(struct ya::Comman
+?applyDebugBeginLabel@GLCommandSink@ya@@QEAAXPEBDPEBM@Z  # public: void __cdecl ya::GLCommandSink::applyDebugBeginLabel(char const * __ptr6
+?applyDebugEndLabel@GLCommandSink@ya@@QEAAXXZ  # public: void __cdecl ya::GLCommandSink::applyDebugEndLabel(void) __ptr64
+?applyDispatch@GLCommandSink@ya@@QEAAXIII@Z  # public: void __cdecl ya::GLCommandSink::applyDispatch(unsigned int,unsigned int,
+?applyDispatchIndirect@GLCommandSink@ya@@QEAAXPEAUIBuffer@2@_K@Z  # public: void __cdecl ya::GLCommandSink::applyDispatchIndirect(struct ya::IBuffer
+?applyDraw@GLCommandSink@ya@@QEAAXIIII@Z  # public: void __cdecl ya::GLCommandSink::applyDraw(unsigned int,unsigned int,unsi
+?applyDrawIndexed@GLCommandSink@ya@@QEAAXIIIHI@Z  # public: void __cdecl ya::GLCommandSink::applyDrawIndexed(unsigned int,unsigned i
+?applyDrawIndexedIndirect@GLCommandSink@ya@@QEAAXPEAUIBuffer@2@_KII@Z  # public: void __cdecl ya::GLCommandSink::applyDrawIndexedIndirect(struct ya::IBuf
+?applyDrawIndexedIndirectCount@GLCommandSink@ya@@QEAAXAEBUCommandIndirectCount@2@@Z  # public: void __cdecl ya::GLCommandSink::applyDrawIndexedIndirectCount(struct ya:
+?applyDrawIndirect@GLCommandSink@ya@@QEAAXPEAUIBuffer@2@_KII@Z  # public: void __cdecl ya::GLCommandSink::applyDrawIndirect(struct ya::IBuffer * _
+?applyEndGpuPass@GLCommandSink@ya@@QEAAXXZ  # public: void __cdecl ya::GLCommandSink::applyEndGpuPass(void) __ptr64
+?applyEndRendering@GLCommandSink@ya@@QEAAXAEBURenderingInfo@2@@Z  # public: void __cdecl ya::GLCommandSink::applyEndRendering(struct ya::RenderingIn
+?applyFillBuffer@GLCommandSink@ya@@QEAAXAEBUCommandFillBuffer@2@@Z  # public: void __cdecl ya::GLCommandSink::applyFillBuffer(struct ya::CommandFillBu
+?applyPushConstants@GLCommandSink@ya@@QEAAXPEAUIPipelineLayout@2@W4T@EShaderStage@2@IIPEBX@Z  # public: void __cdecl ya::GLCommandSink::applyPushConstants(struct ya::IPipelineL
+?applyPushConstants@GLGraphicsPipeline@ya@@QEAA_NW4T@EShaderStage@2@IIPEBX@Z  # public: bool __cdecl ya::GLGraphicsPipeline::applyPushConstants(enum ya::EShader
+?applySetCullMode@GLCommandSink@ya@@QEAAXW4T@ECullMode@2@@Z  # public: void __cdecl ya::GLCommandSink::applySetCullMode(enum ya::ECullMode::T) 
+?applySetDepthBias@GLCommandSink@ya@@QEAAXMMM@Z  # public: void __cdecl ya::GLCommandSink::applySetDepthBias(float,float,float) __p
+?applySetPolygonMode@GLCommandSink@ya@@QEAAXW4T@EPolygonMode@2@@Z  # public: void __cdecl ya::GLCommandSink::applySetPolygonMode(enum ya::EPolygonMod
+?applySetScissor@GLCommandSink@ya@@QEAAXHHII@Z  # public: void __cdecl ya::GLCommandSink::applySetScissor(int,int,unsigned int,uns
+?applySetViewport@GLCommandSink@ya@@QEAAXMMMMMM@Z  # public: void __cdecl ya::GLCommandSink::applySetViewport(float,float,float,float
+?applyTransitionImageLayout@GLCommandSink@ya@@QEAAXAEBUCommandImageTransition@2@@Z  # public: void __cdecl ya::GLCommandSink::applyTransitionImageLayout(struct ya::Co
+?applyUnsupported@GLCommandSink@ya@@QEAAXAEBUCommand@2@@Z  # public: void __cdecl ya::GLCommandSink::applyUnsupported(struct ya::Command cons
+?begin@GLCommandSink@ya@@UEAA_N_N@Z  # public: virtual bool __cdecl ya::GLCommandSink::begin(bool) __ptr64
+?begin@GLFrameBuffer@ya@@UEAA_NPEAVCommandBuffer@2@@Z  # public: virtual bool __cdecl ya::GLFrameBuffer::begin(class ya::CommandBuffer * 
+?begin@GLRenderPass@ya@@UEAAXPEAVCommandBuffer@2@PEAUIFrameBuffer@2@AEBUExtent2D@2@AEBV?$vector@UClearValue@ya@@V?$allocator@UClearValue@ya@@@std@@@std@@@Z  # public: virtual void __cdecl ya::GLRenderPass::begin(class ya::CommandBuffer * _
+?begin@GLRenderSurfaceContext@ya@@UEAA_NPEAH@Z  # public: virtual bool __cdecl ya::GLRenderSurfaceContext::begin(int * __ptr64) __
+?beginFrame@GLGraphicsPipeline@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GLGraphicsPipeline::beginFrame(void) __ptr64
+?beginIsolateCommands@GLRender@ya@@UEAAPEAVCommandBuffer@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: virtual class ya::CommandBuffer * __ptr64 __cdecl ya::GLRender::beginIso
+?beginRecordedFrame@GLRender@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GLRender::beginRecordedFrame(void) __ptr64
+?bind@GLGraphicsPipeline@ya@@UEAAXU?$Handle@UCommandBufferHandleTag@ya@@@@@Z  # public: virtual void __cdecl ya::GLGraphicsPipeline::bind(struct Handle<struct y
+?bindDescriptorSets@GLDescriptorHelper@ya@@QEAA_NAEBUGLGraphicsPipeline@2@AEBV?$vector@U?$Handle@UDescriptorSetHandleTag@ya@@@@V?$allocator@U?$Handle@UDescriptorSetHandleTag@ya@@@@@std@@@std@@@Z  # public: bool __cdecl ya::GLDescriptorHelper::bindDescriptorSets(struct ya::GLGra
+?bufferBindings@GLGraphicsPipeline@ya@@QEBAAEBV?$vector@UGLBufferBinding@ya@@V?$allocator@UGLBufferBinding@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::GLBufferBinding,class std::allocator<struct
+?build@GLGraphicsPipeline@ya@@AEAA_NAEBUGLProgramSource@2@@Z  # private: bool __cdecl ya::GLGraphicsPipeline::build(struct ya::GLProgramSource c
+?buildPresentationImages@GLRenderSurfaceContext@ya@@UEAA_NAEAUIRenderResourceFactory@2@PEBDAEAV?$vector@V?$shared_ptr@UImageResource@ya@@@std@@V?$allocator@V?$shared_ptr@UImageResource@ya@@@std@@@2@@std@@@Z  # public: virtual bool __cdecl ya::GLRenderSurfaceContext::buildPresentationImages
+?cleanup@GLGraphicsPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::GLGraphicsPipeline::cleanup(void) __ptr64
+?clearAttachments@GLRenderPass@ya@@AEAAXAEBV?$vector@UClearValue@ya@@V?$allocator@UClearValue@ya@@@std@@@std@@@Z  # private: void __cdecl ya::GLRenderPass::clearAttachments(class std::vector<struc
+?context@GLRender@ya@@QEAAAEAUOpenGLContext@2@XZ  # public: struct ya::OpenGLContext & __ptr64 __cdecl ya::GLRender::context(void) _
+?create@GLGraphicsPipeline@ya@@SA?AV?$shared_ptr@UGLGraphicsPipeline@ya@@@std@@PEAUIRender@2@@Z  # public: static class std::shared_ptr<struct ya::GLGraphicsPipeline> __cdecl ya::
+?create@OpenGLContext@ya@@QEAA_NAEAUINativePresentationSurface@2@_N@Z  # public: bool __cdecl ya::OpenGLContext::create(struct ya::INativePresentationSur
+?createFence@GLRender@ya@@UEAAPEAXPEBD@Z  # public: virtual void * __ptr64 __cdecl ya::GLRender::createFence(char const * __
+?createFromDesc@GLGraphicsPipeline@ya@@SA?AV?$shared_ptr@UGLGraphicsPipeline@ya@@@std@@PEAUIRender@2@AEBUGraphicsPipelineCreateInfo@2@PEAUFProgramFailure@gl@2@@Z  # public: static class std::shared_ptr<struct ya::GLGraphicsPipeline> __cdecl ya::
+?createFromSource@GLGraphicsPipeline@ya@@SA?AV?$shared_ptr@UGLGraphicsPipeline@ya@@@std@@PEAUIRender@2@AEBUGLProgramSource@2@AEBUGraphicsPipelineCreateInfo@2@@Z  # public: static class std::shared_ptr<struct ya::GLGraphicsPipeline> __cdecl ya::
+?createSemaphore@GLRender@ya@@UEAAPEAXPEBD@Z  # public: virtual void * __ptr64 __cdecl ya::GLRender::createSemaphore(char const 
+?createSurfaceContext@GLRender@ya@@UEAA?AUSurfaceId@2@AEAUINativeWindow@2@AEBUSwapchainCreateInfo@2@@Z  # public: virtual struct ya::SurfaceId __cdecl ya::GLRender::createSurfaceContext(
+?createdCount@GLFrameBuffer@ya@@SA_KXZ  # public: static unsigned __int64 __cdecl ya::GLFrameBuffer::createdCount(void)
+?createdCount@GLFrameBufferCache@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::GLFrameBufferCache::createdCount(void)const
+?declareBindings@GLGraphicsPipeline@ya@@AEAA_NXZ  # private: bool __cdecl ya::GLGraphicsPipeline::declareBindings(void) __ptr64
+?defaultFramebuffer@OpenGLContext@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::OpenGLContext::defaultFramebuffer(void)const __
+?deletedCount@GLFrameBuffer@ya@@SA_KXZ  # public: static unsigned __int64 __cdecl ya::GLFrameBuffer::deletedCount(void)
+?deriveCapabilities@GLRender@ya@@AEAAXXZ  # private: void __cdecl ya::GLRender::deriveCapabilities(void) __ptr64
+?descriptorHelper@GLRender@ya@@QEAAAEAUGLDescriptorHelper@2@XZ  # public: struct ya::GLDescriptorHelper & __ptr64 __cdecl ya::GLRender::descriptor
+?descriptorSetLayouts@GLPipelineLayout@ya@@QEBAAEBV?$vector@UDescriptorSetLayoutDesc@ya@@V?$allocator@UDescriptorSetLayoutDesc@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::DescriptorSetLayoutDesc,class std::allocato
+?destroy@GLRender@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GLRender::destroy(void) __ptr64
+?destroy@OpenGLContext@ya@@QEAAXXZ  # public: void __cdecl ya::OpenGLContext::destroy(void) __ptr64
+?destroyFence@GLRender@ya@@UEAAXPEAX@Z  # public: virtual void __cdecl ya::GLRender::destroyFence(void * __ptr64) __ptr64
+?destroyFramebuffer@GLFrameBuffer@ya@@AEAAXXZ  # private: void __cdecl ya::GLFrameBuffer::destroyFramebuffer(void) __ptr64
+?destroySemaphore@GLRender@ya@@UEAAXPEAX@Z  # public: virtual void __cdecl ya::GLRender::destroySemaphore(void * __ptr64) __pt
+?destroySurfaceContext@GLRender@ya@@UEAA_NUSurfaceId@2@@Z  # public: virtual bool __cdecl ya::GLRender::destroySurfaceContext(struct ya::Surf
+?drawCensus@GLCommandSink@ya@@QEBAAEBUDrawCensus@12@XZ  # public: struct ya::GLCommandSink::DrawCensus const & __ptr64 __cdecl ya::GLComma
+?drawCensusRefusals@GLCommandSink@ya@@QEBA?AV?$basic_string_view@DU?$char_traits@D@std@@@std@@XZ  # public: class std::basic_string_view<char,struct std::char_traits<char> > __cdec
+?effectiveShaderDesc@GLGraphicsPipeline@ya@@AEBA?AUShaderDesc@2@XZ  # private: struct ya::ShaderDesc __cdecl ya::GLGraphicsPipeline::effectiveShaderDe
+?emulatesPushConstants@GLRender@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::GLRender::emulatesPushConstants(void)const __pt
+?end@GLCommandSink@ya@@UEAA_NXZ  # public: virtual bool __cdecl ya::GLCommandSink::end(void) __ptr64
+?end@GLFrameBuffer@ya@@UEAA_NPEAVCommandBuffer@2@@Z  # public: virtual bool __cdecl ya::GLFrameBuffer::end(class ya::CommandBuffer * __
+?end@GLRenderPass@ya@@UEAAXPEAVCommandBuffer@2@@Z  # public: virtual void __cdecl ya::GLRenderPass::end(class ya::CommandBuffer * __p
+?endIsolateCommands@GLRender@ya@@UEAAXPEAVCommandBuffer@2@@Z  # public: virtual void __cdecl ya::GLRender::endIsolateCommands(class ya::CommandB
+?ensureVertexLayout@GLCommandSink@ya@@AEAAXXZ  # private: void __cdecl ya::GLCommandSink::ensureVertexLayout(void) __ptr64
+?execute@GLCommandSink@ya@@UEAAXAEBVCommandStream@2@@Z  # public: virtual void __cdecl ya::GLCommandSink::execute(class ya::CommandStream 
+?failBuild@GLGraphicsPipeline@ya@@AEAA_NW4EProgramFailure@gl@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: bool __cdecl ya::GLGraphicsPipeline::failBuild(enum ya::gl::EProgramFai
+?findSurface@GLRender@ya@@UEBAPEAUIRenderSurfaceContext@2@AEAUINativeWindow@2@@Z  # public: virtual struct ya::IRenderSurfaceContext * __ptr64 __cdecl ya::GLRender:
+?findSurface@GLRender@ya@@UEBAPEAUIRenderSurfaceContext@2@USurfaceId@2@@Z  # public: virtual struct ya::IRenderSurfaceContext * __ptr64 __cdecl ya::GLRender:
+?findSurfaceId@GLRender@ya@@UEBA?AUSurfaceId@2@AEAUINativeWindow@2@@Z  # public: virtual struct ya::SurfaceId __cdecl ya::GLRender::findSurfaceId(struct 
+?findSurfaceId@GLRender@ya@@UEBA?AUSurfaceId@2@AEBUIRenderSurfaceContext@2@@Z  # public: virtual struct ya::SurfaceId __cdecl ya::GLRender::findSurfaceId(struct 
+?flush@GLCommandSink@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GLCommandSink::flush(void) __ptr64
+?forgetDescriptorSet@GLDescriptorHelper@ya@@QEAAXU?$Handle@UDescriptorSetHandleTag@ya@@@@@Z  # public: void __cdecl ya::GLDescriptorHelper::forgetDescriptorSet(struct Handle<s
+?frameBufferCache@GLRender@ya@@QEAAAEAVGLFrameBufferCache@2@XZ  # public: class ya::GLFrameBufferCache & __ptr64 __cdecl ya::GLRender::frameBuffer
+?framebuffer@GLState@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GLState::framebuffer(void)const __ptr64
+?framesInFlight@GLRender@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::GLRender::framesInFlight(void)const __p
+?generateMipmaps@GLCommandSink@ya@@UEAA_NPEAUIImage@2@W4T@EImageLayout@2@1W4EMipGenerationMode@2@@Z  # public: virtual bool __cdecl ya::GLCommandSink::generateMipmaps(struct ya::IImag
+?getAvailablePresentModes@GLSwapchain@ya@@UEBA?AV?$vector@W4T@EPresentMode@ya@@V?$allocator@W4T@EPresentMode@ya@@@std@@@std@@XZ  # public: virtual class std::vector<enum ya::EPresentMode::T,class std::allocator<
+?getCapabilities@GLRender@ya@@UEBAAEBURenderCapabilities@2@XZ  # public: virtual struct ya::RenderCapabilities const & __ptr64 __cdecl ya::GLRend
+?getCullMode@GLGraphicsPipeline@ya@@UEBA?AW4T@ECullMode@2@XZ  # public: virtual enum ya::ECullMode::T __cdecl ya::GLGraphicsPipeline::getCullMod
+?getCurImageIndex@GLSwapchain@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::GLSwapchain::getCurImageIndex(void)cons
+?getCurrentImageAvailableSemaphore@GLRenderSurfaceContext@ya@@UEAAPEAXXZ  # public: virtual void * __ptr64 __cdecl ya::GLRenderSurfaceContext::getCurrentIma
+?getDepthCompareOp@GLGraphicsPipeline@ya@@UEBA?AW4T@ECompareOp@2@XZ  # public: virtual enum ya::ECompareOp::T __cdecl ya::GLGraphicsPipeline::getDepthC
+?getDepthFormat@GLRenderPass@ya@@UEBA?AW4T@EFormat@2@XZ  # public: virtual enum ya::EFormat::T __cdecl ya::GLRenderPass::getDepthFormat(voi
+?getDesc@GLGraphicsPipeline@ya@@UEBAAEBUGraphicsPipelineCreateInfo@2@XZ  # public: virtual struct ya::GraphicsPipelineCreateInfo const & __ptr64 __cdecl ya
+?getDescriptorHelper@GLRender@ya@@UEAAPEAUIDescriptorSetHelper@2@XZ  # public: virtual struct ya::IDescriptorSetHelper * __ptr64 __cdecl ya::GLRender::
+?getDeviceInfo@GLRender@ya@@UEBA?AURenderDeviceInfo@2@XZ  # public: virtual struct ya::RenderDeviceInfo __cdecl ya::GLRender::getDeviceInfo(
+?getDeviceInfo@OpenGLContext@ya@@QEBA?AURenderDeviceInfo@2@XZ  # public: struct ya::RenderDeviceInfo __cdecl ya::OpenGLContext::getDeviceInfo(voi
+?getExtent@GLFrameBuffer@ya@@UEBA?AUExtent2D@2@XZ  # public: virtual struct ya::Extent2D __cdecl ya::GLFrameBuffer::getExtent(void)co
+?getExtent@GLSwapchain@ya@@UEBA?AUExtent2D@2@XZ  # public: virtual struct ya::Extent2D __cdecl ya::GLSwapchain::getExtent(void)cons
+?getFormat@GLSwapchain@ya@@UEBA?AW4T@EFormat@2@XZ  # public: virtual enum ya::EFormat::T __cdecl ya::GLSwapchain::getFormat(void)cons
+?getHandle@GLCommandSink@ya@@UEBA?AU?$Handle@UCommandBufferHandleTag@ya@@@@XZ  # public: virtual struct Handle<struct ya::CommandBufferHandleTag> __cdecl ya::GLC
+?getHandle@GLDescriptorPool@ya@@UEBAPEAXXZ  # public: virtual void * __ptr64 __cdecl ya::GLDescriptorPool::getHandle(void)cons
+?getHandle@GLDescriptorSetLayout@ya@@UEBAPEAXXZ  # public: virtual void * __ptr64 __cdecl ya::GLDescriptorSetLayout::getHandle(void
+?getHandle@GLFrameBuffer@ya@@UEBAPEAXXZ  # public: virtual void * __ptr64 __cdecl ya::GLFrameBuffer::getHandle(void)const _
+?getHandle@GLGraphicsPipeline@ya@@UEBAPEAXXZ  # public: virtual void * __ptr64 __cdecl ya::GLGraphicsPipeline::getHandle(void)co
+?getHandle@GLPipelineLayout@ya@@UEBAPEAXXZ  # public: virtual void * __ptr64 __cdecl ya::GLPipelineLayout::getHandle(void)cons
+?getHandle@GLRenderPass@ya@@UEBAPEAXXZ  # public: virtual void * __ptr64 __cdecl ya::GLRenderPass::getHandle(void)const __
+?getHandle@GLSwapchain@ya@@UEBAPEAXXZ  # public: virtual void * __ptr64 __cdecl ya::GLSwapchain::getHandle(void)const __p
+?getImageCount@GLSwapchain@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::GLSwapchain::getImageCount(void)const _
+?getLabel@GLPipelineLayout@ya@@UEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: virtual class std::basic_string<char,struct std::char_traits<char>,class
+?getLayoutInfo@GLDescriptorSetLayout@ya@@UEBAAEBUDescriptorSetLayoutDesc@2@XZ  # public: virtual struct ya::DescriptorSetLayoutDesc const & __ptr64 __cdecl ya::G
+?getName@GLGraphicsPipeline@ya@@UEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: virtual class std::basic_string<char,struct std::char_traits<char>,class
+?getNativeDeviceHandle@GLRender@ya@@UEBAPEAXXZ  # public: virtual void * __ptr64 __cdecl ya::GLRender::getNativeDeviceHandle(void)
+?getNativeWindow@GLRenderSurfaceContext@ya@@UEBAPEAUINativeWindow@2@XZ  # public: virtual struct ya::INativeWindow * __ptr64 __cdecl ya::GLRenderSurfaceCo
+?getPolygonMode@GLGraphicsPipeline@ya@@UEBA?AW4T@EPolygonMode@2@XZ  # public: virtual enum ya::EPolygonMode::T __cdecl ya::GLGraphicsPipeline::getPoly
+?getPresentMode@GLSwapchain@ya@@UEBA?AW4T@EPresentMode@2@XZ  # public: virtual enum ya::EPresentMode::T __cdecl ya::GLSwapchain::getPresentMode
+?getProcAddress@OpenGLContext@ya@@QEBAPEAXPEBD@Z  # public: void * __ptr64 __cdecl ya::OpenGLContext::getProcAddress(char const * __
+?getRenderFinishedSemaphore@GLRenderSurfaceContext@ya@@UEAAPEAXXZ  # public: virtual void * __ptr64 __cdecl ya::GLRenderSurfaceContext::getRenderFini
+?getResourceFactory@GLRender@ya@@UEAAPEAUIRenderResourceFactory@2@XZ  # public: virtual struct ya::IRenderResourceFactory * __ptr64 __cdecl ya::GLRender
+?getSampleCount@GLGraphicsPipeline@ya@@UEBA?AW4T@ESampleCount@2@XZ  # public: virtual enum ya::ESampleCount::T __cdecl ya::GLGraphicsPipeline::getSamp
+?getShaderStorage@GLRender@ya@@UEAA?AV?$shared_ptr@UShaderStorage@ya@@@std@@XZ  # public: virtual class std::shared_ptr<struct ya::ShaderStorage> __cdecl ya::GLRe
+?getSwapchain@GLRenderSurfaceContext@ya@@UEBAPEAUISwapchain@2@XZ  # public: virtual struct ya::ISwapchain * __ptr64 __cdecl ya::GLRenderSurfaceConte
+?getUniformBufferOffsetAlignment@GLRender@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::GLRender::getUniformBufferOffsetAlignme
+?getVsync@GLSwapchain@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::GLSwapchain::getVsync(void)const __ptr64
+?glFlatBindingBase@ya@@YAIAEBUDescriptorSetLayoutDesc@1@I@Z  # unsigned int __cdecl ya::glFlatBindingBase(struct ya::DescriptorSetLayoutDesc co
+?glPlanBindings@ya@@YA?AUGLLinkPlan@1@AEBV?$vector@UDescriptorSetLayoutDesc@ya@@V?$allocator@UDescriptorSetLayoutDesc@ya@@@std@@@std@@AEBV?$map@U?$pair@II@std@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@U?$less@U?$pair@II@std@@@2@V?$allocator@U?$pair@$$CBU?$pair@II@std@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@@std@@@2@@4@@Z  # struct ya::GLLinkPlan __cdecl ya::glPlanBindings(class std::vector<struct ya::De
+?glViewportForGL@ya@@YA?AV?$optional@UGLViewportRect@ya@@@std@@MMMMPEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@@Z  # class std::optional<struct ya::GLViewportRect> __cdecl ya::glViewportForGL(float
+?glslDialect@GLRender@ya@@QEBA?AW4EGlslDialect@gl@2@XZ  # public: enum ya::gl::EGlslDialect __cdecl ya::GLRender::glslDialect(void)const _
+?glslSourceRefusal@gl@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEBDV?$basic_string_view@DU?$char_traits@D@std@@@4@W4EGlslDialect@12@I@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?glslVersion@GLRender@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GLRender::glslVersion(void)const __ptr64
+?hasExtension@OpenGLContext@ya@@QEBA_NPEBD@Z  # public: bool __cdecl ya::OpenGLContext::hasExtension(char const * __ptr64)const 
+?helper@GLDescriptorPool@ya@@AEBAPEAUGLDescriptorHelper@2@XZ  # private: struct ya::GLDescriptorHelper * __ptr64 __cdecl ya::GLDescriptorPool::h
+?indexBuffer@GLState@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GLState::indexBuffer(void)const __ptr64
+?indexOffset@GLState@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::GLState::indexOffset(void)const __ptr64
+?indexUses16Bit@GLState@ya@@QEBA_NXZ  # public: bool __cdecl ya::GLState::indexUses16Bit(void)const __ptr64
+?init@GLRender@ya@@UEAA_NAEBURenderCreateInfo@2@@Z  # public: virtual bool __cdecl ya::GLRender::init(struct ya::RenderCreateInfo cons
+?init@GLRenderSurfaceContext@ya@@QEAA_NAEBUSwapchainCreateInfo@2@@Z  # public: bool __cdecl ya::GLRenderSurfaceContext::init(struct ya::SwapchainCreate
+?invalidate@GLState@ya@@QEAAXXZ  # public: void __cdecl ya::GLState::invalidate(void) __ptr64
+?isEsContext@OpenGLContext@ya@@QEBA_NXZ  # public: bool __cdecl ya::OpenGLContext::isEsContext(void)const __ptr64
+?isImageFormatSupported@GLRender@ya@@UEBA_NW4T@EFormat@2@W43EImageUsage@2@W43EImageCreateFlag@2@W43ESampleCount@2@@Z  # public: virtual bool __cdecl ya::GLRender::isImageFormatSupported(enum ya::EForm
+?isPresentable@GLRenderSurfaceContext@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::GLRenderSurfaceContext::isPresentable(void)cons
+?isValid@OpenGLContext@ya@@QEBA_NXZ  # public: bool __cdecl ya::OpenGLContext::isValid(void)const __ptr64
+?kMaxEntries@GLFrameBufferCache@ya@@0_KB  # private: static unsigned __int64 const ya::GLFrameBufferCache::kMaxEntries
+?kMaxVertexSlots@GLState@ya@@2IB  # public: static unsigned int const ya::GLState::kMaxVertexSlots
+?lastFailure@GLGraphicsPipeline@ya@@QEBAAEBUFProgramFailure@gl@2@XZ  # public: struct ya::gl::FProgramFailure const & __ptr64 __cdecl ya::GLGraphicsPip
+?lastRefusal@GLCommandSink@ya@@UEBA?AV?$basic_string_view@DU?$char_traits@D@std@@@std@@XZ  # public: virtual class std::basic_string_view<char,struct std::char_traits<char> 
+?linkBindings@GLGraphicsPipeline@ya@@AEAA_NXZ  # private: bool __cdecl ya::GLGraphicsPipeline::linkBindings(void) __ptr64
+?makeCurrent@GLRender@ya@@QEAA_NXZ  # public: bool __cdecl ya::GLRender::makeCurrent(void) __ptr64
+?makeCurrent@OpenGLContext@ya@@QEAA_NXZ  # public: bool __cdecl ya::OpenGLContext::makeCurrent(void) __ptr64
+?matches@GLFrameBufferCache@ya@@AEBA_NAEBUEntry@12@AEBUFrameBufferCreateInfo@2@@Z  # private: bool __cdecl ya::GLFrameBufferCache::matches(struct ya::GLFrameBufferCa
+?moduleChanged@GLGraphicsPipeline@ya@@AEAA_NXZ  # private: bool __cdecl ya::GLGraphicsPipeline::moduleChanged(void) __ptr64
+?nativeContext@OpenGLContext@ya@@QEBAPEAXXZ  # public: void * __ptr64 __cdecl ya::OpenGLContext::nativeContext(void)const __ptr
+?onRecreate@GLFrameBuffer@ya@@UEAA_NAEBUFrameBufferCreateInfo@2@@Z  # public: virtual bool __cdecl ya::GLFrameBuffer::onRecreate(struct ya::FrameBuffe
+?overlappingPasses@GLCommandSink@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GLCommandSink::overlappingPasses(void)const __p
+?present@GLRenderSurfaceContext@ya@@UEAA_NH@Z  # public: virtual bool __cdecl ya::GLRenderSurfaceContext::present(int) __ptr64
+?presentFallbackCommand@GLRenderSurfaceContext@ya@@UEAAPEAVCommandBuffer@2@I@Z  # public: virtual class ya::CommandBuffer * __ptr64 __cdecl ya::GLRenderSurfaceCon
+?program@GLGraphicsPipeline@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GLGraphicsPipeline::program(void)const __ptr64
+?program@GLState@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GLState::program(void)const __ptr64
+?programFailureName@gl@ya@@YAPEBDW4EProgramFailure@12@@Z  # char const * __ptr64 __cdecl ya::gl::programFailureName(enum ya::gl::EProgramFai
+?programKey@GLGraphicsPipeline@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?purge@GLFrameBufferCache@ya@@QEAAXXZ  # public: void __cdecl ya::GLFrameBufferCache::purge(void) __ptr64
+?pushConstants@GLPipelineLayout@ya@@QEBAAEBV?$vector@UPushConstantRange@ya@@V?$allocator@UPushConstantRange@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::PushConstantRange,class std::allocator<stru
+?pushMembers@GLGraphicsPipeline@ya@@QEBAAEBV?$vector@UGLPushMember@ya@@V?$allocator@UGLPushMember@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::GLPushMember,class std::allocator<struct ya
+?queryTextureFormatSupport@GLRender@ya@@UEBA?AUTextureFormatSupportInfo@2@W4T@EFormat@2@@Z  # public: virtual struct ya::TextureFormatSupportInfo __cdecl ya::GLRender::queryT
+?recordedFrameIndex@GLRender@ya@@UEBA_KXZ  # public: virtual unsigned __int64 __cdecl ya::GLRender::recordedFrameIndex(void)c
+?recreate@GLGraphicsPipeline@ya@@UEAA_NAEBUGraphicsPipelineCreateInfo@2@@Z  # public: virtual bool __cdecl ya::GLGraphicsPipeline::recreate(struct ya::Graphic
+?recreate@GLRenderPass@ya@@UEAA_NAEBURenderPassCreateInfo@2@@Z  # public: virtual bool __cdecl ya::GLRenderPass::recreate(struct ya::RenderPassCre
+?recreate@GLSwapchain@ya@@UEAA_NAEBUSwapchainCreateInfo@2@@Z  # public: virtual bool __cdecl ya::GLSwapchain::recreate(struct ya::SwapchainCreat
+?refuseBuild@GLGraphicsPipeline@ya@@AEAA_NV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: bool __cdecl ya::GLGraphicsPipeline::refuseBuild(class std::basic_strin
+?refuseCommand@GLCommandSink@ya@@AEAAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # private: void __cdecl ya::GLCommandSink::refuseCommand(class std::basic_string_v
+?registerDescriptorSet@GLDescriptorHelper@ya@@QEAAXU?$Handle@UDescriptorSetHandleTag@ya@@@@AEBUDescriptorSetLayoutDesc@2@@Z  # public: void __cdecl ya::GLDescriptorHelper::registerDescriptorSet(struct Handle
+?releaseProgram@GLGraphicsPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::GLGraphicsPipeline::releaseProgram(void) __ptr64
+?reportBindingError@GLDescriptorHelper@ya@@AEBA_NPEBDIII@Z  # private: bool __cdecl ya::GLDescriptorHelper::reportBindingError(char const * __
+?reportFailure@GLGraphicsPipeline@ya@@AEBA_NAEBUFProgramFailure@gl@2@@Z  # private: bool __cdecl ya::GLGraphicsPipeline::reportFailure(struct ya::gl::FProg
+?requestRecreate@GLRenderSurfaceContext@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GLRenderSurfaceContext::requestRecreate(void) _
+?reset@GLCommandSink@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GLCommandSink::reset(void) __ptr64
+?resetPool@GLDescriptorPool@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GLDescriptorPool::resetPool(void) __ptr64
+?resolvePushMembers@GLGraphicsPipeline@ya@@AEAA_NXZ  # private: bool __cdecl ya::GLGraphicsPipeline::resolvePushMembers(void) __ptr64
+?setCullMode@GLGraphicsPipeline@ya@@UEAAXW4T@ECullMode@2@@Z  # public: virtual void __cdecl ya::GLGraphicsPipeline::setCullMode(enum ya::ECullM
+?setDebugName@GLDescriptorPool@ya@@UEAAXPEBD@Z  # public: virtual void __cdecl ya::GLDescriptorPool::setDebugName(char const * __p
+?setDepthBias@GLGraphicsPipeline@ya@@UEAAXMMM@Z  # public: virtual void __cdecl ya::GLGraphicsPipeline::setDepthBias(float,float,fl
+?setDepthBiasEnable@GLGraphicsPipeline@ya@@UEAAX_N@Z  # public: virtual void __cdecl ya::GLGraphicsPipeline::setDepthBiasEnable(bool) __
+?setDepthCompareOp@GLGraphicsPipeline@ya@@UEAAXW4T@ECompareOp@2@@Z  # public: virtual void __cdecl ya::GLGraphicsPipeline::setDepthCompareOp(enum ya::
+?setDepthRange@GLState@ya@@QEAAXMM@Z  # public: void __cdecl ya::GLState::setDepthRange(float,float) __ptr64
+?setPolygonMode@GLGraphicsPipeline@ya@@UEAAXW4T@EPolygonMode@2@@Z  # public: virtual void __cdecl ya::GLGraphicsPipeline::setPolygonMode(enum ya::EPo
+?setPresentMode@GLSwapchain@ya@@UEAAXW4T@EPresentMode@2@@Z  # public: virtual void __cdecl ya::GLSwapchain::setPresentMode(enum ya::EPresentMo
+?setSampleCount@GLGraphicsPipeline@ya@@UEAAXW4T@ESampleCount@2@@Z  # public: virtual void __cdecl ya::GLGraphicsPipeline::setSampleCount(enum ya::ESa
+?setScissor@GLState@ya@@QEAAXHHII@Z  # public: void __cdecl ya::GLState::setScissor(int,int,unsigned int,unsigned int) 
+?setScissorEnabled@GLState@ya@@QEAAX_N@Z  # public: void __cdecl ya::GLState::setScissorEnabled(bool) __ptr64
+?setShaderStorage@GLRender@ya@@UEAAXV?$shared_ptr@UShaderStorage@ya@@@std@@@Z  # public: virtual void __cdecl ya::GLRender::setShaderStorage(class std::shared_pt
+?setSwapInterval@OpenGLContext@ya@@QEAA_N_N@Z  # public: bool __cdecl ya::OpenGLContext::setSwapInterval(bool) __ptr64
+?setViewport@GLState@ya@@QEAAXMMMM@Z  # public: void __cdecl ya::GLState::setViewport(float,float,float,float) __ptr64
+?setVsync@GLSwapchain@ya@@UEAAX_N@Z  # public: virtual void __cdecl ya::GLSwapchain::setVsync(bool) __ptr64
+?sink@GLRender@ya@@QEAAAEAVGLCommandSink@2@XZ  # public: class ya::GLCommandSink & __ptr64 __cdecl ya::GLRender::sink(void) __ptr
+?sinkInstance@GLCommandSink@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GLCommandSink::sinkInstance(void)const __ptr64
+?size@GLFrameBufferCache@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::GLFrameBufferCache::size(void)const __ptr64
+?sourceFromDesc@GLGraphicsPipeline@ya@@AEAA_NAEBUShaderDesc@2@AEAUFTranslated@12@PEAUFProgramFailure@gl@2@@Z  # private: bool __cdecl ya::GLGraphicsPipeline::sourceFromDesc(struct ya::ShaderDe
+?state@GLRender@ya@@QEAAAEAUGLState@2@XZ  # public: struct ya::GLState & __ptr64 __cdecl ya::GLRender::state(void) __ptr64
+?submitFrame@GLRender@ya@@UEAA_NAEBV?$vector@PEAXV?$allocator@PEAX@std@@@std@@00@Z  # public: virtual bool __cdecl ya::GLRender::submitFrame(class std::vector<void * 
+?submitToQueue@GLRender@ya@@UEAAXAEBV?$vector@PEAXV?$allocator@PEAX@std@@@std@@00PEAX@Z  # public: virtual void __cdecl ya::GLRender::submitToQueue(class std::vector<void 
+?supportsMipGeneration@GLRender@ya@@UEBA_NW4T@EFormat@2@@Z  # public: virtual bool __cdecl ya::GLRender::supportsMipGeneration(enum ya::EForma
+?supportsRequiredVersion@OpenGLContext@ya@@QEBA_NXZ  # public: bool __cdecl ya::OpenGLContext::supportsRequiredVersion(void)const __ptr
+?surface@GLRenderSurfaceContext@ya@@QEBAAEAUINativePresentationSurface@2@XZ  # public: struct ya::INativePresentationSurface & __ptr64 __cdecl ya::GLRenderSurf
+?surface@GLSwapchain@ya@@QEBAAEAUINativePresentationSurface@2@XZ  # public: struct ya::INativePresentationSurface & __ptr64 __cdecl ya::GLSwapchain:
+?swapBuffers@OpenGLContext@ya@@QEAA_NXZ  # public: bool __cdecl ya::OpenGLContext::swapBuffers(void) __ptr64
+?textureBindings@GLGraphicsPipeline@ya@@QEBAAEBV?$vector@UGLTextureBinding@ya@@V?$allocator@UGLTextureBinding@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::GLTextureBinding,class std::allocator<struc
+?unlabelledDraws@GLCommandSink@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GLCommandSink::unlabelledDraws(void)const __ptr
+?updateDesc@GLGraphicsPipeline@ya@@UEAAXUGraphicsPipelineCreateInfo@2@@Z  # public: virtual void __cdecl ya::GLGraphicsPipeline::updateDesc(struct ya::Graph
+?updateDescriptorSets@GLDescriptorHelper@ya@@UEAAXAEBV?$vector@UWriteDescriptorSet@ya@@V?$allocator@UWriteDescriptorSet@ya@@@std@@@std@@AEBV?$vector@UCopyDescriptorSet@ya@@V?$allocator@UCopyDescriptorSet@ya@@@std@@@4@@Z  # public: virtual void __cdecl ya::GLDescriptorHelper::updateDescriptorSets(class 
+?useFramebuffer@GLState@ya@@QEAAXI@Z  # public: void __cdecl ya::GLState::useFramebuffer(unsigned int) __ptr64
+?useIndexBuffer@GLState@ya@@QEAAXI_K_N@Z  # public: void __cdecl ya::GLState::useIndexBuffer(unsigned int,unsigned __int64,b
+?useProgram@GLState@ya@@QEAA_NI@Z  # public: bool __cdecl ya::GLState::useProgram(unsigned int) __ptr64
+?useVertexArray@GLState@ya@@QEAAXI@Z  # public: void __cdecl ya::GLState::useVertexArray(unsigned int) __ptr64
+?useVertexBuffer@GLState@ya@@QEAAXII_K@Z  # public: void __cdecl ya::GLState::useVertexBuffer(unsigned int,unsigned int,unsi
+?versionMajor@OpenGLContext@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::OpenGLContext::versionMajor(void)const __ptr64
+?versionMinor@OpenGLContext@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::OpenGLContext::versionMinor(void)const __ptr64
+?vertexArray@GLGraphicsPipeline@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GLGraphicsPipeline::vertexArray(void)const __pt
+?vertexArray@GLState@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GLState::vertexArray(void)const __ptr64
+?vertexSlot@GLState@ya@@QEBAAEBUVertexSlot@12@I@Z  # public: struct ya::GLState::VertexSlot const & __ptr64 __cdecl ya::GLState::vert
+?waitFence@GLRender@ya@@UEAAXPEAX@Z  # public: virtual void __cdecl ya::GLRender::waitFence(void * __ptr64) __ptr64
+?waitIdle@GLRender@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GLRender::waitIdle(void) __ptr64
+?waitInFlight@GLRenderSurfaceContext@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GLRenderSurfaceContext::waitInFlight(void) __pt

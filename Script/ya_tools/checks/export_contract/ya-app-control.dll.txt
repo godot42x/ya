@@ -1,0 +1,64 @@
+# export-contract: ya-app-control.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0AppAutomationControlServer@ya@@QEAA@XZ  # public: __cdecl ya::AppAutomationControlServer::AppAutomationControlServer(void)
+??0AppAutomationRunController@ya@@QEAA@AEBUAppAutomationRunOptions@1@@Z  # public: __cdecl ya::AppAutomationRunController::AppAutomationRunController(struc
+??0AppAutomationRunController@ya@@QEAA@XZ  # public: __cdecl ya::AppAutomationRunController::AppAutomationRunController(void)
+??0AppAutomationRunOptions@ya@@QEAA@XZ  # public: __cdecl ya::AppAutomationRunOptions::AppAutomationRunOptions(void) __ptr
+??0AppAutomationRunState@ya@@QEAA@XZ  # public: __cdecl ya::AppAutomationRunState::AppAutomationRunState(void) __ptr64
+??0AutomationMethodRegistry@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::AutomationMethodRegistry::AutomationMethodRegistry(class ya:
+??0AutomationMethodRegistry@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::AutomationMethodRegistry::AutomationMethodRegistry(class ya:
+??0AutomationMethodRegistry@ya@@QEAA@XZ  # public: __cdecl ya::AutomationMethodRegistry::AutomationMethodRegistry(void) __p
+??0GuiScenarioExecutor@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::GuiScenarioExecutor::GuiScenarioExecutor(class ya::GuiScenar
+??0GuiScenarioExecutor@ya@@QEAA@AEAUIGuiEventSink@1@V?$function@$$A6AXI@Z@std@@V?$function@$$A6AXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@4@V?$function@$$A6A_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z@4@V?$function@$$A6A_NAEBUGuiScenarioStep@ya@@AEAU?$vec@$01M$0A@@glm@@1AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@4@@Z  # public: __cdecl ya::GuiScenarioExecutor::GuiScenarioExecutor(struct ya::IGuiEven
+??0GuiScenarioExecutor@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::GuiScenarioExecutor::GuiScenarioExecutor(class ya::GuiScenar
+??1AppAutomationControlServer@ya@@QEAA@XZ  # public: __cdecl ya::AppAutomationControlServer::~AppAutomationControlServer(void
+??1AutomationMethodRegistry@ya@@QEAA@XZ  # public: __cdecl ya::AutomationMethodRegistry::~AutomationMethodRegistry(void) __
+??1GuiScenarioExecutor@ya@@QEAA@XZ  # public: __cdecl ya::GuiScenarioExecutor::~GuiScenarioExecutor(void) __ptr64
+??4AppAutomationRunController@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::AppAutomationRunController & __ptr64 __cdecl ya::AppAutomation
+??4AppAutomationRunController@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::AppAutomationRunController & __ptr64 __cdecl ya::AppAutomation
+??4AppAutomationRunOptions@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::AppAutomationRunOptions & __ptr64 __cdecl ya::AppAutomationRu
+??4AppAutomationRunOptions@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::AppAutomationRunOptions & __ptr64 __cdecl ya::AppAutomationRu
+??4AppAutomationRunState@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::AppAutomationRunState & __ptr64 __cdecl ya::AppAutomationRunS
+??4AppAutomationRunState@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::AppAutomationRunState & __ptr64 __cdecl ya::AppAutomationRunS
+??4AutomationMethodRegistry@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::AutomationMethodRegistry & __ptr64 __cdecl ya::AutomationMetho
+??4AutomationMethodRegistry@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::AutomationMethodRegistry & __ptr64 __cdecl ya::AutomationMetho
+?add@AutomationMethodRegistry@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6AXAEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z@4@@Z  # public: void __cdecl ya::AutomationMethodRegistry::add(class std::basic_string<c
+?applyAutomationRunArgs@ya@@YAXHPEAPEADAEAUAppAutomationRunOptions@1@@Z  # void __cdecl ya::applyAutomationRunArgs(int,char * __ptr64 * __ptr64,struct ya::
+?completeRequest@AppAutomationControlServer@ya@@QEAAXAEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@V?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: void __cdecl ya::AppAutomationControlServer::completeRequest(class std::
+?consumePendingRequests@AppAutomationControlServer@ya@@QEAA?AV?$deque@V?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@V?$allocator@V?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@2@@std@@XZ  # public: class std::deque<class std::shared_ptr<struct ya::AppAutomationControlSe
+?diffBmpFiles@ya@@YA?AUBmpDiffResult@1@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@00EM@Z  # struct ya::BmpDiffResult __cdecl ya::diffBmpFiles(class std::basic_string<char,s
+?dispatch@AutomationMethodRegistry@ya@@QEBAXAEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@AEAVAppAutomationControlServer@2@@Z  # public: void __cdecl ya::AutomationMethodRegistry::dispatch(class std::shared_pt
+?emitGuiScenarioStep@ya@@YAXAEAUIGuiEventSink@1@AEBUGuiScenarioStep@1@@Z  # void __cdecl ya::emitGuiScenarioStep(struct ya::IGuiEventSink & __ptr64,struct y
+?enqueueRequest@AppAutomationControlServer@ya@@AEAA_NV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: bool __cdecl ya::AppAutomationControlServer::enqueueRequest(class std::
+?evaluateAutomationExitReason@ya@@YA?AW4EAppAutomationExitReason@1@_KAEBUAppAutomationRunOptions@1@@Z  # enum ya::EAppAutomationExitReason __cdecl ya::evaluateAutomationExitReason(unsig
+?getAutomationExitReasonName@ya@@YAPEBDW4EAppAutomationExitReason@1@@Z  # char const * __ptr64 __cdecl ya::getAutomationExitReasonName(enum ya::EAppAutoma
+?getCompletedFrameCount@AppAutomationRunController@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::AppAutomationRunController::getCompletedFra
+?getElapsedSeconds@AppAutomationRunController@ya@@QEBANXZ  # public: double __cdecl ya::AppAutomationRunController::getElapsedSeconds(void)co
+?getExitReason@AppAutomationRunController@ya@@QEBA?AW4EAppAutomationExitReason@2@XZ  # public: enum ya::EAppAutomationExitReason __cdecl ya::AppAutomationRunController
+?getOptions@AppAutomationRunController@ya@@QEBAAEBUAppAutomationRunOptions@2@XZ  # public: struct ya::AppAutomationRunOptions const & __ptr64 __cdecl ya::AppAutoma
+?getPort@AppAutomationControlServer@ya@@QEBAGXZ  # public: unsigned short __cdecl ya::AppAutomationControlServer::getPort(void)cons
+?init@AppAutomationControlServer@ya@@QEAA_NG@Z  # public: bool __cdecl ya::AppAutomationControlServer::init(unsigned short) __ptr6
+?isEnabled@AppAutomationControlServer@ya@@QEBA_NXZ  # public: bool __cdecl ya::AppAutomationControlServer::isEnabled(void)const __ptr6
+?keyFromName@ya@@YA?AW4T@EKey@1@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # enum ya::EKey::T __cdecl ya::keyFromName(class std::basic_string_view<char,struc
+?listenerMain@AppAutomationControlServer@ya@@AEAAXXZ  # private: void __cdecl ya::AppAutomationControlServer::listenerMain(void) __ptr64
+?loadGuiScenarioFile@ya@@YA?AV?$vector@UGuiScenarioStep@ya@@V?$allocator@UGuiScenarioStep@ya@@@std@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@PEAV43@@Z  # class std::vector<struct ya::GuiScenarioStep,class std::allocator<struct ya::Gui
+?makeAutomationError@ya@@YA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBURequest@AppAutomationControlServer@1@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
+?makeAutomationSuccess@ya@@YA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBURequest@AppAutomationControlServer@1@V234@@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
+?markTickCompleted@AppAutomationRunController@ya@@QEAAXXZ  # public: void __cdecl ya::AppAutomationRunController::markTickCompleted(void) __p
+?parseGuiScenario@ya@@YA?AV?$vector@UGuiScenarioStep@ya@@V?$allocator@UGuiScenarioStep@ya@@@std@@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@3@PEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@@Z  # class std::vector<struct ya::GuiScenarioStep,class std::allocator<struct ya::Gui
+?processRpcLine@AppAutomationControlServer@ya@@AEAA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::
+?requestAppClose@AppAutomationRunController@ya@@QEAAXXZ  # public: void __cdecl ya::AppAutomationRunController::requestAppClose(void) __ptr
+?requestRemoteQuit@AppAutomationRunController@ya@@QEAAXXZ  # public: void __cdecl ya::AppAutomationRunController::requestRemoteQuit(void) __p
+?reset@AppAutomationRunController@ya@@QEAAXAEBUAppAutomationRunOptions@2@@Z  # public: void __cdecl ya::AppAutomationRunController::reset(struct ya::AppAutomat
+?run@GuiScenarioExecutor@ya@@QEAA_NAEBV?$vector@UGuiScenarioStep@ya@@V?$allocator@UGuiScenarioStep@ya@@@std@@@std@@@Z  # public: bool __cdecl ya::GuiScenarioExecutor::run(class std::vector<struct ya::G
+?runJsonl@GuiScenarioExecutor@ya@@QEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::GuiScenarioExecutor::runJsonl(class std::basic_string_v
+?shouldAutomationExitAfterLifetime@ya@@YA_NNN@Z  # bool __cdecl ya::shouldAutomationExitAfterLifetime(double,double)
+?shouldAutomationExitAfterTick@ya@@YA_N_K0@Z  # bool __cdecl ya::shouldAutomationExitAfterTick(unsigned __int64,unsigned __int64
+?shouldExit@AppAutomationRunController@ya@@QEBA_NXZ  # public: bool __cdecl ya::AppAutomationRunController::shouldExit(void)const __ptr
+?shutdown@AppAutomationControlServer@ya@@QEAAXXZ  # public: void __cdecl ya::AppAutomationControlServer::shutdown(void) __ptr64

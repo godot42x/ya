@@ -1,0 +1,34 @@
+# export-contract: ya-scene-runtime.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0SceneManager@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::SceneManager::SceneManager(struct ya::SceneManager const & _
+??0SceneManager@ya@@QEAA@XZ  # public: __cdecl ya::SceneManager::SceneManager(void) __ptr64
+??1SceneManager@ya@@UEAA@XZ  # public: virtual __cdecl ya::SceneManager::~SceneManager(void) __ptr64
+??4SceneManager@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SceneManager & __ptr64 __cdecl ya::SceneManager::operator=(st
+??_7SceneManager@ya@@6B@  # const ya::SceneManager::`vftable'
+?activateScene@SceneManager@ya@@QEAA_NV?$shared_ptr@UScene@ya@@@std@@@Z  # public: bool __cdecl ya::SceneManager::activateScene(class std::shared_ptr<struc
+?announceSceneDestroy@SceneManager@ya@@AEAAXPEAUScene@2@_N@Z  # private: void __cdecl ya::SceneManager::announceSceneDestroy(struct ya::Scene * 
+?cloneScene@SceneManager@ya@@QEBA?AV?$shared_ptr@UScene@ya@@@std@@PEAUScene@2@@Z  # public: class std::shared_ptr<struct ya::Scene> __cdecl ya::SceneManager::cloneS
+?deserializeFromFile@SceneManager@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEAUScene@2@@Z  # public: bool __cdecl ya::SceneManager::deserializeFromFile(class std::basic_stri
+?destroyScene@SceneManager@ya@@QEAA_NAEAV?$shared_ptr@UScene@ya@@@std@@@Z  # public: bool __cdecl ya::SceneManager::destroyScene(class std::shared_ptr<struct
+?destroySceneIfNeeded@SceneManager@ya@@AEAAXAEAV?$shared_ptr@UScene@ya@@@std@@@Z  # private: void __cdecl ya::SceneManager::destroySceneIfNeeded(class std::shared_p
+?getActiveScene@SceneManager@ya@@QEBAPEAUScene@2@XZ  # public: struct ya::Scene * __ptr64 __cdecl ya::SceneManager::getActiveScene(void
+?getActiveScenePath@SceneManager@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getActiveSceneShared@SceneManager@ya@@QEBA?AV?$shared_ptr@UScene@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::Scene> __cdecl ya::SceneManager::getAct
+?getSceneByRegistry@SceneManager@ya@@QEAAPEAUScene@2@PEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@@Z  # public: struct ya::Scene * __ptr64 __cdecl ya::SceneManager::getSceneByRegistry(
+?hasScene@SceneManager@ya@@QEBA_NXZ  # public: bool __cdecl ya::SceneManager::hasScene(void)const __ptr64
+?initSceneIfNeeded@SceneManager@ya@@AEAAXAEBV?$shared_ptr@UScene@ya@@@std@@@Z  # private: void __cdecl ya::SceneManager::initSceneIfNeeded(class std::shared_ptr<
+?isSceneValid@SceneManager@ya@@UEBA_NPEBUScene@2@@Z  # public: virtual bool __cdecl ya::SceneManager::isSceneValid(struct ya::Scene con
+?isShuttingDown@SceneManager@ya@@QEBA_NXZ  # public: bool __cdecl ya::SceneManager::isShuttingDown(void)const __ptr64
+?loadScene@SceneManager@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::SceneManager::loadScene(class std::basic_string<char,st
+?notifySceneDestructing@SceneManager@ya@@UEAAXPEAUScene@2@@Z  # public: virtual void __cdecl ya::SceneManager::notifySceneDestructing(struct ya:
+?registerScenePointer@SceneManager@ya@@UEAAXPEBUScene@2@@Z  # public: virtual void __cdecl ya::SceneManager::registerScenePointer(struct ya::S
+?serializeToFile@SceneManager@ya@@QEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEAUScene@2@@Z  # public: bool __cdecl ya::SceneManager::serializeToFile(class std::basic_string<c
+?setActiveScene@SceneManager@ya@@AEAAXV?$shared_ptr@UScene@ya@@@std@@@Z  # private: void __cdecl ya::SceneManager::setActiveScene(class std::shared_ptr<str
+?unloadScene@SceneManager@ya@@QEAA_NXZ  # public: bool __cdecl ya::SceneManager::unloadScene(void) __ptr64
+?unregisterScenePointer@SceneManager@ya@@UEAAXPEBUScene@2@@Z  # public: virtual void __cdecl ya::SceneManager::unregisterScenePointer(struct ya:

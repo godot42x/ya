@@ -1,0 +1,306 @@
+# export-contract: ya-resource-core.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0?$AssetRef@UFMaterialDocument@ya@@@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::AssetRef<struct ya::FMaterialDocument>::AssetRef<struct ya::
+??0?$AssetRef@UFMaterialDocument@ya@@@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::AssetRef<struct ya::FMaterialDocument>::AssetRef<struct ya::
+??0?$AssetRef@UFMaterialDocument@ya@@@ya@@QEAA@XZ  # public: __cdecl ya::AssetRef<struct ya::FMaterialDocument>::AssetRef<struct ya::
+??0?$AssetRef@UMesh@ya@@@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::AssetRef<struct ya::Mesh>::AssetRef<struct ya::Mesh>(struct 
+??0?$AssetRef@UMesh@ya@@@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::AssetRef<struct ya::Mesh>::AssetRef<struct ya::Mesh>(class s
+??0?$AssetRef@UMesh@ya@@@ya@@QEAA@XZ  # public: __cdecl ya::AssetRef<struct ya::Mesh>::AssetRef<struct ya::Mesh>(void) _
+??0AssetDecoderRegistry@ya@@QEAA@XZ  # public: __cdecl ya::AssetDecoderRegistry::AssetDecoderRegistry(void) __ptr64
+??0AssetImporterRegistry@ya@@QEAA@XZ  # public: __cdecl ya::AssetImporterRegistry::AssetImporterRegistry(void) __ptr64
+??0AssetIndex@ya@@QEAA@XZ  # public: __cdecl ya::AssetIndex::AssetIndex(void) __ptr64
+??0AssetNodeKey@ya@@AEAA@V?$variant@UAssetId@ya@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@std@@@Z  # private: __cdecl ya::AssetNodeKey::AssetNodeKey(class std::variant<struct ya::As
+??0AssetNodeKey@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::AssetNodeKey::AssetNodeKey(class ya::AssetNodeKey && __ptr64
+??0AssetNodeKey@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::AssetNodeKey::AssetNodeKey(class ya::AssetNodeKey const & __
+??0AssetOperations@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::AssetOperations::AssetOperations(class ya::AssetOperations &
+??0AssetOperations@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::AssetOperations::AssetOperations(class ya::AssetOperations c
+??0AssetOperations@ya@@QEAA@UFOptions@01@@Z  # public: __cdecl ya::AssetOperations::AssetOperations(struct ya::AssetOperations:
+??0AssetRegistry@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::AssetRegistry::AssetRegistry(class ya::AssetRegistry && __pt
+??0AssetRegistry@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::AssetRegistry::AssetRegistry(class ya::AssetRegistry const &
+??0AssetRegistry@ya@@QEAA@XZ  # public: __cdecl ya::AssetRegistry::AssetRegistry(void) __ptr64
+??0DerivedCache@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::DerivedCache::DerivedCache(class ya::DerivedCache && __ptr64
+??0DerivedCache@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::DerivedCache::DerivedCache(class ya::DerivedCache const & __
+??0DerivedCache@ya@@QEAA@Vpath@filesystem@std@@@Z  # public: __cdecl ya::DerivedCache::DerivedCache(class std::filesystem::path) __pt
+??0FAssetCheckReport@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FAssetCheckReport::FAssetCheckReport(struct ya::FAssetCheckR
+??0FAssetCheckReport@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FAssetCheckReport::FAssetCheckReport(struct ya::FAssetCheckR
+??0FAssetCheckReport@ya@@QEAA@XZ  # public: __cdecl ya::FAssetCheckReport::FAssetCheckReport(void) __ptr64
+??0FAssetDepsReport@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FAssetDepsReport::FAssetDepsReport(struct ya::FAssetDepsRepo
+??0FAssetDepsReport@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FAssetDepsReport::FAssetDepsReport(struct ya::FAssetDepsRepo
+??0FAssetDepsReport@ya@@QEAA@XZ  # public: __cdecl ya::FAssetDepsReport::FAssetDepsReport(void) __ptr64
+??0FAssetImportContext@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FAssetImportContext::FAssetImportContext(struct ya::FAssetIm
+??0FAssetImportContext@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FAssetImportContext::FAssetImportContext(struct ya::FAssetIm
+??0FAssetImportContext@ya@@QEAA@AEBUAssetRecord@1@Vpath@filesystem@std@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@5@PEBVAssetRegistry@1@@Z  # public: __cdecl ya::FAssetImportContext::FAssetImportContext(struct ya::AssetRec
+??0FBuiltinMeshAsset@ya@@QEAA@XZ  # public: __cdecl ya::FBuiltinMeshAsset::FBuiltinMeshAsset(void) __ptr64
+??0FInPlaceMaterial@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FInPlaceMaterial::FInPlaceMaterial(struct ya::FInPlaceMateri
+??0FInPlaceMaterial@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FInPlaceMaterial::FInPlaceMaterial(struct ya::FInPlaceMateri
+??0FInPlaceMaterial@ya@@QEAA@XZ  # public: __cdecl ya::FInPlaceMaterial::FInPlaceMaterial(void) __ptr64
+??0FMaterialFamilyRegistry@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::FMaterialFamilyRegistry::FMaterialFamilyRegistry(class ya::F
+??0FMaterialFamilyRegistry@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::FMaterialFamilyRegistry::FMaterialFamilyRegistry(class ya::F
+??0FMaterialFamilyRegistry@ya@@QEAA@XZ  # public: __cdecl ya::FMaterialFamilyRegistry::FMaterialFamilyRegistry(void) __ptr
+??0FPBRFamilyParams@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FPBRFamilyParams::FPBRFamilyParams(struct ya::FPBRFamilyPara
+??0FPBRFamilyParams@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FPBRFamilyParams::FPBRFamilyParams(struct ya::FPBRFamilyPara
+??0FPBRFamilyParams@ya@@QEAA@XZ  # public: __cdecl ya::FPBRFamilyParams::FPBRFamilyParams(void) __ptr64
+??0FPhongFamilyParams@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FPhongFamilyParams::FPhongFamilyParams(struct ya::FPhongFami
+??0FPhongFamilyParams@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FPhongFamilyParams::FPhongFamilyParams(struct ya::FPhongFami
+??0FPhongFamilyParams@ya@@QEAA@XZ  # public: __cdecl ya::FPhongFamilyParams::FPhongFamilyParams(void) __ptr64
+??0FTextureImportSettings@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FTextureImportSettings::FTextureImportSettings(struct ya::FT
+??0FTextureImportSettings@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FTextureImportSettings::FTextureImportSettings(struct ya::FT
+??0FTextureImportSettings@ya@@QEAA@XZ  # public: __cdecl ya::FTextureImportSettings::FTextureImportSettings(void) __ptr64
+??0FUnlitFamilyParams@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FUnlitFamilyParams::FUnlitFamilyParams(struct ya::FUnlitFami
+??0FUnlitFamilyParams@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FUnlitFamilyParams::FUnlitFamilyParams(struct ya::FUnlitFami
+??0FUnlitFamilyParams@ya@@QEAA@XZ  # public: __cdecl ya::FUnlitFamilyParams::FUnlitFamilyParams(void) __ptr64
+??0IAssetImporter@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::IAssetImporter::IAssetImporter(class ya::IAssetImporter cons
+??0IAssetImporter@ya@@QEAA@XZ  # public: __cdecl ya::IAssetImporter::IAssetImporter(void) __ptr64
+??0IAssetSlotSource@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::IAssetSlotSource::IAssetSlotSource(class ya::IAssetSlotSourc
+??0IAssetSlotSource@ya@@QEAA@XZ  # public: __cdecl ya::IAssetSlotSource::IAssetSlotSource(void) __ptr64
+??0MaterialAssetRef@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::MaterialAssetRef::MaterialAssetRef(struct ya::MaterialAssetR
+??0MaterialAssetRef@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::MaterialAssetRef::MaterialAssetRef(struct ya::MaterialAssetR
+??0MaterialAssetRef@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::MaterialAssetRef::MaterialAssetRef(class std::basic_string<c
+??0MaterialAssetRef@ya@@QEAA@XZ  # public: __cdecl ya::MaterialAssetRef::MaterialAssetRef(void) __ptr64
+??0MeshAssetRef@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::MeshAssetRef::MeshAssetRef(struct ya::MeshAssetRef && __ptr6
+??0MeshAssetRef@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::MeshAssetRef::MeshAssetRef(struct ya::MeshAssetRef const & _
+??0MeshAssetRef@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::MeshAssetRef::MeshAssetRef(class std::basic_string<char,stru
+??0MeshAssetRef@ya@@QEAA@XZ  # public: __cdecl ya::MeshAssetRef::MeshAssetRef(void) __ptr64
+??1?$AssetRef@UFMaterialDocument@ya@@@ya@@UEAA@XZ  # public: virtual __cdecl ya::AssetRef<struct ya::FMaterialDocument>::~AssetRef<st
+??1?$AssetRef@UMesh@ya@@@ya@@UEAA@XZ  # public: virtual __cdecl ya::AssetRef<struct ya::Mesh>::~AssetRef<struct ya::Mesh
+??1AssetDecoderRegistry@ya@@QEAA@XZ  # public: __cdecl ya::AssetDecoderRegistry::~AssetDecoderRegistry(void) __ptr64
+??1AssetImporterRegistry@ya@@QEAA@XZ  # public: __cdecl ya::AssetImporterRegistry::~AssetImporterRegistry(void) __ptr64
+??1AssetIndex@ya@@QEAA@XZ  # public: __cdecl ya::AssetIndex::~AssetIndex(void) __ptr64
+??1AssetNodeKey@ya@@QEAA@XZ  # public: __cdecl ya::AssetNodeKey::~AssetNodeKey(void) __ptr64
+??1AssetOperations@ya@@QEAA@XZ  # public: __cdecl ya::AssetOperations::~AssetOperations(void) __ptr64
+??1AssetRegistry@ya@@QEAA@XZ  # public: __cdecl ya::AssetRegistry::~AssetRegistry(void) __ptr64
+??1DerivedCache@ya@@QEAA@XZ  # public: __cdecl ya::DerivedCache::~DerivedCache(void) __ptr64
+??1FAssetCheckReport@ya@@QEAA@XZ  # public: __cdecl ya::FAssetCheckReport::~FAssetCheckReport(void) __ptr64
+??1FAssetDepsReport@ya@@QEAA@XZ  # public: __cdecl ya::FAssetDepsReport::~FAssetDepsReport(void) __ptr64
+??1FAssetImportContext@ya@@QEAA@XZ  # public: __cdecl ya::FAssetImportContext::~FAssetImportContext(void) __ptr64
+??1FInPlaceMaterial@ya@@QEAA@XZ  # public: __cdecl ya::FInPlaceMaterial::~FInPlaceMaterial(void) __ptr64
+??1FMaterialFamilyRegistry@ya@@QEAA@XZ  # public: __cdecl ya::FMaterialFamilyRegistry::~FMaterialFamilyRegistry(void) __pt
+??1FPBRFamilyParams@ya@@QEAA@XZ  # public: __cdecl ya::FPBRFamilyParams::~FPBRFamilyParams(void) __ptr64
+??1FPhongFamilyParams@ya@@QEAA@XZ  # public: __cdecl ya::FPhongFamilyParams::~FPhongFamilyParams(void) __ptr64
+??1FTextureImportSettings@ya@@QEAA@XZ  # public: __cdecl ya::FTextureImportSettings::~FTextureImportSettings(void) __ptr6
+??1FUnlitFamilyParams@ya@@QEAA@XZ  # public: __cdecl ya::FUnlitFamilyParams::~FUnlitFamilyParams(void) __ptr64
+??1IAssetImporter@ya@@UEAA@XZ  # public: virtual __cdecl ya::IAssetImporter::~IAssetImporter(void) __ptr64
+??1IAssetSlotSource@ya@@UEAA@XZ  # public: virtual __cdecl ya::IAssetSlotSource::~IAssetSlotSource(void) __ptr64
+??1MaterialAssetRef@ya@@UEAA@XZ  # public: virtual __cdecl ya::MaterialAssetRef::~MaterialAssetRef(void) __ptr64
+??1MeshAssetRef@ya@@UEAA@XZ  # public: virtual __cdecl ya::MeshAssetRef::~MeshAssetRef(void) __ptr64
+??4?$AssetRef@UFMaterialDocument@ya@@@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::AssetRef<struct ya::FMaterialDocument> & __ptr64 __cdecl ya::
+??4?$AssetRef@UFMaterialDocument@ya@@@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::AssetRef<struct ya::FMaterialDocument> & __ptr64 __cdecl ya::
+??4?$AssetRef@UMesh@ya@@@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::AssetRef<struct ya::Mesh> & __ptr64 __cdecl ya::AssetRef<stru
+??4?$AssetRef@UMesh@ya@@@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::AssetRef<struct ya::Mesh> & __ptr64 __cdecl ya::AssetRef<stru
+??4AssetImportService@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::AssetImportService & __ptr64 __cdecl ya::AssetImportService::o
+??4AssetImportService@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::AssetImportService & __ptr64 __cdecl ya::AssetImportService::o
+??4AssetNodeKey@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::AssetNodeKey & __ptr64 __cdecl ya::AssetNodeKey::operator=(cla
+??4AssetNodeKey@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::AssetNodeKey & __ptr64 __cdecl ya::AssetNodeKey::operator=(cla
+??4AssetOperations@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::AssetOperations & __ptr64 __cdecl ya::AssetOperations::operato
+??4AssetOperations@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::AssetOperations & __ptr64 __cdecl ya::AssetOperations::operato
+??4AssetRegistry@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::AssetRegistry & __ptr64 __cdecl ya::AssetRegistry::operator=(c
+??4AssetRegistry@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::AssetRegistry & __ptr64 __cdecl ya::AssetRegistry::operator=(c
+??4DerivedCache@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::DerivedCache & __ptr64 __cdecl ya::DerivedCache::operator=(cla
+??4DerivedCache@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::DerivedCache & __ptr64 __cdecl ya::DerivedCache::operator=(cla
+??4FAssetCheckReport@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FAssetCheckReport & __ptr64 __cdecl ya::FAssetCheckReport::op
+??4FAssetCheckReport@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FAssetCheckReport & __ptr64 __cdecl ya::FAssetCheckReport::op
+??4FAssetDepsReport@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FAssetDepsReport & __ptr64 __cdecl ya::FAssetDepsReport::oper
+??4FAssetDepsReport@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FAssetDepsReport & __ptr64 __cdecl ya::FAssetDepsReport::oper
+??4FBuiltinMeshAsset@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FBuiltinMeshAsset & __ptr64 __cdecl ya::FBuiltinMeshAsset::op
+??4FBuiltinMeshAsset@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FBuiltinMeshAsset & __ptr64 __cdecl ya::FBuiltinMeshAsset::op
+??4FInPlaceMaterial@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FInPlaceMaterial & __ptr64 __cdecl ya::FInPlaceMaterial::oper
+??4FInPlaceMaterial@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FInPlaceMaterial & __ptr64 __cdecl ya::FInPlaceMaterial::oper
+??4FMaterialFamilyRegistry@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::FMaterialFamilyRegistry & __ptr64 __cdecl ya::FMaterialFamilyR
+??4FMaterialFamilyRegistry@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::FMaterialFamilyRegistry & __ptr64 __cdecl ya::FMaterialFamilyR
+??4FPBRFamilyParams@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FPBRFamilyParams & __ptr64 __cdecl ya::FPBRFamilyParams::oper
+??4FPBRFamilyParams@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FPBRFamilyParams & __ptr64 __cdecl ya::FPBRFamilyParams::oper
+??4FPhongFamilyParams@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FPhongFamilyParams & __ptr64 __cdecl ya::FPhongFamilyParams::
+??4FPhongFamilyParams@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FPhongFamilyParams & __ptr64 __cdecl ya::FPhongFamilyParams::
+??4FTextureImportSettings@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FTextureImportSettings & __ptr64 __cdecl ya::FTextureImportSe
+??4FTextureImportSettings@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FTextureImportSettings & __ptr64 __cdecl ya::FTextureImportSe
+??4FUnlitFamilyParams@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FUnlitFamilyParams & __ptr64 __cdecl ya::FUnlitFamilyParams::
+??4FUnlitFamilyParams@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FUnlitFamilyParams & __ptr64 __cdecl ya::FUnlitFamilyParams::
+??4IAssetImporter@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::IAssetImporter & __ptr64 __cdecl ya::IAssetImporter::operator=
+??4IAssetSlotSource@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::IAssetSlotSource & __ptr64 __cdecl ya::IAssetSlotSource::opera
+??4MaterialAssetRef@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::MaterialAssetRef & __ptr64 __cdecl ya::MaterialAssetRef::oper
+??4MaterialAssetRef@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::MaterialAssetRef & __ptr64 __cdecl ya::MaterialAssetRef::oper
+??4MaterialDocumentTraits@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::MaterialDocumentTraits & __ptr64 __cdecl ya::MaterialDocument
+??4MaterialDocumentTraits@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::MaterialDocumentTraits & __ptr64 __cdecl ya::MaterialDocument
+??4MeshAssetRef@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::MeshAssetRef & __ptr64 __cdecl ya::MeshAssetRef::operator=(st
+??4MeshAssetRef@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::MeshAssetRef & __ptr64 __cdecl ya::MeshAssetRef::operator=(st
+??4PrimitiveGeometryFactory@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::PrimitiveGeometryFactory & __ptr64 __cdecl ya::PrimitiveGeome
+??4PrimitiveGeometryFactory@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::PrimitiveGeometryFactory & __ptr64 __cdecl ya::PrimitiveGeome
+??4SkeletonAnimationSampler@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SkeletonAnimationSampler & __ptr64 __cdecl ya::SkeletonAnimat
+??4SkeletonAnimationSampler@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SkeletonAnimationSampler & __ptr64 __cdecl ya::SkeletonAnimat
+??8AssetMeta@ya@@QEBA_NAEBU01@@Z  # public: bool __cdecl ya::AssetMeta::operator==(struct ya::AssetMeta const & __pt
+??8AssetNodeKey@ya@@QEBA_NAEBV01@@Z  # public: bool __cdecl ya::AssetNodeKey::operator==(class ya::AssetNodeKey const &
+??9AssetNodeKey@ya@@QEBA_NAEBV01@@Z  # public: bool __cdecl ya::AssetNodeKey::operator!=(class ya::AssetNodeKey const &
+??MAssetNodeKey@ya@@QEBA_NAEBV01@@Z  # public: bool __cdecl ya::AssetNodeKey::operator<(class ya::AssetNodeKey const & 
+??_7?$AssetRef@UFMaterialDocument@ya@@@ya@@6B@  # const ya::AssetRef<struct ya::FMaterialDocument>::`vftable'
+??_7?$AssetRef@UMesh@ya@@@ya@@6B@  # const ya::AssetRef<struct ya::Mesh>::`vftable'
+??_7IAssetImporter@ya@@6B@  # const ya::IAssetImporter::`vftable'
+??_7IAssetSlotSource@ya@@6B@  # const ya::IAssetSlotSource::`vftable'
+??_7MaterialAssetRef@ya@@6B@  # const ya::MaterialAssetRef::`vftable'
+??_7MeshAssetRef@ya@@6B@  # const ya::MeshAssetRef::`vftable'
+??_FDerivedCache@ya@@QEAAXXZ  # public: void __cdecl ya::DerivedCache::`default constructor closure'(void) __ptr
+?__ensure_reflection_registered@FPBRFamilyParams@ya@@SAXXZ  # public: static void __cdecl ya::FPBRFamilyParams::__ensure_reflection_registered
+?__ensure_reflection_registered@FPhongFamilyParams@ya@@SAXXZ  # public: static void __cdecl ya::FPhongFamilyParams::__ensure_reflection_register
+?__ensure_reflection_registered@FTextureImportSettings@ya@@SAXXZ  # public: static void __cdecl ya::FTextureImportSettings::__ensure_reflection_regi
+?__ensure_reflection_registered@FUnlitFamilyParams@ya@@SAXXZ  # public: static void __cdecl ya::FUnlitFamilyParams::__ensure_reflection_register
+?__ensure_reflection_registered@MaterialAssetRef@ya@@SAXXZ  # public: static void __cdecl ya::MaterialAssetRef::__ensure_reflection_registered
+?__ensure_reflection_registered@MeshAssetRef@ya@@SAXXZ  # public: static void __cdecl ya::MeshAssetRef::__ensure_reflection_registered(voi
+?_reflect_helper_instance@FPBRFamilyParams@ya@@0Ureflection_detail@12@A  # private: static struct ya::FPBRFamilyParams::reflection_detail ya::FPBRFamilyPar
+?_reflect_helper_instance@FPhongFamilyParams@ya@@0Ureflection_detail@12@A  # private: static struct ya::FPhongFamilyParams::reflection_detail ya::FPhongFamil
+?_reflect_helper_instance@FTextureImportSettings@ya@@0Ureflection_detail@12@A  # private: static struct ya::FTextureImportSettings::reflection_detail ya::FTextur
+?_reflect_helper_instance@FUnlitFamilyParams@ya@@0Ureflection_detail@12@A  # private: static struct ya::FUnlitFamilyParams::reflection_detail ya::FUnlitFamil
+?_reflect_helper_instance@MaterialAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::MaterialAssetRef::reflection_detail ya::MaterialAsset
+?_reflect_helper_instance@MeshAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::MeshAssetRef::reflection_detail ya::MeshAssetRef::_re
+?addDiagnostic@AssetRegistry@ya@@AEAAXW4EAssetDiagnosticCode@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUAssetId@2@1@Z  # private: void __cdecl ya::AssetRegistry::addDiagnostic(enum ya::EAssetDiagnostic
+?addInput@FAssetImportContext@ya@@QEAA_NAEBVpath@filesystem@std@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@5@AEAV65@@Z  # public: bool __cdecl ya::FAssetImportContext::addInput(class std::filesystem::pa
+?addProduct@FAssetImportContext@ya@@QEAA_NAEBUAssetId@2@UFDerivedProduct@2@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::FAssetImportContext::addProduct(struct ya::AssetId cons
+?adopt@FInPlaceMaterial@ya@@AEAAXAEBUFMaterialFamilyDesc@2@PEAX@Z  # private: void __cdecl ya::FInPlaceMaterial::adopt(struct ya::FMaterialFamilyDesc
+?appendBuiltinMeshes@AssetRegistry@ya@@AEAAXXZ  # private: void __cdecl ya::AssetRegistry::appendBuiltinMeshes(void) __ptr64
+?assetCount@AssetIndex@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::AssetIndex::assetCount(void)const __ptr64
+?assetId@AssetNodeKey@ya@@QEBAAEBUAssetId@2@XZ  # public: struct ya::AssetId const & __ptr64 __cdecl ya::AssetNodeKey::assetId(voi
+?assetTypeDesc@MaterialAssetRef@ya@@UEBA?AUAssetTypeDesc@2@XZ  # public: virtual struct ya::AssetTypeDesc __cdecl ya::MaterialAssetRef::assetType
+?assetTypeDesc@MeshAssetRef@ya@@UEBA?AUAssetTypeDesc@2@XZ  # public: virtual struct ya::AssetTypeDesc __cdecl ya::MeshAssetRef::assetTypeDesc
+?assetTypes@AssetOperations@ya@@QEAA?AUFAssetTypeReport@2@XZ  # public: struct ya::FAssetTypeReport __cdecl ya::AssetOperations::assetTypes(void
+?builtinMeshGeometry@ya@@YA?AW4EPrimitiveGeometry@1@AEBUAssetId@1@@Z  # enum ya::EPrimitiveGeometry __cdecl ya::builtinMeshGeometry(struct ya::AssetId c
+?builtinMeshHint@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@W4EPrimitiveGeometry@1@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?builtinMeshIds@ya@@YAAEBV?$array@UAssetId@ya@@$05@std@@XZ  # class std::array<struct ya::AssetId,6> const & __ptr64 __cdecl ya::builtinMeshId
+?canonicalSpellingForPath@AssetRegistry@ya@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV34@@Z  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?check@AssetOperations@ya@@QEAA?AUFAssetCheckReport@2@XZ  # public: struct ya::FAssetCheckReport __cdecl ya::AssetOperations::check(void) __
+?claimSubasset@FAssetImportContext@ya@@QEAA?AUAssetId@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::AssetId __cdecl ya::FAssetImportContext::claimSubasset(class 
+?clear@AssetIndex@ya@@QEAAXXZ  # public: void __cdecl ya::AssetIndex::clear(void) __ptr64
+?clear@AssetRegistry@ya@@QEAAXXZ  # public: void __cdecl ya::AssetRegistry::clear(void) __ptr64
+?closureOf@AssetIndex@ya@@QEBA?AV?$vector@VAssetNodeKey@ya@@V?$allocator@VAssetNodeKey@ya@@@std@@@std@@AEBV34@@Z  # public: class std::vector<class ya::AssetNodeKey,class std::allocator<class ya::
+?composeMaterialEffectiveParams@ya@@YA_NAEBUFInPlaceMaterial@1@AEBV?$function@$$A6APEBUFMaterialDocument@ya@@AEBUAssetId@2@@Z@std@@AEAUFComposedMaterialParams@1@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # bool __cdecl ya::composeMaterialEffectiveParams(struct ya::FInPlaceMaterial cons
+?computeBuildKey@DerivedCache@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@IAEBUAssetMeta@2@V?$vector@UFDerivedInput@ya@@V?$allocator@UFDerivedInput@ya@@@std@@@4@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?contentRoot@AssetOperations@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?createEngineMeshData@PrimitiveGeometryFactory@ya@@SA?AUEngineMeshData@2@W4EPrimitiveGeometry@2@@Z  # public: static struct ya::EngineMeshData __cdecl ya::PrimitiveGeometryFactory::c
+?createSkeleton@ya@@YA?AV?$shared_ptr@USkeleton@ya@@@std@@AEBUImportedSkeletonData@1@@Z  # class std::shared_ptr<struct ya::Skeleton> __cdecl ya::createSkeleton(struct ya:
+?createStaging@DerivedCache@ya@@QEBA?AVpath@filesystem@std@@AEBUAssetId@2@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@5@@Z  # public: class std::filesystem::path __cdecl ya::DerivedCache::createStaging(stru
+?decode@AssetDecoderRegistry@ya@@QEBA?AV?$shared_ptr@$$CBUAssetSlotBase@ya@@@std@@AEBUAssetRecord@2@V?$basic_string_view@DU?$char_traits@D@std@@@4@_NAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # public: class std::shared_ptr<struct ya::AssetSlotBase const > __cdecl ya::Asset
+?decode@AssetMeta@ya@@SA_NAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAU12@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: static bool __cdecl ya::AssetMeta::decode(class nlohmann::json_abi_v3_12
+?defaultRoot@DerivedCache@ya@@SA?AVpath@filesystem@std@@XZ  # public: static class std::filesystem::path __cdecl ya::DerivedCache::defaultRoot
+?dependencies@AssetOperations@ya@@QEAA?AUFAssetDepsReport@2@XZ  # public: struct ya::FAssetDepsReport __cdecl ya::AssetOperations::dependencies(vo
+?dependenciesOf@AssetIndex@ya@@QEBA?AV?$vector@VAssetNodeKey@ya@@V?$allocator@VAssetNodeKey@ya@@@std@@@std@@AEBVAssetNodeKey@2@@Z  # public: class std::vector<class ya::AssetNodeKey,class std::allocator<class ya::
+?describeNodeKey@AssetOperations@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBVAssetNodeKey@2@@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?deserializeInPlaceMaterialJson@ya@@YA_NAEAUFInPlaceMaterial@1@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # bool __cdecl ya::deserializeInPlaceMaterialJson(struct ya::FInPlaceMaterial & __
+?deserializeMaterialSlotJson@ya@@YAXAEAUFMaterialSlot@1@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # void __cdecl ya::deserializeMaterialSlotJson(struct ya::FMaterialSlot & __ptr64,
+?diagnosticCount@AssetRegistry@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::AssetRegistry::diagnosticCount(void)const _
+?diagnostics@AssetRegistry@ya@@QEBAAEBV?$vector@UAssetDiagnostic@ya@@V?$allocator@UAssetDiagnostic@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::AssetDiagnostic,class std::allocator<struct
+?dropReverse@AssetIndex@ya@@AEAAXAEBVAssetNodeKey@2@@Z  # private: void __cdecl ya::AssetIndex::dropReverse(class ya::AssetNodeKey const &
+?edgeCount@AssetIndex@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::AssetIndex::edgeCount(void)const __ptr64
+?effectiveMaterialUuid@FAssetImportContext@ya@@QEAA?AUAssetId@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::AssetId __cdecl ya::FAssetImportContext::effectiveMaterialUui
+?ensureSidecarFor@AssetRegistry@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV34@@Z  # public: bool __cdecl ya::AssetRegistry::ensureSidecarFor(class std::basic_string
+?errorCount@FAssetCheckReport@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::FAssetCheckReport::errorCount(void)const __
+?externalMetaPathFor@AssetRegistry@ya@@AEBA?AV?$optional@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@AEAV54@@Z  # private: class std::optional<class std::basic_string<char,struct std::char_trait
+?extract@AssetOperations@ya@@QEAA?AUFAssetWriteReport@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@00@Z  # public: struct ya::FAssetWriteReport __cdecl ya::AssetOperations::extract(class 
+?families@FMaterialFamilyRegistry@ya@@QEBA?AV?$vector@PEBUFMaterialFamilyDesc@ya@@V?$allocator@PEBUFMaterialFamilyDesc@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::FMaterialFamilyDesc const * __ptr64,class s
+?familyName@FPBRFamilyParams@ya@@2QEBDEB  # public: static char const * __ptr64 const __ptr64 ya::FPBRFamilyParams::familyNa
+?familyName@FPhongFamilyParams@ya@@2QEBDEB  # public: static char const * __ptr64 const __ptr64 ya::FPhongFamilyParams::family
+?familyName@FUnlitFamilyParams@ya@@2QEBDEB  # public: static char const * __ptr64 const __ptr64 ya::FUnlitFamilyParams::family
+?find@AssetImporterRegistry@ya@@QEBAPEBVIAssetImporter@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: class ya::IAssetImporter const * __ptr64 __cdecl ya::AssetImporterRegist
+?find@FMaterialFamilyRegistry@ya@@QEBAPEBUFMaterialFamilyDesc@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: struct ya::FMaterialFamilyDesc const * __ptr64 __cdecl ya::FMaterialFami
+?findByPath@AssetRegistry@ya@@QEBAPEBUAssetRecord@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::AssetRecord const * __ptr64 __cdecl ya::AssetRegistry::findBy
+?findByUuid@AssetRegistry@ya@@QEBAPEBUAssetRecord@2@AEBUAssetId@2@@Z  # public: struct ya::AssetRecord const * __ptr64 __cdecl ya::AssetRegistry::findBy
+?generationFor@DerivedCache@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV34@@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?get@?$AssetRef@UFMaterialDocument@ya@@@ya@@QEBAPEAUFMaterialDocument@2@XZ  # public: struct ya::FMaterialDocument * __ptr64 __cdecl ya::AssetRef<struct ya::F
+?get@?$AssetRef@UMesh@ya@@@ya@@QEBAPEAUMesh@2@XZ  # public: struct ya::Mesh * __ptr64 __cdecl ya::AssetRef<struct ya::Mesh>::get(voi
+?get@AssetDecoderRegistry@ya@@SAAEAV12@XZ  # public: static class ya::AssetDecoderRegistry & __ptr64 __cdecl ya::AssetDecoder
+?get@AssetImporterRegistry@ya@@SAAEAV12@XZ  # public: static class ya::AssetImporterRegistry & __ptr64 __cdecl ya::AssetImport
+?getResolveState@?$AssetRef@UFMaterialDocument@ya@@@ya@@UEBA?AW4EAssetResolveState@2@XZ  # public: virtual enum ya::EAssetResolveState __cdecl ya::AssetRef<struct ya::FMat
+?getResolveState@?$AssetRef@UMesh@ya@@@ya@@UEBA?AW4EAssetResolveState@2@XZ  # public: virtual enum ya::EAssetResolveState __cdecl ya::AssetRef<struct ya::Mesh
+?getShared@?$AssetRef@UFMaterialDocument@ya@@@ya@@QEBA?AV?$shared_ptr@UFMaterialDocument@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::FMaterialDocument> __cdecl ya::AssetRef
+?getShared@?$AssetRef@UMesh@ya@@@ya@@QEBA?AV?$shared_ptr@UMesh@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::Mesh> __cdecl ya::AssetRef<struct ya::M
+?hasErrors@FAssetDepsReport@ya@@QEBA_NXZ  # public: bool __cdecl ya::FAssetDepsReport::hasErrors(void)const __ptr64
+?hasFamily@FInPlaceMaterial@ya@@QEBA_NXZ  # public: bool __cdecl ya::FInPlaceMaterial::hasFamily(void)const __ptr64
+?importAll@AssetOperations@ya@@QEAA?AUFAssetImportReport@2@_N@Z  # public: struct ya::FAssetImportReport __cdecl ya::AssetOperations::importAll(boo
+?importAsset@AssetImportService@ya@@SA?AUFAssetImportResult@2@AEBUAssetRecord@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBVDerivedCache@2@_NPEBVAssetRegistry@2@@Z  # public: static struct ya::FAssetImportResult __cdecl ya::AssetImportService::imp
+?importAsset@AssetOperations@ya@@QEAA?AUFAssetImportReport@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_N@Z  # public: struct ya::FAssetImportReport __cdecl ya::AssetOperations::importAsset(c
+?importSettings@AssetOperations@ya@@QEAA?AUFAssetSettingsReport@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::FAssetSettingsReport __cdecl ya::AssetOperations::importSetti
+?ingestDocument@AssetRegistry@ya@@AEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUAssetTypeDesc@2@@Z  # private: bool __cdecl ya::AssetRegistry::ingestDocument(class std::basic_string<
+?ingestExternalSidecar@AssetRegistry@ya@@AEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0AEBUVirtualFileSystem@@@Z  # private: bool __cdecl ya::AssetRegistry::ingestExternalSidecar(class std::basic_
+?ingestSidecar@AssetRegistry@ya@@AEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0_N@Z  # private: bool __cdecl ya::AssetRegistry::ingestSidecar(class std::basic_string<c
+?instance@FMaterialFamilyRegistry@ya@@SAAEAV12@XZ  # public: static class ya::FMaterialFamilyRegistry & __ptr64 __cdecl ya::FMaterial
+?isAsset@AssetNodeKey@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetNodeKey::isAsset(void)const __ptr64
+?isLoaded@?$AssetRef@UFMaterialDocument@ya@@@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRef<struct ya::FMaterialDocument>::isLoaded(void)c
+?isLoaded@?$AssetRef@UMesh@ya@@@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRef<struct ya::Mesh>::isLoaded(void)const __ptr64
+?isLoading@?$AssetRef@UFMaterialDocument@ya@@@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRef<struct ya::FMaterialDocument>::isLoading(void)
+?isLoading@?$AssetRef@UMesh@ya@@@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRef<struct ya::Mesh>::isLoading(void)const __ptr64
+?isPackaged@AssetRegistry@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRegistry::isPackaged(void)const __ptr64
+?loadCurrent@DerivedCache@ya@@QEBA_NAEBUAssetId@2@AEAUFDerivedCurrent@2@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::DerivedCache::loadCurrent(struct ya::AssetId const & __
+?loadFromFile@AssetMeta@ya@@SA?AU12@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: static struct ya::AssetMeta __cdecl ya::AssetMeta::loadFromFile(class st
+?loadFromManifest@AssetRegistry@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0AEAV34@@Z  # public: bool __cdecl ya::AssetRegistry::loadFromManifest(class std::basic_string
+?loadManifest@DerivedCache@ya@@QEBA_NAEBUAssetId@2@AEAUFDerivedCurrent@2@AEAUFDerivedManifest@2@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::DerivedCache::loadManifest(struct ya::AssetId const & _
+?logCannotRead@MaterialDocumentTraits@ya@@SAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: static void __cdecl ya::MaterialDocumentTraits::logCannotRead(class std:
+?logInvalid@MaterialDocumentTraits@ya@@SAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0@Z  # public: static void __cdecl ya::MaterialDocumentTraits::logInvalid(class std::ba
+?metaFileExists@AssetMeta@ya@@SA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: static bool __cdecl ya::AssetMeta::metaFileExists(class std::basic_strin
+?metaPathFor@AssetMeta@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV34@@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?move@AssetOperations@ya@@QEAA?AUFAssetWriteReport@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0_N@Z  # public: struct ya::FAssetWriteReport __cdecl ya::AssetOperations::move(class std
+?nodes@AssetIndex@ya@@QEBA?AV?$vector@VAssetNodeKey@ya@@V?$allocator@VAssetNodeKey@ya@@@std@@@std@@XZ  # public: class std::vector<class ya::AssetNodeKey,class std::allocator<class ya::
+?normalizeAssetPathKey@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV23@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?normalizeImportSettings@ya@@YA_N_KAEAV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # bool __cdecl ya::normalizeImportSettings(unsigned __int64,class nlohmann::json_a
+?ofAsset@AssetNodeKey@ya@@SA?AV12@AEBUAssetId@2@@Z  # public: static class ya::AssetNodeKey __cdecl ya::AssetNodeKey::ofAsset(struct y
+?ofPath@AssetNodeKey@ya@@SA?AV12@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: static class ya::AssetNodeKey __cdecl ya::AssetNodeKey::ofPath(class std
+?paramsData@FInPlaceMaterial@ya@@QEBAPEAXXZ  # public: void * __ptr64 __cdecl ya::FInPlaceMaterial::paramsData(void)const __ptr
+?paramsType@FInPlaceMaterial@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::FInPlaceMaterial::paramsType(void)const __p
+?parse@AssetMeta@ya@@SA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@AEAU12@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # public: static bool __cdecl ya::AssetMeta::parse(class std::basic_string_view<ch
+?parse@MaterialDocumentTraits@ya@@SA?AV?$shared_ptr@UFMaterialDocument@ya@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@AEAV54@@Z  # public: static class std::shared_ptr<struct ya::FMaterialDocument> __cdecl ya::M
+?parseMaterialDocumentJson@ya@@YA_NAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAUFMaterialDocument@1@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # bool __cdecl ya::parseMaterialDocumentJson(class nlohmann::json_abi_v3_12_0::bas
+?path@AssetNodeKey@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?pathForUuid@AssetRegistry@ya@@QEBA?AV?$optional@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@std@@AEBUAssetId@2@@Z  # public: class std::optional<class std::basic_string<char,struct std::char_traits
+?productPath@DerivedCache@ya@@QEBA_NAEBUAssetId@2@AEBUFDerivedCurrent@2@AEBUFDerivedProduct@2@AEAVpath@filesystem@std@@AEA_NAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@8@@Z  # public: bool __cdecl ya::DerivedCache::productPath(struct ya::AssetId const & __
+?productPath@FAssetImportContext@ya@@QEBA?AVpath@filesystem@std@@V?$basic_string_view@DU?$char_traits@D@std@@@5@@Z  # public: class std::filesystem::path __cdecl ya::FAssetImportContext::productPath
+?publish@DerivedCache@ya@@QEBA_NAEBUAssetId@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV?$vector@UFDerivedInput@ya@@V?$allocator@UFDerivedInput@ya@@@std@@@5@AEBV?$map@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@UFDerivedProduct@ya@@U?$less@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@UFDerivedProduct@ya@@@std@@@2@@5@AEBVpath@filesystem@5@AEAV45@@Z  # public: bool __cdecl ya::DerivedCache::publish(struct ya::AssetId const & __ptr6
+?rebind@?$AssetRef@UFMaterialDocument@ya@@@ya@@UEAAXXZ  # public: virtual void __cdecl ya::AssetRef<struct ya::FMaterialDocument>::rebind(
+?rebind@?$AssetRef@UMesh@ya@@@ya@@UEAAXXZ  # public: virtual void __cdecl ya::AssetRef<struct ya::Mesh>::rebind(void) __ptr64
+?recordCount@AssetRegistry@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::AssetRegistry::recordCount(void)const __ptr
+?records@AssetRegistry@ya@@QEBAAEBV?$vector@UAssetRecord@ya@@V?$allocator@UAssetRecord@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::AssetRecord,class std::allocator<struct ya:
+?referencersOf@AssetIndex@ya@@QEBA?AV?$vector@VAssetNodeKey@ya@@V?$allocator@VAssetNodeKey@ya@@@std@@@std@@AEBVAssetNodeKey@2@@Z  # public: class std::vector<class ya::AssetNodeKey,class std::allocator<class ya::
+?registerBuiltinMaterialFamilies@ya@@YAXXZ  # void __cdecl ya::registerBuiltinMaterialFamilies(void)
+?registerFamilyTyped@FMaterialFamilyRegistry@ya@@AEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@_K1V?$function@$$A6APEAXXZ@4@V?$function@$$A6APEAXPEBX@Z@4@V?$function@$$A6AXPEAX@Z@4@V?$function@$$A6A_NPEBX0@Z@4@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # private: bool __cdecl ya::FMaterialFamilyRegistry::registerFamilyTyped(class std
+?registerFormatDecoder@AssetDecoderRegistry@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6A?AV?$shared_ptr@$$CBUAssetSlotBase@ya@@@std@@AEBUFAssetDecodeRequest@ya@@@Z@4@@Z  # public: void __cdecl ya::AssetDecoderRegistry::registerFormatDecoder(class std::
+?registerImporter@AssetImporterRegistry@ya@@QEAAXV?$unique_ptr@VIAssetImporter@ya@@U?$default_delete@VIAssetImporter@ya@@@std@@@std@@@Z  # public: void __cdecl ya::AssetImporterRegistry::registerImporter(class std::uniq
+?registerSubassets@AssetRegistry@ya@@AEAAXAEBUAssetRecord@2@@Z  # private: void __cdecl ya::AssetRegistry::registerSubassets(struct ya::AssetRecor
+?registerTypeDecoder@AssetDecoderRegistry@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6A?AV?$shared_ptr@$$CBUAssetSlotBase@ya@@@std@@AEBUFAssetDecodeRequest@ya@@@Z@4@@Z  # public: void __cdecl ya::AssetDecoderRegistry::registerTypeDecoder(class std::ba
+?relink@AssetOperations@ya@@QEAA?AUFAssetWriteReport@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@00@Z  # public: struct ya::FAssetWriteReport __cdecl ya::AssetOperations::relink(class s
+?remove@AssetIndex@ya@@QEAAXAEBVAssetNodeKey@2@@Z  # public: void __cdecl ya::AssetIndex::remove(class ya::AssetNodeKey const & __ptr
+?remove@AssetOperations@ya@@QEAA?AUFAssetWriteReport@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_N@Z  # public: struct ya::FAssetWriteReport __cdecl ya::AssetOperations::remove(class s
+?reset@FInPlaceMaterial@ya@@QEAAXXZ  # public: void __cdecl ya::FInPlaceMaterial::reset(void) __ptr64
+?resolveDeclaredSpelling@AssetRegistry@ya@@QEBA?AUFDeclaredSpelling@12@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::AssetRegistry::FDeclaredSpelling __cdecl ya::AssetRegistry::r
+?revision@FInPlaceMaterial@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::FInPlaceMaterial::revision(void)const __ptr
+?root@DerivedCache@ya@@QEBAAEBVpath@filesystem@std@@XZ  # public: class std::filesystem::path const & __ptr64 __cdecl ya::DerivedCache::ro
+?sampleChannel@SkeletonAnimationSampler@ya@@SA?AUSkeletonChannelSample@2@AEBUSkeletonAnimationChannel@2@NPEBUSkeletonNodeInfo@2@@Z  # public: static struct ya::SkeletonChannelSample __cdecl ya::SkeletonAnimationSam
+?samplePose@SkeletonAnimationSampler@ya@@SA?AUSkeletonPose@2@AEBUSkeleton@2@AEBUSkeletonAnimationClip@2@N_N@Z  # public: static struct ya::SkeletonPose __cdecl ya::SkeletonAnimationSampler::sam
+?samplePose@SkeletonAnimationSampler@ya@@SAXAEBUSkeleton@2@AEBUSkeletonAnimationClip@2@N_NAEAUSkeletonPose@2@@Z  # public: static void __cdecl ya::SkeletonAnimationSampler::samplePose(struct ya::
+?sampleQuatTrack@SkeletonAnimationSampler@ya@@SA?AU?$qua@M$0A@@glm@@AEBV?$vector@USkeletonQuatKeyframe@ya@@V?$allocator@USkeletonQuatKeyframe@ya@@@std@@@std@@NAEBU34@@Z  # public: static struct glm::qua<float,0> __cdecl ya::SkeletonAnimationSampler::sa
+?sampleVectorTrack@SkeletonAnimationSampler@ya@@SA?AU?$vec@$02M$0A@@glm@@AEBV?$vector@USkeletonVectorKeyframe@ya@@V?$allocator@USkeletonVectorKeyframe@ya@@@std@@@std@@NAEBU34@@Z  # public: static struct glm::vec<3,float,0> __cdecl ya::SkeletonAnimationSampler::
+?saveToFile@AssetMeta@ya@@QEBAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::AssetMeta::saveToFile(class std::basic_string<char,stru
+?scanAssetDependencies@ya@@YA?AUAssetDependencyReport@1@AEBVAssetRegistry@1@AEAVAssetIndex@1@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # struct ya::AssetDependencyReport __cdecl ya::scanAssetDependencies(class ya::Ass
+?scanProject@AssetRegistry@ya@@QEAA_NAEBUVirtualFileSystem@@@Z  # public: bool __cdecl ya::AssetRegistry::scanProject(struct VirtualFileSystem con
+?scanRegisteredAssetDependencies@ya@@YA?AUAssetDependencyReport@1@AEBVAssetRegistry@1@AEAVAssetIndex@1@AEBV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@PEBVDerivedCache@1@@Z  # struct ya::AssetDependencyReport __cdecl ya::scanRegisteredAssetDependencies(cla
+?scanRoots@AssetRegistry@ya@@QEAA_NAEBV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@@Z  # public: bool __cdecl ya::AssetRegistry::scanRoots(class std::vector<class std::b
+?serializeInPlaceMaterialJson@ya@@YA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBUFInPlaceMaterial@1@AEBV?$function@$$A6APEBUFMaterialDocument@ya@@AEBUAssetId@2@@Z@std@@@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
+?serializeMaterialDocumentJson@ya@@YA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBUFMaterialDocument@1@AEBV?$function@$$A6APEBUFMaterialDocument@ya@@AEBUAssetId@2@@Z@std@@@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
+?serializeMaterialSlotJson@ya@@YA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBUFMaterialSlot@1@@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
+?serializeParams@FMaterialFamilyRegistry@ya@@CA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@PEBX_K@Z  # private: static class nlohmann::json_abi_v3_12_0::basic_json<class std::map,clas
+?setDependencies@AssetIndex@ya@@QEAAXAEBVAssetNodeKey@2@V?$vector@VAssetNodeKey@ya@@V?$allocator@VAssetNodeKey@ya@@@std@@@std@@@Z  # public: void __cdecl ya::AssetIndex::setDependencies(class ya::AssetNodeKey cons
+?setFamily@FInPlaceMaterial@ya@@QEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # public: bool __cdecl ya::FInPlaceMaterial::setFamily(class std::basic_string_vie
+?setMountTable@AssetRegistry@ya@@QEAAXPEBUVirtualFileSystem@@@Z  # public: void __cdecl ya::AssetRegistry::setMountTable(struct VirtualFileSystem c
+?settingsHash@AssetMeta@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::AssetMeta::settingsHash(void)const __ptr64
+?settingsType@IAssetImporter@ya@@UEBA_KXZ  # public: virtual unsigned __int64 __cdecl ya::IAssetImporter::settingsType(void)c
+?stableHash@AssetMeta@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBU12@@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?toJson@AssetMeta@ya@@QEBA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@XZ  # public: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::v
+?touch@FInPlaceMaterial@ya@@QEAAXXZ  # public: void __cdecl ya::FInPlaceMaterial::touch(void) __ptr64
+?unreferencedAssets@AssetIndex@ya@@QEBA?AV?$vector@VAssetNodeKey@ya@@V?$allocator@VAssetNodeKey@ya@@@std@@@std@@XZ  # public: class std::vector<class ya::AssetNodeKey,class std::allocator<class ya::
+?updateImportSettings@AssetOperations@ya@@QEAA?AUFAssetSettingsReport@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: struct ya::FAssetSettingsReport __cdecl ya::AssetOperations::updateImpor
+?uuidForPath@AssetRegistry@ya@@QEBA?AV?$optional@UAssetId@ya@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # public: class std::optional<struct ya::AssetId> __cdecl ya::AssetRegistry::uuidF
+?walkMaterialSlotReferences@ya@@YAXAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAUAssetReferenceWalkResult@1@@Z  # void __cdecl ya::walkMaterialSlotReferences(class nlohmann::json_abi_v3_12_0::ba
+?warningCount@FAssetCheckReport@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::FAssetCheckReport::warningCount(void)const 
+?where@AssetOperations@ya@@QEAA?AUFAssetWhereReport@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::FAssetWhereReport __cdecl ya::AssetOperations::where(class st
+?wrapTime@SkeletonAnimationSampler@ya@@SANNN@Z  # public: static double __cdecl ya::SkeletonAnimationSampler::wrapTime(double,doub
+?writeMaterialDocumentFile@ya@@YA_NAEBUFMaterialDocument@1@V?$basic_string_view@DU?$char_traits@D@std@@@std@@AEBV?$function@$$A6APEBUFMaterialDocument@ya@@AEBUAssetId@2@@Z@4@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # bool __cdecl ya::writeMaterialDocumentFile(struct ya::FMaterialDocument const & 
+?writeProduct@FAssetImportContext@ya@@QEBA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@0AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # public: bool __cdecl ya::FAssetImportContext::writeProduct(class std::basic_stri

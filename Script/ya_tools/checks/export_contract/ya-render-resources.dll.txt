@@ -1,0 +1,148 @@
+# export-contract: ya-render-resources.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0BitmapFontRasterizer@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::BitmapFontRasterizer::BitmapFontRasterizer(class ya::BitmapF
+??0BitmapFontRasterizer@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::BitmapFontRasterizer::BitmapFontRasterizer(class ya::BitmapF
+??0BitmapFontRasterizer@ya@@QEAA@XZ  # public: __cdecl ya::BitmapFontRasterizer::BitmapFontRasterizer(void) __ptr64
+??0ColorFontRasterizer@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::ColorFontRasterizer::ColorFontRasterizer(class ya::ColorFont
+??0ColorFontRasterizer@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::ColorFontRasterizer::ColorFontRasterizer(class ya::ColorFont
+??0ColorFontRasterizer@ya@@QEAA@XZ  # public: __cdecl ya::ColorFontRasterizer::ColorFontRasterizer(void) __ptr64
+??0DynamicFontAtlas@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::DynamicFontAtlas::DynamicFontAtlas(class ya::DynamicFontAtla
+??0DynamicFontAtlas@ya@@QEAA@AEAUIRender@1@W4T@EFormat@1@IV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::DynamicFontAtlas::DynamicFontAtlas(struct ya::IRender & __pt
+??0FontAtlasBank@ya@@QEAA@AEAUIRender@1@W4T@EFormat@1@IV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_N@Z  # public: __cdecl ya::FontAtlasBank::FontAtlasBank(struct ya::IRender & __ptr64,en
+??0FontManager@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FontManager::FontManager(struct ya::FontManager && __ptr64) 
+??0FontManager@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FontManager::FontManager(struct ya::FontManager const & __pt
+??0FontManager@ya@@QEAA@XZ  # public: __cdecl ya::FontManager::FontManager(void) __ptr64
+??0IFontRasterizer@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::IFontRasterizer::IFontRasterizer(class ya::IFontRasterizer c
+??0IFontRasterizer@ya@@QEAA@XZ  # public: __cdecl ya::IFontRasterizer::IFontRasterizer(void) __ptr64
+??0SDFFontRasterizer@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::SDFFontRasterizer::SDFFontRasterizer(class ya::SDFFontRaster
+??0SDFFontRasterizer@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::SDFFontRasterizer::SDFFontRasterizer(class ya::SDFFontRaster
+??0SDFFontRasterizer@ya@@QEAA@XZ  # public: __cdecl ya::SDFFontRasterizer::SDFFontRasterizer(void) __ptr64
+??1BitmapFontRasterizer@ya@@UEAA@XZ  # public: virtual __cdecl ya::BitmapFontRasterizer::~BitmapFontRasterizer(void) __
+??1ColorFontRasterizer@ya@@UEAA@XZ  # public: virtual __cdecl ya::ColorFontRasterizer::~ColorFontRasterizer(void) __pt
+??1DynamicFontAtlas@ya@@QEAA@XZ  # public: __cdecl ya::DynamicFontAtlas::~DynamicFontAtlas(void) __ptr64
+??1FontAtlasBank@ya@@QEAA@XZ  # public: __cdecl ya::FontAtlasBank::~FontAtlasBank(void) __ptr64
+??1FontManager@ya@@UEAA@XZ  # public: virtual __cdecl ya::FontManager::~FontManager(void) __ptr64
+??1IFontRasterizer@ya@@UEAA@XZ  # public: virtual __cdecl ya::IFontRasterizer::~IFontRasterizer(void) __ptr64
+??1SDFFontRasterizer@ya@@UEAA@XZ  # public: virtual __cdecl ya::SDFFontRasterizer::~SDFFontRasterizer(void) __ptr64
+??4BitmapFontRasterizer@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::BitmapFontRasterizer & __ptr64 __cdecl ya::BitmapFontRasterize
+??4BitmapFontRasterizer@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::BitmapFontRasterizer & __ptr64 __cdecl ya::BitmapFontRasterize
+??4ColorFontRasterizer@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::ColorFontRasterizer & __ptr64 __cdecl ya::ColorFontRasterizer:
+??4ColorFontRasterizer@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::ColorFontRasterizer & __ptr64 __cdecl ya::ColorFontRasterizer:
+??4FontManager@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FontManager & __ptr64 __cdecl ya::FontManager::operator=(stru
+??4FontManager@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FontManager & __ptr64 __cdecl ya::FontManager::operator=(stru
+??4IFontRasterizer@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::IFontRasterizer & __ptr64 __cdecl ya::IFontRasterizer::operato
+??4SDFFontRasterizer@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::SDFFontRasterizer & __ptr64 __cdecl ya::SDFFontRasterizer::ope
+??4SDFFontRasterizer@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::SDFFontRasterizer & __ptr64 __cdecl ya::SDFFontRasterizer::ope
+??_7BitmapFontRasterizer@ya@@6B@  # const ya::BitmapFontRasterizer::`vftable'
+??_7ColorFontRasterizer@ya@@6B@  # const ya::ColorFontRasterizer::`vftable'
+??_7FontManager@ya@@6B@  # const ya::FontManager::`vftable'
+??_7IFontRasterizer@ya@@6B@  # const ya::IFontRasterizer::`vftable'
+??_7SDFFontRasterizer@ya@@6B@  # const ya::SDFFontRasterizer::`vftable'
+?addDefaultUiFallbacks@FontManager@ya@@QEAAXAEAUIRender@2@AEBUFName@2@@Z  # public: void __cdecl ya::FontManager::addDefaultUiFallbacks(struct ya::IRender &
+?addFontFallback@FontManager@ya@@QEAA_NAEAUIRender@2@AEBUFName@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@W4EFontRenderMode@2@I@Z  # public: bool __cdecl ya::FontManager::addFontFallback(struct ya::IRender & __ptr
+?addGlyph@DynamicFontAtlas@ya@@QEAAIIIPEBEII@Z  # public: unsigned int __cdecl ya::DynamicFontAtlas::addGlyph(unsigned int,unsigne
+?addGlyph@FontAtlasBank@ya@@QEAAIIIPEBEII@Z  # public: unsigned int __cdecl ya::FontAtlasBank::addGlyph(unsigned int,unsigned i
+?allocatedBytes@DynamicFontAtlas@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::DynamicFontAtlas::allocatedBytes(void)const
+?allocatedBytes@FontAtlasBank@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::FontAtlasBank::allocatedBytes(void)const __
+?allowGrow@DynamicFontAtlas@ya@@QEBA_NXZ  # public: bool __cdecl ya::DynamicFontAtlas::allowGrow(void)const __ptr64
+?appendPage@FontAtlasBank@ya@@AEAAXXZ  # private: void __cdecl ya::FontAtlasBank::appendPage(void) __ptr64
+?attachFallbackToBase@FontManager@ya@@AEAAXAEAUIRender@2@AEAUFont@2@AEBUFFallbackDef@12@@Z  # private: void __cdecl ya::FontManager::attachFallbackToBase(struct ya::IRender &
+?bumpResourceRevision@FontManager@ya@@AEAAXXZ  # private: void __cdecl ya::FontManager::bumpResourceRevision(void) __ptr64
+?clearCache@FontManager@ya@@UEAAXXZ  # public: virtual void __cdecl ya::FontManager::clearCache(void) __ptr64
+?collectFontAtlasDebugPages@FontManager@ya@@QEBA?AV?$vector@UFFontAtlasDebugPage@FontManager@ya@@V?$allocator@UFFontAtlasDebugPage@FontManager@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::FontManager::FFontAtlasDebugPage,class std:
+?compactLive@DynamicFontAtlas@ya@@QEAAXXZ  # public: void __cdecl ya::DynamicFontAtlas::compactLive(void) __ptr64
+?consumeNewGlyphCapture@FontManager@ya@@QEAA_NXZ  # public: bool __cdecl ya::FontManager::consumeNewGlyphCapture(void) __ptr64
+?defaultUiFontFace@ya@@YAAEBUFUiFontFace@1@XZ  # struct ya::FUiFontFace const & __ptr64 __cdecl ya::defaultUiFontFace(void)
+?dropUnreferencedSharedFaces@FontManager@ya@@AEAAXXZ  # private: void __cdecl ya::FontManager::dropUnreferencedSharedFaces(void) __ptr64
+?empty@DynamicFontAtlas@ya@@QEBA_NXZ  # public: bool __cdecl ya::DynamicFontAtlas::empty(void)const __ptr64
+?encode@FontAtlasBank@ya@@CAIII@Z  # private: static unsigned int __cdecl ya::FontAtlasBank::encode(unsigned int,unsi
+?evictRasterSize@FontManager@ya@@AEAA_NAEAUFSharedFaceAtlas@12@I@Z  # private: bool __cdecl ya::FontManager::evictRasterSize(struct ya::FontManager::F
+?failedSlotFallback@ya@@YA?AUTextureBinding@1@XZ  # struct ya::TextureBinding __cdecl ya::failedSlotFallback(void)
+?findBestBase@FontManager@ya@@AEBA?AV?$shared_ptr@UFont@ya@@@std@@AEBUFName@2@I@Z  # private: class std::shared_ptr<struct ya::Font> __cdecl ya::FontManager::findBes
+?findCjkFontCandidates@FontManager@ya@@SA?AV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@XZ  # public: static class std::vector<class std::basic_string<char,struct std::char_t
+?findDefaultUiFontPath@FontManager@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?findEmojiFontPath@FontManager@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?findGlyph@DynamicFontAtlas@ya@@QEBA_NIIAEAI@Z  # public: bool __cdecl ya::DynamicFontAtlas::findGlyph(unsigned int,unsigned int,u
+?findGlyph@FontAtlasBank@ya@@QEBA_NIIAEAIAEAU?$vec@$03M$0A@@glm@@@Z  # public: bool __cdecl ya::FontAtlasBank::findGlyph(unsigned int,unsigned int,unsi
+?findSharedFace@FontManager@ya@@AEAAPEAUFSharedFaceAtlas@12@PEBVFontAtlasBank@2@@Z  # private: struct ya::FontManager::FSharedFaceAtlas * __ptr64 __cdecl ya::FontMana
+?findUiFontFace@ya@@YAPEBUFUiFontFace@1@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # struct ya::FUiFontFace const * __ptr64 __cdecl ya::findUiFontFace(class std::bas
+?flushPendingGlyphs@FontManager@ya@@QEAAXAEAUIRender@2@@Z  # public: void __cdecl ya::FontManager::flushPendingGlyphs(struct ya::IRender & __
+?format@DynamicFontAtlas@ya@@QEBA?AW4T@EFormat@2@XZ  # public: enum ya::EFormat::T __cdecl ya::DynamicFontAtlas::format(void)const __pt
+?format@FontAtlasBank@ya@@QEBA?AW4T@EFormat@2@XZ  # public: enum ya::EFormat::T __cdecl ya::FontAtlasBank::format(void)const __ptr64
+?get@FontManager@ya@@SAPEAU12@XZ  # public: static struct ya::FontManager * __ptr64 __cdecl ya::FontManager::get(voi
+?getActiveDpiScale@FontManager@ya@@QEBAMXZ  # public: float __cdecl ya::FontManager::getActiveDpiScale(void)const __ptr64
+?getAdaptiveFont@FontManager@ya@@QEAA?AV?$shared_ptr@UFont@ya@@@std@@AEAUIRender@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@AEBUFName@2@III@Z  # public: class std::shared_ptr<struct ya::Font> __cdecl ya::FontManager::getAdapt
+?getAtlasFormat@BitmapFontRasterizer@ya@@UEBA?AW4T@EFormat@2@XZ  # public: virtual enum ya::EFormat::T __cdecl ya::BitmapFontRasterizer::getAtlasFo
+?getAtlasFormat@ColorFontRasterizer@ya@@UEBA?AW4T@EFormat@2@XZ  # public: virtual enum ya::EFormat::T __cdecl ya::ColorFontRasterizer::getAtlasFor
+?getAtlasFormat@SDFFontRasterizer@ya@@UEBA?AW4T@EFormat@2@XZ  # public: virtual enum ya::EFormat::T __cdecl ya::SDFFontRasterizer::getAtlasForma
+?getCacheName@FontManager@ya@@UEBA?AUFName@2@XZ  # public: virtual struct ya::FName __cdecl ya::FontManager::getCacheName(void)cons
+?getFont@FontManager@ya@@QEAA?AV?$shared_ptr@UFont@ya@@@std@@AEBUFName@2@IV?$optional@M@4@@Z  # public: class std::shared_ptr<struct ya::Font> __cdecl ya::FontManager::getFont(
+?getMode@BitmapFontRasterizer@ya@@UEBA?AW4EFontRenderMode@2@XZ  # public: virtual enum ya::EFontRenderMode __cdecl ya::BitmapFontRasterizer::getMo
+?getMode@ColorFontRasterizer@ya@@UEBA?AW4EFontRenderMode@2@XZ  # public: virtual enum ya::EFontRenderMode __cdecl ya::ColorFontRasterizer::getMod
+?getMode@SDFFontRasterizer@ya@@UEBA?AW4EFontRenderMode@2@XZ  # public: virtual enum ya::EFontRenderMode __cdecl ya::SDFFontRasterizer::getMode(
+?getSlot@DynamicFontAtlas@ya@@QEBAAEBUFSlot@12@I@Z  # public: struct ya::DynamicFontAtlas::FSlot const & __ptr64 __cdecl ya::DynamicFo
+?getUv@DynamicFontAtlas@ya@@QEBA?AU?$vec@$03M$0A@@glm@@I@Z  # public: struct glm::vec<4,float,0> __cdecl ya::DynamicFontAtlas::getUv(unsigned 
+?getUv@FontAtlasBank@ya@@QEBA?AU?$vec@$03M$0A@@glm@@I@Z  # public: struct glm::vec<4,float,0> __cdecl ya::FontAtlasBank::getUv(unsigned int
+?grow@DynamicFontAtlas@ya@@AEAAXXZ  # private: void __cdecl ya::DynamicFontAtlas::grow(void) __ptr64
+?isGlyphDrawable@ya@@YA_NAEBUFont@1@AEBUCharacter@1@@Z  # bool __cdecl ya::isGlyphDrawable(struct ya::Font const & __ptr64,struct ya::Char
+?kPageBit@FontAtlasBank@ya@@0IB  # private: static unsigned int const ya::FontAtlasBank::kPageBit
+?kSlotMask@FontAtlasBank@ya@@0IB  # private: static unsigned int const ya::FontAtlasBank::kSlotMask
+?label@DynamicFontAtlas@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?label@FontAtlasBank@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?layoutText@ya@@YA?AV?$vector@UGlyphPlacement@ya@@V?$allocator@UGlyphPlacement@ya@@@std@@@std@@AEBUTextLayoutRequest@1@@Z  # class std::vector<struct ya::GlyphPlacement,class std::allocator<struct ya::Glyp
+?layoutText@ya@@YA?AV?$vector@UGlyphPlacement@ya@@V?$allocator@UGlyphPlacement@ya@@@std@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@AEBUFont@1@U?$vec@$01M$0A@@glm@@2@Z  # class std::vector<struct ya::GlyphPlacement,class std::allocator<struct ya::Glyp
+?liveGlyphCount@DynamicFontAtlas@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::DynamicFontAtlas::liveGlyphCount(void)const
+?liveGlyphCount@FontAtlasBank@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::FontAtlasBank::liveGlyphCount(void)const __
+?loadFont@FontManager@ya@@QEAA?AV?$shared_ptr@UFont@ya@@@std@@AEAUIRender@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@AEBUFName@2@IV?$optional@W4EFontRenderMode@ya@@@4@V?$optional@M@4@@Z  # public: class std::shared_ptr<struct ya::Font> __cdecl ya::FontManager::loadFont
+?loadUiFontStack@FontManager@ya@@QEAA_NAEAUIRender@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@I@Z  # public: bool __cdecl ya::FontManager::loadUiFontStack(struct ya::IRender & __ptr
+?loadingSlotFallback@ya@@YA?AUTextureBinding@1@_N@Z  # struct ya::TextureBinding __cdecl ya::loadingSlotFallback(bool)
+?makeCacheKey@FontManager@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUFName@2@I@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?maxPages@FontAtlasBank@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::FontAtlasBank::maxPages(void)const __ptr64
+?measureLayout@ya@@YA?AU?$vec@$01M$0A@@glm@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUFont@1@M@Z  # struct glm::vec<2,float,0> __cdecl ya::measureLayout(class std::basic_string<cha
+?noteLiveRasterSize@FontManager@ya@@AEAAXAEBV?$shared_ptr@VFontAtlasBank@ya@@@std@@I@Z  # private: void __cdecl ya::FontManager::noteLiveRasterSize(class std::shared_ptr<
+?pageAtlas@FontAtlasBank@ya@@QEBAPEBVDynamicFontAtlas@2@_K@Z  # public: class ya::DynamicFontAtlas const * __ptr64 __cdecl ya::FontAtlasBank::pa
+?pageCount@FontAtlasBank@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::FontAtlasBank::pageCount(void)const __ptr64
+?pageSize@FontAtlasBank@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::FontAtlasBank::pageSize(void)const __ptr64
+?pageTexture@FontAtlasBank@ya@@QEBA?AV?$shared_ptr@UTexture@ya@@@std@@_K@Z  # public: class std::shared_ptr<struct ya::Texture> __cdecl ya::FontAtlasBank::pag
+?rasterSizeStillNeeded@FontManager@ya@@AEBA_NPEBVFontAtlasBank@2@I@Z  # private: bool __cdecl ya::FontManager::rasterSizeStillNeeded(class ya::FontAtlas
+?rasterSizes@DynamicFontAtlas@ya@@QEBA?AV?$vector@IV?$allocator@I@std@@@std@@XZ  # public: class std::vector<unsigned int,class std::allocator<unsigned int> > __cd
+?rasterize@BitmapFontRasterizer@ya@@UEAA?AUGlyphBitmap@2@PEAUFT_FaceRec_@@II@Z  # public: virtual struct ya::GlyphBitmap __cdecl ya::BitmapFontRasterizer::rasteri
+?rasterize@ColorFontRasterizer@ya@@UEAA?AUGlyphBitmap@2@PEAUFT_FaceRec_@@II@Z  # public: virtual struct ya::GlyphBitmap __cdecl ya::ColorFontRasterizer::rasteriz
+?rasterize@SDFFontRasterizer@ya@@UEAA?AUGlyphBitmap@2@PEAUFT_FaceRec_@@II@Z  # public: virtual struct ya::GlyphBitmap __cdecl ya::SDFFontRasterizer::rasterize(
+?refreshUvsForBank@FontManager@ya@@AEAAXPEBVFontAtlasBank@2@@Z  # private: void __cdecl ya::FontManager::refreshUvsForBank(class ya::FontAtlasBank
+?registerFont@FontManager@ya@@QEAAXAEBUFName@2@IV?$shared_ptr@UFont@ya@@@std@@@Z  # public: void __cdecl ya::FontManager::registerFont(struct ya::FName const & __pt
+?releaseRasterSize@DynamicFontAtlas@ya@@QEAA_KI@Z  # public: unsigned __int64 __cdecl ya::DynamicFontAtlas::releaseRasterSize(unsigne
+?releaseRasterSize@FontAtlasBank@ya@@QEAA_KI@Z  # public: unsigned __int64 __cdecl ya::FontAtlasBank::releaseRasterSize(unsigned i
+?rememberSdfView@FontManager@ya@@AEAAXAEBUFName@2@I@Z  # private: void __cdecl ya::FontManager::rememberSdfView(struct ya::FName const & 
+?replaceTexture@DynamicFontAtlas@ya@@AEAAXV?$shared_ptr@UTexture@ya@@@std@@@Z  # private: void __cdecl ya::DynamicFontAtlas::replaceTexture(class std::shared_ptr
+?requestGlyphs@FontManager@ya@@QEAA_NAEAUFont@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::FontManager::requestGlyphs(struct ya::Font & __ptr64,cl
+?resolveSlotSampler@ya@@YA?AU?$Ptr@USampler@ya@@@1@AEBUTextureSlot@1@@Z  # struct ya::Ptr<struct ya::Sampler> __cdecl ya::resolveSlotSampler(struct ya::Tex
+?resolveSlotTexture@ya@@YA?AU?$Ptr@UTexture@ya@@@1@AEBUTextureSlot@1@@Z  # struct ya::Ptr<struct ya::Texture> __cdecl ya::resolveSlotTexture(struct ya::Tex
+?resolveUiFontFacePath@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUFUiFontFace@1@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?resourceRevision@FontManager@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::FontManager::resourceRevision(void)const __
+?retire@DynamicFontAtlas@ya@@QEAAXXZ  # public: void __cdecl ya::DynamicFontAtlas::retire(void) __ptr64
+?retirePage@FontAtlasBank@ya@@AEAAX_K@Z  # private: void __cdecl ya::FontAtlasBank::retirePage(unsigned __int64) __ptr64
+?setActiveDpiScale@FontManager@ya@@QEAAXM@Z  # public: void __cdecl ya::FontManager::setActiveDpiScale(float) __ptr64
+?setAllowGrow@DynamicFontAtlas@ya@@QEAAX_N@Z  # public: void __cdecl ya::DynamicFontAtlas::setAllowGrow(bool) __ptr64
+?setFontAtlasTextureSink@FontManager@ya@@SAXV?$function@$$A6AXAEBUFName@ya@@IAEBV?$shared_ptr@UTexture@ya@@@std@@@Z@std@@@Z  # public: static void __cdecl ya::FontManager::setFontAtlasTextureSink(class std::
+?setMaxPages@FontAtlasBank@ya@@QEAAX_K@Z  # public: void __cdecl ya::FontAtlasBank::setMaxPages(unsigned __int64) __ptr64
+?setOnEvict@FontAtlasBank@ya@@QEAAXV?$function@$$A6A_NXZ@std@@@Z  # public: void __cdecl ya::FontAtlasBank::setOnEvict(class std::function<bool __cd
+?setOnRepack@DynamicFontAtlas@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::DynamicFontAtlas::setOnRepack(class std::function<void 
+?setOnRepack@FontAtlasBank@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::FontAtlasBank::setOnRepack(class std::function<void __c
+?sharedFace@FontManager@ya@@AEAAAEAUFSharedFaceAtlas@12@AEAUIRender@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@W4EFontRenderMode@2@V?$basic_string_view@DU?$char_traits@D@std@@@6@@Z  # private: struct ya::FontManager::FSharedFaceAtlas & __ptr64 __cdecl ya::FontMana
+?size@DynamicFontAtlas@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::DynamicFontAtlas::size(void)const __ptr64
+?slotToTextureBinding@ya@@YA?AUTextureBinding@1@AEBUTextureSlot@1@@Z  # struct ya::TextureBinding __cdecl ya::slotToTextureBinding(struct ya::TextureSlo
+?texture@DynamicFontAtlas@ya@@QEBAAEBV?$shared_ptr@UTexture@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::Texture> const & __ptr64 __cdecl ya::Dy
+?textureForSlot@FontAtlasBank@ya@@QEBA?AV?$shared_ptr@UTexture@ya@@@std@@I@Z  # public: class std::shared_ptr<struct ya::Texture> __cdecl ya::FontAtlasBank::tex
+?tryPack@DynamicFontAtlas@ya@@AEAA_NIIAEAI0@Z  # private: bool __cdecl ya::DynamicFontAtlas::tryPack(unsigned int,unsigned int,un
+?tryPack@DynamicFontAtlas@ya@@AEAA_NIIAEAI0I@Z  # private: bool __cdecl ya::DynamicFontAtlas::tryPack(unsigned int,unsigned int,un
+?uiFontFaces@ya@@YA?AV?$span@$$CBUFUiFontFace@ya@@$0?0@std@@XZ  # class std::span<struct ya::FUiFontFace const ,-1> __cdecl ya::uiFontFaces(void)
+?unloadFont@FontManager@ya@@QEAAXAEBUFName@2@I@Z  # public: void __cdecl ya::FontManager::unloadFont(struct ya::FName const & __ptr6
+?upload@DynamicFontAtlas@ya@@QEAAXXZ  # public: void __cdecl ya::DynamicFontAtlas::upload(void) __ptr64
+?upload@FontAtlasBank@ya@@QEAAXXZ  # public: void __cdecl ya::FontAtlasBank::upload(void) __ptr64

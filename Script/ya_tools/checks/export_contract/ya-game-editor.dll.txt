@@ -1,0 +1,895 @@
+# export-contract: ya-game-editor.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 1 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0EditorAnimationSetTab@ya@@QEAA@AEAUEditorLayer@1@@Z  # public: __cdecl ya::EditorAnimationSetTab::EditorAnimationSetTab(struct ya::Edit
+??0EditorAutoPropertySection@ya@@QEAA@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@VPropertyGraph@1@PEAVUndoStack@1@0V?$function@$$A6AX_KV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6AXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@2@@Z@3@V?$function@$$A6AXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@3@@Z  # public: __cdecl ya::EditorAutoPropertySection::EditorAutoPropertySection(class s
+??0EditorComponentSectionRegistry@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::EditorComponentSectionRegistry::EditorComponentSectionRegist
+??0EditorComponentSectionRegistry@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::EditorComponentSectionRegistry::EditorComponentSectionRegist
+??0EditorComponentSectionRegistry@ya@@QEAA@XZ  # public: __cdecl ya::EditorComponentSectionRegistry::EditorComponentSectionRegist
+??0EditorConfirmDialog@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::EditorConfirmDialog::EditorConfirmDialog(class ya::EditorCon
+??0EditorConfirmDialog@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::EditorConfirmDialog::EditorConfirmDialog(class ya::EditorCon
+??0EditorConfirmDialog@ya@@QEAA@XZ  # public: __cdecl ya::EditorConfirmDialog::EditorConfirmDialog(void) __ptr64
+??0EditorContentOpenerRegistry@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::EditorContentOpenerRegistry::EditorContentOpenerRegistry(cla
+??0EditorContentOpenerRegistry@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::EditorContentOpenerRegistry::EditorContentOpenerRegistry(cla
+??0EditorContentOpenerRegistry@ya@@QEAA@XZ  # public: __cdecl ya::EditorContentOpenerRegistry::EditorContentOpenerRegistry(voi
+??0EditorDockWorkspace@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::EditorDockWorkspace::EditorDockWorkspace(class ya::EditorDoc
+??0EditorDockWorkspace@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::EditorDockWorkspace::EditorDockWorkspace(class ya::EditorDoc
+??0EditorDockWorkspace@ya@@QEAA@XZ  # public: __cdecl ya::EditorDockWorkspace::EditorDockWorkspace(void) __ptr64
+??0EditorDocumentRegistry@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::EditorDocumentRegistry::EditorDocumentRegistry(struct ya::Ed
+??0EditorDocumentRegistry@ya@@QEAA@XZ  # public: __cdecl ya::EditorDocumentRegistry::EditorDocumentRegistry(void) __ptr64
+??0EditorFilePickerDialog@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::EditorFilePickerDialog::EditorFilePickerDialog(class ya::Edi
+??0EditorFilePickerDialog@ya@@QEAA@XZ  # public: __cdecl ya::EditorFilePickerDialog::EditorFilePickerDialog(void) __ptr64
+??0EditorGameUIPreview@ya@@QEAA@XZ  # public: __cdecl ya::EditorGameUIPreview::EditorGameUIPreview(void) __ptr64
+??0EditorLayer@ya@@QEAA@PEAUApp@1@@Z  # public: __cdecl ya::EditorLayer::EditorLayer(struct ya::App * __ptr64) __ptr64
+??0EditorLayoutLibrary@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::EditorLayoutLibrary::EditorLayoutLibrary(class ya::EditorLay
+??0EditorLayoutLibrary@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::EditorLayoutLibrary::EditorLayoutLibrary(class ya::EditorLay
+??0EditorLayoutLibrary@ya@@QEAA@UFEditorLayoutRoots@1@@Z  # public: __cdecl ya::EditorLayoutLibrary::EditorLayoutLibrary(struct ya::FEditorL
+??0EditorLayoutLibrary@ya@@QEAA@XZ  # public: __cdecl ya::EditorLayoutLibrary::EditorLayoutLibrary(void) __ptr64
+??0EditorMeshRendererSection@ya@@QEAA@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAUEditorLayer@1@_KV?$function@$$A6AXXZ@3@V?$function@$$A6AX_KV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6AXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@2@@Z@3@V?$function@$$A6AXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@3@V?$function@$$A6AXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0V?$function@$$A6AXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@2@@Z@3@@Z  # public: __cdecl ya::EditorMeshRendererSection::EditorMeshRendererSection(class s
+??0EditorPlaySession@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::EditorPlaySession::EditorPlaySession(class ya::EditorPlaySes
+??0EditorPlaySession@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::EditorPlaySession::EditorPlaySession(class ya::EditorPlaySes
+??0EditorPlaySession@ya@@QEAA@XZ  # public: __cdecl ya::EditorPlaySession::EditorPlaySession(void) __ptr64
+??0EditorSequencePlayer@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::EditorSequencePlayer::EditorSequencePlayer(class ya::EditorS
+??0EditorSequencePlayer@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::EditorSequencePlayer::EditorSequencePlayer(class ya::EditorS
+??0EditorSequencePlayer@ya@@QEAA@V?$function@$$A6APEAUScene@ya@@XZ@std@@@Z  # public: __cdecl ya::EditorSequencePlayer::EditorSequencePlayer(class std::functi
+??0EditorSequenceTab@ya@@QEAA@AEAUEditorLayer@1@PEAUApp@1@@Z  # public: __cdecl ya::EditorSequenceTab::EditorSequenceTab(struct ya::EditorLayer 
+??0EditorSettingsDialog@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::EditorSettingsDialog::EditorSettingsDialog(class ya::EditorS
+??0EditorSettingsDialog@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::EditorSettingsDialog::EditorSettingsDialog(class ya::EditorS
+??0EditorSettingsDialog@ya@@QEAA@XZ  # public: __cdecl ya::EditorSettingsDialog::EditorSettingsDialog(void) __ptr64
+??0EditorSpriteAnimationSection@ya@@QEAA@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6APEAUSpriteAnimationComponent@ya@@XZ@3@PEAVUndoStack@1@V?$function@$$A6AXXZ@3@V?$function@$$A6AX_KV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6AXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@2@@Z@3@V?$function@$$A6AXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@3@5_N@Z  # public: __cdecl ya::EditorSpriteAnimationSection::EditorSpriteAnimationSection(c
+??0EditorSurface@ya@@QEAA@XZ  # public: __cdecl ya::EditorSurface::EditorSurface(void) __ptr64
+??0EditorTabSpawnerRegistry@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::EditorTabSpawnerRegistry::EditorTabSpawnerRegistry(class ya:
+??0EditorTabSpawnerRegistry@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::EditorTabSpawnerRegistry::EditorTabSpawnerRegistry(class ya:
+??0EditorTabSpawnerRegistry@ya@@QEAA@XZ  # public: __cdecl ya::EditorTabSpawnerRegistry::EditorTabSpawnerRegistry(void) __p
+??0EditorUIDesignerSession@ya@@QEAA@PEAUEditorLayer@1@@Z  # public: __cdecl ya::EditorUIDesignerSession::EditorUIDesignerSession(struct ya::
+??0EditorViewProducer@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::EditorViewProducer::EditorViewProducer(class ya::EditorViewP
+??0EditorViewProducer@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::EditorViewProducer::EditorViewProducer(class ya::EditorViewP
+??0EditorViewProducer@ya@@QEAA@XZ  # public: __cdecl ya::EditorViewProducer::EditorViewProducer(void) __ptr64
+??0EditorViewportGizmoController@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::EditorViewportGizmoController::EditorViewportGizmoController
+??0EditorViewportGizmoController@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::EditorViewportGizmoController::EditorViewportGizmoController
+??0EditorViewportGizmoController@ya@@QEAA@XZ  # public: __cdecl ya::EditorViewportGizmoController::EditorViewportGizmoController
+??0EditorViewportOverlayHost@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::EditorViewportOverlayHost::EditorViewportOverlayHost(class y
+??0EditorViewportOverlayHost@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::EditorViewportOverlayHost::EditorViewportOverlayHost(class y
+??0EditorViewportOverlayHost@ya@@QEAA@XZ  # public: __cdecl ya::EditorViewportOverlayHost::EditorViewportOverlayHost(void) _
+??0EditorViewportTab@ya@@QEAA@PEAUIEditorViewportHostSink@1@@Z  # public: __cdecl ya::EditorViewportTab::EditorViewportTab(struct ya::IEditorViewp
+??0EditorWindowSession@ya@@QEAA@I@Z  # public: __cdecl ya::EditorWindowSession::EditorWindowSession(unsigned int) __ptr
+??0FileExplorer@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::FileExplorer::FileExplorer(class ya::FileExplorer const & __
+??0FileExplorer@ya@@QEAA@XZ  # public: __cdecl ya::FileExplorer::FileExplorer(void) __ptr64
+??0PropertyGraph@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::PropertyGraph::PropertyGraph(class ya::PropertyGraph && __pt
+??0PropertyGraph@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::PropertyGraph::PropertyGraph(class ya::PropertyGraph const &
+??0PropertyGraph@ya@@QEAA@XZ  # public: __cdecl ya::PropertyGraph::PropertyGraph(void) __ptr64
+??0PropertyHandle@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::PropertyHandle::PropertyHandle(class ya::PropertyHandle && _
+??0PropertyHandle@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::PropertyHandle::PropertyHandle(class ya::PropertyHandle cons
+??0PropertyHandle@ya@@QEAA@V?$vector@PEAXV?$allocator@PEAX@std@@@std@@UFPropertySlot@reflection@1@@Z  # public: __cdecl ya::PropertyHandle::PropertyHandle(class std::vector<void * __pt
+??0PropertyHandle@ya@@QEAA@XZ  # public: __cdecl ya::PropertyHandle::PropertyHandle(void) __ptr64
+??0SpriteAnimationSetEditModel@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::SpriteAnimationSetEditModel::SpriteAnimationSetEditModel(cla
+??0SpriteAnimationSetEditModel@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::SpriteAnimationSetEditModel::SpriteAnimationSetEditModel(cla
+??0SpriteAnimationSetEditModel@ya@@QEAA@XZ  # public: __cdecl ya::SpriteAnimationSetEditModel::SpriteAnimationSetEditModel(voi
+??0UISpriteAnimAtlasGrid@ya@@QEAA@XZ  # public: __cdecl ya::UISpriteAnimAtlasGrid::UISpriteAnimAtlasGrid(void) __ptr64
+??0UISpriteAnimPreview@ya@@QEAA@XZ  # public: __cdecl ya::UISpriteAnimPreview::UISpriteAnimPreview(void) __ptr64
+??1EditorAnimationSetTab@ya@@UEAA@XZ  # public: virtual __cdecl ya::EditorAnimationSetTab::~EditorAnimationSetTab(void) 
+??1EditorAutoPropertySection@ya@@UEAA@XZ  # public: virtual __cdecl ya::EditorAutoPropertySection::~EditorAutoPropertySectio
+??1EditorComponentSectionRegistry@ya@@QEAA@XZ  # public: __cdecl ya::EditorComponentSectionRegistry::~EditorComponentSectionRegis
+??1EditorConfirmDialog@ya@@QEAA@XZ  # public: __cdecl ya::EditorConfirmDialog::~EditorConfirmDialog(void) __ptr64
+??1EditorContentOpenerRegistry@ya@@QEAA@XZ  # public: __cdecl ya::EditorContentOpenerRegistry::~EditorContentOpenerRegistry(vo
+??1EditorDockWorkspace@ya@@QEAA@XZ  # public: __cdecl ya::EditorDockWorkspace::~EditorDockWorkspace(void) __ptr64
+??1EditorDocumentRegistry@ya@@QEAA@XZ  # public: __cdecl ya::EditorDocumentRegistry::~EditorDocumentRegistry(void) __ptr6
+??1EditorFilePickerDialog@ya@@QEAA@XZ  # public: __cdecl ya::EditorFilePickerDialog::~EditorFilePickerDialog(void) __ptr6
+??1EditorGameUIPreview@ya@@QEAA@XZ  # public: __cdecl ya::EditorGameUIPreview::~EditorGameUIPreview(void) __ptr64
+??1EditorLayer@ya@@QEAA@XZ  # public: __cdecl ya::EditorLayer::~EditorLayer(void) __ptr64
+??1EditorLayoutLibrary@ya@@QEAA@XZ  # public: __cdecl ya::EditorLayoutLibrary::~EditorLayoutLibrary(void) __ptr64
+??1EditorMeshRendererSection@ya@@UEAA@XZ  # public: virtual __cdecl ya::EditorMeshRendererSection::~EditorMeshRendererSectio
+??1EditorPlaySession@ya@@QEAA@XZ  # public: __cdecl ya::EditorPlaySession::~EditorPlaySession(void) __ptr64
+??1EditorSequencePlayer@ya@@QEAA@XZ  # public: __cdecl ya::EditorSequencePlayer::~EditorSequencePlayer(void) __ptr64
+??1EditorSequenceTab@ya@@UEAA@XZ  # public: virtual __cdecl ya::EditorSequenceTab::~EditorSequenceTab(void) __ptr64
+??1EditorSettingsDialog@ya@@QEAA@XZ  # public: __cdecl ya::EditorSettingsDialog::~EditorSettingsDialog(void) __ptr64
+??1EditorSpriteAnimationSection@ya@@UEAA@XZ  # public: virtual __cdecl ya::EditorSpriteAnimationSection::~EditorSpriteAnimation
+??1EditorSurface@ya@@UEAA@XZ  # public: virtual __cdecl ya::EditorSurface::~EditorSurface(void) __ptr64
+??1EditorTabSpawnerRegistry@ya@@QEAA@XZ  # public: __cdecl ya::EditorTabSpawnerRegistry::~EditorTabSpawnerRegistry(void) __
+??1EditorUIDesignerSession@ya@@QEAA@XZ  # public: __cdecl ya::EditorUIDesignerSession::~EditorUIDesignerSession(void) __pt
+??1EditorViewProducer@ya@@UEAA@XZ  # public: virtual __cdecl ya::EditorViewProducer::~EditorViewProducer(void) __ptr6
+??1EditorViewportGizmoController@ya@@QEAA@XZ  # public: __cdecl ya::EditorViewportGizmoController::~EditorViewportGizmoControlle
+??1EditorViewportOverlayHost@ya@@QEAA@XZ  # public: __cdecl ya::EditorViewportOverlayHost::~EditorViewportOverlayHost(void) 
+??1EditorViewportTab@ya@@UEAA@XZ  # public: virtual __cdecl ya::EditorViewportTab::~EditorViewportTab(void) __ptr64
+??1EditorWindowSession@ya@@QEAA@XZ  # public: __cdecl ya::EditorWindowSession::~EditorWindowSession(void) __ptr64
+??1FileExplorer@ya@@QEAA@XZ  # public: __cdecl ya::FileExplorer::~FileExplorer(void) __ptr64
+??1PropertyGraph@ya@@QEAA@XZ  # public: __cdecl ya::PropertyGraph::~PropertyGraph(void) __ptr64
+??1PropertyHandle@ya@@QEAA@XZ  # public: __cdecl ya::PropertyHandle::~PropertyHandle(void) __ptr64
+??1SpriteAnimationSetEditModel@ya@@QEAA@XZ  # public: __cdecl ya::SpriteAnimationSetEditModel::~SpriteAnimationSetEditModel(vo
+??1UISpriteAnimAtlasGrid@ya@@UEAA@XZ  # public: virtual __cdecl ya::UISpriteAnimAtlasGrid::~UISpriteAnimAtlasGrid(void) 
+??1UISpriteAnimPreview@ya@@UEAA@XZ  # public: virtual __cdecl ya::UISpriteAnimPreview::~UISpriteAnimPreview(void) __pt
+??4EditorComponentSectionRegistry@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::EditorComponentSectionRegistry & __ptr64 __cdecl ya::EditorCom
+??4EditorComponentSectionRegistry@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::EditorComponentSectionRegistry & __ptr64 __cdecl ya::EditorCom
+??4EditorConfirmDialog@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::EditorConfirmDialog & __ptr64 __cdecl ya::EditorConfirmDialog:
+??4EditorConfirmDialog@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::EditorConfirmDialog & __ptr64 __cdecl ya::EditorConfirmDialog:
+??4EditorContentOpenerRegistry@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::EditorContentOpenerRegistry & __ptr64 __cdecl ya::EditorConten
+??4EditorContentOpenerRegistry@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::EditorContentOpenerRegistry & __ptr64 __cdecl ya::EditorConten
+??4EditorDockWorkspace@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::EditorDockWorkspace & __ptr64 __cdecl ya::EditorDockWorkspace:
+??4EditorDockWorkspace@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::EditorDockWorkspace & __ptr64 __cdecl ya::EditorDockWorkspace:
+??4EditorDocumentRegistry@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::EditorDocumentRegistry & __ptr64 __cdecl ya::EditorDocumentRe
+??4EditorFilePickerDialog@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::EditorFilePickerDialog & __ptr64 __cdecl ya::EditorFilePickerD
+??4EditorLayoutLibrary@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::EditorLayoutLibrary & __ptr64 __cdecl ya::EditorLayoutLibrary:
+??4EditorLayoutLibrary@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::EditorLayoutLibrary & __ptr64 __cdecl ya::EditorLayoutLibrary:
+??4EditorPlaySession@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::EditorPlaySession & __ptr64 __cdecl ya::EditorPlaySession::ope
+??4EditorPlaySession@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::EditorPlaySession & __ptr64 __cdecl ya::EditorPlaySession::ope
+??4EditorSequencePlayer@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::EditorSequencePlayer & __ptr64 __cdecl ya::EditorSequencePlaye
+??4EditorSequencePlayer@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::EditorSequencePlayer & __ptr64 __cdecl ya::EditorSequencePlaye
+??4EditorSettingsDialog@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::EditorSettingsDialog & __ptr64 __cdecl ya::EditorSettingsDialo
+??4EditorSettingsDialog@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::EditorSettingsDialog & __ptr64 __cdecl ya::EditorSettingsDialo
+??4EditorTabSpawnerRegistry@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::EditorTabSpawnerRegistry & __ptr64 __cdecl ya::EditorTabSpawne
+??4EditorTabSpawnerRegistry@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::EditorTabSpawnerRegistry & __ptr64 __cdecl ya::EditorTabSpawne
+??4EditorViewProducer@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::EditorViewProducer & __ptr64 __cdecl ya::EditorViewProducer::o
+??4EditorViewProducer@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::EditorViewProducer & __ptr64 __cdecl ya::EditorViewProducer::o
+??4EditorViewportGizmoController@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::EditorViewportGizmoController & __ptr64 __cdecl ya::EditorView
+??4EditorViewportGizmoController@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::EditorViewportGizmoController & __ptr64 __cdecl ya::EditorView
+??4EditorViewportOverlayHost@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::EditorViewportOverlayHost & __ptr64 __cdecl ya::EditorViewport
+??4EditorViewportOverlayHost@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::EditorViewportOverlayHost & __ptr64 __cdecl ya::EditorViewport
+??4FileExplorer@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::FileExplorer & __ptr64 __cdecl ya::FileExplorer::operator=(cla
+??4PropertyEditorMetadata@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::PropertyEditorMetadata & __ptr64 __cdecl ya::PropertyEditorMet
+??4PropertyEditorMetadata@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::PropertyEditorMetadata & __ptr64 __cdecl ya::PropertyEditorMet
+??4PropertyGraph@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::PropertyGraph & __ptr64 __cdecl ya::PropertyGraph::operator=(c
+??4PropertyGraph@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::PropertyGraph & __ptr64 __cdecl ya::PropertyGraph::operator=(c
+??4PropertyGraphBuilder@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::PropertyGraphBuilder & __ptr64 __cdecl ya::PropertyGraphBuilde
+??4PropertyGraphBuilder@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::PropertyGraphBuilder & __ptr64 __cdecl ya::PropertyGraphBuilde
+??4PropertyHandle@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::PropertyHandle & __ptr64 __cdecl ya::PropertyHandle::operator=
+??4PropertyHandle@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::PropertyHandle & __ptr64 __cdecl ya::PropertyHandle::operator=
+??4SpriteAnimationSetEditModel@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::SpriteAnimationSetEditModel & __ptr64 __cdecl ya::SpriteAnimat
+??4SpriteAnimationSetEditModel@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::SpriteAnimationSetEditModel & __ptr64 __cdecl ya::SpriteAnimat
+??_7EditorAnimationSetTab@ya@@6B@  # const ya::EditorAnimationSetTab::`vftable'
+??_7EditorAutoPropertySection@ya@@6B@  # const ya::EditorAutoPropertySection::`vftable'
+??_7EditorMeshRendererSection@ya@@6B@  # const ya::EditorMeshRendererSection::`vftable'
+??_7EditorSequenceTab@ya@@6B@  # const ya::EditorSequenceTab::`vftable'
+??_7EditorSpriteAnimationSection@ya@@6B@  # const ya::EditorSpriteAnimationSection::`vftable'
+??_7EditorSurface@ya@@6B@  # const ya::EditorSurface::`vftable'
+??_7EditorViewProducer@ya@@6B@  # const ya::EditorViewProducer::`vftable'
+??_7EditorViewportTab@ya@@6BIEditorViewportHost@1@@  # const ya::EditorViewportTab::`vftable'{for `ya::IEditorViewportHost'}
+??_7EditorViewportTab@ya@@6BUICompoundWidget@1@@  # const ya::EditorViewportTab::`vftable'{for `ya::UICompoundWidget'}
+??_7UISpriteAnimAtlasGrid@ya@@6B@  # const ya::UISpriteAnimAtlasGrid::`vftable'
+??_7UISpriteAnimPreview@ya@@6B@  # const ya::UISpriteAnimPreview::`vftable'
+??_FEditorSequencePlayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorSequencePlayer::`default constructor closure'(voi
+??_FEditorWindowSession@ya@@QEAAXXZ  # public: void __cdecl ya::EditorWindowSession::`default constructor closure'(void
+?abandonDocument@EditorUIDesignerSession@ya@@QEAAXXZ  # public: void __cdecl ya::EditorUIDesignerSession::abandonDocument(void) __ptr64
+?acceptPageTabDrop@EditorSurface@ya@@AEAA_NAEBUUIDragDropOperation@2@AEBU?$vec@$01M$0A@@glm@@@Z  # private: bool __cdecl ya::EditorSurface::acceptPageTabDrop(struct ya::UIDragDrop
+?activateItem@EditorFilePickerDialog@ya@@AEAAXAEBVpath@filesystem@std@@_N@Z  # private: void __cdecl ya::EditorFilePickerDialog::activateItem(class std::filesy
+?activePageRoot@EditorSurface@ya@@QEBAPEAUEditorRootSession@2@XZ  # public: struct ya::EditorRootSession * __ptr64 __cdecl ya::EditorSurface::active
+?activeRoot@EditorWindowSession@ya@@QEAAAEAUEditorRootSession@2@XZ  # public: struct ya::EditorRootSession & __ptr64 __cdecl ya::EditorWindowSession::
+?activeRoot@EditorWindowSession@ya@@QEBAAEBUEditorRootSession@2@XZ  # public: struct ya::EditorRootSession const & __ptr64 __cdecl ya::EditorWindowSes
+?add@EditorComponentSectionRegistry@ya@@QEAAX_KW4EMultiInstance@12@V?$function@$$A6A?AUEditorInspectorSectionHost@ya@@AEBUEditorInspectorSectionRequest@2@@Z@std@@@Z  # public: void __cdecl ya::EditorComponentSectionRegistry::add(unsigned __int64,en
+?add@EditorTabSpawnerRegistry@ya@@QEAAXUFEditorTabSpawner@2@@Z  # public: void __cdecl ya::EditorTabSpawnerRegistry::add(struct ya::FEditorTabSpaw
+?addAuthoringComponent@ya@@YA_NAEBV?$vector@PEAUEntity@ya@@V?$allocator@PEAUEntity@ya@@@std@@@std@@_K@Z  # bool __cdecl ya::addAuthoringComponent(class std::vector<struct ya::Entity * __p
+?addAuthoringComponentUndoable@ya@@YA_NAEAUScene@1@AEBV?$vector@PEAUEntity@ya@@V?$allocator@PEAUEntity@ya@@@std@@@std@@_KPEAVUndoStack@1@V?$function@$$A6AXXZ@4@@Z  # bool __cdecl ya::addAuthoringComponentUndoable(struct ya::Scene & __ptr64,class 
+?addClip@SpriteAnimationSetEditModel@ya@@QEAA_NXZ  # public: bool __cdecl ya::SpriteAnimationSetEditModel::addClip(void) __ptr64
+?addPaletteWidget@EditorUIDesignerSession@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::EditorUIDesignerSession::addPaletteWidget(class std::ba
+?addViewportShown@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::addViewportShown(void) __ptr64
+?adoptHostTree@EditorWindowSession@ya@@QEAAXPEAUWidgetTree@2@I@Z  # public: void __cdecl ya::EditorWindowSession::adoptHostTree(struct ya::WidgetTre
+?adoptSession@EditorUIDesignerSession@ya@@AEAA_NAEBUFEditorDocumentId@2@@Z  # private: bool __cdecl ya::EditorUIDesignerSession::adoptSession(struct ya::FEdit
+?advance@EditorSequencePlayer@ya@@QEAAIN@Z  # public: unsigned int __cdecl ya::EditorSequencePlayer::advance(double) __ptr64
+?advancePlayback@EditorAnimationSetTab@ya@@AEAAXM@Z  # private: void __cdecl ya::EditorAnimationSetTab::advancePlayback(float) __ptr64
+?all@EditorContentOpenerRegistry@ya@@QEBAAEBV?$vector@UFEditorContentOpener@ya@@V?$allocator@UFEditorContentOpener@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::FEditorContentOpener,class std::allocator<s
+?all@EditorTabSpawnerRegistry@ya@@QEBAAEBV?$vector@UFEditorTabSpawner@ya@@V?$allocator@UFEditorTabSpawner@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::FEditorTabSpawner,class std::allocator<stru
+?animationSetNotice@EditorLayer@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?appendEmpty@PropertyHandle@ya@@QEBA_NXZ  # public: bool __cdecl ya::PropertyHandle::appendEmpty(void)const __ptr64
+?appendFrame@SpriteAnimationSetEditModel@ya@@QEAA_NHH@Z  # public: bool __cdecl ya::SpriteAnimationSetEditModel::appendFrame(int,int) __ptr
+?appendRemoveButton@EditorAutoPropertySection@ya@@AEAAXAEBUPropertyNode@2@AEAVUIContainerWidgetBuilder@ui@2@_K@Z  # private: void __cdecl ya::EditorAutoPropertySection::appendRemoveButton(struct y
+?applyAdoptPolicy@EditorDockWorkspace@ya@@AEAAXXZ  # private: void __cdecl ya::EditorDockWorkspace::applyAdoptPolicy(void) __ptr64
+?applyCanvasAnchorPreset@EditorUIDesignerSession@ya@@QEAA_NPEAUUIElement@2@W4ECanvasAnchorPreset@2@@Z  # public: bool __cdecl ya::EditorUIDesignerSession::applyCanvasAnchorPreset(struct
+?applyCurrentFrame@EditorSequencePlayer@ya@@AEAAIXZ  # private: unsigned int __cdecl ya::EditorSequencePlayer::applyCurrentFrame(void) 
+?applyDefaultScenePathDraft@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::applyDefaultScenePathDraft(void) __ptr64
+?applyDragDelta@EditorUIDesignerSession@ya@@QEAA_NAEBU?$vec@$01M$0A@@glm@@@Z  # public: bool __cdecl ya::EditorUIDesignerSession::applyDragDelta(struct glm::vec
+?applyEditorWindowMetrics@ya@@YAXAEAUWidgetTree@1@AEBUEditorWindowMetrics@1@@Z  # void __cdecl ya::applyEditorWindowMetrics(struct ya::WidgetTree & __ptr64,struct
+?applyLayoutDocument@EditorDockWorkspace@ya@@QEAA_NAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@_N@Z  # public: bool __cdecl ya::EditorDockWorkspace::applyLayoutDocument(class nlohmann
+?applyPendingOpen@EditorAnimationSetTab@ya@@AEAAXXZ  # private: void __cdecl ya::EditorAnimationSetTab::applyPendingOpen(void) __ptr64
+?applyPendingOpen@EditorSequenceTab@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSequenceTab::applyPendingOpen(void) __ptr64
+?applySelectionGesture@FileExplorer@ya@@QEAAXAEBVpath@filesystem@std@@_N1@Z  # public: void __cdecl ya::FileExplorer::applySelectionGesture(class std::filesyst
+?applyWidgetDrop@EditorUIDesignerSession@ya@@QEAAXPEAUUIElement@2@AEAU32@W4EDropPos@12@@Z  # public: void __cdecl ya::EditorUIDesignerSession::applyWidgetDrop(struct ya::UIE
+?applyWindowMetrics@EditorSurface@ya@@AEAAXAEBUEditorWindowMetrics@2@@Z  # private: void __cdecl ya::EditorSurface::applyWindowMetrics(struct ya::EditorWin
+?applyWorkspaceLayout@EditorDockWorkspace@ya@@QEAAXXZ  # public: void __cdecl ya::EditorDockWorkspace::applyWorkspaceLayout(void) __ptr64
+?assetPath@SpriteAnimationSetEditModel@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?assetTypeDesc@PropertyHandle@ya@@QEBA?AV?$optional@UAssetTypeDesc@ya@@@std@@XZ  # public: class std::optional<struct ya::AssetTypeDesc> __cdecl ya::PropertyHandle
+?audioPreviewPath@EditorLayer@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?audioPreviewState@EditorLayer@ya@@QEBA?AW4EAudioPreviewState@2@XZ  # public: enum ya::EAudioPreviewState __cdecl ya::EditorLayer::audioPreviewState(v
+?authoringComponentTypes@ya@@YA?AV?$vector@U?$pair@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_K@std@@V?$allocator@U?$pair@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_K@std@@@2@@std@@XZ  # class std::vector<struct std::pair<class std::basic_string<char,struct std::char
+?authoringKey@EditorViewProducer@ya@@QEBA?AUSceneViewKey@2@XZ  # public: struct ya::SceneViewKey __cdecl ya::EditorViewProducer::authoringKey(voi
+?authoringPresentation@EditorUIDesignerSession@ya@@QEBA?AUUIPresentationPolicy@2@XZ  # public: struct ya::UIPresentationPolicy __cdecl ya::EditorUIDesignerSession::aut
+?begin@EditorPlaySession@ya@@QEAA_NAEAUApp@2@W4AppState@2@@Z  # public: bool __cdecl ya::EditorPlaySession::begin(struct ya::App & __ptr64,enum 
+?beginDrag@EditorViewportGizmoController@ya@@QEAA_NAEBU?$vec@$01M$0A@@glm@@@Z  # public: bool __cdecl ya::EditorViewportGizmoController::beginDrag(struct glm::ve
+?beginMove@EditorUIDesignerSession@ya@@QEAAXPEAUUIElement@2@AEBU?$vec@$01M$0A@@glm@@@Z  # public: void __cdecl ya::EditorUIDesignerSession::beginMove(struct ya::UIElement
+?beginPageTabDrag@EditorSurface@ya@@AEAAXH@Z  # private: void __cdecl ya::EditorSurface::beginPageTabDrag(int) __ptr64
+?beginPreview@EditorSpriteAnimationSection@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSpriteAnimationSection::beginPreview(void) __ptr
+?beginResize@EditorUIDesignerSession@ya@@QEAAXPEAUUIElement@2@AEBU?$vec@$01M$0A@@glm@@E@Z  # public: void __cdecl ya::EditorUIDesignerSession::beginResize(struct ya::UIEleme
+?beginSaveAs@EditorUIDesignerSession@ya@@AEAA_NXZ  # private: bool __cdecl ya::EditorUIDesignerSession::beginSaveAs(void) __ptr64
+?bind@EditorDockWorkspace@ya@@QEAAXUFHost@12@@Z  # public: void __cdecl ya::EditorDockWorkspace::bind(struct ya::EditorDockWorkspac
+?bind@EditorSurface@ya@@QEAAXAEAUEditorLayer@2@PEAVEditorTabSpawnerRegistry@2@PEAUEditorRootSession@2@IPEAUEditorDocumentRegistry@2@UFEditorRootSessions@2@@Z  # public: void __cdecl ya::EditorSurface::bind(struct ya::EditorLayer & __ptr64,cl
+?bind@EditorViewProducer@ya@@QEAAXAEAUApp@2@AEAUEditorLayer@2@@Z  # public: void __cdecl ya::EditorViewProducer::bind(struct ya::App & __ptr64,struc
+?bind@EditorViewportGizmoController@ya@@QEAAXPEAUApp@2@UFEditorViewportGizmoSources@2@@Z  # public: void __cdecl ya::EditorViewportGizmoController::bind(struct ya::App * __
+?bind@EditorWindowSession@ya@@QEAAXAEAUEditorLayer@2@PEAVEditorTabSpawnerRegistry@2@PEAUEditorDocumentRegistry@2@@Z  # public: void __cdecl ya::EditorWindowSession::bind(struct ya::EditorLayer & __pt
+?bindDocumentServices@EditorLayer@ya@@QEAAXPEAUEditorDocumentRegistry@2@PEAUUIDocumentStore@2@@Z  # public: void __cdecl ya::EditorLayer::bindDocumentServices(struct ya::EditorDocu
+?bindDragMerge@EditorAutoPropertySection@ya@@AEAAXAEAUUIDragFloat@2@@Z  # private: void __cdecl ya::EditorAutoPropertySection::bindDragMerge(struct ya::UI
+?bindEditorInput@EditorLayer@ya@@QEAAXAEAUInputManager@2@@Z  # public: void __cdecl ya::EditorLayer::bindEditorInput(struct ya::InputManager & 
+?bindRoots@EditorLayoutLibrary@ya@@QEAAXUFEditorLayoutRoots@2@@Z  # public: void __cdecl ya::EditorLayoutLibrary::bindRoots(struct ya::FEditorLayout
+?bindSceneDocument@EditorWindowSession@ya@@QEAAXAEAUEditorDocumentRegistry@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: void __cdecl ya::EditorWindowSession::bindSceneDocument(struct ya::Edito
+?boundCameraEntity@EditorSequencePlayer@ya@@QEAAPEAUEntity@2@AEAUScene@2@@Z  # public: struct ya::Entity * __ptr64 __cdecl ya::EditorSequencePlayer::boundCamer
+?browseStartupScene@EditorSettingsDialog@ya@@QEAAXXZ  # public: void __cdecl ya::EditorSettingsDialog::browseStartupScene(void) __ptr64
+?build@PropertyGraph@ya@@SA?AV12@_KV?$vector@PEAXV?$allocator@PEAX@std@@@std@@@Z  # public: static class ya::PropertyGraph __cdecl ya::PropertyGraph::build(unsigned
+?buildAssetEditor@EditorAutoPropertySection@ya@@AEAAXAEBUPropertyNode@2@AEAVUIContainerWidgetBuilder@ui@2@AEAUEditorSlot@12@_K@Z  # private: void __cdecl ya::EditorAutoPropertySection::buildAssetEditor(struct ya:
+?buildBoolEditor@EditorAutoPropertySection@ya@@AEAAXAEBUPropertyNode@2@AEAVUIContainerWidgetBuilder@ui@2@AEAUEditorSlot@12@_K@Z  # private: void __cdecl ya::EditorAutoPropertySection::buildBoolEditor(struct ya::
+?buildColorEditor@EditorAutoPropertySection@ya@@AEAAXAEBUPropertyNode@2@AEAVUIContainerWidgetBuilder@ui@2@AEAUEditorSlot@12@_K@Z  # private: void __cdecl ya::EditorAutoPropertySection::buildColorEditor(struct ya:
+?buildContainerEditor@EditorAutoPropertySection@ya@@AEAAXAEBUPropertyNode@2@AEAVUIContainerWidgetBuilder@ui@2@_K@Z  # private: void __cdecl ya::EditorAutoPropertySection::buildContainerEditor(struct
+?buildEditor@EditorAutoPropertySection@ya@@AEAA_NAEBUPropertyNode@2@AEAVUIContainerWidgetBuilder@ui@2@AEAUEditorSlot@12@@Z  # private: bool __cdecl ya::EditorAutoPropertySection::buildEditor(struct ya::Prop
+?buildEditorChrome@EditorSurface@ya@@AEAAXAEBUFEditorSurfaceContext@2@@Z  # private: void __cdecl ya::EditorSurface::buildEditorChrome(struct ya::FEditorSur
+?buildEnumEditor@EditorAutoPropertySection@ya@@AEAAXAEBUPropertyNode@2@AEAVUIContainerWidgetBuilder@ui@2@AEAUEditorSlot@12@_K@Z  # private: void __cdecl ya::EditorAutoPropertySection::buildEnumEditor(struct ya::
+?buildIntegerEditor@EditorAutoPropertySection@ya@@AEAAXAEBUPropertyNode@2@AEAVUIContainerWidgetBuilder@ui@2@AEAUEditorSlot@12@_K@Z  # private: void __cdecl ya::EditorAutoPropertySection::buildIntegerEditor(struct y
+?buildPreviewSnapshot@EditorUIDesignerSession@ya@@QEAA?AUUIFrameSnapshot@2@AEBU?$vec@$01M$0A@@glm@@0@Z  # public: struct ya::UIFrameSnapshot __cdecl ya::EditorUIDesignerSession::buildPre
+?buildScalarEditor@EditorAutoPropertySection@ya@@AEAAXAEBUPropertyNode@2@AEAVUIContainerWidgetBuilder@ui@2@AEAUEditorSlot@12@_K@Z  # private: void __cdecl ya::EditorAutoPropertySection::buildScalarEditor(struct ya
+?buildSnapshot@EditorGameUIPreview@ya@@QEAA?AUUIFrameSnapshot@2@AEAUScene@2@PEAUUIDocumentStore@2@AEBUExtent2D@2@AEBU?$vec@$01M$0A@@glm@@3@Z  # public: struct ya::UIFrameSnapshot __cdecl ya::EditorGameUIPreview::buildSnapsho
+?buildStringEditor@EditorAutoPropertySection@ya@@AEAAXAEBUPropertyNode@2@AEAVUIContainerWidgetBuilder@ui@2@AEAUEditorSlot@12@_K@Z  # private: void __cdecl ya::EditorAutoPropertySection::buildStringEditor(struct ya
+?buildViewportCameraOverlayTexts@EditorLayer@ya@@QEBA?AV?$vector@URenderOverlayText2D@ya@@V?$allocator@URenderOverlayText2D@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::RenderOverlayText2D,class std::allocator<st
+?buildWindowMenu@EditorDockWorkspace@ya@@QEAAXXZ  # public: void __cdecl ya::EditorDockWorkspace::buildWindowMenu(void) __ptr64
+?bumpContentGeneration@FileExplorer@ya@@AEAAXXZ  # private: void __cdecl ya::FileExplorer::bumpContentGeneration(void) __ptr64
+?canAccessAllMutable@PropertyHandle@ya@@AEBA_NXZ  # private: bool __cdecl ya::PropertyHandle::canAccessAllMutable(void)const __ptr64
+?canAddAuthoringComponent@ya@@YA_NAEBUEntity@1@_K@Z  # bool __cdecl ya::canAddAuthoringComponent(struct ya::Entity const & __ptr64,unsi
+?canConfirm@EditorFilePickerDialog@ya@@AEBA_NXZ  # private: bool __cdecl ya::EditorFilePickerDialog::canConfirm(void)const __ptr64
+?canInsertAtIndexIntoAll@PropertyHandle@ya@@AEBA_NH@Z  # private: bool __cdecl ya::PropertyHandle::canInsertAtIndexIntoAll(int)const __pt
+?canInsertMapKeyIntoAll@PropertyHandle@ya@@AEBA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # private: bool __cdecl ya::PropertyHandle::canInsertMapKeyIntoAll(class std::basi
+?canMountOpenGameUI@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::canMountOpenGameUI(void)const __ptr64
+?canMutateAuthoringComponents@ya@@YA_NAEBUEntity@1@@Z  # bool __cdecl ya::canMutateAuthoringComponents(struct ya::Entity const & __ptr64)
+?canMutateContainer@PropertyHandle@ya@@QEBA_NXZ  # public: bool __cdecl ya::PropertyHandle::canMutateContainer(void)const __ptr64
+?canRemoveAtIndexFromAll@PropertyHandle@ya@@AEBA_NH@Z  # private: bool __cdecl ya::PropertyHandle::canRemoveAtIndexFromAll(int)const __pt
+?canRemoveAuthoringComponent@ya@@YA_NAEBUEntity@1@_K@Z  # bool __cdecl ya::canRemoveAuthoringComponent(struct ya::Entity const & __ptr64,u
+?canRemoveMapKeyFromAll@PropertyHandle@ya@@AEBA_NXZ  # private: bool __cdecl ya::PropertyHandle::canRemoveMapKeyFromAll(void)const __pt
+?canViewportAuthor@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::canViewportAuthor(void)const __ptr64
+?cancelDrag@EditorUIDesignerSession@ya@@AEAAXXZ  # private: void __cdecl ya::EditorUIDesignerSession::cancelDrag(void) __ptr64
+?cancelDrag@EditorViewportGizmoController@ya@@QEAAXXZ  # public: void __cdecl ya::EditorViewportGizmoController::cancelDrag(void) __ptr64
+?canonicalAssetPath@SpriteAnimationSetEditModel@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV34@@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?canvas@EditorUIDesignerSession@ya@@QEAAAEAUEditorUICanvasView@2@XZ  # public: struct ya::EditorUICanvasView & __ptr64 __cdecl ya::EditorUIDesignerSess
+?canvas@EditorUIDesignerSession@ya@@QEBAAEBUEditorUICanvasView@2@XZ  # public: struct ya::EditorUICanvasView const & __ptr64 __cdecl ya::EditorUIDesign
+?captureEditorTransformSelection@ya@@YA?AV?$vector@UFEditorTransformSnapshot@ya@@V?$allocator@UFEditorTransformSnapshot@ya@@@std@@@std@@AEBV?$vector@PEAUEntity@ya@@V?$allocator@PEAUEntity@ya@@@std@@@3@@Z  # class std::vector<struct ya::FEditorTransformSnapshot,class std::allocator<struc
+?childPathOf@EditorUIDesignerSession@ya@@QEBA?AV?$optional@V?$vector@_KV?$allocator@_K@std@@@std@@@std@@PEBUUIElement@2@@Z  # public: class std::optional<class std::vector<unsigned __int64,class std::alloca
+?choose@EditorComponentSectionRegistry@ya@@QEBA?AW4EChoice@12@_K0@Z  # public: enum ya::EditorComponentSectionRegistry::EChoice __cdecl ya::EditorCompo
+?chooseCancel@EditorConfirmDialog@ya@@QEAAXXZ  # public: void __cdecl ya::EditorConfirmDialog::chooseCancel(void) __ptr64
+?choosePrimary@EditorConfirmDialog@ya@@QEAAXXZ  # public: void __cdecl ya::EditorConfirmDialog::choosePrimary(void) __ptr64
+?chooseSecondary@EditorConfirmDialog@ya@@QEAAXXZ  # public: void __cdecl ya::EditorConfirmDialog::chooseSecondary(void) __ptr64
+?claimPreview@EditorDocumentRegistry@ya@@QEAA_NAEBUFEditorDocumentId@2@@Z  # public: bool __cdecl ya::EditorDocumentRegistry::claimPreview(struct ya::FEditor
+?clear@EditorDockWorkspace@ya@@QEAAXXZ  # public: void __cdecl ya::EditorDockWorkspace::clear(void) __ptr64
+?clearAssetPickerHandler@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::clearAssetPickerHandler(void) __ptr64
+?clearContainer@PropertyHandle@ya@@QEBA_NXZ  # public: bool __cdecl ya::PropertyHandle::clearContainer(void)const __ptr64
+?clearDocument@EditorUIDesignerSession@ya@@QEAAXXZ  # public: void __cdecl ya::EditorUIDesignerSession::clearDocument(void) __ptr64
+?clearDocumentLogic@EditorUIDesignerSession@ya@@QEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::EditorUIDesignerSession::clearDocumentLogic(class std::
+?clearFilePickerHandler@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::clearFilePickerHandler(void) __ptr64
+?clearHostRegistration@EditorViewportTab@ya@@AEAAXXZ  # private: void __cdecl ya::EditorViewportTab::clearHostRegistration(void) __ptr64
+?clearOpenDocumentEditorHandler@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::clearOpenDocumentEditorHandler(void) __ptr
+?clearOverlay@EditorViewportOverlayHost@ya@@QEAAXXZ  # public: void __cdecl ya::EditorViewportOverlayHost::clearOverlay(void) __ptr64
+?clearPendingAnimationSetPath@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::clearPendingAnimationSetPath(void) __ptr64
+?clearPendingSequencePath@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::clearPendingSequencePath(void) __ptr64
+?clearSaveSceneAsHandler@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::clearSaveSceneAsHandler(void) __ptr64
+?clearSceneDirty@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::clearSceneDirty(void) __ptr64
+?clearSelection@EditorUIDesignerSession@ya@@QEAAXXZ  # public: void __cdecl ya::EditorUIDesignerSession::clearSelection(void) __ptr64
+?clearSequenceCameraProvider@EditorLayer@ya@@QEAAX_K@Z  # public: void __cdecl ya::EditorLayer::clearSequenceCameraProvider(unsigned __int
+?clearShowAnimationSetEditorHandler@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::clearShowAnimationSetEditorHandler(void) _
+?clearShowContentBrowserHandler@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::clearShowContentBrowserHandler(void) __ptr
+?clearShowSequenceEditorHandler@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::clearShowSequenceEditorHandler(void) __ptr
+?clearShowUIDesignerCanvasHandler@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::clearShowUIDesignerCanvasHandler(void) __p
+?clearUnsavedGuard@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::clearUnsavedGuard(void) __ptr64
+?close@EditorConfirmDialog@ya@@QEAAXXZ  # public: void __cdecl ya::EditorConfirmDialog::close(void) __ptr64
+?close@EditorDocumentRegistry@ya@@QEAA?AW4EEditorDocumentCloseResult@2@AEBUFEditorDocumentId@2@W4EEditorDocumentCloseMode@2@@Z  # public: enum ya::EEditorDocumentCloseResult __cdecl ya::EditorDocumentRegistry::
+?close@EditorFilePickerDialog@ya@@QEAAXXZ  # public: void __cdecl ya::EditorFilePickerDialog::close(void) __ptr64
+?close@EditorSettingsDialog@ya@@QEAAXXZ  # public: void __cdecl ya::EditorSettingsDialog::close(void) __ptr64
+?closeDocument@EditorUIDesignerSession@ya@@QEAA_NXZ  # public: bool __cdecl ya::EditorUIDesignerSession::closeDocument(void) __ptr64
+?closeEditorWindow@ya@@YA?AW4EEditorWindowCloseResult@1@AEAUFEditorNativeTearOff@1@I@Z  # enum ya::EEditorWindowCloseResult __cdecl ya::closeEditorWindow(struct ya::FEdit
+?closeSession@EditorUIDesignerSession@ya@@AEAA_NW4EEditorDocumentCloseMode@2@@Z  # private: bool __cdecl ya::EditorUIDesignerSession::closeSession(enum ya::EEditor
+?closeTab@EditorDockWorkspace@ya@@QEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::EditorDockWorkspace::closeTab(class std::basic_string_v
+?closeViewportContextMenu@EditorSurface@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSurface::closeViewportContextMenu(void) __ptr64
+?cmdCreateEmptyNode@EditorLayer@ya@@QEAAXPEAUNode@2@@Z  # public: void __cdecl ya::EditorLayer::cmdCreateEmptyNode(struct ya::Node * __ptr
+?cmdCreateNodePreset@EditorLayer@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEAUNode@2@@Z  # public: void __cdecl ya::EditorLayer::cmdCreateNodePreset(class std::basic_strin
+?cmdDeleteSelection@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::cmdDeleteSelection(void) __ptr64
+?cmdDuplicateSelection@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::cmdDuplicateSelection(void) __ptr64
+?cmdLoadScene@EditorLayer@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EditorLayer::cmdLoadScene(class std::basic_string<char,
+?cmdNewScene@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::cmdNewScene(void) __ptr64
+?cmdOpenScene@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::cmdOpenScene(void) __ptr64
+?cmdRequestQuit@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::cmdRequestQuit(void) __ptr64
+?cmdSaveScene@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::cmdSaveScene(void) __ptr64
+?cmdSaveSceneAs@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::cmdSaveSceneAs(void) __ptr64
+?collectEntries@FileExplorer@ya@@QEBAXAEAV?$vector@UFEntry@FileExplorer@ya@@V?$allocator@UFEntry@FileExplorer@ya@@@std@@@std@@@Z  # public: void __cdecl ya::FileExplorer::collectEntries(class std::vector<struct y
+?collectLeaves@PropertyGraphBuilder@ya@@SAX_KAEBV?$vector@PEAXV?$allocator@PEAX@std@@@std@@AEAV?$vector@UFLeaf@PropertyGraphBuilder@ya@@V?$allocator@UFLeaf@PropertyGraphBuilder@ya@@@std@@@4@@Z  # public: static void __cdecl ya::PropertyGraphBuilder::collectLeaves(unsigned __i
+?collectSceneViews@EditorViewProducer@ya@@UEAAXAEBUSceneViewCollectContext@2@AEAVSceneViewCollector@2@@Z  # public: virtual void __cdecl ya::EditorViewProducer::collectSceneViews(struct ya
+?commitAssetPath@EditorAutoPropertySection@ya@@AEAAX_KAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: void __cdecl ya::EditorAutoPropertySection::commitAssetPath(unsigned __
+?commitAssetPath@EditorSpriteAnimationSection@ya@@AEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: void __cdecl ya::EditorSpriteAnimationSection::commitAssetPath(class st
+?commitClip@EditorSpriteAnimationSection@ya@@AEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: void __cdecl ya::EditorSpriteAnimationSection::commitClip(class std::ba
+?commitColor@EditorAutoPropertySection@ya@@AEAAX_KAEBU?$vec@$03M$0A@@glm@@@Z  # private: void __cdecl ya::EditorAutoPropertySection::commitColor(unsigned __int6
+?commitEdit@EditorUIDesignerSession@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0@Z  # public: void __cdecl ya::EditorUIDesignerSession::commitEdit(class std::basic_st
+?commitEnumIndex@EditorAutoPropertySection@ya@@AEAAX_KH@Z  # private: void __cdecl ya::EditorAutoPropertySection::commitEnumIndex(unsigned __
+?compileAgainst@EditorSequencePlayer@ya@@AEAA_NAEAUScene@2@@Z  # private: bool __cdecl ya::EditorSequencePlayer::compileAgainst(struct ya::Scene 
+?compiled@EditorSequencePlayer@ya@@QEBAAEBUFCompiledSequence@2@XZ  # public: struct ya::FCompiledSequence const & __ptr64 __cdecl ya::EditorSequenceP
+?composePickedPath@EditorFilePickerDialog@ya@@AEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # private: class std::basic_string<char,struct std::char_traits<char>,class std::a
+?computeDropPos@EditorUIDesignerSession@ya@@SA?AW4EDropPos@12@MMM@Z  # public: static enum ya::EditorUIDesignerSession::EDropPos __cdecl ya::EditorUIDe
+?computeMountSignature@EditorGameUIPreview@ya@@AEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUScene@2@PEAUUIDocumentStore@2@@Z  # private: class std::basic_string<char,struct std::char_traits<char>,class std::a
+?confirm@EditorFilePickerDialog@ya@@QEAA_NXZ  # public: bool __cdecl ya::EditorFilePickerDialog::confirm(void) __ptr64
+?construct@EditorAnimationSetTab@ya@@MEAAXXZ  # protected: virtual void __cdecl ya::EditorAnimationSetTab::construct(void) __ptr
+?construct@EditorAutoPropertySection@ya@@MEAAXXZ  # protected: virtual void __cdecl ya::EditorAutoPropertySection::construct(void) _
+?construct@EditorMeshRendererSection@ya@@MEAAXXZ  # protected: virtual void __cdecl ya::EditorMeshRendererSection::construct(void) _
+?construct@EditorSequenceTab@ya@@MEAAXXZ  # protected: virtual void __cdecl ya::EditorSequenceTab::construct(void) __ptr64
+?construct@EditorSpriteAnimationSection@ya@@MEAAXXZ  # protected: virtual void __cdecl ya::EditorSpriteAnimationSection::construct(void
+?construct@EditorViewportTab@ya@@MEAAXXZ  # protected: virtual void __cdecl ya::EditorViewportTab::construct(void) __ptr64
+?consumeDebugImagesRequest@EditorLayer@ya@@QEAA_NXZ  # public: bool __cdecl ya::EditorLayer::consumeDebugImagesRequest(void) __ptr64
+?consumePendingContentReveal@EditorLayer@ya@@QEAA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?consumeReleasePick@EditorViewportGizmoController@ya@@QEAA_NXZ  # public: bool __cdecl ya::EditorViewportGizmoController::consumeReleasePick(void)
+?containerSize@PropertyHandle@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::PropertyHandle::containerSize(void)const __
+?containsTreeNode@EditorViewportTab@ya@@AEBA_NPEBUUIElement@2@@Z  # private: bool __cdecl ya::EditorViewportTab::containsTreeNode(struct ya::UIEleme
+?contentGeneration@FileExplorer@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::FileExplorer::contentGeneration(void)const 
+?copyAssetPath@PropertyHandle@ya@@QEBA?AV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@XZ  # public: class std::vector<class std::basic_string<char,struct std::char_traits<c
+?copyBool@PropertyHandle@ya@@QEBA?AV?$vector@EV?$allocator@E@std@@@std@@XZ  # public: class std::vector<unsigned char,class std::allocator<unsigned char> > __
+?copyColor@PropertyHandle@ya@@QEBA?AV?$vector@U?$vec@$03M$0A@@glm@@V?$allocator@U?$vec@$03M$0A@@glm@@@std@@@std@@XZ  # public: class std::vector<struct glm::vec<4,float,0>,class std::allocator<struct
+?copyEnum@PropertyHandle@ya@@QEBA?AV?$vector@_JV?$allocator@_J@std@@@std@@XZ  # public: class std::vector<__int64,class std::allocator<__int64> > __cdecl ya::Pr
+?copyInteger@PropertyHandle@ya@@QEBA?AV?$vector@_JV?$allocator@_J@std@@@std@@XZ  # public: class std::vector<__int64,class std::allocator<__int64> > __cdecl ya::Pr
+?createAndMountGameUI@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::createAndMountGameUI(void) __ptr64
+?createAndMountGameUIAt@EditorLayer@ya@@QEAA_NV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0@Z  # public: bool __cdecl ya::EditorLayer::createAndMountGameUIAt(class std::basic_st
+?createUiScript@EditorLayer@ya@@QEAA_NV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0@Z  # public: bool __cdecl ya::EditorLayer::createUiScript(class std::basic_string<cha
+?currentFrame@EditorSequencePlayer@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::EditorSequencePlayer::currentFrame(void)con
+?defaultScenePathExists@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::defaultScenePathExists(void)const __ptr64
+?deleteWidget@EditorUIDesignerSession@ya@@QEAA_NPEAUUIElement@2@@Z  # public: bool __cdecl ya::EditorUIDesignerSession::deleteWidget(struct ya::UIElem
+?describesPixels@EditorLayer@ya@@SA_NAEBURect2D@2@@Z  # public: static bool __cdecl ya::EditorLayer::describesPixels(struct ya::Rect2D c
+?designResolution@EditorUIDesignerSession@ya@@QEBA?AU?$vec@$01I$0A@@glm@@XZ  # public: struct glm::vec<2,unsigned int,0> __cdecl ya::EditorUIDesignerSession::d
+?detachMountedTree@EditorGameUIPreview@ya@@AEAAXXZ  # private: void __cdecl ya::EditorGameUIPreview::detachMountedTree(void) __ptr64
+?dirty@SpriteAnimationSetEditModel@ya@@QEBA_NXZ  # public: bool __cdecl ya::SpriteAnimationSetEditModel::dirty(void)const __ptr64
+?dispatchEvent@EditorSurface@ya@@QEAA?AW4EWidgetRouteResult@2@AEBVEvent@2@AEBU?$vec@$01M$0A@@glm@@@Z  # public: enum ya::EWidgetRouteResult __cdecl ya::EditorSurface::dispatchEvent(cla
+?dispatchEvent@EditorViewportOverlayHost@ya@@QEAA?AW4EWidgetRouteResult@2@AEBVEvent@2@AEBU?$vec@$01M$0A@@glm@@@Z  # public: enum ya::EWidgetRouteResult __cdecl ya::EditorViewportOverlayHost::dispa
+?dispatchEvent@EditorWindowSession@ya@@QEAA?AW4EWidgetRouteResult@2@AEBVEvent@2@AEBU?$vec@$01M$0A@@glm@@@Z  # public: enum ya::EWidgetRouteResult __cdecl ya::EditorWindowSession::dispatchEve
+?document@EditorLayoutLibrary@ya@@QEBA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::v
+?document@SpriteAnimationSetEditModel@ya@@QEBAAEBUSpriteAnimationSet@2@XZ  # public: struct ya::SpriteAnimationSet const & __ptr64 __cdecl ya::SpriteAnimatio
+?documentRegistry@EditorLayer@ya@@QEBAPEAUEditorDocumentRegistry@2@XZ  # public: struct ya::EditorDocumentRegistry * __ptr64 __cdecl ya::EditorLayer::doc
+?documentSession@EditorUIDesignerSession@ya@@QEAAPEAUEditorDocumentSession@2@XZ  # public: struct ya::EditorDocumentSession * __ptr64 __cdecl ya::EditorUIDesignerS
+?documentSession@EditorUIDesignerSession@ya@@QEBAPEBUEditorDocumentSession@2@XZ  # public: struct ya::EditorDocumentSession const * __ptr64 __cdecl ya::EditorUIDes
+?documentStore@EditorUIDesignerSession@ya@@AEBAPEAUUIDocumentStore@2@XZ  # private: struct ya::UIDocumentStore * __ptr64 __cdecl ya::EditorUIDesignerSessio
+?documents@EditorUIDesignerSession@ya@@AEBAPEAUEditorDocumentRegistry@2@XZ  # private: struct ya::EditorDocumentRegistry * __ptr64 __cdecl ya::EditorUIDesigne
+?dropLocalDocument@EditorUIDesignerSession@ya@@AEAAXXZ  # private: void __cdecl ya::EditorUIDesignerSession::dropLocalDocument(void) __ptr
+?dropOntoPageTabs@EditorSurface@ya@@AEAAXAEBUUIDragDropOperation@2@@Z  # private: void __cdecl ya::EditorSurface::dropOntoPageTabs(struct ya::UIDragDropO
+?duplicateWidget@EditorUIDesignerSession@ya@@QEAAPEAUUIElement@2@PEAU32@@Z  # public: struct ya::UIElement * __ptr64 __cdecl ya::EditorUIDesignerSession::dupl
+?editSlot@EditorUIDesignerSession@ya@@QEBA?AV?$unique_ptr@VEditorUISlotEdit@ya@@U?$default_delete@VEditorUISlotEdit@ya@@@std@@@std@@PEAUUIElement@2@@Z  # public: class std::unique_ptr<class ya::EditorUISlotEdit,struct std::default_del
+?editorHierarchyEntityIdKey@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_K@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?editorInstanceNotice@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAUScene@1@PEAUEntity@1@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?editorIsInstanceChild@ya@@YA_NPEBUEntity@1@@Z  # bool __cdecl ya::editorIsInstanceChild(struct ya::Entity const * __ptr64)
+?editorOrthoNearClip@EditorLayer@ya@@QEBAMXZ  # public: float __cdecl ya::EditorLayer::editorOrthoNearClip(void)const __ptr64
+?editorResolveInstanceRoot@ya@@YAPEAUEntity@1@AEAUScene@1@PEAU21@@Z  # struct ya::Entity * __ptr64 __cdecl ya::editorResolveInstanceRoot(struct ya::Sce
+?end@EditorPlaySession@ya@@QEAAXAEAUApp@2@@Z  # public: void __cdecl ya::EditorPlaySession::end(struct ya::App & __ptr64) __ptr6
+?endDrag@EditorUIDesignerSession@ya@@QEAAXXZ  # public: void __cdecl ya::EditorUIDesignerSession::endDrag(void) __ptr64
+?endDrag@EditorViewportGizmoController@ya@@QEAAXXZ  # public: void __cdecl ya::EditorViewportGizmoController::endDrag(void) __ptr64
+?endPreview@EditorSpriteAnimationSection@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSpriteAnimationSection::endPreview(void) __ptr64
+?ensureDebugViewerState@EditorLayer@ya@@AEAAXXZ  # private: void __cdecl ya::EditorLayer::ensureDebugViewerState(void) __ptr64
+?enumLabels@PropertyHandle@ya@@QEBA_NAEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@@Z  # public: bool __cdecl ya::PropertyHandle::enumLabels(class std::vector<class std:
+?error@EditorSequencePlayer@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?error@SpriteAnimationSetEditModel@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?exportEditorWindowLayout@ya@@YA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBUEditorWindowRegistry@1@PEAUINativeWindow@1@PEAVIGUIWindowCoordinator@1@@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
+?factoryLayout@EditorDockWorkspace@ya@@SA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@XZ  # public: static class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class
+?factoryOwnedNestedLayout@EditorDockWorkspace@ya@@SA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@XZ  # public: static class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class
+?factoryOwnedNestedLayoutFor@EditorDockWorkspace@ya@@SA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@I@Z  # public: static class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class
+?find@EditorComponentSectionRegistry@ya@@QEBAPEBUEntry@12@_K@Z  # public: struct ya::EditorComponentSectionRegistry::Entry const * __ptr64 __cdecl
+?find@EditorDocumentRegistry@ya@@QEAAPEAUEditorDocumentSession@2@AEBUFEditorDocumentId@2@@Z  # public: struct ya::EditorDocumentSession * __ptr64 __cdecl ya::EditorDocumentReg
+?find@EditorDocumentRegistry@ya@@QEBAPEBUEditorDocumentSession@2@AEBUFEditorDocumentId@2@@Z  # public: struct ya::EditorDocumentSession const * __ptr64 __cdecl ya::EditorDocum
+?find@EditorTabSpawnerRegistry@ya@@QEBAPEBUFEditorTabSpawner@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: struct ya::FEditorTabSpawner const * __ptr64 __cdecl ya::EditorTabSpawne
+?find@PropertyGraph@ya@@QEAAPEAUPropertyNode@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: struct ya::PropertyNode * __ptr64 __cdecl ya::PropertyGraph::find(class 
+?find@PropertyGraph@ya@@QEBAPEBUPropertyNode@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: struct ya::PropertyNode const * __ptr64 __cdecl ya::PropertyGraph::find(
+?findByChildPath@EditorUIDesignerSession@ya@@QEBAPEAUUIElement@2@AEBV?$vector@_KV?$allocator@_K@std@@@std@@@Z  # public: struct ya::UIElement * __ptr64 __cdecl ya::EditorUIDesignerSession::find
+?findMainEditorWindowRecord@ya@@YAPEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBV234@@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
+?fingerprint@EditorMeshRendererSection@ya@@AEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # private: class std::basic_string<char,struct std::char_traits<char>,class std::a
+?flushConfig@FileExplorer@ya@@QEBAXXZ  # public: void __cdecl ya::FileExplorer::flushConfig(void)const __ptr64
+?focusCameraOnSelection@EditorLayer@ya@@AEAAXXZ  # private: void __cdecl ya::EditorLayer::focusCameraOnSelection(void) __ptr64
+?frameCount@EditorSequencePlayer@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::EditorSequencePlayer::frameCount(void)const
+?frameRate@EditorSequencePlayer@ya@@QEBAMXZ  # public: float __cdecl ya::EditorSequencePlayer::frameRate(void)const __ptr64
+?frameToCell@SpriteAnimationSetEditModel@ya@@SA_NHHHAEAH0@Z  # public: static bool __cdecl ya::SpriteAnimationSetEditModel::frameToCell(int,int
+?get@EditorContentOpenerRegistry@ya@@SAAEAV12@XZ  # public: static class ya::EditorContentOpenerRegistry & __ptr64 __cdecl ya::Edito
+?get@EditorLayoutLibrary@ya@@SAAEAV12@XZ  # public: static class ya::EditorLayoutLibrary & __ptr64 __cdecl ya::EditorLayoutL
+?getActiveMountPoint@FileExplorer@ya@@QEBAPEBUMountPoint@12@XZ  # public: struct ya::FileExplorer::MountPoint const * __ptr64 __cdecl ya::FileExpl
+?getAuthoringScene@EditorPlaySession@ya@@QEBAPEAUScene@2@XZ  # public: struct ya::Scene * __ptr64 __cdecl ya::EditorPlaySession::getAuthoringSc
+?getCamera@EditorLayer@ya@@QEAAAEAUFreeCamera@2@XZ  # public: struct ya::FreeCamera & __ptr64 __cdecl ya::EditorLayer::getCamera(void)
+?getCamera@EditorLayer@ya@@QEBAAEBUFreeCamera@2@XZ  # public: struct ya::FreeCamera const & __ptr64 __cdecl ya::EditorLayer::getCamera
+?getCameraPreviewEntity@EditorLayer@ya@@QEBAPEAUEntity@2@XZ  # public: struct ya::Entity * __ptr64 __cdecl ya::EditorLayer::getCameraPreviewEnt
+?getConfigScope@FileExplorer@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getCurrentDirectory@FileExplorer@ya@@QEBAAEBVpath@filesystem@std@@XZ  # public: class std::filesystem::path const & __ptr64 __cdecl ya::FileExplorer::ge
+?getCurrentScenePath@EditorLayer@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getDebugCatalog@EditorLayer@ya@@QEBAAEBURenderViewportDebugCatalog@2@XZ  # public: struct ya::RenderViewportDebugCatalog const & __ptr64 __cdecl ya::Editor
+?getDebugChannelMask@EditorLayer@ya@@QEAA?AV?$array@_N$03@std@@I@Z  # public: class std::array<bool,4> __cdecl ya::EditorLayer::getDebugChannelMask(un
+?getDebugGroupItemSlot@EditorLayer@ya@@QEAAHHI@Z  # public: int __cdecl ya::EditorLayer::getDebugGroupItemSlot(int,unsigned int) __p
+?getDebugGroupSelectedIndex@EditorLayer@ya@@QEAAHH@Z  # public: int __cdecl ya::EditorLayer::getDebugGroupSelectedIndex(int) __ptr64
+?getDebugSlotFrame@EditorLayer@ya@@QEBAPEBURenderViewportDebugImageSlot@2@I@Z  # public: struct ya::RenderViewportDebugImageSlot const * __ptr64 __cdecl ya::Edit
+?getDebugSlotPreviewTexture@EditorLayer@ya@@QEAA?AV?$shared_ptr@UTexture@ya@@@std@@I@Z  # public: class std::shared_ptr<struct ya::Texture> __cdecl ya::EditorLayer::getDe
+?getDefaultScenePathDraft@EditorLayer@ya@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getDiscoveredProjects@EditorLayer@ya@@QEBAAEBV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@XZ  # public: class std::vector<class std::basic_string<char,struct std::char_traits<c
+?getDocumentPath@EditorUIDesignerSession@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getEditableScene@EditorLayer@ya@@QEBAPEAUScene@2@XZ  # public: struct ya::Scene * __ptr64 __cdecl ya::EditorLayer::getEditableScene(voi
+?getEditorUIDesignerSession@EditorLayer@ya@@QEAAAEAUEditorUIDesignerSession@2@XZ  # public: struct ya::EditorUIDesignerSession & __ptr64 __cdecl ya::EditorLayer::ge
+?getEntityIdPickImage@EditorLayer@ya@@QEBAAEBV?$shared_ptr@UImageResource@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::ImageResource> const & __ptr64 __cdecl 
+?getHierarchyScene@EditorLayer@ya@@QEBAPEAUScene@2@XZ  # public: struct ya::Scene * __ptr64 __cdecl ya::EditorLayer::getHierarchyScene(vo
+?getLeftPanelWidth@FileExplorer@ya@@QEBAMXZ  # public: float __cdecl ya::FileExplorer::getLeftPanelWidth(void)const __ptr64
+?getMountPoints@FileExplorer@ya@@QEBAAEBV?$vector@UMountPoint@FileExplorer@ya@@V?$allocator@UMountPoint@FileExplorer@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::FileExplorer::MountPoint,class std::allocat
+?getName@PropertyHandle@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getNodes@PropertyGraph@ya@@QEBAAEBV?$vector@UPropertyNode@ya@@V?$allocator@UPropertyNode@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::PropertyNode,class std::allocator<struct ya
+?getNodesMutable@PropertyGraph@ya@@QEAAAEAV?$vector@UPropertyNode@ya@@V?$allocator@UPropertyNode@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::PropertyNode,class std::allocator<struct ya
+?getOpenDocument@EditorUIDesignerSession@ya@@QEBAAEBV?$shared_ptr@UUIDocument@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::UIDocument> const & __ptr64 __cdecl ya:
+?getOrCreateReflectionCache@ya@@YAPEAUReflectionCache@1@_K@Z  # struct ya::ReflectionCache * __ptr64 __cdecl ya::getOrCreateReflectionCache(unsi
+?getOwnerType@PropertyGraph@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::PropertyGraph::getOwnerType(void)const __pt
+?getPadding@FileExplorer@ya@@QEBAMXZ  # public: float __cdecl ya::FileExplorer::getPadding(void)const __ptr64
+?getPlayScene@EditorPlaySession@ya@@QEBAPEAUScene@2@XZ  # public: struct ya::Scene * __ptr64 __cdecl ya::EditorPlaySession::getPlayScene(v
+?getPreviewRoot@EditorUIDesignerSession@ya@@QEBAPEAUUIElement@2@XZ  # public: struct ya::UIElement * __ptr64 __cdecl ya::EditorUIDesignerSession::getP
+?getProjectBrowserError@EditorLayer@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getProjectBrowserSelection@EditorLayer@ya@@QEBAHXZ  # public: int __cdecl ya::EditorLayer::getProjectBrowserSelection(void)const __ptr
+?getRootInstances@PropertyGraph@ya@@QEBAAEBV?$vector@PEAXV?$allocator@PEAX@std@@@std@@XZ  # public: class std::vector<void * __ptr64,class std::allocator<void * __ptr64> > 
+?getSceneHierarchyContext@EditorLayer@ya@@AEBAPEAUScene@2@XZ  # private: struct ya::Scene * __ptr64 __cdecl ya::EditorLayer::getSceneHierarchyCo
+?getSearchText@FileExplorer@ya@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getSelectedEntity@EditorLayer@ya@@QEBAPEAUEntity@2@XZ  # public: struct ya::Entity * __ptr64 __cdecl ya::EditorLayer::getSelectedEntity(v
+?getSelectedEntityUUID@EditorLayer@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::EditorLayer::getSelectedEntityUUID(void)con
+?getSelectedLayoutRect@EditorUIDesignerSession@ya@@QEBAPEBURect2D@2@XZ  # public: struct ya::Rect2D const * __ptr64 __cdecl ya::EditorUIDesignerSession::g
+?getSelectedPath@FileExplorer@ya@@QEBAAEBVpath@filesystem@std@@XZ  # public: class std::filesystem::path const & __ptr64 __cdecl ya::FileExplorer::ge
+?getSelectedPaths@FileExplorer@ya@@QEBAAEBV?$vector@Vpath@filesystem@std@@V?$allocator@Vpath@filesystem@std@@@3@@std@@XZ  # public: class std::vector<class std::filesystem::path,class std::allocator<class
+?getSelectedWidget@EditorUIDesignerSession@ya@@QEBAPEAUUIElement@2@XZ  # public: struct ya::UIElement * __ptr64 __cdecl ya::EditorUIDesignerSession::getS
+?getSelectedWidgetEntry@EditorLayer@ya@@QEAAPEAUSceneWidgetEntry@2@XZ  # public: struct ya::SceneWidgetEntry * __ptr64 __cdecl ya::EditorLayer::getSelect
+?getSelectedWidgetEntryId@EditorLayer@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getSelections@EditorLayer@ya@@QEBAAEBV?$vector@PEAUEntity@ya@@V?$allocator@PEAUEntity@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::Entity * __ptr64,class std::allocator<struc
+?getThumbnailSize@FileExplorer@ya@@QEBAMXZ  # public: float __cdecl ya::FileExplorer::getThumbnailSize(void)const __ptr64
+?getViewMode@FileExplorer@ya@@QEBA?AW4ViewMode@12@XZ  # public: enum ya::FileExplorer::ViewMode __cdecl ya::FileExplorer::getViewMode(vo
+?getViewportDisplayImage@EditorLayer@ya@@QEBAAEBV?$shared_ptr@UImageResource@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::ImageResource> const & __ptr64 __cdecl 
+?getViewportInteractionScene@EditorLayer@ya@@QEBAPEAUScene@2@XZ  # public: struct ya::Scene * __ptr64 __cdecl ya::EditorLayer::getViewportInteracti
+?getViewportMouseCenter@EditorLayer@ya@@QEBAAEBU?$vec@$01M$0A@@glm@@XZ  # public: struct glm::vec<2,float,0> const & __ptr64 __cdecl ya::EditorLayer::getV
+?getViewportMouseRect@EditorLayer@ya@@QEBAAEBURect2D@2@XZ  # public: struct ya::Rect2D const & __ptr64 __cdecl ya::EditorLayer::getViewportMo
+?getViewportPreviewImage@EditorLayer@ya@@QEBAAEBV?$shared_ptr@UTexture@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::Texture> const & __ptr64 __cdecl ya::Ed
+?getViewportRect@EditorLayer@ya@@QEBA?AURect2D@2@XZ  # public: struct ya::Rect2D __cdecl ya::EditorLayer::getViewportRect(void)const __
+?getViewportSamplerType@EditorLayer@ya@@QEBAHXZ  # public: int __cdecl ya::EditorLayer::getViewportSamplerType(void)const __ptr64
+?getViewportSize@EditorLayer@ya@@QEBA?AU?$vec@$01M$0A@@glm@@XZ  # public: struct glm::vec<2,float,0> __cdecl ya::EditorLayer::getViewportSize(void
+?gizmo@EditorLayer@ya@@QEAAAEAVEditorViewportGizmoController@2@XZ  # public: class ya::EditorViewportGizmoController & __ptr64 __cdecl ya::EditorLaye
+?gizmo@EditorLayer@ya@@QEBAAEBVEditorViewportGizmoController@2@XZ  # public: class ya::EditorViewportGizmoController const & __ptr64 __cdecl ya::Edit
+?handleDockNoTargetTearOff@ya@@YA_NAEAUFEditorNativeTearOff@1@AEAUEditorWindowSession@1@AEAUFDockContext@1@_KAEBU?$vec@$01M$0A@@glm@@4PEAUINativeWindow@1@PEAUFEditorTearOffResult@1@@Z  # bool __cdecl ya::handleDockNoTargetTearOff(struct ya::FEditorNativeTearOff & __p
+?handleInputEvent@UISpriteAnimAtlasGrid@ya@@UEAA_NAEBVEvent@2@AEBUWidgetEventContext@2@@Z  # public: virtual bool __cdecl ya::UISpriteAnimAtlasGrid::handleInputEvent(class y
+?hasAssetResolveError@PropertyHandle@ya@@QEBA_NXZ  # public: bool __cdecl ya::PropertyHandle::hasAssetResolveError(void)const __ptr64
+?hasDocument@EditorUIDesignerSession@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorUIDesignerSession::hasDocument(void)const __ptr64
+?hasPreview@EditorGameUIPreview@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorGameUIPreview::hasPreview(void)const __ptr64
+?hasProjectLoaded@EditorLayer@ya@@AEBA_NXZ  # private: bool __cdecl ya::EditorLayer::hasProjectLoaded(void)const __ptr64
+?hasRetainedEditors@PropertyGraph@ya@@QEBA_NXZ  # public: bool __cdecl ya::PropertyGraph::hasRetainedEditors(void)const __ptr64
+?hasSelectedEntities@EditorViewportGizmoController@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorViewportGizmoController::hasSelectedEntities(void
+?hasTab@EditorDockWorkspace@ya@@QEBA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::EditorDockWorkspace::hasTab(class std::basic_string_vie
+?hasViewportGizmoSelection@EditorViewportGizmoController@ya@@AEBA_NXZ  # private: bool __cdecl ya::EditorViewportGizmoController::hasViewportGizmoSelecti
+?hitTestResizeHandles@EditorUIDesignerSession@ya@@QEBAEAEBU?$vec@$01M$0A@@glm@@@Z  # public: unsigned char __cdecl ya::EditorUIDesignerSession::hitTestResizeHandles(
+?hostEditorDockOnTree@ya@@YAXAEAUWidgetTree@1@AEBV?$shared_ptr@UFDockContext@ya@@@std@@AEBUFWindowChromeLayout@1@PEAUINativeWindow@1@@Z  # void __cdecl ya::hostEditorDockOnTree(struct ya::WidgetTree & __ptr64,class std:
+?hostGuiWindowId@EditorWindowSession@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::EditorWindowSession::hostGuiWindowId(void)const
+?imageRect@EditorViewportTab@ya@@UEBA?AURect2D@2@XZ  # public: virtual struct ya::Rect2D __cdecl ya::EditorViewportTab::imageRect(void)
+?importLoadedProjectContent@EditorLayer@ya@@AEAAXXZ  # private: void __cdecl ya::EditorLayer::importLoadedProjectContent(void) __ptr64
+?importProjectContent@EditorLayer@ya@@AEAAXAEBUFProjectDescriptor@2@@Z  # private: void __cdecl ya::EditorLayer::importProjectContent(struct ya::FProjectD
+?init@FileExplorer@ya@@QEAAXAEBV?$vector@UMountPoint@FileExplorer@ya@@V?$allocator@UMountPoint@FileExplorer@ya@@@std@@@std@@AEBV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@W4FilterMode@12@W4SelectionMode@12@@Z  # public: void __cdecl ya::FileExplorer::init(class std::vector<struct ya::FileExp
+?initFromVFS@FileExplorer@ya@@QEAAXXZ  # public: void __cdecl ya::FileExplorer::initFromVFS(void) __ptr64
+?insertEmptyAt@PropertyHandle@ya@@QEBA_NH@Z  # public: bool __cdecl ya::PropertyHandle::insertEmptyAt(int)const __ptr64
+?insertMapKey@PropertyHandle@ya@@QEBA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::PropertyHandle::insertMapKey(class std::basic_string_vi
+?inspectAsset@EditorLayer@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EditorLayer::inspectAsset(class std::basic_string<char,
+?inspectedAssetPath@EditorLayer@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?installDockNoTargetTearOff@EditorSurface@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSurface::installDockNoTargetTearOff(void) __ptr6
+?installEmptyTabBarZoom@EditorSurface@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSurface::installEmptyTabBarZoom(void) __ptr64
+?installPreview@EditorUIDesignerSession@ya@@AEAA_NAEBV?$shared_ptr@UUIDocument@ya@@@std@@@Z  # private: bool __cdecl ya::EditorUIDesignerSession::installPreview(class std::sha
+?instance@EditorComponentSectionRegistry@ya@@SAAEAV12@XZ  # public: static class ya::EditorComponentSectionRegistry & __ptr64 __cdecl ya::Ed
+?instanceBindings@PropertyHandle@ya@@QEBAAEBV?$vector@UFInstanceBinding@PropertyHandle@ya@@V?$allocator@UFInstanceBinding@PropertyHandle@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::PropertyHandle::FInstanceBinding,class std:
+?instantiatePrefabAsset@ya@@YA_NAEAUEditorLayer@1@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # bool __cdecl ya::instantiatePrefabAsset(struct ya::EditorLayer & __ptr64,class s
+?invalidatePreview@EditorUIDesignerSession@ya@@QEAAXXZ  # public: void __cdecl ya::EditorUIDesignerSession::invalidatePreview(void) __ptr6
+?invokeTab@EditorDockWorkspace@ya@@QEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::EditorDockWorkspace::invokeTab(class std::basic_string_
+?invokeTab@EditorSurface@ya@@QEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::EditorSurface::invokeTab(class std::basic_string_view<c
+?isActive@EditorViewportGizmoController@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorViewportGizmoController::isActive(void)const __pt
+?isActive@EditorViewportOverlayHost@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorViewportOverlayHost::isActive(void)const __ptr64
+?isApplyEnabled@EditorSettingsDialog@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorSettingsDialog::isApplyEnabled(void)const __ptr64
+?isAssetRef@PropertyHandle@ya@@QEBA_NXZ  # public: bool __cdecl ya::PropertyHandle::isAssetRef(void)const __ptr64
+?isAudioPreviewPlaying@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::isAudioPreviewPlaying(void)const __ptr64
+?isBound@EditorSequencePlayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorSequencePlayer::isBound(void)const __ptr64
+?isColor@PropertyEditorMetadata@ya@@SA_NAEBUProperty@@@Z  # public: static bool __cdecl ya::PropertyEditorMetadata::isColor(struct Property 
+?isColor@PropertyHandle@ya@@QEBA_NXZ  # public: bool __cdecl ya::PropertyHandle::isColor(void)const __ptr64
+?isDefaultScenePathDirty@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::isDefaultScenePathDirty(void)const __ptr64
+?isDesignerHidden@EditorUIDesignerSession@ya@@QEBA_NAEBV?$vector@_KV?$allocator@_K@std@@@std@@@Z  # public: bool __cdecl ya::EditorUIDesignerSession::isDesignerHidden(class std::ve
+?isDocumentDirty@EditorUIDesignerSession@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorUIDesignerSession::isDocumentDirty(void)const __p
+?isDragging@EditorUIDesignerSession@ya@@QEBA_NPEAUUIElement@2@@Z  # public: bool __cdecl ya::EditorUIDesignerSession::isDragging(struct ya::UIElemen
+?isDragging@EditorViewportGizmoController@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorViewportGizmoController::isDragging(void)const __
+?isEditable@PropertyHandle@ya@@QEBA_NXZ  # public: bool __cdecl ya::PropertyHandle::isEditable(void)const __ptr64
+?isEditorGizmoShown@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::isEditorGizmoShown(void)const __ptr64
+?isEditorOrthoXY@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::isEditorOrthoXY(void)const __ptr64
+?isEnum@PropertyHandle@ya@@QEBA_NXZ  # public: bool __cdecl ya::PropertyHandle::isEnum(void)const __ptr64
+?isFocused@EditorViewportTab@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::EditorViewportTab::isFocused(void)const __ptr64
+?isFollowingViewport@EditorSequencePlayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorSequencePlayer::isFollowingViewport(void)const __
+?isHoverable@EditorViewportTab@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::EditorViewportTab::isHoverable(void)const __ptr
+?isHovered@EditorViewportTab@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::EditorViewportTab::isHovered(void)const __ptr64
+?isIdentityAuthoringComponent@ya@@YA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # bool __cdecl ya::isIdentityAuthoringComponent(class std::basic_string_view<char,
+?isLoaded@EditorSequencePlayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorSequencePlayer::isLoaded(void)const __ptr64
+?isLoopEnabled@EditorSequencePlayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorSequencePlayer::isLoopEnabled(void)const __ptr64
+?isMixed@PropertyHandle@ya@@QEBA_NXZ  # public: bool __cdecl ya::PropertyHandle::isMixed(void)const __ptr64
+?isMixedVec3Axis@PropertyHandle@ya@@QEBA_NH@Z  # public: bool __cdecl ya::PropertyHandle::isMixedVec3Axis(int)const __ptr64
+?isMixedVecAxis@PropertyHandle@ya@@QEBA_NHH@Z  # public: bool __cdecl ya::PropertyHandle::isMixedVecAxis(int,int)const __ptr64
+?isOpen@EditorConfirmDialog@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorConfirmDialog::isOpen(void)const __ptr64
+?isOpen@EditorFilePickerDialog@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorFilePickerDialog::isOpen(void)const __ptr64
+?isOpen@EditorSettingsDialog@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorSettingsDialog::isOpen(void)const __ptr64
+?isPathSelected@FileExplorer@ya@@QEBA_NAEBVpath@filesystem@std@@@Z  # public: bool __cdecl ya::FileExplorer::isPathSelected(class std::filesystem::pat
+?isPathWithinActiveMountPoint@FileExplorer@ya@@AEBA_NAEBVpath@filesystem@std@@@Z  # private: bool __cdecl ya::FileExplorer::isPathWithinActiveMountPoint(class std::
+?isPlayMode@EditorSequenceTab@ya@@AEBA_NXZ  # private: bool __cdecl ya::EditorSequenceTab::isPlayMode(void)const __ptr64
+?isPlaying@EditorSequencePlayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorSequencePlayer::isPlaying(void)const __ptr64
+?isPointInViewport@EditorSurface@ya@@QEBA_NAEBU?$vec@$01M$0A@@glm@@@Z  # public: bool __cdecl ya::EditorSurface::isPointInViewport(struct glm::vec<2,floa
+?isPointInViewport@EditorWindowSession@ya@@QEBA_NAEBU?$vec@$01M$0A@@glm@@@Z  # public: bool __cdecl ya::EditorWindowSession::isPointInViewport(struct glm::vec<
+?isProjectLoaded@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::isProjectLoaded(void)const __ptr64
+?isRightMouseDragging@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::isRightMouseDragging(void)const __ptr64
+?isRuntimeActive@EditorViewportGizmoController@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorViewportGizmoController::isRuntimeActive(void)con
+?isRuntimeInputDetached@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::isRuntimeInputDetached(void)const __ptr64
+?isSaveAs@EditorFilePickerDialog@ya@@AEBA_NXZ  # private: bool __cdecl ya::EditorFilePickerDialog::isSaveAs(void)const __ptr64
+?isSceneDirty@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::isSceneDirty(void)const __ptr64
+?isSnapToGrid@EditorUIDesignerSession@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorUIDesignerSession::isSnapToGrid(void)const __ptr6
+?isValid@PropertyHandle@ya@@QEBA_NXZ  # public: bool __cdecl ya::PropertyHandle::isValid(void)const __ptr64
+?isViewportFocused@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::isViewportFocused(void)const __ptr64
+?isViewportFocused@EditorSurface@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorSurface::isViewportFocused(void)const __ptr64
+?isViewportFocused@EditorWindowSession@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorWindowSession::isViewportFocused(void)const __ptr
+?isViewportHovered@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::isViewportHovered(void)const __ptr64
+?isViewportHovered@EditorSurface@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorSurface::isViewportHovered(void)const __ptr64
+?isViewportHovered@EditorWindowSession@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorWindowSession::isViewportHovered(void)const __ptr
+?isViewportOverlayActive@EditorSurface@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorSurface::isViewportOverlayActive(void)const __ptr
+?isViewportOverlayActive@EditorWindowSession@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorWindowSession::isViewportOverlayActive(void)const
+?isViewportShown@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::isViewportShown(void)const __ptr64
+?isWorldPoint@EditorViewportTab@ya@@UEBA_NAEBU?$vec@$01M$0A@@glm@@@Z  # public: virtual bool __cdecl ya::EditorViewportTab::isWorldPoint(struct glm::vec
+?kAuthoringLocalId@EditorViewProducer@ya@@2IB  # public: static unsigned int const ya::EditorViewProducer::kAuthoringLocalId
+?kOwnedLocalIds@EditorViewProducer@ya@@2QBIB  # public: static unsigned int const * const ya::EditorViewProducer::kOwnedLocalIds
+?kPreviewLocalId@EditorViewProducer@ya@@2IB  # public: static unsigned int const ya::EditorViewProducer::kPreviewLocalId
+?kResizeHandleBottom@EditorUIDesignerSession@ya@@2EB  # public: static unsigned char const ya::EditorUIDesignerSession::kResizeHandleBot
+?kResizeHandleLeft@EditorUIDesignerSession@ya@@2EB  # public: static unsigned char const ya::EditorUIDesignerSession::kResizeHandleLef
+?kResizeHandleRight@EditorUIDesignerSession@ya@@2EB  # public: static unsigned char const ya::EditorUIDesignerSession::kResizeHandleRig
+?kResizeHandleTop@EditorUIDesignerSession@ya@@2EB  # public: static unsigned char const ya::EditorUIDesignerSession::kResizeHandleTop
+?kSnapGridSize@EditorUIDesignerSession@ya@@0MB  # private: static float const ya::EditorUIDesignerSession::kSnapGridSize
+?kViewOwner@EditorViewProducer@ya@@2IB  # public: static unsigned int const ya::EditorViewProducer::kViewOwner
+?layoutDocumentForPlacement@EditorDockWorkspace@ya@@SA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBV345@W4EEditorTabPlacement@2@@Z  # public: static class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class
+?load@EditorSequencePlayer@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEAUScene@2@V34@@Z  # public: bool __cdecl ya::EditorSequencePlayer::load(class std::basic_string<char
+?loadConfig@FileExplorer@ya@@QEAAXXZ  # public: void __cdecl ya::FileExplorer::loadConfig(void) __ptr64
+?loadDebugGroupState@EditorLayer@ya@@AEAAXH@Z  # private: void __cdecl ya::EditorLayer::loadDebugGroupState(int) __ptr64
+?loadFromPath@SpriteAnimationSetEditModel@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::SpriteAnimationSetEditModel::loadFromPath(class std::ba
+?loadFromText@SpriteAnimationSetEditModel@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0@Z  # public: bool __cdecl ya::SpriteAnimationSetEditModel::loadFromText(class std::ba
+?makeConfigKey@FileExplorer@ya@@AEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # private: class std::basic_string<char,struct std::char_traits<char>,class std::a
+?makeEditorWindowMetrics@ya@@YA?AUEditorWindowMetrics@1@HHMUExtent2D@1@@Z  # struct ya::EditorWindowMetrics __cdecl ya::makeEditorWindowMetrics(int,int,float
+?makeSpawnContext@EditorDockWorkspace@ya@@QEBA?AUFEditorTabSpawnContext@2@AEBUFEditorTabSpawner@2@@Z  # public: struct ya::FEditorTabSpawnContext __cdecl ya::EditorDockWorkspace::makeS
+?makeUnique@EditorMeshRendererSection@ya@@AEAAX_K@Z  # private: void __cdecl ya::EditorMeshRendererSection::makeUnique(unsigned __int64
+?makeUntitledKey@EditorDocumentRegistry@ya@@QEAA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?markAllReadOnly@PropertyGraph@ya@@QEAAXXZ  # public: void __cdecl ya::PropertyGraph::markAllReadOnly(void) __ptr64
+?markDirty@EditorUIDesignerSession@ya@@AEAAXXZ  # private: void __cdecl ya::EditorUIDesignerSession::markDirty(void) __ptr64
+?markPreviewWrite@EditorSequenceTab@ya@@AEAAXI@Z  # private: void __cdecl ya::EditorSequenceTab::markPreviewWrite(unsigned int) __pt
+?markSceneDirty@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::markSceneDirty(void) __ptr64
+?matchesExtension@FileExplorer@ya@@QEBA_NAEBVpath@filesystem@std@@@Z  # public: bool __cdecl ya::FileExplorer::matchesExtension(class std::filesystem::p
+?matchesSearch@FileExplorer@ya@@AEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: bool __cdecl ya::FileExplorer::matchesSearch(class std::basic_string<ch
+?materializeTab@EditorDockWorkspace@ya@@QEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::EditorDockWorkspace::materializeTab(class std::basic_st
+?mergeKey@EditorAutoPropertySection@ya@@AEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUPropertyNode@2@H@Z  # private: class std::basic_string<char,struct std::char_traits<char>,class std::a
+?metrics@EditorWindowSession@ya@@QEBAAEBUEditorWindowMetrics@2@XZ  # public: struct ya::EditorWindowMetrics const & __ptr64 __cdecl ya::EditorWindowS
+?mountOpenGameUI@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::mountOpenGameUI(void) __ptr64
+?moveEditorHierarchyEntity@ya@@YAPEAUEntity@1@AEAUScene@1@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@1H@Z  # struct ya::Entity * __ptr64 __cdecl ya::moveEditorHierarchyEntity(struct ya::Sce
+?moveFrame@SpriteAnimationSetEditModel@ya@@QEAA_NHHH@Z  # public: bool __cdecl ya::SpriteAnimationSetEditModel::moveFrame(int,int,int) __p
+?navigateBack@FileExplorer@ya@@QEAA_NXZ  # public: bool __cdecl ya::FileExplorer::navigateBack(void) __ptr64
+?navigateInto@FileExplorer@ya@@QEAA_NAEBVpath@filesystem@std@@@Z  # public: bool __cdecl ya::FileExplorer::navigateInto(class std::filesystem::path 
+?nestedLayoutDocumentName@EditorDockWorkspace@ya@@SA?AV?$basic_string_view@DU?$char_traits@D@std@@@std@@I@Z  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?nestedWorkspaceFor@EditorDockWorkspace@ya@@QEBAPEAV12@I@Z  # public: class ya::EditorDockWorkspace * __ptr64 __cdecl ya::EditorDockWorkspace:
+?newDocument@EditorUIDesignerSession@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EditorUIDesignerSession::newDocument(class std::basic_s
+?noteMutated@EditorMeshRendererSection@ya@@AEAAXXZ  # private: void __cdecl ya::EditorMeshRendererSection::noteMutated(void) __ptr64
+?noteMutated@EditorSpriteAnimationSection@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSpriteAnimationSection::noteMutated(void) __ptr6
+?notifyHierarchyChanged@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::notifyHierarchyChanged(void) __ptr64
+?notifyIfChanged@PropertyHandle@ya@@AEBAX_N@Z  # private: void __cdecl ya::PropertyHandle::notifyIfChanged(bool)const __ptr64
+?notifyViewportWidgetRect@EditorLayer@ya@@QEAAXAEBURect2D@2@0@Z  # public: void __cdecl ya::EditorLayer::notifyViewportWidgetRect(struct ya::Rect2D
+?nudgeSelection@EditorUIDesignerSession@ya@@QEAA_NAEBU?$vec@$01M$0A@@glm@@@Z  # public: bool __cdecl ya::EditorUIDesignerSession::nudgeSelection(struct glm::vec
+?onAttach@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::onAttach(void) __ptr64
+?onAttached@EditorAnimationSetTab@ya@@UEAAXXZ  # public: virtual void __cdecl ya::EditorAnimationSetTab::onAttached(void) __ptr64
+?onAttached@EditorSequenceTab@ya@@UEAAXXZ  # public: virtual void __cdecl ya::EditorSequenceTab::onAttached(void) __ptr64
+?onAttached@EditorViewportTab@ya@@UEAAXXZ  # public: virtual void __cdecl ya::EditorViewportTab::onAttached(void) __ptr64
+?onDetach@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::onDetach(void) __ptr64
+?onDetached@EditorSequenceTab@ya@@UEAAXXZ  # public: virtual void __cdecl ya::EditorSequenceTab::onDetached(void) __ptr64
+?onDetached@EditorViewportTab@ya@@UEAAXXZ  # public: virtual void __cdecl ya::EditorViewportTab::onDetached(void) __ptr64
+?onEvent@EditorLayer@ya@@QEAAXAEBVEvent@2@@Z  # public: void __cdecl ya::EditorLayer::onEvent(class ya::Event const & __ptr64) _
+?onSceneActivated@EditorPlaySession@ya@@QEAAXAEAUApp@2@PEAUScene@2@@Z  # public: void __cdecl ya::EditorPlaySession::onSceneActivated(struct ya::App & __
+?onSceneDestroyed@EditorPlaySession@ya@@QEAAXPEAUScene@2@@Z  # public: void __cdecl ya::EditorPlaySession::onSceneDestroyed(struct ya::Scene * 
+?onUpdate@EditorLayer@ya@@QEAAXM@Z  # public: void __cdecl ya::EditorLayer::onUpdate(float) __ptr64
+?open@EditorConfirmDialog@ya@@QEAAXAEAUWidgetTree@2@UFEditorConfirmRequest@2@@Z  # public: void __cdecl ya::EditorConfirmDialog::open(struct ya::WidgetTree & __ptr
+?open@EditorDocumentRegistry@ya@@QEAAPEAUEditorDocumentSession@2@UFEditorDocumentId@2@W4EEditorDocumentClosePolicy@2@@Z  # public: struct ya::EditorDocumentSession * __ptr64 __cdecl ya::EditorDocumentReg
+?open@EditorFilePickerDialog@ya@@QEAAXAEAUWidgetTree@2@UFEditorFilePickerRequest@2@@Z  # public: void __cdecl ya::EditorFilePickerDialog::open(struct ya::WidgetTree & __
+?open@EditorSettingsDialog@ya@@QEAAXAEAUWidgetTree@2@UFEditorSettingsBindings@2@@Z  # public: void __cdecl ya::EditorSettingsDialog::open(struct ya::WidgetTree & __pt
+?openAssetPickerDialog@EditorSurface@ya@@QEAAX_KV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6AXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@4@@Z  # public: void __cdecl ya::EditorSurface::openAssetPickerDialog(unsigned __int64,c
+?openDocument@EditorUIDesignerSession@ya@@QEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::EditorUIDesignerSession::openDocument(class std::basic_
+?openDocumentEditor@EditorLayer@ya@@QEAA_NW4EEditorDocumentKind@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::EditorLayer::openDocumentEditor(enum ya::EEditorDocumen
+?openDocumentEditor@EditorSurface@ya@@QEAA_NW4EEditorDocumentKind@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::EditorSurface::openDocumentEditor(enum ya::EEditorDocum
+?openEditorSettingsDialog@EditorSurface@ya@@QEAAXXZ  # public: void __cdecl ya::EditorSurface::openEditorSettingsDialog(void) __ptr64
+?openFilePickerDialog@EditorSurface@ya@@QEAAXUFEditorFilePickerRequest@2@@Z  # public: void __cdecl ya::EditorSurface::openFilePickerDialog(struct ya::FEditorF
+?openGameUIEntry@EditorLayer@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EditorLayer::openGameUIEntry(class std::basic_string<ch
+?openNamePrompt@EditorSurface@ya@@QEAAXUFEditorNamePrompt@2@@Z  # public: void __cdecl ya::EditorSurface::openNamePrompt(struct ya::FEditorNamePro
+?openProjectInPlace@EditorLayer@ya@@AEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: bool __cdecl ya::EditorLayer::openProjectInPlace(class std::basic_strin
+?openSceneEntry@EditorUIDesignerSession@ya@@QEAA_NAEBUSceneWidgetEntry@2@@Z  # public: bool __cdecl ya::EditorUIDesignerSession::openSceneEntry(struct ya::Scen
+?openSceneSaveDialog@EditorSurface@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::EditorSurface::openSceneSaveDialog(class std::function<
+?openUntitled@EditorUIDesignerSession@ya@@AEAAXAEBV?$shared_ptr@UUIDocument@ya@@@std@@@Z  # private: void __cdecl ya::EditorUIDesignerSession::openUntitled(class std::share
+?openViewportContextMenu@EditorSurface@ya@@AEAAXAEBU?$vec@$01M$0A@@glm@@@Z  # private: void __cdecl ya::EditorSurface::openViewportContextMenu(struct glm::vec
+?openerForPath@EditorContentOpenerRegistry@ya@@QEBAPEBV?$function@$$A6AXAEAUEditorLayer@ya@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # public: class std::function<void __cdecl(struct ya::EditorLayer & __ptr64,class 
+?ownedNestedDock@EditorSurface@ya@@QEBAPEAUFDockContext@2@XZ  # public: struct ya::FDockContext * __ptr64 __cdecl ya::EditorSurface::ownedNested
+?ownedNestedDockPtr@EditorSurface@ya@@QEBA?AV?$shared_ptr@UFDockContext@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::FDockContext> __cdecl ya::EditorSurface
+?ownedViewLocalIds@EditorViewProducer@ya@@UEBA?AV?$span@$$CBI$0?0@std@@XZ  # public: virtual class std::span<unsigned int const ,-1> __cdecl ya::EditorViewPr
+?paintSelf@UISpriteAnimAtlasGrid@ya@@UEAAXAEAVUIFrameBuilder@2@@Z  # public: virtual void __cdecl ya::UISpriteAnimAtlasGrid::paintSelf(class ya::UIFr
+?paintSelf@UISpriteAnimPreview@ya@@UEAAXAEAVUIFrameBuilder@2@@Z  # public: virtual void __cdecl ya::UISpriteAnimPreview::paintSelf(class ya::UIFram
+?paletteDisplayName@EditorUIDesignerSession@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV34@@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?path@EditorSequencePlayer@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?pause@EditorSequencePlayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorSequencePlayer::pause(void) __ptr64
+?pendingAnimationSetPath@EditorLayer@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?pendingSequencePath@EditorLayer@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?persistDebugGroupState@EditorLayer@ya@@AEAAXH@Z  # private: void __cdecl ya::EditorLayer::persistDebugGroupState(int) __ptr64
+?persistDockLayouts@EditorSurface@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSurface::persistDockLayouts(void) __ptr64
+?persistEditorWindowLayout@ya@@YAXAEBUEditorWindowRegistry@1@PEAUINativeWindow@1@PEAVIGUIWindowCoordinator@1@@Z  # void __cdecl ya::persistEditorWindowLayout(struct ya::EditorWindowRegistry const
+?persistLayout@EditorDockWorkspace@ya@@QEAAXXZ  # public: void __cdecl ya::EditorDockWorkspace::persistLayout(void) __ptr64
+?pickAt@EditorUIDesignerSession@ya@@QEAAPEAUUIElement@2@AEBU?$vec@$01M$0A@@glm@@@Z  # public: struct ya::UIElement * __ptr64 __cdecl ya::EditorUIDesignerSession::pick
+?pickEntity@EditorLayer@ya@@AEAAXMM@Z  # private: void __cdecl ya::EditorLayer::pickEntity(float,float) __ptr64
+?placePreviewPanel@EditorViewportTab@ya@@AEAAXAEBURect2D@2@@Z  # private: void __cdecl ya::EditorViewportTab::placePreviewPanel(struct ya::Rect2D
+?play@EditorSequencePlayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorSequencePlayer::play(void) __ptr64
+?playAudioPreview@EditorLayer@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EditorLayer::playAudioPreview(class std::basic_string<c
+?pointToCell@UISpriteAnimAtlasGrid@ya@@AEBA_NAEBU?$vec@$01M$0A@@glm@@AEAH1@Z  # private: bool __cdecl ya::UISpriteAnimAtlasGrid::pointToCell(struct glm::vec<2,f
+?previewGeneration@EditorUIDesignerSession@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::EditorUIDesignerSession::previewGeneration(
+?previewKey@EditorViewProducer@ya@@QEBA?AUSceneViewKey@2@XZ  # public: struct ya::SceneViewKey __cdecl ya::EditorViewProducer::previewKey(void)
+?previewPanelLocalRect@EditorSurface@ya@@AEBA?AURect2D@2@XZ  # private: struct ya::Rect2D __cdecl ya::EditorSurface::previewPanelLocalRect(void
+?previewRect@EditorViewProducer@ya@@SA?AURect2D@2@AEBU32@@Z  # public: static struct ya::Rect2D __cdecl ya::EditorViewProducer::previewRect(str
+?project@PropertyGraph@ya@@SA?AV12@_KV?$vector@PEAXV?$allocator@PEAX@std@@@std@@@Z  # public: static class ya::PropertyGraph __cdecl ya::PropertyGraph::project(unsign
+?promptUnsavedChanges@EditorSurface@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::EditorSurface::promptUnsavedChanges(class std::function
+?propertyLabelFromPath@ya@@YA?AUFPropertyLabel@1@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # struct ya::FPropertyLabel __cdecl ya::propertyLabelFromPath(class std::basic_str
+?publishDocument@EditorUIDesignerSession@ya@@AEAAXXZ  # private: void __cdecl ya::EditorUIDesignerSession::publishDocument(void) __ptr64
+?publishTitleClientHits@EditorSurface@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSurface::publishTitleClientHits(void) __ptr64
+?publishViewportRect@EditorSurface@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSurface::publishViewportRect(void) __ptr64
+?pushDebugNormalSelection@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::pushDebugNormalSelection(void) __ptr64
+?pushEditorTransformUndo@ya@@YA_NAEAVUndoStack@1@PEAUScene@1@V?$vector@UFEditorTransformSnapshot@ya@@V?$allocator@UFEditorTransformSnapshot@ya@@@std@@@std@@2@Z  # bool __cdecl ya::pushEditorTransformUndo(class ya::UndoStack & __ptr64,struct ya
+?pushTileLayerUndo@ya@@YA_NAEAVUndoStack@1@PEAUScene@1@UFTileLayerSnapshot@1@2@Z  # bool __cdecl ya::pushTileLayerUndo(class ya::UndoStack & __ptr64,struct ya::Scen
+?pushUndo@EditorAutoPropertySection@ya@@AEAAXUFUndoCommand@2@@Z  # private: void __cdecl ya::EditorAutoPropertySection::pushUndo(struct ya::FUndoCo
+?pushViewportDisplay@EditorSurface@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSurface::pushViewportDisplay(void) __ptr64
+?readFrom@EditorLayoutLibrary@ya@@AEBA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@7@@Z  # private: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::
+?rebuild@EditorMeshRendererSection@ya@@AEAAXAEAUWidgetTree@2@@Z  # private: void __cdecl ya::EditorMeshRendererSection::rebuild(struct ya::WidgetTr
+?rebuild@EditorSurface@ya@@AEAAXAEBUFEditorSurfaceContext@2@@Z  # private: void __cdecl ya::EditorSurface::rebuild(struct ya::FEditorSurfaceContex
+?rebuildClipList@EditorAnimationSetTab@ya@@AEAAXAEAUWidgetTree@2@@Z  # private: void __cdecl ya::EditorAnimationSetTab::rebuildClipList(struct ya::Widg
+?rebuildCount@EditorGameUIPreview@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::EditorGameUIPreview::rebuildCount(void)cons
+?rebuildDocumentFromPreview@EditorUIDesignerSession@ya@@AEAAXXZ  # private: void __cdecl ya::EditorUIDesignerSession::rebuildDocumentFromPreview(vo
+?rebuildFrameList@EditorAnimationSetTab@ya@@AEAAXAEAUWidgetTree@2@@Z  # private: void __cdecl ya::EditorAnimationSetTab::rebuildFrameList(struct ya::Wid
+?rebuildRows@EditorAutoPropertySection@ya@@AEAAXXZ  # private: void __cdecl ya::EditorAutoPropertySection::rebuildRows(void) __ptr64
+?rebuildRows@EditorFilePickerDialog@ya@@AEAAXAEAUWidgetTree@2@@Z  # private: void __cdecl ya::EditorFilePickerDialog::rebuildRows(struct ya::WidgetT
+?recordOverlay@EditorViewportGizmoController@ya@@QEBAXAEAUScreenDrawList@2@@Z  # public: void __cdecl ya::EditorViewportGizmoController::recordOverlay(struct ya:
+?recordPrefabOverride@ya@@YA_NAEAUEntity@1@V?$basic_string_view@DU?$char_traits@D@std@@@std@@1@Z  # bool __cdecl ya::recordPrefabOverride(struct ya::Entity & __ptr64,class std::bas
+?recoverEditorWindowPlacement@ya@@YA_NAEAUINativeWindow@1@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # bool __cdecl ya::recoverEditorWindowPlacement(struct ya::INativeWindow & __ptr64
+?redockEditorPanelToOwner@ya@@YA?AUFEditorRedockResult@1@AEAUFEditorNativeTearOff@1@AEAUEditorWindowSession@1@AEAUFDockContext@1@_K@Z  # struct ya::FEditorRedockResult __cdecl ya::redockEditorPanelToOwner(struct ya::F
+?refresh@EditorAnimationSetTab@ya@@AEAAXXZ  # private: void __cdecl ya::EditorAnimationSetTab::refresh(void) __ptr64
+?refresh@EditorSequenceTab@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSequenceTab::refresh(void) __ptr64
+?refreshInstances@PropertyHandle@ya@@AEBAXXZ  # private: void __cdecl ya::PropertyHandle::refreshInstances(void)const __ptr64
+?refreshProjectBrowser@EditorLayer@ya@@AEAAXXZ  # private: void __cdecl ya::EditorLayer::refreshProjectBrowser(void) __ptr64
+?registerBuiltinContentOpeners@ya@@YAXAEAVEditorContentOpenerRegistry@1@@Z  # void __cdecl ya::registerBuiltinContentOpeners(class ya::EditorContentOpenerRegi
+?registerBuiltinEditorTabSpawners@ya@@YAXAEAVEditorTabSpawnerRegistry@1@@Z  # void __cdecl ya::registerBuiltinEditorTabSpawners(class ya::EditorTabSpawnerRegi
+?registerBuiltinInspectorSections@ya@@YAXXZ  # void __cdecl ya::registerBuiltinInspectorSections(void)
+?registerEditorUiScriptApis@ya@@YAXAEAUScriptApiRegistry@1@V?$function@$$A6A?AUFEditorWindowTreeProbe@ya@@I@Z@std@@@Z  # void __cdecl ya::registerEditorUiScriptApis(struct ya::ScriptApiRegistry & __ptr
+?registerOpener@EditorContentOpenerRegistry@ya@@QEAAX_KV?$function@$$A6AXAEAUEditorLayer@ya@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@std@@@Z  # public: void __cdecl ya::EditorContentOpenerRegistry::registerOpener(unsigned __
+?releasePreview@EditorDocumentRegistry@ya@@QEAAXAEBUFEditorDocumentId@2@@Z  # public: void __cdecl ya::EditorDocumentRegistry::releasePreview(struct ya::FEdit
+?relocalize@EditorSettingsDialog@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSettingsDialog::relocalize(void) __ptr64
+?removeAt@PropertyHandle@ya@@QEBA_NXZ  # public: bool __cdecl ya::PropertyHandle::removeAt(void)const __ptr64
+?removeAtIndex@PropertyHandle@ya@@QEBA_NH@Z  # public: bool __cdecl ya::PropertyHandle::removeAtIndex(int)const __ptr64
+?removeAuthoringComponent@ya@@YA_NAEBV?$vector@PEAUEntity@ya@@V?$allocator@PEAUEntity@ya@@@std@@@std@@_K@Z  # bool __cdecl ya::removeAuthoringComponent(class std::vector<struct ya::Entity * 
+?removeAuthoringComponentUndoable@ya@@YA_NAEAUScene@1@AEBV?$vector@PEAUEntity@ya@@V?$allocator@PEAUEntity@ya@@@std@@@std@@_KPEAVUndoStack@1@V?$function@$$A6AXXZ@4@@Z  # bool __cdecl ya::removeAuthoringComponentUndoable(struct ya::Scene & __ptr64,cla
+?removeClip@SpriteAnimationSetEditModel@ya@@QEAA_NH@Z  # public: bool __cdecl ya::SpriteAnimationSetEditModel::removeClip(int) __ptr64
+?removeFrame@SpriteAnimationSetEditModel@ya@@QEAA_NHH@Z  # public: bool __cdecl ya::SpriteAnimationSetEditModel::removeFrame(int,int) __ptr
+?removeMapKey@PropertyHandle@ya@@QEBA_NXZ  # public: bool __cdecl ya::PropertyHandle::removeMapKey(void)const __ptr64
+?removeViewportShown@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::removeViewportShown(void) __ptr64
+?renameClip@SpriteAnimationSetEditModel@ya@@QEAA_NHAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::SpriteAnimationSetEditModel::renameClip(int,class std::
+?repairPlacement@EditorDockWorkspace@ya@@QEAAXXZ  # public: void __cdecl ya::EditorDockWorkspace::repairPlacement(void) __ptr64
+?requestDebugImages@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::requestDebugImages(void) __ptr64
+?requestName@EditorLayer@ya@@QEAAXUFEditorNamePrompt@2@@Z  # public: void __cdecl ya::EditorLayer::requestName(struct ya::FEditorNamePrompt) 
+?requestOpenAnimationSet@EditorLayer@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EditorLayer::requestOpenAnimationSet(class std::basic_s
+?requestOpenProject@EditorLayer@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::EditorLayer::requestOpenProject(class std::basic_string
+?requestOpenSequence@EditorLayer@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EditorLayer::requestOpenSequence(class std::basic_strin
+?requestRefreshProjectBrowser@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::requestRefreshProjectBrowser(void) __ptr64
+?reset@EditorConfirmDialog@ya@@QEAAXXZ  # public: void __cdecl ya::EditorConfirmDialog::reset(void) __ptr64
+?reset@EditorFilePickerDialog@ya@@QEAAXXZ  # public: void __cdecl ya::EditorFilePickerDialog::reset(void) __ptr64
+?reset@EditorSettingsDialog@ya@@QEAAXXZ  # public: void __cdecl ya::EditorSettingsDialog::reset(void) __ptr64
+?resetDefaultScenePathDraft@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::resetDefaultScenePathDraft(void) __ptr64
+?resetLayout@EditorDockWorkspace@ya@@QEAAXXZ  # public: void __cdecl ya::EditorDockWorkspace::resetLayout(void) __ptr64
+?resetPlayback@EditorAnimationSetTab@ya@@AEAAXXZ  # private: void __cdecl ya::EditorAnimationSetTab::resetPlayback(void) __ptr64
+?resolve@EditorConfirmDialog@ya@@AEAAXV?$function@$$A6AXXZ@std@@@Z  # private: void __cdecl ya::EditorConfirmDialog::resolve(class std::function<void 
+?resolvedInstances@PropertyHandle@ya@@QEBA?AV?$vector@PEAXV?$allocator@PEAX@std@@@std@@XZ  # public: class std::vector<void * __ptr64,class std::allocator<void * __ptr64> > 
+?restoreAssetPath@PropertyHandle@ya@@QEBA_NAEBV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@@Z  # public: bool __cdecl ya::PropertyHandle::restoreAssetPath(class std::vector<clas
+?restoreBool@PropertyHandle@ya@@QEBA_NAEBV?$vector@EV?$allocator@E@std@@@std@@@Z  # public: bool __cdecl ya::PropertyHandle::restoreBool(class std::vector<unsigned 
+?restoreColor@PropertyHandle@ya@@QEBA_NAEBV?$vector@U?$vec@$03M$0A@@glm@@V?$allocator@U?$vec@$03M$0A@@glm@@@std@@@std@@@Z  # public: bool __cdecl ya::PropertyHandle::restoreColor(class std::vector<struct g
+?restoreEditorExtraWindows@ya@@YA_KAEAUFEditorNativeTearOff@1@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@PEAUFEditorWindowRestoreStats@1@@Z  # unsigned __int64 __cdecl ya::restoreEditorExtraWindows(struct ya::FEditorNativeT
+?restoreEnum@PropertyHandle@ya@@QEBA_NAEBV?$vector@_JV?$allocator@_J@std@@@std@@@Z  # public: bool __cdecl ya::PropertyHandle::restoreEnum(class std::vector<__int64,c
+?restoreInteger@PropertyHandle@ya@@QEBA_NAEBV?$vector@_JV?$allocator@_J@std@@@std@@@Z  # public: bool __cdecl ya::PropertyHandle::restoreInteger(class std::vector<__int6
+?restorePreview@EditorSpriteAnimationSection@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSpriteAnimationSection::restorePreview(void) __p
+?restoreSnapshot@EditorUIDesignerSession@ya@@AEAAXAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBV?$optional@V?$vector@_KV?$allocator@_K@std@@@std@@@std@@@Z  # private: void __cdecl ya::EditorUIDesignerSession::restoreSnapshot(class nlohman
+?revealInContentBrowser@EditorLayer@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EditorLayer::revealInContentBrowser(class std::basic_st
+?revert@SpriteAnimationSetEditModel@ya@@QEAAXXZ  # public: void __cdecl ya::SpriteAnimationSetEditModel::revert(void) __ptr64
+?revertPrefabOverride@ya@@YA_NAEAUEditorLayer@1@AEAUEntity@1@V?$basic_string_view@DU?$char_traits@D@std@@@std@@2@Z  # bool __cdecl ya::revertPrefabOverride(struct ya::EditorLayer & __ptr64,struct ya
+?root@EditorWindowSession@ya@@QEAAAEAUEditorRootSession@2@I@Z  # public: struct ya::EditorRootSession & __ptr64 __cdecl ya::EditorWindowSession::
+?root@EditorWindowSession@ya@@QEBAAEBUEditorRootSession@2@I@Z  # public: struct ya::EditorRootSession const & __ptr64 __cdecl ya::EditorWindowSes
+?roots@EditorLayoutLibrary@ya@@QEBAAEBUFEditorLayoutRoots@2@XZ  # public: struct ya::FEditorLayoutRoots const & __ptr64 __cdecl ya::EditorLayoutLi
+?roots@EditorWindowSession@ya@@QEAA?AUFEditorRootSessions@2@XZ  # public: struct ya::FEditorRootSessions __cdecl ya::EditorWindowSession::roots(vo
+?runAfterUnsavedResolved@EditorLayer@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::EditorLayer::runAfterUnsavedResolved(class std::functio
+?save@SpriteAnimationSetEditModel@ya@@QEAA_NXZ  # public: bool __cdecl ya::SpriteAnimationSetEditModel::save(void) __ptr64
+?saveConfig@FileExplorer@ya@@QEBAXXZ  # public: void __cdecl ya::FileExplorer::saveConfig(void)const __ptr64
+?saveDocument@EditorUIDesignerSession@ya@@QEAA_NXZ  # public: bool __cdecl ya::EditorUIDesignerSession::saveDocument(void) __ptr64
+?saveEntitySubtreeAsPrefab@ya@@YA_NAEAUEntity@1@V?$basic_string_view@DU?$char_traits@D@std@@@std@@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # bool __cdecl ya::saveEntitySubtreeAsPrefab(struct ya::Entity & __ptr64,class std
+?saveInPlaceAsAsset@EditorMeshRendererSection@ya@@AEAAX_KAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: void __cdecl ya::EditorMeshRendererSection::saveInPlaceAsAsset(unsigned
+?saveOverride@EditorLayoutLibrary@ya@@QEBA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: bool __cdecl ya::EditorLayoutLibrary::saveOverride(class std::basic_stri
+?saveThenContinue@EditorSurface@ya@@AEAAXV?$function@$$A6AXXZ@std@@@Z  # private: void __cdecl ya::EditorSurface::saveThenContinue(class std::function<vo
+?screenToViewport@EditorLayer@ya@@QEBA_NMMAEAM0@Z  # public: bool __cdecl ya::EditorLayer::screenToViewport(float,float,float & __ptr
+?screenToViewport@EditorLayer@ya@@QEBA_NU?$vec@$01M$0A@@glm@@AEAU34@@Z  # public: bool __cdecl ya::EditorLayer::screenToViewport(struct glm::vec<2,float,0
+?select@EditorUIDesignerSession@ya@@QEAAXPEAUUIElement@2@@Z  # public: void __cdecl ya::EditorUIDesignerSession::select(struct ya::UIElement * 
+?selectByChildPath@EditorUIDesignerSession@ya@@QEAAXAEBV?$vector@_KV?$allocator@_K@std@@@std@@@Z  # public: void __cdecl ya::EditorUIDesignerSession::selectByChildPath(class std::v
+?selectClip@SpriteAnimationSetEditModel@ya@@QEAAXH@Z  # public: void __cdecl ya::SpriteAnimationSetEditModel::selectClip(int) __ptr64
+?selectEntity@EditorLayer@ya@@QEAAXPEAUEntity@2@@Z  # public: void __cdecl ya::EditorLayer::selectEntity(struct ya::Entity * __ptr64) 
+?selectItem@EditorFilePickerDialog@ya@@AEAAXAEBVpath@filesystem@std@@@Z  # private: void __cdecl ya::EditorFilePickerDialog::selectItem(class std::filesyst
+?selectMount@EditorFilePickerDialog@ya@@AEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: void __cdecl ya::EditorFilePickerDialog::selectMount(class std::basic_s
+?selectMountPoint@FileExplorer@ya@@QEAAXAEBUMountPoint@12@@Z  # public: void __cdecl ya::FileExplorer::selectMountPoint(struct ya::FileExplorer:
+?selectPath@EditorFilePickerDialog@ya@@QEAAXAEBVpath@filesystem@std@@@Z  # public: void __cdecl ya::EditorFilePickerDialog::selectPath(class std::filesyste
+?selectedClip@SpriteAnimationSetEditModel@ya@@QEBAHXZ  # public: int __cdecl ya::SpriteAnimationSetEditModel::selectedClip(void)const __p
+?selectedEntity@EditorViewportGizmoController@ya@@AEBAPEAUEntity@2@XZ  # private: struct ya::Entity * __ptr64 __cdecl ya::EditorViewportGizmoController::
+?selectionGeneration@EditorLayer@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::EditorLayer::selectionGeneration(void)const
+?selections@EditorViewportGizmoController@ya@@AEBAAEBV?$vector@PEAUEntity@ya@@V?$allocator@PEAUEntity@ya@@@std@@@std@@XZ  # private: class std::vector<struct ya::Entity * __ptr64,class std::allocator<stru
+?sequence@EditorSequencePlayer@ya@@QEBAAEBUFSequence@2@XZ  # public: struct ya::FSequence const & __ptr64 __cdecl ya::EditorSequencePlayer::s
+?sequenceCameraEntity@EditorLayer@ya@@QEBAPEAUEntity@2@AEAUScene@2@@Z  # public: struct ya::Entity * __ptr64 __cdecl ya::EditorLayer::sequenceCameraEntit
+?serialize@SpriteAnimationSetEditModel@ya@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?setAnimationSetNotice@EditorLayer@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EditorLayer::setAnimationSetNotice(class std::basic_str
+?setAssetPath@PropertyHandle@ya@@QEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::PropertyHandle::setAssetPath(class std::basic_string<ch
+?setAssetPath@UISpriteAnimPreview@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::UISpriteAnimPreview::setAssetPath(class std::basic_stri
+?setAssetPickerHandler@EditorLayer@ya@@QEAAXV?$function@$$A6AX_KV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6AXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@2@@Z@std@@@Z  # public: void __cdecl ya::EditorLayer::setAssetPickerHandler(class std::function<
+?setAtlas@SpriteAnimationSetEditModel@ya@@QEAA_NV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::SpriteAnimationSetEditModel::setAtlas(class std::basic_
+?setChangeHook@PropertyHandle@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::PropertyHandle::setChangeHook(class std::function<void 
+?setColor@PropertyHandle@ya@@QEBA_NAEBU?$vec@$03M$0A@@glm@@@Z  # public: bool __cdecl ya::PropertyHandle::setColor(struct glm::vec<4,float,0> con
+?setColumns@SpriteAnimationSetEditModel@ya@@QEAA_NH@Z  # public: bool __cdecl ya::SpriteAnimationSetEditModel::setColumns(int) __ptr64
+?setConfigScope@FileExplorer@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::FileExplorer::setConfigScope(class std::basic_string<ch
+?setCurrentScenePath@EditorLayer@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EditorLayer::setCurrentScenePath(class std::basic_strin
+?setDebugChannelMask@EditorLayer@ya@@QEAAXIV?$array@_N$03@std@@@Z  # public: void __cdecl ya::EditorLayer::setDebugChannelMask(unsigned int,class std
+?setDebugGroupItemSlot@EditorLayer@ya@@QEAAXHIH@Z  # public: void __cdecl ya::EditorLayer::setDebugGroupItemSlot(int,unsigned int,int
+?setDebugGroupSelectedIndex@EditorLayer@ya@@QEAAXHH@Z  # public: void __cdecl ya::EditorLayer::setDebugGroupSelectedIndex(int,int) __ptr6
+?setDefaultScenePathDraft@EditorLayer@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EditorLayer::setDefaultScenePathDraft(class std::basic_
+?setDesignResolution@EditorUIDesignerSession@ya@@QEAAXU?$vec@$01I$0A@@glm@@@Z  # public: void __cdecl ya::EditorUIDesignerSession::setDesignResolution(struct glm
+?setDisplayImage@EditorViewportTab@ya@@UEAAXAEBV?$shared_ptr@UTexture@ya@@@std@@_N@Z  # public: virtual void __cdecl ya::EditorViewportTab::setDisplayImage(class std::s
+?setDocumentLogic@EditorUIDesignerSession@ya@@QEAA_NUFUIBehaviorSpec@2@@Z  # public: bool __cdecl ya::EditorUIDesignerSession::setDocumentLogic(struct ya::FU
+?setEditCommitSink@EditorAutoPropertySection@ya@@QEAAXUFEditCommitSink@12@@Z  # public: void __cdecl ya::EditorAutoPropertySection::setEditCommitSink(struct ya:
+?setEditableScene@EditorLayer@ya@@QEAAXPEAUScene@2@@Z  # public: void __cdecl ya::EditorLayer::setEditableScene(struct ya::Scene * __ptr6
+?setEditorGizmoShown@EditorLayer@ya@@QEAAX_N@Z  # public: void __cdecl ya::EditorLayer::setEditorGizmoShown(bool) __ptr64
+?setEditorInput@EditorViewportGizmoController@ya@@QEAAXPEAUInputManager@2@@Z  # public: void __cdecl ya::EditorViewportGizmoController::setEditorInput(struct ya
+?setEditorOrthoNearClip@EditorLayer@ya@@QEAAXM@Z  # public: void __cdecl ya::EditorLayer::setEditorOrthoNearClip(float) __ptr64
+?setEditorOrthoXY@EditorLayer@ya@@QEAAX_N@Z  # public: void __cdecl ya::EditorLayer::setEditorOrthoXY(bool) __ptr64
+?setEntityIdPickImage@EditorLayer@ya@@QEAAXV?$shared_ptr@UImageResource@ya@@@std@@@Z  # public: void __cdecl ya::EditorLayer::setEntityIdPickImage(class std::shared_ptr
+?setEnumByIndex@PropertyHandle@ya@@QEBA_NH@Z  # public: bool __cdecl ya::PropertyHandle::setEnumByIndex(int)const __ptr64
+?setExtensions@FileExplorer@ya@@QEAAXAEBV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@@Z  # public: void __cdecl ya::FileExplorer::setExtensions(class std::vector<class std
+?setFilePickerHandler@EditorLayer@ya@@QEAAXV?$function@$$A6AXUFEditorFilePickerRequest@ya@@@Z@std@@@Z  # public: void __cdecl ya::EditorLayer::setFilePickerHandler(class std::function<v
+?setFilterMode@FileExplorer@ya@@QEAAXW4FilterMode@12@@Z  # public: void __cdecl ya::FileExplorer::setFilterMode(enum ya::FileExplorer::Filt
+?setFollowViewport@EditorSequencePlayer@ya@@QEAAX_N@Z  # public: void __cdecl ya::EditorSequencePlayer::setFollowViewport(bool) __ptr64
+?setFps@SpriteAnimationSetEditModel@ya@@QEAA_NHM@Z  # public: bool __cdecl ya::SpriteAnimationSetEditModel::setFps(int,float) __ptr64
+?setFrame@EditorSequencePlayer@ya@@QEAAI_K@Z  # public: unsigned int __cdecl ya::EditorSequencePlayer::setFrame(unsigned __int64
+?setFrameRect@UISpriteAnimPreview@ya@@QEAAXAEBU?$vec@$03M$0A@@glm@@@Z  # public: void __cdecl ya::UISpriteAnimPreview::setFrameRect(struct glm::vec<4,flo
+?setGrid@UISpriteAnimAtlasGrid@ya@@QEAAXHH@Z  # public: void __cdecl ya::UISpriteAnimAtlasGrid::setGrid(int,int) __ptr64
+?setHighlighted@UISpriteAnimAtlasGrid@ya@@QEAAXV?$vector@HV?$allocator@H@std@@@std@@@Z  # public: void __cdecl ya::UISpriteAnimAtlasGrid::setHighlighted(class std::vector
+?setInstanceBindings@PropertyHandle@ya@@QEAAXV?$vector@UFInstanceBinding@PropertyHandle@ya@@V?$allocator@UFInstanceBinding@PropertyHandle@ya@@@std@@@std@@@Z  # public: void __cdecl ya::PropertyHandle::setInstanceBindings(class std::vector<s
+?setInstanceResolvers@PropertyHandle@ya@@QEAAXV?$vector@V?$function@$$A6APEAXXZ@std@@V?$allocator@V?$function@$$A6APEAXXZ@std@@@2@@std@@@Z  # public: void __cdecl ya::PropertyHandle::setInstanceResolvers(class std::vector<
+?setInteger@PropertyHandle@ya@@QEBA_N_J@Z  # public: bool __cdecl ya::PropertyHandle::setInteger(__int64)const __ptr64
+?setItemActionCallback@FileExplorer@ya@@QEAAXV?$function@$$A6AXAEBVpath@filesystem@std@@@Z@std@@@Z  # public: void __cdecl ya::FileExplorer::setItemActionCallback(class std::function
+?setLeftPanelWidth@FileExplorer@ya@@QEAAXM@Z  # public: void __cdecl ya::FileExplorer::setLeftPanelWidth(float) __ptr64
+?setLoop@EditorSequencePlayer@ya@@QEAAX_N@Z  # public: void __cdecl ya::EditorSequencePlayer::setLoop(bool) __ptr64
+?setLoop@SpriteAnimationSetEditModel@ya@@QEAA_NH_N@Z  # public: bool __cdecl ya::SpriteAnimationSetEditModel::setLoop(int,bool) __ptr64
+?setNamePromptHandler@EditorLayer@ya@@QEAAXV?$function@$$A6AXUFEditorNamePrompt@ya@@@Z@std@@@Z  # public: void __cdecl ya::EditorLayer::setNamePromptHandler(class std::function<v
+?setOnCell@UISpriteAnimAtlasGrid@ya@@QEAAXV?$function@$$A6AXH@Z@std@@@Z  # public: void __cdecl ya::UISpriteAnimAtlasGrid::setOnCell(class std::function<vo
+?setOnDockNoTargetTearOff@EditorSurface@ya@@QEAAXV?$function@$$A6A_NAEAUFDockContext@ya@@_KAEBU?$vec@$01M$0A@@glm@@2@Z@std@@@Z  # public: void __cdecl ya::EditorSurface::setOnDockNoTargetTearOff(class std::func
+?setOnMutated@EditorAutoPropertySection@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::EditorAutoPropertySection::setOnMutated(class std::func
+?setOpenDocumentEditorHandler@EditorLayer@ya@@QEAAXV?$function@$$A6A_NW4EEditorDocumentKind@ya@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@std@@@Z  # public: void __cdecl ya::EditorLayer::setOpenDocumentEditorHandler(class std::fu
+?setOperation@EditorViewportGizmoController@ya@@QEAAXW4EEditorViewportGizmoOperation@2@@Z  # public: void __cdecl ya::EditorViewportGizmoController::setOperation(enum ya::EE
+?setOverlay@EditorViewportOverlayHost@ya@@QEAAXV?$shared_ptr@UIEditorViewportOverlay@ya@@@std@@@Z  # public: void __cdecl ya::EditorViewportOverlayHost::setOverlay(class std::shared
+?setOwnerPath@PropertyHandle@ya@@QEAAXV?$vector@UFPropertySlot@reflection@ya@@V?$allocator@UFPropertySlot@reflection@ya@@@std@@@std@@@Z  # public: void __cdecl ya::PropertyHandle::setOwnerPath(class std::vector<struct y
+?setPadding@FileExplorer@ya@@QEAAXM@Z  # public: void __cdecl ya::FileExplorer::setPadding(float) __ptr64
+?setPersistLayout@EditorSurface@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::EditorSurface::setPersistLayout(class std::function<voi
+?setPointer@EditorViewportGizmoController@ya@@QEAAXAEBU?$vec@$01M$0A@@glm@@_N@Z  # public: void __cdecl ya::EditorViewportGizmoController::setPointer(struct glm::v
+?setPreviewImage@EditorViewportTab@ya@@UEAAXAEBV?$shared_ptr@UTexture@ya@@@std@@AEBURect2D@2@@Z  # public: virtual void __cdecl ya::EditorViewportTab::setPreviewImage(class std::s
+?setProjectBrowserSelection@EditorLayer@ya@@QEAAXH@Z  # public: void __cdecl ya::EditorLayer::setProjectBrowserSelection(int) __ptr64
+?setRows@SpriteAnimationSetEditModel@ya@@QEAA_NH@Z  # public: bool __cdecl ya::SpriteAnimationSetEditModel::setRows(int) __ptr64
+?setRuntimeActive@EditorViewportGizmoController@ya@@QEAAX_N@Z  # public: void __cdecl ya::EditorViewportGizmoController::setRuntimeActive(bool) _
+?setRuntimeInputDetached@EditorLayer@ya@@QEAAX_N@Z  # public: void __cdecl ya::EditorLayer::setRuntimeInputDetached(bool) __ptr64
+?setSaveAsName@EditorFilePickerDialog@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EditorFilePickerDialog::setSaveAsName(class std::basic_
+?setSaveSceneAsHandler@EditorLayer@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::EditorLayer::setSaveSceneAsHandler(class std::function<
+?setSceneContext@EditorLayer@ya@@QEAAXPEAUScene@2@@Z  # public: void __cdecl ya::EditorLayer::setSceneContext(struct ya::Scene * __ptr64
+?setSceneResolver@EditorSequencePlayer@ya@@QEAAXV?$function@$$A6APEAUScene@ya@@XZ@std@@@Z  # public: void __cdecl ya::EditorSequencePlayer::setSceneResolver(class std::funct
+?setSearchText@FileExplorer@ya@@QEAAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: void __cdecl ya::FileExplorer::setSearchText(class std::basic_string_vie
+?setSelectedEntity@EditorLayer@ya@@QEAAXPEAUEntity@2@@Z  # public: void __cdecl ya::EditorLayer::setSelectedEntity(struct ya::Entity * __pt
+?setSelectedPath@FileExplorer@ya@@QEAAXAEBVpath@filesystem@std@@@Z  # public: void __cdecl ya::FileExplorer::setSelectedPath(class std::filesystem::pa
+?setSelectedWidgetEntryClock@EditorLayer@ya@@QEAAXW4ESceneWidgetClock@2@@Z  # public: void __cdecl ya::EditorLayer::setSelectedWidgetEntryClock(enum ya::EScen
+?setSelectedWidgetEntryId@EditorLayer@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EditorLayer::setSelectedWidgetEntryId(class std::basic_
+?setSelectedWidgetEntryModal@EditorLayer@ya@@QEAAX_N@Z  # public: void __cdecl ya::EditorLayer::setSelectedWidgetEntryModal(bool) __ptr64
+?setSelectedWidgetEntryPausesGame@EditorLayer@ya@@QEAAX_N@Z  # public: void __cdecl ya::EditorLayer::setSelectedWidgetEntryPausesGame(bool) __p
+?setSelectedWidgetEntryZOrder@EditorLayer@ya@@QEAAXH@Z  # public: void __cdecl ya::EditorLayer::setSelectedWidgetEntryZOrder(int) __ptr64
+?setSelectionMode@FileExplorer@ya@@QEAAXW4SelectionMode@12@@Z  # public: void __cdecl ya::FileExplorer::setSelectionMode(enum ya::FileExplorer::S
+?setSelections@EditorLayer@ya@@QEAAXAEBV?$vector@PEAUEntity@ya@@V?$allocator@PEAUEntity@ya@@@std@@@std@@PEAUEntity@2@@Z  # public: void __cdecl ya::EditorLayer::setSelections(class std::vector<struct ya:
+?setSequenceCameraProvider@EditorLayer@ya@@QEAAX_KV?$function@$$A6APEAUEntity@ya@@AEAUScene@2@@Z@std@@@Z  # public: void __cdecl ya::EditorLayer::setSequenceCameraProvider(unsigned __int64
+?setShowAnimationSetEditorHandler@EditorLayer@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::EditorLayer::setShowAnimationSetEditorHandler(class std
+?setShowContentBrowserHandler@EditorLayer@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::EditorLayer::setShowContentBrowserHandler(class std::fu
+?setShowSequenceEditorHandler@EditorLayer@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::EditorLayer::setShowSequenceEditorHandler(class std::fu
+?setShowSizeSlider@FileExplorer@ya@@QEAAX_N@Z  # public: void __cdecl ya::FileExplorer::setShowSizeSlider(bool) __ptr64
+?setShowUIDesignerCanvasHandler@EditorLayer@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::EditorLayer::setShowUIDesignerCanvasHandler(class std::
+?setShowViewModeToggle@FileExplorer@ya@@QEAAX_N@Z  # public: void __cdecl ya::FileExplorer::setShowViewModeToggle(bool) __ptr64
+?setShowViewportCameraOverlay@EditorLayer@ya@@QEAAX_N@Z  # public: void __cdecl ya::EditorLayer::setShowViewportCameraOverlay(bool) __ptr64
+?setSnapToGrid@EditorUIDesignerSession@ya@@QEAAX_N@Z  # public: void __cdecl ya::EditorUIDesignerSession::setSnapToGrid(bool) __ptr64
+?setThumbnailSize@FileExplorer@ya@@QEAAXM@Z  # public: void __cdecl ya::FileExplorer::setThumbnailSize(float) __ptr64
+?setUndoStack@EditorViewportGizmoController@ya@@QEAAXPEAVUndoStack@2@@Z  # public: void __cdecl ya::EditorViewportGizmoController::setUndoStack(class ya::U
+?setUnsavedGuard@EditorLayer@ya@@QEAAXV?$function@$$A6AXV?$function@$$A6AXXZ@std@@@Z@std@@@Z  # public: void __cdecl ya::EditorLayer::setUnsavedGuard(class std::function<void _
+?setVec3Setter@PropertyHandle@ya@@QEAAXV?$function@$$A6AXPEAXAEBU?$vec@$02M$0A@@glm@@@Z@std@@@Z  # public: void __cdecl ya::PropertyHandle::setVec3Setter(class std::function<void 
+?setViewMode@FileExplorer@ya@@QEAAXW4ViewMode@12@@Z  # public: void __cdecl ya::FileExplorer::setViewMode(enum ya::FileExplorer::ViewMo
+?setViewportContext@EditorLayer@ya@@QEAAXAEBURenderViewportSnapshot@2@@Z  # public: void __cdecl ya::EditorLayer::setViewportContext(struct ya::RenderViewpo
+?setViewportDisplayImage@EditorLayer@ya@@QEAAXV?$shared_ptr@UImageResource@ya@@@std@@@Z  # public: void __cdecl ya::EditorLayer::setViewportDisplayImage(class std::shared_
+?setViewportHost@EditorSurface@ya@@UEAAXPEAUIEditorViewportHost@2@@Z  # public: virtual void __cdecl ya::EditorSurface::setViewportHost(struct ya::IEdit
+?setViewportHoverFocus@EditorLayer@ya@@QEAAX_N0@Z  # public: void __cdecl ya::EditorLayer::setViewportHoverFocus(bool,bool) __ptr64
+?setViewportPixelDensity@EditorLayer@ya@@QEAAXM@Z  # public: void __cdecl ya::EditorLayer::setViewportPixelDensity(float) __ptr64
+?setViewportPreviewImage@EditorLayer@ya@@QEAAXV?$shared_ptr@UTexture@ya@@@std@@@Z  # public: void __cdecl ya::EditorLayer::setViewportPreviewImage(class std::shared_
+?setViewportSamplerType@EditorLayer@ya@@QEAAXH@Z  # public: void __cdecl ya::EditorLayer::setViewportSamplerType(int) __ptr64
+?shouldCaptureInput@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::shouldCaptureInput(void)const __ptr64
+?shouldShowViewportCameraOverlay@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::shouldShowViewportCameraOverlay(void)const
+?showContentBrowser@EditorSurface@ya@@QEAAXXZ  # public: void __cdecl ya::EditorSurface::showContentBrowser(void) __ptr64
+?showUIDesignerCanvas@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::showUIDesignerCanvas(void) __ptr64
+?shutdown@EditorGameUIPreview@ya@@QEAAXXZ  # public: void __cdecl ya::EditorGameUIPreview::shutdown(void) __ptr64
+?shutdown@EditorPlaySession@ya@@QEAAXAEAUApp@2@@Z  # public: void __cdecl ya::EditorPlaySession::shutdown(struct ya::App & __ptr64) _
+?shutdown@EditorSurface@ya@@QEAAXXZ  # public: void __cdecl ya::EditorSurface::shutdown(void) __ptr64
+?shutdown@EditorWindowSession@ya@@QEAAXXZ  # public: void __cdecl ya::EditorWindowSession::shutdown(void) __ptr64
+?size@EditorDocumentRegistry@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::EditorDocumentRegistry::size(void)const __p
+?slot@PropertyHandle@ya@@QEBAAEBUFPropertySlot@reflection@2@XZ  # public: struct ya::reflection::FPropertySlot const & __ptr64 __cdecl ya::Propert
+?snapAxis@EditorUIDesignerSession@ya@@AEBAMM@Z  # private: float __cdecl ya::EditorUIDesignerSession::snapAxis(float)const __ptr64
+?snapGridSize@EditorUIDesignerSession@ya@@QEBAMXZ  # public: float __cdecl ya::EditorUIDesignerSession::snapGridSize(void)const __ptr
+?snapOffset@EditorUIDesignerSession@ya@@AEBA?AU?$vec@$01M$0A@@glm@@U34@@Z  # private: struct glm::vec<2,float,0> __cdecl ya::EditorUIDesignerSession::snapOff
+?snapshot@EditorSurface@ya@@QEBAAEBUUIFrameSnapshot@2@XZ  # public: struct ya::UIFrameSnapshot const & __ptr64 __cdecl ya::EditorSurface::sn
+?snapshot@EditorWindowSession@ya@@QEBAAEBUUIFrameSnapshot@2@XZ  # public: struct ya::UIFrameSnapshot const & __ptr64 __cdecl ya::EditorWindowSessi
+?stop@EditorSequencePlayer@ya@@QEAAIXZ  # public: unsigned int __cdecl ya::EditorSequencePlayer::stop(void) __ptr64
+?stopAudioPreview@EditorLayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorLayer::stopAudioPreview(void) __ptr64
+?structureFingerprint@EditorAutoPropertySection@ya@@AEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # private: class std::basic_string<char,struct std::char_traits<char>,class std::a
+?surface@EditorWindowSession@ya@@QEAAAEAUEditorSurface@2@XZ  # public: struct ya::EditorSurface & __ptr64 __cdecl ya::EditorWindowSession::surf
+?surface@EditorWindowSession@ya@@QEBAAEBUEditorSurface@2@XZ  # public: struct ya::EditorSurface const & __ptr64 __cdecl ya::EditorWindowSession
+?switchToMountPoint@FileExplorer@ya@@AEAAXPEAUMountPoint@12@@Z  # private: void __cdecl ya::FileExplorer::switchToMountPoint(struct ya::FileExplor
+?sync@EditorAutoPropertySection@ya@@QEAAXAEAUWidgetTree@2@@Z  # public: void __cdecl ya::EditorAutoPropertySection::sync(struct ya::WidgetTree &
+?sync@EditorFilePickerDialog@ya@@AEAAXAEAUWidgetTree@2@@Z  # private: void __cdecl ya::EditorFilePickerDialog::sync(struct ya::WidgetTree & _
+?sync@EditorMeshRendererSection@ya@@QEAAXAEAUWidgetTree@2@@Z  # public: void __cdecl ya::EditorMeshRendererSection::sync(struct ya::WidgetTree &
+?sync@EditorSettingsDialog@ya@@AEAAXAEAUWidgetTree@2@@Z  # private: void __cdecl ya::EditorSettingsDialog::sync(struct ya::WidgetTree & __p
+?sync@EditorSpriteAnimationSection@ya@@QEAAXAEAUWidgetTree@2@@Z  # public: void __cdecl ya::EditorSpriteAnimationSection::sync(struct ya::WidgetTre
+?syncChromeTopInset@EditorSurface@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSurface::syncChromeTopInset(void) __ptr64
+?syncDebugSlotState@EditorLayer@ya@@AEAAXAEBUSlot@RenderViewportDebugCatalog@2@AEAUImageSlotState@12@@Z  # private: void __cdecl ya::EditorLayer::syncDebugSlotState(struct ya::RenderViewp
+?syncDesignResolutionFromProject@EditorLayer@ya@@AEAAXXZ  # private: void __cdecl ya::EditorLayer::syncDesignResolutionFromProject(void) __p
+?syncEditorSettingsFromConfig@EditorLayer@ya@@AEAAXXZ  # private: void __cdecl ya::EditorLayer::syncEditorSettingsFromConfig(void) __ptr6
+?syncField@EditorAnimationSetTab@ya@@AEAAXAEAUUITextField@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: void __cdecl ya::EditorAnimationSetTab::syncField(struct ya::UITextFiel
+?syncHost@EditorViewportGizmoController@ya@@QEAAXAEBUFEditorViewportHostState@2@@Z  # public: void __cdecl ya::EditorViewportGizmoController::syncHost(struct ya::FEdi
+?syncHost@EditorViewportOverlayHost@ya@@QEAAXAEBUFEditorViewportHostState@2@@Z  # public: void __cdecl ya::EditorViewportOverlayHost::syncHost(struct ya::FEditorV
+?syncPageTabs@EditorSurface@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSurface::syncPageTabs(void) __ptr64
+?syncViewportHostState@EditorSurface@ya@@AEAAXAEBUFEditorSurfaceContext@2@@Z  # private: void __cdecl ya::EditorSurface::syncViewportHostState(struct ya::FEdito
+?syncWindowTitle@EditorSurface@ya@@AEAAXXZ  # private: void __cdecl ya::EditorSurface::syncWindowTitle(void) __ptr64
+?takeKeyboardFocus@EditorViewportTab@ya@@UEAAXXZ  # public: virtual void __cdecl ya::EditorViewportTab::takeKeyboardFocus(void) __pt
+?targetDirectory@EditorFilePickerDialog@ya@@AEBA?AVpath@filesystem@std@@XZ  # private: class std::filesystem::path __cdecl ya::EditorFilePickerDialog::targetD
+?tearOffEditorPanelToNativeWindow@ya@@YA?AUFEditorTearOffResult@1@AEAUFEditorNativeTearOff@1@AEAUEditorWindowSession@1@AEAUFDockContext@1@_KAEBUFEditorTearOffGeometry@1@@Z  # struct ya::FEditorTearOffResult __cdecl ya::tearOffEditorPanelToNativeWindow(str
+?tick@EditorAnimationSetTab@ya@@UEAAXM@Z  # public: virtual void __cdecl ya::EditorAnimationSetTab::tick(float) __ptr64
+?tick@EditorSequenceTab@ya@@UEAAXM@Z  # public: virtual void __cdecl ya::EditorSequenceTab::tick(float) __ptr64
+?tick@EditorSurface@ya@@QEAAXAEBUFEditorSurfaceContext@2@M@Z  # public: void __cdecl ya::EditorSurface::tick(struct ya::FEditorSurfaceContext co
+?tick@EditorWindowSession@ya@@QEAAXAEBUFEditorSurfaceContext@2@M@Z  # public: void __cdecl ya::EditorWindowSession::tick(struct ya::FEditorSurfaceCont
+?tickSection@EditorSpriteAnimationSection@ya@@QEAAXM@Z  # public: void __cdecl ya::EditorSpriteAnimationSection::tickSection(float) __ptr6
+?tileBrush@EditorLayer@ya@@QEAAAEAVEditorTileBrushController@2@XZ  # public: class ya::EditorTileBrushController & __ptr64 __cdecl ya::EditorLayer::t
+?tileBrush@EditorLayer@ya@@QEBAAEBVEditorTileBrushController@2@XZ  # public: class ya::EditorTileBrushController const & __ptr64 __cdecl ya::EditorLa
+?timeSeconds@EditorSequencePlayer@ya@@QEBANXZ  # public: double __cdecl ya::EditorSequencePlayer::timeSeconds(void)const __ptr64
+?toggleDesignerHidden@EditorUIDesignerSession@ya@@QEAAXAEBV?$vector@_KV?$allocator@_K@std@@@std@@@Z  # public: void __cdecl ya::EditorUIDesignerSession::toggleDesignerHidden(class std
+?tree@EditorSurface@ya@@QEBAPEAUWidgetTree@2@XZ  # public: struct ya::WidgetTree * __ptr64 __cdecl ya::EditorSurface::tree(void)con
+?tree@EditorWindowSession@ya@@QEBAPEAUWidgetTree@2@XZ  # public: struct ya::WidgetTree * __ptr64 __cdecl ya::EditorWindowSession::tree(vo
+?tryGetAssetPath@PropertyHandle@ya@@QEBA_NAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::PropertyHandle::tryGetAssetPath(class std::basic_string
+?tryGetColor@PropertyHandle@ya@@QEBA_NAEAU?$vec@$03M$0A@@glm@@@Z  # public: bool __cdecl ya::PropertyHandle::tryGetColor(struct glm::vec<4,float,0> 
+?tryGetEnumIndex@PropertyHandle@ya@@QEBA_NAEAH@Z  # public: bool __cdecl ya::PropertyHandle::tryGetEnumIndex(int & __ptr64)const __p
+?tryGetInteger@PropertyHandle@ya@@QEBA_NAEA_J@Z  # public: bool __cdecl ya::PropertyHandle::tryGetInteger(__int64 & __ptr64)const _
+?tryGetManipulateSpec@PropertyEditorMetadata@ya@@SA_NAEBUProperty@@AEAUManipulateSpec@Meta@reflection@2@@Z  # public: static bool __cdecl ya::PropertyEditorMetadata::tryGetManipulateSpec(str
+?tryGetManipulateSpec@PropertyHandle@ya@@QEBA_NAEAUManipulateSpec@Meta@reflection@2@@Z  # public: bool __cdecl ya::PropertyHandle::tryGetManipulateSpec(struct ya::reflect
+?uiDocumentStore@EditorLayer@ya@@QEBAPEAUUIDocumentStore@2@XZ  # public: struct ya::UIDocumentStore * __ptr64 __cdecl ya::EditorLayer::uiDocument
+?uiScriptTemplate@EditorLayer@ya@@SAPEBDXZ  # public: static char const * __ptr64 __cdecl ya::EditorLayer::uiScriptTemplate(vo
+?unbind@EditorSurface@ya@@QEAAXXZ  # public: void __cdecl ya::EditorSurface::unbind(void) __ptr64
+?undoStack@EditorUIDesignerSession@ya@@QEAAAEAVUndoStack@2@XZ  # public: class ya::UndoStack & __ptr64 __cdecl ya::EditorUIDesignerSession::undoS
+?unmountGameUIEntry@EditorLayer@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EditorLayer::unmountGameUIEntry(class std::basic_string
+?unregisterEditorUiScriptApis@ya@@YAXAEAUScriptApiRegistry@1@@Z  # void __cdecl ya::unregisterEditorUiScriptApis(struct ya::ScriptApiRegistry & __p
+?updateDebugSlotImageView@EditorLayer@ya@@AEAAXIAEBUSlot@RenderViewportDebugCatalog@2@AEAUImageSlotState@12@_N@Z  # private: void __cdecl ya::EditorLayer::updateDebugSlotImageView(unsigned int,str
+?updateDrag@EditorViewportGizmoController@ya@@QEAAXAEBU?$vec@$01M$0A@@glm@@@Z  # public: void __cdecl ya::EditorViewportGizmoController::updateDrag(struct glm::v
+?validate@SpriteAnimationSetEditModel@ya@@QEAA_NXZ  # public: bool __cdecl ya::SpriteAnimationSetEditModel::validate(void) __ptr64
+?validationError@PropertyEditorMetadata@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUFPropertySlot@reflection@2@PEBX@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?validationError@PropertyHandle@ya@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?viewOverlayHost@EditorSurface@ya@@QEAAAEAVEditorViewportOverlayHost@2@XZ  # public: class ya::EditorViewportOverlayHost & __ptr64 __cdecl ya::EditorSurface:
+?viewOverlayHost@EditorSurface@ya@@QEBAAEBVEditorViewportOverlayHost@2@XZ  # public: class ya::EditorViewportOverlayHost const & __ptr64 __cdecl ya::EditorSu
+?viewOwner@EditorViewProducer@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::EditorViewProducer::viewOwner(void)cons
+?viewportPixelDensity@EditorLayer@ya@@QEBAMXZ  # public: float __cdecl ya::EditorLayer::viewportPixelDensity(void)const __ptr64
+?viewportScene@EditorViewportGizmoController@ya@@AEBAPEAUScene@2@XZ  # private: struct ya::Scene * __ptr64 __cdecl ya::EditorViewportGizmoController::v
+?viewportSequenceCamera@EditorSequenceTab@ya@@AEAAPEAUEntity@2@AEAUScene@2@@Z  # private: struct ya::Entity * __ptr64 __cdecl ya::EditorSequenceTab::viewportSequ
+?wantsPointerCapture@EditorViewportOverlayHost@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorViewportOverlayHost::wantsPointerCapture(void)con
+?wantsTextInput@EditorSurface@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorSurface::wantsTextInput(void)const __ptr64
+?wantsTextInput@EditorWindowSession@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorWindowSession::wantsTextInput(void)const __ptr64
+?windowId@EditorWindowSession@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::EditorWindowSession::windowId(void)const __ptr6
+?windowRootDock@EditorSurface@ya@@QEBAPEAUFDockContext@2@XZ  # public: struct ya::FDockContext * __ptr64 __cdecl ya::EditorSurface::windowRootD
+?windowRootDockPtr@EditorSurface@ya@@QEBA?AV?$shared_ptr@UFDockContext@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::FDockContext> __cdecl ya::EditorSurface
+?workspaceHoldingTab@EditorDockWorkspace@ya@@AEBAPEAV12@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # private: class ya::EditorDockWorkspace * __ptr64 __cdecl ya::EditorDockWorkspace

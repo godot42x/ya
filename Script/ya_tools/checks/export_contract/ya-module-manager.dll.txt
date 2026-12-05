@@ -1,0 +1,26 @@
+# export-contract: ya-module-manager.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0ModuleManager@ya@@QEAA@XZ  # public: __cdecl ya::ModuleManager::ModuleManager(void) __ptr64
+??1ModuleManager@ya@@QEAA@XZ  # public: __cdecl ya::ModuleManager::~ModuleManager(void) __ptr64
+?addManifest@ModuleManager@ya@@QEAA_NAEBVpath@filesystem@std@@@Z  # public: bool __cdecl ya::ModuleManager::addManifest(class std::filesystem::path 
+?addManifest@ModuleManager@ya@@QEAA_NUFModuleManifest@2@@Z  # public: bool __cdecl ya::ModuleManager::addManifest(struct ya::FModuleManifest) 
+?getLoadedModules@ModuleManager@ya@@QEBA?AV?$vector@PEAUIModule@ya@@V?$allocator@PEAUIModule@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::IModule * __ptr64,class std::allocator<stru
+?load@FModuleManifest@ya@@SA?AU12@AEBVpath@filesystem@std@@@Z  # public: static struct ya::FModuleManifest __cdecl ya::FModuleManifest::load(clas
+?load@FPluginDescriptor@ya@@SA?AU12@AEBVpath@filesystem@std@@@Z  # public: static struct ya::FPluginDescriptor __cdecl ya::FPluginDescriptor::load(
+?load@FProjectDescriptor@ya@@SA?AU12@AEBVpath@filesystem@std@@@Z  # public: static struct ya::FProjectDescriptor __cdecl ya::FProjectDescriptor::loa
+?loadAll@ModuleManager@ya@@QEAA_NXZ  # public: bool __cdecl ya::ModuleManager::loadAll(void) __ptr64
+?moduleKindName@ya@@YAPEBDW4EModuleKind@1@@Z  # char const * __ptr64 __cdecl ya::moduleKindName(enum ya::EModuleKind)
+?queryInterface@ModuleManager@ya@@QEBAPEAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@_K@Z  # public: void * __ptr64 __cdecl ya::ModuleManager::queryInterface(class std::basi
+?queryInterfaces@ModuleManager@ya@@QEBA?AV?$vector@PEAXV?$allocator@PEAX@std@@@std@@_K@Z  # public: class std::vector<void * __ptr64,class std::allocator<void * __ptr64> > 
+?resolve@ModuleManager@ya@@QEAA_NAEBV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@@Z  # public: bool __cdecl ya::ModuleManager::resolve(class std::vector<class std::bas
+?resolvePath@FProjectDescriptor@ya@@QEBA?AVpath@filesystem@std@@AEBV345@@Z  # public: class std::filesystem::path __cdecl ya::FProjectDescriptor::resolvePath(
+?setReflectionBridge@ModuleManager@ya@@QEAAXUFReflectionModuleBridge@2@@Z  # public: void __cdecl ya::ModuleManager::setReflectionBridge(struct ya::FReflecti
+?startAll@ModuleManager@ya@@QEAA_NAEBUFEngineContext@2@@Z  # public: bool __cdecl ya::ModuleManager::startAll(struct ya::FEngineContext const
+?stopAll@ModuleManager@ya@@QEAAXXZ  # public: void __cdecl ya::ModuleManager::stopAll(void) __ptr64
+?unloadAll@ModuleManager@ya@@QEAAXXZ  # public: void __cdecl ya::ModuleManager::unloadAll(void) __ptr64

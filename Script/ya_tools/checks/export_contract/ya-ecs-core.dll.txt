@@ -1,0 +1,38 @@
+# export-contract: ya-ecs-core.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0Entity@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::Entity::Entity(struct ya::Entity const & __ptr64) __ptr64
+??0Entity@ya@@QEAA@W4entity@entt@@PEAUScene@1@PEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@3@@Z  # public: __cdecl ya::Entity::Entity(enum entt::entity,struct ya::Scene * __ptr64,
+??0Entity@ya@@QEAA@XZ  # public: __cdecl ya::Entity::Entity(void) __ptr64
+??1ECSRegistry@ya@@QEAA@XZ  # public: __cdecl ya::ECSRegistry::~ECSRegistry(void) __ptr64
+??1Entity@ya@@QEAA@XZ  # public: __cdecl ya::Entity::~Entity(void) __ptr64
+??4Entity@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::Entity & __ptr64 __cdecl ya::Entity::operator=(struct ya::Ent
+??8Entity@ya@@QEBA_NAEBU01@@Z  # public: bool __cdecl ya::Entity::operator==(struct ya::Entity const & __ptr64)co
+??9Entity@ya@@QEBA_NAEBU01@@Z  # public: bool __cdecl ya::Entity::operator!=(struct ya::Entity const & __ptr64)co
+??BEntity@ya@@QEBA?AW4entity@entt@@XZ  # public: __cdecl ya::Entity::operator enum entt::entity(void)const __ptr64
+??BEntity@ya@@QEBAIXZ  # public: __cdecl ya::Entity::operator unsigned int(void)const __ptr64
+??BEntity@ya@@QEBA_NXZ  # public: __cdecl ya::Entity::operator bool(void)const __ptr64
+?__ensure_reflection_registered@Entity@ya@@SAXXZ  # public: static void __cdecl ya::Entity::__ensure_reflection_registered(void)
+?_reflect_helper_instance@Entity@ya@@0Ureflection_detail@12@A  # private: static struct ya::Entity::reflection_detail ya::Entity::_reflect_helper
+?addComponentByName@Entity@ya@@QEAAPEAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void * __ptr64 __cdecl ya::Entity::addComponentByName(class std::basic_s
+?assembleComponentJson@ya@@YA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@PEBX_KV?$basic_string_view@DU?$char_traits@D@std@@@std@@P6AXAEAV234@12@Z@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
+?componentUsesReflection@ya@@YA_N_K@Z  # bool __cdecl ya::componentUsesReflection(unsigned __int64)
+?entityIsSceneValid@detail@ya@@YA_NAEBUEntity@2@@Z  # bool __cdecl ya::detail::entityIsSceneValid(struct ya::Entity const & __ptr64)
+?entityRenameViaScene@detail@ya@@YAXAEAUEntity@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # void __cdecl ya::detail::entityRenameViaScene(struct ya::Entity & __ptr64,class 
+?get@ECSRegistry@ya@@SAAEAU12@XZ  # public: static struct ya::ECSRegistry & __ptr64 __cdecl ya::ECSRegistry::get(voi
+?get@SceneBus@ya@@SAAEAU12@XZ  # public: static struct ya::SceneBus & __ptr64 __cdecl ya::SceneBus::get(void)
+?getHandle@Entity@ya@@QEBA?AW4entity@entt@@XZ  # public: enum entt::entity __cdecl ya::Entity::getHandle(void)const __ptr64
+?getId@Entity@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::Entity::getId(void)const __ptr64
+?getName@Entity@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getRegistry@Entity@ya@@QEBAPEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@XZ  # public: class entt::basic_registry<enum entt::entity,class std::allocator<enum e
+?getScene@Entity@ya@@QEBAPEAUScene@2@XZ  # public: struct ya::Scene * __ptr64 __cdecl ya::Entity::getScene(void)const __ptr
+?isValid@Entity@ya@@QEBA_NXZ  # public: bool __cdecl ya::Entity::isValid(void)const __ptr64
+?readComponentJson@ya@@YAXPEAX_KAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # void __cdecl ya::readComponentJson(void * __ptr64,unsigned __int64,class nlohman
+?removeComponentByName@Entity@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::Entity::removeComponentByName(class std::basic_string<c
+?setEntitySceneBridge@detail@ya@@YAXP6AXAEAUEntity@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@ZP6A_NAEBU32@@Z@Z  # void __cdecl ya::detail::setEntitySceneBridge(void (__cdecl*)(struct ya::Entity 
+?setName@Entity@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::Entity::setName(class std::basic_string<char,struct std

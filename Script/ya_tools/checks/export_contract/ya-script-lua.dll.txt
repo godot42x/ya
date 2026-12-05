@@ -1,0 +1,91 @@
+# export-contract: ya-script-lua.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0LuaScriptAssetRef@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::LuaScriptAssetRef::LuaScriptAssetRef(struct ya::LuaScriptAss
+??0LuaScriptAssetRef@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::LuaScriptAssetRef::LuaScriptAssetRef(struct ya::LuaScriptAss
+??0LuaScriptAssetRef@ya@@QEAA@XZ  # public: __cdecl ya::LuaScriptAssetRef::LuaScriptAssetRef(void) __ptr64
+??0LuaScriptingSystem@ya@@QEAA@XZ  # public: __cdecl ya::LuaScriptingSystem::LuaScriptingSystem(void) __ptr64
+??1LuaScriptAssetRef@ya@@UEAA@XZ  # public: virtual __cdecl ya::LuaScriptAssetRef::~LuaScriptAssetRef(void) __ptr64
+??1LuaScriptingSystem@ya@@UEAA@XZ  # public: virtual __cdecl ya::LuaScriptingSystem::~LuaScriptingSystem(void) __ptr6
+??4LuaScriptAssetRef@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::LuaScriptAssetRef & __ptr64 __cdecl ya::LuaScriptAssetRef::op
+??4LuaScriptAssetRef@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::LuaScriptAssetRef & __ptr64 __cdecl ya::LuaScriptAssetRef::op
+??_7LuaScriptAssetRef@ya@@6B@  # const ya::LuaScriptAssetRef::`vftable'
+??_7LuaScriptingSystem@ya@@6B@  # const ya::LuaScriptingSystem::`vftable'
+?__ensure_reflection_registered@LuaScriptAssetRef@ya@@SAXXZ  # public: static void __cdecl ya::LuaScriptAssetRef::__ensure_reflection_registere
+?_reflect_helper_instance@LuaScriptAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::LuaScriptAssetRef::reflection_detail ya::LuaScriptAss
+?appendDefaultModuleSearchPaths@ya@@YAXAEAVstate@sol@@PEAUVirtualFileSystem@@@Z  # void __cdecl ya::appendDefaultModuleSearchPaths(class sol::state & __ptr64,struc
+?applyScriptPropertyOverrides@ya@@YAXAEBUScriptInstance@1@V?$basic_table_core@$0A@V?$basic_reference@$0A@@sol@@@sol@@AEAVstate@4@@Z  # void __cdecl ya::applyScriptPropertyOverrides(struct ya::ScriptInstance const & 
+?assetTypeDesc@LuaScriptAssetRef@ya@@UEBA?AUAssetTypeDesc@2@XZ  # public: virtual struct ya::AssetTypeDesc __cdecl ya::LuaScriptAssetRef::assetTyp
+?bindChunk@LuaScriptingSystem@ya@@AEAA_NAEAUScriptInstance@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: bool __cdecl ya::LuaScriptingSystem::bindChunk(struct ya::ScriptInstanc
+?call@LuaScriptingSystem@ya@@QEAA_NAEAUScriptInstance@2@W4ELuaScriptCallback@2@M@Z  # public: bool __cdecl ya::LuaScriptingSystem::call(struct ya::ScriptInstance & __
+?callEachLoaded@LuaScriptingSystem@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$span@$$CBVMetaValue@refl@@$0?0@4@@Z  # public: bool __cdecl ya::LuaScriptingSystem::callEachLoaded(class std::basic_str
+?callEntityScript@ya@@YA?AVMetaValue@refl@@AEAUEntity@1@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$span@$$CBVMetaValue@refl@@$0?0@6@@Z  # class refl::MetaValue __cdecl ya::callEntityScript(struct ya::Entity & __ptr64,c
+?callLoadedWorldScripts@ya@@YA_NAEAUIWorldScriptRuntime@1@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$span@$$CBVMetaValue@refl@@$0?0@4@@Z  # bool __cdecl ya::callLoadedWorldScripts(struct ya::IWorldScriptRuntime & __ptr64
+?callNamed@LuaScriptingSystem@ya@@QEAA?AVMetaValue@refl@@AEAUScriptInstance@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$span@$$CBVMetaValue@refl@@$0?0@7@W4ENamedCallError@2@@Z  # public: class refl::MetaValue __cdecl ya::LuaScriptingSystem::callNamed(struct y
+?callScriptInstance@ya@@YA_NAEAUIWorldScriptRuntime@1@AEAUScriptInstance@1@W4EScriptCallback@1@M@Z  # bool __cdecl ya::callScriptInstance(struct ya::IWorldScriptRuntime & __ptr64,str
+?callScriptInstanceNamed@ya@@YA?AVMetaValue@refl@@AEAUIWorldScriptRuntime@1@AEAUScriptInstance@1@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$span@$$CBVMetaValue@refl@@$0?0@7@_N@Z  # class refl::MetaValue __cdecl ya::callScriptInstanceNamed(struct ya::IWorldScrip
+?captureScriptProperties@ya@@YAXAEAUScriptInstance@1@V?$basic_table_core@$0A@V?$basic_reference@$0A@@sol@@@sol@@@Z  # void __cdecl ya::captureScriptProperties(struct ya::ScriptInstance & __ptr64,cla
+?createScriptPropertyPreview@ya@@YAPEAUIScriptPropertyPreview@1@XZ  # struct ya::IScriptPropertyPreview * __ptr64 __cdecl ya::createScriptPropertyPrev
+?destroy@LuaScriptingSystem@ya@@QEAAXAEAUScriptInstance@2@@Z  # public: void __cdecl ya::LuaScriptingSystem::destroy(struct ya::ScriptInstance &
+?destroyAll@LuaScriptingSystem@ya@@QEAAXXZ  # public: void __cdecl ya::LuaScriptingSystem::destroyAll(void) __ptr64
+?destroyScriptInstance@ya@@YAXAEAUIWorldScriptRuntime@1@AEAUScriptInstance@1@@Z  # void __cdecl ya::destroyScriptInstance(struct ya::IWorldScriptRuntime & __ptr64,
+?destroyScriptPropertyPreview@ya@@YAXPEAUIScriptPropertyPreview@1@@Z  # void __cdecl ya::destroyScriptPropertyPreview(struct ya::IScriptPropertyPreview 
+?disableHotReload@LuaScriptingSystem@ya@@QEAAXXZ  # public: void __cdecl ya::LuaScriptingSystem::disableHotReload(void) __ptr64
+?dropInstance@LuaScriptingSystem@ya@@UEAAX_K@Z  # public: virtual void __cdecl ya::LuaScriptingSystem::dropInstance(unsigned __int
+?dropLuaScriptLive@ya@@YAX_K@Z  # void __cdecl ya::dropLuaScriptLive(unsigned __int64)
+?enableHotReload@LuaScriptingSystem@ya@@QEAAXXZ  # public: void __cdecl ya::LuaScriptingSystem::enableHotReload(void) __ptr64
+?entityScriptSelf@ya@@YA?AUScriptSelfHandle@script@1@AEAUIWorldScriptRuntime@1@AEAUEntity@1@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # struct ya::script::ScriptSelfHandle __cdecl ya::entityScriptSelf(struct ya::IWor
+?eraseLive@LuaScriptingSystem@ya@@AEAAX_K@Z  # private: void __cdecl ya::LuaScriptingSystem::eraseLive(unsigned __int64) __ptr6
+?exportPersistentState@LuaScriptingSystem@ya@@UEAA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: virtual class std::basic_string<char,struct std::char_traits<char>,class
+?findLive@LuaScriptingSystem@ya@@AEAAPEAULuaInstanceLive@2@_K@Z  # private: struct ya::LuaInstanceLive * __ptr64 __cdecl ya::LuaScriptingSystem::fi
+?findLive@LuaScriptingSystem@ya@@AEBAPEBULuaInstanceLive@2@_K@Z  # private: struct ya::LuaInstanceLive const * __ptr64 __cdecl ya::LuaScriptingSyst
+?flushPersistentScripts@LuaScriptingSystem@ya@@UEAAXXZ  # public: virtual void __cdecl ya::LuaScriptingSystem::flushPersistentScripts(void
+?holdFunction@LuaScriptingSystem@ya@@QEAA_KPEAUlua_State@@H@Z  # public: unsigned __int64 __cdecl ya::LuaScriptingSystem::holdFunction(struct lua
+?hostOf@LuaScriptingSystem@ya@@AEBAPEAUIScriptInstanceHost@2@AEBUScriptInstance@2@@Z  # private: struct ya::IScriptInstanceHost * __ptr64 __cdecl ya::LuaScriptingSystem
+?importPersistentState@LuaScriptingSystem@ya@@UEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: virtual bool __cdecl ya::LuaScriptingSystem::importPersistentState(class
+?init@LuaScriptingSystem@ya@@UEAAXXZ  # public: virtual void __cdecl ya::LuaScriptingSystem::init(void) __ptr64
+?installLuaScriptBackend@ya@@YAXXZ  # void __cdecl ya::installLuaScriptBackend(void)
+?invokeFunction@LuaScriptingSystem@ya@@SAX_K0V?$span@$$CBVMetaValue@refl@@$0?0@std@@@Z  # public: static void __cdecl ya::LuaScriptingSystem::invokeFunction(unsigned __in
+?isLuaScriptObject@ya@@YA_NPEAUlua_State@@H@Z  # bool __cdecl ya::isLuaScriptObject(struct lua_State * __ptr64,int)
+?liveCount@LuaScriptingSystem@ya@@QEAA_KXZ  # public: unsigned __int64 __cdecl ya::LuaScriptingSystem::liveCount(void) __ptr64
+?liveIds@LuaScriptingSystem@ya@@AEBA?AV?$vector@_KV?$allocator@_K@std@@@std@@XZ  # private: class std::vector<unsigned __int64,class std::allocator<unsigned __int6
+?load@LuaScriptingSystem@ya@@QEAA_NAEAUScriptInstance@2@V?$unique_ptr@UIScriptInstanceHost@ya@@U?$default_delete@UIScriptInstanceHost@ya@@@std@@@std@@@Z  # public: bool __cdecl ya::LuaScriptingSystem::load(struct ya::ScriptInstance & __
+?loadScriptInstance@ya@@YA_NAEAUIWorldScriptRuntime@1@AEAUScriptInstance@1@V?$unique_ptr@UIScriptInstanceHost@ya@@U?$default_delete@UIScriptInstanceHost@ya@@@std@@@std@@@Z  # bool __cdecl ya::loadScriptInstance(struct ya::IWorldScriptRuntime & __ptr64,str
+?lua@LuaScriptingSystem@ya@@QEAAAEAVstate@sol@@XZ  # public: class sol::state & __ptr64 __cdecl ya::LuaScriptingSystem::lua(void) __p
+?markSaveRestored@LuaScriptingSystem@ya@@UEAAXXZ  # public: virtual void __cdecl ya::LuaScriptingSystem::markSaveRestored(void) __pt
+?onEntityDestroying@LuaScriptingSystem@ya@@UEAAXAEAUEntity@2@@Z  # public: virtual void __cdecl ya::LuaScriptingSystem::onEntityDestroying(struct y
+?onStop@LuaScriptingSystem@ya@@UEAAXXZ  # public: virtual void __cdecl ya::LuaScriptingSystem::onStop(void) __ptr64
+?onUpdate@LuaScriptingSystem@ya@@UEAAXM@Z  # public: virtual void __cdecl ya::LuaScriptingSystem::onUpdate(float) __ptr64
+?persistentState@LuaScriptingSystem@ya@@QEAA?AV?$basic_table_core@$0A@V?$basic_reference@$0A@@sol@@@sol@@XZ  # public: class sol::basic_table_core<0,class sol::basic_reference<0> > __cdecl ya
+?pushHeldFunction@LuaScriptingSystem@ya@@SAXPEAUlua_State@@_K@Z  # public: static void __cdecl ya::LuaScriptingSystem::pushHeldFunction(struct lua_
+?pushLiveSelf@LuaScriptingSystem@ya@@SAXPEAUlua_State@@_K@Z  # public: static void __cdecl ya::LuaScriptingSystem::pushLiveSelf(struct lua_Stat
+?pushLuaValue@ya@@YAHPEAUlua_State@@AEBVMetaValue@refl@@@Z  # int __cdecl ya::pushLuaValue(struct lua_State * __ptr64,class refl::MetaValue co
+?readSource@LuaScriptingSystem@ya@@AEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV34@@Z  # private: bool __cdecl ya::LuaScriptingSystem::readSource(class std::basic_string
+?rebind@LuaScriptAssetRef@ya@@UEAAXXZ  # public: virtual void __cdecl ya::LuaScriptAssetRef::rebind(void) __ptr64
+?registerEntityScriptCall@ya@@YAXXZ  # void __cdecl ya::registerEntityScriptCall(void)
+?registerLuaScriptBindings@ya@@YAXVstate_view@sol@@@Z  # void __cdecl ya::registerLuaScriptBindings(class sol::state_view)
+?releaseFunction@LuaScriptingSystem@ya@@SAX_K@Z  # public: static void __cdecl ya::LuaScriptingSystem::releaseFunction(unsigned __i
+?reloadInstance@LuaScriptingSystem@ya@@AEAA_NPEAUIScriptInstanceHost@2@_KAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: bool __cdecl ya::LuaScriptingSystem::reloadInstance(struct ya::IScriptI
+?reloadScript@LuaScriptingSystem@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::LuaScriptingSystem::reloadScript(class std::basic_strin
+?resetPersistentState@LuaScriptingSystem@ya@@UEAAXXZ  # public: virtual void __cdecl ya::LuaScriptingSystem::resetPersistentState(void) 
+?retainFunction@LuaScriptingSystem@ya@@SAX_K@Z  # public: static void __cdecl ya::LuaScriptingSystem::retainFunction(unsigned __in
+?retainInstanceFunction@ya@@YA_N_KUScriptFnHandle@script@1@@Z  # bool __cdecl ya::retainInstanceFunction(unsigned __int64,struct ya::script::Scri
+?runtimeIdOfSelf@LuaScriptingSystem@ya@@QEBA_KPEAUlua_State@@H@Z  # public: unsigned __int64 __cdecl ya::LuaScriptingSystem::runtimeIdOfSelf(struct 
+?saveRestored@LuaScriptingSystem@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::LuaScriptingSystem::saveRestored(void)const __p
+?scriptFunctionAlive@ya@@YA_NUScriptFnHandle@script@1@@Z  # bool __cdecl ya::scriptFunctionAlive(struct ya::script::ScriptFnHandle)
+?scriptInstanceListenerOwner@ya@@YA?AV?$shared_ptr@X@std@@_K@Z  # class std::shared_ptr<void> __cdecl ya::scriptInstanceListenerOwner(unsigned __i
+?selfOf@LuaScriptingSystem@ya@@QEBA?AV?$basic_table_core@$0A@V?$basic_reference@$0A@@sol@@@sol@@_K@Z  # public: class sol::basic_table_core<0,class sol::basic_reference<0> > __cdecl ya
+?setRuntimeServices@LuaScriptingSystem@ya@@QEAAXUWorldScriptServices@2@@Z  # public: void __cdecl ya::LuaScriptingSystem::setRuntimeServices(struct ya::World
+?setServices@LuaScriptingSystem@ya@@UEAAXUWorldScriptServices@2@@Z  # public: virtual void __cdecl ya::LuaScriptingSystem::setServices(struct ya::Worl
+?shutdown@LuaScriptingSystem@ya@@UEAAXXZ  # public: virtual void __cdecl ya::LuaScriptingSystem::shutdown(void) __ptr64
+?sol_lua_get@ya@@YA?AULuaScriptObject@1@U?$types@ULuaScriptObject@ya@@@sol@@PEAUlua_State@@HAEAUrecord@stack@4@@Z  # struct ya::LuaScriptObject __cdecl ya::sol_lua_get(struct sol::types<struct ya::
+?sol_lua_push@ya@@YAHPEAUlua_State@@AEBULuaScriptObject@1@@Z  # int __cdecl ya::sol_lua_push(struct lua_State * __ptr64,struct ya::LuaScriptObje
+?systemForState@LuaScriptingSystem@ya@@SAPEAU12@PEAUlua_State@@@Z  # public: static struct ya::LuaScriptingSystem * __ptr64 __cdecl ya::LuaScriptingS
+?toScriptValue@ya@@YA?AVMetaValue@refl@@PEAUlua_State@@H_K@Z  # class refl::MetaValue __cdecl ya::toScriptValue(struct lua_State * __ptr64,int,u
+?treeRanks@LuaScriptingSystem@ya@@AEAAAEBV?$vector@IV?$allocator@I@std@@@std@@AEAUScene@2@@Z  # private: class std::vector<unsigned int,class std::allocator<unsigned int> > con
+?uninstallLuaScriptBackend@ya@@YAXXZ  # void __cdecl ya::uninstallLuaScriptBackend(void)

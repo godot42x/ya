@@ -1,0 +1,53 @@
+# export-contract: ya-render-ecs-adapters.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0CompanionManager@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::CompanionManager::CompanionManager(struct ya::CompanionManag
+??0CompanionManager@ya@@QEAA@PEAVLinkageFramework@1@@Z  # public: __cdecl ya::CompanionManager::CompanionManager(class ya::LinkageFramewor
+??0MaterialRenderLinkageRule@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::MaterialRenderLinkageRule::MaterialRenderLinkageRule(struct 
+??0MaterialRenderLinkageRule@ya@@QEAA@PEAVLinkageFramework@1@@Z  # public: __cdecl ya::MaterialRenderLinkageRule::MaterialRenderLinkageRule(class y
+??1CompanionManager@ya@@UEAA@XZ  # public: virtual __cdecl ya::CompanionManager::~CompanionManager(void) __ptr64
+??1MaterialRenderLinkageRule@ya@@UEAA@XZ  # public: virtual __cdecl ya::MaterialRenderLinkageRule::~MaterialRenderLinkageRul
+??4CompanionManager@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::CompanionManager & __ptr64 __cdecl ya::CompanionManager::oper
+??4MaterialRenderLinkageRule@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::MaterialRenderLinkageRule & __ptr64 __cdecl ya::MaterialRende
+??4RayCastMousePickingSystem@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::RayCastMousePickingSystem & __ptr64 __cdecl ya::RayCastMousePi
+??_7CompanionManager@ya@@6B@  # const ya::CompanionManager::`vftable'
+??_7MaterialRenderLinkageRule@ya@@6B@  # const ya::MaterialRenderLinkageRule::`vftable'
+?activeSpec@CompanionManager@ya@@CAPEBUCompanionSpec@2@AEBV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@5@@Z  # private: static struct ya::CompanionSpec const * __ptr64 __cdecl ya::CompanionMa
+?activeSpecs@CompanionManager@ya@@CA?AV?$vector@PEBUCompanionSpec@ya@@V?$allocator@PEBUCompanionSpec@ya@@@std@@@std@@AEBV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@6@@Z  # private: static class std::vector<struct ya::CompanionSpec const * __ptr64,class
+?disconnectScene@CompanionManager@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@@Z  # private: void __cdecl ya::CompanionManager::disconnectScene(class entt::basic_re
+?disconnectScene@MaterialRenderLinkageRule@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@@Z  # private: void __cdecl ya::MaterialRenderLinkageRule::disconnectScene(class entt:
+?drawPhysicsCollisionDebug@ya@@YAXAEAUScene@1@AEBUPhysicsDebugLineCollector@1@@Z  # void __cdecl ya::drawPhysicsCollisionDebug(struct ya::Scene & __ptr64,struct ya:
+?eachCompanion@CompanionManager@ya@@SAXAEAUScene@2@AEBV?$function@$$A6AXAEAUEntity@ya@@W4EAssetPackClass@2@@Z@std@@@Z  # public: static void __cdecl ya::CompanionManager::eachCompanion(struct ya::Scene
+?featureMaskOf@CompanionManager@ya@@SAIAEBUEntity@2@@Z  # public: static unsigned int __cdecl ya::CompanionManager::featureMaskOf(struct y
+?findCompanion@CompanionManager@ya@@SAPEAUEntity@2@AEAUScene@2@AEAU32@@Z  # public: static struct ya::Entity * __ptr64 __cdecl ya::CompanionManager::findCom
+?hostEntityIdOf@CompanionManager@ya@@SAIAEBUEntity@2@@Z  # public: static unsigned int __cdecl ya::CompanionManager::hostEntityIdOf(struct 
+?hostOf@CompanionManager@ya@@SAPEAUEntity@2@AEBU32@@Z  # public: static struct ya::Entity * __ptr64 __cdecl ya::CompanionManager::hostOf(
+?isAuthorEditable@CompanionManager@ya@@SA_NAEBUEntity@2@@Z  # public: static bool __cdecl ya::CompanionManager::isAuthorEditable(struct ya::En
+?isGeneratedCompanion@CompanionManager@ya@@SA_NAEBUEntity@2@@Z  # public: static bool __cdecl ya::CompanionManager::isGeneratedCompanion(struct ya
+?kindOf@CompanionManager@ya@@SA?AW4ECompanionKind@2@AEBUEntity@2@@Z  # public: static enum ya::ECompanionKind __cdecl ya::CompanionManager::kindOf(stru
+?makeCameraCompanionSpec@ya@@YA?AUCompanionSpec@1@AEBUCameraCompanionPolicy@1@@Z  # struct ya::CompanionSpec __cdecl ya::makeCameraCompanionSpec(struct ya::CameraCo
+?makeDirectionalLightCompanionSpec@ya@@YA?AUCompanionSpec@1@AEBULightBillboardConfig@1@@Z  # struct ya::CompanionSpec __cdecl ya::makeDirectionalLightCompanionSpec(struct ya
+?makePointLightCompanionSpec@ya@@YA?AUCompanionSpec@1@AEBULightBillboardConfig@1@@Z  # struct ya::CompanionSpec __cdecl ya::makePointLightCompanionSpec(struct ya::Ligh
+?makeSpotLightCompanionSpec@ya@@YA?AUCompanionSpec@1@AEBULightBillboardConfig@1@@Z  # struct ya::CompanionSpec __cdecl ya::makeSpotLightCompanionSpec(struct ya::Light
+?onComponentRemoved@CompanionManager@ya@@UEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@_K@Z  # public: virtual void __cdecl ya::CompanionManager::onComponentRemoved(class entt
+?onComponentRemoved@MaterialRenderLinkageRule@ya@@UEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@_K@Z  # public: virtual void __cdecl ya::MaterialRenderLinkageRule::onComponentRemoved(c
+?onHostSignal@CompanionManager@ya@@QEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@@Z  # public: void __cdecl ya::CompanionManager::onHostSignal(class entt::basic_regist
+?onMaterialEvent@MaterialRenderLinkageRule@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@@Z  # private: void __cdecl ya::MaterialRenderLinkageRule::onMaterialEvent(class entt:
+?onSceneInit@CompanionManager@ya@@UEAAXPEAUScene@2@@Z  # public: virtual void __cdecl ya::CompanionManager::onSceneInit(struct ya::Scene 
+?onSceneInit@MaterialRenderLinkageRule@ya@@UEAAXPEAUScene@2@@Z  # public: virtual void __cdecl ya::MaterialRenderLinkageRule::onSceneInit(struct y
+?onSceneUnload@CompanionManager@ya@@UEAAXPEAUScene@2@@Z  # public: virtual void __cdecl ya::CompanionManager::onSceneUnload(struct ya::Scen
+?onSceneUnload@MaterialRenderLinkageRule@ya@@UEAAXPEAUScene@2@@Z  # public: virtual void __cdecl ya::MaterialRenderLinkageRule::onSceneUnload(struct
+?onTransformSignal@CompanionManager@ya@@QEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@@Z  # public: void __cdecl ya::CompanionManager::onTransformSignal(class entt::basic_r
+?packClassOf@CompanionManager@ya@@SA?AW4EAssetPackClass@2@AEBUEntity@2@@Z  # public: static enum ya::EAssetPackClass __cdecl ya::CompanionManager::packClassO
+?pickEntity@RayCastMousePickingSystem@ya@@SAPEAUEntity@2@PEAUScene@2@MMMMU?$mat@$03$03M$0A@@glm@@1@Z  # public: static struct ya::Entity * __ptr64 __cdecl ya::RayCastMousePickingSystem
+?raycast@RayCastMousePickingSystem@ya@@SA?AV?$optional@URaycastHit@ya@@@std@@PEAUScene@2@AEBURay@2@@Z  # public: static class std::optional<struct ya::RaycastHit> __cdecl ya::RayCastMou
+?raycastBillboards@RayCastMousePickingSystem@ya@@SA?AV?$optional@URaycastHit@ya@@@std@@PEAUScene@2@AEBURay@2@AEBU?$mat@$03$03M$0A@@glm@@AEBU?$vec@$02M$0A@@8@MW4AppState@2@@Z  # public: static class std::optional<struct ya::RaycastHit> __cdecl ya::RayCastMou
+?reconcileNow@CompanionManager@ya@@SAXAEAUScene@2@W4entity@entt@@@Z  # public: static void __cdecl ya::CompanionManager::reconcileNow(struct ya::Scene 
+?reconcileScene@CompanionManager@ya@@CAXAEAUScene@2@W4entity@entt@@@Z  # private: static void __cdecl ya::CompanionManager::reconcileScene(struct ya::Sce
+?scheduleReconcile@CompanionManager@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@@Z  # private: void __cdecl ya::CompanionManager::scheduleReconcile(class entt::basic_
+?setAppStateProvider@RayCastMousePickingSystem@ya@@SAXV?$function@$$A6A?AW4AppState@ya@@XZ@std@@@Z  # public: static void __cdecl ya::RayCastMousePickingSystem::setAppStateProvider(c

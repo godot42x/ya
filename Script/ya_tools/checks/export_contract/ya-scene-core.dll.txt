@@ -1,0 +1,90 @@
+# export-contract: ya-scene-core.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0ISceneLifecycleHost@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::ISceneLifecycleHost::ISceneLifecycleHost(struct ya::ISceneLi
+??0ISceneLifecycleHost@ya@@QEAA@XZ  # public: __cdecl ya::ISceneLifecycleHost::ISceneLifecycleHost(void) __ptr64
+??0Scene@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::Scene::Scene(class std::basic_string<char,struct std::char_t
+??0SceneWidgetEntry@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::SceneWidgetEntry::SceneWidgetEntry(struct ya::SceneWidgetEnt
+??0SceneWidgetEntry@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::SceneWidgetEntry::SceneWidgetEntry(struct ya::SceneWidgetEnt
+??0SceneWidgetEntry@ya@@QEAA@XZ  # public: __cdecl ya::SceneWidgetEntry::SceneWidgetEntry(void) __ptr64
+??0UIInstanceOverrideSet@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::UIInstanceOverrideSet::UIInstanceOverrideSet(struct ya::UIIn
+??0UIInstanceOverrideSet@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::UIInstanceOverrideSet::UIInstanceOverrideSet(struct ya::UIIn
+??0UIInstanceOverrideSet@ya@@QEAA@XZ  # public: __cdecl ya::UIInstanceOverrideSet::UIInstanceOverrideSet(void) __ptr64
+??1ISceneLifecycleHost@ya@@UEAA@XZ  # public: virtual __cdecl ya::ISceneLifecycleHost::~ISceneLifecycleHost(void) __pt
+??1Scene@ya@@QEAA@XZ  # public: __cdecl ya::Scene::~Scene(void) __ptr64
+??1SceneWidgetEntry@ya@@QEAA@XZ  # public: __cdecl ya::SceneWidgetEntry::~SceneWidgetEntry(void) __ptr64
+??1UIInstanceOverrideSet@ya@@QEAA@XZ  # public: __cdecl ya::UIInstanceOverrideSet::~UIInstanceOverrideSet(void) __ptr64
+??4ISceneLifecycleHost@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::ISceneLifecycleHost & __ptr64 __cdecl ya::ISceneLifecycleHost
+??4SceneWidgetEntry@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SceneWidgetEntry & __ptr64 __cdecl ya::SceneWidgetEntry::oper
+??4SceneWidgetEntry@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SceneWidgetEntry & __ptr64 __cdecl ya::SceneWidgetEntry::oper
+??4UIInstanceOverrideSet@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::UIInstanceOverrideSet & __ptr64 __cdecl ya::UIInstanceOverrid
+??4UIInstanceOverrideSet@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::UIInstanceOverrideSet & __ptr64 __cdecl ya::UIInstanceOverrid
+??_7ISceneLifecycleHost@ya@@6B@  # const ya::ISceneLifecycleHost::`vftable'
+??_FScene@ya@@QEAAXXZ  # public: void __cdecl ya::Scene::`default constructor closure'(void) __ptr64
+?__ensure_reflection_registered@Scene@ya@@SAXXZ  # public: static void __cdecl ya::Scene::__ensure_reflection_registered(void)
+?_reflect_helper_instance@Scene@ya@@0Ureflection_detail@12@A  # private: static struct ya::Scene::reflection_detail ya::Scene::_reflect_helper_i
+?addToScene@Scene@ya@@QEAAXPEAUNode@2@@Z  # public: void __cdecl ya::Scene::addToScene(struct ya::Node * __ptr64) __ptr64
+?addWidgetEntry@Scene@ya@@QEAAXUSceneWidgetEntry@2@@Z  # public: void __cdecl ya::Scene::addWidgetEntry(struct ya::SceneWidgetEntry) __pt
+?applyTo@UIInstanceOverrideSet@ya@@QEBA_NAEAUUIElement@2@@Z  # public: bool __cdecl ya::UIInstanceOverrideSet::applyTo(struct ya::UIElement & _
+?clear@Scene@ya@@QEAAXXZ  # public: void __cdecl ya::Scene::clear(void) __ptr64
+?clearWidgetEntries@Scene@ya@@QEAAXXZ  # public: void __cdecl ya::Scene::clearWidgetEntries(void) __ptr64
+?clone@Scene@ya@@QEAA?AV?$shared_ptr@UScene@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::Scene> __cdecl ya::Scene::clone(void) _
+?cloneSceneByReflection@Scene@ya@@SA?AV?$shared_ptr@UScene@ya@@@std@@PEBU12@@Z  # public: static class std::shared_ptr<struct ya::Scene> __cdecl ya::Scene::cloneS
+?componentRef@script@ya@@YA?AUScriptRef@12@PEBUEntity@2@_K@Z  # struct ya::script::ScriptRef __cdecl ya::script::componentRef(struct ya::Entity 
+?createEntity@Scene@ya@@AEAAPEAUEntity@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: struct ya::Entity * __ptr64 __cdecl ya::Scene::createEntity(class std::
+?createEntityWithUUID@Scene@ya@@AEAAPEAUEntity@2@_KAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: struct ya::Entity * __ptr64 __cdecl ya::Scene::createEntityWithUUID(uns
+?createNode3D@Scene@ya@@QEAAPEAUNode3D@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEAUNode@2@PEAUEntity@2@@Z  # public: struct ya::Node3D * __ptr64 __cdecl ya::Scene::createNode3D(class std::b
+?createNode@Scene@ya@@QEAAPEAUNode@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEAU32@PEAUEntity@2@@Z  # public: struct ya::Node * __ptr64 __cdecl ya::Scene::createNode(class std::basic
+?createRootNode@Scene@ya@@AEAAXXZ  # private: void __cdecl ya::Scene::createRootNode(void) __ptr64
+?destroyEntity@Scene@ya@@QEAAXPEAUEntity@2@@Z  # public: void __cdecl ya::Scene::destroyEntity(struct ya::Entity * __ptr64) __ptr
+?destroyNode@Scene@ya@@QEAAXPEAUNode@2@@Z  # public: void __cdecl ya::Scene::destroyNode(struct ya::Node * __ptr64) __ptr64
+?duplicateNode@Scene@ya@@QEAAPEAUNode@2@PEAU32@0@Z  # public: struct ya::Node * __ptr64 __cdecl ya::Scene::duplicateNode(struct ya::No
+?empty@UIInstanceOverrideSet@ya@@QEBA_NXZ  # public: bool __cdecl ya::UIInstanceOverrideSet::empty(void)const __ptr64
+?ensureSceneScriptBindings@script@ya@@YAXXZ  # void __cdecl ya::script::ensureSceneScriptBindings(void)
+?entityCount@Scene@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::Scene::entityCount(void)const __ptr64
+?entityOf@script@ya@@YAPEAUEntity@2@AEBUScriptRef@12@@Z  # struct ya::Entity * __ptr64 __cdecl ya::script::entityOf(struct ya::script::Scri
+?entityRef@script@ya@@YA?AUScriptRef@12@PEBUEntity@2@@Z  # struct ya::script::ScriptRef __cdecl ya::script::entityRef(struct ya::Entity con
+?findByInstanceId@Scene@ya@@SAPEAU12@_K@Z  # public: static struct ya::Scene * __ptr64 __cdecl ya::Scene::findByInstanceId(un
+?findEntitiesByTag@Scene@ya@@QEAA?AV?$vector@UEntity@ya@@V?$allocator@UEntity@ya@@@std@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # public: class std::vector<struct ya::Entity,class std::allocator<struct ya::Enti
+?findEntityByName@Scene@ya@@QEAA?AUEntity@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::Entity __cdecl ya::Scene::findEntityByName(class std::basic_s
+?findNodeByPath@Scene@ya@@QEAAPEAUNode@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::Node * __ptr64 __cdecl ya::Scene::findNodeByPath(class std::b
+?flushQueuedDestroys@Scene@ya@@QEAAXAEBV?$function@$$A6AXAEAUEntity@ya@@@Z@std@@@Z  # public: void __cdecl ya::Scene::flushQueuedDestroys(class std::function<void __c
+?fromJson@SceneWidgetEntry@ya@@SA?AU12@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: static struct ya::SceneWidgetEntry __cdecl ya::SceneWidgetEntry::fromJso
+?fromJson@UIInstanceOverrideSet@ya@@SA?AU12@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: static struct ya::UIInstanceOverrideSet __cdecl ya::UIInstanceOverrideSe
+?getEntityByEnttID@Scene@ya@@QEAAPEAUEntity@2@W4entity@entt@@@Z  # public: struct ya::Entity * __ptr64 __cdecl ya::Scene::getEntityByEnttID(enum en
+?getEntityByEnttID@Scene@ya@@QEBAPEBUEntity@2@W4entity@entt@@@Z  # public: struct ya::Entity const * __ptr64 __cdecl ya::Scene::getEntityByEnttID(e
+?getEntityByID@Scene@ya@@QEAAPEAUEntity@2@I@Z  # public: struct ya::Entity * __ptr64 __cdecl ya::Scene::getEntityByID(unsigned in
+?getEntityByName@Scene@ya@@QEAAPEAUEntity@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::Entity * __ptr64 __cdecl ya::Scene::getEntityByName(class std
+?getEntityByUUID@Scene@ya@@QEAAPEAUEntity@2@_K@Z  # public: struct ya::Entity * __ptr64 __cdecl ya::Scene::getEntityByUUID(unsigned 
+?getInstanceId@Scene@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::Scene::getInstanceId(void)const __ptr64
+?getLifecycleHost@Scene@ya@@SAPEAUISceneLifecycleHost@2@XZ  # public: static struct ya::ISceneLifecycleHost * __ptr64 __cdecl ya::Scene::getLi
+?getName@Scene@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getNodeByEntity@Scene@ya@@QEAAPEAUNode@2@PEAUEntity@2@@Z  # public: struct ya::Node * __ptr64 __cdecl ya::Scene::getNodeByEntity(struct ya::
+?getNodeByEntity@Scene@ya@@QEAAPEAUNode@2@W4entity@entt@@@Z  # public: struct ya::Node * __ptr64 __cdecl ya::Scene::getNodeByEntity(enum entt::
+?getNodePath@Scene@ya@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEBUNode@2@@Z  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getRegistry@Scene@ya@@QEAAAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@XZ  # public: class entt::basic_registry<enum entt::entity,class std::allocator<enum e
+?getRegistry@Scene@ya@@QEBAAEBV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@XZ  # public: class entt::basic_registry<enum entt::entity,class std::allocator<enum e
+?getRootNode@Scene@ya@@QEAAPEAUNode@2@XZ  # public: struct ya::Node * __ptr64 __cdecl ya::Scene::getRootNode(void) __ptr64
+?getWidgetEntries@Scene@ya@@QEAAAEAV?$vector@USceneWidgetEntry@ya@@V?$allocator@USceneWidgetEntry@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::SceneWidgetEntry,class std::allocator<struc
+?getWidgetEntries@Scene@ya@@QEBAAEBV?$vector@USceneWidgetEntry@ya@@V?$allocator@USceneWidgetEntry@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::SceneWidgetEntry,class std::allocator<struc
+?hasQueuedDestroys@Scene@ya@@QEBA_NXZ  # public: bool __cdecl ya::Scene::hasQueuedDestroys(void)const __ptr64
+?isValid@Scene@ya@@QEBA_NXZ  # public: bool __cdecl ya::Scene::isValid(void)const __ptr64
+?isValidEntity@Scene@ya@@QEBA_NPEBUEntity@2@@Z  # public: bool __cdecl ya::Scene::isValidEntity(struct ya::Entity const * __ptr64)
+?moveNode@Scene@ya@@QEAA_NPEAUNode@2@0_K@Z  # public: bool __cdecl ya::Scene::moveNode(struct ya::Node * __ptr64,struct ya::No
+?notifyComponentEdited@Scene@ya@@QEAAXW4entity@entt@@_K@Z  # public: void __cdecl ya::Scene::notifyComponentEdited(enum entt::entity,unsigned
+?onNodeCreated@Scene@ya@@AEAAXV?$shared_ptr@UNode@ya@@@std@@PEAUNode@2@@Z  # private: void __cdecl ya::Scene::onNodeCreated(class std::shared_ptr<struct ya::
+?onRenderRuntime@Scene@ya@@QEAAXXZ  # public: void __cdecl ya::Scene::onRenderRuntime(void) __ptr64
+?onUpdateRuntime@Scene@ya@@QEAAXM@Z  # public: void __cdecl ya::Scene::onUpdateRuntime(float) __ptr64
+?queueDestroyNode@Scene@ya@@QEAAXPEAUNode@2@@Z  # public: void __cdecl ya::Scene::queueDestroyNode(struct ya::Node * __ptr64) __pt
+?removeWidgetEntry@Scene@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::Scene::removeWidgetEntry(class std::basic_string<char,s
+?sceneOf@script@ya@@YAPEAUScene@2@AEBUScriptRef@12@@Z  # struct ya::Scene * __ptr64 __cdecl ya::script::sceneOf(struct ya::script::Script
+?sceneRef@script@ya@@YA?AUScriptRef@12@PEBUScene@2@@Z  # struct ya::script::ScriptRef __cdecl ya::script::sceneRef(struct ya::Scene const
+?setLifecycleHost@Scene@ya@@SAXPEAUISceneLifecycleHost@2@@Z  # public: static void __cdecl ya::Scene::setLifecycleHost(struct ya::ISceneLifecyc
+?setName@Scene@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::Scene::setName(class std::basic_string<char,struct std:
+?toJson@SceneWidgetEntry@ya@@QEBA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@XZ  # public: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::v
+?toJson@UIInstanceOverrideSet@ya@@QEBA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@XZ  # public: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::v

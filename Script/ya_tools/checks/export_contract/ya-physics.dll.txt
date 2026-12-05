@@ -1,0 +1,23 @@
+# export-contract: ya-physics.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0PhysicsSystem@ya@@QEAA@XZ  # public: __cdecl ya::PhysicsSystem::PhysicsSystem(void) __ptr64
+??1PhysicsSystem@ya@@UEAA@XZ  # public: virtual __cdecl ya::PhysicsSystem::~PhysicsSystem(void) __ptr64
+??_7PhysicsSystem@ya@@6B@  # const ya::PhysicsSystem::`vftable'
+?clearAllBodies@PhysicsSystem@ya@@AEAAXXZ  # private: void __cdecl ya::PhysicsSystem::clearAllBodies(void) __ptr64
+?init@PhysicsSystem@ya@@UEAAXXZ  # public: virtual void __cdecl ya::PhysicsSystem::init(void) __ptr64
+?kFixedDeltaTime@PhysicsSystem@ya@@0MB  # private: static float const ya::PhysicsSystem::kFixedDeltaTime
+?onAppStateChanged@PhysicsSystem@ya@@AEAAXW4AppState@2@@Z  # private: void __cdecl ya::PhysicsSystem::onAppStateChanged(enum ya::AppState) __
+?onSceneActivated@PhysicsSystem@ya@@AEAAXPEAUScene@2@@Z  # private: void __cdecl ya::PhysicsSystem::onSceneActivated(struct ya::Scene * __p
+?onSceneDestroyed@PhysicsSystem@ya@@AEAAXPEAUScene@2@@Z  # private: void __cdecl ya::PhysicsSystem::onSceneDestroyed(struct ya::Scene * __p
+?onUpdate@PhysicsSystem@ya@@UEAAXM@Z  # public: virtual void __cdecl ya::PhysicsSystem::onUpdate(float) __ptr64
+?reconcileBodies@PhysicsSystem@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@@Z  # private: void __cdecl ya::PhysicsSystem::reconcileBodies(class entt::basic_regis
+?setAppStateChangedSource@PhysicsSystem@ya@@QEAAXPEAV?$MulticastDelegate@$$A6AXW4AppState@ya@@@Z@@@Z  # public: void __cdecl ya::PhysicsSystem::setAppStateChangedSource(class Multicast
+?setSceneManager@PhysicsSystem@ya@@QEAAXPEAUSceneManager@2@@Z  # public: void __cdecl ya::PhysicsSystem::setSceneManager(struct ya::SceneManager 
+?shutdown@PhysicsSystem@ya@@UEAAXXZ  # public: virtual void __cdecl ya::PhysicsSystem::shutdown(void) __ptr64
+?writebackTransforms@PhysicsSystem@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@@Z  # private: void __cdecl ya::PhysicsSystem::writebackTransforms(class entt::basic_r

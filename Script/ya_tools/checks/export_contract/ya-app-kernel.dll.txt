@@ -1,0 +1,23 @@
+# export-contract: ya-app-kernel.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0AppKernel@ya@@QEAA@UConfig@01@AEAUIAppLoopDelegate@1@@Z  # public: __cdecl ya::AppKernel::AppKernel(struct ya::AppKernel::Config,struct ya:
+??0SdlEventSource@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::SdlEventSource::SdlEventSource(class ya::SdlEventSource && _
+??0SdlEventSource@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::SdlEventSource::SdlEventSource(class ya::SdlEventSource cons
+??0SdlEventSource@ya@@QEAA@XZ  # public: __cdecl ya::SdlEventSource::SdlEventSource(void) __ptr64
+??1AppKernel@ya@@QEAA@XZ  # public: __cdecl ya::AppKernel::~AppKernel(void) __ptr64
+??1SdlEventSource@ya@@UEAA@XZ  # public: virtual __cdecl ya::SdlEventSource::~SdlEventSource(void) __ptr64
+??4SdlEventSource@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::SdlEventSource & __ptr64 __cdecl ya::SdlEventSource::operator=
+??4SdlEventSource@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::SdlEventSource & __ptr64 __cdecl ya::SdlEventSource::operator=
+??_7SdlEventSource@ya@@6B@  # const ya::SdlEventSource::`vftable'
+?hostWindowId@SdlEventSource@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::SdlEventSource::hostWindowId(void)const __ptr64
+?isHostWindow@SdlEventSource@ya@@AEBA_NI@Z  # private: bool __cdecl ya::SdlEventSource::isHostWindow(unsigned int)const __ptr6
+?iterate@AppKernel@ya@@AEAAHM@Z  # private: int __cdecl ya::AppKernel::iterate(float) __ptr64
+?pollEvents@SdlEventSource@ya@@UEAAXAEBV?$function@$$A6AXAEBVEvent@ya@@@Z@std@@@Z  # public: virtual void __cdecl ya::SdlEventSource::pollEvents(class std::function<
+?run@AppKernel@ya@@QEAAHAEBUAppAutomationRunOptions@2@@Z  # public: int __cdecl ya::AppKernel::run(struct ya::AppAutomationRunOptions const 
+?setHostWindowId@SdlEventSource@ya@@QEAAXI@Z  # public: void __cdecl ya::SdlEventSource::setHostWindowId(unsigned int) __ptr64

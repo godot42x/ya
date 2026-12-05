@@ -1,0 +1,35 @@
+# export-contract: ya-scene-3d.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0CompanionRegistry@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::CompanionRegistry::CompanionRegistry(class ya::CompanionRegi
+??0CompanionRegistry@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::CompanionRegistry::CompanionRegistry(class ya::CompanionRegi
+??0CompanionRegistry@ya@@QEAA@XZ  # public: __cdecl ya::CompanionRegistry::CompanionRegistry(void) __ptr64
+??0Node3D@ya@@QEAA@PEAUEntity@1@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::Node3D::Node3D(struct ya::Entity * __ptr64,class std::basic_
+??1CompanionRegistry@ya@@QEAA@XZ  # public: __cdecl ya::CompanionRegistry::~CompanionRegistry(void) __ptr64
+??1Node3D@ya@@UEAA@XZ  # public: virtual __cdecl ya::Node3D::~Node3D(void) __ptr64
+??4CompanionRegistry@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::CompanionRegistry & __ptr64 __cdecl ya::CompanionRegistry::ope
+??4CompanionRegistry@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::CompanionRegistry & __ptr64 __cdecl ya::CompanionRegistry::ope
+??_7Node3D@ya@@6B@  # const ya::Node3D::`vftable'
+?__ensure_reflection_registered@Node3D@ya@@SAXXZ  # public: static void __cdecl ya::Node3D::__ensure_reflection_registered(void)
+?_reflect_helper_instance@Node3D@ya@@0Ureflection_detail@12@A  # private: static struct ya::Node3D::reflection_detail ya::Node3D::_reflect_helper
+?clear@CompanionRegistry@ya@@QEAAXXZ  # public: void __cdecl ya::CompanionRegistry::clear(void) __ptr64
+?declare@CompanionRegistry@ya@@QEAAX_KUCompanionSpec@2@P6A_NAEBV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@5@@ZP6AXAEAV45@AEAUCompanionManager@2@_N@ZP6AX56@Z@Z  # public: void __cdecl ya::CompanionRegistry::declare(unsigned __int64,struct ya::
+?empty@CompanionRegistry@ya@@QEBA_NXZ  # public: bool __cdecl ya::CompanionRegistry::empty(void)const __ptr64
+?find@CompanionRegistry@ya@@QEBAPEBUCompanionSpec@2@_K@Z  # public: struct ya::CompanionSpec const * __ptr64 __cdecl ya::CompanionRegistry::
+?get@CompanionRegistry@ya@@SAAEAV12@XZ  # public: static class ya::CompanionRegistry & __ptr64 __cdecl ya::CompanionRegist
+?getCachedParentTC@Node3D@ya@@QEBAPEAUTransformComponent@2@XZ  # public: struct ya::TransformComponent * __ptr64 __cdecl ya::Node3D::getCachedPar
+?getTransformComponent@Node3D@ya@@QEAAPEAUTransformComponent@2@XZ  # public: struct ya::TransformComponent * __ptr64 __cdecl ya::Node3D::getTransform
+?getTransformComponent@Node3D@ya@@QEBAPEBUTransformComponent@2@XZ  # public: struct ya::TransformComponent const * __ptr64 __cdecl ya::Node3D::getTra
+?onHierarchyDirty@Node3D@ya@@MEAAXXZ  # protected: virtual void __cdecl ya::Node3D::onHierarchyDirty(void) __ptr64
+?onNameChanged@Node3D@ya@@MEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # protected: virtual void __cdecl ya::Node3D::onNameChanged(class std::basic_strin
+?onParentChanged@Node3D@ya@@MEAAXXZ  # protected: virtual void __cdecl ya::Node3D::onParentChanged(void) __ptr64
+?propagateWorldDirty@Node3D@ya@@QEAAXXZ  # public: void __cdecl ya::Node3D::propagateWorldDirty(void) __ptr64
+?setupTransformCallback@Node3D@ya@@AEAAXXZ  # private: void __cdecl ya::Node3D::setupTransformCallback(void) __ptr64
+?size@CompanionRegistry@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::CompanionRegistry::size(void)const __ptr64
+?undefine@CompanionRegistry@ya@@QEAAX_K@Z  # public: void __cdecl ya::CompanionRegistry::undefine(unsigned __int64) __ptr64
+?updateCachedParentTC@Node3D@ya@@AEAAXXZ  # private: void __cdecl ya::Node3D::updateCachedParentTC(void) __ptr64

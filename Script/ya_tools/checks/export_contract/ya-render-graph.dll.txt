@@ -1,0 +1,114 @@
+# export-contract: ya-render-graph.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0RenderGraphExecutionResult@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::RenderGraphExecutionResult::RenderGraphExecutionResult(class
+??0RenderGraphExecutionResult@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::RenderGraphExecutionResult::RenderGraphExecutionResult(class
+??0RenderGraphExecutionResult@ya@@QEAA@XZ  # public: __cdecl ya::RenderGraphExecutionResult::RenderGraphExecutionResult(void)
+??0RenderGraphExecutor@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::RenderGraphExecutor::RenderGraphExecutor(class ya::RenderGra
+??0RenderGraphExecutor@ya@@QEAA@AEAUIRenderResourceFactory@1@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::RenderGraphExecutor::RenderGraphExecutor(struct ya::IRenderR
+??0RenderGraphExecutor@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::RenderGraphExecutor::RenderGraphExecutor(class ya::RenderGra
+??1RenderGraphExecutionResult@ya@@QEAA@XZ  # public: __cdecl ya::RenderGraphExecutionResult::~RenderGraphExecutionResult(void
+??1RenderGraphExecutor@ya@@QEAA@XZ  # public: __cdecl ya::RenderGraphExecutor::~RenderGraphExecutor(void) __ptr64
+??1RenderGraphResourceRegistry@ya@@QEAA@XZ  # public: __cdecl ya::RenderGraphResourceRegistry::~RenderGraphResourceRegistry(vo
+??4RenderGraphExecutionResult@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::RenderGraphExecutionResult & __ptr64 __cdecl ya::RenderGraphEx
+??4RenderGraphExecutionResult@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::RenderGraphExecutionResult & __ptr64 __cdecl ya::RenderGraphEx
+?addBufferCopyPass@ya@@YA?AU?$RGHandle@URGPassHandleTag@ya@@@1@AEAVRenderGraph@1@AEBURGBufferCopyParams@1@@Z  # struct ya::RGHandle<struct ya::RGPassHandleTag> __cdecl ya::addBufferCopyPass(cl
+?addPass@RenderGraph@ya@@QEAA?AU?$RGHandle@URGPassHandleTag@ya@@@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV?$function@$$A6AXAEAVRGPassBuilder@ya@@@Z@5@AEBV?$function@$$A6AXAEAVRGRenderContext@ya@@@Z@5@@Z  # public: struct ya::RGHandle<struct ya::RGPassHandleTag> __cdecl ya::RenderGraph:
+?assertBufferAccess@RGRenderContext@ya@@AEBAXU?$RGHandle@URGBufferHandleTag@ya@@@2@V?$initializer_list@W4ERGBufferAccess@ya@@@std@@PEBD@Z  # private: void __cdecl ya::RGRenderContext::assertBufferAccess(struct ya::RGHandl
+?assertBufferDeclared@RGRenderContext@ya@@AEBAXU?$RGHandle@URGBufferHandleTag@ya@@@2@PEBD@Z  # private: void __cdecl ya::RGRenderContext::assertBufferDeclared(struct ya::RGHan
+?assertTextureAccess@RGRenderContext@ya@@AEBAXU?$RGHandle@URGTextureHandleTag@ya@@@2@V?$initializer_list@W4ERGPassResourceAccess@ya@@@std@@PEBD@Z  # private: void __cdecl ya::RGRenderContext::assertTextureAccess(struct ya::RGHand
+?assertTextureDeclared@RGRenderContext@ya@@AEBAXU?$RGHandle@URGTextureHandleTag@ya@@@2@PEBD@Z  # private: void __cdecl ya::RGRenderContext::assertTextureDeclared(struct ya::RGHa
+?beginColorRendering@RGRenderContext@ya@@QEBAXAEBUColorRenderingDesc@12@@Z  # public: void __cdecl ya::RGRenderContext::beginColorRendering(struct ya::RGRende
+?beginDeclaredRasterRendering@RGRenderContext@ya@@QEBAXXZ  # public: void __cdecl ya::RGRenderContext::beginDeclaredRasterRendering(void)cons
+?beginRasterRendering@RGRenderContext@ya@@QEBAXAEBURGRasterPassDesc@2@@Z  # public: void __cdecl ya::RGRenderContext::beginRasterRendering(struct ya::RGRast
+?bindExportedTexture@RenderGraphExecutionResult@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$shared_ptr@UImageResource@ya@@@4@@Z  # public: void __cdecl ya::RenderGraphExecutionResult::bindExportedTexture(class s
+?captureExecutionResult@RenderGraphExecutor@ya@@AEBAXAEBURGCompiledGraph@2@AEAVRenderGraphExecutionResult@2@@Z  # private: void __cdecl ya::RenderGraphExecutor::captureExecutionResult(struct ya:
+?clear@RenderGraphExecutionResult@ya@@QEAAXXZ  # public: void __cdecl ya::RenderGraphExecutionResult::clear(void) __ptr64
+?clear@RenderGraphExecutor@ya@@QEAAXXZ  # public: void __cdecl ya::RenderGraphExecutor::clear(void) __ptr64
+?clear@RenderGraphResourceRegistry@ya@@QEAAXXZ  # public: void __cdecl ya::RenderGraphResourceRegistry::clear(void) __ptr64
+?compile@RenderGraph@ya@@QEBA?AURGCompiledGraph@2@XZ  # public: struct ya::RGCompiledGraph __cdecl ya::RenderGraph::compile(void)const _
+?copyBuffer@RGRenderContext@ya@@QEBAXU?$RGHandle@URGBufferHandleTag@ya@@@2@0_K11@Z  # public: void __cdecl ya::RGRenderContext::copyBuffer(struct ya::RGHandle<struct 
+?copyTexture@RGRenderContext@ya@@QEBAXU?$RGHandle@URGTextureHandleTag@ya@@@2@0AEBUImageCopy@2@@Z  # public: void __cdecl ya::RGRenderContext::copyTexture(struct ya::RGHandle<struct
+?copyTextureToBuffer@RGRenderContext@ya@@QEBAXU?$RGHandle@URGTextureHandleTag@ya@@@2@U?$RGHandle@URGBufferHandleTag@ya@@@2@AEBV?$vector@UBufferImageCopy@ya@@V?$allocator@UBufferImageCopy@ya@@@std@@@std@@@Z  # public: void __cdecl ya::RGRenderContext::copyTextureToBuffer(struct ya::RGHandl
+?createBuffer@RenderGraph@ya@@QEAA?AU?$RGHandle@URGBufferHandleTag@ya@@@2@AEBURGBufferDesc@2@@Z  # public: struct ya::RGHandle<struct ya::RGBufferHandleTag> __cdecl ya::RenderGrap
+?createPassContext@RenderGraph@ya@@QEBA?AV?$optional@VRGPassContext@ya@@@std@@U?$RGHandle@URGPassHandleTag@ya@@@2@@Z  # public: class std::optional<class ya::RGPassContext> __cdecl ya::RenderGraph::cr
+?createTexture@RenderGraph@ya@@QEAA?AU?$RGHandle@URGTextureHandleTag@ya@@@2@AEBURGTextureDesc@2@@Z  # public: struct ya::RGHandle<struct ya::RGTextureHandleTag> __cdecl ya::RenderGra
+?debugDump@RenderGraph@ya@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBURGCompiledGraph@2@@Z  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?declareCompute@RGPassBuilder@ya@@QEAAXXZ  # public: void __cdecl ya::RGPassBuilder::declareCompute(void) __ptr64
+?declareCopy@RGPassBuilder@ya@@QEAAXXZ  # public: void __cdecl ya::RGPassBuilder::declareCopy(void) __ptr64
+?declareRaster@RGPassBuilder@ya@@QEAAXAEBURGRasterPassDesc@2@@Z  # public: void __cdecl ya::RGPassBuilder::declareRaster(struct ya::RGRasterPassDes
+?dependsOn@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGPassHandleTag@ya@@@2@@Z  # public: void __cdecl ya::RGPassBuilder::dependsOn(struct ya::RGHandle<struct ya:
+?describeChanges@render_graph_trace@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@I@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?describeCompiledTopology@RenderGraph@ya@@QEBA?AURGTopologyDescription@2@AEBURGCompiledGraph@2@@Z  # public: struct ya::RGTopologyDescription __cdecl ya::RenderGraph::describeCompil
+?endRendering@RGRenderContext@ya@@QEBAXXZ  # public: void __cdecl ya::RGRenderContext::endRendering(void)const __ptr64
+?execute@RenderGraphExecutor@ya@@QEAA_NAEBVRenderGraph@2@AEAVCommandBuffer@2@PEAURGCompiledGraph@2@PEAVRenderGraphExecutionResult@2@@Z  # public: bool __cdecl ya::RenderGraphExecutor::execute(class ya::RenderGraph cons
+?executeCompiled@RenderGraphExecutor@ya@@QEAA_NAEBVRenderGraph@2@AEBURGCompiledGraph@2@AEAVCommandBuffer@2@@Z  # public: bool __cdecl ya::RenderGraphExecutor::executeCompiled(class ya::RenderGr
+?exportTexture@RenderGraph@ya@@QEAAXU?$RGHandle@URGTextureHandleTag@ya@@@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::RenderGraph::exportTexture(struct ya::RGHandle<struct y
+?finalizeImportedBufferStates@RenderGraphExecutor@ya@@AEAAXAEBURGCompiledGraph@2@AEAVCommandBuffer@2@@Z  # private: void __cdecl ya::RenderGraphExecutor::finalizeImportedBufferStates(stru
+?finalizeImportedTextureStates@RenderGraphExecutor@ya@@AEAAXAEBURGCompiledGraph@2@AEAVCommandBuffer@2@@Z  # private: void __cdecl ya::RenderGraphExecutor::finalizeImportedTextureStates(str
+?findBufferState@RenderGraphExecutor@ya@@CAPEBUBufferResourceState@2@AEBV?$vector@UBufferResourceState@ya@@V?$allocator@UBufferResourceState@ya@@@std@@@std@@AEBU32@@Z  # private: static struct ya::BufferResourceState const * __ptr64 __cdecl ya::Rende
+?findDeclaredBufferUsage@RGRenderContext@ya@@AEBAPEBURGBufferUsage@2@U?$RGHandle@URGBufferHandleTag@ya@@@2@@Z  # private: struct ya::RGBufferUsage const * __ptr64 __cdecl ya::RGRenderContext::f
+?findDeclaredTextureUsage@RGRenderContext@ya@@AEBAPEBURGTextureUsage@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # private: struct ya::RGTextureUsage const * __ptr64 __cdecl ya::RGRenderContext::
+?getBuffer@RGPassContext@ya@@QEBAAEBURGBufferResource@2@U?$RGHandle@URGBufferHandleTag@ya@@@2@@Z  # public: struct ya::RGBufferResource const & __ptr64 __cdecl ya::RGPassContext::g
+?getBuffer@RGRenderContext@ya@@QEBAAEBURGBufferResource@2@U?$RGHandle@URGBufferHandleTag@ya@@@2@@Z  # public: struct ya::RGBufferResource const & __ptr64 __cdecl ya::RGRenderContext:
+?getBuffer@RenderGraph@ya@@QEBAPEBURGBufferResource@2@U?$RGHandle@URGBufferHandleTag@ya@@@2@@Z  # public: struct ya::RGBufferResource const * __ptr64 __cdecl ya::RenderGraph::get
+?getBufferDesc@RGPassContext@ya@@QEBAAEBURGBufferDesc@2@U?$RGHandle@URGBufferHandleTag@ya@@@2@@Z  # public: struct ya::RGBufferDesc const & __ptr64 __cdecl ya::RGPassContext::getBu
+?getBufferDesc@RGRenderContext@ya@@QEBAAEBURGBufferDesc@2@U?$RGHandle@URGBufferHandleTag@ya@@@2@@Z  # public: struct ya::RGBufferDesc const & __ptr64 __cdecl ya::RGRenderContext::get
+?getDeclaredRasterPlan@RGRenderContext@ya@@QEBAPEBURGRasterPassDesc@2@XZ  # public: struct ya::RGRasterPassDesc const * __ptr64 __cdecl ya::RGRenderContext:
+?getExportedTexture@RenderGraphExecutionResult@ya@@QEBAPEAUImageResource@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: struct ya::ImageResource * __ptr64 __cdecl ya::RenderGraphExecutionResul
+?getExportedTextureShared@RenderGraphExecutionResult@ya@@QEBA?AV?$shared_ptr@UImageResource@ya@@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # public: class std::shared_ptr<struct ya::ImageResource> __cdecl ya::RenderGraphE
+?getPass@RenderGraph@ya@@QEBAPEBURGPass@2@U?$RGHandle@URGPassHandleTag@ya@@@2@@Z  # public: struct ya::RGPass const * __ptr64 __cdecl ya::RenderGraph::getPass(struc
+?getRasterPassExecutionParams@RGRenderContext@ya@@QEBA?AURasterPassExecutionParams@12@XZ  # public: struct ya::RGRenderContext::RasterPassExecutionParams __cdecl ya::RGRend
+?getRegistry@RenderGraphExecutor@ya@@QEBAAEBVRenderGraphResourceRegistry@2@XZ  # public: class ya::RenderGraphResourceRegistry const & __ptr64 __cdecl ya::Render
+?getTexture@RGPassContext@ya@@QEBAAEBURGTextureResource@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: struct ya::RGTextureResource const & __ptr64 __cdecl ya::RGPassContext::
+?getTexture@RGRenderContext@ya@@QEBAAEBURGTextureResource@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: struct ya::RGTextureResource const & __ptr64 __cdecl ya::RGRenderContext
+?getTexture@RenderGraph@ya@@QEBAPEBURGTextureResource@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: struct ya::RGTextureResource const * __ptr64 __cdecl ya::RenderGraph::ge
+?getTextureDesc@RGPassContext@ya@@QEBAAEBURGTextureDesc@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: struct ya::RGTextureDesc const & __ptr64 __cdecl ya::RGPassContext::getT
+?getTextureDesc@RGRenderContext@ya@@QEBAAEBURGTextureDesc@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: struct ya::RGTextureDesc const & __ptr64 __cdecl ya::RGRenderContext::ge
+?hasDeclaredBufferAccess@RGRenderContext@ya@@QEBA_NU?$RGHandle@URGBufferHandleTag@ya@@@2@W4ERGBufferAccess@2@@Z  # public: bool __cdecl ya::RGRenderContext::hasDeclaredBufferAccess(struct ya::RGH
+?hasDeclaredBufferUsage@RGRenderContext@ya@@QEBA_NU?$RGHandle@URGBufferHandleTag@ya@@@2@@Z  # public: bool __cdecl ya::RGRenderContext::hasDeclaredBufferUsage(struct ya::RGHa
+?hasDeclaredTextureAccess@RGRenderContext@ya@@QEBA_NU?$RGHandle@URGTextureHandleTag@ya@@@2@W4ERGPassResourceAccess@2@@Z  # public: bool __cdecl ya::RGRenderContext::hasDeclaredTextureAccess(struct ya::RG
+?hasDeclaredTextureUsage@RGRenderContext@ya@@QEBA_NU?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: bool __cdecl ya::RGRenderContext::hasDeclaredTextureUsage(struct ya::RGH
+?hasExportRequest@RenderGraph@ya@@QEBA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::RenderGraph::hasExportRequest(class std::basic_string_v
+?hasExportedTexture@RenderGraphExecutionResult@ya@@QEBA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::RenderGraphExecutionResult::hasExportedTexture(class st
+?importBuffer@RenderGraph@ya@@QEAA?AU?$RGHandle@URGBufferHandleTag@ya@@@2@AEBURGImportedBufferDesc@2@@Z  # public: struct ya::RGHandle<struct ya::RGBufferHandleTag> __cdecl ya::RenderGrap
+?importTexture@RenderGraph@ya@@QEAA?AU?$RGHandle@URGTextureHandleTag@ya@@@2@AEBURGImportedTextureDesc@2@@Z  # public: struct ya::RGHandle<struct ya::RGTextureHandleTag> __cdecl ya::RenderGra
+?indirectRead@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGBufferHandleTag@ya@@@2@URGBufferRange@2@@Z  # public: void __cdecl ya::RGPassBuilder::indirectRead(struct ya::RGHandle<struct 
+?isEnabled@render_graph_trace@ya@@YA_NXZ  # bool __cdecl ya::render_graph_trace::isEnabled(void)
+?kMaxTraceDumps@RenderGraphExecutor@ya@@0IB  # private: static unsigned int const ya::RenderGraphExecutor::kMaxTraceDumps
+?makeHostWrittenImportedBufferDesc@ya@@YA?AURGImportedBufferDesc@1@AEBV?$shared_ptr@UIBuffer@ya@@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@W4EBufferUsage@1@_K3V?$optional@UBufferResourceState@ya@@@4@@Z  # struct ya::RGImportedBufferDesc __cdecl ya::makeHostWrittenImportedBufferDesc(cl
+?makeImportedBufferDesc@ya@@YA?AURGImportedBufferDesc@1@AEBV?$shared_ptr@UIBuffer@ya@@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@UBufferResourceState@1@W4EBufferUsage@1@V?$optional@UBufferResourceState@ya@@@4@@Z  # struct ya::RGImportedBufferDesc __cdecl ya::makeImportedBufferDesc(class std::sh
+?makeImportedTextureDesc@ya@@YA?AURGImportedTextureDesc@1@AEBUImageResource@1@V?$basic_string_view@DU?$char_traits@D@std@@@std@@W4T@EImageLayout@1@W46EImageUsage@1@@Z  # struct ya::RGImportedTextureDesc __cdecl ya::makeImportedTextureDesc(struct ya::
+?makeImportedTextureDesc@ya@@YA?AURGImportedTextureDesc@1@AEBUTexture@1@V?$basic_string_view@DU?$char_traits@D@std@@@std@@W4T@EImageLayout@1@W46EImageUsage@1@@Z  # struct ya::RGImportedTextureDesc __cdecl ya::makeImportedTextureDesc(struct ya::
+?makeImportedTextureDesc@ya@@YA?AURGImportedTextureDesc@1@AEBV?$shared_ptr@UImageResource@ya@@@std@@AEBV?$shared_ptr@UIImageView@ya@@@4@V?$basic_string_view@DU?$char_traits@D@std@@@4@W4T@EImageLayout@1@W47EImageUsage@1@V?$optional@UExtent3D@ya@@@4@@Z  # struct ya::RGImportedTextureDesc __cdecl ya::makeImportedTextureDesc(class std::
+?makeImportedTextureDesc@ya@@YA?AURGImportedTextureDesc@1@AEBV?$shared_ptr@UImageResource@ya@@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@W4T@EImageLayout@1@W46EImageUsage@1@V?$optional@UExtent3D@ya@@@4@@Z  # struct ya::RGImportedTextureDesc __cdecl ya::makeImportedTextureDesc(class std::
+?makeReadbackImportedBufferDesc@ya@@YA?AURGImportedBufferDesc@1@AEBV?$shared_ptr@UIBuffer@ya@@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@W4EBufferUsage@1@_K3@Z  # struct ya::RGImportedBufferDesc __cdecl ya::makeReadbackImportedBufferDesc(class
+?prepare@RenderGraphExecutor@ya@@QEAA_NAEBVRenderGraph@2@AEAURGCompiledGraph@2@PEAVRenderGraphExecutionResult@2@@Z  # public: bool __cdecl ya::RenderGraphExecutor::prepare(class ya::RenderGraph cons
+?read@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: void __cdecl ya::RGPassBuilder::read(struct ya::RGHandle<struct ya::RGTe
+?resolveBuffer@RGRenderContext@ya@@QEBAPEAUIBuffer@2@U?$RGHandle@URGBufferHandleTag@ya@@@2@@Z  # public: struct ya::IBuffer * __ptr64 __cdecl ya::RGRenderContext::resolveBuffer(
+?resolveBuffer@RenderGraphResourceRegistry@ya@@QEBAPEAUIBuffer@2@U?$RGHandle@URGBufferHandleTag@ya@@@2@@Z  # public: struct ya::IBuffer * __ptr64 __cdecl ya::RenderGraphResourceRegistry::re
+?resolveBufferDescriptor@RGPassBindingContext@RGRenderContext@ya@@QEBA?AV?$optional@UDescriptorBufferInfo@ya@@@std@@U?$RGHandle@URGBufferHandleTag@ya@@@3@@Z  # public: class std::optional<struct ya::DescriptorBufferInfo> __cdecl ya::RGRende
+?resolveTexture@RGRenderContext@ya@@QEBAPEBUImageResource@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: struct ya::ImageResource const * __ptr64 __cdecl ya::RGRenderContext::re
+?resolveTexture@RenderGraphResourceRegistry@ya@@QEBAPEBUImageResource@2@U?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: struct ya::ImageResource const * __ptr64 __cdecl ya::RenderGraphResource
+?resolveTextureDescriptor@RGPassBindingContext@RGRenderContext@ya@@QEBA?AV?$optional@UDescriptorImageInfo@ya@@@std@@U?$RGHandle@URGTextureHandleTag@ya@@@3@PEAUSampler@3@@Z  # public: class std::optional<struct ya::DescriptorImageInfo> __cdecl ya::RGRender
+?resolveTextureShared@RenderGraphResourceRegistry@ya@@QEBA?AV?$shared_ptr@UImageResource@ya@@@std@@U?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: class std::shared_ptr<struct ya::ImageResource> __cdecl ya::RenderGraphR
+?setBufferState@RenderGraphExecutor@ya@@CAXAEAV?$vector@UBufferResourceState@ya@@V?$allocator@UBufferResourceState@ya@@@std@@@std@@AEBUBufferResourceState@2@@Z  # private: static void __cdecl ya::RenderGraphExecutor::setBufferState(class std::
+?setEnabled@render_graph_trace@ya@@YAX_N@Z  # void __cdecl ya::render_graph_trace::setEnabled(bool)
+?storageRead@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGBufferHandleTag@ya@@@2@URGBufferRange@2@@Z  # public: void __cdecl ya::RGPassBuilder::storageRead(struct ya::RGHandle<struct y
+?storageReadWrite@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGBufferHandleTag@ya@@@2@URGBufferRange@2@@Z  # public: void __cdecl ya::RGPassBuilder::storageReadWrite(struct ya::RGHandle<str
+?storageWrite@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGBufferHandleTag@ya@@@2@URGBufferRange@2@@Z  # public: void __cdecl ya::RGPassBuilder::storageWrite(struct ya::RGHandle<struct 
+?sync@RenderGraphResourceRegistry@ya@@QEAAXAEBVRenderGraph@2@PEBURGCompiledGraph@2@@Z  # public: void __cdecl ya::RenderGraphResourceRegistry::sync(class ya::RenderGraph
+?toString@render_graph_trace@ya@@YA?AV?$basic_string_view@DU?$char_traits@D@std@@@std@@W4ERGRegistryEvent@2@@Z  # class std::basic_string_view<char,struct std::char_traits<char> > __cdecl ya::re
+?transferDst@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGBufferHandleTag@ya@@@2@URGBufferRange@2@@Z  # public: void __cdecl ya::RGPassBuilder::transferDst(struct ya::RGHandle<struct y
+?transferDst@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: void __cdecl ya::RGPassBuilder::transferDst(struct ya::RGHandle<struct y
+?transferSrc@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGBufferHandleTag@ya@@@2@URGBufferRange@2@@Z  # public: void __cdecl ya::RGPassBuilder::transferSrc(struct ya::RGHandle<struct y
+?transferSrc@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: void __cdecl ya::RGPassBuilder::transferSrc(struct ya::RGHandle<struct y
+?uniformRead@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGBufferHandleTag@ya@@@2@URGBufferRange@2@@Z  # public: void __cdecl ya::RGPassBuilder::uniformRead(struct ya::RGHandle<struct y
+?useColorAttachment@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: void __cdecl ya::RGPassBuilder::useColorAttachment(struct ya::RGHandle<s
+?useDepthAttachment@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: void __cdecl ya::RGPassBuilder::useDepthAttachment(struct ya::RGHandle<s
+?write@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: void __cdecl ya::RGPassBuilder::write(struct ya::RGHandle<struct ya::RGT

@@ -1,0 +1,311 @@
+# export-contract: ya-rhi.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0?$plat_base@UIPipelineLayout@ya@@@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::plat_base<struct ya::IPipelineLayout>::plat_base<struct ya::
+??0?$plat_base@UIPipelineLayout@ya@@@ya@@QEAA@XZ  # public: __cdecl ya::plat_base<struct ya::IPipelineLayout>::plat_base<struct ya::
+??0?$plat_base@UIRender@ya@@@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::plat_base<struct ya::IRender>::plat_base<struct ya::IRender>
+??0?$plat_base@UIRender@ya@@@ya@@QEAA@XZ  # public: __cdecl ya::plat_base<struct ya::IRender>::plat_base<struct ya::IRender>
+??0Allocation@FrameUploadArena@ya@@QEAA@$$QEAU012@@Z  # public: __cdecl ya::FrameUploadArena::Allocation::Allocation(struct ya::FrameUpl
+??0Allocation@FrameUploadArena@ya@@QEAA@AEBU012@@Z  # public: __cdecl ya::FrameUploadArena::Allocation::Allocation(struct ya::FrameUpl
+??0Allocation@FrameUploadArena@ya@@QEAA@XZ  # public: __cdecl ya::FrameUploadArena::Allocation::Allocation(void) __ptr64
+??0FrameUploadArena@ya@@QEAA@AEAUIRenderResourceFactory@1@IIW4EBufferUsage@1@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::FrameUploadArena::FrameUploadArena(struct ya::IRenderResourc
+??0GpuMemoryBenchSource@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::GpuMemoryBenchSource::GpuMemoryBenchSource(class ya::GpuMemo
+??0GpuMemoryBenchSource@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::GpuMemoryBenchSource::GpuMemoryBenchSource(class ya::GpuMemo
+??0GpuMemoryBenchSource@ya@@QEAA@V?$function@$$A6A?AUFGpuMemoryStats@ya@@XZ@std@@@Z  # public: __cdecl ya::GpuMemoryBenchSource::GpuMemoryBenchSource(class std::functi
+??0IComputePipeline@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::IComputePipeline::IComputePipeline(struct ya::IComputePipeli
+??0IComputePipeline@ya@@QEAA@XZ  # public: __cdecl ya::IComputePipeline::IComputePipeline(void) __ptr64
+??0IDescriptorPool@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::IDescriptorPool::IDescriptorPool(struct ya::IDescriptorPool 
+??0IDescriptorPool@ya@@QEAA@XZ  # public: __cdecl ya::IDescriptorPool::IDescriptorPool(void) __ptr64
+??0IDescriptorSetLayout@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::IDescriptorSetLayout::IDescriptorSetLayout(struct ya::IDescr
+??0IDescriptorSetLayout@ya@@QEAA@XZ  # public: __cdecl ya::IDescriptorSetLayout::IDescriptorSetLayout(void) __ptr64
+??0IFrameBuffer@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::IFrameBuffer::IFrameBuffer(struct ya::IFrameBuffer const & _
+??0IFrameBuffer@ya@@QEAA@XZ  # public: __cdecl ya::IFrameBuffer::IFrameBuffer(void) __ptr64
+??0IGraphicsPipeline@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::IGraphicsPipeline::IGraphicsPipeline(struct ya::IGraphicsPip
+??0IGraphicsPipeline@ya@@QEAA@XZ  # public: __cdecl ya::IGraphicsPipeline::IGraphicsPipeline(void) __ptr64
+??0IPipelineLayout@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::IPipelineLayout::IPipelineLayout(struct ya::IPipelineLayout 
+??0IPipelineLayout@ya@@QEAA@XZ  # public: __cdecl ya::IPipelineLayout::IPipelineLayout(void) __ptr64
+??0IRender@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::IRender::IRender(struct ya::IRender && __ptr64) __ptr64
+??0IRender@ya@@QEAA@XZ  # public: __cdecl ya::IRender::IRender(void) __ptr64
+??0IRenderSurfaceContext@ya@@QEAA@XZ  # public: __cdecl ya::IRenderSurfaceContext::IRenderSurfaceContext(void) __ptr64
+??0ResourceStateTracker@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::ResourceStateTracker::ResourceStateTracker(class ya::Resourc
+??0ResourceStateTracker@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::ResourceStateTracker::ResourceStateTracker(class ya::Resourc
+??0ResourceStateTracker@ya@@QEAA@XZ  # public: __cdecl ya::ResourceStateTracker::ResourceStateTracker(void) __ptr64
+??0SDLNativeWindow@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::SDLNativeWindow::SDLNativeWindow(class ya::SDLNativeWindow c
+??0SDLNativeWindow@ya@@QEAA@XZ  # public: __cdecl ya::SDLNativeWindow::SDLNativeWindow(void) __ptr64
+??0ShaderHotReload@ya@@QEAA@V?$shared_ptr@UShaderStorage@ya@@@std@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@1@Z  # public: __cdecl ya::ShaderHotReload::ShaderHotReload(class std::shared_ptr<struc
+??0ShaderStorage@ya@@QEAA@V?$shared_ptr@UIShaderProcessor@ya@@@std@@@Z  # public: __cdecl ya::ShaderStorage::ShaderStorage(class std::shared_ptr<struct ya
+??0SlangProcessor@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::SlangProcessor::SlangProcessor(struct ya::SlangProcessor && 
+??0SlangProcessor@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::SlangProcessor::SlangProcessor(struct ya::SlangProcessor con
+??0SlangProcessor@ya@@QEAA@XZ  # public: __cdecl ya::SlangProcessor::SlangProcessor(void) __ptr64
+??0Texture@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::Texture::Texture(struct ya::Texture && __ptr64) __ptr64
+??0Texture@ya@@QEAA@XZ  # public: __cdecl ya::Texture::Texture(void) __ptr64
+??0TextureBinding@ya@@QEAA@XZ  # public: __cdecl ya::TextureBinding::TextureBinding(void) __ptr64
+??1?$plat_base@UIPipelineLayout@ya@@@ya@@UEAA@XZ  # public: virtual __cdecl ya::plat_base<struct ya::IPipelineLayout>::~plat_base<st
+??1?$plat_base@UIRender@ya@@@ya@@UEAA@XZ  # public: virtual __cdecl ya::plat_base<struct ya::IRender>::~plat_base<struct ya:
+??1Allocation@FrameUploadArena@ya@@QEAA@XZ  # public: __cdecl ya::FrameUploadArena::Allocation::~Allocation(void) __ptr64
+??1FrameUploadArena@ya@@QEAA@XZ  # public: __cdecl ya::FrameUploadArena::~FrameUploadArena(void) __ptr64
+??1GpuMemoryBenchSource@ya@@UEAA@XZ  # public: virtual __cdecl ya::GpuMemoryBenchSource::~GpuMemoryBenchSource(void) __
+??1IComputePipeline@ya@@UEAA@XZ  # public: virtual __cdecl ya::IComputePipeline::~IComputePipeline(void) __ptr64
+??1IDescriptorPool@ya@@UEAA@XZ  # public: virtual __cdecl ya::IDescriptorPool::~IDescriptorPool(void) __ptr64
+??1IDescriptorSetLayout@ya@@UEAA@XZ  # public: virtual __cdecl ya::IDescriptorSetLayout::~IDescriptorSetLayout(void) __
+??1IFrameBuffer@ya@@UEAA@XZ  # public: virtual __cdecl ya::IFrameBuffer::~IFrameBuffer(void) __ptr64
+??1IGraphicsPipeline@ya@@UEAA@XZ  # public: virtual __cdecl ya::IGraphicsPipeline::~IGraphicsPipeline(void) __ptr64
+??1IPipelineLayout@ya@@UEAA@XZ  # public: virtual __cdecl ya::IPipelineLayout::~IPipelineLayout(void) __ptr64
+??1IRender@ya@@UEAA@XZ  # public: virtual __cdecl ya::IRender::~IRender(void) __ptr64
+??1IRenderSurfaceContext@ya@@UEAA@XZ  # public: virtual __cdecl ya::IRenderSurfaceContext::~IRenderSurfaceContext(void) 
+??1ResourceStateTracker@ya@@QEAA@XZ  # public: __cdecl ya::ResourceStateTracker::~ResourceStateTracker(void) __ptr64
+??1SDLNativeWindow@ya@@UEAA@XZ  # public: virtual __cdecl ya::SDLNativeWindow::~SDLNativeWindow(void) __ptr64
+??1ShaderHotReload@ya@@QEAA@XZ  # public: __cdecl ya::ShaderHotReload::~ShaderHotReload(void) __ptr64
+??1ShaderStorage@ya@@QEAA@XZ  # public: __cdecl ya::ShaderStorage::~ShaderStorage(void) __ptr64
+??1SlangProcessor@ya@@UEAA@XZ  # public: virtual __cdecl ya::SlangProcessor::~SlangProcessor(void) __ptr64
+??1Texture@ya@@UEAA@XZ  # public: virtual __cdecl ya::Texture::~Texture(void) __ptr64
+??4?$plat_base@UIPipelineLayout@ya@@@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::plat_base<struct ya::IPipelineLayout> & __ptr64 __cdecl ya::p
+??4?$plat_base@UIRender@ya@@@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::plat_base<struct ya::IRender> & __ptr64 __cdecl ya::plat_base
+??4Allocation@FrameUploadArena@ya@@QEAAAEAU012@$$QEAU012@@Z  # public: struct ya::FrameUploadArena::Allocation & __ptr64 __cdecl ya::FrameUploa
+??4Allocation@FrameUploadArena@ya@@QEAAAEAU012@AEBU012@@Z  # public: struct ya::FrameUploadArena::Allocation & __ptr64 __cdecl ya::FrameUploa
+??4GpuMemoryBenchSource@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::GpuMemoryBenchSource & __ptr64 __cdecl ya::GpuMemoryBenchSourc
+??4GpuMemoryBenchSource@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::GpuMemoryBenchSource & __ptr64 __cdecl ya::GpuMemoryBenchSourc
+??4IComputePipeline@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::IComputePipeline & __ptr64 __cdecl ya::IComputePipeline::oper
+??4IDescriptorPool@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::IDescriptorPool & __ptr64 __cdecl ya::IDescriptorPool::operat
+??4IDescriptorSetLayout@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::IDescriptorSetLayout & __ptr64 __cdecl ya::IDescriptorSetLayo
+??4IFrameBuffer@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::IFrameBuffer & __ptr64 __cdecl ya::IFrameBuffer::operator=(st
+??4IGraphicsPipeline@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::IGraphicsPipeline & __ptr64 __cdecl ya::IGraphicsPipeline::op
+??4IPipelineLayout@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::IPipelineLayout & __ptr64 __cdecl ya::IPipelineLayout::operat
+??4IRender@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::IRender & __ptr64 __cdecl ya::IRender::operator=(struct ya::I
+??4ResourceStateTracker@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::ResourceStateTracker & __ptr64 __cdecl ya::ResourceStateTracke
+??4ResourceStateTracker@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::ResourceStateTracker & __ptr64 __cdecl ya::ResourceStateTracke
+??4SDLNativeWindow@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::SDLNativeWindow & __ptr64 __cdecl ya::SDLNativeWindow::operato
+??4SPIRVHelper@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SPIRVHelper & __ptr64 __cdecl ya::SPIRVHelper::operator=(stru
+??4SPIRVHelper@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SPIRVHelper & __ptr64 __cdecl ya::SPIRVHelper::operator=(stru
+??4SlangProcessor@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SlangProcessor & __ptr64 __cdecl ya::SlangProcessor::operator
+??4SlangProcessor@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SlangProcessor & __ptr64 __cdecl ya::SlangProcessor::operator
+??4Texture@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::Texture & __ptr64 __cdecl ya::Texture::operator=(struct ya::T
+??4TextureBinding@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::TextureBinding & __ptr64 __cdecl ya::TextureBinding::operator
+??4TextureBinding@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::TextureBinding & __ptr64 __cdecl ya::TextureBinding::operator
+??4TextureUploadService@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::TextureUploadService & __ptr64 __cdecl ya::TextureUploadServi
+??4TextureUploadService@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::TextureUploadService & __ptr64 __cdecl ya::TextureUploadServi
+??BAllocation@FrameUploadArena@ya@@QEBA_NXZ  # public: __cdecl ya::FrameUploadArena::Allocation::operator bool(void)const __ptr
+??_7?$plat_base@UIPipelineLayout@ya@@@ya@@6B@  # const ya::plat_base<struct ya::IPipelineLayout>::`vftable'
+??_7?$plat_base@UIRender@ya@@@ya@@6B@  # const ya::plat_base<struct ya::IRender>::`vftable'
+??_7GpuMemoryBenchSource@ya@@6B@  # const ya::GpuMemoryBenchSource::`vftable'
+??_7IComputePipeline@ya@@6B@  # const ya::IComputePipeline::`vftable'
+??_7IDescriptorPool@ya@@6B@  # const ya::IDescriptorPool::`vftable'
+??_7IDescriptorSetLayout@ya@@6B@  # const ya::IDescriptorSetLayout::`vftable'
+??_7IFrameBuffer@ya@@6B@  # const ya::IFrameBuffer::`vftable'
+??_7IGraphicsPipeline@ya@@6B@  # const ya::IGraphicsPipeline::`vftable'
+??_7IPipelineLayout@ya@@6B@  # const ya::IPipelineLayout::`vftable'
+??_7IRender@ya@@6B@  # const ya::IRender::`vftable'
+??_7IRenderSurfaceContext@ya@@6B@  # const ya::IRenderSurfaceContext::`vftable'
+??_7SDLNativeWindow@ya@@6B@  # const ya::SDLNativeWindow::`vftable'
+??_7SlangProcessor@ya@@6B@  # const ya::SlangProcessor::`vftable'
+??_7Texture@ya@@6B@  # const ya::Texture::`vftable'
+?SpirType2DataType@ShaderReflection@ya@@YA?AW4DataType@12@AEBUSPIRType@spirv_cross@@@Z  # enum ya::ShaderReflection::DataType __cdecl ya::ShaderReflection::SpirType2DataT
+?allocate@FrameUploadArena@ya@@QEAA?AV?$optional@UAllocation@FrameUploadArena@ya@@@std@@III@Z  # public: class std::optional<struct ya::FrameUploadArena::Allocation> __cdecl ya:
+?backingBuffer@FrameUploadArena@ya@@QEBA?AV?$shared_ptr@UIBuffer@ya@@@std@@I@Z  # public: class std::shared_ptr<struct ya::IBuffer> __cdecl ya::FrameUploadArena::
+?beginFlight@FrameUploadArena@ya@@QEAA_NI_K@Z  # public: bool __cdecl ya::FrameUploadArena::beginFlight(unsigned int,unsigned __i
+?beginFrameGpuTiming@IRender@ya@@UEAAXPEAVCommandBuffer@2@@Z  # public: virtual void __cdecl ya::IRender::beginFrameGpuTiming(class ya::CommandB
+?beginRecordedFrame@IRender@ya@@UEAAXXZ  # public: virtual void __cdecl ya::IRender::beginRecordedFrame(void) __ptr64
+?bufferHandle@Allocation@FrameUploadArena@ya@@QEBA?AU?$Handle@UBufferHandleTag@ya@@@@XZ  # public: struct Handle<struct ya::BufferHandleTag> __cdecl ya::FrameUploadArena::
+?buildShaderSourceHash@shader_internal@ya@@YA_KAEBV?$vector@UShaderStageSource@shader_internal@ya@@V?$allocator@UShaderStageSource@shader_internal@ya@@@std@@@std@@AEBV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # unsigned __int64 __cdecl ya::shader_internal::buildShaderSourceHash(class std::v
+?bytesUsed@FrameUploadArena@ya@@QEBAII@Z  # public: unsigned int __cdecl ya::FrameUploadArena::bytesUsed(unsigned int)const 
+?cancelOffscreenJob@ya@@YAXAEAV?$shared_ptr@UOffscreenJobState@ya@@@std@@@Z  # void __cdecl ya::cancelOffscreenJob(class std::shared_ptr<struct ya::OffscreenJo
+?capacity@FrameUploadArena@ya@@QEBAII@Z  # public: unsigned int __cdecl ya::FrameUploadArena::capacity(unsigned int)const _
+?caps@?1??getCapabilities@IRender@ya@@UEBAAEBURenderCapabilities@3@XZ@4U43@B  # struct ya::RenderCapabilities const `public: virtual struct ya::RenderCapabiliti
+?clear@TextureBinding@ya@@QEAAXXZ  # public: void __cdecl ya::TextureBinding::clear(void) __ptr64
+?clearAttachments@IFrameBuffer@ya@@IEAAXXZ  # protected: void __cdecl ya::IFrameBuffer::clearAttachments(void) __ptr64
+?clearDirty@IGraphicsPipeline@ya@@QEAAXXZ  # public: void __cdecl ya::IGraphicsPipeline::clearDirty(void) __ptr64
+?compileToSpv@SlangProcessor@ya@@AEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@00W4T@EShaderStage@2@AEBV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@AEAV?$vector@IV?$allocator@I@std@@@4@@Z  # private: bool __cdecl ya::SlangProcessor::compileToSpv(class std::basic_string_v
+?createBacking@FrameUploadArena@ya@@AEBA?AV?$shared_ptr@UIBuffer@ya@@@std@@II@Z  # private: class std::shared_ptr<struct ya::IBuffer> __cdecl ya::FrameUploadArena:
+?createFence@IRender@ya@@UEAAPEAXPEBD@Z  # public: virtual void * __ptr64 __cdecl ya::IRender::createFence(char const * __p
+?createImageResource@ya@@YA?AV?$shared_ptr@UImageResource@ya@@@std@@AEAUIRender@1@AEBUImageResourceCreateInfo@1@@Z  # class std::shared_ptr<struct ya::ImageResource> __cdecl ya::createImageResource(
+?createImageResource@ya@@YA?AV?$shared_ptr@UImageResource@ya@@@std@@AEAUIRender@1@AEBUImageResourceDesc@1@@Z  # class std::shared_ptr<struct ya::ImageResource> __cdecl ya::createImageResource(
+?createImageResource@ya@@YA?AV?$shared_ptr@UImageResource@ya@@@std@@AEAUIRenderResourceFactory@1@AEBUImageResourceCreateInfo@1@@Z  # class std::shared_ptr<struct ya::ImageResource> __cdecl ya::createImageResource(
+?createImageResource@ya@@YA?AV?$shared_ptr@UImageResource@ya@@@std@@AEAUIRenderResourceFactory@1@AEBUImageResourceDesc@1@@Z  # class std::shared_ptr<struct ya::ImageResource> __cdecl ya::createImageResource(
+?createSurfaceContext@IRender@ya@@UEAA?AUSurfaceId@2@AEAUINativeWindow@2@AEBUSwapchainCreateInfo@2@@Z  # public: virtual struct ya::SurfaceId __cdecl ya::IRender::createSurfaceContext(s
+?createUploadedImageResource@ya@@YA?AV?$shared_ptr@UImageResource@ya@@@std@@AEAUIRender@1@AEBUCubeMapMemoryView@1@@Z  # class std::shared_ptr<struct ya::ImageResource> __cdecl ya::createUploadedImageR
+?createUploadedImageResource@ya@@YA?AV?$shared_ptr@UImageResource@ya@@@std@@AEAUIRender@1@AEBUTextureMemoryView@1@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@@Z  # class std::shared_ptr<struct ya::ImageResource> __cdecl ya::createUploadedImageR
+?descriptor@Allocation@FrameUploadArena@ya@@QEBA?AUDescriptorBufferInfo@3@XZ  # public: struct ya::DescriptorBufferInfo __cdecl ya::FrameUploadArena::Allocation
+?destroy@SDLNativeWindow@ya@@UEAAXXZ  # public: virtual void __cdecl ya::SDLNativeWindow::destroy(void) __ptr64
+?destroyFence@IRender@ya@@UEAAXPEAX@Z  # public: virtual void __cdecl ya::IRender::destroyFence(void * __ptr64) __ptr64
+?destroySurfaceContext@IRender@ya@@UEAA_NUSurfaceId@2@@Z  # public: virtual bool __cdecl ya::IRender::destroySurfaceContext(struct ya::Surfa
+?emulatesPushConstants@IRender@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::IRender::emulatesPushConstants(void)const __ptr
+?endFrameGpuTiming@IRender@ya@@UEAAXPEAVCommandBuffer@2@@Z  # public: virtual void __cdecl ya::IRender::endFrameGpuTiming(class ya::CommandBuf
+?ensureCapacity@FrameUploadArena@ya@@AEAA_NI_K@Z  # private: bool __cdecl ya::FrameUploadArena::ensureCapacity(unsigned int,unsigned
+?filesOf@ShaderHotReload@ya@@AEBA?AV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@AEBUShaderDesc@2@@Z  # private: class std::vector<class std::basic_string<char,struct std::char_traits<
+?findSurface@IRender@ya@@UEBAPEAUIRenderSurfaceContext@2@AEAUINativeWindow@2@@Z  # public: virtual struct ya::IRenderSurfaceContext * __ptr64 __cdecl ya::IRender::
+?findSurface@IRender@ya@@UEBAPEAUIRenderSurfaceContext@2@USurfaceId@2@@Z  # public: virtual struct ya::IRenderSurfaceContext * __ptr64 __cdecl ya::IRender::
+?findSurfaceId@IRender@ya@@UEBA?AUSurfaceId@2@AEAUINativeWindow@2@@Z  # public: virtual struct ya::SurfaceId __cdecl ya::IRender::findSurfaceId(struct y
+?findSurfaceId@IRender@ya@@UEBA?AUSurfaceId@2@AEBUIRenderSurfaceContext@2@@Z  # public: virtual struct ya::SurfaceId __cdecl ya::IRender::findSurfaceId(struct y
+?flightCount@FrameUploadArena@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::FrameUploadArena::flightCount(void)const __ptr6
+?framesInFlight@IRender@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::IRender::framesInFlight(void)const __pt
+?from@Texture@ya@@SA?AV?$shared_ptr@UTexture@ya@@@std@@V?$shared_ptr@UImageResource@ya@@@4@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@W4ESamplerCategory@2@@Z  # public: static class std::shared_ptr<struct ya::Texture> __cdecl ya::Texture::fr
+?generation@ShaderStorage@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::ShaderStorage::generation(void)const __ptr6
+?getAPI@IRender@ya@@QEBA?AW4T@ERenderAPI@2@XZ  # public: enum ya::ERenderAPI::T __cdecl ya::IRender::getAPI(void)const __ptr64
+?getBordersSize@SDLNativeWindow@ya@@UEBA_NAEAH000@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::getBordersSize(int & __ptr64,i
+?getBuiltinTextureSource@ya@@YAPEAUIBuiltinTextureSource@1@XZ  # struct ya::IBuiltinTextureSource * __ptr64 __cdecl ya::getBuiltinTextureSource(v
+?getCache@ShaderStorage@ya@@QEBA?AV?$shared_ptr@$$CBV?$unordered_map@W4T@EShaderStage@ya@@V?$vector@IV?$allocator@I@std@@@std@@U?$hash@W4T@EShaderStage@ya@@@5@U?$equal_to@W4T@EShaderStage@ya@@@5@V?$allocator@U?$pair@$$CBW4T@EShaderStage@ya@@V?$vector@IV?$allocator@I@std@@@std@@@std@@@5@@std@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # public: class std::shared_ptr<class std::unordered_map<enum ya::EShaderStage::T,
+?getCapabilities@IRender@ya@@UEBAAEBURenderCapabilities@2@XZ  # public: virtual struct ya::RenderCapabilities const & __ptr64 __cdecl ya::IRende
+?getColorAttachment@IFrameBuffer@ya@@QEBAPEAUImageResource@2@I@Z  # public: struct ya::ImageResource * __ptr64 __cdecl ya::IFrameBuffer::getColorAtt
+?getColorAttachmentShared@IFrameBuffer@ya@@QEBA?AV?$shared_ptr@UImageResource@ya@@@std@@I@Z  # public: class std::shared_ptr<struct ya::ImageResource> __cdecl ya::IFrameBuffer
+?getColorAttachments@IFrameBuffer@ya@@QEBAAEBV?$vector@V?$shared_ptr@UImageResource@ya@@@std@@V?$allocator@V?$shared_ptr@UImageResource@ya@@@std@@@2@@std@@XZ  # public: class std::vector<class std::shared_ptr<struct ya::ImageResource>,class 
+?getColorTexture@IFrameBuffer@ya@@QEBAPEAUTexture@2@I@Z  # public: struct ya::Texture * __ptr64 __cdecl ya::IFrameBuffer::getColorTexture(u
+?getColorTextures@IFrameBuffer@ya@@QEBAAEBV?$vector@V?$shared_ptr@UTexture@ya@@@std@@V?$allocator@V?$shared_ptr@UTexture@ya@@@std@@@2@@std@@XZ  # public: class std::vector<class std::shared_ptr<struct ya::Texture>,class std::a
+?getCompletedPassGpuTimesMs@IRender@ya@@UEBAXAEAV?$unordered_map@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@MU?$hash@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@U?$equal_to@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@M@std@@@2@@std@@@Z  # public: virtual void __cdecl ya::IRender::getCompletedPassGpuTimesMs(class std::
+?getDataTypeSize@ShaderReflection@ya@@YAIW4DataType@12@@Z  # unsigned int __cdecl ya::ShaderReflection::getDataTypeSize(enum ya::ShaderReflec
+?getDepthAttachment@IFrameBuffer@ya@@QEBAPEAUImageResource@2@XZ  # public: struct ya::ImageResource * __ptr64 __cdecl ya::IFrameBuffer::getDepthAtt
+?getDepthAttachmentShared@IFrameBuffer@ya@@QEBAAEBV?$shared_ptr@UImageResource@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::ImageResource> const & __ptr64 __cdecl 
+?getDepthTexture@IFrameBuffer@ya@@QEBAPEAUTexture@2@XZ  # public: struct ya::Texture * __ptr64 __cdecl ya::IFrameBuffer::getDepthTexture(v
+?getDeviceInfo@IRender@ya@@UEBA?AURenderDeviceInfo@2@XZ  # public: virtual struct ya::RenderDeviceInfo __cdecl ya::IRender::getDeviceInfo(v
+?getDisplayIndex@SDLNativeWindow@ya@@UEBAHXZ  # public: virtual int __cdecl ya::SDLNativeWindow::getDisplayIndex(void)const __pt
+?getDisplayName@SDLNativeWindow@ya@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: virtual class std::basic_string<char,struct std::char_traits<char>,class
+?getDrawableSize@SDLNativeWindow@ya@@UEAAXAEAH0@Z  # public: virtual void __cdecl ya::SDLNativeWindow::getDrawableSize(int & __ptr64,
+?getExtent@Texture@ya@@QEBA?AUExtent2D@2@XZ  # public: struct ya::Extent2D __cdecl ya::Texture::getExtent(void)const __ptr64
+?getFormat@Texture@ya@@QEBA?AW4T@EFormat@2@XZ  # public: enum ya::EFormat::T __cdecl ya::Texture::getFormat(void)const __ptr64
+?getGpuMemoryStats@IRender@ya@@UEBA?AUFGpuMemoryStats@2@XZ  # public: virtual struct ya::FGpuMemoryStats __cdecl ya::IRender::getGpuMemoryStat
+?getHeight@IFrameBuffer@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::IFrameBuffer::getHeight(void)const __ptr64
+?getHeight@Texture@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::Texture::getHeight(void)const __ptr64
+?getImage@Texture@ya@@QEBAPEAUIImage@2@XZ  # public: struct ya::IImage * __ptr64 __cdecl ya::Texture::getImage(void)const __p
+?getImageShared@Texture@ya@@QEBA?AV?$shared_ptr@UIImage@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IImage> __cdecl ya::Texture::getImageSh
+?getImageView@Texture@ya@@QEBAPEAUIImageView@2@XZ  # public: struct ya::IImageView * __ptr64 __cdecl ya::Texture::getImageView(void)c
+?getImageViewHandle@TextureBinding@ya@@QEBA?AU?$Handle@UImageViewHandleTag@ya@@@@XZ  # public: struct Handle<struct ya::ImageViewHandleTag> __cdecl ya::TextureBinding:
+?getImageViewShared@Texture@ya@@QEBA?AV?$shared_ptr@UIImageView@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IImageView> __cdecl ya::Texture::getIma
+?getLabel@Texture@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getLastCompletedFrameGpuTimeMs@IRender@ya@@UEBAMXZ  # public: virtual float __cdecl ya::IRender::getLastCompletedFrameGpuTimeMs(void)c
+?getNativeDeviceHandle@IRender@ya@@UEBAPEAXXZ  # public: virtual void * __ptr64 __cdecl ya::IRender::getNativeDeviceHandle(void)c
+?getOrLoad@ShaderStorage@ya@@QEAA?AV?$shared_ptr@$$CBV?$unordered_map@W4T@EShaderStage@ya@@V?$vector@IV?$allocator@I@std@@@std@@U?$hash@W4T@EShaderStage@ya@@@5@U?$equal_to@W4T@EShaderStage@ya@@@5@V?$allocator@U?$pair@$$CBW4T@EShaderStage@ya@@V?$vector@IV?$allocator@I@std@@@std@@@std@@@5@@std@@@std@@AEBUShaderDesc@2@_N@Z  # public: class std::shared_ptr<class std::unordered_map<enum ya::EShaderStage::T,
+?getProcessor@ShaderStorage@ya@@QEBA?AV?$shared_ptr@UIShaderProcessor@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IShaderProcessor> __cdecl ya::ShaderSto
+?getResolveAttachment@IFrameBuffer@ya@@QEBAPEAUImageResource@2@XZ  # public: struct ya::ImageResource * __ptr64 __cdecl ya::IFrameBuffer::getResolveA
+?getResolveAttachmentShared@IFrameBuffer@ya@@QEBAAEBV?$shared_ptr@UImageResource@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::ImageResource> const & __ptr64 __cdecl 
+?getResolveTexture@IFrameBuffer@ya@@QEBAPEAUTexture@2@XZ  # public: struct ya::Texture * __ptr64 __cdecl ya::IFrameBuffer::getResolveTexture
+?getResourceFactory@IRender@ya@@UEAAPEAUIRenderResourceFactory@2@XZ  # public: virtual struct ya::IRenderResourceFactory * __ptr64 __cdecl ya::IRender:
+?getResourceShared@Texture@ya@@QEBA?AV?$shared_ptr@UImageResource@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::ImageResource> __cdecl ya::Texture::get
+?getRetainedResources@Texture@ya@@QEBAAEBV?$vector@URetainedResource@ya@@V?$allocator@URetainedResource@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::RetainedResource,class std::allocator<struc
+?getSafeArea@SDLNativeWindow@ya@@UEBA?AUNativeWindowSafeArea@2@XZ  # public: virtual struct ya::NativeWindowSafeArea __cdecl ya::SDLNativeWindow::get
+?getSampler@TextureBinding@ya@@QEBAPEAUSampler@2@XZ  # public: struct ya::Sampler * __ptr64 __cdecl ya::TextureBinding::getSampler(void
+?getSamplerCategory@Texture@ya@@QEBA?AW4ESamplerCategory@2@XZ  # public: enum ya::ESamplerCategory __cdecl ya::Texture::getSamplerCategory(void)c
+?getSamplerHandle@TextureBinding@ya@@QEBA?AU?$Handle@USamplerHandleTag@ya@@@@XZ  # public: struct Handle<struct ya::SamplerHandleTag> __cdecl ya::TextureBinding::g
+?getSpirvTypeSize@SPIRVHelper@ya@@SAIAEBUSPIRType@spirv_cross@@@Z  # public: static unsigned int __cdecl ya::SPIRVHelper::getSpirvTypeSize(struct spi
+?getState@ResourceStateTracker@ya@@AEBA?AUImageResourceState@2@AEBUIImage@2@III@Z  # private: struct ya::ImageResourceState __cdecl ya::ResourceStateTracker::getStat
+?getTexture@TextureBinding@ya@@QEBAPEAUTexture@2@XZ  # public: struct ya::Texture * __ptr64 __cdecl ya::TextureBinding::getTexture(void
+?getUniformBufferOffsetAlignment@IRender@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::IRender::getUniformBufferOffsetAlignmen
+?getVertexAlignedOffset@SPIRVHelper@ya@@SAIIAEBUSPIRType@spirv_cross@@@Z  # public: static unsigned int __cdecl ya::SPIRVHelper::getVertexAlignedOffset(unsi
+?getWidth@IFrameBuffer@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::IFrameBuffer::getWidth(void)const __ptr64
+?getWidth@Texture@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::Texture::getWidth(void)const __ptr64
+?getWindowID@SDLNativeWindow@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::SDLNativeWindow::getWindowID(void)const
+?getWindowPosition@SDLNativeWindow@ya@@UEBA_NAEAH0@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::getWindowPosition(int & __ptr6
+?getWindowSize@SDLNativeWindow@ya@@UEAAXAEAH0@Z  # public: virtual void __cdecl ya::SDLNativeWindow::getWindowSize(int & __ptr64,in
+?hide@SDLNativeWindow@ya@@UEAA_NXZ  # public: virtual bool __cdecl ya::SDLNativeWindow::hide(void) __ptr64
+?init@IRender@ya@@UEAA_NAEBURenderCreateInfo@2@@Z  # public: virtual bool __cdecl ya::IRender::init(struct ya::RenderCreateInfo const
+?init@SDLNativeWindow@ya@@UEAA_NXZ  # public: virtual bool __cdecl ya::SDLNativeWindow::init(void) __ptr64
+?invokeHitTest@SDLNativeWindow@ya@@QEBA?AW4ENativeWindowHitResult@2@MM@Z  # public: enum ya::ENativeWindowHitResult __cdecl ya::SDLNativeWindow::invokeHitTe
+?isDirty@IGraphicsPipeline@ya@@QEBA_NXZ  # public: bool __cdecl ya::IGraphicsPipeline::isDirty(void)const __ptr64
+?isHidden@SDLNativeWindow@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::SDLNativeWindow::isHidden(void)const __ptr64
+?isImageFormatSupported@IRender@ya@@UEBA_NW4T@EFormat@2@W43EImageUsage@2@W43EImageCreateFlag@2@W43ESampleCount@2@@Z  # public: virtual bool __cdecl ya::IRender::isImageFormatSupported(enum ya::EForma
+?isMaximized@SDLNativeWindow@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::SDLNativeWindow::isMaximized(void)const __ptr64
+?isMinimized@SDLNativeWindow@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::SDLNativeWindow::isMinimized(void)const __ptr64
+?isTextureFormatSupported@IRender@ya@@UEBA_NW4T@EFormat@2@W43EImageUsage@2@@Z  # public: virtual bool __cdecl ya::IRender::isTextureFormatSupported(enum ya::EFor
+?isValid@Texture@ya@@QEBA_NXZ  # public: bool __cdecl ya::Texture::isValid(void)const __ptr64
+?isValid@TextureBinding@ya@@QEBA_NXZ  # public: bool __cdecl ya::TextureBinding::isValid(void)const __ptr64
+?load@ShaderStorage@ya@@QEAA?AV?$shared_ptr@$$CBV?$unordered_map@W4T@EShaderStage@ya@@V?$vector@IV?$allocator@I@std@@@std@@U?$hash@W4T@EShaderStage@ya@@@5@U?$equal_to@W4T@EShaderStage@ya@@@5@V?$allocator@U?$pair@$$CBW4T@EShaderStage@ya@@V?$vector@IV?$allocator@I@std@@@std@@@std@@@5@@std@@@std@@AEBUShaderDesc@2@W4EShaderProcessMode@2@@Z  # public: class std::shared_ptr<class std::unordered_map<enum ya::EShaderStage::T,
+?makeCubeMapImageResourceDesc@ya@@YA?AUImageResourceDesc@1@AEBUTextureMemoryView@1@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # struct ya::ImageResourceDesc __cdecl ya::makeCubeMapImageResourceDesc(struct ya:
+?makeSeedState@ResourceStateTracker@ya@@CA?AUImageResourceState@2@AEBUIImage@2@III@Z  # private: static struct ya::ImageResourceState __cdecl ya::ResourceStateTracker::
+?makeTextureImageResourceDesc@ya@@YA?AUImageResourceDesc@1@AEBUIRender@1@AEBUTextureMemoryView@1@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # struct ya::ImageResourceDesc __cdecl ya::makeTextureImageResourceDesc(struct ya:
+?markDirty@IGraphicsPipeline@ya@@QEAAXXZ  # public: void __cdecl ya::IGraphicsPipeline::markDirty(void) __ptr64
+?maximize@SDLNativeWindow@ya@@UEAA_NXZ  # public: virtual bool __cdecl ya::SDLNativeWindow::maximize(void) __ptr64
+?merge@ShaderReflection@ya@@YA?AUMergedResources@12@AEBV?$vector@UShaderResources@ShaderReflection@ya@@V?$allocator@UShaderResources@ShaderReflection@ya@@@std@@@std@@@Z  # struct ya::ShaderReflection::MergedResources __cdecl ya::ShaderReflection::merge
+?minimize@SDLNativeWindow@ya@@UEAA_NXZ  # public: virtual bool __cdecl ya::SDLNativeWindow::minimize(void) __ptr64
+?missingTextureImageResource@ya@@YA?AV?$shared_ptr@UImageResource@ya@@@std@@AEAUIRender@1@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@@Z  # class std::shared_ptr<struct ya::ImageResource> __cdecl ya::missingTextureImageR
+?normalizeRange@ResourceStateTracker@ya@@CA?AUImageSubresourceRange@2@AEBUIImage@2@PEBU32@@Z  # private: static struct ya::ImageSubresourceRange __cdecl ya::ResourceStateTracke
+?notifyLoaded@ShaderStorage@ya@@AEBAXAEBUShaderDesc@2@@Z  # private: void __cdecl ya::ShaderStorage::notifyLoaded(struct ya::ShaderDesc cons
+?onCreateGLContext@SDLNativeWindow@ya@@UEAA_NPEAPEAX@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::onCreateGLContext(void * __ptr
+?onCreateVkSurface@SDLNativeWindow@ya@@UEAA_NPEAUVkInstance_T@@PEAPEAUVkSurfaceKHR_T@@@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::onCreateVkSurface(struct VkIns
+?onDestroyGLContext@SDLNativeWindow@ya@@UEAAXPEAX@Z  # public: virtual void __cdecl ya::SDLNativeWindow::onDestroyGLContext(void * __pt
+?onDestroyVkSurface@SDLNativeWindow@ya@@UEAAXPEAUVkInstance_T@@PEAPEAUVkSurfaceKHR_T@@@Z  # public: virtual void __cdecl ya::SDLNativeWindow::onDestroyVkSurface(struct VkIn
+?onFileChanged@ShaderHotReload@ya@@AEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: void __cdecl ya::ShaderHotReload::onFileChanged(class std::basic_string
+?onGetGLProcAddress@SDLNativeWindow@ya@@UEAAPEAXPEBD@Z  # public: virtual void * __ptr64 __cdecl ya::SDLNativeWindow::onGetGLProcAddress(c
+?onGetVkInstanceExtensions@SDLNativeWindow@ya@@UEAA?AV?$vector@PEBDV?$allocator@PEBD@std@@@std@@XZ  # public: virtual class std::vector<char const * __ptr64,class std::allocator<char
+?onMakeCurrentGLContext@SDLNativeWindow@ya@@UEAA_NPEAX@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::onMakeCurrentGLContext(void * 
+?onSwapGLBuffers@SDLNativeWindow@ya@@UEAA_NPEAX@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::onSwapGLBuffers(void * __ptr64
+?onWindowBegin@GpuMemoryBenchSource@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GpuMemoryBenchSource::onWindowBegin(void) __ptr
+?poll@ShaderHotReload@ya@@QEAAXXZ  # public: void __cdecl ya::ShaderHotReload::poll(void) __ptr64
+?preloadAsync@ShaderStorage@ya@@QEAAXV?$vector@UShaderDesc@ya@@V?$allocator@UShaderDesc@ya@@@std@@@std@@@Z  # public: void __cdecl ya::ShaderStorage::preloadAsync(class std::vector<struct ya
+?process@SlangProcessor@ya@@UEAA?AV?$optional@V?$unordered_map@W4T@EShaderStage@ya@@V?$vector@IV?$allocator@I@std@@@std@@U?$hash@W4T@EShaderStage@ya@@@5@U?$equal_to@W4T@EShaderStage@ya@@@5@V?$allocator@U?$pair@$$CBW4T@EShaderStage@ya@@V?$vector@IV?$allocator@I@std@@@std@@@std@@@5@@std@@@std@@AEBUShaderDesc@2@W4EShaderProcessMode@2@@Z  # public: virtual class std::optional<class std::unordered_map<enum ya::EShaderSta
+?processWindowIconPath@ya@@YAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?queryTextureFormatSupport@IRender@ya@@UEBA?AUTextureFormatSupportInfo@2@W4T@EFormat@2@@Z  # public: virtual struct ya::TextureFormatSupportInfo __cdecl ya::IRender::queryTe
+?queueBeginLabel@IRender@ya@@UEAAXPEBDPEBM@Z  # public: virtual void __cdecl ya::IRender::queueBeginLabel(char const * __ptr64,f
+?queueEndLabel@IRender@ya@@UEAAXXZ  # public: virtual void __cdecl ya::IRender::queueEndLabel(void) __ptr64
+?queueOffscreenJob@ya@@YAXAEBUOffscreenJobQueueService@1@PEAUIRender@1@AEBV?$shared_ptr@UOffscreenJobState@ya@@@std@@@Z  # void __cdecl ya::queueOffscreenJob(struct ya::OffscreenJobQueueService const & _
+?rebuildTextureCompatCache@IFrameBuffer@ya@@IEBAXXZ  # protected: void __cdecl ya::IFrameBuffer::rebuildTextureCompatCache(void)const _
+?recordedFrameIndex@IRender@ya@@UEBA_KXZ  # public: virtual unsigned __int64 __cdecl ya::IRender::recordedFrameIndex(void)co
+?recreate@IFrameBuffer@ya@@QEAA_NAEBUFrameBufferCreateInfo@2@@Z  # public: bool __cdecl ya::IFrameBuffer::recreate(struct ya::FrameBufferCreateInfo
+?recreate@SDLNativeWindow@ya@@UEAA_NAEBUWindowCreateInfo@2@@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::recreate(struct ya::WindowCrea
+?recreateForAPI@SDLNativeWindow@ya@@UEAA_NW4T@ERenderAPI@2@@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::recreateForAPI(enum ya::ERende
+?reflect@SlangProcessor@ya@@UEAA?AUShaderResources@ShaderReflection@2@W4T@EShaderStage@2@AEBV?$vector@IV?$allocator@I@std@@@std@@@Z  # public: virtual struct ya::ShaderReflection::ShaderResources __cdecl ya::SlangPr
+?reflectSpirvCross@ShaderReflection@ya@@YA?AUShaderResources@12@W4T@EShaderStage@2@AEBV?$vector@IV?$allocator@I@std@@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@7@@Z  # struct ya::ShaderReflection::ShaderResources __cdecl ya::ShaderReflection::refle
+?refreshDpiScale@SDLNativeWindow@ya@@UEAAXXZ  # public: virtual void __cdecl ya::SDLNativeWindow::refreshDpiScale(void) __ptr64
+?reload@ShaderStorage@ya@@QEAA?AV?$shared_ptr@$$CBV?$unordered_map@W4T@EShaderStage@ya@@V?$vector@IV?$allocator@I@std@@@std@@U?$hash@W4T@EShaderStage@ya@@@5@U?$equal_to@W4T@EShaderStage@ya@@@5@V?$allocator@U?$pair@$$CBW4T@EShaderStage@ya@@V?$vector@IV?$allocator@I@std@@@std@@@std@@@5@@std@@@std@@AEBUShaderDesc@2@@Z  # public: class std::shared_ptr<class std::unordered_map<enum ya::EShaderStage::T,
+?reloadCount@ShaderHotReload@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::ShaderHotReload::reloadCount(void)const __p
+?removeCache@ShaderStorage@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::ShaderStorage::removeCache(class std::basic_string<char
+?reset@ResourceStateTracker@ya@@QEAAXXZ  # public: void __cdecl ya::ResourceStateTracker::reset(void) __ptr64
+?restoreFromMaximize@SDLNativeWindow@ya@@UEAA_NXZ  # public: virtual bool __cdecl ya::SDLNativeWindow::restoreFromMaximize(void) __pt
+?restoreFromMinimize@SDLNativeWindow@ya@@UEAA_NXZ  # public: virtual bool __cdecl ya::SDLNativeWindow::restoreFromMinimize(void) __pt
+?sampleFrame@GpuMemoryBenchSource@ya@@UEAAXAEAVBenchSeriesWriter@profiling@2@@Z  # public: virtual void __cdecl ya::GpuMemoryBenchSource::sampleFrame(class ya::pro
+?seedImage@ResourceStateTracker@ya@@AEAAXAEBUIImage@2@@Z  # private: void __cdecl ya::ResourceStateTracker::seedImage(struct ya::IImage cons
+?setBordered@SDLNativeWindow@ya@@UEAA_N_N@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::setBordered(bool) __ptr64
+?setBuiltinTextureSource@ya@@YAXPEAUIBuiltinTextureSource@1@@Z  # void __cdecl ya::setBuiltinTextureSource(struct ya::IBuiltinTextureSource * __pt
+?setDebugObjectName@IRender@ya@@UEAAXW4ERenderObject@2@PEAXPEBD@Z  # public: virtual void __cdecl ya::IRender::setDebugObjectName(enum ya::ERenderObj
+?setGlobalMouseCapture@SDLNativeWindow@ya@@UEAA_N_N@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::setGlobalMouseCapture(bool) __
+?setHitTest@SDLNativeWindow@ya@@UEAA_NP6A?AW4ENativeWindowHitResult@2@PEAXMM@Z0@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::setHitTest(enum ya::ENativeWin
+?setIcon@SDLNativeWindow@ya@@UEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::setIcon(class std::basic_strin
+?setLabel@Texture@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::Texture::setLabel(class std::basic_string<char,struct s
+?setLayout@ResourceStateTracker@ya@@QEAAXAEAUIImage@2@W4T@EImageLayout@2@PEBUImageSubresourceRange@2@@Z  # public: void __cdecl ya::ResourceStateTracker::setLayout(struct ya::IImage & __p
+?setLoadObserver@ShaderStorage@ya@@QEAAXV?$function@$$A6AXAEBUShaderDesc@ya@@@Z@std@@@Z  # public: void __cdecl ya::ShaderStorage::setLoadObserver(class std::function<void
+?setMinimumSize@SDLNativeWindow@ya@@UEAA_NHH@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::setMinimumSize(int,int) __ptr6
+?setMouseConfineRect@SDLNativeWindow@ya@@UEAA_NPEBURect2D@2@@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::setMouseConfineRect(struct ya:
+?setMouseGrab@SDLNativeWindow@ya@@UEAA_N_N@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::setMouseGrab(bool) __ptr64
+?setMousePassthrough@SDLNativeWindow@ya@@UEAA_N_N@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::setMousePassthrough(bool) __pt
+?setProcessWindowIconPath@ya@@YAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # void __cdecl ya::setProcessWindowIconPath(class std::basic_string<char,struct st
+?setRelativeMouseMode@SDLNativeWindow@ya@@UEAA_N_N@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::setRelativeMouseMode(bool) __p
+?setSampler@TextureBinding@ya@@QEAAXU?$Ptr@USampler@ya@@@2@@Z  # public: void __cdecl ya::TextureBinding::setSampler(struct ya::Ptr<struct ya::Sa
+?setSamplerCategory@Texture@ya@@QEAAXW4ESamplerCategory@2@@Z  # public: void __cdecl ya::Texture::setSamplerCategory(enum ya::ESamplerCategory) 
+?setState@ResourceStateTracker@ya@@QEAAXAEAUIImage@2@AEBUImageResourceState@2@PEBUImageSubresourceRange@2@@Z  # public: void __cdecl ya::ResourceStateTracker::setState(struct ya::IImage & __pt
+?setTexture@TextureBinding@ya@@QEAAXU?$Ptr@UTexture@ya@@@2@@Z  # public: void __cdecl ya::TextureBinding::setTexture(struct ya::Ptr<struct ya::Te
+?setTitle@SDLNativeWindow@ya@@UEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: virtual void __cdecl ya::SDLNativeWindow::setTitle(class std::basic_stri
+?setWindowPosition@SDLNativeWindow@ya@@UEAA_NHH@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::setWindowPosition(int,int) __p
+?setWindowSize@SDLNativeWindow@ya@@UEAA_NHH@Z  # public: virtual bool __cdecl ya::SDLNativeWindow::setWindowSize(int,int) __ptr64
+?show@SDLNativeWindow@ya@@UEAA_NXZ  # public: virtual bool __cdecl ya::SDLNativeWindow::show(void) __ptr64
+?shutdown@ShaderHotReload@ya@@QEAAXXZ  # public: void __cdecl ya::ShaderHotReload::shutdown(void) __ptr64
+?startTextInput@SDLNativeWindow@ya@@UEAA_NXZ  # public: virtual bool __cdecl ya::SDLNativeWindow::startTextInput(void) __ptr64
+?stopTextInput@SDLNativeWindow@ya@@UEAA_NXZ  # public: virtual bool __cdecl ya::SDLNativeWindow::stopTextInput(void) __ptr64
+?submitFrame@IRender@ya@@UEAA_NAEBV?$vector@PEAXV?$allocator@PEAX@std@@@std@@00@Z  # public: virtual bool __cdecl ya::IRender::submitFrame(class std::vector<void * _
+?supportsComputeIndirect@IRender@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::IRender::supportsComputeIndirect(void)const __p
+?supportsGeometryShader@IRender@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::IRender::supportsGeometryShader(void)const __pt
+?supportsMeshShader@IRender@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::IRender::supportsMeshShader(void)const __ptr64
+?supportsMipGeneration@IRender@ya@@UEBA_NW4T@EFormat@2@@Z  # public: virtual bool __cdecl ya::IRender::supportsMipGeneration(enum ya::EFormat
+?supportsMipGeneration@IRender@ya@@UEBA_NW4T@EFormat@2@W4EMipGenerationMode@2@@Z  # public: virtual bool __cdecl ya::IRender::supportsMipGeneration(enum ya::EFormat
+?supportsPushConstants@IRender@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::IRender::supportsPushConstants(void)const __ptr
+?track@ShaderHotReload@ya@@AEAAXAEBUShaderDesc@2@@Z  # private: void __cdecl ya::ShaderHotReload::track(struct ya::ShaderDesc const & _
+?trackedCount@ShaderHotReload@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::ShaderHotReload::trackedCount(void)const __
+?transition@ResourceStateTracker@ya@@QEAA?AV?$vector@UImageLayoutTransition@ya@@V?$allocator@UImageLayoutTransition@ya@@@std@@@std@@AEAUIImage@2@AEBUImageResourceState@2@PEBUImageSubresourceRange@2@@Z  # public: class std::vector<struct ya::ImageLayoutTransition,class std::allocator<
+?transition@ResourceStateTracker@ya@@QEAA?AV?$vector@UImageLayoutTransition@ya@@V?$allocator@UImageLayoutTransition@ya@@@std@@@std@@AEAUIImage@2@W4T@EImageLayout@2@PEBUImageSubresourceRange@2@@Z  # public: class std::vector<struct ya::ImageLayoutTransition,class std::allocator<
+?updateRegion@TextureUploadService@ya@@QEAA_NAEAUIRender@2@AEBUTextureRegionUpdateRequest@2@@Z  # public: bool __cdecl ya::TextureUploadService::updateRegion(struct ya::IRender &
+?updateRegions@TextureUploadService@ya@@QEAA_NAEAUIRender@2@AEBUTextureRegionUpdateBatch@2@@Z  # public: bool __cdecl ya::TextureUploadService::updateRegions(struct ya::IRender 
+?upload@TextureUploadService@ya@@QEAA_NAEAUIRender@2@AEBUTextureUploadRequest@2@PEAI@Z  # public: bool __cdecl ya::TextureUploadService::upload(struct ya::IRender & __ptr
+?uploadCubeMapImageResource@ya@@YA_NAEAUIRender@1@AEAUImageResource@1@AEBUCubeMapMemoryView@1@@Z  # bool __cdecl ya::uploadCubeMapImageResource(struct ya::IRender & __ptr64,struct 
+?uploadImageResource@ya@@YA_NAEAUIRender@1@AEAUImageResource@1@AEBUTextureMemoryView@1@@Z  # bool __cdecl ya::uploadImageResource(struct ya::IRender & __ptr64,struct ya::Ima
+?valid@Allocation@FrameUploadArena@ya@@QEBA_NXZ  # public: bool __cdecl ya::FrameUploadArena::Allocation::valid(void)const __ptr64
+?validate@ShaderStorage@ya@@QEAAXAEBUShaderDesc@2@@Z  # public: void __cdecl ya::ShaderStorage::validate(struct ya::ShaderDesc const & _
+?validateLayout@ResourceStateTracker@ya@@QEAA?AV?$vector@UImageLayoutExpectationMismatch@ya@@V?$allocator@UImageLayoutExpectationMismatch@ya@@@std@@@std@@AEAUIImage@2@W4T@EImageLayout@2@PEBUImageSubresourceRange@2@@Z  # public: class std::vector<struct ya::ImageLayoutExpectationMismatch,class std::a
+?waitFence@IRender@ya@@UEAAXPEAX@Z  # public: virtual void __cdecl ya::IRender::waitFence(void * __ptr64) __ptr64
+?waitForPreload@ShaderStorage@ya@@QEAAXXZ  # public: void __cdecl ya::ShaderStorage::waitForPreload(void) __ptr64
+?windowSizeForDrawablePixels@INativeWindow@ya@@QEAA?AUFDrawableWindowSize@12@II@Z  # public: struct ya::INativeWindow::FDrawableWindowSize __cdecl ya::INativeWindow:
+?wrapImageResource@ya@@YA?AV?$shared_ptr@UImageResource@ya@@@std@@V?$shared_ptr@UIImage@ya@@@3@V?$shared_ptr@UIImageView@ya@@@3@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@@Z  # class std::shared_ptr<struct ya::ImageResource> __cdecl ya::wrapImageResource(cl
+?write@Allocation@FrameUploadArena@ya@@QEBA_NPEBXI@Z  # public: bool __cdecl ya::FrameUploadArena::Allocation::write(void const * __ptr6
+?writeFacts@GpuMemoryBenchSource@ya@@UEBAXAEAV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: virtual void __cdecl ya::GpuMemoryBenchSource::writeFacts(class nlohmann
+?writeImageRegion@ya@@YA_NAEAUIRender@1@AEAUImageResource@1@IIIIPEBXII@Z  # bool __cdecl ya::writeImageRegion(struct ya::IRender & __ptr64,struct ya::ImageR
+?writeImageRegions@ya@@YA_NAEAUIRender@1@AEAUImageResource@1@PEBXV?$span@$$CBUImageRegionWrite@ya@@$0?0@std@@@Z  # bool __cdecl ya::writeImageRegions(struct ya::IRender & __ptr64,struct ya::Image

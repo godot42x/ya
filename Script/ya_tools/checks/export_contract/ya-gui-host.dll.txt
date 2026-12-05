@@ -1,0 +1,300 @@
+# export-contract: ya-gui-host.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0GUIApp@ya@@QEAA@AEBUFGUIWindowHostConfig@1@AEAUIGUIAppDelegate@1@@Z  # public: __cdecl ya::GUIApp::GUIApp(struct ya::FGUIWindowHostConfig const & __ptr
+??0GUIDragRouter@ya@@QEAA@XZ  # public: __cdecl ya::GUIDragRouter::GUIDragRouter(void) __ptr64
+??0GUIHeadlessHost@ya@@QEAA@AEBUFGUIHeadlessHostConfig@1@AEAUIGUIAppDelegate@1@@Z  # public: __cdecl ya::GUIHeadlessHost::GUIHeadlessHost(struct ya::FGUIHeadlessHost
+??0GUIWindowHost@ya@@QEAA@AEBUFGUIWindowHostConfig@1@AEAUIGUIAppDelegate@1@@Z  # public: __cdecl ya::GUIWindowHost::GUIWindowHost(struct ya::FGUIWindowHostConfig
+??0GUIWindowManager@ya@@QEAA@XZ  # public: __cdecl ya::GUIWindowManager::GUIWindowManager(void) __ptr64
+??0GUIWindowSession@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::GUIWindowSession::GUIWindowSession(class ya::GUIWindowSessio
+??0GUIWindowSession@ya@@QEAA@XZ  # public: __cdecl ya::GUIWindowSession::GUIWindowSession(void) __ptr64
+??0GuiBenchmarkRun@ya@@QEAA@UFGuiBenchmarkConfig@1@@Z  # public: __cdecl ya::GuiBenchmarkRun::GuiBenchmarkRun(struct ya::FGuiBenchmarkCon
+??0IGUIWindowCoordinator@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::IGUIWindowCoordinator::IGUIWindowCoordinator(class ya::IGUIW
+??0IGUIWindowCoordinator@ya@@QEAA@XZ  # public: __cdecl ya::IGUIWindowCoordinator::IGUIWindowCoordinator(void) __ptr64
+??0IGUIWindowSession@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::IGUIWindowSession::IGUIWindowSession(struct ya::IGUIWindowSe
+??0IGUIWindowSession@ya@@QEAA@XZ  # public: __cdecl ya::IGUIWindowSession::IGUIWindowSession(void) __ptr64
+??0NativeWindowManager@ya@@QEAA@XZ  # public: __cdecl ya::NativeWindowManager::NativeWindowManager(void) __ptr64
+??1GUIApp@ya@@UEAA@XZ  # public: virtual __cdecl ya::GUIApp::~GUIApp(void) __ptr64
+??1GUIDragRouter@ya@@QEAA@XZ  # public: __cdecl ya::GUIDragRouter::~GUIDragRouter(void) __ptr64
+??1GUIHeadlessHost@ya@@UEAA@XZ  # public: virtual __cdecl ya::GUIHeadlessHost::~GUIHeadlessHost(void) __ptr64
+??1GUIWindowHost@ya@@UEAA@XZ  # public: virtual __cdecl ya::GUIWindowHost::~GUIWindowHost(void) __ptr64
+??1GUIWindowManager@ya@@UEAA@XZ  # public: virtual __cdecl ya::GUIWindowManager::~GUIWindowManager(void) __ptr64
+??1GUIWindowSession@ya@@UEAA@XZ  # public: virtual __cdecl ya::GUIWindowSession::~GUIWindowSession(void) __ptr64
+??1GuiBenchmarkRun@ya@@UEAA@XZ  # public: virtual __cdecl ya::GuiBenchmarkRun::~GuiBenchmarkRun(void) __ptr64
+??1IGUIWindowCoordinator@ya@@UEAA@XZ  # public: virtual __cdecl ya::IGUIWindowCoordinator::~IGUIWindowCoordinator(void) 
+??1IGUIWindowSession@ya@@UEAA@XZ  # public: virtual __cdecl ya::IGUIWindowSession::~IGUIWindowSession(void) __ptr64
+??1NativeWindowManager@ya@@QEAA@XZ  # public: __cdecl ya::NativeWindowManager::~NativeWindowManager(void) __ptr64
+??4AppBootstrap@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::AppBootstrap & __ptr64 __cdecl ya::AppBootstrap::operator=(cla
+??4AppBootstrap@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::AppBootstrap & __ptr64 __cdecl ya::AppBootstrap::operator=(cla
+??4GUIWindowSession@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::GUIWindowSession & __ptr64 __cdecl ya::GUIWindowSession::opera
+??4IGUIWindowCoordinator@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::IGUIWindowCoordinator & __ptr64 __cdecl ya::IGUIWindowCoordina
+??4IGUIWindowSession@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::IGUIWindowSession & __ptr64 __cdecl ya::IGUIWindowSession::op
+??_7GUIApp@ya@@6B@  # const ya::GUIApp::`vftable'
+??_7GUIHeadlessHost@ya@@6B@  # const ya::GUIHeadlessHost::`vftable'
+??_7GUIWindowHost@ya@@6BIAppLoopDelegate@1@@  # const ya::GUIWindowHost::`vftable'{for `ya::IAppLoopDelegate'}
+??_7GUIWindowHost@ya@@6BIGUIWindowSession@1@@  # const ya::GUIWindowHost::`vftable'{for `ya::IGUIWindowSession'}
+??_7GUIWindowManager@ya@@6B@  # const ya::GUIWindowManager::`vftable'
+??_7GUIWindowSession@ya@@6B@  # const ya::GUIWindowSession::`vftable'
+??_7GuiBenchmarkRun@ya@@6B@  # const ya::GuiBenchmarkRun::`vftable'
+??_7IGUIWindowCoordinator@ya@@6B@  # const ya::IGUIWindowCoordinator::`vftable'
+??_7IGUIWindowSession@ya@@6B@  # const ya::IGUIWindowSession::`vftable'
+?addWindow@NativeWindowManager@ya@@AEAAPEAUINativeWindow@2@V?$unique_ptr@UINativeWindow@ya@@U?$default_delete@UINativeWindow@ya@@@std@@@std@@_N@Z  # private: struct ya::INativeWindow * __ptr64 __cdecl ya::NativeWindowManager::add
+?adoptCapture@GUIDragRouter@ya@@QEAAXXZ  # public: void __cdecl ya::GUIDragRouter::adoptCapture(void) __ptr64
+?adoptDragSource@GUIApp@ya@@AEAAXXZ  # private: void __cdecl ya::GUIApp::adoptDragSource(void) __ptr64
+?adoptSource@GUIDragRouter@ya@@QEAAXXZ  # public: void __cdecl ya::GUIDragRouter::adoptSource(void) __ptr64
+?adoptTree@GUIWindowManager@ya@@QEAA_NIV?$unique_ptr@UWidgetTree@ya@@U?$default_delete@UWidgetTree@ya@@@std@@@std@@@Z  # public: bool __cdecl ya::GUIWindowManager::adoptTree(unsigned int,class std::uni
+?applyDeferredCloses@GUIApp@ya@@AEAAXXZ  # private: void __cdecl ya::GUIApp::applyDeferredCloses(void) __ptr64
+?applyDeferredCloses@GUIDragRouter@ya@@QEAAXXZ  # public: void __cdecl ya::GUIDragRouter::applyDeferredCloses(void) __ptr64
+?applyNativeClickThrough@ya@@YA_NAEAUINativeWindow@1@_N@Z  # bool __cdecl ya::applyNativeClickThrough(struct ya::INativeWindow & __ptr64,bool
+?applyPointerUniverse@GUIApp@ya@@AEAAXXZ  # private: void __cdecl ya::GUIApp::applyPointerUniverse(void) __ptr64
+?applyWindowChrome@ya@@YA?AUFWindowChromeState@1@AEAUINativeWindow@1@W4EWindowChromeMode@1@_N@Z  # struct ya::FWindowChromeState __cdecl ya::applyWindowChrome(struct ya::INativeWi
+?applyWindowScreenPlacement@ya@@YA_NAEAUINativeWindow@1@AEBUFWindowScreenPlacement@1@@Z  # bool __cdecl ya::applyWindowScreenPlacement(struct ya::INativeWindow & __ptr64,s
+?begin@GuiBenchmarkRun@ya@@QEAA_NAEAVGUIWindowHost@2@@Z  # public: bool __cdecl ya::GuiBenchmarkRun::begin(class ya::GUIWindowHost & __ptr6
+?bindDragRouter@GUIApp@ya@@AEAAXXZ  # private: void __cdecl ya::GUIApp::bindDragRouter(void) __ptr64
+?bindExtras@GUIDragRouter@ya@@QEAAXPEAVGUIWindowManager@2@@Z  # public: void __cdecl ya::GUIDragRouter::bindExtras(class ya::GUIWindowManager * 
+?bindPrimary@GUIDragRouter@ya@@QEAAXIPEAUWidgetTree@2@PEAUINativeWindow@2@@Z  # public: void __cdecl ya::GUIDragRouter::bindPrimary(unsigned int,struct ya::Widg
+?bindRender@GUIDragRouter@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::GUIDragRouter::bindRender(struct ya::IRender * __ptr64)
+?bindSdlClipboard@ya@@YAXAEAUWidgetTree@1@@Z  # void __cdecl ya::bindSdlClipboard(struct ya::WidgetTree & __ptr64)
+?bindWindow@GUIDragRouter@ya@@QEAAXIPEAUWidgetTree@2@@Z  # public: void __cdecl ya::GUIDragRouter::bindWindow(unsigned int,struct ya::Widge
+?cancel@GUIDragRouter@ya@@QEAAXXZ  # public: void __cdecl ya::GUIDragRouter::cancel(void) __ptr64
+?cancelCrossWindowDrag@GUIApp@ya@@AEAAXXZ  # private: void __cdecl ya::GUIApp::cancelCrossWindowDrag(void) __ptr64
+?captureId@GUIDragRouter@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIDragRouter::captureId(void)const __ptr64
+?chrome@GUIWindowHost@ya@@UEBAAEBUFWindowChromeState@2@XZ  # public: virtual struct ya::FWindowChromeState const & __ptr64 __cdecl ya::GUIWin
+?chrome@GUIWindowSession@ya@@UEBAAEBUFWindowChromeState@2@XZ  # public: virtual struct ya::FWindowChromeState const & __ptr64 __cdecl ya::GUIWin
+?classifyWindowChromeHit@ya@@YA?AW4EWindowChromeHit@1@AEBUFWindowChromeLayout@1@MM@Z  # enum ya::EWindowChromeHit __cdecl ya::classifyWindowChromeHit(struct ya::FWindow
+?clear@NativeWindowManager@ya@@QEAAXXZ  # public: void __cdecl ya::NativeWindowManager::clear(void) __ptr64
+?clearDesktopOverlayState@GUIDragRouter@ya@@AEAAXXZ  # private: void __cdecl ya::GUIDragRouter::clearDesktopOverlayState(void) __ptr64
+?clearWindowChrome@ya@@YAXAEAUINativeWindow@1@@Z  # void __cdecl ya::clearWindowChrome(struct ya::INativeWindow & __ptr64)
+?closeRequested@GUIWindowHost@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::GUIWindowHost::closeRequested(void)const __ptr6
+?closeRequested@GUIWindowSession@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::GUIWindowSession::closeRequested(void)const __p
+?closeWindow@GUIApp@ya@@QEAAXI@Z  # public: void __cdecl ya::GUIApp::closeWindow(unsigned int) __ptr64
+?collectPresentableSurfaces@GUIWindowManager@ya@@QEBAXAEAV?$vector@UFPresentableSurface@ya@@V?$allocator@UFPresentableSurface@ya@@@std@@@std@@@Z  # public: void __cdecl ya::GUIWindowManager::collectPresentableSurfaces(class std:
+?completeCaptures@GUIWindowHost@ya@@QEAAXXZ  # public: void __cdecl ya::GUIWindowHost::completeCaptures(void) __ptr64
+?completedPassGpuTimes@GuiBenchmarkRun@ya@@EEAAXAEAV?$unordered_map@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@MU?$hash@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@U?$equal_to@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@M@std@@@2@@std@@@Z  # private: virtual void __cdecl ya::GuiBenchmarkRun::completedPassGpuTimes(class s
+?config@GuiBenchmarkRun@ya@@QEBAAEBUFGuiBenchmarkConfig@2@XZ  # public: struct ya::FGuiBenchmarkConfig const & __ptr64 __cdecl ya::GuiBenchmarkR
+?configureBundledGraphicsRuntimeEnv@AppBootstrap@ya@@CAXXZ  # private: static void __cdecl ya::AppBootstrap::configureBundledGraphicsRuntimeEn
+?create@GUIWindowManager@ya@@QEAAIAEBUFGUIWindowHostConfig@2@AEAUIGUIAppDelegate@2@PEAUIRender@2@@Z  # public: unsigned int __cdecl ya::GUIWindowManager::create(struct ya::FGUIWindowH
+?createMainWindow@NativeWindowManager@ya@@QEAAPEAUINativeWindow@2@AEBUWindowCreateInfo@2@@Z  # public: struct ya::INativeWindow * __ptr64 __cdecl ya::NativeWindowManager::crea
+?createSession@GUIWindowManager@ya@@UEAAIAEBUFGUIWindowHostConfig@2@AEAUIGUIAppDelegate@2@PEAUIRender@2@@Z  # public: virtual unsigned int __cdecl ya::GUIWindowManager::createSession(struct 
+?createWindow@NativeWindowManager@ya@@QEAAPEAUINativeWindow@2@AEBUWindowCreateInfo@2@@Z  # public: struct ya::INativeWindow * __ptr64 __cdecl ya::NativeWindowManager::crea
+?crossWindowDragEnterCount@GUIApp@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIApp::crossWindowDragEnterCount(void)const __
+?crossWindowDragHoverId@GUIApp@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIApp::crossWindowDragHoverId(void)const __ptr
+?crossWindowDragLeaveCount@GUIApp@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIApp::crossWindowDragLeaveCount(void)const __
+?crossWindowDragSourceId@GUIApp@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIApp::crossWindowDragSourceId(void)const __pt
+?cursor@GUIDragRouter@ya@@QEBA?AW4ECursorType@2@XZ  # public: enum ya::ECursorType __cdecl ya::GUIDragRouter::cursor(void)const __ptr6
+?defaultWindowChromeMode@ya@@YA?AW4EWindowChromeMode@1@XZ  # enum ya::EWindowChromeMode __cdecl ya::defaultWindowChromeMode(void)
+?destroy@GUIWindowManager@ya@@QEAA_NI@Z  # public: bool __cdecl ya::GUIWindowManager::destroy(unsigned int) __ptr64
+?destroyOverlay@GUIDragRouter@ya@@AEAAXXZ  # private: void __cdecl ya::GUIDragRouter::destroyOverlay(void) __ptr64
+?destroyOwnedSession@GUIWindowManager@ya@@AEAAXAEAVGUIWindowSession@2@@Z  # private: void __cdecl ya::GUIWindowManager::destroyOwnedSession(class ya::GUIWin
+?destroySession@GUIWindowManager@ya@@UEAA_NI@Z  # public: virtual bool __cdecl ya::GUIWindowManager::destroySession(unsigned int) 
+?destroyWindow@NativeWindowManager@ya@@QEAA_NI@Z  # public: bool __cdecl ya::NativeWindowManager::destroyWindow(unsigned int) __ptr6
+?dispatchAutomationRequests@GUIWindowHost@ya@@AEAAXXZ  # private: void __cdecl ya::GUIWindowHost::dispatchAutomationRequests(void) __ptr6
+?dispatchEvent@GUIWindowManager@ya@@QEAA_NAEBVEvent@2@@Z  # public: bool __cdecl ya::GUIWindowManager::dispatchEvent(class ya::Event const &
+?dispatchToSession@GUIWindowManager@ya@@AEAAXAEAVGUIWindowSession@2@AEBVEvent@2@@Z  # private: void __cdecl ya::GUIWindowManager::dispatchToSession(class ya::GUIWindo
+?dispatchToTree@GUIHeadlessHost@ya@@AEAAXAEBVEvent@2@AEBU?$vec@$01M$0A@@glm@@@Z  # private: void __cdecl ya::GUIHeadlessHost::dispatchToTree(class ya::Event const 
+?dispatchToTree@GUIWindowHost@ya@@AEAAXAEBVEvent@2@MM@Z  # private: void __cdecl ya::GUIWindowHost::dispatchToTree(class ya::Event const & 
+?dragScreenPoint@GUIDragRouter@ya@@AEBA?AU?$vec@$01M$0A@@glm@@IU34@@Z  # private: struct glm::vec<2,float,0> __cdecl ya::GUIDragRouter::dragScreenPoint(u
+?dumpScenarioCheckpoint@GUIWindowHost@ya@@AEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: void __cdecl ya::GUIWindowHost::dumpScenarioCheckpoint(class std::basic
+?enterCount@GUIDragRouter@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIDragRouter::enterCount(void)const __ptr64
+?executableDir@AppBootstrap@ya@@SA?AVpath@filesystem@std@@XZ  # public: static class std::filesystem::path __cdecl ya::AppBootstrap::executableD
+?extraWindowCount@GUIApp@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::GUIApp::extraWindowCount(void)const __ptr64
+?extraWindowCount@GUIWindowManager@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::GUIWindowManager::extraWindowCount(void)con
+?failed@GuiBenchmarkRun@ya@@QEBA_NXZ  # public: bool __cdecl ya::GuiBenchmarkRun::failed(void)const __ptr64
+?fillDeviceMeta@GuiBenchmarkRun@ya@@EEAAXAEAUFBenchmarkDeviceMeta@profiling@2@@Z  # private: virtual void __cdecl ya::GuiBenchmarkRun::fillDeviceMeta(struct ya::pro
+?findCapturingWindowId@GUIDragRouter@ya@@AEBAIXZ  # private: unsigned int __cdecl ya::GUIDragRouter::findCapturingWindowId(void)cons
+?findCapturingWindowId@GUIWindowManager@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIWindowManager::findCapturingWindowId(void)co
+?findDraggingWindowId@GUIDragRouter@ya@@AEBAIXZ  # private: unsigned int __cdecl ya::GUIDragRouter::findDraggingWindowId(void)const
+?findDraggingWindowId@GUIWindowManager@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIWindowManager::findDraggingWindowId(void)con
+?findModalWindowId@GUIDragRouter@ya@@AEBAIXZ  # private: unsigned int __cdecl ya::GUIDragRouter::findModalWindowId(void)const __
+?findModalWindowId@GUIWindowManager@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIWindowManager::findModalWindowId(void)const 
+?findNative@GUIDragRouter@ya@@QEBAPEAUINativeWindow@2@I@Z  # public: struct ya::INativeWindow * __ptr64 __cdecl ya::GUIDragRouter::findNative
+?findNative@GUIWindowManager@ya@@QEBAPEAUINativeWindow@2@I@Z  # public: struct ya::INativeWindow * __ptr64 __cdecl ya::GUIWindowManager::findNat
+?findOwnedSession@GUIWindowManager@ya@@AEAAPEAVGUIWindowSession@2@I@Z  # private: class ya::GUIWindowSession * __ptr64 __cdecl ya::GUIWindowManager::find
+?findOwnedSession@GUIWindowManager@ya@@AEBAPEBVGUIWindowSession@2@I@Z  # private: class ya::GUIWindowSession const * __ptr64 __cdecl ya::GUIWindowManager
+?findSession@GUIApp@ya@@QEAAPEAUIGUIWindowSession@2@I@Z  # public: struct ya::IGUIWindowSession * __ptr64 __cdecl ya::GUIApp::findSession(u
+?findSession@GUIWindowManager@ya@@UEAAPEAUIGUIWindowSession@2@I@Z  # public: virtual struct ya::IGUIWindowSession * __ptr64 __cdecl ya::GUIWindowMana
+?findSession@GUIWindowManager@ya@@UEBAPEBUIGUIWindowSession@2@I@Z  # public: virtual struct ya::IGUIWindowSession const * __ptr64 __cdecl ya::GUIWind
+?findSnapshot@GUIWindowManager@ya@@QEBAPEBUUIFrameSnapshot@2@I@Z  # public: struct ya::UIFrameSnapshot const * __ptr64 __cdecl ya::GUIWindowManager:
+?findTree@GUIApp@ya@@QEAAPEAUWidgetTree@2@I@Z  # public: struct ya::WidgetTree * __ptr64 __cdecl ya::GUIApp::findTree(unsigned in
+?findTree@GUIDragRouter@ya@@QEBAPEAUWidgetTree@2@I@Z  # public: struct ya::WidgetTree * __ptr64 __cdecl ya::GUIDragRouter::findTree(unsi
+?findTree@GUIWindowManager@ya@@QEBAPEAUWidgetTree@2@I@Z  # public: struct ya::WidgetTree * __ptr64 __cdecl ya::GUIWindowManager::findTree(u
+?finish@GUIDragRouter@ya@@QEAAXW4EDragFinishResult@2@@Z  # public: void __cdecl ya::GUIDragRouter::finish(enum ya::EDragFinishResult) __ptr
+?finishCrossWindowDrag@GUIApp@ya@@AEAAXW4EDragFinishResult@2@@Z  # private: void __cdecl ya::GUIApp::finishCrossWindowDrag(enum ya::EDragFinishResu
+?finishRun@GUIWindowHost@ya@@QEAAHH@Z  # public: int __cdecl ya::GUIWindowHost::finishRun(int) __ptr64
+?flushPendingCloses@GUIWindowManager@ya@@QEAAXXZ  # public: void __cdecl ya::GUIWindowManager::flushPendingCloses(void) __ptr64
+?focusedWindowId@GUIWindowManager@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIWindowManager::focusedWindowId(void)const __
+?forEachBoundWindow@GUIDragRouter@ya@@AEBAXAEBV?$function@$$A6AXIPEAUWidgetTree@ya@@PEAUINativeWindow@2@@Z@std@@@Z  # private: void __cdecl ya::GUIDragRouter::forEachBoundWindow(class std::function<
+?forEachSession@GUIApp@ya@@QEBAXAEBV?$function@$$A6AXAEAUIGUIWindowSession@ya@@@Z@std@@@Z  # public: void __cdecl ya::GUIApp::forEachSession(class std::function<void __cdecl
+?forEachSession@GUIWindowManager@ya@@QEBAXAEBV?$function@$$A6AXAEAUIGUIWindowSession@ya@@@Z@std@@@Z  # public: void __cdecl ya::GUIWindowManager::forEachSession(class std::function<vo
+?forEachWindow@GUIWindowManager@ya@@QEBAXAEBV?$function@$$A6AXIPEAUWidgetTree@ya@@PEAUINativeWindow@2@@Z@std@@@Z  # public: void __cdecl ya::GUIWindowManager::forEachWindow(class std::function<voi
+?forgetTree@GUIDragRouter@ya@@AEAAXPEAUWidgetTree@2@@Z  # private: void __cdecl ya::GUIDragRouter::forgetTree(struct ya::WidgetTree * __pt
+?getConfig@GUIWindowHost@ya@@QEBAAEBUFGUIWindowHostConfig@2@XZ  # public: struct ya::FGUIWindowHostConfig const & __ptr64 __cdecl ya::GUIWindowHos
+?getEventSource@GUIWindowHost@ya@@QEAAPEAUIAppEventSource@2@XZ  # public: struct ya::IAppEventSource * __ptr64 __cdecl ya::GUIWindowHost::getEvent
+?getLastSnapshot@GUIHeadlessHost@ya@@QEBAAEBUUIFrameSnapshot@2@XZ  # public: struct ya::UIFrameSnapshot const & __ptr64 __cdecl ya::GUIHeadlessHost::
+?getMainWindow@NativeWindowManager@ya@@QEBAPEAUINativeWindow@2@XZ  # public: struct ya::INativeWindow * __ptr64 __cdecl ya::NativeWindowManager::getM
+?getMainWindowID@NativeWindowManager@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::NativeWindowManager::getMainWindowID(void)const
+?getNativeWindow@GUIWindowHost@ya@@QEAAPEAUINativeWindow@2@XZ  # public: struct ya::INativeWindow * __ptr64 __cdecl ya::GUIWindowHost::getNativeW
+?getNativeWindow@GUIWindowHost@ya@@QEBAPEBUINativeWindow@2@XZ  # public: struct ya::INativeWindow const * __ptr64 __cdecl ya::GUIWindowHost::getN
+?getPrimaryWindow@GUIApp@ya@@QEAAAEAVGUIWindowHost@2@XZ  # public: class ya::GUIWindowHost & __ptr64 __cdecl ya::GUIApp::getPrimaryWindow(v
+?getRender@GUIWindowHost@ya@@QEBAPEAUIRender@2@XZ  # public: struct ya::IRender * __ptr64 __cdecl ya::GUIWindowHost::getRender(void)c
+?getSnapshot@GUIWindowHost@ya@@QEBAPEBUUIFrameSnapshot@2@XZ  # public: struct ya::UIFrameSnapshot const * __ptr64 __cdecl ya::GUIWindowHost::ge
+?getTree@GUIApp@ya@@QEAAAEAUWidgetTree@2@XZ  # public: struct ya::WidgetTree & __ptr64 __cdecl ya::GUIApp::getTree(void) __ptr6
+?getTree@GUIHeadlessHost@ya@@QEAAAEAUWidgetTree@2@XZ  # public: struct ya::WidgetTree & __ptr64 __cdecl ya::GUIHeadlessHost::getTree(voi
+?getTree@GUIWindowHost@ya@@QEAAAEAUWidgetTree@2@XZ  # public: struct ya::WidgetTree & __ptr64 __cdecl ya::GUIWindowHost::getTree(void)
+?getWindow@NativeWindowManager@ya@@QEBAPEAUINativeWindow@2@I@Z  # public: struct ya::INativeWindow * __ptr64 __cdecl ya::NativeWindowManager::getW
+?getWindowCount@NativeWindowManager@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::NativeWindowManager::getWindowCount(void)co
+?getWindowID@GUIWindowHost@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIWindowHost::getWindowID(void)const __ptr64
+?getWindows@NativeWindowManager@ya@@QEBA?AV?$vector@PEAUINativeWindow@ya@@V?$allocator@PEAUINativeWindow@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::INativeWindow * __ptr64,class std::allocato
+?handleWindowChromeTitleDoubleClick@ya@@YA_NAEAUINativeWindow@1@MM@Z  # bool __cdecl ya::handleWindowChromeTitleDoubleClick(struct ya::INativeWindow & _
+?hitTestScreen@GUIDragRouter@ya@@AEBAIU?$vec@$01M$0A@@glm@@@Z  # private: unsigned int __cdecl ya::GUIDragRouter::hitTestScreen(struct glm::vec<2
+?hitTestWindow@GUIDragRouter@ya@@AEBAIIU?$vec@$01M$0A@@glm@@@Z  # private: unsigned int __cdecl ya::GUIDragRouter::hitTestWindow(unsigned int,stru
+?hoverId@GUIDragRouter@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIDragRouter::hoverId(void)const __ptr64
+?id@GUIWindowHost@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::GUIWindowHost::id(void)const __ptr64
+?id@GUIWindowSession@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::GUIWindowSession::id(void)const __ptr64
+?init@GUIApp@ya@@QEAA_NXZ  # public: bool __cdecl ya::GUIApp::init(void) __ptr64
+?init@GUIHeadlessHost@ya@@QEAA_NXZ  # public: bool __cdecl ya::GUIHeadlessHost::init(void) __ptr64
+?init@GUIWindowHost@ya@@QEAA_NXZ  # public: bool __cdecl ya::GUIWindowHost::init(void) __ptr64
+?init@GUIWindowManager@ya@@QEAA_NXZ  # public: bool __cdecl ya::GUIWindowManager::init(void) __ptr64
+?init@NativeWindowManager@ya@@QEAA_NXZ  # public: bool __cdecl ya::NativeWindowManager::init(void) __ptr64
+?initializeProcessCore@AppBootstrap@ya@@SAXXZ  # public: static void __cdecl ya::AppBootstrap::initializeProcessCore(void)
+?injectEvent@GUIApp@ya@@QEAAXAEBVEvent@2@AEBU?$vec@$01M$0A@@glm@@@Z  # public: void __cdecl ya::GUIApp::injectEvent(class ya::Event const & __ptr64,str
+?injectEvent@GUIHeadlessHost@ya@@QEAAXAEBVEvent@2@AEBU?$vec@$01M$0A@@glm@@@Z  # public: void __cdecl ya::GUIHeadlessHost::injectEvent(class ya::Event const & __
+?injectEvent@GUIWindowHost@ya@@QEAAXAEBVEvent@2@AEBU?$vec@$01M$0A@@glm@@@Z  # public: void __cdecl ya::GUIWindowHost::injectEvent(class ya::Event const & __pt
+?isActive@GUIDragRouter@ya@@QEBA_NXZ  # public: bool __cdecl ya::GUIDragRouter::isActive(void)const __ptr64
+?isCaptureActive@GUIDragRouter@ya@@QEBA_NXZ  # public: bool __cdecl ya::GUIDragRouter::isCaptureActive(void)const __ptr64
+?isCrossWindowDragActive@GUIApp@ya@@QEBA_NXZ  # public: bool __cdecl ya::GUIApp::isCrossWindowDragActive(void)const __ptr64
+?isEngineTree@AppBootstrap@ya@@SA_NAEBVpath@filesystem@std@@@Z  # public: static bool __cdecl ya::AppBootstrap::isEngineTree(class std::filesystem
+?isHostOverlay@GUIWindowManager@ya@@UEBA_NI@Z  # public: virtual bool __cdecl ya::GUIWindowManager::isHostOverlay(unsigned int)co
+?isHostOverlay@GUIWindowSession@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::GUIWindowSession::isHostOverlay(void)const __pt
+?isHostOverlay@IGUIWindowCoordinator@ya@@UEBA_NI@Z  # public: virtual bool __cdecl ya::IGUIWindowCoordinator::isHostOverlay(unsigned i
+?isHostOverlay@IGUIWindowSession@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::IGUIWindowSession::isHostOverlay(void)const __p
+?isInitialized@GUIWindowHost@ya@@QEBA_NXZ  # public: bool __cdecl ya::GUIWindowHost::isInitialized(void)const __ptr64
+?isInitialized@NativeWindowManager@ya@@QEBA_NXZ  # public: bool __cdecl ya::NativeWindowManager::isInitialized(void)const __ptr64
+?isMinimized@GUIWindowHost@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::GUIWindowHost::isMinimized(void)const __ptr64
+?isMinimized@GUIWindowSession@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::GUIWindowSession::isMinimized(void)const __ptr6
+?isOverlayId@GUIDragRouter@ya@@AEBA_NI@Z  # private: bool __cdecl ya::GUIDragRouter::isOverlayId(unsigned int)const __ptr64
+?isPackagedRuntimeRoot@AppBootstrap@ya@@SA_NAEBVpath@filesystem@std@@@Z  # public: static bool __cdecl ya::AppBootstrap::isPackagedRuntimeRoot(class std::f
+?leaveCount@GUIDragRouter@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIDragRouter::leaveCount(void)const __ptr64
+?loadGuiBenchmarkConfig@ya@@YA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAUFGuiBenchmarkConfig@1@AEAV23@@Z  # bool __cdecl ya::loadGuiBenchmarkConfig(class std::basic_string<char,struct std:
+?makeHostWindowSurfaceDesc@ya@@YA?AUSwapchainCreateInfo@1@AEBUFGUIWindowHostConfig@1@@Z  # struct ya::SwapchainCreateInfo __cdecl ya::makeHostWindowSurfaceDesc(struct ya::
+?makeWindowChromeLayout@ya@@YA?AUFWindowChromeLayout@1@W4EWindowChromeMode@1@AEBUFWindowChromeCapabilities@1@UExtent2D@1@UFWindowChromeInsets@1@_N@Z  # struct ya::FWindowChromeLayout __cdecl ya::makeWindowChromeLayout(enum ya::EWind
+?matchDrawablePixelSize@GUIWindowHost@ya@@QEAA_NII@Z  # public: bool __cdecl ya::GUIWindowHost::matchDrawablePixelSize(unsigned int,unsi
+?matchResolution@GuiBenchmarkRun@ya@@EEAAXII@Z  # private: virtual void __cdecl ya::GuiBenchmarkRun::matchResolution(unsigned int,
+?modalWindowId@GUIDragRouter@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIDragRouter::modalWindowId(void)const __ptr64
+?nativeDisplayCount@ya@@YAHXZ  # int __cdecl ya::nativeDisplayCount(void)
+?nativeWindow@GUIWindowHost@ya@@UEBAPEAUINativeWindow@2@XZ  # public: virtual struct ya::INativeWindow * __ptr64 __cdecl ya::GUIWindowHost::na
+?nativeWindow@GUIWindowSession@ya@@UEBAPEAUINativeWindow@2@XZ  # public: virtual struct ya::INativeWindow * __ptr64 __cdecl ya::GUIWindowSession:
+?onAutomationCaptureScreenshot@GUIWindowHost@ya@@AEAAXAEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::GUIWindowHost::onAutomationCaptureScreenshot(class std
+?onAutomationDumpTree@GUIWindowHost@ya@@AEAAXAEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::GUIWindowHost::onAutomationDumpTree(class std::shared_
+?onAutomationMouseMove@GUIWindowHost@ya@@AEAAXAEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::GUIWindowHost::onAutomationMouseMove(class std::shared
+?onAutomationMousePress@GUIWindowHost@ya@@AEAAXAEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::GUIWindowHost::onAutomationMousePress(class std::share
+?onAutomationMouseRelease@GUIWindowHost@ya@@AEAAXAEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::GUIWindowHost::onAutomationMouseRelease(class std::sha
+?onAutomationPing@GUIWindowHost@ya@@AEAAXAEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::GUIWindowHost::onAutomationPing(class std::shared_ptr<
+?onAutomationQuit@GUIWindowHost@ya@@AEAAXAEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::GUIWindowHost::onAutomationQuit(class std::shared_ptr<
+?onAutomationSetWindowSize@GUIWindowHost@ya@@AEAAXAEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::GUIWindowHost::onAutomationSetWindowSize(class std::sh
+?onEvent@GUIApp@ya@@UEAAXAEBVEvent@2@@Z  # public: virtual void __cdecl ya::GUIApp::onEvent(class ya::Event const & __ptr64
+?onEvent@GUIHeadlessHost@ya@@UEAAXAEBVEvent@2@@Z  # public: virtual void __cdecl ya::GUIHeadlessHost::onEvent(class ya::Event const 
+?onEvent@GUIWindowHost@ya@@UEAAXAEBVEvent@2@@Z  # public: virtual void __cdecl ya::GUIWindowHost::onEvent(class ya::Event const & 
+?onFrameEnd@GuiBenchmarkRun@ya@@QEAAXAEAVGUIWindowHost@2@@Z  # public: void __cdecl ya::GuiBenchmarkRun::onFrameEnd(class ya::GUIWindowHost & _
+?onInit@GUIApp@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GUIApp::onInit(void) __ptr64
+?onInit@GUIHeadlessHost@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GUIHeadlessHost::onInit(void) __ptr64
+?onInit@GUIWindowHost@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GUIWindowHost::onInit(void) __ptr64
+?onShutdown@GUIApp@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GUIApp::onShutdown(void) __ptr64
+?onShutdown@GUIHeadlessHost@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GUIHeadlessHost::onShutdown(void) __ptr64
+?onShutdown@GUIWindowHost@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GUIWindowHost::onShutdown(void) __ptr64
+?onTick@GUIApp@ya@@UEAAXM@Z  # public: virtual void __cdecl ya::GUIApp::onTick(float) __ptr64
+?onTick@GUIHeadlessHost@ya@@UEAAXM@Z  # public: virtual void __cdecl ya::GUIHeadlessHost::onTick(float) __ptr64
+?onTick@GUIWindowHost@ya@@UEAAXM@Z  # public: virtual void __cdecl ya::GUIWindowHost::onTick(float) __ptr64
+?openWindow@GUIApp@ya@@QEAAIAEBUFGUIWindowHostConfig@2@AEAUIGUIAppDelegate@2@@Z  # public: unsigned int __cdecl ya::GUIApp::openWindow(struct ya::FGUIWindowHostCon
+?overlayWindowId@GUIDragRouter@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIDragRouter::overlayWindowId(void)const __ptr
+?parseGuiBenchmarkJson@ya@@YA_NAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAUFGuiBenchmarkConfig@1@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # bool __cdecl ya::parseGuiBenchmarkJson(class nlohmann::json_abi_v3_12_0::basic_j
+?pointerForEvent@GUIDragRouter@ya@@AEBA?AU?$vec@$01M$0A@@glm@@AEBVEvent@2@@Z  # private: struct glm::vec<2,float,0> __cdecl ya::GUIDragRouter::pointerForEvent(c
+?preparePresentableSurfaces@GUIWindowManager@ya@@QEAAXXZ  # public: void __cdecl ya::GUIWindowManager::preparePresentableSurfaces(void) __pt
+?presentSnapshot@GUIWindowHost@ya@@QEAAXXZ  # public: void __cdecl ya::GUIWindowHost::presentSnapshot(void) __ptr64
+?queryNativeDisplayBounds@ya@@YA_NAEAUINativeWindow@1@AEAH111@Z  # bool __cdecl ya::queryNativeDisplayBounds(struct ya::INativeWindow & __ptr64,int
+?queryStoredWindowChromeHit@ya@@YA?AW4EWindowChromeHit@1@AEAUINativeWindow@1@MM@Z  # enum ya::EWindowChromeHit __cdecl ya::queryStoredWindowChromeHit(struct ya::INat
+?queryWindowChromeCapabilities@ya@@YA?AUFWindowChromeCapabilities@1@XZ  # struct ya::FWindowChromeCapabilities __cdecl ya::queryWindowChromeCapabilities(v
+?queryWindowChromeInsets@ya@@YA?AUFWindowChromeInsets@1@AEAUINativeWindow@1@@Z  # struct ya::FWindowChromeInsets __cdecl ya::queryWindowChromeInsets(struct ya::IN
+?queryWindowChromeLayout@ya@@YA?AUFWindowChromeLayout@1@AEAUINativeWindow@1@W4EWindowChromeMode@1@_N@Z  # struct ya::FWindowChromeLayout __cdecl ya::queryWindowChromeLayout(struct ya::IN
+?queryWindowScreenPlacement@ya@@YA?AUFWindowScreenPlacement@1@AEAUINativeWindow@1@@Z  # struct ya::FWindowScreenPlacement __cdecl ya::queryWindowScreenPlacement(struct 
+?realizeNativeDockPlacement@ya@@YAIAEAVIGUIWindowCoordinator@1@AEAUFDockContext@1@_KAEAUIGUIAppDelegate@1@PEAUIRender@1@W4EWindowChromeMode@1@@Z  # unsigned int __cdecl ya::realizeNativeDockPlacement(class ya::IGUIWindowCoordina
+?recordAll@GUIWindowManager@ya@@QEAAXAEAUFFrameSubmission@2@@Z  # public: void __cdecl ya::GUIWindowManager::recordAll(struct ya::FFrameSubmission
+?recordGpuShotCopy@GUIWindowHost@ya@@AEAAXAEBUFGUIPresentExtensionContext@2@@Z  # private: void __cdecl ya::GUIWindowHost::recordGpuShotCopy(struct ya::FGUIPresen
+?recordOffscreenParityCapture@GUIWindowHost@ya@@AEAA_NAEBUFGUIPresentExtensionContext@2@AEBUUIFrameSnapshot@2@AEAV?$shared_ptr@UImageResource@ya@@@std@@@Z  # private: bool __cdecl ya::GUIWindowHost::recordOffscreenParityCapture(struct ya:
+?recordSnapshot@GUIWindowHost@ya@@QEAAXAEAUFFrameSubmission@2@_N@Z  # public: void __cdecl ya::GUIWindowHost::recordSnapshot(struct ya::FFrameSubmissi
+?recordSurfaceContent@GUIWindowManager@ya@@QEAAPEAVCommandBuffer@2@USurfaceId@2@H@Z  # public: class ya::CommandBuffer * __ptr64 __cdecl ya::GUIWindowManager::recordSu
+?recoverWindowScreenPlacement@ya@@YA?AUFWindowPlacementApplyResult@1@AEAUINativeWindow@1@AEBUFWindowScreenPlacement@1@@Z  # struct ya::FWindowPlacementApplyResult __cdecl ya::recoverWindowScreenPlacement(
+?refreshDevicePixelRatio@GUIWindowHost@ya@@AEAAMXZ  # private: float __cdecl ya::GUIWindowHost::refreshDevicePixelRatio(void) __ptr64
+?registerAutomationMethods@GUIWindowHost@ya@@AEAAXXZ  # private: void __cdecl ya::GUIWindowHost::registerAutomationMethods(void) __ptr64
+?rememberPointer@GUIDragRouter@ya@@AEAAXAEBVEvent@2@@Z  # private: void __cdecl ya::GUIDragRouter::rememberPointer(class ya::Event const &
+?renderAll@GUIWindowManager@ya@@QEAAXXZ  # public: void __cdecl ya::GUIWindowManager::renderAll(void) __ptr64
+?requestClose@GUIWindowManager@ya@@UEAAXI@Z  # public: virtual void __cdecl ya::GUIWindowManager::requestClose(unsigned int) __
+?requestQuit@GUIHeadlessHost@ya@@QEAAXXZ  # public: void __cdecl ya::GUIHeadlessHost::requestQuit(void) __ptr64
+?requestQuit@GUIWindowHost@ya@@QEAAXXZ  # public: void __cdecl ya::GUIWindowHost::requestQuit(void) __ptr64
+?requestQuit@GuiBenchmarkRun@ya@@EEAAXXZ  # private: virtual void __cdecl ya::GuiBenchmarkRun::requestQuit(void) __ptr64
+?requestWindowSize@GUIWindowHost@ya@@AEAA_NIIV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # private: bool __cdecl ya::GUIWindowHost::requestWindowSize(unsigned int,unsigned
+?resolveWindowChromeMode@ya@@YA?AW4EWindowChromeMode@1@W421@@Z  # enum ya::EWindowChromeMode __cdecl ya::resolveWindowChromeMode(enum ya::EWindowC
+?restoreHiddenSourceWindow@GUIDragRouter@ya@@AEAAXXZ  # private: void __cdecl ya::GUIDragRouter::restoreHiddenSourceWindow(void) __ptr64
+?route@GUIDragRouter@ya@@QEAA_NAEBVEvent@2@@Z  # public: bool __cdecl ya::GUIDragRouter::route(class ya::Event const & __ptr64) _
+?routeCapture@GUIDragRouter@ya@@AEAA_NAEBVEvent@2@@Z  # private: bool __cdecl ya::GUIDragRouter::routeCapture(class ya::Event const & __
+?routeCrossWindowDrag@GUIApp@ya@@AEAA_NAEBVEvent@2@@Z  # private: bool __cdecl ya::GUIApp::routeCrossWindowDrag(class ya::Event const & _
+?routeDrag@GUIDragRouter@ya@@AEAA_NAEBVEvent@2@@Z  # private: bool __cdecl ya::GUIDragRouter::routeDrag(class ya::Event const & __ptr
+?routeModal@GUIDragRouter@ya@@AEAA_NAEBVEvent@2@@Z  # private: bool __cdecl ya::GUIDragRouter::routeModal(class ya::Event const & __pt
+?run@GUIApp@ya@@QEAAHXZ  # public: int __cdecl ya::GUIApp::run(void) __ptr64
+?run@GUIHeadlessHost@ya@@QEAAHXZ  # public: int __cdecl ya::GUIHeadlessHost::run(void) __ptr64
+?run@GUIWindowHost@ya@@QEAAHXZ  # public: int __cdecl ya::GUIWindowHost::run(void) __ptr64
+?runAfterDrag@GUIApp@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::GUIApp::runAfterDrag(class std::function<void __cdecl(v
+?runAfterDrag@GUIDragRouter@ya@@QEAAXV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::GUIDragRouter::runAfterDrag(class std::function<void __
+?runQueuedAfterDrag@GUIDragRouter@ya@@AEAAXXZ  # private: void __cdecl ya::GUIDragRouter::runQueuedAfterDrag(void) __ptr64
+?screenDrawPipelines@GUIWindowHost@ya@@QEAAPEAUScreenDrawPipelines@2@XZ  # public: struct ya::ScreenDrawPipelines * __ptr64 __cdecl ya::GUIWindowHost::scre
+?screenToLocal@GUIDragRouter@ya@@AEBA?AU?$vec@$01M$0A@@glm@@IU34@@Z  # private: struct glm::vec<2,float,0> __cdecl ya::GUIDragRouter::screenToLocal(uns
+?selectPresentMode@GuiBenchmarkRun@ya@@EEAA?AUFBenchmarkPresentModeSelection@profiling@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # private: virtual struct ya::profiling::FBenchmarkPresentModeSelection __cdecl ya
+?sessions@GUIApp@ya@@QEBA?AV?$vector@PEAUIGUIWindowSession@ya@@V?$allocator@PEAUIGUIWindowSession@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::IGUIWindowSession * __ptr64,class std::allo
+?setAcceptAllWindowEvents@GUIWindowHost@ya@@QEAAX_N@Z  # public: void __cdecl ya::GUIWindowHost::setAcceptAllWindowEvents(bool) __ptr64
+?setBenchmark@GUIApp@ya@@QEAAXAEBUFGuiBenchmarkConfig@2@@Z  # public: void __cdecl ya::GUIApp::setBenchmark(struct ya::FGuiBenchmarkConfig con
+?setDeferredCloseWindows@GUIWindowManager@ya@@QEAAXII@Z  # public: void __cdecl ya::GUIWindowManager::setDeferredCloseWindows(unsigned int,
+?setFocusedWindow@GUIWindowManager@ya@@QEAAXI@Z  # public: void __cdecl ya::GUIWindowManager::setFocusedWindow(unsigned int) __ptr6
+?setHoverWindow@GUIDragRouter@ya@@AEAAXIPEAUWidgetTree@2@U?$vec@$01M$0A@@glm@@@Z  # private: void __cdecl ya::GUIDragRouter::setHoverWindow(unsigned int,struct ya::
+?setMouseCapture@GUIDragRouter@ya@@AEAAX_N@Z  # private: void __cdecl ya::GUIDragRouter::setMouseCapture(bool) __ptr64
+?setScreenDrawPipelines@GUIWindowManager@ya@@QEAAXPEAUScreenDrawPipelines@2@@Z  # public: void __cdecl ya::GUIWindowManager::setScreenDrawPipelines(struct ya::Scr
+?shouldClose@GUIApp@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::GUIApp::shouldClose(void)const __ptr64
+?shouldClose@GUIHeadlessHost@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::GUIHeadlessHost::shouldClose(void)const __ptr64
+?shouldClose@GUIWindowHost@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::GUIWindowHost::shouldClose(void)const __ptr64
+?shutdown@GUIApp@ya@@QEAAXXZ  # public: void __cdecl ya::GUIApp::shutdown(void) __ptr64
+?shutdown@GUIHeadlessHost@ya@@QEAAXXZ  # public: void __cdecl ya::GUIHeadlessHost::shutdown(void) __ptr64
+?shutdown@GUIWindowHost@ya@@QEAAXXZ  # public: void __cdecl ya::GUIWindowHost::shutdown(void) __ptr64
+?shutdown@GUIWindowManager@ya@@QEAAXXZ  # public: void __cdecl ya::GUIWindowManager::shutdown(void) __ptr64
+?shutdown@NativeWindowManager@ya@@QEAAXXZ  # public: void __cdecl ya::NativeWindowManager::shutdown(void) __ptr64
+?snapshot@GUIWindowHost@ya@@UEBAPEBUUIFrameSnapshot@2@XZ  # public: virtual struct ya::UIFrameSnapshot const * __ptr64 __cdecl ya::GUIWindow
+?snapshot@GUIWindowSession@ya@@UEBAPEBUUIFrameSnapshot@2@XZ  # public: virtual struct ya::UIFrameSnapshot const * __ptr64 __cdecl ya::GUIWindow
+?sourceId@GUIDragRouter@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIDragRouter::sourceId(void)const __ptr64
+?surfaceContext@GUIWindowHost@ya@@UEBAPEAUIRenderSurfaceContext@2@XZ  # public: virtual struct ya::IRenderSurfaceContext * __ptr64 __cdecl ya::GUIWindow
+?surfaceContext@GUIWindowSession@ya@@UEBAPEAUIRenderSurfaceContext@2@XZ  # public: virtual struct ya::IRenderSurfaceContext * __ptr64 __cdecl ya::GUIWindow
+?sync@GUIDragRouter@ya@@QEAAXXZ  # public: void __cdecl ya::GUIDragRouter::sync(void) __ptr64
+?syncCrossWindowDrag@GUIApp@ya@@AEAAXXZ  # private: void __cdecl ya::GUIApp::syncCrossWindowDrag(void) __ptr64
+?syncDesktopOverlay@GUIDragRouter@ya@@AEAAXU?$vec@$01M$0A@@glm@@@Z  # private: void __cdecl ya::GUIDragRouter::syncDesktopOverlay(struct glm::vec<2,fl
+?syncHiddenSourceWindow@GUIDragRouter@ya@@AEAAXI@Z  # private: void __cdecl ya::GUIDragRouter::syncHiddenSourceWindow(unsigned int) __
+?syncTextInput@GUIDragRouter@ya@@QEAAXXZ  # public: void __cdecl ya::GUIDragRouter::syncTextInput(void) __ptr64
+?takeTree@GUIWindowManager@ya@@QEAA?AV?$unique_ptr@UWidgetTree@ya@@U?$default_delete@UWidgetTree@ya@@@std@@@std@@I@Z  # public: class std::unique_ptr<struct ya::WidgetTree,struct std::default_delete<s
+?textInputWindowId@GUIDragRouter@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::GUIDragRouter::textInputWindowId(void)const __p
+?tickAll@GUIWindowManager@ya@@QEAAXM@Z  # public: void __cdecl ya::GUIWindowManager::tickAll(float) __ptr64
+?tickContent@GUIWindowHost@ya@@QEAAXM@Z  # public: void __cdecl ya::GUIWindowHost::tickContent(float) __ptr64
+?tickTrees@GUIWindowManager@ya@@QEAAXM@Z  # public: void __cdecl ya::GUIWindowManager::tickTrees(float) __ptr64
+?toScreen@GUIDragRouter@ya@@AEBA?AU?$vec@$01M$0A@@glm@@IU34@@Z  # private: struct glm::vec<2,float,0> __cdecl ya::GUIDragRouter::toScreen(unsigned
+?toWindowLocal@GUIDragRouter@ya@@AEBA?AU?$vec@$01M$0A@@glm@@IU34@I@Z  # private: struct glm::vec<2,float,0> __cdecl ya::GUIDragRouter::toWindowLocal(uns
+?toggleWindowChromeTitleZoom@ya@@YA_NAEAUINativeWindow@1@@Z  # bool __cdecl ya::toggleWindowChromeTitleZoom(struct ya::INativeWindow & __ptr64)
+?tree@GUIWindowHost@ya@@UEBAPEAUWidgetTree@2@XZ  # public: virtual struct ya::WidgetTree * __ptr64 __cdecl ya::GUIWindowHost::tree(
+?tree@GUIWindowSession@ya@@UEBAPEAUWidgetTree@2@XZ  # public: virtual struct ya::WidgetTree * __ptr64 __cdecl ya::GUIWindowSession::tr
+?unbind@GUIDragRouter@ya@@QEAAXXZ  # public: void __cdecl ya::GUIDragRouter::unbind(void) __ptr64
+?updateCursor@GUIWindowHost@ya@@AEAAXXZ  # private: void __cdecl ya::GUIWindowHost::updateCursor(void) __ptr64
+?updateWindowChromeTitleClientHits@ya@@YAXAEAUINativeWindow@1@AEBV?$vector@UFWindowChromeRect@ya@@V?$allocator@UFWindowChromeRect@ya@@@std@@@std@@@Z  # void __cdecl ya::updateWindowChromeTitleClientHits(struct ya::INativeWindow & __
+?wantsDesktopOverlay@GUIDragRouter@ya@@QEBA_NXZ  # public: bool __cdecl ya::GUIDragRouter::wantsDesktopOverlay(void)const __ptr64
+?watchTree@GUIDragRouter@ya@@AEAAXPEAUWidgetTree@2@@Z  # private: void __cdecl ya::GUIDragRouter::watchTree(struct ya::WidgetTree * __ptr
+?windowChrome@GUIWindowHost@ya@@QEBAAEBUFWindowChromeState@2@XZ  # public: struct ya::FWindowChromeState const & __ptr64 __cdecl ya::GUIWindowHost:
+?windowCoordinator@GUIApp@ya@@QEAAAEAVIGUIWindowCoordinator@2@XZ  # public: class ya::IGUIWindowCoordinator & __ptr64 __cdecl ya::GUIApp::windowCoor
+?windowCount@GUIApp@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::GUIApp::windowCount(void)const __ptr64

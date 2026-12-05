@@ -1,0 +1,41 @@
+# export-contract: ya-hierarchy.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0Node@ya@@QEAA@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEAUEntity@1@@Z  # public: __cdecl ya::Node::Node(class std::basic_string<char,struct std::char_tra
+??1Node@ya@@UEAA@XZ  # public: virtual __cdecl ya::Node::~Node(void) __ptr64
+??_7Node@ya@@6B@  # const ya::Node::`vftable'
+?NPOS@Node@ya@@2_KB  # public: static unsigned __int64 const ya::Node::NPOS
+?__ensure_reflection_registered@Node@ya@@SAXXZ  # public: static void __cdecl ya::Node::__ensure_reflection_registered(void)
+?_reflect_helper_instance@Node@ya@@0Ureflection_detail@12@A  # private: static struct ya::Node::reflection_detail ya::Node::_reflect_helper_ins
+?addChild@Node@ya@@QEAAXPEAU12@@Z  # public: void __cdecl ya::Node::addChild(struct ya::Node * __ptr64) __ptr64
+?clearChildren@Node@ya@@QEAAXXZ  # public: void __cdecl ya::Node::clearChildren(void) __ptr64
+?getChild@Node@ya@@QEBAPEAU12@_K@Z  # public: struct ya::Node * __ptr64 __cdecl ya::Node::getChild(unsigned __int64)co
+?getChildCount@Node@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::Node::getChildCount(void)const __ptr64
+?getChildIndex@Node@ya@@QEBA_KPEBU12@@Z  # public: unsigned __int64 __cdecl ya::Node::getChildIndex(struct ya::Node const *
+?getChildren@Node@ya@@QEBAAEBV?$vector@PEAUNode@ya@@V?$allocator@PEAUNode@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::Node * __ptr64,class std::allocator<struct 
+?getEntity@Node@ya@@QEAAPEAUEntity@2@XZ  # public: struct ya::Entity * __ptr64 __cdecl ya::Node::getEntity(void) __ptr64
+?getEntity@Node@ya@@QEBAPEBUEntity@2@XZ  # public: struct ya::Entity const * __ptr64 __cdecl ya::Node::getEntity(void)const
+?getName@Node@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getParent@Node@ya@@QEBAPEAU12@XZ  # public: struct ya::Node * __ptr64 __cdecl ya::Node::getParent(void)const __ptr64
+?getRoot@Node@ya@@QEBAPEBU12@XZ  # public: struct ya::Node const * __ptr64 __cdecl ya::Node::getRoot(void)const __p
+?getTreeRevision@Node@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::Node::getTreeRevision(void)const __ptr64
+?hasChildren@Node@ya@@QEBA_NXZ  # public: bool __cdecl ya::Node::hasChildren(void)const __ptr64
+?hasParent@Node@ya@@QEBA_NXZ  # public: bool __cdecl ya::Node::hasParent(void)const __ptr64
+?insertChild@Node@ya@@QEAAXPEAU12@_K@Z  # public: void __cdecl ya::Node::insertChild(struct ya::Node * __ptr64,unsigned __
+?isAncestorOf@Node@ya@@QEBA_NPEBU12@@Z  # public: bool __cdecl ya::Node::isAncestorOf(struct ya::Node const * __ptr64)cons
+?markTreeChanged@Node@ya@@AEAAXXZ  # private: void __cdecl ya::Node::markTreeChanged(void) __ptr64
+?nextTreeRevision@Node@ya@@CA_KXZ  # private: static unsigned __int64 __cdecl ya::Node::nextTreeRevision(void)
+?onHierarchyDirty@Node@ya@@UEAAXXZ  # public: virtual void __cdecl ya::Node::onHierarchyDirty(void) __ptr64
+?onNameChanged@Node@ya@@UEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: virtual void __cdecl ya::Node::onNameChanged(class std::basic_string<cha
+?onParentChanged@Node@ya@@UEAAXXZ  # public: virtual void __cdecl ya::Node::onParentChanged(void) __ptr64
+?removeChild@Node@ya@@QEAAXPEAU12@@Z  # public: void __cdecl ya::Node::removeChild(struct ya::Node * __ptr64) __ptr64
+?removeChildInternal@Node@ya@@IEAAXPEAU12@@Z  # protected: void __cdecl ya::Node::removeChildInternal(struct ya::Node * __ptr64)
+?removeFromParent@Node@ya@@QEAAXXZ  # public: void __cdecl ya::Node::removeFromParent(void) __ptr64
+?setName@Node@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::Node::setName(class std::basic_string<char,struct std::
+?setParent@Node@ya@@QEAAXPEAU12@@Z  # public: void __cdecl ya::Node::setParent(struct ya::Node * __ptr64) __ptr64
+?setParent@Node@ya@@QEAAXPEAU12@_K@Z  # public: void __cdecl ya::Node::setParent(struct ya::Node * __ptr64,unsigned __in

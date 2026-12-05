@@ -1,0 +1,80 @@
+# export-contract: ya-render-2d.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0ScreenDrawList@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::ScreenDrawList::ScreenDrawList(struct ya::ScreenDrawList && 
+??0ScreenDrawList@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::ScreenDrawList::ScreenDrawList(struct ya::ScreenDrawList con
+??0ScreenDrawList@ya@@QEAA@XZ  # public: __cdecl ya::ScreenDrawList::ScreenDrawList(void) __ptr64
+??0ScreenDrawPipelines@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::ScreenDrawPipelines::ScreenDrawPipelines(struct ya::ScreenDr
+??0ScreenDrawPipelines@ya@@QEAA@XZ  # public: __cdecl ya::ScreenDrawPipelines::ScreenDrawPipelines(void) __ptr64
+??0ScreenDrawRecorder@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::ScreenDrawRecorder::ScreenDrawRecorder(struct ya::ScreenDraw
+??0ScreenDrawRecorder@ya@@QEAA@XZ  # public: __cdecl ya::ScreenDrawRecorder::ScreenDrawRecorder(void) __ptr64
+??0ScreenDrawSession@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::ScreenDrawSession::ScreenDrawSession(struct ya::ScreenDrawSe
+??0ScreenDrawSession@ya@@QEAA@XZ  # public: __cdecl ya::ScreenDrawSession::ScreenDrawSession(void) __ptr64
+??1ScreenDrawList@ya@@QEAA@XZ  # public: __cdecl ya::ScreenDrawList::~ScreenDrawList(void) __ptr64
+??1ScreenDrawPipelines@ya@@QEAA@XZ  # public: __cdecl ya::ScreenDrawPipelines::~ScreenDrawPipelines(void) __ptr64
+??1ScreenDrawRecorder@ya@@QEAA@XZ  # public: __cdecl ya::ScreenDrawRecorder::~ScreenDrawRecorder(void) __ptr64
+??1ScreenDrawSession@ya@@QEAA@XZ  # public: __cdecl ya::ScreenDrawSession::~ScreenDrawSession(void) __ptr64
+??4ScreenDrawList@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::ScreenDrawList & __ptr64 __cdecl ya::ScreenDrawList::operator
+??4ScreenDrawList@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::ScreenDrawList & __ptr64 __cdecl ya::ScreenDrawList::operator
+??4ScreenDrawPipelines@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::ScreenDrawPipelines & __ptr64 __cdecl ya::ScreenDrawPipelines
+??4ScreenDrawRecorder@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::ScreenDrawRecorder & __ptr64 __cdecl ya::ScreenDrawRecorder::
+??4ScreenDrawSession@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::ScreenDrawSession & __ptr64 __cdecl ya::ScreenDrawSession::op
+?MaxIndexCount@ScreenDrawPipelines@ya@@2_KB  # public: static unsigned __int64 const ya::ScreenDrawPipelines::MaxIndexCount
+?MaxVertexCount@ScreenDrawPipelines@ya@@2_KB  # public: static unsigned __int64 const ya::ScreenDrawPipelines::MaxVertexCount
+?acquireResourceDS@ScreenDrawRecorder@ya@@AEAA?AU?$Handle@UDescriptorSetHandleTag@ya@@@@AEAUFlight@12@@Z  # private: struct Handle<struct ya::DescriptorSetHandleTag> __cdecl ya::ScreenDraw
+?activeFlight@ScreenDrawRecorder@ya@@AEAAAEAUFlight@12@XZ  # private: struct ya::ScreenDrawRecorder::Flight & __ptr64 __cdecl ya::ScreenDrawR
+?appendQuad@ScreenDrawList@ya@@AEAAXAEBUScreenAffine@2@IIAEBV?$array@U?$vec@$03M$0A@@glm@@$03@std@@AEBU?$vec@$01M$0A@@glm@@2AEBU?$vec@$02M$0A@@7@@Z  # private: void __cdecl ya::ScreenDrawList::appendQuad(struct ya::ScreenAffine con
+?appendQuadIndices@ScreenDrawList@ya@@AEAAXIIII@Z  # private: void __cdecl ya::ScreenDrawList::appendQuadIndices(unsigned int,unsigne
+?appendSubTexture@ScreenDrawList@ya@@AEAAXAEBU?$vec@$02M$0A@@glm@@AEBU?$vec@$01M$0A@@4@AEBU?$Ptr@UTexture@ya@@@2@AEBU?$vec@$03M$0A@@4@3I@Z  # private: void __cdecl ya::ScreenDrawList::appendSubTexture(struct glm::vec<3,flo
+?appendTriangle@ScreenDrawList@ya@@AEAAXIII@Z  # private: void __cdecl ya::ScreenDrawList::appendTriangle(unsigned int,unsigned i
+?appendVertex@ScreenDrawList@ya@@AEAAIAEBUScreenVertex@2@@Z  # private: unsigned int __cdecl ya::ScreenDrawList::appendVertex(struct ya::Screen
+?bBatchLocalIndices@ScreenDrawPipelines@ya@@QEBA_NXZ  # public: bool __cdecl ya::ScreenDrawPipelines::bBatchLocalIndices(void)const __pt
+?begin@ScreenDrawRecorder@ya@@AEAAXAEBUExtent2D@2@I@Z  # private: void __cdecl ya::ScreenDrawRecorder::begin(struct ya::Extent2D const & 
+?capturedStats@ScreenDrawList@ya@@QEBA?AUScreenDrawFrameStats@2@XZ  # public: struct ya::ScreenDrawFrameStats __cdecl ya::ScreenDrawList::capturedStat
+?closePendingCommand@ScreenDrawList@ya@@AEAAXXZ  # private: void __cdecl ya::ScreenDrawList::closePendingCommand(void) __ptr64
+?destroy@ScreenDrawPipelines@ya@@QEAAXXZ  # public: void __cdecl ya::ScreenDrawPipelines::destroy(void) __ptr64
+?destroy@ScreenDrawRecorder@ya@@QEAAXXZ  # public: void __cdecl ya::ScreenDrawRecorder::destroy(void) __ptr64
+?destroy@ScreenDrawSession@ya@@QEAAXXZ  # public: void __cdecl ya::ScreenDrawSession::destroy(void) __ptr64
+?deviceBaseVertexDraw@ScreenDrawPipelines@ya@@QEBA_NXZ  # public: bool __cdecl ya::ScreenDrawPipelines::deviceBaseVertexDraw(void)const __
+?drawRoundedRect@ScreenDrawList@ya@@QEAAXAEBU?$vec@$02M$0A@@glm@@AEBU?$vec@$01M$0A@@4@AEBU?$vec@$03M$0A@@4@M@Z  # public: void __cdecl ya::ScreenDrawList::drawRoundedRect(struct glm::vec<3,float
+?ensurePending@ScreenDrawList@ya@@AEAAXXZ  # private: void __cdecl ya::ScreenDrawList::ensurePending(void) __ptr64
+?ensureResources@ScreenDrawRecorder@ya@@AEAAXXZ  # private: void __cdecl ya::ScreenDrawRecorder::ensureResources(void) __ptr64
+?fillConvexPoly@ScreenDrawList@ya@@QEAAXV?$span@$$CBU?$vec@$01M$0A@@glm@@$0?0@std@@AEBU?$vec@$03M$0A@@glm@@MM@Z  # public: void __cdecl ya::ScreenDrawList::fillConvexPoly(class std::span<struct g
+?findOrAddTexture@ScreenDrawList@ya@@AEAAIAEBU?$Ptr@UTexture@ya@@@2@@Z  # private: unsigned int __cdecl ya::ScreenDrawList::findOrAddTexture(struct ya::Pt
+?flush@ScreenDrawRecorder@ya@@AEAAXPEAVCommandBuffer@2@II_NAEBURect2D@2@AEBUScreenBatchIndexBase@2@PEAUScreenDrawFrameStats@2@@Z  # private: void __cdecl ya::ScreenDrawRecorder::flush(class ya::CommandBuffer * __
+?frameLayout@ScreenDrawPipelines@ya@@QEBAPEAUIDescriptorSetLayout@2@XZ  # public: struct ya::IDescriptorSetLayout * __ptr64 __cdecl ya::ScreenDrawPipeline
+?indexStrategy@ScreenDrawPipelines@ya@@QEBA?AW4EScreenIndexStrategy@2@XZ  # public: enum ya::EScreenIndexStrategy __cdecl ya::ScreenDrawPipelines::indexStra
+?init@ScreenDrawPipelines@ya@@QEAAXPEAUIRender@2@W4EScreenIndexStrategy@2@@Z  # public: void __cdecl ya::ScreenDrawPipelines::init(struct ya::IRender * __ptr64,
+?init@ScreenDrawRecorder@ya@@QEAAXAEAUScreenDrawPipelines@2@@Z  # public: void __cdecl ya::ScreenDrawRecorder::init(struct ya::ScreenDrawPipelines
+?kFrameFlushSlots@ScreenDrawPipelines@ya@@2IB  # public: static unsigned int const ya::ScreenDrawPipelines::kFrameFlushSlots
+?kResourceDescriptorSets@ScreenDrawRecorder@ya@@2IB  # public: static unsigned int const ya::ScreenDrawRecorder::kResourceDescriptorSet
+?kTextureCatalogCapacity@ScreenDrawList@ya@@0IB  # private: static unsigned int const ya::ScreenDrawList::kTextureCatalogCapacity
+?layout@ScreenDrawPipelines@ya@@QEBAPEAUIPipelineLayout@2@XZ  # public: struct ya::IPipelineLayout * __ptr64 __cdecl ya::ScreenDrawPipelines::la
+?makeRectFilledMultiColor@ScreenDrawList@ya@@QEAAXAEBU?$vec@$02M$0A@@glm@@AEBU?$vec@$01M$0A@@4@AEBV?$array@U?$vec@$03M$0A@@glm@@$03@std@@U?$Ptr@UTexture@ya@@@2@@Z  # public: void __cdecl ya::ScreenDrawList::makeRectFilledMultiColor(struct glm::ve
+?makeSprite@ScreenDrawList@ya@@QEAAXAEBU?$vec@$02M$0A@@glm@@AEBU?$vec@$01M$0A@@4@U?$Ptr@UTexture@ya@@@2@AEBU?$vec@$03M$0A@@4@11_N@Z  # public: void __cdecl ya::ScreenDrawList::makeSprite(struct glm::vec<3,float,0> c
+?makeSprite@ScreenDrawList@ya@@QEAAXAEBUScreenAffine@2@U?$Ptr@UTexture@ya@@@2@AEBU?$vec@$03M$0A@@glm@@AEBU?$vec@$01M$0A@@6@3_N@Z  # public: void __cdecl ya::ScreenDrawList::makeSprite(struct ya::ScreenAffine cons
+?makeText@ScreenDrawList@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBU?$vec@$02M$0A@@glm@@AEBU?$vec@$03M$0A@@6@PEAUFont@2@AEBU?$vec@$01M$0A@@6@@Z  # public: void __cdecl ya::ScreenDrawList::makeText(class std::basic_string<char,s
+?pipelinesRef@ScreenDrawSession@ya@@QEAAAEAUScreenDrawPipelines@2@XZ  # public: struct ya::ScreenDrawPipelines & __ptr64 __cdecl ya::ScreenDrawSession::
+?popClipRect@ScreenDrawList@ya@@QEAAXXZ  # public: void __cdecl ya::ScreenDrawList::popClipRect(void) __ptr64
+?prepare@ScreenDrawPipelines@ya@@QEAAPEAUIGraphicsPipeline@2@W4T@EFormat@2@0@Z  # public: struct ya::IGraphicsPipeline * __ptr64 __cdecl ya::ScreenDrawPipelines::
+?prepare@ScreenDrawRecorder@ya@@QEAAXW4T@EFormat@2@0@Z  # public: void __cdecl ya::ScreenDrawRecorder::prepare(enum ya::EFormat::T,enum ya
+?prepare@ScreenDrawSession@ya@@QEAA_NAEAUIRender@2@W4T@EFormat@2@1@Z  # public: bool __cdecl ya::ScreenDrawSession::prepare(struct ya::IRender & __ptr64
+?pushClipRect@ScreenDrawList@ya@@QEAAXAEBURect2D@2@@Z  # public: void __cdecl ya::ScreenDrawList::pushClipRect(struct ya::Rect2D const & 
+?record@ScreenDrawRecorder@ya@@QEAA?AUScreenDrawFrameStats@2@AEAUScreenDrawList@2@AEBUScreenDrawTarget@2@@Z  # public: struct ya::ScreenDrawFrameStats __cdecl ya::ScreenDrawRecorder::record(s
+?recorderRef@ScreenDrawSession@ya@@QEAAAEAUScreenDrawRecorder@2@XZ  # public: struct ya::ScreenDrawRecorder & __ptr64 __cdecl ya::ScreenDrawSession::r
+?render@ScreenDrawPipelines@ya@@QEBAPEAUIRender@2@XZ  # public: struct ya::IRender * __ptr64 __cdecl ya::ScreenDrawPipelines::render(voi
+?resourceLayout@ScreenDrawPipelines@ya@@QEBAPEAUIDescriptorSetLayout@2@XZ  # public: struct ya::IDescriptorSetLayout * __ptr64 __cdecl ya::ScreenDrawPipeline
+?screenDrawDiagnostics@ya@@YAAEAUScreenDrawDiagnostics@1@XZ  # struct ya::ScreenDrawDiagnostics & __ptr64 __cdecl ya::screenDrawDiagnostics(voi
+?screenVertexCount@ScreenDrawList@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::ScreenDrawList::screenVertexCount(void)const __
+?seal@ScreenDrawList@ya@@QEAAXXZ  # public: void __cdecl ya::ScreenDrawList::seal(void) __ptr64
+?strokeArc@ScreenDrawList@ya@@QEAAXAEBU?$vec@$01M$0A@@glm@@MMMIAEBU?$vec@$03M$0A@@4@MMM@Z  # public: void __cdecl ya::ScreenDrawList::strokeArc(struct glm::vec<2,float,0> co
+?strokeBezierCubic@ScreenDrawList@ya@@QEAAXAEBU?$vec@$01M$0A@@glm@@000IAEBU?$vec@$03M$0A@@4@MMM@Z  # public: void __cdecl ya::ScreenDrawList::strokeBezierCubic(struct glm::vec<2,flo
+?strokeLine@ScreenDrawList@ya@@QEAAXAEBU?$vec@$01M$0A@@glm@@0AEBU?$vec@$03M$0A@@4@MMM@Z  # public: void __cdecl ya::ScreenDrawList::strokeLine(struct glm::vec<2,float,0> c
+?strokePolyline@ScreenDrawList@ya@@QEAAXV?$span@$$CBU?$vec@$01M$0A@@glm@@$0?0@std@@_NAEBU?$vec@$03M$0A@@glm@@MMM@Z  # public: void __cdecl ya::ScreenDrawList::strokePolyline(class std::span<struct g
+?strokeRect@ScreenDrawList@ya@@QEAAXAEBURect2D@2@AEBU?$vec@$03M$0A@@glm@@MMM@Z  # public: void __cdecl ya::ScreenDrawList::strokeRect(struct ya::Rect2D const & __
+?updateResources@ScreenDrawRecorder@ya@@AEAAXU?$Handle@UDescriptorSetHandleTag@ya@@@@@Z  # private: void __cdecl ya::ScreenDrawRecorder::updateResources(struct Handle<stru

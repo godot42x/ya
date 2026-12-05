@@ -1,0 +1,124 @@
+# export-contract: ya-ecs-systems.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0CameraComponent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::CameraComponent::CameraComponent(struct ya::CameraComponent 
+??0CameraComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::CameraComponent::CameraComponent(struct ya::CameraComponent 
+??0CameraComponent@ya@@QEAA@XZ  # public: __cdecl ya::CameraComponent::CameraComponent(void) __ptr64
+??0CameraRenderMatrices@ya@@QEAA@XZ  # public: __cdecl ya::CameraRenderMatrices::CameraRenderMatrices(void) __ptr64
+??0CameraViewFraming@ya@@QEAA@XZ  # public: __cdecl ya::CameraViewFraming::CameraViewFraming(void) __ptr64
+??0FreeCameraController@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FreeCameraController::FreeCameraController(struct ya::FreeCa
+??0FreeCameraController@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FreeCameraController::FreeCameraController(struct ya::FreeCa
+??0FreeCameraController@ya@@QEAA@XZ  # public: __cdecl ya::FreeCameraController::FreeCameraController(void) __ptr64
+??0IScriptPropertyPreview@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::IScriptPropertyPreview::IScriptPropertyPreview(struct ya::IS
+??0IScriptPropertyPreview@ya@@QEAA@XZ  # public: __cdecl ya::IScriptPropertyPreview::IScriptPropertyPreview(void) __ptr64
+??0IUILogicAuthoring@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::IUILogicAuthoring::IUILogicAuthoring(struct ya::IUILogicAuth
+??0IUILogicAuthoring@ya@@QEAA@XZ  # public: __cdecl ya::IUILogicAuthoring::IUILogicAuthoring(void) __ptr64
+??0IWorldScriptRuntime@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::IWorldScriptRuntime::IWorldScriptRuntime(struct ya::IWorldSc
+??0IWorldScriptRuntime@ya@@QEAA@XZ  # public: __cdecl ya::IWorldScriptRuntime::IWorldScriptRuntime(void) __ptr64
+??0JSScriptingSystem@ya@@QEAA@XZ  # public: __cdecl ya::JSScriptingSystem::JSScriptingSystem(void) __ptr64
+??0SkeletonAnimationSystem@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::SkeletonAnimationSystem::SkeletonAnimationSystem(struct ya::
+??0SkeletonAnimationSystem@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::SkeletonAnimationSystem::SkeletonAnimationSystem(struct ya::
+??0SkeletonAnimationSystem@ya@@QEAA@XZ  # public: __cdecl ya::SkeletonAnimationSystem::SkeletonAnimationSystem(void) __ptr
+??0TerrainComponent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::TerrainComponent::TerrainComponent(struct ya::TerrainCompone
+??0TerrainComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::TerrainComponent::TerrainComponent(struct ya::TerrainCompone
+??0TerrainComponent@ya@@QEAA@XZ  # public: __cdecl ya::TerrainComponent::TerrainComponent(void) __ptr64
+??0TransformSystem@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::TransformSystem::TransformSystem(struct ya::TransformSystem 
+??0TransformSystem@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::TransformSystem::TransformSystem(struct ya::TransformSystem 
+??0TransformSystem@ya@@QEAA@XZ  # public: __cdecl ya::TransformSystem::TransformSystem(void) __ptr64
+??1CameraComponent@ya@@UEAA@XZ  # public: virtual __cdecl ya::CameraComponent::~CameraComponent(void) __ptr64
+??1FreeCameraController@ya@@UEAA@XZ  # public: virtual __cdecl ya::FreeCameraController::~FreeCameraController(void) __
+??1IScriptPropertyPreview@ya@@UEAA@XZ  # public: virtual __cdecl ya::IScriptPropertyPreview::~IScriptPropertyPreview(void
+??1IUILogicAuthoring@ya@@UEAA@XZ  # public: virtual __cdecl ya::IUILogicAuthoring::~IUILogicAuthoring(void) __ptr64
+??1IWorldScriptRuntime@ya@@UEAA@XZ  # public: virtual __cdecl ya::IWorldScriptRuntime::~IWorldScriptRuntime(void) __pt
+??1JSScriptingSystem@ya@@UEAA@XZ  # public: virtual __cdecl ya::JSScriptingSystem::~JSScriptingSystem(void) __ptr64
+??1SkeletonAnimationSystem@ya@@UEAA@XZ  # public: virtual __cdecl ya::SkeletonAnimationSystem::~SkeletonAnimationSystem(vo
+??1TerrainComponent@ya@@UEAA@XZ  # public: virtual __cdecl ya::TerrainComponent::~TerrainComponent(void) __ptr64
+??1TransformSystem@ya@@UEAA@XZ  # public: virtual __cdecl ya::TransformSystem::~TransformSystem(void) __ptr64
+??4CameraComponent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::CameraComponent & __ptr64 __cdecl ya::CameraComponent::operat
+??4CameraComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::CameraComponent & __ptr64 __cdecl ya::CameraComponent::operat
+??4CameraRenderMatrices@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::CameraRenderMatrices & __ptr64 __cdecl ya::CameraRenderMatric
+??4CameraRenderMatrices@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::CameraRenderMatrices & __ptr64 __cdecl ya::CameraRenderMatric
+??4CameraViewFraming@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::CameraViewFraming & __ptr64 __cdecl ya::CameraViewFraming::op
+??4CameraViewFraming@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::CameraViewFraming & __ptr64 __cdecl ya::CameraViewFraming::op
+??4FreeCameraController@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FreeCameraController & __ptr64 __cdecl ya::FreeCameraControll
+??4FreeCameraController@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FreeCameraController & __ptr64 __cdecl ya::FreeCameraControll
+??4IScriptPropertyPreview@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::IScriptPropertyPreview & __ptr64 __cdecl ya::IScriptPropertyP
+??4IUILogicAuthoring@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::IUILogicAuthoring & __ptr64 __cdecl ya::IUILogicAuthoring::op
+??4IWorldScriptRuntime@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::IWorldScriptRuntime & __ptr64 __cdecl ya::IWorldScriptRuntime
+??4SkeletonAnimationSystem@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SkeletonAnimationSystem & __ptr64 __cdecl ya::SkeletonAnimati
+??4SkeletonAnimationSystem@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SkeletonAnimationSystem & __ptr64 __cdecl ya::SkeletonAnimati
+??4TerrainComponent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::TerrainComponent & __ptr64 __cdecl ya::TerrainComponent::oper
+??4TerrainComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::TerrainComponent & __ptr64 __cdecl ya::TerrainComponent::oper
+??4TransformSystem@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::TransformSystem & __ptr64 __cdecl ya::TransformSystem::operat
+??4TransformSystem@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::TransformSystem & __ptr64 __cdecl ya::TransformSystem::operat
+??_7CameraComponent@ya@@6B@  # const ya::CameraComponent::`vftable'
+??_7FreeCameraController@ya@@6B@  # const ya::FreeCameraController::`vftable'
+??_7IScriptPropertyPreview@ya@@6B@  # const ya::IScriptPropertyPreview::`vftable'
+??_7IUILogicAuthoring@ya@@6B@  # const ya::IUILogicAuthoring::`vftable'
+??_7IWorldScriptRuntime@ya@@6B@  # const ya::IWorldScriptRuntime::`vftable'
+??_7JSScriptingSystem@ya@@6B@  # const ya::JSScriptingSystem::`vftable'
+??_7SkeletonAnimationSystem@ya@@6B@  # const ya::SkeletonAnimationSystem::`vftable'
+??_7TerrainComponent@ya@@6B@  # const ya::TerrainComponent::`vftable'
+??_7TransformSystem@ya@@6B@  # const ya::TransformSystem::`vftable'
+?__ensure_reflection_registered@CameraComponent@ya@@SAXXZ  # public: static void __cdecl ya::CameraComponent::__ensure_reflection_registered(
+?__ensure_reflection_registered@TerrainComponent@ya@@SAXXZ  # public: static void __cdecl ya::TerrainComponent::__ensure_reflection_registered
+?_reflect_helper_instance@CameraComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::CameraComponent::reflection_detail ya::CameraComponen
+?_reflect_helper_instance@TerrainComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::TerrainComponent::reflection_detail ya::TerrainCompon
+?buildCameraRenderMatrices@ya@@YA?AUCameraRenderMatrices@1@AEBUCameraComponent@1@PEAUEntity@1@U?$vec@$01M$0A@@glm@@@Z  # struct ya::CameraRenderMatrices __cdecl ya::buildCameraRenderMatrices(struct ya:
+?buildCommandList@JSScriptingSystem@ya@@QEBA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@XZ  # public: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::v
+?cameraViewFromOwner@ya@@YA?AU?$mat@$03$03M$0A@@glm@@PEAUEntity@1@@Z  # struct glm::mat<4,4,float,0> __cdecl ya::cameraViewFromOwner(struct ya::Entity *
+?computeLocalMatrix@TransformSystem@ya@@SAXPEAUTransformComponent@2@@Z  # public: static void __cdecl ya::TransformSystem::computeLocalMatrix(struct ya::T
+?computeWorldMatrix@TransformSystem@ya@@SAXPEAUTransformComponent@2@@Z  # public: static void __cdecl ya::TransformSystem::computeWorldMatrix(struct ya::T
+?createWorldScriptRuntime@ya@@YAPEAUIWorldScriptRuntime@1@XZ  # struct ya::IWorldScriptRuntime * __ptr64 __cdecl ya::createWorldScriptRuntime(vo
+?destroy@TransformSystem@ya@@QEAAXXZ  # public: void __cdecl ya::TransformSystem::destroy(void) __ptr64
+?dropScriptInstance@ya@@YAX_K@Z  # void __cdecl ya::dropScriptInstance(unsigned __int64)
+?evalJS@JSScriptingSystem@ya@@QEAA?AUEvalResult@12@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0@Z  # public: struct ya::JSScriptingSystem::EvalResult __cdecl ya::JSScriptingSystem::
+?getAuthoringVersion@TerrainComponent@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::TerrainComponent::getAuthoringVersion(void)
+?getMesh@TerrainComponent@ya@@QEBAPEAXXZ  # public: void * __ptr64 __cdecl ya::TerrainComponent::getMesh(void)const __ptr64
+?getProjection@CameraComponent@ya@@QEBA?AU?$mat@$03$03M$0A@@glm@@M@Z  # public: struct glm::mat<4,4,float,0> __cdecl ya::CameraComponent::getProjection(
+?getProjection@CameraComponent@ya@@QEBA?AU?$mat@$03$03M$0A@@glm@@U?$vec@$01M$0A@@4@@Z  # public: struct glm::mat<4,4,float,0> __cdecl ya::CameraComponent::getProjection(
+?getRebuildNotBeforeTick@TerrainComponent@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::TerrainComponent::getRebuildNotBeforeTick(v
+?handleKeyboardInput@FreeCameraController@ya@@AEAA_NAEAU?$vec@$02M$0A@@glm@@AEBU34@AEBUInputManager@2@M@Z  # private: bool __cdecl ya::FreeCameraController::handleKeyboardInput(struct glm::
+?handleMouseRotation@FreeCameraController@ya@@AEAA_NAEAU?$vec@$02M$0A@@glm@@AEBUInputManager@2@M@Z  # private: bool __cdecl ya::FreeCameraController::handleMouseRotation(struct glm::
+?hasHeightMap@TerrainComponent@ya@@QEBA_NXZ  # public: bool __cdecl ya::TerrainComponent::hasHeightMap(void)const __ptr64
+?holdAdvance@SkeletonAnimationSystem@ya@@SAX_N@Z  # public: static void __cdecl ya::SkeletonAnimationSystem::holdAdvance(bool)
+?init@JSScriptingSystem@ya@@UEAAXXZ  # public: virtual void __cdecl ya::JSScriptingSystem::init(void) __ptr64
+?init@TransformSystem@ya@@UEAAXXZ  # public: virtual void __cdecl ya::TransformSystem::init(void) __ptr64
+?invalidate@TerrainComponent@ya@@QEAAX_K@Z  # public: void __cdecl ya::TerrainComponent::invalidate(unsigned __int64) __ptr64
+?invoke@JSScriptingSystem@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAV567@AEAV34@@Z  # public: bool __cdecl ya::JSScriptingSystem::invoke(class std::basic_string<char,
+?isResolved@TerrainComponent@ya@@QEBA_NXZ  # public: bool __cdecl ya::TerrainComponent::isResolved(void)const __ptr64
+?normalizeScriptPath@ScriptInstance@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?onEdit@TerrainComponent@ya@@UEAAXXZ  # public: virtual void __cdecl ya::TerrainComponent::onEdit(void) __ptr64
+?onPostSerialize@TerrainComponent@ya@@UEAAXXZ  # public: virtual void __cdecl ya::TerrainComponent::onPostSerialize(void) __ptr64
+?onUpdate@SkeletonAnimationSystem@ya@@UEAAXM@Z  # public: virtual void __cdecl ya::SkeletonAnimationSystem::onUpdate(float) __ptr6
+?onUpdate@TransformSystem@ya@@UEAAXM@Z  # public: virtual void __cdecl ya::TransformSystem::onUpdate(float) __ptr64
+?releaseLuaHandles@LuaScriptComponent@ya@@QEAAXXZ  # public: void __cdecl ya::LuaScriptComponent::releaseLuaHandles(void) __ptr64
+?resetClocks@SkeletonAnimationSystem@ya@@SAXAEAUScene@2@@Z  # public: static void __cdecl ya::SkeletonAnimationSystem::resetClocks(struct ya::
+?resolveCameraViewFraming@ya@@YA?AUCameraViewFraming@1@AEBUCameraComponent@1@MU?$vec@$01M$0A@@glm@@@Z  # struct ya::CameraViewFraming __cdecl ya::resolveCameraViewFraming(struct ya::Cam
+?scriptPropertyPreview@ya@@YAPEAUIScriptPropertyPreview@1@XZ  # struct ya::IScriptPropertyPreview * __ptr64 __cdecl ya::scriptPropertyPreview(vo
+?scriptViewAspect@ya@@YAMPEBUCameraComponent@1@U?$vec@$01M$0A@@glm@@@Z  # float __cdecl ya::scriptViewAspect(struct ya::CameraComponent const * __ptr64,st
+?scriptViewSize@ya@@YA?AU?$vec@$01M$0A@@glm@@PEBUCameraComponent@1@U23@@Z  # struct glm::vec<2,float,0> __cdecl ya::scriptViewSize(struct ya::CameraComponent
+?setAspectRatio@CameraComponent@ya@@QEAAXM@Z  # public: void __cdecl ya::CameraComponent::setAspectRatio(float) __ptr64
+?setDropScriptInstance@ya@@YAXP6AX_K@Z@Z  # void __cdecl ya::setDropScriptInstance(void (__cdecl*)(unsigned __int64))
+?setRebuildNotBeforeTick@TerrainComponent@ya@@QEAAX_K@Z  # public: void __cdecl ya::TerrainComponent::setRebuildNotBeforeTick(unsigned __in
+?setSceneProvider@SkeletonAnimationSystem@ya@@QEAAXV?$function@$$A6APEAUScene@ya@@XZ@std@@@Z  # public: void __cdecl ya::SkeletonAnimationSystem::setSceneProvider(class std::fu
+?setSceneProvider@TransformSystem@ya@@QEAAXV?$function@$$A6APEAUScene@ya@@XZ@std@@@Z  # public: void __cdecl ya::TransformSystem::setSceneProvider(class std::function<s
+?setScriptPropertyPreview@ya@@YAXPEAUIScriptPropertyPreview@1@@Z  # void __cdecl ya::setScriptPropertyPreview(struct ya::IScriptPropertyPreview * __
+?setTickPolicy@SkeletonAnimationSystem@ya@@QEAAXV?$function@$$A6A_NXZ@std@@@Z  # public: void __cdecl ya::SkeletonAnimationSystem::setTickPolicy(class std::funct
+?setUILogicAuthoring@ya@@YAXPEAUIUILogicAuthoring@1@@Z  # void __cdecl ya::setUILogicAuthoring(struct ya::IUILogicAuthoring * __ptr64)
+?setWorldPosition@TransformSystem@ya@@SAXPEAUTransformComponent@2@AEBU?$vec@$02M$0A@@glm@@@Z  # public: static void __cdecl ya::TransformSystem::setWorldPosition(struct ya::Tra
+?setWorldScriptRuntimeFactory@ya@@YAXP6APEAUIWorldScriptRuntime@1@XZ@Z  # void __cdecl ya::setWorldScriptRuntimeFactory(struct ya::IWorldScriptRuntime * _
+?setWorldTransform@TransformSystem@ya@@SAXPEAUTransformComponent@2@AEBU?$mat@$03$03M$0A@@glm@@@Z  # public: static void __cdecl ya::TransformSystem::setWorldTransform(struct ya::Tr
+?shutdown@JSScriptingSystem@ya@@UEAAXXZ  # public: virtual void __cdecl ya::JSScriptingSystem::shutdown(void) __ptr64
+?snapWorldXY@ya@@YA?AU?$vec@$02M$0A@@glm@@U23@MMM@Z  # struct glm::vec<3,float,0> __cdecl ya::snapWorldXY(struct glm::vec<3,float,0>,fl
+?uiLogicAuthoring@ya@@YAPEAUIUILogicAuthoring@1@XZ  # struct ya::IUILogicAuthoring * __ptr64 __cdecl ya::uiLogicAuthoring(void)
+?update@FreeCameraController@ya@@QEAAXAEAUFreeCamera@2@AEBUInputManager@2@M@Z  # public: void __cdecl ya::FreeCameraController::update(struct ya::FreeCamera & __
+?update@FreeCameraController@ya@@QEAAXAEAUTransformComponent@2@AEAUCameraComponent@2@AEBUInputManager@2@M@Z  # public: void __cdecl ya::FreeCameraController::update(struct ya::TransformCompon
+?updateFlatTransforms@TransformSystem@ya@@AEAAXPEAUScene@2@@Z  # private: void __cdecl ya::TransformSystem::updateFlatTransforms(struct ya::Scene
+?updateNode3D@TransformSystem@ya@@AEAAXPEAUNode3D@2@PEBU?$mat@$03$03M$0A@@glm@@@Z  # private: void __cdecl ya::TransformSystem::updateNode3D(struct ya::Node3D * __pt
+?updateNodeTree@TransformSystem@ya@@AEAAXPEAUNode@2@PEBU?$mat@$03$03M$0A@@glm@@@Z  # private: void __cdecl ya::TransformSystem::updateNodeTree(struct ya::Node * __pt

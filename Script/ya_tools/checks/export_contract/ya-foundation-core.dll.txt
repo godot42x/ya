@@ -1,0 +1,1004 @@
+# export-contract: ya-foundation-core.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 42 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+?$TSS0@?1??get@Instrumentor@ya@@SAAEAU23@XZ@4HA  # int `public: static struct ya::Instrumentor & __ptr64 __cdecl ya::Instrumentor::
+??0?$AssetRef@USpriteAnimationSet@ya@@@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::AssetRef<struct ya::SpriteAnimationSet>::AssetRef<struct ya:
+??0?$AssetRef@USpriteAnimationSet@ya@@@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::AssetRef<struct ya::SpriteAnimationSet>::AssetRef<struct ya:
+??0?$AssetRef@USpriteAnimationSet@ya@@@ya@@QEAA@XZ  # public: __cdecl ya::AssetRef<struct ya::SpriteAnimationSet>::AssetRef<struct ya:
+??0?$AssetRef@UTexture@ya@@@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::AssetRef<struct ya::Texture>::AssetRef<struct ya::Texture>(s
+??0?$AssetRef@UTexture@ya@@@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::AssetRef<struct ya::Texture>::AssetRef<struct ya::Texture>(c
+??0?$AssetRef@UTexture@ya@@@ya@@QEAA@XZ  # public: __cdecl ya::AssetRef<struct ya::Texture>::AssetRef<struct ya::Texture>(v
+??0?$AssetRef@UTileset@ya@@@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::AssetRef<struct ya::Tileset>::AssetRef<struct ya::Tileset>(s
+??0?$AssetRef@UTileset@ya@@@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::AssetRef<struct ya::Tileset>::AssetRef<struct ya::Tileset>(c
+??0?$AssetRef@UTileset@ya@@@ya@@QEAA@XZ  # public: __cdecl ya::AssetRef<struct ya::Tileset>::AssetRef<struct ya::Tileset>(v
+??0AppEvent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::AppEvent::AppEvent(struct ya::AppEvent && __ptr64) __ptr64
+??0AppEvent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::AppEvent::AppEvent(struct ya::AppEvent const & __ptr64) __pt
+??0AppEvent@ya@@QEAA@XZ  # public: __cdecl ya::AppEvent::AppEvent(void) __ptr64
+??0AppQuitEvent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::AppQuitEvent::AppQuitEvent(struct ya::AppQuitEvent && __ptr6
+??0AppQuitEvent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::AppQuitEvent::AppQuitEvent(struct ya::AppQuitEvent const & _
+??0AppQuitEvent@ya@@QEAA@XZ  # public: __cdecl ya::AppQuitEvent::AppQuitEvent(void) __ptr64
+??0AssetDependencyProducerError@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::AssetDependencyProducerError::AssetDependencyProducerError(c
+??0AssetDependencyProducerError@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::AssetDependencyProducerError::AssetDependencyProducerError(c
+??0AssetDependencyProducerError@ya@@QEAA@W4EAssetDependencyProducerError@1@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::AssetDependencyProducerError::AssetDependencyProducerError(e
+??0AssetId@ya@@QEAA@XZ  # public: __cdecl ya::AssetId::AssetId(void) __ptr64
+??0AssetRefBase@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::AssetRefBase::AssetRefBase(struct ya::AssetRefBase const & _
+??0AssetRefBase@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::AssetRefBase::AssetRefBase(class std::basic_string<char,stru
+??0AssetRefBase@ya@@QEAA@XZ  # public: __cdecl ya::AssetRefBase::AssetRefBase(void) __ptr64
+??0AssetTypeDesc@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::AssetTypeDesc::AssetTypeDesc(struct ya::AssetTypeDesc && __p
+??0AssetTypeDesc@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::AssetTypeDesc::AssetTypeDesc(struct ya::AssetTypeDesc const 
+??0AssetTypeDesc@ya@@QEAA@XZ  # public: __cdecl ya::AssetTypeDesc::AssetTypeDesc(void) __ptr64
+??0AssetTypeRegistry@ya@@QEAA@XZ  # public: __cdecl ya::AssetTypeRegistry::AssetTypeRegistry(void) __ptr64
+??0BenchAggregator@profiling@ya@@QEAA@XZ  # public: __cdecl ya::profiling::BenchAggregator::BenchAggregator(void) __ptr64
+??0BenchSeriesWriter@profiling@ya@@QEAA@$$QEAV012@@Z  # public: __cdecl ya::profiling::BenchSeriesWriter::BenchSeriesWriter(class ya::pr
+??0BenchSeriesWriter@profiling@ya@@QEAA@AEAVBenchAggregator@12@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_K@Z  # public: __cdecl ya::profiling::BenchSeriesWriter::BenchSeriesWriter(class ya::pr
+??0BenchSeriesWriter@profiling@ya@@QEAA@AEBV012@@Z  # public: __cdecl ya::profiling::BenchSeriesWriter::BenchSeriesWriter(class ya::pr
+??0BenchSourceRegistration@profiling@ya@@QEAA@$$QEAV012@@Z  # public: __cdecl ya::profiling::BenchSourceRegistration::BenchSourceRegistration(
+??0BenchSourceRegistration@profiling@ya@@QEAA@AEAVBenchAggregator@12@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAUIBenchSource@12@@Z  # public: __cdecl ya::profiling::BenchSourceRegistration::BenchSourceRegistration(
+??0BenchSourceRegistration@profiling@ya@@QEAA@XZ  # public: __cdecl ya::profiling::BenchSourceRegistration::BenchSourceRegistration(
+??0BenchmarkSession@profiling@ya@@QEAA@XZ  # public: __cdecl ya::profiling::BenchmarkSession::BenchmarkSession(void) __ptr64
+??0DeferredDeletionQueue@ya@@AEAA@XZ  # private: __cdecl ya::DeferredDeletionQueue::DeferredDeletionQueue(void) __ptr64
+??0Error@ScriptApiRegistry@ya@@QEAA@AEBU012@@Z  # public: __cdecl ya::ScriptApiRegistry::Error::Error(struct ya::ScriptApiRegistry
+??0Error@ScriptApiRegistry@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::ScriptApiRegistry::Error::Error(class std::basic_string<char
+??0Event@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::Event::Event(class ya::Event const & __ptr64) __ptr64
+??0Event@ya@@QEAA@XZ  # public: __cdecl ya::Event::Event(void) __ptr64
+??0FPath@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FPath::FPath(struct ya::FPath && __ptr64) __ptr64
+??0FPath@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FPath::FPath(struct ya::FPath const & __ptr64) __ptr64
+??0FPath@ya@@QEAA@UFName@1@Vpath@filesystem@std@@@Z  # public: __cdecl ya::FPath::FPath(struct ya::FName,class std::filesystem::path) _
+??0FPath@ya@@QEAA@XZ  # public: __cdecl ya::FPath::FPath(void) __ptr64
+??0FPathParseResult@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FPathParseResult::FPathParseResult(struct ya::FPathParseResu
+??0FPathParseResult@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FPathParseResult::FPathParseResult(struct ya::FPathParseResu
+??0FPathParseResult@ya@@QEAA@XZ  # public: __cdecl ya::FPathParseResult::FPathParseResult(void) __ptr64
+??0FileWatcher@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::FileWatcher::FileWatcher(class ya::FileWatcher const & __ptr
+??0FileWatcher@ya@@QEAA@XZ  # public: __cdecl ya::FileWatcher::FileWatcher(void) __ptr64
+??0FrameBenchSource@profiling@ya@@QEAA@$$QEAV012@@Z  # public: __cdecl ya::profiling::FrameBenchSource::FrameBenchSource(class ya::prof
+??0FrameBenchSource@profiling@ya@@QEAA@AEBUPerfState@2@@Z  # public: __cdecl ya::profiling::FrameBenchSource::FrameBenchSource(struct ya::Per
+??0FrameBenchSource@profiling@ya@@QEAA@AEBV012@@Z  # public: __cdecl ya::profiling::FrameBenchSource::FrameBenchSource(class ya::prof
+??0IBenchmarkHost@profiling@ya@@QEAA@AEBV012@@Z  # public: __cdecl ya::profiling::IBenchmarkHost::IBenchmarkHost(class ya::profilin
+??0IBenchmarkHost@profiling@ya@@QEAA@XZ  # public: __cdecl ya::profiling::IBenchmarkHost::IBenchmarkHost(void) __ptr64
+??0InputManager@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::InputManager::InputManager(struct ya::InputManager && __ptr6
+??0InputManager@ya@@QEAA@XZ  # public: __cdecl ya::InputManager::InputManager(void) __ptr64
+??0Instrumentor@ya@@QEAA@XZ  # public: __cdecl ya::Instrumentor::Instrumentor(void) __ptr64
+??0KeyEvent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::KeyEvent::KeyEvent(struct ya::KeyEvent && __ptr64) __ptr64
+??0KeyEvent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::KeyEvent::KeyEvent(struct ya::KeyEvent const & __ptr64) __pt
+??0KeyEvent@ya@@QEAA@XZ  # public: __cdecl ya::KeyEvent::KeyEvent(void) __ptr64
+??0KeyPressedEvent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::KeyPressedEvent::KeyPressedEvent(struct ya::KeyPressedEvent 
+??0KeyPressedEvent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::KeyPressedEvent::KeyPressedEvent(struct ya::KeyPressedEvent 
+??0KeyPressedEvent@ya@@QEAA@XZ  # public: __cdecl ya::KeyPressedEvent::KeyPressedEvent(void) __ptr64
+??0KeyReleasedEvent@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::KeyReleasedEvent::KeyReleasedEvent(class ya::KeyReleasedEven
+??0KeyReleasedEvent@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::KeyReleasedEvent::KeyReleasedEvent(class ya::KeyReleasedEven
+??0KeyReleasedEvent@ya@@QEAA@XZ  # public: __cdecl ya::KeyReleasedEvent::KeyReleasedEvent(void) __ptr64
+??0KeyTypedEvent@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::KeyTypedEvent::KeyTypedEvent(class ya::KeyTypedEvent && __pt
+??0KeyTypedEvent@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::KeyTypedEvent::KeyTypedEvent(class ya::KeyTypedEvent const &
+??0KeyTypedEvent@ya@@QEAA@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::KeyTypedEvent::KeyTypedEvent(class std::basic_string<char,st
+??0KeyTypedEvent@ya@@QEAA@XZ  # public: __cdecl ya::KeyTypedEvent::KeyTypedEvent(void) __ptr64
+??0LocalizationManager@ya@@AEAA@XZ  # private: __cdecl ya::LocalizationManager::LocalizationManager(void) __ptr64
+??0LogCensus@ya@@AEAA@XZ  # private: __cdecl ya::LogCensus::LogCensus(void) __ptr64
+??0ManipulateSpec@Meta@reflection@ya@@QEAA@AEBU0123@@Z  # public: __cdecl ya::reflection::Meta::ManipulateSpec::ManipulateSpec(struct ya::
+??0ManipulateSpec@Meta@reflection@ya@@QEAA@W4Type@0123@MMM@Z  # public: __cdecl ya::reflection::Meta::ManipulateSpec::ManipulateSpec(enum ya::re
+??0ManipulateSpec@Meta@reflection@ya@@QEAA@XZ  # public: __cdecl ya::reflection::Meta::ManipulateSpec::ManipulateSpec(void) __ptr
+??0MemoryOwnerScope@memory@ya@@QEAA@W4EMemoryOwner@12@@Z  # public: __cdecl ya::memory::MemoryOwnerScope::MemoryOwnerScope(enum ya::memory::
+??0MessageBus@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::MessageBus::MessageBus(struct ya::MessageBus && __ptr64) __p
+??0MessageBus@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::MessageBus::MessageBus(struct ya::MessageBus const & __ptr64
+??0MessageBus@ya@@QEAA@XZ  # public: __cdecl ya::MessageBus::MessageBus(void) __ptr64
+??0MouseButtonEvent@ya@@IEAA@W4T@EMouse@1@@Z  # protected: __cdecl ya::MouseButtonEvent::MouseButtonEvent(enum ya::EMouse::T) __
+??0MouseButtonEvent@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::MouseButtonEvent::MouseButtonEvent(class ya::MouseButtonEven
+??0MouseButtonEvent@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::MouseButtonEvent::MouseButtonEvent(class ya::MouseButtonEven
+??0MouseButtonPressedEvent@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::MouseButtonPressedEvent::MouseButtonPressedEvent(class ya::M
+??0MouseButtonPressedEvent@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::MouseButtonPressedEvent::MouseButtonPressedEvent(class ya::M
+??0MouseButtonPressedEvent@ya@@QEAA@W4T@EMouse@1@@Z  # public: __cdecl ya::MouseButtonPressedEvent::MouseButtonPressedEvent(enum ya::EM
+??0MouseButtonReleasedEvent@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::MouseButtonReleasedEvent::MouseButtonReleasedEvent(class ya:
+??0MouseButtonReleasedEvent@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::MouseButtonReleasedEvent::MouseButtonReleasedEvent(class ya:
+??0MouseButtonReleasedEvent@ya@@QEAA@W4T@EMouse@1@@Z  # public: __cdecl ya::MouseButtonReleasedEvent::MouseButtonReleasedEvent(enum ya::
+??0MouseMoveEvent@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::MouseMoveEvent::MouseMoveEvent(class ya::MouseMoveEvent && _
+??0MouseMoveEvent@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::MouseMoveEvent::MouseMoveEvent(class ya::MouseMoveEvent cons
+??0MouseMoveEvent@ya@@QEAA@MM@Z  # public: __cdecl ya::MouseMoveEvent::MouseMoveEvent(float,float) __ptr64
+??0MouseMoveEvent@ya@@QEAA@MMMM@Z  # public: __cdecl ya::MouseMoveEvent::MouseMoveEvent(float,float,float,float) __pt
+??0MouseScrolledEvent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::MouseScrolledEvent::MouseScrolledEvent(struct ya::MouseScrol
+??0MouseScrolledEvent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::MouseScrolledEvent::MouseScrolledEvent(struct ya::MouseScrol
+??0MouseScrolledEvent@ya@@QEAA@MM@Z  # public: __cdecl ya::MouseScrolledEvent::MouseScrolledEvent(float,float) __ptr64
+??0MouseScrolledEvent@ya@@QEAA@XZ  # public: __cdecl ya::MouseScrolledEvent::MouseScrolledEvent(void) __ptr64
+??0PassGpuTimeBenchSource@profiling@ya@@QEAA@$$QEAV012@@Z  # public: __cdecl ya::profiling::PassGpuTimeBenchSource::PassGpuTimeBenchSource(cl
+??0PassGpuTimeBenchSource@profiling@ya@@QEAA@AEBV012@@Z  # public: __cdecl ya::profiling::PassGpuTimeBenchSource::PassGpuTimeBenchSource(cl
+??0PassGpuTimeBenchSource@profiling@ya@@QEAA@V?$function@$$A6AXAEAV?$unordered_map@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@MU?$hash@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@U?$equal_to@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@M@std@@@2@@std@@@Z@std@@@Z  # public: __cdecl ya::profiling::PassGpuTimeBenchSource::PassGpuTimeBenchSource(cl
+??0PerfScopeTimerConditional@ya@@QEAA@_NUFName@1@11@Z  # public: __cdecl ya::PerfScopeTimerConditional::PerfScopeTimerConditional(bool,st
+??0PerfStageBenchSource@profiling@ya@@QEAA@$$QEAV012@@Z  # public: __cdecl ya::profiling::PerfStageBenchSource::PerfStageBenchSource(class 
+??0PerfStageBenchSource@profiling@ya@@QEAA@AEBUPerfState@2@@Z  # public: __cdecl ya::profiling::PerfStageBenchSource::PerfStageBenchSource(struct
+??0PerfStageBenchSource@profiling@ya@@QEAA@AEBV012@@Z  # public: __cdecl ya::profiling::PerfStageBenchSource::PerfStageBenchSource(class 
+??0PerfState@ya@@QEAA@XZ  # public: __cdecl ya::PerfState::PerfState(void) __ptr64
+??0PerfTickScopeTimerConditional@ya@@QEAA@_NUFName@1@111V?$initializer_list@UFName@ya@@@std@@@Z  # public: __cdecl ya::PerfTickScopeTimerConditional::PerfTickScopeTimerConditional
+??0ProcessLock@Os@ya@@QEAA@$$QEAV012@@Z  # public: __cdecl ya::Os::ProcessLock::ProcessLock(class ya::Os::ProcessLock && __
+??0ProcessLock@Os@ya@@QEAA@XZ  # public: __cdecl ya::Os::ProcessLock::ProcessLock(void) __ptr64
+??0ProcessMemoryBenchSource@profiling@ya@@QEAA@$$QEAV012@@Z  # public: __cdecl ya::profiling::ProcessMemoryBenchSource::ProcessMemoryBenchSourc
+??0ProcessMemoryBenchSource@profiling@ya@@QEAA@AEBV012@@Z  # public: __cdecl ya::profiling::ProcessMemoryBenchSource::ProcessMemoryBenchSourc
+??0ProcessMemoryBenchSource@profiling@ya@@QEAA@XZ  # public: __cdecl ya::profiling::ProcessMemoryBenchSource::ProcessMemoryBenchSourc
+??0RenderCounterBenchSource@profiling@ya@@QEAA@$$QEAV012@@Z  # public: __cdecl ya::profiling::RenderCounterBenchSource::RenderCounterBenchSourc
+??0RenderCounterBenchSource@profiling@ya@@QEAA@AEBV012@@Z  # public: __cdecl ya::profiling::RenderCounterBenchSource::RenderCounterBenchSourc
+??0RenderCounterBenchSource@profiling@ya@@QEAA@XZ  # public: __cdecl ya::profiling::RenderCounterBenchSource::RenderCounterBenchSourc
+??0RenderCounters@ya@@QEAA@XZ  # public: __cdecl ya::RenderCounters::RenderCounters(void) __ptr64
+??0RenderDocCapture@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::RenderDocCapture::RenderDocCapture(struct ya::RenderDocCaptu
+??0RenderDocCapture@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::RenderDocCapture::RenderDocCapture(struct ya::RenderDocCaptu
+??0RenderDocCapture@ya@@QEAA@XZ  # public: __cdecl ya::RenderDocCapture::RenderDocCapture(void) __ptr64
+??0ResourceRegistry@ya@@AEAA@XZ  # private: __cdecl ya::ResourceRegistry::ResourceRegistry(void) __ptr64
+??0ScriptApiRegistry@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::ScriptApiRegistry::ScriptApiRegistry(struct ya::ScriptApiReg
+??0ScriptApiRegistry@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::ScriptApiRegistry::ScriptApiRegistry(struct ya::ScriptApiReg
+??0ScriptApiRegistry@ya@@QEAA@XZ  # public: __cdecl ya::ScriptApiRegistry::ScriptApiRegistry(void) __ptr64
+??0ScriptError@script@ya@@QEAA@AEBU012@@Z  # public: __cdecl ya::script::ScriptError::ScriptError(struct ya::script::ScriptEr
+??0ScriptError@script@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::script::ScriptError::ScriptError(class std::basic_string<cha
+??0ScriptError@script@ya@@QEAA@PEBD@Z  # public: __cdecl ya::script::ScriptError::ScriptError(char const * __ptr64) __ptr
+??0SpriteAnimationClip@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::SpriteAnimationClip::SpriteAnimationClip(struct ya::SpriteAn
+??0SpriteAnimationClip@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::SpriteAnimationClip::SpriteAnimationClip(struct ya::SpriteAn
+??0SpriteAnimationClip@ya@@QEAA@XZ  # public: __cdecl ya::SpriteAnimationClip::SpriteAnimationClip(void) __ptr64
+??0SpriteAnimationSet@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::SpriteAnimationSet::SpriteAnimationSet(struct ya::SpriteAnim
+??0SpriteAnimationSet@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::SpriteAnimationSet::SpriteAnimationSet(struct ya::SpriteAnim
+??0SpriteAnimationSet@ya@@QEAA@XZ  # public: __cdecl ya::SpriteAnimationSet::SpriteAnimationSet(void) __ptr64
+??0SpriteAnimationSetRef@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::SpriteAnimationSetRef::SpriteAnimationSetRef(struct ya::Spri
+??0SpriteAnimationSetRef@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::SpriteAnimationSetRef::SpriteAnimationSetRef(struct ya::Spri
+??0SpriteAnimationSetRef@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::SpriteAnimationSetRef::SpriteAnimationSetRef(class std::basi
+??0SpriteAnimationSetRef@ya@@QEAA@XZ  # public: __cdecl ya::SpriteAnimationSetRef::SpriteAnimationSetRef(void) __ptr64
+??0StaticInitTimer@profiling@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::profiling::StaticInitTimer::StaticInitTimer(class std::basic
+??0TaskQueue@ya@@AEAA@XZ  # private: __cdecl ya::TaskQueue::TaskQueue(void) __ptr64
+??0TextureRef@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::TextureRef::TextureRef(struct ya::TextureRef && __ptr64) __p
+??0TextureRef@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::TextureRef::TextureRef(struct ya::TextureRef const & __ptr64
+??0TextureRef@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::TextureRef::TextureRef(class std::basic_string<char,struct s
+??0TextureRef@ya@@QEAA@XZ  # public: __cdecl ya::TextureRef::TextureRef(void) __ptr64
+??0Tileset@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::Tileset::Tileset(struct ya::Tileset && __ptr64) __ptr64
+??0Tileset@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::Tileset::Tileset(struct ya::Tileset const & __ptr64) __ptr64
+??0Tileset@ya@@QEAA@XZ  # public: __cdecl ya::Tileset::Tileset(void) __ptr64
+??0TilesetRef@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::TilesetRef::TilesetRef(struct ya::TilesetRef && __ptr64) __p
+??0TilesetRef@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::TilesetRef::TilesetRef(struct ya::TilesetRef const & __ptr64
+??0TilesetRef@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::TilesetRef::TilesetRef(class std::basic_string<char,struct s
+??0TilesetRef@ya@@QEAA@XZ  # public: __cdecl ya::TilesetRef::TilesetRef(void) __ptr64
+??0UUID@ya@@QEAA@XZ  # public: __cdecl ya::UUID::UUID(void) __ptr64
+??0UUID@ya@@QEAA@_K@Z  # public: __cdecl ya::UUID::UUID(unsigned __int64) __ptr64
+??0WindowCloseEvent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::WindowCloseEvent::WindowCloseEvent(struct ya::WindowCloseEve
+??0WindowCloseEvent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::WindowCloseEvent::WindowCloseEvent(struct ya::WindowCloseEve
+??0WindowCloseEvent@ya@@QEAA@I@Z  # public: __cdecl ya::WindowCloseEvent::WindowCloseEvent(unsigned int) __ptr64
+??0WindowEvent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::WindowEvent::WindowEvent(struct ya::WindowEvent && __ptr64) 
+??0WindowEvent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::WindowEvent::WindowEvent(struct ya::WindowEvent const & __pt
+??0WindowEvent@ya@@QEAA@I@Z  # public: __cdecl ya::WindowEvent::WindowEvent(unsigned int) __ptr64
+??0WindowResizeEvent@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::WindowResizeEvent::WindowResizeEvent(class ya::WindowResizeE
+??0WindowResizeEvent@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::WindowResizeEvent::WindowResizeEvent(class ya::WindowResizeE
+??0WindowResizeEvent@ya@@QEAA@IHH@Z  # public: __cdecl ya::WindowResizeEvent::WindowResizeEvent(unsigned int,int,int) _
+??1?$AssetRef@USpriteAnimationSet@ya@@@ya@@UEAA@XZ  # public: virtual __cdecl ya::AssetRef<struct ya::SpriteAnimationSet>::~AssetRef<s
+??1?$AssetRef@UTexture@ya@@@ya@@UEAA@XZ  # public: virtual __cdecl ya::AssetRef<struct ya::Texture>::~AssetRef<struct ya::T
+??1?$AssetRef@UTileset@ya@@@ya@@UEAA@XZ  # public: virtual __cdecl ya::AssetRef<struct ya::Tileset>::~AssetRef<struct ya::T
+??1AppEvent@ya@@UEAA@XZ  # public: virtual __cdecl ya::AppEvent::~AppEvent(void) __ptr64
+??1AppQuitEvent@ya@@UEAA@XZ  # public: virtual __cdecl ya::AppQuitEvent::~AppQuitEvent(void) __ptr64
+??1AssetDependencyProducerError@ya@@UEAA@XZ  # public: virtual __cdecl ya::AssetDependencyProducerError::~AssetDependencyProduc
+??1AssetRefBase@ya@@UEAA@XZ  # public: virtual __cdecl ya::AssetRefBase::~AssetRefBase(void) __ptr64
+??1AssetTypeDesc@ya@@QEAA@XZ  # public: __cdecl ya::AssetTypeDesc::~AssetTypeDesc(void) __ptr64
+??1AssetTypeRegistry@ya@@QEAA@XZ  # public: __cdecl ya::AssetTypeRegistry::~AssetTypeRegistry(void) __ptr64
+??1BenchAggregator@profiling@ya@@QEAA@XZ  # public: __cdecl ya::profiling::BenchAggregator::~BenchAggregator(void) __ptr64
+??1BenchSeriesWriter@profiling@ya@@QEAA@XZ  # public: __cdecl ya::profiling::BenchSeriesWriter::~BenchSeriesWriter(void) __ptr
+??1BenchSourceRegistration@profiling@ya@@QEAA@XZ  # public: __cdecl ya::profiling::BenchSourceRegistration::~BenchSourceRegistration
+??1BenchmarkSession@profiling@ya@@QEAA@XZ  # public: __cdecl ya::profiling::BenchmarkSession::~BenchmarkSession(void) __ptr64
+??1DeferredDeletionQueue@ya@@AEAA@XZ  # private: __cdecl ya::DeferredDeletionQueue::~DeferredDeletionQueue(void) __ptr64
+??1Error@ScriptApiRegistry@ya@@UEAA@XZ  # public: virtual __cdecl ya::ScriptApiRegistry::Error::~Error(void) __ptr64
+??1Event@ya@@UEAA@XZ  # public: virtual __cdecl ya::Event::~Event(void) __ptr64
+??1FPath@ya@@QEAA@XZ  # public: __cdecl ya::FPath::~FPath(void) __ptr64
+??1FPathParseResult@ya@@QEAA@XZ  # public: __cdecl ya::FPathParseResult::~FPathParseResult(void) __ptr64
+??1FileWatcher@ya@@QEAA@XZ  # public: __cdecl ya::FileWatcher::~FileWatcher(void) __ptr64
+??1FrameBenchSource@profiling@ya@@UEAA@XZ  # public: virtual __cdecl ya::profiling::FrameBenchSource::~FrameBenchSource(void)
+??1IBenchmarkHost@profiling@ya@@UEAA@XZ  # public: virtual __cdecl ya::profiling::IBenchmarkHost::~IBenchmarkHost(void) __p
+??1InputManager@ya@@QEAA@XZ  # public: __cdecl ya::InputManager::~InputManager(void) __ptr64
+??1Instrumentor@ya@@QEAA@XZ  # public: __cdecl ya::Instrumentor::~Instrumentor(void) __ptr64
+??1KeyEvent@ya@@UEAA@XZ  # public: virtual __cdecl ya::KeyEvent::~KeyEvent(void) __ptr64
+??1KeyPressedEvent@ya@@UEAA@XZ  # public: virtual __cdecl ya::KeyPressedEvent::~KeyPressedEvent(void) __ptr64
+??1KeyReleasedEvent@ya@@UEAA@XZ  # public: virtual __cdecl ya::KeyReleasedEvent::~KeyReleasedEvent(void) __ptr64
+??1KeyTypedEvent@ya@@UEAA@XZ  # public: virtual __cdecl ya::KeyTypedEvent::~KeyTypedEvent(void) __ptr64
+??1LocalizationManager@ya@@QEAA@XZ  # public: __cdecl ya::LocalizationManager::~LocalizationManager(void) __ptr64
+??1LogCensus@ya@@QEAA@XZ  # public: __cdecl ya::LogCensus::~LogCensus(void) __ptr64
+??1ManipulateSpec@Meta@reflection@ya@@UEAA@XZ  # public: virtual __cdecl ya::reflection::Meta::ManipulateSpec::~ManipulateSpec(vo
+??1MemoryOwnerScope@memory@ya@@QEAA@XZ  # public: __cdecl ya::memory::MemoryOwnerScope::~MemoryOwnerScope(void) __ptr64
+??1MessageBus@ya@@QEAA@XZ  # public: __cdecl ya::MessageBus::~MessageBus(void) __ptr64
+??1MouseButtonEvent@ya@@UEAA@XZ  # public: virtual __cdecl ya::MouseButtonEvent::~MouseButtonEvent(void) __ptr64
+??1MouseButtonPressedEvent@ya@@UEAA@XZ  # public: virtual __cdecl ya::MouseButtonPressedEvent::~MouseButtonPressedEvent(vo
+??1MouseButtonReleasedEvent@ya@@UEAA@XZ  # public: virtual __cdecl ya::MouseButtonReleasedEvent::~MouseButtonReleasedEvent(
+??1MouseMoveEvent@ya@@UEAA@XZ  # public: virtual __cdecl ya::MouseMoveEvent::~MouseMoveEvent(void) __ptr64
+??1MouseScrolledEvent@ya@@UEAA@XZ  # public: virtual __cdecl ya::MouseScrolledEvent::~MouseScrolledEvent(void) __ptr6
+??1PassGpuTimeBenchSource@profiling@ya@@UEAA@XZ  # public: virtual __cdecl ya::profiling::PassGpuTimeBenchSource::~PassGpuTimeBench
+??1PerfScopeTimerConditional@ya@@QEAA@XZ  # public: __cdecl ya::PerfScopeTimerConditional::~PerfScopeTimerConditional(void) 
+??1PerfStageBenchSource@profiling@ya@@UEAA@XZ  # public: virtual __cdecl ya::profiling::PerfStageBenchSource::~PerfStageBenchSour
+??1PerfState@ya@@QEAA@XZ  # public: __cdecl ya::PerfState::~PerfState(void) __ptr64
+??1PerfTickScopeTimerConditional@ya@@QEAA@XZ  # public: __cdecl ya::PerfTickScopeTimerConditional::~PerfTickScopeTimerConditiona
+??1ProcessLock@Os@ya@@QEAA@XZ  # public: __cdecl ya::Os::ProcessLock::~ProcessLock(void) __ptr64
+??1ProcessMemoryBenchSource@profiling@ya@@UEAA@XZ  # public: virtual __cdecl ya::profiling::ProcessMemoryBenchSource::~ProcessMemoryB
+??1RenderCounterBenchSource@profiling@ya@@UEAA@XZ  # public: virtual __cdecl ya::profiling::RenderCounterBenchSource::~RenderCounterB
+??1RenderDocCapture@ya@@QEAA@XZ  # public: __cdecl ya::RenderDocCapture::~RenderDocCapture(void) __ptr64
+??1ResourceRegistry@ya@@AEAA@XZ  # private: __cdecl ya::ResourceRegistry::~ResourceRegistry(void) __ptr64
+??1ScriptApiRegistry@ya@@QEAA@XZ  # public: __cdecl ya::ScriptApiRegistry::~ScriptApiRegistry(void) __ptr64
+??1ScriptError@script@ya@@UEAA@XZ  # public: virtual __cdecl ya::script::ScriptError::~ScriptError(void) __ptr64
+??1SpriteAnimationClip@ya@@QEAA@XZ  # public: __cdecl ya::SpriteAnimationClip::~SpriteAnimationClip(void) __ptr64
+??1SpriteAnimationSet@ya@@QEAA@XZ  # public: __cdecl ya::SpriteAnimationSet::~SpriteAnimationSet(void) __ptr64
+??1SpriteAnimationSetRef@ya@@UEAA@XZ  # public: virtual __cdecl ya::SpriteAnimationSetRef::~SpriteAnimationSetRef(void) 
+??1StaticInitTimer@profiling@ya@@QEAA@XZ  # public: __cdecl ya::profiling::StaticInitTimer::~StaticInitTimer(void) __ptr64
+??1TaskQueue@ya@@AEAA@XZ  # private: __cdecl ya::TaskQueue::~TaskQueue(void) __ptr64
+??1TextureRef@ya@@UEAA@XZ  # public: virtual __cdecl ya::TextureRef::~TextureRef(void) __ptr64
+??1Tileset@ya@@QEAA@XZ  # public: __cdecl ya::Tileset::~Tileset(void) __ptr64
+??1TilesetRef@ya@@UEAA@XZ  # public: virtual __cdecl ya::TilesetRef::~TilesetRef(void) __ptr64
+??1WindowCloseEvent@ya@@UEAA@XZ  # public: virtual __cdecl ya::WindowCloseEvent::~WindowCloseEvent(void) __ptr64
+??1WindowEvent@ya@@UEAA@XZ  # public: virtual __cdecl ya::WindowEvent::~WindowEvent(void) __ptr64
+??1WindowResizeEvent@ya@@UEAA@XZ  # public: virtual __cdecl ya::WindowResizeEvent::~WindowResizeEvent(void) __ptr64
+??4?$AssetRef@USpriteAnimationSet@ya@@@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::AssetRef<struct ya::SpriteAnimationSet> & __ptr64 __cdecl ya:
+??4?$AssetRef@USpriteAnimationSet@ya@@@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::AssetRef<struct ya::SpriteAnimationSet> & __ptr64 __cdecl ya:
+??4?$AssetRef@UTexture@ya@@@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::AssetRef<struct ya::Texture> & __ptr64 __cdecl ya::AssetRef<s
+??4?$AssetRef@UTexture@ya@@@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::AssetRef<struct ya::Texture> & __ptr64 __cdecl ya::AssetRef<s
+??4?$AssetRef@UTileset@ya@@@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::AssetRef<struct ya::Tileset> & __ptr64 __cdecl ya::AssetRef<s
+??4?$AssetRef@UTileset@ya@@@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::AssetRef<struct ya::Tileset> & __ptr64 __cdecl ya::AssetRef<s
+??4?$CountingAllocator@UMallocAllocator@memory@ya@@@memory@ya@@QEAAAEAU012@$$QEAU012@@Z  # public: struct ya::memory::CountingAllocator<struct ya::memory::MallocAllocator>
+??4?$CountingAllocator@UMallocAllocator@memory@ya@@@memory@ya@@QEAAAEAU012@AEBU012@@Z  # public: struct ya::memory::CountingAllocator<struct ya::memory::MallocAllocator>
+??4AppEvent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::AppEvent & __ptr64 __cdecl ya::AppEvent::operator=(struct ya:
+??4AppEvent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::AppEvent & __ptr64 __cdecl ya::AppEvent::operator=(struct ya:
+??4AppQuitEvent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::AppQuitEvent & __ptr64 __cdecl ya::AppQuitEvent::operator=(st
+??4AppQuitEvent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::AppQuitEvent & __ptr64 __cdecl ya::AppQuitEvent::operator=(st
+??4AssetDependencyProducerError@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::AssetDependencyProducerError & __ptr64 __cdecl ya::AssetDepend
+??4AssetDependencyProducerError@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::AssetDependencyProducerError & __ptr64 __cdecl ya::AssetDepend
+??4AssetId@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::AssetId & __ptr64 __cdecl ya::AssetId::operator=(struct ya::A
+??4AssetId@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::AssetId & __ptr64 __cdecl ya::AssetId::operator=(struct ya::A
+??4AssetRefBase@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::AssetRefBase & __ptr64 __cdecl ya::AssetRefBase::operator=(st
+??4AssetTypeDesc@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::AssetTypeDesc & __ptr64 __cdecl ya::AssetTypeDesc::operator=(
+??4AssetTypeDesc@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::AssetTypeDesc & __ptr64 __cdecl ya::AssetTypeDesc::operator=(
+??4BenchSeriesWriter@profiling@ya@@QEAAAEAV012@$$QEAV012@@Z  # public: class ya::profiling::BenchSeriesWriter & __ptr64 __cdecl ya::profiling::
+??4BenchSeriesWriter@profiling@ya@@QEAAAEAV012@AEBV012@@Z  # public: class ya::profiling::BenchSeriesWriter & __ptr64 __cdecl ya::profiling::
+??4BenchSourceRegistration@profiling@ya@@QEAAAEAV012@$$QEAV012@@Z  # public: class ya::profiling::BenchSourceRegistration & __ptr64 __cdecl ya::profi
+??4Error@ScriptApiRegistry@ya@@QEAAAEAU012@AEBU012@@Z  # public: struct ya::ScriptApiRegistry::Error & __ptr64 __cdecl ya::ScriptApiRegis
+??4Event@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::Event & __ptr64 __cdecl ya::Event::operator=(class ya::Event c
+??4FPath@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FPath & __ptr64 __cdecl ya::FPath::operator=(struct ya::FPath
+??4FPath@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FPath & __ptr64 __cdecl ya::FPath::operator=(struct ya::FPath
+??4FPathParseResult@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FPathParseResult & __ptr64 __cdecl ya::FPathParseResult::oper
+??4FPathParseResult@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FPathParseResult & __ptr64 __cdecl ya::FPathParseResult::oper
+??4FPaths@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FPaths & __ptr64 __cdecl ya::FPaths::operator=(struct ya::FPa
+??4FPaths@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FPaths & __ptr64 __cdecl ya::FPaths::operator=(struct ya::FPa
+??4FileWatcher@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::FileWatcher & __ptr64 __cdecl ya::FileWatcher::operator=(class
+??4IBenchmarkHost@profiling@ya@@QEAAAEAV012@AEBV012@@Z  # public: class ya::profiling::IBenchmarkHost & __ptr64 __cdecl ya::profiling::IBe
+??4InputManager@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::InputManager & __ptr64 __cdecl ya::InputManager::operator=(st
+??4KeyEvent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::KeyEvent & __ptr64 __cdecl ya::KeyEvent::operator=(struct ya:
+??4KeyEvent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::KeyEvent & __ptr64 __cdecl ya::KeyEvent::operator=(struct ya:
+??4KeyPressedEvent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::KeyPressedEvent & __ptr64 __cdecl ya::KeyPressedEvent::operat
+??4KeyPressedEvent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::KeyPressedEvent & __ptr64 __cdecl ya::KeyPressedEvent::operat
+??4KeyReleasedEvent@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::KeyReleasedEvent & __ptr64 __cdecl ya::KeyReleasedEvent::opera
+??4KeyReleasedEvent@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::KeyReleasedEvent & __ptr64 __cdecl ya::KeyReleasedEvent::opera
+??4KeyTypedEvent@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::KeyTypedEvent & __ptr64 __cdecl ya::KeyTypedEvent::operator=(c
+??4KeyTypedEvent@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::KeyTypedEvent & __ptr64 __cdecl ya::KeyTypedEvent::operator=(c
+??4MallocAllocator@memory@ya@@QEAAAEAU012@$$QEAU012@@Z  # public: struct ya::memory::MallocAllocator & __ptr64 __cdecl ya::memory::MallocA
+??4MallocAllocator@memory@ya@@QEAAAEAU012@AEBU012@@Z  # public: struct ya::memory::MallocAllocator & __ptr64 __cdecl ya::memory::MallocA
+??4ManipulateSpec@Meta@reflection@ya@@QEAAAEAU0123@AEBU0123@@Z  # public: struct ya::reflection::Meta::ManipulateSpec & __ptr64 __cdecl ya::reflec
+??4MessageBus@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::MessageBus & __ptr64 __cdecl ya::MessageBus::operator=(struct
+??4MessageBus@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::MessageBus & __ptr64 __cdecl ya::MessageBus::operator=(struct
+??4MouseButtonEvent@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::MouseButtonEvent & __ptr64 __cdecl ya::MouseButtonEvent::opera
+??4MouseButtonEvent@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::MouseButtonEvent & __ptr64 __cdecl ya::MouseButtonEvent::opera
+??4MouseButtonPressedEvent@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::MouseButtonPressedEvent & __ptr64 __cdecl ya::MouseButtonPress
+??4MouseButtonPressedEvent@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::MouseButtonPressedEvent & __ptr64 __cdecl ya::MouseButtonPress
+??4MouseButtonReleasedEvent@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::MouseButtonReleasedEvent & __ptr64 __cdecl ya::MouseButtonRele
+??4MouseButtonReleasedEvent@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::MouseButtonReleasedEvent & __ptr64 __cdecl ya::MouseButtonRele
+??4MouseMoveEvent@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::MouseMoveEvent & __ptr64 __cdecl ya::MouseMoveEvent::operator=
+??4MouseMoveEvent@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::MouseMoveEvent & __ptr64 __cdecl ya::MouseMoveEvent::operator=
+??4MouseScrolledEvent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::MouseScrolledEvent & __ptr64 __cdecl ya::MouseScrolledEvent::
+??4MouseScrolledEvent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::MouseScrolledEvent & __ptr64 __cdecl ya::MouseScrolledEvent::
+??4OsCursor@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::OsCursor & __ptr64 __cdecl ya::OsCursor::operator=(struct ya:
+??4OsCursor@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::OsCursor & __ptr64 __cdecl ya::OsCursor::operator=(struct ya:
+??4OsEventPump@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::OsEventPump & __ptr64 __cdecl ya::OsEventPump::operator=(stru
+??4OsEventPump@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::OsEventPump & __ptr64 __cdecl ya::OsEventPump::operator=(stru
+??4PassGpuTimeBenchSource@profiling@ya@@QEAAAEAV012@$$QEAV012@@Z  # public: class ya::profiling::PassGpuTimeBenchSource & __ptr64 __cdecl ya::profil
+??4PassGpuTimeBenchSource@profiling@ya@@QEAAAEAV012@AEBV012@@Z  # public: class ya::profiling::PassGpuTimeBenchSource & __ptr64 __cdecl ya::profil
+??4PrimitiveGeometry@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::PrimitiveGeometry & __ptr64 __cdecl ya::PrimitiveGeometry::op
+??4PrimitiveGeometry@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::PrimitiveGeometry & __ptr64 __cdecl ya::PrimitiveGeometry::op
+??4ProcessLock@Os@ya@@QEAAAEAV012@$$QEAV012@@Z  # public: class ya::Os::ProcessLock & __ptr64 __cdecl ya::Os::ProcessLock::operato
+??4ProcessMemoryBenchSource@profiling@ya@@QEAAAEAV012@$$QEAV012@@Z  # public: class ya::profiling::ProcessMemoryBenchSource & __ptr64 __cdecl ya::prof
+??4ProcessMemoryBenchSource@profiling@ya@@QEAAAEAV012@AEBV012@@Z  # public: class ya::profiling::ProcessMemoryBenchSource & __ptr64 __cdecl ya::prof
+??4PropertyAccessor@reflection@ya@@QEAAAEAU012@$$QEAU012@@Z  # public: struct ya::reflection::PropertyAccessor & __ptr64 __cdecl ya::reflection
+??4PropertyAccessor@reflection@ya@@QEAAAEAU012@AEBU012@@Z  # public: struct ya::reflection::PropertyAccessor & __ptr64 __cdecl ya::reflection
+??4ReflectionCopier@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::ReflectionCopier & __ptr64 __cdecl ya::ReflectionCopier::oper
+??4ReflectionCopier@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::ReflectionCopier & __ptr64 __cdecl ya::ReflectionCopier::oper
+??4ReflectionSerializer@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::ReflectionSerializer & __ptr64 __cdecl ya::ReflectionSerializ
+??4ReflectionSerializer@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::ReflectionSerializer & __ptr64 __cdecl ya::ReflectionSerializ
+??4RenderCounterBenchSource@profiling@ya@@QEAAAEAV012@$$QEAV012@@Z  # public: class ya::profiling::RenderCounterBenchSource & __ptr64 __cdecl ya::prof
+??4RenderCounterBenchSource@profiling@ya@@QEAAAEAV012@AEBV012@@Z  # public: class ya::profiling::RenderCounterBenchSource & __ptr64 __cdecl ya::prof
+??4RenderCounters@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::RenderCounters & __ptr64 __cdecl ya::RenderCounters::operator
+??4RenderCounters@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::RenderCounters & __ptr64 __cdecl ya::RenderCounters::operator
+??4RenderDocCapture@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::RenderDocCapture & __ptr64 __cdecl ya::RenderDocCapture::oper
+??4RenderDocCapture@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::RenderDocCapture & __ptr64 __cdecl ya::RenderDocCapture::oper
+??4ScriptApiRegistry@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::ScriptApiRegistry & __ptr64 __cdecl ya::ScriptApiRegistry::op
+??4ScriptApiRegistry@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::ScriptApiRegistry & __ptr64 __cdecl ya::ScriptApiRegistry::op
+??4ScriptError@script@ya@@QEAAAEAU012@AEBU012@@Z  # public: struct ya::script::ScriptError & __ptr64 __cdecl ya::script::ScriptError
+??4SpriteAnimationClip@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SpriteAnimationClip & __ptr64 __cdecl ya::SpriteAnimationClip
+??4SpriteAnimationClip@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SpriteAnimationClip & __ptr64 __cdecl ya::SpriteAnimationClip
+??4SpriteAnimationSet@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SpriteAnimationSet & __ptr64 __cdecl ya::SpriteAnimationSet::
+??4SpriteAnimationSet@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SpriteAnimationSet & __ptr64 __cdecl ya::SpriteAnimationSet::
+??4SpriteAnimationSetRef@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SpriteAnimationSetRef & __ptr64 __cdecl ya::SpriteAnimationSe
+??4SpriteAnimationSetRef@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SpriteAnimationSetRef & __ptr64 __cdecl ya::SpriteAnimationSe
+??4TextureRef@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::TextureRef & __ptr64 __cdecl ya::TextureRef::operator=(struct
+??4TextureRef@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::TextureRef & __ptr64 __cdecl ya::TextureRef::operator=(struct
+??4Tileset@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::Tileset & __ptr64 __cdecl ya::Tileset::operator=(struct ya::T
+??4Tileset@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::Tileset & __ptr64 __cdecl ya::Tileset::operator=(struct ya::T
+??4TilesetRef@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::TilesetRef & __ptr64 __cdecl ya::TilesetRef::operator=(struct
+??4TilesetRef@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::TilesetRef & __ptr64 __cdecl ya::TilesetRef::operator=(struct
+??4UUID@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::UUID & __ptr64 __cdecl ya::UUID::operator=(struct ya::UUID &&
+??4UUID@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::UUID & __ptr64 __cdecl ya::UUID::operator=(struct ya::UUID co
+??4WindowCloseEvent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::WindowCloseEvent & __ptr64 __cdecl ya::WindowCloseEvent::oper
+??4WindowCloseEvent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::WindowCloseEvent & __ptr64 __cdecl ya::WindowCloseEvent::oper
+??4WindowEvent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::WindowEvent & __ptr64 __cdecl ya::WindowEvent::operator=(stru
+??4WindowEvent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::WindowEvent & __ptr64 __cdecl ya::WindowEvent::operator=(stru
+??4WindowResizeEvent@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::WindowResizeEvent & __ptr64 __cdecl ya::WindowResizeEvent::ope
+??4WindowResizeEvent@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::WindowResizeEvent & __ptr64 __cdecl ya::WindowResizeEvent::ope
+??8AssetId@ya@@QEBA_NAEBU01@@Z  # public: bool __cdecl ya::AssetId::operator==(struct ya::AssetId const & __ptr64)
+??8FPath@ya@@QEBA_NAEBU01@@Z  # public: bool __cdecl ya::FPath::operator==(struct ya::FPath const & __ptr64)cons
+??8UUID@ya@@QEBA_NAEBU01@@Z  # public: bool __cdecl ya::UUID::operator==(struct ya::UUID const & __ptr64)const 
+??9AssetId@ya@@QEBA_NAEBU01@@Z  # public: bool __cdecl ya::AssetId::operator!=(struct ya::AssetId const & __ptr64)
+??9UUID@ya@@QEBA_NAEBU01@@Z  # public: bool __cdecl ya::UUID::operator!=(struct ya::UUID const & __ptr64)const 
+??BUUID@ya@@QEBA_KXZ  # public: __cdecl ya::UUID::operator unsigned __int64(void)const __ptr64
+??MAssetId@ya@@QEBA_NAEBU01@@Z  # public: bool __cdecl ya::AssetId::operator<(struct ya::AssetId const & __ptr64)c
+??MUUID@ya@@QEBA_NAEBU01@@Z  # public: bool __cdecl ya::UUID::operator<(struct ya::UUID const & __ptr64)const _
+??_7?$AssetRef@USpriteAnimationSet@ya@@@ya@@6B@  # const ya::AssetRef<struct ya::SpriteAnimationSet>::`vftable'
+??_7?$AssetRef@UTexture@ya@@@ya@@6B@  # const ya::AssetRef<struct ya::Texture>::`vftable'
+??_7?$AssetRef@UTileset@ya@@@ya@@6B@  # const ya::AssetRef<struct ya::Tileset>::`vftable'
+??_7AppEvent@ya@@6B@  # const ya::AppEvent::`vftable'
+??_7AppQuitEvent@ya@@6B@  # const ya::AppQuitEvent::`vftable'
+??_7AssetDependencyProducerError@ya@@6B@  # const ya::AssetDependencyProducerError::`vftable'
+??_7AssetRefBase@ya@@6B@  # const ya::AssetRefBase::`vftable'
+??_7Error@ScriptApiRegistry@ya@@6B@  # const ya::ScriptApiRegistry::Error::`vftable'
+??_7Event@ya@@6B@  # const ya::Event::`vftable'
+??_7FrameBenchSource@profiling@ya@@6B@  # const ya::profiling::FrameBenchSource::`vftable'
+??_7IBenchmarkHost@profiling@ya@@6B@  # const ya::profiling::IBenchmarkHost::`vftable'
+??_7KeyEvent@ya@@6B@  # const ya::KeyEvent::`vftable'
+??_7KeyPressedEvent@ya@@6B@  # const ya::KeyPressedEvent::`vftable'
+??_7KeyReleasedEvent@ya@@6B@  # const ya::KeyReleasedEvent::`vftable'
+??_7KeyTypedEvent@ya@@6B@  # const ya::KeyTypedEvent::`vftable'
+??_7ManipulateSpec@Meta@reflection@ya@@6B@  # const ya::reflection::Meta::ManipulateSpec::`vftable'
+??_7MouseButtonEvent@ya@@6B@  # const ya::MouseButtonEvent::`vftable'
+??_7MouseButtonPressedEvent@ya@@6B@  # const ya::MouseButtonPressedEvent::`vftable'
+??_7MouseButtonReleasedEvent@ya@@6B@  # const ya::MouseButtonReleasedEvent::`vftable'
+??_7MouseMoveEvent@ya@@6B@  # const ya::MouseMoveEvent::`vftable'
+??_7MouseScrolledEvent@ya@@6B@  # const ya::MouseScrolledEvent::`vftable'
+??_7PassGpuTimeBenchSource@profiling@ya@@6B@  # const ya::profiling::PassGpuTimeBenchSource::`vftable'
+??_7PerfStageBenchSource@profiling@ya@@6B@  # const ya::profiling::PerfStageBenchSource::`vftable'
+??_7ProcessMemoryBenchSource@profiling@ya@@6B@  # const ya::profiling::ProcessMemoryBenchSource::`vftable'
+??_7RenderCounterBenchSource@profiling@ya@@6B@  # const ya::profiling::RenderCounterBenchSource::`vftable'
+??_7ScriptError@script@ya@@6B@  # const ya::script::ScriptError::`vftable'
+??_7SpriteAnimationSetRef@ya@@6B@  # const ya::SpriteAnimationSetRef::`vftable'
+??_7TextureRef@ya@@6B@  # const ya::TextureRef::`vftable'
+??_7TilesetRef@ya@@6B@  # const ya::TilesetRef::`vftable'
+??_7WindowCloseEvent@ya@@6B@  # const ya::WindowCloseEvent::`vftable'
+??_7WindowEvent@ya@@6B@  # const ya::WindowEvent::`vftable'
+??_7WindowResizeEvent@ya@@6B@  # const ya::WindowResizeEvent::`vftable'
+?EngineContentDir@FPaths@ya@@SA?AUFPath@2@XZ  # public: static struct ya::FPath __cdecl ya::FPaths::EngineContentDir(void)
+?EngineDir@FPaths@ya@@SA?AUFPath@2@XZ  # public: static struct ya::FPath __cdecl ya::FPaths::EngineDir(void)
+?GetHeight@WindowResizeEvent@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::WindowResizeEvent::GetHeight(void)const __ptr64
+?GetMouseButton@MouseButtonEvent@ya@@QEBA?AW4T@EMouse@2@XZ  # public: enum ya::EMouse::T __cdecl ya::MouseButtonEvent::GetMouseButton(void)con
+?GetWidth@WindowResizeEvent@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::WindowResizeEvent::GetWidth(void)const __ptr64
+?ProjectContentDir@FPaths@ya@@SA?AUFPath@2@XZ  # public: static struct ya::FPath __cdecl ya::FPaths::ProjectContentDir(void)
+?ProjectDir@FPaths@ya@@SA?AUFPath@2@XZ  # public: static struct ya::FPath __cdecl ya::FPaths::ProjectDir(void)
+?__ensure_reflection_registered@AssetRefBase@ya@@SAXXZ  # public: static void __cdecl ya::AssetRefBase::__ensure_reflection_registered(voi
+?__ensure_reflection_registered@SpriteAnimationClip@ya@@SAXXZ  # public: static void __cdecl ya::SpriteAnimationClip::__ensure_reflection_registe
+?__ensure_reflection_registered@SpriteAnimationSet@ya@@SAXXZ  # public: static void __cdecl ya::SpriteAnimationSet::__ensure_reflection_register
+?__ensure_reflection_registered@SpriteAnimationSetRef@ya@@SAXXZ  # public: static void __cdecl ya::SpriteAnimationSetRef::__ensure_reflection_regis
+?__ensure_reflection_registered@TextureRef@ya@@SAXXZ  # public: static void __cdecl ya::TextureRef::__ensure_reflection_registered(void)
+?__ensure_reflection_registered@TilesetRef@ya@@SAXXZ  # public: static void __cdecl ya::TilesetRef::__ensure_reflection_registered(void)
+?_instance@FileWatcher@ya@@0PEAV12@EA  # private: static class ya::FileWatcher * __ptr64 __ptr64 ya::FileWatcher::_instan
+?_reflect_helper_instance@AssetRefBase@ya@@0Ureflection_detail@12@A  # private: static struct ya::AssetRefBase::reflection_detail ya::AssetRefBase::_re
+?_reflect_helper_instance@SpriteAnimationClip@ya@@0Ureflection_detail@12@A  # private: static struct ya::SpriteAnimationClip::reflection_detail ya::SpriteAnim
+?_reflect_helper_instance@SpriteAnimationSet@ya@@0Ureflection_detail@12@A  # private: static struct ya::SpriteAnimationSet::reflection_detail ya::SpriteAnima
+?_reflect_helper_instance@SpriteAnimationSetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::SpriteAnimationSetRef::reflection_detail ya::SpriteAn
+?_reflect_helper_instance@TextureRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::TextureRef::reflection_detail ya::TextureRef::_reflec
+?_reflect_helper_instance@TilesetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::TilesetRef::reflection_detail ya::TilesetRef::_reflec
+?addLanguageChangedListener@LocalizationManager@ya@@QEAA_KV?$function@$$A6AXV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z@std@@@Z  # public: unsigned __int64 __cdecl ya::LocalizationManager::addLanguageChangedList
+?addMethod@script@ya@@YAX_KV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@UNativeMethod@12@@Z  # void __cdecl ya::script::addMethod(unsigned __int64,class std::basic_string<char
+?addNativeField@script@ya@@YAX_KV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@UScriptNativeField@12@@Z  # void __cdecl ya::script::addNativeField(unsigned __int64,class std::basic_string
+?addScriptBase@script@ya@@YAX_K0@Z  # void __cdecl ya::script::addScriptBase(unsigned __int64,unsigned __int64)
+?addSource@BenchAggregator@profiling@ya@@QEAAIV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAUIBenchSource@23@@Z  # public: unsigned int __cdecl ya::profiling::BenchAggregator::addSource(class std
+?address@PropertyAccessor@reflection@ya@@SAPEBXAEBUFPropertySlot@23@PEBX@Z  # public: static void const * __ptr64 __cdecl ya::reflection::PropertyAccessor::ad
+?addressMutable@PropertyAccessor@reflection@ya@@SAPEAXAEBUFPropertySlot@23@PEAX@Z  # public: static void * __ptr64 __cdecl ya::reflection::PropertyAccessor::addressM
+?allocate@?$CountingAllocator@UMallocAllocator@memory@ya@@@memory@ya@@SAPEAX_K0@Z  # public: static void * __ptr64 __cdecl ya::memory::CountingAllocator<struct ya::m
+?allocate@MallocAllocator@memory@ya@@SAPEAX_K0@Z  # public: static void * __ptr64 __cdecl ya::memory::MallocAllocator::allocate(unsi
+?allocatorStatsSnapshot@memory@ya@@YA?AUFAllocatorStats@12@XZ  # struct ya::memory::FAllocatorStats __cdecl ya::memory::allocatorStatsSnapshot(vo
+?appendEmpty@PropertyAccessor@reflection@ya@@SA_NAEBUProperty@@PEAX@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::appendEmpty(struct
+?appendEmptyResult@PropertyAccessor@reflection@ya@@SA?AUFPropertyMutationResult@23@AEBUProperty@@PEAX@Z  # public: static struct ya::reflection::FPropertyMutationResult __cdecl ya::reflec
+?appendSample@BenchAggregator@profiling@ya@@AEAAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@0M_K@Z  # private: void __cdecl ya::profiling::BenchAggregator::appendSample(class std::ba
+?applyAssetDocumentHeader@ya@@YAXAEAV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@V?$basic_string_view@DU?$char_traits@D@std@@@std@@IAEBUAssetId@1@@Z  # void __cdecl ya::applyAssetDocumentHeader(class nlohmann::json_abi_v3_12_0::basi
+?assetDependencyProducerSuffix@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@3@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?assetTypeDesc@SpriteAnimationSetRef@ya@@UEBA?AUAssetTypeDesc@2@XZ  # public: virtual struct ya::AssetTypeDesc __cdecl ya::SpriteAnimationSetRef::asse
+?assetTypeDesc@TextureRef@ya@@UEBA?AUAssetTypeDesc@2@XZ  # public: virtual struct ya::AssetTypeDesc __cdecl ya::TextureRef::assetTypeDesc(v
+?assetTypeDesc@TilesetRef@ya@@UEBA?AUAssetTypeDesc@2@XZ  # public: virtual struct ya::AssetTypeDesc __cdecl ya::TilesetRef::assetTypeDesc(v
+?assetTypeExtension@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_K@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?assetTypeExtensions@ya@@YA?AV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@_K@Z  # class std::vector<class std::basic_string<char,struct std::char_traits<char>,cla
+?assetTypeNameForRefType@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_K@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?assignPath@AssetRefBase@ya@@IEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # protected: void __cdecl ya::AssetRefBase::assignPath(class std::basic_string<cha
+?begin@BenchmarkSession@profiling@ya@@QEAA_NAEAVIBenchmarkHost@23@AEBUFBenchmarkCommonConfig@23@AEBUFBenchmarkRunFacts@23@@Z  # public: bool __cdecl ya::profiling::BenchmarkSession::begin(class ya::profiling:
+?beginSample@PerfState@ya@@QEAA?AUPerfSampleToken@2@UFName@2@00@Z  # public: struct ya::PerfSampleToken __cdecl ya::PerfState::beginSample(struct ya:
+?beginSession@Instrumentor@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0@Z  # public: void __cdecl ya::Instrumentor::beginSession(class std::basic_string<char
+?beginWindow@BenchAggregator@profiling@ya@@QEAAX_K@Z  # public: void __cdecl ya::profiling::BenchAggregator::beginWindow(unsigned __int6
+?benchAggregator@profiling@ya@@YAAEAVBenchAggregator@12@XZ  # class ya::profiling::BenchAggregator & __ptr64 __cdecl ya::profiling::benchAggre
+?bindAction@InputManager@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@W4T@EKey@2@@Z  # public: void __cdecl ya::InputManager::bindAction(class std::basic_string<char,s
+?bindAction@InputManager@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@W4T@EMouse@2@@Z  # public: void __cdecl ya::InputManager::bindAction(class std::basic_string<char,s
+?buildBenchSummaryJson@profiling@ya@@YA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBUFBenchSummaryMeta@12@AEBVBenchAggregator@12@@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
+?buildCommandList@ScriptApiRegistry@ya@@QEBA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@XZ  # public: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::v
+?buildSections@BenchAggregator@profiling@ya@@QEBA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@XZ  # public: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::v
+?callMethod@script@ya@@YA?AVMetaValue@refl@@AEBUScriptRef@12@AEBUScriptMethod@12@V?$span@$$CBVMetaValue@refl@@$0?0@std@@@Z  # class refl::MetaValue __cdecl ya::script::callMethod(struct ya::script::ScriptRe
+?callMethod@script@ya@@YA?AVMetaValue@refl@@AEBUScriptRef@12@V?$basic_string_view@DU?$char_traits@D@std@@@std@@V?$span@$$CBVMetaValue@refl@@$0?0@7@@Z  # class refl::MetaValue __cdecl ya::script::callMethod(struct ya::script::ScriptRe
+?cancelHeldKeys@InputManager@ya@@QEAAXXZ  # public: void __cdecl ya::InputManager::cancelHeldKeys(void) __ptr64
+?cancelInput@InputManager@ya@@QEAAXXZ  # public: void __cdecl ya::InputManager::cancelInput(void) __ptr64
+?canonicalizeAssetPath@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V23@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?capture@StackTrace@ya@@SA?AU12@II@Z  # public: static struct ya::StackTrace __cdecl ya::StackTrace::capture(unsigned in
+?child@FPath@ya@@QEBA?AU12@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: struct ya::FPath __cdecl ya::FPath::child(class std::basic_string_view<c
+?clear@FileWatcher@ya@@QEAAXXZ  # public: void __cdecl ya::FileWatcher::clear(void) __ptr64
+?clear@LocalizationManager@ya@@QEAAXXZ  # public: void __cdecl ya::LocalizationManager::clear(void) __ptr64
+?clear@PerfState@ya@@QEAAXXZ  # public: void __cdecl ya::PerfState::clear(void) __ptr64
+?clearActionBindings@InputManager@ya@@QEAAXXZ  # public: void __cdecl ya::InputManager::clearActionBindings(void) __ptr64
+?clearAll@ResourceRegistry@ya@@QEAAXXZ  # public: void __cdecl ya::ResourceRegistry::clearAll(void) __ptr64
+?clearContainer@PropertyAccessor@reflection@ya@@SA_NAEBUProperty@@PEAX@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::clearContainer(str
+?clearContainerResult@PropertyAccessor@reflection@ya@@SA?AUFPropertyMutationResult@23@AEBUProperty@@PEAX@Z  # public: static struct ya::reflection::FPropertyMutationResult __cdecl ya::reflec
+?clearMetric@PerfState@ya@@QEAAXUFName@2@0@Z  # public: void __cdecl ya::PerfState::clearMetric(struct ya::FName,struct ya::FNam
+?clickCount@MouseButtonEvent@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::MouseButtonEvent::clickCount(void)const __ptr64
+?clipboardText@Os@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?closeDocument@ConfigManager@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_N@Z  # public: bool __cdecl ya::ConfigManager::closeDocument(class std::basic_string<ch
+?collectBenchHostFacts@profiling@ya@@YA?AUFBenchHostFacts@12@XZ  # struct ya::profiling::FBenchHostFacts __cdecl ya::profiling::collectBenchHostFac
+?computeBenchWindowStats@profiling@ya@@YA?AUFBenchWindowStats@12@V?$vector@MV?$allocator@M@std@@@std@@@Z  # struct ya::profiling::FBenchWindowStats __cdecl ya::profiling::computeBenchWindo
+?configureActionBindings@InputManager@ya@@QEAAXAEBV?$unordered_map@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@2@U?$hash@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@U?$equal_to@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@2@@std@@@2@@std@@_N@Z  # public: void __cdecl ya::InputManager::configureActionBindings(class std::unorde
+?containerOf@PropertyAccessor@reflection@ya@@SAPEAUIContainerProperty@23@AEBUProperty@@@Z  # public: static struct ya::reflection::IContainerProperty * __ptr64 __cdecl ya::r
+?containerSize@PropertyAccessor@reflection@ya@@SA_KAEBUProperty@@PEBX@Z  # public: static unsigned __int64 __cdecl ya::reflection::PropertyAccessor::contai
+?convertKeyToString@ReflectionSerializer@ya@@CA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEAX_K@Z  # private: static class std::basic_string<char,struct std::char_traits<char>,class
+?convertStringToKey@ReflectionSerializer@ya@@CAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEAX_K@Z  # private: static void __cdecl ya::ReflectionSerializer::convertStringToKey(class 
+?copyAnyValue@ReflectionCopier@ya@@CA_NPEAXPEBX_K@Z  # private: static bool __cdecl ya::ReflectionCopier::copyAnyValue(void * __ptr64,v
+?copyByRuntimeReflection@ReflectionCopier@ya@@SA_NPEAXPEBX_KAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: static bool __cdecl ya::ReflectionCopier::copyByRuntimeReflection(void *
+?copyClassProperties@ReflectionCopier@ya@@CA_NPEBUClass@@PEAXPEBX@Z  # private: static bool __cdecl ya::ReflectionCopier::copyClassProperties(struct Cl
+?copyContainerValue@ReflectionCopier@ya@@CA_NAEBUProperty@@PEAXPEBX@Z  # private: static bool __cdecl ya::ReflectionCopier::copyContainerValue(struct Pro
+?copyPropertyValue@ReflectionCopier@ya@@CA_NAEBUProperty@@PEAXPEBX@Z  # private: static bool __cdecl ya::ReflectionCopier::copyPropertyValue(struct Prop
+?copyScalarValue@ReflectionCopier@ya@@CA_NPEAXPEBX_K@Z  # private: static bool __cdecl ya::ReflectionCopier::copyScalarValue(void * __ptr6
+?cpuTrace@profiling@ya@@YAAEAUInstrumentor@2@XZ  # struct ya::Instrumentor & __ptr64 __cdecl ya::profiling::cpuTrace(void)
+?createCone@PrimitiveGeometry@ya@@SAXMMIAEAV?$vector@UVertex@ya@@V?$allocator@UVertex@ya@@@std@@@std@@AEAV?$vector@IV?$allocator@I@std@@@4@@Z  # public: static void __cdecl ya::PrimitiveGeometry::createCone(float,float,unsign
+?createCube@PrimitiveGeometry@ya@@SAXAEAV?$vector@UVertex@ya@@V?$allocator@UVertex@ya@@@std@@@std@@AEAV?$vector@IV?$allocator@I@std@@@4@@Z  # public: static void __cdecl ya::PrimitiveGeometry::createCube(class std::vector<
+?createCube@PrimitiveGeometry@ya@@SAXAEBU?$vec@$02M$0A@@glm@@AEAV?$vector@UVertex@ya@@V?$allocator@UVertex@ya@@@std@@@std@@AEAV?$vector@IV?$allocator@I@std@@@6@@Z  # public: static void __cdecl ya::PrimitiveGeometry::createCube(struct glm::vec<3,
+?createCylinder@PrimitiveGeometry@ya@@SAXMMIAEAV?$vector@UVertex@ya@@V?$allocator@UVertex@ya@@@std@@@std@@AEAV?$vector@IV?$allocator@I@std@@@4@@Z  # public: static void __cdecl ya::PrimitiveGeometry::createCylinder(float,float,un
+?createFullscreenQuad@PrimitiveGeometry@ya@@SAXAEAV?$vector@UVertex@ya@@V?$allocator@UVertex@ya@@@std@@@std@@AEAV?$vector@IV?$allocator@I@std@@@4@@Z  # public: static void __cdecl ya::PrimitiveGeometry::createFullscreenQuad(class st
+?createPlane@PrimitiveGeometry@ya@@SAXMMMMAEAV?$vector@UVertex@ya@@V?$allocator@UVertex@ya@@@std@@@std@@AEAV?$vector@IV?$allocator@I@std@@@4@@Z  # public: static void __cdecl ya::PrimitiveGeometry::createPlane(float,float,float
+?createSphere@PrimitiveGeometry@ya@@SAXMIIAEAV?$vector@UVertex@ya@@V?$allocator@UVertex@ya@@@std@@@std@@AEAV?$vector@IV?$allocator@I@std@@@4@@Z  # public: static void __cdecl ya::PrimitiveGeometry::createSphere(float,unsigned i
+?crossesToScripts@script@ya@@YA_N_K@Z  # bool __cdecl ya::script::crossesToScripts(unsigned __int64)
+?currentFrame@DeferredDeletionQueue@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::DeferredDeletionQueue::currentFrame(void)co
+?currentOwner@?$CountingAllocator@UMallocAllocator@memory@ya@@@memory@ya@@SA?AW4EMemoryOwner@23@XZ  # public: static enum ya::memory::EMemoryOwner __cdecl ya::memory::CountingAllocat
+?currentTimestampMs@Event@ya@@CA_KXZ  # private: static unsigned __int64 __cdecl ya::Event::currentTimestampMs(void)
+?deallocate@?$CountingAllocator@UMallocAllocator@memory@ya@@@memory@ya@@SAXPEAX_K@Z  # public: static void __cdecl ya::memory::CountingAllocator<struct ya::memory::Mal
+?deallocate@MallocAllocator@memory@ya@@SAXPEAX_K@Z  # public: static void __cdecl ya::memory::MallocAllocator::deallocate(void * __ptr
+?deserializeAnyValue@ReflectionSerializer@ya@@CAXPEAX_KAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # private: static void __cdecl ya::ReflectionSerializer::deserializeAnyValue(void 
+?deserializeAssetRefJson@ya@@YAXAEAUAssetRefBase@1@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # void __cdecl ya::deserializeAssetRefJson(struct ya::AssetRefBase & __ptr64,class
+?deserializeBaseClasses@ReflectionSerializer@ya@@CAXPEBUClass@@PEAXAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # private: static void __cdecl ya::ReflectionSerializer::deserializeBaseClasses(st
+?deserializeByRuntimeReflection@ReflectionSerializer@ya@@SAXPEAX_KAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: static void __cdecl ya::ReflectionSerializer::deserializeByRuntimeReflec
+?deserializeComplexElement@ReflectionSerializer@ya@@CAXPEAUIContainerProperty@reflection@2@PEAX_KAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # private: static void __cdecl ya::ReflectionSerializer::deserializeComplexElement
+?deserializeMapContainer@ReflectionSerializer@ya@@CAXPEAUIContainerProperty@reflection@2@PEAXAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # private: static void __cdecl ya::ReflectionSerializer::deserializeMapContainer(s
+?deserializeProperty@ReflectionSerializer@ya@@SAXAEBUProperty@@PEAXAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: static void __cdecl ya::ReflectionSerializer::deserializeProperty(struct
+?deserializeScalarValue@ReflectionSerializer@ya@@CAXAEBUProperty@@PEAXAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # private: static void __cdecl ya::ReflectionSerializer::deserializeScalarValue(st
+?digest@sha256@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?digestFile@sha256@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBVpath@filesystem@4@AEAV34@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?displayBounds@Os@ya@@YA_NHAEAH000_N@Z  # bool __cdecl ya::Os::displayBounds(int,int & __ptr64,int & __ptr64,int & __ptr64
+?displayCount@Os@ya@@YAHXZ  # int __cdecl ya::Os::displayCount(void)
+?displayName@Os@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@H@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?drainInjectedKeys@OsEventPump@ya@@SAXAEBV?$function@$$A6AXAEBVEvent@ya@@@Z@std@@@Z  # public: static void __cdecl ya::OsEventPump::drainInjectedKeys(class std::functi
+?dumpJsonCompactLeaves@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@HH@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?emitKey@OsEventPump@ya@@SAXAEBV?$function@$$A6AXAEBVEvent@ya@@@Z@std@@W4T@EKey@2@_N@Z  # public: static void __cdecl ya::OsEventPump::emitKey(class std::function<void __
+?emitMouseButton@OsEventPump@ya@@SAXAEBV?$function@$$A6AXAEBVEvent@ya@@@Z@std@@W4T@EMouse@2@MM_N@Z  # public: static void __cdecl ya::OsEventPump::emitMouseButton(class std::function
+?emitMouseClick@OsEventPump@ya@@SAXAEBV?$function@$$A6AXAEBVEvent@ya@@@Z@std@@MMW4T@EMouse@2@@Z  # public: static void __cdecl ya::OsEventPump::emitMouseClick(class std::function<
+?emitMouseDrag@OsEventPump@ya@@SAXAEBV?$function@$$A6AXAEBVEvent@ya@@@Z@std@@MMMMW4T@EMouse@2@I@Z  # public: static void __cdecl ya::OsEventPump::emitMouseDrag(class std::function<v
+?emitMouseMotion@OsEventPump@ya@@SAXAEBV?$function@$$A6AXAEBVEvent@ya@@@Z@std@@MM@Z  # public: static void __cdecl ya::OsEventPump::emitMouseMotion(class std::function
+?emitMouseScroll@OsEventPump@ya@@SAXAEBV?$function@$$A6AXAEBVEvent@ya@@@Z@std@@MMMM@Z  # public: static void __cdecl ya::OsEventPump::emitMouseScroll(class std::function
+?empty@FPath@ya@@QEBA_NXZ  # public: bool __cdecl ya::FPath::empty(void)const __ptr64
+?endSample@PerfState@ya@@QEAAXPEAUPerfSampleToken@2@@Z  # public: void __cdecl ya::PerfState::endSample(struct ya::PerfSampleToken * __ptr
+?endSession@Instrumentor@ya@@QEAAXXZ  # public: void __cdecl ya::Instrumentor::endSession(void) __ptr64
+?endSessionInternal@Instrumentor@ya@@AEAAXXZ  # private: void __cdecl ya::Instrumentor::endSessionInternal(void) __ptr64
+?endWindow@BenchAggregator@profiling@ya@@QEAAXXZ  # public: void __cdecl ya::profiling::BenchAggregator::endWindow(void) __ptr64
+?engineContentSpelling@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@3@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?enqueue@DeferredDeletionQueue@ya@@QEAAX_KV?$function@$$A6AXXZ@std@@@Z  # public: void __cdecl ya::DeferredDeletionQueue::enqueue(unsigned __int64,class s
+?enqueueKey@OsEventPump@ya@@SAXW4T@EKey@2@_NI@Z  # public: static void __cdecl ya::OsEventPump::enqueueKey(enum ya::EKey::T,bool,un
+?ensureAssetRefTypesRegistered@ya@@YAXXZ  # void __cdecl ya::ensureAssetRefTypesRegistered(void)
+?ensureNode@ConfigManager@ya@@AEAAPEAV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@7@@Z  # private: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::
+?ensureStarted@StaticInitProfiler@profiling@ya@@SAXXZ  # public: static void __cdecl ya::profiling::StaticInitProfiler::ensureStarted(voi
+?enumLabels@PropertyAccessor@reflection@ya@@SA_NAEBUFPropertySlot@23@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::enumLabels(struct 
+?equals@PropertyAccessor@reflection@ya@@SA_NAEBUFPropertySlot@23@PEBX1@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::equals(struct ya::
+?equalsVecAxis@PropertyAccessor@reflection@ya@@SA_NAEBUFPropertySlot@23@PEBX1HH@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::equalsVecAxis(stru
+?escapeJson@Instrumentor@ya@@CA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV34@@Z  # private: static class std::basic_string<char,struct std::char_traits<char>,class
+?executableBasePath@Os@ya@@YA?AVpath@filesystem@std@@XZ  # class std::filesystem::path __cdecl ya::Os::executableBasePath(void)
+?executeAll@DeferredInitializerQueue@reflection@ya@@QEAAXXZ  # public: void __cdecl ya::reflection::DeferredInitializerQueue::executeAll(void) 
+?extension@FPath@ya@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?facade@ya@@YAAEAUFacadeMode@1@XZ  # struct ya::FacadeMode & __ptr64 __cdecl ya::facade(void)
+?failed@BenchmarkSession@profiling@ya@@QEBA_NXZ  # public: bool __cdecl ya::profiling::BenchmarkSession::failed(void)const __ptr64
+?fallback@FPrintFacet@reflection@ya@@SAAEBU123@XZ  # public: static struct ya::reflection::FPrintFacet const & __ptr64 __cdecl ya::re
+?filename@FPath@ya@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?findAction@InputManager@ya@@AEBAPEBUActionBinding@12@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # private: struct ya::InputManager::ActionBinding const * __ptr64 __cdecl ya::Inpu
+?findByPath@AssetTypeRegistry@ya@@QEBA?AV?$optional@UAssetTypeDesc@ya@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # public: class std::optional<struct ya::AssetTypeDesc> __cdecl ya::AssetTypeRegis
+?findByRefType@AssetTypeRegistry@ya@@QEBA?AV?$optional@UAssetTypeDesc@ya@@@std@@_K@Z  # public: class std::optional<struct ya::AssetTypeDesc> __cdecl ya::AssetTypeRegis
+?findByResourceType@AssetTypeRegistry@ya@@QEBA?AV?$optional@UAssetTypeDesc@ya@@@std@@_K@Z  # public: class std::optional<struct ya::AssetTypeDesc> __cdecl ya::AssetTypeRegis
+?findClip@SpriteAnimationSet@ya@@QEBAPEBUSpriteAnimationClip@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::SpriteAnimationClip const * __ptr64 __cdecl ya::SpriteAnimati
+?findContainerExtension@detail@reflection@ya@@YAPEBUContainerPropertyExtension@23@_K@Z  # struct ya::reflection::ContainerPropertyExtension const * __ptr64 __cdecl ya::re
+?findDocument@ConfigManager@ya@@QEAAPEAUDocument@12@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::ConfigManager::Document * __ptr64 __cdecl ya::ConfigManager::
+?findDocument@ConfigManager@ya@@QEBAPEBUDocument@12@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::ConfigManager::Document const * __ptr64 __cdecl ya::ConfigMan
+?findField@script@ya@@YAPEBUScriptField@12@_KV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # struct ya::script::ScriptField const * __ptr64 __cdecl ya::script::findField(uns
+?findMethod@script@ya@@YAPEBUScriptMethod@12@_KV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # struct ya::script::ScriptMethod const * __ptr64 __cdecl ya::script::findMethod(u
+?findNode@ConfigManager@ya@@AEBAPEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@7@@Z  # private: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::
+?findOptionalExtension@detail@reflection@ya@@YAPEBUOptionalPropertyExtension@23@_K@Z  # struct ya::reflection::OptionalPropertyExtension const * __ptr64 __cdecl ya::ref
+?finish@BenchmarkSession@profiling@ya@@AEAAXXZ  # private: void __cdecl ya::profiling::BenchmarkSession::finish(void) __ptr64
+?flush@DeferredDeletionQueue@ya@@QEAA_K_K@Z  # public: unsigned __int64 __cdecl ya::DeferredDeletionQueue::flush(unsigned __int
+?flushAll@ConfigManager@ya@@QEAAXXZ  # public: void __cdecl ya::ConfigManager::flushAll(void) __ptr64
+?flushAll@DeferredDeletionQueue@ya@@QEAA_KXZ  # public: unsigned __int64 __cdecl ya::DeferredDeletionQueue::flushAll(void) __ptr
+?flushDocument@ConfigManager@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::ConfigManager::flushDocument(class std::basic_string<ch
+?forEachModuleFunction@script@ya@@YAXAEBV?$function@$$A6AXAEBUScriptModuleFunction@script@ya@@@Z@std@@@Z  # void __cdecl ya::script::forEachModuleFunction(class std::function<void __cdecl(
+?format@LocalizationManager@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@V?$initializer_list@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@4@@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?format@LocalizationManager@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@V?$span@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@$0?0@4@@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?frameIndex@BenchmarkSession@profiling@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::profiling::BenchmarkSession::frameIndex(voi
+?frameRect@SpriteAnimationSet@ya@@QEBA?AU?$vec@$03M$0A@@glm@@H@Z  # public: struct glm::vec<4,float,0> __cdecl ya::SpriteAnimationSet::frameRect(int
+?functions@ScriptApiRegistry@ya@@QEBAAEBV?$unordered_map@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@UFunctionInfo@ScriptApiRegistry@ya@@U?$hash@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@U?$equal_to@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@UFunctionInfo@ScriptApiRegistry@ya@@@std@@@2@@std@@XZ  # public: class std::unordered_map<class std::basic_string<char,struct std::char_t
+?g_allocatorCounters@detail@memory@ya@@3UFAllocatorCounters@123@A  # struct ya::memory::detail::FAllocatorCounters ya::memory::detail::g_allocatorCou
+?generate@AssetId@ya@@SA?AU12@XZ  # public: static struct ya::AssetId __cdecl ya::AssetId::generate(void)
+?get@?$AssetRef@USpriteAnimationSet@ya@@@ya@@QEBAPEAUSpriteAnimationSet@2@XZ  # public: struct ya::SpriteAnimationSet * __ptr64 __cdecl ya::AssetRef<struct ya::
+?get@?$AssetRef@UTexture@ya@@@ya@@QEBAPEAUTexture@2@XZ  # public: struct ya::Texture * __ptr64 __cdecl ya::AssetRef<struct ya::Texture>::g
+?get@?$AssetRef@UTileset@ya@@@ya@@QEBAPEAUTileset@2@XZ  # public: struct ya::Tileset * __ptr64 __cdecl ya::AssetRef<struct ya::Tileset>::g
+?get@AssetTypeRegistry@ya@@SAAEAV12@XZ  # public: static class ya::AssetTypeRegistry & __ptr64 __cdecl ya::AssetTypeRegist
+?get@ConfigManager@ya@@SAAEAU12@XZ  # public: static struct ya::ConfigManager & __ptr64 __cdecl ya::ConfigManager::get
+?get@DeferredDeletionQueue@ya@@SAAEAV12@XZ  # public: static class ya::DeferredDeletionQueue & __ptr64 __cdecl ya::DeferredDel
+?get@FileWatcher@ya@@SAPEAV12@XZ  # public: static class ya::FileWatcher * __ptr64 __cdecl ya::FileWatcher::get(void
+?get@Instrumentor@ya@@SAAEAU12@XZ  # public: static struct ya::Instrumentor & __ptr64 __cdecl ya::Instrumentor::get(v
+?get@LocalizationManager@ya@@SAAEAU12@XZ  # public: static struct ya::LocalizationManager & __ptr64 __cdecl ya::Localization
+?get@LogCensus@ya@@SAAEAV12@XZ  # public: static class ya::LogCensus & __ptr64 __cdecl ya::LogCensus::get(void)
+?get@MessageBus@ya@@SAPEAU12@XZ  # public: static struct ya::MessageBus * __ptr64 __cdecl ya::MessageBus::get(void)
+?get@NameRegistry@ya@@SAAEAV12@XZ  # public: static class ya::NameRegistry & __ptr64 __cdecl ya::NameRegistry::get(vo
+?get@PerfState@ya@@SAAEAU12@XZ  # public: static struct ya::PerfState & __ptr64 __cdecl ya::PerfState::get(void)
+?get@ResourceRegistry@ya@@SAAEAV12@XZ  # public: static class ya::ResourceRegistry & __ptr64 __cdecl ya::ResourceRegistry
+?get@ScriptApiRegistry@ya@@SAAEAU12@XZ  # public: static struct ya::ScriptApiRegistry & __ptr64 __cdecl ya::ScriptApiRegis
+?get@TaskQueue@ya@@SAAEAV12@XZ  # public: static class ya::TaskQueue & __ptr64 __cdecl ya::TaskQueue::get(void)
+?getActiveScene@ScriptApiRegistry@ya@@QEBAPEAUScene@2@XZ  # public: struct ya::Scene * __ptr64 __cdecl ya::ScriptApiRegistry::getActiveScene
+?getAssetId@AssetRefBase@ya@@QEBAAEBUAssetId@2@XZ  # public: struct ya::AssetId const & __ptr64 __cdecl ya::AssetRefBase::getAssetId(
+?getAssetRefResolver@ya@@YAPEBUIAssetRefResolver@1@XZ  # struct ya::IAssetRefResolver const * __ptr64 __cdecl ya::getAssetRefResolver(voi
+?getAverageValue@PerfState@ya@@QEBAMUFName@2@0_KM@Z  # public: float __cdecl ya::PerfState::getAverageValue(struct ya::FName,struct ya:
+?getAverageWindowSize@PerfState@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::PerfState::getAverageWindowSize(void)const 
+?getCaptureOutputDir@RenderDocCapture@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getCategory@AppEvent@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::AppEvent::getCategory(void)const __ptr6
+?getCategory@AppQuitEvent@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::AppQuitEvent::getCategory(void)const __
+?getCategory@KeyEvent@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::KeyEvent::getCategory(void)const __ptr6
+?getCategory@KeyPressedEvent@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::KeyPressedEvent::getCategory(void)const
+?getCategory@MouseButtonEvent@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::MouseButtonEvent::getCategory(void)cons
+?getCategory@MouseMoveEvent@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::MouseMoveEvent::getCategory(void)const 
+?getCategory@MouseScrolledEvent@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::MouseScrolledEvent::getCategory(void)co
+?getCategory@WindowCloseEvent@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::WindowCloseEvent::getCategory(void)cons
+?getCategory@WindowEvent@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::WindowEvent::getCategory(void)const __p
+?getCategory@WindowResizeEvent@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::WindowResizeEvent::getCategory(void)con
+?getConfig@Instrumentor@ya@@QEBA?AUProfilerConfig@2@XZ  # public: struct ya::ProfilerConfig __cdecl ya::Instrumentor::getConfig(void)const
+?getDelayFrames@RenderDocCapture@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::RenderDocCapture::getDelayFrames(void)const __p
+?getDeltaX@MouseMoveEvent@ya@@QEBAMXZ  # public: float __cdecl ya::MouseMoveEvent::getDeltaX(void)const __ptr64
+?getDeltaY@MouseMoveEvent@ya@@QEBAMXZ  # public: float __cdecl ya::MouseMoveEvent::getDeltaY(void)const __ptr64
+?getDisplayValue@PerfState@ya@@QEBAMUFName@2@0M@Z  # public: float __cdecl ya::PerfState::getDisplayValue(struct ya::FName,struct ya:
+?getEventType@AppQuitEvent@ya@@UEBA?AW4T@EEvent@2@XZ  # public: virtual enum ya::EEvent::T __cdecl ya::AppQuitEvent::getEventType(void)c
+?getEventType@KeyPressedEvent@ya@@UEBA?AW4T@EEvent@2@XZ  # public: virtual enum ya::EEvent::T __cdecl ya::KeyPressedEvent::getEventType(voi
+?getEventType@KeyReleasedEvent@ya@@UEBA?AW4T@EEvent@2@XZ  # public: virtual enum ya::EEvent::T __cdecl ya::KeyReleasedEvent::getEventType(vo
+?getEventType@KeyTypedEvent@ya@@UEBA?AW4T@EEvent@2@XZ  # public: virtual enum ya::EEvent::T __cdecl ya::KeyTypedEvent::getEventType(void)
+?getEventType@MouseButtonPressedEvent@ya@@UEBA?AW4T@EEvent@2@XZ  # public: virtual enum ya::EEvent::T __cdecl ya::MouseButtonPressedEvent::getEvent
+?getEventType@MouseButtonReleasedEvent@ya@@UEBA?AW4T@EEvent@2@XZ  # public: virtual enum ya::EEvent::T __cdecl ya::MouseButtonReleasedEvent::getEven
+?getEventType@MouseMoveEvent@ya@@UEBA?AW4T@EEvent@2@XZ  # public: virtual enum ya::EEvent::T __cdecl ya::MouseMoveEvent::getEventType(void
+?getEventType@MouseScrolledEvent@ya@@UEBA?AW4T@EEvent@2@XZ  # public: virtual enum ya::EEvent::T __cdecl ya::MouseScrolledEvent::getEventType(
+?getEventType@WindowCloseEvent@ya@@UEBA?AW4T@EEvent@2@XZ  # public: virtual enum ya::EEvent::T __cdecl ya::WindowCloseEvent::getEventType(vo
+?getEventType@WindowResizeEvent@ya@@UEBA?AW4T@EEvent@2@XZ  # public: virtual enum ya::EEvent::T __cdecl ya::WindowResizeEvent::getEventType(v
+?getFileModTime@FileWatcher@ya@@AEAA_KAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # private: unsigned __int64 __cdecl ya::FileWatcher::getFileModTime(class std::bas
+?getGuiFrameInspectorChannels@profiling@ya@@YAEXZ  # unsigned char __cdecl ya::profiling::getGuiFrameInspectorChannels(void)
+?getHint@AssetRefBase@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getKeyCode@KeyPressedEvent@ya@@QEBA?AW4T@EKey@2@XZ  # public: enum ya::EKey::T __cdecl ya::KeyPressedEvent::getKeyCode(void)const __pt
+?getKeyCode@KeyReleasedEvent@ya@@QEBA?AW4T@EKey@2@XZ  # public: enum ya::EKey::T __cdecl ya::KeyReleasedEvent::getKeyCode(void)const __p
+?getLastCapturePath@RenderDocCapture@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getLastValue@PerfState@ya@@QEBAMUFName@2@0M@Z  # public: float __cdecl ya::PerfState::getLastValue(struct ya::FName,struct ya::FN
+?getMountPoint@VirtualFileSystem@@QEBAPEBUFMountPoint@ya@@AEBUFName@3@@Z  # public: struct ya::FMountPoint const * __ptr64 __cdecl VirtualFileSystem::getMou
+?getMountPoint@VirtualFileSystem@@QEBAPEBUFMountPoint@ya@@PEBD@Z  # public: struct ya::FMountPoint const * __ptr64 __cdecl VirtualFileSystem::getMou
+?getMountPoint@VirtualFileSystem@@QEBAPEBUFMountPoint@ya@@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: struct ya::FMountPoint const * __ptr64 __cdecl VirtualFileSystem::getMou
+?getMouseDelta@InputManager@ya@@QEBA?AU?$vec@$01M$0A@@glm@@XZ  # public: struct glm::vec<2,float,0> __cdecl ya::InputManager::getMouseDelta(void)
+?getMousePosition@InputManager@ya@@QEBA?AU?$vec@$01M$0A@@glm@@XZ  # public: struct glm::vec<2,float,0> __cdecl ya::InputManager::getMousePosition(vo
+?getMouseScrollDelta@InputManager@ya@@QEBA?AU?$vec@$01M$0A@@glm@@XZ  # public: struct glm::vec<2,float,0> __cdecl ya::InputManager::getMouseScrollDelta
+?getName@AppQuitEvent@ya@@UEBAPEBDXZ  # public: virtual char const * __ptr64 __cdecl ya::AppQuitEvent::getName(void)cons
+?getName@KeyPressedEvent@ya@@UEBAPEBDXZ  # public: virtual char const * __ptr64 __cdecl ya::KeyPressedEvent::getName(void)c
+?getName@KeyReleasedEvent@ya@@UEBAPEBDXZ  # public: virtual char const * __ptr64 __cdecl ya::KeyReleasedEvent::getName(void)
+?getName@KeyTypedEvent@ya@@UEBAPEBDXZ  # public: virtual char const * __ptr64 __cdecl ya::KeyTypedEvent::getName(void)con
+?getName@MouseButtonPressedEvent@ya@@UEBAPEBDXZ  # public: virtual char const * __ptr64 __cdecl ya::MouseButtonPressedEvent::getNam
+?getName@MouseButtonReleasedEvent@ya@@UEBAPEBDXZ  # public: virtual char const * __ptr64 __cdecl ya::MouseButtonReleasedEvent::getNa
+?getName@MouseMoveEvent@ya@@UEBAPEBDXZ  # public: virtual char const * __ptr64 __cdecl ya::MouseMoveEvent::getName(void)co
+?getName@MouseScrolledEvent@ya@@UEBAPEBDXZ  # public: virtual char const * __ptr64 __cdecl ya::MouseScrolledEvent::getName(voi
+?getName@WindowCloseEvent@ya@@UEBAPEBDXZ  # public: virtual char const * __ptr64 __cdecl ya::WindowCloseEvent::getName(void)
+?getName@WindowResizeEvent@ya@@UEBAPEBDXZ  # public: virtual char const * __ptr64 __cdecl ya::WindowResizeEvent::getName(void
+?getOffsetX@MouseScrolledEvent@ya@@QEBAMXZ  # public: float __cdecl ya::MouseScrolledEvent::getOffsetX(void)const __ptr64
+?getOffsetY@MouseScrolledEvent@ya@@QEBAMXZ  # public: float __cdecl ya::MouseScrolledEvent::getOffsetY(void)const __ptr64
+?getOrCreateFrame@Instrumentor@ya@@AEAAHAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0H@Z  # private: int __cdecl ya::Instrumentor::getOrCreateFrame(class std::basic_string<
+?getPath@AssetRefBase@ya@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getResolveState@?$AssetRef@USpriteAnimationSet@ya@@@ya@@UEBA?AW4EAssetResolveState@2@XZ  # public: virtual enum ya::EAssetResolveState __cdecl ya::AssetRef<struct ya::Spri
+?getResolveState@?$AssetRef@UTexture@ya@@@ya@@UEBA?AW4EAssetResolveState@2@XZ  # public: virtual enum ya::EAssetResolveState __cdecl ya::AssetRef<struct ya::Text
+?getResolveState@?$AssetRef@UTileset@ya@@@ya@@UEBA?AW4EAssetResolveState@2@XZ  # public: virtual enum ya::EAssetResolveState __cdecl ya::AssetRef<struct ya::Tile
+?getResolveState@AssetRefBase@ya@@UEBA?AW4EAssetResolveState@2@XZ  # public: virtual enum ya::EAssetResolveState __cdecl ya::AssetRefBase::getResolve
+?getRuntimeState@profiling@ya@@YA?AURuntimeState@12@XZ  # struct ya::profiling::RuntimeState __cdecl ya::profiling::getRuntimeState(void)
+?getSampledFrameCount@BenchAggregator@profiling@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::profiling::BenchAggregator::getSampledFrame
+?getShared@?$AssetRef@USpriteAnimationSet@ya@@@ya@@QEBA?AV?$shared_ptr@USpriteAnimationSet@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::SpriteAnimationSet> __cdecl ya::AssetRe
+?getShared@?$AssetRef@UTexture@ya@@@ya@@QEBA?AV?$shared_ptr@UTexture@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::Texture> __cdecl ya::AssetRef<struct ya
+?getShared@?$AssetRef@UTileset@ya@@@ya@@QEBA?AV?$shared_ptr@UTileset@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::Tileset> __cdecl ya::AssetRef<struct ya
+?getSourceCount@BenchAggregator@profiling@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::profiling::BenchAggregator::getSourceCount(
+?getStaticType@AppQuitEvent@ya@@SA?AW4T@EEvent@2@XZ  # public: static enum ya::EEvent::T __cdecl ya::AppQuitEvent::getStaticType(void)
+?getStaticType@KeyPressedEvent@ya@@SA?AW4T@EEvent@2@XZ  # public: static enum ya::EEvent::T __cdecl ya::KeyPressedEvent::getStaticType(voi
+?getStaticType@KeyReleasedEvent@ya@@SA?AW4T@EEvent@2@XZ  # public: static enum ya::EEvent::T __cdecl ya::KeyReleasedEvent::getStaticType(vo
+?getStaticType@KeyTypedEvent@ya@@SA?AW4T@EEvent@2@XZ  # public: static enum ya::EEvent::T __cdecl ya::KeyTypedEvent::getStaticType(void)
+?getStaticType@MouseButtonPressedEvent@ya@@SA?AW4T@EEvent@2@XZ  # public: static enum ya::EEvent::T __cdecl ya::MouseButtonPressedEvent::getStatic
+?getStaticType@MouseButtonReleasedEvent@ya@@SA?AW4T@EEvent@2@XZ  # public: static enum ya::EEvent::T __cdecl ya::MouseButtonReleasedEvent::getStati
+?getStaticType@MouseMoveEvent@ya@@SA?AW4T@EEvent@2@XZ  # public: static enum ya::EEvent::T __cdecl ya::MouseMoveEvent::getStaticType(void
+?getStaticType@MouseScrolledEvent@ya@@SA?AW4T@EEvent@2@XZ  # public: static enum ya::EEvent::T __cdecl ya::MouseScrolledEvent::getStaticType(
+?getStaticType@WindowCloseEvent@ya@@SA?AW4T@EEvent@2@XZ  # public: static enum ya::EEvent::T __cdecl ya::WindowCloseEvent::getStaticType(vo
+?getStaticType@WindowResizeEvent@ya@@SA?AW4T@EEvent@2@XZ  # public: static enum ya::EEvent::T __cdecl ya::WindowResizeEvent::getStaticType(v
+?getStats@Instrumentor@ya@@QEBAXAEA_K0@Z  # public: void __cdecl ya::Instrumentor::getStats(unsigned __int64 & __ptr64,unsig
+?getText@KeyTypedEvent@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getTimestampMs@Event@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::Event::getTimestampMs(void)const __ptr64
+?getTotalMilliseconds@StaticInitProfiler@profiling@ya@@SANXZ  # public: static double __cdecl ya::profiling::StaticInitProfiler::getTotalMillise
+?getTotalNanoseconds@StaticInitProfiler@profiling@ya@@SA_KXZ  # public: static unsigned __int64 __cdecl ya::profiling::StaticInitProfiler::getTo
+?getVariableRecords@StaticInitProfiler@profiling@ya@@SA?AV?$vector@UVariableRecord@StaticInitProfiler@profiling@ya@@V?$allocator@UVariableRecord@StaticInitProfiler@profiling@ya@@@std@@@std@@XZ  # public: static class std::vector<struct ya::profiling::StaticInitProfiler::Varia
+?getWindowID@KeyEvent@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::KeyEvent::getWindowID(void)const __ptr64
+?getWindowID@MouseButtonEvent@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::MouseButtonEvent::getWindowID(void)const __ptr6
+?getWindowID@MouseMoveEvent@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::MouseMoveEvent::getWindowID(void)const __ptr64
+?getWindowID@MouseScrolledEvent@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::MouseScrolledEvent::getWindowID(void)const __pt
+?getWindowID@WindowEvent@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::WindowEvent::getWindowID(void)const __ptr64
+?getX@MouseMoveEvent@ya@@QEBAMXZ  # public: float __cdecl ya::MouseMoveEvent::getX(void)const __ptr64
+?getY@MouseMoveEvent@ya@@QEBAMXZ  # public: float __cdecl ya::MouseMoveEvent::getY(void)const __ptr64
+?guiEventWindowId@ya@@YAIAEBVEvent@1@@Z  # unsigned int __cdecl ya::guiEventWindowId(class ya::Event const & __ptr64)
+?hasAsset@AssetRefBase@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRefBase::hasAsset(void)const __ptr64
+?hasAssetDependencyProducer@ya@@YA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # bool __cdecl ya::hasAssetDependencyProducer(class std::basic_string_view<char,st
+?hasAssetResolveError@PropertyAccessor@reflection@ya@@SA_NAEBUFPropertySlot@23@PEBX@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::hasAssetResolveErr
+?hasAtLeast@LogCensus@ya@@QEBA_NH@Z  # public: bool __cdecl ya::LogCensus::hasAtLeast(int)const __ptr64
+?hasDocument@ConfigManager@ya@@QEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::ConfigManager::hasDocument(class std::basic_string<char
+?hasLanguage@LocalizationManager@ya@@QEBA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::LocalizationManager::hasLanguage(class std::basic_strin
+?hasPath@AssetRefBase@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRefBase::hasPath(void)const __ptr64
+?hasRefType@AssetTypeRegistry@ya@@QEBA_N_K@Z  # public: bool __cdecl ya::AssetTypeRegistry::hasRefType(unsigned __int64)const __
+?hasUnifiedMemory@Os@ya@@YA_NXZ  # bool __cdecl ya::Os::hasUnifiedMemory(void)
+?hasValue@ConfigManager@ya@@QEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # public: bool __cdecl ya::ConfigManager::hasValue(class std::basic_string<char,st
+?hide@OsCursor@ya@@SAXXZ  # public: static void __cdecl ya::OsCursor::hide(void)
+?incrementRenderCounterBatch2D@ya@@YAXXZ  # void __cdecl ya::incrementRenderCounterBatch2D(void)
+?incrementRenderCounterDescriptorBind@ya@@YAXXZ  # void __cdecl ya::incrementRenderCounterDescriptorBind(void)
+?incrementRenderCounterDispatch@ya@@YAXXZ  # void __cdecl ya::incrementRenderCounterDispatch(void)
+?incrementRenderCounterDispatchIndirect@ya@@YAXXZ  # void __cdecl ya::incrementRenderCounterDispatchIndirect(void)
+?incrementRenderCounterDraw@ya@@YAXXZ  # void __cdecl ya::incrementRenderCounterDraw(void)
+?incrementRenderCounterDrawIndexed@ya@@YAXXZ  # void __cdecl ya::incrementRenderCounterDrawIndexed(void)
+?incrementRenderCounterIndirectDraw@ya@@YAXI@Z  # void __cdecl ya::incrementRenderCounterIndirectDraw(unsigned int)
+?incrementRenderCounterPipelineBind@ya@@YAXXZ  # void __cdecl ya::incrementRenderCounterPipelineBind(void)
+?incrementRenderCounterTextureTableSwitch2D@ya@@YAXXZ  # void __cdecl ya::incrementRenderCounterTextureTableSwitch2D(void)
+?indexing@NameRegistry@ya@@QEAAIV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: unsigned int __cdecl ya::NameRegistry::indexing(class std::basic_string_
+?init@ConfigManager@ya@@QEAAXXZ  # public: void __cdecl ya::ConfigManager::init(void) __ptr64
+?init@DeferredDeletionQueue@ya@@QEAAXI@Z  # public: void __cdecl ya::DeferredDeletionQueue::init(unsigned int) __ptr64
+?init@FileWatcher@ya@@SAXXZ  # public: static void __cdecl ya::FileWatcher::init(void)
+?init@InputManager@ya@@QEAAXXZ  # public: void __cdecl ya::InputManager::init(void) __ptr64
+?init@RenderDocCapture@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0@Z  # public: bool __cdecl ya::RenderDocCapture::init(class std::basic_string<char,str
+?insertBasicMapElement@ReflectionSerializer@ya@@CAXPEAUIContainerProperty@reflection@2@PEAX1_KAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # private: static void __cdecl ya::ReflectionSerializer::insertBasicMapElement(str
+?insertEmptyAt@PropertyAccessor@reflection@ya@@SA_NAEBUProperty@@PEAXH@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::insertEmptyAt(stru
+?insertEmptyAtResult@PropertyAccessor@reflection@ya@@SA?AUFPropertyMutationResult@23@AEBUProperty@@PEAXH@Z  # public: static struct ya::reflection::FPropertyMutationResult __cdecl ya::reflec
+?insertMapKey@PropertyAccessor@reflection@ya@@SA_NAEBUProperty@@PEAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::insertMapKey(struc
+?insertMapKeyResult@PropertyAccessor@reflection@ya@@SA?AUFPropertyMutationResult@23@AEBUProperty@@PEAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: static struct ya::reflection::FPropertyMutationResult __cdecl ya::reflec
+?installFatalSignalHandler@ya@@YAXXZ  # void __cdecl ya::installFatalSignalHandler(void)
+?instance@?1??get@Instrumentor@ya@@SAAEAU23@XZ@4U23@A  # struct ya::Instrumentor `public: static struct ya::Instrumentor & __ptr64 __cdec
+?instance@DeferredInitializerQueue@reflection@ya@@SAAEAV123@XZ  # public: static class ya::reflection::DeferredInitializerQueue & __ptr64 __cdecl 
+?instanceClaimKey@Os@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@0@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?instanceDirectory@Os@ya@@YA?AVpath@filesystem@std@@XZ  # class std::filesystem::path __cdecl ya::Os::instanceDirectory(void)
+?instanceFileStem@Os@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?invalidatePath@AssetTypeRegistry@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::AssetTypeRegistry::invalidatePath(class std::basic_stri
+?invoke@ScriptApiRegistry@ya@@QEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAV567@AEAV34@@Z  # public: bool __cdecl ya::ScriptApiRegistry::invoke(class std::basic_string<char,
+?isActionPressed@InputManager@ya@@QEBA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::InputManager::isActionPressed(class std::basic_string_v
+?isAltPressed@KeyEvent@ya@@QEBA_NXZ  # public: bool __cdecl ya::KeyEvent::isAltPressed(void)const __ptr64
+?isAssetRefType@PropertyAccessor@reflection@ya@@SA_N_K@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::isAssetRefType(uns
+?isAssetRefType@ya@@YA_N_K@Z  # bool __cdecl ya::isAssetRefType(unsigned __int64)
+?isAvailable@RenderDocCapture@ya@@QEBA_NXZ  # public: bool __cdecl ya::RenderDocCapture::isAvailable(void)const __ptr64
+?isBaseType@ReflectionCopier@ya@@CA_N_K@Z  # private: static bool __cdecl ya::ReflectionCopier::isBaseType(unsigned __int64)
+?isCaptureEnabled@RenderDocCapture@ya@@QEBA_NXZ  # public: bool __cdecl ya::RenderDocCapture::isCaptureEnabled(void)const __ptr64
+?isCapturing@RenderDocCapture@ya@@QEBA_NXZ  # public: bool __cdecl ya::RenderDocCapture::isCapturing(void)const __ptr64
+?isCompositeType@PropertyAccessor@reflection@ya@@SA_NAEBUProperty@@@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::isCompositeType(st
+?isCpuTraceEnabled@profiling@ya@@YA_NXZ  # bool __cdecl ya::profiling::isCpuTraceEnabled(void)
+?isCtrlPressed@KeyEvent@ya@@QEBA_NXZ  # public: bool __cdecl ya::KeyEvent::isCtrlPressed(void)const __ptr64
+?isDirectoryExists@VirtualFileSystem@@QEBA_NAEBUFPath@ya@@@Z  # public: bool __cdecl VirtualFileSystem::isDirectoryExists(struct ya::FPath const
+?isDynamicSequence@PropertyAccessor@reflection@ya@@SA_NAEBUProperty@@@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::isDynamicSequence(
+?isEditable@PropertyAccessor@reflection@ya@@SA_NAEBUProperty@@@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::isEditable(struct 
+?isEnabled@PerfState@ya@@QEBA_NXZ  # public: bool __cdecl ya::PerfState::isEnabled(void)const __ptr64
+?isEnum@PropertyAccessor@reflection@ya@@SA_NAEBUFPropertySlot@23@@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::isEnum(struct ya::
+?isEnumType@ReflectionCopier@ya@@CA_N_K@Z  # private: static bool __cdecl ya::ReflectionCopier::isEnumType(unsigned __int64)
+?isFileExists@VirtualFileSystem@@QEBA_NAEBUFPath@ya@@@Z  # public: bool __cdecl VirtualFileSystem::isFileExists(struct ya::FPath const & __
+?isGuiFrameInspectorEnabled@profiling@ya@@YA_NXZ  # bool __cdecl ya::profiling::isGuiFrameInspectorEnabled(void)
+?isHUDVisible@RenderDocCapture@ya@@QEBA_NXZ  # public: bool __cdecl ya::RenderDocCapture::isHUDVisible(void)const __ptr64
+?isHeld@ProcessLock@Os@ya@@QEBA_NXZ  # public: bool __cdecl ya::Os::ProcessLock::isHeld(void)const __ptr64
+?isInCategory@Event@ya@@QEBA_NW4T@EEventCategory@2@@Z  # public: bool __cdecl ya::Event::isInCategory(enum ya::EEventCategory::T)const __
+?isInitialized@DeferredDeletionQueue@ya@@QEBA_NXZ  # public: bool __cdecl ya::DeferredDeletionQueue::isInitialized(void)const __ptr64
+?isIntegerType@PropertyAccessor@reflection@ya@@SA_N_K@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::isIntegerType(unsi
+?isKeyPressed@InputManager@ya@@QEBA_NW4T@EKey@2@@Z  # public: bool __cdecl ya::InputManager::isKeyPressed(enum ya::EKey::T)const __ptr
+?isLeafValueType@PropertyAccessor@reflection@ya@@SA_N_K@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::isLeafValueType(un
+?isLoaded@?$AssetRef@USpriteAnimationSet@ya@@@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRef<struct ya::SpriteAnimationSet>::isLoaded(void)
+?isLoaded@?$AssetRef@UTexture@ya@@@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRef<struct ya::Texture>::isLoaded(void)const __ptr
+?isLoaded@?$AssetRef@UTileset@ya@@@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRef<struct ya::Tileset>::isLoaded(void)const __ptr
+?isLoading@?$AssetRef@USpriteAnimationSet@ya@@@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRef<struct ya::SpriteAnimationSet>::isLoading(void
+?isLoading@?$AssetRef@UTexture@ya@@@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRef<struct ya::Texture>::isLoading(void)const __pt
+?isLoading@?$AssetRef@UTileset@ya@@@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRef<struct ya::Tileset>::isLoading(void)const __pt
+?isLowerHexDigest@sha256@ya@@YA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # bool __cdecl ya::sha256::isLowerHexDigest(class std::basic_string_view<char,stru
+?isMapOfLeaves@PropertyAccessor@reflection@ya@@SA_NAEBUProperty@@@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::isMapOfLeaves(stru
+?isMouseButtonDown@InputManager@ya@@QEBA_NW4T@EMouse@2@@Z  # public: bool __cdecl ya::InputManager::isMouseButtonDown(enum ya::EMouse::T)cons
+?isMouseButtonPressed@InputManager@ya@@QEBA_NW4T@EMouse@2@@Z  # public: bool __cdecl ya::InputManager::isMouseButtonPressed(enum ya::EMouse::T)c
+?isNil@AssetId@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetId::isNil(void)const __ptr64
+?isPassGpuTimingEnabled@profiling@ya@@YA_NXZ  # bool __cdecl ya::profiling::isPassGpuTimingEnabled(void)
+?isPerfMetricsEnabled@profiling@ya@@YA_NXZ  # bool __cdecl ya::profiling::isPerfMetricsEnabled(void)
+?isPortableMountName@ya@@YA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # bool __cdecl ya::isPortableMountName(class std::basic_string_view<char,struct st
+?isPortablePathSegment@ya@@YA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # bool __cdecl ya::isPortablePathSegment(class std::basic_string_view<char,struct 
+?isPrimaryModifierPressed@KeyEvent@ya@@QEBA_NXZ  # public: bool __cdecl ya::KeyEvent::isPrimaryModifierPressed(void)const __ptr64
+?isRegistered@BenchSourceRegistration@profiling@ya@@QEBA_NXZ  # public: bool __cdecl ya::profiling::BenchSourceRegistration::isRegistered(void)c
+?isRepeat@KeyPressedEvent@ya@@QEBA_NXZ  # public: bool __cdecl ya::KeyPressedEvent::isRepeat(void)const __ptr64
+?isRunning@TaskQueue@ya@@QEBA_NXZ  # public: bool __cdecl ya::TaskQueue::isRunning(void)const __ptr64
+?isSequenceOfLeaves@PropertyAccessor@reflection@ya@@SA_NAEBUProperty@@@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::isSequenceOfLeaves
+?isSessionActive@Instrumentor@ya@@QEBA_NXZ  # public: bool __cdecl ya::Instrumentor::isSessionActive(void)const __ptr64
+?isShiftPressed@KeyEvent@ya@@QEBA_NXZ  # public: bool __cdecl ya::KeyEvent::isShiftPressed(void)const __ptr64
+?isSolidTile@Tileset@ya@@QEBA_NH@Z  # public: bool __cdecl ya::Tileset::isSolidTile(int)const __ptr64
+?isStaticInitEnabled@profiling@ya@@YA_NXZ  # bool __cdecl ya::profiling::isStaticInitEnabled(void)
+?isValid@SpriteAnimationSet@ya@@QEBA_NXZ  # public: bool __cdecl ya::SpriteAnimationSet::isValid(void)const __ptr64
+?isWindowOpen@BenchAggregator@profiling@ya@@QEBA_NXZ  # public: bool __cdecl ya::profiling::BenchAggregator::isWindowOpen(void)const __p
+?is_base_type@ReflectionSerializer@ya@@CA_N_K@Z  # private: static bool __cdecl ya::ReflectionSerializer::is_base_type(unsigned __i
+?is_enum_type@ReflectionSerializer@ya@@CA_N_K@Z  # private: static bool __cdecl ya::ReflectionSerializer::is_enum_type(unsigned __i
+?is_scalar_type@ReflectionSerializer@ya@@CA_NAEBUProperty@@@Z  # private: static bool __cdecl ya::ReflectionSerializer::is_scalar_type(struct Pro
+?kByteCount@AssetId@ya@@2_KB  # public: static unsigned __int64 const ya::AssetId::kByteCount
+?kInvalidHandle@ProcessLock@Os@ya@@0QEAXEA  # private: static void * __ptr64 __ptr64 ya::Os::ProcessLock::kInvalidHandle
+?kMaxEntries@LogCensus@ya@@0_KB  # private: static unsigned __int64 const ya::LogCensus::kMaxEntries
+?language@LocalizationManager@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?lastError@Os@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?launchReplayUI@RenderDocCapture@ya@@QEAA_N_NPEBD@Z  # public: bool __cdecl ya::RenderDocCapture::launchReplayUI(bool,char const * __pt
+?listInstanceRecords@Os@ya@@YA?AV?$vector@UFInstanceRecord@Os@ya@@V?$allocator@UFInstanceRecord@Os@ya@@@std@@@std@@XZ  # class std::vector<struct ya::Os::FInstanceRecord,class std::allocator<struct ya:
+?loadFileToMemory@VirtualFileSystem@@QEBA?AV?$vector@EV?$allocator@E@std@@@std@@AEBUFPath@ya@@@Z  # public: class std::vector<unsigned char,class std::allocator<unsigned char> > __
+?loadLanguage@LocalizationManager@ya@@QEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # public: bool __cdecl ya::LocalizationManager::loadLanguage(class std::basic_stri
+?loadLanguageFromJson@LocalizationManager@ya@@QEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@0@Z  # public: bool __cdecl ya::LocalizationManager::loadLanguageFromJson(class std::ba
+?loadLibrary@Os@ya@@YA?AUSharedLibrary@12@AEBVpath@filesystem@std@@@Z  # struct ya::Os::SharedLibrary __cdecl ya::Os::loadLibrary(class std::filesystem::
+?loadScene@ScriptApiRegistry@ya@@QEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::ScriptApiRegistry::loadScene(class std::basic_string<ch
+?loadSymbol@Os@ya@@YAPEAXUSharedLibrary@12@PEBD@Z  # void * __ptr64 __cdecl ya::Os::loadSymbol(struct ya::Os::SharedLibrary,char cons
+?loadedLanguages@LocalizationManager@ya@@QEBA?AV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@XZ  # public: class std::vector<class std::basic_string<char,struct std::char_traits<c
+?makeJsonEnvelope@ya@@YA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@V?$basic_string_view@DU?$char_traits@D@std@@@std@@IV234@@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
+?markDirty@ConfigManager@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::ConfigManager::markDirty(class std::basic_string<char,s
+?mergeTable@LocalizationManager@ya@@QEAAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@V?$unordered_map@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V12@U?$hash@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@U?$equal_to@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V12@@std@@@2@@4@@Z  # public: void __cdecl ya::LocalizationManager::mergeTable(class std::basic_string
+?methodArgumentType@script@ya@@YA_KAEBUScriptMethod@12@_K@Z  # unsigned __int64 __cdecl ya::script::methodArgumentType(struct ya::script::Scrip
+?metrics@profiling@ya@@YAAEAUPerfState@2@XZ  # struct ya::PerfState & __ptr64 __cdecl ya::profiling::metrics(void)
+?missingKeys@LocalizationManager@ya@@QEBAAEBV?$unordered_set@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@U?$hash@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@U?$equal_to@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@XZ  # public: class std::unordered_set<class std::basic_string<char,struct std::char_t
+?mount@VirtualFileSystem@@QEAAXAEBUFName@ya@@AEBVpath@filesystem@std@@H_N@Z  # public: void __cdecl VirtualFileSystem::mount(struct ya::FName const & __ptr64,c
+?mountPlugin@VirtualFileSystem@@QEAAXAEBUFName@ya@@AEBVpath@filesystem@std@@@Z  # public: void __cdecl VirtualFileSystem::mountPlugin(struct ya::FName const & __p
+?mountProjectMounts@ya@@YA?AV?$vector@Vpath@filesystem@std@@V?$allocator@Vpath@filesystem@std@@@3@@std@@AEAUVirtualFileSystem@@AEBVpath@filesystem@3@11@Z  # class std::vector<class std::filesystem::path,class std::allocator<class std::fi
+?mountsInOrder@VirtualFileSystem@@QEBA?AV?$vector@U?$pair@UFName@ya@@PEBUFMountPoint@2@@std@@V?$allocator@U?$pair@UFName@ya@@PEBUFMountPoint@2@@std@@@2@@std@@XZ  # public: class std::vector<struct std::pair<struct ya::FName,struct ya::FMountPoi
+?name@?$CountingAllocator@UMallocAllocator@memory@ya@@@memory@ya@@SA?AV?$basic_string_view@DU?$char_traits@D@std@@@std@@XZ  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?name@MallocAllocator@memory@ya@@SA?AV?$basic_string_view@DU?$char_traits@D@std@@@std@@XZ  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?name@ManipulateSpec@Meta@reflection@ya@@2UFName@4@B  # public: static struct ya::FName const ya::reflection::Meta::ManipulateSpec::name
+?normalizePath@AssetRefBase@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V34@@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?onFrameBegin@RenderDocCapture@ya@@QEAAXXZ  # public: void __cdecl ya::RenderDocCapture::onFrameBegin(void) __ptr64
+?onFrameEnd@BenchmarkSession@profiling@ya@@QEAAXXZ  # public: void __cdecl ya::profiling::BenchmarkSession::onFrameEnd(void) __ptr64
+?onFrameEnd@RenderDocCapture@ya@@QEAAXXZ  # public: void __cdecl ya::RenderDocCapture::onFrameEnd(void) __ptr64
+?onWindowBegin@FrameBenchSource@profiling@ya@@UEAAXXZ  # public: virtual void __cdecl ya::profiling::FrameBenchSource::onWindowBegin(void
+?onWindowBegin@PerfStageBenchSource@profiling@ya@@UEAAXXZ  # public: virtual void __cdecl ya::profiling::PerfStageBenchSource::onWindowBegin(
+?onWindowBegin@ProcessMemoryBenchSource@profiling@ya@@UEAAXXZ  # public: virtual void __cdecl ya::profiling::ProcessMemoryBenchSource::onWindowBe
+?openDocument@ConfigManager@ya@@QEAAAEAUDocument@12@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0UOpenDocumentOptions@Config@2@@Z  # public: struct ya::ConfigManager::Document & __ptr64 __cdecl ya::ConfigManager::
+?openUrl@Os@ya@@YA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # bool __cdecl ya::Os::openUrl(class std::basic_string_view<char,struct std::char_
+?openWindow@BenchmarkSession@profiling@ya@@AEAAXXZ  # private: void __cdecl ya::profiling::BenchmarkSession::openWindow(void) __ptr64
+?optionalOf@PropertyAccessor@reflection@ya@@SAPEAUIOptionalProperty@23@AEBUProperty@@@Z  # public: static struct ya::reflection::IOptionalProperty * __ptr64 __cdecl ya::re
+?ownsPath@AssetTypeDesc@ya@@QEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::AssetTypeDesc::ownsPath(class std::basic_string<char,st
+?parent@FPath@ya@@QEBA?AU12@XZ  # public: struct ya::FPath __cdecl ya::FPath::parent(void)const __ptr64
+?parse@AssetId@ya@@SA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@AEAU12@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # public: static bool __cdecl ya::AssetId::parse(class std::basic_string_view<char
+?parse@FPath@ya@@SA?AUFPathParseResult@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: static struct ya::FPathParseResult __cdecl ya::FPath::parse(class std::b
+?parseAssetDocumentHeader@ya@@YA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@0IAEAV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAUAssetDocumentHeader@1@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@@Z  # bool __cdecl ya::parseAssetDocumentHeader(class std::basic_string_view<char,stru
+?parseBenchmarkCommonConfig@profiling@ya@@YA_NAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@V?$initializer_list@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@std@@AEAUFBenchmarkCommonConfig@12@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@7@@Z  # bool __cdecl ya::profiling::parseBenchmarkCommonConfig(class nlohmann::json_abi_
+?parseJsonDocument@ya@@YA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@AEAV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@@Z  # bool __cdecl ya::parseJsonDocument(class std::basic_string_view<char,struct std:
+?parseSpriteAnimationSetJson@ya@@YA?AV?$shared_ptr@USpriteAnimationSet@ya@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@AEAV43@@Z  # class std::shared_ptr<struct ya::SpriteAnimationSet> __cdecl ya::parseSpriteAnim
+?parseTilesetJson@ya@@YA?AV?$shared_ptr@UTileset@ya@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@AEAV43@@Z  # class std::shared_ptr<struct ya::Tileset> __cdecl ya::parseTilesetJson(class std
+?pendingCount@DeferredDeletionQueue@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::DeferredDeletionQueue::pendingCount(void)co
+?pendingCount@TaskQueue@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::TaskQueue::pendingCount(void)const __ptr64
+?percentileOfSorted@profiling@ya@@YANV?$span@$$CBM$0?0@std@@N@Z  # double __cdecl ya::profiling::percentileOfSorted(class std::span<float const ,-1
+?phase@BenchmarkSession@profiling@ya@@QEBA?AW4EPhase@123@XZ  # public: enum ya::profiling::BenchmarkSession::EPhase __cdecl ya::profiling::Benc
+?poll@FileWatcher@ya@@QEAAXXZ  # public: void __cdecl ya::FileWatcher::poll(void) __ptr64
+?poll@OsEventPump@ya@@SAXAEBV?$function@$$A6AXAEBVEvent@ya@@@Z@std@@@Z  # public: static void __cdecl ya::OsEventPump::poll(class std::function<void __cde
+?postUpdate@InputManager@ya@@QEAAXXZ  # public: void __cdecl ya::InputManager::postUpdate(void) __ptr64
+?preUpdate@InputManager@ya@@QEAAXXZ  # public: void __cdecl ya::InputManager::preUpdate(void) __ptr64
+?prefixed@sha256@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?printReport@StaticInitProfiler@profiling@ya@@SAXXZ  # public: static void __cdecl ya::profiling::StaticInitProfiler::printReport(void)
+?printToConsole@Instrumentor@ya@@AEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_J@Z  # private: void __cdecl ya::Instrumentor::printToConsole(class std::basic_string<c
+?processAllocate@memory@ya@@YAPEAX_K0@Z  # void * __ptr64 __cdecl ya::memory::processAllocate(unsigned __int64,unsigned __i
+?processDeallocate@memory@ya@@YAXPEAX_K@Z  # void __cdecl ya::memory::processDeallocate(void * __ptr64,unsigned __int64)
+?processEvent@InputManager@ya@@QEAA?AUEventProcessState@2@AEBVEvent@2@@Z  # public: struct ya::EventProcessState __cdecl ya::InputManager::processEvent(clas
+?processMainThreadCallbacks@TaskQueue@ya@@QEAAXI@Z  # public: void __cdecl ya::TaskQueue::processMainThreadCallbacks(unsigned int) __p
+?produceAssetDependencies@ya@@YA?AV?$optional@UAssetDependencyProducerResult@ya@@@std@@AEBUAssetDependencyProducerInput@1@@Z  # class std::optional<struct ya::AssetDependencyProducerResult> __cdecl ya::produc
+?projectContentSpelling@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@3@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?pruneEmptyParents@ConfigManager@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # public: bool __cdecl ya::ConfigManager::pruneEmptyParents(class std::basic_strin
+?pruneProfileRuns@profiling@ya@@YA_KAEBVpath@filesystem@std@@_K1@Z  # unsigned __int64 __cdecl ya::profiling::pruneProfileRuns(class std::filesystem::
+?publishEvent@MessageBus@ya@@QEAAXAEBVEvent@2@@Z  # public: void __cdecl ya::MessageBus::publishEvent(class ya::Event const & __ptr6
+?pump@OsEventPump@ya@@SAXXZ  # public: static void __cdecl ya::OsEventPump::pump(void)
+?queryGlobalMouse@OsEventPump@ya@@SA?AUFOsMouseQuery@2@XZ  # public: static struct ya::FOsMouseQuery __cdecl ya::OsEventPump::queryGlobalMous
+?queryKeyModState@Os@ya@@YAIXZ  # unsigned int __cdecl ya::Os::queryKeyModState(void)
+?queryMouse@OsEventPump@ya@@SA?AUFOsMouseQuery@2@XZ  # public: static struct ya::FOsMouseQuery __cdecl ya::OsEventPump::queryMouse(void
+?readAssetRefIdentity@ya@@YA_NAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAUAssetId@1@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@2@Z  # bool __cdecl ya::readAssetRefIdentity(class nlohmann::json_abi_v3_12_0::basic_js
+?readBenchmarkBool@profiling@ya@@YA_NAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@PEBDAEA_NAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # bool __cdecl ya::profiling::readBenchmarkBool(class nlohmann::json_abi_v3_12_0::
+?readBenchmarkJsonFile@profiling@ya@@YA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAV34@@Z  # bool __cdecl ya::profiling::readBenchmarkJsonFile(class std::basic_string<char,s
+?readBenchmarkString@profiling@ya@@YA_NAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@PEBDAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@2@Z  # bool __cdecl ya::profiling::readBenchmarkString(class nlohmann::json_abi_v3_12_0
+?readField@script@ya@@YA?AVMetaValue@refl@@AEBUScriptRef@12@AEBUScriptField@12@@Z  # class refl::MetaValue __cdecl ya::script::readField(struct ya::script::ScriptRef
+?readField@script@ya@@YA?AVMetaValue@refl@@AEBUScriptRef@12@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # class refl::MetaValue __cdecl ya::script::readField(struct ya::script::ScriptRef
+?readFile@Os@ya@@YA?AW4EFileReadResult@12@AEBVpath@filesystem@std@@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@6@1@Z  # enum ya::Os::EFileReadResult __cdecl ya::Os::readFile(class std::filesystem::pat
+?readFileToString@VirtualFileSystem@@QEBA_NAEBUFPath@ya@@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl VirtualFileSystem::readFileToString(struct ya::FPath const 
+?readInstanceRecord@Os@ya@@YA?AV?$optional@UFInstanceRecord@Os@ya@@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # class std::optional<struct ya::Os::FInstanceRecord> __cdecl ya::Os::readInstance
+?readJsonEnvelope@ya@@YA_NAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@V?$basic_string_view@DU?$char_traits@D@std@@@std@@IAEAV234@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@6@@Z  # bool __cdecl ya::readJsonEnvelope(class nlohmann::json_abi_v3_12_0::basic_json<c
+?rebind@?$AssetRef@USpriteAnimationSet@ya@@@ya@@UEAAXXZ  # public: virtual void __cdecl ya::AssetRef<struct ya::SpriteAnimationSet>::rebind
+?rebind@?$AssetRef@UTexture@ya@@@ya@@UEAAXXZ  # public: virtual void __cdecl ya::AssetRef<struct ya::Texture>::rebind(void) __pt
+?rebind@?$AssetRef@UTileset@ya@@@ya@@UEAAXXZ  # public: virtual void __cdecl ya::AssetRef<struct ya::Tileset>::rebind(void) __pt
+?record@BenchSeriesWriter@profiling@ya@@QEAAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@M@Z  # public: void __cdecl ya::profiling::BenchSeriesWriter::record(class std::basic_s
+?record@LogCensus@ya@@QEAAXHV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: void __cdecl ya::LogCensus::record(int,class std::basic_string_view<char
+?recordEnd@StaticInitProfiler@profiling@ya@@SAXXZ  # public: static void __cdecl ya::profiling::StaticInitProfiler::recordEnd(void)
+?recordStart@StaticInitProfiler@profiling@ya@@SAXXZ  # public: static void __cdecl ya::profiling::StaticInitProfiler::recordStart(void)
+?recordVariable@StaticInitProfiler@profiling@ya@@SAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_K@Z  # public: static void __cdecl ya::profiling::StaticInitProfiler::recordVariable(cl
+?refMStartMSVC@detail@profiling@ya@@YAXXZ  # void __cdecl ya::profiling::detail::refMStartMSVC(void)
+?registerAssetDependencyProducer@ya@@YAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6A?AUAssetDependencyProducerResult@ya@@AEBUAssetDependencyProducerInput@2@@Z@3@@Z  # void __cdecl ya::registerAssetDependencyProducer(class std::basic_string<char,st
+?registerAssetRefJsonFacet@ya@@YAX_K@Z  # void __cdecl ya::registerAssetRefJsonFacet(unsigned __int64)
+?registerAssetRefJsonFacetNow@ya@@YAX_K@Z  # void __cdecl ya::registerAssetRefJsonFacetNow(unsigned __int64)
+?registerBenchSource@profiling@ya@@YA?AVBenchSourceRegistration@12@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAUIBenchSource@12@@Z  # class ya::profiling::BenchSourceRegistration __cdecl ya::profiling::registerBenc
+?registerCache@ResourceRegistry@ya@@QEAAXPEAUIResourceCache@2@H@Z  # public: void __cdecl ya::ResourceRegistry::registerCache(struct ya::IResourceCac
+?registerContainerExtension@detail@reflection@ya@@YAX_KW4EContainer@23@V?$unique_ptr@UIContainerProperty@reflection@ya@@U?$default_delete@UIContainerProperty@reflection@ya@@@std@@@std@@@Z  # void __cdecl ya::reflection::detail::registerContainerExtension(unsigned __int64
+?registerCoreValueTypes@reflection@ya@@YAXXZ  # void __cdecl ya::reflection::registerCoreValueTypes(void)
+?registerFunction@ScriptApiRegistry@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0V?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@V?$function@$$A6A?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBV123@@Z@4@@Z  # public: void __cdecl ya::ScriptApiRegistry::registerFunction(class std::basic_st
+?registerModuleFunction@script@ya@@YAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0V?$function@$$A6A?AVMetaValue@refl@@V?$span@$$CBVMetaValue@refl@@$0?0@std@@@Z@4@V?$vector@_KV?$allocator@_K@std@@@4@@Z  # void __cdecl ya::script::registerModuleFunction(class std::basic_string<char,str
+?registerOptionalExtension@detail@reflection@ya@@YAX_KV?$unique_ptr@UIOptionalProperty@reflection@ya@@U?$default_delete@UIOptionalProperty@reflection@ya@@@std@@@std@@@Z  # void __cdecl ya::reflection::detail::registerOptionalExtension(unsigned __int64,
+?registerRefKind@script@ya@@YAIUScriptRefKind@12@@Z  # unsigned int __cdecl ya::script::registerRefKind(struct ya::script::ScriptRefKin
+?registerType@AssetTypeRegistry@ya@@QEAAXUAssetTypeDesc@2@@Z  # public: void __cdecl ya::AssetTypeRegistry::registerType(struct ya::AssetTypeDes
+?rejectUnknownBenchmarkKeys@profiling@ya@@YA_NAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@V?$span@$$CBV?$basic_string_view@DU?$char_traits@D@std@@@std@@$0?0@std@@V?$basic_string_view@DU?$char_traits@D@std@@@7@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@7@@Z  # bool __cdecl ya::profiling::rejectUnknownBenchmarkKeys(class nlohmann::json_abi_
+?release@ProcessLock@Os@ya@@QEAAXXZ  # public: void __cdecl ya::Os::ProcessLock::release(void) __ptr64
+?removeAt@PropertyAccessor@reflection@ya@@SA_NAEBUProperty@@PEAXH@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::removeAt(struct Pr
+?removeAtResult@PropertyAccessor@reflection@ya@@SA?AUFPropertyMutationResult@23@AEBUProperty@@PEAXH@Z  # public: static struct ya::reflection::FPropertyMutationResult __cdecl ya::reflec
+?removeInstanceRecord@Os@ya@@YA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # bool __cdecl ya::Os::removeInstanceRecord(class std::basic_string_view<char,stru
+?removeLanguageChangedListener@LocalizationManager@ya@@QEAAX_K@Z  # public: void __cdecl ya::LocalizationManager::removeLanguageChangedListener(unsi
+?removeMapKey@PropertyAccessor@reflection@ya@@SA_NAEBUProperty@@PEAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::removeMapKey(struc
+?removeMapKeyResult@PropertyAccessor@reflection@ya@@SA?AUFPropertyMutationResult@23@AEBUProperty@@PEAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: static struct ya::reflection::FPropertyMutationResult __cdecl ya::reflec
+?removeSceneSource@ScriptApiRegistry@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::ScriptApiRegistry::removeSceneSource(class std::basic_s
+?removeSource@BenchAggregator@profiling@ya@@QEAA_NI@Z  # public: bool __cdecl ya::profiling::BenchAggregator::removeSource(unsigned int) 
+?removeValue@ConfigManager@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # public: void __cdecl ya::ConfigManager::removeValue(class std::basic_string<char
+?renderCountersSnapshot@ya@@YA?AURenderCounters@1@XZ  # struct ya::RenderCounters __cdecl ya::renderCountersSnapshot(void)
+?requestAfterFrames@RenderDocCapture@ya@@QEAAXI@Z  # public: void __cdecl ya::RenderDocCapture::requestAfterFrames(unsigned int) __pt
+?requestNextFrame@RenderDocCapture@ya@@QEAAXXZ  # public: void __cdecl ya::RenderDocCapture::requestNextFrame(void) __ptr64
+?reset@BenchSourceRegistration@profiling@ya@@QEAAXXZ  # public: void __cdecl ya::profiling::BenchSourceRegistration::reset(void) __ptr64
+?reset@LogCensus@ya@@QEAAXXZ  # public: void __cdecl ya::LogCensus::reset(void) __ptr64
+?reset@StaticInitProfiler@profiling@ya@@SAXXZ  # public: static void __cdecl ya::profiling::StaticInitProfiler::reset(void)
+?resetRenderCounters@ya@@YAXXZ  # void __cdecl ya::resetRenderCounters(void)
+?resolve@script@ya@@YAPEAXAEBUScriptRef@12@@Z  # void * __ptr64 __cdecl ya::script::resolve(struct ya::script::ScriptRef const & 
+?resolveInstanceRecordPath@Os@ya@@YA?AVpath@filesystem@std@@V?$basic_string_view@DU?$char_traits@D@std@@@5@@Z  # class std::filesystem::path __cdecl ya::Os::resolveInstanceRecordPath(class std:
+?resolveLockPath@ProcessLock@Os@ya@@SA?AVpath@filesystem@std@@V?$basic_string_view@DU?$char_traits@D@std@@@6@@Z  # public: static class std::filesystem::path __cdecl ya::Os::ProcessLock::resolveL
+?resolveSpelling@VirtualFileSystem@@QEBA?AUFSpellingResolution@ya@@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: struct ya::FSpellingResolution __cdecl VirtualFileSystem::resolveSpellin
+?retireContainer@DeferredDeletionQueue@ya@@QEAAXV?$vector@URetainedResource@ya@@V?$allocator@URetainedResource@ya@@@std@@@std@@@Z  # public: void __cdecl ya::DeferredDeletionQueue::retireContainer(class std::vecto
+?sampleFrame@BenchAggregator@profiling@ya@@QEAAXXZ  # public: void __cdecl ya::profiling::BenchAggregator::sampleFrame(void) __ptr64
+?sampleFrame@FrameBenchSource@profiling@ya@@UEAAXAEAVBenchSeriesWriter@23@@Z  # public: virtual void __cdecl ya::profiling::FrameBenchSource::sampleFrame(class 
+?sampleFrame@PassGpuTimeBenchSource@profiling@ya@@UEAAXAEAVBenchSeriesWriter@23@@Z  # public: virtual void __cdecl ya::profiling::PassGpuTimeBenchSource::sampleFrame(
+?sampleFrame@PerfStageBenchSource@profiling@ya@@UEAAXAEAVBenchSeriesWriter@23@@Z  # public: virtual void __cdecl ya::profiling::PerfStageBenchSource::sampleFrame(cl
+?sampleFrame@ProcessMemoryBenchSource@profiling@ya@@UEAAXAEAVBenchSeriesWriter@23@@Z  # public: virtual void __cdecl ya::profiling::ProcessMemoryBenchSource::sampleFram
+?sampleFrame@RenderCounterBenchSource@profiling@ya@@UEAAXAEAVBenchSeriesWriter@23@@Z  # public: virtual void __cdecl ya::profiling::RenderCounterBenchSource::sampleFram
+?sampleProcessMemory@Os@ya@@YA?AUFProcessMemoryStats@12@XZ  # struct ya::Os::FProcessMemoryStats __cdecl ya::Os::sampleProcessMemory(void)
+?saveScene@ScriptApiRegistry@ya@@QEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAUScene@2@@Z  # public: bool __cdecl ya::ScriptApiRegistry::saveScene(class std::basic_string<ch
+?saveToFile@VirtualFileSystem@@QEBA_NAEBUFPath@ya@@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl VirtualFileSystem::saveToFile(struct ya::FPath const & __pt
+?sceneSources@ScriptApiRegistry@ya@@QEBAAEBV?$map@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6A?AV?$vector@UExposedScene@ScriptApiRegistry@ya@@V?$allocator@UExposedScene@ScriptApiRegistry@ya@@@std@@@std@@XZ@2@U?$less@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6A?AV?$vector@UExposedScene@ScriptApiRegistry@ya@@V?$allocator@UExposedScene@ScriptApiRegistry@ya@@@std@@@std@@XZ@2@@std@@@2@@std@@XZ  # public: class std::map<class std::basic_string<char,struct std::char_traits<char
+?scriptCallbacks@script@ya@@YAPEAUIScriptCallbacks@12@XZ  # struct ya::script::IScriptCallbacks * __ptr64 __cdecl ya::script::scriptCallback
+?scriptToBool@script@ya@@YA_NAEBVMetaValue@refl@@@Z  # bool __cdecl ya::script::scriptToBool(class refl::MetaValue const & __ptr64)
+?scriptToEnum@script@ya@@YA_J_KAEBVMetaValue@refl@@@Z  # __int64 __cdecl ya::script::scriptToEnum(unsigned __int64,class refl::MetaValue 
+?scriptToInteger@script@ya@@YA_JAEBVMetaValue@refl@@@Z  # __int64 __cdecl ya::script::scriptToInteger(class refl::MetaValue const & __ptr6
+?scriptToNumber@script@ya@@YANAEBVMetaValue@refl@@@Z  # double __cdecl ya::script::scriptToNumber(class refl::MetaValue const & __ptr64)
+?scriptToString@script@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBVMetaValue@refl@@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?scriptTypeName@script@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_K@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?scriptValueTypeName@script@ya@@YAPEBDAEBVMetaValue@refl@@@Z  # char const * __ptr64 __cdecl ya::script::scriptValueTypeName(class refl::MetaVal
+?serializeAnyValue@ReflectionSerializer@ya@@CA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@PEAX_K@Z  # private: static class nlohmann::json_abi_v3_12_0::basic_json<class std::map,clas
+?serializeAssetRefJson@ya@@YA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBUAssetRefBase@1@@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
+?serializeBaseClasses@ReflectionSerializer@ya@@CA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@PEBUClass@@PEBX@Z  # private: static class nlohmann::json_abi_v3_12_0::basic_json<class std::map,clas
+?serializeByRuntimeReflection@ReflectionSerializer@ya@@SA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@PEBX_KAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: static class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class
+?serializeProperty@ReflectionSerializer@ya@@SA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@PEBXAEBUProperty@@@Z  # public: static class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class
+?serializeScalarValue@ReflectionSerializer@ya@@CA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@PEBXAEBUProperty@@@Z  # private: static class nlohmann::json_abi_v3_12_0::basic_json<class std::map,clas
+?serializeSpriteAnimationSetJson@ya@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUSpriteAnimationSet@1@@Z  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?set@OsCursor@ya@@SAXW4ECursorType@2@@Z  # public: static void __cdecl ya::OsCursor::set(enum ya::ECursorType)
+?setActiveSceneProvider@ScriptApiRegistry@ya@@QEAAXV?$function@$$A6APEAUScene@ya@@XZ@std@@@Z  # public: void __cdecl ya::ScriptApiRegistry::setActiveSceneProvider(class std::fu
+?setAssetId@AssetRefBase@ya@@QEAAXAEBUAssetId@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::AssetRefBase::setAssetId(struct ya::AssetId const & __p
+?setAssetPath@PropertyAccessor@reflection@ya@@SA_NAEBUFPropertySlot@23@PEAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::setAssetPath(struc
+?setAssetRefResolver@ya@@YAXPEBUIAssetRefResolver@1@@Z  # void __cdecl ya::setAssetRefResolver(struct ya::IAssetRefResolver const * __ptr6
+?setAverageWindowSize@PerfState@ya@@QEAAX_K@Z  # public: void __cdecl ya::PerfState::setAverageWindowSize(unsigned __int64) __ptr
+?setCaptureEnabled@RenderDocCapture@ya@@QEAAX_N@Z  # public: void __cdecl ya::RenderDocCapture::setCaptureEnabled(bool) __ptr64
+?setCaptureFinishedCallback@RenderDocCapture@ya@@QEAAXV?$function@$$A6AXAEBUCaptureResult@RenderDocCapture@ya@@@Z@std@@@Z  # public: void __cdecl ya::RenderDocCapture::setCaptureFinishedCallback(class std:
+?setClipboardText@Os@ya@@YA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # bool __cdecl ya::Os::setClipboardText(class std::basic_string_view<char,struct s
+?setColor@PropertyAccessor@reflection@ya@@SA_NAEBUFPropertySlot@23@PEAXAEBU?$vec@$03M$0A@@glm@@@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::setColor(struct ya
+?setConfig@Instrumentor@ya@@QEAAXAEBUProfilerConfig@2@@Z  # public: void __cdecl ya::Instrumentor::setConfig(struct ya::ProfilerConfig const
+?setCpuTraceEnabled@profiling@ya@@YAX_N@Z  # void __cdecl ya::profiling::setCpuTraceEnabled(bool)
+?setDuration@PerfState@ya@@QEAAXUFName@2@0V?$duration@_JU?$ratio@$00$0DLJKMKAA@@std@@@chrono@std@@0@Z  # public: void __cdecl ya::PerfState::setDuration(struct ya::FName,struct ya::FNam
+?setEnabled@PerfState@ya@@QEAAX_N@Z  # public: void __cdecl ya::PerfState::setEnabled(bool) __ptr64
+?setEnumByIndex@PropertyAccessor@reflection@ya@@SA_NAEBUFPropertySlot@23@PEAXH@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::setEnumByIndex(str
+?setEnumValue@PropertyAccessor@reflection@ya@@SA_NAEBUFPropertySlot@23@PEAX_J@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::setEnumValue(struc
+?setFacts@BenchmarkSession@profiling@ya@@QEAAXAEBUFBenchmarkRunFacts@23@@Z  # public: void __cdecl ya::profiling::BenchmarkSession::setFacts(struct ya::profil
+?setFallbackLanguages@LocalizationManager@ya@@QEAAXV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@@Z  # public: void __cdecl ya::LocalizationManager::setFallbackLanguages(class std::ve
+?setFrame@LogCensus@ya@@QEAAX_K@Z  # public: void __cdecl ya::LogCensus::setFrame(unsigned __int64) __ptr64
+?setGuiFrameInspectorChannels@profiling@ya@@YAXE@Z  # void __cdecl ya::profiling::setGuiFrameInspectorChannels(unsigned char)
+?setGuiFrameInspectorEnabled@profiling@ya@@YAX_N@Z  # void __cdecl ya::profiling::setGuiFrameInspectorEnabled(bool)
+?setHUDVisible@RenderDocCapture@ya@@QEAAX_N@Z  # public: void __cdecl ya::RenderDocCapture::setHUDVisible(bool) __ptr64
+?setInteger@PropertyAccessor@reflection@ya@@SA_NAEBUFPropertySlot@23@PEAX_J@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::setInteger(struct 
+?setKeyState@InputManager@ya@@AEAAXW4T@EKey@2@W4KeyState@2@@Z  # private: void __cdecl ya::InputManager::setKeyState(enum ya::EKey::T,enum ya::Ke
+?setLanguage@LocalizationManager@ya@@QEAAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: void __cdecl ya::LocalizationManager::setLanguage(class std::basic_strin
+?setLoadSceneFn@ScriptApiRegistry@ya@@QEAAXV?$function@$$A6A_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@std@@@Z  # public: void __cdecl ya::ScriptApiRegistry::setLoadSceneFn(class std::function<b
+?setLogPath@LogCensus@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::LogCensus::setLogPath(class std::basic_string<char,stru
+?setMethodResolver@script@ya@@YAX_KV?$function@$$A6A?AV?$optional@V?$function@$$A6A?AVMetaValue@refl@@PEAXAEBUScriptRef@script@ya@@V?$span@$$CBVMetaValue@refl@@$0?0@std@@@Z@std@@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@2@@Z@std@@@Z  # void __cdecl ya::script::setMethodResolver(unsigned __int64,class std::function<
+?setMousePosition@InputManager@ya@@AEAAXU?$vec@$01M$0A@@glm@@0@Z  # private: void __cdecl ya::InputManager::setMousePosition(struct glm::vec<2,float
+?setMouseState@InputManager@ya@@AEAAXW4T@EMouse@2@W4KeyState@2@@Z  # private: void __cdecl ya::InputManager::setMouseState(enum ya::EMouse::T,enum ya
+?setPassGpuTimingEnabled@profiling@ya@@YAX_N@Z  # void __cdecl ya::profiling::setPassGpuTimingEnabled(bool)
+?setPath@AssetRefBase@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::AssetRefBase::setPath(class std::basic_string<char,stru
+?setPerfMetricsEnabled@profiling@ya@@YAX_N@Z  # void __cdecl ya::profiling::setPerfMetricsEnabled(bool)
+?setRenderContext@RenderDocCapture@ya@@QEAAXAEBURenderContext@12@@Z  # public: void __cdecl ya::RenderDocCapture::setRenderContext(struct ya::RenderDoc
+?setRuntimeSource@AssetTypeRegistry@ya@@QEAA_N_KPEAVIAssetSlotSource@2@@Z  # public: bool __cdecl ya::AssetTypeRegistry::setRuntimeSource(unsigned __int64,cl
+?setRuntimeState@profiling@ya@@YAXAEBURuntimeState@12@@Z  # void __cdecl ya::profiling::setRuntimeState(struct ya::profiling::RuntimeState c
+?setSaveSceneFn@ScriptApiRegistry@ya@@QEAAXV?$function@$$A6A_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAUScene@ya@@@Z@std@@@Z  # public: void __cdecl ya::ScriptApiRegistry::setSaveSceneFn(class std::function<b
+?setSceneSource@ScriptApiRegistry@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6A?AV?$vector@UExposedScene@ScriptApiRegistry@ya@@V?$allocator@UExposedScene@ScriptApiRegistry@ya@@@std@@@std@@XZ@4@@Z  # public: void __cdecl ya::ScriptApiRegistry::setSceneSource(class std::basic_stri
+?setScriptCallbacks@script@ya@@YAXPEAUIScriptCallbacks@12@@Z  # void __cdecl ya::script::setScriptCallbacks(struct ya::script::IScriptCallbacks 
+?setScriptTypeName@script@ya@@YAX_KV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # void __cdecl ya::script::setScriptTypeName(unsigned __int64,class std::basic_str
+?setStaticInitEnabled@profiling@ya@@YAX_N@Z  # void __cdecl ya::profiling::setStaticInitEnabled(bool)
+?setTimestampMs@Event@ya@@QEAAX_K@Z  # public: void __cdecl ya::Event::setTimestampMs(unsigned __int64) __ptr64
+?setValue@PerfState@ya@@QEAAXUFName@2@0M0@Z  # public: void __cdecl ya::PerfState::setValue(struct ya::FName,struct ya::FName,f
+?show@OsCursor@ya@@SAXXZ  # public: static void __cdecl ya::OsCursor::show(void)
+?shutdown@ConfigManager@ya@@QEAAXXZ  # public: void __cdecl ya::ConfigManager::shutdown(void) __ptr64
+?shutdown@FileWatcher@ya@@SAXXZ  # public: static void __cdecl ya::FileWatcher::shutdown(void)
+?shutdown@RenderDocCapture@ya@@QEAAXXZ  # public: void __cdecl ya::RenderDocCapture::shutdown(void) __ptr64
+?sleepMs@Os@ya@@YAXI@Z  # void __cdecl ya::Os::sleepMs(unsigned int)
+?snapshot@LogCensus@ya@@QEBA?AUYASnapshot@12@H_K0@Z  # public: struct ya::LogCensus::YASnapshot __cdecl ya::LogCensus::snapshot(int,uns
+?start@TaskQueue@ya@@QEAAXI@Z  # public: void __cdecl ya::TaskQueue::start(unsigned int) __ptr64
+?stats@?$CountingAllocator@UMallocAllocator@memory@ya@@@memory@ya@@SA?AUFAllocatorStats@23@XZ  # public: static struct ya::memory::FAllocatorStats __cdecl ya::memory::CountingAl
+?stats@MallocAllocator@memory@ya@@SA?AUFAllocatorStats@23@XZ  # public: static struct ya::memory::FAllocatorStats __cdecl ya::memory::MallocAllo
+?stop@TaskQueue@ya@@QEAAXXZ  # public: void __cdecl ya::TaskQueue::stop(void) __ptr64
+?stores@AssetTypeRegistry@ya@@QEBA?AV?$vector@PEAVIAssetStore@ya@@V?$allocator@PEAVIAssetStore@ya@@@std@@@std@@XZ  # public: class std::vector<class ya::IAssetStore * __ptr64,class std::allocator<c
+?summaryPath@BenchmarkSession@profiling@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?summaryWriteFailed@BenchmarkSession@profiling@ya@@QEBA_NXZ  # public: bool __cdecl ya::profiling::BenchmarkSession::summaryWriteFailed(void)co
+?tickSpam@LogCensus@ya@@QEBA?AV?$vector@UYAEntry@LogCensus@ya@@V?$allocator@UYAEntry@LogCensus@ya@@@std@@@std@@_KN0@Z  # public: class std::vector<struct ya::LogCensus::YAEntry,class std::allocator<str
+?toJsonPointer@ConfigManager@ya@@CA?AV?$json_pointer@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@json_abi_v3_12_0@nlohmann@@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # private: static class nlohmann::json_abi_v3_12_0::json_pointer<class std::basic_
+?toMemoryOwnerLabel@memory@ya@@YA?AV?$basic_string_view@DU?$char_traits@D@std@@@std@@W4EMemoryOwner@12@@Z  # class std::basic_string_view<char,struct std::char_traits<char> > __cdecl ya::me
+?toString@AssetId@ya@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?toString@Event@ya@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: virtual class std::basic_string<char,struct std::char_traits<char>,class
+?toString@FPath@ya@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?toString@KeyPressedEvent@ya@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: virtual class std::basic_string<char,struct std::char_traits<char>,class
+?toString@KeyReleasedEvent@ya@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: virtual class std::basic_string<char,struct std::char_traits<char>,class
+?toString@KeyTypedEvent@ya@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: virtual class std::basic_string<char,struct std::char_traits<char>,class
+?toString@MouseButtonPressedEvent@ya@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: virtual class std::basic_string<char,struct std::char_traits<char>,class
+?toString@MouseButtonReleasedEvent@ya@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: virtual class std::basic_string<char,struct std::char_traits<char>,class
+?toString@MouseMoveEvent@ya@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: virtual class std::basic_string<char,struct std::char_traits<char>,class
+?toString@MouseScrolledEvent@ya@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: virtual class std::basic_string<char,struct std::char_traits<char>,class
+?toString@WindowEvent@ya@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: virtual class std::basic_string<char,struct std::char_traits<char>,class
+?toString@WindowResizeEvent@ya@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: virtual class std::basic_string<char,struct std::char_traits<char>,class
+?tr@LocalizationManager@ya@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@0@Z  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?translatePath@VirtualFileSystem@@QEBA?AVpath@filesystem@std@@AEBUFPath@ya@@@Z  # public: class std::filesystem::path __cdecl VirtualFileSystem::translatePath(str
+?tryAcquire@ProcessLock@Os@ya@@QEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@AEAI@Z  # public: bool __cdecl ya::Os::ProcessLock::tryAcquire(class std::basic_string_vie
+?tryGetAssetPath@PropertyAccessor@reflection@ya@@SA_NAEBUFPropertySlot@23@PEBXAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::tryGetAssetPath(st
+?tryGetColor@PropertyAccessor@reflection@ya@@SA_NAEBUFPropertySlot@23@PEBXAEAU?$vec@$03M$0A@@glm@@@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::tryGetColor(struct
+?tryGetEnumIndex@PropertyAccessor@reflection@ya@@SA_NAEBUFPropertySlot@23@PEBXAEAH@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::tryGetEnumIndex(st
+?tryGetEnumValue@PropertyAccessor@reflection@ya@@SA_NAEBUFPropertySlot@23@PEBXAEA_J@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::tryGetEnumValue(st
+?tryGetInteger@PropertyAccessor@reflection@ya@@SA_NAEBUFPropertySlot@23@PEBXAEA_J@Z  # public: static bool __cdecl ya::reflection::PropertyAccessor::tryGetInteger(stru
+?tryGetReading@PerfState@ya@@QEBA_NUFName@2@0AEAUPerfMetricReading@2@@Z  # public: bool __cdecl ya::PerfState::tryGetReading(struct ya::FName,struct ya::FN
+?tryResolve@script@ya@@YAPEAXAEBUScriptRef@12@@Z  # void * __ptr64 __cdecl ya::script::tryResolve(struct ya::script::ScriptRef const
+?types@AssetTypeRegistry@ya@@QEBA?AV?$vector@UAssetTypeDesc@ya@@V?$allocator@UAssetTypeDesc@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::AssetTypeDesc,class std::allocator<struct y
+?unloadLibrary@Os@ya@@YAXAEAUSharedLibrary@12@@Z  # void __cdecl ya::Os::unloadLibrary(struct ya::Os::SharedLibrary & __ptr64)
+?unloadPath@AssetTypeRegistry@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::AssetTypeRegistry::unloadPath(class std::basic_string<c
+?unmount@VirtualFileSystem@@QEAAXAEBUFName@ya@@@Z  # public: void __cdecl VirtualFileSystem::unmount(struct ya::FName const & __ptr64
+?unmountPlugin@VirtualFileSystem@@QEAAXAEBUFName@ya@@@Z  # public: void __cdecl VirtualFileSystem::unmountPlugin(struct ya::FName const & _
+?unregisterFunction@ScriptApiRegistry@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::ScriptApiRegistry::unregisterFunction(class std::basic_
+?unsubscribe@MessageBus@ya@@QEAAXPEAX@Z  # public: void __cdecl ya::MessageBus::unsubscribe(void * __ptr64) __ptr64
+?unwatchDirectory@FileWatcher@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::FileWatcher::unwatchDirectory(class std::basic_string<c
+?unwatchFile@FileWatcher@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::FileWatcher::unwatchFile(class std::basic_string<char,s
+?valueType@PropertyAccessor@reflection@ya@@SA_KAEBUFPropertySlot@23@@Z  # public: static unsigned __int64 __cdecl ya::reflection::PropertyAccessor::valueT
+?view@NameRegistry@ya@@QEBA?AV?$basic_string_view@DU?$char_traits@D@std@@@std@@I@Z  # public: class std::basic_string_view<char,struct std::char_traits<char> > __cdec
+?visitMetrics@PerfState@ya@@QEBAXAEBV?$function@$$A6AXAEBUPerfMetricReading@ya@@@Z@std@@@Z  # public: void __cdecl ya::PerfState::visitMetrics(class std::function<void __cdec
+?walkReflectedAssetReferences@ya@@YA?AUAssetReferenceWalkResult@1@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@V?$basic_string_view@DU?$char_traits@D@std@@@std@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@7@@Z  # struct ya::AssetReferenceWalkResult __cdecl ya::walkReflectedAssetReferences(cla
+?walkReflectedAssetReferences@ya@@YA?AUAssetReferenceWalkResult@1@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@_KV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # struct ya::AssetReferenceWalkResult __cdecl ya::walkReflectedAssetReferences(cla
+?warpGlobalMouse@OsEventPump@ya@@SAXMM@Z  # public: static void __cdecl ya::OsEventPump::warpGlobalMouse(float,float)
+?wasActionPressed@InputManager@ya@@QEBA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::InputManager::wasActionPressed(class std::basic_string_
+?wasActionReleased@InputManager@ya@@QEBA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: bool __cdecl ya::InputManager::wasActionReleased(class std::basic_string
+?wasKeyPressed@InputManager@ya@@QEBA_NW4T@EKey@2@@Z  # public: bool __cdecl ya::InputManager::wasKeyPressed(enum ya::EKey::T)const __pt
+?wasKeyReleased@InputManager@ya@@QEBA_NW4T@EKey@2@@Z  # public: bool __cdecl ya::InputManager::wasKeyReleased(enum ya::EKey::T)const __p
+?wasMouseButtonPressed@InputManager@ya@@QEBA_NW4T@EMouse@2@@Z  # public: bool __cdecl ya::InputManager::wasMouseButtonPressed(enum ya::EMouse::T)
+?wasMouseButtonReleased@InputManager@ya@@QEBA_NW4T@EMouse@2@@Z  # public: bool __cdecl ya::InputManager::wasMouseButtonReleased(enum ya::EMouse::T
+?watchDirectory@FileWatcher@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0V?$function@$$A6AXAEBUFileEvent@FileWatcher@ya@@@Z@4@@Z  # public: void __cdecl ya::FileWatcher::watchDirectory(class std::basic_string<cha
+?watchFile@FileWatcher@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6AXAEBUFileEvent@FileWatcher@ya@@@Z@4@@Z  # public: void __cdecl ya::FileWatcher::watchFile(class std::basic_string<char,str
+?workerLoop@TaskQueue@ya@@AEAAXXZ  # private: void __cdecl ya::TaskQueue::workerLoop(void) __ptr64
+?writeBeginEvent@Instrumentor@ya@@QEAAIAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0H@Z  # public: unsigned int __cdecl ya::Instrumentor::writeBeginEvent(class std::basic_
+?writeBenchSummaryFile@profiling@ya@@YA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # bool __cdecl ya::profiling::writeBenchSummaryFile(class std::basic_string<char,s
+?writeEndEvent@Instrumentor@ya@@QEAAXI@Z  # public: void __cdecl ya::Instrumentor::writeEndEvent(unsigned int) __ptr64
+?writeEndEventInternal@Instrumentor@ya@@AEAAXI@Z  # private: void __cdecl ya::Instrumentor::writeEndEventInternal(unsigned int) __pt
+?writeEndEventLog@Instrumentor@ya@@QEAAXH_JAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::Instrumentor::writeEndEventLog(int,__int64,class std::b
+?writeFacts@FrameBenchSource@profiling@ya@@UEBAXAEAV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: virtual void __cdecl ya::profiling::FrameBenchSource::writeFacts(class n
+?writeFacts@ProcessMemoryBenchSource@profiling@ya@@UEBAXAEAV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: virtual void __cdecl ya::profiling::ProcessMemoryBenchSource::writeFacts
+?writeField@script@ya@@YAXAEBUScriptRef@12@AEBUScriptField@12@AEBVMetaValue@refl@@@Z  # void __cdecl ya::script::writeField(struct ya::script::ScriptRef const & __ptr64
+?writeField@script@ya@@YAXAEBUScriptRef@12@V?$basic_string_view@DU?$char_traits@D@std@@@std@@AEBVMetaValue@refl@@@Z  # void __cdecl ya::script::writeField(struct ya::script::ScriptRef const & __ptr64
+?writeFileAtomically@Os@ya@@YA?AW4EFileWriteResult@12@AEBVpath@filesystem@std@@V?$basic_string_view@DU?$char_traits@D@std@@@6@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@6@@Z  # enum ya::Os::EFileWriteResult __cdecl ya::Os::writeFileAtomically(class std::fil
+?writeInstanceRecord@Os@ya@@YA_NUFInstanceRecord@12@@Z  # bool __cdecl ya::Os::writeInstanceRecord(struct ya::Os::FInstanceRecord)
+?writeJsonDocument@ya@@YA_NAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@1@Z  # bool __cdecl ya::writeJsonDocument(class nlohmann::json_abi_v3_12_0::basic_json<
+?writeSidecar@LogCensus@ya@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?writeSpeedscopeJson@Instrumentor@ya@@AEAAXXZ  # private: void __cdecl ya::Instrumentor::writeSpeedscopeJson(void) __ptr64

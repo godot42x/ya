@@ -1,0 +1,9 @@
+# export-contract: ya-gui-framework.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+?ya_gui_framework_module_anchor@ya@@YAXXZ  # void __cdecl ya::ya_gui_framework_module_anchor(void)

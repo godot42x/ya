@@ -1,0 +1,113 @@
+# export-contract: ya-scene-2d.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0ParticleEmitterComponent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::ParticleEmitterComponent::ParticleEmitterComponent(struct ya
+??0ParticleEmitterComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::ParticleEmitterComponent::ParticleEmitterComponent(struct ya
+??0ParticleEmitterComponent@ya@@QEAA@XZ  # public: __cdecl ya::ParticleEmitterComponent::ParticleEmitterComponent(void) __p
+??0ParticleSystem@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::ParticleSystem::ParticleSystem(struct ya::ParticleSystem && 
+??0ParticleSystem@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::ParticleSystem::ParticleSystem(struct ya::ParticleSystem con
+??0ParticleSystem@ya@@QEAA@XZ  # public: __cdecl ya::ParticleSystem::ParticleSystem(void) __ptr64
+??0Sprite2DComponent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::Sprite2DComponent::Sprite2DComponent(struct ya::Sprite2DComp
+??0Sprite2DComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::Sprite2DComponent::Sprite2DComponent(struct ya::Sprite2DComp
+??0Sprite2DComponent@ya@@QEAA@XZ  # public: __cdecl ya::Sprite2DComponent::Sprite2DComponent(void) __ptr64
+??0SpriteAnimationComponent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::SpriteAnimationComponent::SpriteAnimationComponent(struct ya
+??0SpriteAnimationComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::SpriteAnimationComponent::SpriteAnimationComponent(struct ya
+??0SpriteAnimationComponent@ya@@QEAA@XZ  # public: __cdecl ya::SpriteAnimationComponent::SpriteAnimationComponent(void) __p
+??0SpriteAnimationSystem@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::SpriteAnimationSystem::SpriteAnimationSystem(struct ya::Spri
+??0SpriteAnimationSystem@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::SpriteAnimationSystem::SpriteAnimationSystem(struct ya::Spri
+??0SpriteAnimationSystem@ya@@QEAA@XZ  # public: __cdecl ya::SpriteAnimationSystem::SpriteAnimationSystem(void) __ptr64
+??0Text2DComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::Text2DComponent::Text2DComponent(struct ya::Text2DComponent 
+??0Text2DComponent@ya@@QEAA@XZ  # public: __cdecl ya::Text2DComponent::Text2DComponent(void) __ptr64
+??0TilemapComponent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::TilemapComponent::TilemapComponent(struct ya::TilemapCompone
+??0TilemapComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::TilemapComponent::TilemapComponent(struct ya::TilemapCompone
+??0TilemapComponent@ya@@QEAA@XZ  # public: __cdecl ya::TilemapComponent::TilemapComponent(void) __ptr64
+??0TilemapLayer@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::TilemapLayer::TilemapLayer(struct ya::TilemapLayer && __ptr6
+??0TilemapLayer@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::TilemapLayer::TilemapLayer(struct ya::TilemapLayer const & _
+??0TilemapLayer@ya@@QEAA@XZ  # public: __cdecl ya::TilemapLayer::TilemapLayer(void) __ptr64
+??1ParticleEmitterComponent@ya@@UEAA@XZ  # public: virtual __cdecl ya::ParticleEmitterComponent::~ParticleEmitterComponent(
+??1ParticleSystem@ya@@UEAA@XZ  # public: virtual __cdecl ya::ParticleSystem::~ParticleSystem(void) __ptr64
+??1Sprite2DComponent@ya@@UEAA@XZ  # public: virtual __cdecl ya::Sprite2DComponent::~Sprite2DComponent(void) __ptr64
+??1SpriteAnimationComponent@ya@@UEAA@XZ  # public: virtual __cdecl ya::SpriteAnimationComponent::~SpriteAnimationComponent(
+??1SpriteAnimationSystem@ya@@UEAA@XZ  # public: virtual __cdecl ya::SpriteAnimationSystem::~SpriteAnimationSystem(void) 
+??1Text2DComponent@ya@@UEAA@XZ  # public: virtual __cdecl ya::Text2DComponent::~Text2DComponent(void) __ptr64
+??1TilemapComponent@ya@@UEAA@XZ  # public: virtual __cdecl ya::TilemapComponent::~TilemapComponent(void) __ptr64
+??1TilemapLayer@ya@@QEAA@XZ  # public: __cdecl ya::TilemapLayer::~TilemapLayer(void) __ptr64
+??4ParticleEmitterComponent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::ParticleEmitterComponent & __ptr64 __cdecl ya::ParticleEmitte
+??4ParticleEmitterComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::ParticleEmitterComponent & __ptr64 __cdecl ya::ParticleEmitte
+??4ParticleSystem@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::ParticleSystem & __ptr64 __cdecl ya::ParticleSystem::operator
+??4ParticleSystem@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::ParticleSystem & __ptr64 __cdecl ya::ParticleSystem::operator
+??4Sprite2DComponent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::Sprite2DComponent & __ptr64 __cdecl ya::Sprite2DComponent::op
+??4Sprite2DComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::Sprite2DComponent & __ptr64 __cdecl ya::Sprite2DComponent::op
+??4SpriteAnimationComponent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SpriteAnimationComponent & __ptr64 __cdecl ya::SpriteAnimatio
+??4SpriteAnimationComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SpriteAnimationComponent & __ptr64 __cdecl ya::SpriteAnimatio
+??4SpriteAnimationSystem@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SpriteAnimationSystem & __ptr64 __cdecl ya::SpriteAnimationSy
+??4SpriteAnimationSystem@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SpriteAnimationSystem & __ptr64 __cdecl ya::SpriteAnimationSy
+??4Text2DComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::Text2DComponent & __ptr64 __cdecl ya::Text2DComponent::operat
+??4TilemapComponent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::TilemapComponent & __ptr64 __cdecl ya::TilemapComponent::oper
+??4TilemapComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::TilemapComponent & __ptr64 __cdecl ya::TilemapComponent::oper
+??4TilemapLayer@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::TilemapLayer & __ptr64 __cdecl ya::TilemapLayer::operator=(st
+??4TilemapLayer@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::TilemapLayer & __ptr64 __cdecl ya::TilemapLayer::operator=(st
+??_7ParticleEmitterComponent@ya@@6B@  # const ya::ParticleEmitterComponent::`vftable'
+??_7ParticleSystem@ya@@6B@  # const ya::ParticleSystem::`vftable'
+??_7Sprite2DComponent@ya@@6B@  # const ya::Sprite2DComponent::`vftable'
+??_7SpriteAnimationComponent@ya@@6B@  # const ya::SpriteAnimationComponent::`vftable'
+??_7SpriteAnimationSystem@ya@@6B@  # const ya::SpriteAnimationSystem::`vftable'
+??_7Text2DComponent@ya@@6B@  # const ya::Text2DComponent::`vftable'
+??_7TilemapComponent@ya@@6B@  # const ya::TilemapComponent::`vftable'
+?__ensure_reflection_registered@ParticleEmitterComponent@ya@@SAXXZ  # public: static void __cdecl ya::ParticleEmitterComponent::__ensure_reflection_re
+?__ensure_reflection_registered@Sprite2DComponent@ya@@SAXXZ  # public: static void __cdecl ya::Sprite2DComponent::__ensure_reflection_registere
+?__ensure_reflection_registered@SpriteAnimationComponent@ya@@SAXXZ  # public: static void __cdecl ya::SpriteAnimationComponent::__ensure_reflection_re
+?__ensure_reflection_registered@Text2DComponent@ya@@SAXXZ  # public: static void __cdecl ya::Text2DComponent::__ensure_reflection_registered(
+?__ensure_reflection_registered@TilemapComponent@ya@@SAXXZ  # public: static void __cdecl ya::TilemapComponent::__ensure_reflection_registered
+?__ensure_reflection_registered@TilemapLayer@ya@@SAXXZ  # public: static void __cdecl ya::TilemapLayer::__ensure_reflection_registered(voi
+?_reflect_helper_instance@ParticleEmitterComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::ParticleEmitterComponent::reflection_detail ya::Parti
+?_reflect_helper_instance@Sprite2DComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::Sprite2DComponent::reflection_detail ya::Sprite2DComp
+?_reflect_helper_instance@SpriteAnimationComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::SpriteAnimationComponent::reflection_detail ya::Sprit
+?_reflect_helper_instance@Text2DComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::Text2DComponent::reflection_detail ya::Text2DComponen
+?_reflect_helper_instance@TilemapComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::TilemapComponent::reflection_detail ya::TilemapCompon
+?_reflect_helper_instance@TilemapLayer@ya@@0Ureflection_detail@12@A  # private: static struct ya::TilemapLayer::reflection_detail ya::TilemapLayer::_re
+?advance@SpriteAnimationComponent@ya@@QEAAXM@Z  # public: void __cdecl ya::SpriteAnimationComponent::advance(float) __ptr64
+?applyDisplayedFrame@SpriteAnimationComponent@ya@@QEAAXXZ  # public: void __cdecl ya::SpriteAnimationComponent::applyDisplayedFrame(void) __p
+?bounds@TilemapComponent@ya@@QEBA?AU?$vec@$03M$0A@@glm@@XZ  # public: struct glm::vec<4,float,0> __cdecl ya::TilemapComponent::bounds(void)con
+?cellAt@TilemapComponent@ya@@QEBAHHH_K@Z  # public: int __cdecl ya::TilemapComponent::cellAt(int,int,unsigned __int64)const 
+?cellIndex@TilemapComponent@ya@@QEBAHHH@Z  # public: int __cdecl ya::TilemapComponent::cellIndex(int,int)const __ptr64
+?cellToWorld@TilemapComponent@ya@@QEBA?AU?$vec@$01M$0A@@glm@@HH@Z  # public: struct glm::vec<2,float,0> __cdecl ya::TilemapComponent::cellToWorld(int
+?containsCell@TilemapComponent@ya@@QEBA_NHH@Z  # public: bool __cdecl ya::TilemapComponent::containsCell(int,int)const __ptr64
+?currentClip@SpriteAnimationComponent@ya@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?fillRect@TilemapComponent@ya@@QEAAHHHHH_KH@Z  # public: int __cdecl ya::TilemapComponent::fillRect(int,int,int,int,unsigned __in
+?frameRect@SpriteAnimationComponent@ya@@QEBA?AU?$vec@$03M$0A@@glm@@H@Z  # public: struct glm::vec<4,float,0> __cdecl ya::SpriteAnimationComponent::frameRe
+?isPlaying@SpriteAnimationComponent@ya@@QEBA_NXZ  # public: bool __cdecl ya::SpriteAnimationComponent::isPlaying(void)const __ptr64
+?isSolid@TilemapComponent@ya@@QEBA_NHH@Z  # public: bool __cdecl ya::TilemapComponent::isSolid(int,int)const __ptr64
+?isValid@TilemapComponent@ya@@QEBA_NXZ  # public: bool __cdecl ya::TilemapComponent::isValid(void)const __ptr64
+?kMaxParticles@ParticleEmitterComponent@ya@@2_KB  # public: static unsigned __int64 const ya::ParticleEmitterComponent::kMaxParticle
+?onEdit@SpriteAnimationComponent@ya@@UEAAXXZ  # public: virtual void __cdecl ya::SpriteAnimationComponent::onEdit(void) __ptr64
+?onEdit@TilemapComponent@ya@@UEAAXXZ  # public: virtual void __cdecl ya::TilemapComponent::onEdit(void) __ptr64
+?onPostSerialize@Sprite2DComponent@ya@@UEAAXXZ  # public: virtual void __cdecl ya::Sprite2DComponent::onPostSerialize(void) __ptr6
+?onPostSerialize@SpriteAnimationComponent@ya@@UEAAXXZ  # public: virtual void __cdecl ya::SpriteAnimationComponent::onPostSerialize(void)
+?onPostSerialize@TilemapComponent@ya@@UEAAXXZ  # public: virtual void __cdecl ya::TilemapComponent::onPostSerialize(void) __ptr64
+?onUpdate@ParticleSystem@ya@@UEAAXM@Z  # public: virtual void __cdecl ya::ParticleSystem::onUpdate(float) __ptr64
+?onUpdate@SpriteAnimationSystem@ya@@UEAAXM@Z  # public: virtual void __cdecl ya::SpriteAnimationSystem::onUpdate(float) __ptr64
+?play@SpriteAnimationComponent@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::SpriteAnimationComponent::play(class std::basic_string<
+?refreshDisplayedFrame@SpriteAnimationComponent@ya@@QEAAXXZ  # public: void __cdecl ya::SpriteAnimationComponent::refreshDisplayedFrame(void) _
+?resetRuntime@SpriteAnimationComponent@ya@@AEAAXXZ  # private: void __cdecl ya::SpriteAnimationComponent::resetRuntime(void) __ptr64
+?resize@TilemapComponent@ya@@QEAAXHH@Z  # public: void __cdecl ya::TilemapComponent::resize(int,int) __ptr64
+?resolvePlayingClip@SpriteAnimationComponent@ya@@AEAA_NXZ  # private: bool __cdecl ya::SpriteAnimationComponent::resolvePlayingClip(void) __p
+?serializeCustom@TilemapComponent@ya@@QEBAXAEAV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: void __cdecl ya::TilemapComponent::serializeCustom(class nlohmann::json_
+?setCell@TilemapComponent@ya@@QEAA_NHH_KH@Z  # public: bool __cdecl ya::TilemapComponent::setCell(int,int,unsigned __int64,int)
+?setFrame@SpriteAnimationComponent@ya@@QEAAXH@Z  # public: void __cdecl ya::SpriteAnimationComponent::setFrame(int) __ptr64
+?setSeed@ParticleEmitterComponent@ya@@QEAAXI@Z  # public: void __cdecl ya::ParticleEmitterComponent::setSeed(unsigned int) __ptr64
+?showClipFrame@SpriteAnimationComponent@ya@@AEAAXXZ  # private: void __cdecl ya::SpriteAnimationComponent::showClipFrame(void) __ptr64
+?showFrame@SpriteAnimationComponent@ya@@AEAAXH@Z  # private: void __cdecl ya::SpriteAnimationComponent::showFrame(int) __ptr64
+?shownFrame@SpriteAnimationComponent@ya@@QEBAHXZ  # public: int __cdecl ya::SpriteAnimationComponent::shownFrame(void)const __ptr64
+?spawnBurst@ParticleEmitterComponent@ya@@QEAAXHM@Z  # public: void __cdecl ya::ParticleEmitterComponent::spawnBurst(int,float) __ptr64
+?spriteIsDrawable@ya@@YA_NAEBUSprite2DComponent@1@@Z  # bool __cdecl ya::spriteIsDrawable(struct ya::Sprite2DComponent const & __ptr64)
+?stop@SpriteAnimationComponent@ya@@QEAAXXZ  # public: void __cdecl ya::SpriteAnimationComponent::stop(void) __ptr64
+?syncAtlasImage@SpriteAnimationComponent@ya@@AEAAXAEBUSpriteAnimationSet@2@AEAUSprite2DComponent@2@@Z  # private: void __cdecl ya::SpriteAnimationComponent::syncAtlasImage(struct ya::Sp
+?update@ParticleEmitterComponent@ya@@QEAAXM@Z  # public: void __cdecl ya::ParticleEmitterComponent::update(float) __ptr64
+?warnUnloadedOnce@SpriteAnimationComponent@ya@@AEAAXXZ  # private: void __cdecl ya::SpriteAnimationComponent::warnUnloadedOnce(void) __ptr
+?worldToCell@TilemapComponent@ya@@QEBA?AU?$vec@$01M$0A@@glm@@AEBU34@@Z  # public: struct glm::vec<2,float,0> __cdecl ya::TilemapComponent::worldToCell(str

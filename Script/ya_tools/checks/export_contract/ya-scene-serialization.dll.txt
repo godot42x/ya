@@ -1,0 +1,91 @@
+# export-contract: ya-scene-serialization.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0?$AssetRef@UFPrefabDocument@ya@@@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::AssetRef<struct ya::FPrefabDocument>::AssetRef<struct ya::FP
+??0?$AssetRef@UFPrefabDocument@ya@@@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::AssetRef<struct ya::FPrefabDocument>::AssetRef<struct ya::FP
+??0?$AssetRef@UFPrefabDocument@ya@@@ya@@QEAA@XZ  # public: __cdecl ya::AssetRef<struct ya::FPrefabDocument>::AssetRef<struct ya::FP
+??0FPrefabDocument@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::FPrefabDocument::FPrefabDocument(struct ya::FPrefabDocument 
+??0FPrefabDocument@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::FPrefabDocument::FPrefabDocument(struct ya::FPrefabDocument 
+??0FPrefabDocument@ya@@QEAA@XZ  # public: __cdecl ya::FPrefabDocument::FPrefabDocument(void) __ptr64
+??0PrefabAssetRef@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::PrefabAssetRef::PrefabAssetRef(struct ya::PrefabAssetRef && 
+??0PrefabAssetRef@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::PrefabAssetRef::PrefabAssetRef(struct ya::PrefabAssetRef con
+??0PrefabAssetRef@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::PrefabAssetRef::PrefabAssetRef(class std::basic_string<char,
+??0PrefabAssetRef@ya@@QEAA@XZ  # public: __cdecl ya::PrefabAssetRef::PrefabAssetRef(void) __ptr64
+??0PrefabInstanceComponent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::PrefabInstanceComponent::PrefabInstanceComponent(struct ya::
+??0PrefabInstanceComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::PrefabInstanceComponent::PrefabInstanceComponent(struct ya::
+??0PrefabInstanceComponent@ya@@QEAA@XZ  # public: __cdecl ya::PrefabInstanceComponent::PrefabInstanceComponent(void) __ptr
+??0SceneAssetRef@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::SceneAssetRef::SceneAssetRef(struct ya::SceneAssetRef && __p
+??0SceneAssetRef@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::SceneAssetRef::SceneAssetRef(struct ya::SceneAssetRef const 
+??0SceneAssetRef@ya@@QEAA@XZ  # public: __cdecl ya::SceneAssetRef::SceneAssetRef(void) __ptr64
+??0SceneSerializer@ya@@QEAA@PEAUScene@1@@Z  # public: __cdecl ya::SceneSerializer::SceneSerializer(struct ya::Scene * __ptr64)
+??1?$AssetRef@UFPrefabDocument@ya@@@ya@@UEAA@XZ  # public: virtual __cdecl ya::AssetRef<struct ya::FPrefabDocument>::~AssetRef<stru
+??1FPrefabDocument@ya@@QEAA@XZ  # public: __cdecl ya::FPrefabDocument::~FPrefabDocument(void) __ptr64
+??1PrefabAssetRef@ya@@UEAA@XZ  # public: virtual __cdecl ya::PrefabAssetRef::~PrefabAssetRef(void) __ptr64
+??1PrefabInstanceComponent@ya@@UEAA@XZ  # public: virtual __cdecl ya::PrefabInstanceComponent::~PrefabInstanceComponent(vo
+??1SceneAssetRef@ya@@UEAA@XZ  # public: virtual __cdecl ya::SceneAssetRef::~SceneAssetRef(void) __ptr64
+??4?$AssetRef@UFPrefabDocument@ya@@@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::AssetRef<struct ya::FPrefabDocument> & __ptr64 __cdecl ya::As
+??4?$AssetRef@UFPrefabDocument@ya@@@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::AssetRef<struct ya::FPrefabDocument> & __ptr64 __cdecl ya::As
+??4FPrefabDocument@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::FPrefabDocument & __ptr64 __cdecl ya::FPrefabDocument::operat
+??4FPrefabDocument@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::FPrefabDocument & __ptr64 __cdecl ya::FPrefabDocument::operat
+??4PrefabAssetRef@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::PrefabAssetRef & __ptr64 __cdecl ya::PrefabAssetRef::operator
+??4PrefabAssetRef@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::PrefabAssetRef & __ptr64 __cdecl ya::PrefabAssetRef::operator
+??4PrefabDocumentTraits@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::PrefabDocumentTraits & __ptr64 __cdecl ya::PrefabDocumentTrai
+??4PrefabDocumentTraits@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::PrefabDocumentTraits & __ptr64 __cdecl ya::PrefabDocumentTrai
+??4PrefabInstanceComponent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::PrefabInstanceComponent & __ptr64 __cdecl ya::PrefabInstanceC
+??4PrefabInstanceComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::PrefabInstanceComponent & __ptr64 __cdecl ya::PrefabInstanceC
+??4SceneAssetRef@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SceneAssetRef & __ptr64 __cdecl ya::SceneAssetRef::operator=(
+??4SceneAssetRef@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SceneAssetRef & __ptr64 __cdecl ya::SceneAssetRef::operator=(
+??4SceneSerializer@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SceneSerializer & __ptr64 __cdecl ya::SceneSerializer::operat
+??4SceneSerializer@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SceneSerializer & __ptr64 __cdecl ya::SceneSerializer::operat
+??_7?$AssetRef@UFPrefabDocument@ya@@@ya@@6B@  # const ya::AssetRef<struct ya::FPrefabDocument>::`vftable'
+??_7PrefabAssetRef@ya@@6B@  # const ya::PrefabAssetRef::`vftable'
+??_7PrefabInstanceComponent@ya@@6B@  # const ya::PrefabInstanceComponent::`vftable'
+??_7SceneAssetRef@ya@@6B@  # const ya::SceneAssetRef::`vftable'
+?__ensure_reflection_registered@PrefabAssetRef@ya@@SAXXZ  # public: static void __cdecl ya::PrefabAssetRef::__ensure_reflection_registered(v
+?__ensure_reflection_registered@PrefabInstanceComponent@ya@@SAXXZ  # public: static void __cdecl ya::PrefabInstanceComponent::__ensure_reflection_reg
+?__ensure_reflection_registered@SceneAssetRef@ya@@SAXXZ  # public: static void __cdecl ya::SceneAssetRef::__ensure_reflection_registered(vo
+?_reflect_helper_instance@PrefabAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::PrefabAssetRef::reflection_detail ya::PrefabAssetRef:
+?_reflect_helper_instance@PrefabInstanceComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::PrefabInstanceComponent::reflection_detail ya::Prefab
+?_reflect_helper_instance@SceneAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::SceneAssetRef::reflection_detail ya::SceneAssetRef::_
+?assetTypeDesc@PrefabAssetRef@ya@@UEBA?AUAssetTypeDesc@2@XZ  # public: virtual struct ya::AssetTypeDesc __cdecl ya::PrefabAssetRef::assetTypeDe
+?assetTypeDesc@SceneAssetRef@ya@@UEBA?AUAssetTypeDesc@2@XZ  # public: virtual struct ya::AssetTypeDesc __cdecl ya::SceneAssetRef::assetTypeDes
+?capturePrefabDocument@ya@@YA_NAEAUScene@1@PEAUNode@1@AEAUFPrefabDocument@1@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # bool __cdecl ya::capturePrefabDocument(struct ya::Scene & __ptr64,struct ya::Nod
+?deserialize@SceneSerializer@ya@@QEAAXAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: void __cdecl ya::SceneSerializer::deserialize(class nlohmann::json_abi_v
+?deserializeComponents@SceneSerializer@ya@@QEAAXPEAUEntity@2@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: void __cdecl ya::SceneSerializer::deserializeComponents(struct ya::Entit
+?deserializeEntity@SceneSerializer@ya@@QEAAPEAUEntity@2@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: struct ya::Entity * __ptr64 __cdecl ya::SceneSerializer::deserializeEnti
+?deserializeNodeTree@SceneSerializer@ya@@QEAAXAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@PEAUNode@2@AEBV?$unordered_map@_KPEAUEntity@ya@@U?$hash@_K@std@@U?$equal_to@_K@4@V?$allocator@U?$pair@$$CB_KPEAUEntity@ya@@@std@@@4@@std@@@Z  # public: void __cdecl ya::SceneSerializer::deserializeNodeTree(class nlohmann::js
+?deserializePrefabInstanceChildren@ya@@YA_NAEAUScene@1@AEAUEntity@1@AEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBUFPrefabDocument@1@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # bool __cdecl ya::deserializePrefabInstanceChildren(struct ya::Scene & __ptr64,st
+?deserializePrefabInstanceFields@ya@@YA_NAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAUPrefabInstanceComponent@1@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # bool __cdecl ya::deserializePrefabInstanceFields(class nlohmann::json_abi_v3_12_
+?expandPrefabInstance@ya@@YA?AUFPrefabExpansionResult@1@AEAUScene@1@AEAUEntity@1@AEAUPrefabInstanceComponent@1@AEBUFPrefabDocument@1@@Z  # struct ya::FPrefabExpansionResult __cdecl ya::expandPrefabInstance(struct ya::Sc
+?findNode@FPrefabDocument@ya@@QEBAPEBUFPrefabNode@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: struct ya::FPrefabNode const * __ptr64 __cdecl ya::FPrefabDocument::find
+?findOverride@PrefabInstanceComponent@ya@@QEBAPEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@V?$basic_string_view@DU?$char_traits@D@std@@@std@@00@Z  # public: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::v
+?get@?$AssetRef@UFPrefabDocument@ya@@@ya@@QEBAPEAUFPrefabDocument@2@XZ  # public: struct ya::FPrefabDocument * __ptr64 __cdecl ya::AssetRef<struct ya::FPr
+?getResolveState@?$AssetRef@UFPrefabDocument@ya@@@ya@@UEBA?AW4EAssetResolveState@2@XZ  # public: virtual enum ya::EAssetResolveState __cdecl ya::AssetRef<struct ya::FPre
+?getShared@?$AssetRef@UFPrefabDocument@ya@@@ya@@QEBA?AV?$shared_ptr@UFPrefabDocument@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::FPrefabDocument> __cdecl ya::AssetRef<s
+?hasOverride@PrefabInstanceComponent@ya@@QEBA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@00@Z  # public: bool __cdecl ya::PrefabInstanceComponent::hasOverride(class std::basic_s
+?isLoaded@?$AssetRef@UFPrefabDocument@ya@@@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRef<struct ya::FPrefabDocument>::isLoaded(void)con
+?isLoading@?$AssetRef@UFPrefabDocument@ya@@@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRef<struct ya::FPrefabDocument>::isLoading(void)co
+?loadFromFile@SceneSerializer@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::SceneSerializer::loadFromFile(class std::basic_string<c
+?logCannotRead@PrefabDocumentTraits@ya@@SAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: static void __cdecl ya::PrefabDocumentTraits::logCannotRead(class std::b
+?logInvalid@PrefabDocumentTraits@ya@@SAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0@Z  # public: static void __cdecl ya::PrefabDocumentTraits::logInvalid(class std::basi
+?normalizePaths@SceneSerializer@ya@@SAXAEAV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: static void __cdecl ya::SceneSerializer::normalizePaths(class nlohmann::
+?parse@PrefabDocumentTraits@ya@@SA?AV?$shared_ptr@UFPrefabDocument@ya@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@AEAV54@@Z  # public: static class std::shared_ptr<struct ya::FPrefabDocument> __cdecl ya::Pre
+?parsePrefabDocumentJson@ya@@YA_NAEBV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAUFPrefabDocument@1@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # bool __cdecl ya::parsePrefabDocumentJson(class nlohmann::json_abi_v3_12_0::basic
+?rebind@?$AssetRef@UFPrefabDocument@ya@@@ya@@UEAAXXZ  # public: virtual void __cdecl ya::AssetRef<struct ya::FPrefabDocument>::rebind(vo
+?rebind@SceneAssetRef@ya@@UEAAXXZ  # public: virtual void __cdecl ya::SceneAssetRef::rebind(void) __ptr64
+?refreshPrefabInstances@ya@@YA_KAEAUScene@1@@Z  # unsigned __int64 __cdecl ya::refreshPrefabInstances(struct ya::Scene & __ptr64)
+?revertOverride@PrefabInstanceComponent@ya@@QEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@00@Z  # public: bool __cdecl ya::PrefabInstanceComponent::revertOverride(class std::basi
+?saveToFile@SceneSerializer@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::SceneSerializer::saveToFile(class std::basic_string<cha
+?serialize@SceneSerializer@ya@@QEAA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@XZ  # public: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::v
+?serializeComponents@SceneSerializer@ya@@QEAA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@PEAUEntity@2@@Z  # public: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::v
+?serializeEntity@SceneSerializer@ya@@QEAA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@PEAUEntity@2@@Z  # public: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::v
+?serializeNodeTree@SceneSerializer@ya@@QEAA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@PEAUNode@2@@Z  # public: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::v
+?serializePrefabDocumentJson@ya@@YA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBUFPrefabDocument@1@@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
+?serializePrefabInstanceEntity@ya@@YA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAUEntity@1@AEAUPrefabInstanceComponent@1@@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
+?setOverride@PrefabInstanceComponent@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@00V?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: void __cdecl ya::PrefabInstanceComponent::setOverride(class std::basic_s
+?unresolvedOverrides@PrefabInstanceComponent@ya@@QEBA?AV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@AEBUFPrefabDocument@2@@Z  # public: class std::vector<class std::basic_string<char,struct std::char_traits<c

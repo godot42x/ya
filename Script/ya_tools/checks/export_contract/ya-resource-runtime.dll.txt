@@ -1,0 +1,98 @@
+# export-contract: ya-resource-runtime.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0AssetDerivedManager@ya@@QEAA@Vpath@filesystem@std@@@Z  # public: __cdecl ya::AssetDerivedManager::AssetDerivedManager(class std::filesyst
+??0AssetManager@ya@@QEAA@XZ  # public: __cdecl ya::AssetManager::AssetManager(void) __ptr64
+??0Mesh@ya@@AEAA@AEAUIRender@1@AEBUEngineMeshData@1@@Z  # private: __cdecl ya::Mesh::Mesh(struct ya::IRender & __ptr64,struct ya::EngineMe
+??0Mesh@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::Mesh::Mesh(struct ya::Mesh const & __ptr64) __ptr64
+??0PrimitiveMeshCache@ya@@AEAA@XZ  # private: __cdecl ya::PrimitiveMeshCache::PrimitiveMeshCache(void) __ptr64
+??1AssetDerivedManager@ya@@QEAA@XZ  # public: __cdecl ya::AssetDerivedManager::~AssetDerivedManager(void) __ptr64
+??1AssetManager@ya@@UEAA@XZ  # public: virtual __cdecl ya::AssetManager::~AssetManager(void) __ptr64
+??1Mesh@ya@@QEAA@XZ  # public: __cdecl ya::Mesh::~Mesh(void) __ptr64
+??1PrimitiveMeshCache@ya@@EEAA@XZ  # private: virtual __cdecl ya::PrimitiveMeshCache::~PrimitiveMeshCache(void) __ptr
+??4Mesh@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::Mesh & __ptr64 __cdecl ya::Mesh::operator=(struct ya::Mesh co
+??_7AssetManager@ya@@6B@  # const ya::AssetManager::`vftable'
+??_7PrimitiveMeshCache@ya@@6B@  # const ya::PrimitiveMeshCache::`vftable'
+??_FAssetDerivedManager@ya@@QEAAXXZ  # public: void __cdecl ya::AssetDerivedManager::`default constructor closure'(void
+?acquire@AssetDerivedManager@ya@@QEAA?AV?$shared_ptr@$$CBUAssetSlotBase@ya@@@std@@AEBUAssetRecord@2@_KAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@_NAEAV64@@Z  # public: class std::shared_ptr<struct ya::AssetSlotBase const > __cdecl ya::Asset
+?acquireDerivedAssetSlot@AssetManager@ya@@QEAA?AV?$shared_ptr@$$CBUAssetSlotBase@ya@@@std@@AEBUAssetRecord@2@_KAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@_NAEAV64@@Z  # public: class std::shared_ptr<struct ya::AssetSlotBase const > __cdecl ya::Asset
+?acquireTextureAsset@AssetManager@ya@@QEAA?AV?$shared_ptr@$$CBUAssetSlotBase@ya@@@std@@AEBUAssetRecord@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@_NAEAV64@@Z  # public: class std::shared_ptr<struct ya::AssetSlotBase const > __cdecl ya::Asset
+?bindVertexStreams@Mesh@ya@@QEBAXPEAVCommandBuffer@2@@Z  # public: void __cdecl ya::Mesh::bindVertexStreams(class ya::CommandBuffer * __ptr
+?canonicalizeAssetPath@AssetManager@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V34@@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?clear@AssetDerivedManager@ya@@QEAAXXZ  # public: void __cdecl ya::AssetDerivedManager::clear(void) __ptr64
+?clearCache@AssetManager@ya@@UEAAXXZ  # public: virtual void __cdecl ya::AssetManager::clearCache(void) __ptr64
+?clearCache@PrimitiveMeshCache@ya@@UEAAXXZ  # public: virtual void __cdecl ya::PrimitiveMeshCache::clearCache(void) __ptr64
+?clearDerivedAssetSlots@AssetManager@ya@@QEAAXXZ  # public: void __cdecl ya::AssetManager::clearDerivedAssetSlots(void) __ptr64
+?clearTextures@AssetManager@ya@@QEAAXXZ  # public: void __cdecl ya::AssetManager::clearTextures(void) __ptr64
+?collectUnused@AssetDerivedManager@ya@@QEAA_KXZ  # public: unsigned __int64 __cdecl ya::AssetDerivedManager::collectUnused(void) __
+?collectUnused@AssetManager@ya@@QEAA_KXZ  # public: unsigned __int64 __cdecl ya::AssetManager::collectUnused(void) __ptr64
+?consumeTextureBatchMemory@AssetManager@ya@@QEAA_N_KAEAUAssetTextureBatchMemory@2@@Z  # public: bool __cdecl ya::AssetManager::consumeTextureBatchMemory(unsigned __int6
+?create@Mesh@ya@@SA?AV?$shared_ptr@UMesh@ya@@@std@@AEAUIRender@2@AEBUEngineMeshData@2@@Z  # public: static class std::shared_ptr<struct ya::Mesh> __cdecl ya::Mesh::create(s
+?createMesh@PrimitiveMeshCache@ya@@AEAA?AV?$shared_ptr@UMesh@ya@@@std@@W4EPrimitiveGeometry@2@@Z  # private: class std::shared_ptr<struct ya::Mesh> __cdecl ya::PrimitiveMeshCache::
+?dispatchToGameThread@AssetManager@ya@@CAXV?$function@$$A6AXXZ@std@@@Z  # private: static void __cdecl ya::AssetManager::dispatchToGameThread(class std::f
+?draw@Mesh@ya@@QEBAXPEAVCommandBuffer@2@@Z  # public: void __cdecl ya::Mesh::draw(class ya::CommandBuffer * __ptr64)const __pt
+?drawSkinned@Mesh@ya@@QEBAXPEAVCommandBuffer@2@@Z  # public: void __cdecl ya::Mesh::drawSkinned(class ya::CommandBuffer * __ptr64)con
+?drawStatic@Mesh@ya@@QEBAXPEAVCommandBuffer@2@@Z  # public: void __cdecl ya::Mesh::drawStatic(class ya::CommandBuffer * __ptr64)cons
+?effectiveTextureSettingsHash@AssetManager@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUAssetMeta@2@@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?forgetOwner@AssetDerivedManager@ya@@QEAA_KAEBUAssetId@2@@Z  # public: unsigned __int64 __cdecl ya::AssetDerivedManager::forgetOwner(struct ya:
+?get@AssetManager@ya@@SAPEAV12@XZ  # public: static class ya::AssetManager * __ptr64 __cdecl ya::AssetManager::get(vo
+?get@PrimitiveMeshCache@ya@@SAAEAV12@XZ  # public: static class ya::PrimitiveMeshCache & __ptr64 __cdecl ya::PrimitiveMeshC
+?getCacheName@AssetManager@ya@@UEBA?AUFName@2@XZ  # public: virtual struct ya::FName __cdecl ya::AssetManager::getCacheName(void)con
+?getCacheName@PrimitiveMeshCache@ya@@UEBA?AUFName@2@XZ  # public: virtual struct ya::FName __cdecl ya::PrimitiveMeshCache::getCacheName(vo
+?getFormatTraits@AssetManager@ya@@SAPEBUAssetTextureFormatTraits@2@W4T@EFormat@2@@Z  # public: static struct ya::AssetTextureFormatTraits const * __ptr64 __cdecl ya::A
+?getIndexBuffer@Mesh@ya@@QEBAPEBUIBuffer@2@XZ  # public: struct ya::IBuffer const * __ptr64 __cdecl ya::Mesh::getIndexBuffer(void
+?getIndexBufferMut@Mesh@ya@@QEBAPEAUIBuffer@2@XZ  # public: struct ya::IBuffer * __ptr64 __cdecl ya::Mesh::getIndexBufferMut(void)co
+?getIndexBufferOffset@Mesh@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::Mesh::getIndexBufferOffset(void)const __ptr64
+?getIndexCount@Mesh@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::Mesh::getIndexCount(void)const __ptr64
+?getMesh@PrimitiveMeshCache@ya@@QEAAPEAUMesh@2@W4EPrimitiveGeometry@2@@Z  # public: struct ya::Mesh * __ptr64 __cdecl ya::PrimitiveMeshCache::getMesh(enum y
+?getMeshShared@PrimitiveMeshCache@ya@@QEAA?AV?$shared_ptr@UMesh@ya@@@std@@W4EPrimitiveGeometry@2@@Z  # public: class std::shared_ptr<struct ya::Mesh> __cdecl ya::PrimitiveMeshCache::g
+?getName@Mesh@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
+?getOrLoadMeta@AssetManager@ya@@QEAAAEBUAssetMeta@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::AssetMeta const & __ptr64 __cdecl ya::AssetManager::getOrLoad
+?getRender@AssetManager@ya@@QEBAPEAUIRender@2@XZ  # public: struct ya::IRender * __ptr64 __cdecl ya::AssetManager::getRender(void)co
+?getRender@PrimitiveMeshCache@ya@@QEBAPEAUIRender@2@XZ  # public: struct ya::IRender * __ptr64 __cdecl ya::PrimitiveMeshCache::getRender(v
+?getResourceVersionEpoch@AssetManager@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::AssetManager::getResourceVersionEpoch(void)
+?getStats@AssetManager@ya@@QEBA?AUCacheStats@12@XZ  # public: struct ya::AssetManager::CacheStats __cdecl ya::AssetManager::getStats(v
+?getTextureByName@AssetManager@ya@@QEBA?AV?$shared_ptr@UTexture@ya@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # public: class std::shared_ptr<struct ya::Texture> __cdecl ya::AssetManager::getT
+?getTextureByPath@AssetManager@ya@@QEBA?AV?$shared_ptr@UTexture@ya@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # public: class std::shared_ptr<struct ya::Texture> __cdecl ya::AssetManager::getT
+?getVertexBuffer@Mesh@ya@@QEBAPEBUIBuffer@2@XZ  # public: struct ya::IBuffer const * __ptr64 __cdecl ya::Mesh::getVertexBuffer(voi
+?getVertexBufferMut@Mesh@ya@@QEBAPEAUIBuffer@2@XZ  # public: struct ya::IBuffer * __ptr64 __cdecl ya::Mesh::getVertexBufferMut(void)c
+?getVertexBufferOffset@Mesh@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::Mesh::getVertexBufferOffset(void)const __ptr64
+?getVertexCount@Mesh@ya@@QEBAIXZ  # public: unsigned int __cdecl ya::Mesh::getVertexCount(void)const __ptr64
+?hasMesh@PrimitiveMeshCache@ya@@QEBA_NW4EPrimitiveGeometry@2@@Z  # public: bool __cdecl ya::PrimitiveMeshCache::hasMesh(enum ya::EPrimitiveGeometry
+?hasSkinningVertexBuffer@Mesh@ya@@QEBA_NXZ  # public: bool __cdecl ya::Mesh::hasSkinningVertexBuffer(void)const __ptr64
+?inspectTextureSource@AssetManager@ya@@SA?AUAssetTextureSourceInfo@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: static struct ya::AssetTextureSourceInfo __cdecl ya::AssetManager::inspe
+?invalidate@AssetManager@ya@@UEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: virtual void __cdecl ya::AssetManager::invalidate(class std::basic_strin
+?isTextureLoadFailed@AssetManager@ya@@QEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::AssetManager::isTextureLoadFailed(class std::basic_stri
+?isTextureLoaded@AssetManager@ya@@QEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::AssetManager::isTextureLoaded(class std::basic_string<c
+?isTextureLoadedByName@AssetManager@ya@@QEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::AssetManager::isTextureLoadedByName(class std::basic_st
+?loadTexture@AssetManager@ya@@QEAA?AV?$shared_ptr@$$CBU?$AssetSlot@UTexture@ya@@@ya@@@std@@AEBUAssetTextureLoadRequest@2@@Z  # public: class std::shared_ptr<struct ya::AssetSlot<struct ya::Texture> const > _
+?loadTextureBatch@AssetManager@ya@@QEAAXAEBUAssetTextureBatchLoadRequest@2@@Z  # public: void __cdecl ya::AssetManager::loadTextureBatch(struct ya::AssetTextureB
+?loadTextureBatchIntoMemory@AssetManager@ya@@QEAA_KAEBUAssetTextureBatchMemoryLoadRequest@2@@Z  # public: unsigned __int64 __cdecl ya::AssetManager::loadTextureBatchIntoMemory(st
+?loadTextureSync@AssetManager@ya@@QEAA?AV?$shared_ptr@UTexture@ya@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@0W4AssetTextureColorSpace@2@@Z  # public: class std::shared_ptr<struct ya::Texture> __cdecl ya::AssetManager::load
+?normalizeAssetPath@AssetManager@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V34@@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?normalizeScriptAssetPath@AssetManager@ya@@SA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@@Z  # public: static class std::basic_string<char,struct std::char_traits<char>,class 
+?noteAssetEpoch@AssetManager@ya@@QEAAXXZ  # public: void __cdecl ya::AssetManager::noteAssetEpoch(void) __ptr64
+?onAssetFileChanged@AssetManager@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::AssetManager::onAssetFileChanged(class std::basic_strin
+?onMetaFileChanged@AssetManager@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::AssetManager::onMetaFileChanged(class std::basic_string
+?ownerGeneration@AssetDerivedManager@ya@@AEAA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUAssetId@2@@Z  # private: class std::basic_string<char,struct std::char_traits<char>,class std::a
+?parseTextureFormatOverride@AssetManager@ya@@SA?AV?$optional@W4T@EFormat@ya@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # public: static class std::optional<enum ya::EFormat::T> __cdecl ya::AssetManager
+?pendingTextureLoadCount@AssetManager@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::AssetManager::pendingTextureLoadCount(void)
+?refreshOwner@AssetDerivedManager@ya@@QEAAXAEBUAssetId@2@@Z  # public: void __cdecl ya::AssetDerivedManager::refreshOwner(struct ya::AssetId co
+?registerTexture@AssetManager@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV?$shared_ptr@UTexture@ya@@@4@@Z  # public: void __cdecl ya::AssetManager::registerTexture(class std::basic_string<c
+?reloadMeta@AssetManager@ya@@QEAAAEBUAssetMeta@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::AssetMeta const & __ptr64 __cdecl ya::AssetManager::reloadMet
+?resolveTextureImportSettings@AssetManager@ya@@QEAA?AUAssetResolvedTextureImportSettings@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@W4AssetTextureColorSpace@2@@Z  # public: struct ya::AssetResolvedTextureImportSettings __cdecl ya::AssetManager::
+?setFrameTaskSink@AssetManager@ya@@SAXV?$function@$$A6AXV?$function@$$A6AXXZ@std@@@Z@std@@@Z  # public: static void __cdecl ya::AssetManager::setFrameTaskSink(class std::functi
+?setRender@AssetManager@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::AssetManager::setRender(struct ya::IRender * __ptr64) _
+?setRender@PrimitiveMeshCache@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::PrimitiveMeshCache::setRender(struct ya::IRender * __pt
+?size@AssetDerivedManager@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::AssetDerivedManager::size(void)const __ptr6
+?textureColorSpaceName@AssetManager@ya@@SAPEBDW4AssetTextureColorSpace@2@@Z  # public: static char const * __ptr64 __cdecl ya::AssetManager::textureColorSpaceN
+?textureManager@AssetManager@ya@@AEAAAEAVAssetTextureManager@2@XZ  # private: class ya::AssetTextureManager & __ptr64 __cdecl ya::AssetManager::textu
+?textureManager@AssetManager@ya@@AEBAAEBVAssetTextureManager@2@XZ  # private: class ya::AssetTextureManager const & __ptr64 __cdecl ya::AssetManager:
+?texturePayloadTypeName@AssetManager@ya@@SAPEBDW4AssetTexturePayloadType@2@@Z  # public: static char const * __ptr64 __cdecl ya::AssetManager::texturePayloadType
+?textureSourceKindName@AssetManager@ya@@SAPEBDW4AssetTextureSourceKind@2@@Z  # public: static char const * __ptr64 __cdecl ya::AssetManager::textureSourceKindN
+?unload@AssetManager@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::AssetManager::unload(class std::basic_string<char,struc

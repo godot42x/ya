@@ -1,0 +1,30 @@
+# export-contract: ya-rhi-backend-common.dll
+# Every line below is a symbol this module deliberately exports. The gate
+# fails when the built image has one that is not listed (+) or the table
+# lists one the image no longer exports (-).
+# third-party (not judged): 0 symbols from statically linked
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+??0TextureLibrary@ya@@QEAA@XZ  # public: __cdecl ya::TextureLibrary::TextureLibrary(void) __ptr64
+??1TextureLibrary@ya@@UEAA@XZ  # public: virtual __cdecl ya::TextureLibrary::~TextureLibrary(void) __ptr64
+??_7TextureLibrary@ya@@6BIBuiltinTextureSource@1@@  # const ya::TextureLibrary::`vftable'{for `ya::IBuiltinTextureSource'}
+??_7TextureLibrary@ya@@6BIResourceCache@1@@  # const ya::TextureLibrary::`vftable'{for `ya::IResourceCache'}
+?clearCache@TextureLibrary@ya@@UEAAXXZ  # public: virtual void __cdecl ya::TextureLibrary::clearCache(void) __ptr64
+?createSamplers@TextureLibrary@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::TextureLibrary::createSamplers(struct ya::IRender * __p
+?createTextures@TextureLibrary@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::TextureLibrary::createTextures(struct ya::IRender * __p
+?get@TextureLibrary@ya@@SAAEAV12@XZ  # public: static class ya::TextureLibrary & __ptr64 __cdecl ya::TextureLibrary::ge
+?getBlackTexture@TextureLibrary@ya@@QEAA?AU?$Ptr@UTexture@ya@@@2@XZ  # public: struct ya::Ptr<struct ya::Texture> __cdecl ya::TextureLibrary::getBlackT
+?getCacheName@TextureLibrary@ya@@UEBA?AUFName@2@XZ  # public: virtual struct ya::FName __cdecl ya::TextureLibrary::getCacheName(void)c
+?getCheckerboardTexture@TextureLibrary@ya@@QEAA?AV?$shared_ptr@UTexture@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::Texture> __cdecl ya::TextureLibrary::ge
+?getClampLinearSampler@TextureLibrary@ya@@QEAA?AU?$Ptr@USampler@ya@@@2@XZ  # public: struct ya::Ptr<struct ya::Sampler> __cdecl ya::TextureLibrary::getClampL
+?getClampNearestSampler@TextureLibrary@ya@@QEAA?AU?$Ptr@USampler@ya@@@2@XZ  # public: struct ya::Ptr<struct ya::Sampler> __cdecl ya::TextureLibrary::getClampN
+?getDefaultSampler@TextureLibrary@ya@@UEAA?AV?$shared_ptr@USampler@ya@@@std@@XZ  # public: virtual class std::shared_ptr<struct ya::Sampler> __cdecl ya::TextureLib
+?getFlatNormalTexture@TextureLibrary@ya@@QEAA?AU?$Ptr@UTexture@ya@@@2@XZ  # public: struct ya::Ptr<struct ya::Texture> __cdecl ya::TextureLibrary::getFlatNo
+?getLinearSampler@TextureLibrary@ya@@QEAA?AU?$Ptr@USampler@ya@@@2@XZ  # public: struct ya::Ptr<struct ya::Sampler> __cdecl ya::TextureLibrary::getLinear
+?getMultiPixelTexture@TextureLibrary@ya@@QEAA?AU?$Ptr@UTexture@ya@@@2@XZ  # public: struct ya::Ptr<struct ya::Texture> __cdecl ya::TextureLibrary::getMultiP
+?getNearestSampler@TextureLibrary@ya@@QEAA?AU?$Ptr@USampler@ya@@@2@XZ  # public: struct ya::Ptr<struct ya::Sampler> __cdecl ya::TextureLibrary::getNeares
+?getSampler@TextureLibrary@ya@@QEAA?AU?$Ptr@USampler@ya@@@2@W4T@EFilter@2@W44ESamplerAddressMode@2@@Z  # public: struct ya::Ptr<struct ya::Sampler> __cdecl ya::TextureLibrary::getSample
+?getWhiteTexture@TextureLibrary@ya@@UEAA?AV?$shared_ptr@UTexture@ya@@@std@@XZ  # public: virtual class std::shared_ptr<struct ya::Texture> __cdecl ya::TextureLib
+?init@TextureLibrary@ya@@QEAAXPEAUIRender@2@@Z  # public: void __cdecl ya::TextureLibrary::init(struct ya::IRender * __ptr64) __pt
+?shutdown@TextureLibrary@ya@@UEAAXXZ  # public: virtual void __cdecl ya::TextureLibrary::shutdown(void) __ptr64
