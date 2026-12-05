@@ -92,6 +92,15 @@ add_cxflags("/Zc:preprocessor", { force = true })
 4. 收尾运行相关目标与测试，必要时扩展到全量；报告实际平台和未验证的平台，不推断跨机通过。
 5. 若修复涉及公共头/导出/xmake 配置，把新坑补回本 skill 或 memory。
 
+## 专题细节（按需展开）
+
+| 什么时候读 | 文件 |
+| --- | --- |
+| 补导出宏、判断 target 该 shared 还是 static、导出表判红 | [references/exports.md](references/exports.md) |
+| 遇到 C7560 之外的 MSVC 严格模式错、标准库深处的报错 | [references/msvc-strict.md](references/msvc-strict.md) |
+| 首次在新机器上构建、Permission denied、xmake 状态损坏 | [references/windows-build.md](references/windows-build.md) |
+| 怀疑画面不对、要取证渲染差异 | [references/skybox-verification.md](references/skybox-verification.md) |
+
 ## 相关 skills
 
 - `ya-build`：构建、目标、shader 生成、测试入口
