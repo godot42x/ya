@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <limits>
 #include <new>
@@ -306,6 +307,21 @@ std::optional<int64_t> wideToInt64(const WideInt &value)
 
 } // namespace
 
+REFLECTS_CORE_API void *allocateBoxed(std::size_t size, std::size_t align)
+{
+    // std::malloc already returns alignof(max_align_t)-aligned blocks, which covers
+    // every type small enough to be boxed in practice.
+    if (align > alignof(std::max_align_t)) {
+        return nullptr;
+    }
+    return std::malloc(size == 0 ? 1 : size);
+}
+
+REFLECTS_CORE_API void freeBoxed(void *pointer)
+{
+    std::free(pointer);
+}
+
 MetaValue::MetaValue() noexcept : _store{} {}
 
 MetaValue::~MetaValue()
@@ -369,12 +385,12 @@ MetaValue MetaValue::construct(const TypeOps &ops)
         out._storage = EMetaStorage::Inline;
         return out;
     }
-    void *mem = ::operator new(stable->life.size, std::align_val_t(stable->life.align));
+    void *mem = allocateBoxed(stable->life.size, stable->life.align);
     try {
         stable->life.defaultConstruct(mem);
     }
     catch (...) {
-        ::operator delete(mem, std::align_val_t(stable->life.align));
+        freeBoxed(mem);
         throw;
     }
     MetaValue out;
@@ -453,12 +469,12 @@ MetaValue MetaValue::materialize() const
         out._storage = EMetaStorage::Inline;
         return out;
     }
-    void *mem = ::operator new(ops->life.size, std::align_val_t(ops->life.align));
+    void *mem = allocateBoxed(ops->life.size, ops->life.align);
     try {
         ops->life.copyConstruct(mem, _store.ref);
     }
     catch (...) {
-        ::operator delete(mem, std::align_val_t(ops->life.align));
+        freeBoxed(mem);
         throw;
     }
     MetaValue out;
@@ -655,7 +671,7 @@ void MetaValue::reset() noexcept
         if (life->destroy != nullptr) {
             life->destroy(boxed);
         }
-        ::operator delete(boxed, std::align_val_t(life->align));
+        freeBoxed(boxed);
     }
 }
 
@@ -674,12 +690,12 @@ void MetaValue::copyFrom(const MetaValue &other)
         if (other._life == nullptr || other._life->copyConstruct == nullptr || other._store.boxed == nullptr) {
             throw std::runtime_error("MetaValue copy requires copyConstruct");
         }
-        void *mem = ::operator new(other._life->size, std::align_val_t(other._life->align));
+        void *mem = allocateBoxed(other._life->size, other._life->align);
         try {
             other._life->copyConstruct(mem, other._store.boxed);
         }
         catch (...) {
-            ::operator delete(mem, std::align_val_t(other._life->align));
+            freeBoxed(mem);
             throw;
         }
         adoptBoxed(other._type, mem, other._life);

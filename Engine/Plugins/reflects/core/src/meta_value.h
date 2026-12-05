@@ -1,5 +1,6 @@
 #pragma once
 
+
 #include "type_ops.h"
 
 #include <cstddef>
@@ -13,6 +14,13 @@
 
 namespace refl
 {
+
+// Boxed storage crosses images, so it is allocated and released here with one pair.
+// A plain `::operator new` binds to whichever image instantiated the template while
+// the matching delete runs elsewhere; the engine's allocator and a CRT image do not
+// share a heap, so the value would be destroyed into the wrong one.
+REFLECTS_CORE_API void *allocateBoxed(std::size_t size, std::size_t align);
+REFLECTS_CORE_API void  freeBoxed(void *pointer);
 
 inline constexpr size_t kMetaInlineSize  = 32;
 inline constexpr size_t kMetaInlineAlign = 16;
@@ -148,12 +156,12 @@ MetaValue MetaValue::make(T value)
     else {
         static_assert(std::is_copy_constructible_v<U>, "Boxed MetaValue requires a copyable type");
         const MetaLife &life = MetaBoxedLife<U>::table();
-        void           *mem  = ::operator new(sizeof(U), std::align_val_t(alignof(U)));
+        void           *mem  = allocateBoxed(sizeof(U), alignof(U));
         try {
             new (mem) U(std::move(value));
         }
         catch (...) {
-            ::operator delete(mem, std::align_val_t(alignof(U)));
+            freeBoxed(mem);
             throw;
         }
         MetaValue out;

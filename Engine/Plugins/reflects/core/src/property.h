@@ -165,7 +165,7 @@ struct Property : public Field
 
     // Intern a type name. Registration paths use this instead of assigning, so
     // every property of one type shares a single allocation.
-    void setTypeName(std::string name);
+    REFLECTS_CORE_API void setTypeName(std::string name);
 
     // Get property value (typed access via pointer)
     template <typename T>
