@@ -205,8 +205,10 @@ void EditorLayer::onEvent(const Event& event)
             if (keyEvent.getKeyCode() == EKey::Delete) {
                 cmdDeleteSelection();
             }
-            else if (keyEvent.getKeyCode() == EKey::K_D &&
-                     (keyEvent.isCtrlPressed() || keyEvent.isMetaPressed())) {
+            // isPrimaryModifierPressed: Cmd on macOS, Ctrl elsewhere. isMetaPressed
+            // only exists under __APPLE__, so naming it here broke the build on
+            // Windows -- and spelling out Ctrl||Meta duplicated this very helper.
+            else if (keyEvent.getKeyCode() == EKey::K_D && keyEvent.isPrimaryModifierPressed()) {
                 cmdDuplicateSelection();
             }
         }

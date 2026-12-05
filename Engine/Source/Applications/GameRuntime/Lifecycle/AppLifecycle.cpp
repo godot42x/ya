@@ -283,12 +283,13 @@ void App::init(AppDesc ci)
         // above): the renderer binds a device to this pairing, it does not
         // choose it.
         .renderAPI = hostRenderAPI,
-        // The pipeline the first frame runs, decided before anything builds.
-        .renderPipeline = app._ci.pipeline,
+        // The first Visible extent, stated by the host before any View declares one.
         .initialViewExtent = Extent2D{
             .width  = static_cast<uint32_t>(app._ci.width),
             .height = static_cast<uint32_t>(app._ci.height),
         },
+        // The pipeline the first frame runs, decided before anything builds.
+        .renderPipeline = app._ci.pipeline,
         .bEnableRenderDoc = app._ci.bEnableRenderDoc,
         .renderDocDllPath = app._ci.renderDocDllPath,
         .renderDocCaptureOutputDir = app._ci.renderDocCaptureOutputDir,

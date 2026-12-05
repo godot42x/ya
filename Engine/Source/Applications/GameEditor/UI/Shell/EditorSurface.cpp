@@ -114,7 +114,11 @@ void EditorSurface::shutdown()
 {
     closeViewportContextMenu();
     _bViewportRightPressPending = false;
+    // Only macOS installs a native application menu (GUIApplicationMenu.h
+    // is __APPLE__-only), so there is nothing to remove elsewhere.
+#if defined(__APPLE__)
     removeApplicationMenu();
+#endif
     if (_layer && _windowId == kDefaultEditorWindowId) {
         _layer->clearUnsavedGuard();
     }
@@ -201,7 +205,11 @@ void EditorSurface::rebuild(const FEditorSurfaceContext& context)
     _presentSurface = context.presentSurface;
     closeViewportContextMenu();
     _bViewportRightPressPending = false;
+    // Only macOS installs a native application menu (GUIApplicationMenu.h
+    // is __APPLE__-only), so there is nothing to remove elsewhere.
+#if defined(__APPLE__)
     removeApplicationMenu();
+#endif
     _root.reset();
     _titleBar.reset();
     _pageTabBar.reset();

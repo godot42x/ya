@@ -174,6 +174,15 @@ private:
     uint64_t _untitledSerial = 0;
 
 public:
+    // Movable, not copyable: _sessions holds unique_ptrs, so the implicit copy
+    // cannot exist. Declaring that here stops MSVC from instantiating the map's
+    // copy assignment and failing deep inside <list>.
+    EditorDocumentRegistry()                                = default;
+    EditorDocumentRegistry(EditorDocumentRegistry&&) noexcept            = default;
+    EditorDocumentRegistry& operator=(EditorDocumentRegistry&&) noexcept = default;
+    EditorDocumentRegistry(const EditorDocumentRegistry&)            = delete;
+    EditorDocumentRegistry& operator=(const EditorDocumentRegistry&) = delete;
+
     EditorDocumentSession* open(FEditorDocumentId id, EEditorDocumentClosePolicy policy);
     [[nodiscard]] EditorDocumentSession* find(const FEditorDocumentId& id);
     [[nodiscard]] const EditorDocumentSession* find(const FEditorDocumentId& id) const;

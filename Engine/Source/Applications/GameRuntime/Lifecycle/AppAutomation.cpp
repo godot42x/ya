@@ -5,6 +5,8 @@
 #include "Render3D/Terrain/TerrainProcessor.h"
 #include "GameRuntime/App.h"
 #include "GameRuntime/AppRenderServices.h"
+// AppRenderServices only forward-declares RenderRuntime; this TU drives it.
+#include "Render3D/RenderRuntime.h"
 #include "Render3D/Shadow/Common/ShadowSettingsConfig.h"
 #include "Render3D/WorldProbe/WorldProbeRecorder.h"
 #include "GameRuntime/Automation/AppScreenshotCapture.h"

@@ -45,7 +45,7 @@ std::string scenePathForSave(const App& app, const std::string& loadedPath)
     std::error_code error;
     const std::filesystem::path relative =
         std::filesystem::relative(loadedPath, *app.getDesc().projectRoot, error);
-    if (error || relative.empty() || relative.native().starts_with("..")) {
+    if (error || relative.empty() || relative.generic_string().starts_with("..")) {
         return loadedPath;
     }
     return relative.generic_string();
