@@ -30,10 +30,10 @@ namespace
 
 namespace fs = std::filesystem;
 
-constexpr std::string_view kSidecarSuffix = ".ya-meta.json";
+constexpr std::string_view kToolSidecarSuffix = ".ya-meta.json";
 
 // Component-wise containment, so `/a/b` contains `/a/b/c` but not `/a/bc`.
-bool pathHasPrefix(const std::string& root, const std::string& path)
+bool toolPathHasPrefix(const std::string& root, const std::string& path)
 {
     std::error_code ec;
     const fs::path  canonicalRoot  = fs::weakly_canonical(fs::path(root), ec);
@@ -134,8 +134,24 @@ EAssetFindingSeverity severityOf(EAssetDiagnosticCode code)
                                                          : EAssetFindingSeverity::Error;
 }
 
+/// Quote one argument for the shell this host actually has. POSIX wraps in single
+/// quotes and escapes an embedded one as '\''; there is no equivalent escape
+/// inside cmd.exe double quotes, so Windows keeps it simple and refuses the
+/// characters cmd would interpret (a git path containing them is far rarer than
+/// the build ever needing one).
 std::string shellQuoteSingle(const std::string& text)
 {
+#if defined(_WIN32)
+    std::string quoted = "\"";
+    for (char ch : text) {
+        if (ch == '"' || ch == '%' || ch == '^' || ch == '&' || ch == '|' || ch == '<' || ch == '>') {
+            continue;
+        }
+        quoted += (ch == '/') ? '\\' : ch;
+    }
+    quoted += "\"";
+    return quoted;
+#else
     std::string quoted = "'";
     for (char ch : text) {
         if (ch == '\'') {
@@ -147,6 +163,37 @@ std::string shellQuoteSingle(const std::string& text)
     }
     quoted += "'";
     return quoted;
+#endif
+}
+
+/// popen/pclose are POSIX; MSVC spells them with a leading underscore.
+FILE* openCommandPipe(const char* command)
+{
+#if defined(_WIN32)
+    return ::_popen(command, "r");
+#else
+    return ::popen(command, "r");
+#endif
+}
+
+int closeCommandPipe(FILE* pipe)
+{
+#if defined(_WIN32)
+    return ::_pclose(pipe);
+#else
+    return ::pclose(pipe);
+#endif
+}
+
+/// Discard the child's stderr: cmd.exe has no "2>/dev/null", and a bare
+/// "2>NUL" is only valid there.
+const char* commandStderrRedirect()
+{
+#if defined(_WIN32)
+    return " 2>NUL";
+#else
+    return " 2>/dev/null";
+#endif
 }
 
 /// A sidecar whose source file is gone is an error unless the author asked git
@@ -171,12 +218,12 @@ bool isGitIgnored(const std::string& path)
         ec.clear();
         if (fs::is_directory(directory, ec) && !ec) {
             const std::string command = "git -C " + shellQuoteSingle(directory.string()) + " check-ignore -q -- " +
-                                        shellQuoteSingle(absolute.string()) + " 2>/dev/null";
-            FILE* pipe = ::popen(command.c_str(), "r");
+                                        shellQuoteSingle(absolute.string()) + commandStderrRedirect();
+            FILE* pipe = openCommandPipe(command.c_str());
             if (pipe == nullptr) {
                 return false;
             }
-            return ::pclose(pipe) == 0;
+            return closeCommandPipe(pipe) == 0;
         }
         const fs::path parent = directory.parent_path();
         if (parent == directory) {
@@ -381,7 +428,7 @@ void scanContent(const FMounts& mounts, FScanned& out)
 void countAssets(const FScanned& scanned, FAssetCheckReport& report)
 {
     for (const AssetRecord& record : scanned.registry.records()) {
-        if (!scanned.projectRoot.empty() && pathHasPrefix(scanned.projectRoot, record.sourcePath)) {
+        if (!scanned.projectRoot.empty() && toolPathHasPrefix(scanned.projectRoot, record.sourcePath)) {
             report.projectAssetCount += 1;
         }
         else {
@@ -812,7 +859,7 @@ FAssetCheckReport AssetOperations::check()
         const std::string producer = owner.producer.empty() ? "(none)" : owner.producer;
         report.edgesByProducer[producer] += owner.edgeCount;
         for (const std::string& root : report.roots) {
-            if (pathHasPrefix(root, owner.ownerPath)) {
+            if (toolPathHasPrefix(root, owner.ownerPath)) {
                 auto rootEntry = std::find_if(
                     report.edgesByRoot.begin(), report.edgesByRoot.end(),
                     [&root](const std::pair<std::string, std::size_t>& entry) { return entry.first == root; });
@@ -917,7 +964,7 @@ FAssetImportReport AssetOperations::importAll(bool bForce)
             // Engine content is read-only: never create a project-local external
             // sidecar just to make an engine texture importable. Its source-side
             // identity is owned by the engine tree.
-            if (!engineContentRoot.empty() && pathHasPrefix(engineContentRoot, path)) {
+            if (!engineContentRoot.empty() && toolPathHasPrefix(engineContentRoot, path)) {
                 continue;
             }
             if (path.size() > std::string_view(".ya-meta.json").size() &&
@@ -979,7 +1026,7 @@ FAssetImportReport AssetOperations::importAll(bool bForce)
             continue;
         }
         std::string sourceSpelling;
-        if (!engineContentRoot.empty() && pathHasPrefix(engineContentRoot, record.sourcePath) &&
+        if (!engineContentRoot.empty() && toolPathHasPrefix(engineContentRoot, record.sourcePath) &&
             !_options.engineRoot.empty()) {
             std::error_code relativeError;
             const std::filesystem::path relative =
@@ -1550,8 +1597,8 @@ FAssetWriteReport AssetOperations::move(const std::string& sourceSpelling,
         return report;
     }
 
-    const std::string sourceSidecar = source.physical + std::string(kSidecarSuffix);
-    const std::string targetSidecar = target.physical + std::string(kSidecarSuffix);
+    const std::string sourceSidecar = source.physical + std::string(kToolSidecarSuffix);
+    const std::string targetSidecar = target.physical + std::string(kToolSidecarSuffix);
     const bool        bHasSidecar   = std::filesystem::exists(sourceSidecar);
     if (std::filesystem::exists(target.physical)) {
         report.findings.push_back(makeFinding(EAssetFindingSeverity::Error,
@@ -1743,7 +1790,7 @@ FAssetWriteReport AssetOperations::remove(const std::string& spelling, bool bFor
         return report;
     }
 
-    const std::string sourceSidecar = source.physical + std::string(kSidecarSuffix);
+    const std::string sourceSidecar = source.physical + std::string(kToolSidecarSuffix);
     const bool        bHasSidecar   = std::filesystem::exists(sourceSidecar);
     report.steps.push_back("remove " + source.physical);
     if (bHasSidecar) {

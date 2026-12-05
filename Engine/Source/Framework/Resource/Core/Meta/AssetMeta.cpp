@@ -1,6 +1,7 @@
 #include "Resource/Core/Meta/AssetMeta.h"
 
 #include "Core/Common/JsonDocument.h"
+#include "Core/Log.h"
 #include "Core/Os/File.h"
 
 #include <cstdint>

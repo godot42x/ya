@@ -3,8 +3,11 @@
 -- RHI/GUI/Host reach. Model authoring importers (glTF/Assimp) live in
 -- ya-resource-import, which only tools and the editor link.
 target("ya-resource-loader")
-    set_kind(ya_target_kind())
-    ya_std_module("YA_RESOURCE_LOADER_API")
+    -- This module exposes no API of its own: it is the one TinyGLTF decoding TU
+    -- that turns a glb product back into engine data, and its public headers are
+    -- the contracts it already depends on. Built as a shared library it exported
+    -- nothing, so LINK could not open its import library. Static is what it is.
+    set_kind("static")
     add_includedirs("./0_include", { public = true })
     -- The glb decoder is the only translation unit left here; the single-header
     -- implementation stays out of the unity build.

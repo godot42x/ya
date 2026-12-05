@@ -22,7 +22,10 @@ struct AssetRecord;
 class YA_RESOURCE_CORE_API IAssetSlotSource
 {
   public:
-    virtual ~IAssetSlotSource() = default;
+    // Out of line: an inline `= default` destructor emits inside every consumer,
+    // so the DLL never exports the symbol a derived class in another module
+    // needs for its scalar deleting destructor.
+    virtual ~IAssetSlotSource();
 
     virtual AssetSlotHandle acquire(const AssetRecord& record, const std::string& sourcePath, bool bPackaged,
                                     std::string& error) = 0;

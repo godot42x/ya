@@ -127,7 +127,10 @@ AssetSlotHandle AssetDecoderRegistry::decode(const AssetRecord& record, std::str
                     std::string digestError;
                     std::filesystem::path hashPath(sourcePath);
                     if (std::string(sourcePath).find("://") != std::string::npos) {
-                        const std::string translated = VirtualFileSystem::get()->translatePath(std::string(sourcePath));
+                        // translatePath returns a filesystem path; MSVC rejects the implicit
+                        // path->string conversion that other standard libraries accepted.
+                        const std::string translated =
+                            VirtualFileSystem::get()->translatePath(std::string(sourcePath)).string();
                         if (!translated.empty()) {
                             hashPath = translated;
                         }
