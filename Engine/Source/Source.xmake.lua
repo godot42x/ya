@@ -31,7 +31,11 @@ local YA_SOURCE_ROOT = os.scriptdir()
 --- instead of silently degrading to another model.
 function ya_stacktrace_model()
     local mode = get_config("ya_stacktrace")
-    local default = (is_plat("windows") or is_plat("wasm")) and "noop" or "execinfo"
+    -- Windows has no <execinfo.h>, and a Noop model means a crash arrives with no
+    -- stack at all -- which is what made every Windows failure read as "0xc0000005
+    -- somewhere". boost::stacktrace is header-only here and is the one model that
+    -- produces readable frames on MSVC.
+    local default = is_plat("windows") and "boost" or (is_plat("wasm") and "noop" or "execinfo")
     mode = mode or default
     -- execinfo is a POSIX API; a host without <execinfo.h> cannot compile that backend.
     if mode == "execinfo" and (is_plat("windows") or is_plat("wasm")) then

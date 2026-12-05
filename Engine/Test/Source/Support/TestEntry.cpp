@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include "Core/StackTrace.h"
 #include "reflects-core/lib.h"
 #include "Core/Reflection/DeferredInitializer.h"
 #if defined(YA_TEST_RUNNER_INSTALLS_SCRIPT_BACKENDS)
@@ -8,6 +9,10 @@
 // Main 函数
 int main(int argc, char **argv)
 {
+    // Before gtest touches anything: a test that faults must leave a stack behind. gtest's own
+    // SEH path prints an empty one, and the library-level installer cannot be relied on here
+    // (an unreferenced TU is dropped from this image).
+    ya::installFatalSignalHandler();
     ::testing::InitGoogleTest(&argc, argv);
 
     // 初始化 ClassRegistry - 执行所有延迟的静态初始化

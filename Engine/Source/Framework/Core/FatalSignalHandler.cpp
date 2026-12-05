@@ -99,11 +99,158 @@ void installFatalSignalHandler()
 
 } // namespace ya
 
+#elif defined(_WIN32)
+
+#include <Windows.h>
+#include <DbgHelp.h>
+
+#pragma comment(lib, "dbghelp.lib")
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <exception>
+#include <string>
+
+namespace ya
+{
+namespace
+{
+
+/// Walk the stack the OS saved for the faulting thread.
+///
+/// A fresh backtrace() cannot do this: by the time an exception filter runs, the frames BELOW it
+/// are no longer reachable from the current stack pointer. StackWalk64 reads the saved
+/// ContextRecord instead, which is the only thing that still knows them. That is why this door
+/// is separate from StackTrace::capture -- the four models answer "who called me", not "what
+/// faulted".
+void printFaultingStack(HANDLE process, HANDLE thread, CONTEXT* context)
+{
+    if (context == nullptr) {
+        return;
+    }
+    ::SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
+    ::SymInitialize(process, nullptr, TRUE);
+
+    CONTEXT    walk = *context;
+    STACKFRAME64 frame{};
+#if defined(_M_X64)
+    frame.AddrPC.Offset    = walk.Rip;
+    frame.AddrFrame.Offset = walk.Rbp;
+    frame.AddrStack.Offset = walk.Rsp;
+    constexpr DWORD machine = IMAGE_FILE_MACHINE_AMD64;
+#elif defined(_M_ARM64)
+    frame.AddrPC.Offset    = walk.Pc;
+    frame.AddrFrame.Offset = walk.Fp;
+    frame.AddrStack.Offset = walk.Sp;
+    constexpr DWORD machine = IMAGE_FILE_MACHINE_ARM64;
+#else
+    return;
+#endif
+    frame.AddrPC.Mode    = AddrModeFlat;
+    frame.AddrFrame.Mode = AddrModeFlat;
+    frame.AddrStack.Mode = AddrModeFlat;
+
+    for (unsigned index = 0; index < 64; ++index) {
+        if (::StackWalk64(machine, process, thread, &frame, &walk, nullptr, ::SymFunctionTableAccess64,
+                          ::SymGetModuleBase64, nullptr) == FALSE) {
+            break;
+        }
+        if (frame.AddrPC.Offset == 0) {
+            break;
+        }
+        alignas(SYMBOL_INFO) char storage[sizeof(SYMBOL_INFO) + MAX_SYM_NAME]{};
+        auto* symbol         = reinterpret_cast<SYMBOL_INFO*>(storage);
+        symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
+        symbol->MaxNameLen   = MAX_SYM_NAME;
+        DWORD64 displacement = 0;
+        if (::SymFromAddr(process, frame.AddrPC.Offset, &displacement, symbol) != FALSE) {
+            std::fprintf(stderr, "#%u %s + 0x%llx\n", index, symbol->Name,
+                         static_cast<unsigned long long>(displacement));
+        }
+        else {
+            std::fprintf(stderr, "#%u 0x%llx\n", index, static_cast<unsigned long long>(frame.AddrPC.Offset));
+        }
+    }
+    std::fflush(stderr);
+}
+
+LONG WINAPI unhandledExceptionFilter(EXCEPTION_POINTERS* info)
+{
+    const DWORD code = info != nullptr && info->ExceptionRecord != nullptr ? info->ExceptionRecord->ExceptionCode : 0;
+    std::fprintf(stderr, "\n=== fatal exception 0x%08lX: faulting stack ===\n", static_cast<unsigned long>(code));
+    std::fflush(stderr);
+    if (info != nullptr && info->ContextRecord != nullptr) {
+        const HANDLE thread = ::OpenThread(THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE,
+                                           ::GetCurrentThreadId());
+        printFaultingStack(::GetCurrentProcess(), thread != nullptr ? thread : ::GetCurrentThread(),
+                           info->ContextRecord);
+        if (thread != nullptr) {
+            ::CloseHandle(thread);
+        }
+    }
+    // EXCEPTION_CONTINUE_SEARCH keeps the default behaviour: the process still dies from the
+    // original exception, so the exit status a supervisor sees is unchanged.
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+void terminateHandler()
+{
+    if (auto current = std::current_exception()) {
+        try {
+            std::rethrow_exception(current);
+        }
+        catch (const std::exception& error) {
+            std::fprintf(stderr, "\n=== uncaught exception: %s ===\n", error.what());
+        }
+        catch (...) {
+            std::fprintf(stderr, "\n=== uncaught exception: not a std::exception ===\n");
+        }
+    }
+    else {
+        std::fprintf(stderr, "\n=== terminate without an active exception ===\n");
+    }
+    const StackTrace   trace = StackTrace::capture(2, 64);
+    const std::string  text  = trace.toString();
+    std::fputs(text.c_str(), stderr);
+    std::fflush(stderr);
+    std::abort();
+}
+
+} // namespace
+
+void installFatalSignalHandler()
+{
+    if (const char* opt = std::getenv("YA_CRASH_STACK"); opt != nullptr && std::strcmp(opt, "0") == 0) {
+        return;
+    }
+    std::set_terminate(terminateHandler);
+    ::SetUnhandledExceptionFilter(unhandledExceptionFilter);
+}
+
+} // namespace ya
+
 #else
 
 namespace ya
 {
 void installFatalSignalHandler() {}
 }
+
+
+namespace
+{
+/// Installed when this module loads, not when a runtime starts: a crash in a test binary that
+/// never builds an App is exactly the crash with no stack today. A no-op until the environment
+/// opts out (`YA_CRASH_STACK=0`), so a debugger that wants the raw fault keeps it.
+struct CrashHandlerBootstrap
+{
+    CrashHandlerBootstrap() { installFatalSignalHandler(); }
+    // Static objects live until process exit; running it earlier is the only requirement.
+};
+
+// Deliberately a namespace-scope object in its own TU: nothing else here may depend on its order.
+const CrashHandlerBootstrap g_crashHandlerBootstrap;
+} // namespace
 
 #endif
