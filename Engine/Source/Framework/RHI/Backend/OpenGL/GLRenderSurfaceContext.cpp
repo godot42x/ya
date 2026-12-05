@@ -103,8 +103,8 @@ bool GLRenderSurfaceContext::buildPresentationImages(IRenderResourceFactory& fac
             .format    = _swapchain.getFormat(),
             .usage     = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled |
                                                      EImageUsage::TransferSrc),
-            .mipLevels = 1,
             .layerCount = 1,
+            .mipLevels  = 1,
         });
     if (!image) {
         return false;
