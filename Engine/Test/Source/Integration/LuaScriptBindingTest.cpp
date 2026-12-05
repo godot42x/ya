@@ -49,7 +49,7 @@ TEST_F(LuaScriptBindingTest, ReflectedMembersReachTheComponents)
         camera.bPrimary = true
         return entity:getName(), t.position.y, entity:hasCamera(), camera.projection
     )");
-    ASSERT_TRUE(result.valid()) << sol::error(result).what();
+    ASSERT_TRUE(result.valid()) << result.get<sol::error>().what();
     EXPECT_EQ(result.get<std::string>(0), "Hero");
     EXPECT_DOUBLE_EQ(result.get<double>(1), 2.0);
     EXPECT_TRUE(result.get<bool>(2));
@@ -70,7 +70,7 @@ TEST_F(LuaScriptBindingTest, MissingComponentIsNilAndRefsCompareByIdentity)
         local b = entity:get("TransformComponent")
         return entity:getCamera() == nil, a == b, a ~= entity
     )");
-    ASSERT_TRUE(result.valid()) << sol::error(result).what();
+    ASSERT_TRUE(result.valid()) << result.get<sol::error>().what();
     EXPECT_TRUE(result.get<bool>(0));
     EXPECT_TRUE(result.get<bool>(1));
     EXPECT_TRUE(result.get<bool>(2));
@@ -86,7 +86,7 @@ TEST_F(LuaScriptBindingTest, MembersAreCachedPerType)
         return rawequal(getName, entity.getName), rawequal(getName, other.getName), getName(other),
                rawequal(a.getPosition, b.getPosition), b.position.x, getmetatable(entity)
     )");
-    ASSERT_TRUE(result.valid()) << sol::error(result).what();
+    ASSERT_TRUE(result.valid()) << result.get<sol::error>().what();
     EXPECT_TRUE(result.get<bool>(0));
     EXPECT_TRUE(result.get<bool>(1));
     EXPECT_EQ(result.get<std::string>(2), "Other");
@@ -112,21 +112,21 @@ TEST_F(LuaScriptBindingTest, ModuleFunctionsBecomeGlobalTables)
 
     const auto result = lua.safe_script("return probeLua.sum(1, 2), probeLua.echo(entity) == entity, probeLua.kept",
                                         sol::script_pass_on_error);
-    ASSERT_TRUE(result.valid()) << sol::error(result).what();
+    ASSERT_TRUE(result.valid()) << result.get<sol::error>().what();
     EXPECT_DOUBLE_EQ(result.get<double>(0), 3.0);
     EXPECT_TRUE(result.get<bool>(1));
     EXPECT_TRUE(result.get<bool>(2));
 
     const auto failed = lua.safe_script("probeLua.fail()", sol::script_pass_on_error);
     ASSERT_FALSE(failed.valid());
-    EXPECT_NE(std::string(sol::error(failed).what()).find("probeLua.fail: boom"), std::string::npos);
+    EXPECT_NE(std::string(failed.get<sol::error>().what()).find("probeLua.fail: boom"), std::string::npos);
 }
 
 TEST_F(LuaScriptBindingTest, PlainTableMethodArgumentRaises)
 {
     const auto result = run("return entity:getTransform():setRotation({})");
     ASSERT_FALSE(result.valid());
-    EXPECT_NE(std::string(sol::error(result).what()).find("cannot be passed"), std::string::npos);
+    EXPECT_NE(std::string(result.get<sol::error>().what()).find("cannot be passed"), std::string::npos);
 }
 
 TEST_F(LuaScriptBindingTest, MistakesRaiseLuaErrors)
@@ -152,7 +152,7 @@ TEST_F(LuaScriptBindingTest, DestroyedEntityRaisesInsteadOfDangling)
 
     const auto name = run("return entity:getName()");
     ASSERT_FALSE(name.valid());
-    EXPECT_NE(std::string(sol::error(name).what()).find("no longer exists"), std::string::npos);
+    EXPECT_NE(std::string(name.get<sol::error>().what()).find("no longer exists"), std::string::npos);
     EXPECT_FALSE(run("return transform.position").valid());
 }
 
@@ -176,7 +176,7 @@ TEST_F(LuaScriptBindingTest, ComponentFieldWriteRoutesThroughTheSceneEditFunnel)
         camera.bPrimary = true
         return camera.bPrimary
     )");
-    ASSERT_TRUE(result.valid()) << sol::error(result).what();
+    ASSERT_TRUE(result.valid()) << result.get<sol::error>().what();
     EXPECT_TRUE(result.get<bool>(0));
     EXPECT_TRUE(camera->bPrimary);
     EXPECT_EQ(edits, 1);
@@ -202,7 +202,7 @@ TEST_F(LuaScriptBindingTest, ComponentMethodCallRoutesThroughTheSceneEditFunnel)
         local t = entity:getTransform()
         return t:getPosition().x
     )");
-    ASSERT_TRUE(read.valid()) << sol::error(read).what();
+    ASSERT_TRUE(read.valid()) << read.get<sol::error>().what();
     EXPECT_DOUBLE_EQ(read.get<double>(0), 0.0);
     EXPECT_EQ(edits, 0);
 
@@ -211,7 +211,7 @@ TEST_F(LuaScriptBindingTest, ComponentMethodCallRoutesThroughTheSceneEditFunnel)
         t:setPosition(Vec3.new(4, 5, 6))
         return t:getPosition().y
     )");
-    ASSERT_TRUE(write.valid()) << sol::error(write).what();
+    ASSERT_TRUE(write.valid()) << write.get<sol::error>().what();
     EXPECT_DOUBLE_EQ(write.get<double>(0), 5.0);
     EXPECT_EQ(transform->getPosition(), glm::vec3(4.0f, 5.0f, 6.0f));
     EXPECT_EQ(edits, 1);
@@ -245,7 +245,7 @@ TEST_F(LuaScriptBindingTest, TilemapQueryFaceReachesLua)
         local cell = map:worldToCell(Vec2.new(2.5, 1.5))
         return cell.x, cell.y, map:isSolid(2, 1), map:isSolid(0, 0), map:isSolid(-1, 0)
     )");
-    ASSERT_TRUE(result.valid()) << sol::error(result).what();
+    ASSERT_TRUE(result.valid()) << result.get<sol::error>().what();
     EXPECT_FLOAT_EQ(result.get<double>(0), 2.0);
     EXPECT_FLOAT_EQ(result.get<double>(1), 1.0);
     EXPECT_TRUE(result.get<bool>(2));

@@ -100,7 +100,7 @@ TEST(LuaEntityScriptCallTest, FirstScriptDefiningTheNameAnswers)
 
     world.lua.lua()["target"] = LuaScriptObject{script::entityRef(npc)};
     const auto result         = world.lua.lua().safe_script("return target:call('greet', 'hi')", sol::script_pass_on_error);
-    ASSERT_TRUE(result.valid()) << sol::error(result).what();
+    ASSERT_TRUE(result.valid()) << result.get<sol::error>().what();
     EXPECT_EQ(result.get<std::string>(0), "hello hi");
     EXPECT_EQ(world.takeTrace(), (std::vector<std::string>{"greet:hi:Npc"}));
 }
@@ -117,11 +117,11 @@ TEST(LuaEntityScriptCallTest, MissingFunctionIsNilAndArgsCross)
 
     world.lua.lua()["target"] = LuaScriptObject{script::entityRef(npc)};
     const auto summed         = world.lua.lua().safe_script("return target:call('sum', 20, 22)", sol::script_pass_on_error);
-    ASSERT_TRUE(summed.valid()) << sol::error(summed).what();
+    ASSERT_TRUE(summed.valid()) << summed.get<sol::error>().what();
     EXPECT_EQ(summed.get<int>(0), 42);
 
     const auto missing = world.lua.lua().safe_script("return target:call('onInteract')", sol::script_pass_on_error);
-    ASSERT_TRUE(missing.valid()) << sol::error(missing).what();
+    ASSERT_TRUE(missing.valid()) << missing.get<sol::error>().what();
     EXPECT_EQ(missing.get<sol::object>(0).get_type(), sol::type::lua_nil);
 }
 
@@ -140,7 +140,7 @@ TEST(LuaEntityScriptCallTest, TargetErrorRaisesAtTheCaller)
     // calling script can tell a bug from a quiet target.
     const auto result = world.lua.lua().safe_script(
         "local ok, err = pcall(function() return target:call('boom') end); return ok, err", sol::script_pass_on_error);
-    ASSERT_TRUE(result.valid()) << sol::error(result).what();
+    ASSERT_TRUE(result.valid()) << result.get<sol::error>().what();
     EXPECT_FALSE(result.get<bool>(0));
     EXPECT_NE(std::string(result.get<std::string>(1)).find("kaboom"), std::string::npos);
 }
@@ -215,7 +215,7 @@ local again = world.scriptOf(target)
 return rawequal(s, again), again.extra, again:ping(), again.entity:getName(), again.tag
 )",
                                                      sol::script_pass_on_error);
-    ASSERT_TRUE(result.valid()) << sol::error(result).what();
+    ASSERT_TRUE(result.valid()) << result.get<sol::error>().what();
     EXPECT_TRUE(result.get<bool>(0));
     EXPECT_EQ(result.get<int>(1), 7);
     EXPECT_EQ(result.get<std::string>(2), "hi");
@@ -237,7 +237,7 @@ TEST(LuaEntityScriptCallTest, ScriptOfWrongMethodIsAttemptToCallNil)
     const auto result = world.lua.lua().safe_script("local s = world.scriptOf(target); return s:noSuch()",
                                                      sol::script_pass_on_error);
     ASSERT_FALSE(result.valid());
-    EXPECT_NE(std::string(sol::error(result).what()).find("attempt to call"), std::string::npos);
+    EXPECT_NE(std::string(result.get<sol::error>().what()).find("attempt to call"), std::string::npos);
 }
 
 TEST(LuaEntityScriptCallTest, ScriptOfWithoutAScriptIsNil)
@@ -252,7 +252,7 @@ TEST(LuaEntityScriptCallTest, ScriptOfWithoutAScriptIsNil)
 
     const auto result = world.lua.lua().safe_script(
         "return world.scriptOf(bare) == nil, world.scriptOf(pending) == nil", sol::script_pass_on_error);
-    ASSERT_TRUE(result.valid()) << sol::error(result).what();
+    ASSERT_TRUE(result.valid()) << result.get<sol::error>().what();
     EXPECT_TRUE(result.get<bool>(0));
     EXPECT_TRUE(result.get<bool>(1)) << "an attached script that has not loaded is nil";
 }
@@ -279,7 +279,7 @@ local miss = world.scriptOf(target, "Test/Scripts/missing.lua")
 return any.tag, picked.tag, picked:fromBack(), same.tag, miss == nil
 )",
                                                      sol::script_pass_on_error);
-    ASSERT_TRUE(result.valid()) << sol::error(result).what();
+    ASSERT_TRUE(result.valid()) << result.get<sol::error>().what();
     EXPECT_EQ(result.get<std::string>(0), "front");
     EXPECT_EQ(result.get<std::string>(1), "back");
     EXPECT_TRUE(result.get<bool>(2));
@@ -301,7 +301,7 @@ TEST(LuaEntityScriptCallTest, ScriptOfAfterHotReloadIsANewTable)
 
     const auto grabbed = world.lua.lua().safe_script("old = world.scriptOf(target); old.generation = 9; return old:ping()",
                                                       sol::script_pass_on_error);
-    ASSERT_TRUE(grabbed.valid()) << sol::error(grabbed).what();
+    ASSERT_TRUE(grabbed.valid()) << grabbed.get<sol::error>().what();
     EXPECT_EQ(grabbed.get<int>(0), 9);
 
     world.sources[path] = "local S = { generation = 2 }\n"
@@ -314,7 +314,7 @@ local now = world.scriptOf(target)
 return rawequal(old, now), old.generation, now.generation, now:ping(), now.entity:getName()
 )",
                                                      sol::script_pass_on_error);
-    ASSERT_TRUE(result.valid()) << sol::error(result).what();
+    ASSERT_TRUE(result.valid()) << result.get<sol::error>().what();
     EXPECT_FALSE(result.get<bool>(0)) << "hot reload replaces the self table";
     EXPECT_EQ(result.get<int>(1), 9) << "the table the caller already holds is unchanged";
     EXPECT_EQ(result.get<int>(2), 2);

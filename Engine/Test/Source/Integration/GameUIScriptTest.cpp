@@ -559,7 +559,7 @@ return S
         R"(ui.get("HUD"):find("Go").onClicked:add(owner, {}))",
         sol::script_pass_on_error);
     ASSERT_FALSE(result.valid());
-    EXPECT_NE(std::string(sol::error(result).what()).find("a Lua table cannot be passed"), std::string::npos);
+    EXPECT_NE(std::string(result.get<sol::error>().what()).find("a Lua table cannot be passed"), std::string::npos);
 }
 
 TEST(GameUIScriptTest, SpawnedButtonCanBeListenedToBeforeItIsAttached)

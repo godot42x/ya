@@ -212,7 +212,9 @@ struct YA_RENDER_3D_API EnvironmentLightingProcessor : public ISystem
     ///
     /// A SceneWork *is* one Scene's state, so the entity-scoped queries below
     /// are unambiguous without asking which Scene is current.
-    struct SceneWork : DerivedSceneWork
+    // A nested type does not inherit the enclosing class's dll interface; the tests
+    // construct one directly, so it carries the macro itself.
+    struct YA_RENDER_3D_API SceneWork : DerivedSceneWork
     {
         std::unordered_map<entt::entity, SkyboxRuntimeState>              skyboxStates;
         std::unordered_map<entt::entity, EnvironmentLightingRuntimeState> environmentStates;

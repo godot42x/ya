@@ -81,15 +81,15 @@ TEST_F(LuaModulePathTest, AppendsHostRootsAndKeepsExistingEntries)
     EXPECT_EQ(path.find("://"), std::string::npos) << path;
 
     const auto base = _lua.safe_script("return require('ScriptBase')", sol::script_pass_on_error);
-    ASSERT_TRUE(base.valid()) << sol::error(base).what();
+    ASSERT_TRUE(base.valid()) << base.get<sol::error>().what();
     EXPECT_EQ(base.get<std::string>(), "base");
 
     const auto quests = _lua.safe_script("return require('Quests')", sol::script_pass_on_error);
-    ASSERT_TRUE(quests.valid()) << sol::error(quests).what();
+    ASSERT_TRUE(quests.valid()) << quests.get<sol::error>().what();
     EXPECT_EQ(quests.get<std::string>(), "quests");
 
     const auto mod = _lua.safe_script("return require('Deep.Mod')", sol::script_pass_on_error);
-    ASSERT_TRUE(mod.valid()) << sol::error(mod).what();
+    ASSERT_TRUE(mod.valid()) << mod.get<sol::error>().what();
     EXPECT_EQ(mod.get<std::string>(), "mod");
 }
 
@@ -101,7 +101,7 @@ TEST_F(LuaModulePathTest, ProjectContentDirComesFromTheMountNotALiteral)
     EXPECT_NE(path.find((_root / "Content" / "Scripts").generic_string()), std::string::npos) << path;
 
     const auto result = _lua.safe_script("return require('Quests')", sol::script_pass_on_error);
-    ASSERT_TRUE(result.valid()) << sol::error(result).what();
+    ASSERT_TRUE(result.valid()) << result.get<sol::error>().what();
     EXPECT_EQ(result.get<int>(), 7);
 }
 

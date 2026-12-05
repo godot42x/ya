@@ -65,10 +65,10 @@ struct YA_CORE_API ScriptApiRegistry
     /// ScriptApiRegistry.cpp -- is what makes it so; without one, `invoke`'s
     /// `catch (const Error&)` falls through to `std::exception` in a release
     /// build and the message comes back prefixed instead of as written.
-    struct Error : std::runtime_error
+    struct YA_CORE_API Error : std::runtime_error
     {
         explicit Error(const std::string& message) : std::runtime_error(message) {}
-        ~Error();
+        ~Error() override;
     };
 
     void setActiveSceneProvider(ActiveSceneProvider provider) { _activeSceneProvider = std::move(provider); }

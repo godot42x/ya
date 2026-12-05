@@ -23,6 +23,15 @@
 #include <cstdint>
 #include <string>
 
+// A compiler barrier that both toolchains understand. `asm volatile` is a GCC/Clang
+// extension; MSVC only has the intrinsics.
+#if defined(_MSC_VER)
+#include <intrin.h>
+#define YA_COMPILER_BARRIER() _ReadWriteBarrier()
+#else
+#define YA_COMPILER_BARRIER() asm volatile("" ::: "memory")
+#endif
+
 namespace ya::offsetbench
 {
 
@@ -124,7 +133,7 @@ TEST(ReflectionOffsetFastpathMicrobench, DISABLED_MemberOffset)
     const auto offset = static_cast<std::size_t>(addr - base);
 
     for (int i = 0; i < kWarmup; ++i) {
-        asm volatile("" ::: "memory");
+        YA_COMPILER_BARRIER();
     }
     const auto start = std::chrono::steady_clock::now();
     // A plain pointer add is not observable, so the loop would vanish. The
@@ -133,7 +142,7 @@ TEST(ReflectionOffsetFastpathMicrobench, DISABLED_MemberOffset)
     std::size_t          mutableOffset = offset;
     for (int i = 0; i < kIterations; ++i) {
         sink = mutableOffset;
-        asm volatile("" : "+r"(mutableOffset) : : "memory");
+        YA_COMPILER_BARRIER();
     }
     report("memberOffset_ns", nanosecondsPerOp(std::chrono::steady_clock::now() - start));
     (void)sink;

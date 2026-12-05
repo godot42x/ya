@@ -22,7 +22,16 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+
+// A process id names a scratch directory; POSIX and Windows spell the call
+// differently, and neither header is portable.
+#if defined(_WIN32)
+#include <process.h>
+#define YA_TEST_GETPID() ::_getpid()
+#else
 #include <unistd.h>
+#define YA_TEST_GETPID() ::getpid()
+#endif
 
 namespace ya
 {
@@ -55,7 +64,7 @@ std::unique_ptr<FWorkspace> makeWorkspace(const std::string& fixture, const std:
 {
     auto workspace = std::make_unique<FWorkspace>();
     workspace->root = fs::temp_directory_path() /
-                      ("ya-gltf-import-" + std::to_string(::getpid()) + "-" + fixture + suffix);
+                      ("ya-gltf-import-" + std::to_string(YA_TEST_GETPID()) + "-" + fixture + suffix);
     std::error_code ec;
     fs::remove_all(workspace->root, ec);
     fs::create_directories(workspace->root);

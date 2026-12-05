@@ -121,7 +121,7 @@ if get_config("ya_profile") ~= "gui" then
         remove_files("./Source/ShaderGlslGen/*.cpp")
         add_includedirs("./Source/Support")
 
-        add_deps("ya-engine", "ya-module-fixture", "ya-game-editor", "ya-resource-import")
+        add_deps("ya-engine", "ya-module-fixture", "ya-game-editor", "ya-resource-import", "ya-render-3d")
         -- The engine tests drive the App shell directly.
         add_deps("ya-game-runtime")
         -- Physics2D tests include the module's public header directly; the

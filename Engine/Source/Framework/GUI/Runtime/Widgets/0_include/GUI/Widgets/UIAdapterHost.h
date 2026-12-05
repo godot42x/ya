@@ -13,7 +13,10 @@ namespace ya
 /// retained subtree once and later issue changed-only patches against the same
 /// live root. The host owns no adapter-specific diff/model logic: it only
 /// bridges mount / patch / unmount to the existing WidgetTree kernel.
-class YA_GUI_API UIAdapterHost
+// Header-only on purpose: every member is defined here, so a consumer either
+// inlines the call or needs a definition the widgets image never exports. Marking
+// it YA_GUI_API made MSVC emit a dllimport reference that nothing satisfies.
+class UIAdapterHost
 {
   public:
     UIAdapterHost(WidgetTree& tree, UIElement& parent) : _tree(tree), _parent(parent) {}

@@ -588,7 +588,7 @@ TEST_F(ReflectionRuntimeBaselineFixture, LuaVisibleForms)
         local r = obj.rect
         return p.x, p.y, p.z, type(p), r.x, r.y, r.w, r.h, type(r), type(obj), obj.mood, obj.label
     )", sol::script_pass_on_error);
-    ASSERT_TRUE(read.valid()) << sol::error(read).what();
+    ASSERT_TRUE(read.valid()) << read.get<sol::error>().what();
     EXPECT_DOUBLE_EQ(read.get<double>(0), 1.0);
     EXPECT_DOUBLE_EQ(read.get<double>(1), 2.0);
     EXPECT_DOUBLE_EQ(read.get<double>(2), 3.0);
@@ -610,7 +610,7 @@ TEST_F(ReflectionRuntimeBaselineFixture, LuaVisibleForms)
         obj.mood = "Calm"
         return obj:bump(2), obj.position.x
     )", sol::script_pass_on_error);
-    ASSERT_TRUE(write.valid()) << sol::error(write).what();
+    ASSERT_TRUE(write.valid()) << write.get<sol::error>().what();
     EXPECT_EQ(write.get<int64_t>(0), 9);
     EXPECT_DOUBLE_EQ(write.get<double>(1), 4.0);
     EXPECT_EQ(sample().position, glm::vec3(4.0f, 5.0f, 6.0f));

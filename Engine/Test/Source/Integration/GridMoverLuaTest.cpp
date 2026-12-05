@@ -46,7 +46,7 @@ TEST(GridMoverLuaTest, CasesPassUnderLua54)
     lua.script("arg = { [0] = YA_GRID_MOVER_SCRIPT }");
 
     const sol::protected_function_result result = lua.safe_script_file(script.generic_string(), sol::script_pass_on_error);
-    ASSERT_TRUE(result.valid()) << sol::error(result).what();
+    ASSERT_TRUE(result.valid()) << result.get<sol::error>().what();
 }
 
 } // namespace

@@ -18,6 +18,10 @@ namespace ya
 // symbol+offset (not raw addresses) for the innermost frames.
 TEST(StackTraceTest, CaptureResolvesSymbols)
 {
+#if defined(YA_STACKTRACE_MODEL_NOOP)
+    // A Noop build -- the Windows default -- promises an empty trace, not frames.
+    GTEST_SKIP() << "this build links the Noop model";
+#endif
     const StackTrace trace = StackTrace::capture(0, 16);
     ASSERT_GT(trace.frames().size(), 0u);
 
@@ -34,6 +38,9 @@ TEST(StackTraceTest, CaptureResolvesSymbols)
 
 TEST(StackTraceTest, FramesAndToStringAgree)
 {
+#if defined(YA_STACKTRACE_MODEL_NOOP)
+    GTEST_SKIP() << "this build links the Noop model";
+#endif
     const StackTrace  trace = StackTrace::capture(1, 8);
     const std::string text  = trace.toString();
     EXPECT_FALSE(text.empty());
