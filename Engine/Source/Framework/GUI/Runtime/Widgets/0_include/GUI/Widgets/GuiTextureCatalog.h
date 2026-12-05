@@ -83,6 +83,14 @@ class YA_GUI_API FGuiTextureCatalog
 public:
     FGuiTextureCatalog();
 
+    // Not copyable: the entries are unique_ptrs and each cached lookup is bound to
+    // this catalog's live source. Naming the deletion stops MSVC from instantiating the
+    // unordered_map copy constructor, which cannot work for a move-only mapped type.
+    FGuiTextureCatalog(const FGuiTextureCatalog&) = delete;
+    FGuiTextureCatalog& operator=(const FGuiTextureCatalog&) = delete;
+    FGuiTextureCatalog(FGuiTextureCatalog&&) = delete;
+    FGuiTextureCatalog& operator=(FGuiTextureCatalog&&) = delete;
+
     void setSource(IGuiTextureSource* source) { _source = source; }
     [[nodiscard]] IGuiTextureSource* getSource() const { return _source; }
     /// Thread that constructed this catalog (WidgetTree ctor / test thread).

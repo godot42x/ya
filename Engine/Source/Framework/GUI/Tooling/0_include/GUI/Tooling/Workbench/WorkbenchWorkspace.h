@@ -22,7 +22,7 @@ struct FWorkbenchItem
     glm::vec2   size     = {140.0f, 90.0f};
 };
 
-struct YA_GUI_API FWorkbenchWorkspace
+struct YA_GUI_TOOLING_API FWorkbenchWorkspace
 {
     std::vector<FWorkbenchItem> items;
     std::string                 selectedId;

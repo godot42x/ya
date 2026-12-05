@@ -20,7 +20,7 @@ namespace ya
 /// One extra window's session (`IGUIWindowSession` itself lives in
 /// `IGUIWindowSession.h`, because the GUI app's startup window is one too).
 /// Owned by `GUIWindowManager`.
-class YA_GUI_API GUIWindowSession final : public IGUIWindowSession
+class YA_GUI_HOST_API GUIWindowSession final : public IGUIWindowSession
 {
   public:
     GUIWindowId                          windowId = 0;
@@ -59,7 +59,7 @@ class YA_GUI_API GUIWindowSession final : public IGUIWindowSession
 /// Framework window lifecycle. GameEditor must not implement this.
 /// This interface never names dock types. Native dock placement is a Host
 /// adapter over `createSession` (`GUIDockNativePlacement.h`).
-class YA_GUI_API IGUIWindowCoordinator
+class YA_GUI_HOST_API IGUIWindowCoordinator
 {
   public:
     virtual ~IGUIWindowCoordinator() = default;

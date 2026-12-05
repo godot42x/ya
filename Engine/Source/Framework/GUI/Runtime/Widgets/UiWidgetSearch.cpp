@@ -152,13 +152,13 @@ void collect(const UIElement& element, const UiWidgetQuery& query, std::vector<U
             .y       = rect.pos.y,
             .width   = rect.extent.x,
             .height  = rect.extent.y,
-            .visible       = isVisibleOnScreen(element),
-            .enabled       = isEnabledForInput(element),
             .visibleX      = visible.pos.x,
             .visibleY      = visible.pos.y,
             .visibleWidth  = visible.extent.x,
             .visibleHeight = visible.extent.y,
             .clipped       = clipped,
+            .visible       = isVisibleOnScreen(element),
+            .enabled       = isEnabledForInput(element),
         });
         if (out.size() >= query.limit) {
             return;

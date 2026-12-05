@@ -156,7 +156,7 @@ void walkComposeClipRuns(const UIFrameSnapshot&    snapshot,
     }
 }
 
-[[nodiscard]] YA_GUI_API FUIFrameComposeReplayStats
+[[nodiscard]] YA_GUI_COMPOSE_API FUIFrameComposeReplayStats
 measureUIFrameComposeReplay(const UIFrameSnapshot& snapshot);
 
 } // namespace ya

@@ -69,7 +69,10 @@ struct YA_GUI_API UIMenu : public UIPopupOverlay
     YA_REFLECT_FIELD(_fontSize, .instanceEditable())
     YA_REFLECT_END()
 
-    struct FItem
+    // Nested types do not inherit the enclosing class's dll interface: without the
+    // macro, fromAction (defined in Menu.cpp) never reaches the export table and a
+    // consumer in another DLL fails to link.
+    struct YA_GUI_API FItem
     {
         std::string                                  label;
         std::function<void()>                        action;

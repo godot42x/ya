@@ -25,7 +25,7 @@ struct FGUIHeadlessHostConfig
     bool bPerfTelemetry = false;
 };
 
-class YA_GUI_API GUIHeadlessHost final : public IAppLoopDelegate
+class YA_GUI_HOST_API GUIHeadlessHost final : public IAppLoopDelegate
 {
 public:
     GUIHeadlessHost(const FGUIHeadlessHostConfig& config, IGUIAppDelegate& delegate);

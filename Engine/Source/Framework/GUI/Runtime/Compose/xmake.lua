@@ -2,7 +2,12 @@
 -- composition is used.
 target("ya-gui-compose")
     set_kind(ya_target_kind())
-    ya_std_module("YA_GUI_API")
+    -- Its own export macro, not YA_GUI_API: ya-gui-widgets carries that one and
+    -- publishes it as interface, so a second target using it compiled with
+    -- "=EXPORT_BUILD" followed by "=EXPORT_IMPORT" and every class here became
+    -- dllimport -- the DLL exported no symbols at all and LINK could not open
+    -- its import library. One macro, one owning target.
+    ya_std_module("YA_GUI_COMPOSE_API")
     add_includedirs("./0_include", { public = true })
     add_files("*.cpp")
     add_headerfiles("./0_include/**.h", { public = true })

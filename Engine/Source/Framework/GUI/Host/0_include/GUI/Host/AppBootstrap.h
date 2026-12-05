@@ -10,7 +10,7 @@ namespace ya
 /// Process-local bootstrap for a GUI host. It deliberately chooses no file
 /// system: VFS mounts are composed by the game/editor runtime, so a standalone
 /// GUI application links ya-gui-host without an asset-provider dependency.
-class YA_GUI_API AppBootstrap
+class YA_GUI_HOST_API AppBootstrap
 {
   public:
     static void initializeProcessCore();

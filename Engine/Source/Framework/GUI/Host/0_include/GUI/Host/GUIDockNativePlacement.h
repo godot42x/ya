@@ -10,7 +10,7 @@ namespace ya
 /// Window coordinator APIs never name dock types. Overlay placements return 0.
 /// Does not migrate live widgets across trees (MW-703). The new window keeps
 /// the standard OS chrome unless the caller opts into a mode explicitly.
-[[nodiscard]] YA_GUI_API GUIWindowId realizeNativeDockPlacement(IGUIWindowCoordinator& coordinator,
+[[nodiscard]] YA_GUI_HOST_API GUIWindowId realizeNativeDockPlacement(IGUIWindowCoordinator& coordinator,
                                                      FDockContext&          dock,
                                                      FDockFloatingWindowId  placementId,
                                                      IGUIAppDelegate&       content,

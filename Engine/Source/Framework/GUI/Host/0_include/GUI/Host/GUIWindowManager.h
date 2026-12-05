@@ -24,7 +24,7 @@ namespace ya
 /// not call `IRender::create`. This manager holds the windows opened after the
 /// startup one; the startup window is a session too (`GUIWindowHost`), and a
 /// GUI app ticks every window's content before presenting any of them.
-class YA_GUI_API GUIWindowManager final : public IGUIWindowCoordinator
+class YA_GUI_HOST_API GUIWindowManager final : public IGUIWindowCoordinator
 {
     NativeWindowManager                           _nativeWindows;
     std::vector<std::unique_ptr<GUIWindowSession>> _sessions;

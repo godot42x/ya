@@ -28,7 +28,7 @@ using GUIWindowId = uint32_t;
 /// registry that holds sessions has no "first" entry with a different shape,
 /// so lookup, event routing, tick and close all work on a window that was named
 /// rather than on the shape it happened to be created in.
-struct YA_GUI_API IGUIWindowSession
+struct YA_GUI_HOST_API IGUIWindowSession
 {
     virtual ~IGUIWindowSession() = default;
 

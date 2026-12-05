@@ -39,22 +39,22 @@ struct FWindowPlacementApplyResult
     bool                     bApplied     = false;
 };
 
-[[nodiscard]] YA_GUI_API FWindowScreenPlacement queryWindowScreenPlacement(INativeWindow& window);
+[[nodiscard]] YA_GUI_HOST_API FWindowScreenPlacement queryWindowScreenPlacement(INativeWindow& window);
 
 /// Apply size always. Origin is applied when the persisted monitor still
 /// exists. Missing monitors relocate onto the primary (or name-matched)
 /// display instead of leaving the window off-screen. Editor/Dock must not
 /// call SDL themselves.
-YA_GUI_API FWindowPlacementApplyResult recoverWindowScreenPlacement(INativeWindow&                 window,
+YA_GUI_HOST_API FWindowPlacementApplyResult recoverWindowScreenPlacement(INativeWindow&                 window,
                                                                     const FWindowScreenPlacement& placement);
-YA_GUI_API bool applyWindowScreenPlacement(INativeWindow& window, const FWindowScreenPlacement& placement);
+YA_GUI_HOST_API bool applyWindowScreenPlacement(INativeWindow& window, const FWindowScreenPlacement& placement);
 
-[[nodiscard]] YA_GUI_API int nativeDisplayCount();
+[[nodiscard]] YA_GUI_HOST_API int nativeDisplayCount();
 
 /// Full display bounds for the monitor that currently owns `window`. Overlay
 /// hosts use this rather than usable-work-area so the click-through cover
 /// includes the system menu strip.
-[[nodiscard]] YA_GUI_API bool queryNativeDisplayBounds(INativeWindow& window,
+[[nodiscard]] YA_GUI_HOST_API bool queryNativeDisplayBounds(INativeWindow& window,
                                                        int&           x,
                                                        int&           y,
                                                        int&           w,

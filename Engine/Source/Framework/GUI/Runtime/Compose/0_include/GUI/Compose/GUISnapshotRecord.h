@@ -25,7 +25,7 @@ struct UIFrameSnapshot;
 ///
 /// Lives in compose, not in the host: depending on the host to record a frame
 /// would put SDL and a window lifecycle behind every screenshot.
-[[nodiscard]] YA_GUI_API CommandBuffer* recordGuiSnapshotToSurface(
+[[nodiscard]] YA_GUI_COMPOSE_API CommandBuffer* recordGuiSnapshotToSurface(
     IRender&                                    render,
     GUIRenderSurface&                           surface,
     CommandBuffer&                             cmdBuf,

@@ -24,12 +24,12 @@ struct FGuiBenchmarkConfig
     std::string page;
 };
 
-[[nodiscard]] YA_GUI_API bool parseGuiBenchmarkJson(const nlohmann::json& json, FGuiBenchmarkConfig& config, std::string& error);
-[[nodiscard]] YA_GUI_API bool loadGuiBenchmarkConfig(const std::string& path, FGuiBenchmarkConfig& config, std::string& error);
+[[nodiscard]] YA_GUI_HOST_API bool parseGuiBenchmarkJson(const nlohmann::json& json, FGuiBenchmarkConfig& config, std::string& error);
+[[nodiscard]] YA_GUI_HOST_API bool loadGuiBenchmarkConfig(const std::string& path, FGuiBenchmarkConfig& config, std::string& error);
 
 /// One windowed run. `begin` after the window exists; `onFrameEnd` once per
 /// presented tick, after the host tick's perf scope has closed.
-class YA_GUI_API GuiBenchmarkRun : private profiling::IBenchmarkHost
+class YA_GUI_HOST_API GuiBenchmarkRun : private profiling::IBenchmarkHost
 {
     FGuiBenchmarkConfig             _config;
     profiling::BenchmarkSession     _session;

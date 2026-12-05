@@ -86,7 +86,18 @@ public:
         Layout,
     };
 
+    ReactiveBase() = default;
     virtual ~ReactiveBase();
+
+    // A user-declared destructor suppresses the implicit move constructor, which would make
+    // every type embedding a Reactive immovable -- FGuiTextureCatalog::Entry is one, and MSVC
+    // then rejects the containers that try to relocate it. Moving carries the dependent lists
+    // along; the pointers inside name widgets, not this object, so relocation is safe.
+    // Copying stays deleted: two instances sharing one list would each notify for the other.
+    ReactiveBase(ReactiveBase&&) noexcept = default;
+    ReactiveBase& operator=(ReactiveBase&&) noexcept = default;
+    ReactiveBase(const ReactiveBase&) = delete;
+    ReactiveBase& operator=(const ReactiveBase&) = delete;
     [[nodiscard]] uint64_t revision() const { return _revision; }
 
     void addPaintDependent(UIElement* widget, EDirtyLevel level);

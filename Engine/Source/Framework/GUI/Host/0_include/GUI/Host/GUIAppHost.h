@@ -170,7 +170,7 @@ struct FGUIWindowHostConfig
 /// this, so "which format, how many images, which present mode" has one answer
 /// instead of one per registration path. The window's own size is the swapchain
 /// extent; a resize recreates the swapchain rather than editing this.
-[[nodiscard]] YA_GUI_API SwapchainCreateInfo makeHostWindowSurfaceDesc(const FGUIWindowHostConfig& config);
+[[nodiscard]] YA_GUI_HOST_API SwapchainCreateInfo makeHostWindowSurfaceDesc(const FGUIWindowHostConfig& config);
 
 /// One native GUI window: owns its SDL window, presentation resources,
 /// transient pointer state and exactly one WidgetTree.
@@ -179,7 +179,7 @@ struct FGUIWindowHostConfig
 /// to the ones a GUI app opens later: the startup window has no special shape,
 /// only a special creation time (the device is created for it).
 /// The delegate must outlive the host.
-class YA_GUI_API GUIWindowHost : public IAppLoopDelegate, public IGUIWindowSession
+class YA_GUI_HOST_API GUIWindowHost : public IAppLoopDelegate, public IGUIWindowSession
 {
 public:
     GUIWindowHost(const FGUIWindowHostConfig& config, IGUIAppDelegate& delegate);
@@ -335,7 +335,7 @@ class GuiBenchmarkRun;
 /// and one tick ticks every window's content before any window presents. The
 /// startup window differs only in that the device was created for it (see
 /// `RenderCreateInfo::startupSurfaces`).
-class YA_GUI_API GUIApp final : public IAppLoopDelegate
+class YA_GUI_HOST_API GUIApp final : public IAppLoopDelegate
 {
     GUIWindowHost                     _primaryWindow;
     std::unique_ptr<GUIWindowManager> _extraWindows;

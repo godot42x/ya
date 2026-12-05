@@ -5,7 +5,11 @@
 -- it must never depend on Scene/ECS/Render3D/Product Host/Editor.
 target("ya-gui-host")
     set_kind(ya_target_kind())
-    ya_std_module("YA_GUI_API")
+    -- Its own export macro. YA_GUI_API belongs to ya-gui-widgets, which publishes it
+    -- as interface; a second target reusing it compiled with "=EXPORT_BUILD" followed
+    -- by "=EXPORT_IMPORT", so every class in this DLL became dllimport and the
+    -- library exported nothing. One macro, one owning target.
+    ya_std_module("YA_GUI_HOST_API")
     add_includedirs("./0_include", { public = true })
     add_files("**.cpp")
     add_headerfiles("./0_include/**.h", { public = true })

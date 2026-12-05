@@ -32,7 +32,7 @@ struct IGUIAppDelegate;
 /// GUIApp and GameEditor both bind their trees here.
 ///
 /// Not a process singleton: gtest and headless hosts each own one router.
-class YA_GUI_API GUIDragRouter
+class YA_GUI_HOST_API GUIDragRouter
 {
     uint32_t          _primaryId   = 0;
     WidgetTree*       _primaryTree = nullptr;

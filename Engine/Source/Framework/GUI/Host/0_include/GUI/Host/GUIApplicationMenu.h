@@ -21,7 +21,7 @@ namespace ya
 
 /// One entry of a native application menu. Descriptors are re-evaluated every
 /// time their menu opens, so check/enabled states are always fresh.
-struct YA_GUI_API FNativeMenuItem
+struct YA_GUI_HOST_API FNativeMenuItem
 {
     std::string           label;
     bool                  bSeparator = false;
@@ -40,7 +40,7 @@ struct YA_GUI_API FNativeMenuItem
 
 /// One top-level menu of the native application menu bar. `buildItems` runs
 /// every time the menu opens.
-struct YA_GUI_API FNativeMenuDesc
+struct YA_GUI_HOST_API FNativeMenuDesc
 {
     std::string                                   title;
     std::function<std::vector<FNativeMenuItem>()> buildItems;
@@ -49,14 +49,14 @@ struct YA_GUI_API FNativeMenuDesc
 /// Install NSApp's main menu. `buildMenus` runs on every menu open so entries
 /// stay fresh; installing again replaces the menu. Returns false when the
 /// provider is missing.
-bool YA_GUI_API installApplicationMenu(std::function<std::vector<FNativeMenuDesc>()> buildMenus);
+bool YA_GUI_HOST_API installApplicationMenu(std::function<std::vector<FNativeMenuDesc>()> buildMenus);
 
 /// Re-run the provider over the top-level titles (call after adding menus to
 /// the mirror so the bar picks them up without waiting for a menu open).
-void YA_GUI_API refreshApplicationMenu();
+void YA_GUI_HOST_API refreshApplicationMenu();
 
 /// Remove the installed native application menu (no-op when none installed).
-void YA_GUI_API removeApplicationMenu();
+void YA_GUI_HOST_API removeApplicationMenu();
 
 } // namespace ya
 

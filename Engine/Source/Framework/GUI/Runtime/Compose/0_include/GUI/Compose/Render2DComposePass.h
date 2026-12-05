@@ -49,7 +49,7 @@ struct FRender2DComposePassDesc
 
 /// Prepare the screen PSO this recorder will bind. Must be called before
 /// command recording begins.
-YA_GUI_API void prepareRender2DComposePassPipeline(ScreenDrawRecorder& recorder,
+YA_GUI_COMPOSE_API void prepareRender2DComposePassPipeline(ScreenDrawRecorder& recorder,
                                                    EFormat::T          colorFormat,
                                                    EFormat::T          depthFormat = EFormat::Undefined);
 
@@ -58,7 +58,7 @@ YA_GUI_API void prepareRender2DComposePassPipeline(ScreenDrawRecorder& recorder,
 /// pixels); command recording never touches the live widget tree. May be null
 /// for a canvas that only draws its grid. `extraContent` appends more screen
 /// draws before the list is recorded.
-YA_GUI_API void recordRender2DComposePass(CommandBuffer*                  cmdBuf,
+YA_GUI_COMPOSE_API void recordRender2DComposePass(CommandBuffer*                  cmdBuf,
                                           ImageResource&                   target,
                                           const UIFrameSnapshot*           uiFrameSnapshot,
                                           const FRender2DComposePassDesc&  passDesc,
@@ -70,7 +70,7 @@ YA_GUI_API void recordRender2DComposePass(CommandBuffer*                  cmdBuf
 /// shell, which draws into the presentation pass the same way ImGui used to.
 /// `extraContent` runs inside the Render2D recording window after product
 /// items (same slot as `recordRender2DComposePass`).
-YA_GUI_API void replayUIFrameSnapshot(CommandBuffer*                cmdBuf,
+YA_GUI_COMPOSE_API void replayUIFrameSnapshot(CommandBuffer*                cmdBuf,
                                       const UIFrameSnapshot&         snapshot,
                                       Extent2D                       targetExtent,
                                       EFormat::T                     colorFormat,

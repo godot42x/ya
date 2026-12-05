@@ -98,14 +98,14 @@ struct FWindowChromeState
     FWindowChromeLayout       layout;
 };
 
-[[nodiscard]] YA_GUI_API FWindowChromeCapabilities queryWindowChromeCapabilities();
+[[nodiscard]] YA_GUI_HOST_API FWindowChromeCapabilities queryWindowChromeCapabilities();
 /// Chrome for a window whose consumer did not choose: standard OS
 /// decorations. Transparent title bars (Hybrid) are an explicit downstream
 /// choice, not a platform default.
-[[nodiscard]] YA_GUI_API EWindowChromeMode         defaultWindowChromeMode();
-[[nodiscard]] YA_GUI_API EWindowChromeMode         resolveWindowChromeMode(EWindowChromeMode requested);
+[[nodiscard]] YA_GUI_HOST_API EWindowChromeMode         defaultWindowChromeMode();
+[[nodiscard]] YA_GUI_HOST_API EWindowChromeMode         resolveWindowChromeMode(EWindowChromeMode requested);
 
-[[nodiscard]] YA_GUI_API FWindowChromeInsets queryWindowChromeInsets(INativeWindow& window);
+[[nodiscard]] YA_GUI_HOST_API FWindowChromeInsets queryWindowChromeInsets(INativeWindow& window);
 
 /// Consumer API: resolved mode + layout floors (Hybrid traffic-light min size,
 /// titlebar min height, trailing drag gutter). Prefer this over raw safe-area
@@ -113,49 +113,49 @@ struct FWindowChromeState
 /// Empty gutter is Drag (move); register the title TabBar rect with
 /// `updateWindowChromeTitleClientHits` so tabs stay Client. Double-click zoom
 /// is `handleWindowChromeTitleDoubleClick`, not native title-bar zoom.
-[[nodiscard]] YA_GUI_API FWindowChromeLayout queryWindowChromeLayout(INativeWindow&    window,
+[[nodiscard]] YA_GUI_HOST_API FWindowChromeLayout queryWindowChromeLayout(INativeWindow&    window,
                                                                     EWindowChromeMode requested,
                                                                     bool              bResizable = true);
 
-[[nodiscard]] YA_GUI_API FWindowChromeLayout makeWindowChromeLayout(EWindowChromeMode                 mode,
+[[nodiscard]] YA_GUI_HOST_API FWindowChromeLayout makeWindowChromeLayout(EWindowChromeMode                 mode,
                                                                     const FWindowChromeCapabilities&  caps,
                                                                     Extent2D                          windowSize,
                                                                     FWindowChromeInsets               safeArea,
                                                                     bool                              bResizable);
 
-[[nodiscard]] YA_GUI_API EWindowChromeHit classifyWindowChromeHit(const FWindowChromeLayout& layout,
+[[nodiscard]] YA_GUI_HOST_API EWindowChromeHit classifyWindowChromeHit(const FWindowChromeLayout& layout,
                                                                   float                      x,
                                                                   float                      y);
 
 /// Apply resolved chrome to an existing native window (`INativeWindow` +
 /// platform backend). GameEditor must not call NSWindow/Win32 APIs itself.
-YA_GUI_API FWindowChromeState applyWindowChrome(INativeWindow&     window,
+YA_GUI_HOST_API FWindowChromeState applyWindowChrome(INativeWindow&     window,
                                                 EWindowChromeMode  requested,
                                                 bool               bResizable = true);
-YA_GUI_API void                clearWindowChrome(INativeWindow& window);
+YA_GUI_HOST_API void                clearWindowChrome(INativeWindow& window);
 /// Publish interactive holes in the title band (the page TabBar). Trailing
 /// gutter remains Drag so the window still moves; zoom is
 /// `handleWindowChromeTitleDoubleClick`.
-YA_GUI_API void updateWindowChromeTitleClientHits(INativeWindow&                        window,
+YA_GUI_HOST_API void updateWindowChromeTitleClientHits(INativeWindow&                        window,
                                                   const std::vector<FWindowChromeRect>& hits);
 
 /// Hit class for the live stored Hybrid/ClientDrawn layout (window
 /// coordinates, top-left origin). Client when no layout is stored.
-[[nodiscard]] YA_GUI_API EWindowChromeHit queryStoredWindowChromeHit(INativeWindow& window,
+[[nodiscard]] YA_GUI_HOST_API EWindowChromeHit queryStoredWindowChromeHit(INativeWindow& window,
                                                                      float          x,
                                                                      float          y);
 
 /// Toggle zoom/maximize the way a native title-bar double-click does.
 /// macOS uses AppKit `zoom:` / the user's "Double-click a window's title
 /// bar" preference; other platforms toggle `INativeWindow` maximize.
-YA_GUI_API bool toggleWindowChromeTitleZoom(INativeWindow& window);
+YA_GUI_HOST_API bool toggleWindowChromeTitleZoom(INativeWindow& window);
 
 /// If `(x,y)` classifies as Drag, run `toggleWindowChromeTitleZoom`.
 /// Traffic lights and title Client holes are ignored.
-YA_GUI_API bool handleWindowChromeTitleDoubleClick(INativeWindow& window, float x, float y);
+YA_GUI_HOST_API bool handleWindowChromeTitleDoubleClick(INativeWindow& window, float x, float y);
 
 /// Click-through for host-owned overlay windows (drag ghost). GameEditor
 /// must not call NSWindow/Win32 APIs itself.
-YA_GUI_API bool applyNativeClickThrough(INativeWindow& window, bool enable);
+YA_GUI_HOST_API bool applyNativeClickThrough(INativeWindow& window, bool enable);
 
 } // namespace ya

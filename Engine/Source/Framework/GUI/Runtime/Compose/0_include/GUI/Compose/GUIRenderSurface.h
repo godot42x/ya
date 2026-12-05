@@ -30,7 +30,7 @@ struct FGUIRenderSurfaceDesc
 /// an externally-owned image (such as a swapchain import) behind the same
 /// prepare/record contract; it never pumps events, acquires swapchain images,
 /// or presents.
-class YA_GUI_API GUIRenderSurface final
+class YA_GUI_COMPOSE_API GUIRenderSurface final
 {
 private:
     std::shared_ptr<ImageResource> _image;
