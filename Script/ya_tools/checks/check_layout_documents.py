@@ -227,7 +227,7 @@ def check(root=ROOT):
     problems = []
     for document in documents:
         try:
-            payload = json.loads(document.read_text())
+            payload = json.loads(document.read_text(encoding="utf-8"))
         except json.JSONDecodeError as error:
             problems.append(f"{document}: not JSON ({error})")
             continue

@@ -53,6 +53,8 @@ def free_gb() -> int:
             elif line.startswith("Pages inactive:"):
                 inactive = int(line.split(":")[1].strip().rstrip("."))
         return (free + inactive) * page // 1024 // 1024 // 1024
+    if sys.platform == "win32":
+        return job_budget.read_state().avail_mb // 1024
     try:
         with open("/proc/meminfo", encoding="utf-8") as handle:
             for line in handle:
@@ -63,12 +65,30 @@ def free_gb() -> int:
     return 8
 
 
+#: Windows has no load average, and a raw process count is not a substitute: a healthy
+#: desktop runs ~100 processes, so the headroom wait would never end. The signal that
+#: actually matters here is how many compilers and linkers are already running, which is
+#: what load average stands in for on the other platforms.
+_WINDOWS_LOAD_SCRIPT = (
+    "$ErrorActionPreference = 'SilentlyContinue';"
+    "@(Get-Process -Name cl,clang,clang++,link,lld-link,lld -ErrorAction SilentlyContinue)"
+    ".Count"
+)
+
+
 def load_average() -> int:
     if sys.platform == "darwin":
         out = launch.sample(["sysctl", "-n", "vm.loadavg"], capture_output=True, text=True).stdout
         return int(float(out.replace("{", " ").replace("}", " ").split()[0]))
+    if sys.platform == "win32":
+        try:
+            out = launch.sample(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                                 _WINDOWS_LOAD_SCRIPT], capture_output=True, text=True).stdout
+            return int(float(out.strip()))
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return 0
     try:
-        return int(float(Path("/proc/loadavg").read_text().split()[0]))
+        return int(float(Path("/proc/loadavg").read_text(encoding="utf-8").split()[0]))
     except (OSError, ValueError, IndexError):
         return 0
 

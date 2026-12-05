@@ -46,7 +46,7 @@ def load_render_sidecar(directory: Path) -> dict | None:
     path = Path(directory) / RENDER_SIDECAR_NAME
     if not path.is_file():
         return None
-    document = json.loads(path.read_text())
+    document = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(document, dict):
         raise ConfigRefused(f"{path}: not a JSON object")
     return document

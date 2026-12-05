@@ -216,7 +216,7 @@ def main() -> int:
         return 1
 
     sources = {path: (REPO / path).read_text(errors="ignore") for path in METHOD_SOURCE}
-    findings = compare(CATALOG, catalog_path.read_text(), sources, debug_literals())
+    findings = compare(CATALOG, catalog_path.read_text(encoding="utf-8"), sources, debug_literals())
 
     documents = {path: (REPO / path).read_text(errors="ignore") for path in PINNED_DOCUMENTS
                  if (REPO / path).is_file()}
@@ -231,8 +231,8 @@ def main() -> int:
               "fix them in the same change that moves the code")
         return 1
 
-    documented, order = documented_methods(catalog_path.read_text())
-    print(f"agent symbol refs: ok ({len(order)} methods, {len(documented_debug_keys(catalog_path.read_text()))} "
+    documented, order = documented_methods(catalog_path.read_text(encoding="utf-8"))
+    print(f"agent symbol refs: ok ({len(order)} methods, {len(documented_debug_keys(catalog_path.read_text(encoding="utf-8")))} "
           f"debug keys, {len(PINNED_PHRASES)} quoted phrase(s), all present in source)")
     return 0
 

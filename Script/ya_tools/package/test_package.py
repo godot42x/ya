@@ -266,7 +266,7 @@ class PackagePreflightOrderTests(unittest.TestCase):
                                    side_effect=SystemExit("no graph")):
                 with self.assertRaises(SystemExit):
                     bundle.create_package(project, False, output, platform="native")
-            self.assertEqual(sentinel.read_text(), "keep")
+            self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep")
 
 
 class DerivedPackageTests(unittest.TestCase):
@@ -316,7 +316,7 @@ class WebPackageCliTests(unittest.TestCase):
                     self.assertIn("unrecognized arguments", result.stderr)
                     self.assertNotIn("Traceback", result.stderr)
                     self.assertNotIn("$ xmake", result.stdout)
-                    self.assertEqual(sentinel.read_text(), "keep")
+                    self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep")
                     self.assertEqual(sorted(p.name for p in output.iterdir()), ["keep.txt"])
 
 

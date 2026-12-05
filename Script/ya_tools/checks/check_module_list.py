@@ -56,7 +56,7 @@ def declared_targets() -> dict[str, str]:
         if script in seen or not script.is_file():
             continue
         seen.add(script)
-        text = script.read_text()
+        text = script.read_text(encoding="utf-8")
         for name in TARGET.findall(text):
             found[name] = script.relative_to(REPO).as_posix()
         for match in INCLUDE.finditer(text):
@@ -72,7 +72,7 @@ def aggregate_members() -> set[str]:
     the list moved inline, so it reported "not found" instead of "the list is empty".
     Reading the target's own call keeps the checker tied to what xmake executes.
     """
-    text = AGGREGATE.read_text()
+    text = AGGREGATE.read_text(encoding="utf-8")
     target = text.find('target("ya-engine")')
     if target < 0:
         sys.exit('check_module_list: target("ya-engine") not found in Engine/YA.xmake.lua')

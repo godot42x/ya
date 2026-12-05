@@ -57,7 +57,7 @@ def script_references() -> dict[str, set[str]]:
 
 def widget_entries(scene: Path) -> int:
     try:
-        document = json.loads(scene.read_text())
+        document = json.loads(scene.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError) as error:
         print(f"CAPTURE-UI {scene.relative_to(REPO)}: unreadable scene ({error})")
         return -1

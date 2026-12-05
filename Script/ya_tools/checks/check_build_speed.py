@@ -50,7 +50,7 @@ CODE_SUFFIXES = (".h", ".hpp", ".inl", ".ipp", ".cpp", ".cc", ".cxx")
 def load_cc():
     if not CC_JSON.exists():
         raise SystemExit("no compile_commands.json: configure a build first (xmake writes it)")
-    return json.loads(CC_JSON.read_text())
+    return json.loads(CC_JSON.read_text(encoding="utf-8"))
 
 
 def split_args(entry):
@@ -401,7 +401,7 @@ def parse_trace(path, base=None):
     use the ratios (source/frontend, instantiate/frontend), not the raw ms, across runs.
     """
     base = Path(base) if base else REPO
-    d = json.loads(path.read_text())
+    d = json.loads(path.read_text(encoding="utf-8"))
     tr = d.get("traceEvents", [])
 
     def total(name):

@@ -48,7 +48,7 @@ LUMINANCE_FLOOR = 0.05
 
 
 def read_voxels(path: Path) -> Voxels:
-    document = json.loads(Path(path).read_text())
+    document = json.loads(Path(path).read_text(encoding="utf-8"))
     frames = int(document["frameCount"])
     size_m = float(document["voxelSizeMm"]) / 1000.0
     origin = np.array(document["origin"], dtype=np.float64)

@@ -85,7 +85,7 @@ class SubmoduleSetupTest(unittest.TestCase):
         self.assertTrue(status.startswith("H "), status)
         self.pin(self.b)
         self.assertEqual(self.configure(), 0)
-        self.assertEqual((self.checkout / "data").read_text(), "b")
+        self.assertEqual((self.checkout / "data").read_text(encoding="utf-8"), "b")
 
     def test_lane_keeps_its_own_module_store(self):
         self.assertEqual(self.configure(), 0)
@@ -93,8 +93,8 @@ class SubmoduleSetupTest(unittest.TestCase):
         self.assertTrue(store.is_dir(), f"expected a lane-local module store at {store}")
         primary_store = self.primary / ".git" / "modules" / self.rel
         self.assertNotEqual(store.resolve(), primary_store.resolve())
-        self.assertNotEqual((self.checkout / ".git").read_text().strip(),
-                            (self.primary / self.rel / ".git").read_text().strip())
+        self.assertNotEqual((self.checkout / ".git").read_text(encoding="utf-8").strip(),
+                            (self.primary / self.rel / ".git").read_text(encoding="utf-8").strip())
         self.assertEqual(self.worktree.remove_submodule_worktrees(self.lane), [])
 
     def test_dirty_checkout_is_preserved(self):
@@ -103,7 +103,7 @@ class SubmoduleSetupTest(unittest.TestCase):
         self.pin(self.b)
         message = self.worktree.materialize_submodule(self.lane, self.rel)
         self.assertIn("failed", message)
-        self.assertEqual((self.checkout / "data").read_text(), "local modification")
+        self.assertEqual((self.checkout / "data").read_text(encoding="utf-8"), "local modification")
         self.assertEqual(self.git(self.checkout, "rev-parse", "HEAD").stdout.strip(), self.a)
 
     def test_directory_link_is_replaced_without_touching_target(self):
@@ -116,8 +116,8 @@ class SubmoduleSetupTest(unittest.TestCase):
         self.assertEqual(self.configure(), 0)
         self.assertFalse(self.checkout.is_symlink())
         self.assertTrue((self.checkout / ".git").is_file())
-        self.assertEqual((self.primary / self.rel / "data").read_text(), "b")
-        self.assertEqual((self.checkout / "data").read_text(), "a")
+        self.assertEqual((self.primary / self.rel / "data").read_text(encoding="utf-8"), "b")
+        self.assertEqual((self.checkout / "data").read_text(encoding="utf-8"), "a")
 
     def test_stale_copy_is_replaced(self):
         self.assertEqual(self.configure(), 0)
@@ -128,14 +128,14 @@ class SubmoduleSetupTest(unittest.TestCase):
         self.assertEqual(self.configure(), 0)
         self.assertFalse(sentinel.exists())
         self.assertTrue((self.checkout / ".git").is_file())
-        self.assertEqual((self.checkout / "data").read_text(), "a")
+        self.assertEqual((self.checkout / "data").read_text(encoding="utf-8"), "a")
 
     def test_missing_tracked_file_is_restored(self):
         self.assertEqual(self.configure(), 0)
         (self.checkout / "data").unlink()
         self.assertTrue(setup.missing_tracked_files(self.checkout))
         setup.ensure_submodules([self.rel], checkout=self.lane)
-        self.assertEqual((self.checkout / "data").read_text(), "a")
+        self.assertEqual((self.checkout / "data").read_text(encoding="utf-8"), "a")
 
 
 if __name__ == "__main__":
