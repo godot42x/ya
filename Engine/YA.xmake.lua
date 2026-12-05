@@ -41,6 +41,14 @@ function ya_add_rhi_backend_deps(opts)
     end
 end
 
+-- <windows.h> defines min()/max() as macros, which breaks std::max/std::min in every
+-- TU that reaches the SDK headers. This is global rather than per-target because
+-- targets outside the engine aggregate (ya-game-runtime, programs) include those
+-- headers too, and a private define on one target never reaches them.
+if is_plat("windows") then
+    add_defines("NOMINMAX")
+end
+
 includes("./Plugins/Plugins.xmake.lua")
 includes("./Shader/Shader.xmake.lua")
 includes("./ThirdParty/ThirdParty.xmake.lua")
@@ -79,7 +87,7 @@ if ya_profile ~= "gui" then
         "libsdl3_image"
         , "tinygltf v2.9.6"
         , "lua v5.4.8"
-        , "sol2"
+        , "sol2 v3.5.0"
         , "joltphysics v5.5.0"
         , "box2d v3.1.1"
         , "quickjs-ng v0.15.1"
@@ -302,7 +310,10 @@ do
     if is_plat("windows") then
         add_ldflags("/subsystem:console")
         add_syslinks("ws2_32")
-        add_defines("NOMINMAX")     -- Disable min and max macros
+        -- public: <windows.h> defines min/max as macros, and every target that
+        -- reaches it (ya-game-runtime included) needs them out of the way before
+        -- std::max/std::min appear. A private define only covers this target.
+        add_defines("NOMINMAX", { public = true })
         add_cxxflags("/utf-8")      -- Enable UTF-8 source code support for Unicode characters
         add_cxxflags("/Zm1000")     -- the memory allocation for compiler increased to 1000MB
         add_ldflags("/ignore:4099") -- warning LNK4099, eg: PDB 'ya.pdb' was not found with 'ya.exe'
