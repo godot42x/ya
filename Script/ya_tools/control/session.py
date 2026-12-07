@@ -55,9 +55,11 @@ def termination_signal(level: str, *, signals=None) -> int:
     """The signal that means `level` ("terminate" or "kill") on this platform.
 
     `signal.SIGKILL` does not exist on Windows, and referencing it there is an
-    AttributeError in a cleanup path -- the worst place for one. Windows' os.kill maps
-    any signal to TerminateProcess, so the hard level degrades to SIGTERM; POSIX keeps
-    the two-level escalation.
+    AttributeError in a cleanup path -- the worst place for one. On Windows os.kill sends
+    TerminateProcess only for signals >= 2; signals 0 and 1 broadcast Ctrl+C / Ctrl+Break
+    to the console process group instead, so they never name a termination. The hard level
+    therefore degrades to SIGTERM (15), which does terminate; POSIX keeps the two-level
+    escalation.
     """
     table = signal if signals is None else signals
     if level == "kill":

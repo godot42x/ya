@@ -45,7 +45,7 @@ Hold it only for commands that finish on their own (build, test, a run with
 Why Python and not shell: the engine builds on three platforms and only one has a
 POSIX shell, so a .sh wrapper is an entry point half the checkouts cannot run. Every
 primitive this file needs already has a direct equivalent (os.mkdir for the atomic
-claim, os.kill(pid, 0) for liveness), so nothing here needs the shell at all.
+claim, ya_tools.processes.pid_alive for liveness), so nothing here needs the shell at all.
 """
 
 from __future__ import annotations
@@ -61,6 +61,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # Script/, home of ya_cli.launch
 from ya_tools import launch  # the one place this tooling records a child process
 from ya_tools.log import log
+from ya_tools.processes import pid_alive
 
 KINDS = ("build", "desktop", "main", "machine")
 
@@ -156,23 +157,8 @@ def _checkout_root() -> Path:
 
 
 def _pid_alive(pid: int) -> bool:
-    """Whether `pid` names a live process.
-
-    os.kill(pid, 0) raises ProcessLookupError for a gone pid and PermissionError for one
-    owned by somebody else -- the latter still means "alive", which is why it is not
-    treated as a failure.
-    """
-    if pid <= 0:
-        return False
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    except OSError:
-        return False
-    return True
+    """Whether `pid` names a live process (see `ya_tools.processes.pid_alive`)."""
+    return pid_alive(pid)
 
 
 def _read_int(path: Path) -> int | None:
@@ -233,6 +219,9 @@ def _write_owner_files(path: Path, owner: str, command: list[str], checkout: Pat
 def _run_command(command: list[str], held_var: str, extra_env: dict[str, str] | None = None) -> int:
     env = os.environ.copy()
     env[held_var] = "1"
+    # The pid recorded in the holder directory, for probes that cannot rely on getppid():
+    # a Windows venv python may be a trampoline, so its direct child is not the holder.
+    env.setdefault("YA_LOCK_HOLDER_PID", str(os.getpid()))
     if extra_env:
         env.update(extra_env)
     try:

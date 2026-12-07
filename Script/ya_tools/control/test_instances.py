@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -88,6 +90,35 @@ class SelectTest(unittest.TestCase):
         record = instances.read_records(self.directory)[0]
         self.assertTrue(record.belongs_to(self.directory))
         self.assertFalse(record.belongs_to(self.directory / "elsewhere"))
+
+
+class ProcessLivenessTest(unittest.TestCase):
+    """A liveness probe must not signal the process it asks about.
+
+    On Windows `os.kill(pid, 0)` broadcasts Ctrl+C to the caller's console process group, so
+    this case used to end the test runner instead of answering. The probe asks the kernel
+    through a handle now; the child below is never signalled by it.
+    """
+
+    def spawn(self) -> subprocess.Popen:
+        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+        self.addCleanup(self.end, child)
+        return child
+
+    @staticmethod
+    def end(child: subprocess.Popen) -> None:
+        if child.poll() is None:
+            child.kill()
+        child.wait(timeout=5)
+
+    def test_a_running_child_is_alive(self):
+        self.assertTrue(instances.is_process_alive(self.spawn().pid))
+
+    def test_a_waited_child_is_not_alive(self):
+        child = self.spawn()
+        child.kill()
+        child.wait(timeout=5)
+        self.assertFalse(instances.is_process_alive(child.pid))
 
 
 if __name__ == "__main__":

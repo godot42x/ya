@@ -7,12 +7,12 @@ Two failures this pins, both in the machine slot pool:
     with "line 237: d: unbound variable" and the slot directory was never removed
     (it stayed until a later run reclaimed it by dead pid);
   * status has to answer for all three slot states -- free, live holder, stale
-    holder -- without tripping \`set -u\` anywhere on the way.
+    holder -- without tripping `set -u` anywhere on the way.
 
 Constructive only: every case drives the documented env overrides into a temp
 directory, so no build, no real lock and no running agent is involved.
 
-Usage:  python3 Script/agent/ya_lock_selftest.py      (also a gate in \`ya ci\`)
+Usage:  python3 Script/agent/ya_lock_selftest.py      (also a gate in `ya ci`)
 """
 
 from __future__ import annotations
@@ -38,6 +38,7 @@ FAILURES: list[str] = []
 # test would never execute: the cases would stay green while testing nothing.
 INHERITED_SESSION_VARS = (
     "YA_LOCK_KIND",
+    "YA_LOCK_HOLDER_PID",
     "YA_MACHINE_BUILD_HELD",
     "YA_MACHINE_BUILD_SLOT",
     "YA_BUILD_LOCK_HELD",
@@ -118,7 +119,9 @@ def main() -> int:
     }
     build_lock = base / "build.lock.d"
     build_env = {"YA_BUILD_LOCK_DIR": str(build_lock), "YA_AGENT_NAME": "selftest"}
-    slot0 = machine / "slot-0"
+    # YA_MACHINE_BUILD_DIR is the parent; ya_lock appends the pool directory name.
+    pool = machine / "ya-machine-build.slots"
+    slot0 = pool / "slot-0"
     try:
         # 1. status with every slot free.
         proc = run(["--kind", "machine", "status"], machine_env)
@@ -146,7 +149,7 @@ def main() -> int:
         #    unbound error here and left the slot directory behind. The command asserts it
         #    really ran inside an acquired slot, so a skipped acquisition cannot pass.
         held = ("import os,sys,pathlib;"
-                "d=pathlib.Path(os.environ['YA_MACHINE_BUILD_DIR'])/('slot-'+os.environ['YA_MACHINE_BUILD_SLOT']);"
+                "d=pathlib.Path(os.environ['YA_MACHINE_BUILD_DIR'])/'ya-machine-build.slots'/('slot-'+os.environ['YA_MACHINE_BUILD_SLOT']);"
                 "print('held-inside' if (d/'pid').is_file() else 'no-slot')")
         proc = run(["--kind", "machine", "run", "--", sys.executable, "-c", held], machine_env)
         check("run/free: exit 0", proc.returncode == 0, proc.stderr)
@@ -224,13 +227,15 @@ def main() -> int:
         # 10. Real multi-process contention over the same stale holder: each claimant checks
         #     that the lock still names ITS pid, before and after doing work. A double hold
         #     shows up as the other pid's number in a lock this process believes it owns.
-        # The recorded pid is the ya_lock process; the command it runs is its child, so the
-        # probe compares against getppid() -- a different pid here would be a different HOLDER.
+        # The recorded pid is the ya_lock process that launched the command. A Windows venv
+        # python can be a trampoline, so getppid() is not that process; ya_lock hands its own
+        # pid to the command instead. A different pid here means a different HOLDER.
         probe = ("import os,pathlib,time;"
                  "p=pathlib.Path(os.environ['YA_BUILD_LOCK_DIR'])/'pid';"
-                 "print('holder-ok' if int(p.read_text())==os.getppid() else 'DOUBLE-HOLD');"
+                 "held=os.environ.get('YA_LOCK_HOLDER_PID','');"
+                 "print('holder-ok' if p.read_text().strip()==held else 'DOUBLE-HOLD');"
                  "time.sleep(0.2);"
-                 "print('still-ok' if p.is_file() and int(p.read_text())==os.getppid() else 'LOST-HOLD')")
+                 "print('still-ok' if p.is_file() and p.read_text().strip()==held else 'LOST-HOLD')")
         occupy(build_lock, dead_pid(), "gone-holder")
         children = [spawn(["run", "--", sys.executable, "-c", probe], build_env) for _ in range(3)]
         outputs = [child.communicate(timeout=120) for child in children]
@@ -244,11 +249,12 @@ def main() -> int:
 
         # 11. The same invariant on the pooled kind, one slot, a stale slot at the start.
         slot_probe = ("import os,pathlib,time;"
-                      "d=pathlib.Path(os.environ['YA_MACHINE_BUILD_DIR'])/('slot-'+os.environ['YA_MACHINE_BUILD_SLOT']);"
+                      "d=pathlib.Path(os.environ['YA_MACHINE_BUILD_DIR'])/'ya-machine-build.slots'/('slot-'+os.environ['YA_MACHINE_BUILD_SLOT']);"
                       "p=d/'pid';"
-                      "print('holder-ok' if int(p.read_text())==os.getppid() else 'DOUBLE-HOLD');"
+                      "held=os.environ.get('YA_LOCK_HOLDER_PID','');"
+                      "print('holder-ok' if p.read_text().strip()==held else 'DOUBLE-HOLD');"
                       "time.sleep(0.2);"
-                      "print('still-ok' if p.is_file() and int(p.read_text())==os.getppid() else 'LOST-HOLD')")
+                      "print('still-ok' if p.is_file() and p.read_text().strip()==held else 'LOST-HOLD')")
         occupy(slot0, dead_pid(), "gone-holder")
         pooled = [spawn(["--kind", "machine", "run", "--", sys.executable, "-c", slot_probe], machine_env)
                   for _ in range(3)]

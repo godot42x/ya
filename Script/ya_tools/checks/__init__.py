@@ -186,6 +186,12 @@ CHECKS: tuple[Check, ...] = (
     _row("paths-windows-safe", "ya_tools/checks/path_lint.py"),
     _row("ignored-source", "ya_tools/checks/ignored_source_lint.py"),
     _row("no-shell-scripts", "ya_tools/checks/check_no_shell_scripts.py"),
+    # os.kill(pid, 0) reads as a liveness probe and is a console broadcast on Windows:
+    # signals 0 and 1 become GenerateConsoleCtrlEvent(CTRL_C_EVENT/CTRL_BREAK_EVENT, pid),
+    # which is how a tool call killed the dsh turn that ran it. The one legal probe is
+    # ya_tools/processes.py, and the selftest row keeps this gate able to go red.
+    _row("windows-console", "ya_tools/checks/check_windows_console.py"),
+    _row("windows-console-selftest", "ya_tools/checks/check_windows_console.py", "--self-test"),
     _row("python-syntax", "ya_tools/checks/ya_python_syntax_lint.py"),
     _row("launch-record", "ya_tools/checks/check_launch_record.py"),
     # A renderable image has one name (RENDER-AUTH-02). The deleted parallel wrapper is not

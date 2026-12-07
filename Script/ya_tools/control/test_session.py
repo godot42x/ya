@@ -153,7 +153,9 @@ class WorkspaceTestCase(unittest.TestCase):
             if record.project != str(self.project) or record.pid == os.getpid():
                 continue
             try:
-                os.kill(record.pid, signal.SIGKILL)
+                # SIGKILL does not exist on Windows; the platform's hard level is SIGTERM,
+                # which os.kill turns into TerminateProcess there.
+                os.kill(record.pid, session_module.termination_signal("kill"))
             except OSError:
                 pass
         for child in self._children:
@@ -423,6 +425,7 @@ class StopTest(unittest.TestCase):
 class TerminationSignalTest(unittest.TestCase):
     """The hard level must exist on platforms without SIGKILL (Windows)."""
 
+    @unittest.skipUnless(hasattr(signal, "SIGKILL"), "POSIX is where SIGKILL exists")
     def test_posix_keeps_the_two_level_escalation(self):
         self.assertEqual(session_module.termination_signal("terminate"), signal.SIGTERM)
         self.assertEqual(session_module.termination_signal("kill"), signal.SIGKILL)
