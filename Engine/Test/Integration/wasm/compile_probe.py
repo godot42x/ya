@@ -267,7 +267,7 @@ def entry_tokens(entry: dict) -> list[str]:
 def parse_flags(tokens: list[str]) -> tuple[list[str], list[str]]:
     """Include roots and defines out of one host compile command.
 
-    -I comes in two shapes: glued (-IEngine/...) and separate (-I /Users/...). Reading only the glued
+    -I comes in two shapes: glued (-IEngine/...) and separate (-I ${workspace_root}/...). Reading only the glued
     shape silently dropped every package root, which reads as "package X is not available" when it
     only meant "the flag parser ignored it". MSVC spells the same two flags /I and /D; a Windows host
     database is the one this probe is measured from there, so both spellings are parsed.

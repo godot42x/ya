@@ -1,6 +1,8 @@
 # 编译速度调研（2026-11-29）
 
-调研对象：YA 引擎主检出 /Users/mark/1/craft/ya（分支 main），XMake mode=debug。
+> 平台：darwin/arm64（Apple M5）；`${workspace_root}` 指主检出根，`${workspace_root}-wt-perf` 指并行的 perf 检出。
+
+调研对象：YA 引擎主检出 ${workspace_root}（分支 main），XMake mode=debug。
 用户诉求：“大部分开发进度被编译速度拖住了，改一点东西就要重编大部分内容”。
 本文只做排查与量化，不改配置、不改代码、不建分支。
 

@@ -9,7 +9,7 @@ numbers are the ones that came back.
 uv python install 3.12                                  # emsdk refuses python < 3.10 (system python3 is 3.9.6)
 EMSDK_PYTHON=$(uv python find 3.12) ./emsdk install latest
 EMSDK_PYTHON=$(uv python find 3.12) ./emsdk activate latest
-source /Users/mark/1/craft/emsdk/emsdk_env.sh            # per shell: puts emcc/em++/emar on PATH
+source ${workspace_root}/../emsdk/emsdk_env.sh           # darwin/arm64; per shell: puts emcc/em++/emar on PATH
 ```
 
 XMake needs no new machinery for this: `xmake f -p wasm -a wasm32` selects the built-in `emcc`

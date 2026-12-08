@@ -1,0 +1,8 @@
+# Recorded evidence keeps the bytes it printed: path prefix<TAB>reason.
+# A new entry needs a reason that says why the original output must stay verbatim.
+.agent/plan/archive/	historical plan archive, read-only by policy: those notes were written on a specific machine
+.agent/plan/perf-baseline/baselines/	recorded bench artifacts: the JSON carries the invocation path it measured
+.agent/plan/script-architecture/	recorded lint/CI run logs: the command lines are what actually ran
+Script/ya_tools/checks/check_include_case.py	test fixture: the absolute include is the input this check must recognise
+Script/ya_tools/checks/check_absolute_paths.py	self-test fixtures: a host path must appear here to prove the rule catches it
+Script/ya_tools/checks/ya_agent_commit_gate.py	self-test fixtures for the same rule in the commit gate

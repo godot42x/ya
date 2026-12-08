@@ -1,6 +1,8 @@
 # 编译速度优化：逐项 A/B 实测（2026-11-29）
 
-对象：`/Users/mark/1/craft/ya-wt-perf`（分支 `recovery/build-speed-lab`，从 main `be6a67d59` 开出）
+> 平台：darwin/arm64（Apple M5）；`${workspace_root}` 指主检出根，`${workspace_root}-wt-perf` 指并行的 perf 检出。
+
+对象：`${workspace_root}-wt-perf`（分支 `recovery/build-speed-lab`，从 main `be6a67d59` 开出）
 配置：mode=debug、unity on（batchsize 6）、xmake 对象缓存 on、ya_linkage=shared、ya_profile=engine
 调研报告：`.agent/review/build-speed-2026-11-29.md`（本文只做实测，不重复它的估算）
 
@@ -34,7 +36,7 @@ batchsize 6→3 让前端 CPU 涨 73%；删一条 Core include 对扇出没有�
 
 ```
 [ya_build] service.py:154 jobs=1 (YA_BUILD_JOBS, no sensing) --linkjobs=1, 2 machine slot(s)
-[ya] launch.py:64 .../ya_lock.py --kind machine run -- xmake -P /Users/mark/1/craft/ya-wt-perf -j1 --linkjobs=1 ya-game-editor
+[ya] launch.py:64 .../ya_lock.py --kind machine run -- xmake -P ${workspace_root}-wt-perf -j1 --linkjobs=1 ya-game-editor
 ```
 
 ### 1.2 一个必须先知道的事实：xmake 的对象缓存按"预处理后的内容"命中
@@ -250,7 +252,7 @@ batchsize 6→3 让前端 CPU 涨 73%；删一条 Core include 对扇出没有�
 ## 6. 复现
 
 ```bash
-cd /Users/mark/1/craft/ya-wt-perf          # 分支 recovery/build-speed-lab
+cd ${workspace_root}-wt-perf          # 分支 recovery/build-speed-lab
 git switch recovery/build-speed-lab
 
 # 单线程真构建（单线程证据在日志第一行与 xmake 命令行里）

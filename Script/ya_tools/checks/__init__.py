@@ -179,6 +179,11 @@ CHECKS: tuple[Check, ...] = (
     # The hook's counter-example RULES judged on the working tree: same table, same scanner,
     # so the refusal appears while editing instead of only when the commit is attempted.
     _row("commit-gate", "ya_tools/checks/ya_agent_commit_gate.py", "--worktree"),
+    # A host-specific absolute path names the machine that wrote the line and runs nowhere else;
+    # the unpushed history carried it in twelve Verified lines. Commands name ${workspace_root}/${home}
+    # and say the platform, and recorded logs/baselines keep their bytes under an allowlist.
+    _row("absolute-paths", "ya_tools/checks/check_absolute_paths.py"),
+    _row("absolute-paths-selftest", "ya_tools/checks/check_absolute_paths.py", "--self-test"),
     # `./ya shot` counts repeating log lines on every run; the normalising is what makes
     # "60 identical messages" and "one message with 60 frame numbers" the same finding.
     # Explicitly a static row: it touches no build tree and finishes in milliseconds, so it

@@ -108,6 +108,9 @@ def git(*args: str) -> str:
 #: stated reason is allowed when they are genuinely independent goals.
 DOCS_REPEAT_WAIVER = re.compile(r"^Git:[ \t]*allow-docs-repeat[ \t]+\S[^\r\n]*$", re.IGNORECASE | re.MULTILINE)
 
+#: The same rule for the message itself: a command line in the body is where the host path leaked.
+ABSOLUTE_PATH_WAIVER = re.compile(r"^Git:[ \t]*allow-absolute-path[ \t]+\S[^\r\n]*$", re.IGNORECASE | re.MULTILINE)
+
 
 def parent_commit_paths() -> list[str]:
     """Files the previous commit changed; empty for the first commit of a repository."""
@@ -116,6 +119,23 @@ def parent_commit_paths() -> list[str]:
     if out.returncode != 0:
         return []
     return [path for path in out.stdout.splitlines() if path]
+
+
+def check_absolute_message(message: str) -> list[str]:
+    """Refuse a host-specific absolute path in a commit message.
+
+    A `Verified:` command line is the usual carrier: `cd /Users/<name>/...` records the machine that
+    wrote the commit and runs nowhere else. The body names the workspace root instead and says the
+    platform in prose, which is the part that actually helps the next run.
+    """
+    match = ABSOLUTE_HOME.search(message)
+    if match is None or ABSOLUTE_PATH_WAIVER.search(message):
+        return []
+    return [
+        "the message names a host-specific absolute path (" + match.group(0) + "): use"
+        " ${workspace_root} (or a repository-relative path) and say the platform in prose; a line"
+        " that must name a host may add `Git: allow-absolute-path <reason>`",
+    ]
 
 
 def check_docs_repeat(staged_paths: list[str], previous_paths: list[str], message: str) -> list[str]:
@@ -382,6 +402,9 @@ VFS_ALL_PATTERNS = VFS_PATTERNS + VFS_PROBE_PATTERNS
 
 VFS_EXEMPT = "vfs-exempt:"
 
+#: A POSIX or Windows home path: host-specific, names an owner, and runs nowhere else.
+ABSOLUTE_HOME = re.compile(r"(?<![\w/])(?:/(?:Users|home)/[A-Za-z0-9._-]+|[A-Za-z]:[/\\\\]Users[/\\\\][A-Za-z0-9._-]+)")
+
 RULES: dict[str, Rule] = {
     "vfs-bypass": Rule(
         "vfs-bypass", "no new physical-path file IO", "block", "2026-11-27",
@@ -409,6 +432,11 @@ RULES: dict[str, Rule] = {
         "manual-reflection", "no hand-listed reflection registration in .cpp", "block", "2026-11-17",
         "YA_REFLECT_END() queues the type at static init; a manual list is a second truth (267adb67e)",
         "ya-lint: allow-manual-reflection <reason>",
+    ),
+    "absolute-paths": Rule(
+        "absolute-paths", "no host-specific absolute paths", "block", "2026-12-08",
+        "a path like /Users/<name>/... or C:/Users/<name>/... names a host and its owner and runs nowhere else; the unpushed history carried the same path in its Verified lines",
+        "ya-lint: allow-absolute-path <reason>",
     ),
     "ui-attach": Rule(
         "ui-attach", "no ui::attach in editor Sections/Tabs", "block", "2026-11-17",
@@ -484,6 +512,12 @@ def scan_source_lines(path: str, lines: list[tuple[int, str]]) -> list[Issue]:
                         " VirtualFileSystem (translatePath/saveToFile/statPath/listDirectory/...)"
                         " -- a line that genuinely cannot may add 'ya-lint: allow-vfs <reason>'"))
                     break
+        if ABSOLUTE_HOME.search(code) and not allow_marker(lines, index, "ya-lint: allow-absolute-path"):
+            problems.append(("absolute-paths",
+                path + ":" + str(lineno) + ": host-specific absolute path; name the workspace root"
+                " (${workspace_root}) or the repository-relative path instead -- a line that must"
+                " name a host may add 'ya-lint: allow-absolute-path <reason>'"
+            ))
         if TYPEDEF.search(code) and not allow_marker(lines, index, "ya-lint: allow-typedef"):
             problems.append(("typedef",
                 path + ":" + str(lineno) + ": new typedef; use 'using' (a C header mirror that must "
@@ -707,6 +741,7 @@ def run_staged() -> int:
         issues += gate_issues(check_message(message), check_capability_verification(paths, message),
                               check_gl_verification(paths, message))
     issues += gate_issues(check_docs_repeat(paths, parent_commit_paths(), message))
+    issues += gate_issues(check_absolute_message(message))
     issues += gate_issues(lint_docs(paths))
     issues += check_staged_sources(paths, message)
     blocking, warnings = split_issues(issues)
@@ -777,6 +812,16 @@ def run_self_test() -> int:
     docs = [".agent/skills/ya-build/SKILL.md"]
     real = ("Verified: vulkan=uv run --python 3.12 python "
             "Engine/Test/Integration/capability_gate.py --backend vulkan --strict exit=0")
+    absolute_cases = [
+        ("a message that names a host path is refused",
+         "Verified: vulkan=cd /Users/norm/ya && ./ya b exit=0", True),
+        ("a windows host path is refused",
+         "Verified: vulkan=cd C:/Users/norm/ya && ./ya b exit=0", True),
+        ("the workspace-root placeholder passes",
+         "Verified: vulkan=cd ${workspace_root} && ./ya b exit=0 (darwin/arm64)", False),
+        ("a stated reason waives the message rule",
+         "Verified: vulkan=cd /Users/norm/ya && ./ya b exit=0\n\nGit: allow-absolute-path the report quotes a user path", False),
+    ]
     docs_repeat_cases = [
         ("a second docs commit on the same file is refused", ["a.md"], ["a.md"], "[docs] x", True),
         ("a docs commit over an unrelated docs commit passes", ["a.md"], ["b.md"], "[docs] x", False),
@@ -799,6 +844,15 @@ def run_self_test() -> int:
     ]
     failures = 0
     total = 0
+    for name, message, expect_problem in absolute_cases:
+        total += 1
+        problems = check_absolute_message(message)
+        ok = bool(problems) == expect_problem
+        print(f"self-test {'PASS' if ok else 'FAIL'}: {name}")
+        if not ok:
+            failures += 1
+            for problem in problems:
+                print(f"    {problem}")
     for name, staged, previous, message, expect_problem in docs_repeat_cases:
         total += 1
         problems = check_docs_repeat(staged, previous, message)
@@ -822,6 +876,15 @@ def run_self_test() -> int:
     # Every case names the direction it proves: a waiver must NOT make a bad line pass, and
     # a comment that merely mentions a typedef must NOT make a good commit red.
     source_cases = [
+        ("absolute-paths", "a host home path is rejected",
+         "Engine/Source/Framework/Core/Example.cpp", ["const char* p = \"/Users/norm/ya/build\";"], True),
+        ("absolute-paths", "a windows host path is rejected",
+         "Engine/Source/Framework/Core/Example.cpp", ["const char* p = \"C:/Users/norm/ya/build\";"], True),
+        ("absolute-paths", "the workspace-root placeholder passes",
+         "Engine/Source/Framework/Core/Example.cpp", ["const char* p = \"${workspace_root}/build\";"], False),
+        ("absolute-paths", "a line that must name a host may waive with a reason",
+         "Engine/Source/Framework/Core/Example.cpp",
+         ["const char* p = \"/Users/norm/ya\";  // ya-lint: allow-absolute-path the report quotes a user path"], False),
         ("vfs-bypass", "a raw read stream is rejected",
          "Engine/Source/Framework/Core/Example.cpp", ["std::ifstream in(path);"], True),
         ("vfs-bypass", "the VFS read path passes",

@@ -110,7 +110,7 @@ struct YaFormatterV1
 
 constexpr std::string_view getFileNameDetail(const std::string_view &absPath)
 {
-    // C:\Users\norm\1\craft\ya\Engine\Source\Core\Log.h
+    // <workspace_root>/Engine/Source/Framework/Core/Log.h
     auto pos = absPath.find_last_of("/\\");
     return absPath.substr(pos == std::string_view::npos ? 0 : pos + 1);
 }

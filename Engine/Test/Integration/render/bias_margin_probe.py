@@ -29,7 +29,7 @@ evidence doc), so a 40x40 ground seen from 5 units up is cascade 0 only, while a
 
 Run with an interpreter that has numpy + Pillow (the bundled runtime python):
 
-    /Users/mark/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3 \
+    .venv/bin/python \   # from the workspace root (darwin/arm64: the bundled runtime)
         Engine/Test/Integration/render/bias_margin_probe.py --out Engine/Saved/bias-margin
 
 Nothing here writes into the repository: scenes, configs, shots and logs are all
