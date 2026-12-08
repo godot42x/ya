@@ -60,7 +60,10 @@ TEST(AssetManifestTest, LoadsUuidAndCanonicalPathFromManifest)
     const ya::AssetRecord* record = registry.findByUuid(id);
     ASSERT_NE(record, nullptr);
     EXPECT_EQ(record->type, "Texture");
-    EXPECT_EQ(record->sourcePath, (root / relative).lexically_normal().string());
+    // The registry canonicalizes the path it records, so the expectation has to as well:
+    // on macOS the temp root is `/var/...`, a symlink into `/private/var/...`, and comparing
+    // the two spellings made this test fail on a machine where nothing was wrong.
+    EXPECT_EQ(record->sourcePath, fs::weakly_canonical(root / relative).string());
     EXPECT_EQ(registry.uuidForPath("ProjectContent://Textures/a.png"), std::optional<ya::AssetId>(id));
 }
 
@@ -94,7 +97,7 @@ TEST(AssetManifestTest, LoadsMultipleSubassetsSharingOnePhysicalGlb)
         EXPECT_EQ(record->type, kind);
         EXPECT_EQ(record->packagedFormat, "glb-v1");
         EXPECT_EQ(record->packagedEntry, entry);
-        EXPECT_EQ(record->sourcePath, (root / relative).lexically_normal().string());
+        EXPECT_EQ(record->sourcePath, fs::weakly_canonical(root / relative).string());
     };
     check("11111111-1111-4111-8111-111111111111", "Mesh", 0);
     check("22222222-2222-4222-8222-222222222222", "Skin", 1);
