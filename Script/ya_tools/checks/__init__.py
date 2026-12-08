@@ -271,6 +271,13 @@ CHECKS: tuple[Check, ...] = (
     # of its own: a gate that can only show green has not been shown to work.
     _row("export-contract", "ya_tools/checks/check_export_contract.py"),
     _row("export-contract-selftest", "ya_tools/checks/check_export_contract.py", "--self-test"),
+    # A binding a shader stage reads must be visible to that stage in the set layout.
+    # The failure mode is silent and platform-dependent (MoltenVK tolerated what the
+    # Windows Vulkan driver answered with zeroes), so it cannot be caught by reading the
+    # diff: the layout and the shader are in different files and neither is wrong alone.
+    # Exit 2 means the scanners stopped matching the code -- distinct from a clean run.
+    _row("descriptor-stages", "ya_tools/checks/check_descriptor_stages.py"),
+    _row("descriptor-stages-selftest", "ya_tools/checks/check_descriptor_stages.py", "--self-test"),
     _row("design-tokens", "../Design/regen.py", "--check", failure="stale",
          fix="uv run --python 3.12 python Design/regen.py"),
     # The probe reports two different non-zero results and this row must not flatten them: 2 is
