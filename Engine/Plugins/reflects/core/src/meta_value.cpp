@@ -9,6 +9,10 @@
 #include <stdexcept>
 #include <utility>
 
+#if defined(_WIN32)
+#include <malloc.h>
+#endif
+
 namespace refl
 {
 namespace
@@ -309,17 +313,40 @@ std::optional<int64_t> wideToInt64(const WideInt &value)
 
 REFLECTS_CORE_API void *allocateBoxed(std::size_t size, std::size_t align)
 {
-    // std::malloc already returns alignof(max_align_t)-aligned blocks, which covers
-    // every type small enough to be boxed in practice.
-    if (align > alignof(std::max_align_t)) {
-        return nullptr;
+    // A boxed value may itself be a MetaValue (kMetaInlineAlign is 16), so the allocator has to
+    // honour alignments beyond std::max_align_t. MSVC's max_align_t is 8 even though malloc often
+    // happens to return 16-byte blocks; relying on that coincidence turned a nested MetaValue into
+    // a null box in release builds.
+    if (align == 0 || (align & (align - 1)) != 0) {
+        throw std::bad_alloc();
     }
-    return std::malloc(size == 0 ? 1 : size);
+    if (align < alignof(void *)) {
+        align = alignof(void *);
+    }
+    if (size == 0) {
+        size = 1;
+    }
+#if defined(_WIN32)
+    if (void *memory = ::_aligned_malloc(size, align)) {
+        return memory;
+    }
+    throw std::bad_alloc();
+#else
+    void *memory = nullptr;
+    if (::posix_memalign(&memory, align, size) == 0) {
+        return memory;
+    }
+    throw std::bad_alloc();
+#endif
 }
 
 REFLECTS_CORE_API void freeBoxed(void *pointer)
 {
+#if defined(_WIN32)
+    ::_aligned_free(pointer);
+#else
     std::free(pointer);
+#endif
 }
 
 MetaValue::MetaValue() noexcept : _store{} {}
