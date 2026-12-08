@@ -8,6 +8,7 @@
 #include "GameRuntime/Lifecycle/AppAutomation.h"
 #include "GameRuntime/Automation/AppAutomationControlService.h"
 #include "GameRuntime/Lifecycle/FPSCtrl.h"
+#include "GameRuntime/Lifecycle/WindowTitle.h"
 #include "GameRuntime/Settings/UiFontSettings.h"
 #include "GUI/Host/AppBootstrap.h"
 #include "RHI/NativeWindow.h"
@@ -330,10 +331,8 @@ void App::init(AppDesc ci)
             // exists, instead of being re-formatted every tick by the app loop
             // through a backend downcast (see `IRender::getDeviceInfo`).
             if (!app._ci.title.empty()) {
-                const std::string deviceName = render->getDeviceInfo().name;
-                mainWindow->setTitle(deviceName.empty()
-                                         ? app._ci.title
-                                         : std::format("{}({})", app._ci.title, deviceName));
+                mainWindow->setTitle(runtimeWindowTitle(app._ci.title, render->getAPI(),
+                                                        render->getDeviceInfo().name));
             }
         }
     }
