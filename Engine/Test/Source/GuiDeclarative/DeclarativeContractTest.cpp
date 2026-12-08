@@ -53,6 +53,25 @@ static_assert(!AcceptsTypedChildSlot<ya::ui::UIContainerWidgetBuilder,
                                      ya::ui::UITextWidgetBuilder,
                                      ya::ui::FCanvasSlotBuilder>);
 
+std::shared_ptr<Font> registerSyntheticDefaultFont()
+{
+    auto font        = std::make_shared<Font>();
+    font->fontSize   = 16.0f;
+    font->lineHeight = 20.0f;
+    font->ascent     = 16.0f;
+    font->descent    = 4.0f;
+    for (uint32_t cp = 32; cp < 127; ++cp) {
+        Character ch;
+        ch.size     = {8, 16};
+        ch.bearing  = {0, 0};
+        ch.advance  = {8.0f, 0.0f};
+        ch.bInAtlas = true;
+        font->characters[cp] = ch;
+    }
+    FontManager::get()->registerFont(DEFAULT_RUNTIME_FONT_NAME, 16, font);
+    return font;
+}
+
 struct FTestCompoundWidget final : UICompoundWidget
 {
     explicit FTestCompoundWidget(std::string name) : UICompoundWidget(std::move(name))
@@ -308,14 +327,17 @@ TEST(DeclarativeContractTest, ExplicitSlotBuildersApplyTypedParentChildIntent)
 
 TEST(DeclarativeContractTest, PreRegisteredFontResolvesThroughDpiQualifiedCache)
 {
+    // Not DEFAULT_RUNTIME_FONT_NAME: FontManager is a process singleton, and registering a
+    // synthetic 77px face under the default name makes every later WidgetTree draw with it.
+    constexpr const char* kSyntheticFont = "DeclarativeContractSynthetic";
     constexpr uint32_t kFontSize = 77;
     auto font = std::make_shared<Font>();
     font->fontSize = static_cast<float>(kFontSize);
     font->lineHeight = static_cast<float>(kFontSize);
     font->ascent = static_cast<float>(kFontSize);
-    FontManager::get()->registerFont(DEFAULT_RUNTIME_FONT_NAME, kFontSize, font);
+    FontManager::get()->registerFont(kSyntheticFont, kFontSize, font);
 
-    EXPECT_EQ(FontManager::get()->getFont(DEFAULT_RUNTIME_FONT_NAME, kFontSize), font);
+    EXPECT_EQ(FontManager::get()->getFont(kSyntheticFont, kFontSize), font);
 }
 
 TEST(DeclarativeContractTest, SameValuePropertyMutationDoesNotDirtyTree)
@@ -441,6 +463,7 @@ TEST(DeclarativeContractTest, SnapshotDoesNotDependOnLiveWidgetAfterDetach)
 
 TEST(DeclarativeContractTest, DirectConstructSnapshotIsStableAcrossRepeatedBuilds)
 {
+    registerSyntheticDefaultFont();
     WidgetTree tree({.width = 320, .height = 200});
     auto page = ui::column("root")
                     .children(

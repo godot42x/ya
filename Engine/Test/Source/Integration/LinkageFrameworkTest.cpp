@@ -19,6 +19,10 @@
 #include "Scene3D/CompanionRegistry.h"
 #include "Scene3D/TransformComponent.h"
 #include "ECS/Systems/TransformSystem.h"
+#include "RHI/Core/Buffer.h"
+#include "RHI/Core/RenderResourceFactory.h"
+#include "RHI/Render.h"
+#include "Resource/Mesh/PrimitiveMeshCache.h"
 
 #include <gtest/gtest.h>
 
@@ -30,6 +34,105 @@ namespace ya
 {
 namespace
 {
+
+class LinkageStubBuffer final : public IBuffer
+{
+    std::string  _name;
+    EBufferUsage _usage = EBufferUsage::None;
+    uint32_t     _size  = 0;
+
+  public:
+    explicit LinkageStubBuffer(const BufferCreateInfo& desc)
+        : _name(desc.label), _usage(desc.usage), _size(desc.size)
+    {}
+
+    bool writeData(const void*, uint32_t = 0, uint32_t = 0) override { return true; }
+    bool flush(uint32_t = 0, uint32_t = 0) override { return true; }
+    void unmap() override {}
+    BufferHandle getHandle() const override
+    {
+        return BufferHandle{reinterpret_cast<void*>(static_cast<uintptr_t>(_size + 1))};
+    }
+    uint32_t           getSize() const override { return _size; }
+    EBufferUsage       getUsage() const override { return _usage; }
+    bool               isHostVisible() const override { return true; }
+    const std::string& getName() const override { return _name; }
+
+  protected:
+    void mapInternal(void** ptr) override { *ptr = nullptr; }
+};
+
+class LinkageStubResourceFactory final : public IRenderResourceFactory
+{
+  public:
+    std::shared_ptr<IBuffer> createBuffer(const BufferCreateInfo& desc) override
+    {
+        auto buffer = std::make_shared<LinkageStubBuffer>(desc);
+        _buffers.push_back(buffer);
+        return buffer;
+    }
+    std::shared_ptr<Sampler> createSampler(const SamplerDesc&) override { return nullptr; }
+    std::shared_ptr<IImage>  createImage(const ImageCreateInfo&) override { return nullptr; }
+    std::shared_ptr<IImage>  importImage(const ImportedImageDesc&) override { return nullptr; }
+    std::shared_ptr<IImageView> createImageView(std::shared_ptr<IImage>, const ImageViewCreateInfo&) override
+    {
+        return nullptr;
+    }
+
+  private:
+    std::vector<std::shared_ptr<IBuffer>> _buffers;
+};
+
+class LinkageStubRender final : public IRender
+{
+  public:
+    void                           destroy() override {}
+    void                           setShaderStorage(std::shared_ptr<ShaderStorage>) override {}
+    std::shared_ptr<ShaderStorage> getShaderStorage() override { return {}; }
+    void allocateCommandBuffers(uint32_t, std::vector<std::shared_ptr<CommandBuffer>>&) override {}
+    void waitIdle() override {}
+    CommandBuffer*       beginIsolateCommands(const std::string&) override { return nullptr; }
+    void                  endIsolateCommands(CommandBuffer*) override {}
+    IDescriptorSetHelper* getDescriptorHelper() override { return nullptr; }
+    void submitToQueue(const std::vector<void*>&, const std::vector<void*>&, const std::vector<void*>&,
+                       void*) override {}
+    void* createSemaphore(const char*) override { return nullptr; }
+    void  destroySemaphore(void*) override {}
+    IRenderResourceFactory* getResourceFactory() override { return &_factory; }
+
+  private:
+    LinkageStubResourceFactory _factory;
+};
+
+/// Builtin meshes decode through PrimitiveMeshCache, which needs a render factory. These linkage
+/// tests exercise the scene graph, not a GPU, so a buffer-recording stub is enough. Anything
+/// created under the stub is dropped again on scope exit; with a real renderer already installed
+/// its meshes belong to that device and are left alone.
+class PrimitiveMeshCacheRenderScope
+{
+  public:
+    PrimitiveMeshCacheRenderScope()
+        : _previous(PrimitiveMeshCache::get().getRender())
+    {
+        if (_previous == nullptr)
+        {
+            PrimitiveMeshCache::get().clearCache();
+        }
+        PrimitiveMeshCache::get().setRender(&_render);
+    }
+    ~PrimitiveMeshCacheRenderScope()
+    {
+        PrimitiveMeshCache::get().setRender(_previous);
+        if (_previous == nullptr)
+        {
+            PrimitiveMeshCache::get().clearCache();
+        }
+    }
+
+  private:
+    IRender*          _previous = nullptr;
+    LinkageStubRender _render;
+};
 
 class FrameTaskCapture
 {
@@ -278,6 +381,7 @@ TEST(LinkageFrameworkTest, CameraComponentGetsGeneratedBodyCompanion)
 
 TEST(LinkageFrameworkTest, CameraCompanionLeavesHostMeshAlone)
 {
+    PrimitiveMeshCacheRenderScope renderScope;
     SceneManager sceneManager;
     SceneLifecycleHostScope lifecycleHost(&sceneManager);
     FrameTaskCapture sink;

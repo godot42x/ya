@@ -222,6 +222,7 @@ if get_config("ya_profile") ~= "gui" then
         set_group("test")
         ya_test_sources("Support", "ScriptLua")
         add_deps("ya-script-lua")
+        add_defines("YA_TEST_RUNNER_INSTALLS_SCRIPT_BACKENDS")
         add_packages("gtest")
     end
 

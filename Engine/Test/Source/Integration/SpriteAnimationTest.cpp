@@ -628,6 +628,8 @@ TEST(SpriteAnimationTest, ExampleScenesRoundTripKeepsDerivedSpriteFields)
         "ProjectContent://Scenes/House.scene.json",
         "ProjectContent://Scenes/TownLarge.scene.json",
     };
+    const std::filesystem::path roundTripPath =
+        std::filesystem::temp_directory_path() / ("ya-scene-roundtrip-" + AssetId::generate().toString() + ".json");
     for (const char* path : paths) {
         std::ifstream input(vfs->translatePath(path), std::ios::binary);
         ASSERT_TRUE(input.is_open()) << path;
@@ -665,9 +667,8 @@ TEST(SpriteAnimationTest, ExampleScenesRoundTripKeepsDerivedSpriteFields)
         }
         EXPECT_EQ(animatedCount, beforeFields.size()) << path;
 
-        const std::string out = "/tmp/ya-scene-roundtrip.json";
-        ASSERT_TRUE(serializer.saveToFile(out));
-        std::ifstream saved(out, std::ios::binary);
+        ASSERT_TRUE(serializer.saveToFile(roundTripPath.string()));
+        std::ifstream saved(roundTripPath, std::ios::binary);
         ASSERT_TRUE(saved.is_open());
         std::ostringstream afterStream;
         afterStream << saved.rdbuf();
@@ -685,6 +686,8 @@ TEST(SpriteAnimationTest, ExampleScenesRoundTripKeepsDerivedSpriteFields)
             }
         }
     }
+    std::error_code removeError;
+    std::filesystem::remove(roundTripPath, removeError);
 }
 
 TEST(SpriteAnimationTest, TwoEntitiesShareOneAssetSlot)
