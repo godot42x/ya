@@ -154,6 +154,27 @@
   该判据不成立；ssr 只有 GL 有输出，因为 VK 侧 SSR 自身无输出。
 - 因此 GL 的验收集就是 forward 管线；ssao/ssr 的 deferred 路径属 frontier，见本文件的能力差异裁决。
 
+## 普查、soak 与像素断言（2026-12-08）
+
+**设备普查**：GL 按五类资源（texture / renderTarget / transient / buffer / upload）分别记账对象数与字节数，
+给出当前值与峰值，并通过 `IRender::getGpuMemoryStats()` 对外暴露（与 Vulkan 的 VMA 口径同形）；
+图像字节按格式逐 mip、压缩格式按整块、再乘层数与采样数算。关停时打印各类峰值。
+
+**十分钟 soak 成为判据**：编辑器在 GL 上跑 600 秒，后端每 15 秒打一行逐类当前值；soak 解析这条序列，
+对每一类按「结算后窗口内涨过 10% 且超过 16 MiB」判失败（比 RSS 的 25% + 64 MiB 严，因为这是后端自己
+发出的字节）。启动参数带 `--render-api`，并列跑 Vulkan 同样通过。
+
+**由此发现并修掉一个真泄漏**：字体图集重打包会把旧页交给延迟删除队列，而 GL 从未按帧排空它（只有 Vulkan 排），
+于是每次重打包漏一张 4 MiB 的图集页 —— 普查里 texture 类 60 秒内 13 → 51 个分配、8.9 → 392.8 MiB，
+而其它四类不动。修法是在 `submitFrame()` 的 `glFlush()` 之后按帧号排空队列，并在 `destroy()` 的 `glFinish()`
+之后补一次全排空（删纹理必须在上下文还活着时做）。修后 600 秒 soak 的 texture 类 313 → 313 MiB，
+五类全平；总量从 633 MiB 降到 514 MiB。
+
+**像素断言从实测来**：截图断言的旧版钉死上一张图四个坐标与颜色，截图口径变成设备像素后四个点全挂。
+现在改为从帧自身量不变量（三个以上色块各 ≥2%、最大 ≤90%、前三大色块差 ≥32 通道步、≥50% 不透明、
+≥500 种颜色），带合成帧自检（纯黑 / 全透明 / 双色 / 噪声必须被拒），并接成审计行 `gl-frame-pixels` 与
+`gl-frame-pixels-selftest`（真跑一次 GL 运行时截帧再判）。
+
 ## 历史决策：移植优先
 
 GL 的第一版按当前 RHI 类型名重写；历史同源实现只作参考，不整文件替换，也不并行保留两套。
@@ -162,5 +183,6 @@ GL 的第一版按当前 RHI 类型名重写；历史同源实现只作参考，
 
 - 烘焙禁止把所有变体塞进一个程序；按排列轴一个排列一份程序 + canonical key。
 - 双后端把 GL 折进 `ya-rhi-vulkan` 同一镜像（分派工厂与 `IRender` RTTI 必须同镜像），命名应改成聚合目标。
-- 记录期保活仍是生产者侧契约（`retiredResources` + `DeferredDeletionQueue`），忘记 retire 无断言。
+- 记录期保活仍是生产者侧契约（`retiredResources` + `DeferredDeletionQueue`），忘记 retire 无断言；
+  GL 的队列现在按帧排空（见下节），但「忘了 retire」仍然不会被断言发现。
 - `recover/28-switch-audit-full` 指向一个不在 main 上的提交，图上多一个点，待整理。
