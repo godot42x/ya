@@ -40,8 +40,8 @@ Four things beyond a plain sweep:
     never rewrites the baseline; --update-baseline is the deliberate act, reviewed with the change that
     moved the numbers.
   * a staleness check on that database. It is a function of the build scripts and the configure, so a
-    database generated before an option started emitting a define (YA_ENABLE_MULTITHREADING arrived with
-    the ya_multithreading option) or before a module's xmake.lua added a source describes a build that no
+    database generated before an option started emitting a define (YA_SHARED tracks ya_linkage) or
+    before a module's xmake.lua added a source describes a build that no
     longer exists: the failures read as a regression and the missing target reads as a shrunken set. The
     probe refuses such a database by name instead of measuring it, names the define or the build input
     that moved, and can regenerate it itself (--refresh, which the ci gates cell passes). It regenerates
@@ -138,7 +138,7 @@ HOST_ONLY_DEFINES = ("YA_HAVE_VULKAN_BACKEND",)
 #
 # The mtime half catches the general case: any build input newer than the database means the database
 # predates a configure decision. The define half names the specific decision, because "missing
-# -DYA_ENABLE_MULTITHREADING from ya_multithreading" is actionable and "80 TUs failed" is not.
+# -DYA_SHARED from ya_linkage" is actionable and "80 TUs failed" is not.
 #
 # A compile database is a function of these inputs: every build script (the root drivers, the per-module
 # xmake.lua files, Test.xmake.lua) and the configure xmake remembers in .xmake/<plat>/<arch>/xmake.conf.
@@ -152,7 +152,7 @@ PRUNED_DIRECTORIES = {"build", "build_cache", ".git", ".xmake", "__pycache__", "
 
 # Defines xmake emits into every compile command unconditionally (value 0 or 1), so a database
 # without them cannot describe a configure this tree can produce.
-REQUIRED_DEFINES = {"YA_ENABLE_MULTITHREADING": "ya_multithreading"}
+REQUIRED_DEFINES = {"YA_SHARED": "ya_linkage"}
 
 UNITY_INCLUDE = re.compile(r'^#include\s+"([^"]+)"', re.MULTILINE)
 OBJECT_TARGET = re.compile(r"[/]\.objs/([^/]+)/")
@@ -235,7 +235,11 @@ def emscripten_version(emxx: Path, env: dict[str, str]) -> tuple[str | None, str
 
 def is_engine_local(path: str) -> bool:
     """A path this checkout owns. Third-party packages and the emscripten sysroot do not count."""
-    return path.startswith(str(REPO) + "/")
+    normalized = path.replace("\\", "/")
+    root       = REPO.as_posix().rstrip("/") + "/"
+    if os.name == "nt":
+        return normalized.lower().startswith(root.lower())
+    return normalized.startswith(root)
 
 
 def is_host_only_root(root: str) -> bool:
@@ -243,39 +247,61 @@ def is_host_only_root(root: str) -> bool:
     return any(marker in lowered for marker in HOST_ONLY_ROOTS)
 
 
-def parse_flags(command: str) -> tuple[list[str], list[str]]:
+def entry_tokens(entry: dict) -> list[str]:
+    """One compile entry as argv.
+
+    Shlex is the right reader for the POSIX `command` string, but its escape rules eat the
+    separators in `C:\\dir\\file`: xmake writes an `arguments` list on Windows precisely
+    because there is no shell to re-split it, so that list is used verbatim there.
+    """
+    arguments = entry.get("arguments")
+    if isinstance(arguments, list):
+        return [str(argument) for argument in arguments]
+    tokens = shlex.split(entry.get("command") or "", posix=(os.name != "nt"))
+    # posix=False keeps the quotes around a path with spaces; they are shell syntax, not part
+    # of the path the compiler receives.
+    return [token[1:-1] if len(token) >= 2 and token[0] == token[-1] == '"' else token
+            for token in tokens]
+
+
+def parse_flags(tokens: list[str]) -> tuple[list[str], list[str]]:
     """Include roots and defines out of one host compile command.
 
     -I comes in two shapes: glued (-IEngine/...) and separate (-I /Users/...). Reading only the glued
     shape silently dropped every package root, which reads as "package X is not available" when it
-    only meant "the flag parser ignored it".
+    only meant "the flag parser ignored it". MSVC spells the same two flags /I and /D; a Windows host
+    database is the one this probe is measured from there, so both spellings are parsed.
     """
-    tokens = shlex.split(command)
     roots: list[str] = []
     defines: list[str] = []
     index = 0
     while index < len(tokens):
         token = tokens[index]
-        if token in ("-I", "-isystem", "-iquote"):
+        if token in ("-I", "-isystem", "-iquote") or (os.name == "nt" and token == "/I"):
             if index + 1 < len(tokens):
                 roots.append(tokens[index + 1])
             index += 2
             continue
         if token.startswith("-I") and len(token) > 2:
             roots.append(token[2:])
+        elif os.name == "nt" and token.startswith("/I") and len(token) > 2:
+            roots.append(token[2:])
         elif token.startswith("-D"):
+            defines.append(token[2:])
+        elif os.name == "nt" and token.startswith("/D") and len(token) > 2:
             defines.append(token[2:])
         index += 1
     return roots, defines
 
 
 def entry_command(entry: dict) -> str:
-    return entry.get("command") or " ".join(entry.get("arguments", []))
+    return " ".join(entry_tokens(entry))
 
 
 def entry_target(entry: dict) -> str | None:
     """The xmake target a compile entry belongs to, from the -o path xmake wrote."""
-    match = OBJECT_TARGET.search(entry_command(entry))
+    # MSVC writes /Fo paths with backslashes; the record is still the same layout.
+    match = OBJECT_TARGET.search(entry_command(entry).replace("\\", "/"))
     return match.group(1) if match else None
 
 
@@ -347,13 +373,15 @@ def database_identity(entries: list[dict]) -> dict:
     wasm_compiler = 0
     for entry in entries:
         command = entry_command(entry)
-        match = OBJECT_PLATFORM.search(command)
+        # MSVC spells its /Fo path with backslashes; xmake's layout is unchanged.
+        normalized = command.replace("\\", "/")
+        match = OBJECT_PLATFORM.search(normalized)
         if match:
             configures[match.groups()] = configures.get(match.groups(), 0) + 1
-        triple = TARGET_TRIPLE.search(command)
+        triple = TARGET_TRIPLE.search(normalized)
         if triple:
             triples.add(triple.group(1))
-        head = command.strip().split(" ", 1)[0] if command.strip() else ""
+        head = normalized.strip().split(" ", 1)[0] if normalized.strip() else ""
         if EMSCRIPTEN_COMPILER.search(head):
             wasm_compiler += 1
     return {
@@ -420,7 +448,7 @@ def database_defines(entries: list[dict]) -> dict[str, set[str]]:
     """
     defines: dict[str, set[str]] = {}
     for entry in entries:
-        _, flags = parse_flags(entry_command(entry))
+        _, flags = parse_flags(entry_tokens(entry))
         for flag in flags:
             name, _, value = flag.partition("=")
             if name:
@@ -508,8 +536,8 @@ def configure_fingerprint(entries: list[dict]) -> dict:
     only defines narrow enough to be stable -- every module mirrors its own YA_*_API export macro into
     its targets, so "all YA_* defines" would make adding a target look like a configure change.
 
-    A canary whose value moved (multithreading 1 -> 0) is a real configure change: single-threaded and
-    multi-threaded builds compile different TUs, and the recorded counts describe the old one. A canary
+    A canary whose value moved (shared 1 -> 0) is a real configure change: monolith and shared builds
+    compile different TUs, and the recorded counts describe the old one. A canary
     that is missing is a stale database, refused before this is ever compared.
     """
     defines = database_defines(entries)
@@ -534,7 +562,7 @@ def target_flags(entries: list[dict]) -> list[str]:
     roots: list[str] = []
     defines: dict[str, str] = {}
     for entry in entries:
-        entry_roots, entry_defines = parse_flags(entry_command(entry))
+        entry_roots, entry_defines = parse_flags(entry_tokens(entry))
         directory = Path(entry.get("directory") or REPO)
         for root in entry_roots:
             absolute = Path(root)
@@ -597,18 +625,26 @@ def discover(entries_in: list[dict], modules: list[str],
     return rows, dict(HELD_OUT_TARGETS)
 
 
-def read_depfile(path: Path) -> list[list] | None:
-    """Absolute dependency paths with their stat, from the depfile em++ wrote (-MMD -MF)."""
-    try:
-        text = path.read_text()
-    except OSError:
+def depfile_dependencies(text: str) -> list[str] | None:
+    """The dependency spellings in a depfile, with the target's drive letter intact."""
+    text = text.replace("\\\r\n", " ").replace("\\\n", " ")
+    # The target separator is a colon followed by whitespace. A Windows drive letter has a
+    # backslash after its colon, so it cannot be mistaken for the separator.
+    separator = re.search(r":\s+", text)
+    if separator is None:
         return None
-    _, _, deps = text.replace("\\\n", " ").partition(":")
+    deps = text[separator.end():]
     entries: list[str] = []
-    current, escaped = "", False
+    current = ""
+    escaped = False
     for char in deps:
         if escaped:
-            current += char
+            # Make syntax escapes whitespace, `#`, `:`, and `\`. A Windows path's separator is a
+            # bare backslash followed by another path character, which is data, not an escape.
+            if char in " \t#:\\":
+                current += char
+            else:
+                current += "\\" + char
             escaped = False
         elif char == "\\":
             escaped = True
@@ -620,6 +656,18 @@ def read_depfile(path: Path) -> list[list] | None:
             current += char
     if current:
         entries.append(current)
+    return entries
+
+
+def read_depfile(path: Path) -> list[list] | None:
+    """Absolute dependency paths with their stat, from the depfile em++ wrote (-MMD -MF)."""
+    try:
+        text = path.read_text()
+    except OSError:
+        return None
+    entries = depfile_dependencies(text)
+    if entries is None:
+        return None
     collected = []
     for entry in entries:
         # The source itself is written relative to the compile's cwd, the rest comes from -I roots.
@@ -850,12 +898,14 @@ def project_text(relpath: str, flags: list[str], emxx: Path,
     # sweep is measured from. On wasm the model is single-threaded by definition (xmake/Modules.lua: wasm is
     # never multi-threaded), so state that instead of inheriting the host's answer -- otherwise every
     # `#if YA_THREADING_MULTITHREADED` declaration would be audited as the desktop build and read as a leak.
-    wasm_flags = [flag for flag in flags if not flag.startswith("-DYA_ENABLE_MULTITHREADING")]
+    wasm_flags = [flag for flag in flags if not flag.startswith("/DYA_SHARED")
+                  and not flag.startswith("-DYA_SHARED")]
     result = launch.probe(
-        [str(emxx), "-E", relpath, *wasm_flags, "-DYA_ENABLE_MULTITHREADING=0", "-std=c++20", "-w"],
+        [str(emxx), "-E", relpath, *wasm_flags, "-DYA_SHARED=0", "-std=c++20", "-w"],
         capture_output=True, text=True, cwd=REPO, env=env)
     if result.returncode != 0:
-        return [], (result.stderr.strip().splitlines() or ["preprocessing failed"])[-1]
+        lines = result.stderr.strip().splitlines() or ["preprocessing failed"]
+        return [], next((line for line in lines if "error:" in line), lines[0])
 
     build_root = str(REPO / "build")
     lines: list[tuple[str, int, str]] = []
@@ -886,7 +936,10 @@ def audit_thread_primitives(rows: list[dict], emxx: Path, env: dict[str, str],
     """
     candidates: list[tuple[str, str, list[str]]] = []
     for row in rows:
+        failed = {relpath for relpath, _errors in row["failures"]}
         for relpath in row["tus"]:
+            if relpath in failed:
+                continue
             if any(relpath.endswith(name) for name in MODEL_BOUND_FILES):
                 continue
             try:
@@ -1123,7 +1176,7 @@ def main() -> int:
         return 0
 
     emsdk = toolchain(wasm.emsdk)
-    emxx = emsdk / "upstream" / "emscripten" / "em++"
+    emxx = toolchain(lambda: wasm.emscripten_tool("em++"))
     # em++ is a python program and Xcode's python3 is 3.9. Resolve the interpreter instead of assuming
     # the one running the probe qualifies: the gate must not depend on the caller's PATH or python.
     interpreter, toolchain_how = toolchain(wasm.toolchain_python)

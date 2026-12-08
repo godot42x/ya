@@ -293,23 +293,32 @@ def _darwin_cpu_state() -> CpuState | None:
 
 def _linux_cpu_state() -> CpuState | None:
     physical = 0
+    logical  = 0
     try:
         with open("/proc/cpuinfo", encoding="utf-8") as handle:
             cores: set[tuple[str, str]] = set()
             current: dict[str, str] = {}
             for line in handle:
                 if not line.strip():
+                    logical += 1
                     if "physical id" in current and "core id" in current:
                         cores.add((current["physical id"], current["core id"]))
                     current = {}
                     continue
                 key, _, value = line.partition(":")
                 current[key.strip()] = value.strip()
+            if current:
+                logical += 1
             if "physical id" in current and "core id" in current:
                 cores.add((current["physical id"], current["core id"]))
         physical = len(cores)
     except OSError:
         return None
+    # ARM64 kernels and many containers expose no physical id/core id. One job is a wrong answer
+    # for a machine that has eight cores; fall back to the logical processor count instead.
+    logical = max(1, logical or os.cpu_count() or 1)
+    if physical <= 0:
+        physical = logical
 
     def sample() -> tuple[int, int] | None:
         try:
@@ -329,7 +338,6 @@ def _linux_cpu_state() -> CpuState | None:
     if second is None or second[0] <= first[0]:
         return None
     busy = 1.0 - (second[1] - first[1]) / (second[0] - first[0])
-    logical = max(1, os.cpu_count() or 1)
     return CpuState(max(1, physical), logical, min(1.0, max(0.0, busy)))
 
 

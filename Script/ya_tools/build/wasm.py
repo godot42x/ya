@@ -65,10 +65,34 @@ def emsdk(*, checkout: Path | None = None) -> Path:
         candidates.append(Path(value))
     candidates.append((checkout or workspace.CHECKOUT).parent / "emsdk")
     for candidate in candidates:
-        if (candidate / "upstream" / "emscripten" / "em++").exists():
+        if _emscripten_tool(candidate, "em++") is not None:
             return candidate
     raise ToolchainError("emsdk not found: set EMSDK or install it at "
                          + str((checkout or workspace.CHECKOUT).parent / "emsdk"))
+
+
+def _emscripten_tool(candidate: Path, name: str) -> Path | None:
+    """The host spelling of an emsdk tool. Older Windows installs ship .bat/.cmd wrappers.
+
+    A bare `.py` is not a candidate: CreateProcess does not consult file associations, so a
+    caller handing that path to a child would fail. emsdk ships a native wrapper beside it.
+    """
+    directory = candidate / "upstream" / "emscripten"
+    suffixes = ("", ".exe", ".bat", ".cmd") if os.name == "nt" else ("",)
+    for suffix in suffixes:
+        path = directory / (name + suffix)
+        if path.is_file():
+            return path
+    return None
+
+
+def emscripten_tool(name: str, *, checkout: Path | None = None) -> Path:
+    """An emsdk executable in the spelling this host actually installed."""
+    root = emsdk(checkout=checkout)
+    tool = _emscripten_tool(root, name)
+    if tool is None:
+        raise ToolchainError("emsdk has no " + name + " under " + str(root / "upstream" / "emscripten"))
+    return tool
 
 
 def node() -> Path:
@@ -192,7 +216,10 @@ def environment(base: dict[str, str] | None = None, *, checkout: Path | None = N
 
 
 def emcc(env: dict[str, str]) -> Path:
-    return Path(env["EMSDK"]) / "upstream" / "emscripten" / "emcc"
+    tool = _emscripten_tool(Path(env["EMSDK"]), "emcc")
+    if tool is None:
+        raise ToolchainError("emsdk has no emcc under " + str(Path(env["EMSDK"]) / "upstream" / "emscripten"))
+    return tool
 
 
 def version(env: dict[str, str]) -> str:

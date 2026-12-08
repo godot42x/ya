@@ -28,6 +28,14 @@ SDK_ROOT = "Engine/ThirdParty/VulkanSDK"
 PLATFORM_DIRS = {"darwin": ("macOS",), "win32": ("windows",), "linux": ("linux", "x86_64")}
 
 
+def include_dir_name() -> str:
+    return "Include" if sys.platform == "win32" else "include"
+
+
+def lib_dir_name() -> str:
+    return "Lib" if sys.platform == "win32" else "lib"
+
+
 @dataclass(frozen=True)
 class Sdk:
     version: str
@@ -35,7 +43,11 @@ class Sdk:
 
     @property
     def lib(self) -> Path:
-        return self.directory / "lib"
+        return self.directory / lib_dir_name()
+
+    @property
+    def include(self) -> Path:
+        return self.directory / include_dir_name()
 
     @property
     def icd_manifest(self) -> Path:
@@ -84,7 +96,7 @@ def _from_disk(checkout: Path) -> Sdk | None:
     for version in reversed(versions):
         for platform in platform_dirs():
             directory = root / version / platform
-            header = directory / "include" / "vulkan" / "vulkan.h"
+            header = directory / include_dir_name() / "vulkan" / "vulkan.h"
             if header.is_file():
                 return Sdk(version, directory)
     return None

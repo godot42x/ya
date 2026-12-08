@@ -39,13 +39,15 @@ def edit_define(entries: list[dict], name: str, prefix: str = "") -> list[dict]:
     """
     edited = []
     for item in entries:
+        prefixes = ("-D" + name, "/D" + name)
         if isinstance(item.get("command"), str):
-            kept = [token for token in item["command"].split() if not token.startswith("-D" + name)]
+            kept = [token for token in item["command"].split()
+                    if not token.lstrip('"').startswith(prefixes)]
             if prefix:
                 kept.insert(0, prefix)
             item = {**item, "command": " ".join(kept)}
         elif isinstance(item.get("arguments"), list):
-            kept = [token for token in item["arguments"] if not token.startswith("-D" + name)]
+            kept = [token for token in item["arguments"] if not token.startswith(prefixes)]
             if prefix:
                 kept.insert(0, prefix)
             item = {**item, "arguments": kept}
@@ -67,18 +69,18 @@ class DatabaseStalenessTest(unittest.TestCase):
             database.write_text("[]")
             lines = compile_probe.database_staleness(entries, database, repo=Path(tmp))
         self.assertEqual(len(lines), 1, lines)
-        self.assertIn("compile_commands.json is stale (missing -DYA_ENABLE_MULTITHREADING from "
-                      "ya_multithreading); run: xmake project -k compile_commands", lines[0])
+        self.assertIn("compile_commands.json is stale (missing -DYA_SHARED from "
+                      "ya_linkage); run: xmake project -k compile_commands", lines[0])
 
     def test_present_define_is_not_stale(self) -> None:
-        entries = [entry("clang++ -DYA_ENABLE_MULTITHREADING=1 -c a.cpp -o a.o")]
+        entries = [entry("clang++ -DYA_SHARED=1 -c a.cpp -o a.o")]
         with tempfile.TemporaryDirectory() as tmp:
             database = Path(tmp) / "compile_commands.json"
             database.write_text("[]")
             self.assertEqual(compile_probe.database_staleness(entries, database, repo=Path(tmp)), [])
 
     def test_database_older_than_a_build_script_is_stale(self) -> None:
-        entries = [entry("clang++ -DYA_ENABLE_MULTITHREADING=0 -c a.cpp -o a.o")]
+        entries = [entry("clang++ -DYA_SHARED=0 -c a.cpp -o a.o")]
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             database = tmp_path / "compile_commands.json"
@@ -99,7 +101,7 @@ class DatabaseStalenessTest(unittest.TestCase):
         Engine/Source/Framework/Core/xmake.lua (add a TU, gate a file) and a database generated before it
         still looks current to a driver-script-only scan, so the sweep measures the target as it was.
         """
-        entries = [entry("clang++ -DYA_ENABLE_MULTITHREADING=0 -c a.cpp -o a.o")]
+        entries = [entry("clang++ -DYA_SHARED=0 -c a.cpp -o a.o")]
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             database = tmp_path / "compile_commands.json"
@@ -120,7 +122,7 @@ class DatabaseStalenessTest(unittest.TestCase):
         `xmake f -m debug` (or a -c that resets the options) changes every command without touching a
         build script, so the configure record has to be an input as well.
         """
-        entries = [entry("clang++ -DYA_ENABLE_MULTITHREADING=0 -c a.cpp -o a.o")]
+        entries = [entry("clang++ -DYA_SHARED=0 -c a.cpp -o a.o")]
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             database = tmp_path / "compile_commands.json"
@@ -135,26 +137,26 @@ class DatabaseStalenessTest(unittest.TestCase):
         self.assertIn(".xmake/macosx/arm64/xmake.conf", lines[0])
 
     def test_fingerprint_records_the_canary_values_only(self) -> None:
-        entries = [entry("clang++ -DYA_ENABLE_MULTITHREADING=0 -DYA_CORE_API=YA_API_EXPORT -DOTHER=1 "
+        entries = [entry("clang++ -DYA_SHARED=0 -DYA_CORE_API=YA_API_EXPORT -DOTHER=1 "
                          "-c a.cpp -o a.o")]
         fingerprint = compile_probe.configure_fingerprint(entries)
-        self.assertEqual(fingerprint["defines"], {"YA_ENABLE_MULTITHREADING": ["0"]},
+        self.assertEqual(fingerprint["defines"], {"YA_SHARED": ["0"]},
                          "a configure fingerprint is the canaries, not every define in the database")
 
     def test_fingerprint_records_the_configure_it_was_measured_in(self) -> None:
         # plat/arch/mode used to be invisible to the baseline, so a release run was compared against
         # numbers taken in debug and every target looked as though it had lost translation units.
-        entries = [entry("clang++ -DYA_ENABLE_MULTITHREADING=1 "
+        entries = [entry("clang++ -DYA_SHARED=1 "
                          "-c /repo/build/.objs/ya-rhi/macosx/arm64/release/obj/a.cpp.o ")]
         fingerprint = compile_probe.configure_fingerprint(entries)
         self.assertEqual(fingerprint["configure"],
                          {"plat": "macosx", "arch": "arm64", "mode": "release"})
 
-    def test_fingerprint_distinguishes_the_two_threading_models(self) -> None:
-        multi = compile_probe.configure_fingerprint([entry("clang++ -DYA_ENABLE_MULTITHREADING=1")])
-        single = compile_probe.configure_fingerprint([entry("clang++ -DYA_ENABLE_MULTITHREADING=0")])
+    def test_fingerprint_distinguishes_the_two_linkage_models(self) -> None:
+        multi = compile_probe.configure_fingerprint([entry("clang++ -DYA_SHARED=1")])
+        single = compile_probe.configure_fingerprint([entry("clang++ -DYA_SHARED=0")])
         self.assertNotEqual(multi, single,
-                            "a single-threaded build compiles different TUs; its baseline is not this one")
+                            "a monolith build compiles different TUs; its baseline is not this one")
 
 
 class ConfigureModeTest(unittest.TestCase):
@@ -162,7 +164,7 @@ class ConfigureModeTest(unittest.TestCase):
 
     @staticmethod
     def fingerprint(mode: str) -> dict:
-        return {"defines": {"YA_ENABLE_MULTITHREADING": ["1"]},
+        return {"defines": {"YA_SHARED": ["1"]},
                 "configure": {"plat": "macosx", "arch": "arm64", "mode": mode}}
 
     @staticmethod
@@ -200,7 +202,7 @@ class ConfigureModeTest(unittest.TestCase):
         # The checked-in baseline was written before the fingerprint recorded a mode. Its counts came
         # from a debug configure; comparing a debug run against it must not be refused, and a release
         # run must still be.
-        legacy = self.baseline({"defines": {"YA_ENABLE_MULTITHREADING": ["1"]}})
+        legacy = self.baseline({"defines": {"YA_SHARED": ["1"]}})
         self.assertEqual(compile_probe.compare(self.rows(16), legacy, "6.0.13",
                                                self.fingerprint("debug"))[2], [])
         self.assertTrue(compile_probe.compare(self.rows(16), legacy, "6.0.13",
@@ -223,23 +225,23 @@ class GeneratedDatabaseTest(unittest.TestCase):
         state, and then strips it back out.
         """
         entries = json.loads(DATABASE.read_text())
-        return edit_define(entries, "YA_ENABLE_MULTITHREADING", prefix="-DYA_ENABLE_MULTITHREADING=1")
+        return edit_define(entries, "YA_SHARED", prefix="-DYA_SHARED=1")
 
     def test_stripped_copy_is_refused_and_the_original_is_accepted(self) -> None:
         fresh = self.fresh_entries()
-        self.assertIn("YA_ENABLE_MULTITHREADING", compile_probe.database_defines(fresh))
-        stripped = without_define(fresh, "YA_ENABLE_MULTITHREADING")
+        self.assertIn("YA_SHARED", compile_probe.database_defines(fresh))
+        stripped = without_define(fresh, "YA_SHARED")
         with tempfile.TemporaryDirectory() as tmp:
             database = Path(tmp) / "compile_commands.json"
             database.write_text("[]")
             # No build scripts beside it: this test is about the define, not about the clock.
             stale = compile_probe.database_staleness(stripped, database, repo=Path(tmp))
             restored = compile_probe.database_staleness(fresh, database, repo=Path(tmp))
-        self.assertTrue(any("missing -DYA_ENABLE_MULTITHREADING" in line for line in stale), stale)
+        self.assertTrue(any("missing -DYA_SHARED" in line for line in stale), stale)
         self.assertEqual(restored, [], "the same database with the define back is accepted")
 
     def test_gate_refuses_the_stripped_copy_before_measuring_anything(self) -> None:
-        stripped = without_define(self.fresh_entries(), "YA_ENABLE_MULTITHREADING")
+        stripped = without_define(self.fresh_entries(), "YA_SHARED")
         with tempfile.TemporaryDirectory() as tmp:
             stale_copy = Path(tmp) / "compile_commands.json"
             stale_copy.write_text(json.dumps(stripped))
@@ -248,8 +250,34 @@ class GeneratedDatabaseTest(unittest.TestCase):
                 cwd=REPO, capture_output=True, text=True, timeout=180)
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertIn("refusing to measure a stale compile database", result.stdout)
-        self.assertIn("missing -DYA_ENABLE_MULTITHREADING", result.stdout)
+        self.assertIn("missing -DYA_SHARED", result.stdout)
         self.assertNotIn("translation units broke", result.stdout)
+
+
+class WindowsDatabaseTextTest(unittest.TestCase):
+    def test_an_arguments_only_entry_names_its_target(self) -> None:
+        item = {
+            "directory": "D:\\checkout",
+            "file": "a.cpp",
+            "arguments": [
+                "clang-cl",
+                "/FoD:\\checkout\\build\\.objs\\ya-core\\windows\\x64\\debug\\a.obj",
+                "/c", "a.cpp",
+            ],
+        }
+        self.assertEqual(compile_probe.entry_target(item), "ya-core")
+        self.assertIn("/FoD:\\checkout", compile_probe.entry_command(item))
+
+    def test_depfile_keeps_drive_letters_and_escaped_spaces(self) -> None:
+        text = ("D:\\checkout\\build\\a.obj: D:\\checkout\\Engine\\a.h "
+                "C:\\Program\\ Files\\b.h\n")
+        self.assertEqual(compile_probe.depfile_dependencies(text),
+                         ["D:\\checkout\\Engine\\a.h", "C:\\Program Files\\b.h"])
+
+    def test_engine_local_paths_compare_in_one_spelling(self) -> None:
+        local = compile_probe.REPO.as_posix() + "/Engine/a.h"
+        self.assertTrue(compile_probe.is_engine_local(local))
+        self.assertFalse(compile_probe.is_engine_local("/third-party/a.h"))
 
 
 if __name__ == "__main__":

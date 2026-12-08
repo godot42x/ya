@@ -176,6 +176,10 @@ CHROME_CANDIDATES = [
     "/usr/bin/google-chrome",
     "/usr/bin/chromium",
     "/usr/bin/chromium-browser",
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
 ]
 
 
@@ -250,12 +254,20 @@ def toolchain(call):
         raise NotReady(str(error)) from error
 
 
-def find_chrome() -> Path:
+def find_chrome(explicit: str | None = None) -> Path:
+    if explicit:
+        path = Path(explicit)
+        if path.is_file():
+            return path
+        raise NotReady("--chrome does not name a file: " + explicit)
+    for name in ("chrome", "chromium", "msedge"):
+        found = shutil.which(name)
+        if found is not None:
+            return Path(found)
     for candidate in CHROME_CANDIDATES:
         if Path(candidate).is_file():
             return Path(candidate)
-    raise NotReady("no Chrome/Chromium found in the standard locations; the harness accepts "
-                   "--chrome, this check does not guess beyond them")
+    raise NotReady("no Chrome/Chromium/Edge found in the standard locations; pass --chrome <path>")
 
 
 
@@ -581,6 +593,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--out", default=None,
                         help="artefact directory (default build/web-check/<program>)")
     parser.add_argument("--timeout", type=int, default=90, help="harness budget in seconds")
+    parser.add_argument("--chrome", default=None,
+                        help="Chrome/Chromium/Edge executable (default: search PATH and standard locations)")
     options = parser.parse_args(argv)
 
     program = PROGRAMS[options.program]
@@ -611,8 +625,8 @@ def main(argv: list[str]) -> int:
     try:
         emsdk = toolchain(wasm.emsdk)
         node = toolchain(wasm.node)
-        chrome = find_chrome()
-        emxx = emsdk / "upstream" / "emscripten" / "em++"
+        chrome = find_chrome(options.chrome)
+        emxx = toolchain(lambda: wasm.emscripten_tool("em++"))
 
         # The toolchain interpreter has to be >= 3.10 (Xcode's python3 is 3.9 and emcc refuses it).
         # One resolution, in the build package; the provenance is printed because a wasm size means

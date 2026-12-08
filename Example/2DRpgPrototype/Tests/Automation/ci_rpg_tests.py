@@ -220,7 +220,10 @@ def main(argv: list[str]) -> int:
             print("build preflight SKIPPED (RPG_SKIP_BUILD=1): the binaries may be stale",
                   file=sys.stderr)
         else:
-            build = launch.run([str(ROOT / "ya"), "build", "2DRpgPrototype"])
+            # The checkout ships both wrappers; `ya` is a shell script and cannot be started
+            # directly on Windows.
+            launcher = ROOT / ("ya.cmd" if os.name == "nt" else "ya")
+            build = launch.run([str(launcher), "build", "2DRpgPrototype"])
             if build.returncode != 0:
                 print("RPG build preflight FAILED", file=sys.stderr)
                 return 1

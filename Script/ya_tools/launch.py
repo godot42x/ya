@@ -28,6 +28,7 @@ converting a call site cannot change its behaviour by accident -- only add the r
 from __future__ import annotations
 
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -89,6 +90,23 @@ def _desktop_environment(options: dict) -> dict:
     return options
 
 
+def _split_shebang(line: str) -> list[str]:
+    """Split an interpreter line without losing an unquoted path that contains spaces."""
+    text = line.strip()
+    if not text:
+        return []
+    if text[0] == '"':
+        close = text.find('"', 1)
+        if close > 0:
+            return [text[1:close], *text[close + 1:].split()]
+    # The executable suffix is the boundary between the interpreter and its flags. Without it,
+    # `C:\Program Files\Python\python.exe -X utf8` would split inside the path.
+    match = re.match(r"(?i)^(.+?\.(?:exe|com|bat|cmd|py))(?:\s+(.*))?$", text)
+    if match:
+        return [match.group(1), *((match.group(2) or "").split())]
+    return text.split()
+
+
 def _windows_shebang(argv: list[str]) -> list[str]:
     """Windows has no shebang: start an interpreter script the way the other platforms would.
 
@@ -100,17 +118,22 @@ def _windows_shebang(argv: list[str]) -> list[str]:
     if os.name != "nt" or not argv:
         return argv
     program = Path(argv[0])
-    if program.suffix:
+    suffix  = program.suffix.lower()
+    if suffix in (".exe", ".com"):
         return argv
     script = program if program.is_file() else None
     if script is None and len(program.parts) == 1:
-        for folder in os.environ.get("PATH", "").split(os.pathsep):
-            candidate = Path(folder) / argv[0]
-            if candidate.is_file():
-                script = candidate
-                break
+        found = shutil.which(argv[0])
+        if found is not None:
+            script = Path(found)
+            suffix = script.suffix.lower()
     if script is None:
         return argv
+    if suffix in (".cmd", ".bat"):
+        return [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/s", "/c", str(script), *argv[1:]]
+    if suffix == ".py":
+        interpreter = getattr(sys, "_base_executable", "") or sys.executable
+        return [interpreter, "-X", "utf8", str(script), *argv[1:]]
     try:
         with script.open("rb") as handle:
             first = handle.readline(1024)
@@ -118,9 +141,7 @@ def _windows_shebang(argv: list[str]) -> list[str]:
         return argv
     if not first.startswith(b"#!"):
         return argv
-    words = shlex.split(first[2:].decode("utf-8", "replace").strip(), posix=False)
-    interpreter = [word[1:-1] if len(word) > 1 and word[0] == word[-1] == '"' else word
-                   for word in words]
+    interpreter = _split_shebang(first[2:].decode("utf-8", "replace"))
     if not interpreter:
         return argv
     if Path(interpreter[0]).name == "env":

@@ -96,7 +96,8 @@ class TempCheckout(unittest.TestCase):
                          + "from ya_tools.build.test_build import fake_xmake\n"
                          + "raise SystemExit(fake_xmake(sys.argv[1:]))\n", encoding="utf-8")
         launcher = shim / "xmake"
-        launcher.write_text("#!" + sys.executable + "\n" + entry.read_text(encoding="utf-8"),
+        shebang = ('#!"' + sys.executable + '"') if os.name == "nt" else ("#!" + sys.executable)
+        launcher.write_text(shebang + "\n" + entry.read_text(encoding="utf-8"),
                             encoding="utf-8")
         launcher.chmod(0o755)
         if os.name == "nt":
@@ -160,10 +161,10 @@ class TempCheckout(unittest.TestCase):
     def sdk_lib(self, version: str = "9.9.9") -> Path:
         directory = (self.checkout / "Engine" / "ThirdParty" / "VulkanSDK" / version
                      / self.sdk_platform)
-        (directory / "lib").mkdir(parents=True, exist_ok=True)
+        (directory / vulkan_sdk.lib_dir_name()).mkdir(parents=True, exist_ok=True)
         (directory / "share" / "vulkan" / "explicit_layer.d").mkdir(parents=True, exist_ok=True)
         (directory / "share" / "vulkan" / "icd.d").mkdir(parents=True, exist_ok=True)
-        return directory / "lib"
+        return directory / vulkan_sdk.lib_dir_name()
 
     def standard_targets(self) -> None:
         (self.state / "targets.json").write_text(json.dumps({
@@ -258,7 +259,7 @@ class VulkanSdkTest(TempCheckout):
         root = self.root / "fallback"
         for version in ("1.9.0", "1.10.0"):
             header = (root / "Engine" / "ThirdParty" / "VulkanSDK" / version / self.sdk_platform
-                      / "include" / "vulkan")
+                      / vulkan_sdk.include_dir_name() / "vulkan")
             header.mkdir(parents=True)
             (header / "vulkan.h").write_text("/* header */\n", encoding="utf-8")
         empty = root / "fake"
@@ -905,11 +906,12 @@ class CacheGenerationTest(TempCheckout):
         self.assertIsNotNone(vulkan_sdk.selected(checkout=self.checkout))
         newer = (self.checkout / "Engine" / "ThirdParty" / "VulkanSDK" / "9.9.10"
                  / self.sdk_platform)
-        (newer / "lib").mkdir(parents=True)
+        newer_lib = newer / vulkan_sdk.lib_dir_name()
+        newer_lib.mkdir(parents=True)
         (self.state / "targets.json").write_text(json.dumps({
             "ya-runtime": {"name": "ya-runtime", "kind": "binary",
                            "targetfile": "build/macosx/arm64/debug/ya-runtime",
-                           "linkdirs": [{"value": str(newer / "lib")}],
+                           "linkdirs": [{"value": str(newer_lib)}],
                            "includedirs": [], "deps": []},
         }), encoding="utf-8")
         lease.note_configure(self.checkout)
@@ -921,7 +923,7 @@ class ToolchainPythonTest(unittest.TestCase):
     """The em++ interpreter comes from an explicit choice or uv, never from PATH."""
 
     def test_path_alone_adds_no_candidate_and_uv_store_still_answers(self) -> None:
-        with mock.patch.dict(os.environ, {"PATH": "/usr/bin:/bin"}, clear=False):
+        with mock.patch.dict(os.environ, {"PATH": os.pathsep.join(("/usr/bin", "/bin"))}, clear=False):
             os.environ.pop(wasm.TOOLCHAIN_PYTHON_ENV, None)
             candidates = [path for path, _how in wasm.toolchain_python_candidates()]
         ways = [how for path, how in wasm.toolchain_python_candidates()]
@@ -1099,6 +1101,32 @@ class ArtifactsOutsideProofTest(TempCheckout):
         """'Never built in this configuration' is a different answer, raised by artifact()."""
         self._build_artifact("build/macosx/arm64/debug/libya-engine.dylib", b"engine")
         self.assertEqual(targets.artifacts_outside_proof("ya-runtime", checkout=self.checkout), [])
+
+
+class WindowsLaunchTest(unittest.TestCase):
+    def test_shebang_with_an_unquoted_path_that_has_spaces(self) -> None:
+        root = Path(tempfile.mkdtemp(prefix="ya-launch-test-")).resolve()
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        interpreter = root / "Program Files" / "Python" / "python.exe"
+        interpreter.parent.mkdir(parents=True)
+        interpreter.write_bytes(b"")
+        script = root / "tool"
+        script.write_text(f"#!{interpreter} -X utf8\n", encoding="utf-8")
+
+        with mock.patch.object(launch.os, "name", "nt"):
+            argv = launch._windows_shebang([str(script), "arg"])
+        self.assertEqual(argv, [str(interpreter), "-X", "utf8", str(script), "arg"])
+
+    def test_cmd_script_is_started_by_the_command_processor(self) -> None:
+        root = Path(tempfile.mkdtemp(prefix="ya-launch-test-")).resolve()
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        script = root / "tool.cmd"
+        script.write_text("@echo off\n", encoding="utf-8")
+
+        with mock.patch.object(launch.os, "name", "nt"):
+            argv = launch._windows_shebang([str(script), "arg"])
+        self.assertEqual(Path(argv[0]).name.lower(), "cmd.exe")
+        self.assertEqual(argv[-2:], [str(script), "arg"])
 
 
 if __name__ == "__main__":
