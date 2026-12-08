@@ -75,6 +75,21 @@ description: YA Engine 的 XMake 构建、项目运行、shader 生成与测试�
 `./ya b/build/run/test/ci` 与 `Script/agent/ya_build.py` 共用 `ya_tools.build.service`：构建持有 checkout lease，申请机器槽位，固定项目根并记录 build proof。配置走 `./ya cfg`，安装走 setup。单独的旧 build 目录锁不覆盖全部配置事务，不能代替 checkout lease。
 直接 XMake 仅用于明确需要的查询、生成或诊断；普通构建和测试保留服务入口。机器资源与桌面锁见 references。
 
+**两道资源闸门，限制的不是同一件事。** `-jN` 限制同时几个编译器，`build/limits.py` 限制
+它们合起来能提交多少内存：Windows 上用 Job Object 设 `kAllocationCommit` 上限（默认物理
+内存的 75%），超限时分配失败、编译报错，而不是开始换页把桌面拖死。运行时两者都会打印在
+构建日志的 `[ya_build]` 那一行。
+
+```bash
+YA_BUILD_JOBS=2 ./ya b ya-core              # 立刻压并发（最高优先级，跳过所有探测）
+YA_BUILD_MEMORY_LIMIT_GB=32 ./ya b ya-core # 压内存上限；非法值会被拒绝并退回无上限
+```
+
+这两个环境变量是应急手段：默认值已经按物理核、当前占用与物理内存算过，手动改只是为了让
+某一次构建更保守。上限只在 Windows 生效——POSIX 上 `RLIMIT_AS` 是每进程继承语义，而 macOS
+本来没出过这个问题，给它加一个没验证过的失败模式不划算；没有上限时日志会说「no commit ceiling」，
+不会假装受保护。
+
 ```bash
 ./ya b TargetName
 Script/agent/ya_build.py TargetName   # 同一构建服务的适配入口

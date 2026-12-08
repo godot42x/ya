@@ -24,7 +24,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import cache, jobs as job_budget, lease, proof, vulkan_sdk, workspace
+from . import cache, jobs as job_budget, lease, limits, proof, vulkan_sdk, workspace
 from ya_tools import launch  # the one place this tooling records a child process
 from ya_tools.log import log
 
@@ -171,8 +171,17 @@ def _build_locked(root: Path, argv: list[str], *, env: dict[str, str] | None,
     linkjobs = os.environ.get(LINKJOBS_ENV, "1")
     slots = os.environ.get(SLOTS_ENV, "2")
 
-    log("ya_build", f"{budget.reason} --linkjobs={linkjobs}, {slots} machine slot(s)",
-        file=sys.stderr)
+    # -j bounds the compiler COUNT; this bounds the memory they may commit between them.
+    # Both are needed: the budget chose the number, and a single translation unit still
+    # picks its own working set, so without a ceiling the worst case is unbounded.
+    ceiling = limits.plan()
+    if ceiling.applied and limits.apply_to_self(ceiling):
+        limit_note = ceiling.reason
+    else:
+        limit_note = "no commit ceiling"
+
+    log("ya_build", f"{budget.reason} --linkjobs={linkjobs}, {slots} machine slot(s), "
+        f"{limit_note}", file=sys.stderr)
 
     child = dict(env if env is not None else workspace.child_env())
     child[SLOTS_ENV] = slots

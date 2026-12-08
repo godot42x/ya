@@ -351,6 +351,12 @@ CHECKS: tuple[Check, ...] = (
     # one for a machine already swapping: it used to ADD two jobs there. Pure arithmetic over
     # injected numbers, so it costs a second and not a minute of the gate.
     _row("build-jobs-test", "ya_tools/build/test_jobs.py", needs=("python-env",)),
+    # -j bounds the compiler count and nothing bounds what one compiler commits, so the
+    # ceiling that does is checked for the thing that makes it a ceiling: an allocation
+    # past it must FAIL. A limit that constructs and enforces nothing would still print
+    # "commit ceiling 96 GiB" in every build log.
+    _row("build-limits-selftest", "ya_tools/build/limits.py", "--self-test",
+         needs=("python-env",)),
     # The jitter verdict decides whether a shadow edge hops or merely travels, and a
     # verdict stuck on "smooth" would make a crawling tree look fixed. Its known-good
     # and known-bad pairs are therefore a gate: a steady pan must stay green, an
