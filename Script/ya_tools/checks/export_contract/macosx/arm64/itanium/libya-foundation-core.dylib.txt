@@ -1,42 +1,19 @@
 # export-contract: libya-foundation-core.dylib
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
-# third-party (not judged): 45 symbols from statically linked
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
+# third-party (not judged): 40 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
-guard variable for ya::AssetRefBase::_reflect_helper_instance
-guard variable for ya::SpriteAnimationClip::_reflect_helper_instance
-guard variable for ya::SpriteAnimationSet::_reflect_helper_instance
-guard variable for ya::SpriteAnimationSetRef::_reflect_helper_instance
-guard variable for ya::TextureRef::_reflect_helper_instance
-guard variable for ya::TilesetRef::_reflect_helper_instance
-guard variable for ya::reflection::Meta::ManipulateSpec::name
-typeinfo for ya::ScriptApiRegistry::Error
-typeinfo for ya::profiling::FrameBenchSource
-typeinfo for ya::profiling::PassGpuTimeBenchSource
-typeinfo for ya::profiling::PerfStageBenchSource
-typeinfo for ya::profiling::ProcessMemoryBenchSource
-typeinfo for ya::profiling::RenderCounterBenchSource
-typeinfo for ya::reflection::Meta::ManipulateSpec
-typeinfo for ya::script::ScriptError
-typeinfo name for ya::ScriptApiRegistry::Error
-typeinfo name for ya::profiling::FrameBenchSource
-typeinfo name for ya::profiling::PassGpuTimeBenchSource
-typeinfo name for ya::profiling::PerfStageBenchSource
-typeinfo name for ya::profiling::ProcessMemoryBenchSource
-typeinfo name for ya::profiling::RenderCounterBenchSource
-typeinfo name for ya::reflection::Meta::ManipulateSpec
-typeinfo name for ya::script::ScriptError
-vtable for ya::ScriptApiRegistry::Error
-vtable for ya::profiling::FrameBenchSource
-vtable for ya::profiling::PassGpuTimeBenchSource
-vtable for ya::profiling::PerfStageBenchSource
-vtable for ya::profiling::ProcessMemoryBenchSource
-vtable for ya::profiling::RenderCounterBenchSource
-vtable for ya::reflection::Meta::ManipulateSpec
-vtable for ya::script::ScriptError
+#
+# NOT machine-verified on macOS: the Logger/LogCensus/OsEventPump API below is absent
+# until a macOS build records it. Regenerating this table on macOS adds those rows.
+
+# --- function (494) ---
 ya::AssetDependencyProducerError::AssetDependencyProducerError(ya::EAssetDependencyProducerError, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::AssetDependencyProducerError::AssetDependencyProducerError(ya::EAssetDependencyProducerError, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::AssetId::generate()
@@ -531,3 +508,40 @@ ya::sha256::prefixed(std::__1::basic_string_view<char, std::__1::char_traits<cha
 ya::walkReflectedAssetReferences(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::walkReflectedAssetReferences(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::writeJsonDocument(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+
+# --- vtable (8) ---
+vtable for ya::ScriptApiRegistry::Error
+vtable for ya::profiling::FrameBenchSource
+vtable for ya::profiling::PassGpuTimeBenchSource
+vtable for ya::profiling::PerfStageBenchSource
+vtable for ya::profiling::ProcessMemoryBenchSource
+vtable for ya::profiling::RenderCounterBenchSource
+vtable for ya::reflection::Meta::ManipulateSpec
+vtable for ya::script::ScriptError
+
+# --- rtti (16) ---
+typeinfo for ya::ScriptApiRegistry::Error
+typeinfo for ya::profiling::FrameBenchSource
+typeinfo for ya::profiling::PassGpuTimeBenchSource
+typeinfo for ya::profiling::PerfStageBenchSource
+typeinfo for ya::profiling::ProcessMemoryBenchSource
+typeinfo for ya::profiling::RenderCounterBenchSource
+typeinfo for ya::reflection::Meta::ManipulateSpec
+typeinfo for ya::script::ScriptError
+typeinfo name for ya::ScriptApiRegistry::Error
+typeinfo name for ya::profiling::FrameBenchSource
+typeinfo name for ya::profiling::PassGpuTimeBenchSource
+typeinfo name for ya::profiling::PerfStageBenchSource
+typeinfo name for ya::profiling::ProcessMemoryBenchSource
+typeinfo name for ya::profiling::RenderCounterBenchSource
+typeinfo name for ya::reflection::Meta::ManipulateSpec
+typeinfo name for ya::script::ScriptError
+
+# --- init guard (7) ---
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::SpriteAnimationClip::_reflect_helper_instance
+guard variable for ya::SpriteAnimationSet::_reflect_helper_instance
+guard variable for ya::SpriteAnimationSetRef::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::TilesetRef::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
