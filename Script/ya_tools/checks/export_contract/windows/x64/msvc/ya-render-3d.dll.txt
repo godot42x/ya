@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (1179) ---
+# --- function (1183) ---
 ??0BasicShadowMapTechnique@ya@@QEAA@XZ  # public: __cdecl ya::BasicShadowMapTechnique::BasicShadowMapTechnique(void) __ptr
 ??0BillboardComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::BillboardComponent::BillboardComponent(struct ya::BillboardC
 ??0BillboardComponent@ya@@QEAA@XZ  # public: __cdecl ya::BillboardComponent::BillboardComponent(void) __ptr64
@@ -590,7 +590,9 @@
 ?getCurrentShadowSettings@ForwardRenderPipeline@ya@@QEBA?AUShadowSettings@2@XZ  # public: struct ya::ShadowSettings __cdecl ya::ForwardRenderPipeline::getCurrentS
 ?getCylindrical2CubePipeline@EnvironmentLightingProcessor@ya@@QEAAAEAUEquidistantCylindrical2CubeMap@2@XZ  # public: struct ya::EquidistantCylindrical2CubeMap & __ptr64 __cdecl ya::Environm
 ?getDebugDSL@ForwardViewAuxPasses@ya@@QEBA?AV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::IDescriptorSetLayout> __cdecl ya::Forwa
+?getDebugMode@ForwardRenderPipeline@ya@@UEBAHXZ  # public: virtual int __cdecl ya::ForwardRenderPipeline::getDebugMode(void)const _
 ?getDebugMode@ForwardViewAuxPasses@ya@@QEBA?AW4EDebugMode@12@XZ  # public: enum ya::ForwardViewAuxPasses::EDebugMode __cdecl ya::ForwardViewAuxPass
+?getDebugMode@RenderRuntime@ya@@QEBAHXZ  # public: int __cdecl ya::RenderRuntime::getDebugMode(void)const __ptr64
 ?getDebugPipeline@ForwardViewAuxPasses@ya@@QEBAPEAUIGraphicsPipeline@2@XZ  # public: struct ya::IGraphicsPipeline * __ptr64 __cdecl ya::ForwardViewAuxPasses:
 ?getDebugRenderSystem@RenderRuntime@ya@@QEBAAEAUDebugRenderSystem@2@XZ  # public: struct ya::DebugRenderSystem & __ptr64 __cdecl ya::RenderRuntime::getDeb
 ?getDebugRenderSystem@ViewOverlayStage@ya@@QEBAPEAUDebugRenderSystem@2@XZ  # public: struct ya::DebugRenderSystem * __ptr64 __cdecl ya::ViewOverlayStage::get
@@ -1061,7 +1063,9 @@
 ?setCubemapSource@SkyboxComponent@ya@@QEAAXAEBUCubeMapCreateInfo@2@@Z  # public: void __cdecl ya::SkyboxComponent::setCubemapSource(struct ya::CubeMapCre
 ?setCylindricalSource@EnvironmentLightingComponent@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::EnvironmentLightingComponent::setCylindricalSource(clas
 ?setCylindricalSource@SkyboxComponent@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::SkyboxComponent::setCylindricalSource(class std::basic_
+?setDebugMode@ForwardRenderPipeline@ya@@UEAAXH@Z  # public: virtual void __cdecl ya::ForwardRenderPipeline::setDebugMode(int) __ptr6
 ?setDebugMode@ForwardViewAuxPasses@ya@@QEAAXW4EDebugMode@12@@Z  # public: void __cdecl ya::ForwardViewAuxPasses::setDebugMode(enum ya::ForwardView
+?setDebugMode@RenderRuntime@ya@@QEAAXH@Z  # public: void __cdecl ya::RenderRuntime::setDebugMode(int) __ptr64
 ?setDebugRenderSystem@ViewOverlayStage@ya@@QEAAXPEAUDebugRenderSystem@2@@Z  # public: void __cdecl ya::ViewOverlayStage::setDebugRenderSystem(struct ya::Debug
 ?setDeferredSharedDepthFormat@DeferredRenderPipeline@ya@@AEAAXW4T@EFormat@2@@Z  # private: void __cdecl ya::DeferredRenderPipeline::setDeferredSharedDepthFormat(e
 ?setDiffuseParam@PhongMaterial@ya@@QEAAXAEBU?$vec@$02M$0A@@glm@@@Z  # public: void __cdecl ya::PhongMaterial::setDiffuseParam(struct glm::vec<3,float,

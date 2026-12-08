@@ -156,6 +156,20 @@ struct YA_RENDER_3D_API ForwardRenderPipeline : public IRenderPipeline
     [[nodiscard]] const ShadowMapResources* getShadowMapResources() const override;
     [[nodiscard]] bool           isGradingEnabled() const override { return _postProcessStage.isGradingEnabled(); }
     void                         setGradingEnabled(bool bEnabled) override { _postProcessStage.setGradingEnabled(bEnabled); }
+    /// The debug overlay lives on the View stage, which exists only after
+    /// init(); before that there is no pass to switch and the caller is told so
+    /// by the mode staying at none. The value is handed to the pass verbatim:
+    /// this pipeline does not decide which overlays a device can run.
+    void                         setDebugMode(int mode) override
+    {
+        if (_viewStage) {
+            _viewStage->getAuxPasses().setDebugMode(static_cast<ForwardViewAuxPasses::EDebugMode>(mode));
+        }
+    }
+    [[nodiscard]] int            getDebugMode() const override
+    {
+        return _viewStage ? static_cast<int>(_viewStage->getAuxPasses().getDebugMode()) : 0;
+    }
     [[nodiscard]] EFormat::T     getPostprocessColorFormat() const override { return POSTPROCESS_COLOR_FORMAT; }
     /// The finalize pass's gamma stage is what makes a linear render target a
     /// display image, so the encoding of this pipeline's display image is

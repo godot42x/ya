@@ -121,6 +121,22 @@ void RenderRuntime::setGradingEnabled(bool bEnabled)
     }
 }
 
+void RenderRuntime::setDebugMode(int mode)
+{
+    // Same shape as setGradingEnabled, for the same reason: a device whose first
+    // frame has not been built has no strategy to switch, and holding the value
+    // for later would make "it did not apply" look like "it applied".
+    if (auto* pipeline = getActivePipeline()) {
+        pipeline->setDebugMode(mode);
+    }
+}
+
+int RenderRuntime::getDebugMode() const
+{
+    auto* pipeline = getActivePipeline();
+    return pipeline ? pipeline->getDebugMode() : 0;
+}
+
 RenderPipelineDebugOutputCatalog RenderRuntime::buildPipelineDebugOutputCatalog(uint32_t   flightSlot,
                                                                                     SceneViewId viewId) const
 {

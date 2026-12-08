@@ -45,6 +45,7 @@
 | `set_render_setting` | `{"key":...,"value":...}` | 普通渲染设置，走"重载管线"，代价是管线重建 |
 | `set_shadow_settings` | `{"pointLightEnabled":bool}`、`.pointLightUseIndirect`、`.pointLightIndirectCullEnabled`、`.directionalEnabled` | 只需给要改的那个键 |
 | `set_render_pipeline` | `{"target":"forward"\|"deferred"}` | 返回 `applied`；换管线后必须重新预热再截图 |
+| `set_debug_overlay` | `{"mode":"none"\|"normal_color"\|"normal_dir"\|"depth"\|"uv"}`；省略 `mode` 读当前值 | 前向管线的调试叠加层。**只有 forward 有**：deferred 上调用返回 `0` 并保持 `0`，不要把它当成失败。改完要等一帧再截图 |
 
 `debug.*` 的键（来自 `RuntimeDebugPrimitivesSection.cpp` 的注册）。每个键写全名：缩写形式让
 [agent-symbol-refs](../../../../Script/ya_tools/checks/check_agent_symbol_refs.py) 检查不到尾部的键，

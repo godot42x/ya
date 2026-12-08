@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (494) ---
+# --- function (495) ---
 ??0App@ya@@QEAA@XZ  # public: __cdecl ya::App::App(void) __ptr64
 ??0AppAutomationControlService@ya@@QEAA@XZ  # public: __cdecl ya::AppAutomationControlService::AppAutomationControlService(voi
 ??0AppDesc@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::AppDesc::AppDesc(struct ya::AppDesc && __ptr64) __ptr64
@@ -304,6 +304,7 @@
 ?handleSceneDestroy@App@ya@@AEAAXPEAUScene@2@@Z  # private: void __cdecl ya::App::handleSceneDestroy(struct ya::Scene * __ptr64) __
 ?handleSceneInit@App@ya@@AEAAXPEAUScene@2@@Z  # private: void __cdecl ya::App::handleSceneInit(struct ya::Scene * __ptr64) __ptr
 ?handleSelectEntity@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleSelectEntity(struct
+?handleSetDebugOverlay@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleSetDebugOverlay(str
 ?handleSetDebugViewOption@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleSetDebugViewOption(
 ?handleSetEditorCamera@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleSetEditorCamera(str
 ?handleSetEditorConfigValue@AppAutomationControlService@ya@@AEAAXAEAUApp@2@AEBV?$shared_ptr@URequest@AppAutomationControlServer@ya@@@std@@@Z  # private: void __cdecl ya::AppAutomationControlService::handleSetEditorConfigValu

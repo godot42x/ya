@@ -92,6 +92,12 @@ struct IRenderPipelineDebugOutputs
     /// into its post-process stage is what keeps the flag's meaning the
     /// pipeline's business.
     virtual void setGradingEnabled([[maybe_unused]] bool bEnabled) = 0;
+    /// Which debug overlay the strategy draws into its view, by value of
+    /// `EDebugMode`. Zero is "no overlay". A strategy that has no such pass
+    /// keeps the default, so asking a deferred pipeline to switch one is answered
+    /// "there is none here" rather than by a downcast that could fail.
+    virtual void setDebugMode([[maybe_unused]] int mode) {}
+    [[nodiscard]] virtual int getDebugMode() const { return 0; }
     /// Color format of the postprocess output image (stable pipeline config;
     /// queryable before the world graph creates the actual image).
     [[nodiscard]] virtual EFormat::T getPostprocessColorFormat() const = 0;

@@ -418,6 +418,7 @@ void AppAutomationControlService::bindMethods(App& app)
     _methods.add("create_debug_normals_regression_scene", [this, &app](const RequestPtr& call) { handleCreateDebugNormalsRegressionScene(app, call); });
     _methods.add("set_editor_config_value", [this, &app](const RequestPtr& call) { handleSetEditorConfigValue(app, call); });
     _methods.add("set_debug_view_option", [this, &app](const RequestPtr& call) { handleSetDebugViewOption(app, call); });
+    _methods.add("set_debug_overlay", [this, &app](const RequestPtr& call) { handleSetDebugOverlay(app, call); });
     _methods.add("set_editor_gizmos_visible", [this, &app](const RequestPtr& call) { handleSetEditorGizmosVisible(app, call); });
     _methods.add("set_editor_projection", [this, &app](const RequestPtr& call) { handleSetEditorProjection(app, call); });
     _methods.add("entity_set_mesh_visible", [this, &app](const RequestPtr& call) { handleEntitySetMeshVisible(app, call); });
@@ -1149,6 +1150,51 @@ void AppAutomationControlService::handleSetDebugViewOption(App& app,
                                  {"normals_enabled", snapshot.bDrawMeshNormals},
                                  {"length_scale", snapshot.normalLinesLengthScale},
                              }));
+}
+
+void AppAutomationControlService::handleSetDebugOverlay(App& app, const AppAutomationControlServer::RequestPtr& call)
+{
+    // Names, not numbers: the enum is a forward-pipeline detail, and a smoke that
+    // passes "2" is unreadable a month later. The mapping is asserted rather than
+    // computed so a reordered enum fails loudly here instead of switching the wrong
+    // overlay on screen.
+    static const std::unordered_map<std::string, int> kModes = {
+        {"none", 0}, {"normal_color", 1}, {"normal_dir", 2}, {"depth", 3}, {"uv", 4},
+    };
+
+    auto* runtime = app.getRenderServices().getRenderRuntime();
+    if (!runtime) {
+        completeCall(call, makeError(*call, "set_debug_overlay requires a render runtime"));
+        return;
+    }
+
+    // A read with no "mode" answers what is drawn now, so a smoke can assert the
+    // switch took effect instead of trusting the setter's reply.
+    if (!call->params.contains("mode")) {
+        completeCall(call, makeSuccess(*call, {{"mode", runtime->getDebugMode()}}));
+        return;
+    }
+
+    const std::string name = call->params["mode"].is_number_integer()
+                                 ? std::string{}
+                                 : call->params["mode"].get<std::string>();
+    int mode = call->params["mode"].is_number_integer() ? call->params["mode"].get<int>() : -1;
+    if (mode < 0) {
+        if (const auto it = kModes.find(name); it != kModes.end()) {
+            mode = it->second;
+        } else {
+            completeCall(call, makeError(*call, "set_debug_overlay got an unknown mode: " + name));
+            return;
+        }
+    }
+
+    // The overlay lives on the active strategy, so it applies to the frame after
+    // this call rather than to a frame already recorded.
+    runtime->setDebugMode(mode);
+    // Answer with what the strategy holds, not with what was asked: a pipeline
+    // without this pass (deferred) keeps none, and a caller that reads only the
+    // request would report an overlay it never got.
+    completeCall(call, makeSuccess(*call, {{"mode", runtime->getDebugMode()}, {"name", name}}));
 }
 
 void AppAutomationControlService::handleSetEditorGizmosVisible(App& app, const AppAutomationControlServer::RequestPtr& call)

@@ -87,6 +87,7 @@ class YA_GAME_RUNTIME_API AppAutomationControlService
     void handleCreateSprite2DRegressionScene(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetEditorConfigValue(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetDebugViewOption(App& app, const AppAutomationControlServer::RequestPtr& call);
+    void handleSetDebugOverlay(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetEditorGizmosVisible(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetEditorProjection(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleEntitySetMeshVisible(App& app, const AppAutomationControlServer::RequestPtr& call);

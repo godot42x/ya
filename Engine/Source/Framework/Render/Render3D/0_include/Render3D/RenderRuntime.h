@@ -320,6 +320,12 @@ struct YA_RENDER_3D_API RenderRuntime
     /// it, so a caller states the switch instead of reaching into the private
     /// pipeline coordinator and poking that pipeline's stage.
     void                   setGradingEnabled(bool bEnabled);
+    /// Switch the active strategy's debug overlay (a `ForwardViewAuxPasses::EDebugMode`
+    /// value; 0 is none) and answer what it currently draws. Forwarding through the
+    /// strategy is what keeps a deferred pipeline -- which has no such pass -- from
+    /// being reached by a downcast that would have to be guarded at every call site.
+    void                   setDebugMode(int mode);
+    [[nodiscard]] int      getDebugMode() const;
     [[nodiscard]] ScreenDrawPipelines& screenDrawPipelines() { return _screenDrawPipelines; }
     [[nodiscard]] WorldDrawPipelines&  worldDrawPipelines() { return _worldDrawPipelines; }
     [[nodiscard]] ERenderPipeline getRenderPipeline() const { return _pipelineCoordinator.getRenderPipeline(); }
