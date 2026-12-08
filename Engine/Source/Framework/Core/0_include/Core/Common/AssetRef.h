@@ -110,9 +110,10 @@ YA_CORE_API bool isAssetRefType(type_index_t typeIndex);
 
 /**
  * @brief Resource-layer hooks for the Core asset-ref types. The resource
- *        layer installs one at static-init time; pure GUI hosts have none and
- *        their refs read as Failed. All path knowledge is resolved here by
- *        AssetId -- Core never sees a stored path.
+ *        runtime installs one when its AssetManager is created; pure GUI
+ *        hosts, and refs resolved before that boot, have none and read as
+ *        Failed. All path knowledge is resolved here by AssetId -- Core never
+ *        sees a stored path.
  */
 struct IAssetRefResolver
 {

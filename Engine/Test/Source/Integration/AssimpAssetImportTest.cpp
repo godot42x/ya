@@ -24,6 +24,14 @@
 #include <string>
 #include <vector>
 
+#if defined(_WIN32)
+#include <process.h>
+#define YA_TEST_GETPID() ::_getpid()
+#else
+#include <unistd.h>
+#define YA_TEST_GETPID() ::getpid()
+#endif
+
 namespace ya
 {
 namespace
@@ -50,7 +58,7 @@ std::unique_ptr<FWorkspace> makeWorkspace(const std::string& tag)
 {
     auto workspace = std::make_unique<FWorkspace>();
     workspace->root =
-        fs::temp_directory_path() / ("ya-assimp-import-" + std::to_string(::getpid()) + "-" + tag);
+        fs::temp_directory_path() / ("ya-assimp-import-" + std::to_string(YA_TEST_GETPID()) + "-" + tag);
     std::error_code ec;
     fs::remove_all(workspace->root, ec);
     fs::create_directories(workspace->root);
@@ -298,7 +306,7 @@ TEST(AssimpAssetImportTest, GitignoredSidecarWithoutSourceIsAWarning)
         return count;
     };
 
-    const fs::path  root = fs::temp_directory_path() / ("ya-assimp-gitignore-" + std::to_string(::getpid()));
+    const fs::path  root = fs::temp_directory_path() / ("ya-assimp-gitignore-" + std::to_string(YA_TEST_GETPID()));
     std::error_code ec;
     fs::remove_all(root, ec);
     fs::create_directories(root / "Content");
@@ -336,7 +344,7 @@ TEST(AssimpAssetImportTest, GitignoredSidecarWithoutSourceIsAWarning)
 TEST(AssimpAssetImportTest, ExternalSidecarOnReadOnlyEngineModelImportsWithoutCopy)
 {
     const fs::path  root = fs::canonical(fs::temp_directory_path()) /
-                           ("ya-assimp-external-" + std::to_string(::getpid()));
+                           ("ya-assimp-external-" + std::to_string(YA_TEST_GETPID()));
     std::error_code ec;
     fs::remove_all(root, ec);
     fs::create_directories(root / "Content");

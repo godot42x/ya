@@ -22,7 +22,8 @@ AssetId fixedId()
 
 std::filesystem::path tempMetaPath()
 {
-    return std::filesystem::temp_directory_path() / "ya-asset-meta-format-test.ya-meta.json";
+    return std::filesystem::temp_directory_path() /
+           ("ya-asset-meta-format-test-" + AssetId::generate().toString() + ".ya-meta.json");
 }
 
 TEST(AssetMetaFormatTest, RoundTripsOwnerSchema)
@@ -43,6 +44,7 @@ TEST(AssetMetaFormatTest, RoundTripsOwnerSchema)
     std::stringstream buffer;
     buffer << input.rdbuf();
     const std::string text = buffer.str();
+    input.close();
     EXPECT_NE(text.find("\"uuid\""), std::string::npos);
     EXPECT_NE(text.find("\"version\""), std::string::npos);
     EXPECT_NE(text.find("\"settings\""), std::string::npos);
@@ -139,6 +141,7 @@ TEST(AssetMetaFormatTest, OverrideSidecarKeepsSparseFormAndStableHash)
     std::stringstream buffer;
     buffer << input.rdbuf();
     const std::string text = buffer.str();
+    input.close();
     EXPECT_NE(text.find("\"basedOn\""), std::string::npos);
     EXPECT_NE(text.find("\"overrides\""), std::string::npos);
     EXPECT_EQ(text.find("\"settings\""), std::string::npos);

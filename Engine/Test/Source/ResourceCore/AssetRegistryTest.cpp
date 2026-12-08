@@ -1,6 +1,7 @@
 #include "Resource/Core/Mesh/BuiltinMeshAssets.h"
 #include "Resource/Core/Meta/AssetRegistry.h"
 #include "Resource/Core/Meta/AssetMeta.h"
+#include "Resource/AssetManager.h"
 #include "Core/Common/AssetRef.h"
 #include "Core/System/VirtualFileSystem.h"
 
@@ -35,6 +36,34 @@ void writeText(const fs::path& path, const std::string& text)
 {
     std::ofstream out(path, std::ios::binary);
     out << text;
+}
+
+fs::path extendedPath(const fs::path& path)
+{
+    const std::string  name = path.filename().string();
+    return fs::path(L"\\\\?\\" + fs::absolute(path.parent_path()).wstring() + L"\\" +
+                    std::wstring(name.begin(), name.end()));
+}
+
+void writeUncreatableName(const fs::path& path, const std::string& text)
+{
+    fs::create_directories(path.parent_path());
+#ifdef _WIN32
+    std::ofstream out(extendedPath(path), std::ios::binary);
+#else
+    std::ofstream out(path, std::ios::binary);
+#endif
+    out << text;
+}
+
+void removeUncreatableName(const fs::path& path)
+{
+    std::error_code ec;
+#ifdef _WIN32
+    fs::remove(extendedPath(path), ec);
+#else
+    fs::remove(path, ec);
+#endif
 }
 
 AssetMeta makeMeta(const std::string& type)
@@ -499,8 +528,8 @@ TEST(AssetRegistryTest, ExternalSidecarWithoutSourceIsAnError)
 TEST(AssetRegistryTest, InvalidWindowsPathSegmentsAreErrorsAndCannotGetASidecar)
 {
     const fs::path root = makeTempRoot();
-    const fs::path badSource = root / "Content" / "bad:name.tex";
-    writeText(badSource, "x");
+    const fs::path badSource = root / "Content" / "bad.";
+    writeUncreatableName(badSource, "x");
 
     AssetRegistry registry;
     ASSERT_TRUE(registry.scanRoots({root.string()}));
@@ -511,11 +540,14 @@ TEST(AssetRegistryTest, InvalidWindowsPathSegmentsAreErrorsAndCannotGetASidecar)
     EXPECT_FALSE(registry.ensureSidecarFor(badSource.string(), error));
     EXPECT_NE(error.find("Windows-invalid"), std::string::npos) << error;
 
+    removeUncreatableName(badSource);
     fs::remove_all(root);
 }
 
 TEST(AssetRegistryTest, RuntimeResolverUsesSharedProjectScanForExternalMeta)
 {
+    // The resolver lives in the runtime module; naming its entry point is what loads it.
+    (void)ya::AssetManager::get();
     const ExternalProject project = makeExternalProject();
     const fs::path source = project.engine / "ThirdParty" / "Models" / "resolver.png";
     writeText(source, "png");

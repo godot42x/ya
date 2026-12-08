@@ -2,6 +2,7 @@
 #include "Core/Common/AssetTypeRegistry.h"
 #include "Core/Profiling/Instrumentor.h"
 #include "Resource/AssetManager.h"
+#include "AssetRefInternal.h"
 #include "Resource/Core/Meta/AssetRegistry.h"
 #include "Resource/Core/Meta/AssetSlotSource.h"
 #include "Core/System/VirtualFileSystem.h"
@@ -223,18 +224,13 @@ struct EngineAssetRefResolver final : IAssetRefResolver
     }
 };
 
-struct ResolverRegistrar
-{
-    ResolverRegistrar()
-    {
-        setAssetRefResolver(&impl);
-    }
-
-    EngineAssetRefResolver impl;
-};
-
-ResolverRegistrar g_assetRefResolverRegistrar;
-
 } // namespace
+
+void installEngineAssetRefResolver()
+{
+    static EngineAssetRefResolver resolver;
+    static std::once_flag      once;
+    std::call_once(once, [] { setAssetRefResolver(&resolver); });
+}
 
 } // namespace ya

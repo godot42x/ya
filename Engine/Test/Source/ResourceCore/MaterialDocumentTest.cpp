@@ -413,6 +413,7 @@ TEST(MaterialDocumentTest, SaveWritesFlatDocumentAndKeepsUuidAcrossReopen)
     ASSERT_TRUE(fs::exists(host));
     std::ifstream in(host, std::ios::binary);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
     const nlohmann::json written = nlohmann::json::parse(text);
     EXPECT_EQ(written["uuid"], document.header.uuid.toString());
     EXPECT_EQ(written["type"], "material");
@@ -429,6 +430,7 @@ TEST(MaterialDocumentTest, SaveWritesFlatDocumentAndKeepsUuidAcrossReopen)
     ASSERT_TRUE(ya::writeMaterialDocumentFile(document, path, {}, error)) << error;
     std::ifstream in2(host, std::ios::binary);
     const std::string text2((std::istreambuf_iterator<char>(in2)), std::istreambuf_iterator<char>());
+    in2.close();
     auto reopenedAgain = ya::MaterialDocumentTraits::parse(text2, error);
     ASSERT_NE(reopenedAgain, nullptr) << error;
     EXPECT_EQ(reopenedAgain->header.uuid, document.header.uuid);

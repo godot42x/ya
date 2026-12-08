@@ -36,6 +36,7 @@ class ScopedRoot
         // declared `ProjectContent://...` spelling is resolved by the registry through the
         // last component of its roots, not through a project layout guess.
         _root = fs::temp_directory_path() / ("ya-asset-ops-" + std::to_string(stamp)) / "Content";
+        _project = _root.parent_path();
         fs::create_directories(_root);
         _previous = fs::current_path();
         fs::current_path(_root.parent_path());
@@ -45,7 +46,7 @@ class ScopedRoot
     {
         std::error_code ec;
         fs::current_path(_previous, ec);
-        fs::remove_all(_root, ec);
+        fs::remove_all(_project, ec);
     }
 
     ScopedRoot(const ScopedRoot&)            = delete;
@@ -55,6 +56,7 @@ class ScopedRoot
 
   private:
     fs::path _root;
+    fs::path _project;
     fs::path _previous;
 };
 
@@ -63,6 +65,34 @@ void writeText(const fs::path& path, const std::string& text)
     fs::create_directories(path.parent_path());
     std::ofstream file(path, std::ios::binary);
     file << text;
+}
+
+fs::path extendedPath(const fs::path& path)
+{
+    const std::string  name = path.filename().string();
+    return fs::path(L"\\\\?\\" + fs::absolute(path.parent_path()).wstring() + L"\\" +
+                    std::wstring(name.begin(), name.end()));
+}
+
+void writeUncreatableName(const fs::path& path, const std::string& text)
+{
+    fs::create_directories(path.parent_path());
+#ifdef _WIN32
+    std::ofstream file(extendedPath(path), std::ios::binary);
+#else
+    std::ofstream file(path, std::ios::binary);
+#endif
+    file << text;
+}
+
+void removeUncreatableName(const fs::path& path)
+{
+    std::error_code ec;
+#ifdef _WIN32
+    fs::remove(extendedPath(path), ec);
+#else
+    fs::remove(path, ec);
+#endif
 }
 
 void writeSourceAsset(const fs::path& content, const std::string& relative, const std::string& uuid,
@@ -160,12 +190,14 @@ TEST(AssetOperationsTest, CheckReportsWindowsInvalidAssetPath)
 {
     ScopedRoot fixture;
     buildFixture(fixture.content());
-    writeText(fs::path(fixture.content()) / "Textures" / "bad:name.png", "x");
+    const fs::path badSource = fs::path(fixture.content()) / "Textures" / "bad.";
+    writeUncreatableName(badSource, "x");
 
     const FAssetCheckReport report = makeOperations(fixture.content()).check();
     ASSERT_TRUE(report.bScanned);
     EXPECT_EQ(countCode(report.findings, "InvalidAssetPath"), 1u);
     EXPECT_EQ(report.errorCount(), 1u);
+    removeUncreatableName(badSource);
 }
 
 TEST(AssetOperationsTest, MoveRejectsWindowsInvalidTarget)
@@ -296,7 +328,6 @@ TEST(AssetOperationsTest, ImportSettingsWritesExternalOverride)
     EXPECT_EQ(saved.settings.size(), 0u) << "override sidecar must stay sparse";
     EXPECT_EQ(saved.basedOn, AssetMeta::stableHash(AssetMeta::loadFromFile(AssetMeta::metaPathFor(source.string()))));
 
-    fs::remove_all(projectRoot);
 }
 
 TEST(AssetOperationsTest, ImportSettingsRejectsUnknownFields)
@@ -568,7 +599,6 @@ TEST(AssetOperationsTest, CheckIncludesExternalIdentityWithoutErrors)
     EXPECT_NE(report.assetCount, 0u);
     EXPECT_EQ(report.edgeCount, 1u);
 
-    fs::remove_all(projectRoot);
 }
 
 TEST(AssetOperationsTest, CheckExternalOverrideReportsUpstreamChangedAsWarning)
@@ -600,7 +630,6 @@ TEST(AssetOperationsTest, CheckExternalOverrideReportsUpstreamChangedAsWarning)
     EXPECT_EQ(report.errorCount(), 0u);
     EXPECT_EQ(countCode(report.findings, "UpstreamChanged"), 1u);
 
-    fs::remove_all(projectRoot);
 }
 
 TEST(AssetOperationsTest, RemoveExternalAssetDeletesOnlyProjectSidecar)
@@ -625,7 +654,6 @@ TEST(AssetOperationsTest, RemoveExternalAssetDeletesOnlyProjectSidecar)
     EXPECT_TRUE(fs::exists(source));
     EXPECT_FALSE(fs::exists(sidecar));
 
-    fs::remove_all(projectRoot);
 }
 
 TEST(AssetOperationsTest, CheckExternalSidecarWithoutSourceIsAnError)
@@ -645,7 +673,6 @@ TEST(AssetOperationsTest, CheckExternalSidecarWithoutSourceIsAnError)
     EXPECT_EQ(countCode(report.findings, "SidecarWithoutSource"), 1u);
     EXPECT_GE(report.errorCount(), 1u);
 
-    fs::remove_all(projectRoot);
 }
 
 } // namespace ya

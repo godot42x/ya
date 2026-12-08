@@ -1,5 +1,6 @@
 #include "Resource/AssetManager.h"
 
+#include "AssetRefInternal.h"
 #include "Resource/Manager/AssetTextureManager.h"
 #include "Resource/Manager/AssetDerivedManager.h"
 #include "Resource/Core/Meta/AssetDecoder.h"
@@ -47,6 +48,7 @@ AssetManager::AssetManager()
     : _textureManager(std::make_unique<AssetTextureManager>(*this))
     , _derivedManager(std::make_unique<AssetDerivedManager>())
 {
+    installEngineAssetRefResolver();
 }
 
 size_t AssetManager::pendingTextureLoadCount() const

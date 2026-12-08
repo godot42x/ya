@@ -76,8 +76,17 @@ class ScopedCurrentPath
 
     ~ScopedCurrentPath()
     {
+        restore();
+    }
+
+    void restore()
+    {
+        if (_original.empty()) {
+            return;
+        }
         std::error_code error;
         fs::current_path(_original, error);
+        _original.clear();
     }
 
     ScopedCurrentPath(const ScopedCurrentPath&)            = delete;
@@ -259,7 +268,7 @@ bool mentions(const std::string& text, const std::string& needle)
 TEST(AssetDependencyScanTest, ScansAllFiveProducersIntoOneGraph)
 {
     const GraphFixture     fixture = makeGraphFixture();
-    const ScopedCurrentPath cwd(fixture.root);
+    ScopedCurrentPath cwd(fixture.root);
 
     // The scan resolves spellings through the mount table, so the fixture mounts
     // its own project the way a runtime would.
@@ -324,6 +333,7 @@ TEST(AssetDependencyScanTest, ScansAllFiveProducersIntoOneGraph)
     EXPECT_EQ(report.edgeCount, 11u);
     EXPECT_TRUE(index.dependenciesOf(AssetNodeKey::ofPath("ProjectContent://Textures/a.png")).empty());
 
+    cwd.restore();
     fs::remove_all(fixture.root);
 }
 
@@ -345,7 +355,7 @@ TEST(AssetDependencyScanTest, DocumentWithoutProducerIsADiagnosticNotAnEmptyEdge
     (void)bRegistered;
 
     const fs::path          root = makeRoot("missing-producer");
-    const ScopedCurrentPath cwd(root);
+    ScopedCurrentPath cwd(root);
 
     const AssetId  documentUuid = AssetId::generate();
     nlohmann::json document     = documentHead("DependencyScanTestDocument", 1, documentUuid);
@@ -365,6 +375,7 @@ TEST(AssetDependencyScanTest, DocumentWithoutProducerIsADiagnosticNotAnEmptyEdge
     EXPECT_TRUE(index.dependenciesOf(AssetNodeKey::ofAsset(documentUuid)).empty());
     EXPECT_TRUE(index.nodes().empty());
 
+    cwd.restore();
     fs::remove_all(root);
 }
 
@@ -375,7 +386,7 @@ TEST(AssetDependencyScanTest, UnregisteredComponentAndOpaquePayloadAreDiagnostic
         ya::type_index_v<ScanTestOpaque>, ya::reflection::FComponentJsonFacet{.bUseReflection = false});
 
     const fs::path          root = makeRoot("unregistered");
-    const ScopedCurrentPath cwd(root);
+    ScopedCurrentPath cwd(root);
 
     nlohmann::json opaque       = nlohmann::json::object();
     opaque["script"]            = "Content/Scripts/Opaque.lua";
@@ -402,13 +413,14 @@ TEST(AssetDependencyScanTest, UnregisteredComponentAndOpaquePayloadAreDiagnostic
     // guess at a payload it cannot classify.
     EXPECT_TRUE(index.dependenciesOf(AssetNodeKey::ofPath("Content/Scenes/Opaque.scene.json")).empty());
 
+    cwd.restore();
     fs::remove_all(root);
 }
 
 TEST(AssetDependencyScanTest, RescanIsIdempotentAndDeletedDeclarationsDropEdges)
 {
     const GraphFixture      fixture = makeGraphFixture();
-    const ScopedCurrentPath cwd(fixture.root);
+    ScopedCurrentPath cwd(fixture.root);
 
     AssetRegistry registry;
     ASSERT_TRUE(registry.scanRoots({"Content"}));
@@ -442,6 +454,7 @@ TEST(AssetDependencyScanTest, RescanIsIdempotentAndDeletedDeclarationsDropEdges)
     EXPECT_EQ(index.referencersOf(albedoNode).size(), 2u); // tileset and sprite set remain
     EXPECT_EQ(third.diagnosticCount(), 0u);
 
+    cwd.restore();
     fs::remove_all(fixture.root);
 }
 
@@ -455,7 +468,7 @@ TEST(AssetDependencyScanTest, ThrowingProducerIsContainedAsADiagnostic)
                                         });
 
     const fs::path          root = makeRoot("producer-failed");
-    const ScopedCurrentPath cwd(root);
+    ScopedCurrentPath cwd(root);
     writeText(root / "Content" / "Docs" / "broken.deps-scan-throw.json", "{}");
 
     AssetRegistry registry;
@@ -468,6 +481,7 @@ TEST(AssetDependencyScanTest, ThrowingProducerIsContainedAsADiagnostic)
     EXPECT_EQ(countDiagnostics(report, EAssetDependencyDiagnosticCode::ProducerFailed), 1u);
     EXPECT_TRUE(index.dependenciesOf(AssetNodeKey::ofPath("Content/Docs/broken.deps-scan-throw.json")).empty());
 
+    cwd.restore();
     fs::remove_all(root);
 }
 

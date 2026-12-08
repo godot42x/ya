@@ -167,7 +167,7 @@ bool AssetRegistry::loadFromManifest(const std::string& manifestPath, const std:
         AssetRecord record;
         record.uuid           = uuid;
         record.type           = kind->get<std::string>();
-        record.sourcePath     = physical.generic_string();
+        record.sourcePath     = normalizeAssetPathKey(physical.generic_string());
         record.hasSource      = true;
         record.packagedFormat = format->get<std::string>();
         record.meta.type      = record.type;
@@ -201,7 +201,7 @@ bool AssetRegistry::loadFromManifest(const std::string& manifestPath, const std:
         // their entries distinguish the products, so the file itself cannot be
         // unique. Keep the first mapping for path lookups and never reject the
         // package for a shared artifact.
-        _pathToIndex.emplace(normalizeAssetPathKey(physical.string()), index);
+        _pathToIndex.emplace(normalizeAssetPathKey(physical.generic_string()), index);
     }
     appendBuiltinMeshes();
     return true;
