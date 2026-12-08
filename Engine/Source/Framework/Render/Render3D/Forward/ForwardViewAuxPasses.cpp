@@ -216,7 +216,9 @@ void ForwardViewAuxPasses::initDebug(const InitDesc& desc)
                                              DescriptorSetLayoutDesc{
                                                  .label    = "FwdDebug_DSL",
                                                  .bindings = {
-                                                     {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
+                                                     // The DEBUG_NORMAL_DIR variant of DebugRender.slang reads this UBO
+                                                     // from geomMain to project the gizmo, so Geometry has to be visible to it.
+                                                     {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment | EShaderStage::Geometry},
                                                  },
                                              });
 
