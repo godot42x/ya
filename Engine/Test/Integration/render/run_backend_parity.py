@@ -179,7 +179,12 @@ def main():
     park_camera = args.scene is None
     cameras = 0
     for entity in scene["entities"]:
-        components = entity["components"]
+        components = entity.get("components")
+        if components is None:
+            # A prefab instance is an override list over a base, not a component map: it has
+            # nothing to park and no camera of its own, and rewriting it would change what the
+            # instance resolves to.
+            continue
         components.pop("LuaScriptComponent", None)
         if "AnimatorComponent" in components:
             components["AnimatorComponent"].update(playing=False, speed=0.0)
