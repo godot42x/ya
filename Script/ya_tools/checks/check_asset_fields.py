@@ -142,6 +142,26 @@ def newest_source(root: Path) -> tuple[float, str]:
     return newest_stamp, newest_path
 
 
+def artifact_stamp(binary: Path) -> tuple[float, str]:
+    """Newest mtime of what the binary actually runs: itself plus the shared libraries beside it.
+
+    The reflection registry is compiled into the engine, and a shared-linkage build puts that
+    engine in a library next to the test executable: editing a reflected type relinks the
+    library, not the already-correct executable. Judging freshness by the executable alone
+    reports "stale" forever on such a build.
+    """
+    stamp, name = binary.stat().st_mtime, binary.name
+    for suffix in (".dll", ".dylib", ".so"):
+        for library in binary.parent.glob("*" + suffix):
+            try:
+                current = library.stat().st_mtime
+            except OSError:
+                continue
+            if current > stamp:
+                stamp, name = current, library.name
+    return stamp, name
+
+
 def run_audit(binary: Path, root: Path, manifest: Path | None = None) -> subprocess.CompletedProcess:
     env = build_subprocess_env()
     env["YA_DESKTOP_NOTICE"] = "0"
@@ -192,12 +212,13 @@ def main() -> int:
         # correctly by it. Including them refused every asset-only change -- a relink nothing needed leaves the
         # binary older than the document it can read perfectly well -- and taught people to ignore the refusal.
         stamp, stamp_path = newest_source(root)
-        if stamp > 0.0 and binary.stat().st_mtime < stamp:
+        artifact_time, artifact_name = artifact_stamp(binary)
+        if stamp > 0.0 and artifact_time < stamp:
             # The registry is compiled into the binary: an older one judges a field that no longer exists as valid
             # and the run looks green for the wrong reason.
             print(
-                f"asset field audit: environment not ready -- stale binary, rebuild: {binary} is older than "
-                f"{stamp_path}; run ./ya b ya-testing"
+                f"asset field audit: environment not ready -- stale binary, rebuild: "
+                f"{binary} ({artifact_name}) is older than {stamp_path}; run ./ya b ya-testing"
             )
             return ENVIRONMENT_EXIT
 

@@ -438,12 +438,18 @@ def parse_trace(path, base=None):
                 out.append(part)
         return "/" + "/".join(out)
 
-    src_prefixes = (str(REPO) + "/Engine/Source/", str(REPO) + "/Engine/Shader/")
+    # From the normalised spelling above, never from str(REPO): on Windows that is
+    # C:\... with backslashes, and every prefix test silently answers "external".
+    src_prefixes = (norm(str(REPO) + "/Engine/Source"), norm(str(REPO) + "/Engine/Shader"))
     def is_cpp(p):
         return p.endswith((".cpp", ".cc", ".cxx"))
+    # A prefix has to end at a separator: norm(...) prefixes have no trailing slash of their own.
+    def is_repo_header(spelling):
+        return any(spelling.startswith(prefix + "/") for prefix in src_prefixes)
+
     internal = sorted((norm(p), u) for p, u in pairs
-                      if norm(p).startswith(src_prefixes) and not is_cpp(norm(p)))
-    external = sorted((norm(p), u) for p, u in pairs if not norm(p).startswith(src_prefixes))
+                      if is_repo_header(norm(p)) and not is_cpp(norm(p)))
+    external = sorted((norm(p), u) for p, u in pairs if not is_repo_header(norm(p)))
     internal.sort(key=lambda x: -x[1]); external.sort(key=lambda x: -x[1])
     return {
         "frontend_ms": total("Total Frontend"),

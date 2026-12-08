@@ -54,7 +54,8 @@ DEFAULT_FRAMES = 2
 
 def find_runtime() -> Path | None:
     """The newest built runtime, whatever mode built it."""
-    built = [path for path in REPO.glob("build/*/*/*/ya-runtime") if path.is_file()]
+    built = [path for pattern in ("ya-runtime", "ya-runtime.exe")
+             for path in REPO.glob(f"build/*/*/*/{pattern}") if path.is_file()]
     if not built:
         return None
     return max(built, key=lambda path: path.stat().st_mtime)

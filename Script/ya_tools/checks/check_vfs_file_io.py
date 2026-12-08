@@ -51,6 +51,9 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     # over and take back memory, which is exactly the shape this rule wants.
     ("stb image write", re.compile(r"\bstbi_write_(?!\w+_to_(?:mem|func))\w+\s*\(")),
     ("stb image read", re.compile(r"\bstbi_load\w*\s*\(|\bstbi_loadf\s*\(")),
+    # stb_vorbis spells its file entry points the same way: they open a narrow
+    # fopen() and decode straight from it. The _memory forms take the bytes.
+    ("stb vorbis read", re.compile(r"\bstb_vorbis_(?:decode|open)_filename\s*\(|\bstb_vorbis_open_file\s*\(")),
 )
 
 #: Probing is reported, never failed: `exists` on a path that came out of
@@ -159,18 +162,23 @@ def selftest() -> int:
     vfs_ok = "vfs->saveToFile(path, data);"
     stb_path = 'stbi_write_png(path, w, h, 4, data, stride);'
     stb_mem = "stbi_write_png_to_func(append, &buf, w, h, 4, data, stride);"
+    vorbis_path = 'stb_vorbis_decode_filename(path.c_str(), &channels, &freq, &decoded);'
+    vorbis_mem = "stb_vorbis_decode_memory(bytes.data(), size, &channels, &freq, &decoded);"
     cases = (
         (scan_text(offending), 1, "a raw stream is reported"),
         (scan_text(exempted), 0, "the marker exempts the next line"),
         (scan_text(vfs_ok), 0, "a VFS call is clean"),
         (scan_text(stb_path), 1, "stb's filename writer is reported"),
         (scan_text(stb_mem), 0, "stb's memory writer is not"),
+        (scan_text(vorbis_path), 1, "stb_vorbis's filename decoder is reported"),
+        (scan_text(vorbis_mem), 0, "stb_vorbis's memory decoder is not"),
     )
     for findings, expected, description in cases:
         if len(findings) != expected:
             print(f"selftest FAILED: {description} (got {len(findings)})")
             return 1
-    print("selftest OK: flags raw streams and stb's filename API, honours the marker, ignores VFS calls")
+    print("selftest OK: flags raw streams and stb's filename APIs (image and vorbis), honours the marker,"
+          " ignores VFS and memory-decoding calls")
     return 0
 
 

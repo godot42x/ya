@@ -176,6 +176,9 @@ CHECKS: tuple[Check, ...] = (
     _row("record-provenance", "ya_tools/checks/check_record_provenance.py"),
     _row("record-provenance-selftest", "ya_tools/checks/check_record_provenance.py", "self-test"),
     _row("commit-gate-selftest", "ya_tools/checks/test_agent_commit_gate.py"),
+    # The hook's counter-example RULES judged on the working tree: same table, same scanner,
+    # so the refusal appears while editing instead of only when the commit is attempted.
+    _row("commit-gate", "ya_tools/checks/ya_agent_commit_gate.py", "--worktree"),
     # `./ya shot` counts repeating log lines on every run; the normalising is what makes
     # "60 identical messages" and "one message with 60 frame numbers" the same finding.
     # Explicitly a static row: it touches no build tree and finishes in milliseconds, so it
@@ -184,6 +187,15 @@ CHECKS: tuple[Check, ...] = (
     _row("run-log", "ya_tools/checks/check_run_log.py"),
     _row("editor-locale", "ya_tools/checks/editor_locale_lint.py"),
     _row("paths-windows-safe", "ya_tools/checks/path_lint.py"),
+    # x86 intrinsics compile on the Intel machine that introduced them and fail
+    # on Apple Silicon; the guard has to name the architecture, not the compiler.
+    _row("arch-boundary", "ya_tools/checks/check_arch_boundary.py"),
+    _row("arch-boundary-selftest", "ya_tools/checks/check_arch_boundary.py", "--self-test"),
+    # OS-only headers and calls must stay inside a platform branch or the Os
+    # seam. This is the coarser sibling of arch-boundary: it catches the
+    # missing guard, not a wrong behavior on a platform where the call exists.
+    _row("platform-boundary", "ya_tools/checks/check_platform_boundary.py"),
+    _row("platform-boundary-selftest", "ya_tools/checks/check_platform_boundary.py", "--self-test"),
     _row("ignored-source", "ya_tools/checks/ignored_source_lint.py"),
     _row("no-shell-scripts", "ya_tools/checks/check_no_shell_scripts.py"),
     # os.kill(pid, 0) reads as a liveness probe and is a console broadcast on Windows:
@@ -222,6 +234,7 @@ CHECKS: tuple[Check, ...] = (
     _row("clip-space", "ya_tools/checks/check_clip_space.py"),
     _row("clip-space-selftest", "ya_tools/checks/check_clip_space.py", "--self-test"),
     _row("include-case", "ya_tools/checks/check_include_case.py"),
+    _row("include-case-selftest", "ya_tools/checks/check_include_case.py", "--self-test"),
     _row("module-list", "ya_tools/checks/check_module_list.py", needs=("xmake-config",)),
     _row("capture-scenes", "ya_tools/checks/check_capture_scenes.py"),
     # The shipped layouts are content, so this row is the only thing that reads them before
@@ -418,17 +431,20 @@ def _run_one(item: tuple[Check, bool, str, str]) -> tuple[Check, str, str, float
 
 
 def _print_row(row: Check, status: str, why: str, elapsed: float, index: int,
-               total: int, quiet: bool = False) -> None:
+               total: int, quiet: bool = False, tail: str = "") -> None:
     label = {"pass": "PASS", "stale": "STALE", "failed": "FAIL", "environment": "ENV"}[status]
     # PASS rows are the summary's job and STALE rows are the gate's "known:" lines; printing
     # them twice is the noise that made a nine-second gate look like a failure cascade.
     if quiet and status in (PASSED, STALE):
         return
-    print(f"[check] {index:>2}/{total} {row.name:<22} {label:<8} {elapsed:.1f}s")
+    print(f"[check] {index:>2}/{total} {row.name:<22} {label:<8} {elapsed:.1f}s", flush=True)
     if why:
-        print(f"[check] {'':<6} {'':<22}          {why}")
+        print(f"[check] {'':<6} {'':<22}          {why}", flush=True)
     if status != PASSED and row.fix:
-        print(f"[check] {'':<6} {'':<22}          fix: {row.fix}")
+        print(f"[check] {'':<6} {'':<22}          fix: {row.fix}", flush=True)
+    if status != PASSED and tail:
+        for line in tail.splitlines():
+            print(f"[check] {'':<6} {'':<22}          {line}", flush=True)
 
 
 #: "static" is what a person or an agent runs while working: everything that judges the tree
@@ -547,7 +563,7 @@ def run(selection: list[str] | None = None, *, list_only: bool = False,
 
     def record(row: Check, status: str, why: str, elapsed: float, tail: str = "") -> None:
         outcomes[row.name] = (row, status, why, elapsed, tail)
-        _print_row(row, status, why, elapsed, index_of[row.name], len(rows), quiet)
+        _print_row(row, status, why, elapsed, index_of[row.name], len(rows), quiet, tail)
 
     if len(parallel) <= 1 or workers <= 1:
         for item in serial + parallel:

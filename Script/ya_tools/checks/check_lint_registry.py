@@ -77,6 +77,14 @@ def main() -> int:
     if not static:
         problems.append("the static stage is empty: ./ya lint would check nothing")
 
+    # The commit hook and the edit-time stage must consume one rule table. Without this row,
+    # `./ya lint` can be green while the same tree is refused at commit time.
+    worktree_gate = [row for row in CHECKS
+                     if row.script == "ya_tools/checks/ya_agent_commit_gate.py"
+                     and "--worktree" in row.arguments]
+    if not worktree_gate:
+        problems.append("no commit-gate row runs the hook's RULES on the working tree")
+
     if problems:
         for problem in problems:
             print(f"lint-registry: {problem}")

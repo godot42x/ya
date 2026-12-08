@@ -27,6 +27,9 @@ class CommitGateTest(unittest.TestCase):
         self.git("config", "user.name", "Gate Test")
         self.git("config", "user.email", "gate@example.invalid")
         self.git("config", "core.hooksPath", str(self.root / "no-hooks"))
+        # A machine-wide core.fsmonitor=true makes a throwaway repo wait on a daemon that has
+        # nothing to watch; the fixture owns its git config and must not inherit that hang.
+        self.git("config", "core.fsmonitor", "false")
         self.git("commit", "-q", "--allow-empty", "-m", "[test] base")
         self.base = self.git("rev-parse", "HEAD").strip()
 
@@ -170,6 +173,18 @@ class CommitGateTest(unittest.TestCase):
         self.stage("Engine/Source/Framework/Core/Example.cpp", "typedef int Handle;\n")
         self.git("commit", "-q", "-m", "[core] add handle")
         self.assertEqual(gate.run_range(f"{self.base}..HEAD"), 1)
+
+    def test_worktree_mode_judges_unstaged_edits_and_untracked_sources(self):
+        path = "Engine/Source/Framework/Core/Example.cpp"
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("typedef int Handle;\n", encoding="utf-8")
+        self.assertEqual(gate.main(["--worktree"]), 1)
+        target.write_text("using Handle = int;\n", encoding="utf-8")
+        self.assertEqual(gate.main(["--worktree"]), 0)
+        untracked = "Engine/Source/Framework/Core/New.cpp"
+        (self.root / untracked).write_text("// TODO: fix later\n", encoding="utf-8")
+        self.assertEqual(gate.main(["--worktree"]), 1)
 
     def test_warn_status_reports_without_blocking(self):
         # The deadlock valve: a wrong rule is demoted by a data change, and the commit that

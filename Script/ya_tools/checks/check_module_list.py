@@ -79,7 +79,15 @@ def aggregate_members() -> set[str]:
     call = re.search(r"add_deps\s*\(([^)]*)\)", text[target:], re.S)
     if call is None:
         sys.exit('check_module_list: target("ya-engine") declares no add_deps in Engine/YA.xmake.lua')
-    return set(re.findall(r'"([^"]+)"', call.group(1)))
+    members = set(re.findall(r'"([^"]+)"', call.group(1)))
+    # The backend aggregate is pulled in through ya_add_rhi_backend_deps() so the call
+    # stays conditional. Read the helper's returned names instead of treating the
+    # aggregate's list as complete without it -- that is how ya-rhi-backends was
+    # reported as an orphan while it was linked by every engine consumer.
+    helper = re.search(r'function ya_rhi_backend_deps\(\)\s*return\s*\{([^}]*)\}', text, re.S)
+    if helper:
+        members.update(re.findall(r'"([^"]+)"', helper.group(1)))
+    return members
 
 
 def graph_members() -> set[str]:

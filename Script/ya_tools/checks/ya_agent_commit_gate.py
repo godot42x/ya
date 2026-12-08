@@ -42,6 +42,8 @@ Deadlock guards:
       rule can be corrected by a normal commit
     * --no-verify remains the documented last resort, and the --range landing audit still
       sees the commit that used it
+    * `--worktree` is the row ./ya lint runs while editing: same RULES, same scanner, applied
+      to `git add -A`, so the refusal is visible before the hook produces it
     * the gate runs outside the hook in ./ya lint --only commit-gate-selftest, so a broken
       gate can be diagnosed before it is asked to judge its own fix
 """
@@ -191,7 +193,7 @@ def check_gl_verification(paths: list[str], message: str) -> list[str]:
     """GL-only code needs evidence from the GL build, which nothing else in this loop checks.
 
     A Vulkan attestation says the other lane is fine; it cannot say this file compiles, because the
-    default build never compiles it. \`Verified: exempt\` is refused on purpose: the GL build is
+    default build never compiles it. `Verified: exempt` is refused on purpose: the GL build is
     runnable, and accepting an exemption here would restore the blind spot this rule closes.
     """
     if not any(p.startswith(GL_ONLY_PREFIXES) and not p.endswith(".md") for p in paths):
@@ -533,6 +535,36 @@ def check_staged_sources(paths: list[str], message: str) -> list[Issue]:
     return problems
 
 
+def check_worktree_sources(message: str = "") -> list[Issue]:
+    """Judge what this checkout would commit with `git add -A`, before anything is staged.
+
+    `git diff HEAD` covers staged and unstaged edits alike; untracked source files are read
+    whole because every line in them is new. This is the same scanner and the same RULES the
+    commit hook runs -- `./ya lint --only commit-gate` is an early refusal, not a second set
+    of rules that can drift from the one that actually lands.
+    """
+    problems: list[Issue] = []
+    renamed = _renamed_paths(["diff", "HEAD"])
+    tracked = [p for p in git("diff", "HEAD", "--name-only").splitlines() if p]
+    for path in tracked:
+        if path in renamed or not is_source_candidate(path):
+            continue
+        problems += scan_source_lines(
+            path, added_lines(git("diff", "HEAD", "-U0", "--no-color", "--", path))
+        )
+    untracked = [p for p in git("ls-files", "--others", "--exclude-standard").splitlines()
+                 if p and is_source_candidate(p)]
+    for path in untracked:
+        try:
+            text = (ROOT / path).read_text(encoding="utf-8", errors="replace")
+        except OSError as error:
+            problems.append(("", f"{path}: cannot read untracked source: {error}"))
+            continue
+        problems += scan_source_lines(path, list(enumerate(text.splitlines(), start=1)))
+    problems += new_public_header_problems(_added_paths(["diff", "HEAD"]) + untracked, message)
+    return problems
+
+
 def check_commit_sources(sha: str, message: str) -> list[Issue]:
     paths = [p for p in git("show", "--name-only", "--format=", sha).splitlines() if p]
     problems: list[Issue] = []
@@ -642,6 +674,22 @@ def run_staged() -> int:
         report(blocking, paths, subject)
         return 1
     return 0
+
+
+def run_worktree() -> int:
+    issues = check_worktree_sources()
+    blocking, warnings = split_issues(issues)
+    print_warnings(warnings)
+    if not blocking:
+        return 0
+    print("commit gate: the working tree adds lines these rules refuse "
+          "(the commit hook judges the same RULES):\n", file=sys.stderr)
+    for rule, problem in blocking:
+        prefix = f"[{rule}] " if rule else ""
+        print(f"  - {prefix}{problem}", file=sys.stderr)
+    print("\n  This is the same verdict the pre-commit hook will produce. Fix the lines,\n"
+          "  or use the rule's in-place waiver when the exception is genuine.\n", file=sys.stderr)
+    return 1
 
 
 def run_range(span: str) -> int:
@@ -815,6 +863,8 @@ def run_self_test() -> int:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Commit gate (see the module docstring).")
     parser.add_argument("--staged", action="store_true", help="judge the staged index (pre-commit hook)")
+    parser.add_argument("--worktree", action="store_true",
+                        help="judge everything `git add -A` would stage (./ya lint --only commit-gate)")
     parser.add_argument("--range", help="audit a commit range, e.g. base..HEAD")
     parser.add_argument("--message", help="the message to judge, instead of the worktree COMMIT_EDITMSG")
     parser.add_argument("--message-file", help="a file to read the message from")
@@ -863,6 +913,8 @@ def main(argv: list[str]) -> int:
         return 1
     if args.range:
         return run_range(args.range)
+    if args.worktree:
+        return run_worktree()
     return run_staged()
 
 
