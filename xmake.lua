@@ -112,6 +112,45 @@ end)
 -- resolves them without manual DYLD setup. New shared engine packages must
 -- be registered here.
 after_build(function(target)
+    -- Export tables are generated HERE, not by whoever remembers to run --update: a table only a
+    -- person refreshes is stale exactly when the ABI moved. It has to live inside this callback:
+    -- io is not in scope at project level, so a shared helper function cannot open the stamp.
+    --
+    -- The hook runs once per target on EVERY build (xmake has no end-of-build hook), so the stamp
+    -- file is what makes it free: it records the image mtime that was already tabulated, and a
+    -- build that relinked nothing spawns nothing.
+    --
+    -- Release only: a debug image exports whatever the debug macro set leaves visible, and the
+    -- tables describe the shipped surface -- the same reason the gate reads build/*/release.
+    if is_mode("release") and target:is_shared() and target:name():startswith("ya-") then
+        -- targetfile() is relative to the project root; the hook passes it to a python
+        -- process whose cwd is Script/, and to os.mtime from this one. Resolve it here.
+        local image = path.absolute(target:targetfile())
+        local stampdir = path.join(target:targetdir(), ".export-contract")
+        local stamp = path.join(stampdir, path.basename(image) .. ".mtime")
+        local mtime = tostring(os.mtime(image) or 0)
+        -- os.isfile first: io.readfile raises on a missing directory instead of returning nil,
+        -- and before the first relink the stamp directory does not exist yet.
+        local tabulated = os.isfile(stamp) and io.readfile(stamp)
+        if tabulated ~= mtime then
+            local python = path.join(os.projectdir(), is_plat("windows")
+                and ".venv/Scripts/python.exe" or ".venv/bin/python")
+            if not os.isfile(python) then
+                raise("export-contract: " .. python .. " is missing; run ./ya setup")
+            end
+            -- --update rewrites this one table and prints the rows that moved, so the build log
+            -- carries the same diff a reviewer reads in git. A table whose symbols did not change
+            -- is rewritten byte for byte: regenerating on a relink must not bless a silent ABI
+            -- change, it must only make the change visible.
+            os.execv(python, {
+                "-m", "ya_tools.checks.check_export_contract", "--update", "--quiet",
+                "--image", image,
+            }, { curdir = path.join(os.projectdir(), "Script") })
+            os.mkdir(stampdir)
+            io.writefile(stamp, mtime)
+        end
+    end
+
     if is_plat("macosx") then
         local pkgroot = path.join(os.getenv("HOME") or "", ".xmake", "packages")
         for _, name in ipairs({ "libsdl3", "freetype" }) do
