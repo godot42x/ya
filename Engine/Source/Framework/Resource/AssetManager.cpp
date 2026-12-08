@@ -58,7 +58,12 @@ size_t AssetManager::pendingTextureLoadCount() const
 
 AssetManager::~AssetManager()
 {
-    YA_CORE_INFO("AssetManager destructor");
+    // Deliberately silent. This runs out of `__cxa_finalize` in every process that exits without
+    // an app shutdown (the test binary, for one), and by then the logger's own static state may
+    // be gone: its dead mutex threw `mutex lock failed` and turned a green run into SIGABRT.
+    // The app releases the cached resources itself, before the device goes (AppLifecycle's
+    // clearTextures / clearDerivedAssetSlots); what reaches here is only the empty shell and the
+    // remaining members, which need no log line and no device.
 }
 
 std::string AssetManager::canonicalizeAssetPath(std::string path)
