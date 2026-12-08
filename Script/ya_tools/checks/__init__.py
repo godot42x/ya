@@ -373,6 +373,11 @@ CHECKS: tuple[Check, ...] = (
     # proof the rule can go red: a checker nobody has seen fail is a green light with no bulb.
     _row("asset-type-extensions", "ya_tools/checks/check_asset_extensions.py"),
     _row("asset-type-extensions-selftest", "ya_tools/checks/check_asset_extensions.py", "--self-test"),
+    # Only a *static-lifetime* object's destructor runs from `__cxa_finalize`, after the logger's
+    # statics may be gone; two such lines turned a fully green suite into SIGABRT. A local or heap
+    # object may log on its way out, so the row asks about static storage, not about destructors.
+    _row("destructor-logging", "ya_tools/checks/check_destructor_logging.py"),
+    _row("destructor-logging-selftest", "ya_tools/checks/check_destructor_logging.py", "--self-test"),
     # Shutdown order is only observable with a device: every frame can be right while the exit
     # aborts, and which backend ran decides whether it is seen at all. Needs a built runtime, so
     # it is an audit row (./ya ci) and never a per-commit one.
