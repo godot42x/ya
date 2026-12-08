@@ -14,6 +14,7 @@
 
 #if YA_HAVE_GL_BACKEND
     #include "glad/glad.h"
+    #include "GLTestSupport.h"
 #endif
 
 #if YA_HAVE_GL_BACKEND
@@ -53,6 +54,7 @@ TEST(GLPresentation, SurfaceBuildsAndPresentsAnOffscreenImage)
     std::unique_ptr<IRender> render{IRender::create(ci)};
     ASSERT_NE(render, nullptr);
     ASSERT_TRUE(render->init(ci));
+    ASSERT_TRUE(ya::test::loadGLEntryPoints());
     auto storage = std::make_shared<ShaderStorage>(ShaderProcessorFactory()
                                                        .withShaderStoragePath("Engine/Shader/Slang")
                                                        .withCachedStoragePath("Engine/Intermediate/Shader/Slang")

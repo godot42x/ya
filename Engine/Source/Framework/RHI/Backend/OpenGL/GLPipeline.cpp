@@ -563,6 +563,14 @@ bool uploadPushMember(GLint location, const gl::glslgen::PushUniform& member, co
     const auto* floats = static_cast<const float*>(source);
     const auto* ints   = static_cast<const GLint*>(source);
     const auto* uints  = static_cast<const GLuint*>(source);
+    if (member.arrayCount > 0) {
+        // Slang's std430 matrix wrapper becomes an array of vec4 columns in the generated GLSL.
+        // glUniformMatrix* expects a matrix uniform; the location names the array's first element.
+        if (member.kind != gl::glslgen::EScalarKind::Float || member.components != 4)
+            return false;
+        glUniform4fv(location, static_cast<GLsizei>(member.arrayCount), floats);
+        return true;
+    }
     if (member.columns > 1) {
         // The recorder's push-constant bytes are column-major: every mirror on this path is a
         // glm::mat4. SPIR-V's RowMajor decoration describes the shader's declared block layout,
@@ -649,9 +657,9 @@ bool GLGraphicsPipeline::resolvePushMembers()
         }
         target.location = glGetUniformLocation(_program, member.uniform.c_str());
         if (target.location < 0) {
-            return refuseBuild(std::format("push-constant member '{}' is not the uniform '{}' in the linked program",
-                                           member.name,
-                                           member.uniform));
+            // A member the linked program does not reference is not an error: GL reports an
+            // inactive uniform as -1, and there is nothing to upload for it.
+            YA_CORE_TRACE("GL pipeline '{}': push-constant member '{}' is inactive in this program", _label, member.name);
         }
     }
     return true;
@@ -665,7 +673,7 @@ bool GLGraphicsPipeline::applyPushConstants(EShaderStage::T stages, uint32_t off
     const auto* bytes = static_cast<const uint8_t*>(data);
     const uint32_t end = offset + size;
     for (const GLPushMember& target : _pushMembers) {
-        if ((target.stageMask & stages) == 0) {
+        if ((target.stageMask & stages) == 0 || target.location < 0) {
             continue;
         }
         const gl::glslgen::PushUniform& member     = target.member;
@@ -1111,10 +1119,17 @@ void GLGraphicsPipeline::bind(CommandBufferHandle commandBuffer)
         break;
     }
 
-    switch (raster.polygonMode) {
-    case EPolygonMode::Fill:  glPolygonMode(GL_FRONT_AND_BACK, GL_FILL); break;
-    case EPolygonMode::Line:  glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); break;
-    case EPolygonMode::Point: glPolygonMode(GL_FRONT_AND_BACK, GL_POINT); break;
+    if (gl::polygonMode) {
+        switch (raster.polygonMode) {
+        case EPolygonMode::Fill:  gl::polygonMode(GL_FRONT_AND_BACK, GL_FILL); break;
+        case EPolygonMode::Line:  gl::polygonMode(GL_FRONT_AND_BACK, GL_LINE); break;
+        case EPolygonMode::Point: gl::polygonMode(GL_FRONT_AND_BACK, GL_POINT); break;
+        }
+    }
+    else if (raster.polygonMode != EPolygonMode::Fill && !_warnedPolygonMode) {
+        _warnedPolygonMode = true;
+        YA_CORE_WARN("GL pipeline '{}': polygon mode {} has no GLES entry point; filling instead",
+                     _label, static_cast<int>(raster.polygonMode));
     }
 
     // Depth bias is polygon offset in GL. The clamp has no GL equivalent and Vulkan

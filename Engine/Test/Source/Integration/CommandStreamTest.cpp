@@ -318,19 +318,25 @@ TEST(CommandStreamTest, RecordingOneHundredThousandDrawsStaysUnderFiveNanosecond
     constexpr std::size_t kCommands = 100'000;
     constexpr int         kPasses   = 3;
 
-    double bestNsPerCommand = 1e9;
-    for (int pass = 0; pass < kPasses; ++pass) {
-        ya::CommandStream stream;
-        stream.reserve(kCommands);
-
+    ya::CommandStream stream;
+    stream.reserve(kCommands);
+    const auto record = [&]() {
+        stream.clear();
         const auto start = std::chrono::steady_clock::now();
         for (std::size_t i = 0; i < kCommands; ++i) {
             stream.draw(3, 1, 0, 0);
         }
         const auto elapsed = std::chrono::steady_clock::now() - start;
+        return std::chrono::duration<double, std::nano>(elapsed).count() / static_cast<double>(kCommands);
+    };
 
-        const double nsPerCommand =
-            std::chrono::duration<double, std::nano>(elapsed).count() / static_cast<double>(kCommands);
+    // The first fill faults in the reserved 3.2 MB. That is allocator setup, not the per-command
+    // cost this test budgets, and on Windows it is large enough to hide the recording path.
+    (void)record();
+
+    double bestNsPerCommand = 1e9;
+    for (int pass = 0; pass < kPasses; ++pass) {
+        const double nsPerCommand = record();
         bestNsPerCommand = std::min(bestNsPerCommand, nsPerCommand);
         // Reading the size is what stops the loop from being proved dead; it is also the check that
         // every recorded command actually landed.

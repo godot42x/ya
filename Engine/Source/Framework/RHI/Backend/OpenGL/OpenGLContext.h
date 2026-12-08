@@ -3,7 +3,7 @@
 #include "RHI/Core/INativePresentationSurface.h"
 #include "RHI/Render.h"
 
-#include "glad/glad.h"
+#include "GLProc.h"
 
 #include <string>
 

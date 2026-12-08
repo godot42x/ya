@@ -17,6 +17,7 @@
     #include "GLRender.h"
     #include "OpenGLImage.h"
     #include "glad/glad.h"
+    #include "GLTestSupport.h"
 #endif
 
 namespace ya
@@ -100,6 +101,7 @@ class GLPushConstantTest : public ::testing::Test
         ASSERT_NE(_render, nullptr);
         _render->setShaderStorage(makeStorage("Engine/Shader/Slang"));
         ASSERT_TRUE(_render->init(ci));
+        ASSERT_TRUE(ya::test::loadGLEntryPoints());
 
         _gl = dynamic_cast<GLRender*>(_render.get());
         ASSERT_NE(_gl, nullptr);
@@ -128,9 +130,9 @@ class GLPushConstantTest : public ::testing::Test
             .label       = "GLPushConstantTarget",
             .format      = EFormat::R8G8B8A8_UNORM,
             .extent      = {.width = kSize, .height = kSize, .depth = 1},
-            .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
             .mipLevels   = 1,
             .arrayLayers = 1,
+            .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
         });
         ASSERT_NE(_image, nullptr);
         _view = factory->createImageView(_image, ImageViewCreateInfo{});

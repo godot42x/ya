@@ -6,6 +6,7 @@ namespace gl
 {
 
 PolygonModeProc                     polygonMode                     = nullptr;
+DrawElementsBaseVertexProc          drawElementsBaseVertex          = nullptr;
 DrawElementsInstancedBaseVertexProc drawElementsInstancedBaseVertex = nullptr;
 
 bool loadEntries(LoadProc loader)
@@ -32,6 +33,7 @@ bool loadEntries(LoadProc loader)
     // Base-vertex indexed draws: desktop GL 3.2+ has the entry point, ES does
     // not, so the pointer is the seam that lets one call site honour the offset
     // where it exists and report its absence where it does not.
+    drawElementsBaseVertex          = loaded ? glad_glDrawElementsBaseVertex : nullptr;
     drawElementsInstancedBaseVertex = loaded ? glad_glDrawElementsInstancedBaseVertex : nullptr;
     return loaded;
 #endif

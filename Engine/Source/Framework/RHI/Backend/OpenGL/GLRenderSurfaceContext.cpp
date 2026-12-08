@@ -13,7 +13,7 @@
 
 #include "Core/Log.h"
 
-#include "glad/glad.h"
+#include "GLProc.h"
 
 #include <format>
 

@@ -132,11 +132,10 @@ struct Command
             const void* ptr;
             uint64_t    u64;
         } ref;
-
-        Payload() : i{}
-        {
-        }
     } payload;
+
+    Command() : payload{} {}
+    explicit Command(ECommandOp value) : op(value), payload{} {}
 };
 static_assert(sizeof(Command) == 32, "one command must stay a 32-byte POD for a linear replay");
 
@@ -391,101 +390,90 @@ class CommandStream
 
     void bindPipeline(IGraphicsPipeline* pipeline)
     {
-        Command command{ECommandOp::BindPipeline};
+        Command& command      = push(ECommandOp::BindPipeline);
         command.payload.ref.ptr = pipeline;
-        push(command);
     }
 
     void bindComputePipeline(IComputePipeline* pipeline)
     {
-        Command command{ECommandOp::BindComputePipeline};
+        Command& command      = push(ECommandOp::BindComputePipeline);
         command.payload.ref.ptr = pipeline;
-        push(command);
     }
 
     void bindVertexBuffer(uint32_t binding, const IBuffer* buffer, uint64_t offset)
     {
-        Command command{ECommandOp::BindVertexBuffer};
+        Command& command      = push(ECommandOp::BindVertexBuffer);
         command.payload.ref.ptr = buffer;
         command.payload.ref.u64 = offset;
         command.payload.i[4]    = binding;
-        push(command);
     }
 
     void bindIndexBuffer(IBuffer* buffer, uint64_t offset, bool use16BitIndices)
     {
-        Command command{ECommandOp::BindIndexBuffer};
+        Command& command      = push(ECommandOp::BindIndexBuffer);
         command.payload.ref.ptr = buffer;
         command.payload.ref.u64 = offset;
         command.payload.i[4]    = use16BitIndices ? 1u : 0u;
-        push(command);
     }
 
     void draw(uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex, uint32_t firstInstance)
     {
-        Command command{ECommandOp::Draw};
+        Command& command      = push(ECommandOp::Draw);
         command.payload.i[0] = vertexCount;
         command.payload.i[1] = instanceCount;
         command.payload.i[2] = firstVertex;
         command.payload.i[3] = firstInstance;
-        push(command);
     }
 
     void drawIndexed(uint32_t indexCount, uint32_t instanceCount, uint32_t firstIndex, int32_t vertexOffset,
                      uint32_t firstInstance)
     {
-        Command command{ECommandOp::DrawIndexed};
+        Command& command      = push(ECommandOp::DrawIndexed);
         command.payload.i[0] = indexCount;
         command.payload.i[1] = instanceCount;
         command.payload.i[2] = firstIndex;
         command.payload.i[3] = static_cast<uint32_t>(vertexOffset);
         command.payload.i[4] = firstInstance;
-        push(command);
     }
 
     void setViewport(float x, float y, float width, float height, float minDepth, float maxDepth)
     {
-        Command command{ECommandOp::SetViewport};
+        Command& command      = push(ECommandOp::SetViewport);
         command.payload.f[0] = x;
         command.payload.f[1] = y;
         command.payload.f[2] = width;
         command.payload.f[3] = height;
         command.payload.f[4] = minDepth;
         command.payload.f[5] = maxDepth;
-        push(command);
     }
 
     void setScissor(int32_t x, int32_t y, uint32_t width, uint32_t height)
     {
-        Command command{ECommandOp::SetScissor};
+        Command& command      = push(ECommandOp::SetScissor);
         command.payload.i[0] = static_cast<uint32_t>(x);
         command.payload.i[1] = static_cast<uint32_t>(y);
         command.payload.i[2] = width;
         command.payload.i[3] = height;
-        push(command);
     }
 
     void setCullMode(uint32_t cullMode)
     {
-        Command command{ECommandOp::SetCullMode};
+        Command& command      = push(ECommandOp::SetCullMode);
         command.payload.i[0] = cullMode;
-        push(command);
     }
 
     void setPolygonMode(uint32_t polygonMode)
     {
-        Command command{ECommandOp::SetPolygonMode};
+        Command& command      = push(ECommandOp::SetPolygonMode);
         command.payload.i[0] = polygonMode;
-        push(command);
     }
 
     void setDepthBias(float constantFactor, float clamp, float slopeFactor)
     {
-        Command command{ECommandOp::SetDepthBias};
+        Command& command      = push(ECommandOp::SetDepthBias);
         command.payload.f[0] = constantFactor;
         command.payload.f[1] = clamp;
         command.payload.f[2] = slopeFactor;
-        push(command);
     }
 
     /// Push-constant bytes go to the byte table so the command array keeps its stride. The offset
@@ -493,7 +481,7 @@ class CommandStream
     void pushConstants(IPipelineLayout* layout, uint32_t stages, uint32_t targetOffset, const void* data,
                        uint32_t size)
     {
-        Command command{ECommandOp::PushConstants};
+        Command& command        = push(ECommandOp::PushConstants);
         command.payload.ref.ptr = layout;
         command.payload.i[2]    = stages;
         command.payload.i[3]    = static_cast<uint32_t>(_pushBytes);
@@ -507,30 +495,26 @@ class CommandStream
             std::memcpy(_pushData.data() + _pushBytes, bytes, size);
             _pushBytes += size;
         }
-        push(command);
     }
 
     void debugBeginLabel(const char* labelName, const float* colorRGBA)
     {
-        Command command{ECommandOp::DebugBeginLabel};
+        Command& command      = push(ECommandOp::DebugBeginLabel);
         command.payload.i[0] = addLabel(labelName, colorRGBA);
-        push(command);
     }
 
-    void debugEndLabel() { push(Command{ECommandOp::DebugEndLabel}); }
+    void debugEndLabel() { (void)push(ECommandOp::DebugEndLabel); }
 
     void beginRendering(const RenderingInfo& info)
     {
-        Command command{ECommandOp::BeginRendering};
+        Command& command      = push(ECommandOp::BeginRendering);
         command.payload.i[0] = addRenderingInfo(info);
-        push(command);
     }
 
     void endRendering(const RenderingInfo& info = {})
     {
-        Command command{ECommandOp::EndRendering};
+        Command& command      = push(ECommandOp::EndRendering);
         command.payload.i[0] = addRenderingInfo(info);
-        push(command);
     }
 
     void bindDescriptorSets(IPipelineLayout* layout, uint32_t firstSet,
@@ -544,46 +528,41 @@ class CommandStream
         binding.sets.assign(sets.begin(), sets.end());
         binding.offsets.assign(offsets.begin(), offsets.end());
 
-        Command command{ECommandOp::BindDescriptorSets};
+        Command& command     = push(ECommandOp::BindDescriptorSets);
         command.payload.i[0] = static_cast<uint32_t>(_descriptorBindings.size() - 1);
-        push(command);
     }
 
     void dispatch(uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ)
     {
-        Command command{ECommandOp::Dispatch};
+        Command& command      = push(ECommandOp::Dispatch);
         command.payload.i[0] = groupCountX;
         command.payload.i[1] = groupCountY;
         command.payload.i[2] = groupCountZ;
-        push(command);
     }
 
     void dispatchIndirect(IBuffer* buffer, uint64_t offset)
     {
-        Command command{ECommandOp::DispatchIndirect};
+        Command& command        = push(ECommandOp::DispatchIndirect);
         command.payload.ref.ptr = buffer;
         command.payload.ref.u64 = offset;
-        push(command);
     }
 
     void drawIndirect(IBuffer* buffer, uint64_t offset, uint32_t drawCount, uint32_t stride)
     {
-        Command command{ECommandOp::DrawIndirect};
+        Command& command        = push(ECommandOp::DrawIndirect);
         command.payload.ref.ptr = buffer;
         command.payload.ref.u64 = offset;
         command.payload.i[4]    = drawCount;
         command.payload.i[5]    = stride;
-        push(command);
     }
 
     void drawIndexedIndirect(IBuffer* buffer, uint64_t offset, uint32_t drawCount, uint32_t stride)
     {
-        Command command{ECommandOp::DrawIndexedIndirect};
+        Command& command        = push(ECommandOp::DrawIndexedIndirect);
         command.payload.ref.ptr = buffer;
         command.payload.ref.u64 = offset;
         command.payload.i[4]    = drawCount;
         command.payload.i[5]    = stride;
-        push(command);
     }
 
     void drawIndexedIndirectCount(IBuffer* drawBuffer, uint64_t drawOffset, IBuffer* countBuffer,
@@ -597,9 +576,8 @@ class CommandStream
         info.maxDrawCount          = maxDrawCount;
         info.stride                = stride;
 
-        Command command{ECommandOp::DrawIndexedIndirectCount};
+        Command& command     = push(ECommandOp::DrawIndexedIndirectCount);
         command.payload.i[0] = static_cast<uint32_t>(_indirectCounts.size() - 1);
-        push(command);
     }
 
     void copyBuffer(IBuffer* src, IBuffer* dst, uint64_t size, uint64_t srcOffset, uint64_t dstOffset)
@@ -611,9 +589,8 @@ class CommandStream
         info.srcOffset          = srcOffset;
         info.dstOffset          = dstOffset;
 
-        Command command{ECommandOp::CopyBuffer};
+        Command& command     = push(ECommandOp::CopyBuffer);
         command.payload.i[0] = static_cast<uint32_t>(_bufferCopies.size() - 1);
-        push(command);
     }
 
     void copyImage(IImage* src, EImageLayout::T srcLayout, IImage* dst, EImageLayout::T dstLayout,
@@ -626,9 +603,8 @@ class CommandStream
         info.dstLayout         = dstLayout;
         info.regions.assign(regions.begin(), regions.end());
 
-        Command command{ECommandOp::CopyImage};
+        Command& command     = push(ECommandOp::CopyImage);
         command.payload.i[0] = static_cast<uint32_t>(_imageCopies.size() - 1);
-        push(command);
     }
 
     void copyBufferToImage(IBuffer* buffer, IImage* image, EImageLayout::T layout,
@@ -640,9 +616,8 @@ class CommandStream
         info.layout                  = layout;
         info.regions.assign(regions.begin(), regions.end());
 
-        Command command{ECommandOp::CopyBufferToImage};
+        Command& command     = push(ECommandOp::CopyBufferToImage);
         command.payload.i[0] = static_cast<uint32_t>(_bufferImageCopies.size() - 1);
-        push(command);
     }
 
     void copyImageToBuffer(IImage* image, EImageLayout::T layout, IBuffer* buffer,
@@ -654,9 +629,8 @@ class CommandStream
         info.layout                  = layout;
         info.regions.assign(regions.begin(), regions.end());
 
-        Command command{ECommandOp::CopyImageToBuffer};
+        Command& command     = push(ECommandOp::CopyImageToBuffer);
         command.payload.i[0] = static_cast<uint32_t>(_imageBufferCopies.size() - 1);
-        push(command);
     }
 
     void transitionImageLayout(IImage* image, EImageLayout::T oldLayout, EImageLayout::T newLayout,
@@ -672,9 +646,8 @@ class CommandStream
             info.range = *subresourceRange;
         }
 
-        Command command{ECommandOp::TransitionImageLayout};
+        Command& command     = push(ECommandOp::TransitionImageLayout);
         command.payload.i[0] = static_cast<uint32_t>(_imageTransitions.size() - 1);
-        push(command);
     }
 
     void fillBuffer(IBuffer* buffer, uint64_t offset, uint64_t size, uint32_t value)
@@ -685,9 +658,8 @@ class CommandStream
         info.size               = size;
         info.value              = value;
 
-        Command command{ECommandOp::FillBuffer};
+        Command& command     = push(ECommandOp::FillBuffer);
         command.payload.i[0] = static_cast<uint32_t>(_fills.size() - 1);
-        push(command);
     }
 
     void bufferMemoryBarrier(IBuffer* buffer, EPipelineStage::T srcStage, EPipelineStage::T dstStage,
@@ -703,33 +675,32 @@ class CommandStream
         info.offset                = offset;
         info.size                  = size;
 
-        Command command{ECommandOp::BufferMemoryBarrier};
+        Command& command     = push(ECommandOp::BufferMemoryBarrier);
         command.payload.i[0] = static_cast<uint32_t>(_barriers.size() - 1);
-        push(command);
     }
 
     void beginGpuPass(const char* passName)
     {
-        Command command{ECommandOp::BeginGpuPass};
+        Command& command     = push(ECommandOp::BeginGpuPass);
         command.payload.i[0] = addLabel(passName, nullptr);
-        push(command);
     }
 
-    void endGpuPass() { push(Command{ECommandOp::EndGpuPass}); }
+    void endGpuPass() { (void)push(ECommandOp::EndGpuPass); }
 
   private:
-    void push(const Command& command)
+    Command& push(ECommandOp op)
     {
         if (!_accepting) {
-            return;
+            _discarded.op = op;
+            return _discarded;
         }
         if (_commandCount == _commands.size()) {
-            _commands.push_back(command);
+            _commands.push_back(Command{op});
         }
         else {
-            _commands[_commandCount] = command;
+            _commands[_commandCount].op = op;
         }
-        ++_commandCount;
+        return _commands[_commandCount++];
     }
 
     uint32_t addLabel(const char* labelName, const float* colorRGBA)
@@ -752,6 +723,8 @@ class CommandStream
     }
 
   private:
+    /// Written only while recording is switched off; a caller's stores must not touch a slot.
+    Command                      _discarded;
     std::vector<Command>         _commands;
     std::size_t                  _commandCount = 0;
     bool                         _accepting    = true;

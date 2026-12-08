@@ -15,6 +15,7 @@
 #if YA_HAVE_GL_BACKEND
     #include "OpenGLImage.h"
     #include "glad/glad.h"
+    #include "GLTestSupport.h"
 #endif
 
 namespace ya
@@ -64,6 +65,7 @@ TEST(ScreenDrawGL, RedQuadReachesOffscreenTarget)
     std::unique_ptr<IRender> render{IRender::create(ci)};
     ASSERT_NE(render, nullptr);
     ASSERT_TRUE(render->init(ci));
+    ASSERT_TRUE(ya::test::loadGLEntryPoints());
     auto storage = std::make_shared<ShaderStorage>(ShaderProcessorFactory()
                                                        .withShaderStoragePath("Engine/Shader/Slang")
                                                        .withCachedStoragePath("Engine/Intermediate/Shader/Slang")
@@ -77,9 +79,9 @@ TEST(ScreenDrawGL, RedQuadReachesOffscreenTarget)
         .label       = "ScreenDrawGLTarget",
         .format      = EFormat::R8G8B8A8_UNORM,
         .extent      = {.width = kSize, .height = kSize, .depth = 1},
-        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
         .mipLevels   = 1,
         .arrayLayers = 1,
+        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
     });
     ASSERT_NE(image, nullptr);
     auto view = factory->createImageView(image, ImageViewCreateInfo{});

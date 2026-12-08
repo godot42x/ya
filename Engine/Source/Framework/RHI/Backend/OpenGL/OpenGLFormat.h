@@ -2,7 +2,7 @@
 
 #include "RHI/RenderDefines.h"
 
-#include "glad/glad.h"
+#include "GLProc.h"
 
 namespace ya
 {

@@ -19,6 +19,7 @@
     #include "GLRender.h"
     #include "OpenGLImage.h"
     #include "glad/glad.h"
+    #include "GLTestSupport.h"
 #endif
 
 namespace ya
@@ -75,7 +76,6 @@ class GLRenderPassFrameBufferTest : public ::testing::Test
             .width     = 64,
             .height    = 64,
         }));
-
         RenderCreateInfo ci;
         ci.renderAPI = ERenderAPI::OpenGL;
         ci.startupSurfaces.push_back(StartupSurfaceDesc{
@@ -85,6 +85,7 @@ class GLRenderPassFrameBufferTest : public ::testing::Test
         _render.reset(IRender::create(ci));
         ASSERT_NE(_render, nullptr);
         ASSERT_TRUE(_render->init(ci));
+        ASSERT_TRUE(ya::test::loadGLEntryPoints());
 
         // The device-level answers this suite reads (the state cache, the GLSL
         // version) belong to GLRender; IRender deliberately exposes none of them.
@@ -118,9 +119,9 @@ TEST_F(GLRenderPassFrameBufferTest, ClearsAFourByFourTargetByteExact)
         .label       = "GLFrameBufferTestTarget",
         .format      = EFormat::R8G8B8A8_UNORM,
         .extent      = {.width = 4, .height = 4, .depth = 1},
-        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
         .mipLevels   = 1,
         .arrayLayers = 1,
+        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
     });
     ASSERT_NE(image, nullptr);
 
@@ -162,7 +163,7 @@ TEST_F(GLRenderPassFrameBufferTest, ClearsAFourByFourTargetByteExact)
     ASSERT_TRUE(cmd.begin());
 
     const Extent2D                extent{.width = 4, .height = 4};
-    const std::vector<ClearValue> clears{ClearValue(0.1f, 0.2f, 0.3f, 1.0f)};
+    const std::vector<ClearValue> clears{ClearValue(26.0f / 255.0f, 51.0f / 255.0f, 77.0f / 255.0f, 1.0f)};
 
     pass->begin(&cmd, frameBuffer.get(), extent, clears);
     // The cache and the context must agree: every bind in this backend goes through
@@ -186,8 +187,8 @@ TEST_F(GLRenderPassFrameBufferTest, ClearsAFourByFourTargetByteExact)
     glReadPixels(0, 0, 4, 4, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
     EXPECT_EQ(glGetError(), GLenum(GL_NO_ERROR)) << "the readback itself must be a legal call";
 
-    // 0.1 / 0.2 / 0.3 of full scale is 25.5 / 51 / 76.5, which the spec rounds to
-    // 26 / 51 / 77; alpha is exactly 1.0.
+    // The literals are k/255, the byte the driver writes whether it truncates or rounds.
+    // 0.1f and 0.3f would be 25.5 and 76.5, where those two disagree.
     const auto expectClear = [&pixels](uint32_t x, uint32_t y)
     {
         const std::size_t at = (static_cast<std::size_t>(y) * 4 + x) * 4;
@@ -235,9 +236,9 @@ TEST_F(GLRenderPassFrameBufferTest, ClearsEachColorAttachmentToItsOwnValue)
             .label       = label,
             .format      = EFormat::R8G8B8A8_UNORM,
             .extent      = {.width = 4, .height = 4, .depth = 1},
-            .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
             .mipLevels   = 1,
             .arrayLayers = 1,
+            .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
         });
     };
     std::shared_ptr<IImage> color0 = makeTarget("GLMRTColor0");
@@ -263,14 +264,14 @@ TEST_F(GLRenderPassFrameBufferTest, ClearsEachColorAttachmentToItsOwnValue)
         .imageView  = view0.get(),
         .loadOp     = EAttachmentLoadOp::Clear,
         .storeOp    = EAttachmentStoreOp::Store,
-        .clearValue = ClearValue(0.1f, 0.2f, 0.3f, 1.0f),
+        .clearValue = ClearValue(26.0f / 255.0f, 51.0f / 255.0f, 77.0f / 255.0f, 1.0f),
     });
     rendering.attachments.colors.push_back(RenderAttachment{
         .image      = color1.get(),
         .imageView  = view1.get(),
         .loadOp     = EAttachmentLoadOp::Clear,
         .storeOp    = EAttachmentStoreOp::Store,
-        .clearValue = ClearValue(0.4f, 0.5f, 0.6f, 1.0f),
+        .clearValue = ClearValue(102.0f / 255.0f, 128.0f / 255.0f, 153.0f / 255.0f, 1.0f),
     });
     cmd.beginRendering(rendering);
     cmd.endRendering(rendering);
@@ -520,9 +521,9 @@ TEST_F(GLRenderPassFrameBufferTest, RendersIntoTheMipTheViewNames)
         .label       = "GLMipTarget",
         .format      = EFormat::R8G8B8A8_UNORM,
         .extent      = {.width = 4, .height = 4, .depth = 1},
-        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
         .mipLevels   = kMips,
         .arrayLayers = 1,
+        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
     });
     ASSERT_NE(image, nullptr);
 

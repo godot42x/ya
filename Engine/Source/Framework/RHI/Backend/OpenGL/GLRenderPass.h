@@ -2,7 +2,7 @@
 
 #include "RHI/Core/RenderPass.h"
 
-#include "glad/glad.h"
+#include "GLProc.h"
 
 #include <vector>
 

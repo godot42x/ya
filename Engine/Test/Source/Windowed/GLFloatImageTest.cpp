@@ -24,6 +24,7 @@
     #include "OpenGLImage.h"
     #include "OpenGLSampler.h"
     #include "glad/glad.h"
+    #include "GLTestSupport.h"
 #endif
 
 namespace ya
@@ -67,7 +68,7 @@ float4 fragMain(VSOutput input) : SV_Target
 const std::array<std::array<float, 4>, 4> kTexels{{
     {1.0f, 0.25f, 0.0f, 1.0f},
     {0.2f, 0.4f, 0.8f, 1.0f},
-    {0.5f, 0.5f, 0.5f, 1.0f},
+    {128.0f / 255.0f, 128.0f / 255.0f, 128.0f / 255.0f, 1.0f},
     {0.0f, 1.0f, 0.0f, 1.0f},
 }};
 
@@ -127,6 +128,7 @@ class GLFloatImageTest : public ::testing::Test
                                                        .FactoryNew());
         _render->setShaderStorage(_storage);
         ASSERT_TRUE(_render->init(ci));
+        ASSERT_TRUE(ya::test::loadGLEntryPoints());
 
         IRenderResourceFactory* factory = _render->getResourceFactory();
         ASSERT_NE(factory, nullptr);

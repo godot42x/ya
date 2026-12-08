@@ -2,7 +2,7 @@
 
 #include "RHI/Core/DescriptorSet.h"
 
-#include "glad/glad.h"
+#include "GLProc.h"
 
 #include <cstdint>
 #include <memory>

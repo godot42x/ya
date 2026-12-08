@@ -23,6 +23,7 @@
     #include "GLRender.h"
     #include "OpenGLImage.h"
     #include "glad/glad.h"
+    #include "GLTestSupport.h"
 #endif
 
 namespace ya
@@ -144,6 +145,7 @@ class GLCubeArrayTest : public ::testing::Test
                                                        .FactoryNew());
         _render->setShaderStorage(_storage);
         ASSERT_TRUE(_render->init(ci));
+        ASSERT_TRUE(ya::test::loadGLEntryPoints());
 
         _cube = createImageResource(*_render, ImageResourceDesc{
                                                   .image    = ImageCreateInfo{

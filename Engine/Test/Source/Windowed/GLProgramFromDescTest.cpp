@@ -66,6 +66,7 @@ float4 fragMain(GSOut input) : SV_Target
     #include "GLRender.h"
     #include "OpenGLImage.h"
     #include "glad/glad.h"
+    #include "GLTestSupport.h"
 #endif
 
 namespace ya
@@ -202,6 +203,7 @@ class GLProgramFromDescTest : public ::testing::Test
         // injected before init -- the same order the GUI host and the render runtime use.
         _render->setShaderStorage(makeStorage("Engine/Shader/Slang"));
         ASSERT_TRUE(_render->init(ci));
+        ASSERT_TRUE(ya::test::loadGLEntryPoints());
 
         _gl = dynamic_cast<GLRender*>(_render.get());
         ASSERT_NE(_gl, nullptr);
@@ -246,9 +248,8 @@ class GLProgramFromDescTest : public ::testing::Test
             .imageView = &view,
             .loadOp    = EAttachmentLoadOp::Clear,
             .storeOp   = EAttachmentStoreOp::Store,
-            // 0.1 / 0.2 / 0.3 of full scale rounds to 26 / 51 / 77, the clear the present suite
-            // reads at the corners.
-            .clearValue = ClearValue(0.1f, 0.2f, 0.3f, 1.0f),
+            // k/255 makes the clear bytes independent of whether the driver truncates or rounds.
+            .clearValue = ClearValue(26.0f / 255.0f, 51.0f / 255.0f, 77.0f / 255.0f, 1.0f),
         });
         command.beginRendering(rendering);
         command.setViewport(0.0f, 0.0f, static_cast<float>(kSize), static_cast<float>(kSize), 0.0f, 1.0f);
@@ -281,9 +282,9 @@ TEST_F(GLProgramFromDescTest, DrawsASlangModuleIntoTheKnownFrame)
         .label       = "GLProgramFromDescTarget",
         .format      = EFormat::R8G8B8A8_UNORM,
         .extent      = {.width = kSize, .height = kSize, .depth = 1},
-        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
         .mipLevels   = 1,
         .arrayLayers = 1,
+        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
     });
     ASSERT_NE(_image, nullptr);
     _view = factory->createImageView(_image, ImageViewCreateInfo{});
@@ -477,9 +478,9 @@ TEST_F(GLProgramFromDescTest, ALayoutBindingTheProgramDoesNotUseIsSkipped)
         .label       = "GLProgramFromDescSupersetTarget",
         .format      = EFormat::R8G8B8A8_UNORM,
         .extent      = {.width = kSize, .height = kSize, .depth = 1},
-        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
         .mipLevels   = 1,
         .arrayLayers = 1,
+        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
     });
     ASSERT_NE(_image, nullptr);
     _view = factory->createImageView(_image, ImageViewCreateInfo{});

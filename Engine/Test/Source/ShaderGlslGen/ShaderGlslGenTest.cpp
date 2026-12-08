@@ -308,8 +308,9 @@ TEST(ShaderGlslGen, PushConstantMembersCarryTheirUniformType)
     EXPECT_EQ(basis.columns, 3u);
     EXPECT_EQ(basis.bytes, 36u);
     EXPECT_EQ(basis.matrixStride, 16u) << "std430 pads each row of a row-major mat3 to 16 bytes";
-    // Slang lays matrices in push constants out row-major, so the sink has to hand the bytes to
-    // glUniformMatrix3fv with transpose = GL_TRUE: same numbers, otherwise a silently mirrored basis.
+    // The SPIR-V block declares RowMajor; that describes the shader's declared layout, not the
+    // recorder's bytes. Push constants are raw bytes from the column-major CPU mirror, so the
+    // GL sink uploads them with transpose = GL_FALSE.
     EXPECT_TRUE(basis.rowMajor);
 }
 

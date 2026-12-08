@@ -5,7 +5,7 @@
 #include "RHI/Core/Pipeline.h"
 #include "RHI/ShaderGLSL/Generator.h"
 
-#include "glad/glad.h"
+#include "GLProc.h"
 
 #include <map>
 #include <memory>
@@ -317,6 +317,9 @@ struct YA_RHI_GL_API GLGraphicsPipeline final : public IGraphicsPipeline
     uint64_t _moduleGeneration = 0;
     // Filled by sourceFromDesc, which is const: it describes the attempt, not the program.
     mutable gl::FProgramFailure _lastFailure{};
+    /// GLES has no glPolygonMode. Report the first non-fill request once instead of silently
+    /// drawing filled triangles every frame.
+    bool                        _warnedPolygonMode = false;
 };
 
 /// GL has no pipeline-layout object, so this one keeps the three things a program needs

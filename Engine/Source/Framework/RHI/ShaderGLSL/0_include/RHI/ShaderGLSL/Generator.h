@@ -115,6 +115,9 @@ struct PushUniform
     uint32_t        bytes        = 0;
     uint32_t        matrixStride = 0;
     bool            rowMajor     = false;
+    /// A std430 matrix-storage wrapper: `struct { vec4 data[N]; }`. The uniform is an array
+    /// of N vec4 columns, not a matN, so it is uploaded with a vector-array setter.
+    uint32_t        arrayCount   = 0;
 };
 
 struct Reflection

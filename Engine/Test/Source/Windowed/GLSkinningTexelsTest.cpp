@@ -25,6 +25,7 @@
     #include "GLRender.h"
     #include "OpenGLImage.h"
     #include "glad/glad.h"
+    #include "GLTestSupport.h"
 #endif
 
 namespace ya
@@ -188,6 +189,7 @@ class GLSkinningTexelsTest : public ::testing::Test
                                                        .FactoryNew());
         _render->setShaderStorage(_storage);
         ASSERT_TRUE(_render->init(ci));
+        ASSERT_TRUE(ya::test::loadGLEntryPoints());
 
         _target = createImageResource(*_render, ImageResourceCreateInfo{
                                                     .label  = "GLSkinningTexelsTarget",

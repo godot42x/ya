@@ -2,7 +2,7 @@
 
 #include "RHI/Core/Buffer.h"
 
-#include "glad/glad.h"
+#include "GLProc.h"
 
 #include <cstddef>
 #include <string>

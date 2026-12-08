@@ -19,6 +19,7 @@
     #include "GLRender.h"
     #include "OpenGLImage.h"
     #include "glad/glad.h"
+    #include "GLTestSupport.h"
 #endif
 
 namespace ya
@@ -144,6 +145,7 @@ class GLViewportOrientationTest : public ::testing::Test
                                                        .FactoryNew());
         _render->setShaderStorage(_storage);
         ASSERT_TRUE(_render->init(ci));
+        ASSERT_TRUE(ya::test::loadGLEntryPoints());
 
         _gl = dynamic_cast<GLRender*>(_render.get());
         ASSERT_NE(_gl, nullptr);
@@ -157,9 +159,9 @@ class GLViewportOrientationTest : public ::testing::Test
             .label       = "GLViewportOrientationTarget",
             .format      = EFormat::R8G8B8A8_UNORM,
             .extent      = {.width = kSize, .height = kSize, .depth = 1},
-            .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
             .mipLevels   = 1,
             .arrayLayers = 1,
+            .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
         });
         ASSERT_NE(_image, nullptr);
         _view = factory->createImageView(_image, ImageViewCreateInfo{});

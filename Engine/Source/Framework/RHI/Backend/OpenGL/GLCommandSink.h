@@ -157,6 +157,8 @@ class YA_RHI_GL_API GLCommandSink final : public ICommandSink
     const uint32_t   _instance;
     /// Per-stream draw census; begin() resets it so one buffer reports one stream.
     CensusState _census;
+    /// GLES has no glPolygonMode; report the first non-fill request once per sink.
+    bool        _warnedPolygonMode = false;
 };
 
 } // namespace ya

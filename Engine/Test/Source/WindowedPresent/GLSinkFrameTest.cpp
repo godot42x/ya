@@ -17,6 +17,7 @@
     #include "GLRender.h"
     #include "OpenGLImage.h"
     #include "glad/glad.h"
+    #include "GLTestSupport.h"
 #endif
 
 namespace ya
@@ -107,9 +108,9 @@ struct FSmokeFrame
             .label       = label,
             .format      = EFormat::R8G8B8A8_UNORM,
             .extent      = {.width = kSize, .height = kSize, .depth = 1},
-            .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
             .mipLevels   = 1,
             .arrayLayers = 1,
+            .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
         });
         if (out.image == nullptr) {
             return false;
@@ -121,8 +122,8 @@ struct FSmokeFrame
         const float positions[] = {-0.8f, -0.8f, 0.8f, -0.8f, 0.0f, 0.8f};
         out.vertices            = factory.createBuffer(BufferCreateInfo{
             .label       = "GLSinkFrameResizeVertices",
-            .size        = sizeof(positions),
             .usage       = EBufferUsage::VertexBuffer,
+            .size        = sizeof(positions),
             .memoryUsage = EMemoryUsage::CpuToGpu,
         });
         if (out.vertices == nullptr || !out.vertices->writeData(positions, sizeof(positions), 0)) {
@@ -236,6 +237,7 @@ TEST(GLSinkFrame, RecordsDrawsReadsBackAndPresentsThroughTheRHI)
     std::unique_ptr<IRender> render{IRender::create(ci)};
     ASSERT_NE(render, nullptr) << "IRender::create(OpenGL) must return a device when the backend is compiled in";
     ASSERT_TRUE(render->init(ci));
+    ASSERT_TRUE(ya::test::loadGLEntryPoints());
     EXPECT_FALSE(render->getDeviceInfo().name.empty());
     EXPECT_FALSE(render->getCapabilities().storageBuffer)
         << "the compatible-pipeline target has no SSBO; claiming one would invite passes GL cannot run";
@@ -248,9 +250,9 @@ TEST(GLSinkFrame, RecordsDrawsReadsBackAndPresentsThroughTheRHI)
         .label       = "GLSinkFrameTarget",
         .format      = EFormat::R8G8B8A8_UNORM,
         .extent      = {.width = kSize, .height = kSize, .depth = 1},
-        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
         .mipLevels   = 1,
         .arrayLayers = 1,
+        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
     });
     ASSERT_NE(image, nullptr);
     std::shared_ptr<IImageView> view = factory->createImageView(image, ImageViewCreateInfo{});
@@ -266,8 +268,8 @@ TEST(GLSinkFrame, RecordsDrawsReadsBackAndPresentsThroughTheRHI)
     };
     std::shared_ptr<IBuffer> vertexBuffer = factory->createBuffer(BufferCreateInfo{
         .label       = "GLSinkFrameVertices",
-        .size        = sizeof(positions),
         .usage       = EBufferUsage::VertexBuffer,
+        .size        = sizeof(positions),
         .memoryUsage = EMemoryUsage::CpuToGpu,
     });
     ASSERT_NE(vertexBuffer, nullptr);
@@ -485,6 +487,7 @@ TEST(GLSinkFrame, BindsUniformBufferThroughDescriptorSet)
     std::unique_ptr<IRender> render{IRender::create(ci)};
     ASSERT_NE(render, nullptr);
     ASSERT_TRUE(render->init(ci));
+    ASSERT_TRUE(ya::test::loadGLEntryPoints());
 
     IRenderResourceFactory* factory = render->getResourceFactory();
     ASSERT_NE(factory, nullptr);
@@ -493,9 +496,9 @@ TEST(GLSinkFrame, BindsUniformBufferThroughDescriptorSet)
         .label       = "GLSinkFrameUBOTarget",
         .format      = EFormat::R8G8B8A8_UNORM,
         .extent      = {.width = kSize, .height = kSize, .depth = 1},
-        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
         .mipLevels   = 1,
         .arrayLayers = 1,
+        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
     });
     ASSERT_NE(image, nullptr);
     std::shared_ptr<IImageView> view = factory->createImageView(image, ImageViewCreateInfo{});
@@ -504,8 +507,8 @@ TEST(GLSinkFrame, BindsUniformBufferThroughDescriptorSet)
     const float              positions[]  = {-0.8f, -0.8f, 0.8f, -0.8f, 0.0f, 0.8f};
     std::shared_ptr<IBuffer> vertexBuffer = factory->createBuffer(BufferCreateInfo{
         .label       = "GLSinkFrameUBOVertices",
-        .size        = sizeof(positions),
         .usage       = EBufferUsage::VertexBuffer,
+        .size        = sizeof(positions),
         .memoryUsage = EMemoryUsage::CpuToGpu,
     });
     ASSERT_NE(vertexBuffer, nullptr);
@@ -514,8 +517,8 @@ TEST(GLSinkFrame, BindsUniformBufferThroughDescriptorSet)
     constexpr uint32_t       kTintBytes = 16;
     std::shared_ptr<IBuffer> tintBuffer = factory->createBuffer(BufferCreateInfo{
         .label       = "GLSinkFrameTint",
-        .size        = kTintBytes,
         .usage       = EBufferUsage::UniformBuffer,
+        .size        = kTintBytes,
         .memoryUsage = EMemoryUsage::CpuToGpu,
     });
     ASSERT_NE(tintBuffer, nullptr);
@@ -683,6 +686,7 @@ TEST(GLSinkFrame, FrameBufferCacheReusesInvalidatesAndDoesNotLeak)
     std::unique_ptr<IRender> render{IRender::create(ci)};
     ASSERT_NE(render, nullptr);
     ASSERT_TRUE(render->init(ci));
+    ASSERT_TRUE(ya::test::loadGLEntryPoints());
 
     auto* glRender = dynamic_cast<GLRender*>(render.get());
     ASSERT_NE(glRender, nullptr);
@@ -696,9 +700,9 @@ TEST(GLSinkFrame, FrameBufferCacheReusesInvalidatesAndDoesNotLeak)
             .label       = label,
             .format      = EFormat::R8G8B8A8_UNORM,
             .extent      = {.width = 64, .height = 64, .depth = 1},
-            .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
             .mipLevels   = 1,
             .arrayLayers = 1,
+            .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
         });
     };
     // Exactly what the sink builds for a colour-only pass.
@@ -792,6 +796,7 @@ TEST(GLSinkFrame, CapabilitiesFollowTheContextVersion)
     std::unique_ptr<IRender> render{IRender::create(ci)};
     ASSERT_NE(render, nullptr);
     ASSERT_TRUE(render->init(ci));
+    ASSERT_TRUE(ya::test::loadGLEntryPoints());
 
     auto* glRender = dynamic_cast<GLRender*>(render.get());
     ASSERT_NE(glRender, nullptr);
@@ -847,6 +852,7 @@ TEST(GLSinkFrame, SurfaceResizeKeepsTheFrameAndFollowsTheDrawable)
     std::unique_ptr<IRender> render{IRender::create(ci)};
     ASSERT_NE(render, nullptr);
     ASSERT_TRUE(render->init(ci));
+    ASSERT_TRUE(ya::test::loadGLEntryPoints());
 
     const SurfaceId        id      = render->findSurfaceId(window);
     IRenderSurfaceContext* surface = render->findSurface(id);
@@ -915,6 +921,7 @@ TEST(GLSinkFrame, SurfaceContextDiesBeforeItsDevice)
     std::unique_ptr<IRender> render{IRender::create(ci)};
     ASSERT_NE(render, nullptr);
     ASSERT_TRUE(render->init(ci));
+    ASSERT_TRUE(ya::test::loadGLEntryPoints());
 
     const SurfaceId id = render->findSurfaceId(window);
     ASSERT_TRUE(id.valid());

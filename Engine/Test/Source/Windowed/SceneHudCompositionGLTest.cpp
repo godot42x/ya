@@ -19,6 +19,7 @@
     #include "GLPipeline.h"
     #include "OpenGLImage.h"
     #include "glad/glad.h"
+    #include "GLTestSupport.h"
 #endif
 
 namespace ya
@@ -81,6 +82,7 @@ TEST(SceneHudCompositionGL, SceneAndHudAgreeInOneFrame)
     ASSERT_NE(render, nullptr);
     render->setShaderStorage(makeStorage());
     ASSERT_TRUE(render->init(ci));
+    ASSERT_TRUE(ya::test::loadGLEntryPoints());
 
     TextureLibrary::get().init(render.get());
 
@@ -91,9 +93,9 @@ TEST(SceneHudCompositionGL, SceneAndHudAgreeInOneFrame)
         .label       = "SceneHudCompositionTarget",
         .format      = EFormat::R8G8B8A8_UNORM,
         .extent      = {.width = kSize, .height = kSize, .depth = 1},
-        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
         .mipLevels   = 1,
         .arrayLayers = 1,
+        .usage       = static_cast<EImageUsage::T>(EImageUsage::ColorAttachment | EImageUsage::Sampled),
     });
     ASSERT_NE(image, nullptr);
     auto view = factory->createImageView(image, ImageViewCreateInfo{});

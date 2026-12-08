@@ -6,6 +6,7 @@
 #if YA_HAVE_GL_BACKEND
     #include "OpenGLContext.h"
     #include "glad/glad.h"
+    #include "GLTestSupport.h"
 #endif
 
 namespace ya
@@ -62,6 +63,7 @@ TEST(OpenGLContext, ClearedDefaultFramebufferReadsBackAndPresents)
     OpenGLContext context;
     ASSERT_TRUE(context.create(window, /*bVSync=*/false));
     ASSERT_TRUE(context.makeCurrent());
+    ASSERT_TRUE(ya::test::loadGLEntryPoints());
 
     int drawableWidth  = 0;
     int drawableHeight = 0;

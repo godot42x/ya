@@ -54,6 +54,10 @@ extern PolygonModeProc polygonMode;
 /// it (3.2+), ES 3.0 / WebGL2 has no base-vertex draw at all. A caller that
 /// passes a vertex offset must either honour it or say it cannot -- dropping it
 /// silently draws other geometry.
+using DrawElementsBaseVertexProc = void (*)(GLenum mode, GLsizei count, GLenum type, const void *indices,
+                                            GLint baseVertex);
+extern DrawElementsBaseVertexProc drawElementsBaseVertex;
+
 using DrawElementsInstancedBaseVertexProc = void (*)(GLenum mode, GLsizei count, GLenum type, const void *indices,
                                                      GLsizei instanceCount, GLint baseVertex);
 extern DrawElementsInstancedBaseVertexProc drawElementsInstancedBaseVertex;

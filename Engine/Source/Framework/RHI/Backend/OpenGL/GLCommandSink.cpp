@@ -574,14 +574,31 @@ void GLCommandSink::applyDrawIndexed(uint32_t indexCount, uint32_t instanceCount
     const uint64_t indexBytes = _state.indexUses16Bit() ? 2 : 4;
     const auto*    offset =
         reinterpret_cast<const void*>(static_cast<uintptr_t>(_state.indexOffset() + indexBytes * firstIndex));
+    if (vertexOffset != 0 &&
+        ((instanceCount == 1 && !gl::drawElementsBaseVertex) ||
+         (instanceCount != 1 && !gl::drawElementsInstancedBaseVertex))) {
+        refuseCommand("drawIndexed");
+        countRefusedDraw(_census.counters, _census.refusalNames, "base-vertex draw is not available");
+        return;
+    }
     _census.counters.issued += 1;
     noteIssuedDraw(_census, _instance);
+    if (vertexOffset == 0) {
+        if (instanceCount == 1) {
+            glDrawElements(mode, static_cast<GLsizei>(indexCount), indexType, offset);
+        }
+        else {
+            glDrawElementsInstanced(mode, static_cast<GLsizei>(indexCount), indexType, offset,
+                                    static_cast<GLsizei>(instanceCount));
+        }
+        return;
+    }
     if (instanceCount == 1) {
-        glDrawElementsBaseVertex(mode, static_cast<GLsizei>(indexCount), indexType, offset, vertexOffset);
+        gl::drawElementsBaseVertex(mode, static_cast<GLsizei>(indexCount), indexType, offset, vertexOffset);
     }
     else {
-        glDrawElementsInstancedBaseVertex(mode, static_cast<GLsizei>(indexCount), indexType, offset,
-                                          static_cast<GLsizei>(instanceCount), vertexOffset);
+        gl::drawElementsInstancedBaseVertex(mode, static_cast<GLsizei>(indexCount), indexType, offset,
+                                            static_cast<GLsizei>(instanceCount), vertexOffset);
     }
 }
 
@@ -676,10 +693,18 @@ void GLCommandSink::applySetCullMode(ECullMode::T cullMode)
 
 void GLCommandSink::applySetPolygonMode(EPolygonMode::T polygonMode)
 {
+    if (!gl::polygonMode) {
+        if (polygonMode != EPolygonMode::Fill && !_warnedPolygonMode) {
+            _warnedPolygonMode = true;
+            YA_CORE_WARN("GLCommandSink: polygon mode {} has no GLES entry point; filling instead",
+                         static_cast<int>(polygonMode));
+        }
+        return;
+    }
     switch (polygonMode) {
-    case EPolygonMode::Fill: glPolygonMode(GL_FRONT_AND_BACK, GL_FILL); break;
-    case EPolygonMode::Line: glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); break;
-    case EPolygonMode::Point: glPolygonMode(GL_FRONT_AND_BACK, GL_POINT); break;
+    case EPolygonMode::Fill: gl::polygonMode(GL_FRONT_AND_BACK, GL_FILL); break;
+    case EPolygonMode::Line: gl::polygonMode(GL_FRONT_AND_BACK, GL_LINE); break;
+    case EPolygonMode::Point: gl::polygonMode(GL_FRONT_AND_BACK, GL_POINT); break;
     }
 }
 

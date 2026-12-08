@@ -3,7 +3,7 @@
 #include "RHI/Core/Image.h"
 #include "RHI/Core/RenderResourceFactory.h"
 
-#include "glad/glad.h"
+#include "GLProc.h"
 
 #include <string>
 

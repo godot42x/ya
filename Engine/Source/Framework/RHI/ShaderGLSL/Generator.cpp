@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstring>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -184,6 +185,35 @@ bool scalarIsUniformCarriable(const spirv_cross::SPIRType& type)
     }
 }
 
+/// Slang represents a matrix in a std430 block as `struct { vec4 data[N]; }` rather than an
+/// OpTypeMatrix. The generated GLSL keeps that struct, so the uniform that actually exists is
+/// `block.member.data[0]` -- an array of N vec4 columns. Only vec4 columns are accepted: vec2/vec3
+/// std430 arrays have a 16-byte stride but GL's vector arrays are tightly packed, so mapping those
+/// would read the wrong bytes.
+struct MatrixStorageArray
+{
+    uint32_t    columns = 0;
+    std::string member;
+};
+
+std::optional<MatrixStorageArray> matrixStorageArray(const spirv_cross::CompilerGLSL& compiler,
+                                                     const spirv_cross::SPIRType&    type)
+{
+    if (type.basetype != spirv_cross::SPIRType::Struct || type.member_types.size() != 1)
+        return std::nullopt;
+    const spirv_cross::SPIRType& array = compiler.get_type(type.member_types.front());
+    if (array.array.size() != 1 || array.array.front() < 2 || array.array.front() > 4)
+        return std::nullopt;
+    const spirv_cross::SPIRType& element = compiler.get_type(array.parent_type);
+    if (element.basetype != spirv_cross::SPIRType::Float || element.vecsize != 4 ||
+        element.columns != 1 || !element.array.empty())
+        return std::nullopt;
+    return MatrixStorageArray{
+        .columns = static_cast<uint32_t>(array.array.front()),
+        .member  = compiler.get_member_name(type.self, 0),
+    };
+}
+
 EScalarKind scalarKind(spirv_cross::SPIRType::BaseType base)
 {
     switch (base) {
@@ -297,6 +327,24 @@ Reflection reflectStage(spirv_cross::CompilerGLSL& compiler, EShaderStage::T sta
         const spirv_cross::SPIRType& type = compiler.get_type(block.base_type_id);
         for (size_t index = 0; index < type.member_types.size(); ++index) {
             const spirv_cross::SPIRType& member = compiler.get_type(type.member_types[index]);
+            if (const auto matrix = matrixStorageArray(compiler, member)) {
+                const uint32_t memberIndex = static_cast<uint32_t>(index);
+                reflection.push.push_back(PushUniform{
+                    compiler.get_member_name(block.base_type_id, memberIndex),
+                    std::format("{}.{}.{}[0]", compiler.get_name(block.id),
+                                compiler.get_member_name(block.base_type_id, memberIndex), matrix->member),
+                    stage,
+                    compiler.get_member_decoration(block.base_type_id, memberIndex, spv::DecorationOffset),
+                    EScalarKind::Float,
+                    4,
+                    1,
+                    matrix->columns * 16u,
+                    0,
+                    false,
+                    matrix->columns,
+                });
+                continue;
+            }
             if (!member.array.empty() || member.basetype == spirv_cross::SPIRType::Struct || !scalarIsUniformCarriable(member))
                 continue; // reported as unsupported by the caller
             const uint32_t    memberIndex   = static_cast<uint32_t>(index);
@@ -330,6 +378,8 @@ std::vector<std::string> unsupportedPushMembers(spirv_cross::CompilerGLSL&      
         const spirv_cross::SPIRType& type = compiler.get_type(block.base_type_id);
         for (size_t index = 0; index < type.member_types.size(); ++index) {
             const spirv_cross::SPIRType& member = compiler.get_type(type.member_types[index]);
+            if (matrixStorageArray(compiler, member))
+                continue;
             if (!member.array.empty() || member.basetype == spirv_cross::SPIRType::Struct || !scalarIsUniformCarriable(member))
                 unsupported.push_back(compiler.get_member_name(block.base_type_id, static_cast<uint32_t>(index)));
         }
