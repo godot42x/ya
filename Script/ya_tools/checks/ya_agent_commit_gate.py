@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Structural commit checks: subject, verification attestation, docs, executable modes
-and the counter-example rules on added source lines.
+and the counter-example rules on added source lines. A docs-only commit that revises a file the
+previous commit already revised is refused: one edit is one commit, and two "docs" commits for
+one alignment read as two goals that never happened.
 
 --staged checks index paths and, when supplied, the proposed message. Documentation
 lint reads the current checkout; it does not prove staged prose or capability claims.
@@ -100,6 +102,45 @@ def git(*args: str) -> str:
     if out.returncode != 0:
         raise SystemExit(f"commit gate: git {' '.join(args)} failed: {out.stderr.strip()}")
     return out.stdout
+
+
+#: Two consecutive docs-only commits that revise the same file are one edit split in half. A
+#: stated reason is allowed when they are genuinely independent goals.
+DOCS_REPEAT_WAIVER = re.compile(r"^Git:[ \t]*allow-docs-repeat[ \t]+\S[^\r\n]*$", re.IGNORECASE | re.MULTILINE)
+
+
+def parent_commit_paths() -> list[str]:
+    """Files the previous commit changed; empty for the first commit of a repository."""
+    out = launch.probe(["git", "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD"],
+                       cwd=ROOT, capture_output=True, text=True)
+    if out.returncode != 0:
+        return []
+    return [path for path in out.stdout.splitlines() if path]
+
+
+def check_docs_repeat(staged_paths: list[str], previous_paths: list[str], message: str) -> list[str]:
+    """Refuse a second docs-only commit that revises a file the previous commit already revised.
+
+    Two commits that only touch `.md` files and overlap are one edit split in half: the second
+    belongs in the first (amend / rebase). A linear history showing two "docs" commits for one
+    alignment reads as two goals that never happened, which is why this is a rule and not a
+    preference. An unrelated docs commit after another one is fine -- only the overlap matters.
+    """
+    if not staged_paths or any(not path.endswith(".md") for path in staged_paths):
+        return []
+    if not previous_paths or any(not path.endswith(".md") for path in previous_paths):
+        return []
+    overlap = sorted(set(staged_paths) & set(previous_paths))
+    if not overlap:
+        return []
+    if DOCS_REPEAT_WAIVER.search(message):
+        return []
+    return [
+        "the previous commit already changed " + ", ".join(overlap) + " and this commit only"
+        " changes docs: fold this edit into that commit (amend or rebase) instead of adding a"
+        " second docs commit; if they are genuinely independent goals, say so with"
+        " `Git: allow-docs-repeat <reason>`",
+    ]
 
 
 def gate_issues(*groups: list[str]) -> list[Issue]:
@@ -665,6 +706,7 @@ def run_staged() -> int:
     if message_given:
         issues += gate_issues(check_message(message), check_capability_verification(paths, message),
                               check_gl_verification(paths, message))
+    issues += gate_issues(check_docs_repeat(paths, parent_commit_paths(), message))
     issues += gate_issues(lint_docs(paths))
     issues += check_staged_sources(paths, message)
     blocking, warnings = split_issues(issues)
@@ -735,6 +777,14 @@ def run_self_test() -> int:
     docs = [".agent/skills/ya-build/SKILL.md"]
     real = ("Verified: vulkan=uv run --python 3.12 python "
             "Engine/Test/Integration/capability_gate.py --backend vulkan --strict exit=0")
+    docs_repeat_cases = [
+        ("a second docs commit on the same file is refused", ["a.md"], ["a.md"], "[docs] x", True),
+        ("a docs commit over an unrelated docs commit passes", ["a.md"], ["b.md"], "[docs] x", False),
+        ("docs after code is an independent goal", ["a.md"], ["src.cpp"], "[docs] x", False),
+        ("code after docs is an independent goal", ["a.cpp"], ["a.md"], "[rhi] x", False),
+        ("a stated reason waives the repeat", ["a.md"], ["a.md"],
+         "[docs] x\n\nGit: allow-docs-repeat two authors landed the same note", False),
+    ]
     cases = [
         ("GPU path without a verification line is rejected", gpu, "[rhi] x\n", True),
         ("GPU path with a Vulkan attestation passes", gpu, "[rhi] x\n\n" + real + "\n", False),
@@ -749,6 +799,15 @@ def run_self_test() -> int:
     ]
     failures = 0
     total = 0
+    for name, staged, previous, message, expect_problem in docs_repeat_cases:
+        total += 1
+        problems = check_docs_repeat(staged, previous, message)
+        ok = bool(problems) == expect_problem
+        print(f"self-test {'PASS' if ok else 'FAIL'}: {name}")
+        if not ok:
+            failures += 1
+            for problem in problems:
+                print(f"    {problem}")
     for name, paths, message, expect_problem in cases:
         total += 1
         problems = check_capability_verification(paths, message) + check_gl_verification(paths, message)
@@ -763,6 +822,13 @@ def run_self_test() -> int:
     # Every case names the direction it proves: a waiver must NOT make a bad line pass, and
     # a comment that merely mentions a typedef must NOT make a good commit red.
     source_cases = [
+        ("vfs-bypass", "a raw read stream is rejected",
+         "Engine/Source/Framework/Core/Example.cpp", ["std::ifstream in(path);"], True),
+        ("vfs-bypass", "the VFS read path passes",
+         "Engine/Source/Framework/Core/Example.cpp", ["auto bytes = vfs().readFile(path);"], False),
+        ("vfs-bypass", "a line with a stated reason passes",
+         "Engine/Source/Framework/Core/Example.cpp",
+         ["std::ifstream in(path);  // ya-lint: allow-vfs a driver hands us the descriptor"], False),
         ("typedef", "a new typedef is rejected",
          "Engine/Source/Framework/Core/Example.cpp", ["typedef int Handle;"], True),
         ("typedef", "a using alias passes",

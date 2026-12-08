@@ -79,6 +79,7 @@ YA 是 C++20 游戏引擎，使用 XMake、EnTT、Lua/sol2 与自定义反射。
 
 - 提交只在任务要求或既有授权范围内进行。标题为 `[module] 做了什么`，不超过 72 个字符；正文以markdown形式结构化说明问题、选择与必要验证，不复述 diff。 
 - 一个提交围绕一个可验收目标。实现相关的计划状态通常随实现更新；独立的文档、设计、工具或格式修正可以单独提交，不按扩展名推断虚假进度。
+- 同一轮里对同一份 plan/文档的二次修正并入前一次提交（amend 或 rebase），不要追加第二个纯文档提交：门禁的 docs-repeat 规则会拒绝「连续两个只改 `.md` 且文件重叠」的提交；确实无关时用 `Git: allow-docs-repeat <reason>`。
 - GPU 相关改动的 `Verified:` 格式和豁免见构建 skill 的提交门禁说明；它是可复跑的验证声明，门禁不会执行或证明声明里的命令。
 - 车道分支先 rebase 到 main 之上，再用 `git merge --ff-only <branch>` 落地：main 是分支的祖先时这是快进，不产生双亲提交，图上仍是一条直线。**禁止的是合并提交，不是 merge**——`git merge` 不带 `--ff-only`（或 `--no-ff`）才会把两条时间线交错成一个双亲提交，那才是 review 时要自己对齐时间线的原因。
 - 落地前先留 `refs/backup/<主题>`，落地后用 `git diff <改写前 tip> <rebase 后 tip>` 证明树内容零差异；判据是 `git rev-list --parents -n1 <tip> | wc -w` 等于 2（只有一个父提交）且 `git rev-list <branch> --not main` 为 0。
