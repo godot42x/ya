@@ -21,28 +21,28 @@ local YA_SOURCE_ROOT = os.scriptdir()
 
 --- The stack-trace model this build compiles: "std" | "boost" | "execinfo" | "noop".
 ---
---- The platform rule lives HERE, not in the option default: set_default is evaluated before the
---- platform is known, so an is_plat() expression there always sees false and picks execinfo even
---- on Windows, where <execinfo.h> does not exist. Inside a target's on_config, is_plat() is
---- authoritative.
+--- The option carries the REQUEST, not the answer: its default is "auto", a word no backend
+--- is spelled as, because xmake writes set_default into the configuration at check time and
+--- get_config is never nil afterwards. A platform expression in set_default is evaluated
+--- before the platform is known (it always sees false), and a constant default would decide
+--- the model here before this function ever ran. Resolving here is what makes is_plat()
+--- authoritative, since this runs inside a target script.
 ---
---- std and boost stay explicit opt-ins: asking for boost is what pulls the package, so a machine
---- that cannot fetch it keeps building. A request that cannot be honoured fails at configure time
---- instead of silently degrading to another model.
+--- std stays an explicit opt-in. boost is fetched only when it is the resolved model, which on
+--- Windows is the default because a Noop build there reports a crash as one exit code with no
+--- frames; a machine that cannot fetch it keeps building by asking for --ya_stacktrace=noop.
 function ya_stacktrace_model()
-    local mode = get_config("ya_stacktrace")
-    -- Windows has no <execinfo.h>, and a Noop model means a crash arrives with no
-    -- stack at all -- which is what made every Windows failure read as "0xc0000005
-    -- somewhere". boost::stacktrace is header-only here and is the one model that
-    -- produces readable frames on MSVC.
-    local default = is_plat("windows") and "boost" or (is_plat("wasm") and "noop" or "execinfo")
-    mode = mode or default
+    local requested = get_config("ya_stacktrace")
+    local mode = requested
+    if mode == nil or mode == "auto" then
+        mode = is_plat("windows") and "boost" or (is_plat("wasm") and "noop" or "execinfo")
+    end
     -- execinfo is a POSIX API; a host without <execinfo.h> cannot compile that backend.
     if mode == "execinfo" and (is_plat("windows") or is_plat("wasm")) then
         mode = "noop"
     end
     if mode == "boost" and is_plat("wasm") then
-        raise("--ya_stacktrace=boost is not available on wasm: there is no boost package for that platform")
+        error("--ya_stacktrace=boost is not available on wasm: there is no boost package for that platform")
     end
     return mode
 end

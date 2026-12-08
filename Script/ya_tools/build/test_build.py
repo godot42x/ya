@@ -90,13 +90,20 @@ class TempCheckout(unittest.TestCase):
         (self.state / "calls.log").write_text("", encoding="utf-8")
         shim = self.state / "bin"
         shim.mkdir()
+        entry = shim / "fake_xmake_main.py"
+        entry.write_text("import sys\n"
+                         + "sys.path.insert(0, " + repr(str(SCRIPT_DIR)) + ")\n"
+                         + "from ya_tools.build.test_build import fake_xmake\n"
+                         + "raise SystemExit(fake_xmake(sys.argv[1:]))\n", encoding="utf-8")
         launcher = shim / "xmake"
-        launcher.write_text("#!" + sys.executable + "\n"
-                            + "import sys\n"
-                            + "sys.path.insert(0, " + repr(str(SCRIPT_DIR)) + ")\n"
-                            + "from ya_tools.build.test_build import fake_xmake\n"
-                            + "raise SystemExit(fake_xmake(sys.argv[1:]))\n", encoding="utf-8")
+        launcher.write_text("#!" + sys.executable + "\n" + entry.read_text(encoding="utf-8"),
+                            encoding="utf-8")
         launcher.chmod(0o755)
+        if os.name == "nt":
+            # Windows resolves a bare `xmake` through PATHEXT, so the extensionless script above
+            # is invisible to CreateProcess and the real xmake would answer instead.
+            (shim / "xmake.cmd").write_text(
+                f'@"{sys.executable}" "{entry}" %*\r\n', encoding="utf-8")
 
         self.checkout = self.root / "checkout"
         (self.checkout / "Engine").mkdir(parents=True)
@@ -146,8 +153,13 @@ class TempCheckout(unittest.TestCase):
                 os.environ[key] = value
 
     # -- fixtures ---------------------------------------------------------------------------
+    @property
+    def sdk_platform(self) -> str:
+        return vulkan_sdk.platform_dirs()[0]
+
     def sdk_lib(self, version: str = "9.9.9") -> Path:
-        directory = self.checkout / "Engine" / "ThirdParty" / "VulkanSDK" / version / "macOS"
+        directory = (self.checkout / "Engine" / "ThirdParty" / "VulkanSDK" / version
+                     / self.sdk_platform)
         (directory / "lib").mkdir(parents=True, exist_ok=True)
         (directory / "share" / "vulkan" / "explicit_layer.d").mkdir(parents=True, exist_ok=True)
         (directory / "share" / "vulkan" / "icd.d").mkdir(parents=True, exist_ok=True)
@@ -227,9 +239,11 @@ class VulkanSdkTest(TempCheckout):
         sdk = vulkan_sdk.selected(checkout=self.checkout)
         self.assertIsNotNone(sdk)
         self.assertEqual(sdk.version, "9.9.9")
-        self.assertEqual(sdk.directory.name, "macOS")
+        self.assertEqual(sdk.directory.name, self.sdk_platform)
 
     def test_the_child_environment_offers_the_layer_dir_without_overwriting_the_caller(self) -> None:
+        if sys.platform != "darwin":
+            self.skipTest("child_env augments the macOS loader path only; elsewhere it is a no-op")
         env = vulkan_sdk.child_env({}, checkout=self.checkout)
         self.assertTrue(env["DYLD_LIBRARY_PATH"].endswith("macOS/lib"))
         self.assertTrue(env["VK_ICD_FILENAMES"].endswith("MoltenVK_icd.json"))
@@ -243,7 +257,8 @@ class VulkanSdkTest(TempCheckout):
         # different version than the next configure picks.
         root = self.root / "fallback"
         for version in ("1.9.0", "1.10.0"):
-            header = root / "Engine" / "ThirdParty" / "VulkanSDK" / version / "macOS" / "include" / "vulkan"
+            header = (root / "Engine" / "ThirdParty" / "VulkanSDK" / version / self.sdk_platform
+                      / "include" / "vulkan")
             header.mkdir(parents=True)
             (header / "vulkan.h").write_text("/* header */\n", encoding="utf-8")
         empty = root / "fake"
@@ -888,7 +903,8 @@ class CacheGenerationTest(TempCheckout):
 
     def test_the_sdk_selection_follows_the_generation_too(self) -> None:
         self.assertIsNotNone(vulkan_sdk.selected(checkout=self.checkout))
-        newer = self.checkout / "Engine" / "ThirdParty" / "VulkanSDK" / "9.9.10" / "macOS"
+        newer = (self.checkout / "Engine" / "ThirdParty" / "VulkanSDK" / "9.9.10"
+                 / self.sdk_platform)
         (newer / "lib").mkdir(parents=True)
         (self.state / "targets.json").write_text(json.dumps({
             "ya-runtime": {"name": "ya-runtime", "kind": "binary",
@@ -911,8 +927,11 @@ class ToolchainPythonTest(unittest.TestCase):
         ways = [how for path, how in wasm.toolchain_python_candidates()]
         self.assertTrue(candidates, "the uv store must still answer with PATH=/usr/bin:/bin")
         self.assertFalse([path for path in candidates if path.startswith("/usr/bin/")], candidates)
-        self.assertIn("the uv python store", ways,
-                      "uv's store is consulted by path, so it does not need uv on PATH")
+        # PATH never contributes a candidate. Which of the two PATH-free sources answers depends
+        # on the host: the uv store on POSIX, the running interpreter on Windows (uv stores a
+        # Windows layout under %LOCALAPPDATA% that `uv python find` already covers).
+        self.assertTrue({"the uv python store", "the interpreter running this script"} & set(ways),
+                        "a PATH-free source must answer, and uv does not need to be on PATH")
         resolved, _how = wasm.toolchain_python()
         version = wasm.python_major_minor(resolved)
         self.assertIsNotNone(version)

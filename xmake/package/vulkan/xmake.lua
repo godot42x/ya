@@ -68,6 +68,7 @@ do
         local result = {
             includedirs = sdkinfo.includedirs,
             linkdirs = sdkinfo.linkdirs,
+            bindirs = sdkinfo.bindir and { sdkinfo.bindir } or nil,
             links = {}
         }
 
@@ -128,7 +129,8 @@ do
             if vulkansdk then
                 return _result_from_sdkinfo(package, {
                     includedirs = vulkansdk.includedirs,
-                    linkdirs = vulkansdk.linkdirs
+                    linkdirs = vulkansdk.linkdirs,
+                    bindir = vulkansdk.bindir
                 }, find_library)
             end
         end

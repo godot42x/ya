@@ -23,19 +23,23 @@ option("ya_linkage")
 option_end()
 
 -- Stack trace model: one interface (Core/StackTrace.h), four models, exactly one compiled.
---   execinfo  POSIX zero-dependency unwinder (the default where it exists; verified by StackTraceTest)
---   noop      no unwinder: Windows (no <execinfo.h>, and <stacktrace> is C++23-only and unverified here) and wasm
+--   auto      what this platform should use; the default, and the only value that is not a decision
+--   execinfo  POSIX zero-dependency unwinder (verified by StackTraceTest)
+--   noop      no unwinder: wasm, and a Windows build that could not get boost
 --   std       C++23 <stacktrace>, opt-in
---   boost     Boost.Stacktrace, opt-in ONLY: asking for it is what makes the configure fetch the package
+--   boost     Boost.Stacktrace; asking for it (directly, or through auto on Windows) is what
+--             makes the configure fetch the package
 option("ya_stacktrace")
     -- A constant, not a platform expression: set_default is evaluated before the platform is
-    -- known, so an is_plat() expression here always sees false and picks execinfo even on
-    -- Windows, where <execinfo.h> does not exist. ya_stacktrace_model() applies the platform
-    -- rule instead, where is_plat() is authoritative.
-    set_default("execinfo")
+    -- known, so an is_plat() expression here always sees false. It is also the value xmake
+    -- WRITES into the configuration at check time, so get_config is never nil afterwards --
+    -- a constant default therefore decides the model, and the platform rule cannot live in
+    -- ya_stacktrace_model() as a nil test. auto keeps the request distinguishable from a
+    -- choice, and ya_stacktrace_model() resolves it where is_plat() is authoritative.
+    set_default("auto")
     set_showmenu(true)
-    set_values("std", "boost", "execinfo", "noop")
-    set_description("Stack trace model: execinfo (POSIX default), noop (Windows/wasm default), std (C++23), boost (opt-in, fetches the package)")
+    set_values("auto", "std", "boost", "execinfo", "noop")
+    set_description("Stack trace model: auto (per platform: boost on Windows, execinfo on POSIX, noop on wasm), std (C++23), boost, execinfo, noop")
 option_end()
 
 -- Which backends exist is a BUILD axis: the backends whose option is on are the
@@ -108,24 +112,43 @@ end)
 -- resolves them without manual DYLD setup. New shared engine packages must
 -- be registered here.
 after_build(function(target)
-    if not is_plat("macosx") then
-        return
-    end
-    local pkgroot = path.join(os.getenv("HOME") or "", ".xmake", "packages")
-    for _, name in ipairs({ "libsdl3", "freetype" }) do
-        for _, libfile in ipairs(os.files(path.join(pkgroot, name:sub(1, 1), name, "**/*.dylib"))) do
-            os.cp(libfile, target:targetdir())
+    if is_plat("macosx") then
+        local pkgroot = path.join(os.getenv("HOME") or "", ".xmake", "packages")
+        for _, name in ipairs({ "libsdl3", "freetype" }) do
+            for _, libfile in ipairs(os.files(path.join(pkgroot, name:sub(1, 1), name, "**/*.dylib"))) do
+                os.cp(libfile, target:targetdir())
+            end
         end
     end
+
+    local vulkan = target:pkg("vulkansdk")
+    if not vulkan then
+        return
+    end
+
+    -- Windows: the SDK changed from one monolithic slang.dll to a loader beside
+    -- slang-compiler.dll. A copy left in the target directory from the old SDK shadows the
+    -- matching runtime and the process throws inside Slang at the first push-constant module.
+    -- Copy the current SDK's runtime set and overwrite any stale same-name file.
+    if is_plat("windows") then
+        for _, bindir in ipairs(vulkan:get("bindirs") or {}) do
+            for _, dll in ipairs(os.files(path.join(bindir, "slang*.dll"))) do
+                if not path.filename(dll):match("d%.dll$") then
+                    local dest = path.join(target:targetdir(), path.filename(dll))
+                    if not os.isfile(dest) or os.filesize(dest) ~= os.filesize(dll) then
+                        os.cp(dll, target:targetdir())
+                    end
+                end
+            end
+        end
+        return
+    end
+
     -- The vendored Vulkan SDK is not an xmake package install: it is linked from its own
     -- install dir and the images name @rpath/libslang* and @rpath/libvulkan*, so those two
     -- families need to sit beside the binaries for the same reason. No rule did that, so a
     -- fresh configure produced a runtime that only started after someone copied them by hand.
     -- Kept in place once copied: a matching size means the SDK has not moved since.
-    local vulkan = target:pkg("vulkansdk")
-    if not vulkan then
-        return
-    end
     for _, linkdir in ipairs(vulkan:get("linkdirs") or {}) do
         for _, pattern in ipairs({ "libslang*.dylib", "libvulkan*.dylib" }) do
             for _, libfile in ipairs(os.files(path.join(linkdir, pattern))) do
@@ -142,11 +165,17 @@ end)
 set_policy("build.warning", true)
 set_warnings("all", "extra")
 -- Mismatched class/struct forward declarations are an MSVC ABI hazard
--- (C4099 / -Wmismatched-tags): promote to errors everywhere.
+-- (C4099 / -Wmismatched-tags), and out-of-order designated initializers are a
+-- C7560 hazard Clang only warns about: promote both to errors everywhere.
 if is_plat("windows") then
     add_cxflags("/we4099")
 else
     add_cxflags("-Werror=mismatched-tags")
+    -- reorder-init-list is a Clang warning; GCC rejects the -Werror= spelling outright.
+    -- macOS is always Clang, and Linux opts in by selecting the clang toolchain.
+    if is_plat("macosx") or get_config("toolchain") == "clang" then
+        add_cxxflags("-Werror=reorder-init-list")
+    end
 end
 if is_plat("windows") then
     add_cxxflags(
