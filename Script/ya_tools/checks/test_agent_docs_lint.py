@@ -151,5 +151,44 @@ class InstructionSurfaceLintTest(DocsLintFixture):
         self.assertEqual(issues, [])
 
 
+class EntryBudgetLintTest(DocsLintFixture):
+    def entry(self, text):
+        (self.root / "AGENTS.md").write_text(text, encoding="utf-8")
+
+    def issues(self):
+        violations = []
+        lint.check_entry_budget(violations)
+        return violations
+
+    def test_flat_entry_within_budget_passes(self):
+        self.entry("# Root\n\n## One\n" + "- rule\n" * 10
+                   + "\n## Two\n" + "- rule\n" * 10)
+        self.assertEqual(self.issues(), [])
+
+    def test_topic_dump_over_total_budget_is_rejected(self):
+        self.entry("# Root\n" + "- detail\n" * 100)
+        issues = self.issues()
+        self.assertEqual(len(issues), 1, issues)
+        self.assertIn("101 lines", issues[0])
+        self.assertIn("skill reference", issues[0])
+
+    def test_one_section_over_budget_is_rejected(self):
+        self.entry("# Root\n\n## 项目记忆\n" + "- detail\n" * 30)
+        issues = self.issues()
+        self.assertEqual(len(issues), 1, issues)
+        self.assertIn("`## 项目记忆`", issues[0])
+        self.assertIn("31 lines", issues[0])
+
+    def test_headings_inside_fences_do_not_hide_an_over_budget_section(self):
+        self.entry("# Root\n\n## One\n" + "- rule\n" * 20
+                   + "```bash\n## not a section\n```\n" + "- rule\n" * 5)
+        issues = self.issues()
+        self.assertEqual(len(issues), 1, issues)
+        self.assertIn("`## One`", issues[0])
+
+    def test_missing_entry_is_reported(self):
+        self.assertEqual(self.issues(), ["entry: missing root AGENTS.md"])
+
+
 if __name__ == "__main__":
     unittest.main()

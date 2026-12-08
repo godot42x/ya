@@ -90,6 +90,7 @@ bootstrap/repair 的当前子模块布局、SDK 与缓存行为见 [worktree-fir
 - subject 为 `[module] message`，不超过 72 个字符，不能包含字面 `\n` 代替换行。
 - 独立文档、设计和工具修正允许提交，不需要环境变量或 Docs-only trailer。
 - 规则生命周期：--list-rules 看现有规则与状态，--rule-stats <range> 看命中/豁免；新规则候选来自 review 对纠正 diff 的判断（见 [code-review](../../code-review/SKILL.md) 的《从纠正到规则》），ya_lint_candidates 只索引已知形态。
+- 同一张 counter-example 规则表由 `./ya lint --only commit-gate` 以 `--worktree` 模式套到当前工作区（含未跟踪的源文件）：规则在编辑时就报红，不会等到提交才第一次出现。
 - 改到指导入口或适配文件时运行文档结构检查；覆盖根入口、skills、Cursor 与 Copilot。检查读取当前 checkout，不是完整的 staged 内容快照，也不验证语义。
 - `.githooks/` 与可直接执行的 agent 脚本在索引中必须携带执行位。
 - Shader、RHI、Render2D 源码改动保留 Vulkan 验证声明（这些目录内仅改 Markdown 不触发）：

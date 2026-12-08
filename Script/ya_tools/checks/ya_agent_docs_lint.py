@@ -31,6 +31,9 @@ Checks (see `.agent/plan/agent-files-maintenance/plan.md`):
                        warns *against* the system interpreter is fine, and a
                        historical command may opt out with the marker
                        `docs-lint: allow-python3`.
+  9. Entry budget    - the root `AGENTS.md` stays an entry point: total size
+                       and per-section size. A topic dump there makes every
+                       session pay for detail only one task needs.
 
 Code-index pages additionally check source links and reachability from their
 README entry, using the same link validator and size/line-reference rules.
@@ -84,6 +87,14 @@ MAX_BYTES = 32 * 1024
 # always-red check gets ignored; the fix is to split the file, not to add a row.
 SIZE_EXEMPT: dict[str, str] = {}
 
+# The root entry is read by every session, so its ceiling is a context budget,
+# not a style preference. `c41873860` appended 70 lines of one-off Windows
+# findings to it; every later session paid for that investigation before doing
+# any work. Section caps catch the same mistake in smaller pieces.
+ENTRY_MAX_LINES = 100
+ENTRY_MAX_BYTES = 24 * 1024
+ENTRY_SECTION_MAX_LINES = 24
+
 # Staged rollout of the size budget: every progress.md above this threshold is
 # today's debt, frozen at its current line count. A file may not grow past its
 # allowance, and a file not listed here may not cross the threshold at all -- so
@@ -128,8 +139,10 @@ LOCAL_LINK_RE = re.compile(r"\]\((<[^>]+>|[^()\s]+)\)")
 CODE_PATH_RE = re.compile(r"`((?:\.{1,2}/|[\w.-]+/)[\w./-]*\.md)`")
 
 
-def rel(path: str) -> str:
-    return os.path.relpath(path, AGENT)
+def rel(path: str, base: str | None = None) -> str:
+    if base is None:
+        base = AGENT
+    return os.path.relpath(path, base).replace(os.sep, "/")
 
 
 def read(path: str) -> str:
@@ -347,7 +360,7 @@ def check_system_python(violations: list[str]) -> None:
             if not m:
                 continue
             violations.append(
-                f"python3: {os.path.relpath(path, ROOT)}:{i} runs "
+                f"python3: {rel(path, ROOT)}:{i} runs "
                 f"`{m.group(0)}` with the system interpreter; use "
                 f"`uv run --python 3.12 python <script> ...` instead"
             )
@@ -374,8 +387,54 @@ def check_entry_routing(violations: list[str]) -> None:
         expected = authorities - {path}
         if not resolved.intersection(expected):
             violations.append(
-                f"routing: {os.path.relpath(path, ROOT)} has no pointer to root AGENTS.md "
+                f"routing: {rel(path, ROOT)} has no pointer to root AGENTS.md "
                 "or .agent/skills/AGENTS.md"
+            )
+
+
+def check_entry_budget(violations: list[str]) -> None:
+    """The root entry must stay an entry: no topic-sized sections."""
+    path = os.path.join(ROOT, "AGENTS.md")
+    text = read(path)
+    if not text:
+        violations.append("entry: missing root AGENTS.md")
+        return
+
+    lines = text.splitlines()
+    nbytes = len(text.encode("utf-8"))
+    if len(lines) > ENTRY_MAX_LINES:
+        violations.append(
+            f"entry: root AGENTS.md is {len(lines)} lines > {ENTRY_MAX_LINES}; "
+            f"it is an entry, not a topic page -- move the detail to a skill "
+            f"reference and leave a pointer"
+        )
+    if nbytes > ENTRY_MAX_BYTES:
+        violations.append(
+            f"entry: root AGENTS.md is {nbytes} B > {ENTRY_MAX_BYTES}; "
+            f"it is an entry, not a topic page -- move the detail to a skill "
+            f"reference and leave a pointer"
+        )
+
+    in_fence = False
+    sections: list[list] = []
+    current: list | None = None
+    for line in lines:
+        stripped = line.lstrip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+
+        if not in_fence and line.startswith("## "):
+            current = [line[3:].strip(), 1]
+            sections.append(current)
+        elif current is not None:
+            current[1] += 1
+
+    for name, count in sections:
+        if count > ENTRY_SECTION_MAX_LINES:
+            violations.append(
+                f"entry: root AGENTS.md section `## {name}` is {count} lines > "
+                f"{ENTRY_SECTION_MAX_LINES}; move the detail to a skill reference "
+                f"and leave a pointer"
             )
 
 
@@ -566,6 +625,7 @@ def main() -> int:
     check_script_paths(violations)
     check_system_python(violations)
     check_entry_routing(violations)
+    check_entry_budget(violations)
     check_links(violations)
     check_code_index(violations)
     check_sizes(violations, warnings)
