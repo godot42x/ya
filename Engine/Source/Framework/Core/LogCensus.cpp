@@ -212,43 +212,60 @@ namespace ya
 
     std::string LogCensus::writeSidecar() const
     {
-        std::lock_guard<std::mutex> lock(_mutex);
-        if (_logPath.empty())
+        std::string text;
+        std::string spelling;
         {
-            return {};
+            std::lock_guard<std::mutex> lock(_mutex);
+            if (_logPath.empty())
+            {
+                return {};
+            }
+            const std::filesystem::path path = std::filesystem::path(_logPath).replace_extension(".census.json");
+            spelling = path.string();
+            std::ostringstream out;
+            out << "{\n";
+            out << "  \"frame\": " << _frame << ",\n";
+            out << "  \"total_lines\": " << _totalLines << ",\n";
+            out << "  \"entries\": [\n";
+            for (size_t i = 0; i < _entries.size(); ++i)
+            {
+                const auto& entry = _entries[i];
+                out << "    {\"count\": " << entry.count << ", \"level\": " << entry.level
+                    << ", \"source\": ";
+                writeJsonString(out, entry.source);
+                out << ", \"sample\": ";
+                writeJsonString(out, entry.sample);
+                out << ", \"signature\": ";
+                writeJsonString(out, entry.signature);
+                out << ", \"first_frame\": " << entry.firstFrame
+                    << ", \"last_frame\": " << entry.lastFrame << "}";
+                out << (i + 1 == _entries.size() ? "\n" : ",\n");
+            }
+            out << "  ]\n}\n";
+            text = out.str();
         }
-        // The log file itself is opened by the logger through the VFS; this writer has
-        // to reach the same place the same way, or it becomes the one path in the
-        // engine that is not a mount.
+        // The write happens OUTSIDE the lock. The log file itself is opened by the logger through
+        // the VFS, so this writer reaches the same place the same way -- but a failed write is
+        // reported through the logger, and the logger records into this census: holding the
+        // mutex across the write takes it a second time on one thread and stops the process dead
+        // at the moment it is only trying to leave a file behind.
+        std::lock_guard<std::mutex> writeLock(_writeMutex);
         auto* vfs = VirtualFileSystem::get();
         if (vfs == nullptr)
         {
             return {};
         }
-        const std::filesystem::path path = std::filesystem::path(_logPath).replace_extension(".census.json");
-        std::ostringstream out;
-        out << "{\n";
-        out << "  \"frame\": " << _frame << ",\n";
-        out << "  \"total_lines\": " << _totalLines << ",\n";
-        out << "  \"entries\": [\n";
-        for (size_t i = 0; i < _entries.size(); ++i)
-        {
-            const auto& entry = _entries[i];
-            out << "    {\"count\": " << entry.count << ", \"level\": " << entry.level
-                << ", \"source\": ";
-            writeJsonString(out, entry.source);
-            out << ", \"sample\": ";
-            writeJsonString(out, entry.sample);
-            out << ", \"signature\": ";
-            writeJsonString(out, entry.signature);
-            out << ", \"first_frame\": " << entry.firstFrame
-                << ", \"last_frame\": " << entry.lastFrame << "}";
-            out << (i + 1 == _entries.size() ? "\n" : ",\n");
-        }
-        out << "  ]\n}\n";
+        return vfs->saveToFile(spelling, text) ? spelling : std::string{};
+    }
 
-        const std::string text = out.str();
-        return vfs->saveToFile(path.string(), text) ? path.string() : std::string{};
+    void LogCensus::resetSession()
+    {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _entries.clear();
+        _totalLines = 0;
+        _frame      = 0;
+        _cursor     = 0;
+        _logPath.clear();
     }
 
     void LogCensus::reset()

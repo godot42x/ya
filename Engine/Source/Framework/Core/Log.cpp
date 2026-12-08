@@ -137,7 +137,11 @@ void clearFileAppenders(logcc::SyncLogger& logger)
 {
     logger.fileAppenders.clear();
 }
+
 } // namespace
+
+namespace ya
+{
 
 logcc::SyncLogger& Logger::core()
 {
@@ -196,6 +200,14 @@ void Logger::init()
     YA_CORE_INFO("Logger::init - Session log file: {}", logFilePathText);
 }
 
+void Logger::shutdown()
+{
+    clearFileAppenders(Logger::core());
+    clearFileAppenders(Logger::app());
+    clearFileAppenders(Logger::getLazyLog());
+    LogCensus::get().resetSession();
+}
+
 logcc::SyncLogger& Logger::getLazyLog()
 {
     static logcc::SyncLogger* LazyLogger = []() {
@@ -205,3 +217,5 @@ logcc::SyncLogger& Logger::getLazyLog()
     }();
     return *LazyLogger;
 }
+
+} // namespace ya

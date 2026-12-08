@@ -4,6 +4,10 @@
 #include <cstdint>
 #include <cstdlib>
 
+#if defined(_MSC_VER)
+    #include <intrin.h>
+#endif
+
 namespace ya::memory
 {
 
@@ -36,19 +40,22 @@ struct FAlignedBlocks
 FAlignedBlocks g_alignedBlocks{};
 
 /// Over-aligned blocks are rare and short-lived relative to ordinary ones; a
-/// fixed table is enough in practice. Running out only costs the recorded
-/// address being released with free(), which is the pre-existing hazard this
-/// table exists to avoid -- so the caller keeps working either way.
-void recordAlignedBlock(void* pointer)
+/// fixed table is enough in practice. Running out must fail the allocation:
+/// handing back an unrecorded _aligned_malloc block would make deallocate()
+/// pass it to std::free, which is the heap corruption this table exists to
+/// prevent.
+[[nodiscard]] bool recordAlignedBlock(void* pointer)
 {
     while (g_alignedBlocks.lock.test_and_set(std::memory_order_acquire)) {
     }
     const std::size_t index = g_alignedBlocks.count.load(std::memory_order_relaxed);
-    if (index < FAlignedBlocks::kCapacity) {
+    bool              recorded = index < FAlignedBlocks::kCapacity;
+    if (recorded) {
         g_alignedBlocks.slots[index] = pointer;
         g_alignedBlocks.count.store(index + 1, std::memory_order_relaxed);
     }
     g_alignedBlocks.lock.clear(std::memory_order_release);
+    return recorded;
 }
 
 [[nodiscard]] bool forgetAlignedBlock(void* pointer)
@@ -139,7 +146,13 @@ std::atomic<bool> g_sizeTableFull{false};
 void lockSizeTable() noexcept
 {
     while (g_sizeTableLock.test_and_set(std::memory_order_acquire)) {
-#if defined(__x86_64__) || defined(_M_X64)
+#if defined(_MSC_VER)
+    #if defined(_M_X64) || defined(_M_IX86)
+        ::_mm_pause();
+    #elif defined(_M_ARM64)
+        __yield();
+    #endif
+#elif defined(__x86_64__) || defined(__i386__)
         __builtin_ia32_pause();
 #endif
     }
@@ -247,8 +260,9 @@ void* MallocAllocator::allocate(std::size_t size, std::size_t alignment)
     // with _aligned_free in deallocate(), never with free(), so the address is
     // recorded: deallocate() has no other way to tell the two apart.
     void* pointer = _aligned_malloc(bytes, alignment);
-    if (pointer != nullptr) {
-        detail::recordAlignedBlock(pointer);
+    if (pointer != nullptr && !detail::recordAlignedBlock(pointer)) {
+        _aligned_free(pointer);
+        return nullptr;
     }
     return pointer;
 #else

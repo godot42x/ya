@@ -179,6 +179,28 @@ LONG WINAPI unhandledExceptionFilter(EXCEPTION_POINTERS* info)
 {
     const DWORD code = info != nullptr && info->ExceptionRecord != nullptr ? info->ExceptionRecord->ExceptionCode : 0;
     std::fprintf(stderr, "\n=== fatal exception 0x%08lX: faulting stack ===\n", static_cast<unsigned long>(code));
+    if (info != nullptr && info->ExceptionRecord != nullptr && code == 0xC0000005 &&
+        info->ExceptionRecord->NumberParameters >= 2) {
+        const ULONG_PTR operation = info->ExceptionRecord->ExceptionInformation[0];
+        const char*     kind      = operation == 0 ? "read"
+                                   : operation == 1 ? "write"
+                                   : operation == 8 ? "execute"
+                                                    : "unknown";
+        std::fprintf(stderr, "access violation %s address=0x%llx\n", kind,
+                     static_cast<unsigned long long>(info->ExceptionRecord->ExceptionInformation[1]));
+    }
+    if (info != nullptr && info->ContextRecord != nullptr) {
+#if defined(_M_X64)
+        std::fprintf(stderr, "rip=%p rsp=%p rbp=%p rcx=%p rdx=%p r8=%p r9=%p\n",
+                     reinterpret_cast<void*>(info->ContextRecord->Rip),
+                     reinterpret_cast<void*>(info->ContextRecord->Rsp),
+                     reinterpret_cast<void*>(info->ContextRecord->Rbp),
+                     reinterpret_cast<void*>(info->ContextRecord->Rcx),
+                     reinterpret_cast<void*>(info->ContextRecord->Rdx),
+                     reinterpret_cast<void*>(info->ContextRecord->R8),
+                     reinterpret_cast<void*>(info->ContextRecord->R9));
+#endif
+    }
     std::fflush(stderr);
     if (info != nullptr && info->ContextRecord != nullptr) {
         const HANDLE thread = ::OpenThread(THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE,

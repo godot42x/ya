@@ -622,8 +622,17 @@ TEST(GUIAppCrossWindowDragTest, SourceTaggedMoveHitsForeignWindowUsingGlobalMous
     ASSERT_TRUE(app.isCrossWindowDragActive());
     EXPECT_EQ(app.crossWindowDragSourceId(), idA);
 
-    OsEventPump::warpGlobalMouse(static_cast<float>(bx + bw / 2), static_cast<float>(by + bh / 2));
-    OsEventPump::pump();
+    // The desktop may be locked or busy, and moving the real cursor would fight whoever is
+    // using it. The contract here is the router's use of the global pointer, not SDL's warp.
+    FOsMouseQuery globalPointer;
+    globalPointer.bValid = true;
+    globalPointer.x      = static_cast<float>(bx + bw / 2);
+    globalPointer.y      = static_cast<float>(by + bh / 2);
+    OsEventPump::setGlobalMouseOverride(globalPointer);
+    struct ClearGlobalMouseOverride
+    {
+        ~ClearGlobalMouseOverride() { OsEventPump::setGlobalMouseOverride(std::nullopt); }
+    } clearGlobalMouseOverride;
 
     MouseMoveEvent clamped(20.0f, 16.0f);
     clamped._windowID = idA;

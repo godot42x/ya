@@ -41,14 +41,18 @@ class AppAutomationConfigTest : public ::testing::Test
         std::filesystem::current_path(_tempRoot);
 
         VirtualFileSystem::init();
+        Logger::init();
         ConfigManager::get().init();
     }
 
     void TearDown() override
     {
         ConfigManager::get().shutdown();
+        Logger::shutdown();
         std::filesystem::current_path(_originalCwd);
-        std::filesystem::remove_all(_tempRoot);
+        std::error_code error;
+        std::filesystem::remove_all(_tempRoot, error);
+        EXPECT_FALSE(error) << "temp root could not be removed: " << error.message();
     }
 
     static void writeJsonFile(const std::filesystem::path& path, std::string_view content)
@@ -72,7 +76,6 @@ class AppAutomationConfigTest : public ::testing::Test
         for (std::string& arg : args) {
             argv.push_back(arg.data());
         }
-        Logger::init();
         desc.init(static_cast<int>(argv.size()), argv.data());
     }
 };

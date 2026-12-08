@@ -69,12 +69,16 @@ namespace ya
         /// exited still sees what it said. Returns the path written, empty on failure.
         std::string writeSidecar() const;
 
+        /// Drop the counters and the session identity together. Closing a log session is not
+        /// the same as sampling a live one: the next run must not inherit this path or frame.
+        void resetSession();
         void reset();
 
       private:
         LogCensus() = default;
 
         mutable std::mutex     _mutex;
+        mutable std::mutex     _writeMutex;
         std::deque<YAEntry>    _entries;
         uint64_t               _totalLines = 0;
         uint64_t               _frame      = 0;

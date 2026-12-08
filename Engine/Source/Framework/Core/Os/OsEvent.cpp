@@ -2,6 +2,7 @@
 
 #include "Core/Base.h"
 
+#include <mutex>
 #include <vector>
 
 #if USE_SDL
@@ -10,6 +11,12 @@
 
 namespace ya
 {
+
+namespace
+{
+std::optional<FOsMouseQuery> gGlobalMouseOverride;
+std::mutex                   gGlobalMouseOverrideMutex;
+}
 
 #if USE_SDL
 
@@ -189,6 +196,12 @@ FOsMouseQuery OsEventPump::queryMouse()
 
 FOsMouseQuery OsEventPump::queryGlobalMouse()
 {
+    {
+        std::lock_guard<std::mutex> lock(gGlobalMouseOverrideMutex);
+        if (gGlobalMouseOverride) {
+            return *gGlobalMouseOverride;
+        }
+    }
     FOsMouseQuery query;
 #if USE_SDL
     query.buttonMask = mouseButtonMask(SDL_GetGlobalMouseState(&query.x, &query.y));
@@ -205,6 +218,12 @@ void OsEventPump::warpGlobalMouse(float x, float y)
     (void)x;
     (void)y;
 #endif
+}
+
+void OsEventPump::setGlobalMouseOverride(std::optional<FOsMouseQuery> query)
+{
+    std::lock_guard<std::mutex> lock(gGlobalMouseOverrideMutex);
+    gGlobalMouseOverride = query;
 }
 
 namespace

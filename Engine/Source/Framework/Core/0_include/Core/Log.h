@@ -12,14 +12,23 @@
 
 
 
+namespace ya
+{
 struct Logger
 {
     static YA_CORE_API void init();
+
+    /// Close the process-wide session log files and forget the census of the finished session.
+    /// A host that owns a temporary working directory calls this before deleting it: an open file
+    /// handle keeps that directory non-removable on Windows, and a stale census path would let a
+    /// later run write beside a log it never opened.
+    static YA_CORE_API void shutdown();
 
     static YA_CORE_API logcc::SyncLogger& core();
     static YA_CORE_API logcc::SyncLogger& app();
     static YA_CORE_API logcc::SyncLogger& getLazyLog();
 };
+} // namespace ya
 
 
 // Debug = 100,
@@ -31,22 +40,22 @@ struct Logger
 
 
 // clang-format off
-#define YA_CORE_DEBUG(...) Logger::core().log(logcc::LogLevel::Debug, std::format(__VA_ARGS__))
-#define YA_CORE_TRACE(...) Logger::core().log(logcc::LogLevel::Trace, std::format(__VA_ARGS__))
-#define YA_CORE_INFO(...)  Logger::core().log(logcc::LogLevel::Info, std::format(__VA_ARGS__))
-#define YA_CORE_WARN(...)  Logger::core().log(logcc::LogLevel::Warn, std::format(__VA_ARGS__))
-#define YA_CORE_ERROR(...) Logger::core().log(logcc::LogLevel::Error, std::format(__VA_ARGS__))
+#define YA_CORE_DEBUG(...) ya::Logger::core().log(logcc::LogLevel::Debug, std::format(__VA_ARGS__))
+#define YA_CORE_TRACE(...) ya::Logger::core().log(logcc::LogLevel::Trace, std::format(__VA_ARGS__))
+#define YA_CORE_INFO(...)  ya::Logger::core().log(logcc::LogLevel::Info, std::format(__VA_ARGS__))
+#define YA_CORE_WARN(...)  ya::Logger::core().log(logcc::LogLevel::Warn, std::format(__VA_ARGS__))
+#define YA_CORE_ERROR(...) ya::Logger::core().log(logcc::LogLevel::Error, std::format(__VA_ARGS__))
 
 
 
-#define YA_DEBUG(...) Logger::app().log(logcc::LogLevel::Debug, std::format(__VA_ARGS__))
-#define YA_TRACE(...) Logger::app().log(logcc::LogLevel::Trace, std::format(__VA_ARGS__))
-#define YA_INFO(...)  Logger::app().log(logcc::LogLevel::Info, std::format(__VA_ARGS__))
-#define YA_WARN(...)  Logger::app().log(logcc::LogLevel::Warn, std::format(__VA_ARGS__))
-#define YA_ERROR(...) Logger::app().log(logcc::LogLevel::Error, std::format(__VA_ARGS__))
+#define YA_DEBUG(...) ya::Logger::app().log(logcc::LogLevel::Debug, std::format(__VA_ARGS__))
+#define YA_TRACE(...) ya::Logger::app().log(logcc::LogLevel::Trace, std::format(__VA_ARGS__))
+#define YA_INFO(...)  ya::Logger::app().log(logcc::LogLevel::Info, std::format(__VA_ARGS__))
+#define YA_WARN(...)  ya::Logger::app().log(logcc::LogLevel::Warn, std::format(__VA_ARGS__))
+#define YA_ERROR(...) ya::Logger::app().log(logcc::LogLevel::Error, std::format(__VA_ARGS__))
 
 
-#define YA_CORE_TRACE_LZ(...) Logger::getLazyLog().log(logcc::LogLevel::Info, std::format(__VA_ARGS__))
+#define YA_CORE_TRACE_LZ(...) ya::Logger::getLazyLog().log(logcc::LogLevel::Info, std::format(__VA_ARGS__))
 // clang-format on
 
 

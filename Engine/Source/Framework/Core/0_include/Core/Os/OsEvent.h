@@ -4,6 +4,7 @@
 #include "Core/Event.h"
 
 #include <functional>
+#include <optional>
 
 namespace ya
 {
@@ -64,6 +65,10 @@ struct YA_CORE_API OsEventPump
     /// events tagged to the source window.
     [[nodiscard]] static FOsMouseQuery queryGlobalMouse();
     static void warpGlobalMouse(float x, float y);
+    /// Answer `queryGlobalMouse` from a stated position instead of the platform cursor.
+    /// A locked or headless desktop cannot move the real cursor; a host that already
+    /// knows where the drag is still needs the routing contract to be exercised there.
+    static void setGlobalMouseOverride(std::optional<FOsMouseQuery> query);
 };
 
 /// The window an event belongs to (0 = global / not windowed). Hosts route by

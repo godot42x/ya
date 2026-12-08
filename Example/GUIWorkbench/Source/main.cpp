@@ -111,7 +111,7 @@ std::string bmpPath(std::string path)
 
 int main(int argc, char** argv)
 {
-    Logger::init();
+    ya::Logger::init();
     ya::FGUIWindowHostConfig config;
     config.title     = "YA GUI Workbench";
     config.width     = 1280;

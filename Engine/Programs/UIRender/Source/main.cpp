@@ -201,7 +201,7 @@ void teardownGpuShotDevice()
 
 bool prepareGpuShotDevice()
 {
-    Logger::init();
+    ya::Logger::init();
     pointLoaderAtBundledIcd();
 
     ya::RenderCreateInfo createInfo{};
