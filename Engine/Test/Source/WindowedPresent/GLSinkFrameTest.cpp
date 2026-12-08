@@ -881,14 +881,14 @@ TEST(GLSinkFrame, SurfaceResizeKeepsTheFrameAndFollowsTheDrawable)
     // layout to transition, so the recording is empty -- but it is this surface's own
     // recording, not a device-wide singleton the present path borrows.
     ASSERT_NE(surface->presentFallbackCommand(static_cast<uint32_t>(imageIndex)), nullptr);
-    ASSERT_TRUE(surface->present(imageIndex));
+    ASSERT_TRUE(surface->present(imageIndex).isPresented());
 
     ASSERT_TRUE(window.setWindowSize(420, 320));
     surface->requestRecreate();
     imageIndex = -1;
     ASSERT_TRUE(surface->begin(&imageIndex));
     EXPECT_EQ(imageIndex, 0) << "a presentable resized surface still acquires";
-    ASSERT_TRUE(surface->present(imageIndex));
+    ASSERT_TRUE(surface->present(imageIndex).isPresented());
 
     window.getDrawableSize(width, height);
     const Extent2D after = surface->getSwapchain()->getExtent();

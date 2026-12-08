@@ -101,7 +101,7 @@ TEST(GLPresentation, SurfaceBuildsAndPresentsAnOffscreenImage)
     cmd.endRendering(rendering);
     ASSERT_TRUE(cmd.end());
     render->waitIdle();
-    ASSERT_TRUE(surface->present(0));
+    ASSERT_TRUE(surface->present(0).isPresented());
     glFinish();
     glReadBuffer(GL_FRONT);
     std::array<unsigned char, 4> pixel{};

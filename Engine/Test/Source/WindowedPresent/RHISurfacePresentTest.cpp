@@ -379,7 +379,7 @@ TEST(RHISurfaceContext, ExtraWindowUnpresentableDoesNotBlockStartupWindowPresent
         EXPECT_TRUE(none.waits.empty());
         EXPECT_TRUE(none.signals.empty());
     }
-    ASSERT_TRUE(extra->present(extraImage));
+    ASSERT_TRUE(extra->present(extraImage).isPresented());
 
     ASSERT_TRUE(presentOneFrame(*render, *startup));
 

@@ -54,7 +54,7 @@ struct YA_RHI_GL_API GLRenderSurfaceContext final : IRenderSurfaceContext
     void               requestRecreate() override;
     bool               begin(int32_t* imageIndex) override;
     [[nodiscard]] CommandBuffer* presentFallbackCommand(uint32_t imageIndex) override;
-    bool               present(int32_t imageIndex) override;
+    FPresentResult     present(int32_t imageIndex) override;
     void               waitInFlight() override;
     [[nodiscard]] void* getCurrentImageAvailableSemaphore() override { return nullptr; }
     [[nodiscard]] void* getRenderFinishedSemaphore() override { return nullptr; }

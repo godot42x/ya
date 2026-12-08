@@ -88,7 +88,7 @@ struct YA_RHI_VULKAN_API VulkanRenderSurfaceContext final : IRenderSurfaceContex
     [[nodiscard]] bool           isPresentable() const override;
 
     bool begin(int32_t* imageIndex) override;
-    bool present(int32_t imageIndex) override;
+    FPresentResult present(int32_t imageIndex) override;
     [[nodiscard]] CommandBuffer* presentFallbackCommand(uint32_t imageIndex) override;
     void requestRecreate() override;
 

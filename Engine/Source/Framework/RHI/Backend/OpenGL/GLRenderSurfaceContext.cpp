@@ -184,18 +184,22 @@ CommandBuffer* GLRenderSurfaceContext::presentFallbackCommand(uint32_t imageInde
     return _presentCommand.get();
 }
 
-bool GLRenderSurfaceContext::present(int32_t imageIndex)
+FPresentResult GLRenderSurfaceContext::present(int32_t imageIndex)
 {
     if (imageIndex < 0) {
-        return true;
+        return FPresentResult::NotAttemptedResult("the surface had no acquisition for this frame");
     }
     if (!_render.makeCurrent()) {
-        return false;
+        return FPresentResult::Native(EPresentOutcome::Failed, 0,
+                                      "the device could not make this surface's context current");
     }
     if (!_presentationImages.empty()) {
         blitPresentationImage(_render, _presentationImages.front());
     }
-    return _render.context().swapBuffers();
+    if (!_render.context().swapBuffers()) {
+        return FPresentResult::Native(EPresentOutcome::Failed, 0, "the platform swap failed");
+    }
+    return FPresentResult::PresentedResult();
 }
 
 void GLRenderSurfaceContext::waitInFlight()

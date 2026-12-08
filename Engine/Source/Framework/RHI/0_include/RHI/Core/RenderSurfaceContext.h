@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Api.h"
+#include "RHI/Core/PresentResult.h"
 
 #include <cstdint>
 #include <memory>
@@ -76,7 +77,7 @@ struct YA_RHI_API IRenderSurfaceContext
     /// it (`IRender::submitFrame`). This is the only step that advances this
     /// surface's acquire slot and the only one that touches this swapchain's
     /// presentation.
-    virtual bool present(int32_t imageIndex) = 0;
+    virtual FPresentResult present(int32_t imageIndex) = 0;
 
     /// Wait until this window's last presented image is fully in use no longer:
     /// its present-complete fences (and, before a recreate, the swapchain's

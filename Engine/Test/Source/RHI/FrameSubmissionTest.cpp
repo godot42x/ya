@@ -34,10 +34,10 @@ struct CountingSurface final : IRenderSurfaceContext
         return true;
     }
     [[nodiscard]] CommandBuffer* presentFallbackCommand(uint32_t) override { return nullptr; }
-    bool                         present(int32_t) override
+    FPresentResult               present(int32_t) override
     {
         ++presents;
-        return true;
+        return FPresentResult::PresentedResult();
     }
     void            waitInFlight() override {}
     [[nodiscard]] void* getCurrentImageAvailableSemaphore() override { return nullptr; }

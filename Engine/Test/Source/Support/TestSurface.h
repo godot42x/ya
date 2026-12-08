@@ -41,7 +41,7 @@ struct StandInSurface final : IRenderSurfaceContext
         return true;
     }
     [[nodiscard]] CommandBuffer* presentFallbackCommand(uint32_t) override { return nullptr; }
-    bool present(int32_t) override { return true; }
+    FPresentResult present(int32_t) override { return FPresentResult::PresentedResult(); }
     void waitInFlight() override {}
     [[nodiscard]] void* getCurrentImageAvailableSemaphore() override { return nullptr; }
     [[nodiscard]] void* getRenderFinishedSemaphore() override { return nullptr; }

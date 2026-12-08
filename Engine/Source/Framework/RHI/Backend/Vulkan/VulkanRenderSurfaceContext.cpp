@@ -519,18 +519,18 @@ CommandBuffer* VulkanRenderSurfaceContext::presentFallbackCommand(uint32_t image
     return _scratchPresentCmd.get();
 }
 
-bool VulkanRenderSurfaceContext::present(int32_t imageIndex)
+FPresentResult VulkanRenderSurfaceContext::present(int32_t imageIndex)
 {
     YA_PROFILE_FUNCTION();
     if (imageIndex < 0) {
-        return true;
+        return FPresentResult::NotAttemptedResult("the surface had no acquisition for this frame");
     }
 
     if (static_cast<size_t>(imageIndex) >= imageSubmittedSignalSemaphores.size()) {
-        YA_CORE_ERROR("{}: present image index {} has no render-finished semaphore", _debugLabel, imageIndex);
         signalPresentComplete();
         advanceFrame();
-        return false;
+        return FPresentResult::Native(EPresentOutcome::Failed, 0,
+                                      "the present image index has no render-finished semaphore");
     }
 
     int result = VK_SUCCESS;
@@ -544,19 +544,31 @@ bool VulkanRenderSurfaceContext::present(int32_t imageIndex)
             {imageSubmittedSignalSemaphores[static_cast<size_t>(imageIndex)]});
     }
 
-    if (result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_OUT_OF_DATE_KHR) {
+    if (result == VK_SUBOPTIMAL_KHR) {
+        // Presented, but the surface asked for a rebuild: both facts matter and are kept.
         _swapChain->requestRecreate();
-    }
-    else if (result != VK_SUCCESS) {
-        YA_CORE_ERROR("{}: present failed: {}", _debugLabel, static_cast<int32_t>(result));
         signalPresentComplete();
         advanceFrame();
-        return false;
+        return FPresentResult::Native(EPresentOutcome::Suboptimal, result,
+                                      "presented with VK_SUBOPTIMAL_KHR; a recreate was requested");
+    }
+    if (result == VK_ERROR_OUT_OF_DATE_KHR) {
+        // NOT presented, and a rebuild was requested: different from Suboptimal, never folded into it.
+        _swapChain->requestRecreate();
+        signalPresentComplete();
+        advanceFrame();
+        return FPresentResult::OutOfDateResult("VK_ERROR_OUT_OF_DATE_KHR; a recreate was requested");
+    }
+    if (result != VK_SUCCESS) {
+        signalPresentComplete();
+        advanceFrame();
+        return FPresentResult::Native(EPresentOutcome::Failed, result,
+                                      "the native queue rejected the present");
     }
 
     signalPresentComplete();
     advanceFrame();
-    return true;
+    return FPresentResult::PresentedResult();
 }
 
 void* VulkanRenderSurfaceContext::getCurrentImageAvailableSemaphore()

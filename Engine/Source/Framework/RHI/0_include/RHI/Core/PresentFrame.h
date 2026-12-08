@@ -139,7 +139,7 @@ struct FFrameSubmission
         }
         bool bPresented = true;
         for (const Present& present : presents) {
-            bPresented = present.surface->present(present.imageIndex) && bPresented;
+            bPresented = present.surface->present(present.imageIndex).isPresented() && bPresented;
         }
         commandBuffers.clear();
         sync = {};
