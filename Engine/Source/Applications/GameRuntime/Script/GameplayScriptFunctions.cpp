@@ -462,10 +462,11 @@ EAudioBus audioBusNamed(const std::string& name)
 }
 
 /// A script names a clip by its asset path (the same "Content/..." form as a
-/// sprite texture). The audio layer reads the filesystem directly, so resolve
-/// through the VFS here, where the mounts are known, and hand it a real path.
-/// A path that does not resolve is returned unchanged (a caller may already
-/// have given an absolute one).
+/// sprite texture). The audio system reads through the VFS itself, so this is
+/// not what makes the load work: translating here keeps the catalog key the
+/// same string the editor's audition produces, so one clip is one entry no
+/// matter which layer asked for it first. A path that does not resolve is
+/// returned unchanged (a caller may already have given an absolute one).
 std::string resolveAudioPath(const std::string& path)
 {
     if (VirtualFileSystem* vfs = VirtualFileSystem::get(); vfs != nullptr) {

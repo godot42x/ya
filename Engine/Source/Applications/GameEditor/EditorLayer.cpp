@@ -333,9 +333,10 @@ int32_t nextGameUIZOrder(const Scene& scene)
     return any ? max + 10 : 10;
 }
 
-/// The audio layer opens the filesystem itself, so an asset path has to be
-/// translated through the VFS here, where the mounts are known -- the same
-/// contract `audio.play` has in the script layer.
+/// Asset paths reach the audio layer already resolved: the inspector holds a
+/// project-relative spelling, and the audition key has to be the same string
+/// `audio.load.catalog` was filled with, so it is translated here, where the
+/// mounts are known -- the same contract `audio.play` has in the script layer.
 std::string resolveAudioAssetPath(const std::string& assetPath)
 {
     if (VirtualFileSystem* vfs = VirtualFileSystem::get()) {

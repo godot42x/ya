@@ -5,8 +5,6 @@
 #include "Render3D/Terrain/TerrainProcessor.h"
 #include "GameRuntime/App.h"
 #include "GameRuntime/AppRenderServices.h"
-// AppRenderServices only forward-declares RenderRuntime; this TU drives it.
-#include "Render3D/RenderRuntime.h"
 #include "Render3D/Shadow/Common/ShadowSettingsConfig.h"
 #include "Render3D/WorldProbe/WorldProbeRecorder.h"
 #include "GameRuntime/Automation/AppScreenshotCapture.h"
@@ -1071,15 +1069,16 @@ void applyScheduledSmokeActions(App& app, uint64_t hostTick)
 {
     auto&                       runtimeState = getAutomationRuntimeState();
     const AppAutomationOptions& automation   = app.getDesc().automation;
-    auto*                       device = app.getRenderServices().getRenderRuntime();
-    if (!device) {
+    AppRenderServices&          renderServices = app.getRenderServices();
+    if (!renderServices.hasRenderRuntime()) {
         return;
     }
 
     if (automation.pipelineSwitch &&
         !runtimeState.bPipelineSwitchApplied &&
         hostTick >= automation.pipelineSwitch->hostTick) {
-        device->setPendingRenderPipeline(toRuntimeRenderPipeline(automation.pipelineSwitch->target));
+        renderServices.setPendingRenderPipelineKind(
+            toRuntimeRenderPipeline(automation.pipelineSwitch->target));
         runtimeState.bPipelineSwitchApplied = true;
         YA_CORE_INFO("Automation queued render pipeline switch to {} at frame {}",
                      automation.pipelineSwitch->target == EAutomationRenderPipeline::Forward ? "Forward" : "Deferred",
@@ -1095,7 +1094,7 @@ void applyScheduledSmokeActions(App& app, uint64_t hostTick)
         // The View that fills the host viewport declares this resolution and the
         // device extent follows that declaration, so nothing is pushed at the
         // device from here; an editor's authoring viewport is sized by its panel.
-        app.getRenderServices().setRenderResolution(Extent2D{
+        renderServices.setRenderResolution(Extent2D{
             .width  = automation.renderResolution->width,
             .height = automation.renderResolution->height,
         });

@@ -199,6 +199,7 @@ void App::failStartup(std::string_view reason)
 int App::run()
 {
     if (_startupExitCode != 0) {
+        LogCensus::get().writeSidecar();
         return _startupExitCode;
     }
     // AppKernel is the only native while-loop. The product automation layer
@@ -235,26 +236,25 @@ int App::run()
     const int exitCode = kernel.run(AppAutomationRunOptions{
         .maxLifetimeSeconds = _ci.automation.maxLifetimeSeconds,
     });
+    const auto finish = [](int code) {
+        // A failed run is exactly the one whose census has to survive it, so every return after
+        // the kernel starts leaves the sidecar behind. The verdict is sampled before the write:
+        // a failed sidecar write reports an error through the logger, and letting that error
+        // decide the exit code would turn a successful run into a failed one.
+        const bool hadError = LogCensus::get().hasAtLeast(logcc::LogLevel::Error);
+        LogCensus::get().writeSidecar();
+        return hadError ? 1 : code;
+    };
     if (exitCode != 0) {
-        return exitCode;
+        return finish(exitCode);
     }
     if (_benchmark && _benchmark->didSummaryWriteFail()) {
-        return 1;
+        return finish(1);
     }
     if (!AppAutomation::reportCaptureOutcome(*this)) {
-        return 1;
+        return finish(1);
     }
-    // A run that produced errors is a failed run, whether or not a human read the
-    // log. Judging it here is what makes the verdict automatic: the exit code is
-    // the one signal every caller already reads and nothing has to remember to ask.
-    if (LogCensus::get().hasAtLeast(logcc::LogLevel::Error)) {
-        return 1;
-    }
-
-    // Leave the census where the log is, so a reader that starts after this process
-    // exited still sees what the run said. `./ya log` reads it when present.
-    LogCensus::get().writeSidecar();
-    return _startupExitCode;
+    return finish(_startupExitCode);
 }
 
 void App::addModule(std::unique_ptr<IModule> module)
