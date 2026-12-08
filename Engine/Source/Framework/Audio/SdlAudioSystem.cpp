@@ -1,6 +1,7 @@
 #include "Audio/SdlAudioBackend.h"
 
 #include "Core/Log.h"
+#include "Core/System/VirtualFileSystem.h"
 
 #include <SDL3/SDL.h>
 
@@ -10,10 +11,13 @@
 #include <stb/stb_vorbis.c>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 namespace ya
 {
@@ -23,6 +27,38 @@ namespace
 
 constexpr int kFreq     = 48000;
 constexpr int kChannels = 2;
+
+/// Catalog identity for a clip path. Windows accepts both separators and both letter cases for the
+/// same file, so the catalog must too: a load through `C:\Dir\a.ogg` and a lookup through
+/// `c:/dir/a.ogg` are the same clip, not two entries that only one of them can find. A backslash is
+/// an ordinary filename character on POSIX, so the fold is a Windows fact, not a spelling rule.
+std::string clipKey(const std::string& path)
+{
+    std::string key = path;
+#if defined(_WIN32)
+    std::replace(key.begin(), key.end(), '\\', '/');
+    std::transform(key.begin(), key.end(), key.begin(),
+                   [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+#endif
+    return key;
+}
+
+/// Read a clip through the VFS. An absolute audition path is a boundary the VFS already accepts,
+/// and the mount table plus package root stay the only place that decides whether a spelling is
+/// readable. Handing the spelling to stb_vorbis would skip both on Windows.
+std::vector<uint8_t> readClipBytes(const std::string& path)
+{
+    VirtualFileSystem* vfs = VirtualFileSystem::get();
+    if (vfs == nullptr) {
+        YA_CORE_WARN("audio: VirtualFileSystem is not initialized; cannot read '{}'", path);
+        return {};
+    }
+    VirtualFileSystem::FEntryInfo entry;
+    if (!vfs->statPath(path, entry) || entry.isDirectory) {
+        return {};
+    }
+    return vfs->loadFileToMemory(path);
+}
 
 /// A decoded clip: interleaved float PCM at `freq`, `channels`.
 struct SdlClip final : public AudioClip
@@ -182,14 +218,24 @@ std::shared_ptr<AudioClip> SdlAudioSystem::loadClip(const std::string& path)
     if (path.empty()) {
         return nullptr;
     }
-    if (auto it = _impl->catalog.find(path); it != _impl->catalog.end()) {
+    const std::string key = clipKey(path);
+    if (auto it = _impl->catalog.find(key); it != _impl->catalog.end()) {
         return it->second;
     }
+    // Decode from bytes, not a filename: stb_vorbis's filename entry point is a narrow fopen(),
+    // which skips the mount table and cannot spell every path Windows accepts. The VFS is asked
+    // first; an absolute path that no mount claims falls back to the filesystem read above.
+    const std::vector<uint8_t> bytes = readClipBytes(path);
+    if (bytes.empty()) {
+        YA_CORE_WARN("audio: no readable clip '{}'", path);
+        return nullptr;
+    }
+
     auto clip = std::make_shared<SdlClip>();
-    int  channels = 0;
-    int  freq     = 0;
+    int   channels = 0;
+    int   freq     = 0;
     short* decoded = nullptr;
-    const int frames = stb_vorbis_decode_filename(path.c_str(), &channels, &freq, &decoded);
+    const int frames = stb_vorbis_decode_memory(bytes.data(), static_cast<int>(bytes.size()), &channels, &freq, &decoded);
     if (frames <= 0 || decoded == nullptr) {
         YA_CORE_WARN("audio: failed to decode '{}'", path);
         return nullptr;
@@ -200,16 +246,16 @@ std::shared_ptr<AudioClip> SdlAudioSystem::loadClip(const std::string& path)
     for (size_t i = 0; i < clip->samples.size(); ++i) {
         clip->samples[i] = static_cast<float>(decoded[i]) / 32768.0f;
     }
-    free(decoded);  // stb_vorbis_decoded_filename allocates with malloc
+    free(decoded);  // stb_vorbis_decode_memory allocates *output with malloc
 
-    _impl->catalog[path] = clip;
+    _impl->catalog[key] = clip;
     YA_CORE_INFO("audio: loaded '{}' ({:.2f}s, {} ch @ {} Hz)", path, clip->seconds(), clip->channels, clip->freq);
     return clip;
 }
 
 std::shared_ptr<AudioClip> SdlAudioSystem::findClip(const std::string& path) const
 {
-    if (auto it = _impl->catalog.find(path); it != _impl->catalog.end()) {
+    if (auto it = _impl->catalog.find(clipKey(path)); it != _impl->catalog.end()) {
         return it->second;
     }
     return nullptr;

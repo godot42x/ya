@@ -1,6 +1,7 @@
 #include "GameEditor/EditorLayer.h"
 
 #include "Audio/AudioSystem.h"
+#include "Core/System/VirtualFileSystem.h"
 
 #include <gtest/gtest.h>
 
@@ -143,6 +144,9 @@ TEST(EditorAssetAudioPreview, PlayStartsAVoiceAndStopReleasesIt)
     const std::string ogg = findExampleOgg();
     if (ogg.empty()) {
         GTEST_SKIP() << "no .ogg asset reachable from the test working directory";
+    }
+    if (VirtualFileSystem::get() == nullptr) {
+        VirtualFileSystem::init();
     }
 
     EditorLayer layer(nullptr);
