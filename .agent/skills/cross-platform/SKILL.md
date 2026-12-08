@@ -37,7 +37,7 @@ POSIX 侧从 2026-11-29 起同样是“默认隐藏、显式导出”：`ya_std_
 - 判据是消费侧链接错误（`Undefined symbols ...`），按错误补标注后重建即过；不要靠人眼扫公开头。
 - 头里的宏不等于符号可见：定义写在 unity 块里、早于头声明时属性落不到符号上，定义行也要写宏。
 - 交付前跑 `./ya lint --only export-contract`：按镜像比对导出表与 allowlist，多导和少导都判红；`--update` 是评审动作（diff 就是 ABI 变化），不要为了让门禁变绿直接跑。
-- 门禁扫 `build/*/*/release` 下所有 `libya-*.dylib`：改名或删除 target 后遗留的旧 dylib 会以 `no table` 判红，先删旧产物再判，不要改表。
+- 门禁按宿主扫 `build/*/*/release`：Windows 是 `ya-*.dll`，macOS 是 `libya-*.dylib`，Linux 是 `libya-*.so`。改名或删除 target 后遗留的旧镜像会以 `no table` 判红，先删旧产物再判，不要改表；Linux 尚无专属表时回退读同名 `.dylib.txt`。
 
 ### 3. class/struct 前向声明必须与定义一致
 
@@ -106,6 +106,9 @@ add_cxflags("/Zc:preprocessor", { force = true })
   不区分大小写，写错在两边都能编，换到大小写敏感的文件系统才报"文件明明存在却找不到"。
   引号 include 会按源文件相对路径和各级 `0_include` 公共根解析；`./ya lint --only include-case`
   同时扫描 xmake.lua 的 `includes()` 和 C++ 源。
+- 生成物里的源码摘要按规范化文本计算，不要直接 hash working-tree 字节：Windows checkout
+  的 CRLF 与 macOS 的 LF 会得到不同摘要，`--check` 在两端各红一次。先
+  `read_text(encoding="utf-8")`（universal newline）再 `encode`。
 
 ### 8. 不要在本 checkout 上试其他平台的配置
 
