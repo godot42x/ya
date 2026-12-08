@@ -980,8 +980,10 @@ TEST(GUIAppCrossWindowDragTest, DockPanelDropTransfersWithoutDualMount)
     EXPECT_EQ(app.crossWindowDragHoverId(), idB);
     ASSERT_NE(treeB->getDropTarget(), nullptr);
     EXPECT_NE(treeB->getDropTarget(), targetDel.space.get());
-    EXPECT_TRUE(dynamic_cast<UIDockTabStack*>(treeB->getDropTarget()) != nullptr ||
-                dynamic_cast<UIDockTabWell*>(treeB->getDropTarget()) != nullptr);
+    // Judged by the declared type, not by RTTI of a concrete class: the drop target answers with
+    // the type index it was registered under, which is what the router compares too.
+    const ya::type_index_t dropType = treeB->getDropTarget()->getTypeIndex();
+    EXPECT_TRUE(dropType == ya::type_index_v<UIDockTabStack> || dropType == ya::type_index_v<UIDockTabWell>);
 
     MouseButtonReleasedEvent release(EMouse::Left);
     release._windowID = idB;
