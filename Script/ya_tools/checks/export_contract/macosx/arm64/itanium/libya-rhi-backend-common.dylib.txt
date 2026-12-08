@@ -10,21 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (32) ---
-ya::IFrameBuffer::clearAttachments()
-ya::IFrameBuffer::getColorAttachment(unsigned int) const
-ya::IFrameBuffer::getColorAttachmentShared(unsigned int) const
-ya::IFrameBuffer::getColorTexture(unsigned int) const
-ya::IFrameBuffer::getDepthTexture() const
-ya::IFrameBuffer::getResolveTexture() const
-ya::IFrameBuffer::rebuildTextureCompatCache() const
-ya::IFrameBuffer::~IFrameBuffer()
-ya::IFrameBuffer::~IFrameBuffer()
-ya::IFrameBuffer::~IFrameBuffer()
-ya::Texture::from(std::__1::shared_ptr<ya::ImageResource>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::ESamplerCategory)
-ya::Texture::setLabel(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
-ya::TextureBinding::getImageViewHandle() const
-ya::TextureBinding::getSamplerHandle() const
+# --- function (18) ---
 ya::TextureLibrary::clearCache()
 ya::TextureLibrary::createSamplers(ya::IRender*)
 ya::TextureLibrary::createTextures(ya::IRender*)
@@ -44,14 +30,11 @@ ya::TextureLibrary::init(ya::IRender*)
 ya::TextureLibrary::shutdown()
 ya::reflection::Meta::ManipulateSpec::name
 
-# --- vtable (2) ---
-vtable for ya::IFrameBuffer
+# --- vtable (1) ---
 vtable for ya::TextureLibrary
 
-# --- rtti (4) ---
-typeinfo for ya::IFrameBuffer
+# --- rtti (2) ---
 typeinfo for ya::TextureLibrary
-typeinfo name for ya::IFrameBuffer
 typeinfo name for ya::TextureLibrary
 
 # --- init guard (1) ---

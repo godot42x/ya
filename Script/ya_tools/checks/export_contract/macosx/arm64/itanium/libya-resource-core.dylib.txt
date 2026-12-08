@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (125) ---
+# --- function (135) ---
 ya::AssetDecoderRegistry::decode(ya::AssetRecord const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, bool, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
 ya::AssetDecoderRegistry::get()
 ya::AssetDecoderRegistry::registerFormatDecoder(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<std::__1::shared_ptr<ya::AssetSlotBase const> (ya::FAssetDecodeRequest const&)>)
@@ -58,6 +58,13 @@ ya::AssetOperations::relink(std::__1::basic_string<char, std::__1::char_traits<c
 ya::AssetOperations::remove(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, bool)
 ya::AssetOperations::updateImportSettings(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&)
 ya::AssetOperations::where(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetRef<ya::Mesh>::AssetRef(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetRef<ya::Mesh>::get() const
+ya::AssetRef<ya::Mesh>::getResolveState() const
+ya::AssetRef<ya::Mesh>::getShared() const
+ya::AssetRef<ya::Mesh>::isLoaded() const
+ya::AssetRef<ya::Mesh>::isLoading() const
+ya::AssetRef<ya::Mesh>::rebind()
 ya::AssetRegistry::addDiagnostic(ya::EAssetDiagnosticCode, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, ya::AssetId const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::AssetRegistry::appendBuiltinMeshes()
 ya::AssetRegistry::canonicalSpellingForPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
@@ -107,6 +114,9 @@ ya::FMaterialFamilyRegistry::find(std::__1::basic_string_view<char, std::__1::ch
 ya::FMaterialFamilyRegistry::instance()
 ya::FMaterialFamilyRegistry::registerFamilyTyped(std::__1::basic_string_view<char, std::__1::char_traits<char>>, unsigned long long, unsigned long, std::__1::function<void* ()>, std::__1::function<void* (void const*)>, std::__1::function<void (void*)>, std::__1::function<bool (void const*, void const*)>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
 ya::FMaterialFamilyRegistry::serializeParams(void const*, unsigned long long)
+ya::IAssetSlotSource::~IAssetSlotSource()
+ya::IAssetSlotSource::~IAssetSlotSource()
+ya::IAssetSlotSource::~IAssetSlotSource()
 ya::MaterialDocumentTraits::logCannotRead(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::MaterialDocumentTraits::logInvalid(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::MaterialDocumentTraits::parse(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
@@ -137,12 +147,23 @@ ya::serializeMaterialSlotJson(ya::FMaterialSlot const&)
 ya::walkMaterialSlotReferences(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::AssetReferenceWalkResult&)
 ya::writeMaterialDocumentFile(ya::FMaterialDocument const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::function<ya::FMaterialDocument const* (ya::AssetId const&)> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
 
-# --- init guard (8) ---
+# --- vtable (2) ---
+vtable for ya::AssetRef<ya::Mesh>
+vtable for ya::IAssetSlotSource
+
+# --- rtti (4) ---
+typeinfo for ya::AssetRef<ya::Mesh>
+typeinfo for ya::IAssetSlotSource
+typeinfo name for ya::AssetRef<ya::Mesh>
+typeinfo name for ya::IAssetSlotSource
+
+# --- init guard (9) ---
 guard variable for ya::AssetRefBase::_reflect_helper_instance
 guard variable for ya::FPBRFamilyParams::_reflect_helper_instance
 guard variable for ya::FPhongFamilyParams::_reflect_helper_instance
 guard variable for ya::FTextureImportSettings::_reflect_helper_instance
 guard variable for ya::FUnlitFamilyParams::_reflect_helper_instance
 guard variable for ya::MaterialAssetRef::_reflect_helper_instance
+guard variable for ya::MeshAssetRef::_reflect_helper_instance
 guard variable for ya::TextureRef::_reflect_helper_instance
 guard variable for ya::reflection::Meta::ManipulateSpec::name

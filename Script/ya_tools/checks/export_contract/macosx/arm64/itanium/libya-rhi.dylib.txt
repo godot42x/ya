@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (123) ---
+# --- function (137) ---
 ya::FrameUploadArena::Allocation::write(void const*, unsigned int) const
 ya::FrameUploadArena::FrameUploadArena(ya::IRenderResourceFactory&, unsigned int, unsigned int, ya::EBufferUsage, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::FrameUploadArena::FrameUploadArena(ya::IRenderResourceFactory&, unsigned int, unsigned int, ya::EBufferUsage, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
@@ -28,6 +28,16 @@ ya::GpuMemoryBenchSource::GpuMemoryBenchSource(std::__1::function<ya::FGpuMemory
 ya::GpuMemoryBenchSource::onWindowBegin()
 ya::GpuMemoryBenchSource::sampleFrame(ya::profiling::BenchSeriesWriter&)
 ya::GpuMemoryBenchSource::writeFacts(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>&) const
+ya::IFrameBuffer::clearAttachments()
+ya::IFrameBuffer::getColorAttachment(unsigned int) const
+ya::IFrameBuffer::getColorAttachmentShared(unsigned int) const
+ya::IFrameBuffer::getColorTexture(unsigned int) const
+ya::IFrameBuffer::getDepthTexture() const
+ya::IFrameBuffer::getResolveTexture() const
+ya::IFrameBuffer::rebuildTextureCompatCache() const
+ya::IFrameBuffer::~IFrameBuffer()
+ya::IFrameBuffer::~IFrameBuffer()
+ya::IFrameBuffer::~IFrameBuffer()
 ya::INativeWindow::windowSizeForDrawablePixels(unsigned int, unsigned int)
 ya::IRender::createSurfaceContext(ya::INativeWindow&, ya::SwapchainCreateInfo const&)
 ya::ResourceStateTracker::getState(ya::IImage const&, unsigned int, unsigned int, unsigned int) const
@@ -109,6 +119,10 @@ ya::ShaderStorage::waitForPreload()
 ya::SlangProcessor::compileToSpv(std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>, ya::EShaderStage::T, std::__1::vector<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::allocator<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>> const&, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>>&)
 ya::SlangProcessor::process(ya::ShaderDesc const&, ya::EShaderProcessMode)
 ya::SlangProcessor::reflect(ya::EShaderStage::T, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>> const&)
+ya::Texture::from(std::__1::shared_ptr<ya::ImageResource>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, ya::ESamplerCategory)
+ya::Texture::setLabel(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::TextureBinding::getImageViewHandle() const
+ya::TextureBinding::getSamplerHandle() const
 ya::TextureUploadService::updateRegion(ya::IRender&, ya::TextureRegionUpdateRequest const&)
 ya::TextureUploadService::updateRegions(ya::IRender&, ya::TextureRegionUpdateBatch const&)
 ya::TextureUploadService::upload(ya::IRender&, ya::TextureUploadRequest const&, unsigned int*)
@@ -135,18 +149,21 @@ ya::wrapImageResource(std::__1::shared_ptr<ya::IImage>, std::__1::shared_ptr<ya:
 ya::writeImageRegion(ya::IRender&, ya::ImageResource&, unsigned int, unsigned int, unsigned int, unsigned int, void const*, unsigned int, unsigned int)
 ya::writeImageRegions(ya::IRender&, ya::ImageResource&, void const*, std::__1::span<ya::ImageRegionWrite const, 18446744073709551615ul>)
 
-# --- vtable (4) ---
+# --- vtable (5) ---
 vtable for ya::GpuMemoryBenchSource
+vtable for ya::IFrameBuffer
 vtable for ya::IRender
 vtable for ya::SDLNativeWindow
 vtable for ya::SlangProcessor
 
-# --- rtti (8) ---
+# --- rtti (10) ---
 typeinfo for ya::GpuMemoryBenchSource
+typeinfo for ya::IFrameBuffer
 typeinfo for ya::IRender
 typeinfo for ya::SDLNativeWindow
 typeinfo for ya::SlangProcessor
 typeinfo name for ya::GpuMemoryBenchSource
+typeinfo name for ya::IFrameBuffer
 typeinfo name for ya::IRender
 typeinfo name for ya::SDLNativeWindow
 typeinfo name for ya::SlangProcessor

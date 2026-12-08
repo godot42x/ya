@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (184) ---
+# --- function (185) ---
 ya::GLCommandSink::GLCommandSink(ya::GLRender&)
 ya::GLCommandSink::GLCommandSink(ya::GLRender&)
 ya::GLCommandSink::applyBeginGpuPass(char const*)

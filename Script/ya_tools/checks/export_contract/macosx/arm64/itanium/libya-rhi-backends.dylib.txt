@@ -10,14 +10,13 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (15) ---
+# --- function (14) ---
 ya::IComputePipeline::create(ya::IRender*)
 ya::IDescriptorPool::create(ya::IRender*, ya::DescriptorPoolCreateInfo const&)
 ya::IDescriptorSetLayout::create(ya::IRender*, std::__1::vector<ya::DescriptorSetLayoutDesc, std::__1::allocator<ya::DescriptorSetLayoutDesc>>)
 ya::IDescriptorSetLayout::create(ya::IRender*, ya::DescriptorSetLayoutDesc const&)
 ya::IFrameBuffer::create(ya::IRender*, ya::FrameBufferCreateInfo const&)
 ya::IGraphicsPipeline::create(ya::IRender*)
-ya::IMeshPipeline::create(ya::IRender*)
 ya::IPipelineLayout::create(ya::IRender*, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::vector<ya::PushConstantRange, std::__1::allocator<ya::PushConstantRange>> const&, std::__1::vector<std::__1::shared_ptr<ya::IDescriptorSetLayout>, std::__1::allocator<std::__1::shared_ptr<ya::IDescriptorSetLayout>>> const&)
 ya::IRender::create(ya::RenderCreateInfo const&)
 ya::IRender::defaultRenderAPI()
