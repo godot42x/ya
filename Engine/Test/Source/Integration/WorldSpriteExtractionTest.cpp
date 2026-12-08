@@ -240,15 +240,35 @@ TEST(WorldSpriteExtractionTest, YSortCoversTheLowerSpriteAndIgnoresYWhenOff)
     EXPECT_EQ(frontEntity(unsorted), 2u);
 }
 
-TEST(WorldSpriteExtractionTest, ViewGateDropsSpritesItMustNotDraw)
+TEST(WorldSpriteExtractionTest, FeatureGateDropsSpritesTheViewDoesNotRender)
 {
     WorldSpriteCandidate gizmoOnly = makeCandidate(glm::vec3(0.0f), 0, 0, 1.0f);
     gizmoOnly.features             = toMask(ERenderFeature::Gizmo);
+    WorldSpriteCandidate authored = makeCandidate(glm::vec3(2.0f), 0, 0, 1.0f);
+
+    auto snapshot = snapshotWith({gizmoOnly, authored});
+
+    RenderFrameExtractor::ViewPrepareInput input = viewAt(glm::vec3(0.0f, 0.0f, 10.0f));
+    input.viewFeatures                           = toMask(ERenderFeature::Game);
+
+    ViewRenderData frame;
+    RenderFrameExtractor::prepareView(input, snapshot, frame);
+
+    ASSERT_EQ(frame.worldSprites.size(), 1u);
+    EXPECT_EQ(&frame.worldSprites[0], &snapshot->worldSprites[1]);
+    // Gating belongs to the View: the shared snapshot keeps both.
+    EXPECT_EQ(snapshot->worldSprites.size(), 2u);
+}
+
+// A camera preview must not draw the body of the camera it renders through. It is a separate
+// gate from the feature mask, so it gets a test a red can name.
+TEST(WorldSpriteExtractionTest, OwnBodyGateDropsTheBodyOfTheCameraItRendersThrough)
+{
     WorldSpriteCandidate hosted = makeCandidate(glm::vec3(1.0f), 0, 0, 1.0f);
     hosted.hostEntityId         = 77u;
     WorldSpriteCandidate authored = makeCandidate(glm::vec3(2.0f), 0, 0, 1.0f);
 
-    auto snapshot = snapshotWith({gizmoOnly, hosted, authored});
+    auto snapshot = snapshotWith({hosted, authored});
 
     RenderFrameExtractor::ViewPrepareInput input = viewAt(glm::vec3(0.0f, 0.0f, 10.0f));
     input.viewFeatures                           = toMask(ERenderFeature::Game);
@@ -258,9 +278,9 @@ TEST(WorldSpriteExtractionTest, ViewGateDropsSpritesItMustNotDraw)
     RenderFrameExtractor::prepareView(input, snapshot, frame);
 
     ASSERT_EQ(frame.worldSprites.size(), 1u);
-    EXPECT_EQ(&frame.worldSprites[0], &snapshot->worldSprites[2]);
-    // Gating belongs to the View: the shared snapshot keeps all three.
-    EXPECT_EQ(snapshot->worldSprites.size(), 3u);
+    EXPECT_EQ(&frame.worldSprites[0], &snapshot->worldSprites[1]);
+    // The snapshot is shared: the hosted body stays in it for views that do not own it.
+    EXPECT_EQ(snapshot->worldSprites.size(), 2u);
 }
 
 TEST(WorldSpriteExtractionTest, TwoViewsShareTheSnapshotAndOwnOnlyTheirOrder)
