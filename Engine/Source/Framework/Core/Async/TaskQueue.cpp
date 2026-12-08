@@ -6,23 +6,38 @@
 namespace ya
 {
 
+namespace
+{
+
+// Trivially destructible on purpose: `submit` reads it even when it is called from a static
+// destructor that runs after the queue's own static is gone. It outlives the queue without being
+// another object anyone has to destroy.
+std::atomic<bool> gQueueShuttingDown{false};
+
+} // namespace
+
 TaskQueue& TaskQueue::get()
 {
-    // Process-lifetime facility, deliberately never destroyed: as a function-local object its
-    // destructor ran during static teardown, and a later static that submitted work then locked
-    // this object's dead mutex -- an exception out of a destructor, which is terminate. An
-    // explicit stop() still joins the workers; without one they end with the process.
-    static TaskQueue* instance = new TaskQueue();
-    return *instance;
+    static TaskQueue instance;
+    return instance;
 }
 
-// Empty on purpose: the instance is never deleted, so nothing has to stop the workers here. The
-// definition stays out of line so the symbol exists where callers already expect it.
-TaskQueue::~TaskQueue() {}
+bool TaskQueue::isShuttingDown()
+{
+    return gQueueShuttingDown.load(std::memory_order_acquire);
+}
+
+TaskQueue::~TaskQueue()
+{
+    // Mark first: a static destructor may still run after this one and submit into it.
+    gQueueShuttingDown.store(true, std::memory_order_release);
+    stopImpl(/*bLog=*/false);
+}
 void TaskQueue::start(uint32_t numThreads)
 {
     if (_running) return;
 
+    gQueueShuttingDown.store(false, std::memory_order_release);
     _stopping.store(false, std::memory_order_release);
     _running = true;
 
@@ -35,7 +50,17 @@ void TaskQueue::start(uint32_t numThreads)
 
 void TaskQueue::stop()
 {
-    YA_PROFILE_FUNCTION_LOG();
+    stopImpl(/*bLog=*/true);
+}
+
+void TaskQueue::stopImpl(bool bLog)
+{
+    if (bLog) {
+        YA_PROFILE_FUNCTION_LOG();
+    }
+    // From here on `submit` drops: a task enqueued while the workers are leaving would never run,
+    // and a caller holding its handle would wait forever.
+    gQueueShuttingDown.store(true, std::memory_order_release);
     if (!_running) return;
 
     {
@@ -55,7 +80,9 @@ void TaskQueue::stop()
     while (_mainThreadCallbacks.tryPop()) {
     }
 
-    YA_CORE_INFO("TaskQueue: stopped");
+    if (bLog) {
+        YA_CORE_INFO("TaskQueue: stopped");
+    }
 }
 
 void TaskQueue::workerLoop()

@@ -119,6 +119,13 @@ class YA_CORE_API TaskQueue
     {
         using R = std::invoke_result_t<Func>;
 
+        // Dropped, not queued: after stop() (or from a static destructor that runs after the queue)
+        // there is no one to run it, and touching the queue's mutex there is what used to turn a
+        // green run into SIGABRT. The flag is trivially destructible so reading it is safe here.
+        if (isShuttingDown()) {
+            return TaskHandle<R>{};
+        }
+
         auto status  = std::make_shared<std::atomic<ETaskStatus>>(ETaskStatus::Pending);
         auto promise = std::make_shared<std::promise<R>>();
         auto future  = promise->get_future().share();
@@ -167,6 +174,10 @@ class YA_CORE_API TaskQueue
         -> TaskHandle<std::invoke_result_t<Func>>
     {
         using R = std::invoke_result_t<Func>;
+
+        if (isShuttingDown()) {
+            return TaskHandle<R>{};
+        }
 
         auto status  = std::make_shared<std::atomic<ETaskStatus>>(ETaskStatus::Pending);
         auto promise = std::make_shared<std::promise<R>>();
@@ -230,14 +241,22 @@ class YA_CORE_API TaskQueue
      */
     [[nodiscard]] bool isRunning() const { return _running; }
 
+    /// True from `stop()` (or the destructor) on: `submit` drops work instead of enqueueing it.
+    [[nodiscard]] static bool isShuttingDown();
+
   private:
     TaskQueue()  = default;
-    ~TaskQueue(); // never runs in practice: get() owns the one instance for the process lifetime
+    /// Stops the workers and marks the queue shut down, so a static destructor that still submits
+    /// at exit is dropped instead of locking a queue that is already gone.
+    ~TaskQueue();
 
     TaskQueue(const TaskQueue&)            = delete;
     TaskQueue& operator=(const TaskQueue&) = delete;
 
     void workerLoop();
+    /// `stop` without the log lines, for the destructor: by then the logger's own static state may
+    /// be gone, and logging into it is what turns a process exit into SIGABRT.
+    void stopImpl(bool bLog);
 
     // ── Worker task queue (mutex + condvar — workers sleep when idle) ────
     std::vector<std::thread>          _workers;
