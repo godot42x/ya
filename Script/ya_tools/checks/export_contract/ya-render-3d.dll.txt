@@ -1,11 +1,16 @@
 # export-contract: ya-render-3d.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (1179) ---
 ??0BasicShadowMapTechnique@ya@@QEAA@XZ  # public: __cdecl ya::BasicShadowMapTechnique::BasicShadowMapTechnique(void) __ptr
 ??0BillboardComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::BillboardComponent::BillboardComponent(struct ya::BillboardC
 ??0BillboardComponent@ya@@QEAA@XZ  # public: __cdecl ya::BillboardComponent::BillboardComponent(void) __ptr64
@@ -257,57 +262,6 @@
 ??4WorldDrawRecorder@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::WorldDrawRecorder & __ptr64 __cdecl ya::WorldDrawRecorder::op
 ??4WorldProbePass@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::WorldProbePass & __ptr64 __cdecl ya::WorldProbePass::operator=
 ??4WorldProbePass@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::WorldProbePass & __ptr64 __cdecl ya::WorldProbePass::operator=
-??_7BasicShadowMapTechnique@ya@@6B@  # const ya::BasicShadowMapTechnique::`vftable'
-??_7BillboardComponent@ya@@6B@  # const ya::BillboardComponent::`vftable'
-??_7DeferredRenderPipeline@ya@@6BIRenderPipelineDebugOutputs@1@@  # const ya::DeferredRenderPipeline::`vftable'{for `ya::IRenderPipelineDebugOutputs
-??_7DeferredRenderPipeline@ya@@6BIRenderPipelineExecution@1@@  # const ya::DeferredRenderPipeline::`vftable'{for `ya::IRenderPipelineExecution'}
-??_7DeferredRenderPipeline@ya@@6BIRenderPipelineRenderTargets@1@@  # const ya::DeferredRenderPipeline::`vftable'{for `ya::IRenderPipelineRenderTarget
-??_7DeferredRenderPipeline@ya@@6BIRenderPipelineSettings@1@@  # const ya::DeferredRenderPipeline::`vftable'{for `ya::IRenderPipelineSettings'}
-??_7EnvironmentLightingComponent@ya@@6B@  # const ya::EnvironmentLightingComponent::`vftable'
-??_7EnvironmentLightingProcessor@ya@@6B@  # const ya::EnvironmentLightingProcessor::`vftable'
-??_7FogStage@ya@@6BIRenderStage@1@@  # const ya::FogStage::`vftable'{for `ya::IRenderStage'}
-??_7FogStage@ya@@6BIScreenSpaceEffect@1@@  # const ya::FogStage::`vftable'{for `ya::IScreenSpaceEffect'}
-??_7ForwardRenderPipeline@ya@@6BIRenderPipelineDebugOutputs@1@@  # const ya::ForwardRenderPipeline::`vftable'{for `ya::IRenderPipelineDebugOutputs'
-??_7ForwardRenderPipeline@ya@@6BIRenderPipelineExecution@1@@  # const ya::ForwardRenderPipeline::`vftable'{for `ya::IRenderPipelineExecution'}
-??_7ForwardRenderPipeline@ya@@6BIRenderPipelineRenderTargets@1@@  # const ya::ForwardRenderPipeline::`vftable'{for `ya::IRenderPipelineRenderTargets
-??_7ForwardRenderPipeline@ya@@6BIRenderPipelineSettings@1@@  # const ya::ForwardRenderPipeline::`vftable'{for `ya::IRenderPipelineSettings'}
-??_7GameplayResourceBinding@ya@@6B@  # const ya::GameplayResourceBinding::`vftable'
-??_7LightStage@ya@@6B@  # const ya::LightStage::`vftable'
-??_7MeshRendererComponent@ya@@6B@  # const ya::MeshRendererComponent::`vftable'
-??_7PBRMaterial@ya@@6B@  # const ya::PBRMaterial::`vftable'
-??_7PhongMaterial@ya@@6B@  # const ya::PhongMaterial::`vftable'
-??_7SSAOStage@ya@@6B@  # const ya::SSAOStage::`vftable'
-??_7SSRStage@ya@@6BIRenderStage@1@@  # const ya::SSRStage::`vftable'{for `ya::IRenderStage'}
-??_7SSRStage@ya@@6BIScreenSpaceEffect@1@@  # const ya::SSRStage::`vftable'{for `ya::IScreenSpaceEffect'}
-??_7SkinnedMeshRendererComponent@ya@@6B@  # const ya::SkinnedMeshRendererComponent::`vftable'
-??_7SkyboxComponent@ya@@6B@  # const ya::SkyboxComponent::`vftable'
-??_7Sprite2DStage@ya@@6B@  # const ya::Sprite2DStage::`vftable'
-??_7TaaStage@ya@@6B@  # const ya::TaaStage::`vftable'
-??_7TerrainProcessor@ya@@6B@  # const ya::TerrainProcessor::`vftable'
-??_7UnlitMaterial@ya@@6B@  # const ya::UnlitMaterial::`vftable'
-??_7ViewOverlayStage@ya@@6B@  # const ya::ViewOverlayStage::`vftable'
-?AO_FORMAT@SSAOStage@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::SSAOStage::AO_FORMAT
-?BLOOM_FORMAT@BloomPostprocessing@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::BloomPostprocessing::BLOOM_FORMAT
-?BLUR_INPUT_BINDING@SSAOStage@ya@@2IB  # public: static unsigned int const ya::SSAOStage::BLUR_INPUT_BINDING
-?DEPTH_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::DEPTH_FORMA
-?DEPTH_FORMAT@ForwardRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ForwardRenderPipeline::DEPTH_FORMAT
-?DEPTH_FORMAT@LightStage@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::LightStage::DEPTH_FORMAT
-?DEPTH_FORMAT@ViewOverlayStage@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ViewOverlayStage::DEPTH_FORMAT
-?DERIVED_RESOURCE_GC_DELAY_TICKS@EnvironmentLightingProcessor@ya@@2_KB  # public: static unsigned __int64 const ya::EnvironmentLightingProcessor::DERIVED_
-?DERIVED_RESOURCE_GC_DELAY_TICKS@TerrainProcessor@ya@@2_KB  # public: static unsigned __int64 const ya::TerrainProcessor::DERIVED_RESOURCE_GC_
-?LINEAR_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::LINEAR_FORM
-?LINEAR_FORMAT@LightStage@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::LightStage::LINEAR_FORMAT
-?LINEAR_FORMAT@ViewOverlayStage@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ViewOverlayStage::LINEAR_FORMAT
-?MaxVertexCount@WorldDrawPipelines@ya@@2_KB  # public: static unsigned __int64 const ya::WorldDrawPipelines::MaxVertexCount
-?POSTPROCESS_COLOR_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::POSTPROCESS
-?POSTPROCESS_COLOR_FORMAT@ForwardRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ForwardRenderPipeline::POSTPROCESS_
-?SHADING_MODEL_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::SHADING_MOD
-?SHADOW_DEPTH_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::SHADOW_DEPT
-?SHADOW_MAPPING_DEPTH_BUFFER_FORMAT@ForwardRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ForwardRenderPipeline::SHADOW_MAPPI
-?SIGNED_LINEAR_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::SIGNED_LINE
-?VIEWPORT_COLOR_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::VIEWPORT_CO
-?VIEWPORT_COLOR_FORMAT@ForwardRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ForwardRenderPipeline::VIEWPORT_COL
-?VIEWPORT_NORMAL_FORMAT@ForwardRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ForwardRenderPipeline::VIEWPORT_NOR
 ?__ensure_reflection_registered@BillboardComponent@ya@@SAXXZ  # public: static void __cdecl ya::BillboardComponent::__ensure_reflection_register
 ?__ensure_reflection_registered@CubemapSource@ya@@SAXXZ  # public: static void __cdecl ya::CubemapSource::__ensure_reflection_registered(vo
 ?__ensure_reflection_registered@CylindricalSource@ya@@SAXXZ  # public: static void __cdecl ya::CylindricalSource::__ensure_reflection_registere
@@ -318,16 +272,6 @@
 ?__ensure_reflection_registered@SkinnedMeshRendererComponent@ya@@SAXXZ  # public: static void __cdecl ya::SkinnedMeshRendererComponent::__ensure_reflectio
 ?__ensure_reflection_registered@SkyboxComponent@ya@@SAXXZ  # public: static void __cdecl ya::SkyboxComponent::__ensure_reflection_registered(
 ?__ensure_reflection_registered@UnlitMaterial@ya@@SAXXZ  # public: static void __cdecl ya::UnlitMaterial::__ensure_reflection_registered(vo
-?_reflect_helper_instance@BillboardComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::BillboardComponent::reflection_detail ya::BillboardCo
-?_reflect_helper_instance@CubemapSource@ya@@0Ureflection_detail@12@A  # private: static struct ya::CubemapSource::reflection_detail ya::CubemapSource::_
-?_reflect_helper_instance@CylindricalSource@ya@@0Ureflection_detail@12@A  # private: static struct ya::CylindricalSource::reflection_detail ya::CylindricalS
-?_reflect_helper_instance@EnvironmentLightingComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::EnvironmentLightingComponent::reflection_detail ya::E
-?_reflect_helper_instance@MeshRendererComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::MeshRendererComponent::reflection_detail ya::MeshRend
-?_reflect_helper_instance@PBRMaterial@ya@@0Ureflection_detail@12@A  # private: static struct ya::PBRMaterial::reflection_detail ya::PBRMaterial::_refl
-?_reflect_helper_instance@PhongMaterial@ya@@0Ureflection_detail@12@A  # private: static struct ya::PhongMaterial::reflection_detail ya::PhongMaterial::_
-?_reflect_helper_instance@SkinnedMeshRendererComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::SkinnedMeshRendererComponent::reflection_detail ya::S
-?_reflect_helper_instance@SkyboxComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::SkyboxComponent::reflection_detail ya::SkyboxComponen
-?_reflect_helper_instance@UnlitMaterial@ya@@0Ureflection_detail@12@A  # private: static struct ya::UnlitMaterial::reflection_detail ya::UnlitMaterial::_
 ?acquire@FrameRecordingPool@ya@@QEAAPEAVFrameRecording@2@I_KPEAVCommandBuffer@2@@Z  # public: class ya::FrameRecording * __ptr64 __cdecl ya::FrameRecordingPool::acqui
 ?acquireSurfacePresentation@RenderRuntime@ya@@QEAAAEAUSurfacePresentation@2@USurfaceId@2@AEAUIRenderSurfaceContext@2@@Z  # public: struct ya::SurfacePresentation & __ptr64 __cdecl ya::RenderRuntime::acqu
 ?acquireTextureSet@Sprite2DStage@ya@@AEAA?AU?$Handle@UDescriptorSetHandleTag@ya@@@@AEAVFrameRecording@2@@Z  # private: struct Handle<struct ya::DescriptorSetHandleTag> __cdecl ya::Sprite2DSt
@@ -921,19 +865,6 @@
 ?isSkyboxLoading@EnvironmentLightingProcessor@ya@@QEBA_NAEBUScene@2@W4entity@entt@@@Z  # public: bool __cdecl ya::EnvironmentLightingProcessor::isSkyboxLoading(struct ya
 ?isSkyboxLoading@SceneWork@EnvironmentLightingProcessor@ya@@QEBA_NW4entity@entt@@@Z  # public: bool __cdecl ya::EnvironmentLightingProcessor::SceneWork::isSkyboxLoadin
 ?isTickOpen@SceneRenderScheduler@ya@@QEBA_NXZ  # public: bool __cdecl ya::SceneRenderScheduler::isTickOpen(void)const __ptr64
-?kBillboardTextureCount@ViewOverlayStage@ya@@2IB  # public: static unsigned int const ya::ViewOverlayStage::kBillboardTextureCount
-?kBlurPingExportName@BloomPostprocessing@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
-?kBlurPongExportName@BloomPostprocessing@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
-?kDefaultMaxCameraJump@TaaStage@ya@@2MB  # public: static float const ya::TaaStage::kDefaultMaxCameraJump
-?kExtractExportName@BloomPostprocessing@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
-?kFrameFlushSlots@WorldDrawPipelines@ya@@2IB  # public: static unsigned int const ya::WorldDrawPipelines::kFrameFlushSlots
-?kHistoryWeightExportName@TaaStage@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
-?kOutputExportName@BloomPostprocessing@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
-?kOutputExportName@PostProcessingStage@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
-?kReflectionExportName@SSRStage@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
-?kTextureTableSize@Sprite2DStage@ya@@2IB  # public: static unsigned int const ya::Sprite2DStage::kTextureTableSize
-?kVelocityDebugScale@TaaStage@ya@@2MB  # public: static float const ya::TaaStage::kVelocityDebugScale
-?kVelocityExportName@TaaStage@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
 ?keepalives@FrameRecording@ya@@QEBAAEBV?$vector@URetainedResource@ya@@V?$allocator@URetainedResource@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::RetainedResource,class std::allocator<struc
 ?kind@DeferredRenderPipeline@ya@@UEBA?AW4ERenderPipelineKind@2@XZ  # public: virtual enum ya::ERenderPipelineKind __cdecl ya::DeferredRenderPipeline:
 ?kind@ForwardRenderPipeline@ya@@UEBA?AW4ERenderPipelineKind@2@XZ  # public: virtual enum ya::ERenderPipelineKind __cdecl ya::ForwardRenderPipeline::
@@ -1223,9 +1154,6 @@
 ?takeRequestedFrame@WorldProbeRecorder@ya@@QEAA?AV?$optional@I@std@@XZ  # public: class std::optional<unsigned int> __cdecl ya::WorldProbeRecorder::takeRe
 ?tick@OffscreenTaskService@ya@@QEAAXAEAUIOffscreenTaskScheduler@2@@Z  # public: void __cdecl ya::OffscreenTaskService::tick(struct ya::IOffscreenTaskSch
 ?touchDerivedResourceUsage@EnvironmentLightingProcessor@ya@@AEAAXAEAUSceneWork@12@@Z  # private: void __cdecl ya::EnvironmentLightingProcessor::touchDerivedResourceUsag
-?type@?1??getMaterialType@PBRMaterial@ya@@UEBAAEBUMaterialType@3@XZ@4U43@B  # struct ya::MaterialType const `public: virtual struct ya::MaterialType const & _
-?type@?1??getMaterialType@PhongMaterial@ya@@UEBAAEBUMaterialType@3@XZ@4U43@B  # struct ya::MaterialType const `public: virtual struct ya::MaterialType const & _
-?type@?1??getMaterialType@UnlitMaterial@ya@@UEBAAEBUMaterialType@3@XZ@4U43@B  # struct ya::MaterialType const `public: virtual struct ya::MaterialType const & _
 ?unregisterSceneView@RenderRuntime@ya@@QEAAXUSceneViewKey@2@@Z  # public: void __cdecl ya::RenderRuntime::unregisterSceneView(struct ya::SceneView
 ?unregisterView@ViewTargetStore@ya@@QEAAXUSceneViewKey@2@@Z  # public: void __cdecl ya::ViewTargetStore::unregisterView(struct ya::SceneViewKey
 ?updateBillboardTextures@ViewOverlayStage@ya@@QEAAXAEAUFrameInputs@12@AEAUOverlayPassBindings@2@@Z  # public: void __cdecl ya::ViewOverlayStage::updateBillboardTextures(struct ya::Vi
@@ -1262,3 +1190,84 @@
 ?writeViewPayloads@ForwardFrameResourceSet@ya@@SA_NAEAVFrameUploadArena@2@IIAEBUFramePayloads@12@AEAUBinding@12@@Z  # public: static bool __cdecl ya::ForwardFrameResourceSet::writeViewPayloads(class
 ?writeViewPayloads@ShadowFrameResources@ya@@SA_NAEAVFrameRecording@2@IAEBUViewPayloads@12@AEAUBinding@12@@Z  # public: static bool __cdecl ya::ShadowFrameResources::writeViewPayloads(class ya
 ?writeViewPayloads@ShadowFrameResources@ya@@SA_NAEAVFrameUploadArena@2@IIAEBUViewPayloads@12@AEAUBinding@12@@Z  # public: static bool __cdecl ya::ShadowFrameResources::writeViewPayloads(class ya
+
+# --- static data (48) ---
+?AO_FORMAT@SSAOStage@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::SSAOStage::AO_FORMAT
+?BLOOM_FORMAT@BloomPostprocessing@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::BloomPostprocessing::BLOOM_FORMAT
+?BLUR_INPUT_BINDING@SSAOStage@ya@@2IB  # public: static unsigned int const ya::SSAOStage::BLUR_INPUT_BINDING
+?DEPTH_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::DEPTH_FORMA
+?DEPTH_FORMAT@ForwardRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ForwardRenderPipeline::DEPTH_FORMAT
+?DEPTH_FORMAT@LightStage@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::LightStage::DEPTH_FORMAT
+?DEPTH_FORMAT@ViewOverlayStage@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ViewOverlayStage::DEPTH_FORMAT
+?DERIVED_RESOURCE_GC_DELAY_TICKS@EnvironmentLightingProcessor@ya@@2_KB  # public: static unsigned __int64 const ya::EnvironmentLightingProcessor::DERIVED_
+?DERIVED_RESOURCE_GC_DELAY_TICKS@TerrainProcessor@ya@@2_KB  # public: static unsigned __int64 const ya::TerrainProcessor::DERIVED_RESOURCE_GC_
+?LINEAR_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::LINEAR_FORM
+?LINEAR_FORMAT@LightStage@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::LightStage::LINEAR_FORMAT
+?LINEAR_FORMAT@ViewOverlayStage@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ViewOverlayStage::LINEAR_FORMAT
+?MaxVertexCount@WorldDrawPipelines@ya@@2_KB  # public: static unsigned __int64 const ya::WorldDrawPipelines::MaxVertexCount
+?POSTPROCESS_COLOR_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::POSTPROCESS
+?POSTPROCESS_COLOR_FORMAT@ForwardRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ForwardRenderPipeline::POSTPROCESS_
+?SHADING_MODEL_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::SHADING_MOD
+?SHADOW_DEPTH_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::SHADOW_DEPT
+?SHADOW_MAPPING_DEPTH_BUFFER_FORMAT@ForwardRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ForwardRenderPipeline::SHADOW_MAPPI
+?SIGNED_LINEAR_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::SIGNED_LINE
+?VIEWPORT_COLOR_FORMAT@DeferredRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::DeferredRenderPipeline::VIEWPORT_CO
+?VIEWPORT_COLOR_FORMAT@ForwardRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ForwardRenderPipeline::VIEWPORT_COL
+?VIEWPORT_NORMAL_FORMAT@ForwardRenderPipeline@ya@@2W4T@EFormat@2@B  # public: static enum ya::EFormat::T const ya::ForwardRenderPipeline::VIEWPORT_NOR
+?_reflect_helper_instance@BillboardComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::BillboardComponent::reflection_detail ya::BillboardCo
+?_reflect_helper_instance@CubemapSource@ya@@0Ureflection_detail@12@A  # private: static struct ya::CubemapSource::reflection_detail ya::CubemapSource::_
+?_reflect_helper_instance@CylindricalSource@ya@@0Ureflection_detail@12@A  # private: static struct ya::CylindricalSource::reflection_detail ya::CylindricalS
+?_reflect_helper_instance@EnvironmentLightingComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::EnvironmentLightingComponent::reflection_detail ya::E
+?_reflect_helper_instance@MeshRendererComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::MeshRendererComponent::reflection_detail ya::MeshRend
+?_reflect_helper_instance@PBRMaterial@ya@@0Ureflection_detail@12@A  # private: static struct ya::PBRMaterial::reflection_detail ya::PBRMaterial::_refl
+?_reflect_helper_instance@PhongMaterial@ya@@0Ureflection_detail@12@A  # private: static struct ya::PhongMaterial::reflection_detail ya::PhongMaterial::_
+?_reflect_helper_instance@SkinnedMeshRendererComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::SkinnedMeshRendererComponent::reflection_detail ya::S
+?_reflect_helper_instance@SkyboxComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::SkyboxComponent::reflection_detail ya::SkyboxComponen
+?_reflect_helper_instance@UnlitMaterial@ya@@0Ureflection_detail@12@A  # private: static struct ya::UnlitMaterial::reflection_detail ya::UnlitMaterial::_
+?kBillboardTextureCount@ViewOverlayStage@ya@@2IB  # public: static unsigned int const ya::ViewOverlayStage::kBillboardTextureCount
+?kBlurPingExportName@BloomPostprocessing@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?kBlurPongExportName@BloomPostprocessing@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?kDefaultMaxCameraJump@TaaStage@ya@@2MB  # public: static float const ya::TaaStage::kDefaultMaxCameraJump
+?kExtractExportName@BloomPostprocessing@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?kFrameFlushSlots@WorldDrawPipelines@ya@@2IB  # public: static unsigned int const ya::WorldDrawPipelines::kFrameFlushSlots
+?kHistoryWeightExportName@TaaStage@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?kOutputExportName@BloomPostprocessing@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?kOutputExportName@PostProcessingStage@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?kReflectionExportName@SSRStage@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?kTextureTableSize@Sprite2DStage@ya@@2IB  # public: static unsigned int const ya::Sprite2DStage::kTextureTableSize
+?kVelocityDebugScale@TaaStage@ya@@2MB  # public: static float const ya::TaaStage::kVelocityDebugScale
+?kVelocityExportName@TaaStage@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?type@?1??getMaterialType@PBRMaterial@ya@@UEBAAEBUMaterialType@3@XZ@4U43@B  # struct ya::MaterialType const `public: virtual struct ya::MaterialType const & _
+?type@?1??getMaterialType@PhongMaterial@ya@@UEBAAEBUMaterialType@3@XZ@4U43@B  # struct ya::MaterialType const `public: virtual struct ya::MaterialType const & _
+?type@?1??getMaterialType@UnlitMaterial@ya@@UEBAAEBUMaterialType@3@XZ@4U43@B  # struct ya::MaterialType const `public: virtual struct ya::MaterialType const & _
+
+# --- vtable (29) ---
+??_7BasicShadowMapTechnique@ya@@6B@  # const ya::BasicShadowMapTechnique::`vftable'
+??_7BillboardComponent@ya@@6B@  # const ya::BillboardComponent::`vftable'
+??_7DeferredRenderPipeline@ya@@6BIRenderPipelineDebugOutputs@1@@  # const ya::DeferredRenderPipeline::`vftable'{for `ya::IRenderPipelineDebugOutputs
+??_7DeferredRenderPipeline@ya@@6BIRenderPipelineExecution@1@@  # const ya::DeferredRenderPipeline::`vftable'{for `ya::IRenderPipelineExecution'}
+??_7DeferredRenderPipeline@ya@@6BIRenderPipelineRenderTargets@1@@  # const ya::DeferredRenderPipeline::`vftable'{for `ya::IRenderPipelineRenderTarget
+??_7DeferredRenderPipeline@ya@@6BIRenderPipelineSettings@1@@  # const ya::DeferredRenderPipeline::`vftable'{for `ya::IRenderPipelineSettings'}
+??_7EnvironmentLightingComponent@ya@@6B@  # const ya::EnvironmentLightingComponent::`vftable'
+??_7EnvironmentLightingProcessor@ya@@6B@  # const ya::EnvironmentLightingProcessor::`vftable'
+??_7FogStage@ya@@6BIRenderStage@1@@  # const ya::FogStage::`vftable'{for `ya::IRenderStage'}
+??_7FogStage@ya@@6BIScreenSpaceEffect@1@@  # const ya::FogStage::`vftable'{for `ya::IScreenSpaceEffect'}
+??_7ForwardRenderPipeline@ya@@6BIRenderPipelineDebugOutputs@1@@  # const ya::ForwardRenderPipeline::`vftable'{for `ya::IRenderPipelineDebugOutputs'
+??_7ForwardRenderPipeline@ya@@6BIRenderPipelineExecution@1@@  # const ya::ForwardRenderPipeline::`vftable'{for `ya::IRenderPipelineExecution'}
+??_7ForwardRenderPipeline@ya@@6BIRenderPipelineRenderTargets@1@@  # const ya::ForwardRenderPipeline::`vftable'{for `ya::IRenderPipelineRenderTargets
+??_7ForwardRenderPipeline@ya@@6BIRenderPipelineSettings@1@@  # const ya::ForwardRenderPipeline::`vftable'{for `ya::IRenderPipelineSettings'}
+??_7GameplayResourceBinding@ya@@6B@  # const ya::GameplayResourceBinding::`vftable'
+??_7LightStage@ya@@6B@  # const ya::LightStage::`vftable'
+??_7MeshRendererComponent@ya@@6B@  # const ya::MeshRendererComponent::`vftable'
+??_7PBRMaterial@ya@@6B@  # const ya::PBRMaterial::`vftable'
+??_7PhongMaterial@ya@@6B@  # const ya::PhongMaterial::`vftable'
+??_7SSAOStage@ya@@6B@  # const ya::SSAOStage::`vftable'
+??_7SSRStage@ya@@6BIRenderStage@1@@  # const ya::SSRStage::`vftable'{for `ya::IRenderStage'}
+??_7SSRStage@ya@@6BIScreenSpaceEffect@1@@  # const ya::SSRStage::`vftable'{for `ya::IScreenSpaceEffect'}
+??_7SkinnedMeshRendererComponent@ya@@6B@  # const ya::SkinnedMeshRendererComponent::`vftable'
+??_7SkyboxComponent@ya@@6B@  # const ya::SkyboxComponent::`vftable'
+??_7Sprite2DStage@ya@@6B@  # const ya::Sprite2DStage::`vftable'
+??_7TaaStage@ya@@6B@  # const ya::TaaStage::`vftable'
+??_7TerrainProcessor@ya@@6B@  # const ya::TerrainProcessor::`vftable'
+??_7UnlitMaterial@ya@@6B@  # const ya::UnlitMaterial::`vftable'
+??_7ViewOverlayStage@ya@@6B@  # const ya::ViewOverlayStage::`vftable'

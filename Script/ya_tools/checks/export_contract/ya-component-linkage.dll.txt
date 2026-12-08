@@ -1,16 +1,20 @@
 # export-contract: ya-component-linkage.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (15) ---
 ??0LinkageFramework@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::LinkageFramework::LinkageFramework(class ya::LinkageFramewor
 ??0LinkageFramework@ya@@QEAA@XZ  # public: __cdecl ya::LinkageFramework::LinkageFramework(void) __ptr64
 ??1LinkageFramework@ya@@UEAA@XZ  # public: virtual __cdecl ya::LinkageFramework::~LinkageFramework(void) __ptr64
 ??4LinkageFramework@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::LinkageFramework & __ptr64 __cdecl ya::LinkageFramework::opera
-??_7LinkageFramework@ya@@6B@  # const ya::LinkageFramework::`vftable'
 ?addRule@LinkageFramework@ya@@QEAAXV?$shared_ptr@UILinkageRule@ya@@@std@@@Z  # public: void __cdecl ya::LinkageFramework::addRule(class std::shared_ptr<struct 
 ?clearRules@LinkageFramework@ya@@QEAAXXZ  # public: void __cdecl ya::LinkageFramework::clearRules(void) __ptr64
 ?findScene@LinkageFramework@ya@@QEAAPEAUScene@2@AEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@@Z  # public: struct ya::Scene * __ptr64 __cdecl ya::LinkageFramework::findScene(class
@@ -22,3 +26,6 @@
 ?setFrameTaskSink@LinkageFramework@ya@@QEAAXV?$function@$$A6AXV?$function@$$A6AXXZ@std@@@Z@std@@@Z  # public: void __cdecl ya::LinkageFramework::setFrameTaskSink(class std::function<
 ?setSceneManager@LinkageFramework@ya@@QEAAXPEAUSceneManager@2@@Z  # public: void __cdecl ya::LinkageFramework::setSceneManager(struct ya::SceneManag
 ?shutdown@LinkageFramework@ya@@UEAAXXZ  # public: virtual void __cdecl ya::LinkageFramework::shutdown(void) __ptr64
+
+# --- vtable (1) ---
+??_7LinkageFramework@ya@@6B@  # const ya::LinkageFramework::`vftable'

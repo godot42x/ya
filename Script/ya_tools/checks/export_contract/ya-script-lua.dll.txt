@@ -1,11 +1,16 @@
 # export-contract: ya-script-lua.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (80) ---
 ??0LuaScriptAssetRef@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::LuaScriptAssetRef::LuaScriptAssetRef(struct ya::LuaScriptAss
 ??0LuaScriptAssetRef@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::LuaScriptAssetRef::LuaScriptAssetRef(struct ya::LuaScriptAss
 ??0LuaScriptAssetRef@ya@@QEAA@XZ  # public: __cdecl ya::LuaScriptAssetRef::LuaScriptAssetRef(void) __ptr64
@@ -14,10 +19,7 @@
 ??1LuaScriptingSystem@ya@@UEAA@XZ  # public: virtual __cdecl ya::LuaScriptingSystem::~LuaScriptingSystem(void) __ptr6
 ??4LuaScriptAssetRef@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::LuaScriptAssetRef & __ptr64 __cdecl ya::LuaScriptAssetRef::op
 ??4LuaScriptAssetRef@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::LuaScriptAssetRef & __ptr64 __cdecl ya::LuaScriptAssetRef::op
-??_7LuaScriptAssetRef@ya@@6B@  # const ya::LuaScriptAssetRef::`vftable'
-??_7LuaScriptingSystem@ya@@6B@  # const ya::LuaScriptingSystem::`vftable'
 ?__ensure_reflection_registered@LuaScriptAssetRef@ya@@SAXXZ  # public: static void __cdecl ya::LuaScriptAssetRef::__ensure_reflection_registere
-?_reflect_helper_instance@LuaScriptAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::LuaScriptAssetRef::reflection_detail ya::LuaScriptAss
 ?appendDefaultModuleSearchPaths@ya@@YAXAEAVstate@sol@@PEAUVirtualFileSystem@@@Z  # void __cdecl ya::appendDefaultModuleSearchPaths(class sol::state & __ptr64,struc
 ?applyScriptPropertyOverrides@ya@@YAXAEBUScriptInstance@1@V?$basic_table_core@$0A@V?$basic_reference@$0A@@sol@@@sol@@AEAVstate@4@@Z  # void __cdecl ya::applyScriptPropertyOverrides(struct ya::ScriptInstance const & 
 ?assetTypeDesc@LuaScriptAssetRef@ya@@UEBA?AUAssetTypeDesc@2@XZ  # public: virtual struct ya::AssetTypeDesc __cdecl ya::LuaScriptAssetRef::assetTyp
@@ -89,3 +91,10 @@
 ?toScriptValue@ya@@YA?AVMetaValue@refl@@PEAUlua_State@@H_K@Z  # class refl::MetaValue __cdecl ya::toScriptValue(struct lua_State * __ptr64,int,u
 ?treeRanks@LuaScriptingSystem@ya@@AEAAAEBV?$vector@IV?$allocator@I@std@@@std@@AEAUScene@2@@Z  # private: class std::vector<unsigned int,class std::allocator<unsigned int> > con
 ?uninstallLuaScriptBackend@ya@@YAXXZ  # void __cdecl ya::uninstallLuaScriptBackend(void)
+
+# --- static data (1) ---
+?_reflect_helper_instance@LuaScriptAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::LuaScriptAssetRef::reflection_detail ya::LuaScriptAss
+
+# --- vtable (2) ---
+??_7LuaScriptAssetRef@ya@@6B@  # const ya::LuaScriptAssetRef::`vftable'
+??_7LuaScriptingSystem@ya@@6B@  # const ya::LuaScriptingSystem::`vftable'

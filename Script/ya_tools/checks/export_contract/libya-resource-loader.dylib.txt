@@ -1,9 +1,11 @@
 # export-contract: libya-resource-loader.dylib
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 100 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
-

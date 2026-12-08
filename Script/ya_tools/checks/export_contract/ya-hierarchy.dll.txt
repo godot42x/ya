@@ -1,17 +1,19 @@
 # export-contract: ya-hierarchy.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (30) ---
 ??0Node@ya@@QEAA@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEAUEntity@1@@Z  # public: __cdecl ya::Node::Node(class std::basic_string<char,struct std::char_tra
 ??1Node@ya@@UEAA@XZ  # public: virtual __cdecl ya::Node::~Node(void) __ptr64
-??_7Node@ya@@6B@  # const ya::Node::`vftable'
-?NPOS@Node@ya@@2_KB  # public: static unsigned __int64 const ya::Node::NPOS
 ?__ensure_reflection_registered@Node@ya@@SAXXZ  # public: static void __cdecl ya::Node::__ensure_reflection_registered(void)
-?_reflect_helper_instance@Node@ya@@0Ureflection_detail@12@A  # private: static struct ya::Node::reflection_detail ya::Node::_reflect_helper_ins
 ?addChild@Node@ya@@QEAAXPEAU12@@Z  # public: void __cdecl ya::Node::addChild(struct ya::Node * __ptr64) __ptr64
 ?clearChildren@Node@ya@@QEAAXXZ  # public: void __cdecl ya::Node::clearChildren(void) __ptr64
 ?getChild@Node@ya@@QEBAPEAU12@_K@Z  # public: struct ya::Node * __ptr64 __cdecl ya::Node::getChild(unsigned __int64)co
@@ -39,3 +41,10 @@
 ?setName@Node@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::Node::setName(class std::basic_string<char,struct std::
 ?setParent@Node@ya@@QEAAXPEAU12@@Z  # public: void __cdecl ya::Node::setParent(struct ya::Node * __ptr64) __ptr64
 ?setParent@Node@ya@@QEAAXPEAU12@_K@Z  # public: void __cdecl ya::Node::setParent(struct ya::Node * __ptr64,unsigned __in
+
+# --- static data (2) ---
+?NPOS@Node@ya@@2_KB  # public: static unsigned __int64 const ya::Node::NPOS
+?_reflect_helper_instance@Node@ya@@0Ureflection_detail@12@A  # private: static struct ya::Node::reflection_detail ya::Node::_reflect_helper_ins
+
+# --- vtable (1) ---
+??_7Node@ya@@6B@  # const ya::Node::`vftable'

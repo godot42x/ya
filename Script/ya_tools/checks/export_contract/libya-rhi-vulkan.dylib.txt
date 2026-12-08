@@ -1,48 +1,16 @@
-#   compared: suppressing them would need a hand-kept symbol list.
-#   packages keep the visibility they were compiled with. Recorded, never
-# Every line below is a symbol this module deliberately exports. The gate
 # export-contract: libya-rhi-vulkan.dylib
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
-# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 363 symbols from statically linked
-guard variable for ya::reflection::Meta::ManipulateSpec::name
-typeinfo for ya::VulkanCommandSink
-typeinfo for ya::VulkanComputePipeline
-typeinfo for ya::VulkanDescriptorPool
-typeinfo for ya::VulkanDescriptorSetLayout
-typeinfo for ya::VulkanFrameBuffer
-typeinfo for ya::VulkanMeshPipeline
-typeinfo for ya::VulkanPipeline
-typeinfo for ya::VulkanRender
-typeinfo for ya::VulkanRenderPass
-typeinfo for ya::VulkanRenderResourceFactory
-typeinfo for ya::VulkanRenderSurfaceContext
-typeinfo for ya::VulkanSwapChain
-typeinfo name for ya::VulkanCommandSink
-typeinfo name for ya::VulkanComputePipeline
-typeinfo name for ya::VulkanDescriptorPool
-typeinfo name for ya::VulkanDescriptorSetLayout
-typeinfo name for ya::VulkanFrameBuffer
-typeinfo name for ya::VulkanMeshPipeline
-typeinfo name for ya::VulkanPipeline
-typeinfo name for ya::VulkanRender
-typeinfo name for ya::VulkanRenderPass
-typeinfo name for ya::VulkanRenderResourceFactory
-typeinfo name for ya::VulkanRenderSurfaceContext
-typeinfo name for ya::VulkanSwapChain
-vtable for ya::VulkanCommandSink
-vtable for ya::VulkanComputePipeline
-vtable for ya::VulkanDescriptorPool
-vtable for ya::VulkanDescriptorSetLayout
-vtable for ya::VulkanFrameBuffer
-vtable for ya::VulkanMeshPipeline
-vtable for ya::VulkanPipeline
-vtable for ya::VulkanRender
-vtable for ya::VulkanRenderPass
-vtable for ya::VulkanRenderResourceFactory
-vtable for ya::VulkanRenderSurfaceContext
-vtable for ya::VulkanSwapChain
+#   packages keep the visibility they were compiled with. Recorded, never
+#   compared: suppressing them would need a hand-kept symbol list.
+# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (229) ---
 ya::VulkanCommandPool::VulkanCommandPool(ya::VulkanRender*, ya::VulkanQueue*, unsigned int)
 ya::VulkanCommandPool::allocateCommandBuffer(VkCommandBufferLevel, VkCommandBuffer_T*&)
 ya::VulkanCommandPool::cleanup()
@@ -272,3 +240,46 @@ ya::VulkanSwapChain::setupQueueFamilySharing(VkSharingMode&, unsigned int&, unsi
 ya::VulkanSwapChain::validateExtent(VkExtent2D const&) const
 ya::VulkanSwapChain::~VulkanSwapChain()
 ya::reflection::Meta::ManipulateSpec::name
+
+# --- vtable (12) ---
+vtable for ya::VulkanCommandSink
+vtable for ya::VulkanComputePipeline
+vtable for ya::VulkanDescriptorPool
+vtable for ya::VulkanDescriptorSetLayout
+vtable for ya::VulkanFrameBuffer
+vtable for ya::VulkanMeshPipeline
+vtable for ya::VulkanPipeline
+vtable for ya::VulkanRender
+vtable for ya::VulkanRenderPass
+vtable for ya::VulkanRenderResourceFactory
+vtable for ya::VulkanRenderSurfaceContext
+vtable for ya::VulkanSwapChain
+
+# --- rtti (24) ---
+typeinfo for ya::VulkanCommandSink
+typeinfo for ya::VulkanComputePipeline
+typeinfo for ya::VulkanDescriptorPool
+typeinfo for ya::VulkanDescriptorSetLayout
+typeinfo for ya::VulkanFrameBuffer
+typeinfo for ya::VulkanMeshPipeline
+typeinfo for ya::VulkanPipeline
+typeinfo for ya::VulkanRender
+typeinfo for ya::VulkanRenderPass
+typeinfo for ya::VulkanRenderResourceFactory
+typeinfo for ya::VulkanRenderSurfaceContext
+typeinfo for ya::VulkanSwapChain
+typeinfo name for ya::VulkanCommandSink
+typeinfo name for ya::VulkanComputePipeline
+typeinfo name for ya::VulkanDescriptorPool
+typeinfo name for ya::VulkanDescriptorSetLayout
+typeinfo name for ya::VulkanFrameBuffer
+typeinfo name for ya::VulkanMeshPipeline
+typeinfo name for ya::VulkanPipeline
+typeinfo name for ya::VulkanRender
+typeinfo name for ya::VulkanRenderPass
+typeinfo name for ya::VulkanRenderResourceFactory
+typeinfo name for ya::VulkanRenderSurfaceContext
+typeinfo name for ya::VulkanSwapChain
+
+# --- init guard (1) ---
+guard variable for ya::reflection::Meta::ManipulateSpec::name

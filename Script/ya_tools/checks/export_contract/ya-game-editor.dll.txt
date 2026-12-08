@@ -1,11 +1,16 @@
 # export-contract: ya-game-editor.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 1 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (867) ---
 ??0EditorAnimationSetTab@ya@@QEAA@AEAUEditorLayer@1@@Z  # public: __cdecl ya::EditorAnimationSetTab::EditorAnimationSetTab(struct ya::Edit
 ??0EditorAutoPropertySection@ya@@QEAA@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@VPropertyGraph@1@PEAVUndoStack@1@0V?$function@$$A6AX_KV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$function@$$A6AXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@2@@Z@3@V?$function@$$A6AXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z@3@@Z  # public: __cdecl ya::EditorAutoPropertySection::EditorAutoPropertySection(class s
 ??0EditorComponentSectionRegistry@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::EditorComponentSectionRegistry::EditorComponentSectionRegist
@@ -140,17 +145,6 @@
 ??4PropertyHandle@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::PropertyHandle & __ptr64 __cdecl ya::PropertyHandle::operator=
 ??4SpriteAnimationSetEditModel@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::SpriteAnimationSetEditModel & __ptr64 __cdecl ya::SpriteAnimat
 ??4SpriteAnimationSetEditModel@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::SpriteAnimationSetEditModel & __ptr64 __cdecl ya::SpriteAnimat
-??_7EditorAnimationSetTab@ya@@6B@  # const ya::EditorAnimationSetTab::`vftable'
-??_7EditorAutoPropertySection@ya@@6B@  # const ya::EditorAutoPropertySection::`vftable'
-??_7EditorMeshRendererSection@ya@@6B@  # const ya::EditorMeshRendererSection::`vftable'
-??_7EditorSequenceTab@ya@@6B@  # const ya::EditorSequenceTab::`vftable'
-??_7EditorSpriteAnimationSection@ya@@6B@  # const ya::EditorSpriteAnimationSection::`vftable'
-??_7EditorSurface@ya@@6B@  # const ya::EditorSurface::`vftable'
-??_7EditorViewProducer@ya@@6B@  # const ya::EditorViewProducer::`vftable'
-??_7EditorViewportTab@ya@@6BIEditorViewportHost@1@@  # const ya::EditorViewportTab::`vftable'{for `ya::IEditorViewportHost'}
-??_7EditorViewportTab@ya@@6BUICompoundWidget@1@@  # const ya::EditorViewportTab::`vftable'{for `ya::UICompoundWidget'}
-??_7UISpriteAnimAtlasGrid@ya@@6B@  # const ya::UISpriteAnimAtlasGrid::`vftable'
-??_7UISpriteAnimPreview@ya@@6B@  # const ya::UISpriteAnimPreview::`vftable'
 ??_FEditorSequencePlayer@ya@@QEAAXXZ  # public: void __cdecl ya::EditorSequencePlayer::`default constructor closure'(voi
 ??_FEditorWindowSession@ya@@QEAAXXZ  # public: void __cdecl ya::EditorWindowSession::`default constructor closure'(void
 ?abandonDocument@EditorUIDesignerSession@ya@@QEAAXXZ  # public: void __cdecl ya::EditorUIDesignerSession::abandonDocument(void) __ptr64
@@ -526,15 +520,6 @@
 ?isViewportOverlayActive@EditorWindowSession@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorWindowSession::isViewportOverlayActive(void)const
 ?isViewportShown@EditorLayer@ya@@QEBA_NXZ  # public: bool __cdecl ya::EditorLayer::isViewportShown(void)const __ptr64
 ?isWorldPoint@EditorViewportTab@ya@@UEBA_NAEBU?$vec@$01M$0A@@glm@@@Z  # public: virtual bool __cdecl ya::EditorViewportTab::isWorldPoint(struct glm::vec
-?kAuthoringLocalId@EditorViewProducer@ya@@2IB  # public: static unsigned int const ya::EditorViewProducer::kAuthoringLocalId
-?kOwnedLocalIds@EditorViewProducer@ya@@2QBIB  # public: static unsigned int const * const ya::EditorViewProducer::kOwnedLocalIds
-?kPreviewLocalId@EditorViewProducer@ya@@2IB  # public: static unsigned int const ya::EditorViewProducer::kPreviewLocalId
-?kResizeHandleBottom@EditorUIDesignerSession@ya@@2EB  # public: static unsigned char const ya::EditorUIDesignerSession::kResizeHandleBot
-?kResizeHandleLeft@EditorUIDesignerSession@ya@@2EB  # public: static unsigned char const ya::EditorUIDesignerSession::kResizeHandleLef
-?kResizeHandleRight@EditorUIDesignerSession@ya@@2EB  # public: static unsigned char const ya::EditorUIDesignerSession::kResizeHandleRig
-?kResizeHandleTop@EditorUIDesignerSession@ya@@2EB  # public: static unsigned char const ya::EditorUIDesignerSession::kResizeHandleTop
-?kSnapGridSize@EditorUIDesignerSession@ya@@0MB  # private: static float const ya::EditorUIDesignerSession::kSnapGridSize
-?kViewOwner@EditorViewProducer@ya@@2IB  # public: static unsigned int const ya::EditorViewProducer::kViewOwner
 ?layoutDocumentForPlacement@EditorDockWorkspace@ya@@SA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBV345@W4EEditorTabPlacement@2@@Z  # public: static class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class
 ?load@EditorSequencePlayer@ya@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEAUScene@2@V34@@Z  # public: bool __cdecl ya::EditorSequencePlayer::load(class std::basic_string<char
 ?loadConfig@FileExplorer@ya@@QEAAXXZ  # public: void __cdecl ya::FileExplorer::loadConfig(void) __ptr64
@@ -893,3 +878,27 @@
 ?windowRootDock@EditorSurface@ya@@QEBAPEAUFDockContext@2@XZ  # public: struct ya::FDockContext * __ptr64 __cdecl ya::EditorSurface::windowRootD
 ?windowRootDockPtr@EditorSurface@ya@@QEBA?AV?$shared_ptr@UFDockContext@ya@@@std@@XZ  # public: class std::shared_ptr<struct ya::FDockContext> __cdecl ya::EditorSurface
 ?workspaceHoldingTab@EditorDockWorkspace@ya@@AEBAPEAV12@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # private: class ya::EditorDockWorkspace * __ptr64 __cdecl ya::EditorDockWorkspace
+
+# --- static data (9) ---
+?kAuthoringLocalId@EditorViewProducer@ya@@2IB  # public: static unsigned int const ya::EditorViewProducer::kAuthoringLocalId
+?kOwnedLocalIds@EditorViewProducer@ya@@2QBIB  # public: static unsigned int const * const ya::EditorViewProducer::kOwnedLocalIds
+?kPreviewLocalId@EditorViewProducer@ya@@2IB  # public: static unsigned int const ya::EditorViewProducer::kPreviewLocalId
+?kResizeHandleBottom@EditorUIDesignerSession@ya@@2EB  # public: static unsigned char const ya::EditorUIDesignerSession::kResizeHandleBot
+?kResizeHandleLeft@EditorUIDesignerSession@ya@@2EB  # public: static unsigned char const ya::EditorUIDesignerSession::kResizeHandleLef
+?kResizeHandleRight@EditorUIDesignerSession@ya@@2EB  # public: static unsigned char const ya::EditorUIDesignerSession::kResizeHandleRig
+?kResizeHandleTop@EditorUIDesignerSession@ya@@2EB  # public: static unsigned char const ya::EditorUIDesignerSession::kResizeHandleTop
+?kSnapGridSize@EditorUIDesignerSession@ya@@0MB  # private: static float const ya::EditorUIDesignerSession::kSnapGridSize
+?kViewOwner@EditorViewProducer@ya@@2IB  # public: static unsigned int const ya::EditorViewProducer::kViewOwner
+
+# --- vtable (11) ---
+??_7EditorAnimationSetTab@ya@@6B@  # const ya::EditorAnimationSetTab::`vftable'
+??_7EditorAutoPropertySection@ya@@6B@  # const ya::EditorAutoPropertySection::`vftable'
+??_7EditorMeshRendererSection@ya@@6B@  # const ya::EditorMeshRendererSection::`vftable'
+??_7EditorSequenceTab@ya@@6B@  # const ya::EditorSequenceTab::`vftable'
+??_7EditorSpriteAnimationSection@ya@@6B@  # const ya::EditorSpriteAnimationSection::`vftable'
+??_7EditorSurface@ya@@6B@  # const ya::EditorSurface::`vftable'
+??_7EditorViewProducer@ya@@6B@  # const ya::EditorViewProducer::`vftable'
+??_7EditorViewportTab@ya@@6BIEditorViewportHost@1@@  # const ya::EditorViewportTab::`vftable'{for `ya::IEditorViewportHost'}
+??_7EditorViewportTab@ya@@6BUICompoundWidget@1@@  # const ya::EditorViewportTab::`vftable'{for `ya::UICompoundWidget'}
+??_7UISpriteAnimAtlasGrid@ya@@6B@  # const ya::UISpriteAnimAtlasGrid::`vftable'
+??_7UISpriteAnimPreview@ya@@6B@  # const ya::UISpriteAnimPreview::`vftable'

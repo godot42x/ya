@@ -1,11 +1,16 @@
 # export-contract: ya-ecs-systems.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (105) ---
 ??0CameraComponent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::CameraComponent::CameraComponent(struct ya::CameraComponent 
 ??0CameraComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::CameraComponent::CameraComponent(struct ya::CameraComponent 
 ??0CameraComponent@ya@@QEAA@XZ  # public: __cdecl ya::CameraComponent::CameraComponent(void) __ptr64
@@ -56,19 +61,8 @@
 ??4TerrainComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::TerrainComponent & __ptr64 __cdecl ya::TerrainComponent::oper
 ??4TransformSystem@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::TransformSystem & __ptr64 __cdecl ya::TransformSystem::operat
 ??4TransformSystem@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::TransformSystem & __ptr64 __cdecl ya::TransformSystem::operat
-??_7CameraComponent@ya@@6B@  # const ya::CameraComponent::`vftable'
-??_7FreeCameraController@ya@@6B@  # const ya::FreeCameraController::`vftable'
-??_7IScriptPropertyPreview@ya@@6B@  # const ya::IScriptPropertyPreview::`vftable'
-??_7IUILogicAuthoring@ya@@6B@  # const ya::IUILogicAuthoring::`vftable'
-??_7IWorldScriptRuntime@ya@@6B@  # const ya::IWorldScriptRuntime::`vftable'
-??_7JSScriptingSystem@ya@@6B@  # const ya::JSScriptingSystem::`vftable'
-??_7SkeletonAnimationSystem@ya@@6B@  # const ya::SkeletonAnimationSystem::`vftable'
-??_7TerrainComponent@ya@@6B@  # const ya::TerrainComponent::`vftable'
-??_7TransformSystem@ya@@6B@  # const ya::TransformSystem::`vftable'
 ?__ensure_reflection_registered@CameraComponent@ya@@SAXXZ  # public: static void __cdecl ya::CameraComponent::__ensure_reflection_registered(
 ?__ensure_reflection_registered@TerrainComponent@ya@@SAXXZ  # public: static void __cdecl ya::TerrainComponent::__ensure_reflection_registered
-?_reflect_helper_instance@CameraComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::CameraComponent::reflection_detail ya::CameraComponen
-?_reflect_helper_instance@TerrainComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::TerrainComponent::reflection_detail ya::TerrainCompon
 ?buildCameraRenderMatrices@ya@@YA?AUCameraRenderMatrices@1@AEBUCameraComponent@1@PEAUEntity@1@U?$vec@$01M$0A@@glm@@@Z  # struct ya::CameraRenderMatrices __cdecl ya::buildCameraRenderMatrices(struct ya:
 ?buildCommandList@JSScriptingSystem@ya@@QEBA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@XZ  # public: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::v
 ?cameraViewFromOwner@ya@@YA?AU?$mat@$03$03M$0A@@glm@@PEAUEntity@1@@Z  # struct glm::mat<4,4,float,0> __cdecl ya::cameraViewFromOwner(struct ya::Entity *
@@ -122,3 +116,18 @@
 ?updateFlatTransforms@TransformSystem@ya@@AEAAXPEAUScene@2@@Z  # private: void __cdecl ya::TransformSystem::updateFlatTransforms(struct ya::Scene
 ?updateNode3D@TransformSystem@ya@@AEAAXPEAUNode3D@2@PEBU?$mat@$03$03M$0A@@glm@@@Z  # private: void __cdecl ya::TransformSystem::updateNode3D(struct ya::Node3D * __pt
 ?updateNodeTree@TransformSystem@ya@@AEAAXPEAUNode@2@PEBU?$mat@$03$03M$0A@@glm@@@Z  # private: void __cdecl ya::TransformSystem::updateNodeTree(struct ya::Node * __pt
+
+# --- static data (2) ---
+?_reflect_helper_instance@CameraComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::CameraComponent::reflection_detail ya::CameraComponen
+?_reflect_helper_instance@TerrainComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::TerrainComponent::reflection_detail ya::TerrainCompon
+
+# --- vtable (9) ---
+??_7CameraComponent@ya@@6B@  # const ya::CameraComponent::`vftable'
+??_7FreeCameraController@ya@@6B@  # const ya::FreeCameraController::`vftable'
+??_7IScriptPropertyPreview@ya@@6B@  # const ya::IScriptPropertyPreview::`vftable'
+??_7IUILogicAuthoring@ya@@6B@  # const ya::IUILogicAuthoring::`vftable'
+??_7IWorldScriptRuntime@ya@@6B@  # const ya::IWorldScriptRuntime::`vftable'
+??_7JSScriptingSystem@ya@@6B@  # const ya::JSScriptingSystem::`vftable'
+??_7SkeletonAnimationSystem@ya@@6B@  # const ya::SkeletonAnimationSystem::`vftable'
+??_7TerrainComponent@ya@@6B@  # const ya::TerrainComponent::`vftable'
+??_7TransformSystem@ya@@6B@  # const ya::TransformSystem::`vftable'

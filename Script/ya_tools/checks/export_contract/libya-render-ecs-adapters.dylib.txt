@@ -1,35 +1,16 @@
 # export-contract: libya-render-ecs-adapters.dylib
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 20 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
-guard variable for ya::AssetRefBase::_reflect_helper_instance
-guard variable for ya::BillboardComponent::_reflect_helper_instance
-guard variable for ya::CameraComponent::_reflect_helper_instance
-guard variable for ya::Entity::_reflect_helper_instance
-guard variable for ya::FPBRFamilyParams::_reflect_helper_instance
-guard variable for ya::FPhongFamilyParams::_reflect_helper_instance
-guard variable for ya::FUnlitFamilyParams::_reflect_helper_instance
-guard variable for ya::MaterialAssetRef::_reflect_helper_instance
-guard variable for ya::MeshAssetRef::_reflect_helper_instance
-guard variable for ya::MeshRendererComponent::_reflect_helper_instance
-guard variable for ya::Node3D::_reflect_helper_instance
-guard variable for ya::Node::_reflect_helper_instance
-guard variable for ya::Scene::_reflect_helper_instance
-guard variable for ya::SkinnedMeshRendererComponent::_reflect_helper_instance
-guard variable for ya::Sprite2DComponent::_reflect_helper_instance
-guard variable for ya::TerrainComponent::_reflect_helper_instance
-guard variable for ya::TextureRef::_reflect_helper_instance
-guard variable for ya::reflection::Meta::ManipulateSpec::name
-typeinfo for ya::CompanionManager
-typeinfo for ya::MaterialRenderLinkageRule
-typeinfo name for ya::CompanionManager
-typeinfo name for ya::MaterialRenderLinkageRule
-vtable for ya::CompanionManager
-vtable for ya::MaterialRenderLinkageRule
+
+# --- function (45) ---
 ya::CompanionManager::CompanionManager(ya::LinkageFramework*)
 ya::CompanionManager::CompanionManager(ya::LinkageFramework*)
 ya::CompanionManager::activeSpec(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const&, entt::entity)
@@ -75,3 +56,33 @@ ya::makeDirectionalLightCompanionSpec(ya::LightBillboardConfig const&)
 ya::makePointLightCompanionSpec(ya::LightBillboardConfig const&)
 ya::makeSpotLightCompanionSpec(ya::LightBillboardConfig const&)
 ya::reflection::Meta::ManipulateSpec::name
+
+# --- vtable (2) ---
+vtable for ya::CompanionManager
+vtable for ya::MaterialRenderLinkageRule
+
+# --- rtti (4) ---
+typeinfo for ya::CompanionManager
+typeinfo for ya::MaterialRenderLinkageRule
+typeinfo name for ya::CompanionManager
+typeinfo name for ya::MaterialRenderLinkageRule
+
+# --- init guard (18) ---
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::BillboardComponent::_reflect_helper_instance
+guard variable for ya::CameraComponent::_reflect_helper_instance
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::FPBRFamilyParams::_reflect_helper_instance
+guard variable for ya::FPhongFamilyParams::_reflect_helper_instance
+guard variable for ya::FUnlitFamilyParams::_reflect_helper_instance
+guard variable for ya::MaterialAssetRef::_reflect_helper_instance
+guard variable for ya::MeshAssetRef::_reflect_helper_instance
+guard variable for ya::MeshRendererComponent::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::Scene::_reflect_helper_instance
+guard variable for ya::SkinnedMeshRendererComponent::_reflect_helper_instance
+guard variable for ya::Sprite2DComponent::_reflect_helper_instance
+guard variable for ya::TerrainComponent::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name

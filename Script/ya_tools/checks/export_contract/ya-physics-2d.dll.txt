@@ -1,11 +1,16 @@
 # export-contract: ya-physics-2d.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (35) ---
 ??0Collider2DComponent@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::Collider2DComponent::Collider2DComponent(struct ya::Collider
 ??0Collider2DComponent@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::Collider2DComponent::Collider2DComponent(struct ya::Collider
 ??0Collider2DComponent@ya@@QEAA@XZ  # public: __cdecl ya::Collider2DComponent::Collider2DComponent(void) __ptr64
@@ -20,13 +25,8 @@
 ??4Collider2DComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::Collider2DComponent & __ptr64 __cdecl ya::Collider2DComponent
 ??4RigidBody2DComponent@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::RigidBody2DComponent & __ptr64 __cdecl ya::RigidBody2DCompone
 ??4RigidBody2DComponent@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::RigidBody2DComponent & __ptr64 __cdecl ya::RigidBody2DCompone
-??_7Collider2DComponent@ya@@6B@  # const ya::Collider2DComponent::`vftable'
-??_7Physics2DSystem@ya@@6B@  # const ya::Physics2DSystem::`vftable'
-??_7RigidBody2DComponent@ya@@6B@  # const ya::RigidBody2DComponent::`vftable'
 ?__ensure_reflection_registered@Collider2DComponent@ya@@SAXXZ  # public: static void __cdecl ya::Collider2DComponent::__ensure_reflection_registe
 ?__ensure_reflection_registered@RigidBody2DComponent@ya@@SAXXZ  # public: static void __cdecl ya::RigidBody2DComponent::__ensure_reflection_regist
-?_reflect_helper_instance@Collider2DComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::Collider2DComponent::reflection_detail ya::Collider2D
-?_reflect_helper_instance@RigidBody2DComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::RigidBody2DComponent::reflection_detail ya::RigidBody
 ?adoptActiveScene@Physics2DSystem@ya@@AEAAPEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@XZ  # private: class entt::basic_registry<enum entt::entity,class std::allocator<enum 
 ?applyImpulse@Physics2DSystem@ya@@QEAAXIU?$vec@$01M$0A@@glm@@@Z  # public: void __cdecl ya::Physics2DSystem::applyImpulse(unsigned int,struct glm::
 ?bodyVelocity@Physics2DSystem@ya@@QEBA?AU?$vec@$01M$0A@@glm@@I@Z  # public: struct glm::vec<2,float,0> __cdecl ya::Physics2DSystem::bodyVelocity(uns
@@ -34,7 +34,6 @@
 ?collectContacts@Physics2DSystem@ya@@AEAAXXZ  # private: void __cdecl ya::Physics2DSystem::collectContacts(void) __ptr64
 ?contacts@Physics2DSystem@ya@@QEBAAEBV?$vector@UContact2D@ya@@V?$allocator@UContact2D@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::Contact2D,class std::allocator<struct ya::C
 ?init@Physics2DSystem@ya@@UEAAXXZ  # public: virtual void __cdecl ya::Physics2DSystem::init(void) __ptr64
-?kFixedDeltaTime@Physics2DSystem@ya@@0MB  # private: static float const ya::Physics2DSystem::kFixedDeltaTime
 ?onAppStateChanged@Physics2DSystem@ya@@AEAAXW4AppState@2@@Z  # private: void __cdecl ya::Physics2DSystem::onAppStateChanged(enum ya::AppState) 
 ?onSceneActivated@Physics2DSystem@ya@@AEAAXPEAUScene@2@@Z  # private: void __cdecl ya::Physics2DSystem::onSceneActivated(struct ya::Scene * _
 ?onSceneDestroyed@Physics2DSystem@ya@@AEAAXPEAUScene@2@@Z  # private: void __cdecl ya::Physics2DSystem::onSceneDestroyed(struct ya::Scene * _
@@ -47,3 +46,13 @@
 ?shutdown@Physics2DSystem@ya@@UEAAXXZ  # public: virtual void __cdecl ya::Physics2DSystem::shutdown(void) __ptr64
 ?syncSceneState@Physics2DSystem@ya@@QEAAXXZ  # public: void __cdecl ya::Physics2DSystem::syncSceneState(void) __ptr64
 ?writebackTransforms@Physics2DSystem@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@@Z  # private: void __cdecl ya::Physics2DSystem::writebackTransforms(class entt::basic
+
+# --- static data (3) ---
+?_reflect_helper_instance@Collider2DComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::Collider2DComponent::reflection_detail ya::Collider2D
+?_reflect_helper_instance@RigidBody2DComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::RigidBody2DComponent::reflection_detail ya::RigidBody
+?kFixedDeltaTime@Physics2DSystem@ya@@0MB  # private: static float const ya::Physics2DSystem::kFixedDeltaTime
+
+# --- vtable (3) ---
+??_7Collider2DComponent@ya@@6B@  # const ya::Collider2DComponent::`vftable'
+??_7Physics2DSystem@ya@@6B@  # const ya::Physics2DSystem::`vftable'
+??_7RigidBody2DComponent@ya@@6B@  # const ya::RigidBody2DComponent::`vftable'

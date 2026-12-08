@@ -1,11 +1,16 @@
 # export-contract: ya-resource-runtime.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (88) ---
 ??0AssetDerivedManager@ya@@QEAA@Vpath@filesystem@std@@@Z  # public: __cdecl ya::AssetDerivedManager::AssetDerivedManager(class std::filesyst
 ??0AssetManager@ya@@QEAA@XZ  # public: __cdecl ya::AssetManager::AssetManager(void) __ptr64
 ??0Mesh@ya@@AEAA@AEAUIRender@1@AEBUEngineMeshData@1@@Z  # private: __cdecl ya::Mesh::Mesh(struct ya::IRender & __ptr64,struct ya::EngineMe
@@ -16,8 +21,6 @@
 ??1Mesh@ya@@QEAA@XZ  # public: __cdecl ya::Mesh::~Mesh(void) __ptr64
 ??1PrimitiveMeshCache@ya@@EEAA@XZ  # private: virtual __cdecl ya::PrimitiveMeshCache::~PrimitiveMeshCache(void) __ptr
 ??4Mesh@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::Mesh & __ptr64 __cdecl ya::Mesh::operator=(struct ya::Mesh co
-??_7AssetManager@ya@@6B@  # const ya::AssetManager::`vftable'
-??_7PrimitiveMeshCache@ya@@6B@  # const ya::PrimitiveMeshCache::`vftable'
 ??_FAssetDerivedManager@ya@@QEAAXXZ  # public: void __cdecl ya::AssetDerivedManager::`default constructor closure'(void
 ?acquire@AssetDerivedManager@ya@@QEAA?AV?$shared_ptr@$$CBUAssetSlotBase@ya@@@std@@AEBUAssetRecord@2@_KAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@_NAEAV64@@Z  # public: class std::shared_ptr<struct ya::AssetSlotBase const > __cdecl ya::Asset
 ?acquireDerivedAssetSlot@AssetManager@ya@@QEAA?AV?$shared_ptr@$$CBUAssetSlotBase@ya@@@std@@AEBUAssetRecord@2@_KAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@_NAEAV64@@Z  # public: class std::shared_ptr<struct ya::AssetSlotBase const > __cdecl ya::Asset
@@ -96,3 +99,7 @@
 ?texturePayloadTypeName@AssetManager@ya@@SAPEBDW4AssetTexturePayloadType@2@@Z  # public: static char const * __ptr64 __cdecl ya::AssetManager::texturePayloadType
 ?textureSourceKindName@AssetManager@ya@@SAPEBDW4AssetTextureSourceKind@2@@Z  # public: static char const * __ptr64 __cdecl ya::AssetManager::textureSourceKindN
 ?unload@AssetManager@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::AssetManager::unload(class std::basic_string<char,struc
+
+# --- vtable (2) ---
+??_7AssetManager@ya@@6B@  # const ya::AssetManager::`vftable'
+??_7PrimitiveMeshCache@ya@@6B@  # const ya::PrimitiveMeshCache::`vftable'

@@ -1,11 +1,39 @@
 # export-contract: libya-resource-import.dylib
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 953 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (11) ---
+ya::AssimpAssetImporter::import(ya::FAssetImportContext&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
+ya::AssimpAssetImporter::settingsType() const
+ya::AssimpAssetImporter::typeName() const
+ya::AssimpAssetImporter::version() const
+ya::GltfAssetImporter::import(ya::FAssetImportContext&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
+ya::GltfAssetImporter::settingsType() const
+ya::GltfAssetImporter::typeName() const
+ya::GltfAssetImporter::version() const
+ya::reflection::Meta::ManipulateSpec::name
+ya::registerAssimpAssetImporter()
+ya::registerGltfAssetImporter()
+
+# --- vtable (2) ---
+vtable for ya::AssimpAssetImporter
+vtable for ya::GltfAssetImporter
+
+# --- rtti (4) ---
+typeinfo for ya::AssimpAssetImporter
+typeinfo for ya::GltfAssetImporter
+typeinfo name for ya::AssimpAssetImporter
+typeinfo name for ya::GltfAssetImporter
+
+# --- init guard (12) ---
 guard variable for ya::AssetRefBase::_reflect_helper_instance
 guard variable for ya::FPBRFamilyParams::_reflect_helper_instance
 guard variable for ya::FPhongFamilyParams::_reflect_helper_instance
@@ -18,20 +46,3 @@ guard variable for ya::PrefabAssetRef::_reflect_helper_instance
 guard variable for ya::SkinnedMeshRendererComponent::_reflect_helper_instance
 guard variable for ya::TextureRef::_reflect_helper_instance
 guard variable for ya::reflection::Meta::ManipulateSpec::name
-typeinfo for ya::AssimpAssetImporter
-typeinfo for ya::GltfAssetImporter
-typeinfo name for ya::AssimpAssetImporter
-typeinfo name for ya::GltfAssetImporter
-vtable for ya::AssimpAssetImporter
-vtable for ya::GltfAssetImporter
-ya::AssimpAssetImporter::import(ya::FAssetImportContext&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
-ya::AssimpAssetImporter::settingsType() const
-ya::AssimpAssetImporter::typeName() const
-ya::AssimpAssetImporter::version() const
-ya::GltfAssetImporter::import(ya::FAssetImportContext&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
-ya::GltfAssetImporter::settingsType() const
-ya::GltfAssetImporter::typeName() const
-ya::GltfAssetImporter::version() const
-ya::reflection::Meta::ManipulateSpec::name
-ya::registerAssimpAssetImporter()
-ya::registerGltfAssetImporter()

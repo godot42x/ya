@@ -1,11 +1,16 @@
 # export-contract: ya-audio.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (26) ---
 ??0?$AssetRef@UAudioClip@ya@@@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::AssetRef<struct ya::AudioClip>::AssetRef<struct ya::AudioCli
 ??0?$AssetRef@UAudioClip@ya@@@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::AssetRef<struct ya::AudioClip>::AssetRef<struct ya::AudioCli
 ??0?$AssetRef@UAudioClip@ya@@@ya@@QEAA@XZ  # public: __cdecl ya::AssetRef<struct ya::AudioClip>::AssetRef<struct ya::AudioCli
@@ -23,11 +28,7 @@
 ??4AudioAssetRef@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::AudioAssetRef & __ptr64 __cdecl ya::AudioAssetRef::operator=(
 ??4AudioAssetRef@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::AudioAssetRef & __ptr64 __cdecl ya::AudioAssetRef::operator=(
 ??4AudioSystem@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::AudioSystem & __ptr64 __cdecl ya::AudioSystem::operator=(class
-??_7?$AssetRef@UAudioClip@ya@@@ya@@6B@  # const ya::AssetRef<struct ya::AudioClip>::`vftable'
-??_7AudioAssetRef@ya@@6B@  # const ya::AudioAssetRef::`vftable'
-??_7AudioSystem@ya@@6B@  # const ya::AudioSystem::`vftable'
 ?__ensure_reflection_registered@AudioAssetRef@ya@@SAXXZ  # public: static void __cdecl ya::AudioAssetRef::__ensure_reflection_registered(vo
-?_reflect_helper_instance@AudioAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::AudioAssetRef::reflection_detail ya::AudioAssetRef::_
 ?assetTypeDesc@AudioAssetRef@ya@@UEBA?AUAssetTypeDesc@2@XZ  # public: virtual struct ya::AssetTypeDesc __cdecl ya::AudioAssetRef::assetTypeDes
 ?get@?$AssetRef@UAudioClip@ya@@@ya@@QEBAPEAUAudioClip@2@XZ  # public: struct ya::AudioClip * __ptr64 __cdecl ya::AssetRef<struct ya::AudioClip
 ?get@AudioSystem@ya@@SAAEAV12@XZ  # public: static class ya::AudioSystem & __ptr64 __cdecl ya::AudioSystem::get(void
@@ -36,3 +37,11 @@
 ?isLoaded@?$AssetRef@UAudioClip@ya@@@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRef<struct ya::AudioClip>::isLoaded(void)const __p
 ?isLoading@?$AssetRef@UAudioClip@ya@@@ya@@QEBA_NXZ  # public: bool __cdecl ya::AssetRef<struct ya::AudioClip>::isLoading(void)const __
 ?rebind@?$AssetRef@UAudioClip@ya@@@ya@@UEAAXXZ  # public: virtual void __cdecl ya::AssetRef<struct ya::AudioClip>::rebind(void) __
+
+# --- static data (1) ---
+?_reflect_helper_instance@AudioAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::AudioAssetRef::reflection_detail ya::AudioAssetRef::_
+
+# --- vtable (3) ---
+??_7?$AssetRef@UAudioClip@ya@@@ya@@6B@  # const ya::AssetRef<struct ya::AudioClip>::`vftable'
+??_7AudioAssetRef@ya@@6B@  # const ya::AudioAssetRef::`vftable'
+??_7AudioSystem@ya@@6B@  # const ya::AudioSystem::`vftable'

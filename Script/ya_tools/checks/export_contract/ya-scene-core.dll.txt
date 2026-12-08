@@ -1,11 +1,16 @@
 # export-contract: ya-scene-core.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (80) ---
 ??0ISceneLifecycleHost@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::ISceneLifecycleHost::ISceneLifecycleHost(struct ya::ISceneLi
 ??0ISceneLifecycleHost@ya@@QEAA@XZ  # public: __cdecl ya::ISceneLifecycleHost::ISceneLifecycleHost(void) __ptr64
 ??0Scene@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::Scene::Scene(class std::basic_string<char,struct std::char_t
@@ -24,10 +29,8 @@
 ??4SceneWidgetEntry@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SceneWidgetEntry & __ptr64 __cdecl ya::SceneWidgetEntry::oper
 ??4UIInstanceOverrideSet@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::UIInstanceOverrideSet & __ptr64 __cdecl ya::UIInstanceOverrid
 ??4UIInstanceOverrideSet@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::UIInstanceOverrideSet & __ptr64 __cdecl ya::UIInstanceOverrid
-??_7ISceneLifecycleHost@ya@@6B@  # const ya::ISceneLifecycleHost::`vftable'
 ??_FScene@ya@@QEAAXXZ  # public: void __cdecl ya::Scene::`default constructor closure'(void) __ptr64
 ?__ensure_reflection_registered@Scene@ya@@SAXXZ  # public: static void __cdecl ya::Scene::__ensure_reflection_registered(void)
-?_reflect_helper_instance@Scene@ya@@0Ureflection_detail@12@A  # private: static struct ya::Scene::reflection_detail ya::Scene::_reflect_helper_i
 ?addToScene@Scene@ya@@QEAAXPEAUNode@2@@Z  # public: void __cdecl ya::Scene::addToScene(struct ya::Node * __ptr64) __ptr64
 ?addWidgetEntry@Scene@ya@@QEAAXUSceneWidgetEntry@2@@Z  # public: void __cdecl ya::Scene::addWidgetEntry(struct ya::SceneWidgetEntry) __pt
 ?applyTo@UIInstanceOverrideSet@ya@@QEBA_NAEAUUIElement@2@@Z  # public: bool __cdecl ya::UIInstanceOverrideSet::applyTo(struct ya::UIElement & _
@@ -88,3 +91,9 @@
 ?setName@Scene@ya@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: void __cdecl ya::Scene::setName(class std::basic_string<char,struct std:
 ?toJson@SceneWidgetEntry@ya@@QEBA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@XZ  # public: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::v
 ?toJson@UIInstanceOverrideSet@ya@@QEBA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@XZ  # public: class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::v
+
+# --- static data (1) ---
+?_reflect_helper_instance@Scene@ya@@0Ureflection_detail@12@A  # private: static struct ya::Scene::reflection_detail ya::Scene::_reflect_helper_i
+
+# --- vtable (1) ---
+??_7ISceneLifecycleHost@ya@@6B@  # const ya::ISceneLifecycleHost::`vftable'

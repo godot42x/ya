@@ -1,11 +1,16 @@
 # export-contract: ya-gui-host.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (283) ---
 ??0GUIApp@ya@@QEAA@AEBUFGUIWindowHostConfig@1@AEAUIGUIAppDelegate@1@@Z  # public: __cdecl ya::GUIApp::GUIApp(struct ya::FGUIWindowHostConfig const & __ptr
 ??0GUIDragRouter@ya@@QEAA@XZ  # public: __cdecl ya::GUIDragRouter::GUIDragRouter(void) __ptr64
 ??0GUIHeadlessHost@ya@@QEAA@AEBUFGUIHeadlessHostConfig@1@AEAUIGUIAppDelegate@1@@Z  # public: __cdecl ya::GUIHeadlessHost::GUIHeadlessHost(struct ya::FGUIHeadlessHost
@@ -34,15 +39,6 @@
 ??4GUIWindowSession@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::GUIWindowSession & __ptr64 __cdecl ya::GUIWindowSession::opera
 ??4IGUIWindowCoordinator@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::IGUIWindowCoordinator & __ptr64 __cdecl ya::IGUIWindowCoordina
 ??4IGUIWindowSession@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::IGUIWindowSession & __ptr64 __cdecl ya::IGUIWindowSession::op
-??_7GUIApp@ya@@6B@  # const ya::GUIApp::`vftable'
-??_7GUIHeadlessHost@ya@@6B@  # const ya::GUIHeadlessHost::`vftable'
-??_7GUIWindowHost@ya@@6BIAppLoopDelegate@1@@  # const ya::GUIWindowHost::`vftable'{for `ya::IAppLoopDelegate'}
-??_7GUIWindowHost@ya@@6BIGUIWindowSession@1@@  # const ya::GUIWindowHost::`vftable'{for `ya::IGUIWindowSession'}
-??_7GUIWindowManager@ya@@6B@  # const ya::GUIWindowManager::`vftable'
-??_7GUIWindowSession@ya@@6B@  # const ya::GUIWindowSession::`vftable'
-??_7GuiBenchmarkRun@ya@@6B@  # const ya::GuiBenchmarkRun::`vftable'
-??_7IGUIWindowCoordinator@ya@@6B@  # const ya::IGUIWindowCoordinator::`vftable'
-??_7IGUIWindowSession@ya@@6B@  # const ya::IGUIWindowSession::`vftable'
 ?addWindow@NativeWindowManager@ya@@AEAAPEAUINativeWindow@2@V?$unique_ptr@UINativeWindow@ya@@U?$default_delete@UINativeWindow@ya@@@std@@@std@@_N@Z  # private: struct ya::INativeWindow * __ptr64 __cdecl ya::NativeWindowManager::add
 ?adoptCapture@GUIDragRouter@ya@@QEAAXXZ  # public: void __cdecl ya::GUIDragRouter::adoptCapture(void) __ptr64
 ?adoptDragSource@GUIApp@ya@@AEAAXXZ  # private: void __cdecl ya::GUIApp::adoptDragSource(void) __ptr64
@@ -298,3 +294,14 @@
 ?windowChrome@GUIWindowHost@ya@@QEBAAEBUFWindowChromeState@2@XZ  # public: struct ya::FWindowChromeState const & __ptr64 __cdecl ya::GUIWindowHost:
 ?windowCoordinator@GUIApp@ya@@QEAAAEAVIGUIWindowCoordinator@2@XZ  # public: class ya::IGUIWindowCoordinator & __ptr64 __cdecl ya::GUIApp::windowCoor
 ?windowCount@GUIApp@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::GUIApp::windowCount(void)const __ptr64
+
+# --- vtable (9) ---
+??_7GUIApp@ya@@6B@  # const ya::GUIApp::`vftable'
+??_7GUIHeadlessHost@ya@@6B@  # const ya::GUIHeadlessHost::`vftable'
+??_7GUIWindowHost@ya@@6BIAppLoopDelegate@1@@  # const ya::GUIWindowHost::`vftable'{for `ya::IAppLoopDelegate'}
+??_7GUIWindowHost@ya@@6BIGUIWindowSession@1@@  # const ya::GUIWindowHost::`vftable'{for `ya::IGUIWindowSession'}
+??_7GUIWindowManager@ya@@6B@  # const ya::GUIWindowManager::`vftable'
+??_7GUIWindowSession@ya@@6B@  # const ya::GUIWindowSession::`vftable'
+??_7GuiBenchmarkRun@ya@@6B@  # const ya::GuiBenchmarkRun::`vftable'
+??_7IGUIWindowCoordinator@ya@@6B@  # const ya::IGUIWindowCoordinator::`vftable'
+??_7IGUIWindowSession@ya@@6B@  # const ya::IGUIWindowSession::`vftable'

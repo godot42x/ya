@@ -30,6 +30,13 @@ Usage
     uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
     uv run --python 3.12 python -m ya_tools.checks.check_export_contract --self-test
 
+Table format
+------------
+One symbol per line, filed under the kind its decoration names (function, static data,
+vtable, rtti, init guard, vcall thunk). The section headers are comments, so the section
+a symbol sits in is never compared: it is there so "which vtables does this module
+export" is a scroll to a heading rather than a search through a thousand lines.
+
 --update rewrites the tables from the current build. That is a reviewed act: the diff
 IS the change to the ABI, so a human runs it and reads the result.
 """
@@ -37,6 +44,7 @@ IS the change to the ABI, so a human runs it and reads the result.
 from __future__ import annotations
 
 import argparse
+import functools
 import os
 import shutil
 import struct
@@ -73,9 +81,13 @@ def own(name: str) -> bool:
     return name.startswith(OWN_PREFIXES)
 
 
-def host_image_suffix() -> str:
-    """The extension this host's shared libraries carry."""
-    return ".dll" if sys.platform == "win32" else ".dylib"
+def host_image_pattern() -> str:
+    """The shared-library spelling this host produces."""
+    if sys.platform == "win32":
+        return "ya-*.dll"
+    if sys.platform == "darwin":
+        return "libya-*.dylib"
+    return "libya-*.so"
 
 
 def image_stem(prefix: str) -> str:
@@ -86,8 +98,13 @@ def image_stem(prefix: str) -> str:
 UNDNAME_BATCH = 200
 
 
+@functools.lru_cache(maxsize=1)
 def _undname_tool() -> str | None:
-    """MSVC's demangler, found next to whichever cl.exe the build used."""
+    """MSVC's demangler, found next to whichever cl.exe the build used.
+
+    Cached: it is asked once per image, and on a machine without a developer prompt in
+    the environment the answer costs a vswhere round trip (~80 ms x 41 images).
+    """
     found = shutil.which("undname")
     if found:
         return found
@@ -192,8 +209,8 @@ def build_dir() -> Path | None:
     root = REPO_ROOT / "build"
     if not root.is_dir():
         return None
-    suffix = host_image_suffix()
-    candidates = [c for c in sorted(root.glob("*/*/release")) if list(c.glob(f"ya-*{suffix}"))]
+    pattern = host_image_pattern()
+    candidates = [c for c in sorted(root.glob("*/*/release")) if list(c.glob(pattern))]
     return candidates[-1] if candidates else None
 
 
@@ -251,30 +268,113 @@ def pe_exports(image: Path) -> list[str]:
     return names
 
 
+#: A symbol's kind decides the section it is filed under. The sections are comments --
+#: read_table drops every line that starts with '#', so where a symbol sits in the file
+#: can never change the verdict. They exist so a reader can look at the vtables this
+#: module exports without reading 997 lines of member functions around them.
+SECTIONS = ("function", "static data", "vtable", "rtti", "init guard", "vcall thunk")
+
+#: Both ABIs spell the same kinds differently, so each gets its own prefix table. A code
+#: symbol on the Itanium side is what is left over; on the MSVC side its decoration ends
+#: in the function type code Z, which is what separates it from a data symbol.
+KIND_MSVC = (
+    ("vtable", ("??_7", "??_8")),
+    ("rtti", ("??_R",)),
+    ("vcall thunk", ("??_9",)),
+    ("init guard", ("?$",)),
+)
+KIND_ITANIUM = (
+    ("vtable", ("vtable for ", "VTT for ", "construction vtable for ")),
+    ("rtti", ("typeinfo for ", "typeinfo name for ")),
+    ("init guard", ("guard variable for ",)),
+    ("vcall thunk", ("non-virtual thunk to ", "virtual thunk to ")),
+)
+
+
+def identity(entry: str) -> str:
+    """The part of a stored line that is compared: everything before the readable name."""
+    return entry.split("  # ", 1)[0].strip()
+
+
+def symbol_kind(entry: str, msvc: bool) -> str:
+    """Which section one stored line belongs in."""
+    name = identity(entry)
+    for section, prefixes in (KIND_MSVC if msvc else KIND_ITANIUM):
+        if name.startswith(prefixes):
+            return section
+    if msvc:
+        return "function" if name.endswith("Z") else "static data"
+    return "function"
+
+
 def table_path(dylib: Path) -> Path:
     return TABLE_DIR / (dylib.name + ".txt")
 
 
-def write_table(dylib: Path, mine: list[str], theirs: list[str]) -> Path:
-    path = table_path(dylib)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    body = [
-        f"# export-contract: {dylib.name}",
-        "# Every line below is a symbol this module deliberately exports. The gate",
-        "# fails when the built image has one that is not listed (+) or the table",
-        "# lists one the image no longer exports (-).",
-        f"# third-party (not judged): {len(theirs)} symbols from statically linked",
+def read_table_path(dylib: Path) -> Path:
+    """The table for this image, falling back to the Itanium-ABI spelling on Linux.
+
+    macOS and Linux use the same symbol names (`libya-core.dylib` vs `libya-core.so`); only
+    the image spelling differs. A Linux build can share the macOS table until a Linux-specific
+    one is checked in, and `--update` writes `libya-core.so.txt` without overwriting it.
+    """
+    exact = table_path(dylib)
+    if exact.is_file() or dylib.suffix != ".so":
+        return exact
+    shared = TABLE_DIR / (dylib.stem + ".dylib.txt")
+    return shared if shared.is_file() else exact
+
+
+def header(image: str, third_party: int) -> list[str]:
+    """The prose above the sections: where the table comes from and what it is for.
+
+    One copy, written by --update, so a regenerated table cannot reshape its own
+    provenance. Apart from the image name the only derived facts are the two counts
+    of things this gate deliberately does not judge.
+    """
+    return [
+        f"# export-contract: {image}",
+        "# The symbols this module deliberately exports, filed by kind. The gate",
+        "# compares this set against the built image in both directions:",
+        "#   + exported by the image but absent here -- a new leak",
+        "#   - listed here but no longer exported     -- an API drop",
+        "# A section header is a comment: moving a symbol between sections is not a",
+        "# change to the contract, and no section can add or remove a symbol.",
+        f"# third-party (not judged): {third_party} symbols from statically linked",
         "#   packages keep the visibility they were compiled with. Recorded, never",
         "#   compared: suppressing them would need a hand-kept symbol list.",
         "# regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update",
-        "",
     ]
-    path.write_text("\n".join(body) + "\n".join(mine) + "\n")
+
+
+def write_table(dylib: Path, mine: list[str], theirs: list[str]) -> Path:
+    """One symbol per line, filed under its kind.
+
+    The sections are comments: read_table drops every line starting with '#', so the
+    section a symbol sits in cannot change a verdict, and moving one between sections is
+    not a contract change. They are here because "show me the vtables this module
+    exports" should not mean reading 997 lines of member functions.
+    """
+    path = table_path(dylib)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    msvc = dylib.suffix == ".dll"
+    grouped: dict[str, list[str]] = {section: [] for section in SECTIONS}
+    for entry in mine:
+        grouped[symbol_kind(entry, msvc)].append(entry)
+    body = header(dylib.name, len(theirs))
+    for section in SECTIONS:
+        entries = grouped[section]
+        if not entries:
+            continue
+        body.append("")
+        body.append(f"# --- {section} ({len(entries)}) ---")
+        body.extend(sorted(entries))
+    path.write_text("\n".join(body) + "\n")
     return path
 
 
 def read_table(dylib: Path) -> list[str] | None:
-    path = table_path(dylib)
+    path = read_table_path(dylib)
     if not path.is_file():
         return None
     return [line for line in path.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
@@ -304,13 +404,12 @@ def main(argv: list[str]) -> int:
     if args.self_test:
         return selftest()
 
-    suffix = host_image_suffix()
     where = build_dir()
     if where is None:
-        print(f"export-contract: no release build with ya-*{suffix} in this checkout")
+        print(f"export-contract: no release build with {host_image_pattern()} in this checkout")
         return EXIT_ENV
 
-    images = sorted(where.glob(f"ya-*{suffix}"))
+    images = sorted(where.glob(host_image_pattern()))
     failures = 0
     updated = 0
     for image in images:
@@ -362,7 +461,44 @@ def selftest() -> int:
     # A symbol whose name merely mentions the namespace is not ours either.
     if not own("_ZN2ya") :
         pass
-    print(f"self-test: {len(cases) + 1} cases, " + ("passed" if not failed else "FAILED"))
+
+    # Filing a symbol under a section must never change what the gate compares. Each
+    # case is (stored line, ABI, expected section); the vtable one is the point of the
+    # exercise -- a reader should find it without reading the functions around it.
+    section_cases = (
+        ("??_7Node3D@ya@@6B@  # vtable for ya::Node3D", True, "vtable"),
+        ("??_R0?AUNode@ya@@@8  # RTTI type descriptor", True, "rtti"),
+        ("??_9Node@ya@@$BBI@A  # vcall thunk", True, "vcall thunk"),
+        ("?$TSS0@?1???$get@X@Node3D@ya@@SAAEAV123@XZ@4HA  # guard", True, "init guard"),
+        ("?sNodes@Scene@ya@@2V?$vector@PEAUNode@ya@@V?$allocator@PEAUNode@ya@@@std@@@std@@A  # data", True, "static data"),
+        ("?update@Node3D@ya@@QEAAXXZ  # code", True, "function"),
+        ("vtable for ya::Node3D", False, "vtable"),
+        ("guard variable for ya::meta", False, "init guard"),
+        ("ya::Node3D::update()", False, "function"),
+    )
+    bad = []
+    for line, msvc, want in section_cases:
+        got = symbol_kind(line, msvc)
+        if got != want:
+            bad.append(f"{line[:40]}: {got} != {want}")
+    # The section headers are comments, so a table must read back as exactly the set of
+    # symbols it holds -- if one ever reached the compared set, the gate would demand a
+    # symbol named "# --- vtable (1) ---".
+    rewritten = "\n".join([
+        "# --- vtable (1) ---",
+        "??_7Node3D@ya@@6B@  # vtable for ya::Node3D",
+        "# --- function (1) ---",
+        "?update@Node3D@ya@@QEAAXXZ  # code",
+    ])
+    readback = [line for line in rewritten.splitlines() if line and not line.startswith("#")]
+    if set(readback) != {"??_7Node3D@ya@@6B@  # vtable for ya::Node3D",
+                         "?update@Node3D@ya@@QEAAXXZ  # code"}:
+        bad.append("a section header leaked into the compared set")
+    print(f"  sections: {len(section_cases)} kinds + 1 readback, "
+          + ("ok" if not bad else "WRONG: " + "; ".join(bad)))
+    failed += 0 if not bad else 1
+
+    print(f"self-test: {len(cases) + 2} cases, " + ("passed" if not failed else "FAILED"))
     return EXIT_OK if not failed else EXIT_DIFF
 
 

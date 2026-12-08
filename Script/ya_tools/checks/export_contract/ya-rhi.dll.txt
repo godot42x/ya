@@ -1,11 +1,16 @@
 # export-contract: ya-rhi.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (288) ---
 ??0?$plat_base@UIPipelineLayout@ya@@@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::plat_base<struct ya::IPipelineLayout>::plat_base<struct ya::
 ??0?$plat_base@UIPipelineLayout@ya@@@ya@@QEAA@XZ  # public: __cdecl ya::plat_base<struct ya::IPipelineLayout>::plat_base<struct ya::
 ??0?$plat_base@UIRender@ya@@@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::plat_base<struct ya::IRender>::plat_base<struct ya::IRender>
@@ -90,20 +95,6 @@
 ??4TextureUploadService@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::TextureUploadService & __ptr64 __cdecl ya::TextureUploadServi
 ??4TextureUploadService@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::TextureUploadService & __ptr64 __cdecl ya::TextureUploadServi
 ??BAllocation@FrameUploadArena@ya@@QEBA_NXZ  # public: __cdecl ya::FrameUploadArena::Allocation::operator bool(void)const __ptr
-??_7?$plat_base@UIPipelineLayout@ya@@@ya@@6B@  # const ya::plat_base<struct ya::IPipelineLayout>::`vftable'
-??_7?$plat_base@UIRender@ya@@@ya@@6B@  # const ya::plat_base<struct ya::IRender>::`vftable'
-??_7GpuMemoryBenchSource@ya@@6B@  # const ya::GpuMemoryBenchSource::`vftable'
-??_7IComputePipeline@ya@@6B@  # const ya::IComputePipeline::`vftable'
-??_7IDescriptorPool@ya@@6B@  # const ya::IDescriptorPool::`vftable'
-??_7IDescriptorSetLayout@ya@@6B@  # const ya::IDescriptorSetLayout::`vftable'
-??_7IFrameBuffer@ya@@6B@  # const ya::IFrameBuffer::`vftable'
-??_7IGraphicsPipeline@ya@@6B@  # const ya::IGraphicsPipeline::`vftable'
-??_7IPipelineLayout@ya@@6B@  # const ya::IPipelineLayout::`vftable'
-??_7IRender@ya@@6B@  # const ya::IRender::`vftable'
-??_7IRenderSurfaceContext@ya@@6B@  # const ya::IRenderSurfaceContext::`vftable'
-??_7SDLNativeWindow@ya@@6B@  # const ya::SDLNativeWindow::`vftable'
-??_7SlangProcessor@ya@@6B@  # const ya::SlangProcessor::`vftable'
-??_7Texture@ya@@6B@  # const ya::Texture::`vftable'
 ?SpirType2DataType@ShaderReflection@ya@@YA?AW4DataType@12@AEBUSPIRType@spirv_cross@@@Z  # enum ya::ShaderReflection::DataType __cdecl ya::ShaderReflection::SpirType2DataT
 ?allocate@FrameUploadArena@ya@@QEAA?AV?$optional@UAllocation@FrameUploadArena@ya@@@std@@III@Z  # public: class std::optional<struct ya::FrameUploadArena::Allocation> __cdecl ya:
 ?backingBuffer@FrameUploadArena@ya@@QEBA?AV?$shared_ptr@UIBuffer@ya@@@std@@I@Z  # public: class std::shared_ptr<struct ya::IBuffer> __cdecl ya::FrameUploadArena::
@@ -115,7 +106,6 @@
 ?bytesUsed@FrameUploadArena@ya@@QEBAII@Z  # public: unsigned int __cdecl ya::FrameUploadArena::bytesUsed(unsigned int)const 
 ?cancelOffscreenJob@ya@@YAXAEAV?$shared_ptr@UOffscreenJobState@ya@@@std@@@Z  # void __cdecl ya::cancelOffscreenJob(class std::shared_ptr<struct ya::OffscreenJo
 ?capacity@FrameUploadArena@ya@@QEBAII@Z  # public: unsigned int __cdecl ya::FrameUploadArena::capacity(unsigned int)const _
-?caps@?1??getCapabilities@IRender@ya@@UEBAAEBURenderCapabilities@3@XZ@4U43@B  # struct ya::RenderCapabilities const `public: virtual struct ya::RenderCapabiliti
 ?clear@TextureBinding@ya@@QEAAXXZ  # public: void __cdecl ya::TextureBinding::clear(void) __ptr64
 ?clearAttachments@IFrameBuffer@ya@@IEAAXXZ  # protected: void __cdecl ya::IFrameBuffer::clearAttachments(void) __ptr64
 ?clearDirty@IGraphicsPipeline@ya@@QEAAXXZ  # public: void __cdecl ya::IGraphicsPipeline::clearDirty(void) __ptr64
@@ -309,3 +299,22 @@
 ?writeFacts@GpuMemoryBenchSource@ya@@UEBAXAEAV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: virtual void __cdecl ya::GpuMemoryBenchSource::writeFacts(class nlohmann
 ?writeImageRegion@ya@@YA_NAEAUIRender@1@AEAUImageResource@1@IIIIPEBXII@Z  # bool __cdecl ya::writeImageRegion(struct ya::IRender & __ptr64,struct ya::ImageR
 ?writeImageRegions@ya@@YA_NAEAUIRender@1@AEAUImageResource@1@PEBXV?$span@$$CBUImageRegionWrite@ya@@$0?0@std@@@Z  # bool __cdecl ya::writeImageRegions(struct ya::IRender & __ptr64,struct ya::Image
+
+# --- static data (1) ---
+?caps@?1??getCapabilities@IRender@ya@@UEBAAEBURenderCapabilities@3@XZ@4U43@B  # struct ya::RenderCapabilities const `public: virtual struct ya::RenderCapabiliti
+
+# --- vtable (14) ---
+??_7?$plat_base@UIPipelineLayout@ya@@@ya@@6B@  # const ya::plat_base<struct ya::IPipelineLayout>::`vftable'
+??_7?$plat_base@UIRender@ya@@@ya@@6B@  # const ya::plat_base<struct ya::IRender>::`vftable'
+??_7GpuMemoryBenchSource@ya@@6B@  # const ya::GpuMemoryBenchSource::`vftable'
+??_7IComputePipeline@ya@@6B@  # const ya::IComputePipeline::`vftable'
+??_7IDescriptorPool@ya@@6B@  # const ya::IDescriptorPool::`vftable'
+??_7IDescriptorSetLayout@ya@@6B@  # const ya::IDescriptorSetLayout::`vftable'
+??_7IFrameBuffer@ya@@6B@  # const ya::IFrameBuffer::`vftable'
+??_7IGraphicsPipeline@ya@@6B@  # const ya::IGraphicsPipeline::`vftable'
+??_7IPipelineLayout@ya@@6B@  # const ya::IPipelineLayout::`vftable'
+??_7IRender@ya@@6B@  # const ya::IRender::`vftable'
+??_7IRenderSurfaceContext@ya@@6B@  # const ya::IRenderSurfaceContext::`vftable'
+??_7SDLNativeWindow@ya@@6B@  # const ya::SDLNativeWindow::`vftable'
+??_7SlangProcessor@ya@@6B@  # const ya::SlangProcessor::`vftable'
+??_7Texture@ya@@6B@  # const ya::Texture::`vftable'

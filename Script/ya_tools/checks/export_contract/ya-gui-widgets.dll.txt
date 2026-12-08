@@ -1,12 +1,16 @@
 # export-contract: ya-gui-widgets.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
-?$TSS0@?1??currentLabel@UISearchComboBox@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ@4HA  # int `public: class std::basic_string<char,struct std::char_traits<char>,class st
+
+# --- function (2564) ---
 ??0?$UIBehaviorWith@UUIDragSourceBehavior@ya@@UIUIInputHandler@2@@ya@@IEAA@XZ  # protected: __cdecl ya::UIBehaviorWith<struct ya::UIDragSourceBehavior,struct ya:
 ??0?$UIBehaviorWith@UUIDragSourceBehavior@ya@@UIUIInputHandler@2@@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::UIBehaviorWith<struct ya::UIDragSourceBehavior,struct ya::IU
 ??0?$UIBehaviorWith@UUIDropTargetBehavior@ya@@$$V@ya@@IEAA@XZ  # protected: __cdecl ya::UIBehaviorWith<struct ya::UIDropTargetBehavior>::UIBehavi
@@ -531,88 +535,6 @@
 ??4WidgetAttachment@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::WidgetAttachment & __ptr64 __cdecl ya::WidgetAttachment::oper
 ??4WidgetAttachment@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::WidgetAttachment & __ptr64 __cdecl ya::WidgetAttachment::oper
 ??8FActionChord@ya@@QEBA_NAEBU01@@Z  # public: bool __cdecl ya::FActionChord::operator==(struct ya::FActionChord const 
-??_7?$UIBehaviorWith@UUIDragSourceBehavior@ya@@UIUIInputHandler@2@@ya@@6BIUIInputHandler@1@@  # const ya::UIBehaviorWith<struct ya::UIDragSourceBehavior,struct ya::IUIInputHand
-??_7?$UIBehaviorWith@UUIDragSourceBehavior@ya@@UIUIInputHandler@2@@ya@@6BUIBehavior@1@@  # const ya::UIBehaviorWith<struct ya::UIDragSourceBehavior,struct ya::IUIInputHand
-??_7?$UIBehaviorWith@UUIDropTargetBehavior@ya@@$$V@ya@@6B@  # const ya::UIBehaviorWith<struct ya::UIDropTargetBehavior>::`vftable'
-??_7?$UIBehaviorWith@UUITickBehavior@ya@@UIUITickable@2@@ya@@6BIUITickable@1@@  # const ya::UIBehaviorWith<struct ya::UITickBehavior,struct ya::IUITickable>::`vft
-??_7?$UIBehaviorWith@UUITickBehavior@ya@@UIUITickable@2@@ya@@6BUIBehavior@1@@  # const ya::UIBehaviorWith<struct ya::UITickBehavior,struct ya::IUITickable>::`vft
-??_7?$UIBehaviorWith@VUIAnimatorBehavior@ya@@UIUITickable@2@@ya@@6BIUITickable@1@@  # const ya::UIBehaviorWith<class ya::UIAnimatorBehavior,struct ya::IUITickable>::`
-??_7?$UIBehaviorWith@VUIAnimatorBehavior@ya@@UIUITickable@2@@ya@@6BUIBehavior@1@@  # const ya::UIBehaviorWith<class ya::UIAnimatorBehavior,struct ya::IUITickable>::`
-??_7FDockHideTabBarAffordance@ya@@6B@  # const ya::FDockHideTabBarAffordance::`vftable'
-??_7FDockPanelDragDropOp@ya@@6B@  # const ya::FDockPanelDragDropOp::`vftable'
-??_7FTreeReorderDragDropOp@ya@@6B@  # const ya::FTreeReorderDragDropOp::`vftable'
-??_7IGuiTextureSource@ya@@6B@  # const ya::IGuiTextureSource::`vftable'
-??_7IUITickable@ya@@6B@  # const ya::IUITickable::`vftable'
-??_7ReactiveBase@ya@@6B@  # const ya::ReactiveBase::`vftable'
-??_7UIAnimatorBehavior@ya@@6BIUITickable@1@@  # const ya::UIAnimatorBehavior::`vftable'{for `ya::IUITickable'}
-??_7UIAnimatorBehavior@ya@@6BUIBehavior@1@@  # const ya::UIAnimatorBehavior::`vftable'{for `ya::UIBehavior'}
-??_7UIBehavior@ya@@6B@  # const ya::UIBehavior::`vftable'
-??_7UIBorder@ya@@6B@  # const ya::UIBorder::`vftable'
-??_7UIBoxLayout@ya@@6B@  # const ya::UIBoxLayout::`vftable'
-??_7UIBoxSlot@ya@@6B@  # const ya::UIBoxSlot::`vftable'
-??_7UIButton@ya@@6B@  # const ya::UIButton::`vftable'
-??_7UICanvasLayout@ya@@6B@  # const ya::UICanvasLayout::`vftable'
-??_7UICanvasPanel@ya@@6B@  # const ya::UICanvasPanel::`vftable'
-??_7UICanvasRoot@ya@@6B@  # const ya::UICanvasRoot::`vftable'
-??_7UICanvasSlot@ya@@6B@  # const ya::UICanvasSlot::`vftable'
-??_7UICheckBox@ya@@6B@  # const ya::UICheckBox::`vftable'
-??_7UIColorEdit@ya@@6B@  # const ya::UIColorEdit::`vftable'
-??_7UIComboBox@ya@@6B@  # const ya::UIComboBox::`vftable'
-??_7UICompoundWidget@ya@@6B@  # const ya::UICompoundWidget::`vftable'
-??_7UIContainer@ya@@6B@  # const ya::UIContainer::`vftable'
-??_7UIContentSlot@ya@@6B@  # const ya::UIContentSlot::`vftable'
-??_7UIDialog@ya@@6B@  # const ya::UIDialog::`vftable'
-??_7UIDockFloatingHost@ya@@6B@  # const ya::UIDockFloatingHost::`vftable'
-??_7UIDockFloatingWindow@ya@@6B@  # const ya::UIDockFloatingWindow::`vftable'
-??_7UIDockSpace@ya@@6B@  # const ya::UIDockSpace::`vftable'
-??_7UIDockTabStack@ya@@6B@  # const ya::UIDockTabStack::`vftable'
-??_7UIDockTabWell@ya@@6B@  # const ya::UIDockTabWell::`vftable'
-??_7UIDocumentAssetRef@ya@@6B@  # const ya::UIDocumentAssetRef::`vftable'
-??_7UIDragDropOperation@ya@@6B@  # const ya::UIDragDropOperation::`vftable'
-??_7UIDragDropTile@ya@@6B@  # const ya::UIDragDropTile::`vftable'
-??_7UIDragFloat@ya@@6B@  # const ya::UIDragFloat::`vftable'
-??_7UIDragSourceBehavior@ya@@6BIUIInputHandler@1@@  # const ya::UIDragSourceBehavior::`vftable'{for `ya::IUIInputHandler'}
-??_7UIDragSourceBehavior@ya@@6BUIBehavior@1@@  # const ya::UIDragSourceBehavior::`vftable'{for `ya::UIBehavior'}
-??_7UIDropTargetBehavior@ya@@6B@  # const ya::UIDropTargetBehavior::`vftable'
-??_7UIElement@ya@@6B@  # const ya::UIElement::`vftable'
-??_7UIExpander@ya@@6B@  # const ya::UIExpander::`vftable'
-??_7UIExpanderHeader@ya@@6B@  # const ya::UIExpanderHeader::`vftable'
-??_7UIImage@ya@@6B@  # const ya::UIImage::`vftable'
-??_7UILayout@ya@@6B@  # const ya::UILayout::`vftable'
-??_7UIMenu@ya@@6B@  # const ya::UIMenu::`vftable'
-??_7UIMenuBar@ya@@6B@  # const ya::UIMenuBar::`vftable'
-??_7UIMenuBarItem@ya@@6B@  # const ya::UIMenuBarItem::`vftable'
-??_7UIMenuItem@ya@@6B@  # const ya::UIMenuItem::`vftable'
-??_7UIOverlay@ya@@6B@  # const ya::UIOverlay::`vftable'
-??_7UIOverlayLayout@ya@@6B@  # const ya::UIOverlayLayout::`vftable'
-??_7UIOverlaySlot@ya@@6B@  # const ya::UIOverlaySlot::`vftable'
-??_7UIPopupOverlay@ya@@6B@  # const ya::UIPopupOverlay::`vftable'
-??_7UIRadioButton@ya@@6B@  # const ya::UIRadioButton::`vftable'
-??_7UIScreen@ui@ya@@6B@  # const ya::ui::UIScreen::`vftable'
-??_7UIScrollLayout@ya@@6B@  # const ya::UIScrollLayout::`vftable'
-??_7UIScrollViewport@ya@@6B@  # const ya::UIScrollViewport::`vftable'
-??_7UISearchComboBox@ya@@6B@  # const ya::UISearchComboBox::`vftable'
-??_7UISelectableRow@ya@@6B@  # const ya::UISelectableRow::`vftable'
-??_7UISingleChildLayout@ya@@6B@  # const ya::UISingleChildLayout::`vftable'
-??_7UISizeBox@ya@@6B@  # const ya::UISizeBox::`vftable'
-??_7UISlider@ya@@6B@  # const ya::UISlider::`vftable'
-??_7UISlot@ya@@6B@  # const ya::UISlot::`vftable'
-??_7UISpinBox@ya@@6B@  # const ya::UISpinBox::`vftable'
-??_7UISplitLayout@ya@@6B@  # const ya::UISplitLayout::`vftable'
-??_7UISplitPane@ya@@6B@  # const ya::UISplitPane::`vftable'
-??_7UISwitch@ya@@6B@  # const ya::UISwitch::`vftable'
-??_7UITabBar@ya@@6B@  # const ya::UITabBar::`vftable'
-??_7UITabButton@ya@@6B@  # const ya::UITabButton::`vftable'
-??_7UITableGrid@ya@@6B@  # const ya::UITableGrid::`vftable'
-??_7UITableLayout@ya@@6B@  # const ya::UITableLayout::`vftable'
-??_7UITableSlot@ya@@6B@  # const ya::UITableSlot::`vftable'
-??_7UIText@ya@@6B@  # const ya::UIText::`vftable'
-??_7UITextField@ya@@6B@  # const ya::UITextField::`vftable'
-??_7UITickBehavior@ya@@6BIUITickable@1@@  # const ya::UITickBehavior::`vftable'{for `ya::IUITickable'}
-??_7UITickBehavior@ya@@6BUIBehavior@1@@  # const ya::UITickBehavior::`vftable'{for `ya::UIBehavior'}
-??_7UITreeView@ya@@6B@  # const ya::UITreeView::`vftable'
-??_7UIWrapLayout@ya@@6B@  # const ya::UIWrapLayout::`vftable'
-??_7UIWrapPanel@ya@@6B@  # const ya::UIWrapPanel::`vftable'
 ??_FUIBorder@ya@@QEAAXXZ  # public: void __cdecl ya::UIBorder::`default constructor closure'(void) __ptr64
 ??_FUIButton@ya@@QEAAXXZ  # public: void __cdecl ya::UIButton::`default constructor closure'(void) __ptr64
 ??_FUICanvasPanel@ya@@QEAAXXZ  # public: void __cdecl ya::UICanvasPanel::`default constructor closure'(void) __pt
@@ -692,43 +614,6 @@
 ?__ensure_reflection_registered@UITextField@ya@@SAXXZ  # public: static void __cdecl ya::UITextField::__ensure_reflection_registered(void
 ?__ensure_reflection_registered@UIWrapLayout@ya@@SAXXZ  # public: static void __cdecl ya::UIWrapLayout::__ensure_reflection_registered(voi
 ?__ensure_reflection_registered@UIWrapPanel@ya@@SAXXZ  # public: static void __cdecl ya::UIWrapPanel::__ensure_reflection_registered(void
-?_reflect_helper_instance@UIBorder@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIBorder::reflection_detail ya::UIBorder::_reflect_he
-?_reflect_helper_instance@UIBoxLayout@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIBoxLayout::reflection_detail ya::UIBoxLayout::_refl
-?_reflect_helper_instance@UIButton@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIButton::reflection_detail ya::UIButton::_reflect_he
-?_reflect_helper_instance@UICanvasPanel@ya@@0Ureflection_detail@12@A  # private: static struct ya::UICanvasPanel::reflection_detail ya::UICanvasPanel::_
-?_reflect_helper_instance@UICheckBox@ya@@0Ureflection_detail@12@A  # private: static struct ya::UICheckBox::reflection_detail ya::UICheckBox::_reflec
-?_reflect_helper_instance@UIColorEdit@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIColorEdit::reflection_detail ya::UIColorEdit::_refl
-?_reflect_helper_instance@UIComboBox@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIComboBox::reflection_detail ya::UIComboBox::_reflec
-?_reflect_helper_instance@UIContainer@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIContainer::reflection_detail ya::UIContainer::_refl
-?_reflect_helper_instance@UIDockTabStack@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIDockTabStack::reflection_detail ya::UIDockTabStack:
-?_reflect_helper_instance@UIDocumentAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIDocumentAssetRef::reflection_detail ya::UIDocumentA
-?_reflect_helper_instance@UIDragFloat@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIDragFloat::reflection_detail ya::UIDragFloat::_refl
-?_reflect_helper_instance@UIElement@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIElement::reflection_detail ya::UIElement::_reflect_
-?_reflect_helper_instance@UIExpander@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIExpander::reflection_detail ya::UIExpander::_reflec
-?_reflect_helper_instance@UIExpanderHeader@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIExpanderHeader::reflection_detail ya::UIExpanderHea
-?_reflect_helper_instance@UIImage@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIImage::reflection_detail ya::UIImage::_reflect_help
-?_reflect_helper_instance@UIMenu@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIMenu::reflection_detail ya::UIMenu::_reflect_helper
-?_reflect_helper_instance@UIMenuBarItem@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIMenuBarItem::reflection_detail ya::UIMenuBarItem::_
-?_reflect_helper_instance@UIMenuItem@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIMenuItem::reflection_detail ya::UIMenuItem::_reflec
-?_reflect_helper_instance@UIOverlay@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIOverlay::reflection_detail ya::UIOverlay::_reflect_
-?_reflect_helper_instance@UIPopupOverlay@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIPopupOverlay::reflection_detail ya::UIPopupOverlay:
-?_reflect_helper_instance@UIRadioButton@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIRadioButton::reflection_detail ya::UIRadioButton::_
-?_reflect_helper_instance@UIScrollLayout@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIScrollLayout::reflection_detail ya::UIScrollLayout:
-?_reflect_helper_instance@UIScrollViewport@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIScrollViewport::reflection_detail ya::UIScrollViewp
-?_reflect_helper_instance@UISearchComboBox@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISearchComboBox::reflection_detail ya::UISearchCombo
-?_reflect_helper_instance@UISelectableRow@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISelectableRow::reflection_detail ya::UISelectableRo
-?_reflect_helper_instance@UISingleChildLayout@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISingleChildLayout::reflection_detail ya::UISingleCh
-?_reflect_helper_instance@UISizeBox@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISizeBox::reflection_detail ya::UISizeBox::_reflect_
-?_reflect_helper_instance@UISlider@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISlider::reflection_detail ya::UISlider::_reflect_he
-?_reflect_helper_instance@UISpinBox@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISpinBox::reflection_detail ya::UISpinBox::_reflect_
-?_reflect_helper_instance@UISplitLayout@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISplitLayout::reflection_detail ya::UISplitLayout::_
-?_reflect_helper_instance@UISplitPane@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISplitPane::reflection_detail ya::UISplitPane::_refl
-?_reflect_helper_instance@UISwitch@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISwitch::reflection_detail ya::UISwitch::_reflect_he
-?_reflect_helper_instance@UITabButton@ya@@0Ureflection_detail@12@A  # private: static struct ya::UITabButton::reflection_detail ya::UITabButton::_refl
-?_reflect_helper_instance@UIText@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIText::reflection_detail ya::UIText::_reflect_helper
-?_reflect_helper_instance@UITextField@ya@@0Ureflection_detail@12@A  # private: static struct ya::UITextField::reflection_detail ya::UITextField::_refl
-?_reflect_helper_instance@UIWrapLayout@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIWrapLayout::reflection_detail ya::UIWrapLayout::_re
-?_reflect_helper_instance@UIWrapPanel@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIWrapPanel::reflection_detail ya::UIWrapPanel::_refl
 ?acceptsDrop@ya@@YA_NAEAUUIElement@1@AEBUUIDragDropOperation@1@AEBU?$vec@$01M$0A@@glm@@@Z  # bool __cdecl ya::acceptsDrop(struct ya::UIElement & __ptr64,struct ya::UIDragDro
 ?acceptsImportedPanel@FDockContext@ya@@QEBA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@I0@Z  # public: bool __cdecl ya::FDockContext::acceptsImportedPanel(class std::basic_str
 ?acceptsLeafDrop@FDockContext@ya@@QEBA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@I0_K_N@Z  # public: bool __cdecl ya::FDockContext::acceptsLeafDrop(class std::basic_string_v
@@ -1827,27 +1712,6 @@
 ?isVisibleForRender@UIElement@ya@@QEBA_NXZ  # public: bool __cdecl ya::UIElement::isVisibleForRender(void)const __ptr64
 ?isVisibleInTree@UIElement@ya@@QEBA_NXZ  # public: bool __cdecl ya::UIElement::isVisibleInTree(void)const __ptr64
 ?itemCount@UIMenuBar@ya@@QEBA_KXZ  # public: unsigned __int64 __cdecl ya::UIMenuBar::itemCount(void)const __ptr64
-?kCapability@IUITickable@ya@@2W4EUIBehaviorCapability@2@B  # public: static enum ya::EUIBehaviorCapability const ya::IUITickable::kCapability
-?kCheckmarkColumnGap@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kCheckmarkColumnGap
-?kCheckmarkColumnWidth@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kCheckmarkColumnWidth
-?kDefaultTransitionSeconds@UISwitch@ya@@2MB  # public: static float const ya::UISwitch::kDefaultTransitionSeconds
-?kDoubleClickMs@UISelectableRow@ya@@0_KB  # private: static unsigned __int64 const ya::UISelectableRow::kDoubleClickMs
-?kDoubleClickSlop@UISelectableRow@ya@@0MB  # private: static float const ya::UISelectableRow::kDoubleClickSlop
-?kEmpty@?1??currentLabel@UISearchComboBox@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ@4V45@B  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
-?kFileExtension@UIDocumentStore@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
-?kFormatVersion@UIDocument@ya@@2IB  # public: static unsigned int const ya::UIDocument::kFormatVersion
-?kIconColumnGap@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kIconColumnGap
-?kIconColumnWidth@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kIconColumnWidth
-?kItemHorizontalPadding@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kItemHorizontalPadding
-?kMaxDepth@UITreeView@ya@@0HB  # private: static int const ya::UITreeView::kMaxDepth
-?kMaxRebuildRects@FGuiFrameInspectorRecord@ya@@2IB  # public: static unsigned int const ya::FGuiFrameInspectorRecord::kMaxRebuildRects
-?kSeparatorHeight@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kSeparatorHeight
-?kShortcutColumnGap@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kShortcutColumnGap
-?kSubmenuColumnGap@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kSubmenuColumnGap
-?kSubmenuColumnWidth@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kSubmenuColumnWidth
-?kTypeId@FDockPanelDragDropOp@ya@@2QEBDEB  # public: static char const * __ptr64 const __ptr64 ya::FDockPanelDragDropOp::kTyp
-?kTypeId@FTreeReorderDragDropOp@ya@@2QEBDEB  # public: static char const * __ptr64 const __ptr64 ya::FTreeReorderDragDropOp::kT
-?kTypeId@UIDragDropOperation@ya@@2QEBDEB  # public: static char const * __ptr64 const __ptr64 ya::UIDragDropOperation::kType
 ?key@LocalizedText@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
 ?kill@FWidgetTickRegistry@ya@@AEAAX_K@Z  # private: void __cdecl ya::FWidgetTickRegistry::kill(unsigned __int64) __ptr64
 ?knobRect@UISwitch@ya@@AEBA?AURect2D@2@XZ  # private: struct ya::Rect2D __cdecl ya::UISwitch::knobRect(void)const __ptr64
@@ -2711,3 +2575,150 @@
 ?withCanvasAnchorPreset@ya@@YA?AUFCanvasSlotArgs@1@U21@W4ECanvasAnchorPreset@1@U?$vec@$01M$0A@@glm@@@Z  # struct ya::FCanvasSlotArgs __cdecl ya::withCanvasAnchorPreset(struct ya::FCanvas
 ?wrapText@UIText@ya@@SA?AV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@AEBV?$shared_ptr@UFont@ya@@@4@M@Z  # public: static class std::vector<class std::basic_string<char,struct std::char_t
 ?zoneFromPointer@UISpinBox@ya@@AEBAHM@Z  # private: int __cdecl ya::UISpinBox::zoneFromPointer(float)const __ptr64
+
+# --- static data (58) ---
+?_reflect_helper_instance@UIBorder@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIBorder::reflection_detail ya::UIBorder::_reflect_he
+?_reflect_helper_instance@UIBoxLayout@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIBoxLayout::reflection_detail ya::UIBoxLayout::_refl
+?_reflect_helper_instance@UIButton@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIButton::reflection_detail ya::UIButton::_reflect_he
+?_reflect_helper_instance@UICanvasPanel@ya@@0Ureflection_detail@12@A  # private: static struct ya::UICanvasPanel::reflection_detail ya::UICanvasPanel::_
+?_reflect_helper_instance@UICheckBox@ya@@0Ureflection_detail@12@A  # private: static struct ya::UICheckBox::reflection_detail ya::UICheckBox::_reflec
+?_reflect_helper_instance@UIColorEdit@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIColorEdit::reflection_detail ya::UIColorEdit::_refl
+?_reflect_helper_instance@UIComboBox@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIComboBox::reflection_detail ya::UIComboBox::_reflec
+?_reflect_helper_instance@UIContainer@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIContainer::reflection_detail ya::UIContainer::_refl
+?_reflect_helper_instance@UIDockTabStack@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIDockTabStack::reflection_detail ya::UIDockTabStack:
+?_reflect_helper_instance@UIDocumentAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIDocumentAssetRef::reflection_detail ya::UIDocumentA
+?_reflect_helper_instance@UIDragFloat@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIDragFloat::reflection_detail ya::UIDragFloat::_refl
+?_reflect_helper_instance@UIElement@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIElement::reflection_detail ya::UIElement::_reflect_
+?_reflect_helper_instance@UIExpander@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIExpander::reflection_detail ya::UIExpander::_reflec
+?_reflect_helper_instance@UIExpanderHeader@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIExpanderHeader::reflection_detail ya::UIExpanderHea
+?_reflect_helper_instance@UIImage@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIImage::reflection_detail ya::UIImage::_reflect_help
+?_reflect_helper_instance@UIMenu@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIMenu::reflection_detail ya::UIMenu::_reflect_helper
+?_reflect_helper_instance@UIMenuBarItem@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIMenuBarItem::reflection_detail ya::UIMenuBarItem::_
+?_reflect_helper_instance@UIMenuItem@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIMenuItem::reflection_detail ya::UIMenuItem::_reflec
+?_reflect_helper_instance@UIOverlay@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIOverlay::reflection_detail ya::UIOverlay::_reflect_
+?_reflect_helper_instance@UIPopupOverlay@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIPopupOverlay::reflection_detail ya::UIPopupOverlay:
+?_reflect_helper_instance@UIRadioButton@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIRadioButton::reflection_detail ya::UIRadioButton::_
+?_reflect_helper_instance@UIScrollLayout@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIScrollLayout::reflection_detail ya::UIScrollLayout:
+?_reflect_helper_instance@UIScrollViewport@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIScrollViewport::reflection_detail ya::UIScrollViewp
+?_reflect_helper_instance@UISearchComboBox@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISearchComboBox::reflection_detail ya::UISearchCombo
+?_reflect_helper_instance@UISelectableRow@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISelectableRow::reflection_detail ya::UISelectableRo
+?_reflect_helper_instance@UISingleChildLayout@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISingleChildLayout::reflection_detail ya::UISingleCh
+?_reflect_helper_instance@UISizeBox@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISizeBox::reflection_detail ya::UISizeBox::_reflect_
+?_reflect_helper_instance@UISlider@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISlider::reflection_detail ya::UISlider::_reflect_he
+?_reflect_helper_instance@UISpinBox@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISpinBox::reflection_detail ya::UISpinBox::_reflect_
+?_reflect_helper_instance@UISplitLayout@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISplitLayout::reflection_detail ya::UISplitLayout::_
+?_reflect_helper_instance@UISplitPane@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISplitPane::reflection_detail ya::UISplitPane::_refl
+?_reflect_helper_instance@UISwitch@ya@@0Ureflection_detail@12@A  # private: static struct ya::UISwitch::reflection_detail ya::UISwitch::_reflect_he
+?_reflect_helper_instance@UITabButton@ya@@0Ureflection_detail@12@A  # private: static struct ya::UITabButton::reflection_detail ya::UITabButton::_refl
+?_reflect_helper_instance@UIText@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIText::reflection_detail ya::UIText::_reflect_helper
+?_reflect_helper_instance@UITextField@ya@@0Ureflection_detail@12@A  # private: static struct ya::UITextField::reflection_detail ya::UITextField::_refl
+?_reflect_helper_instance@UIWrapLayout@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIWrapLayout::reflection_detail ya::UIWrapLayout::_re
+?_reflect_helper_instance@UIWrapPanel@ya@@0Ureflection_detail@12@A  # private: static struct ya::UIWrapPanel::reflection_detail ya::UIWrapPanel::_refl
+?kCapability@IUITickable@ya@@2W4EUIBehaviorCapability@2@B  # public: static enum ya::EUIBehaviorCapability const ya::IUITickable::kCapability
+?kCheckmarkColumnGap@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kCheckmarkColumnGap
+?kCheckmarkColumnWidth@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kCheckmarkColumnWidth
+?kDefaultTransitionSeconds@UISwitch@ya@@2MB  # public: static float const ya::UISwitch::kDefaultTransitionSeconds
+?kDoubleClickMs@UISelectableRow@ya@@0_KB  # private: static unsigned __int64 const ya::UISelectableRow::kDoubleClickMs
+?kDoubleClickSlop@UISelectableRow@ya@@0MB  # private: static float const ya::UISelectableRow::kDoubleClickSlop
+?kEmpty@?1??currentLabel@UISearchComboBox@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ@4V45@B  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?kFileExtension@UIDocumentStore@ya@@2V?$basic_string_view@DU?$char_traits@D@std@@@std@@B  # public: static class std::basic_string_view<char,struct std::char_traits<char> >
+?kFormatVersion@UIDocument@ya@@2IB  # public: static unsigned int const ya::UIDocument::kFormatVersion
+?kIconColumnGap@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kIconColumnGap
+?kIconColumnWidth@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kIconColumnWidth
+?kItemHorizontalPadding@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kItemHorizontalPadding
+?kMaxDepth@UITreeView@ya@@0HB  # private: static int const ya::UITreeView::kMaxDepth
+?kMaxRebuildRects@FGuiFrameInspectorRecord@ya@@2IB  # public: static unsigned int const ya::FGuiFrameInspectorRecord::kMaxRebuildRects
+?kSeparatorHeight@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kSeparatorHeight
+?kShortcutColumnGap@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kShortcutColumnGap
+?kSubmenuColumnGap@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kSubmenuColumnGap
+?kSubmenuColumnWidth@UIMenu@ya@@2MB  # public: static float const ya::UIMenu::kSubmenuColumnWidth
+?kTypeId@FDockPanelDragDropOp@ya@@2QEBDEB  # public: static char const * __ptr64 const __ptr64 ya::FDockPanelDragDropOp::kTyp
+?kTypeId@FTreeReorderDragDropOp@ya@@2QEBDEB  # public: static char const * __ptr64 const __ptr64 ya::FTreeReorderDragDropOp::kT
+?kTypeId@UIDragDropOperation@ya@@2QEBDEB  # public: static char const * __ptr64 const __ptr64 ya::UIDragDropOperation::kType
+
+# --- vtable (82) ---
+??_7?$UIBehaviorWith@UUIDragSourceBehavior@ya@@UIUIInputHandler@2@@ya@@6BIUIInputHandler@1@@  # const ya::UIBehaviorWith<struct ya::UIDragSourceBehavior,struct ya::IUIInputHand
+??_7?$UIBehaviorWith@UUIDragSourceBehavior@ya@@UIUIInputHandler@2@@ya@@6BUIBehavior@1@@  # const ya::UIBehaviorWith<struct ya::UIDragSourceBehavior,struct ya::IUIInputHand
+??_7?$UIBehaviorWith@UUIDropTargetBehavior@ya@@$$V@ya@@6B@  # const ya::UIBehaviorWith<struct ya::UIDropTargetBehavior>::`vftable'
+??_7?$UIBehaviorWith@UUITickBehavior@ya@@UIUITickable@2@@ya@@6BIUITickable@1@@  # const ya::UIBehaviorWith<struct ya::UITickBehavior,struct ya::IUITickable>::`vft
+??_7?$UIBehaviorWith@UUITickBehavior@ya@@UIUITickable@2@@ya@@6BUIBehavior@1@@  # const ya::UIBehaviorWith<struct ya::UITickBehavior,struct ya::IUITickable>::`vft
+??_7?$UIBehaviorWith@VUIAnimatorBehavior@ya@@UIUITickable@2@@ya@@6BIUITickable@1@@  # const ya::UIBehaviorWith<class ya::UIAnimatorBehavior,struct ya::IUITickable>::`
+??_7?$UIBehaviorWith@VUIAnimatorBehavior@ya@@UIUITickable@2@@ya@@6BUIBehavior@1@@  # const ya::UIBehaviorWith<class ya::UIAnimatorBehavior,struct ya::IUITickable>::`
+??_7FDockHideTabBarAffordance@ya@@6B@  # const ya::FDockHideTabBarAffordance::`vftable'
+??_7FDockPanelDragDropOp@ya@@6B@  # const ya::FDockPanelDragDropOp::`vftable'
+??_7FTreeReorderDragDropOp@ya@@6B@  # const ya::FTreeReorderDragDropOp::`vftable'
+??_7IGuiTextureSource@ya@@6B@  # const ya::IGuiTextureSource::`vftable'
+??_7IUITickable@ya@@6B@  # const ya::IUITickable::`vftable'
+??_7ReactiveBase@ya@@6B@  # const ya::ReactiveBase::`vftable'
+??_7UIAnimatorBehavior@ya@@6BIUITickable@1@@  # const ya::UIAnimatorBehavior::`vftable'{for `ya::IUITickable'}
+??_7UIAnimatorBehavior@ya@@6BUIBehavior@1@@  # const ya::UIAnimatorBehavior::`vftable'{for `ya::UIBehavior'}
+??_7UIBehavior@ya@@6B@  # const ya::UIBehavior::`vftable'
+??_7UIBorder@ya@@6B@  # const ya::UIBorder::`vftable'
+??_7UIBoxLayout@ya@@6B@  # const ya::UIBoxLayout::`vftable'
+??_7UIBoxSlot@ya@@6B@  # const ya::UIBoxSlot::`vftable'
+??_7UIButton@ya@@6B@  # const ya::UIButton::`vftable'
+??_7UICanvasLayout@ya@@6B@  # const ya::UICanvasLayout::`vftable'
+??_7UICanvasPanel@ya@@6B@  # const ya::UICanvasPanel::`vftable'
+??_7UICanvasRoot@ya@@6B@  # const ya::UICanvasRoot::`vftable'
+??_7UICanvasSlot@ya@@6B@  # const ya::UICanvasSlot::`vftable'
+??_7UICheckBox@ya@@6B@  # const ya::UICheckBox::`vftable'
+??_7UIColorEdit@ya@@6B@  # const ya::UIColorEdit::`vftable'
+??_7UIComboBox@ya@@6B@  # const ya::UIComboBox::`vftable'
+??_7UICompoundWidget@ya@@6B@  # const ya::UICompoundWidget::`vftable'
+??_7UIContainer@ya@@6B@  # const ya::UIContainer::`vftable'
+??_7UIContentSlot@ya@@6B@  # const ya::UIContentSlot::`vftable'
+??_7UIDialog@ya@@6B@  # const ya::UIDialog::`vftable'
+??_7UIDockFloatingHost@ya@@6B@  # const ya::UIDockFloatingHost::`vftable'
+??_7UIDockFloatingWindow@ya@@6B@  # const ya::UIDockFloatingWindow::`vftable'
+??_7UIDockSpace@ya@@6B@  # const ya::UIDockSpace::`vftable'
+??_7UIDockTabStack@ya@@6B@  # const ya::UIDockTabStack::`vftable'
+??_7UIDockTabWell@ya@@6B@  # const ya::UIDockTabWell::`vftable'
+??_7UIDocumentAssetRef@ya@@6B@  # const ya::UIDocumentAssetRef::`vftable'
+??_7UIDragDropOperation@ya@@6B@  # const ya::UIDragDropOperation::`vftable'
+??_7UIDragDropTile@ya@@6B@  # const ya::UIDragDropTile::`vftable'
+??_7UIDragFloat@ya@@6B@  # const ya::UIDragFloat::`vftable'
+??_7UIDragSourceBehavior@ya@@6BIUIInputHandler@1@@  # const ya::UIDragSourceBehavior::`vftable'{for `ya::IUIInputHandler'}
+??_7UIDragSourceBehavior@ya@@6BUIBehavior@1@@  # const ya::UIDragSourceBehavior::`vftable'{for `ya::UIBehavior'}
+??_7UIDropTargetBehavior@ya@@6B@  # const ya::UIDropTargetBehavior::`vftable'
+??_7UIElement@ya@@6B@  # const ya::UIElement::`vftable'
+??_7UIExpander@ya@@6B@  # const ya::UIExpander::`vftable'
+??_7UIExpanderHeader@ya@@6B@  # const ya::UIExpanderHeader::`vftable'
+??_7UIImage@ya@@6B@  # const ya::UIImage::`vftable'
+??_7UILayout@ya@@6B@  # const ya::UILayout::`vftable'
+??_7UIMenu@ya@@6B@  # const ya::UIMenu::`vftable'
+??_7UIMenuBar@ya@@6B@  # const ya::UIMenuBar::`vftable'
+??_7UIMenuBarItem@ya@@6B@  # const ya::UIMenuBarItem::`vftable'
+??_7UIMenuItem@ya@@6B@  # const ya::UIMenuItem::`vftable'
+??_7UIOverlay@ya@@6B@  # const ya::UIOverlay::`vftable'
+??_7UIOverlayLayout@ya@@6B@  # const ya::UIOverlayLayout::`vftable'
+??_7UIOverlaySlot@ya@@6B@  # const ya::UIOverlaySlot::`vftable'
+??_7UIPopupOverlay@ya@@6B@  # const ya::UIPopupOverlay::`vftable'
+??_7UIRadioButton@ya@@6B@  # const ya::UIRadioButton::`vftable'
+??_7UIScreen@ui@ya@@6B@  # const ya::ui::UIScreen::`vftable'
+??_7UIScrollLayout@ya@@6B@  # const ya::UIScrollLayout::`vftable'
+??_7UIScrollViewport@ya@@6B@  # const ya::UIScrollViewport::`vftable'
+??_7UISearchComboBox@ya@@6B@  # const ya::UISearchComboBox::`vftable'
+??_7UISelectableRow@ya@@6B@  # const ya::UISelectableRow::`vftable'
+??_7UISingleChildLayout@ya@@6B@  # const ya::UISingleChildLayout::`vftable'
+??_7UISizeBox@ya@@6B@  # const ya::UISizeBox::`vftable'
+??_7UISlider@ya@@6B@  # const ya::UISlider::`vftable'
+??_7UISlot@ya@@6B@  # const ya::UISlot::`vftable'
+??_7UISpinBox@ya@@6B@  # const ya::UISpinBox::`vftable'
+??_7UISplitLayout@ya@@6B@  # const ya::UISplitLayout::`vftable'
+??_7UISplitPane@ya@@6B@  # const ya::UISplitPane::`vftable'
+??_7UISwitch@ya@@6B@  # const ya::UISwitch::`vftable'
+??_7UITabBar@ya@@6B@  # const ya::UITabBar::`vftable'
+??_7UITabButton@ya@@6B@  # const ya::UITabButton::`vftable'
+??_7UITableGrid@ya@@6B@  # const ya::UITableGrid::`vftable'
+??_7UITableLayout@ya@@6B@  # const ya::UITableLayout::`vftable'
+??_7UITableSlot@ya@@6B@  # const ya::UITableSlot::`vftable'
+??_7UIText@ya@@6B@  # const ya::UIText::`vftable'
+??_7UITextField@ya@@6B@  # const ya::UITextField::`vftable'
+??_7UITickBehavior@ya@@6BIUITickable@1@@  # const ya::UITickBehavior::`vftable'{for `ya::IUITickable'}
+??_7UITickBehavior@ya@@6BUIBehavior@1@@  # const ya::UITickBehavior::`vftable'{for `ya::UIBehavior'}
+??_7UITreeView@ya@@6B@  # const ya::UITreeView::`vftable'
+??_7UIWrapLayout@ya@@6B@  # const ya::UIWrapLayout::`vftable'
+??_7UIWrapPanel@ya@@6B@  # const ya::UIWrapPanel::`vftable'
+
+# --- init guard (1) ---
+?$TSS0@?1??currentLabel@UISearchComboBox@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ@4HA  # int `public: class std::basic_string<char,struct std::char_traits<char>,class st

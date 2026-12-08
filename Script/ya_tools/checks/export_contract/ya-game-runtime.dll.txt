@@ -1,11 +1,16 @@
 # export-contract: ya-game-runtime.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (494) ---
 ??0App@ya@@QEAA@XZ  # public: __cdecl ya::App::App(void) __ptr64
 ??0AppAutomationControlService@ya@@QEAA@XZ  # public: __cdecl ya::AppAutomationControlService::AppAutomationControlService(voi
 ??0AppDesc@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::AppDesc::AppDesc(struct ya::AppDesc && __ptr64) __ptr64
@@ -90,17 +95,7 @@
 ??4RuntimeGameViewProducer@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::RuntimeGameViewProducer & __ptr64 __cdecl ya::RuntimeGameViewP
 ??4SequenceAssetRef@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SequenceAssetRef & __ptr64 __cdecl ya::SequenceAssetRef::oper
 ??4SequenceAssetRef@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SequenceAssetRef & __ptr64 __cdecl ya::SequenceAssetRef::oper
-??_7App@ya@@6BIFrameRecordExtensions@1@@  # const ya::App::`vftable'{for `ya::IFrameRecordExtensions'}
-??_7App@ya@@6BIRenderRuntimeHostServices@1@@  # const ya::App::`vftable'{for `ya::IRenderRuntimeHostServices'}
-??_7BenchmarkRun@ya@@6B@  # const ya::BenchmarkRun::`vftable'
-??_7GameInputNode@ya@@6B@  # const ya::GameInputNode::`vftable'
-??_7IInputNode@ya@@6B@  # const ya::IInputNode::`vftable'
-??_7RuntimeGameViewProducer@ya@@6B@  # const ya::RuntimeGameViewProducer::`vftable'
-??_7SequenceAssetRef@ya@@6B@  # const ya::SequenceAssetRef::`vftable'
 ?__ensure_reflection_registered@SequenceAssetRef@ya@@SAXXZ  # public: static void __cdecl ya::SequenceAssetRef::__ensure_reflection_registered
-?_hostTick@App@ya@@0IA  # private: static unsigned int ya::App::_hostTick
-?_instance@App@ya@@0PEAU12@EA  # private: static struct ya::App * __ptr64 __ptr64 ya::App::_instance
-?_reflect_helper_instance@SequenceAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::SequenceAssetRef::reflection_detail ya::SequenceAsset
 ?addEntry@GameUIHost@ya@@AEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV?$shared_ptr@UUIElement@ya@@@4@@Z  # private: void __cdecl ya::GameUIHost::addEntry(class std::basic_string<char,stru
 ?addModule@App@ya@@QEAAXAEAUIModule@2@@Z  # public: void __cdecl ya::App::addModule(struct ya::IModule & __ptr64) __ptr64
 ?addModule@App@ya@@QEAAXV?$unique_ptr@UIModule@ya@@U?$default_delete@UIModule@ya@@@std@@@std@@@Z  # public: void __cdecl ya::App::addModule(class std::unique_ptr<struct ya::IModule
@@ -174,7 +169,6 @@
 ?currentFacts@BenchmarkRun@ya@@AEBA?AUFBenchmarkRunFacts@profiling@2@XZ  # private: struct ya::profiling::FBenchmarkRunFacts __cdecl ya::BenchmarkRun::curr
 ?currentHostTick@App@ya@@SAIXZ  # public: static unsigned int __cdecl ya::App::currentHostTick(void)
 ?declareViews@AppRenderCoordinator@ya@@AEAAXAEAUApp@2@MAEAVSceneRenderScheduler@2@@Z  # private: void __cdecl ya::AppRenderCoordinator::declareViews(struct ya::App & __
-?defaultFps@FPSControl@ya@@2MB  # public: static float const ya::FPSControl::defaultFps
 ?describeCommandScene@ya@@YA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEBUCommandSceneEntry@1@@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
 ?detachModules@App@ya@@AEAAXXZ  # private: void __cdecl ya::App::detachModules(void) __ptr64
 ?didSummaryWriteFail@BenchmarkRun@ya@@QEBA_NXZ  # public: bool __cdecl ya::BenchmarkRun::didSummaryWriteFail(void)const __ptr64
@@ -341,9 +335,6 @@
 ?isStopped@App@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::App::isStopped(void)const __ptr64
 ?isTickAutomationEnabled@AppAutomation@ya@@SA_NAEBUApp@2@@Z  # public: static bool __cdecl ya::AppAutomation::isTickAutomationEnabled(struct ya
 ?iterate@GameRuntimeTickOrchestrator@ya@@SAHAEAUApp@2@M@Z  # public: static int __cdecl ya::GameRuntimeTickOrchestrator::iterate(struct ya::A
-?kDisplayRootLocalId@RuntimeGameViewProducer@ya@@2IB  # public: static unsigned int const ya::RuntimeGameViewProducer::kDisplayRootLocal
-?kOwnedLocalIds@RuntimeGameViewProducer@ya@@2QBIB  # public: static unsigned int const * const ya::RuntimeGameViewProducer::kOwnedLoc
-?kViewOwner@RuntimeGameViewProducer@ya@@2IB  # public: static unsigned int const ya::RuntimeGameViewProducer::kViewOwner
 ?layoutNow@GameUIHost@ya@@QEAAXXZ  # public: void __cdecl ya::GameUIHost::layoutNow(void) __ptr64
 ?listCommandScenes@ya@@YA?AV?$vector@UCommandSceneEntry@ya@@V?$allocator@UCommandSceneEntry@ya@@@std@@@std@@XZ  # class std::vector<struct ya::CommandSceneEntry,class std::allocator<struct ya::C
 ?loadBenchmarkConfig@ya@@YA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAUBenchmarkConfig@1@AEAV23@@Z  # bool __cdecl ya::loadBenchmarkConfig(class std::basic_string<char,struct std::ch
@@ -514,3 +505,21 @@
 ?write@GameInputNode@ya@@QEAAXAEBVEvent@2@@Z  # public: void __cdecl ya::GameInputNode::write(class ya::Event const & __ptr64) _
 ?writeGameplayInput@App@ya@@QEAAXAEBVEvent@2@@Z  # public: void __cdecl ya::App::writeGameplayInput(class ya::Event const & __ptr64
 ?writeWorldSave@ya@@YA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUFWorldSave@1@@Z  # bool __cdecl ya::writeWorldSave(class std::basic_string<char,struct std::char_tr
+
+# --- static data (7) ---
+?_hostTick@App@ya@@0IA  # private: static unsigned int ya::App::_hostTick
+?_instance@App@ya@@0PEAU12@EA  # private: static struct ya::App * __ptr64 __ptr64 ya::App::_instance
+?_reflect_helper_instance@SequenceAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::SequenceAssetRef::reflection_detail ya::SequenceAsset
+?defaultFps@FPSControl@ya@@2MB  # public: static float const ya::FPSControl::defaultFps
+?kDisplayRootLocalId@RuntimeGameViewProducer@ya@@2IB  # public: static unsigned int const ya::RuntimeGameViewProducer::kDisplayRootLocal
+?kOwnedLocalIds@RuntimeGameViewProducer@ya@@2QBIB  # public: static unsigned int const * const ya::RuntimeGameViewProducer::kOwnedLoc
+?kViewOwner@RuntimeGameViewProducer@ya@@2IB  # public: static unsigned int const ya::RuntimeGameViewProducer::kViewOwner
+
+# --- vtable (7) ---
+??_7App@ya@@6BIFrameRecordExtensions@1@@  # const ya::App::`vftable'{for `ya::IFrameRecordExtensions'}
+??_7App@ya@@6BIRenderRuntimeHostServices@1@@  # const ya::App::`vftable'{for `ya::IRenderRuntimeHostServices'}
+??_7BenchmarkRun@ya@@6B@  # const ya::BenchmarkRun::`vftable'
+??_7GameInputNode@ya@@6B@  # const ya::GameInputNode::`vftable'
+??_7IInputNode@ya@@6B@  # const ya::IInputNode::`vftable'
+??_7RuntimeGameViewProducer@ya@@6B@  # const ya::RuntimeGameViewProducer::`vftable'
+??_7SequenceAssetRef@ya@@6B@  # const ya::SequenceAssetRef::`vftable'

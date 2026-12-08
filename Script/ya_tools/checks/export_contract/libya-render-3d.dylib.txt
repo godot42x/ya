@@ -1,124 +1,16 @@
 # export-contract: libya-render-3d.dylib
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 363 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
-guard variable for ya::AssetRefBase::_reflect_helper_instance
-guard variable for ya::BillboardComponent::_reflect_helper_instance
-guard variable for ya::CubemapSource::_reflect_helper_instance
-guard variable for ya::CylindricalSource::_reflect_helper_instance
-guard variable for ya::Entity::_reflect_helper_instance
-guard variable for ya::EnvironmentLightingComponent::_reflect_helper_instance
-guard variable for ya::FPBRFamilyParams::_reflect_helper_instance
-guard variable for ya::FPhongFamilyParams::_reflect_helper_instance
-guard variable for ya::FUnlitFamilyParams::_reflect_helper_instance
-guard variable for ya::MaterialAssetRef::_reflect_helper_instance
-guard variable for ya::MeshAssetRef::_reflect_helper_instance
-guard variable for ya::MeshRendererComponent::_reflect_helper_instance
-guard variable for ya::Node3D::_reflect_helper_instance
-guard variable for ya::Node::_reflect_helper_instance
-guard variable for ya::PBRMaterial::_reflect_helper_instance
-guard variable for ya::ParticleEmitterComponent::_reflect_helper_instance
-guard variable for ya::PhongMaterial::_reflect_helper_instance
-guard variable for ya::Scene::_reflect_helper_instance
-guard variable for ya::SkinnedMeshRendererComponent::_reflect_helper_instance
-guard variable for ya::SkyboxComponent::_reflect_helper_instance
-guard variable for ya::TerrainComponent::_reflect_helper_instance
-guard variable for ya::Text2DComponent::_reflect_helper_instance
-guard variable for ya::TextureRef::_reflect_helper_instance
-guard variable for ya::TilemapComponent::_reflect_helper_instance
-guard variable for ya::TilemapLayer::_reflect_helper_instance
-guard variable for ya::TilesetRef::_reflect_helper_instance
-guard variable for ya::UnlitMaterial::_reflect_helper_instance
-guard variable for ya::reflection::Meta::ManipulateSpec::name
-non-virtual thunk to ya::DeferredRenderPipeline::appendRenderTargetEntries(ya::RenderTargetCatalog&) const
-non-virtual thunk to ya::DeferredRenderPipeline::getShadowMapResources() const
-non-virtual thunk to ya::DeferredRenderPipeline::isShadowMappingEnabled() const
-non-virtual thunk to ya::DeferredRenderPipeline::requestSettings(ya::RenderPipelineSettings const&)
-non-virtual thunk to ya::DeferredRenderPipeline::resolveSettings() const
-non-virtual thunk to ya::DeferredRenderPipeline::setRenderTargetColorFormat(ya::RenderTargetCatalog::Entry::EOwner, unsigned int, ya::EFormat::T)
-non-virtual thunk to ya::DeferredRenderPipeline::setRenderTargetDepthFormat(ya::RenderTargetCatalog::Entry::EOwner, ya::EFormat::T)
-non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
-non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
-non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
-non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
-non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
-non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
-non-virtual thunk to ya::FogStage::appendGraphPasses(ya::ScreenSpaceEffectContext&)
-non-virtual thunk to ya::ForwardRenderPipeline::appendRenderTargetEntries(ya::RenderTargetCatalog&) const
-non-virtual thunk to ya::ForwardRenderPipeline::getShadowMapResources() const
-non-virtual thunk to ya::ForwardRenderPipeline::isShadowMappingEnabled() const
-non-virtual thunk to ya::ForwardRenderPipeline::requestSettings(ya::RenderPipelineSettings const&)
-non-virtual thunk to ya::ForwardRenderPipeline::resolveSettings() const
-non-virtual thunk to ya::ForwardRenderPipeline::setRenderTargetColorFormat(ya::RenderTargetCatalog::Entry::EOwner, unsigned int, ya::EFormat::T)
-non-virtual thunk to ya::ForwardRenderPipeline::setRenderTargetDepthFormat(ya::RenderTargetCatalog::Entry::EOwner, ya::EFormat::T)
-non-virtual thunk to ya::SSRStage::appendGraphPasses(ya::ScreenSpaceEffectContext&)
-typeinfo for ya::BasicShadowMapTechnique
-typeinfo for ya::BillboardComponent
-typeinfo for ya::DeferredRenderPipeline
-typeinfo for ya::EnvironmentLightingComponent
-typeinfo for ya::EnvironmentLightingProcessor
-typeinfo for ya::FogStage
-typeinfo for ya::ForwardRenderPipeline
-typeinfo for ya::GameplayResourceBinding
-typeinfo for ya::LightStage
-typeinfo for ya::MeshRendererComponent
-typeinfo for ya::PBRMaterial
-typeinfo for ya::PhongMaterial
-typeinfo for ya::SSAOStage
-typeinfo for ya::SSRStage
-typeinfo for ya::SkinnedMeshRendererComponent
-typeinfo for ya::SkyboxComponent
-typeinfo for ya::Sprite2DStage
-typeinfo for ya::TaaStage
-typeinfo for ya::TerrainProcessor
-typeinfo for ya::UnlitMaterial
-typeinfo for ya::ViewOverlayStage
-typeinfo name for ya::BasicShadowMapTechnique
-typeinfo name for ya::BillboardComponent
-typeinfo name for ya::DeferredRenderPipeline
-typeinfo name for ya::EnvironmentLightingComponent
-typeinfo name for ya::EnvironmentLightingProcessor
-typeinfo name for ya::FogStage
-typeinfo name for ya::ForwardRenderPipeline
-typeinfo name for ya::GameplayResourceBinding
-typeinfo name for ya::LightStage
-typeinfo name for ya::MeshRendererComponent
-typeinfo name for ya::PBRMaterial
-typeinfo name for ya::PhongMaterial
-typeinfo name for ya::SSAOStage
-typeinfo name for ya::SSRStage
-typeinfo name for ya::SkinnedMeshRendererComponent
-typeinfo name for ya::SkyboxComponent
-typeinfo name for ya::Sprite2DStage
-typeinfo name for ya::TaaStage
-typeinfo name for ya::TerrainProcessor
-typeinfo name for ya::UnlitMaterial
-typeinfo name for ya::ViewOverlayStage
-vtable for ya::BasicShadowMapTechnique
-vtable for ya::BillboardComponent
-vtable for ya::DeferredRenderPipeline
-vtable for ya::EnvironmentLightingComponent
-vtable for ya::EnvironmentLightingProcessor
-vtable for ya::FogStage
-vtable for ya::ForwardRenderPipeline
-vtable for ya::GameplayResourceBinding
-vtable for ya::LightStage
-vtable for ya::MeshRendererComponent
-vtable for ya::PBRMaterial
-vtable for ya::PhongMaterial
-vtable for ya::SSAOStage
-vtable for ya::SSRStage
-vtable for ya::SkinnedMeshRendererComponent
-vtable for ya::SkyboxComponent
-vtable for ya::Sprite2DStage
-vtable for ya::TaaStage
-vtable for ya::TerrainProcessor
-vtable for ya::UnlitMaterial
-vtable for ya::ViewOverlayStage
+
+# --- function (680) ---
 ya::BasicShadowMapTechnique::appendGraphPasses(ya::RenderGraph&, unsigned int, ya::ViewRenderData const&, ya::ShadowPreparedView const&, std::__1::optional<ya::RGHandle<ya::RGPassHandleTag>>)
 ya::BasicShadowMapTechnique::applySettings(ya::ShadowSettings const&)
 ya::BasicShadowMapTechnique::buildFramePayload(unsigned int, ya::ViewRenderData const&) const
@@ -799,3 +691,124 @@ ya::shadow_settings::loadSettingsFromDocument(std::__1::basic_string<char, std::
 ya::shadow_settings::saveRuntimeSettings(ya::ShadowSettings const&)
 ya::viewportDebugCatalogSignature(ya::ViewportDebugCatalogInput const&)
 ya::writeUniformPassBinding(ya::FrameRecording&, ya::IRender*, std::__1::shared_ptr<ya::IDescriptorSetLayout> const&, unsigned int, void const*, unsigned int, ya::UniformBufferPassBinding&)
+
+# --- vtable (21) ---
+vtable for ya::BasicShadowMapTechnique
+vtable for ya::BillboardComponent
+vtable for ya::DeferredRenderPipeline
+vtable for ya::EnvironmentLightingComponent
+vtable for ya::EnvironmentLightingProcessor
+vtable for ya::FogStage
+vtable for ya::ForwardRenderPipeline
+vtable for ya::GameplayResourceBinding
+vtable for ya::LightStage
+vtable for ya::MeshRendererComponent
+vtable for ya::PBRMaterial
+vtable for ya::PhongMaterial
+vtable for ya::SSAOStage
+vtable for ya::SSRStage
+vtable for ya::SkinnedMeshRendererComponent
+vtable for ya::SkyboxComponent
+vtable for ya::Sprite2DStage
+vtable for ya::TaaStage
+vtable for ya::TerrainProcessor
+vtable for ya::UnlitMaterial
+vtable for ya::ViewOverlayStage
+
+# --- rtti (42) ---
+typeinfo for ya::BasicShadowMapTechnique
+typeinfo for ya::BillboardComponent
+typeinfo for ya::DeferredRenderPipeline
+typeinfo for ya::EnvironmentLightingComponent
+typeinfo for ya::EnvironmentLightingProcessor
+typeinfo for ya::FogStage
+typeinfo for ya::ForwardRenderPipeline
+typeinfo for ya::GameplayResourceBinding
+typeinfo for ya::LightStage
+typeinfo for ya::MeshRendererComponent
+typeinfo for ya::PBRMaterial
+typeinfo for ya::PhongMaterial
+typeinfo for ya::SSAOStage
+typeinfo for ya::SSRStage
+typeinfo for ya::SkinnedMeshRendererComponent
+typeinfo for ya::SkyboxComponent
+typeinfo for ya::Sprite2DStage
+typeinfo for ya::TaaStage
+typeinfo for ya::TerrainProcessor
+typeinfo for ya::UnlitMaterial
+typeinfo for ya::ViewOverlayStage
+typeinfo name for ya::BasicShadowMapTechnique
+typeinfo name for ya::BillboardComponent
+typeinfo name for ya::DeferredRenderPipeline
+typeinfo name for ya::EnvironmentLightingComponent
+typeinfo name for ya::EnvironmentLightingProcessor
+typeinfo name for ya::FogStage
+typeinfo name for ya::ForwardRenderPipeline
+typeinfo name for ya::GameplayResourceBinding
+typeinfo name for ya::LightStage
+typeinfo name for ya::MeshRendererComponent
+typeinfo name for ya::PBRMaterial
+typeinfo name for ya::PhongMaterial
+typeinfo name for ya::SSAOStage
+typeinfo name for ya::SSRStage
+typeinfo name for ya::SkinnedMeshRendererComponent
+typeinfo name for ya::SkyboxComponent
+typeinfo name for ya::Sprite2DStage
+typeinfo name for ya::TaaStage
+typeinfo name for ya::TerrainProcessor
+typeinfo name for ya::UnlitMaterial
+typeinfo name for ya::ViewOverlayStage
+
+# --- init guard (28) ---
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::BillboardComponent::_reflect_helper_instance
+guard variable for ya::CubemapSource::_reflect_helper_instance
+guard variable for ya::CylindricalSource::_reflect_helper_instance
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::EnvironmentLightingComponent::_reflect_helper_instance
+guard variable for ya::FPBRFamilyParams::_reflect_helper_instance
+guard variable for ya::FPhongFamilyParams::_reflect_helper_instance
+guard variable for ya::FUnlitFamilyParams::_reflect_helper_instance
+guard variable for ya::MaterialAssetRef::_reflect_helper_instance
+guard variable for ya::MeshAssetRef::_reflect_helper_instance
+guard variable for ya::MeshRendererComponent::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::PBRMaterial::_reflect_helper_instance
+guard variable for ya::ParticleEmitterComponent::_reflect_helper_instance
+guard variable for ya::PhongMaterial::_reflect_helper_instance
+guard variable for ya::Scene::_reflect_helper_instance
+guard variable for ya::SkinnedMeshRendererComponent::_reflect_helper_instance
+guard variable for ya::SkyboxComponent::_reflect_helper_instance
+guard variable for ya::TerrainComponent::_reflect_helper_instance
+guard variable for ya::Text2DComponent::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::TilemapComponent::_reflect_helper_instance
+guard variable for ya::TilemapLayer::_reflect_helper_instance
+guard variable for ya::TilesetRef::_reflect_helper_instance
+guard variable for ya::UnlitMaterial::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+
+# --- vcall thunk (22) ---
+non-virtual thunk to ya::DeferredRenderPipeline::appendRenderTargetEntries(ya::RenderTargetCatalog&) const
+non-virtual thunk to ya::DeferredRenderPipeline::getShadowMapResources() const
+non-virtual thunk to ya::DeferredRenderPipeline::isShadowMappingEnabled() const
+non-virtual thunk to ya::DeferredRenderPipeline::requestSettings(ya::RenderPipelineSettings const&)
+non-virtual thunk to ya::DeferredRenderPipeline::resolveSettings() const
+non-virtual thunk to ya::DeferredRenderPipeline::setRenderTargetColorFormat(ya::RenderTargetCatalog::Entry::EOwner, unsigned int, ya::EFormat::T)
+non-virtual thunk to ya::DeferredRenderPipeline::setRenderTargetDepthFormat(ya::RenderTargetCatalog::Entry::EOwner, ya::EFormat::T)
+non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
+non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
+non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
+non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
+non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
+non-virtual thunk to ya::DeferredRenderPipeline::~DeferredRenderPipeline()
+non-virtual thunk to ya::FogStage::appendGraphPasses(ya::ScreenSpaceEffectContext&)
+non-virtual thunk to ya::ForwardRenderPipeline::appendRenderTargetEntries(ya::RenderTargetCatalog&) const
+non-virtual thunk to ya::ForwardRenderPipeline::getShadowMapResources() const
+non-virtual thunk to ya::ForwardRenderPipeline::isShadowMappingEnabled() const
+non-virtual thunk to ya::ForwardRenderPipeline::requestSettings(ya::RenderPipelineSettings const&)
+non-virtual thunk to ya::ForwardRenderPipeline::resolveSettings() const
+non-virtual thunk to ya::ForwardRenderPipeline::setRenderTargetColorFormat(ya::RenderTargetCatalog::Entry::EOwner, unsigned int, ya::EFormat::T)
+non-virtual thunk to ya::ForwardRenderPipeline::setRenderTargetDepthFormat(ya::RenderTargetCatalog::Entry::EOwner, ya::EFormat::T)
+non-virtual thunk to ya::SSRStage::appendGraphPasses(ya::ScreenSpaceEffectContext&)

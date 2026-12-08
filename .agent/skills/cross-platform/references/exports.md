@@ -47,6 +47,10 @@ stb_image 是一份 `.c` + 头，没有导出注解。使用者各自编译实�
   不假定所有接口来自 ya-engine.dll。
 - 交付前跑 `./ya lint --only export-contract`：按镜像比对导出表与 allowlist，多导和少导都判红。
   `--update` 是评审动作（diff 就是 ABI 变化），不要为了让门禁变绿直接跑。
+- 表按符号类别分节（`# --- vtable (32) ---` / `rtti` / `init guard` / `vcall thunk` /
+  `static data` / `function`）。分节行是注释，`read_table` 丢弃所有 `#` 开头的行，
+  所以**换节不是契约变更**，也无从增加或删除符号。看“这个模块导出了哪些 vtable”直接跳到
+  那一节，不用在近千行成员函数里找。
 
 ## 平台差异
 

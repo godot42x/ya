@@ -1,11 +1,16 @@
 # export-contract: ya-scene-serialization.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (76) ---
 ??0?$AssetRef@UFPrefabDocument@ya@@@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::AssetRef<struct ya::FPrefabDocument>::AssetRef<struct ya::FP
 ??0?$AssetRef@UFPrefabDocument@ya@@@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::AssetRef<struct ya::FPrefabDocument>::AssetRef<struct ya::FP
 ??0?$AssetRef@UFPrefabDocument@ya@@@ya@@QEAA@XZ  # public: __cdecl ya::AssetRef<struct ya::FPrefabDocument>::AssetRef<struct ya::FP
@@ -42,16 +47,9 @@
 ??4SceneAssetRef@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SceneAssetRef & __ptr64 __cdecl ya::SceneAssetRef::operator=(
 ??4SceneSerializer@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::SceneSerializer & __ptr64 __cdecl ya::SceneSerializer::operat
 ??4SceneSerializer@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::SceneSerializer & __ptr64 __cdecl ya::SceneSerializer::operat
-??_7?$AssetRef@UFPrefabDocument@ya@@@ya@@6B@  # const ya::AssetRef<struct ya::FPrefabDocument>::`vftable'
-??_7PrefabAssetRef@ya@@6B@  # const ya::PrefabAssetRef::`vftable'
-??_7PrefabInstanceComponent@ya@@6B@  # const ya::PrefabInstanceComponent::`vftable'
-??_7SceneAssetRef@ya@@6B@  # const ya::SceneAssetRef::`vftable'
 ?__ensure_reflection_registered@PrefabAssetRef@ya@@SAXXZ  # public: static void __cdecl ya::PrefabAssetRef::__ensure_reflection_registered(v
 ?__ensure_reflection_registered@PrefabInstanceComponent@ya@@SAXXZ  # public: static void __cdecl ya::PrefabInstanceComponent::__ensure_reflection_reg
 ?__ensure_reflection_registered@SceneAssetRef@ya@@SAXXZ  # public: static void __cdecl ya::SceneAssetRef::__ensure_reflection_registered(vo
-?_reflect_helper_instance@PrefabAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::PrefabAssetRef::reflection_detail ya::PrefabAssetRef:
-?_reflect_helper_instance@PrefabInstanceComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::PrefabInstanceComponent::reflection_detail ya::Prefab
-?_reflect_helper_instance@SceneAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::SceneAssetRef::reflection_detail ya::SceneAssetRef::_
 ?assetTypeDesc@PrefabAssetRef@ya@@UEBA?AUAssetTypeDesc@2@XZ  # public: virtual struct ya::AssetTypeDesc __cdecl ya::PrefabAssetRef::assetTypeDe
 ?assetTypeDesc@SceneAssetRef@ya@@UEBA?AUAssetTypeDesc@2@XZ  # public: virtual struct ya::AssetTypeDesc __cdecl ya::SceneAssetRef::assetTypeDes
 ?capturePrefabDocument@ya@@YA_NAEAUScene@1@PEAUNode@1@AEAUFPrefabDocument@1@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # bool __cdecl ya::capturePrefabDocument(struct ya::Scene & __ptr64,struct ya::Nod
@@ -89,3 +87,14 @@
 ?serializePrefabInstanceEntity@ya@@YA?AV?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@AEAUEntity@1@AEAUPrefabInstanceComponent@1@@Z  # class nlohmann::json_abi_v3_12_0::basic_json<class std::map,class std::vector,cl
 ?setOverride@PrefabInstanceComponent@ya@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@00V?$basic_json@Vmap@std@@Vvector@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@_N_J_KNVallocator@2@Uadl_serializer@json_abi_v3_12_0@nlohmann@@V?$vector@EV?$allocator@E@std@@@2@X@json_abi_v3_12_0@nlohmann@@@Z  # public: void __cdecl ya::PrefabInstanceComponent::setOverride(class std::basic_s
 ?unresolvedOverrides@PrefabInstanceComponent@ya@@QEBA?AV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@AEBUFPrefabDocument@2@@Z  # public: class std::vector<class std::basic_string<char,struct std::char_traits<c
+
+# --- static data (3) ---
+?_reflect_helper_instance@PrefabAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::PrefabAssetRef::reflection_detail ya::PrefabAssetRef:
+?_reflect_helper_instance@PrefabInstanceComponent@ya@@0Ureflection_detail@12@A  # private: static struct ya::PrefabInstanceComponent::reflection_detail ya::Prefab
+?_reflect_helper_instance@SceneAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::SceneAssetRef::reflection_detail ya::SceneAssetRef::_
+
+# --- vtable (4) ---
+??_7?$AssetRef@UFPrefabDocument@ya@@@ya@@6B@  # const ya::AssetRef<struct ya::FPrefabDocument>::`vftable'
+??_7PrefabAssetRef@ya@@6B@  # const ya::PrefabAssetRef::`vftable'
+??_7PrefabInstanceComponent@ya@@6B@  # const ya::PrefabInstanceComponent::`vftable'
+??_7SceneAssetRef@ya@@6B@  # const ya::SceneAssetRef::`vftable'

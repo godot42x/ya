@@ -1,11 +1,16 @@
 # export-contract: ya-resource-core.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (283) ---
 ??0?$AssetRef@UFMaterialDocument@ya@@@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::AssetRef<struct ya::FMaterialDocument>::AssetRef<struct ya::
 ??0?$AssetRef@UFMaterialDocument@ya@@@ya@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: __cdecl ya::AssetRef<struct ya::FMaterialDocument>::AssetRef<struct ya::
 ??0?$AssetRef@UFMaterialDocument@ya@@@ya@@QEAA@XZ  # public: __cdecl ya::AssetRef<struct ya::FMaterialDocument>::AssetRef<struct ya::
@@ -137,12 +142,6 @@
 ??8AssetNodeKey@ya@@QEBA_NAEBV01@@Z  # public: bool __cdecl ya::AssetNodeKey::operator==(class ya::AssetNodeKey const &
 ??9AssetNodeKey@ya@@QEBA_NAEBV01@@Z  # public: bool __cdecl ya::AssetNodeKey::operator!=(class ya::AssetNodeKey const &
 ??MAssetNodeKey@ya@@QEBA_NAEBV01@@Z  # public: bool __cdecl ya::AssetNodeKey::operator<(class ya::AssetNodeKey const & 
-??_7?$AssetRef@UFMaterialDocument@ya@@@ya@@6B@  # const ya::AssetRef<struct ya::FMaterialDocument>::`vftable'
-??_7?$AssetRef@UMesh@ya@@@ya@@6B@  # const ya::AssetRef<struct ya::Mesh>::`vftable'
-??_7IAssetImporter@ya@@6B@  # const ya::IAssetImporter::`vftable'
-??_7IAssetSlotSource@ya@@6B@  # const ya::IAssetSlotSource::`vftable'
-??_7MaterialAssetRef@ya@@6B@  # const ya::MaterialAssetRef::`vftable'
-??_7MeshAssetRef@ya@@6B@  # const ya::MeshAssetRef::`vftable'
 ??_FDerivedCache@ya@@QEAAXXZ  # public: void __cdecl ya::DerivedCache::`default constructor closure'(void) __ptr
 ?__ensure_reflection_registered@FPBRFamilyParams@ya@@SAXXZ  # public: static void __cdecl ya::FPBRFamilyParams::__ensure_reflection_registered
 ?__ensure_reflection_registered@FPhongFamilyParams@ya@@SAXXZ  # public: static void __cdecl ya::FPhongFamilyParams::__ensure_reflection_register
@@ -150,12 +149,6 @@
 ?__ensure_reflection_registered@FUnlitFamilyParams@ya@@SAXXZ  # public: static void __cdecl ya::FUnlitFamilyParams::__ensure_reflection_register
 ?__ensure_reflection_registered@MaterialAssetRef@ya@@SAXXZ  # public: static void __cdecl ya::MaterialAssetRef::__ensure_reflection_registered
 ?__ensure_reflection_registered@MeshAssetRef@ya@@SAXXZ  # public: static void __cdecl ya::MeshAssetRef::__ensure_reflection_registered(voi
-?_reflect_helper_instance@FPBRFamilyParams@ya@@0Ureflection_detail@12@A  # private: static struct ya::FPBRFamilyParams::reflection_detail ya::FPBRFamilyPar
-?_reflect_helper_instance@FPhongFamilyParams@ya@@0Ureflection_detail@12@A  # private: static struct ya::FPhongFamilyParams::reflection_detail ya::FPhongFamil
-?_reflect_helper_instance@FTextureImportSettings@ya@@0Ureflection_detail@12@A  # private: static struct ya::FTextureImportSettings::reflection_detail ya::FTextur
-?_reflect_helper_instance@FUnlitFamilyParams@ya@@0Ureflection_detail@12@A  # private: static struct ya::FUnlitFamilyParams::reflection_detail ya::FUnlitFamil
-?_reflect_helper_instance@MaterialAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::MaterialAssetRef::reflection_detail ya::MaterialAsset
-?_reflect_helper_instance@MeshAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::MeshAssetRef::reflection_detail ya::MeshAssetRef::_re
 ?addDiagnostic@AssetRegistry@ya@@AEAAXW4EAssetDiagnosticCode@2@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUAssetId@2@1@Z  # private: void __cdecl ya::AssetRegistry::addDiagnostic(enum ya::EAssetDiagnostic
 ?addInput@FAssetImportContext@ya@@QEAA_NAEBVpath@filesystem@std@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@5@AEAV65@@Z  # public: bool __cdecl ya::FAssetImportContext::addInput(class std::filesystem::pa
 ?addProduct@FAssetImportContext@ya@@QEAA_NAEBUAssetId@2@UFDerivedProduct@2@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: bool __cdecl ya::FAssetImportContext::addProduct(struct ya::AssetId cons
@@ -199,9 +192,6 @@
 ?externalMetaPathFor@AssetRegistry@ya@@AEBA?AV?$optional@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@AEAV54@@Z  # private: class std::optional<class std::basic_string<char,struct std::char_trait
 ?extract@AssetOperations@ya@@QEAA?AUFAssetWriteReport@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@00@Z  # public: struct ya::FAssetWriteReport __cdecl ya::AssetOperations::extract(class 
 ?families@FMaterialFamilyRegistry@ya@@QEBA?AV?$vector@PEBUFMaterialFamilyDesc@ya@@V?$allocator@PEBUFMaterialFamilyDesc@ya@@@std@@@std@@XZ  # public: class std::vector<struct ya::FMaterialFamilyDesc const * __ptr64,class s
-?familyName@FPBRFamilyParams@ya@@2QEBDEB  # public: static char const * __ptr64 const __ptr64 ya::FPBRFamilyParams::familyNa
-?familyName@FPhongFamilyParams@ya@@2QEBDEB  # public: static char const * __ptr64 const __ptr64 ya::FPhongFamilyParams::family
-?familyName@FUnlitFamilyParams@ya@@2QEBDEB  # public: static char const * __ptr64 const __ptr64 ya::FUnlitFamilyParams::family
 ?find@AssetImporterRegistry@ya@@QEBAPEBVIAssetImporter@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: class ya::IAssetImporter const * __ptr64 __cdecl ya::AssetImporterRegist
 ?find@FMaterialFamilyRegistry@ya@@QEBAPEBUFMaterialFamilyDesc@2@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z  # public: struct ya::FMaterialFamilyDesc const * __ptr64 __cdecl ya::FMaterialFami
 ?findByPath@AssetRegistry@ya@@QEBAPEBUAssetRecord@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: struct ya::AssetRecord const * __ptr64 __cdecl ya::AssetRegistry::findBy
@@ -304,3 +294,22 @@
 ?wrapTime@SkeletonAnimationSampler@ya@@SANNN@Z  # public: static double __cdecl ya::SkeletonAnimationSampler::wrapTime(double,doub
 ?writeMaterialDocumentFile@ya@@YA_NAEBUFMaterialDocument@1@V?$basic_string_view@DU?$char_traits@D@std@@@std@@AEBV?$function@$$A6APEBUFMaterialDocument@ya@@AEBUAssetId@2@@Z@4@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # bool __cdecl ya::writeMaterialDocumentFile(struct ya::FMaterialDocument const & 
 ?writeProduct@FAssetImportContext@ya@@QEBA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@0AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@4@@Z  # public: bool __cdecl ya::FAssetImportContext::writeProduct(class std::basic_stri
+
+# --- static data (9) ---
+?_reflect_helper_instance@FPBRFamilyParams@ya@@0Ureflection_detail@12@A  # private: static struct ya::FPBRFamilyParams::reflection_detail ya::FPBRFamilyPar
+?_reflect_helper_instance@FPhongFamilyParams@ya@@0Ureflection_detail@12@A  # private: static struct ya::FPhongFamilyParams::reflection_detail ya::FPhongFamil
+?_reflect_helper_instance@FTextureImportSettings@ya@@0Ureflection_detail@12@A  # private: static struct ya::FTextureImportSettings::reflection_detail ya::FTextur
+?_reflect_helper_instance@FUnlitFamilyParams@ya@@0Ureflection_detail@12@A  # private: static struct ya::FUnlitFamilyParams::reflection_detail ya::FUnlitFamil
+?_reflect_helper_instance@MaterialAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::MaterialAssetRef::reflection_detail ya::MaterialAsset
+?_reflect_helper_instance@MeshAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::MeshAssetRef::reflection_detail ya::MeshAssetRef::_re
+?familyName@FPBRFamilyParams@ya@@2QEBDEB  # public: static char const * __ptr64 const __ptr64 ya::FPBRFamilyParams::familyNa
+?familyName@FPhongFamilyParams@ya@@2QEBDEB  # public: static char const * __ptr64 const __ptr64 ya::FPhongFamilyParams::family
+?familyName@FUnlitFamilyParams@ya@@2QEBDEB  # public: static char const * __ptr64 const __ptr64 ya::FUnlitFamilyParams::family
+
+# --- vtable (6) ---
+??_7?$AssetRef@UFMaterialDocument@ya@@@ya@@6B@  # const ya::AssetRef<struct ya::FMaterialDocument>::`vftable'
+??_7?$AssetRef@UMesh@ya@@@ya@@6B@  # const ya::AssetRef<struct ya::Mesh>::`vftable'
+??_7IAssetImporter@ya@@6B@  # const ya::IAssetImporter::`vftable'
+??_7IAssetSlotSource@ya@@6B@  # const ya::IAssetSlotSource::`vftable'
+??_7MaterialAssetRef@ya@@6B@  # const ya::MaterialAssetRef::`vftable'
+??_7MeshAssetRef@ya@@6B@  # const ya::MeshAssetRef::`vftable'

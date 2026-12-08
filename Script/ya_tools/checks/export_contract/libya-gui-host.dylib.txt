@@ -1,44 +1,16 @@
 # export-contract: libya-gui-host.dylib
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 24 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
-guard variable for ya::AssetRefBase::_reflect_helper_instance
-guard variable for ya::TextureRef::_reflect_helper_instance
-guard variable for ya::UIBorder::_reflect_helper_instance
-guard variable for ya::UIBoxLayout::_reflect_helper_instance
-guard variable for ya::UIElement::_reflect_helper_instance
-guard variable for ya::UIScrollLayout::_reflect_helper_instance
-guard variable for ya::UISingleChildLayout::_reflect_helper_instance
-guard variable for ya::UISplitLayout::_reflect_helper_instance
-guard variable for ya::UIText::_reflect_helper_instance
-guard variable for ya::UIWrapLayout::_reflect_helper_instance
-guard variable for ya::reflection::Meta::ManipulateSpec::name
-non-virtual thunk to ya::GUIWindowHost::closeRequested() const
-non-virtual thunk to ya::GUIWindowHost::isMinimized() const
-non-virtual thunk to ya::GUIWindowHost::nativeWindow() const
-non-virtual thunk to ya::GUIWindowHost::surfaceContext() const
-non-virtual thunk to ya::GUIWindowHost::tree() const
-non-virtual thunk to ya::GUIWindowHost::~GUIWindowHost()
-non-virtual thunk to ya::GUIWindowHost::~GUIWindowHost()
-typeinfo for ya::GUIApp
-typeinfo for ya::GUIHeadlessHost
-typeinfo for ya::GUIWindowHost
-typeinfo for ya::GUIWindowManager
-typeinfo for ya::GuiBenchmarkRun
-typeinfo name for ya::GUIApp
-typeinfo name for ya::GUIHeadlessHost
-typeinfo name for ya::GUIWindowHost
-typeinfo name for ya::GUIWindowManager
-typeinfo name for ya::GuiBenchmarkRun
-vtable for ya::GUIApp
-vtable for ya::GUIHeadlessHost
-vtable for ya::GUIWindowHost
-vtable for ya::GUIWindowManager
-vtable for ya::GuiBenchmarkRun
+
+# --- function (258) ---
 ya::AppBootstrap::configureBundledGraphicsRuntimeEnv()
 ya::AppBootstrap::executableDir()
 ya::AppBootstrap::initializeProcessCore()
@@ -297,3 +269,44 @@ ya::removeMacOsTitleDoubleClickMonitor(void*)
 ya::resolveWindowChromeMode(ya::EWindowChromeMode)
 ya::toggleWindowChromeTitleZoom(ya::INativeWindow&)
 ya::updateWindowChromeTitleClientHits(ya::INativeWindow&, std::__1::vector<ya::FWindowChromeRect, std::__1::allocator<ya::FWindowChromeRect>> const&)
+
+# --- vtable (5) ---
+vtable for ya::GUIApp
+vtable for ya::GUIHeadlessHost
+vtable for ya::GUIWindowHost
+vtable for ya::GUIWindowManager
+vtable for ya::GuiBenchmarkRun
+
+# --- rtti (10) ---
+typeinfo for ya::GUIApp
+typeinfo for ya::GUIHeadlessHost
+typeinfo for ya::GUIWindowHost
+typeinfo for ya::GUIWindowManager
+typeinfo for ya::GuiBenchmarkRun
+typeinfo name for ya::GUIApp
+typeinfo name for ya::GUIHeadlessHost
+typeinfo name for ya::GUIWindowHost
+typeinfo name for ya::GUIWindowManager
+typeinfo name for ya::GuiBenchmarkRun
+
+# --- init guard (11) ---
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::UIBorder::_reflect_helper_instance
+guard variable for ya::UIBoxLayout::_reflect_helper_instance
+guard variable for ya::UIElement::_reflect_helper_instance
+guard variable for ya::UIScrollLayout::_reflect_helper_instance
+guard variable for ya::UISingleChildLayout::_reflect_helper_instance
+guard variable for ya::UISplitLayout::_reflect_helper_instance
+guard variable for ya::UIText::_reflect_helper_instance
+guard variable for ya::UIWrapLayout::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+
+# --- vcall thunk (7) ---
+non-virtual thunk to ya::GUIWindowHost::closeRequested() const
+non-virtual thunk to ya::GUIWindowHost::isMinimized() const
+non-virtual thunk to ya::GUIWindowHost::nativeWindow() const
+non-virtual thunk to ya::GUIWindowHost::surfaceContext() const
+non-virtual thunk to ya::GUIWindowHost::tree() const
+non-virtual thunk to ya::GUIWindowHost::~GUIWindowHost()
+non-virtual thunk to ya::GUIWindowHost::~GUIWindowHost()

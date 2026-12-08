@@ -1,11 +1,16 @@
 # export-contract: ya-render-graph.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (105) ---
 ??0RenderGraphExecutionResult@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::RenderGraphExecutionResult::RenderGraphExecutionResult(class
 ??0RenderGraphExecutionResult@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::RenderGraphExecutionResult::RenderGraphExecutionResult(class
 ??0RenderGraphExecutionResult@ya@@QEAA@XZ  # public: __cdecl ya::RenderGraphExecutionResult::RenderGraphExecutionResult(void)
@@ -80,7 +85,6 @@
 ?importTexture@RenderGraph@ya@@QEAA?AU?$RGHandle@URGTextureHandleTag@ya@@@2@AEBURGImportedTextureDesc@2@@Z  # public: struct ya::RGHandle<struct ya::RGTextureHandleTag> __cdecl ya::RenderGra
 ?indirectRead@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGBufferHandleTag@ya@@@2@URGBufferRange@2@@Z  # public: void __cdecl ya::RGPassBuilder::indirectRead(struct ya::RGHandle<struct 
 ?isEnabled@render_graph_trace@ya@@YA_NXZ  # bool __cdecl ya::render_graph_trace::isEnabled(void)
-?kMaxTraceDumps@RenderGraphExecutor@ya@@0IB  # private: static unsigned int const ya::RenderGraphExecutor::kMaxTraceDumps
 ?makeHostWrittenImportedBufferDesc@ya@@YA?AURGImportedBufferDesc@1@AEBV?$shared_ptr@UIBuffer@ya@@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@W4EBufferUsage@1@_K3V?$optional@UBufferResourceState@ya@@@4@@Z  # struct ya::RGImportedBufferDesc __cdecl ya::makeHostWrittenImportedBufferDesc(cl
 ?makeImportedBufferDesc@ya@@YA?AURGImportedBufferDesc@1@AEBV?$shared_ptr@UIBuffer@ya@@@std@@V?$basic_string_view@DU?$char_traits@D@std@@@4@UBufferResourceState@1@W4EBufferUsage@1@V?$optional@UBufferResourceState@ya@@@4@@Z  # struct ya::RGImportedBufferDesc __cdecl ya::makeImportedBufferDesc(class std::sh
 ?makeImportedTextureDesc@ya@@YA?AURGImportedTextureDesc@1@AEBUImageResource@1@V?$basic_string_view@DU?$char_traits@D@std@@@std@@W4T@EImageLayout@1@W46EImageUsage@1@@Z  # struct ya::RGImportedTextureDesc __cdecl ya::makeImportedTextureDesc(struct ya::
@@ -112,3 +116,6 @@
 ?useColorAttachment@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: void __cdecl ya::RGPassBuilder::useColorAttachment(struct ya::RGHandle<s
 ?useDepthAttachment@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: void __cdecl ya::RGPassBuilder::useDepthAttachment(struct ya::RGHandle<s
 ?write@RGPassBuilder@ya@@QEAAXU?$RGHandle@URGTextureHandleTag@ya@@@2@@Z  # public: void __cdecl ya::RGPassBuilder::write(struct ya::RGHandle<struct ya::RGT
+
+# --- static data (1) ---
+?kMaxTraceDumps@RenderGraphExecutor@ya@@0IB  # private: static unsigned int const ya::RenderGraphExecutor::kMaxTraceDumps

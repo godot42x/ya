@@ -1,11 +1,16 @@
 # export-contract: ya-render-ecs-adapters.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (43) ---
 ??0CompanionManager@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::CompanionManager::CompanionManager(struct ya::CompanionManag
 ??0CompanionManager@ya@@QEAA@PEAVLinkageFramework@1@@Z  # public: __cdecl ya::CompanionManager::CompanionManager(class ya::LinkageFramewor
 ??0MaterialRenderLinkageRule@ya@@QEAA@AEBU01@@Z  # public: __cdecl ya::MaterialRenderLinkageRule::MaterialRenderLinkageRule(struct 
@@ -15,8 +20,6 @@
 ??4CompanionManager@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::CompanionManager & __ptr64 __cdecl ya::CompanionManager::oper
 ??4MaterialRenderLinkageRule@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::MaterialRenderLinkageRule & __ptr64 __cdecl ya::MaterialRende
 ??4RayCastMousePickingSystem@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::RayCastMousePickingSystem & __ptr64 __cdecl ya::RayCastMousePi
-??_7CompanionManager@ya@@6B@  # const ya::CompanionManager::`vftable'
-??_7MaterialRenderLinkageRule@ya@@6B@  # const ya::MaterialRenderLinkageRule::`vftable'
 ?activeSpec@CompanionManager@ya@@CAPEBUCompanionSpec@2@AEBV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@5@@Z  # private: static struct ya::CompanionSpec const * __ptr64 __cdecl ya::CompanionMa
 ?activeSpecs@CompanionManager@ya@@CA?AV?$vector@PEBUCompanionSpec@ya@@V?$allocator@PEBUCompanionSpec@ya@@@std@@@std@@AEBV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@6@@Z  # private: static class std::vector<struct ya::CompanionSpec const * __ptr64,class
 ?disconnectScene@CompanionManager@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@@Z  # private: void __cdecl ya::CompanionManager::disconnectScene(class entt::basic_re
@@ -51,3 +54,7 @@
 ?reconcileScene@CompanionManager@ya@@CAXAEAUScene@2@W4entity@entt@@@Z  # private: static void __cdecl ya::CompanionManager::reconcileScene(struct ya::Sce
 ?scheduleReconcile@CompanionManager@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@W4entity@4@@Z  # private: void __cdecl ya::CompanionManager::scheduleReconcile(class entt::basic_
 ?setAppStateProvider@RayCastMousePickingSystem@ya@@SAXV?$function@$$A6A?AW4AppState@ya@@XZ@std@@@Z  # public: static void __cdecl ya::RayCastMousePickingSystem::setAppStateProvider(c
+
+# --- vtable (2) ---
+??_7CompanionManager@ya@@6B@  # const ya::CompanionManager::`vftable'
+??_7MaterialRenderLinkageRule@ya@@6B@  # const ya::MaterialRenderLinkageRule::`vftable'

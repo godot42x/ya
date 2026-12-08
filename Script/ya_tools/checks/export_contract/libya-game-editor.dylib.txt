@@ -1,118 +1,16 @@
 # export-contract: libya-game-editor.dylib
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 368 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
-guard variable for ya::AssetRefBase::_reflect_helper_instance
-guard variable for ya::AudioAssetRef::_reflect_helper_instance
-guard variable for ya::CameraComponent::_reflect_helper_instance
-guard variable for ya::Entity::_reflect_helper_instance
-guard variable for ya::FPBRFamilyParams::_reflect_helper_instance
-guard variable for ya::FPhongFamilyParams::_reflect_helper_instance
-guard variable for ya::FTextureImportSettings::_reflect_helper_instance
-guard variable for ya::FUnlitFamilyParams::_reflect_helper_instance
-guard variable for ya::LuaScriptAssetRef::_reflect_helper_instance
-guard variable for ya::MaterialAssetRef::_reflect_helper_instance
-guard variable for ya::MeshAssetRef::_reflect_helper_instance
-guard variable for ya::MeshRendererComponent::_reflect_helper_instance
-guard variable for ya::Node3D::_reflect_helper_instance
-guard variable for ya::Node::_reflect_helper_instance
-guard variable for ya::PBRMaterial::_reflect_helper_instance
-guard variable for ya::PhongMaterial::_reflect_helper_instance
-guard variable for ya::PrefabAssetRef::_reflect_helper_instance
-guard variable for ya::PrefabInstanceComponent::_reflect_helper_instance
-guard variable for ya::Scene::_reflect_helper_instance
-guard variable for ya::SceneAssetRef::_reflect_helper_instance
-guard variable for ya::SequenceAssetRef::_reflect_helper_instance
-guard variable for ya::SkinnedMeshRendererComponent::_reflect_helper_instance
-guard variable for ya::Sprite2DComponent::_reflect_helper_instance
-guard variable for ya::SpriteAnimationClip::_reflect_helper_instance
-guard variable for ya::SpriteAnimationComponent::_reflect_helper_instance
-guard variable for ya::SpriteAnimationSet::_reflect_helper_instance
-guard variable for ya::SpriteAnimationSetRef::_reflect_helper_instance
-guard variable for ya::TerrainComponent::_reflect_helper_instance
-guard variable for ya::TextureRef::_reflect_helper_instance
-guard variable for ya::TilemapComponent::_reflect_helper_instance
-guard variable for ya::TilemapLayer::_reflect_helper_instance
-guard variable for ya::TilesetRef::_reflect_helper_instance
-guard variable for ya::UIBorder::_reflect_helper_instance
-guard variable for ya::UIBoxLayout::_reflect_helper_instance
-guard variable for ya::UIButton::_reflect_helper_instance
-guard variable for ya::UICanvasPanel::_reflect_helper_instance
-guard variable for ya::UICheckBox::_reflect_helper_instance
-guard variable for ya::UIColorEdit::_reflect_helper_instance
-guard variable for ya::UIComboBox::_reflect_helper_instance
-guard variable for ya::UIContainer::_reflect_helper_instance
-guard variable for ya::UIDocumentAssetRef::_reflect_helper_instance
-guard variable for ya::UIDragFloat::_reflect_helper_instance
-guard variable for ya::UIElement::_reflect_helper_instance
-guard variable for ya::UIExpander::_reflect_helper_instance
-guard variable for ya::UIExpanderHeader::_reflect_helper_instance
-guard variable for ya::UIImage::_reflect_helper_instance
-guard variable for ya::UIMenu::_reflect_helper_instance
-guard variable for ya::UIMenuBarItem::_reflect_helper_instance
-guard variable for ya::UIMenuItem::_reflect_helper_instance
-guard variable for ya::UIOverlay::_reflect_helper_instance
-guard variable for ya::UIPopupOverlay::_reflect_helper_instance
-guard variable for ya::UIRadioButton::_reflect_helper_instance
-guard variable for ya::UIScrollLayout::_reflect_helper_instance
-guard variable for ya::UIScrollViewport::_reflect_helper_instance
-guard variable for ya::UISelectableRow::_reflect_helper_instance
-guard variable for ya::UISingleChildLayout::_reflect_helper_instance
-guard variable for ya::UISizeBox::_reflect_helper_instance
-guard variable for ya::UISlider::_reflect_helper_instance
-guard variable for ya::UISpinBox::_reflect_helper_instance
-guard variable for ya::UISplitLayout::_reflect_helper_instance
-guard variable for ya::UISplitPane::_reflect_helper_instance
-guard variable for ya::UISwitch::_reflect_helper_instance
-guard variable for ya::UITabButton::_reflect_helper_instance
-guard variable for ya::UIText::_reflect_helper_instance
-guard variable for ya::UITextField::_reflect_helper_instance
-guard variable for ya::UIWrapLayout::_reflect_helper_instance
-guard variable for ya::UIWrapPanel::_reflect_helper_instance
-guard variable for ya::reflection::Meta::ManipulateSpec::name
-non-virtual thunk to ya::EditorViewportTab::imageRect() const
-non-virtual thunk to ya::EditorViewportTab::isFocused() const
-non-virtual thunk to ya::EditorViewportTab::isHovered() const
-non-virtual thunk to ya::EditorViewportTab::isWorldPoint(glm::vec<2, float, (glm::qualifier)0> const&) const
-non-virtual thunk to ya::EditorViewportTab::setDisplayImage(std::__1::shared_ptr<ya::Texture> const&, bool)
-non-virtual thunk to ya::EditorViewportTab::setPreviewImage(std::__1::shared_ptr<ya::Texture> const&, ya::Rect2D const&)
-non-virtual thunk to ya::EditorViewportTab::takeKeyboardFocus()
-non-virtual thunk to ya::EditorViewportTab::~EditorViewportTab()
-non-virtual thunk to ya::EditorViewportTab::~EditorViewportTab()
-typeinfo for ya::EditorAnimationSetTab
-typeinfo for ya::EditorAutoPropertySection
-typeinfo for ya::EditorMeshRendererSection
-typeinfo for ya::EditorSequenceTab
-typeinfo for ya::EditorSpriteAnimationSection
-typeinfo for ya::EditorSurface
-typeinfo for ya::EditorViewProducer
-typeinfo for ya::EditorViewportTab
-typeinfo for ya::UISpriteAnimAtlasGrid
-typeinfo for ya::UISpriteAnimPreview
-typeinfo name for ya::EditorAnimationSetTab
-typeinfo name for ya::EditorAutoPropertySection
-typeinfo name for ya::EditorMeshRendererSection
-typeinfo name for ya::EditorSequenceTab
-typeinfo name for ya::EditorSpriteAnimationSection
-typeinfo name for ya::EditorSurface
-typeinfo name for ya::EditorViewProducer
-typeinfo name for ya::EditorViewportTab
-typeinfo name for ya::UISpriteAnimAtlasGrid
-typeinfo name for ya::UISpriteAnimPreview
-vtable for ya::EditorAnimationSetTab
-vtable for ya::EditorAutoPropertySection
-vtable for ya::EditorMeshRendererSection
-vtable for ya::EditorSequenceTab
-vtable for ya::EditorSpriteAnimationSection
-vtable for ya::EditorSurface
-vtable for ya::EditorViewProducer
-vtable for ya::EditorViewportTab
-vtable for ya::UISpriteAnimAtlasGrid
-vtable for ya::UISpriteAnimPreview
+
+# --- function (555) ---
 ya::EditorAnimationSetTab::EditorAnimationSetTab(ya::EditorLayer&)
 ya::EditorAnimationSetTab::EditorAnimationSetTab(ya::EditorLayer&)
 ya::EditorAnimationSetTab::advancePlayback(float)
@@ -668,3 +566,118 @@ ya::revertPrefabOverride(ya::EditorLayer&, ya::Entity&, std::__1::basic_string_v
 ya::saveEntitySubtreeAsPrefab(ya::Entity&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
 ya::tearOffEditorPanelToNativeWindow(ya::FEditorNativeTearOff&, ya::EditorWindowSession&, ya::FDockContext&, unsigned long long, ya::FEditorTearOffGeometry const&)
 ya::unregisterEditorUiScriptApis(ya::ScriptApiRegistry&)
+
+# --- vtable (10) ---
+vtable for ya::EditorAnimationSetTab
+vtable for ya::EditorAutoPropertySection
+vtable for ya::EditorMeshRendererSection
+vtable for ya::EditorSequenceTab
+vtable for ya::EditorSpriteAnimationSection
+vtable for ya::EditorSurface
+vtable for ya::EditorViewProducer
+vtable for ya::EditorViewportTab
+vtable for ya::UISpriteAnimAtlasGrid
+vtable for ya::UISpriteAnimPreview
+
+# --- rtti (20) ---
+typeinfo for ya::EditorAnimationSetTab
+typeinfo for ya::EditorAutoPropertySection
+typeinfo for ya::EditorMeshRendererSection
+typeinfo for ya::EditorSequenceTab
+typeinfo for ya::EditorSpriteAnimationSection
+typeinfo for ya::EditorSurface
+typeinfo for ya::EditorViewProducer
+typeinfo for ya::EditorViewportTab
+typeinfo for ya::UISpriteAnimAtlasGrid
+typeinfo for ya::UISpriteAnimPreview
+typeinfo name for ya::EditorAnimationSetTab
+typeinfo name for ya::EditorAutoPropertySection
+typeinfo name for ya::EditorMeshRendererSection
+typeinfo name for ya::EditorSequenceTab
+typeinfo name for ya::EditorSpriteAnimationSection
+typeinfo name for ya::EditorSurface
+typeinfo name for ya::EditorViewProducer
+typeinfo name for ya::EditorViewportTab
+typeinfo name for ya::UISpriteAnimAtlasGrid
+typeinfo name for ya::UISpriteAnimPreview
+
+# --- init guard (68) ---
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::AudioAssetRef::_reflect_helper_instance
+guard variable for ya::CameraComponent::_reflect_helper_instance
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::FPBRFamilyParams::_reflect_helper_instance
+guard variable for ya::FPhongFamilyParams::_reflect_helper_instance
+guard variable for ya::FTextureImportSettings::_reflect_helper_instance
+guard variable for ya::FUnlitFamilyParams::_reflect_helper_instance
+guard variable for ya::LuaScriptAssetRef::_reflect_helper_instance
+guard variable for ya::MaterialAssetRef::_reflect_helper_instance
+guard variable for ya::MeshAssetRef::_reflect_helper_instance
+guard variable for ya::MeshRendererComponent::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::PBRMaterial::_reflect_helper_instance
+guard variable for ya::PhongMaterial::_reflect_helper_instance
+guard variable for ya::PrefabAssetRef::_reflect_helper_instance
+guard variable for ya::PrefabInstanceComponent::_reflect_helper_instance
+guard variable for ya::Scene::_reflect_helper_instance
+guard variable for ya::SceneAssetRef::_reflect_helper_instance
+guard variable for ya::SequenceAssetRef::_reflect_helper_instance
+guard variable for ya::SkinnedMeshRendererComponent::_reflect_helper_instance
+guard variable for ya::Sprite2DComponent::_reflect_helper_instance
+guard variable for ya::SpriteAnimationClip::_reflect_helper_instance
+guard variable for ya::SpriteAnimationComponent::_reflect_helper_instance
+guard variable for ya::SpriteAnimationSet::_reflect_helper_instance
+guard variable for ya::SpriteAnimationSetRef::_reflect_helper_instance
+guard variable for ya::TerrainComponent::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::TilemapComponent::_reflect_helper_instance
+guard variable for ya::TilemapLayer::_reflect_helper_instance
+guard variable for ya::TilesetRef::_reflect_helper_instance
+guard variable for ya::UIBorder::_reflect_helper_instance
+guard variable for ya::UIBoxLayout::_reflect_helper_instance
+guard variable for ya::UIButton::_reflect_helper_instance
+guard variable for ya::UICanvasPanel::_reflect_helper_instance
+guard variable for ya::UICheckBox::_reflect_helper_instance
+guard variable for ya::UIColorEdit::_reflect_helper_instance
+guard variable for ya::UIComboBox::_reflect_helper_instance
+guard variable for ya::UIContainer::_reflect_helper_instance
+guard variable for ya::UIDocumentAssetRef::_reflect_helper_instance
+guard variable for ya::UIDragFloat::_reflect_helper_instance
+guard variable for ya::UIElement::_reflect_helper_instance
+guard variable for ya::UIExpander::_reflect_helper_instance
+guard variable for ya::UIExpanderHeader::_reflect_helper_instance
+guard variable for ya::UIImage::_reflect_helper_instance
+guard variable for ya::UIMenu::_reflect_helper_instance
+guard variable for ya::UIMenuBarItem::_reflect_helper_instance
+guard variable for ya::UIMenuItem::_reflect_helper_instance
+guard variable for ya::UIOverlay::_reflect_helper_instance
+guard variable for ya::UIPopupOverlay::_reflect_helper_instance
+guard variable for ya::UIRadioButton::_reflect_helper_instance
+guard variable for ya::UIScrollLayout::_reflect_helper_instance
+guard variable for ya::UIScrollViewport::_reflect_helper_instance
+guard variable for ya::UISelectableRow::_reflect_helper_instance
+guard variable for ya::UISingleChildLayout::_reflect_helper_instance
+guard variable for ya::UISizeBox::_reflect_helper_instance
+guard variable for ya::UISlider::_reflect_helper_instance
+guard variable for ya::UISpinBox::_reflect_helper_instance
+guard variable for ya::UISplitLayout::_reflect_helper_instance
+guard variable for ya::UISplitPane::_reflect_helper_instance
+guard variable for ya::UISwitch::_reflect_helper_instance
+guard variable for ya::UITabButton::_reflect_helper_instance
+guard variable for ya::UIText::_reflect_helper_instance
+guard variable for ya::UITextField::_reflect_helper_instance
+guard variable for ya::UIWrapLayout::_reflect_helper_instance
+guard variable for ya::UIWrapPanel::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+
+# --- vcall thunk (9) ---
+non-virtual thunk to ya::EditorViewportTab::imageRect() const
+non-virtual thunk to ya::EditorViewportTab::isFocused() const
+non-virtual thunk to ya::EditorViewportTab::isHovered() const
+non-virtual thunk to ya::EditorViewportTab::isWorldPoint(glm::vec<2, float, (glm::qualifier)0> const&) const
+non-virtual thunk to ya::EditorViewportTab::setDisplayImage(std::__1::shared_ptr<ya::Texture> const&, bool)
+non-virtual thunk to ya::EditorViewportTab::setPreviewImage(std::__1::shared_ptr<ya::Texture> const&, ya::Rect2D const&)
+non-virtual thunk to ya::EditorViewportTab::takeKeyboardFocus()
+non-virtual thunk to ya::EditorViewportTab::~EditorViewportTab()
+non-virtual thunk to ya::EditorViewportTab::~EditorViewportTab()

@@ -1,12 +1,16 @@
 # export-contract: ya-rhi-vulkan.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
-?$TSS0@?1??getName@VulkanPipeline@ya@@UEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ@4HA  # int `public: virtual class std::basic_string<char,struct std::char_traits<char>,
+
+# --- function (371) ---
 ??0VulkanCommandPool@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::VulkanCommandPool::VulkanCommandPool(struct ya::VulkanComman
 ??0VulkanCommandPool@ya@@QEAA@PEAUVulkanRender@1@PEAUVulkanQueue@1@I@Z  # public: __cdecl ya::VulkanCommandPool::VulkanCommandPool(struct ya::VulkanRender
 ??0VulkanCommandSink@ya@@QEAA@PEAUVulkanRender@1@PEAUVkCommandBuffer_T@@@Z  # public: __cdecl ya::VulkanCommandSink::VulkanCommandSink(struct ya::VulkanRender
@@ -57,20 +61,6 @@
 ??4VulkanRenderResourceFactory@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::VulkanRenderResourceFactory & __ptr64 __cdecl ya::VulkanRender
 ??4VulkanRenderResourceFactory@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::VulkanRenderResourceFactory & __ptr64 __cdecl ya::VulkanRender
 ??4VulkanSwapChain@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::VulkanSwapChain & __ptr64 __cdecl ya::VulkanSwapChain::operat
-??_7VulkanCommandPool@ya@@6B@  # const ya::VulkanCommandPool::`vftable'
-??_7VulkanCommandSink@ya@@6B@  # const ya::VulkanCommandSink::`vftable'
-??_7VulkanComputePipeline@ya@@6B@  # const ya::VulkanComputePipeline::`vftable'
-??_7VulkanDescriptorPool@ya@@6B@  # const ya::VulkanDescriptorPool::`vftable'
-??_7VulkanDescriptorSetLayout@ya@@6B@  # const ya::VulkanDescriptorSetLayout::`vftable'
-??_7VulkanFrameBuffer@ya@@6B@  # const ya::VulkanFrameBuffer::`vftable'
-??_7VulkanMeshPipeline@ya@@6B@  # const ya::VulkanMeshPipeline::`vftable'
-??_7VulkanPipeline@ya@@6B@  # const ya::VulkanPipeline::`vftable'
-??_7VulkanPipelineLayout@ya@@6B@  # const ya::VulkanPipelineLayout::`vftable'
-??_7VulkanRender@ya@@6B@  # const ya::VulkanRender::`vftable'
-??_7VulkanRenderPass@ya@@6B@  # const ya::VulkanRenderPass::`vftable'
-??_7VulkanRenderResourceFactory@ya@@6B@  # const ya::VulkanRenderResourceFactory::`vftable'
-??_7VulkanRenderSurfaceContext@ya@@6B@  # const ya::VulkanRenderSurfaceContext::`vftable'
-??_7VulkanSwapChain@ya@@6B@  # const ya::VulkanSwapChain::`vftable'
 ?acquire@VulkanRenderSurfaceContext@ya@@QEAA_NPEAH@Z  # public: bool __cdecl ya::VulkanRenderSurfaceContext::acquire(int * __ptr64) __pt
 ?acquireNextImage@VulkanSwapChain@ya@@QEAA?AW4VkResult@@PEAUVkSemaphore_T@@AEAI@Z  # public: enum VkResult __cdecl ya::VulkanSwapChain::acquireNextImage(struct VkSem
 ?adoptStartupSurface@VulkanRenderSurfaceContext@ya@@QEAA_NPEAUVulkanRender@2@AEAUINativeWindow@2@PEAUVkSurfaceKHR_T@@AEBUSwapchainCreateInfo@2@@Z  # public: bool __cdecl ya::VulkanRenderSurfaceContext::adoptStartupSurface(struct 
@@ -214,7 +204,6 @@
 ?findSurface@VulkanRender@ya@@UEBAPEAUIRenderSurfaceContext@2@USurfaceId@2@@Z  # public: virtual struct ya::IRenderSurfaceContext * __ptr64 __cdecl ya::VulkanRen
 ?findSurfaceId@VulkanRender@ya@@UEBA?AUSurfaceId@2@AEAUINativeWindow@2@@Z  # public: virtual struct ya::SurfaceId __cdecl ya::VulkanRender::findSurfaceId(str
 ?findSurfaceId@VulkanRender@ya@@UEBA?AUSurfaceId@2@AEBUIRenderSurfaceContext@2@@Z  # public: virtual struct ya::SurfaceId __cdecl ya::VulkanRender::findSurfaceId(str
-?flightFrameSize@VulkanRenderSurfaceContext@ya@@2IB  # public: static unsigned int const ya::VulkanRenderSurfaceContext::flightFrameSiz
 ?flush@VulkanCommandSink@ya@@UEAAXXZ  # public: virtual void __cdecl ya::VulkanCommandSink::flush(void) __ptr64
 ?flushDirtyRecreateAtFrameBegin@VulkanSwapChain@ya@@QEAA_NXZ  # public: bool __cdecl ya::VulkanSwapChain::flushDirtyRecreateAtFrameBegin(void) _
 ?frameTimingSlot@VulkanRender@ya@@AEBAIXZ  # private: unsigned int __cdecl ya::VulkanRender::frameTimingSlot(void)const __ptr
@@ -323,15 +312,10 @@
 ?isSurfacePresentable@VulkanSwapChain@ya@@QEBA_NXZ  # public: bool __cdecl ya::VulkanSwapChain::isSurfacePresentable(void)const __ptr6
 ?isTextureFormatSupported@VulkanRender@ya@@UEBA_NW4T@EFormat@2@W43EImageUsage@2@@Z  # public: virtual bool __cdecl ya::VulkanRender::isTextureFormatSupported(enum ya:
 ?issueTransitionImageLayout@VulkanCommandSink@ya@@AEAAXPEAUIImage@2@W4T@EImageLayout@2@1PEBUImageSubresourceRange@2@@Z  # private: void __cdecl ya::VulkanCommandSink::issueTransitionImageLayout(struct y
-?kDefaultEnableValidationLayers@VulkanRender@ya@@2_NB  # public: static bool const ya::VulkanRender::kDefaultEnableValidationLayers
-?kInvalidPassQueryIndex@VulkanRender@ya@@0IB  # private: static unsigned int const ya::VulkanRender::kInvalidPassQueryIndex
-?kMaxGpuPassesPerFrame@VulkanRender@ya@@0IB  # private: static unsigned int const ya::VulkanRender::kMaxGpuPassesPerFrame
 ?markRecreateDirty@VulkanSwapChain@ya@@AEAAXAEBUSwapchainCreateInfo@2@@Z  # private: void __cdecl ya::VulkanSwapChain::markRecreateDirty(struct ya::Swapchai
-?name_cache@?1??getName@VulkanPipeline@ya@@UEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ@4V45@A  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
 ?onRecreate@VulkanFrameBuffer@ya@@UEAA_NAEBUFrameBufferCreateInfo@2@@Z  # public: virtual bool __cdecl ya::VulkanFrameBuffer::onRecreate(struct ya::FrameB
 ?prepareSwapchainForAcquire@VulkanRenderSurfaceContext@ya@@QEAA_NXZ  # public: bool __cdecl ya::VulkanRenderSurfaceContext::prepareSwapchainForAcquire(
 ?present@VulkanRenderSurfaceContext@ya@@UEAA_NH@Z  # public: virtual bool __cdecl ya::VulkanRenderSurfaceContext::present(int) __ptr6
-?presentCompleteFenceCount@VulkanRenderSurfaceContext@ya@@2IB  # public: static unsigned int const ya::VulkanRenderSurfaceContext::presentComplet
 ?presentFallbackCommand@VulkanRenderSurfaceContext@ya@@UEAAPEAVCommandBuffer@2@I@Z  # public: virtual class ya::CommandBuffer * __ptr64 __cdecl ya::VulkanRenderSurfac
 ?presentImage@VulkanSwapChain@ya@@QEAA?AW4VkResult@@IV?$vector@PEAUVkSemaphore_T@@V?$allocator@PEAUVkSemaphore_T@@@std@@@std@@@Z  # public: enum VkResult __cdecl ya::VulkanSwapChain::presentImage(unsigned int,cla
 ?queryPhysicalDeviceLimits@VulkanPipeline@ya@@AEAAXXZ  # private: void __cdecl ya::VulkanPipeline::queryPhysicalDeviceLimits(void) __ptr6
@@ -359,11 +343,6 @@
 ?reset@VulkanCommandSink@ya@@UEAAXXZ  # public: virtual void __cdecl ya::VulkanCommandSink::reset(void) __ptr64
 ?resetPool@VulkanDescriptorPool@ya@@UEAAXXZ  # public: virtual void __cdecl ya::VulkanDescriptorPool::resetPool(void) __ptr64
 ?rewriteDebugUtils@VulkanDebugUtils@ya@@QEAAXXZ  # public: void __cdecl ya::VulkanDebugUtils::rewriteDebugUtils(void) __ptr64
-?s_vkCmdBeginDebugUtilsLabelEXT@VulkanCommandSink@ya@@0P6AXPEAUVkCommandBuffer_T@@PEBUVkDebugUtilsLabelEXT@@@ZEA  # private: static void (__cdecl* __ptr64 ya::VulkanCommandSink::s_vkCmdBeginDebugU
-?s_vkCmdBeginRenderingKHR@VulkanCommandSink@ya@@0P6AXPEAUVkCommandBuffer_T@@PEBUVkRenderingInfo@@@ZEA  # private: static void (__cdecl* __ptr64 ya::VulkanCommandSink::s_vkCmdBeginRender
-?s_vkCmdEndDebugUtilsLabelEXT@VulkanCommandSink@ya@@0P6AXPEAUVkCommandBuffer_T@@@ZEA  # private: static void (__cdecl* __ptr64 ya::VulkanCommandSink::s_vkCmdEndDebugUti
-?s_vkCmdEndRenderingKHR@VulkanCommandSink@ya@@0P6AXPEAUVkCommandBuffer_T@@@ZEA  # private: static void (__cdecl* __ptr64 ya::VulkanCommandSink::s_vkCmdEndRenderin
-?s_vkCmdSetPolygonModeEXT@VulkanCommandSink@ya@@0P6AXPEAUVkCommandBuffer_T@@W4VkPolygonMode@@@ZEA  # private: static void (__cdecl* __ptr64 ya::VulkanCommandSink::s_vkCmdSetPolygonM
 ?savePipelineCacheData@VulkanRender@ya@@AEAAXXZ  # private: void __cdecl ya::VulkanRender::savePipelineCacheData(void) __ptr64
 ?selectCompositeAlpha@VulkanSwapChain@ya@@AEBA?AW4VkCompositeAlphaFlagBitsKHR@@XZ  # private: enum VkCompositeAlphaFlagBitsKHR __cdecl ya::VulkanSwapChain::selectCom
 ?selectPresentMode@VulkanSwapChain@ya@@AEAAXAEBUSwapchainCreateInfo@2@@Z  # private: void __cdecl ya::VulkanSwapChain::selectPresentMode(struct ya::Swapchai
@@ -403,3 +382,35 @@
 ?waitFence@VulkanRender@ya@@UEAAXPEAX@Z  # public: virtual void __cdecl ya::VulkanRender::waitFence(void * __ptr64) __ptr64
 ?waitIdle@VulkanRender@ya@@UEAAXXZ  # public: virtual void __cdecl ya::VulkanRender::waitIdle(void) __ptr64
 ?waitInFlight@VulkanRenderSurfaceContext@ya@@UEAAXXZ  # public: virtual void __cdecl ya::VulkanRenderSurfaceContext::waitInFlight(void) 
+
+# --- static data (11) ---
+?flightFrameSize@VulkanRenderSurfaceContext@ya@@2IB  # public: static unsigned int const ya::VulkanRenderSurfaceContext::flightFrameSiz
+?kDefaultEnableValidationLayers@VulkanRender@ya@@2_NB  # public: static bool const ya::VulkanRender::kDefaultEnableValidationLayers
+?kInvalidPassQueryIndex@VulkanRender@ya@@0IB  # private: static unsigned int const ya::VulkanRender::kInvalidPassQueryIndex
+?kMaxGpuPassesPerFrame@VulkanRender@ya@@0IB  # private: static unsigned int const ya::VulkanRender::kMaxGpuPassesPerFrame
+?name_cache@?1??getName@VulkanPipeline@ya@@UEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ@4V45@A  # class std::basic_string<char,struct std::char_traits<char>,class std::allocator<
+?presentCompleteFenceCount@VulkanRenderSurfaceContext@ya@@2IB  # public: static unsigned int const ya::VulkanRenderSurfaceContext::presentComplet
+?s_vkCmdBeginDebugUtilsLabelEXT@VulkanCommandSink@ya@@0P6AXPEAUVkCommandBuffer_T@@PEBUVkDebugUtilsLabelEXT@@@ZEA  # private: static void (__cdecl* __ptr64 ya::VulkanCommandSink::s_vkCmdBeginDebugU
+?s_vkCmdBeginRenderingKHR@VulkanCommandSink@ya@@0P6AXPEAUVkCommandBuffer_T@@PEBUVkRenderingInfo@@@ZEA  # private: static void (__cdecl* __ptr64 ya::VulkanCommandSink::s_vkCmdBeginRender
+?s_vkCmdEndDebugUtilsLabelEXT@VulkanCommandSink@ya@@0P6AXPEAUVkCommandBuffer_T@@@ZEA  # private: static void (__cdecl* __ptr64 ya::VulkanCommandSink::s_vkCmdEndDebugUti
+?s_vkCmdEndRenderingKHR@VulkanCommandSink@ya@@0P6AXPEAUVkCommandBuffer_T@@@ZEA  # private: static void (__cdecl* __ptr64 ya::VulkanCommandSink::s_vkCmdEndRenderin
+?s_vkCmdSetPolygonModeEXT@VulkanCommandSink@ya@@0P6AXPEAUVkCommandBuffer_T@@W4VkPolygonMode@@@ZEA  # private: static void (__cdecl* __ptr64 ya::VulkanCommandSink::s_vkCmdSetPolygonM
+
+# --- vtable (14) ---
+??_7VulkanCommandPool@ya@@6B@  # const ya::VulkanCommandPool::`vftable'
+??_7VulkanCommandSink@ya@@6B@  # const ya::VulkanCommandSink::`vftable'
+??_7VulkanComputePipeline@ya@@6B@  # const ya::VulkanComputePipeline::`vftable'
+??_7VulkanDescriptorPool@ya@@6B@  # const ya::VulkanDescriptorPool::`vftable'
+??_7VulkanDescriptorSetLayout@ya@@6B@  # const ya::VulkanDescriptorSetLayout::`vftable'
+??_7VulkanFrameBuffer@ya@@6B@  # const ya::VulkanFrameBuffer::`vftable'
+??_7VulkanMeshPipeline@ya@@6B@  # const ya::VulkanMeshPipeline::`vftable'
+??_7VulkanPipeline@ya@@6B@  # const ya::VulkanPipeline::`vftable'
+??_7VulkanPipelineLayout@ya@@6B@  # const ya::VulkanPipelineLayout::`vftable'
+??_7VulkanRender@ya@@6B@  # const ya::VulkanRender::`vftable'
+??_7VulkanRenderPass@ya@@6B@  # const ya::VulkanRenderPass::`vftable'
+??_7VulkanRenderResourceFactory@ya@@6B@  # const ya::VulkanRenderResourceFactory::`vftable'
+??_7VulkanRenderSurfaceContext@ya@@6B@  # const ya::VulkanRenderSurfaceContext::`vftable'
+??_7VulkanSwapChain@ya@@6B@  # const ya::VulkanSwapChain::`vftable'
+
+# --- init guard (1) ---
+?$TSS0@?1??getName@VulkanPipeline@ya@@UEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ@4HA  # int `public: virtual class std::basic_string<char,struct std::char_traits<char>,

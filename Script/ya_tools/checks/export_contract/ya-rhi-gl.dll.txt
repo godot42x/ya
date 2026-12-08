@@ -1,11 +1,16 @@
 # export-contract: ya-rhi-gl.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (264) ---
 ??0GLCommandSink@ya@@QEAA@AEAUGLRender@1@@Z  # public: __cdecl ya::GLCommandSink::GLCommandSink(struct ya::GLRender & __ptr64) 
 ??0GLDescriptorHelper@ya@@QEAA@$$QEAU01@@Z  # public: __cdecl ya::GLDescriptorHelper::GLDescriptorHelper(struct ya::GLDescript
 ??0GLDescriptorHelper@ya@@QEAA@AEAUGLRender@1@@Z  # public: __cdecl ya::GLDescriptorHelper::GLDescriptorHelper(struct ya::GLRender &
@@ -42,17 +47,6 @@
 ??4GLPipelineLayout@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::GLPipelineLayout & __ptr64 __cdecl ya::GLPipelineLayout::oper
 ??4GLState@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::GLState & __ptr64 __cdecl ya::GLState::operator=(struct ya::G
 ??4GLState@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::GLState & __ptr64 __cdecl ya::GLState::operator=(struct ya::G
-??_7GLCommandSink@ya@@6B@  # const ya::GLCommandSink::`vftable'
-??_7GLDescriptorHelper@ya@@6B@  # const ya::GLDescriptorHelper::`vftable'
-??_7GLDescriptorPool@ya@@6B@  # const ya::GLDescriptorPool::`vftable'
-??_7GLDescriptorSetLayout@ya@@6B@  # const ya::GLDescriptorSetLayout::`vftable'
-??_7GLFrameBuffer@ya@@6B@  # const ya::GLFrameBuffer::`vftable'
-??_7GLGraphicsPipeline@ya@@6B@  # const ya::GLGraphicsPipeline::`vftable'
-??_7GLPipelineLayout@ya@@6B@  # const ya::GLPipelineLayout::`vftable'
-??_7GLRender@ya@@6B@  # const ya::GLRender::`vftable'
-??_7GLRenderPass@ya@@6B@  # const ya::GLRenderPass::`vftable'
-??_7GLRenderSurfaceContext@ya@@6B@  # const ya::GLRenderSurfaceContext::`vftable'
-??_7GLSwapchain@ya@@6B@  # const ya::GLSwapchain::`vftable'
 ?acquire@GLFrameBufferCache@ya@@QEAAPEAUGLFrameBuffer@2@AEBUFrameBufferCreateInfo@2@@Z  # public: struct ya::GLFrameBuffer * __ptr64 __cdecl ya::GLFrameBufferCache::acqui
 ?allocateCommandBuffers@GLRender@ya@@UEAAXIAEAV?$vector@V?$shared_ptr@VCommandBuffer@ya@@@std@@V?$allocator@V?$shared_ptr@VCommandBuffer@ya@@@std@@@2@@std@@@Z  # public: virtual void __cdecl ya::GLRender::allocateCommandBuffers(unsigned int,c
 ?allocateDescriptorSets@GLDescriptorPool@ya@@UEAA?AU?$Handle@UDescriptorSetHandleTag@ya@@@@AEBV?$shared_ptr@UIDescriptorSetLayout@ya@@@std@@@Z  # public: virtual struct Handle<struct ya::DescriptorSetHandleTag> __cdecl ya::GLD
@@ -203,8 +197,6 @@
 ?isImageFormatSupported@GLRender@ya@@UEBA_NW4T@EFormat@2@W43EImageUsage@2@W43EImageCreateFlag@2@W43ESampleCount@2@@Z  # public: virtual bool __cdecl ya::GLRender::isImageFormatSupported(enum ya::EForm
 ?isPresentable@GLRenderSurfaceContext@ya@@UEBA_NXZ  # public: virtual bool __cdecl ya::GLRenderSurfaceContext::isPresentable(void)cons
 ?isValid@OpenGLContext@ya@@QEBA_NXZ  # public: bool __cdecl ya::OpenGLContext::isValid(void)const __ptr64
-?kMaxEntries@GLFrameBufferCache@ya@@0_KB  # private: static unsigned __int64 const ya::GLFrameBufferCache::kMaxEntries
-?kMaxVertexSlots@GLState@ya@@2IB  # public: static unsigned int const ya::GLState::kMaxVertexSlots
 ?lastFailure@GLGraphicsPipeline@ya@@QEBAAEBUFProgramFailure@gl@2@XZ  # public: struct ya::gl::FProgramFailure const & __ptr64 __cdecl ya::GLGraphicsPip
 ?lastRefusal@GLCommandSink@ya@@UEBA?AV?$basic_string_view@DU?$char_traits@D@std@@@std@@XZ  # public: virtual class std::basic_string_view<char,struct std::char_traits<char> 
 ?linkBindings@GLGraphicsPipeline@ya@@AEAA_NXZ  # private: bool __cdecl ya::GLGraphicsPipeline::linkBindings(void) __ptr64
@@ -283,3 +275,20 @@
 ?waitFence@GLRender@ya@@UEAAXPEAX@Z  # public: virtual void __cdecl ya::GLRender::waitFence(void * __ptr64) __ptr64
 ?waitIdle@GLRender@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GLRender::waitIdle(void) __ptr64
 ?waitInFlight@GLRenderSurfaceContext@ya@@UEAAXXZ  # public: virtual void __cdecl ya::GLRenderSurfaceContext::waitInFlight(void) __pt
+
+# --- static data (2) ---
+?kMaxEntries@GLFrameBufferCache@ya@@0_KB  # private: static unsigned __int64 const ya::GLFrameBufferCache::kMaxEntries
+?kMaxVertexSlots@GLState@ya@@2IB  # public: static unsigned int const ya::GLState::kMaxVertexSlots
+
+# --- vtable (11) ---
+??_7GLCommandSink@ya@@6B@  # const ya::GLCommandSink::`vftable'
+??_7GLDescriptorHelper@ya@@6B@  # const ya::GLDescriptorHelper::`vftable'
+??_7GLDescriptorPool@ya@@6B@  # const ya::GLDescriptorPool::`vftable'
+??_7GLDescriptorSetLayout@ya@@6B@  # const ya::GLDescriptorSetLayout::`vftable'
+??_7GLFrameBuffer@ya@@6B@  # const ya::GLFrameBuffer::`vftable'
+??_7GLGraphicsPipeline@ya@@6B@  # const ya::GLGraphicsPipeline::`vftable'
+??_7GLPipelineLayout@ya@@6B@  # const ya::GLPipelineLayout::`vftable'
+??_7GLRender@ya@@6B@  # const ya::GLRender::`vftable'
+??_7GLRenderPass@ya@@6B@  # const ya::GLRenderPass::`vftable'
+??_7GLRenderSurfaceContext@ya@@6B@  # const ya::GLRenderSurfaceContext::`vftable'
+??_7GLSwapchain@ya@@6B@  # const ya::GLSwapchain::`vftable'

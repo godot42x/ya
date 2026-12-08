@@ -1,11 +1,16 @@
 # export-contract: ya-render-resources.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (133) ---
 ??0BitmapFontRasterizer@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::BitmapFontRasterizer::BitmapFontRasterizer(class ya::BitmapF
 ??0BitmapFontRasterizer@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::BitmapFontRasterizer::BitmapFontRasterizer(class ya::BitmapF
 ??0BitmapFontRasterizer@ya@@QEAA@XZ  # public: __cdecl ya::BitmapFontRasterizer::BitmapFontRasterizer(void) __ptr64
@@ -39,11 +44,6 @@
 ??4IFontRasterizer@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::IFontRasterizer & __ptr64 __cdecl ya::IFontRasterizer::operato
 ??4SDFFontRasterizer@ya@@QEAAAEAV01@$$QEAV01@@Z  # public: class ya::SDFFontRasterizer & __ptr64 __cdecl ya::SDFFontRasterizer::ope
 ??4SDFFontRasterizer@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::SDFFontRasterizer & __ptr64 __cdecl ya::SDFFontRasterizer::ope
-??_7BitmapFontRasterizer@ya@@6B@  # const ya::BitmapFontRasterizer::`vftable'
-??_7ColorFontRasterizer@ya@@6B@  # const ya::ColorFontRasterizer::`vftable'
-??_7FontManager@ya@@6B@  # const ya::FontManager::`vftable'
-??_7IFontRasterizer@ya@@6B@  # const ya::IFontRasterizer::`vftable'
-??_7SDFFontRasterizer@ya@@6B@  # const ya::SDFFontRasterizer::`vftable'
 ?addDefaultUiFallbacks@FontManager@ya@@QEAAXAEAUIRender@2@AEBUFName@2@@Z  # public: void __cdecl ya::FontManager::addDefaultUiFallbacks(struct ya::IRender &
 ?addFontFallback@FontManager@ya@@QEAA_NAEAUIRender@2@AEBUFName@2@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@W4EFontRenderMode@2@I@Z  # public: bool __cdecl ya::FontManager::addFontFallback(struct ya::IRender & __ptr
 ?addGlyph@DynamicFontAtlas@ya@@QEAAIIIPEBEII@Z  # public: unsigned int __cdecl ya::DynamicFontAtlas::addGlyph(unsigned int,unsigne
@@ -91,8 +91,6 @@
 ?getUv@FontAtlasBank@ya@@QEBA?AU?$vec@$03M$0A@@glm@@I@Z  # public: struct glm::vec<4,float,0> __cdecl ya::FontAtlasBank::getUv(unsigned int
 ?grow@DynamicFontAtlas@ya@@AEAAXXZ  # private: void __cdecl ya::DynamicFontAtlas::grow(void) __ptr64
 ?isGlyphDrawable@ya@@YA_NAEBUFont@1@AEBUCharacter@1@@Z  # bool __cdecl ya::isGlyphDrawable(struct ya::Font const & __ptr64,struct ya::Char
-?kPageBit@FontAtlasBank@ya@@0IB  # private: static unsigned int const ya::FontAtlasBank::kPageBit
-?kSlotMask@FontAtlasBank@ya@@0IB  # private: static unsigned int const ya::FontAtlasBank::kSlotMask
 ?label@DynamicFontAtlas@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
 ?label@FontAtlasBank@ya@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ  # public: class std::basic_string<char,struct std::char_traits<char>,class std::al
 ?layoutText@ya@@YA?AV?$vector@UGlyphPlacement@ya@@V?$allocator@UGlyphPlacement@ya@@@std@@@std@@AEBUTextLayoutRequest@1@@Z  # class std::vector<struct ya::GlyphPlacement,class std::allocator<struct ya::Glyp
@@ -146,3 +144,14 @@
 ?unloadFont@FontManager@ya@@QEAAXAEBUFName@2@I@Z  # public: void __cdecl ya::FontManager::unloadFont(struct ya::FName const & __ptr6
 ?upload@DynamicFontAtlas@ya@@QEAAXXZ  # public: void __cdecl ya::DynamicFontAtlas::upload(void) __ptr64
 ?upload@FontAtlasBank@ya@@QEAAXXZ  # public: void __cdecl ya::FontAtlasBank::upload(void) __ptr64
+
+# --- static data (2) ---
+?kPageBit@FontAtlasBank@ya@@0IB  # private: static unsigned int const ya::FontAtlasBank::kPageBit
+?kSlotMask@FontAtlasBank@ya@@0IB  # private: static unsigned int const ya::FontAtlasBank::kSlotMask
+
+# --- vtable (5) ---
+??_7BitmapFontRasterizer@ya@@6B@  # const ya::BitmapFontRasterizer::`vftable'
+??_7ColorFontRasterizer@ya@@6B@  # const ya::ColorFontRasterizer::`vftable'
+??_7FontManager@ya@@6B@  # const ya::FontManager::`vftable'
+??_7IFontRasterizer@ya@@6B@  # const ya::IFontRasterizer::`vftable'
+??_7SDFFontRasterizer@ya@@6B@  # const ya::SDFFontRasterizer::`vftable'

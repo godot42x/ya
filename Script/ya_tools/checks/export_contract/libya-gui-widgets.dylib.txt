@@ -1,248 +1,16 @@
 # export-contract: libya-gui-widgets.dylib
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 20 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
-guard variable for ya::AssetRefBase::_reflect_helper_instance
-guard variable for ya::TextureRef::_reflect_helper_instance
-guard variable for ya::UIBorder::_reflect_helper_instance
-guard variable for ya::UIBoxLayout::_reflect_helper_instance
-guard variable for ya::UIButton::_reflect_helper_instance
-guard variable for ya::UICanvasPanel::_reflect_helper_instance
-guard variable for ya::UICheckBox::_reflect_helper_instance
-guard variable for ya::UIColorEdit::_reflect_helper_instance
-guard variable for ya::UIComboBox::_reflect_helper_instance
-guard variable for ya::UIContainer::_reflect_helper_instance
-guard variable for ya::UIDockTabStack::_reflect_helper_instance
-guard variable for ya::UIDocumentAssetRef::_reflect_helper_instance
-guard variable for ya::UIDragFloat::_reflect_helper_instance
-guard variable for ya::UIElement::_reflect_helper_instance
-guard variable for ya::UIExpander::_reflect_helper_instance
-guard variable for ya::UIExpanderHeader::_reflect_helper_instance
-guard variable for ya::UIImage::_reflect_helper_instance
-guard variable for ya::UIMenu::_reflect_helper_instance
-guard variable for ya::UIMenuBarItem::_reflect_helper_instance
-guard variable for ya::UIMenuItem::_reflect_helper_instance
-guard variable for ya::UIOverlay::_reflect_helper_instance
-guard variable for ya::UIPopupOverlay::_reflect_helper_instance
-guard variable for ya::UIRadioButton::_reflect_helper_instance
-guard variable for ya::UIScrollLayout::_reflect_helper_instance
-guard variable for ya::UIScrollViewport::_reflect_helper_instance
-guard variable for ya::UISearchComboBox::_reflect_helper_instance
-guard variable for ya::UISelectableRow::_reflect_helper_instance
-guard variable for ya::UISingleChildLayout::_reflect_helper_instance
-guard variable for ya::UISizeBox::_reflect_helper_instance
-guard variable for ya::UISlider::_reflect_helper_instance
-guard variable for ya::UISpinBox::_reflect_helper_instance
-guard variable for ya::UISplitLayout::_reflect_helper_instance
-guard variable for ya::UISplitPane::_reflect_helper_instance
-guard variable for ya::UISwitch::_reflect_helper_instance
-guard variable for ya::UITabButton::_reflect_helper_instance
-guard variable for ya::UIText::_reflect_helper_instance
-guard variable for ya::UITextField::_reflect_helper_instance
-guard variable for ya::UIWrapLayout::_reflect_helper_instance
-guard variable for ya::UIWrapPanel::_reflect_helper_instance
-guard variable for ya::reflection::Meta::ManipulateSpec::name
-non-virtual thunk to ya::UIAnimatorBehavior::tick(ya::UIElement&, float)
-non-virtual thunk to ya::UIDragSourceBehavior::handleInputEvent(ya::UIElement&, ya::Event const&, ya::WidgetEventContext const&)
-typeinfo for ya::FDockHideTabBarAffordance
-typeinfo for ya::FDockPanelDragDropOp
-typeinfo for ya::FTreeReorderDragDropOp
-typeinfo for ya::ReactiveBase
-typeinfo for ya::UIAnimatorBehavior
-typeinfo for ya::UIBehavior
-typeinfo for ya::UIBorder
-typeinfo for ya::UIBoxLayout
-typeinfo for ya::UIBoxSlot
-typeinfo for ya::UIButton
-typeinfo for ya::UICanvasLayout
-typeinfo for ya::UICanvasPanel
-typeinfo for ya::UICanvasSlot
-typeinfo for ya::UICheckBox
-typeinfo for ya::UIColorEdit
-typeinfo for ya::UIComboBox
-typeinfo for ya::UICompoundWidget
-typeinfo for ya::UIContainer
-typeinfo for ya::UIContentSlot
-typeinfo for ya::UIDialog
-typeinfo for ya::UIDockFloatingHost
-typeinfo for ya::UIDockFloatingWindow
-typeinfo for ya::UIDockSpace
-typeinfo for ya::UIDockTabStack
-typeinfo for ya::UIDockTabWell
-typeinfo for ya::UIDragDropOperation
-typeinfo for ya::UIDragDropTile
-typeinfo for ya::UIDragFloat
-typeinfo for ya::UIDragSourceBehavior
-typeinfo for ya::UIDropTargetBehavior
-typeinfo for ya::UIElement
-typeinfo for ya::UIExpander
-typeinfo for ya::UIImage
-typeinfo for ya::UILayout
-typeinfo for ya::UIMenu
-typeinfo for ya::UIMenuBarItem
-typeinfo for ya::UIMenuItem
-typeinfo for ya::UIOverlay
-typeinfo for ya::UIOverlayLayout
-typeinfo for ya::UIOverlaySlot
-typeinfo for ya::UIPopupOverlay
-typeinfo for ya::UIRadioButton
-typeinfo for ya::UIScrollLayout
-typeinfo for ya::UIScrollViewport
-typeinfo for ya::UISearchComboBox
-typeinfo for ya::UISelectableRow
-typeinfo for ya::UISingleChildLayout
-typeinfo for ya::UISizeBox
-typeinfo for ya::UISlider
-typeinfo for ya::UISlot
-typeinfo for ya::UISpinBox
-typeinfo for ya::UISplitLayout
-typeinfo for ya::UISplitPane
-typeinfo for ya::UISwitch
-typeinfo for ya::UITabBar
-typeinfo for ya::UITabButton
-typeinfo for ya::UITableGrid
-typeinfo for ya::UITableLayout
-typeinfo for ya::UITableSlot
-typeinfo for ya::UIText
-typeinfo for ya::UITextField
-typeinfo for ya::UITreeView
-typeinfo for ya::UIWrapLayout
-typeinfo for ya::UIWrapPanel
-typeinfo for ya::ui::UIScreen
-typeinfo name for ya::FDockHideTabBarAffordance
-typeinfo name for ya::FDockPanelDragDropOp
-typeinfo name for ya::FTreeReorderDragDropOp
-typeinfo name for ya::ReactiveBase
-typeinfo name for ya::UIAnimatorBehavior
-typeinfo name for ya::UIBehavior
-typeinfo name for ya::UIBorder
-typeinfo name for ya::UIBoxLayout
-typeinfo name for ya::UIBoxSlot
-typeinfo name for ya::UIButton
-typeinfo name for ya::UICanvasLayout
-typeinfo name for ya::UICanvasPanel
-typeinfo name for ya::UICanvasSlot
-typeinfo name for ya::UICheckBox
-typeinfo name for ya::UIColorEdit
-typeinfo name for ya::UIComboBox
-typeinfo name for ya::UICompoundWidget
-typeinfo name for ya::UIContainer
-typeinfo name for ya::UIContentSlot
-typeinfo name for ya::UIDialog
-typeinfo name for ya::UIDockFloatingHost
-typeinfo name for ya::UIDockFloatingWindow
-typeinfo name for ya::UIDockSpace
-typeinfo name for ya::UIDockTabStack
-typeinfo name for ya::UIDockTabWell
-typeinfo name for ya::UIDragDropOperation
-typeinfo name for ya::UIDragDropTile
-typeinfo name for ya::UIDragFloat
-typeinfo name for ya::UIDragSourceBehavior
-typeinfo name for ya::UIDropTargetBehavior
-typeinfo name for ya::UIElement
-typeinfo name for ya::UIExpander
-typeinfo name for ya::UIImage
-typeinfo name for ya::UILayout
-typeinfo name for ya::UIMenu
-typeinfo name for ya::UIMenuBarItem
-typeinfo name for ya::UIMenuItem
-typeinfo name for ya::UIOverlay
-typeinfo name for ya::UIOverlayLayout
-typeinfo name for ya::UIOverlaySlot
-typeinfo name for ya::UIPopupOverlay
-typeinfo name for ya::UIRadioButton
-typeinfo name for ya::UIScrollLayout
-typeinfo name for ya::UIScrollViewport
-typeinfo name for ya::UISearchComboBox
-typeinfo name for ya::UISelectableRow
-typeinfo name for ya::UISingleChildLayout
-typeinfo name for ya::UISizeBox
-typeinfo name for ya::UISlider
-typeinfo name for ya::UISlot
-typeinfo name for ya::UISpinBox
-typeinfo name for ya::UISplitLayout
-typeinfo name for ya::UISplitPane
-typeinfo name for ya::UISwitch
-typeinfo name for ya::UITabBar
-typeinfo name for ya::UITabButton
-typeinfo name for ya::UITableGrid
-typeinfo name for ya::UITableLayout
-typeinfo name for ya::UITableSlot
-typeinfo name for ya::UIText
-typeinfo name for ya::UITextField
-typeinfo name for ya::UITreeView
-typeinfo name for ya::UIWrapLayout
-typeinfo name for ya::UIWrapPanel
-typeinfo name for ya::ui::UIScreen
-vtable for ya::FDockHideTabBarAffordance
-vtable for ya::FDockPanelDragDropOp
-vtable for ya::FTreeReorderDragDropOp
-vtable for ya::ReactiveBase
-vtable for ya::UIAnimatorBehavior
-vtable for ya::UIBehavior
-vtable for ya::UIBorder
-vtable for ya::UIBoxLayout
-vtable for ya::UIBoxSlot
-vtable for ya::UIButton
-vtable for ya::UICanvasLayout
-vtable for ya::UICanvasPanel
-vtable for ya::UICanvasSlot
-vtable for ya::UICheckBox
-vtable for ya::UIColorEdit
-vtable for ya::UIComboBox
-vtable for ya::UICompoundWidget
-vtable for ya::UIContainer
-vtable for ya::UIContentSlot
-vtable for ya::UIDialog
-vtable for ya::UIDockFloatingHost
-vtable for ya::UIDockFloatingWindow
-vtable for ya::UIDockSpace
-vtable for ya::UIDockTabStack
-vtable for ya::UIDockTabWell
-vtable for ya::UIDragDropOperation
-vtable for ya::UIDragDropTile
-vtable for ya::UIDragFloat
-vtable for ya::UIDragSourceBehavior
-vtable for ya::UIDropTargetBehavior
-vtable for ya::UIElement
-vtable for ya::UIExpander
-vtable for ya::UIImage
-vtable for ya::UILayout
-vtable for ya::UIMenu
-vtable for ya::UIMenuBarItem
-vtable for ya::UIMenuItem
-vtable for ya::UIOverlay
-vtable for ya::UIOverlayLayout
-vtable for ya::UIOverlaySlot
-vtable for ya::UIPopupOverlay
-vtable for ya::UIRadioButton
-vtable for ya::UIScrollLayout
-vtable for ya::UIScrollViewport
-vtable for ya::UISearchComboBox
-vtable for ya::UISelectableRow
-vtable for ya::UISingleChildLayout
-vtable for ya::UISizeBox
-vtable for ya::UISlider
-vtable for ya::UISlot
-vtable for ya::UISpinBox
-vtable for ya::UISplitLayout
-vtable for ya::UISplitPane
-vtable for ya::UISwitch
-vtable for ya::UITabBar
-vtable for ya::UITabButton
-vtable for ya::UITableGrid
-vtable for ya::UITableLayout
-vtable for ya::UITableSlot
-vtable for ya::UIText
-vtable for ya::UITextField
-vtable for ya::UITreeView
-vtable for ya::UIWrapLayout
-vtable for ya::UIWrapPanel
-vtable for ya::ui::UIScreen
+
+# --- function (1100) ---
 ya::ActionMap::define(ya::FAction)
 ya::ActionMap::dispatchKey(ya::KeyPressedEvent const&, bool)
 ya::ActionMap::enabled(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
@@ -1343,3 +1111,248 @@ ya::visualChrome(ya::FTabStyle const&)
 ya::visualChrome(ya::FTableGridStyle const&)
 ya::visualChrome(ya::FTreeViewStyle const&)
 ya::withCanvasAnchorPreset(ya::FCanvasSlotArgs, ya::ECanvasAnchorPreset, glm::vec<2, float, (glm::qualifier)0>)
+
+# --- vtable (65) ---
+vtable for ya::FDockHideTabBarAffordance
+vtable for ya::FDockPanelDragDropOp
+vtable for ya::FTreeReorderDragDropOp
+vtable for ya::ReactiveBase
+vtable for ya::UIAnimatorBehavior
+vtable for ya::UIBehavior
+vtable for ya::UIBorder
+vtable for ya::UIBoxLayout
+vtable for ya::UIBoxSlot
+vtable for ya::UIButton
+vtable for ya::UICanvasLayout
+vtable for ya::UICanvasPanel
+vtable for ya::UICanvasSlot
+vtable for ya::UICheckBox
+vtable for ya::UIColorEdit
+vtable for ya::UIComboBox
+vtable for ya::UICompoundWidget
+vtable for ya::UIContainer
+vtable for ya::UIContentSlot
+vtable for ya::UIDialog
+vtable for ya::UIDockFloatingHost
+vtable for ya::UIDockFloatingWindow
+vtable for ya::UIDockSpace
+vtable for ya::UIDockTabStack
+vtable for ya::UIDockTabWell
+vtable for ya::UIDragDropOperation
+vtable for ya::UIDragDropTile
+vtable for ya::UIDragFloat
+vtable for ya::UIDragSourceBehavior
+vtable for ya::UIDropTargetBehavior
+vtable for ya::UIElement
+vtable for ya::UIExpander
+vtable for ya::UIImage
+vtable for ya::UILayout
+vtable for ya::UIMenu
+vtable for ya::UIMenuBarItem
+vtable for ya::UIMenuItem
+vtable for ya::UIOverlay
+vtable for ya::UIOverlayLayout
+vtable for ya::UIOverlaySlot
+vtable for ya::UIPopupOverlay
+vtable for ya::UIRadioButton
+vtable for ya::UIScrollLayout
+vtable for ya::UIScrollViewport
+vtable for ya::UISearchComboBox
+vtable for ya::UISelectableRow
+vtable for ya::UISingleChildLayout
+vtable for ya::UISizeBox
+vtable for ya::UISlider
+vtable for ya::UISlot
+vtable for ya::UISpinBox
+vtable for ya::UISplitLayout
+vtable for ya::UISplitPane
+vtable for ya::UISwitch
+vtable for ya::UITabBar
+vtable for ya::UITabButton
+vtable for ya::UITableGrid
+vtable for ya::UITableLayout
+vtable for ya::UITableSlot
+vtable for ya::UIText
+vtable for ya::UITextField
+vtable for ya::UITreeView
+vtable for ya::UIWrapLayout
+vtable for ya::UIWrapPanel
+vtable for ya::ui::UIScreen
+
+# --- rtti (130) ---
+typeinfo for ya::FDockHideTabBarAffordance
+typeinfo for ya::FDockPanelDragDropOp
+typeinfo for ya::FTreeReorderDragDropOp
+typeinfo for ya::ReactiveBase
+typeinfo for ya::UIAnimatorBehavior
+typeinfo for ya::UIBehavior
+typeinfo for ya::UIBorder
+typeinfo for ya::UIBoxLayout
+typeinfo for ya::UIBoxSlot
+typeinfo for ya::UIButton
+typeinfo for ya::UICanvasLayout
+typeinfo for ya::UICanvasPanel
+typeinfo for ya::UICanvasSlot
+typeinfo for ya::UICheckBox
+typeinfo for ya::UIColorEdit
+typeinfo for ya::UIComboBox
+typeinfo for ya::UICompoundWidget
+typeinfo for ya::UIContainer
+typeinfo for ya::UIContentSlot
+typeinfo for ya::UIDialog
+typeinfo for ya::UIDockFloatingHost
+typeinfo for ya::UIDockFloatingWindow
+typeinfo for ya::UIDockSpace
+typeinfo for ya::UIDockTabStack
+typeinfo for ya::UIDockTabWell
+typeinfo for ya::UIDragDropOperation
+typeinfo for ya::UIDragDropTile
+typeinfo for ya::UIDragFloat
+typeinfo for ya::UIDragSourceBehavior
+typeinfo for ya::UIDropTargetBehavior
+typeinfo for ya::UIElement
+typeinfo for ya::UIExpander
+typeinfo for ya::UIImage
+typeinfo for ya::UILayout
+typeinfo for ya::UIMenu
+typeinfo for ya::UIMenuBarItem
+typeinfo for ya::UIMenuItem
+typeinfo for ya::UIOverlay
+typeinfo for ya::UIOverlayLayout
+typeinfo for ya::UIOverlaySlot
+typeinfo for ya::UIPopupOverlay
+typeinfo for ya::UIRadioButton
+typeinfo for ya::UIScrollLayout
+typeinfo for ya::UIScrollViewport
+typeinfo for ya::UISearchComboBox
+typeinfo for ya::UISelectableRow
+typeinfo for ya::UISingleChildLayout
+typeinfo for ya::UISizeBox
+typeinfo for ya::UISlider
+typeinfo for ya::UISlot
+typeinfo for ya::UISpinBox
+typeinfo for ya::UISplitLayout
+typeinfo for ya::UISplitPane
+typeinfo for ya::UISwitch
+typeinfo for ya::UITabBar
+typeinfo for ya::UITabButton
+typeinfo for ya::UITableGrid
+typeinfo for ya::UITableLayout
+typeinfo for ya::UITableSlot
+typeinfo for ya::UIText
+typeinfo for ya::UITextField
+typeinfo for ya::UITreeView
+typeinfo for ya::UIWrapLayout
+typeinfo for ya::UIWrapPanel
+typeinfo for ya::ui::UIScreen
+typeinfo name for ya::FDockHideTabBarAffordance
+typeinfo name for ya::FDockPanelDragDropOp
+typeinfo name for ya::FTreeReorderDragDropOp
+typeinfo name for ya::ReactiveBase
+typeinfo name for ya::UIAnimatorBehavior
+typeinfo name for ya::UIBehavior
+typeinfo name for ya::UIBorder
+typeinfo name for ya::UIBoxLayout
+typeinfo name for ya::UIBoxSlot
+typeinfo name for ya::UIButton
+typeinfo name for ya::UICanvasLayout
+typeinfo name for ya::UICanvasPanel
+typeinfo name for ya::UICanvasSlot
+typeinfo name for ya::UICheckBox
+typeinfo name for ya::UIColorEdit
+typeinfo name for ya::UIComboBox
+typeinfo name for ya::UICompoundWidget
+typeinfo name for ya::UIContainer
+typeinfo name for ya::UIContentSlot
+typeinfo name for ya::UIDialog
+typeinfo name for ya::UIDockFloatingHost
+typeinfo name for ya::UIDockFloatingWindow
+typeinfo name for ya::UIDockSpace
+typeinfo name for ya::UIDockTabStack
+typeinfo name for ya::UIDockTabWell
+typeinfo name for ya::UIDragDropOperation
+typeinfo name for ya::UIDragDropTile
+typeinfo name for ya::UIDragFloat
+typeinfo name for ya::UIDragSourceBehavior
+typeinfo name for ya::UIDropTargetBehavior
+typeinfo name for ya::UIElement
+typeinfo name for ya::UIExpander
+typeinfo name for ya::UIImage
+typeinfo name for ya::UILayout
+typeinfo name for ya::UIMenu
+typeinfo name for ya::UIMenuBarItem
+typeinfo name for ya::UIMenuItem
+typeinfo name for ya::UIOverlay
+typeinfo name for ya::UIOverlayLayout
+typeinfo name for ya::UIOverlaySlot
+typeinfo name for ya::UIPopupOverlay
+typeinfo name for ya::UIRadioButton
+typeinfo name for ya::UIScrollLayout
+typeinfo name for ya::UIScrollViewport
+typeinfo name for ya::UISearchComboBox
+typeinfo name for ya::UISelectableRow
+typeinfo name for ya::UISingleChildLayout
+typeinfo name for ya::UISizeBox
+typeinfo name for ya::UISlider
+typeinfo name for ya::UISlot
+typeinfo name for ya::UISpinBox
+typeinfo name for ya::UISplitLayout
+typeinfo name for ya::UISplitPane
+typeinfo name for ya::UISwitch
+typeinfo name for ya::UITabBar
+typeinfo name for ya::UITabButton
+typeinfo name for ya::UITableGrid
+typeinfo name for ya::UITableLayout
+typeinfo name for ya::UITableSlot
+typeinfo name for ya::UIText
+typeinfo name for ya::UITextField
+typeinfo name for ya::UITreeView
+typeinfo name for ya::UIWrapLayout
+typeinfo name for ya::UIWrapPanel
+typeinfo name for ya::ui::UIScreen
+
+# --- init guard (40) ---
+guard variable for ya::AssetRefBase::_reflect_helper_instance
+guard variable for ya::TextureRef::_reflect_helper_instance
+guard variable for ya::UIBorder::_reflect_helper_instance
+guard variable for ya::UIBoxLayout::_reflect_helper_instance
+guard variable for ya::UIButton::_reflect_helper_instance
+guard variable for ya::UICanvasPanel::_reflect_helper_instance
+guard variable for ya::UICheckBox::_reflect_helper_instance
+guard variable for ya::UIColorEdit::_reflect_helper_instance
+guard variable for ya::UIComboBox::_reflect_helper_instance
+guard variable for ya::UIContainer::_reflect_helper_instance
+guard variable for ya::UIDockTabStack::_reflect_helper_instance
+guard variable for ya::UIDocumentAssetRef::_reflect_helper_instance
+guard variable for ya::UIDragFloat::_reflect_helper_instance
+guard variable for ya::UIElement::_reflect_helper_instance
+guard variable for ya::UIExpander::_reflect_helper_instance
+guard variable for ya::UIExpanderHeader::_reflect_helper_instance
+guard variable for ya::UIImage::_reflect_helper_instance
+guard variable for ya::UIMenu::_reflect_helper_instance
+guard variable for ya::UIMenuBarItem::_reflect_helper_instance
+guard variable for ya::UIMenuItem::_reflect_helper_instance
+guard variable for ya::UIOverlay::_reflect_helper_instance
+guard variable for ya::UIPopupOverlay::_reflect_helper_instance
+guard variable for ya::UIRadioButton::_reflect_helper_instance
+guard variable for ya::UIScrollLayout::_reflect_helper_instance
+guard variable for ya::UIScrollViewport::_reflect_helper_instance
+guard variable for ya::UISearchComboBox::_reflect_helper_instance
+guard variable for ya::UISelectableRow::_reflect_helper_instance
+guard variable for ya::UISingleChildLayout::_reflect_helper_instance
+guard variable for ya::UISizeBox::_reflect_helper_instance
+guard variable for ya::UISlider::_reflect_helper_instance
+guard variable for ya::UISpinBox::_reflect_helper_instance
+guard variable for ya::UISplitLayout::_reflect_helper_instance
+guard variable for ya::UISplitPane::_reflect_helper_instance
+guard variable for ya::UISwitch::_reflect_helper_instance
+guard variable for ya::UITabButton::_reflect_helper_instance
+guard variable for ya::UIText::_reflect_helper_instance
+guard variable for ya::UITextField::_reflect_helper_instance
+guard variable for ya::UIWrapLayout::_reflect_helper_instance
+guard variable for ya::UIWrapPanel::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name
+
+# --- vcall thunk (2) ---
+non-virtual thunk to ya::UIAnimatorBehavior::tick(ya::UIElement&, float)
+non-virtual thunk to ya::UIDragSourceBehavior::handleInputEvent(ya::UIElement&, ya::Event const&, ya::WidgetEventContext const&)

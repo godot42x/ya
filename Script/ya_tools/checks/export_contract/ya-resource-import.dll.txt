@@ -1,11 +1,16 @@
 # export-contract: ya-resource-import.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 402 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (31) ---
 ??0AssimpAssetImporter@ya@@QEAA@$$QEAV01@@Z  # public: __cdecl ya::AssimpAssetImporter::AssimpAssetImporter(class ya::AssimpAss
 ??0AssimpAssetImporter@ya@@QEAA@AEBV01@@Z  # public: __cdecl ya::AssimpAssetImporter::AssimpAssetImporter(class ya::AssimpAss
 ??0AssimpAssetImporter@ya@@QEAA@XZ  # public: __cdecl ya::AssimpAssetImporter::AssimpAssetImporter(void) __ptr64
@@ -24,11 +29,7 @@
 ??4GltfAssetImporter@ya@@QEAAAEAV01@AEBV01@@Z  # public: class ya::GltfAssetImporter & __ptr64 __cdecl ya::GltfAssetImporter::ope
 ??4ModelSourceAssetRef@ya@@QEAAAEAU01@$$QEAU01@@Z  # public: struct ya::ModelSourceAssetRef & __ptr64 __cdecl ya::ModelSourceAssetRef
 ??4ModelSourceAssetRef@ya@@QEAAAEAU01@AEBU01@@Z  # public: struct ya::ModelSourceAssetRef & __ptr64 __cdecl ya::ModelSourceAssetRef
-??_7AssimpAssetImporter@ya@@6B@  # const ya::AssimpAssetImporter::`vftable'
-??_7GltfAssetImporter@ya@@6B@  # const ya::GltfAssetImporter::`vftable'
-??_7ModelSourceAssetRef@ya@@6B@  # const ya::ModelSourceAssetRef::`vftable'
 ?__ensure_reflection_registered@ModelSourceAssetRef@ya@@SAXXZ  # public: static void __cdecl ya::ModelSourceAssetRef::__ensure_reflection_registe
-?_reflect_helper_instance@ModelSourceAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::ModelSourceAssetRef::reflection_detail ya::ModelSourc
 ?assetTypeDesc@ModelSourceAssetRef@ya@@UEBA?AUAssetTypeDesc@2@XZ  # public: virtual struct ya::AssetTypeDesc __cdecl ya::ModelSourceAssetRef::assetT
 ?import@AssimpAssetImporter@ya@@UEBA_NAEAUFAssetImportContext@2@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: virtual bool __cdecl ya::AssimpAssetImporter::import(struct ya::FAssetIm
 ?import@GltfAssetImporter@ya@@UEBA_NAEAUFAssetImportContext@2@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z  # public: virtual bool __cdecl ya::GltfAssetImporter::import(struct ya::FAssetImpo
@@ -41,3 +42,11 @@
 ?typeName@GltfAssetImporter@ya@@UEBA?AV?$basic_string_view@DU?$char_traits@D@std@@@std@@XZ  # public: virtual class std::basic_string_view<char,struct std::char_traits<char> 
 ?version@AssimpAssetImporter@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::AssimpAssetImporter::version(void)const
 ?version@GltfAssetImporter@ya@@UEBAIXZ  # public: virtual unsigned int __cdecl ya::GltfAssetImporter::version(void)const _
+
+# --- static data (1) ---
+?_reflect_helper_instance@ModelSourceAssetRef@ya@@0Ureflection_detail@12@A  # private: static struct ya::ModelSourceAssetRef::reflection_detail ya::ModelSourc
+
+# --- vtable (3) ---
+??_7AssimpAssetImporter@ya@@6B@  # const ya::AssimpAssetImporter::`vftable'
+??_7GltfAssetImporter@ya@@6B@  # const ya::GltfAssetImporter::`vftable'
+??_7ModelSourceAssetRef@ya@@6B@  # const ya::ModelSourceAssetRef::`vftable'

@@ -1,24 +1,16 @@
 # export-contract: libya-rhi.dylib
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 395 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
-guard variable for ya::reflection::Meta::ManipulateSpec::name
-typeinfo for ya::GpuMemoryBenchSource
-typeinfo for ya::IRender
-typeinfo for ya::SDLNativeWindow
-typeinfo for ya::SlangProcessor
-typeinfo name for ya::GpuMemoryBenchSource
-typeinfo name for ya::IRender
-typeinfo name for ya::SDLNativeWindow
-typeinfo name for ya::SlangProcessor
-vtable for ya::GpuMemoryBenchSource
-vtable for ya::IRender
-vtable for ya::SDLNativeWindow
-vtable for ya::SlangProcessor
+
+# --- function (123) ---
 ya::FrameUploadArena::Allocation::write(void const*, unsigned int) const
 ya::FrameUploadArena::FrameUploadArena(ya::IRenderResourceFactory&, unsigned int, unsigned int, ya::EBufferUsage, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::FrameUploadArena::FrameUploadArena(ya::IRenderResourceFactory&, unsigned int, unsigned int, ya::EBufferUsage, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
@@ -142,3 +134,22 @@ ya::uploadImageResource(ya::IRender&, ya::ImageResource&, ya::TextureMemoryView 
 ya::wrapImageResource(std::__1::shared_ptr<ya::IImage>, std::__1::shared_ptr<ya::IImageView>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::writeImageRegion(ya::IRender&, ya::ImageResource&, unsigned int, unsigned int, unsigned int, unsigned int, void const*, unsigned int, unsigned int)
 ya::writeImageRegions(ya::IRender&, ya::ImageResource&, void const*, std::__1::span<ya::ImageRegionWrite const, 18446744073709551615ul>)
+
+# --- vtable (4) ---
+vtable for ya::GpuMemoryBenchSource
+vtable for ya::IRender
+vtable for ya::SDLNativeWindow
+vtable for ya::SlangProcessor
+
+# --- rtti (8) ---
+typeinfo for ya::GpuMemoryBenchSource
+typeinfo for ya::IRender
+typeinfo for ya::SDLNativeWindow
+typeinfo for ya::SlangProcessor
+typeinfo name for ya::GpuMemoryBenchSource
+typeinfo name for ya::IRender
+typeinfo name for ya::SDLNativeWindow
+typeinfo name for ya::SlangProcessor
+
+# --- init guard (1) ---
+guard variable for ya::reflection::Meta::ManipulateSpec::name

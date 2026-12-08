@@ -1,18 +1,16 @@
 # export-contract: libya-scene-3d.dylib
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 20 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
-guard variable for ya::Entity::_reflect_helper_instance
-guard variable for ya::Node3D::_reflect_helper_instance
-guard variable for ya::Node::_reflect_helper_instance
-guard variable for ya::reflection::Meta::ManipulateSpec::name
-typeinfo for ya::Node3D
-typeinfo name for ya::Node3D
-vtable for ya::Node3D
+
+# --- function (14) ---
 ya::CompanionRegistry::clear()
 ya::CompanionRegistry::declare(unsigned long long, ya::CompanionSpec, bool (*)(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>> const&, entt::entity), void (*)(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, ya::CompanionManager&, bool), void (*)(entt::basic_registry<entt::entity, std::__1::allocator<entt::entity>>&, ya::CompanionManager&))
 ya::CompanionRegistry::find(unsigned long long) const
@@ -27,3 +25,16 @@ ya::Node3D::propagateWorldDirty()
 ya::Node3D::setupTransformCallback()
 ya::Node3D::updateCachedParentTC()
 ya::reflection::Meta::ManipulateSpec::name
+
+# --- vtable (1) ---
+vtable for ya::Node3D
+
+# --- rtti (2) ---
+typeinfo for ya::Node3D
+typeinfo name for ya::Node3D
+
+# --- init guard (4) ---
+guard variable for ya::Entity::_reflect_helper_instance
+guard variable for ya::Node3D::_reflect_helper_instance
+guard variable for ya::Node::_reflect_helper_instance
+guard variable for ya::reflection::Meta::ManipulateSpec::name

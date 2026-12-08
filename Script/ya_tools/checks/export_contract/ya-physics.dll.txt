@@ -1,17 +1,20 @@
 # export-contract: ya-physics.dll
-# Every line below is a symbol this module deliberately exports. The gate
-# fails when the built image has one that is not listed (+) or the table
-# lists one the image no longer exports (-).
+# The symbols this module deliberately exports, filed by kind. The gate
+# compares this set against the built image in both directions:
+#   + exported by the image but absent here -- a new leak
+#   - listed here but no longer exported     -- an API drop
+# A section header is a comment: moving a symbol between sections is not a
+# change to the contract, and no section can add or remove a symbol.
 # third-party (not judged): 0 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
+
+# --- function (13) ---
 ??0PhysicsSystem@ya@@QEAA@XZ  # public: __cdecl ya::PhysicsSystem::PhysicsSystem(void) __ptr64
 ??1PhysicsSystem@ya@@UEAA@XZ  # public: virtual __cdecl ya::PhysicsSystem::~PhysicsSystem(void) __ptr64
-??_7PhysicsSystem@ya@@6B@  # const ya::PhysicsSystem::`vftable'
 ?clearAllBodies@PhysicsSystem@ya@@AEAAXXZ  # private: void __cdecl ya::PhysicsSystem::clearAllBodies(void) __ptr64
 ?init@PhysicsSystem@ya@@UEAAXXZ  # public: virtual void __cdecl ya::PhysicsSystem::init(void) __ptr64
-?kFixedDeltaTime@PhysicsSystem@ya@@0MB  # private: static float const ya::PhysicsSystem::kFixedDeltaTime
 ?onAppStateChanged@PhysicsSystem@ya@@AEAAXW4AppState@2@@Z  # private: void __cdecl ya::PhysicsSystem::onAppStateChanged(enum ya::AppState) __
 ?onSceneActivated@PhysicsSystem@ya@@AEAAXPEAUScene@2@@Z  # private: void __cdecl ya::PhysicsSystem::onSceneActivated(struct ya::Scene * __p
 ?onSceneDestroyed@PhysicsSystem@ya@@AEAAXPEAUScene@2@@Z  # private: void __cdecl ya::PhysicsSystem::onSceneDestroyed(struct ya::Scene * __p
@@ -21,3 +24,9 @@
 ?setSceneManager@PhysicsSystem@ya@@QEAAXPEAUSceneManager@2@@Z  # public: void __cdecl ya::PhysicsSystem::setSceneManager(struct ya::SceneManager 
 ?shutdown@PhysicsSystem@ya@@UEAAXXZ  # public: virtual void __cdecl ya::PhysicsSystem::shutdown(void) __ptr64
 ?writebackTransforms@PhysicsSystem@ya@@AEAAXAEAV?$basic_registry@W4entity@entt@@V?$allocator@W4entity@entt@@@std@@@entt@@@Z  # private: void __cdecl ya::PhysicsSystem::writebackTransforms(class entt::basic_r
+
+# --- static data (1) ---
+?kFixedDeltaTime@PhysicsSystem@ya@@0MB  # private: static float const ya::PhysicsSystem::kFixedDeltaTime
+
+# --- vtable (1) ---
+??_7PhysicsSystem@ya@@6B@  # const ya::PhysicsSystem::`vftable'
