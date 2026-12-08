@@ -191,8 +191,7 @@
           "_orthoHalfHeight": 20.0,
           "_orthoHalfWidth": 20.0,
           "bEnable": true,
-          "intensity": 5.0,
-          "_intensity": 3.0
+          "intensity": 5.0
         },
         "TransformComponent": {
           "_position": [
