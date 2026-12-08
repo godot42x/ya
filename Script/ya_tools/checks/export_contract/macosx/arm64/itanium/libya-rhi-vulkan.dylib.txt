@@ -157,16 +157,16 @@ ya::VulkanRender::createPipelineCache()
 ya::VulkanRender::createSemaphore(char const*)
 ya::VulkanRender::createStartupSurfaceHandles()
 ya::VulkanRender::createStartupSurfaces()
-ya::VulkanRender::createSurfaceContext(ya::INativeWindow&, ya::SwapchainCreateInfo const&)
+ya::VulkanRender::createSurfaceContext(ya::INativePresentationSurface&, ya::SwapchainCreateInfo const&)
 ya::VulkanRender::destroyFence(void*)
 ya::VulkanRender::destroyInternal()
 ya::VulkanRender::destroySemaphore(void*)
 ya::VulkanRender::destroySurfaceContext(ya::SurfaceId)
 ya::VulkanRender::endFrameGpuTiming(ya::CommandBuffer*)
 ya::VulkanRender::findPhysicalDevice()
-ya::VulkanRender::findSurface(ya::INativeWindow&) const
+ya::VulkanRender::findSurface(ya::INativePresentationSurface&) const
 ya::VulkanRender::findSurface(ya::SurfaceId) const
-ya::VulkanRender::findSurfaceId(ya::INativeWindow&) const
+ya::VulkanRender::findSurfaceId(ya::INativePresentationSurface&) const
 ya::VulkanRender::findSurfaceId(ya::IRenderSurfaceContext const&) const
 ya::VulkanRender::getAllocator()
 ya::VulkanRender::getDescriptorHelper()
@@ -211,7 +211,7 @@ ya::VulkanRenderResourceFactory::createImageView(std::__1::shared_ptr<ya::IImage
 ya::VulkanRenderResourceFactory::createSampler(ya::SamplerDesc const&)
 ya::VulkanRenderResourceFactory::importImage(ya::ImportedImageDesc const&)
 ya::VulkanRenderSurfaceContext::acquire(int*)
-ya::VulkanRenderSurfaceContext::adoptStartupSurface(ya::VulkanRender*, ya::INativeWindow&, VkSurfaceKHR_T*, ya::SwapchainCreateInfo const&)
+ya::VulkanRenderSurfaceContext::adoptStartupSurface(ya::VulkanRender*, ya::INativePresentationSurface&, VkSurfaceKHR_T*, ya::SwapchainCreateInfo const&)
 ya::VulkanRenderSurfaceContext::begin(int*)
 ya::VulkanRenderSurfaceContext::buildPresentationImages(ya::IRenderResourceFactory&, char const*, std::__1::vector<std::__1::shared_ptr<ya::ImageResource>, std::__1::allocator<std::__1::shared_ptr<ya::ImageResource>>>&)
 ya::VulkanRenderSurfaceContext::createSwapchainAndSync(ya::SwapchainCreateInfo const&, bool)
@@ -219,7 +219,7 @@ ya::VulkanRenderSurfaceContext::createSyncResources()
 ya::VulkanRenderSurfaceContext::ensurePresentSemaphores()
 ya::VulkanRenderSurfaceContext::getCurrentImageAvailableSemaphore()
 ya::VulkanRenderSurfaceContext::getRenderFinishedSemaphore()
-ya::VulkanRenderSurfaceContext::init(ya::VulkanRender*, ya::INativeWindow&, ya::SwapchainCreateInfo const&)
+ya::VulkanRenderSurfaceContext::init(ya::VulkanRender*, ya::INativePresentationSurface&, ya::SwapchainCreateInfo const&)
 ya::VulkanRenderSurfaceContext::isPresentable() const
 ya::VulkanRenderSurfaceContext::prepareSwapchainForAcquire()
 ya::VulkanRenderSurfaceContext::present(int)

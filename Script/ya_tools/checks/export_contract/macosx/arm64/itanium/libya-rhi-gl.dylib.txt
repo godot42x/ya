@@ -117,16 +117,16 @@ ya::GLRender::beginIsolateCommands(std::__1::basic_string<char, std::__1::char_t
 ya::GLRender::beginRecordedFrame()
 ya::GLRender::createFence(char const*)
 ya::GLRender::createSemaphore(char const*)
-ya::GLRender::createSurfaceContext(ya::INativeWindow&, ya::SwapchainCreateInfo const&)
+ya::GLRender::createSurfaceContext(ya::INativePresentationSurface&, ya::SwapchainCreateInfo const&)
 ya::GLRender::deriveCapabilities()
 ya::GLRender::destroy()
 ya::GLRender::destroyFence(void*)
 ya::GLRender::destroySemaphore(void*)
 ya::GLRender::destroySurfaceContext(ya::SurfaceId)
 ya::GLRender::endIsolateCommands(ya::CommandBuffer*)
-ya::GLRender::findSurface(ya::INativeWindow&) const
+ya::GLRender::findSurface(ya::INativePresentationSurface&) const
 ya::GLRender::findSurface(ya::SurfaceId) const
-ya::GLRender::findSurfaceId(ya::INativeWindow&) const
+ya::GLRender::findSurfaceId(ya::INativePresentationSurface&) const
 ya::GLRender::findSurfaceId(ya::IRenderSurfaceContext const&) const
 ya::GLRender::getDescriptorHelper()
 ya::GLRender::getGpuMemoryStats() const
@@ -150,8 +150,8 @@ ya::GLRenderPass::clearAttachments(std::__1::vector<ya::ClearValue, std::__1::al
 ya::GLRenderPass::end(ya::CommandBuffer*)
 ya::GLRenderPass::getDepthFormat() const
 ya::GLRenderPass::recreate(ya::RenderPassCreateInfo const&)
-ya::GLRenderSurfaceContext::GLRenderSurfaceContext(ya::GLRender&, ya::INativeWindow&, ya::SwapchainCreateInfo const&)
-ya::GLRenderSurfaceContext::GLRenderSurfaceContext(ya::GLRender&, ya::INativeWindow&, ya::SwapchainCreateInfo const&)
+ya::GLRenderSurfaceContext::GLRenderSurfaceContext(ya::GLRender&, ya::INativePresentationSurface&, ya::SwapchainCreateInfo const&)
+ya::GLRenderSurfaceContext::GLRenderSurfaceContext(ya::GLRender&, ya::INativePresentationSurface&, ya::SwapchainCreateInfo const&)
 ya::GLRenderSurfaceContext::begin(int*)
 ya::GLRenderSurfaceContext::buildPresentationImages(ya::IRenderResourceFactory&, char const*, std::__1::vector<std::__1::shared_ptr<ya::ImageResource>, std::__1::allocator<std::__1::shared_ptr<ya::ImageResource>>>&)
 ya::GLRenderSurfaceContext::init(ya::SwapchainCreateInfo const&)

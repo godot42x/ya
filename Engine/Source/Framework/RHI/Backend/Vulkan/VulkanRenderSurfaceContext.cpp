@@ -115,8 +115,8 @@ VulkanRenderSurfaceContext::~VulkanRenderSurfaceContext()
     releaseSyncResources();
     _swapChain.reset();
 
-    if (_bOwnsSurface && _surface != VK_NULL_HANDLE && _window) {
-        _window->onDestroyVkSurface(_render->getInstance(), &_surface);
+    if (_bOwnsSurface && _surface != VK_NULL_HANDLE && _presentationSurface) {
+        _presentationSurface->onDestroyVkSurface(_render->getInstance(), &_surface);
         _surface = VK_NULL_HANDLE;
     }
 }
@@ -255,7 +255,7 @@ void VulkanRenderSurfaceContext::releaseSyncResources()
 
 bool VulkanRenderSurfaceContext::createSwapchainAndSync(const SwapchainCreateInfo& swapchainCI, bool bRequireImages)
 {
-    _swapChain = std::make_unique<VulkanSwapChain>(_render, _surface, _window);
+    _swapChain = std::make_unique<VulkanSwapChain>(_render, _surface, _presentationSurface);
     if (!_swapChain->recreate(swapchainCI)) {
         YA_CORE_ERROR("{}: failed to create swapchain", _debugLabel);
         return false;
@@ -269,12 +269,12 @@ bool VulkanRenderSurfaceContext::createSwapchainAndSync(const SwapchainCreateInf
     return true;
 }
 
-bool VulkanRenderSurfaceContext::init(VulkanRender* render, INativeWindow& window, const SwapchainCreateInfo& swapchainCI)
+bool VulkanRenderSurfaceContext::init(VulkanRender* render, INativePresentationSurface& window, const SwapchainCreateInfo& swapchainCI)
 {
     YA_CORE_ASSERT(render, "VulkanRenderSurfaceContext requires a device owner");
-    _render        = render;
-    _window        = &window;
-    _bOwnsSurface = true;
+    _render              = render;
+    _presentationSurface = &window;
+    _bOwnsSurface        = true;
     _debugLabel   = "Surface";
 
     if (!window.onCreateVkSurface(render->getInstance(), &_surface) || _surface == VK_NULL_HANDLE) {
@@ -294,15 +294,15 @@ bool VulkanRenderSurfaceContext::init(VulkanRender* render, INativeWindow& windo
 }
 
 bool VulkanRenderSurfaceContext::adoptStartupSurface(VulkanRender*              render,
-                                                     INativeWindow&             window,
+                                                     INativePresentationSurface& window,
                                                      VkSurfaceKHR               surface,
                                                      const SwapchainCreateInfo& swapchainCI)
 {
     YA_CORE_ASSERT(render, "VulkanRenderSurfaceContext requires a device owner");
     YA_CORE_ASSERT(surface != VK_NULL_HANDLE, "A startup surface context requires the device's VkSurfaceKHR");
-    _render       = render;
-    _window       = &window;
-    _surface      = surface;
+    _render              = render;
+    _presentationSurface = &window;
+    _surface             = surface;
     _bOwnsSurface = false;
     _debugLabel   = "Surface";
     return createSwapchainAndSync(swapchainCI, false);
@@ -452,12 +452,12 @@ bool VulkanRenderSurfaceContext::acquire(int32_t* outImageIndex)
 
 bool VulkanRenderSurfaceContext::isPresentable() const
 {
-    if (!_window || _window->isMinimized()) {
+    if (!_presentationSurface || !_presentationSurface->isPresentable()) {
         return false;
     }
     int width  = 0;
     int height = 0;
-    _window->getWindowSize(width, height);
+    _presentationSurface->getWindowSize(width, height);
     if (width <= 0 || height <= 0) {
         return false;
     }

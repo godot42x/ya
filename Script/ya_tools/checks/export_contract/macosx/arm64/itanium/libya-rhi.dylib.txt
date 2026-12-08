@@ -39,7 +39,7 @@ ya::IFrameBuffer::~IFrameBuffer()
 ya::IFrameBuffer::~IFrameBuffer()
 ya::IFrameBuffer::~IFrameBuffer()
 ya::INativeWindow::windowSizeForDrawablePixels(unsigned int, unsigned int)
-ya::IRender::createSurfaceContext(ya::INativeWindow&, ya::SwapchainCreateInfo const&)
+ya::IRender::createSurfaceContext(ya::INativePresentationSurface&, ya::SwapchainCreateInfo const&)
 ya::ResourceStateTracker::getState(ya::IImage const&, unsigned int, unsigned int, unsigned int) const
 ya::ResourceStateTracker::makeSeedState(ya::IImage const&, unsigned int, unsigned int, unsigned int)
 ya::ResourceStateTracker::normalizeRange(ya::IImage const&, ya::ImageSubresourceRange const*)

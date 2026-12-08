@@ -46,10 +46,10 @@ struct YA_RHI_GL_API GLRender final : public IRender
     bool                   submitFrame(const std::vector<void*>& cmdBufs, const std::vector<void*>& waitSemaphores,
                                        const std::vector<void*>& signalSemaphores) override;
 
-    [[nodiscard]] SurfaceId              createSurfaceContext(INativeWindow& window, const SwapchainCreateInfo& swapchainCI) override;
+    [[nodiscard]] SurfaceId              createSurfaceContext(INativePresentationSurface& window, const SwapchainCreateInfo& swapchainCI) override;
     [[nodiscard]] IRenderSurfaceContext* findSurface(SurfaceId id) const override;
-    [[nodiscard]] IRenderSurfaceContext* findSurface(INativeWindow& window) const override;
-    [[nodiscard]] SurfaceId              findSurfaceId(INativeWindow& window) const override;
+    [[nodiscard]] IRenderSurfaceContext* findSurface(INativePresentationSurface& window) const override;
+    [[nodiscard]] SurfaceId              findSurfaceId(INativePresentationSurface& window) const override;
     [[nodiscard]] SurfaceId              findSurfaceId(const IRenderSurfaceContext& surface) const override;
     bool                                 destroySurfaceContext(SurfaceId id) override;
 

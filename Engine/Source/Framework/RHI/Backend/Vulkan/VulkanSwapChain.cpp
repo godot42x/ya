@@ -50,7 +50,7 @@ VkPresentModeKHR VulkanSwapChainSupportDetails::ChooseSwapPresentMode(const VkPr
     return presentModes[0];
 }
 
-VkExtent2D VulkanSwapChainSupportDetails::ChooseSwapExtent(INativeWindow *window, int preferredWidth, int preferredHeight)
+VkExtent2D VulkanSwapChainSupportDetails::ChooseSwapExtent(INativePresentationSurface *window, int preferredWidth, int preferredHeight)
 {
     if (capabilities.currentExtent.width != std::numeric_limits<uint32_t>::max()) {
         return capabilities.currentExtent;

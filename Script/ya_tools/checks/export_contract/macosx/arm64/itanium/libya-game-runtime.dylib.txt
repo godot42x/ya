@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (369) ---
+# --- function (370) ---
 ya::App::App()
 ya::App::App()
 ya::App::_hostTick
@@ -120,6 +120,7 @@ ya::AppAutomationControlService::handleListCommands(ya::App&, std::__1::shared_p
 ya::AppAutomationControlService::handlePing(std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleQuit(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSelectEntity(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleSetDebugOverlay(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetDebugViewOption(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetEditorCamera(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetEditorConfigValue(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)

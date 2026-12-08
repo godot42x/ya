@@ -19,7 +19,7 @@ namespace
 /// asked for. Everything else on the interface is about the window, not about this contract.
 struct CountingSurface final : IRenderSurfaceContext
 {
-    [[nodiscard]] INativeWindow* getNativeWindow() const override { return nullptr; }
+    [[nodiscard]] INativePresentationSurface* getSurface() const override { return nullptr; }
     [[nodiscard]] ISwapchain*    getSwapchain() const override { return nullptr; }
     bool buildPresentationImages(IRenderResourceFactory&, const char*,
                                  std::vector<std::shared_ptr<ImageResource>>&) override

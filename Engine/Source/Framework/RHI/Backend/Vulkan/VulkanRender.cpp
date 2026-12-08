@@ -1751,7 +1751,7 @@ void VulkanRender::endFrameGpuTiming(CommandBuffer* commandBuffer)
     _frameGpuTimingValid[frameIdx] = 1;
 }
 
-SurfaceId VulkanRender::createSurfaceContext(INativeWindow& window, const SwapchainCreateInfo& swapchainCI)
+SurfaceId VulkanRender::createSurfaceContext(INativePresentationSurface& window, const SwapchainCreateInfo& swapchainCI)
 {
     auto context = std::make_unique<VulkanRenderSurfaceContext>();
     if (!context->init(this, window, swapchainCI)) {
@@ -1775,16 +1775,16 @@ IRenderSurfaceContext* VulkanRender::findSurface(SurfaceId id) const
     return slot.context.get();
 }
 
-IRenderSurfaceContext* VulkanRender::findSurface(INativeWindow& window) const
+IRenderSurfaceContext* VulkanRender::findSurface(INativePresentationSurface& window) const
 {
     return findSurface(findSurfaceId(window));
 }
 
-SurfaceId VulkanRender::findSurfaceId(INativeWindow& window) const
+SurfaceId VulkanRender::findSurfaceId(INativePresentationSurface& window) const
 {
     for (uint32_t index = 0; index < _surfaces.size(); ++index) {
         const SurfaceSlot& slot = _surfaces[index];
-        if (slot.generation != 0 && slot.context && slot.context->getNativeWindow() == &window) {
+        if (slot.generation != 0 && slot.context && slot.context->getSurface() == &window) {
             return SurfaceId{.index = index, .generation = slot.generation};
         }
     }

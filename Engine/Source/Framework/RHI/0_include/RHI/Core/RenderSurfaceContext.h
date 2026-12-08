@@ -10,6 +10,7 @@ namespace ya
 {
 
 struct INativeWindow;
+struct INativePresentationSurface;
 struct ISwapchain;
 struct IRenderResourceFactory;
 struct ImageResource;
@@ -36,7 +37,10 @@ struct YA_RHI_API IRenderSurfaceContext
     IRenderSurfaceContext(IRenderSurfaceContext&&)                 = delete;
     IRenderSurfaceContext& operator=(IRenderSurfaceContext&&)      = delete;
 
-    [[nodiscard]] virtual INativeWindow* getNativeWindow() const = 0;
+    /// The narrow side of the window this surface presents on: size, DPI, presentability
+    /// and the backend's surface/context hooks. Window policy (title, chrome, input) stays on
+    /// `INativeWindow`, which a caller that needs it narrows to, rather than reach through here.
+    [[nodiscard]] virtual INativePresentationSurface* getSurface() const = 0;
     [[nodiscard]] virtual ISwapchain*    getSwapchain() const    = 0;
 
     virtual bool buildPresentationImages(

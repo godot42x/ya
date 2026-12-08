@@ -801,7 +801,7 @@ void EditorSurface::installEmptyTabBarZoom()
         if (!_presentSurface) {
             return;
         }
-        INativeWindow* native = _presentSurface->getNativeWindow();
+        INativeWindow* native = dynamic_cast<INativeWindow*>(_presentSurface->getSurface());
         if (!native) {
             return;
         }
@@ -817,7 +817,7 @@ void EditorSurface::publishTitleClientHits()
     if (!_presentSurface) {
         return;
     }
-    INativeWindow* native = _presentSurface->getNativeWindow();
+    INativeWindow* native = dynamic_cast<INativeWindow*>(_presentSurface->getSurface());
     if (!native) {
         return;
     }
@@ -1045,7 +1045,7 @@ void EditorSurface::syncWindowTitle()
     if (!_presentSurface || !_layer) {
         return;
     }
-    INativeWindow* native = _presentSurface->getNativeWindow();
+    INativeWindow* native = dynamic_cast<INativeWindow*>(_presentSurface->getSurface());
     if (!native) {
         return;
     }
@@ -1268,7 +1268,7 @@ EWidgetRouteResult EditorSurface::dispatchEvent(const Event& event, const glm::v
     if (event.getEventType() == EEvent::MouseButtonPressed && _presentSurface) {
         const auto& press = static_cast<const MouseButtonPressedEvent&>(event);
         if (press.GetMouseButton() == EMouse::Left && press.clickCount() >= 2) {
-            if (INativeWindow* native = _presentSurface->getNativeWindow()) {
+            if (INativeWindow* native = dynamic_cast<INativeWindow*>(_presentSurface->getSurface())) {
                 if (handleWindowChromeTitleDoubleClick(*native, windowPoint.x, windowPoint.y)) {
                     return EWidgetRouteResult::HandledExclusive;
                 }

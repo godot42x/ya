@@ -181,7 +181,7 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         // than one (the host's session registry takes over the primary window
         // too), so ask the app rather than naming the renderer's primary.
         if (IRenderSurfaceContext* surface = _app->getRenderServices().getHostSurface()) {
-            return surface->getNativeWindow();
+            return dynamic_cast<INativeWindow*>(surface->getSurface());
         }
         return nullptr;
     }

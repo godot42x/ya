@@ -153,7 +153,7 @@ bool GLRender::submitFrame(const std::vector<void*>& cmdBufs, const std::vector<
     return true;
 }
 
-SurfaceId GLRender::createSurfaceContext(INativeWindow& window, const SwapchainCreateInfo& swapchainCI)
+SurfaceId GLRender::createSurfaceContext(INativePresentationSurface& window, const SwapchainCreateInfo& swapchainCI)
 {
     if (_sink == nullptr) {
         return {};
@@ -176,21 +176,21 @@ IRenderSurfaceContext* GLRender::findSurface(SurfaceId id) const
     return it == _surfaces.end() ? nullptr : it->second.get();
 }
 
-IRenderSurfaceContext* GLRender::findSurface(INativeWindow& window) const
+IRenderSurfaceContext* GLRender::findSurface(INativePresentationSurface& window) const
 {
     for (const auto& [index, surface] : _surfaces) {
         (void)index;
-        if (surface->getNativeWindow() == &window) {
+        if (surface->getSurface() == &window) {
             return surface.get();
         }
     }
     return nullptr;
 }
 
-SurfaceId GLRender::findSurfaceId(INativeWindow& window) const
+SurfaceId GLRender::findSurfaceId(INativePresentationSurface& window) const
 {
     for (const auto& [index, surface] : _surfaces) {
-        if (surface->getNativeWindow() == &window) {
+        if (surface->getSurface() == &window) {
             return SurfaceId{.index = index, .generation = 1};
         }
     }

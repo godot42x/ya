@@ -22,7 +22,7 @@ struct VulkanSwapChainSupportDetails
 
     VkSurfaceFormatKHR ChooseSwapSurfaceFormat(VkSurfaceFormatKHR preferredSurfaceFormat);
     VkPresentModeKHR   ChooseSwapPresentMode(const VkPresentModeKHR preferredMode) const;
-    VkExtent2D         ChooseSwapExtent(INativeWindow *window, int preferredWidth = 0, int preferredHeight = 0);
+    VkExtent2D         ChooseSwapExtent(INativePresentationSurface *window, int preferredWidth = 0, int preferredHeight = 0);
 
     static VulkanSwapChainSupportDetails query(VkPhysicalDevice device, VkSurfaceKHR surface);
 };
@@ -33,7 +33,7 @@ struct YA_RHI_VULKAN_API VulkanSwapChain : public ISwapchain
 {
     VulkanRender *_render = nullptr;
     VkSurfaceKHR  _surface = VK_NULL_HANDLE;
-    INativeWindow* _window = nullptr;
+    INativePresentationSurface* _window = nullptr;
 
     VkSwapchainKHR                m_swapChain = VK_NULL_HANDLE;
     VulkanSwapChainSupportDetails _supportDetails;
@@ -54,7 +54,7 @@ struct YA_RHI_VULKAN_API VulkanSwapChain : public ISwapchain
 
 
   public:
-    VulkanSwapChain(VulkanRender *render, VkSurfaceKHR surface, INativeWindow *window)
+    VulkanSwapChain(VulkanRender *render, VkSurfaceKHR surface, INativePresentationSurface *window)
         : _render(render)
         , _surface(surface)
         , _window(window)

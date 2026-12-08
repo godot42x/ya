@@ -47,7 +47,7 @@ TEST(RHISurfaceContext, AReleasedSurfaceIdDoesNotResolveToTheNextTenantOfItsSlot
 
     const SurfaceId firstId = render->createSurfaceContext(firstWindow, testSurfaceDesc(200, 150));
     ASSERT_TRUE(firstId.valid());
-    EXPECT_EQ(render->findSurface(firstId)->getNativeWindow(), &firstWindow);
+    EXPECT_EQ(render->findSurface(firstId)->getSurface(), &firstWindow);
 
     ASSERT_TRUE(render->destroySurfaceContext(firstId));
     // Released: the id names nothing, and so does the released window.
@@ -62,7 +62,7 @@ TEST(RHISurfaceContext, AReleasedSurfaceIdDoesNotResolveToTheNextTenantOfItsSlot
     EXPECT_EQ(secondId.index, firstId.index) << "the freed slot should be reused";
     EXPECT_NE(secondId.generation, firstId.generation) << "a reused slot is a new tenant";
     EXPECT_EQ(render->findSurface(firstId), nullptr) << "the stale id must not name the new window";
-    EXPECT_EQ(render->findSurface(secondId)->getNativeWindow(), &secondWindow);
+    EXPECT_EQ(render->findSurface(secondId)->getSurface(), &secondWindow);
 
     render->waitIdle();
     render->destroy();

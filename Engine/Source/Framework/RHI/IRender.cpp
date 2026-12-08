@@ -3,7 +3,7 @@
 namespace ya
 {
 
-SurfaceId IRender::createSurfaceContext(INativeWindow& window, const SwapchainCreateInfo& swapchainCI)
+SurfaceId IRender::createSurfaceContext(INativePresentationSurface& window, const SwapchainCreateInfo& swapchainCI)
 {
     (void)window;
     (void)swapchainCI;

@@ -163,8 +163,8 @@ TEST(RHISurfaceContext, ExtraWindowAcquireSubmitPresentIndependentOfStartupWindo
     EXPECT_NE(startup->getCurrentImageAvailableSemaphore(), nullptr);
     EXPECT_NE(startup->getRenderFinishedSemaphore(), nullptr);
     EXPECT_NE(startup->getSwapchain(), nullptr);
-    EXPECT_EQ(extra->getNativeWindow(), &extraWindow);
-    EXPECT_EQ(startup->getNativeWindow(), &startupWindow);
+    EXPECT_EQ(extra->getSurface(), &extraWindow);
+    EXPECT_EQ(startup->getSurface(), &startupWindow);
     // Identity answers "which surface", and it answers it for both windows:
     // the startup window is not the one the device "is", it is the one that
     // happens to have existed before the device did.

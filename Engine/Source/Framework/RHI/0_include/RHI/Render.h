@@ -21,6 +21,7 @@ struct IDescriptorSetHelper;
 struct IRenderResourceFactory;
 struct RenderTargetSpec;
 struct INativeWindow;
+struct INativePresentationSurface;
 struct ShaderStorage;
 
 
@@ -200,7 +201,7 @@ struct YA_RHI_API IRender : public plat_base<IRender>
     /// The device owns the surface from here on. Does not create a second
     /// backend. `destroySurfaceContext` it (or destroy the device) before
     /// destroying the native window.
-    [[nodiscard]] virtual SurfaceId createSurfaceContext(INativeWindow& window, const SwapchainCreateInfo& swapchainCI);
+    [[nodiscard]] virtual SurfaceId createSurfaceContext(INativePresentationSurface& window, const SwapchainCreateInfo& swapchainCI);
 
     /// The surface `id` names, or null when that id is stale (destroyed, or
     /// never registered on this device). Both the surface and the window are
@@ -211,7 +212,7 @@ struct YA_RHI_API IRender : public plat_base<IRender>
         (void)id;
         return nullptr;
     }
-    [[nodiscard]] virtual IRenderSurfaceContext* findSurface(INativeWindow& window) const
+    [[nodiscard]] virtual IRenderSurfaceContext* findSurface(INativePresentationSurface& window) const
     {
         (void)window;
         return nullptr;
@@ -222,7 +223,7 @@ struct YA_RHI_API IRender : public plat_base<IRender>
     /// window (rather than per address) names its surface this way -- and so
     /// does a consumer holding only a pointer, which is how a surface-keyed
     /// cache stays keyed by identity rather than by address.
-    [[nodiscard]] virtual SurfaceId findSurfaceId(INativeWindow& window) const
+    [[nodiscard]] virtual SurfaceId findSurfaceId(INativePresentationSurface& window) const
     {
         (void)window;
         return {};

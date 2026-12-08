@@ -25,7 +25,7 @@ namespace ya::test
 
 struct StandInSurface final : IRenderSurfaceContext
 {
-    [[nodiscard]] INativeWindow* getNativeWindow() const override { return nullptr; }
+    [[nodiscard]] INativePresentationSurface* getSurface() const override { return nullptr; }
     [[nodiscard]] ISwapchain*    getSwapchain() const override { return nullptr; }
     bool buildPresentationImages(IRenderResourceFactory&,
                                  const char*,

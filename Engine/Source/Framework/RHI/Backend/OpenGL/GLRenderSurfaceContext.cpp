@@ -53,9 +53,9 @@ void blitPresentationImage(GLRender& render, const std::shared_ptr<ImageResource
 
 } // namespace
 
-GLRenderSurfaceContext::GLRenderSurfaceContext(GLRender& render, INativeWindow& window,
+GLRenderSurfaceContext::GLRenderSurfaceContext(GLRender& render, INativePresentationSurface& window,
                                                const SwapchainCreateInfo& ci)
-    : _render(render), _surface(window), _window(&window), _swapchain(window, ci)
+    : _render(render), _surface(window), _swapchain(window, ci)
 {
 }
 

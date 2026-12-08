@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (680) ---
+# --- function (682) ---
 ya::BasicShadowMapTechnique::appendGraphPasses(ya::RenderGraph&, unsigned int, ya::ViewRenderData const&, ya::ShadowPreparedView const&, std::__1::optional<ya::RGHandle<ya::RGPassHandleTag>>)
 ya::BasicShadowMapTechnique::applySettings(ya::ShadowSettings const&)
 ya::BasicShadowMapTechnique::buildFramePayload(unsigned int, ya::ViewRenderData const&) const
@@ -417,6 +417,7 @@ ya::RenderRuntime::destroyRenderBackend()
 ya::RenderRuntime::endFrameCommandBuffer(ya::CommandBuffer*)
 ya::RenderRuntime::findSurfacePresentation(ya::SurfaceId) const
 ya::RenderRuntime::getActivePipeline() const
+ya::RenderRuntime::getDebugMode() const
 ya::RenderRuntime::getDebugRenderSystem() const
 ya::RenderRuntime::getElapsedTimeSeconds() const
 ya::RenderRuntime::getEnvironmentLightingProcessor() const
@@ -461,6 +462,7 @@ ya::RenderRuntime::resolveActivePipelineSettings() const
 ya::RenderRuntime::resolveSceneEnvironmentLightingResources(ya::Scene*) const
 ya::RenderRuntime::resolveViewSceneResources(ya::SceneViewTask const*, std::__1::shared_ptr<ya::SceneSnapshot const> const&, ya::RenderViewSceneResources&, unsigned int)
 ya::RenderRuntime::sealFrame(unsigned int, ya::CommandBuffer*)
+ya::RenderRuntime::setDebugMode(int)
 ya::RenderRuntime::setGradingEnabled(bool)
 ya::RenderRuntime::shutdown(bool)
 ya::RenderRuntime::shutdownRuntimeServices()

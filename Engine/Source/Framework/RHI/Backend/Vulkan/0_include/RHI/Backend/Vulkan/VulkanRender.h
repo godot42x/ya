@@ -329,10 +329,10 @@ struct YA_RHI_VULKAN_API VulkanRender : public IRender
     void trackSampler(const std::shared_ptr<VulkanSampler>& sampler) { _trackedSamplers.emplace_back(sampler); }
     void releaseTrackedSamplers();
 
-    SurfaceId createSurfaceContext(INativeWindow& window, const SwapchainCreateInfo& swapchainCI) override;
+    SurfaceId createSurfaceContext(INativePresentationSurface& window, const SwapchainCreateInfo& swapchainCI) override;
     [[nodiscard]] IRenderSurfaceContext* findSurface(SurfaceId id) const override;
-    [[nodiscard]] IRenderSurfaceContext* findSurface(INativeWindow& window) const override;
-    [[nodiscard]] SurfaceId              findSurfaceId(INativeWindow& window) const override;
+    [[nodiscard]] IRenderSurfaceContext* findSurface(INativePresentationSurface& window) const override;
+    [[nodiscard]] SurfaceId              findSurfaceId(INativePresentationSurface& window) const override;
     [[nodiscard]] SurfaceId              findSurfaceId(const IRenderSurfaceContext& surface) const override;
     bool                                 destroySurfaceContext(SurfaceId id) override;
 

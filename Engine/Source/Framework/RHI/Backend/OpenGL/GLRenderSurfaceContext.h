@@ -28,7 +28,7 @@ class CommandBuffer;
 struct YA_RHI_GL_API GLRenderSurfaceContext final : IRenderSurfaceContext
 {
   public:
-    GLRenderSurfaceContext(GLRender& render, INativeWindow& window, const SwapchainCreateInfo& ci);
+    GLRenderSurfaceContext(GLRender& render, INativePresentationSurface& window, const SwapchainCreateInfo& ci);
     ~GLRenderSurfaceContext() override;
 
     /// Applies the creation-time request (the swap interval) once the device has a
@@ -36,7 +36,7 @@ struct YA_RHI_GL_API GLRenderSurfaceContext final : IRenderSurfaceContext
     /// presented yet is not a failure: the window may still be minimized.
     [[nodiscard]] bool init(const SwapchainCreateInfo& ci);
 
-    [[nodiscard]] INativeWindow* getNativeWindow() const override { return _window; }
+    [[nodiscard]] INativePresentationSurface* getSurface() const override { return &_surface; }
     [[nodiscard]] ISwapchain*    getSwapchain() const override
     {
         // The interface hands out a mutable swapchain from a const context, and this
@@ -62,7 +62,6 @@ struct YA_RHI_GL_API GLRenderSurfaceContext final : IRenderSurfaceContext
   private:
     GLRender&                   _render;
     INativePresentationSurface& _surface;
-    INativeWindow*              _window = nullptr;
     GLSwapchain                 _swapchain;
     /// What a recreate changes. Applied at the next begin(), which is the first moment
     /// a frame may legitimately present through this surface again.

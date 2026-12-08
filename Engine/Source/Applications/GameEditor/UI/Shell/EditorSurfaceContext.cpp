@@ -53,7 +53,7 @@ FEditorSurfaceContext makeEditorSurfaceContext(App& app,
     FWindowChromeLayout chromeLayout;
     FWindowScreenPlacement screenPlacement;
 
-    if (INativeWindow* window = surface.getNativeWindow()) {
+    if (INativeWindow* window = dynamic_cast<INativeWindow*>(surface.getSurface())) {
         window->getWindowSize(windowW, windowH);
         windowDpi       = window->getDpiScale();
         chromeLayout    = queryWindowChromeLayout(*window, app.mainWindowChromeMode(), true);

@@ -17,7 +17,7 @@ struct VulkanRender;
 struct YA_RHI_VULKAN_API VulkanRenderSurfaceContext final : IRenderSurfaceContext
 {
     VulkanRender*  _render       = nullptr;
-    INativeWindow* _window       = nullptr;
+    INativePresentationSurface* _presentationSurface = nullptr;
     VkSurfaceKHR   _surface      = VK_NULL_HANDLE;
     bool           _bOwnsSurface = true;
     std::string    _debugLabel        = "Surface";
@@ -62,13 +62,13 @@ struct YA_RHI_VULKAN_API VulkanRenderSurfaceContext final : IRenderSurfaceContex
 
     /// Window registered after device creation: create and own a
     /// `VkSurfaceKHR`, then swapchain + sync.
-    [[nodiscard]] bool init(VulkanRender* render, INativeWindow& window, const SwapchainCreateInfo& swapchainCI);
+    [[nodiscard]] bool init(VulkanRender* render, INativePresentationSurface& window, const SwapchainCreateInfo& swapchainCI);
 
     /// Startup window: the device already created `surface` (before device
     /// pick, because present support is what the queue plan came from), so the
     /// context presents through it without owning it.
     [[nodiscard]] bool adoptStartupSurface(VulkanRender*           render,
-                                           INativeWindow&          window,
+                                           INativePresentationSurface& window,
                                            VkSurfaceKHR            surface,
                                            const SwapchainCreateInfo& swapchainCI);
 
@@ -79,7 +79,7 @@ struct YA_RHI_VULKAN_API VulkanRenderSurfaceContext final : IRenderSurfaceContex
     [[nodiscard]] bool acquire(int32_t* imageIndex);
     void               advanceFrame() { currentFrameIdx = (currentFrameIdx + 1) % flightFrameSize; }
 
-    [[nodiscard]] INativeWindow* getNativeWindow() const override { return _window; }
+    [[nodiscard]] INativePresentationSurface* getSurface() const override { return _presentationSurface; }
     [[nodiscard]] ISwapchain*    getSwapchain() const override { return _swapChain.get(); }
     bool buildPresentationImages(
         IRenderResourceFactory& factory,
