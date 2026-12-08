@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -88,9 +89,61 @@ def _desktop_environment(options: dict) -> dict:
     return options
 
 
+def _windows_shebang(argv: list[str]) -> list[str]:
+    """Windows has no shebang: start an interpreter script the way the other platforms would.
+
+    The tooling writes portable `#!/path/to/python` scripts -- a fake engine, a fake xmake -- and
+    CreateProcess has no notion of one: it answers WinError 193 for the extensionless file, or runs
+    whatever `xmake.exe` happens to be further down PATH. Resolving that here, at the single place
+    a child is started, keeps every fixture from having to learn a second spelling for Windows.
+    """
+    if os.name != "nt" or not argv:
+        return argv
+    program = Path(argv[0])
+    if program.suffix:
+        return argv
+    script = program if program.is_file() else None
+    if script is None and len(program.parts) == 1:
+        for folder in os.environ.get("PATH", "").split(os.pathsep):
+            candidate = Path(folder) / argv[0]
+            if candidate.is_file():
+                script = candidate
+                break
+    if script is None:
+        return argv
+    try:
+        with script.open("rb") as handle:
+            first = handle.readline(1024)
+    except OSError:
+        return argv
+    if not first.startswith(b"#!"):
+        return argv
+    words = shlex.split(first[2:].decode("utf-8", "replace").strip(), posix=False)
+    interpreter = [word[1:-1] if len(word) > 1 and word[0] == word[-1] == '"' else word
+                   for word in words]
+    if not interpreter:
+        return argv
+    if Path(interpreter[0]).name == "env":
+        # `#!/usr/bin/env python3` names a program, not a path; there is no /usr/bin/env here.
+        wanted = interpreter[1] if len(interpreter) > 1 else "python3"
+        # A `python3` on PATH is often the Windows Store alias, which exits without running the
+        # script. The interpreter already running this tooling is the one the shebang means --
+        # its BASE executable, because a uv venv's python.exe is a trampoline that starts the real
+        # interpreter as a child: Popen.pid would be the trampoline, not the pid the script reports
+        # as its own, and the control session's ownership check compares exactly those two.
+        python = getattr(sys, "_base_executable", "") or sys.executable
+        found = (python if wanted.lower().startswith("python")
+                 else shutil.which(wanted) or shutil.which(wanted + ".exe") or sys.executable)
+        interpreter = [found, *interpreter[2:]]
+        # Say so explicitly instead of leaning on the shebang line: the interpreter path is long
+        # and may contain spaces, and Windows cannot run an interpreter by shebang at all.
+        return [*interpreter, "-X", "utf8", str(script), *argv[1:]]
+    return [*interpreter, str(script), *argv[1:]]
+
+
 def run(cmd: Sequence[str], **options) -> subprocess.CompletedProcess:
     """subprocess.run, with the command recorded first."""
-    argv = [str(part) for part in cmd]
+    argv = _windows_shebang([str(part) for part in cmd])
     options = _desktop_environment(options)
     text = announce(argv, options.get("cwd"))
     try:
@@ -102,7 +155,7 @@ def run(cmd: Sequence[str], **options) -> subprocess.CompletedProcess:
 
 def spawn(cmd: Sequence[str], **options) -> subprocess.Popen:
     """subprocess.Popen, with the command recorded first (a child that outlives this call)."""
-    argv = [str(part) for part in cmd]
+    argv = _windows_shebang([str(part) for part in cmd])
     options = _desktop_environment(options)
     announce(argv, options.get("cwd"))
     return subprocess.Popen(argv, **options)
@@ -117,12 +170,17 @@ def sample(cmd: Sequence[str], **options) -> subprocess.CompletedProcess:
     failure a person has to act on, belongs in run()/capture() instead.
     """
     options = _desktop_environment(options)
-    return subprocess.run([str(part) for part in cmd], **options)
+    return subprocess.run(_windows_shebang([str(part) for part in cmd]), **options)
 
 
 def probe(cmd: Sequence[str], **options) -> subprocess.CompletedProcess:
     """Run a child that answers a question: capture both streams, never raise, caller judges."""
     options.setdefault("text", True)
+    # Without this the child's bytes are decoded with the console code page -- cp936 on a Chinese
+    # Windows -- while git and xmake answer in UTF-8. A menu of paths or a commit subject then
+    # arrives as mojibake, or as a UnicodeDecodeError that looks like the child failed.
+    options.setdefault("encoding", "utf-8")
+    options.setdefault("errors", "replace")
     options.setdefault("capture_output", True)
     options["check"] = False
     return run(cmd, **options)

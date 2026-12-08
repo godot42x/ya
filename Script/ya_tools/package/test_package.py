@@ -21,7 +21,7 @@ def dependency_graph_tool():
     tool the graph cannot be produced at all, and the module used to report that as two hard
     errors -- red for the wrong reason, on a checkout that simply had not built the tool.
     """
-    return next((path for path in sorted(bundle.WORKSPACE_ROOT.glob("build/*/*/*/ya-asset")) if path.is_file()), None)
+    return bundle.asset_tool()
 
 
 GRAPH_REQUIRED = "ya-asset is not built (./ya b ya-asset)"

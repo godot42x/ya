@@ -943,7 +943,7 @@ def cmd_selftest(_: argparse.Namespace) -> int:
     sources = [Path(__file__),
                REPO / "Script" / "ya_tools" / "environment" / "setup_submodules.py"]
     for source in sources:
-        missing = undefined_global_names(source.read_text())
+        missing = undefined_global_names(source.read_text(encoding="utf-8"))
         check(not missing, source.name + ": no undefined names" + (str(missing) if missing else ""))
 
     if failures:

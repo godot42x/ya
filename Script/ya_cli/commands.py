@@ -54,6 +54,8 @@ def command_table() -> tuple[Command, ...]:
         Command("shadow", "Measure the stability of a recorded frame sequence.", shadow_args, shadow_run),
         Command("ci", "Run the profile x linkage module-boundary matrix.", ci_args, ci),
         Command("lint", "Run the build-free checks; the same table ci gates with.", lint_args, lint),
+        Command("verify", "Run every gate at once (lint + full test) and judge them as one result.",
+                verify_args, verify),
         Command("log", "Reduce a run to the signatures a reader must act on.", log_args, log_run),
         Command(
             "vulkan-sdk",
@@ -949,6 +951,69 @@ def lint(args: argparse.Namespace) -> None:
                                 quiet=False if getattr(args, "verbose", False)
                                 else (True if (getattr(args, "gate", False)
                                                or getattr(args, "quiet", False)) else None)))
+
+
+def verify_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--skip", action="append", default=[], choices=("lint", "test"),
+        help="Phase to leave out (repeatable). Default runs every phase.",
+    )
+    parser.add_argument(
+        "--filter", default="",
+        help="GoogleTest filter for the test phase; a filtered run is not a full verification.",
+    )
+
+
+def verify(args: argparse.Namespace) -> None:
+    """Every gate this checkout can run, in one command, judged as one result.
+
+    Each phase already exists on its own (`./ya lint`, `./ya test`); this is the composition,
+    not a second implementation. A phase runs to completion even when an earlier one is red,
+    because a reader wants the whole list of what is broken, not the first item.
+
+    The exit code is 0 only when every phase passed. A skipped phase is reported as skipped
+    and never counts as a pass.
+    """
+    phases = []
+
+    if "lint" not in args.skip:
+        print("== lint ==", flush=True)
+        # stage=all, not the session default: the tooling's own suites are part of what
+        # verification means, and they are what catches a check going stale.
+        phases.append(("lint", checks.run(stage="all", jobs=None, quiet=True)))
+
+    if "test" not in args.skip:
+        print("== test ==", flush=True)
+        phases.append(("test", _verify_run_tests(args.filter)))
+
+    print("\n== summary ==", flush=True)
+    failed = [name for name, code in phases if code != 0]
+    for name, code in phases:
+        verdict = "PASS" if code == 0 else "FAIL"
+        print("[verify] " + name.ljust(8) + verdict)
+    for name in args.skip:
+        print("[verify] " + name.ljust(8) + "SKIPPED")
+    if failed:
+        raise SystemExit("[verify] FAIL: " + ", ".join(failed))
+    if not phases:
+        # Skipping every phase is not a verification. Saying PASS here would make
+        # "--skip lint --skip test" the cheapest way to a green check.
+        raise SystemExit("[verify] nothing ran: every phase was skipped")
+    print("[verify] PASS: " + str(len(phases)) + " phase(s), nothing left to act on")
+
+
+def _verify_run_tests(test_filter: str) -> int:
+    """Build and run the whole GoogleTest target.
+
+    Delegated to `ya test` so the build, checkout lease and temporary directory come from the
+    same code path a developer uses; a verification that ran the binary by hand could pass on
+    a stale build and nobody would see it.
+    """
+    command = [sys.executable, "-m", "ya_cli", "test", "--target", "ya"]
+    if test_filter:
+        command += ["--filter", test_filter]
+    result = launch.run(command, cwd=str(WORKSPACE_ROOT), check=False)
+    return result.returncode
 
 
 def _ci_script(script: str, *args: str) -> None:

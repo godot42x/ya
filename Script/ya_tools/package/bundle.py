@@ -474,12 +474,16 @@ def _document_path(asset_path: str) -> str:
 
 def dependency_graph_tool() -> Path | None:
     """The ya-asset binary this checkout has built, or None. None is a hard packaging error."""
-    return next((path for path in sorted(WORKSPACE_ROOT.glob("build/*/*/*/ya-asset")) if path.is_file()), None)
+    return asset_tool()
 
 
 def asset_tool() -> Path | None:
     """The ya-asset binary this checkout has built, or None."""
-    return next((path for path in sorted(WORKSPACE_ROOT.glob("build/*/*/*/ya-asset")) if path.is_file()), None)
+    # Both spellings: the host decides whether a built tool gets the extension, and a glob that
+    # only names the POSIX one reports "not built" on a checkout that just built it.
+    built = [path for pattern in ("ya-asset", "ya-asset.exe")
+             for path in WORKSPACE_ROOT.glob(f"build/*/*/*/{pattern}") if path.is_file()]
+    return max(built, key=lambda path: path.stat().st_mtime) if built else None
 
 
 def _derived_product(uuid: str, source_path: str | None = None) -> tuple[str, Path] | None:
@@ -1574,7 +1578,9 @@ def _verify_static_references(package_root: Path, project_name: str | None = Non
     checked = 0
     uuid_checked = 0
     for json_path in sorted(package_root.rglob("*.json")):
-        relative = str(json_path.relative_to(package_root))
+        # POSIX spelling everywhere: it is what the manifest exclusion below compares against,
+        # and what a reader (or a self-test) sees regardless of the host separator.
+        relative = json_path.relative_to(package_root).as_posix()
         if any(json_path.is_relative_to(root) for root in nested_roots):
             skipped.append(relative)
             continue
