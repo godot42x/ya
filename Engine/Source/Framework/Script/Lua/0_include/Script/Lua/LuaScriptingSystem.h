@@ -91,6 +91,10 @@ struct YA_SCRIPT_LUA_API LuaScriptingSystem : public IWorldScriptRuntime
     /// then every loaded instance gets onUpdate. Instances that appear while
     /// this runs join next frame.
     void onUpdate(float deltaTime) override;
+    /// The lifecycle half of `onUpdate` without the Update call: loads slots, then runs Init and
+    /// Start for the ones that just appeared. Mirrors `Physics2DSystem::syncSceneState` so a scene
+    /// that loads while the game is paused still gets its scripts initialized.
+    void syncScriptLifecycle() override;
     /// `name(args)` on each loaded world script, in execution order. True when
     /// one returns true. Does not load scripts that are not already live.
     bool callEachLoaded(const std::string& name, script::ScriptArgs args = {});
@@ -114,6 +118,11 @@ struct YA_SCRIPT_LUA_API LuaScriptingSystem : public IWorldScriptRuntime
     void onEntityDestroying(Entity& entity) override;
 
     // === Instances, any host ===
+    /// One scene pass: collect slots, run Init/Start for the fresh ones, then (when
+    /// `bRunUpdate`) Update for the enabled live ones. `onUpdate` runs the whole thing;
+    /// `syncScriptLifecycle` runs it without Update so a paused frame still initializes.
+    void updateScripts(float deltaTime, bool bRunUpdate);
+
     /// Run `instance.scriptPath`, bind its callbacks, let `host` fill `self`,
     /// capture properties and apply overrides, then register the instance.
     /// Calls no lifecycle callback: the caller owns when onInit / onStart run.

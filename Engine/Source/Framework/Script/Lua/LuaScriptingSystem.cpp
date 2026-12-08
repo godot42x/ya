@@ -830,7 +830,17 @@ void LuaScriptingSystem::init()
     enableHotReload();
 }
 
+void LuaScriptingSystem::syncScriptLifecycle()
+{
+    updateScripts(0.0f, false);
+}
+
 void LuaScriptingSystem::onUpdate(float deltaTime)
+{
+    updateScripts(deltaTime, true);
+}
+
+void LuaScriptingSystem::updateScripts(float deltaTime, bool bRunUpdate)
 {
     YA_PROFILE_FUNCTION();
 
@@ -861,13 +871,15 @@ void LuaScriptingSystem::onUpdate(float deltaTime)
             call(*script, ELuaScriptCallback::Start);
         }
     }
-    for (const FScriptSlot& slot : slots) {
-        auto* script = resolve(slot);
-        if (!script || !script->enabled) {
-            continue;
+    if (bRunUpdate) {
+        for (const FScriptSlot& slot : slots) {
+            auto* script = resolve(slot);
+            if (!script || !script->enabled) {
+                continue;
+            }
+            YA_PROFILE_SCOPE("LuaScriptingSystem::scriptOnUpdate");
+            call(*script, ELuaScriptCallback::Update, deltaTime);
         }
-        YA_PROFILE_SCOPE("LuaScriptingSystem::scriptOnUpdate");
-        call(*script, ELuaScriptCallback::Update, deltaTime);
     }
     _bSaveRestored = false;
 }

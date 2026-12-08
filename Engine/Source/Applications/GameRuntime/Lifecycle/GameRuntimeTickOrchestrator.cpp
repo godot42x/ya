@@ -238,9 +238,17 @@ void GameRuntimeTickOrchestrator::tickLogic(App& app, float dt)
         }
     }
 
-    if (bPlaying && !bGamePaused && app._luaScriptingSystem) {
+    if (bPlaying && app._luaScriptingSystem) {
+        // Same split as Physics2D above: while paused a scene that loads still gets its scripts
+        // loaded and initialized, so the pause shows a live world instead of one that catches up
+        // only on resume. Only the Update call waits for playback.
         YA_PROFILE_SCOPE("Logic/Lua");
-        app._luaScriptingSystem->onUpdate(dt);
+        if (bGamePaused) {
+            app._luaScriptingSystem->syncScriptLifecycle();
+        }
+        else {
+            app._luaScriptingSystem->onUpdate(dt);
+        }
     }
 
     if (auto* watcher = FileWatcher::get()) {

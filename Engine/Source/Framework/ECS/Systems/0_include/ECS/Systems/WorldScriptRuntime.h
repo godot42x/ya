@@ -43,6 +43,10 @@ struct YA_ECS_SYSTEMS_API IWorldScriptRuntime
     virtual void init()                                     = 0;
     virtual void shutdown()                                 = 0;
     virtual void onUpdate(float deltaTime)                  = 0;
+    /// The lifecycle half of `onUpdate` without advancing scripts: a paused frame still
+    /// initializes scripts whose scene arrived while the game was paused. Runtimes without
+    /// a separate lifecycle pass leave this empty.
+    virtual void syncScriptLifecycle()                      {}
     virtual void onStop()                                   = 0;
     virtual void onEntityDestroying(Entity& entity)         = 0;
     virtual void resetPersistentState()                     = 0;
