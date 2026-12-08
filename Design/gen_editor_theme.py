@@ -40,7 +40,8 @@ def c_float(value: float) -> str:
 
 
 def token_digest() -> str:
-    return hashlib.sha256((DESIGN / "tokens.json").read_bytes()).hexdigest()[:16]
+    text = (DESIGN / "tokens.json").read_text(encoding="utf-8")
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
 def render(tokens: dict) -> str:

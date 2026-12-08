@@ -621,6 +621,8 @@ def main() -> int:
     expected["inspector-default@2x.svg"] = Sheet(tokens, "default", 2).build()
 
     layouts = {state: Sheet(tokens, state, 1).layout_after_build() for state in STATES}
+    expected["layout.json"] = json.dumps({"unit": "pt", "panel": [W, H], "states": layouts},
+                                         indent=2, sort_keys=True) + "\n"
     collisions = overlap_problems(layouts)
     if collisions:
         print("design sheet layout is invalid:", file=sys.stderr)
@@ -648,20 +650,6 @@ def main() -> int:
     for name, body in expected.items():
         (MOCK / name).write_text(body, encoding="utf-8")
         print("wrote Design/mock/" + name)
-
-    # Element geometry in pt, per state. The review sheet annotates with it and the pixel
-    # assertions (Engine/Test) compare against it; both would otherwise re-derive rectangles
-    # from drawing code, which is how an annotation ends up pointing at the wrong row.
-    layout_path = MOCK / "layout.json"
-    layout_text = json.dumps({"unit": "pt", "panel": [W, H], "states": layouts},
-                             indent=2, sort_keys=True) + chr(10)
-    if args.check:
-        if not layout_path.exists() or layout_path.read_text(encoding="utf-8") != layout_text:
-            print("Design/mock/layout.json is stale; regenerate", file=sys.stderr)
-            return 1
-    else:
-        layout_path.write_text(layout_text, encoding="utf-8")
-        print("wrote Design/mock/layout.json")
 
     if args.no_png:
         return 0

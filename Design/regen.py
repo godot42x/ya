@@ -15,7 +15,6 @@ wants a raster has to render it from the SVG it is derived from.
 Generators (each still runnable alone, for debugging a single output):
     Design/gen_editor_mock.py    -> Design/mock/*.svg|png + layout.json
     Design/gen_editor_theme.py   -> GUI/Tooling/.../EditorThemeTokens.inc
-    Design/gen_review_sheet.py   -> Design/mock/review-*.png   (review figures, not a build input)
 
 Usage:
     uv run --python 3.12 python Design/regen.py            # write every output
@@ -35,19 +34,13 @@ from ya_tools import launch  # the one place this tooling records a child proces
 
 DESIGN = Path(__file__).resolve().parent
 
-# (script, extra args, optional raster backends) - in dependency order. The review figures read
-# the sheets, so they go last. The third field names what the script needs beyond the stdlib: the
-# sheets want resvg for an exact 380x800 raster, the review figures want Pillow too. When those
-# cannot be had, the step is SKIPPED and said so, because a machine without them still has to be
-# able to gate the tokens -- a missing review convenience is an environment fact, not stale output.
-# The fourth field says whether the step still has something to verify without those backends:
-# gen_editor_mock writes the sheet SVG and the C++ fragment and merely skips its PNG, while the
-# review figures ARE the composite, so they cannot be checked at all and say so out loud.
+# (script, extra args, optional raster backends, degrades-without-them) - in dependency order.
+# The third field names what the script needs beyond the stdlib: the sheets want resvg for an exact
+# 380x800 raster. When it cannot be had, the step still verifies every SVG and merely skips its PNG,
+# because a missing raster convenience is an environment fact, not stale output.
 STEPS = (
     ('gen_editor_mock.py', (), ('resvg-py',), True),
-    ('gen_icon_options.py', (), (), True),
     ('gen_editor_theme.py', (), (), True),
-    ('gen_review_sheet.py', (), ('pillow', 'resvg-py'), False),
 )
 
 

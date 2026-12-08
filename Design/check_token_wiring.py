@@ -68,13 +68,16 @@ def read_points(name: str, files: list[Path]) -> list[Path]:
         except OSError:
             continue
         declares_self = re.compile(r"inline constexpr[^=]*\b" + re.escape(name) + r"\b\s*=")
+        mentions = re.compile(r"\b" + re.escape(name) + r"\b")
         for line in text.splitlines():
             if name not in line:
                 continue
             # its OWN declaration is not a reader. An alias like
             # `inline constexpr float kRowHeight = kRowHeightBody;` IS a reader of kRowHeightBody,
-            # so only the line declaring the constant itself is skipped.
-            if declares_self.search(line):
+            # so only a line that mentions the name once (the declaration) is skipped. A same-name
+            # alias such as `kDebugPreviewHeight = editor_tokens::kDebugPreviewHeight` mentions it
+            # twice and is a real read point.
+            if declares_self.search(line) and len(mentions.findall(line)) == 1:
                 continue
             if path.suffix == ".py" and ("lines.append" in line or '"inline constexpr' in line):
                 continue  # the emitter, not a consumer
