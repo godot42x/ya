@@ -165,7 +165,7 @@ def _build_locked(root: Path, argv: list[str], *, env: dict[str, str] | None,
     # xmake.lua used to own it and added two jobs past the RAM budget unconditionally, which on a
     # machine already swapping 8 of 9 GiB turns every build into a page-in storm. The rule is gone
     # so there is one authority; an explicit YA_BUILD_JOBS still overrides everything.
-    budget = job_budget.plan(job_budget.read_state(), job_budget.cpu_count(),
+    budget = job_budget.plan(job_budget.read_state(), job_budget.read_cpu_state(),
                              explicit=os.environ.get(JOB_ENV, ""),
                              max_jobs=os.environ.get(MAX_JOBS_ENV, ""))
     linkjobs = os.environ.get(LINKJOBS_ENV, "1")
@@ -185,7 +185,14 @@ def _build_locked(root: Path, argv: list[str], *, env: dict[str, str] | None,
         # cwd is the project root on purpose: xmake resolves its build/cache directory against the
         # process cwd even when the project is pinned with -P, so a caller that stood in Script/
         # (./ya does) got a stray Script/build/.build_cache next to the real one.
-        return launch.run(command, env=child, cwd=str(root)).returncode
+        options = {}
+        if sys.platform == "win32":
+            # Job count bounds how many compilers exist; a single MSVC unity TU can still use
+            # several threads. Below-normal priority keeps the build on every idle cycle while
+            # letting the desktop preempt it, which is what "reserve CPU for the user" means
+            # once the machine is already busy. Children inherit the class.
+            options["creationflags"] = subprocess.BELOW_NORMAL_PRIORITY_CLASS
+        return launch.run(command, env=child, cwd=str(root), **options).returncode
 
     if not record:
         return run_build()
