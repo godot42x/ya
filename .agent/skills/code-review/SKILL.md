@@ -162,7 +162,9 @@ review 一个提交或区间时，除了缺陷清单，还要给出 lint 候选�
 
 1. 列出纠正型提交（fix/修复/revert/返工/polish）和同一文件被反复修改的点，读它们的 diff，弄清"上一版错在哪"。
 2. 对每个纠正问一次：**下一次能不能在提交前机械判定？**
-   - 能：给出候选规则——规则 id、拦截形态（known-bad 一行 + known-good 一行）、作用范围、默认状态（warn/block）、豁免写法。写进 review 结论或 .agent/review/lint-candidates-*.md，由用户决定是否进 RULES。
+   - 能：给出候选规则——规则 id、拦截形态（known-bad 一行 + known-good 一行）、作用范围、默认状态（warn/block）、豁免写法。
+     裁决写进固定产物 `.agent/review/lint-candidates-<date>.md` 的一张表：`| <规则 id> | 采纳/拒绝/退役 | <日期> | <理由与再入条件> |`。
+     裁定「采纳」时规则要同笔进 RULES；`lint:lint-candidates-settled` 保证每个候选最终有裁定，也不会留下指向已删除形态的记录。
    - 不能：说明为什么（需要语义、跨文件或意图判断），以及它留在哪条契约、memory 或 review 检查里。
 3. 不把"扫描器没报"当作"没有候选"：ya_lint_candidates 只是已知形态索引，目录之外的类别只能靠读 diff 发现。
 4. 区间内没有候选时也要明确说"无 lint 候选"，不能省略这一项。
