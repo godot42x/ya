@@ -80,6 +80,10 @@ def capture(root, out, backend, repeat, pipeline, frame, warmup, project, settle
         f"--ya-project={project}",
         f"--scene={out / 'fixed.scene.json'}",
         f"--automation-config={out / 'config.json'}",
+        # The backend is chosen by --render-api; a YA_RHI env var is ignored since
+        # the default backend moved to the build (aa641c95b). Without this the two
+        # "backends" both launch the build default and the comparison is a no-op.
+        f"--render-api={backend}",
         "--width=960", "--height=640",
         # Both floors apply: the capture waits for the frame index *and* the warmup,
         # then for settle_frames of stable scene, so the exit budget has to cover
@@ -92,7 +96,7 @@ def capture(root, out, backend, repeat, pipeline, frame, warmup, project, settle
     ]
     started = time.monotonic()
     env = os.environ.copy()
-    env["YA_RHI"] = backend
+    env.pop("YA_RHI", None)  # stale: the backend is --render-api above
     env.pop("YA_SHADERS_REQUIRE_PREBUILT", None)
     log_path = out / f"{backend}-{repeat}.log"
     with log_path.open("w", encoding="utf-8") as log:
