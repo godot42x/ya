@@ -179,6 +179,12 @@ CHECKS: tuple[Check, ...] = (
     # The hook's counter-example RULES judged on the working tree: same table, same scanner,
     # so the refusal appears while editing instead of only when the commit is attempted.
     _row("commit-gate", "ya_tools/checks/ya_agent_commit_gate.py", "--worktree"),
+    # "从纠正到规则" produced candidates that nothing kept: three shapes sat unenforced for weeks
+    # with no record of anyone judging them. The judgement is now a document with a fixed shape,
+    # and this row is the exit code that keeps it from rotting as "still proposed".
+    _row("lint-candidates-settled", "ya_tools/checks/check_lint_candidates_settled.py"),
+    _row("lint-candidates-settled-selftest", "ya_tools/checks/check_lint_candidates_settled.py",
+         "--self-test"),
     # A host-specific absolute path names the machine that wrote the line and runs nowhere else;
     # the unpushed history carried it in twelve Verified lines. Commands name ${workspace_root}/${home}
     # and say the platform, and recorded logs/baselines keep their bytes under an allowlist.
@@ -190,6 +196,11 @@ CHECKS: tuple[Check, ...] = (
     # belongs in the stage a commit runs rather than the one someone remembers to run.
     _row("shot-log-census-selftest", "ya_tools/checks/test_shot_log_census.py", kind="tree"),
     _row("run-log", "ya_tools/checks/check_run_log.py"),
+    # A process-wide selection a test changes and never restores does not fail the case that
+    # leaked it -- it fails a case in another suite, where it reads as a rendering defect
+    # (c9746819f left the tier on `compatible`). The leak is a shape, so it is judged as one.
+    _row("test-global-state", "ya_tools/checks/check_test_global_state.py"),
+    _row("test-global-state-selftest", "ya_tools/checks/check_test_global_state.py", "--self-test"),
     _row("editor-locale", "ya_tools/checks/editor_locale_lint.py"),
     _row("paths-windows-safe", "ya_tools/checks/path_lint.py"),
     # x86 intrinsics compile on the Intel machine that introduced them and fail
