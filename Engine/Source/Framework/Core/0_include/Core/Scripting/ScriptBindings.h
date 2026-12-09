@@ -156,6 +156,12 @@ template <typename Receiver, typename... Prefix, typename F>
 /// `collectMembers` publishes it. After export, a free name is published
 /// immediately; a taken name keeps the first registration.
 YA_CORE_API void addMethod(type_index_t type, std::string name, NativeMethod method);
+
+/// Names the registry refused because two functions claimed one script name, as "Type::method".
+/// A script name has no overload resolution, so a second registration would silently pick one and
+/// leave the other unreachable from every language; the first stays and the conflict is reported
+/// here and by an ERROR line. Empty in a healthy build.
+[[nodiscard]] YA_CORE_API std::vector<std::string> duplicateMethodNames();
 /// A native field hides a reflected field of the same name. The existing
 /// entry is updated in place, so a handle already handed to a backend stays
 /// valid. A second native registration of `name` does not replace the first.

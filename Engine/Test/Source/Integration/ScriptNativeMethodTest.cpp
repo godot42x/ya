@@ -97,9 +97,9 @@ ProbeSetup& probeSetup()
         ProbeSetup out;
         const type_index_t type = type_index_v<FNativeProbe>;
         {
-            WarnCounter warns("keeps the first registration");
+            const std::size_t before = script::duplicateMethodNames().size();
             script::addMethod(type, "echo", script::fn([](FNativeProbe&, const std::string&) { return 0; }));
-            out.rejectedEcho = warns.count;
+            out.rejectedEcho = static_cast<int>(script::duplicateMethodNames().size() - before);
         }
         script::addMethod(type, "labelOf", script::fn(&labelOf));
         script::addMethod(type, "withOwner", script::fn(&withOwner));
@@ -150,11 +150,12 @@ TEST(ScriptNativeMethod, FirstRegistrationWins)
     EXPECT_FALSE(params[0].bRef);
     EXPECT_FALSE(params[0].bPointer);
 
-    {
-        WarnCounter warns("keeps the first registration");
-        cls->function("kept", &FOrderProbe::wider);
-        EXPECT_GE(warns.count, 1);
-    }
+    // A second registration is refused by name, not warned about: without overload resolution in
+    // the script, the loser would be unreachable and nobody would see it.
+    cls->function("kept", &FOrderProbe::wider);
+    const std::vector<std::string> refused = script::duplicateMethodNames();
+    EXPECT_NE(std::find(refused.begin(), refused.end(), "FOrderProbe::kept"), refused.end())
+        << "the refused name is reported where a test (or a doctor) can see it";
     EXPECT_EQ(cls->functions().at("kept").args.size(), 1u);
     EXPECT_EQ(cls->functions().at("kept").args[0].type, type_index_v<int>);
 

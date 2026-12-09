@@ -578,16 +578,37 @@ void forEachModuleFunction(const std::function<void(const ScriptModuleFunction&)
     }
 }
 
-void warnDuplicateFunction(const Class& cls, const std::string& functionName)
+/// Two registrations for one script name. A script has no overload resolution, so whatever the
+/// second one was meant to add is unreachable from every language the moment the first wins;
+/// saying so quietly is how a binding disappears without anyone noticing.
+std::vector<std::string>& refusedMethodNames()
 {
-    YA_CORE_WARN("script method '{}::{}' keeps the first registration", cls.name, functionName);
+    static std::vector<std::string> names;
+    return names;
+}
+
+void refuseDuplicateFunction(const Class& cls, const std::string& functionName)
+{
+    const std::string qualified = cls.name + "::" + functionName;
+    YA_CORE_ERROR("script method '{}' is registered twice; a script name has no overloads, so the first"
+                  " registration stays and the second is unreachable",
+                  qualified);
+    std::vector<std::string>& refused = refusedMethodNames();
+    if (std::find(refused.begin(), refused.end(), qualified) == refused.end()) {
+        refused.push_back(qualified);
+    }
+}
+
+std::vector<std::string> duplicateMethodNames()
+{
+    return refusedMethodNames();
 }
 
 void ensureDuplicateHook()
 {
     auto& registry = ClassRegistry::instance();
     if (!registry.duplicateFunctionHook) {
-        registry.duplicateFunctionHook = &warnDuplicateFunction;
+        registry.duplicateFunctionHook = &refuseDuplicateFunction;
     }
 }
 
