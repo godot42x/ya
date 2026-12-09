@@ -465,6 +465,14 @@ def start(project: Path | str, mode: str = MODE_EDITOR, *, launch: EngineLaunch 
     if live:
         raise SessionError(_not_drivable_message(live[0], project_path))
 
+    # A game instance has no fixed control port; a caller asking for a session is
+    # asking for a drivable one, so allocate the port here instead of starting an
+    # engine nobody can call. The editor keeps its own fixed port (launch_command
+    # passes no flag for it), which is what lets this tool and a hand-launched
+    # editor agree.
+    if port is None and mode != MODE_EDITOR:
+        port = ports.free_tcp_port()
+
     # The lease covers resolution -> spawn -> ready, and it is released as soon as this
     # returns. ExitStack keeps the failure path in one place: the process we created is
     # ours to end, and the lease unwinds with it.
