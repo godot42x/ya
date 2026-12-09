@@ -65,7 +65,12 @@ uv run --python 3.12 python Script/agent/ya_worktree.py enter <name> | sync <nam
 uv run --python 3.12 python Script/agent/ya_worktree.py gc [--apply]        # 回收：已合入 main 且无人持有的槽位
 ```
 
-`new` 自动完成 bootstrap：为四个子模块各建一份模块仓（见上），
+`new` 的 bootstrap 只有一步：在新 checkout 里跑 `./ya setup`——与主 checkout 同一个命令、同一段逻辑
+（锁定环境含 `visual` extra → 提交钩子 → 子模块/三方树 → 共享 Vulkan SDK 链接，并认领 checkout）。
+在此之前 bootstrap 自己补钩子、子模块与 SDK 而不补 Python 环境，新车道的 `.venv` 因此缺 Pillow/numpy，
+首次提交会被 `gl-frame-pixels-selftest` 拒掉，看起来像改动弄坏了像素检查。旧基线没有 `./ya` 的车道保留兜底路径。
+
+这几步的细节：四个子模块各建一份模块仓（见上），
 `status` 的每行槽位下面会出现这些子模块诊断（都指向 `repair`）：
 
 | 输出 | 含义 |
