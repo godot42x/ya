@@ -76,6 +76,22 @@ TEST_F(LuaScriptBindingTest, MissingComponentIsNilAndRefsCompareByIdentity)
     EXPECT_TRUE(result.get<bool>(2));
 }
 
+TEST_F(LuaScriptBindingTest, TheExportFilterDecidesWhatLuaSees)
+{
+    // A member the filter hides must be absent from the Lua view, and the type's cached table has
+    // to be rebuilt when the policy changes -- otherwise the answer depends on test order.
+    ASSERT_TRUE(static_cast<bool>(run("return entity.getPosition ~= nil")));
+    EXPECT_EQ(run("return entity.getPosition ~= nil").get<bool>(), true);
+
+    script::setScriptExportFilter([](const Class& cls, std::string_view member)
+                                  { return !(cls.name == "TransformComponent" && member == "getPosition"); });
+    EXPECT_EQ(run("return entity.getPosition == nil").get<bool>(), true)
+        << "the hidden member is gone from the Lua view once the policy changes";
+
+    script::setScriptExportFilter({});
+    EXPECT_EQ(run("return entity.getPosition ~= nil").get<bool>(), true) << "clearing the policy restores it";
+}
+
 TEST_F(LuaScriptBindingTest, MembersAreCachedPerType)
 {
     _lua["other"] = LuaScriptObject{script::entityRef(_scene.createNode3D("Other")->getEntity())};

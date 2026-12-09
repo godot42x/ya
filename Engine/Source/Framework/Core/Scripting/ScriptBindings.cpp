@@ -560,6 +560,12 @@ void warnMissingOnce(const ScriptRef& ref)
 void setScriptExportFilter(ScriptExportFilter filter)
 {
     exportFilter() = std::move(filter);
+    // A type's script table is built once and cached, so a new policy has to invalidate it the
+    // same way a registry change does -- otherwise the answer depends on which policy happened
+    // to be installed before the first lookup.
+    for (auto& [type, entry] : state().types) {
+        entry.bBuilt = false;
+    }
 }
 
 bool isScriptExportable(const Class& cls, std::string_view memberName)
