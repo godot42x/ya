@@ -418,6 +418,9 @@ struct YA_GUI_API WidgetTree final
     /// Current focus path, root to focused widget. Empty without focus.
     [[nodiscard]] std::vector<UIElement*> getFocusPath() const;
     [[nodiscard]] const WidgetRouteTrace& getLastRouteTrace() const { return _lastRouteTrace; }
+    /// Non-zero inside a dispatch callback: injecting an event from there would
+    /// nest one dispatch inside another.
+    [[nodiscard]] bool isDispatchingEvent() const { return _dispatchDepth != 0; }
 
     // === Drag & drop (source-local) ===
     /// Whether this tree is the source of the host drag session. The unique
@@ -512,6 +515,23 @@ struct YA_GUI_API WidgetTree final
     [[nodiscard]] static EWidgetRoutePolicy classifyPointerRoute(const std::vector<UIElement*>& path);
     void refreshPointerPath(UIElement* target);
     void refreshFocusPath();
+    /// Saves the dispatch-scoped diagnosis (route trace, pointer/focus paths) and
+    /// the depth, and restores both when the dispatch returns. A nested dispatch
+    /// therefore reports its own trace only to its own caller; the outermost
+    /// dispatch keeps the trace observers read.
+    struct FDispatchScope
+    {
+        WidgetTree&                  tree;
+        WidgetRouteTrace             savedTrace;
+        std::vector<std::weak_ptr<UIElement>> savedPointerPath;
+        std::vector<std::weak_ptr<UIElement>> savedFocusPath;
+        bool                         bOutermost = false;
+
+        explicit FDispatchScope(WidgetTree& owner);
+        ~FDispatchScope();
+        FDispatchScope(const FDispatchScope&)            = delete;
+        FDispatchScope& operator=(const FDispatchScope&) = delete;
+    };
     /// Unified liveness sweep at the top of each input dispatch: drops focus /
     /// capture / hover / path entries that no longer point at a live, attached
     /// widget. Complements detach-time clearing so no code path can leave the
@@ -638,6 +658,12 @@ struct YA_GUI_API WidgetTree final
     std::vector<std::weak_ptr<UIElement>> _pointerPath;
     std::vector<std::weak_ptr<UIElement>> _focusPath;
     WidgetRouteTrace _lastRouteTrace;
+    /// How many dispatchEvent calls are on the stack. 0 -> 1 is the outermost
+    /// dispatch: only its route trace is authoritative, and the pointer/focus
+    /// paths it leaves behind are the ones observers read. A nested dispatch
+    /// (1 -> 2, e.g. a handler injecting an event) runs against a saved copy and
+    /// restores it on the way out, so it cannot overwrite the outer diagnosis.
+    uint32_t _dispatchDepth = 0;
 
     UIElement*        _dragSource   = nullptr;
     /// Strong hold on the drag source for the duration of the session. A drop

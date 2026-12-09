@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (1100) ---
+# --- function (1104) ---
 ya::ActionMap::define(ya::FAction)
 ya::ActionMap::dispatchKey(ya::KeyPressedEvent const&, bool)
 ya::ActionMap::enabled(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
@@ -939,6 +939,10 @@ ya::UndoTransaction::UndoTransaction(ya::UndoStack&, std::__1::basic_string<char
 ya::UndoTransaction::~UndoTransaction()
 ya::UndoTransaction::~UndoTransaction()
 ya::WidgetAttachment::detach()
+ya::WidgetTree::FDispatchScope::FDispatchScope(ya::WidgetTree&)
+ya::WidgetTree::FDispatchScope::FDispatchScope(ya::WidgetTree&)
+ya::WidgetTree::FDispatchScope::~FDispatchScope()
+ya::WidgetTree::FDispatchScope::~FDispatchScope()
 ya::WidgetTree::WidgetTree(ya::Extent2D)
 ya::WidgetTree::WidgetTree(ya::Extent2D)
 ya::WidgetTree::appendRouteTraceStep(ya::UIElement const&, ya::EWidgetEventRoutePhase, bool)

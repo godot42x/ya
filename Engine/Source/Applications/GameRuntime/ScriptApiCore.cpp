@@ -802,6 +802,13 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
             if (!tree) {
                 throw Error(std::format("ui.click: '{}' in '{}' is not in a tree", widgetName, entryId));
             }
+            // Injecting a click from inside a widget callback would nest one
+            // dispatch inside another; say so instead of letting it silently
+            // rewrite the outer route diagnosis.
+            if (tree->isDispatchingEvent()) {
+                throw Error("ui.click: cannot inject while the tree is dispatching an event; "
+                            "submit the click from outside the callback");
+            }
             tree->setFocus(button);
             KeyPressedEvent enter{};
             enter._keyCode = EKey::Enter;

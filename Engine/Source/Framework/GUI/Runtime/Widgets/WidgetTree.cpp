@@ -1067,8 +1067,34 @@ UIFrameSnapshot WidgetTree::buildSnapshot(const UIFrameBuildContext& ctx)
     return snapshot;
 }
 
+WidgetTree::FDispatchScope::FDispatchScope(WidgetTree& owner)
+    : tree(owner),
+      savedTrace(owner._lastRouteTrace),
+      savedPointerPath(owner._pointerPath),
+      savedFocusPath(owner._focusPath),
+      bOutermost(owner._dispatchDepth == 0)
+{
+    ++tree._dispatchDepth;
+}
+
+WidgetTree::FDispatchScope::~FDispatchScope()
+{
+    --tree._dispatchDepth;
+    if (bOutermost) {
+        // The outermost dispatch owns the diagnosis observers read; keep what it
+        // left and discard the saved copy.
+        return;
+    }
+    // A nested dispatch reports to its own caller only: put the outer diagnosis
+    // back so an injected event cannot overwrite it.
+    tree._lastRouteTrace = std::move(savedTrace);
+    tree._pointerPath    = std::move(savedPointerPath);
+    tree._focusPath      = std::move(savedFocusPath);
+}
+
 EWidgetRouteResult WidgetTree::dispatchEvent(const Event& event, const WidgetEventContext& ctx)
 {
+    FDispatchScope dispatchScope(*this);
     pruneTransientState();
     const EEvent::T eventType = event.getEventType();
     preparePointerState(eventType, ctx);
