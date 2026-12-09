@@ -57,6 +57,9 @@ setup-env.fish
 # tool scratch: recorded frame sequences, probes and throwaway configs
 .agent/tmp/
 
+# per-lane state files written by Script/agent/ya_worktree.py (machine-local, one per lane)
+.agent/worktrees/
+
 .zcode
 .zcodeignore
 
