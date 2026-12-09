@@ -159,7 +159,7 @@ void ForwardUnlitPass::initUnlit(const InitDesc& desc)
     auto dsls = IDescriptorSetLayout::create(_render, {
         DescriptorSetLayoutDesc{
             .label    = "FwdUnlit_Param_DSL",
-            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
+            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
         },
         DescriptorSetLayoutDesc{
             .label    = "FwdUnlit_Resource_DSL",
@@ -236,7 +236,7 @@ void ForwardUnlitPass::initUnlit(const InitDesc& desc)
     _unlitMatPool.init(
         _render, _unlitParamDSL, _unlitResourceDSL, [](uint32_t n) -> std::vector<DescriptorPoolSize>
         { return {
-              {.type = EPipelineDescriptorType::UniformBuffer, .descriptorCount = n},
+              {.type = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1},
               {.type = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = n * unlitTextureCount},
           }; },
         16);
@@ -279,10 +279,10 @@ void ForwardUnlitPass::prepareUnlitMaterials(const ViewRenderData& fd)
             if (preparedMaterial[matIdx]) continue;
 
             _unlitMatPool.flushDirty(
-                material, _unlitPoolRecreated, [&](IBuffer* ubo, UnlitMaterial* mat)
+                material, _unlitPoolRecreated, [&](IBuffer* arena, uint32_t offset, UnlitMaterial* mat)
                 {
                     const auto& params = mat->getParams();
-                    ubo->writeData(&params, sizeof(UnlitMaterial::ParamUBO), 0);
+                    arena->writeData(&params, sizeof(UnlitMaterial::ParamUBO), offset);
                 },
                 [&](DescriptorSetHandle ds, UnlitMaterial* mat)
                 {
@@ -340,7 +340,8 @@ void ForwardUnlitPass::drawImpl(const DrawContext& drawCtx, bool bTransparent)
             if (material->getIndex() < 0) continue;
 
             uint32_t            matIdx     = material->getIndex();
-            DescriptorSetHandle paramDS    = _unlitMatPool.paramDS(matIdx);
+            DescriptorSetHandle paramDS    = _unlitMatPool.paramDS();
+            const uint32_t      paramOff   = _unlitMatPool.paramOffset(matIdx);
             DescriptorSetHandle resourceDS = _unlitMatPool.resourceDS(matIdx);
 
             auto& pipelineVariant = bSkinned ? _unlitSkinned : _unlitStatic;
@@ -358,10 +359,10 @@ void ForwardUnlitPass::drawImpl(const DrawContext& drawCtx, bool bTransparent)
             }
             cmdBuf->bindPipeline(pipeline);
             if (bSkinned) {
-                cmdBuf->bindDescriptorSets(layout, 0, {drawCtx.unlitFrameDescriptorSet, paramDS, resourceDS, drawCtx.skinningDS});
+                cmdBuf->bindDescriptorSets(layout, 0, {drawCtx.unlitFrameDescriptorSet, paramDS, resourceDS, drawCtx.skinningDS}, {paramOff});
             }
             else {
-                cmdBuf->bindDescriptorSets(layout, 0, {drawCtx.unlitFrameDescriptorSet, paramDS, resourceDS});
+                cmdBuf->bindDescriptorSets(layout, 0, {drawCtx.unlitFrameDescriptorSet, paramDS, resourceDS}, {paramOff});
             }
 
             UnlitPC pc{.modelMatrix = item.worldMatrix, .skinningPaletteIndex = item.skinningPaletteIndex};

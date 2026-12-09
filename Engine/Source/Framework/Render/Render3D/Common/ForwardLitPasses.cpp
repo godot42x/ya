@@ -245,7 +245,7 @@ void ForwardLitPasses::initPBR(const InitDesc& desc)
             DescriptorSetLayoutDesc{
                 .label    = "FwdPBR_Param_DSL",
                 .bindings = {
-                    {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
+                    {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
                 },
             },
             DescriptorSetLayoutDesc{
@@ -337,7 +337,7 @@ void ForwardLitPasses::initPBR(const InitDesc& desc)
     _pbrMatPool.init(
         _render, _pbrParamDSL, _pbrResourceDSL, [pbrTextureCount](uint32_t n) -> std::vector<DescriptorPoolSize>
         { return {
-              {.type = EPipelineDescriptorType::UniformBuffer, .descriptorCount = n},
+              {.type = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1},
               {.type = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = n * pbrTextureCount},
           }; },
         16);
@@ -361,7 +361,7 @@ void ForwardLitPasses::initPhong(const InitDesc& desc)
             DescriptorSetLayoutDesc{
                 .label    = "FwdPhong_Param_DSL",
                 .bindings = {
-                    {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
+                    {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
                 },
             },
             DescriptorSetLayoutDesc{
@@ -441,7 +441,7 @@ void ForwardLitPasses::initPhong(const InitDesc& desc)
     _phongMatPool.init(
         _render, _phongParamDSL, _phongResourceDSL, [phongTextureCount](uint32_t n) -> std::vector<DescriptorPoolSize>
         { return {
-              {.type = EPipelineDescriptorType::UniformBuffer, .descriptorCount = n},
+              {.type = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1},
               {.type = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = n * phongTextureCount},
           }; },
         16);
@@ -514,10 +514,10 @@ void ForwardLitPasses::preparePBRMaterials(const ViewRenderData& fd)
             if (preparedMaterial[matIdx]) continue;
 
             _pbrMatPool.flushDirty(
-                material, _pbrPoolRecreated, [](IBuffer* ubo, PBRMaterial* mat)
+                material, _pbrPoolRecreated, [](IBuffer* arena, uint32_t offset, PBRMaterial* mat)
                 {
                     const auto& src = mat->getParams();
-                    ubo->writeData(&src, sizeof(PBRMaterial::ParamUBO), 0);
+                    arena->writeData(&src, sizeof(PBRMaterial::ParamUBO), offset);
                 },
                 [&](DescriptorSetHandle ds, PBRMaterial* mat)
                 {
@@ -557,10 +557,10 @@ void ForwardLitPasses::preparePhongMaterials(const ViewRenderData& fd)
             if (preparedMaterial[matIdx]) continue;
 
             _phongMatPool.flushDirty(
-                material, _phongPoolRecreated, [&](IBuffer* ubo, PhongMaterial* mat)
+                material, _phongPoolRecreated, [&](IBuffer* arena, uint32_t offset, PhongMaterial* mat)
                 {
                     const auto& params = mat->getParams();
-                    ubo->writeData(&params, sizeof(PhongMaterial::ParamUBO), 0);
+                    arena->writeData(&params, sizeof(PhongMaterial::ParamUBO), offset);
                 },
                 [&](DescriptorSetHandle ds, PhongMaterial* mat)
                 {
@@ -626,7 +626,8 @@ void ForwardLitPasses::drawPBRImpl(const DrawContext& drawCtx, bool bTransparent
 
             uint32_t            matIdx     = material->getIndex();
             DescriptorSetHandle resourceDS = _pbrMatPool.resourceDS(matIdx);
-            DescriptorSetHandle paramDS    = _pbrMatPool.paramDS(matIdx);
+            DescriptorSetHandle paramDS    = _pbrMatPool.paramDS();
+            const uint32_t      paramOff   = _pbrMatPool.paramOffset(matIdx);
 
             auto& pipelineVariant = bSkinned ? _pbrSkinned : _pbrStatic;
             auto* layout = pipelineVariant.pipelineLayout.get();
@@ -650,7 +651,7 @@ void ForwardLitPasses::drawPBRImpl(const DrawContext& drawCtx, bool bTransparent
                     drawCtx.environmentLightingDescriptorSet,
                     drawCtx.depthBufferShadowDS,
                     drawCtx.skinningDS,
-                });
+                }, {paramOff});
             }
             else {
                 cmdBuf->bindDescriptorSets(layout, 0, {
@@ -659,7 +660,7 @@ void ForwardLitPasses::drawPBRImpl(const DrawContext& drawCtx, bool bTransparent
                     paramDS,
                     drawCtx.environmentLightingDescriptorSet,
                     drawCtx.depthBufferShadowDS,
-                });
+                }, {paramOff});
             }
 
             PBRPushConstant pc{.modelMat = item.worldMatrix, .skinningPaletteIndex = item.skinningPaletteIndex};
@@ -718,7 +719,8 @@ void ForwardLitPasses::drawPhongImpl(const DrawContext& drawCtx, bool bTranspare
 
             uint32_t            matIdx     = material->getIndex();
             DescriptorSetHandle resourceDS = _phongMatPool.resourceDS(matIdx);
-            DescriptorSetHandle paramDS    = _phongMatPool.paramDS(matIdx);
+            DescriptorSetHandle paramDS    = _phongMatPool.paramDS();
+            const uint32_t      paramOff   = _phongMatPool.paramOffset(matIdx);
 
             auto& pipelineVariant = bSkinned ? _phongSkinned : _phongStatic;
             auto* layout = pipelineVariant.pipelineLayout.get();
@@ -742,7 +744,7 @@ void ForwardLitPasses::drawPhongImpl(const DrawContext& drawCtx, bool bTranspare
                     drawCtx.skyboxDescriptorSet,
                     drawCtx.depthBufferShadowDS,
                     drawCtx.skinningDS,
-                });
+                }, {paramOff});
             }
             else {
                 cmdBuf->bindDescriptorSets(layout, 0, {
@@ -751,7 +753,7 @@ void ForwardLitPasses::drawPhongImpl(const DrawContext& drawCtx, bool bTranspare
                     paramDS,
                     drawCtx.skyboxDescriptorSet,
                     drawCtx.depthBufferShadowDS,
-                });
+                }, {paramOff});
             }
 
             PhongModelPC pc{.modelMat = item.worldMatrix, .skinningPaletteIndex = item.skinningPaletteIndex};

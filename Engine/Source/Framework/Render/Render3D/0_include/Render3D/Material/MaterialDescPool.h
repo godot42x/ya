@@ -5,6 +5,7 @@
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Render.h"
 #include "RHI/RenderDefines.h"
+#include "Render3D/Common/FrameResourceSubmission.h"
 #include <format>
 #include <functional>
 #include <vector>
@@ -13,11 +14,18 @@ namespace ya
 {
 
 /**
- * @brief Manages per-material descriptor sets and UBOs with dynamic capacity.
+ * @brief Per-material parameter storage: one UBO arena, one parameter descriptor set.
  *
- * Holds N param DSs (each backed by one UBO) + N resource DSs.
+ * Parameters live at slotSize-strided slots of a single buffer, and the one param DS
+ * declares binding 0 as a dynamic uniform buffer whose range is slotSize. A draw
+ * addresses its material by passing paramOffset(i) as the bind dynamic offset, so
+ * N materials need one DS instead of N -- the descriptor set count stops growing with
+ * the material count.
+ *
+ * Resource DSs stay one per material: the resources live in their own bindings, which a
+ * dynamic offset cannot address.
+ *
  * Grows by 2x when ensureCapacity() is called with more materials than the current cap.
- * UBO-to-paramDS rebinding is performed once on rebuild, not on every dirty flush.
  *
  * @tparam TMaterial  Material type (must expose getIndex(), getParamVersion(), getResourceVersion(), isParamDirty/setParamDirty, isResourceDirty/setResourceDirty)
  * @tparam TParamUBO  UBO struct stored per material
@@ -68,9 +76,14 @@ struct MaterialDescPool
     std::function<std::vector<DescriptorPoolSize>(uint32_t)> _poolSizeFn;
 
     stdptr<IDescriptorPool>          _pool;
-    std::vector<stdptr<IBuffer>>     _paramUBOs;
-    std::vector<DescriptorSetHandle> _paramDSs;
+    /// The one parameter buffer: capacity slots of slotSize bytes each.
+    stdptr<IBuffer>                  _paramArena;
+    /// One parameter DS for the whole pool; binding 0 is a dynamic uniform buffer.
+    DescriptorSetHandle              _paramDS;
     std::vector<DescriptorSetHandle> _resourceDSs;
+    /// Bytes between consecutive materials in the arena: the UBO struct rounded up to
+    /// the backend uniform-buffer offset alignment.
+    uint32_t                         _slotSize = 0;
     std::vector<uint64_t>            _uploadedParamVersions;
     std::vector<uint64_t>            _uploadedResourceVersions;
     uint32_t                         _capacity = 0;
@@ -114,14 +127,20 @@ struct MaterialDescPool
     [[nodiscard]] bool owns(uint32_t index) const { return index < _capacity; }
     [[nodiscard]] uint32_t capacity() const { return _capacity; }
 
-    DescriptorSetHandle paramDS(uint32_t i) const { return checkedSlot(i, _paramDSs, "param"); }
-    DescriptorSetHandle resourceDS(uint32_t i) const { return checkedSlot(i, _resourceDSs, "resource"); }
-    IBuffer*            paramUBO(uint32_t i) const { return owns(i) ? _paramUBOs[i].get() : nullptr; }
+    /// The one parameter DS. Every material binds the same set and picks its slot with
+    /// paramOffset(); an index argument would suggest N sets again.
+    [[nodiscard]] DescriptorSetHandle paramDS() const { return _paramDS; }
+    DescriptorSetHandle               resourceDS(uint32_t i) const { return checkedSlot(i, _resourceDSs, "resource"); }
+    /// The dynamic uniform-buffer offset that addresses material i parameters.
+    [[nodiscard]] uint32_t paramOffset(uint32_t i) const { return i * _slotSize; }
+    [[nodiscard]] uint32_t slotSize() const { return _slotSize; }
+    IBuffer*               paramArena() const { return _paramArena.get(); }
 
     /**
      * @brief Flush upload state for one material for this consumer.
      * @param forceUpdate  True when the pool was just rebuilt and all materials need a full update.
-     * @param onParam      void(IBuffer* ubo, TMaterial* mat) — write UBO data
+     * @param onParam      void(IBuffer* arena, uint32_t offset, TMaterial* mat) — write the
+     *                     material UBO bytes into its arena slot
      * @param onResource   void(DescriptorSetHandle ds, TMaterial* mat) — write texture DS
      */
     template <typename FOnParam, typename FOnResource>
@@ -137,7 +156,7 @@ struct MaterialDescPool
         uint64_t resourceVersion = mat->getResourceVersion();
 
         if (forceUpdate || _uploadedParamVersions[idx] != paramVersion) {
-            onParam(_paramUBOs[idx].get(), mat);
+            onParam(_paramArena.get(), paramOffset(idx), mat);
             _uploadedParamVersions[idx] = paramVersion;
             mat->setParamDirty(false);
         }
@@ -162,44 +181,50 @@ struct MaterialDescPool
 
     void rebuild(uint32_t capacity)
     {
-        _paramDSs.clear();
         _resourceDSs.clear();
 
         if (_pool)
             _pool->resetPool();
 
+        // One param DS for every material; the pool sizes below no longer scale with the
+        // material count on the param side, only the resource side does.
         _pool = IDescriptorPool::create(
             _render,
             DescriptorPoolCreateInfo{
-                .maxSets   = capacity * 2, // N param DSs + N resource DSs
+                .maxSets   = capacity + 1, // one param DS + N resource DSs
                 .poolSizes = _poolSizeFn(capacity),
             });
 
-        _pool->allocateDescriptorSets(_paramDSL, capacity, _paramDSs);
+        _paramDS = _pool->allocateDescriptorSets(_paramDSL);
         _pool->allocateDescriptorSets(_resourceDSL, capacity, _resourceDSs);
         _uploadedParamVersions.assign(capacity, 0);
         _uploadedResourceVersions.assign(capacity, 0);
 
-        // Create UBOs for any new slots
-        uint32_t prevCount = static_cast<uint32_t>(_paramUBOs.size());
-        for (uint32_t i = prevCount; i < capacity; i++) {
-            _paramUBOs.push_back(_render->getResourceFactory()->createBuffer(
-                BufferCreateInfo{
-                    .label         = std::format("MaterialPool_Param_UBO_{}", i),
-                    .usage         = EBufferUsage::UniformBuffer,
-                    .size          = sizeof(TParamUBO),
-                    .memoryUsage = EMemoryUsage::CpuToGpu,
-                }));
-        }
+        // The slot stride rounds the UBO struct up to the backend offset alignment.
+        const uint32_t alignment = uniformUploadAlignment(_render);
+        _slotSize                = static_cast<uint32_t>(
+            ((sizeof(TParamUBO) + alignment - 1) / alignment) * alignment);
 
-        // Re-bind ALL UBOs to their new DSs (pool reset invalidated old bindings)
-        std::vector<WriteDescriptorSet> writes;
-        writes.reserve(capacity);
-        for (uint32_t i = 0; i < capacity; i++) {
-            writes.push_back(IDescriptorSetHelper::genSingleBufferWrite(
-                _paramDSs[i], 0, EPipelineDescriptorType::UniformBuffer, _paramUBOs[i].get()));
-        }
-        _render->getDescriptorHelper()->updateDescriptorSets(writes, {});
+        // One arena sized for every slot. Created once at the max size we will use, since
+        // rebuild replaces it whenever the capacity grows.
+        _paramArena = _render->getResourceFactory()->createBuffer(
+            BufferCreateInfo{
+                .label         = "MaterialPool_ParamArena",
+                .usage         = EBufferUsage::UniformBuffer,
+                .size          = _slotSize * capacity,
+                .memoryUsage   = EMemoryUsage::CpuToGpu,
+            });
+
+        // Binding 0 is a dynamic uniform buffer: range is one slot, offset 0. The draw
+        // supplies the per-material offset at bind time.
+        WriteDescriptorSet write;
+        write.dstSet          = _paramDS;
+        write.dstBinding      = 0;
+        write.dstArrayElement = 0;
+        write.descriptorType  = EPipelineDescriptorType::UniformBufferDynamic;
+        write.descriptorCount = 1;
+        write.bufferInfos     = {DescriptorBufferInfo(_paramArena->getHandle(), 0, _slotSize)};
+        _render->getDescriptorHelper()->updateDescriptorSets({write}, {});
 
         _capacity = capacity;
     }

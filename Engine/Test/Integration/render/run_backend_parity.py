@@ -198,6 +198,11 @@ def main():
                              "that cannot take an asset renders a different scene, so a difference measured "
                              "against it is a capability gap and not a renderer difference -- this turns that "
                              "from a number someone has to notice into a gate.")
+    parser.add_argument("--require-identical", action="store_true",
+                        help="fail unless the two backends agree bit for bit. Meant for probe scenes whose "
+                             "inputs are fixed (no async assets, no shadows): there is no legitimate source of "
+                             "a one-channel difference there, so any difference is a renderer difference. "
+                             "Use it on the parameter-slot probe to keep the dynamic-offset path honest.")
     parser.add_argument("--point-indirect", choices=["on", "off"], default="on",
                         help="point-shadow draw path: indirect needs compute+storage+drawIndexedIndirect, "
                              "so 'off' forces the direct per-face path on every backend")
@@ -308,6 +313,10 @@ def main():
     if args.require_comparable and not substitution["comparable_inputs"]:
         raise SystemExit("Capabilities differ: each backend substituted a different number of textures, "
                          "so a cross-backend ratio here measures the capability gap, not the renderer")
+    if args.require_identical and cross_disagreement > 0.0:
+        raise SystemExit(f"The backends are not identical: {cross_disagreement:.6f} of the pixels differ "
+                         f"(max channel {report['cross_backend']['rgb_max']}). A probe scene has no legitimate "
+                         "source for that, so it is a renderer difference")
     if args.require_deterministic:
         # A backend that repeats itself differently cannot be compared with another one: the
         # cross-backend number would then mix driver-independent differences with run-to-run noise.

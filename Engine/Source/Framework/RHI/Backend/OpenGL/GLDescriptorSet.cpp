@@ -228,6 +228,7 @@ void GLDescriptorHelper::updateDescriptorSets(const std::vector<WriteDescriptorS
             FElement& element = elements[slot];
             switch (write.descriptorType) {
             case EPipelineDescriptorType::UniformBuffer:
+            case EPipelineDescriptorType::UniformBufferDynamic:
             {
                 if (index >= write.bufferInfos.size()) {
                     YA_CORE_ERROR("GLDescriptorHelper::updateDescriptorSets: binding {} has fewer buffer infos than descriptors",

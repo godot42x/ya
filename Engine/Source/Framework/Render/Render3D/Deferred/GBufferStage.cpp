@@ -87,7 +87,7 @@ void GBufferStage::initPBR()
             },
             DescriptorSetLayoutDesc{
                 .label    = "Deferred_PBR_Params_DSL",
-                .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
+                .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
             },
         });
     _pbr.materialResourceDSL = dsls[0];
@@ -159,7 +159,7 @@ void GBufferStage::initPBR()
     const uint32_t texCount = static_cast<uint32_t>(_pbr.materialResourceDSL->getLayoutInfo().bindings.size());
     _pbrMatPool.init(_render, _pbr.materialParamsDSL, _pbr.materialResourceDSL, [texCount](uint32_t n)
                      { return std::vector<DescriptorPoolSize>{
-                           {.type = EPipelineDescriptorType::UniformBuffer, .descriptorCount = n},
+                           {.type = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1},
                            {.type = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = n * texCount},
                        }; },
                      16);
@@ -181,7 +181,7 @@ void GBufferStage::initPhong()
             },
             DescriptorSetLayoutDesc{
                 .label    = "Deferred_Phong_Params_DSL",
-                .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
+                .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
             },
         });
     _phong.materialResourceDSL = dsls[0];
@@ -252,7 +252,7 @@ void GBufferStage::initPhong()
     const uint32_t texCount = static_cast<uint32_t>(_phong.materialResourceDSL->getLayoutInfo().bindings.size());
     _phongMatPool.init(_render, _phong.materialParamsDSL, _phong.materialResourceDSL, [texCount](uint32_t n)
                        { return std::vector<DescriptorPoolSize>{
-                             {.type = EPipelineDescriptorType::UniformBuffer, .descriptorCount = n},
+                             {.type = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1},
                              {.type = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = n * texCount},
                          }; },
                        16);
@@ -272,7 +272,7 @@ void GBufferStage::initUnlit()
             },
             DescriptorSetLayoutDesc{
                 .label    = "Deferred_Unlit_Params_DSL",
-                .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBuffer, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
+                .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
             },
         });
     _unlit.materialResourceDSL = dsls[0];
@@ -341,7 +341,7 @@ void GBufferStage::initUnlit()
     const uint32_t texCount = static_cast<uint32_t>(_unlit.materialResourceDSL->getLayoutInfo().bindings.size());
     _unlitMatPool.init(_render, _unlit.materialParamsDSL, _unlit.materialResourceDSL, [texCount](uint32_t n)
                        { return std::vector<DescriptorPoolSize>{
-                             {.type = EPipelineDescriptorType::UniformBuffer, .descriptorCount = n},
+                             {.type = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1},
                              {.type = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = n * texCount},
                          }; },
                        16);
@@ -441,9 +441,9 @@ void GBufferStage::preparePBR(const ViewMeshClassDrawBuckets& buckets)
             _pbrMatPool.flushDirty(
                 mat,
                 force,
-                [](IBuffer* ubo, PBRMaterial* m)
+                [](IBuffer* arena, uint32_t offset, PBRMaterial* m)
                 {
-                    ubo->writeData(&m->getParams(), sizeof(PBRMaterial::ParamUBO), 0);
+                    arena->writeData(&m->getParams(), sizeof(PBRMaterial::ParamUBO), offset);
                 },
                 [this](DescriptorSetHandle ds, PBRMaterial* m)
                 {
@@ -484,7 +484,7 @@ void GBufferStage::preparePhong(const ViewMeshClassDrawBuckets& buckets)
             uint32_t idx = static_cast<uint32_t>(mat->getIndex());
             if (prepared[idx]) continue;
 
-            _phongMatPool.flushDirty(mat, force, [](IBuffer* ubo, PhongMaterial* m)
+            _phongMatPool.flushDirty(mat, force, [](IBuffer* arena, uint32_t offset, PhongMaterial* m)
                                      {
                     PhongParamUBO params{};
                     const auto& srcParams = m->getParams();
@@ -497,7 +497,7 @@ void GBufferStage::preparePhong(const ViewMeshClassDrawBuckets& buckets)
                         params.textures[i].bEnable     = src[i].bEnable;
                         params.textures[i].uvTransform = src[i].uvTransform;
                     }
-                    ubo->writeData(&params, sizeof(PhongParamUBO), 0); },
+                    arena->writeData(&params, sizeof(PhongParamUBO), offset); },
                                      [this](DescriptorSetHandle ds, PhongMaterial* m)
                                      { _render->getDescriptorHelper()->updateDescriptorSets({
                                                                                                 IDescriptorSetHelper::writeOneImage(ds, 0, m->getTextureBinding(PhongMaterial::EResource::DiffuseTexture)),
@@ -532,9 +532,9 @@ void GBufferStage::prepareUnlit(const ViewMeshClassDrawBuckets& buckets)
         _unlitMatPool.flushDirty(
             mat,
             force,
-            [](IBuffer* ubo, UnlitMaterial* m)
+            [](IBuffer* arena, uint32_t offset, UnlitMaterial* m)
             {
-                ubo->writeData(&m->getParams(), sizeof(UnlitParamUBO), 0);
+                arena->writeData(&m->getParams(), sizeof(UnlitParamUBO), offset);
             },
             [this](DescriptorSetHandle ds, UnlitMaterial* m)
             {
@@ -612,10 +612,10 @@ void GBufferStage::drawPBR(const RenderStageContext& ctx, const FrameInputs& inp
             if (pipeline != boundPipeline) { cmdBuf->bindPipeline(pipeline); boundPipeline = pipeline; }
             if (bSkinned) {
                 YA_CORE_ASSERT(inputs.skinningDescriptorSet, "GBufferStage missing skinning descriptor set");
-                cmdBuf->bindDescriptorSets(layout, 0, {ds0, _pbrMatPool.resourceDS(packet.materialIndex), _pbrMatPool.paramDS(packet.materialIndex), inputs.skinningDescriptorSet});
+                cmdBuf->bindDescriptorSets(layout, 0, {ds0, _pbrMatPool.resourceDS(packet.materialIndex), _pbrMatPool.paramDS(), inputs.skinningDescriptorSet}, {_pbrMatPool.paramOffset(packet.materialIndex)});
             }
             else {
-                cmdBuf->bindDescriptorSets(layout, 0, {ds0, _pbrMatPool.resourceDS(packet.materialIndex), _pbrMatPool.paramDS(packet.materialIndex)});
+                cmdBuf->bindDescriptorSets(layout, 0, {ds0, _pbrMatPool.resourceDS(packet.materialIndex), _pbrMatPool.paramDS()}, {_pbrMatPool.paramOffset(packet.materialIndex)});
             }
 
             for (const auto& item : packet.candidates) {
@@ -660,10 +660,10 @@ void GBufferStage::drawPhong(const RenderStageContext& ctx, const FrameInputs& i
 
             if (bSkinned) {
                 YA_CORE_ASSERT(inputs.skinningDescriptorSet, "GBufferStage missing skinning descriptor set");
-                cmdBuf->bindDescriptorSets(layout, 0, {ds0, _phongMatPool.resourceDS(item.materialIndex), _phongMatPool.paramDS(item.materialIndex), inputs.skinningDescriptorSet});
+                cmdBuf->bindDescriptorSets(layout, 0, {ds0, _phongMatPool.resourceDS(item.materialIndex), _phongMatPool.paramDS(), inputs.skinningDescriptorSet}, {_phongMatPool.paramOffset(item.materialIndex)});
             }
             else {
-                cmdBuf->bindDescriptorSets(layout, 0, {ds0, _phongMatPool.resourceDS(item.materialIndex), _phongMatPool.paramDS(item.materialIndex)});
+                cmdBuf->bindDescriptorSets(layout, 0, {ds0, _phongMatPool.resourceDS(item.materialIndex), _phongMatPool.paramDS()}, {_phongMatPool.paramOffset(item.materialIndex)});
             }
 
             PhongPushConstant pc{.modelMat = item.worldMatrix, .skinningPaletteIndex = item.skinningPaletteIndex};
@@ -706,10 +706,10 @@ void GBufferStage::drawUnlit(const RenderStageContext& ctx, const FrameInputs& i
             if (pipeline != boundPipeline) { cmdBuf->bindPipeline(pipeline); boundPipeline = pipeline; }
             if (bSkinned) {
                 YA_CORE_ASSERT(inputs.skinningDescriptorSet, "GBufferStage missing skinning descriptor set");
-                cmdBuf->bindDescriptorSets(layout, 0, {ds0, _unlitMatPool.resourceDS(item.materialIndex), _unlitMatPool.paramDS(item.materialIndex), inputs.skinningDescriptorSet});
+                cmdBuf->bindDescriptorSets(layout, 0, {ds0, _unlitMatPool.resourceDS(item.materialIndex), _unlitMatPool.paramDS(), inputs.skinningDescriptorSet}, {_unlitMatPool.paramOffset(item.materialIndex)});
             }
             else {
-                cmdBuf->bindDescriptorSets(layout, 0, {ds0, _unlitMatPool.resourceDS(item.materialIndex), _unlitMatPool.paramDS(item.materialIndex)});
+                cmdBuf->bindDescriptorSets(layout, 0, {ds0, _unlitMatPool.resourceDS(item.materialIndex), _unlitMatPool.paramDS()}, {_unlitMatPool.paramOffset(item.materialIndex)});
             }
 
             UnlitPushConstant pc{
@@ -748,10 +748,10 @@ void GBufferStage::drawFallback(const RenderStageContext& ctx, const FrameInputs
         cmdBuf->bindPipeline(pipeline);
         if (bSkinned) {
             YA_CORE_ASSERT(inputs.skinningDescriptorSet, "GBufferStage missing skinning descriptor set");
-            cmdBuf->bindDescriptorSets(layout, 0, {ds0, _unlitMatPool.resourceDS(fbIdx), _unlitMatPool.paramDS(fbIdx), inputs.skinningDescriptorSet});
+            cmdBuf->bindDescriptorSets(layout, 0, {ds0, _unlitMatPool.resourceDS(fbIdx), _unlitMatPool.paramDS(), inputs.skinningDescriptorSet}, {_unlitMatPool.paramOffset(fbIdx)});
         }
         else {
-            cmdBuf->bindDescriptorSets(layout, 0, {ds0, _unlitMatPool.resourceDS(fbIdx), _unlitMatPool.paramDS(fbIdx)});
+            cmdBuf->bindDescriptorSets(layout, 0, {ds0, _unlitMatPool.resourceDS(fbIdx), _unlitMatPool.paramDS()}, {_unlitMatPool.paramOffset(fbIdx)});
         }
         for (const auto& item : items) {
             if (!item.mesh) continue;

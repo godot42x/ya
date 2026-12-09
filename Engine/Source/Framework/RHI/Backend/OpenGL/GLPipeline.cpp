@@ -443,7 +443,8 @@ GLLinkPlan glPlanBindings(const std::vector<DescriptorSetLayoutDesc>&           
             // Both are refused here rather than at the first draw, so a pipeline that cannot work
             // never reports built -- and the type is checked before the name, because an unmapped
             // type is a fact about the layout, not about what this program happens to read.
-            const bool isBuffer = binding.descriptorType == EPipelineDescriptorType::UniformBuffer;
+            const bool isBuffer = binding.descriptorType == EPipelineDescriptorType::UniformBuffer ||
+                                  binding.descriptorType == EPipelineDescriptorType::UniformBufferDynamic;
             const bool isTexture = binding.descriptorType == EPipelineDescriptorType::CombinedImageSampler ||
                                    binding.descriptorType == EPipelineDescriptorType::SampledImage;
             if (!isBuffer && !isTexture) {
