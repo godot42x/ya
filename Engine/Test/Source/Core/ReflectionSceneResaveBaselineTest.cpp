@@ -2,8 +2,9 @@
 // writes them back. The recorded hash is FNV-1a of the first
 // deserialize → serialize text. A second round must produce the same text.
 //
-// Number rounding inside SceneSerializer::saveToFile is private. This baseline
-// is serialize() + SceneSerializer::normalizePaths + dumpJsonCompactLeaves.
+// The canonical bytes live in the Scene module (SceneCanonicalBytes.h), NOT in
+// this validator: a validator that also owns the writer would be hashing its own
+// output, and one inherited YA_RESAVE_WRITE=1 would rewrite the very files it judges.
 
 #include "Core/Common/AssetRefJson.h"
 #include "Core/Common/JsonFormat.h"
@@ -13,7 +14,7 @@
 #include "Core/Reflection/ReflectionSerializer.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "GUI/Widgets/UIDocument.h"
-#include "Scene/Serialization/SceneSerializer.h"
+#include "Scene/Serialization/SceneCanonicalBytes.h"
 #include "TestSource.h"
 #include "AssetRefTestResolver.h"
 
@@ -65,12 +66,7 @@ void prepareFilesystem()
 
 [[nodiscard]] std::string resaveScene(const char* relative)
 {
-    const nlohmann::json loaded = nlohmann::json::parse(readRepoFile(relative));
-    Scene                scene("rr0");
-    SceneSerializer(&scene).deserialize(loaded);
-    nlohmann::json saved = SceneSerializer(&scene).serialize();
-    SceneSerializer::normalizePaths(saved);
-    return dumpJsonCompactLeaves(saved);
+    return serializeSceneToCanonicalBytes((ya::test::repoRoot() / relative).string());
 }
 
 void expectSameText(const char* relative, std::string_view first, std::string_view second)
@@ -91,12 +87,7 @@ void expectSameText(const char* relative, std::string_view first, std::string_vi
 
 void expectIdempotentHash(const char* relative, std::string_view first, const char* expectedHash)
 {
-    const nlohmann::json again = nlohmann::json::parse(first);
-    Scene                scene("rr0-again");
-    SceneSerializer(&scene).deserialize(again);
-    nlohmann::json saved = SceneSerializer(&scene).serialize();
-    SceneSerializer::normalizePaths(saved);
-    const std::string second = dumpJsonCompactLeaves(saved);
+    const std::string second = sceneDocumentToCanonicalBytes(nlohmann::json::parse(first));
     expectSameText(relative, first, second);
     EXPECT_EQ(hexHash(first), expectedHash) << relative << " hash " << hexHash(first);
 }
@@ -226,6 +217,21 @@ TEST_F(ReflectionSceneResaveFixture, TrackedScenesMatchBaseline)
         SCOPED_TRACE(scene.path);
         const std::string first = resaveScene(scene.path);
         expectIdempotentHash(scene.path, first, scene.hash);
+    }
+}
+
+// The write path (a scene document fed to the serializer) and the validation path (a scene file read off disk) must
+// land on the exact same bytes for the same document. This is the gate that lets the resave tool serialize through
+// the one function without drifting from what the baseline hashes: if the two entries disagree, one is a second
+// writer judging its own output.
+TEST_F(ReflectionSceneResaveFixture, WritePathBytesMatchValidationPath)
+{
+    prepareFilesystem();
+    for (const SceneBaseline& scene : kScenes) {
+        SCOPED_TRACE(scene.path);
+        const std::string viaValidation = serializeSceneToCanonicalBytes((ya::test::repoRoot() / scene.path).string());
+        const std::string viaWrite      = sceneDocumentToCanonicalBytes(nlohmann::json::parse(readRepoFile(scene.path)));
+        ASSERT_EQ(viaValidation, viaWrite) << scene.path;
     }
 }
 

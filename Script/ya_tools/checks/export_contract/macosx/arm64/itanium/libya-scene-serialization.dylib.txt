@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (29) ---
+# --- function (31) ---
 ya::FPrefabDocument::findNode(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const
 ya::PrefabDocumentTraits::logCannotRead(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::PrefabDocumentTraits::logInvalid(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
@@ -38,8 +38,10 @@ ya::expandPrefabInstance(ya::Scene&, ya::Entity&, ya::PrefabInstanceComponent&, 
 ya::parsePrefabDocumentJson(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, ya::FPrefabDocument&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
 ya::reflection::Meta::ManipulateSpec::name
 ya::refreshPrefabInstances(ya::Scene&)
+ya::sceneDocumentToCanonicalBytes(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&)
 ya::serializePrefabDocumentJson(ya::FPrefabDocument const&)
 ya::serializePrefabInstanceEntity(ya::Entity&, ya::PrefabInstanceComponent&)
+ya::serializeSceneToCanonicalBytes(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 
 # --- init guard (10) ---
 guard variable for ya::AssetRefBase::_reflect_helper_instance
