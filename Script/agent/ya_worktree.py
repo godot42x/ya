@@ -419,6 +419,20 @@ def ensure_commit_hook(wt: Path) -> None:
 
 
 def bootstrap(wt: Path) -> None:
+    # One entry point prepares a checkout, main or lane: `./ya setup` (locked Python environment
+    # with the extras, commit hook, submodules, third-party trees, Vulkan SDK link). This function
+    # used to re-implement the hook, the submodules and the SDK but skip the Python environment,
+    # so a fresh lane failed the pixel gate with a missing Pillow and the red looked like the
+    # worker's change. Prepending a step here would reopen that gap; call the command instead.
+    launcher = wt / "ya"
+    if launcher.exists():
+        result = run([str(launcher), "setup"], cwd=wt)
+        if result.returncode != 0:
+            print(f"warning: ./ya setup did not finish in {wt.name}; run it there before committing "
+                  f"(a checkout whose environment is incomplete fails gates for reasons that are not "
+                  f"the change's)", file=sys.stderr)
+        return
+    # A base commit older than ./ya still needs a gate to commit through.
     ensure_commit_hook(wt)
     # Submodules are linked worktrees of the primary checkout's module repos: objects are shared,
     # nothing is downloaded or copied, and the pointer inside each one is the one git wrote, so
