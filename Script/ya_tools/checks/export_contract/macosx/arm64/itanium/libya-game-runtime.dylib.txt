@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (379) ---
+# --- function (376) ---
 ya::App::App()
 ya::App::App()
 ya::App::_hostTick
@@ -108,9 +108,6 @@ ya::AppAutomationControlService::completeCall(std::__1::shared_ptr<ya::AppAutoma
 ya::AppAutomationControlService::finishTargetCapture(ya::App&, ya::IRender*)
 ya::AppAutomationControlService::handleCaptureRenderTarget(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleCaptureScreenshot(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
-ya::AppAutomationControlService::handleCreateBillboardRegressionScene(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
-ya::AppAutomationControlService::handleCreateDebugNormalsRegressionScene(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
-ya::AppAutomationControlService::handleCreateSprite2DRegressionScene(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleEntitySetMeshVisible(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleEvalJS(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleGetLogCensus(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
