@@ -54,3 +54,12 @@ Baselines (2026-11-04, `ShadowStability`, Medium/1024/2 cascades, 0.05/1.5 texel
 `run_display_compose_parity.py`, `run_forward_taa_history.py`, `run_ssao_blur_parity.py`,
 `run_taa_parity.py`, `pose_matched_probe.py`, `smoke_runtime.py`, `verify_*.py`: see each
 script`s own docstring for what it measures and which plan line owns it.
+
+One of them is worth naming here because it locks a rule rather than a picture:
+`verify_backend_restart.py` asserts that a backend switch cannot pretend to succeed -- a request
+for a backend the window was not created for is refused with a reason naming the window, naming
+the running backend is a cancel, and an unknown name is a named error. It reads the live
+`get_render_api` / `set_render_api` automation methods, so it needs a built editor and a desktop
+session; `--selftest` checks the checks themselves against fabricated answers and needs neither.
+Its own docstring records why it no longer claims a persisted `render.apiRequested`: that design
+was never implemented, and no config key is read for the backend.
