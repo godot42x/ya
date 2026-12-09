@@ -5,7 +5,9 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <fstream>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -88,6 +90,35 @@ TEST(CacheOnlyProcessorTest, RefusesARecompileBecauseItHasNoCompiler)
     EXPECT_TRUE(processor.process(desc).has_value());
     EXPECT_FALSE(processor.process(desc, EShaderProcessMode::ForceRecompile).has_value())
         << "a cache-only processor must not pretend to rebuild a module";
+}
+
+TEST(CacheOnlyProcessorTest, TheManifestACompileWritesIsTheManifestTheReaderNeeds)
+{
+    // The writer and the reader are two different targets now (the compiler records, the packaged
+    // run reads). This is the round trip that keeps them from drifting into two formats.
+    const auto              root     = freshCacheRoot();
+    const auto              module   = sampleModule();
+    const ShaderDesc        first{.shaderName = "CacheOnly/First.slang"};
+    const ShaderDesc        second{.shaderName = "CacheOnly/Second.slang"};
+    constexpr uint64_t      firstHash  = 0x00000000000000a1ULL;
+    constexpr uint64_t      secondHash = 0x00000000000000b2ULL;
+
+    ASSERT_TRUE(shader_internal::saveShaderDiskCache(
+        shader_internal::resolveShaderCachePath(root, first.cacheKey()), firstHash, module));
+    ASSERT_TRUE(shader_internal::recordShaderCacheEntry(root, first.cacheKey(), firstHash));
+    ASSERT_TRUE(shader_internal::recordShaderCacheEntry(root, second.cacheKey(), secondHash));
+
+    std::ifstream manifest(shader_internal::shaderCacheManifestPath(root));
+    ASSERT_TRUE(manifest.is_open());
+    std::stringstream buffer;
+    buffer << manifest.rdbuf();
+
+    CacheOnlyProcessor processor(root);
+    ASSERT_TRUE(processor.loadManifest(buffer.str()));
+    EXPECT_TRUE(processor.process(first).has_value()) << "the recorded module is readable";
+    EXPECT_TRUE(processor.process(first, EShaderProcessMode::ForceRecompile).has_value() == false);
+    // Recorded but never written: the manifest names it and the cache does not have it.
+    EXPECT_FALSE(processor.process(second).has_value());
 }
 
 TEST(ShaderProcessorFactoryTest, TheDefaultProcessorCannotCompile)

@@ -391,6 +391,10 @@ std::optional<SlangProcessor::stage2spirv_t> SlangProcessor::process(const Shade
         if (!shader_internal::saveShaderDiskCache(cachePath, sourceHash, ret)) {
             YA_CORE_WARN("[Slang] Failed to write shader disk cache: {}", cachePath.generic_string());
         }
+        else if (!shader_internal::recordShaderCacheEntry(intermediateStoragePath, cacheKey, sourceHash)) {
+            // The module is usable this run; only a later cache-only run would notice.
+            YA_CORE_WARN("[Slang] Failed to record {} in the shader cache manifest", cacheKey);
+        }
         YA_CORE_INFO("[Slang] Compiled {} stages for: {}", ret.size(), cacheKey);
     }
     else {
@@ -464,6 +468,9 @@ std::optional<SlangProcessor::stage2spirv_t> SlangProcessor::process(const Shade
 
         if (!shader_internal::saveShaderDiskCache(cachePath, sourceHash, ret)) {
             YA_CORE_WARN("[Slang] Failed to write shader disk cache: {}", cachePath.generic_string());
+        }
+        else if (!shader_internal::recordShaderCacheEntry(intermediateStoragePath, curFileName, sourceHash)) {
+            YA_CORE_WARN("[Slang] Failed to record {} in the shader cache manifest", curFileName);
         }
         YA_CORE_INFO("[Slang] Compiled {} stages for: {}", ret.size(), shaderName);
     }

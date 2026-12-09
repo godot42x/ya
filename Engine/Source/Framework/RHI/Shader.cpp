@@ -273,6 +273,55 @@ std::filesystem::path resolveShaderCachePath(const std::filesystem::path& interm
     return intermediateRoot / "Slang" / makeCacheFileName(cacheKey);
 }
 
+std::filesystem::path shaderCacheManifestPath(const std::filesystem::path& intermediateRoot)
+{
+    return intermediateRoot / "Slang" / std::filesystem::path(kShaderCacheManifestName);
+}
+
+bool recordShaderCacheEntry(const std::filesystem::path& intermediateRoot,
+                           std::string_view             cacheKey,
+                           uint64_t                     sourceHash)
+{
+    const auto manifestPath = shaderCacheManifestPath(intermediateRoot);
+
+    // Keep every other entry: the file is the whole cache's identity list, not this module's.
+    std::map<std::string, uint64_t> entries;
+    {
+        // The intermediate cache is a physical sink by definition: the compiler writes it and a
+        // packaged run ships it. Same directory rule as the cache file beside it.
+        std::ifstream input(manifestPath);  // ya-lint: allow-vfs intermediate cache sink
+        std::string   line;
+        while (std::getline(input, line)) {
+            const auto tab = line.find('\t');
+            if (tab == std::string::npos) {
+                continue;
+            }
+            entries[line.substr(0, tab)] = std::strtoull(line.c_str() + tab + 1, nullptr, 16);
+        }
+    }
+    entries[std::string(cacheKey)] = sourceHash;
+
+    std::error_code ec;
+    std::filesystem::create_directories(manifestPath.parent_path(), ec);  // ya-lint: allow-vfs intermediate cache sink
+    if (ec) {
+        return false;
+    }
+
+    auto tempPath = manifestPath;
+    tempPath += ".tmp";
+    {
+        std::ofstream output(tempPath, std::ios::trunc);  // ya-lint: allow-vfs intermediate cache sink
+        if (!output.is_open()) {
+            return false;
+        }
+        for (const auto& [key, hash] : entries) {
+            output << key << '\t' << std::format("{:016x}", hash) << '\n';
+        }
+    }
+    std::filesystem::rename(tempPath, manifestPath, ec);  // ya-lint: allow-vfs intermediate cache sink
+    return !ec;
+}
+
 bool isValidSpirvModule(const std::vector<ShaderStageIr>& spirv)
 {
     return !spirv.empty() && spirv.front() == 0x07230203;

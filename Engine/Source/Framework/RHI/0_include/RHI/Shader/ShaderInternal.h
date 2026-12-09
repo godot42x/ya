@@ -42,6 +42,16 @@ YA_RHI_API std::filesystem::path resolveShaderCachePath(const std::filesystem::p
 YA_RHI_API bool        isValidSpirvModule(const std::vector<ShaderStageIr>& spirv);
 YA_RHI_API bool        loadShaderDiskCache(const std::filesystem::path& cachePath, uint64_t expectedHash, ShaderStageSpirvMap& outSpvMap);
 YA_RHI_API bool        saveShaderDiskCache(const std::filesystem::path& cachePath, uint64_t sourceHash, const ShaderStageSpirvMap& spvMap);
+/// The manifest a cache-only reader needs: `cacheKey<TAB>sourceHash` per line, one per module.
+/// The compiler appends to it as it writes modules, so a packaged run reads the list the writer
+/// produced instead of a hand-maintained one that drifts.
+inline constexpr std::string_view kShaderCacheManifestName = "manifest.tsv";
+YA_RHI_API std::filesystem::path shaderCacheManifestPath(const std::filesystem::path& intermediateRoot);
+/// Upsert one entry, rewriting the file atomically. False when the file cannot be written; the
+/// compile itself has still succeeded, so a caller reports it and carries on.
+YA_RHI_API bool recordShaderCacheEntry(const std::filesystem::path& intermediateRoot,
+                                       std::string_view             cacheKey,
+                                       uint64_t                     sourceHash);
 YA_RHI_API bool        shaderPathExists(std::string_view path);
 YA_RHI_API bool        readShaderTextFile(std::string_view path, std::string& output);
 

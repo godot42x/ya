@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (143) ---
+# --- function (145) ---
 ya::CacheOnlyProcessor::CacheOnlyProcessor(std::__1::__fs::filesystem::path)
 ya::CacheOnlyProcessor::CacheOnlyProcessor(std::__1::__fs::filesystem::path)
 ya::CacheOnlyProcessor::loadManifest(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
@@ -146,8 +146,10 @@ ya::shader_internal::isValidSpirvModule(std::__1::vector<unsigned int, std::__1:
 ya::shader_internal::loadShaderDiskCache(std::__1::__fs::filesystem::path const&, unsigned long long, std::__1::unordered_map<ya::EShaderStage::T, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>>, std::__1::hash<ya::EShaderStage::T>, std::__1::equal_to<ya::EShaderStage::T>, std::__1::allocator<std::__1::pair<ya::EShaderStage::T const, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>>>>>&)
 ya::shader_internal::makeCacheFileName(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
 ya::shader_internal::readShaderTextFile(std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::shader_internal::recordShaderCacheEntry(std::__1::__fs::filesystem::path const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, unsigned long long)
 ya::shader_internal::resolveShaderCachePath(std::__1::__fs::filesystem::path const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
 ya::shader_internal::saveShaderDiskCache(std::__1::__fs::filesystem::path const&, unsigned long long, std::__1::unordered_map<ya::EShaderStage::T, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>>, std::__1::hash<ya::EShaderStage::T>, std::__1::equal_to<ya::EShaderStage::T>, std::__1::allocator<std::__1::pair<ya::EShaderStage::T const, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>>>>> const&)
+ya::shader_internal::shaderCacheManifestPath(std::__1::__fs::filesystem::path const&)
 ya::shader_internal::shaderPathExists(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
 ya::uploadCubeMapImageResource(ya::IRender&, ya::ImageResource&, ya::CubeMapMemoryView const&)
 ya::uploadImageResource(ya::IRender&, ya::ImageResource&, ya::TextureMemoryView const&)
