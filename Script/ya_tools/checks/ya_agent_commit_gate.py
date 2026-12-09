@@ -402,6 +402,12 @@ VFS_ALL_PATTERNS = VFS_PATTERNS + VFS_PROBE_PATTERNS
 
 VFS_EXEMPT = "vfs-exempt:"
 
+#: An object address invented from a numeric literal. Narrow on purpose: `reinterpret_cast<T*>(ptr)`
+#: is how real storage is reinterpreted (RenderDoc's API, lock-free slots), and a rule that banned
+#: that would be a rule about style. Manufacturing a pointer OUT OF AN INTEGER is the shape that
+#: only passes because nothing dereferences it.
+FABRICATED_POINTER = re.compile(r"reinterpret_cast\s*<\s*[A-Za-z_][A-Za-z0-9_:]*\s*\*\s*>\s*\(\s*(?:0[xX][0-9a-fA-F]+|[0-9]+)\s*\)")
+
 #: A POSIX or Windows home path: host-specific, names an owner, and runs nowhere else.
 ABSOLUTE_HOME = re.compile(r"(?<![\w/])(?:/(?:Users|home)/[A-Za-z0-9._-]+|[A-Za-z]:[/\\\\]Users[/\\\\][A-Za-z0-9._-]+)")
 
@@ -437,6 +443,13 @@ RULES: dict[str, Rule] = {
         "absolute-paths", "no host-specific absolute paths", "block", "2026-12-08",
         "a path like /Users/<name>/... or C:/Users/<name>/... names a host and its owner and runs nowhere else; the unpushed history carried the same path in its Verified lines",
         "ya-lint: allow-absolute-path <reason>",
+    ),
+    "fabricated-pointer": Rule(
+        "fabricated-pointer", "no object address built from an integer literal", "block", "2026-12-09",
+        "RenderAPISwitchTest passed a reinterpret_cast<CommandBuffer*>(1) to the frame pool: it was green"
+        " only because nothing dereferenced it, and the next change to what the pool does with its buffer"
+        " would have crashed a test that claimed to cover the boundary",
+        "ya-lint: allow-fabricated-pointer <reason>",
     ),
     "ui-attach": Rule(
         "ui-attach", "no ui::attach in editor Sections/Tabs", "block", "2026-11-17",
@@ -518,6 +531,11 @@ def scan_source_lines(path: str, lines: list[tuple[int, str]]) -> list[Issue]:
                 " (${workspace_root}) or the repository-relative path instead -- a line that must"
                 " name a host may add 'ya-lint: allow-absolute-path <reason>'"
             ))
+        if FABRICATED_POINTER.search(code) and not allow_marker(lines, index, "ya-lint: allow-fabricated-pointer"):
+            problems.append(("fabricated-pointer",
+                path + ":" + str(lineno) + ": an object address built from an integer literal; construct the"
+                " real object (a stand-in sink is usually enough) -- a line that genuinely needs the address"
+                " may add 'ya-lint: allow-fabricated-pointer <reason>'"))
         if TYPEDEF.search(code) and not allow_marker(lines, index, "ya-lint: allow-typedef"):
             problems.append(("typedef",
                 path + ":" + str(lineno) + ": new typedef; use 'using' (a C header mirror that must "
@@ -892,6 +910,12 @@ def run_self_test() -> int:
         ("vfs-bypass", "a line with a stated reason passes",
          "Engine/Source/Framework/Core/Example.cpp",
          ["std::ifstream in(path);  // ya-lint: allow-vfs a driver hands us the descriptor"], False),
+        ("fabricated-pointer", "a pointer built from an integer literal is rejected",
+         "Engine/Test/Source/Render3D/SwitchTest.cpp",
+         ["auto* buffer = reinterpret_cast<CommandBuffer*>(1);"], True),
+        ("fabricated-pointer", "reinterpreting real storage passes",
+         "Engine/Test/Source/Render3D/SwitchTest.cpp",
+         ["auto* slot = reinterpret_cast<Slot*>(&_storage[tail]);"], False),
         ("typedef", "a new typedef is rejected",
          "Engine/Source/Framework/Core/Example.cpp", ["typedef int Handle;"], True),
         ("typedef", "a using alias passes",

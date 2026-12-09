@@ -9,6 +9,8 @@
 #include "RHI/Core/RenderResourceFactory.h"
 #include "RHI/Render.h"
 
+#include "TestNullCommandSink.h"
+
 #include <gtest/gtest.h>
 
 #include <memory>
@@ -18,9 +20,13 @@ namespace ya
 namespace
 {
 
-CommandBuffer* opaqueCommandBuffer(uintptr_t token)
+/// The pool stores the pointer and never records through it here, but it still has to be a real
+/// buffer: a fabricated address would only pass because nothing touched it, and the next change
+/// to what acquire() does with the buffer would crash a green test.
+CommandBuffer* recordingCommandBuffer(TestNullCommandSink& sink)
 {
-    return reinterpret_cast<CommandBuffer*>(token);
+    static CommandBuffer buffer(sink);
+    return &buffer;
 }
 
 /// Only what FrameRecordingPool::init() needs: it stores the factory and builds
@@ -180,12 +186,13 @@ TEST(RenderAPISwitchTest, OpenRecordingRefusesTheSwitch)
     // Declared before the pool that borrows it: the pool outlives the factory
     // only if the factory is destroyed last.
     NullResourceFactory factory;
+    TestNullCommandSink sink;
     RenderRuntime       runtime;
     runtime.currentRenderAPI = ERenderAPI::Vulkan;
     runtime.setWindowRenderAPI(ERenderAPI::Vulkan);
 
     ASSERT_TRUE(runtime._submissions.init(factory));
-    ASSERT_NE(runtime._submissions.acquire(0, /*frameToken=*/1, opaqueCommandBuffer(1)), nullptr);
+    ASSERT_NE(runtime._submissions.acquire(0, /*frameToken=*/1, recordingCommandBuffer(sink)), nullptr);
     ASSERT_TRUE(runtime.hasOpenFrameRecording());
 
     // A request that bypassed requestAPIChange (the apply step is a safety net
