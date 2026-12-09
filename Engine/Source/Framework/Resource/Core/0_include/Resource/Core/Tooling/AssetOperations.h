@@ -196,6 +196,40 @@ struct FAssetTypeReport
     std::vector<FAssetTypePacking> types;
 };
 
+/// One sidecar-recorded sub-resource of a source asset (a mesh, material, or
+/// prefab the importer will produce), addressed by the label its sidecar names.
+struct FAssetInspectSubasset
+{
+    std::string label; // e.g. "Mesh/Body", "Material/Skin"
+    std::string uuid;  // the asset uuid the sidecar recorded for it
+};
+
+/// What a reader can learn about one asset file from its bytes and its sidecar
+/// alone -- no importer runs, no DCC opens, nothing is written: what type it is,
+/// how many bytes it occupies, the import settings that produced its Derived
+/// generation, and the sub-resources the sidecar lists. A type the registry does
+/// not know is reported as unknown rather than guessed.
+struct YA_RESOURCE_CORE_API FAssetInspectReport
+{
+    bool                                      bFound = false;
+    std::string                               spelling;
+    std::string                               sourcePath;  // resolved disk file
+    std::string                               sidecarPath; // empty when there is no sidecar
+    std::string                               typeName;    // registered asset type name
+    std::string                               displayName; // registered type display name
+    std::string                               sidecarType; // the type the sidecar records
+    std::string                               importer;    // importer that owns the settings
+    std::string                               packing;     // shippable | needs_producer
+    std::string                               uuid;
+    bool                                      bHasSidecar = false;
+    bool                                      bExternal   = false;
+    uint64_t                                  sizeBytes   = 0;
+    std::vector<std::string>                  extensions;
+    nlohmann::json                            settings = nlohmann::json::object();
+    std::vector<FAssetInspectSubasset>        subassets;
+    std::vector<FAssetFinding>                findings;
+};
+
 class YA_RESOURCE_CORE_API AssetOperations
 {
   public:
@@ -281,6 +315,11 @@ class YA_RESOURCE_CORE_API AssetOperations
     /// Registered type/suffix packing policy: shippable source/native-v1 versus
     /// NeedsProducer model sources.
     [[nodiscard]] FAssetTypeReport assetTypes();
+
+    /// Explain one asset file from its bytes and sidecar: registered type,
+    /// size, import settings and sub-resources. Read-only; never imports and
+    /// never opens the file with an importer. A missing file is a named finding.
+    [[nodiscard]] FAssetInspectReport inspectAsset(const std::string& spelling);
 
     /// "asset:<uuid>" / "path:<spelling>": the node key as text.
     [[nodiscard]] static std::string describeNodeKey(const AssetNodeKey& node);

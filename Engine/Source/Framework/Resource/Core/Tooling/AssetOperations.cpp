@@ -1534,6 +1534,81 @@ FAssetTypeReport AssetOperations::assetTypes()
     return report;
 }
 
+FAssetInspectReport AssetOperations::inspectAsset(const std::string& spelling)
+{
+    FAssetInspectReport report;
+    report.spelling = spelling;
+
+    const FMounts     mounts   = mountContent(_options);
+    const std::string physical = resolveSpelling(mounts, spelling);
+    std::error_code   ec;
+    if (physical.empty() || !fs::exists(fs::path(physical), ec) || ec ||
+        !fs::is_regular_file(fs::path(physical), ec)) {
+        report.findings.push_back(makeFinding(
+            EAssetFindingSeverity::Error, "AssetNotFound", spelling, {},
+            "no file at '" + (physical.empty() ? spelling : physical) + "'"));
+        return report;
+    }
+    report.bFound     = true;
+    report.sourcePath = physical;
+    ec.clear();
+    report.sizeBytes = static_cast<uint64_t>(fs::file_size(fs::path(physical), ec));
+    if (ec) {
+        report.sizeBytes = 0;
+    }
+
+    // What the runtime type registry knows about the file: the packing answer
+    // is the type's own declaration, computed exactly as `assetTypes` does.
+    if (const std::optional<AssetTypeDesc> type = AssetTypeRegistry::get().findByPath(physical)) {
+        report.typeName    = type->name;
+        report.displayName = type->displayName;
+        report.extensions  = type->extensions;
+        switch (type->packing) {
+            case EAssetPacking::Shippable: report.packing = "shippable"; break;
+            case EAssetPacking::NeedsProducer: report.packing = "needs_producer"; break;
+            case EAssetPacking::Auto:
+                report.packing = type->isDocument || AssetImporterRegistry::get().find(type->name) != nullptr
+                                     ? "shippable"
+                                     : "needs_producer";
+                break;
+        }
+    }
+
+    // The sidecar is the asset's owned identity: type, uuid, import settings,
+    // and the sub-resource labels the importer produced. Absent is not an
+    // error here -- the file itself is still explained by what the registry says.
+    if (AssetMeta::metaFileExists(physical)) {
+        report.bHasSidecar = true;
+        report.sidecarPath = AssetMeta::metaPathFor(physical);
+        const AssetMeta meta = AssetMeta::loadFromFile(report.sidecarPath);
+        report.sidecarType = meta.type;
+        report.uuid        = meta.uuid.toString();
+        report.settings    = meta.settings.is_object() ? meta.settings : nlohmann::json::object();
+        report.bExternal   = meta.bOverride;
+        for (const auto& [label, id] : meta.subassets) {
+            report.subassets.push_back(FAssetInspectSubasset{label, id.toString()});
+        }
+        if (report.typeName.empty() && !meta.type.empty()) {
+            report.typeName = meta.type; // registry miss: at least name what the sidecar says
+        }
+    }
+
+    // The importer is keyed by the type the sidecar/importer records, not the
+    // registry row name (an import source is registered under "ModelSource" but
+    // its importer answers to "model"). Try the sidecar spelling first.
+    const std::string importerKey = report.sidecarType.empty() ? report.typeName : report.sidecarType;
+    if (const IAssetImporter* importer = AssetImporterRegistry::get().find(importerKey)) {
+        report.importer = std::string(importer->typeName());
+    }
+
+    if (report.typeName.empty()) {
+        report.findings.push_back(makeFinding(
+            EAssetFindingSeverity::Warning, "UnregisteredType", spelling, {},
+            "no registered asset type and no sidecar records one; only size is known"));
+    }
+    return report;
+}
+
 FAssetWriteReport AssetOperations::move(const std::string& sourceSpelling,
                                         const std::string& targetSpelling,
                                         bool               bApply)

@@ -71,7 +71,7 @@ def command_table() -> tuple[Command, ...]:
     )
 
 
-ASSET_VERBS = ("where", "check", "mv", "rm", "import", "settings", "deps", "types")
+ASSET_VERBS = ("where", "inspect", "check", "mv", "rm", "import", "settings", "deps", "types")
 
 # The roots `./ya asset check` walks with no explicit --content-root: every project the
 # engine ships with, plus the engine content a project may declare into. This list is
@@ -84,6 +84,7 @@ ASSET_ENGINE_CONTENT = "Engine/Content"
 def asset_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("asset_command", metavar="COMMAND", choices=ASSET_VERBS,
                         help="where: forward edges and referencers of one asset or document; "
+                             "inspect: explain one asset file (type, size, import settings, sub-resources) without importing; "
                              "check: every contract 6.1 finding under a content root; "
                              "mv: move an asset (dry-run unless --apply); rm: remove an asset; "
                              "import: build its Derived generation; settings: read or merge a source asset's import settings.")

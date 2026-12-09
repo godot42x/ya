@@ -206,6 +206,44 @@ int reportSettings(const ya::FAssetSettingsReport& report)
     return hasError ? 1 : 0;
 }
 
+int reportInspect(const ya::FAssetInspectReport& report)
+{
+    for (const ya::FAssetFinding& finding : report.findings) {
+        printFinding(finding);
+    }
+    if (!report.bFound) {
+        return 2;
+    }
+    std::printf("asset %s\n", report.spelling.c_str());
+    std::printf("  type: %s",
+                report.typeName.empty() ? "(unregistered)" : report.typeName.c_str());
+    if (!report.displayName.empty() && report.displayName != report.typeName) {
+        std::printf(" (%s)", report.displayName.c_str());
+    }
+    if (!report.packing.empty()) {
+        std::printf(" packing=%s", report.packing.c_str());
+    }
+    std::printf("\n");
+    std::printf("  source: %s\n", report.sourcePath.c_str());
+    std::printf("  size: %llu bytes\n", static_cast<unsigned long long>(report.sizeBytes));
+    if (!report.sidecarType.empty() && report.sidecarType != report.typeName) {
+        std::printf("  sidecar type: %s\n", report.sidecarType.c_str());
+    }
+    if (!report.uuid.empty()) {
+        std::printf("  uuid: %s\n", report.uuid.c_str());
+    }
+    if (!report.importer.empty()) {
+        std::printf("  importer: %s\n", report.importer.c_str());
+    }
+    std::printf("  sidecar: %s\n", report.sidecarPath.empty() ? "(none)" : report.sidecarPath.c_str());
+    std::printf("  settings: %s\n", report.settings.dump().c_str());
+    std::printf("  subassets (%zu):\n", report.subassets.size());
+    for (const ya::FAssetInspectSubasset& sub : report.subassets) {
+        std::printf("    %s = %s\n", sub.label.c_str(), sub.uuid.c_str());
+    }
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -229,7 +267,7 @@ int main(int argc, char** argv)
         ("all", "import: import every registered importable source under the root")
         ("derived-root", "Derived cache root (defaults to ./Derived)", cxxopts::value<std::string>())
         ("set", "settings: JSON object of import settings to merge", cxxopts::value<std::string>())
-        ("command", "where | check | mv | rm | import | relink | extract | settings | deps | types", cxxopts::value<std::string>())
+        ("command", "where | inspect | check | mv | rm | import | relink | extract | settings | deps | types", cxxopts::value<std::string>())
         ("args", "subcommand arguments", cxxopts::value<std::vector<std::string>>())("h,help", "print this help");
     options.parse_positional({"command", "args"});
     options.positional_help("<where|check|mv|rm|import|relink|extract|settings|deps|types> [arguments]");
@@ -378,6 +416,13 @@ int main(int argc, char** argv)
 
     ya::AssetOperations operations(std::move(operationOptions));
 
+    if (command == "inspect") {
+        if (operands.size() != 1) {
+            std::printf("usage: ya asset inspect <path|spelling> [--content-root DIR]\n");
+            return 2;
+        }
+        return reportInspect(operations.inspectAsset(operands[0]));
+    }
     if (command == "check") {
         return reportCheck(operations.check());
     }

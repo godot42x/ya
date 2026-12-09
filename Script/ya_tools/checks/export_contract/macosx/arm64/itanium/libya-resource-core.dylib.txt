@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (135) ---
+# --- function (136) ---
 ya::AssetDecoderRegistry::decode(ya::AssetRecord const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, bool, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
 ya::AssetDecoderRegistry::get()
 ya::AssetDecoderRegistry::registerFormatDecoder(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<std::__1::shared_ptr<ya::AssetSlotBase const> (ya::FAssetDecodeRequest const&)>)
@@ -53,6 +53,7 @@ ya::AssetOperations::extract(std::__1::basic_string<char, std::__1::char_traits<
 ya::AssetOperations::importAll(bool)
 ya::AssetOperations::importAsset(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, bool)
 ya::AssetOperations::importSettings(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::AssetOperations::inspectAsset(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::AssetOperations::move(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, bool)
 ya::AssetOperations::relink(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::AssetOperations::remove(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, bool)
