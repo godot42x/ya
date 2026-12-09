@@ -167,6 +167,27 @@ TEST(ScriptNativeMethod, FirstRegistrationWins)
     EXPECT_EQ(probeClass->functions().at("echo").args[0].type, type_index_v<int>);
 }
 
+TEST(ScriptNativeMethod, TheExportFilterIsTheOnePlaceAMemberCanBeHidden)
+{
+    // Today nothing is hidden; this pins WHERE a restriction would apply so a future annotation
+    // does not have to be threaded through the member collection and every language backend.
+    const type_index_t type = type_index_v<FNativeProbe>;
+    (void)probeSetup();
+    Class* cls = ClassRegistry::instance().getClass(type);
+    ASSERT_NE(cls, nullptr);
+    ASSERT_TRUE(cls->functions().contains("labelOf"));
+
+    EXPECT_TRUE(script::isScriptExportable(*cls, "labelOf")) << "the default filter hides nothing";
+
+    script::setScriptExportFilter([](const Class& owner, std::string_view member)
+                                  { return !(owner.name == "FNativeProbe" && member == "labelOf"); });
+    EXPECT_FALSE(script::isScriptExportable(*cls, "labelOf"));
+    EXPECT_TRUE(script::isScriptExportable(*cls, "withOwner")) << "the filter is per member, not per type";
+
+    script::setScriptExportFilter({});
+    EXPECT_TRUE(script::isScriptExportable(*cls, "labelOf")) << "clearing the filter restores the default";
+}
+
 TEST(ScriptNativeMethod, ExportsNativeAndReflectedFromTheRegistry)
 {
     const type_index_t type = type_index_v<FNativeProbe>;

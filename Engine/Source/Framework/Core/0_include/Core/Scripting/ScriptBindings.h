@@ -157,6 +157,19 @@ template <typename Receiver, typename... Prefix, typename F>
 /// immediately; a taken name keeps the first registration.
 YA_CORE_API void addMethod(type_index_t type, std::string name, NativeMethod method);
 
+/// The filter a restriction plugs into: `(class, member name) -> may scripts see it?`.
+using ScriptExportFilter = std::function<bool(const Class&, std::string_view)>;
+
+/// Installs the filter the bindings ask for every member of every type. Without one everything
+/// that crosses to a script value is visible -- the default this engine ships. A future
+/// annotation (one that marks a member as callable from scripts) replaces this instead of
+/// touching the member collection or any language backend.
+YA_CORE_API void setScriptExportFilter(ScriptExportFilter filter);
+
+/// Asked once per reflected member while a type's script table is built. This is the only place
+/// a "may scripts call this" decision is made.
+[[nodiscard]] YA_CORE_API bool isScriptExportable(const Class& cls, std::string_view memberName);
+
 /// Names the registry refused because two functions claimed one script name, as "Type::method".
 /// A script name has no overload resolution, so a second registration would silently pick one and
 /// leave the other unreachable from every language; the first stays and the conflict is reported

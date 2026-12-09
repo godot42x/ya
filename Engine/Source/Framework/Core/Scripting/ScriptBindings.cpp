@@ -434,6 +434,12 @@ void watchRegistry()
 /// Inheritance, override, and owner path come from `Class::resolveMembers`.
 /// This pass only trims the script name and drops members that cannot cross.
 /// A registry change clears `bBuilt` so the next lookup rebuilds.
+ScriptExportFilter& exportFilter()
+{
+    static ScriptExportFilter filter;
+    return filter;
+}
+
 void collectMembers(const Class& cls, TypeExport& out)
 {
     const ResolvedMembers resolved = cls.resolveMembers();
@@ -441,6 +447,9 @@ void collectMembers(const Class& cls, TypeExport& out)
         const ResolvedProperty& resolvedProperty = resolved.properties.at(propertyName);
         const Property&         property         = *resolvedProperty.property;
         if (property.bStatic || property.bPointer || !crossesToScripts(property.typeIndex)) {
+            continue;
+        }
+        if (!isScriptExportable(cls, propertyName)) {
             continue;
         }
         std::string name = scriptNameOf(propertyName);
@@ -462,6 +471,9 @@ void collectMembers(const Class& cls, TypeExport& out)
         const ResolvedFunction& resolvedFunction = resolved.functions.at(functionName);
         const Function&         function         = *resolvedFunction.function;
         if (!signatureCrosses(function)) {
+            continue;
+        }
+        if (!isScriptExportable(cls, functionName)) {
             continue;
         }
         std::string name = scriptNameOf(functionName);
@@ -544,6 +556,17 @@ void warnMissingOnce(const ScriptRef& ref)
 }
 
 } // namespace
+
+void setScriptExportFilter(ScriptExportFilter filter)
+{
+    exportFilter() = std::move(filter);
+}
+
+bool isScriptExportable(const Class& cls, std::string_view memberName)
+{
+    const ScriptExportFilter& filter = exportFilter();
+    return !filter || filter(cls, memberName);
+}
 
 uint32_t registerRefKind(ScriptRefKind kind)
 {
