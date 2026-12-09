@@ -668,13 +668,28 @@ bool isAutomationStableTickReady(App& app)
             }
 
             runtimeState.settledTick = app.getHostTick();
-            SkeletonAnimationSystem::resetClocks(*activeScene);
+            // Replace "zero the clock and let tick count * delta decide the pose"
+            // with a playback pin: every animator holds the timeline moment
+            // `--screenshot-frame` names, so the captured pose is that moment and
+            // nothing else -- independent of how many ticks pass or the tick delta.
+            // The pinned moment is the one the fixed-delta clock would have reached:
+            // frame * dt. Without --fixed-dt the run has no pinned timeline, so the
+            // same 1/60 the shot recipe uses stands in.
+            constexpr float kDefaultTickSeconds = 1.0f / 60.0f;
+            const double    tickSeconds = static_cast<double>(
+                automation.fixedDeltaSeconds > 0.0f ? automation.fixedDeltaSeconds : kDefaultTickSeconds);
+            SkeletonAnimationSystem::pinFixedFrame(
+                *activeScene, static_cast<double>(automation.screenshotTick) * tickSeconds);
             SkeletonAnimationSystem::holdAdvance(false);
-            YA_CORE_INFO("Automation: scene settled at tick {}, capturing frame {} frames later",
-                         runtimeState.settledTick, automation.screenshotTick);
+            YA_CORE_INFO("Automation: scene settled at tick {}, pinned animation to {}s",
+                         runtimeState.settledTick,
+                         static_cast<double>(automation.screenshotTick) * tickSeconds);
             return false;
         }
-        if (app.getHostTick() < runtimeState.settledTick + automation.screenshotTick) {
+        // The pose is pinned, so do not wait `screenshotTick` host ticks (that
+        // number is the animation moment now, not a delay). Wait only the couple
+        // of ticks the pinned pose needs to be sampled and reach the framebuffer.
+        if (app.getHostTick() < runtimeState.settledTick + 2) {
             return false;
         }
     }

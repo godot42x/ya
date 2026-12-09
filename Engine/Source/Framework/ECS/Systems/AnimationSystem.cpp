@@ -35,6 +35,27 @@ void SkeletonAnimationSystem::resetClocks(Scene& scene)
             animator.invalidatePose();
         });
 }
+void SkeletonAnimationSystem::pinFixedFrame(Scene& scene, double clipSeconds)
+{
+    scene.getRegistry().view<AnimatorComponent>().each(
+        [clipSeconds](AnimatorComponent& animator)
+        {
+            // A clip's own ticksPerSecond turns timeline seconds into its tick unit,
+            // so the caller names a moment on the timeline and each clip lands on
+            // the same moment. Wrapping keeps the pose the looping clock used to
+            // produce for frames past one clip length.
+            const SkeletonAnimationClip* clip = animator.resolveClip();
+            const double tps      = clip != nullptr && clip->ticksPerSecond > 0.0 ? clip->ticksPerSecond : 1.0;
+            const double duration = clip != nullptr ? clip->duration : 0.0;
+            const double raw      = clipSeconds * tps;
+            const bool   wasLooping = animator.mode == EAnimatorPlayMode::Loop;
+            animator.mode      = EAnimatorPlayMode::FixedFrame;
+            animator.fixedTime = wasLooping && duration > 0.0
+                                     ? SkeletonAnimationSampler::wrapTime(raw, duration)
+                                     : raw;
+            animator.invalidatePose();
+        });
+}
 
 void SkeletonAnimationSystem::onUpdate(float deltaTime)
 {

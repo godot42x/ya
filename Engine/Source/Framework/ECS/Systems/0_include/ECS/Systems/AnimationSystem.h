@@ -27,6 +27,13 @@ struct YA_ECS_SYSTEMS_API SkeletonAnimationSystem : public ISystem
     /// pinned frame's pose is `frames * dt` and nothing else, whatever the load cost.
     static void resetClocks(Scene& scene);
 
+    /// Pin every animator to one moment of the timeline as a playback mode
+    /// (`FixedFrame`). `clipSeconds` is timeline seconds; each clip converts it to
+    /// its own tick unit. The captured pose then depends only on that moment, not
+    /// on tick cadence or the tick delta -- the deterministic-capture replacement
+    /// for resetClocks.
+    static void pinFixedFrame(Scene& scene, double clipSeconds);
+
     void onUpdate(float deltaTime) override;
 
   private:

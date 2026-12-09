@@ -1,5 +1,7 @@
 #include "ECS/Systems/AnimatorComponent.h"
+#include "ECS/Systems/AnimationSystem.h"
 #include "Resource/Core/SkeletonAnimationSampler.h"
+#include "Scene/Core/Scene.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/quaternion.hpp>
@@ -145,6 +147,58 @@ TEST(SkeletonAnimatorPlaybackTest, SameClipSameStartSamplesByteIdentical)
                   0)
             << "frame " << frame;
     }
+}
+
+// pinFixedFrame is the capture hook: it must move every animator to FixedFrame at
+// one timeline moment, so the pose a screenshot sees is that moment -- not tick
+// count * delta. This is the property that makes a capture reproducible without a
+// fixed tick delta.
+TEST(SkeletonAnimatorPlaybackTest, PinFixedFrameHoldsEveryAnimatorAtOneMoment)
+{
+    Scene scene("PinScene");
+    auto* node = scene.createNode3D("Skinned", scene.getRootNode());
+    ASSERT_NE(node, nullptr);
+    Entity* entity = node->getEntity();
+    ASSERT_NE(entity, nullptr);
+    auto* animator = entity->addComponent<AnimatorComponent>();
+    ASSERT_NE(animator, nullptr);
+    animator->mode      = EAnimatorPlayMode::Loop;
+    animator->_time     = 7.0;
+    animator->fixedTime = 0.0;
+
+    SkeletonAnimationSystem::pinFixedFrame(scene, 3.25);
+
+    auto* pinned = entity->getComponent<AnimatorComponent>();
+    ASSERT_NE(pinned, nullptr);
+    EXPECT_EQ(pinned->mode, EAnimatorPlayMode::FixedFrame);
+    // No clip resolved here, so seconds pass through as ticks at 1 tick/s.
+    EXPECT_DOUBLE_EQ(pinned->fixedTime, 3.25);
+    EXPECT_TRUE(pinned->isPoseDirty());
+}
+
+// Two different pinned moments must be different frames: the reversed evidence
+// that "byte-identical twice" is not just two frames that both skipped animation.
+TEST(SkeletonAnimatorPlaybackTest, DifferentPinnedMomentsAreDifferentFrames)
+{
+    const Skeleton              skeleton = makeSkeleton();
+    const SkeletonAnimationClip clip     = makeClip();
+
+    auto sampleAt = [&](double fixedTick) {
+        const double t = AnimatorComponent::advancePlayhead(0.0, EAnimatorPlayMode::FixedFrame, true,
+                                                            fixedTick, 0.5, 1.0f, 1.0, kDuration);
+        SkeletonPose pose;
+        SkeletonAnimationSampler::samplePose(skeleton, clip, t, false, pose);
+        return pose;
+    };
+
+    const SkeletonPose early = sampleAt(1.0);
+    const SkeletonPose late  = sampleAt(8.0);
+    ASSERT_EQ(early.localTransforms.size(), late.localTransforms.size());
+    ASSERT_FALSE(early.localTransforms.empty());
+    EXPECT_NE(std::memcmp(early.localTransforms.data(), late.localTransforms.data(),
+                          early.localTransforms.size() * sizeof(glm::mat4)),
+              0)
+        << "two pinned moments produced the same pose; the capture would not be evidence";
 }
 
 } // namespace ya
