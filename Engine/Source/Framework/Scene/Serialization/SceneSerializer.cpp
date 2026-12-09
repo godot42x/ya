@@ -260,7 +260,29 @@ bool SceneSerializer::loadFromFile(const std::string& filepath)
         const bool bHasDocumentName = j.is_object() && j.contains("name") && j["name"].is_string() &&
                                       !j["name"].get<std::string>().empty();
 
-        deserialize(j);
+        // Validate the whole document on a throwaway scene before touching the
+        // caller's scene. deserialize() clears the target and rebuilds it in
+        // place, so a document that fails partway through would otherwise
+        // destroy the caller's scene and leave a half-built replacement behind.
+        // Building into a scratch scene turns "does this document decode end to
+        // end?" into a yes/no that costs nothing to abandon; the live scene is
+        // only touched once it passes.
+        {
+            Scene           probeScene("__scene_load_probe__");
+            SceneSerializer probe(&probeScene);
+            probe.deserialize(j);
+        }
+
+        try {
+            deserialize(j);
+        }
+        catch (...) {
+            // The probe already proved the document decodes, so this is only
+            // reachable if state changed between the two passes. Leave no
+            // half-built replacement rather than a torn scene.
+            _scene->clear();
+            throw;
+        }
 
         // A scene document that records no name still has an identity: its file
         // stem. Setting it here -- not in deserialize() -- keeps the JSON payload
