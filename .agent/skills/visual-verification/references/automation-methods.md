@@ -17,7 +17,7 @@
 
 | 方法 | 参数 | 说明 |
 | --- | --- | --- |
-| `set_editor_camera` | `{"look_at":[x,y,z],"distance":fn,"height_offset":fn}` 或 `{"position":[..],"rotation":[..]}`，可选 `"fov":deg`；也可只传 `{"fov":deg}` | 编辑器自由相机。**夹具截图必须用它定机位**，不要靠手拖。正交投影下 fov 仍是天空盒参考角 |
+| `set_editor_camera` | `{"look_at":[x,y,z],"distance":fn,"height_offset":fn}` 或 `{"position":[..],"rotation":[..]}`，可选 `"fov":deg`；也可只传 `{"fov":deg}` | 编辑器自由相机。**夹具截图必须用它定机位**，不要靠手拖。正交投影下 fov 仍是天空盒参考角。**editor-only**：game 实例上调会报 `editor automation control is unavailable` |
 | `set_editor_projection` | `{"mode":"orthographic"\|"perspective"}`，可选 `"near_clip": 米` | 编辑器正交/透视；`near_clip` 是正交视图从相机往前多少米开始画，用来裁掉挡在画布和相机之间的几何 |
 | `set_editor_gizmos_visible` | `{"visible":bool}` | 关掉选择框/坐标轴；对比图里不该有 gizmo |
 | `get_world_view_state` | 无 | `is_stopped/is_runtime/is_paused`、`camera_pos`、`render_resolution`、`rendered_viewport_extent`、`frame_index`、`ortho_near_clip`、`camera_projection_z` |
@@ -61,16 +61,18 @@
 
 ## 夹具（regression scene）
 
-三个现成夹具，参数都是 `{"geometry":"sphere|cube|cylinder|cone|plane"}` 一类：
+**夹具是数据，不在代码里建场景。** 场景文件在 `Example/HelloMaterial/Content/Scenes/`，
+用 `--scene <path>` 或运行时 `scene.load` 加载；不要再往 `AppAutomationControlService` 里加
+`create_*_regression_scene` 方法（有 lint 拦）。
 
-- `create_billboard_regression_scene`
-- `create_sprite2d_regression_scene`（另有 `camera_distance`/`occluder_visible`/`projection`/`ortho_half_height`）
-- `create_debug_normals_regression_scene`
+两类夹具：
 
-**自己加夹具时的模板**：`AppAutomationControlService.cpp` 顶部匿名 namespace 里的一组
-`create<X>RegressionScene`，模式固定为 `makeShared<Scene>(name)` → `sceneManager->activateScene` →
-`createNode3D` 加 `CameraComponent`/`DirectionalLightComponent`/`MeshRendererComponent` →
-`CompanionManager::reconcileNow` → `refreshSceneDerivedState`。
+- **数据自包含**（相机在场景里、单独 load 就能画）：`Sprite2DProbe_d6_persp_ortho2`、
+  `Sprite2DProbe_d12_persp_ortho2`、`Sprite2DProbe_d6_ortho_ortho4`、`Sprite2DProbe_d12_ortho_ortho4`、
+  `Sprite2DProbe_d6_ortho_ortho8`（一个变体一个文件，文件名编码距离/投影/正交半高）。
+- **数据 + 脚本给视图**（相机/灯光按夹具规则移出视锥，**单独 load 会全黑，这是正确行为**）：
+  `BillboardProbe`、`NormalsProbe`。视线由测试在运行时用 `set_editor_camera` 给；
+  liveness 检查也必须包含这一步，否则「稳定的全黑图」会一直通过。
 
 两条硬约束：
 

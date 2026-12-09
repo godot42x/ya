@@ -1,0 +1,108 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Sprite2DComponent": {
+          "image": {
+            "textureRef": {
+              "hint": "Engine://Content/TestTextures/sprite2d_probe_64.png",
+              "uuid": "c032c5d3-c20e-4887-9ce3-a8ce166a4c81"
+            }
+          },
+          "size": [2.0, 2.0]
+        },
+        "TransformComponent": {
+          "_position": [-2.5, 0.0, -4.0]
+        }
+      },
+      "id": 701174035624156899,
+      "name": "RegressionHiddenSprite"
+    },
+    {
+      "components": {
+        "CameraComponent": {
+          "_farClip": 200.0,
+          "_orthoHalfHeight": 4.0,
+          "_projection": "Orthographic",
+          "bPrimary": true
+        },
+        "TransformComponent": {
+          "_position": [0.0, 0.0, 12.0]
+        }
+      },
+      "id": 1111745695253146855,
+      "name": "RegressionCamera"
+    },
+    {
+      "components": {
+        "DirectionalLightComponent": {
+          "_color": [1.0, 0.97, 0.8],
+          "intensity": 3.0
+        },
+        "TransformComponent": {
+          "_position": [2.0, 3.5, -1.0],
+          "_rotation": [-35.0, 45.0, 0.0]
+        }
+      },
+      "id": 8246828275077836367,
+      "name": "RegressionDirectionalLight"
+    },
+    {
+      "components": {
+        "Sprite2DComponent": {
+          "image": {
+            "textureRef": {
+              "hint": "Engine://Content/TestTextures/sprite2d_probe_64.png",
+              "uuid": "c032c5d3-c20e-4887-9ce3-a8ce166a4c81"
+            }
+          },
+          "layer": 1,
+          "size": [2.0, 2.0]
+        },
+        "TransformComponent": {
+          "_position": [2.5, 0.0, 0.0]
+        }
+      },
+      "id": 11543073053922528581,
+      "name": "RegressionOpenSprite"
+    },
+    {
+      "components": {
+        "MeshRendererComponent": {},
+        "TransformComponent": {
+          "_position": [-2.5, 0.0, -2.0],
+          "_scale": [3.0, 3.0, 3.0]
+        }
+      },
+      "id": 13184393815276947206,
+      "name": "RegressionOccluder"
+    }
+  ],
+  "name": "Sprite2DRegression",
+  "nodeTree": {
+    "children": [
+      {
+        "entityRef": 1111745695253146855,
+        "name": "RegressionCamera"
+      },
+      {
+        "entityRef": 8246828275077836367,
+        "name": "RegressionDirectionalLight"
+      },
+      {
+        "entityRef": 11543073053922528581,
+        "name": "RegressionOpenSprite"
+      },
+      {
+        "entityRef": 701174035624156899,
+        "name": "RegressionHiddenSprite"
+      },
+      {
+        "entityRef": 13184393815276947206,
+        "name": "RegressionOccluder"
+      }
+    ],
+    "name": "scene_root"
+  },
+  "version": "1.0"
+}

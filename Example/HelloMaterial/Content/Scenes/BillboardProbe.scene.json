@@ -1,0 +1,64 @@
+{
+  "entities": [
+    {
+      "components": {
+        "DirectionalLightComponent": {
+          "_color": [1.0, 0.97, 0.8],
+          "intensity": 3.0
+        },
+        "TransformComponent": {
+          "_position": [2.0, 3.5, -1.0],
+          "_rotation": [-35.0, 45.0, 0.0]
+        }
+      },
+      "id": 191394724436752435,
+      "name": "RegressionDirectionalLight"
+    },
+    {
+      "components": {
+        "PointLightComponent": {
+          "color": [1.0, 0.8, 0.35],
+          "intensity": 6.0
+        },
+        "TransformComponent": {
+          "_position": [0.0, 1.5, 0.0]
+        }
+      },
+      "id": 1769443516523113724,
+      "name": "RegressionPointLight"
+    },
+    {
+      "components": {
+        "CameraComponent": {
+          "_farClip": 200.0,
+          "bPrimary": true
+        },
+        "TransformComponent": {
+          "_position": [0.0, 2.5, 8.0],
+          "_rotation": [-10.0, 180.0, 0.0]
+        }
+      },
+      "id": 8593193134720594327,
+      "name": "RegressionCamera"
+    }
+  ],
+  "name": "BillboardRegression",
+  "nodeTree": {
+    "children": [
+      {
+        "entityRef": 8593193134720594327,
+        "name": "RegressionCamera"
+      },
+      {
+        "entityRef": 1769443516523113724,
+        "name": "RegressionPointLight"
+      },
+      {
+        "entityRef": 191394724436752435,
+        "name": "RegressionDirectionalLight"
+      }
+    ],
+    "name": "scene_root"
+  },
+  "version": "1.0"
+}

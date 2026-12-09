@@ -1,0 +1,70 @@
+{
+  "entities": [
+    {
+      "components": {
+        "MeshRendererComponent": {
+          "materials": [
+            {
+              "inPlace": {
+                "family": "phong"
+              }
+            }
+          ],
+          "mesh": {
+            "hint": "Builtin://Mesh/Sphere",
+            "uuid": "0f9c609e-48c5-4f9f-96ee-3a71ce258f76"
+          }
+        },
+        "TransformComponent": {}
+      },
+      "id": 3831773589977906593,
+      "name": "RegressionSubject"
+    },
+    {
+      "components": {
+        "DirectionalLightComponent": {
+          "_color": [1.0, 0.97, 0.8],
+          "intensity": 1.1
+        },
+        "TransformComponent": {
+          "_position": [400.0, 400.0, 400.0],
+          "_rotation": [-35.0, 45.0, 0.0]
+        }
+      },
+      "id": 13176416314382022591,
+      "name": "RegressionDirectionalLight"
+    },
+    {
+      "components": {
+        "CameraComponent": {
+          "_farClip": 200.0,
+          "bPrimary": true
+        },
+        "TransformComponent": {
+          "_position": [0.0, 400.0, 0.0]
+        }
+      },
+      "id": 14885157135136630688,
+      "name": "RegressionCamera"
+    }
+  ],
+  "name": "DebugNormalsRegression",
+  "nodeTree": {
+    "children": [
+      {
+        "entityRef": 14885157135136630688,
+        "name": "RegressionCamera"
+      },
+      {
+        "entityRef": 13176416314382022591,
+        "name": "RegressionDirectionalLight"
+      },
+      {
+        "entityRef": 3831773589977906593,
+        "name": "RegressionSubject"
+      }
+    ],
+    "name": "scene_root"
+  },
+  "version": "1.0"
+}

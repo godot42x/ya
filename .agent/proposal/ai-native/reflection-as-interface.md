@@ -11,7 +11,7 @@ Status: **提案**（2026-11-30；手写方法盘点已完成，接口形状未�
 | 门 | 位置 | 形状 | 问题 |
 | --- | --- | --- | --- |
 | 命令注册表 | `ScriptApiRegistry`（Core），注册在 `ScriptApiCore.cpp` / `ScriptApiAsset.cpp` / `EditorModule.cpp` | 名字 + doc + `argSchema` + callable；JS、`invoke`、`list_commands` 共用 | 方向对；约 50 个命令，`component.get/set` 已走反射序列化 |
-| 手写 RPC 方法 | `AppAutomationControlService` 构造里的 `_methods.add(...)` | 每个需求一个方法 | 27 个（含 `ping`），其中 `get_point_light_pos`、`get_directional_light_info`、`entity_set_mesh_visible`、`create_billboard_regression_scene` 等都是某次调试的残留；无 schema |
+| 手写 RPC 方法 | `AppAutomationControlService` 构造里的 `_methods.add(...)` | 每个需求一个方法 | 27 个（含 `ping`），其中 `get_point_light_pos`、`get_directional_light_info`、`entity_set_mesh_visible` 等都是某次调试的残留；无 schema |
 
 第二扇门正是「为 AI 打补丁」：需求一来就加一个方法，最终长成 Unreal / Godot 社区 MCP 的样子
 （社区 Godot MCP 有自称 300+ 工具的，见下）。工具越多，agent 越难选，文档越读不完。
@@ -94,9 +94,9 @@ Status: **提案**（2026-11-30；手写方法盘点已完成，接口形状未�
 
 ### 测试夹具，改为场景文件（2）
 
-`create_billboard_regression_scene`、`create_sprite2d_regression_scene`：用代码拼一个场景并激活。场景已是反射 JSON，
-夹具应是测试目录里的 `.scene.json`，经 `scene.load` 加载；sprite2d 的四个参数（相机距离、投影等）在加载后
-用 `component.set` 调。这样夹具脱离引擎二进制，改夹具不用重编。
+**夹具是数据**：`Content/Scenes/*.scene.json`，经 `scene.load` 加载，不在代码里建场景。sprite2d 的参数化取景已导出为
+5 个文件（文件名编码距离/投影/正交半高），billboard/normals 的相机按夹具规则移出视锥、视图由脚本 `set_editor_camera` 给。
+这样夹具脱离引擎二进制，改夹具不用重编。
 
 ### 盘点中发现的问题
 

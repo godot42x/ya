@@ -62,17 +62,14 @@ def main() -> int:
             raise RuntimeError(f"{label} failed: {result.get('error')}")
         return result.get("result", {})
 
-    def create_scene(camera_distance: float, occluder_visible: bool,
-                     projection: str = "perspective", ortho_half_height: float = 2.0) -> dict:
-        return require_ok(
-            client.request("create_sprite2d_regression_scene", {
-                "camera_distance": camera_distance,
-                "occluder_visible": occluder_visible,
-                "projection": projection,
-                "ortho_half_height": ortho_half_height,
-            }),
-            "create_sprite2d_regression_scene",
-        )
+    SCENES = "Example/HelloMaterial/Content/Scenes"
+
+    def create_scene(name: str) -> dict:
+        """Loads one exported sprite2d fixture (one file per camera variant)."""
+        client.command("scene.load", {"path": f"{SCENES}/Sprite2DProbe_{name}.scene.json"})
+        hits = client.command("entity.query",
+                              {"name": "RegressionOccluder", "with": ["MeshRendererComponent"]})
+        return {"occluder_entity_id": hits[0]["id"] if hits else 0}
 
     def capture(suffix: str, attempts: int = 30) -> str:
         path = f"{args.screenshot}-{suffix}.png"
@@ -94,7 +91,7 @@ def main() -> int:
         raise RuntimeError(f"capture_screenshot({suffix}) failed: {last_error}")
 
     print("1. create isolated sprite2d regression scene")
-    scene = create_scene(camera_distance=6.0, occluder_visible=True)
+    scene = create_scene("d6_persp_ortho2")
     occluder_id = scene.get("occluder_entity_id", 0)
     print(f"   scene={scene.get('scene_name')} entities={scene.get('entity_count')} occluder={occluder_id}")
     if not occluder_id:
@@ -134,7 +131,7 @@ def main() -> int:
         )
 
     print("4. pull the camera back: an authored world size must shrink on screen")
-    create_scene(camera_distance=12.0, occluder_visible=False)
+    create_scene("d12_persp_ortho2")
     far_shot = capture("far")
     far_open = probe_pixels(far_shot, "right")
     far_hidden = probe_pixels(far_shot, "left")
@@ -149,7 +146,7 @@ def main() -> int:
     # Half-heights are chosen so both sprites sit fully inside the horizontal
     # extent (half-width = half-height * aspect), otherwise the counts would
     # measure clipping instead of scale.
-    create_scene(camera_distance=6.0, occluder_visible=False, projection="orthographic", ortho_half_height=4.0)
+    create_scene("d6_ortho_ortho4")
     ortho_shot = capture("ortho")
     ortho_pixels = probe_pixels(ortho_shot)
     print(f"   half-height 4 at z=6: {ortho_pixels} pixels")
@@ -158,7 +155,7 @@ def main() -> int:
 
     # Distance must not change an orthographic quad's screen size: that is what
     # separates an ortho game view from the perspective one measured in step 4.
-    create_scene(camera_distance=12.0, occluder_visible=False, projection="orthographic", ortho_half_height=4.0)
+    create_scene("d12_ortho_ortho4")
     ortho_far_pixels = probe_pixels(capture("ortho-far"))
     print(f"   half-height 4 at z=12: {ortho_far_pixels} pixels")
     if abs(ortho_far_pixels - ortho_pixels) > ortho_pixels * 0.1:
@@ -169,7 +166,7 @@ def main() -> int:
 
     # The authored scale of an ortho view is the vertical half-height: doubling it
     # halves the quad in world-to-pixel terms, so its area must quarter.
-    create_scene(camera_distance=6.0, occluder_visible=False, projection="orthographic", ortho_half_height=8.0)
+    create_scene("d6_ortho_ortho8")
     ortho_wide_pixels = probe_pixels(capture("ortho-half"))
     print(f"   half-height 8 at z=6: {ortho_wide_pixels} pixels")
     ratio = ortho_wide_pixels / max(ortho_pixels, 1)

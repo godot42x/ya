@@ -40,8 +40,9 @@ def main() -> int:
                        ("lightBillboards.directional.screenSizePixels", 54.0)):
         client.method("set_editor_config_value", {"key": key, "value": value})
 
-    scene = client.method("create_billboard_regression_scene")
-    print(f"   scene={scene.get('scene_name')} entities={scene.get('entity_count')}")
+    client.command("scene.load", {"path": "Example/HelloMaterial/Content/Scenes/BillboardProbe.scene.json"})
+    scene = client.command("scene.get_active") or {}
+    print(f"   scene={scene.get('name')} entities={scene.get('entityCount')}")
 
     print("2. query billboard components")
     billboards = client.command("entity.query", {"with": ["BillboardComponent"]})
