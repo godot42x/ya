@@ -167,6 +167,22 @@ TEST(ScriptNativeMethod, FirstRegistrationWins)
     EXPECT_EQ(probeClass->functions().at("echo").args[0].type, type_index_v<int>);
 }
 
+TEST(ScriptNativeMethod, TheStubsComeFromTheRegistryNotFromASecondFile)
+{
+    const type_index_t type = type_index_v<FNativeProbe>;
+    (void)probeSetup();
+    Class* cls = ClassRegistry::instance().getClass(type);
+    ASSERT_NE(cls, nullptr);
+
+    const std::string stubs = script::buildLuaAnnotationStubs();
+
+    EXPECT_NE(stubs.find("---@class FNativeProbe"), std::string::npos);
+    // A method registered in this test must appear without anyone editing a stub file.
+    EXPECT_NE(stubs.find("function FNativeProbe:labelOf"), std::string::npos);
+    EXPECT_NE(stubs.find("---@param arg0"), std::string::npos) << "parameters carry the registered type names";
+    EXPECT_NE(stubs.find("---@return"), std::string::npos);
+}
+
 TEST(ScriptNativeMethod, TheExportFilterIsTheOnePlaceAMemberCanBeHidden)
 {
     // Today nothing is hidden; this pins WHERE a restriction would apply so a future annotation

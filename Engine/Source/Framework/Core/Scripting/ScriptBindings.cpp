@@ -628,6 +628,104 @@ void refuseDuplicateFunction(const Class& cls, const std::string& functionName)
     }
 }
 
+namespace
+{
+
+/// The annotation type name for a reflected type, or `any` when the registry has no answer. The
+/// stubs describe shape, not ABI: a wrong guess here is a completion hint, not a crash.
+std::string annotationTypeOf(type_index_t type)
+{
+    const Class* cls = type ? ClassRegistry::instance().getClass(type) : nullptr;
+    return cls != nullptr ? cls->name : std::string("any");
+}
+
+void appendMethodStub(std::string& out, const Class& cls, const Function& function, std::string_view name)
+{
+    for (std::size_t index = 0; index < function.argTypeNames.size(); ++index) {
+        out += "---@param arg";
+        out += std::to_string(index);
+        out += " ";
+        out += function.argTypeNames[index].empty() ? std::string("any") : function.argTypeNames[index];
+        out += "\n";
+    }
+    if (!function.returnTypeName.empty() && function.returnTypeName != "void") {
+        out += "---@return ";
+        out += function.returnTypeName;
+        out += "\n";
+    }
+    out += "function ";
+    out += cls.name;
+    out += function.isStatic() ? "." : ":";
+    out += name;
+    out += "(";
+    for (std::size_t index = 0; index < function.argTypeNames.size(); ++index) {
+        out += index == 0 ? "" : ", ";
+        out += "arg";
+        out += std::to_string(index);
+    }
+    out += ") end\n\n";
+}
+
+} // namespace
+
+std::string buildLuaAnnotationStubs()
+{
+    std::string out = "-- Generated from the script registry. Do not edit: register the member instead.\n\n";
+
+    ClassRegistry::instance().forEachClass(
+        [&out](const Class& cls)
+        {
+            TypeExport& entry = exportOf(cls.typeIndex);
+            if (entry.methods.empty() && entry.fields.empty()) {
+                return;
+            }
+            out += "---@class ";
+            out += cls.name;
+            out += "\n";
+            out += cls.name;
+            out += " = {}\n\n";
+            for (const auto& [name, field] : entry.fields) {
+                out += "---@field ";
+                out += name;
+                out += " ";
+                out += annotationTypeOf(field.property != nullptr ? field.property->typeIndex : 0);
+                out += "\n";
+            }
+            out += "\n";
+            for (const auto& [name, method] : entry.methods) {
+                if (method.function != nullptr) {
+                    appendMethodStub(out, cls, *method.function, name);
+                }
+            }
+        });
+
+    // Module functions belong to no object, so they cannot be reached by walking classes.
+    std::map<std::string, std::vector<const ScriptModuleFunction*>> modules;
+    forEachModuleFunction(
+        [&modules](const ScriptModuleFunction& function) { modules[function.module].push_back(&function); });
+    for (const auto& [module, functions] : modules) {
+        out += "---@class ";
+        out += module;
+        out += "\n";
+        out += module;
+        out += " = {}\n\n";
+        for (const ScriptModuleFunction* function : functions) {
+            out += "---@return any\nfunction ";
+            out += module;
+            out += ".";
+            out += function->name;
+            out += "(";
+            for (std::size_t index = 0; index < function->argumentTypes.size(); ++index) {
+                out += index == 0 ? "" : ", ";
+                out += "arg";
+                out += std::to_string(index);
+            }
+            out += ") end\n\n";
+        }
+    }
+    return out;
+}
+
 std::vector<std::string> duplicateMethodNames()
 {
     return refusedMethodNames();

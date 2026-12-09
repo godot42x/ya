@@ -170,6 +170,12 @@ YA_CORE_API void setScriptExportFilter(ScriptExportFilter filter);
 /// a "may scripts call this" decision is made.
 [[nodiscard]] YA_CORE_API bool isScriptExportable(const Class& cls, std::string_view memberName);
 
+/// Lua annotation stubs built from the registry itself: every class a script can reach, its
+/// methods, their parameter and return type names, plus the module functions that belong to no
+/// object. The registry IS the documentation -- nothing here is written by hand, so a registered
+/// member cannot be missing from the stubs because someone forgot to update a second file.
+[[nodiscard]] YA_CORE_API std::string buildLuaAnnotationStubs();
+
 /// Names the registry refused because two functions claimed one script name, as "Type::method".
 /// A script name has no overload resolution, so a second registration would silently pick one and
 /// leave the other unreachable from every language; the first stays and the conflict is reported
