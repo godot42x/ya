@@ -1,4 +1,6 @@
 #pragma once
+#include "Core/System/VirtualFileSystem.h"
+
 #include <atomic>
 #include <cstdint>
 #include <filesystem>
@@ -185,6 +187,10 @@ struct IShaderProcessor
         intermediateStoragePath = std::move(intermediateRoot);
     }
 
+    /// Where this processor keeps its intermediates. The layer that owns the cache reads the path
+    /// from here instead of carrying a second copy of it.
+    [[nodiscard]] const stdpath& intermediateStorageRoot() const { return intermediateStoragePath; }
+
 
   protected:
     // ShaderScriptProcessor() {}
@@ -291,6 +297,30 @@ struct YA_RHI_API ShaderStorage
         _loadObserver = std::move(observer);
     }
 
+    /// Debug aid: `YA_DUMP_SPV=<dir>` writes each stage's SPIR-V beside the cache, so a binding claim
+    /// can be read off the actual artifact instead of inferred from an experiment. Unset means no I/O
+    /// at all, and the compile primitive itself stays free of file side effects.
+    static void dumpStagesIfRequested(const std::string& cacheKey, const stage2spirv_t& stages)
+    {
+        const char* root = std::getenv("YA_DUMP_SPV");
+        if (root == nullptr || *root == '\0') {
+            return;
+        }
+        VirtualFileSystem* vfs = VirtualFileSystem::get();
+        if (vfs == nullptr) {
+            return;
+        }
+        std::string base = cacheKey;
+        std::replace(base.begin(), base.end(), '/', '_');
+        for (const auto& entry : stages) {
+            const auto& ir = entry.second;
+            const std::string path = std::string(root) + "/" + base + ".stage" +
+                                     std::to_string(static_cast<int>(entry.first)) + ".spv";
+            vfs->saveToFile(path, std::string_view(reinterpret_cast<const char*>(ir.data()),
+                                                   ir.size() * sizeof(ir.front())));
+        }
+    }
+
     [[nodiscard]] std::shared_ptr<const stage2spirv_t> load(const ShaderDesc& ci, EShaderProcessMode mode = EShaderProcessMode::UseCache)
     {
         const auto cacheKey = ci.cacheKey();
@@ -320,7 +350,9 @@ struct YA_RHI_API ShaderStorage
             throw std::runtime_error(std::format("Failed to process shader: {}", cacheKey));
         }
 
-        auto compiled = std::make_shared<stage2spirv_t>(std::move(*opt));
+        stage2spirv_t stages = std::move(*opt);
+        dumpStagesIfRequested(cacheKey, stages);
+        auto compiled = std::make_shared<stage2spirv_t>(std::move(stages));
         {
             std::lock_guard lock(_cacheMutex);
             _shaderCache[cacheKey] = compiled;
