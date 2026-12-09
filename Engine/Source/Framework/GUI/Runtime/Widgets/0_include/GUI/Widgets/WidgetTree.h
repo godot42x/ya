@@ -422,6 +422,12 @@ struct YA_GUI_API WidgetTree final
     /// nest one dispatch inside another.
     [[nodiscard]] bool isDispatchingEvent() const { return _dispatchDepth != 0; }
 
+    /// Activate `button` the way a focused Enter does, through this tree.
+    /// Injection is a real entry point (automation drives it), so it lives on the
+    /// tree rather than in one caller. Throws when the tree is already dispatching:
+    /// a nested dispatch would run against the outer event's diagnosis.
+    void injectClick(UIElement& button);
+
     // === Drag & drop (source-local) ===
     /// Whether this tree is the source of the host drag session. The unique
     /// session identity (source vs hover window) lives on GUIDragRouter.

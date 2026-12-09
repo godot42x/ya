@@ -802,17 +802,15 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
             if (!tree) {
                 throw Error(std::format("ui.click: '{}' in '{}' is not in a tree", widgetName, entryId));
             }
-            // Injecting a click from inside a widget callback would nest one
-            // dispatch inside another; say so instead of letting it silently
-            // rewrite the outer route diagnosis.
-            if (tree->isDispatchingEvent()) {
-                throw Error("ui.click: cannot inject while the tree is dispatching an event; "
-                            "submit the click from outside the callback");
+            // The injection itself (and its dispatch-time refusal) lives on the
+            // tree: automation is a real driver of this entry point, not a caller
+            // that has to re-implement the guard.
+            try {
+                tree->injectClick(*button);
             }
-            tree->setFocus(button);
-            KeyPressedEvent enter{};
-            enter._keyCode = EKey::Enter;
-            (void)tree->dispatchEvent(enter, WidgetEventContext{});
+            catch (const ScriptApiRegistry::Error& error) {
+                throw Error(std::format("ui.click: {}", error.what()));
+            }
             return Json{{"clicked", true}, {"entry", entryId}, {"widget", widgetName}};
         });
 

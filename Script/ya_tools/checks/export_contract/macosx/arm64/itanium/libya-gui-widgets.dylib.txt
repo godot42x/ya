@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (1104) ---
+# --- function (1105) ---
 ya::ActionMap::define(ya::FAction)
 ya::ActionMap::dispatchKey(ya::KeyPressedEvent const&, bool)
 ya::ActionMap::enabled(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
@@ -986,6 +986,7 @@ ya::WidgetTree::getPointerPath() const
 ya::WidgetTree::hasModalPopup() const
 ya::WidgetTree::hitTestAt(ya::UIElement*, glm::vec<2, float, (glm::qualifier)0> const&, bool, ya::UIElement*, ya::UIPresentationPolicy const*)
 ya::WidgetTree::hoverOwnerAlongPath(ya::UIElement*, glm::vec<2, float, (glm::qualifier)0> const&)
+ya::WidgetTree::injectClick(ya::UIElement&)
 ya::WidgetTree::invalidateLayout(ya::EWidgetLayoutInvalidation)
 ya::WidgetTree::layout()
 ya::WidgetTree::markSubtreeMembership(ya::UIElement*, ya::WidgetTree*)

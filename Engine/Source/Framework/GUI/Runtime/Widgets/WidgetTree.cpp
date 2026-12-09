@@ -4,6 +4,7 @@
 
 #include "Core/Event.h"
 #include "Core/KeyCode.h"
+#include "Core/Scripting/ScriptApiRegistry.h"
 #include "Core/Log.h"
 #include "Core/Profiling/PerfState.h"
 #include "Core/Profiling/Profiling.h"
@@ -1714,6 +1715,19 @@ void WidgetTree::repairPointerSession(std::string_view where)
         _captured = nullptr;
         ++_pointerSessionRecoveries;
     }
+}
+
+void WidgetTree::injectClick(UIElement& button)
+{
+    if (isDispatchingEvent()) {
+        throw ScriptApiRegistry::Error(
+            "cannot inject a click while the tree is dispatching an event; "
+            "submit the click from outside the callback");
+    }
+    setFocus(&button);
+    KeyPressedEvent enter{};
+    enter._keyCode = EKey::Enter;
+    (void)dispatchEvent(enter, WidgetEventContext{});
 }
 
 void WidgetTree::beginRouteTrace(EWidgetRoutePolicy policy, UIElement* target)
