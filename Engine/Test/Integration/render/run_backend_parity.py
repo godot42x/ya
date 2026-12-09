@@ -27,6 +27,30 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 
+# The backend a run actually brought up, read from a line only that backend prints.
+# --render-api names a backend; these lines are the only proof the run obeyed it.
+# A stale selector (the YA_RHI env var died in aa641c95b) made both "backends" the
+# build default, so every cross-backend number was a backend compared with itself.
+BACKEND_MARKERS = {
+    "vulkan": "Vulkan instance created successfully",
+    "opengl": "GL device up:",
+}
+
+
+def assert_backend(log_path, body, backend):
+    """Fail unless the log shows the requested backend came up and the other one did not."""
+    markers = {name: marker in body for name, marker in BACKEND_MARKERS.items()}
+    if not markers[backend]:
+        other = [name for name, seen in markers.items() if seen and name != backend]
+        detail = f" (this run brought up {other[0]})" if other else " (no backend marker at all)"
+        raise RuntimeError(f"{backend}: --render-api={backend} was not honoured{detail}; see {log_path}")
+    for name, seen in markers.items():
+        if name != backend and seen:
+            raise RuntimeError(
+                f"{backend}: log also shows {name} coming up, so the run did not run one backend; "
+                f"see {log_path}")
+
+
 def write_json(path, document):
     path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
 
@@ -92,7 +116,9 @@ def capture(root, out, backend, repeat, pipeline, frame, warmup, project, settle
         f"--screenshot-frame={frame}",
         f"--screenshot-warmup-frames={warmup}", f"--screenshot-settle-frames={settle_frames}",
         "--screenshot-target=viewport", f"--screenshot={output}",
-        "--max-lifetime-seconds=90", "--log-level=warn",
+        # INFO, not warn: the backend identity lines are INFO, and the self-check below
+        # has to be able to read which backend actually came up.
+        "--max-lifetime-seconds=90", "--log-level=info",
     ]
     started = time.monotonic()
     env = os.environ.copy()
@@ -114,6 +140,7 @@ def capture(root, out, backend, repeat, pipeline, frame, warmup, project, settle
     if code != 0 or not output.is_file():
         raise RuntimeError(f"{backend} exit={code}, screenshot={output.is_file()}; see {log_path}")
     body = re.sub(r"\x1b\[[0-9;]*m", "", log_path.read_text(encoding="utf-8", errors="replace"))
+    assert_backend(log_path, body, backend)
     findings = [line for line in body.splitlines() if any(marker in line for marker in
                 ("[Error]", "[ERROR]", "VUID-", "GL_INVALID", "GLD_", "unloadable", "mip generation failed"))]
     # A texture the backend could not take is silently substituted, and a substituted texture is not
