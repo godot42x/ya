@@ -50,7 +50,8 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     # stb's filename API only: the *\_to_mem / *\_to_func / *\_from_memory forms hand
     # over and take back memory, which is exactly the shape this rule wants.
     ("stb image write", re.compile(r"\bstbi_write_(?!\w+_to_(?:mem|func))\w+\s*\(")),
-    ("stb image read", re.compile(r"\bstbi_load\w*\s*\(|\bstbi_loadf\s*\(")),
+    # The *_from_memory readers decode bytes already in hand (the shape this rule wants), so they are not a bypass.
+    ("stb image read", re.compile(r"\bstbi_load(?:f)?(?!\w*_from_memory)\w*\s*\(")),
     # stb_vorbis spells its file entry points the same way: they open a narrow
     # fopen() and decode straight from it. The _memory forms take the bytes.
     ("stb vorbis read", re.compile(r"\bstb_vorbis_(?:decode|open)_filename\s*\(|\bstb_vorbis_open_file\s*\(")),
@@ -99,12 +100,8 @@ BASELINE: dict[str, str] = {
         "creates the directory before a VFS asset write",
     "Engine/Source/Framework/Resource/Core/Meta/AssetMeta.cpp":
         "creates the meta directory before a VFS asset write",
-    "Engine/Source/Framework/Resource/Texture/AssetTextureHelpers.cpp":
-        "stbi_loadf for HDR import; converts to a VFS read + decode from memory",
     "Engine/Source/Framework/App/Control/BmpDiff.cpp":
         "writes BMP diffs; converts to the image writer owner",
-    "Engine/Source/Applications/GameEditor/0_include/GameEditor/Resource/AssetFile.h":
-        "binary asset writer predates the rule; converts to a buffer + saveToFile",
     "Engine/Source/Applications/GameEditor/UI/Dock/EditorLayoutLibrary.cpp":
         "editor layout files are physical per-user paths, not mounted assets",
     "Engine/Source/Applications/GameEditor/UI/Ops/EditorPrefabOps.cpp":
@@ -158,6 +155,10 @@ def selftest() -> int:
     vfs_ok = "vfs->saveToFile(path, data);"
     stb_path = 'stbi_write_png(path, w, h, 4, data, stride);'
     stb_mem = "stbi_write_png_to_func(append, &buf, w, h, 4, data, stride);"
+    stbi_read_path = 'stbi_load(path.c_str(), &w, &h, &ch, 4);'
+    stbi_read_path_hdr = 'float* p = stbi_loadf(path.c_str(), &w, &h, &ch, 4);'
+    stbi_read_mem = 'stbi_uc* p = stbi_load_from_memory(bytes.data(), n, &w, &h, &ch, 4);'
+    stbi_read_mem_hdr = 'float* p = stbi_loadf_from_memory(bytes.data(), n, &w, &h, &ch, 4);'
     vorbis_path = 'stb_vorbis_decode_filename(path.c_str(), &channels, &freq, &decoded);'
     vorbis_mem = "stb_vorbis_decode_memory(bytes.data(), size, &channels, &freq, &decoded);"
     cases = (
@@ -166,6 +167,10 @@ def selftest() -> int:
         (scan_text(vfs_ok), 0, "a VFS call is clean"),
         (scan_text(stb_path), 1, "stb's filename writer is reported"),
         (scan_text(stb_mem), 0, "stb's memory writer is not"),
+        (scan_text(stbi_read_path), 1, "stb's filename reader is reported"),
+        (scan_text(stbi_read_path_hdr), 1, "stb's filename HDR reader is reported"),
+        (scan_text(stbi_read_mem), 0, "stb's memory reader is not"),
+        (scan_text(stbi_read_mem_hdr), 0, "stb's memory HDR reader is not"),
         (scan_text(vorbis_path), 1, "stb_vorbis's filename decoder is reported"),
         (scan_text(vorbis_mem), 0, "stb_vorbis's memory decoder is not"),
     )

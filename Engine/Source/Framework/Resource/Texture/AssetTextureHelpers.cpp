@@ -555,8 +555,20 @@ AssetManager::TextureMemoryBlock decodeTextureToMemory(const AssetManager::Resol
 
     const auto& ioPath = settings.sourceInfo.ioFilepath;
 
+    // Read the source bytes through the VFS door, then decode in memory: stb's filename loader itself just reads
+    // the whole file and calls the same image decoder, so this is byte-for-byte the same pixels without a raw open.
+    std::string        imageBytes;
+    VirtualFileSystem* vfs = VirtualFileSystem::get();
+    if (vfs == nullptr || !vfs->readFileToString(ioPath, imageBytes) || imageBytes.empty()) {
+        YA_CORE_ERROR("decodeTextureToMemory: cannot read '{}' (io='{}')", settings.sourceInfo.filepath, ioPath);
+        result.error = "Failed to read texture bytes";
+        return result;
+    }
+    const stbi_uc* imageData = reinterpret_cast<const stbi_uc*>(imageBytes.data());
+    const int      imageSize = static_cast<int>(imageBytes.size());
+
     if (settings.payloadType == AssetManager::ETexturePayloadType::U8) {
-        stbi_uc* raw = stbi_load(ioPath.c_str(), &width, &height, &channels, desiredChannels);
+        stbi_uc* raw = stbi_load_from_memory(imageData, imageSize, &width, &height, &channels, desiredChannels);
         if (!raw) {
             YA_CORE_ERROR("decodeTextureToMemory: Failed to load '{}' (io='{}')", settings.sourceInfo.filepath, ioPath);
             result.error       = "Failed to load texture bytes";
@@ -572,7 +584,7 @@ AssetManager::TextureMemoryBlock decodeTextureToMemory(const AssetManager::Resol
         return result;
     }
 
-    float* rawFloat = stbi_loadf(ioPath.c_str(), &width, &height, &channels, desiredChannels);
+    float* rawFloat = stbi_loadf_from_memory(imageData, imageSize, &width, &height, &channels, desiredChannels);
     if (!rawFloat) {
         YA_CORE_ERROR("decodeTextureToMemory: Failed to load HDR texture '{}' (io='{}')", settings.sourceInfo.filepath, ioPath);
         result.error       = "Failed to load HDR texture bytes";

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Base.h"
+#include "Core/System/VirtualFileSystem.h"
 
 namespace ya
 {
@@ -46,22 +47,14 @@ struct FAssetFile
         }
     }
 
+  public:
+    /// Serialize the header through the VFS door (the same save path every asset write uses). The byte layout is
+    /// unchanged from the old raw stream: just the MAGIC_NUMBER prefix.
     bool writeToFile() const
     {
-        std::ofstream file(_filepath, std::ios::binary);
-        if (!file.is_open()) {
-            return false;
-        }
-        file.write(reinterpret_cast<const char *>(&MAGIC_NUMBER), sizeof(MAGIC_NUMBER));
-        auto typeHash = std::hash<std::string>{}(fileType);
-
-        // file.write(std::to_string(typeHash).c_str(), sizeof(typeHash));
-        // file.write(std::to_string(_data.size()).c_str(), sizeof(uint32_t));
-        // file << _data;
-        // file.write("END", sizeof("END")); // Optional: end marker
-
-        file.close();
-        return true;
+        const std::string buffer(reinterpret_cast<const char*>(&MAGIC_NUMBER), sizeof(MAGIC_NUMBER));
+        VirtualFileSystem* vfs = VirtualFileSystem::get();
+        return vfs != nullptr && vfs->saveToFile(_filepath, buffer);
     }
 };
 
