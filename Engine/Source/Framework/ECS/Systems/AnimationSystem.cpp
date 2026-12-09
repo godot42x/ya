@@ -69,16 +69,24 @@ void SkeletonAnimationSystem::onUpdate(float deltaTime)
             return;
         }
 
-        if (animator.playing) {
-            animator._time += static_cast<double>(deltaTime) * static_cast<double>(animator.speed) *
-                              resolveTicksPerSecond(*clip);
+        // The playhead policy (Once clamps / Loop wraps / FixedFrame holds) lives
+        // on the component as a pure function; the system only moves the clock and
+        // samples at the time it returns.
+        const double nextTime = AnimatorComponent::advancePlayhead(
+            animator._time, animator.mode, animator.playing, animator.fixedTime,
+            static_cast<double>(deltaTime), animator.speed, resolveTicksPerSecond(*clip), clip->duration);
+        if (nextTime != animator._time) {
+            animator._time = nextTime;
             animator.invalidatePose();
         }
         if (!animator.isPoseDirty()) {
             return;
         }
 
-        SkeletonAnimationSampler::samplePose(*animator._skeleton, *clip, animator._time, animator.loop,
+        // Only Loop wraps at sample time; Once/FixedFrame evaluate at a clamped
+        // time already, so they sample with loop=false.
+        const bool sampleLoop = animator.mode == EAnimatorPlayMode::Loop;
+        SkeletonAnimationSampler::samplePose(*animator._skeleton, *clip, animator._time, sampleLoop,
                                              animator._pose);
         animator.markPoseClean();
     });
