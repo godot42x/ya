@@ -18,6 +18,7 @@
 #include "RHI/Core/ImageResource.h"
 #include "RHI/Render.h"
 #include "RHI/Shader.h"
+#include "RHI/ShaderSlang/Processor.h"
 #include "Render2D/ScreenDraw.h"
 #include "Render2D/ScreenDrawSession.h"
 
@@ -214,6 +215,7 @@ bool prepareGpuShotDevice()
         ya::ShaderProcessorFactory()
             .withShaderStoragePath("Engine/Shader/Slang")
             .withCachedStoragePath("Engine/Intermediate/Shader/Slang")
+            .withProcessorFactory(&::ya::shader_slang::makeProcessor)
             .FactoryNew());
 
     gGpuShotDevice.render.reset(ya::IRender::create(createInfo));

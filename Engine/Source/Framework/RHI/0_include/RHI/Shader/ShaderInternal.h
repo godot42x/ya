@@ -42,7 +42,7 @@ YA_RHI_API std::filesystem::path resolveShaderCachePath(const std::filesystem::p
 YA_RHI_API bool        isValidSpirvModule(const std::vector<ShaderStageIr>& spirv);
 YA_RHI_API bool        loadShaderDiskCache(const std::filesystem::path& cachePath, uint64_t expectedHash, ShaderStageSpirvMap& outSpvMap);
 YA_RHI_API bool        saveShaderDiskCache(const std::filesystem::path& cachePath, uint64_t sourceHash, const ShaderStageSpirvMap& spvMap);
-bool                shaderPathExists(std::string_view path);
-bool                readShaderTextFile(std::string_view path, std::string& output);
+YA_RHI_API bool        shaderPathExists(std::string_view path);
+YA_RHI_API bool        readShaderTextFile(std::string_view path, std::string& output);
 
 } // namespace ya::shader_internal

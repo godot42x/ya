@@ -4,6 +4,7 @@
 #include "RHI/NativeWindow.h"
 #include "RHI/Render.h"
 #include "RHI/Shader.h"
+#include "RHI/ShaderSlang/Processor.h"
 
 #include <gtest/gtest.h>
 
@@ -142,6 +143,7 @@ class GLViewportOrientationTest : public ::testing::Test
         _storage = std::make_shared<ShaderStorage>(ShaderProcessorFactory()
                                                        .withShaderStoragePath(_root.generic_string())
                                                        .withCachedStoragePath((_root / "cache").generic_string())
+                                                       .withProcessorFactory(&::ya::shader_slang::makeProcessor)
                                                        .FactoryNew());
         _render->setShaderStorage(_storage);
         ASSERT_TRUE(_render->init(ci));

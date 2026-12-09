@@ -1,4 +1,4 @@
-#include "RHI/Shader.h"
+#include "RHI/ShaderSlang/Processor.h"
 
 #include "RHI/Shader/ShaderInternal.h"
 
@@ -18,6 +18,23 @@ namespace ya
 {
 namespace
 {
+
+/// The compile-side processor. Private to this target on purpose: outside code names the factory
+/// below, so no header of the portable layer has to mention a compiler.
+struct SlangProcessor final : IShaderProcessor
+{
+  public:
+    std::optional<stage2spirv_t>      process(const ShaderDesc& ci, EShaderProcessMode mode = EShaderProcessMode::UseCache) override;
+    ShaderReflection::ShaderResources reflect(EShaderStage::T stage, const std::vector<ir_t>& spirvData) override;
+
+  private:
+    bool compileToSpv(std::string_view source,
+                      std::string_view filePath,
+                      std::string_view entryName,
+                      EShaderStage::T  stage,
+                      const std::vector<std::string>& defines,
+                      std::vector<ir_t>&              outSpv);
+};
 
 /// The identity of the compiler that materialises a module, as the disk cache needs it: a Slang
 /// build emits different SPIR-V for the same sources, so a payload cached before an upgrade is a
@@ -112,7 +129,6 @@ struct SlangVfsFileSystem : public ISlangFileSystem
     std::atomic<uint32_t> _refCount{1};
 };
 
-} // namespace
 
 bool SlangProcessor::compileToSpv(std::string_view                source,
                                   std::string_view                filePath,
@@ -460,6 +476,19 @@ std::optional<SlangProcessor::stage2spirv_t> SlangProcessor::process(const Shade
     }
 
     return {std::move(ret)};
+}
+
+ShaderReflection::ShaderResources SlangProcessor::reflect(EShaderStage::T stage, const std::vector<ir_t>& spirvData)
+{
+    // Reflection is the RHI's shared implementation: only the debug name comes from here.
+    return ShaderReflection::reflectSpirvCross(stage, spirvData, curFileName);
+}
+
+} // namespace
+
+std::shared_ptr<IShaderProcessor> shader_slang::makeProcessor()
+{
+    return std::make_shared<SlangProcessor>();
 }
 
 } // namespace ya

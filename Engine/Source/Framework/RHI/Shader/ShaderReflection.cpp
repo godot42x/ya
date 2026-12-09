@@ -395,9 +395,4 @@ MergedResources merge(const std::vector<ShaderResources>& stageResources)
 
 } // namespace ShaderReflection
 
-ShaderReflection::ShaderResources SlangProcessor::reflect(EShaderStage::T stage, const std::vector<ir_t>& spirvData)
-{
-    return ShaderReflection::reflectSpirvCross(stage, spirvData, curFileName);
-}
-
 } // namespace ya

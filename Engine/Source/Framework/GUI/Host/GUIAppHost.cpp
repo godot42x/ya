@@ -23,6 +23,7 @@
 #include "RHI/Render.h"
 #include "RHI/RenderDefines.h"
 #include "RHI/Shader.h"
+#include "RHI/ShaderSlang/Processor.h"
 #include "GUI/Host/OsClipboard.h"
 #include "RHI/NativeWindow.h"
 #include "Core/Os/OsCursor.h"
@@ -630,6 +631,7 @@ bool GUIWindowHost::init()
         ShaderProcessorFactory()
             .withShaderStoragePath("Engine/Shader/Slang")
             .withCachedStoragePath("Engine/Intermediate/Shader/Slang")
+            .withProcessorFactory(&::ya::shader_slang::makeProcessor)
             .FactoryNew());
 
     // 3. Render backend. This window is a startup surface: it exists before the

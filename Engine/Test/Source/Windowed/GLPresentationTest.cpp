@@ -6,6 +6,7 @@
 #include "RHI/NativeWindow.h"
 #include "RHI/Render.h"
 #include "RHI/Shader.h"
+#include "RHI/ShaderSlang/Processor.h"
 
 #include <gtest/gtest.h>
 #include <array>
@@ -58,6 +59,7 @@ TEST(GLPresentation, SurfaceBuildsAndPresentsAnOffscreenImage)
     auto storage = std::make_shared<ShaderStorage>(ShaderProcessorFactory()
                                                        .withShaderStoragePath("Engine/Shader/Slang")
                                                        .withCachedStoragePath("Engine/Intermediate/Shader/Slang")
+                                                       .withProcessorFactory(&::ya::shader_slang::makeProcessor)
                                                        .FactoryNew());
     render->setShaderStorage(storage);
 

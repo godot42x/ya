@@ -50,6 +50,7 @@ float4 fragMain(GSOut input) : SV_Target
 #include "RHI/NativeWindow.h"
 #include "RHI/Render.h"
 #include "RHI/Shader.h"
+#include "RHI/ShaderSlang/Processor.h"
 
 #include <gtest/gtest.h>
 
@@ -223,6 +224,7 @@ class GLProgramFromDescTest : public ::testing::Test
         return std::make_shared<ShaderStorage>(ShaderProcessorFactory()
                                                    .withShaderStoragePath(shaderRoot)
                                                    .withCachedStoragePath("Engine/Intermediate/Shader/Slang")
+                                                   .withProcessorFactory(&::ya::shader_slang::makeProcessor)
                                                    .FactoryNew());
     }
 

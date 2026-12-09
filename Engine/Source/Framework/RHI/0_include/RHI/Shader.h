@@ -159,7 +159,6 @@ struct ShaderDiskCacheStageHeader
 
 struct IShaderProcessor
 {
-    friend class ShaderProcessorFactory;
     using stdpath = std::filesystem::path;
 
   protected:
@@ -177,6 +176,15 @@ struct IShaderProcessor
     using spirv_ir_t    = std::vector<ir_t>;
     using stage2spirv_t = std::unordered_map<EShaderStage::T, spirv_ir_t>;
 
+    /// Where this processor reads shader source and writes its intermediate cache. Public rather
+    /// than a friend's privilege: a processor can now live in another target, and the factory
+    /// must be able to configure it without reaching into protected state.
+    void setStoragePaths(std::filesystem::path shaderRoot, std::filesystem::path intermediateRoot)
+    {
+        shaderStoragePath       = std::move(shaderRoot);
+        intermediateStoragePath = std::move(intermediateRoot);
+    }
+
 
   protected:
     // ShaderScriptProcessor() {}
@@ -189,36 +197,6 @@ struct IShaderProcessor
     [[nodiscard]] virtual ShaderReflection::ShaderResources reflect(EShaderStage::T stage, const std::vector<ir_t>& spirvData)                      = 0;
 };
 
-// ============================================================
-// SlangProcessor: compiles .slang source files to SPIR-V via
-// the Slang runtime API, and reflects shader resources using
-// SPIRV-Cross.
-// ============================================================
-// MARK: Slang
-struct YA_RHI_API SlangProcessor : public IShaderProcessor
-{
-    friend class ShaderProcessorFactory;
-
-  public:
-    std::optional<stage2spirv_t>      process(const ShaderDesc& ci, EShaderProcessMode mode = EShaderProcessMode::UseCache) override;
-    ShaderReflection::ShaderResources reflect(EShaderStage::T stage, const std::vector<ir_t>& spirvData) override;
-
-  private:
-    // Compile a single .slang source file + entry point to SPIR-V.
-    // `source`    – full source text (read from VFS)
-    // `filePath`  – path used for error messages and #include resolution
-    // `entryName` – entry point function name (e.g. "vertMain")
-    // `stage`     – shader stage
-    // `defines`   – preprocessor macro definitions
-    // `outSpv`    – output SPIR-V words
-    bool compileToSpv(std::string_view source,
-                      std::string_view filePath,
-                      std::string_view entryName,
-                      EShaderStage::T  stage,
-                      const std::vector<std::string>& defines,
-                      std::vector<ir_t>&              outSpv);
-};
-
 
 // ============================================================
 // CacheOnlyProcessor: serves modules from the on-disk cache and
@@ -228,8 +206,6 @@ struct YA_RHI_API SlangProcessor : public IShaderProcessor
 // ============================================================
 struct YA_RHI_API CacheOnlyProcessor : public IShaderProcessor
 {
-    friend class ShaderProcessorFactory;
-
   public:
     /// `cacheRoot` is the directory the cache lives under (the processor appends `Slang/`).
     explicit CacheOnlyProcessor(std::filesystem::path cacheRoot = {});
@@ -431,14 +407,18 @@ class ShaderProcessorFactory
         return *this;
     }
 
-    /// Construct the engine's shader processor. Slang is the default; an injected factory
-    /// replaces it (the packaged cache-only run does exactly that).
+    /// Construct the engine's shader processor.
+    ///
+    /// The default is the cache-only reader: the portable layer does not link a compiler, so a
+    /// caller that wants one compiles nothing until it injects the Slang processor
+    /// (`ShaderSlang/Processor.h`). A run that ships its cache needs no injection at all; a run
+    /// that expects to compile and forgot to inject says so by name when the first module is
+    /// missing from the cache.
     std::shared_ptr<IShaderProcessor> FactoryNew()
     {
-        auto processor = processorFactory ? processorFactory() : std::make_shared<SlangProcessor>();
+        auto processor = processorFactory ? processorFactory() : std::make_shared<CacheOnlyProcessor>();
         if (processor) {
-            processor->shaderStoragePath       = shaderStoragePath;
-            processor->intermediateStoragePath = cachedStoragePath;
+            processor->setStoragePaths(shaderStoragePath, cachedStoragePath);
         }
         return processor;
     }

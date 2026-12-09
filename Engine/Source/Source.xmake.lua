@@ -151,6 +151,9 @@ includes("./Framework/RHI/xmake.lua")
 -- already-compiled SPIR-V and its output is source, so neither the GL backend
 -- nor Slang is a dependency of it.
 includes("./Framework/RHI/ShaderGLSL/xmake.lua")
+-- The Slang compiler. It sits above the RHI (the RHI defines the processor interface and ships
+-- the cache-only one), so only a caller that compiles at runtime links it.
+includes("./Framework/RHI/ShaderSlang/xmake.lua")
 includes("./Framework/Render/Resources/xmake.lua")
 includes("./Framework/Render/Render2D/xmake.lua")
 includes("./Framework/App/Kernel/xmake.lua")

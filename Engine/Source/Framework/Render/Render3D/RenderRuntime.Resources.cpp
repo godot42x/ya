@@ -1,5 +1,6 @@
 #include "Render3D/RenderRuntime.h"
 
+#include "RHI/ShaderSlang/Processor.h"
 #include "Render3D/Common/RenderRuntimeHostServices.h"
 #include "Render3D/Profile/RenderProfile.h"
 #include "Render3D/Services/DebugRenderSystem.h"
@@ -112,6 +113,7 @@ void RenderRuntime::initShaderSystems(const InitDesc& desc)
     _shaderStorage = std::make_shared<ShaderStorage>(ShaderProcessorFactory()
                                                          .withShaderStoragePath(kShaderRoot)
                                                          .withCachedStoragePath(kShaderCacheRoot)
+                                                         .withProcessorFactory(&::ya::shader_slang::makeProcessor)
                                                          .FactoryNew());
 
     // Before preloadAsync, not after: a description is registered by being loaded, so a service

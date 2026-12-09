@@ -16,5 +16,7 @@ target("ya-ui-render")
     -- ya-gui-widgets carries WidgetTree, UIDocument, UITypeRegistry and the dump.
     add_deps("ya-foundation-core", "ya-gui-widgets", "ya-gui-compose")
     add_deps("ya-render-2d", "ya-render-resources", "ya-rhi")
+    -- Compiles the Sprite2D shaders at startup.
+    add_deps("ya-shader-slang")
     ya_add_rhi_backend_deps()
     add_packages("glm", "nlohmann_json", "cxxopts")

@@ -35,10 +35,10 @@ target("ya-rhi")
     -- inherited a Vulkan dependency it can never use.
     add_packages("vulkansdk", {
         public = true,
-        -- slang stays: RHI/Shader.cpp creates the global session that turns a
-        -- shader source into the module's bytecode. Only the loader is a
-        -- backend's own business.
-        links  = { "slang", "spirv-cross-core", "spirv-cross-util", "spirv-cross-reflect" }
+        -- No slang: the compiler lives in ya-shader-slang. What stays here is reflection,
+        -- which is part of the RHI's own contract (a resource description comes from SPIR-V).
+        -- Only the loader is a backend's own business.
+        links  = { "spirv-cross-core", "spirv-cross-util", "spirv-cross-reflect" }
     })
     add_packages("libsdl3")
     -- Regenerates Engine/Shader/*/Generated when shader sources change.

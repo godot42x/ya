@@ -90,6 +90,19 @@ TEST(CacheOnlyProcessorTest, RefusesARecompileBecauseItHasNoCompiler)
         << "a cache-only processor must not pretend to rebuild a module";
 }
 
+TEST(ShaderProcessorFactoryTest, TheDefaultProcessorCannotCompile)
+{
+    // The portable layer links no compiler, so an un-injected factory must hand back the
+    // cache-only reader. A caller that needs compilation injects it and says so.
+    auto processor = ShaderProcessorFactory()
+                         .withShaderStoragePath("Engine/Shader/Slang")
+                         .withCachedStoragePath("Intermediate/Shader")
+                         .FactoryNew();
+
+    ASSERT_NE(processor, nullptr);
+    EXPECT_NE(dynamic_cast<CacheOnlyProcessor*>(processor.get()), nullptr);
+}
+
 TEST(ShaderProcessorFactoryTest, AnInjectedFactoryReplacesTheCompiler)
 {
     auto injected = std::make_shared<StandInProcessor>();

@@ -18,6 +18,8 @@ target("ya-render-3d")
         "ya-render-graph", "ya-scene-2d",
         { public = true })
     add_deps("ya-ecs-core", "ya-ecs-systems", "ya-render-2d")
+    -- The runtime builds its own ShaderStorage, and that storage compiles Slang source.
+    add_deps("ya-shader-slang")
     -- Implementation-only deps: scene data/lifecycle and the backend builtin.
     -- ya-render-2d is the low-level 2D batcher whose GPU resources are
     -- device-lifetime managed by RenderPipelineController (see its init/shutdown);

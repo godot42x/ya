@@ -16,6 +16,9 @@ target("ya-gui-host")
     add_headerfiles("**.h")
     add_deps("ya-foundation-core", "ya-rhi", "ya-app-kernel", "ya-app-control", { public = true })
     add_deps("ya-render-resources", "ya-render-2d", "ya-gui-widgets", "ya-gui-compose", { public = true })
+    -- The host compiles the GUI shaders itself, so it is one of the few consumers that needs the
+    -- Slang compiler target rather than only the RHI's processor interface.
+    add_deps("ya-shader-slang")
     ya_add_rhi_backend_deps()
     add_packages("stb")
     add_packages("libsdl3")
