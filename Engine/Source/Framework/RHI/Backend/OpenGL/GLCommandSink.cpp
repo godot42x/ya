@@ -1042,13 +1042,7 @@ void GLCommandSink::applyBindDescriptorSets(const CommandDescriptorBinding& bind
         refuseCommand("bindDescriptorSets");
         return;
     }
-    if (!binding.offsets.empty()) {
-        // The RHI declares no dynamic descriptor type, so there is no binding these offsets
-        // could belong to. Applying them positionally would invent an order the caller did
-        // not state.
-        gl::reportUnimplemented("dynamic descriptor offsets");
-        return;
-    }
+
     const std::size_t first  = binding.firstSet;
     const std::size_t needed = first + binding.sets.size();
     if (_descriptorSets.size() < needed) {
@@ -1059,7 +1053,11 @@ void GLCommandSink::applyBindDescriptorSets(const CommandDescriptorBinding& bind
     }
     // One path from a recorded bind to GL state: the pipeline owns which point/unit each
     // (set, binding) got, and the device's helper installs the descriptors there.
-    _render.descriptorHelper().bindDescriptorSets(*_pipeline, _descriptorSets);
+    if (!_render.descriptorHelper().bindDescriptorSets(*_pipeline, _descriptorSets, binding.offsets)) {
+        // The helper refused by name (unwritten descriptor, dynamic-offset count mismatch); the
+        // draw keeps its previous GL binding, which is the state the caller can still see.
+        refuseCommand("bindDescriptorSets");
+    }
 }
 
 void GLCommandSink::applyDispatch(uint32_t, uint32_t, uint32_t)

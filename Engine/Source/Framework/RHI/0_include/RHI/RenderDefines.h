@@ -1170,6 +1170,13 @@ enum T
     UniformBuffer = 0,
     StorageBuffer,
 
+    /// A uniform/storage buffer whose bound range starts at a per-draw offset
+    /// (`CommandBuffer::bindDescriptorSets(..., dynamicOffsets)`). One buffer then serves many
+    /// slots -- a per-model parameter arena is the reason this exists -- instead of one buffer and
+    /// one descriptor write per model.
+    UniformBufferDynamic,
+    StorageBufferDynamic,
+
     Sampler,
     CombinedImageSampler,
     SampledImage,

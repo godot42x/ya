@@ -789,6 +789,10 @@ inline auto toVk(T type) -> VkDescriptorType
         return VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
     case StorageBuffer:
         return VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    case UniformBufferDynamic:
+        return VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
+    case StorageBufferDynamic:
+        return VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC;
     default:
         UNIMPLEMENTED();
     }

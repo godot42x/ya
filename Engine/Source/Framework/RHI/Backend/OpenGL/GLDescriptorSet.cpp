@@ -121,6 +121,29 @@ uint32_t glFlatBindingBase(const DescriptorSetLayoutDesc& layout, uint32_t bindi
     return kAbsentBinding;
 }
 
+std::vector<uint32_t> glDynamicOffsetOrdinals(const std::vector<GLDynamicBinding>& bindings)
+{
+    std::vector<uint32_t> positions(bindings.size(), 0);
+    std::vector<uint32_t> order(bindings.size());
+    for (uint32_t index = 0; index < bindings.size(); ++index) {
+        order[index] = index;
+    }
+    std::sort(order.begin(), order.end(),
+              [&bindings](uint32_t lhs, uint32_t rhs)
+              {
+                  const GLDynamicBinding& a = bindings[lhs];
+                  const GLDynamicBinding& b = bindings[rhs];
+                  if (a.set != b.set) return a.set < b.set;
+                  if (a.binding != b.binding) return a.binding < b.binding;
+                  return a.element < b.element;
+              });
+    std::vector<uint32_t> ordinals(bindings.size(), kNoDynamicOffset);
+    for (uint32_t ordinal = 0; ordinal < order.size(); ++ordinal) {
+        ordinals[order[ordinal]] = ordinal;
+    }
+    return ordinals;
+}
+
 void GLDescriptorHelper::registerDescriptorSet(DescriptorSetHandle set, const DescriptorSetLayoutDesc& layout)
 {
     FSet& data     = _sets[set.ptr];
@@ -288,13 +311,59 @@ bool GLDescriptorHelper::reportBindingError(const char* what, uint32_t set, uint
     return false;
 }
 
-bool GLDescriptorHelper::bindDescriptorSets(const GLGraphicsPipeline& pipeline,
-                                            const std::vector<DescriptorSetHandle>& sets)
+bool GLDescriptorHelper::bindDescriptorSets(const GLGraphicsPipeline&               pipeline,
+                                            const std::vector<DescriptorSetHandle>& sets,
+                                            const std::vector<uint32_t>&            dynamicOffsets)
 {
     if (pipeline.program() == 0) {
         // No program is the state the previous bind left; there is nothing to address.
         return false;
     }
+
+    // Dynamic offsets are positional across the WHOLE bind, ordered by set then binding then
+    // element -- the order the API states. glDynamicOffsetOrdinals resolves that mapping once;
+    // the draw loop then reads it instead of inventing an order of its own.
+    std::vector<GLDynamicBinding> dynamicBindings;
+    for (const GLBufferBinding& binding : pipeline.bufferBindings()) {
+        const auto found = sets.size() > binding.set && sets[binding.set].ptr != nullptr
+                               ? _sets.find(sets[binding.set].ptr)
+                               : _sets.end();
+        if (found == _sets.end() || binding.flatBase == kAbsentBinding) {
+            continue;
+        }
+        const FSet& set = found->second;
+        for (uint32_t element = 0; element < binding.count; ++element) {
+            const uint32_t slot = binding.flatBase + element;
+            if (slot >= set.elements.size()) {
+                continue;
+            }
+            const EPipelineDescriptorType::T type = set.elements[slot].type;
+            if (type == EPipelineDescriptorType::UniformBufferDynamic ||
+                type == EPipelineDescriptorType::StorageBufferDynamic) {
+                dynamicBindings.push_back(GLDynamicBinding{.set = binding.set, .binding = binding.binding, .element = element});
+            }
+        }
+    }
+    if (dynamicBindings.size() != dynamicOffsets.size()) {
+        // Positional, so a mismatch cannot be repaired here: the caller's list would be applied to
+        // the wrong bindings. Refuse the bind by name instead of binding something plausible.
+        YA_CORE_ERROR("GLDescriptorHelper::bindDescriptorSets: {} dynamic offset(s) for {} dynamic binding(s)",
+                      dynamicOffsets.size(),
+                      dynamicBindings.size());
+        return false;
+    }
+    const std::vector<uint32_t> ordinals = glDynamicOffsetOrdinals(dynamicBindings);
+    const auto dynamicOffsetOf = [&dynamicBindings, &ordinals, &dynamicOffsets](uint32_t set, uint32_t binding,
+                                                                                uint32_t element) -> const uint32_t*
+    {
+        for (size_t index = 0; index < dynamicBindings.size(); ++index) {
+            const GLDynamicBinding& candidate = dynamicBindings[index];
+            if (candidate.set == set && candidate.binding == binding && candidate.element == element) {
+                return &dynamicOffsets[ordinals[index]];
+            }
+        }
+        return nullptr;
+    };
 
     GLint maxBlocks = 0;
     GLint maxUnits  = 0;
@@ -344,8 +413,11 @@ bool GLDescriptorHelper::bindDescriptorSets(const GLGraphicsPipeline& pipeline,
                 bound = false;
                 continue;
             }
+            // A dynamic binding's offset shifts the range start; the range length is the layout's.
+            const uint32_t* dynamicOffset = dynamicOffsetOf(binding.set, binding.binding, element);
+            const uint64_t  rangeStart    = descriptor.offset + (dynamicOffset != nullptr ? *dynamicOffset : 0u);
             glBindBufferRange(GL_UNIFORM_BUFFER, point, descriptor.buffer,
-                              static_cast<GLintptr>(descriptor.offset),
+                              static_cast<GLintptr>(rangeStart),
                               static_cast<GLsizeiptr>(descriptor.range));
             YA_GL_PROBE("GLDescriptorSet.bindUniformRange");
         }

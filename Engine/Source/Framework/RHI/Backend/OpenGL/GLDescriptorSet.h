@@ -77,6 +77,20 @@ inline constexpr uint32_t kAbsentBinding = ~0u;
 /// The pipeline owns the mapping (set, binding) -> (uniform block point | texture unit);
 /// this resolves the descriptor data and installs it there. Nothing here guesses at an
 /// index: a binding the pipeline did not declare, or a descriptor that was never
+/// One dynamic binding a bind has to supply an offset for.
+struct GLDynamicBinding
+{
+    uint32_t set     = 0;
+    uint32_t binding = 0;
+    uint32_t element = 0;
+};
+
+/// The ordinal in `dynamicOffsets` each binding addresses, in the order that list is defined by:
+/// ascending set, then binding, then element. Returned parallel to `bindings`; a binding that is
+/// not dynamic gets `kNoDynamicOffset`.
+inline constexpr uint32_t kNoDynamicOffset = 0xffffffffu;
+YA_RHI_GL_API std::vector<uint32_t> glDynamicOffsetOrdinals(const std::vector<GLDynamicBinding>& bindings);
+
 /// written, is a named refusal and the draw keeps its previous GL binding.
 struct YA_RHI_GL_API GLDescriptorHelper final : public IDescriptorSetHelper
 {
@@ -98,7 +112,9 @@ struct YA_RHI_GL_API GLDescriptorHelper final : public IDescriptorSetHelper
     /// Installs every binding \p pipeline declares, reading each one from \p sets (indexed
     /// by set number). \p sets comes from the sink's bind state, so a set bound earlier
     /// is still installed -- GL's bindings are context state, not per-draw.
-    bool bindDescriptorSets(const GLGraphicsPipeline& pipeline, const std::vector<DescriptorSetHandle>& sets);
+    bool bindDescriptorSets(const GLGraphicsPipeline& pipeline,
+                            const std::vector<DescriptorSetHandle>& sets,
+                            const std::vector<uint32_t>&            dynamicOffsets);
 
   private:
     struct FElement

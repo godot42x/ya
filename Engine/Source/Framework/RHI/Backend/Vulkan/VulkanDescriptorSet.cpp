@@ -192,6 +192,8 @@ void VulkanDescriptorHelper::updateDescriptorSets(
         switch (write.descriptorType) {
         case EPipelineDescriptorType::UniformBuffer:
         case EPipelineDescriptorType::StorageBuffer:
+        case EPipelineDescriptorType::UniformBufferDynamic:
+        case EPipelineDescriptorType::StorageBufferDynamic:
             totalBufferInfos += write.bufferInfos.size();
             break;
 
@@ -226,6 +228,8 @@ void VulkanDescriptorHelper::updateDescriptorSets(
         switch (write.descriptorType) {
         case EPipelineDescriptorType::UniformBuffer:
         case EPipelineDescriptorType::StorageBuffer:
+        case EPipelineDescriptorType::UniformBufferDynamic:
+        case EPipelineDescriptorType::StorageBufferDynamic:
         {
             int startIdx = static_cast<int>(bufferInfos.size());
             for (const auto &bufInfo : write.bufferInfos) {
