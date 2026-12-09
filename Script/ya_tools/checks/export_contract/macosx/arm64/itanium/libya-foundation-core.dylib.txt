@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (515) ---
+# --- function (516) ---
 ya::AssetDependencyProducerError::AssetDependencyProducerError(ya::EAssetDependencyProducerError, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::AssetDependencyProducerError::AssetDependencyProducerError(ya::EAssetDependencyProducerError, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::AssetId::generate()
@@ -487,6 +487,7 @@ ya::script::ScriptError::~ScriptError()
 ya::script::addMethod(unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, ya::script::NativeMethod)
 ya::script::addNativeField(unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, ya::script::ScriptNativeField)
 ya::script::addScriptBase(unsigned long long, unsigned long long)
+ya::script::buildLuaAnnotationStubs()
 ya::script::callMethod(ya::script::ScriptRef const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::span<refl::MetaValue const, 18446744073709551615ul>)
 ya::script::callMethod(ya::script::ScriptRef const&, ya::script::ScriptMethod const&, std::__1::span<refl::MetaValue const, 18446744073709551615ul>)
 ya::script::crossesToScripts(unsigned long long)
