@@ -472,10 +472,11 @@ void RuntimeRenderSettingsSection::bindCallbacks()
         if (_bSyncing || !_app || index < 0 || index >= static_cast<int>(_renderAPIOptions.size())) {
             return;
         }
-        // Staging is all this control can do, and it says so on the pending line below: the switch
-        // applies at a frame boundary, and a backend the host window does not present is refused
-        // with a reason instead of being silently dropped.
-        _app->getRenderServices().requestRenderAPIChange(_renderAPIOptions[static_cast<size_t>(index)]);
+        // This dropdown picks the backend for the NEXT launch, not this one. A backend change is a
+        // restart: the running device was created for the window's backend and cannot be retargeted,
+        // so recording the choice is the whole action. The status line below says so and shows what
+        // is running, so the control never reads as "switched".
+        _app->getRenderServices().requestRenderAPIForNextLaunch(_renderAPIOptions[static_cast<size_t>(index)]);
     };
     _renderScale->_onValueChanged = [this](float value) {
         if (_bSyncing || !_app) {
@@ -866,39 +867,25 @@ void RuntimeRenderSettingsSection::sync(const App* app, IRenderSurfaceContext* p
     _pipeline->setSelectedIndex(pipeline, false);
     _pipelinePending->setText(pending ? "(switch pending)" : "");
 
-    // The backend row shows the RUNNING device, and the pending line carries everything a click
-    // could not do: a staged change waiting for a boundary, or the refusal reason. Selecting a
-    // refused backend must not leave the combo looking as if it took effect.
-    const ERenderAPI::T activeAPI  = renderServices.getRenderAPI();
-    const ERenderAPI::T pendingAPI = renderServices.getPendingRenderAPI();
-    const ERenderAPI::T windowAPI  = renderServices.getWindowRenderAPI();
+    // Two facts, two fields. The combo selects the backend for the NEXT launch; the line under it
+    // says what is RUNNING. When they agree only the running value is shown, because a "next launch
+    // X / running X" pair reads as two different states to everyone who is not reading carefully.
+    const ERenderAPI::T runningAPI    = renderServices.getRenderAPI();
+    const ERenderAPI::T nextLaunchAPI = renderServices.getNextLaunchRenderAPI();
     for (size_t i = 0; i < _renderAPIOptions.size(); ++i) {
-        if (_renderAPIOptions[i] == activeAPI) {
+        const ERenderAPI::T candidate = (nextLaunchAPI != ERenderAPI::None) ? nextLaunchAPI : runningAPI;
+        if (_renderAPIOptions[i] == candidate) {
             _renderAPI->setSelectedIndex(static_cast<int>(i), false);
             break;
         }
     }
-    if (pendingAPI != ERenderAPI::None && pendingAPI != activeAPI) {
-        _renderAPIPending->setText(std::format("(switch to {} pending: applies at the next frame boundary, skipping that frame)",
-                                                ERenderAPI::getName(pendingAPI)));
-    }
-    else if (windowAPI != ERenderAPI::None && windowAPI != activeAPI) {
-        _renderAPIPending->setText(std::format("(the host window presents {})", ERenderAPI::getName(windowAPI)));
+    if (nextLaunchAPI != ERenderAPI::None && nextLaunchAPI != runningAPI) {
+        _renderAPIPending->setText(std::format("Running: {}  /  Next launch: {} (restart required)",
+                                                ERenderAPI::getName(runningAPI),
+                                                ERenderAPI::getName(nextLaunchAPI)));
     }
     else {
-        _renderAPIPending->setText("");
-    }
-    for (size_t i = 0; i < _renderAPIOptions.size(); ++i) {
-        const bool bUsable = renderServices.canSwitchRenderAPI(_renderAPIOptions[i]);
-        const bool bActive = _renderAPIOptions[i] == activeAPI;
-        if (!bUsable && !bActive) {
-            // A backend the host window cannot present is refused, not queued: say so where the
-            // user is looking rather than only in the log.
-            _renderAPIPending->setText(std::format("({} cannot be presented by this window: it was created for {})",
-                                                   ERenderAPI::getName(_renderAPIOptions[i]),
-                                                   ERenderAPI::getName(windowAPI)));
-            break;
-        }
+        _renderAPIPending->setText(std::format("Running: {}", ERenderAPI::getName(runningAPI)));
     }
     _renderScale->setValue(renderServices.getRenderScale(), false);
     if (_presentSurface) {

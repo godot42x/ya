@@ -142,8 +142,6 @@ ya::AppAutomationControlService::~AppAutomationControlService()
 ya::AppDesc::init(int, char**)
 ya::AppRenderCoordinator::adoptDisplayedView(ya::App&, ya::SceneViewTask const*, unsigned int)
 ya::AppRenderCoordinator::buildGameRenderFrame(ya::App&, float, unsigned int, ya::SceneViewTask const*)
-ya::AppRenderCoordinator::decideAtFrameHead(ya::RenderRuntime&)
-ya::AppRenderCoordinator::decideForAppliedSwitch(bool)
 ya::AppRenderCoordinator::declareViews(ya::App&, float, ya::SceneRenderScheduler&)
 ya::AppRenderCoordinator::ensureGameUiRecorder()
 ya::AppRenderCoordinator::extractScenes(ya::App&, ya::SceneRenderScheduler&)
@@ -159,7 +157,6 @@ ya::AppRenderCoordinator::~AppRenderCoordinator()
 ya::AppRenderServices::adoptWindowClientSize(ya::Extent2D)
 ya::AppRenderServices::buildRenderTargetCatalog() const
 ya::AppRenderServices::buildViewportSnapshot(ya::Scene*) const
-ya::AppRenderServices::canSwitchRenderAPI(ya::ERenderAPI::T) const
 ya::AppRenderServices::getDebugRenderSettings() const
 ya::AppRenderServices::getDisplayedView() const
 ya::AppRenderServices::getDisplayedViewId() const
@@ -169,7 +166,7 @@ ya::AppRenderServices::getHostRenderSettings() const
 ya::AppRenderServices::getHostSurface() const
 ya::AppRenderServices::getHostSurfaceId() const
 ya::AppRenderServices::getLogicalViewport() const
-ya::AppRenderServices::getPendingRenderAPI() const
+ya::AppRenderServices::getNextLaunchRenderAPI() const
 ya::AppRenderServices::getPendingRenderPipelineKind() const
 ya::AppRenderServices::getPixelDensity() const
 ya::AppRenderServices::getPostprocessColorFormat() const
@@ -196,7 +193,7 @@ ya::AppRenderServices::isRenderDocCaptureTerminal() const
 ya::AppRenderServices::isShadowMappingEnabled() const
 ya::AppRenderServices::requestDebugExports(unsigned long long, bool)
 ya::AppRenderServices::requestDebugRenderSettings(ya::DebugPrimitives::SettingsSnapshot const&)
-ya::AppRenderServices::requestRenderAPIChange(ya::ERenderAPI::T)
+ya::AppRenderServices::requestRenderAPIForNextLaunch(ya::ERenderAPI::T)
 ya::AppRenderServices::requestRenderDocCaptureAfterFrames(unsigned int)
 ya::AppRenderServices::requestRenderDocCaptureEnabled(bool)
 ya::AppRenderServices::requestRenderDocCaptureNextFrame()
@@ -379,6 +376,9 @@ ya::registerAssetScriptApis(ya::ScriptApiRegistry&)
 ya::registerCoreScriptApis(ya::ScriptApiRegistry&)
 ya::registerGameplayScriptFunctions(ya::GameplayScriptContext)
 ya::registerRuntimeScriptNatives()
+ya::render_backend_setting::record(ya::ERenderAPI::T)
+ya::render_backend_setting::stored()
+ya::render_backend_setting::storedName(ya::ERenderAPI::T)
 ya::resolveCommandScene(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&)
 ya::resolveGameUITexture(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::resolveProjectScenePath(ya::App const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)

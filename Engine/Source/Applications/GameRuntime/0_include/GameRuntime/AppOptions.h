@@ -177,6 +177,11 @@ struct YA_GAME_RUNTIME_API AppDesc
     /// the compatible one. Naming a backend is a request: one this build cannot create is refused
     /// at startup by name rather than replaced by another.
     ERenderAPI::T renderAPI = ERenderAPI::None;
+    /// Whether `renderAPI` came from an explicit `--render-api`. The option has a default, so a
+    /// resolved `renderAPI` cannot tell "asked for this" from "nobody said anything"; the startup
+    /// path needs that distinction to let a backend recorded for the next launch win when the
+    /// command line was silent, and to let an explicit `--render-api` win over it when it was not.
+    bool          bRenderAPIExplicit = false;
     /// The render tier this run uses (`--render-tier frontier|compatible`). Every tier is baked
     /// into the binary, so this is a choice, not a build variant; empty keeps the table default.
     std::string   renderTier;

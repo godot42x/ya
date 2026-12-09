@@ -713,12 +713,6 @@ void AppAutomationControlService::handleSetRenderPipeline(App& app, const AppAut
 
 void AppAutomationControlService::handleSetRenderAPI(App& app, const AppAutomationControlServer::RequestPtr& call)
 {
-    auto& services = app.getRenderServices();
-    if (!services.hasRenderRuntime()) {
-        completeCall(call, makeError(*call, "render device is unavailable"));
-        return;
-    }
-
     const auto apiText = call->params.value("api", std::string{});
     ERenderAPI::T target = ERenderAPI::None;
     if (apiText == "vulkan") {
@@ -732,49 +726,32 @@ void AppAutomationControlService::handleSetRenderAPI(App& app, const AppAutomati
         return;
     }
 
-    // The answer says which of the three things happened, because only one of them means the next
-    // frame runs elsewhere: staged (a change is waiting for the boundary), cancelled (the running
-    // backend was named, so nothing is pending), or refused (the request cannot ever apply here, and
-    // `reason` says which gate said no).
-    const ERenderAPI::T active = services.getRenderAPI();
-    const bool          accepted = services.requestRenderAPIChange(target);
-    const ERenderAPI::T pending = services.getPendingRenderAPI();
+    // A backend change is a restart. This records the choice for the NEXT launch and says so; it
+    // never touches the running device, and the running backend is reported back so nobody reads
+    // "recorded" as "switched". No render runtime is required: recording a choice for next time
+    // does not need a device, only the config document.
+    auto&               services = app.getRenderServices();
+    const ERenderAPI::T running  = services.getRenderAPI();
 
-    std::string status;
-    std::string reason;
-    if (!accepted) {
-        status = "refused";
-        if (!services.canSwitchRenderAPI(target)) {
-            if (target != services.getWindowRenderAPI()) {
-                reason = "the host window was created for " + std::string(ERenderAPI::getName(services.getWindowRenderAPI())) +
-                         " and cannot present " + std::string(ERenderAPI::getName(target)) +
-                         "; the host must rebuild the window and call setWindowRenderAPI first";
-            }
-            else {
-                reason = std::string(ERenderAPI::getName(target)) + " is not a backend this build compiles";
-            }
-        }
-        else {
-            reason = "the request was not staged";
-        }
-    }
-    else if (pending == ERenderAPI::None) {
-        status = "cancelled";
-        reason = std::string(ERenderAPI::getName(active)) + " is already the running backend";
-    }
-    else {
-        status = "staged";
-        reason = "applied at the next frame boundary, which skips that frame";
+    if (!services.requestRenderAPIForNextLaunch(target)) {
+        // The write did not survive its read-back (or names no backend, or is not compiled in here).
+        // Saying "restart required" now would be the one lie this setting cannot afford.
+        completeCall(call,
+                     makeError(*call,
+                               std::string("could not record ") + ERenderAPI::getName(target) +
+                                   " for the next launch; the running backend is unchanged"));
+        return;
     }
 
+    const ERenderAPI::T nextLaunch = services.getNextLaunchRenderAPI();
     completeCall(call,
                  makeSuccess(*call,
                              {
-                                 {"status", status},
-                                 {"reason", reason},
-                                 {"active", ERenderAPI::getName(active)},
-                                 {"pending", ERenderAPI::getName(pending)},
-                                 {"window", ERenderAPI::getName(services.getWindowRenderAPI())},
+                                 {"status", "restart_required"},
+                                 {"running", ERenderAPI::getName(running)},
+                                 {"nextLaunch", ERenderAPI::getName(nextLaunch)},
+                                 {"reason", std::string("recorded for the next launch; this process keeps running ") +
+                                                 ERenderAPI::getName(running) + " until it restarts"},
                              }));
 }
 
@@ -785,14 +762,15 @@ void AppAutomationControlService::handleGetRenderAPI(App& app, const AppAutomati
         completeCall(call, makeError(*call, "render device is unavailable"));
         return;
     }
+    // running and nextLaunch are two different facts and stay two fields: a backend change takes a
+    // restart, so the value recorded for next time is not the one this process is running. There is
+    // deliberately no "canSwitch" here -- after this decision, an in-place switch is not a thing.
     completeCall(call,
                  makeSuccess(*call,
                              {
-                                 {"active", ERenderAPI::getName(services.getRenderAPI())},
-                                 {"pending", ERenderAPI::getName(services.getPendingRenderAPI())},
+                                 {"running", ERenderAPI::getName(services.getRenderAPI())},
+                                 {"nextLaunch", ERenderAPI::getName(services.getNextLaunchRenderAPI())},
                                  {"window", ERenderAPI::getName(services.getWindowRenderAPI())},
-                                 {"canSwitchToOpenGL", services.canSwitchRenderAPI(ERenderAPI::OpenGL)},
-                                 {"canSwitchToVulkan", services.canSwitchRenderAPI(ERenderAPI::Vulkan)},
                              }));
 }
 void AppAutomationControlService::handleSetShadowSettings(App& app, const AppAutomationControlServer::RequestPtr& call)

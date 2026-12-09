@@ -9,6 +9,7 @@
 #include "GameRuntime/Automation/AppAutomationControlService.h"
 #include "GameRuntime/Lifecycle/FPSCtrl.h"
 #include "GameRuntime/Lifecycle/WindowTitle.h"
+#include "GameRuntime/Settings/RenderBackendSetting.h"
 #include "GameRuntime/Settings/UiFontSettings.h"
 #include "GUI/Host/AppBootstrap.h"
 #include "RHI/NativeWindow.h"
@@ -196,6 +197,19 @@ void App::init(AppDesc ci)
         auto& configManager           = ConfigManager::get();
         app._ci.bEnableRenderDoc      = app._ci.bEnableRenderDoc || configManager.getOr<bool>("engine", "enableRenderDoc", false);
         app._ci.disabledGraphicsCards = configManager.getOr<std::vector<std::string>>("engine", "disableGraphicsCards", app._ci.disabledGraphicsCards);
+        // The backend recorded for the next launch is consumed HERE, at the one moment the choice
+        // can still become this process's device: after the config documents are open and before
+        // the window is created or the renderer built. `--render-api` wins when it was EXPLICITLY
+        // given -- a command line is a statement about THIS run, the stored value is a statement
+        // about the next one. When the command line was silent, AppDesc::init filled in this
+        // build's default, so the stored choice is what replaces that default here.
+        if (!app._ci.bRenderAPIExplicit) {
+            if (const ERenderAPI::T recorded = render_backend_setting::stored(); recorded != ERenderAPI::None) {
+                app._ci.renderAPI = recorded;
+                YA_CORE_INFO("startup backend: {} (recorded for the next launch)",
+                             ERenderAPI::getName(recorded));
+            }
+        }
         AppAutomation::applyStartupOverrides(app._ci);
         AppAutomation::applyLogOverrides(app._ci);
         // Strict tick means the same thing from every entry point. `--screenshot-frame` on the

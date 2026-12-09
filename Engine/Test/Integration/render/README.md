@@ -56,10 +56,10 @@ Baselines (2026-11-04, `ShadowStability`, Medium/1024/2 cascades, 0.05/1.5 texel
 script`s own docstring for what it measures and which plan line owns it.
 
 One of them is worth naming here because it locks a rule rather than a picture:
-`verify_backend_restart.py` asserts that a backend switch cannot pretend to succeed -- a request
-for a backend the window was not created for is refused with a reason naming the window, naming
-the running backend is a cancel, and an unknown name is a named error. It reads the live
-`get_render_api` / `set_render_api` automation methods, so it needs a built editor and a desktop
-session; `--selftest` checks the checks themselves against fabricated answers and needs neither.
-Its own docstring records why it no longer claims a persisted `render.apiRequested`: that design
-was never implemented, and no config key is read for the backend.
+`verify_backend_restart.py` asserts that a backend change is a restart, not an in-place switch.
+It records a backend through the live `set_render_api`, checks the answer is `restart_required`
+with the running backend echoed back, checks the key reached `Engine/Saved/Config/Runtime.json`,
+then launches again and checks the device banner that came up belongs to the recorded backend
+and the other backend's banner is absent. That banner pair is the one claim an exit code cannot
+fake. It needs a built editor and a desktop session; it restores `render.apiRequested` when done;
+`--selftest` checks the checks themselves against fabricated answers and needs neither.

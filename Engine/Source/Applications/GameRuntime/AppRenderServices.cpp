@@ -2,6 +2,7 @@
 #include "GameRuntime/AppRenderServices.h"
 
 #include "GameRuntime/AppRenderState.h"
+#include "GameRuntime/Settings/RenderBackendSetting.h"
 
 #include "Core/Log.h"
 #include "RHI/Core/Swapchain.h"
@@ -204,10 +205,16 @@ ERenderAPI::T AppRenderServices::getRenderAPI() const
     return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->getRenderAPI() : ERenderAPI::None;
 }
 
-ERenderAPI::T AppRenderServices::getPendingRenderAPI() const
+ERenderAPI::T AppRenderServices::getNextLaunchRenderAPI() const
 {
-    return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->getPendingRenderAPI()
-                                               : ERenderAPI::None;
+    // The stored value, not the runtime's staged one: a backend change is a restart, and the
+    // runtime's staging seam is not a product path any more.
+    return render_backend_setting::stored();
+}
+
+bool AppRenderServices::requestRenderAPIForNextLaunch(ERenderAPI::T api)
+{
+    return render_backend_setting::record(api);
 }
 
 ERenderAPI::T AppRenderServices::getWindowRenderAPI() const
@@ -216,25 +223,7 @@ ERenderAPI::T AppRenderServices::getWindowRenderAPI() const
                                                : ERenderAPI::None;
 }
 
-bool AppRenderServices::canSwitchRenderAPI(ERenderAPI::T api) const
-{
-    return _subsystem && _subsystem->runtime() && _subsystem->runtime()->canSwitchRenderAPI(api);
-}
 
-bool AppRenderServices::requestRenderAPIChange(ERenderAPI::T api)
-{
-    if (!_subsystem || !_subsystem->runtime()) {
-        return false;
-    }
-    RenderRuntime* runtime = _subsystem->runtime();
-    // Ask the same two gates the apply step asks, so a caller is told the request was refused
-    // instead of being handed a staged value that would be dropped at the boundary.
-    if (api != ERenderAPI::None && api != runtime->getRenderAPI() && !runtime->canSwitchRenderAPI(api)) {
-        return false;
-    }
-    runtime->requestAPIChange(api);
-    return runtime->getPendingRenderAPI() != ERenderAPI::None || api == runtime->getRenderAPI();
-}
 
 RenderPipelineSettings AppRenderServices::getRenderPipelineSettings() const
 {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Base.h"
+#include "RHI/RenderDefines.h"
 #include "Render3D/Common/SceneViewDesc.h"
 
 #include <cstdint>

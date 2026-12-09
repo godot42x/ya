@@ -1,28 +1,30 @@
 #!/usr/bin/env python3
-"""Verify the backend switch contract that actually exists: a request is STAGED, never applied in place.
+"""Verify that a backend chosen for the NEXT launch is the backend the next launch runs.
 
-An earlier version of this script claimed the engine persists a request under render.apiRequested
-and obeys it on the next launch. No such key is read anywhere in the tree -- the script described a
-design that was never implemented, and could only pass against one. The real contract
-(RenderRuntime::requestAPIChange, AppRenderServices::requestRenderAPIChange, and the set_render_api /
-get_render_api automation methods) is narrower and worth locking down:
+A backend change is a restart: the device is created for the backend the host window was built
+for, and nothing in a running process can retarget that window. So the contract has two halves,
+and this script asserts both, because either one alone is a lie:
 
-  - the running backend answers what the DEVICE was created for;
-  - a window presents exactly one backend, fixed when the host created it, so a request for a
-    different one is REFUSED with a reason rather than queued -- "cannot switch in place" stated
-    as an assertion instead of as documentation;
-  - naming the backend already running is a CANCEL, not a switch;
-  - an unknown name is a named error, not a silent default.
+  recording   `set_render_api` writes ONE key (runtime.render.apiRequested) and answers
+              `restart_required` with the RUNNING backend echoed back -- it never claims the
+              switch already happened, and it never changes what this process renders with;
+  consuming   the next launch reads that key and comes up on the backend it names. The evidence
+              is the device banner the backend itself logs, plus the absence of the other
+              backend's banner -- a claim about which backend came up cannot be faked by an exit
+              code, and this is the only shape that proves the stored value travelled.
 
-The checks live in `judge`, away from the RPC calls, so `--selftest` can feed it fabricated
-regressions and require each one to be rejected. Without that, deleting a check leaves the gate
-green and nothing says so: a passing assertion and a missing one look identical from the outside.
+The reading half is what the old version of this script asserted against a design nobody had
+implemented. It is implemented now, and `--selftest` keeps the checks honest: a check that can be
+deleted while the gate stays green is not a check.
 
-Requires a desktop session and a built editor (./ya control start --build) for the live run;
-`--selftest` needs neither.
+Requires a desktop session and a built editor (./ya control start --build); `--selftest` needs
+neither.
 """
 import argparse
 import json
+import os
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -33,166 +35,240 @@ if str(_SCRIPT_DIR) not in sys.path:
 EXIT_RED = 1
 EXIT_GREEN = 0
 DEFAULT_PROJECT = "Example/HelloMaterial/HelloMaterial.yaproject"
+# What each backend prints once, at device creation. Both are the string that backend itself
+# emits -- taken from a real run, not guessed: a banner constant that never matches turns this
+# gate into "no backend found", which reads as a failure of the thing under test.
+BANNERS = {"Vulkan": "Vulkan instance created successfully", "OpenGL": "OpenGLContext: GL "}
+CONFIG_PATH = "Engine/Saved/Config/Runtime.json"
 
 
-def judge(state, refused, cancelled, bad_name_error):
-    """The contract, stated over four answers. Returns the problems; empty means it holds.
-
-    Pure on purpose: every branch here is reachable by `--selftest` with a fabricated answer, so a
-    check cannot be deleted without a self-test case going red.
-    """
+def judge_record(answer, running):
+    """The recording half: what `set_render_api` must say and must NOT say."""
     problems = []
-    active = state.get("active")
-    window = state.get("window")
-
-    # 1. A backend the window was not created for cannot arrive by request: the answer must be a
-    #    refusal that names the window, not a stage and not a silent no-op.
-    status = refused.get("status")
-    if status != "refused":
+    status = answer.get("status")
+    if status != "restart_required":
+        problems.append(f"recording answered {status!r}, expected 'restart_required'")
+    if answer.get("running") != running:
         problems.append(
-            f"switching to another backend on a {window} window answered {status!r}; "
-            "a window cannot present a backend it was not created for"
+            f"the answer says the running backend is {answer.get('running')!r}, "
+            f"but this process runs {running!r}"
         )
-    reason = refused.get("reason", "")
-    if window not in reason:
-        problems.append(f"the refusal does not name the window backend {window!r}: {reason!r}")
-    if refused.get("active") != active or refused.get("pending") != "None":
-        problems.append("a refused request changed the running or pending backend")
+    reason = answer.get("reason", "")
+    # The wording that matters is not a keyword but the fact: this process keeps running the old
+    # backend. "recorded for the next launch; this process keeps running Vulkan" says it; a bare
+    # "recorded" does not, and that omission is what makes a user think it already switched.
+    if "next launch" not in reason.lower() or "running" not in reason.lower():
+        problems.append(
+            f"the reason does not say the change applies at the next launch and that this process "
+            f"keeps running the old backend: {reason!r}"
+        )
+    if answer.get("nextLaunch") == running:
+        problems.append("the recorded backend is the running one; nothing was actually recorded")
+    return problems
 
-    # 2. Naming the running backend is the cancel path. "staged" is the only status that means the
-    #    next frame runs elsewhere, so a user must never see one where they got the other.
-    status = cancelled.get("status")
-    if status != "cancelled":
-        problems.append(f"naming the running backend answered {status!r}, expected cancelled")
-    if cancelled.get("pending") != "None":
-        problems.append("naming the running backend left something staged")
 
-    # 3. An unknown name is a named error. A silent fallback is how a typo becomes a run on the
-    #    wrong backend that nobody notices.
-    if bad_name_error is None:
-        problems.append("an unknown backend name was accepted")
-    elif "vulkan" not in bad_name_error or "opengl" not in bad_name_error:
-        problems.append(f"the error does not name the accepted values: {bad_name_error!r}")
-
+def judge_launch(body, expected):
+    """The consuming half: the launch came up on `expected`, and not on the other backend."""
+    problems = []
+    live = [name for name, banner in BANNERS.items() if banner in body]
+    if live != [expected]:
+        problems.append(f"device banner says {live or 'no backend'}, expected [{expected}]")
+    if f"startup backend: {expected}" not in body:
+        problems.append(
+            f"no 'startup backend: {expected}' line: the stored value did not travel into the launch"
+        )
     return problems
 
 
 def selftest():
-    """Feed `judge` fabricated regressions; each must be rejected.
-
-    The last case is the contract holding, and it must pass -- a judge that rejects everything
-    would otherwise look perfect here.
-    """
-    state = {"active": "Vulkan", "pending": "None", "window": "Vulkan"}
-    good_refused = {"status": "refused", "active": "Vulkan", "pending": "None",
-                    "window": "Vulkan",
-                    "reason": "the host window was created for Vulkan and cannot present OpenGL"}
-    good_cancelled = {"status": "cancelled", "active": "Vulkan", "pending": "None"}
-    good_error = "set_render_api requires api 'vulkan' or 'opengl'"
+    """Feed the checks fabricated failures; each must be rejected, and a good pair accepted."""
+    good_record = {"status": "restart_required", "running": "Vulkan", "nextLaunch": "OpenGL",
+                   "reason": "recorded for the next launch; this process keeps running Vulkan"}
+    # One banner, because one device was created: a launch that reports both backends is a
+    # failure case below, not the shape of success.
+    good_body = ("OpenGLContext: GL 4.1 renderer='Apple M5'\n"
+                 "startup backend: OpenGL (recorded for the next launch)\n")
 
     cases = [
-        # A build that silently ignored the request: the switch looks staged/applied.
-        ("request accepted instead of refused", state,
-         dict(good_refused, status="staged"), good_cancelled, good_error),
-        # A build that fell back to another backend: the running one changed under the refusal.
-        ("refused request changed the running backend", state,
-         dict(good_refused, active="OpenGL"), good_cancelled, good_error),
-        # A refusal that does not say why -- the user cannot tell what to do about it.
-        ("refusal without a reason naming the window", state,
-         dict(good_refused, reason="cannot switch"), good_cancelled, good_error),
-        # The dangerous confusion: naming the running backend reported as a switch.
-        ("cancel reported as a switch", state,
-         good_refused, dict(good_cancelled, status="staged"), good_error),
-        # A typo accepted silently.
-        ("unknown backend name accepted", state, good_refused, good_cancelled, None),
-        # An error that does not say which names are valid.
-        ("unnamed error for a bad backend", state, good_refused, good_cancelled, "bad backend"),
+        # The dangerous lie: recording claims the switch already happened.
+        ("recording claimed it switched", judge_record,
+         dict(good_record, status="applied"), "Vulkan"),
+        # A recording that reports the wrong running backend misleads about what is on screen.
+        ("recording misreported the running backend", judge_record,
+         dict(good_record, running="OpenGL"), "Vulkan"),
+        # "Recorded" without saying it takes a restart reads as "already in effect".
+        ("recording did not mention a restart", judge_record,
+         dict(good_record, reason="recorded"), "Vulkan"),
+        # Recording the backend that is already running records nothing.
+        ("recording the running backend", judge_record,
+         dict(good_record, nextLaunch="Vulkan"), "Vulkan"),
+    ]
+    launch_cases = [
+        # The launch ignored the stored value.
+        ("launch ignored the stored backend", judge_launch,
+         "Vulkan instance created successfully\nstartup backend: Vulkan (recorded for the next launch)\n",
+         "OpenGL"),
+        # The launch came up on the stored backend but never read it -- the value did not travel.
+        ("launch never read the stored value", judge_launch,
+         "OpenGLContext: GL 4.1 renderer='Apple M5'\n", "OpenGL"),
+        # Both backends reported: two devices, or a banner matched by accident.
+        ("launch reported both backends", judge_launch,
+         "Vulkan instance created successfully\nOpenGLContext: GL 4.1\nstartup backend: OpenGL (recorded for the next launch)\n",
+         "OpenGL"),
     ]
 
     failures = []
-    for name, state_case, refused_case, cancelled_case, error_case in cases:
-        if not judge(state_case, refused_case, cancelled_case, error_case):
+    for name, check, answer, running in cases:
+        if not check(answer, running):
+            failures.append(f"selftest: {name} was NOT rejected")
+    for name, check, body, expected in launch_cases:
+        if not check(body, expected):
             failures.append(f"selftest: {name} was NOT rejected")
 
-    if judge(state, good_refused, good_cancelled, good_error):
-        failures.append("selftest: the contract holding was rejected")
+    if judge_record(good_record, "Vulkan"):
+        failures.append("selftest: a correct recording was rejected")
+    if judge_launch(good_body, "OpenGL"):
+        failures.append("selftest: a correct launch was rejected")
 
     for failure in failures:
         print(failure)
     if failures:
         print(f"selftest: {len(failures)} case(s) wrong")
         return EXIT_RED
-    print(f"selftest: {len(cases) + 1} cases behave ({len(cases)} fabricated regressions rejected, "
-          "the contract holding accepted)")
+    total = len(cases) + len(launch_cases) + 2
+    print(f"selftest: {total} cases behave ({len(cases) + len(launch_cases)} fabricated failures rejected, "
+          "2 correct cases accepted)")
     return EXIT_GREEN
 
 
-def ask(session, method, params=None):
-    """A native automation method, with a refusal turned into a value instead of a traceback."""
-    from ya_tools.control import RpcError
+def config_path():
+    return Path(__file__).resolve().parents[4] / CONFIG_PATH
 
+
+def read_stored():
+    """The key as it sits on disk: the recording half is only real if it reached the file."""
+    path = config_path()
+    if not path.is_file():
+        return None
     try:
-        return session.call(method, params), None
-    except RpcError as error:
-        return None, str(error)
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return document.get("render", {}).get("apiRequested")
+
+
+def restore_stored(original):
+    """Put the key back the way this script found it.
+
+    This script changes a setting the user owns, so leaving its own choice behind would make the
+    next launch start on a backend nobody asked for. `None` means the key was absent and is
+    removed again rather than set to a default that was never there.
+    """
+    path = config_path()
+    if not path.is_file():
+        return
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    render = document.get("render")
+    if not isinstance(render, dict):
+        return
+    if original is None:
+        render.pop("apiRequested", None)
+    else:
+        render["apiRequested"] = original
+    path.write_text(json.dumps(document, indent=4) + "\n", encoding="utf-8")
+
+
+def launch_and_read(root, out, name):
+    """One launch, with the device banner and the startup line read out of its log."""
+    log_path = out / f"{name}.log"
+    command = [
+        "xmake", "run", "ya-runtime",
+        "--ya-project=Example/HelloMaterial/HelloMaterial.yaproject",
+        "--exit-after-frame=20", "--max-lifetime-seconds=120", "--log-level=info",
+    ]
+    with log_path.open("w", encoding="utf-8") as log:
+        process = subprocess.Popen(command, cwd=root, stdout=log, stderr=subprocess.STDOUT)
+        try:
+            code = process.wait(timeout=180)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=15)
+            return None, f"timed out; see {log_path}"
+    body = re.sub(r"\x1b\[[0-9;]*m", "", log_path.read_text(encoding="utf-8", errors="replace"))
+    if code != 0:
+        return None, f"exit={code}; see {log_path}"
+    return body, None
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--out", type=Path, help="where launch logs land (live run only)")
     parser.add_argument("--project", default=DEFAULT_PROJECT)
-    parser.add_argument("--lifetime", type=float, default=300.0)
-    parser.add_argument("--json", action="store_true", help="print the raw answers as well")
     parser.add_argument("--selftest", action="store_true",
                         help="check the checks against fabricated answers; needs no engine")
     args = parser.parse_args()
 
     if args.selftest:
         return selftest()
+    if args.out is None:
+        parser.error("--out is required for a live run (or use --selftest)")
 
-    from ya_tools.control import start
+    from ya_tools.control import RpcError, start
 
     root = Path(__file__).resolve().parents[4]
-    with start(root / args.project, lifetime=args.lifetime) as session:
-        state, error = ask(session, "get_render_api")
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    failures = []
+    target = None
+    running = None
+    original = read_stored()
+
+    # 1. Recording: the RPC answers restart_required, echoes what runs, and the key lands on disk.
+    with start(root / args.project, lifetime=240.0) as session:
+        state = session.call("get_render_api")
+        running = state["running"]
+        target = "OpenGL" if running == "Vulkan" else "Vulkan"
+        print(f"running backend: {running}; recording {target} for the next launch")
+
+        answer = session.call("set_render_api", {"api": target.lower()})
+        failures.extend(judge_record(answer, running))
+        print("set_render_api ->", json.dumps(answer, sort_keys=True))
+
+        if read_stored() != target.lower():
+            failures.append(
+                f"the file does not hold {target.lower()!r} under render.apiRequested "
+                f"(it holds {read_stored()!r})"
+            )
+        after = session.call("get_render_api")
+        if after["running"] != running:
+            failures.append(
+                f"recording changed the running backend: {running!r} -> {after['running']!r}"
+            )
+
+    # 2. Consuming: the next launch comes up on the recorded backend. This is the half that was
+    #    never implemented before, and the only half a restart-to-switch design can be judged on.
+    try:
+        body, error = launch_and_read(root, out, f"next-launch-{target}")
         if error is not None:
-            print(f"get_render_api failed: {error}")
-            return EXIT_RED
-        if args.json:
-            print("get_render_api:", json.dumps(state, sort_keys=True))
+            failures.append(f"the next launch failed: {error}")
+        else:
+            failures.extend(judge_launch(body, target))
+    finally:
+        restore_stored(original)
+        print(f"restored render.apiRequested to {original!r}")
 
-        active = state["active"]
-        window = state["window"]
-        print(f"running backend: {active}; window presents: {window}")
-
-        other = "OpenGL" if active == "Vulkan" else "Vulkan"
-        refused, error = ask(session, "set_render_api", {"api": other.lower()})
-        if error is not None:
-            print(f"set_render_api {other} raised instead of answering: {error}")
-            return EXIT_RED
-        if args.json:
-            print(f"set_render_api {other}:", json.dumps(refused, sort_keys=True))
-
-        cancelled, error = ask(session, "set_render_api", {"api": active.lower()})
-        if error is not None:
-            print(f"set_render_api {active} raised: {error}")
-            return EXIT_RED
-        if args.json:
-            print(f"set_render_api {active}:", json.dumps(cancelled, sort_keys=True))
-
-        _value, bad_name_error = ask(session, "set_render_api", {"api": "metal"})
-        if args.json:
-            print("set_render_api metal:", bad_name_error)
-
-    problems = judge(state, refused, cancelled, bad_name_error)
-    if problems:
+    if failures:
         print("")
-        print("backend switch contract BROKEN:")
-        for problem in problems:
-            print(f"  - {problem}")
+        print("backend restart contract BROKEN:")
+        for failure in failures:
+            print(f"  - {failure}")
         return EXIT_RED
     print("")
-    print("backend switch contract holds: requests stage or are refused; none is silently applied")
+    print(f"backend restart contract holds: {target} was recorded and the next launch came up on it")
     return EXIT_GREEN
 
 

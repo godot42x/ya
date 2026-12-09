@@ -246,8 +246,16 @@ void AppDesc::init(int argc, char** argv)
     params.tryGet<int>("width", width);
     params.tryGet<int>("height", height);
     params.tryGet<bool>("fullscreen", fullscreen);
-    if (std::string renderAPIText; params.tryGet<std::string>("render-api", renderAPIText)) {
-        renderAPI = parseRenderAPI(renderAPIText);
+    // Only an EXPLICIT --render-api names a backend here. The option's default is "vulkan", so
+    // `tryGet` alone cannot tell "the user asked for vulkan" from "nobody said anything": both
+    // yield "vulkan". That distinction is exactly what lets a backend recorded in the config be
+    // consumed for the next launch -- an unset command line leaves `renderAPI` as None, so
+    // App::init can fill it from the stored choice, and only then fall back to the build default.
+    if (params.hasExplicit("render-api")) {
+        std::string renderAPIText;
+        params.tryGet<std::string>("render-api", renderAPIText);
+        renderAPI           = parseRenderAPI(renderAPIText);
+        bRenderAPIExplicit  = true;
     }
     if (std::string renderTierText; params.tryGet<std::string>("render-tier", renderTierText)) {
         // Every tier is baked in, so an unknown name is a naming error, not a missing build: say
