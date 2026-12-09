@@ -1,239 +1,59 @@
 {
+  "name": "BindingProbe",
+  "version": 1,
   "entities": [
     {
-      "components": {
-        "SkyboxComponent": {
-          "cubemapSource": {
-            "files": [
-              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/right.jpg",
-              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/left.jpg",
-              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/top.jpg",
-              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/bottom.jpg",
-              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/front.jpg",
-              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/back.jpg"
-            ],
-            "flipVertical": false
-          },
-          "cylindricalSource": {
-            "filepath": "Engine://ThirdParty/LearnOpenGL/resources/textures/hdr/newport_loft.hdr",
-            "flipVertical": true
-          },
-          "sourceType": "CubeFaces"
-        },
-        "TransformComponent": {
-          "_position": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "_rotation": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "_scale": [
-            1.0,
-            1.0,
-            1.0
-          ]
-        }
-      },
-      "id": 2216115674986966606,
-      "name": "Skybox"
-    },
-    {
+      "name": "Camera",
+      "id": 12002726299992099000,
       "components": {
         "CameraComponent": {
-          "_aspectRatio": 1.398633,
-          "_distance": 12.0,
-          "_farClip": 1000.0,
+          "_aspectRatio": 1.5,
+          "_distance": 10,
+          "_farClip": 1000,
           "_fixedAspectRatio": false,
           "_focusPoint": [
-            0.0,
-            2.0,
-            0.0
+            0,
+            0,
+            0
           ],
-          "_fov": 45.0,
+          "_fov": 45,
           "_nearClip": 0.1,
           "bPrimary": true
         },
         "TransformComponent": {
           "_position": [
-            0.0,
-            2.5,
-            12.0
+            0,
+            0,
+            10
           ],
           "_rotation": [
-            0.0,
-            0.0,
-            0.0
+            0,
+            0,
+            0
           ],
           "_scale": [
-            1.0,
-            1.0,
-            1.0
-          ]
-        }
-      },
-      "id": 12002726299992098586,
-      "name": "Camera"
-    },
-    {
-      "name": "BindingAssetCube",
-      "id": 900010,
-      "components": {
-        "MeshRendererComponent": {
-          "materials": [
-            {
-              "asset": {
-                "hint": "ProjectContent://Materials/ProbeParam.ya.material.json",
-                "uuid": "8b1f4c62-5d0e-4a97-9c33-2f7e6a10d4b8"
-              }
-            }
-          ],
-          "mesh": {
-            "hint": "Builtin://Mesh/Cube",
-            "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1"
-          }
-        },
-        "RenderComponent": {
-          "RenderingLayer": "Opaque"
-        },
-        "TransformComponent": {
-          "_position": [
-            -3.2,
-            1.6,
-            0.0
-          ],
-          "_rotation": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "_scale": [
-            3.0,
-            3.0,
-            3.0
+            1,
+            1,
+            1
           ]
         }
       }
     },
     {
-      "name": "BindingBillboard",
-      "id": 900011,
-      "components": {
-        "BillboardComponent": {
-          "bVisible": true,
-          "image": {
-            "bEnable": true,
-            "samplerConfig": {
-              "addressMode": "Repeat",
-              "filterMode": "Linear"
-            },
-            "textureRef": {
-              "hint": "Engine://Content/TestTextures/icons8-light-64.png",
-              "uuid": "2f763b69-156b-4594-8b92-f0951784a0d9"
-            },
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvRotation": 0.0,
-            "uvScale": [
-              1.0,
-              1.0
-            ]
-          },
-          "minWorldScale": 0.4,
-          "screenSizePixels": 58.0,
-          "tint": [
-            1.0,
-            1.0,
-            1.0,
-            1.0
-          ],
-          "worldDirection": [
-            0.0,
-            0.0,
-            -1.0
-          ]
-        },
-        "TransformComponent": {
-          "_position": [
-            1.8,
-            2.8,
-            8.0
-          ],
-          "_rotation": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "_scale": [
-            1.0,
-            1.0,
-            1.0
-          ]
-        }
-      }
-    },
-    {
-      "components": {
-        "DirectionalLightComponent": {
-          "_color": [
-            1.0,
-            1.0,
-            1.0
-          ],
-          "_farPlane": 100.0,
-          "_lightDistance": 20.0,
-          "_nearPlane": 0.1,
-          "_orthoHalfHeight": 20.0,
-          "_orthoHalfWidth": 20.0,
-          "bEnable": true,
-          "intensity": 5.0
-        },
-        "TransformComponent": {
-          "_position": [
-            0.0,
-            10.0,
-            0.0
-          ],
-          "_rotation": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "_scale": [
-            1.0,
-            1.0,
-            1.0
-          ]
-        },
-        "RenderComponent": {
-          "RenderingLayer": "Opaque"
-        }
-      },
-      "id": 15448121488741696493,
-      "name": "Directional Light"
-    },
-    {
-      "name": "BindingInlineCube",
-      "id": 900012,
+      "name": "ProbeRed",
+      "id": 900001,
       "components": {
         "MeshRendererComponent": {
           "materials": [
             {
               "inPlace": {
-                "family": "pbr",
-                "albedo": [
-                  0.08,
-                  0.45,
-                  0.75
+                "family": "unlit",
+                "baseColor0": [
+                  1,
+                  0,
+                  0
                 ],
-                "ao": 1.0,
-                "metallic": 0.0,
-                "roughness": 0.55
+                "mixValue": 0.0
               }
             }
           ],
@@ -247,24 +67,152 @@
         },
         "TransformComponent": {
           "_position": [
-            0.4,
-            1.8,
-            0.0
+            -2.5,
+            0,
+            0
           ],
           "_rotation": [
-            0.0,
-            0.0,
-            0.0
+            0,
+            0,
+            0
           ],
           "_scale": [
-            2.6,
-            2.6,
-            2.6
+            1.5,
+            1.5,
+            1.5
           ]
         }
       }
+    },
+    {
+      "name": "ProbeGreen",
+      "id": 900002,
+      "components": {
+        "MeshRendererComponent": {
+          "materials": [
+            {
+              "inPlace": {
+                "family": "unlit",
+                "baseColor0": [
+                  0,
+                  1,
+                  0
+                ],
+                "mixValue": 0.0
+              }
+            }
+          ],
+          "mesh": {
+            "hint": "Builtin://Mesh/Cube",
+            "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1"
+          }
+        },
+        "RenderComponent": {
+          "RenderingLayer": "Opaque"
+        },
+        "TransformComponent": {
+          "_position": [
+            0,
+            0,
+            0
+          ],
+          "_rotation": [
+            0,
+            0,
+            0
+          ],
+          "_scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "ProbeBlue",
+      "id": 900003,
+      "components": {
+        "MeshRendererComponent": {
+          "materials": [
+            {
+              "inPlace": {
+                "family": "unlit",
+                "baseColor0": [
+                  0,
+                  0,
+                  1
+                ],
+                "mixValue": 0.0
+              }
+            }
+          ],
+          "mesh": {
+            "hint": "Builtin://Mesh/Cube",
+            "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1"
+          }
+        },
+        "RenderComponent": {
+          "RenderingLayer": "Opaque"
+        },
+        "TransformComponent": {
+          "_position": [
+            2.5,
+            0,
+            0
+          ],
+          "_rotation": [
+            0,
+            0,
+            0
+          ],
+          "_scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "Directional Light",
+      "id": 15448121488741695000,
+      "components": {
+        "DirectionalLightComponent": {
+          "_color": [
+            1,
+            1,
+            1
+          ],
+          "_farPlane": 100,
+          "_lightDistance": 20,
+          "_nearPlane": 0.1,
+          "_orthoHalfHeight": 20,
+          "_orthoHalfWidth": 20,
+          "bEnable": true,
+          "intensity": 5
+        },
+        "TransformComponent": {
+          "_position": [
+            0,
+            400,
+            0
+          ],
+          "_rotation": [
+            0,
+            0,
+            0
+          ],
+          "_scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "RenderComponent": {
+          "RenderingLayer": "Opaque"
+        }
+      }
     }
-  ],
-  "name": "TerrainProbe",
-  "version": 1.0
+  ]
 }

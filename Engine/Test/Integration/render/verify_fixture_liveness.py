@@ -245,7 +245,12 @@ def main() -> int:
     parser.add_argument("--size", default="480x320", help="capture size WxH (default 480x320)")
     parser.add_argument("--runtime", help="ya-runtime binary (default: build/macosx/<arch>/<mode>/ya-runtime)")
     parser.add_argument("--build-mode", default="release", help="build mode used to find ya-runtime")
-    parser.add_argument("--screenshot-arg", action="append", default=[], help="extra runtime argument, repeatable")
+    parser.add_argument(
+        "--screenshot-arg",
+        action="append",
+        default=[],
+        help="extra runtime argument appended to the fixed capture lifecycle flags, repeatable",
+    )
     parser.add_argument(
         "--degrade",
         choices=["scale0", "offview"],
@@ -259,12 +264,16 @@ def main() -> int:
     if not scene_path.exists():
         raise SystemExit(f"scene not found: {args.scene}")
 
-    extra = args.screenshot_arg or [
+    # The capture lifecycle flags are mandatory: without --exit-after-frame the runtime
+    # never returns and keeps the project's instance key, so the next run cannot start.
+    # Extra arguments (e.g. --render-api=vulkan) are appended, never substituted.
+    extra = [
         "--exit-after-frame=100",
         "--screenshot-frame=50",
         "--screenshot-warmup-frames=0",
         "--screenshot-settle-frames=2",
         "--screenshot-target=viewport",
+        *args.screenshot_arg,
     ]
 
     scene = json.loads(scene_path.read_text())
