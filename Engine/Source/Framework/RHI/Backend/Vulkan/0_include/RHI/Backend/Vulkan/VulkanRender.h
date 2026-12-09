@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdlib>
 #include <filesystem>
 #include <string_view>
 
@@ -121,7 +122,18 @@ struct YA_RHI_VULKAN_API VulkanRender : public IRender
 #else
         false;
 #endif
-    const bool m_EnableValidationLayers = kDefaultEnableValidationLayers; // Will be disabled automatically if OBS is detected
+    /// The build default, overridable per run. A release build keeps the layer off
+    /// because it makes profile numbers noise, which used to leave a diagnosis with no
+    /// way in short of reconfiguring the build -- and "no VUID" then read as evidence
+    /// when no layer was loaded at all. `YA_VULKAN_VALIDATION=1` turns it on for one run.
+    static bool validationLayerRequested()
+    {
+        if (const char* requested = std::getenv("YA_VULKAN_VALIDATION"); requested != nullptr) {
+            return requested[0] == '1' || requested[0] == 't' || requested[0] == 'T';
+        }
+        return kDefaultEnableValidationLayers;
+    }
+    const bool m_EnableValidationLayers = validationLayerRequested(); // Will be disabled automatically if OBS is detected
 
     bool bSupportDebugUtils       = false; // Whether VK_EXT_DEBUG_UTILS_EXTENSION_NAME is supported
     bool bSupportsGeometryShader  = false;
