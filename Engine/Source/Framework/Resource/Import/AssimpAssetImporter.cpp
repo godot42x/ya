@@ -3,6 +3,7 @@
 #include "AssimpImportInternal.h"
 #include "Core/Math/Geometry.h"
 #include "Core/Reflection/ReflectionSerializer.h"
+#include "Core/System/VirtualFileSystem.h"
 #include "Resource/Loader/Model/TinyGLTFSupport.h"
 
 #include <assimp/Importer.hpp>
@@ -12,7 +13,6 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
-#include <fstream>
 #include <sstream>
 #include <string>
 
@@ -34,22 +34,26 @@ bool declareObjMaterialLibraries(FAssetImportContext& context, const std::string
 
     // A .obj keeps colours and map paths in its .mtl. That file is a real input:
     // editing only the .mtl must invalidate the model's build key, so declare it.
-    std::ifstream objStream(source);
-    std::string   line;
-    while (std::getline(objStream, line)) {
-        if (line.rfind("mtllib", 0) != 0) {
-            continue;
-        }
-        std::istringstream tokens(line.substr(6));
-        std::string        mtlName;
-        while (tokens >> mtlName) {
-            const fs::path  mtlPath = (fs::path(source).parent_path() / mtlName).lexically_normal();
-            std::error_code ec;
-            if (!fs::is_regular_file(mtlPath, ec) || ec) {
+    std::string        objText;
+    VirtualFileSystem* vfs = VirtualFileSystem::get();
+    if (vfs != nullptr && vfs->readFileToString(source, objText)) {
+        std::istringstream objStream(objText);
+        std::string        line;
+        while (std::getline(objStream, line)) {
+            if (line.rfind("mtllib", 0) != 0) {
                 continue;
             }
-            if (!context.addInput(mtlPath, mtlPath.generic_string(), error)) {
-                return false;
+            std::istringstream tokens(line.substr(6));
+            std::string        mtlName;
+            while (tokens >> mtlName) {
+                const fs::path  mtlPath = (fs::path(source).parent_path() / mtlName).lexically_normal();
+                std::error_code ec;
+                if (!fs::is_regular_file(mtlPath, ec) || ec) {
+                    continue;
+                }
+                if (!context.addInput(mtlPath, mtlPath.generic_string(), error)) {
+                    return false;
+                }
             }
         }
     }

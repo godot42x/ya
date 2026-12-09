@@ -101,12 +101,8 @@ BASELINE: dict[str, str] = {
         "creates the meta directory before a VFS asset write",
     "Engine/Source/Framework/Resource/Texture/AssetTextureHelpers.cpp":
         "stbi_loadf for HDR import; converts to a VFS read + decode from memory",
-    "Engine/Source/Framework/Resource/Import/AssimpAssetImporter.cpp":
-        "assimp wants a filename; converts to a VFS read + import from memory",
     "Engine/Source/Framework/App/Control/BmpDiff.cpp":
         "writes BMP diffs; converts to the image writer owner",
-    "Engine/Source/Framework/App/Control/GuiEventDriver.cpp":
-        "driver reads physical fixtures; converts to the VFS",
     "Engine/Source/Applications/GameEditor/0_include/GameEditor/Resource/AssetFile.h":
         "binary asset writer predates the rule; converts to a buffer + saveToFile",
     "Engine/Source/Applications/GameEditor/UI/Dock/EditorLayoutLibrary.cpp":

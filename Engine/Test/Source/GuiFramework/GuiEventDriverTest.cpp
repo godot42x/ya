@@ -4,6 +4,7 @@
 
 #include "App/Control/GuiEventDriver.h"
 
+#include "Core/System/VirtualFileSystem.h"
 #include "GUI/Widgets/WidgetTree.h"
 #include "GUI/Widgets/WidgetTreeDump.h"
 #include "GUI/Widgets/Controls/Button.h"
@@ -12,6 +13,8 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdio>
+#include <fstream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -396,6 +399,41 @@ TEST(GuiEventDriverTest, ResolveWidgetEventTargetAnchorsPartsAndFailsLoudly)
     // Unknown parts fail with the part named.
     EXPECT_FALSE(resolveWidgetEventTarget(tree, "A", "nope", {0.5f, 0.5f}, point, error));
     EXPECT_NE(error.find("'nope'"), std::string::npos);
+}
+
+
+// loadGuiScenarioFile is the host-path read: it must go through the VFS door (so the read is recorded/resolved in one
+// place) yet still read the same text and still name the path when the file is absent.
+TEST(GuiEventDriverTest, LoadScenarioFileReadsThroughVfs)
+{
+    if (VirtualFileSystem::get() == nullptr) {
+        VirtualFileSystem::init();
+    }
+    const std::string path = "/tmp/ya-gui-scenario-load-test.jsonl";
+    {
+        // ya-lint: allow-vfs a test writes a temp scenario file to exercise the reader under test
+        std::ofstream out(path);
+        out << "{\"frame\":3}\n{\"event\":\"key_press\",\"key\":\"A\"}\n";
+    }
+    std::string error;
+    const std::vector<GuiScenarioStep> steps = loadGuiScenarioFile(path, &error);
+    EXPECT_TRUE(error.empty()) << error;
+    ASSERT_EQ(steps.size(), 2u);
+    EXPECT_EQ(steps[0].kind, EGuiScenarioStepKind::Frame);
+    EXPECT_EQ(steps[1].kind, EGuiScenarioStepKind::KeyPress);
+    std::remove(path.c_str());
+}
+
+TEST(GuiEventDriverTest, LoadScenarioFileMissingPathReportsError)
+{
+    if (VirtualFileSystem::get() == nullptr) {
+        VirtualFileSystem::init();
+    }
+    std::string error;
+    const std::vector<GuiScenarioStep> steps =
+        loadGuiScenarioFile("/tmp/ya-gui-scenario-does-not-exist.jsonl", &error);
+    EXPECT_TRUE(steps.empty());
+    EXPECT_NE(error.find("cannot open scenario file"), std::string::npos) << error;
 }
 
 } // namespace ya

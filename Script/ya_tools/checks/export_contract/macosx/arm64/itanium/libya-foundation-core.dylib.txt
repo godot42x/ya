@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (512) ---
+# --- function (515) ---
 ya::AssetDependencyProducerError::AssetDependencyProducerError(ya::EAssetDependencyProducerError, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::AssetDependencyProducerError::AssetDependencyProducerError(ya::EAssetDependencyProducerError, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::AssetId::generate()
@@ -490,9 +490,11 @@ ya::script::addScriptBase(unsigned long long, unsigned long long)
 ya::script::callMethod(ya::script::ScriptRef const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::span<refl::MetaValue const, 18446744073709551615ul>)
 ya::script::callMethod(ya::script::ScriptRef const&, ya::script::ScriptMethod const&, std::__1::span<refl::MetaValue const, 18446744073709551615ul>)
 ya::script::crossesToScripts(unsigned long long)
+ya::script::duplicateMethodNames()
 ya::script::findField(unsigned long long, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
 ya::script::findMethod(unsigned long long, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
 ya::script::forEachModuleFunction(std::__1::function<void (ya::script::ScriptModuleFunction const&)> const&)
+ya::script::isScriptExportable(Class const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
 ya::script::methodArgumentType(ya::script::ScriptMethod const&, unsigned long)
 ya::script::readField(ya::script::ScriptRef const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
 ya::script::readField(ya::script::ScriptRef const&, ya::script::ScriptField const&)
@@ -509,6 +511,7 @@ ya::script::scriptTypeName(unsigned long long)
 ya::script::scriptValueTypeName(refl::MetaValue const&)
 ya::script::setMethodResolver(unsigned long long, std::__1::function<std::__1::optional<std::__1::function<refl::MetaValue (void*, ya::script::ScriptRef const&, std::__1::span<refl::MetaValue const, 18446744073709551615ul>)>> (std::__1::basic_string_view<char, std::__1::char_traits<char>>)>)
 ya::script::setScriptCallbacks(ya::script::IScriptCallbacks*)
+ya::script::setScriptExportFilter(std::__1::function<bool (Class const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)>)
 ya::script::setScriptTypeName(unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::script::tryResolve(ya::script::ScriptRef const&)
 ya::script::writeField(ya::script::ScriptRef const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, refl::MetaValue const&)

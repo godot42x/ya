@@ -1,11 +1,11 @@
 #include "App/Control/GuiEventDriver.h"
 
 #include "Core/Log.h"
+#include "Core/System/VirtualFileSystem.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
-#include <fstream>
 #include <sstream>
 #include <unordered_map>
 
@@ -326,16 +326,15 @@ std::vector<GuiScenarioStep> parseGuiScenario(std::string_view jsonl,
 std::vector<GuiScenarioStep> loadGuiScenarioFile(const std::string& path,
                                                  std::string* errorOut)
 {
-    std::ifstream file(path);
-    if (!file) {
+    std::string        text;
+    VirtualFileSystem* vfs = VirtualFileSystem::get();
+    if (vfs == nullptr || !vfs->readFileToString(path, text)) {
         if (errorOut) {
             *errorOut = "cannot open scenario file: " + path;
         }
         return {};
     }
-    std::ostringstream buffer;
-    buffer << file.rdbuf();
-    return parseGuiScenario(buffer.str(), errorOut);
+    return parseGuiScenario(text, errorOut);
 }
 
 GuiScenarioExecutor::GuiScenarioExecutor(IGuiEventSink&  sink,
