@@ -392,6 +392,12 @@ CHECKS: tuple[Check, ...] = (
     # Only a *static-lifetime* object's destructor runs from `__cxa_finalize`, after the logger's
     # statics may be gone; two such lines turned a fully green suite into SIGABRT. A local or heap
     # object may log on its way out, so the row asks about static storage, not about destructors.
+    # A portable public header must not include a vendor SDK header: `RHI/Shader.h` carried
+    # spirv-cross in its interface, so every descriptor read compiled the cross-compiler and the
+    # RHI could not drop the dependency. `Backend/<name>/0_include` is that backend's own interface
+    # and stays out of scope.
+    _row("public-header-boundaries", "ya_tools/checks/check_public_header_boundaries.py"),
+    _row("public-header-boundaries-selftest", "ya_tools/checks/check_public_header_boundaries.py", "--self-test"),
     _row("destructor-logging", "ya_tools/checks/check_destructor_logging.py"),
     _row("destructor-logging-selftest", "ya_tools/checks/check_destructor_logging.py", "--self-test"),
     # Shutdown order is only observable with a device: every frame can be right while the exit

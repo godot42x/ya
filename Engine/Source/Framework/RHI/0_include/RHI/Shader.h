@@ -17,31 +17,7 @@
 
 #include "Core/Profiling/Instrumentor.h"
 #include "reflects-core/enum.h"
-#include <spirv_cross/spirv_cross.hpp>
 #include <utility>
-
-
-
-namespace std
-{
-
-
-// Add formatter specialization for spirv_cross::SPIRType
-template <>
-struct formatter<spirv_cross::SPIRType> : formatter<std::string>
-{
-    auto format(const spirv_cross::SPIRType& type, std::format_context& ctx) const
-    {
-        return std::format_to(ctx.out(),
-                              "[ SPIRType: {}, vecsize: {}, columns: {}, array size: {} ]",
-                              static_cast<int>(type.basetype),
-                              type.vecsize,
-                              type.columns,
-                              type.array.size());
-    }
-};
-} // namespace std
-
 
 namespace ya
 {
@@ -125,9 +101,6 @@ struct ShaderResources
     std::vector<UniformBuffer> uniformBuffers;
     std::vector<Resource>      sampledImages;
     std::vector<PushConstantBuffer> pushConstantBuffers;
-
-    // Original SPIRV-Cross resources
-    spirv_cross::ShaderResources spirvResources;
 };
 
 /// Result of merging reflection data from multiple shader stages.
@@ -150,16 +123,8 @@ YA_RHI_API MergedResources merge(const std::vector<ShaderResources>& stageResour
 /// This is the shared implementation used by all processor backends.
 YA_RHI_API ShaderResources reflectSpirvCross(EShaderStage::T stage, const std::vector<uint32_t>& spirvData, std::string_view debugName = {});
 
-// Utility functions for shader reflection
-YA_RHI_API DataType SpirType2DataType(const spirv_cross::SPIRType& type);
 YA_RHI_API uint32_t getDataTypeSize(DataType type);
 } // namespace ShaderReflection
-
-struct YA_RHI_API SPIRVHelper
-{
-    static uint32_t getVertexAlignedOffset(uint32_t current_offset, const spirv_cross::SPIRType& type);
-    static uint32_t getSpirvTypeSize(const spirv_cross::SPIRType& type);
-};
 
 
 

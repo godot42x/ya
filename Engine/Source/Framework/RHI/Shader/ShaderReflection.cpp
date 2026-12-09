@@ -1,5 +1,7 @@
 #include "RHI/Shader.h"
 
+#include "ShaderReflectionInternal.h"
+
 #include <algorithm>
 #include <format>
 #include <map>
@@ -7,7 +9,10 @@
 namespace ya
 {
 
-uint32_t SPIRVHelper::getSpirvTypeSize(const spirv_cross::SPIRType& type)
+namespace shader_internal
+{
+
+uint32_t spirvTypeSize(const spirv_cross::SPIRType& type)
 {
     uint32_t size = 0;
     switch (type.basetype)
@@ -27,56 +32,53 @@ uint32_t SPIRVHelper::getSpirvTypeSize(const spirv_cross::SPIRType& type)
     return size;
 }
 
-uint32_t SPIRVHelper::getVertexAlignedOffset(uint32_t currentOffset, const spirv_cross::SPIRType& type)
+uint32_t vertexAlignedOffset(uint32_t currentOffset, const spirv_cross::SPIRType& type)
 {
     uint32_t alignment = type.basetype == spirv_cross::SPIRType::Boolean ? sizeof(uint32_t) : std::max(type.width / 8u, 1u);
     return (currentOffset + alignment - 1u) & ~(alignment - 1u);
 }
 
-namespace ShaderReflection
-{
-
-DataType SpirType2DataType(const spirv_cross::SPIRType& type)
+ShaderReflection::DataType spirTypeToDataType(const spirv_cross::SPIRType& type)
 {
     switch (type.basetype) {
     case spirv_cross::SPIRType::Boolean:
-        return DataType::Bool;
+        return ShaderReflection::DataType::Bool;
     case spirv_cross::SPIRType::Int:
-        return DataType::Int;
+        return ShaderReflection::DataType::Int;
     case spirv_cross::SPIRType::UInt:
-        return DataType::UInt;
+        return ShaderReflection::DataType::UInt;
     case spirv_cross::SPIRType::Float:
         if (type.columns > 1) {
             if (type.columns == 3 && type.vecsize == 3) {
-                return DataType::Mat3;
+                return ShaderReflection::DataType::Mat3;
             }
             if (type.columns == 4 && type.vecsize == 4) {
-                return DataType::Mat4;
+                return ShaderReflection::DataType::Mat4;
             }
         }
         else {
             if (type.vecsize == 1) {
-                return DataType::Float;
+                return ShaderReflection::DataType::Float;
             }
             if (type.vecsize == 2) {
-                return DataType::Vec2;
+                return ShaderReflection::DataType::Vec2;
             }
             if (type.vecsize == 3) {
-                return DataType::Vec3;
+                return ShaderReflection::DataType::Vec3;
             }
             if (type.vecsize == 4) {
-                return DataType::Vec4;
+                return ShaderReflection::DataType::Vec4;
             }
         }
         break;
     case spirv_cross::SPIRType::SampledImage:
         switch (type.image.dim) {
         case spv::Dim2D:
-            return DataType::Sampler2D;
+            return ShaderReflection::DataType::Sampler2D;
         case spv::DimCube:
-            return DataType::SamplerCube;
+            return ShaderReflection::DataType::SamplerCube;
         case spv::Dim3D:
-            return DataType::Sampler3D;
+            return ShaderReflection::DataType::Sampler3D;
         default:
             break;
         }
@@ -85,8 +87,13 @@ DataType SpirType2DataType(const spirv_cross::SPIRType& type)
         break;
     }
 
-    return DataType::Unknown;
+    return ShaderReflection::DataType::Unknown;
 }
+
+} // namespace shader_internal
+
+namespace ShaderReflection
+{
 
 uint32_t getDataTypeSize(DataType type)
 {
@@ -126,7 +133,6 @@ ShaderResources reflectSpirvCross(EShaderStage::T stage, const std::vector<uint3
 
     ShaderResources resources;
     resources.stage          = stage;
-    resources.spirvResources = spirvResources;
 
     YA_CORE_TRACE("===============================================================================");
     YA_CORE_TRACE("ShaderReflection:reflectSpirvCross {} -> {}", debugName, EShaderStage::toString(stage));
@@ -144,13 +150,13 @@ ShaderResources reflectSpirvCross(EShaderStage::T stage, const std::vector<uint3
         uint32_t offset   = compiler.get_decoration(input.id, spv::DecorationOffset);
 
         const spirv_cross::SPIRType& type = compiler.get_type(input.type_id);
-        uint32_t alignedOffset = SPIRVHelper::getVertexAlignedOffset(structOffset, type);
-        uint32_t typeSize      = SPIRVHelper::getSpirvTypeSize(type);
+        uint32_t alignedOffset = shader_internal::vertexAlignedOffset(structOffset, type);
+        uint32_t typeSize      = shader_internal::spirvTypeSize(type);
         structOffset           = alignedOffset + typeSize;
 
         StageIOData inputData{};
         inputData.name     = input.name;
-        inputData.type     = SpirType2DataType(type);
+        inputData.type     = shader_internal::spirTypeToDataType(type);
         inputData.location = location;
         inputData.offset   = alignedOffset;
         inputData.size     = typeSize;
@@ -177,10 +183,10 @@ ShaderResources reflectSpirvCross(EShaderStage::T stage, const std::vector<uint3
 
         StageIOData outputData{};
         outputData.name     = output.name;
-        outputData.type     = SpirType2DataType(type);
+        outputData.type     = shader_internal::spirTypeToDataType(type);
         outputData.location = location;
         outputData.offset   = offset;
-        outputData.size     = SPIRVHelper::getSpirvTypeSize(type);
+        outputData.size     = shader_internal::spirvTypeSize(type);
         outputData.vecsize  = type.vecsize;
         outputData.basetype = static_cast<uint32_t>(type.basetype);
         outputData.bitwidth = type.width;
@@ -218,7 +224,7 @@ ShaderResources reflectSpirvCross(EShaderStage::T stage, const std::vector<uint3
 
             UniformBufferMember member{};
             member.name   = memberName;
-            member.type   = SpirType2DataType(memberType);
+            member.type   = shader_internal::spirTypeToDataType(memberType);
             member.offset = memberOffset;
             member.size   = memberSize;
             uniformBuffer.members.push_back(member);
@@ -251,7 +257,7 @@ ShaderResources reflectSpirvCross(EShaderStage::T stage, const std::vector<uint3
         sampledImage.name      = resource.name;
         sampledImage.binding   = binding;
         sampledImage.set       = set;
-        sampledImage.type      = SpirType2DataType(type);
+        sampledImage.type      = shader_internal::spirTypeToDataType(type);
         sampledImage.arraySize = arraySize;
         resources.sampledImages.push_back(sampledImage);
 

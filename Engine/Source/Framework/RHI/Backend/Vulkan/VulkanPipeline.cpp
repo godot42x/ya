@@ -11,6 +11,10 @@
 #include "RHI/Backend/Vulkan/VulkanRender.h"
 #include "RHI/Backend/Vulkan/VulkanUtils.h"
 
+// Reflection hands SPIR-V words back; a backend that maps a SPIR-V base type to a vertex format
+// reads them through spirv-cross itself instead of the RHI header carrying the dependency.
+#include <spirv_cross/spirv_cross.hpp>
+
 
 
 namespace ya

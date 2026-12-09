@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (147) ---
+# --- function (144) ---
 ya::CacheOnlyProcessor::CacheOnlyProcessor(std::__1::__fs::filesystem::path)
 ya::CacheOnlyProcessor::CacheOnlyProcessor(std::__1::__fs::filesystem::path)
 ya::CacheOnlyProcessor::loadManifest(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
@@ -103,8 +103,6 @@ ya::SDLNativeWindow::stopTextInput()
 ya::SDLNativeWindow::~SDLNativeWindow()
 ya::SDLNativeWindow::~SDLNativeWindow()
 ya::SDLNativeWindow::~SDLNativeWindow()
-ya::SPIRVHelper::getSpirvTypeSize(spirv_cross::SPIRType const&)
-ya::SPIRVHelper::getVertexAlignedOffset(unsigned int, spirv_cross::SPIRType const&)
 ya::ShaderHotReload::ShaderHotReload(std::__1::shared_ptr<ya::ShaderStorage>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::ShaderHotReload::ShaderHotReload(std::__1::shared_ptr<ya::ShaderStorage>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::ShaderHotReload::filesOf(ya::ShaderDesc const&) const
@@ -115,7 +113,6 @@ ya::ShaderHotReload::track(ya::ShaderDesc const&)
 ya::ShaderHotReload::trackedCount() const
 ya::ShaderHotReload::~ShaderHotReload()
 ya::ShaderHotReload::~ShaderHotReload()
-ya::ShaderReflection::SpirType2DataType(spirv_cross::SPIRType const&)
 ya::ShaderReflection::getDataTypeSize(ya::ShaderReflection::DataType)
 ya::ShaderReflection::merge(std::__1::vector<ya::ShaderReflection::ShaderResources, std::__1::allocator<ya::ShaderReflection::ShaderResources>> const&)
 ya::ShaderReflection::reflectSpirvCross(ya::EShaderStage::T, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
