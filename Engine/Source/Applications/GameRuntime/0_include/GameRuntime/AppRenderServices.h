@@ -122,6 +122,26 @@ class YA_GAME_RUNTIME_API AppRenderServices
     [[nodiscard]] ERenderPipelineKind  getPendingRenderPipelineKind() const;
     void                               setPendingRenderPipelineKind(ERenderPipelineKind kind);
     void                               requestRenderPipelineReload();
+
+    // === Which backend a frame runs on ===
+    //
+    // The device answers getRenderAPI(); nothing keeps a second copy. A change is only ever
+    // *staged* here (requestRenderAPIChange) and applied at a frame boundary by the coordinator,
+    // because a switch destroys every device-bound object a frame may already hold.
+
+    /// The backend the running device was created for, or None before one exists.
+    [[nodiscard]] ERenderAPI::T getRenderAPI() const;
+    /// The backend staged for the next frame boundary, or None when nothing is staged.
+    [[nodiscard]] ERenderAPI::T getPendingRenderAPI() const;
+    /// The backend the host window presents. A staged switch must match it: the window platform
+    /// flags are fixed at creation, so another backend has no surface to present through.
+    [[nodiscard]] ERenderAPI::T getWindowRenderAPI() const;
+    /// Whether api is worth staging: this build must compile it AND the host window must present it.
+    [[nodiscard]] bool          canSwitchRenderAPI(ERenderAPI::T api) const;
+    /// Stage api for the next frame boundary. Returns false when the request was refused (this
+    /// build does not compile it, or the host window cannot present it); never applies anything and
+    /// never costs the caller the running device. Naming the running backend cancels a staged change.
+    bool                        requestRenderAPIChange(ERenderAPI::T api);
     /// The active strategy's settings: the pending ones when a request is in
     /// flight, so a settings panel shows what it asked for rather than the state
     /// it is being changed from.

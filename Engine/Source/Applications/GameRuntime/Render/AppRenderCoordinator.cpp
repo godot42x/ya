@@ -86,6 +86,21 @@ bool AppRenderCoordinator::ensureGameUiRecorder()
     return true;
 }
 
+AppRenderCoordinator::FrameHeadDecision AppRenderCoordinator::decideForAppliedSwitch(bool bSwitchApplied)
+{
+    // A switch that was applied replaced the device every device-bound object of this frame names,
+    // so there is nothing valid left to record against: the frame is skipped. This is the whole
+    // rule, and it is not advisory.
+    return FrameHeadDecision{.bSkipFrame = bSwitchApplied};
+}
+
+AppRenderCoordinator::FrameHeadDecision AppRenderCoordinator::decideAtFrameHead(RenderRuntime& runtime)
+{
+    // Applying the switch is the runtime's job; deciding that the frame must be skipped is this
+    // one.
+    return decideForAppliedSwitch(runtime.applyPendingAPISwitchNow());
+}
+
 RecordedFrame AppRenderCoordinator::record(const RenderPlan& plan,
                                            IFrameRecordExtensions* extensions,
                                            const UIFrameSnapshot* uiSnapshot)
@@ -94,6 +109,20 @@ RecordedFrame AppRenderCoordinator::record(const RenderPlan& plan,
     YA_PERF_SCOPE(perf::sample::renderRuntime(), perf::metric::cpuTimeMs(), perf::domain::render());
 
     YA_CORE_ASSERT(_runtime, "AppRenderCoordinator::record without a render runtime");
+
+    // A staged backend switch is applied at the very first thing a frame does, and the frame that
+    // applies it records nothing.
+    //
+    // A switch replaces the whole device: surface contexts, presentations, pipelines and every
+    // per-Scene binding go with the old one. The plan this call receives was built against the old
+    // device and the host's own present acquisition already happened before it, so there is no
+    // version of "apply mid-frame and carry on" that keeps this frame's state valid -- it would be
+    // dangling pointers, not stale values. Skipping this frame is what lets the next one start from
+    // state that belongs to the device actually running.
+    if (const FrameHeadDecision decision = decideAtFrameHead(*_runtime); decision.bSkipFrame) {
+        YA_CORE_INFO("AppRenderCoordinator: backend switch applied; skipping this frame");
+        return RecordedFrame{.bSkippedForBackendSwitch = true};
+    }
 
     const uint32_t flightSlot = plan.frame.flightSlot;
 

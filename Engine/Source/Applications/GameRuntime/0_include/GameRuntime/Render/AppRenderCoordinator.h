@@ -55,6 +55,26 @@ class ExtractedSceneRender;
 class YA_GAME_RUNTIME_API AppRenderCoordinator
 {
   public:
+    /// What the frame head decided about a staged backend switch. Extracted from `record()` so the
+    /// decision is assertable without a device: the switch itself needs a real device to tear down
+    /// and rebuild (a host window), but "this frame must be skipped" is a rule about the plan, and
+    /// a rule that only exists inside a function needing a GPU is a rule nothing tests.
+    struct FrameHeadDecision
+    {
+        /// True when a staged switch was applied and this frame must therefore record nothing.
+        bool bSkipFrame = false;
+    };
+
+    /// The rule, stated on its own so it is assertable without a device: an APPLIED switch means
+    /// this frame records nothing. The apply step itself needs a real device to tear down and
+    /// rebuild (a host window), but "applied => skip" is a rule about the frame, and a rule that
+    /// only exists inside a GPU path is a rule nothing tests.
+    [[nodiscard]] static FrameHeadDecision decideForAppliedSwitch(bool bSwitchApplied);
+
+    /// Ask the runtime to apply any staged backend switch, then turn its answer into the decision
+    /// the frame head must act on.
+    [[nodiscard]] static FrameHeadDecision decideAtFrameHead(RenderRuntime& runtime);
+
     AppRenderCoordinator() = default;
     explicit AppRenderCoordinator(RenderRuntime& runtime)
         : _runtime(&runtime)

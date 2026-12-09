@@ -45,6 +45,8 @@
 | `set_render_setting` | `{"key":...,"value":...}` | 普通渲染设置，走"重载管线"，代价是管线重建 |
 | `set_shadow_settings` | `{"pointLightEnabled":bool}`、`.pointLightUseIndirect`、`.pointLightIndirectCullEnabled`、`.directionalEnabled` | 只需给要改的那个键 |
 | `set_render_pipeline` | `{"target":"forward"\|"deferred"}` | 返回 `applied`；换管线后必须重新预热再截图 |
+| `set_render_api` | `{"api":"vulkan"\|"opengl"}` | 只能**暂存**，帧边界才应用，且应用的那一帧被跳过。返回 `status`：`staged`（下一帧跑新后端）/ `cancelled`（点的是正在跑的后端）/ `refused`（`reason` 说明哪道门拒了）。窗口创建时后端已固定，**同窗口跨后端必然 `refused`**，真切换要宿主重建窗口 |
+| `get_render_api` | — | 返回 `active` / `pending` / `window` 与 `canSwitchToVulkan` / `canSwitchToOpenGL`，用于判断这次切换到底能不能成 |
 | `set_debug_overlay` | `{"mode":"none"\|"normal_color"\|"normal_dir"\|"depth"\|"uv"}`；省略 `mode` 读当前值 | 前向管线的调试叠加层。**只有 forward 有**：deferred 上调用返回 `0` 并保持 `0`，不要把它当成失败。改完要等一帧再截图 |
 
 `debug.*` 的键（来自 `RuntimeDebugPrimitivesSection.cpp` 的注册）。每个键写全名：缩写形式让

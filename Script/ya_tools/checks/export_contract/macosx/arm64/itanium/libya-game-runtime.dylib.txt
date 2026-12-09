@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (370) ---
+# --- function (379) ---
 ya::App::App()
 ya::App::App()
 ya::App::_hostTick
@@ -114,6 +114,7 @@ ya::AppAutomationControlService::handleCreateSprite2DRegressionScene(ya::App&, s
 ya::AppAutomationControlService::handleEntitySetMeshVisible(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleEvalJS(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleGetLogCensus(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleGetRenderAPI(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleGetWorldViewState(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleInvoke(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleListCommands(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
@@ -126,6 +127,7 @@ ya::AppAutomationControlService::handleSetEditorCamera(ya::App&, std::__1::share
 ya::AppAutomationControlService::handleSetEditorConfigValue(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetEditorGizmosVisible(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetEditorProjection(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
+ya::AppAutomationControlService::handleSetRenderAPI(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetRenderPipeline(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetRenderSetting(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
 ya::AppAutomationControlService::handleSetShadowSettings(ya::App&, std::__1::shared_ptr<ya::AppAutomationControlServer::Request> const&)
@@ -140,6 +142,8 @@ ya::AppAutomationControlService::~AppAutomationControlService()
 ya::AppDesc::init(int, char**)
 ya::AppRenderCoordinator::adoptDisplayedView(ya::App&, ya::SceneViewTask const*, unsigned int)
 ya::AppRenderCoordinator::buildGameRenderFrame(ya::App&, float, unsigned int, ya::SceneViewTask const*)
+ya::AppRenderCoordinator::decideAtFrameHead(ya::RenderRuntime&)
+ya::AppRenderCoordinator::decideForAppliedSwitch(bool)
 ya::AppRenderCoordinator::declareViews(ya::App&, float, ya::SceneRenderScheduler&)
 ya::AppRenderCoordinator::ensureGameUiRecorder()
 ya::AppRenderCoordinator::extractScenes(ya::App&, ya::SceneRenderScheduler&)
@@ -155,6 +159,7 @@ ya::AppRenderCoordinator::~AppRenderCoordinator()
 ya::AppRenderServices::adoptWindowClientSize(ya::Extent2D)
 ya::AppRenderServices::buildRenderTargetCatalog() const
 ya::AppRenderServices::buildViewportSnapshot(ya::Scene*) const
+ya::AppRenderServices::canSwitchRenderAPI(ya::ERenderAPI::T) const
 ya::AppRenderServices::getDebugRenderSettings() const
 ya::AppRenderServices::getDisplayedView() const
 ya::AppRenderServices::getDisplayedViewId() const
@@ -164,10 +169,12 @@ ya::AppRenderServices::getHostRenderSettings() const
 ya::AppRenderServices::getHostSurface() const
 ya::AppRenderServices::getHostSurfaceId() const
 ya::AppRenderServices::getLogicalViewport() const
+ya::AppRenderServices::getPendingRenderAPI() const
 ya::AppRenderServices::getPendingRenderPipelineKind() const
 ya::AppRenderServices::getPixelDensity() const
 ya::AppRenderServices::getPostprocessColorFormat() const
 ya::AppRenderServices::getRender() const
+ya::AppRenderServices::getRenderAPI() const
 ya::AppRenderServices::getRenderDocPanelState() const
 ya::AppRenderServices::getRenderPipelineKind() const
 ya::AppRenderServices::getRenderPipelineSettings() const
@@ -180,6 +187,7 @@ ya::AppRenderServices::getShadowSettings()
 ya::AppRenderServices::getShadowSettings() const
 ya::AppRenderServices::getViewDepthFormat() const
 ya::AppRenderServices::getViewOutput(unsigned long long) const
+ya::AppRenderServices::getWindowRenderAPI() const
 ya::AppRenderServices::getWorldDrawPipelines() const
 ya::AppRenderServices::hasRenderRuntime() const
 ya::AppRenderServices::holdRenderResolution()
@@ -188,6 +196,7 @@ ya::AppRenderServices::isRenderDocCaptureTerminal() const
 ya::AppRenderServices::isShadowMappingEnabled() const
 ya::AppRenderServices::requestDebugExports(unsigned long long, bool)
 ya::AppRenderServices::requestDebugRenderSettings(ya::DebugPrimitives::SettingsSnapshot const&)
+ya::AppRenderServices::requestRenderAPIChange(ya::ERenderAPI::T)
 ya::AppRenderServices::requestRenderDocCaptureAfterFrames(unsigned int)
 ya::AppRenderServices::requestRenderDocCaptureEnabled(bool)
 ya::AppRenderServices::requestRenderDocCaptureNextFrame()

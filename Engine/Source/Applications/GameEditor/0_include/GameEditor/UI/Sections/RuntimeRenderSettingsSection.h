@@ -2,8 +2,11 @@
 
 #include "GUI/Widgets/CompoundWidget.h"
 
+#include "RHI/RenderDefines.h"
+
 #include <array>
 #include <memory>
+#include <vector>
 
 namespace ya
 {
@@ -37,6 +40,14 @@ class RuntimeRenderSettingsSection final : public UICompoundWidget
 
     std::shared_ptr<UIComboBox> _pipeline;
     std::shared_ptr<UIText> _pipelinePending;
+    /// The render backend (Vulkan / OpenGL). It can only ever STAGE a change: the host window's
+    /// platform flags are fixed at creation, so a backend the window does not present is refused
+    /// outright and the row says why. The pending line is what keeps a staged switch from looking
+    /// like a completed one.
+    std::shared_ptr<UIComboBox> _renderAPI;
+    std::shared_ptr<UIText>     _renderAPIPending;
+    /// The backends the combo lists, in item order: the combo's index is an index into this.
+    std::vector<ERenderAPI::T> _renderAPIOptions;
     std::shared_ptr<UIDragFloat> _renderScale;
     std::shared_ptr<UICheckBox> _vsync;
     std::shared_ptr<UIText> _presentState;

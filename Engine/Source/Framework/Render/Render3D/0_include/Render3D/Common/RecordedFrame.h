@@ -25,6 +25,11 @@ struct RecordedFrame
     CommandBuffer* commandBuffer = nullptr;
     uint32_t        flightSlot    = 0;
     uint64_t        frameToken    = 0;
+    /// True when this frame was skipped because a staged backend switch was applied at its
+    /// boundary. It is not an error and not the same as a refused recording: the frame produced
+    /// nothing because the device it would have recorded against was replaced, and the next frame
+    /// starts from state that belongs to the device actually running.
+    bool            bSkippedForBackendSwitch = false;
 
     [[nodiscard]] bool valid() const { return commandBuffer != nullptr; }
 };

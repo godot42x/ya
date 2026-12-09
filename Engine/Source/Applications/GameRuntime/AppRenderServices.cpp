@@ -199,6 +199,43 @@ void AppRenderServices::requestRenderPipelineReload()
     _subsystem->runtime()->requestActivePipelineReload();
 }
 
+ERenderAPI::T AppRenderServices::getRenderAPI() const
+{
+    return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->getRenderAPI() : ERenderAPI::None;
+}
+
+ERenderAPI::T AppRenderServices::getPendingRenderAPI() const
+{
+    return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->getPendingRenderAPI()
+                                               : ERenderAPI::None;
+}
+
+ERenderAPI::T AppRenderServices::getWindowRenderAPI() const
+{
+    return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->getWindowRenderAPI()
+                                               : ERenderAPI::None;
+}
+
+bool AppRenderServices::canSwitchRenderAPI(ERenderAPI::T api) const
+{
+    return _subsystem && _subsystem->runtime() && _subsystem->runtime()->canSwitchRenderAPI(api);
+}
+
+bool AppRenderServices::requestRenderAPIChange(ERenderAPI::T api)
+{
+    if (!_subsystem || !_subsystem->runtime()) {
+        return false;
+    }
+    RenderRuntime* runtime = _subsystem->runtime();
+    // Ask the same two gates the apply step asks, so a caller is told the request was refused
+    // instead of being handed a staged value that would be dropped at the boundary.
+    if (api != ERenderAPI::None && api != runtime->getRenderAPI() && !runtime->canSwitchRenderAPI(api)) {
+        return false;
+    }
+    runtime->requestAPIChange(api);
+    return runtime->getPendingRenderAPI() != ERenderAPI::None || api == runtime->getRenderAPI();
+}
+
 RenderPipelineSettings AppRenderServices::getRenderPipelineSettings() const
 {
     return _subsystem && _subsystem->runtime() ? _subsystem->runtime()->resolveActivePipelineSettings()

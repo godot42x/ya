@@ -21,6 +21,7 @@
 #include "Render3D/Common/PostProcessingStateConfig.h"
 #include "Render3D/Shadow/Common/ShadowSettingsConfig.h"
 #include "Render3D/Common/ShadowSettings.h"
+#include "RHI/Render.h"
 #include "RHI/RenderDefines.h"
 
 #include <algorithm>
@@ -225,6 +226,19 @@ void RuntimeRenderSettingsSection::construct()
 {
     _pipeline = makeCombo("RenderPipeline", {"Forward", "Deferred"});
     _pipelinePending = ui::text("RenderPipelinePending").setStyleKey("text.muted").share();
+    // Only the backends this build actually compiles are offered: listing a backend that cannot
+    // exist here would be a control whose only outcome is a refusal.
+    std::vector<std::string> apiItems;
+    if (IRender::isRenderAPIAvailable(ERenderAPI::Vulkan)) {
+        apiItems.emplace_back("Vulkan");
+        _renderAPIOptions.push_back(ERenderAPI::Vulkan);
+    }
+    if (IRender::isRenderAPIAvailable(ERenderAPI::OpenGL)) {
+        apiItems.emplace_back("OpenGL");
+        _renderAPIOptions.push_back(ERenderAPI::OpenGL);
+    }
+    _renderAPI = makeCombo("RenderAPI", std::move(apiItems));
+    _renderAPIPending = ui::text("RenderAPIPending").setStyleKey("text.muted").share();
     _renderScale = makeDrag("RenderScale", 1.0f, 10.0f, 0.1f, 1);
     _vsync = makeCheck("RenderVsync", "VSync");
     _presentState = ui::text("RenderPresentState").setStyleKey("text.muted").share();
@@ -403,6 +417,8 @@ void RuntimeRenderSettingsSection::construct()
                                     .setSpacing(editor_density::kRowSpacing)
                                     .child(labeledRow("RenderPipelineRow", "Render Pipeline", _pipeline))
                                     .child(_pipelinePending)
+                                    .child(labeledRow("RenderAPIRow", "Render Backend", _renderAPI))
+                                    .child(_renderAPIPending)
                                     .child(labeledRow("RenderScaleRow", "Render Scale", _renderScale))
                                     .child(_vsync)
                                     .child(_presentState)
@@ -451,6 +467,15 @@ void RuntimeRenderSettingsSection::bindCallbacks()
         }
         _app->getRenderServices().setPendingRenderPipelineKind(
             static_cast<ERenderPipelineKind>(index));
+    };
+    _renderAPI->_onSelectionChanged = [this](int index) {
+        if (_bSyncing || !_app || index < 0 || index >= static_cast<int>(_renderAPIOptions.size())) {
+            return;
+        }
+        // Staging is all this control can do, and it says so on the pending line below: the switch
+        // applies at a frame boundary, and a backend the host window does not present is refused
+        // with a reason instead of being silently dropped.
+        _app->getRenderServices().requestRenderAPIChange(_renderAPIOptions[static_cast<size_t>(index)]);
     };
     _renderScale->_onValueChanged = [this](float value) {
         if (_bSyncing || !_app) {
@@ -840,6 +865,41 @@ void RuntimeRenderSettingsSection::sync(const App* app, IRenderSurfaceContext* p
     const bool pending = renderServices.getPendingRenderPipelineKind() != renderServices.getRenderPipelineKind();
     _pipeline->setSelectedIndex(pipeline, false);
     _pipelinePending->setText(pending ? "(switch pending)" : "");
+
+    // The backend row shows the RUNNING device, and the pending line carries everything a click
+    // could not do: a staged change waiting for a boundary, or the refusal reason. Selecting a
+    // refused backend must not leave the combo looking as if it took effect.
+    const ERenderAPI::T activeAPI  = renderServices.getRenderAPI();
+    const ERenderAPI::T pendingAPI = renderServices.getPendingRenderAPI();
+    const ERenderAPI::T windowAPI  = renderServices.getWindowRenderAPI();
+    for (size_t i = 0; i < _renderAPIOptions.size(); ++i) {
+        if (_renderAPIOptions[i] == activeAPI) {
+            _renderAPI->setSelectedIndex(static_cast<int>(i), false);
+            break;
+        }
+    }
+    if (pendingAPI != ERenderAPI::None && pendingAPI != activeAPI) {
+        _renderAPIPending->setText(std::format("(switch to {} pending: applies at the next frame boundary, skipping that frame)",
+                                                ERenderAPI::getName(pendingAPI)));
+    }
+    else if (windowAPI != ERenderAPI::None && windowAPI != activeAPI) {
+        _renderAPIPending->setText(std::format("(the host window presents {})", ERenderAPI::getName(windowAPI)));
+    }
+    else {
+        _renderAPIPending->setText("");
+    }
+    for (size_t i = 0; i < _renderAPIOptions.size(); ++i) {
+        const bool bUsable = renderServices.canSwitchRenderAPI(_renderAPIOptions[i]);
+        const bool bActive = _renderAPIOptions[i] == activeAPI;
+        if (!bUsable && !bActive) {
+            // A backend the host window cannot present is refused, not queued: say so where the
+            // user is looking rather than only in the log.
+            _renderAPIPending->setText(std::format("({} cannot be presented by this window: it was created for {})",
+                                                   ERenderAPI::getName(_renderAPIOptions[i]),
+                                                   ERenderAPI::getName(windowAPI)));
+            break;
+        }
+    }
     _renderScale->setValue(renderServices.getRenderScale(), false);
     if (_presentSurface) {
         if (auto* sc = _presentSurface->getSwapchain()) {

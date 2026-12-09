@@ -73,6 +73,8 @@ class YA_GAME_RUNTIME_API AppAutomationControlService
     void bindMethods(App& app);
     void handlePing(const AppAutomationControlServer::RequestPtr& call);
     void handleSetRenderPipeline(App& app, const AppAutomationControlServer::RequestPtr& call);
+    void handleSetRenderAPI(App& app, const AppAutomationControlServer::RequestPtr& call);
+    void handleGetRenderAPI(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetShadowSettings(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetRenderSetting(App& app, const AppAutomationControlServer::RequestPtr& call);
     void handleSetEditorCamera(App& app, const AppAutomationControlServer::RequestPtr& call);

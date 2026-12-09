@@ -405,6 +405,8 @@ void AppAutomationControlService::bindMethods(App& app)
     using RequestPtr = AppAutomationControlServer::RequestPtr;
     _methods.add("ping", [this](const RequestPtr& call) { handlePing(call); });
     _methods.add("set_render_pipeline", [this, &app](const RequestPtr& call) { handleSetRenderPipeline(app, call); });
+    _methods.add("set_render_api", [this, &app](const RequestPtr& call) { handleSetRenderAPI(app, call); });
+    _methods.add("get_render_api", [this, &app](const RequestPtr& call) { handleGetRenderAPI(app, call); });
     _methods.add("set_shadow_settings", [this, &app](const RequestPtr& call) { handleSetShadowSettings(app, call); });
     _methods.add("set_render_setting", [this, &app](const RequestPtr& call) { handleSetRenderSetting(app, call); });
     _methods.add("set_editor_camera", [this, &app](const RequestPtr& call) { handleSetEditorCamera(app, call); });
@@ -709,6 +711,90 @@ void AppAutomationControlService::handleSetRenderPipeline(App& app, const AppAut
                              }));
 }
 
+void AppAutomationControlService::handleSetRenderAPI(App& app, const AppAutomationControlServer::RequestPtr& call)
+{
+    auto& services = app.getRenderServices();
+    if (!services.hasRenderRuntime()) {
+        completeCall(call, makeError(*call, "render device is unavailable"));
+        return;
+    }
+
+    const auto apiText = call->params.value("api", std::string{});
+    ERenderAPI::T target = ERenderAPI::None;
+    if (apiText == "vulkan") {
+        target = ERenderAPI::Vulkan;
+    }
+    else if (apiText == "opengl" || apiText == "gl") {
+        target = ERenderAPI::OpenGL;
+    }
+    else {
+        completeCall(call, makeError(*call, "set_render_api requires api 'vulkan' or 'opengl'"));
+        return;
+    }
+
+    // The answer says which of the three things happened, because only one of them means the next
+    // frame runs elsewhere: staged (a change is waiting for the boundary), cancelled (the running
+    // backend was named, so nothing is pending), or refused (the request cannot ever apply here, and
+    // `reason` says which gate said no).
+    const ERenderAPI::T active = services.getRenderAPI();
+    const bool          accepted = services.requestRenderAPIChange(target);
+    const ERenderAPI::T pending = services.getPendingRenderAPI();
+
+    std::string status;
+    std::string reason;
+    if (!accepted) {
+        status = "refused";
+        if (!services.canSwitchRenderAPI(target)) {
+            if (target != services.getWindowRenderAPI()) {
+                reason = "the host window was created for " + std::string(ERenderAPI::getName(services.getWindowRenderAPI())) +
+                         " and cannot present " + std::string(ERenderAPI::getName(target)) +
+                         "; the host must rebuild the window and call setWindowRenderAPI first";
+            }
+            else {
+                reason = std::string(ERenderAPI::getName(target)) + " is not a backend this build compiles";
+            }
+        }
+        else {
+            reason = "the request was not staged";
+        }
+    }
+    else if (pending == ERenderAPI::None) {
+        status = "cancelled";
+        reason = std::string(ERenderAPI::getName(active)) + " is already the running backend";
+    }
+    else {
+        status = "staged";
+        reason = "applied at the next frame boundary, which skips that frame";
+    }
+
+    completeCall(call,
+                 makeSuccess(*call,
+                             {
+                                 {"status", status},
+                                 {"reason", reason},
+                                 {"active", ERenderAPI::getName(active)},
+                                 {"pending", ERenderAPI::getName(pending)},
+                                 {"window", ERenderAPI::getName(services.getWindowRenderAPI())},
+                             }));
+}
+
+void AppAutomationControlService::handleGetRenderAPI(App& app, const AppAutomationControlServer::RequestPtr& call)
+{
+    auto& services = app.getRenderServices();
+    if (!services.hasRenderRuntime()) {
+        completeCall(call, makeError(*call, "render device is unavailable"));
+        return;
+    }
+    completeCall(call,
+                 makeSuccess(*call,
+                             {
+                                 {"active", ERenderAPI::getName(services.getRenderAPI())},
+                                 {"pending", ERenderAPI::getName(services.getPendingRenderAPI())},
+                                 {"window", ERenderAPI::getName(services.getWindowRenderAPI())},
+                                 {"canSwitchToOpenGL", services.canSwitchRenderAPI(ERenderAPI::OpenGL)},
+                                 {"canSwitchToVulkan", services.canSwitchRenderAPI(ERenderAPI::Vulkan)},
+                             }));
+}
 void AppAutomationControlService::handleSetShadowSettings(App& app, const AppAutomationControlServer::RequestPtr& call)
 {
     auto& settings = app.getRenderServices().getShadowSettings();
