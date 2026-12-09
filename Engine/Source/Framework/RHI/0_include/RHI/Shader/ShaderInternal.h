@@ -31,10 +31,17 @@ struct ShaderStageSource
 YA_RHI_API uint64_t buildShaderSourceHash(const std::vector<ShaderStageSource>& stageSources,
                                           const std::vector<std::string>&       defines,
                                           std::string_view                      compilerTag);
-std::string         makeCacheFileName(std::string_view cacheKey);
-bool                isValidSpirvModule(const std::vector<ShaderStageIr>& spirv);
-bool                loadShaderDiskCache(const std::filesystem::path& cachePath, uint64_t expectedHash, ShaderStageSpirvMap& outSpvMap);
-bool                saveShaderDiskCache(const std::filesystem::path& cachePath, uint64_t sourceHash, const ShaderStageSpirvMap& spvMap);
+// Exported with the rest of the cache format: the cache-only processor and the tests that
+// verify the shipped cache read and write the same files, so hiding these would force a second
+// copy of the format.
+YA_RHI_API std::string makeCacheFileName(std::string_view cacheKey);
+/// One cache target for every processor: the compiler writes it and the cache-only reader
+/// reads it, so the directory rule lives here instead of in each of them.
+YA_RHI_API std::filesystem::path resolveShaderCachePath(const std::filesystem::path& intermediateRoot,
+                                                       std::string_view             cacheKey);
+YA_RHI_API bool        isValidSpirvModule(const std::vector<ShaderStageIr>& spirv);
+YA_RHI_API bool        loadShaderDiskCache(const std::filesystem::path& cachePath, uint64_t expectedHash, ShaderStageSpirvMap& outSpvMap);
+YA_RHI_API bool        saveShaderDiskCache(const std::filesystem::path& cachePath, uint64_t sourceHash, const ShaderStageSpirvMap& spvMap);
 bool                shaderPathExists(std::string_view path);
 bool                readShaderTextFile(std::string_view path, std::string& output);
 

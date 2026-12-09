@@ -255,6 +255,32 @@ struct YA_RHI_API SlangProcessor : public IShaderProcessor
 };
 
 
+// ============================================================
+// CacheOnlyProcessor: serves modules from the on-disk cache and
+// nothing else. A packaged run ships the cache (and its manifest)
+// instead of the compiler, so presenting a frame does not require
+// linking Slang.
+// ============================================================
+struct YA_RHI_API CacheOnlyProcessor : public IShaderProcessor
+{
+    friend class ShaderProcessorFactory;
+
+  public:
+    /// `cacheRoot` is the directory the cache lives under (the processor appends `Slang/`).
+    explicit CacheOnlyProcessor(std::filesystem::path cacheRoot = {});
+
+    /// Manifest lines are `cacheKey<TAB>sourceHash` (hex). The writer is the offline precompile
+    /// step; a reader never invents a hash, because a wrong hash would serve a module built from
+    /// different sources.
+    bool loadManifest(std::string_view manifestText);
+
+    std::optional<stage2spirv_t>      process(const ShaderDesc& ci, EShaderProcessMode mode = EShaderProcessMode::UseCache) override;
+    ShaderReflection::ShaderResources reflect(EShaderStage::T stage, const std::vector<ir_t>& spirvData) override;
+
+  private:
+    std::unordered_map<std::string, uint64_t> _sourceHashes;
+};
+
 struct YA_RHI_API ShaderStorage
 {
     // Not copyable: the preload thread and shader cache are not shareable. Naming the
@@ -417,6 +443,11 @@ class ShaderProcessorFactory
     std::string cachedStoragePath;
     std::string shaderStoragePath;
 
+    /// A packaged run injects the processor that reads the shipped cache; without this seam the
+    /// only processor a build can have is the one that links the compiler.
+    using processor_factory_t = std::function<std::shared_ptr<IShaderProcessor>()>;
+    processor_factory_t processorFactory;
+
     Self& withCachedStoragePath(std::string_view dirPath)
     {
         cachedStoragePath = dirPath;
@@ -429,16 +460,21 @@ class ShaderProcessorFactory
         return *this;
     }
 
+    Self& withProcessorFactory(processor_factory_t factory)
+    {
+        processorFactory = std::move(factory);
+        return *this;
+    }
 
-    /// Construct the engine's shader processor. Slang is the only backend: the
-    /// GLSL/shaderc path was retired, so the storage paths are the only knobs.
+    /// Construct the engine's shader processor. Slang is the default; an injected factory
+    /// replaces it (the packaged cache-only run does exactly that).
     std::shared_ptr<IShaderProcessor> FactoryNew()
     {
-        auto processor = std::make_shared<SlangProcessor>();
-
-        processor->shaderStoragePath       = shaderStoragePath;
-        processor->intermediateStoragePath = cachedStoragePath;
-
+        auto processor = processorFactory ? processorFactory() : std::make_shared<SlangProcessor>();
+        if (processor) {
+            processor->shaderStoragePath       = shaderStoragePath;
+            processor->intermediateStoragePath = cachedStoragePath;
+        }
         return processor;
     }
 };

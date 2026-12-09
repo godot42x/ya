@@ -10,7 +10,12 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (137) ---
+# --- function (147) ---
+ya::CacheOnlyProcessor::CacheOnlyProcessor(std::__1::__fs::filesystem::path)
+ya::CacheOnlyProcessor::CacheOnlyProcessor(std::__1::__fs::filesystem::path)
+ya::CacheOnlyProcessor::loadManifest(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::CacheOnlyProcessor::process(ya::ShaderDesc const&, ya::EShaderProcessMode)
+ya::CacheOnlyProcessor::reflect(ya::EShaderStage::T, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>> const&)
 ya::FrameUploadArena::Allocation::write(void const*, unsigned int) const
 ya::FrameUploadArena::FrameUploadArena(ya::IRenderResourceFactory&, unsigned int, unsigned int, ya::EBufferUsage, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::FrameUploadArena::FrameUploadArena(ya::IRenderResourceFactory&, unsigned int, unsigned int, ya::EBufferUsage, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
@@ -143,25 +148,33 @@ ya::reflection::Meta::ManipulateSpec::name
 ya::setBuiltinTextureSource(ya::IBuiltinTextureSource*)
 ya::setProcessWindowIconPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::shader_internal::buildShaderSourceHash(std::__1::vector<ya::shader_internal::ShaderStageSource, std::__1::allocator<ya::shader_internal::ShaderStageSource>> const&, std::__1::vector<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::allocator<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::shader_internal::isValidSpirvModule(std::__1::vector<unsigned int, std::__1::allocator<unsigned int>> const&)
+ya::shader_internal::loadShaderDiskCache(std::__1::__fs::filesystem::path const&, unsigned long long, std::__1::unordered_map<ya::EShaderStage::T, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>>, std::__1::hash<ya::EShaderStage::T>, std::__1::equal_to<ya::EShaderStage::T>, std::__1::allocator<std::__1::pair<ya::EShaderStage::T const, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>>>>>&)
+ya::shader_internal::makeCacheFileName(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::shader_internal::resolveShaderCachePath(std::__1::__fs::filesystem::path const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::shader_internal::saveShaderDiskCache(std::__1::__fs::filesystem::path const&, unsigned long long, std::__1::unordered_map<ya::EShaderStage::T, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>>, std::__1::hash<ya::EShaderStage::T>, std::__1::equal_to<ya::EShaderStage::T>, std::__1::allocator<std::__1::pair<ya::EShaderStage::T const, std::__1::vector<unsigned int, std::__1::allocator<unsigned int>>>>> const&)
 ya::uploadCubeMapImageResource(ya::IRender&, ya::ImageResource&, ya::CubeMapMemoryView const&)
 ya::uploadImageResource(ya::IRender&, ya::ImageResource&, ya::TextureMemoryView const&)
 ya::wrapImageResource(std::__1::shared_ptr<ya::IImage>, std::__1::shared_ptr<ya::IImageView>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::writeImageRegion(ya::IRender&, ya::ImageResource&, unsigned int, unsigned int, unsigned int, unsigned int, void const*, unsigned int, unsigned int)
 ya::writeImageRegions(ya::IRender&, ya::ImageResource&, void const*, std::__1::span<ya::ImageRegionWrite const, 18446744073709551615ul>)
 
-# --- vtable (5) ---
+# --- vtable (6) ---
+vtable for ya::CacheOnlyProcessor
 vtable for ya::GpuMemoryBenchSource
 vtable for ya::IFrameBuffer
 vtable for ya::IRender
 vtable for ya::SDLNativeWindow
 vtable for ya::SlangProcessor
 
-# --- rtti (10) ---
+# --- rtti (12) ---
+typeinfo for ya::CacheOnlyProcessor
 typeinfo for ya::GpuMemoryBenchSource
 typeinfo for ya::IFrameBuffer
 typeinfo for ya::IRender
 typeinfo for ya::SDLNativeWindow
 typeinfo for ya::SlangProcessor
+typeinfo name for ya::CacheOnlyProcessor
 typeinfo name for ya::GpuMemoryBenchSource
 typeinfo name for ya::IFrameBuffer
 typeinfo name for ya::IRender

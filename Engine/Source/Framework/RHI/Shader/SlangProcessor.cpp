@@ -298,9 +298,8 @@ std::optional<SlangProcessor::stage2spirv_t> SlangProcessor::process(const Shade
 
     auto getCachePath = [&]() -> std::filesystem::path
     {
-        auto cacheDir = stdpath(intermediateStoragePath) / "Slang";
-        auto key      = curFileName.empty() ? curFilePath.generic_string() : curFileName;
-        return cacheDir / shader_internal::makeCacheFileName(key);
+        auto key = curFileName.empty() ? curFilePath.generic_string() : curFileName;
+        return shader_internal::resolveShaderCachePath(intermediateStoragePath, key);
     };
 
     if (ci.sourceMode == ShaderDesc::ESourceMode::StageFiles) {

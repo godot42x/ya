@@ -267,6 +267,12 @@ std::string makeCacheFileName(std::string_view cacheKey)
     return std::format("{}-{:016x}.spvcache", sanitizeCacheStem(cacheKey), hashString(cacheKey));
 }
 
+std::filesystem::path resolveShaderCachePath(const std::filesystem::path& intermediateRoot,
+                                             std::string_view             cacheKey)
+{
+    return intermediateRoot / "Slang" / makeCacheFileName(cacheKey);
+}
+
 bool isValidSpirvModule(const std::vector<ShaderStageIr>& spirv)
 {
     return !spirv.empty() && spirv.front() == 0x07230203;
