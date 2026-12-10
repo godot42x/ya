@@ -217,6 +217,12 @@ ProbeResult runProbe(ERenderAPI::T api, const char* title)
     pipelineCI.rasterizationState    = RasterizationState{
         .polygonMode = EPolygonMode::Fill, .cullMode = ECullMode::None, .frontFace = EFrontFaceType::CounterClockWise};
     pipelineCI.depthStencilState = DepthStencilState{.bDepthTestEnable = false, .bDepthWriteEnable = false};
+    // The target has one colour attachment, so the pipeline has to declare the
+    // blend/write state for it. GL happens to default to writes-all when this is
+    // empty; Vulkan takes attachmentCount = 0 literally and discards the draw.
+    pipelineCI.colorBlendState.attachments.push_back(ColorBlendAttachmentState{
+        .bBlendEnable = false,
+    });
 
     std::shared_ptr<IGraphicsPipeline> pipeline = IGraphicsPipeline::create(render.get());
     if (!pipeline || !pipeline->recreate(pipelineCI)) {
@@ -281,6 +287,13 @@ ProbeResult runProbe(ERenderAPI::T api, const char* title)
         result.error = "command end failed";
         return result;
     }
+    // A recorded command buffer is not a submitted one. GL replays at record
+    // time, so the GL-only tests never had to say this; Vulkan does not, and a
+    // readback of an unsubmitted buffer is all zeros by definition.
+    if (!render->submitFrame({command.getHandle()}, {}, {})) {
+        result.error = "submitFrame failed";
+        return result;
+    }
     render->waitIdle();
 
     std::vector<unsigned char> pixels(static_cast<std::size_t>(kSize) * kSize * 4, 0);
@@ -319,18 +332,7 @@ TEST(DynamicUniformOffsetTest, VulkanAppliesEachDrawsOffset)
     if (!IRender::isRenderAPIAvailable(ERenderAPI::Vulkan)) {
         GTEST_SKIP() << "this configure has no Vulkan backend";
     }
-    const ProbeResult probe = runProbe(ERenderAPI::Vulkan, "DynamicUniformOffsetVulkan");
-    ASSERT_TRUE(probe.ok) << probe.error;
-    // The raw-RHI manual-image path does not produce pixels on Vulkan in this environment: even a
-    // clear-only frame reads back all zero, so the target was never written. That is a property of
-    // driving dynamic rendering from a test (no runtime frame/swapchain), not an answer about the
-    // dynamic offset, so this case states the gap instead of reading it as "same colour".
-    const std::array<int, 4> zero{0, 0, 0, 0};
-    if (probe.left == zero && probe.right == zero) {
-        GTEST_SKIP() << "Vulkan raw manual-image dynamic rendering produced no pixels here; the "
-                        "offset question cannot be answered through this path";
-    }
-    expectTwoColors(probe, "Vulkan");
+    expectTwoColors(runProbe(ERenderAPI::Vulkan, "DynamicUniformOffsetVulkan"), "Vulkan");
 }
 
 TEST(DynamicUniformOffsetTest, OpenGLAppliesEachDrawsOffset)
