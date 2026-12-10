@@ -3,6 +3,7 @@
 #include "Core/Config/ConfigManager.h"
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/RenderResourceFactory.h"
+#include "Render3D/Common/MaterialParamBindings.h"
 #include "Render3D/Common/ShadowShaderDefines.h"
 #include "Render3D/Shadow/Common/ShadowMapResources.h"
 #include "Render3D/Material/MaterialFactory.h"
@@ -245,7 +246,7 @@ void ForwardLitPasses::initPBR(const InitDesc& desc)
             DescriptorSetLayoutDesc{
                 .label    = "FwdPBR_Param_DSL",
                 .bindings = {
-                    {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment},
+                    kMaterialParamBindingFragment,
                 },
             },
             DescriptorSetLayoutDesc{
@@ -361,7 +362,7 @@ void ForwardLitPasses::initPhong(const InitDesc& desc)
             DescriptorSetLayoutDesc{
                 .label    = "FwdPhong_Param_DSL",
                 .bindings = {
-                    {.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1, .stageFlags = EShaderStage::Vertex | EShaderStage::Fragment},
+                    kMaterialParamBindingVertexFragment,
                 },
             },
             DescriptorSetLayoutDesc{

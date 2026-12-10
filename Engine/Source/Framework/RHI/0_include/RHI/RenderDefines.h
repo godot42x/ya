@@ -1565,6 +1565,14 @@ struct RenderCreateInfo
     /// Graphics cards excluded from physical-device selection by name
     /// (host-provided; consumed by the backend during device picking).
     std::vector<std::string> disabledGraphicsCards;
+
+    /// Hash of the pipeline-shape facts the host declares and shader reflection
+    /// cannot see (see `materialParamBindingFingerprint`). The backend namespaces
+    /// its persisted driver cache with it, so a blob written for one shape is
+    /// never read for another. Zero means the host supplied none: the backend then
+    /// keeps the cache in memory only, because guessing a namespace is what let a
+    /// static-layout pipeline be reused for a dynamic-layout one.
+    uint64_t pipelineShapeFingerprint = 0;
 };
 
 

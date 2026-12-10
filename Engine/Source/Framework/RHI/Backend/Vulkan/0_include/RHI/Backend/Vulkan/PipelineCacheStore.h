@@ -7,6 +7,7 @@
 #include <fstream>
 #include <span>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <vector>
 
@@ -29,16 +30,23 @@ inline std::filesystem::path cacheDirectory()
 
 /// The driver's own name for the blob: pipelineCacheUUID changes with the GPU,
 /// the driver version and the pipeline-cache format, so one blob is never handed
-/// to a driver that did not produce it.
-inline std::string blobFileName(std::span<const uint8_t> uuid)
+/// to a driver that did not produce it. The shape is the caller's namespace over
+/// the pipeline definitions the blob was built from -- the UUID alone cannot tell
+/// two shapes apart, because the driver's key leaves out a binding's descriptor
+/// type and then hands a pipeline built for a static layout to a dynamic one
+/// (see the RHI contract, `RHI-INV-03`). Empty is not a name: a caller with no
+/// shape has nowhere safe to keep the blob and must not persist at all.
+inline std::string blobFileName(std::span<const uint8_t> uuid, std::string_view shape)
 {
     static constexpr char kHex[] = "0123456789abcdef";
     std::string           name   = "pipelineCache-";
-    name.reserve(name.size() + uuid.size() * 2 + 4);
+    name.reserve(name.size() + uuid.size() * 2 + shape.size() + 5);
     for (const uint8_t byte : uuid) {
         name.push_back(kHex[byte >> 4]);
         name.push_back(kHex[byte & 0x0f]);
     }
+    name += '-';
+    name += shape;
     name += ".bin";
     return name;
 }

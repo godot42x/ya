@@ -645,6 +645,9 @@ bool GUIWindowHost::init()
                 .swapchainCI = makeHostWindowSurfaceDesc(config),
             },
         },
+        // No pipeline shape fingerprint: the GUI host builds a device without the
+        // render3d layer that declares the shapes, so the backend keeps its driver
+        // cache in memory instead of guessing a namespace for it.
     };
     IRender* render = IRender::create(renderCI);
     if (!render) {

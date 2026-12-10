@@ -1,6 +1,7 @@
 #include "Render3D/RenderRuntime.h"
 
 #include "RHI/ShaderSlang/Processor.h"
+#include "Render3D/Common/MaterialParamBindings.h"
 #include "Render3D/Common/RenderRuntimeHostServices.h"
 #include "Render3D/Profile/RenderProfile.h"
 #include "Render3D/Services/DebugRenderSystem.h"
@@ -207,7 +208,8 @@ bool RenderRuntime::initRenderBackend(const InitDesc& desc)
                 },
             },
         },
-        .disabledGraphicsCards = {},
+        .disabledGraphicsCards    = {},
+        .pipelineShapeFingerprint = materialParamBindingFingerprint(),
     };
 
     _render = IRender::create(renderCI);

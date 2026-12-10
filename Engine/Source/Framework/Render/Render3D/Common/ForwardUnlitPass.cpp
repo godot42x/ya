@@ -2,6 +2,7 @@
 
 #include "RHI/Core/Buffer.h"
 #include "RHI/Core/RenderResourceFactory.h"
+#include "Render3D/Common/MaterialParamBindings.h"
 #include "Render3D/Material/MaterialFactory.h"
 #include "RHI/Render.h"
 #include "Render3D/Common/RenderViewportUtils.h"
@@ -159,7 +160,7 @@ void ForwardUnlitPass::initUnlit(const InitDesc& desc)
     auto dsls = IDescriptorSetLayout::create(_render, {
         DescriptorSetLayoutDesc{
             .label    = "FwdUnlit_Param_DSL",
-            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
+            .bindings = {kMaterialParamBindingFragment},
         },
         DescriptorSetLayoutDesc{
             .label    = "FwdUnlit_Resource_DSL",

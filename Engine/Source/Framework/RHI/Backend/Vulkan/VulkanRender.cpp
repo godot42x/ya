@@ -1072,20 +1072,27 @@ bool VulkanRender::createCommandPool()
 
 void VulkanRender::createPipelineCache()
 {
-    // Warm start: hand the driver the blob it wrote on a previous run of this GPU
-    // and driver version. A cache is an accelerator, so every failure below ends
-    // with an empty cache and a named warning -- never with a failed startup.
+    // Warm start: hand the driver the blob it wrote on a previous run of this GPU,
+    // driver version and pipeline shape. A cache is an accelerator, so every failure
+    // below ends with an empty cache and a named warning -- never with a failed
+    // startup. No shape means no persistence: the driver's key cannot tell two
+    // shapes apart, so guessing a namespace is exactly how a pipeline built for a
+    // static layout gets reused for a dynamic one.
     std::vector<uint8_t> initial;
-    if (_physicalDeviceProperties.pipelineCacheUUID[0] != 0) {
+    if (_ci.pipelineShapeFingerprint == 0) {
+        YA_CORE_WARN("pipeline cache: no pipeline shape fingerprint, keeping the cache in memory only");
+    }
+    else if (_physicalDeviceProperties.pipelineCacheUUID[0] != 0) {
         const std::span<const uint8_t> uuid(_physicalDeviceProperties.pipelineCacheUUID, VK_UUID_SIZE);
-        _pipelineCachePath = rhi::pipeline_cache::cacheDirectory() / rhi::pipeline_cache::blobFileName(uuid);
+        const std::string              shape = std::format("{:016x}", _ci.pipelineShapeFingerprint);
+        _pipelineCachePath = rhi::pipeline_cache::cacheDirectory() / rhi::pipeline_cache::blobFileName(uuid, shape);
         initial            = rhi::pipeline_cache::readBlob(_pipelineCachePath.parent_path(),
-                                                       _pipelineCachePath.filename().string());
+                                                           _pipelineCachePath.filename().string());
         if (initial.empty()) {
-            YA_CORE_INFO("pipeline cache: cold start, will write '{}'", _pipelineCachePath.string());
+            YA_CORE_INFO("pipeline cache: cold start for shape {}, will write '{}'", shape, _pipelineCachePath.string());
         }
         else {
-            YA_CORE_INFO("pipeline cache: warm start with {} bytes from '{}'", initial.size(),
+            YA_CORE_INFO("pipeline cache: warm start for shape {} with {} bytes from '{}'", shape, initial.size(),
                          _pipelineCachePath.string());
         }
     }

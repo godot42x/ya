@@ -69,6 +69,21 @@
 - 偏差：`RHI/0_include/RHI/Render.h`、`Core/Pipeline.h`、`Core/DescriptorSet.h`、`Core/RenderPass.h`、`Core/Swapchain.h`、`Core/FrameBuffer.h` 共 14 处工厂声明由 `ya-rhi-backends` 定义却标注 `YA_RHI_BACKEND_API`；`RenderDefines.h` 的空值兜底让不调用它们的 TU 静默通过。评估与两条整改方案见 [review/rhi-factory-ownership-2026-12-04.md](../../review/rhi-factory-ownership-2026-12-04.md)。
 - 关联：RHI-RESP-01
 
+### RHI-INV-03 持久化的驱动缓存按管线形状声明命名
+
+- 状态：成立（批准 2026-12-10）
+- 规则：交给驱动持久化的管线缓存必须按「驱动缓存身份 + 管线形状指纹」命名。指纹只折叠
+  **C++ 声明、反射看不见**的管线形状事实（当前是材质参数 set 的 binding 类型、数量与
+  stage），并随声明在编译期变化；拿不到指纹就不持久化，只保留进程内缓存。
+- 理由：SPIR-V 不表达描述符的 static/dynamic——那是 layout 的寻址方式，不是资源的种类——
+  而 MoltenVK 的缓存键漏掉了这一位：为静态布局编译的 pipeline 会被交回给动态布局的创建
+  请求，静态 binding 没有动态偏移，于是每个 draw 都读 descriptor 基址（slot 0），画面静默
+  错。反射补不上这个位，所以只能由声明侧提供并参与命名。
+- 验证：`MaterialParamBindingsTest` 固定折叠值，改一个 binding 的 `descriptorType` 即红
+  （变异自检：改成 `UniformBuffer` 后两条用例红，改回绿）；
+  `run_backend_parity.py --require-identical` 在暖缓存下两端逐字节相同
+  （exact=1.000000 / max=0）；冷启动与暖启动的日志带同一个 shape 十六进制串。
+- 偏差：无。
 ---
 
 ## 各层职责

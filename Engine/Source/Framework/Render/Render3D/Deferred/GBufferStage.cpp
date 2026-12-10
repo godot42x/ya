@@ -3,6 +3,7 @@
 #include "Core/Profiling/Instrumentor.h"
 
 #include "RHI/Core/RenderResourceFactory.h"
+#include "Render3D/Common/MaterialParamBindings.h"
 #include "Render3D/Material/MaterialFactory.h"
 #include "Render3D/ViewRenderData.h"
 #include "RHI/Backend/TextureLibrary.h"
@@ -87,7 +88,7 @@ void GBufferStage::initPBR()
             },
             DescriptorSetLayoutDesc{
                 .label    = "Deferred_PBR_Params_DSL",
-                .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
+                .bindings = {kMaterialParamBindingFragment},
             },
         });
     _pbr.materialResourceDSL = dsls[0];
@@ -181,7 +182,7 @@ void GBufferStage::initPhong()
             },
             DescriptorSetLayoutDesc{
                 .label    = "Deferred_Phong_Params_DSL",
-                .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
+                .bindings = {kMaterialParamBindingFragment},
             },
         });
     _phong.materialResourceDSL = dsls[0];
@@ -272,7 +273,7 @@ void GBufferStage::initUnlit()
             },
             DescriptorSetLayoutDesc{
                 .label    = "Deferred_Unlit_Params_DSL",
-                .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::UniformBufferDynamic, .descriptorCount = 1, .stageFlags = EShaderStage::Fragment}},
+                .bindings = {kMaterialParamBindingFragment},
             },
         });
     _unlit.materialResourceDSL = dsls[0];

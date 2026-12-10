@@ -78,13 +78,22 @@ size_t countFiles(const std::filesystem::path& directory)
 }
 } // namespace
 
-TEST(PipelineCacheStoreTest, BlobFileNameIsTheDriverUuid)
+TEST(PipelineCacheStoreTest, BlobFileNameCarriesTheDriverAndTheShape)
 {
-    const std::string name = pipeline_cache::blobFileName(makeUuid(0xab));
-    EXPECT_EQ(name.size(), std::string("pipelineCache-").size() + 32 + 4);
+    const std::string name = pipeline_cache::blobFileName(makeUuid(0xab), "00000000000000ff");
     EXPECT_EQ(name.substr(0, 14), "pipelineCache-");
     EXPECT_EQ(name.substr(14, 2), "ab");
-    EXPECT_TRUE(name.ends_with(".bin"));
+    EXPECT_TRUE(name.ends_with("-00000000000000ff.bin"));
+}
+
+TEST(PipelineCacheStoreTest, TwoShapesDoNotShareAName)
+{
+    // The driver's key leaves out a binding's descriptor type, so the shape has to
+    // be in the name: one blob for two shapes is how a static-layout pipeline came
+    // back for a dynamic-layout one.
+    const std::span<const uint8_t> uuid = makeUuid(0xab);
+    EXPECT_NE(pipeline_cache::blobFileName(uuid, "0000000000000001"),
+              pipeline_cache::blobFileName(uuid, "0000000000000002"));
 }
 
 TEST(PipelineCacheStoreTest, ReadOfAMissingFileIsEmpty)

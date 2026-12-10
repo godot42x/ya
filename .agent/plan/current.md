@@ -91,3 +91,20 @@
 ./ya shot HelloMaterial --scene Example/HelloMaterial/Content/Scenes/HelloMaterial.scene.json \
   --out /tmp/gl.png --render-api opengl --pipeline forward
 ```
+## 决定：持久化驱动缓存按管线形状声明命名（2026-12-10）
+
+- 781 的「动态偏移在 Vulkan 上不生效」不是绑定链路问题：`Engine/Saved/PipelineCache` 里按驱动
+  `pipelineCacheUUID` 命名的 blob，把为**静态** UBO 布局编译的 pipeline 交回给了把同一 binding
+  改成 `UNIFORM_BUFFER_DYNAMIC` 之后的创建请求；静态 binding 按定义没有动态偏移，于是每个 draw
+  读的都是 descriptor 基址（slot 0）。删掉缓存后双端逐字节相同。
+- 处置：blob 名 = 驱动 `pipelineCacheUUID` + 管线形状指纹，指纹由 `Render3D/Common/MaterialParamBindings.h`
+  里的声明折叠而成（编译期随声明变化）；没有指纹就不持久化。契约见 [architect/domains/rhi.md](../architect/domains/rhi.md)
+  `RHI-INV-03`。781 与 779 已落地（`351a328da`）。
+- 反射里没有这个位：实测 `spirv-reflect` 对同一份 `Unlit.slang.stage4.spv` 报
+  `VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER`，而同一模块配静态/动态两种 layout 是两种行为。所以「从 shader
+  生成 layout」只能覆盖资源种类、编号与尺寸，寻址方式必须留在引擎侧的声明里。
+- 证据口径：release / profile 构建里 Vulkan validation 是关的（有意，加载层会把 profile 数字拖成
+  噪声），「没有 VUID」不构成证据；`YA_VULKAN_VALIDATION=1` 可在单次运行强制打开（`5879c1342`），
+  打开后立即报出 `SceneDepth` 的 depth/stencil 屏障 VUID。
+- `Engine/Saved/PipelineCache` 不再需要手工清理；反过来，任何在「pipeline 形状变更后没清缓存」时期
+  拍的 Vulkan 截图都不可信，C 线矩阵要按新配方重拍。
