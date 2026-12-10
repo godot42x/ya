@@ -756,12 +756,19 @@ void UIElement::removeChildEdge(UIElement& child)
         return;
     }
     const size_t index = static_cast<size_t>(std::distance(_children.begin(), childIt));
+    UIElementRef released = std::move(*childIt);
     _children.erase(childIt);
     if (index < _childSlots.size()) {
         _childSlots.erase(_childSlots.begin() + static_cast<std::ptrdiff_t>(index));
     }
     child._parent = nullptr;
     child._slot   = nullptr;
+    // The released edge is usually the parent's last strong reference. During a
+    // dispatch the object may still be on the callback stack, so hand the edge
+    // to the tree's safe point instead of dropping it here.
+    if (_tree != nullptr) {
+        _tree->deferDestroy(std::move(released));
+    }
 }
 
 void UIElement::relocateOwnedChild(UIElement& child, size_t destIndex)

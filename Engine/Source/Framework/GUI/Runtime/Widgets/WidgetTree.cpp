@@ -409,6 +409,13 @@ void WidgetTree::collectFocusables(std::vector<UIElement*>& outFocusables) const
 
 WidgetTree::~WidgetTree()
 {
+    if (!_deferredDestroy.empty()) {
+        YA_CORE_WARN("WidgetTree::~WidgetTree: releasing {} widget(s) that were still waiting for a "
+                     "dispatch safe point",
+                     _deferredDestroy.size());
+        _deferredDestroy.clear();
+    }
+
     // Routers and hosts cache raw bindings to this tree; let them drop those
     // pointers before any state below goes away. Handlers must not reach back
     // into the tree from here on.
@@ -767,6 +774,52 @@ void WidgetTree::detach(UIElement& widget)
     invalidateLayout();
 }
 
+void WidgetTree::deferDestroy(UIElementRef widget)
+{
+    if (!widget || _dispatchDepth == 0) {
+        return;
+    }
+    _deferredDestroy.push_back(std::move(widget));
+}
+
+void WidgetTree::destroy(UIElement& widget)
+{
+    // Hold across the unlink: the parent's edge is usually the last strong
+    // reference, and detach() drops it.
+    UIElementRef hold = widget.weak_from_this().lock();
+    if (widget._tree != nullptr) {
+        widget._tree->detach(widget);
+    }
+    deferDestroy(std::move(hold));
+}
+
+void WidgetTree::flushDeferredDestruction()
+{
+    if (_dispatchDepth > 0 || _deferredDestroy.empty()) {
+        return;
+    }
+    // A destructor may detach more widgets (a torn-down panel closing its
+    // neighbours is the real case). Those released at depth 0 die immediately;
+    // a destructor that dispatches can enqueue more, so cap the rounds.
+    constexpr int kMaxFlushRounds = 8;
+    for (int round = 0; round < kMaxFlushRounds && !_deferredDestroy.empty(); ++round) {
+        std::vector<UIElementRef> batch;
+        batch.swap(_deferredDestroy);
+        // FIFO: the order handlers asked for destruction is the order the
+        // objects die in, so a test or a log can predict it.
+        for (UIElementRef& ref : batch) {
+            ref.reset();
+        }
+    }
+    if (!_deferredDestroy.empty()) {
+        YA_CORE_WARN("WidgetTree: deferred destruction still held {} widget(s) after {} flush rounds; "
+                     "releasing them now",
+                     _deferredDestroy.size(),
+                     kMaxFlushRounds);
+        _deferredDestroy.clear();
+    }
+}
+
 bool WidgetTree::contains(const UIElement& widget) const
 {
     return widget._tree == this;
@@ -1083,7 +1136,8 @@ WidgetTree::FDispatchScope::~FDispatchScope()
     --tree._dispatchDepth;
     if (bOutermost) {
         // The outermost dispatch owns the diagnosis observers read; keep what it
-        // left and discard the saved copy.
+        // left and discard the saved copy, then release what handlers destroyed.
+        tree.flushDeferredDestruction();
         return;
     }
     // A nested dispatch reports to its own caller only: put the outer diagnosis

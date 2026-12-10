@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (1105) ---
+# --- function (1108) ---
 ya::ActionMap::define(ya::FAction)
 ya::ActionMap::dispatchKey(ya::KeyPressedEvent const&, bool)
 ya::ActionMap::enabled(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
@@ -968,6 +968,8 @@ ya::WidgetTree::clearPointerOverState()
 ya::WidgetTree::clearTransientState(ya::UIElement&)
 ya::WidgetTree::collectFocusables(std::__1::vector<ya::UIElement*, std::__1::allocator<ya::UIElement*>>&) const
 ya::WidgetTree::contains(ya::UIElement const&) const
+ya::WidgetTree::deferDestroy(std::__1::shared_ptr<ya::UIElement>)
+ya::WidgetTree::destroy(ya::UIElement&)
 ya::WidgetTree::detach(ya::UIElement&)
 ya::WidgetTree::dispatchCapturedPointerEvent(ya::Event const&, ya::WidgetEventContext const&, ya::EEvent::T)
 ya::WidgetTree::dispatchEvent(ya::Event const&, ya::WidgetEventContext const&)
@@ -979,6 +981,7 @@ ya::WidgetTree::findDropHoverTarget(glm::vec<2, float, (glm::qualifier)0> const&
 ya::WidgetTree::findDropTarget(glm::vec<2, float, (glm::qualifier)0> const&) const
 ya::WidgetTree::findDropTarget(glm::vec<2, float, (glm::qualifier)0> const&, ya::UIDragDropOperation const*) const
 ya::WidgetTree::finishDrag(ya::EDragFinishResult)
+ya::WidgetTree::flushDeferredDestruction()
 ya::WidgetTree::getClipboardText() const
 ya::WidgetTree::getFocusPath() const
 ya::WidgetTree::getLayer(ya::WidgetTree::ELayer) const

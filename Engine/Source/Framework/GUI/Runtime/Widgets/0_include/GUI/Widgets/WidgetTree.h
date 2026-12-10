@@ -285,6 +285,12 @@ struct YA_GUI_API WidgetTree final
     /// (parented, `_tree == nullptr`) is unlinked from that parent so a later
     /// attach/addDetachedChild does not see a stale parent.
     void detach(UIElement& widget);
+    /// Unlink `widget` now and release it at the dispatch safe point. Outside a
+    /// dispatch this is equivalent to detach plus dropping the last reference.
+    void destroy(UIElement& widget);
+    /// Objects parked by destroy()/detach() waiting for the outermost dispatch
+    /// to return. Diagnostics and tests; zero outside a dispatch after it ends.
+    [[nodiscard]] size_t getDeferredDestructionCount() const { return _deferredDestroy.size(); }
     /// Whether `widget` is attached anywhere in this tree.
     [[nodiscard]] bool contains(const UIElement& widget) const;
 
@@ -505,6 +511,12 @@ struct YA_GUI_API WidgetTree final
 
     void onWidgetDetached(UIElement& widget);
     void clearTransientState(UIElement& widget);
+    /// Adopt a released child edge for the rest of the dispatch. A no-op
+    /// outside dispatch: the caller's release is already a safe point.
+    void deferDestroy(UIElementRef widget);
+    /// Release parked objects after the outermost dispatch returns. A
+    /// destructor may park more, so this drains a bounded number of rounds.
+    void flushDeferredDestruction();
     [[nodiscard]] UIElement* topmostHit(const glm::vec2& logicalPoint) const;
     [[nodiscard]] static std::vector<UIElement*> buildPath(UIElement* target);
     void preparePointerState(EEvent::T eventType, const WidgetEventContext& ctx);
@@ -670,6 +682,9 @@ struct YA_GUI_API WidgetTree final
     /// (1 -> 2, e.g. a handler injecting an event) runs against a saved copy and
     /// restores it on the way out, so it cannot overwrite the outer diagnosis.
     uint32_t _dispatchDepth = 0;
+    /// Per-tree dispatch-safe destruction queue. Structure changes immediately;
+    /// the released edge is held here until the outermost dispatch returns.
+    std::vector<UIElementRef> _deferredDestroy;
 
     UIElement*        _dragSource   = nullptr;
     /// Strong hold on the drag source for the duration of the session. A drop
