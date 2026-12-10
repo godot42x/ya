@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # Script/, home of ya_cli.launch
@@ -61,17 +62,40 @@ def notice(title: str, message: str, subtitle: str = "") -> None:
     launch.run(args, cwd=str(ROOT))
 
 
-def run_group(group: str, dry_run: bool = False) -> int:
+def run_group(group: str, dry_run: bool = False, fail_on_skip: bool = False) -> int:
     text = GROUPS[group]
     if dry_run:
         for command in commands_for(group):
             print(" ".join(command))
+        if fail_on_skip:
+            print("# --fail-on-skip: run output will be captured and any [ SKIPPED ] fails the gate")
         return 0
     notice(text["title"], text["message"], "结束会再通知")
     try:
         for command in commands_for(group):
-            code = launch.run(command, cwd=str(ROOT)).returncode
+            skipped: list[str] = []
+            if fail_on_skip and command[:2] == ["xmake", "r"]:
+                completed = launch.probe(command, cwd=str(ROOT))
+                output    = completed.stdout or ""
+                sys.stdout.write(output)
+                sys.stderr.write(completed.stderr or "")
+                plain = re.sub(r"\x1b\[[0-9;]*m", "", output)
+                skipped = [
+                    line.strip()
+                    for line in plain.splitlines()
+                    if re.match(r"^\[  SKIPPED \] \S+\.\S+ \(\d+ ms\)$", line.strip())
+                ]
+                code = 1 if completed.returncode == 0 and skipped else completed.returncode
+            else:
+                code = launch.run(command, cwd=str(ROOT)).returncode
             if code != 0:
+                if skipped:
+                    print(
+                        f"windowed gate: {len(skipped)} skipped test(s) are a failure with --fail-on-skip",
+                        file=sys.stderr,
+                    )
+                    for line in skipped:
+                        print(f"  {line}", file=sys.stderr)
                 notice(text["done"] + "（有失败）", "已经结束，可以继续工作。", f"退出码 {code}")
                 return code
     except Exception:
@@ -84,25 +108,29 @@ def run_group(group: str, dry_run: bool = False) -> int:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--group", choices=["windowed", "present", "all"], default="windowed")
+    parser.add_argument("--fail-on-skip", action="store_true",
+                        help="treat any skipped test as a failure (a windowed gate must actually run)")
     parser.add_argument("--dry-run", action="store_true", help="print the xmake commands and exit")
     args = parser.parse_args(argv)
 
     groups = ["windowed", "present"] if args.group == "all" else [args.group]
     if args.dry_run:
-        return max(run_group(group, dry_run=True) for group in groups)
+        return max(run_group(group, dry_run=True, fail_on_skip=args.fail_on_skip) for group in groups)
 
     if os.environ.get("YA_DESKTOP_LOCK_HELD") != "1":
         # These suites grab the real desktop, so they take the GLOBAL desktop lock. The build lock
         # is per checkout and would not serialize two worktrees that both want the screen.
         lock = ROOT / "Script" / "agent" / "ya_lock.py"
+        inner = [sys.executable, str(Path(__file__).resolve()), "--group", args.group]
+        if args.fail_on_skip:
+            inner.append("--fail-on-skip")
         return launch.run(
-            [sys.executable, str(lock), "--kind", "desktop", "run", "--", sys.executable, str(Path(__file__).resolve()),
-             "--group", args.group],
+            [sys.executable, str(lock), "--kind", "desktop", "run", "--", *inner],
             cwd=str(ROOT),
         ).returncode
 
     for group in groups:
-        code = run_group(group)
+        code = run_group(group, fail_on_skip=args.fail_on_skip)
         if code != 0:
             return code
     return 0
