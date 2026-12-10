@@ -1,12 +1,12 @@
 # 当前状态（直接改写，不追加历史）
 
-更新于 2026-12-11（台账 297/119，A-direct 清空；GUI A、SSR、第 8 批与索引采样收口）。主线是能力找回（旧实现线 → main）；其余都是支线。逐行对账与提交号在记录库的 `tracking/`，本文件只写能力级结论。
+更新于 2026-12-11（台账 298/118，A-direct 清空；GUI A、SSR、第 8 批、索引采样与启动窄面收口）。主线是能力找回（旧实现线 → main）；其余都是支线。逐行对账与提交号在记录库的 `tracking/`，本文件只写能力级结论。
 
 ## 三条并行线
 
 | 线 | 现在到哪 | 卡点 / 下一步 |
 | --- | --- | --- |
-| **A 主线找回** | 台账 844 行：covered 297 / pending 119 / skip 156 / done 98 / dropped 90 / example 72 / processed 12。119 条待办分三档：A 直接可做 0、B 需设计 42、C 被阻塞 77（托盘 59、web/wasm/WebGL2 13 等）。第 8 批余量与 `626` 索引采样已补证据并写回，见 reconcile/2026-12-11-animation-determinism.md 与 reconcile/2026-12-11-indexed-texture-sampling.md。GUI A 12 行与 SSR 验收 `119` 于 2026-12-11 写回，证据见 tracking/reconcile/2026-12-11-gui-a-closeout-and-ssr.md；SSR 根因（PBR 空贴图槽启用白纹理污染法线）由 `189820f40` 修复。GL 线已收尾：设备普查五类、十分钟 soak 逐类判平、像素断言成审计行、字体图集页泄漏修复 | 下一批：第 5 批余量 RHI `165`/`103`；之后第 6/7 批、脚本 `280`、托盘/网络最后 |
+| **A 主线找回** | 台账 844 行：covered 298 / pending 118 / skip 156 / done 98 / dropped 90 / example 72 / processed 12。119 条待办分三档：A 直接可做 0、B 需设计 42、C 被阻塞 77（托盘 59、web/wasm/WebGL2 13 等）。第 8 批余量与 `626` 索引采样已补证据并写回，见 reconcile/2026-12-11-animation-determinism.md 与 reconcile/2026-12-11-indexed-texture-sampling.md。GUI A 12 行与 SSR 验收 `119` 于 2026-12-11 写回，证据见 tracking/reconcile/2026-12-11-gui-a-closeout-and-ssr.md；SSR 根因（PBR 空贴图槽启用白纹理污染法线）由 `189820f40` 修复。GL 线已收尾：设备普查五类、十分钟 soak 逐类判平、像素断言成审计行、字体图集页泄漏修复 | 下一批：第 5 批余量 RHI `165`（`103` 已落地）；之后第 6/7 批、脚本 `280`、托盘/网络最后 |
 | **B 支持面对账** | 93 条判完：lost 48 / moved 41 / 不适用 4。4 个整栈今天完全不存在且没有「决定不做」记录：托盘 9、网络 7、HTTP 3、能力位 1 | 按能力 join 台账，再给 4 个整栈定性 |
 | **C 双端验收证据** | 基线机制已收口，矩阵重拍后 **0 个结构级**：identical **3**（ShadowCornerProbe / SurfaceSidedness / SurfaceState）/ numeric **6**（peak ≤ 1、px>8 = 0，含 `AssetClosure` 与 `HelloMaterial`）/ 单像素离群 **2**（ShadowCascadeHigh/Farther，peak 186 但 1–2 px，既有项）。`AssetClosure` 从 137584 像素降到 `px>8=0 peak=1`，真因是 GL 渲染目标丢 mip 层级 | 保持；新截图判据按新配方 |
 
@@ -17,7 +17,7 @@
 | 第 0–2 批（已完成） | B 收口与 `AssetClosure` 亲验；测试族 `631`/`641`/`642`/`646`（`636`/`647`/`648` 留「未核验」）；`800` 材质池；`433`/`543`/`568` 工具链 | 台账 254 covered 的来路 |
 | 第 3 批（索引采样已落地） | `626`：生成器 + profile 表（Native64/Native16/Literal16/Literal1）+ `RenderCapabilities::indexedTextures` + 三个 sprite shader 的 `sampleIndexedTexture`；容量与编码在 init 选一次。web 档位仍等 wasm 实测；档位表的 pass 集合字段仍待做 | 剩余部分是 web/变体，等外部通道；主路径已收口 |
 | 第 4 批（A 档已收口） | A 档清账：38 条已逐条核过；`127`/`483`/`485`/`504`/`506`/`510`/`511`/`529`/`579`/`588`/`607`/`94`/`119` 于 2026-12-11 写回 covered，A-direct 清零；剩余 `218`/`589`/`636`/`648`/`748`/`767` 归入 B-design | 最便宜的一段已做完；B 档随对应批次走 |
-| 第 5 批（进行中） | RHI 收口：已完成并写回 covered 的有 `97` 窄呈现面、`705` 具名呈现结果、`178` 缓存只读处理器与工厂缝、`438` 公开头去 spirv-cross、`179` Slang 独立成 target（`d4299a936`/`d9795e75e`/`c937baefe`/`603a6eecf`/`5546603ea`）；`779`/`781` 动态 UBO 与每模型 arena 已落地并写回，`704` 已 covered。剩余 `165` 的离线预编译与发布模式开关、`103` 的纯创建入口收窄 | 判据一律看二进制与具名结果，不看改了哪些名字 |
+| 第 5 批（进行中） | RHI 收口：已完成并写回 covered 的有 `97` 窄呈现面、`705` 具名呈现结果、`178` 缓存只读处理器与工厂缝、`438` 公开头去 spirv-cross、`179` Slang 独立成 target（`d4299a936`/`d9795e75e`/`c937baefe`/`603a6eecf`/`5546603ea`）；`779`/`781` 动态 UBO 与每模型 arena 已落地并写回，`704` 已 covered。`103` 已落地：启动面描述改吃 `INativePresentationSurface*`，两端启动路径不再经 `INativeWindow`；窄面建设备用例钉住字段类型。剩余 `165` 的清单记录与离线预编译 | 判据一律看二进制与具名结果，不看改了哪些名字 |
 | 第 5b 批（已完成） | `781` 每模型参数 arena + `779` 设备级验收（同一笔车道）：一材质一 UBO 改成一 arena + 动态偏移。BindingProbe 双端 REPEAT/CROSS `exact=1.000000 max=0`；`DynamicUniformOffsetTest` 两端都读出红/蓝两色 | 交付与判据在同一次双端对照里闭合 |
 | 第 5c 批（已完成） | GUI A 档 11 条全部落地并写回 covered；证据 35 条逐槽位 + 7 条状态用例 + 窗口组 78/78（`--fail-on-skip`），见 reconcile/2026-12-11-gui-a-closeout-and-ssr.md | 无 |
 | 第 6 批 | 生成期烘焙 `575`/`584` 与依赖它们的 C 类 | 与 GL 线刚收的口径同一条证据链（运行时翻译 → 生成期烘焙） |
@@ -42,7 +42,7 @@
 | 截图与自动化真值 | 已落地 | copy 真执行且 `waitIdle` 后才写 PNG；没拍到 `exit 1` 并报出缺哪一环；**基线可复现**：`--fixed-dt` 钉时间 + `--screenshot-strict-tick` 先等 5 项稳定（含纹理 decode）再起算帧、稳定点归零动画时钟；两端各 3/3 同一哈希 | 保持；新的截图类判据都走这条 |
 | 双端验收债 | 基线上线，已无结构级 | 矩阵 3 identical / 6 数值级 / 2 单像素 / **0 结构级**；`AssetClosure` 修好后两端 `px>8=0`；双后端与单后端产物逐像素相同 | `--frame` 语义已变，任何比对前先按新配方重拍；改渲染后重拍矩阵 |
 | 退出期资源与析构 | 已收口 | 延迟删除队列在 GL 按帧排空；`~AssetManager`/`~TaskQueue` 不在退出期打日志；任务池关停后提交被丢弃（显式关停 + 可平凡析构标记）；`destructor-logging` lint 只盯静态生命周期对象 | 无 |
-| 索引采样契约 | 设计已定 | 一份契约 + 两种编码（非均匀索引 / 常量 switch），容量由能力位与设备上限选；GL 侧 profile 必须是生成期轴 | 第 3 批开工 |
+| 索引采样契约 | 已落地 | 一份契约 + 两种编码（非均匀索引 / 常量 switch），容量由能力位与设备上限选；GL 侧走生成期 profile 常量。见 `ebb2d1122` 与 reconcile/2026-12-11-indexed-texture-sampling.md | web 档位等 wasm 实测 |
 
 ## 串法：按「怎么验」分批，不按模块
 

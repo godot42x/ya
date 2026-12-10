@@ -230,7 +230,7 @@ TEST(GLSinkFrame, RecordsDrawsReadsBackAndPresentsThroughTheRHI)
     RenderCreateInfo ci;
     ci.renderAPI = ERenderAPI::OpenGL;
     ci.startupSurfaces.push_back(StartupSurfaceDesc{
-        .window      = &window,
+        .surface     = &window,
         .swapchainCI = SwapchainCreateInfo{.bVsync = false},
     });
 
@@ -480,7 +480,7 @@ TEST(GLSinkFrame, BindsUniformBufferThroughDescriptorSet)
     RenderCreateInfo ci;
     ci.renderAPI = ERenderAPI::OpenGL;
     ci.startupSurfaces.push_back(StartupSurfaceDesc{
-        .window      = &window,
+        .surface     = &window,
         .swapchainCI = SwapchainCreateInfo{.bVsync = false},
     });
 
@@ -679,7 +679,7 @@ TEST(GLSinkFrame, FrameBufferCacheReusesInvalidatesAndDoesNotLeak)
     RenderCreateInfo ci;
     ci.renderAPI = ERenderAPI::OpenGL;
     ci.startupSurfaces.push_back(StartupSurfaceDesc{
-        .window      = &window,
+        .surface     = &window,
         .swapchainCI = SwapchainCreateInfo{.bVsync = false},
     });
 
@@ -790,7 +790,7 @@ TEST(GLSinkFrame, CapabilitiesFollowTheContextVersion)
     RenderCreateInfo ci;
     ci.renderAPI = ERenderAPI::OpenGL;
     ci.startupSurfaces.push_back(StartupSurfaceDesc{
-        .window      = &window,
+        .surface     = &window,
         .swapchainCI = SwapchainCreateInfo{.bVsync = false},
     });
     std::unique_ptr<IRender> render{IRender::create(ci)};
@@ -846,7 +846,7 @@ TEST(GLSinkFrame, SurfaceResizeKeepsTheFrameAndFollowsTheDrawable)
     RenderCreateInfo ci;
     ci.renderAPI = ERenderAPI::OpenGL;
     ci.startupSurfaces.push_back(StartupSurfaceDesc{
-        .window      = &window,
+        .surface     = &window,
         .swapchainCI = SwapchainCreateInfo{.bVsync = false},
     });
     std::unique_ptr<IRender> render{IRender::create(ci)};
@@ -915,7 +915,7 @@ TEST(GLSinkFrame, SurfaceContextDiesBeforeItsDevice)
     RenderCreateInfo ci;
     ci.renderAPI = ERenderAPI::OpenGL;
     ci.startupSurfaces.push_back(StartupSurfaceDesc{
-        .window      = &window,
+        .surface     = &window,
         .swapchainCI = SwapchainCreateInfo{.bVsync = false},
     });
     std::unique_ptr<IRender> render{IRender::create(ci)};

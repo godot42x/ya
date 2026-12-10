@@ -194,7 +194,7 @@ bool RenderRuntime::initRenderBackend(const InitDesc& desc)
         .renderAPI   = currentRenderAPI,
         .startupSurfaces = {
             StartupSurfaceDesc{
-                .window      = desc.startupWindow,
+                .surface     = desc.startupWindow,
                 .swapchainCI = SwapchainCreateInfo{
                     .imageFormat        = EFormat::R8G8B8A8_UNORM,
                     .bVsync             = false,

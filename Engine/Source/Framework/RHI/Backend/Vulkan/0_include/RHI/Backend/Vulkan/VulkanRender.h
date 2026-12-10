@@ -153,9 +153,9 @@ struct YA_RHI_VULKAN_API VulkanRender : public IRender
     /// surface context that presents through it does not.
     struct StartupSurface
     {
-        INativeWindow*      window = nullptr;
-        SwapchainCreateInfo swapchainCI{};
-        VkSurfaceKHR        surface = VK_NULL_HANDLE;
+        INativePresentationSurface* target = nullptr;
+        SwapchainCreateInfo         swapchainCI{};
+        VkSurfaceKHR                surface = VK_NULL_HANDLE;
     };
 
     /// One registry slot of this device's surface set. `generation == 0` marks
@@ -292,7 +292,7 @@ struct YA_RHI_VULKAN_API VulkanRender : public IRender
 
 
   public:
-    /// Extensions every startup window needs at instance level (unioned: there
+    /// Extensions every startup surface needs at instance level (unioned: there
     /// is no single window whose requirements the instance may satisfy alone).
     Delegate<std::vector<DeviceFeature>()> onGetRequiredInstanceExtensions;
 
@@ -587,13 +587,13 @@ struct YA_RHI_VULKAN_API VulkanRender : public IRender
 
   private:
 
-    /// Build the startup window list (the surfaces the device must be able to
+    /// Build the startup surface list (the surfaces the device must be able to
     /// present to) and the instance-level requirements they share.
     void initStartupSurfaces(const RenderCreateInfo& ci);
     void createInstance();
     void findPhysicalDevice();
 
-    /// One VkSurfaceKHR per startup window, before the device is picked: present
+    /// One VkSurfaceKHR per startup surface, before the device is picked: present
     /// support is what the queue plan is derived from.
     void createStartupSurfaceHandles();
 
@@ -630,7 +630,7 @@ struct YA_RHI_VULKAN_API VulkanRender : public IRender
         std::vector<const char*>&                 outLayerNames,
         bool                                      bDebug = false);
 
-    /// Register one surface context per startup window (swapchain + sync),
+    /// Register one surface context per startup surface (swapchain + sync),
     /// after the device and its queues exist.
     bool createStartupSurfaces();
     void createFrameGpuTimingResources();

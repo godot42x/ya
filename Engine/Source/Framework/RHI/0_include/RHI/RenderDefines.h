@@ -27,6 +27,7 @@ namespace ya
 {
 
 struct INativeWindow;
+struct INativePresentationSurface;
 
 /// Capacity upper bound of every per-frame ring: UBOs and descriptor sets that
 /// change per-frame are allocated in arrays of this size. Shared by the 2D
@@ -1535,31 +1536,35 @@ struct DeviceFeature
 };
 
 
-/// One window whose present requirements must hold from the moment the device
-/// exists.
+/// One presentation surface whose present requirements must hold from the
+/// moment the device exists.
 ///
-/// Startup is a *timing* fact, not a rank: these windows are known before
+/// Startup is a *timing* fact, not a rank: these surfaces are known before
 /// there is a device to register them on, so the device creates and registers
 /// their surfaces while it is being created, and the app asks for the id back
-/// (`IRender::findSurface`). A window opened later registers through the same
+/// (`IRender::findSurface`). A surface opened later registers through the same
 /// call (`IRender::createSurfaceContext`) -- the only difference is that the
-/// device already fixed its queue plan, so a later window must fit it.
+/// device already fixed its queue plan, so a later surface must fit it.
 struct StartupSurfaceDesc
 {
-    INativeWindow*      window = nullptr;
-    SwapchainCreateInfo swapchainCI{};
+    /// The narrow presentation contract, not INativeWindow: a device must be
+    /// creatable for a popup-only product, and a tray popup has no window policy
+    /// to offer. The device only asks this for a VkSurfaceKHR and the drawable
+    /// size while it is being created.
+    INativePresentationSurface* surface = nullptr;
+    SwapchainCreateInfo         swapchainCI{};
 };
 
 struct RenderCreateInfo
 {
     ERenderAPI::T renderAPI = ERenderAPI::Vulkan;
 
-    /// Windows the device must be able to present to. The backend creates one
-    /// surface per entry before it picks the physical device and enables
-    /// queues, so its queue plan covers this whole set (see
-    /// `IRender::createSurfaceContext` for what that means for later windows).
-    /// An empty set is rejected: an offscreen-only device is a capability
-    /// change (a queue plan with no present family), not an empty list.
+    /// Presentation surfaces the device must be able to present to (a window
+    /// or a popup). The backend creates one surface per entry before it picks
+    /// the physical device and enables queues, so its queue plan covers this
+    /// whole set; see `IRender::createSurfaceContext` for what that means for
+    /// surfaces registered later. An empty set is an offscreen-only device:
+    /// the queue plan then has no present family, and nothing is presented.
     std::vector<StartupSurfaceDesc> startupSurfaces;
 
     /// Graphics cards excluded from physical-device selection by name

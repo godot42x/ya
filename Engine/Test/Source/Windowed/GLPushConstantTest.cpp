@@ -95,7 +95,7 @@ class GLPushConstantTest : public ::testing::Test
         RenderCreateInfo ci;
         ci.renderAPI = ERenderAPI::OpenGL;
         ci.startupSurfaces.push_back(StartupSurfaceDesc{
-            .window      = &_window,
+            .surface     = &_window,
             .swapchainCI = SwapchainCreateInfo{.bVsync = false},
         });
         _render.reset(IRender::create(ci));

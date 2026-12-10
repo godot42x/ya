@@ -6,7 +6,7 @@
 #include "Core/Common/DeferredDeletionQueue.h"
 #include "Core/Profiling/RenderCounters.h"
 
-#include "RHI/NativeWindow.h"
+#include "RHI/Core/INativePresentationSurface.h"
 
 #include "GLPipeline.h"
 #include "OpenGLBuffer.h"
@@ -40,18 +40,18 @@ FGpuMemoryStats GLRender::getGpuMemoryStats() const
 
 bool GLRender::init(const RenderCreateInfo& ci)
 {
-    if (ci.startupSurfaces.empty() || ci.startupSurfaces.front().window == nullptr) {
-        YA_CORE_ERROR("GL device: a startup window is required; GL has no headless context path here");
+    if (ci.startupSurfaces.empty() || ci.startupSurfaces.front().surface == nullptr) {
+        YA_CORE_ERROR("GL device: a startup presentation surface is required; GL has no headless context path here");
         return false;
     }
     if (!IRender::init(ci)) {
         return false;
     }
 
-    INativeWindow& window = *ci.startupSurfaces.front().window;
+    INativePresentationSurface& surface = *ci.startupSurfaces.front().surface;
     // Present is the swap; the swap interval follows the swapchain's vsync request.
-    if (!_context.create(window, ci.startupSurfaces.front().swapchainCI.bVsync)) {
-        YA_CORE_ERROR("GL device: could not create a GL context on the startup window");
+    if (!_context.create(surface, ci.startupSurfaces.front().swapchainCI.bVsync)) {
+        YA_CORE_ERROR("GL device: could not create a GL context on the startup surface");
         return false;
     }
     YA_GL_PROBE("GLRender.contextCreate");
@@ -72,13 +72,13 @@ bool GLRender::init(const RenderCreateInfo& ci)
     _uniformBufferOffsetAlignment = alignment > 0 ? static_cast<uint32_t>(alignment) : 1u;
 
     for (const StartupSurfaceDesc& startup : ci.startupSurfaces) {
-        if (startup.window == nullptr) {
+        if (startup.surface == nullptr) {
             continue;
         }
-        if (!createSurfaceContext(*startup.window, startup.swapchainCI).valid()) {
-            // The device was created for this window: a surface it cannot present through
-            // is a boot failure, not a window that happens to be closed this tick.
-            YA_CORE_ERROR("GL device: the startup surface could not be created (the window's GL context is gone)");
+        if (!createSurfaceContext(*startup.surface, startup.swapchainCI).valid()) {
+            // The device was created for this surface: one it cannot present through
+            // is a boot failure, not a surface that happens to be closed this tick.
+            YA_CORE_ERROR("GL device: the startup surface could not be created (its GL context is gone)");
             return false;
         }
     }

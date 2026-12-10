@@ -95,7 +95,7 @@ ProbeResult runProbe(ERenderAPI::T api, const char* title)
     RenderCreateInfo ci;
     ci.renderAPI = api;
     ci.startupSurfaces.push_back(StartupSurfaceDesc{
-        .window      = &window,
+        .surface     = &window,
         .swapchainCI = SwapchainCreateInfo{.bVsync = false},
     });
     std::unique_ptr<IRender> render(IRender::create(ci));

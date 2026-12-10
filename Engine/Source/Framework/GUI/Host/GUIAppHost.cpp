@@ -641,7 +641,7 @@ bool GUIWindowHost::init()
         .renderAPI = renderAPI,
         .startupSurfaces = {
             StartupSurfaceDesc{
-                .window      = &window,
+                .surface     = &window,
                 .swapchainCI = makeHostWindowSurfaceDesc(config),
             },
         },

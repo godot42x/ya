@@ -64,7 +64,7 @@ inline RenderCreateInfo testRenderCI(INativeWindow& startupWindow, uint32_t widt
         .renderAPI       = ERenderAPI::Vulkan,
         .startupSurfaces = {
             StartupSurfaceDesc{
-                .window      = &startupWindow,
+                .surface     = &startupWindow,
                 .swapchainCI = testSurfaceDesc(width, height),
             },
         },

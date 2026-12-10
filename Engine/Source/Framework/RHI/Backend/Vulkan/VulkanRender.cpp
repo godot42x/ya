@@ -322,8 +322,8 @@ void VulkanRender::destroyInternal()
     // The device created these VkSurfaceKHRs (the contexts only presented
     // through them), so it is what releases them.
     for (StartupSurface& startup : _startupSurfaces) {
-        if (startup.surface != VK_NULL_HANDLE && startup.window) {
-            startup.window->onDestroyVkSurface(_instance, &startup.surface);
+        if (startup.surface != VK_NULL_HANDLE && startup.target) {
+            startup.target->onDestroyVkSurface(_instance, &startup.surface);
         }
     }
     _startupSurfaces.clear();
@@ -535,8 +535,8 @@ void VulkanRender::findPhysicalDevice()
 
         candidate.score = getDeviceScore(device);
 
-        // Preferred-format bonus is asked of every startup window: with more
-        // than one, no single window's formats stand in for the others'.
+        // Preferred-format bonus is asked of every startup surface: with more
+        // than one, no single surface's formats stand in for the others'.
         for (const StartupSurface& startup : _startupSurfaces) {
             uint32_t formatCount = 0;
             VK_CALL(vkGetPhysicalDeviceSurfaceFormatsKHR(device, startup.surface, &formatCount, nullptr));
@@ -564,7 +564,7 @@ void VulkanRender::findPhysicalDevice()
 
         std::vector<QueueFamilyIndices> graphicsQueueFamilies;
         // Only all-startup-surfaces families: the device enables ONE present
-        // family, so a family that cannot present to every window the device is
+        // family, so a family that cannot present to every surface the device is
         // created for would leave one of them unpresentable at creation time.
         std::vector<QueueFamilyIndices> presentQueueFamilies;
 
@@ -663,13 +663,13 @@ void VulkanRender::findPhysicalDevice()
 
 void VulkanRender::createStartupSurfaceHandles()
 {
-    // One VkSurfaceKHR per startup window, created before device pick: which
+    // One VkSurfaceKHR per startup surface, created before device pick: which
     // queue families can present is what the queue plan is chosen from.
     for (StartupSurface& startup : _startupSurfaces) {
-        YA_CORE_ASSERT(startup.window != nullptr, "A startup surface requires a native window");
-        const bool ok = startup.window->onCreateVkSurface(_instance, &startup.surface);
+        YA_CORE_ASSERT(startup.target != nullptr, "A startup surface requires a presentation surface");
+        const bool ok = startup.target->onCreateVkSurface(_instance, &startup.surface);
         YA_CORE_ASSERT(ok && startup.surface != VK_NULL_HANDLE,
-                       "Failed to create the VkSurfaceKHR of a startup window");
+                       "Failed to create the VkSurfaceKHR of a startup surface");
     }
 }
 
@@ -1340,10 +1340,10 @@ bool VulkanRender::isFeatureSupported(
 
 bool VulkanRender::createStartupSurfaces()
 {
-    // The device holds every startup window's swapchain + sync from here on.
+    // The device holds every startup surface's swapchain + sync from here on.
     for (const StartupSurface& startup : _startupSurfaces) {
         auto context = std::make_unique<VulkanRenderSurfaceContext>();
-        if (!context->adoptStartupSurface(this, *startup.window, startup.surface, startup.swapchainCI)) {
+        if (!context->adoptStartupSurface(this, *startup.target, startup.surface, startup.swapchainCI)) {
             return false;
         }
         registerSurface(std::move(context));
@@ -2002,11 +2002,11 @@ void VulkanRender::initStartupSurfaces(const RenderCreateInfo& ci)
     _startupSurfaces.clear();
     _startupSurfaces.reserve(ci.startupSurfaces.size());
     for (const StartupSurfaceDesc& desc : ci.startupSurfaces) {
-        if (!desc.window) {
+        if (!desc.surface) {
             continue;
         }
         _startupSurfaces.push_back(StartupSurface{
-            .window      = desc.window,
+            .target      = desc.surface,
             .swapchainCI = desc.swapchainCI,
             .surface     = VK_NULL_HANDLE,
         });
@@ -2020,13 +2020,13 @@ void VulkanRender::initStartupSurfaces(const RenderCreateInfo& ci)
         YA_CORE_INFO("VulkanRender: no startup surfaces; creating an offscreen device");
     }
 
-    // Instance-level requirements are the union of every startup window's: no
-    // single window's extension list may stand in for the others'.
+    // Instance-level requirements are the union of every startup surface's: no
+    // single surface's extension list may stand in for the others'.
     onGetRequiredInstanceExtensions.set([startupSurfaces = _startupSurfaces]()
                                         {
         std::vector<DeviceFeature> extensions;
         for (const StartupSurface& startup : startupSurfaces) {
-            for (const char* ext : startup.window->onGetVkInstanceExtensions()) {
+            for (const char* ext : startup.target->onGetVkInstanceExtensions()) {
                 const bool bKnown = std::any_of(extensions.begin(),
                                                 extensions.end(),
                                                 [ext](const DeviceFeature& feature)

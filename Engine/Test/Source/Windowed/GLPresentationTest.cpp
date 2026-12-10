@@ -49,7 +49,7 @@ TEST(GLPresentation, SurfaceBuildsAndPresentsAnOffscreenImage)
     RenderCreateInfo ci;
     ci.renderAPI = ERenderAPI::OpenGL;
     ci.startupSurfaces.push_back(StartupSurfaceDesc{
-        .window      = &window,
+        .surface     = &window,
         .swapchainCI = SwapchainCreateInfo{.bVsync = false},
     });
     std::unique_ptr<IRender> render{IRender::create(ci)};

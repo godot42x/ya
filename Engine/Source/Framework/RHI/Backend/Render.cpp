@@ -68,7 +68,7 @@ bool IRender::isRenderAPIAvailable(ERenderAPI::T api)
     case ERenderAPI::Vulkan: return true;
 #endif
 #if YA_HAVE_GL_BACKEND
-    // The device exists: it creates a real context on the startup window and
+    // The device exists: it creates a real context on the startup surface and
     // presents through the default framebuffer. Note what "available" does NOT
     // mean here -- this device draws recorded commands, but the compatible
     // pipeline bake is what will give it engine shaders. A caller that needs

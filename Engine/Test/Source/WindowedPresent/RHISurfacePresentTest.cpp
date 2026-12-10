@@ -203,8 +203,8 @@ TEST(RHISurfaceContext, StartupWindowsAndLaterWindowsAreRegisteredAlike)
     const RenderCreateInfo renderCI{
         .renderAPI       = ERenderAPI::Vulkan,
         .startupSurfaces = {
-            StartupSurfaceDesc{.window = &firstStartup, .swapchainCI = testSurfaceDesc(160, 120)},
-            StartupSurfaceDesc{.window = &secondStartup, .swapchainCI = testSurfaceDesc(200, 150)},
+            StartupSurfaceDesc{.surface = &firstStartup, .swapchainCI = testSurfaceDesc(160, 120)},
+            StartupSurfaceDesc{.surface = &secondStartup, .swapchainCI = testSurfaceDesc(200, 150)},
         },
     };
     IRender* render = IRender::create(renderCI);

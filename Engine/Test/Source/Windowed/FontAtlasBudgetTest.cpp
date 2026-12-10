@@ -95,7 +95,7 @@ TEST(FontAtlasBudget, Sizes9To48WithCjkStayWithinLiveText)
         .renderAPI       = ERenderAPI::Vulkan,
         .startupSurfaces = {
             StartupSurfaceDesc{
-                .window      = &window,
+                .surface     = &window,
                 .swapchainCI = SwapchainCreateInfo{.bEnableTransferSrc = true, .width = 160, .height = 120},
             },
         },
@@ -180,7 +180,7 @@ TEST(FontAtlasBudget, HeldFontAndInflightTextureSurviveEviction)
         .renderAPI       = ERenderAPI::Vulkan,
         .startupSurfaces = {
             StartupSurfaceDesc{
-                .window      = &window,
+                .surface     = &window,
                 .swapchainCI = SwapchainCreateInfo{.bEnableTransferSrc = true, .width = 160, .height = 120},
             },
         },
@@ -255,7 +255,7 @@ TEST(FontAtlasBudget, PerFrameWorkingSetIsBuiltOnce)
         .renderAPI       = ERenderAPI::Vulkan,
         .startupSurfaces = {
             StartupSurfaceDesc{
-                .window      = &window,
+                .surface     = &window,
                 .swapchainCI = SwapchainCreateInfo{.bEnableTransferSrc = true, .width = 160, .height = 120},
             },
         },
@@ -302,7 +302,7 @@ TEST(FontAtlasBudget, IdleSizesAreDroppedAfterTheIdleWindow)
         .renderAPI       = ERenderAPI::Vulkan,
         .startupSurfaces = {
             StartupSurfaceDesc{
-                .window      = &window,
+                .surface     = &window,
                 .swapchainCI = SwapchainCreateInfo{.bEnableTransferSrc = true, .width = 160, .height = 120},
             },
         },
@@ -348,7 +348,7 @@ TEST(FontAtlasBudget, AdvanceScalesLinearlyWithRasterSize)
         .renderAPI       = ERenderAPI::Vulkan,
         .startupSurfaces = {
             StartupSurfaceDesc{
-                .window      = &window,
+                .surface     = &window,
                 .swapchainCI = SwapchainCreateInfo{.bEnableTransferSrc = true, .width = 160, .height = 120},
             },
         },
