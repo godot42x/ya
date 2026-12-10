@@ -14,21 +14,6 @@ namespace ya
 namespace
 {
 
-/// Overlays closed from inside their own callbacks (menu item action, modal
-/// button) must outlive the unwind of that callback: close() detaches the
-/// tree reference and the overlay may be the only owner of the callbacks'
-/// widgets. Retired overlays are kept alive here until the next open()
-/// (bounded, so a long-lived app cannot accumulate them).
-std::vector<std::shared_ptr<UIElement>> g_retiredOverlays;
-
-void retireOverlay(std::shared_ptr<UIElement>&& overlay)
-{
-    g_retiredOverlays.push_back(std::move(overlay));
-    if (g_retiredOverlays.size() > 64) {
-        g_retiredOverlays.clear();
-    }
-}
-
 [[nodiscard]] bool isFillCanvasSlot(const UISlot* edge)
 {
     const auto* canvas = edge ? edge->as<UICanvasSlot>() : nullptr;
@@ -43,7 +28,6 @@ void UIPopupOverlay::open(WidgetTree& tree)
     if (isAttached()) {
         return;
     }
-    g_retiredOverlays.clear(); // previous overlays are done unwinding
     _selfHold = shared_from_this();
     FCanvasSlotArgs fillArgs;
     fillArgs.anchorMin = {0.0f, 0.0f};
@@ -51,6 +35,7 @@ void UIPopupOverlay::open(WidgetTree& tree)
     const WidgetAttachment attachment =
         tree.attachToLayer(WidgetTree::ELayer::Popup, shared_from_this(), fillArgs);
     if (!attachment.valid()) {
+        _selfHold = nullptr;
         return;
     }
     tree.setFocus(this);
@@ -82,18 +67,22 @@ glm::vec2 UIPopupOverlay::fitContentPos(const WidgetTree& tree,
 
 void UIPopupOverlay::close()
 {
-    WidgetTree*    tree      = getTree();
-    const auto     onDismiss = std::move(_onDismiss);
-    _onDismiss               = nullptr;
+    WidgetTree* tree = getTree();
+    // Hold the overlay across its own dismissal callback. detach() hands the
+    // released parent edge to the tree's deferred queue during a dispatch, so
+    // the safe point that 505 introduced also covers a handler below this
+    // overlay. Outside a dispatch the local hold ends when close() returns;
+    // a caller that still needs the overlay owns a reference of its own.
+    UIElementRef self      = std::move(_selfHold);
+    const auto   onDismiss = std::move(_onDismiss);
+    _selfHold              = nullptr;
+    _onDismiss             = nullptr;
     if (tree) {
         if (tree->getFocused() == this) {
             tree->setFocus(nullptr);
         }
-        tree->detach(*this); // may release the tree's only reference
+        tree->detach(*this);
     }
-    // Keep the overlay (and the callback widgets it owns) alive until the
-    // caller's stack has unwound; this is the last statement touching `this`.
-    retireOverlay(std::move(_selfHold));
     if (onDismiss) {
         onDismiss();
     }

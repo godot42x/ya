@@ -250,4 +250,50 @@ TEST(GuiHandlerLifetimeTest, DialogClosedHandlerMayRewireItselfAndFiresOnce)
     dialog->_onClosed = nullptr;
 }
 
+TEST(GuiHandlerLifetimeTest, DialogEscReportsOncePerOpenWithThatOpensHandler)
+{
+    WidgetTree tree({.width = 480, .height = 320});
+    auto       dialog = UIDialog::create("Confirm", nullptr);
+
+    int  firstCalls       = 0;
+    int  secondCalls      = 0;
+    bool bFirstConfirmed  = true;
+    bool bSecondConfirmed = true;
+
+    dialog->_onClosed = [&](bool bConfirmed)
+    {
+        ++firstCalls;
+        bFirstConfirmed = bConfirmed;
+    };
+    dialog->open(tree);
+    ASSERT_TRUE(dialog->isAttached());
+    ASSERT_EQ(tree.dispatchEvent(keyPress(EKey::Escape), pointAt(-1.0f, -1.0f)),
+              EWidgetRouteResult::HandledExclusive);
+
+    EXPECT_EQ(firstCalls, 1);
+    EXPECT_FALSE(bFirstConfirmed);
+    EXPECT_FALSE(dialog->isAttached());
+
+    // Reuse the same instance: the second open arms its own dismissal, and only the
+    // handler set for that open may run (close() consumed the first one).
+    dialog->_onClosed = [&](bool bConfirmed)
+    {
+        ++secondCalls;
+        bSecondConfirmed = bConfirmed;
+    };
+    dialog->open(tree);
+    ASSERT_TRUE(dialog->isAttached());
+    ASSERT_EQ(tree.dispatchEvent(keyPress(EKey::Escape), pointAt(-1.0f, -1.0f)),
+              EWidgetRouteResult::HandledExclusive);
+
+    EXPECT_EQ(secondCalls, 1);
+    EXPECT_EQ(firstCalls, 1) << "the first open's handler must not run again";
+    EXPECT_FALSE(bSecondConfirmed);
+
+    // Closing an already dismissed dialog reports nothing (no stale handler).
+    dialog->close();
+    EXPECT_EQ(firstCalls, 1);
+    EXPECT_EQ(secondCalls, 1);
+}
+
 } // namespace ya

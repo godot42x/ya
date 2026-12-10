@@ -90,19 +90,23 @@
   必须显式表态"被移除者本轮是否仍跑"（`broadcast` 每轮按 handle 复查、已移除则跳过，与本快照不同）。
   Dock 的策略钩子（`canAdoptPanel` / `canAdoptOntoLeaf` / `chooseAdoptLeaf` / `realizeNoTargetTearOff` /
   `onTabBarDoubleClick`）是 host 运行期会重设的配置，调用点同样先拷再调。
-  用例在 `Engine/Test/Source/GuiWidgets/DockNodeTest.cpp` 与 `Engine/Test/Source/GuiFramework/WidgetLayoutTest.cpp`（搜 `fireDockUpdated`）。
-- 弹出层退休（retired）两代回收：`UIPopupOverlay::open()` 把"当前 retired 代"推进"更老一代"再销毁更老的
-  那一代，所以**被 open() 退休的 overlay 至少活过一个完整 open 周期**（cycle N 退休 → cycle N+2 的 open 才真正释放）。
-  不能在 open() 里立刻释放：dismiss 回调里可能紧接着 open 下一个 overlay，正在跑的 close()/回调栈还引用着它；
-  64 条上限只清更老一代，不切当前代。派生 overlay 的 per-open 武装（例如 `UIDialog` 每次 open 重新装 `_onDismiss`）
-  走 `open()` 的 override —— 它是 virtual。用例在 `Engine/Test/Source/GuiWidgets/WidgetTreeTest.cpp`（搜 `UIPopupOverlay`）。
+  用例在 `Engine/Test/Source/GuiWidgets/DockNodeTest.cpp`、`Engine/Test/Source/GuiFramework/WidgetLayoutTest.cpp`
+  （搜 `fireDockUpdated`）与 `Engine/Test/Source/GuiFramework/DockListenerContractTest.cpp`。
+- 弹出层关闭（close）局部持有 + per-tree 安全点：`UIPopupOverlay::close()` 把 `_selfHold` 移进局部，
+  覆盖本次 `_onDismiss`；`WidgetTree::detach` 摘掉 parent 边，`removeChildEdge` 在派发中把 released 强引用交给
+  `WidgetTree` 的 `_deferredDestroy`，最外层 dispatch 返回后释放。没有进程级 retired 列表、没有代际计数：
+  派发内 close 活到最外层 route 返回；派发外局部持有在 `close()` 返回时结束，调用方要继续用就自己持有。
+  `open()` 仍是 virtual：派生 overlay（`UIDialog`）在每次 open 重新装 `_onDismiss`，close 消费本次 handler。
+  用例：`PopupOverlayLifetimeTest`（dismiss 内开下一个、派发内 close 活到最外层返回、ColorEdit 自关自开）、
+  `GuiHandlerLifetimeTest`（Dialog 两次打开只跑本次 handler）。
 - 派发安全点（**派发期间只记账，不销毁**）：`WidgetTree::destroy(UIElement&)` / `deferDestroy(ref)`
   在 `dispatchEvent` 进行中只把对象记进 `_deferredDestroy`（per-tree、FIFO、8 轮上限，队列非空时析构先
   WARN 再强制释放）；**结构立刻生效**（detach、parent 边、focus/capture 当场清掉），对象本身留到最外层
   dispatch 返回后统一 flush。所以 handler 里销毁「自己正在被调用的控件」或「自己还握着裸指针的子树」不再是
   UAF——但**成员状态不冻结**：回调里先拷 handler/载荷的规则照旧（那条防的是闭包与数据被重写，不是对象被
   释放）。结构立刻生效是刻意的，让「close 后在同一回调里重新 open」仍然成立。
-  这是同一条原则的第三个截面：(a) 覆盖层两代退休——被 `open()` 退休的 overlay 至少活过一个完整周期；
+  这是同一条原则的第三个截面：(a) 弹出层 close 的局部持有 + per-tree 安全点——被 close 的 overlay 活到
+  最外层 dispatch 返回（派发外到 close 返回）；
   (b) 宿主必须在 route 返回后再重建树（`isDispatching()`）——推迟的是**结构重建**；(c) 本条——推迟的是
   **对象释放**。三者都只回答「什么时候可以做」，不改路由先后；**嵌套 dispatch 仍然直接拒绝**：延迟释放让
   对象活着，但第二张 route 的相位/trace/pointer state 照样互相踩。用例在 `Engine/Test/Source/GuiWidgets/WidgetTreeTest.cpp`。

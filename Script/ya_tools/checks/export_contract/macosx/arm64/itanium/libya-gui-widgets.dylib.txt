@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (1108) ---
+# --- function (1110) ---
 ya::ActionMap::define(ya::FAction)
 ya::ActionMap::dispatchKey(ya::KeyPressedEvent const&, bool)
 ya::ActionMap::enabled(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
@@ -332,6 +332,8 @@ ya::UIContentSlot::setVAlign(ya::EUIOverlayAlignment)
 ya::UIContentSlot::toArgs() const
 ya::UIDialog::closeWithResult(bool)
 ya::UIDialog::create(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::shared_ptr<ya::UIElement>)
+ya::UIDialog::open(ya::WidgetTree&)
+ya::UIDialog::reportClosed(bool)
 ya::UIDialog::resolveContentSlotArgs(ya::UIElement const&) const
 ya::UIDockFloatingHost::UIDockFloatingHost(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::UIDockFloatingHost::UIDockFloatingHost(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)

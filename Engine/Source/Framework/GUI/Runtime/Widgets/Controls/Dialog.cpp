@@ -93,15 +93,8 @@ std::shared_ptr<UIDialog> UIDialog::create(std::string title, std::shared_ptr<UI
 
     dialog->addDetachedChild(panel);
 
-    // Esc: report a cancel through the same callback. The lambda is moved
-    // and run inside close(), so capturing the raw pointer is safe.
-    dialog->_onDismiss = [dialogRaw = dialog.get()]()
-    {
-        const auto onClosed = dialogRaw->_onClosed;
-        if (onClosed) {
-            onClosed(false);
-        }
-    };
+    // Esc / dismiss wiring is per-open state: close() consumes _onDismiss, and one
+    // dialog instance can be opened again, so it is armed in UIDialog::open().
     return dialog;
 }
 
@@ -118,11 +111,43 @@ FCanvasSlotArgs UIDialog::resolveContentSlotArgs(const UIElement& child) const
     return args;
 }
 
+void UIDialog::open(WidgetTree& tree)
+{
+    // Arm the dismissal path for this open: close() moves _onDismiss out so a
+    // dismissal fires once, and the next open() needs its own. The lambda only
+    // takes the handler of this open and runs it (reportClosed), the same way
+    // OK / Cancel do - it never re-enters close(), so the close() that runs it
+    // cannot call the handler twice.
+    _onDismiss = [this]() { reportClosed(false); };
+    UIPopupOverlay::open(tree);
+    if (!isAttached()) {
+        // Attachment was refused: nothing opened, so nothing may be dismissed.
+        _onDismiss = nullptr;
+    }
+}
+
 void UIDialog::closeWithResult(bool bConfirmed)
 {
-    auto onClosed = _onClosed;
+    // One close reports once, through the handler set for the open it closes:
+    // take it before closing, so a handler that re-opens this instance arms the
+    // next close instead of being called again by this one.
+    auto onClosed = std::move(_onClosed);
     _onClosed     = nullptr;
     close();
+    if (onClosed) {
+        onClosed(bConfirmed);
+    }
+}
+
+void UIDialog::reportClosed(bool bConfirmed)
+{
+    // Dismissal path (Esc / close from the overlay): close() has already detached
+    // this dialog before it runs _onDismiss, so closing again here would only
+    // re-enter close() for nothing. Take this open's handler and
+    // report once; the handler may re-open the instance (which arms the next
+    // open) and nothing on the widget is read after it returns.
+    auto onClosed = std::move(_onClosed);
+    _onClosed     = nullptr;
     if (onClosed) {
         onClosed(bConfirmed);
     }

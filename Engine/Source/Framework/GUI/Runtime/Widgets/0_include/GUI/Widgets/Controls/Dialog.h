@@ -25,13 +25,26 @@ struct YA_GUI_API UIDialog : public UIPopupOverlay
     static std::shared_ptr<UIDialog> create(std::string title, std::shared_ptr<UIElement> content);
 
     /// Fired once when the dialog closes: true = OK, false = Cancel / Esc.
-    /// Outside clicks on a modal do not close it. Set before open().
+    /// Outside clicks on a modal do not close it. Set before open(): every open
+    /// reports through the handler that was current when it opened.
     std::function<void(bool bConfirmed)> _onClosed;
+
+    /// Attach to the tree's Popup layer and arm the Esc / dismiss path for this
+    /// open. A dialog instance can be closed and opened again: closing consumes
+    /// the overlay's dismissal callback, so the per-open wiring is (re)installed
+    /// here rather than in create().
+    void open(WidgetTree& tree) override;
 
   protected:
     [[nodiscard]] FCanvasSlotArgs resolveContentSlotArgs(const UIElement& child) const override;
-    /// Dismiss paths (Cancel / Esc) report false through _onClosed.
+    /// Single close entry for OK / Cancel / Esc / host close: take the handler of
+    /// this open, close the overlay, then report (once).
     void closeWithResult(bool bConfirmed);
+
+  private:
+    /// Take the handler of the current open and run it once. Both closeWithResult
+    /// and the overlay's dismissal callback route through here.
+    void reportClosed(bool bConfirmed);
 };
 
 } // namespace ya

@@ -71,8 +71,12 @@ struct YA_GUI_API UIPopupOverlay : public UIElement, public UIStyledWidget<UIPop
     /// Fired when the overlay is dismissed by shield click / Esc / close().
     std::function<void()> _onDismiss;
 
-    /// Attach to `tree`'s Popup layer and take keyboard focus.
-    void open(WidgetTree& tree);
+    /// Attach to `tree`'s Popup layer and take keyboard focus. Also the
+    /// per-open arming point for derived overlays: close() consumes `_onDismiss`
+    /// (a dismissal fires once), so a reusable overlay installs its dismissal
+    /// wiring here instead of in its factory. Virtual for that reason: a dialog
+    /// opened through a UIPopupOverlay reference still arms itself.
+    virtual void open(WidgetTree& tree);
     /// Detach + release focus + fire _onDismiss (safe to call when closed).
     void close();
     /// Same as close(); used by shield/Esc handling.
