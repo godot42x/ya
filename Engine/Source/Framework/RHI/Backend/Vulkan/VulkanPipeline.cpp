@@ -450,10 +450,19 @@ bool VulkanPipeline::createPipelineInternal()
     std::vector<VkVertexInputAttributeDescription> vertexAttributeDescriptions;
     std::vector<VkVertexInputBindingDescription>   vertexBindingDescriptions;
 
-    const auto& config                = _ci.shaderDesc;
-    const bool  reflectVertexInput    = config.reflection.vertexInput;
-    const bool  reflectPipelineLayout = config.reflection.hasPipelineLayout();
-    const bool  useShaderReflection   = config.reflection.any();
+    const auto& config              = _ci.shaderDesc;
+    const bool  reflectVertexInput  = config.reflection.vertexInput;
+    const bool  useShaderReflection = config.reflection.any();
+    // A layout derived from reflection cannot express a binding's addressing mode:
+    // SPIR-V knows a uniform block, never that the block is addressed with a dynamic
+    // offset, so a derived layout declares it static and the offsets silently stop
+    // arriving (RHI-INV-03). Callers pass their own layouts; a request to derive one
+    // is reported and the caller's layouts are what the pipeline gets.
+    if (config.reflection.hasPipelineLayout()) {
+        YA_CORE_ERROR("graphics pipeline '{}': a reflection-derived pipeline layout cannot express dynamic "
+                      "offsets; keeping the caller's layouts",
+                      _name.toString());
+    }
 
     auto appendManualVertexLayout = [&]()
     {
@@ -543,20 +552,6 @@ bool VulkanPipeline::createPipelineInternal()
 
         appendManualVertexLayout();
 
-        if (reflectPipelineLayout) {
-            std::vector<stdptr<IDescriptorSetLayout>> dslPtrs;
-            for (const auto& dslDesc : merged.descriptorSetLayouts) {
-                auto dsl = makeShared<VulkanDescriptorSetLayout>(_render, dslDesc);
-                _derivedDSLs.push_back(dsl);
-                dslPtrs.push_back(dsl);
-            }
-
-            auto pipLayout = makeShared<VulkanPipelineLayout>(_render, std::format("Derived_PipelineLayout_{}", shaderCacheKey));
-            pipLayout->create(merged.pushConstants, dslPtrs);
-            _derivedPipelineLayout = pipLayout;
-
-            _pipelineLayout = _derivedPipelineLayout->as<VulkanPipelineLayout>();
-        }
     }
     else {
         appendManualVertexLayout();
@@ -920,29 +915,12 @@ bool VulkanComputePipeline::createPipelineInternal()
         .pSpecializationInfo = nullptr,
     };
 
-    const bool reflectPipelineLayout = _ci.shaderDesc.reflection.hasPipelineLayout();
-
-    _derivedDSLs.clear();
-    _derivedPipelineLayout.reset();
-
-    if (reflectPipelineLayout) {
-        auto processor = shaderStorage->getProcessor();
-        auto res       = processor->reflect(EShaderStage::Compute, stage2Spirv->at(EShaderStage::Compute));
-
-        auto merged = ShaderReflection::merge({res});
-
-        std::vector<stdptr<IDescriptorSetLayout>> dslPtrs;
-        for (const auto& dslDesc : merged.descriptorSetLayouts) {
-            auto dsl = makeShared<VulkanDescriptorSetLayout>(_render, dslDesc);
-            _derivedDSLs.push_back(dsl);
-            dslPtrs.push_back(dsl);
-        }
-
-        auto pipLayout = makeShared<VulkanPipelineLayout>(_render, std::format("Derived_PipelineLayout_{}", shaderCacheKey));
-        pipLayout->create(merged.pushConstants, dslPtrs);
-        _derivedPipelineLayout = pipLayout;
-
-        _pipelineLayout = _derivedPipelineLayout->as<VulkanPipelineLayout>();
+    // Same refusal as the graphics path: a derived layout declares every binding
+    // static, which silently drops the dynamic offsets the caller binds (RHI-INV-03).
+    if (_ci.shaderDesc.reflection.hasPipelineLayout()) {
+        YA_CORE_ERROR("compute pipeline '{}': a reflection-derived pipeline layout cannot express dynamic "
+                      "offsets; keeping the caller's layouts",
+                      _name);
     }
 
     VkComputePipelineCreateInfo computeCI{
