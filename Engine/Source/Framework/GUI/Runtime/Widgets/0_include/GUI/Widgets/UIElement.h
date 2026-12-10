@@ -697,6 +697,12 @@ struct YA_GUI_API UIElement : public std::enable_shared_from_this<UIElement>
     void addDetachedChild(const UIElementRef& child);
     void addDetachedChild(const UIElementRef& child, FChildSlotInitializer init);
     void initializeChildSlot(UIElement& child, FChildSlotInitializer init);
+    /// Drop every child edge through the normal removal path. A compound widget
+    /// that rebuilds its content must call this first: addChild rejects a child
+    /// that already has a parent. Removals reach the tree, so focus/capture and
+    /// the subtree's tick/behaviour registrations go with the edge; inside a
+    /// dispatch the released objects stay alive at the tree's safe point.
+    void detachAllChildren();
 
   protected:
     /// Called when setLayoutRect detects a rect change (GI-304). Clip hosts

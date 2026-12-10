@@ -771,6 +771,27 @@ void UIElement::removeChildEdge(UIElement& child)
     }
 }
 
+void UIElement::detachAllChildren()
+{
+    if (_children.empty()) {
+        return;
+    }
+    const std::vector<UIElementRef> dropped = _children;
+    for (const UIElementRef& child : dropped) {
+        if (!child || child->_parent != this) {
+            continue;
+        }
+        if (child->_tree) {
+            child->_tree->detach(*child);
+        } else {
+            removeChildEdge(*child);
+        }
+    }
+    if (!_tree) {
+        markLayoutDirty(EUIInvalidationReason::ChildStructure);
+    }
+}
+
 void UIElement::relocateOwnedChild(UIElement& child, size_t destIndex)
 {
     const auto childIt = std::find_if(_children.begin(), _children.end(),

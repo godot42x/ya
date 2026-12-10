@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (1110) ---
+# --- function (1111) ---
 ya::ActionMap::define(ya::FAction)
 ya::ActionMap::dispatchKey(ya::KeyPressedEvent const&, bool)
 ya::ActionMap::enabled(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
@@ -474,6 +474,7 @@ ya::UIElement::computeDesiredSizeForWidth(float) const
 ya::UIElement::computeIntrinsicSize() const
 ya::UIElement::createSlotForChild(ya::UIElement&)
 ya::UIElement::deserializeFields(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&)
+ya::UIElement::detachAllChildren()
 ya::UIElement::enableTick(bool)
 ya::UIElement::finalizeInsertedChild(std::__1::shared_ptr<ya::UIElement> const&)
 ya::UIElement::findAnimatableProperty(std::__1::basic_string_view<char, std::__1::char_traits<char>>) const

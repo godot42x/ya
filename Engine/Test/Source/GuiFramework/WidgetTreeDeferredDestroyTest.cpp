@@ -152,6 +152,53 @@ TEST(WidgetTreeDeferredDestroyTest, ElementLevelRemovalInsideAHandlerIsParkedUnt
     EXPECT_EQ(tree.getDeferredDestructionCount(), 0u);
 }
 
+TEST(WidgetTreeDeferredDestroyTest, DetachAllChildrenInsideAHandlerParksTheReleasedSubtrees)
+{
+    WidgetTree tree({.width = 320, .height = 200});
+    std::vector<std::string> destroyed;
+
+    auto host   = std::make_shared<UIContainer>("Host");
+    auto first  = std::make_shared<FDestroyProbe>("First", destroyed);
+    auto second = std::make_shared<FDestroyProbe>("Second", destroyed);
+    (void)host->addChild(first);
+    (void)host->addChild(second);
+    auto button = std::make_shared<UIButton>("Killer");
+    (void)tree.attachToLayer(WidgetTree::ELayer::Content, host, slotAt(10.0f, 10.0f, 200.0f, 120.0f));
+    (void)tree.attachToLayer(WidgetTree::ELayer::Content, button, slotAt(10.0f, 150.0f, 120.0f, 24.0f));
+    tree.layout();
+
+    std::weak_ptr<FDestroyProbe> weakFirst  = first;
+    std::weak_ptr<FDestroyProbe> weakSecond = second;
+    bool                         bBothAliveInside = false;
+    bool                         bHostEmptyInside = false;
+    size_t                       pendingInside   = 0;
+    std::vector<std::string>     destroyedInsideHandler;
+
+    button->onClicked.addLambda([&]()
+    {
+        host->detachAllChildren();
+        pendingInside = tree.getDeferredDestructionCount();
+        first.reset();
+        second.reset();
+        destroyedInsideHandler = destroyed;
+        bHostEmptyInside = host->getChildren().empty();
+        bBothAliveInside = !weakFirst.expired() && !weakSecond.expired();
+    });
+
+    click(tree, 40.0f, 160.0f);
+
+    EXPECT_TRUE(bHostEmptyInside);
+    EXPECT_TRUE(bBothAliveInside) << "the released subtrees must outlive the handler";
+    EXPECT_GT(pendingInside, 0u) << "detachAllChildren must reach the tree safe point";
+    EXPECT_TRUE(destroyedInsideHandler.empty()) << "nothing may die while the route is still delivering";
+    EXPECT_TRUE(weakFirst.expired());
+    EXPECT_TRUE(weakSecond.expired());
+    ASSERT_EQ(destroyed.size(), 2u);
+    EXPECT_EQ(destroyed[0], "First");
+    EXPECT_EQ(destroyed[1], "Second");
+    EXPECT_EQ(tree.getDeferredDestructionCount(), 0u);
+}
+
 TEST(WidgetTreeDeferredDestroyTest, DestroyOutsideDispatchReleasesImmediately)
 {
     WidgetTree tree({.width = 320, .height = 200});
