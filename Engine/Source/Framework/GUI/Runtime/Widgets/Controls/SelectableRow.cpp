@@ -46,8 +46,14 @@ struct FSelectableRowDragDrop
         drop->handleDrop = [](UIElement& owner, const UIDragDropOperation& operation, const glm::vec2&)
         {
             if (auto* row = dynamic_cast<UISelectableRow*>(&owner)) {
-                if (row->_onDropped && operation.isType("ya.selectable.row")) {
-                    row->_onDropped(operation.payload);
+                if (operation.isType("ya.selectable.row")) {
+                    // Snapshot handler + payload: the drop handler mutates the model
+                    // row (which may reset `_onDropped`) and may end the drag
+                    // session that owns `operation`.
+                    if (const auto onDropped = row->_onDropped) {
+                        const std::string payload = operation.payload;
+                        onDropped(payload);
+                    }
                 }
             }
         };
@@ -93,8 +99,11 @@ bool UISelectableRow::handleInputEvent(const Event& event, const WidgetEventCont
     if (eventType == EEvent::KeyPressed) {
         const auto& keyEvent = static_cast<const KeyPressedEvent&>(event);
         if (!keyEvent.bRepeat && (keyEvent._keyCode == EKey::Enter || keyEvent._keyCode == EKey::Space)) {
-            if (_onActivate) {
-                _onActivate(_itemId);
+            // Activating may reset the callback and rebuild the row's presenter
+            // data while this call is on the stack.
+            if (const auto onActivate = _onActivate) {
+                const std::string itemId = _itemId;
+                onActivate(itemId);
             }
             return true;
         }
@@ -129,8 +138,9 @@ bool UISelectableRow::handleInputEvent(const Event& event, const WidgetEventCont
         }
         (void)UIElement::handleInputEvent(event, ctx);
         // Select on press: immediate feedback for pointer-driven navigation.
-        if (_onSelect) {
-            _onSelect(_itemId);
+        if (const auto onSelect = _onSelect) {
+            const std::string itemId = _itemId;
+            onSelect(itemId);
         }
         return true;
     }
@@ -148,11 +158,18 @@ bool UISelectableRow::handleInputEvent(const Event& event, const WidgetEventCont
         }
         (void)UIElement::handleInputEvent(event, ctx);
         if (bPointInside || ctx.bViaCapture) {
-            if (_onActivate) {
-                _onActivate(_itemId);
+            // The release gesture is one snapshot, not one copy per call site:
+            // both slots and the id are taken before either callback runs, so
+            // activation resetting its sibling cannot drop the double-click.
+            const bool        bWasDouble    = _bPressWasDouble;
+            const std::string itemId        = _itemId;
+            const auto        onActivate    = _onActivate;
+            const auto        onDoubleClick = _onDoubleClick;
+            if (onActivate) {
+                onActivate(itemId);
             }
-            if (_bPressWasDouble && _onDoubleClick) {
-                _onDoubleClick(_itemId);
+            if (bWasDouble && onDoubleClick) {
+                onDoubleClick(itemId);
             }
         }
         _bPressWasDouble = false;

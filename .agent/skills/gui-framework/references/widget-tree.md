@@ -76,13 +76,12 @@
   后续要用的成员（两个 handler、手势标志、`_itemId`/`_text`、presenter 行数据）必须在任何 handler 跑之前
   一起读出来。反例：`UISelectableRow` 的 release 分支一度改回「每个成员各自在用到时读一次」，
   `_onActivate` 的 presenter 顺手把 `_onActivate`/`_onDoubleClick` 都清掉，后续读到的
-  `_onDoubleClick` 就只剩 nullptr，双击手势整条丢失（`GuiHandlerLifetimeTest` 抓到的回归）。
+  `_onDoubleClick` 就只剩 nullptr，双击手势整条丢失。
   反过来，有些读**必须**留到调用之后：`UITreeView` 右键分支先跑 `_onSelectionChanged` 再读
   `_onContextMenu`（菜单内容由选择结果决定），左键在选择回调之后才读 `_bReorderable`——这是
-  「刻意 live 读」，不是漏拷，改序会改变语义。逐槽位执行证据（每个槽位一条 GREEN + 内嵌 RED 控制，
-  RED 就是旧形态的直接调用）：`Engine/Test/Source/GuiWidgets/`（`GuiHandlerLifetimeTest`），
-  读序的两条用例是 `SelectableRowActivateHandlerSurvivesItsOwnRewire` /
-  `SelectableRowDoubleClickHandlerSurvivesItsOwnRewire`。
+  「刻意 live 读」，不是漏拷，改序会改变语义。读序用例在
+  `Engine/Test/Source/GuiFramework/SelectableRowSnapshotTest.cpp`（activation 清掉兄弟槽后双击仍送达、
+  handler 重设自己时调用点副本保活）；单槽位先拷再调的用例在同目录 `GuiHandlerLifetimeTest.cpp`。
 - 通知列表（Dock 会话等）：`FDockContext` 的 listener 列表与 `MulticastDelegate::broadcast` 同一形状——
   **调用表是通知入口那一刻的表**：中途 `appendOnDockUpdated` 进来的 listener 本轮不跑、下一轮才跑；
   遍历永远走快照（range-for 活 vector 时一次 `push_back` 就让迭代器失效，是 UB）；快照持有闭包副本，
