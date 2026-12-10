@@ -1,0 +1,226 @@
+{
+  "name": "SSR Reflection",
+  "version": 1,
+  "entities": [
+    {
+      "name": "Camera",
+      "id": 9700000000000000001,
+      "components": {
+        "CameraComponent": {
+          "_aspectRatio": 1.5,
+          "_distance": 10,
+          "_farClip": 1000,
+          "_fixedAspectRatio": false,
+          "_focusPoint": [0, 1.2, 0],
+          "_fov": 45,
+          "_nearClip": 0.1,
+          "bPrimary": true
+        },
+        "TransformComponent": {
+          "_position": [0, 4.2, 12],
+          "_rotation": [-20, 0, 0],
+          "_scale": [1, 1, 1]
+        }
+      }
+    },
+    {
+      "name": "Skybox",
+      "id": 9700000000000000002,
+      "components": {
+        "SkyboxComponent": {
+          "cubemapSource": {
+            "files": [
+              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/right.jpg",
+              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/left.jpg",
+              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/top.jpg",
+              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/bottom.jpg",
+              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/front.jpg",
+              "Engine://ThirdParty/LearnOpenGL/resources/textures/skybox/back.jpg"
+            ],
+            "flipVertical": false
+          },
+          "cylindricalSource": {
+            "filepath": "Engine://ThirdParty/LearnOpenGL/resources/textures/hdr/newport_loft.hdr",
+            "flipVertical": true
+          },
+          "sourceType": "CubeFaces"
+        },
+        "TransformComponent": {
+          "_position": [0, 0, 0],
+          "_rotation": [0, 0, 0],
+          "_scale": [1, 1, 1]
+        }
+      }
+    },
+    {
+      "name": "Environment Lighting",
+      "id": 9700000000000000003,
+      "components": {
+        "EnvironmentLightingComponent": {
+          "bEnableIrradiance": true,
+          "bEnablePrefilter": true,
+          "cubemapSource": {
+            "files": ["", "", "", "", "", ""],
+            "flipVertical": false
+          },
+          "cylindricalSource": {
+            "filepath": "",
+            "flipVertical": false
+          },
+          "irradianceFaceSize": 32,
+          "sourceType": "SceneSkybox"
+        },
+        "TransformComponent": {
+          "_position": [0, 8, 0],
+          "_rotation": [0, 0, 0],
+          "_scale": [1, 1, 1]
+        }
+      }
+    },
+    {
+      "name": "Directional Light",
+      "id": 9700000000000000004,
+      "components": {
+        "DirectionalLightComponent": {
+          "_color": [0.95, 0.93, 0.88],
+          "_farPlane": 100,
+          "_lightDistance": 20,
+          "_nearPlane": 0.1,
+          "_orthoHalfHeight": 20,
+          "_orthoHalfWidth": 20,
+          "bEnable": true,
+          "intensity": 2.5
+        },
+        "TransformComponent": {
+          "_position": [0, 10, 0],
+          "_rotation": [-45, 45, 0],
+          "_scale": [1, 1, 1]
+        }
+      }
+    },
+    {
+      "name": "MirrorFloor",
+      "id": 9700000000000000010,
+      "components": {
+        "MeshRendererComponent": {
+          "materials": [
+            {
+              "inPlace": {
+                "family": "pbr",
+                "albedo": [0.92, 0.92, 0.92],
+                "ao": 1.0,
+                "metallic": 1.0,
+                "roughness": 0.04
+              }
+            }
+          ],
+          "mesh": {
+            "hint": "Builtin://Mesh/Cube",
+            "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1"
+          }
+        },
+        "RenderComponent": {
+          "RenderingLayer": "Opaque"
+        },
+        "TransformComponent": {
+          "_position": [0, -0.08, 0],
+          "_rotation": [0, 0, 0],
+          "_scale": [16, 0.16, 16]
+        }
+      }
+    },
+    {
+      "name": "ReflectionRed",
+      "id": 9700000000000000011,
+      "components": {
+        "MeshRendererComponent": {
+          "materials": [
+            {
+              "inPlace": {
+                "family": "pbr",
+                "albedo": [0.95, 0.08, 0.06],
+                "ao": 1.0,
+                "metallic": 0.0,
+                "roughness": 0.18
+              }
+            }
+          ],
+          "mesh": {
+            "hint": "Builtin://Mesh/Cube",
+            "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1"
+          }
+        },
+        "RenderComponent": {
+          "RenderingLayer": "Opaque"
+        },
+        "TransformComponent": {
+          "_position": [-3.2, 1.8, 0.5],
+          "_rotation": [0, 0, 0],
+          "_scale": [2.2, 3.6, 2.2]
+        }
+      }
+    },
+    {
+      "name": "ReflectionGreen",
+      "id": 9700000000000000012,
+      "components": {
+        "MeshRendererComponent": {
+          "materials": [
+            {
+              "inPlace": {
+                "family": "pbr",
+                "albedo": [0.06, 0.85, 0.18],
+                "ao": 1.0,
+                "metallic": 0.0,
+                "roughness": 0.18
+              }
+            }
+          ],
+          "mesh": {
+            "hint": "Builtin://Mesh/Cube",
+            "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1"
+          }
+        },
+        "RenderComponent": {
+          "RenderingLayer": "Opaque"
+        },
+        "TransformComponent": {
+          "_position": [3.2, 1.8, 0.5],
+          "_rotation": [0, 0, 0],
+          "_scale": [2.2, 3.6, 2.2]
+        }
+      }
+    },
+    {
+      "name": "ReflectionBlue",
+      "id": 9700000000000000013,
+      "components": {
+        "MeshRendererComponent": {
+          "materials": [
+            {
+              "inPlace": {
+                "family": "pbr",
+                "albedo": [0.08, 0.18, 0.95],
+                "ao": 1.0,
+                "metallic": 0.0,
+                "roughness": 0.18
+              }
+            }
+          ],
+          "mesh": {
+            "hint": "Builtin://Mesh/Cube",
+            "uuid": "551b4010-1b12-415f-9ed1-7aef3a15b1d1"
+          }
+        },
+        "RenderComponent": {
+          "RenderingLayer": "Opaque"
+        },
+        "TransformComponent": {
+          "_position": [0, 1.4, 3.2],
+          "_rotation": [0, 45, 0],
+          "_scale": [2.6, 2.6, 2.6]
+        }
+      }
+    }
+  ]
+}
