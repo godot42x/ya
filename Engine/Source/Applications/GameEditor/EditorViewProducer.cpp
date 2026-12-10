@@ -79,11 +79,15 @@ void EditorViewProducer::collectSceneViews(const SceneViewCollectContext& contex
     // editor rather than from app-wide render state.
     const FRenderFeatureMask gizmoFeature = toMask(ERenderFeature::Gizmo);
     const FRenderFeatureMask baseFeatures = toMask(ERenderFeature::Game);
+    // Play owns the panel until Detach. Detach keeps the session running and
+    // shows this camera again; the game producer declares nothing that frame.
+    const bool bEditorOwnsViewport = !_app->isRuntimeMode() || _layer->isRuntimeInputDetached();
+
     // Runtime-with-control is the game's frame: the editor's companion
-    // furniture stays out of it even when the authoring view option is on
+    // furniture follows whoever owns the viewport, so Detach brings it back
     // (Simulation and stopped sessions keep the authoring behaviour).
     const bool               bEditorGizmos =
-        _app->isStopped() || (_layer->isEditorGizmoShown() && !_app->isRuntimeMode());
+        _app->isStopped() || (_layer->isEditorGizmoShown() && bEditorOwnsViewport);
 
     // The authoring panel's geometry is the editor's own fact: the editor
     // declares it rather than pushing it into host state and reading it back.
@@ -91,9 +95,6 @@ void EditorViewProducer::collectSceneViews(const SceneViewCollectContext& contex
     const float  density       = _layer->viewportPixelDensity();
     const glm::vec2 deviceExtent = devicePixelExtent(authoringRect.extent, density);
 
-    // Play owns the panel until Detach. Detach keeps the session running and
-    // shows this camera again; the game producer declares nothing that frame.
-    const bool bEditorOwnsViewport = !_app->isRuntimeMode() || _layer->isRuntimeInputDetached();
     if (bEditorOwnsViewport) {
         const FreeCamera& editorCamera = _layer->getCamera();
         // Game UI is placed at outputRect.pos inside the view image. The game

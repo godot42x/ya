@@ -11,6 +11,7 @@
 #include "GUI/Widgets/WidgetTree.h"
 #include "GameRuntime/App.h"
 #include "Render3D/Common/RenderFeatures.h"
+#include "AppModuleTestAccess.h"
 #include "Scene/Core/Scene.h"
 
 #include <gtest/gtest.h>
@@ -88,6 +89,37 @@ TEST(EditorViewProducerTest, AuthoringViewportDrawsEditorFurnitureWhileAuthoring
     // No camera is selected, so there is no camera preview inset to declare.
     EXPECT_EQ(findNonDisplayRoot(collector), nullptr);
     EXPECT_FLOAT_EQ(primary->pixelDensity, 1.0f);
+}
+
+/// Detach hands the panel back to the editor while the game keeps ticking, so
+/// the authoring furniture has to come back with the camera. The gate used to
+/// ask only `isRuntimeMode()`, which stays true through a detached session --
+/// the viewport then kept the game's feature mask and drew no gizmo at all.
+TEST(EditorViewProducerTest, DetachedPlayDrawsTheAuthoringGizmoAgain)
+{
+    App                app;
+    EditorLayer        layer(&app);
+    EditorViewProducer producer;
+    producer.bind(app, layer);
+    layer.addViewportShown();
+    layer.notifyViewportWidgetRect(Rect2D{.pos = {0.0f, 0.0f}, .extent = {960.0f, 540.0f}}, {});
+    layer.setEditorGizmoShown(true);
+
+    AppModuleTestAccess::setAppState(app, AppState::Runtime);
+    Scene scene("Detached");
+
+    {
+        SceneViewCollector collector;
+        producer.collectSceneViews(makeEditorContext(scene), collector);
+        EXPECT_EQ(findView(collector, producer.authoringKey().viewId()), nullptr);
+    }
+
+    layer.setRuntimeInputDetached(true);
+    SceneViewCollector collector;
+    producer.collectSceneViews(makeEditorContext(scene), collector);
+    const SceneViewDesc* primary = findView(collector, producer.authoringKey().viewId());
+    ASSERT_NE(primary, nullptr);
+    EXPECT_TRUE(drawsGizmos(*primary));
 }
 
 TEST(EditorViewProducerTest, AuthoringViewportExtentIsLogicalTimesPixelDensity)

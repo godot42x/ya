@@ -709,9 +709,10 @@ class EditorModule final : public IModule, public IRuntimeModule, public IEditor
         // window shows only after the chrome below has been built.
         _launchFlow.tick();
         // Runtime-with-control is the game's viewport: gizmos and their W/E/R
-        // switch belong to authoring sessions only.
+        // switch belong to whoever owns the panel. Detach hands it back to the
+        // editor while the game keeps ticking.
         if (_layer) {
-            _layer->gizmo().setRuntimeActive(app.isRuntimeMode());
+            _layer->gizmo().setRuntimeActive(app.isRuntimeMode() && !_layer->isRuntimeInputDetached());
         }
         auto* render = app.getRenderServices().getRender();
         if (!render) {
