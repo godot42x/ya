@@ -52,7 +52,7 @@ std::optional<CacheOnlyProcessor::stage2spirv_t> CacheOnlyProcessor::process(con
     const auto cacheKey = ci.cacheKey();
     YA_CORE_ASSERT(!cacheKey.empty(), "ShaderDesc cache key cannot be empty");
 
-    if (mode != EShaderProcessMode::UseCache) {
+    if (mode == EShaderProcessMode::ForceRecompile) {
         YA_CORE_ERROR("[ShaderCache] a cache-only processor cannot recompile {}", cacheKey);
         return std::nullopt;
     }

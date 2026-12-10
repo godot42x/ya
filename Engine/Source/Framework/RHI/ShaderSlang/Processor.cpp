@@ -362,9 +362,16 @@ std::optional<SlangProcessor::stage2spirv_t> SlangProcessor::process(const Shade
 
         const uint64_t sourceHash = shader_internal::buildShaderSourceHash(stageSources, ci.defines, compilerTag());
         const auto     cachePath  = getCachePath();
-        if (mode == EShaderProcessMode::UseCache && shader_internal::loadShaderDiskCache(cachePath, sourceHash, ret)) {
+        if (mode != EShaderProcessMode::ForceRecompile &&
+            shader_internal::loadShaderDiskCache(cachePath, sourceHash, ret)) {
             YA_CORE_INFO("[Slang] Loaded shader disk cache for {}", cacheKey);
             return {std::move(ret)};
+        }
+        if (mode == EShaderProcessMode::CacheOnly) {
+            YA_CORE_ERROR("[Slang] No prebuilt SPIR-V for '{}' (expected {}). This run ships the cache "
+                          "instead of a compiler; run the offline precompile step.",
+                          cacheKey, cachePath.generic_string());
+            return {};
         }
 
         for (const auto& stageFile : ci.stageFiles) {
@@ -421,9 +428,16 @@ std::optional<SlangProcessor::stage2spirv_t> SlangProcessor::process(const Shade
             }},
             ci.defines, compilerTag());
         const auto cachePath = getCachePath();
-        if (mode == EShaderProcessMode::UseCache && shader_internal::loadShaderDiskCache(cachePath, sourceHash, ret)) {
+        if (mode != EShaderProcessMode::ForceRecompile &&
+            shader_internal::loadShaderDiskCache(cachePath, sourceHash, ret)) {
             YA_CORE_INFO("[Slang] Loaded shader disk cache for {}", shaderName);
             return {std::move(ret)};
+        }
+        if (mode == EShaderProcessMode::CacheOnly) {
+            YA_CORE_ERROR("[Slang] No prebuilt SPIR-V for '{}' (expected {}). This run ships the cache "
+                          "instead of a compiler; run the offline precompile step.",
+                          shaderName, cachePath.generic_string());
+            return {};
         }
 
         struct StageEntryCandidate

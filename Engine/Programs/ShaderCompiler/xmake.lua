@@ -14,6 +14,8 @@ do
     set_kind("binary")
     add_files("Source/**.cpp")
 
+    -- The offline driver owns manifest parsing and the compile; this program is only its argv.
+    add_deps("ya-shader-slang")
     add_packages("vulkansdk")
 
 end

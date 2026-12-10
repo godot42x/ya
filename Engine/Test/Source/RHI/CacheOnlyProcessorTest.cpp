@@ -88,6 +88,8 @@ TEST(CacheOnlyProcessorTest, RefusesARecompileBecauseItHasNoCompiler)
     CacheOnlyProcessor processor(root);
     ASSERT_TRUE(processor.loadManifest(cacheKey + "\t0000000000000007\n"));
     EXPECT_TRUE(processor.process(desc).has_value());
+    EXPECT_TRUE(processor.process(desc, EShaderProcessMode::CacheOnly).has_value())
+        << "the explicit packaging mode is served by the cache-only reader";
     EXPECT_FALSE(processor.process(desc, EShaderProcessMode::ForceRecompile).has_value())
         << "a cache-only processor must not pretend to rebuild a module";
 }

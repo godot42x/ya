@@ -3,12 +3,14 @@
 
 #include <atomic>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <unordered_map>
 
@@ -140,6 +142,10 @@ enum class EShaderProcessMode
 {
     UseCache,
     ForceRecompile,
+    /// Never invoke the compiler: read the on-disk cache or fail. This is the
+    /// packaged-run mode, where the cache is part of the payload and a miss is
+    /// a packaging error, not a reason to compile.
+    CacheOnly,
 };
 
 struct ShaderDiskCacheHeader
@@ -228,6 +234,14 @@ struct YA_RHI_API CacheOnlyProcessor : public IShaderProcessor
     std::unordered_map<std::string, uint64_t> _sourceHashes;
 };
 
+/// Append one JSON object describing a description to the packaging manifest (one object per
+/// line): cacheKey, source mode, source/stage files and defines. That file is the input of the
+/// offline precompile tool; the writer is the one place that sees every description a product
+/// asks for, so the list cannot drift from what the product loads.
+YA_RHI_API bool appendShaderDescManifest(const std::filesystem::path& manifestPath,
+                                         const ShaderDesc&            ci,
+                                         std::string_view             cacheKey);
+
 struct YA_RHI_API ShaderStorage
 {
     // Not copyable: the preload thread and shader cache are not shareable. Naming the
@@ -247,17 +261,52 @@ struct YA_RHI_API ShaderStorage
     mutable std::mutex                              _cacheMutex;
     std::unique_ptr<std::thread>                    _preloadThread;
     load_observer_t                                 _loadObserver;
+    /// Packaging switches, read from their environment variables at construction and settable
+    /// explicitly by a host that wants the policy in code:
+    ///   YA_SHADER_MANIFEST=<file>      append every description load() sees (precompile input)
+    ///   YA_SHADERS_REQUIRE_PREBUILT=1  turn UseCache into CacheOnly (shipped-client semantics)
+    bool                                            _bRequirePrebuilt = false;
+    std::string                                     _manifestPath;
+    mutable std::mutex                              _manifestMutex;
     // Bumped whenever a module is stored, replaced or removed, so a consumer that built something
     // from a module can ask "is what I built from still what is here?" for one atomic load.
     std::atomic<uint64_t>                           _generation{0};
 
     ShaderStorage(std::shared_ptr<IShaderProcessor> processor)
-        : _processor(std::move(processor)) {}
+        : _processor(std::move(processor))
+    {
+        if (const char* manifest = std::getenv("YA_SHADER_MANIFEST"); manifest != nullptr && *manifest != '\0') {
+            _manifestPath = manifest;
+        }
+        if (const char* prebuilt = std::getenv("YA_SHADERS_REQUIRE_PREBUILT");
+            prebuilt != nullptr && prebuilt[0] == '1') {
+            _bRequirePrebuilt = true;
+        }
+    }
 
     /// The single processor behind this storage. Shader sources are Slang only;
     /// the GLSL/shaderc backend was retired, so there is no per-ShaderDesc
     /// backend selection any more.
     [[nodiscard]] std::shared_ptr<IShaderProcessor> getProcessor() const { return _processor; }
+
+    /// Force every UseCache load to CacheOnly: the compiler is linked but never invoked, and a
+    /// module missing from the shipped cache is a hard failure. A caller that explicitly asks for
+    /// ForceRecompile (hot reload) still recompiles -- that call site has opted out of packaging
+    /// semantics by name.
+    void setRequirePrebuilt(bool value) { _bRequirePrebuilt = value; }
+    [[nodiscard]] bool requiresPrebuilt() const { return _bRequirePrebuilt; }
+
+    /// Where load() appends one JSON description per call. Empty disables recording.
+    void setManifestPath(std::string value)
+    {
+        std::lock_guard lock(_manifestMutex);
+        _manifestPath = std::move(value);
+    }
+    [[nodiscard]] std::string getManifestPath() const
+    {
+        std::lock_guard lock(_manifestMutex);
+        return _manifestPath;
+    }
 
     [[nodiscard]] std::shared_ptr<const stage2spirv_t> getCache(const std::string& key) const
     {
@@ -326,7 +375,17 @@ struct YA_RHI_API ShaderStorage
         const auto cacheKey = ci.cacheKey();
         YA_CORE_ASSERT(!cacheKey.empty(), "Shader cache key is empty");
 
-        if (mode == EShaderProcessMode::UseCache) {
+        if (mode == EShaderProcessMode::UseCache && _bRequirePrebuilt) {
+            mode = EShaderProcessMode::CacheOnly;
+        }
+        {
+            std::lock_guard lock(_manifestMutex);
+            if (!_manifestPath.empty()) {
+                appendShaderDescManifest(_manifestPath, ci, cacheKey);
+            }
+        }
+
+        if (mode != EShaderProcessMode::ForceRecompile) {
             cache_value_t cached;
             {
                 std::lock_guard lock(_cacheMutex);
@@ -378,6 +437,15 @@ struct YA_RHI_API ShaderStorage
     {
         const auto cacheKey = ci.cacheKey();
         YA_CORE_ASSERT(!cacheKey.empty(), "Shader cache key is empty");
+
+        if (_bRequirePrebuilt) {
+            // Validation is a compile check: it deliberately recompiles a probe that the product
+            // may never load (so its key is not part of the shipped cache). A run that requires
+            // prebuilt modules cannot perform it, and must not compile to pretend it did; every
+            // real load below already proves the shipped cache holds what the product asks for.
+            YA_CORE_INFO("[ShaderCache] validation of {} skipped: this run requires prebuilt modules", cacheKey);
+            return;
+        }
 
         YA_PROFILE_SCOPE_LOG(std::format("ShaderStorage::validate {}", cacheKey).c_str());
         auto opt = _processor->process(ci, EShaderProcessMode::ForceRecompile);

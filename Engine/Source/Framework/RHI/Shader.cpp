@@ -23,6 +23,8 @@
 #include <unordered_map>
 #include <unordered_set>
 
+#include <nlohmann/json.hpp>
+
 #include <spirv_cross/spirv.h>
 #include <spirv_cross/spirv_cross.hpp>
 
@@ -459,6 +461,43 @@ bool saveShaderDiskCache(const std::filesystem::path& cachePath, uint64_t source
     return true;
 }
 } // namespace shader_internal
+
+bool appendShaderDescManifest(const std::filesystem::path& manifestPath,
+                              const ShaderDesc&            ci,
+                              std::string_view             cacheKey)
+{
+    nlohmann::json entry;
+    entry["cacheKey"]  = std::string(cacheKey);
+    entry["shader"]    = ci.shaderName;
+    entry["stageMode"] = ci.sourceMode == ShaderDesc::ESourceMode::StageFiles ? "stageFiles" : "single";
+    entry["defines"]   = ci.defines;
+    if (ci.sourceMode == ShaderDesc::ESourceMode::StageFiles) {
+        entry["stages"] = nlohmann::json::array();
+        for (const auto& stageFile : ci.stageFiles) {
+            entry["stages"].push_back({
+                {"stage", static_cast<int>(stageFile.stage)},
+                {"file", stageFile.file},
+                {"entry", stageFile.entryName},
+            });
+        }
+    }
+
+    std::error_code ec;
+    if (!manifestPath.parent_path().empty()) {
+        std::filesystem::create_directories(manifestPath.parent_path(), ec);  // ya-lint: allow-vfs intermediate cache sink
+        if (ec) {
+            return false;
+        }
+    }
+    std::ofstream output(manifestPath, std::ios::app);  // ya-lint: allow-vfs intermediate cache sink
+    if (!output.is_open()) {
+        return false;
+    }
+    output << entry.dump() << '\n';
+    output.flush();
+    return output.good();
+}
+
 
 // ============================================================
 // ShaderStorage async preloading

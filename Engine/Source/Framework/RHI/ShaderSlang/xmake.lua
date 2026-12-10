@@ -13,3 +13,5 @@ target("ya-shader-slang")
     add_deps("ya-rhi", { public = true })
     -- slang only: the reflection side arrives through ya-rhi.
     add_packages("vulkansdk", { links = { "slang" } })
+    -- The offline precompile driver reads the description manifest (JSONL).
+    add_packages("nlohmann_json")

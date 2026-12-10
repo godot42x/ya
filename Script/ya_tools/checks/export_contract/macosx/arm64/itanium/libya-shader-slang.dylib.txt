@@ -10,9 +10,10 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (2) ---
+# --- function (3) ---
 ya::reflection::Meta::ManipulateSpec::name
 ya::shader_slang::makeProcessor()
+ya::shader_slang::precompileShadersFromManifest(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 
 # --- init guard (1) ---
 guard variable for ya::reflection::Meta::ManipulateSpec::name

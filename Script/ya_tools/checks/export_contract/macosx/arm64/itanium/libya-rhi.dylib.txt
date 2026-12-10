@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (146) ---
+# --- function (147) ---
 ya::CacheOnlyProcessor::CacheOnlyProcessor(std::__1::__fs::filesystem::path)
 ya::CacheOnlyProcessor::CacheOnlyProcessor(std::__1::__fs::filesystem::path)
 ya::CacheOnlyProcessor::loadManifest(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
@@ -125,6 +125,7 @@ ya::TextureBinding::getSamplerHandle() const
 ya::TextureUploadService::updateRegion(ya::IRender&, ya::TextureRegionUpdateRequest const&)
 ya::TextureUploadService::updateRegions(ya::IRender&, ya::TextureRegionUpdateBatch const&)
 ya::TextureUploadService::upload(ya::IRender&, ya::TextureUploadRequest const&, unsigned int*)
+ya::appendShaderDescManifest(std::__1::__fs::filesystem::path const&, ya::ShaderDesc const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
 ya::cancelOffscreenJob(std::__1::shared_ptr<ya::OffscreenJobState>&)
 ya::createImageResource(ya::IRender&, ya::ImageResourceCreateInfo const&)
 ya::createImageResource(ya::IRender&, ya::ImageResourceDesc const&)
