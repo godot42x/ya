@@ -4,6 +4,7 @@
 #include "ECS/Entity.h"
 #include "Hierarchy/Node.h"
 #include "ECS/Component/Mesh/MeshRendererComponent.h"
+#include "ECS/Systems/AnimatorComponent.h"
 #include "Scene/Core/Scene.h"
 #include "Scene/Serialization/PrefabDocument.h"
 #include "Scene/Serialization/PrefabInstance.h"
@@ -215,6 +216,44 @@ TEST_F(InstanceFixture, RevertOverrideRemovesExplicitPresence)
     EXPECT_TRUE(instance->revertOverride("Root/Body", "TransformComponent", "_position"));
     EXPECT_FALSE(instance->hasOverride("Root/Body", "TransformComponent", "_position"));
     EXPECT_EQ(instance->findOverride("Root/Body", "TransformComponent", "_position"), nullptr);
+}
+
+TEST_F(InstanceFixture, ReexpandPreservesTheAuthoredAnimatorClip)
+{
+    ensureReflectionReady();
+    FPrefabDocument document = makePrefab();
+    auto [rootNode, instance] = makeInstance(document);
+
+    // The instance authors the animator: clip selection and the held playback
+    // mode are scene data, not runtime sampling state. Re-instantiation may
+    // drop the runtime side, but the clip the scene named must come back.
+    instance->addedComponents["Root/Body"]["AnimatorComponent"] = {
+        {"currentClip", "walk"},
+        {"mode", "FixedFrame"},
+        {"fixedTime", 12.0},
+    };
+    ASSERT_TRUE(expandPrefabInstance(scene, *rootNode->getEntity(), *instance, document).root != nullptr);
+
+    Entity* body = scene.getEntityByName("Body");
+    ASSERT_NE(body, nullptr);
+    auto* animator = body->tryGetComponent<AnimatorComponent>();
+    ASSERT_NE(animator, nullptr);
+    EXPECT_EQ(animator->currentClip, "walk");
+    EXPECT_EQ(animator->mode, EAnimatorPlayMode::FixedFrame);
+    EXPECT_DOUBLE_EQ(animator->fixedTime, 12.0);
+
+    // Diverge the runtime playhead, then re-expand (the prefab re-instantiation
+    // path). The authored fields must survive; runtime state may not.
+    animator->_time = 7.0;
+    ASSERT_TRUE(expandPrefabInstance(scene, *rootNode->getEntity(), *instance, document).root != nullptr);
+
+    body = scene.getEntityByName("Body");
+    ASSERT_NE(body, nullptr);
+    auto* after = body->tryGetComponent<AnimatorComponent>();
+    ASSERT_NE(after, nullptr);
+    EXPECT_EQ(after->currentClip, "walk");
+    EXPECT_EQ(after->mode, EAnimatorPlayMode::FixedFrame);
+    EXPECT_DOUBLE_EQ(after->fixedTime, 12.0);
 }
 
 TEST_F(InstanceFixture, ReexpandPreservesUnresolvedOverridesAndSupportsNodeChanges)

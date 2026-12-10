@@ -3,11 +3,18 @@
 #include "Resource/Core/SkeletonAnimationSampler.h"
 #include "Scene/Core/Scene.h"
 
+#include "Core/Reflection/DeferredInitializer.h"
+#include "ECS/ComponentJson.h"
+#include "ECS/ECSRegistry.h"
+
+#include <nlohmann/json.hpp>
+
 #include <gtest/gtest.h>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <cstring>
+#include <memory>
 #include <vector>
 
 namespace ya
@@ -199,6 +206,59 @@ TEST(SkeletonAnimatorPlaybackTest, DifferentPinnedMomentsAreDifferentFrames)
                           early.localTransforms.size() * sizeof(glm::mat4)),
               0)
         << "two pinned moments produced the same pose; the capture would not be evidence";
+}
+
+// A scene can author the held frame as a playback mode; the automation pin only
+// writes the same component fields. Both routes must land on one playhead.
+TEST(SkeletonAnimatorPlaybackTest, AuthoredFixedFrameAndTheAutomationPinAgree)
+{
+    reflection::DeferredInitializerQueue::instance().executeAll();
+
+    Scene scene("AuthoredFixedFrame");
+    auto* node = scene.createNode3D("Skinned", scene.getRootNode());
+    ASSERT_NE(node, nullptr);
+    Entity* entity = node->getEntity();
+    ASSERT_NE(entity, nullptr);
+    auto* animator = entity->addComponent<AnimatorComponent>();
+    ASSERT_NE(animator, nullptr);
+
+    const auto typeIndex = ECSRegistry::get().getTypeIndex(FName("AnimatorComponent"));
+    ASSERT_TRUE(typeIndex.has_value());
+    nlohmann::json authored = {{"mode", "FixedFrame"}, {"fixedTime", 3.25}};
+    readComponentJson(animator, *typeIndex, authored, "AnimatorComponent");
+
+    EXPECT_EQ(animator->mode, EAnimatorPlayMode::FixedFrame);
+    EXPECT_DOUBLE_EQ(animator->fixedTime, 3.25);
+    const double authoredTime = AnimatorComponent::advancePlayhead(
+        0.0, animator->mode, animator->playing, animator->fixedTime, 0.5, 1.0f, 30.0, kDuration);
+
+    SkeletonAnimationSystem::pinFixedFrame(scene, 3.25);
+    auto* pinned = entity->getComponent<AnimatorComponent>();
+    ASSERT_NE(pinned, nullptr);
+    const double pinnedTime = AnimatorComponent::advancePlayhead(
+        pinned->_time, pinned->mode, pinned->playing, pinned->fixedTime, 0.5, 1.0f, 30.0, kDuration);
+    EXPECT_DOUBLE_EQ(pinnedTime, authoredTime);
+}
+
+// The pin names a timeline moment in seconds and each clip converts it through
+// its own tick rate, so one moment lands on the same pose in clips with
+// different tick rates.
+TEST(SkeletonAnimatorPlaybackTest, PinConvertsThroughTheClipTickRate)
+{
+    Scene scene("PinTickRate");
+    auto* node = scene.createNode3D("Skinned", scene.getRootNode());
+    ASSERT_NE(node, nullptr);
+    Entity* entity = node->getEntity();
+    ASSERT_NE(entity, nullptr);
+    auto* animator = entity->addComponent<AnimatorComponent>();
+    ASSERT_NE(animator, nullptr);
+    animator->_skeleton = std::make_shared<Skeleton>(makeSkeleton());
+    animator->_clip     = std::make_shared<const SkeletonAnimationClip>(makeClip()); // 30 ticks/s
+
+    SkeletonAnimationSystem::pinFixedFrame(scene, 0.2);
+
+    EXPECT_EQ(animator->mode, EAnimatorPlayMode::FixedFrame);
+    EXPECT_DOUBLE_EQ(animator->fixedTime, 6.0); // 0.2 s * 30 ticks/s, inside the 10 s clip
 }
 
 } // namespace ya
