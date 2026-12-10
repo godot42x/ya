@@ -207,6 +207,18 @@ class UIButtonWidgetBuilder final : public TUIWidgetChildrenBuilder<UIButton, UI
         return std::move(*this);
     }
 
+    UIButtonWidgetBuilder& setLabelInkFromState(bool value) &
+    {
+        _widget->setLabelInkFromState(value);
+        return *this;
+    }
+
+    UIButtonWidgetBuilder&& setLabelInkFromState(bool value) &&
+    {
+        _widget->setLabelInkFromState(value);
+        return std::move(*this);
+    }
+
     [[nodiscard]] UIButtonWidgetBuilder& bindEnabled(std::shared_ptr<Reactive<bool>> ref) &
     {
         _widget->bindEnabled(std::move(ref));

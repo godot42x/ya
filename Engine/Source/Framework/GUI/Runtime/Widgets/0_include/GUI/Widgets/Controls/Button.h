@@ -34,6 +34,7 @@ struct YA_GUI_API UIButton : public UIElement, public UIStyledWidget<UIButton, F
     using SlotArgs = FContentSlotArgs;
 
     YA_REFLECT_BEGIN(UIButton, UIElement)
+    YA_REFLECT_FIELD(_bLabelInkFromState)
     YA_REFLECT_END()
 
     YA_GUI_AUTHORED_STYLE_IO(FButtonStyle)
@@ -84,13 +85,38 @@ struct YA_GUI_API UIButton : public UIElement, public UIStyledWidget<UIButton, F
     void               setSelected(bool selected) { _bSelected = selected; }
     [[nodiscard]] bool isSelected() const { return _bSelected; }
 
+    /// Ink for the CURRENT state, from FButtonStyle.
+    [[nodiscard]] glm::vec4 resolvedTextColor() const;
+
+    /// Name the part this button colours. The button pushes its per-state ink
+    /// into that part on every state change; paint never looks up the tree.
+    void bindLabel(UIElementRef label);
+    [[nodiscard]] UIElement* getBoundLabel() const { return _label.lock().get(); }
+    /// Whether the bound label follows this button's state ink. Default true.
+    void setLabelInkFromState(bool value);
+    [[nodiscard]] bool isLabelInkFromState() const { return _bLabelInkFromState; }
+    /// Re-push the current state ink after a caller changed an input.
+    void pushLabelInk();
+
     void paintSelf(UIFrameBuilder& builder) override;
     void appendRuntimeDiagnostics(nlohmann::json& node, const WidgetTree& tree) const override;
     bool handleInputEvent(const Event& event, const WidgetEventContext& ctx) override;
     bool isHoverable() const override { return true; }
-    void onPointerEnter() override { _bHovered = true; }
-    void onPointerLeave() override { _bHovered = false; }
+    void onPointerEnter() override
+    {
+        _bHovered = true;
+        pushLabelInk();
+    }
+    void onPointerLeave() override
+    {
+        _bHovered = false;
+        pushLabelInk();
+    }
     void resetHoverState() override { onPointerLeave(); }
+    void onEnabledChanged(bool /*bEnabled*/) override { pushLabelInk(); }
+    /// A colour resolved before the button entered the tree was resolved
+    /// against no theme; re-push once attached.
+    void onAttached() override { pushLabelInk(); }
     void clearTransientInputState() override;
     void onFocusGained(bool bFromKeyboard) override { _bFocused = bFromKeyboard; }
     void onFocusLost() override { _bFocused = false; }
@@ -104,6 +130,9 @@ struct YA_GUI_API UIButton : public UIElement, public UIStyledWidget<UIButton, F
     [[nodiscard]] std::unique_ptr<UISlot> createSlotForChild(UIElement& child) override;
 
   private:
+    std::weak_ptr<UIElement> _label;
+    bool                     _bLabelInkFromState = true;
+
     void activate();
 
     UISingleChildLayout             _contentLayout;

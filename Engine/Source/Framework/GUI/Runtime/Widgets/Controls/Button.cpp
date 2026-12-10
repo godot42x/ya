@@ -45,6 +45,57 @@ void UIButton::paintSelf(UIFrameBuilder& builder)
     builder.addBrush(_layoutRect, fill);
 }
 
+void UIButton::bindLabel(UIElementRef label)
+{
+    _label = label;
+    // A label bound after construction must not show the family colour until
+    // the pointer happens to move over the button.
+    pushLabelInk();
+}
+
+void UIButton::setLabelInkFromState(bool value)
+{
+    if (_bLabelInkFromState == value) {
+        return;
+    }
+    _bLabelInkFromState = value;
+    if (value) {
+        // Turning the policy ON must take effect NOW, not at the next state change.
+        pushLabelInk();
+    } else if (const UIElementRef label = _label.lock()) {
+        label->onInheritedTextColor(std::nullopt);
+    }
+}
+
+void UIButton::pushLabelInk()
+{
+    // One write per state change, not one lookup per frame. The label keeps the
+    // colour in its inherited slot; the button does not know its part is text.
+    if (!_bLabelInkFromState) {
+        return;
+    }
+    if (const UIElementRef label = _label.lock()) {
+        label->onInheritedTextColor(resolvedTextColor());
+    }
+}
+
+glm::vec4 UIButton::resolvedTextColor() const
+{
+    // State priority mirrors the fill: disabled wins over everything, then
+    // pressed, then hover.
+    const FButtonStyle& style = resolvedStyle();
+    if (!resolvedEnabled()) {
+        return style.disabledTextColor;
+    }
+    if (_bPressed) {
+        return style.pressedTextColor;
+    }
+    if (_bHovered) {
+        return style.hoverTextColor;
+    }
+    return style.textColor;
+}
+
 void UIButton::appendRuntimeDiagnostics(nlohmann::json& node, const WidgetTree& tree) const
 {
     (void)tree;
@@ -89,6 +140,7 @@ bool UIButton::handleInputEvent(const Event& event, const WidgetEventContext& ct
         // capture; it must not write _bHovered here, or it can desync from
         // the tree's hover owner and leave a stale highlight.
         _bPressed = true;
+        pushLabelInk();
         if (WidgetTree* tree = getTree()) {
             tree->setFocus(this);
             tree->setPointerCapture(this);
@@ -102,6 +154,7 @@ bool UIButton::handleInputEvent(const Event& event, const WidgetEventContext& ct
             return false; // stray release: no press session to complete
         }
         _bPressed = false;
+        pushLabelInk();
         // With pointer capture the release completes the click even when
         // the pointer left the widget (standard drag-release semantics).
         if (bPointInside || ctx.bViaCapture) {
@@ -129,6 +182,7 @@ void UIButton::clearTransientInputState()
 {
     _bHovered = false;
     _bPressed = false;
+    pushLabelInk();
 }
 
 } // namespace ya

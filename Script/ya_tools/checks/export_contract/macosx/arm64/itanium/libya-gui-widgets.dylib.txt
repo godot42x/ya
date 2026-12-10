@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (1118) ---
+# --- function (1122) ---
 ya::ActionMap::define(ya::FAction)
 ya::ActionMap::dispatchKey(ya::KeyPressedEvent const&, bool)
 ya::ActionMap::enabled(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
@@ -242,11 +242,15 @@ ya::UIBoxSlot::setWeight(float)
 ya::UIBoxSlot::toArgs() const
 ya::UIButton::activate()
 ya::UIButton::appendRuntimeDiagnostics(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>&, ya::WidgetTree const&) const
+ya::UIButton::bindLabel(std::__1::shared_ptr<ya::UIElement>)
 ya::UIButton::clearTransientInputState()
 ya::UIButton::computeDesiredSize() const
 ya::UIButton::createSlotForChild(ya::UIElement&)
 ya::UIButton::handleInputEvent(ya::Event const&, ya::WidgetEventContext const&)
 ya::UIButton::paintSelf(ya::UIFrameBuilder&)
+ya::UIButton::pushLabelInk()
+ya::UIButton::resolvedTextColor() const
+ya::UIButton::setLabelInkFromState(bool)
 ya::UICanvasLayout::createSlot(ya::UIElement&, ya::UIElement&) const
 ya::UICanvasLayout::measure(ya::UIElement const&) const
 ya::UICanvasLayout::onArrange(ya::UIElement&, ya::Rect2D const&) const

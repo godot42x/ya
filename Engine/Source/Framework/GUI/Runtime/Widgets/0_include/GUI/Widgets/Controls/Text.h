@@ -8,6 +8,7 @@
 #include "GUI/Widgets/UIElement.h"
 
 #include <memory>
+#include <optional>
 
 namespace ya
 {
@@ -46,6 +47,11 @@ struct YA_GUI_API UIText : public UIElement, public UIStyledWidget<UIText, FText
     // they gain a setter.
     uint32_t      _fontSize = 16;
     glm::vec4     _color    = {1.0f, 1.0f, 1.0f, 1.0f};
+    /// Two colour slots: an author's fixed choice and an owner's pushed state
+    /// colour. They must not share a variable, or a button's next hover silently
+    /// overwrites the author. Priority: local > inherited > family.
+    std::optional<glm::vec4> _localTextColor{};
+    std::optional<glm::vec4> _inheritedTextColor{};
     EWidgetAlignH _hAlign   = EWidgetAlignH::Left;
     EWidgetAlignV _vAlign   = EWidgetAlignV::Top;
     /// Opt-in: draw the resolved style's fillColor as the text background
@@ -105,6 +111,44 @@ struct YA_GUI_API UIText : public UIElement, public UIStyledWidget<UIText, FText
         _color = value;
         setStyleField("textColor", value, EUIPropertyImpact::Paint);
         setStyleField("fillColor", FBrush::solid(value), EUIPropertyImpact::Paint);
+    }
+    /// A colour this text always paints, whatever its owner does to it.
+    void setTextColor(const glm::vec4& color)
+    {
+        if (_localTextColor && *_localTextColor == color) {
+            return;
+        }
+        _localTextColor = color;
+        invalidateProperty(EUIPropertyImpact::Paint);
+    }
+    /// Drop the local colour: paint falls back to inherited, then family.
+    void clearTextColor()
+    {
+        if (!_localTextColor) {
+            return;
+        }
+        _localTextColor.reset();
+        invalidateProperty(EUIPropertyImpact::Paint);
+    }
+    [[nodiscard]] bool hasLocalTextColor() const { return _localTextColor.has_value(); }
+    [[nodiscard]] bool hasInheritedTextColor() const { return _inheritedTextColor.has_value(); }
+    [[nodiscard]] glm::vec4 effectiveTextColor(const glm::vec4& familyColor) const
+    {
+        return _localTextColor ? *_localTextColor
+                               : (_inheritedTextColor ? *_inheritedTextColor : familyColor);
+    }
+    void onInheritedTextColor(std::optional<glm::vec4> color) override
+    {
+        if (_inheritedTextColor == color) {
+            return;
+        }
+        _inheritedTextColor = color;
+        // A label with a local colour still needs no repaint: its pixels do not
+        // change. Skipping the invalidation keeps a hovered button from dirtying
+        // labels it cannot affect.
+        if (!_localTextColor) {
+            invalidateProperty(EUIPropertyImpact::Paint);
+        }
     }
     [[nodiscard]] const std::string& getText() const { return _text; }
 

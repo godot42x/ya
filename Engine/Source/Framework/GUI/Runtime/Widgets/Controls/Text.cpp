@@ -33,6 +33,9 @@ void UIText::paintSelf(UIFrameBuilder& builder)
     if (!font) {
         return;
     }
+    // Colour priority: local (author's fixed choice) > inherited (an owner's
+    // pushed state colour) > family. No ancestor walk and no RTTI on paint.
+    const glm::vec4 textColor = effectiveTextColor(style.textColor);
     if (_bFillBackground) {
         // Background = layout rect expanded by the style padding, so a themed
         // badge/chip reads as a padded block rather than a tight underline.
@@ -54,7 +57,7 @@ void UIText::paintSelf(UIFrameBuilder& builder)
         for (const std::string& line : lines) {
             builder.addText(Rect2D{.pos = {_layoutRect.pos.x, lineY},
                                    .extent = {_layoutRect.extent.x, font->lineHeight}},
-                            line, style.textColor, font, _hAlign, EWidgetAlignV::Top);
+                            line, textColor, font, _hAlign, EWidgetAlignV::Top);
             lineY += font->lineHeight;
         }
         return;
@@ -64,10 +67,10 @@ void UIText::paintSelf(UIFrameBuilder& builder)
         // getText(), measurement and every consumer) keeps the full value. When it already
         // fits, ellipsizeText returns it unchanged, so this branch is pixel-identical to Clip.
         const std::string painted = ellipsizeText(text, font, _layoutRect.extent.x);
-        builder.addText(_layoutRect, painted, style.textColor, font, _hAlign, _vAlign);
+        builder.addText(_layoutRect, painted, textColor, font, _hAlign, _vAlign);
         return;
     }
-    builder.addText(_layoutRect, text, style.textColor, font, _hAlign, _vAlign);
+    builder.addText(_layoutRect, text, textColor, font, _hAlign, _vAlign);
 }
 
 void UIText::appendRuntimeDiagnostics(nlohmann::json& node, const WidgetTree& tree) const

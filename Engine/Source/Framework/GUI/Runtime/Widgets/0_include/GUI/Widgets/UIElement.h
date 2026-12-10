@@ -30,6 +30,7 @@
 #include <concepts>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -183,6 +184,9 @@ struct YA_GUI_API UIElement : public std::enable_shared_from_this<UIElement>
     virtual void onAttached() {}
     /// Lifecycle hook invoked before this widget leaves its WidgetTree.
     virtual void onDetached() {}
+    /// A composite owns the colour of a part: it pushes once per state change.
+    /// Direction matters - the part never walks up to find a colour.
+    virtual void onInheritedTextColor(std::optional<glm::vec4> /*color*/) {}
     /// The widget's own per-frame hook, called by WidgetTree once per frame
     /// while enableTick() is on and the widget is visible in the tree.
     /// Behaviours are separate registrations ticked by the tree directly, so
@@ -322,7 +326,11 @@ struct YA_GUI_API UIElement : public std::enable_shared_from_this<UIElement>
         }
         _bEnabled = value;
         invalidateSubtree(EUIInvalidationReason::PaintProperty);
+        // A composite whose parts render a disabled look re-pushes here rather
+        // than being re-read per frame from inside paint.
+        onEnabledChanged(value);
     }
+    virtual void onEnabledChanged(bool /*bEnabled*/) {}
     [[nodiscard]] bool isEnabled() const { return _bEnabled; }
     /// Effective enabled state: false when this widget OR any ancestor is
     /// disabled. Walked on the input path (cheap parent chain).
