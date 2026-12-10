@@ -25,6 +25,15 @@ namespace ya
 ///     loss — the workspace owns the text fact source, the field only edits
 ///     its own buffer;
 ///   - detach clears all transient state via the tree contract.
+///
+/// Secure display (`setSecureDisplay`, for passwords / API keys): the buffer
+/// keeps the REAL text — caret, selection, edits, commit and the
+/// `_onTextChanged` payload all see it — while paint, measure and hit-testing
+/// use a same-length run of mask glyphs. There is no caret placement inside the
+/// mask: focus and clicks select the whole value, so the first character or
+/// paste replaces it and later keystrokes extend it from the end. Copy/cut are
+/// refused, because a masked value must not leave through the clipboard.
+/// Diagnostics print the mask too.
 struct YA_GUI_API UITextField : public UIElement, public UIStyledWidget<UITextField, FTextFieldStyle>
 {
     YA_REFLECT_BEGIN(UITextField, UIElement)
@@ -91,6 +100,15 @@ struct YA_GUI_API UITextField : public UIElement, public UIStyledWidget<UITextFi
     void setError(bool error);
     [[nodiscard]] bool hasError() const { return _bError; }
 
+    /// Mask the value on screen (see the secure-display contract above). The
+    /// buffer is untouched: a secure field nobody edits keeps the real value, so
+    /// saving a settings page cannot replace a key with its mask.
+    void setSecureDisplay(bool secure);
+    [[nodiscard]] bool isSecureDisplay() const { return _bSecureDisplay; }
+    /// What the field actually draws/measures: the real text, or one mask glyph
+    /// per code point when secure. Presentation only - never feed it back.
+    [[nodiscard]] std::string displayText() const;
+
     /// Fired on every edit (insert / delete / caret-independent text change).
     std::function<void(const std::string& text)> _onTextChanged;
     /// Fired on Enter and on focus loss (commit the buffer).
@@ -115,7 +133,7 @@ struct YA_GUI_API UITextField : public UIElement, public UIStyledWidget<UITextFi
     bool handleInputEvent(const Event& event, const WidgetEventContext& ctx) override;
     [[nodiscard]] glm::vec2 computeDesiredSize() const override { return computeIntrinsicSize(); }
     [[nodiscard]] glm::vec2 computeIntrinsicSize() const override;
-    void onFocusGained(bool /*bFromKeyboard*/) override { _bFocused = true; }
+    void onFocusGained(bool bFromKeyboard) override;
     void onFocusLost() override;
     void clearTransientInputState() override
     {
@@ -128,6 +146,15 @@ struct YA_GUI_API UITextField : public UIElement, public UIStyledWidget<UITextFi
   private:
     void notifyTextChanged();
     void insertText(const std::string& text);
+    /// Secure only: select the whole buffer so the next edit replaces it (there
+    /// is no meaningful caret inside a run of identical glyphs).
+    void keepWholeValueSelected();
+    /// Real byte offset -> byte offset in displayText() (identity when not secure).
+    [[nodiscard]] size_t toDisplayIndex(size_t realByte) const;
+    /// displayText() hit offset -> real byte offset (identity when not secure).
+    [[nodiscard]] size_t toRealIndex(size_t displayByte) const;
+    /// `_edit` projected into displayText() space, for the paint seam.
+    [[nodiscard]] FTextEditState displayEditState() const;
     /// Place the caret at the nearest character boundary for `logicalPoint`
     /// (tree-local logical px). Shift/drag keeps the existing anchor.
     void placeCaretAt(const glm::vec2& logicalPoint, bool bExtendSelection);
@@ -135,6 +162,7 @@ struct YA_GUI_API UITextField : public UIElement, public UIStyledWidget<UITextFi
     [[nodiscard]] Rect2D textInnerRect() const;
 
     FTextEditState _edit;
+    bool           _bSecureDisplay = false;
     VisualFlag     _bFocused{*this};
     VisualFlag     _bHovered{*this};
     bool           _bError      = false;

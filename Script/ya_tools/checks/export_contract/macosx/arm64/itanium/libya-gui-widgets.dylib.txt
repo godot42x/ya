@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (1111) ---
+# --- function (1118) ---
 ya::ActionMap::define(ya::FAction)
 ya::ActionMap::dispatchKey(ya::KeyPressedEvent const&, bool)
 ya::ActionMap::enabled(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
@@ -839,14 +839,21 @@ ya::UIText::resolvedStyle(ya::ReactiveBase::EDirtyLevel, bool) const
 ya::UIText::wrapText(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::shared_ptr<ya::Font> const&, float)
 ya::UITextField::appendRuntimeDiagnostics(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void>&, ya::WidgetTree const&) const
 ya::UITextField::computeIntrinsicSize() const
+ya::UITextField::displayEditState() const
+ya::UITextField::displayText() const
 ya::UITextField::handleInputEvent(ya::Event const&, ya::WidgetEventContext const&)
 ya::UITextField::insertText(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
+ya::UITextField::keepWholeValueSelected()
 ya::UITextField::notifyTextChanged()
+ya::UITextField::onFocusGained(bool)
 ya::UITextField::onFocusLost()
 ya::UITextField::paintSelf(ya::UIFrameBuilder&)
 ya::UITextField::placeCaretAt(glm::vec<2, float, (glm::qualifier)0> const&, bool)
 ya::UITextField::setError(bool)
+ya::UITextField::setSecureDisplay(bool)
 ya::UITextField::textInnerRect() const
+ya::UITextField::toDisplayIndex(unsigned long) const
+ya::UITextField::toRealIndex(unsigned long) const
 ya::UITreeView::UITreeView(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::UITreeView::UITreeView(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::UITreeView::applyFilterExpansion()
