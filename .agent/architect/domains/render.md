@@ -177,3 +177,23 @@
 - 偏差：无。
 - 关联：RENDER-DEP-01
 
+## 屏幕空间反射（提议 2026-12-11）
+
+### RENDER-INV-03 反射率按材质金属度取 F0，不把金属当介电体
+
+- 状态：提议（2026-12-11）
+- 规则：
+  - SSR 计算反射权重时，表面近法线反射率必须由 GBuffer 的 metallic 与 albedo 推导
+    （`F0 = lerp(0.04, albedo, metallic)`），不得对所有材质统一使用介电常量（当前为 0.05）。
+  - SSR 的输入集合必须携带 metallic（RT2 的 b 通道或等价材质输入）；输入缺失时按非金属
+    处理，不得假装成镜面。
+- 理由：金属镜面地板在正常强度设置下只拿到约 5% 反射权重，验收场景的倒影肉眼近乎不可见；
+  把介电 F0 用在金属上，会让“镜面地板”这一类验收在参数正确时也不可达。
+- 验证：review；实现后以 `SSRReflection` 场景 intensity=3.0 的 on/off A/B 与倒影区域占比为
+  判据，并补对应 test。
+- 偏差：当前 `Engine/Shader/Slang/ScreenSpace/SSR.slang` 的
+  `fresnel = lerp(0.05, 1.0, ...)` 不读 metallic；`SSRStage::writeInputDescriptors`
+  只绑定 sceneColor/normal/depth/surface。
+- 关联：RENDER-INV-02；台账 `119` 的验收场景。
+
+
