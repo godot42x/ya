@@ -138,6 +138,24 @@ TEST_F(PBRMaterialParamsTest, SurfaceStateIsAuthorableInEveryFamily)
     EXPECT_EQ(surfaceAlphaModeFromValue(7), ESurfaceAlphaMode::Opaque);
 }
 
+TEST_F(PBRMaterialParamsTest, EmptyTextureSlotsStayDisabled)
+{
+    // TextureSlot::isReady() is true for a slot with no path ("nothing to wait
+    // for"), so the family texture helpers must check hasPath() before binding.
+    // An empty slot that survived as enabled made the PBR shader sample the
+    // white fallback as a normal map: (1,1,1) * 2 - 1 normalizes to 3^-0.5 and
+    // the TBN mix turned every face normal into a diagonal, which killed SSR.
+    PBRMaterial     material;
+    FPBRFamilyParams params; // every slot stays pathless
+    ASSERT_TRUE(material.applyFamilyParams(&params, type_index_v<FPBRFamilyParams>));
+
+    for (const auto& slot : material.getParams().textures) {
+        EXPECT_FALSE(slot.bEnable);
+        EXPECT_EQ(slot.translation, glm::vec2(0.0f));
+        EXPECT_EQ(slot.scale, glm::vec2(1.0f));
+    }
+}
+
 TEST_F(PBRMaterialParamsTest, EnumReflectionExposesAlphaModeNames)
 {
     using namespace slang_types::DeferredRender::PBRParams;

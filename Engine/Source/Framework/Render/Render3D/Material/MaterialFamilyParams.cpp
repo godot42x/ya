@@ -18,16 +18,22 @@ namespace ya
 namespace
 {
 
+// TextureSlot::isReady() means "nothing to wait for", so it is true for a slot
+// that has no path at all. hasPath() must be tested first: an untextured slot
+// is not a bindable one, and letting it through binds the white fallback with
+// bEnable still true (a white normal map becomes (1,1,1) after *2-1 and the
+// TBN mix turns every face normal into a diagonal).
+
 void applyPBRTexture(PBRMaterial& material, PBRMaterial::EResource resource, const TextureSlot& slot, bool bNormal)
 {
-    if (slot.isReady()) {
-        material.setTextureBinding(resource, slotToTextureBinding(slot));
-        material.setTextureParam(resource, slot);
-        return;
-    }
     if (!slot.hasPath()) {
         material.clearTextureBinding(resource);
         material.disableTextureParams(resource);
+        return;
+    }
+    if (slot.isReady()) {
+        material.setTextureBinding(resource, slotToTextureBinding(slot));
+        material.setTextureParam(resource, slot);
         return;
     }
     material.setTextureBinding(resource, slot.textureRef.isLoading() ? loadingSlotFallback(bNormal) : failedSlotFallback());
@@ -37,14 +43,14 @@ void applyPBRTexture(PBRMaterial& material, PBRMaterial::EResource resource, con
 void applyPhongTexture(PhongMaterial& material, PhongMaterial::EResource resource, const TextureSlot& slot)
 {
     const glm::mat3 uv = FMath::build_transform_mat3(slot.uvOffset, slot.uvRotation, slot.uvScale);
-    if (slot.isReady()) {
-        material.setTextureBinding(resource, slotToTextureBinding(slot));
-        material.setTextureParam(resource, slot.isEnabledEffective(), uv);
-        return;
-    }
     if (!slot.hasPath()) {
         material.clearTextureBinding(resource);
         material.disableTextureParam(resource);
+        return;
+    }
+    if (slot.isReady()) {
+        material.setTextureBinding(resource, slotToTextureBinding(slot));
+        material.setTextureParam(resource, slot.isEnabledEffective(), uv);
         return;
     }
     const bool bNormal = resource == PhongMaterial::NormalTexture;
@@ -55,14 +61,14 @@ void applyPhongTexture(PhongMaterial& material, PhongMaterial::EResource resourc
 void applyUnlitTexture(UnlitMaterial& material, UnlitMaterial::EResource resource, const TextureSlot& slot)
 {
     const glm::mat3 uv = FMath::build_transform_mat3(slot.uvOffset, slot.uvRotation, slot.uvScale);
-    if (slot.isReady()) {
-        material.setTextureBinding(resource, slotToTextureBinding(slot));
-        material.setTextureParam(resource, slot.isEnabledEffective(), uv);
-        return;
-    }
     if (!slot.hasPath()) {
         material.clearTextureBinding(resource);
         material.disableTextureParam(resource);
+        return;
+    }
+    if (slot.isReady()) {
+        material.setTextureBinding(resource, slotToTextureBinding(slot));
+        material.setTextureParam(resource, slot.isEnabledEffective(), uv);
         return;
     }
     material.setTextureBinding(resource, slot.textureRef.isLoading() ? loadingSlotFallback(false) : failedSlotFallback());
