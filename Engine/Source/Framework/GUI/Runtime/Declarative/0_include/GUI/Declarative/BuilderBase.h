@@ -170,6 +170,25 @@ template<typename TWidget>
     return widget;
 }
 
+/// How a builder setter relates to the widget's own setter.
+///
+/// A builder setter must leave the widget in the state the widget setter would
+/// have produced. There are exactly three legitimate shapes:
+///
+///  - delegate: the widget exposes a construct-safe setter, so call it. This is
+///    the default (UIComboBox::setSelectedIndex(value, false), UICheckBox::setChecked,
+///    UIScrollViewport::setScrollStep, ...). Write a field only when this is not
+///    possible or not right.
+///  - authoring field with an attach/first-layout normalization: the widget has
+///    no setter and consumes the field in paintSelf / computeDesiredSize / an
+///    onAttached hook, so the authored value is the presented one. Each such
+///    write names the normalization point on the spot.
+///  - pure storage: handler slots, identity (key/name). Assignment IS the
+///    semantics; there is no derived state and nothing to invalidate.
+///
+/// A direct write that skips clamping / mixed-state / dirty invalidation is a
+/// defect, not a shortcut - see the combo box for the one case that had to move
+/// back to the widget setter.
 template<typename TWidget, typename TDerived>
 class TUIWidgetBuilder
 {
@@ -228,6 +247,9 @@ class TUIWidgetBuilder
         return _widget;
     }
 
+    // Identity, not widget state: the DSL owns _stableKey (it is also what the
+    // duplicate-sibling check compares), so there is no widget setter to call and
+    // no derived state to normalize.
     [[nodiscard]] TDerived& key(std::string value) &
     {
         _widget->_stableKey = std::move(value);
@@ -246,6 +268,8 @@ class TUIWidgetBuilder
         return std::move(derived());
     }
 
+    // Presentation identity only (diagnostics / automation lookups); nothing is
+    // derived from _name, so the assignment is complete.
     [[nodiscard]] TDerived& displayName(std::string value) &
     {
         _widget->_name = std::move(value);
@@ -294,6 +318,10 @@ class TUIWidgetBuilder
         return std::move(derived());
     }
 
+    // Authoring field with no setter (UIElement keeps _focusPolicy as an
+    // instance-editable field). It is read on every traversal -
+    // WidgetTree::collectFocusables walks the live tree - so the authored value is
+    // current the first time Tab runs after attach; there is no cached focus list.
     [[nodiscard]] TDerived& setFocusPolicy(EWidgetFocusPolicy value) &
     {
         _widget->_focusPolicy = value;

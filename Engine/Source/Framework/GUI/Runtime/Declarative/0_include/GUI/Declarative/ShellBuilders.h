@@ -62,6 +62,8 @@ class UITreeViewWidgetBuilder final : public TUIWidgetBuilder<UITreeView, UITree
         return std::move(*this);
     }
 
+    // Handler slot storage: UITreeView has no setter for _onSelectionChanged and
+    // nothing derives from it, so the assignment is the whole semantics.
     [[nodiscard]] UITreeViewWidgetBuilder& setOnSelectionChanged(std::function<void(const std::string&)> value) &
     {
         _widget->_onSelectionChanged = std::move(value);
@@ -190,6 +192,8 @@ class UIPopupOverlayWidgetBuilder final : public TUIWidgetChildrenBuilder<UIPopu
         return std::move(*this);
     }
 
+    // Handler slot storage: UIPopupOverlay has no setter for _onDismiss (dismissal
+    // is dispatched by the overlay's own close path) and nothing derives from it.
     [[nodiscard]] UIPopupOverlayWidgetBuilder& setOnDismiss(std::function<void()> value) &
     {
         _widget->_onDismiss = std::move(value);

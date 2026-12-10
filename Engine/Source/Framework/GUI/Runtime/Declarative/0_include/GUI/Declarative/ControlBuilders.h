@@ -705,6 +705,10 @@ class UISwitchWidgetBuilder final : public TUIWidgetChildrenBuilder<UISwitch, UI
         return std::move(*this);
     }
 
+    // No setter on the widget: _trackSize is consumed by UISwitch::syncContentPadding()
+    // from the first applyAssignedLayout() (content indent = track width + label
+    // spacing) and by computeDesiredSize(), so the authored value is normalized at
+    // first layout instead of needing an invalidation here.
     [[nodiscard]] UISwitchWidgetBuilder& setTrackSize(glm::vec2 value) &
     {
         _widget->_trackSize = value;
