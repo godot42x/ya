@@ -21,7 +21,12 @@ void UIDragFloat::setValue(float value, bool bNotify)
     _bMixed = false;
     invalidateProperty(EUIPropertyImpact::Paint);
     if (bNotify && _onValueChanged) {
-        _onValueChanged(_value);
+        // Same snapshot rule as UISlider::setValue: a presenter reacts to the
+        // value it is being told about, not to whatever the field holds after the
+        // handler wrote it back. Nothing is read from the widget afterwards.
+        const auto  onValueChanged = _onValueChanged;
+        const float notifiedValue  = _value;
+        onValueChanged(notifiedValue);
     }
 }
 
@@ -50,13 +55,18 @@ void UIDragFloat::adjustValue(float delta)
 
 void UIDragFloat::beginEdit()
 {
+    // The handler below may commit and rebuild the row that owns this field.
+    // Hold the node for the rest of the function instead of relying on the
+    // entry point's retained path.
+    const UIElementRef self = weak_from_this().lock();
     if (_bDragging) {
         _bDragging = false;
         if (WidgetTree* tree = getTree()) {
             tree->releasePointerCapture(this);
         }
         if (_onDragEnded) {
-            _onDragEnded();
+            const auto onDragEnded = _onDragEnded;
+            onDragEnded();
         }
     }
     _bEditing   = true;
@@ -74,13 +84,16 @@ void UIDragFloat::commitEdit()
     }
     _bEditing = false;
     _edit     = {};
+    // Drop the edit buffer BEFORE notifying: the handler may commit the row and
+    // rebuild the inspector, so this function must not touch `this` afterwards.
+    const std::string buffer = _editBuffer;
+    _editBuffer.clear();
     try {
-        const float parsed = std::stof(_editBuffer);
+        const float parsed = std::stof(buffer);
         setValue(parsed);
     }
     catch (...) {
     }
-    _editBuffer.clear();
 }
 
 void UIDragFloat::cancelEdit()
@@ -101,6 +114,10 @@ void UIDragFloat::setPrefix(std::string prefix)
 
 void UIDragFloat::onFocusLost()
 {
+    // Focus can be moved by the host (tree.setFocus), not only by a route, and
+    // committing runs the model's commit handler, which may rebuild the row that
+    // owns this field.
+    const UIElementRef self = weak_from_this().lock();
     commitEdit();
 }
 
@@ -267,7 +284,11 @@ bool UIDragFloat::handleInputEvent(const Event& event, const WidgetEventContext&
             tree->setPointerCapture(this);
         }
         if (_onDragBegan) {
-            _onDragBegan();
+            // beginGesture() / undo beginMerge() can rewire or clear this
+            // callback (the row may be rebuilt on gesture start). Copy first so
+            // the executing closure stays alive; nothing is read afterwards.
+            const auto onDragBegan = _onDragBegan;
+            onDragBegan();
         }
         return true;
     }
@@ -284,7 +305,10 @@ bool UIDragFloat::handleInputEvent(const Event& event, const WidgetEventContext&
                 tree->releasePointerCapture(this);
             }
             if (_onDragEnded) {
-                _onDragEnded();
+                // Same snapshot rule as beginEdit(): the undo merge closes here
+                // too. Nothing is read from the field after the call.
+                const auto onDragEnded = _onDragEnded;
+                onDragEnded();
             }
         }
         return true;

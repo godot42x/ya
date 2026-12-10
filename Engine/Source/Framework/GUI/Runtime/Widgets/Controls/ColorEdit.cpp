@@ -386,7 +386,12 @@ private:
         }
         invalidateProperty(EUIPropertyImpact::Paint);
         if (_onColorChanged) {
-            _onColorChanged(color);
+            // The picker's handler is rebound by whoever owns the popup and may
+            // be cleared from inside the drag it is reporting. Copy first: the
+            // local keeps the executing closure alive, `color` is already this
+            // gesture's payload, and nothing is read after the call.
+            const auto onColorChanged = _onColorChanged;
+            onColorChanged(color);
         }
     }
 
@@ -410,7 +415,12 @@ private:
         if (const auto parsed = parseHex(_hexBuffer)) {
             setFromRgba(*parsed);
             if (_onColorChanged) {
-                _onColorChanged(*parsed);
+                // Same snapshot rule as emitColor(): copy the callback and the
+                // parsed payload, the handler may rewrite either the picker or
+                // this callback while the commit is on the stack.
+                const auto      onColorChanged = _onColorChanged;
+                const glm::vec4 committed      = *parsed;
+                onColorChanged(committed);
             }
         }
         else {
@@ -478,7 +488,10 @@ class FColorSwatch final : public UIElement
             return hitTestLayoutRect(ctx.logicalPoint);
         }
         if (onClick) {
-            onClick();
+            // The click opens/closes the picker, which rebinds or clears this
+            // handler; copy it so the closure survives its own call.
+            const auto click = onClick;
+            click();
         }
         return true;
     }
@@ -621,7 +634,13 @@ void UIColorEdit::setColor(const glm::vec4& value, bool bNotify)
     syncChannelsFromColor();
     invalidateProperty(EUIPropertyImpact::Paint);
     if (bNotify && _onColorChanged) {
-        _onColorChanged(_color);
+        // Same snapshot rule as the picker and channel paths: the handler may
+        // rewire _onColorChanged or push another colour back through setColor()
+        // while this notification is on the stack. Hand it the colour of THIS
+        // edit, not whatever _color holds after the handler ran.
+        const auto      onColorChanged = _onColorChanged;
+        const glm::vec4 notified       = _color;
+        onColorChanged(notified);
     }
 }
 

@@ -69,7 +69,11 @@ void UICheckBox::toggle()
     // paint-dirty manually so the check mark re-paints.
     markPaintDirty();
     if (_onChanged) {
-        _onChanged(_bChecked);
+        // The handler may rewire this member while it runs; copy the callback and
+        // the state of THIS transition before the call.
+        const auto onChanged = _onChanged;
+        const bool bNotified = _bChecked;
+        onChanged(bNotified);
     }
 }
 

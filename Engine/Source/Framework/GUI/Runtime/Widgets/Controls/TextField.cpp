@@ -98,8 +98,17 @@ void UITextField::onFocusLost()
     _bFocused    = false;
     _bDragSelect = false;
     _edit.collapseToCaret();
-    if (_onCommit) {
-        _onCommit(_text);
+    // Snapshot handler + payload: committing hands the buffer to its model, which
+    // may reset `_onCommit` (destroying the closure that is running) and may write
+    // the field back, which would retarget the member reference `_text`.
+    //
+    // The node is held too: focus can be moved by the host (tree.setFocus) rather
+    // than by a route, and the commit handler may rebuild the row that owns this
+    // field.
+    if (const auto onCommit = _onCommit) {
+        const std::string  text = _text;
+        const UIElementRef self = weak_from_this().lock();
+        onCommit(text);
     }
 }
 
@@ -118,8 +127,12 @@ void UITextField::appendRuntimeDiagnostics(nlohmann::json& node, const WidgetTre
 void UITextField::notifyTextChanged()
 {
     invalidateProperty(EUIPropertyImpact::Paint);
-    if (_onTextChanged) {
-        _onTextChanged(_text);
+    // The handler may reset `_onTextChanged` (destroying the closure that is
+    // running) or replace the buffer from its own model. The condition copies the
+    // callback and the text copy is THIS edit's payload.
+    if (const auto onTextChanged = _onTextChanged) {
+        const std::string text = _text;
+        onTextChanged(text);
     }
 }
 
@@ -130,8 +143,11 @@ bool UITextField::handleInputEvent(const Event& event, const WidgetEventContext&
     if (eventType == EEvent::KeyPressed) {
         const auto& keyEvent = static_cast<const KeyPressedEvent&>(event);
         if (keyEvent._keyCode == EKey::Enter) {
-            if (_onCommit) {
-                _onCommit(_text);
+            // Same snapshot rule as onFocusLost: the handler may reset the callback
+            // or commit-then-rewrite the buffer.
+            if (const auto onCommit = _onCommit) {
+                const std::string text = _text;
+                onCommit(text);
             }
             return true;
         }

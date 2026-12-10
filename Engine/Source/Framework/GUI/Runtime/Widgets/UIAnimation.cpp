@@ -564,12 +564,9 @@ UITween& UITween::play()
         applyTracks(*owner, 0.0f);
     }
     notifyPlaybackChanged();
-    if (_clock.hasFinished() && !_bFinishedFired) {
-        _bFinishedFired = true;
-        if (_onFinished) {
-            _onFinished();
-        }
-    }
+    // One latch, one place: the end callback is fired through the same helper
+    // tick() uses, so the copy-before-call rule lives in a single site.
+    settleFinishedCallback();
     return *this;
 }
 
@@ -582,12 +579,9 @@ UITween& UITween::playReverse()
         applyTracks(*owner, 1.0f);
     }
     notifyPlaybackChanged();
-    if (_clock.hasFinished() && !_bFinishedFired) {
-        _bFinishedFired = true;
-        if (_onFinished) {
-            _onFinished();
-        }
-    }
+    // One latch, one place: the end callback is fired through the same helper
+    // tick() uses, so the copy-before-call rule lives in a single site.
+    settleFinishedCallback();
     return *this;
 }
 
@@ -644,7 +638,12 @@ void UITween::settleFinishedCallback()
     if (_clock.hasFinished() && !_bFinishedFired) {
         _bFinishedFired = true;
         if (_onFinished) {
-            _onFinished();
+            // The handler may chain the next step by resetting _onFinished, or
+            // drop the tween from its animator while this call is running. Copy
+            // first so the executing closure outlives the call; the latch above
+            // is already set, and nothing is read from the tween afterwards.
+            const auto onFinished = _onFinished;
+            onFinished();
         }
     }
 }

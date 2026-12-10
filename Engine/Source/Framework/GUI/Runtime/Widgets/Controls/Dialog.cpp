@@ -97,8 +97,9 @@ std::shared_ptr<UIDialog> UIDialog::create(std::string title, std::shared_ptr<UI
     // and run inside close(), so capturing the raw pointer is safe.
     dialog->_onDismiss = [dialogRaw = dialog.get()]()
     {
-        if (dialogRaw->_onClosed) {
-            dialogRaw->_onClosed(false);
+        const auto onClosed = dialogRaw->_onClosed;
+        if (onClosed) {
+            onClosed(false);
         }
     };
     return dialog;

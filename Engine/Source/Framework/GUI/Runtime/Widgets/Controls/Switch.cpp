@@ -81,7 +81,11 @@ void UISwitch::setChecked(bool value)
         setProgress(value ? 1.0f : 0.0f);
     }
     if (_onChanged) {
-        _onChanged(_bChecked);
+        // Same snapshot rule as UICheckBox::toggle: copy the callback and the
+        // state of THIS transition before the call.
+        const auto onChanged = _onChanged;
+        const bool bNotified = _bChecked;
+        onChanged(bNotified);
     }
 }
 

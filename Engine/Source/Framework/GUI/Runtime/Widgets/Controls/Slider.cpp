@@ -29,7 +29,14 @@ void UISlider::setValue(float value)
         // manually so the fill/thumb re-paint.
         markPaintDirty();
         if (_onValueChanged) {
-            _onValueChanged(_value);
+            // The handler may reset this member while it runs (a presenter
+            // rewiring its reaction, a rebuild clearing it). Copy the callback so
+            // the closure that is executing outlives the call, and copy the value:
+            // a handler that writes the slider back must not retarget the payload
+            // of THIS notification. Nothing on the widget is read after the call.
+            const auto  onValueChanged = _onValueChanged;
+            const float notifiedValue  = _value;
+            onValueChanged(notifiedValue);
         }
     }
 }

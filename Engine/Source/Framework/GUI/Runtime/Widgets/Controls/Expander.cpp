@@ -148,7 +148,12 @@ void UIExpander::setExpanded(bool expanded)
     _bExpanded = expanded;
     invalidateProperty(EUIPropertyImpact::Layout);
     if (_onExpandedChanged) {
-        _onExpandedChanged(_bExpanded);
+        // The handler may collapse or expand this expander again (rewiring
+        // _onExpandedChanged from inside), so the copy keeps the running closure
+        // alive and the payload is the state of THIS transition.
+        const auto onExpandedChanged = _onExpandedChanged;
+        const bool bExpanded         = _bExpanded;
+        onExpandedChanged(bExpanded);
     }
 }
 

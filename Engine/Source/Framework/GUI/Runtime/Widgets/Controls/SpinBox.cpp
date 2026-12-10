@@ -21,7 +21,12 @@ void UISpinBox::setValue(float value)
     _value = value;
     invalidateProperty(EUIPropertyImpact::Paint);
     if (_onValueChanged) {
-        _onValueChanged(_value);
+        // Same snapshot rule as UISlider::setValue: the handler may reset
+        // _onValueChanged (or write the box back) while this notification is on
+        // the stack, so copy the callback and the value it is being told about.
+        const auto  onValueChanged = _onValueChanged;
+        const float notifiedValue  = _value;
+        onValueChanged(notifiedValue);
     }
 }
 
@@ -47,12 +52,15 @@ void UISpinBox::commitEdit()
     }
     _bEditing = false;
     _edit     = {};
+    // Drop the edit buffer BEFORE notifying: the handler may commit the row and
+    // rebuild the inspector, so this function must not touch `this` afterwards.
+    const std::string buffer = _editBuffer;
+    _editBuffer.clear();
     try {
-        setValue(std::stof(_editBuffer));
+        setValue(std::stof(buffer));
     }
     catch (...) {
     }
-    _editBuffer.clear();
 }
 
 void UISpinBox::cancelEdit()

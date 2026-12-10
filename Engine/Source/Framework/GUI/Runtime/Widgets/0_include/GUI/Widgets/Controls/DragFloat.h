@@ -82,7 +82,8 @@ struct YA_GUI_API UIDragFloat : public UIElement, public UIStyledWidget<UIDragFl
         _editBuffer.clear();
         _edit      = {};
         if (bWasDragging && _onDragEnded) {
-            _onDragEnded();
+            const auto onDragEnded = _onDragEnded;
+            onDragEnded();
         }
     }
 

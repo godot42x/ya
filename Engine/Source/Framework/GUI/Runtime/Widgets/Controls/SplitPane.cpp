@@ -102,7 +102,11 @@ void UISplitPane::applySplitRatio(float ratio)
         _splitRatioBinding->set(_splitLayout.getSplitRatio());
     }
     if (_onSplitRatioChanged) {
-        _onSplitRatioChanged(_splitLayout.getSplitRatio());
+        // The handler may reset this member (or the ratio binding above) while it
+        // runs; copy first and hand it a value instead of a live layout read.
+        const auto  onSplitRatioChanged = _onSplitRatioChanged;
+        const float appliedRatio        = _splitLayout.getSplitRatio();
+        onSplitRatioChanged(appliedRatio);
     }
 }
 
