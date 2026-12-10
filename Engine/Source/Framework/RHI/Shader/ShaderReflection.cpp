@@ -125,7 +125,7 @@ uint32_t getDataTypeSize(DataType type)
     }
 }
 
-ShaderResources reflectSpirvCross(EShaderStage::T stage, const std::vector<uint32_t>& spirvData, std::string_view debugName)
+ShaderResources reflectSpirvCross(EShaderStage::T stage, const std::vector<uint32_t>& spirvData, [[maybe_unused]] std::string_view debugName)
 {
     std::vector<uint32_t>        spirvIr(spirvData.begin(), spirvData.end());
     spirv_cross::Compiler        compiler(spirvIr);
@@ -134,16 +134,6 @@ ShaderResources reflectSpirvCross(EShaderStage::T stage, const std::vector<uint3
     ShaderResources resources;
     resources.stage          = stage;
 
-    YA_CORE_TRACE("===============================================================================");
-    YA_CORE_TRACE("ShaderReflection:reflectSpirvCross {} -> {}", debugName, EShaderStage::toString(stage));
-    YA_CORE_TRACE("\t {} uniform buffers ", spirvResources.uniform_buffers.size());
-    YA_CORE_TRACE("\t {} storage buffers ", spirvResources.storage_buffers.size());
-    YA_CORE_TRACE("\t {} stage inputs ", spirvResources.stage_inputs.size());
-    YA_CORE_TRACE("\t {} stage outputs ", spirvResources.stage_outputs.size());
-    YA_CORE_TRACE("\t {} storage images ", spirvResources.storage_images.size());
-    YA_CORE_TRACE("\t {} resources ", spirvResources.sampled_images.size());
-
-    YA_CORE_TRACE("Stage Inputs (with alignment information):");
     uint32_t structOffset = 0;
     for (const auto& input : spirvResources.stage_inputs) {
         uint32_t location = compiler.get_decoration(input.id, spv::DecorationLocation);
@@ -164,18 +154,8 @@ ShaderResources reflectSpirvCross(EShaderStage::T stage, const std::vector<uint3
         inputData.basetype = static_cast<uint32_t>(type.basetype);
         inputData.bitwidth = type.width;
         resources.inputs.push_back(inputData);
-
-        YA_CORE_TRACE("\t(name: {0}, location: {1}, shader offset: {2}, aligned offset: {3}, size: {4}, type: {5}, {6}",
-                      input.name,
-                      location,
-                      offset,
-                      alignedOffset,
-                      typeSize,
-                      toString(inputData.type),
-                      type);
     }
 
-    YA_CORE_TRACE("Stage Outputs:");
     for (const auto& output : spirvResources.stage_outputs) {
         uint32_t                     location = compiler.get_decoration(output.id, spv::DecorationLocation);
         uint32_t                     offset   = compiler.get_decoration(output.id, spv::DecorationOffset);
@@ -191,11 +171,8 @@ ShaderResources reflectSpirvCross(EShaderStage::T stage, const std::vector<uint3
         outputData.basetype = static_cast<uint32_t>(type.basetype);
         outputData.bitwidth = type.width;
         resources.outputs.push_back(outputData);
-
-        YA_CORE_TRACE("\t(name: {0}, location: {1}, offset: {2}, type: {3})", output.name, location, offset, toString(outputData.type));
     }
 
-    YA_CORE_TRACE("Uniform buffers:");
     for (const auto& resource : spirvResources.uniform_buffers) {
         const auto& bufferType  = compiler.get_type(resource.base_type_id);
         uint32_t    bufferSize  = compiler.get_declared_struct_size(bufferType);
@@ -209,13 +186,6 @@ ShaderResources reflectSpirvCross(EShaderStage::T stage, const std::vector<uint3
         uniformBuffer.set     = set;
         uniformBuffer.size    = bufferSize;
 
-        YA_CORE_TRACE("Buffer Name:  {0}", resource.name);
-        YA_CORE_TRACE("\tSize = {0}", bufferSize);
-        YA_CORE_TRACE("\tBinding = {0}", binding);
-        YA_CORE_TRACE("\tSet = {0}", set);
-        YA_CORE_TRACE("\tMembers = {0}", memberCount);
-        YA_CORE_TRACE("\tMembers:");
-
         for (int memberIndex = 0; memberIndex < memberCount; ++memberIndex) {
             const std::string memberName   = compiler.get_member_name(bufferType.self, memberIndex);
             const auto&       memberType   = compiler.get_type(bufferType.member_types[memberIndex]);
@@ -228,18 +198,11 @@ ShaderResources reflectSpirvCross(EShaderStage::T stage, const std::vector<uint3
             member.offset = memberOffset;
             member.size   = memberSize;
             uniformBuffer.members.push_back(member);
-
-            YA_CORE_TRACE("\t\t-Member {0} (offset: {1}, size: {2}, type: {3})",
-                          memberName,
-                          memberOffset,
-                          memberSize,
-                          toString(member.type));
         }
 
         resources.uniformBuffers.push_back(uniformBuffer);
     }
 
-    YA_CORE_TRACE("Sampled images:");
     for (const auto& resource : spirvResources.sampled_images) {
         uint32_t    binding = compiler.get_decoration(resource.id, spv::DecorationBinding);
         uint32_t    set     = compiler.get_decoration(resource.id, spv::DecorationDescriptorSet);
@@ -260,11 +223,8 @@ ShaderResources reflectSpirvCross(EShaderStage::T stage, const std::vector<uint3
         sampledImage.type      = shader_internal::spirTypeToDataType(type);
         sampledImage.arraySize = arraySize;
         resources.sampledImages.push_back(sampledImage);
-
-        YA_CORE_TRACE("\tSampled Image: {0} (binding: {1}, set: {2}, type: {3}, arraySize: {4})", resource.name, binding, set, toString(sampledImage.type), arraySize);
     }
 
-    YA_CORE_TRACE("Push constant buffers:");
     for (const auto& resource : spirvResources.push_constant_buffers) {
         const auto& bufferType = compiler.get_type(resource.base_type_id);
         uint32_t    bufferSize = compiler.get_declared_struct_size(bufferType);
@@ -273,8 +233,6 @@ ShaderResources reflectSpirvCross(EShaderStage::T stage, const std::vector<uint3
         pcBuffer.name = resource.name;
         pcBuffer.size = bufferSize;
         resources.pushConstantBuffers.push_back(pcBuffer);
-
-        YA_CORE_TRACE("\tPush Constant: {0} (size: {1})", resource.name, bufferSize);
     }
 
     return resources;
