@@ -42,6 +42,19 @@ static VkImageAspectFlags getAspectMask(VkFormat format)
     }
 }
 
+// A combined depth/stencil image cannot be transitioned with only one aspect while
+// separateDepthStencilLayouts is off (VUID-VkImageMemoryBarrier-image-03320). The engine
+// uses combined layouts throughout, so transitioning both aspects is the valid form even
+// when the caller's view names only depth.
+static VkImageAspectFlags widenToCombinedDepthStencil(VkFormat format, VkImageAspectFlags aspects)
+{
+    constexpr VkImageAspectFlags combined = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
+    if (getAspectMask(format) == combined && (aspects & combined) != 0) {
+        return aspects | combined;
+    }
+    return aspects;
+}
+
 static bool getAccessMask(VkImageLayout layout, VkAccessFlags& mask, bool isSrc)
 {
     switch (layout) {
@@ -282,6 +295,8 @@ bool VulkanImage::transitionLayout(VkCommandBuffer cmdBuf, VulkanImage* const im
     if (subresourceRange) {
         imb.subresourceRange = *subresourceRange;
     }
+    imb.subresourceRange.aspectMask =
+        widenToCombinedDepthStencil(image->_format, imb.subresourceRange.aspectMask);
 
     if (!getAccessMask(oldLayout, imb.srcAccessMask, true) || !getAccessMask(newLayout, imb.dstAccessMask, false)) {
         YA_ERROR("Unsupported layout transition: {}->{}", std::to_string(oldLayout), std::to_string(newLayout));
@@ -307,7 +322,7 @@ bool VulkanImage::transitionLayout(VkCommandBuffer cmdBuf, VulkanImage* const im
     // BUG: this real format changed later  after cmd execution, now it's invalid
     if (subresourceRange) {
         ImageSubresourceRange range{
-            .aspectMask     = subresourceRange->aspectMask,
+            .aspectMask     = imb.subresourceRange.aspectMask,
             .baseMipLevel   = subresourceRange->baseMipLevel,
             .levelCount     = subresourceRange->levelCount,
             .baseArrayLayer = subresourceRange->baseArrayLayer,
@@ -374,6 +389,8 @@ bool VulkanImage::transitionLayouts(VkCommandBuffer cmdBuf, const std::vector<La
             barrier.subresourceRange.baseArrayLayer = 0;
             barrier.subresourceRange.layerCount     = VK_REMAINING_ARRAY_LAYERS;
         }
+        barrier.subresourceRange.aspectMask =
+            widenToCombinedDepthStencil(transition.image->getVkFormat(), barrier.subresourceRange.aspectMask);
 
         if (!getAccessMask(barrier.oldLayout, barrier.srcAccessMask, true) || !getAccessMask(barrier.newLayout, barrier.dstAccessMask, false)) {
             YA_ERROR("Unsupported layout transition: {}->{}", std::to_string(barrier.oldLayout), std::to_string(barrier.newLayout));
@@ -384,7 +401,14 @@ bool VulkanImage::transitionLayouts(VkCommandBuffer cmdBuf, const std::vector<La
         srcStages |= getStageMask(barrier.oldLayout, barrier.srcAccessMask, true);
         dstStages |= getStageMask(barrier.newLayout, barrier.dstAccessMask, false);
         barriers.push_back(barrier);
-        transition.image->setCompatibilityLayout(newLayout, transition.useRange ? &transition.range : nullptr);
+        if (transition.useRange) {
+            ImageSubresourceRange range = transition.range;
+            range.aspectMask            = barrier.subresourceRange.aspectMask;
+            transition.image->setCompatibilityLayout(newLayout, &range);
+        }
+        else {
+            transition.image->setCompatibilityLayout(newLayout);
+        }
     }
 
     if (barriers.empty()) {
