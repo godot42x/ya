@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (145) ---
+# --- function (146) ---
 ya::CacheOnlyProcessor::CacheOnlyProcessor(std::__1::__fs::filesystem::path)
 ya::CacheOnlyProcessor::CacheOnlyProcessor(std::__1::__fs::filesystem::path)
 ya::CacheOnlyProcessor::loadManifest(std::__1::basic_string_view<char, std::__1::char_traits<char>>)
@@ -139,6 +139,7 @@ ya::missingTextureImageResource(ya::IRender&, std::__1::basic_string<char, std::
 ya::processWindowIconPath()
 ya::queueOffscreenJob(ya::OffscreenJobQueueService const&, ya::IRender*, std::__1::shared_ptr<ya::OffscreenJobState> const&)
 ya::reflection::Meta::ManipulateSpec::name
+ya::rhi::reconcileDescriptorLayouts(std::__1::vector<ya::DescriptorSetLayoutDesc, std::__1::allocator<ya::DescriptorSetLayoutDesc>> const&, std::__1::vector<ya::ShaderReflection::ShaderResources, std::__1::allocator<ya::ShaderReflection::ShaderResources>> const&)
 ya::setBuiltinTextureSource(ya::IBuiltinTextureSource*)
 ya::setProcessWindowIconPath(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::shader_internal::buildShaderSourceHash(std::__1::vector<ya::shader_internal::ShaderStageSource, std::__1::allocator<ya::shader_internal::ShaderStageSource>> const&, std::__1::vector<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::allocator<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>> const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)

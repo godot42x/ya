@@ -10,6 +10,7 @@
 #include "RHI/Backend/Vulkan/VulkanPipeline.h"
 #include "RHI/Backend/Vulkan/VulkanRender.h"
 #include "RHI/Backend/Vulkan/VulkanUtils.h"
+#include "RHI/ShaderLayoutReconciliation.h"
 
 // Reflection hands SPIR-V words back; a backend that maps a SPIR-V base type to a vertex format
 // reads them through spirv-cross itself instead of the RHI header carrying the dependency.
@@ -65,6 +66,28 @@ bool isSame(const ShaderDesc& lhs, const ShaderDesc& rhs)
            isSameVector(lhs.vertexAttributes, rhs.vertexAttributes, [](const auto& a, const auto& b)
                         { return isSame(a, b); }) &&
            lhs.defines == rhs.defines;
+}
+
+/// Why this pipeline's layouts cannot serve what its shaders read, or nullopt.
+///
+/// The layouts are declared in C++; the bindings a shader reads come from SPIR-V. Nothing
+/// else makes the two agree, and a disagreement does not fail -- it binds a descriptor the
+/// shader never reads, or reads one that was never bound, and renders wrong.
+[[nodiscard]] std::optional<std::string> reconcileAgainstReflection(IPipelineLayout*                    layout,
+                                                                   const std::vector<ShaderReflection::ShaderResources>& stages)
+{
+    auto* vulkanLayout = layout != nullptr ? layout->as<VulkanPipelineLayout>() : nullptr;
+    if (vulkanLayout == nullptr)
+    {
+        return std::nullopt; // no declared layout: creation refuses earlier for that reason
+    }
+    std::vector<DescriptorSetLayoutDesc> declarations;
+    declarations.reserve(vulkanLayout->getDescriptorSetLayouts().size());
+    for (const auto& setLayout : vulkanLayout->getDescriptorSetLayouts())
+    {
+        declarations.push_back(setLayout != nullptr ? setLayout->getLayoutInfo() : DescriptorSetLayoutDesc{});
+    }
+    return rhi::reconcileDescriptorLayouts(declarations, stages);
 }
 
 std::optional<EVertexAttributeFormat::T> reflectVertexAttributeFormat(const ShaderReflection::StageIOData& input)
@@ -181,7 +204,9 @@ bool isSame(const GraphicsPipelineCreateInfo& lhs, const GraphicsPipelineCreateI
 void VulkanPipelineLayout::create(const std::vector<PushConstantRange>             pushConstants,
                                   const std::vector<stdptr<IDescriptorSetLayout>>& layouts)
 {
-    // _ci = ci;
+    // Keep what this layout was built from: the declaration side is what a pipeline
+    // checks the shader's reflection against.
+    _descriptorSetLayouts = layouts;
 
     std::vector<::VkPushConstantRange> vkPSs;
     for (const auto& pushConstant : pushConstants) {
@@ -453,6 +478,7 @@ bool VulkanPipeline::createPipelineInternal()
     const auto& config              = _ci.shaderDesc;
     const bool  reflectVertexInput  = config.reflection.vertexInput;
     const bool  useShaderReflection = config.reflection.any();
+
     // A layout derived from reflection cannot express a binding's addressing mode:
     // SPIR-V knows a uniform block, never that the block is addressed with a dynamic
     // offset, so a derived layout declares it static and the offsets silently stop
@@ -504,20 +530,24 @@ bool VulkanPipeline::createPipelineInternal()
         }
     };
 
-    _derivedDSLs.clear();
-    _derivedPipelineLayout.reset();
+    // Reflection runs for every pipeline, not only when a config flag asks for it: the
+    // layouts are declared in C++ while the bindings a shader reads come from SPIR-V, and
+    // the check that makes the two agree is worthless if a flag can switch it off.
+    auto                                           processor = shaderStorage->getProcessor();
+    std::vector<ShaderReflection::ShaderResources> allStageResources;
+    for (const auto& [stage, spirv] : *stage2Spirv) {
+        allStageResources.push_back(processor->reflect(stage, spirv));
+    }
 
+    if (auto why = reconcileAgainstReflection(_ci.pipelineLayout, allStageResources)) {
+        YA_CORE_ERROR("graphics pipeline '{}': layout disagrees with the shader -- {}", _name.toString(), *why);
+        return false;
+    }
+
+    // Merging into layouts only happens for the reflection-driven paths: a module whose
+    // sets are not contiguous from 0 (ShaderReflection::merge refuses those) still has to
+    // build a pipeline from the layouts its pass declares.
     if (useShaderReflection) {
-        // Reflect all shader stages
-        auto                                           processor = shaderStorage->getProcessor();
-        std::vector<ShaderReflection::ShaderResources> allStageResources;
-
-        for (const auto& [stage, spirv] : *stage2Spirv) {
-            auto res = processor->reflect(stage, spirv);
-            allStageResources.push_back(std::move(res));
-        }
-
-        // Merge reflection data from all stages
         auto merged = ShaderReflection::merge(allStageResources);
 
         if (reflectVertexInput) {
@@ -550,12 +580,12 @@ bool VulkanPipeline::createPipelineInternal()
             }
         }
 
-        appendManualVertexLayout();
+    }
 
-    }
-    else {
-        appendManualVertexLayout();
-    }
+    // Both paths merge into the manual layout: the reflected attributes, when asked for,
+    // are overwritten by the declared ones. Leaving this call inside the reflection branch
+    // silently dropped every vertex input for pipelines that do not ask for reflection.
+    appendManualVertexLayout();
 
     VkPipelineVertexInputStateCreateInfo vertexInputStateCI{
         .sType                           = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
@@ -921,6 +951,21 @@ bool VulkanComputePipeline::createPipelineInternal()
         YA_CORE_ERROR("compute pipeline '{}': a reflection-derived pipeline layout cannot express dynamic "
                       "offsets; keeping the caller's layouts",
                       _name);
+    }
+
+    // Reflection always runs and the declared layout is checked against it: a compute shader
+    // that reads a binding the layout never declares reads nothing, and nothing about that
+    // failure is loud without this check.
+    {
+        auto                                           processor = shaderStorage->getProcessor();
+        std::vector<ShaderReflection::ShaderResources> allStageResources;
+        for (const auto& [stage, spirv] : *stage2Spirv) {
+            allStageResources.push_back(processor->reflect(stage, spirv));
+        }
+        if (auto why = reconcileAgainstReflection(_ci.pipelineLayout, allStageResources)) {
+            YA_CORE_ERROR("compute pipeline '{}': layout disagrees with the shader -- {}", _name, *why);
+            return false;
+        }
     }
 
     VkComputePipelineCreateInfo computeCI{

@@ -32,7 +32,12 @@ struct YA_RHI_VULKAN_API VulkanPipelineLayout : public IPipelineLayout
     std::string        _label;
     VulkanRender*      _render         = nullptr;
     ::VkPipelineLayout _pipelineLayout = VK_NULL_HANDLE;
-    // std::vector<::VkDescriptorSetLayout> _descriptorSetLayouts = {};
+
+    /// The set layouts this pipeline layout was built from. A pipeline checks the
+    /// declaration side against what its shaders actually read (see
+    /// `RHI/ShaderLayoutReconciliation.h`), and a layout that forgets what it was
+    /// built from leaves nothing to compare against.
+    std::vector<std::shared_ptr<IDescriptorSetLayout>> _descriptorSetLayouts;
 
     // ya::PipelineDesc _ci;
 
@@ -54,6 +59,11 @@ struct YA_RHI_VULKAN_API VulkanPipelineLayout : public IPipelineLayout
     const std::string& getLabel() const override { return _label; }
 
     ::VkPipelineLayout getVkHandle() const { return _pipelineLayout; }
+
+    const std::vector<std::shared_ptr<IDescriptorSetLayout>>& getDescriptorSetLayouts() const
+    {
+        return _descriptorSetLayouts;
+    }
 
     void cleanup();
 
@@ -78,9 +88,6 @@ struct YA_RHI_VULKAN_API VulkanPipeline : public ya::IGraphicsPipeline
     VulkanRender*         _render         = nullptr;
     VulkanPipelineLayout* _pipelineLayout = nullptr;
 
-    // Shader-derived resources (auto-created when ShaderDesc::reflection enables them)
-    std::shared_ptr<IPipelineLayout>                   _derivedPipelineLayout;
-    std::vector<std::shared_ptr<IDescriptorSetLayout>> _derivedDSLs;
 
   public:
     VulkanPipeline(VulkanRender* render)
@@ -146,11 +153,7 @@ struct YA_RHI_VULKAN_API VulkanPipeline : public ya::IGraphicsPipeline
 
     VkPipeline getVkHandle() const { return _pipeline; }
 
-    /// Get the auto-derived pipeline layout (valid when ShaderDesc::reflection enables layout reflection)
-    const std::shared_ptr<IPipelineLayout>& getDerivedPipelineLayout() const { return _derivedPipelineLayout; }
 
-    /// Get the auto-derived descriptor set layouts (valid when ShaderDesc::reflection enables layout reflection)
-    const std::vector<std::shared_ptr<IDescriptorSetLayout>>& getDerivedDSLs() const { return _derivedDSLs; }
 
   private:
     // Pipeline creation helpers
@@ -195,9 +198,6 @@ struct YA_RHI_VULKAN_API VulkanComputePipeline : public ya::IComputePipeline
     VulkanRender*         _render         = nullptr;
     VulkanPipelineLayout* _pipelineLayout = nullptr;
 
-    // Shader-derived resources (auto-created when ShaderDesc::reflection enables them)
-    std::shared_ptr<IPipelineLayout>                   _derivedPipelineLayout;
-    std::vector<std::shared_ptr<IDescriptorSetLayout>> _derivedDSLs;
 
     std::string _name;
 
@@ -221,8 +221,6 @@ struct YA_RHI_VULKAN_API VulkanComputePipeline : public ya::IComputePipeline
 
     VkPipeline getVkHandle() const { return _pipeline; }
 
-    const std::shared_ptr<IPipelineLayout>&                   getDerivedPipelineLayout() const { return _derivedPipelineLayout; }
-    const std::vector<std::shared_ptr<IDescriptorSetLayout>>& getDerivedDSLs() const { return _derivedDSLs; }
 
   private:
     ComputePipelineCreateInfo _ci;

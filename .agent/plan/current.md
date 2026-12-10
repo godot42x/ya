@@ -108,3 +108,12 @@
   打开后立即报出 `SceneDepth` 的 depth/stencil 屏障 VUID。
 - `Engine/Saved/PipelineCache` 不再需要手工清理；反过来，任何在「pipeline 形状变更后没清缓存」时期
   拍的 Vulkan 截图都不可信，C 线矩阵要按新配方重拍。
+## 决定：描述符布局与 shader 反射对账（2026-12-10）
+
+- 路线定为「shader 作源、代码里复刻声明来验证」，也就是双写加对账：`reconcileDescriptorLayouts`
+  在 Vulkan 图形与计算管线创建时运行，反射无条件执行（不再由 `ShaderReflectionConfig` 开关门控），
+  不符即具名拒绝、不建管线。契约见 `architect/domains/rhi.md` `RHI-INV-04`。
+- 反射单侧派生这条路已经关死：SPIR-V 不表达 static/dynamic，且现有 shader 的 set 编号并非都
+  从 0 连续（`ShaderReflection::merge` 会拒绝），所以「派生 layout」从来不可能成为唯一来源。
+- 证据：全量 `./ya test --target ya` 2341 例；`run_backend_parity --require-identical` 暖缓存
+  双端 `exact=1.000000 max=0`；阴性对照见契约条款；冷启动 5 帧 0.92s（改前 0.89s）。

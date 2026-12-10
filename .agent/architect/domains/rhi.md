@@ -84,6 +84,24 @@
   `run_backend_parity.py --require-identical` 在暖缓存下两端逐字节相同
   （exact=1.000000 / max=0）；冷启动与暖启动的日志带同一个 shape 十六进制串。
 - 偏差：无。
+### RHI-INV-04 描述符布局与 shader 反射对账
+
+- 状态：成立（批准 2026-12-10）
+- 规则：建管线时必须用该管线各 stage 的反射结果核对调用方传入的 descriptor set layout：
+  反射出的每个 uniform block 与采样图像都必须被声明，种类要兼容（block 接受
+  `UniformBuffer` 或 `UniformBufferDynamic`），数组 `descriptorCount` 不能小于 shader
+  索引的范围；不符即具名拒绝、不建管线。声明得比 shader 读的多是允许的（pass 之间共享
+  超集布局）。反射必须无条件执行，不能只在某个配置开关打开时才跑。
+- 理由：布局写在 C++、绑定来自 SPIR-V，两者之间原本没有任何东西保证一致；不一致不会报错，
+  只会读错绑定（`RHI-INV-03` 那次事故就是这条的一个变种）。反射单侧派生也不成立：SPIR-V
+  不表达 static/dynamic，且现有 shader 的 set 编号并非都从 0 连续
+  （`ShaderReflection::merge` 会具名拒绝），所以两侧都要写，并用这道对账把它们钉在一起。
+- 验证：`LayoutReconciliationTest` 5 条（含变异自检：关掉种类或 count 判定即红）；阴性对照
+  ——把材质参数 binding 从 0 改成 5，启动即出现
+  `layout disagrees with the shader -- ... set 2 binding 0, but no layout declares it` 并拒绝
+  建管线，恢复后全量 2341 例与双端逐字节探针全绿；冷启动 5 帧实测 0.92s（改前 0.89s，属
+  组内噪声）。
+- 偏差：无。
 ---
 
 ## 各层职责
