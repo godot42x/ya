@@ -152,7 +152,11 @@ struct YA_GUI_API FDockContext
                                             uint32_t ownerEditorId,
                                             std::string_view documentKey) const
     {
-        return !canAdoptPanel || canAdoptPanel(stableKey, ownerEditorId, documentKey);
+        // Policy hooks are re-armed at runtime (a tear-off / workspace switch
+        // swaps them per window), so copy before the call: the hook may reset
+        // itself from inside, which would destroy the closure that is running.
+        const auto hook = canAdoptPanel;
+        return !hook || hook(stableKey, ownerEditorId, documentKey);
     }
 
     [[nodiscard]] bool acceptsLeafDrop(std::string_view stableKey,
@@ -161,18 +165,20 @@ struct YA_GUI_API FDockContext
                                        DockNodeId leafId,
                                        bool bMerge) const
     {
-        return !canAdoptOntoLeaf ||
-               canAdoptOntoLeaf(stableKey, ownerEditorId, documentKey, leafId, bMerge);
+        // Same snapshot rule as acceptsImportedPanel().
+        const auto hook = canAdoptOntoLeaf;
+        return !hook || hook(stableKey, ownerEditorId, documentKey, leafId, bMerge);
     }
 
     [[nodiscard]] DockNodeId adoptLeafFor(std::string_view stableKey,
                                           uint32_t ownerEditorId,
                                           std::string_view documentKey) const
     {
-        if (!chooseAdoptLeaf) {
+        const auto hook = chooseAdoptLeaf;
+        if (!hook) {
             return kInvalidDockNodeId;
         }
-        return chooseAdoptLeaf(stableKey, ownerEditorId, documentKey);
+        return hook(stableKey, ownerEditorId, documentKey);
     }
 
     /// Register a panel and dock it into the dock tree's root leaf. Returns the
@@ -280,14 +286,7 @@ struct YA_GUI_API FDockContext
     void setOnFloatingUpdated(std::function<void()> cb) { _onFloatingUpdated = std::move(cb); }
     void appendOnFloatingUpdated(std::function<void()> cb) { _onFloatingUpdatedListeners.push_back(std::move(cb)); }
     /// Persist listeners only (layout JSON). Does not rematerialize DockSpace.
-    void notifyDockLayoutListeners()
-    {
-        for (const std::function<void()>& listener : _onDockUpdatedListeners) {
-            if (listener) {
-                listener();
-            }
-        }
-    }
+    void notifyDockLayoutListeners() { notifyListenerList(_onDockUpdatedListeners); }
     void fireDockUpdated()
     {
         if (_onDockUpdated) {
@@ -300,11 +299,7 @@ struct YA_GUI_API FDockContext
         if (_onFloatingUpdated) {
             _onFloatingUpdated();
         }
-        for (const std::function<void()>& listener : _onFloatingUpdatedListeners) {
-            if (listener) {
-                listener();
-            }
-        }
+        notifyListenerList(_onFloatingUpdatedListeners);
     }
 
     [[nodiscard]] const FPanel* findPanel(DockPanelId id) const;
@@ -346,6 +341,29 @@ struct YA_GUI_API FDockContext
     EDockDropCommit commitDrop(DockPanelId panelId, const FDockDropTarget& target);
 
 private:
+    /// Notify a listener list from an ENTRY-TIME SNAPSHOT. Contract:
+    ///   - a listener appended by another listener runs on the NEXT
+    ///     notification, never the one in flight: the call list is the list as
+    ///     it was when the notification started (same shape as
+    ///     `MulticastDelegate::broadcast`);
+    ///   - the loop never iterates the live vector, so appending from inside a
+    ///     listener cannot invalidate the iteration (iterating the live vector
+    ///     was UB: the push_back reallocated it under the range-for);
+    ///   - the snapshot owns a copy of each closure, so a listener already in
+    ///     this round keeps running even if the caller drops it mid-flight.
+    ///     This list has no removal API today; if one is added, decide
+    ///     explicitly whether a removed listener still runs for the current
+    ///     round (`broadcast` re-checks handles per turn and skips it).
+    static void notifyListenerList(const std::vector<std::function<void()>>& listeners)
+    {
+        const std::vector<std::function<void()>> snapshot = listeners;
+        for (const std::function<void()>& listener : snapshot) {
+            if (listener) {
+                listener();
+            }
+        }
+    }
+
     FTabRegistry _tabs;
     FDockTreeModel _layout;
     std::vector<FFloatingWindow> _floating;

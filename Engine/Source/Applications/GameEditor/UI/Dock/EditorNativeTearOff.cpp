@@ -312,7 +312,10 @@ void beginTornWindowTabDrag(FEditorTornChromeState& state, int index)
             const glm::vec2 size{320.0f, 240.0f};
             bool bHandled = false;
             if (dock->realizeNoTargetTearOff) {
-                bHandled = dock->realizeNoTargetTearOff(panelId, logicalPoint, size);
+                // Same snapshot rule as the page-tab tear-off path: the host may
+                // re-arm this hook from inside it. Copy before the call.
+                const auto realizeTearOff = dock->realizeNoTargetTearOff;
+                bHandled = realizeTearOff(panelId, logicalPoint, size);
             }
             if (!bHandled) {
                 dock->tearOffPanel(panelId, logicalPoint, size);

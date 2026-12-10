@@ -1544,7 +1544,11 @@ void EditorSurface::beginPageTabDrag(int index)
             const glm::vec2 size{320.0f, 240.0f};
             bool bHandled = false;
             if (_dockContext->realizeNoTargetTearOff) {
-                bHandled = _dockContext->realizeNoTargetTearOff(panelId, logicalPoint, size);
+                // Host hook: the surface re-installs it per window
+                // (installDockNoTargetTearOff) and it stays re-armable from
+                // inside the call. Copy first so the running closure survives.
+                const auto realizeTearOff = _dockContext->realizeNoTargetTearOff;
+                bHandled = realizeTearOff(panelId, logicalPoint, size);
             }
             if (!bHandled) {
                 _dockContext->tearOffPanel(panelId, logicalPoint, size);

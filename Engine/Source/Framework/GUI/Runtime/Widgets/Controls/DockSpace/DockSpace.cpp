@@ -206,7 +206,11 @@ struct FDockSpacePanelDrag
                 const glm::vec2 size{320.0f, 240.0f};
                 bool bHandled = false;
                 if (owner._context->realizeNoTargetTearOff) {
-                    bHandled = owner._context->realizeNoTargetTearOff(panelId, logicalPoint, size);
+                    // The NoTarget handler is armed per window and its own body may
+                    // re-arm it (creating a native window switches the workspace
+                    // hooks). Copy before the call so the running closure survives.
+                    const auto realizeTearOff = owner._context->realizeNoTargetTearOff;
+                    bHandled = realizeTearOff(panelId, logicalPoint, size);
                 }
                 if (!bHandled) {
                     owner._context->tearOffPanel(panelId, logicalPoint, size);
@@ -602,7 +606,10 @@ void UIDockSpace::bindStackHandlers(FDockStackView& view, DockNodeId stackId)
     view.well->_onStripDoubleClick = [this]()
     {
         if (_context && _context->onTabBarDoubleClick) {
-            _context->onTabBarDoubleClick();
+            // Product chrome binds this per window (maximize / zoom) and may
+            // re-arm it from inside the handler. Copy before the call.
+            const auto onTabBarDoubleClick = _context->onTabBarDoubleClick;
+            onTabBarDoubleClick();
         }
     };
     view.well->_onTabDragBegin = [this, stackId](int index, const std::string& label)
