@@ -20,6 +20,7 @@ constexpr float kClientDrawnTitlebarHeight   = 36.0f;
 constexpr float kClientDrawnResizeBorder     = 6.0f;
 
 std::mutex                                              g_hitLayoutMutex;
+// global-owner-waiver: native window handles are process-wide; eraseHitLayout removes the entry.
 std::unordered_map<void*, std::unique_ptr<FWindowChromeLayout>> g_hitLayouts;
 
 [[nodiscard]] void* nativeHandleOf(INativeWindow& window)

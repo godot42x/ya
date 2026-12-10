@@ -1,5 +1,5 @@
 ---
-name: code-index
+name: ya-code-index
 description: 定位已有功能、排查重复实现，或在新增、移动、改名和删除功能时维护 YA Engine 的模块代码索引。
 ---
 

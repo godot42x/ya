@@ -276,6 +276,12 @@ CHECKS: tuple[Check, ...] = (
          verdicts=((2, ENVIRONMENT, "the audit needs a ya-testing built from this source tree"),),
          fix="./ya b ya-testing  # then rerun; a stale binary would judge a field that no longer exists"),
     _row("static-one-image", "ya_tools/checks/ya_agent_static_lint.py", "--strict"),
+    # A namespace-scope or function-local-static container of smart pointers has
+    # process lifetime. The popup overlay's retired queue was exactly that: one
+    # window's open() advanced another window's generation, and the cleanup was
+    # not a safe point. This row judges owning globals, not every singleton.
+    _row("global-owners", "ya_tools/checks/check_global_owners.py", "--strict"),
+    _row("global-owners-selftest", "ya_tools/checks/check_global_owners.py", "--self-test"),
     # The exported surface: a mutable inline static or an exception without a key function is one
     # copy per image in a release build, and the copies do not coalesce. Its selftest is a row of
     # its own because a checker that cannot go red is not a checker.

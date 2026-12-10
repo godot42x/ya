@@ -72,6 +72,7 @@ using ScriptWidgetHandle = uint64_t;
 
 std::unordered_map<ScriptWidgetHandle, UIElementRef>& scriptWidgets()
 {
+    // global-owner-waiver: script handles are process-wide; ui.destroy erases the entry.
     static std::unordered_map<ScriptWidgetHandle, UIElementRef> widgets;
     return widgets;
 }

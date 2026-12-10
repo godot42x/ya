@@ -35,7 +35,9 @@ struct TimerSlot
 
 std::unordered_map<uint64_t, WidgetSlot> gWidgets;
 std::unordered_map<uint64_t, TimerSlot>  gTimers;
+// global-owner-waiver: timer handles are process-wide; cancelWidgetTimer erases the entry.
 std::unordered_map<uint64_t, std::unique_ptr<WidgetScriptTimer>>          gTimerObjects;
+// global-owner-waiver: script event handles are stable for the process so a ScriptRef may outlive its widget.
 std::unordered_map<uint64_t, std::unique_ptr<WidgetScriptButtonClicked>>  gClickedObjects;
 std::unordered_set<uint64_t>             gWarned;
 uint64_t                                 gNextTimer = 1;
