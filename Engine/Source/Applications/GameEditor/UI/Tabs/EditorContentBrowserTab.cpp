@@ -26,10 +26,104 @@
 
 #include <algorithm>
 #include <cmath>
+#include <format>
 #include <string_view>
+#include <unordered_map>
 
 namespace ya
 {
+
+std::vector<std::string> editorContentEntryStems(const std::vector<FileExplorer::FEntry>& entries)
+{
+    std::vector<std::string> stems;
+    stems.reserve(entries.size());
+    std::unordered_map<std::string, size_t> occurrences;
+    for (const FileExplorer::FEntry& entry : entries) {
+        const size_t ordinal = occurrences[entry.name]++;
+        stems.push_back(ordinal == 0 ? entry.name : std::format("{}#{}", entry.name, ordinal + 1));
+    }
+    return stems;
+}
+
+std::string editorContentEntryKey(std::string_view prefix, std::string_view stem)
+{
+    std::string key(prefix);
+    key += stem;
+    return key;
+}
+
+void syncEditorContentGridRow(WidgetTree& tree,
+                              UIElement& row,
+                              const std::vector<FileExplorer::FEntry>& entries,
+                              const std::vector<std::string>& stems,
+                              size_t begin,
+                              size_t count,
+                              float cellW,
+                              float rowH,
+                              float thumbnailSize,
+                              const FEditorContentGridRowBindings& bindings)
+{
+    auto* box = dynamic_cast<UIContainer*>(&row);
+    if (!box) {
+        YA_CORE_ERROR("EditorContentBrowserTab: grid row '{}' is not a UIContainer", row._name);
+        return;
+    }
+    if (begin > entries.size() || count > entries.size() - begin || stems.size() != entries.size()) {
+        YA_CORE_ERROR("EditorContentBrowserTab: grid row '{}' asks for {} entries at {}", row._name, count, begin);
+        return;
+    }
+
+    const FChildSlotInitializer tileSlot = [cellW, rowH](UIElement&, UISlot& edge) {
+        if (auto* slot = edge.as<UIBoxSlot>()) {
+            slot->setPreferredSize({cellW, rowH});
+        }
+    };
+
+    // Reuse a slot only while it still holds the entry at that position. A slot
+    // the listing replaced is rebuilt, so the widget name -- what every name
+    // lookup resolves -- follows the entry displayed in it.
+    const size_t existingSlots = box->getChildren().size();
+    bool         bRebuildSlots = existingSlots > count;
+    for (size_t i = 0; !bRebuildSlots && i < count && i < existingSlots; ++i) {
+        const UIElement& tile = *box->getChildren()[i];
+        const std::string& identity = tile._stableKey.empty() ? tile._name : tile._stableKey;
+        bRebuildSlots = identity != editorContentEntryKey(kEditorContentTilePrefix, stems[begin + i]);
+    }
+    if (bRebuildSlots) {
+        box->detachAllChildren();
+    }
+    while (box->getChildren().size() < count) {
+        const size_t index = begin + box->getChildren().size();
+        const FileExplorer::FEntry& entry = entries[index];
+        auto tile = contentTile(editorContentEntryKey(kEditorContentTilePrefix, stems[index]),
+                                entry.name,
+                                entry.name,
+                                {},
+                                {})
+                        .release();
+        (void)tree.attach(*box, tile, tileSlot);
+    }
+    for (size_t i = 0; i < count; ++i) {
+        const size_t index = begin + i;
+        const FileExplorer::FEntry& entry = entries[index];
+        const std::filesystem::path path = entry.path;
+        const bool bDir = entry.bIsDirectory;
+        UIElement& tile = *box->getChildren()[i];
+        updateContentTile(tile,
+                          entry.name,
+                          entry.name,
+                          bindings.isSelected(path),
+                          [select = bindings.select, path, bDir](const std::string&) { select(path, bDir); },
+                          [activate = bindings.activate, path, bDir](const std::string&) { activate(path, bDir); },
+                          bindings.iconPath(entry),
+                          thumbnailSize);
+        if (UISlot* slot = box->getSlotForChild(tile)) {
+            if (auto* boxSlot = slot->as<UIBoxSlot>()) {
+                boxSlot->setPreferredSize({cellW, rowH});
+            }
+        }
+    }
+}
 
 EditorContentBrowserTab::EditorContentBrowserTab(EditorLayer& layer)
     : UICompoundWidget("ContentBrowserRoot", "panel.canvas")
@@ -328,6 +422,16 @@ void EditorContentBrowserTab::rebuildRows(WidgetTree& tree)
         },
         bindEditorListRowSlot);
 
+    // One entry -> one widget name. The listing names its entries once, here, so
+    // both views read the same mapping and nothing derives a second name later.
+    const std::vector<std::string> entryStems = editorContentEntryStems(entries);
+    const FEditorContentGridRowBindings tileBindings{
+        .iconPath   = [this](const FileExplorer::FEntry& entry) { return entryIconPath(entry); },
+        .isSelected = [this](const std::filesystem::path& path) { return _explorer->isPathSelected(path); },
+        .select     = [this](const std::filesystem::path& path, bool bDir) { selectItem(path, bDir); },
+        .activate   = [this](const std::filesystem::path& path, bool bDir) { activateItem(path, bDir); },
+    };
+
     std::vector<std::string> entryKeys;
     FKeyedVisibleWindow window;
     const float thumbnailSize = _explorer->getThumbnailSize();
@@ -356,8 +460,8 @@ void EditorContentBrowserTab::rebuildRows(WidgetTree& tree)
     }
     else {
         entryKeys.reserve(entries.size());
-        for (const auto& entry : entries) {
-            entryKeys.push_back("ContentEntry_" + entry.name);
+        for (const std::string& stem : entryStems) {
+            entryKeys.push_back(editorContentEntryKey(kEditorContentEntryPrefix, stem));
         }
         window = computeKeyedVisibleWindow(entryKeys.size(),
                                            kEditorListRowHeight,
@@ -372,13 +476,14 @@ void EditorContentBrowserTab::rebuildRows(WidgetTree& tree)
     if (viewMode == FileExplorer::ViewMode::Icon) {
        (void)_entryReconciler->reconcile(
             visibleKeys,
-            [this, &tree, &entries, window, cols, cellW, rowH, thumbnailSize](
+            [&tree, &entries, &entryStems, &tileBindings, window, cols, cellW, rowH, thumbnailSize](
                 UIElement& child, const std::string&, size_t index) {
                 const size_t rowIndex = window.first + index;
                 const size_t begin = rowIndex * static_cast<size_t>(cols);
                 const size_t remaining = begin < entries.size() ? entries.size() - begin : 0;
                 const size_t count = std::min(remaining, static_cast<size_t>(cols));
-                syncGridRowTiles(tree, child, entries, begin, count, cellW, rowH, thumbnailSize);
+                syncEditorContentGridRow(
+                    tree, child, entries, entryStems, begin, count, cellW, rowH, thumbnailSize, tileBindings);
             },
             [rowH](UISlot& slot, const std::string&, size_t) {
                 if (auto* box = slot.as<UIBoxSlot>()) {
@@ -528,58 +633,6 @@ void EditorContentBrowserTab::applySelection()
             continue;
         }
         row->setSelected(bNameSelected(row->_itemId));
-    }
-}
-
-void EditorContentBrowserTab::syncGridRowTiles(WidgetTree& tree,
-                                               UIElement& row,
-                                               const std::vector<FileExplorer::FEntry>& entries,
-                                               size_t begin,
-                                               size_t count,
-                                               float cellW,
-                                               float rowH,
-                                               float thumbnailSize)
-{
-    auto* box = dynamic_cast<UIContainer*>(&row);
-    if (!box) {
-        YA_CORE_ERROR("EditorContentBrowserTab: grid row '{}' is not a UIContainer", row._name);
-        return;
-    }
-
-    const FChildSlotInitializer tileSlot = [cellW, rowH](UIElement&, UISlot& edge) {
-        if (auto* slot = edge.as<UIBoxSlot>()) {
-            slot->setPreferredSize({cellW, rowH});
-        }
-    };
-
-    while (box->getChildren().size() > count) {
-        tree.detach(*box->getChildren().back());
-    }
-    while (box->getChildren().size() < count) {
-        const size_t i = box->getChildren().size();
-        const auto& entry = entries[begin + i];
-        const std::string key = "ContentTile_" + entry.name;
-        auto tile = contentTile(key, entry.name, entry.name, {}, {}).release();
-        (void)tree.attach(*box, tile, tileSlot);
-    }
-    for (size_t i = 0; i < count; ++i) {
-        const auto& entry = entries[begin + i];
-        const std::filesystem::path path = entry.path;
-        const bool bDir = entry.bIsDirectory;
-        UIElement& tile = *box->getChildren()[i];
-        updateContentTile(tile,
-                          entry.name,
-                          entry.name,
-                          _explorer->isPathSelected(path),
-                          [this, path, bDir](const std::string&) { selectItem(path, bDir); },
-                          [this, path, bDir](const std::string&) { activateItem(path, bDir); },
-                          entryIconPath(entry),
-                          thumbnailSize);
-        if (UISlot* slot = box->getSlotForChild(tile)) {
-            if (auto* boxSlot = slot->as<UIBoxSlot>()) {
-                boxSlot->setPreferredSize({cellW, rowH});
-            }
-        }
     }
 }
 

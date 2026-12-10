@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (555) ---
+# --- function (558) ---
 ya::EditorAnimationSetTab::EditorAnimationSetTab(ya::EditorLayer&)
 ya::EditorAnimationSetTab::EditorAnimationSetTab(ya::EditorLayer&)
 ya::EditorAnimationSetTab::advancePlayback(float)
@@ -534,6 +534,8 @@ ya::canMutateAuthoringComponents(ya::Entity const&)
 ya::canRemoveAuthoringComponent(ya::Entity const&, unsigned long long)
 ya::captureEditorTransformSelection(std::__1::vector<ya::Entity*, std::__1::allocator<ya::Entity*>> const&)
 ya::closeEditorWindow(ya::FEditorNativeTearOff&, unsigned int)
+ya::editorContentEntryKey(std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::editorContentEntryStems(std::__1::vector<ya::FileExplorer::FEntry, std::__1::allocator<ya::FileExplorer::FEntry>> const&)
 ya::editorHierarchyEntityIdKey(unsigned long long)
 ya::editorInstanceNotice(ya::Scene&, ya::Entity*)
 ya::editorIsInstanceChild(ya::Entity const*)
@@ -564,6 +566,7 @@ ya::removeAuthoringComponentUndoable(ya::Scene&, std::__1::vector<ya::Entity*, s
 ya::restoreEditorExtraWindows(ya::FEditorNativeTearOff&, nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, ya::FEditorWindowRestoreStats*)
 ya::revertPrefabOverride(ya::EditorLayer&, ya::Entity&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
 ya::saveEntitySubtreeAsPrefab(ya::Entity&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::syncEditorContentGridRow(ya::WidgetTree&, ya::UIElement&, std::__1::vector<ya::FileExplorer::FEntry, std::__1::allocator<ya::FileExplorer::FEntry>> const&, std::__1::vector<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::allocator<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>>> const&, unsigned long, unsigned long, float, float, float, ya::FEditorContentGridRowBindings const&)
 ya::tearOffEditorPanelToNativeWindow(ya::FEditorNativeTearOff&, ya::EditorWindowSession&, ya::FDockContext&, unsigned long long, ya::FEditorTearOffGeometry const&)
 ya::unregisterEditorUiScriptApis(ya::ScriptApiRegistry&)
 
