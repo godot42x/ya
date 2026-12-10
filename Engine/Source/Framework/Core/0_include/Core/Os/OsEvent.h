@@ -28,6 +28,10 @@ struct YA_CORE_API OsEventPump
 {
     static void pump();
     static void poll(const std::function<void(const Event&)>& emit);
+    /// Block until an event arrives or the timeout elapses (negative waits
+    /// forever). True means the call blocked, timeout included; false means
+    /// there is no event queue to block on, and the caller sleeps instead.
+    static bool wait(float timeoutSeconds);
 
     /// Build the same Core key event a physical key produces and hand it to
     /// `emit` now. `bDown` is press, otherwise release.

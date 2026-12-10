@@ -31,6 +31,7 @@ class YA_APP_KERNEL_API SdlEventSource final : public IAppEventSource
     [[nodiscard]] uint32_t hostWindowId() const { return _hostWindowId; }
 
     void pollEvents(const std::function<void(const Event&)>& emit) override;
+    bool waitEvents(float timeoutSeconds) override;
 
   private:
     [[nodiscard]] bool isHostWindow(uint32_t windowId) const

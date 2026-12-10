@@ -25,6 +25,11 @@ struct IAppEventSource
 {
     virtual ~IAppEventSource() = default;
     virtual void pollEvents(const std::function<void(const Event&)>& emit) = 0;
+    /// Block until an event or the timeout (negative waits forever). True means
+    /// the source blocked, timeout included; false means it cannot block and
+    /// the kernel sleeps instead. Default false keeps scripted/headless sources
+    /// unchanged.
+    virtual bool waitEvents(float /*timeoutSeconds*/) { return false; }
 };
 
 /// Product-line logic injected into the single loop.
@@ -36,6 +41,11 @@ struct IAppLoopDelegate
     virtual void onTick(float dt)       = 0;
     virtual void onShutdown()           = 0;
     virtual bool shouldClose() const { return false; }
+    /// Default true preserves the free-running loop every existing host uses.
+    virtual bool wantsContinuousTick() const { return true; }
+    /// Only consulted when wantsContinuousTick() is false; <= 0 means wait
+    /// until an event wakes the loop.
+    virtual double nextWakeSeconds() const { return 0.0; }
 };
 
 class YA_APP_KERNEL_API AppKernel

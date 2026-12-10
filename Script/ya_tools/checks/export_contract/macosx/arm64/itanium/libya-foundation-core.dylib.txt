@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (516) ---
+# --- function (517) ---
 ya::AssetDependencyProducerError::AssetDependencyProducerError(ya::EAssetDependencyProducerError, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::AssetDependencyProducerError::AssetDependencyProducerError(ya::EAssetDependencyProducerError, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::AssetId::generate()
@@ -192,6 +192,7 @@ ya::OsEventPump::pump()
 ya::OsEventPump::queryGlobalMouse()
 ya::OsEventPump::queryMouse()
 ya::OsEventPump::setGlobalMouseOverride(std::__1::optional<ya::FOsMouseQuery>)
+ya::OsEventPump::wait(float)
 ya::OsEventPump::warpGlobalMouse(float, float)
 ya::PerfScopeTimerConditional::PerfScopeTimerConditional(bool, ya::FName, ya::FName, ya::FName)
 ya::PerfScopeTimerConditional::PerfScopeTimerConditional(bool, ya::FName, ya::FName, ya::FName)

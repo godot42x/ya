@@ -5,6 +5,11 @@
 namespace ya
 {
 
+bool SdlEventSource::waitEvents(float timeoutSeconds)
+{
+    return OsEventPump::wait(timeoutSeconds);
+}
+
 void SdlEventSource::pollEvents(const std::function<void(const Event&)>& emit)
 {
     // Injected keys share this callback with SDL, before this frame's logic.

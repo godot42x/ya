@@ -166,6 +166,26 @@ void OsEventPump::pump()
 #endif
 }
 
+bool OsEventPump::wait(float timeoutSeconds)
+{
+#if USE_SDL
+    // SDL_WaitEventTimeout answers "did an event arrive" and is false both on a
+    // timeout and without an event queue. Only the second means this call could
+    // not block; a timeout already slept the whole interval.
+    if (SDL_WasInit(SDL_INIT_EVENTS) == 0) {
+        return false;
+    }
+    const int timeoutMs = timeoutSeconds < 0.0f
+                              ? -1
+                              : static_cast<int>(timeoutSeconds * 1000.0f);
+    (void)SDL_WaitEventTimeout(nullptr, timeoutMs);
+    return true;
+#else
+    (void)timeoutSeconds;
+    return false;
+#endif
+}
+
 void OsEventPump::poll(const std::function<void(const Event&)>& emit)
 {
 #if USE_SDL

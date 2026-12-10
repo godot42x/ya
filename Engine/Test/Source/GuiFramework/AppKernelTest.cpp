@@ -10,6 +10,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <thread>
 
@@ -33,7 +34,7 @@ uint32_t testProcessId()
 #endif
 }
 
-struct CountingDelegate final : public IAppLoopDelegate
+struct CountingDelegate : public IAppLoopDelegate
 {
     int  ticks    = 0;
     int  events   = 0;
@@ -69,6 +70,31 @@ struct DynamicMouseSubscriber
         ++count;
         return true;
     }
+};
+
+struct IdleDelegate final : CountingDelegate
+{
+    float maxDt = 0.0f;
+
+    void onTick(float dt) override
+    {
+        CountingDelegate::onTick(dt);
+        maxDt = std::max(maxDt, dt);
+    }
+    bool wantsContinuousTick() const override { return false; }
+};
+
+struct BlockingEventSource final : IAppEventSource
+{
+    void pollEvents(const std::function<void(const Event&)>&) override {}
+    bool waitEvents(float) override
+    {
+        ++waits;
+        std::this_thread::sleep_for(blockFor);
+        return true;
+    }
+    std::chrono::milliseconds blockFor{1};
+    int                       waits = 0;
 };
 
 } // namespace
@@ -126,6 +152,44 @@ TEST(AppKernelTest, HeadlessLoopHonorsMaxLifetime)
     EXPECT_TRUE(delegate.shutdown);
     // No frame budget was given, so the loop can only have stopped on the clock.
     EXPECT_GT(delegate.ticks, 0);
+}
+
+TEST(AppKernelTest, IdleDelegateBlocksInsteadOfFreeRunning)
+{
+    IdleDelegate       delegate;
+    BlockingEventSource source;
+    AppKernel          kernel({.eventSource = &source}, delegate);
+
+    const int result = kernel.run(AppAutomationRunOptions{.maxLifetimeSeconds = 0.05});
+
+    EXPECT_EQ(result, 0);
+    EXPECT_GT(delegate.ticks, 0);
+    EXPECT_GT(source.waits, 0) << "the idle path must ask the source to block";
+    EXPECT_LT(delegate.ticks, 500) << "an idle loop must not free-run";
+}
+
+TEST(AppKernelTest, IdleWaitStaysOutOfTheFrameDelta)
+{
+    IdleDelegate        delegate;
+    BlockingEventSource source;
+    source.blockFor = std::chrono::milliseconds(40);
+    AppKernel kernel({.eventSource = &source}, delegate);
+
+    (void)kernel.run(AppAutomationRunOptions{.maxLifetimeSeconds = 0.2});
+
+    ASSERT_GT(delegate.ticks, 1);
+    EXPECT_LT(delegate.maxDt, 0.02f) << "each wait blocked 40 ms; a wake-up must not reach onTick as one long frame";
+}
+
+TEST(AppKernelTest, ContinuousDelegateKeepsTheExistingFreeRunningDefault)
+{
+    CountingDelegate delegate;
+    AppKernel        kernel({}, delegate);
+
+    const int result = kernel.run(AppAutomationRunOptions{.maxLifetimeSeconds = 0.05});
+
+    EXPECT_EQ(result, 0);
+    EXPECT_GT(delegate.ticks, 1000) << "the default delegate still ticks continuously";
 }
 
 // The lock tracks a live process, not a file on disk: a second holder is

@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <thread>
 
 namespace ya
 {
@@ -91,6 +92,26 @@ int AppKernel::run(const AppAutomationRunOptions& options)
     auto last   = clock::now();
     int  result = 0;
     do {
+        // Idle contract: a delegate with nothing to do must not spin, and the
+        // time it spent waiting never lands in dt -- a wake-up does not look
+        // like a long frame to animation.
+        if (!_delegate.wantsContinuousTick()) {
+            const auto   idleStart = clock::now();
+            const double wake      = _delegate.nextWakeSeconds();
+            const float  timeout   = wake > 0.0 ? static_cast<float>(wake) : -1.0f;
+            const bool   blocked   = _config.eventSource && _config.eventSource->waitEvents(timeout);
+            if (!blocked) {
+                // Source cannot block (scripted / headless / no video): sleep
+                // rather than free-run. Bounded so events still get serviced.
+                const auto wait = timeout > 0.0f
+                    ? std::chrono::duration_cast<std::chrono::milliseconds>(
+                          std::chrono::duration<float>(timeout))
+                    : std::chrono::milliseconds(1);
+                std::this_thread::sleep_for(wait);
+            }
+            last += clock::now() - idleStart;
+        }
+
         const auto now   = clock::now();
         const float dt   = std::max(0.0001f,
                                     std::chrono::duration<float>(now - last).count());
