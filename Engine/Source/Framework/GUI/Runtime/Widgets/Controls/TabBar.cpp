@@ -114,20 +114,23 @@ bool UITabButton::handleInputEvent(const Event& event, const WidgetEventContext&
         switch (keyEvent._keyCode) {
         case EKey::Left:
         case EKey::Up:
-            if (_onNavigate) {
-                _onNavigate(-1);
+            // Navigation moves the selection, which may swap the tab strip's content
+            // and reset this callback while it runs: copy in the condition.
+            if (const auto onNavigate = _onNavigate) {
+                onNavigate(-1);
             }
             return true;
         case EKey::Right:
         case EKey::Down:
-            if (_onNavigate) {
-                _onNavigate(1);
+            // Same snapshot rule as the left/up branch above.
+            if (const auto onNavigate = _onNavigate) {
+                onNavigate(1);
             }
             return true;
         case EKey::Enter:
         case EKey::Space:
-            if (_onActivated) {
-                _onActivated();
+            if (const auto onActivated = _onActivated) {
+                onActivated();
             }
             return true;
         default:
@@ -144,14 +147,14 @@ bool UITabButton::handleInputEvent(const Event& event, const WidgetEventContext&
         const auto& mouse = static_cast<const MouseButtonPressedEvent&>(event);
         if (mouse.GetMouseButton() == EMouse::Left && _bClosable &&
             containsPoint(closeHitRect(), ctx.logicalPoint)) {
-            if (_onClose) {
-                _onClose();
+            if (const auto onClose = _onClose) {
+                onClose();
             }
             return true;
         }
         if (mouse.GetMouseButton() == EMouse::Right) {
-            if (_onContextMenu) {
-                _onContextMenu(ctx.logicalPoint);
+            if (const auto onContextMenu = _onContextMenu) {
+                onContextMenu(ctx.logicalPoint);
             }
             return true;
         }
@@ -194,7 +197,11 @@ bool UITabButton::handleInputEvent(const Event& event, const WidgetEventContext&
         if (WidgetTree* tree = getTree()) {
             tree->releasePointerCapture(this);
         }
-        _onDragArmed();
+        // Arming the drag hands the strip to the dock session, which may rebuild
+        // the tabs and this button's callbacks.
+        if (const auto onDragArmed = _onDragArmed) {
+            onDragArmed();
+        }
         return true;
     }
     if (eventType == EEvent::MouseButtonReleased && _bPressed) {
@@ -204,16 +211,20 @@ bool UITabButton::handleInputEvent(const Event& event, const WidgetEventContext&
         if (WidgetTree* tree = getTree()) {
             tree->releasePointerCapture(this);
         }
-        if (!bDidReorder && _onActivated) {
-            _onActivated();
+        if (!bDidReorder) {
+            // The reorder flag was read into a local above; the handler still gets a
+            // copy in the condition because it may rebuild the strip.
+            if (const auto onActivated = _onActivated) {
+                onActivated();
+            }
         }
         return true;
     }
 
     switch (eventType) {
     case EEvent::MouseButtonPressed:
-        if (_onActivated) {
-            _onActivated();
+        if (const auto onActivated = _onActivated) {
+            onActivated();
         }
         return true;
     case EEvent::MouseMoved:
@@ -240,15 +251,17 @@ UITabButton* UITabBar::addTab(const std::string& label)
         button->_onDragArmed = [this, button = button.get()]()
         {
             const int index = indexOfTab(button);
-            if (index >= 0 && index < static_cast<int>(_tabs.size()) && _onTabDragBegin) {
-                _onTabDragBegin(index, _tabs[static_cast<size_t>(index)]->_label);
+            if (index >= 0 && index < static_cast<int>(_tabs.size())) {
+                if (const auto onTabDragBegin = _onTabDragBegin) {
+                    onTabDragBegin(index, _tabs[static_cast<size_t>(index)]->_label);
+                }
             }
         };
     }
     button->_onContextMenu = [this, index](const glm::vec2& logicalPoint)
     {
-        if (_onTabContextMenu) {
-            _onTabContextMenu(index, logicalPoint);
+        if (const auto onTabContextMenu = _onTabContextMenu) {
+            onTabContextMenu(index, logicalPoint);
         }
     };
 
@@ -291,8 +304,13 @@ void UITabBar::clearTabs()
 void UITabBar::selectTab(int index)
 {
     syncSelectedTab(index);
-    if (_selectedIndex >= 0 && _onTabSelected) {
-        _onTabSelected(_selectedIndex);
+    if (_selectedIndex >= 0) {
+        // The handler swaps the panel subtree, which may rebuild the strip and reset
+        // this callback while it runs: both values are copied before the call.
+        const int selectedIndex = _selectedIndex;
+        if (const auto onTabSelected = _onTabSelected) {
+            onTabSelected(selectedIndex);
+        }
     }
 }
 
@@ -386,8 +404,8 @@ bool UITabBar::handleInputEvent(const Event& event, const WidgetEventContext& ct
     }
     const auto& mouse = static_cast<const MouseButtonPressedEvent&>(event);
     if (mouse.GetMouseButton() == EMouse::Right) {
-        if (_onTabContextMenu) {
-            _onTabContextMenu(-1, ctx.logicalPoint);
+        if (const auto onTabContextMenu = _onTabContextMenu) {
+            onTabContextMenu(-1, ctx.logicalPoint);
         }
         return true;
     }
@@ -402,7 +420,9 @@ bool UITabBar::handleInputEvent(const Event& event, const WidgetEventContext& ct
         _bHasLastEmptyPress   = true;
         if (bOsDouble || bTimedDouble) {
             _bHasLastEmptyPress = false;
-            _onStripDoubleClick();
+            if (const auto onStripDoubleClick = _onStripDoubleClick) {
+                onStripDoubleClick();
+            }
             return true;
         }
         return false;
@@ -448,8 +468,11 @@ void UITabBar::reorderDraggedTab(UITabButton& button, const glm::vec2& point)
     if (hover < 0 || hover == from) {
         return;
     }
-    if (_onTabReordered) {
-        _onTabReordered(from, hover);
+    // The drag session's own bookkeeping (from/hover) is what orders the strip, so
+    // the callback runs before the move: a handler that rebuilds the tabs leaves
+    // the move a bounds-checked no-op.
+    if (const auto onTabReordered = _onTabReordered) {
+        onTabReordered(from, hover);
     }
     moveTabVisual(from, hover);
 }
@@ -475,8 +498,8 @@ void UITabBar::rebindTabCallbacks()
         _tabs[static_cast<size_t>(i)]->_onActivated = [this, index]() { selectTab(index); };
         _tabs[static_cast<size_t>(i)]->_onContextMenu = [this, index](const glm::vec2& logicalPoint)
         {
-            if (_onTabContextMenu) {
-                _onTabContextMenu(index, logicalPoint);
+            if (const auto onTabContextMenu = _onTabContextMenu) {
+                onTabContextMenu(index, logicalPoint);
             }
         };
         if (_bDraggableTabs) {
@@ -484,8 +507,10 @@ void UITabBar::rebindTabCallbacks()
             button->_onDragArmed = [this, button]()
             {
                 const int current = indexOfTab(button);
-                if (current >= 0 && current < tabCount() && _onTabDragBegin) {
-                    _onTabDragBegin(current, _tabs[static_cast<size_t>(current)]->_label);
+                if (current >= 0 && current < tabCount()) {
+                    if (const auto onTabDragBegin = _onTabDragBegin) {
+                        onTabDragBegin(current, _tabs[static_cast<size_t>(current)]->_label);
+                    }
                 }
             };
         }

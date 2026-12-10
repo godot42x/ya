@@ -614,8 +614,9 @@ void UIDockFloatingWindow::paintSelf(UIFrameBuilder& builder)
 
 void UIDockFloatingWindow::beginWindowMove()
 {
-    if (_onActivated) {
-        _onActivated();
+    // Activation hands control to the dock host, which may rebuild this window.
+    if (const auto onActivated = _onActivated) {
+        onActivated();
     }
     if (WidgetTree* tree = getTree()) {
         _bTitlePressed = false;

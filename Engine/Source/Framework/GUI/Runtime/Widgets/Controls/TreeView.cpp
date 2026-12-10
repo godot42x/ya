@@ -82,8 +82,11 @@ struct FTreeViewReorderDragDrop
             if (rowIndex >= static_cast<int>(rows.size())) {
                 return;
             }
-            if (tree->_onReorder) {
-                tree->_onReorder(fromId, rows[static_cast<size_t>(rowIndex)].node->id, mode);
+            if (const auto onReorder = tree->_onReorder) {
+                // The row list is the handler's to rebuild; copy the target id
+                // before the call.
+                const std::string toId = rows[static_cast<size_t>(rowIndex)].node->id;
+                onReorder(fromId, toId, mode);
             }
         };
         drop->setHighlightState = [](UIElement& owner, bool bHighlight)
@@ -221,8 +224,12 @@ void UITreeView::toggleExpanded(const std::string& id)
     ref->set(bNext);
     markLayoutDirty();
     markPaintDirty();
-    if (_onToggleExpanded) {
-        _onToggleExpanded(id, bNext);
+    // Callers pass an id that lives in the row list (the arrow gesture passes
+    // `row.node->id`), and expanding a row may rebuild that list before the handler
+    // returns. The condition copies the handler; the id copy is this transition's.
+    if (const auto onToggleExpanded = _onToggleExpanded) {
+        const std::string expandedId = id;
+        onToggleExpanded(expandedId, bNext);
     }
 }
 
@@ -633,12 +640,15 @@ bool UITreeView::handleInputEvent(const Event& event, const WidgetEventContext& 
                 if (_selectedId) {
                     _selectedId->set(nodeId);
                 }
-                if (_onSelectionChanged) {
-                    _onSelectionChanged(nodeId);
+                if (const auto onSelectionChanged = _onSelectionChanged) {
+                    onSelectionChanged(nodeId);
                 }
             }
-            if (_onContextMenu) {
-                _onContextMenu(nodeId, ctx.logicalPoint);
+            // Snapshot: `nodeId` is already a copy (the selection handler above may
+            // have rebuilt the rows), and the context menu is the gesture that can
+            // rewrite the tree, so it runs last.
+            if (const auto onContextMenu = _onContextMenu) {
+                onContextMenu(nodeId, ctx.logicalPoint);
                 return true;
             }
             return false;
@@ -654,8 +664,9 @@ bool UITreeView::handleInputEvent(const Event& event, const WidgetEventContext& 
         if (_rowToggle.bEnabled && onRowToggle(ctx.logicalPoint, rowIndex)) {
             // The toggle is its own gesture: it flips the presenter state and
             // must not select the row or start a reorder drag.
-            if (_rowToggle.onToggled) {
-                _rowToggle.onToggled(row.node->id);
+            if (const auto onToggled = _rowToggle.onToggled) {
+                const std::string toggledId = row.node->id;
+                onToggled(toggledId);
             }
         }
         else if (!row.node->children.empty() && onArrow(ctx.logicalPoint, row)) {
@@ -665,8 +676,9 @@ bool UITreeView::handleInputEvent(const Event& event, const WidgetEventContext& 
             if (_selectedId) {
                 _selectedId->set(row.node->id);
             }
-            if (_onSelectionChanged) {
-                _onSelectionChanged(row.node->id);
+            if (const auto onSelectionChanged = _onSelectionChanged) {
+                const std::string selectedId = row.node->id;
+                onSelectionChanged(selectedId);
             }
             if (_bReorderable && row.node->bEnabled) {
                 _pressRowId = row.node->id;

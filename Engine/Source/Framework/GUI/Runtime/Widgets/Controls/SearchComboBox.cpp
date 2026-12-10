@@ -48,8 +48,8 @@ void UISearchComboBox::openFilteredMenu()
                                             _selectedIndex = index;
                                             _filter.clear();
                                             invalidateProperty(EUIPropertyImpact::Paint);
-                                            if (_onSelectionChanged) {
-                                                _onSelectionChanged(index);
+                                            if (const auto onSelectionChanged = _onSelectionChanged) {
+                                                onSelectionChanged(index);
                                             }
                                             closeMenu();
                                         }});

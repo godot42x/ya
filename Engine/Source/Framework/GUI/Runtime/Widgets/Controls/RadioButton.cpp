@@ -49,8 +49,10 @@ bool UIRadioButton::handleInputEvent(const Event& event, const WidgetEventContex
     if (eventType == EEvent::KeyPressed) {
         const auto& keyEvent = static_cast<const KeyPressedEvent&>(event);
         if (!keyEvent.bRepeat && (keyEvent._keyCode == EKey::Enter || keyEvent._keyCode == EKey::Space)) {
-            if (_onSelect) {
-                _onSelect(this);
+            // The handler may reset `_onSelect` while it runs; the condition copy
+            // keeps the executing closure alive.
+            if (const auto onSelect = _onSelect) {
+                onSelect(this);
             }
             return true;
         }
@@ -58,8 +60,9 @@ bool UIRadioButton::handleInputEvent(const Event& event, const WidgetEventContex
     }
 
     if (eventType == EEvent::MouseButtonPressed) {
-        if (_onSelect) {
-            _onSelect(this);
+        // Same snapshot rule as the keyboard branch above.
+        if (const auto onSelect = _onSelect) {
+            onSelect(this);
         }
         return true;
     }

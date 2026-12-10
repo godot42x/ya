@@ -79,9 +79,11 @@
   `_onDoubleClick` 就只剩 nullptr，双击手势整条丢失。
   反过来，有些读**必须**留到调用之后：`UITreeView` 右键分支先跑 `_onSelectionChanged` 再读
   `_onContextMenu`（菜单内容由选择结果决定），左键在选择回调之后才读 `_bReorderable`——这是
-  「刻意 live 读」，不是漏拷，改序会改变语义。读序用例在
-  `Engine/Test/Source/GuiFramework/SelectableRowSnapshotTest.cpp`（activation 清掉兄弟槽后双击仍送达、
-  handler 重设自己时调用点副本保活）；单槽位先拷再调的用例在同目录 `GuiHandlerLifetimeTest.cpp`。
+  「刻意 live 读」，不是漏拷，改序会改变语义。逐槽位证据（每个槽位一条 GREEN + 内嵌 RED 控制，
+  RED 就是旧形态直接对成员调用）：`Engine/Test/Source/GuiFramework/HandlerSnapshotEvidenceTest.cpp`，
+  35 条覆盖 19 类控件的键盘/指针/菜单/标签页/树/表格路径；读序专项在
+  `Engine/Test/Source/GuiFramework/SelectableRowSnapshotTest.cpp`；单槽位补充用例在同目录
+  `GuiHandlerLifetimeTest.cpp`。
 - 通知列表（Dock 会话等）：`FDockContext` 的 listener 列表与 `MulticastDelegate::broadcast` 同一形状——
   **调用表是通知入口那一刻的表**：中途 `appendOnDockUpdated` 进来的 listener 本轮不跑、下一轮才跑；
   遍历永远走快照（range-for 活 vector 时一次 `push_back` 就让迭代器失效，是 UB）；快照持有闭包副本，

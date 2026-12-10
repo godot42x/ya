@@ -49,8 +49,10 @@ void UIMenuBarItem::paintSelf(UIFrameBuilder& builder)
 void UIMenuBarItem::onPointerEnter()
 {
     _bHovered = true;
-    if (_onHoveredEnter) {
-        _onHoveredEnter(this);
+    // Entering an item while a menu is open switches menus, and the handler may
+    // rebuild the bar (which resets this callback): copy in the condition.
+    if (const auto onHoveredEnter = _onHoveredEnter) {
+        onHoveredEnter(this);
     }
 }
 
@@ -75,8 +77,10 @@ bool UIMenuBarItem::handleInputEvent(const Event& event, const WidgetEventContex
     if (eventType == EEvent::KeyPressed) {
         const auto& keyEvent = static_cast<const KeyPressedEvent&>(event);
         if (!keyEvent.bRepeat && (keyEvent._keyCode == EKey::Enter || keyEvent._keyCode == EKey::Space)) {
-            if (_onActivate) {
-                _onActivate();
+            // Opening the menu runs host code (and rebuilds overlays), which may
+            // reset this item's callback while it is running: copy in the condition.
+            if (const auto onActivate = _onActivate) {
+                onActivate();
             }
             return true;
         }
@@ -90,8 +94,9 @@ bool UIMenuBarItem::handleInputEvent(const Event& event, const WidgetEventContex
 
     switch (eventType) {
     case EEvent::MouseButtonPressed:
-        if (_onActivate) {
-            _onActivate();
+        // Same snapshot rule as the key branch above.
+        if (const auto onActivate = _onActivate) {
+            onActivate();
         }
         return true;
     case EEvent::MouseMoved:
@@ -145,8 +150,10 @@ UIMenuBarItem* UIMenuBar::addItem(const std::string& label, std::function<std::s
             closeOpenMenu();
             return;
         }
-        if (item->_onActivate) {
-            item->_onActivate();
+        // This hover path replaces the open menu, and the callback may rebuild the
+        // bar item it is reached through: copy in the condition.
+        if (const auto onActivate = item->_onActivate) {
+            onActivate();
         }
     };
     addDetachedChild(item);

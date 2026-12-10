@@ -63,6 +63,9 @@ struct YA_GUI_API UISplitPane : public UIElement, public UIStyledWidget<UISplitP
     void setMinSecondExtent(float value) { _splitLayout.setMinSecondExtent(value); }
     void setDividerThickness(float value) { _splitLayout.setDividerThickness(value); }
     void setSplitRatioChangedCallback(std::function<void(float)> callback) { _onSplitRatioChanged = std::move(callback); }
+    /// The installed callback, for readers that need to wrap or prove it (the
+    /// handler-lifetime evidence suite invokes it in its RED arm).
+    [[nodiscard]] const std::function<void(float)>& splitRatioChangedCallback() const { return _onSplitRatioChanged; }
     void setPadding(glm::vec2 value) { _splitLayout.setPadding(value); }
     [[nodiscard]] ESplitOrientation getOrientation() const { return _splitLayout.getOrientation(); }
     [[nodiscard]] float getSplitRatio() const { return _splitLayout.getSplitRatio(); }

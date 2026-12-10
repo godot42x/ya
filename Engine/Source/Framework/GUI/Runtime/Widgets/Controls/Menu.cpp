@@ -171,8 +171,12 @@ bool UIMenuItem::handleInputEvent(const Event& event, const WidgetEventContext& 
         if (!_bEnabled) {
             return true;
         }
-        if (bPointInside && !_bHighlighted && _onHovered) {
-            _onHovered(this);
+        if (bPointInside && !_bHighlighted) {
+            // A hover that opens a submenu or switches to another menu bar entry
+            // reconfigures this menu; the condition copy keeps the closure alive.
+            if (const auto onHovered = _onHovered) {
+                onHovered(this);
+            }
         }
         return true;
     case EEvent::MouseButtonPressed:
@@ -183,8 +187,9 @@ bool UIMenuItem::handleInputEvent(const Event& event, const WidgetEventContext& 
             return true;
         }
         if (_bShowsSubmenu) {
-            if (_onHovered) {
-                _onHovered(this);
+            // Same snapshot rule as the hover branch above.
+            if (const auto onHovered = _onHovered) {
+                onHovered(this);
             }
             return true;
         }
@@ -400,14 +405,16 @@ void UIMenu::activateHighlighted()
         return;
     }
     if (item && item->_bShowsSubmenu) {
-        if (item->_onHovered) {
-            item->_onHovered(item);
+        // Opening the submenu reconfigures this menu's items: copy in the condition.
+        if (const auto onHovered = item->_onHovered) {
+            onHovered(item);
         }
         return;
     }
-    if (item && item->_onAction) {
-        const auto action = item->_onAction;
-        action();
+    if (item) {
+        if (const auto action = item->_onAction) {
+            action();
+        }
     }
 }
 
@@ -492,9 +499,12 @@ bool UIMenu::handleInputEvent(const Event& event, const WidgetEventContext& ctx)
         case EKey::Right:
             if (_highlightIndex >= 0 && _highlightIndex < static_cast<int>(_items.size())) {
                 UIMenuItem* item = _items[static_cast<size_t>(_highlightIndex)];
-                if (item && item->_bShowsSubmenu && item->_onHovered) {
-                    item->_onHovered(item);
-                    return true;
+                if (item && item->_bShowsSubmenu) {
+                    // Opening the submenu reconfigures this menu's items.
+                    if (const auto onHovered = item->_onHovered) {
+                        onHovered(item);
+                        return true;
+                    }
                 }
             }
             return false;

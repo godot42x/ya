@@ -33,8 +33,12 @@ void UIComboBox::setSelectedIndex(int index, bool bNotify)
     _selectedIndex = index;
     _bMixed        = false;
     markPaintDirty();
-    if (bNotify && index >= 0 && _onSelectionChanged) {
-        _onSelectionChanged(index);
+    if (bNotify && index >= 0) {
+        // The handler may reset `_onSelectionChanged` while it runs; the condition
+        // copy keeps the executing closure alive.
+        if (const auto onSelectionChanged = _onSelectionChanged) {
+            onSelectionChanged(index);
+        }
     }
 }
 

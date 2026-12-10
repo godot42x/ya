@@ -327,8 +327,10 @@ bool UITableGrid::handleInputEvent(const Event& event, const WidgetEventContext&
         if (_selectedId && _rows && static_cast<size_t>(row) < _rows->size()) {
             _selectedId->set(_rows->get(static_cast<size_t>(row)).id);
         }
-        if (_onSelectionChanged) {
-            _onSelectionChanged(row);
+        // The handler may rebuild the rows (and this table) while it runs; copy in
+        // the condition so the executing closure stays alive.
+        if (const auto onSelectionChanged = _onSelectionChanged) {
+            onSelectionChanged(row);
         }
         return true;
     }
