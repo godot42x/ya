@@ -174,6 +174,53 @@ TEST(DeclarativeContractTest, DslNodesAreAnonymousUnlessIdentityIsRequested)
     EXPECT_EQ(root->getChildren()[2]->_name, "panel_id");
 }
 
+// The builder setters below delegate to the control. A direct field write skipped
+// what the control's setter owns: the range check, the mixed-state reset and the
+// paint invalidation of an already-mounted widget.
+TEST(DeclarativeContractTest, ComboBoxBuilderSelectionIsCheckedAgainstTheItems)
+{
+    auto combo = ui::comboBox("ClampCombo").setItems({"a", "b"}).setSelectedIndex(7);
+
+    EXPECT_EQ(combo.widget()._selectedIndex, -1);
+    EXPECT_TRUE(combo.widget().currentLabel().empty());
+}
+
+TEST(DeclarativeContractTest, ComboBoxBuilderSelectionClearsTheMixedFlag)
+{
+    auto combo = ui::comboBox("MixedCombo").setItems({"a", "b"});
+    combo.widget().setMixed(true);
+
+    (void)combo.setSelectedIndex(1);
+
+    EXPECT_FALSE(combo.widget().isMixed());
+    EXPECT_EQ(combo.widget().currentLabel(), "b");
+}
+
+TEST(DeclarativeContractTest, CheckBoxBuilderSetCheckedMarksAMountedWidgetDirty)
+{
+    WidgetTree tree({.width = 200, .height = 100});
+    auto       form = ui::column("CheckForm");
+    auto       box  = ui::checkBox("BuildCheck").setChecked(false);
+    form.child(box);   // lvalue mount: the builder stays usable
+    FCanvasSlotArgs slot;
+    slot.fixedSize = {120.0f, 24.0f};
+    (void)tree.attachToLayer(WidgetTree::ELayer::Content, std::move(form).release(), slot);
+    tree.layout();
+
+    box.share()->clearPaintDirty();
+    (void)box.setChecked(true);
+
+    EXPECT_TRUE(box.share()->isChecked());
+    EXPECT_TRUE(box.share()->isPaintDirty());
+}
+
+TEST(DeclarativeContractTest, ScrollViewportBuilderCarriesTheScrollStep)
+{
+    auto scroll = std::move(ui::scroll("Scroll").setScrollStep(26.0f)).release();
+    ASSERT_NE(scroll, nullptr);
+    EXPECT_FLOAT_EQ(static_cast<UIScrollViewport*>(scroll.get())->getScrollStep(), 26.0f);
+}
+
 TEST(DeclarativeContractTest, FragmentsAndConstructionConditionalsFlattenIntoTheParent)
 {
     WidgetTree tree({.width = 320, .height = 200});

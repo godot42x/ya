@@ -327,13 +327,15 @@ class UICheckBoxWidgetBuilder final : public TUIWidgetChildrenBuilder<UICheckBox
 
     [[nodiscard]] UICheckBoxWidgetBuilder& setChecked(bool value) &
     {
-        _widget->_bChecked = value;
+        // UICheckBox::setChecked is construct-safe: it never dispatches the
+        // changed handler, and it dirties paint if the builder is already mounted.
+        _widget->setChecked(value);
         return *this;
     }
 
     [[nodiscard]] UICheckBoxWidgetBuilder&& setChecked(bool value) &&
     {
-        _widget->_bChecked = value;
+        _widget->setChecked(value);
         return std::move(*this);
     }
 
@@ -558,13 +560,15 @@ class UIComboBoxWidgetBuilder final : public TUIWidgetBuilder<UIComboBox, UIComb
 
     [[nodiscard]] UIComboBoxWidgetBuilder& setSelectedIndex(int value) &
     {
-        _widget->_selectedIndex = value;
+        // The widget clamps, clears mixed state and dirties paint; a build-time
+        // assignment is presentation, not an edit notification.
+        _widget->setSelectedIndex(value, /*bNotify=*/false);
         return *this;
     }
 
     [[nodiscard]] UIComboBoxWidgetBuilder&& setSelectedIndex(int value) &&
     {
-        _widget->_selectedIndex = value;
+        _widget->setSelectedIndex(value, /*bNotify=*/false);
         return std::move(*this);
     }
 

@@ -496,6 +496,18 @@ class UIScrollViewportWidgetBuilder final : public TUIWidgetChildrenBuilder<UISc
         return std::move(*this);
     }
 
+    [[nodiscard]] UIScrollViewportWidgetBuilder& setScrollStep(float value) &
+    {
+        _widget->setScrollStep(value);
+        return *this;
+    }
+
+    [[nodiscard]] UIScrollViewportWidgetBuilder&& setScrollStep(float value) &&
+    {
+        _widget->setScrollStep(value);
+        return std::move(*this);
+    }
+
     // A scroll viewport owns both axes; child intent is expressed by its content slot.
     // The using keeps the plain child(node) overloads visible, since declaring
     // any child() here would otherwise hide the base set.
