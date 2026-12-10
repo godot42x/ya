@@ -2,6 +2,7 @@
 
 #include "Render3D/Deferred/DeferredAttachmentFormats.h"
 #include "RHI/Core/DescriptorSet.h"
+#include "RHI/IndexedTextureSampling.h"
 #include "RHI/Core/Pipeline.h"
 #include "Render3D/Material/UnlitMaterial.h"
 #include "Render3D/Pipelines/DebugSkinning.h"
@@ -113,6 +114,7 @@ struct YA_RENDER_3D_API ViewOverlayStage : public IRenderStage
 
     stdptr<IGraphicsPipeline>    _billboardPipeline;
     stdptr<IPipelineLayout>      _billboardPPL;
+    indexed_texture::TableLayout _billboardTable;
     stdptr<IDescriptorSetLayout> _billboardFrameDSL;
     stdptr<IDescriptorSetLayout> _billboardTextureDSL;
     Mesh* _billboardMesh = nullptr;
@@ -162,7 +164,8 @@ struct YA_RENDER_3D_API ViewOverlayStage : public IRenderStage
     [[nodiscard]] const DebugSkinning& getDebugSkinning() const { return _debugSkinning; }
     [[nodiscard]] stdptr<IDescriptorSetLayout> getBillboardFrameDSL() const { return _billboardFrameDSL; }
     [[nodiscard]] stdptr<IDescriptorSetLayout> getBillboardTextureDSL() const { return _billboardTextureDSL; }
-    static constexpr uint32_t kBillboardTextureCount = 16;
+    /// The billboard texture table's capacity and encoding, chosen once at init.
+    [[nodiscard]] uint32_t billboardTextureCount() const { return _billboardTable.capacity; }
 
   private:
     void initSkybox(stdptr<IDescriptorSetLayout> skyboxFrameDSL);

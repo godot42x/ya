@@ -403,6 +403,29 @@ void GLRender::deriveCapabilities()
     _capabilities.meshShader               = false;
     _capabilities.taskShader               = false;
 
+    // The indexed-texture budget from what the device reports. GL never claims
+    // non-uniform sampler-array indexing: the generated constant switch is legal
+    // on every context this backend meets (and is the only legal form on ES).
+    {
+        GLint limit = 0;
+        glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &limit);
+        const auto fragmentSamplers = static_cast<uint32_t>(limit);
+        glGetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &limit);
+        const auto combinedSamplers = static_cast<uint32_t>(limit);
+        _capabilities.indexedTextures = {
+            .maxStageSamplers      = fragmentSamplers,
+            .maxStageSampledImages = fragmentSamplers,
+            .maxStageResources     = fragmentSamplers,
+            .maxSetSamplers        = combinedSamplers,
+            .maxSetSampledImages   = combinedSamplers,
+            .maxCombinedSamplers   = combinedSamplers,
+        };
+        const auto indexedProfile = _capabilities.indexedTextures.select();
+        YA_CORE_INFO("Indexed textures: supported=false enabled=false stageSamplers={} combinedSamplers={} profile={}",
+                     fragmentSamplers, combinedSamplers,
+                     indexedProfile ? indexed_texture::info(*indexedProfile).name : "unavailable");
+    }
+
     // The one mip reduction this backend implements is a linear blit chain (glBlitFramebuffer with
     // GL_LINEAR), not the built-in helper's unspecified filter. Claim it here; the check below warns if
     // the reference colour format cannot actually be reduced, so the claim is verified at boot rather

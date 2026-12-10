@@ -1769,7 +1769,9 @@ def _process_one_slang(
             material_path.unlink()
         if authoring_path.exists():
             authoring_path.unlink()
-        return
+        # A skip is a completed input, not a failed one: the caller records a
+        # falsy return as "failed to compile".
+        return True
 
     # Authoring params do not need reflection JSON, so declaration-only files
     # can produce them even though they have no shader entry. Rewrite only when

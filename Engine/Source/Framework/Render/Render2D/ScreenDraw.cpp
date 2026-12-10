@@ -91,7 +91,8 @@ std::vector<VertexAttribute> buildScreenVertexAttributes()
 GraphicsPipelineCreateInfo buildScreenPipelineCI(IPipelineLayout*   pipelineLayout,
                                                  const std::string& label,
                                                  EFormat::T         colorFormat,
-                                                 EFormat::T         depthFormat)
+                                                 EFormat::T         depthFormat,
+                                                 indexed_texture::Profile textureProfile)
 {
     return GraphicsPipelineCreateInfo{
         .subPassRef            = 0,
@@ -112,7 +113,7 @@ GraphicsPipelineCreateInfo buildScreenPipelineCI(IPipelineLayout*   pipelineLayo
             .vertexBufferDescs = {VertexBufferDescription{.slot = 0, .pitch = sizeof(ScreenVertex)}},
             .vertexAttributes  = buildScreenVertexAttributes(),
             .defines = {
-                std::format("TEXTURE_SET_SIZE {}", kScreenTextureSetSize),
+                std::format("{} {}", indexed_texture::kProfileDefine, static_cast<uint32_t>(textureProfile)),
                 std::format("SAMPLE_MODE_COVERAGE {}", static_cast<uint32_t>(EScreenTextureSampleMode::Coverage)),
                 std::format("SAMPLE_MODE_SDF {}", static_cast<uint32_t>(EScreenTextureSampleMode::Sdf)),
                 std::format("SAMPLE_MODE_OPAQUE {}", static_cast<uint32_t>(EScreenTextureSampleMode::Opaque)),
@@ -157,7 +158,7 @@ GraphicsPipelineCreateInfo buildScreenPipelineCI(IPipelineLayout*   pipelineLayo
     };
 }
 
-PipelineLayoutDesc screenPipelineLayoutDesc()
+PipelineLayoutDesc screenPipelineLayoutDesc(uint32_t textureSetSize)
 {
     return PipelineLayoutDesc{
         .pushConstants        = {},
@@ -176,7 +177,7 @@ PipelineLayoutDesc screenPipelineLayoutDesc()
                 .bindings = {DescriptorSetLayoutBinding{
                     .binding         = 0,
                     .descriptorType  = EPipelineDescriptorType::CombinedImageSampler,
-                    .descriptorCount = kScreenTextureSetSize,
+                    .descriptorCount = textureSetSize,
                     .stageFlags      = EShaderStage::Fragment,
                 }},
             },
@@ -196,11 +197,23 @@ void ScreenDrawPipelines::init(IRender* render, EScreenIndexStrategy strategy)
     _render                = render;
     _bDeviceBaseVertexDraw = render != nullptr && render->getCapabilities().baseVertexDraw;
     _indexStrategy         = strategy;
+    // The texture table's capacity and encoding are one device fact, chosen once
+    // here; the descriptor set, the generated shader capacity and the batch slot
+    // plan all read this layout. A device that cannot afford one slot is named,
+    // not silently given a table the shader does not have.
+    if (render != nullptr) {
+        _tableLayout = indexed_texture::selectTableLayout(render->getCapabilities().indexedTextures);
+        if (!_tableLayout) {
+            YA_CORE_ERROR("ScreenDraw: the device cannot afford an indexed texture table "
+                          "(maxStageSamplers={}); no text or sprite can be drawn",
+                          render->getCapabilities().indexedTextures.maxStageSamplers);
+        }
+    }
     // DeviceDefault is a preference, not a demand: a device without base-vertex draws folds the base
     // into the written indices instead, and bBatchLocalIndices() is the one place that answers both
     // halves. A tier that cannot run on this device is refused where the tier table lives
     // (RenderRuntime), before anything reaches the batcher.
-    const PipelineLayoutDesc layoutDesc = screenPipelineLayoutDesc();
+    const PipelineLayoutDesc layoutDesc = screenPipelineLayoutDesc(_tableLayout.capacity);
     _frameUboDSL = IDescriptorSetLayout::create(render, layoutDesc.descriptorSetLayouts[0]);
     _resourceDSL = IDescriptorSetLayout::create(render, layoutDesc.descriptorSetLayouts[1]);
     _pipelineLayout = IPipelineLayout::create(render, "Sprite2D_PipelineLayout", layoutDesc.pushConstants, {_frameUboDSL, _resourceDSL});
@@ -224,6 +237,10 @@ IGraphicsPipeline* ScreenDrawPipelines::prepare(EFormat::T colorFormat, EFormat:
     if (!_render || colorFormat == EFormat::Undefined) {
         return nullptr;
     }
+    if (!_tableLayout.profile) {
+        YA_CORE_ERROR("ScreenDraw::prepare: no indexed texture profile for this device");
+        return nullptr;
+    }
     for (auto& variant : _variants) {
         if (variant.color == colorFormat && variant.depth == depthFormat && variant.pipeline) {
             return variant.pipeline.get();
@@ -234,7 +251,8 @@ IGraphicsPipeline* ScreenDrawPipelines::prepare(EFormat::T colorFormat, EFormat:
         _pipelineLayout.get(),
         depthFormat == EFormat::Undefined ? "Sprite2D_UI_Pipeline" : "Sprite2D_Screen_Pipeline",
         colorFormat,
-        depthFormat));
+        depthFormat,
+        *_tableLayout.profile));
     _variants.push_back(Variant{
         .color    = colorFormat,
         .depth    = depthFormat,
@@ -257,7 +275,7 @@ void ScreenDrawRecorder::init(ScreenDrawPipelines& pipelines)
             .maxSets   = frameCount * 2 + imageSets * 2,
             .poolSizes = {
                 DescriptorPoolSize{.type = EPipelineDescriptorType::UniformBuffer, .descriptorCount = frameCount * 2},
-                DescriptorPoolSize{.type = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = imageSets * kScreenTextureSetSize * 2},
+                DescriptorPoolSize{.type = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = imageSets * pipelines.textureSetSize() * 2},
             },
         });
     ensureResources();
@@ -456,8 +474,8 @@ void ScreenDrawRecorder::updateResources(DescriptorSetHandle dsHandle)
     std::vector<DescriptorImageInfo> imageInfos;
     auto defaultSampler = TextureLibrary::get().getDefaultSampler();
     auto whiteTexture = TextureLibrary::get().getWhiteTexture();
-    imageInfos.reserve(kScreenTextureSetSize);
-    for (uint32_t i = 0; i < kScreenTextureSetSize; ++i) {
+    imageInfos.reserve(_pipelines->textureSetSize());
+    for (uint32_t i = 0; i < _pipelines->textureSetSize(); ++i) {
         if (i < _textureBindings.size()) {
             auto& tb = _textureBindings[i];
             imageInfos.emplace_back(tb.getImageViewHandle(), tb.getSamplerHandle(), EImageLayout::ShaderReadOnlyOptimal);
@@ -485,6 +503,26 @@ ScreenDrawFrameStats ScreenDrawRecorder::record(ScreenDrawList& list, const Scre
     ScreenDrawFrameStats stats{};
     if (!target.cmd || !_pipelines) {
         return stats;
+    }
+    // The table samples Sampler2D entries. A cube, 3D or layered texture cannot
+    // be one; name the offending texture and refuse the frame instead of
+    // binding a view whose dimensionality the shader cannot address (the
+    // historical page sentinel silently sampled a white fallback instead).
+    for (const Ptr<Texture>& texture : list.textures) {
+        if (!texture) {
+            continue;
+        }
+        const auto resource = texture->getResourceShared();
+        if (!resource) {
+            continue;
+        }
+        const ImageCreateInfo& image = resource->desc.image;
+        if (image.extent.depth > 1 || image.arrayLayers > 1 ||
+            (image.flags & EImageCreateFlag::CubeCompatible) != 0) {
+            YA_CORE_ERROR("ScreenDraw: texture '{}' is not a 2D single-layer texture; the screen table "
+                          "samples Sampler2D entries (use a 2D table entry)", texture->getLabel());
+            return stats;
+        }
     }
     list.seal();
     YA_CORE_ASSERT(_pipeline != nullptr && _colorFormat == target.colorFormat,
@@ -518,7 +556,7 @@ ScreenDrawFrameStats ScreenDrawRecorder::record(ScreenDrawList& list, const Scre
         spans,
         static_cast<uint32_t>(ScreenDrawPipelines::MaxVertexCount),
         static_cast<uint32_t>(ScreenDrawPipelines::MaxIndexCount),
-        kScreenTextureSetSize);
+        _pipelines->textureSetSize());
 
     // One device fact decides how every batch below is written and drawn, and the pipeline group
     // read it once when it was built. A backend without base-vertex draws gets the base folded

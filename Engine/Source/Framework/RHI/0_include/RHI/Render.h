@@ -2,6 +2,7 @@
 
 #include "Core/Base.h"
 #include "RHI/RenderDefines.h"
+#include "RHI/IndexedTextureSampling.h"
 #include "RHI/Core/GpuMemoryStats.h"
 #include "RHI/Core/MipGeneration.h"
 #include "RHI/Core/RenderSurfaceContext.h"
@@ -51,6 +52,10 @@ struct TextureFormatSupportInfo
 
 struct RenderCapabilities
 {
+    /// The indexed-texture sampling budget and non-uniform-index support. The
+    /// profile chosen from this is a program layout fact (capacity + encoding),
+    /// so it must be read at pipeline creation, never on the draw path.
+    indexed_texture::Capabilities indexedTextures;
     bool geometryShader      = false;
     bool computeShader       = false;
     bool storageBuffer       = false;

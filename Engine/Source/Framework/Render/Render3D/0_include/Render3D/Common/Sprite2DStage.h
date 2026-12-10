@@ -5,6 +5,8 @@
 #include "RHI/Core/DescriptorSet.h"
 #include "RHI/Core/FrameUploadArena.h"
 #include "RHI/Core/Pipeline.h"
+#include "RHI/IndexedTextureSampling.h"
+#include "RHI/IndexedTextureSampling.h"
 
 #include "Sprite2DWorld.slang.h"
 
@@ -42,9 +44,10 @@ struct YA_RENDER_3D_API Sprite2DStage : public IRenderStage
     using FrameData = slang_types::Sprite2DWorld::FrameData;
     using Instance  = slang_types::Sprite2DWorld::SpriteInstance;
 
-    /// Textures one batch's table can hold, including the white sentinel in
-    /// slot 0. A texture that does not fit starts a new batch; it is not dropped.
-    static constexpr uint32_t kTextureTableSize = 16;
+    /// The table's capacity and encoding, chosen once at init from the device's
+    /// indexed-texture budget. The descriptor set, the generated shader capacity
+    /// and the batch planner all read this one layout.
+    [[nodiscard]] uint32_t textureTableSize() const { return _tableLayout.capacity; }
 
     Sprite2DStage() : IRenderStage("SceneSprites") {}
 
@@ -89,6 +92,7 @@ struct YA_RENDER_3D_API Sprite2DStage : public IRenderStage
 
     IRender* _render = nullptr;
 
+    indexed_texture::TableLayout _tableLayout;
     stdptr<IDescriptorSetLayout> _frameDSL;
     stdptr<IDescriptorSetLayout> _textureDSL;
     stdptr<IPipelineLayout>      _pipelineLayout;

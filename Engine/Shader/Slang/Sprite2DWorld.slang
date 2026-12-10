@@ -11,10 +11,7 @@
 
 #include "Common/Limits.slang"
 #include "Common/VertexInput.slang"
-
-#ifndef TEXTURE_SET_SIZE
-#define TEXTURE_SET_SIZE 16
-#endif
+#include "Common/IndexedTextureSampling.slang"
 
 struct FrameData
 {
@@ -23,7 +20,7 @@ struct FrameData
 
 [[vk::binding(0, 0)]] ConstantBuffer<FrameData, Std140DataLayout> uFrame;
 
-[[vk::binding(0, 1)]] Sampler2D uTextures[TEXTURE_SET_SIZE];
+[[vk::binding(0, 1)]] Sampler2D uTextures[YA_INDEXED_TEXTURE_CAPACITY];
 
 // One sprite in the shared-quad instance buffer. [YaVertexInput] is what
 // asks the header generator for the C++ record and SpriteInstanceFields
@@ -89,7 +86,11 @@ SpriteVertexOutput vertWorldMain(
 [shader("fragment")]
 float4 fragWorldMain(SpriteVertexOutput input) : SV_Target
 {
-    float4 color = uTextures[input.textureIndex].Sample(input.texCoord) * input.tint;
+    // Gradients belong to this uniform point; a branch or discard before the
+    // sample would make the implicit derivatives undefined.
+    float2 dx    = ddx(input.texCoord);
+    float2 dy    = ddy(input.texCoord);
+    float4 color = sampleIndexedTexture(uTextures, input.textureIndex, input.texCoord, dx, dy) * input.tint;
     // Early-out for texels that would not change the framebuffer. The pass
     // always blends (SrcAlpha / OneMinusSrcAlpha) and never writes depth.
     if (color.a < 0.01) {

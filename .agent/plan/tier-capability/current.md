@@ -8,6 +8,7 @@
 | `9b5752b8c` | 第 3 批方案落盘 | 完成 |
 | `501dab1bb` | `RenderProfile` 表 + 运行期按名选档（一个二进制烘焙所有档） | 完成 |
 | `7aae375c3` | 档位驱动索引寻址策略；能力位挪到构造期读一次 | 完成 |
+| 本次索引采样收口 | `RenderCapabilities::indexedTextures` + 生成器/profile 表 + 三个 sprite shader 的 `sampleIndexedTexture`；容量与编码在 init 选一次 | 完成（2026-12-11，见 `plan/screen-2d-indexed-table.md`） |
 
 配套文档提交：`a4b9de404`（宏归属规则进构建 skill）、`9b5752b8c`（方案）。
 
@@ -27,7 +28,7 @@
 | 项 | 为什么没做 |
 | --- | --- |
 | 档位表补 pass 集合字段 | 没有前置阻塞，可以直接从 GL 的实际行为读出 compatible 侧答案 |
-| 档位表补 shader 变体字段 | `compatible` 采样原语变体写了也无法验证：本机没有 GLES/WebGL2 上下文，GL 只在 `EGlslDialect::Es` 下走 ESSL 发射，也没有把 lit 着色器编成 ESSL 3.00 的离线烘焙。先要一条能证明「产物里不再有 `samplerCubeArray`」的 ESSL 通道 |
+| 档位表补 shader 变体字段 | 已由索引采样收口回答：两端的 Slang 都在运行时按 define 编译，define 进入模块身份与缓存键，profile 不需要生成期变体。ESSL/WebGL2 通道仍缺，但不再是这条的阻塞 |
 | web 档位接入这张表 | `--ya_capability=gles3` 目前只是 configure 参数，C++ 无人读取；等 wasm 档位真正落地时作为一行加入 |
 | 材质池方案 B（`MAX_CAP` 变能力位）、C（frame-local 紧凑槽位）、D（全局材质表） | 评估已写，B/C 与档位表一并设计更合适 |
 | `ya-render-2d` 改名（`render-ui` 等） | 用户 2026-12-04 决定：只作 proposal，收益不大，等空闲再做 |

@@ -255,7 +255,7 @@ void allocateDeferredViewPassResources(
         resources.overlay.billboardTextures.set = allocateCombinedImageSamplerSet(
             submission,
             overlayStage->getBillboardTextureDSL(),
-            ViewOverlayStage::kBillboardTextureCount);
+            overlayStage->billboardTextureCount());
         if (overlayInputs) {
             overlayStage->updateBillboardTextures(*overlayInputs, resources.overlay);
         }

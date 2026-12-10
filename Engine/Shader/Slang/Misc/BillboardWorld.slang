@@ -1,6 +1,4 @@
-#ifndef TEXTURE_SET_SIZE
-#define TEXTURE_SET_SIZE 16
-#endif
+#include "Common/IndexedTextureSampling.slang"
 
 // Set 0: Frame UBO
 struct FrameData
@@ -26,7 +24,7 @@ struct PushConstants
 [[vk::push_constant]] PushConstants pc;
 
 // Set 1: Texture array
-[[vk::binding(0, 1)]] Sampler2D uTextures[TEXTURE_SET_SIZE];
+[[vk::binding(0, 1)]] Sampler2D uTextures[YA_INDEXED_TEXTURE_CAPACITY];
 
 // Vertex Input
 struct VertexInput
@@ -66,7 +64,9 @@ VertexOutput vertMain(VertexInput input)
 [shader("fragment")]
 float4 fragMain(VertexOutput input) : SV_Target
 {
-    float4 texColor = uTextures[input.textureIndex].Sample(input.texCoord);
+    float2 dx      = ddx(input.texCoord);
+    float2 dy      = ddy(input.texCoord);
+    float4 texColor = sampleIndexedTexture(uTextures, input.textureIndex, input.texCoord, dx, dy);
     float4 color = texColor * input.tint;
     if (color.a < 0.01) {
         discard;

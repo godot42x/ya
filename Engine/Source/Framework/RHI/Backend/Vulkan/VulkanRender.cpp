@@ -896,10 +896,23 @@ bool VulkanRender::createLogicDevice(uint32_t graphicsQueueCount, uint32_t prese
             .shaderDrawParameters = supportedVulkan11Features.shaderDrawParameters,
         };
 
+        // `YA_VULKAN_NO_NON_UNIFORM=1` forces the literal-switch encoding on a
+        // device that supports the native one. It is the control for proving the
+        // two encodings produce the same image on one backend; it changes no
+        // device fact, only which table profile is selected.
+        const bool bDisableNonUniform =
+            std::getenv("YA_VULKAN_NO_NON_UNIFORM") != nullptr;
         VkPhysicalDeviceVulkan12Features vulkan12Features{
             .sType             = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,
             .pNext             = &vulkan11Features,
             .drawIndirectCount = supportedVulkan12Features.drawIndirectCount,
+            // The indexed-texture table samples a sampler array at a dynamic
+            // index; without this feature the profile falls back to the
+            // generated constant switch.
+            .shaderSampledImageArrayNonUniformIndexing =
+                (supportedVulkan12Features.shaderSampledImageArrayNonUniformIndexing == VK_TRUE && !bDisableNonUniform)
+                    ? VK_TRUE
+                    : VK_FALSE,
         };
 
         VkPhysicalDeviceDynamicRenderingFeatures dynamicRenderingFeatures{
@@ -978,6 +991,31 @@ bool VulkanRender::createLogicDevice(uint32_t graphicsQueueCount, uint32_t prese
         _capabilities.drawIndexedIndirectCount = supportedVulkan12Features.drawIndirectCount &&
                                                  supportedFeatures.multiDrawIndirect &&
                                                  supportedFeatures.drawIndirectFirstInstance;
+        // The indexed-texture budget, stated from the device limits. Vulkan
+        // maxDescriptorSet* is pipeline-wide, so the table's capacity is one of
+        // several consumers of the same number.
+        {
+            const auto& limits = _physicalDeviceProperties.limits;
+            _capabilities.indexedTextures = {
+                .nonUniformSupported   = supportedVulkan12Features.shaderSampledImageArrayNonUniformIndexing == VK_TRUE,
+                .nonUniformEnabled     = vulkan12Features.shaderSampledImageArrayNonUniformIndexing == VK_TRUE,
+                .maxStageSamplers      = limits.maxPerStageDescriptorSamplers,
+                .maxStageSampledImages = limits.maxPerStageDescriptorSampledImages,
+                .maxStageResources     = limits.maxPerStageResources,
+                .maxSetSamplers        = limits.maxDescriptorSetSamplers,
+                .maxSetSampledImages   = limits.maxDescriptorSetSampledImages,
+                // Vulkan has no GL combined-unit ceiling; the pipeline-wide
+                // descriptor-set limits above apply.
+                .maxCombinedSamplers   = limits.maxDescriptorSetSamplers,
+            };
+            const auto indexedProfile = _capabilities.indexedTextures.select();
+            YA_CORE_INFO("Indexed textures: supported={} enabled={} stageSamplers={} stageImages={} profile={}",
+                         _capabilities.indexedTextures.nonUniformSupported,
+                         _capabilities.indexedTextures.nonUniformEnabled,
+                         _capabilities.indexedTextures.maxStageSamplers,
+                         _capabilities.indexedTextures.maxStageSampledImages,
+                         indexedProfile ? indexed_texture::info(*indexedProfile).name : "unavailable");
+        }
         _capabilities.dynamicRendering         = dynamicRenderingFeatures.dynamicRendering == VK_TRUE;
         bSupportsExtendedDynamicState          = (candidate.properties.apiVersion >= VK_API_VERSION_1_3) ||
                                                  (bHasExtendedDynamicState && supportedExtendedDynamicStateFeatures.extendedDynamicState == VK_TRUE);

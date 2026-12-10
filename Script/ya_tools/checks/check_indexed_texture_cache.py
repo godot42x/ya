@@ -10,10 +10,12 @@ the generator's own --check mode rather than a second copy of the rules:
   * an edit that does not touch what the generator reads -- adding an axis, rewording the policy prose in the
     config's why section -- does NOT fail, because the fingerprint covers only the consumed keys.
 
-The sampling generator and its Slang includes never landed in this tree. A clean checkout without
-them is not a failure: there is nothing to regenerate. What must fail is a half-migration -- one of
-the artifacts appearing while the generator is still absent -- because that is the state where the
-loader reads a table no build can reproduce.
+The sampling generator and the two Slang includes are the tracked source; the generated C++ table
+and its meta JSON are build artifacts. A clean checkout regenerates them, and a hand-edited Slang
+artifact or a profile edit that forgot to regenerate fails here. The fingerprint covers only the
+keys the generator reads, so rewording the config's why prose does not rewrite artifacts.
+A half-migration -- an artifact appearing while the generator is absent -- also fails, because that
+is the state where the loader reads a table no build can reproduce.
 
 Run from anywhere; it resolves the repo root from its own path.
 """

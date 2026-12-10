@@ -1,6 +1,6 @@
 # 屏幕 2D 的采样契约收口（626）
 
-状态：**待实现**，且比台账标题大。台账行 `626 [shader] 屏幕页程序并入索引表，白页回到普通 2D`。
+状态：**已实现（2026-12-11）**。台账行 `626 [shader] 屏幕页程序并入索引表，白页回到普通 2D`；下面的「为什么今天不能直接照搬」记录的是移植前的现状，落地形状见文末。
 
 ## 参考实现做了什么
 
@@ -64,3 +64,28 @@ GL 上强制走非均匀索引），两次出图逐像素相同；再叠一条�
 1. 生成器 + profile + 契约 include，**不动调用方**，用一次双后端出图证明零变化；
 2. 世界 sprite 切到契约（先世界：它的索引来自顶点，语义最直）；
 3. 屏幕/GUI 切到契约，容量由 profile 决定，非 2D 纹理具名拒绝。
+## 落地（2026-12-11）
+
+移植的是契约，不是旧实现里的页设计。main 从来没有页程序与白页，所以「删页程序、白页回普通 2D」
+在这里是空集；真正缺的是索引采样的两份编码与选档入口。
+
+| 层 | 落点 |
+| --- | --- |
+| 事实 | `indexed_texture::Capabilities` 并入 `RenderCapabilities::indexedTextures`；Vulkan 从 `shaderSampledImageArrayNonUniformIndexing` 与设备 limits 填，GL 从 `GL_MAX_TEXTURE_IMAGE_UNITS` / `GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS` 填且不声称非均匀索引 |
+| 生成 | `Engine/Shader/indexed_texture_gen.py` + `IndexedTextureProfiles.json`：四档（Native64 / Native16 / Literal16 / Literal1），同源产出 `Slang/Common/IndexedTextureProfiles.slang`、`IndexedTextureSampling.slang` 与 C++ 表；`slang_gen_header.py` 把 `@gen-skip` 当作成功而不是编译失败 |
+| 选档 | `indexed_texture::selectTableLayout` 按「非均匀索引是否启用 + 其他描述符预算」选一次；`ScreenDrawPipelines`、`Sprite2DStage`、`ViewOverlayStage` 在 init 选档，descriptor set 的 `descriptorCount`、shader 的 `YA_INDEXED_TEXTURE_PROFILE`、批计划的容量读同一个 layout |
+| 采样 | `Sprite2DWorld.slang`、`Sprite2DScreen.slang`、`Misc/BillboardWorld.slang` 的 `uTextures[i]` 改为 `sampleIndexedTexture(...)`；梯度在分支/丢弃前算好 |
+| 拒答 | 屏幕批次遇到非 2D 单层纹理时按 label 具名报错并拒绝该帧，不再绑一个维度不对的 view（页哨兵时代的白页兜底） |
+
+GL 的「离线烘焙 vs 运行时 define」旧前提在 main 已不成立：两端都在运行时编译 Slang，
+define 进入模块身份与缓存键，因此 profile 不需要生成期变体。
+
+验收（2026-12-11）：
+
+- Vulkan 选 `Native16`（本机 `maxPerStageDescriptorSamplers=16`），GL 选 `Literal16`；
+  启动行分别打印 `profile=Native16` / `profile=Literal16`。
+- 同一 Vulkan 后端用 `YA_VULKAN_NO_NON_UNIFORM=1` 强制 literal 编码，UI 区域逐像素相同；
+  全图最大差 4/255（跨进程噪声量级）。
+- 跨后端同一场景的 UI 区域 `mae=0 max=0`。
+- `ya-render-2d-test` 39/39；全量 `ya test --target ya` 2443 例，2440 过，3 个既有 skip。
+- `./ya lint --only indexed-texture-cache` PASS（生成器与产物同源，手改产物会红）。

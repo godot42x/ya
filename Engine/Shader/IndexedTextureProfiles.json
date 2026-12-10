@@ -1,0 +1,19 @@
+{
+  "why": [
+    "The indexed-texture sampling table, declared once.",
+    "",
+    "One contract, two encodings: a device that can index a sampler array non-uniformly uses the array",
+    "directly; every other device (GLES3/WebGL2, and desktop GL by choice) gets a generated constant",
+    "switch over the same capacity. The capacity is a program layout choice made at pipeline creation,",
+    "never a record-time toggle.",
+    "",
+    "The generated Slang files and the C++ table both come from this file through indexed_texture_gen.py;",
+    "nothing else may spell the numbers. Edit here, run the generator, commit the two Slang artifacts."
+  ],
+  "profiles": [
+    { "name": "Native64", "value": 0, "capacity": 64, "nonUniform": true },
+    { "name": "Native16", "value": 1, "capacity": 16, "nonUniform": true },
+    { "name": "Literal16", "value": 2, "capacity": 16, "nonUniform": false },
+    { "name": "Literal1", "value": 3, "capacity": 1, "nonUniform": false }
+  ]
+}

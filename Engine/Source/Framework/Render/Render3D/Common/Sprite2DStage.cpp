@@ -73,6 +73,13 @@ void Sprite2DStage::init(IRender* render)
         "SceneSprite.Instances");
     _textureSetFlights.assign(flights, {});
 
+    _tableLayout = indexed_texture::selectTableLayout(_render->getCapabilities().indexedTextures);
+    if (!_tableLayout) {
+        YA_CORE_ERROR("Sprite2DStage: the device cannot afford an indexed texture table "
+                      "(maxStageSamplers={}); scene sprites cannot be drawn",
+                      _render->getCapabilities().indexedTextures.maxStageSamplers);
+    }
+
     _frameDSL = IDescriptorSetLayout::create(
         _render,
         DescriptorSetLayoutDesc{
@@ -84,7 +91,7 @@ void Sprite2DStage::init(IRender* render)
         _render,
         DescriptorSetLayoutDesc{
             .label    = "SceneSprite_Texture_DSL",
-            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = kTextureTableSize, .stageFlags = EShaderStage::Fragment}},
+            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = _tableLayout.capacity, .stageFlags = EShaderStage::Fragment}},
         });
 
     _pipelineLayout = IPipelineLayout::create(
@@ -121,7 +128,8 @@ GraphicsPipelineCreateInfo Sprite2DStage::makePipelineCreateInfo() const
             },
             .vertexAttributes  = makeVertexAttributes(),
             .defines = {
-                std::format("TEXTURE_SET_SIZE {}", kTextureTableSize),
+                std::format("{} {}", indexed_texture::kProfileDefine,
+                            _tableLayout.profile ? static_cast<uint32_t>(*_tableLayout.profile) : 0u),
             },
         },
         .dynamicFeatures    = {EPipelineDynamicFeature::Viewport, EPipelineDynamicFeature::Scissor},
@@ -213,7 +221,7 @@ DescriptorSetHandle Sprite2DStage::acquireTextureSet(FrameRecording& submission)
     if (lane.cursor >= lane.sets.size()) {
         DescriptorSetHandle created = submission.allocateDescriptorSet(
             _textureDSL,
-            kTextureTableSize,
+            _tableLayout.capacity,
             EPipelineDescriptorType::CombinedImageSampler);
         if (!created) {
             return {};
@@ -249,7 +257,7 @@ void Sprite2DStage::updateTextures(FrameRecording& submission, const ViewRenderD
             instance.uvRect       = sprite.uvRect;
             instance.tint         = sprite.tint;
         },
-        kTextureTableSize);
+        _tableLayout.capacity);
 
     if (plan.instances.empty()) {
         return;
@@ -279,8 +287,8 @@ void Sprite2DStage::updateTextures(FrameRecording& submission, const ViewRenderD
         }
 
         std::vector<DescriptorImageInfo> imageInfos;
-        imageInfos.reserve(kTextureTableSize);
-        for (uint32_t index = 0; index < kTextureTableSize; ++index) {
+        imageInfos.reserve(_tableLayout.capacity);
+        for (uint32_t index = 0; index < _tableLayout.capacity; ++index) {
             const TextureBinding& binding = index < planned.slots.size() ? planned.slots[index] : planned.slots.front();
             imageInfos.push_back(DescriptorImageInfo{
                 .imageView   = binding.getImageViewHandle(),

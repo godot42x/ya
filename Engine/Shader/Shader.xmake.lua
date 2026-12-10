@@ -90,6 +90,11 @@ local function _shader_codegen_inputs(groups)
     local files = {
         "Engine/Shader/slang_gen_header.py",
         "Engine/Shader/shader_config.py",
+        -- The indexed-texture profile table: the generated Slang molecules and
+        -- the generated C++ table both spell it out, so editing the generator or
+        -- its config has to re-run the bake exactly like a shader source edit.
+        "Engine/Shader/indexed_texture_gen.py",
+        "Engine/Shader/IndexedTextureProfiles.json",
         "pyproject.toml",
         "uv.lock",
     }
@@ -122,6 +127,12 @@ local function _run_shader_codegen(run_script, groups)
             "--slang-output", "Engine/Shader/Slang/Common/Limits.slang",
         })
     end
+
+    -- The indexed-texture profiles: one table that the generated Slang
+    -- molecules and the generated C++ table both spell out. It runs in the same
+    -- bake as the other generators so a profile edit cannot leave one side
+    -- stale; `./ya lint --only indexed-texture-cache` catches a hand edit.
+    run_script("Engine/Shader/indexed_texture_gen.py", {})
 
     for _, group in ipairs(groups) do
         local slangFiles

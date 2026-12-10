@@ -6,6 +6,7 @@
 #include "RHI/Core/DescriptorSet.h"
 #include "RHI/Core/Pipeline.h"
 #include "RHI/Core/Texture.h"
+#include "RHI/IndexedTextureSampling.h"
 #include "RHI/RenderDefines.h"
 
 #include <array>
@@ -35,8 +36,6 @@ struct ScreenDrawDiagnostics
 };
 
 [[nodiscard]] YA_RENDER_2D_API ScreenDrawDiagnostics& screenDrawDiagnostics();
-
-inline constexpr uint32_t kScreenTextureSetSize = 16;
 
 /// What one screen record draws into. The pipeline for `colorFormat` must
 /// already have been prepared on the recorder. No camera: a screen list does
@@ -88,10 +87,15 @@ struct YA_RENDER_2D_API ScreenDrawPipelines
     [[nodiscard]] IPipelineLayout* layout() const { return _pipelineLayout.get(); }
     [[nodiscard]] IDescriptorSetLayout* frameLayout() const { return _frameUboDSL.get(); }
     [[nodiscard]] IDescriptorSetLayout* resourceLayout() const { return _resourceDSL.get(); }
+    /// The texture table's capacity and encoding, chosen once at init from the
+    /// device's indexed-texture budget. The descriptor set, the shader's
+    /// generated capacity and every batch's slot plan read this one number.
+    [[nodiscard]] uint32_t textureSetSize() const { return _tableLayout.capacity; }
 
     IRender*             _render = nullptr;
     bool                 _bDeviceBaseVertexDraw = false;
     EScreenIndexStrategy _indexStrategy = EScreenIndexStrategy::DeviceDefault;
+    indexed_texture::TableLayout _tableLayout;
 
     std::shared_ptr<IDescriptorSetLayout> _frameUboDSL;
     std::shared_ptr<IDescriptorSetLayout> _resourceDSL;

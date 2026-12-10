@@ -31,7 +31,7 @@ namespace ya
 namespace
 {
 
-constexpr uint32_t BILLBOARD_TEXTURE_SET_SIZE = ViewOverlayStage::kBillboardTextureCount;
+// The billboard texture table capacity is chosen per device in initBillboards().
 
 bool hasDebugSkinningDrawItem(DrawCandidateView items)
 {
@@ -174,6 +174,16 @@ void ViewOverlayStage::initSkybox(stdptr<IDescriptorSetLayout> skyboxFrameDSL)
 
 void ViewOverlayStage::initBillboards()
 {
+    // The billboard table's capacity and encoding are one device fact, chosen
+    // once here; the descriptor set, the generated shader capacity and the
+    // per-face texture index all read this layout.
+    _billboardTable = indexed_texture::selectTableLayout(_render->getCapabilities().indexedTextures);
+    if (!_billboardTable) {
+        YA_CORE_ERROR("ViewOverlayStage: the device cannot afford an indexed texture table "
+                      "(maxStageSamplers={}); billboards cannot be drawn",
+                      _render->getCapabilities().indexedTextures.maxStageSamplers);
+    }
+
     _billboardFrameDSL = IDescriptorSetLayout::create(
         _render,
         DescriptorSetLayoutDesc{
@@ -185,7 +195,7 @@ void ViewOverlayStage::initBillboards()
         _render,
         DescriptorSetLayoutDesc{
             .label    = "BillboardOverlay_Texture_DSL",
-            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = BILLBOARD_TEXTURE_SET_SIZE, .stageFlags = EShaderStage::Fragment}},
+            .bindings = {{.binding = 0, .descriptorType = EPipelineDescriptorType::CombinedImageSampler, .descriptorCount = _billboardTable.capacity, .stageFlags = EShaderStage::Fragment}},
         });
 
     _billboardPPL = IPipelineLayout::create(
@@ -210,7 +220,8 @@ void ViewOverlayStage::initBillboards()
                 {.bufferSlot = 0, .location = 2, .format = EVertexAttributeFormat::Float3, .offset = offsetof(ya::Vertex, normal)},
             },
             .defines = {
-                std::format("TEXTURE_SET_SIZE {}", BILLBOARD_TEXTURE_SET_SIZE),
+                std::format("{} {}", indexed_texture::kProfileDefine,
+                            _billboardTable.profile ? static_cast<uint32_t>(*_billboardTable.profile) : 0u),
             },
         },
         .dynamicFeatures    = {EPipelineDynamicFeature::Viewport, EPipelineDynamicFeature::Scissor},
@@ -408,7 +419,7 @@ uint32_t ViewOverlayStage::resolveBillboardTextureIndex(std::vector<TextureBindi
         }
     }
 
-    if (bindings.size() >= BILLBOARD_TEXTURE_SET_SIZE) {
+    if (bindings.size() >= _billboardTable.capacity) {
         return 0;
     }
 
@@ -432,9 +443,9 @@ void ViewOverlayStage::updateBillboardTextures(FrameInputs& frameInputs, Overlay
     }
 
     std::vector<DescriptorImageInfo> imageInfos;
-    imageInfos.reserve(BILLBOARD_TEXTURE_SET_SIZE);
+    imageInfos.reserve(_billboardTable.capacity);
     const TextureBinding fallbackBinding = bindings.front();
-    for (uint32_t index = 0; index < BILLBOARD_TEXTURE_SET_SIZE; ++index) {
+    for (uint32_t index = 0; index < _billboardTable.capacity; ++index) {
         const TextureBinding& binding = index < bindings.size() ? bindings[index] : fallbackBinding;
         imageInfos.push_back(DescriptorImageInfo{
             .imageView   = binding.getImageViewHandle(),

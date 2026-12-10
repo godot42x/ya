@@ -6,10 +6,7 @@
 // Sprite2DLine.slang.
 
 #include "Common/Limits.slang"
-
-#ifndef TEXTURE_SET_SIZE
-#define TEXTURE_SET_SIZE 16
-#endif
+#include "Common/IndexedTextureSampling.slang"
 
 #ifndef SAMPLE_MODE_COVERAGE
 #define SAMPLE_MODE_COVERAGE 0
@@ -31,7 +28,7 @@ struct FrameData
 
 [[vk::binding(0, 0)]] ConstantBuffer<FrameData, Std140DataLayout> uFrame;
 
-[[vk::binding(0, 1)]] Sampler2D uTextures[TEXTURE_SET_SIZE];
+[[vk::binding(0, 1)]] Sampler2D uTextures[YA_INDEXED_TEXTURE_CAPACITY];
 
 struct VertexInput
 {
@@ -64,13 +61,18 @@ float4 sampleTexturedSprite(VertexOutput input)
     // recycled after texture-overflow flushes, so this must remain per draw
     // rather than live in a frame-level mask.
     const uint textureIdx = input.textureSlot;
+    // One gradient pair for every branch below: the sample modes choose what
+    // the texel means, not where it comes from, and the discard branches must
+    // not run before the derivatives.
+    float2 dx = ddx(input.texCoord);
+    float2 dy = ddy(input.texCoord);
     // SDF glyph atlas: the R channel carries the signed distance (128 =
     // boundary, FreeType FT_RENDER_MODE_SDF). Convert to coverage with
     // SCREEN-SPACE AA: the transition width is one screen pixel regardless of
     // scale (fwidth measures d's change per pixel), so text stays crisp at
     // any size.
     if (input.sampleMode == SAMPLE_MODE_SDF) {
-        float d = uTextures[textureIdx].Sample(input.texCoord).r;
+        float d = sampleIndexedTexture(uTextures, textureIdx, input.texCoord, dx, dy).r;
         // HALF-pixel AA: fwidth(d) is d's change per screen pixel; spanning
         // +-0.25*fwidth gives a 0.5px transition. A 1px stroke then keeps a
         // bright core (a full-pixel AA span would swallow the whole stroke
@@ -81,7 +83,7 @@ float4 sampleTexturedSprite(VertexOutput input)
         alpha = pow(alpha, 0.72);
         return float4(input.color.rgb, input.color.a * alpha);
     }
-    float4 texColor = uTextures[textureIdx].Sample(input.texCoord);
+    float4 texColor = sampleIndexedTexture(uTextures, textureIdx, input.texCoord, dx, dy);
     // Viewport / scene RTs often leave alpha unused (0). Discard would punch
     // the whole sprite to the panel behind it. The opaque sample mode
     // requests opaque RGB.
