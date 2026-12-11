@@ -110,7 +110,7 @@ struct SurfaceDisplayPlan
     /// which asks the modules whether one of them fills THIS surface -- the
     /// answer belongs to the window, so it is carried per surface rather than
     /// decided once for the frame. See plan
-    /// `.agent/plan/display-compose-encoding/plan.md` (F2).
+    /// `.agents/plan/display-compose-encoding/plan.md` (F2).
     ESurfaceBackdrop       backdrop = ESurfaceBackdrop::ViewDisplayImage;
 
     /// Whether this surface takes part in the frame's display composition and

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Module include lint: scans every engine module's own sources for forbidden
 engine include prefixes (boundary rules in
-.agent/plan/module-boundary-cleanup/plan.md §6).
+.agents/plan/module-boundary-cleanup/plan.md §6).
 
 Usage:
     uv run --python 3.12 python -m ya_tools.checks.ya_module_lint

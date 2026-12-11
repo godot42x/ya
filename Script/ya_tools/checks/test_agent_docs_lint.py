@@ -14,18 +14,18 @@ class DocsLintFixture(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix="ya-code-index-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        self.index = self.root / ".agent" / "code-index"
+        self.index = self.root / ".agents" / "code-index"
         self.index.mkdir(parents=True)
         self.source = self.root / "Engine" / "Source"
         self.source.mkdir(parents=True)
         (self.source / "Value.h").write_text("#pragma once\n", encoding="utf-8")
         (self.source / "With Space.cpp").write_text("// source\n", encoding="utf-8")
         self.enterContext(mock.patch.multiple(
-            lint, ROOT=str(self.root), AGENT=str(self.root / ".agent"),
-            CODE_INDEX=str(self.index), SKILLS=str(self.root / ".agent" / "skills"),
-            PROPOSALS=str(self.root / ".agent" / "proposal"),
-            MEMORIES=str(self.root / ".agent" / "memories"),
-            ARCHITECT=str(self.root / ".agent" / "architect"),
+            lint, ROOT=str(self.root), AGENT=str(self.root / ".agents"),
+            CODE_INDEX=str(self.index), SKILLS=str(self.root / ".agents" / "skills"),
+            PROPOSALS=str(self.root / ".agents" / "proposal"),
+            MEMORIES=str(self.root / ".agents" / "memories"),
+            ARCHITECT=str(self.root / ".agents" / "architect"),
         ))
         self.page("README.md", "[Core](core.md)\n")
         self.page("core.md", "[Value](../../Engine/Source/Value.h)\n")
@@ -121,7 +121,7 @@ class InstructionSurfaceLintTest(DocsLintFixture):
 
     def test_adapter_links_and_bare_interpreters_are_checked(self):
         target = self.adapter(".cursor/agents/worker.md",
-                              "[Bad](../../.agent/skills/missing/SKILL.md)\n"
+                              "[Bad](../../.agents/skills/missing/SKILL.md)\n"
                               "```bash\npython3 Script/task.py\n```\n")
         issues = []
         lint.check_links(issues)
@@ -131,14 +131,14 @@ class InstructionSurfaceLintTest(DocsLintFixture):
         lint.check_system_python(issues)
         self.assertEqual(len(issues), 1, issues)
         target.write_text("[Root](../../AGENTS.md)\n", encoding="utf-8")
-        self.adapter("AGENTS.md", "[Skills](.agent/skills/AGENTS.md)\n")
-        self.adapter(".agent/skills/AGENTS.md", "# Skills\n")
+        self.adapter("AGENTS.md", "[Skills](.agents/skills/AGENTS.md)\n")
+        self.adapter(".agents/skills/AGENTS.md", "# Skills\n")
         issues = []
         lint.check_links(issues)
         self.assertEqual(issues, [])
 
     def test_entry_routing_checks_real_pointer_not_an_old_priority_marker(self):
-        self.adapter("AGENTS.md", "[Skills](.agent/skills/AGENTS.md)\n")
+        self.adapter("AGENTS.md", "[Skills](.agents/skills/AGENTS.md)\n")
         target = self.adapter(".cursor/agents/worker.md", "# Work independently\n")
         issues = []
         lint.check_entry_routing(issues)

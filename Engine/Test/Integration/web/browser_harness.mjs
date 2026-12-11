@@ -549,7 +549,7 @@ async function main() {
         await fs.access(entryPath);
     } catch (error) {
         console.error('browser_harness: no entry document at ' + entryPath);
-        console.error('browser_harness: build the wasm product first (see .agent/plan/opengl-backend/progress.md)');
+        console.error('browser_harness: build the wasm product first (see .agents/plan/opengl-backend/progress.md)');
         process.exit(EXIT.harness);
     }
     const chromePath = findChrome(options.chrome);

@@ -20,7 +20,7 @@ Usage
     python3 Script/ya_tools/diagnostics/perf/bench_run.py \
         --project Example/PerfLab/PerfLab.yaproject \
         --bench-dir Example/PerfLab/Benchmark \
-        --out .agent/plan/perf-baseline/baselines/macos/<label> \
+        --out .agents/plan/perf-baseline/baselines/macos/<label> \
         --repeat 3
 """
 from __future__ import annotations

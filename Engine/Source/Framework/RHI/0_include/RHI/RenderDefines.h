@@ -51,7 +51,7 @@ constexpr uint32_t MAX_FLIGHTS_IN_FLIGHT = 2;
 /// counts are negotiated with the presentation engine per surface and index
 /// images, not frames. Raising this is the overlap decision, not a rename: it
 /// must raise every ring above together and verify that the higher slots
-/// really rotate (see `.agent/plan/render-view-family/temporal_semantics.md` M4).
+/// really rotate (see `.agents/plan/render-view-family/temporal_semantics.md` M4).
 constexpr uint32_t kFramesInFlight = 2;
 
 static_assert(kFramesInFlight <= MAX_FLIGHTS_IN_FLIGHT,

@@ -7,7 +7,7 @@ lived only in the session that made it: three shapes -- const-cast, catch-all, r
 sat unenforced with no record of anyone having looked at them. The mechanism ran; its output was
 not kept.
 
-The record is a fixed artifact: `.agent/review/lint-candidates-<date>.md`, one table row per shape
+The record is a fixed artifact: `.agents/review/lint-candidates-<date>.md`, one table row per shape
 whose second column is the decision:
 
     | reinterpret-cast | 拒绝 | 2026-12-08 | 结算到 backend 的 ABI 断言，全局 warn 会被豁免淹没 |
@@ -34,7 +34,7 @@ import sys
 
 from ya_tools.paths import REPO_ROOT
 
-REVIEW_DIR = REPO_ROOT / ".agent" / "review"
+REVIEW_DIR = REPO_ROOT / ".agents" / "review"
 DOC_PATTERN = "lint-candidates-*.md"
 DECISIONS = ("采纳", "拒绝", "退役")
 #: `| <shape id> | <decision> | ... |`. The header row cannot match: its first cell is not an id.
@@ -62,7 +62,7 @@ def judge(signals: list[tuple[str, str]], rule_ids: set[str],
         recorded = decided.get(shape)
         if recorded is None:
             problems.append(
-                shape + ": no RULES entry and no decision; record one in .agent/review/" + DOC_PATTERN
+                shape + ": no RULES entry and no decision; record one in .agents/review/" + DOC_PATTERN
                 + " as '| " + shape + " | " + "/".join(DECISIONS) + " | <date> | <reason> |'")
         elif recorded[0] == "采纳":
             problems.append(

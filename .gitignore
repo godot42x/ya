@@ -49,16 +49,17 @@ setup-env.sh
 setup-env.fish
 
 # plan runtime artifacts (GPU captures / checkpoint dumps, not source)
-.agent/plan/gui-architecture-convergence/artifacts/
+.agents/plan/gui-architecture-convergence/artifacts/
 
 # local-only recovery ledgers (not source, never committed)
-.agent/tracking/
+.agents/tracking/
+.agents/tracking
 
 # tool scratch: recorded frame sequences, probes and throwaway configs
-.agent/tmp/
+.agents/tmp/
 
 # per-lane state files written by Script/agent/ya_worktree.py (machine-local, one per lane)
-.agent/worktrees/
+.agents/worktrees/
 
 .zcode
 .zcodeignore

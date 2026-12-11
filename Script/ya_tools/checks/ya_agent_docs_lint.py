@@ -5,13 +5,13 @@ This does not validate prose semantics, current API symbols, backend capabilitie
 or the truth of verification claims. Supported entry/adaptor surfaces include root
 instructions, plan/AGENTS.md, Cursor agents and GitHub Copilot instructions.
 
-Checks (see `.agent/plan/agent-files-maintenance/plan.md`):
+Checks (see `.agents/plan/agent-files-maintenance/plan.md`):
   1. Index coverage  - every skill dir / memory file is listed in its index
                        (`skills/AGENTS.md`, `memories/AGENTS.md`), and every
                        listed name still exists on disk.
   2. Link resolution - relative `*.md` links must resolve from the referring
                        file's own directory (also checks the root `AGENTS.md`
-                       and `.agent/AGENTS.md` entry documents).
+                       and `.agents/AGENTS.md` entry documents).
   3. Size budget     - `SKILL.md` and `references/*.md` stay within budget.
   4. Line-number refs - skills must not cite bare line numbers (rot fastest).
   5. Skill frontmatter - every `SKILL.md` carries `name:` + `description:`,
@@ -58,7 +58,7 @@ from ya_tools import launch  # the one place this tooling records a child proces
 from ya_tools.log import log
 
 ROOT = str(REPO_ROOT)
-AGENT = os.path.join(ROOT, ".agent")
+AGENT = os.path.join(ROOT, ".agents")
 SKILLS = os.path.join(AGENT, "skills")
 MEMORIES = os.path.join(AGENT, "memories")
 CODE_INDEX = os.path.join(AGENT, "code-index")
@@ -237,7 +237,7 @@ NAME_PREFIXES = ("ya-",)
 # skills they route into. `plan/` is a historical record, so a reference that
 # exists only there does not make a memory reachable in practice.
 ROUTING_SURFACES = (
-    "AGENTS.md", "CLAUDE.md", ".agent/AGENTS.md", ".agent/plan/AGENTS.md",
+    "AGENTS.md", "CLAUDE.md", ".agents/AGENTS.md", ".agents/plan/AGENTS.md",
     ".github/copilot-instructions.md",
 )
 
@@ -369,7 +369,7 @@ def check_system_python(violations: list[str]) -> None:
 def check_entry_routing(violations: list[str]) -> None:
     """Entries must point to a canonical authority; this cannot detect prose duplication."""
     authorities = {os.path.join(ROOT, "AGENTS.md"),
-                   os.path.join(ROOT, ".agent", "skills", "AGENTS.md")}
+                   os.path.join(ROOT, ".agents", "skills", "AGENTS.md")}
     for path in instruction_entries():
         text = read(path)
         targets = [m.group(1).strip("<>").split("#", 1)[0]
@@ -388,7 +388,7 @@ def check_entry_routing(violations: list[str]) -> None:
         if not resolved.intersection(expected):
             violations.append(
                 f"routing: {rel(path, ROOT)} has no pointer to root AGENTS.md "
-                "or .agent/skills/AGENTS.md"
+                "or .agents/skills/AGENTS.md"
             )
 
 

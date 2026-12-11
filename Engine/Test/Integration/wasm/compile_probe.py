@@ -26,7 +26,7 @@ Four things beyond a plain sweep:
     em++ runs, and the targets that are those capabilities (see HELD_OUT_TARGETS) are not swept. A TU
     that still needs one of them fails with the missing header, which is what the platform gate in the
     build files exists to prevent -- the same defect arrived four times in one afternoon (see
-    .agent/plan/opengl-backend/progress.md).
+    .agents/plan/opengl-backend/progress.md).
   * a thread audit. A wasm link has no pthreads, so std::thread there does not degrade: it aborts at run
     time ("thread constructor failed"). Such a TU *compiles*, so a compile sweep cannot see it -- this reads
     the preprocessed TU instead and fails on std::thread/std::jthread/std::async that survive the platform's

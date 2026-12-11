@@ -2,7 +2,7 @@
 
 // Backend-agnostic command recording: a fixed-stride POD command array plus side tables for
 // payloads that do not fit inline, and a linear replay that a backend's sink receives once per
-// flush. See .agent/plan/opengl-backend/plan.md for the constraints this shape exists to keep:
+// flush. See .agents/plan/opengl-backend/plan.md for the constraints this shape exists to keep:
 //
 //   * recording must not be polymorphic -- a frame holds tens of thousands of commands, so a
 //     virtual call or a variant boxing per command is the cost this removes;

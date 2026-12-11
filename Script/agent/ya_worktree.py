@@ -453,7 +453,7 @@ def bootstrap(wt: Path) -> None:
 
 LINES = ("gameplay", "editor", "render", "gui", "audio", "physics", "assets", "ci")
 
-STATE_DIR = REPO / ".agent" / "worktrees"
+STATE_DIR = REPO / ".agents" / "worktrees"
 STATE_TEMPLATE = """# {line} line state
 
 Updated by the worker at the end of every unit; a new or resumed agent reads THIS
@@ -603,14 +603,14 @@ def cmd_list(verbose: bool) -> int:
     return 0
 
 
-COORD = REPO / ".agent" / "coordination.md"
+COORD = REPO / ".agents" / "coordination.md"
 TICK = chr(96)
 
 
 def cmd_coord(args: argparse.Namespace) -> int:
     """Show the cross-line registry and flag the mistakes that bite portability."""
     if not COORD.is_file():
-        print("no .agent/coordination.md; create one (see the delegation skill)", file=sys.stderr)
+        print("no .agents/coordination.md; create one (see the delegation skill)", file=sys.stderr)
         return 1
     text = COORD.read_text(encoding="utf-8")
     problems = []

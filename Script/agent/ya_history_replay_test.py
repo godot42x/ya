@@ -133,19 +133,19 @@ def test_known_good(module, check):
             "asset/material subject signal is manual-review",
         ),
         (
-            [".agent/plan/rpg-prototype/plan.md"],
+            [".agents/plan/rpg-prototype/plan.md"],
             "[rpg-tactics] plan: fold in feedback",
             "fold-docs",
             "plan markdown is fold-docs",
         ),
         (
-            [".agent/skills/history-rewrite/SKILL.md"],
+            [".agents/skills/history-rewrite/SKILL.md"],
             "[agent] record the history rewrite procedure",
             "fold-docs",
             "skill doc is fold-docs",
         ),
         (
-            [".agent/plan/asset-pipeline/contracts.md"],
+            [".agents/plan/asset-pipeline/contracts.md"],
             "[asset] framework contracts",
             "fold-docs",
             "asset-pipeline contract is fold-docs",
@@ -163,13 +163,13 @@ def test_known_good(module, check):
             "Design assets+code are not documentation",
         ),
         (
-            [".agent/plan/tray-host/slang-optional.patch"],
+            [".agents/plan/tray-host/slang-optional.patch"],
             "[plan] keep the rejected patch",
             "replay-candidate",
             "plan patch artifact is not documentation",
         ),
         (
-            [".agent/plan/rpg-prototype/plan.md",
+            [".agents/plan/rpg-prototype/plan.md",
              "Engine/Source/Framework/Core/Base.cpp"],
             "[rpg] land the plan with code",
             "replay-candidate",
@@ -186,10 +186,10 @@ def test_known_good(module, check):
         result = classify(paths, subject)
         check.check(result["class"] == expected, label)
 
-    skills = classify([".agent/skills/history-rewrite/SKILL.md"], "[agent] skill")
+    skills = classify([".agents/skills/history-rewrite/SKILL.md"], "[agent] skill")
     check.check(skills["review_required"] is True, "skill fold is review-required")
     check.check(skills["fold_hint"] == "skills", "skill fold hint is skills")
-    contracts = classify([".agent/plan/asset-pipeline/contracts.md"], "[asset] contracts")
+    contracts = classify([".agents/plan/asset-pipeline/contracts.md"], "[asset] contracts")
     check.check(
         contracts["fold_hint"] == "asset-pipeline-contract",
         "asset-pipeline fold hint is explicit",
@@ -227,7 +227,7 @@ def test_known_bad(module, check):
         "known-bad: material path must not be fold-docs",
     )
     check.check(
-        module.classify([".agent/plan/x/plan.md"], "")["class"] != "replay-candidate",
+        module.classify([".agents/plan/x/plan.md"], "")["class"] != "replay-candidate",
         "known-bad: pure plan markdown must not be replay-candidate",
     )
     check.check(

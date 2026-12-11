@@ -17,7 +17,7 @@
 // Callers keep writing cmd->draw(...), cmd->setViewport(...) -- there is exactly one buffer type in
 // the engine, regardless of backend, and it has NO virtual function on the command path: recording
 // is an inline push into a CommandStream, and the backend appears only at injection time through
-// ICommandSink, once per flush. See .agent/plan/opengl-backend/plan.md.
+// ICommandSink, once per flush. See .agents/plan/opengl-backend/plan.md.
 //
 // Contract:
 //   * flush is the visibility boundary. Everything recorded before executeAll()/end() has been

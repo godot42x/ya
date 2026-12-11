@@ -243,7 +243,7 @@ def is_doc_path(path):
     ext = os.path.splitext(path)[1].lower()
     if ext in DOC_EXTS:
         return True
-    if path.startswith(".agent/plan/") and ext == ".json":
+    if path.startswith(".agents/plan/") and ext == ".json":
         return True
     return False
 
@@ -278,16 +278,16 @@ def match_manual_path(path):
 
 def doc_fold_hint(paths):
     for path in paths:
-        if path.startswith(".agent/skills/"):
+        if path.startswith(".agents/skills/"):
             return "skills"
-        if path.startswith(".agent/memories/"):
+        if path.startswith(".agents/memories/"):
             return "memories"
-        if path.startswith(".agent/proposal/"):
+        if path.startswith(".agents/proposal/"):
             return "proposal"
-        if path.startswith(".agent/plan/asset-pipeline/"):
+        if path.startswith(".agents/plan/asset-pipeline/"):
             return "asset-pipeline-contract"
     for path in paths:
-        if path.startswith(".agent/plan/"):
+        if path.startswith(".agents/plan/"):
             return "plan-archive"
     return "documentation"
 
@@ -846,7 +846,7 @@ def build_parser():
                         help="BASE..TIP (default: fixed new-main audit range)")
     parser.add_argument("--branch", default=DEFAULT_BRANCH)
     parser.add_argument("--out", default=None,
-                        help="report path (default: .agent/plan/material-framework/"
+                        help="report path (default: .agents/plan/material-framework/"
                              "history-replay-manifest.json)")
     parser.add_argument("--compare", default=None,
                         help="previous manifest to quantify classification deltas")
@@ -909,7 +909,7 @@ def main(argv=None):
         out = args.out
         if out is None:
             out = os.path.join(
-                repo, ".agent", "plan", "material-framework",
+                repo, ".agents", "plan", "material-framework",
                 "history-replay-manifest.json",
             )
         if args.no_write:

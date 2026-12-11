@@ -15,7 +15,7 @@ carries its reason), and for the rest prints the path plus the rule that hides i
 (`git check-ignore -v -z --stdin`).
 
 Scope is code only. `.md` is deliberately NOT monitored: notes, plans and worktree
-records are ignored on purpose (`.codebuddy/`, `.zcode/`, `.agent/worktrees/`,
+records are ignored on purpose (`.codebuddy/`, `.zcode/`, `.agents/worktrees/`,
 `Temp/`), and reporting them as "source that will never be committed" is noise that
 makes the gate red for the wrong reason - the failure mode this guards is a file that
 the compiler consumes, not prose nobody intended to version. Do not add `.md` back.
@@ -84,7 +84,7 @@ WHITELIST: tuple[tuple[str, str], ...] = (
     # .gitignore declares this directory "tool scratch: recorded frame sequences, probes and
     # throwaway configs", and probes are written in Python. A .py here is the artifact the rule
     # intends, not source the repo is losing; the same reasoning as Engine/Saved/*.
-    (".agent/tmp/*", "tool scratch: recorded probes and throwaway configs"),
+    (".agents/tmp/*", "tool scratch: recorded probes and throwaway configs"),
     # generator-test writes its .h output under intermediate/, which .gitignore hides by
     # design; the generated headers are the product of that run, not source it hides.
     ("Engine/Plugins/reflects/generator-test/intermediate/*", "generated headers from the generator test"),

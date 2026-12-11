@@ -334,7 +334,7 @@ struct ViewGeometryData
 ///
 /// This header also declares the Scene-extracted types that the snapshot shares
 /// between Views; splitting them into their own header is queued as R4b in
-/// .agent/plan/render-naming-boundary/plan.md.
+/// .agents/plan/render-naming-boundary/plan.md.
 /// The immutable Scene snapshot is shared by all views of the same scene;
 /// camera-dependent draw ordering remains in the per-view buckets below.
 struct ViewRenderData

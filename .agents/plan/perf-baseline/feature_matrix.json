@@ -1,0 +1,134 @@
+{
+  "plan": "perf-baseline",
+  "status": "in_progress",
+  "features": [
+    {
+      "id": "PB1",
+      "roadmap": [
+        "M2",
+        "M3"
+      ],
+      "title": "benchmark mode + summary aggregator + bench_summary.json",
+      "status": "pass",
+      "evidence": [
+        "Engine/Source/Framework/Core/include/Core/Profiling/BenchAggregator.h",
+        "Engine/Source/Applications/GameRuntime/include/GameRuntime/Benchmark/BenchmarkRun.h",
+        "Engine/Test/Source/Core/BenchAggregatorTest.cpp",
+        "Engine/Test/Source/Integration/BenchmarkConfigTest.cpp",
+        "Example/HelloMaterial/Benchmark/HelloMaterial.bench.json",
+        "ya-testing debug 1713/1713",
+        "HelloMaterial profile x3 cpuTrace=false: frame p50 8.673/8.355/8.539 ms (max deviation 1.96%), present immediate"
+      ]
+    },
+    {
+      "id": "PB2",
+      "roadmap": [
+        "M1"
+      ],
+      "title": "per-pass GPU timestamps + render counters",
+      "status": "pass",
+      "evidence": [
+        "Engine/Source/Framework/Core/include/Core/Profiling/RenderCounters.h",
+        "Engine/Source/Framework/Core/include/Core/Profiling/PerfBenchSources.h",
+        "Engine/Source/Framework/RHI/Backend/Vulkan/VulkanCommandBuffer.cpp",
+        "Engine/Source/Framework/Render/Graph/RenderGraphExecutor.cpp",
+        "Engine/Source/Applications/GameEditor/UI/Sections/RuntimeProfilingSection.cpp",
+        "Engine/Test/Source/Core/BenchAggregatorTest.cpp",
+        "Engine/Test/Source/Render3D/RenderGraphCoreTest.cpp",
+        "ya-testing debug 1764/1764 (4 new: pass gpu source, counter source, executor brackets)",
+        "ya-testing debug 1767/1767 (after the review rework)",
+        "HelloMaterial debug benchmark: gpu_passes 17/17 passes at count=600, sum of pass p50 4.60 ms vs whole-frame gpuMs p50 5.01 ms; render_counters all eight counters max == p50 after the frame-boundary reset fix (were inflated 120x by warmup)"
+      ]
+    },
+    {
+      "id": "PB3",
+      "roadmap": [
+        "M4"
+      ],
+      "title": "GPU VRAM stats (VMA), per resource class",
+      "status": "pass",
+      "evidence": [
+        "Engine/Source/Framework/RHI/include/RHI/Core/GpuMemoryClass.h",
+        "Engine/Source/Framework/RHI/include/RHI/Core/GpuMemoryStats.h",
+        "Engine/Source/Framework/RHI/include/RHI/Core/GpuMemoryBenchSource.h",
+        "Engine/Source/Applications/GameEditor/UI/Sections/RuntimeGpuMemorySection.cpp",
+        "Engine/Test/Source/RhiVulkan/GpuMemoryStatsTest.cpp",
+        "ya-rhi-vulkan-smoke debug 18/18 (8 new)",
+        "ya-testing debug 1764/1764 (supersedes the 1762/1763 note: PB2 landed and fixed its PassGpuTimeSourceWithoutProviderRecordsNothing)",
+        "HelloMaterial debug benchmark: gpu_memory totalMiB p50 806.58 = texture 567.86 + renderTarget 177.89 + buffer 28.19 + upload 16.58 + transient 16.06; VMA allocationBytes 806.58 matches the per-class sum"
+      ]
+    },
+    {
+      "id": "PB4",
+      "roadmap": [
+        "M8"
+      ],
+      "title": "process memory stats (RSS/peak) + engine allocator layer with per-owner heap counters",
+      "status": "partial",
+      "evidence": [
+        "Engine/Source/Framework/Core/include/Core/Os/OsMemory.h",
+        "Engine/Source/Framework/Core/Os/OsMemory.cpp",
+        "Engine/Source/Framework/Core/include/Core/Memory/Allocator.h",
+        "Engine/Source/Framework/Core/include/Core/Memory/AllocatorStats.h",
+        "Engine/Source/Framework/Core/Memory/ProcessAllocatorInstall.cpp",
+        "Engine/Test/Source/Core/AllocatorTest.cpp",
+        "ya-testing debug 1776/1779 (11 new allocator cases; the 3 failures are the reflection line's CoreValueTypes)",
+        "profile build: every module defines its own operator new (nm: libya-render-3d has T _Znwm), counting symbols exist only in libya-foundation-core",
+        "regression 2026-09: 3369/3369 across all gates; report at .agents/plan/perf-baseline/regression-allocator-2026-10-09.md",
+        "profile benchmark Lights_50: heap.liveMiB p50 99.85, heap.freeMiB p50 1.58, heap.allocCount p50 5748, rssMiB p50 301.4",
+        "HelloMaterial debug benchmark: process_memory rssMiB p50 253.06, peakRssMiB 972.88, unifiedMemory true"
+      ],
+      "remaining": "subsystem buckets (resource/render/script) are all zero: the mechanism is tested but nothing is tagged yet, so there is no real attribution data yet. Windows path not compiled. Overhead of the layer not quantified"
+    },
+    {
+      "id": "PB5",
+      "roadmap": [
+        "M5"
+      ],
+      "title": "stress scenes: lights, meshes, 2D batching, Sponza",
+      "status": "pass",
+      "evidence": [
+        "Example/PerfLab/PerfLab.yaproject",
+        "Script/perf/generate_perflab.py",
+        "Script/perf/fetch_sponza.py",
+        "Engine/Test/Source/Integration/PerfLabBenchmarkConfigTest.cpp",
+        "ya-testing debug 1714/1714",
+        "Lights_50 full benchmark 600 frames (debug, frameMs p50 10.276 ms)"
+      ]
+    },
+    {
+      "id": "PB6",
+      "roadmap": [
+        "M6"
+      ],
+      "title": "compare report + one-command run + macOS baseline",
+      "status": "pass",
+      "evidence": [
+        "Script/perf/bench_run.py",
+        "Script/perf/bench_compare.py",
+        ".agents/plan/perf-baseline/baselines/macos/profile-15277c00/README.md",
+        "15 runs over 9 PerfLab scenes, profile build, clean checkout 15277c00, 1920x1080 immediate, 600 sampled frames",
+        "stability Lights_50 run1 vs run3: frame p50 8.384 -> 8.373 ms (-0.13%), three-run spread 0.4%",
+        "2D batching holds: Sprites_500 -> Sprites_5000 frame p50 8.365 -> 8.344 ms",
+        "3D mesh gradient is submission-bound: Meshes_1000/5000/10000 = 8.33 / 32.56 / 63.45 ms while gpu time is only 2.94 / 8.57 / 14.75 ms",
+        "index.json rebuilt after review: 15 commits backfilled from each summary's flat meta.gitCommit (15277c00...), paths made relative to the index, dirty=false recorded",
+        "bench_compare.py resolves run-set paths against the index location, so a relocated tree still reads; verified by copying the baseline to /tmp",
+        "cross-scene compare now warns (scene is must_match): Meshes_10000 vs Sprites_500 used to print -86.82% on frame p50 with nothing saying the scenes differed"
+      ],
+      "remaining": "Sponza needs Script/perf/fetch_sponza.py first; the Lights_* gradient is flat because MAX_POINT_LIGHTS=6 truncates it (R15/R3)"
+    },
+    {
+      "id": "PB7",
+      "roadmap": [
+        "GA3"
+      ],
+      "title": "GUI benchmark in the same summary format",
+      "status": "pass",
+      "evidence": [
+        "Example/GUIWorkbench/Benchmark/GUIWorkbench.bench.json",
+        "Core/Profiling/BenchmarkSession.h shared with GameRuntime BenchmarkRun",
+        "profile Dock 1920x1080 immediate, warmup 120 sample 600, swapchain 1920x1080: three frame p50 8.338/8.343/8.371 ms (mean 8.351, 0.25% from mean). Single-run 8.356 and 3.050 are void"
+      ]
+    }
+  ]
+}

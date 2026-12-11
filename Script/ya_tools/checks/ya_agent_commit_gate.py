@@ -66,7 +66,7 @@ ROOT = REPO_ROOT
 SUBJECT = re.compile(r"^\[[a-z0-9][a-z0-9/_.+-]*\] \S")
 MAX_SUBJECT = 72
 GUIDANCE_ENTRIES = ("AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md")
-GUIDANCE_PREFIXES = (".agent/", ".cursor/agents/")
+GUIDANCE_PREFIXES = (".agents/", ".cursor/agents/")
 
 # Only Vulkan is built today. This is a message attestation, not execution proof.
 CAPABILITY_PREFIXES = (
@@ -565,7 +565,7 @@ def scan_source_lines(path: str, lines: list[tuple[int, str]]) -> list[Issue]:
 
 
 def code_index_text() -> str:
-    base = ROOT / ".agent" / "code-index"
+    base = ROOT / ".agents" / "code-index"
     chunks: list[str] = []
     if base.is_dir():
         for page in sorted(base.rglob("*.md")):
@@ -589,7 +589,7 @@ def new_public_header_problems(paths: list[str], message: str) -> list[Issue]:
         if path in index:
             continue
         problems.append(("code-index",
-            path + ": new public header is not listed in .agent/code-index; add a row to the "
+            path + ": new public header is not listed in .agents/code-index; add a row to the "
             "module page so the next agent finds this capability before writing another "
             "(an intentional exception takes 'Index: exempt <reason>' in the message)"
         ))
@@ -811,7 +811,7 @@ def run_range(span: str) -> int:
     corrections = sum(1 for subject in subjects if CORRECTION_SUBJECT.search(subject))
     if corrections:
         print(f"note: {corrections} correction-shaped commit(s) in {span}; review their diffs for a\n"
-              "      lint candidate (protocol: .agent/skills/code-review/SKILL.md;\n"
+              "      lint candidate (protocol: .agents/skills/code-review/SKILL.md;\n"
               f"      known shapes: python -m ya_tools.checks.ya_lint_candidates {span})\n",
               file=sys.stderr)
     if failures:
@@ -827,7 +827,7 @@ def run_self_test() -> int:
     gpu = ["Engine/Source/Framework/RHI/Core/TextureUploadService.cpp"]
     gl = ["Engine/Source/Framework/RHI/Backend/OpenGL/GLPipeline.cpp"]
     gl_run = "Verified: gl=./ya b ya-runtime (GL-only tree) exit=0"
-    docs = [".agent/skills/ya-build/SKILL.md"]
+    docs = [".agents/skills/ya-build/SKILL.md"]
     real = ("Verified: vulkan=uv run --python 3.12 python "
             "Engine/Test/Integration/capability_gate.py --backend vulkan --strict exit=0")
     absolute_cases = [

@@ -3,7 +3,7 @@
 
 The signal catalog below is hardcoded: it only covers shapes someone already named. The
 open-ended step (deciding whether a new correction is mechanically checkable) is a review
-judgment, defined in .agent/skills/code-review/SKILL.md ("从纠正到规则"). This tool scans a
+judgment, defined in .agents/skills/code-review/SKILL.md ("从纠正到规则"). This tool scans a
 range for the catalog plus correction-shaped subjects so the catalog does not have to be
 remembered; it never edits RULES and never blocks a commit.
 
@@ -183,7 +183,7 @@ def render(span: str, commits, hits, touched) -> str:
     lines.append("        the hits are true positives and waivers are rare.")
     lines.append("")
     lines.append("note: the catalog is finite; unknown categories come from reading correction diffs")
-    lines.append("      (protocol: .agent/skills/code-review/SKILL.md), not from this scan.")
+    lines.append("      (protocol: .agents/skills/code-review/SKILL.md), not from this scan.")
     return chr(10).join(lines) + chr(10)
 
 

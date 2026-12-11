@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The automation-method catalog is a mirror of the engine's method table, so it gets checked against it.
 
-`.agent/skills/visual-verification/references/automation-methods.md` exists because the engine publishes
+`.agents/skills/visual-verification/references/automation-methods.md` exists because the engine publishes
 no native-method listing: MCP's `tools/list` carries only script commands, so the only way to learn what
 `./ya control call --method` accepts was to read AppAutomationControlService.cpp -- four times in one
 verification pass. Writing the list down trades that reading for a document the source can outgrow.
@@ -31,7 +31,7 @@ from ya_tools.paths import REPO_ROOT  # the one path authority
 
 REPO = REPO_ROOT
 
-CATALOG = ".agent/skills/visual-verification/references/automation-methods.md"
+CATALOG = ".agents/skills/visual-verification/references/automation-methods.md"
 
 #: Where the native method table is declared. One registration site, one file.
 METHOD_SOURCE = ("Engine/Source/Applications/GameRuntime/Automation/AppAutomationControlService.cpp",)
@@ -57,8 +57,8 @@ PINNED_PHRASES = {
 
 #: The documents that quote them. Scanned for the phrase; the phrase itself is judged against source.
 PINNED_DOCUMENTS = (
-    ".agent/skills/ya-build/references/troubleshooting.md",
-    ".agent/skills/ya-build/SKILL.md",
+    ".agents/skills/ya-build/references/troubleshooting.md",
+    ".agents/skills/ya-build/SKILL.md",
 )
 
 

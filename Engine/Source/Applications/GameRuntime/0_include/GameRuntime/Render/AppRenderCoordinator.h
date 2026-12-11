@@ -25,7 +25,7 @@ class ExtractedSceneRender;
 /// submitted and presented.
 /// `RenderRuntime` owns the machinery each step is written with and has no
 /// opinion about this order -- it exposes the steps, this file spells out the
-/// sequence. See `.agent/plan/render-naming-boundary/plan.md`.
+/// sequence. See `.agents/plan/render-naming-boundary/plan.md`.
 ///
 /// The order, once, in the order it happens (`tick`):
 ///

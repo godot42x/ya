@@ -14,7 +14,7 @@ namespace ya
 /// spec leaves open -- so the same source cubemap produced two different higher levels, and every
 /// material that sampled them differed in colour.
 ///
-/// See .agent/review/2026-12-03-assetclosure-ibl.md.
+/// See .agents/review/2026-12-03-assetclosure-ibl.md.
 enum class EMipGenerationMode : uint32_t
 {
     /// Not a request. Every sink refuses it, so a caller that forgot to name a mode cannot get a

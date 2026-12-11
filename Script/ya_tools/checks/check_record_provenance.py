@@ -29,13 +29,13 @@ UNPUSHED = re.compile(r"\boldmain\b", re.IGNORECASE)
 #: Frozen budget per tracked document, measured when this gate was introduced. It may only
 #: shrink; a file that disappears from the tree simply stops being read.
 BUDGET: dict[str, int] = {
-    ".agent/architect/domains/render.md": 1,
-    ".agent/plan/shadow-jitter-closed-loop.md": 7,
-    ".agent/plan/shadow-three-symptoms.md": 1,
-    ".agent/plan/ui-authoring-workflow/render-switch-audit.md": 3,
-    ".agent/plan/ui-authoring-workflow/shadow-oldmain-diff.md": 12,
-    ".agent/review/editor-component-undo-fuzz-2026-11-18.md": 8,
-    ".agent/review/editor-ui-find-fuzz-2026-11-18.md": 6,
+    ".agents/architect/domains/render.md": 1,
+    ".agents/plan/shadow-jitter-closed-loop.md": 7,
+    ".agents/plan/shadow-three-symptoms.md": 1,
+    ".agents/plan/ui-authoring-workflow/render-switch-audit.md": 3,
+    ".agents/plan/ui-authoring-workflow/shadow-oldmain-diff.md": 12,
+    ".agents/review/editor-component-undo-fuzz-2026-11-18.md": 8,
+    ".agents/review/editor-ui-find-fuzz-2026-11-18.md": 6,
 }
 
 
@@ -48,7 +48,7 @@ def tracked_documents() -> list[str]:
     # launch-ok: a VCS read of the index, not a build or run step; printing the argv on every
     # lint pass would bury the report it is part of.
     result = subprocess.run(
-        ["git", "-C", str(REPO), "ls-files", "-z", ".agent"],
+        ["git", "-C", str(REPO), "ls-files", "-z", ".agents"],
         capture_output=True,
         check=True,
     )

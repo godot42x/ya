@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate .agent/memories/AGENTS.md from per-file frontmatter.
+"""Generate .agents/memories/AGENTS.md from per-file frontmatter.
 
 Why a generator: the index is the only artefact that must stay in lockstep with a
 set of 40+ files, and hand-maintained lists drift -- a memory gets renamed, the
@@ -19,7 +19,7 @@ import sys
 from ya_tools.paths import REPO_ROOT
 
 ROOT = str(REPO_ROOT)
-MEMORIES = os.path.join(ROOT, ".agent", "memories")
+MEMORIES = os.path.join(ROOT, ".agents", "memories")
 INDEX = os.path.join(MEMORIES, "AGENTS.md")
 
 REQUIRED = ("title", "triggers", "domain")

@@ -1,6 +1,6 @@
 # 反射
 
-给一个 C++ 类型登记成员，使序列化、拷贝、脚本和编辑器能按名字访问它。运行时规则（层次、MetaValue、facet、`type_index` 不落盘）在 `.agent/skills/reflection/SKILL.md`。
+给一个 C++ 类型登记成员，使序列化、拷贝、脚本和编辑器能按名字访问它。运行时规则（层次、MetaValue、facet、`type_index` 不落盘）在 `.agents/skills/reflection/SKILL.md`。
 
 头文件：`Core/Reflection/Reflection.h`。
 

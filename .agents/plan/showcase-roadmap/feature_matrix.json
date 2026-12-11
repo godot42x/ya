@@ -1,0 +1,692 @@
+{
+  "plan": "showcase-roadmap",
+  "status": "in_progress",
+  "features": [
+    {
+      "id": "W1",
+      "group": "W",
+      "priority": "P0",
+      "title": "docs: OpenGL claim, render-arch stale symbols",
+      "owner_line": "this",
+      "status": "done",
+      "evidence": [
+        "AGENTS.md: Vulkan only, OpenGL sources not built",
+        "render-arch skill rules 1/2: RenderFrameCoordinator -> RuntimeRenderContext (AB7); OpenGL not a maintained backend"
+      ]
+    },
+    {
+      "id": "W2",
+      "group": "W",
+      "priority": "P0",
+      "title": "B2 leftover debts (8 items)",
+      "owner_line": "rpg-prototype",
+      "status": "done",
+      "evidence": [
+        "cf8c9f1f [script] B2 debts: native method first-wins, shared component JSON, scoped lua backend",
+        "2026-10-07 strict review + one rework; serialization rules single-sourced in ECS/ComponentJson"
+      ]
+    },
+    {
+      "id": "W3",
+      "group": "W",
+      "priority": "P0",
+      "title": "GUIWindowManagerTest flaky",
+      "owner_line": "this",
+      "status": "done",
+      "evidence": [
+        "ba83a1512 [gui] focus/mouse-leave events carry heldButtons; reconcile stops reading live hardware",
+        "same-family leftovers recorded in memory pointer_reconcile_reads_live_hardware.md (EditorInputNode, cross-window drag flaky)"
+      ]
+    },
+    {
+      "id": "W5",
+      "group": "W",
+      "priority": "P0",
+      "title": "one RPG example directory name: 2DRpgPrototype",
+      "owner_line": "this",
+      "status": "done",
+      "evidence": [
+        "c377e0df [rpg] one directory name: 2DRpgPrototype",
+        "git index and catalog name are Example/2DRpgPrototype; project files are 2DRpgPrototype.yaproject and 2DRpgPrototype.yamodule",
+        "Example/Example.xmake.lua includes ./2DRpgPrototype/xmake.lua",
+        "code, tests, and scripts reference that spelling; PerfLab sprite scenes and the resave baseline use the same path"
+      ]
+    },
+    {
+      "id": "W4",
+      "group": "W",
+      "priority": "P0",
+      "title": "profile-build GUI test stack corruption (UIFrameBuilder ctx bound to temporary)",
+      "owner_line": "this",
+      "status": "done",
+      "evidence": [
+        "4e95276d [gui] own the build context instead of binding a reference to it",
+        "74dab681 fixed the same-family profile-only clamp case ('free 32 bytes leaves levels unchanged' only holds when the bucket is empty)"
+      ]
+    },
+    {
+      "id": "M1",
+      "group": "M",
+      "priority": "P0",
+      "title": "per-pass GPU timestamps",
+      "owner_line": "new:perf-baseline",
+      "status": "pass",
+      "evidence": [
+        "Engine/Source/Framework/Render/Graph/RenderGraphExecutor.cpp",
+        "Engine/Source/Framework/RHI/Backend/Vulkan/VulkanCommandBuffer.cpp",
+        "Engine/Source/Framework/RHI/Backend/Vulkan/VulkanRender.cpp",
+        "Engine/Source/Applications/GameEditor/UI/Sections/RuntimeProfilingSection.cpp",
+        "ya-testing debug 1764/1764",
+        "ya-testing debug 1767/1767 (after the review rework)",
+        "HelloMaterial debug benchmark: gpu_passes 17/17 passes at count=600, sum of pass p50 4.60 ms vs whole-frame gpuMs p50 5.01 ms"
+      ]
+    },
+    {
+      "id": "M2",
+      "group": "M",
+      "priority": "P0",
+      "title": "windowed mean/p95/p99 in summaries",
+      "owner_line": "new:perf-baseline",
+      "status": "pass",
+      "evidence": ["perf-baseline PB1: bench_summary.json frame/cpu_stages window stats"]
+    },
+    {
+      "id": "M3",
+      "group": "M",
+      "priority": "P0",
+      "title": "benchmark mode",
+      "owner_line": "new:perf-baseline",
+      "status": "pass",
+      "evidence": ["perf-baseline PB1: --benchmark <config.json>"]
+    },
+    {
+      "id": "M4",
+      "group": "M",
+      "priority": "P0",
+      "title": "GPU VRAM stats (VMA budget/usage by resource category)",
+      "owner_line": "new:perf-baseline",
+      "status": "pass",
+      "evidence": [
+        "243cd4b7 [rhi] report GPU memory per resource class (perf-baseline PB3)",
+        "Vulkan per-allocation accounting + vmaGetHeapBudgets; gpu_memory segment self-registered by the device; editor RuntimeMemorySection",
+        "HelloMaterial debug: 806.58 MiB total, VMA allocationBytes equals the per-class sum; MoltenVK lacks VK_EXT_memory_budget, budget falls back to heap size"
+      ]
+    },
+    {
+      "id": "M5",
+      "group": "M",
+      "priority": "P0",
+      "title": "stress scenes",
+      "owner_line": "new:perf-baseline",
+      "status": "pass",
+      "evidence": [
+        "9da289da [perf] PerfLab stress scenes, deterministic generator + Sponza fetch (PB5)",
+        "10 scene/config pairs: lights / meshes / sprite batching / Sponza, fixed camera paths"
+      ]
+    },
+    {
+      "id": "M6",
+      "group": "M",
+      "priority": "P0",
+      "title": "before/after report script",
+      "owner_line": "new:perf-baseline",
+      "status": "pass",
+      "evidence": [
+        "perf-baseline PB6: Script/perf/bench_compare.py + bench_run.py, baselines/macos/profile-15277c00/ (15 runs, 9 scenes)",
+        "Lights_50 three-run stability: frame p50 8.384/8.349/8.373 ms, spread 0.4% (within the plan's +-3%)",
+        "index rebuilt after review: commits backfilled, paths relative to the index, cross-scene compare warns"
+      ]
+    },
+    {
+      "id": "M7",
+      "group": "M",
+      "priority": "P1",
+      "title": "VRAM and process memory optimization (M4 / M8 driven)",
+      "owner_line": "new:perf-baseline",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "M8",
+      "group": "M",
+      "priority": "P0",
+      "title": "process memory stats (RSS/peak, heap by subsystem); separate from M4",
+      "owner_line": "new:perf-baseline",
+      "status": "pass",
+      "evidence": ["perf-baseline PB4: RSS/peak via Os::sampleProcessMemory, per-owner heap counters via the Core/Memory allocator layer", "subsystem attribution landed in 1dcab812: Resource at loadModelImpl + 4 texture decode sites, Render at RenderGraphExecutor::prepare/::executeCompiled, Script at the script::callMethod funnel", "measured on PerfLab Lights_50: render 17.5 MiB fluctuating per frame, resource flat 0.054 MiB after load, untagged 29.5 MiB, sizeTableComplete true", "GreedySnake (runs scripts) reads script 0.0012 MiB; PerfLab has no script entities and correctly reads 0"]
+    },
+    {
+      "id": "R1",
+      "group": "R",
+      "priority": "P0",
+      "title": "frames-in-flight 1->2",
+      "owner_line": "render-view-family M4",
+      "status": "pass",
+      "evidence": [
+        "327e9e30 [render] frames-in-flight 1 -> 2 (knob, deletion queue init convergence)",
+        "cee44ae1 [vulkan] render-finished ring follows the surface slot, not the image",
+        "61ae5453 [perf] R1 A/B: FIF=2 frame p50 -24.5~-39.8% (profile-100ae306-fifAB, same-build A/B)"
+      ]
+    },
+    {
+      "id": "R2",
+      "group": "R",
+      "priority": "P0",
+      "title": "point shadow GPU cull stable + default",
+      "owner_line": "new:shadow",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "R3",
+      "group": "R",
+      "priority": "P0",
+      "title": "CSM multi-cascade stable + default",
+      "owner_line": "new:shadow",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "R4",
+      "group": "R",
+      "priority": "P1",
+      "title": "RDG compile cache + pass culling",
+      "owner_line": "rdg-cache-dx or new",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "R5",
+      "group": "R",
+      "priority": "P1",
+      "title": "RDG transient texture aliasing",
+      "owner_line": "rdg-cache-dx or new",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "R6",
+      "group": "R",
+      "priority": "P1/P2",
+      "title": "SSAO blur, FXAA (P1); TAA (P2)",
+      "owner_line": "new:post",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "R7",
+      "group": "R",
+      "priority": "P1",
+      "title": "dedicated render thread",
+      "owner_line": "new:render-thread",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "R8",
+      "group": "R",
+      "priority": "P1",
+      "title": "RHI capability matrix + fallback",
+      "owner_line": "new:rhi-capability",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "R9",
+      "group": "R",
+      "priority": "P2",
+      "title": "bindless / descriptor indexing",
+      "owner_line": "new:rhi-capability",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "R10",
+      "group": "R",
+      "priority": "P2",
+      "title": "async compute",
+      "owner_line": "new:rhi-capability",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "R11",
+      "group": "R",
+      "priority": "P1",
+      "title": "rdg-cache-dx P3-P5",
+      "owner_line": "rdg-cache-dx",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "R12",
+      "group": "R",
+      "priority": "P1",
+      "title": "render-view-family P2/P3; pure 2D view",
+      "owner_line": "render-view-family, rpg-prototype",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "R13",
+      "group": "R",
+      "priority": "P2",
+      "title": "render-application-boundary leftovers",
+      "owner_line": "render-application-boundary",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "R15",
+      "group": "R",
+      "priority": "P0",
+      "title": "deferred spot lights + point light limit",
+      "owner_line": "shadow-and-light-line",
+      "status": "in_progress",
+      "evidence": [
+        "R15a 49d70331 [render] deferred point lights move to a storage buffer -- no per-frame cap",
+        "R15b deferred spot lights (direction / cone angle in the LightPass light data) pending"
+      ]
+    },
+    {
+      "id": "R14",
+      "group": "R",
+      "priority": "P2",
+      "title": "OpenGL / low-end backend (on demand)",
+      "owner_line": "none",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "A1",
+      "group": "A",
+      "priority": "P1",
+      "title": "audio interface + miniaudio backend + component + script API",
+      "owner_line": "new:audio",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "A2",
+      "group": "A",
+      "priority": "P2",
+      "title": "own mixer + spatialization",
+      "owner_line": "new:audio",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "G2.1",
+      "group": "G2",
+      "priority": "P0",
+      "title": "camera 2D fields + follow, text reveal",
+      "owner_line": "rpg-prototype",
+      "status": "done",
+      "evidence": []
+    },
+    {
+      "id": "G2.2",
+      "group": "G2",
+      "priority": "P0",
+      "title": "save / load: scene path and Persist written by onSave",
+      "owner_line": "rpg-prototype",
+      "status": "done",
+      "evidence": []
+    },
+    {
+      "id": "G2.3",
+      "group": "G2",
+      "priority": "P0",
+      "title": "dialogue, inventory, quests, and shop",
+      "owner_line": "rpg-prototype",
+      "status": "done",
+      "evidence": []
+    },
+    {
+      "id": "G2.4",
+      "group": "G2",
+      "priority": "P0",
+      "title": "town, house, shop, and well ending",
+      "owner_line": "rpg-prototype",
+      "status": "done",
+      "evidence": []
+    },
+    {
+      "id": "G2.5",
+      "group": "G2",
+      "priority": "P0",
+      "title": "package smoke passed (same machine, no audio)",
+      "owner_line": "rpg-prototype",
+      "status": "done",
+      "evidence": [
+        "package smoke run on the dev machine only: Package/2DRpgPrototype, one frame",
+        "caveat 2026-10-11: no audio (A1 pending); acceptance criteria for G2.5 pending user confirmation",
+        "playthrough recorded via 3f35b668; video at Engine/Saved/Automation/2d-rpg-playthrough/playthrough.mp4 (not in git)"
+      ]
+    },
+    {
+      "id": "G2.6",
+      "group": "G2",
+      "priority": "P1",
+      "title": "pure 2D view family",
+      "owner_line": "rpg-prototype",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "G2.7",
+      "group": "G2",
+      "priority": "P2",
+      "title": "tilemap static instance buffer",
+      "owner_line": "rpg-prototype",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "G3.0",
+      "group": "G3",
+      "priority": "P0",
+      "title": "sub-plan design (gap audit + 2026-10-12 Q&A closed)",
+      "owner_line": "3d-demo",
+      "status": "done",
+      "evidence": [
+        "capability audit 2026-10-07 (ya-reviewer 8da8e5dc), spot-checked: fixed box/sphere shapes, no contact listener registered, no CharacterVirtual/raycast, MAX_POINT_LIGHTS=6",
+        "sub-plan .agents/plan/3d-demo/ five artifacts created 2026-10-12; waves/conflict surfaces/asset survey in its plan.md",
+        "pending user confirmation: example project directory name, final asset pick"
+      ]
+    },
+    {
+      "id": "G3.1",
+      "group": "G3",
+      "priority": "P0",
+      "title": "physics component redesign",
+      "owner_line": "3d-demo",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "G3.2",
+      "group": "G3",
+      "priority": "P0",
+      "title": "physics script API",
+      "owner_line": "3d-demo",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "G3.3",
+      "group": "G3",
+      "priority": "P0",
+      "title": "character controller (CharacterVirtual)",
+      "owner_line": "3d-demo",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "G3.4",
+      "group": "G3",
+      "priority": "P0",
+      "title": "glTF skin/animation/node hierarchy import",
+      "owner_line": "3d-demo",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "G3.5",
+      "group": "G3",
+      "priority": "P0",
+      "title": "animation by name + crossfade (known gap: walk substitutes for push)",
+      "owner_line": "3d-demo",
+      "status": "todo",
+      "evidence": [
+        "asset survey: KayKit Character Animations 161 clips, no push category"
+      ]
+    },
+    {
+      "id": "G3.6",
+      "group": "G3",
+      "priority": "P0",
+      "title": "third-person camera + InputMap axes",
+      "owner_line": "3d-demo",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "G3.7",
+      "group": "G3",
+      "priority": "P0",
+      "title": "runtime spawn model/prefab + world timers",
+      "owner_line": "3d-demo",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "G3.8",
+      "group": "G3",
+      "priority": "P0",
+      "title": "interaction + puzzle content",
+      "owner_line": "3d-demo",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "G3.9",
+      "group": "G3",
+      "priority": "P0",
+      "title": "level + lighting showcase (needs R15b + new spot-shadow item + R2 + R3)",
+      "owner_line": "3d-demo",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "G3.10",
+      "group": "G3",
+      "priority": "P1",
+      "title": "editor physics inspector + model placement",
+      "owner_line": "3d-demo",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "G3.11",
+      "group": "G3",
+      "priority": "P0",
+      "title": "perf overlay + package + video (depends on A1 and the F5 metric-calibration item)",
+      "owner_line": "3d-demo",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "U.C2",
+      "group": "U",
+      "priority": "P0",
+      "title": "ui-behavior-capabilities C2 (tree tick registry)",
+      "owner_line": "ui-behavior-capabilities",
+      "status": "done",
+      "evidence": [
+        "3ae03e7f [gui] WidgetTree tick dispatch via behavior-level registry, idle cost decoupled from node count",
+        "idle tick 1k/10k nodes: 52/565 us -> ~0.008 us per tick (WidgetTreeTickRegistryTest)"
+      ]
+    },
+    {
+      "id": "U.C3",
+      "group": "U",
+      "priority": "P0",
+      "title": "ui-behavior-capabilities C3 (Lua call() hot path)",
+      "owner_line": "ui-behavior-capabilities",
+      "status": "done",
+      "evidence": [
+        "e56d5d9f [script] lifecycle callbacks stay protected functions from bind time; self rebind skipped",
+        "400 empty onUpdate: 534 -> 117 us/frame (debug, same build)"
+      ]
+    },
+    {
+      "id": "S5",
+      "group": "U",
+      "priority": "P1",
+      "title": "reflection + script layer normalization (reflection-runtime RR0-RR9)",
+      "owner_line": "reflection-runtime",
+      "status": "in_progress",
+      "evidence": [
+        "RR0-RR9 landed except RR4 (waiting on GUI 10F-1~5); RR5b / RR8 Windows verification not run",
+        "absorbed script-native-registry (S5.1 in, rest folded into RR8)"
+      ]
+    },
+    {
+      "id": "U.S4",
+      "group": "U",
+      "priority": "P0",
+      "title": "game-ui-script-framework S4 (entry modal, pause, cancel)",
+      "owner_line": "game-ui-script-framework",
+      "status": "done",
+      "evidence": [
+        "3c63ae96 [game-ui] modal entries pause the game and take Esc first",
+        "modal / pausesGame / clock declared per entry, defaults omitted"
+      ]
+    },
+    {
+      "id": "U.P1",
+      "group": "U",
+      "priority": "P1",
+      "title": "font / undo-redo / editor-readiness Phase 8 / invalidation / style / anchor-to-slot",
+      "owner_line": "existing GUI lines",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "U.P2",
+      "group": "U",
+      "priority": "P2",
+      "title": "editor-runtime-refactor / kernel-ux-parity / editor-structure / source-layout / editor-ui-grouping / display-compose",
+      "owner_line": "existing GUI lines",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "GA0",
+      "group": "GA",
+      "priority": "P0",
+      "title": "audit (done) + sub-plan Q&A",
+      "owner_line": "gui-app",
+      "status": "in_progress",
+      "evidence": [
+        "audit 2026-10-07 (ya-reviewer 87226e8e)",
+        "verified: Example/Example.xmake.lua includes ya-engine examples unconditionally; root xmake.lua comment claims a guard that does not exist",
+        "sub-plan gui-app/ created 2026-10-11 (migrated from this plan §3 GA); Q&A pending"
+      ]
+    },
+    {
+      "id": "GA1",
+      "group": "GA",
+      "priority": "P0",
+      "title": "gui profile configures/builds again (example include guard, ci.sh, doc drift)",
+      "owner_line": "gui-app",
+      "status": "done",
+      "evidence": [
+        "2ee635a1 [gui] build the gui profile without the 3D examples; include written as 2dRpgPrototype (dir name at the time)",
+        "worktree ya_profile=gui: xmake b ya-gui-minimal-host, GUIWorkbench, ya-gui-headless-host-test ok",
+        "fresh engine configure lists one source: Example/2dRpgPrototype/Source/Entry.cpp",
+        "case unification to 2DRpgPrototype landed via W5 (c377e0df)"
+      ]
+    },
+    {
+      "id": "GA2",
+      "group": "GA",
+      "priority": "P0",
+      "title": "one-command gate: all scenarios + GPU/offscreen parity + portable baselines",
+      "owner_line": "gui-app",
+      "status": "done",
+      "evidence": [
+        "GA2r rework landed: scenarios target widgets (click/drag/wheel + part:\"handle\"/\"close\" + normalized anchors); missing/covered targets fail loudly",
+        "gui_workbench_gate.py scenarios=31 failed=0 digest=PASS gpu=PASS; robustness proof: shell rail width 0.23 -> 0.30 still passes all migrated scenarios",
+        "baselines accepted after attribution (6571a09e palette/pages, f2f1a6fe, 05d7c0f9); text_wrap pins exact wrapped width (12cb87b0 changed desired to longest line)"
+      ]
+    },
+    {
+      "id": "GA3",
+      "group": "GA",
+      "priority": "P0",
+      "title": "GUI frame cost, process memory, VRAM numbers",
+      "owner_line": "gui-app",
+      "status": "rework",
+      "evidence": [
+        "rework reason (2026-10-11 review): parallel benchmark implementation; only a debug short run exists, no profile numbers",
+        "implementation uncommitted in the shared workspace; rework as GA3r (shared benchmark session with perf-baseline) in gui-app/"
+      ]
+    },
+    {
+      "id": "GA4",
+      "group": "GA",
+      "priority": "P0",
+      "title": "package as standalone app",
+      "owner_line": "gui-app",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "GA5",
+      "group": "GA",
+      "priority": "P1",
+      "title": "Windows green",
+      "owner_line": "gui-app",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "GA6",
+      "group": "GA",
+      "priority": "P1",
+      "title": "framework independence proof + API docs; ya-rhi entt leak",
+      "owner_line": "gui-app",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "D1",
+      "group": "D",
+      "priority": "P0",
+      "title": "module dependency graph (generated)",
+      "owner_line": "this",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "D2",
+      "group": "D",
+      "priority": "P0",
+      "title": "design docs: script backend, GUI framework, render graph",
+      "owner_line": "this",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "D3",
+      "group": "D",
+      "priority": "P1",
+      "title": "design docs: render thread/timeline, audio, save",
+      "owner_line": "this",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "D4",
+      "group": "D",
+      "priority": "P0",
+      "title": "README / videos / perf report / interview Q&A",
+      "owner_line": "this",
+      "status": "todo",
+      "evidence": []
+    },
+    {
+      "id": "D5",
+      "group": "D",
+      "priority": "P0",
+      "title": "backfill absorb notes for closed lines (perf-baseline, reflection-runtime, rpg-prototype, W3/W4)",
+      "owner_line": "this",
+      "status": "todo",
+      "evidence": [
+        "2026-10-11 review: no absorb notes written by any closed line so far"
+      ]
+    }
+  ]
+}

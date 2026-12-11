@@ -6,7 +6,7 @@ Usage:
     uv run --python 3.12 python -m ya_tools.checks.ya_agent_layering_lint            # report only (exit 0)
     uv run --python 3.12 python -m ya_tools.checks.ya_agent_layering_lint --strict   # exit 1 when anything is found
 
-Rules (see .agent/skills/code-review/SKILL.md):
+Rules (see .agents/skills/code-review/SKILL.md):
   A  Engine/Source/Framework/{ECS,Scene,Render} must not name Imported* resource types.
   B  ECS/Systems and Render/Render3D must not carry automation-typed plumbing
      (AppAutomation*, *AutomationOverrides*, automationShadowOverrides).

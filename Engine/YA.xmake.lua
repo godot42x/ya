@@ -10,7 +10,7 @@ end
 
 --- Whether this configure compiles the OpenGL backend target. The target
 --- carries the RHI resource types; the device/context and the command sink are
---- brought over in later steps (see .agent/plan/opengl-backend/plan.md), so a
+--- brought over in later steps (see .agents/plan/opengl-backend/plan.md), so a
 --- configure that enables it builds and links today, while IRender::create
 --- still reports OpenGL as unavailable until the device exists.
 function ya_has_opengl_backend()

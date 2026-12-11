@@ -17,7 +17,7 @@ also what makes it launchable on a Mac that never had the Vulkan SDK.
 Why this lives in the product directory rather than Script/: packaging is product
 knowledge (which fonts, which shader manifest, which backend this product ships),
 and a product that cannot build its own bundle leaves the repository root owning
-it forever. See .agent/plan/tray-host/packaging.md.
+it forever. See .agents/plan/tray-host/packaging.md.
 """
 
 from __future__ import annotations

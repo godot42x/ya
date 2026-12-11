@@ -15,7 +15,7 @@
 //     never a second invalidation system.
 //
 // Invariants kept from the GUI invalidation architecture
-// (.agent/plan/gui-invalidation-architecture):
+// (.agents/plan/gui-invalidation-architecture):
 //
 //   * Animation is a normal invalidation SOURCE, not an exception: every write
 //     goes through the widget's changed-only setter, which declares the

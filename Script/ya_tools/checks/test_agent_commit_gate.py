@@ -52,10 +52,10 @@ class CommitGateTest(unittest.TestCase):
         self.assertEqual(gate.run_range(f"{self.base}..HEAD"), 0)
 
     def test_agent_docs_pass_without_override_and_still_get_linted(self):
-        self.stage(".agent/skills/example/SKILL.md")
+        self.stage(".agents/skills/example/SKILL.md")
         with mock.patch.object(gate, "lint_docs", return_value=[]) as lint:
             self.assertEqual(gate.main(["--staged", "--message", "[docs] clarify ownership"]), 0)
-        lint.assert_called_once_with([".agent/skills/example/SKILL.md"])
+        lint.assert_called_once_with([".agents/skills/example/SKILL.md"])
 
     def test_subject_boundary_and_literal_newlines(self):
         prefix = "[agent] "
@@ -101,7 +101,7 @@ class CommitGateTest(unittest.TestCase):
 
     def test_each_instruction_adapter_triggers_structural_lint(self):
         for path in ("AGENTS.md", "CLAUDE.md", ".cursor/agents/worker.md",
-                     ".github/copilot-instructions.md", ".agent/skills/example/SKILL.md"):
+                     ".github/copilot-instructions.md", ".agents/skills/example/SKILL.md"):
             with self.subTest(path=path), mock.patch.object(gate.launch, "probe") as run:
                 run.return_value.returncode = 1
                 run.return_value.stdout = "broken guidance link\n"
@@ -150,11 +150,11 @@ class CommitGateTest(unittest.TestCase):
         self.assertEqual(gate.main(["--staged", "--message", "[editor] mount surface"]), 0)
 
     def test_new_public_header_must_be_indexed(self):
-        (self.root / ".agent" / "code-index").mkdir(parents=True)
+        (self.root / ".agents" / "code-index").mkdir(parents=True)
         header = "Engine/Source/Framework/Core/0_include/Core/NewThing.h"
         self.stage(header, "#pragma once\n")
         self.assertEqual(gate.main(["--staged", "--message", "[core] add new thing"]), 1)
-        (self.root / ".agent" / "code-index" / "core.md").write_text(
+        (self.root / ".agents" / "code-index" / "core.md").write_text(
             "| thing | [NewThing.h](../../" + header + ") |\n", encoding="utf-8")
         self.assertEqual(gate.main(["--staged", "--message", "[core] add new thing"]), 0)
 
