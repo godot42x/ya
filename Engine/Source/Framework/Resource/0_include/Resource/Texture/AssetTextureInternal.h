@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Api.h"
 #include "Resource/AssetManager.h"
 #include "Resource/Core/Meta/AssetMeta.h"
 
@@ -16,7 +17,11 @@ uint32_t    textureChannelCount(EFormat::T format);
 bool applyKtxResolvedSettings(const std::string& filepath,
                               AssetManager::ResolvedTextureImportSettings& settings);
 
-AssetManager::TextureMemoryBlock decodeTextureToMemory(const AssetManager::ResolvedTextureImportSettings& settings);
+/// Decodes a resolved texture source to the payload that will be uploaded. Exported because the
+/// decode decision (including the ASTC fallback) is observable only from its output, and a test that
+/// wants real texels has to run this rather than parse the file again.
+YA_RESOURCE_API AssetManager::TextureMemoryBlock decodeTextureToMemory(
+    const AssetManager::ResolvedTextureImportSettings& settings);
 
 AssetManager::ETextureColorSpace parseColorSpace(const std::string& raw,
                                                  AssetManager::ETextureColorSpace fallback);

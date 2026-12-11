@@ -12,9 +12,11 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <memory>
+#include <string_view>
 
 namespace ya::asset_manager_texture_detail
 {
@@ -164,6 +166,27 @@ void finalizeKtxImportSettings(AssetManager::ResolvedTextureImportSettings& sett
         return;
     }
 
+    // Parity and diagnosis: two devices can decode the same ASTC blocks to slightly different texels,
+    // so a cross-backend comparison on ASTC assets measures the decoders as much as the renderer. With
+    // this switch every backend decodes on the CPU, leaving one image to compare.
+    const bool bForceCpuDecode = []() {
+        const char* value = std::getenv("YA_TEXTURE_CPU_DECODE");
+        return value != nullptr && value[0] != '\0' && std::string_view(value) != "0";
+    }();
+    if (bForceCpuDecode && isAstcFormat(settings.sourceFormat)) {
+        const auto rgbaFormat = transcodeTargetToFormat(AssetManager::ETextureTranscodeTarget::RGBA32,
+                                                       settings.colorSpace);
+        if (supportsTextureUploadFormat(rgbaFormat)) {
+            settings.uploadStrategy   = AssetManager::ETextureUploadStrategy::DecodeAstc;
+            settings.transcodeTarget  = AssetManager::ETextureTranscodeTarget::RGBA32;
+            settings.resolvedFormat   = rgbaFormat;
+            settings.resolvedChannels = textureChannelCount(rgbaFormat);
+            settings.payloadType      = AssetManager::ETexturePayloadType::U8;
+            settings.diagnostic       = "ASTC decoded on the CPU (YA_TEXTURE_CPU_DECODE)";
+            return;
+        }
+    }
+
     if (settings.sourceFormat != EFormat::Undefined && supportsTextureUploadFormat(settings.sourceFormat)) {
         settings.uploadStrategy   = AssetManager::ETextureUploadStrategy::Direct;
         settings.transcodeTarget  = AssetManager::ETextureTranscodeTarget::None;
@@ -171,6 +194,23 @@ void finalizeKtxImportSettings(AssetManager::ResolvedTextureImportSettings& sett
         settings.resolvedChannels = textureChannelCount(settings.sourceFormat);
         settings.diagnostic       = "Direct texture upload";
         return;
+    }
+
+    // ASTC is the one compressed family libktx can decode for us, so a device without it gets real
+    // texels instead of a placeholder. One asset set then produces one image on every backend, which
+    // is what makes a cross-backend comparison on ASTC assets mean anything at all.
+    if (isAstcFormat(settings.sourceFormat)) {
+        const auto rgbaFormat = transcodeTargetToFormat(AssetManager::ETextureTranscodeTarget::RGBA32,
+                                                       settings.colorSpace);
+        if (supportsTextureUploadFormat(rgbaFormat)) {
+            settings.uploadStrategy   = AssetManager::ETextureUploadStrategy::DecodeAstc;
+            settings.transcodeTarget  = AssetManager::ETextureTranscodeTarget::RGBA32;
+            settings.resolvedFormat   = rgbaFormat;
+            settings.resolvedChannels = textureChannelCount(rgbaFormat);
+            settings.payloadType      = AssetManager::ETexturePayloadType::U8;
+            settings.diagnostic       = "ASTC decoded on the CPU: this device cannot sample ASTC";
+            return;
+        }
     }
 
     settings.uploadStrategy  = AssetManager::ETextureUploadStrategy::Placeholder;
@@ -294,6 +334,75 @@ KtxTextureHandle loadKtxTexture(const std::string& filepath, ktxTextureCreateFla
     }
 
     return KtxTextureHandle(rawTexture);
+}
+
+/// Decode a KTX1 ASTC container by copying its levels into a KTX2 shell.
+///
+/// libktx exposes ASTC decode on `ktxTexture2` only, and a KTX1 file names its format in GL terms.
+/// The payload is byte-identical; only the container differs, which is why this is a copy and not a
+/// conversion. The GL enum goes through an explicit table, not an offset: GL and Vulkan both list the
+/// ASTC block sizes, but Vulkan also numbers the rectangular ones, so the two orders are not equal.
+KtxTextureHandle decodeAstcTexture(ktxTexture* source)
+{
+    if (source == nullptr || source->classId != ktxTexture1_c) {
+        return {};
+    }
+
+    ktx_uint32_t vkFormat = 0;
+    switch (reinterpret_cast<const ktxTexture1*>(source)->glInternalformat) {
+    case 0x93B0u: vkFormat = 157u; break; // GL_COMPRESSED_RGBA_ASTC_4x4_KHR
+    case 0x93D0u: vkFormat = 158u; break; // GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR
+    case 0x93B2u: vkFormat = 161u; break; // 5x5 UNORM
+    case 0x93D2u: vkFormat = 162u; break; // 5x5 SRGB
+    case 0x93B4u: vkFormat = 165u; break; // 6x6 UNORM
+    case 0x93D4u: vkFormat = 166u; break; // 6x6 SRGB
+    case 0x93B7u: vkFormat = 171u; break; // 8x8 UNORM
+    case 0x93D7u: vkFormat = 172u; break; // 8x8 SRGB
+    case 0x93BBu: vkFormat = 179u; break; // 10x10 UNORM
+    case 0x93DBu: vkFormat = 180u; break; // 10x10 SRGB
+    default: break;
+    }
+    if (vkFormat == 0) {
+        YA_CORE_ERROR("decodeAstcTexture: no Vulkan ASTC format for this KTX1 container");
+        return {};
+    }
+
+    ktxTextureCreateInfo info{};
+    info.vkFormat        = vkFormat;
+    info.baseWidth       = source->baseWidth;
+    info.baseHeight      = source->baseHeight;
+    info.baseDepth       = 1;
+    info.numDimensions   = 2;
+    info.numLevels       = source->numLevels == 0 ? 1 : source->numLevels;
+    info.numLayers       = 0;
+    info.numFaces        = 1;
+    info.isArray         = KTX_FALSE;
+    info.generateMipmaps = KTX_FALSE;
+
+    ktxTexture2* created = nullptr;
+    if (ktxTexture2_Create(&info, KTX_TEXTURE_CREATE_ALLOC_STORAGE, &created) != KTX_SUCCESS ||
+        created == nullptr) {
+        return {};
+    }
+
+    KtxTextureHandle holder(reinterpret_cast<ktxTexture*>(created));
+    for (ktx_uint32_t level = 0; level < info.numLevels; ++level) {
+        ktx_size_t offset = 0;
+        if (ktxTexture_GetImageOffset(source, level, 0, 0, &offset) != KTX_SUCCESS) {
+            return {};
+        }
+        const auto levelSize = ktxTexture_GetLevelSize(source, level);
+        if (ktxTexture_SetImageFromMemory(holder.get(), level, 0, 0,
+                                          ktxTexture_GetData(source) + offset, levelSize) != KTX_SUCCESS) {
+            return {};
+        }
+    }
+
+    if (ktxTexture2_DecodeAstc(created) != KTX_SUCCESS) {
+        YA_CORE_ERROR("decodeAstcTexture: libktx failed to decode the ASTC blocks");
+        return {};
+    }
+    return holder;
 }
 
 uint16_t floatToHalf(float value)
@@ -535,8 +644,38 @@ AssetManager::TextureMemoryBlock decodeTextureToMemory(const AssetManager::Resol
             result.channels = textureChannelCount(result.format);
         }
 
-        const auto size = static_cast<size_t>(ktxTexture_GetDataSize(texture.get()));
-        const auto* data = ktxTexture_GetData(texture.get());
+        // A device without ASTC still gets the real texels: decode here and upload uncompressed, so
+        // one asset set produces one image on every backend.
+        KtxTextureHandle decoded;
+        ktxTexture*      uploadTexture = texture.get();
+        if (settings.uploadStrategy == AssetManager::ETextureUploadStrategy::DecodeAstc) {
+            if (texture->classId == ktxTexture2_c) {
+                // A KTX2 already names its format in Vulkan terms; libktx decodes it in place.
+                const auto decodeResult = ktxTexture2_DecodeAstc(reinterpret_cast<ktxTexture2*>(texture.get()));
+                if (decodeResult != KTX_SUCCESS) {
+                    YA_CORE_ERROR("decodeTextureToMemory: ASTC decode failed for '{}': {}",
+                                  settings.sourceInfo.filepath, ktxErrorString(decodeResult));
+                    result.error = "Failed to decode the ASTC texture for this device";
+                    return result;
+                }
+            }
+            else {
+                decoded = decodeAstcTexture(texture.get());
+                if (!decoded) {
+                    result.error = "Failed to decode the ASTC texture for this device";
+                    return result;
+                }
+                uploadTexture = decoded.get();
+            }
+            // The colour space is the importer's answer, not the container's label: in this engine
+            // sRGB-ness belongs to the import and is applied at sampling time on the compressed path.
+            result.format   = transcodeTargetToFormat(AssetManager::ETextureTranscodeTarget::RGBA32,
+                                                      settings.colorSpace);
+            result.channels = textureChannelCount(result.format);
+        }
+
+        const auto size = static_cast<size_t>(ktxTexture_GetDataSize(uploadTexture));
+        const auto* data = ktxTexture_GetData(uploadTexture);
         if (size == 0 || data == nullptr) {
             YA_CORE_ERROR("decodeTextureToMemory: KTX image data is empty for '{}'",
                           settings.sourceInfo.filepath);
@@ -544,10 +683,10 @@ AssetManager::TextureMemoryBlock decodeTextureToMemory(const AssetManager::Resol
             return result;
         }
 
-        result.width     = texture->baseWidth;
-        result.height    = texture->baseHeight;
+        result.width     = uploadTexture->baseWidth;
+        result.height    = uploadTexture->baseHeight;
         result.channels  = textureChannelCount(result.format);
-        result.mipLevels = texture->numLevels > 0 ? texture->numLevels : 1;
+        result.mipLevels = uploadTexture->numLevels > 0 ? uploadTexture->numLevels : 1;
         result.bytes.resize(size);
         std::memcpy(result.bytes.data(), data, size);
         return result;

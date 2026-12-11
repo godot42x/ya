@@ -57,6 +57,9 @@ enum class AssetTextureUploadStrategy
 {
     Direct,
     TranscodeKtx2,
+    /// The device cannot sample the source's compressed format, and libktx can decode it: the payload
+    /// is decoded on the CPU and uploaded uncompressed. ASTC only -- the one family libktx decodes.
+    DecodeAstc,
     Placeholder,
 };
 
