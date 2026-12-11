@@ -225,21 +225,24 @@ YA_CORE_API void registerModuleFunction(std::string module, std::string name, Sc
 /// In registration order. Entries never move, so backends may keep pointers.
 YA_CORE_API void forEachModuleFunction(const std::function<void(const ScriptModuleFunction&)>& visit);
 
-/// A module declared from the type's own reflection block. The provider returns the instance the
-/// reflected member functions run on. Static-library modules wait for the reflection collector to
-/// publish plain function pointers (`visit_static_fields` currently recognizes member pointers
-/// only), so this entry point takes a provider and nothing else.
+/// A module declared from the type's own reflection block. A non-null provider returns the
+/// instance the reflected member functions run on; a null provider declares a static-library
+/// module, whose reflected static functions run with no receiver.
 using ScriptModuleInstanceProvider = void* (*)();
 
-/// Records that `type`'s reflected member functions belong to script module `name`. Declaring is
-/// not registering: `registerDeclaredScriptModules()` projects them once the reflection registry is
-/// populated, so declaration order in headers does not matter.
+/// Records that `type`'s reflected functions belong to script module `name`. A non-null provider
+/// projects the type's member functions on the returned instance; a null provider projects its
+/// static functions with no receiver. Declaring is not registering:
+/// `registerDeclaredScriptModules()` projects them once the reflection registry is populated, so
+/// declaration order in headers does not matter.
 YA_CORE_API void declareScriptModule(type_index_t type, std::string name,
                                      ScriptModuleInstanceProvider provider);
 
 /// Projects every declared module's reflected functions into the module-function registry. Call
 /// once after reflection registration, before script states are created. Functions whose signature
-/// cannot cross to scripts are left out; a module with no eligible function is reported.
+/// cannot cross to scripts are left out; a module with no eligible function is reported. An
+/// instance module takes member functions only; a static module (`provider == nullptr`) takes
+/// static functions only.
 YA_CORE_API void registerDeclaredScriptModules();
 
 /// Declare a singleton-backed module: `Provider()` returns the instance the reflected member

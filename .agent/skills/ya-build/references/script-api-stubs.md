@@ -54,7 +54,10 @@ YA_REFLECT_METHOD(language, .tooltip("The active language."))
 YA_REFLECT_METHOD(setLanguage, .tooltip("Switches it.").params({"language"}))
 YA_REFLECT_END_EXTERNAL()
 
-YA_SCRIPT_MODULE(ya::LocaleStatics, "locale");                 // 唯一的声明行
+// 静态库模块：provider 传 nullptr，反射块里的静态函数以 self = nullptr 调用。
+// 还没有 YA_SCRIPT_MODULE 宏——等出现真正的生产消费者再加，不为宏而宏。
+[[maybe_unused]] const bool localeModule = (::ya::script::declareScriptModule(
+    ::ya::type_index_v<ya::LocaleStatics>, "locale", nullptr), true);
 ```
 
 - 启动时 `registerDeclaredScriptModules()` 统一遍历模块表：反射里 `isStatic()` 的函数以
@@ -68,7 +71,8 @@ YA_SCRIPT_MODULE(ya::LocaleStatics, "locale");                 // 唯一的声�
 - 新增函数 = 在同一个反射块里加一行 `YA_REFLECT_METHOD`；模块名不用再写一次。
 - 需要运行时上下文的函数把 context 写成首参，由 owner 槽注入（等价 UE 的 `WorldContextObject`）；
   脚本实参不包含它。
-- 试点：`locale` 5 个函数全部由反射表注册，`tr` 用 `.optional(1)`。
+- 试点尚未落地：`locale` 的目标形态是 5 个函数全部由反射表注册，`tr` 用 `.optional(1)`；
+  可选尾参支持还没做，先做它再加 `locale`。
 
 ## 绑定层规则（内存安全）
 
@@ -91,8 +95,9 @@ YA_SCRIPT_MODULE(ya::LocaleStatics, "locale");                 // 唯一的声�
 - **服务定位用引擎自己的方式**：子系统走 `X::get()`；`GameplayScriptContext` 只装宿主能力
   （切场景、存/读档、窗口→视口坐标映射、脚本宿主句柄），**不得**装 audio/render 这类引擎服务。
 - **需要“当前场景”的对象**（物理/粒子/UI）由场景服务提供实例，不用宿主上下文中转；确需注入时用显式 provider。
-- `YA_SCRIPT_MODULE` / `YA_SCRIPT_MODULE_INSTANCE` 生成的是 **inline** 注册对象，可以安全地写进头文件；
-  但引擎公共头不要为了它去依赖脚本层——把块放在 `.cpp`。
+- `YA_SCRIPT_MODULE_INSTANCE` 生成的是 **inline** 注册对象，可以安全地写进头文件；
+  静态模块暂时用 `declareScriptModule(type, name, nullptr)` 显式声明，等有生产消费者再考虑
+  宏拼写。但引擎公共头不要为了它去依赖脚本层——把块放在 `.cpp`。
 - **投影块跟着它依赖的层走**：一个类型的方法若要用到别的模块的数据（`Scene::spawnSprite` 需要 scene-2d，
   `Scene::scriptOf` 需要世界脚本运行时），投影块与方法实现一起放在看得见这些依赖的那一层。
   `world` = `Scene` 落在 `Scene/Script/SceneScript.cpp`，**独立 target `ya-scene-script`**：

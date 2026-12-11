@@ -1,7 +1,7 @@
-// A declared module is a type's own reflection block plus one declaration line: every reflected
-// member function of the singleton becomes module.fn on the provided instance. These cases pin the
-// projection, the signature preconditions, and the documentation carried by the registration.
-// (Static-library modules wait for the reflection collector to publish plain function pointers.)
+// A declared module is a type's own reflection block plus one declaration line. An instance module
+// projects the reflected member functions of the object its provider returns; a provider-less module
+// projects the type's static functions with no receiver. These cases pin both projections, the
+// signature preconditions, and the documentation carried by the registration.
 
 #include "Core/Reflection/Reflection.h"
 #include "Core/Scripting/ScriptBindings.h"
@@ -11,6 +11,8 @@
 
 #include <array>
 #include <string>
+#include <type_traits>
+#include <vector>
 
 namespace ya::script_module_test
 {
@@ -23,11 +25,30 @@ struct FScriptModuleProbe
     YA_REFLECT_METHOD(add, .tooltip("Adds to the instance base.").params({"value"}))
     YA_REFLECT_END()
 
-    int32_t twice(int32_t value) const { return value * 2; }
+    int32_t     twice(int32_t value) const { return value * 2; }
     std::string greet(const std::string& name) const { return "hello " + name; }
-    int32_t add(int32_t value) const { return _base + value; }
+    int32_t     add(int32_t value) const { return _base + value; }
 
     int32_t _base = 10;
+};
+
+// A static member function is a plain function pointer, not a member function pointer, so the
+// reflection collector used to send it down the field path. The same block carries one static and
+// one instance data member: the dispatch must tell all three member kinds apart.
+struct FStaticScriptModuleProbe
+{
+    YA_REFLECT_BEGIN(FStaticScriptModuleProbe)
+    YA_REFLECT_METHOD(twice, .tooltip("Doubles a number.").params({"amount"}))
+    YA_REFLECT_METHOD(add, .tooltip("Adds to the instance value.").params({"amount"}))
+    YA_REFLECT_FIELD(counter, .tooltip("Calls seen."))
+    YA_REFLECT_FIELD(value, .tooltip("Instance value."))
+    YA_REFLECT_END()
+
+    static int32_t twice(int32_t amount) { return amount * 2; }
+    int32_t        add(int32_t amount) const { return value + amount; }
+
+    inline static int32_t counter = 0;
+    int32_t               value   = 7;
 };
 
 } // namespace ya::script_module_test
@@ -37,18 +58,29 @@ YA_SCRIPT_MODULE_INSTANCE(ya::script_module_test::FScriptModuleProbe, "probe", [
     return &probe;
 });
 
+namespace
+{
+
+// No macro yet: a static-library module is exactly the provider-less declaration the instance
+// macro already spells out.
+[[maybe_unused]] const bool declaredStaticProbe = (::ya::script::declareScriptModule(
+    ::ya::type_index_v<ya::script_module_test::FStaticScriptModuleProbe>, "probe_static", nullptr), true);
+
+} // namespace
+
 namespace ya
 {
 namespace
 {
 
 using script_module_test::FScriptModuleProbe;
+using script_module_test::FStaticScriptModuleProbe;
 
-const script::ScriptModuleFunction* findFunction(std::string_view name)
+const script::ScriptModuleFunction* findFunction(std::string_view module, std::string_view name)
 {
     const script::ScriptModuleFunction* found = nullptr;
     script::forEachModuleFunction([&](const script::ScriptModuleFunction& entry) {
-        if (entry.module == "probe" && entry.name == name) {
+        if (entry.module == module && entry.name == name) {
             found = &entry;
         }
     });
@@ -58,6 +90,8 @@ const script::ScriptModuleFunction* findFunction(std::string_view name)
 void ensureModule()
 {
     FScriptModuleProbe::__ensure_reflection_registered();
+    FStaticScriptModuleProbe::__ensure_reflection_registered();
+    reflection::DeferredInitializerQueue::instance().executeAll();
     script::registerDeclaredScriptModules();
 }
 
@@ -67,9 +101,9 @@ TEST(ScriptModuleTableTest, TheReflectedMembersBecomeModuleFunctionsOnTheInstanc
 {
     ensureModule();
 
-    const script::ScriptModuleFunction* twice = findFunction("twice");
+    const script::ScriptModuleFunction* twice = findFunction("probe", "twice");
     ASSERT_NE(twice, nullptr);
-    const script::ScriptModuleFunction* add = findFunction("add");
+    const script::ScriptModuleFunction* add = findFunction("probe", "add");
     ASSERT_NE(add, nullptr);
 
     const std::array<script::ScriptValue, 1> args{script::scriptMake(int64_t{21})};
@@ -79,14 +113,14 @@ TEST(ScriptModuleTableTest, TheReflectedMembersBecomeModuleFunctionsOnTheInstanc
     EXPECT_EQ(script::scriptToNumber(add->fn(value)), 15) << "the provider's instance is the receiver";
 
     const std::array<script::ScriptValue, 1> name{script::scriptMake(std::string{"bob"})};
-    EXPECT_EQ(script::scriptToString(findFunction("greet")->fn(name)), "hello bob");
+    EXPECT_EQ(script::scriptToString(findFunction("probe", "greet")->fn(name)), "hello bob");
 }
 
 TEST(ScriptModuleTableTest, TheReflectedMetadataBecomesTheModuleDocumentation)
 {
     ensureModule();
 
-    const script::ScriptModuleFunction* twice = findFunction("twice");
+    const script::ScriptModuleFunction* twice = findFunction("probe", "twice");
     ASSERT_NE(twice, nullptr);
     EXPECT_EQ(twice->doc.summary, "Doubles a number.");
     ASSERT_EQ(twice->doc.params.size(), 1u);
@@ -98,9 +132,105 @@ TEST(ScriptModuleTableTest, TheReflectedMetadataBecomesTheModuleDocumentation)
 TEST(ScriptModuleTableTest, TheWrongArityIsRefusedByName)
 {
     ensureModule();
-    const script::ScriptModuleFunction* twice = findFunction("twice");
+    const script::ScriptModuleFunction* twice = findFunction("probe", "twice");
     ASSERT_NE(twice, nullptr);
     EXPECT_THROW(twice->fn({}), script::ScriptError);
+}
+
+TEST(ScriptModuleTableTest, AProviderlessModuleProjectsOnlyStaticFunctions)
+{
+    ensureModule();
+
+    const script::ScriptModuleFunction* twice = findFunction("probe_static", "twice");
+    ASSERT_NE(twice, nullptr);
+    const std::array<script::ScriptValue, 1> args{script::scriptMake(int64_t{21})};
+    EXPECT_EQ(script::scriptToNumber(twice->fn(args)), 42);
+
+    EXPECT_EQ(findFunction("probe_static", "add"), nullptr)
+        << "an instance method cannot run without a receiver";
+}
+
+TEST(ScriptModuleTableTest, StaticFunctionMetadataBecomesTheModuleDocumentation)
+{
+    ensureModule();
+
+    const script::ScriptModuleFunction* twice = findFunction("probe_static", "twice");
+    ASSERT_NE(twice, nullptr);
+    EXPECT_EQ(twice->doc.summary, "Doubles a number.");
+    ASSERT_EQ(twice->doc.params.size(), 1u);
+    EXPECT_EQ(twice->doc.params[0], "amount");
+    ASSERT_EQ(twice->argumentTypes.size(), 1u);
+    EXPECT_EQ(script::typeLabel(twice->argumentTypes[0]), "integer");
+}
+
+TEST(ScriptModuleTableTest, DataMembersCarryTheCorrectStaticFlag)
+{
+    ensureModule();
+
+    Class* cls = ClassRegistry::instance().getClass(ya::type_index_v<FStaticScriptModuleProbe>);
+    ASSERT_NE(cls, nullptr);
+
+    Property* counter = cls->getProperty("counter");
+    ASSERT_NE(counter, nullptr);
+    EXPECT_TRUE(counter->bStatic);
+    counter->setValue<int32_t>(nullptr, 5);
+    EXPECT_EQ(FStaticScriptModuleProbe::counter, 5);
+
+    Property* value = cls->getProperty("value");
+    ASSERT_NE(value, nullptr);
+    EXPECT_FALSE(value->bStatic);
+    FStaticScriptModuleProbe probe;
+    probe.value = 3;
+    EXPECT_EQ(value->getValue<int32_t>(&probe), 3);
+}
+
+TEST(ScriptModuleTableTest, TheFieldVisitorSkipsFunctionsAndStaticMembers)
+{
+    ensureModule();
+
+    FStaticScriptModuleProbe probe;
+    probe.value = 11;
+
+    std::vector<std::string> visited;
+    probe.__visit_properties([&](const char* name, auto& field) {
+        visited.emplace_back(name);
+        using Field = std::decay_t<decltype(field)>;
+        if constexpr (std::is_same_v<Field, int32_t>) {
+            EXPECT_EQ(field, 11);
+        }
+    });
+
+    ASSERT_EQ(visited.size(), 1u);
+    EXPECT_EQ(visited[0], "value");
+}
+
+TEST(ScriptModuleTableTest, StaticFunctionReflectionKeepsTheInvokerAndMetadata)
+{
+    ensureModule();
+
+    Class* cls = ClassRegistry::instance().getClass(ya::type_index_v<FStaticScriptModuleProbe>);
+    ASSERT_NE(cls, nullptr);
+
+    const auto twiceIt = cls->functions().find("twice");
+    ASSERT_NE(twiceIt, cls->functions().end());
+    const Function& twice = twiceIt->second;
+    EXPECT_TRUE(twice.isStatic());
+    EXPECT_EQ(twice.type, FunctionType::StaticMemberFunction);
+    EXPECT_EQ(twice.metadata.get<std::string>("tooltip"), "Doubles a number.");
+    ASSERT_EQ(twice.args.size(), 1u);
+
+    ASSERT_NE(twice.invoker, nullptr);
+    std::array<refl::MetaValue, 1> args{refl::MetaValue::make(int32_t{21})};
+    const refl::MetaValue result =
+        twice.invoker(nullptr, std::span<refl::MetaValue>(args.data(), args.size()));
+    const int32_t* value = result.tryGet<int32_t>();
+    ASSERT_NE(value, nullptr);
+    EXPECT_EQ(*value, 42);
+
+    const auto addIt = cls->functions().find("add");
+    ASSERT_NE(addIt, cls->functions().end());
+    EXPECT_TRUE(addIt->second.isConst());
+    EXPECT_FALSE(addIt->second.isStatic());
 }
 
 } // namespace ya

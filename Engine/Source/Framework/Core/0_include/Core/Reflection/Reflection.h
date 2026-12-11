@@ -70,6 +70,13 @@ template <typename T>
 struct ValueStructTrait<T, std::void_t<typename T::_reflectValueStruct>> : std::true_type
 {};
 
+// A static member function taken with `&Class::name` is a plain function pointer: not a member
+// function pointer, and not a function itself (the pointee is). Checking both is what tells it
+// apart from a static data member, whose address is a plain `T*`.
+template <typename T>
+inline constexpr bool is_free_function_pointer_v =
+    std::is_pointer_v<T> && std::is_function_v<std::remove_pointer_t<T>>;
+
 } // namespace ya::reflection::detail
 
 // Convenience namespace alias
@@ -222,23 +229,28 @@ struct Visitor<void>
                 reg->template parentClass<base_t>();                                                                                              \
             }                                                                                                                                     \
             visit_static_fields([&reg](const char* name, auto member, auto meta) {                                                               \
-                using MemberType = std::decay_t<decltype(member)>;                                                                                \
-                if constexpr (std::is_member_function_pointer_v<MemberType>) {                                                                    \
-                    reg->function(name, member, meta);                                                                                            \
-                }                                                                                                                                 \
-                else {                                                                                                                            \
-                    reg->property(name, member, meta);                                                                                            \
-                                                                                                                                                  \
+                using MemberType = std::decay_t<decltype(member)>;                                                                                   \
+                if constexpr (std::is_member_function_pointer_v<MemberType>) {                                                                       \
+                    reg->function(name, member, meta);                                                                                               \
+                }                                                                                                                                    \
+                else if constexpr (::ya::reflection::detail::is_free_function_pointer_v<MemberType>) {                                               \
+                    reg->staticFunction(name, member, meta);                                                                                         \
+                }                                                                                                                                    \
+                else {                                                                                                                               \
+                    reg->property(name, member, meta);                                                                                               \
+                                                                                                                                                     \
                     /* TODO: Move into reflects-core*/                                                                                            \
-                    using FieldType = std::decay_t<decltype(std::declval<class_t>().*member)>;                                                    \
-                    auto& registry  = ClassRegistry::instance();                                                                                  \
-                    if (auto* cls = registry.getClass(ya::type_index_v<class_t>)) {                                                               \
-                        if (auto* prop = cls->getProperty(name)) {                                                                                \
-                            ::ya::reflection::PropertyContainerHelper::tryRegisterContainer<FieldType>(*prop);                                    \
-                            ::ya::reflection::PropertyOptionalHelper::tryRegisterOptional<FieldType>(*prop);                                    \
-                        }                                                                                                                         \
-                    }                                                                                                                             \
-                }                                                                                                                                 \
+                    if constexpr (std::is_member_object_pointer_v<MemberType>) {                                                                     \
+                        using FieldType = std::decay_t<decltype(std::declval<class_t>().*member)>;                                                   \
+                        auto& registry  = ClassRegistry::instance();                                                                                 \
+                        if (auto* cls = registry.getClass(ya::type_index_v<class_t>)) {                                                              \
+                            if (auto* prop = cls->getProperty(name)) {                                                                               \
+                                ::ya::reflection::PropertyContainerHelper::tryRegisterContainer<FieldType>(*prop);                                   \
+                                ::ya::reflection::PropertyOptionalHelper::tryRegisterOptional<FieldType>(*prop);                                     \
+                            }                                                                                                                        \
+                        }                                                                                                                            \
+                    }                                                                                                                                \
+                }                                                                                                                                    \
             });                                                                                                                                   \
                                                                                                                                                   \
             /* Register constructors */                                                                                                           \
@@ -257,16 +269,16 @@ struct Visitor<void>
         static void visit_fields(void* obj, Visitor&& visitor)                                                                                    \
         {                                                                                                                                         \
             visit_static_fields([&obj, &visitor](const char* name, auto member, auto /*meta*/) {                                                  \
-                using MemberType = std::decay_t<decltype(member)>;                                                                                \
-                if constexpr (std::is_member_function_pointer_v<MemberType>) {                                                                    \
-                    (void)name; /* functions are not part of the runtime field visit */                                                            \
-                }                                                                                                                                 \
-                else {                                                                                                                            \
-                    using ClassType     = class_t;                                                                                                \
-                    using FieldType     = std::decay_t<decltype(std::declval<ClassType&>().*member)>;                                             \
-                    FieldType& fieldRef = static_cast<ClassType*>(obj)->*member;                                                                  \
-                    std::forward<Visitor>(visitor)(name, fieldRef);                                                                               \
-                }                                                                                                                                 \
+                using MemberType = std::decay_t<decltype(member)>;                                                                                   \
+                if constexpr (std::is_member_object_pointer_v<MemberType>) {                                                                         \
+                    using ClassType     = class_t;                                                                                                   \
+                    using FieldType     = std::decay_t<decltype(std::declval<ClassType&>().*member)>;                                                \
+                    FieldType& fieldRef = static_cast<ClassType*>(obj)->*member;                                                                     \
+                    std::forward<Visitor>(visitor)(name, fieldRef);                                                                                  \
+                }                                                                                                                                    \
+                else {                                                                                                                               \
+                    (void)name; /* functions and static data members have no per-object field */                                                     \
+                }                                                                                                                                    \
             });                                                                                                                                   \
         }                                                                                                                                         \
                                                                                                                                                   \
@@ -332,7 +344,8 @@ struct Visitor<void>
 #define YA_REFLECT_FIELD_SPEC(FieldName, Field, ...) \
     std::forward<Visitor>(visitor)(#FieldName, &Field, ::ya::reflection::MetaBuilder<decltype(Field)>() __VA_ARGS__);
 
-// YA_REFLECT_METHOD: collect compile-time member function list (+ metadata)
+// YA_REFLECT_METHOD: collect a member or static member function (+ metadata); the visitor routes
+// it by member kind (member function, static function, or data member)
 #define YA_REFLECT_METHOD(MethodName, ...) \
     std::forward<Visitor>(visitor)(#MethodName, &class_t::MethodName, ::ya::reflection::MetaBuilder<void>() __VA_ARGS__);
 
