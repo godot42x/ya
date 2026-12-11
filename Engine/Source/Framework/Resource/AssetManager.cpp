@@ -127,7 +127,8 @@ const AssetMeta& AssetManager::getOrLoadMeta(const std::string& assetPath)
     // process happened to run from the project root.
     AssetMeta meta;
     std::string metaText;
-    if (auto* vfs = VirtualFileSystem::get(); vfs != nullptr && vfs->readFileToString(metaPath, metaText)) {
+    if (auto* vfs = VirtualFileSystem::get(); vfs != nullptr && vfs->isFileExists(metaPath) &&
+                                                 vfs->readFileToString(metaPath, metaText)) {
         meta = AssetMeta::fromText(metaText, metaPath);
     }
     else {
