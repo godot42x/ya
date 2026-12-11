@@ -108,6 +108,8 @@ MetaValue 存储；转换值/默认值放在 `owned` 里，`view` 保持空。`g
   `world` = `Scene` 落在 `Scene/Script/SceneScript.cpp`，**独立 target `ya-scene-script`**：
   它是叶子，scene-runtime 与 scene-2d 谁都不必依赖对方（particles 让 scene-2d 依赖 scene-runtime，
   把投影塞进任一侧都会成环）。类型本身仍是被投影的那个，模块名只有一次声明。
+  `render` 同理：`render.setLook` 的投影落在 `GameplayRenderScript.cpp`，字段映射与枚举 clamp
+  在 Render3D 的 `PostProcessingState::applyLook`，脚本层只递值。
 - **脚本面 = 模块类型的整个反射面**（无导出白名单）。克制放在反射那一刻：不打算给脚本调的
   方法不要反射。反过来，给脚本可见类型加一个反射方法**就是脚本 API 变更**——同一个提交里
   重新生成 `api.json` / `ya_api.lua`，并在协调表里记一笔归属。

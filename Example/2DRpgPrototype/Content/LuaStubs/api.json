@@ -128,7 +128,7 @@
     ],
     "summary": "Changes post-processing look options.",
     "types": [
-      "FLookOptions"
+      "PostProcessingLookOptions"
     ]
   },
   {

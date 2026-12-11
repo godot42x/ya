@@ -185,6 +185,19 @@ void mutatePostProcess(App* app, Fn&& fn)
     }
 }
 
+/// One look field edit. The look projection and its enum clamps live on
+/// PostProcessingState (applyLook / lookOptions), so a control changes its own
+/// field and the rest of the look round-trips unchanged.
+template <typename Fn>
+void mutateLook(App* app, Fn&& fn)
+{
+    mutatePostProcess(app, [&fn](PostProcessingState& post) {
+        PostProcessingLookOptions look = post.lookOptions();
+        fn(look);
+        post.applyLook(look);
+    });
+}
+
 template <typename Fn>
 void mutateShadow(App* app, Fn&& fn)
 {
@@ -512,21 +525,17 @@ void RuntimeRenderSettingsSection::bindCallbacks()
 
     _inversion->_onChanged = [this](bool value) {
         if (!_bSyncing) {
-            mutatePostProcess(_app, [value](PostProcessingState& post) { post.bEnableInversion = value; });
+            mutateLook(_app, [value](PostProcessingLookOptions& look) { look.bInversion = value; });
         }
     };
     _grayscale->_onSelectionChanged = [this](int index) {
         if (!_bSyncing) {
-            mutatePostProcess(_app, [index](PostProcessingState& post) {
-                post.grayscaleMode = static_cast<PostProcessingState::EGrayscaleMode>(index);
-            });
+            mutateLook(_app, [index](PostProcessingLookOptions& look) { look.grayscale = index; });
         }
     };
     _kernel->_onSelectionChanged = [this](int index) {
         if (!_bSyncing) {
-            mutatePostProcess(_app, [index](PostProcessingState& post) {
-                post.kernelMode = static_cast<PostProcessingState::EKernelMode>(index);
-            });
+            mutateLook(_app, [index](PostProcessingLookOptions& look) { look.kernel = index; });
         }
     };
     _kernelOffset->_onValueChanged = [this](float value) {
@@ -536,7 +545,7 @@ void RuntimeRenderSettingsSection::bindCallbacks()
     };
     _toneMapping->_onChanged = [this](bool value) {
         if (!_bSyncing) {
-            mutatePostProcess(_app, [value](PostProcessingState& post) { post.bEnableToneMapping = value; });
+            mutateLook(_app, [value](PostProcessingLookOptions& look) { look.bToneMap = value; });
         }
     };
     _toneCurve->_onSelectionChanged = [this](int index) {
@@ -548,12 +557,12 @@ void RuntimeRenderSettingsSection::bindCallbacks()
     };
     _exposure->_onValueChanged = [this](float value) {
         if (!_bSyncing) {
-            mutatePostProcess(_app, [value](PostProcessingState& post) { post.exposure = value; });
+            mutateLook(_app, [value](PostProcessingLookOptions& look) { look.exposure = value; });
         }
     };
     _gammaCorrection->_onChanged = [this](bool value) {
         if (!_bSyncing) {
-            mutatePostProcess(_app, [value](PostProcessingState& post) { post.bEnableGammaCorrection = value; });
+            mutateLook(_app, [value](PostProcessingLookOptions& look) { look.bGamma = value; });
         }
     };
     _gamma->_onValueChanged = [this](float value) {
@@ -563,7 +572,7 @@ void RuntimeRenderSettingsSection::bindCallbacks()
     };
     _grain->_onChanged = [this](bool value) {
         if (!_bSyncing) {
-            mutatePostProcess(_app, [value](PostProcessingState& post) { post.bEnableRandomGrain = value; });
+            mutateLook(_app, [value](PostProcessingLookOptions& look) { look.bGrain = value; });
         }
     };
     _grainStrength->_onValueChanged = [this](float value) {
@@ -573,12 +582,12 @@ void RuntimeRenderSettingsSection::bindCallbacks()
     };
     _bloom->_onChanged = [this](bool value) {
         if (!_bSyncing) {
-            mutatePostProcess(_app, [value](PostProcessingState& post) { post.bEnableBloom = value; });
+            mutateLook(_app, [value](PostProcessingLookOptions& look) { look.bBloom = value; });
         }
     };
     _bloomThreshold->_onValueChanged = [this](float value) {
         if (!_bSyncing) {
-            mutatePostProcess(_app, [value](PostProcessingState& post) { post.bloomThreshold = value; });
+            mutateLook(_app, [value](PostProcessingLookOptions& look) { look.bloomThreshold = value; });
         }
     };
     _bloomSoftKnee->_onValueChanged = [this](float value) {
@@ -600,7 +609,7 @@ void RuntimeRenderSettingsSection::bindCallbacks()
     };
     _bloomStrength->_onValueChanged = [this](float value) {
         if (!_bSyncing) {
-            mutatePostProcess(_app, [value](PostProcessingState& post) { post.bloomStrength = value; });
+            mutateLook(_app, [value](PostProcessingLookOptions& look) { look.bloomStrength = value; });
         }
     };
 

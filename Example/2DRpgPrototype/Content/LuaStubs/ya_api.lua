@@ -8,14 +8,14 @@
 ---@class FAudioPlayOptions
 FAudioPlayOptions = {}
 
----@class FLookOptions
-FLookOptions = {}
-
 ---@class FSpriteSpawnOptions
 FSpriteSpawnOptions = {}
 
 ---@class FTextSpawnOptions
 FTextSpawnOptions = {}
+
+---@class PostProcessingLookOptions
+PostProcessingLookOptions = {}
 
 ---@class ya.audio
 audio = {}
@@ -88,7 +88,7 @@ function physics2D.velocity(entity) end
 render = {}
 
 --- Changes post-processing look options.
----@param options FLookOptions
+---@param options PostProcessingLookOptions
 ---@return any
 function render.setLook(options) end
 

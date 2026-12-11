@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (682) ---
+# --- function (684) ---
 ya::BasicShadowMapTechnique::appendGraphPasses(ya::RenderGraph&, unsigned int, ya::ViewRenderData const&, ya::ShadowPreparedView const&, std::__1::optional<ya::RGHandle<ya::RGPassHandleTag>>)
 ya::BasicShadowMapTechnique::applySettings(ya::ShadowSettings const&)
 ya::BasicShadowMapTechnique::buildFramePayload(unsigned int, ya::ViewRenderData const&) const
@@ -375,6 +375,8 @@ ya::PostProcessingStage::appendFinalizeGraphPasses(ya::RenderGraph&, ya::PostPro
 ya::PostProcessingStage::beginFrame()
 ya::PostProcessingStage::init(ya::PostProcessingStage::InitDesc const&)
 ya::PostProcessingStage::shutdown()
+ya::PostProcessingState::applyLook(ya::PostProcessingLookOptions const&)
+ya::PostProcessingState::lookOptions() const
 ya::RenderDiagnosticsService::buildRenderDocPanelState() const
 ya::RenderDiagnosticsService::configureRenderContext()
 ya::RenderDiagnosticsService::getAutomationRenderDocCapturePath() const
