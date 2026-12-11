@@ -71,9 +71,14 @@ struct AssetMeta
 
     // ── Disk I/O ──────────────────────────────────────────────────────────
 
-    /// Loads and validates the sidecar; returns a default-constructed meta on a
-    /// missing or invalid file (logged). Use `parse` directly when the error
-    /// needs to be surfaced.
+    /// Parse a sidecar from TEXT. The caller supplies the bytes, because the one door for
+    /// reading a sidecar at runtime is the VFS namespace: a sidecar is an asset like any
+    /// other ("<asset>.ya-meta.json"). `origin` names the file in diagnostics only.
+    static YA_RESOURCE_CORE_API AssetMeta fromText(std::string_view text, std::string_view origin);
+
+    /// Loads and validates the sidecar from a HOST path; authoring/tests only. Runtime
+    /// readers must go through the VFS (`fromText` with the bytes it read). Returns a
+    /// default-constructed meta on a missing or invalid file (logged).
     static YA_RESOURCE_CORE_API AssetMeta loadFromFile(const std::string& metaPath);
 
     /// Writes the sidecar atomically (temp + read-back + rename). Logs on failure.

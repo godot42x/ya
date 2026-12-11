@@ -280,21 +280,26 @@ nlohmann::json AssetMeta::toJson() const
 
 // ── Disk I/O ────────────────────────────────────────────────────────────────
 
+AssetMeta AssetMeta::fromText(std::string_view text, std::string_view origin)
+{
+    AssetMeta   meta;
+    std::string parseError;
+    if (!parse(text, meta, parseError)) {
+        YA_CORE_ERROR("AssetMeta: invalid sidecar '{}': {}", origin, parseError);
+        return {};
+    }
+    return meta;
+}
+
 AssetMeta AssetMeta::loadFromFile(const std::string& metaPath)
 {
-    std::string       text;
-    std::string       error;
+    std::string text;
+    std::string error;
     if (Os::readFile(metaPath, text, error) != Os::EFileReadResult::Read) {
         YA_CORE_WARN("AssetMeta: cannot read '{}': {}", metaPath, error);
         return {};
     }
-    AssetMeta   meta;
-    std::string parseError;
-    if (!parse(text, meta, parseError)) {
-        YA_CORE_ERROR("AssetMeta: invalid sidecar '{}': {}", metaPath, parseError);
-        return {};
-    }
-    return meta;
+    return fromText(text, metaPath);
 }
 
 void AssetMeta::saveToFile(const std::string& metaPath) const

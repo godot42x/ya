@@ -119,32 +119,30 @@ const AssetMeta& AssetManager::getOrLoadMeta(const std::string& assetPath)
         }
     }
 
-    std::string metaPath = AssetMeta::metaPathFor(normalizedAssetPath);
+    const std::string metaPath = AssetMeta::metaPathFor(normalizedAssetPath);
 
+    // ONE door. The sidecar is an asset like any other ("<asset>.ya-meta.json"), so the
+    // VFS namespace answers whether it exists by reading it. Probing the host path first
+    // gave the same question two answers, and the host one silently won whenever the
+    // process happened to run from the project root.
     AssetMeta meta;
-    if (std::filesystem::exists(metaPath)) {
-        meta = AssetMeta::loadFromFile(metaPath);
+    std::string metaText;
+    if (auto* vfs = VirtualFileSystem::get(); vfs != nullptr && vfs->readFileToString(metaPath, metaText)) {
+        meta = AssetMeta::fromText(metaText, metaPath);
     }
     else {
-        auto* vfs = VirtualFileSystem::get();
-        auto translatedPath = vfs->translatePath(metaPath).string();
-        if (std::filesystem::exists(translatedPath)) {
-            meta = AssetMeta::loadFromFile(translatedPath);
+        // Type comes from the asset-type registry (one registration per
+        // kind), not from AssetMeta: the metadata layer stays format-agnostic
+        // and each importer supplies its own defaults.
+        std::string type = "unknown";
+        if (const auto desc = AssetTypeRegistry::get().findByPath(normalizedAssetPath); desc.has_value()) {
+            type = desc->name;
+            std::transform(type.begin(), type.end(), type.begin(),
+                           [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
         }
-        else {
-            // Type comes from the asset-type registry (one registration per
-            // kind), not from AssetMeta: the metadata layer stays format-agnostic
-            // and each importer supplies its own defaults.
-            std::string type = "unknown";
-            if (const auto desc = AssetTypeRegistry::get().findByPath(normalizedAssetPath); desc.has_value()) {
-                type = desc->name;
-                std::transform(type.begin(), type.end(), type.begin(),
-                               [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-            }
-            meta.type = std::move(type);
+        meta.type = std::move(type);
 
-            YA_CORE_TRACE("AssetMeta: no sidecar for '{}', using default (type={})", normalizedAssetPath, meta.type);
-        }
+        YA_CORE_TRACE("AssetMeta: no sidecar for '{}', using default (type={})", normalizedAssetPath, meta.type);
     }
 
     auto [it, inserted] = _metaCache.emplace(normalizedAssetPath, std::move(meta));
