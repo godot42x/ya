@@ -89,6 +89,20 @@
 仍有地形局部差，不拿它做 feature 结论。forward 上 bloom/tonemap 可观测，SSAO/Fog 在这些场景
 没有可观测差异。阴影四个异常在基线收口前不再判断；HUD 同帧断言已落地。
 
+## 纯运行时验收（2026-12-11）
+
+- 清空 `Engine/Intermediate/Shader/Slang` 后，`--render-api opengl --pipeline forward` 跑
+  `HelloMaterial` 30 帧：exit 0；日志 40 条 `[Slang] Compiled ... stages`、0 条
+  `Loaded shader disk cache`；截图 2048x1536、mean=132.88、max=255，天空/山体/水面/雪地正常。
+- `GLShaderHotReloadTest` 6/6 通过：改 `.slang` 后画面换色；不可表达的编辑保留上一程序并具名报错。
+- 结论：GLSL 由 Slang 在运行时现生成，烘焙与 GLSL 缓存不属于运行时路径；165 的 SPIR-V
+  磁盘缓存只是可选加速，冷启动未命中时全部从源编译。
+
+## 烘焙方案（暂缓，2026-12-11）
+
+- GLSL 打包期烘焙**暂缓**：打包与 Web/手游兼容尚未规划。纯运行时继续由 Slang 现译 GLSL，
+  不生成单体头；方案与未来决定备查见 [glsl-bake.md](glsl-bake.md)。
+
 ## viewport 取舍（2026-12-01）
 
 - 视口方向不是虚函数，也不是 pass 参数：`RenderCapabilities::viewport` 在初始化时一次写明

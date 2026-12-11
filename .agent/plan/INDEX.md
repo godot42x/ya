@@ -41,7 +41,7 @@
 | `3d-demo/` | 3D demo 线（2026-10-12 自 `showcase-roadmap` §3 G3 立项，G3.0 问答已收口）：第三人称探索解谜（庭院 → 地下室）驱动引擎玩法层——物理组件（Kinematic / 传感器 / glTF 网格与 convex 碰撞 / 接触事件进 ECS）、物理 Lua API、`JPH::CharacterVirtual` 角色控制器、glTF skin / animation / 节点层级导入、动画交叉淡入、第三人称弹簧臂相机与鼠标轴、`world.spawn` 与世界计时器；三区光照依赖 `shadow-and-light-line/`（R15b + 新增聚光灯阴影 + R2 / R3）。工作项、波次、冲突面、素材调研见目录内 `plan.md`；待用户确认：示例目录名、素材选型 |
 | `export-contract/` | 符号导出契约：导出表的生成与门禁（`./ya lint` 的 export-contract 行）。当前状态见 current.md（2026-11-29） |
 | `game-ui-authoring/` | Game UI 的文档资产 + 场景挂载 + 视口预览链路，不把 UI 塞进代码。工作项见 plan.md，进度见 progress.md，能力矩阵见 feature_matrix.json |
-| `opengl-backend/` | GL 后端能力补齐与验收；当前做到哪见 current.md（2026-12-01），wasm 环境相关见 wasm-environment.md |
+| `opengl-backend/` | GL 后端能力补齐与验收；当前做到哪见 current.md（2026-12-01），wasm 环境相关见 wasm-environment.md；GLSL 打包期烘焙方案已暂缓，见 glsl-bake.md（2026-12-11） |
 | `release-image-contract/` | 出货镜像契约；结论见 current.md（2026-11-29） |
 
 ## 暂停（目录还在，已被别的线接手，不要再单独推进）
