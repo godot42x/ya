@@ -83,8 +83,9 @@ const TypeOps &registeredOps()
     return *ops;
 }
 
-// 把一个 MetaValue 绑到形参 P。转换出的临时值活在返回的 BoundArg 里，
-// 调用方必须让它活过被调函数返回。
+// 把一个 MetaValue 绑到形参 P。`view` 只借用调用方的 MetaValue 存储；转换出的值放在
+// `owned` 里，此时 `view` 保持空，由 `storage()` 回落到 `owned`。这条不变量让按值拷贝/
+// 移动 BoundArg（tuple 构造就是这样）不会留下指向源对象 owned 的悬空 view。
 template <typename P>
 struct BoundArg
 {
@@ -96,16 +97,21 @@ struct BoundArg
     T               *view = nullptr;
     Raw              pointer{};
 
+    T *storage()
+    {
+        return view != nullptr ? view : (owned ? &*owned : nullptr);
+    }
+
     decltype(auto) get()
     {
         if constexpr (kPointer) {
             return pointer;
         }
         else if constexpr (std::is_lvalue_reference_v<P>) {
-            return static_cast<P>(*view);
+            return static_cast<P>(*storage());
         }
         else {
-            return static_cast<T>(*view);
+            return static_cast<T>(*storage());
         }
     }
 };
@@ -176,7 +182,8 @@ BoundArg<P> bindArg(MetaValue &arg)
                 throw std::runtime_error("argument conversion failed: value is out of range or not convertible");
             }
             bound.owned = stored;
-            bound.view  = &*bound.owned;
+            // Never point view at our own owned: the tuple move copies view verbatim and the
+            // source temporary dies immediately after. get() reads owned when view is null.
             return bound;
         }
         else {
