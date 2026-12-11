@@ -59,10 +59,7 @@ AppKernel::AppKernel(Config config, IAppLoopDelegate& delegate)
 
 AppKernel::~AppKernel()
 {
-    if (_bDelegateStarted) {
-        _delegate.onShutdown();
-        _bDelegateStarted = false;
-    }
+    endSession();
 }
 
 int AppKernel::run(const AppAutomationRunOptions& options)
@@ -84,9 +81,43 @@ int AppKernel::run(const AppAutomationRunOptions& options)
         (void)Os::writeInstanceRecord(_config.instanceRecord);
     }
 
-    _runController.reset(options);
-    _delegate.onInit();
-    _bDelegateStarted = true;
+    // The claim is released by a guard declared BEFORE the session guard: later declarations are destroyed
+    // first, so onShutdown() runs strictly before the claim is dropped and the record is removed. Doing
+    // this by hand after the loop put shutdown AFTER the release -- a second instance could take the same
+    // claim while this one was still shutting down, which is exactly what the claim exists to prevent.
+    struct LockScope
+    {
+        AppKernel&         kernel;
+        const std::string& key;
+        bool               bHeld;
+        LockScope(AppKernel& inKernel, const std::string& inKey, bool bInHeld)
+            : kernel(inKernel), key(inKey), bHeld(bInHeld)
+        {
+        }
+        ~LockScope()
+        {
+            if (!bHeld) {
+                return;
+            }
+            kernel._instanceLock.release();
+            if (!key.empty()) {
+                (void)Os::removeInstanceRecord(key);
+            }
+        }
+    } claim{*this, instanceKey, !instanceKey.empty()};
+    // The session is a scope guard: whatever path leaves this function, the delegate is shut down exactly
+    // once.
+    struct SessionScope
+    {
+        AppKernel&                     kernel;
+        const AppAutomationRunOptions& options;
+        SessionScope(AppKernel& inKernel, const AppAutomationRunOptions& inOptions)
+            : kernel(inKernel), options(inOptions)
+        {
+            kernel.beginSession(options);
+        }
+        ~SessionScope() { kernel.endSession(); }
+    } scope{*this, options};
 
     using clock = std::chrono::steady_clock;
     auto last   = clock::now();
@@ -116,27 +147,42 @@ int AppKernel::run(const AppAutomationRunOptions& options)
         const float dt   = std::max(0.0001f,
                                     std::chrono::duration<float>(now - last).count());
         last             = now;
-        result           = iterate(dt);
+        result           = advance(dt);
     } while (result == 0);
 
+    // Both guards die here, session first (declared last): onShutdown, then the exit-reason line, then the
+    // claim is dropped and the record removed.
+    return 0;
+}
+
+void AppKernel::beginSession(const AppAutomationRunOptions& options)
+{
+    if (_bDelegateStarted) {
+        return;
+    }
+    _runController.reset(options);
+    _bExitReasonReported = false;
+    _delegate.onInit();
+    _bDelegateStarted = true;
+}
+
+void AppKernel::endSession()
+{
+    if (!_bDelegateStarted) {
+        return;
+    }
     _delegate.onShutdown();
     _bDelegateStarted = false;
-
-    if (_runController.getExitReason() != EAppAutomationExitReason::None) {
+    if (!_bExitReasonReported && _runController.getExitReason() != EAppAutomationExitReason::None) {
+        _bExitReasonReported = true;
         YA_CORE_INFO("App loop exited: reason={} after {} frames, {:.1f}s",
                      getAutomationExitReasonName(_runController.getExitReason()),
                      _runController.getCompletedFrameCount(),
                      _runController.getElapsedSeconds());
     }
-
-    _instanceLock.release();
-    if (!instanceKey.empty()) {
-        (void)Os::removeInstanceRecord(instanceKey);
-    }
-    return 0;
 }
 
-int AppKernel::iterate(float dt)
+int AppKernel::advance(float dt)
 {
     if (_config.eventSource) {
         _config.eventSource->pollEvents(

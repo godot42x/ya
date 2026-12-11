@@ -72,14 +72,34 @@ public:
     /// Run until delegate close / exit policy. Calls onInit/onShutdown.
     int run(const AppAutomationRunOptions& options = {});
 
-private:
-    /// Advance one frame; returns 0 to continue, non-zero to exit.
-    int iterate(float dt);
+    /// The three stages `run()` is made of, so a host that owns its own clock can drive the same path.
+    ///
+    /// The instance lock, the instance record and the event source stay inside run(): they are native host
+    /// services (a browser has no same-machine instance to claim, and no blocking wait to block on). What
+    /// these three expose is the part that must be identical everywhere: initialize, advance exactly one
+    /// frame, shut down.
+    ///
+    /// `dt` is provided by the CALLER: on the native path it comes from the steady clock in run(), on a web
+    /// path from the animation frame timestamp. ONE advance is ONE frame -- markTickCompleted() and the host
+    /// tick counter live inside it, so a host must call it exactly once per presented frame, never twice.
+    ///
+    /// Blocking: the native path may sleep (FPS pacing, idle wait) and waitEvents() may block; both are host
+    /// capabilities and neither is part of this contract. A host that cannot block must disable the FPS limit
+    /// and use an event source whose waitEvents() returns false -- that return value is the contract for
+    /// "I did not block".
+    ///
+    /// endSession() is idempotent, and run() ends the session through a scope guard, so no early return can
+    /// skip it.
+    void beginSession(const AppAutomationRunOptions& options = {});
+    int  advance(float dt);
+    void endSession();
 
+private:
     Config            _config;
     IAppLoopDelegate& _delegate;
     AppAutomationRunController _runController;
     bool _bDelegateStarted = false;
+    bool _bExitReasonReported = false;
     Os::ProcessLock _instanceLock;
 };
 

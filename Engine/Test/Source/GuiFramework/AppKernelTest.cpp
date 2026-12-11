@@ -126,6 +126,73 @@ TEST(AppKernelTest, DelegateCloseAndEventSourceDrive)
     EXPECT_TRUE(delegate.shutdown);
 }
 
+// The three stages are the contract a host with its own clock drives: init once, one frame per advance
+// (exit policy included), shutdown once. run() is written in terms of them, so a host that drives them
+// must get the same frame path -- not a parallel one.
+TEST(AppKernelTest, SessionStagesDriveOneFramePerAdvance)
+{
+    struct CountedDelegate final : IAppLoopDelegate
+    {
+        int inits     = 0;
+        int shutdowns = 0;
+        int ticks     = 0;
+
+        void onInit() override { ++inits; }
+        void onEvent(const Event&) override {}
+        void onTick(float) override { ++ticks; }
+        void onShutdown() override { ++shutdowns; }
+    } delegate;
+
+    AppKernel kernel({}, delegate);
+    kernel.beginSession(AppAutomationRunOptions{.exitAfterTick = 2});
+    EXPECT_EQ(delegate.inits, 1);
+    EXPECT_EQ(delegate.ticks, 0);
+
+    EXPECT_EQ(kernel.advance(0.016f), 0);
+    EXPECT_EQ(delegate.ticks, 1);
+    EXPECT_NE(kernel.advance(0.016f), 0) << "the exit policy is part of the frame advance";
+    EXPECT_EQ(delegate.ticks, 2);
+
+    // Idempotent: a host may call it from its own shutdown path and the destructor calls it again.
+    kernel.endSession();
+    kernel.endSession();
+    EXPECT_EQ(delegate.shutdowns, 1);
+    EXPECT_EQ(delegate.inits, 1);
+
+    // beginSession after endSession starts a new session rather than reusing the finished one's state.
+    kernel.beginSession(AppAutomationRunOptions{.exitAfterTick = 1});
+    EXPECT_EQ(delegate.inits, 2);
+    EXPECT_NE(kernel.advance(0.016f), 0);
+    kernel.endSession();
+    EXPECT_EQ(delegate.shutdowns, 2);
+}
+
+TEST(AppKernelTest, DestructorEndsOnlyAnOpenSession)
+{
+    struct CountedDelegate final : IAppLoopDelegate
+    {
+        int shutdowns = 0;
+
+        void onInit() override {}
+        void onEvent(const Event&) override {}
+        void onTick(float) override {}
+        void onShutdown() override { ++shutdowns; }
+    } delegate;
+
+    {
+        AppKernel kernel({}, delegate);
+        kernel.beginSession();
+        kernel.endSession();
+    }
+    EXPECT_EQ(delegate.shutdowns, 1) << "the destructor must not shut down an already-ended session";
+
+    {
+        AppKernel kernel({}, delegate);
+        kernel.beginSession();
+    }
+    EXPECT_EQ(delegate.shutdowns, 2) << "a session left open when the kernel dies still gets its shutdown";
+}
+
 TEST(AppKernelTest, RuntimeTypedEventBridgePublishesConcreteEvent)
 {
     DynamicMouseSubscriber subscriber;

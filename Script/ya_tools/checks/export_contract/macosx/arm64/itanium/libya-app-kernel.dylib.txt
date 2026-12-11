@@ -10,10 +10,12 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (9) ---
+# --- function (11) ---
 ya::AppKernel::AppKernel(ya::AppKernel::Config, ya::IAppLoopDelegate&)
 ya::AppKernel::AppKernel(ya::AppKernel::Config, ya::IAppLoopDelegate&)
-ya::AppKernel::iterate(float)
+ya::AppKernel::advance(float)
+ya::AppKernel::beginSession(ya::AppAutomationRunOptions const&)
+ya::AppKernel::endSession()
 ya::AppKernel::run(ya::AppAutomationRunOptions const&)
 ya::AppKernel::~AppKernel()
 ya::AppKernel::~AppKernel()
