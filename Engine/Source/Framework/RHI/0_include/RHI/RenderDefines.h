@@ -1594,6 +1594,14 @@ struct ImageCreateInfo
     } extent;
     uint32_t            mipLevels             = 1;
     uint32_t            arrayLayers           = 1;
+    /// The storage is a 2D array even when it has one layer.
+    ///
+    /// `arrayLayers > 1` already allocates array storage; this states the intent for the one-layer
+    /// case, which is the common shape of a texture page. It has to be stated at creation because GL
+    /// fixes the texture target then: a plain 2D texture cannot later be sampled by a sampler2DArray.
+    /// The default view must agree (`EImageViewType::View2DArray`); Vulkan needs no storage change,
+    /// because there the array-ness is the view's.
+    bool                isArrayTexture        = false;
     ESampleCount::T     samples               = ESampleCount::Sample_1;
     EImageUsage::T      usage                 = static_cast<EImageUsage::T>(EImageUsage::Sampled | EImageUsage::TransferDst);
     uint32_t            queueFamilyIndexCount = 0;
@@ -1627,6 +1635,7 @@ inline bool isSameImageCreateInfo(const ImageCreateInfo& lhs, const ImageCreateI
            lhs.extent.depth == rhs.extent.depth &&
            lhs.mipLevels == rhs.mipLevels &&
            lhs.arrayLayers == rhs.arrayLayers &&
+           lhs.isArrayTexture == rhs.isArrayTexture &&
            lhs.samples == rhs.samples &&
            lhs.usage == rhs.usage &&
            lhs.initialLayout == rhs.initialLayout &&

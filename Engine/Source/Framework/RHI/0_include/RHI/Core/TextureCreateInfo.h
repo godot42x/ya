@@ -31,6 +31,9 @@ struct ImageResourceCreateInfo
     bool            isDepth    = false;
     uint32_t        layerCount = 1;
     uint32_t        mipLevels  = 1;
+    /// Array storage even at one layer (see ImageCreateInfo::isArrayTexture). The default view is
+    /// then View2DArray, including when layerCount is 1 -- the one-layer texture page.
+    bool            isArrayTexture = false;
 };
 
 enum ECubeFace

@@ -88,6 +88,18 @@ std::shared_ptr<IImageView> OpenGLRenderResourceFactory::createImageView(
         return nullptr;
     }
 
+    // GL fixes the texture target at creation, and a sampler's type comes from its declaration, so a
+    // View2DArray over anything but array storage would sample through a mismatched target -- the
+    // one-layer page is exactly the case where the layer count no longer reveals the mistake.
+    if (desc.viewType == EImageViewType::View2DArray &&
+        glImage->glTarget() != GL_TEXTURE_2D_ARRAY &&
+        glImage->glTarget() != GL_TEXTURE_CUBE_MAP_ARRAY) {
+        YA_CORE_ERROR("OpenGLRenderResourceFactory::createImageView('{}'): a 2D array view needs "
+                      "array storage, but the image target is 0x{:x}",
+                      desc.label, glImage->glTarget());
+        return nullptr;
+    }
+
     // Refuse a range the storage does not have instead of producing a view
     // whose every use fails later with GL_INVALID_VALUE.
     if (desc.levelCount == 0 || desc.layerCount == 0 ||

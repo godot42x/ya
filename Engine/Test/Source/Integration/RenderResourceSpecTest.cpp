@@ -74,6 +74,11 @@ TEST(ImageCreateInfoSpecTest, ComparesIdentityAndIgnoresQueueFamilySharingContex
 
     rhs.flags = EImageCreateFlag::CubeCompatible;
     EXPECT_FALSE(isSameImageCreateInfo(lhs, rhs));
+    rhs.flags = lhs.flags;
+
+    rhs.isArrayTexture = true;
+    EXPECT_FALSE(isSameImageCreateInfo(lhs, rhs))
+        << "array storage at one layer is a different image from a plain 2D one";
 }
 
 TEST(SamplerDescSpecTest, ComparisonIncludesBorderColorAndLabel)

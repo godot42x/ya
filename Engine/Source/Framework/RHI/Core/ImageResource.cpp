@@ -25,6 +25,12 @@ EImageAspect::T resolveAspectFlags(const ImageResourceCreateInfo& ci)
 
 EImageViewType::T resolveViewType(const ImageResourceCreateInfo& ci)
 {
+    // Stated array intent wins, including the one-layer page: layerCount alone would resolve it to
+    // View2D, and a sampler2DArray cannot sample that.
+    if (ci.isArrayTexture) {
+        return EImageViewType::View2DArray;
+    }
+
     if (ci.layerCount == 6 && !ci.isDepth) {
         return EImageViewType::ViewCube;
     }
@@ -38,6 +44,7 @@ EImageViewType::T resolveViewType(const ImageResourceCreateInfo& ci)
 
 ImageResourceDesc makeImageResourceDesc(const ImageResourceCreateInfo& ci)
 {
+    const bool bCube = ci.layerCount == 6 && !ci.isDepth && !ci.isArrayTexture;
     return ImageResourceDesc{
         .image = ImageCreateInfo{
             .label       = ci.label,
@@ -49,12 +56,11 @@ ImageResourceDesc makeImageResourceDesc(const ImageResourceCreateInfo& ci)
             },
             .mipLevels   = ci.mipLevels,
             .arrayLayers = ci.layerCount,
+            .isArrayTexture = ci.isArrayTexture,
             .samples     = ci.samples,
             .usage       = ci.usage,
             .initialLayout = EImageLayout::Undefined,
-            .flags       = (ci.layerCount == 6 && !ci.isDepth)
-                               ? EImageCreateFlag::CubeCompatible
-                               : EImageCreateFlag::None,
+            .flags       = bCube ? EImageCreateFlag::CubeCompatible : EImageCreateFlag::None,
         },
         .defaultView = ImageViewCreateInfo{
             .label          = ci.label.empty() ? std::string{} : ci.label + ".defaultView",

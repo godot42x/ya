@@ -108,6 +108,7 @@ void OpenGLImage::createStorage(const ImageCreateInfo& ci)
     const bool bCompressed = glFormatIsCompressed(_format);
     const bool bDepth      = glFormatIsDepth(_format);
     const bool bCube       = (ci.flags & EImageCreateFlag::CubeCompatible) != 0;
+    const bool bArray      = ci.isArrayTexture;
     const bool bMultisample = ci.samples != ESampleCount::Sample_1;
 
     GLenum internal = 0;
@@ -128,8 +129,15 @@ void OpenGLImage::createStorage(const ImageCreateInfo& ci)
                       _label, _arrayLayers);
         return;
     }
+    if (bArray && (_depth != 1 || bCube)) {
+        // An array texture is a stack of 2D slices: a 3D extent or a cube flag would leave the target
+        // ambiguous, and picking one silently is how a page samples the wrong dimension.
+        YA_CORE_ERROR("OpenGLImage: '{}' asks for array storage with depth={} and cube={}",
+                      _label, _depth, bCube);
+        return;
+    }
     if (bMultisample) {
-        if (_depth != 1 || _arrayLayers != 1 || bCube || _mipLevels != 1) {
+        if (_depth != 1 || _arrayLayers != 1 || bCube || bArray || _mipLevels != 1) {
             YA_CORE_ERROR("OpenGLImage: '{}' asks for a multisample shape this backend does not "
                           "create (depth={}, layers={}, cube={}, mips={})",
                           _label, _depth, _arrayLayers, bCube, _mipLevels);
@@ -150,7 +158,7 @@ void OpenGLImage::createStorage(const ImageCreateInfo& ci)
     else if (_depth > 1) {
         _target = GL_TEXTURE_3D;
     }
-    else if (_arrayLayers > 1) {
+    else if (bArray || _arrayLayers > 1) {
         _target = GL_TEXTURE_2D_ARRAY;
     }
     else {
