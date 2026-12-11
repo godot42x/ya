@@ -5,12 +5,12 @@
 #   - listed here but no longer exported     -- an API drop
 # A section header is a comment: moving a symbol between sections is not a
 # change to the contract, and no section can add or remove a symbol.
-# third-party (not judged): 1267 symbols from statically linked
+# third-party (not judged): 1268 symbols from statically linked
 #   packages keep the visibility they were compiled with. Recorded, never
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (74) ---
+# --- function (75) ---
 ya::AssetDerivedManager::AssetDerivedManager(std::__1::__fs::filesystem::path)
 ya::AssetDerivedManager::AssetDerivedManager(std::__1::__fs::filesystem::path)
 ya::AssetDerivedManager::acquire(ya::AssetRecord const&, unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, bool, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
@@ -83,6 +83,7 @@ ya::reflection::Meta::DisabledHint
 ya::reflection::Meta::DisplayName
 ya::reflection::Meta::EditableIf
 ya::reflection::Meta::ManipulateSpec::name
+ya::reflection::Meta::OptionalTail
 ya::reflection::Meta::Params
 ya::reflection::Meta::Tooltip
 
@@ -96,7 +97,7 @@ typeinfo for ya::PrimitiveMeshCache
 typeinfo name for ya::AssetManager
 typeinfo name for ya::PrimitiveMeshCache
 
-# --- init guard (16) ---
+# --- init guard (17) ---
 guard variable for ya::AssetRefBase::_reflect_helper_instance
 guard variable for ya::FAssetPath::_reflect_helper_instance
 guard variable for ya::FSoftObjectReference::_reflect_helper_instance
@@ -108,6 +109,7 @@ guard variable for ya::reflection::Meta::DisabledHint
 guard variable for ya::reflection::Meta::DisplayName
 guard variable for ya::reflection::Meta::EditableIf
 guard variable for ya::reflection::Meta::ManipulateSpec::name
+guard variable for ya::reflection::Meta::OptionalTail
 guard variable for ya::reflection::Meta::Params
 guard variable for ya::reflection::Meta::Tooltip
 guard variable for ya::reflection::detail::ExternalReflect<glm::vec<2, float, (glm::qualifier)0>>::_reflect_helper_instance

@@ -87,6 +87,12 @@ struct ScriptModuleFunction
     /// Lua table is read into a value struct only when that argument's type
     /// carries `FValueStruct`.
     std::vector<type_index_t> argumentTypes;
+    /// Trailing parameters a script may omit. Direct registrations handle the
+    /// missing values in the function body; reflected projections use the
+    /// function's optionalInvoker. Documented as `minArity` by script.apiList,
+    /// which synthesizes `argN` names when the docs declare fewer names than
+    /// the signature has parameters.
+    std::size_t               optionalTail = 0;
 };
 
 /// A member found by name once. Handles stay valid for the whole process, so
@@ -221,9 +227,16 @@ YA_CORE_API void     setMethodResolver(type_index_t type, ScriptMethodResolver r
 /// the same module and name again replaces the function.
 YA_CORE_API void registerModuleFunction(std::string module, std::string name, ScriptFunction fn,
                                         std::vector<type_index_t> argumentTypes = {},
-                                        ScriptDoc                 doc             = {});
+                                        ScriptDoc                 doc             = {},
+                                        std::size_t               optionalTail    = 0);
 /// In registration order. Entries never move, so backends may keep pointers.
 YA_CORE_API void forEachModuleFunction(const std::function<void(const ScriptModuleFunction&)>& visit);
+
+/// The script-facing parameter names: the registration's documented names, padded with `argN`
+/// when a reflected signature is longer. Types are not repeated here; see `argumentTypes`.
+[[nodiscard]] YA_CORE_API std::vector<std::string> moduleFunctionParamNames(const ScriptModuleFunction& function);
+/// Required leading parameters: the parameter count minus `optionalTail`, clamped.
+[[nodiscard]] YA_CORE_API std::size_t              moduleFunctionMinArity(const ScriptModuleFunction& function);
 
 /// A module declared from the type's own reflection block. A non-null provider returns the
 /// instance the reflected member functions run on; a null provider declares a static-library

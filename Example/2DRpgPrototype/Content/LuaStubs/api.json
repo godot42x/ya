@@ -1,5 +1,6 @@
 [
   {
+    "minArity": 1,
     "module": "world",
     "name": "find",
     "params": [
@@ -9,6 +10,7 @@
     "types": []
   },
   {
+    "minArity": 0,
     "module": "world",
     "name": "viewSize",
     "params": [],
@@ -16,6 +18,7 @@
     "types": []
   },
   {
+    "minArity": 2,
     "module": "world",
     "name": "screenToWorld",
     "params": [
@@ -26,6 +29,7 @@
     "types": []
   },
   {
+    "minArity": 2,
     "module": "world",
     "name": "worldToScreen",
     "params": [
@@ -36,6 +40,7 @@
     "types": []
   },
   {
+    "minArity": 1,
     "module": "world",
     "name": "loadScene",
     "params": [
@@ -47,6 +52,7 @@
     "types": []
   },
   {
+    "minArity": 1,
     "module": "world",
     "name": "save",
     "params": [
@@ -56,6 +62,7 @@
     "types": []
   },
   {
+    "minArity": 1,
     "module": "world",
     "name": "load",
     "params": [
@@ -65,6 +72,7 @@
     "types": []
   },
   {
+    "minArity": 0,
     "module": "world",
     "name": "saveRestored",
     "params": [],
@@ -72,6 +80,7 @@
     "types": []
   },
   {
+    "minArity": 0,
     "module": "world",
     "name": "viewAspect",
     "params": [],
@@ -79,6 +88,7 @@
     "types": []
   },
   {
+    "minArity": 1,
     "module": "world",
     "name": "spawnSprite",
     "params": [
@@ -92,6 +102,7 @@
     ]
   },
   {
+    "minArity": 3,
     "module": "world",
     "name": "spawnText",
     "params": [
@@ -109,6 +120,7 @@
     ]
   },
   {
+    "minArity": 1,
     "module": "render",
     "name": "setLook",
     "params": [
@@ -120,6 +132,7 @@
     ]
   },
   {
+    "minArity": 1,
     "module": "audio",
     "name": "play",
     "params": [
@@ -133,6 +146,7 @@
     ]
   },
   {
+    "minArity": 1,
     "module": "audio",
     "name": "music",
     "params": [
@@ -143,13 +157,17 @@
     "types": []
   },
   {
+    "minArity": 0,
     "module": "audio",
     "name": "stopMusic",
-    "params": [],
+    "params": [
+      "seconds"
+    ],
     "summary": "Stops background music.",
     "types": []
   },
   {
+    "minArity": 2,
     "module": "audio",
     "name": "setBus",
     "params": [
@@ -160,6 +178,7 @@
     "types": []
   },
   {
+    "minArity": 0,
     "module": "audio",
     "name": "stopAll",
     "params": [],
@@ -167,6 +186,7 @@
     "types": []
   },
   {
+    "minArity": 1,
     "module": "particles",
     "name": "burst",
     "params": [
@@ -177,6 +197,7 @@
     "types": []
   },
   {
+    "minArity": 2,
     "module": "particles",
     "name": "setEmitting",
     "params": [
@@ -187,6 +208,7 @@
     "types": []
   },
   {
+    "minArity": 3,
     "module": "physics2D",
     "name": "impulse",
     "params": [
@@ -198,6 +220,7 @@
     "types": []
   },
   {
+    "minArity": 3,
     "module": "physics2D",
     "name": "teleport",
     "params": [
@@ -209,6 +232,7 @@
     "types": []
   },
   {
+    "minArity": 1,
     "module": "physics2D",
     "name": "velocity",
     "params": [
@@ -218,6 +242,7 @@
     "types": []
   },
   {
+    "minArity": 1,
     "module": "world",
     "name": "destroyEntity",
     "params": [
@@ -227,6 +252,7 @@
     "types": []
   },
   {
+    "minArity": 1,
     "module": "world",
     "name": "scriptOf",
     "params": [
@@ -237,6 +263,7 @@
     "types": []
   },
   {
+    "minArity": 1,
     "module": "ui",
     "name": "get",
     "params": [

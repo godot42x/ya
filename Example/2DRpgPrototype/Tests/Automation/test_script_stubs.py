@@ -53,6 +53,32 @@ class StubTests(unittest.TestCase):
                 broken.append(f"{entry.get('module')}.{entry.get('name')}: empty parameter name")
         self.assertEqual(broken, [])
 
+    def test_min_arity_is_within_params(self):
+        broken = []
+        for entry in self.functions:
+            name = f"{entry.get('module')}.{entry.get('name')}"
+            params = entry.get("params") or []
+            min_arity = entry.get("minArity")
+            if not isinstance(min_arity, int):
+                broken.append(f"{name}: minArity is missing or not an integer")
+            elif not 0 <= min_arity <= len(params):
+                broken.append(f"{name}: minArity {min_arity} outside 0..{len(params)}")
+        self.assertEqual(broken, [], "minArity counts the required leading parameters")
+
+    def test_optional_params_are_marked_in_the_stub(self):
+        text = STUBS.read_text(encoding="utf-8") if STUBS.exists() else ""
+        missing = []
+        for entry in self.functions:
+            params = [str(p) for p in (entry.get("params") or [])]
+            min_arity = entry.get("minArity")
+            if not isinstance(min_arity, int):
+                continue
+            for index, param in enumerate(params):
+                marker = f"---@param {param}? " if index >= min_arity else f"---@param {param} "
+                if marker not in text:
+                    missing.append(f"{entry.get('module')}.{entry.get('name')}: {marker.strip()}")
+        self.assertEqual(missing, [], "a trailing param past minArity must be annotated optional")
+
     def test_stub_declares_every_module(self):
         text = STUBS.read_text(encoding="utf-8") if STUBS.exists() else ""
         modules = {str(e.get("module")) for e in self.functions}

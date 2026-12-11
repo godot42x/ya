@@ -73,11 +73,15 @@ def render(functions: list[dict]) -> str:
             summary = str(entry.get("summary", "")).strip()
             params = [str(p) for p in entry.get("params") or []]
             labels = [str(t) for t in entry.get("types") or []]
+            min_arity = entry.get("minArity")
+            if not isinstance(min_arity, int) or not 0 <= min_arity <= len(params):
+                min_arity = len(params)
             if summary:
                 lines.append(f"--- {summary}")
             for index, param in enumerate(params):
                 label = labels[index] if index < len(labels) else "any"
-                lines.append(f"---@param {param} {label}")
+                optional = "?" if index >= min_arity else ""
+                lines.append(f"---@param {param}{optional} {label}")
             lines.append("---@return any")
             signature = ", ".join(params)
             lines.append(f"function {module}.{name}({signature}) end")

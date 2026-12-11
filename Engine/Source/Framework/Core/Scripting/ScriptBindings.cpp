@@ -610,16 +610,22 @@ uint32_t registerRefKind(ScriptRefKind kind)
 }
 
 void registerModuleFunction(std::string module, std::string name, ScriptFunction fn, std::vector<type_index_t> argumentTypes,
-                            ScriptDoc doc)
+                            ScriptDoc doc, std::size_t optionalTail)
 {
     auto&      functions = state().moduleFunctions;
     const auto existing  = std::ranges::find_if(functions, [&](const ScriptModuleFunction& entry) {
         return entry.module == module && entry.name == name;
     });
+    const std::size_t declared = std::max(doc.params.size(), argumentTypes.size());
+    if (optionalTail > declared) {
+        YA_CORE_WARN("script function '{}::{}' declares {} optional tail argument(s) but has {} parameter(s)",
+                     module, name, optionalTail, declared);
+    }
     if (existing != functions.end()) {
         existing->fn            = std::move(fn);
         existing->argumentTypes = std::move(argumentTypes);
         existing->doc           = std::move(doc);
+        existing->optionalTail  = optionalTail;
         return;
     }
     functions.push_back(ScriptModuleFunction{
@@ -628,6 +634,7 @@ void registerModuleFunction(std::string module, std::string name, ScriptFunction
         .fn            = std::move(fn),
         .doc           = std::move(doc),
         .argumentTypes = std::move(argumentTypes),
+        .optionalTail  = optionalTail,
     });
 }
 
@@ -636,6 +643,26 @@ void forEachModuleFunction(const std::function<void(const ScriptModuleFunction&)
     for (const ScriptModuleFunction& entry : state().moduleFunctions) {
         visit(entry);
     }
+}
+
+std::vector<std::string> moduleFunctionParamNames(const ScriptModuleFunction& function)
+{
+    std::vector<std::string> params = function.doc.params;
+    const std::size_t        total  = std::max(params.size(), function.argumentTypes.size());
+    if (params.size() < total) {
+        const std::size_t declared = params.size();
+        params.resize(total);
+        for (std::size_t index = declared; index < total; ++index) {
+            params[index] = "arg" + std::to_string(index);
+        }
+    }
+    return params;
+}
+
+std::size_t moduleFunctionMinArity(const ScriptModuleFunction& function)
+{
+    const std::size_t total = std::max(function.doc.params.size(), function.argumentTypes.size());
+    return total - std::min(function.optionalTail, total);
 }
 
 void declareScriptModule(type_index_t type, std::string name, ScriptModuleInstanceProvider provider)
@@ -724,7 +751,7 @@ void registerDeclaredScriptModules()
                                                  : target->invoker(self, slotsSpan);
                     return unboxValue(target->ret, result);
                 },
-                std::move(argumentTypes), docFor(*target));
+                std::move(argumentTypes), docFor(*target), target->optionalTail);
             ++projected;
         }
         if (projected == 0) {
@@ -767,9 +794,14 @@ std::string annotationTypeOf(type_index_t type)
 
 void appendMethodStub(std::string& out, const Class& cls, const Function& function, std::string_view name)
 {
+    const std::size_t optional = std::min(function.optionalTail, function.argTypeNames.size());
+    const std::size_t required = function.argTypeNames.size() - optional;
     for (std::size_t index = 0; index < function.argTypeNames.size(); ++index) {
         out += "---@param arg";
         out += std::to_string(index);
+        if (index >= required) {
+            out += "?";
+        }
         out += " ";
         out += function.argTypeNames[index].empty() ? std::string("any") : function.argTypeNames[index];
         out += "\n";
@@ -836,12 +868,25 @@ std::string buildLuaAnnotationStubs()
         out += module;
         out += " = {}\n\n";
         for (const ScriptModuleFunction* function : functions) {
+            const std::size_t total    = function->argumentTypes.size();
+            const std::size_t optional = std::min(function->optionalTail, total);
+            const std::size_t required = total - optional;
+            for (std::size_t index = 0; index < total; ++index) {
+                out += "---@param arg";
+                out += std::to_string(index);
+                if (index >= required) {
+                    out += "?";
+                }
+                out += " ";
+                out += annotationTypeOf(function->argumentTypes[index]);
+                out += "\n";
+            }
             out += "---@return any\nfunction ";
             out += module;
             out += ".";
             out += function->name;
             out += "(";
-            for (std::size_t index = 0; index < function->argumentTypes.size(); ++index) {
+            for (std::size_t index = 0; index < total; ++index) {
                 out += index == 0 ? "" : ", ";
                 out += "arg";
                 out += std::to_string(index);

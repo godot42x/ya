@@ -1141,11 +1141,15 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
                 for (const type_index_t type : entry.argumentTypes) {
                     types.push_back(script::typeLabel(type));
                 }
+                // Names come from the registration docs, or are synthesized as argN when a
+                // reflected signature carries no names. Types are always derived from the
+                // signature; a type-derived minArity would mis-mark types-only registrations.
                 functions.push_back(Json{
                     {"module", entry.module},
                     {"name", entry.name},
-                    {"params", entry.doc.params},
+                    {"params", script::moduleFunctionParamNames(entry)},
                     {"types", types},
+                    {"minArity", script::moduleFunctionMinArity(entry)},
                     {"summary", entry.doc.summary},
                 });
             });

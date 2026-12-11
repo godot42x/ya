@@ -22,13 +22,13 @@ audio = {}
 
 --- Starts (or crossfades) background music.
 ---@param path any
----@param seconds any
+---@param seconds? any
 ---@return any
 function audio.music(path, seconds) end
 
 --- Plays a one-shot sound.
 ---@param path any
----@param options FAudioPlayOptions
+---@param options? FAudioPlayOptions
 ---@return any
 function audio.play(path, options) end
 
@@ -43,15 +43,16 @@ function audio.setBus(bus, volume) end
 function audio.stopAll() end
 
 --- Stops background music.
+---@param seconds? any
 ---@return any
-function audio.stopMusic() end
+function audio.stopMusic(seconds) end
 
 ---@class ya.particles
 particles = {}
 
 --- Emits one burst from an emitter entity.
 ---@param entity any
----@param count any
+---@param count? any
 ---@return any
 function particles.burst(entity, count) end
 
@@ -119,8 +120,8 @@ function world.load(slot) end
 
 --- Queues a scene switch, optionally landing on a spawn marker.
 ---@param path any
----@param spawnName any
----@param actorName any
+---@param spawnName? any
+---@param actorName? any
 ---@return any
 function world.loadScene(path, spawnName, actorName) end
 
@@ -141,13 +142,13 @@ function world.screenToWorld(x, y) end
 
 --- The behavior script attached to an entity.
 ---@param entity any
----@param path any
+---@param path? any
 ---@return any
 function world.scriptOf(entity, path) end
 
 --- Spawns a sprite entity.
 ---@param name any
----@param options FSpriteSpawnOptions
+---@param options? FSpriteSpawnOptions
 ---@return any
 function world.spawnSprite(name, options) end
 
@@ -155,7 +156,7 @@ function world.spawnSprite(name, options) end
 ---@param name any
 ---@param position any
 ---@param text any
----@param options FTextSpawnOptions
+---@param options? FTextSpawnOptions
 ---@return any
 function world.spawnText(name, position, text, options) end
 

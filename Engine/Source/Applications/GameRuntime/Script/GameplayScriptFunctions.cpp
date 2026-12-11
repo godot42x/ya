@@ -830,7 +830,7 @@ void registerGameplayScriptFunctions(GameplayScriptContext ctx)
             return {};
         },
         {},
-        YA_SCRIPT_DOC("Queues a scene switch, optionally landing on a spawn marker.", "path", "spawnName", "actorName"));
+        YA_SCRIPT_DOC("Queues a scene switch, optionally landing on a spawn marker.", "path", "spawnName", "actorName"), 2);
     script::registerModuleFunction(
         "world", "save", [ctx](ScriptArgs args) -> ScriptValue {
             expectArgCount(args, 1);
@@ -872,26 +872,26 @@ void registerGameplayScriptFunctions(GameplayScriptContext ctx)
                                    YA_SCRIPT_DOC("Presentation view aspect ratio."));
     script::registerModuleFunction("world", "spawnSprite", [ctx](ScriptArgs args) { return spawnSpriteFn(ctx, args); },
                                    {0, spriteSpawnOptionsType()},
-                                   YA_SCRIPT_DOC("Spawns a sprite entity.", "name", "options"));
+                                   YA_SCRIPT_DOC("Spawns a sprite entity.", "name", "options"), 1);
     script::registerModuleFunction("world", "spawnText", [ctx](ScriptArgs args) { return spawnTextFn(ctx, args); },
                                    {0, 0, 0, textSpawnOptionsType()},
-                                   YA_SCRIPT_DOC("Spawns a world-space text entity.", "name", "position", "text", "options"));
+                                   YA_SCRIPT_DOC("Spawns a world-space text entity.", "name", "position", "text", "options"), 1);
     script::registerModuleFunction("render", "setLook", [ctx](ScriptArgs args) { return setLookFn(ctx, args); },
                                    {lookOptionsType()},
                                    YA_SCRIPT_DOC("Changes post-processing look options.", "options"));
     script::registerModuleFunction("audio", "play", [ctx](ScriptArgs args) { return audioPlayFn(ctx, args); },
                                    {0, audioPlayOptionsType()},
-                                   YA_SCRIPT_DOC("Plays a one-shot sound.", "path", "options"));
+                                   YA_SCRIPT_DOC("Plays a one-shot sound.", "path", "options"), 1);
     script::registerModuleFunction("audio", "music", [ctx](ScriptArgs args) { return audioMusicFn(ctx, args); }, {},
-                                   YA_SCRIPT_DOC("Starts (or crossfades) background music.", "path", "seconds"));
+                                   YA_SCRIPT_DOC("Starts (or crossfades) background music.", "path", "seconds"), 1);
     script::registerModuleFunction("audio", "stopMusic", [ctx](ScriptArgs args) { return audioStopMusicFn(ctx, args); },
-                                   {}, YA_SCRIPT_DOC("Stops background music."));
+                                   {}, YA_SCRIPT_DOC("Stops background music.", "seconds"), 1);
     script::registerModuleFunction("audio", "setBus", [ctx](ScriptArgs args) { return audioSetBusFn(ctx, args); }, {},
                                    YA_SCRIPT_DOC("Sets a mixer bus volume.", "bus", "volume"));
     script::registerModuleFunction("audio", "stopAll", [ctx](ScriptArgs args) { return audioStopAllFn(ctx, args); },
                                    {}, YA_SCRIPT_DOC("Stops every playing sound."));
     script::registerModuleFunction("particles", "burst", [ctx](ScriptArgs args) { return particlesBurstFn(ctx, args); },
-                                   {}, YA_SCRIPT_DOC("Emits one burst from an emitter entity.", "entity", "count"));
+                                   {}, YA_SCRIPT_DOC("Emits one burst from an emitter entity.", "entity", "count"), 1);
     script::registerModuleFunction("particles", "setEmitting",
                                    [ctx](ScriptArgs args) { return particlesSetEmittingFn(ctx, args); }, {},
                                    YA_SCRIPT_DOC("Turns an emitter entity on or off.", "entity", "emitting"));
@@ -907,7 +907,7 @@ void registerGameplayScriptFunctions(GameplayScriptContext ctx)
                                    [ctx](ScriptArgs args) { return destroyEntityFn(ctx, args); }, {},
                                    YA_SCRIPT_DOC("Destroys a sprite entity and its body.", "entity"));
     script::registerModuleFunction("world", "scriptOf", [ctx](ScriptArgs args) { return scriptOf(ctx, args); }, {},
-                                   YA_SCRIPT_DOC("The behavior script attached to an entity.", "entity", "path"));
+                                   YA_SCRIPT_DOC("The behavior script attached to an entity.", "entity", "path"), 1);
     script::registerModuleFunction("ui", "get", [ctx](ScriptArgs args) { return uiGet(ctx, args); }, {},
                                    YA_SCRIPT_DOC("The script of a mounted UI entry.", "entryId"));
 

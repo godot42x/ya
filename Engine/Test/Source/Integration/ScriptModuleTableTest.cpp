@@ -20,9 +20,9 @@ namespace ya::script_module_test
 struct FScriptModuleProbe
 {
     YA_REFLECT_BEGIN(FScriptModuleProbe)
-    YA_REFLECT_METHOD(twice, .tooltip("Doubles a number.").params({"value"}))
-    YA_REFLECT_METHOD(greet, .tooltip("Greets a name.").params({"name"}))
-    YA_REFLECT_METHOD(add, .tooltip("Adds to the instance base.").params({"value"}))
+    YA_REFLECT_METHOD(twice, .tooltip("Doubles a number."))
+    YA_REFLECT_METHOD(greet, .tooltip("Greets a name."))
+    YA_REFLECT_METHOD(add, .tooltip("Adds to the instance base."))
     YA_REFLECT_METHOD(sum, .tooltip("Adds up to three values.").optional(2))
     YA_REFLECT_END()
 
@@ -43,10 +43,10 @@ struct FScriptModuleProbe
 struct FStaticScriptModuleProbe
 {
     YA_REFLECT_BEGIN(FStaticScriptModuleProbe)
-    YA_REFLECT_METHOD(twice, .tooltip("Doubles a number.").params({"amount"}))
+    YA_REFLECT_METHOD(twice, .tooltip("Doubles a number."))
     YA_REFLECT_METHOD(offset, .tooltip("Adds an optional extra.").optional(1))
     YA_REFLECT_METHOD(decorate, .tooltip("Appends an optional suffix.").optional(1))
-    YA_REFLECT_METHOD(add, .tooltip("Adds to the instance value.").params({"amount"}))
+    YA_REFLECT_METHOD(add, .tooltip("Adds to the instance value."))
     YA_REFLECT_FIELD(counter, .tooltip("Calls seen."))
     YA_REFLECT_FIELD(value, .tooltip("Instance value."))
     YA_REFLECT_END()
@@ -132,8 +132,7 @@ TEST(ScriptModuleTableTest, TheReflectedMetadataBecomesTheModuleDocumentation)
     const script::ScriptModuleFunction* twice = findFunction("probe", "twice");
     ASSERT_NE(twice, nullptr);
     EXPECT_EQ(twice->doc.summary, "Doubles a number.");
-    ASSERT_EQ(twice->doc.params.size(), 1u);
-    EXPECT_EQ(twice->doc.params[0], "value");
+    EXPECT_TRUE(twice->doc.params.empty()) << "reflected methods declare no names";
     ASSERT_EQ(twice->argumentTypes.size(), 1u);
     EXPECT_EQ(script::typeLabel(twice->argumentTypes[0]), "integer");
 }
@@ -166,8 +165,7 @@ TEST(ScriptModuleTableTest, StaticFunctionMetadataBecomesTheModuleDocumentation)
     const script::ScriptModuleFunction* twice = findFunction("probe_static", "twice");
     ASSERT_NE(twice, nullptr);
     EXPECT_EQ(twice->doc.summary, "Doubles a number.");
-    ASSERT_EQ(twice->doc.params.size(), 1u);
-    EXPECT_EQ(twice->doc.params[0], "amount");
+    EXPECT_TRUE(twice->doc.params.empty()) << "reflected methods declare no names";
     ASSERT_EQ(twice->argumentTypes.size(), 1u);
     EXPECT_EQ(script::typeLabel(twice->argumentTypes[0]), "integer");
 }
@@ -249,6 +247,7 @@ TEST(ScriptModuleTableTest, AStaticFunctionFillsMissingTrailingArguments)
     const script::ScriptModuleFunction* offset = findFunction("probe_static", "offset");
     ASSERT_NE(offset, nullptr);
     ASSERT_EQ(offset->argumentTypes.size(), 2u);
+    EXPECT_EQ(offset->optionalTail, 1u);
 
     const std::array<script::ScriptValue, 1> one{script::scriptMake(int64_t{5})};
     EXPECT_EQ(script::scriptToNumber(offset->fn(one)), 5) << "the missing int tail defaults to 0";
@@ -264,6 +263,7 @@ TEST(ScriptModuleTableTest, AnOptionalConstReferenceTailDefaultsToAnEmptyString)
 
     const script::ScriptModuleFunction* decorate = findFunction("probe_static", "decorate");
     ASSERT_NE(decorate, nullptr);
+    EXPECT_EQ(decorate->optionalTail, 1u);
 
     const std::array<script::ScriptValue, 1> one{script::scriptMake(std::string{"a"})};
     EXPECT_EQ(script::scriptToString(decorate->fn(one)), "a");
@@ -280,6 +280,7 @@ TEST(ScriptModuleTableTest, AnInstanceFunctionFillsMissingTrailingArguments)
     const script::ScriptModuleFunction* sum = findFunction("probe", "sum");
     ASSERT_NE(sum, nullptr);
     ASSERT_EQ(sum->argumentTypes.size(), 3u);
+    EXPECT_EQ(sum->optionalTail, 2u);
 
     const std::array<script::ScriptValue, 1> one{script::scriptMake(int64_t{1})};
     EXPECT_EQ(script::scriptToNumber(sum->fn(one)), 11);

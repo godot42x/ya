@@ -5,9 +5,11 @@ Lua 作者面的函数清单与注解由**引擎注册表**生成，不手写、
 ## 单一事实源
 
 - 注册表：`Core/Scripting/ScriptBindings`（`registerModuleFunction`）。
-- 每个注册点自带文档：`{ .summary = "...", .params = {"name", "options"} }`，写在
-  `GameRuntime/Script/GameplayScriptFunctions.cpp` 的注册语句旁边。
-- 控制面出口：`script.apiList` 把注册表导出成 `[{module, name, params, types, summary}]`。
+- 注册点自带文档：`summary` 必有。`params`（参数名）只写在直接 `ScriptArgs` 注册上：
+  那种 lambda 的签名里没有名字，`.params` 是唯一来源。反射方法不写 `.params`——名字不在
+  函数类型里，`script.apiList` 按签名长度补 `argN` 占位；类型始终由签名派生。
+- 控制面出口：`script.apiList` 导出 `[{module, name, params, types, minArity, summary}]`；
+  尾参超过 `minArity` 的由 stub 标成可选。
   Lua 与 JS 前端投影的是同一份注册表，所以这份清单对两者都成立。
 
 ## 产物（生成物，已随 RPG 项目入库）
@@ -51,7 +53,7 @@ struct LocaleStatics
 
 YA_REFLECT_BEGIN_EXTERNAL(ya::LocaleStatics)
 YA_REFLECT_METHOD(language, .tooltip("The active language."))
-YA_REFLECT_METHOD(setLanguage, .tooltip("Switches it.").params({"language"}))
+YA_REFLECT_METHOD(setLanguage, .tooltip("Switches it."))
 YA_REFLECT_END_EXTERNAL()
 
 // 静态库模块：provider 传 nullptr，反射块里的静态函数以 self = nullptr 调用。
@@ -62,7 +64,8 @@ YA_REFLECT_END_EXTERNAL()
 
 - 启动时 `registerDeclaredScriptModules()` 统一遍历模块表：反射里 `isStatic()` 的函数以
   `self = nullptr` 调 `Function::invoker`，参数按签名装箱、返回值拆箱；类型不符抛 `ScriptError`。
-- `params` 只是**文档**（参数名在 C++ 里不可反射，编译期拿不到）：arity 与类型始终来自签名。
+- 反射方法不写参数名：名字不在函数指针类型里，stub 用 `argN` 占位；arity 与类型始终来自签名。
+  直接 `ScriptArgs` 注册的 `.params` 是名字的唯一来源，迁到类型化签名后删除。
 - 需要运行时的模块把 context 写成第一个参数，由 owner 槽注入（等价 UE 的 `WorldContextObject`），
   不是全局变量。
 - **可选尾参**用 `.optional(n)` 声明：调用器按实参个数兜底，缺失位置默认构造（`T{}`）。
@@ -71,9 +74,9 @@ YA_REFLECT_END_EXTERNAL()
 - 新增函数 = 在同一个反射块里加一行 `YA_REFLECT_METHOD`；模块名不用再写一次。
 - 需要运行时上下文的函数把 context 写成首参，由 owner 槽注入（等价 UE 的 `WorldContextObject`）；
   脚本实参不包含它。
-- 运行时可选尾参已落地：`.optional(n)` + `optionalInvoker`，脚本模块与对象方法按
-  `required..total` 接受，缺失位默认 `T{}`。`locale` 试点仍待做；`api.json` / `ya_api.lua`
-  还没有可选标记（下一笔补 `minArity` 与 `---@param name?`）。
+- 可选尾参：运行时 `.optional(n)` + `optionalInvoker` 按 `required..total` 接受，缺失位默认
+  `T{}`；作者面 `script.apiList` 带 `minArity`，stub 对尾参标 `---@param name?`。
+  `locale` 试点仍待做。
 
 ## 绑定层规则（内存安全）
 
@@ -116,8 +119,7 @@ MetaValue 存储；转换值/默认值放在 `owned` 里，`view` 保持空。`g
 
 ```cpp
 YA_REFLECT_BEGIN_EXTERNAL(ya::AudioSystem)
-YA_REFLECT_METHOD(playPath, .tooltip("Plays a one-shot sound by asset path.")
-                       .params({"path", "options"}).optional(1))
+YA_REFLECT_METHOD(playPath, .tooltip("Plays a one-shot sound by asset path.").optional(1))
 YA_REFLECT_METHOD(stopAll, .tooltip("Stops every playing sound."))
 YA_REFLECT_END_EXTERNAL()
 
@@ -145,7 +147,8 @@ YA_SCRIPT_MODULE_INSTANCE(ya::AudioSystem, "audio", [] { return &ya::AudioSystem
 ## 规则
 
 1. 注册函数必须带 `summary`，否则离线校验失败——没有说明的注册等于没法写注解。
-2. `params` 与 lambda 实际读取的实参对齐；`types` 只用于注解，运行时仍按类型索引校验。
+2. 直接注册的 `params` 与 lambda 实际读取的实参对齐；反射方法不写 `params`，stub 用 `argN`
+   占位。`types` 只用于注解，运行时仍按类型索引校验。
 3. 反射类型的参数（`FSpriteSpawnOptions` 等）会在 stub 里生成空 `---@class`，字段由 C++ 反射定义。
 4. 不要手改 `ya_api.lua` / `api.json`；改注册点后重新生成。
 5. 对象成员（`entity:getTransform()`、`Text2D.text`）来自反射，不在本清单内——编辑器对它们的

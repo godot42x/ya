@@ -182,6 +182,10 @@ TEST(ScriptNativeMethod, TheStubsComeFromTheRegistryNotFromASecondFile)
     // A method registered in this test must appear without anyone editing a stub file.
     EXPECT_NE(stubs.find("function FNativeProbe:labelOf"), std::string::npos);
     EXPECT_NE(stubs.find("---@param arg0"), std::string::npos) << "parameters carry the registered type names";
+    EXPECT_NE(stubs.find("---@param arg1? "), std::string::npos)
+        << "an optional trailing parameter is marked in the annotation";
+    EXPECT_NE(stubs.find("function FNativeProbe:offset(arg0, arg1) end"), std::string::npos)
+        << "the signature still offers every parameter";
     EXPECT_NE(stubs.find("---@return"), std::string::npos);
 }
 

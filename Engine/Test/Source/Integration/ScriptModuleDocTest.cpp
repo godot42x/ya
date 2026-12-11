@@ -7,6 +7,9 @@
 
 #include <gtest/gtest.h>
 
+#include <string>
+#include <vector>
+
 namespace ya
 {
 namespace
@@ -22,7 +25,7 @@ TEST(ScriptModuleDocTest, ARegistrationKeepsTheDocumentationBesideIt)
 {
     script::registerModuleFunction(
         "docprobe", "emit", [](script::ScriptArgs) { return script::ScriptValue{}; },
-        {0, type_index_v<std::string>}, YA_SCRIPT_DOC("Emits a probe.", "count", "label"));
+        {0, type_index_v<std::string>}, YA_SCRIPT_DOC("Emits a probe.", "count", "label"), 1);
 
     bool found = false;
     script::forEachModuleFunction([&found](const script::ScriptModuleFunction& entry) {
@@ -36,8 +39,35 @@ TEST(ScriptModuleDocTest, ARegistrationKeepsTheDocumentationBesideIt)
         EXPECT_EQ(entry.doc.params[1], "label");
         ASSERT_EQ(entry.argumentTypes.size(), 2u);
         EXPECT_EQ(script::typeLabel(entry.argumentTypes[1]), "string");
+        EXPECT_EQ(entry.optionalTail, 1u);
+        const std::vector<std::string> names = script::moduleFunctionParamNames(entry);
+        ASSERT_EQ(names.size(), 2u);
+        EXPECT_EQ(names[0], "count");
+        EXPECT_EQ(names[1], "label");
+        EXPECT_EQ(script::moduleFunctionMinArity(entry), 1u);
     });
     EXPECT_TRUE(found) << "the registration must be visible through forEachModuleFunction";
+}
+
+TEST(ScriptModuleDocTest, AReflectedSignatureWithoutNamesFallsBackToArgN)
+{
+    script::registerModuleFunction(
+        "docprobe", "unnamed", [](script::ScriptArgs) { return script::ScriptValue{}; },
+        {type_index_v<int>, type_index_v<std::string>}, YA_SCRIPT_DOC("No names declared."), 1);
+
+    bool found = false;
+    script::forEachModuleFunction([&found](const script::ScriptModuleFunction& entry) {
+        if (entry.module != "docprobe" || entry.name != "unnamed") {
+            return;
+        }
+        found = true;
+        const std::vector<std::string> names = script::moduleFunctionParamNames(entry);
+        ASSERT_EQ(names.size(), 2u);
+        EXPECT_EQ(names[0], "arg0") << "a reflected signature carries types, not names";
+        EXPECT_EQ(names[1], "arg1");
+        EXPECT_EQ(script::moduleFunctionMinArity(entry), 1u);
+    });
+    EXPECT_TRUE(found);
 }
 
 TEST(ScriptModuleDocTest, TypeLabelsNameThePrimitiveOrTheScriptClass)
