@@ -26,7 +26,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Snake.lua"
+              "script": {"uuid": "e5f6d6d1-9671-4e1c-90ac-d0594ab71879", "hint": "ProjectContent://Scripts/Snake.lua"}
             }
           ]
         }

@@ -225,8 +225,8 @@ if (_showScriptPicker && _scriptPickerTarget == &script) {
 FilePicker _filePicker;
 
 // 在按钮回调中
-_filePicker.openScriptPicker(script.scriptPath, [&script](const std::string& newPath) {
-    script.scriptPath = newPath;
+_filePicker.openScriptPicker(script.path(), [&script](const std::string& newPath) {
+    script.setPath(newPath); // path -> asset uuid; the editor creates the sidecar first
     script.bLoaded = false;
 });
 

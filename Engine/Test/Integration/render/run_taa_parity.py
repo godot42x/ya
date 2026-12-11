@@ -71,43 +71,14 @@ def runtime_binary(root, mode):
     return root / "build" / "macosx" / "arm64" / mode / "ya-runtime"
 
 
-TELEPORT_SCRIPT = """local ScriptBase = require "ScriptBase"
-
--- Test fixture: move the camera once, mid-run, so a temporal effect has to cope
--- with a view that no longer matches the picture it kept. Written by
--- run_taa_parity.py; not content of the example project.
-local Script = ScriptBase:new()
-
-function Script:onInit()
-    self.updates = 0
-end
-
-function Script:onUpdate(dt)
-    self.updates = (self.updates or 0) + 1
-    if self.updates == __UPDATE__ then
-        local transform = self.entity and self.entity:getTransform()
-        if transform then
-            transform:setPosition(Vec3.new(__POSITION__))
-            log:info("[TaaTeleport] camera moved on update " .. tostring(self.updates))
-        end
-    end
-end
-
-return Script
-"""
-
-
-def write_teleport_script(out, update, position):
-    path = out / "taa-teleport-camera.lua"
-    path.write_text(
-        TELEPORT_SCRIPT.replace("__UPDATE__", str(update))
-        .replace("__POSITION__", ", ".join(f"{value:.3f}" for value in position)),
-        encoding="utf-8")
-    return path
+# The camera move is a checked-in engine script asset; the scene names it by uuid
+# and passes the update/position through propertyOverrides.
+TELEPORT_SCRIPT_UUID = "67cfbc1a-6915-46a2-82cf-40bee29a6f96"
+TELEPORT_SCRIPT_HINT = "Engine://Content/Lua/Test/TeleportCamera.lua"
 
 
 def fixed_scene(root, source, out, *, camera_position, name="fixed.scene.json",
-                teleport_script=None, drop_sky=True):
+                teleport=None, drop_sky=True):
     """The source scene, minus everything that would make a capture differ run to run.
 
     Four edits, each removing one source of variation from a comparison:
@@ -128,7 +99,11 @@ def fixed_scene(root, source, out, *, camera_position, name="fixed.scene.json",
     cameras = 0
     entities = []
     for entity in scene["entities"]:
-        components = entity["components"]
+        # Folder/prefab-instance nodes may legitimately carry no components.
+        components = entity.get("components")
+        if not isinstance(components, dict):
+            entities.append(entity)
+            continue
         components.pop("LuaScriptComponent", None)
         if "AnimatorComponent" in components:
             components["AnimatorComponent"].update(playing=False, speed=0.0)
@@ -137,9 +112,16 @@ def fixed_scene(root, source, out, *, camera_position, name="fixed.scene.json",
         if components.get("CameraComponent", {}).get("bPrimary"):
             components["TransformComponent"].update(
                 _position=list(camera_position), _rotation=[0.0, 0.0, 0.0])
-            if teleport_script is not None:
+            if teleport is not None:
                 components["LuaScriptComponent"] = {
-                    "scripts": [{"enabled": True, "scriptPath": str(teleport_script)}]}
+                    "scripts": [{
+                        "enabled": True,
+                        "script": {"uuid": TELEPORT_SCRIPT_UUID, "hint": TELEPORT_SCRIPT_HINT},
+                        "propertyOverrides": {
+                            "updateFrame": teleport["update"],
+                            "position": list(teleport["position"]),
+                        },
+                    }]}
             cameras += 1
         entities.append(entity)
     scene["entities"] = entities
@@ -500,8 +482,7 @@ def run(args, root, out):
             teleport_scene = fixed_scene(
                 root, source_scene, out, camera_position=(0.0, 2.0, 8.0),
                 name="teleport.scene.json",
-                teleport_script=write_teleport_script(
-                    out, teleport_update, args.teleport_position))
+                teleport={"update": teleport_update, "position": args.teleport_position})
             shoot("teleport-next", taa=True, frame=teleport_update + 3,
                   warmup=5, settle=2, scene=teleport_scene)
             shoot("teleport-settled", taa=True, frame=teleport_update + 40,

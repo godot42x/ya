@@ -68,7 +68,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/PhysicsDemo.lua"
+              "script": {"uuid": "0a650187-25f9-4c4d-9173-5bc87d068e0d", "hint": "ProjectContent://Scripts/PhysicsDemo.lua"}
             }
           ]
         }

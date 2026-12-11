@@ -1,5 +1,6 @@
 #include "Core/Common/AssetDependencyProducer.h"
 
+#include "Core/Common/AssetRefJson.h"
 #include "Core/Common/AssetReferenceWalk.h"
 #include "Core/System/Path.h"
 #include "Core/System/VirtualFileSystem.h"
@@ -99,8 +100,8 @@ bool parseDocument(const AssetDependencyProducerInput& input,
 // reflection fields), but its authored rows still declare files. The scene
 // format owns this shape, so read it here instead of dropping the component as
 // an opaque payload.
-void collectLuaScriptPaths(const nlohmann::json& component, const std::string& origin,
-                           AssetDependencyProducerResult& result)
+void collectLuaScripts(const nlohmann::json& component, const std::string& origin,
+                       AssetDependencyProducerResult& result)
 {
     if (!component.is_object()) {
         addIssue(result, EAssetDeclarationIssue::MalformedDocument, origin, "expected an object");
@@ -121,16 +122,28 @@ void collectLuaScriptPaths(const nlohmann::json& component, const std::string& o
             addIssue(result, EAssetDeclarationIssue::MalformedDocument, scriptOrigin, "expected an object");
             continue;
         }
-        const auto scriptPath = script.find("scriptPath");
-        if (scriptPath == script.end() || !scriptPath->is_string()) {
-            addIssue(result, EAssetDeclarationIssue::MalformedDocument, scriptOrigin + ".scriptPath",
-                     "expected a script path string");
+        const auto reference = script.find("script");
+        if (reference == script.end()) {
+            addIssue(result, EAssetDeclarationIssue::MalformedDocument, scriptOrigin + ".script",
+                     "expected a script asset reference");
             continue;
         }
-        const std::string spelled = scriptPath->get<std::string>();
-        if (!spelled.empty()) {
-            addPathDeclaration(result, spelled, scriptOrigin + ".scriptPath");
+        AssetId     id;
+        std::string hint;
+        std::string error;
+        if (!readAssetRefIdentity(*reference, id, hint, error)) {
+            addIssue(result, EAssetDeclarationIssue::MalformedDocument, scriptOrigin + ".script", error);
+            continue;
         }
+        if (id.isNil()) {
+            continue; // an empty slot is not a reference
+        }
+        AssetEdgeDeclaration edge;
+        edge.kind         = EAssetEdgeKind::Asset;
+        edge.uuid         = id;
+        edge.origin       = scriptOrigin + ".script";
+        edge.expectedType = "LuaScript";
+        result.edges.push_back(std::move(edge));
     }
 }
 
@@ -174,7 +187,7 @@ void collectComponentMap(const nlohmann::json& components, const std::string& or
             continue;
         }
         if (it.key() == "LuaScriptComponent") {
-            collectLuaScriptPaths(*it, componentOrigin, result);
+            collectLuaScripts(*it, componentOrigin, result);
             continue;
         }
         const Class* componentClass = ClassRegistry::instance().getClass(it.key());

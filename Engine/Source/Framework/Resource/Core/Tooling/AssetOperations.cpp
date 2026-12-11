@@ -785,6 +785,13 @@ void resolveSourceRecord(const AssetOperations::FOptions& options, const std::st
     const std::string sourcePath = canonicalDiskPath(lookup.writePath.physical);
     lookup.record = lookup.scanned.registry.findByPath(sourcePath);
     if (lookup.record == nullptr) {
+        const std::optional<AssetTypeDesc> type = AssetTypeRegistry::get().findByPath(sourcePath);
+        if (!type || type->isDocument ||
+            (!type->needsSidecarIdentity && AssetImporterRegistry::get().find(type->name) == nullptr)) {
+            lookup.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "UnsupportedAsset", spelling, {},
+                                                  "source has no registered asset type or identity mechanism"));
+            return;
+        }
         std::string error;
         if (!lookup.scanned.registry.ensureSidecarFor(sourcePath, error)) {
             lookup.findings.push_back(makeFinding(EAssetFindingSeverity::Error, "UnsupportedAsset", spelling, {},
@@ -944,8 +951,9 @@ FAssetImportReport AssetOperations::importAll(bool bForce)
         return report;
     }
 
-    // A source texture without a sidecar is still importable: give it a fresh
-    // identity before the registry scan, exactly as a single-asset import does.
+    // Every non-document source gets an identity before the registry scan, not
+    // just the importable ones: a script has no importer but is still referenced
+    // by uuid from a scene, so it needs a sidecar exactly as a texture does.
     AssetRegistry sidecarRegistry;
     sidecarRegistry.setMountTable(&mounts.vfs);
     std::string engineContentRoot;
@@ -962,7 +970,7 @@ FAssetImportReport AssetOperations::importAll(bool bForce)
             if (!it->is_regular_file(entryError) || entryError) continue;
             const std::string path = it->path().string();
             // Engine content is read-only: never create a project-local external
-            // sidecar just to make an engine texture importable. Its source-side
+            // sidecar just to make an engine asset importable. Its source-side
             // identity is owned by the engine tree.
             if (!engineContentRoot.empty() && toolPathHasPrefix(engineContentRoot, path)) {
                 continue;
@@ -973,7 +981,12 @@ FAssetImportReport AssetOperations::importAll(bool bForce)
                 continue;
             }
             const std::optional<AssetTypeDesc> type = AssetTypeRegistry::get().findByPath(path);
-            if (!type || AssetImporterRegistry::get().find(type->name) == nullptr) continue;
+            // Documents carry their own uuid and must not grow a sidecar. An
+            // authored source whose references are uuids but has no importer
+            // declares needsSidecarIdentity; imported resources get theirs from
+            // the importer. A scene or .yaui is path-referenced and stays out.
+            if (!type || type->isDocument) continue;
+            if (!type->needsSidecarIdentity && AssetImporterRegistry::get().find(type->name) == nullptr) continue;
             std::error_code existsError;
             if (std::filesystem::exists(path + ".ya-meta.json", existsError) && !existsError) continue;
             std::string sidecarError;

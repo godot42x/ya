@@ -49,38 +49,39 @@ struct ScriptPropertyPreview final : IScriptPropertyPreview
         script.bAuthoringPreviewLoaded    = false;
         script.properties.clear();
 
-        if (script.scriptPath.empty()) {
+        const std::string scriptPath = script.path();
+        if (scriptPath.empty()) {
             return false;
         }
 
         VirtualFileSystem* vfs = VirtualFileSystem::get();
         std::string        scriptContent;
-        const FPathParseResult parsed = FPath::parse(script.scriptPath);
+        const FPathParseResult parsed = FPath::parse(scriptPath);
         const bool read = vfs != nullptr && parsed.issue == EPathIssue::None
                               ? vfs->readFileToString(parsed.path, scriptContent)
-                              : vfs != nullptr && vfs->readFileToString(script.scriptPath, scriptContent);
+                              : vfs != nullptr && vfs->readFileToString(scriptPath, scriptContent);
         if (!read) {
-            YA_CORE_ERROR("[Editor Preview] Failed to read file: {}", script.scriptPath);
+            YA_CORE_ERROR("[Editor Preview] Failed to read file: {}", scriptPath);
             return false;
         }
 
         try {
-            sol::load_result loadResult = _lua.load(scriptContent, "@" + script.scriptPath);
+            sol::load_result loadResult = _lua.load(scriptContent, "@" + scriptPath);
             if (!loadResult.valid()) {
                 sol::error err = loadResult;
-                YA_CORE_ERROR("[Editor Preview] Lua syntax error in {}: {}", script.scriptPath, err.what());
+                YA_CORE_ERROR("[Editor Preview] Lua syntax error in {}: {}", scriptPath, err.what());
                 return false;
             }
 
             sol::protected_function_result result = loadResult();
             if (!result.valid()) {
                 sol::error err = result;
-                YA_CORE_ERROR("[Editor Preview] Lua execution error in {}: {}", script.scriptPath, err.what());
+                YA_CORE_ERROR("[Editor Preview] Lua execution error in {}: {}", scriptPath, err.what());
                 return false;
             }
 
             if (result.get_type() != sol::type::table) {
-                YA_CORE_ERROR("[Editor Preview] Script {} must return a table", script.scriptPath);
+                YA_CORE_ERROR("[Editor Preview] Script {} must return a table", scriptPath);
                 return false;
             }
 
@@ -91,7 +92,7 @@ struct ScriptPropertyPreview final : IScriptPropertyPreview
             return true;
         }
         catch (const sol::error& e) {
-            YA_CORE_ERROR("[Editor Preview] Exception while loading {}: {}", script.scriptPath, e.what());
+            YA_CORE_ERROR("[Editor Preview] Exception while loading {}: {}", scriptPath, e.what());
         }
         catch (const std::exception& e) {
             YA_CORE_ERROR("[Editor Preview] Unexpected error: {}", e.what());

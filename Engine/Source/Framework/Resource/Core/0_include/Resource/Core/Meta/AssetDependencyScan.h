@@ -77,8 +77,8 @@ struct AssetDependencyReport
     std::vector<AssetDependencyOwnerEdges> ownerEdges; // one entry per scanned owner, sorted
     std::size_t                            edgeCount = 0;
     std::size_t                            declarationCount = 0; // before per-owner dedup
-    std::size_t                            sceneScriptDeclarations = 0; // scriptPath declarations
-    std::size_t                            sceneScriptEdges = 0;        // unique .lua targets
+    std::size_t                            sceneScriptDeclarations = 0; // script asset declarations
+    std::size_t                            sceneScriptEdges = 0;        // unique script assets
     std::vector<AssetDependencyDiagnostic> diagnostics;
 
     [[nodiscard]] bool                      clean() const { return diagnostics.empty(); }

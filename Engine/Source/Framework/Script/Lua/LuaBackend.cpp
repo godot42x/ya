@@ -52,7 +52,7 @@ struct LuaLogicAuthoring final : IUILogicAuthoring
 
     bool loadPreview(std::string path, ScriptInstance& instance) const override
     {
-        instance.scriptPath = ScriptInstance::normalizeScriptPath(std::move(path));
+        instance.setPath(std::move(path));
         IScriptPropertyPreview* preview = scriptPropertyPreview();
         return preview && preview->load(instance);
     }
@@ -97,7 +97,7 @@ script::ScriptSelfHandle entityScriptSelf(IWorldScriptRuntime& runtime, Entity& 
         if (!script.bLoaded || script.runtimeId == 0) {
             continue;
         }
-        if (!wanted.empty() && ScriptInstance::normalizeScriptPath(script.scriptPath) != wanted) {
+        if (!wanted.empty() && script.path() != wanted) {
             continue;
         }
         sol::table self = system->selfOf(script.runtimeId);

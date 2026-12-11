@@ -59,7 +59,7 @@ void normalizeSceneJsonNumbers(nlohmann::json& json)
 
 void normalizeSceneJsonPaths(nlohmann::json& json)
 {
-    const auto normalizeStringField = [&](nlohmann::json& value, bool bAssetPath) {
+    const auto normalizeStringField = [&](nlohmann::json& value) {
         if (!value.is_string()) {
             return;
         }
@@ -69,8 +69,7 @@ void normalizeSceneJsonPaths(nlohmann::json& json)
             return;
         }
 
-        value = bAssetPath ? AssetManager::normalizeAssetPath(path)
-                           : AssetManager::normalizeScriptAssetPath(path);
+        value = AssetManager::normalizeAssetPath(std::move(path));
     };
 
     if (json.is_array()) {
@@ -85,17 +84,13 @@ void normalizeSceneJsonPaths(nlohmann::json& json)
     }
 
     for (auto& [key, value] : json.items()) {
-        if (key == "scriptPath") {
-            normalizeStringField(value, false);
-            continue;
-        }
         if (key == "filepath") {
-            normalizeStringField(value, true);
+            normalizeStringField(value);
             continue;
         }
         if (key == "files" && value.is_array()) {
             for (auto& entry : value) {
-                normalizeStringField(entry, true);
+                normalizeStringField(entry);
             }
             continue;
         }

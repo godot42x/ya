@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (75) ---
+# --- function (76) ---
 ya::AssetDerivedManager::AssetDerivedManager(std::__1::__fs::filesystem::path)
 ya::AssetDerivedManager::AssetDerivedManager(std::__1::__fs::filesystem::path)
 ya::AssetDerivedManager::acquire(ya::AssetRecord const&, unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, bool, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
@@ -32,6 +32,7 @@ ya::AssetManager::collectUnused()
 ya::AssetManager::consumeTextureBatchMemory(unsigned long long, ya::AssetTextureBatchMemory&)
 ya::AssetManager::dispatchToGameThread(std::__1::function<void ()>)
 ya::AssetManager::effectiveTextureSettingsHash(ya::AssetMeta const&)
+ya::AssetManager::ensureAssetIdentity(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
 ya::AssetManager::get()
 ya::AssetManager::getFormatTraits(ya::EFormat::T)
 ya::AssetManager::getOrLoadMeta(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)

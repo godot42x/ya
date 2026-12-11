@@ -259,7 +259,10 @@ def _mounts_script(entity: dict, script_name: str) -> bool:
     for row in rows:
         if not isinstance(row, dict):
             continue
-        path = row.get("scriptPath")
+        reference = row.get("script")
+        if not isinstance(reference, dict):
+            continue
+        path = reference.get("hint")
         if not isinstance(path, str):
             continue
         normalized = path.replace("\\", "/")

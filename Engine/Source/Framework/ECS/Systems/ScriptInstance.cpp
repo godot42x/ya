@@ -1,9 +1,13 @@
 #include "ECS/Systems/ScriptInstance.h"
 
+#include "Core/Common/AssetRef.h"
 #include "ECS/Systems/Components/LuaScriptComponent.h"
 #include "ECS/Systems/ScriptPropertyPreview.h"
 #include "ECS/Systems/UILogicAuthoring.h"
 #include "Resource/AssetManager.h"
+
+#include <optional>
+#include <utility>
 
 namespace ya
 {
@@ -48,6 +52,44 @@ void setUILogicAuthoring(IUILogicAuthoring* authoring)
 IUILogicAuthoring* uiLogicAuthoring()
 {
     return gUILogicAuthoring;
+}
+
+std::string ScriptInstance::path() const
+{
+    if (!scriptId.isNil())
+    {
+        if (const IAssetRefResolver* resolver = getAssetRefResolver())
+        {
+            if (const std::optional<std::string> resolved = resolver->pathForUuid(scriptId))
+            {
+                return *resolved;
+            }
+        }
+    }
+    return scriptHint;
+}
+
+void ScriptInstance::setPath(std::string_view path)
+{
+    scriptHint = normalizeScriptPath(path);
+    scriptId   = AssetId{};
+    if (scriptHint.empty())
+    {
+        return;
+    }
+    if (const IAssetRefResolver* resolver = getAssetRefResolver())
+    {
+        if (const std::optional<AssetId> id = resolver->uuidForPath(scriptHint))
+        {
+            scriptId = *id;
+        }
+    }
+}
+
+void ScriptInstance::setAssetId(const AssetId& id, std::string_view hint)
+{
+    scriptId   = id;
+    scriptHint = normalizeScriptPath(hint);
 }
 
 std::string ScriptInstance::normalizeScriptPath(std::string_view path)

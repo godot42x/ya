@@ -14,7 +14,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/FollowCamera.lua"
+              "script": {"uuid": "a1044d59-31fa-43ba-b0a9-e92b49394ebf", "hint": "ProjectContent://Scripts/FollowCamera.lua"}
             }
           ]
         },
@@ -31,7 +31,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Player.lua"
+              "script": {"uuid": "32bb6dc5-7edd-4441-9b15-eca6c8c51f33", "hint": "ProjectContent://Scripts/Player.lua"}
             }
           ]
         },
@@ -65,7 +65,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -100,7 +100,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -135,7 +135,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -170,7 +170,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -205,7 +205,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -240,7 +240,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -275,7 +275,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -310,7 +310,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -345,7 +345,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -380,7 +380,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -415,7 +415,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -450,7 +450,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -485,7 +485,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -520,7 +520,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -555,7 +555,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -590,7 +590,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -625,7 +625,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -660,7 +660,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -695,7 +695,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -730,7 +730,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },

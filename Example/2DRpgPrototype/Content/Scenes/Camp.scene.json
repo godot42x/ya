@@ -45,7 +45,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/FollowCamera.lua"
+              "script": {"uuid": "a1044d59-31fa-43ba-b0a9-e92b49394ebf", "hint": "ProjectContent://Scripts/FollowCamera.lua"}
             }
           ]
         }
@@ -126,7 +126,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Player.lua"
+              "script": {"uuid": "32bb6dc5-7edd-4441-9b15-eca6c8c51f33", "hint": "ProjectContent://Scripts/Player.lua"}
             }
           ]
         }
@@ -199,7 +199,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Elder.lua"
+              "script": {"uuid": "1dcd01ae-b1e3-494e-ab75-b1a57f474e9a", "hint": "ProjectContent://Scripts/Elder.lua"}
             }
           ]
         }
@@ -271,7 +271,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Door.lua",
+              "script": {"uuid": "afb3121d-6485-413d-a2ed-52fa81639571", "hint": "ProjectContent://Scripts/Door.lua"},
               "propertyOverrides": {
                 "targetScene": "ProjectContent://Scenes/BattleRuins1.scene.json",
                 "spawnName": "",

@@ -84,6 +84,10 @@ struct YA_CORE_API AssetTypeDesc
     // Documents carry their identity in their own file head, not a sidecar.
     bool                     isDocument    = false;
     uint32_t                 documentVersion = 1;
+    /// The type's references are uuids, its bytes carry no identity, and no
+    /// importer produces a sidecar: the tooling must create one for authored
+    /// source. Path-referenced documents (scenes, .yaui) leave this false.
+    bool                     needsSidecarIdentity = false;
     // Runtime resource source (texture/model); documents use store instead.
     // Kept separate from IAssetStore so AssetManager clear/collect paths do
     // not double-own the same slots.

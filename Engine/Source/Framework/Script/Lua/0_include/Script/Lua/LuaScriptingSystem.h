@@ -123,7 +123,7 @@ struct YA_SCRIPT_LUA_API LuaScriptingSystem : public IWorldScriptRuntime
     /// `syncScriptLifecycle` runs it without Update so a paused frame still initializes.
     void updateScripts(float deltaTime, bool bRunUpdate);
 
-    /// Run `instance.scriptPath`, bind its callbacks, let `host` fill `self`,
+    /// Run `instance.path()`, bind its callbacks, let `host` fill `self`,
     /// capture properties and apply overrides, then register the instance.
     /// Calls no lifecycle callback: the caller owns when onInit / onStart run.
     bool load(ScriptInstance& instance, std::unique_ptr<IScriptInstanceHost> host);

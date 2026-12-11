@@ -3,6 +3,7 @@
 // renderer, and structural changes deferred to the flush.
 
 #include "AppModuleTestAccess.h"
+#include "AssetRefTestResolver.h"
 #include "TestSource.h"
 
 #include "Core/Event.h"
@@ -39,6 +40,9 @@ struct FLuaWorld
     Scene*                             active = &scene;
     LuaScriptingSystem                 lua;
     std::map<std::string, std::string> sources;
+
+    test::FPathIdTestResolver _resolver;
+    test::FPathIdTestScope    _resolverScope{&_resolver};
 
     FLuaWorld()
     {

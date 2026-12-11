@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Core/Base.h"
+#include "Core/Common/AssetRefJson.h"
 #include "Core/Reflection/Reflection.h"
 #include "Core/Reflection/ValueFacets.h"
 
@@ -10,6 +11,7 @@
 #include "ECS/Systems/ScriptInstance.h"
 
 #include <algorithm>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -28,7 +30,17 @@ struct LuaScriptComponent : public IComponent
     // Unity-like API
     ScriptInstance *addScript(const std::string &path)
     {
-        scripts.push_back({.scriptPath = ScriptInstance::normalizeScriptPath(path)});
+        ScriptInstance instance;
+        instance.setPath(path);
+        scripts.push_back(std::move(instance));
+        return &scripts.back();
+    }
+
+    ScriptInstance *addScript(const AssetId &id, std::string_view hint)
+    {
+        ScriptInstance instance;
+        instance.setAssetId(id, hint);
+        scripts.push_back(std::move(instance));
         return &scripts.back();
     }
 
@@ -39,13 +51,19 @@ struct LuaScriptComponent : public IComponent
 
     ScriptInstance *getScript(const std::string &path)
     {
-        auto it = std::find_if(scripts.begin(), scripts.end(), [&](auto &s) { return s.scriptPath == path; });
+        const std::string wanted = ScriptInstance::normalizeScriptPath(path);
+        auto it = std::find_if(scripts.begin(), scripts.end(), [&](const auto &s) {
+            return s.path() == wanted || s.scriptHint == wanted;
+        });
         return it != scripts.end() ? &(*it) : nullptr;
     }
 
     void removeScript(const std::string &path)
     {
-        scripts.erase(std::remove_if(scripts.begin(), scripts.end(), [&](auto &s) { return s.scriptPath == path; }),
+        const std::string wanted = ScriptInstance::normalizeScriptPath(path);
+        scripts.erase(std::remove_if(scripts.begin(), scripts.end(), [&](const auto &s) {
+                          return s.path() == wanted || s.scriptHint == wanted;
+                      }),
                       scripts.end());
     }
 
@@ -69,9 +87,21 @@ struct LuaScriptComponent : public IComponent
     {
         auto scriptsJson = nlohmann::json::array();
         for (const auto& script : scripts) {
+            if (script.scriptId.isNil() && !script.scriptHint.empty()) {
+                throw std::runtime_error("LuaScriptComponent script '" + script.scriptHint +
+                                         "' has no asset identity; assign it through the asset catalog before saving");
+            }
             nlohmann::json s;
-            s["scriptPath"] = ScriptInstance::normalizeScriptPath(script.scriptPath);
-            s["enabled"]    = script.enabled;
+            nlohmann::json reference = nlohmann::json::object();
+            if (!script.scriptId.isNil()) {
+                reference["uuid"] = script.scriptId.toString();
+                const std::string path = script.path();
+                if (!path.empty()) {
+                    reference["hint"] = path;
+                }
+            }
+            s["script"]  = std::move(reference);
+            s["enabled"] = script.enabled;
             if (script.executionOrderOverride) {
                 s["executionOrder"] = *script.executionOrderOverride;
             }
@@ -107,7 +137,20 @@ struct LuaScriptComponent : public IComponent
         if (!in.contains("scripts") || !in.at("scripts").is_array()) return;
 
         for (const auto& scriptJson : in.at("scripts")) {
-            auto* script = addScript(scriptJson.value("scriptPath", ""));
+            if (!scriptJson.is_object()) {
+                throw std::runtime_error("LuaScriptComponent.scripts entry must be an object");
+            }
+            const auto reference = scriptJson.find("script");
+            if (reference == scriptJson.end()) {
+                throw std::runtime_error("LuaScriptComponent.scripts entry has no 'script' asset reference");
+            }
+            AssetId     id;
+            std::string hint;
+            std::string error;
+            if (!readAssetRefIdentity(*reference, id, hint, error)) {
+                throw std::runtime_error("LuaScriptComponent.scripts entry: " + error);
+            }
+            auto* script = addScript(id, hint);
             if (!script) continue;
 
             script->enabled = scriptJson.value("enabled", true);
@@ -143,7 +186,8 @@ struct LuaScriptComponent : public IComponent
         scripts.reserve(srcLua.scripts.size());
         for (const auto& sourceScript : srcLua.scripts) {
             auto& script = scripts.emplace_back();
-            script.scriptPath = ScriptInstance::normalizeScriptPath(sourceScript.scriptPath);
+            script.scriptId   = sourceScript.scriptId;
+            script.scriptHint = sourceScript.scriptHint;
             script.enabled = sourceScript.enabled;
             script.executionOrderOverride = sourceScript.executionOrderOverride;
             script.propertyOverrides = sourceScript.propertyOverrides;

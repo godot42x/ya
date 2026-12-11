@@ -68,7 +68,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/ParticleDemo.lua"
+              "script": {"uuid": "c666b2e0-b8ab-4f11-85a9-2a8b30b9dc97", "hint": "ProjectContent://Scripts/ParticleDemo.lua"}
             }
           ]
         }
@@ -99,7 +99,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/PartySelfTest.lua"
+              "script": {"uuid": "85625e29-26df-42c5-bd00-4527625938a2", "hint": "ProjectContent://Scripts/PartySelfTest.lua"}
             }
           ]
         }

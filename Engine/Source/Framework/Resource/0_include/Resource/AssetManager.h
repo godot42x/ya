@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 
@@ -98,6 +99,13 @@ class YA_RESOURCE_API AssetManager : public IResourceCache
 
     const AssetMeta& getOrLoadMeta(const std::string& assetPath);
     const AssetMeta& reloadMeta(const std::string& assetPath);
+
+    /// Tooling/editor only: give `path` (a mount spelling or host path) a
+    /// source-side identity when it has none, then refresh the resolver
+    /// catalog. Returns the uuid, or nullopt with `error` when the source has
+    /// no registered type or the sidecar cannot be written. The runtime never
+    /// calls this: it does not write files.
+    [[nodiscard]] std::optional<AssetId> ensureAssetIdentity(const std::string& path, std::string& error);
 
     // ── Default loading (async) ─────────────────────────────────────────
     //

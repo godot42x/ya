@@ -53,6 +53,13 @@ CHARACTER_PIVOT = (0.5, 1 / 3)
 WHITE = (1.0, 1.0, 1.0, 1.0)
 
 
+def script_reference(spelling: str) -> dict:
+    """Scene wire form of a script asset: its sidecar uuid plus the editor path."""
+    source = ROOT / "Content" / spelling.removeprefix("ProjectContent://")
+    meta = source.with_name(source.name + ".ya-meta.json")
+    return {"uuid": json.loads(meta.read_text(encoding="utf-8"))["uuid"], "hint": spelling}
+
+
 def tile_uv(index: int, columns: int = 12, rows: int = 11) -> tuple[float, float, float, float]:
     """uvRect (u0, v0, u1, v1) of one atlas cell. Image space, v down.
 
@@ -98,7 +105,7 @@ def camera_entity(cell: tuple[int, int], origin: tuple[float, float],
         },
     }
     if script:
-        components["LuaScriptComponent"] = {"scripts": [{"enabled": True, "scriptPath": script}]}
+        components["LuaScriptComponent"] = {"scripts": [{"enabled": True, "script": script_reference(script)}]}
     return {"id": 1001, "name": "Camera", "components": components}
 
 
@@ -161,7 +168,7 @@ def sprite_entity(entity_id: int, name: str, position: list[float], texture: str
         **({"bYSort": True} if b_y_sort else {}),
         "pickId": 0,
     }
-    script_entry: dict = {"enabled": True, "scriptPath": script}
+    script_entry: dict = {"enabled": True, "script": script_reference(script)}
     if props:
         script_entry["propertyOverrides"] = props
     components: dict = {
@@ -312,7 +319,7 @@ def emitter_entity(entity_id: int, name: str, position: list[float], texture: st
 
 def script_entity(entity_id: int, name: str, script: str, props: dict | None = None) -> dict:
     """An entity that only carries a script (no sprite): controllers, markers."""
-    entry: dict = {"enabled": True, "scriptPath": script}
+    entry: dict = {"enabled": True, "script": script_reference(script)}
     if props:
         entry["propertyOverrides"] = props
     return {

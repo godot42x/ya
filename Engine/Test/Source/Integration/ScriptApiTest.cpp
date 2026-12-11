@@ -1,3 +1,4 @@
+#include "AssetRefTestResolver.h"
 #include "Core/Scripting/ScriptApiRegistry.h"
 #include "ECS/Systems/Components/LuaScriptComponent.h"
 #include "Scene3D/TransformComponent.h"
@@ -54,6 +55,9 @@ class ScriptApiFixture : public ::testing::Test
 
     std::unique_ptr<SceneManager> _sceneManager;
     std::shared_ptr<Scene>        _scene;
+
+    ::ya::test::FPathIdTestResolver _resolver;
+    ::ya::test::FPathIdTestScope    _resolverScope{&_resolver};
 };
 
 std::filesystem::path tempScenePath()
@@ -243,7 +247,7 @@ TEST_F(ScriptApiFixture, JsErrorsPropagate)
     EXPECT_FALSE(syntax.ok);
 }
 
-TEST_F(ScriptApiFixture, EntityListShowsMountedScriptPath)
+TEST_F(ScriptApiFixture, EntityListShowsMountedScriptReference)
 {
     Entity* entity = _scene->createNode3D("Hero")->getEntity();
     ASSERT_NE(entity, nullptr);
@@ -271,7 +275,9 @@ TEST_F(ScriptApiFixture, EntityListShowsMountedScriptPath)
     const Json& mounted = luaComponent.at("scripts");
     ASSERT_TRUE(mounted.is_array());
     ASSERT_EQ(mounted.size(), 1u);
-    EXPECT_EQ(mounted[0]["scriptPath"], scripts->scripts[0].scriptPath);
+    ASSERT_TRUE(mounted[0].contains("script")) << mounted[0].dump();
+    EXPECT_EQ(mounted[0]["script"]["uuid"], scripts->scripts[0].scriptId.toString());
+    EXPECT_EQ(mounted[0]["script"]["hint"], scripts->scripts[0].path());
 }
 
 TEST_F(ScriptApiFixture, SceneSaveLoadRoundTrip)

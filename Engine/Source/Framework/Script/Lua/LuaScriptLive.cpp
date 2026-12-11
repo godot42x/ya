@@ -185,7 +185,7 @@ void applyScriptPropertyOverrides(const ScriptInstance& instance, sol::table tab
 
     YA_CORE_INFO("[LuaScript] Applying {} property overrides to {}",
                  instance.propertyOverrides.size(),
-                 instance.scriptPath);
+                 instance.path());
 
     for (const auto& [propName, value] : instance.propertyOverrides) {
         if ((value).isNull()) {

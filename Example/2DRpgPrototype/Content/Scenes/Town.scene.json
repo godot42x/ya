@@ -14,7 +14,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/FollowCamera.lua"
+              "script": {"uuid": "a1044d59-31fa-43ba-b0a9-e92b49394ebf", "hint": "ProjectContent://Scripts/FollowCamera.lua"}
             }
           ]
         },
@@ -31,7 +31,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Player.lua"
+              "script": {"uuid": "32bb6dc5-7edd-4441-9b15-eca6c8c51f33", "hint": "ProjectContent://Scripts/Player.lua"}
             }
           ]
         },
@@ -65,7 +65,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Sign.lua"
+              "script": {"uuid": "30ef7dee-43d9-4133-9356-6329f083adfb", "hint": "ProjectContent://Scripts/Sign.lua"}
             }
           ]
         },
@@ -93,7 +93,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Npc.lua"
+              "script": {"uuid": "c1ccb0ae-1084-4f18-b7b5-dba4d61b5dc8", "hint": "ProjectContent://Scripts/Npc.lua"}
             }
           ]
         },
@@ -132,7 +132,7 @@
                 "spawnName": "SpawnFromTown",
                 "targetScene": "ProjectContent://Scenes/House.scene.json"
               },
-              "scriptPath": "ProjectContent://Scripts/Door.lua"
+              "script": {"uuid": "afb3121d-6485-413d-a2ed-52fa81639571", "hint": "ProjectContent://Scripts/Door.lua"}
             }
           ]
         },
@@ -169,7 +169,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Merchant.lua"
+              "script": {"uuid": "6f8dfe57-22e8-4d6c-a701-87418c63b062", "hint": "ProjectContent://Scripts/Merchant.lua"}
             }
           ]
         },
@@ -204,7 +204,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Well.lua"
+              "script": {"uuid": "1ab80027-8dad-467e-8adb-c48da3e1c014", "hint": "ProjectContent://Scripts/Well.lua"}
             }
           ]
         },

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Api.h"
+#include "Core/Common/AssetId.h"
 #include "Core/Scripting/ScriptValue.h"
 
 #include <cstdint>
@@ -32,7 +33,12 @@ struct ScriptProperty
 /// live table. The editor preview never assigns an id.
 struct ScriptInstance
 {
-    std::string scriptPath;
+    /// Authored identity: the script asset's uuid. The file path is derived from
+    /// it through the installed asset-ref resolver, so a moved script keeps its
+    /// reference. `scriptHint` is the display fallback stored beside the uuid.
+    AssetId     scriptId;
+    std::string scriptHint;
+
     bool        bLoaded                    = false;
     bool        bAuthoringPreviewAttempted = false;
     bool        bAuthoringPreviewLoaded    = false;
@@ -51,6 +57,21 @@ struct ScriptInstance
 
     /// Lower runs first. Ties fall back to the host's own order.
     [[nodiscard]] int executionOrder() const { return executionOrderOverride.value_or(scriptExecutionOrder); }
+
+    /// Current path: the resolver's answer for `scriptId`, or the hint when the
+    /// catalog cannot answer (no resolver yet, or an unregistered file). This is
+    /// derived data; never serialize it as the reference.
+    [[nodiscard]] YA_ECS_SYSTEMS_API std::string path() const;
+
+    /// Authoring entry point: resolve `path` to an identity through the installed
+    /// resolver. A path the catalog does not know keeps a nil id and stays
+    /// display-only until an identity is created for it.
+    YA_ECS_SYSTEMS_API void setPath(std::string_view path);
+
+    /// Deserialization / picker entry point: bind an identity directly.
+    YA_ECS_SYSTEMS_API void setAssetId(const AssetId& id, std::string_view hint);
+
+    [[nodiscard]] bool hasScript() const { return !scriptId.isNil() || !scriptHint.empty(); }
 
     static YA_ECS_SYSTEMS_API std::string normalizeScriptPath(std::string_view path);
 };

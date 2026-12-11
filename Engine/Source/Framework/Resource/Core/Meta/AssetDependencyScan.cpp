@@ -145,12 +145,12 @@ class ScanRun
 
         AssetIndex::Edges edges;
         edges.reserve(produced->edges.size());
-        std::unordered_set<std::string> luaTargets;
+        std::unordered_set<AssetId> scriptTargets;
         for (const AssetEdgeDeclaration& declaration : produced->edges) {
-            if (producerSuffix == ".scene.json" && declaration.kind == EAssetEdgeKind::Path &&
-                declaration.path.ends_with(".lua")) {
+            if (producerSuffix == ".scene.json" && declaration.kind == EAssetEdgeKind::Asset &&
+                sameAssetType(declaration.expectedType, "LuaScript")) {
                 ++_report.sceneScriptDeclarations;
-                luaTargets.insert(declaration.path);
+                scriptTargets.insert(declaration.uuid);
             }
             AssetRegistry::FDeclaredSpelling spelled;
             if (declaration.kind == EAssetEdgeKind::Asset) {
@@ -209,7 +209,7 @@ class ScanRun
         const std::size_t edgeCount = _index.dependenciesOf(owner).size();
         _report.edgeCount += edgeCount;
         _report.declarationCount += declarations;
-        _report.sceneScriptEdges += luaTargets.size();
+        _report.sceneScriptEdges += scriptTargets.size();
         _report.ownerEdges.push_back(AssetDependencyOwnerEdges{
             ownerPath, producerSuffix, edgeCount, declarations});
     }

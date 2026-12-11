@@ -151,7 +151,7 @@ ya::script::ScriptValue callDefinedFunction(ya::ScriptInstance& script, sol::tab
         arguments.emplace_back(L, -1);
         lua_pop(L, 1);
     }
-    const std::string path = script.scriptPath;
+    const std::string path = script.path();
     // The call may move the instance's storage, so nothing below reads
     // `script` again.
     const sol::protected_function_result result = protectedCall(function, self, sol::as_args(arguments));
@@ -389,9 +389,8 @@ std::vector<FScriptSlot> collectWorldSlots(ya::Scene&                           
             }
             auto& script = scripts[index];
             bool  bFresh = false;
-            if (!script.bLoaded && !script.scriptPath.empty() && loadPending) {
-                script.scriptPath = ya::ScriptInstance::normalizeScriptPath(script.scriptPath);
-                bFresh            = loadPending(handle, script);
+            if (!script.bLoaded && script.hasScript() && loadPending) {
+                bFresh = loadPending(handle, script);
             }
             const auto& loaded = registry.get<ya::LuaScriptComponent>(handle).scripts[index];
             if (loaded.bLoaded) {
@@ -1242,10 +1241,10 @@ bool LuaScriptingSystem::bindChunk(ScriptInstance& instance, const std::string& 
     try {
         // Shared global environment so require() and common helper modules
         // work; a script returns a local table to avoid polluting globals.
-        sol::table scriptTable = _lua.safe_script(source, "@" + instance.scriptPath);
+        sol::table scriptTable = _lua.safe_script(source, "@" + instance.path());
         LuaInstanceLive bound;
         bound.self       = std::move(scriptTable);
-        bound.scriptPath = instance.scriptPath;
+        bound.scriptPath = instance.path();
         bound.listeners  = std::make_shared<ListenerOwner>();
         bound.onInit     = protectedFunctionField(_lua, bound.self, "onInit");
         bound.onStart    = protectedFunctionField(_lua, bound.self, "onStart");
@@ -1265,14 +1264,14 @@ bool LuaScriptingSystem::bindChunk(ScriptInstance& instance, const std::string& 
         return true;
     }
     catch (const sol::error& e) {
-        YA_CORE_ERROR("Lua script error ({}): {}", instance.scriptPath, e.what());
+        YA_CORE_ERROR("Lua script error ({}): {}", instance.path(), e.what());
         if (bFirst && instance.runtimeId != 0) {
             eraseLive(instance.runtimeId);
             instance.runtimeId = 0;
         }
     }
     catch (const std::exception& e) {
-        YA_CORE_ERROR("Lua script error ({}): {}", instance.scriptPath, e.what());
+        YA_CORE_ERROR("Lua script error ({}): {}", instance.path(), e.what());
         if (bFirst && instance.runtimeId != 0) {
             eraseLive(instance.runtimeId);
             instance.runtimeId = 0;
@@ -1340,16 +1339,17 @@ std::vector<uint64_t> LuaScriptingSystem::liveIds() const
 bool LuaScriptingSystem::load(ScriptInstance& instance, std::unique_ptr<IScriptInstanceHost> host)
 {
     YA_PROFILE_SCOPE("LuaScriptingSystem::loadScript");
-    if (!host || instance.scriptPath.empty()) {
+    const std::string scriptPath = instance.path();
+    if (!host || scriptPath.empty()) {
         return false;
     }
     if (hostOf(instance)) {
-        YA_CORE_WARN("LuaScriptingSystem: {} is already loaded", instance.scriptPath);
+        YA_CORE_WARN("LuaScriptingSystem: {} is already loaded", scriptPath);
         return false;
     }
     std::string source;
-    if (!readSource(instance.scriptPath, source)) {
-        YA_CORE_ERROR("Failed to load Lua script: {}", instance.scriptPath);
+    if (!readSource(scriptPath, source)) {
+        YA_CORE_ERROR("Failed to load Lua script: {}", scriptPath);
         return false;
     }
     if (!bindChunk(instance, source)) {
@@ -1365,7 +1365,7 @@ bool LuaScriptingSystem::load(ScriptInstance& instance, std::unique_ptr<IScriptI
     applyScriptPropertyOverrides(instance, live->self, _lua);
     instance.bLoaded = true;
     _live.emplace(instance.runtimeId, std::move(host));
-    YA_CORE_INFO("Loaded Lua script: {}", instance.scriptPath);
+    YA_CORE_INFO("Loaded Lua script: {}", scriptPath);
     return true;
 }
 
@@ -1548,7 +1548,7 @@ void LuaScriptingSystem::reloadScript(const std::string& scriptPath)
             _live.erase(it);
             continue;
         }
-        if (ScriptInstance::normalizeScriptPath(instance->scriptPath) != path) {
+        if (instance->path() != path) {
             continue;
         }
         if (!bSourceRead) {
@@ -1600,7 +1600,7 @@ void LuaScriptingSystem::enableHotReload()
             if (!instance) {
                 continue;
             }
-            const FPathParseResult parsed = FPath::parse(ScriptInstance::normalizeScriptPath(instance->scriptPath));
+            const FPathParseResult parsed = FPath::parse(instance->path());
             if (parsed.issue != EPathIssue::None) {
                 continue;
             }

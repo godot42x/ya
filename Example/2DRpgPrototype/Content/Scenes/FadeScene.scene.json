@@ -68,7 +68,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/FadeDemo.lua"
+              "script": {"uuid": "a7c9b9e6-8f52-49c4-b3f0-ccc7fd0899ac", "hint": "ProjectContent://Scripts/FadeDemo.lua"}
             }
           ]
         }
@@ -99,7 +99,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/AudioDemo.lua"
+              "script": {"uuid": "95d8a4c2-c143-44d0-b887-634749a05593", "hint": "ProjectContent://Scripts/AudioDemo.lua"}
             }
           ]
         }
@@ -130,7 +130,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/ParticleDemo.lua"
+              "script": {"uuid": "c666b2e0-b8ab-4f11-85a9-2a8b30b9dc97", "hint": "ProjectContent://Scripts/ParticleDemo.lua"}
             }
           ]
         }
@@ -161,7 +161,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/PartySelfTest.lua"
+              "script": {"uuid": "85625e29-26df-42c5-bd00-4527625938a2", "hint": "ProjectContent://Scripts/PartySelfTest.lua"}
             }
           ]
         }

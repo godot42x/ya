@@ -2625,7 +2625,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/PlayerCamera.lua"
+              "script": {"uuid": "9d8a4285-05f6-4e49-afe6-b0ea52c33eb6", "hint": "ProjectContent://Scripts/PlayerCamera.lua"}
             }
           ]
         },

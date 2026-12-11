@@ -540,6 +540,8 @@ TEST(SceneSerializerDefaultsTest, RegisteredComponentsCreatedMatchTheirDefaultIn
 TEST(SceneSerializerDefaultsTest, LuaScriptCustomOutputIsNotStripped)
 {
     ensureReflectionReady();
+    ::ya::test::FPathIdTestResolver resolver;
+    ::ya::test::FPathIdTestScope    resolverScope(&resolver);
 
     Scene scene("Lua");
     Node* emptyNode = scene.createNode3D("Empty", scene.getRootNode());
@@ -565,7 +567,9 @@ TEST(SceneSerializerDefaultsTest, LuaScriptCustomOutputIsNotStripped)
     ASSERT_NE(playerJson, nullptr);
     ASSERT_TRUE(playerJson->contains("scripts"));
     ASSERT_EQ((*playerJson)["scripts"].size(), 1u);
-    EXPECT_EQ((*playerJson)["scripts"][0]["scriptPath"], scripts->scripts[0].scriptPath);
+    const auto& scriptReference = (*playerJson)["scripts"][0]["script"];
+    EXPECT_EQ(scriptReference["uuid"], scripts->scripts[0].scriptId.toString());
+    EXPECT_EQ(scriptReference["hint"], scripts->scripts[0].path());
     EXPECT_TRUE((*playerJson)["scripts"][0].contains("enabled"));
     EXPECT_EQ((*playerJson)["scripts"][0]["enabled"], true);
     EXPECT_FALSE((*playerJson)["scripts"][0].contains("executionOrder"));

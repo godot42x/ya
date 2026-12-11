@@ -68,7 +68,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Battle.lua",
+              "script": {"uuid": "200170a8-f592-4e28-83f6-d82e025d37ef", "hint": "ProjectContent://Scripts/Battle.lua"},
               "propertyOverrides": {
                 "returnScene": "ProjectContent://Scenes/Camp.scene.json",
                 "returnSpawn": "SpawnFromRuins",
@@ -146,7 +146,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Unit.lua",
+              "script": {"uuid": "ddf2f28a-8215-4a5e-8e26-01e045bba340", "hint": "ProjectContent://Scripts/Unit.lua"},
               "propertyOverrides": {
                 "team": "player",
                 "displayName": "Knight",
@@ -225,7 +225,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Unit.lua",
+              "script": {"uuid": "ddf2f28a-8215-4a5e-8e26-01e045bba340", "hint": "ProjectContent://Scripts/Unit.lua"},
               "propertyOverrides": {
                 "team": "player",
                 "displayName": "Archer",
@@ -309,7 +309,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Unit.lua",
+              "script": {"uuid": "ddf2f28a-8215-4a5e-8e26-01e045bba340", "hint": "ProjectContent://Scripts/Unit.lua"},
               "propertyOverrides": {
                 "team": "player",
                 "displayName": "Mage",
@@ -393,7 +393,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Unit.lua",
+              "script": {"uuid": "ddf2f28a-8215-4a5e-8e26-01e045bba340", "hint": "ProjectContent://Scripts/Unit.lua"},
               "propertyOverrides": {
                 "team": "enemy",
                 "displayName": "Slime",
@@ -477,7 +477,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Unit.lua",
+              "script": {"uuid": "ddf2f28a-8215-4a5e-8e26-01e045bba340", "hint": "ProjectContent://Scripts/Unit.lua"},
               "propertyOverrides": {
                 "team": "enemy",
                 "displayName": "Bat",
@@ -561,7 +561,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Unit.lua",
+              "script": {"uuid": "ddf2f28a-8215-4a5e-8e26-01e045bba340", "hint": "ProjectContent://Scripts/Unit.lua"},
               "propertyOverrides": {
                 "team": "enemy",
                 "displayName": "Ghost",

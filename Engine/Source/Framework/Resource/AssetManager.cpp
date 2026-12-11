@@ -4,6 +4,7 @@
 #include "Resource/Manager/AssetTextureManager.h"
 #include "Resource/Manager/AssetDerivedManager.h"
 #include "Resource/Core/Meta/AssetDecoder.h"
+#include "Resource/Core/Meta/AssetRegistry.h"
 #include "Core/Common/AssetTypeRegistry.h"
 
 #include "Core/Profiling/Instrumentor.h"
@@ -156,6 +157,46 @@ const AssetMeta& AssetManager::reloadMeta(const std::string& assetPath)
     const std::string normalizedAssetPath = normalizeAssetPath(assetPath);
     _metaCache.erase(normalizedAssetPath);
     return getOrLoadMeta(normalizedAssetPath);
+}
+
+std::optional<AssetId> AssetManager::ensureAssetIdentity(const std::string& path, std::string& error)
+{
+    VirtualFileSystem* vfs = VirtualFileSystem::get();
+    if (vfs == nullptr)
+    {
+        error = "no virtual file system is installed";
+        return std::nullopt;
+    }
+    const std::filesystem::path host = vfs->translatePath(path);
+    if (host.empty())
+    {
+        error = "path does not resolve through the mount table: " + path;
+        return std::nullopt;
+    }
+
+    // A throwaway registry answers the one question this call has: does the
+    // source have an identity, and if not, write one. The engine resolver's
+    // registry is refreshed below so the new sidecar becomes visible.
+    AssetRegistry registry;
+    registry.setMountTable(vfs);
+    if (!registry.ensureSidecarFor(host.string(), error))
+    {
+        return std::nullopt;
+    }
+
+    const IAssetRefResolver* resolver = getAssetRefResolver();
+    if (resolver == nullptr)
+    {
+        error = "no asset-ref resolver is installed";
+        return std::nullopt;
+    }
+    resolver->refresh();
+    if (const std::optional<AssetId> id = resolver->uuidForPath(path))
+    {
+        return id;
+    }
+    error = "identity was written but the resolver cannot resolve it: " + path;
+    return std::nullopt;
 }
 
 AssetSlotHandle AssetManager::acquireDerivedAssetSlot(const AssetRecord& record, type_index_t refType,

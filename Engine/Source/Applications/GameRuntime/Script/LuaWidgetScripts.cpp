@@ -45,12 +45,12 @@ script::ScriptValue addScriptTimer(const std::shared_ptr<LuaWidgetScriptBehavior
         return {};
     }
     if (args.size() < 2) {
-        YA_CORE_WARN("Lua widget timer ({}): callback is not a function", behavior->instance.scriptPath);
+        YA_CORE_WARN("Lua widget timer ({}): callback is not a function", behavior->instance.path());
         return {};
     }
     const auto* fn = script::scriptIf<script::ScriptFnHandle>(args[1]);
     if (!fn || fn->id == 0 || !retainInstanceFunction(behavior->instance.runtimeId, *fn)) {
-        YA_CORE_WARN("Lua widget timer ({}): callback is not a function", behavior->instance.scriptPath);
+        YA_CORE_WARN("Lua widget timer ({}): callback is not a function", behavior->instance.path());
         return {};
     }
     const float delay = static_cast<float>(script::scriptToNumber(args[0]));
@@ -197,8 +197,8 @@ void LuaWidgetScripts::activate(UIElement& widget, const FUIBehaviorSpec& spec, 
         YA_CORE_WARN("Game UI: script.lua on '{}' in entry '{}' has no \"script\" path", widget._name, context.entryId);
         return;
     }
-    auto behavior                 = std::make_shared<LuaWidgetScriptBehavior>();
-    behavior->instance.scriptPath = ScriptInstance::normalizeScriptPath(script->get<std::string>());
+    auto behavior = std::make_shared<LuaWidgetScriptBehavior>();
+    behavior->instance.setPath(script->get<std::string>());
     behavior->runtime             = this;
     behavior->entryId             = std::string(context.entryId);
     behavior->entryRoot           = context.entryRoot.weak_from_this();
@@ -206,7 +206,7 @@ void LuaWidgetScripts::activate(UIElement& widget, const FUIBehaviorSpec& spec, 
     behavior->activationIndex     = _nextActivation++;
     if (!widget.addBehavior(behavior)) {
         YA_CORE_WARN("Game UI: '{}' in entry '{}' already has a script.lua; '{}' ignored",
-                     widget._name, context.entryId, behavior->instance.scriptPath);
+                     widget._name, context.entryId, behavior->instance.path());
         return;
     }
     _fresh.push_back(behavior);

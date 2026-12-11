@@ -28,9 +28,11 @@ struct YA_SCRIPT_LUA_API LuaScriptAssetRef : public AssetRefBase
             .displayName = "Select Lua Script",
             .extensions  = {".lua"},
             // Authored source the backend reads by path, with a producer that
-            // proves the edge set.
-            .packing     = EAssetPacking::Shippable,
-            .refType     = type_index_v<LuaScriptAssetRef>,
+            // proves the edge set. Its identity is a sidecar the tooling creates:
+            // there is no importer to produce one.
+            .packing              = EAssetPacking::Shippable,
+            .refType              = type_index_v<LuaScriptAssetRef>,
+            .needsSidecarIdentity = true,
         };
     }
 };

@@ -62,7 +62,12 @@ struct FRuntime
 
     ~FRuntime() { runtime.destroyAll(); }
 
-    ScriptInstance& make(const std::string& path) { return instances.emplace_back(ScriptInstance{.scriptPath = path}); }
+    ScriptInstance& make(const std::string& path)
+    {
+        ScriptInstance& instance = instances.emplace_back();
+        instance.setPath(path);
+        return instance;
+    }
 
     std::string define(const std::string& name, std::string source)
     {

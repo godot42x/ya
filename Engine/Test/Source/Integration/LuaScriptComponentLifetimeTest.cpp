@@ -1,3 +1,4 @@
+#include "AssetRefTestResolver.h"
 #include "ECS/Systems/Components/LuaScriptComponent.h"
 #include "Script/Lua/LuaTesting.h"
 
@@ -14,7 +15,7 @@ namespace ya
 TEST(LuaScriptComponentLifetimeTest, CapturedPropertiesSurviveLuaStateDeath)
 {
     ScriptInstance script;
-    script.scriptPath = "Content/Scripts/Spin.lua";
+    script.setPath("Content/Scripts/Spin.lua");
     script.propertyOverrides["radius"] = script::scriptMake(3.5);
 
     {
@@ -102,7 +103,7 @@ TEST(LuaScriptComponentLifetimeTest, CloneCustomDropsLuaHandlesAndKeepsOverrides
     dst.cloneCustom(src);
 
     ASSERT_EQ(dst.scripts.size(), 1u);
-    EXPECT_EQ(dst.scripts[0].scriptPath, instance->scriptPath);
+    EXPECT_EQ(dst.scripts[0].path(), instance->path());
     EXPECT_FALSE(dst.scripts[0].enabled);
     EXPECT_EQ(dst.scripts[0].runtimeId, 0u);
     EXPECT_FALSE(dst.scripts[0].bLoaded);
@@ -114,8 +115,22 @@ TEST(LuaScriptComponentLifetimeTest, CloneCustomDropsLuaHandlesAndKeepsOverrides
     src.releaseLuaHandles();
 }
 
+TEST(LuaScriptComponentLifetimeTest, SavingAPathWithoutIdentityIsRefused)
+{
+    test::FPathIdTestScope noResolver(nullptr);
+
+    LuaScriptComponent component;
+    component.addScript("Content/Scripts/Spin.lua");
+    nlohmann::json out;
+    EXPECT_THROW(component.serializeCustom(out), std::runtime_error)
+        << "a path-only row must not be written as an empty reference";
+}
+
 TEST(LuaScriptComponentLifetimeTest, PropertyOverrideJsonMatchesLegacyEncoding)
 {
+    test::FPathIdTestResolver resolver;
+    test::FPathIdTestScope    resolverScope(&resolver);
+
     nlohmann::json legacy = nlohmann::json::object();
     legacy["speed"]      = 12;
     legacy["radius"]     = 3.5f;
@@ -157,9 +172,13 @@ TEST(LuaScriptComponentLifetimeTest, PropertyOverrideJsonMatchesLegacyEncoding)
     EXPECT_TRUE(authoredOverrides.at("whole").is_number_float());
     EXPECT_NE(authoredOverrides.at("whole").dump(), "8");
 
+    AssetId     scriptId;
+    std::string uuidError;
+    ASSERT_TRUE(AssetId::parse("3f2a9c10-5b7e-4a61-9c3d-0f4b2d8e6a71", scriptId, uuidError)) << uuidError;
+
     nlohmann::json legacyDoc;
     legacyDoc["scripts"] = nlohmann::json::array({nlohmann::json{
-        {"scriptPath", "Content/Scripts/Spin.lua"},
+        {"script", {{"uuid", scriptId.toString()}, {"hint", "Content/Scripts/Spin.lua"}}},
         {"enabled", true},
         {"executionOrder", 3},
         {"propertyOverrides", legacy},

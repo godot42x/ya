@@ -18,7 +18,7 @@
                 "mapName": "WalkMap",
                 "targetName": "Hero"
               },
-              "scriptPath": "ProjectContent://Scripts/FollowCamera.lua"
+              "script": {"uuid": "a1044d59-31fa-43ba-b0a9-e92b49394ebf", "hint": "ProjectContent://Scripts/FollowCamera.lua"}
             }
           ]
         },
@@ -39,7 +39,7 @@
                 "dialogueName": "TalkBox",
                 "mapName": "WalkMap"
               },
-              "scriptPath": "ProjectContent://Scripts/Player.lua"
+              "script": {"uuid": "32bb6dc5-7edd-4441-9b15-eca6c8c51f33", "hint": "ProjectContent://Scripts/Player.lua"}
             }
           ]
         },
@@ -99,7 +99,7 @@
               "propertyOverrides": {
                 "dialogueName": "TalkBox"
               },
-              "scriptPath": "ProjectContent://Scripts/Sign.lua"
+              "script": {"uuid": "30ef7dee-43d9-4133-9356-6329f083adfb", "hint": "ProjectContent://Scripts/Sign.lua"}
             }
           ]
         },

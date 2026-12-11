@@ -14,7 +14,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/FollowCamera.lua"
+              "script": {"uuid": "a1044d59-31fa-43ba-b0a9-e92b49394ebf", "hint": "ProjectContent://Scripts/FollowCamera.lua"}
             }
           ]
         },
@@ -31,7 +31,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Player.lua"
+              "script": {"uuid": "32bb6dc5-7edd-4441-9b15-eca6c8c51f33", "hint": "ProjectContent://Scripts/Player.lua"}
             }
           ]
         },
@@ -101,7 +101,7 @@
                 "spawnName": "SpawnFromHouse",
                 "targetScene": "ProjectContent://Scenes/Town.scene.json"
               },
-              "scriptPath": "ProjectContent://Scripts/Door.lua"
+              "script": {"uuid": "afb3121d-6485-413d-a2ed-52fa81639571", "hint": "ProjectContent://Scripts/Door.lua"}
             }
           ]
         },
@@ -129,7 +129,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Chest.lua"
+              "script": {"uuid": "c21f2534-2796-409a-8d10-ccc1b848c835", "hint": "ProjectContent://Scripts/Chest.lua"}
             }
           ]
         },
@@ -161,7 +161,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/Cabinet.lua"
+              "script": {"uuid": "6a4b5926-de31-41ee-b58e-e3581763502f", "hint": "ProjectContent://Scripts/Cabinet.lua"}
             }
           ]
         },

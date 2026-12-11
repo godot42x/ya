@@ -775,13 +775,18 @@ TEST_F(ReflectionRuntimeBaselineFixture, ComponentJsonCustomScriptPayload)
     const nlohmann::json json = assembleComponentJson(&component,
                                                       type_index_v<LuaScriptComponent>,
                                                       "LuaScriptComponent");
-    EXPECT_EQ(json.dump(),
-              R"({"scripts":[{"enabled":false,"executionOrder":2,"propertyOverrides":{"tint":[1.0,0.0,0.5]},"scriptPath":"Content/Scripts/hero.lua"}]})");
+    const auto& reference = json["scripts"][0]["script"];
+    EXPECT_EQ(reference["uuid"], component.scripts[0].scriptId.toString());
+    EXPECT_EQ(reference["hint"], component.scripts[0].path());
+    EXPECT_EQ(json["scripts"][0]["enabled"], false);
+    EXPECT_EQ(json["scripts"][0]["executionOrder"], 2);
+    EXPECT_EQ(json["scripts"][0]["propertyOverrides"]["tint"], nlohmann::json::array({1.0, 0.0, 0.5}));
 
     LuaScriptComponent restored;
     readComponentJson(&restored, type_index_v<LuaScriptComponent>, json, "LuaScriptComponent");
     ASSERT_EQ(restored.scripts.size(), 1u);
-    EXPECT_EQ(restored.scripts[0].scriptPath, "Content/Scripts/hero.lua");
+    EXPECT_EQ(restored.scripts[0].scriptId, component.scripts[0].scriptId);
+    EXPECT_EQ(restored.scripts[0].path(), component.scripts[0].path());
     EXPECT_FALSE(restored.scripts[0].enabled);
     ASSERT_TRUE(restored.scripts[0].executionOrderOverride.has_value());
     EXPECT_EQ(*restored.scripts[0].executionOrderOverride, 2);

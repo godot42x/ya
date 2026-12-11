@@ -99,12 +99,12 @@ struct SceneBaseline
 };
 
 constexpr SceneBaseline kScenes[] = {
-    {"Example/2DRpgPrototype/Content/Scenes/House.scene.json", "294c5beb43123aa0"},
-    {"Example/2DRpgPrototype/Content/Scenes/PropertyOverride.scene.json", "2c7db1b9c33abc97"},
-    {"Example/2DRpgPrototype/Content/Scenes/Town.scene.json", "6319fd5e5b9a2ff5"},
-    {"Example/2DRpgPrototype/Content/Scenes/TownLarge.scene.json", "6fba3b9467d63445"},
-    {"Example/GreedySnake/Content/Scenes/GreedySnake.scene.json", "4d565b7df18298b3"},
-    {"Example/HelloMaterial/Content/Scenes/HelloMaterial.scene.json", "f8d5ab15e5262069"},
+    {"Example/2DRpgPrototype/Content/Scenes/House.scene.json", "f050af6885631795"},
+    {"Example/2DRpgPrototype/Content/Scenes/PropertyOverride.scene.json", "88b98381809cd002"},
+    {"Example/2DRpgPrototype/Content/Scenes/Town.scene.json", "b5526cc9b95ef435"},
+    {"Example/2DRpgPrototype/Content/Scenes/TownLarge.scene.json", "9c73e82554128f70"},
+    {"Example/GreedySnake/Content/Scenes/GreedySnake.scene.json", "05c65f6777c02c79"},
+    {"Example/HelloMaterial/Content/Scenes/HelloMaterial.scene.json", "b5337770814a6c3b"},
     {"Example/PerfLab/Content/Scenes/Lights_50.scene.json", "3d0c3ef80d8e4f70"},
     {"Example/PerfLab/Content/Scenes/Lights_200.scene.json", "c5a41b8d963283b4"},
     {"Example/PerfLab/Content/Scenes/Lights_500.scene.json", "a6f614620e857b94"},

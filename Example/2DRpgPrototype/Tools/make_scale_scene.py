@@ -48,6 +48,13 @@ HERO_ANIMATION = "ProjectContent://Animations/Hero.yaanim.json"
 NPC_ANIMATION = "ProjectContent://Animations/Npc.yaanim.json"
 
 
+def script_reference(spelling: str) -> dict:
+    """Scene wire form of a script asset: its sidecar uuid plus the editor path."""
+    source = ROOT / "Content" / spelling.removeprefix("ProjectContent://")
+    meta = source.with_name(source.name + ".ya-meta.json")
+    return {"uuid": json.loads(meta.read_text(encoding="utf-8"))["uuid"], "hint": spelling}
+
+
 def hero_animation(walks: bool) -> dict:
     return {
         "animation": {"__base__": {"AssetRefBase": {"_path": HERO_ANIMATION if walks else NPC_ANIMATION}}},
@@ -182,7 +189,7 @@ def sprite_entity(entity_id: int, name: str, position: tuple[float, float, float
                 **({"bYSort": True} if b_y_sort else {}),
                 "pickId": 0,
             },
-            "LuaScriptComponent": {"scripts": [{"enabled": True, "scriptPath": script}]},
+            "LuaScriptComponent": {"scripts": [{"enabled": True, "script": script_reference(script)}]},
         },
     }
     if animation is not None:
@@ -222,7 +229,7 @@ def camera_entity() -> dict:
                 "_distance": 24.0,
                 "_focusPoint": [0.0, 0.0, 0.0],
             },
-            "LuaScriptComponent": {"scripts": [{"enabled": True, "scriptPath": "ProjectContent://Scripts/FollowCamera.lua"}]},
+            "LuaScriptComponent": {"scripts": [{"enabled": True, "script": script_reference("ProjectContent://Scripts/FollowCamera.lua")}]},
         },
     }
 

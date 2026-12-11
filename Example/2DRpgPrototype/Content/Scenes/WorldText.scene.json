@@ -68,7 +68,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/WorldTextTest.lua"
+              "script": {"uuid": "1f07045f-3bd3-446f-afb6-a56ede51625c", "hint": "ProjectContent://Scripts/WorldTextTest.lua"}
             }
           ]
         }
@@ -99,7 +99,7 @@
           "scripts": [
             {
               "enabled": true,
-              "scriptPath": "ProjectContent://Scripts/LookDemo.lua"
+              "script": {"uuid": "be3a29e8-421a-4017-81b8-a18ece1be153", "hint": "ProjectContent://Scripts/LookDemo.lua"}
             }
           ]
         }

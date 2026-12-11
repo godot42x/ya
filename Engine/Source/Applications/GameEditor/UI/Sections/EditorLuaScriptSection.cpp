@@ -18,6 +18,7 @@
 #include "GameEditor/EditorLayer.h"
 #include "GameEditor/UI/Shell/EditorListRows.h"
 #include "GUI/Tooling/EditorTheme.h"
+#include "Resource/AssetManager.h"
 #include "Scene/Core/Scene.h"
 
 #include <format>
@@ -57,6 +58,35 @@ void storeOverride(ScriptInstance& script, ScriptProperty& prop, T&& value)
 bool scriptValuePresent(const script::ScriptValue& value)
 {
     return !(value).isNull();
+}
+
+/// Authoring writes a path, but the reference is the asset's uuid. Create the
+/// identity first (a just-picked script may not have a sidecar yet), then let
+/// the instance resolve it.
+void assignScriptPath(ScriptInstance& script, const std::string& path)
+{
+    if (!path.empty())
+    {
+        std::string error;
+        if (!AssetManager::get()->ensureAssetIdentity(path, error))
+        {
+            YA_CORE_WARN("Editor: cannot create identity for script '{}': {}", path, error);
+        }
+    }
+    script.setPath(path);
+}
+
+void resetScriptRuntime(ScriptInstance& script)
+{
+    if (script.runtimeId != 0)
+    {
+        dropScriptInstance(script.runtimeId);
+    }
+    script.runtimeId                 = 0;
+    script.bLoaded                   = false;
+    script.bAuthoringPreviewAttempted = false;
+    script.bAuthoringPreviewLoaded    = false;
+    script.properties.clear();
 }
 
 } // namespace
@@ -100,7 +130,7 @@ void EditorLuaScriptSection::construct()
             if (!target) {
                 return;
             }
-            target->addScript(std::move(path));
+            assignScriptPath(*target->addScript(""), path);
             noteMutated();
             _fingerprint.clear();
         });
@@ -124,7 +154,7 @@ std::string EditorLuaScriptSection::fingerprint() const
     std::string out = std::to_string(lsc->scripts.size());
     for (const auto& script : lsc->scripts) {
         out += '|';
-        out += script.scriptPath;
+        out += script.path();
         out += script.enabled ? "1" : "0";
         out += script.bLoaded ? "R" : (script.bAuthoringPreviewLoaded ? "P" : (script.bAuthoringPreviewAttempted ? "F" : "N"));
         out += std::to_string(script.properties.size());
@@ -156,7 +186,7 @@ void EditorLuaScriptSection::rebuildRows()
         const bool bAuthoringScene =
             _layer && _layer->getHierarchyScene() != nullptr &&
             _layer->getHierarchyScene() == _layer->getEditableScene();
-        if (bAuthoringScene && !script.scriptPath.empty() && !script.bLoaded &&
+        if (bAuthoringScene && script.hasScript() && !script.bLoaded &&
             !script.bAuthoringPreviewAttempted) {
             if (IScriptPropertyPreview* preview = scriptPropertyPreview()) {
                 preview->load(script);
@@ -166,22 +196,15 @@ void EditorLuaScriptSection::rebuildRows()
         const std::string key = std::format("LuaScript_{}", i);
         auto pathField = ui::textField(key + "_Path")
                              .setStyleKey(editorStyle(StyleKey::TextField))
-                             .setText(script.scriptPath);
+                             .setText(script.path());
        (void)pathField.setOnCommit([this, i](const std::string& text) {
             LuaScriptComponent* target = scriptComponentOn(_layer, _entityUuid);
             if (!target || i >= target->scripts.size()) {
                 return;
             }
             auto& row = target->scripts[i];
-            row.scriptPath = ScriptInstance::normalizeScriptPath(text);
-            if (row.runtimeId != 0) {
-                dropScriptInstance(row.runtimeId);
-            }
-            row.runtimeId = 0;
-            row.bLoaded = false;
-            row.bAuthoringPreviewAttempted = false;
-            row.bAuthoringPreviewLoaded = false;
-            row.properties.clear();
+            assignScriptPath(row, text);
+            resetScriptRuntime(row);
             noteMutated();
             _fingerprint.clear();
         });
@@ -192,21 +215,13 @@ void EditorLuaScriptSection::rebuildRows()
             if (!target || i >= target->scripts.size() || !_picker) {
                 return;
             }
-            _picker(target->scripts[i].scriptPath, [this, i](std::string path) {
+            _picker(target->scripts[i].path(), [this, i](std::string path) {
                 LuaScriptComponent* inner = scriptComponentOn(_layer, _entityUuid);
                 if (!inner || i >= inner->scripts.size()) {
                     return;
                 }
-                inner->scripts[i].scriptPath =
-                    ScriptInstance::normalizeScriptPath(path);
-                if (inner->scripts[i].runtimeId != 0) {
-                    dropScriptInstance(inner->scripts[i].runtimeId);
-                }
-                inner->scripts[i].runtimeId = 0;
-                inner->scripts[i].bLoaded = false;
-                inner->scripts[i].bAuthoringPreviewAttempted = false;
-                inner->scripts[i].bAuthoringPreviewLoaded = false;
-                inner->scripts[i].properties.clear();
+                assignScriptPath(inner->scripts[i], path);
+                resetScriptRuntime(inner->scripts[i]);
                 noteMutated();
                 _fingerprint.clear();
             });
@@ -231,7 +246,7 @@ void EditorLuaScriptSection::rebuildRows()
             status      = "Status: Preview Mode (Editor)";
             statusStyle = "text";
         }
-        else if (!script.scriptPath.empty() && script.bAuthoringPreviewAttempted) {
+        else if (script.hasScript() && script.bAuthoringPreviewAttempted) {
             status      = "Status: Failed to load";
             statusStyle = "text.error";
         }
@@ -395,7 +410,7 @@ void EditorLuaScriptSection::rebuildRows()
                                ui::boxSlot().preferredSize({0.0f, editor_density::kToolbarHeight}));
 
         auto expander = ui::collapsingHeader(key)
-                            .setTitle(script.scriptPath.empty() ? "[Empty Script]" : script.scriptPath)
+                            .setTitle(script.path().empty() ? "[Empty Script]" : script.path())
                             .setExpanded(true)
                             .child(std::move(body))
                             .share();
