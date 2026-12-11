@@ -225,6 +225,32 @@ YA_CORE_API void registerModuleFunction(std::string module, std::string name, Sc
 /// In registration order. Entries never move, so backends may keep pointers.
 YA_CORE_API void forEachModuleFunction(const std::function<void(const ScriptModuleFunction&)>& visit);
 
+/// A module declared from the type's own reflection block. The provider returns the instance the
+/// reflected member functions run on. Static-library modules wait for the reflection collector to
+/// publish plain function pointers (`visit_static_fields` currently recognizes member pointers
+/// only), so this entry point takes a provider and nothing else.
+using ScriptModuleInstanceProvider = void* (*)();
+
+/// Records that `type`'s reflected member functions belong to script module `name`. Declaring is
+/// not registering: `registerDeclaredScriptModules()` projects them once the reflection registry is
+/// populated, so declaration order in headers does not matter.
+YA_CORE_API void declareScriptModule(type_index_t type, std::string name,
+                                     ScriptModuleInstanceProvider provider);
+
+/// Projects every declared module's reflected functions into the module-function registry. Call
+/// once after reflection registration, before script states are created. Functions whose signature
+/// cannot cross to scripts are left out; a module with no eligible function is reported.
+YA_CORE_API void registerDeclaredScriptModules();
+
+/// Declare a singleton-backed module: `Provider()` returns the instance the reflected member
+/// functions run on.
+#define YA_SCRIPT_MODULE_INSTANCE(ModuleType, ModuleName, Provider)                                     \
+    inline const bool ya_script_module_instance_##__COUNTER__ =                                        \
+        (::ya::script::declareScriptModule(                                                            \
+             ::ya::type_index_v<ModuleType>, ModuleName,                                               \
+             []() -> void* { return static_cast<void*>(Provider()); }),                                \
+         true)
+
 /// The reflected class name, or empty for a type without one.
 [[nodiscard]] YA_CORE_API std::string         scriptTypeName(type_index_t type);
 

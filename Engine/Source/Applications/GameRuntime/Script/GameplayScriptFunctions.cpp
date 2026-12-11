@@ -910,6 +910,11 @@ void registerGameplayScriptFunctions(GameplayScriptContext ctx)
                                    YA_SCRIPT_DOC("The behavior script attached to an entity.", "entity", "path"));
     script::registerModuleFunction("ui", "get", [ctx](ScriptArgs args) { return uiGet(ctx, args); }, {},
                                    YA_SCRIPT_DOC("The script of a mounted UI entry.", "entryId"));
+
+    // Library modules declared in their own types (`YA_SCRIPT_MODULE_INSTANCE`) project here: the
+    // host has drained reflection by now and script states are created after this registration.
+    // A declaration with no eligible function warns instead of disappearing silently.
+    script::registerDeclaredScriptModules();
 }
 
 } // namespace ya

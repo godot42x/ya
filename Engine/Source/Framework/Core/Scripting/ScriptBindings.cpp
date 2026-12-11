@@ -364,11 +364,19 @@ struct TypeExport
     type_index_t          base = 0;
 };
 
+struct DeclaredScriptModule
+{
+    type_index_t               type = 0;
+    std::string                name;
+    ScriptModuleInstanceProvider provider = nullptr;
+};
+
 struct State
 {
     std::vector<ScriptRefKind>                   kinds;
     std::unordered_map<type_index_t, TypeExport> types;
     std::deque<ScriptModuleFunction>             moduleFunctions;
+    std::vector<DeclaredScriptModule>            declaredModules;
 };
 
 State& state()
@@ -388,6 +396,26 @@ std::string scriptNameOf(const std::string& reflectedName)
 bool acceptsScriptSignature(type_index_t type)
 {
     return crossesToScripts(type) || type == type_index_v<ScriptValue>;
+}
+
+/// Documentation for a reflected function, read from the metadata its registration carried. The
+/// strings stay in the object file as reflection metadata; the compile-out switch only decides
+/// whether the script-facing registry exposes them.
+ScriptDoc docFor(const Function& function)
+{
+#if YA_SCRIPT_DOC_ENABLED
+    ScriptDoc doc;
+    if (function.metadata.hasMeta("tooltip")) {
+        doc.summary = function.metadata.get<std::string>("tooltip");
+    }
+    if (function.metadata.hasMeta("params")) {
+        doc.params = function.metadata.get<std::vector<std::string>>("params");
+    }
+    return doc;
+#else
+    (void)function;
+    return {};
+#endif
 }
 
 bool signatureCrosses(const Function& function)
@@ -607,6 +635,91 @@ void forEachModuleFunction(const std::function<void(const ScriptModuleFunction&)
 {
     for (const ScriptModuleFunction& entry : state().moduleFunctions) {
         visit(entry);
+    }
+}
+
+void declareScriptModule(type_index_t type, std::string name, ScriptModuleInstanceProvider provider)
+{
+    if (type == 0 || name.empty()) {
+        YA_CORE_WARN("script module declaration needs a reflected type and a module name");
+        return;
+    }
+    for (const DeclaredScriptModule& declared : state().declaredModules) {
+        if (declared.type == type && declared.name == name) {
+            return;
+        }
+    }
+    state().declaredModules.push_back(DeclaredScriptModule{
+        .type     = type,
+        .name     = std::move(name),
+        .provider = provider,
+    });
+}
+
+void registerDeclaredScriptModules()
+{
+    for (const DeclaredScriptModule& declared : state().declaredModules) {
+        const Class* cls = ClassRegistry::instance().getClass(declared.type);
+        if (cls == nullptr) {
+            YA_CORE_WARN("script module '{}' declares a type with no reflected class", declared.name);
+            continue;
+        }
+
+        size_t projected = 0;
+        for (const auto& [reflectedName, function] : cls->functions()) {
+            // The reflected signature is the contract: a borrowed/pointer parameter or return, or a
+            // type that cannot cross to scripts, keeps the function out instead of failing at call.
+            if (function.bVariadic) {
+                continue;
+            }
+            // A static module projects static functions; an instance module projects member
+            // functions. Mixing both would give the same name two different receivers.
+            if (function.isStatic() != (declared.provider == nullptr)) {
+                continue;
+            }
+            const auto crosses = [](const refl::ParamDesc& param) {
+                return !param.bRef && !param.bPointer && acceptsScriptSignature(param.type);
+            };
+            bool eligible = !function.ret.bRef && !function.ret.bPointer &&
+                            (function.ret.type == 0 || acceptsScriptSignature(function.ret.type));
+            for (const refl::ParamDesc& arg : function.args) {
+                eligible = eligible && crosses(arg);
+            }
+            if (!eligible) {
+                continue;
+            }
+
+            // Class owns its functions for the process lifetime, so the entry stays valid.
+            const Function*                    target   = &function;
+            const ScriptModuleInstanceProvider provider = declared.provider;
+            std::vector<type_index_t>          argumentTypes;
+            argumentTypes.reserve(function.args.size());
+            for (const refl::ParamDesc& arg : function.args) {
+                argumentTypes.push_back(arg.type);
+            }
+
+            registerModuleFunction(
+                declared.name, scriptNameOf(reflectedName),
+                [target, provider](ScriptArgs args) -> ScriptValue {
+                    if (args.size() != target->args.size()) {
+                        throw ScriptError(std::format("{}() expects {} argument(s), got {}", target->name,
+                                                      target->args.size(), args.size()));
+                    }
+                    std::vector<refl::MetaValue> slots;
+                    slots.reserve(args.size());
+                    for (size_t index = 0; index < args.size(); ++index) {
+                        slots.push_back(boxValue(target->args[index].type, args[index]));
+                    }
+                    void*          self   = provider != nullptr ? provider() : nullptr;
+                    refl::MetaValue result = target->invoker(self, std::span<refl::MetaValue>(slots.data(), slots.size()));
+                    return unboxValue(target->ret, result);
+                },
+                std::move(argumentTypes), docFor(*target));
+            ++projected;
+        }
+        if (projected == 0) {
+            YA_CORE_WARN("script module '{}' projected no reflected function", declared.name);
+        }
     }
 }
 
@@ -844,7 +957,9 @@ std::string typeLabel(type_index_t type)
     if (type == type_index_v<bool>) {
         return "boolean";
     }
-    if (type == type_index_v<int64_t>) {
+    if (type == type_index_v<int8_t> || type == type_index_v<int16_t> || type == type_index_v<int32_t> ||
+        type == type_index_v<int64_t> || type == type_index_v<uint8_t> || type == type_index_v<uint16_t> ||
+        type == type_index_v<uint32_t> || type == type_index_v<uint64_t>) {
         return "integer";
     }
     if (type == type_index_v<double> || type == type_index_v<float>) {

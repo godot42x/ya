@@ -31,6 +31,8 @@ struct Meta
     static inline const FName DisplayName  = "display_name";
     static inline const FName EditableIf   = "editable_if";
     static inline const FName DisabledHint = "disabled_hint";
+    /// Script-facing argument names for a reflected method, in signature order.
+    static inline const FName Params       = "params";
 
     using EditablePredicate = std::function<bool(const void*)>;
 
@@ -102,6 +104,14 @@ struct MetaBuilder
     MetaBuilder& tooltip(const std::string& text)
     {
         meta.set(Meta::Tooltip, text);
+        return *this;
+    }
+
+    /// Script-facing parameter names, in signature order. Documentation only; arity and types come
+    /// from the reflected signature.
+    MetaBuilder& params(std::vector<std::string> names)
+    {
+        meta.set(Meta::Params, std::move(names));
         return *this;
     }
 

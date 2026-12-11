@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (73) ---
+# --- function (74) ---
 ya::AssetDerivedManager::AssetDerivedManager(std::__1::__fs::filesystem::path)
 ya::AssetDerivedManager::AssetDerivedManager(std::__1::__fs::filesystem::path)
 ya::AssetDerivedManager::acquire(ya::AssetRecord const&, unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, bool, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
@@ -83,6 +83,7 @@ ya::reflection::Meta::DisabledHint
 ya::reflection::Meta::DisplayName
 ya::reflection::Meta::EditableIf
 ya::reflection::Meta::ManipulateSpec::name
+ya::reflection::Meta::Params
 ya::reflection::Meta::Tooltip
 
 # --- vtable (2) ---
@@ -95,7 +96,7 @@ typeinfo for ya::PrimitiveMeshCache
 typeinfo name for ya::AssetManager
 typeinfo name for ya::PrimitiveMeshCache
 
-# --- init guard (15) ---
+# --- init guard (16) ---
 guard variable for ya::AssetRefBase::_reflect_helper_instance
 guard variable for ya::FAssetPath::_reflect_helper_instance
 guard variable for ya::FSoftObjectReference::_reflect_helper_instance
@@ -107,6 +108,7 @@ guard variable for ya::reflection::Meta::DisabledHint
 guard variable for ya::reflection::Meta::DisplayName
 guard variable for ya::reflection::Meta::EditableIf
 guard variable for ya::reflection::Meta::ManipulateSpec::name
+guard variable for ya::reflection::Meta::Params
 guard variable for ya::reflection::Meta::Tooltip
 guard variable for ya::reflection::detail::ExternalReflect<glm::vec<2, float, (glm::qualifier)0>>::_reflect_helper_instance
 guard variable for ya::reflection::detail::ExternalReflect<glm::vec<3, float, (glm::qualifier)0>>::_reflect_helper_instance
