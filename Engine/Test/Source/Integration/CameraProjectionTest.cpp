@@ -101,6 +101,39 @@ TEST(CameraProjection, ProjectionDoesNotReadOrWriteTheOwner)
     EXPECT_NEAR(glm::length(eye - glm::vec3(4.0f, 2.0f, 8.0f)), 0.0f, 1e-3f);
 }
 
+TEST(CameraProjection, ScreenAndWorldProjectionRoundTrip)
+{
+    Scene scene("CameraProjectionRoundTrip");
+    auto* node = scene.createNode3D("Camera", scene.getRootNode());
+    ASSERT_NE(node, nullptr);
+    Entity* entity    = node->getEntity();
+    auto*   camera    = entity->addComponent<CameraComponent>();
+    auto*   transform = entity->getComponent<TransformComponent>();
+    ASSERT_NE(camera, nullptr);
+    ASSERT_NE(transform, nullptr);
+    camera->_projection      = ECameraProjection::Orthographic;
+    camera->_orthoHalfHeight = 5.0f;
+    transform->setPosition({0.0f, 0.0f, 8.0f});
+    TransformSystem::computeWorldMatrix(transform);
+
+    const glm::vec2 extent{1600.0f, 900.0f};
+    const std::optional<glm::vec2> center = camera->worldToScreen(glm::vec2(0.0f), extent);
+    ASSERT_TRUE(center.has_value());
+    EXPECT_NEAR(center->x, extent.x * 0.5f, 1e-3f);
+    EXPECT_NEAR(center->y, extent.y * 0.5f, 1e-3f);
+
+    const glm::vec2                world{1.25f, -2.5f};
+    const std::optional<glm::vec2> pixel = camera->worldToScreen(world, extent);
+    ASSERT_TRUE(pixel.has_value());
+    const std::optional<glm::vec2> roundTrip = camera->screenToWorld(*pixel, extent);
+    ASSERT_TRUE(roundTrip.has_value());
+    EXPECT_NEAR(roundTrip->x, world.x, 1e-3f);
+    EXPECT_NEAR(roundTrip->y, world.y, 1e-3f);
+
+    EXPECT_FALSE(camera->worldToScreen(world, glm::vec2(0.0f)).has_value()) << "no pixel extent";
+    EXPECT_FALSE(camera->screenToWorld(glm::vec2(0.0f), glm::vec2(0.0f)).has_value()) << "no pixel extent";
+}
+
 CameraComponent pixelPerfectCamera()
 {
     CameraComponent camera;
@@ -142,7 +175,7 @@ TEST(CameraProjection, PixelPerfectOffIgnoresThePixelHeight)
     EXPECT_FLOAT_EQ(framing.snapStep, 0.0f);
     EXPECT_NEAR(framing.halfHeight, 5.0f, 1e-5f);
     EXPECT_NEAR(framing.halfWidth, 10.0f, 1e-5f);
-    const glm::vec2 reported = scriptViewSize(&camera, extent);
+    const glm::vec2 reported = camera.viewSize(extent);
     EXPECT_NEAR(reported.x, extent.x, 1e-5f);
     EXPECT_NEAR(reported.y, extent.y, 1e-5f);
 }
@@ -183,11 +216,11 @@ TEST(CameraProjection, PixelPerfectZoomTableMatchesTheFrustum)
                                                        camera._farClip);
         EXPECT_TRUE(matricesNear(projection, expected)) << row.width << "x" << row.height;
 
-        const glm::vec2 reported = scriptViewSize(&camera, extent);
+        const glm::vec2 reported = camera.viewSize(extent);
         EXPECT_NEAR(reported.x, framing.halfWidth, 1e-4f);
         EXPECT_NEAR(reported.y, framing.halfHeight, 1e-4f);
-        EXPECT_NEAR(scriptViewAspect(&camera, extent), framing.halfWidth / framing.halfHeight, 1e-5f);
-        EXPECT_NEAR(scriptViewAspect(&camera, extent), aspect, 1e-5f);
+        EXPECT_NEAR(camera.viewAspect(extent), framing.halfWidth / framing.halfHeight, 1e-5f);
+        EXPECT_NEAR(camera.viewAspect(extent), aspect, 1e-5f);
     }
 }
 

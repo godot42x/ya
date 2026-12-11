@@ -135,10 +135,10 @@ function world.save(slot) end
 function world.saveRestored() end
 
 --- Presentation pixel to world position.
----@param x any
----@param y any
+---@param arg0 number
+---@param arg1 number
 ---@return any
-function world.screenToWorld(x, y) end
+function world.screenToWorld(arg0, arg1) end
 
 --- The behavior script attached to an entity.
 ---@param entity any
@@ -169,7 +169,7 @@ function world.viewAspect() end
 function world.viewSize() end
 
 --- World position to presentation pixel.
----@param x any
----@param y any
+---@param arg0 number
+---@param arg1 number
 ---@return any
-function world.worldToScreen(x, y) end
+function world.worldToScreen(arg0, arg1) end

@@ -13,6 +13,7 @@ Lua 状态、绑定与实例生命周期在 `Engine/Source/Framework/Script/Lua/
 | 脚本属性预览（编辑器，无场景） | `Engine/Source/Framework/Script/Lua/0_include/Script/Lua/ScriptPropertyPreview.h` |
 | 测试用状态与脚本构造 | `Engine/Source/Framework/Script/Lua/0_include/Script/Lua/LuaTesting.h` |
 | 场景/组件的脚本行 | `Engine/Source/Framework/ECS/Systems/0_include/ECS/Systems/ScriptInstance.h` |
+| `world` 视口与屏幕↔世界查询 | `Engine/Source/Applications/GameRuntime/0_include/GameRuntime/Render/RuntimeGameViewProducer.h` |
 
 ## 模块导入
 
@@ -29,3 +30,11 @@ Lua 状态、绑定与实例生命周期在 `Engine/Source/Framework/Script/Lua/
   状态（编辑器重启会话）才能被 `require` 看到。
 - problem（缺声明、重名、非法名、命名空间越界）由 `LuaModuleSearcherTest` 对引擎内容和全部
   示例项目判红；运行时安装 searcher 时打印错误但不阻止启动。
+
+## world 视图查询
+
+`world.viewSize` / `viewAspect` / `screenToWorld` / `worldToScreen` 是游戏视口
+`RuntimeGameViewProducer` 的反射块投影，不再经过 `GameplayScriptContext` 的中转字段。
+窗口点→视图设备像素只有 `App::windowPointToViewPixels` 一份实现，UI 派发与
+`world.screenToWorld` 共用；`CameraComponent` 提供取景范围内的 `viewSize` / `viewAspect` /
+`screenToWorld` / `worldToScreen` 真方法。

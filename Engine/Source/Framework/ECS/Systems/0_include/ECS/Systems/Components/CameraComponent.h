@@ -8,6 +8,8 @@
 
 #include "Core/Reflection/Reflection.h"
 
+#include <optional>
+
 namespace ya
 {
 
@@ -70,6 +72,28 @@ struct YA_ECS_SYSTEMS_API CameraComponent : public IComponent
     [[nodiscard]] glm::mat4 getProjection(float outputAspect) const;
     [[nodiscard]] glm::mat4 getProjection(glm::vec2 outputExtentPx) const;
 
+    /// `world.viewSize()` value. Pixel-perfect orthographic cameras report
+    /// `(halfWidth, halfHeight)` in world units from `resolveCameraViewFraming`;
+    /// every other camera reports `outputExtentPx`. An unready extent (height
+    /// < 1) reports `(0, 0)` while pixel-perfect is on, so a caller can wait
+    /// instead of clamping to the authored height.
+    [[nodiscard]] glm::vec2 viewSize(glm::vec2 outputExtentPx) const;
+
+    /// `world.viewAspect()` value: width/height. Pixel-perfect ortho uses
+    /// `halfWidth / halfHeight` from the same framing, which is the output aspect.
+    [[nodiscard]] float viewAspect(glm::vec2 outputExtentPx) const;
+
+    /// `world.screenToWorld()`: a View device pixel to a world point on the
+    /// z=0 plane the game draws on. This camera's actual view and projection
+    /// (with pixel-perfect snapping) are inverted, so the answer matches what
+    /// was drawn rather than what the authored transform implies. Empty when
+    /// the ray through the pixel never crosses that plane.
+    [[nodiscard]] std::optional<glm::vec2> screenToWorld(glm::vec2 pixel, glm::vec2 outputExtentPx) const;
+
+    /// `world.worldToScreen()`: the twin -- a world point on that plane to a
+    /// View device pixel. Empty when the point has no pixel (behind the camera).
+    [[nodiscard]] std::optional<glm::vec2> worldToScreen(glm::vec2 worldPoint, glm::vec2 outputExtentPx) const;
+
     void setAspectRatio(float aspectRatio) { _aspectRatio = aspectRatio; }
 };
 
@@ -113,17 +137,6 @@ struct YA_ECS_SYSTEMS_API CameraRenderMatrices
 [[nodiscard]] YA_ECS_SYSTEMS_API CameraRenderMatrices buildCameraRenderMatrices(const CameraComponent& camera,
                                                                                Entity*                owner,
                                                                                glm::vec2              outputExtentPx);
-
-/// `world.viewSize()` value. Pixel-perfect orthographic cameras report
-/// `(halfWidth, halfHeight)` in world units from `resolveCameraViewFraming`.
-/// Every other camera reports `outputExtentPx` (the historical pixel size).
-/// An unready extent (height < 1) reports `(0, 0)` while pixel-perfect is on,
-/// so a script can wait instead of clamping to the authored height.
-[[nodiscard]] YA_ECS_SYSTEMS_API glm::vec2 scriptViewSize(const CameraComponent* camera, glm::vec2 outputExtentPx);
-
-/// `world.viewAspect()` value: width/height. Pixel-perfect ortho uses
-/// `halfWidth / halfHeight` from the same framing, which is the output aspect.
-[[nodiscard]] YA_ECS_SYSTEMS_API float scriptViewAspect(const CameraComponent* camera, glm::vec2 outputExtentPx);
 
 /// Snap X/Y onto `step`, shifted by `phase` (0, or half a device pixel on an
 /// odd axis). Z is left alone. A non-positive step returns `position`.

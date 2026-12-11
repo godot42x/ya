@@ -2,8 +2,6 @@
 
 #include "Core/Api.h"
 
-#include <glm/vec2.hpp>
-
 #include <functional>
 #include <string>
 
@@ -11,8 +9,6 @@ namespace ya
 {
 
 struct Scene;
-struct CameraComponent;
-struct Entity;
 struct GameUIHost;
 struct IWorldScriptRuntime;
 struct PostProcessingState;
@@ -21,18 +17,13 @@ struct Physics2DSystem;
 
 /// Injected by the host when gameplay module functions are registered.
 /// The functions close over this; they do not look up `App::get()`.
-/// An empty context is "no running app": `find` reports no scene,
-/// `loadScene` throws, and view queries see a zero-size frame.
+/// An empty context is "no running app": `find` reports no scene and
+/// `loadScene` throws. The view queries are not here: they belong to the
+/// game viewport (see `RuntimeGameViewProducer`), which the script `world`
+/// module projects directly.
 struct GameplayScriptContext
 {
     std::function<Scene*()>                                  activeScene;
-    std::function<glm::vec2()>                               presentedPixels;
-    /// Window logical point → view device pixels (the pointer mapping). Null
-    /// treats window points as view pixels.
-    std::function<glm::vec2(glm::vec2)>                      windowToViewPixels;
-    /// View device pixels → window logical points (the inverse, for placing
-    /// UI at a world position). Null returns view pixels unchanged.
-    std::function<glm::vec2(glm::vec2)>                      viewPixelsToWindow;
     /// `spawn` is the destination marker; `actor` is the entity to move onto it.
     /// An empty actor moves nobody — the caller supplies the name.
     std::function<void(std::string path, std::string spawn, std::string actor)> requestSceneTransfer;
@@ -54,27 +45,11 @@ struct GameplayScriptContext
     Physics2DSystem* physics2D = nullptr;
 };
 
-/// One read of the presented frame: pixel size from `presentedPixels`, primary
-/// camera from `activeScene`. `world.viewSize` and `world.viewAspect` both
-/// call this, then `scriptViewSize` / `scriptViewAspect`.
-struct GameplayPresentedView
-{
-    glm::vec2              pixelExtent = glm::vec2(0.0f);
-    const CameraComponent* camera      = nullptr;
-    /// The entity owning `camera` (the view's eye). Null without a camera.
-    Entity*                cameraEntity = nullptr;
-};
-
-[[nodiscard]] YA_GAME_RUNTIME_API GameplayPresentedView gameplayPresentedView(const GameplayScriptContext& ctx);
-
 /// Gameplay module functions every script backend projects (`world.find` in
 /// Lua, `ya.world.find` in JS). Registered through the script export
 /// (Core/Scripting/ScriptBindings.h) before the backends build their states.
 ///
 ///   world.find(name)  -> the active scene's entity named `name`, or nil
-///   world.viewSize()  -> pixel-perfect orthographic primary camera:
-///         vec2(halfWidth, halfHeight) in world units (resolveCameraViewFraming).
-///         Otherwise the presented view in pixels.
 ///   world.loadScene(path[, spawnName[, actorName]]) -> switch scenes at the
 ///       frame-end structural flush. When `spawnName` is set, place the entity
 ///       named `actorName` on that marker (rpg R3). An omitted or empty
@@ -85,7 +60,6 @@ struct GameplayPresentedView
 ///       scene is loaded with no spawn placement, then `Persist` is replaced.
 ///       The next world-script init sees `world.saveRestored()` as true.
 ///   world.saveRestored() -> true during the init pass that follows a load.
-///   world.viewAspect() -> the same presented view as viewSize, as a number
 ///   world.spawnSprite(name[, { texture, size, tint }]) -> entity, or nil when
 ///       there is no scene. A missing or blank texture leaves the sprite with
 ///       no image (Sprite2D does not draw it). `size` defaults to 1×1 and

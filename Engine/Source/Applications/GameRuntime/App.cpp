@@ -517,6 +517,35 @@ void App::popGamePause()
     --_gamePauseDepth;
 }
 
+std::optional<glm::vec2> App::windowPointToViewPixels(glm::vec2 windowPoint)
+{
+    if (!_renderSubsystem) {
+        return std::nullopt;
+    }
+    // The presentation rect is the view's device pixels. Mouse events are
+    // window logical points. ExplicitStretch maps the whole window onto the
+    // caller's resolution. FollowWindow and Hold map through the logical
+    // viewport and the view's pixel density.
+    if (renderState().hostSettings.resolutionPolicy == EHostResolutionPolicy::ExplicitStretch) {
+        int winW = 0;
+        int winH = 0;
+        if (NativeWindowManager* nwm = getNativeWindowManager()) {
+            if (INativeWindow* window = nwm->getMainWindow()) {
+                window->getWindowSize(winW, winH);
+            }
+        }
+        const Extent2D resolution = renderState().hostSettings.renderResolution;
+        if (winW > 0 && winH > 0 && resolution.width > 0 && resolution.height > 0) {
+            return glm::vec2{windowPoint.x * static_cast<float>(resolution.width) / static_cast<float>(winW),
+                             windowPoint.y * static_cast<float>(resolution.height) / static_cast<float>(winH)};
+        }
+        return windowPoint;
+    }
+    return mapWindowPointToViewPixels(windowPoint,
+                                      renderState().hostSettings.logicalViewport,
+                                      renderState().hostSettings.pixelDensity);
+}
+
 EWidgetRouteResult App::dispatchUIInputEvent(const Event& event)
 {
     if (isStopped() || _inputMode == EInputMode::GameOnly) {
@@ -543,34 +572,15 @@ EWidgetRouteResult App::dispatchUIInputEvent(const Event& event)
         return EWidgetRouteResult::NotHandled;
     }
 
-    // The presentation rect is the view's device pixels. Mouse events are
-    // window logical points. ExplicitStretch maps the whole window onto the
-    // caller's resolution. FollowWindow and Hold map through the logical
-    // viewport and the view's pixel density.
+    // A pointer that cannot land in the presented view is not the UI's event.
+    // Without a renderer there is no view to map into, so the point stands as
+    // the mouse position.
     glm::vec2 presentedPoint = _lastMousePos;
-    if (_renderSubsystem &&
-        renderState().hostSettings.resolutionPolicy == EHostResolutionPolicy::ExplicitStretch) {
-        int winW = 0;
-        int winH = 0;
-        if (NativeWindowManager* nwm = getNativeWindowManager()) {
-            if (INativeWindow* window = nwm->getMainWindow()) {
-                window->getWindowSize(winW, winH);
-            }
-        }
-        const Extent2D resolution = renderState().hostSettings.renderResolution;
-        if (winW > 0 && winH > 0 && resolution.width > 0 && resolution.height > 0) {
-            presentedPoint.x = _lastMousePos.x * static_cast<float>(resolution.width) / static_cast<float>(winW);
-            presentedPoint.y = _lastMousePos.y * static_cast<float>(resolution.height) / static_cast<float>(winH);
-        }
+    if (const std::optional<glm::vec2> mapped = windowPointToViewPixels(_lastMousePos)) {
+        presentedPoint = *mapped;
     }
     else if (_renderSubsystem) {
-        const auto mapped = mapWindowPointToViewPixels(_lastMousePos,
-                                                       renderState().hostSettings.logicalViewport,
-                                                       renderState().hostSettings.pixelDensity);
-        if (!mapped) {
-            return EWidgetRouteResult::NotHandled;
-        }
-        presentedPoint = *mapped;
+        return EWidgetRouteResult::NotHandled;
     }
 
     switch (gameUIHost->dispatchEvent(event, presentedPoint)) {

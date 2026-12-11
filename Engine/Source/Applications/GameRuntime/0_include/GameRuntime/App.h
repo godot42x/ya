@@ -27,6 +27,7 @@
 #include <chrono>
 #include <glm/glm.hpp>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -266,6 +267,10 @@ struct YA_GAME_RUNTIME_API App : public IRenderRuntimeHostServices,
     [[nodiscard]] const AppRenderState& renderState() const;
     [[nodiscard]] AppSceneServices&        getSceneServices() { return _sceneServices; }
     [[nodiscard]] const AppSceneServices&  getSceneServices() const { return _sceneServices; }
+    /// The game's world viewport. Its `viewSize` / `screenToWorld` /
+    /// `worldToScreen` are the script `world` module's view surface, so C++
+    /// reaches it here instead of through a script context.
+    [[nodiscard]] RuntimeGameViewProducer& getGameViewProducer() { return _gameViewProducer; }
     [[nodiscard]] GameUIHost*                        getGameUIHost() { return _gameUIHost.get(); }
     [[nodiscard]] UIDocumentStore*                   getUIDocumentStore() { return _uiDocuments.get(); }
     [[nodiscard]] JSScriptingSystem*                  getJSScriptingSystem() const { return _jsScriptingSystem; }
@@ -345,6 +350,13 @@ struct YA_GAME_RUNTIME_API App : public IRenderRuntimeHostServices,
     /// previous mode, so "forgot to restore" bugs cannot happen.
     void pushInputMode(EInputMode mode);
     void popInputMode();
+    /// Window logical point → presented View device pixels: the one pointer map
+    /// the game UI and `world.screenToWorld` share. ExplicitStretch maps the
+    /// whole window onto the render resolution; FollowWindow and Hold map
+    /// through the logical viewport and pixel density. Empty when the point is
+    /// outside that view (or there is no renderer).
+    [[nodiscard]] std::optional<glm::vec2> windowPointToViewPixels(glm::vec2 windowPoint);
+
     /// Dispatch the event to the Game UI WidgetTree (GameUIHost) under the
     /// current mode. Returns NotHandled when UI is disabled / nothing hit.
     [[nodiscard]] EWidgetRouteResult dispatchUIInputEvent(const Event& event);

@@ -185,32 +185,68 @@ CameraRenderMatrices buildCameraRenderMatrices(const CameraComponent& camera, En
     return matrices;
 }
 
-glm::vec2 scriptViewSize(const CameraComponent* camera, glm::vec2 outputExtentPx)
+glm::vec2 CameraComponent::viewSize(glm::vec2 outputExtentPx) const
 {
-    if (!camera || !camera->_pixelPerfect || camera->_projection != ECameraProjection::Orthographic) {
+    if (!_pixelPerfect || _projection != ECameraProjection::Orthographic) {
         return outputExtentPx;
     }
     if (outputExtentPx.x <= 0.0f || outputExtentPx.y < 1.0f) {
         return glm::vec2(0.0f);
     }
     const CameraViewFraming framing =
-        resolveCameraViewFraming(*camera, outputExtentPx.x / outputExtentPx.y, outputExtentPx);
+        resolveCameraViewFraming(*this, outputExtentPx.x / outputExtentPx.y, outputExtentPx);
     return glm::vec2(framing.halfWidth, framing.halfHeight);
 }
 
-float scriptViewAspect(const CameraComponent* camera, glm::vec2 outputExtentPx)
+float CameraComponent::viewAspect(glm::vec2 outputExtentPx) const
 {
     if (outputExtentPx.x <= 0.0f || outputExtentPx.y <= 0.0f) {
         return 1.0f;
     }
-    if (camera && camera->_pixelPerfect && camera->_projection == ECameraProjection::Orthographic) {
+    if (_pixelPerfect && _projection == ECameraProjection::Orthographic) {
         const CameraViewFraming framing =
-            resolveCameraViewFraming(*camera, outputExtentPx.x / outputExtentPx.y, outputExtentPx);
+            resolveCameraViewFraming(*this, outputExtentPx.x / outputExtentPx.y, outputExtentPx);
         if (framing.halfHeight > 0.0f) {
             return framing.halfWidth / framing.halfHeight;
         }
     }
     return outputExtentPx.x / outputExtentPx.y;
+}
+
+std::optional<glm::vec2> CameraComponent::screenToWorld(glm::vec2 pixel, glm::vec2 outputExtentPx) const
+{
+    if (outputExtentPx.x <= 0.0f || outputExtentPx.y <= 0.0f) {
+        return std::nullopt;
+    }
+    const CameraRenderMatrices matrices = buildCameraRenderMatrices(*this, getOwner(), outputExtentPx);
+    const glm::vec2 ndc{(pixel.x / outputExtentPx.x) * 2.0f - 1.0f,
+                        1.0f - (pixel.y / outputExtentPx.y) * 2.0f};
+    const glm::mat4 invViewProj = glm::inverse(matrices.projection * matrices.view);
+    // The ray through the pixel; the game plane is z=0, so intersect it.
+    const glm::vec4 nearPoint = invViewProj * glm::vec4(ndc, -1.0f, 1.0f);
+    const glm::vec4 farPoint  = invViewProj * glm::vec4(ndc, 1.0f, 1.0f);
+    const glm::vec3 nearWorld = glm::vec3(nearPoint) / nearPoint.w;
+    const glm::vec3 farWorld  = glm::vec3(farPoint) / farPoint.w;
+    const glm::vec3 dir       = farWorld - nearWorld;
+    if (std::abs(dir.z) < 1e-6f) {
+        return std::nullopt;
+    }
+    const float t = -nearWorld.z / dir.z;
+    return glm::vec2(nearWorld.x + dir.x * t, nearWorld.y + dir.y * t);
+}
+
+std::optional<glm::vec2> CameraComponent::worldToScreen(glm::vec2 worldPoint, glm::vec2 outputExtentPx) const
+{
+    if (outputExtentPx.x <= 0.0f || outputExtentPx.y <= 0.0f) {
+        return std::nullopt;
+    }
+    const CameraRenderMatrices matrices = buildCameraRenderMatrices(*this, getOwner(), outputExtentPx);
+    const glm::vec4 clip = matrices.projection * matrices.view * glm::vec4(worldPoint, 0.0f, 1.0f);
+    if (std::abs(clip.w) < 1e-6f) {
+        return std::nullopt;
+    }
+    const glm::vec2 ndc{clip.x / clip.w, clip.y / clip.w};
+    return glm::vec2((ndc.x * 0.5f + 0.5f) * outputExtentPx.x, (0.5f - ndc.y * 0.5f) * outputExtentPx.y);
 }
 
 glm::mat4 cameraViewFromOwner(Entity* owner)

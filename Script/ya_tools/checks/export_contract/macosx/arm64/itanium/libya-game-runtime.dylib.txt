@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (376) ---
+# --- function (381) ---
 ya::App::App()
 ya::App::App()
 ya::App::_hostTick
@@ -84,6 +84,7 @@ ya::App::stopRuntime()
 ya::App::stopSimulation()
 ya::App::tickModules(float)
 ya::App::unloadSceneInternal()
+ya::App::windowPointToViewPixels(glm::vec<2, float, (glm::qualifier)0>)
 ya::App::writeGameplayInput(ya::Event const&)
 ya::App::~App()
 ya::App::~App()
@@ -343,6 +344,11 @@ ya::RenderFrameExtractor::snapSpriteCandidatesToTexelGrid(std::__1::vector<ya::W
 ya::RenderFrameExtractor::sortViewBuckets(glm::vec<3, float, (glm::qualifier)0> const&, ya::ViewRenderData&)
 ya::RuntimeGameViewProducer::collectSceneViews(ya::SceneViewCollectContext const&, ya::SceneViewCollector&)
 ya::RuntimeGameViewProducer::kOwnedLocalIds
+ya::RuntimeGameViewProducer::presentedCamera() const
+ya::RuntimeGameViewProducer::screenToWorld(float, float) const
+ya::RuntimeGameViewProducer::viewAspect() const
+ya::RuntimeGameViewProducer::viewSize() const
+ya::RuntimeGameViewProducer::worldToScreen(float, float) const
 ya::applyCompiledSequence(ya::Scene&, ya::FCompiledSequence&, unsigned long long)
 ya::applySequence(ya::Scene&, ya::FSequence const&, unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::bindGameplayLua(ya::IWorldScriptRuntime&, ya::GameUIHost&, ya::GameplayScriptContext)
@@ -354,7 +360,6 @@ ya::extractHostSceneSnapshots(ya::SceneRenderPlan, ya::TerrainProcessor*)
 ya::findPrimaryCamera(ya::Scene&)
 ya::findSecondaryCamera(ya::Scene&, ya::Entity*)
 ya::gameUITextureSource()
-ya::gameplayPresentedView(ya::GameplayScriptContext const&)
 ya::getColorClearValue()
 ya::getDepthClearValue()
 ya::listCommandScenes()

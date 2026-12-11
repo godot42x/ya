@@ -10,36 +10,6 @@
     "types": []
   },
   {
-    "minArity": 0,
-    "module": "world",
-    "name": "viewSize",
-    "params": [],
-    "summary": "Size of the presentation view in pixels.",
-    "types": []
-  },
-  {
-    "minArity": 2,
-    "module": "world",
-    "name": "screenToWorld",
-    "params": [
-      "x",
-      "y"
-    ],
-    "summary": "Presentation pixel to world position.",
-    "types": []
-  },
-  {
-    "minArity": 2,
-    "module": "world",
-    "name": "worldToScreen",
-    "params": [
-      "x",
-      "y"
-    ],
-    "summary": "World position to presentation pixel.",
-    "types": []
-  },
-  {
     "minArity": 1,
     "module": "world",
     "name": "loadScene",
@@ -77,14 +47,6 @@
     "name": "saveRestored",
     "params": [],
     "summary": "True when the current session was resumed from a save.",
-    "types": []
-  },
-  {
-    "minArity": 0,
-    "module": "world",
-    "name": "viewAspect",
-    "params": [],
-    "summary": "Presentation view aspect ratio.",
     "types": []
   },
   {
@@ -270,6 +232,50 @@
       "entryId"
     ],
     "summary": "The script of a mounted UI entry.",
+    "types": []
+  },
+  {
+    "minArity": 0,
+    "module": "world",
+    "name": "viewAspect",
+    "params": [],
+    "summary": "Presentation view aspect ratio.",
+    "types": []
+  },
+  {
+    "minArity": 2,
+    "module": "world",
+    "name": "worldToScreen",
+    "params": [
+      "arg0",
+      "arg1"
+    ],
+    "summary": "World position to presentation pixel.",
+    "types": [
+      "number",
+      "number"
+    ]
+  },
+  {
+    "minArity": 2,
+    "module": "world",
+    "name": "screenToWorld",
+    "params": [
+      "arg0",
+      "arg1"
+    ],
+    "summary": "Presentation pixel to world position.",
+    "types": [
+      "number",
+      "number"
+    ]
+  },
+  {
+    "minArity": 0,
+    "module": "world",
+    "name": "viewSize",
+    "params": [],
+    "summary": "Size of the presentation view in pixels.",
     "types": []
   }
 ]

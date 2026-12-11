@@ -10,9 +10,13 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (52) ---
+# --- function (54) ---
 ya::CameraComponent::getProjection(float) const
 ya::CameraComponent::getProjection(glm::vec<2, float, (glm::qualifier)0>) const
+ya::CameraComponent::screenToWorld(glm::vec<2, float, (glm::qualifier)0>, glm::vec<2, float, (glm::qualifier)0>) const
+ya::CameraComponent::viewAspect(glm::vec<2, float, (glm::qualifier)0>) const
+ya::CameraComponent::viewSize(glm::vec<2, float, (glm::qualifier)0>) const
+ya::CameraComponent::worldToScreen(glm::vec<2, float, (glm::qualifier)0>, glm::vec<2, float, (glm::qualifier)0>) const
 ya::FreeCameraController::handleKeyboardInput(glm::vec<3, float, (glm::qualifier)0>&, glm::vec<3, float, (glm::qualifier)0> const&, ya::InputManager const&, float)
 ya::FreeCameraController::handleMouseRotation(glm::vec<3, float, (glm::qualifier)0>&, ya::InputManager const&, float)
 ya::FreeCameraController::update(ya::FreeCamera&, ya::InputManager const&, float)
@@ -55,8 +59,6 @@ ya::dropScriptInstance(unsigned long long)
 ya::reflection::Meta::ManipulateSpec::name
 ya::resolveCameraViewFraming(ya::CameraComponent const&, float, glm::vec<2, float, (glm::qualifier)0>)
 ya::scriptPropertyPreview()
-ya::scriptViewAspect(ya::CameraComponent const*, glm::vec<2, float, (glm::qualifier)0>)
-ya::scriptViewSize(ya::CameraComponent const*, glm::vec<2, float, (glm::qualifier)0>)
 ya::setDropScriptInstance(void (*)(unsigned long long))
 ya::setScriptPropertyPreview(ya::IScriptPropertyPreview*)
 ya::setUILogicAuthoring(ya::IUILogicAuthoring*)
