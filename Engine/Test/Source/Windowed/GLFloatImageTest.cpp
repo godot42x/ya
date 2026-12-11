@@ -296,6 +296,57 @@ TEST_F(GLFloatImageTest, WritesFloat32TexelsAndReadsThemBackUnchanged)
     }
 }
 
+/// Half-float uploads are half floats, not full floats: the bytes are decoded by the format's
+/// upload type, so a value above 1 (linear radiance has no ceiling) comes back as itself. The same
+/// image would read garbage if GL_FLOAT were passed for this format's channels.
+TEST_F(GLFloatImageTest, ReadsHalfFloatUploadsAsHalfFloatsIncludingValuesAboveOne)
+{
+    constexpr uint16_t halfOne  = 0x3C00;
+    constexpr uint16_t halfTwo  = 0x4000;
+    constexpr uint16_t halfFour = 0x4400;
+    constexpr uint16_t halfHalf = 0x3800;
+    const std::array<std::array<uint16_t, 4>, 4> texels{{
+        {halfOne, halfTwo, halfFour, halfHalf},
+        {halfHalf, halfFour, halfTwo, halfOne},
+        {halfTwo, halfTwo, halfTwo, halfTwo},
+        {halfFour, halfHalf, halfOne, halfOne},
+    }};
+
+    auto image = createImageResource(*_render, ImageResourceCreateInfo{
+                                                    .label      = "GLFloatImageHalf",
+                                                    .width      = static_cast<uint32_t>(texels.size()),
+                                                    .height     = 1,
+                                                    .format     = EFormat::R16G16B16A16_SFLOAT,
+                                                    .usage      = static_cast<EImageUsage::T>(
+                                                        EImageUsage::Sampled | EImageUsage::TransferDst),
+                                                    .layerCount = 1,
+                                                });
+    ASSERT_NE(image, nullptr);
+    ASSERT_TRUE(image->isValid());
+    ASSERT_TRUE(writeImageRegion(*_render, *image, 0, 0, static_cast<uint32_t>(texels.size()), 1,
+                                 texels.data()));
+    _render->waitIdle();
+
+    const auto*          glImage = static_cast<const OpenGLImage*>(image->getImage());
+    std::array<float, 16> readBack{};
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(glImage->glTarget(), glImage->glHandle());
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glGetTexImage(glImage->glTarget(), 0, GL_RGBA, GL_FLOAT, readBack.data());
+
+    constexpr std::array<float, 4> decoded{1.0f, 2.0f, 4.0f, 0.5f};
+    for (size_t texel = 0; texel < texels.size(); ++texel) {
+        for (size_t channel = 0; channel < 4; ++channel) {
+            const size_t index = texel * 4 + channel;
+            const uint16_t bits = texels[texel][channel];
+            const float    expected =
+                bits == halfOne ? decoded[0] : bits == halfTwo ? decoded[1] : bits == halfFour ? decoded[2] : decoded[3];
+            EXPECT_FLOAT_EQ(readBack[index], expected) << "half texel " << texel << " channel " << channel;
+        }
+    }
+    EXPECT_GT(readBack[2], 1.0f) << "radiance above 1 must survive the half-float upload";
+}
+
 /// The same image, sampled by a program: each band must be the texel that was written for it. A
 /// format that mapped to the wrong channel order or the wrong component count would still draw
 /// something -- this is the assertion that says which something.
