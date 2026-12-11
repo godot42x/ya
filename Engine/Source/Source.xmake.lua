@@ -146,6 +146,7 @@ end
 -- not depend on GUI, window or any app-form semantics; the module system is
 -- a separate opt-in target so windowless/GUI-only apps don't have to link it.
 includes("./Framework/Core/xmake.lua")
+includes("./Framework/Network/xmake.lua")
 includes("./Framework/RHI/xmake.lua")
 -- SPIR-V -> GLSL text generation. Sits directly on the RHI: its input is
 -- already-compiled SPIR-V and its output is source, so neither the GL backend

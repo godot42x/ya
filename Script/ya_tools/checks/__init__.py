@@ -404,6 +404,12 @@ CHECKS: tuple[Check, ...] = (
     # and stays out of scope.
     _row("public-header-boundaries", "ya_tools/checks/check_public_header_boundaries.py"),
     _row("public-header-boundaries-selftest", "ya_tools/checks/check_public_header_boundaries.py", "--self-test"),
+    # The connection seam owns the socket library: asio lives in one TU under Framework/Network,
+    # and every caller names Network/IConnection.h. An include added elsewhere compiles on the
+    # machine that added it and spreads the dependency silently, so the tree scans for it.
+    _row("network-transport-isolation", "ya_tools/checks/check_network_transport_isolation.py"),
+    _row("network-transport-isolation-selftest", "ya_tools/checks/check_network_transport_isolation.py",
+         "--self-test"),
     _row("destructor-logging", "ya_tools/checks/check_destructor_logging.py"),
     _row("destructor-logging-selftest", "ya_tools/checks/check_destructor_logging.py", "--self-test"),
     # Shutdown order is only observable with a device: every frame can be right while the exit

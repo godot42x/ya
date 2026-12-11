@@ -7,7 +7,7 @@
 
 ## 目录与路径约定
 
-- `Engine/Source/Framework/`：引擎无关可复用能力层（Core / RHI / App / GUI / Render / Resource / Scene / Physics / Physics2D / Audio / Script / ECS / Hierarchy）。**每个子目录是一个 xmake target**，自带 `xmake.lua`。
+- `Engine/Source/Framework/`：引擎无关可复用能力层（Core / Network / RHI / App / GUI / Render / Resource / Scene / Physics / Physics2D / Audio / Script / ECS / Hierarchy）。**每个子目录是一个 xmake target**，自带 `xmake.lua`。
 - `Engine/Source/Applications/`：组装出的应用形态（GameRuntime / GameEditor）。
 - 公开头的**唯一物理位置**是模块 `0_include/<Module>/...`（如 `Core/0_include/Core/Base.h`），include 使用公开路径（`Core/Base.h`）。模块根目录只放私有头与 `.cpp`；读任何头都从公开路径进。
 - `Engine/Source/Framework/GUI/`：`Runtime/{Widgets,Layout,Binding,Declarative,Compose}` 是独立源码目录，但 `ya-gui-widgets` 一个 target 同时发布 `Widgets/0_include`、`Layout/0_include`、`Binding/0_include`、`Declarative/0_include` 四个 include 根，所以公开路径是 `GUI/Widgets/...`、`GUI/Layout/...` 等。
@@ -24,6 +24,7 @@
 | 图形接口与 Vulkan / GL 后端 | [RHI](../../Engine/Source/Framework/RHI/) | [RHI 功能入口](rhi.md) |
 | GUI 控件、布局、绑定与宿主 | [GUI](../../Engine/Source/Framework/GUI/) | [GUI 与 2D 合成入口](gui.md) |
 | 应用内核、模块与控制接口 | [App](../../Engine/Source/Framework/App/) | — |
+| 连接缝（端点、字节通道、后端能力声明） | [Network](../../Engine/Source/Framework/Network/) | [Network 功能入口](network.md) |
 | 物理、音频与脚本 | [Physics](../../Engine/Source/Framework/Physics/)、[Physics2D](../../Engine/Source/Framework/Physics2D/)、[Audio](../../Engine/Source/Framework/Audio/)、[Script](../../Engine/Source/Framework/Script/) | [Audio 功能入口](audio.md) |
 | 编辑器和游戏运行形态 | [Applications](../../Engine/Source/Applications/) | — |
 | 可执行程序与 CLI | [Programs](../../Engine/Programs/) | — |

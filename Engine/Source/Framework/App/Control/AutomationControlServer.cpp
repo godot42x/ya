@@ -1,25 +1,22 @@
 #include "App/Control/AutomationControlServer.h"
 
 #include "Core/Log.h"
+#include "Network/IConnection.h"
 
-#include <asio.hpp>
-#include <istream>
+#include <array>
+#include <string>
 
 namespace ya
 {
 
+// The control channel is a TCP listener an external driver connects to. That transport is the Network seam now:
+// this file names IConnection, and the socket library lives in Network/TcpAsioConnection.cpp. The request queue,
+// the JSON-RPC line framing and the per-request completion handoff stay here -- they are the control plane's
+// model of "who answers a request", not the transport's.
 struct AppAutomationControlServer::ServerState
 {
-    asio::io_context ioContext;
-    /// Bound and listening before the listener thread starts, so a port
-    /// conflict is reported by init() rather than discovered later by the client.
-    asio::ip::tcp::acceptor acceptor{ioContext};
+    std::unique_ptr<IConnection> listener;
 };
-
-namespace
-{
-using asio::ip::tcp;
-}
 
 AppAutomationControlServer::AppAutomationControlServer() = default;
 
@@ -35,49 +32,32 @@ bool AppAutomationControlServer::init(uint16_t port)
         return true;
     }
 
-    // Reserve the port here, synchronously. The listener thread cannot report a
-    // bind failure back to the caller, and a server that silently ends up
-    // disabled is worse than no server: the process stays up looking healthy
-    // while every automation call fails to connect, so a caller that launched it
-    // waiting for a port has no way to tell "still starting" from "never
-    // listening". Bind failure has to be the caller's problem to handle.
-    _serverState = std::make_unique<ServerState>();
+    // Reserve the port here, synchronously. The listener thread cannot report a bind failure back to the
+    // caller, and a server that silently ends up disabled is worse than no server: the process stays up
+    // looking healthy while every automation call fails to connect, so a caller that launched it waiting for
+    // a port has no way to tell "still starting" from "never listening". Bind failure is the caller's to
+    // handle, which is why the seam reports it from listen().
+    const FNetEndpoint endpoint = FNetEndpoint::loopback(EConnectionKind::Tcp, port);
 
-    asio::error_code ec;
-    const auto       address = asio::ip::make_address("127.0.0.1", ec);
-    if (ec) {
-        YA_CORE_ERROR("Automation control server failed to parse listen address: {}", ec.message());
-        _serverState.reset();
+    std::unique_ptr<IConnection> listener = createConnection(EConnectionKind::Tcp);
+    if (!listener || !listener->listen(endpoint)) {
+        const std::string_view reason =
+            listener ? listener->reason() : missingConnectionReason(EConnectionKind::Tcp);
+        YA_CORE_ERROR("Automation control server failed to listen on {}:{}: {}",
+                      endpoint.host,
+                      endpoint.port,
+                      reason);
         return false;
     }
 
-    const asio::ip::tcp::endpoint endpoint(address, port);
-    auto&                         acceptor = _serverState->acceptor;
-    acceptor.open(endpoint.protocol(), ec);
-    if (!ec) {
-        // No reuse_address: two instances on one port is the thing worth
-        // refusing, and reuse semantics vary per platform.
-        acceptor.bind(endpoint, ec);
-    }
-    if (!ec) {
-        acceptor.listen(asio::socket_base::max_listen_connections, ec);
-    }
-    if (ec) {
-        YA_CORE_ERROR("Automation control server failed to listen on 127.0.0.1:{}: {}",
-                      port,
-                      ec.message());
-        asio::error_code closeEc;
-        acceptor.close(closeEc);
-        _serverState.reset();
-        return false;
-    }
-
-    _port           = port;
-    _bStopRequested = false;
-    _bEnabled       = true;
-    _listenerThread = std::thread([this]()
-                                  { listenerMain(); });
-    YA_CORE_INFO("Automation control server listening on 127.0.0.1:{}", _port);
+    _serverState           = std::make_unique<ServerState>();
+    _serverState->listener = std::move(listener);
+    _port                  = port;
+    _bStopRequested        = false;
+    _bEnabled              = true;
+    _listenerThread        = std::thread([this]()
+                                         { listenerMain(); });
+    YA_CORE_INFO("Automation control server listening on {}:{}", endpoint.host, endpoint.port);
     return true;
 }
 
@@ -86,13 +66,9 @@ void AppAutomationControlServer::shutdown()
     _bStopRequested = true;
     _bEnabled       = false;
 
-    if (_serverState) {
-        asio::error_code ec;
-        if (_serverState->acceptor.is_open()) {
-            _serverState->acceptor.cancel(ec);
-            _serverState->acceptor.close(ec);
-        }
-        _serverState->ioContext.stop();
+    // Closing the listener is what ends the accept loop: it returns nullptr instead of a peer.
+    if (_serverState && _serverState->listener) {
+        _serverState->listener->close();
     }
 
     if (_listenerThread.joinable()) {
@@ -151,37 +127,47 @@ bool AppAutomationControlServer::enqueueRequest(RequestPtr request)
 
 void AppAutomationControlServer::listenerMain()
 {
-    if (!_serverState) {
+    if (!_serverState || !_serverState->listener) {
         YA_CORE_ERROR("Automation control server missing runtime state");
         _bEnabled = false;
         return;
     }
 
-    auto&            serverState = *_serverState;
-    asio::error_code ec;
     while (!_bStopRequested) {
-        tcp::socket clientSocket(serverState.ioContext);
-        serverState.acceptor.accept(clientSocket, ec);
-        if (ec) {
-            if (_bStopRequested || ec == asio::error::operation_aborted) {
+        std::unique_ptr<IConnection> peer = _serverState->listener->accept();
+        if (!peer) {
+            // A closed listener is the normal end of this loop, not a failure: shutdown() asked for it.
+            // A transient accept failure (a connection reset before it was accepted) leaves the listener
+            // bound and open; that is not the end of the server.
+            if (_bStopRequested || !_serverState->listener->isOpen()) {
                 break;
             }
             continue;
         }
 
-        asio::streambuf requestBuffer;
-        while (!_bStopRequested) {
-            const size_t bytes = asio::read_until(clientSocket, requestBuffer, '\n', ec);
-            if (ec) {
-                break;
-            }
-            if (bytes == 0) {
-                continue;
-            }
+        servePeer(*peer);
+    }
+}
 
-            std::istream input(&requestBuffer);
-            std::string  line;
-            std::getline(input, line);
+void AppAutomationControlServer::servePeer(IConnection& peer)
+{
+    std::array<std::byte, 4096> buffer{};
+    std::string                 pending;
+
+    while (!_bStopRequested) {
+        size_t received = 0;
+        if (!peer.recv(buffer, received) || received == 0) {
+            // 0 bytes is the peer closing its side cleanly; false is a broken connection. Either way this
+            // connection is finished, and the next one starts clean.
+            return;
+        }
+
+        pending.append(reinterpret_cast<const char*>(buffer.data()), received);
+
+        size_t newline = 0;
+        while ((newline = pending.find('\n')) != std::string::npos) {
+            std::string line = pending.substr(0, newline);
+            pending.erase(0, newline + 1);
             if (!line.empty() && line.back() == '\r') {
                 line.pop_back();
             }
@@ -190,10 +176,10 @@ void AppAutomationControlServer::listenerMain()
             }
 
             const nlohmann::json response = processRpcLine(line);
-            const std::string    payload  = response.dump() + "\n";
-            asio::write(clientSocket, asio::buffer(payload), ec);
-            if (ec) {
-                break;
+            if (!sendText(peer, response.dump() + "\n")) {
+                // The peer went away mid-answer. Nothing to report: the next connection starts clean, exactly
+                // as it did when the transport was a raw socket in this file.
+                return;
             }
         }
     }

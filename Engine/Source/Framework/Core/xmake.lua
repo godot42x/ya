@@ -29,7 +29,7 @@ target("ya-foundation-core")
     add_headerfiles("./0_include/**.h", { public = true })
     add_headerfiles("**.h")
     add_deps("utility.cc", "log.cc", "reflects-core", { public = true })
-    add_packages("asio", "cxxopts", "glm", "nlohmann_json", { public = true })
+    add_packages("cxxopts", "glm", "nlohmann_json", { public = true })
     add_packages("libsdl3")
     if is_plat("windows") then
         -- GetProcessMemoryInfo (Core/Os/OsMemory.cpp). Modern SDKs export it

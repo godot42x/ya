@@ -16,6 +16,8 @@
 namespace ya
 {
 
+class IConnection;
+
 class YA_APP_CONTROL_API AppAutomationControlServer
 {
   public:
@@ -56,6 +58,8 @@ class YA_APP_CONTROL_API AppAutomationControlServer
     [[nodiscard]] bool enqueueRequest(RequestPtr request);
     [[nodiscard]] nlohmann::json processRpcLine(const std::string& line);
     void listenerMain();
+    /// Serve one peer to the end: line framing on the seam, one JSON-RPC reply per request line.
+    void servePeer(IConnection& peer);
 
     std::atomic<bool> _bEnabled       = false;
     std::atomic<bool> _bStopRequested = false;

@@ -274,6 +274,7 @@ do
         "ya-foundation-core",
         "ya-app-kernel",
         "ya-app-control",
+        "ya-network",
         "ya-module-manager",
         "ya-rhi",
         "ya-hierarchy",
@@ -309,7 +310,6 @@ do
     add_packages("tinygltf")
     add_packages("libsdl3", { public = true })
     add_packages("libsdl3_image")
-    add_packages("asio")
     add_packages("glm", { public = true })
     add_packages("ktx")
 
