@@ -1,17 +1,22 @@
 #pragma once
 
 #include <atomic>
-#include <condition_variable>
+#include <chrono>
+#include <cstdint>
 #include <functional>
 #include <future>
 #include <memory>
-#include <mutex>
-#include <queue>
-#include <thread>
-#include <vector>
+#include <type_traits>
+#include <utility>
 
 #include "Core/Api.h"
 #include "Core/Async/LockFreeQueue.h"
+
+#include "Core/Async/Multithreading.h"
+
+// No <thread>, <mutex> or <condition_variable> here on purpose: this header is the same interface in both
+// threading models (Multithreading.h above is the policy), and the single-threaded build must not even
+// include the machinery it does not use. The pool lives in Async/TaskQueue.Multithreaded.cpp.
 
 namespace ya
 {
@@ -58,8 +63,9 @@ class TaskHandle
         return _future.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
     }
 
-    /// Blocking wait – returns the result or throws on failure.
-    T get() { return _future.get(); }
+    /// Blocking wait – returns the result or throws on failure. Defined below the queue, because in a
+    /// single-threaded build waiting means running the queued work rather than parking the only thread.
+    T get();
 
     /// Non-blocking: if ready, writes result and returns true.
     bool tryGet(T& out)
@@ -77,19 +83,22 @@ class TaskHandle
 };
 
 /**
- * @brief Lightweight thread-pool / task queue for async IO.
+ * @brief Async work for IO and decode, with one interface and two threading models.
  *
- * Architecture:
- *   _tasks queue            : mutex + condvar (workers MUST sleep when idle —
- *                             lock-free can't do that without busy-spinning)
- *   _mainThreadCallbacks    : MPSCQueue (lock-free, multiple workers push,
- *                             main thread pops — zero contention on the hot path)
+ * The interface is the same in both builds -- submit / submitWithCallback / pendingCount / stop -- so no
+ * caller knows which model it is compiled against. What differs is the organisation behind it
+ * (Core/Async/Multithreading.h picks it at build time):
  *
- * - Fixed number of worker threads (default 2, enough for file IO).
- * - `submit()` enqueues work → returns TaskHandle.
- * - `submitWithCallback()` also enqueues a main-thread callback (lock-free).
- * - `processMainThreadCallbacks()` must be called from the main thread
- *   each frame to execute deferred GPU-upload or cache-store work.
+ *   multi-threaded  a worker pool runs beside the frame loop. Work runs on a worker; the completion
+ *                   callback is queued and delivered by the frame loop on the main thread.
+ *
+ *   single-threaded no worker, no condition variable: submit() puts the work in one FIFO and the *frame
+ *                   loop* runs it (the Tick/MainThreadCallbacks step calls processMainThreadCallbacks).
+ *                   A blocking wait means "run what is queued, then return", so it can never park the
+ *                   only thread.
+ *
+ * In both models the completion callback runs on the thread that drains the frame, so every existing
+ * caller keeps its thread affinity.
  */
 class YA_CORE_API TaskQueue
 {
@@ -97,22 +106,21 @@ class YA_CORE_API TaskQueue
     static TaskQueue& get();
 
     /**
-     * @brief Start worker threads. Safe to call multiple times (no-op if running).
-     * @param numThreads Number of IO worker threads.
+     * @brief Start the executor. Safe to call multiple times (no-op if running).
+     * @param numThreads Worker count; ignored by a single-threaded build, where the frame thread is the
+     *                   only worker and the frame loop decides when work runs.
      */
     void start(uint32_t numThreads = 2);
 
     /**
-     * @brief Signal workers to stop and join all threads.
+     * @brief Stop the executor. Multi-threaded: signal the workers and join them. Single-threaded: drop
+     *        whatever is still queued.
      */
     void stop();
 
     /**
-     * @brief Submit a callable to be executed on a worker thread.
+     * @brief Submit a callable to be run by this build's executor.
      * @return TaskHandle<R> where R = return type of func.
-     *
-     * The task queue (_tasks) uses mutex + condvar because workers must sleep
-     * when idle.  Lock-free queues require busy-spin polling which wastes CPU.
      */
     template <typename Func>
     auto submit(Func&& func) -> TaskHandle<std::invoke_result_t<Func>>
@@ -120,8 +128,8 @@ class YA_CORE_API TaskQueue
         using R = std::invoke_result_t<Func>;
 
         // Dropped, not queued: after stop() (or from a static destructor that runs after the queue)
-        // there is no one to run it, and touching the queue's mutex there is what used to turn a
-        // green run into SIGABRT. The flag is trivially destructible so reading it is safe here.
+        // there is no one to run it, and touching the queue there is what used to turn a green run
+        // into SIGABRT. The flag is trivially destructible so reading it is safe here.
         if (isShuttingDown()) {
             return TaskHandle<R>{};
         }
@@ -148,23 +156,19 @@ class YA_CORE_API TaskQueue
             }
         };
 
-        {
-            std::lock_guard lock(_queueMutex);
-            _tasks.emplace(std::move(task));
-        }
-        _condition.notify_one();
+        enqueue(std::move(task));
 
         return TaskHandle<R>(std::move(future), std::move(status));
     }
 
     /**
-     * @brief Submit work on a worker thread, then run a callback on the main thread
-     *        once the work is complete.
+     * @brief Submit work, then run a callback on the main thread once the work is complete.
      *
-     * The callback is delivered via a lock-free MPSC queue — worker threads push
-     * without any mutex, main thread pops without contention.
+     * The callback is delivered through a lock-free MPSC queue: whoever ran the work pushes, the frame
+     * thread pops in processMainThreadCallbacks(). In a single-threaded build that is the same frame that
+     * ran the work, later in the same drive.
      *
-     * @param work    Executed on a worker thread (file IO, decode, etc.)
+     * @param work    File IO, decode, etc. (a worker, or the frame that drains)
      * @param onDone  Executed on the main thread via processMainThreadCallbacks()
      *                Receives the result of `work`.
      * @return TaskHandle for the worker-side result.
@@ -215,37 +219,43 @@ class YA_CORE_API TaskQueue
             }
         };
 
-        {
-            std::lock_guard lock(_queueMutex);
-            _tasks.emplace(std::move(task));
-        }
-        _condition.notify_one();
+        enqueue(std::move(task));
 
         return TaskHandle<R>(std::move(future), std::move(status));
     }
 
     /**
-     * @brief Process completed callbacks on the main thread (lock-free pop).
-     *        Call this once per frame from the main/render thread.
-     * @param maxCallbacks  Max callbacks to process per call (0 = all).
+     * @brief Drive the executor, once per frame, on the thread that owns the frame.
+     *
+     * Multi-threaded: delivers the completion callbacks whose work a worker already finished.
+     * Single-threaded: runs the queued work first, then delivers its callbacks -- this is the only
+     * place work runs, so the frame loop is what executes it.
+     *
+     * @param maxCallbacks  Max callbacks to deliver per call (0 = all).
      */
     void processMainThreadCallbacks(uint32_t maxCallbacks = 0);
 
     /**
-     * @brief Number of pending tasks in the work queue.
+     * @brief Number of tasks that have not run yet (queued in the pool, or waiting for the frame loop).
      */
     [[nodiscard]] size_t pendingCount() const;
 
     /**
      * @brief Whether the queue is running.
      */
-    [[nodiscard]] bool isRunning() const { return _running; }
+    [[nodiscard]] bool isRunning() const { return _running.load(std::memory_order_acquire); }
 
     /// True from `stop()` (or the destructor) on: `submit` drops work instead of enqueueing it.
     [[nodiscard]] static bool isShuttingDown();
 
   private:
     TaskQueue()  = default;
+
+    /// Construct the model's file-static storage BEFORE this instance, so static destruction
+    /// runs the instance's destructor (which joins the workers) before the storage holding
+    /// them goes away. Without it, a pool constructed after the instance would be destroyed
+    /// first and a still-joinable std::thread would call std::terminate at exit.
+    static void ensureExecutorStorage();
     /// Stops the workers and marks the queue shut down, so a static destructor that still submits
     /// at exit is dropped instead of locking a queue that is already gone.
     ~TaskQueue();
@@ -253,23 +263,37 @@ class YA_CORE_API TaskQueue
     TaskQueue(const TaskQueue&)            = delete;
     TaskQueue& operator=(const TaskQueue&) = delete;
 
-    void workerLoop();
-    /// `stop` without the log lines, for the destructor: by then the logger's own static state may
-    /// be gone, and logging into it is what turns a process exit into SIGABRT.
+    /// Hand a task to this build's executor: a worker-visible queue, or the frame loop's pending FIFO.
+    void enqueue(std::function<void()> task);
+
+    /// Deliver the callbacks completed work pushed. Shared by both implementations.
+    void deliverCallbacks(uint32_t maxCallbacks);
+
+    /// `stop` without the log lines, for the destructor: by then the logger's own static state may be
+    /// gone, and logging into it is what turns a process exit into SIGABRT.
     void stopImpl(bool bLog);
 
-    // ── Worker task queue (mutex + condvar — workers sleep when idle) ────
-    std::vector<std::thread>          _workers;
-    std::queue<std::function<void()>> _tasks;
-    mutable std::mutex                _queueMutex;
-    std::condition_variable           _condition;
-    std::atomic<bool>                 _stopping{false};
-    bool                              _running{false};
+    /// One writer of the shutdown flag for both models; the destructor needs it before `stopImpl`.
+    static void setShuttingDown(bool value) noexcept;
+
+    std::atomic<bool>                 _running{false};
 
     // ── Main-thread callback queue (lock-free MPSC) ─────────────────────
-    // Multiple workers push (lock-free), main thread pops (single consumer).
-    // No mutex needed — zero contention.
+    // Push from wherever the work ran (a worker, or the frame that ran it), pop on the frame thread.
     MPSCQueue<std::function<void()>> _mainThreadCallbacks;
 };
+
+template <typename T>
+T TaskHandle<T>::get()
+{
+    if constexpr (!threading::kMultithreadingEnabled) {
+        // One thread: "wait for it" has to mean "run what is queued", or it would park the only thread
+        // that could ever complete this task. The multi-threaded model does not take this path -- its
+        // workers are already running the work, and pumping callbacks here would deliver them outside
+        // the frame.
+        TaskQueue::get().processMainThreadCallbacks();
+    }
+    return _future.get();
+}
 
 } // namespace ya

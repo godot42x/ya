@@ -63,6 +63,19 @@ option("ya_opengl")
     set_description("OpenGL backend (compiled in by default, chosen at run time)")
 option_end()
 
+-- Threading model: one build-time switch, two models, the same sources. Not a run-time toggle:
+-- a single-threaded product has no pool at all, and the task queue becomes an executor the frame
+-- loop drives (Core/Async/Multithreading.h is the only reader).
+--   auto: the platform decides -- single-threaded on wasm, multi-threaded everywhere else (default)
+--   on:   force the pool (a desktop verification build)
+--   off:  force the executor -- also on the desktop, which is what keeps the model testable off-wasm
+option("ya_multithreading")
+    set_default("auto")
+    set_showmenu(true)
+    set_values("auto", "on", "off")
+    set_description("Threading model: auto runs single-threaded on wasm, multi-threaded on desktop")
+option_end()
+
 
 -- Compile jobs are decided by Script/ya_tools/build/service.py (build/jobs.py), which reads
 -- RAM *and* swap headroom and passes -j explicitly. There is deliberately no rule here: a second

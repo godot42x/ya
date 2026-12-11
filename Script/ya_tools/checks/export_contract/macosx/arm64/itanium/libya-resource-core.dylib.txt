@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (136) ---
+# --- function (137) ---
 ya::AssetDecoderRegistry::decode(ya::AssetRecord const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, bool, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&) const
 ya::AssetDecoderRegistry::get()
 ya::AssetDecoderRegistry::registerFormatDecoder(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<std::__1::shared_ptr<ya::AssetSlotBase const> (ya::FAssetDecodeRequest const&)>)
@@ -31,6 +31,7 @@ ya::AssetIndex::remove(ya::AssetNodeKey const&)
 ya::AssetIndex::setDependencies(ya::AssetNodeKey const&, std::__1::vector<ya::AssetNodeKey, std::__1::allocator<ya::AssetNodeKey>>)
 ya::AssetIndex::unreferencedAssets() const
 ya::AssetMeta::decode(nlohmann::json_abi_v3_12_0::basic_json<std::__1::map, std::__1::vector, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, bool, long long, unsigned long long, double, std::__1::allocator, nlohmann::json_abi_v3_12_0::adl_serializer, std::__1::vector<unsigned char, std::__1::allocator<unsigned char>>, void> const&, ya::AssetMeta&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>&)
+ya::AssetMeta::fromText(std::__1::basic_string_view<char, std::__1::char_traits<char>>, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
 ya::AssetMeta::loadFromFile(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::AssetMeta::metaFileExists(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
 ya::AssetMeta::metaPathFor(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)

@@ -17,6 +17,29 @@ function ya_has_opengl_backend()
     return has_config("ya_opengl")
 end
 
+--- Whether this build is multi-threaded (one pool) or single-threaded (an executor the frame
+--- drives). A platform fact with a verification override, like the backend gates above: wasm
+--- has no threads to give, the desktop keeps the pool, and --ya_multithreading=off on a desktop
+--- is what makes the single-threaded model testable off-wasm.
+function ya_has_multithreading()
+    local choice = get_config("ya_multithreading") or "auto"
+    if choice == "on" then
+        return true
+    end
+    if choice == "off" then
+        return false
+    end
+    return not is_plat("wasm")
+end
+
+-- One define, always present, so a consumer that forgot the policy header fails loudly instead
+-- of silently taking the desktop default. Emitted before the targets below are created.
+if ya_has_multithreading() then
+    add_defines("YA_ENABLE_MULTITHREADING=1")
+else
+    add_defines("YA_ENABLE_MULTITHREADING=0")
+end
+
 --- The RHI backend aggregate every module that constructs render objects links.
 --- Concrete backends are reached through ya-rhi-backends; naming a concrete
 --- target directly is how a module kept a hard dependency on a backend it

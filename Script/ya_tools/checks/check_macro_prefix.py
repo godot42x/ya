@@ -58,6 +58,9 @@ OWNER_PREFIXES = {
     "xmake.lua": "YA_",
     "xmake": "YA_",
     "Example": "YA_",
+    # The engine-wide include (option defaults, the shared YA_SHARED switch). It is the root of the
+    # engine's build defines but sits directly under Engine/, where no directory key reaches it.
+    "Engine/YA.xmake.lua": "YA_",
 }
 
 # Names the compiler, the platform, a package or the sources themselves provide. Each entry is a claim that

@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (517) ---
+# --- function (520) ---
 ya::AssetDependencyProducerError::AssetDependencyProducerError(ya::EAssetDependencyProducerError, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::AssetDependencyProducerError::AssetDependencyProducerError(ya::EAssetDependencyProducerError, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::AssetId::generate()
@@ -271,14 +271,17 @@ ya::ScriptApiRegistry::registerFunction(std::__1::basic_string<char, std::__1::c
 ya::SpriteAnimationSet::findClip(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) const
 ya::SpriteAnimationSet::frameRect(int) const
 ya::StackTrace::capture(unsigned int, unsigned int)
+ya::TaskQueue::deliverCallbacks(unsigned int)
+ya::TaskQueue::enqueue(std::__1::function<void ()>)
+ya::TaskQueue::ensureExecutorStorage()
 ya::TaskQueue::get()
 ya::TaskQueue::isShuttingDown()
 ya::TaskQueue::pendingCount() const
 ya::TaskQueue::processMainThreadCallbacks(unsigned int)
+ya::TaskQueue::setShuttingDown(bool)
 ya::TaskQueue::start(unsigned int)
 ya::TaskQueue::stop()
 ya::TaskQueue::stopImpl(bool)
-ya::TaskQueue::workerLoop()
 ya::TaskQueue::~TaskQueue()
 ya::TaskQueue::~TaskQueue()
 ya::Tileset::isSolidTile(int) const

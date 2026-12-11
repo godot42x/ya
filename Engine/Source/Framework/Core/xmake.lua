@@ -3,6 +3,15 @@ target("ya-foundation-core")
     ya_std_module("YA_CORE_API")
     add_includedirs("./0_include", { public = true })
     add_files("**.cpp")
+    -- One interface, two models, exactly one implementation compiled: the pool
+    -- (Async/TaskQueue.Multithreaded) or the executor the frame drives
+    -- (Async/TaskQueue.SingleThreaded). Which one is a build decision, so the header stays free of
+    -- thread primitives and no caller sees a difference.
+    if ya_has_multithreading() then
+        remove_files("Async/TaskQueue.SingleThreaded.cpp")
+    else
+        remove_files("Async/TaskQueue.Multithreaded.cpp")
+    end
     -- StackTrace: one interface (Core/StackTrace.h), four models, exactly one compiled. Which one is a build
     -- decision, so no caller sees a difference and nothing branches at runtime.
     local stacktrace = ya_stacktrace_model()
