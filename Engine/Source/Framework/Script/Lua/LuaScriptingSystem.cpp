@@ -5,7 +5,7 @@
 #include "Core/Scripting/ScriptBindings.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "Script/Lua/LuaAssetPaths.h"
-#include "Script/Lua/LuaModulePaths.h"
+#include "Script/Lua/LuaModuleSearcher.h"
 #include "Core/System/FileWatcher.h"
 #include "Scene/Core/Scene.h"
 #include "Scene/Core/SceneScriptBindings.h"
@@ -711,8 +711,8 @@ void LuaScriptingSystem::init()
     lua["IS_EDITOR"]  = false;
     lua["IS_RUNTIME"] = true;
 
-    // Native require: append the host roots to package.path; existing entries stay.
-    appendDefaultModuleSearchPaths(lua, VirtualFileSystem::get());
+    // Require resolves declared modules (--- @module) by name through the VFS.
+    installLuaModuleSearcher(lua, VirtualFileSystem::get());
 
     registerLuaAssetPathBindings(lua);
     registerLuaScriptBindings(lua);

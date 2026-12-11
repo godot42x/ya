@@ -1,3 +1,4 @@
+--- @module game.particle_demo
 -- ParticleDemo.lua -- X1 smoke: spawn particles from gameplay. It puts an
 -- emitter entity at a fixed spot and bursts into it on a timer, so the log and
 -- a screenshot show live particles.
@@ -5,7 +6,7 @@
 -- The emitter entity is created once (world.spawnSprite + ParticleEmitterComponent
 -- through the automation plane would need a component API; instead this uses
 -- the scene's authored emitter and only bursts into it).
-local ScriptBase = require("ScriptBase")
+local ScriptBase = require("engine.script_base")
 local Script = ScriptBase:new()
 
 Script.emitterName = "SparkEmitter"

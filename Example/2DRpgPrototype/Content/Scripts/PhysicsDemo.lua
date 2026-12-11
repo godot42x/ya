@@ -1,3 +1,4 @@
+--- @module game.physics_demo
 -- PhysicsDemo.lua -- P1 smoke: 2D rigid bodies and a sensor trigger.
 --
 -- The scene authors a floor (static), a crate above it (dynamic), and a pressure
@@ -6,7 +7,7 @@
 --
 -- Positions are read back from TransformComponent, so "the body moved" is the
 -- transform the rest of the scene sees.
-local ScriptBase = require("ScriptBase")
+local ScriptBase = require("engine.script_base")
 local Script = ScriptBase:new()
 
 Script.crateName = "Crate"

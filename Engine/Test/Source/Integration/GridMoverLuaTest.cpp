@@ -3,7 +3,7 @@
 #include "TestSource.h"
 
 #include "Core/System/VirtualFileSystem.h"
-#include "Script/Lua/LuaModulePaths.h"
+#include "Script/Lua/LuaModuleSearcher.h"
 
 #include <gtest/gtest.h>
 
@@ -41,7 +41,7 @@ TEST(GridMoverLuaTest, CasesPassUnderLua54)
             error("GridMoverTest failed: os.exit(" .. tostring(code) .. ")", 0)
         end
     )lua");
-    appendDefaultModuleSearchPaths(lua, &vfs);
+    installLuaModuleSearcher(lua, &vfs);
     lua["YA_GRID_MOVER_SCRIPT"] = script.generic_string();
     lua.script("arg = { [0] = YA_GRID_MOVER_SCRIPT }");
 

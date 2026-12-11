@@ -1,3 +1,4 @@
+--- @module game.door
 -- A doorway: the player steps onto its cell and the map switches (rpg R3).
 -- The destination is authored per door through property overrides in the
 -- scene (Inspector-editable): targetScene = the scene path, spawnName = the
@@ -6,7 +7,7 @@
 --
 -- The switch is covered by a short fade (R1): fade the screen out, load the
 -- scene at the black, and the destination's own overlay fades back in.
-local ScriptBase = require("ScriptBase")
+local ScriptBase = require("engine.script_base")
 local Script = ScriptBase:new()
 
 -- Default matches Town, House, and TownLarge, so those scenes need no override.

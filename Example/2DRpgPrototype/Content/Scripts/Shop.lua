@@ -1,6 +1,7 @@
+--- @module game.shop
 -- One stall. Prices are coin counts. Buying spends coins from Persist.items
 -- and gives the ware. A ware already in the bag is not sold again.
-local Items = require("Items")
+local Items = require("game.items")
 
 local Shop = {}
 

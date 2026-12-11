@@ -25,7 +25,7 @@
 | GUI 控件、布局、绑定与宿主 | [GUI](../../Engine/Source/Framework/GUI/) | [GUI 与 2D 合成入口](gui.md) |
 | 应用内核、模块与控制接口 | [App](../../Engine/Source/Framework/App/) | — |
 | 连接缝（端点、字节通道、后端能力声明） | [Network](../../Engine/Source/Framework/Network/) | [Network 功能入口](network.md) |
-| 物理、音频与脚本 | [Physics](../../Engine/Source/Framework/Physics/)、[Physics2D](../../Engine/Source/Framework/Physics2D/)、[Audio](../../Engine/Source/Framework/Audio/)、[Script](../../Engine/Source/Framework/Script/) | [Audio 功能入口](audio.md) |
+| 物理、音频与脚本 | [Physics](../../Engine/Source/Framework/Physics/)、[Physics2D](../../Engine/Source/Framework/Physics2D/)、[Audio](../../Engine/Source/Framework/Audio/)、[Script](../../Engine/Source/Framework/Script/) | [Audio 功能入口](audio.md)、[Script 功能入口](script.md) |
 | 编辑器和游戏运行形态 | [Applications](../../Engine/Source/Applications/) | — |
 | 可执行程序与 CLI | [Programs](../../Engine/Programs/) | — |
 | Slang 与 shader 生成产物 | [Shader](../../Engine/Shader/) | — |

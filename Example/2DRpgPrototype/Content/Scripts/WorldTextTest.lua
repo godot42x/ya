@@ -1,7 +1,8 @@
+--- @module game.world_text_test
 -- WorldTextTest.lua -- WT1 smoke: spawn a couple of world-space labels and,
 -- one after the first frame (glyphs rasterize a frame later), keep them alive.
 -- Attach it to any entity in a scene to see the engine's world text draw.
-local ScriptBase = require("ScriptBase")
+local ScriptBase = require("engine.script_base")
 local Script = ScriptBase:new()
 
 function Script:onInit()

@@ -1,3 +1,4 @@
+--- @module game.ui.dialogue
 -- Dialogue.lua
 -- Widget script of the Dialogue entry. Gameplay puts words on screen:
 --
@@ -11,8 +12,8 @@
 -- the right of the box, and they appear when the page opens. Confirm finishes
 -- the typewriter, then either picks the highlighted choice or advances.
 -- Up / Down move the highlight. The frame that opened the box ignores confirm.
-local ScriptBase = require("ScriptBase")
-local Locale = require("Locale")
+local ScriptBase = require("engine.script_base")
+local Locale = require("game.locale")
 local Script = ScriptBase:new()
 
 local REVEAL_SECONDS = 0.02

@@ -1,3 +1,4 @@
+--- @module engine.class
 -- Class.lua
 -- Lua 面向对象编程基础库
 

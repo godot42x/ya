@@ -1,10 +1,11 @@
+--- @module game.chest
 -- A storage pot: opening it is remembered across scene switches in the
 -- persistent table, keyed by the entity's name (rpg R3). The entity's
 -- SpriteAnimationComponent has two one-frame clips: "closed" (the lidded pot)
 -- and "open" (the golden one).
-local ScriptBase = require("ScriptBase")
-local Items = require("Items")
-local Quests = require("Quests")
+local ScriptBase = require("engine.script_base")
+local Items = require("game.items")
+local Quests = require("game.quests")
 local Script = ScriptBase:new()
 
 Script.dialogueName = "Dialogue"

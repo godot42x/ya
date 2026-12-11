@@ -1,8 +1,9 @@
+--- @module game.ui.journal
 -- Lists Persist.quests. J toggles the panel. Dialogue owns the screen
 -- while it is up, so the key does nothing then.
-local ScriptBase = require("ScriptBase")
-local Quests = require("Quests")
-local Locale = require("Locale")
+local ScriptBase = require("engine.script_base")
+local Quests = require("game.quests")
+local Locale = require("game.locale")
 local Script = ScriptBase:new()
 
 local function dialogueBusy()

@@ -7,9 +7,13 @@
 
 ## 快速开始
 
+每个可被导入的模块在文件头声明 `--- @module <name>`：引擎模块用 `engine.*`，项目模块用
+`game.*`。`require` 只认这个逻辑名，文件位置不是身份。
+
 ```lua
-local Class = require("Class")
-local ScriptBase = require("ScriptBase")
+--- @module game.my_script
+local Class = require("engine.class")
+local ScriptBase = require("engine.script_base")
 
 local MyScript = Class.define("MyScript", ScriptBase)
 

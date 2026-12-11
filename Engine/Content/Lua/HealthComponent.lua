@@ -1,8 +1,9 @@
+--- @module engine.health_component
 -- HealthComponent.lua
 -- 使用 OOP 的健康组件示例
 
-local Class = require("Class")
-local ScriptBase = require("ScriptBase")
+local Class = require("engine.class")
+local ScriptBase = require("engine.script_base")
 
 -- ✅ 使用 Class 继承
 local Health = Class.define("HealthComponent", ScriptBase)

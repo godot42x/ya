@@ -1,10 +1,11 @@
+--- @module game.audio_demo
 -- AudioDemo.lua -- A1 smoke: the audio subsystem from gameplay. It plays a UI
 -- click when confirm is pressed and keeps a music track looping, so the log
 -- shows the device opened, the clip decoded and the voice started.
 --
 -- Guarded by `audio.available` so a headless run (no device) is silent, not an
 -- error. The engine's audio calls are already no-ops without a device.
-local ScriptBase = require("ScriptBase")
+local ScriptBase = require("engine.script_base")
 local Script = ScriptBase:new()
 
 Script.musicClip = "Content/Audio/SFX/door_open.ogg"

@@ -1,7 +1,8 @@
+--- @module engine.examples.editor_debug
 -- 演示编辑器/运行时条件执行的示例脚本
 
-local ScriptBase = require("ScriptBase")
-local MathUtils = require("MathUtils")
+local ScriptBase = require("engine.script_base")
+local MathUtils = require("engine.math_utils")
 
 local Script = ScriptBase:new()
 

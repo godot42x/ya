@@ -34,7 +34,8 @@ description: 玩家可见文字的单一来源与服务边界：英文源串、�
 ## 用法
 
 ```lua
-local Locale = require("Locale")
+--- @module game.ui.inventory
+local Locale = require("game.locale")
 
 function Script:onInit()
     Locale.register(self)          -- 让语言切换找得到这个面板

@@ -1,4 +1,5 @@
-local ScriptBase = require "ScriptBase"
+--- @module game.player_camera
+local ScriptBase = require("engine.script_base")
 
 local Script = ScriptBase:new()
 

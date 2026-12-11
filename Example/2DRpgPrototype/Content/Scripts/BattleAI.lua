@@ -1,3 +1,4 @@
+--- @module game.battle_ai
 -- BattleAI.lua -- the enemy's turn, as data the battle controller can play
 -- through its existing move / attack steps. A plan is:
 --

@@ -1,3 +1,4 @@
+--- @module game.ui.battle_hud
 -- BattleHUD.lua -- widget script of the battle turn panel. Battle.lua pushes
 -- the ordered roster, the action menu and the result here; this only paints
 -- them. It owns no game state.
@@ -9,8 +10,8 @@
 --   ui.get("BattleHUD"):showOutcome("victory" | "defeat")
 --
 -- A unit is `{ displayName, hp, maxHp, team }`.
-local ScriptBase = require("ScriptBase")
-local Locale = require("Locale")
+local ScriptBase = require("engine.script_base")
+local Locale = require("game.locale")
 local Script = ScriptBase:new()
 
 local COLOR_ACTIVE = Vec4.new(0.95, 0.84, 0.45, 1.0)

@@ -1,8 +1,9 @@
+--- @module engine.test.teleport_camera
 -- Test fixture: move the camera once, mid-run, so a temporal effect has to cope
 -- with a view that no longer matches the picture it kept. The capture harness
 -- sets updateFrame and position through propertyOverrides; nothing here is
 -- content of an example project.
-local ScriptBase = require "ScriptBase"
+local ScriptBase = require("engine.script_base")
 local Script = ScriptBase:new()
 
 Script.updateFrame = 60

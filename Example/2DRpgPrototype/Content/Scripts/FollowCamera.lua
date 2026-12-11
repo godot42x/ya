@@ -1,7 +1,8 @@
+--- @module game.follow_camera
 -- Eases the camera toward the player and keeps the framed rectangle inside
 -- the map. Zoom and device-pixel snapping live on CameraComponent
 -- (resolveCameraViewFraming). This script only follows and clamps.
-local ScriptBase = require("ScriptBase")
+local ScriptBase = require("engine.script_base")
 local Script = ScriptBase:new()
 
 -- Scene propertyOverrides. Defaults match Town, House, and TownLarge.

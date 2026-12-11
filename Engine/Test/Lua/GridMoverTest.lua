@@ -11,7 +11,10 @@ local root = source:gsub("Engine/Test/Lua/GridMoverTest%.lua$", "")
 if root == "" or root == source then
     root = "."
 end
-package.path = root .. "/Engine/Content/Lua/?.lua;" .. package.path
+-- Preload by file so the standalone runner needs no engine searcher; the
+-- logical names are the ones content uses.
+package.preload["engine.class"] = assert(loadfile(root .. "/Engine/Content/Lua/Class.lua"))
+package.preload["engine.grid_mover"] = assert(loadfile(root .. "/Engine/Content/Lua/GridMover.lua"))
 
 Vec2 = {}
 function Vec2.new(x, y)
@@ -33,7 +36,7 @@ function world.scriptOf(occupant)
     return occupant.self
 end
 
-local GridMover = require("GridMover")
+local GridMover = require("engine.grid_mover")
 
 local passed = 0
 local failures = 0

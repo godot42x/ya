@@ -1,7 +1,8 @@
+--- @module game.fade_demo
 -- FadeDemo.lua -- R1 smoke: drive the FadeOverlay entry from gameplay, the way
 -- a scene transition would. It fades to black, holds, then fades back, on a
 -- loop, so a screenshot at a known moment shows a known overlay alpha.
-local ScriptBase = require("ScriptBase")
+local ScriptBase = require("engine.script_base")
 local Script = ScriptBase:new()
 
 local HOLD_ON_BLACK = 5.0

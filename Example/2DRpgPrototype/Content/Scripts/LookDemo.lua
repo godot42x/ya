@@ -1,3 +1,4 @@
+--- @module game.look_demo
 -- LookDemo.lua -- R1 smoke: drive post-processing from gameplay. It cycles a
 -- few looks on a timer so a screenshot at a known moment shows a known grade.
 --
@@ -7,7 +8,7 @@
 --   3 (2.4s-3.6s)  grayscale        (desaturated)
 --   4 (3.6s-4.8s)  bloom            (glow threshold lowered)
 -- It holds the last look afterwards.
-local ScriptBase = require("ScriptBase")
+local ScriptBase = require("engine.script_base")
 local Script = ScriptBase:new()
 
 local LOOKS = {

@@ -1,3 +1,4 @@
+--- @module game.ui.fade_overlay
 -- FadeOverlay.lua -- a full-screen tint used for transitions. Other scripts
 -- reach it with `ui.get("FadeOverlay")`:
 --
@@ -11,7 +12,7 @@
 --   overlay:fadeOut(0.3); scene.load...; overlay:fadeIn(0.3)
 -- The tween runs on the widget's own update clock, so it keeps advancing while
 -- the game is otherwise idle.
-local ScriptBase = require("ScriptBase")
+local ScriptBase = require("engine.script_base")
 local Script = ScriptBase:new()
 
 local function colorWith(alpha, rgb)

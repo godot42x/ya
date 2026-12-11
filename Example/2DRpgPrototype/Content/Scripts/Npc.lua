@@ -1,9 +1,10 @@
+--- @module game.npc
 -- A villager: stands on its cell and answers onInteract by turning toward
 -- the caller and talking through the Dialogue entry. Its cell blocks the
 -- player through map:entityAt, so it reads as a body on the map without any
 -- collision code here.
-local ScriptBase = require("ScriptBase")
-local Quests = require("Quests")
+local ScriptBase = require("engine.script_base")
+local Quests = require("game.quests")
 local Script = ScriptBase:new()
 
 Script.dialogueName = "Dialogue"

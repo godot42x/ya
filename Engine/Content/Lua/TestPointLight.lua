@@ -1,8 +1,9 @@
+--- @module engine.test_point_light
 -- OrbitScript.lua
 -- 圆周运动脚本
 
-local ScriptBase = require("ScriptBase")
-local MathUtils = require("MathUtils")
+local ScriptBase = require("engine.script_base")
+local MathUtils = require("engine.math_utils")
 
 -- ✅ 使用实例模式（不是继承类）
 local Script = ScriptBase:new()

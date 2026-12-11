@@ -1,4 +1,5 @@
-local ScriptBase = require("ScriptBase")
+--- @module game.snake
+local ScriptBase = require("engine.script_base")
 local Script = ScriptBase:new()
 
 local CELL = 1.0

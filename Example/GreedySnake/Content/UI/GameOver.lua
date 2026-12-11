@@ -1,7 +1,8 @@
+--- @module game.ui.game_over
 -- GameOver.lua
 -- Document logic for the GameOver entry. Gameplay calls show(score).
 -- The Restart button asks the world script to rebuild the board.
-local ScriptBase = require("ScriptBase")
+local ScriptBase = require("engine.script_base")
 local Script = ScriptBase:new()
 
 local function snake()

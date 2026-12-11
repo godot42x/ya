@@ -1,3 +1,4 @@
+--- @module game.locale
 -- English strings are the keys. Persist.locale is "en" or "zh"; missing
 -- means English, which is what the play tests look for. Display sites call
 -- tr(), and refresh() asks each open panel to paint again.

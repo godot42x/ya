@@ -1,6 +1,7 @@
+--- @module game.quests
 -- Quest names live here. State lives in Persist.quests, so a save keeps
 -- it and a scene transfer does not clear it. A value is "active" or "done".
-local Locale = require("Locale")
+local Locale = require("game.locale")
 local Quests = {}
 
 local function notify(heading, title)

@@ -1,8 +1,9 @@
+--- @module game.player
 -- Reads input actions and talks. Grid walking (one tile per step, eased, four
 -- facings, arrival poke) lives in GridMover. This script turns the held
 -- action into a direction and, on confirm, asks the faced cell for onInteract.
-local ScriptBase = require("ScriptBase")
-local GridMover = require("GridMover")
+local ScriptBase = require("engine.script_base")
+local GridMover = require("engine.grid_mover")
 local Script = ScriptBase:new()
 
 -- Scene propertyOverrides. Defaults are the names Town, House, and TownLarge

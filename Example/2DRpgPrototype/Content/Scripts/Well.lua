@@ -1,7 +1,8 @@
+--- @module game.well
 -- The well north of the square. The charm from the stall wakes it.
-local ScriptBase = require("ScriptBase")
-local Items = require("Items")
-local Quests = require("Quests")
+local ScriptBase = require("engine.script_base")
+local Items = require("game.items")
+local Quests = require("game.quests")
 local Script = ScriptBase:new()
 
 Script.dialogueName = "Dialogue"

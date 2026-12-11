@@ -1,7 +1,8 @@
+--- @module engine.oop_example
 -- OOP_Example.lua
 -- 完整的 OOP 示例：展示类、继承、多态
 
-local Class = require("Class")
+local Class = require("engine.class")
 
 -- ========================================
 -- 示例1：基础类和继承
@@ -95,7 +96,7 @@ end
 -- 示例4：ScriptBase 实际应用
 -- ========================================
 
-local ScriptBase = require("ScriptBase")
+local ScriptBase = require("engine.script_base")
 
 -- 定义移动组件基类
 local Movable = Class.define("Movable", ScriptBase)

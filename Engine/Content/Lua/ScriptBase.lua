@@ -1,7 +1,8 @@
+--- @module engine.script_base
 -- ScriptBase.lua
 -- 所有 Lua 脚本的基类（使用 OOP 系统）
 
-local Class = require("Class")
+local Class = require("engine.class")
 
 ---@class ScriptBase
 local ScriptBase = Class.define("ScriptBase")

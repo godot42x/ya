@@ -1,3 +1,4 @@
+--- @module game.party
 -- Party.lua -- the party roster and its growth, as data. Counts and levels live
 -- in `Persist.party`, so a scene transfer keeps them and a save keeps them, the
 -- same rule Items/Quests follow.

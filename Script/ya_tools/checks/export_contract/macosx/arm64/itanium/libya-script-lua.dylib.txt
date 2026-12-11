@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (76) ---
+# --- function (78) ---
 ya::LuaScriptingSystem::LuaScriptingSystem()
 ya::LuaScriptingSystem::LuaScriptingSystem()
 ya::LuaScriptingSystem::bindChunk(ya::ScriptInstance&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)
@@ -61,8 +61,8 @@ ya::LuaScriptingSystem::updateScripts(float, bool)
 ya::LuaScriptingSystem::~LuaScriptingSystem()
 ya::LuaScriptingSystem::~LuaScriptingSystem()
 ya::LuaScriptingSystem::~LuaScriptingSystem()
-ya::appendDefaultModuleSearchPaths(sol::state&, VirtualFileSystem*)
 ya::applyScriptPropertyOverrides(ya::ScriptInstance const&, sol::basic_table_core<false, sol::basic_reference<false>>, sol::state&)
+ya::buildLuaModuleIndex(VirtualFileSystem&)
 ya::callEntityScript(ya::Entity&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::span<refl::MetaValue const, 18446744073709551615ul>)
 ya::callLoadedWorldScripts(ya::IWorldScriptRuntime&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::span<refl::MetaValue const, 18446744073709551615ul>)
 ya::callScriptInstance(ya::IWorldScriptRuntime&, ya::ScriptInstance&, ya::EScriptCallback, float)
@@ -73,6 +73,8 @@ ya::destroyScriptInstance(ya::IWorldScriptRuntime&, ya::ScriptInstance&)
 ya::destroyScriptPropertyPreview(ya::IScriptPropertyPreview*)
 ya::dropLuaScriptLive(unsigned long long)
 ya::entityScriptSelf(ya::IWorldScriptRuntime&, ya::Entity&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
+ya::installLuaModuleSearcher(sol::state&, VirtualFileSystem*)
+ya::installLuaModuleSearcher(sol::state&, VirtualFileSystem*, ya::LuaModuleIndex const&)
 ya::installLuaScriptBackend()
 ya::isLuaScriptObject(lua_State*, int)
 ya::loadScriptInstance(ya::IWorldScriptRuntime&, ya::ScriptInstance&, std::__1::unique_ptr<ya::IScriptInstanceHost, std::__1::default_delete<ya::IScriptInstanceHost>>)

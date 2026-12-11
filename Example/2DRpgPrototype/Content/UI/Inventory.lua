@@ -1,8 +1,9 @@
+--- @module game.ui.inventory
 -- Lists Persist.items. I toggles the panel. Dialogue owns the screen
 -- while it is up, so the key does nothing then.
-local ScriptBase = require("ScriptBase")
-local Items = require("Items")
-local Locale = require("Locale")
+local ScriptBase = require("engine.script_base")
+local Items = require("game.items")
+local Locale = require("game.locale")
 local Script = ScriptBase:new()
 
 local function dialogueBusy()

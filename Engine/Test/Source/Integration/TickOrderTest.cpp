@@ -234,7 +234,7 @@ TEST(TickOrderTest, ScriptBaseInstanceResolvesUndefinedCallbacksThroughItsClass)
     FLuaWorld world;
     const std::string path = ScriptInstance::normalizeScriptPath("Test/Scripts/Derived.lua");
     world.sources[path] =
-        "local S = require('ScriptBase'):new()\n"
+        "local S = require('engine.script_base'):new()\n"
         "function S:onUpdate(dt) table.insert(TRACE, 'update:Derived') end\n"
         "return S\n";
     auto* script = world.addScripted("Derived");

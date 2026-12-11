@@ -1,7 +1,8 @@
+--- @module game.ui.settings
 -- Settings.lua
 -- Document logic for the Settings entry. The entry is modal and pauses the
 -- game; this script owns the speed label and tells the world script the step.
-local ScriptBase = require("ScriptBase")
+local ScriptBase = require("engine.script_base")
 local Script = ScriptBase:new()
 
 local STEP_SLOW = 0.42

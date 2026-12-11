@@ -1,3 +1,4 @@
+--- @module game.unit
 -- Unit.lua -- one combatant on the battle board. Stats are authored as script
 -- properties (Inspector / scene propertyOverrides); runtime HP lives here and
 -- is read by Battle.lua when it collects the roster.
@@ -9,8 +10,8 @@
 -- A player unit may name a `partyId`: its stats then come from Party.lua at the
 -- member's current level and job (growth from battles), instead of the authored
 -- fields. An enemy has no partyId and uses the authored fields as before.
-local ScriptBase = require("ScriptBase")
-local Party = require("Party")
+local ScriptBase = require("engine.script_base")
+local Party = require("game.party")
 local Script = ScriptBase:new()
 
 Script.team = "player"   -- "player" or "enemy"

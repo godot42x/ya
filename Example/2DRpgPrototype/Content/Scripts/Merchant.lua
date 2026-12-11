@@ -1,8 +1,9 @@
+--- @module game.merchant
 -- The square's stall. Talking starts the well errand. Buying spends coins
 -- from the pot; the charm is hung at the well.
-local ScriptBase = require("ScriptBase")
-local Quests = require("Quests")
-local Shop = require("Shop")
+local ScriptBase = require("engine.script_base")
+local Quests = require("game.quests")
+local Shop = require("game.shop")
 local Script = ScriptBase:new()
 
 Script.dialogueName = "Dialogue"

@@ -1,8 +1,9 @@
+--- @module game.ui.hud
 -- HUD.lua
 -- Document logic for the HUD entry. Gameplay calls:
 --
 --   ui.get("HUD"):setScore(n)
-local ScriptBase = require("ScriptBase")
+local ScriptBase = require("engine.script_base")
 local Script = ScriptBase:new()
 
 function Script:onInit()

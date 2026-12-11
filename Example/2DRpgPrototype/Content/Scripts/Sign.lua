@@ -1,6 +1,7 @@
+--- @module game.sign
 -- A signpost: static, interactive. The plank warms while read and the
 -- Dialogue entry carries its text.
-local ScriptBase = require("ScriptBase")
+local ScriptBase = require("engine.script_base")
 local Script = ScriptBase:new()
 
 Script.dialogueName = "Dialogue"

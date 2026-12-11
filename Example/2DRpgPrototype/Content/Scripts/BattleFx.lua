@@ -1,3 +1,4 @@
+--- @module game.battle_fx
 -- BattleFx.lua -- the visual feedback of a battle: floating damage numbers and
 -- the name + HP bar over each unit. Plain module (not a script): Battle.lua
 -- owns it, calls `showHealth` on every unit and `spawnDamage` on a hit, and

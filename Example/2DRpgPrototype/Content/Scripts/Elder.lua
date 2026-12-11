@@ -1,9 +1,10 @@
+--- @module game.elder
 -- Elder.lua -- the camp elder. Hands out the first quest and points the party
 -- at the ruins. A plain villager otherwise: it stands on its cell and answers
 -- onInteract by turning toward the caller and talking through the Dialogue
 -- entry.
-local ScriptBase = require("ScriptBase")
-local Quests = require("Quests")
+local ScriptBase = require("engine.script_base")
+local Quests = require("game.quests")
 local Script = ScriptBase:new()
 
 Script.dialogueName = "Dialogue"

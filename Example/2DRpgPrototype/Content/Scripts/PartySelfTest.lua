@@ -1,11 +1,12 @@
+--- @module game.party_self_test
 -- PartySelfTest.lua -- G1: exercise the party growth rules in a running game
 -- and log the results, so an automation run can assert them from the log.
 --
 -- It runs once, then disables itself. Everything it checks is the Party.lua
 -- contract: exp -> level, level -> stats, hp carry-over, and that the roster
 -- lives in Persist (so it survives a scene transfer).
-local ScriptBase = require("ScriptBase")
-local Party = require("Party")
+local ScriptBase = require("engine.script_base")
+local Party = require("game.party")
 local Script = ScriptBase:new()
 
 function Script:onInit()

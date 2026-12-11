@@ -1,3 +1,4 @@
+--- @module engine.grid_mover
 -- Grid walking: one tile per step, eased between tiles, four facings.
 -- The walker keeps no grid of its own. Its cell is a cell of the
 -- TilemapComponent passed in, so "where is this tile" (cellToWorld), "may I
@@ -9,7 +10,7 @@
 -- fields are read. This module never touches an animation component; the
 -- caller turns update's return value and facing.name into a clip.
 
-local Class = require("Class")
+local Class = require("engine.class")
 
 local GridMover = Class.define("GridMover")
 

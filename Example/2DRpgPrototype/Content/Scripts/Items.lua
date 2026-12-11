@@ -1,7 +1,8 @@
+--- @module game.items
 -- Item names live here. Counts live in Persist.items, so a save keeps
 -- them and a scene transfer does not clear them. Only ids in the catalog
 -- can be given.
-local Locale = require("Locale")
+local Locale = require("game.locale")
 local Items = {}
 
 Items.catalog = {

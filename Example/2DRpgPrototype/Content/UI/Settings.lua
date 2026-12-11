@@ -1,8 +1,9 @@
+--- @module game.ui.settings
 -- Esc opens this card (the player script's onCancel). Space switches
 -- Persist.locale between English and Chinese. The card sits above the
 -- other panels, so a second Esc hits this script's onCancel and closes it.
-local ScriptBase = require("ScriptBase")
-local Locale = require("Locale")
+local ScriptBase = require("engine.script_base")
+local Locale = require("game.locale")
 local Script = ScriptBase:new()
 
 function Script:busy()

@@ -1,3 +1,4 @@
+--- @module game.battle
 -- Battle.lua -- the turn controller for one battle scene. It owns no unit
 -- list: the board is the roster. It walks the tilemap's cells, asks
 -- `map:entityAt(x, y)` who stands there, and reads that unit's own script
@@ -12,9 +13,9 @@
 --
 -- Combat is deterministic (no RNG), so a battle plays the same way twice and an
 -- automation run can assert exact HP.
-local ScriptBase = require("ScriptBase")
-local BattleFx = require("BattleFx")
-local BattleAI = require("BattleAI")
+local ScriptBase = require("engine.script_base")
+local BattleFx = require("game.battle_fx")
+local BattleAI = require("game.battle_ai")
 local Script = ScriptBase:new()
 
 Script.mapName = "TilemapGround"
@@ -493,7 +494,7 @@ function Script:grantVictoryReward()
     self.levelsGained = {}
     for _, unit in ipairs(self.units) do
         if unit.team == "player" and unit.partyId ~= nil and unit.partyId ~= "" and unit:isAlive() then
-            local gained = require("Party").gainExp(unit.partyId, total)
+            local gained = require("game.party").gainExp(unit.partyId, total)
             for _, level in ipairs(gained) do
                 self.levelsGained[#self.levelsGained + 1] = level
                 log:info("Battle: " .. tostring(unit.displayName) .. " reached level " .. tostring(level.level))
@@ -510,7 +511,7 @@ end
 
 -- Write each party unit's ending hp back into the roster (G1 carry-over).
 function Script:carryPartyState()
-    local Party = require("Party")
+    local Party = require("game.party")
     for _, unit in ipairs(self.units) do
         if unit.team == "player" and unit.partyId ~= nil and unit.partyId ~= "" then
             Party.setHp(unit.partyId, unit.hp)

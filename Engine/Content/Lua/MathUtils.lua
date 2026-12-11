@@ -1,5 +1,6 @@
+--- @module engine.math_utils
 -- MathUtils.lua
--- 可以被所有脚本通过 require("MathUtils") 导入的工具库
+-- 可以被所有脚本通过 require("engine.math_utils") 导入的工具库
 
 local MathUtils = {}
 

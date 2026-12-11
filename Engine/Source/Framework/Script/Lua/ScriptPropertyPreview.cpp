@@ -3,7 +3,7 @@
 #include "Core/Log.h"
 #include "Core/System/VirtualFileSystem.h"
 #include "Script/Lua/LuaAssetPaths.h"
-#include "Script/Lua/LuaModulePaths.h"
+#include "Script/Lua/LuaModuleSearcher.h"
 #include "Script/Lua/LuaScriptBinding.h"
 #include "Script/Lua/LuaScriptingSystem.h"
 
@@ -34,8 +34,8 @@ struct ScriptPropertyPreview final : IScriptPropertyPreview
         _lua["IS_EDITOR"]  = true;
         _lua["IS_RUNTIME"] = false;
 
-        // Same host roots as the runtime; the preview adds no registry.
-        appendDefaultModuleSearchPaths(_lua, VirtualFileSystem::get());
+        // Same module index as the runtime; the preview adds no registry.
+        installLuaModuleSearcher(_lua, VirtualFileSystem::get());
 
         registerLuaAssetPathBindings(_lua);
         registerLuaScriptBindings(_lua);

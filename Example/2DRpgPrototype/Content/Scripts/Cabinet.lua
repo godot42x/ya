@@ -1,8 +1,9 @@
+--- @module game.cabinet
 -- The cabinet on the left of the house. The brass key from the pot opens
 -- it once. The shard inside is the other way to wake the well.
-local ScriptBase = require("ScriptBase")
-local Items = require("Items")
-local Quests = require("Quests")
+local ScriptBase = require("engine.script_base")
+local Items = require("game.items")
+local Quests = require("game.quests")
 local Script = ScriptBase:new()
 
 Script.dialogueName = "Dialogue"

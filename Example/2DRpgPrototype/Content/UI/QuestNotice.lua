@@ -1,7 +1,8 @@
+--- @module game.ui.quest_notice
 -- A short banner. Quests.start / Quests.complete call show() when the
 -- state actually changes. It does not freeze the player.
-local ScriptBase = require("ScriptBase")
-local Locale = require("Locale")
+local ScriptBase = require("engine.script_base")
+local Locale = require("game.locale")
 local Script = ScriptBase:new()
 
 local HOLD_SECONDS = 2.5
