@@ -239,7 +239,9 @@ struct Register
     template <typename FuncType>
     Register &function(const std::string &name, FuncType func, Metadata meta = {})
     {
-        classInfo->function(name, func).metadata = std::move(meta);
+        Function &registered = classInfo->function(name, func);
+        registered.metadata  = std::move(meta);
+        ::detail::attachOptionalInvoker(registered, func);
         return *this;
     }
 
@@ -247,7 +249,9 @@ struct Register
     template <typename Ret, typename... Args>
     Register &staticFunction(const std::string &name, Ret (*func)(Args...), Metadata meta = {})
     {
-        classInfo->staticFunction(name, func).metadata = std::move(meta);
+        Function &registered = classInfo->staticFunction(name, func);
+        registered.metadata  = std::move(meta);
+        ::detail::attachOptionalInvoker(registered, func);
         return *this;
     }
 

@@ -71,17 +71,19 @@ YA_REFLECT_END_EXTERNAL()
 - 新增函数 = 在同一个反射块里加一行 `YA_REFLECT_METHOD`；模块名不用再写一次。
 - 需要运行时上下文的函数把 context 写成首参，由 owner 槽注入（等价 UE 的 `WorldContextObject`）；
   脚本实参不包含它。
-- 试点尚未落地：`locale` 的目标形态是 5 个函数全部由反射表注册，`tr` 用 `.optional(1)`；
-  可选尾参支持还没做，先做它再加 `locale`。
+- 运行时可选尾参已落地：`.optional(n)` + `optionalInvoker`，脚本模块与对象方法按
+  `required..total` 接受，缺失位默认 `T{}`。`locale` 试点仍待做；`api.json` / `ya_api.lua`
+  还没有可选标记（下一笔补 `minArity` 与 `---@param name?`）。
 
 ## 绑定层规则（内存安全）
 
-反射调用器里的 `BoundArg` 持有 `std::optional<T> owned` 与 `T* view`：`view` 可能指向**它自己的** `owned`，
-也可能指向脚本值（`ScriptValue` 内部字符串）。**它不能按值拷贝**——拷贝后的 `view` 仍指向源对象，源一销毁就悬空。
+反射调用器里的 `BoundArg` 持有 `std::optional<T> owned` 与 `T* view`：`view` 只借用调用方的
+MetaValue 存储；转换值/默认值放在 `owned` 里，`view` 保持空。`get()` 经 `storage()` 读取：
+`view` 非空用 `view`，否则用自己的 `owned`。因此按值拷贝/移动 `BoundArg`（tuple 构造）不会再悬空。
 
-- 默认构造的兜底参数（可选尾参）**只能通过 `owned` 读取**（`view` 保持空），因为可选路径的 `? :` 会拷贝 `BoundArg`；
-  曾经的写法把 `view` 指向自己的 `owned`，崩溃表现是 `EXC_BAD_ACCESS` in `_platform_memmove`（源地址近 0）。
-- 任何新增“自引用/借用”类型都要先问：这条路径会不会按值拷贝它？会，就必须让读取回落到自有成员。
+- 任何新路径都不要把 `view` 指向自己的 `owned`。历史写法正是这样，tuple 移动后 `view` 指向
+  已销毁的临时值，崩溃表现是 `EXC_BAD_ACCESS` in `_platform_memmove`（源地址近 0）。
+- 可选尾参的缺失位由 `defaultBoundArg` 填充：指针为 nullptr，其余 `T{}`，`view` 留空。
 
 ## 脚本导出 = 反射的子集（归属规则）
 
@@ -124,15 +126,6 @@ YA_SCRIPT_MODULE_INSTANCE(ya::AudioSystem, "audio", [] { return &ya::AudioSystem
 
 路径解析、总线名映射、选项默认值这类**策略**下沉成引擎方法（`AudioSystem::playPath`），由 C++ 与脚本共用；
 不用脚本层包一层。
-
-## 绑定层规则（内存安全）
-
-反射调用器里的 `BoundArg` 持有 `std::optional<T> owned` 与 `T* view`：`view` 可能指向**它自己的** `owned`，
-也可能指向脚本值（`ScriptValue` 内部字符串）。**它不能按值拷贝**——拷贝后的 `view` 仍指向源对象，源一销毁就悬空。
-
-- 默认构造的兜底参数（可选尾参）**只能通过 `owned` 读取**（`view` 保持空），因为可选路径的 `? :` 会拷贝 `BoundArg`；
-  曾经的写法把 `view` 指向自己的 `owned`，崩溃表现是 `EXC_BAD_ACCESS` in `_platform_memmove`（源地址近 0）。
-- 任何新增“自引用/借用”类型都要先问：这条路径会不会按值拷贝它？会，就必须让读取回落到自有成员。
 
 ## 库模块：先原地，再新建（且必须是真 API）
 

@@ -192,6 +192,23 @@ BoundArg<P> bindArg(MetaValue &arg)
     }
 }
 
+/// Value-initializes an omitted trailing parameter: pointers become null, everything else T{}.
+/// `view` stays null so get() reads the owned value even after a by-value copy or move.
+template <typename P>
+BoundArg<P> defaultBoundArg()
+{
+    BoundArg<P> bound;
+    if constexpr (std::is_pointer_v<std::remove_reference_t<P>>) {
+        bound.pointer = nullptr;
+    }
+    else {
+        using T = std::decay_t<P>;
+        static_assert(std::is_default_constructible_v<T>, "an optional trailing argument needs a T{} default");
+        bound.owned.emplace();
+    }
+    return bound;
+}
+
 template <typename Ret, typename Value>
 MetaValue boxReturn(Value &&value)
 {
@@ -311,6 +328,10 @@ MetaValue boxCallArg(A &&arg)
     }
 }
 
+/// Metadata key for a function's optional trailing-argument count. reflects-core owns the key;
+/// Core's Meta::OptionalTail aliases it, so registration and consumption cannot drift.
+inline constexpr char kOptionalTailMeta[] = "optional_tail";
+
 } // namespace refl
 
 // ============================================================================
@@ -334,6 +355,14 @@ struct Function : public Field
     std::vector<refl::ParamDesc> args;
     refl::ParamDesc              ret;
 
+    /// Trailing parameters a script may omit. The C++ defaults are not part of the function type,
+    /// so the count is declared with `.optional(n)`. 0 means none.
+    std::size_t optionalTail = 0;
+    /// Present when optionalTail > 0: `provided` is the supplied argument count and the missing
+    /// trailing slots are value-initialized (T{} / nullptr). The strict `invoker` stays exact-count
+    /// so C++ reflection callers keep supplying the full signature.
+    std::function<refl::MetaValue(void *, std::span<refl::MetaValue>, std::size_t)> optionalInvoker;
+
     bool isStatic() const
     {
         return type == FunctionType::StaticMemberFunction ||
@@ -341,6 +370,8 @@ struct Function : public Field
     }
 
     bool isConst() const { return type == FunctionType::ConstMemberFunction; }
+
+    bool hasOptionalTail() const { return static_cast<bool>(optionalInvoker); }
 };
 
 // ============================================================================
@@ -357,9 +388,10 @@ std::string getTypeName()
 
 template <typename ClassType, typename Ret, typename... Args>
 refl::MetaValue memberFunctionWrapper(ClassType *obj, Ret (ClassType::*func)(Args...),
-                                      std::span<refl::MetaValue> args)
+                                      std::span<refl::MetaValue> args,
+                                      std::size_t provided = sizeof...(Args))
 {
-    if (args.size() != sizeof...(Args)) {
+    if (args.size() < provided || args.size() > sizeof...(Args)) {
         throw std::runtime_error("Argument count mismatch");
     }
 
@@ -374,7 +406,8 @@ refl::MetaValue memberFunctionWrapper(ClassType *obj, Ret (ClassType::*func)(Arg
     }
     else {
         auto call = [&]<size_t... I>(std::index_sequence<I...>) -> refl::MetaValue {
-            std::tuple<refl::BoundArg<Args>...> bound{refl::bindArg<Args>(args[I])...};
+            std::tuple<refl::BoundArg<Args>...> bound{
+                (I < provided ? refl::bindArg<Args>(args[I]) : refl::defaultBoundArg<Args>())...};
             if constexpr (std::is_void_v<Ret>) {
                 (obj->*func)(std::get<I>(bound).get()...);
                 return {};
@@ -390,9 +423,10 @@ refl::MetaValue memberFunctionWrapper(ClassType *obj, Ret (ClassType::*func)(Arg
 template <typename ClassType, typename Ret, typename... Args>
 refl::MetaValue constMemberFunctionWrapper(const ClassType *obj,
                                            Ret (ClassType::*func)(Args...) const,
-                                           std::span<refl::MetaValue> args)
+                                           std::span<refl::MetaValue> args,
+                                           std::size_t provided = sizeof...(Args))
 {
-    if (args.size() != sizeof...(Args)) {
+    if (args.size() < provided || args.size() > sizeof...(Args)) {
         throw std::runtime_error("Argument count mismatch");
     }
 
@@ -407,7 +441,8 @@ refl::MetaValue constMemberFunctionWrapper(const ClassType *obj,
     }
     else {
         auto call = [&]<size_t... I>(std::index_sequence<I...>) -> refl::MetaValue {
-            std::tuple<refl::BoundArg<Args>...> bound{refl::bindArg<Args>(args[I])...};
+            std::tuple<refl::BoundArg<Args>...> bound{
+                (I < provided ? refl::bindArg<Args>(args[I]) : refl::defaultBoundArg<Args>())...};
             if constexpr (std::is_void_v<Ret>) {
                 (obj->*func)(std::get<I>(bound).get()...);
                 return {};
@@ -421,9 +456,10 @@ refl::MetaValue constMemberFunctionWrapper(const ClassType *obj,
 }
 
 template <typename Ret, typename... Args>
-refl::MetaValue staticFunctionWrapper(Ret (*func)(Args...), std::span<refl::MetaValue> args)
+refl::MetaValue staticFunctionWrapper(Ret (*func)(Args...), std::span<refl::MetaValue> args,
+                                      std::size_t provided = sizeof...(Args))
 {
-    if (args.size() != sizeof...(Args)) {
+    if (args.size() < provided || args.size() > sizeof...(Args)) {
         throw std::runtime_error("Argument count mismatch");
     }
 
@@ -438,7 +474,8 @@ refl::MetaValue staticFunctionWrapper(Ret (*func)(Args...), std::span<refl::Meta
     }
     else {
         auto call = [&]<size_t... I>(std::index_sequence<I...>) -> refl::MetaValue {
-            std::tuple<refl::BoundArg<Args>...> bound{refl::bindArg<Args>(args[I])...};
+            std::tuple<refl::BoundArg<Args>...> bound{
+                (I < provided ? refl::bindArg<Args>(args[I]) : refl::defaultBoundArg<Args>())...};
             if constexpr (std::is_void_v<Ret>) {
                 func(std::get<I>(bound).get()...);
                 return {};
@@ -449,6 +486,56 @@ refl::MetaValue staticFunctionWrapper(Ret (*func)(Args...), std::span<refl::Meta
         };
         return call(std::index_sequence_for<Args...>{});
     }
+}
+
+/// Reads and validates `.optional(n)`: n counts omittable trailing parameters.
+inline std::size_t checkedOptionalTail(const Metadata &meta, std::size_t declared)
+{
+    if (!meta.hasMeta(refl::kOptionalTailMeta)) {
+        return 0;
+    }
+    const int count = meta.get<int>(refl::kOptionalTailMeta);
+    if (count <= 0) {
+        return 0;
+    }
+    if (static_cast<std::size_t>(count) > declared) {
+        throw std::runtime_error("optional_tail exceeds the declared parameter count");
+    }
+    return static_cast<std::size_t>(count);
+}
+
+template <typename ClassType, typename Ret, typename... Args>
+refl::MetaValue memberOptionalInvoke(void *obj, Ret (ClassType::*func)(Args...),
+                                     std::span<refl::MetaValue> args, std::size_t provided)
+{
+    return memberFunctionWrapper(static_cast<ClassType *>(obj), func, args, provided);
+}
+
+template <typename ClassType, typename Ret, typename... Args>
+refl::MetaValue memberOptionalInvoke(void *obj, Ret (ClassType::*func)(Args...) const,
+                                     std::span<refl::MetaValue> args, std::size_t provided)
+{
+    return constMemberFunctionWrapper(static_cast<const ClassType *>(obj), func, args, provided);
+}
+
+/// Attaches the optional call path when the registration carried `.optional(n)`. The strict
+/// invoker stays exact-count; script funnels dispatch here only for a declared optional tail.
+template <typename FuncType>
+void attachOptionalInvoker(Function &registered, FuncType func)
+{
+    const std::size_t optional = checkedOptionalTail(registered.metadata, registered.args.size());
+    if (optional == 0) {
+        return;
+    }
+    registered.optionalTail      = optional;
+    registered.optionalInvoker = [func](void *obj, std::span<refl::MetaValue> args, std::size_t provided) {
+        if constexpr (std::is_member_function_pointer_v<FuncType>) {
+            return memberOptionalInvoke(obj, func, args, provided);
+        }
+        else {
+            return staticFunctionWrapper(func, args, provided);
+        }
+    };
 }
 
 } // namespace detail

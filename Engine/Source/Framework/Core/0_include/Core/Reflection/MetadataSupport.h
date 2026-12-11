@@ -33,6 +33,8 @@ struct Meta
     static inline const FName DisabledHint = "disabled_hint";
     /// Script-facing argument names for a reflected method, in signature order.
     static inline const FName Params       = "params";
+    /// Number of trailing parameters a script may omit; see MetaBuilder::optional.
+    static inline const FName OptionalTail = ::refl::kOptionalTailMeta;
 
     using EditablePredicate = std::function<bool(const void*)>;
 
@@ -112,6 +114,16 @@ struct MetaBuilder
     MetaBuilder& params(std::vector<std::string> names)
     {
         meta.set(Meta::Params, std::move(names));
+        return *this;
+    }
+
+    /// The last `count` parameters may be omitted by scripts; missing positions default to T{}.
+    /// C++ default arguments are not part of the function type, so the count is explicit. Only
+    /// zero-equivalent defaults (= {}, = 0, = false, = "") are representable.
+    MetaBuilder& optional(int count)
+        requires std::is_void_v<T>
+    {
+        meta.set(Meta::OptionalTail, count);
         return *this;
     }
 

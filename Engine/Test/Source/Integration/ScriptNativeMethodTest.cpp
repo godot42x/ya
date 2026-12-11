@@ -21,9 +21,11 @@ struct FNativeProbe
 {
     YA_REFLECT_BEGIN(FNativeProbe)
     YA_REFLECT_METHOD(echo)
+    YA_REFLECT_METHOD(offset, .optional(1))
     YA_REFLECT_END()
 
     int echo(int value) const { return value + 1; }
+    int offset(int value, int extra) const { return value + extra; }
 };
 
 struct FOrderProbe
@@ -273,6 +275,21 @@ TEST(ScriptNativeMethod, ExportsNativeAndReflectedFromTheRegistry)
     const script::ScriptValue ownerArgs[] = {script::scriptMake(script::ScriptSelfHandle{.runtimeId = 7}), script::scriptMake(int64_t{3})};
     EXPECT_EQ(script::callMethod(ref, "withOwner", ownerArgs), script::scriptMake(int64_t{10}));
     EXPECT_THROW(script::callMethod(ref, "labelOf", {}), script::ScriptError);
+}
+
+TEST(ScriptNativeMethod, AnOptionalTrailingArgumentIsFilledByCallMethod)
+{
+    (void)probeSetup();
+    const script::ScriptRef ref = probeRef();
+
+    const script::ScriptValue one[] = {script::scriptMake(int64_t{5})};
+    EXPECT_EQ(script::callMethod(ref, "offset", one), script::scriptMake(int64_t{5}))
+        << "the missing int tail defaults to 0";
+
+    const script::ScriptValue two[] = {script::scriptMake(int64_t{5}), script::scriptMake(int64_t{3})};
+    EXPECT_EQ(script::callMethod(ref, "offset", two), script::scriptMake(int64_t{8}));
+
+    EXPECT_THROW(script::callMethod(ref, "offset", {}), script::ScriptError);
 }
 
 } // namespace ya::script_native_test

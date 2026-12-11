@@ -701,17 +701,27 @@ void registerDeclaredScriptModules()
             registerModuleFunction(
                 declared.name, scriptNameOf(reflectedName),
                 [target, provider](ScriptArgs args) -> ScriptValue {
-                    if (args.size() != target->args.size()) {
-                        throw ScriptError(std::format("{}() expects {} argument(s), got {}", target->name,
-                                                      target->args.size(), args.size()));
+                    const std::size_t total    = target->args.size();
+                    const std::size_t optional = std::min(target->optionalTail, total);
+                    const std::size_t required = total - optional;
+                    if (args.size() < required || args.size() > total) {
+                        if (required == total) {
+                            throw ScriptError(std::format("{}() expects {} argument(s), got {}", target->name,
+                                                          total, args.size()));
+                        }
+                        throw ScriptError(std::format("{}() expects {}..{} argument(s), got {}", target->name,
+                                                      required, total, args.size()));
                     }
                     std::vector<refl::MetaValue> slots;
                     slots.reserve(args.size());
                     for (size_t index = 0; index < args.size(); ++index) {
                         slots.push_back(boxValue(target->args[index].type, args[index]));
                     }
-                    void*          self   = provider != nullptr ? provider() : nullptr;
-                    refl::MetaValue result = target->invoker(self, std::span<refl::MetaValue>(slots.data(), slots.size()));
+                    void*                            self = provider != nullptr ? provider() : nullptr;
+                    const std::span<refl::MetaValue> slotsSpan(slots.data(), slots.size());
+                    refl::MetaValue result = target->optionalInvoker
+                                                 ? target->optionalInvoker(self, slotsSpan, args.size())
+                                                 : target->invoker(self, slotsSpan);
                     return unboxValue(target->ret, result);
                 },
                 std::move(argumentTypes), docFor(*target));
@@ -1111,8 +1121,14 @@ ScriptValue callMethod(const ScriptRef& ref, const ScriptMethod& method, ScriptA
         return method.native(self, ref, args);
     }
     const Function& function = *method.function;
-    if (!function.bVariadic && args.size() != function.args.size()) {
-        throw ScriptError(std::format("{}() expects {} argument(s), got {}", method.name, function.args.size(), args.size()));
+    const size_t    total    = function.args.size();
+    const size_t    optional = std::min(function.optionalTail, total);
+    const size_t    required = total - optional;
+    if (!function.bVariadic && (args.size() < required || args.size() > total)) {
+        if (required == total) {
+            throw ScriptError(std::format("{}() expects {} argument(s), got {}", method.name, total, args.size()));
+        }
+        throw ScriptError(std::format("{}() expects {}..{} argument(s), got {}", method.name, required, total, args.size()));
     }
     // Construct only the arguments this call uses. A fixed 8-slot array
     // default-constructs MetaValues that the hot path never reads.
@@ -1156,7 +1172,11 @@ ScriptValue callMethod(const ScriptRef& ref, const ScriptMethod& method, ScriptA
     void* self   = toOwner(object, ref.type, method.ownerPath);
     refl::MetaValue result = [&]() -> refl::MetaValue {
         try {
-            return function.invoker(self, std::span<refl::MetaValue>(slots, args.size()));
+            const std::span<refl::MetaValue> slotsSpan(slots, args.size());
+            if (!function.bVariadic && function.optionalInvoker) {
+                return function.optionalInvoker(self, slotsSpan, args.size());
+            }
+            return function.invoker(self, slotsSpan);
         }
         catch (...) {
             if (built != 0) {

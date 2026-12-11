@@ -23,11 +23,16 @@ struct FScriptModuleProbe
     YA_REFLECT_METHOD(twice, .tooltip("Doubles a number.").params({"value"}))
     YA_REFLECT_METHOD(greet, .tooltip("Greets a name.").params({"name"}))
     YA_REFLECT_METHOD(add, .tooltip("Adds to the instance base.").params({"value"}))
+    YA_REFLECT_METHOD(sum, .tooltip("Adds up to three values.").optional(2))
     YA_REFLECT_END()
 
     int32_t     twice(int32_t value) const { return value * 2; }
     std::string greet(const std::string& name) const { return "hello " + name; }
     int32_t     add(int32_t value) const { return _base + value; }
+    int32_t     sum(int32_t first, int32_t second, int32_t third) const
+    {
+        return _base + first + second + third;
+    }
 
     int32_t _base = 10;
 };
@@ -39,13 +44,17 @@ struct FStaticScriptModuleProbe
 {
     YA_REFLECT_BEGIN(FStaticScriptModuleProbe)
     YA_REFLECT_METHOD(twice, .tooltip("Doubles a number.").params({"amount"}))
+    YA_REFLECT_METHOD(offset, .tooltip("Adds an optional extra.").optional(1))
+    YA_REFLECT_METHOD(decorate, .tooltip("Appends an optional suffix.").optional(1))
     YA_REFLECT_METHOD(add, .tooltip("Adds to the instance value.").params({"amount"}))
     YA_REFLECT_FIELD(counter, .tooltip("Calls seen."))
     YA_REFLECT_FIELD(value, .tooltip("Instance value."))
     YA_REFLECT_END()
 
-    static int32_t twice(int32_t amount) { return amount * 2; }
-    int32_t        add(int32_t amount) const { return value + amount; }
+    static int32_t     twice(int32_t amount) { return amount * 2; }
+    static int32_t     offset(int32_t amount, int32_t extra) { return amount + extra; }
+    static std::string decorate(std::string text, const std::string& suffix) { return text + suffix; }
+    int32_t            add(int32_t amount) const { return value + amount; }
 
     inline static int32_t counter = 0;
     int32_t               value   = 7;
@@ -231,6 +240,59 @@ TEST(ScriptModuleTableTest, StaticFunctionReflectionKeepsTheInvokerAndMetadata)
     ASSERT_NE(addIt, cls->functions().end());
     EXPECT_TRUE(addIt->second.isConst());
     EXPECT_FALSE(addIt->second.isStatic());
+}
+
+TEST(ScriptModuleTableTest, AStaticFunctionFillsMissingTrailingArguments)
+{
+    ensureModule();
+
+    const script::ScriptModuleFunction* offset = findFunction("probe_static", "offset");
+    ASSERT_NE(offset, nullptr);
+    ASSERT_EQ(offset->argumentTypes.size(), 2u);
+
+    const std::array<script::ScriptValue, 1> one{script::scriptMake(int64_t{5})};
+    EXPECT_EQ(script::scriptToNumber(offset->fn(one)), 5) << "the missing int tail defaults to 0";
+
+    const std::array<script::ScriptValue, 2> two{script::scriptMake(int64_t{5}),
+                                                 script::scriptMake(int64_t{3})};
+    EXPECT_EQ(script::scriptToNumber(offset->fn(two)), 8);
+}
+
+TEST(ScriptModuleTableTest, AnOptionalConstReferenceTailDefaultsToAnEmptyString)
+{
+    ensureModule();
+
+    const script::ScriptModuleFunction* decorate = findFunction("probe_static", "decorate");
+    ASSERT_NE(decorate, nullptr);
+
+    const std::array<script::ScriptValue, 1> one{script::scriptMake(std::string{"a"})};
+    EXPECT_EQ(script::scriptToString(decorate->fn(one)), "a");
+
+    const std::array<script::ScriptValue, 2> two{script::scriptMake(std::string{"a"}),
+                                                 script::scriptMake(std::string{"!"})};
+    EXPECT_EQ(script::scriptToString(decorate->fn(two)), "a!");
+}
+
+TEST(ScriptModuleTableTest, AnInstanceFunctionFillsMissingTrailingArguments)
+{
+    ensureModule();
+
+    const script::ScriptModuleFunction* sum = findFunction("probe", "sum");
+    ASSERT_NE(sum, nullptr);
+    ASSERT_EQ(sum->argumentTypes.size(), 3u);
+
+    const std::array<script::ScriptValue, 1> one{script::scriptMake(int64_t{1})};
+    EXPECT_EQ(script::scriptToNumber(sum->fn(one)), 11);
+
+    const std::array<script::ScriptValue, 2> two{script::scriptMake(int64_t{1}), script::scriptMake(int64_t{2})};
+    EXPECT_EQ(script::scriptToNumber(sum->fn(two)), 13);
+
+    const std::array<script::ScriptValue, 3> three{script::scriptMake(int64_t{1}),
+                                                   script::scriptMake(int64_t{2}),
+                                                   script::scriptMake(int64_t{3})};
+    EXPECT_EQ(script::scriptToNumber(sum->fn(three)), 16);
+
+    EXPECT_THROW(sum->fn({}), script::ScriptError) << "the first parameter is still required";
 }
 
 } // namespace ya
